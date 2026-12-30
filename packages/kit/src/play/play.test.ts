@@ -76,6 +76,7 @@ describe('grid', () => {
     expect(g.isCell(42) || g.isCell(1.5)).toBe(false);
     expect(g.neighbors(0)).toEqual([1, 7]);
     expect(g.ray(g.at(4, 0), [1, 1])).toEqual([g.at(5, 1)]);
+    expect(g.ray(0, [0, 0])).toEqual([]);
     expect(g.line(0, 16)).toEqual([0, 8, 16]);
     expect(g.line(0, 9)).toBeNull();
     expect(g.name(g.at(5, 0))).toBe('a1');

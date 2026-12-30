@@ -112,6 +112,7 @@ export function grid(rows: number, cols: number = rows): GridShape {
     },
     ray(i, d) {
       const out: number[] = [];
+      if (!d[0] && !d[1]) return out;
       for (let j = step(i, d); j >= 0; j = step(j, d)) out.push(j);
       return out;
     },
