@@ -10,12 +10,12 @@ Set `OPENROUTER_API_KEY`. Without it the feature is off and the editor hides it.
 
 The default, `anthropic/claude-sonnet-5.6`, built the most finished games in testing, for about $0.10 each. Set `ZOLVERY_AI_MODEL` to spend less:
 
-| Model                        | Cost of a new game                                           | Tradeoff                                        |
-| ---------------------------- | ------------------------------------------------------------ | ----------------------------------------------- |
-| `google/gemini-helium`       | about $0.06                                                  | Close in looks, needs repairs more often        |
+| Model                        | Cost of a new game                               | Tradeoff                                        |
+| ---------------------------- | ------------------------------------------------ | ----------------------------------------------- |
+| `google/gemini-helium`       | about $0.06                                      | Close in looks, needs repairs more often        |
 | `openai/gpt-6.1-terra`       | about $0.03, or $0.01 soon after another request | Reliable and quick, with plainer, thinner games |
-| `anthropic/claude-haiku-5.5` | about $0.01                                                  | Slower and plainer                              |
-| `openai/gpt-6-luna`          | about $0.005                                                 | Rougher games and more mistakes in the rules    |
+| `anthropic/claude-haiku-5.5` | about $0.01                                      | Slower and plainer                              |
+| `openai/gpt-6-luna`          | about $0.005                                     | Rougher games and more mistakes in the rules    |
 
 `TUNED` in `openrouter.ts` gives some models more thought or a longer answer. OpenAI models cache the prompt on their own, so reservations for them allow for the higher price of storing it.
 
