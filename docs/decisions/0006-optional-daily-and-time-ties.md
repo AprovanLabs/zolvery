@@ -5,7 +5,7 @@
 
 ## Context
 
-Yatzy needs one shared-dice daily attempt beside ordinary solo and multiplayer matches. Lettered ranks by fewest guesses and breaks ties by time, which rules cannot measure.
+Yacht Dice needs one shared-dice daily attempt beside ordinary solo and multiplayer matches. Lettered ranks by fewest guesses and breaks ties by time, which rules cannot measure.
 
 ## Decision
 

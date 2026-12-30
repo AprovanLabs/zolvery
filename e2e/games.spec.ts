@@ -14,8 +14,8 @@ async function open(page: Page, slug: string) {
   return { game, errors };
 }
 
-test('plays a round of Yatzy @phone', async ({ page }) => {
-  const { game, errors } = await open(page, 'yatzy');
+test('plays a round of Yacht Dice @phone', async ({ page }) => {
+  const { game, errors } = await open(page, 'yacht-dice');
   const roll = game.getByRole('button', { name: /Roll/ });
   await roll.click();
   const dice = game.getByRole('button', { name: /Die showing/ });
@@ -41,8 +41,8 @@ test('plays a round of Yatzy @phone', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('passes the dice between two people in Yatzy', async ({ page }) => {
-  const { game, errors } = await open(page, 'yatzy');
+test('passes the dice between two people in Yacht Dice', async ({ page }) => {
+  const { game, errors } = await open(page, 'yacht-dice');
   await reconfigure(page, 'Opponent', 'person');
   await expect(game.getByRole('status')).toHaveText('Player 1, roll the dice.');
   await game.getByRole('button', { name: /Roll/ }).click();
@@ -58,8 +58,8 @@ test('passes the dice between two people in Yatzy', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('seats one or four players in Yatzy @phone', async ({ page }) => {
-  const { game, errors } = await open(page, 'yatzy');
+test('seats one or four players in Yacht Dice @phone', async ({ page }) => {
+  const { game, errors } = await open(page, 'yacht-dice');
   const seats = game.locator('.z-seat');
   await reconfigure(page, 'Players', '4');
   await expect(seats).toHaveCount(4);

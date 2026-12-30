@@ -1,4 +1,4 @@
-# Yatzy
+# Yacht Dice
 
 A table of one to four seats, five dice, and a score sheet. The table size is chosen before the first roll. Any number of those seats may be people at the same device. The rest, if the table asked for opponents, are played by the platform, and at least one seat is a person.
 
@@ -24,7 +24,7 @@ The lower half:
 - **Large straight.** The faces 2, 3, 4, 5, and 6, in any order, score 20. Otherwise zero.
 - **Full house.** Three of one face and two of another. The score is the sum of the five dice. Otherwise zero.
 - **Chance.** The sum of the five dice. It always scores.
-- **Yatzy.** Five of a kind scores 50. Otherwise zero.
+- **Five of a kind.** Five dice of one face score 50. Otherwise zero.
 
 A hand that fits more than one category scores in the category the seat chooses, and only there. The other readings are not written down.
 

@@ -1,4 +1,4 @@
-// The Yatzy score sheet. Categories are numbered in sheet order.
+// The Yacht Dice score sheet. Categories are numbered in sheet order.
 
 export const CATEGORIES = [
   { id: 'ones', name: 'Ones', short: 'Ones' },
@@ -15,7 +15,7 @@ export const CATEGORIES = [
   { id: 'largeStraight', name: 'Large straight', short: 'Lg. straight' },
   { id: 'fullHouse', name: 'Full house', short: 'Full house' },
   { id: 'chance', name: 'Chance', short: 'Chance' },
-  { id: 'yatzy', name: 'Yatzy', short: 'Yatzy' },
+  { id: 'fiveKind', name: 'Five of a kind', short: '5 of a kind' },
 ] as const;
 
 export type Category = (typeof CATEGORIES)[number]['id'];
@@ -24,7 +24,7 @@ export type Sheet = (number | null)[];
 export const DICE = 5;
 export const ROLLS = 3;
 export const UPPER = 6;
-export const YATZY = 14;
+export const FIVE_KIND = 14;
 export const BONUS_AT = 63;
 export const BONUS = 50;
 

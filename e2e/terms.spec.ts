@@ -45,7 +45,7 @@ test('asks before sharing and carries on once accepted @phone', async ({ page })
   await page.getByRole('link', { name: 'Go to your account' }).click();
   await expect(page.getByRole('button', { name: 'Delete account' })).toBeVisible();
 
-  await page.goto('/play/yatzy');
+  await page.goto('/play/yacht-dice');
   await page.getByRole('button', { name: "Play today's game" }).click();
   const dialog = page.getByRole('dialog', { name: 'Terms of use' });
   await expect(dialog).toContainText('Objectionable content');

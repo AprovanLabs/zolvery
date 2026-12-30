@@ -1,4 +1,4 @@
-.yatzy {
+.yacht-dice {
   --z-die-size: clamp(48px, 15vw, 70px);
   gap: 22px;
 }
@@ -36,7 +36,7 @@
   border: var(--z-line) dashed var(--z-used);
   border-radius: var(--z-radius);
 }
-.y-dice[data-yatzy] .y-slot {
+.y-dice[data-five-kind] .y-slot {
   animation: y-hop calc(var(--z-speed) * 4) ease-in-out 2;
   animation-delay: calc((3 + var(--i) * 0.6) * var(--z-speed));
 }
@@ -225,7 +225,7 @@
 }
 
 @media (max-width: 440px) {
-  .yatzy {
+  .yacht-dice {
     gap: 16px;
     padding-inline: 8px;
   }

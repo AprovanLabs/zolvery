@@ -7,7 +7,7 @@ export const PRIOR: readonly string[] = [
   'hearts',
   'crossword',
   'chess',
-  'yatzy',
+  'yacht-dice',
   'sudoku',
   'royal-game-of-ur',
   'backgammon',
