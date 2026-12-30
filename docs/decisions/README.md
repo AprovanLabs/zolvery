@@ -23,3 +23,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0017](0017-per-client-limits.md)                 | Per-client limits and opaque rule failures                      | accepted |
 | [0018](0018-metered-builtins-and-abuse-limits.md) | Metered builtins, forfeits on blocking, and per-maker AI shares | accepted |
 | [0019](0019-replace-the-apex-directly.md)         | Replace the previous site on zolvery.com directly               | accepted |
+| [0020](0020-aprovan-operates-hosting.md)          | Aprovan operates hosting                                        | accepted |

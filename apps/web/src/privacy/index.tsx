@@ -150,6 +150,7 @@ function Privacy() {
           shared with other players, games others remixed from yours, anonymous statistics and AI
           costs, and the web addresses of deleted games, which are never reused.
         </p>
+        <p>Deleted data can stay in our backups for up to 30 days.</p>
 
         <Questions />
       </main>

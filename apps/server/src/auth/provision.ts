@@ -1,8 +1,11 @@
 // Creates the Cognito user pool used only by Zolvery players. Safe to rerun.
 //   node apps/server/src/auth/provision.ts --origin https://zolvery.com [--yes]
 // Without --yes it only reads from AWS and prints what it would do.
+// Needs Node 24.2 or later and AWS CLI v2.
 // This file runs directly on Node, so it imports nothing from the repository.
 import { execFile } from 'node:child_process';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
 
 export const POOL = 'zolvery-players';
@@ -115,15 +118,11 @@ export async function provision({ origins, region, apply, aws, log }: Options) {
   }
 
   // Pool
-  let read: Aws | null = aws;
-  let pools: { Id: string; Name: string }[] = [];
+  let pools: { Id: string; Name: string }[];
   try {
     pools = await listAll(aws, 'list-user-pools', 'UserPools');
   } catch (e) {
-    if (apply) throw e;
-    read = null;
-    log(`Could not read from AWS (${(e as Error).message.trim().split('\n')[0]}).`);
-    log('Showing the plan for an account with no Zolvery pool.');
+    throw new Error(`Could not read from AWS: ${(e as Error).message.trim()}`);
   }
   const match = only(
     pools.filter((p) => p.Name === POOL),
@@ -156,7 +155,7 @@ export async function provision({ origins, region, apply, aws, log }: Options) {
   if (domain) log(`Exists: sign-in domain ${domain}`);
   else {
     domain = `${POOL}-${poolId ? poolId.split('_')[1].toLowerCase() : '<id>'}`;
-    if (read && poolId) {
+    if (poolId) {
       const owner = (await aws('describe-user-pool-domain', { Domain: domain })).DomainDescription;
       if (owner?.UserPoolId && owner.UserPoolId !== poolId)
         throw new Error(`The domain ${domain} belongs to another pool`);
@@ -244,6 +243,29 @@ export async function provision({ origins, region, apply, aws, log }: Options) {
 
 const exec = promisify(execFile);
 
+async function runAws(args: string[]) {
+  try {
+    return await exec('aws', args, { maxBuffer: 16 * 1024 * 1024 });
+  } catch (e: any) {
+    if (e.code === 'ENOENT') throw new Error('the aws CLI is not installed');
+    throw new Error(String(e.stderr || e.message).trim());
+  }
+}
+
+export function checkNode(version: string) {
+  const [major, minor] = version.split('.').map(Number);
+  if (!(major > 24 || (major === 24 && minor >= 2)))
+    throw new Error(`This script needs Node 24.2 or later. This is Node ${version}.`);
+}
+
+async function checkAwsCli() {
+  // AWS CLI v1 prints its version to stderr.
+  const { stdout, stderr } = await runAws(['--version']);
+  const found = /aws-cli\/(\d+)[.\w-]*/.exec(stdout + stderr);
+  if (!found || Number(found[1]) < 2)
+    throw new Error(`This script needs AWS CLI v2. Found ${found?.[0] ?? 'an unknown version'}.`);
+}
+
 export const awsCli =
   (region: string, profile?: string): Aws =>
   async (command, input) => {
@@ -259,17 +281,22 @@ export const awsCli =
     ];
     if (profile) args.push('--profile', profile);
     if (input) args.push('--cli-input-json', JSON.stringify(input));
-    try {
-      const { stdout } = await exec('aws', args, { maxBuffer: 16 * 1024 * 1024 });
-      return stdout.trim() ? JSON.parse(stdout) : {};
-    } catch (e: any) {
-      if (e.code === 'ENOENT') throw new Error('the aws CLI is not installed');
-      throw new Error(String(e.stderr || e.message).trim());
-    }
+    const { stdout } = await runAws(args);
+    return stdout.trim() ? JSON.parse(stdout) : {};
   };
 
-if (import.meta.main) {
+/** `import.meta.main` is missing before Node 24.2, where the version check must still run. */
+function isEntry() {
   try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntry()) {
+  try {
+    checkNode(process.versions.node);
     const { values } = parseArgs({
       options: {
         origin: { type: 'string', multiple: true, default: [] },
@@ -278,6 +305,7 @@ if (import.meta.main) {
         yes: { type: 'boolean', default: false },
       },
     });
+    await checkAwsCli();
     await provision({
       origins: values.origin,
       region: values.region,
