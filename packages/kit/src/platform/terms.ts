@@ -7,19 +7,6 @@
 export const TERMS_VERSION = 1;
 export const TERMS_DATE = 'December 30, 2026';
 
-/**
- * Facts only the owner of Zolvery can supply. Each one left null is left out
- * of the terms. See docs/terms-decisions.md.
- */
-export const TERMS_FACTS: {
-  /** The legal name of whoever provides Zolvery. */
-  operator: string | null;
-  /** The youngest age at which someone may have an account. */
-  minimumAge: number | null;
-  /** Whose law governs the terms, such as "the State of Example". */
-  governingLaw: string | null;
-} = { operator: null, minimumAge: null, governingLaw: null };
-
 /** Set on an actor who has yet to accept the current terms. */
 export interface TermsDue {
   /** The version to accept. */
@@ -44,11 +31,9 @@ export interface TermsSection {
   body: readonly TermsBlock[];
 }
 
-export function termsText({ operator, minimumAge, governingLaw } = TERMS_FACTS) {
-  const intro = operator
-    ? `These terms apply when you use a Zolvery account. Zolvery is provided by ${operator} ("we").`
-    : 'These terms apply when you use a Zolvery account. "We" means the people who run Zolvery.';
-  const sections: TermsSection[] = [
+export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
+  intro: 'These terms apply when you use a Zolvery account. "We" means the people who run Zolvery.',
+  sections: [
     {
       title: "Objectionable content isn't allowed",
       body: [
@@ -69,7 +54,7 @@ export function termsText({ operator, minimumAge, governingLaw } = TERMS_FACTS) 
     {
       title: 'Your account',
       body: [
-        `${minimumAge ? `You must be at least ${minimumAge} to have an account. ` : ''}Keep your sign-in details to yourself. You're responsible for what happens on your account and for what you share.`,
+        "You must be at least 13 to have an account. Keep your sign-in details to yourself. You're responsible for what happens on your account and for what you share.",
       ],
     },
     {
@@ -100,9 +85,7 @@ export function termsText({ operator, minimumAge, governingLaw } = TERMS_FACTS) 
       title: 'Changes and leaving',
       body: [
         'If we change these terms, we ask you to accept the new version before you share anything else. You can stop using Zolvery and delete [your account](/account) at any time. Our [privacy page](/privacy) explains what we keep.',
-        ...(governingLaw ? [`These terms are governed by the laws of ${governingLaw}.`] : []),
       ],
     },
-  ];
-  return { intro, sections };
-}
+  ],
+};

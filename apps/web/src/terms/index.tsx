@@ -3,23 +3,21 @@ import { useEffect, useRef, useState } from 'react';
 import {
   type AcceptTerms,
   type Session,
+  TERMS,
   TERMS_DATE,
   TERMS_PATH,
   TERMS_VERSION,
   type TermsBlock,
   type TermsDue,
-  termsText,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, onRefusal, useSession } from '../app/api';
 import { defineFeature } from '../app/features';
 import { Link, usePath } from '../app/router';
-import { Button, Dialog, Page, Problem, RowLink } from '../app/ui';
+import { Button, Dialog, Icon, Page, Problem, RowLink } from '../app/ui';
 import { BACK } from '../play/layout';
 import { Questions } from '../privacy/policy';
 import './terms.css';
-
-const TERMS = termsText();
 
 /** Records that the player accepted the terms this app shows. */
 export const acceptTerms = () => api('/account/terms', { version: TERMS_VERSION } as AcceptTerms);
@@ -59,7 +57,7 @@ const block = (b: TermsBlock, i: number, aside?: boolean) =>
 
 const Body = ({ aside }: { aside?: boolean }) => (
   <>
-    <p>{TERMS.intro}</p>
+    <p className="terms-intro">{TERMS.intro}</p>
     {TERMS.sections.map((s) => (
       <section key={s.title}>
         <h3>{s.title}</h3>
@@ -83,7 +81,7 @@ function Accept({
   // An app left open across an update would show the old text.
   const stale = due.version !== TERMS_VERSION;
   return (
-    <>
+    <div className="terms-accept">
       {stale && <p className="muted">The terms have changed. Reload to read the new version.</p>}
       <Problem>{act.error}</Problem>
       <div className="actions">
@@ -112,7 +110,7 @@ function Accept({
           </Button>
         )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -155,14 +153,18 @@ function Prompt() {
       title={open.due.again ? 'Updated terms of use' : 'Terms of use'}
       onClose={() => open.done(false)}
     >
-      <p className="muted">{lead(open.due)}</p>
-      {open.due.version === TERMS_VERSION && (
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users scroll this region.
-        <section className="terms-scroll prose" aria-label="Full terms" tabIndex={0}>
-          <Body aside />
-        </section>
-      )}
-      <Accept due={open.due} onDone={open.done} decline />
+      <div className="terms-prompt">
+        <p className="muted terms-lead">{lead(open.due)}</p>
+        {open.due.version === TERMS_VERSION && (
+          <div className="terms-frame">
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users scroll this region. */}
+            <section className="terms-scroll terms prose" aria-label="Full terms" tabIndex={0}>
+              <Body aside />
+            </section>
+          </div>
+        )}
+        <Accept due={open.due} onDone={open.done} decline />
+      </div>
     </Dialog>
   );
 }
@@ -172,19 +174,22 @@ function TermsPage() {
   const [accepted, setAccepted] = useState(false);
   return (
     <Page narrow title="Terms" back={BACK}>
-      <main className="column privacy prose">
+      <main className="column privacy terms terms-page prose">
         <h2>Terms of use</h2>
         <p className="privacy-date">Updated {TERMS_DATE}</p>
         <Body />
-        <Questions about="these terms" />
+        <section className="terms-contact">
+          <Questions about="these terms" />
+        </section>
         {actor.terms && !offline ? (
-          <div className="card terms-accept">
+          <div className="terms-end">
             <p>{lead(actor.terms)}</p>
             <Accept due={actor.terms} onDone={setAccepted} />
           </div>
         ) : (
           accepted && (
-            <p className="terms-accept" role="status">
+            <p className="terms-done" role="status">
+              <Icon name="check" />
               You accepted these terms.
             </p>
           )

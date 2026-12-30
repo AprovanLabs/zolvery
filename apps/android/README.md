@@ -55,6 +55,6 @@ The first bundle is uploaded by hand in Play Console. A public listing also need
 
 - **Privacy policy:** `/privacy` on the site. Set `PRIVACY_CONTACT` on the server to give it a private contact.
 - **Account deletion URL:** `/account`, where players delete their account. The page explains the steps before sign-in, and the privacy page describes what remains.
-- **Terms of use:** `/terms`. Players accept them before sharing anything. Settle the [open decisions](../../docs/terms-decisions.md) first.
+- **Terms of use:** `/terms`. Players accept them before sharing anything.
 - **Data safety:** the privacy page lists what the server keeps. Backups hold the same data.
 - **User content:** signed-in players can report games, entries, and players and block players. Makers can report offensive AI suggestions. Moderators review reports at `/moderation`.

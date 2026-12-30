@@ -8,8 +8,8 @@ import {
   needsTerms,
   offered,
   SHARING,
+  TERMS,
   TERMS_VERSION,
-  termsText,
 } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import { arena } from '../matches/testing';
@@ -57,19 +57,9 @@ const accept = (who: string, version: unknown = TERMS_VERSION) =>
 
 it('raises the version when the text changes', () => {
   // After editing the terms, raise TERMS_VERSION and record the new hash here.
-  const known: Record<number, string> = { 1: 'ffecf9d4be4f' };
-  const hash = createHash('sha256').update(JSON.stringify(termsText())).digest('hex').slice(0, 12);
+  const known: Record<number, string> = { 1: '679ab364d71c' };
+  const hash = createHash('sha256').update(JSON.stringify(TERMS)).digest('hex').slice(0, 12);
   expect(hash).toBe(known[TERMS_VERSION]);
-});
-
-it('includes facts only once they are supplied', () => {
-  const bare = JSON.stringify(termsText({ operator: null, minimumAge: null, governingLaw: null }));
-  expect(bare).not.toMatch(/null|undefined|governed/);
-  const full = JSON.stringify(
-    termsText({ operator: 'Example Co', minimumAge: 16, governingLaw: 'Exampleland' }),
-  );
-  for (const part of ['Example Co', 'at least 16', 'laws of Exampleland'])
-    expect(full).toContain(part);
 });
 
 it('gates sharing in can() and leaves safety and account actions open', () => {
