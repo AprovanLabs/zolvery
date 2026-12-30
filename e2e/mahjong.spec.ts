@@ -142,6 +142,11 @@ test('plays Mahjong at an online table', async ({ page, browser }) => {
   while (o.state.phase === 'claim')
     o = await send(o.turn[0], ['claim', { at: o.state.discards.length, take: 'pass' }], o.seq);
   await expect(status).toContainText('Bo is playing');
+  await expect(game.getByRole('region', { name: "Bo's side" })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(game.locator('.mj-spot[aria-current]')).toHaveCount(1);
 
   const watcher = await browser.newPage();
   await watcher.goto(`${s.url}/table/${id}`);

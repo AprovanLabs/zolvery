@@ -20,16 +20,14 @@
   min-width: 0;
   min-height: 145px;
   padding: 8px 10px 10px;
-  border: var(--z-line-thin) solid transparent;
+  border: var(--z-line-thin) solid var(--z-rule);
   border-radius: var(--z-radius);
-  background: color-mix(in srgb, var(--z-paper) 65%, transparent);
-  transition:
-    background var(--z-speed),
-    border-color var(--z-speed);
+  background: var(--z-paper);
+  transition: border-color var(--z-speed);
 }
-.mj-spot[data-lit] {
+/* Only the seat in play takes an ink outline and its full color. */
+.mj-spot[aria-current] {
   border-color: var(--z-ink);
-  background: color-mix(in srgb, var(--mj-seat) 30%, white);
 }
 .mj-spot header {
   display: flex;
@@ -41,6 +39,27 @@
 .mj-spot .z-tag {
   flex: 0 1 auto;
   min-width: 0;
+  transition:
+    background var(--z-speed),
+    border-color var(--z-speed);
+}
+.mj-spot .z-tag::before,
+.mj-hint[data-turn] > span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--z-seat);
+  box-shadow: 0 0 0 1.5px var(--z-ink);
+}
+.mj-spot:not([aria-current]) .z-tag {
+  border-color: transparent;
+  background: none;
+}
+.mj-spot[aria-current] .z-tag::before {
+  background: var(--z-paper);
 }
 .mj-wind {
   flex: 1;
@@ -53,7 +72,7 @@
 }
 .mj-melds {
   padding-bottom: 10px;
-  border-bottom: 1.5px dashed color-mix(in srgb, var(--z-ink) 20%, transparent);
+  border-bottom: 1.5px dashed var(--z-used);
 }
 .mj-melds:empty {
   display: none;
@@ -61,7 +80,7 @@
 .mj-melds .z-spread-group {
   padding: 3px 3px 5px;
   border-radius: 7px;
-  background: color-mix(in srgb, var(--mj-seat) 55%, white);
+  background: var(--z-rule);
 }
 
 .mj-primer {
@@ -97,6 +116,12 @@
 
 .mj-hint {
   min-height: 34px;
+}
+.mj-hint[data-turn] > span {
+  background: var(--z-paper);
+}
+.mj-hint[data-turn] > span::before {
+  margin-right: 8px;
 }
 
 .mj-act {

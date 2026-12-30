@@ -1,4 +1,4 @@
-import { type CSSProperties, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Badge,
   Board,
@@ -19,7 +19,6 @@ import {
   SeatTag,
   Spread,
   Status,
-  seatColor,
   type MahjongTile as T,
   TableBar,
   useDraft,
@@ -190,12 +189,7 @@ function Spot({
   const at = latest ? mine.indexOf(latest) : -1;
   const whose = table.whose(seat);
   return (
-    <section
-      className="mj-spot"
-      aria-label={`${whose} side`}
-      data-lit={lit || undefined}
-      style={{ '--mj-seat': seatColor(seat) } as CSSProperties}
-    >
+    <section className="mj-spot" aria-label={`${whose} side`} aria-current={lit || undefined}>
       <header>
         <SeatTag seat={seat}>{table.name(seat)}</SeatTag>
         <span className="mj-wind">{WINDS[windOf(seat, state.hand)]}</span>
@@ -359,7 +353,7 @@ export default function View({ state, me, result, move, myTurn }: ViewProps<type
     const waitingFor = SEATS.filter((s) => !state.ready[s]).map(table.name);
     const many = state.length > 1;
     return (
-      <Board className="mahjong" width={720} accent="sea">
+      <Board className="mahjong" width={720} accent="stone">
         {many && <Seats scores={state.scores} compact />}
         {result?.forfeit !== undefined ? (
           <Status done>The match ended early.</Status>
@@ -443,7 +437,7 @@ export default function View({ state, me, result, move, myTurn }: ViewProps<type
       <Waits waits={waits} seen={seen} lead={lift ? 'Then win on' : 'Win on'} />
     ) : (
       <p className="mj-progress">
-        {!lift && <Badge tone="accent">{`${myMelds.length + rack.sets} of 4 sets`}</Badge>}
+        {!lift && <Badge>{`${myMelds.length + rack.sets} of 4 sets`}</Badge>}
         <span>
           {lift ? 'Leaves you ' : ''}
           {Math.max(2, away + 1)} tiles from winning
@@ -455,7 +449,7 @@ export default function View({ state, me, result, move, myTurn }: ViewProps<type
   const spots = [3, 2, 0, 1].map((k) => after(bottom, k));
 
   return (
-    <Board className="mahjong" width={900} accent="sea">
+    <Board className="mahjong" width={900} accent="stone">
       <TableBar>
         <span>
           {state.length > 1
