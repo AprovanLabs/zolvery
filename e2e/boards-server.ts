@@ -8,9 +8,10 @@ import type { GameDetail } from 'zolvery/platform';
 import { type Json, platformDay } from 'zolvery/runtime';
 import archive, { ARCHIVE } from '../apps/server/src/archive';
 import { auth, signIn } from '../apps/server/src/auth/testing';
+import billingFeature from '../apps/server/src/billing';
 import boards from '../apps/server/src/boards';
 import { BOARDS } from '../apps/server/src/boards/service';
-import { createApp } from '../apps/server/src/core/app';
+import { billing as billingOf, createApp } from '../apps/server/src/core/app';
 import { builtCatalog } from '../apps/server/src/core/catalog';
 import { loadConfig } from '../apps/server/src/core/config';
 import { createRulesQueue } from '../apps/server/src/core/queue';
@@ -127,7 +128,7 @@ export default function View() {
   </Board>;
 }`;
 
-export async function boardsServer({ split = false } = {}) {
+export async function boardsServer({ split = false, billing = false } = {}) {
   const origins = split ? await splitOrigins() : null;
   const frameOrigin = origins?.env.FRAME_ORIGIN ?? null;
   const dist = resolve('dist');
@@ -165,7 +166,12 @@ export async function boardsServer({ split = false } = {}) {
 
   const built = await builtCatalog(resolve(dist, 'games'), frameOrigin);
   const config = loadConfig(
-    { ZOLVERY_DEV: '1', DATA_DIR: 'test-results/boards', ...origins?.env },
+    {
+      ZOLVERY_DEV: '1',
+      DATA_DIR: 'test-results/boards',
+      ZOLVERY_BILLING: billing ? '1' : '0',
+      ...origins?.env,
+    },
     dist,
   );
   const made = await createApp(
@@ -184,6 +190,7 @@ export async function boardsServer({ split = false } = {}) {
       stats,
       usage,
       discovery,
+      billingFeature,
     ],
     {
       store: openStore(':memory:'),
@@ -243,6 +250,7 @@ export async function boardsServer({ split = false } = {}) {
   };
   return {
     url,
+    billing: billingOf(app),
     ...network,
     moves,
     add,

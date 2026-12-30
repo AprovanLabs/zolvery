@@ -1,0 +1,119 @@
+import { afterEach, expect, it } from 'vitest';
+import {
+  type Actor,
+  allowance,
+  billingOn,
+  can,
+  ENTITLEMENTS,
+  type Entitlement,
+  GUEST,
+  needsPlan,
+} from 'zolvery/platform';
+import { billing as billingOf, defineFeature, PLAYERS } from '../core/app';
+import { arena } from '../matches/testing';
+import { billingEnabled } from '.';
+import { createGrants } from './grants';
+import { BILLING_ON, billing, subscribe } from './testing';
+
+const all = Object.keys(ENTITLEMENTS) as Entitlement[];
+const ann: Actor = { id: 'a', name: 'Ann', maker: false, moderator: false };
+const guest: Actor = { ...ann, guest: { until: 1 } };
+
+const gated = defineFeature({
+  name: 'gated',
+  setup: (app) => app.route('GET /api/gated', () => ({ ok: true }), { allow: 'archive.full' }),
+});
+
+type Arena = Awaited<ReturnType<typeof arena>>;
+let a: Arena;
+let open: Arena | undefined;
+const start = async (env?: NodeJS.ProcessEnv) => {
+  a = open = await arena({}, ['ann', 'bob'], [billing, gated], env);
+  return billingOf(a.app);
+};
+afterEach(async () => {
+  await open?.close();
+  open = undefined;
+});
+
+it('holds nothing back while billing is off', async () => {
+  for (const e of all)
+    for (const who of [GUEST, guest, ann, { ...ann, scope: 'drafts' as const }]) {
+      expect(can(who, e)).toBe(true);
+      expect(needsPlan(who, e)).toBe(false);
+    }
+  expect(allowance(ann, 'tableMatches')).toBeNull();
+  const b = await start();
+  expect(b.enabled).toBe(false);
+  const { actor } = (await a.as('ann')('/session')).body;
+  expect(billingOn(actor)).toBe(false);
+  expect((await a.as('ann')('/gated')).status).toBe(200);
+  expect((await a.as('ann')('/dev/plan', { plan: 'pro' })).status).toBe(404);
+  expect(() => billingEnabled({ ZOLVERY_BILLING: 'yes' })).toThrow();
+});
+
+it('opens entitlements to accounts with a paid plan', () => {
+  for (const e of all) {
+    expect(can({ ...ann, plan: 'free' }, e)).toBe(false);
+    expect(needsPlan({ ...ann, plan: 'free' }, e)).toBe(true);
+    expect(needsPlan({ ...GUEST, plan: 'free' }, e)).toBe(true);
+    expect(can({ ...ann, plan: 'pro', terms: { version: 1 } }, e)).toBe(true);
+    expect(can({ ...ann, plan: 'max' }, e)).toBe(true);
+    expect(needsPlan({ ...ann, plan: 'pro' }, e)).toBe(false);
+    expect(can({ ...guest, plan: 'pro' }, e)).toBe(false);
+    expect(can({ ...ann, plan: 'pro', hidden: true }, e)).toBe(false);
+    expect(needsPlan({ ...ann, plan: 'free', hidden: true }, e)).toBe(false);
+  }
+  expect(needsPlan({ ...ann, plan: 'free' }, 'moderate')).toBe(false);
+  expect(allowance({ plan: 'pro' }, 'tableMatches')).toBeGreaterThan(
+    allowance({ plan: 'free' }, 'tableMatches')!,
+  );
+});
+
+it('carries the plan on every actor', async () => {
+  const b = await start(BILLING_ON);
+  const heard: string[] = [];
+  b.onChange((p) => heard.push(p));
+  expect((await a.as(null)('/session')).body.actor.plan).toBe('free');
+  expect((await a.as('mod')('/session')).body.actor.plan).toBe('free');
+  expect(await a.as('ann')('/gated')).toMatchObject({ status: 403, body: { code: 'plan' } });
+  expect((await a.as(null)('/gated')).status).toBe(401);
+
+  const id = subscribe(a, a.ids.ann);
+  expect((await a.as('ann')('/session')).body.actor.plan).toBe('pro');
+  expect(a.app.services.get(PLAYERS).get(a.ids.ann)?.plan).toBe('pro');
+  expect((await a.as('ann')('/gated')).status).toBe(200);
+  const more = subscribe(a, a.ids.ann, 'max');
+  expect(b.plan(a.ids.ann)).toBe('max');
+  expect(b.revoke(more)).toBe(true);
+  expect(b.revoke(more)).toBe(false);
+  expect(b.plan(a.ids.ann)).toBe('pro');
+  expect(heard).toEqual([a.ids.ann, a.ids.ann, a.ids.ann]);
+  expect(() => subscribe(a, 'nobody')).toThrow();
+
+  await a.remove('ann');
+  expect(b.revoke(id)).toBe(false);
+});
+
+it('replaces a named grant and ends grants on time', async () => {
+  await start(BILLING_ON);
+  let t = 1000;
+  const g = createGrants(a.app.store, a.app.services.get(PLAYERS), () => t);
+  const grant = { player: a.ids.bob, plan: 'pro' as const, source: 's', ref: 'r', until: 2000 };
+  const id = g.service.grant(grant);
+  expect(g.service.grant({ ...grant, plan: 'max' })).toBe(id);
+  expect(g.service.plan(a.ids.bob)).toBe('max');
+  const heard: string[] = [];
+  g.service.onChange((p) => heard.push(p));
+  t = 2000;
+  expect(g.service.plan(a.ids.bob)).toBe('free');
+  g.sweep();
+  expect(heard).toEqual([a.ids.bob]);
+});
+
+it('lets development servers switch plans', async () => {
+  await start(BILLING_ON);
+  expect((await a.as('bob')('/dev/plan', { plan: 'pro' })).body).toEqual({ plan: 'pro' });
+  expect((await a.as('bob')('/dev/plan', { plan: 'free' })).body).toEqual({ plan: 'free' });
+  expect((await a.as('bob')('/dev/plan', { plan: 'gold' })).status).toBe(400);
+});

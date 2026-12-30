@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import { type Actor, GUEST } from 'zolvery/platform';
+import { type Actor, GUEST, type PaidPlan, type Plan } from 'zolvery/platform';
 import { ExecError, RulesError } from 'zolvery/runtime';
 import { fakeIssuer, type Identify, type Issuer } from './auth';
 import { builtCatalog, type Catalog } from './catalog';
@@ -140,6 +140,46 @@ const NOBODY: ReadonlySet<string> = new Set();
 /** The players `viewer` blocked. */
 export const blockedBy = (app: App, viewer: string | null | undefined): ReadonlySet<string> =>
   (viewer && app.services.find(BLOCKS)?.blocked(viewer)) || NOBODY;
+
+/** A paid plan given to one account for a while. */
+export interface Grant {
+  player: string;
+  plan: PaidPlan;
+  /** Who gave it, such as `moderator` or a payment provider. Defaults to `grant`. */
+  source?: string;
+  /** Names the grant within its source. Granting the same one again replaces it. */
+  ref?: string;
+  /** When it ends, in ms. Null or absent lasts until revoked. */
+  until?: number | null;
+}
+
+/** Paid plans, offered by the billing feature. Ask `can()` about an actor's entitlements. */
+export interface Billing {
+  /** False while paid plans are off. Then nothing is held back and every plan is `free`. */
+  readonly enabled: boolean;
+  plan(player: string): Plan;
+  /** The actor with their current plan. Core and accounts apply it wherever actors are made. */
+  entitle(actor: Actor): Actor;
+  /** Returns the grant's id. */
+  grant(g: Grant): string;
+  revoke(id: string): boolean;
+  /** Hears that a player's grants changed. */
+  onChange(fn: (player: string) => void): () => void;
+}
+export const BILLING = serviceKey<Billing>('billing');
+
+export const NO_BILLING: Billing = {
+  enabled: false,
+  plan: () => 'free',
+  entitle: (a) => a,
+  grant() {
+    throw new Error('Billing is off');
+  },
+  revoke: () => false,
+  onChange: () => () => {},
+};
+/** Paid plans, or a stand-in that is off. Look this up at request time or in `onStart`. */
+export const billing = (app: App): Billing => app.services.find(BILLING) ?? NO_BILLING;
 
 /** What every feature receives. */
 export interface App {
@@ -317,7 +357,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (!m) continue;
       if (method !== 'GET' && !sameOrigin(req))
         throw new HttpError(403, 'Cross-site request refused');
-      const actor: Actor = await app.identify(req);
+      const actor: Actor = billing(app).entitle(await app.identify(req));
       if (actor.scope !== undefined && !r.options.token)
         throw new HttpError(403, "API tokens can't be used here");
       if (r.options.allow) requireCan(actor, r.options.allow);
@@ -402,7 +442,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       const release = holdSocket(req);
       if (!release) return socket.destroy();
       socket.once('close', release);
-      const actor = await app.identify(req);
+      const actor = billing(app).entitle(await app.identify(req));
       if (actor.scope !== undefined) return socket.destroy();
       handler(req, socket, head, actor);
     } catch {

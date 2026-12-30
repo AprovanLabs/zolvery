@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import type { Actor, GameDetail } from 'zolvery/platform';
+import type { Actor, Entitlement, GameDetail } from 'zolvery/platform';
 import type { MatchHost, MatchKind, MatchSeat, Settings } from 'zolvery/runtime';
 import type { GameSlot, TableSetup } from './features';
 
@@ -31,6 +31,8 @@ export class Unavailable extends Error {
     message: string,
     /** Labels a button that tries again, when the player can fix this. */
     readonly retry?: string,
+    /** The entitlement that would open it, offered through the `upgrade` slot. */
+    readonly upgrade?: Entitlement,
   ) {
     super(message);
   }

@@ -7,6 +7,7 @@ import type { Credit } from './editor';
 export * from './accounts';
 export * from './archive';
 export * from './assist';
+export * from './billing';
 export * from './boards';
 export * from './can';
 export * from './discovery';
@@ -102,4 +103,4 @@ export interface ApiError {
   code?: ErrorCode;
 }
 
-export type ErrorCode = 'terms';
+export type ErrorCode = 'terms' | 'plan';

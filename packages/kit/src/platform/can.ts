@@ -1,3 +1,4 @@
+import { type Entitlement, isEntitlement, type Plan, planIncludes } from './billing';
 import type { TermsDue } from './terms';
 
 /** Who is asking. An anonymous visitor has no id. */
@@ -15,6 +16,8 @@ export interface Actor {
   terms?: TermsDue;
   /** Set for a guest who joined a table with only a name. They may do only what `GUESTS` lists. */
   guest?: { until: number };
+  /** Set on every actor while paid plans are in force. Absent, nothing is held back for them. */
+  plan?: Plan;
 }
 
 export const GUEST: Actor = { id: null, name: 'Guest', maker: false, moderator: false };
@@ -35,6 +38,7 @@ export interface Resource {
 }
 
 export type Action =
+  | Entitlement
   | 'game.view'
   | 'game.play'
   | 'game.move'
@@ -85,7 +89,7 @@ const takesFeedback = (r: Resource) => r.ownerId === null;
 const reaches = (a: Actor, r: Resource) =>
   !r.private || (signedIn(a) && (!!r.invited || a.moderator || owns(a, r)));
 
-const RULES: Record<Action, (a: Actor, r: Resource) => boolean> = {
+const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boolean> = {
   'game.view': visible,
   'game.play': plays,
   // A move in a match the server runs.
@@ -183,11 +187,27 @@ export function can(actor: Actor, action: Action, resource: Resource = {}): bool
 export const needsTerms = (actor: Actor, action: Action, resource: Resource = {}) =>
   !!actor.terms && SHARING.has(action) && offered(actor, action, resource);
 
+/** Whether a paid plan is all that stands between the actor and the action. */
+export const needsPlan = (actor: Actor, action: Action, resource: Resource = {}) =>
+  isEntitlement(action) &&
+  !offered(actor, action, resource) &&
+  offered({ ...actor, id: actor.id ?? '', guest: undefined, plan: 'max' }, action, resource);
+
 /**
  * Whether the UI should offer an action. The server still decides with `can()`,
  * and asks for the terms when they are due.
  */
 export function offered(actor: Actor, action: Action, resource: Resource = {}): boolean {
+  if (isEntitlement(action)) {
+    if (actor.plan === undefined) return true;
+    return (
+      hasAccount(actor) &&
+      !actor.hidden &&
+      actor.scope === undefined &&
+      reaches(actor, resource) &&
+      planIncludes(actor.plan, action)
+    );
+  }
   if (actor.scope !== undefined && !(isScope(actor.scope) && SCOPES[actor.scope].includes(action)))
     return false;
   if (actor.guest) {

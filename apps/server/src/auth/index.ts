@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import { type AuthRedirect, can, GUEST, safeNext } from 'zolvery/platform';
-import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
+import { billing, defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { FAKE_PREFIX, fakeIssuer, type Identity, type Issuer } from '../core/auth';
 import { BUDGET, checkDev, isLoopback } from '../core/config';
 import { type Ctx, type Handler, HttpError, Reply } from '../core/http';
@@ -60,6 +60,11 @@ export default defineFeature({
       config.env.ZOLVERY_MODERATOR,
       dev ? `${FAKE_PREFIX}guest:` : 'guest:',
     );
+    const get = players.service.get;
+    players.service.get = (id) => {
+      const a = get(id);
+      return a && billing(app).entitle(a);
+    };
     app.services.provide(PLAYERS, players.service);
     players.service.onDelete((id) => {
       for (const r of app.rankings.values()) r.forget?.(id);
@@ -111,7 +116,7 @@ export default defineFeature({
           }
         });
         try {
-          const out = await seat(toActor(player));
+          const out = await seat(billing(app).entitle(toActor(player)));
           jar.set(ctx.res, 'session', session, GUEST_MS);
           return out;
         } catch (e) {
