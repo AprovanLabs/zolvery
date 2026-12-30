@@ -7,7 +7,7 @@ import { Load, Notice, Page } from '../app/ui';
 import { playPath } from '../play/model';
 import { Boards, SignIn } from './Board';
 import { ContentPage } from './Content';
-import { History } from './History';
+import { CasualHistory, History } from './History';
 import { DAILY, liveSources } from './live';
 import { Banner, ContentAction, HomeStatus, Outcome, PanelBoards } from './slots';
 import { TodayCard } from './Today';
@@ -62,6 +62,7 @@ export default defineFeature({
     'game.boards': [{ component: PanelBoards }],
     'game.result': [{ component: Outcome }],
     'profile.section': [{ component: History }],
+    'account.section': [{ order: -10, component: CasualHistory }],
   },
   sources: liveSources.map((s) => (s.id === DAILY ? { ...s, card: TodayCard } : s)),
 });

@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import {
   type Account,
   type AuthRedirect,
@@ -64,6 +64,10 @@ export function NameForm({
   done,
   onSaved,
   before,
+  save,
+  label = 'Display name',
+  hint = 'Other players see this name.',
+  after,
   children,
 }: {
   initial: string;
@@ -72,8 +76,15 @@ export function NameForm({
   onSaved?: (a: Account) => void;
   /** Runs before the name is saved. Throw to stop. */
   before?: () => Promise<unknown>;
+  /** Takes the name in place of renaming the signed-in player. */
+  save?: (name: string) => Promise<unknown>;
+  label?: string;
+  hint?: string | null;
+  /** Shown under the button. */
+  after?: ReactNode;
   children?: ReactNode;
 }) {
+  const hintId = useId();
   const session = useSession();
   const [name, setName] = useState(initial);
   const [saved, setSaved] = useState(initial);
@@ -87,6 +98,7 @@ export function NameForm({
     if (problem) return setError(problem);
     run(async () => {
       await before?.();
+      if (save) return void (await save(cleanName(name)));
       const a = await api<Account>('/account/name', { name });
       await session.refresh();
       setName(a.name);
@@ -99,13 +111,13 @@ export function NameForm({
   return (
     <form className="form" onSubmit={submit} noValidate>
       <label className="field">
-        Display name
+        {label}
         <input
           value={name}
           maxLength={NAME_MAX * 2}
           autoComplete="nickname"
           aria-invalid={!!error}
-          aria-describedby="name-hint"
+          aria-describedby={hint ? hintId : undefined}
           onChange={(e) => {
             setName(e.target.value);
             setError(null);
@@ -113,9 +125,11 @@ export function NameForm({
           }}
         />
       </label>
-      <p id="name-hint" className="hint">
-        Other players see this name.
-      </p>
+      {hint && (
+        <p id={hintId} className="hint">
+          {hint}
+        </p>
+      )}
       {children && <div onChange={() => setError(null)}>{children}</div>}
       <Problem>{error}</Problem>
       <div className="actions">
@@ -132,6 +146,7 @@ export function NameForm({
           </span>
         )}
       </div>
+      {after}
     </form>
   );
 }

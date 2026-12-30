@@ -26,6 +26,16 @@ Deleting an account takes a fresh sign-in. The server removes the account and th
 
 `deletions.jsonl` in `DATA_DIR` holds one JSON object per line. Entries of kind `account` are the ids of accounts deleted in the last 40 days, which the server deletes again after a restore. Entries of kind `identity` with a `value` of `<pool>:<sub>` are Cognito users still to be removed. Their owners finish that at `/api/auth/finish`, where their next sign-in also leads. An operator with AWS access can remove one with `aws cognito-idp admin-delete-user --user-pool-id <pool> --username <sub>`.
 
+## Guests
+
+`POST /api/tables/:id/guest` creates a guest with only a name. See [decision 0036](../../../../docs/decisions/0036-guests-at-casual-tables.md). A guest is a player whose actor has `guest: { until }`, and `GUESTS` in `can.ts` lists what they may do. Use `hasAccount(actor)` or `can()` to tell accounts apart, since guests have an id too.
+
+- Guests expire after `GUEST_DAYS` (7) and are deleted through the usual `onDelete` hooks. `POST /api/account/delete` deletes one at once.
+- Signing in as a guest turns them into a new account with the same id. For an existing account, `GUEST_PLAYERS.onMerge(hook)` moves what that account keeps before the guest is deleted.
+- `names.ts` screens every new display name for offensive words, links, and phone numbers.
+- `BUDGET.guests` in `core/config.ts` holds the limits.
+- In tests, `signInFrom()` in `auth/testing.ts` signs in from a guest's cookie. `apps/web/src/guest` holds the join form, the guest menu, and the offer after a game.
+
 ## Development
 
 `pnpm dev` uses a fake issuer where any name signs in. Run `ZOLVERY_MODERATOR=dev@example.test pnpm dev` to try moderation. The server refuses `ZOLVERY_DEV=1` in production, on a non-loopback `ORIGIN` or `HOST`, alongside `COGNITO_*` settings, or with a database that holds real accounts.
@@ -55,7 +65,7 @@ export default defineFeature({
 - In tests, include `auth` and call `signIn(server, 'ada', { maker: true })` from `auth/testing.ts`.
 - On the web, link to `signInPath(next)` and `profilePath(id)` from `zolvery/platform`, and fill the `profile.section`, `profile.actions`, `account.links`, `account.section`, and `signin.footer` slots.
 - Browser tests run with the fake issuer. `e2e-mod` is the moderator.
-- Below 600px the header's account control is hidden on pages with a title, such as the game page. Offer `signInPath()` there when a guest needs to sign in.
+- Below 600px the header's account control, though not a guest's menu, is hidden on pages with a title, such as the game page. Offer `signInPath()` there when a visitor needs to sign in.
 
 ## API tokens
 
@@ -63,7 +73,7 @@ Makers create tokens at `/make/tokens` (`GET` and `POST /api/tokens`, `POST /api
 
 ## Terms of use
 
-Players accept the terms at `/terms` before sharing anything. New players tick a box on `/welcome`. `POST /api/account/terms` with `{ version }` records the acceptance, and `actor.terms` is set while one is due.
+Players accept the terms at `/terms` before sharing anything. New players tick a box on `/welcome`, and guests accept by joining. `POST /api/account/terms` with `{ version }` records the acceptance, and `actor.terms` is set while one is due.
 
 - `can()` refuses every action in `SHARING` (`packages/kit/src/platform/can.ts`) until then. Add new actions that share content to that list, and guard routes with `ctx.require()` so the refusal carries `code: 'terms'`.
 - In the UI, use `offered()` where a control starts one of those actions. `api()` shows the terms and resends the request after the player accepts.

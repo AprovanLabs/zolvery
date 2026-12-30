@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { type GameDetail, GUEST, type Session, signInPath } from 'zolvery/platform';
+import { type GameDetail, GUEST, hasAccount, type Session, signInPath } from 'zolvery/platform';
 import type { MatchHost } from 'zolvery/runtime';
 import { keepRecent, recheck, storedGame } from '../../pwa/client';
 import { ONLINE_ONLY } from '../../pwa/shared';
@@ -192,7 +192,7 @@ function Blocked({ game, offline }: { game: GameDetail; offline?: boolean }) {
   const why = blockedBy(game);
   if (offline && why.signIn) return <NeedsConnection />;
   if (!why.signIn) return <Notice title={why.title}>{why.body}</Notice>;
-  if (actor.id || !signIn)
+  if (hasAccount(actor) || !signIn)
     return <Notice title="This game isn't open yet">Check back soon.</Notice>;
   return (
     <Notice

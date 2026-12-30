@@ -94,6 +94,7 @@ it('replays the same puzzle without touching boards, attempts, or history', asyn
   expect((await board('today', day)).total).toBe(1);
   expect((await board('all', day)).rows.map((r: any) => r.value)).toEqual([1]);
   expect(matches().history(a.ids.bob).played).toBe(0);
+  expect(matches().history(a.ids.bob, { casual: true }).played).toBe(0);
   expect(matches().history(a.ids.ann).played).toBe(1);
   expect(matches().stats('daily').started).toBe(1);
   expect(matches().daily('daily', day)).toEqual([{ day, started: 1, finished: 1 }]);

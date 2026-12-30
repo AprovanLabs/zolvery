@@ -12,6 +12,8 @@ import './account.css';
 function HeaderAccount() {
   const { actor, signIn } = useSession();
   const path = usePath();
+  // The guest feature fills this place for guests.
+  if (actor.guest) return null;
   if (actor.id)
     return (
       <Link

@@ -1,10 +1,23 @@
-import { isPeerId, type OpenTable, type PeerAction, type TableAction } from 'zolvery/platform';
-import { defineFeature, PLAYERS } from '../core/app';
+import {
+  isPeerId,
+  type JoinAsGuest,
+  type OpenTable,
+  type PeerAction,
+  type TableAction,
+} from 'zolvery/platform';
+import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
+import { BUDGET } from '../core/config';
 import { limiter } from '../core/limit';
 import { acceptSocket } from '../core/socket';
 import { body } from '../matches/shared';
 import { INVITES_SQL } from './invites';
-import { CASUAL_TABLES_SQL, createTables, TABLE_LIMITS, TABLES_SQL } from './service';
+import {
+  CASUAL_TABLES_SQL,
+  createTables,
+  GUEST_TABLES_SQL,
+  TABLE_LIMITS,
+  TABLES_SQL,
+} from './service';
 
 const ACTIONS: TableAction[] = [
   'join',
@@ -16,13 +29,14 @@ const ACTIONS: TableAction[] = [
   'rematch',
   'forfeit',
   'claim',
+  'remove',
 ];
 const PEER_ACTIONS: PeerAction[] = ['claim', 'signal', 'commit', 'answer', 'drop'];
 
 export default defineFeature({
   name: 'tables',
   after: ['auth', 'matches', 'moderation'],
-  migrations: [TABLES_SQL, CASUAL_TABLES_SQL, INVITES_SQL],
+  migrations: [TABLES_SQL, CASUAL_TABLES_SQL, INVITES_SQL, GUEST_TABLES_SQL],
   setup(app) {
     const tables = createTables(app);
     app.services.get(PLAYERS).onDelete((id) => tables.forget(id));
@@ -33,6 +47,9 @@ export default defineFeature({
     const signals = limiter(600, 60_000);
     const guestConnects = app.clientLimit(40, 60_000);
     const guestHold = app.clientGauge(TABLE_LIMITS.guestSocketsPerClient);
+    const guests = app.services.get(GUEST_PLAYERS);
+    const guestActs = app.clientLimit(BUDGET.guests.actionsPerClient, 60_000);
+    const guestSignals = app.clientLimit(BUDGET.guests.movesPerClient, 60_000);
 
     tables.sweep();
     app.every(3600_000, () => tables.sweep());
@@ -42,18 +59,35 @@ export default defineFeature({
 
     app.route('GET /api/tables', ({ actor }) => tables.list(actor));
     app.route('POST /api/tables', async (ctx) => {
-      ctx.require('table.join');
+      ctx.require('table.open');
       const o = body<OpenTable>(await ctx.body());
       opens(ctx.actor.id!);
       return tables.open(ctx.actor, o.game, o.settings, o.casual, o.direct);
     });
     app.route('GET /api/tables/:id', ({ actor, params }) => tables.view(actor, params.id));
+    app.route(
+      'POST /api/tables/:id/guest',
+      async (ctx) => {
+        const o = body<JoinAsGuest>(await ctx.body());
+        await tables.expectsGuest(ctx.actor, ctx.params.id);
+        return guests.admit(ctx, o.name, o.terms, (guest) =>
+          tables.act(guest, ctx.params.id, 'join', {}),
+        );
+      },
+      { bodyBytes: 2048 },
+    );
+    // The service checks again against the table itself.
+    const casual = { casual: true };
     for (const action of ACTIONS) {
       app.route(`POST /api/tables/:id/${action}`, async (ctx) => {
         // Walking away shares nothing, so it needs no terms.
-        ctx.require(action === 'leave' || action === 'forfeit' ? 'table.leave' : 'table.join');
+        ctx.require(
+          action === 'leave' || action === 'forfeit' ? 'table.leave' : 'table.join',
+          casual,
+        );
         const o = body<object>(await ctx.body());
         acts(ctx.actor.id!);
+        if (ctx.actor.guest) guestActs(ctx.req);
         if (action === 'invite') invites(ctx.actor.id!);
         return tables.act(ctx.actor, ctx.params.id, action, o);
       });
@@ -73,8 +107,9 @@ export default defineFeature({
       app.route(
         `POST /api/tables/:id/peer/${action}`,
         async (ctx) => {
-          ctx.require('table.join');
+          ctx.require('table.join', casual);
           signals(ctx.actor.id!);
+          if (ctx.actor.guest) guestSignals(ctx.req);
           return tables.peer(ctx.actor, ctx.params.id, action, body<object>(await ctx.body()));
         },
         { bodyBytes: 64 * 1024 },
@@ -86,9 +121,9 @@ export default defineFeature({
       const id = q.get('table') ?? '';
       const peer = q.get('peer');
       if (actor.id) connects(actor.id);
-      else guestConnects(req);
+      if (!actor.id || actor.guest) guestConnects(req);
       if (!tables.admits(actor, id)) return void raw.destroy();
-      if (!actor.id) {
+      if (!actor.id || actor.guest) {
         const release = guestHold(req);
         if (!release) return void raw.destroy();
         raw.once('close', release);

@@ -1,13 +1,23 @@
 import type { IncomingMessage } from 'node:http';
 import { type AuthRedirect, can, GUEST, safeNext } from 'zolvery/platform';
-import { defineFeature, PLAYERS } from '../core/app';
+import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { FAKE_PREFIX, fakeIssuer, type Identity, type Issuer } from '../core/auth';
 import { BUDGET, checkDev, isLoopback } from '../core/config';
 import { type Ctx, type Handler, HttpError, Reply } from '../core/http';
 import { openJournal } from '../core/journal';
+import { limiter } from '../core/limit';
 import { CALLBACK_PATH, cognitoConfig, cognitoIssuer, UnverifiedEmail } from './cognito';
 import { cookies, FLOW_MS, type Flow, flowSealer, isLocal, same } from './flow';
-import { createPlayers, hash, MIGRATIONS, SESSION_MS, toAccount, toActor, token } from './players';
+import {
+  createPlayers,
+  GUEST_MS,
+  hash,
+  MIGRATIONS,
+  SESSION_MS,
+  toAccount,
+  toActor,
+  token,
+} from './players';
 import { bearer, createTokens } from './tokens';
 
 const redirect = (to: string) =>
@@ -44,7 +54,12 @@ export default defineFeature({
 
     const journal = openJournal(config.dataDir);
     app.every(3600_000, journal.compact);
-    const players = createPlayers(app.store, journal, config.env.ZOLVERY_MODERATOR);
+    const players = createPlayers(
+      app.store,
+      journal,
+      config.env.ZOLVERY_MODERATOR,
+      dev ? `${FAKE_PREFIX}guest:` : 'guest:',
+    );
     app.services.provide(PLAYERS, players.service);
     players.service.onDelete((id) => {
       for (const r of app.rankings.values()) r.forget?.(id);
@@ -53,7 +68,9 @@ export default defineFeature({
     app.onStart(() => {
       players.replay();
       players.bootstrap();
+      players.expireGuests();
     });
+    app.every(10 * 60_000, () => void players.expireGuests());
 
     const jar = cookies(secure);
     const sealer = flowSealer();
@@ -69,6 +86,41 @@ export default defineFeature({
       const p = players.session(jar.get(req, 'session'));
       return p && p.subject.startsWith(FAKE_PREFIX) === dev ? p : undefined;
     };
+    const G = BUDGET.guests;
+    const HOUR = 3600_000;
+    const guestsHourly = app.clientLimit(G.perClientHour, HOUR);
+    const guestsDaily = app.clientLimit(G.perClientDay, 24 * HOUR);
+    const guestsAll = limiter(G.perHour, HOUR);
+    app.services.provide(GUEST_PLAYERS, {
+      onMerge: players.onMerge,
+      async admit(ctx, name, terms, seat) {
+        if (!allowed(ctx.req))
+          throw new HttpError(403, 'Development sign-in only works on this machine');
+        if (ctx.actor.id) throw new HttpError(409, "You're already playing as someone");
+        players.expireGuests(5);
+        const { player, token: session } = players.addGuest(name, terms, () => {
+          try {
+            guestsHourly(ctx.req);
+            guestsDaily(ctx.req);
+            guestsAll('all');
+          } catch {
+            throw new HttpError(
+              429,
+              'Too many guests joined lately. Try again later or create an account.',
+            );
+          }
+        });
+        try {
+          const out = await seat(toActor(player));
+          jar.set(ctx.res, 'session', session, GUEST_MS);
+          return out;
+        } catch (e) {
+          players.remove(player.id, false, true);
+          throw e;
+        }
+      },
+    });
+
     const tokens = createTokens(app.store);
     app.identify = (req) => {
       const secret = bearer(req);
@@ -108,6 +160,7 @@ export default defineFeature({
         nonce: token(),
         next,
         remove: remove?.id,
+        ...(!remove && ctx.actor.guest ? { guest: ctx.actor.id! } : {}),
         ...(remove && !remove.id ? { finish: true as const } : {}),
       };
       jar.set(ctx.res, 'flow', sealer.seal(flow), FLOW_MS);
@@ -198,12 +251,16 @@ export default defineFeature({
       }
       if (flow.finish) return players.owes(who.subject) ? settle(who) : fail('settled');
 
-      players.signOut(jar.get(ctx.req, 'session'));
+      const guest = current(ctx.req);
+      const from = guest?.guest && guest.id === flow.guest ? guest.id : undefined;
+      // A guest stays a guest until the sign-in succeeds.
+      if (from && players.owes(who.subject)) return redirect('/signin?done=partial');
+      if (!from) players.signOut(jar.get(ctx.req, 'session'));
       if (players.owes(who.subject)) {
         jar.set(ctx.res, 'session', '');
         return redirect('/signin?done=partial');
       }
-      const { player, token: session } = players.signIn(who);
+      const { player, token: session } = players.signIn(who, from);
       jar.set(ctx.res, 'session', session, SESSION_MS);
       if (player.named) return redirect(flow.next);
       return redirect(`/welcome?${new URLSearchParams({ next: flow.next })}`);
@@ -213,6 +270,8 @@ export default defineFeature({
       'POST /api/auth/signout',
       async (ctx): Promise<AuthRedirect> => {
         await fields(ctx);
+        if (ctx.actor.guest)
+          throw new HttpError(409, "Guests can't sign out. Delete your guest data instead.");
         players.signOut(jar.get(ctx.req, 'session'));
         jar.set(ctx.res, 'session', '');
         return { to: app.issuer?.signOutUrl?.(`${config.origin}/`) ?? '/' };
@@ -252,6 +311,11 @@ export default defineFeature({
         await fields(ctx);
         const p = players.row(id);
         if (!p) throw new HttpError(401, 'Sign in first');
+        if (p.guest) {
+          players.remove(p.id);
+          jar.set(ctx.res, 'session', '');
+          return { to: '/signin?done=guest' };
+        }
         return { to: begin(ctx, '/', p) };
       },
       small,

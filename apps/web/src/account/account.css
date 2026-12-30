@@ -55,6 +55,9 @@
 .section > .acct-card {
   margin-top: 16px;
 }
+.acct-guest {
+  margin-bottom: 32px;
+}
 .acct-card > .actions {
   margin-top: 4px;
 }

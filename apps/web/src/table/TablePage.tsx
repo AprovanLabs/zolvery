@@ -3,6 +3,7 @@ import {
   botsFor,
   can,
   type GameDetail,
+  hasAccount,
   offered,
   peopleNeeded,
   signInPath,
@@ -37,6 +38,7 @@ import {
   TextButton,
 } from '../app/ui';
 import { type LiveHost, liveHost } from '../boards/live';
+import { GuestJoin, joinsAsGuest } from '../guest';
 import { About, BACK, GameLayout } from '../play/layout';
 import { played, remember } from '../play/memory';
 import { LEVELS, playPath } from '../play/model';
@@ -71,9 +73,26 @@ const hostName = (t: Table) => t.players.find((p) => p.id === t.host)?.name ?? '
 
 const inviter = (t: Table) => t.invitedBy ?? hostName(t);
 
-function Join({ table, game, busy, act, label = 'Join table' }: Props & { label?: string }) {
+function Join({
+  direct,
+  table,
+  game,
+  busy,
+  act,
+  label = 'Join table',
+  compact,
+}: Props & { label?: string; compact?: boolean }) {
   const { actor, signIn } = useSession();
-  if (offered(actor, 'table.join', game))
+  if (joinsAsGuest(actor, table))
+    return (
+      <GuestJoin
+        table={table}
+        action={label}
+        compact={compact}
+        note={table.direct && <DirectNote manifest={game.manifest} connects={direct} />}
+      />
+    );
+  if (offered(actor, 'table.join', { ...game, casual: !!table.guests }))
     return (
       <Button kind="primary" disabled={busy} onClick={() => act('join')}>
         {label}
@@ -81,8 +100,12 @@ function Join({ table, game, busy, act, label = 'Join table' }: Props & { label?
     );
   if (actor.hidden)
     return <span className="table-wait">Online tables are off while your account is hidden.</span>;
-  if (actor.id || !signIn) return null;
-  return <ButtonLink to={signInPath(tablePath(table.id))}>Sign in to join</ButtonLink>;
+  if (hasAccount(actor) || !signIn) return null;
+  return (
+    <ButtonLink to={signInPath(tablePath(table.id))}>
+      {actor.guest ? 'Create an account to join' : 'Sign in to join'}
+    </ButtonLink>
+  );
 }
 
 /** What the choice of where a casual game runs means for its players. */
@@ -183,13 +206,17 @@ function Setup({ table, game, me, act }: Props) {
     );
   }
   const offersBots = table.casual && m.hasBot && seated;
+  const guests = table.players.some((p) => p.guest);
   if (!ranked && !offersBots) return null;
   return (
     <div className="table-settings options">
       {ranked && (
         <SwitchRow
           label="Ranked"
-          hint={rankedHint(m, table.casual)}
+          hint={
+            guests ? 'Everyone here needs an account to play ranked.' : rankedHint(m, table.casual)
+          }
+          disabled={guests}
           on={!table.casual}
           onChange={(on) => {
             remember('table.kind', on ? 'ranked' : 'casual');
@@ -283,7 +310,9 @@ function Waiting(props: Props & { error: string | null }) {
 
   let title = `${inviter(table)} invited you`;
   let note = `Take a seat to play ${manifest.name}.`;
-  if (!actor.id && signIn)
+  if (joinsAsGuest(actor, table))
+    note = `Choose a name to play ${manifest.name}. No account needed.`;
+  else if (!actor.id && signIn)
     note = `Sign in or create a free account to play ${manifest.name}. You'll come right back here.`;
   if (seated) {
     title = need > 0 ? 'Waiting for players' : 'Ready to play';
@@ -354,7 +383,9 @@ function Waiting(props: Props & { error: string | null }) {
           free > 0 && <Join {...props} />
         )}
       </div>
-      {invited && table.direct && <DirectNote manifest={manifest} connects={props.direct} />}
+      {invited && table.direct && !joinsAsGuest(actor, table) && (
+        <DirectNote manifest={manifest} connects={props.direct} />
+      )}
     </div>
   );
 }
@@ -371,7 +402,7 @@ function Next(props: Props) {
   );
   if (!mine) {
     if (table.players.length >= game.manifest.seats.max) return fresh;
-    return <Join {...props} label="Join the next game" />;
+    return <Join {...props} label="Join the next game" compact />;
   }
   if (table.players.length < min) return fresh;
   const ready = table.players.filter((p) => p.ready);

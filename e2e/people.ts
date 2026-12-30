@@ -2,7 +2,10 @@
 import { type APIRequestContext, type Browser, expect, type Page, request } from '@playwright/test';
 import { TERMS_VERSION } from 'zolvery/platform';
 
-export const unique = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
+// Letters that can't spell a word the name filter refuses.
+const SAFE = 'bdgjlqvxy';
+export const unique = (p: string) =>
+  `${p}-${Array.from({ length: 8 }, () => SAFE[Math.floor(Math.random() * SAFE.length)]).join('')}`;
 
 /** Signs in. With `terms` false the player neither accepts the terms nor chooses a name. */
 export async function signIn(api: APIRequestContext, code: string, terms = true) {

@@ -41,6 +41,8 @@ export interface Flow {
   remove?: string;
   /** Finishes removing an identity whose account is already deleted. */
   finish?: true;
+  /** The guest who started this sign-in. */
+  guest?: string;
 }
 
 export const FLOW_MS = 15 * 60_000;

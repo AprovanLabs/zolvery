@@ -3,20 +3,22 @@ import {
   type Account,
   type Actor,
   cleanName,
+  GUEST_DAYS,
   type Invite,
   type Makers,
+  NAME_MAX,
   NOTE_MAX,
   nameKey,
-  nameProblem,
   type Profile,
   TERMS_VERSION,
 } from 'zolvery/platform';
-import type { Players } from '../core/app';
+import type { Guests, Players } from '../core/app';
 import type { Identity } from '../core/auth';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import type { Journal } from '../core/journal';
 import type { Store } from '../core/store';
+import { refuseName } from './names';
 
 export const MIGRATIONS = [
   `CREATE TABLE players (
@@ -61,11 +63,15 @@ export const MIGRATIONS = [
   `ALTER TABLE players ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;`,
   `ALTER TABLE players ADD COLUMN terms INTEGER NOT NULL DEFAULT 0;
    ALTER TABLE players ADD COLUMN terms_at INTEGER;`,
+  // When a guest without an account expires. Null for accounts.
+  `ALTER TABLE players ADD COLUMN guest INTEGER;
+   CREATE INDEX players_guest ON players(guest) WHERE guest IS NOT NULL;`,
 ];
 
 const DAY = 86_400_000;
 export const SESSION_MS = 30 * DAY;
 const INVITE_MS = 14 * DAY;
+export const GUEST_MS = GUEST_DAYS * DAY;
 
 export const token = (bytes = 32) => randomBytes(bytes).toString('base64url');
 export const hash = (t: string) => createHash('sha256').update(t).digest('base64url');
@@ -83,6 +89,8 @@ export interface PlayerRow {
   hidden: number;
   /** The version of the terms last accepted, or 0. */
   terms: number;
+  /** When this guest expires, or null for an account. */
+  guest: number | null;
 }
 
 export const toActor = (p: PlayerRow): Actor => ({
@@ -94,6 +102,7 @@ export const toActor = (p: PlayerRow): Actor => ({
   ...(p.terms === TERMS_VERSION
     ? {}
     : { terms: { version: TERMS_VERSION, ...(p.terms ? { again: true as const } : {}) } }),
+  ...(p.guest ? { guest: { until: p.guest } } : {}),
 });
 const toProfile = (p: PlayerRow): Profile => ({
   id: p.id,
@@ -101,6 +110,7 @@ const toProfile = (p: PlayerRow): Profile => ({
   maker: !!p.maker,
   joined: p.created,
   ...(p.hidden ? { hidden: true as const } : {}),
+  ...(p.guest ? { guest: true as const } : {}),
 });
 export const toAccount = (p: PlayerRow): Account => ({
   ...toProfile(p),
@@ -115,8 +125,14 @@ const gone = () => new HttpError(404, 'This invite has expired or was already us
 const DELETED = 'account';
 const OWED = 'identity';
 
-export function createPlayers(db: Store, journal: Journal, moderatorEmail?: string) {
+export function createPlayers(
+  db: Store,
+  journal: Journal,
+  moderatorEmail?: string,
+  guestPrefix = 'guest:',
+) {
   const hooks: Parameters<Players['onDelete']>[0][] = [];
+  const mergers: Parameters<Guests['onMerge']>[0][] = [];
   const hiders: Parameters<Players['onHide']>[0][] = [];
   const first = moderatorEmail?.trim().toLowerCase();
 
@@ -139,8 +155,23 @@ export function createPlayers(db: Store, journal: Journal, moderatorEmail?: stri
     });
   }
 
+  const free = (name: string) => !refuseName(name) && !taken(name);
+
+  /** A free name close to the one a guest used. */
+  function nearby(name: string) {
+    const stem = [...name]
+      .slice(0, NAME_MAX - 5)
+      .join('')
+      .trim();
+    for (let i = 0; i < 5; i++) {
+      const next = `${stem} ${randomInt(10, 10_000)}`;
+      if (free(next)) return next;
+    }
+    return startingName('');
+  }
+
   function startingName(suggestion: string) {
-    if (!nameProblem(suggestion) && !taken(suggestion)) return cleanName(suggestion);
+    if (free(suggestion)) return cleanName(suggestion);
     for (;;) {
       const name = `Player ${randomInt(1000, 1_000_000)}`;
       if (!taken(name)) return name;
@@ -188,8 +219,33 @@ export function createPlayers(db: Store, journal: Journal, moderatorEmail?: stri
   const bySubject = (subject: string) =>
     db.get<{ id: string }>('SELECT id FROM players WHERE subject = ?', subject)?.id;
 
-  /** `owe` also records that the player's identity is still to be removed at the issuer. */
-  function remove(id: string, owe = false) {
+  function checkTerms(version: unknown) {
+    if (!Number.isInteger(version)) throw new HttpError(400, 'Name the version you read');
+    if (version !== TERMS_VERSION)
+      throw new HttpError(409, 'The terms have changed. Reload to read the new version.');
+  }
+
+  function checkName(raw: unknown) {
+    const problem = refuseName(raw);
+    if (problem) throw new HttpError(400, problem);
+    return cleanName(raw as string);
+  }
+
+  const runAfter = (after: (() => void)[]) => {
+    for (const fn of after) {
+      try {
+        fn();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  };
+
+  /**
+   * `owe` also records that the player's identity is still to be removed at the issuer.
+   * `quiet` leaves out the journal, for guests that expire or never played.
+   */
+  function remove(id: string, owe = false, quiet = false) {
     const after: (() => void)[] = [];
     const deleted = db.tx(() => {
       const p = row(id);
@@ -202,20 +258,20 @@ export function createPlayers(db: Store, journal: Journal, moderatorEmail?: stri
       db.run('DELETE FROM players WHERE id = ?', id);
       // Written before the commit, so a deletion that happened is never forgotten.
       const changes: Parameters<Journal['set']> = [];
-      if (!journal.get(DELETED, id)) changes.push({ kind: DELETED, key: id, value: 'deleted' });
+      if (!quiet && !journal.get(DELETED, id))
+        changes.push({ kind: DELETED, key: id, value: 'deleted' });
       if (owe) changes.push({ kind: OWED, key: hash(p.subject), value: p.subject, hold: true });
       if (changes.length) journal.set(...changes);
       return true;
     });
-    for (const fn of after) {
-      try {
-        fn();
-      } catch (e) {
-        console.error(e);
-      }
-    }
+    runAfter(after);
     return deleted;
   }
+
+  const liveGuest = (id: string | undefined) => {
+    const p = id ? row(id) : undefined;
+    return p?.guest && p.guest > Date.now() ? p : undefined;
+  };
 
   return {
     service,
@@ -238,14 +294,90 @@ export function createPlayers(db: Store, journal: Journal, moderatorEmail?: stri
       return p ? toProfile(p) : null;
     },
 
-    /** Finds or creates the player for an identity and opens a session. */
-    signIn(who: Identity): { player: PlayerRow; token: string } {
+    onMerge: (hook: Parameters<Guests['onMerge']>[0]) => void mergers.push(hook),
+
+    /** Creates a guest with one session that ends when the guest does. */
+    addGuest(raw: unknown, terms: unknown, admit: () => void = () => {}) {
+      const name = checkName(raw);
+      checkTerms(terms);
       return db.tx(() => {
         const now = Date.now();
+        const { n } = db.get<{ n: number }>(
+          'SELECT count(*) AS n FROM players WHERE guest IS NOT NULL',
+        )!;
+        if (n >= BUDGET.guests.total)
+          throw new HttpError(503, 'Too many guests are playing. Create an account to join.');
+        admit();
+        const id = token(9);
+        const t = token();
+        // The key can't be a real name, so guests never hold one back from accounts.
+        db.run(
+          `INSERT INTO players (id, subject, email, name, name_key, named, created, terms, terms_at, guest)
+           VALUES (?, ?, '', ?, ?, 1, ?, ?, ?, ?)`,
+          id,
+          guestPrefix + id,
+          name,
+          `~${id}`,
+          now,
+          TERMS_VERSION,
+          now,
+          now + GUEST_MS,
+        );
+        db.run('INSERT INTO sessions VALUES (?, ?, ?)', hash(t), id, now + GUEST_MS);
+        return { player: row(id)!, token: t };
+      });
+    },
+
+    /** Deletes guests whose time is up. Returns how many went. */
+    expireGuests(limit = 200) {
+      const old = db.all<{ id: string }>(
+        'SELECT id FROM players WHERE guest IS NOT NULL AND guest <= ? ORDER BY guest LIMIT ?',
+        Date.now(),
+        limit,
+      );
+      // A restored guest is still expired, so this needs no journal entry.
+      for (const { id } of old) remove(id, false, true);
+      return old.length;
+    },
+
+    /**
+     * Finds or creates the player for an identity and opens a session. A new
+     * account takes over the `guest` who signed in. An existing one takes what
+     * merge hooks move, and the guest is deleted.
+     */
+    signIn(who: Identity, guestId?: string): { player: PlayerRow; token: string } {
+      const after: (() => void)[] = [];
+      let spent: string | undefined;
+      const out = db.tx(() => {
+        const now = Date.now();
         const email = who.email.trim().toLowerCase();
+        const guest = liveGuest(guestId);
         let id = bySubject(who.subject);
-        if (id) db.run('UPDATE players SET email = ? WHERE id = ?', email, id);
-        else {
+        if (id) {
+          db.run('UPDATE players SET email = ? WHERE id = ?', email, id);
+          if (guest) {
+            spent = guest.id;
+            if (!guest.hidden && !row(id)!.hidden)
+              for (const hook of mergers) {
+                const then = hook(guest.id, id);
+                if (typeof then === 'function') after.push(then);
+              }
+          }
+        } else if (guest) {
+          id = guest.id;
+          const kept = free(guest.name);
+          const name = kept ? guest.name : nearby(guest.name);
+          db.run('DELETE FROM sessions WHERE player = ?', id);
+          db.run(
+            'UPDATE players SET subject = ?, email = ?, name = ?, name_key = ?, named = ?, guest = NULL WHERE id = ?',
+            who.subject,
+            email,
+            name,
+            nameKey(name),
+            +kept,
+            id,
+          );
+        } else {
           id = token(9);
           const name = startingName(who.name);
           db.run(
@@ -270,6 +402,9 @@ export function createPlayers(db: Store, journal: Journal, moderatorEmail?: stri
         );
         return { player: row(id)!, token: t };
       });
+      runAfter(after);
+      if (spent) remove(spent);
+      return out;
     },
     session(t: string | undefined): PlayerRow | undefined {
       if (!isToken(t)) return undefined;
@@ -284,9 +419,7 @@ export function createPlayers(db: Store, journal: Journal, moderatorEmail?: stri
     },
 
     acceptTerms(id: string, version: unknown) {
-      if (!Number.isInteger(version)) throw new HttpError(400, 'Name the version you read');
-      if (version !== TERMS_VERSION)
-        throw new HttpError(409, 'The terms have changed. Reload to read the new version.');
+      checkTerms(version);
       db.run(
         'UPDATE players SET terms = ?, terms_at = ? WHERE id = ? AND terms != ?',
         TERMS_VERSION,
@@ -297,9 +430,7 @@ export function createPlayers(db: Store, journal: Journal, moderatorEmail?: stri
     },
 
     rename(id: string, raw: unknown): PlayerRow {
-      const problem = nameProblem(raw);
-      if (problem) throw new HttpError(400, problem);
-      const name = cleanName(raw as string);
+      const name = checkName(raw);
       return db.tx(() => {
         if (taken(name, id)) throw new HttpError(409, 'Someone already has that name');
         db.run(

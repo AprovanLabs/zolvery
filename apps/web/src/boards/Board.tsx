@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode, useState } from 'react';
 import {
   type GameDetail,
+  hasAccount,
   type Leaderboard,
   profilePath,
   type Standing,
@@ -30,7 +31,7 @@ export function SignIn({
   next?: string;
 }) {
   const { actor, signIn } = useSession();
-  if (actor.id || !signIn) return null;
+  if (hasAccount(actor) || !signIn) return null;
   return (
     <Strip
       end={
@@ -268,7 +269,7 @@ function One({
                       ? board.votes.minimum > 1
                         ? `No results yet. Entries appear once they have ${board.votes.minimum} votes.`
                         : 'No results yet. Entries appear once they have votes.'
-                      : actor.id
+                      : hasAccount(actor)
                         ? board.only?.length === 1 && board.only[0] === 'online'
                           ? 'No results yet. Finish a game at a ranked table to be first.'
                           : 'No results yet. Finish a ranked game to be first.'

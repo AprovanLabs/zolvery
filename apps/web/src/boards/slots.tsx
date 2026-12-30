@@ -1,6 +1,6 @@
 // What matches and leaderboards add to the home and game pages.
 import { useEffect, useRef, useState } from 'react';
-import { type BoardOverview, can, type Progress, type Today } from 'zolvery/platform';
+import { type BoardOverview, can, hasAccount, type Progress, type Today } from 'zolvery/platform';
 import { counts, type ManifestBoard, type MatchHost, type MatchKind, ranks } from 'zolvery/runtime';
 import { api, shared, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
@@ -124,7 +124,7 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
   const { actor } = useSession();
   const live = liveModes(game);
   useEffect(() => forget, []);
-  if (!actor.id) {
+  if (!hasAccount(actor)) {
     // With no mode at all, the game page itself asks the guest to sign in.
     if (mode !== 'local' || !modes.length || !live.length || !can(actor, 'game.play', game))
       return null;
@@ -232,6 +232,6 @@ function Status({ slug, who }: { slug: string; who: string }) {
 export function HomeStatus({ game }: Slots['home.game']) {
   const { actor, day } = useSession();
   const { daily, boards } = game.manifest;
-  if (!actor.id || !(daily || boards.some((b) => b.period === 'day'))) return null;
+  if (!hasAccount(actor) || !(daily || boards.some((b) => b.period === 'day'))) return null;
   return <Status slug={game.slug} who={`${actor.id}@${day}`} />;
 }

@@ -30,7 +30,13 @@ export function ProfilePage({ params }: { params: Params }) {
           <>
             <div className="acct-head">
               <Identity name={p.name}>
-                {p.maker && 'Maker · '}Joined {date(p.joined)}
+                {p.guest ? (
+                  'Guest'
+                ) : (
+                  <>
+                    {p.maker && 'Maker · '}Joined {date(p.joined)}
+                  </>
+                )}
               </Identity>
               <Slot name="profile.actions" props={{ profile: p }} />
               {can(actor, 'account.edit', { ownerId: p.id }) && (
