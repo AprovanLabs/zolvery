@@ -393,6 +393,18 @@ function Cells({
     },
   };
 
+  const wrapped = coords || !!clues;
+  // Chrome takes a quick drag for a fling and spends the next tap stopping it.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!drags || !el) return;
+    const hold = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    el.addEventListener('touchmove', hold, { passive: false });
+    return () => el.removeEventListener('touchmove', hold);
+  }, [drags, wrapped]);
+
   const space = gap ?? (look === 'tiles' || look === 'raised' ? 6 : look === 'framed' ? 5 : 0);
   const widest = plan
     ? Math.round(plan.width * maxCell)
@@ -411,7 +423,6 @@ function Cells({
     (_, i) => cells[i],
     { paths, motion, shape: plan ? `hex:${sixths}` : `${cols}:${!!flip}` },
   );
-  const wrapped = coords || !!clues;
   const line: ReactNode[] = [];
   const shade = (i: number) => (((hex!.row(i) - hex!.col(i)) % 3) + 3) % 3 === 0;
   if (plan)

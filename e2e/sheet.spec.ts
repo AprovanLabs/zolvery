@@ -39,7 +39,11 @@ export default function View({ state, move }) {
 
 test.afterEach(({ page }) => cleanUp(page));
 
-test('fill-in puzzles paint, undo, check, and finish @phone', async ({ page, baseURL }) => {
+test('fill-in puzzles paint, undo, check, and finish @phone', async ({
+  page,
+  baseURL,
+  hasTouch,
+}) => {
   await maker(page, baseURL!);
   const { slug } = await publish(page, { 'game.tsx': fixture(unique('Sheet')) });
   const { game, cells, labels, status, button, drag, errors } = await openSheet(
@@ -53,7 +57,8 @@ test('fill-in puzzles paint, undo, check, and finish @phone', async ({ page, bas
 
   await drag(0, 2);
   await expect(meter(3)).toBeVisible();
-  await button('Undo').click();
+  // A quick swipe must not swallow the tap after it.
+  await (hasTouch ? button('Undo').tap() : button('Undo').click());
   await expect(meter(0)).toBeVisible();
 
   await cells.nth(3).click({ button: 'right' });

@@ -23,6 +23,7 @@ export async function openSheet(page: Page, slug: string, board: string, mode = 
   };
 }
 
+/** Drags with a finger on touch screens and with the mouse elsewhere. */
 async function drag(page: Page, a: Locator, b: Locator) {
   // The mouse can't reach cells outside the window.
   await a.locator('..').scrollIntoViewIfNeeded();
@@ -30,9 +31,25 @@ async function drag(page: Page, a: Locator, b: Locator) {
     const box = (await l.boundingBox())!;
     return [box.x + box.width / 2, box.y + box.height / 2] as const;
   };
-  await page.mouse.move(...(await middle(a)));
+  const [x0, y0] = await middle(a);
+  const [x1, y1] = await middle(b);
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {
+    const touch = await page.context().newCDPSession(page);
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: x0, y: y0 }],
+    });
+    for (let k = 1; k <= 6; k++) {
+      const point = { x: x0 + ((x1 - x0) * k) / 6, y: y0 + ((y1 - y0) * k) / 6 };
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await touch.detach();
+    return;
+  }
+  await page.mouse.move(x0, y0);
   await page.mouse.down();
-  await page.mouse.move(...(await middle(b)), { steps: 6 });
+  await page.mouse.move(x1, y1, { steps: 6 });
   await page.mouse.up();
 }
 
