@@ -67,7 +67,9 @@ test('shares the Blackjack table with bots @phone', async ({ page, isMobile }) =
   await game.getByRole('button', { name: 'Deal for 25' }).click();
   const stand = game.getByRole('button', { name: 'Stand' });
   const next = game.getByText('Stake for hand 3 of 10');
-  await expect(stand.or(next)).toBeVisible();
+  // Stand shows, disabled, while bots act first.
+  const ready = game.locator('button:enabled', { hasText: 'Stand' });
+  await expect(ready.or(next)).toBeVisible({ timeout: 20_000 });
   expect(await overflow()).toBeLessThanOrEqual(0);
   if (await stand.isVisible()) await game.getByRole('button', { name: 'Double' }).click();
   await expect(next).toBeVisible({ timeout: 20_000 });

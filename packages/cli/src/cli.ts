@@ -138,9 +138,13 @@ export async function main(argv: string[], io: Io): Promise<number> {
   }
 }
 
+/** Game ids are base64url and may begin with a dash. No option is that long. */
+const DASHED_ID = /^-[\w-]{11}$/;
+
 async function run(argv: string[], io: Io): Promise<number> {
+  const dashed = argv[0] === 'pull' ? argv.find((a) => DASHED_ID.test(a)) : undefined;
   const { values: o, positionals } = parseArgs({
-    args: argv,
+    args: dashed ? argv.map((a) => (a === dashed ? 'id' : a)) : argv,
     options: OPTIONS,
     allowPositionals: true,
   });
@@ -238,7 +242,7 @@ async function run(argv: string[], io: Io): Promise<number> {
       const { server, call } = await connect();
       const folder = resolve(io.cwd, args[1] ?? '.');
       const link = await linked(folder, server);
-      const id = args[0] ?? link?.id;
+      const id = dashed ?? args[0] ?? link?.id;
       if (!id) throw new CliError('Give a game id. `zolvery list` shows them.');
       const draft = await call<Draft>(at(id));
       const here = existsSync(folder) ? (await readFolder(folder)).files : {};

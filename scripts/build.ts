@@ -7,13 +7,15 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { gzipSync } from 'node:zlib';
-import { connectWorker, DEFAULT_LIMITS } from '@aprovan/rules-sandbox/host';
+import { connectWorker } from '@aprovan/rules-sandbox/host';
 import { build } from 'esbuild';
 import { build as viteBuild } from 'vite';
-import { buildKit, type GameSource, type PackedGame, packGame, readGame } from 'zolvery/compile';
-import { autoplayInSandbox, canSelfPlay, encodeSource, localCrossCheck } from 'zolvery/maker';
+import { buildKit, type GameSource, type KitBuild, packGame, readGame } from 'zolvery/compile';
+import { checkGame, encodeSource, localCrossCheck, TEST_TICKS } from 'zolvery/maker';
 import { buildReference, buildTypes } from 'zolvery/maker/types';
+import { sourceProblem } from 'zolvery/platform';
 import type { BuiltGame } from '../apps/server/src/core/catalog';
+import { BUDGET } from '../apps/server/src/core/config';
 import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
 import type { WorkerData } from '../apps/server/src/core/worker';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
@@ -24,12 +26,12 @@ const wasm = createRequire(
   createRequire(import.meta.url).resolve('@aprovan/rules-sandbox/package.json'),
 ).resolve('quickjs-wasi/quickjs.wasm');
 
-/** Games whose rules passed these checks before. Only passes are kept. */
+/** Games that passed these checks before. Only passes are kept. */
 const passedFile = resolve('node_modules/.cache/zolvery/passed.json');
 
 function checker(): RulesQueue {
   const file = pathToFileURL(join(dist, 'worker.mjs'));
-  const { ticks, memoryBytes } = DEFAULT_LIMITS;
+  const { ticks, memoryBytes } = BUDGET.rules;
   return createRulesQueue(
     () =>
       connectWorker(
@@ -40,11 +42,21 @@ function checker(): RulesQueue {
   );
 }
 
-async function checkRules(rules: RulesQueue, g: PackedGame, source: GameSource) {
-  // The same rules must also finish a match inside the sandbox's limits.
-  if (canSelfPlay(g.manifest)) await autoplayInSandbox(rules, g.rules);
-  // Real-time games must replay the same in the sandbox as in native code.
-  await localCrossCheck(rules).run(g, source);
+/** Runs the checks a remix of this game must pass before it can be published. */
+async function checkRules(rules: RulesQueue, kit: KitBuild, source: GameSource) {
+  const bad = sourceProblem(encodeSource(source));
+  if (bad) throw new Error(bad);
+  const { report } = await checkGame(source, kit, rules, {
+    testExecutor: { run: (p, a) => rules.run(p, a, { ticks: TEST_TICKS }) },
+    frameBytes: BUDGET.compile.frameBytes,
+    limits: { ms: 120_000 },
+    // Real-time games must replay the same in the sandbox as in native code.
+    extra: [localCrossCheck(rules)],
+  });
+  if (!report.ok)
+    throw new Error(
+      report.problems.map((p) => (p.file ? `${p.file}: ${p.message}` : p.message)).join('\n'),
+    );
 }
 
 async function buildGames() {
@@ -65,6 +77,7 @@ async function buildGames() {
   // This bundle holds the checks themselves, so any change to them rechecks every game.
   const salt = createHash('sha256')
     .update(await readFile(new URL(import.meta.url)))
+    .update(JSON.stringify(kit.harness))
     .update(await readFile('pnpm-lock.yaml'))
     .update(process.versions.node)
     .digest('hex');
@@ -83,7 +96,7 @@ async function buildGames() {
     const g = await packGame(source, kit, rules).catch(fail);
     const packed = JSON.stringify(encodeSource(source));
     const key = createHash('sha256').update(salt).update(g.version).update(packed).digest('hex');
-    if (!before.has(key)) await checkRules(rules, g, source).catch(fail);
+    if (!before.has(key)) await checkRules(rules, kit, source).catch(fail);
     passed.push(key);
     const dir = join(out, g.version);
     await mkdir(dir);

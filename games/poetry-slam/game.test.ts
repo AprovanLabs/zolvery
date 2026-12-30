@@ -113,14 +113,19 @@ describe('prompts', () => {
   });
 
   it('gives every day a prompt and repeats none early', () => {
-    const start = Date.UTC(2027, 11, 20);
+    // Tests run without `Date` when a remix is published. 2028 is a leap year.
+    const months = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const two = (n: number) => String(n).padStart(2, '0');
+    const days = ['2027-12-30', '2027-12-31'];
+    months.forEach((len, m) => {
+      for (let d = 1; d <= len; d++) days.push(`2028-${two(m + 1)}-${two(d)}`);
+    });
+    const start = 21182; // 2027-12-30
     const seen = new Set<string>();
-    for (let i = 0; i < promptCount; i++) {
-      const t = start + i * 86400_000;
-      const day = new Date(t).toISOString().slice(0, 10);
-      expect(dayNumber(day)).toBe(t / 86400_000);
-      seen.add(promptFor(day).prompt);
-    }
+    days.forEach((day, i) => {
+      expect(dayNumber(day)).toBe(start + i);
+      if (i < promptCount) seen.add(promptFor(day).prompt);
+    });
     expect(seen.size).toBe(promptCount);
   });
 
