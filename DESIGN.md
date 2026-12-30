@@ -41,6 +41,7 @@ colors:
   game-hold: "#ffd84d"
   game-good: "#5fcf95"
   game-bad: "#ff7b72"
+  game-red: "#d42a2a"
   game-seat-0: "#7aa2ff"
   game-seat-1: "#ff9a62"
   game-seat-2: "#5fcf95"

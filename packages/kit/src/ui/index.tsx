@@ -1,27 +1,17 @@
 import {
   type ButtonHTMLAttributes,
-  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
-  type Ref,
   useId,
   useLayoutEffect,
   useRef,
 } from 'react';
-import type { Seat } from '../api';
 import { useMatch } from '../view/context';
+import { type Box, cx, Piece, seatColor, vars } from './base';
 
-const cx = (base: string, extra?: string) => (extra ? `${base} ${extra}` : base);
-const vars = (v: Record<string, string | number | undefined>) => v as CSSProperties;
-
-/** The color of a seat, as a CSS value. */
-export const seatColor = (seat: Seat) => `var(--z-seat-${seat % 6})`;
-
-interface Box {
-  children?: ReactNode;
-  className?: string;
-  style?: CSSProperties;
-}
+export { seatColor } from './base';
+export * from './cards';
+export * from './grid';
 
 /** The outer column of a game. */
 export function Board({ width, className, style, children }: Box & { width?: number }) {
@@ -29,29 +19,6 @@ export function Board({ width, className, style, children }: Box & { width?: num
     <div
       className={cx('z-board', className)}
       style={{ ...vars({ '--z-width': width && `${width}px` }), ...style }}
-    >
-      {children}
-    </div>
-  );
-}
-
-export function Grid({
-  columns,
-  gap,
-  className,
-  style,
-  children,
-}: Box & { columns: number; gap?: number }) {
-  return (
-    <div
-      className={cx('z-grid', className)}
-      style={{
-        ...vars({
-          '--z-cols': columns,
-          '--z-grid-gap': gap === undefined ? undefined : `${gap}px`,
-        }),
-        ...style,
-      }}
     >
       {children}
     </div>
@@ -95,46 +62,6 @@ export function Button({
   );
 }
 
-interface Piece {
-  onClick?: () => void;
-  selected?: boolean;
-  disabled?: boolean;
-  className?: string;
-}
-
-/** A pressable piece when it has `onClick`, otherwise a plain one. */
-function Piece({
-  base,
-  label,
-  onClick,
-  selected,
-  disabled,
-  className,
-  children,
-  ref,
-  ...data
-}: Piece & {
-  base: string;
-  ref?: Ref<any>;
-  label?: string;
-  children?: ReactNode;
-  'data-down'?: boolean;
-}) {
-  const common = { ref, className: cx(base, className), 'aria-label': label, ...data };
-  if (!onClick) {
-    return (
-      <span role={label ? 'img' : undefined} data-selected={selected || undefined} {...common}>
-        {children}
-      </span>
-    );
-  }
-  return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-pressed={selected} {...common}>
-      {children}
-    </button>
-  );
-}
-
 const PIPS = ['', '4', '08', '048', '0268', '02468', '023568'];
 
 /** Marks every other die in the nearest group that holds several, however they are wrapped. */
@@ -165,28 +92,6 @@ export function Die({ value, ...piece }: Piece & { value: number }) {
       ) : (
         <b>{value}</b>
       )}
-    </Piece>
-  );
-}
-
-export function Card({
-  faceDown,
-  label,
-  children,
-  ...piece
-}: Piece & {
-  faceDown?: boolean;
-  label?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <Piece
-      base="z-card"
-      label={label ?? (faceDown ? 'Face-down card' : undefined)}
-      data-down={faceDown || undefined}
-      {...piece}
-    >
-      {faceDown ? null : children}
     </Piece>
   );
 }

@@ -118,7 +118,20 @@ export async function buildTypes(src: string): Promise<TypeFiles> {
 
 /** The design guide and API reference given to AI help. */
 export function buildReference(src: string, types: TypeFiles, design: string): string {
-  const api = ['api', 'core', 'ui/index', 'view/context', 'realtime/index', 'test'].map((f) => {
+  const api = [
+    'api',
+    'core',
+    'play/cards',
+    'play/grid',
+    'play/search',
+    'ui/index',
+    'ui/base',
+    'ui/cards',
+    'ui/grid',
+    'view/context',
+    'realtime/index',
+    'test',
+  ].map((f) => {
     const text = (types[`/node_modules/zolvery/${f}.d.ts`] ?? '')
       .replace(/^(import|export type \*|export \{\}).*\n/gm, '')
       .replace(/: import\("react"\)\.JSX\.Element/g, '')
