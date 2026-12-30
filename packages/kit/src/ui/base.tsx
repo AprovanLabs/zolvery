@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode, Ref } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode, Ref } from 'react';
 import type { Seat } from '../api';
 
 export const cx = (base: string, extra?: string) => (extra ? `${base} ${extra}` : base);
@@ -11,6 +11,22 @@ export interface Box {
   children?: ReactNode;
   className?: string;
   style?: CSSProperties;
+}
+
+export function Button({
+  primary,
+  className,
+  type = 'button',
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {
+  return (
+    <button
+      type={type}
+      className={cx('z-button', className)}
+      data-primary={primary || undefined}
+      {...rest}
+    />
+  );
 }
 
 export interface Piece {

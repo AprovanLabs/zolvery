@@ -1,17 +1,11 @@
-import {
-  type ButtonHTMLAttributes,
-  type KeyboardEvent,
-  type ReactNode,
-  useId,
-  useLayoutEffect,
-  useRef,
-} from 'react';
+import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { useMatch } from '../view/context';
 import { type Box, cx, Piece, seatColor, vars } from './base';
 
-export { seatColor } from './base';
+export { Button, seatColor } from './base';
 export * from './cards';
 export * from './grid';
+export * from './puzzle';
 
 /** The outer column of a game. */
 export function Board({ width, className, style, children }: Box & { width?: number }) {
@@ -43,22 +37,6 @@ export function Seats({ scores }: { scores?: ReactNode[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-export function Button({
-  primary,
-  className,
-  type = 'button',
-  ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {
-  return (
-    <button
-      type={type}
-      className={cx('z-button', className)}
-      data-primary={primary || undefined}
-      {...rest}
-    />
   );
 }
 

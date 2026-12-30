@@ -100,3 +100,71 @@ test('cards, hands, tricks, and grid boards work @phone', async ({ page, baseURL
   await expect(drag.locator('[data-tone="good"]')).toHaveCount(3);
   expect(errors).toEqual([]);
 });
+
+const puzzle = (name: string) => `
+import { useState } from 'react';
+import { Board, Controls, defineGame, FASTEST_SOLVE, Grid, HintButton, Keypad, solved, useEdits } from 'zolvery';
+
+const apply = (s, [i, k]) => ({ ...s, cells: s.cells.map((c, j) => (j === i ? k : c)) });
+export const game = defineGame({
+  name: '${name}',
+  daily: { optional: true },
+  setup: () => ({ cells: ['', '', '', ''], hints: 0 }),
+  moves: {
+    fill(s, edits) { return edits.reduce(apply, s); },
+    hint(s) { s.hints++; },
+  },
+  end: (s) => (s.cells.every(Boolean) ? solved(s.hints) : null),
+  bot: () => ['fill', [[0, 'a'], [1, 'b'], [2, 'c'], [3, 'd']]],
+  boards: { today: FASTEST_SOLVE },
+});
+
+export default function View({ move }) {
+  const edits = useEdits(apply, (list) => move('fill', list));
+  const [at, setAt] = useState(0);
+  const type = (k) => {
+    if (!/^[a-z]$/.test(k)) return;
+    edits.add([at, k]);
+    setAt(Math.min(3, at + 1));
+    return true;
+  };
+  return <Board>
+    <Grid columns={2} label="Cells" cursor={at} onCursor={setAt} onKey={type}
+      cell={(i) => ({ content: edits.state.cells[i], label: 'Cell ' + i })} />
+    <Keypad onKey={type} />
+    <Controls status={'Hints: ' + edits.state.hints} hints={edits.state.hints}>
+      <HintButton onClick={() => edits.after(() => move('hint'))}>Hint</HintButton>
+    </Controls>
+  </Board>;
+}`;
+
+test('typed puzzles take quick edits and guard hints @phone', async ({ page, baseURL }) => {
+  await maker(page, baseURL!);
+  const { slug } = await publish(page, { 'game.tsx': puzzle(unique('Typed')) });
+  await page.goto(`/play/${slug}?mode=daily`);
+  await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  const game = page.frameLocator('iframe');
+  const cell = (i: number) => game.getByRole('button', { name: `Cell ${i}` });
+  const status = game.getByRole('status');
+  await expect(cell(0)).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('ArrowRight');
+  await expect(cell(1)).toHaveAttribute('aria-pressed', 'true');
+  await cell(0).click();
+  await page.keyboard.type('ab');
+  await expect(cell(0)).toHaveText('a');
+  await expect(cell(1)).toHaveText('b');
+  await expect(cell(2)).toBeFocused();
+  await game.getByRole('button', { name: 'C', exact: true }).click();
+  await expect(cell(2)).toHaveText('c');
+
+  await game.getByRole('button', { name: 'Hint' }).click();
+  await expect(status).toContainText('leaderboard');
+  await game.getByRole('button', { name: 'Cancel' }).click();
+  await expect(status).toHaveText('Hints: 0');
+  await game.getByRole('button', { name: 'Hint' }).click();
+  await game.getByRole('button', { name: 'Use hint' }).click();
+  await expect(status).toHaveText('Hints: 1');
+  await page.keyboard.press('d');
+  await expect(page.getByText('Solved with 1 hint')).toBeVisible();
+  await expect(game.getByRole('button', { name: 'Hint' })).toHaveCount(0);
+});

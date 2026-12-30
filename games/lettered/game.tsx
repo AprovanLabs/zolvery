@@ -1,5 +1,5 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { Board, defineGame, Grid, refuse, type ViewProps } from 'zolvery';
+import { Board, defineGame, Grid, Keypad, refuse, Status, type ViewProps } from 'zolvery';
 import {
   answerAt,
   answerCount,
@@ -83,7 +83,7 @@ export const game = defineGame({
   },
 });
 
-const KEYS = ['qwertyuiop', 'asdfghjkl', '+zxcvbnm-'];
+const TONES = { placed: 'good', present: 'hold', absent: 'used' } as const;
 const SAYS: Record<Mark, string> = {
   placed: 'in the right spot',
   present: 'in another spot',
@@ -159,34 +159,11 @@ export default function View({ state, result, move, myTurn }: ViewProps<typeof g
 
   const press = (key: string) => {
     if (!myTurn || busy.current) return;
-    if (key === '+') return void submit();
+    if (key === 'Enter') return void submit();
     setError(null);
-    if (key === '-') setTyped((t) => t.slice(0, -1));
+    if (key === 'Backspace') setTyped((t) => t.slice(0, -1));
     else setTyped((t) => (t.length < LENGTH ? t + key : t));
   };
-
-  const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
-  onKey.current = (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || !myTurn) return;
-    if (e.key === 'Enter') {
-      // A key reached with Tab keeps its own Enter.
-      const el = e.target as HTMLElement;
-      if (el.tagName === 'BUTTON' && el.matches(':focus-visible')) return;
-      e.preventDefault();
-      if (!e.repeat) press('+');
-    } else if (e.key === 'Backspace') {
-      e.preventDefault();
-      press('-');
-    } else if (/^[a-zA-Z]$/.test(e.key)) {
-      e.preventDefault();
-      press(e.key.toLowerCase());
-    }
-  };
-  useEffect(() => {
-    const listen = (e: KeyboardEvent) => onKey.current(e);
-    addEventListener('keydown', listen);
-    return () => removeEventListener('keydown', listen);
-  }, []);
 
   const count = Math.min(guesses.length + 1, TRIES);
   let hint = `Guess ${count} of ${TRIES}`;
@@ -226,54 +203,19 @@ export default function View({ state, result, move, myTurn }: ViewProps<typeof g
       </div>
 
       <div className="l-below">
-        <p
-          className="l-hint"
-          role="status"
-          data-error={error ? true : undefined}
-          data-done={done || undefined}
-        >
+        <Status error={!!error} done={done}>
           {hint}
-        </p>
+        </Status>
         {!done && (
-          <section className="l-keys" aria-label="Keyboard">
-            {KEYS.map((row) => (
-              <div key={row}>
-                {[...row].map((k) => {
-                  const m = known[k];
-                  const up = k.toUpperCase();
-                  return (
-                    <button
-                      key={k}
-                      type="button"
-                      className="l-key"
-                      data-mark={m}
-                      data-wide={k === '+' || k === '-' || undefined}
-                      data-primary={k === '+' || undefined}
-                      aria-label={
-                        k === '+' ? 'Enter' : k === '-' ? 'Delete' : m ? `${up}, ${SAYS[m]}` : up
-                      }
-                      onClick={(e) => {
-                        // After a click, a hardware Enter submits instead of pressing this key again.
-                        if (e.detail > 0) e.currentTarget.blur();
-                        press(k);
-                      }}
-                    >
-                      {k === '+' ? (
-                        'Enter'
-                      ) : k === '-' ? (
-                        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                          <path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z" />
-                          <path d="m12 9 6 6m0-6-6 6" />
-                        </svg>
-                      ) : (
-                        up
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </section>
+          <Keypad
+            enter
+            listen={myTurn}
+            onKey={press}
+            describe={(k) => {
+              const m = known[k];
+              return m ? { tone: TONES[m], label: `${k.toUpperCase()}, ${SAYS[m]}` } : undefined;
+            }}
+          />
         )}
       </div>
     </Board>
