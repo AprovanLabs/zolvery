@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Crossword</title>
+  <rect x="24" y="24" width="208" height="208" rx="22"/>
+  <path d="M46 24h47v69H24V46a22 22 0 0 1 22-22z" fill="#111"/>
+  <path d="M163 163h69v47a22 22 0 0 1-22 22h-47z" fill="#111"/>
+  <rect x="93" y="93" width="70" height="70" fill="#7aa2ff"/>
+  <path d="M93 24v208M163 24v208M24 93h208M24 163h208"/>
+  <g fill="none" stroke-width="12">
+    <path d="M114 76l14-34 14 34M119 66h18"/>
+    <path d="M118 111v34h10a8.5 8.5 0 0 0 0-17h-10 8a8.5 8.5 0 0 0 0-17z"/>
+    <path d="M140 187a16 16 0 1 0 0 21"/>
+  </g>
+</svg>
