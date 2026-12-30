@@ -1,0 +1,282 @@
+.sidegift {
+  --u: calc(var(--z-grow, 1) * 1px);
+  max-width: calc(580 * var(--u));
+  gap: 10px;
+}
+.g-table {
+  container-type: inline-size;
+  padding: 12px 10px 14px;
+}
+.g-ring {
+  --gap: clamp(5px, 1.6cqw, 10px);
+  --z-card-w: calc((100cqw - 5 * var(--gap)) / 6);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, var(--z-card-w));
+  grid-template-rows: repeat(4, calc(var(--z-card-w) * 1.4));
+  gap: calc(var(--gap) + 4px) var(--gap);
+}
+.g-place {
+  position: relative;
+  grid-column: var(--c);
+  grid-row: var(--r);
+  animation: g-deal calc(var(--z-speed) * 2.5) ease-out backwards;
+  animation-delay: calc(var(--i) * var(--z-speed) * 0.15);
+}
+.g-place .z-card > * {
+  pointer-events: none;
+}
+.g-ring:not([data-live]) .g-place button.z-card {
+  cursor: default;
+}
+.g-ring .g-place[data-role] .z-card[data-face] {
+  background: color-mix(in srgb, var(--seat) 55%, white);
+  transform: translateY(-3px);
+  box-shadow:
+    0 0 0 3px var(--seat),
+    0 0 0 5px var(--z-ink);
+  z-index: 1;
+}
+.g-ring .g-place[data-role] .z-card[data-red] {
+  color: #a80f18;
+}
+.g-role {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  z-index: 2;
+  translate: -50% 0;
+  padding: 0 6px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--seat);
+  color: var(--z-ink);
+  font: 700 max(11px, calc(var(--z-card-w) * 0.15)) / 1.35 var(--z-body);
+  pointer-events: none;
+}
+.g-ring .g-place[data-was] .z-card[data-face] {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--seat) 40%, white);
+  box-shadow: none;
+  opacity: 0.55;
+  animation: g-gone calc(var(--z-speed) * 3) ease-out;
+}
+.g-ring[data-closed] .g-place[data-was] .z-card[data-face] {
+  border-style: solid;
+  opacity: 0.85;
+}
+.g-ring .z-card[data-slot] {
+  border-color: color-mix(in srgb, var(--z-deep) 30%, transparent);
+  color: color-mix(in srgb, var(--z-deep) 45%, transparent);
+}
+.g-ring .g-place[data-path] .z-card[data-slot] {
+  border-color: var(--z-deep);
+  color: var(--z-deep);
+}
+.g-arrow {
+  rotate: var(--d);
+}
+.g-place .z-card .g-arrow,
+.g-hub svg {
+  width: 45%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.g-middle {
+  grid-area: 2 / 2 / 4 / 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px calc(var(--z-card-w) * 0.08);
+}
+.g-tally {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px clamp(3px, 1cqw, 6px);
+}
+.g-who {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  font: 700 clamp(13px, 3cqw, 16px) / 1 var(--z-body);
+}
+.g-who::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--seat);
+}
+.g-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.g-who .z-chip {
+  font-size: 13px;
+  animation: z-rise calc(var(--z-speed) * 2.5) ease-out;
+}
+.g-who > b:last-child {
+  margin-left: auto;
+  font: 800 clamp(16px, 4cqw, 22px) / 1 var(--z-display);
+}
+.g-suit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 0.8cqw, 6px);
+  height: calc(var(--z-card-w) * 0.62);
+  padding-bottom: 6px;
+  overflow: hidden;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  font-size: clamp(12px, 3cqw, 18px);
+  transition: background var(--z-speed);
+}
+.g-suit b {
+  font: 800 clamp(16px, 4.4cqw, 26px) / 1 var(--z-display);
+}
+.g-suit i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: calc(var(--fill) * 100%);
+  height: 6px;
+  background: var(--seat);
+  transition: width calc(var(--z-speed) * 2) ease-out;
+}
+.g-suit[data-full] {
+  background: color-mix(in srgb, var(--z-good) 45%, white);
+}
+.g-suit[data-bust] {
+  border-color: var(--z-faint);
+  background: #f1f1f3;
+  color: var(--z-muted);
+}
+.g-suit[data-bust] b {
+  text-decoration: line-through;
+  text-decoration-color: var(--z-red);
+  text-decoration-thickness: 3px;
+}
+.g-suit[data-bust] i {
+  background: var(--z-bad);
+}
+.g-suit[data-moved] {
+  border-color: var(--z-ink);
+  box-shadow: inset 0 0 0 2px var(--seat);
+}
+.g-suit[data-moved]:not([data-bust], [data-full]) {
+  background: color-mix(in srgb, var(--seat) 25%, white);
+}
+.g-suit[data-moved][data-bust] {
+  background: color-mix(in srgb, var(--z-bad) 45%, white);
+  color: var(--z-ink);
+}
+.g-hub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+  color: var(--z-deep);
+  font: 700 clamp(12px, 2.8cqw, 15px) / 1.2 var(--z-body);
+}
+.g-hub span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.g-hub small {
+  color: var(--z-muted);
+  font-size: 0.9em;
+  font-weight: 600;
+  text-align: center;
+}
+.g-hub svg {
+  width: 1.2em;
+}
+.g-hub small {
+  color: var(--z-muted);
+  font-size: 0.9em;
+  font-weight: 600;
+  text-align: center;
+}
+.g-hub .z-button {
+  min-height: 0;
+  padding: 6px 16px;
+}
+.g-hint {
+  min-height: 48px;
+}
+
+@keyframes g-deal {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+@keyframes g-gone {
+  from {
+    opacity: 1;
+    scale: 1.08;
+  }
+}
+
+@media (max-width: 520px) {
+  .g-table {
+    padding: 10px 8px 14px;
+  }
+  .g-ring {
+    --z-card-w: calc((100cqw - 4 * var(--gap)) / 5);
+    grid-template-columns: repeat(5, var(--z-card-w));
+    grid-template-rows: repeat(5, calc(var(--z-card-w) * 1.4));
+  }
+  .g-place {
+    grid-column: var(--nc);
+    grid-row: var(--nr);
+  }
+  .g-arrow {
+    rotate: var(--nd);
+  }
+  .g-middle {
+    grid-area: 2 / 2 / 5 / 5;
+    padding: 4px 2px;
+  }
+  .g-tally {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .g-suit {
+    height: calc(var(--z-card-w) * 0.6);
+    border-radius: 9px;
+    font-size: 16px;
+  }
+  .g-suit b {
+    font-size: 22px;
+  }
+  .g-who {
+    font-size: 14px;
+  }
+  .g-who > b:last-child {
+    font-size: 19px;
+  }
+  .g-hub {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Sidegift</title>
+  <rect x="26" y="92" width="92" height="132" rx="16"/>
+  <rect x="138" y="92" width="92" height="132" rx="16" fill="#c3a6ff"/>
+  <path d="M72 132c8 12 18 20 18 30 0 10-8 16-18 22-10-6-18-12-18-22 0-10 10-18 18-30z" fill="#111" stroke-width="6"/>
+  <path d="M184 116v84M162 158h44" fill="none"/>
+  <path d="M72 66c20-40 92-40 112 0M160 64l26 4 6-26" fill="none"/>
+</svg>
