@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test, type WebSocketRoute } from '@playwright/test';
 import { CATEGORIES } from '../games/yatzy/sheet';
 import { boardsServer } from './boards-server';
-import { agree } from './people';
+import { agree, fits, player as someone } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -9,14 +9,9 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => s?.close());
 
-let n = 0;
-/** A signed-in player in a browser of their own. */
-async function player(browser: Browser, like: Page, name: string) {
-  const context = await browser.newContext({ viewport: like.viewportSize() });
-  const who = `${name}${++n}`;
-  await context.addCookies([await s.cookie(who)]);
-  return { page: await context.newPage(), name: who };
-}
+const player = (browser: Browser, like: Page, name: string) => someone(s, browser, like, name);
+const ranked = (p: Page) =>
+  p.getByRole('group', { name: 'Kind of table' }).getByRole('button', { name: 'Ranked' }).click();
 
 const game = (p: Page) => p.frameLocator('iframe');
 const hint = (p: Page) => game(p).getByRole('status');
@@ -25,6 +20,7 @@ const button = (p: Page, name: string | RegExp) => p.getByRole('button', { name 
 async function openTable(p: Page, slug: string) {
   await p.goto(`${s.url}/play/${slug}`);
   await p.getByRole('group', { name: 'Mode' }).getByRole('button', { name: 'Online' }).click();
+  await ranked(p);
   await button(p, 'Open a table').click();
   return p.getByLabel('Invite link').inputValue();
 }
@@ -91,9 +87,7 @@ test('plays Yatzy across two browsers @phone', async ({ page, browser }) => {
   await expect(hint(bo.page)).toContainText(`${ada.name} scored`);
   await turn(bo.page, 'Ones');
   await expect(hint(ada.page)).toContainText(`${bo.name} scored`);
-  expect(await bo.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-    true,
-  );
+  expect(await fits(bo.page)).toBe(true);
 
   // Leaving and coming back from the home page.
   await bo.page.goto(s.url);
@@ -142,6 +136,7 @@ test('reconnects after losing the connection', async ({ page, browser }) => {
     'Online',
   ]);
   await button(ada.page, 'Play online').click();
+  await ranked(ada.page);
   await button(ada.page, 'Open a table').click();
   await ada.page.getByLabel(/tie/i).selectOption({ index: 1 });
   await join(bo.page, await ada.page.getByLabel('Invite link').inputValue());

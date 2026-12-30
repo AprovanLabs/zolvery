@@ -12,6 +12,8 @@ export interface LiveMatch {
   daily: boolean;
   status: MatchStatus;
   observation: Observation;
+  /** Present while the server is still playing out a long run of bot moves. */
+  botting?: true;
   /** The player's attempts today, for games with a daily match. */
   today: Today | null;
 }

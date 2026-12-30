@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineGame, refuse } from 'zolvery/guest';
 import { type Game, periodEnd, platformDay, RULES_FAILED } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
-import { MATCH_LIMITS, MATCHES } from './service';
+import { createMatches, MATCH_LIMITS, MATCHES } from './service';
 import { arena } from './testing';
 
 const score = defineGame({
@@ -392,6 +392,113 @@ describe('services', () => {
     const m = await matches().create({ game: await a.publish('opener', opener), seats });
     const r = await matches().move(m.id, a.ids.ann, ['open'], 0);
     expect(r.record.match).toMatchObject({ seq: 5, turn: [0] });
+  });
+
+  describe('long runs of bot moves', () => {
+    // Seat 0 opens, then the bots play `length` moves and either end or hand back.
+    const marathon = defineGame({
+      name: 'Marathon',
+      seats: 3,
+      settings: {
+        length: { type: 'number', label: 'Length', min: 0, max: 5000, default: 130 },
+        back: { type: 'toggle', label: 'Back', default: false },
+        first: { type: 'toggle', label: 'First', default: false },
+        fail: { type: 'toggle', label: 'Fail', default: false },
+      },
+      setup: ({ settings: o }) => ({
+        n: 0,
+        open: !!o.first,
+        length: Number(o.length),
+        back: !!o.back,
+        fail: !!o.fail,
+      }),
+      turn: (s) => (!s.open || s.n >= s.length ? 0 : 1 + (s.n % 2)),
+      moves: {
+        open(s) {
+          s.open = true;
+        },
+        go(s) {
+          if (s.fail && s.n > 70) throw new Error('broken');
+          s.n++;
+        },
+      },
+      end: (s) => (!s.back && s.n >= s.length ? { winners: [0] } : null),
+      bot: () => ['go'],
+      boards: { best: { title: 'Best', score: (s) => s.n } },
+    });
+    const was = { ...MATCH_LIMITS };
+    beforeEach(async () => {
+      Object.assign(MATCH_LIMITS, { botPauseMs: 5, retryMs: 5, botRun: 200 });
+      await a.publish('marathon', marathon);
+    });
+    afterEach(() => void Object.assign(MATCH_LIMITS, was));
+    const start = async (settings: Record<string, number | boolean> = {}) =>
+      matches().create({
+        game: await game('marathon'),
+        settings,
+        seats: [
+          pair()[0],
+          { player: null, name: 'B1', bot: 'easy' as const },
+          { player: null, name: 'B2', bot: 'easy' as const },
+        ],
+      });
+    const rested = (id: string) =>
+      vi.waitFor(() => {
+        const r = matches().get(id)!;
+        expect(r.botting).toBe(false);
+        return r;
+      });
+
+    it('plays on in the background and scores the end', async () => {
+      const m = await start();
+      const seen: number[] = [];
+      matches().subscribe(m.id, (r) => seen.push(r.match!.seq));
+      const out = (await a.as('ann')(`/matches/${m.id}/moves`, { move: ['open'], seq: 0 })).body;
+      expect(out).toMatchObject({ ok: true, match: { botting: true, status: 'open' } });
+      expect(out.match.observation.seq).toBe(51);
+      const end = await rested(m.id);
+      expect(end).toMatchObject({ status: 'finished', match: { seq: 131 } });
+      expect(seen).toEqual([51, 101, 131]);
+      expect(matches().log(m.id)).toHaveLength(131);
+      expect((await board('marathon', 'best')).rows[0].value).toBe(130);
+      expect((await a.as('ann')(`/matches/${m.id}`)).body.botting).toBeUndefined();
+    });
+
+    it('stops when a person may act, and resumes after a restart', async () => {
+      MATCH_LIMITS.botPauseMs = 60_000;
+      const m = await start({ first: true, back: true });
+      expect(m).toMatchObject({ botting: true, match: { seq: 50 } });
+      MATCH_LIMITS.botPauseMs = 5;
+      // A second service over the same store stands in for a restart.
+      const again = createMatches(a.app);
+      again.sweep();
+      expect((await rested(m.id)).match).toMatchObject({ seq: 130, turn: [0] });
+    });
+
+    it('closes matches whose bots never stop or fail', async () => {
+      const errors: string[] = [];
+      matches().onError((e) => errors.push(e.message));
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const endless = await start({ first: true, length: 5000 });
+      expect((await rested(endless.id)).status).toBe('closed');
+      expect(errors).toEqual(['Bots played on without end']);
+      const broken = await start({ first: true, fail: true });
+      expect((await rested(broken.id)).status).toBe('closed');
+      expect(errors).toHaveLength(2);
+      vi.restoreAllMocks();
+    });
+
+    it('lets a forfeit end the run', async () => {
+      MATCH_LIMITS.botPauseMs = 30;
+      const m = await start({ first: true });
+      await matches().forfeit(m.id, a.ids.ann);
+      await new Promise((r) => setTimeout(r, 80));
+      expect(matches().get(m.id)).toMatchObject({
+        status: 'finished',
+        botting: false,
+        result: { forfeit: 0 },
+      });
+    });
   });
 
   it('replays real-time inputs', async () => {

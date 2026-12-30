@@ -1,5 +1,7 @@
 import {
   type Actor,
+  BOT_STRENGTHS,
+  botName,
   can,
   type DailyContent,
   type GameDetail,
@@ -9,23 +11,21 @@ import {
   type SendMove,
   type StartMatch,
 } from 'zolvery/platform';
-import {
-  isDaily,
-  isDay,
-  platformDay,
-  resolveSettings,
-  type Settings,
-  type Strength,
-} from 'zolvery/runtime';
+import { isDaily, isDay, platformDay, resolveSettings, type Settings } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { defineFeature, PLAYERS } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
-import { CONCEDED_SQL, LOGGED_SQL, MATCHES_SQL, RULES_SQL } from './schema';
+import {
+  BOTTING_SQL,
+  CASUAL_SQL,
+  CONCEDED_SQL,
+  LOGGED_SQL,
+  MATCHES_SQL,
+  RULES_SQL,
+} from './schema';
 import { createMatches, MATCHES, type MatchRecord, type Player } from './service';
 import { body, gameFor, intParam, serializer } from './shared';
-
-const STRENGTHS: Strength[] = ['easy', 'medium', 'hard'];
 
 /** One person and enough bots to fill the table. */
 function seating(game: GameDetail, actor: Actor, o: Partial<StartMatch>): Player[] {
@@ -34,19 +34,19 @@ function seating(game: GameDetail, actor: Actor, o: Partial<StartMatch>): Player
   const bot = o.bot ?? 'medium';
   if (!Number.isInteger(n) || n < seats.min || n > seats.max)
     throw new HttpError(400, 'Wrong number of seats');
-  if (!STRENGTHS.includes(bot)) throw new HttpError(400, 'Unknown bot strength');
+  if (!BOT_STRENGTHS.includes(bot)) throw new HttpError(400, 'Unknown bot strength');
   if (n > 1 && !hasBot) throw new HttpError(400, 'This game needs other players');
   return Array.from({ length: n }, (_, i) =>
     i === 0
       ? { player: actor.id, name: actor.name }
-      : { player: null, name: n > 2 ? `Bot ${i}` : 'Bot', bot },
+      : { player: null, name: botName(i, n - 1), bot },
   );
 }
 
 export default defineFeature({
   name: 'matches',
   after: ['auth', 'boards'],
-  migrations: [MATCHES_SQL, LOGGED_SQL, CONCEDED_SQL, RULES_SQL],
+  migrations: [MATCHES_SQL, LOGGED_SQL, CONCEDED_SQL, RULES_SQL, CASUAL_SQL, BOTTING_SQL],
   setup(app) {
     const matches = createMatches(app);
     app.services.provide(MATCHES, matches);
@@ -160,7 +160,7 @@ export default defineFeature({
       const { move, seq } = body<SendMove>(await ctx.body());
       if (!Number.isInteger(seq) || seq! < 0) throw new HttpError(400, 'Send the seq of the move');
       moves(player);
-      const out = await matches.move(r.id, player, move, seq);
+      const out = await matches.submit(r.id, player, move, seq!);
       return {
         ok: out.ok,
         ...(out.reason ? { reason: out.reason } : {}),

@@ -23,7 +23,7 @@ export const HIDES: Record<TargetKind, string> = {
   ai: 'Only the maker who asked saw this suggestion.',
 };
 export const BLOCKS_TEXT =
-  "You won't see their results, entries, or games, or share an online table. We don't notify them.";
+  "You won't see their results, entries, or games, or share an online table or invitations. We don't notify them.";
 const FORFEIT_TEXT = "If you're in an online game with them, you forfeit it.";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);

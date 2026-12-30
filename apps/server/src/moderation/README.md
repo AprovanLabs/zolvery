@@ -13,7 +13,7 @@ Signed-in players report games, leaderboard entries, and other players. Moderato
 
 ## Blocking
 
-Blocking removes a player's results, ballot entries, and games from what the blocker sees, and keeps the two apart at [online tables](../tables/README.md). Blocking someone during a shared match forfeits it for the blocker. A player can block up to 500 others. Authors of anonymous ballot entries can't be blocked from the ballot, because the block list would name them.
+Blocking removes a player's results, ballot entries, and games from what the blocker sees, and keeps the two apart at [online tables](../tables/README.md) and in invitations. Blocking someone during a shared match forfeits it for the blocker. A player can block up to 500 others. Authors of anonymous ballot entries can't be blocked from the ballot, because the block list would name them.
 
 ## Use it from another feature
 

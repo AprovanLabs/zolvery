@@ -22,7 +22,12 @@ export interface LiveHost extends MatchHost {
   readonly live: LiveMatch;
   /** Takes a newer copy of the match, such as one the server pushed. */
   update(next: LiveMatch): void;
+  /** Goes back to the server's copy, dropping anything shown ahead of it. */
+  reset(next: LiveMatch): void;
 }
+
+/** Another way to carry moves. Resolves null to leave the move to the server. */
+export type Carrier = (move: unknown, seq: number) => Promise<Outcome | null>;
 
 export const liveOf = (host: MatchHost | null): LiveMatch | null =>
   host && 'live' in host ? (host as LiveHost).live : null;
@@ -33,7 +38,19 @@ const passing = (e: unknown) =>
 /** Waits before resending a finished run. Together they stay within a frame call. */
 const RETRIES = [1000, 2500, 5000];
 
-export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHost {
+/** Wait between looks at a match whose bots are still playing. */
+const POLL_MS = 700;
+
+/**
+ * `poll` fetches the match again while the server plays out bot moves, for
+ * hosts that get no pushed copies.
+ */
+export function liveHost(
+  first: LiveMatch,
+  onError: (e: Error) => void,
+  carry?: Carrier,
+  poll = false,
+): LiveHost {
   let live = first;
   let closed = false;
   const listeners = new Set<() => void>();
@@ -47,12 +64,46 @@ export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHos
     // Replies and pushes can cross, so an older copy never replaces a newer one.
     const gap = next.observation.seq - live.observation.seq;
     if (gap < 0 || (gap === 0 && live.status !== 'open' && next.status === 'open')) return;
-    if (gap === 0 && next.status === live.status && next.ranked === live.ranked && !always) return;
+    if (
+      gap === 0 &&
+      next.status === live.status &&
+      next.ranked === live.ranked &&
+      next.botting === live.botting &&
+      !always
+    )
+      return;
     // A match can stop counting, but never starts again.
     live = live.ranked ? next : { ...next, ranked: false };
     seen = see(live);
     for (const l of listeners) l();
+    follow();
   };
+
+  let polling: ReturnType<typeof setTimeout> | undefined;
+  let misses = 0;
+  const follow = () => {
+    if (!poll || closed || polling || !live.botting) return;
+    polling = setTimeout(
+      async () => {
+        try {
+          const next = await api<LiveMatch>(`/matches/${live.id}`);
+          polling = undefined;
+          misses = 0;
+          if (closed) return;
+          update(next);
+          if (next.status === 'closed') onError(new Error(RULES_FAILED));
+        } catch (e) {
+          polling = undefined;
+          if (closed) return;
+          if (!passing(e)) return onError(e as Error);
+          misses++;
+        }
+        follow();
+      },
+      POLL_MS * 2 ** Math.min(misses, 4),
+    );
+  };
+  follow();
 
   const send = async (move: unknown, seq: number) => {
     const post = () => api<MoveReply>(`/matches/${live.id}/moves`, { move, seq });
@@ -70,6 +121,8 @@ export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHos
   const play = async (move: unknown): Promise<Outcome> => {
     if (closed) return { ok: false, reason: 'You are not playing' };
     try {
+      const carried = await carry?.(move, seen.seq);
+      if (carried) return carried;
       const r = await send(move, seen.seq);
       update(r.match, true);
       return r.ok ? { ok: true } : { ok: false, reason: r.reason ?? 'Not allowed' };
@@ -108,6 +161,12 @@ export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHos
       return live;
     },
     update: (next) => update(next),
+    reset(next) {
+      if (closed || next.id !== live.id) return;
+      live = next;
+      seen = see(live);
+      for (const l of listeners) l();
+    },
     get: () => seen,
     subscribe(l) {
       listeners.add(l);
@@ -120,6 +179,7 @@ export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHos
     },
     close() {
       closed = true;
+      clearTimeout(polling);
       listeners.clear();
     },
   };
@@ -164,7 +224,7 @@ function source(daily: boolean): HostSource {
       try {
         const m = await start(o);
         return {
-          host: liveHost(m, onError),
+          host: liveHost(m, onError, undefined, true),
           frame: m.frame,
           again: !m.daily || (m.today ? m.today.used < m.today.attempts : false),
         };

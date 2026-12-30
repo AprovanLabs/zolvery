@@ -1,5 +1,28 @@
-import type { Settings } from '../api';
+import type { Settings, Strength } from '../api';
+import { tableMinimum } from '../runtime/manifest';
+import type { Manifest } from '../runtime/protocol';
 import type { LiveMatch } from './matches';
+import type { Person } from './moderation';
+import type { TablePeers } from './peers';
+
+/** Bots that fill empty seats until the match has `seats` in all. */
+export interface TableBots {
+  strength: Strength;
+  seats: number;
+}
+
+export const BOT_STRENGTHS: readonly Strength[] = ['easy', 'medium', 'hard'];
+
+/** The fewest people a table needs to start. */
+export const peopleNeeded = (m: Manifest, bots: TableBots | null | undefined) =>
+  bots ? 1 : tableMinimum(m);
+
+/** How many bots join `people` at a table. */
+export const botsFor = (people: number, bots: TableBots | null | undefined) =>
+  bots ? Math.max(0, bots.seats - people) : 0;
+
+/** The name of the `i`th bot, from 1, of `n`. */
+export const botName = (i: number, n: number) => (n > 1 ? `Bot ${i}` : 'Bot');
 
 export interface TablePlayer {
   id: string;
@@ -40,6 +63,19 @@ export interface Table {
   reset: boolean;
   /** The player holding up the match, whom the viewer may declare forfeit from `at` on. */
   claim: { player: string; at: number } | null;
+  /** True when matches here are unranked and may include bots. */
+  casual: boolean;
+  /**
+   * True when one player's device may run the matches of this casual table.
+   * False when only the server runs them, so no device holds hidden state.
+   */
+  direct: boolean;
+  /** Bots that fill empty seats. Only casual tables have them. */
+  bots: TableBots | null;
+  /** Present for the players of a direct match under way. */
+  peers?: TablePeers;
+  /** Who invited the viewer here, while they haven't joined. */
+  invitedBy?: string;
 }
 
 /** `GET /api/tables`. The signed-in player's tables that are waiting or playing. */
@@ -56,15 +92,37 @@ export interface TableSummary {
 export interface OpenTable {
   game: string;
   settings?: Settings;
+  /** Defaults to true. False asks for ranked matches where the game has them. */
+  casual?: boolean;
+  /** Defaults to true. False keeps a casual table's matches on the server. */
+  direct?: boolean;
+}
+
+/** `GET /api/tables/:id/partners`. Someone the player has played with. */
+export interface Partner extends Person {
+  /** True when they were already invited to this table. */
+  invited: boolean;
+}
+
+/** `GET /api/table-invites`. `POST /api/table-invites/:table/decline` turns one down. */
+export interface TableInvite {
+  table: string;
+  game: string;
+  /** The game's name. */
+  title: string;
+  from: Person;
+  at: number;
 }
 
 /**
  * `POST /api/tables/:id/<action>`. Each answers with the `Table`, or null
- * after `leave`. `settings` takes `{ settings }`, `rematch` takes `{ ready }`,
+ * after `leave`. `settings` takes `{ settings }`, `setup` takes `{ casual?, direct?, bots? }`,
+ * `invite` takes `{ player }`, `rematch` takes `{ ready }`,
  * and `forfeit` and `claim` take `{ match }`. Players may also ask for a
  * `rematch` during a match with `reset`, which replaces it once all agree.
  */
-export type TableAction = 'join' | 'leave' | 'settings' | 'start' | 'rematch' | 'forfeit' | 'claim';
+export type TableAction =
+  'join' | 'leave' | 'settings' | 'setup' | 'invite' | 'start' | 'rematch' | 'forfeit' | 'claim';
 
 /** WebSocket close code sent when a table no longer exists. */
 export const TABLE_GONE = 4404;

@@ -110,6 +110,65 @@ export async function playBot(
   return { match: step.match, played: { seat, move } };
 }
 
+/** Most bot moves played in one go. */
+export const BOT_MOVES = 50;
+
+/** Whether only bots may act in an unfinished match. */
+export const botsAlone = (match: Match) =>
+  !match.result && match.turn.length > 0 && match.turn.every((s) => !!match.seats[s].bot);
+
+/** Whether a run of `played` bot moves stopped at the limit with only bots left to act. */
+export const botsOwe = (match: Match, played: number, most = BOT_MOVES) =>
+  played >= most && botsAlone(match);
+
+/**
+ * Plays the bot moves that follow a person's move, the same way on the server
+ * and on a device that runs a shared match. `each` hears every step. When
+ * `botsOwe` holds afterwards, the server plays the rest in later runs.
+ */
+export async function playBots(
+  rules: Rules,
+  match: Match,
+  each?: (match: Match, played: LoggedMove) => void,
+  most = BOT_MOVES,
+): Promise<Match> {
+  // Without turns every seat may always act, so a bot that could go on
+  // beside others answers once.
+  const answered = new Set<Seat>();
+  for (let i = 0; i < most && !match.result; i++) {
+    if (match.turn.length < 2 || match.turn.every((s) => answered.has(s))) answered.clear();
+    const turn = match.turn.filter((s) => !answered.has(s));
+    const r = await playBot(rules, { ...match, turn });
+    if (!r) break;
+    match = r.match;
+    each?.(match, r.played);
+    if (match.turn.length > 1 && match.turn.includes(r.played.seat)) answered.add(r.played.seat);
+  }
+  return match;
+}
+
+/**
+ * Judges a move made from an earlier `seq`. `since` holds the moves played
+ * from there on, as JSON. `again` repeats a move already applied, and `late`
+ * may still apply because only other seats moved meanwhile, each once.
+ */
+export function lateMove(
+  match: Match,
+  seat: Seat,
+  move: Move,
+  seq: number,
+  since: { seat: Seat; move: string }[],
+): 'again' | 'late' | 'stale' {
+  const others = new Set<Seat>();
+  for (const p of since) {
+    if (p.seat === seat) return p.move === JSON.stringify(move) ? 'again' : 'stale';
+    if (others.has(p.seat)) break;
+    others.add(p.seat);
+  }
+  const gap = match.seq - seq;
+  return gap > 0 && others.size === gap && match.turn.includes(seat) ? 'late' : 'stale';
+}
+
 /** A match played entirely on this device. Never ranked. */
 export async function createLocalHost(
   rules: Rules,
