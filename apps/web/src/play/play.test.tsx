@@ -1,0 +1,142 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { GameSummary } from 'zolvery/platform';
+import { normalizeManifest, type Observation, RUNTIME_VERSION } from 'zolvery/runtime';
+import { arrange, search } from '../home/shelves';
+import { Markdown } from './markdown';
+import { choicesFor, embedCode, localBlock, setupFor, timeLeft, verdict } from './model';
+
+const manifest = (o: object = {}) =>
+  normalizeManifest({
+    runtime: RUNTIME_VERSION,
+    name: 'G',
+    seats: { min: 2, max: 4 },
+    shared: true,
+    hasBot: true,
+    moves: [],
+    settings: { goal: { type: 'number', label: 'Goal', min: 1, max: 9, default: 5 } },
+    ...o,
+  });
+
+describe('setup', () => {
+  it('keeps saved choices that still fit', () => {
+    const m = manifest();
+    expect(choicesFor(m)).toEqual({ count: 2, opponent: 'medium', settings: { goal: 5 } });
+    expect(choicesFor(m, { count: 3, opponent: 'person', settings: { goal: 7 } })).toEqual({
+      count: 3,
+      opponent: 'person',
+      settings: { goal: 7 },
+    });
+    expect(choicesFor(m, { count: 9, opponent: 'person', settings: { goal: 70 } }, true)).toEqual({
+      count: 2,
+      opponent: 'medium',
+      settings: { goal: 5 },
+    });
+  });
+
+  it('names seats', () => {
+    expect(setupFor({ count: 3, opponent: 'hard', settings: {} }).seats).toEqual([
+      { name: 'You', bot: null },
+      { name: 'Bot 1', bot: 'hard' },
+      { name: 'Bot 2', bot: 'hard' },
+    ]);
+    expect(setupFor({ count: 1, opponent: 'person', settings: {} }).seats[0].name).toBe('You');
+  });
+
+  it('explains games one device cannot run', () => {
+    const block = (o: object) => localBlock({ manifest: manifest(o), rules: '/r' })?.title;
+    expect(block({})).toBeUndefined();
+    expect(block({ shared: false, hasBot: false })).toMatch(/other players/);
+    expect(block({ daily: { attempts: 1 } })).toBe('Sign in to play');
+  });
+});
+
+describe('results', () => {
+  const seen = (winners: number[], local: number[], n = 3): Observation => ({
+    state: null,
+    me: local[0] ?? null,
+    seats: Array.from({ length: n }, (_, seat) => ({
+      seat,
+      name: ['Ada', 'Bo', 'Cy'][seat],
+      bot: false,
+      local: local.includes(seat),
+    })),
+    turn: [],
+    result: { winners },
+    settings: {},
+    day: '2026-12-30',
+    seq: 1,
+  });
+  it('speaks to the player', () => {
+    expect(verdict(seen([0], [0]))).toBe('You won');
+    expect(verdict(seen([1], [0]))).toBe('Bo won');
+    expect(verdict(seen([1], [0, 1, 2]))).toBe('Bo won');
+    expect(verdict(seen([0, 1], [0]))).toBe('You and Bo won');
+    expect(verdict(seen([], [0]))).toBe("It's a draw");
+    expect(verdict(seen([], [0], 1))).toBe('Game over');
+  });
+  it('formats time', () => {
+    expect(timeLeft(372 * 60_000)).toBe('6h 12m');
+    expect(timeLeft(10)).toBe('1m');
+  });
+});
+
+it('escapes embed code', () => {
+  expect(embedCode('https://z.test', 'a', '"><script>')).toContain('&quot;&gt;&lt;script&gt;');
+});
+
+it('renders rules safely', () => {
+  const html = renderToStaticMarkup(
+    <Markdown
+      source={
+        '# Title\n\n## Goal\n\nRoll **five**\ndice <img src=x>\n\n- one\n  more\n- [a](javascript:alert(1)) [b](https://e.test)\n\n| A | B |\n|---|---|\n| 1 | 2 |'
+      }
+    />,
+  );
+  expect(html).not.toContain('Title');
+  expect(html).toContain('<h3>Goal</h3>');
+  expect(html).toContain('<p>Roll <strong>five</strong> dice &lt;img src=x&gt;</p>');
+  expect(html).toContain('<li>one more</li>');
+  expect(html).not.toContain('javascript:');
+  expect(html).toContain('href="https://e.test"');
+  expect(html).toContain('<td>2</td>');
+});
+
+describe('home', () => {
+  const g = (slug: string, o: object = {}, ownerId: string | null = null): GameSummary => ({
+    slug,
+    version: 'v',
+    author: ownerId ?? 'Zolvery',
+    ownerId,
+    icon: null,
+    manifest: manifest({ name: slug, seats: { min: 1, max: 2 }, ...o }),
+  });
+  const daily = { daily: { attempts: 1, generated: true } };
+  const both = { daily: { attempts: 1, generated: true, optional: true } };
+
+  it('leads with daily games', () => {
+    const s = arrange([g('a'), g('b', daily), g('c', {}, 'ada'), g('d', both)], '2026-12-30', []);
+    expect(s.daily).toBe(true);
+    expect(s.lead?.slug).toBe('b');
+    expect(s.shelves.map((x) => [x.title, x.games.map((y) => y.slug)])).toEqual([
+      ['Games', ['a', 'd']],
+      ['From the community', ['c']],
+    ]);
+    const more = arrange([g('b', daily), g('d', both)], '2026-12-30', [], true);
+    expect([more.lead, ...more.today]).toHaveLength(2);
+  });
+
+  it('shows recent games only in a long list', () => {
+    const many = 'abcdefgh'.split('').map((x) => g(x, x === 'a' ? daily : {}));
+    expect(arrange(many, '2026-12-30', ['c', 'gone']).shelves[0]).toMatchObject({
+      title: 'Recently played',
+      games: [{ slug: 'c' }],
+    });
+    expect(arrange([], '2026-12-30', []).lead).toBeNull();
+  });
+
+  it('searches names first', () => {
+    const list = [g('cards', { description: 'like dice' }), g('dice')];
+    expect(search(list, 'DICE').map((x) => x.slug)).toEqual(['dice', 'cards']);
+  });
+});

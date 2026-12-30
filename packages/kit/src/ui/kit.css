@@ -4,6 +4,10 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
 :focus-visible {
   outline: 3px solid var(--z-seat-0);
   outline-offset: 2px;
@@ -37,7 +41,7 @@ body {
   list-style: none;
 }
 .z-seat {
-  flex: 1 1 96px;
+  flex: 1 1 92px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -84,7 +88,11 @@ body {
   box-shadow: 0 var(--z-lift) 0 var(--z-ink);
   transition:
     transform var(--z-speed),
-    box-shadow var(--z-speed);
+    box-shadow var(--z-speed),
+    background var(--z-speed),
+    opacity var(--z-speed);
+  user-select: none;
+  -webkit-user-select: none;
 }
 .z-button:active:not(:disabled),
 button.z-die:active:not(:disabled),
@@ -104,40 +112,70 @@ button.z-card:disabled {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  max-width: 100%;
   min-height: 46px;
-  padding: 0 22px;
+  padding: 8px 22px;
   font-weight: 700;
-  white-space: nowrap;
+  line-height: 1.2;
+  text-align: center;
+}
+.z-button small {
+  font-size: inherit;
+  font-weight: 500;
+  opacity: 0.6;
+}
+@media (hover: hover) {
+  :where(.z-button:hover:not(:disabled, [data-primary])) {
+    background: var(--z-soft);
+  }
 }
 .z-button[data-primary] {
   background: var(--z-ink);
   color: var(--z-paper);
-  box-shadow: 0 var(--z-lift) 0 #6b6b6b;
+  box-shadow: 0 var(--z-lift) 0 var(--z-lift-dark);
 }
 .z-button[data-primary]:active:not(:disabled) {
   box-shadow: none;
 }
 
 .z-die {
+  --z-die: var(--z-die-size, 60px);
   display: inline-grid;
+  flex: none;
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
   place-items: center;
-  width: 60px;
-  height: 60px;
-  padding: 10px;
+  width: var(--z-die);
+  height: var(--z-die);
+  padding: calc(var(--z-die) * 0.16);
 }
 .z-die i {
-  width: 9px;
-  height: 9px;
+  width: calc(var(--z-die) * 0.15);
+  height: calc(var(--z-die) * 0.15);
   border-radius: 50%;
 }
 .z-die i[data-on] {
   background: var(--z-ink);
 }
+.z-die b {
+  grid-area: 1 / 1 / 4 / 4;
+  font: 800 calc(var(--z-die) * 0.42) / 1 var(--z-display);
+}
 .z-die[aria-pressed="true"],
-.z-card[aria-pressed="true"] {
+.z-die[data-selected],
+.z-card[aria-pressed="true"],
+.z-card[data-selected] {
   background: var(--z-hold);
   transform: translateY(-8px);
+}
+.z-die[aria-pressed="true"],
+.z-die[data-selected] {
+  transform: translateY(-8px) rotate(-4deg);
+}
+.z-die:is([aria-pressed="true"], [data-selected]):nth-child(even) {
+  transform: translateY(-8px) rotate(4deg);
+}
+button.z-die[aria-pressed="true"]:active:not(:disabled) {
+  transform: translateY(-4px);
 }
 
 .z-card {
@@ -149,7 +187,8 @@ button.z-card:disabled {
   min-width: 64px;
   min-height: 88px;
   padding: 10px;
-  font: 700 18px / 1.2 var(--z-display);
+  font: 800 20px / 1.2 var(--z-display);
+  text-align: center;
 }
 .z-card[data-down] {
   background: repeating-linear-gradient(45deg, var(--z-soft) 0 6px, var(--z-paper) 6px 12px);
@@ -157,17 +196,32 @@ button.z-card:disabled {
 
 .z-choice {
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
   flex-wrap: wrap;
   overflow: hidden;
   border: var(--z-line) solid var(--z-ink);
   border-radius: var(--z-radius);
 }
 .z-choice button {
+  flex: 1 0 auto;
   min-height: 40px;
   padding: 0 16px;
   border: 0;
   background: var(--z-paper);
   font-weight: 600;
+  transition: background var(--z-speed);
+}
+.z-choice button:focus-visible {
+  outline-offset: -5px;
+}
+.z-choice:disabled {
+  opacity: 0.45;
+}
+.z-choice button:disabled {
+  cursor: default;
 }
 .z-choice button + button {
   border-left: var(--z-line-thin) solid var(--z-ink);
@@ -193,4 +247,28 @@ button.z-card:disabled {
   background: var(--z-paper);
   font-size: 16px;
   font-weight: 500;
+}
+.z-field textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+.z-field ::placeholder {
+  color: var(--z-muted);
+  opacity: 0.8;
+}
+.z-field :disabled {
+  background: var(--z-used);
+  color: var(--z-muted);
+}
+
+/* Five dice fit across a 360px phone. */
+@media (max-width: 400px) {
+  .z-die {
+    --z-die: var(--z-die-size, 52px);
+    border-radius: 12px;
+  }
+  .z-seat {
+    padding: 7px 10px;
+    gap: 6px;
+  }
 }

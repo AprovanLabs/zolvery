@@ -50,12 +50,15 @@ export default defineFeature({
         'x-content-type-options': 'nosniff',
       });
     });
-    app.route('GET /f/:hash', async ({ params }) => {
+    app.route('GET /f/:hash', async ({ params, url }) => {
       const frame = found(await app.catalog.frame(hashed(params.hash)));
-      if (!config.frameOrigin) return new Reply(frame.html, frame.headers);
+      // Browsers check every ancestor, so a frame inside `/embed/` must admit any site.
+      // The document stays sandboxed and inert without a host.
+      const embed = url.searchParams.has('embed');
+      if (!config.frameOrigin && !embed) return new Reply(frame.html, frame.headers);
       const csp = frame.headers['content-security-policy'].replace(
         /frame-ancestors [^;]+/,
-        `frame-ancestors ${config.origin}`,
+        `frame-ancestors ${embed ? '*' : config.origin}`,
       );
       return new Reply(frame.html, {
         ...frame.headers,

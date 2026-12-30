@@ -121,7 +121,7 @@ spacing:
   xxl: 32px
 ```
 
-The app has a 64px top bar (56px on phones). The home list is one column up to 560px wide. On the game page the game sits centered in open space, with the result and "Play again" directly beneath it. A 310px side panel holds scores, setup, and rules; it can be closed, and below 900px it opens under the game.
+The app has a 64px top bar (56px on phones). The home list is one column up to 560px wide. On the game page the game sits centered in open space, with the result and "Play again" directly beneath it. A 310px side panel holds scores, setup, and rules; it can be closed, and below 900px it opens under the game. Below 900px, secondary actions such as Rules and Share move to the top of that panel. When a game has several modes, a switch sits above it.
 
 A game is one centered column, 560px at most, with 24px between groups. Seats come first, then the board, then a one-line hint and the actions. Every game must fit a 360px-wide phone without sideways scrolling.
 
@@ -263,7 +263,7 @@ components:
     }
 ```
 
-App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Button`, `ButtonLink`, `GameIcon`, `Notice`, and `Load`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
+App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`, `Button`, `ButtonLink`, `BarButton`, `Tabs`, `Dialog`, `Icon`, `Avatar`, `GameIcon`, `Notice`, and `Load`. Features add to the home and game pages through the slots in `apps/web/src/app/features.ts`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
 
 Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Card`, `Choice`, and `Field` from `zolvery`. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
 
