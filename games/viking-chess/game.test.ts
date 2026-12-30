@@ -204,10 +204,55 @@ describe('viking chess', () => {
       const block = await position(ATTACK, 'a5', 'a3 g8 j2', 'e3');
       await block.move((await block.bot(0, level))!);
       expect(block.state.last?.to).toBe(at('a8'));
-      const grab = await position(ATTACK, 'f6', 'c8 h8 j2', 'd8 f7 f5 e6 g6');
+      const grab = await position(ATTACK, 'f6', 'd6 h8 c11 i11 c1 i1', 'd7 e6 g6 f7 f5');
       await grab.move((await grab.bot(0, level))!);
       expect(grab.state.last?.taken.length).toBeGreaterThan(0);
     }
+  });
+
+  it('closes the ring, stops double threats, and saves the king', async () => {
+    for (const level of ['medium', 'hard'] as const) {
+      const ring = await position(
+        ATTACK,
+        'f6',
+        'e9 f9 g9 d8 h8 c7 i7 c6 i6 c5 i5 d4 h4 e3 g3 f1',
+        'f7 e6 g6',
+      );
+      await ring.move((await ring.bot(0, level))!);
+      expect(ring.state.over?.ending).toBe('encircled');
+
+      // Only a piece on the c file above the king keeps him from reaching both corners.
+      const fork = await position(ATTACK, 'c6', 'a9 c3 e10 h2 j9 i1', 'f6');
+      await fork.move((await fork.bot(0, level))!);
+      expect([at('c9'), at('c10')]).toContain(fork.state.last?.to);
+
+      const save = await position(DEFEND, 'd8', 'c8 e8 d9 h7 j2', 'h4');
+      await save.move((await save.bot(1, level))!);
+      expect(save.state.last?.from).toBe(at('d8'));
+    }
+  });
+
+  it('builds a ring to finish the attack', async () => {
+    const m = await position(
+      ATTACK,
+      'f6',
+      'e9 f9 g9 d8 h8 c7 i7 i6 c5 i5 d4 h4 e3 g3 f1 a6 b8 j6',
+      'f7 e6 g6',
+    );
+    for (let i = 0; i < 9 && !m.result; i++)
+      await m.move((await m.bot(undefined, i % 2 ? 'easy' : 'hard'))!);
+    expect(m.result).toEqual({ winners: [0] });
+  });
+
+  it('avoids returning to an earlier position', async () => {
+    const m = await play(game);
+    const first = (await m.bot(0, 'hard'))!;
+    const after = [...m.state.cells];
+    const [, { from, to }] = first as ['slide', { from: number; to: number }];
+    after[to] = after[from];
+    after[from] = EMPTY;
+    m.state.seen = [fingerprint(after, DEFEND), 'x', 'y', ...m.state.seen];
+    expect(await m.bot(0, 'hard')).not.toEqual(first);
   });
 
   it('plays legal moves at every strength', async () => {
