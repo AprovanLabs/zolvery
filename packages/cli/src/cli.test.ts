@@ -205,6 +205,9 @@ it('pushes, publishes, and pulls', async () => {
     expect(await cli(`pull ${g.id} g`)).toBe(1);
     expect(await cli(`pull ${g.id} g --force`)).toBe(0);
     expect(await readFile(file('rules.md'), 'utf8')).toBe('Remote');
+    // Some ids begin with a dash.
+    expect(await cli('pull -bcdefghijkl g')).toBe(1);
+    expect(log).not.toMatch(/option/i);
 
     // Pulling never writes through a link.
     await mkdir(join(root, 'h'));

@@ -87,7 +87,7 @@ A folder may also hold `rules.md`, an `icon.svg` or `icon.png`, styles, assets, 
 
 Treat every file in a game's folder as public. Players can download rules, and other makers can remix the source. `view` hides state during a match, but it can't hide data written into the code. Put private data, such as a secret answer, in daily content that you upload for each day. Declare `daily: { content: 'authored' }` to require it. Keep secrets out of `Result.label` too, since results can appear in public histories.
 
-Tests run in the sandbox when a game is published. They may import `vitest`, `zolvery`, `zolvery/test`, and `zolvery/runtime`, and use the common matchers. Mocks and timers aren't available.
+Tests run in the sandbox when a game is published, and `pnpm build` runs the same checks on every game in `games/`. They may import `vitest`, `zolvery`, `zolvery/test`, and `zolvery/runtime`, and use the common matchers. Mocks and timers aren't available.
 
 For arcade games, declare `realtime` and call `useRealtime` in the view. The server replays the inputs to score a run. See [real-time games](apps/server/src/replay/README.md) and [`games/hop`](games/hop).
 
