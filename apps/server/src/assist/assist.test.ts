@@ -1,0 +1,273 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { AssistJob } from 'zolvery/platform';
+import { MIGRATIONS } from '../auth/players';
+import { openStore } from '../core/store';
+import { arena } from '../matches/testing';
+import { fakePublishing, PASSED } from '../publish/testing';
+import assist, { assistFeature } from '.';
+import { createLedger, HARD_CAP, LEDGER_SQL } from './ledger';
+import { openRouter, openRouterFrom } from './openrouter';
+import { applyAnswer, changesBetween, showFiles } from './prompt';
+import { MICROS, ModelError, type ModelReply, type ModelRequest } from './provider';
+
+const edit = (from: string, to: string, path = 'game.tsx') =>
+  `SUMMARY: Renamed it.\n<<<EDIT ${path}\n${from}\n=======\n${to}\n>>>END`;
+const FAILED = {
+  ok: false,
+  checks: [{ id: 'build', title: 'Builds', status: 'fail' as const, detail: 'Bad' }],
+  tests: [],
+  problems: [{ message: 'Bad', file: 'game.tsx' }],
+};
+
+describe('ledger', () => {
+  const open = (file = ':memory:') => {
+    const s = openStore(file);
+    s.migrate('auth', MIGRATIONS);
+    s.migrate('assist', [LEDGER_SQL]);
+    return s;
+  };
+
+  it('refuses anything past the cap and renews the next day', () => {
+    let now = Date.parse('2026-12-30T03:00:00Z');
+    const l = createLedger(open(), () => now);
+    expect(HARD_CAP).toBe(2 * MICROS);
+    const a = l.reserve('x', 1.5 * MICROS)!;
+    expect(l.reserve('x', 0.6 * MICROS)).toBeNull();
+    l.settle(a, 0.5 * MICROS);
+    l.settle(a, 0);
+    expect(l.spend()).toMatchObject({ spent: 0.5 * MICROS, reserved: 0 });
+    const b = l.reserve('x', 1.5 * MICROS)!;
+    l.settle(b, null);
+    expect(l.left()).toBe(0);
+    expect(l.reserve('x', 1)).toBeNull();
+    now += 86_400_000;
+    expect(l.left()).toBe(HARD_CAP);
+    expect(() => l.setCap(HARD_CAP + 1)).toThrow();
+    l.setCap(0);
+    expect(l.reserve('x', 0)).toBeNull();
+  });
+
+  it('survives a restart and charges interrupted calls in full', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ledger-'));
+    const file = join(dir, 'db');
+    const one = open(file);
+    const l = createLedger(one);
+    l.setCap(MICROS);
+    l.reserve('x', 0.8 * MICROS);
+    one.close();
+    const two = open(file);
+    const again = createLedger(two);
+    expect(again.spend()).toEqual({ cap: MICROS, spent: 0.8 * MICROS, reserved: 0, calls: 1 });
+    expect(again.reserve('x', 0.3 * MICROS)).toBeNull();
+    two.close();
+    rmSync(dir, { recursive: true });
+  });
+});
+
+describe('answers', () => {
+  const files = { 'game.tsx': 'a\nb\nb\n', 'icon.png': { base64: 'AAAA' } };
+  const shown = showFiles(files)!;
+  const apply = (t: string) => applyAnswer(t, files, shown.editable);
+
+  it('applies edits, writes, and deletes', () => {
+    const p = apply(
+      `${edit('a', 'A $&')}\n<<<WRITE rules.md\nHi\n>>>END\n<<<EDIT game.tsx\nb\nb\n=======\n>>>END`,
+    );
+    expect(p.summary).toBe('Renamed it.');
+    expect(changesBetween(files, p.files)).toEqual([
+      { path: 'game.tsx', before: 'a\nb\nb\n', after: 'A $&\n' },
+      { path: 'rules.md', before: null, after: 'Hi\n' },
+    ]);
+    expect(apply('SUMMARY: Gone.\n<<<DELETE game.tsx>>>').files['game.tsx']).toBeUndefined();
+    expect(apply('SUMMARY: No.').files).toEqual(files);
+  });
+
+  it('refuses answers that do not fit', () => {
+    for (const bad of [
+      '',
+      edit('zzz', 'y'),
+      edit('b', 'y'),
+      '<<<WRITE icon.png\nx\n>>>END',
+      '<<<WRITE ../x.ts\nx\n>>>END',
+      '<<<WRITE x.exe\nx\n>>>END',
+      '<<<WRITE x.ts\nx',
+    ])
+      expect(() => apply(bad), bad).toThrow();
+  });
+
+  it('leaves out large data and refuses large code', () => {
+    const big = 'x'.repeat(60_000);
+    expect(showFiles({ 'game.tsx': 'a', 'words.txt': big })!.text).toContain('words.txt (59 KB)');
+    expect(showFiles({ 'game.tsx': big })).toBeNull();
+  });
+});
+
+describe('openrouter', () => {
+  const req: ModelRequest = { system: 's', turns: [{ role: 'user', text: 'hi' }], maxOutput: 1000 };
+  const make = (status: number, body: unknown, seen: any[] = []) =>
+    openRouter({
+      key: 'k',
+      model: 'm',
+      price: { input: 2, output: 10 },
+      fetcher: (async (_: string, init: RequestInit) => {
+        seen.push(JSON.parse(init.body as string));
+        return new Response(JSON.stringify(body), { status });
+      }) as typeof fetch,
+    });
+  const signal = new AbortController().signal;
+
+  it('is off without a key and needs a price', () => {
+    expect(openRouterFrom({})).toBeNull();
+    expect(openRouterFrom({ OPENROUTER_API_KEY: ' ' })).toBeNull();
+    expect(openRouterFrom({ OPENROUTER_API_KEY: 'k' })).not.toBeNull();
+    expect(() => openRouterFrom({ OPENROUTER_API_KEY: 'k', ZOLVERY_AI_MODEL: 'x/y' })).toThrow();
+    expect(
+      openRouterFrom({ OPENROUTER_API_KEY: 'k', ZOLVERY_AI_MODEL: 'x/y', ZOLVERY_AI_PRICE: '1,5' })
+        ?.model,
+    ).toBe('x/y');
+  });
+
+  it('caps price and tokens and reports cost', async () => {
+    const seen: any[] = [];
+    const p = make(
+      200,
+      { choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }], usage: { cost: 0.01 } },
+      seen,
+    );
+    expect(p.quote(req)).toBeGreaterThan(10_000);
+    expect(await p.complete(req, signal)).toEqual({ text: 'ok', cost: 10_000, truncated: false });
+    expect(seen[0]).toMatchObject({
+      max_tokens: 1000,
+      provider: { max_price: { prompt: 2, completion: 10, request: 0 }, data_collection: 'deny' },
+    });
+  });
+
+  it('knows which failures are free', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(make(429, {}).complete(req, signal)).rejects.toMatchObject({ cost: 0 });
+    await expect(make(502, {}).complete(req, signal)).rejects.toMatchObject({ cost: null });
+    await expect(make(200, { error: { code: 400 } }).complete(req, signal)).rejects.toMatchObject({
+      cost: null,
+    });
+    log.mockRestore();
+  });
+});
+
+describe('assist routes', () => {
+  let s: Awaited<ReturnType<typeof arena>>;
+  afterEach(() => s.close());
+
+  async function start(answers: (string | Error | Promise<ModelReply>)[] = [], quote = 100_000) {
+    const pub = fakePublishing();
+    const asked: ModelRequest[] = [];
+    s = await arena(
+      {},
+      ['ann'],
+      [
+        pub.feature,
+        assistFeature({
+          model: 'test',
+          quote: () => quote,
+          async complete(r) {
+            asked.push(r);
+            const a = answers.shift();
+            if (a instanceof Error) throw a;
+            if (typeof a === 'string') return { text: a, cost: 40_000, truncated: false };
+            return a ?? { text: 'SUMMARY: Nothing.', cost: 0, truncated: false };
+          },
+        }),
+      ],
+    );
+    pub.add('g', s.ids.maker);
+    pub.add('h', s.ids.ann);
+    const maker = s.as('maker');
+    const ask = (prompt = 'Rename it', game = 'g') =>
+      maker(`/assist/games/${game}`, { prompt, seq: 1 });
+    const finish = async (id: string): Promise<AssistJob> =>
+      vi.waitFor(async () => {
+        const j = (await maker(`/assist/jobs/${id}`)).body;
+        if (j.status === 'thinking' || j.status === 'checking') throw new Error('running');
+        return j;
+      });
+    const budget = async () => (await s.as('mod')('/assist/budget')).body;
+    return { pub, asked, maker, ask, finish, budget };
+  }
+
+  it('stays off without a key', async () => {
+    s = await arena({}, [], [fakePublishing().feature, assist]);
+    expect((await s.as('maker')('/assist')).body.enabled).toBe(false);
+    expect((await s.as('maker')('/assist/games/g', { prompt: 'x', seq: 1 })).status).toBe(503);
+  });
+
+  it('proposes a checked change and records its cost', async () => {
+    const t = await start([edit("'Old'", "'New'")]);
+    expect((await t.maker('/assist')).body).toMatchObject({ enabled: true, spent: false });
+    const job = await t.finish((await t.ask()).body.id);
+    expect(job).toMatchObject({ status: 'done', summary: 'Renamed it.', seq: 1 });
+    expect(job.changes![0].after).toContain("'New'");
+    expect(await t.budget()).toMatchObject({ cap: 2, spent: 0.04, reserved: 0, calls: 1 });
+  });
+
+  it('is only for the maker of the draft', async () => {
+    const t = await start();
+    expect((await s.as(null)('/assist')).status).toBe(401);
+    expect((await s.as('ann')('/assist/games/h', { prompt: 'x', seq: 1 })).status).toBe(403);
+    expect((await t.ask('x', 'h')).status).toBe(404);
+    expect((await t.ask(' ')).status).toBe(400);
+    expect((await t.maker('/assist/games/g', { prompt: 'x', seq: 9 })).status).toBe(409);
+    expect((await t.maker('/assist/budget')).status).toBe(403);
+    expect(t.asked).toHaveLength(0);
+  });
+
+  it('reserves before calling and stops at the cap', async () => {
+    let done!: (r: ModelReply) => void;
+    const t = await start([new Promise((r) => (done = r))], 1.5 * MICROS);
+    const { id } = (await t.ask()).body;
+    expect(await t.budget()).toMatchObject({ reserved: 1.5, spent: 0 });
+    expect((await t.ask()).status).toBe(409);
+    done({ text: 'SUMMARY: No.', cost: null, truncated: false });
+    await t.finish(id);
+    expect((await t.maker('/assist')).body.spent).toBe(true);
+    expect((await t.ask()).status).toBe(429);
+    expect(t.asked).toHaveLength(1);
+  });
+
+  it('repairs once, then withholds a failing change', async () => {
+    const t = await start([
+      edit("'Old'", "'Bad'"),
+      edit("'Bad'", "'Good'"),
+      edit("'Old'", "'Bad'"),
+      edit("'Bad'", "'Worse'"),
+    ]);
+    t.pub.check = async (f) => (String(f['game.tsx']).includes('Good') ? PASSED : FAILED);
+    const fixed = await t.finish((await t.ask()).body.id);
+    expect(fixed.status).toBe('done');
+    expect(fixed.changes![0].before).toContain('Old');
+    const failed = await t.finish((await t.ask()).body.id);
+    expect(failed).toMatchObject({ status: 'failed', report: { ok: false } });
+    expect(failed.changes).toBeUndefined();
+    expect((await t.budget()).calls).toBe(4);
+  });
+
+  it('charges failures by what is known', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const t = await start([new ModelError('Nope'), new Error('socket')]);
+    expect(await t.finish((await t.ask()).body.id)).toMatchObject({ error: 'Nope' });
+    expect((await t.budget()).spent).toBe(0);
+    expect((await t.finish((await t.ask()).body.id)).status).toBe('failed');
+    expect((await t.budget()).spent).toBe(0.1);
+    log.mockRestore();
+  });
+
+  it('lets moderators lower the cap but not raise it', async () => {
+    const t = await start();
+    const mod = s.as('mod');
+    expect((await mod('/assist/budget', { cap: 3 })).status).toBe(400);
+    expect((await mod('/assist/budget', { cap: -1 })).status).toBe(400);
+    expect((await mod('/assist/budget', { cap: 0.05 })).body.cap).toBe(0.05);
+    expect((await t.ask()).status).toBe(429);
+  });
+});

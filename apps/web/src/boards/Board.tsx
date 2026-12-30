@@ -9,6 +9,7 @@ import {
 } from 'zolvery/platform';
 import type { ManifestBoard } from 'zolvery/runtime';
 import { api, useLoad, useSession } from '../app/api';
+import { Slot } from '../app/registry';
 import { Link } from '../app/router';
 import { Button, Icon, Load, Section, Strip, Tabs } from '../app/ui';
 import { Entry } from './Entry';
@@ -66,11 +67,13 @@ function Rows({
   limit,
   compact,
   hide,
+  extra,
 }: {
   data: Leaderboard;
   limit: number;
   compact: boolean;
   hide?: (r: Standing) => void;
+  extra: (r: Standing, i: number) => ReactNode;
 }) {
   const { rows, gap } = layout(data, limit, compact);
   const { board } = data;
@@ -119,6 +122,7 @@ function Rows({
                   </span>
                 )}
                 <b>{formatValue(board, r.value)}</b>
+                {!mine && extra(r, i)}
               </div>
               {r.entry !== undefined && (
                 <Entry
@@ -244,6 +248,22 @@ function One({
                   limit={limit}
                   compact={compact}
                   hide={can(actor, 'moderate') ? (r) => hide(r, true) : undefined}
+                  extra={(r, i) => (
+                    <Slot
+                      name="board.entry"
+                      props={{
+                        game,
+                        board,
+                        day,
+                        entry: r,
+                        label: r.example ? `example ${i + 1}` : `${r.name}'s result`,
+                        changed: () => {
+                          loaded.retry();
+                          announce(path, self);
+                        },
+                      }}
+                    />
+                  )}
                 />
                 {!compact && (
                   <p className="board-total">

@@ -11,11 +11,13 @@ import {
   guessName,
   type MakerGame,
   type PublishResult,
+  restartedBoards,
+  restartNote,
   type Saved,
   type SourceFiles,
   TOKEN_PREFIX,
 } from 'zolvery/platform';
-import { checkLocally, startDev, type Tools, traceLocally } from './dev';
+import { buildLocally, checkLocally, startDev, type Tools, traceLocally } from './dev';
 import {
   CliError,
   type Link,
@@ -287,13 +289,17 @@ async function run(argv: string[], io: Io): Promise<number> {
       }
 
       if (!o.yes) {
-        const code = report(await checkLocally(io.tools, files));
+        const built = await buildLocally(io.tools, files);
+        const code = report(built.report);
         out(
           draft ? `Would update ${draft.name} on ${server}` : `Would create ${name} on ${server}`,
         );
         for (const d of diff) out(d);
         if (willPublish)
           out(`Would publish it${o.reset && draft?.live ? ' and reset its leaderboards' : ''}.`);
+        if (willPublish && !o.reset && draft?.boards && built.game)
+          for (const b of restartedBoards(draft.boards, built.game.manifest.boards))
+            out(restartNote(b));
         out(code ? 'Fix these problems first.' : 'Dry run. Add --yes to push.');
         return code;
       }
@@ -322,6 +328,7 @@ async function run(argv: string[], io: Io): Promise<number> {
       if (r.ok) {
         out(`Published version ${r.version.number}: ${server}/play/${r.slug}`);
         if (r.version.reset) out('Its leaderboards started fresh.');
+        for (const b of r.restarted ?? []) out(restartNote(b, true));
       }
       return code;
     }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { type Account, can, profilePath } from 'zolvery/platform';
 import { useApi, useSession } from '../app/api';
+import { Slot } from '../app/registry';
 import { Link } from '../app/router';
 import { Button, Load, Section } from '../app/ui';
 import {
@@ -61,7 +62,14 @@ function Details({ account }: { account: Account }) {
       </Identity>
 
       <Section title="Profile">
-        <NameForm initial={account.name} action="Save name" done="Saved" />
+        {actor.hidden ? (
+          <p className="acct-problem">
+            A moderator hid your account. Other players can't see your profile or results, and
+            ranked and online play are off. You can still practice.
+          </p>
+        ) : (
+          <NameForm initial={account.name} action="Save name" done="Saved" />
+        )}
       </Section>
 
       <Section title="Account">
@@ -72,6 +80,7 @@ function Details({ account }: { account: Account }) {
           <Link to={profilePath(account.id)} className="acct-link">
             View public profile <span aria-hidden="true">›</span>
           </Link>
+          <Slot name="account.links" props={{}} />
           {can(actor, 'moderate') && (
             <Link to="/account/makers" className="acct-link">
               Makers and invites <span aria-hidden="true">›</span>
@@ -79,6 +88,8 @@ function Details({ account }: { account: Account }) {
           )}
         </div>
       </Section>
+
+      <Slot name="account.section" props={{}} />
 
       <Section title="Manage">
         <div className="acct-actions">

@@ -9,13 +9,15 @@ List `publish` in `after` and get `PUBLISHING` from `service.ts`, or look it up 
 - **AI help:** `draft(id)` reads a draft and `check(owner, files)` runs the publish checks on proposed files.
 - **Other features:** `onPublish(fn)` runs inside the transaction that makes a version live, with the previous version and whether boards were reset. `addCheck` adds a publish check, which also receives the owner's id.
 - **Moderation:** `setHidden(slug, hidden)`. A maker can't publish or delete a hidden game.
-- **Stats:** `game(idOrSlug)` and `games(owner)`.
+- **Stats:** `game(idOrSlug)`, `games(owner)`, `release(version)`, and `onRetire(fn)`.
 
 ## Matches and leaderboards
 
 Old versions stay readable through `app.catalog.rules(version)` and `frame(version)` until the game is deleted, so open matches finish on the version they started with.
 
-Leaderboards carry over between versions by board id. `reset: true` on `POST .../publish` calls `BOARDS.reset` for every board any version of the game declared, in the same transaction. Matches open at that moment can finish but don't count, and players who come back get a new match and any daily attempt back. At an online table, players choose whether to finish or start over. Making an older version live keeps the boards. Publish checks refuse rankings that `BOARDS.unknown` reports.
+Leaderboards carry over between versions by board id. `reset: true` on `POST .../publish` calls `BOARDS.reset` for every board any version of the game declared, in the same transaction. Matches open at that moment can finish but don't count, and players who come back get a new match and any daily attempt back. At an online table, players choose whether to finish or start over. Making an older version live keeps the boards.
+
+A board whose results can't be compared with earlier ones starts fresh by itself, on publish and when an older version goes live. `boardChange` decides: a changed kind, ranking, `order`, source, tiebreak, vote range, or tally. Other boards carry over, and open matches stop counting as after a reset. The server remembers each board's definition even while a version omits it. The editor and the command line warn beforehand, and responses list `restarted` boards. Publish checks refuse rankings that `BOARDS.unknown` reports.
 
 Deleting a game, or its maker's account, closes its open matches and online tables and removes its daily content.
 
@@ -30,4 +32,4 @@ Types are in `packages/kit/src/platform/editor.ts`.
 
 ## Web
 
-`apps/web/src/editor` serves `/make`, `/make/:id`, and `/make/tokens`. Fill the `editor.assist` slot for help below the code, `editor.panel` for a section beside versions, and `maker.game` for detail on a row of My games.
+`apps/web/src/editor` serves `/make`, `/make/:id`, and `/make/tokens`. Fill the `editor.assist` slot for help below the code, `editor.panel` for a section beside versions, `maker.game` for detail on a row of My games, and `maker.actions` for a control beside it.

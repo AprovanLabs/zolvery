@@ -227,6 +227,51 @@ describe('publishing', () => {
     expect(service.content.get('tapper', platformDay())).toBeNull();
   });
 
+  it('starts a board over when its order changes', async () => {
+    await start();
+    const boards_ = (order?: string) => ({
+      'game.tsx': files()['game.tsx'].replace(
+        'setup:',
+        `boards: { other: { title: 'Other', score: () => 1 }${
+          order ? `, best: { title: 'Best', order: '${order}', score: () => 5 }` : ''
+        } }, setup:`,
+      ),
+    });
+    const d = await make(boards_('desc'));
+    await s.call(at(d, '/publish'), { seq: 1 });
+    let seq = 1;
+    const release = async (order?: string) => {
+      await s.call(at(d), { seq, files: boards_(order) });
+      return (await s.call(at(d, '/publish'), { seq: ++seq })).body;
+    };
+    const play = async () => {
+      const m = (await s.call('/api/matches', { game: 'tapper', fresh: true })).body;
+      for (let i = 0; i < 3; i++)
+        await s.call(`/api/matches/${m.id}/moves`, { move: ['tap'], seq: i });
+    };
+    const total = async (b: string) => (await s.call(`/api/games/tapper/boards/${b}`)).body.total;
+    const flipped = [{ id: 'best', title: 'Best', why: 'its order' }];
+    await play();
+    expect(await total('best')).toBe(1);
+    expect((await s.call(at(d))).body.boards.map((b: any) => b.id)).toEqual(['best', 'other']);
+
+    // Dropping the board in between doesn't hide the change.
+    expect((await release()).restarted).toBeUndefined();
+    const r = await release('asc');
+    expect(r.restarted).toEqual(flipped);
+    expect(r.version.reset).toBe(false);
+    expect(await total('best')).toBe(0);
+    expect(await total('other')).toBe(1);
+
+    await play();
+    const list = (await s.call(at(d, '/versions'))).body;
+    expect(list.find((v: any) => v.number === 1).restarts).toEqual(flipped);
+    expect(list.find((v: any) => v.number === 3).restarts).toBeUndefined();
+    const back = (await s.call(at(d, '/versions/1/live'), {})).body;
+    expect(back.restarted).toEqual(flipped);
+    expect(await total('best')).toBe(0);
+  });
+
   it('accepts only registered rankings', async () => {
     await start();
     const f = {

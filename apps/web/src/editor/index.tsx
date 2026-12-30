@@ -1,22 +1,9 @@
 // Loaded with the app, so everything heavy stays behind a lazy import.
-import { type ComponentType, lazy, Suspense } from 'react';
 import { can } from 'zolvery/platform';
 import { defineFeature } from '../app/features';
-import type { Params } from '../app/router';
-import { Spinner } from '../app/ui';
+import { later } from '../app/ui';
 import { RemixActions, RemixCredit } from './Remix';
 import './remix.css';
-
-type Props = { params: Params };
-
-function later(load: () => Promise<ComponentType<Props>>) {
-  const C = lazy(() => load().then((c) => ({ default: c })));
-  return (props: Props) => (
-    <Suspense fallback={<Spinner />}>
-      <C {...props} />
-    </Suspense>
-  );
-}
 
 export default defineFeature({
   routes: [

@@ -29,7 +29,10 @@ export interface Table {
   players: TablePlayer[];
   /** Names of players from the latest match who have since left. */
   left: string[];
-  /** The current or latest match. Null before the first, or when it can no longer be shown. */
+  /**
+   * The current or latest match. Null before the first, when it ended without
+   * a result, or when it can no longer be shown.
+   */
   match: LiveMatch | null;
   /** Whether matches here count on leaderboards. */
   ranked: boolean;
@@ -65,6 +68,8 @@ export type TableAction = 'join' | 'leave' | 'settings' | 'start' | 'rematch' | 
 
 /** WebSocket close code sent when a table no longer exists. */
 export const TABLE_GONE = 4404;
+/** WebSocket close code sent when the viewer may no longer be at this table. */
+export const TABLE_BARRED = 4403;
 /** WebSocket close code sent when the table's game was removed. */
 export const GAME_GONE = 4410;
 /** WebSocket close code sent when the same player opened too many newer tabs. */

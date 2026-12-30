@@ -16,7 +16,7 @@ const ACTIONS: TableAction[] = [
 
 export default defineFeature({
   name: 'tables',
-  after: ['auth', 'matches'],
+  after: ['auth', 'matches', 'moderation'],
   migrations: [TABLES_SQL],
   setup(app) {
     const tables = createTables(app);

@@ -1,0 +1,115 @@
+import { MICROS, ModelError, type ModelProvider, type Price, worstCase } from './provider';
+
+const URL_ = 'https://openrouter.ai/api/v1/chat/completions';
+export const DEFAULT_MODEL = 'anthropic/claude-sonnet-5.6';
+const KNOWN: Record<string, Price> = {
+  'anthropic/claude-sonnet-5.6': { input: 2, output: 10 },
+  'anthropic/claude-sonnet-5.5': { input: 2, output: 10 },
+  'anthropic/claude-haiku-5.5': { input: 0.1, output: 0.5 },
+};
+const MAX_BYTES = 1024 * 1024;
+// Refusals that happen before any model runs.
+const FREE = new Set([400, 401, 402, 403, 404, 413, 422, 429]);
+
+/** Reads `ZOLVERY_AI_MODEL` and `ZOLVERY_AI_PRICE`, or returns null without a key. */
+export function openRouterFrom(env: NodeJS.ProcessEnv): ModelProvider | null {
+  const key = env.OPENROUTER_API_KEY?.trim();
+  if (!key) return null;
+  const model = env.ZOLVERY_AI_MODEL?.trim() || DEFAULT_MODEL;
+  let price = Object.hasOwn(KNOWN, model) ? KNOWN[model] : undefined;
+  if (env.ZOLVERY_AI_PRICE) {
+    const [input, output, ...rest] = env.ZOLVERY_AI_PRICE.split(',').map(Number);
+    const ok = (n: number) => Number.isFinite(n) && n > 0 && n <= 100;
+    if (rest.length || !ok(input) || !ok(output))
+      throw new Error('ZOLVERY_AI_PRICE is "input,output" in dollars per million tokens');
+    price = { input, output };
+  }
+  if (!price) throw new Error(`Set ZOLVERY_AI_PRICE to the price of ${model}, such as "2,10"`);
+  return openRouter({ key, model, price });
+}
+
+async function readCapped(res: Response): Promise<string> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = res.body?.getReader();
+  for (;;) {
+    const next = await reader?.read();
+    if (!next || next.done) break;
+    size += next.value.length;
+    if (size > MAX_BYTES) {
+      await reader!.cancel();
+      throw new Error('The answer was too large');
+    }
+    chunks.push(next.value);
+  }
+  return Buffer.concat(chunks).toString();
+}
+
+export function openRouter({
+  key,
+  model,
+  price,
+  fetcher = fetch,
+}: {
+  key: string;
+  model: string;
+  price: Price;
+  fetcher?: typeof fetch;
+}): ModelProvider {
+  return {
+    model,
+    quote: (r) => worstCase(price, r),
+    async complete(r, signal) {
+      const res = await fetcher(URL_, {
+        method: 'POST',
+        signal,
+        redirect: 'error',
+        headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          max_tokens: r.maxOutput,
+          reasoning: { effort: 'low', exclude: true },
+          messages: [
+            { role: 'system', content: r.system },
+            ...r.turns.map((t) => ({ role: t.role, content: t.text })),
+          ],
+          provider: {
+            // OpenRouter refuses endpoints that charge more than was reserved.
+            max_price: { prompt: price.input, completion: price.output, request: 0 },
+            require_parameters: true,
+            data_collection: 'deny',
+          },
+        }),
+      });
+      const raw = await readCapped(res);
+      let data: any = null;
+      try {
+        data = JSON.parse(raw);
+      } catch {}
+      const billed = data?.usage?.cost;
+      const cost =
+        typeof billed === 'number' && Number.isFinite(billed) && billed >= 0
+          ? Math.ceil(billed * MICROS)
+          : null;
+      const choice = data?.choices?.[0];
+      if (!res.ok || data?.error || !choice || choice.error) {
+        const status = res.ok ? Number(data?.error?.code ?? choice?.error?.code) : res.status;
+        const why = String(data?.error?.message ?? choice?.error?.message ?? '').slice(0, 300);
+        console.error(`AI help: OpenRouter answered ${status}: ${why}`);
+        const free = !res.ok && FREE.has(res.status) && cost === null;
+        throw new ModelError(
+          status === 429
+            ? 'The AI service is busy. Try again in a minute.'
+            : "The AI service couldn't answer. Try again later.",
+          free ? 0 : cost,
+        );
+      }
+      const text = choice.message?.content;
+      return {
+        text: typeof text === 'string' ? text : '',
+        cost,
+        truncated: choice.finish_reason === 'length',
+      };
+    },
+  };
+}

@@ -8,9 +8,10 @@ import {
   tablePath,
 } from 'zolvery/platform';
 import { hasTables, ranks, tableMinimum } from 'zolvery/runtime';
+import { useAction } from '../app/actions';
 import { ApiFailure, api, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
-import { Slot } from '../app/registry';
+import { Slot, watchers } from '../app/registry';
 import { navigate, type Params } from '../app/router';
 import {
   BarButton,
@@ -34,7 +35,7 @@ import { SettingsForm } from '../play/setup';
 import { CopyField } from '../play/share';
 import { Stage } from '../play/stage';
 import { type Connection, connect, type Link } from './connection';
-import { names, ONLINE, PlayerList, Problem, seats, useAction } from './parts';
+import { names, ONLINE, PlayerList, Problem, seats } from './parts';
 
 interface Props {
   table: Table;
@@ -42,6 +43,7 @@ interface Props {
   me: string | null;
   busy: boolean;
   act: (action: TableAction, body?: object) => void;
+  refresh: () => void;
 }
 
 const hostName = (t: Table) => t.players.find((p) => p.id === t.host)?.name ?? 'The host';
@@ -74,6 +76,8 @@ function Join({ table, game, busy, act, label = 'Join table' }: Props & { label?
         {label}
       </Button>
     );
+  if (actor.hidden)
+    return <span className="table-wait">Online tables are off while your account is hidden.</span>;
   if (actor.id || !signIn) return null;
   return <ButtonLink to={signInPath(tablePath(table.id))}>Sign in to join</ButtonLink>;
 }
@@ -154,7 +158,7 @@ function Waiting(props: Props & { error: string | null }) {
             {table.players.length} of {manifest.seats.max}
           </span>
         </h3>
-        <PlayerList table={table} me={me} />
+        <PlayerList table={table} me={me} changed={props.refresh} />
         {Array.from({ length: Math.max(0, Math.min(free, Math.max(need, 1))) }, (_, i) => (
           <div key={i} className="table-empty">
             <span />
@@ -357,6 +361,17 @@ function Room({
     () => (match ? liveHost(match, (e) => setFailed(e.message)) : null),
     [match?.id, match?.observation.me, attempt],
   );
+  const seen = useMemo(
+    () => (host ? watchers.flatMap((w) => w(game, ONLINE) ?? []) : []),
+    [host, game],
+  );
+  useEffect(() => {
+    if (!host) return;
+    const offs = seen.map((w) => w.open?.(host));
+    return () => {
+      for (const off of offs) off?.();
+    };
+  }, [host, seen]);
   useEffect(() => {
     if (match) host?.update(match);
   }, [host, match]);
@@ -375,7 +390,7 @@ function Room({
       await conn.act(action, body);
       if (action === 'leave') navigate(playPath(game.slug, ONLINE));
     });
-  const props: Props = { table, game, me, busy, act };
+  const props: Props = { table, game, me, busy, act, refresh: conn.refresh };
   const slot: GameSlot = {
     game,
     host,
@@ -402,7 +417,7 @@ function Room({
               title="This table"
               aside={table.ranked ? 'Ranked' : table.reset ? 'Unranked' : seats(game.manifest)}
             >
-              <PlayerList table={table} me={me} />
+              <PlayerList table={table} me={me} changed={conn.refresh} />
               <Settings {...props} />
               {table.status === 'over' && seated && (
                 <>
@@ -419,7 +434,9 @@ function Room({
           {boards && (
             <Slot key={`${game.version}:${table.reset}`} name="game.boards" props={slot} />
           )}
-          <About game={game} />
+          <About game={game}>
+            <Slot name="game.about" props={slot} />
+          </About>
         </>
       }
     >
@@ -433,7 +450,10 @@ function Room({
             title={game.manifest.name}
             host={host}
             failed={failed}
-            onFail={() => setFailed('Something went wrong showing this game.')}
+            onFail={(reason) => {
+              for (const w of seen) w.fail?.('view', new Error(reason), host);
+              setFailed('Something went wrong showing this game.');
+            }}
             onRetry={() => {
               setFailed(null);
               setAttempt((n) => n + 1);
@@ -519,6 +539,13 @@ function Connected({ conn }: { conn: Connection }) {
     <Page back={BACK}>
       {error?.status === 410 ? (
         <Removed />
+      ) : error?.status === 403 ? (
+        <Notice
+          title="You can't be at this table"
+          action={<ButtonLink to="/">See all games</ButtonLink>}
+        >
+          {error.message}
+        </Notice>
       ) : error?.status === 404 ? (
         <Notice
           title="This table has closed"

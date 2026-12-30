@@ -1,5 +1,5 @@
 import type { IncomingMessage } from 'node:http';
-import { type AuthRedirect, GUEST, safeNext } from 'zolvery/platform';
+import { type AuthRedirect, can, GUEST, safeNext } from 'zolvery/platform';
 import { defineFeature, PLAYERS } from '../core/app';
 import { FAKE_PREFIX, fakeIssuer, type Identity, type Issuer } from '../core/auth';
 import { BUDGET, checkDev, isLoopback } from '../core/config';
@@ -186,6 +186,8 @@ export default defineFeature({
       'POST /api/account/name',
       async (ctx) => {
         const id = self(ctx);
+        if (ctx.actor.hidden)
+          throw new HttpError(403, "You can't change your name while your account is hidden");
         return toAccount(players.rename(id, (await fields(ctx)).name));
       },
       small,
@@ -223,9 +225,10 @@ export default defineFeature({
       small,
     );
 
-    route('GET /api/players/:id', ({ params }) => {
+    route('GET /api/players/:id', ({ actor, params }) => {
       const p = players.profile(params.id);
-      if (!p) throw new HttpError(404, "That player doesn't exist");
+      if (!p || !can(actor, 'player.view', { ownerId: p.id, hidden: p.hidden }))
+        throw new HttpError(404, "That player doesn't exist");
       return p;
     });
 

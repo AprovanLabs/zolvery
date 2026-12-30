@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
+  type BoardRestart,
   type CheckReport,
   can,
   type Problem as Issue,
+  type MadeLive,
   type PublishResult,
+  restartedBoards,
+  restartNote,
   type VersionInfo,
   type VersionSource,
 } from 'zolvery/platform';
@@ -29,13 +33,13 @@ export function Issues({
   go,
 }: {
   list: (Issue & { warning?: boolean })[];
-  go: (p: Issue) => void;
+  go?: (p: Issue) => void;
 }) {
   return (
     <ul className="ed-issues">
       {list.map((p, i) => (
         <li key={i} data-warning={p.warning || undefined}>
-          <button type="button" onClick={() => go(p)} disabled={!p.file}>
+          <button type="button" onClick={() => go?.(p)} disabled={!p.file || !go}>
             {p.file && (
               <code>
                 {p.file}
@@ -50,7 +54,7 @@ export function Issues({
   );
 }
 
-export function Report({ report, go }: { report: CheckReport; go: (p: Issue) => void }) {
+export function Report({ report, go }: { report: CheckReport; go?: (p: Issue) => void }) {
   return (
     <div className="ed-report">
       <ul className="ed-checks">
@@ -80,6 +84,18 @@ export function Report({ report, go }: { report: CheckReport; go: (p: Issue) => 
           </ul>
         </details>
       )}
+    </div>
+  );
+}
+
+function Restarts({ list, done }: { list?: BoardRestart[]; done?: boolean }) {
+  if (!list?.length) return null;
+  return (
+    <div className="ed-restarts" role={done ? 'status' : 'note'}>
+      {list.map((b) => (
+        <p key={b.id}>{restartNote(b, done)}</p>
+      ))}
+      {!done && <p>Matches in progress won't count.</p>}
     </div>
   );
 }
@@ -132,6 +148,8 @@ export function PublishPanel({ store, state, go, onReport }: PanelProps) {
   const manifest = state.build?.manifest;
   const canReset = !!draft.live && !!manifest?.boards.length;
   const fresh = canReset && reset;
+  const restarts =
+    canReset && !fresh && draft.boards ? restartedBoards(draft.boards, manifest!.boards) : [];
   const changed = draft.changed || state.save !== 'saved';
 
   if (result?.ok) {
@@ -142,6 +160,7 @@ export function PublishPanel({ store, state, go, onReport }: PanelProps) {
           Version {result.version.number} of {result.version.name} is live.
           {result.version.reset && ' Its leaderboards started fresh.'}
         </p>
+        <Restarts list={result.restarted} done />
         {waits && <p className="mk-muted">Players get a daily game on days you add content for.</p>}
         <div className="ed-row">
           {waits && <ButtonLink to={contentPage(result.slug)}>Add daily content</ButtonLink>}
@@ -188,6 +207,7 @@ export function PublishPanel({ store, state, go, onReport }: PanelProps) {
           <span>What changed (optional)</span>
           <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
         </label>
+        <Restarts list={restarts} />
         {canReset && (
           <>
             <label className="kv setup-row">
@@ -205,7 +225,9 @@ export function PublishPanel({ store, state, go, onReport }: PanelProps) {
             <p className="mk-muted" id="ed-reset-note">
               {reset
                 ? "Every leaderboard of this game empties, and matches in progress won't count."
-                : 'Leaderboards keep their results. Start fresh if scoring changed.'}
+                : restarts.length
+                  ? 'Other leaderboards keep their results.'
+                  : 'Leaderboards keep their results. Start fresh if scoring changed.'}
             </p>
           </>
         )}
@@ -247,16 +269,22 @@ export function VersionsPanel({
       store.replace(files, `Copied version ${v.number} into the draft`);
       onClose();
     });
+  const [asking, setAsking] = useState<number | null>(null);
+  const [restarted, setRestarted] = useState<BoardRestart[]>();
   const live = (v: VersionInfo) =>
     act.run(async () => {
+      setRestarted(undefined);
       await store.flush();
-      await api(`${store.path}/versions/${v.number}/live`, {});
+      const r = await api<MadeLive>(`${store.path}/versions/${v.number}/live`, {});
+      setAsking(null);
+      setRestarted(r.restarted);
       await store.refresh();
     });
 
   return (
     <>
       <Section title="Versions">
+        <Restarts list={restarted} done />
         <Load of={list}>
           {(all) =>
             all.length ? (
@@ -270,16 +298,34 @@ export function VersionsPanel({
                     </div>
                     {v.note && <p>{v.note}</p>}
                     {v.reset && <p className="mk-muted">Leaderboards started fresh</p>}
-                    <div className="ed-row">
-                      <Button kind="quiet" disabled={act.busy} onClick={() => restore(v)}>
-                        Copy to draft
-                      </Button>
-                      {!v.current && can(actor, 'game.publish', draft) && (
-                        <Button kind="quiet" disabled={act.busy} onClick={() => live(v)}>
-                          Make live
+                    {asking === v.number && v.restarts ? (
+                      <>
+                        <Restarts list={v.restarts} />
+                        <div className="ed-row">
+                          <Button kind="quiet" disabled={act.busy} onClick={() => live(v)}>
+                            Make live anyway
+                          </Button>
+                          <Button kind="quiet" onClick={() => setAsking(null)}>
+                            Cancel
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="ed-row">
+                        <Button kind="quiet" disabled={act.busy} onClick={() => restore(v)}>
+                          Copy to draft
                         </Button>
-                      )}
-                    </div>
+                        {!v.current && can(actor, 'game.publish', draft) && (
+                          <Button
+                            kind="quiet"
+                            disabled={act.busy}
+                            onClick={() => (v.restarts ? setAsking(v.number) : live(v))}
+                          >
+                            Make live
+                          </Button>
+                        )}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ol>

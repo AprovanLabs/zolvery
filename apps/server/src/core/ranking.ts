@@ -50,8 +50,20 @@ export interface Ranking {
   standing?(ref: BoardRef, player: string): Ranked | null;
   /** Hides or restores a player's result. False when there is none. */
   hide?(ref: BoardRef, player: string, hidden: boolean): boolean;
+  /** One player's result, ranked or not and hidden or not. */
+  find?(ref: BoardRef, player: string): Held | null;
   /** Removes everything held for a player. */
   forget?(player: string): void;
+}
+
+/** A stored result as moderators see it. */
+export interface Held {
+  player: string;
+  value: number;
+  entry?: Json;
+  hidden: boolean;
+  /** An example from the game, held under no account. */
+  example?: true;
 }
 
 /** An entry offered to a voter. */
@@ -77,8 +89,17 @@ export interface Ballot {
 
 /** A ranking whose values come from other players' votes. */
 export interface VoteRanking extends Ranking {
-  /** `review` shows entries even to a voter who must enter first. */
-  ballot(ref: BoardRef, voter: string | null, limit: number, review?: boolean): Ballot;
+  /**
+   * `review` shows entries even to a voter who must enter first. `skip` leaves
+   * out entries by these players.
+   */
+  ballot(
+    ref: BoardRef,
+    voter: string | null,
+    limit: number,
+    review?: boolean,
+    skip?: ReadonlySet<string>,
+  ): Ballot;
   /** The player behind an entry, for moderation. */
   owner?(ref: BoardRef, entry: string): string | null;
   /** Casts or changes a vote. Throws an `HttpError` when refused. */

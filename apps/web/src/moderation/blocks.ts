@@ -1,0 +1,49 @@
+// The players the viewer blocked, shared by every control on the page.
+import { useEffect, useSyncExternalStore } from 'react';
+import { type Blocked, can } from 'zolvery/platform';
+import { api, useSession } from '../app/api';
+
+type State = { who: string | null; list: Blocked[] | null; error: string | null };
+let state: State = { who: null, list: null, error: null };
+const listeners = new Set<() => void>();
+const set = (next: State) => {
+  state = next;
+  for (const l of listeners) l();
+};
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+
+export async function loadBlocks(who: string) {
+  set({ who, list: state.who === who ? state.list : null, error: null });
+  try {
+    const list = await api<Blocked[]>('/blocks');
+    if (state.who === who) set({ who, list, error: null });
+  } catch (e) {
+    if (state.who === who) set({ ...state, error: (e as Error).message });
+  }
+}
+
+export async function setBlocked(who: string, player: string, blocked: boolean) {
+  await api(`/blocks/${encodeURIComponent(player)}`, { blocked });
+  await loadBlocks(who);
+}
+
+/** Null while loading or when the viewer can't block. */
+export function useBlocks() {
+  const { actor } = useSession();
+  const who = can(actor, 'player.block') ? actor.id : null;
+  const now = useSyncExternalStore(subscribe, () => state);
+  useEffect(() => {
+    if (who && (state.who !== who || state.error)) void loadBlocks(who);
+  }, [who]);
+  const mine = who && now.who === who ? now : null;
+  return {
+    list: mine?.list ?? null,
+    error: mine?.error ?? null,
+    has: (id: string | null | undefined) => !!id && !!mine?.list?.some((b) => b.id === id),
+    reload: () => who && loadBlocks(who),
+    set: (id: string, on: boolean) => setBlocked(who!, id, on),
+  };
+}

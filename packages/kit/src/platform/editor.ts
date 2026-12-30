@@ -1,5 +1,5 @@
 // Contracts for making games: drafts, previews, checks, and versions.
-import type { Manifest } from '../runtime/protocol';
+import type { Manifest, ManifestBoard } from '../runtime/protocol';
 
 /** A game folder on the wire. Text files are strings; binary files are base64. */
 export type SourceFile = string | { base64: string };
@@ -127,6 +127,8 @@ export interface VersionInfo {
   /** Whether leaderboards started fresh with this version. */
   reset: boolean;
   current: boolean;
+  /** In `GET .../versions`: boards that would start fresh if this version went live. */
+  restarts?: BoardRestart[];
 }
 
 /** One of the caller's games, as listed by `GET /api/maker/games`. */
@@ -153,6 +155,8 @@ export interface Draft extends MakerGame {
   files: SourceFiles;
   /** True when `zolvery dev` serves this draft from a local folder. */
   local?: boolean;
+  /** The board definitions current results were recorded under. See `boardChange`. */
+  boards?: ManifestBoard[];
 }
 
 /** `POST /api/maker/games` */
@@ -218,12 +222,63 @@ export interface PublishRequest {
   reset?: boolean;
 }
 export type PublishResult =
-  | { ok: true; slug: string; version: VersionInfo; report: CheckReport }
+  | {
+      ok: true;
+      slug: string;
+      version: VersionInfo;
+      report: CheckReport;
+      /** Boards that started fresh because their scoring changed. */
+      restarted?: BoardRestart[];
+    }
   | { ok: false; report: CheckReport };
 
 /** `GET /api/maker/games/:id/versions/:number` */
 export interface VersionSource extends VersionInfo {
   files: SourceFiles;
+}
+
+/** `POST /api/maker/games/:id/versions/:number/live` */
+export interface MadeLive extends VersionInfo {
+  restarted?: BoardRestart[];
+}
+
+export interface BoardRestart {
+  id: string;
+  title: string;
+  /** What changed, such as "its order". */
+  why: string;
+}
+
+/**
+ * What changed between two definitions of one board that makes their results
+ * incomparable, or null when results can carry over.
+ */
+export function boardChange(a: ManifestBoard, b: ManifestBoard): string | null {
+  if (a.kind !== b.kind) return 'its kind';
+  if (a.ranking !== b.ranking) return 'its ranking';
+  if (a.kind === 'score' && b.kind === 'score') {
+    if (a.order !== b.order) return 'its order';
+    if (a.source !== b.source) return 'what it measures';
+    if (a.tiebreak !== b.tiebreak) return 'its tiebreak';
+  }
+  if (a.kind === 'votes' && b.kind === 'votes') {
+    if (a.votes.range.join() !== b.votes.range.join()) return 'its vote range';
+    if (a.votes.tally !== b.votes.tally) return 'how votes are tallied';
+  }
+  return null;
+}
+
+/** Says why a board starts fresh, such as "Best starts fresh because its order changed." */
+export const restartNote = (b: BoardRestart, done = false) =>
+  `${b.title} ${done ? 'started' : 'starts'} fresh because ${b.why} changed.`;
+
+/** Boards in `next` whose earlier results can't carry over. */
+export function restartedBoards(before: ManifestBoard[], next: ManifestBoard[]): BoardRestart[] {
+  return next.flatMap((b) => {
+    const old = before.find((o) => o.id === b.id);
+    const why = old && boardChange(old, b);
+    return why ? [{ id: b.id, title: b.title, why }] : [];
+  });
 }
 
 /** `GET /api/remix/:slug`. `POST` copies the game into a new `Draft`. */

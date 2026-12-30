@@ -115,3 +115,36 @@ export async function buildTypes(src: string): Promise<TypeFiles> {
   files['/node_modules/csstype/index.d.ts'] = readFileSync(join(css, 'index.d.ts'), 'utf8');
   return files;
 }
+
+/** The design guide and API reference given to AI help. */
+export function buildReference(src: string, types: TypeFiles, design: string): string {
+  const api = ['api', 'core', 'ui/index', 'view/context', 'realtime/index', 'test'].map((f) => {
+    const text = (types[`/node_modules/zolvery/${f}.d.ts`] ?? '')
+      .replace(/^(import|export type \*|export \{\}).*\n/gm, '')
+      .replace(/: import\("react"\)\.JSX\.Element/g, '')
+      .replace(/^declare function Piece[\s\S]*?;\n/m, '')
+      .replace(/^export declare const (Match|Run)Context.*\n/m, '')
+      .replace(/\/\*\*[^/]*\*\/\nexport declare function RunStatus[\s\S]*?;\n/, '')
+      .replace(/^export type \{ RunPhase \};\n/m, () => {
+        const run = types['/node_modules/zolvery/realtime/run.d.ts'] ?? '';
+        return run.match(/\/\*\*[^/]*\*\/\nexport type RunPhase.*\n/)?.[0] ?? '';
+      });
+    return `// ${f === 'test' ? "from 'zolvery/test'" : "from 'zolvery'"}\n${text.trim()}`;
+  });
+  const tokens = readFileSync(join(src, 'ui/tokens.css'), 'utf8').match(/--z-[\w-]+:[^;]+;/g) ?? [];
+  // The tables restate the tokens above and the app's own styling.
+  const guide = design
+    .replace(/^---[\s\S]*?\n---\n/, '')
+    .replace(/```yaml[\s\S]*?```\n/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return [
+    '# API reference',
+    api.join('\n\n'),
+    `// from 'vitest'\n${types['/node_modules/vitest/index.d.ts'].trim()}`,
+    '# Game CSS tokens',
+    tokens.join(' '),
+    '# DESIGN.md',
+    guide,
+  ].join('\n\n');
+}

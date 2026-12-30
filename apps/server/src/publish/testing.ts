@@ -1,0 +1,65 @@
+// A stand-in for publishing in tests of features built on it.
+import type { CheckReport, Draft, MakerGame, SourceFiles } from 'zolvery/platform';
+import { defineFeature } from '../core/app';
+import { PUBLISHING } from './service';
+
+export const PASSED: CheckReport = { ok: true, checks: [], tests: [], problems: [] };
+
+export function fakePublishing() {
+  const games = new Map<string, Draft>();
+  const releases = new Map<string, { slug: string; number: number }>();
+  const retirers: ((slug: string) => void)[] = [];
+  const state = {
+    check: async (_files: SourceFiles): Promise<CheckReport> => PASSED,
+    add(id: string, ownerId: string, o: Partial<Draft> = {}) {
+      const d: Draft = {
+        id,
+        name: id,
+        ownerId,
+        slug: id,
+        icon: null,
+        hidden: false,
+        updatedAt: 0,
+        live: 1,
+        changed: false,
+        parent: null,
+        seq: 1,
+        files: { 'game.tsx': "export const game = defineGame({ name: 'Old' });\n" },
+        ...o,
+      };
+      games.set(id, d);
+      return d;
+    },
+    releases,
+    retire: (slug: string) => {
+      for (const r of retirers) r(slug);
+    },
+    feature: defineFeature({
+      name: 'publish',
+      setup(app) {
+        const find = (k: string) =>
+          games.get(k) ?? [...games.values()].find((g) => g.slug === k) ?? null;
+        const info = ({ files: _, seq: __, ...g }: Draft): MakerGame => g;
+        app.services.provide(PUBLISHING, {
+          game: (k) => {
+            const g = find(k);
+            return g && info(g);
+          },
+          games: (o) => [...games.values()].filter((g) => g.ownerId === o).map(info),
+          draft: (id) => games.get(id) ?? null,
+          check: (_, files) => state.check(files),
+          addCheck() {},
+          onPublish() {},
+          setHidden(slug, hidden) {
+            const g = find(slug);
+            if (g) g.hidden = hidden;
+            return !!g;
+          },
+          release: (v) => releases.get(v) ?? null,
+          onRetire: (l) => void retirers.push(l),
+        });
+      },
+    }),
+  };
+  return state;
+}

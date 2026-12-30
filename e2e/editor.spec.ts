@@ -2,60 +2,10 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { expect, type Page, request, test } from '@playwright/test';
-import { maker, signIn, unique } from './people';
+import { expect, request, test } from '@playwright/test';
+import { cleanUp, draft, fits, maker, signIn, source, unique, write } from './people';
 
-const source = (
-  name: string,
-  label = 'Tap',
-) => `import { Board, Button, defineGame, type ViewProps } from 'zolvery';
-
-export const game = defineGame({
-  name: '${name}',
-  setup: () => ({ count: 0 }),
-  moves: {
-    tap(s) {
-      s.count++;
-      console.log('tapped', s.count);
-    },
-  },
-  end: (s) => (s.count >= 3 ? { winners: [0] } : null),
-});
-
-export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
-  return (
-    <Board>
-      <p>Taps: {state.count}</p>
-      <Button primary disabled={!myTurn} onClick={() => move('tap')}>
-        ${label}
-      </Button>
-    </Board>
-  );
-}
-`;
-
-async function draft(page: Page, files: Record<string, string>) {
-  const r = await page.request.post('/api/maker/games', { data: { files } });
-  return (await r.json()) as { id: string; seq: number };
-}
-
-/** Replaces the open file the way pasting would. */
-async function write(page: Page, text: string) {
-  const code = page.locator('.cm-content');
-  await code.click();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.insertText(text);
-}
-
-const fits = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-
-test.afterEach(async ({ page }) => {
-  const r = await page.request.get('/api/maker/games');
-  if (!r.ok()) return;
-  for (const g of await r.json())
-    await page.request.post(`/api/maker/games/${g.id}/delete`, { data: {} });
-});
+test.afterEach(({ page }) => cleanUp(page));
 
 test('asks guests to sign in @phone', async ({ page }) => {
   await page.goto('/make');
@@ -338,4 +288,30 @@ test('zolvery dev edits a local folder', async ({ page }) => {
     cli.kill();
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('warns before a changed board order starts that board fresh', async ({ page, baseURL }) => {
+  await maker(page, baseURL!);
+  const name = unique('Order');
+  const ranked = (order: string) => ({
+    'game.tsx': source(name).replace(
+      'setup:',
+      `boards: { best: { title: 'Best', order: '${order}', score: () => 5 } },\n  setup:`,
+    ),
+  });
+  const d = await draft(page, ranked('desc'));
+  const at = `/api/maker/games/${d.id}`;
+  await page.request.post(`${at}/publish`, { data: { seq: 1 } });
+  await page.request.post(at, { data: { seq: 1, files: ranked('asc') } });
+  await page.goto(`/make/${d.id}`);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByText('Best starts fresh because its order changed.')).toBeVisible();
+  await page.getByRole('button', { name: 'Publish update' }).click();
+  await expect(page.getByText('Best started fresh because its order changed.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Versions' }).click();
+  await page.getByRole('button', { name: 'Make live' }).click();
+  await expect(page.getByText('Best starts fresh because its order changed.')).toBeVisible();
+  await page.getByRole('button', { name: 'Make live anyway' }).click();
+  await expect(page.getByText('Best started fresh because its order changed.')).toBeVisible();
 });

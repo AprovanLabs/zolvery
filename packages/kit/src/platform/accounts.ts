@@ -7,6 +7,8 @@ export interface Profile {
   maker: boolean;
   /** Milliseconds since the epoch. */
   joined: number;
+  /** True while a moderator hides this player. Only moderators and the player see it. */
+  hidden?: true;
 }
 
 /** The signed-in player's own account. `GET /api/account` */

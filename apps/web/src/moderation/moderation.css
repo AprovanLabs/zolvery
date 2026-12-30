@@ -1,0 +1,203 @@
+.mod-about {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--muted-strong);
+  font-size: 13px;
+}
+.mod-about .btn {
+  margin-left: -12px;
+  font-size: 13px;
+}
+.mod-more {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px -4px -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.mod-more .icon {
+  stroke-width: 3;
+}
+.mod-more:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .board-row .mod-more {
+    opacity: 0;
+    transition: opacity var(--speed);
+  }
+  .board-row:hover .mod-more,
+  .board-row:focus-within .mod-more {
+    opacity: 1;
+  }
+}
+.mod-text {
+  color: var(--muted-strong);
+  overflow-wrap: anywhere;
+}
+.mod-choices {
+  display: grid;
+  margin: -8px -10px -8px;
+}
+.mod-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.mod-choice:hover {
+  background: var(--soft);
+}
+.mod-choice .icon {
+  margin-top: 1px;
+}
+.mod-choice b {
+  display: block;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.mod-choice small {
+  display: block;
+  color: var(--muted-strong);
+  font-size: 12.5px;
+}
+.mod-form {
+  display: grid;
+  gap: 14px;
+}
+.mod-form .field {
+  margin: 0;
+}
+.mod-form .kv > span:first-child {
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+.mod-reasons {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mod-reasons legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--muted-strong);
+}
+.mod-reasons label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  cursor: pointer;
+}
+.mod-reasons input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.mod-cases,
+.mod-reports {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mod-cases {
+  display: grid;
+  gap: 12px;
+}
+.mod-case {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.mod-case .btn {
+  height: 36px;
+  padding: 0 14px;
+}
+.mod-subject h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mod-subject h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mod-subject > p {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.mod-entry {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.mod-why {
+  color: var(--muted-strong);
+}
+.mod-why b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.mod-reports {
+  display: grid;
+  gap: 8px;
+}
+.mod-reports p {
+  white-space: pre-line;
+}
+.mod-reports small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.mod-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.mod-link:hover {
+  text-decoration-color: currentColor;
+}
+.mod-expand {
+  justify-self: start;
+  color: var(--muted-strong);
+  font-size: 12.5px;
+}
+.mod-empty {
+  padding: 12px 0;
+}
+/* Keeps the viewer's own score in line with the others. */
+.board-rows:has(.mod-more) .board-line:not(:has(.mod-more))::after {
+  content: "";
+  flex: none;
+  width: 18px;
+}

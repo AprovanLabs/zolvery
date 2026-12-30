@@ -5,6 +5,7 @@ import { type Ctx, HttpError } from '../core/http';
 import { body, gameFor, intParam, limiter } from '../matches/shared';
 import { POINTS_SQL, points } from './points';
 import { BOARDS, createBoards, EPOCHS_SQL } from './service';
+import { HIDDEN_SQL } from './standings';
 import { VOTES_SQL, votes } from './votes';
 
 const dayOf = (v: unknown) => {
@@ -16,13 +17,15 @@ const dayOf = (v: unknown) => {
 export default defineFeature({
   name: 'boards',
   after: ['auth'],
-  migrations: [EPOCHS_SQL + POINTS_SQL + VOTES_SQL],
+  migrations: [EPOCHS_SQL + POINTS_SQL + VOTES_SQL, HIDDEN_SQL],
   setup(app) {
     app.rankings.set('points', points(app.store));
     app.rankings.set('votes', votes(app.store));
     const boards = createBoards(app);
     app.services.provide(BOARDS, boards);
-    app.services.get(PLAYERS).onDelete((id) => boards.forget(id));
+    const players = app.services.get(PLAYERS);
+    players.onDelete((id) => boards.forget(id));
+    players.onHide((id, hidden) => boards.hidePlayer(id, hidden));
     const limit = limiter(60, 60_000);
 
     const find = async ({ actor, params }: Ctx) => {
@@ -67,11 +70,11 @@ export default defineFeature({
           await ctx.body(),
         );
         if (typeof o.entry === 'string') {
-          boards.hideEntry(game.slug, board, o.entry, o.hidden !== false);
+          boards.hideEntry(game.slug, board, o.entry, o.hidden !== false, ctx.actor.id!);
           return { ok: true };
         }
         if (typeof o.player !== 'string') throw new HttpError(400, 'Name a player');
-        boards.hide(game.slug, board, o.player, o.hidden !== false, dayOf(o.day));
+        boards.hide(game.slug, board, o.player, o.hidden !== false, dayOf(o.day), ctx.actor.id!);
         return { ok: true };
       },
       { allow: 'moderate' },

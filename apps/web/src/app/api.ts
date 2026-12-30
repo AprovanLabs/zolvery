@@ -102,3 +102,18 @@ export function useSession() {
   if (!s) throw new Error('No session');
   return s;
 }
+
+/** Shares one answer among everything that asks within a moment, such as rows of a list. */
+export function shared<T>(load: (key: string) => Promise<T>, ms = 2000) {
+  let held: { key: string; at: number; value: Promise<T> } | undefined;
+  return {
+    get(key: string) {
+      if (held?.key !== key || Date.now() - held.at > ms)
+        held = { key, at: Date.now(), value: load(key) };
+      return held.value;
+    },
+    forget() {
+      held = undefined;
+    },
+  };
+}

@@ -1,0 +1,507 @@
+import { createHash } from 'node:crypto';
+import {
+  type Actor,
+  type Blocked,
+  can,
+  type DirectAction,
+  type GameDetail,
+  isReason,
+  type ModerationAction,
+  type ModerationQueue,
+  type NewReport,
+  type Person,
+  REPORT_ACTION,
+  REPORT_NOTE_MAX,
+  type Report,
+  type ReportCase,
+  type Subject,
+  type Target,
+  type TargetKind,
+} from 'zolvery/platform';
+import { isDay, type ManifestBoard, platformDay } from 'zolvery/runtime';
+import { BOARDS } from '../boards/service';
+import { BLOCKS, type Blocks, defineFeature, PLAYERS } from '../core/app';
+import { HttpError, requireCan } from '../core/http';
+import { body, gameFor, limiter } from '../matches/shared';
+import { PUBLISHING } from '../publish/service';
+
+const SQL = `
+CREATE TABLE mod_targets (
+  key TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  game TEXT,
+  player TEXT REFERENCES players (id) ON DELETE CASCADE,
+  example TEXT,
+  board TEXT,
+  day TEXT,
+  period TEXT,
+  title TEXT NOT NULL,
+  hidden_at INTEGER,
+  hidden_by TEXT REFERENCES players (id) ON DELETE SET NULL
+);
+CREATE INDEX mod_targets_game ON mod_targets (game);
+CREATE INDEX mod_targets_player ON mod_targets (player);
+CREATE INDEX mod_targets_hidden ON mod_targets (hidden_at) WHERE hidden_at IS NOT NULL;
+CREATE TABLE mod_reports (
+  target TEXT NOT NULL REFERENCES mod_targets (key) ON DELETE CASCADE,
+  reporter TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  reason TEXT NOT NULL,
+  note TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  closed INTEGER
+);
+CREATE UNIQUE INDEX mod_reports_once ON mod_reports (target, reporter) WHERE closed IS NULL;
+CREATE INDEX mod_reports_reporter ON mod_reports (reporter, at);
+CREATE INDEX mod_reports_open ON mod_reports (at) WHERE closed IS NULL;
+CREATE TABLE mod_blocks (
+  viewer TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  player TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (viewer, player)
+);
+CREATE INDEX mod_blocks_player ON mod_blocks (player);`;
+
+const DAY = 86_400_000;
+export const MOD_LIMITS = {
+  reportsPerDay: 20,
+  blocks: 500,
+  cases: 100,
+  shown: 5,
+  keepMs: 90 * DAY,
+};
+
+interface Row {
+  key: string;
+  kind: TargetKind;
+  game: string | null;
+  player: string | null;
+  /** The reserved id of an example entry, which has no player. */
+  example: string | null;
+  board: string | null;
+  day: string | null;
+  period: string | null;
+  title: string;
+  hidden_at: number | null;
+  hidden_by: string | null;
+}
+
+const keyOf = (...parts: (string | null)[]) =>
+  createHash('sha256').update(JSON.stringify(parts)).digest('base64url').slice(0, 22);
+const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 100;
+
+export default defineFeature({
+  name: 'moderation',
+  after: ['auth', 'boards'],
+  migrations: [SQL],
+  setup(app) {
+    const { store } = app;
+    const players = app.services.get(PLAYERS);
+    const boards = app.services.get(BOARDS);
+    const publishing = () => app.services.find(PUBLISHING);
+    const limit = limiter(30, 60_000);
+
+    const blocked = (viewer: string) =>
+      new Set(
+        store
+          .all<{ player: string }>('SELECT player FROM mod_blocks WHERE viewer = ?', viewer)
+          .map((r) => r.player),
+      );
+    const blockers: Parameters<Blocks['onBlock']>[0][] = [];
+    app.services.provide(BLOCKS, {
+      blocked,
+      apart: (a, b) =>
+        !!store.get(
+          `SELECT 1 FROM mod_blocks WHERE (viewer = ? AND player = ?) OR (viewer = ? AND player = ?)`,
+          a,
+          b,
+          b,
+          a,
+        ),
+      onBlock: (hook) => void blockers.push(hook),
+    });
+
+    const row = (key: string) => store.get<Row>('SELECT * FROM mod_targets WHERE key = ?', key);
+    const save = (r: Row) =>
+      store.run(
+        `INSERT INTO mod_targets (key, kind, game, player, example, board, day, period, title)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT DO UPDATE SET title = excluded.title, board = excluded.board`,
+        r.key,
+        r.kind,
+        r.game,
+        r.player,
+        r.example,
+        r.board,
+        r.day,
+        r.period,
+        r.title,
+      );
+    const sweep = () => {
+      store.run('DELETE FROM mod_reports WHERE closed < ?', Date.now() - MOD_LIMITS.keepMs);
+      store.run(
+        `DELETE FROM mod_targets WHERE hidden_at IS NULL
+         AND NOT EXISTS (SELECT 1 FROM mod_reports r WHERE r.target = mod_targets.key)`,
+      );
+    };
+    sweep();
+    const timer = setInterval(() => {
+      try {
+        sweep();
+      } catch (e) {
+        console.error(e);
+      }
+    }, 3600_000).unref();
+    app.onClose(() => clearInterval(timer));
+
+    const person = (id: string | null): Person | null => {
+      const p = id && players.get(id);
+      return p ? { id: id!, name: p.name } : null;
+    };
+
+    const entryRow = (
+      game: string,
+      board: ManifestBoard,
+      player: string,
+      day: string,
+      period: string,
+      example?: true,
+    ): Row => ({
+      key: keyOf('entry', game, board.id, period, player),
+      kind: 'entry',
+      game,
+      player: example ? null : player,
+      example: example ? player : null,
+      board: JSON.stringify(board),
+      day,
+      period,
+      title: board.title,
+      hidden_at: null,
+      hidden_by: null,
+    });
+
+    /** Finds what a request names. */
+    async function resolve(actor: Actor, raw: unknown): Promise<Row> {
+      const t = body<Extract<Target, { kind: 'entry' }> & { kind: string }>(raw);
+      const kind: string | undefined = t.kind;
+      const base = {
+        example: null,
+        board: null,
+        day: null,
+        period: null,
+        hidden_at: null,
+        hidden_by: null,
+      };
+      if (kind === 'player') {
+        const p = text(t.player) ? players.get(t.player) : null;
+        if (!p || !can(actor, 'player.view', { ownerId: p.id, hidden: p.hidden }))
+          throw new HttpError(404, "That player doesn't exist");
+        // Names are looked up when read.
+        return { ...base, key: keyOf('player', p.id), kind, game: null, player: p.id, title: '' };
+      }
+      if (kind !== 'game' && kind !== 'entry') throw new HttpError(400, 'Say what this is about');
+      const game = await gameFor(app, actor, text(t.game) ? t.game : null);
+      if (kind === 'game')
+        return {
+          ...base,
+          key: keyOf('game', game.slug),
+          kind,
+          game: game.slug,
+          player: game.ownerId,
+          title: game.manifest.name,
+        };
+      const board = game.manifest.boards.find((b) => b.id === t.board);
+      if (!board) throw new HttpError(404, 'No such board');
+      if (t.day !== undefined && !isDay(t.day))
+        throw new HttpError(400, 'Use a day like 2026-01-31');
+      const day = t.day ?? platformDay();
+      const held = text(t.entry)
+        ? boards.entry(game.slug, board, { entry: t.entry, day })
+        : text(t.player)
+          ? boards.entry(game.slug, board, { player: t.player, day })
+          : null;
+      const author = held && !held.example ? players.get(held.player) : null;
+      const seen =
+        held &&
+        (held.example || author) &&
+        (can(actor, 'moderate') ||
+          (!held.hidden &&
+            !author?.hidden &&
+            // Unranked ballot entries are reachable only by their id.
+            (text(t.entry) ||
+              board.kind !== 'votes' ||
+              !!boards.standing(game.slug, board, held.player, day))));
+      if (!seen) throw new HttpError(404, 'That entry is gone');
+      return entryRow(game.slug, board, held.player, day, held.period, held.example);
+    }
+
+    const holder = (r: Row) => (r.example ?? r.player)!;
+    const heldEntry = (r: Row, board: ManifestBoard) => {
+      const held = boards.entry(r.game!, board, { player: holder(r), day: r.day! });
+      // A reset since then left this entry behind.
+      return held?.period === r.period ? held : null;
+    };
+    const hideable = (r: Row) => {
+      if (r.kind === 'game') return !!r.player && !!publishing()?.game(r.game!);
+      if (r.kind === 'player') return !players.get(r.player!)?.moderator;
+      return true;
+    };
+
+    async function subject(r: Row): Promise<Subject> {
+      const player = person(r.player);
+      const out: Subject = {
+        key: r.key,
+        kind: r.kind,
+        title: r.title,
+        game: null,
+        player,
+        ...(r.example ? { example: true as const } : {}),
+        hidden: false,
+        hideable: hideable(r),
+        gone: false,
+      };
+      if (r.kind === 'player')
+        return {
+          ...out,
+          title: player?.name ?? 'Former player',
+          hidden: !!players.get(r.player!)?.hidden,
+          gone: !player,
+        };
+      const game: GameDetail | null = await app.catalog.get(r.game!);
+      if (!game) return { ...out, gone: true, hideable: false };
+      out.game = { slug: game.slug, name: game.manifest.name };
+      if (r.kind === 'game')
+        return {
+          ...out,
+          title: game.manifest.name,
+          hidden: !!publishing()?.game(game.slug)?.hidden,
+        };
+      const board: ManifestBoard = JSON.parse(r.board!);
+      const held = heldEntry(r, board);
+      if (!held) return { ...out, board, day: r.day!, gone: true, hideable: false };
+      return {
+        ...out,
+        board,
+        day: r.day!,
+        value: held.value,
+        ...(held.entry === undefined ? {} : { entry: held.entry }),
+        hidden: held.hidden,
+      };
+    }
+
+    const mark = (r: Row, hidden: boolean, by: string | null) => {
+      save(r);
+      store.run(
+        'UPDATE mod_targets SET hidden_at = ?, hidden_by = ? WHERE key = ?',
+        hidden ? Date.now() : null,
+        hidden ? by : null,
+        r.key,
+      );
+      if (hidden)
+        store.run(
+          'UPDATE mod_reports SET closed = ? WHERE target = ? AND closed IS NULL',
+          Date.now(),
+          r.key,
+        );
+    };
+
+    function setHidden(r: Row, hidden: boolean, by: string) {
+      if (!hideable(r))
+        throw new HttpError(
+          400,
+          r.kind === 'player' ? "Moderators can't be hidden" : "This game can't be hidden",
+        );
+      store.tx(() => {
+        if (r.kind === 'player') {
+          if (!players.setHidden(r.player!, hidden))
+            throw new HttpError(404, 'That player is gone');
+        } else if (r.kind === 'game') {
+          if (!publishing()?.setHidden(r.game!, hidden))
+            throw new HttpError(404, 'That game is gone');
+        } else {
+          const board: ManifestBoard = JSON.parse(r.board!);
+          if (!heldEntry(r, board)) throw new HttpError(404, 'That entry is gone');
+          boards.hide(r.game!, board, holder(r), hidden, r.day!);
+        }
+        mark(r, hidden, by);
+      });
+    }
+
+    // Entries hidden from a leaderboard show up here too.
+    boards.onHide(({ game, board, player, day, period, hidden, by, example }) => {
+      if (example || players.get(player))
+        mark(entryRow(game, board, player, day, period, example), hidden, by);
+    });
+
+    function block(viewer: string, player: string, on: boolean) {
+      if (!on)
+        return void store.run(
+          'DELETE FROM mod_blocks WHERE viewer = ? AND player = ?',
+          viewer,
+          player,
+        );
+      store.tx(() => {
+        const { n } = store.get<{ n: number }>(
+          'SELECT count(*) AS n FROM mod_blocks WHERE viewer = ?',
+          viewer,
+        )!;
+        if (n >= MOD_LIMITS.blocks) throw new HttpError(409, 'You have blocked too many players');
+        const { changes } = store.run(
+          'INSERT OR IGNORE INTO mod_blocks VALUES (?, ?, ?)',
+          viewer,
+          player,
+          Date.now(),
+        );
+        if (changes) for (const hook of blockers) hook(viewer, player);
+      });
+    }
+
+    app.route(
+      'POST /api/reports',
+      async ({ actor, body: read }) => {
+        const o = body<NewReport>(await read());
+        if (!isReason(o.reason)) throw new HttpError(400, 'Choose a reason');
+        if (o.note !== undefined && typeof o.note !== 'string')
+          throw new HttpError(400, 'Bad note');
+        const note = (o.note ?? '').trim();
+        if (note.length > REPORT_NOTE_MAX)
+          throw new HttpError(400, `Use ${REPORT_NOTE_MAX} characters or fewer`);
+        limit(actor.id!);
+        const r = await resolve(actor, o.target);
+        requireCan(actor, REPORT_ACTION[r.kind], { ownerId: r.player });
+        // A block would show up in the reporter's list and reveal the author.
+        if (o.block === true && r.kind === 'entry' && text((o.target as { entry?: unknown }).entry))
+          throw new HttpError(
+            400,
+            "Entries on a ballot are anonymous, so their authors can't be blocked",
+          );
+        store.tx(() => {
+          const now = Date.now();
+          const { n } = store.get<{ n: number }>(
+            'SELECT count(*) AS n FROM mod_reports WHERE reporter = ? AND at > ?',
+            actor.id,
+            now - DAY,
+          )!;
+          if (n >= MOD_LIMITS.reportsPerDay)
+            throw new HttpError(429, "You've sent a lot of reports today. Try again tomorrow.");
+          save(r);
+          // Reporting the same thing twice keeps the first report.
+          store.run(
+            'INSERT OR IGNORE INTO mod_reports VALUES (?, ?, ?, ?, ?, NULL)',
+            r.key,
+            actor.id,
+            o.reason!,
+            note,
+            now,
+          );
+          if (o.block === true && r.player) block(actor.id!, r.player, true);
+        });
+        return { ok: true };
+      },
+      { allow: 'game.report', bodyBytes: 4096 },
+    );
+
+    app.route(
+      'GET /api/blocks',
+      ({ actor }): Blocked[] => {
+        const rows = store.all<{ player: string; at: number }>(
+          'SELECT player, at FROM mod_blocks WHERE viewer = ? ORDER BY at DESC',
+          actor.id,
+        );
+        const names = players.names(rows.map((r) => r.player));
+        return rows.map((r) => ({
+          id: r.player,
+          name: names.get(r.player) ?? 'Hidden player',
+          at: r.at,
+        }));
+      },
+      { allow: 'player.block' },
+    );
+    app.route(
+      'POST /api/blocks/:player',
+      async ({ actor, params, require, body: read }) => {
+        const { blocked: on } = body<{ blocked: boolean }>(await read());
+        if (typeof on !== 'boolean') throw new HttpError(400, 'blocked is true or false');
+        require('player.block', { ownerId: params.player });
+        limit(actor.id!);
+        if (on) {
+          const p = players.get(params.player);
+          if (!p || !can(actor, 'player.view', { ownerId: p.id, hidden: p.hidden }))
+            throw new HttpError(404, "That player doesn't exist");
+        }
+        block(actor.id!, params.player, on);
+        return { ok: true };
+      },
+      { allow: 'player.block', bodyBytes: 1024 },
+    );
+
+    const mod = { allow: 'moderate' as const, bodyBytes: 2048 };
+    app.route(
+      'GET /api/moderation',
+      async (): Promise<ModerationQueue> => {
+        const open = store.all<Row & { n: number }>(
+          `SELECT t.*, count(*) AS n FROM mod_reports r JOIN mod_targets t ON t.key = r.target
+           WHERE r.closed IS NULL GROUP BY t.key ORDER BY n DESC, min(r.at) LIMIT ?`,
+          MOD_LIMITS.cases,
+        );
+        const cases: ReportCase[] = [];
+        for (const r of open) {
+          const reports = store
+            .all<Omit<Report, 'by'> & { reporter: string }>(
+              `SELECT reason, note, reporter, at FROM mod_reports
+               WHERE target = ? AND closed IS NULL ORDER BY at DESC LIMIT ?`,
+              r.key,
+              MOD_LIMITS.shown,
+            )
+            .map(({ reporter, ...x }) => ({ ...x, by: person(reporter) }));
+          cases.push({ subject: await subject(r), count: r.n, reports });
+        }
+        const hidden = [];
+        for (const r of store.all<Row>(
+          'SELECT * FROM mod_targets WHERE hidden_at IS NOT NULL ORDER BY hidden_at DESC LIMIT ?',
+          MOD_LIMITS.cases,
+        )) {
+          const s = await subject(r);
+          if (s.gone || !s.hidden) {
+            store.run(
+              'UPDATE mod_targets SET hidden_at = NULL, hidden_by = NULL WHERE key = ?',
+              r.key,
+            );
+            continue;
+          }
+          hidden.push({ subject: s, at: r.hidden_at!, by: person(r.hidden_by) });
+        }
+        return { cases, hidden };
+      },
+      mod,
+    );
+    app.route(
+      'POST /api/moderation/act',
+      async ({ actor, body: read }) => {
+        const o = body<DirectAction>(await read());
+        if (typeof o.hidden !== 'boolean') throw new HttpError(400, 'hidden is true or false');
+        setHidden(await resolve(actor, o.target), o.hidden, actor.id!);
+        return { ok: true };
+      },
+      mod,
+    );
+    app.route(
+      'POST /api/moderation/:key',
+      async ({ actor, params, body: read }) => {
+        const { action } = body<ModerationAction>(await read());
+        const r = row(params.key);
+        if (!r) throw new HttpError(404, 'That is no longer in the queue');
+        if (action === 'dismiss')
+          store.run(
+            'UPDATE mod_reports SET closed = ? WHERE target = ? AND closed IS NULL',
+            Date.now(),
+            r.key,
+          );
+        else if (action === 'hide' || action === 'restore')
+          setHidden(r, action === 'hide', actor.id!);
+        else throw new HttpError(400, 'Unknown action');
+        return { ok: true };
+      },
+      mod,
+    );
+  },
+});

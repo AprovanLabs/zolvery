@@ -8,6 +8,7 @@ import {
   safeNext,
   signInPath,
 } from 'zolvery/platform';
+import { useAction } from '../app/actions';
 import { api, useSession } from '../app/api';
 import { Avatar, Button, ButtonLink, Notice, Page } from '../app/ui';
 
@@ -53,24 +54,7 @@ export function SignInFirst({ title, children }: { title: string; children: Reac
   );
 }
 
-/** Runs one action at a time and keeps its error. */
-export function useAction() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  async function run(work: () => Promise<unknown>) {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await work();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return { busy, error, setError, run };
-}
+export { useAction };
 
 export const Problem = ({ children }: { children: ReactNode }) =>
   children ? (

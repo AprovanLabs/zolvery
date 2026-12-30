@@ -8,7 +8,7 @@ import { build } from 'esbuild';
 import { build as viteBuild } from 'vite';
 import { buildKit, packGame, readGame } from 'zolvery/compile';
 import { autoplayInSandbox, canSelfPlay, encodeSource, localCrossCheck } from 'zolvery/maker';
-import { buildTypes } from 'zolvery/maker/types';
+import { buildReference, buildTypes } from 'zolvery/maker/types';
 import type { BuiltGame } from '../apps/server/src/core/catalog';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
 
@@ -25,7 +25,12 @@ async function buildGames() {
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
   await writeFile(join(dist, 'kit.json'), JSON.stringify(kit));
-  const types = JSON.stringify(await buildTypes(resolve('packages/kit/src')));
+  const declared = await buildTypes(resolve('packages/kit/src'));
+  const types = JSON.stringify(declared);
+  await writeFile(
+    join(dist, 'assist.md'),
+    buildReference(resolve('packages/kit/src'), declared, await readFile('DESIGN.md', 'utf8')),
+  );
   await writeFile(join(dist, 'types.json'), types);
   await writeFile(join(dist, 'types.json.gz'), gzipSync(types));
 

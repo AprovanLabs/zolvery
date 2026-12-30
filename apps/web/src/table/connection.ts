@@ -1,6 +1,7 @@
 // Keeps one table in sync with the server and reconnects when the link drops.
 import {
   GAME_GONE,
+  TABLE_BARRED,
   TABLE_ELSEWHERE,
   TABLE_GONE,
   type Table,
@@ -39,9 +40,9 @@ export function connect(id: string) {
     if (tries < 0 && state.error) return;
     if (!state.table || table.rev >= state.table.rev) set({ table, error: null });
   };
-  const gone = (status = 404) => {
+  const gone = (status = 404, why = 'This table has closed') => {
     stop();
-    set({ table: null, error: new ApiFailure(status, 'This table has closed') });
+    set({ table: null, error: new ApiFailure(status, why) });
   };
 
   const drop = () => {
@@ -94,6 +95,17 @@ export function connect(id: string) {
     s.onclose = (e) => {
       if (e.code === TABLE_GONE) return gone();
       if (e.code === GAME_GONE) return gone(410);
+      if (e.code === TABLE_BARRED) {
+        stop();
+        return void api(path(id)).then(
+          // Let back in meanwhile.
+          () => !done && resume(),
+          (f: ApiFailure) =>
+            f.status === 404
+              ? gone()
+              : gone(403, f.status === 403 ? f.message : "You can't join this table."),
+        );
+      }
       if (e.code === TABLE_ELSEWHERE) {
         stop();
         return set({ link: 'elsewhere' });
@@ -109,7 +121,7 @@ export function connect(id: string) {
       take(await api<Table>(path(id)));
     } catch (e) {
       const error = e as ApiFailure;
-      if (error.status === 403) return gone();
+      if (error.status === 403) return gone(403, error.message);
       if (error.status === 404) {
         // The game may have been removed while the link was down.
         const slug = state.table?.game;
@@ -141,8 +153,19 @@ export function connect(id: string) {
   void load();
   open();
 
+  function resume() {
+    tries = 0;
+    set({ link: 'connecting', error: null });
+    void load();
+    open();
+  }
+
   return {
     get: () => state,
+    /** Fetches the latest copy, for changes made outside the table. */
+    refresh: () => {
+      if (tries >= 0) void load();
+    },
     subscribe(l: () => void) {
       listeners.add(l);
       return () => void listeners.delete(l);
@@ -156,16 +179,11 @@ export function connect(id: string) {
         if (action === 'leave') {
           tries = 0;
           open();
-        } else if ([404, 409].includes((e as ApiFailure).status)) void load();
+        } else if ([403, 404, 409].includes((e as ApiFailure).status)) void load();
         throw e;
       }
     },
-    resume() {
-      tries = 0;
-      set({ link: 'connecting', error: null });
-      void load();
-      open();
-    },
+    resume,
     close() {
       done = true;
       stop();

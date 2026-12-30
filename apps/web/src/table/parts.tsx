@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   can,
   type GameSummary,
@@ -9,8 +8,10 @@ import {
   tablePath,
 } from 'zolvery/platform';
 import { hasTables, type Manifest, ranks, tableMinimum } from 'zolvery/runtime';
+import { useAction } from '../app/actions';
 import { api, useApi, useSession } from '../app/api';
 import type { Slots } from '../app/features';
+import { Slot } from '../app/registry';
 import { Link, navigate } from '../app/router';
 import type { LobbySource } from '../app/sources';
 import { Avatar, Button, ButtonLink, GameIcon, Icon, Section } from '../app/ui';
@@ -25,25 +26,6 @@ export const names = (all: string[]) => list.format(all);
 export const seats = (m: Manifest) =>
   players({ seats: { min: tableMinimum(m), max: m.seats.max } });
 
-/** Runs one action at a time and keeps its error. */
-export function useAction() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = async (work: () => Promise<unknown>) => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await work();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, error, run };
-}
-
 export const Problem = ({ text }: { text: string | null }) =>
   text && (
     <p className="table-error" role="alert">
@@ -51,7 +33,16 @@ export const Problem = ({ text }: { text: string | null }) =>
     </p>
   );
 
-export function PlayerList({ table, me }: { table: Table; me: string | null }) {
+export function PlayerList({
+  table,
+  me,
+  changed,
+}: {
+  table: Table;
+  me: string | null;
+  changed: () => void;
+}) {
+  const together = table.players.some((p) => p.id === me);
   const status = (p: Table['players'][number]) => {
     if (table.status !== 'waiting' && p.ready) return 'Ready';
     if (!p.here && p.id !== me) return 'Away';
@@ -65,6 +56,17 @@ export function PlayerList({ table, me }: { table: Table; me: string | null }) {
           <Avatar name={p.name} />
           <Link to={profilePath(p.id)}>{p.id === me ? 'You' : p.name}</Link>
           <span>{status(p)}</span>
+          {p.id !== me && (
+            <Slot
+              name="table.player"
+              props={{
+                player: { id: p.id, name: p.name },
+                together,
+                playing: table.status === 'playing',
+                changed,
+              }}
+            />
+          )}
         </li>
       ))}
     </ul>
@@ -143,7 +145,9 @@ function Lobby({ game, setup }: Slots['game.setup']) {
           <Button kind="primary" disabled={busy} onClick={open}>
             Open a table
           </Button>
-        ) : signIn ? (
+        ) : actor.hidden ? (
+          <p>Online tables are off while your account is hidden.</p>
+        ) : signIn && !actor.id ? (
           <ButtonLink to={signInPath(playPath(game.slug, ONLINE))}>
             Sign in to play online
           </ButtonLink>

@@ -33,10 +33,11 @@ export default defineFeature({
 ```
 
 - `people.names(ids)` returns display names. `people.get(id)` returns current roles, which long-lived connections should recheck.
+- While a moderator hides a player, `people.get(id)` has `hidden: true` and `people.names` leaves them out. `people.onHide(fn)` hears both changes. See [moderation](../moderation/README.md).
 - Deleting an account calls `forget(id)` on every registered ranking.
 - Hooks are synchronous and run in the deleting transaction. Return a function for work after commit. A foreign key to `players(id)` with `ON DELETE CASCADE` also works.
 - In tests, include `auth` and call `signIn(server, 'ada', { maker: true })` from `auth/testing.ts`.
-- On the web, link to `signInPath(next)` and `profilePath(id)` from `zolvery/platform`, and fill the `profile.section` slot.
+- On the web, link to `signInPath(next)` and `profilePath(id)` from `zolvery/platform`, and fill the `profile.section`, `profile.actions`, `account.links`, `account.section`, and `signin.footer` slots.
 - Browser tests run with the fake issuer. `e2e-mod` is the moderator.
 - Below 600px the header's account control is hidden on pages with a title, such as the game page. Offer `signInPath()` there when a guest needs to sign in.
 

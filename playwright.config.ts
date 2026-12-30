@@ -27,6 +27,9 @@ export default defineConfig({
       ORIGIN: `http://127.0.0.1:${port}`,
       ZOLVERY_DEV: '1',
       ZOLVERY_MODERATOR: 'e2e-mod@example.test',
+      // Tests never spend money on a real model.
+      ZOLVERY_AI_FAKE: '1',
+      OPENROUTER_API_KEY: '',
     },
     reuseExistingServer: !process.env.CI,
   },

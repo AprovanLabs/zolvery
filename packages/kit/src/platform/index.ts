@@ -4,11 +4,14 @@ import type { Actor } from './can';
 import type { Credit } from './editor';
 
 export * from './accounts';
+export * from './assist';
 export * from './boards';
 export * from './can';
 export * from './editor';
 export * from './matches';
+export * from './moderation';
 export * from './replay';
+export * from './stats';
 export * from './tables';
 export * from './tokens';
 

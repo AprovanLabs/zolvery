@@ -17,4 +17,6 @@ zolvery pull <id> my-game
 
 Create a token at `/make/tokens`. A `drafts` token can save drafts, and a `publish` token can also publish. `login` stores it in `~/.config/zolvery/credentials.json`. Set `ZOLVERY_SERVER` and `ZOLVERY_TOKEN` to skip that.
 
+Changing a leaderboard's order, or anything else that makes old results incomparable, starts that leaderboard fresh on publish. The dry run warns about it.
+
 The CLI keeps the link to the draft and type declarations in `.zolvery/`, and writes a `tsconfig.json` when there is none. `push` refuses to overwrite changes made elsewhere unless you add `--force`.
