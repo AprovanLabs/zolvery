@@ -10,8 +10,8 @@ test.beforeAll(async () => {
 test.afterAll(() => s?.close());
 
 const player = (browser: Browser, like: Page, name: string) => someone(s, browser, like, name);
-const ranked = (p: Page) =>
-  p.getByRole('group', { name: 'Kind of table' }).getByRole('button', { name: 'Ranked' }).click();
+const ranked = (p: Page) => p.getByRole('switch', { name: 'Ranked' }).check();
+const ways = (p: Page) => p.getByRole('group', { name: 'How to play' }).getByRole('button');
 
 const game = (p: Page) => p.frameLocator('iframe');
 const hint = (p: Page) => game(p).getByRole('status');
@@ -19,7 +19,7 @@ const button = (p: Page, name: string | RegExp) => p.getByRole('button', { name 
 
 async function openTable(p: Page, slug: string) {
   await p.goto(`${s.url}/play/${slug}`);
-  await p.getByRole('group', { name: 'Mode' }).getByRole('button', { name: 'Online' }).click();
+  await ways(p).filter({ hasText: 'Multiplayer' }).click();
   await ranked(p);
   await button(p, 'Open a table').click();
   return p.getByLabel('Invite link').inputValue();
@@ -131,11 +131,9 @@ test('reconnects after losing the connection', async ({ page, browser }) => {
 
   await ada.page.goto(`${s.url}/play/${slug}`);
   // Only games between two people count, so there is no solo ranked mode.
-  await expect(ada.page.getByRole('group', { name: 'Mode' }).getByRole('button')).toHaveText([
-    'Practice',
-    'Online',
-  ]);
-  await button(ada.page, 'Play online').click();
+  await expect(ways(ada.page)).toHaveText([/^Local/, /^Multiplayer/]);
+  await expect(ada.page.getByRole('switch', { name: 'Ranked' })).toHaveCount(0);
+  await ways(ada.page).filter({ hasText: 'Multiplayer' }).click();
   await ranked(ada.page);
   await button(ada.page, 'Open a table').click();
   await ada.page.getByLabel(/tie/i).selectOption({ index: 1 });
@@ -242,32 +240,6 @@ test('handles reset leaderboards and a removed game @phone', async ({ page, brow
     await expect(p.getByRole('heading', { name: 'This game was removed' })).toBeVisible();
   await ada.page.getByRole('link', { name: 'See all games' }).click();
   await expect(ada.page).toHaveURL(`${s.url}/`);
-});
-
-test('keeps mode tabs still while a game loads @phone', async ({ page, browser }) => {
-  const { page: p } = await player(browser, page, 'Ada');
-  let release = () => {};
-  const held = new Promise<void>((r) => {
-    release = r;
-  });
-  await p.route('**/api/matches', async (r) => {
-    await held;
-    await r.continue();
-  });
-  await p.goto(`${s.url}/play/${await s.real('yatzy')}`);
-  const tab = p.getByRole('group', { name: 'Mode' }).getByRole('button', { name: 'Online' });
-  await p.evaluate(() => document.fonts.ready.then(() => {}));
-  const before = (await tab.boundingBox())!;
-  // The game arrives between pressing and releasing the tab.
-  await p.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
-  await p.mouse.down();
-  release();
-  await expect(game(p).getByRole('button', { name: /Roll/ })).toBeVisible();
-  await expect(p.locator('.game-frame[data-ready]')).toBeVisible();
-  expect((await tab.boundingBox())!.y).toBe(before.y);
-  await p.mouse.up();
-  await expect(button(p, 'Open a table')).toBeVisible();
-  expect((await tab.boundingBox())!.y).toBe(before.y);
 });
 
 test('offers an online-only game only at tables', async ({ page }) => {

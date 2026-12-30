@@ -15,6 +15,12 @@ export function remember(key: string, value: unknown) {
   } catch {}
 }
 
+export function forget(key: string) {
+  try {
+    localStorage.removeItem(`zolvery.${key}`);
+  } catch {}
+}
+
 const RECENT = 6;
 
 export function recentGames(): string[] {

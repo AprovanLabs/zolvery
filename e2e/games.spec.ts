@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { reconfigure } from './people';
 
 async function open(page: Page, slug: string) {
   const errors: string[] = [];
@@ -42,7 +43,7 @@ test('plays a round of Yatzy @phone', async ({ page }) => {
 
 test('passes the dice between two people in Yatzy', async ({ page }) => {
   const { game, errors } = await open(page, 'yatzy');
-  await page.getByLabel('Opponent').selectOption('person');
+  await reconfigure(page, 'Opponent', 'person');
   await expect(game.getByRole('status')).toHaveText('Player 1, roll the dice.');
   await game.getByRole('button', { name: /Roll/ }).click();
   await expect(game.getByRole('status')).toContainText("Player 1's turn");
@@ -57,17 +58,16 @@ test('passes the dice between two people in Yatzy', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('seats one or four players in Yatzy @phone', async ({ page, isMobile }) => {
+test('seats one or four players in Yatzy @phone', async ({ page }) => {
   const { game, errors } = await open(page, 'yatzy');
-  if (isMobile) await page.getByRole('button', { name: /^(Details|Scores)$/ }).click();
   const seats = game.locator('.z-seat');
-  await page.getByLabel('Seats').selectOption('4');
+  await reconfigure(page, 'Players', '4');
   await expect(seats).toHaveCount(4);
   await expect(seats.last()).toContainText('Bot 3');
   const overflow = await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
-  await page.getByLabel('Seats').selectOption('1');
+  await reconfigure(page, 'Players', '1');
   await expect(seats).toHaveCount(1);
   await game.getByRole('button', { name: /Roll/ }).click();
   await game.getByRole('button', { name: /^Chance/ }).click();

@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { toSetup } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -22,7 +23,7 @@ const cellsOf = (fleet: Locator, ship: string) =>
     .locator(`[aria-label$=", ${ship}"]`)
     .evaluateAll((els) => els.map((el) => Number(el.getAttribute('data-cell'))));
 
-test('places a fleet and trades shots in Naval Battle @phone', async ({ page, isMobile }) => {
+test('places a fleet and trades shots in Naval Battle @phone', async ({ page }) => {
   const { game, fleet, button, fits, status, errors } = await open(page);
   await fits();
   await expect(button('Turn')).toBeDisabled();
@@ -61,8 +62,9 @@ test('places a fleet and trades shots in Naval Battle @phone', async ({ page, is
   await expect(fleet.locator('.n-peg')).toHaveCount(1);
   await expect(status).toHaveText(/^Bot (missed|hit a ship) at [a-j]\d+\. Your shot\.$/);
 
-  if (isMobile) await page.getByRole('button', { name: /^(Details|Scores)$/ }).click();
-  await expect(page.getByLabel('Opponent').locator('option[value="person"]')).toHaveCount(0);
+  await toSetup(page);
+  await expect(page.getByRole('group', { name: 'Difficulty' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pass and play' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

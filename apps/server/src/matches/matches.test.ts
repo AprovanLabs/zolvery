@@ -243,6 +243,29 @@ describe('daily matches', () => {
     ).rejects.toThrow(/attempts/);
   });
 
+  it('describes an unfinished ranked match', async () => {
+    const ann = a.as('ann');
+    const find = async (who: string | null = 'ann', slug = 'both') =>
+      (await a.as(who)(`/games/${slug}/unfinished`)).body;
+    await a.play('ann', 'daily', ['add', 1]);
+    expect(await find('ann', 'daily')).toBeNull();
+    const setup = { game: 'both', daily: false, seats: 2, bot: 'hard', settings: { hard: true } };
+    const { body: m } = await ann('/matches', setup);
+    expect(await find()).toBeNull();
+    await ann(`/matches/${m.id}/moves`, { move: ['add', 1], seq: 0 });
+    expect(await find()).toEqual({
+      seats: 2,
+      bot: 'hard',
+      settings: { hard: true },
+      at: expect.any(Number),
+    });
+    expect(await find('bob')).toBeNull();
+    expect(await find(null)).toBeNull();
+    expect((await ann('/matches', setup)).body.id).toBe(m.id);
+    await ann(`/matches/${m.id}/moves`, { move: ['stop'], seq: 1 });
+    expect(await find()).toBeNull();
+  });
+
   it('summarizes today across games', async () => {
     const ann = a.as('ann');
     expect((await ann('/today')).body).toEqual({});

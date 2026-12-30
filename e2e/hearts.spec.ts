@@ -10,6 +10,7 @@ import type { Observation } from 'zolvery';
 import type { MoveReply, Table } from 'zolvery/platform';
 import { legal, type View as Seen } from '../games/hearts/rules';
 import { boardsServer } from './boards-server';
+import { reconfigure } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -76,9 +77,9 @@ test('passes and plays Hearts against bots @phone', async ({ page, isMobile }) =
 test('offers shorter Hearts matches', async ({ page }) => {
   const { game, errors } = await open(page);
   await expect(game.getByText('Hand 1 · Game to 100')).toBeVisible();
-  await page.getByLabel('Length').selectOption('short');
+  await reconfigure(page, 'Length', 'short');
   await expect(game.getByText('Hand 1 · Game to 50')).toBeVisible();
-  await page.getByLabel('Length').selectOption('single');
+  await reconfigure(page, 'Length', 'single');
   await expect(game.getByText('One hand')).toBeVisible();
   expect(errors).toEqual([]);
 });

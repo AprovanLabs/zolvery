@@ -4,6 +4,7 @@ import {
   type MoveReply,
   offered,
   type StartMatch,
+  type Unfinished,
 } from 'zolvery/platform';
 import {
   type MatchHost,
@@ -216,6 +217,21 @@ function source(daily: boolean): HostSource {
     label: daily ? 'Daily' : 'Ranked',
     ranks: daily ? 'daily' : 'solo',
     offers: (game, actor) => offered(actor, 'game.rank', game) && liveModes(game).includes(id),
+    ...(daily
+      ? { exists: (game) => liveModes(game).includes(id) }
+      : {
+          async unfinished(game) {
+            const u = await api<Unfinished | null>(
+              `/games/${encodeURIComponent(game.slug)}/unfinished`,
+            );
+            if (!u) return null;
+            const seats = Array.from({ length: u.seats }, (_, i) => ({
+              name: i ? 'Bot' : 'You',
+              bot: i ? u.bot : null,
+            }));
+            return { setup: { seats, settings: u.settings }, at: u.at };
+          },
+        }),
     async open(game, { seats, settings, fresh, onError }) {
       const bot = seats.find((s) => s.bot)?.bot ?? undefined;
       const o: StartMatch = daily

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openPanel, signIn, unique } from './people';
+import { reconfigure, signIn, unique } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -17,8 +17,7 @@ async function open(page: Page) {
       await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(0);
   const setup = async (label: string, value: string) => {
-    await openPanel(page);
-    await page.getByLabel(label).selectOption(value);
+    await reconfigure(page, label, value);
   };
   const play = async (line: string) => {
     for (const m of line.split(' ')) {

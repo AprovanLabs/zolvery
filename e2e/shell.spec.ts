@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
-import { fits, signIn, unique } from './people';
+import { choose, fits, signIn, startGame, toSetup, unique } from './people';
 
 const GAME = '/play/tic-tac-toe?mode=local';
 const panel = (page: Page) => page.getByRole('button', { name: /^(Details|Scores)$/ });
@@ -91,10 +91,11 @@ test('handles an empty or unreachable catalog', async ({ page }) => {
 test('reads rules, shares, and remembers setup @phone', async ({ page, context, browserName }) => {
   if (browserName === 'chromium')
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto(GAME);
+  await page.goto('/play/tic-tac-toe');
+  await choose(page, 'Difficulty', 'hard');
+  await startGame(page);
   await expect(cell(page)).toBeVisible();
   await openPanel(page);
-  await page.getByLabel('Opponent').selectOption('hard');
 
   await page.getByRole('button', { name: 'Rules' }).click();
   await expect(page.locator('.prose strong').first()).toHaveText('The match ends');
@@ -115,8 +116,8 @@ test('reads rules, shares, and remembers setup @phone', async ({ page, context, 
 
   await page.reload();
   await expect(cell(page)).toBeVisible();
-  await openPanel(page);
-  await expect(page.getByLabel('Opponent')).toHaveValue('hard');
+  await toSetup(page);
+  await expect(page.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

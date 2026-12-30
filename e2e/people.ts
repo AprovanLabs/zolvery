@@ -146,11 +146,7 @@ export async function seatTwo(
   await signIn(page.request, ada);
   await signIn(guest.request, bo);
   await page.goto(`/play/${slug}?mode=online`);
-  if (ranked)
-    await page
-      .getByRole('group', { name: 'Kind of table' })
-      .getByRole('button', { name: 'Ranked' })
-      .click();
+  if (ranked) await page.getByRole('switch', { name: 'Ranked' }).check();
   await page.getByRole('button', { name: 'Open a table' }).click();
   await guest.goto(await page.getByLabel('Invite link').inputValue());
   await guest.getByRole('button', { name: 'Join table' }).click();
@@ -163,4 +159,31 @@ export async function seatTwo(
     away: guest.frameLocator('iframe'),
     close: () => other.close(),
   };
+}
+
+/** Returns from a match to the game's setup screen. */
+export async function toSetup(page: Page) {
+  await page.locator('.topbar a.back').click();
+  await expect(page.locator('.entry')).toBeVisible();
+}
+
+/** Picks one option on the setup screen, whether shown as buttons or a menu. */
+export async function choose(page: Page, label: string, value: string) {
+  const control = page.locator('.options').getByLabel(label, { exact: true });
+  await control.waitFor();
+  if ((await control.evaluate((el) => el.tagName)) === 'SELECT') await control.selectOption(value);
+  else await control.locator(`[data-value="${value}"]`).click();
+}
+
+/** Starts a new game from the setup screen. */
+export async function startGame(page: Page) {
+  await page.getByRole('button', { name: /^Start (game|practice)$/ }).click();
+  await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+}
+
+/** Changes one choice on the setup screen and starts a new game with it. */
+export async function reconfigure(page: Page, label: string, value: string) {
+  await toSetup(page);
+  await choose(page, label, value);
+  await startGame(page);
 }

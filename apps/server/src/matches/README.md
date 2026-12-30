@@ -26,6 +26,7 @@ Deleting an account removes its matches, attempts, results, and votes.
 Types are in `packages/kit/src/platform/matches.ts` and `boards.ts`.
 
 - `POST /api/matches`, `GET /api/matches/:id`, `POST /api/matches/:id/moves`
+- `GET /api/games/:slug/unfinished` says how the player's open ranked match was set up, so the setup screen can offer to resume it.
 - `GET /api/games/:slug/today`, `GET /api/today`, `GET /api/players/:id/matches`
 - `GET /api/games/:slug/boards[/:board]`, `GET .../entries`, `POST .../entries/:entry`
 - `POST .../hide` (moderators) and `POST .../reset` (maker or moderator)
@@ -33,7 +34,7 @@ Types are in `packages/kit/src/platform/matches.ts` and `boards.ts`.
 
 ## Web
 
-`apps/web/src/boards` offers the `daily` and `ranked` modes, so `/play/:slug?mode=daily` opens one directly. It fills the `game.boards`, `game.banner`, `game.result`, `game.actions`, `home.game`, and `profile.section` slots.
+`apps/web/src/boards` offers the `daily` and `ranked` modes, so `/play/:slug?mode=daily` opens one directly. The setup screen shows `daily` as a card and `ranked` as a switch. It fills the `game.boards`, `game.banner`, `game.result`, `game.actions`, `home.game`, and `profile.section` slots.
 
 Other features can reuse `Boards` from `Board.tsx` and `liveHost` from `live.ts`. A host made with `liveHost` also gets its placing under the result, and `update` takes pushed copies. Solo hosts fetch the match again while `botting` is set. The `ranked` mode appears only when `ranks(manifest, 'solo')` holds. Pages are `/boards/:slug` (with optional `?board=<id>&vote=1`) and `/boards/:slug/content`. The `board.entry` slot adds a control to each row and ballot entry. Boards with `format: 'duration'` read values as milliseconds, and boards with `tiebreak: 'time'` add `time` to each standing.
 

@@ -7,8 +7,9 @@ import { playPath } from '../play/model';
 import { Boards, SignIn } from './Board';
 import { ContentPage } from './Content';
 import { History } from './History';
-import { liveSources } from './live';
+import { DAILY, liveSources } from './live';
 import { Banner, ContentAction, HomeStatus, Outcome, PanelBoards } from './slots';
+import { TodayCard } from './Today';
 import './boards.css';
 
 function BoardsPage({ params }: { params: Params }) {
@@ -55,5 +56,5 @@ export default defineFeature({
     'game.result': [{ component: Outcome }],
     'profile.section': [{ component: History }],
   },
-  sources: liveSources,
+  sources: liveSources.map((s) => (s.id === DAILY ? { ...s, card: TodayCard } : s)),
 });

@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, request, test } from '@playwright/test';
-import { cleanUp, draft, fits, maker, signIn, source, unique, write } from './people';
+import { cleanUp, draft, fits, maker, signIn, source, startGame, unique, write } from './people';
 
 test.afterEach(({ page }) => cleanUp(page));
 
@@ -192,6 +192,7 @@ test('keeps open matches and resets leaderboards on publish @phone', async ({
     }
   };
   await other.goto(`/play/${slug}`);
+  await startGame(other);
   await tap('Old', 1, 1);
 
   await page.request.post(at, { data: { seq: 1, files: { 'game.tsx': scored(20, 'New') } } });
@@ -225,6 +226,7 @@ test('keeps open matches and resets leaderboards on publish @phone', async ({
   await other.goto(`/boards/${slug}`);
   await expect(other.getByText('No results yet.')).toBeVisible();
   await other.goto(`/play/${slug}`);
+  await startGame(other);
   await tap('New', 1, 3);
   await expect(other.getByRole('link', { name: /#1 of 1/ })).toContainText('20');
   await other.context().close();

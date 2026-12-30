@@ -71,4 +71,4 @@ Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 
 ## Web
 
-`apps/web/src/table` adds the `online` mode (`/play/:slug?mode=online`), the page `/table/:id`, and lists of your invitations and tables on the home page. `direct.ts` wraps `liveHost` with direct play, and `invites.tsx` checks for invitations every 20 seconds. The mode is a `LobbySource`, which shows its own content in place of a match. The `table.player` slot adds a control beside each other player.
+`apps/web/src/table` adds the Multiplayer choice to a game's setup screen (`/play/:slug?mode=online`), the page `/table/:id`, and lists of your invitations and tables on the home page. `direct.ts` wraps `liveHost` with direct play, and `invites.tsx` checks for invitations every 20 seconds. The choice is a `LobbySource`, which shows its own content on the setup screen. The `setup.waiting` slot lists invitations and tables for that game. The `table.player` slot adds a control beside each other player.

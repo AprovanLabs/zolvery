@@ -115,7 +115,7 @@ test('players report a game, an entry, and a player, and moderators act @phone',
   await openPanel(mod.page);
   await mod.page.getByRole('button', { name: 'Moderate game' }).click();
   await mod.page.getByRole('button', { name: /Restore game/ }).click();
-  await expect(mod.page.locator('iframe')).toBeVisible();
+  await expect(mod.page.getByRole('button', { name: 'Start game' })).toBeVisible();
 
   await cleanUp(makerPage);
   for (const p of [makerPage, rival.page, mod.page]) await p.context().close();

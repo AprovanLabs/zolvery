@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { signIn, unique } from './people';
+import { reconfigure, signIn, unique } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -61,7 +61,7 @@ test('plays Carryover by keyboard and offers longer matches', async ({ page }) =
   await page.keyboard.press(String(ranks.indexOf(name.split(' ')[0])));
   await expect(hand.locator('.z-card')).toHaveCount(7);
 
-  await page.getByLabel('Length').selectOption('four');
+  await reconfigure(page, 'Length', 'four');
   await expect(game.getByText('Hand 1 of 4')).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -13,25 +13,24 @@ import {
 import { hasTables, type Manifest, ranks, tableMinimum } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { api, useApi, useSession } from '../app/api';
-import type { GameSlot, Slots, TableSetup } from '../app/features';
+import type { GameSlot, Slots } from '../app/features';
 import { names } from '../app/format';
 import { Slot } from '../app/registry';
 import { Link, navigate } from '../app/router';
-import type { LobbySource } from '../app/sources';
+import type { LobbyProps, LobbySource } from '../app/sources';
 import {
   Avatar,
   Button,
   ButtonLink,
   GameIcon,
-  Icon,
   Problem,
   Row,
   Rows,
   Section,
-  Tabs,
+  SwitchRow,
 } from '../app/ui';
 import { recall, remember } from '../play/memory';
-import { players, playPath } from '../play/model';
+import { canPractice, players, playPath } from '../play/model';
 import { Invitations } from './invites';
 
 export const ONLINE = 'online';
@@ -100,19 +99,29 @@ export function PlayerList({
   );
 }
 
-function TableRows({ tables, games }: { tables: TableSummary[]; games: GameSummary[] }) {
+function TableRows({
+  tables,
+  games,
+  here,
+}: {
+  tables: TableSummary[];
+  games: GameSummary[];
+  /** True on the game's own page. */
+  here?: boolean;
+}) {
   return (
     <Rows>
       {tables.map((t) => {
         const g = games.find((x) => x.slug === t.game);
         if (!g) return null;
+        const who = t.others.length ? `With ${names(t.others)}` : 'No one else yet';
         return (
           <Row
             key={t.id}
             to={tablePath(t.id)}
-            icon={<GameIcon src={g.icon} name={g.manifest.name} />}
-            title={g.manifest.name}
-            detail={t.others.length ? `With ${names(t.others)}` : 'No one else yet'}
+            icon={here ? undefined : <GameIcon src={g.icon} name={g.manifest.name} />}
+            title={here ? who : g.manifest.name}
+            detail={here ? undefined : who}
             status={t.myTurn ? 'Your turn' : t.status === 'waiting' ? 'Waiting' : 'In progress'}
             strong={t.myTurn}
           />
@@ -122,7 +131,7 @@ function TableRows({ tables, games }: { tables: TableSummary[]; games: GameSumma
   );
 }
 
-function Mine({ games, title }: { games: GameSummary[]; title: string }) {
+function Mine({ games, title, here }: { games: GameSummary[]; title: string; here?: boolean }) {
   const mine = useApi<TableSummary[]>('/tables');
   if (mine.status !== 'ready') return null;
   const shown = mine.data
@@ -131,7 +140,7 @@ function Mine({ games, title }: { games: GameSummary[]; title: string }) {
   if (!shown.length) return null;
   return (
     <Section title={title}>
-      <TableRows tables={shown} games={games} />
+      <TableRows tables={shown} games={games} here={here} />
     </Section>
   );
 }
@@ -181,8 +190,20 @@ export function DirectNote({
   );
 }
 
-/** The Online mode of a game page. */
-function Lobby({ game, setup }: GameSlot & { setup: TableSetup }) {
+/** Invitations and tables of one game, on its setup screen. */
+export function GameTables({ game }: GameSlot) {
+  const { actor } = useSession();
+  if (!actor.id || !hasTables(game.manifest)) return null;
+  return (
+    <>
+      <Invitations games={[game]} />
+      <Mine key={actor.id} games={[game]} title="Your tables" here />
+    </>
+  );
+}
+
+/** Opens a table from a game's setup screen. */
+function Lobby({ game, setup, settings, primary }: LobbyProps) {
   const { actor, signIn } = useSession();
   const { busy, error, run } = useAction();
   const ranked = ranks(game.manifest, 'online');
@@ -191,6 +212,7 @@ function Lobby({ game, setup }: GameSlot & { setup: TableSetup }) {
   );
   const casual = !ranked || kind === 'casual';
   const can = offered(actor, 'table.join', game);
+  const button = primary ? 'primary' : 'secondary';
   const open = () =>
     run(async () => {
       const t = await api<Table>('/tables', {
@@ -201,64 +223,57 @@ function Lobby({ game, setup }: GameSlot & { setup: TableSetup }) {
       navigate(tablePath(t.id));
     });
   return (
-    <div className="table-lobby">
-      {actor.id && <Invitations games={[game]} />}
-      {actor.id && <Mine games={[game]} title="Your tables" />}
-      <div className="table-intro">
-        <span className="table-mark">
-          <Icon name="people" size={24} />
-        </span>
-        <h2>Play with friends</h2>
-        <p>
-          Open a table and send the link. Everyone plays on their own device.
-          {!casual && ' Results count on the leaderboard.'}
-        </p>
-        <small>{seats(game.manifest)}</small>
-        {ranked && can && (
-          <div className="table-kind">
-            <Tabs
-              label="Kind of table"
-              segmented
-              value={kind}
-              tabs={[
-                { id: 'casual', label: 'Casual' },
-                { id: 'ranked', label: 'Ranked' },
-              ]}
-              onChange={(k) => {
-                setKind(k);
-                remember('table.kind', k);
-              }}
-            />
-            <small>
-              {casual
-                ? `Just for fun${game.manifest.hasBot ? ', with bots if you like' : ''}. Doesn't count on the leaderboard.`
-                : 'Run by Zolvery. Counts on the leaderboard.'}
-            </small>
+    <>
+      <p className="muted">
+        {seats(game.manifest)}, each on their own device. Open a table and send the link.
+        {casual && game.manifest.hasBot && !canPractice(game)
+          ? ' Computer players can fill empty seats.'
+          : ''}
+      </p>
+      {can ? (
+        <>
+          <div className="options">
+            {settings}
+            {ranked && (
+              <SwitchRow
+                label="Ranked"
+                hint={
+                  casual
+                    ? `Just for fun${game.manifest.hasBot ? ', with computer players if you like' : ''}.`
+                    : 'Results count on the leaderboard.'
+                }
+                on={!casual}
+                onChange={(on) => {
+                  const k = on ? 'ranked' : 'casual';
+                  setKind(k);
+                  remember('table.kind', k);
+                }}
+              />
+            )}
           </div>
-        )}
-        {can ? (
-          <Button kind="primary" disabled={busy} onClick={open}>
+          <Button kind={button} disabled={busy} onClick={open}>
             Open a table
           </Button>
-        ) : actor.hidden ? (
-          <p>Online tables are off while your account is hidden.</p>
-        ) : signIn && !actor.id ? (
-          <ButtonLink to={signInPath(playPath(game.slug, ONLINE))}>
-            Sign in to play online
-          </ButtonLink>
-        ) : (
-          <p>Sign-in isn't available right now.</p>
-        )}
-        <Problem>{error}</Problem>
-        {can && casual && <DirectNote manifest={game.manifest} connects={wantsDirect()} hosting />}
-      </div>
-    </div>
+        </>
+      ) : actor.hidden ? (
+        <p>Online tables are off while your account is hidden.</p>
+      ) : signIn && !actor.id ? (
+        <ButtonLink kind={button} to={signInPath(playPath(game.slug, ONLINE))}>
+          Sign in to play online
+        </ButtonLink>
+      ) : (
+        <p>Sign-in isn't available right now.</p>
+      )}
+      <Problem>{error}</Problem>
+      {can && casual && <DirectNote manifest={game.manifest} connects={wantsDirect()} hosting />}
+    </>
   );
 }
 
 export const online: LobbySource = {
   id: ONLINE,
-  label: 'Online',
+  label: 'Multiplayer',
+  about: 'Invite friends online',
   ranks: 'online',
   offers: (game) => !game.hidden && hasTables(game.manifest),
   lobby: Lobby,

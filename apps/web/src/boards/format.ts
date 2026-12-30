@@ -5,6 +5,7 @@ import {
   type ManifestBoard,
   type MatchKind,
   type Period,
+  type Result,
 } from 'zolvery/runtime';
 import { number, plural, timeLeft } from '../app/format';
 
@@ -39,6 +40,25 @@ function measure(b: ManifestBoard): string {
   if (b.keep === 'first') return 'First score';
   return b.order === 'asc' ? 'Lowest score' : 'Highest score';
 }
+
+/** A few words on how a match ended for one player. */
+export function outcome(
+  result: Result | null,
+  { won, forfeited }: { won: boolean; forfeited?: boolean },
+  m?: Pick<Manifest, 'seats'>,
+) {
+  if (result?.label) return result.label;
+  if (forfeited) return 'Forfeited';
+  if (won) return result?.forfeit === undefined ? 'Won' : 'Won by forfeit';
+  if (!result) return 'Finished';
+  if (result.winners.length === 1) return 'Lost';
+  // Without a winner, only a game that always seats rivals is surely a draw.
+  return (m?.seats.min ?? 0) > 1 ? 'Draw' : 'Finished';
+}
+
+/** How a daily match ended for the player, who always sits first. */
+export const dailyOutcome = (result: Result | null, m: Pick<Manifest, 'seats'>) =>
+  outcome(result, { won: !!result?.winners.includes(0) }, m);
 
 /** Time until a period ends, such as "6h 12m left". */
 export function closes(endsAt: number | null, now = Date.now()): string | undefined {

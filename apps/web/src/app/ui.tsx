@@ -334,21 +334,9 @@ export function Detail({ label, children }: { label: string; children: ReactNode
   );
 }
 
-/**
- * A strip of status above a game or a leaderboard, with a detail or action at
- * the end. `brief` names the one part kept where space is short, as beside
- * the mode tabs.
- */
-export const Strip = ({
-  children,
-  end,
-  brief,
-}: {
-  children: ReactNode;
-  end: ReactNode;
-  brief?: 'start' | 'end';
-}) => (
-  <div className="strip" data-brief={brief}>
+/** A strip of status above a game or a leaderboard, with a detail or action at the end. */
+export const Strip = ({ children, end }: { children: ReactNode; end: ReactNode }) => (
+  <div className="strip">
     <span>{children}</span>
     <b>{end}</b>
   </div>
@@ -408,27 +396,102 @@ export function SelectRow<T extends string | number>(props: {
   );
 }
 
+/** Whether every option fits side by side on a phone. */
+const roomy = (options: readonly Option<unknown>[]) =>
+  options.length <= 6 && options.reduce((n, o) => n + Math.max(o.label.length, 2) + 3, 0) <= 40;
+
+/** A labelled choice that shows a few short options side by side and folds others into a menu. */
+export function ChoiceRow<T extends string | number>(props: {
+  label: string;
+  value: T;
+  options: readonly Option<T>[];
+  onChange: (value: T) => void;
+}) {
+  const { label, value, options, onChange } = props;
+  if (!roomy(options)) return <SelectRow {...props} />;
+  return (
+    <div className="kv choice-row">
+      <span aria-hidden="true">{label}</span>
+      <fieldset className="tabs" aria-label={label} data-segmented>
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            data-value={o.value}
+            aria-pressed={o.value === value}
+            onClick={() => onChange(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </fieldset>
+    </div>
+  );
+}
+
+/** A choice between a few large options, each with a line about it. */
+export function Cards<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly { value: T; label: string; about: string; icon: IconName }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <fieldset className="cards" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+        >
+          <Icon name={o.icon} size={20} />
+          <b>{o.label}</b>
+          <small>{o.about}</small>
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
 /** A detail row with an on/off switch. */
 export function SwitchRow({
   label,
+  hint,
   on,
   onChange,
   describedBy,
 }: {
   label: string;
+  /** A line under the label. */
+  hint?: string;
   on: boolean;
   onChange: (on: boolean) => void;
   describedBy?: string;
 }) {
+  const id = useId();
   return (
     <label className="kv pick-row">
-      <span>{label}</span>
+      {hint ? (
+        <span className="switch-text">
+          <span id={`${id}l`}>{label}</span>
+          <small id={id}>{hint}</small>
+        </span>
+      ) : (
+        <span>{label}</span>
+      )}
       <input
         className="switch"
         type="checkbox"
         role="switch"
         aria-checked={on}
-        aria-describedby={describedBy}
+        aria-labelledby={hint ? `${id}l` : undefined}
+        aria-describedby={describedBy ?? (hint ? id : undefined)}
         checked={on}
         onChange={(e) => onChange(e.target.checked)}
       />

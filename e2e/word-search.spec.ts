@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { locate } from '../games/word-search/search';
-import { openPanel, signIn, unique } from './people';
+import { reconfigure, signIn, unique } from './people';
 
 async function open(page: Page, mode = 'local', size = 10) {
   await page.goto(`/play/word-search?mode=${mode}`);
@@ -81,8 +81,7 @@ test('finds every word in Word Search @phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(status).toContainText('Drag across a word');
 
-  await openPanel(page);
-  await page.getByLabel('Difficulty').selectOption('hard');
+  await reconfigure(page, 'Difficulty', 'hard');
   await expect(cells).toHaveCount(144);
   expect(
     await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth),

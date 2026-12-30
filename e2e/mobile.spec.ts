@@ -156,6 +156,7 @@ test('plays saved games offline without keeping private data @phone', async ({ p
   await expect(page.getByRole('link', { name: /Account|Sign in/ })).toHaveCount(0);
   await page.locator('a[href="/play/tic-tac-toe"]', { hasText: 'Tic Tac Toe' }).click();
   await expect(page.getByText('Offline practice')).toBeVisible();
+  await page.getByRole('button', { name: 'Start game' }).click();
   await expect(outer(page)).toHaveAttribute('src', CACHED);
   await expect(direct(page).locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts');
   await cell(page, cached).click();
@@ -286,7 +287,6 @@ test.describe('with online matches', () => {
   const round = (page: Page, n: number, view = direct) => view(page).getByText(`Round ${n} of 3`);
   const bank = (page: Page, view = direct) =>
     view(page).getByRole('button', { name: /^Bank/ }).click();
-  const modes = (page: Page) => page.getByRole('group', { name: 'Mode' });
 
   test('falls back to practice when an online match is out of reach @phone', async ({
     page,
@@ -305,16 +305,15 @@ test.describe('with online matches', () => {
     await page.goto(url);
     await expect(page.getByText('Offline practice')).toBeVisible();
     await expect(page.getByText('Not ranked')).toBeVisible();
-    await expect(modes(page)).toHaveCount(0);
     await expect(round(page, 1, cached)).toBeVisible();
     await bank(page, cached);
     await expect(round(page, 2, cached)).toBeVisible();
 
-    // A link to the daily match opens practice offline too.
+    // A link to the daily match opens practice offline too, where it was left.
     await context.setOffline(true);
     await page.goto(url);
     await expect(page.getByText('Offline practice')).toBeVisible();
-    await expect(round(page, 1, cached)).toBeVisible();
+    await expect(round(page, 2, cached)).toBeVisible();
 
     b.reach(true);
     await context.setOffline(false);
@@ -344,7 +343,7 @@ test.describe('with online matches', () => {
 
   test('keeps an interrupted match and offers practice @phone', async ({ page, context }) => {
     const slug = b.add('dice');
-    await page.goto(`${b.url}/play/${slug}`);
+    await page.goto(`${b.url}/play/${slug}?mode=daily`);
     await bank(page);
     await expect(round(page, 2)).toBeVisible();
     await saved(page, slug);

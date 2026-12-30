@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openPanel, signIn, unique } from './people';
+import { reconfigure, signIn, unique } from './people';
 
 const frame = (page: Page) => page.frameLocator('iframe');
 const cell = (page: Page, col: number, row: number) =>
@@ -19,8 +19,7 @@ async function open(page: Page) {
 }
 
 async function share(page: Page) {
-  await openPanel(page);
-  await page.getByLabel('Opponent').selectOption('person');
+  await reconfigure(page, 'Opponent', 'person');
   await expect(frame(page).getByRole('status')).toHaveText('Player 1, drop a token.');
 }
 

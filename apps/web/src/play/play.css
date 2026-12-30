@@ -16,9 +16,6 @@
 .play-main .notice {
   margin: auto;
 }
-.play-top[data-modes] ~ .notice {
-  margin: 48px auto 80px;
-}
 .play-stage {
   display: flex;
   flex-direction: column;
@@ -98,7 +95,6 @@
   border-color: var(--line-strong);
   color: var(--ink);
 }
-/* Mode tabs and the status of the match share one line. */
 .play-top {
   display: flex;
   flex-wrap: wrap;
@@ -109,46 +105,14 @@
   max-width: 560px;
   padding: 0 12px 8px;
 }
-.play-top:not(:has(> .tabs, > .play-banner > *)) {
+.play-top:not(:has(> .play-banner > *)) {
   display: none;
-}
-/* Tabs stay centered and the status sits beside them, so it never moves them. */
-.play-top[data-modes] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  max-width: none;
-}
-.play-top[data-modes] > .tabs {
-  grid-column: 2;
 }
 .play-banner {
   flex: 1 1 100%;
   min-width: 0;
 }
 .play-banner:empty {
-  display: none;
-}
-.play-top[data-modes] > .play-banner {
-  grid-column: 3;
-}
-.play-top[data-modes] .strip {
-  justify-content: flex-start;
-  gap: 0 8px;
-  padding: 0;
-  background: none;
-  font-size: 13px;
-  line-height: 17px;
-}
-.play-top[data-modes] .strip b {
-  font-weight: 500;
-}
-.play-top[data-modes] .strip:not([data-brief]) b::before {
-  content: "·";
-  margin-right: 8px;
-  color: var(--muted);
-}
-.play-top[data-modes] .strip[data-brief="start"] > b,
-.play-top[data-modes] .strip[data-brief="end"] > span {
   display: none;
 }
 .play-panel[hidden],
@@ -171,6 +135,102 @@
   height: 26px;
   margin: -4px -8px -4px 0;
   padding: 0 8px;
+  font-size: 12.5px;
+}
+
+/* The setup screen names the game in its own header. */
+.page:has(> .play[data-setup]) .topbar-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.play[data-setup] .play-main {
+  justify-content: flex-start;
+  padding: 40px 24px 56px;
+}
+.play[data-setup] .play-top {
+  max-width: 520px;
+  padding: 0 0 20px;
+}
+.entry {
+  width: 100%;
+  max-width: 520px;
+}
+.entry-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 32px;
+}
+.entry-head > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.entry-head h2 {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.entry-head p {
+  margin-top: 4px;
+  color: var(--muted-strong);
+}
+.entry-head small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.entry .section + .section {
+  margin-top: 32px;
+  padding-top: 0;
+  border-top: 0;
+}
+.entry .section-title {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.entry .section-title span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.entry-new {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.entry-new > .btn,
+.entry .card > .btn {
+  height: 46px;
+}
+.entry-left {
+  display: grid;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+}
+.entry-left > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px 14px 18px;
+}
+.entry-left > div + div {
+  border-top: 1px solid var(--line);
+}
+.entry-left > div > div {
+  flex: 1;
+  min-width: 0;
+}
+.entry-left b {
+  display: block;
+  font-weight: 600;
+}
+.entry-left small {
+  color: var(--muted);
   font-size: 12.5px;
 }
 
@@ -219,15 +279,6 @@
 }
 
 @media (min-width: 900px) {
-  /*
-   * The space above mode tabs depends only on the window, so loading or
-   * switching games never moves the tabs from under the pointer. It centers
-   * a column about 780px tall.
-   */
-  .play-main:has(> .play-top[data-modes]) {
-    justify-content: flex-start;
-    padding-top: max(28px, calc(50dvh - 420px));
-  }
   .panel-inner {
     position: sticky;
     top: 0;
@@ -260,16 +311,17 @@
   .pick-row {
     min-height: 44px;
   }
-  .play-top[data-modes] {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    padding-bottom: 4px;
+  .play[data-setup] .play-main {
+    padding: 20px 20px 32px;
   }
-  .play-top[data-modes] > .tabs,
-  .play-top[data-modes] > .play-banner {
-    grid-column: 1;
+  .play[data-setup] .play-top {
+    padding: 0 0 16px;
   }
-  .play-top[data-modes] .strip {
-    justify-content: center;
+  .entry-head h2 {
+    font-size: 20px;
+  }
+  .entry-head .game-icon {
+    width: 52px;
+    height: 52px;
   }
 }

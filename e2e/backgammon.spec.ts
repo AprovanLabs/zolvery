@@ -1,5 +1,5 @@
 import { expect, type FrameLocator, type Page, test } from '@playwright/test';
-import { seatTwo } from './people';
+import { reconfigure, seatTwo } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -48,7 +48,7 @@ test('plays a turn of Backgammon against the bot @phone', async ({ page }) => {
 
 test('plays Backgammon by keyboard between two people', async ({ page }) => {
   const { game, errors, status } = await open(page);
-  await page.getByLabel('Opponent').selectOption('person');
+  await reconfigure(page, 'Opponent', 'person');
   await expect(status).toHaveText(/Player [12] wins the opening roll/);
   const first = (await status.textContent())!.slice(0, 8);
 
@@ -90,8 +90,8 @@ test('plays Backgammon by keyboard between two people', async ({ page }) => {
 
 test('doubles in a Backgammon match', async ({ page }) => {
   const { game, errors, status } = await open(page);
-  await page.getByLabel('Opponent').selectOption('person');
-  await page.getByLabel('Match').selectOption('3');
+  await reconfigure(page, 'Opponent', 'person');
+  await reconfigure(page, 'Match', '3');
   await expect(game.getByText('First to 3')).toBeVisible();
   await playOut(game);
   await game.getByRole('button', { name: 'Double to 2' }).click();
@@ -105,7 +105,7 @@ test('doubles in a Backgammon match', async ({ page }) => {
 test('finishes a game of Backgammon', async ({ page }) => {
   test.setTimeout(120_000);
   const { game, errors, status } = await open(page);
-  await page.getByLabel('Opponent').selectOption('person');
+  await reconfigure(page, 'Opponent', 'person');
   await expect(status).toHaveText(/Player [12] wins the opening roll/);
   const frame = page.frames()[1];
   const again = page.getByRole('button', { name: 'Play again' });

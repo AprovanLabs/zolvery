@@ -1,5 +1,5 @@
 import { expect, type FrameLocator, type Page, test } from '@playwright/test';
-import { signIn, unique } from './people';
+import { reconfigure, signIn, unique } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -38,7 +38,7 @@ test('sows against the bot in Mancala @phone', async ({ page }) => {
 
 test('plays Mancala by keyboard between two people', async ({ page }) => {
   const { game, errors, status } = await open(page);
-  await page.getByLabel('Opponent').selectOption('person');
+  await reconfigure(page, 'Opponent', 'person');
   await expect(status).toHaveText("Player 1's turn. Pick a pit to sow.");
 
   await pit(game, 1).focus();
@@ -58,7 +58,7 @@ test('plays Mancala by keyboard between two people', async ({ page }) => {
 test('finishes a game of Mancala', async ({ page }) => {
   test.setTimeout(90_000);
   const { game, errors, status } = await open(page);
-  await page.getByLabel('Opponent').selectOption('person');
+  await reconfigure(page, 'Opponent', 'person');
   await expect(status).toContainText("Player 1's turn");
   const again = page.getByRole('button', { name: 'Play again' });
   const frame = page.frames()[1];
