@@ -19,6 +19,8 @@ const HIDDEN = new Set([
   'InputOf',
   'SheetGame',
   'SheetMoves',
+  'StepGame',
+  'StepMoves',
 ]);
 /** Plainer spellings of types whose plumbing is hidden. */
 const PLAIN: [RegExp, string][] = [

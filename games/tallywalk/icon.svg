@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Tallywalk</title>
+  <path d="M28 226h150c40 0 50-20 50-56" fill="none" stroke="#8fd694" stroke-width="30"/>
+  <path d="M92 116v62c0 22 72 22 72 0v-62"/>
+  <path d="M30 120C30 66 74 28 128 28s98 38 98 92z" fill="#ff7b72"/>
+  <circle cx="98" cy="80" r="12"/>
+  <circle cx="160" cy="88" r="8"/>
+</svg>

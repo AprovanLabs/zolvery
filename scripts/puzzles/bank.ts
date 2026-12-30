@@ -5,12 +5,20 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chance, deriveSeed } from 'zolvery/runtime';
 import type { Random, Strength } from '../../packages/kit/src/api';
+import { turnBoard } from '../../packages/kit/src/play/sheet';
 
 export interface Maker {
   /** Tries once. Returns a puzzle with exactly one solution, or null. */
   make(level: Strength, random: Random): string | null;
   /** The same text for every turned or mirrored copy of a puzzle. */
   same(puzzle: string): string;
+}
+
+/** One text for every turned or mirrored copy of a square board written a character per cell. */
+export function sameBoard(board: string): string {
+  const cells = [...board];
+  const n = Math.round(Math.sqrt(cells.length));
+  return [0, 1, 2, 3, 4, 5, 6, 7].map((w) => turnBoard(cells, n, n, w).join('')).sort()[0];
 }
 
 const COUNTS: [Strength, number][] = [

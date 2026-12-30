@@ -19,14 +19,12 @@ export function Points({
   cols,
   flip,
   shown,
-  trail,
 }: {
   points: true | readonly Link[];
   rows: number;
   cols: number;
   flip?: boolean;
   shown: (i: number) => boolean;
-  trail?: readonly (readonly number[])[];
 }) {
   const at = (i: number) => {
     const p = flip ? rows * cols - 1 - i : i;
@@ -41,11 +39,6 @@ export function Points({
       aria-hidden="true"
     >
       <path d={links.map(([a, b]) => `M${at(a)}L${at(b)}`).join('')} />
-      {trail?.map((path, k) => {
-        const p = path.filter((i) => i >= 0 && i < rows * cols);
-        if (p.length < 2) return null;
-        return <path key={k} data-trail="" d={`M${p.map(at).join('L')}`} />;
-      })}
     </svg>
   );
 }

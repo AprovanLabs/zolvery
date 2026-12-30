@@ -115,6 +115,10 @@ export function turnBoard<T>(cells: readonly T[], rows: number, cols: number = r
   return out;
 }
 
+/** A way to turn a stored puzzle: the same for everyone on a `day`, random without one. */
+export const turnOfDay = (random: Random, day?: string | null): number =>
+  day ? dayNumber(day) % 8 : random.int(0, 7);
+
 // Solving
 
 export interface Solutions<T> {
@@ -200,6 +204,34 @@ export type SheetMoves<S> = {
   hint: (s: S) => void;
 };
 
+/** Where a puzzle comes from: the daily text, an upload, or a practice pick. */
+function source<P extends object>(o: Pick<SheetPuzzle<P>, 'make' | 'read'>) {
+  const readText = o.read;
+  const load = (made: unknown): P => {
+    if (typeof made !== 'string') return made as P;
+    if (!readText || made.length > 2000) throw new Error('A puzzle is a short text');
+    return readText(made.trim());
+  };
+  const daily: Daily<string> = readText
+    ? {
+        optional: true,
+        attempts: 1,
+        content: ({ day, random }) => String(o.make('medium', random, day)),
+      }
+    : { optional: true, attempts: 1 };
+  const begin = ({ content, settings, random, daily: today, day }: SetupContext) => {
+    const uploaded = readText && content !== null && content !== undefined;
+    const level = uploaded || today ? null : levelOf(settings.level);
+    if (uploaded && typeof content !== 'string') throw new Error('A puzzle is a short text');
+    const p = load(uploaded ? content : o.make(level ?? 'medium', random, level ? null : day));
+    return { p, level };
+  };
+  return { daily, begin };
+}
+
+const won = (s: { hints: number; level: Strength | null }, name: string): Result =>
+  solved(s.hints, s.level ? `Solved ${s.level} ${name}` : 'Solved');
+
 /** A game's rules with a hidden solution. */
 export type SheetGame<P> = GameDef<P & Answered, SheetMoves<P & Answered>, P & Sheet> & {
   view: (s: P & Answered) => P & Sheet;
@@ -218,30 +250,15 @@ export function sheetPuzzle<P extends object>(o: SheetPuzzle<P>): SheetGame<P> {
   const put = (s: S, fills: SheetFill[]) => Object.assign(s, fillSheet(s, fills, o.write as any));
   const isFixed = (s: S, i: number) => !!s.fixed && s.fixed.includes(i);
 
-  const readText = o.read;
-  const load = (made: unknown): P => {
-    if (typeof made !== 'string') return made as P;
-    if (!readText || made.length > 2000) throw new Error('A puzzle is a short text');
-    return readText(made.trim());
-  };
-  const daily: Daily<string> = readText
-    ? {
-        optional: true,
-        attempts: 1,
-        content: ({ day, random }) => String(o.make('medium', random, day)),
-      }
-    : { optional: true, attempts: 1 };
+  const { daily, begin } = source(o);
 
   return {
     name: o.name,
     description: o.description,
     settings: { level: DIFFICULTY },
     daily,
-    setup({ content, settings, random, daily: today, day }: SetupContext): S {
-      const uploaded = readText && content !== null && content !== undefined;
-      const level = uploaded || today ? null : levelOf(settings.level);
-      if (uploaded && typeof content !== 'string') throw new Error('A puzzle is a short text');
-      const p = load(uploaded ? content : o.make(level ?? 'medium', random, level ? null : day));
+    setup(ctx): S {
+      const { p, level } = begin(ctx);
       const solution = o.solve(p);
       if (!solution) throw new Error('A puzzle must have exactly one solution');
       const given = o.given?.(p);
@@ -289,14 +306,131 @@ export function sheetPuzzle<P extends object>(o: SheetPuzzle<P>): SheetGame<P> {
     },
     view: ({ solution: _, ...seen }) => seen as unknown as P & Sheet,
     end: (s): Result | null =>
-      s.cells.every((v, i) => read(v) === s.solution[i])
-        ? solved(s.hints, s.level ? `Solved ${s.level} ${o.name}` : 'Solved')
-        : null,
+      s.cells.every((v, i) => read(v) === s.solution[i]) ? won(s, o.name) : null,
     bot(v) {
       const answer = o.solve(v);
       if (!answer) return null;
       const fills = fillsBetween(v.cells, answer).filter(([i]) => read(v.cells[i]) !== answer[i]);
       return fills.length ? ['fill', fills] : null;
+    },
+    boards: { today: FASTEST_SOLVE },
+  };
+}
+
+// Step-by-step puzzles
+
+/** What the player sees of a puzzle solved by a sequence of steps. */
+export interface Steps<T = any> {
+  /** The steps taken so far. */
+  steps: T[];
+  hints: number;
+  /** The difficulty chosen in practice. Null in the daily match. */
+  level: Strength | null;
+}
+
+export type StepsAnswered<T = any> = Steps<T> & { solution: T[] };
+
+/** Keeps the first `keep` steps and adds `more`. */
+export type StepEdit<T = any> = [keep: number, more: T[]];
+
+/** The most steps one move carries. */
+export const MOST_STEPS = 100;
+
+/** Steps with edits applied. */
+export function editSteps<S extends Steps>(s: S, edits: readonly StepEdit[]): S {
+  let steps = s.steps;
+  for (const [keep, more] of edits) steps = steps.slice(0, keep).concat(more);
+  return { ...s, steps };
+}
+
+/** How many leading steps two sequences share. */
+export function sharedSteps(a: readonly unknown[], b: readonly unknown[]): number {
+  let k = 0;
+  while (k < a.length && k < b.length && JSON.stringify(a[k]) === JSON.stringify(b[k])) k++;
+  return k;
+}
+
+export interface StepPuzzle<P extends object, T> {
+  name: string;
+  description: string;
+  /** Makes or picks a puzzle, or its text for `read`. `day` is set for the daily puzzle. */
+  make(level: Strength, random: Random, day: string | null): P | string;
+  /** Reads the text `make` returns, so authors can upload puzzles too. Throw an Error saying what is expected. */
+  read?(text: string): P;
+  /** Steps that solve the puzzle, or null when it can't be solved or has too many answers. */
+  solve(puzzle: P): T[] | null;
+  /** Why `step` can't follow the steps taken, or '' when it can. `step` comes from a player. */
+  problem(s: P & Steps<T>, step: T): string;
+  /** True once the steps solve the puzzle. */
+  done(s: P & Steps<T>): boolean;
+  /** The steps after a hint. Defaults to the right ones so far and the next. */
+  help?(s: P & StepsAnswered<T>): T[];
+}
+
+export type StepMoves<S, T> = {
+  step: (s: S, edits: StepEdit<T>[]) => void;
+  hint: (s: S) => void;
+};
+
+export type StepGame<P, T> = GameDef<
+  P & StepsAnswered<T>,
+  StepMoves<P & StepsAnswered<T>, T>,
+  P & Steps<T>
+> & { view: (s: P & StepsAnswered<T>) => P & Steps<T> };
+
+/**
+ * The rules of a puzzle solved by a sequence of steps, such as a path:
+ * `defineGame(stepPuzzle({...}))`. Adds what `sheetPuzzle` adds, with the moves `step` and `hint`.
+ */
+export function stepPuzzle<P extends object, T>(o: StepPuzzle<P, T>): StepGame<P, T> {
+  type S = P & StepsAnswered<T>;
+  const { daily, begin } = source(o);
+  return {
+    name: o.name,
+    description: o.description,
+    settings: { level: DIFFICULTY },
+    daily,
+    setup(ctx): S {
+      const { p, level } = begin(ctx);
+      const solution = o.solve(p);
+      if (!solution?.length) throw new Error('A puzzle must have exactly one solution');
+      return { ...p, steps: [], hints: 0, level, solution } as unknown as S;
+    },
+    moves: {
+      step(s, edits) {
+        if (!Array.isArray(edits) || !edits.length || edits.length > MOST_STEPS) {
+          refuse('Choose a step');
+        }
+        let added = 0;
+        for (const e of edits) {
+          if (!Array.isArray(e) || e.length !== 2) refuse('Choose a step');
+          const [keep, more] = e;
+          if (!Number.isInteger(keep) || keep < 0 || keep > s.steps.length) {
+            refuse('There is no such step');
+          }
+          if (!Array.isArray(more)) refuse('Choose a step');
+          added += more.length;
+          if (added > MOST_STEPS * 2) refuse('Too many steps at once');
+          s.steps = s.steps.slice(0, keep);
+          for (const step of more) {
+            const why = o.problem(s, step);
+            if (why) refuse(why);
+            s.steps.push(step);
+          }
+        }
+      },
+      hint(s) {
+        s.steps = o.help ? o.help(s) : s.solution.slice(0, sharedSteps(s.steps, s.solution) + 1);
+        s.hints++;
+      },
+    },
+    view: ({ solution: _, ...seen }) => seen as unknown as P & Steps<T>,
+    end: (s) => (o.done(s) ? won(s, o.name) : null),
+    bot(v) {
+      const answer = o.solve(v);
+      if (!answer) return null;
+      const keep = sharedSteps(v.steps, answer);
+      return ['step', [[keep, answer.slice(keep, keep + MOST_STEPS)]]];
     },
     boards: { today: FASTEST_SOLVE },
   };

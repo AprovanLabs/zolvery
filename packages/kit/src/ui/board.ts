@@ -58,7 +58,7 @@ function piecesIn(box: HTMLElement, named: boolean): El[] {
     (el) => !el.parentElement?.closest(PIECES) || !box.contains(el.parentElement.closest(PIECES)),
   );
   if (found.length || !named) return found;
-  const last = [...box.children].filter((c) => !c.classList.contains('z-note')).pop();
+  const last = [...box.children].filter((c) => !c.matches('.z-note, .z-trail, .z-trail-tag')).pop();
   return last ? [last as El] : [];
 }
 
