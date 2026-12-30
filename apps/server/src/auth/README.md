@@ -3,11 +3,16 @@
 ## Set up sign-in
 
 ```sh
-node apps/server/src/auth/provision.ts --origin https://next.zolvery.com        # dry run
-node apps/server/src/auth/provision.ts --origin https://next.zolvery.com --yes  # apply
+node apps/server/src/auth/provision.ts --origin https://zolvery.com        # dry run
+node apps/server/src/auth/provision.ts --origin https://zolvery.com --yes  # apply
 ```
 
-The script uses the AWS CLI (`--region`, default `us-east-2`, and `--profile`). It creates the `zolvery-players` pool, its managed login domain, and one app client. Rerunning it changes nothing, and rerunning with another `--origin` adds that address. Copy the printed `COGNITO_*` settings to the server and set `ORIGIN` to the same address. Without them, sign-in is off and everyone plays as a guest.
+The script uses the AWS CLI (`--region`, default `us-east-2`, and `--profile`). It creates the `zolvery-players` pool, its managed login domain, and one app client, `zolvery-web`. Rerunning it changes nothing, and rerunning with another `--origin` adds that address. Copy the printed `COGNITO_*` settings to the server and set `ORIGIN` to the same address. Without them, sign-in is off and everyone plays as a guest.
+
+For `https://zolvery.com`, the client allows exactly these addresses:
+
+- Callback: `https://zolvery.com/api/auth/callback`
+- Sign-out: `https://zolvery.com/`, with the trailing slash
 
 Set `ZOLVERY_MODERATOR` to your email. While no moderator exists, the account with that verified email becomes a moderator and maker. Moderators invite makers at `/account/makers`.
 

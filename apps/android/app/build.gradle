@@ -26,7 +26,7 @@ def twa = new JsonSlurper().parse(rootProject.file('twa-manifest.json'))
 def env = { String name -> System.getenv(name)?.trim() ?: null }
 def appVersionCode = (env('ANDROID_VERSION_CODE') ?: twa.appVersionCode).toString().toInteger()
 def appVersionName = env('ANDROID_VERSION_NAME') ?: twa.appVersionName
-// Debug builds may open a staging host. Release builds always open the real one.
+// Debug builds may open another host for testing. Release builds always open the real one.
 def debugHost = env('ANDROID_HOST')
 def keystore = env('KEYSTORE_FILE')
 

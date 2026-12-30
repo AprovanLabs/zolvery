@@ -46,7 +46,7 @@ function fakeAws() {
     }
     throw new Error(`Unexpected ${cmd}`);
   };
-  const run = (apply: boolean, origin = 'https://next.zolvery.com') =>
+  const run = (apply: boolean, origin = 'https://zolvery.com') =>
     provision({ origins: [origin], region: 'us-east-2', apply, aws, log() {} });
   return { db, writes, run };
 }
@@ -73,11 +73,13 @@ it('creates once and adds origins later', async () => {
     'https://zolvery-players-abc1.auth.us-east-2.amazoncognito.com',
   );
   expect(f.db.pools[0].DeletionProtection).toBe('ACTIVE');
+  expect(f.db.clients[0].CallbackURLs).toEqual(['https://zolvery.com/api/auth/callback']);
+  expect(f.db.clients[0].LogoutURLs).toEqual(['https://zolvery.com/']);
   expect(f.writes).toHaveLength(4);
   expect((await f.run(true)).changes).toBe(0);
   expect(f.writes).toHaveLength(4);
 
-  await f.run(true, 'https://zolvery.com');
+  await f.run(true, 'http://localhost:3700');
   expect(f.writes.at(-1)).toBe('update-user-pool-client');
   expect(f.db.clients[0].CallbackURLs).toHaveLength(2);
   expect((await f.run(true)).changes).toBe(0);

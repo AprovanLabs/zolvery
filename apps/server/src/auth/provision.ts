@@ -1,5 +1,5 @@
 // Creates the Cognito user pool used only by Zolvery players. Safe to rerun.
-//   node apps/server/src/auth/provision.ts --origin https://next.zolvery.com [--yes]
+//   node apps/server/src/auth/provision.ts --origin https://zolvery.com [--yes]
 // Without --yes it only reads from AWS and prints what it would do.
 // This file runs directly on Node, so it imports nothing from the repository.
 import { execFile } from 'node:child_process';

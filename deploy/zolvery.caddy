@@ -1,5 +1,5 @@
-# A site for the shared Caddy proxy. Replace the hostname. See README.md.
-next.zolvery.com {
+# A site for the shared Caddy proxy. See README.md.
+zolvery.com {
 	encode zstd gzip
 
 	# The largest request, a game's source, is 896 KB.
