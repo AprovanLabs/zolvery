@@ -12,6 +12,7 @@ export * from './cards';
 export * from './council';
 export * from './dice';
 export * from './dominoes';
+export { type Edge, EdgeBoard, type EdgeCell } from './edges';
 export * from './field';
 export * from './figure';
 export * from './grid';

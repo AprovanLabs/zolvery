@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#111" stroke="#111" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Dots and Boxes</title>
+  <path d="M36 36h92v92H36z" fill="#7aa2ff"/>
+  <path d="M128 128h92v92h-92z" fill="#ff9a62"/>
+  <path d="M128 36h92M36 128v92" fill="none"/>
+  <circle cx="82" cy="82" r="17" fill="#fff" stroke-width="10"/>
+  <path d="M174 156l20 34h-40z" fill="#fff" stroke-width="10"/>
+  <g stroke="none">
+    <circle cx="36" cy="36" r="20"/><circle cx="128" cy="36" r="20"/><circle cx="220" cy="36" r="20"/>
+    <circle cx="36" cy="128" r="20"/><circle cx="128" cy="128" r="20"/><circle cx="220" cy="128" r="20"/>
+    <circle cx="36" cy="220" r="20"/><circle cx="128" cy="220" r="20"/><circle cx="220" cy="220" r="20"/>
+  </g>
+</svg>
