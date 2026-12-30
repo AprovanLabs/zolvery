@@ -1,0 +1,68 @@
+.checkers {
+  gap: 20px;
+}
+.checkers .z-seat::before {
+  display: none;
+}
+.checkers .z-seat-score {
+  display: contents;
+}
+.checkers .z-seat .c-piece {
+  --z-t: 22px;
+  order: -1;
+  border-width: var(--z-line-thin);
+}
+.c-piece svg {
+  width: 62%;
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.c-mark {
+  display: block;
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  background: var(--z-ink);
+}
+.c-mark[data-seat="1"] {
+  width: 46%;
+  height: 46%;
+  border: max(2px, calc(var(--z-t) * 0.09)) solid var(--z-ink);
+  background: var(--z-paper);
+}
+
+.checkers .c-board {
+  box-shadow: 0 5px 0 var(--z-ink);
+}
+.c-board .c-piece {
+  --z-t: calc(var(--z-c) * 0.78);
+  box-shadow: 0 3px 0 var(--z-ink);
+  transition: transform var(--z-speed);
+}
+.c-board .c-last:not([data-selected]) {
+  background: #e9e2c4;
+}
+.c-board .z-cell[data-selected] .c-piece {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 0 var(--z-ink);
+}
+.c-board .c-ready {
+  background: var(--z-hold);
+  box-shadow: inset 0 0 0 2px var(--z-ink);
+}
+.c-board .c-jumped .c-piece {
+  opacity: 0.35;
+}
+.c-board .z-cell[data-mark="ring"]::after {
+  inset: 16%;
+  opacity: 0.8;
+}
+.c-hint {
+  min-height: 22px;
+  margin: 0;
+  color: var(--z-muted);
+  font-weight: 500;
+  text-align: center;
+}
