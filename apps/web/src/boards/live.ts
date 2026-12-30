@@ -5,13 +5,15 @@ import {
   type MoveReply,
   type StartMatch,
 } from 'zolvery/platform';
-import type { MatchHost, Observation, Outcome } from 'zolvery/runtime';
+import { type MatchHost, type Observation, type Outcome, ranks } from 'zolvery/runtime';
 import { ApiFailure, api, unreachable } from '../app/api';
 import { type HostSource, Unavailable } from '../app/sources';
 
 /** A match the server runs. */
 export interface LiveHost extends MatchHost {
   readonly live: LiveMatch;
+  /** Takes a newer copy of the match, such as one the server pushed. */
+  update(next: LiveMatch): void;
 }
 
 export const liveOf = (host: MatchHost | null): LiveMatch | null =>
@@ -29,6 +31,17 @@ export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHos
     seats: o.seats.map((s) => (s.seat === o.me ? { ...s, name: 'You' } : s)),
   });
   let seen = see(live);
+  const update = (next: LiveMatch, always = false) => {
+    if (closed || next.id !== live.id) return;
+    // Replies and pushes can cross, so an older copy never replaces a newer one.
+    const gap = next.observation.seq - live.observation.seq;
+    if (gap < 0 || (gap === 0 && live.status !== 'open' && next.status === 'open')) return;
+    if (gap === 0 && next.status === live.status && next.ranked === live.ranked && !always) return;
+    // A match can stop counting, but never starts again.
+    live = live.ranked ? next : { ...next, ranked: false };
+    seen = see(live);
+    for (const l of listeners) l();
+  };
 
   const send = async (move: unknown, seq: number) => {
     const post = () => api<MoveReply>(`/matches/${live.id}/moves`, { move, seq });
@@ -47,9 +60,7 @@ export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHos
     if (closed) return { ok: false, reason: 'You are not playing' };
     try {
       const r = await send(move, seen.seq);
-      live = r.match;
-      seen = see(live);
-      if (!closed) for (const l of listeners) l();
+      update(r.match, true);
       return r.ok ? { ok: true } : { ok: false, reason: r.reason ?? 'Not allowed' };
     } catch (e) {
       if (passing(e)) return { ok: false, reason: (e as Error).message };
@@ -62,6 +73,7 @@ export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHos
     get live() {
       return live;
     },
+    update: (next) => update(next),
     get: () => seen,
     subscribe(l) {
       listeners.add(l);
@@ -99,7 +111,7 @@ export function liveModes({ manifest: m, hidden }: GameSummary): string[] {
   if (hidden || m.realtime || (m.seats.min > 1 && !m.hasBot)) return [];
   const modes: string[] = [];
   if (m.daily) modes.push(DAILY);
-  if (m.boards.length && (!m.daily || m.daily.optional)) modes.push(RANKED);
+  if (ranks(m, 'solo')) modes.push(RANKED);
   return modes;
 }
 
@@ -108,6 +120,7 @@ function source(daily: boolean): HostSource {
   return {
     id,
     label: daily ? 'Daily' : 'Ranked',
+    ranks: daily ? 'daily' : 'solo',
     offers: (game, actor) => can(actor, 'game.rank', game) && liveModes(game).includes(id),
     async open(game, { seats, settings, fresh, onError }) {
       const bot = seats.find((s) => s.bot)?.bot ?? undefined;

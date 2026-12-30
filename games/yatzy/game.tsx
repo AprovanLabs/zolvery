@@ -111,7 +111,7 @@ export const game = defineGame({
     const top = Math.max(...totals);
     if (totals.length === 1) return { winners: [0], label: `Scored ${top} points` };
     const winners = totals.flatMap((t, i) => (t === top ? [i] : []));
-    return winners.length > 1 ? { winners, label: "It's a draw" } : { winners };
+    return { winners };
   },
   bot: (s, { seat, strength, random }) => {
     const choice = choose(s.dice, s.rolls, s.sheets[seat], strength, random);
@@ -134,6 +134,7 @@ export const game = defineGame({
       title: 'Most wins',
       period: 'week',
       keep: 'sum',
+      forfeits: true,
       when: (_, f) => f.humans >= 2 && f.won,
       score: () => 1,
     },

@@ -5,7 +5,17 @@ export { checkMove, fits, resolveSettings } from './check';
 export * from './day';
 export { DEBUG_NAMESPACE, debugBridge, type LogLevel, type LogLine, previewRules } from './debug';
 export * from './host';
-export { isDaily, normalizeManifest, rankBy, takesContent } from './manifest';
+export {
+  counts,
+  hasTables,
+  isDaily,
+  matchKinds,
+  normalizeManifest,
+  rankBy,
+  ranks,
+  tableMinimum,
+  takesContent,
+} from './manifest';
 export * from './protocol';
 export * from './remote';
 export * from './rules';

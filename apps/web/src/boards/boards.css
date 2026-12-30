@@ -4,7 +4,41 @@
   margin: 0 auto;
   padding: 24px 20px 48px;
 }
-.boards-page > .board-outcome {
+.boards-page > .strip {
+  margin-bottom: 24px;
+}
+.boards .loading,
+.boards-page .loading {
+  margin: 24px auto;
+}
+.boards .notice,
+.boards-page .notice {
+  margin: 16px auto;
+  padding: 0;
+}
+.boards .notice h2 {
+  font-size: 14px;
+}
+.board-title {
+  margin-bottom: 14px;
+  padding: 2px 0;
+  font-weight: 600;
+}
+.boards .section .tabs {
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.boards .section .tabs button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-weight: 550;
+}
+.boards .section .tabs button[aria-pressed="true"] {
+  background: var(--soft);
+}
+
+.board-outcome {
   display: grid;
   justify-items: center;
   gap: 12px;

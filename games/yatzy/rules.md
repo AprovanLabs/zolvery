@@ -28,7 +28,7 @@ The lower half:
 
 A hand that fits more than one category scores in the category the seat chooses, and only there. The other readings are not written down.
 
-The total is the upper half, the bonus, and the lower half. The highest total wins. If two or more seats share that total, the match is a draw.
+The total is the upper half, the bonus, and the lower half. The highest total wins. If two or more seats share that total, they tie for first and the match is a draw.
 
 A new match clears every sheet and returns the dice to an unrolled state. The seats stay as they were.
 
@@ -40,6 +40,6 @@ The platform's strength is the one the table chose before the first roll. Easy c
 
 Once a day each player may play one solo match with the day's dice. Everyone gets the same throws: the same die on the same roll of the same round shows the same face, whatever anyone kept or skipped before. That match goes on the Today's dice board.
 
-The Best score board keeps each player's highest total from any ranked match. The Most wins board counts each week's wins at tables where at least two seats are people. A draw is not a win.
+The Best score board keeps each player's highest total from any ranked match. The Most wins board counts each week's wins at tables where at least two seats are people. A draw is not a win. When one of two players forfeits an online match, the other wins and that win counts.
 
 On a keyboard, R rolls and 1 to 5 keep or release a die.

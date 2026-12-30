@@ -92,6 +92,7 @@ const guards: { [K in Operation]: Guard<K> } = {
         'Invalid entry',
       );
       check(!match.seats[e.seat].bot, 'Bots have no entries');
+      check(e.seat !== match.result?.forfeit, 'A forfeiting seat has no entries');
       const at = { board: e.board as string, seat: e.seat as number };
       if (e.kind === 'votes')
         return { ...at, kind: 'votes', entry: copy(e.entry, 'The entry', LIMITS.moveBytes) };

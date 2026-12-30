@@ -71,9 +71,21 @@ describe('results', () => {
     expect(verdict(seen([0], [0]))).toBe('You won');
     expect(verdict(seen([1], [0]))).toBe('Bo won');
     expect(verdict(seen([1], [0, 1, 2]))).toBe('Bo won');
-    expect(verdict(seen([0, 1], [0]))).toBe('You and Bo won');
+    expect(verdict(seen([0, 1], [0]))).toBe('You and Bo tied for first');
+    expect(verdict(seen([0, 1], [1]))).toBe('You and Ada tied for first');
+    expect(verdict(seen([1, 2], [0]))).toBe('Bo and Cy tied for first');
     expect(verdict(seen([], [0]))).toBe("It's a draw");
     expect(verdict(seen([], [0], 1))).toBe('Game over');
+  });
+  it('explains forfeits', () => {
+    const quit = (forfeit: number, n = 2) =>
+      verdict({
+        ...seen([], [0], n),
+        result: { winners: [0, 1, 2].slice(0, n).filter((s) => s !== forfeit), forfeit },
+      });
+    expect(quit(0)).toBe('You forfeited');
+    expect(quit(1)).toBe('You won by forfeit');
+    expect(quit(1, 3)).toBe('Bo forfeited');
   });
   it('formats time', () => {
     expect(timeLeft(372 * 60_000)).toBe('6h 12m');

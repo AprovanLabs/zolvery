@@ -18,6 +18,7 @@ import { openStore } from '../apps/server/src/core/store';
 import { spawnWorker } from '../apps/server/src/core/worker';
 import matches from '../apps/server/src/matches';
 import { MATCHES } from '../apps/server/src/matches/service';
+import tables from '../apps/server/src/tables';
 import { outage } from './outage';
 
 const DICE = `
@@ -112,7 +113,7 @@ export async function boardsServer() {
 
   const built = await builtCatalog(resolve(dist, 'games'), null);
   const config = loadConfig({ ZOLVERY_DEV: '1', DATA_DIR: 'test-results/boards' }, dist);
-  const made = await createApp(config, [routes, auth, matches, boards], {
+  const made = await createApp(config, [routes, auth, matches, boards, tables], {
     store: openStore(':memory:'),
     spawn,
     catalog: {
@@ -177,6 +178,19 @@ export async function boardsServer() {
       const slug = `${from}-${++n}`;
       games.set(slug, { ...(await built.get(from))!, slug });
       return slug;
+    },
+
+    /** Does what publishing with `reset` does to boards and matches. */
+    reset(slug: string) {
+      app.store.tx(() => {
+        for (const b of games.get(slug)!.manifest.boards) ranking.reset(slug, b.id);
+        play.unrank(slug);
+      });
+    },
+    /** Does what deleting a maker's game does. */
+    remove(slug: string) {
+      app.store.tx(() => play.drop(slug));
+      games.delete(slug);
     },
 
     close,

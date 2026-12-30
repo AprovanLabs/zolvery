@@ -1,4 +1,11 @@
-import type { Json, Manifest, ManifestBoard, Period } from 'zolvery/runtime';
+import {
+  counts,
+  type Json,
+  type Manifest,
+  type ManifestBoard,
+  type MatchKind,
+  type Period,
+} from 'zolvery/runtime';
 import { periodName, timeLeft } from '../play/model';
 
 const DAY = 86400_000;
@@ -46,10 +53,14 @@ export function closes(endsAt: number | null, now = Date.now()): string | undefi
 }
 
 /** A game's boards, with the ones that suit the mode first. */
-export function boardsFor({ boards, daily }: Manifest, isDaily: boolean): ManifestBoard[] {
-  if (!daily?.optional) return boards;
-  const suits = (b: ManifestBoard) => (b.period === 'day') === isDaily;
-  return [...boards.filter(suits), ...boards.filter((b) => !suits(b))];
+export function boardsFor({ boards, daily }: Manifest, kind: MatchKind): ManifestBoard[] {
+  // Boards made for daily or online play lead, then the rest that count.
+  const fit = (b: ManifestBoard) => {
+    if (!counts(b, kind)) return 3;
+    if (kind !== 'solo' && b.only?.length === 1) return 0;
+    return daily?.optional && (b.period === 'day') !== (kind === 'daily') ? 2 : 1;
+  };
+  return [...boards].sort((a, b) => fit(a) - fit(b));
 }
 
 const ms = (day: string) => Date.parse(`${day}T00:00:00Z`);

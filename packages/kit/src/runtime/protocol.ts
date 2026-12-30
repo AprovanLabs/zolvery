@@ -24,11 +24,16 @@ export const LIMITS = {
   moves: 64,
 } as const;
 
+/** The kinds of ranked match: the day's, one person (perhaps with bots), or several people. */
+export type MatchKind = 'daily' | 'solo' | 'online';
+
 interface ManifestBoardBase {
   id: string;
   title: string;
   period: Period;
   ranking: string;
+  /** The only kinds of match that can count. Absent when any can. See `counts`. */
+  only?: MatchKind[];
 }
 
 export type ManifestBoard =
@@ -40,6 +45,8 @@ export type ManifestBoard =
       format: 'number' | 'duration';
       /** Present when the faster match wins ties. See `rankBy`. */
       tiebreak?: 'time';
+      /** Present when forfeited matches count. */
+      forfeits?: true;
     })
   | (ManifestBoardBase & {
       kind: 'votes';

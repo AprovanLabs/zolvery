@@ -44,6 +44,11 @@ export interface Result {
   winners: Seat[];
   /** A short line shown under the game, such as "Solved in 4". */
   label?: string;
+  /**
+   * The seat that gave up, which ends the match early. Only the platform sets
+   * this. The other seats are the winners, and `state` is where play stopped.
+   */
+  forfeit?: Seat;
 }
 
 /** What every rule function may read. */
@@ -119,7 +124,11 @@ interface BoardBase<S, C> {
   title: string;
   /** Defaults to `all`. */
   period?: Period;
-  /** Whether this finish counts. Defaults to always. */
+  /**
+   * Whether this finish counts. Defaults to always. The platform reads checks
+   * of `daily`, `humans`, `seats`, and `won` ahead of time, so it offers ranked
+   * play only where a board can be reached. Put those checks before any of `state`.
+   */
   when?: (state: S, finish: Finish<C>) => boolean;
 }
 
@@ -138,6 +147,11 @@ export interface ScoreBoard<S = any, C = any> extends BoardBase<S, C> {
   format?: 'number' | 'duration';
   /** Name of a registered ranking. Defaults to `points`. */
   ranking?: string;
+  /**
+   * Also counts matches that end in a forfeit, for every seat but the one
+   * that forfeited. Suits boards that count wins. Defaults to false.
+   */
+  forfeits?: boolean;
   votes?: never;
 }
 

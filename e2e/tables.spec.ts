@@ -1,0 +1,248 @@
+import { type Browser, expect, type Page, test, type WebSocketRoute } from '@playwright/test';
+import { CATEGORIES } from '../games/yatzy/sheet';
+import { boardsServer } from './boards-server';
+
+let s: Awaited<ReturnType<typeof boardsServer>>;
+test.beforeAll(async () => {
+  s = await boardsServer();
+});
+test.afterAll(() => s?.close());
+
+let n = 0;
+/** A signed-in player in a browser of their own. */
+async function player(browser: Browser, like: Page, name: string) {
+  const context = await browser.newContext({ viewport: like.viewportSize() });
+  const who = `${name}${++n}`;
+  await context.addCookies([await s.cookie(who)]);
+  return { page: await context.newPage(), name: who };
+}
+
+const game = (p: Page) => p.frameLocator('iframe');
+const hint = (p: Page) => game(p).getByRole('status');
+const button = (p: Page, name: string | RegExp) => p.getByRole('button', { name });
+
+async function openTable(p: Page, slug: string) {
+  await p.goto(`${s.url}/play/${slug}`);
+  await p.getByRole('group', { name: 'Mode' }).getByRole('button', { name: 'Online' }).click();
+  await button(p, 'Open a table').click();
+  return p.getByLabel('Invite link').inputValue();
+}
+
+async function join(p: Page, link: string) {
+  await p.goto(link);
+  await button(p, 'Join table').click();
+}
+
+async function turn(p: Page, box: string) {
+  await game(p).getByRole('button', { name: /Roll/ }).click();
+  await game(p)
+    .getByRole('button', { name: new RegExp(`^${box},`) })
+    .click();
+  await game(p)
+    .getByRole('button', { name: /^Score/ })
+    .click();
+}
+
+/** Plays every turn but the last through the API. */
+async function rush(link: string, pages: Page[]) {
+  const id = link.split('/').pop();
+  const post = async (p: Page, path: string, data: object) =>
+    (await p.request.post(`${s.url}/api${path}`, { data })).json();
+  const t = await (await pages[0].request.get(`${s.url}/api/tables/${id}`)).json();
+  let seq = t.match.observation.seq;
+  const moves = CATEGORIES.slice(1).flatMap((c) =>
+    pages.flatMap(
+      (p) =>
+        [
+          [p, ['roll', []]],
+          [p, ['score', c.id]],
+        ] as const,
+    ),
+  );
+  for (const [p, move] of moves.slice(0, -2)) {
+    const r = await post(p, `/matches/${t.match.id}/moves`, { move, seq: seq++ });
+    expect(r.ok).toBe(true);
+  }
+}
+
+test('plays Yatzy across two browsers @phone', async ({ page, browser }) => {
+  test.setTimeout(60_000);
+  const slug = await s.real('yatzy');
+  const ada = await player(browser, page, 'Ada');
+  const bo = await player(browser, page, 'Bo');
+  const errors: string[] = [];
+  for (const p of [ada.page, bo.page]) p.on('pageerror', (e) => errors.push(e.message));
+
+  const link = await openTable(ada.page, slug);
+  await expect(ada.page.getByRole('heading', { name: 'Waiting for players' })).toBeVisible();
+  await expect(button(ada.page, 'Need 1 more')).toBeDisabled();
+
+  await bo.page.goto(link);
+  await expect(bo.page.getByRole('heading', { name: `${ada.name} invited you` })).toBeVisible();
+  await button(bo.page, 'Join table').click();
+  await expect(bo.page.getByText(`${ada.name} will start the game.`)).toBeVisible();
+  await expect(ada.page.getByRole('list', { name: 'Players' })).toContainText(bo.name);
+  await button(ada.page, 'Start with 2 players').click();
+
+  await expect(hint(ada.page)).toHaveText('Your turn. Roll the dice.');
+  await expect(hint(bo.page)).toHaveText(`${ada.name} is playing…`);
+  await turn(ada.page, 'Ones');
+  await expect(hint(bo.page)).toContainText(`${ada.name} scored`);
+  await turn(bo.page, 'Ones');
+  await expect(hint(ada.page)).toContainText(`${bo.name} scored`);
+  expect(await bo.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+    true,
+  );
+
+  // Leaving and coming back from the home page.
+  await bo.page.goto(s.url);
+  await expect(ada.page.getByText(`${bo.name} is away`)).toBeVisible();
+  await bo.page.getByRole('link', { name: new RegExp(`With ${ada.name}`) }).click();
+  await expect(ada.page.getByText(`${bo.name} is away`)).toHaveCount(0);
+  await expect(game(bo.page).getByText('Round 2 of 15')).toBeVisible();
+
+  await rush(link, [ada.page, bo.page]);
+  await turn(bo.page, 'Yatzy');
+  for (const p of [ada.page, bo.page])
+    await expect(game(p).getByRole('table', { name: 'Final sheets' })).toBeVisible();
+  await expect(ada.page.getByRole('link', { name: /#\d of \d/ })).toBeVisible();
+
+  await button(ada.page, 'Rematch').click();
+  await expect(ada.page.getByText(`Waiting for ${bo.name}`)).toBeVisible();
+  await expect(bo.page.getByText(`${ada.name} wants a rematch.`)).toBeVisible();
+  await button(bo.page, 'Accept rematch').click();
+  // The other player starts the rematch.
+  await expect(hint(bo.page)).toHaveText('Your turn. Roll the dice.');
+
+  await button(bo.page, 'Forfeit').click();
+  await bo.page.getByRole('dialog').getByRole('button', { name: 'Forfeit' }).click();
+  await expect(bo.page.getByText('You forfeited')).toBeVisible();
+  await expect(ada.page.getByText('You won by forfeit')).toBeVisible();
+  await expect(ada.page.getByRole('link', { name: /Most wins/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('reconnects after losing the connection', async ({ page, browser }) => {
+  const slug = await s.real('tic-tac-toe');
+  const ada = await player(browser, page, 'Ada');
+  const bo = await player(browser, page, 'Bo');
+  let down = false;
+  let live: WebSocketRoute | undefined;
+  await bo.page.routeWebSocket(/\/api\/live/, (ws) => {
+    if (down) return void ws.close();
+    live = ws;
+    ws.connectToServer();
+  });
+
+  await ada.page.goto(`${s.url}/play/${slug}`);
+  // Only games between two people count, so there is no solo ranked mode.
+  await expect(ada.page.getByRole('group', { name: 'Mode' }).getByRole('button')).toHaveText([
+    'Practice',
+    'Online',
+  ]);
+  await button(ada.page, 'Play online').click();
+  await button(ada.page, 'Open a table').click();
+  await ada.page.getByLabel(/tie/i).selectOption({ index: 1 });
+  await join(bo.page, await ada.page.getByLabel('Invite link').inputValue());
+
+  const cell = (p: Page, r: number, c: number) =>
+    game(p).getByRole('button', { name: new RegExp(`Row ${r}, column ${c}`) });
+  await expect(cell(bo.page, 1, 1)).toBeVisible();
+  down = true;
+  await live!.close();
+  await expect(bo.page.getByText(/Reconnecting/)).toBeVisible();
+  await expect(ada.page.getByText(`${bo.name} is away`)).toBeVisible();
+  await cell(ada.page, 1, 1).click();
+  await expect(cell(ada.page, 1, 1)).toHaveAccessibleName(/X$/);
+  down = false;
+  await expect(cell(bo.page, 1, 1)).toHaveAccessibleName(/X$/, { timeout: 15_000 });
+  await expect(bo.page.getByText(/Reconnecting/)).toHaveCount(0);
+  await cell(bo.page, 2, 2).click();
+  await expect(cell(ada.page, 2, 2)).toHaveAccessibleName(/O$/);
+
+  // Anyone else with the link watches.
+  await page.goto(bo.page.url());
+  await expect(page.getByText('Watching')).toBeVisible();
+  await expect(cell(page, 2, 2)).toHaveAccessibleName(/O$/);
+  await expect(button(page, 'Forfeit')).toHaveCount(0);
+});
+
+test('brings guests back to the table and explains closed ones @phone', async ({
+  page,
+  browser,
+}) => {
+  const slug = await s.real('yatzy');
+  await page.goto(`${s.url}/play/${slug}?mode=online`);
+  await expect(page.getByRole('link', { name: 'Sign in to play online' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in to compete' })).toHaveCount(0);
+
+  const ada = await player(browser, page, 'Ada');
+  const link = await openTable(ada.page, slug);
+  await page.goto(link);
+  await page.getByRole('link', { name: 'Sign in to join' }).click();
+  await page.getByRole('link', { name: /Continue with email/ }).click();
+  await page.getByLabel('Test account').fill(`guest-${slug}`);
+  await button(page, 'Sign in').click();
+  await page.getByLabel('Display name').fill(`guest-${slug}`);
+  await button(page, 'Continue').click();
+  await button(page, 'Join table').click();
+  await expect(ada.page.getByText(`guest-${slug}`)).toBeVisible();
+
+  await button(page, 'Leave table').click();
+  await expect(page).toHaveURL(/mode=online/);
+  await expect(ada.page.getByRole('heading', { name: 'Waiting for players' })).toBeVisible();
+  await button(ada.page, 'Close table').click();
+  await expect(ada.page).toHaveURL(/mode=online/);
+  await page.goto(link);
+  await expect(page.getByRole('heading', { name: 'This table has closed' })).toBeVisible();
+});
+
+test('shows why a table could not open', async ({ page, browser }) => {
+  const ada = await player(browser, page, 'Ada');
+  await ada.page.route('**/api/tables', (r) =>
+    r.request().method() === 'POST'
+      ? r.fulfill({ status: 409, json: { error: 'Too many tables' } })
+      : r.continue(),
+  );
+  await ada.page.goto(`${s.url}/play/${await s.real('yatzy')}?mode=online`);
+  await button(ada.page, 'Open a table').click();
+  await expect(ada.page.getByRole('alert')).toHaveText('Too many tables');
+});
+
+test('handles reset leaderboards and a removed game @phone', async ({ page, browser }) => {
+  const slug = await s.real('tic-tac-toe');
+  const ada = await player(browser, page, 'Ada');
+  const bo = await player(browser, page, 'Bo');
+  const both = [ada.page, bo.page];
+  await join(bo.page, await openTable(ada.page, slug));
+  const cell = (p: Page) => game(p).getByRole('button', { name: /Row 1, column 1/ });
+  await cell(ada.page).click();
+  await expect(cell(bo.page)).toHaveAccessibleName(/X$/);
+
+  s.reset(slug);
+  for (const p of both) await expect(p.getByText(/this game won't count/)).toBeVisible();
+  await button(ada.page, 'New ranked game').click();
+  await expect(ada.page.getByText(`Waiting for ${bo.name}`)).toBeVisible();
+  await button(ada.page, 'Cancel').click();
+  await expect(button(bo.page, 'New ranked game')).toBeVisible();
+  await button(ada.page, 'New ranked game').click();
+  await expect(bo.page.getByText(`${ada.name} wants to start over`)).toBeVisible();
+  await button(bo.page, 'Accept').click();
+  for (const p of both) await expect(cell(p)).not.toHaveAccessibleName(/X$/);
+  await expect(ada.page.getByText(/Leaderboards were reset/)).toHaveCount(0);
+
+  // Players may also finish the match.
+  s.reset(slug);
+  await expect(bo.page.getByText(/this game won't count/)).toBeVisible();
+  await cell(bo.page).click();
+  await expect(cell(ada.page)).toHaveAccessibleName(/X$/);
+  await button(ada.page, 'Forfeit').click();
+  await ada.page.getByRole('dialog').getByRole('button', { name: 'Forfeit' }).click();
+  for (const p of both) await expect(p.getByText(/this game didn't count/)).toBeVisible();
+
+  s.remove(slug);
+  for (const p of both)
+    await expect(p.getByRole('heading', { name: 'This game was removed' })).toBeVisible();
+  await ada.page.getByRole('link', { name: 'See all games' }).click();
+  await expect(ada.page).toHaveURL(`${s.url}/`);
+});

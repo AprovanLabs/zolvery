@@ -91,14 +91,19 @@ const list = new Intl.ListFormat('en', { type: 'conjunction' });
 export function verdict({ result, seats }: Observation): string {
   if (!result) return '';
   if (result.label) return result.label;
-  const { winners } = result;
+  const { winners, forfeit } = result;
+  const mine = seats.filter((s) => s.local);
+  const me = mine.length === 1 ? mine[0].seat : -1;
+  const name = (s: number) => (s === me ? 'You' : seats[s].name);
+  if (forfeit !== undefined) {
+    if (forfeit === me || winners.length !== 1) return `${name(forfeit)} forfeited`;
+    return `${name(winners[0])} won by forfeit`;
+  }
   if (seats.length === 1) return winners.length ? 'You did it' : 'Game over';
   if (!winners.length || winners.length === seats.length) return "It's a draw";
-  const mine = seats.filter((s) => s.local);
-  const names = winners.map((w) =>
-    mine.length === 1 && mine[0].seat === w ? 'You' : seats[w].name,
-  );
-  return `${list.format(names)} won`;
+  // The player comes first: "You and Bo".
+  const names = list.format([...winners].sort((a, b) => +(b === me) - +(a === me)).map(name));
+  return winners.length > 1 ? `${names} tied for first` : `${names} won`;
 }
 
 export function players({ seats: { min, max } }: Pick<Manifest, 'seats'>): string {

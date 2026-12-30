@@ -44,11 +44,13 @@ function Outcome({
   host,
   onRestart,
   restartLabel,
+  action,
   extra,
 }: {
   host: MatchHost;
   onRestart?: () => void;
   restartLabel: string;
+  action?: ReactNode;
   extra?: ReactNode;
 }) {
   const seen = useObservation(host);
@@ -62,6 +64,7 @@ function Outcome({
             {restartLabel}
           </Button>
         )}
+        {action}
       </div>
       {extra && <div className="play-extra">{extra}</div>}
     </div>
@@ -78,6 +81,8 @@ export function Stage({
   onRestart,
   onRetry = onRestart,
   restartLabel = 'Play again',
+  retryLabel = 'Start over',
+  action,
   extra,
   onLog,
 }: {
@@ -91,6 +96,9 @@ export function Stage({
   onRestart?: () => void;
   onRetry?: () => void;
   restartLabel?: string;
+  retryLabel?: string;
+  /** Shown beside the result. */
+  action?: ReactNode;
   /** Shown under the result. */
   extra?: ReactNode;
   /** Receives console output from an editor preview frame. */
@@ -114,7 +122,7 @@ export function Stage({
     return (
       <Notice
         title="This game stopped"
-        action={onRetry && <Button onClick={onRetry}>Start over</Button>}
+        action={onRetry && <Button onClick={onRetry}>{retryLabel}</Button>}
       >
         {failed}
       </Notice>
@@ -130,7 +138,13 @@ export function Stage({
           <Refusal host={host}>
             {(h) => <GameFrame src={src} title={title} host={h} onFail={onFail} onLog={onLog} />}
           </Refusal>
-          <Outcome host={host} onRestart={onRestart} restartLabel={restartLabel} extra={extra} />
+          <Outcome
+            host={host}
+            onRestart={onRestart}
+            restartLabel={restartLabel}
+            action={action}
+            extra={extra}
+          />
         </>
       ) : (
         <div className="play-wait">

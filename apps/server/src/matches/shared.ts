@@ -49,3 +49,15 @@ export function limiter(max: number, windowMs: number, now = () => Date.now()) {
     if (++h.n > max) throw new HttpError(429, 'Slow down a little and try again');
   };
 }
+
+/** Runs work for the same key one at a time, in order. */
+export function serializer() {
+  const locks = new Map<string, Promise<unknown>>();
+  return <T>(k: string, work: () => Promise<T>): Promise<T> => {
+    const run = (locks.get(k) ?? Promise.resolve()).then(work);
+    const tail = run.catch(() => undefined);
+    locks.set(k, tail);
+    void tail.then(() => locks.get(k) === tail && locks.delete(k));
+    return run;
+  };
+}

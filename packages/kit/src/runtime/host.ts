@@ -73,6 +73,12 @@ export async function observe(
   };
 }
 
+/** Ends a match because `seat` gave up. The other seats win. */
+export function forfeit(match: Match, seat: Seat): Match {
+  const winners = match.seats.flatMap((_, i) => (i === seat ? [] : [i]));
+  return { ...match, turn: [], result: { winners, forfeit: seat }, seq: match.seq + 1 };
+}
+
 /** Plays every pending bot move. Shared by local and server hosts. */
 export async function playBot(
   rules: Rules,

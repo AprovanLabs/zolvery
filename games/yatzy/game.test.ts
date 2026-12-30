@@ -104,7 +104,7 @@ describe('yatzy', () => {
     expect((await duel.entries()).map((e) => e.board)).toEqual(['best', 'best', 'wins']);
   });
 
-  it('calls a tie a draw', () => {
+  it('names every seat that shares the top total', () => {
     const full = CATEGORIES.map(() => 0);
     const end = game.end!({
       sheets: [full, full],
@@ -114,7 +114,7 @@ describe('yatzy', () => {
       rolls: 0,
       last: null,
     });
-    expect(end).toEqual({ winners: [0, 1], label: "It's a draw" });
+    expect(end).toEqual({ winners: [0, 1] });
   });
 
   it('plays sensibly at every strength', async () => {

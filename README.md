@@ -2,7 +2,7 @@
 
 Zolvery is a place to make and play small games. A game is one TypeScript file with its rules and its view. The platform supplies seating, bots, daily schedules, leaderboards, and sharing.
 
-This is an early rebuild. Local play, accounts, leaderboards, and the editor work today; online tables are being added. The previous code is at the `legacy-final` tag.
+This is an early rebuild. Local play, accounts, leaderboards, online tables, and the editor work today. The previous code is at the `legacy-final` tag.
 
 ## Run it
 
@@ -51,7 +51,13 @@ export const game = defineGame({
   },
   bot: (s) => (s.pot >= 20 ? ['hold'] : ['roll']),
   boards: {
-    wins: { title: 'Wins', period: 'week', keep: 'sum', score: (_, f) => (f.won ? 1 : 0) },
+    wins: {
+      title: 'Wins',
+      period: 'week',
+      keep: 'sum',
+      forfeits: true,
+      score: (_, f) => (f.won ? 1 : 0),
+    },
   },
 });
 
@@ -72,6 +78,8 @@ export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
 ```
 
 Only `name`, `setup`, `moves`, and the view are required. [`packages/kit/src/api.ts`](packages/kit/src/api.ts) documents every option, including settings, hidden information, daily content (declare `content: 'authored'` when the author supplies it), voting boards, and real-time play.
+
+Turn-based games for two or more players get [online tables](apps/server/src/tables/README.md). Set `forfeits: true` on a board that should count matches a player gave up. In a board's `when`, check `daily`, `humans`, and `seats` first, so ranked play is offered only where the board can be reached.
 
 Rules are synchronous and deterministic. Change `state` in place or return a new one, check every argument, and take all chance from `ctx.random`. `Date`, promises, and `Math.random` are unavailable. Import data from `.json` or `.txt` files in the game's folder.
 
