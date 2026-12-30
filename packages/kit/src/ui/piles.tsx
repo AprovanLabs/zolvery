@@ -6,6 +6,7 @@ import {
   type PointerEvent,
   type ReactNode,
   useContext,
+  useLayoutEffect,
   useRef,
 } from 'react';
 import { cardName, type PlayingCard } from '../play/cards';
@@ -16,6 +17,8 @@ import { keysOf, useCardMotion } from './motion';
 interface Shared {
   /** Set while cards are dragged, so the press that ends it is ignored. */
   dragged: { current: boolean };
+  /** Piles that handle the start and end of a drag apart from presses. */
+  grabs: WeakMap<Element, (index: number | null) => void>;
 }
 const PilesContext = createContext<Shared | null>(null);
 
@@ -38,7 +41,7 @@ export function Piles({
   children?: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const shared = useRef<Shared>({ dragged: { current: false } }).current;
+  const shared = useRef<Shared>({ dragged: { current: false }, grabs: new WeakMap() }).current;
   const drag = useRef<{
     id: number;
     from: HTMLElement;
@@ -99,6 +102,12 @@ export function Piles({
   const press = (el: HTMLElement) =>
     el.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 
+  const drop = (from: HTMLElement) => {
+    const grab = shared.grabs.get(from);
+    if (grab) grab(null);
+    else if (from.getAttribute('aria-pressed') === 'true') press(from);
+  };
+
   const count = columns ?? Children.toArray(children).length;
   return (
     <PilesContext.Provider value={shared}>
@@ -152,7 +161,9 @@ export function Piles({
             }
             document.body.appendChild(ghost);
             d.ghost = ghost;
-            if (d.from.getAttribute('aria-pressed') !== 'true') {
+            const grab = shared.grabs.get(d.from);
+            if (grab) grab(Number(d.card.dataset.i));
+            else if (d.from.getAttribute('aria-pressed') !== 'true') {
               if (d.from.hasAttribute('data-target')) {
                 const held = ref.current!.querySelector<HTMLElement>(
                   '.z-pile[aria-pressed="true"]',
@@ -174,11 +185,11 @@ export function Piles({
           const d = finish();
           if (!d?.ghost) return;
           if (d.over && d.over !== d.from && d.over.hasAttribute('data-target')) press(d.over);
-          else if (d.from.getAttribute('aria-pressed') === 'true') press(d.from);
+          else drop(d.from);
         }}
         onPointerCancel={() => {
           const d = finish();
-          if (d?.ghost && d.from.getAttribute('aria-pressed') === 'true') press(d.from);
+          if (d?.ghost) drop(d.from);
         }}
       >
         {children}
@@ -197,6 +208,7 @@ export function Pile({
   spread,
   onPick,
   onQuick,
+  onGrab,
   selected,
   target,
   disabled,
@@ -216,6 +228,12 @@ export function Pile({
   onPick?: (index: number) => void;
   /** Hears a double press, such as to send a card home. */
   onQuick?: (index: number) => void;
+  /**
+   * Hears the index of a card when a drag starts, and null when it is let go
+   * outside every target. Mark the targets it may go to. Without this, a drag
+   * presses the pile to select it.
+   */
+  onGrab?: (index: number | null) => void;
   /** True selects the top card. A number selects that card and those on it. */
   selected?: boolean | number;
   /** Marks a pile the selected cards may go to. */
@@ -232,6 +250,12 @@ export function Pile({
 }) {
   const shared = useContext(PilesContext);
   const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!shared || !el) return;
+    if (onGrab) shared.grabs.set(el, onGrab);
+    else shared.grabs.delete(el);
+  });
   const n = cards.length || count || 0;
   const down = spread === 'down';
   const shown: { c: PlayingCard | null; i: number }[] = cards.length
