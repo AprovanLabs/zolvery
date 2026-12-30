@@ -3,9 +3,10 @@ import type { Result, ScoreBoard } from '../api';
 
 /**
  * Ranks today's solves by time. A solve that used any `hints` doesn't count,
- * which is what `HintButton` warns players about.
+ * which is what `HintButton` warns players about. Keep `hints: number` in state.
  */
-export const FASTEST_SOLVE: ScoreBoard<{ hints: number }> = {
+// Typed loosely so that it doesn't narrow the state `defineGame` infers.
+export const FASTEST_SOLVE: ScoreBoard<any> = {
   title: 'Fastest solve',
   period: 'day',
   keep: 'first',

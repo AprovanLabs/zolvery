@@ -21,13 +21,15 @@ import { body } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 import { fakeProvider } from './fake';
 import { createLedger, LEDGER_SQL, metered, type Shortfall } from './ledger';
-import { openRouterFrom } from './openrouter';
+import { openRouterFrom, tuningOf } from './openrouter';
 import {
+  addImports,
   applyAnswer,
   ask,
   BadAnswer,
   changesBetween,
   failures,
+  kitNames,
   showFiles,
   systemPrompt,
 } from './prompt';
@@ -84,6 +86,7 @@ export function assistFeature(given?: ModelProvider) {
         (config.dev && config.env.ZOLVERY_AI_FAKE === '1'
           ? fakeProvider()
           : openRouterFrom(config.env));
+      const limits = { maxOutput: ASSIST_LIMITS.maxOutput, ...tuningOf(provider?.model ?? '') };
       const ledger = createLedger(app.store);
       const publishing = app.services.get(PUBLISHING);
       const players = app.services.get(PLAYERS);
@@ -96,6 +99,7 @@ export function assistFeature(given?: ModelProvider) {
       });
 
       let system = '';
+      let names: string[] = [];
       if (provider) {
         let reference = '';
         try {
@@ -104,6 +108,7 @@ export function assistFeature(given?: ModelProvider) {
           if (!given) throw new Error('dist/assist.md is missing. Run pnpm build.');
         }
         system = systemPrompt(reference);
+        names = kitNames(reference);
       }
 
       const running = () => [...jobs.values()].filter((j) => j.ended === null);
@@ -182,6 +187,7 @@ export function assistFeature(given?: ModelProvider) {
           let report: CheckReport | undefined;
           try {
             const p = applyAnswer(reply.text, base, open);
+            p.files = addImports(p.files, base, names);
             kept.summary ||= p.summary;
             const changes = changesBetween(files, p.files);
             if (!changes.length) return { status: 'done', summary: p.summary };
@@ -215,7 +221,7 @@ export function assistFeature(given?: ModelProvider) {
               { role: 'assistant', text: reply.text },
               {
                 role: 'user',
-                text: `${problem}\n\nSend only the further blocks that fix this, applied on top of ${report ? 'your changed files' : 'the same files as before'}.`,
+                text: `${problem}\n\nSend only the further blocks that fix this, applied on top of ${report ? 'your changed files' : 'the same files as before'}. Fix the game when it is wrong and the test when the test is. Rewriting a whole file with <<<WRITE is fine.`,
               },
             ],
           };
@@ -246,11 +252,7 @@ export function assistFeature(given?: ModelProvider) {
         'GET /api/assist',
         ({ actor }): AssistStatus => {
           const short =
-            provider &&
-            ledger.short(
-              actor.id!,
-              provider.quote({ system, turns: [], maxOutput: ASSIST_LIMITS.maxOutput }),
-            );
+            provider && ledger.short(actor.id!, provider.quote({ system, turns: [], ...limits }));
           return {
             enabled: !!provider,
             spent: !!short,
@@ -290,7 +292,7 @@ export function assistFeature(given?: ModelProvider) {
           const request: ModelRequest = {
             system,
             turns: [{ role: 'user', text: ask(shown, prompt.trim()) }],
-            maxOutput: ASSIST_LIMITS.maxOutput,
+            ...limits,
           };
           let held: number;
           try {

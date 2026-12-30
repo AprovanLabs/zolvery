@@ -6,6 +6,19 @@ A maker describes a change in the editor. A model proposes edits, the server run
 
 Set `OPENROUTER_API_KEY`. Without it the feature is off and the editor hides it. `ZOLVERY_AI_MODEL` and `ZOLVERY_AI_PRICE` are optional and described in [hosting](../../../../deploy/README.md#settings). In development, `ZOLVERY_AI_FAKE=1` uses a stand-in that renames the game.
 
+## Choosing a model
+
+The default, `anthropic/claude-sonnet-5.6`, built the most finished games in testing, for about $0.10 each. Set `ZOLVERY_AI_MODEL` to spend less:
+
+| Model                        | Cost of a new game                                           | Tradeoff                                        |
+| ---------------------------- | ------------------------------------------------------------ | ----------------------------------------------- |
+| `google/gemini-helium`       | about $0.06                                                  | Close in looks, needs repairs more often        |
+| `openai/gpt-6.1-terra`       | about $0.03, or $0.01 soon after another request | Reliable and quick, with plainer, thinner games |
+| `anthropic/claude-haiku-5.5` | about $0.01                                                  | Slower and plainer                              |
+| `openai/gpt-6-luna`          | about $0.005                                                 | Rougher games and more mistakes in the rules    |
+
+`TUNED` in `openrouter.ts` gives some models more thought or a longer answer. OpenAI models cache the prompt on their own, so reservations for them allow for the higher price of storing it.
+
 ## Budget
 
 All makers share one budget of at most $2 per platform day (`AI_DAILY_CAP`), which starts at midnight UTC+9. Moderators see today's spending at `/moderation` and can lower the cap. A cap of $0 pauses AI help. One maker may spend up to half of that day's cap (`AI_MAKER_SHARE`). A maker who has spent nothing that day may make one call even when it alone passes their share.
@@ -18,7 +31,7 @@ All makers share one budget of at most $2 per platform day (`AI_DAILY_CAP`), whi
 
 ## Proposals
 
-The model sees the request, up to 48 KB of the game's source, and `dist/assist.md`, a reference the build writes from the kit's types and `DESIGN.md`. It answers with edit blocks. If they can't be applied or fail the checks, it gets one chance to repair them, reserved separately.
+The model sees the request, up to 48 KB of the game's source, and `dist/assist.md`. The build writes that file from the [maker's guide](../../../../packages/kit/src/maker/guide.md), an example game, the CSS tokens, and everything the kit exports, so a new export reaches the model with its doc comment. An untouched starter is pointed out, and the model then writes a whole game with rules, an icon, and a test. It answers with edit blocks, and the server forgives slightly mistyped markers and forgotten kit imports. If the blocks can't be applied or fail the checks, it gets one chance to repair them, reserved separately.
 
 Requests run as jobs that the editor polls. Jobs live in memory: one per maker, three at once, and twelve finished ones for 15 minutes. `ASSIST_LIMITS` in `index.ts` holds the limits.
 

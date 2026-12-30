@@ -1,4 +1,11 @@
-import { MICROS, ModelError, type ModelProvider, type Price, worstCase } from './provider';
+import {
+  type Effort,
+  MICROS,
+  ModelError,
+  type ModelProvider,
+  type Price,
+  worstCase,
+} from './provider';
 
 const URL_ = 'https://openrouter.ai/api/v1/chat/completions';
 export const DEFAULT_MODEL = 'anthropic/claude-sonnet-5.6';
@@ -8,7 +15,16 @@ const KNOWN: Record<string, Price> = {
   'anthropic/claude-sonnet-5.6': { input: 2, output: 10 },
   'anthropic/claude-sonnet-5.5': { input: 2, output: 10 },
   'anthropic/claude-haiku-5.5': { input: 0.1, output: 0.5 },
+  'openai/gpt-6.1-terra': { input: 1, output: 5 },
+  'openai/gpt-6-luna': { input: 0.1, output: 0.5 },
+  'google/gemini-helium': { input: 1.5, output: 7.5 },
 };
+/** How AI help runs models that need more thought or room than the defaults. */
+const TUNED: Record<string, { effort?: Effort; maxOutput?: number }> = {
+  'openai/gpt-6-luna': { effort: 'medium', maxOutput: 20_000 },
+  'anthropic/claude-haiku-5.5': { maxOutput: 24_000 },
+};
+export const tuningOf = (model: string) => (Object.hasOwn(TUNED, model) ? TUNED[model] : {});
 const MAX_BYTES = 1024 * 1024;
 // Refusals that happen before any model runs.
 const FREE = new Set([400, 401, 402, 403, 404, 413, 422, 429]);
@@ -66,9 +82,11 @@ export function openRouter({
   price: Price;
   fetcher?: typeof fetch;
 }): ModelProvider {
+  // OpenAI models cache prompts on their own and charge a quarter more to store them.
+  const bound = model.startsWith('openai/') ? { ...price, input: price.input * 1.25 } : price;
   return {
     model,
-    quote: (r) => worstCase(price, r),
+    quote: (r) => worstCase(bound, r),
     async complete(r, signal) {
       const res = await fetcher(URL_, {
         method: 'POST',

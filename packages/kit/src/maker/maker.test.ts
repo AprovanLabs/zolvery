@@ -109,6 +109,9 @@ it('catches broken games', async () => {
   expect(status(await run({ 'game.tsx': game().replace('{ n: 0 }', 'nope') }), 'start')).toBe(
     'fail',
   );
+  expect(status(await run({ 'game.tsx': game().replace('{ n: 0 }', '{ n: 3 }') }), 'start')).toBe(
+    'fail',
+  );
   expect(status(await run({ 'game.tsx': game(`bot: () => ['zzz'],`) }), 'selfplay')).toBe('fail');
   expect(
     status(

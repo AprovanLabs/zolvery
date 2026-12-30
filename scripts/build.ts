@@ -115,7 +115,7 @@ async function buildGames() {
   const types = JSON.stringify(declared);
   await writeFile(
     join(dist, 'assist.md'),
-    buildReference(resolve('packages/kit/src'), declared, await readFile('DESIGN.md', 'utf8')),
+    await buildReference(resolve('packages/kit/src'), declared),
   );
   await writeFile(join(dist, 'types.json'), types);
   await writeFile(join(dist, 'types.json.gz'), gzipSync(types));

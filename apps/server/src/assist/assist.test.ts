@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AssistJob } from 'zolvery/platform';
+import { templateFor } from 'zolvery/templates';
 import { MIGRATIONS } from '../auth/players';
 import { openStore } from '../core/store';
 import { arena } from '../matches/testing';
@@ -10,8 +11,8 @@ import moderation from '../moderation';
 import { fakePublishing, PASSED } from '../publish/testing';
 import assist, { assistFeature } from '.';
 import { createLedger, HARD_CAP, LEDGER_SQL } from './ledger';
-import { openRouter, openRouterFrom } from './openrouter';
-import { applyAnswer, changesBetween, showFiles } from './prompt';
+import { DEFAULT_MODEL, openRouter, openRouterFrom, tuningOf } from './openrouter';
+import { addImports, applyAnswer, ask, changesBetween, kitNames, showFiles } from './prompt';
 import { MICROS, ModelError, type ModelReply, type ModelRequest } from './provider';
 
 const edit = (from: string, to: string, path = 'game.tsx') =>
@@ -114,6 +115,46 @@ describe('answers', () => {
     expect(apply('SUMMARY: No.').files).toEqual(files);
   });
 
+  it('reads blocks with mistyped markers', () => {
+    for (const block of [
+      '>>>WRITE rules.md\nHi\n>>>END',
+      '  <<<WRITE `rules.md`\n```md\nHi\n```\n<<<END',
+    ])
+      expect(apply(`SUMMARY: Hi.\n${block}`).files['rules.md']).toBe('Hi\n');
+    const loose = apply('<<<WRITE rules.md\nHi\n\n<<<DELETE none.css>>>\n<<<WRITE a.ts\n1\n>>>END');
+    expect(loose.files).toEqual({ ...files, 'rules.md': 'Hi\n', 'a.ts': '1\n' });
+    expect(apply('WRITE rules.md\nHi\n>>>>>>END').files['rules.md']).toBe('Hi\n');
+    const copied =
+      '<<<EDIT game.tsx\nold text copied exactly from the file, unique within it\na\n=======\nnew text\nA\n>>>>>>> REPLACE';
+    expect(apply(copied).files['game.tsx']).toBe('A\nb\nb\n');
+    expect(() => apply("SUMMARY: Done.\n```tsx\nimport { Board } from 'zolvery';\n```")).toThrow();
+  });
+
+  it('adds kit imports an answer forgot', () => {
+    const names = kitNames(
+      '# API reference\nfunction refuse(r: string): never;\n<Stat> {}\n<Row> {}\n<Tile> {}\nconst FASTEST_SOLVE: X;\nfunction bestOf<T>(a: T[]): T;\nfunction draw(): void;\n## Tests\nfunction playGame()',
+    );
+    expect(names).not.toContain('draw');
+    expect(names).not.toContain('playGame');
+    const code = `import { Row } from 'zolvery';
+const Tile = () => null;
+function bestOf(a) { return a[0]; }
+refuse('No'); draw(); // <Row />
+const b = { today: FASTEST_SOLVE };
+const v = <><Row /><Tile /><Stat label="x" /></>;`;
+    const out = addImports({ 'game.tsx': code }, {}, names)['game.tsx'];
+    expect(out).toBe(`import { refuse, Stat, FASTEST_SOLVE } from 'zolvery';\n${code}`);
+    expect(addImports({ 'game.tsx': code }, { 'game.tsx': code }, names)['game.tsx']).toBe(code);
+  });
+
+  it('says when a draft is still a starter', () => {
+    const told = (f: Record<string, any>) => ask(showFiles(f)!, 'Make chess');
+    expect(told(templateFor('blank')!.files)).toContain('empty starter');
+    expect(told(templateFor('dice')!.files)).toContain('untouched sample');
+    expect(told(files)).not.toMatch(/starter|sample/);
+    expect(told(files).endsWith('The maker asks:\nMake chess')).toBe(true);
+  });
+
   it('refuses answers that do not fit', () => {
     for (const bad of [
       '',
@@ -172,6 +213,14 @@ describe('openrouter', () => {
       max_tokens: 1000,
       provider: { max_price: { prompt: 2, completion: 10, request: 0 }, data_collection: 'deny' },
     });
+  });
+
+  it('gives cheaper models the room they need', () => {
+    const luna = openRouterFrom({ OPENROUTER_API_KEY: 'k', ZOLVERY_AI_MODEL: 'openai/gpt-6-luna' });
+    const plain = openRouter({ key: 'k', model: 'm', price: { input: 0.1, output: 0.5 } });
+    expect(luna!.quote(req)).toBeGreaterThan(plain.quote(req));
+    expect(tuningOf(luna!.model)).toEqual({ effort: 'medium', maxOutput: 20_000 });
+    expect(tuningOf(DEFAULT_MODEL)).toEqual({});
   });
 
   it('knows which failures are free', async () => {

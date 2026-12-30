@@ -10,13 +10,24 @@ import {
 import type { Seat } from '../api';
 import { MatchContext } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
+import { useFit } from './fit';
 import { useKeys } from './keys';
 
 export interface Cell {
   content?: ReactNode;
   /** Defaults to a chess-style name such as `e4`. */
   label?: string;
-  tone?: 'soft' | 'hold' | 'good' | 'bad' | 'used' | 'ink' | 'dark';
+  tone?: 'soft' | 'hold' | 'good' | 'bad' | 'used' | 'ink' | 'dark' | 'accent';
+  /** Tints the cell in this seat's color. */
+  seat?: Seat;
+  /** Marks where the last move happened. */
+  last?: boolean;
+  /** Fades what the cell holds. */
+  dim?: boolean;
+  /** Crosses out and fades what the cell holds. */
+  struck?: boolean;
+  /** A dashed outline for a place still to be filled. */
+  empty?: boolean;
   /** `dot` suggests a move and `ring` a capture. */
   mark?: 'dot' | 'ring' | 'cross';
   selected?: boolean;
@@ -37,7 +48,10 @@ interface GridProps extends Box {
   /** Defaults to `columns`. */
   rows?: number;
   onCell?: (index: number) => void;
-  look?: 'plain' | 'checkered' | 'tiles';
+  /** `raised` lifts each tile that can be pressed. `framed` sets tiles on a tinted board. */
+  look?: 'plain' | 'checkered' | 'tiles' | 'raised' | 'framed';
+  /** Clues or targets beside each row and column, such as `{ right: [7, { content: 9, tone: 'good' }] }`. */
+  clues?: Clues;
   /** Turns the board around. */
   flip?: boolean;
   /** Letters and numbers along the edges. */
@@ -61,6 +75,21 @@ interface GridProps extends Box {
   /** Largest cell width in pixels. Defaults to 64. */
   maxCell?: number;
   label?: string;
+}
+
+/** A clue beside a row or column. */
+export interface Clue {
+  content?: ReactNode;
+  /** A small second value below, such as the running total. */
+  note?: ReactNode;
+  tone?: 'soft' | 'hold' | 'good' | 'bad' | 'used' | 'accent';
+  label?: string;
+}
+export interface Clues {
+  top?: (Clue | ReactNode)[];
+  right?: (Clue | ReactNode)[];
+  bottom?: (Clue | ReactNode)[];
+  left?: (Clue | ReactNode)[];
 }
 
 const isCell = (c: unknown): c is Cell =>
@@ -103,6 +132,7 @@ function Cells({
   onCursor,
   onDrag,
   look = 'plain',
+  clues,
   flip,
   coords,
   blocks,
@@ -229,7 +259,10 @@ function Cells({
     },
   };
 
-  const space = gap ?? (look === 'tiles' ? 6 : 0);
+  const space = gap ?? (look === 'tiles' || look === 'raised' ? 6 : look === 'framed' ? 5 : 0);
+  const widest = cols * maxCell + (cols - 1) * space + (look === 'framed' ? 26 : 6);
+  useFit(ref, widest);
+  const wrapped = coords || !!clues;
   const line: ReactNode[] = [];
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -255,6 +288,12 @@ function Cells({
         'data-selected': x.selected || undefined,
         'data-cursor': i === cursor || undefined,
         'data-edge': edge || undefined,
+        'data-last': x.last || undefined,
+        'data-dim': x.dim || undefined,
+        'data-struck': x.struck || undefined,
+        'data-empty': x.empty || undefined,
+        'data-own': x.seat === undefined ? undefined : true,
+        style: x.seat === undefined ? undefined : vars({ '--z-c-own': seatColor(x.seat) }),
         'aria-label': name,
       };
       const inner = (
@@ -296,7 +335,7 @@ function Cells({
       ref={ref}
       role="group"
       aria-label={label}
-      className={cx('z-cells', coords ? undefined : className)}
+      className={cx('z-cells', wrapped ? undefined : className)}
       data-look={look}
       data-drag={onDrag ? true : undefined}
       style={{
@@ -304,9 +343,9 @@ function Cells({
           '--z-cols': cols,
           '--z-aspect': aspect,
           '--z-cell-gap': `${space}px`,
-          maxWidth: `${cols * maxCell + (cols - 1) * space + 6}px`,
+          maxWidth: `${widest}px`,
         }),
-        ...(coords ? {} : style),
+        ...(wrapped ? {} : style),
       }}
       onKeyDown={key}
       {...pointer}
@@ -314,8 +353,62 @@ function Cells({
       {line}
     </div>
   );
-  if (!coords) return board;
   const seq = (n: number) => Array.from({ length: n }, (_, k) => (flip ? n - 1 - k : k));
+  if (clues) {
+    const side = (name: keyof Clues, n: number) =>
+      clues[name] && (
+        <div className="z-clue-side" data-side={name}>
+          {seq(n).map((k) => {
+            const c = clues[name]![k];
+            const x: Clue = isCell(c) ? (c as Clue) : { content: c as ReactNode };
+            return (
+              <span
+                key={k}
+                className="z-clue"
+                data-tone={x.tone}
+                data-noted={x.note != null || undefined}
+                data-long={
+                  ((typeof x.content === 'string' || typeof x.content === 'number') &&
+                    String(x.content).length > 3) ||
+                  undefined
+                }
+                {...(x.label ? { role: 'img', 'aria-label': x.label } : {})}
+              >
+                {x.content}
+                {x.note != null && <small>{x.note}</small>}
+              </span>
+            );
+          })}
+        </div>
+      );
+    const sides = (clues.left ? 1 : 0) + (clues.right ? 1 : 0);
+    return (
+      <div
+        className={cx('z-clues', className)}
+        data-look={look}
+        style={{
+          ...vars({ '--z-cell-gap': `${space}px` }),
+          maxWidth: `${widest + sides * 48}px`,
+          gridTemplateColumns: `${clues.left ? 'auto ' : ''}minmax(0, 1fr)${clues.right ? ' auto' : ''}`,
+          gridTemplateAreas: [
+            clues.top && `"${clues.left ? '. ' : ''}top${clues.right ? ' .' : ''}"`,
+            `"${clues.left ? 'left ' : ''}board${clues.right ? ' right' : ''}"`,
+            clues.bottom && `"${clues.left ? '. ' : ''}bottom${clues.right ? ' .' : ''}"`,
+          ]
+            .filter(Boolean)
+            .join(' '),
+          ...style,
+        }}
+      >
+        {side('top', cols)}
+        {side('left', rows)}
+        {board}
+        {side('right', rows)}
+        {side('bottom', cols)}
+      </div>
+    );
+  }
+  if (!coords) return board;
   return (
     <div
       className={cx('z-coords', className)}
@@ -393,6 +486,15 @@ export function useMove<M extends Step>(
   };
 }
 
+const EMBLEMS = [
+  'M12 6a6 6 0 1 0 .01 0z',
+  'M12 5l7 13H5z',
+  'M6.5 6.5h11v11h-11z',
+  'M12 4l7 8-7 8-7-8z',
+  'M10 5h4v5h5v4h-5v5h-4v-5H5v-4h5z',
+  'M12 4l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L12 16.4 7 19.2l1.2-5.6L4 9.8l5.6-.6z',
+];
+
 /** A simple piece that fills its cell. */
 export function Token({
   seat,
@@ -400,6 +502,8 @@ export function Token({
   shape = 'disc',
   count,
   crowned,
+  marked,
+  size,
   label,
   className,
   children,
@@ -410,6 +514,10 @@ export function Token({
   shape?: 'disc' | 'square' | 'diamond' | 'glyph';
   count?: number;
   crowned?: boolean;
+  /** Adds a shape of its own for each seat, so color is not the only difference. */
+  marked?: boolean;
+  /** Width in pixels. Defaults to most of a cell. */
+  size?: number;
   label?: string;
   className?: string;
   children?: ReactNode;
@@ -426,10 +534,17 @@ export function Token({
       data-shape={shape}
       data-dark={color === 'dark' || undefined}
       data-crowned={crowned || undefined}
+      data-colored={(shape === 'glyph' && (color !== undefined || seat !== undefined)) || undefined}
       {...(label ? { role: 'img', 'aria-label': label } : {})}
-      style={vars({ '--z-fill': fill })}
+      style={vars({ '--z-fill': fill, '--z-t': size === undefined ? undefined : `${size}px` })}
     >
-      {children ?? count}
+      {children ??
+        count ??
+        (marked && seat !== undefined ? (
+          <svg className="z-emblem" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={EMBLEMS[seat % EMBLEMS.length]} />
+          </svg>
+        ) : null)}
     </span>
   );
 }

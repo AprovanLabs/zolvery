@@ -225,6 +225,7 @@ async function startAll(rules: Rules, m: Manifest) {
   if (m.daily?.optional && m.daily.generated) modes.push({ seats: 1, daily: false });
   for (const { seats, daily } of modes) {
     const t = await play(rules, { seats, daily });
+    if (t.result) throw new Error('The game is over before anyone moves. Check setup and end.');
     await t.view(null);
     for (let s = 0; s < seats; s++) await t.view(s);
     if (m.realtime)
