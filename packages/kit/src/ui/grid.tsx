@@ -3,12 +3,14 @@ import {
   type PointerEvent,
   type ReactNode,
   useContext,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import type { Seat } from '../api';
 import { MatchContext } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
+import { useKeys } from './keys';
 
 export interface Cell {
   content?: ReactNode;
@@ -44,7 +46,15 @@ interface GridProps extends Box {
   blocks?: readonly [rows: number, cols: number];
   /** Keys pressed on a cell. Return true when handled. */
   onKey?: (key: string, index: number) => boolean | void;
-  /** A drag across cells. `done` is true on release. */
+  /**
+   * The cell the player is on, for boards people type into. It shows as
+   * selected unless the cell sets `selected`, and keys pressed anywhere in the view reach `onKey` for it.
+   * Give one board per view a cursor.
+   */
+  cursor?: number;
+  /** Where arrow keys move the cursor. Also handles presses when `onCell` is absent. */
+  onCursor?: (index: number) => void;
+  /** A drag across cells. `done` is true on release, and `to` equals `from` when cancelled. */
   onDrag?: (from: number, to: number, done: boolean) => void;
   /** Cell width divided by height. */
   aspect?: number;
@@ -87,8 +97,10 @@ function Cells({
   columns: cols,
   rows = cols,
   cell,
-  onCell,
+  onCell: press,
   onKey,
+  cursor,
+  onCursor,
   onDrag,
   look = 'plain',
   flip,
@@ -106,15 +118,19 @@ function Cells({
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; to: number } | null>(null);
   const dragged = useRef(false);
+  const steered = cursor !== undefined;
+  const onCell = press ?? onCursor;
   const live = !!(onCell || onKey || onDrag);
 
   const cells: Cell[] = [];
   for (let i = 0; i < size; i++) {
     const c = cell(i);
-    cells.push(isCell(c) ? c : { content: c as ReactNode });
+    const x = isCell(c) ? c : { content: c as ReactNode };
+    cells.push(i === cursor && x.selected === undefined ? { ...x, selected: true } : x);
   }
   const at = (pos: number) => (flip ? size - 1 - pos : pos);
-  let stop = focus >= 0 && focus < size && !cells[focus].hidden ? focus : -1;
+  const held = steered ? cursor : focus;
+  let stop = held >= 0 && held < size && !cells[held].hidden ? held : -1;
   if (stop < 0) stop = cells.findIndex((c) => c.selected && !c.hidden);
   if (stop < 0) {
     let any = -1;
@@ -132,29 +148,53 @@ function Cells({
     return el && ref.current?.contains(el) ? Number(el.getAttribute('data-cell')) : -1;
   };
 
-  const key = (e: KeyboardEvent) => {
-    const i = indexOf(e.target);
-    if (i < 0 || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (onKey?.(e.key, i) === true) {
-      e.preventDefault();
-      return;
+  // Keyboard focus follows a cursor the game moves.
+  useLayoutEffect(() => {
+    if (cursor !== undefined && ref.current?.contains(document.activeElement)) {
+      ref.current.querySelector<HTMLElement>(`[data-cell="${cursor}"]`)?.focus({
+        preventScroll: true,
+      });
     }
-    const d = MOVES[e.key];
-    if (!d) return;
-    e.preventDefault();
+  }, [cursor]);
+
+  const handle = (k: string, i: number) => {
+    if (onKey?.(k, i) === true) return true;
+    const d = MOVES[k];
+    if (!d) return false;
     let r = Math.floor(at(i) / cols) + d[0];
     let c = (at(i) % cols) + d[1];
     while (r >= 0 && r < rows && c >= 0 && c < cols) {
       const j = at(r * cols + c);
-      if (!cells[j].hidden) {
-        setFocus(j);
-        ref.current?.querySelector<HTMLElement>(`[data-cell="${j}"]`)?.focus();
-        return;
+      if (!cells[j].hidden && !(steered && cells[j].disabled)) {
+        if (steered) onCursor?.(j);
+        else {
+          setFocus(j);
+          ref.current?.querySelector<HTMLElement>(`[data-cell="${j}"]`)?.focus();
+        }
+        break;
       }
       r += d[0];
       c += d[1];
     }
+    return true;
   };
+  const key = (e: KeyboardEvent) => {
+    const i = indexOf(e.target);
+    if (i < 0 || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (handle(e.key, steered && stop >= 0 ? stop : i)) e.preventDefault();
+  };
+  useKeys(
+    steered && live && stop >= 0
+      ? (k, e) => {
+          if (indexOf(e.target) >= 0) return;
+          if (handle(k, stop)) return true;
+          if ((k === 'Enter' || k === ' ') && onCell && !cells[stop].disabled) {
+            onCell(stop);
+            return true;
+          }
+        }
+      : undefined,
+  );
 
   const under = (e: PointerEvent) => indexOf(document.elementFromPoint(e.clientX, e.clientY));
   const pointer = onDrag && {
@@ -183,7 +223,9 @@ function Cells({
       else if (!cells[d.from].disabled) onCell?.(d.from);
     },
     onPointerCancel() {
+      const d = drag.current;
       drag.current = null;
+      if (d && dragged.current) onDrag(d.from, d.from, true);
     },
   };
 
@@ -211,6 +253,7 @@ function Cells({
         'data-tone': x.tone,
         'data-mark': x.mark,
         'data-selected': x.selected || undefined,
+        'data-cursor': i === cursor || undefined,
         'data-edge': edge || undefined,
         'aria-label': name,
       };

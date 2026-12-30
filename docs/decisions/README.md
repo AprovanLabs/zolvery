@@ -29,3 +29,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0023](0023-shared-game-kit.md)                   | Shared cards, grids, and bot search                                   | accepted |
 | [0024](0024-simultaneous-moves.md)                | Simultaneous moves on the server                                      | accepted |
 | [0025](0025-shared-rules-sandbox.md)              | Shared packages as vendored tarballs, starting with the rules sandbox | accepted |
+| [0026](0026-puzzle-kit.md)                        | Shared pieces for typed puzzles                                       | accepted |
