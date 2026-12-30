@@ -14,7 +14,7 @@ function Current() {
     if (params) return <r.component key={path} params={params} />;
   }
   return (
-    <Page>
+    <Page narrow>
       <Notice title="Nothing here" action={<ButtonLink to="/">See all games</ButtonLink>}>
         That page doesn't exist.
       </Notice>

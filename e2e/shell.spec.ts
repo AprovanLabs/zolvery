@@ -101,3 +101,14 @@ test('plays inside another site', async ({ page, baseURL }) => {
     site.close();
   }
 });
+
+test("links a game's maker to their profile", async ({ page, request }) => {
+  const real = await (await request.get('/api/games/tic-tac-toe')).json();
+  await page.route('**/api/games/tic-tac-toe', (r) =>
+    r.fulfill({ json: { ...real, ownerId: 'maker-1', author: 'Ada' } }),
+  );
+  await page.goto(GAME);
+  await openPanel(page);
+  await page.getByRole('link', { name: 'Ada' }).click();
+  await expect(page).toHaveURL('/players/maker-1');
+});

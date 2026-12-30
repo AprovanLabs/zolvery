@@ -79,10 +79,10 @@ export function GameIcon({ src, size = 44 }: { src: string | null; size?: number
   );
 }
 
-/** The signed-in player's initial. */
-export function Avatar({ name }: { name: string }) {
+/** A player's initial. */
+export function Avatar({ name, large }: { name: string; large?: boolean }) {
   return (
-    <span className="avatar" aria-hidden="true">
+    <span className={large ? 'avatar avatar-large' : 'avatar'} aria-hidden="true">
       {[...name.trim()][0]?.toUpperCase() ?? '?'}
     </span>
   );

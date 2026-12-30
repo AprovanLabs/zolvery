@@ -320,6 +320,11 @@ textarea {
   font-size: 13px;
   font-weight: 650;
 }
+.avatar-large {
+  width: 56px;
+  height: 56px;
+  font-size: 22px;
+}
 
 .nav {
   display: flex;

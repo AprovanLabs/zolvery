@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { can, type GameDetail } from 'zolvery/platform';
+import { can, type GameDetail, signInPath } from 'zolvery/platform';
 import {
   createLocalHost,
   deriveSeed,
@@ -130,10 +130,26 @@ function useTable(game: GameDetail, offered: HostSource[]) {
   };
 }
 
-const blockedBy = (game: GameDetail) =>
+const blockedBy = (game: GameDetail): { title: string; body: string; signIn?: boolean } =>
   game.hidden
     ? { title: 'This game is hidden', body: "Players can't see or play it right now." }
     : (localBlock(game) ?? { title: "This game isn't open yet", body: 'Check back soon.' });
+
+function Blocked({ game }: { game: GameDetail }) {
+  const { actor, signIn } = useSession();
+  const why = blockedBy(game);
+  if (!why.signIn) return <Notice title={why.title}>{why.body}</Notice>;
+  if (actor.id || !signIn)
+    return <Notice title="This game isn't open yet">Check back soon.</Notice>;
+  return (
+    <Notice
+      title={why.title}
+      action={<ButtonLink to={signInPath(location.pathname + location.search)}>Sign in</ButtonLink>}
+    >
+      {why.body}
+    </Notice>
+  );
+}
 
 function Table({ game }: { game: GameDetail }) {
   const t = useTable(game, sources);
@@ -156,7 +172,13 @@ function Table({ game }: { game: GameDetail }) {
       actions={<Slot name="game.actions" props={slot} />}
       panel={
         <>
-          {boards && <Slot name="game.boards" props={slot} fallback={<BoardNames game={game} />} />}
+          {boards && (
+            <Slot
+              name="game.boards"
+              props={slot}
+              fallback={<BoardNames game={game} local={!t.none && !t.online} />}
+            />
+          )}
           <Slot name="game.panel" props={slot} />
           {(t.editable || filled('game.setup')) && (
             <Section title="This table">
@@ -188,7 +210,7 @@ function Table({ game }: { game: GameDetail }) {
         </div>
       )}
       {t.none ? (
-        <Notice title={blockedBy(game).title}>{blockedBy(game).body}</Notice>
+        <Blocked game={game} />
       ) : t.closed ? (
         <Notice
           title={t.closed.title}
@@ -221,19 +243,21 @@ const NONE: HostSource[] = [];
 function Embedded({ game }: { game: GameDetail }) {
   const t = useTable(game, NONE);
   const full = playPath(game.slug);
-  if (t.none)
+  if (t.none) {
+    const why = blockedBy(game);
     return (
       <Notice
-        title={blockedBy(game).title}
+        title={why.signIn ? game.manifest.name : why.title}
         action={
           <a className="btn btn-primary" href={full} target="_blank" rel="noopener">
             Open on Zolvery
           </a>
         }
       >
-        {blockedBy(game).body}
+        {why.body}
       </Notice>
     );
+  }
   const src = new URL(game.frame, location.href);
   src.searchParams.set('embed', '1');
   return (

@@ -1,7 +1,8 @@
 // The game page's frame: top bar, centered game, and a side panel that can close.
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { GameDetail } from 'zolvery/platform';
+import { type GameDetail, profilePath } from 'zolvery/platform';
 import { msLeftInDay } from 'zolvery/runtime';
+import { Link } from '../app/router';
 import { BarButton, Button, Detail, Icon, Page, Section } from '../app/ui';
 import { Markdown } from './markdown';
 import { periodName, players, timeLeft } from './model';
@@ -28,7 +29,7 @@ export function DayLeft() {
 }
 
 /** The boards a game declares, until a feature fills `game.boards`. */
-export function BoardNames({ game }: { game: GameDetail }) {
+export function BoardNames({ game, local }: { game: GameDetail; local: boolean }) {
   const { boards } = game.manifest;
   if (!boards.length) return null;
   return (
@@ -38,7 +39,7 @@ export function BoardNames({ game }: { game: GameDetail }) {
           {periodName(b.period)}
         </Detail>
       ))}
-      <p className="panel-note">Scores from games on this device aren't ranked.</p>
+      {local && <p className="panel-note">Scores from games on this device aren't ranked.</p>}
     </Section>
   );
 }
@@ -48,7 +49,15 @@ export function About({ game }: { game: GameDetail }) {
   return (
     <Section title="About">
       {m.description && <p className="panel-lead">{m.description}</p>}
-      <Detail label="Made by">{game.author}</Detail>
+      <Detail label="Made by">
+        {game.ownerId ? (
+          <Link className="panel-author" to={profilePath(game.ownerId)}>
+            {game.author}
+          </Link>
+        ) : (
+          game.author
+        )}
+      </Detail>
       <Detail label="Players">{players(m)}</Detail>
       {m.daily && (
         <Detail label="New game in">

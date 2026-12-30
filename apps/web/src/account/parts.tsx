@@ -9,7 +9,7 @@ import {
   signInPath,
 } from 'zolvery/platform';
 import { api, useSession } from '../app/api';
-import { Button, ButtonLink, Notice, Page } from '../app/ui';
+import { Avatar, Button, ButtonLink, Notice, Page } from '../app/ui';
 
 export const query = (key: string) => new URLSearchParams(location.search).get(key);
 export const nextPath = () => safeNext(query('next'));
@@ -22,19 +22,13 @@ export const date = (ms: number, day = false) =>
 
 export function Shell({ children, narrow }: { children: ReactNode; narrow?: boolean }) {
   return (
-    <Page>
+    <Page narrow>
       <main className={narrow ? 'acct acct-narrow' : 'acct'}>{children}</main>
     </Page>
   );
 }
 
-export function Avatar({ name, large }: { name: string; large?: boolean }) {
-  return (
-    <span className={large ? 'avatar avatar-large' : 'avatar'} aria-hidden="true">
-      {[...name][0]?.toUpperCase()}
-    </span>
-  );
-}
+export { Avatar };
 
 export function Identity({ name, children }: { name: string; children: ReactNode }) {
   return (

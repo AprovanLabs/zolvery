@@ -47,7 +47,7 @@ export function localBlock({ manifest: m, rules }: Pick<GameDetail, 'manifest' |
       body: `Each of the ${m.seats.min} players needs a device of their own.`,
     };
   if (!rules || !playsLocally(m))
-    return { title: 'Sign in to play', body: 'This game is played online.' };
+    return { title: 'Sign in to play', body: 'This game is played online.', signIn: true };
   return null;
 }
 
