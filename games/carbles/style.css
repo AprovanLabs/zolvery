@@ -298,16 +298,15 @@
   width: 100%;
   min-height: calc(var(--c-card, 58px) * 1.4 + 14px);
 }
-.c-hand .z-hand {
-  --z-card-w: var(--c-card, 58px);
+.c-hand .z-card {
+  --z-w: var(--c-card, 58px);
 }
 .c-hand .z-hand[data-layout="row"] {
   flex-wrap: nowrap;
   gap: 7px;
 }
-.c-hand[data-folded] .z-card {
+.c-hand[data-folded] {
   opacity: 0.45;
-  box-shadow: none;
 }
 
 @media (max-width: 440px) {
