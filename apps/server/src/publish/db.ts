@@ -220,12 +220,6 @@ export function makerDb(db: Store) {
           JSON.stringify(b),
         );
     },
-    remixes: (slug: string, listedOnly = false) =>
-      db.get<{ n: number }>(
-        `SELECT COUNT(*) AS n FROM maker_games g JOIN players o ON o.id = g.owner
-         WHERE parent_slug = ? AND live IS NOT NULL AND g.hidden = 0 AND o.hidden = 0${listedOnly ? ' AND g.listed IS NOT NULL' : ''}`,
-        slug,
-      )!.n,
   };
 }
 export type MakerDb = ReturnType<typeof makerDb>;

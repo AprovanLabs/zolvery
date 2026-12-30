@@ -9,5 +9,10 @@ export interface Usage {
   recompute(): Promise<void>;
   /** When a game joined the catalog, or 0 for games there from the start. */
   since(slug: string): number | null;
+  /**
+   * For each game, the games most often played by the same accounts, best
+   * first. Only pairs at least `least` accounts share are included.
+   */
+  together(least: number, each: number): Map<string, string[]>;
 }
 export const USAGE = serviceKey<Usage>('usage');

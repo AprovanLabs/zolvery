@@ -28,6 +28,7 @@ import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import { DISCOVERY } from '../discovery/service';
 import { MATCHES } from '../matches/service';
 import { body, namer, serializer } from '../matches/shared';
 import { LISTINGS, PUBLISHING, type StoredVersion } from '../publish/service';
@@ -598,6 +599,7 @@ export default defineFeature({
         const g = publishing.game(r.game);
         if (!v || !g) throw new HttpError(404, 'That submission was not found');
         const days = covered(r);
+        const listing = r.kind === 'game' ? app.services.find(DISCOVERY)?.get(r.game) : null;
         return {
           ...show([r])[0],
           detail: v.detail,
@@ -609,6 +611,7 @@ export default defineFeature({
           files,
           content: days,
           stamp: stampOf(days),
+          ...(listing ? { listing } : {}),
           playthrough: r.playthrough ? JSON.parse(r.playthrough) : null,
           earlier: show(
             store.all<Row>(
@@ -661,6 +664,7 @@ export default defineFeature({
                 throw new HttpError(409, 'This maker can no longer publish');
               close(r.id, decision, reply);
               approve(v, days, !!r.reset);
+              app.services.find(DISCOVERY)?.confirm(r.game, o.seen);
             } else {
               if (v.detail.hidden) throw new HttpError(409, 'Restore this game first');
               close(r.id, decision, reply);

@@ -290,7 +290,6 @@ export function restartedBoards(before: ManifestBoard[], next: ManifestBoard[]):
 
 /** `GET /api/remix/:slug`. `POST` copies the game into a new `Draft`. */
 export interface RemixInfo {
-  remixes: number;
   /** Whether the source is available to copy. */
   available: boolean;
   /** The caller's draft id, when the caller made this game. */

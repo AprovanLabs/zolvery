@@ -4,6 +4,7 @@ import type {
   Draft,
   GameDetail,
   GameSummary,
+  ListingInfo,
   MakerGame,
   Person,
   Problem,
@@ -75,6 +76,8 @@ export interface Slots {
   'game.boards': GameSlot;
   /** Shown under the result of a finished match. */
   'game.result': GameSlot & { host: MatchHost };
+  /** A `Section` at the end of a game page's side panel, such as similar games. */
+  'game.more': GameSlot;
   /** More `Detail`s in the About section of a game page. */
   'game.about': GameSlot;
   /** A small control on another player's leaderboard row or ballot entry. */
@@ -125,7 +128,16 @@ export interface Slots {
   /** A section of the moderation page. */
   'moderation.section': Record<string, never>;
   /** A section beside a submitted game, for reviewers. */
-  'review.panel': { game: GameDetail };
+  'review.panel': {
+    game: GameDetail;
+    /** The game's catalog listing. */
+    listing?: ListingInfo;
+    /** True while approving the game would confirm `listing.proposed`. */
+    approving: boolean;
+    changed: (listing: ListingInfo) => void;
+  };
+  /** A section on the page where a maker submits a game for review. */
+  'review.submit': { draft: Draft };
   /** Below the code in the editor, for help that proposes changes. */
   'editor.assist': EditorHandle;
   /** A small control on a suggestion from AI help. */

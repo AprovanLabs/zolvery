@@ -1,0 +1,13 @@
+.listing-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.listing-form .field {
+  margin: 0;
+}
+.listing-settle,
+.listing-list {
+  display: grid;
+  gap: 12px;
+}

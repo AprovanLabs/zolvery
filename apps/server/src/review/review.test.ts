@@ -10,12 +10,16 @@ import { addDays, newSeed, platformDay } from 'zolvery/runtime';
 import { auth, cookieFrom, signIn, signInFrom } from '../auth/testing';
 import boards from '../boards';
 import { testServer } from '../core/testing';
+import discovery from '../discovery';
 import matches from '../matches';
 import { MATCHES } from '../matches/service';
 import moderation from '../moderation';
 import publish from '../publish';
 import { LISTINGS } from '../publish/service';
+import stats from '../stats';
 import tables from '../tables';
+import { usageFeature } from '../usage';
+import { USAGE } from '../usage/service';
 import review from '.';
 
 let kit: string;
@@ -33,15 +37,16 @@ let ada: Who;
 let bob: Who;
 let mod: Who;
 
-beforeEach(async () => {
-  s = await testServer([auth, boards, matches, moderation, publish, tables, review], {
+async function boot(more: (typeof review)[] = []) {
+  s = await testServer([auth, boards, matches, moderation, publish, tables, review, ...more], {
     executor: box,
   });
   await writeFile(join(s.app.config.distDir, 'kit.json'), kit);
   ada = await signIn(s, 'ada', { name: 'Ada', maker: true });
   bob = await signIn(s, 'bob', { name: 'Bob' });
   mod = await signIn(s, 'mod', { name: 'Mod', moderator: true });
-});
+}
+beforeEach(() => boot());
 afterEach(() => s.close());
 
 const as = (who?: Who) => (path: string, body?: unknown) =>
@@ -403,5 +408,49 @@ describe('review', () => {
     await ok(ada, at(g, '/unlist'), {});
     expect(live(d3)).toBe('three');
     expect((await ok(mod, '/review')).open).toEqual([]);
+  });
+});
+
+describe('catalog listings', () => {
+  it('are confirmed with the approval and hidden while the game is private', async () => {
+    await s.close();
+    await boot([stats, usageFeature({ shortest: 0 }), discovery]);
+    const g = await release();
+    const propose = (meta: object) => ok(ada, `/discovery/games/${g.id}`, { meta });
+    const first = { category: 'logic', length: 'quick' };
+    await propose(first);
+    await ok(bob, `/join/${await link(g.slug)}`, {});
+    await finish(bob, g.slug);
+    await ok(bob, `/games/${g.slug}/rating`, { up: true });
+    const usage = s.app.services.get(USAGE);
+    expect(usage.ratings(g.slug)).toMatchObject({ up: 0, testing: { up: 1 } });
+
+    const sub = await submit(g);
+    const d = await ok(mod, `/review/${sub.id}`);
+    expect(d.listing).toMatchObject({ meta: {}, proposed: first });
+    const next = { ...first, tags: ['relaxing'] };
+    await propose(next);
+    const approve = { decision: 'approved', checked, stamp: d.stamp };
+    expect(await status(mod, `/review/${sub.id}`, { ...approve, seen: first })).toBe(409);
+    expect(await ok(undefined, '/games')).toEqual([]);
+    await ok(mod, `/review/${sub.id}`, { ...approve, seen: next });
+    expect(await ok(undefined, '/games')).toMatchObject([{ slug: g.slug, meta: next }]);
+    expect(await ok(bob, `/games/${g.slug}/rating`)).toEqual({ can: false, rating: null });
+
+    const later = { category: 'cards' };
+    await propose(later);
+    await save(g, game('Tapper', undefined, 4));
+    const update = await submit(g);
+    const u = await ok(mod, `/review/${update.id}`);
+    expect(u.listing).toMatchObject({ meta: next, proposed: later });
+    await ok(mod, `/review/${update.id}`, { ...approve, stamp: u.stamp, seen: later });
+    expect((await ok(undefined, `/games/${g.slug}`)).meta).toEqual(later);
+
+    await ok(ada, at(g, '/unlist'), {});
+    expect(await ok(undefined, '/games')).toEqual([]);
+    const hidden = await ok(ada, `/games/${g.slug}`);
+    expect(hidden.private).toBe(true);
+    expect(hidden.meta).toBeUndefined();
+    expect(hidden.listedAt).toBeUndefined();
   });
 });

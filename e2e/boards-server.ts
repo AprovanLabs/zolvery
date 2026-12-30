@@ -17,6 +17,7 @@ import { createRulesQueue } from '../apps/server/src/core/queue';
 import routes from '../apps/server/src/core/routes';
 import { openStore } from '../apps/server/src/core/store';
 import { spawnWorker } from '../apps/server/src/core/worker';
+import discovery from '../apps/server/src/discovery';
 import generate from '../apps/server/src/generate';
 import matches from '../apps/server/src/matches';
 import { MATCHES } from '../apps/server/src/matches/service';
@@ -182,6 +183,7 @@ export async function boardsServer({ split = false } = {}) {
       generate,
       stats,
       usage,
+      discovery,
     ],
     {
       store: openStore(':memory:'),

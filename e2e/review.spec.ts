@@ -1,16 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { cleanUp, draft, fits, maker, openPanel, release, signIn, source, unique } from './people';
+import {
+  cleanUp,
+  draft,
+  fits,
+  listable,
+  maker,
+  openPanel,
+  release,
+  signIn,
+  source,
+  unique,
+} from './people';
 
 test.afterEach(({ page }) => cleanUp(page));
 
-const ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>';
-const listable = (code: string) => ({
-  'game.tsx': code.replace('setup:', "description: 'Tap to win.',\n  setup:"),
-  'rules.md': 'Tap three times.',
-  'icon.svg': ICON,
-});
 const button = (p: Page, name: string | RegExp) => p.getByRole('button', { name });
 const board = (p: Page) => p.frameLocator('.game-frame iframe');
 

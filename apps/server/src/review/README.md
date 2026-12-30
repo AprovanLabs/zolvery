@@ -22,6 +22,10 @@ This feature calls `LISTINGS.gate()` from [publishing](../publish/README.md). A 
 
 `MATCHES.content.hold` keeps uploads for listed games aside and opens a content review. A first submission freezes the content uploaded so far. Approval lists the game with only that content, and anything added since waits for review.
 
+## Catalog listing
+
+A review of a game carries its `listing` from [discovery](../discovery/README.md). Approving confirms the maker's proposed details in the same transaction, provided `seen` in the decision matches them.
+
 ## API
 
 Types are in `packages/kit/src/platform/review.ts`.
@@ -35,4 +39,4 @@ With `ZOLVERY_DEV=1`, `POST /api/dev/list/:slug` lists a game without review. `p
 
 ## Web
 
-`apps/web/src/review` serves `/join/:token`, `/review`, `/review/:id`, and `/review/submit/:id`. It fills `home.sections`, `game.notice`, `game.share`, `editor.publish`, `moderation.queue`, and others. Fill `review.panel` to show reviewers more about a submitted game. `Feature.unlisted` supplies private games to lists on the home page.
+`apps/web/src/review` serves `/join/:token`, `/review`, `/review/:id`, and `/review/submit/:id`. It fills `home.sections`, `game.notice`, `game.share`, `editor.publish`, `moderation.queue`, and others. Fill `review.panel` to show reviewers more about a submitted game, and `review.submit` to ask makers for more when they submit. `Feature.unlisted` supplies private games to lists on the home page.

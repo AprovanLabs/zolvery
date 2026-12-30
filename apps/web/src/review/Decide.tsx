@@ -6,6 +6,7 @@ import {
   can,
   type Decision,
   type Delist,
+  type ListingInfo,
   REVIEW_LIMITS,
   type ReviewDecision,
   type ReviewDetail,
@@ -14,7 +15,7 @@ import {
   type Submission,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
-import { api, useApi, useSession } from '../app/api';
+import { ApiFailure, api, useApi, useSession } from '../app/api';
 import { ago } from '../app/format';
 import {
   Button,
@@ -134,7 +135,15 @@ function All() {
 
 const ITEMS = Object.keys(CHECKLIST) as ChecklistItem[];
 
-export function Decide({ r, done }: { r: ReviewDetail; done: () => void }) {
+export function Decide({
+  r,
+  listing,
+  done,
+}: {
+  r: ReviewDetail;
+  listing?: ListingInfo;
+  done: () => void;
+}) {
   const [checked, setChecked] = useState<ChecklistItem[]>([]);
   const [reply, setReply] = useState('');
   const { busy, error, setError, run } = useAction();
@@ -143,9 +152,21 @@ export function Decide({ r, done }: { r: ReviewDetail; done: () => void }) {
   const decide = (decision: Decision) => {
     if (decision !== 'approved' && !reply.trim())
       return setError('Tell the maker why in the note.');
-    const body: ReviewDecision = { decision, reply, checked, stamp: r.stamp };
+    const body: ReviewDecision = {
+      decision,
+      reply,
+      checked,
+      stamp: r.stamp,
+      seen: listing?.proposed ?? null,
+    };
     void run(async () => {
-      await api(`/review/${encodeURIComponent(r.id)}`, body);
+      try {
+        await api(`/review/${encodeURIComponent(r.id)}`, body);
+      } catch (e) {
+        // Shows whatever changed meanwhile.
+        if (e instanceof ApiFailure && e.status === 409) done();
+        throw e;
+      }
       done();
     });
   };

@@ -172,8 +172,7 @@ describe('home', () => {
     expect(s.daily).toBe(true);
     expect(s.lead?.slug).toBe('b');
     expect(s.shelves.map((x) => [x.title, x.games.map((y) => y.slug)])).toEqual([
-      ['Games', ['a', 'd']],
-      ['From the community', ['c']],
+      ['Games', ['a', 'c', 'd']],
     ]);
     const more = arrange([g('b', daily), g('d', both)], '2026-12-30', [], true);
     expect([more.lead, ...more.today]).toHaveLength(2);
@@ -182,10 +181,7 @@ describe('home', () => {
 
   it('shows recent games only in a long list', () => {
     const many = 'abcdefgh'.split('').map((x) => g(x, x === 'a' ? daily : {}));
-    expect(arrange(many, '2026-12-30', ['c', 'gone']).shelves[0]).toMatchObject({
-      title: 'Recently played',
-      games: [{ slug: 'c' }],
-    });
+    expect(arrange(many, '2026-12-30', ['c', 'gone']).again).toMatchObject([{ slug: 'c' }]);
     expect(arrange([], '2026-12-30', []).lead).toBeNull();
   });
 

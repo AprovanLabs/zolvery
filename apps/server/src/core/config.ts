@@ -120,6 +120,16 @@ export const BUDGET = {
     /** Decided submissions kept for each game. */
     kept: 20,
   },
+  discovery: {
+    /** Changes to listing details one account may send a minute. */
+    editsPerMinute: 30,
+    /** Proposals shown to moderators at once. */
+    proposals: 50,
+    /** Accounts that must play both games before one suggests the other. */
+    together: 10,
+    /** Such suggestions kept per game. */
+    togetherEach: 5,
+  },
   compile: {
     /** Games compile one at a time. */
     queue: 6,

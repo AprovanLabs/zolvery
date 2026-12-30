@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { type Credit, can, type Draft, type GameDetail, type RemixInfo } from 'zolvery/platform';
 import { useAction } from '../app/actions';
-import { api, shared, useLoad, useSession } from '../app/api';
+import { api, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
 import { Link, navigate } from '../app/router';
 import { BarButton, Button, Detail, Dialog, Problem } from '../app/ui';
@@ -10,13 +10,10 @@ import { playPath } from '../play/model';
 
 const pathOf = (g: GameDetail) => `/remix/${encodeURIComponent(g.slug)}`;
 
-// The details and the actions ask for the same thing at once.
-const remixes = shared((key) => api<RemixInfo>(key.split(' ')[0]));
-
 function useRemix(game: GameDetail): RemixInfo | null {
   const { actor } = useSession();
   const key = `${pathOf(game)} ${game.version}:${actor.id}`;
-  const info = useLoad(key, () => remixes.get(key));
+  const info = useLoad(key, () => api<RemixInfo>(pathOf(game)));
   return info.status === 'ready' ? info.data : null;
 }
 
@@ -72,17 +69,6 @@ export function CreditLine({ parent }: { parent: Credit }) {
   );
 }
 
-function RemixCount({ game }: { game: GameDetail }) {
-  const info = useRemix(game);
-  return info?.remixes ? <Detail label="Remixes">{info.remixes}</Detail> : null;
-}
-
 export function RemixCredit({ game }: GameSlot) {
-  const { actor } = useSession();
-  return (
-    <>
-      {game.parent && <CreditLine parent={game.parent} />}
-      {can(actor, 'game.create') && <RemixCount game={game} />}
-    </>
-  );
+  return game.parent ? <CreditLine parent={game.parent} /> : null;
 }

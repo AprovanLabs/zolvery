@@ -14,9 +14,10 @@ const emit = () => {
 };
 window.addEventListener('popstate', emit);
 
-export function navigate(to: string, replace = false) {
+/** `stay` keeps the scroll position, as when filters change in the address. */
+export function navigate(to: string, replace = false, stay = false) {
   history[replace ? 'replaceState' : 'pushState'](null, '', to);
-  window.scrollTo(0, 0);
+  if (!stay) window.scrollTo(0, 0);
   emit();
 }
 

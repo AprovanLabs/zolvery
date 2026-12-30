@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   can,
   DISLIKES,
-  type Dislike,
   type GameDetail,
   hasAccount,
   type Rating,
@@ -11,13 +10,14 @@ import {
 import type { MatchHost } from 'zolvery/runtime';
 import { api, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
-import { Detail, Icon, later } from '../app/ui';
+import { Chips, Detail, Icon, later, optionsOf } from '../app/ui';
 import { liveOf } from '../boards/live';
 import { reported } from '../stats/watch';
 import { loadRating, ratingPath, useRating } from './mine';
 import './usage.css';
 
 const Totals = later(() => import('./Manage').then((m) => m.Totals), null);
+const ForReview = later(() => import('./Manage').then((m) => m.ForReview), null);
 const Review = later(() => import('./Manage').then((m) => m.Review), null);
 const Exclude = later(() => import('./Manage').then((m) => m.Exclude), null);
 
@@ -42,18 +42,12 @@ function Thumbs({ rating, onRate }: { rating: Rating | null; onRate: (r: Rating)
 
 function Reasons({ rating, onRate }: { rating: Rating; onRate: (r: Rating) => void }) {
   return (
-    <fieldset className="reasons" aria-label="What went wrong?">
-      {(Object.keys(DISLIKES) as Dislike[]).map((r) => (
-        <button
-          key={r}
-          type="button"
-          aria-pressed={rating.reason === r}
-          onClick={() => onRate(rating.reason === r ? { up: false } : { up: false, reason: r })}
-        >
-          {DISLIKES[r]}
-        </button>
-      ))}
-    </fieldset>
+    <Chips
+      label="What went wrong?"
+      options={optionsOf(DISLIKES)}
+      on={(r) => rating.reason === r}
+      onToggle={(r) => onRate(rating.reason === r ? { up: false } : { up: false, reason: r })}
+    />
   );
 }
 
@@ -173,6 +167,7 @@ export default defineFeature({
   slots: {
     'game.result': [{ order: 90, component: AfterGame }],
     'game.about': [{ order: 10, component: Mine }],
+    'review.panel': [{ order: 10, component: ({ game }) => <ForReview id={game.slug} /> }],
     'stats.more': [{ component: Totals }],
     'moderation.section': [{ order: -10, component: Review }],
     'profile.section': [{ order: 100, component: ExcludeAction }],

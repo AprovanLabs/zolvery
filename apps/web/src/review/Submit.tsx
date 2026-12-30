@@ -20,6 +20,7 @@ import { useAction } from '../app/actions';
 import { ApiFailure, api, useLoad, useSession } from '../app/api';
 import { plural } from '../app/format';
 import { localRules } from '../app/local';
+import { Slot } from '../app/registry';
 import { type Params, useSearch } from '../app/router';
 import {
   Button,
@@ -200,6 +201,7 @@ function Form({
           />
         </div>
       </Section>
+      <Slot name="review.submit" props={{ draft }} />
       <Section title="Submit for review">
         <form
           className="rv-group"
@@ -364,6 +366,7 @@ function Manage({ id, version }: { id: string; version?: number }) {
                 }}
               />
             )}
+            {may && (waiting || state.current) && <Slot name="review.submit" props={{ draft }} />}
             {draft.slug && !state.listed && may && (
               <Section title="Sharing">
                 <Invites slug={draft.slug} name={draft.name} />

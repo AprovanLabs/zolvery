@@ -13,7 +13,7 @@ import { build as viteBuild } from 'vite';
 import { buildKit, type GameSource, type KitBuild, packGame, readGame } from 'zolvery/compile';
 import { checkGame, encodeSource, localCrossCheck, TEST_TICKS } from 'zolvery/maker';
 import { buildReference, buildTypes } from 'zolvery/maker/types';
-import { sourceProblem } from 'zolvery/platform';
+import { hasMeta, LISTING_FILE, readListing, sourceProblem } from 'zolvery/platform';
 import type { BuiltGame } from '../apps/server/src/core/catalog';
 import { BUDGET } from '../apps/server/src/core/config';
 import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
@@ -139,6 +139,15 @@ async function buildGames() {
     const fail = (e: Error): never => {
       throw new Error(`games/${slug}: ${e.message}`);
     };
+    // Listing details sit beside the game, so editing them leaves its version alone.
+    const listing = source[LISTING_FILE];
+    delete source[LISTING_FILE];
+    let listed: ReturnType<typeof readListing> | null = null;
+    try {
+      if (listing !== undefined) listed = readListing(String(listing));
+    } catch (e) {
+      fail(e as Error);
+    }
     const g = await packGame(source, kit, rules).catch(fail);
     const packed = JSON.stringify(encodeSource(source));
     const key = createHash('sha256').update(salt).update(g.version).update(packed).digest('hex');
@@ -163,6 +172,9 @@ async function buildGames() {
       frameHeaders: g.frame.headers,
       rules: `/g/${g.version}/rules.js`,
       guide: g.guide,
+      ...(listed && hasMeta(listed.meta) ? { meta: listed.meta } : {}),
+      ...(listed?.curation.featured ? { featured: true as const } : {}),
+      ...(listed?.curation.collections?.length ? { collections: listed.curation.collections } : {}),
     };
   };
 

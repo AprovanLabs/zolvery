@@ -17,6 +17,7 @@ test('searches the catalog @phone', async ({ page, request }) => {
   const other = {
     ...real,
     slug: 'other',
+    meta: undefined,
     manifest: { ...real.manifest, name: 'Moon Hop', daily: { attempts: 1, generated: true } },
   };
   await page.route('**/api/games', (r) => r.fulfill({ json: [real, other] }));
@@ -38,6 +39,7 @@ test('filters a long catalog @phone', async ({ page, request }) => {
   const list = Array.from({ length: 24 }, (_, i) => ({
     ...real,
     slug: `g${i}`,
+    meta: undefined,
     manifest: {
       ...real.manifest,
       name: `Game number ${i}`,
@@ -54,9 +56,12 @@ test('filters a long catalog @phone', async ({ page, request }) => {
   await page.unroute('**/api/games');
   await page.route('**/api/games', (r) => r.fulfill({ json: list }));
   await page.reload();
-  await expect(page.locator('.rows .row')).toHaveCount(23);
+  await expect(page.locator('.rows .row')).toHaveCount(11);
   await expect(page.locator('.rows img').last()).toHaveAttribute('loading', 'lazy');
   expect(await fits(page)).toBe(true);
+  await page.getByRole('link', { name: 'See all: Popular' }).click();
+  await expect(page.locator('.rows .row')).toHaveCount(24);
+  await page.goBack();
 
   await filter.getByRole('button', { name: 'Solo' }).click();
   await expect(page.getByRole('heading', { name: '6 games' })).toBeVisible();

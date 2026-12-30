@@ -62,6 +62,15 @@ export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
 }
 `;
 
+const ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>';
+/** Source that may be submitted for review. */
+export const listable = (code: string) => ({
+  'game.tsx': code.replace('setup:', "description: 'Tap to win.',\n  setup:"),
+  'rules.md': 'Tap three times.',
+  'icon.svg': ICON,
+});
+
 export async function draft(page: Page, files: Record<string, string>) {
   const r = await page.request.post('/api/maker/games', { data: { files } });
   return (await r.json()) as { id: string; seq: number };

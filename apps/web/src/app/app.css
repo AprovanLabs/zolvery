@@ -898,6 +898,68 @@ a.row:active {
   font-size: 12.5px;
 }
 
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.chips legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--muted-strong);
+  font-weight: 500;
+}
+.chips button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted-strong);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--speed);
+}
+.chips button:hover:not(:disabled, [aria-pressed="true"]) {
+  color: var(--ink);
+}
+.chips button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.chips button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.tabs[data-scroll] {
+  padding: 4px;
+  margin: -4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-start, 0px),
+    #000 calc(100% - var(--fade-end, 0px)),
+    transparent
+  );
+}
+.tabs[data-before] {
+  --fade-start: 28px;
+}
+.tabs[data-more] {
+  --fade-end: 28px;
+}
+.tabs[data-scroll]::-webkit-scrollbar {
+  display: none;
+}
+
 .options-more {
   justify-self: start;
   margin: 6px 0 0 -12px;

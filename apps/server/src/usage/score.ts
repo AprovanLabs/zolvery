@@ -251,3 +251,55 @@ export function arrange(
   }
   return out.map((g) => g.slug);
 }
+
+/**
+ * Games played by the same people. `plays` holds one entry per account and
+ * game. Pairs fewer than `least` accounts share are left out.
+ */
+export function playedTogether(
+  plays: readonly { game: string; player: string }[],
+  least: number,
+  each: number,
+  perPlayer = 20,
+): Map<string, string[]> {
+  const byPlayer = new Map<string, string[]>();
+  const size = new Map<string, number>();
+  for (const { game, player } of plays) {
+    let list = byPlayer.get(player);
+    if (!list) {
+      list = [];
+      byPlayer.set(player, list);
+    }
+    if (list.length >= perPlayer) continue;
+    list.push(game);
+    size.set(game, (size.get(game) ?? 0) + 1);
+  }
+  const pairs = new Map<string, Map<string, number>>();
+  const add = (a: string, b: string) => {
+    let m = pairs.get(a);
+    if (!m) {
+      m = new Map();
+      pairs.set(a, m);
+    }
+    m.set(b, (m.get(b) ?? 0) + 1);
+  };
+  for (const list of byPlayer.values()) {
+    const big = list.filter((g) => size.get(g)! >= least);
+    for (let i = 0; i < big.length; i++)
+      for (let j = i + 1; j < big.length; j++) {
+        add(big[i], big[j]);
+        add(big[j], big[i]);
+      }
+  }
+  const out = new Map<string, string[]>();
+  for (const [a, m] of pairs) {
+    const near = [...m]
+      .filter(([, n]) => n >= least)
+      .map(([b, n]) => [b, n / Math.sqrt(size.get(a)! * size.get(b)!)] as const)
+      .sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))
+      .slice(0, each)
+      .map(([b]) => b);
+    if (near.length) out.set(a, near);
+  }
+  return out;
+}
