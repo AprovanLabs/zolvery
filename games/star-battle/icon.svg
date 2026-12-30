@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Star Battle</title>
+  <rect x="24" y="24" width="208" height="208" rx="22"/>
+  <path d="M24 160h56v72M176 24v56h56" fill="none"/>
+  <path d="M128 64l19.5 41 45 5.5-33 31 8.5 44.5-40-22-40 22 8.5-44.5-33-31 45-5.5z" fill="#ffd84d"/>
+</svg>
