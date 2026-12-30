@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Four in a Row</title>
+  <path d="M70 210v26M186 210v26M46 238h48M162 238h48" fill="none"/>
+  <rect x="28" y="16" width="200" height="200" rx="24" fill="#111"/>
+  <g fill="none" stroke="#fff" stroke-width="6">
+    <circle cx="62" cy="50" r="12"/>
+    <circle cx="106" cy="50" r="12"/>
+    <circle cx="150" cy="50" r="12"/>
+    <circle cx="62" cy="94" r="12"/>
+    <circle cx="106" cy="94" r="12"/>
+    <circle cx="62" cy="138" r="12"/>
+  </g>
+  <g stroke="none">
+    <circle cx="194" cy="94" r="18"/>
+    <circle cx="150" cy="138" r="18"/>
+    <circle cx="194" cy="138" r="18"/>
+    <circle cx="106" cy="182" r="18"/>
+    <circle cx="150" cy="182" r="18"/>
+    <circle cx="194" cy="182" r="18"/>
+  </g>
+  <g fill="#ffd84d" stroke="none">
+    <circle cx="194" cy="50" r="18"/>
+    <circle cx="150" cy="94" r="18"/>
+    <circle cx="106" cy="138" r="18"/>
+    <circle cx="62" cy="182" r="18"/>
+  </g>
+</svg>
