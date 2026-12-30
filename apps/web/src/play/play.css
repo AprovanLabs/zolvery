@@ -219,6 +219,15 @@
 }
 
 @media (min-width: 900px) {
+  /*
+   * The space above mode tabs depends only on the window, so loading or
+   * switching games never moves the tabs from under the pointer. It centers
+   * a column about 780px tall.
+   */
+  .play-main:has(> .play-top[data-modes]) {
+    justify-content: flex-start;
+    padding-top: max(28px, calc(50dvh - 420px));
+  }
   .panel-inner {
     position: sticky;
     top: 0;

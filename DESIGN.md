@@ -121,7 +121,7 @@ spacing:
   xxl: 32px
 ```
 
-The app has a 64px top bar (56px on phones). The home list is one column up to 560px wide. On the game page the game sits centered in open space, with the result and "Play again" directly beneath it. A 310px side panel holds scores, setup, and rules; it can be closed, and below 900px it opens under the game. Below 900px, secondary actions such as Rules and Share move to the top of that panel. When a game has several modes, a switch sits above it.
+The app has a 64px top bar (56px on phones). The home list is one column up to 560px wide. On the game page the game sits centered in open space, with the result and "Play again" directly beneath it. A 310px side panel holds scores, setup, and rules; it can be closed, and below 900px it opens under the game. Below 900px, secondary actions such as Rules and Share move to the top of that panel. When a game has several modes, a switch sits above it. The switch stays in one place for a given window height, so loading or changing games never moves it.
 
 A game is one centered column, 560px at most, with 24px between groups. Seats come first, then the board, then a one-line hint and the actions. Every game must fit a 360px-wide phone without sideways scrolling.
 
