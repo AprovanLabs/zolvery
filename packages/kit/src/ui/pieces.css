@@ -919,6 +919,114 @@ button.z-score > b {
   }
 }
 
+/* Boards played on points. The lines are painted beneath clear cells. */
+.z-cells.z-cells:has(> .z-points) {
+  position: relative;
+  margin-bottom: 4px;
+  border-radius: var(--z-radius);
+  background: color-mix(in srgb, var(--z-accent) 40%, white);
+  box-shadow: var(--z-shadow);
+}
+.z-points {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--z-points, color-mix(in srgb, var(--z-deep) 75%, transparent));
+  stroke-width: 1.75px;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.z-points path {
+  vector-effect: non-scaling-stroke;
+}
+.z-cells.z-cells:has(> .z-points) > .z-cell {
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+}
+.z-cells:has(> .z-points)
+  > .z-cell:is([data-tone], [data-selected], [data-own], [data-last])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: auto;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-peg, var(--z-hold));
+  pointer-events: none;
+}
+.z-cells:has(> .z-points) > .z-cell[data-own]:not([data-tone], [data-selected])::before {
+  background: var(--z-c-own);
+}
+/* The last move is quieter, and a small dot where the piece left. */
+.z-cells:has(> .z-points)
+  > .z-cell[data-last]:not([data-tone], [data-selected], [data-own])::before {
+  border-color: transparent;
+  background: var(--z-last);
+}
+.z-cells:has(> .z-points) > .z-cell[data-last]:empty::before {
+  inset: 34%;
+  border-color: var(--z-ink);
+}
+.z-cells:has(> .z-points) > .z-cell[data-last][data-mark]:empty::before {
+  content: none;
+}
+.z-cells:has(> .z-points) > .z-cell > :not(.z-note) {
+  position: relative;
+  z-index: 1;
+}
+.z-cells:has(> .z-points) > .z-cell > .z-token {
+  --z-t: calc(var(--z-c) * 0.86);
+  transition: scale var(--z-speed);
+}
+/* A piece makes room for the halo or ring around it. */
+.z-cells:has(> .z-points)
+  > .z-cell:is([data-tone], [data-selected], [data-own], [data-mark="ring"])
+  > .z-token {
+  scale: 0.82;
+}
+.z-cells:has(> .z-points) > .z-cell[data-mark="dot"]::after {
+  width: 30%;
+  background: var(--z-ink);
+  opacity: 0.6;
+}
+.z-cells:has(> .z-points) > .z-cell[data-mark="ring"]::after {
+  inset: 0;
+  z-index: 0;
+  border-width: max(3px, calc(var(--z-c) * 0.07));
+  background: var(--z-bad);
+  opacity: 1;
+}
+.z-cells:has(> .z-points) > .z-cell[data-mark="cross"]::after {
+  z-index: 2;
+}
+.z-cells:has(> .z-points) > .z-cell[data-mark="cross"] > .z-token {
+  opacity: 0.3;
+}
+.z-cells:has(> .z-points) > button.z-cell:not([aria-disabled]) {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .z-cells:has(> .z-points)
+    > button.z-cell:hover:not(
+      [aria-disabled],
+      [data-mark],
+      [data-tone],
+      [data-selected],
+      [data-own],
+      [data-last]
+    )::before {
+    content: "";
+    position: absolute;
+    inset: 4%;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--z-ink) 14%, transparent);
+  }
+}
+
 /* Hex boards. The ground is painted beneath clear cells. */
 .z-cells.z-cells[data-hex] {
   --z-ground: color-mix(in srgb, var(--z-accent) 30%, white);
@@ -1121,28 +1229,28 @@ button.z-score > b {
   border-color: var(--z-ink);
   background: var(--z-peg, var(--z-hold));
 }
-.z-cells[data-look="pegs"] > .z-cell[data-tone="soft"] {
+.z-cells:is([data-look="pegs"], :has(> .z-points)) > .z-cell[data-tone="soft"] {
   --z-peg: var(--z-soft);
 }
-.z-cells[data-look="pegs"] > .z-cell[data-tone="used"] {
+.z-cells:is([data-look="pegs"], :has(> .z-points)) > .z-cell[data-tone="used"] {
   --z-peg: var(--z-used);
 }
-.z-cells[data-look="pegs"] > .z-cell[data-tone="dark"] {
+.z-cells:is([data-look="pegs"], :has(> .z-points)) > .z-cell[data-tone="dark"] {
   --z-peg: #c9cfdc;
 }
-.z-cells[data-look="pegs"] > .z-cell[data-tone="ink"] {
+.z-cells:is([data-look="pegs"], :has(> .z-points)) > .z-cell[data-tone="ink"] {
   --z-peg: var(--z-ink);
 }
-.z-cells[data-look="pegs"] > .z-cell[data-tone="good"] {
+.z-cells:is([data-look="pegs"], :has(> .z-points)) > .z-cell[data-tone="good"] {
   --z-peg: var(--z-good);
 }
-.z-cells[data-look="pegs"] > .z-cell[data-tone="bad"] {
+.z-cells:is([data-look="pegs"], :has(> .z-points)) > .z-cell[data-tone="bad"] {
   --z-peg: var(--z-bad);
 }
-.z-cells[data-look="pegs"] > .z-cell[data-tone="accent"] {
+.z-cells:is([data-look="pegs"], :has(> .z-points)) > .z-cell[data-tone="accent"] {
   --z-peg: var(--z-accent);
 }
-.z-cells[data-look="pegs"] > .z-cell[data-selected] {
+.z-cells:is([data-look="pegs"], :has(> .z-points)) > .z-cell[data-selected] {
   --z-peg: var(--z-hold);
 }
 .z-cells[data-hex][data-look="pegs"] > .z-cell[data-mark="dot"]::before {

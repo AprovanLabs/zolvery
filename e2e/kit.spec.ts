@@ -48,6 +48,8 @@ export default function View({ state, move }) {
     <Grid columns={3} look="tiles" label="Drag" maxCell={60}
       onDrag={(a, b, done) => done && setLine(p.line(a, b) ?? [])}
       cell={(i) => ({ tone: line.includes(i) ? 'good' : undefined, hidden: i === 8, content: <Token shape="square" seat={1} count={i} /> })} />
+    <Grid columns={3} rows={2} points flip look="framed" label="Points" maxCell={60}
+      cell={(i) => ({ hidden: i === 5, tone: i === 0 ? 'good' : undefined, content: i === 0 ? <Token seat={0} /> : undefined })} />
   </Board>;
 }`;
 
@@ -98,6 +100,16 @@ test('cards, hands, tricks, and grid boards work @phone', async ({ page, baseURL
   await page.mouse.move(b.x + 20, b.y + 20, { steps: 5 });
   await page.mouse.up();
   await expect(drag.locator('[data-tone="good"]')).toHaveCount(3);
+
+  // Lines join the centers of neighboring points, also on a turned board.
+  const points = game.getByRole('group', { name: 'Points' });
+  await points.scrollIntoViewIfNeeded();
+  const path = points.locator('.z-points path');
+  expect((await path.getAttribute('d'))!.split('M')).toHaveLength(6);
+  const ink = (await path.boundingBox())!;
+  const mid = (await points.getByRole('img', { name: 'b2' }).boundingBox())!;
+  expect(Math.abs(ink.x + ink.width / 2 - (mid.x + mid.width / 2))).toBeLessThan(2);
+  expect(Math.abs(ink.y + ink.height / 2 - mid.y)).toBeLessThan(2);
   expect(errors).toEqual([]);
 });
 
