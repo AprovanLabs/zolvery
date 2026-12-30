@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Mini Golf</title>
+  <ellipse cx="128" cy="196" rx="104" ry="38" fill="#4cb860"/>
+  <ellipse cx="160" cy="194" rx="26" ry="10" fill="#111" stroke-width="8"/>
+  <path d="M160 194V28" fill="none"/>
+  <path d="M160 30l70 28-70 28z" fill="#4cb860"/>
+  <circle cx="84" cy="190" r="18"/>
+</svg>
