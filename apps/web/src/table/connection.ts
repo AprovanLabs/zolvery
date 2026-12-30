@@ -76,6 +76,13 @@ export function connect(id: string, peer?: string) {
     ws.send('ping');
     beat = setTimeout(later, PONG_MS);
   };
+  /** Tells the server whether this page is in sight. */
+  let away = false;
+  const sight = () => {
+    if (ws?.readyState !== WebSocket.OPEN || away === document.hidden) return;
+    away = document.hidden;
+    ws.send(away ? 'away' : 'back');
+  };
   const rest = () => {
     clearTimeout(beat);
     beat = setTimeout(probe, PING_MS);
@@ -88,6 +95,8 @@ export function connect(id: string, peer?: string) {
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     const s = new WebSocket(url);
     ws = s;
+    away = false;
+    s.onopen = sight;
     beat = setTimeout(later, 10_000);
     s.onmessage = (e) => {
       rest();
@@ -147,6 +156,7 @@ export function connect(id: string, peer?: string) {
   }
 
   const wake = () => {
+    sight();
     if (tries < 0 || document.hidden) return;
     if (state.link === 'live') probe();
     else if (state.link === 'lost') {

@@ -57,6 +57,7 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0051](0051-link-previews.md)                     | Link previews drawn from the spectator's view                         | accepted |
 | [0052](0052-guests-host-tables.md)                | Guests host unhurried tables                                          | accepted |
 | [0053](0053-sharing-through-a-host.md)            | Sharing goes through one host                                         | accepted |
+| [0054](0054-turn-notifications.md)                | Turn notifications belong to a session                                | accepted |
 | [0055](0055-games-fill-the-screen.md)             | Games fill the screen                                                 | accepted |
 | [0056](0056-simpler-hidden-role-views.md)         | One prompt and a private panel in hidden-role views                   | accepted |
 | [0057](0057-favorite-games.md)                    | Private favorites for every player                                    | accepted |

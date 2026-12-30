@@ -1,0 +1,46 @@
+// What other features may add to notifications. See docs/decisions/0054-turn-notifications.md.
+import type { Subscribe } from 'zolvery/platform';
+import { serviceKey } from '../core/app';
+
+/** One notification, whatever carries it. It holds nothing a spectator can't see. */
+export interface Alert {
+  kind: 'joined' | 'invited' | 'started' | 'turn' | 'over' | 'rematch';
+  table: string;
+  title: string;
+  body: string;
+  /** Absolute address of the table. */
+  url: string;
+  /** A newer alert with the same tag replaces this one. */
+  tag: string;
+  /** Turns waiting on the player, at every table. */
+  badge: number;
+  /** Absolute address of a picture of the board. */
+  image?: string;
+  /** Seconds it stays worth delivering. */
+  ttl: number;
+}
+
+/** A device as its transport knows it. */
+export interface Device {
+  endpoint: string;
+  /** Whatever else the transport needs, or an empty string. */
+  keys: string;
+}
+
+/** `gone` drops the device. `retry` tries once more later. */
+export type Delivery = 'sent' | 'gone' | 'retry' | 'failed';
+
+/** One way of reaching devices, such as web push. */
+export interface Transport {
+  /** Checks what a client sent. Throws an `HttpError` to refuse it. */
+  accept(o: Partial<Subscribe>): Device;
+  send(device: Device, alert: Alert): Promise<Delivery>;
+}
+
+export interface Notifications {
+  /** Adds a way of reaching devices under the name clients give as `transport`. */
+  carry(name: string, transport: Transport): void;
+  /** Resolves once nothing is waiting or being delivered. */
+  idle(): Promise<void>;
+}
+export const NOTIFICATIONS = serviceKey<Notifications>('notifications');

@@ -13,6 +13,7 @@ import type {
   Profile,
   SourceFiles,
   Standing,
+  Table,
   VoteEntry,
 } from 'zolvery/platform';
 import type { ManifestBoard, MatchHost, MatchKind, MatchSeat, Settings } from 'zolvery/runtime';
@@ -120,6 +121,14 @@ export interface Slots {
     /** Takes this guest off the table, offered to its host. */
     remove?: () => Promise<unknown>;
   };
+  /**
+   * Shown under the game to a player seated at a table while a match is played.
+   * One that appears only at times can keep room ahead with a hidden child marked
+   * `data-keep`, the height in pixels it adds, so the game keeps its size.
+   */
+  'table.below': { table: Table };
+  /** A control among a table's settings, for a player seated there. */
+  'table.settings': { table: Table };
   /**
    * A section of a player's profile page, such as recent results. One marked
    * `data-cover` replaces all the others.

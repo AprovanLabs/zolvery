@@ -5,6 +5,12 @@ const list = new Intl.ListFormat('en', { type: 'conjunction' });
 export const names = (all: readonly string[]) =>
   list.format(all.length > 3 ? [...all.slice(0, 2), `${all.length - 2} others`] : all);
 
+/** One line of at most `max` characters. */
+export const clip = (s: string, max: number) => {
+  const one = s.replace(/\s+/g, ' ').trim();
+  return one.length > max ? `${one.slice(0, max - 1).trimEnd()}…` : one;
+};
+
 type Played = NonNullable<TableBrief['match']>;
 export const seated = (m: Played, seats: readonly number[]) => seats.map((s) => m.seats[s].name);
 

@@ -1,11 +1,14 @@
 // Entry of /sw.js. The build fills in BUILD.
-import type { Build, FrameStored, Reach, StoreFrame } from './shared';
+import { pathOf, shown, windowFor } from './push';
+import type { Build, FrameStored, Opened, Reach, StoreFrame } from './shared';
 import { createWorker } from './worker';
 
 declare const BUILD: Build;
 
 interface Client {
+  url: string;
   postMessage(m: unknown): void;
+  focus(): Promise<unknown>;
 }
 interface Extendable extends Event {
   waitUntil(p: Promise<unknown>): void;
@@ -16,7 +19,18 @@ const sw = self as unknown as {
   clients: {
     claim(): Promise<void>;
     matchAll(o: { type: 'window'; includeUncontrolled: boolean }): Promise<Client[]>;
+    openWindow(url: string): Promise<unknown>;
   };
+  registration: { showNotification(title: string, o: object): Promise<void> };
+  navigator: { setAppBadge?(n: number): Promise<void> };
+  addEventListener(
+    type: 'push',
+    fn: (e: Extendable & { data: { json(): unknown } | null }) => void,
+  ): void;
+  addEventListener(
+    type: 'notificationclick',
+    fn: (e: Extendable & { notification: { data?: { path?: string }; close(): void } }) => void,
+  ): void;
   addEventListener(type: 'install' | 'activate', fn: (e: Extendable) => void): void;
   addEventListener(
     type: 'fetch',
@@ -68,4 +82,35 @@ sw.addEventListener('message', (e) => {
   const port = e.ports[0];
   if (port && e.data)
     e.waitUntil(worker.answer(e.data, framesOf(port)).then((a) => port.postMessage(a)));
+});
+
+sw.addEventListener('push', (e) => {
+  let raw: unknown = null;
+  try {
+    raw = e.data?.json();
+  } catch {}
+  const n = shown(raw, sw.location.origin);
+  e.waitUntil(
+    Promise.all([
+      sw.registration.showNotification(n.title, n.options),
+      n.count === null ? null : sw.navigator.setAppBadge?.(n.count).catch(() => {}),
+    ]),
+  );
+});
+
+async function open(path: string) {
+  const all = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const { client, move } = windowFor(all, path);
+  if (client) {
+    try {
+      await client.focus();
+      if (move) client.postMessage({ type: 'open', path } satisfies Opened);
+      return;
+    } catch {}
+  }
+  await sw.clients.openWindow(path);
+}
+sw.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(open(pathOf(e.notification.data?.path, sw.location.origin)));
 });

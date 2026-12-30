@@ -30,9 +30,10 @@ function Privacy() {
         <p>
           When you open or join an online table, or join a private game, as a guest, we store the
           name you chose, when you started, which version of our terms of use you accepted, and your
-          tables, matches, private games, reports, feedback, and blocks, as described below. We
-          don't ask for an email. A cookie keeps you signed in as that guest in this browser and can
-          last up to {GUEST_MAX_DAYS} days. Other players see your name marked as a guest.
+          tables, matches, private games, notification settings, reports, feedback, and blocks, as
+          described below. We don't ask for an email. A cookie keeps you signed in as that guest in
+          this browser and can last up to {GUEST_MAX_DAYS} days. Other players see your name marked
+          as a guest.
         </p>
         <p>
           We delete your guest name and data the same way we delete an account after {GUEST_DAYS}{' '}
@@ -43,11 +44,12 @@ function Privacy() {
         </p>
         <p>
           If you create an account as a guest, it takes over your name, your seats and tables, your
-          private games, your results, and any reports, feedback, and blocks. If you sign in to an
-          account you already have, we move your casual results, the seats and tables that account
-          can take, the private games you joined, and the reports and feedback you sent there. We
-          skip games that account also played in, move nothing when either one is hidden, and delete
-          the rest, including your guest blocks.
+          private games, your results, your notification settings, and any reports, feedback, and
+          blocks. If you sign in to an account you already have, we move your casual results, the
+          seats and tables that account can take, the private games you joined, your notification
+          settings, and the reports and feedback you sent there. We skip games that account also
+          played in, move nothing when either one is hidden, and delete the rest, including your
+          guest blocks.
         </p>
 
         <h3>Your account</h3>
@@ -124,6 +126,27 @@ function Privacy() {
           invitation shows your display name and the game. It expires after two hours, or seven days
           at a table set to Take your time, and is deleted with the table. Blocking someone stops
           invitations both ways.
+        </p>
+
+        <h3>Notifications</h3>
+        <p>
+          Notifications are off until you turn them on. When you do, we store an address and keys
+          from your browser that let us send notifications to that device, linked to your sign-in
+          there and to when you turned them on. We use them only to tell you about invitations and
+          about what happens at tables set to Take your time, such as when it's your turn.
+        </p>
+        <p>
+          A notification can include the game's name, players' names, the result, a link to the
+          table, and a picture of the board as spectators see it. It travels encrypted through the
+          push service of your browser's maker, such as Google, Apple, Mozilla, or Microsoft. That
+          service can't read it, though it sees when we send one to your device. Anyone who can see
+          your screen may read it. To show the picture, your device fetches it from our server.
+        </p>
+        <p>
+          Turn notifications off with the Turn notifications switch on your{' '}
+          <Link to="/account">account page</Link> or at a table. We delete the address and keys when
+          you do, when you sign out, within about an hour after your sign-in expires, when the push
+          service stops accepting them, or when your account or guest data is deleted.
         </p>
 
         <h3>Statistics for makers</h3>
@@ -245,22 +268,23 @@ function Privacy() {
         <h3>On your device</h3>
         <p>
           Your browser remembers recently played games, favorites you marked without an account,
-          your game settings, suggestions you dismissed, and whether you dismissed an offer to
-          create an account. It uses your favorites, recent games, and dismissed suggestions to
-          suggest games to you. Recent games and dismissed suggestions aren't sent to us. It also
-          stores copies of games so you can play offline. Manage those in{' '}
-          <Link to="/offline">Offline games</Link>, or clear this site's data in your browser.
-          Zolvery uses no advertising or third-party tracking.
+          your game settings, suggestions you dismissed, whether you turned on notifications, and
+          whether you dismissed an offer to create an account or turn them on. It uses your
+          favorites, recent games, and dismissed suggestions to suggest games to you. Recent games
+          and dismissed suggestions aren't sent to us. It also stores copies of games so you can
+          play offline. Manage those in <Link to="/offline">Offline games</Link>, or clear this
+          site's data in your browser. Zolvery uses no advertising or third-party tracking.
         </p>
 
         <h3>Deleting your account</h3>
         <p>
           Open <Link to="/account">your account</Link>, sign in if asked, and choose Delete account.
           This permanently removes your profile, email, matches, results, votes, ratings, favorites,
-          the record of games you played, reports, feedback, blocks, access to private games, and
-          the games you made with their reviews. A few things remain without your name: results of
-          matches you shared with other players, games others remixed from yours, anonymous
-          statistics and AI costs, and the web addresses of deleted games, which are never reused.
+          the record of games you played, notification settings, reports, feedback, blocks, access
+          to private games, and the games you made with their reviews. A few things remain without
+          your name: results of matches you shared with other players, games others remixed from
+          yours, anonymous statistics and AI costs, and the web addresses of deleted games, which
+          are never reused.
         </p>
         <p>
           If Amazon Cognito doesn't respond while you delete your account, your email stays there

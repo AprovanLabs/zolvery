@@ -50,7 +50,14 @@ export type Ask =
   | { type: 'sync'; held?: string[] };
 
 export type Answer =
-  | { ok: true; build: string; games: SavedGame[]; frameOrigin: string | null }
+  | {
+      ok: true;
+      build: string;
+      games: SavedGame[];
+      frameOrigin: string | null;
+      /** Set by workers that show notifications. */
+      push?: true;
+    }
   | { ok: false; error: string };
 
 /**
@@ -62,6 +69,12 @@ export interface StoreFrame {
 }
 /** The page's reply. `error` is a `FrameCacheErrorCode`. */
 export type FrameStored = { bytes: number } | { error: string };
+
+/** Sent by the worker when the player taps a notification. */
+export interface Opened {
+  type: 'open';
+  path: string;
+}
 
 /** Sent by the worker when it starts or stops answering from this device. */
 export interface Reach {

@@ -1,0 +1,453 @@
+// Tells players who are away what happened at their tables.
+import {
+  can,
+  type HoldNotifications,
+  type NotificationState,
+  notificationTag,
+  type SentNotifications,
+  type Subscribe,
+  tablePath,
+  turnPath,
+} from 'zolvery/platform';
+import { BLOCKS, defineFeature, PLAYERS, SESSIONS } from '../core/app';
+import { BUDGET } from '../core/config';
+import { type Ctx, HttpError } from '../core/http';
+import { limiter } from '../core/limit';
+import { body } from '../matches/shared';
+import { PREVIEWS } from '../previews';
+import { contact } from '../privacy';
+import { TABLES, type TableEvent } from '../tables/events';
+import { type News, newsOf, wordsFor } from './alerts';
+import { type Alert, type Delivery, type Device, NOTIFICATIONS, type Transport } from './service';
+import { newSigner, type Signer, signer, webPush } from './webpush';
+
+export { NOTIFICATIONS, type Transport } from './service';
+
+interface Row extends Device {
+  session: string;
+  player: string;
+  transport: string;
+  failures: number;
+}
+
+const DAY_S = 86_400;
+const small = { bodyBytes: 4096 };
+
+/** Where push services can reach the operator. Apple refuses addresses on this machine. */
+function subject(origin: string, raw?: string) {
+  const c = contact(raw);
+  if (c) return c.href;
+  return origin.startsWith('https://') ? origin : 'mailto:zolvery@example.com';
+}
+
+const allows = (hit: (k: string) => void, k: string) => {
+  try {
+    hit(k);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Remembers values for a while, dropping the oldest past `max`. */
+function briefly<T>(max: number) {
+  const held = new Map<string, { v: T; until: number }>();
+  return {
+    get(k: string): T | undefined {
+      const h = held.get(k);
+      return h && h.until > Date.now() ? h.v : undefined;
+    },
+    set(k: string, v: T, ms: number) {
+      held.delete(k);
+      held.set(k, { v, until: Date.now() + ms });
+      for (const [old, h] of held) {
+        if (h.until > Date.now() && held.size <= max) break;
+        held.delete(old);
+      }
+    },
+    drop: (k: string) => void held.delete(k),
+  };
+}
+
+/** Builds the feature. Tests replace web push. */
+export function notificationsFeature(web?: Transport) {
+  return defineFeature({
+    name: 'notifications',
+    after: ['auth', 'tables'],
+    migrations: [
+      `CREATE TABLE push_devices (
+         session TEXT PRIMARY KEY,
+         player TEXT NOT NULL,
+         transport TEXT NOT NULL,
+         endpoint TEXT NOT NULL,
+         keys TEXT NOT NULL,
+         created INTEGER NOT NULL,
+         failures INTEGER NOT NULL DEFAULT 0,
+         UNIQUE (transport, endpoint)
+       );
+       CREATE INDEX push_devices_player ON push_devices(player, created);
+       CREATE TABLE push_keys (id INTEGER PRIMARY KEY CHECK (id = 1), jwk TEXT NOT NULL);`,
+    ],
+    setup(app) {
+      const { store } = app;
+      const { origin } = app.config;
+      const L = BUDGET.notifications;
+      const players = app.services.get(PLAYERS);
+      const sessions = app.services.get(SESSIONS);
+      const tables = app.services.get(TABLES);
+      const sub = subject(origin, app.config.env.PRIVACY_CONTACT);
+
+      // The signing key is made once and kept, since changing it strands every browser.
+      let made: Signer | undefined;
+      const keys = () => {
+        if (made) return made;
+        let jwk = store.get<{ jwk: string }>('SELECT jwk FROM push_keys')?.jwk;
+        if (!jwk) {
+          jwk = newSigner();
+          store.run('INSERT INTO push_keys VALUES (1, ?)', jwk);
+        }
+        made = signer(jwk, sub);
+        return made;
+      };
+      const transports = new Map<string, Transport>([
+        ['web', web ?? webPush({ signer: keys, origin })],
+      ]);
+
+      const forget = (session: string) =>
+        void store.run('DELETE FROM push_devices WHERE session = ?', session);
+      const forgetAll = (player: string) =>
+        void store.run('DELETE FROM push_devices WHERE player = ?', player);
+      const trim = (player: string) =>
+        store.run(
+          `DELETE FROM push_devices WHERE session IN
+             (SELECT session FROM push_devices WHERE player = ? ORDER BY created DESC, rowid DESC LIMIT -1 OFFSET ?)`,
+          player,
+          L.perPlayer,
+        );
+      const live = (r: Row) => {
+        if (sessions.player(r.session) === r.player) return true;
+        forget(r.session);
+        return false;
+      };
+      const devices = (player: string) =>
+        store.all<Row>('SELECT * FROM push_devices WHERE player = ?', player).filter(live);
+      const sweep = () => {
+        for (const r of store.all<Row>('SELECT session, player FROM push_devices')) live(r);
+      };
+
+      players.onDelete(forgetAll);
+      players.onHide((id, hidden) => {
+        if (hidden) forgetAll(id);
+      });
+      sessions.onEnd(forget);
+      sessions.onReplace((from, to, player) => {
+        store.run(
+          'UPDATE push_devices SET session = ?, player = ? WHERE session = ?',
+          to,
+          player,
+          from,
+        );
+        trim(player);
+      });
+      app.onStart(sweep);
+      app.every(3600_000, sweep);
+
+      // Delivering.
+
+      const perPlayer = limiter(L.perPlayerHour, 3600_000);
+      const overall = limiter(L.perMinute, 60_000);
+      const waiting = new Map<string, { news: News; timer: NodeJS.Timeout }>();
+      const holds = briefly<true>(L.holds);
+      /** Confirmations that came before the news they cover. Null covers everyone. */
+      const told = briefly<Set<string> | null>(L.holds);
+      const queue: (() => Promise<void>)[] = [];
+      const retries = new Set<NodeJS.Timeout>();
+      let busy = 0;
+      let closed = false;
+      let idlers: (() => void)[] = [];
+
+      const settle = () => {
+        if (waiting.size || queue.length || busy || retries.size) return;
+        for (const fn of idlers) fn();
+        idlers = [];
+      };
+      const pump = () => {
+        while (busy < L.inFlight && queue.length) {
+          const job = queue.shift()!;
+          busy++;
+          job()
+            .catch((e) => console.error(e))
+            .finally(() => {
+              busy--;
+              pump();
+            });
+        }
+        settle();
+      };
+      const enqueue = (job: () => Promise<void>) => {
+        if (closed || queue.length >= L.waiting) return;
+        queue.push(job);
+        pump();
+      };
+
+      async function deliver(r: Row, alert: Alert, again = false) {
+        const via = transports.get(r.transport);
+        if (!via) return;
+        let out: Delivery;
+        try {
+          out = await via.send(r, alert);
+        } catch {
+          out = 'retry';
+        }
+        if (
+          closed ||
+          !store.get(
+            'SELECT 1 FROM push_devices WHERE session = ? AND endpoint = ?',
+            r.session,
+            r.endpoint,
+          )
+        )
+          return;
+        if (out === 'sent') {
+          if (r.failures || again)
+            store.run('UPDATE push_devices SET failures = 0 WHERE session = ?', r.session);
+        } else if (out === 'gone') forget(r.session);
+        else if (out === 'retry' && !again) {
+          if (retries.size >= L.waiting) return;
+          const timer = setTimeout(() => {
+            retries.delete(timer);
+            enqueue(async () => {
+              if (live(r) && !tables.here(alert.table, r.player)) await deliver(r, alert, true);
+            });
+            settle();
+          }, L.retryMs).unref();
+          retries.add(timer);
+        } else {
+          store.run('UPDATE push_devices SET failures = failures + 1 WHERE session = ?', r.session);
+          store.run(
+            'DELETE FROM push_devices WHERE session = ? AND failures >= ?',
+            r.session,
+            L.failures,
+          );
+        }
+      }
+
+      async function send(n: News) {
+        if (tables.here(n.table, n.to)) return;
+        const actor = players.get(n.to);
+        if (!actor || !can(actor, 'account.notify')) return;
+        if (n.by && app.services.find(BLOCKS)?.apart(n.to, n.by)) return;
+        const to = devices(n.to);
+        if (!to.length) return;
+        const t = await tables.brief(actor, n.table);
+        const words = t && wordsFor(n, t);
+        if (!t || !words || closed) return;
+        if (!allows(perPlayer, n.to) || !allows(overall, 'all')) return;
+        const path = t.match ? turnPath(t.id, t.match.id, t.match.seq) : tablePath(t.id);
+        const url = origin + path;
+        const alert: Alert = {
+          kind: n.kind,
+          table: t.id,
+          ...words,
+          url,
+          tag: notificationTag(t.id),
+          badge: tables.list(actor).filter((s) => s.myTurn).length,
+          ttl: t.pace === 'unhurried' ? DAY_S : 1800,
+        };
+        if (t.match) {
+          // The same picture a link preview shows, drawn from the spectator's view.
+          const p = await app.services
+            .find(PREVIEWS)
+            ?.of(new URL(url))
+            .catch(() => null);
+          if (p?.kind === 'table' && new URL(p.image.url).pathname.startsWith('/preview/table/'))
+            alert.image = p.image.url;
+        }
+        if (closed || tables.here(t.id, n.to)) return;
+        await Promise.all(to.map((r) => deliver(r, alert)));
+      }
+
+      const pair = (table: string, who: string) => `${table} ${who}`;
+      const cancel = (k: string) => {
+        clearTimeout(waiting.get(k)?.timer);
+        waiting.delete(k);
+      };
+      const later = (k: string, news: News, ms: number) => {
+        cancel(k);
+        const timer = setTimeout(() => {
+          waiting.delete(k);
+          enqueue(() => send(news));
+          settle();
+        }, ms).unref();
+        waiting.set(k, { news, timer });
+      };
+
+      function hear(e: TableEvent) {
+        if (closed) return;
+        for (const n of newsOf(e)) {
+          if (!store.get('SELECT 1 FROM push_devices WHERE player = ? LIMIT 1', n.to)) continue;
+          const k = pair(n.table, n.to);
+          const cause = n.by ? pair(n.table, n.by) : '';
+          const covered = cause ? told.get(cause) : undefined;
+          if (covered === null || covered?.has(n.to)) {
+            cancel(k);
+            continue;
+          }
+          if (!waiting.has(k) && waiting.size >= L.waiting) continue;
+          later(k, n, cause && holds.get(cause) ? L.holdMs : L.waitMs);
+        }
+      }
+      const stop = tables.on(hear);
+      app.onClose(() => {
+        closed = true;
+        stop();
+        for (const k of [...waiting.keys()]) cancel(k);
+        for (const timer of retries) clearTimeout(timer);
+        retries.clear();
+        queue.length = 0;
+        settle();
+      });
+      app.services.provide(NOTIFICATIONS, {
+        carry(name, transport) {
+          if (transports.has(name)) throw new Error(`Transport ${name} exists`);
+          transports.set(name, transport);
+        },
+        idle: () =>
+          new Promise((done) => {
+            idlers.push(done);
+            settle();
+          }),
+      });
+
+      // Choosing.
+
+      const changes = limiter(L.changesPerMinute, 60_000);
+      const adds = app.clientLimit(L.perClientHour, 3600_000);
+      const mine = (ctx: Ctx) => {
+        ctx.require('account.notify');
+        const session = sessions.of(ctx.req);
+        if (!session) throw new HttpError(401, 'Sign in first');
+        return session;
+      };
+      const state = (session: string): NotificationState => ({
+        key: keys().publicKey,
+        on: !!store.get('SELECT 1 FROM push_devices WHERE session = ?', session),
+        transports: [...transports.keys()],
+      });
+
+      app.route('GET /api/notifications', (ctx) => state(mine(ctx)));
+      app.route(
+        'POST /api/notifications',
+        async (ctx) => {
+          const session = mine(ctx);
+          const me = ctx.actor.id!;
+          changes(me);
+          const o = body<Subscribe>(await ctx.body());
+          const name = o.transport ?? 'web';
+          const via = typeof name === 'string' ? transports.get(name) : undefined;
+          if (!via) throw new HttpError(400, "That kind of notification isn't available");
+          const d = via.accept(o);
+          if (sessions.player(session) !== me) throw new HttpError(401, 'Sign in first');
+          const count = () => store.get<{ n: number }>('SELECT count(*) AS n FROM push_devices')!.n;
+          const most = ctx.actor.guest ? L.guestsBelow : L.total;
+          const known = store.get<Row>(
+            'SELECT * FROM push_devices WHERE transport = ? AND endpoint = ?',
+            name,
+            d.endpoint,
+          );
+          if (known?.session !== session) {
+            adds(ctx.req);
+            if (count() >= most) sweep();
+            if (count() >= most)
+              throw new HttpError(
+                503,
+                "Notifications can't be turned on right now. Try again later.",
+              );
+          }
+          store.tx(() => {
+            // A device belongs to whoever turned notifications on there last.
+            store.run(
+              'DELETE FROM push_devices WHERE session = ? OR (transport = ? AND endpoint = ?)',
+              session,
+              name,
+              d.endpoint,
+            );
+            store.run(
+              'INSERT INTO push_devices (session, player, transport, endpoint, keys, created) VALUES (?, ?, ?, ?, ?, ?)',
+              session,
+              me,
+              name,
+              d.endpoint,
+              d.keys,
+              Date.now(),
+            );
+            trim(me);
+          });
+          return state(session);
+        },
+        small,
+      );
+      app.route(
+        'POST /api/notifications/off',
+        async (ctx): Promise<NotificationState> => {
+          ctx.require('account.edit', { ownerId: ctx.actor.id });
+          const session = sessions.of(ctx.req);
+          if (!session) throw new HttpError(401, 'Sign in first');
+          changes(ctx.actor.id!);
+          await ctx.body();
+          forget(session);
+          return state(session);
+        },
+        small,
+      );
+
+      /** The caller's place at the table named in a request. */
+      async function at(ctx: Ctx) {
+        mine(ctx);
+        const me = ctx.actor.id!;
+        changes(me);
+        const o = body<SentNotifications & HoldNotifications>(await ctx.body());
+        const t = typeof o.table === 'string' ? await tables.brief(ctx.actor, o.table) : null;
+        if (!t?.players.some((p) => p.id === me)) throw new HttpError(404, 'Not found');
+        const caused = [...waiting].filter(([, w]) => w.news.table === t.id && w.news.by === me);
+        return { o, cause: pair(t.id, me), caused };
+      }
+      app.route(
+        'POST /api/notifications/hold',
+        async (ctx) => {
+          const { cause, caused } = await at(ctx);
+          told.drop(cause);
+          holds.set(cause, true, L.holdMs);
+          for (const [k, w] of caused) later(k, w.news, L.holdMs);
+          return { ok: true };
+        },
+        small,
+      );
+      app.route(
+        'POST /api/notifications/sent',
+        async (ctx) => {
+          const { o, cause, caused } = await at(ctx);
+          if (
+            o.players !== undefined &&
+            !(Array.isArray(o.players) && o.players.every((p) => typeof p === 'string'))
+          )
+            throw new HttpError(400, 'List the players who heard');
+          const only = o.players ? new Set(o.players) : null;
+          const held = holds.get(cause);
+          holds.drop(cause);
+          for (const [k, w] of caused) {
+            if (!only || only.has(w.news.to)) cancel(k);
+            else later(k, w.news, L.waitMs);
+          }
+          // News of a move can trail behind its confirmation.
+          if (held && !caused.length) told.set(cause, only, 2000);
+          settle();
+          return { ok: true };
+        },
+        small,
+      );
+    },
+  });
+}
+
+export default notificationsFeature();

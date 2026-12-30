@@ -35,6 +35,7 @@ import {
   usePwa,
 } from './client';
 import { isFrame, LIMITS, type SavedGame } from './shared';
+import { InstallSteps } from './steps';
 import './pwa.css';
 
 const LIBRARY_PATH = '/offline';
@@ -137,11 +138,7 @@ function InstallAction() {
       <Button onClick={() => (how === 'ios' ? setHelp(true) : void install())}>Install</Button>
       {help && (
         <Dialog title="Install Zolvery" onClose={() => setHelp(false)}>
-          <ol className="pwa-steps">
-            <li>Tap the Share button in your browser.</li>
-            <li>Choose Add to Home Screen.</li>
-            <li>Tap Add.</li>
-          </ol>
+          <InstallSteps />
         </Dialog>
       )}
     </>

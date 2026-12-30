@@ -162,8 +162,12 @@ export default defineFeature({
       }
       let stop: (() => void) | undefined;
       const socket = acceptSocket(req, raw, head, {
-        // Clients check that a quiet connection is still alive.
-        message: (m) => m === 'ping' && socket?.send('pong'),
+        message: (m) => {
+          // Clients check that a quiet connection is still alive.
+          if (m === 'ping') socket?.send('pong');
+          // And say when their page leaves sight or returns.
+          else if (socket && (m === 'away' || m === 'back')) tables.look(id, socket, m === 'back');
+        },
         closed: () => stop?.(),
       });
       const valid = actor.id ? async () => (await app.identify(req)).id === actor.id : undefined;

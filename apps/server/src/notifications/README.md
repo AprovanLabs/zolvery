@@ -1,0 +1,24 @@
+# Turn notifications
+
+Players who turn notifications on hear about their tables while away. See [decision 0054](../../../../docs/decisions/0054-turn-notifications.md).
+
+- At unhurried tables: someone joined, a match started, it's your turn, the match ended, someone wants a rematch. At any table: an invitation.
+- News waits three seconds, so that several events become one notification. It is then checked against the table as the recipient may see it, and dropped when it no longer holds or the recipient has the table in sight.
+- Words come only from a `TableBrief`. The picture is the board that [link previews](../previews/README.md) draw. A newer notification about a table replaces the older one, and the badge counts the turns waiting.
+- One device per session. Signing out, expiry, hiding, and deletion remove it. A guest's device follows them into an account.
+- `BUDGET.notifications` holds the limits. Waiting news lives in memory, so a restart drops a few seconds of it.
+
+## API
+
+Types are in `packages/kit/src/platform/notifications.ts`.
+
+- `GET /api/notifications`, `POST /api/notifications`, and `POST /api/notifications/off`.
+- `POST /api/notifications/hold` before moving inside a chat app delays news of the caller's actions at that table for 15 seconds. `POST /api/notifications/sent` drops it once the chat app has passed it along, for everyone or only for `players`.
+
+## Web push
+
+`webpush.ts` implements RFC 8030, 8291, and 8292 with `node:crypto`. It posts only to known push services. The signing key is created on first use and kept in the database; losing it turns notifications off for every browser. Messages use the declarative format, with `app_badge` both at the top level and inside `notification` for older Safari.
+
+## Other transports
+
+List `notifications` in `after` and call `NOTIFICATIONS.carry(name, transport)`. Clients then subscribe with that `transport`. On the web side, a native host replaces `alerts` through `setHost` in `apps/web/src/app/host.ts`.

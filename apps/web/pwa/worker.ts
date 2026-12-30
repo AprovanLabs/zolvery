@@ -223,7 +223,10 @@ export function createWorker(env: Env) {
         if (ask.type === 'remove') games = await library.remove(String(ask.slug));
         if (ask.type === 'sync')
           games = await library.sync(frames, Array.isArray(ask.held) ? ask.held : undefined);
-        return { ok: true, build: build.id, games, frameOrigin: await library.frameOrigin() };
+        const frameOrigin = await library.frameOrigin();
+        if (ask.type === 'build')
+          return { ok: true, build: build.id, games, frameOrigin, push: true };
+        return { ok: true, build: build.id, games, frameOrigin };
       } catch (e) {
         return {
           ok: false,

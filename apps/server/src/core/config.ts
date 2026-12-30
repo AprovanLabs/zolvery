@@ -230,6 +230,32 @@ export const BUDGET = {
     perMinute: 120,
     perClientMinute: 30,
   },
+  notifications: {
+    /** Devices that get notifications, in all and for one player. A player's oldest go first. */
+    total: 20_000,
+    perPlayer: 5,
+    /** Past this many devices, guests can't add more. */
+    guestsBelow: 16_000,
+    /** Changes a minute by one player, and new devices an hour from one client address. */
+    changesPerMinute: 60,
+    perClientHour: 30,
+    /** Notifications an hour for one player, and a minute in all. */
+    perPlayerHour: 60,
+    perMinute: 600,
+    /** Notifications waiting to go out, and being delivered at once. */
+    waiting: 1000,
+    inFlight: 8,
+    /** How long one waits, so that news arriving together goes out once. */
+    waitMs: 3000,
+    /** How long a chat app may hold one back. */
+    holdMs: 15_000,
+    /** Holds and confirmations remembered. */
+    holds: 2000,
+    sendMs: 8000,
+    retryMs: 20_000,
+    /** Failed deliveries in a row before a device is dropped. */
+    failures: 20,
+  },
   /** Generated daily content. One day of one game is made at a time. */
   generate: {
     /** How often the schedule looks for days to fill. */

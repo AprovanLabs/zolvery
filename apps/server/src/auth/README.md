@@ -32,6 +32,7 @@ Deleting an account takes a fresh sign-in. The server removes the account and th
 
 - Guests expire after `GUEST_DAYS` (7). Each move calls `GUEST_PLAYERS.played()`, which moves that to `GUEST_ACTIVE_DAYS` (30) later, at most `GUEST_MAX_DAYS` (90) after the guest began. The cookie lasts the full 90 days and the server enforces the real end. Expired guests are deleted through the usual `onDelete` hooks. `POST /api/account/delete` deletes one at once.
 - Signing in as a guest turns them into a new account with the same id. For an existing account, `GUEST_PLAYERS.onMerge(hook)` moves what that account keeps before the guest is deleted.
+- `SESSIONS` names the session behind a request, for features that keep something per device. `onEnd` hears sign-outs and `onReplace` hears a guest's session give way to an account's.
 - `names.ts` screens every new display name for offensive words, links, and phone numbers.
 - `BUDGET.guests` in `core/config.ts` holds the limits.
 - In tests, `signInFrom()` in `auth/testing.ts` signs in from a guest's cookie. `apps/web/src/guest` holds the join form, the guest menu, and the offer after a game.

@@ -73,6 +73,7 @@ export type Action =
   | 'ai.use'
   | 'ai.report'
   | 'account.edit'
+  | 'account.notify'
   | 'account.rename'
   | 'invite.accept'
   | 'moderate';
@@ -136,6 +137,8 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   // Only the maker who received a suggestion can report it.
   'ai.report': (a, r) => active(a) && owns(a, r),
   'account.edit': owns,
+  // Hearing about one's turns while away.
+  'account.notify': active,
   'account.rename': (a, r) => owns(a, r) && !a.hidden,
   'invite.accept': (a) => active(a) && !a.maker,
   moderate: (a) => signedIn(a) && a.moderator,
@@ -168,6 +171,7 @@ export const GUESTS: readonly Action[] = [
   'table.join',
   'table.leave',
   'account.edit',
+  'account.notify',
 ];
 
 export const isScope = (s: unknown): s is Scope =>

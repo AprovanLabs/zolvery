@@ -16,7 +16,7 @@ KEYSTORE_FILE=/path/release.jks KEYSTORE_PASSWORD=... KEY_ALIAS=... KEY_PASSWORD
   ./gradlew bundleRelease                        # app/build/outputs/bundle/release/app-release.aab
 ```
 
-`twa-manifest.json` holds the package, host (`zolvery.com`), and version. A debug build can open another host for testing when `ANDROID_HOST` is set. Raise `appVersionCode` and `appVersionName` there for each store upload, or pass them to the workflow. Don't run `bubblewrap update` here: it would overwrite the signing and version settings in `app/build.gradle`.
+`twa-manifest.json` holds the package, host (`zolvery.com`), version, and whether notifications are delegated. A debug build can open another host for testing when `ANDROID_HOST` is set. Raise `appVersionCode` and `appVersionName` there for each store upload, or pass them to the workflow. Don't run `bubblewrap update` here: it would overwrite the signing and version settings in `app/build.gradle`.
 
 ## Signing
 
@@ -48,6 +48,10 @@ Chrome hides its address bar only when `https://zolvery.com/.well-known/assetlin
 Keep debug keys off `zolvery.com`. A debug build there opens with a browser bar.
 
 The file must be served over HTTPS without redirects or sign-in. Without it the app still works, with a browser bar.
+
+## Notifications
+
+`enableNotifications` in `twa-manifest.json` has the app show the site's [turn notifications](../server/src/notifications/README.md) under Zolvery's name and icon. Android asks for permission only when a player turns them on. This needs the asset links above, and a new build of the app for players who installed an earlier one.
 
 ## Before a store listing
 

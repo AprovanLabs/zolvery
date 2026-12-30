@@ -14,7 +14,7 @@ import {
   type Profile,
   TERMS_VERSION,
 } from 'zolvery/platform';
-import type { Guests, Players } from '../core/app';
+import type { Guests, Players, Sessions } from '../core/app';
 import type { Identity } from '../core/auth';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
@@ -137,6 +137,8 @@ export function createPlayers(
   const hooks: Parameters<Players['onDelete']>[0][] = [];
   const mergers: Parameters<Guests['onMerge']>[0][] = [];
   const hiders: Parameters<Players['onHide']>[0][] = [];
+  const enders: Parameters<Sessions['onEnd']>[0][] = [];
+  const replacers: Parameters<Sessions['onReplace']>[0][] = [];
   const first = moderatorEmail?.trim().toLowerCase();
 
   const row = (id: string) => db.get<PlayerRow>('SELECT * FROM players WHERE id = ?', id);
@@ -376,6 +378,9 @@ export function createPlayers(
         const now = Date.now();
         const email = who.email.trim().toLowerCase();
         const guest = liveGuest(guestId);
+        const held = guest
+          ? db.all<{ hash: string }>('SELECT hash FROM sessions WHERE player = ?', guest.id)
+          : [];
         let id = bySubject(who.subject);
         if (id) {
           db.run('UPDATE players SET email = ? WHERE id = ?', email, id);
@@ -424,6 +429,8 @@ export function createPlayers(
           id,
           BUDGET.auth.sessionsPerPlayer,
         );
+        if (guest && !guest.hidden && !row(id)!.hidden)
+          for (const old of held) for (const hook of replacers) hook(old.hash, hash(t), id);
         return { player: row(id)!, token: t };
       });
       runAfter(after);
@@ -439,8 +446,23 @@ export function createPlayers(
       );
     },
     signOut(t: string | undefined) {
-      if (isToken(t)) db.run('DELETE FROM sessions WHERE hash = ?', hash(t));
+      if (!isToken(t)) return;
+      const id = hash(t);
+      db.tx(() => {
+        if (db.run('DELETE FROM sessions WHERE hash = ?', id).changes)
+          for (const hook of enders) hook(id);
+      });
     },
+    sessions: {
+      player: (id) =>
+        db.get<{ player: string }>(
+          'SELECT player FROM sessions WHERE hash = ? AND expires > ?',
+          id,
+          Date.now(),
+        )?.player ?? null,
+      onEnd: (hook) => void enders.push(hook),
+      onReplace: (hook) => void replacers.push(hook),
+    } satisfies Omit<Sessions, 'of'>,
 
     acceptTerms(id: string, version: unknown) {
       checkTerms(version);

@@ -144,6 +144,8 @@ interface Watcher {
   since: number;
   /** Whether the session that opened the socket still stands. */
   valid?: () => boolean | Promise<boolean>;
+  /** True while the page is out of sight. */
+  away?: boolean;
   /** Set when this device can connect to others directly. */
   peer?: Endpoint;
 }
@@ -1259,6 +1261,11 @@ export function createTables(app: App, now = () => Date.now()) {
       };
     },
 
+    /** Notes whether the page behind a socket is in sight. */
+    look(id: string, socket: LiveSocket, sees: boolean) {
+      for (const w of rooms.get(id)?.watchers ?? []) if (w.socket === socket) w.away = !sees;
+    },
+
     forget(player: string) {
       const ids = idsOf(player);
       for (const id of ids) drop(id, player);
@@ -1306,7 +1313,8 @@ export function createTables(app: App, now = () => Date.now()) {
       listeners.add(fn);
       return () => void listeners.delete(fn);
     },
-    here: (id, player) => [...(rooms.get(id)?.watchers ?? [])].some((w) => w.actor.id === player),
+    here: (id, player) =>
+      [...(rooms.get(id)?.watchers ?? [])].some((w) => w.actor.id === player && !w.away),
     list: tables.list,
     open: (actor, o: Partial<OpenTable>) =>
       tables.open(actor, o.game, o.settings, o.casual, o.direct, o.pace),

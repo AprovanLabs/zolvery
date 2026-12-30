@@ -26,7 +26,7 @@ A table is a private room, reached by link, where players play a series of match
 
 ## Other features
 
-List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, and `rematch`. `here` says whether a player has the table open. `words.ts` puts a brief into words.
+List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, and `rematch`. `here` says whether a player has the table in sight. `words.ts` puts a brief into words.
 
 ## Direct play
 
@@ -78,7 +78,7 @@ Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 - `GET /api/tables/:id/brief` says where a table stands without its game state.
 - `GET /api/tables/:id` and `POST /api/tables/:id/<action>` for `join`, `leave`, `settings`, `setup`, `invite`, `start`, `rematch`, `forfeit`, `claim`, and `remove`.
 - `POST /api/tables/:id/peer/<action>` for `claim`, `signal`, `commit`, `answer`, and `drop`.
-- WebSocket `/api/live?table=<id>` sends the whole `Table` on connect and after every change. Devices that gave a `peer` also receive `{ peer: PeerEvent }`. Clients send `ping` and get `pong`. `rev` orders copies. Close codes are `TABLE_GONE`, `TABLE_BARRED`, `GAME_GONE`, and `TABLE_ELSEWHERE`.
+- WebSocket `/api/live?table=<id>` sends the whole `Table` on connect and after every change. Devices that gave a `peer` also receive `{ peer: PeerEvent }`. Clients send `ping` and get `pong`, and `away` or `back` when their page leaves sight or returns. `rev` orders copies. Close codes are `TABLE_GONE`, `TABLE_BARRED`, `GAME_GONE`, and `TABLE_ELSEWHERE`.
 
 ## Limits
 
@@ -91,3 +91,5 @@ Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 `apps/web/src/table` adds the Multiplayer choice to a game's setup screen (`/play/:slug?mode=online`), the page `/table/:id`, and lists of your invitations and tables on the home page. `direct.ts` wraps `liveHost` with direct play, and `polled.ts` checks for invitations and your tables every 20 seconds and whenever the page comes back into view. The choice is a `LobbySource`, which shows its own content on the setup screen. The `setup.waiting` slot lists invitations and tables for that game. The `table.player` slot adds a control beside each other player, with `remove` when the viewer hosts that guest.
 
 `handoff.ts` decides when a player waiting on others is offered **Send your move**, which shares a per-turn link (`turnPath`). `Table.mover` is the seat of the last person to move. All sharing goes through `apps/web/src/app/host.ts`. See [decision 0053](../../../../docs/decisions/0053-sharing-through-a-host.md).
+
+The `table.below` and `table.settings` slots let other features add to a seated player's view, as [notifications](../notifications/README.md) do.
