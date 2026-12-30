@@ -125,7 +125,7 @@ test('plays saved games offline without keeping private data @phone', async ({ p
   await expect(page.getByText("You're offline")).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Saved on this device' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Account|Sign in/ })).toHaveCount(0);
-  await page.getByRole('link', { name: /Tic Tac Toe/ }).click();
+  await page.locator('a[href="/play/tic-tac-toe"]', { hasText: 'Tic Tac Toe' }).click();
   await expect(page.getByText('Offline practice')).toBeVisible();
   await cell(page).click();
   await expect(cell(page)).toHaveAccessibleName(/X$/);
@@ -143,7 +143,7 @@ test('plays saved games offline without keeping private data @phone', async ({ p
 test('explains what is missing offline @phone', async ({ page, context }) => {
   await page.goto(s.url);
   await controlled(page);
-  await page.getByRole('link', { name: 'Offline games' }).click();
+  await page.getByRole('link', { name: 'Offline games', exact: true }).click();
   await expect(page.getByText('No games saved yet')).toBeVisible();
   s.reach(false);
   await context.setOffline(true);
@@ -163,7 +163,7 @@ test('saves and removes a game @phone', async ({ page, isMobile }) => {
   await expect(page.getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true');
   await page.goto(`${s.url}/offline`);
   await expect(page.getByRole('heading', { name: /Saved/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Remove Tic Tac Toe' }).click();
+  await page.getByRole('button', { name: 'Remove Tic Tac Toe', exact: true }).click();
   await expect(page.getByText('No games saved yet')).toBeVisible();
 });
 

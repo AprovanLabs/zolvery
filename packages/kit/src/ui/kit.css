@@ -328,6 +328,10 @@ button.z-die[aria-pressed="true"]:active:not(:disabled) {
   font: 800 calc(var(--z-w) * 0.3) / 1 var(--z-display);
   letter-spacing: -0.06em;
 }
+.z-card-corner b[data-ten] {
+  font-size: 0.85em;
+  letter-spacing: -0.1em;
+}
 .z-card-corner svg {
   width: calc(var(--z-w) * 0.22);
 }
@@ -394,7 +398,7 @@ button.z-card[data-face][data-red]:disabled {
   display: grid;
   grid-template-areas: ". n ." "w . e" ". s .";
   grid-template-columns: 84px 72px 84px;
-  grid-template-rows: 118px 70px 118px;
+  grid-template-rows: 124px 60px 124px;
   gap: 0;
   place-items: center;
 }

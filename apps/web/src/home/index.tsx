@@ -16,11 +16,12 @@ import {
   Row,
   Rows,
   Section,
+  Tabs,
 } from '../app/ui';
 import { DayLeft } from '../play/layout';
 import { recentGames } from '../play/memory';
 import { playPath } from '../play/model';
-import { arrange, byline, search } from './shelves';
+import { arrange, byline, filters, search } from './shelves';
 import './home.css';
 
 function GameRows({ games, offline }: { games: GameSummary[]; offline?: boolean }) {
@@ -30,7 +31,7 @@ function GameRows({ games, offline }: { games: GameSummary[]; offline?: boolean 
         <Row
           key={game.slug}
           to={playPath(game.slug)}
-          icon={<GameIcon src={game.icon} name={game.manifest.name} />}
+          icon={<GameIcon src={game.icon} name={game.manifest.name} lazy />}
           title={game.manifest.name}
           detail={byline(game)}
           status={!offline && <Slot name="home.game" props={{ game }} />}
@@ -74,6 +75,7 @@ function Skeleton() {
 function Catalog({ games, offline }: { games: GameSummary[]; offline: boolean }) {
   const { day } = useSession();
   const [recent] = useState(recentGames);
+  const [kind, setKind] = useState('all');
   if (offline)
     return games.length ? (
       <Section title="Saved on this device">
@@ -92,27 +94,48 @@ function Catalog({ games, offline }: { games: GameSummary[]; offline: boolean })
         <Notice title="No games yet">New games will show up here.</Notice>
       </>
     );
+  const kinds = filters(games);
+  const chosen = kinds.find((k) => k.id === kind && k.id !== 'all');
   return (
     <>
       <Slot name="home.sections" props={{ games }} />
-      <Section
-        title={daily ? 'Today' : 'Featured'}
-        aside={
-          daily && (
-            <>
-              <DayLeft /> left
-            </>
-          )
-        }
-      >
-        <Featured game={lead} />
-        {today.length > 0 && <GameRows games={today} />}
-      </Section>
-      {shelves.map((s) => (
-        <Section key={s.title} title={s.title}>
-          <GameRows games={s.games} />
+      {kinds.length > 0 && (
+        <div className="filters">
+          <Tabs
+            label="Filter games"
+            fit
+            tabs={kinds.map((k) => ({ id: k.id, label: k.title }))}
+            value={chosen?.id ?? 'all'}
+            onChange={setKind}
+          />
+        </div>
+      )}
+      {chosen ? (
+        <Section title={plural(chosen.games.length, 'game')}>
+          <GameRows games={chosen.games} />
         </Section>
-      ))}
+      ) : (
+        <>
+          <Section
+            title={daily ? 'Today' : 'Featured'}
+            aside={
+              daily && (
+                <>
+                  <DayLeft /> left
+                </>
+              )
+            }
+          >
+            <Featured game={lead} />
+            {today.length > 0 && <GameRows games={today} />}
+          </Section>
+          {shelves.map((s) => (
+            <Section key={s.title} title={s.title}>
+              <GameRows games={s.games} />
+            </Section>
+          ))}
+        </>
+      )}
     </>
   );
 }

@@ -106,7 +106,7 @@ function Cells({
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; to: number } | null>(null);
   const dragged = useRef(false);
-  const live = !!(onCell || onKey);
+  const live = !!(onCell || onKey || onDrag);
 
   const cells: Cell[] = [];
   for (let i = 0; i < size; i++) {

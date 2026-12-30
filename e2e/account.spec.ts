@@ -19,7 +19,7 @@ async function signIn(page: Page, code: string, name = code) {
 test('signs in, edits a profile, signs out, and deletes @phone', async ({ page }) => {
   const code = unique('ada');
   await page.goto('/');
-  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await signIn(page, code);
   await expect(page).toHaveURL('/');
 
@@ -45,10 +45,10 @@ test('signs in, edits a profile, signs out, and deletes @phone', async ({ page }
 
   await page.getByRole('link', { name: 'Edit profile' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
 
   await page.goto(profile);
-  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await signIn(page, code);
   await expect(page).toHaveURL(profile);
 

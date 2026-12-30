@@ -4,7 +4,7 @@ import { agree, cleanUp, draft, fits, moderator, signIn, source, unique } from '
 
 test('anyone can read the terms @phone', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Terms' }).click();
+  await page.getByRole('link', { name: 'Terms', exact: true }).click();
   await expect(page).toHaveURL('/terms');
   await expect(
     page.getByRole('heading', { name: "Objectionable content isn't allowed" }),

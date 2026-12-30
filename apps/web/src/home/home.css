@@ -3,6 +3,12 @@
   padding-top: 0;
   border-top: 0;
 }
+.filters {
+  margin-bottom: 24px;
+}
+.home .section + .filters {
+  margin-top: 28px;
+}
 .home .notice {
   margin-top: 12vh;
 }
@@ -44,11 +50,13 @@
   display: none;
 }
 .featured h3 {
+  overflow-wrap: anywhere;
   font-size: 17px;
   font-weight: 600;
   line-height: 1.3;
 }
 .featured p {
+  overflow-wrap: anywhere;
   margin-top: 2px;
   color: var(--muted);
   font-size: 13.5px;

@@ -8,10 +8,7 @@ test('plays tic-tac-toe from the home page @phone', async ({ page, isMobile }) =
   await page.goto('/');
   await page.getByRole('button', { name: 'Search' }).click();
   await page.getByLabel('Search games').fill('Tic Tac Toe');
-  await page
-    .getByRole('link', { name: /Tic Tac Toe/ })
-    .first()
-    .click();
+  await page.locator('a[href="/play/tic-tac-toe"]', { hasText: 'Tic Tac Toe' }).click();
   const game = page.frameLocator('iframe');
   const cell = (r: number, c: number) =>
     game.getByRole('button', { name: new RegExp(`Row ${r}, column ${c}`) });
@@ -43,7 +40,7 @@ test('plays tic-tac-toe from the home page @phone', async ({ page, isMobile }) =
   await expect(game.getByRole('button', { name: /empty$/ })).toHaveCount(9);
 
   await page.getByRole('link', { name: 'Games', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Zolvery' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Zolvery', exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

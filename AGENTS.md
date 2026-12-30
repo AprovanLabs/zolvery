@@ -13,12 +13,12 @@ Node 24 and pnpm 9 (`corepack enable`).
 
 ## Layout
 
-- `packages/kit`: the `zolvery` package. `src/api.ts` is the game contract; `src/runtime` is the engine and host side; `src/platform` holds API types and `can()`.
+- `packages/kit`: the `zolvery` package. `src/api.ts` is the game contract; `src/runtime` is the engine and host side; `src/platform` holds API types and `can()`; `src/play` holds card, grid, and bot search helpers; `src/ui` holds game components.
 - `packages/sandbox`: generic deterministic JavaScript sandbox. No Zolvery concepts.
 - `packages/frame`: interim isolated iframe shaped like Patchwork's `/frame` and `/host`.
 - `apps/server/src/core`, `apps/web/src/app`: shared foundations.
 - `apps/server/src/<feature>/index.ts`, `apps/web/src/<feature>/index.tsx`: features, discovered automatically.
-- `games/<slug>`: first-party games.
+- `games/<slug>`: first-party games, discovered automatically. Adding one needs no edits elsewhere, so tests must not assume the set or count of games.
 - `deploy/`: container image, Compose file, backups, and the list of every setting.
 
 ## Rules

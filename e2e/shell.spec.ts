@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
-import { signIn, unique } from './people';
+import { fits, signIn, unique } from './people';
 
 const GAME = '/play/tic-tac-toe?mode=local';
 const panel = (page: Page) => page.getByRole('button', { name: /^(Details|Scores)$/ });
@@ -31,6 +31,40 @@ test('searches the catalog @phone', async ({ page, request }) => {
   await expect(page.getByText('No games found')).toBeVisible();
   await page.getByRole('button', { name: 'Clear search' }).click();
   await expect(page.getByRole('heading', { name: 'Moon Hop' })).toBeVisible();
+});
+
+test('filters a long catalog @phone', async ({ page, request }) => {
+  const real = await (await request.get('/api/games/tic-tac-toe')).json();
+  const list = Array.from({ length: 24 }, (_, i) => ({
+    ...real,
+    slug: `g${i}`,
+    manifest: {
+      ...real.manifest,
+      name: `Game number ${i}`,
+      daily: null,
+      seats: i < 6 ? { min: 1, max: 1 } : { min: 2, max: 2 },
+    },
+  }));
+  await page.route('**/api/games', (r) => r.fulfill({ json: list.slice(0, 10) }));
+  await page.goto('/');
+  await expect(page.locator('.featured')).toBeVisible();
+  const filter = page.getByRole('group', { name: 'Filter games' });
+  await expect(filter).toHaveCount(0);
+
+  await page.unroute('**/api/games');
+  await page.route('**/api/games', (r) => r.fulfill({ json: list }));
+  await page.reload();
+  await expect(page.locator('.rows .row')).toHaveCount(23);
+  await expect(page.locator('.rows img').last()).toHaveAttribute('loading', 'lazy');
+  expect(await fits(page)).toBe(true);
+
+  await filter.getByRole('button', { name: 'Solo' }).click();
+  await expect(page.getByRole('heading', { name: '6 games' })).toBeVisible();
+  await expect(page.locator('.rows .row')).toHaveCount(6);
+  await filter.getByRole('button', { name: 'Multiplayer' }).click();
+  await expect(page.locator('.rows .row')).toHaveCount(18);
+  await filter.getByRole('button', { name: 'All' }).click();
+  await expect(page.locator('.featured')).toBeVisible();
 });
 
 test("shows the player's status on the featured game", async ({ page, request }) => {

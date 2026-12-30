@@ -58,7 +58,7 @@ export function Card({
       {down ? null : face ? (
         <>
           <span className="z-card-corner">
-            <b>{rankLabel(face)}</b>
+            <b data-ten={face[0] === 'T' || undefined}>{rankLabel(face)}</b>
             <SuitMark suit={suitOf(face)} />
           </span>
           <span className="z-card-pip">

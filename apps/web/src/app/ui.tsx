@@ -83,13 +83,24 @@ export function GameIcon({
   src,
   name,
   size = 44,
+  lazy,
 }: {
   src: string | null;
   name: string;
   size?: number;
+  /** Waits until the icon nears the screen, for long lists. */
+  lazy?: boolean;
 }) {
   return src ? (
-    <img className="game-icon" src={src} width={size} height={size} alt="" />
+    <img
+      className="game-icon"
+      src={src}
+      width={size}
+      height={size}
+      alt=""
+      loading={lazy ? 'lazy' : undefined}
+      decoding={lazy ? 'async' : undefined}
+    />
   ) : (
     <span
       className="game-icon game-icon-blank"
