@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Unseat</title>
+  <rect x="24" y="118" width="92" height="116" rx="16"/>
+  <rect x="124" y="24" width="108" height="146" rx="18" fill="#5fcf95"/>
+  <path d="M178 60l28 37-28 37-28-37z" fill="#111" stroke-width="6"/>
+  <path d="M60 92V60h36" fill="none"/>
+  <path d="M80 42l18 18-18 18" fill="none"/>
+</svg>
