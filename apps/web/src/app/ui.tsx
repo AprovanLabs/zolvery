@@ -8,7 +8,9 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
+  useState,
 } from 'react';
 import { type Loaded, SessionContext } from './api';
 import { Icon, type IconName } from './icons';
@@ -74,11 +76,28 @@ export function BarButton({
   );
 }
 
-export function GameIcon({ src, size = 44 }: { src: string | null; size?: number }) {
+const initial = (name: string) => [...name.trim()][0]?.toUpperCase() ?? '?';
+
+/** A game's icon, or its initial when it has none. */
+export function GameIcon({
+  src,
+  name,
+  size = 44,
+}: {
+  src: string | null;
+  name: string;
+  size?: number;
+}) {
   return src ? (
     <img className="game-icon" src={src} width={size} height={size} alt="" />
   ) : (
-    <span className="game-icon game-icon-blank" style={{ width: size, height: size }} />
+    <span
+      className="game-icon game-icon-blank"
+      style={{ width: size, height: size, fontSize: size * 0.42 }}
+      aria-hidden="true"
+    >
+      {initial(name)}
+    </span>
   );
 }
 
@@ -86,10 +105,79 @@ export function GameIcon({ src, size = 44 }: { src: string | null; size?: number
 export function Avatar({ name, large }: { name: string; large?: boolean }) {
   return (
     <span className={large ? 'avatar avatar-large' : 'avatar'} aria-hidden="true">
-      {[...name.trim()][0]?.toUpperCase() ?? '?'}
+      {initial(name)}
     </span>
   );
 }
+
+/** A list of `Row`s. */
+export const Rows = ({ children }: { children: ReactNode }) => <ul className="rows">{children}</ul>;
+
+/** One item of a list: a game, a player, or anything with a name and a line under it. */
+export function Row({
+  to,
+  icon,
+  title,
+  detail,
+  status,
+  strong,
+  actions,
+}: {
+  to?: string;
+  icon?: ReactNode;
+  title: ReactNode;
+  detail?: ReactNode;
+  /** A short word at the end. */
+  status?: ReactNode;
+  /** Draws attention to the status. */
+  strong?: boolean;
+  /** Controls beside the row. */
+  actions?: ReactNode;
+}) {
+  const inner = (
+    <>
+      {icon}
+      <span className="row-text">
+        <span>{title}</span>
+        {detail && <small>{detail}</small>}
+      </span>
+      {status && (
+        <span className="row-status" data-strong={strong || undefined}>
+          {status}
+        </span>
+      )}
+      {to && !actions && <Icon name="next" />}
+    </>
+  );
+  return (
+    <li>
+      {to ? (
+        <Link to={to} className="row">
+          {inner}
+        </Link>
+      ) : (
+        <span className="row">{inner}</span>
+      )}
+      {actions}
+    </li>
+  );
+}
+
+/** A link to another page in a list of settings. */
+export const RowLink = ({ to, children }: { to: string; children: ReactNode }) => (
+  <Link to={to} className="row-link">
+    {children}
+    <Icon name="next" />
+  </Link>
+);
+
+/** What went wrong with an action. */
+export const Problem = ({ children }: { children?: ReactNode }) =>
+  children ? (
+    <p className="problem" role="alert">
+      {children}
+    </p>
+  ) : null;
 
 function Nav() {
   const session = useContext(SessionContext);
@@ -148,7 +236,7 @@ export function Page({
         {!back && <Nav />}
         {title && (
           <h1 className="topbar-title">
-            {icon !== undefined && <GameIcon src={icon} size={30} />}
+            {icon !== undefined && <GameIcon src={icon} name={title} size={30} />}
             <span>{title}</span>
           </h1>
         )}
@@ -243,20 +331,104 @@ export const Strip = ({ children, end }: { children: ReactNode; end: ReactNode }
   </div>
 );
 
-/** Switches between a few views, such as leaderboards. */
-export function Tabs<T extends string>({
+/** A quiet action that reads as a link. */
+export const TextButton = (props: ButtonHTMLAttributes<HTMLButtonElement>) => (
+  <button type="button" className="text-link" {...props} />
+);
+
+type Option<T> = { value: T; label: string };
+
+/** The current choice, which opens a menu. */
+function Pick<T extends string | number>({
   label,
-  tabs,
   value,
+  options,
   onChange,
 }: {
+  label: string;
+  value: T;
+  options: readonly Option<T>[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <span className="pick">
+      <b aria-hidden="true">{options.find((o) => o.value === value)?.label}</b>
+      <Icon name="down" size={14} />
+      <select
+        aria-label={label}
+        value={String(value)}
+        onChange={(e) => onChange(options[e.target.selectedIndex].value)}
+      >
+        {options.map((o) => (
+          <option key={o.value} value={String(o.value)}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+}
+
+/** A detail row whose value is a menu. */
+export function SelectRow<T extends string | number>(props: {
+  label: string;
+  value: T;
+  options: readonly Option<T>[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: `Pick` holds the select.
+    <label className="kv pick-row">
+      <span>{props.label}</span>
+      <Pick {...props} />
+    </label>
+  );
+}
+
+/** A detail row with an on/off switch. */
+export function SwitchRow({
+  label,
+  on,
+  onChange,
+  describedBy,
+}: {
+  label: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+  describedBy?: string;
+}) {
+  return (
+    <label className="kv pick-row">
+      <span>{label}</span>
+      <input
+        className="switch"
+        type="checkbox"
+        role="switch"
+        aria-checked={on}
+        aria-describedby={describedBy}
+        checked={on}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+    </label>
+  );
+}
+
+interface TabsProps<T extends string> {
   label: string;
   tabs: readonly { id: T; label: string }[];
   value: T;
   onChange: (id: T) => void;
-}) {
+}
+
+function TabRow<T extends string>({
+  label,
+  tabs,
+  value,
+  onChange,
+  segmented,
+}: TabsProps<T> & { segmented?: boolean }) {
   return (
-    <fieldset className="tabs" aria-label={label}>
+    <fieldset className="tabs" aria-label={label} data-segmented={segmented || undefined}>
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -268,6 +440,127 @@ export function Tabs<T extends string>({
         </button>
       ))}
     </fieldset>
+  );
+}
+
+/** Tabs that become a menu when they don't fit on one line. */
+function FittedTabs<T extends string>(props: TabsProps<T>) {
+  const box = useRef<HTMLDivElement>(null);
+  const [need, setNeed] = useState(0);
+  const [room, setRoom] = useState(0);
+  const key = props.tabs.map((t) => t.label).join('\n');
+  const [seen, setSeen] = useState(key);
+  if (seen !== key) {
+    setSeen(key);
+    setNeed(0);
+  }
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const measure = () => {
+      const row = el.querySelector<HTMLElement>('.tabs');
+      if (!el.clientWidth) return;
+      setRoom(el.clientWidth);
+      if (row) setNeed(row.offsetWidth);
+    };
+    measure();
+    const o = new ResizeObserver(measure);
+    o.observe(el);
+    const row = el.querySelector('.tabs');
+    if (row) o.observe(row);
+    return () => o.disconnect();
+  }, [key, need > room]);
+  return (
+    <div className="tabs-fit" ref={box}>
+      {need > room ? (
+        <Pick
+          label={props.label}
+          value={props.value}
+          options={props.tabs.map((t) => ({ value: t.id, label: t.label }))}
+          onChange={props.onChange}
+        />
+      ) : (
+        <TabRow {...props} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Switches between a few views. `segmented` draws them as one control, and
+ * `fit` folds them into a menu when they are too wide.
+ */
+export function Tabs<T extends string>({
+  fit,
+  ...props
+}: TabsProps<T> & { segmented?: boolean; fit?: boolean }) {
+  return fit ? <FittedTabs {...props} /> : <TabRow {...props} />;
+}
+
+export function CopyField({
+  label,
+  value,
+  multiline,
+  primary,
+  share,
+}: {
+  label: string;
+  value: string;
+  multiline?: boolean;
+  primary?: boolean;
+  /** On touch screens, also offers the system's share sheet for this link. */
+  share?: { label: string; title: string; text?: string };
+}) {
+  const native =
+    !!share && typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+  const [copied, setCopied] = useState(false);
+  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+    } catch {
+      ref.current?.focus();
+      ref.current?.select();
+    }
+  };
+  const props = {
+    ref,
+    readOnly: true,
+    value,
+    'aria-label': label,
+    onFocus: (e: { target: HTMLInputElement | HTMLTextAreaElement }) => e.target.select(),
+  };
+  const field = (
+    <div className="field copy-field" data-multiline={multiline || undefined}>
+      <span>{label}</span>
+      <div>
+        {multiline ? <textarea rows={4} {...props} /> : <input {...props} />}
+        <Button kind={primary && !native ? 'primary' : 'secondary'} onClick={copy}>
+          <Icon name={copied ? 'check' : 'copy'} />
+          <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+        </Button>
+      </div>
+    </div>
+  );
+  if (!native) return field;
+  return (
+    <div className="share-field">
+      {field}
+      <Button
+        kind={primary ? 'primary' : 'secondary'}
+        onClick={() =>
+          navigator.share({ title: share.title, text: share.text, url: value }).catch(() => {})
+        }
+      >
+        <Icon name="share" />
+        {share.label}
+      </Button>
+    </div>
   );
 }
 

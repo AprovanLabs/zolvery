@@ -1,15 +1,16 @@
 // What the editor adds to other features' pages.
 import { useState } from 'react';
 import { type Credit, can, type Draft, type GameDetail, type RemixInfo } from 'zolvery/platform';
+import { useAction } from '../app/actions';
 import { api, shared, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
 import { Link, navigate } from '../app/router';
-import { BarButton, Button, Detail, Dialog, Section } from '../app/ui';
+import { BarButton, Button, Detail, Dialog, Problem } from '../app/ui';
 import { playPath } from '../play/model';
 
 const pathOf = (g: GameDetail) => `/remix/${encodeURIComponent(g.slug)}`;
 
-// The top bar and the panel ask for the same thing at once.
+// The details and the actions ask for the same thing at once.
 const remixes = shared((key) => api<RemixInfo>(key.split(' ')[0]));
 
 function useRemix(game: GameDetail): RemixInfo | null {
@@ -20,29 +21,18 @@ function useRemix(game: GameDetail): RemixInfo | null {
 }
 
 function Confirm({ game, onClose }: { game: GameDetail; onClose: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const remix = async () => {
-    setBusy(true);
-    setError('');
-    try {
+  const { busy, error, run } = useAction();
+  const remix = () =>
+    run(async () => {
       const d = await api<Draft>(pathOf(game), {});
       navigate(`/make/${d.id}`);
-    } catch (e) {
-      setError((e as Error).message);
-      setBusy(false);
-    }
-  };
+    });
   return (
     <Dialog title={`Remix ${game.manifest.name}`} onClose={onClose}>
-      <p className="panel-lead">
+      <p className="muted">
         This copies the game into a new draft of yours. If you publish it, it credits {game.author}.
       </p>
-      {error && (
-        <p className="remix-error" role="alert">
-          {error}
-        </p>
-      )}
+      <Problem>{error}</Problem>
       <Button kind="primary" onClick={remix} disabled={busy}>
         {busy ? 'Copying…' : 'Start remixing'}
       </Button>
@@ -70,7 +60,7 @@ export function CreditLine({ parent }: { parent: Credit }) {
     <Detail label="Remixed from">
       {parent.slug ? (
         <>
-          <Link className="panel-author" to={playPath(parent.slug)}>
+          <Link className="text-link" to={playPath(parent.slug)}>
             {parent.name}
           </Link>{' '}
           by {parent.author}
@@ -84,11 +74,10 @@ export function CreditLine({ parent }: { parent: Credit }) {
 
 export function RemixCredit({ game }: GameSlot) {
   const info = useRemix(game);
-  if (!game.parent && !info?.remixes) return null;
   return (
-    <Section title="Remixes">
+    <>
       {game.parent && <CreditLine parent={game.parent} />}
-      {!!info?.remixes && <Detail label="Remixes published">{info.remixes}</Detail>}
-    </Section>
+      {!!info?.remixes && <Detail label="Remixes">{info.remixes}</Detail>}
+    </>
   );
 }

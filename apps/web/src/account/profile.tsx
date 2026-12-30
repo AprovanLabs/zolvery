@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { can, type GameSummary, type Profile } from 'zolvery/platform';
 import { ApiFailure, useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
-import { Link, type Params } from '../app/router';
-import { ButtonLink, GameIcon, Load, Notice, Section } from '../app/ui';
+import type { Params } from '../app/router';
+import { ButtonLink, GameIcon, Load, Notice, Row, Rows, Section } from '../app/ui';
+import { playPath } from '../play/model';
 import { date, Identity, Shell } from './parts';
 
 export function ProfilePage({ params }: { params: Params }) {
@@ -33,15 +34,13 @@ export function ProfilePage({ params }: { params: Params }) {
               </Identity>
               <Slot name="profile.actions" props={{ profile: p }} />
               {can(actor, 'account.edit', { ownerId: p.id }) && (
-                <Link to="/account" className="btn btn-secondary">
+                <ButtonLink kind="secondary" to="/account">
                   Edit profile
-                </Link>
+                </ButtonLink>
               )}
             </div>
             {p.hidden && (
-              <p className="acct-problem acct-hidden">
-                A moderator hid this profile. Other players can't see it.
-              </p>
+              <p className="problem">A moderator hid this profile. Other players can't see it.</p>
             )}
             <div className="acct-sections" key={turn}>
               <Slot
@@ -50,7 +49,7 @@ export function ProfilePage({ params }: { params: Params }) {
               />
               {p.maker && <Made profile={p} />}
             </div>
-            <p className="acct-empty acct-fallback">Nothing to show here yet.</p>
+            <p className="muted acct-fallback">Nothing to show here yet.</p>
           </>
         )}
       </Load>
@@ -68,19 +67,17 @@ function Made({ profile }: { profile: Profile }) {
         return (
           mine.length > 0 && (
             <Section title="Games made" aside={mine.length}>
-              <ul className="acct-list">
+              <Rows>
                 {mine.map((g) => (
-                  <li key={g.slug}>
-                    <Link to={`/play/${g.slug}`} className="acct-grow acct-person">
-                      <GameIcon src={g.icon} />
-                      <span>
-                        {g.manifest.name}
-                        {g.manifest.description && <small>{g.manifest.description}</small>}
-                      </span>
-                    </Link>
-                  </li>
+                  <Row
+                    key={g.slug}
+                    to={playPath(g.slug)}
+                    icon={<GameIcon src={g.icon} name={g.manifest.name} />}
+                    title={g.manifest.name}
+                    detail={g.manifest.description}
+                  />
                 ))}
-              </ul>
+              </Rows>
             </Section>
           )
         );

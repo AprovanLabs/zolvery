@@ -9,8 +9,7 @@ import {
   type SourceFiles,
   sourceProblem,
 } from 'zolvery/platform';
-import { BarButton, Button } from '../app/ui';
-import { Problem } from './common';
+import { BarButton, Button, Problem } from '../app/ui';
 import type { DraftStore } from './draft';
 
 /** The entry file first, then the rest by name. */

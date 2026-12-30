@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
+import { signIn, unique } from './people';
 
 const GAME = '/play/tic-tac-toe?mode=local';
 const panel = (page: Page) => page.getByRole('button', { name: /^(Details|Scores)$/ });
@@ -30,6 +31,17 @@ test('searches the catalog @phone', async ({ page, request }) => {
   await expect(page.getByText('No games found')).toBeVisible();
   await page.getByRole('button', { name: 'Clear search' }).click();
   await expect(page.getByRole('heading', { name: 'Moon Hop' })).toBeVisible();
+});
+
+test("shows the player's status on the featured game", async ({ page, request }) => {
+  const real = await (await request.get('/api/games/lettered')).json();
+  await signIn(page.request, unique('lead'));
+  await page.route('**/api/games', (r) => r.fulfill({ json: [real] }));
+  await page.route('**/api/today', (r) =>
+    r.fulfill({ json: { lettered: { status: 'finished', rank: 4 } } }),
+  );
+  await page.goto('/');
+  await expect(page.locator('.featured')).toContainText('#4 today');
 });
 
 test('handles an empty or unreachable catalog', async ({ page }) => {

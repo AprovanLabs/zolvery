@@ -258,6 +258,25 @@ test.describe('with online matches', () => {
     await expect(round(page, 2)).toBeVisible();
   });
 
+  test('falls back when a proxy answers 503 for the server', async ({ page }) => {
+    const slug = b.add('dice');
+    const url = `${b.url}/play/${slug}?mode=daily`;
+    await page.goto(url);
+    await expect(page.getByText("Today's game")).toBeVisible();
+    await saved(page, slug);
+
+    b.cutAt((req) => req.method === 'POST' && req.url === '/api/matches', true);
+    await page.goto(url);
+    await expect(page.getByText('Offline practice')).toBeVisible();
+    await expect(round(page, 1)).toBeVisible();
+
+    await page.goto(b.url);
+    await expect(page.getByRole('heading', { name: 'Saved on this device' })).toBeVisible();
+    b.reach(true);
+    await page.goto(url);
+    await expect(page.getByText("Today's game")).toBeVisible();
+  });
+
   test('keeps an interrupted match and offers practice @phone', async ({ page, context }) => {
     const slug = b.add('dice');
     await page.goto(`${b.url}/play/${slug}`);

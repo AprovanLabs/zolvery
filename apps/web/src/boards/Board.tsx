@@ -1,6 +1,5 @@
 import { Fragment, type ReactNode, useState } from 'react';
 import {
-  can,
   type GameDetail,
   type Leaderboard,
   profilePath,
@@ -8,32 +7,17 @@ import {
   signInPath,
 } from 'zolvery/platform';
 import type { ManifestBoard } from 'zolvery/runtime';
+import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
+import { plural } from '../app/format';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
-import { Button, Icon, Load, Section, Strip, Tabs } from '../app/ui';
+import { Button, Icon, Load, Problem, Section, Strip, Tabs, TextButton } from '../app/ui';
 import { Entry } from './Entry';
-import {
-  closes,
-  describe,
-  duration,
-  formatValue,
-  periodLabel,
-  plural,
-  shift,
-  shownDay,
-} from './format';
+import { closes, describe, duration, formatValue, periodLabel, shift, shownDay } from './format';
 import { announce, useChanges, Voting } from './Voting';
 
 export const boardsPath = (slug: string) => `/games/${encodeURIComponent(slug)}/boards`;
-
-/** The page with a game's full leaderboards. */
-export function boardsPage(slug: string, board?: string, vote = false) {
-  const q = new URLSearchParams();
-  if (board) q.set('board', board);
-  if (vote) q.set('vote', '1');
-  return `/boards/${encodeURIComponent(slug)}${q.size ? `?${q}` : ''}`;
-}
 
 /** Invites a guest to sign in and come back to `next`. */
 export function SignIn({
@@ -47,7 +31,17 @@ export function SignIn({
 }) {
   const { actor, signIn } = useSession();
   if (actor.id || !signIn) return null;
-  return <Strip end={<Link to={signInPath(next)}>{label}</Link>}>{children}</Strip>;
+  return (
+    <Strip
+      end={
+        <Link className="text-link" to={signInPath(next)}>
+          {label}
+        </Link>
+      }
+    >
+      {children}
+    </Strip>
+  );
 }
 
 /** Rows to draw, and where a gap falls before the viewer's neighborhood. */
@@ -66,13 +60,11 @@ function Rows({
   data,
   limit,
   compact,
-  hide,
   extra,
 }: {
   data: Leaderboard;
   limit: number;
   compact: boolean;
-  hide?: (r: Standing) => void;
   extra: (r: Standing, i: number) => ReactNode;
 }) {
   const { rows, gap } = layout(data, limit, compact);
@@ -95,22 +87,12 @@ function Rows({
                   <span className="board-name">You</span>
                 ) : r.example ? (
                   <span className="board-name">
-                    <span className="board-tag">{r.name}</span>
+                    <span className="tag">{r.name}</span>
                   </span>
                 ) : (
                   <Link className="board-name" to={profilePath(r.player)}>
                     {r.name}
                   </Link>
-                )}
-                {hide && (
-                  <button
-                    type="button"
-                    className="board-link"
-                    aria-label={`Hide ${r.name}`}
-                    onClick={() => hide(r)}
-                  >
-                    Hide
-                  </button>
                 )}
                 {board.kind === 'votes' &&
                   (board.votes.tally === 'average' || r.votes !== r.value) && (
@@ -163,7 +145,7 @@ function One({
   const [voted, setVoted] = useState(0);
   const [self] = useState(() => ({}));
   const [hidden, setHidden] = useState<Standing>();
-  const [error, setError] = useState<string>();
+  const { error, run } = useAction();
   const path = `${boardsPath(game.slug)}/${board.id}`;
   const url = `${path}?limit=${limit}${day ? `&day=${day}` : ''}`;
   const loaded = useLoad(`${url}@${version}.${voted}.${actor.id}`, () => api<Leaderboard>(url), {
@@ -176,17 +158,13 @@ function One({
   const voting = tabs && tab === 'vote';
   const paged = !compact && ['day', 'week', 'month'].includes(board.period as string);
 
-  const hide = async (r: Standing, on: boolean) => {
-    setError(undefined);
-    try {
+  const hide = (r: Standing, on: boolean) =>
+    run(async () => {
       await api(`${path}/hide`, { player: r.player, hidden: on, day });
       setHidden(on ? r : undefined);
       loaded.retry();
       announce(path, self);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
+    });
   const go = (by: 1 | -1) => {
     const next = shift(board.period, day ?? today, by);
     const back = by === 1 && shift(board.period, next, 1) > today;
@@ -199,7 +177,7 @@ function One({
       {paged && (
         <div className="board-pager">
           <Button kind="quiet" aria-label="Earlier" onClick={() => go(-1)}>
-            <Icon name="back" />
+            <Icon name="prev" />
           </Button>
           <span>{periodLabel(board.period, day ?? today, !day)}</span>
           <Button kind="quiet" aria-label="Later" disabled={!day} onClick={() => go(1)}>
@@ -218,17 +196,10 @@ function One({
           onChange={setTab}
         />
       )}
-      {error && (
-        <p className="board-error" role="alert">
-          {error}
-        </p>
-      )}
+      <Problem>{error}</Problem>
       {hidden && (
-        <p className="board-note" role="status">
-          Hid {hidden.name}.{' '}
-          <button type="button" className="board-link" onClick={() => hide(hidden, false)}>
-            Undo
-          </button>
+        <p className="muted" role="status">
+          Hid {hidden.name}. <TextButton onClick={() => hide(hidden, false)}>Undo</TextButton>
         </p>
       )}
       {voting ? (
@@ -247,7 +218,6 @@ function One({
                   data={d}
                   limit={limit}
                   compact={compact}
-                  hide={can(actor, 'moderate') ? (r) => hide(r, true) : undefined}
                   extra={(r, i) => (
                     <Slot
                       name="board.entry"
@@ -261,6 +231,7 @@ function One({
                           loaded.retry();
                           announce(path, self);
                         },
+                        hide: () => void hide(r, true),
                       }}
                     />
                   )}
@@ -272,7 +243,7 @@ function One({
                 )}
               </>
             ) : (
-              <div className="board-note">
+              <div className="muted">
                 {d.period === null && typeof board.period === 'object'
                   ? `Starts ${periodLabel('day', board.period.from, false)}.`
                   : day
@@ -330,6 +301,7 @@ export function Boards({
     <div className="section boards">
       {boards.length > 1 ? (
         <Tabs
+          fit
           label="Leaderboards"
           tabs={boards.map((b) => ({ id: b.id, label: b.title }))}
           value={board.id}

@@ -102,14 +102,8 @@
   border-radius: 50%;
 }
 
-.table-invite {
-  display: grid;
-  gap: 10px;
-}
-.table-invite .copy-field {
-  margin: 0;
-}
-.panel-body .table-invite,
+.panel-body .copy-field,
+.panel-body .share-field,
 .panel-body .table-settings {
   margin-top: 14px;
 }
@@ -118,28 +112,8 @@
   margin-top: 14px;
 }
 
-.table-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.table-buttons:empty {
-  display: none;
-}
 .table-confirm {
-  display: flex;
   justify-content: flex-end;
-  gap: 8px;
-}
-
-.table-error {
-  color: var(--ink);
-  font-weight: 550;
-  text-align: center;
-}
-.table-room .table-error {
-  text-align: left;
 }
 .table-after {
   display: grid;
@@ -159,13 +133,6 @@
   font-size: 14px;
 }
 
-.table-banner {
-  padding-bottom: 12px;
-}
-.game-row-status[data-turn] {
-  color: var(--ink);
-  font-weight: 600;
-}
 .table-buttons > .btn-quiet:first-child {
   margin-left: -12px;
 }

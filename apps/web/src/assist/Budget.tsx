@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { AI_DAILY_CAP, type AssistBudget } from 'zolvery/platform';
-import { Problem, useAction } from '../account/parts';
+import { useAction } from '../app/actions';
 import { api, useApi } from '../app/api';
-import { Button, Detail, Load, Section } from '../app/ui';
-import { timeLeft } from '../play/model';
+import { timeLeft } from '../app/format';
+import { Button, Detail, Load, Problem, Section } from '../app/ui';
 import './budget.css';
 
 const usd = (n: number) => (n > 0 && n < 0.01 ? '<$0.01' : `$${n.toFixed(2)}`);
@@ -18,9 +18,7 @@ function Spend({ initial }: { initial: AssistBudget }) {
   return (
     <>
       {!b.enabled && (
-        <p className="acct-empty ai-budget-off">
-          AI help is off because this server has no model key.
-        </p>
+        <p className="muted ai-budget-off">AI help is off because this server has no model key.</p>
       )}
       <div className="ai-meter" aria-hidden="true">
         <span style={{ width: `${share}%` }} />
@@ -33,7 +31,7 @@ function Spend({ initial }: { initial: AssistBudget }) {
       <Detail label="Renews in">{timeLeft(Math.max(0, b.renewsAt - Date.now()))}</Detail>
       {b.model && <Detail label="Model">{b.model}</Detail>}
       <form
-        className="acct-form ai-cap"
+        className="form ai-cap"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -65,16 +63,16 @@ function Spend({ initial }: { initial: AssistBudget }) {
             }}
           />
         </label>
-        <p className="acct-hint" id="ai-cap-hint">
+        <p className="hint" id="ai-cap-hint">
           Shared by all makers, up to ${AI_DAILY_CAP}. Set 0 to pause AI help.
         </p>
         <Problem>{act.error}</Problem>
-        <div className="acct-actions">
+        <div className="actions">
           <Button type="submit" disabled={act.busy || value === b.cap}>
             Set cap
           </Button>
           {done && (
-            <span className="acct-hint" role="status">
+            <span className="hint" role="status">
               Cap updated
             </span>
           )}

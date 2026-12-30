@@ -11,31 +11,33 @@ import { hasTables, ranks, tableMinimum } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { ApiFailure, api, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
+import { names } from '../app/format';
 import { Slot, watchers } from '../app/registry';
 import { navigate, type Params } from '../app/router';
 import {
   BarButton,
   Button,
   ButtonLink,
+  CopyField,
   Detail,
   Dialog,
-  Icon,
   Load,
   Notice,
   Page,
+  Problem,
   Section,
   Spinner,
   Strip,
+  TextButton,
 } from '../app/ui';
 import { type LiveHost, liveHost } from '../boards/live';
 import { About, BACK, GameLayout } from '../play/layout';
 import { played } from '../play/memory';
 import { playPath } from '../play/model';
 import { SettingsForm } from '../play/setup';
-import { CopyField } from '../play/share';
 import { Stage } from '../play/stage';
 import { type Connection, connect, type Link } from './connection';
-import { names, ONLINE, PlayerList, Problem, seats } from './parts';
+import { ONLINE, PlayerList, seats } from './parts';
 
 interface Props {
   table: Table;
@@ -48,25 +50,14 @@ interface Props {
 
 const hostName = (t: Table) => t.players.find((p) => p.id === t.host)?.name ?? 'The host';
 
-function Invite({ table, game, primary }: { table: Table; game: GameDetail; primary: boolean }) {
-  const url = location.origin + tablePath(table.id);
-  const native = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
-  const title = `Play ${game.manifest.name} with me`;
-  return (
-    <div className="table-invite">
-      <CopyField label="Invite link" value={url} primary={primary && !native} />
-      {native && (
-        <Button
-          kind={primary ? 'primary' : 'secondary'}
-          onClick={() => navigator.share({ title, url }).catch(() => {})}
-        >
-          <Icon name="share" />
-          Share invite
-        </Button>
-      )}
-    </div>
-  );
-}
+const Invite = ({ table, game, primary }: { table: Table; game: GameDetail; primary: boolean }) => (
+  <CopyField
+    label="Invite link"
+    value={location.origin + tablePath(table.id)}
+    primary={primary}
+    share={{ label: 'Share invite', title: `Play ${game.manifest.name} with me` }}
+  />
+);
 
 function Join({ table, game, busy, act, label = 'Join table' }: Props & { label?: string }) {
   const { actor, signIn } = useSession();
@@ -168,8 +159,8 @@ function Waiting(props: Props & { error: string | null }) {
       </section>
       {seated && free > 0 && <Invite table={table} game={game} primary={need > 0 || !host} />}
       <Settings {...props} />
-      <Problem text={error} />
-      <div className="table-buttons">
+      <Problem>{error}</Problem>
+      <div className="actions table-buttons">
         {seated ? (
           <>
             {host && !fixed && (
@@ -269,9 +260,9 @@ function Banner({ props, link, resume }: { props: Props; link: Link; resume: () 
   const { table, game, me, busy, act } = props;
   const claimable = usePassed(table.claim?.at);
   const button = (label: string, onClick: () => void) => (
-    <button type="button" disabled={busy} onClick={onClick}>
+    <TextButton disabled={busy} onClick={onClick}>
       {label}
-    </button>
+    </TextButton>
   );
   const seated = table.players.some((p) => p.id === me);
   const away = table.players.filter((p) => !p.here && p.id !== me).map((p) => p.name);
@@ -335,7 +326,11 @@ function Banner({ props, link, resume }: { props: Props; link: Link; resume: () 
         </Strip>
       );
   }
-  return <div className="play-banner table-banner">{strip}</div>;
+  return (
+    <div className="play-top">
+      <div className="play-banner">{strip}</div>
+    </div>
+  );
 }
 
 function Room({
@@ -463,12 +458,12 @@ function Room({
             extra={
               <div className="table-after">
                 {note && <p>{note}</p>}
-                <Problem text={error} />
+                <Problem>{error}</Problem>
                 {seated && <Slot name="game.result" props={{ ...slot, host }} />}
               </div>
             }
           />
-          {table.status === 'playing' && <Problem text={error} />}
+          {table.status === 'playing' && <Problem>{error}</Problem>}
         </>
       ) : (
         <div className="table-room">
@@ -476,8 +471,8 @@ function Room({
             <h2>This game ended early</h2>
             <p role="status">{note ?? 'It was closed before anyone finished.'}</p>
           </header>
-          <Problem text={error} />
-          <div className="table-buttons">
+          <Problem>{error}</Problem>
+          <div className="actions table-buttons">
             <Next {...props} />
           </div>
         </div>
@@ -489,7 +484,7 @@ function Room({
               ? `${match.observation.seats.find((s) => !s.local)?.name} wins and the game ends now.`
               : 'The game ends now for everyone at the table.'}
           </p>
-          <div className="table-confirm">
+          <div className="actions table-confirm">
             <Button onClick={() => setQuitting(false)}>Keep playing</Button>
             <Button
               kind="primary"

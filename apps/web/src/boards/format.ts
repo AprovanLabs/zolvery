@@ -6,10 +6,9 @@ import {
   type MatchKind,
   type Period,
 } from 'zolvery/runtime';
-import { periodName, timeLeft } from '../play/model';
+import { number, plural, timeLeft } from '../app/format';
 
 const DAY = 86400_000;
-const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 
 /** Durations are milliseconds. */
 export function duration(ms: number): string {
@@ -19,9 +18,6 @@ export function duration(ms: number): string {
   const two = (n: number) => String(n).padStart(2, '0');
   return h ? `${h}:${two(m)}:${two(sec)}` : `${m}:${two(sec)}`;
 }
-
-export const plural = (n: number, word: string, many = `${word}s`) =>
-  `${number.format(n)} ${n === 1 ? word : many}`;
 
 export function formatValue(b: ManifestBoard, value: number): string {
   if (b.kind === 'score' && b.format === 'duration') return duration(value);
@@ -84,7 +80,7 @@ export const shortDay = (day: string) =>
 
 export function periodLabel(period: Period, day: string, current: boolean): string {
   if (typeof period === 'object') return `${shortDay(period.from)} – ${shortDay(period.to)}`;
-  if (period === 'all') return periodName(period);
+  if (period === 'all') return 'All time';
   if (period === 'day') return current ? 'Today' : shortDay(day);
   if (period === 'week') {
     const monday = iso(ms(day) - ((new Date(ms(day)).getUTCDay() + 6) % 7) * DAY);

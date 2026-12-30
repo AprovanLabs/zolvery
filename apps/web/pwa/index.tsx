@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAction } from '../src/app/actions';
 import { onUnreachable, useSession } from '../src/app/api';
 import { defineFeature, type GameSlot, type Slots } from '../src/app/features';
+import { plural } from '../src/app/format';
 import { Link, usePath } from '../src/app/router';
 import {
   BarButton,
@@ -11,6 +13,8 @@ import {
   Icon,
   Notice,
   Page,
+  Row,
+  Rows,
   Section,
   Spinner,
 } from '../src/app/ui';
@@ -36,7 +40,6 @@ const POLL_MS = 10_000;
 
 const size = (bytes: number) =>
   bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
-const count = (n: number) => (n === 1 ? '1 game' : `${n} games`);
 
 function Overlay() {
   const { offline, refresh } = useSession();
@@ -161,7 +164,7 @@ function Footer({ games: catalog }: Slots['home.footer']) {
 
   if ((!ready && !how) || (offline && !games.length)) return null;
   return (
-    <footer className="pwa-foot">
+    <>
       {how && !dismissed && !offline && (
         <div className="pwa-install">
           <img src="/logo.png" width={36} height={36} alt="" />
@@ -183,35 +186,29 @@ function Footer({ games: catalog }: Slots['home.footer']) {
         </div>
       )}
       {ready && (
-        <Link to={LIBRARY_PATH} className="pwa-link">
+        <Link to={LIBRARY_PATH}>
           <Icon name="download" size={14} />
           {offline
             ? 'Manage offline games'
             : games.length
-              ? `${count(games.length)} saved for offline`
+              ? `${plural(games.length, 'game')} saved for offline`
               : 'Offline games'}
         </Link>
       )}
-    </footer>
+    </>
   );
 }
 
 function Keep({ game }: GameSlot) {
   const { ready, games } = usePwa();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const { busy, error, setError, run } = useAction();
   if (!ready || game.hidden || localBlock(game) || !game.frame.startsWith('/f/')) return null;
   const kept = games.some((g) => g.kept && g.game.slug === game.slug);
-  const toggle = async () => {
-    setBusy(true);
-    try {
+  const toggle = () =>
+    run(async () => {
       await library({ type: 'save', slug: game.slug, keep: !kept });
       if (!kept) void navigator.storage?.persist?.().catch(() => {});
-    } catch (e) {
-      setError((e as Error).message);
-    }
-    setBusy(false);
-  };
+    });
   return (
     <>
       <BarButton
@@ -222,8 +219,8 @@ function Keep({ game }: GameSlot) {
         onClick={toggle}
       />
       {error && (
-        <Dialog title="Couldn't save this game" onClose={() => setError('')}>
-          <p className="pwa-note">{error}</p>
+        <Dialog title="Couldn't save this game" onClose={() => setError(null)}>
+          <p className="muted">{error}</p>
           <ButtonLink to={LIBRARY_PATH} kind="secondary">
             Manage offline games
           </ButtonLink>
@@ -237,26 +234,26 @@ function SavedList({ title, games, aside }: { title: string; games: SavedGame[];
   if (!games.length) return null;
   return (
     <Section title={title} aside={aside}>
-      <ul className="pwa-list">
+      <Rows>
         {games.map(({ game, bytes }) => (
-          <li key={game.slug}>
-            <Link to={playPath(game.slug)}>
-              <GameIcon src={game.icon} />
-              <span>
-                {game.manifest.name}
-                <small>{size(bytes)}</small>
-              </span>
-            </Link>
-            <Button
-              kind="quiet"
-              aria-label={`Remove ${game.manifest.name}`}
-              onClick={() => library({ type: 'remove', slug: game.slug }).catch(() => {})}
-            >
-              Remove
-            </Button>
-          </li>
+          <Row
+            key={game.slug}
+            to={playPath(game.slug)}
+            icon={<GameIcon src={game.icon} name={game.manifest.name} />}
+            title={game.manifest.name}
+            detail={size(bytes)}
+            actions={
+              <Button
+                kind="quiet"
+                aria-label={`Remove ${game.manifest.name}`}
+                onClick={() => library({ type: 'remove', slug: game.slug }).catch(() => {})}
+              >
+                Remove
+              </Button>
+            }
+          />
         ))}
-      </ul>
+      </Rows>
     </Section>
   );
 }
@@ -273,7 +270,7 @@ function Library() {
   const total = games.reduce((n, g) => n + g.bytes, 0);
 
   return (
-    <Page title="Offline games" back={BACK}>
+    <Page narrow title="Offline games" back={BACK}>
       {!ready ? (
         waited ? (
           <Notice title="Offline play isn't available">
@@ -287,8 +284,8 @@ function Library() {
           Games you play are kept on this device. Choose Save offline on a game to keep it for good.
         </Notice>
       ) : (
-        <main className="pwa-page">
-          <p className="pwa-note">
+        <main className="column">
+          <p className="muted">
             These games work without a connection and use {size(total)} on this device. Scores from
             offline games aren't ranked.
           </p>

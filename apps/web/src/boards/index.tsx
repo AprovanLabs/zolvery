@@ -26,7 +26,7 @@ function BoardsPage({ params }: { params: Params }) {
   return (
     <Page narrow title={g.manifest.name} icon={g.icon} back={back}>
       {g.manifest.boards.length ? (
-        <main className="boards-page">
+        <main className="column">
           {!g.hidden &&
             (votes ? (
               <SignIn label="Sign in to vote">Join the vote</SignIn>

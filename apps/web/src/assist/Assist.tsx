@@ -8,11 +8,10 @@ import {
 } from 'zolvery/platform';
 import { ApiFailure, api, unreachable, useApi } from '../app/api';
 import type { EditorHandle } from '../app/features';
+import { plural, timeLeft } from '../app/format';
 import { Button, Icon } from '../app/ui';
-import { plural } from '../boards/format';
 import { ordered } from '../editor/Files';
 import { Report } from '../editor/Panels';
-import { timeLeft } from '../play/model';
 import { applied, diff } from './diff';
 import './assist.css';
 
@@ -29,8 +28,8 @@ function FileDiff({ change }: { change: FileChange }) {
     <section className="ai-file" aria-label={`Changes to ${change.path}`}>
       <header>
         <code>{change.path}</code>
-        {change.before === null && <span className="mk-tag">New</span>}
-        {change.after === null && <span className="mk-tag">Removed</span>}
+        {change.before === null && <span className="tag">New</span>}
+        {change.after === null && <span className="tag">Removed</span>}
         <span className="ai-tally">
           {d.added > 0 && <span data-kind="add">+{d.added}</span>}
           {d.removed > 0 && <span data-kind="del">−{d.removed}</span>}

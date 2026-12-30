@@ -1,23 +1,17 @@
 // The game page's frame: top bar, centered game, and a side panel that can close.
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type GameDetail, profilePath } from 'zolvery/platform';
 import { msLeftInDay } from 'zolvery/runtime';
+import { useMedia } from '../app/actions';
+import { timeLeft } from '../app/format';
 import { Link } from '../app/router';
 import { BarButton, Button, Detail, Icon, Page, Section } from '../app/ui';
 import { Markdown } from './markdown';
-import { players, timeLeft } from './model';
+import { players } from './model';
 import { ShareDialog } from './share';
 import './play.css';
 
 export const BACK = { to: '/', label: 'Games' };
-const WIDE = '(min-width: 900px)';
-const watchWidth = (l: () => void) => {
-  const q = matchMedia(WIDE);
-  q.addEventListener('change', l);
-  return () => q.removeEventListener('change', l);
-};
-const useWide = () => useSyncExternalStore(watchWidth, () => matchMedia(WIDE).matches);
-
 /** Time until the next platform day, such as "6h 12m". */
 export function DayLeft() {
   const [left, setLeft] = useState(() => msLeftInDay());
@@ -28,14 +22,24 @@ export function DayLeft() {
   return <>{timeLeft(left)}</>;
 }
 
-export function About({ game, children }: { game: GameDetail; children?: ReactNode }) {
+export function About({
+  game,
+  actions,
+  children,
+}: {
+  game: GameDetail;
+  /** `BarButton`s for less common things to do with the game. */
+  actions?: ReactNode;
+  /** More `Detail`s. */
+  children?: ReactNode;
+}) {
   const { manifest: m } = game;
   return (
     <Section title="About">
-      {m.description && <p className="panel-lead">{m.description}</p>}
+      {m.description && <p className="muted panel-lead">{m.description}</p>}
       <Detail label="Made by">
         {game.ownerId ? (
-          <Link className="panel-author" to={profilePath(game.ownerId)}>
+          <Link className="text-link" to={profilePath(game.ownerId)}>
             {game.author}
           </Link>
         ) : (
@@ -50,6 +54,7 @@ export function About({ game, children }: { game: GameDetail; children?: ReactNo
       )}
       {game.hidden && <Detail label="Visibility">Hidden</Detail>}
       {children}
+      <div className="actions panel-actions">{actions}</div>
     </Section>
   );
 }
@@ -60,7 +65,6 @@ type View = 'details' | 'rules' | null;
 export function GameLayout({
   game,
   primary,
-  actions,
   panel,
   scores,
   children,
@@ -68,15 +72,13 @@ export function GameLayout({
   game: GameDetail;
   /** One `BarButton` that stays in the top bar on every screen. */
   primary?: ReactNode;
-  /** More `BarButton`s. On narrow screens they move into the panel. */
-  actions?: ReactNode;
   /** Sections of the side panel. */
   panel: ReactNode;
   /** True when the panel leads with leaderboards. */
   scores?: boolean;
   children: ReactNode;
 }) {
-  const wide = useWide();
+  const wide = useMedia('(min-width: 900px)');
   const [view, setView] = useState<View>(() => (wide ? 'details' : null));
   const [sharing, setSharing] = useState(false);
   const aside = useRef<HTMLElement>(null);
@@ -99,7 +101,6 @@ export function GameLayout({
           onClick={() => toggle('rules')}
         />
       )}
-      {actions}
       <BarButton icon="share" label="Share" onClick={() => setSharing(true)} />
     </>
   );
@@ -133,7 +134,7 @@ export function GameLayout({
           hidden={!view}
         >
           <div ref={inner} className="panel-inner">
-            {!wide && <div className="panel-tools">{tools}</div>}
+            {!wide && <div className="actions panel-tools">{tools}</div>}
             {view === 'rules' && game.guide && (
               <Section
                 title="Rules"

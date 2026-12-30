@@ -1,14 +1,57 @@
 // Bundled with the app, so it opens offline too.
+import type { PrivacyContact } from 'zolvery/platform';
+import { api, useLoad } from '../app/api';
 import { defineFeature } from '../app/features';
 import { Link } from '../app/router';
-import { Page } from '../app/ui';
-import '../play/play.css';
+import { Page, RowLink } from '../app/ui';
+import { BACK } from '../play/layout';
+import { recall, remember } from '../play/memory';
 import './privacy.css';
+
+type Contact = PrivacyContact['contact'];
+
+/** The site's private contact. The last one seen stands in offline. */
+function useContact(): Contact | undefined {
+  const loaded = useLoad('privacy', async () => {
+    const { contact } = await api<PrivacyContact>('/privacy');
+    remember('privacy.contact', contact);
+    return contact;
+  });
+  if (loaded.status === 'ready') return loaded.data;
+  return recall<Contact>('privacy.contact') ?? (loaded.status === 'loading' ? undefined : null);
+}
+
+function Questions() {
+  const c = useContact();
+  if (c === undefined) return null;
+  return (
+    <>
+      <h3>Questions</h3>
+      {c ? (
+        <p>
+          For questions or requests about your privacy, {c.email ? 'email' : 'contact us at'}{' '}
+          <a href={c.href} rel="noopener noreferrer">
+            {c.label}
+          </a>
+          .
+        </p>
+      ) : (
+        <p>
+          For questions about this page, open an issue on{' '}
+          <a href="https://github.com/AprovanLabs/zolvery/issues" rel="noopener noreferrer">
+            GitHub
+          </a>
+          . Issues are public, so leave out personal details.
+        </p>
+      )}
+    </>
+  );
+}
 
 function Privacy() {
   return (
-    <Page title="Privacy" back={{ to: '/', label: 'Games' }}>
-      <main className="privacy prose">
+    <Page narrow title="Privacy" back={BACK}>
+      <main className="column privacy prose">
         <h2>Privacy at Zolvery</h2>
         <p className="privacy-date">Updated December 30, 2026</p>
         <p>
@@ -107,30 +150,14 @@ function Privacy() {
           costs, and the web addresses of deleted games, which are never reused.
         </p>
 
-        <h3>Questions</h3>
-        <p>
-          For questions about this page, open an issue on{' '}
-          <a href="https://github.com/AprovanLabs/zolvery/issues" rel="noopener noreferrer">
-            GitHub
-          </a>
-          . Issues are public, so leave out personal details.
-        </p>
+        <Questions />
       </main>
     </Page>
   );
 }
 
-const Footer = () => (
-  <p className="privacy-foot">
-    <Link to="/privacy">Privacy</Link>
-  </p>
-);
-
-const AccountLink = () => (
-  <Link to="/privacy" className="acct-link">
-    Privacy <span aria-hidden="true">›</span>
-  </Link>
-);
+const Footer = () => <Link to="/privacy">Privacy</Link>;
+const AccountLink = () => <RowLink to="/privacy">Privacy</RowLink>;
 
 export default defineFeature({
   routes: [{ path: '/privacy', component: Privacy }],

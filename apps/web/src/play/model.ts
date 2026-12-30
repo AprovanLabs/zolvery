@@ -5,13 +5,13 @@ import {
   type Manifest,
   type MatchSeat,
   type Observation,
-  type Period,
   playsLocally,
   resolveSettings,
   type Settings,
   type Strength,
 } from 'zolvery/runtime';
 import type { TableSetup } from '../app/features';
+import { names } from '../app/format';
 
 export type Opponent = Strength | 'person';
 
@@ -86,8 +86,6 @@ export function setupFor({ count, opponent, settings }: Choices): TableSetup {
   return { seats, settings };
 }
 
-const list = new Intl.ListFormat('en', { type: 'conjunction' });
-
 export function verdict({ result, seats }: Observation): string {
   if (!result) return '';
   if (result.label) return result.label;
@@ -102,8 +100,8 @@ export function verdict({ result, seats }: Observation): string {
   if (seats.length === 1) return winners.length ? 'You did it' : 'Game over';
   if (!winners.length || winners.length === seats.length) return "It's a draw";
   // The player comes first: "You and Bo".
-  const names = list.format([...winners].sort((a, b) => +(b === me) - +(a === me)).map(name));
-  return winners.length > 1 ? `${names} tied for first` : `${names} won`;
+  const who = names([...winners].sort((a, b) => +(b === me) - +(a === me)).map(name));
+  return winners.length > 1 ? `${who} tied for first` : `${who} won`;
 }
 
 export function players({ seats: { min, max } }: Pick<Manifest, 'seats'>): string {
@@ -111,21 +109,19 @@ export function players({ seats: { min, max } }: Pick<Manifest, 'seats'>): strin
   return min === 1 ? '1 player' : `${min} players`;
 }
 
-export function periodName(p: Period): string {
-  if (typeof p === 'object') return 'Season';
-  return { day: 'Daily', week: 'Weekly', month: 'Monthly', all: 'All time' }[p];
-}
-
-/** "6h 12m" or "12m". */
-export function timeLeft(ms: number): string {
-  const mins = Math.max(1, Math.ceil(ms / 60_000));
-  const h = Math.floor(mins / 60);
-  return h ? `${h}h ${mins % 60}m` : `${mins}m`;
-}
-
 /** The game page, optionally opened in one mode. */
 export const playPath = (slug: string, mode?: string) =>
   `/play/${encodeURIComponent(slug)}${mode ? `?mode=${encodeURIComponent(mode)}` : ''}`;
+/** The page with a game's full leaderboards. */
+export function boardsPage(slug: string, board?: string, vote = false) {
+  const q = new URLSearchParams();
+  if (board) q.set('board', board);
+  if (vote) q.set('vote', '1');
+  return `/boards/${encodeURIComponent(slug)}${q.size ? `?${q}` : ''}`;
+}
+
+export const contentPage = (slug: string) => `${boardsPage(slug)}/content`;
+
 export const embedPath = (slug: string) => `/embed/${encodeURIComponent(slug)}`;
 
 const attr = (s: string) =>

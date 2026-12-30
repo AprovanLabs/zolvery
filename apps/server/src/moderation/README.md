@@ -5,7 +5,7 @@ Signed-in players report games, leaderboard entries, and other players. Moderato
 ## Reports and hiding
 
 - Reports about the same target form one case. A player has one open report per target and sends at most 20 a day. Closed reports are deleted after 90 days.
-- Hiding closes the open reports. Moderators can also hide something nobody reported. Entries hidden from a leaderboard appear in the same list.
+- Hiding closes the open reports. Moderators can also hide something nobody reported. Entries are hidden from the options menu on a leaderboard row or ballot card, and appear in the same list.
 - A hidden player loses their public profile, results, and games, leaves every online table, and can't play ranked or online, vote, report, rename themselves, or make games. `can()` enforces this through `actor.hidden`.
 - Example entries from a game can be reported and hidden like any other. They have no player.
 - First-party games and moderators can't be hidden.

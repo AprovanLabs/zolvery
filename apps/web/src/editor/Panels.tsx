@@ -12,18 +12,16 @@ import {
   type VersionSource,
 } from 'zolvery/platform';
 import { takesContent } from 'zolvery/runtime';
+import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
 import type { EditorHandle } from '../app/features';
+import { ago } from '../app/format';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
-import { Button, ButtonLink, Detail, Icon, Load, Section } from '../app/ui';
-import { boardsPage } from '../boards/Board';
-import { playPath } from '../play/model';
-import { ago, Problem, useAction } from './common';
+import { Button, ButtonLink, Detail, Icon, Load, Problem, Section, SwitchRow } from '../app/ui';
+import { contentPage, playPath } from '../play/model';
 import type { DraftState, DraftStore } from './draft';
 import { CreditLine } from './Remix';
-
-const contentPage = (slug: string) => `${boardsPage(slug)}/content`;
 
 const MARK = { pass: 'check', fail: 'close', skip: 'more' } as const;
 const WORD = { pass: 'Passed', fail: 'Failed', skip: 'Skipped' };
@@ -210,18 +208,12 @@ export function PublishPanel({ store, state, go, onReport }: PanelProps) {
         <Restarts list={restarts} />
         {canReset && (
           <>
-            <label className="kv setup-row">
-              <span>Start leaderboards fresh</span>
-              <input
-                className="switch"
-                type="checkbox"
-                role="switch"
-                aria-checked={reset}
-                aria-describedby="ed-reset-note"
-                checked={reset}
-                onChange={(e) => setReset(e.target.checked)}
-              />
-            </label>
+            <SwitchRow
+              label="Start leaderboards fresh"
+              on={reset}
+              onChange={setReset}
+              describedBy="ed-reset-note"
+            />
             <p className="mk-muted" id="ed-reset-note">
               {reset
                 ? "Every leaderboard of this game empties, and matches in progress won't count."
@@ -293,7 +285,7 @@ export function VersionsPanel({
                   <li key={v.number}>
                     <div>
                       <b>Version {v.number}</b>
-                      {v.current && <span className="mk-tag">Live</span>}
+                      {v.current && <span className="tag">Live</span>}
                       <small>{ago(v.publishedAt)}</small>
                     </div>
                     {v.note && <p>{v.note}</p>}
@@ -342,7 +334,7 @@ export function VersionsPanel({
         <Section title="About">
           {draft.slug && (
             <Detail label="Live game">
-              <Link className="panel-author" to={playPath(draft.slug)}>
+              <Link className="text-link" to={playPath(draft.slug)}>
                 {playPath(draft.slug)}
               </Link>
             </Detail>
@@ -350,7 +342,7 @@ export function VersionsPanel({
           {draft.slug && state.build && takesContent(state.build.manifest) && (
             <Detail label="Daily content">
               <Link
-                className="panel-author"
+                className="text-link"
                 to={contentPage(draft.slug)}
                 aria-label="Manage daily content"
               >

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { OFFLINE_HEADER, type Session } from 'zolvery/platform';
+import { gatewayDown, OFFLINE_HEADER, type Session } from 'zolvery/platform';
 
 export class ApiFailure extends Error {
   constructor(
@@ -7,6 +7,8 @@ export class ApiFailure extends Error {
     message: string,
     /** True when the app is offline and has nothing stored for this. */
     readonly offline = false,
+    /** True when a proxy answered because the server was down. */
+    readonly down = status === 0 || status === 502 || status === 504,
   ) {
     super(message);
   }
@@ -25,8 +27,7 @@ export async function api<T>(
 export const apiOrStored = <T>(path: string) => request<T>(path, undefined, 'GET');
 
 /** Whether a failure means the server couldn't be reached. */
-export const unreachable = (e: unknown) =>
-  e instanceof ApiFailure && (e.status === 0 || e.status === 502 || e.status === 504);
+export const unreachable = (e: unknown) => e instanceof ApiFailure && e.down;
 
 const lost = new Set<() => void>();
 /** Calls `fn` whenever a request can't reach the server. */
@@ -44,6 +45,8 @@ async function request<T>(path: string, body: unknown, method: string) {
   }
 }
 
+const UNREACHABLE = "Can't reach Zolvery. Check your connection.";
+
 async function send<T>(path: string, body: unknown, method: string) {
   let res: Response;
   try {
@@ -53,12 +56,13 @@ async function send<T>(path: string, body: unknown, method: string) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiFailure(0, "Can't reach Zolvery. Check your connection.");
+    throw new ApiFailure(0, UNREACHABLE);
   }
   const data = await res.json().catch(() => null);
   const offline = res.headers.has(OFFLINE_HEADER);
-  if (!res.ok) throw new ApiFailure(res.status, data?.error ?? 'Something went wrong', offline);
-  return { data: data as T, offline };
+  if (res.ok) return { data: data as T, offline };
+  if (gatewayDown(res)) throw new ApiFailure(res.status, data?.error ?? UNREACHABLE, offline, true);
+  throw new ApiFailure(res.status, data?.error ?? 'Something went wrong', offline);
 }
 
 export type Loaded<T> =

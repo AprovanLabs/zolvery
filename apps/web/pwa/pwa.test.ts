@@ -157,6 +157,26 @@ describe('worker', () => {
     expect(reached).toEqual([true, false]);
   });
 
+  it("falls back on a proxy's 503 and passes the server's through", async () => {
+    const { store, fetch } = setup();
+    let reply: Response | undefined;
+    const worker = createWorker({
+      build: { id: 'a', precache: ['/assets/a.js'], lazy: [] },
+      origin: ORIGIN,
+      caches: store,
+      fetch: async (input, init) => reply?.clone() ?? fetch(input, init),
+      reach: () => {},
+      activate: async () => {},
+    });
+    await worker.install();
+    reply = Response.json({ error: 'Busy' }, { status: 503 });
+    expect((await worker.handle(req('/api/session')))!.status).toBe(503);
+    reply = new Response('Service Unavailable', { status: 503 });
+    expect(await (await worker.handle(req('/api/session')))!.json()).toMatchObject({
+      offline: true,
+    });
+  });
+
   it('keeps one earlier build and clears foreign caches', async () => {
     const { make, w, store, all } = setup();
     await store.open('workbox-precache');
