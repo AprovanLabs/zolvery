@@ -3,6 +3,7 @@ import {
   Board,
   Button,
   type Cell,
+  Controls,
   defineGame,
   Grid,
   type Outcome,
@@ -344,53 +345,45 @@ export default function View({
         )}
       </div>
 
-      <div className="c-below">
-        {hint && (
-          <p className="c-hint" role="status" data-alert={(check && !result) || undefined}>
-            {hint}
-          </p>
-        )}
-        {!result && me !== null && (
-          <div className="c-actions">
-            {offered && active ? (
-              <>
-                <Button primary onClick={() => send(() => move('answer', true))}>
-                  Accept draw
+      <Controls status={hint} className={check && !result ? 'c-alert' : undefined}>
+        {me !== null &&
+          (offered && active ? (
+            <>
+              <Button primary onClick={() => send(() => move('answer', true))}>
+                Accept draw
+              </Button>
+              <Button onClick={() => send(() => move('answer', false))}>Keep playing</Button>
+            </>
+          ) : open?.quit ? (
+            <>
+              <Button primary onClick={() => send(() => move('resign'))}>
+                Yes, resign
+              </Button>
+              <Button onClick={cancel}>Keep playing</Button>
+            </>
+          ) : (
+            <>
+              {state.claim && playing && !promoting ? (
+                <Button primary onClick={() => send(() => move('claim'))}>
+                  Claim draw
                 </Button>
-                <Button onClick={() => send(() => move('answer', false))}>Keep playing</Button>
-              </>
-            ) : open?.quit ? (
-              <>
-                <Button primary onClick={() => send(() => move('resign'))}>
-                  Yes, resign
-                </Button>
-                <Button onClick={cancel}>Keep playing</Button>
-              </>
-            ) : (
-              <>
-                {state.claim && playing && !promoting ? (
-                  <Button primary onClick={() => send(() => move('claim'))}>
-                    Claim draw
-                  </Button>
-                ) : (
-                  <Button
-                    disabled={!playing || promoting || !!state.offer}
-                    onClick={() => send(() => move('offer'))}
-                  >
-                    Offer draw
-                  </Button>
-                )}
+              ) : (
                 <Button
-                  disabled={!playing || promoting}
-                  onClick={() => setPanel({ seq, quit: true })}
+                  disabled={!playing || promoting || !!state.offer}
+                  onClick={() => send(() => move('offer'))}
                 >
-                  Resign
+                  Offer draw
                 </Button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
+              )}
+              <Button
+                disabled={!playing || promoting}
+                onClick={() => setPanel({ seq, quit: true })}
+              >
+                Resign
+              </Button>
+            </>
+          ))}
+      </Controls>
     </Board>
   );
 }
