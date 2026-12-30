@@ -1,0 +1,206 @@
+.sc-art,
+.sc-comb {
+  display: block;
+  flex: none;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sc-art .p {
+  fill: var(--z-paper);
+}
+.sc-art .g {
+  fill: var(--z-accent);
+}
+.sc-art .r {
+  fill: var(--z-bad);
+}
+.sc-art .k {
+  fill: var(--z-ink);
+}
+:is(.z-rolecard, .z-secret, .z-tile, .z-history td) .sc-art :is(.g, .r) {
+  fill: var(--z-paper);
+}
+.sourcomb .z-rolecard .sc-art {
+  width: 46px;
+  height: 46px;
+}
+
+.sc-hive {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px 14px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-tint);
+}
+.sc-combs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: 100%;
+  max-width: 420px;
+}
+.sc-combs li {
+  position: relative;
+  margin-inline: -4%;
+}
+.sc-combs li:nth-child(even) {
+  transform: translateY(22%);
+}
+.sc-combs {
+  margin-bottom: 4.5%;
+}
+.sc-comb {
+  width: 100%;
+  height: auto;
+  fill: var(--z-paper);
+  stroke-width: 2.4;
+}
+.sc-comb text {
+  fill: var(--z-ink);
+  stroke: none;
+  font: 800 17px var(--z-display);
+}
+.sc-comb[data-state="empty"] {
+  stroke: var(--z-deep);
+  stroke-width: 1.6;
+}
+.sc-comb[data-state="empty"] text {
+  fill: var(--z-deep);
+}
+.sc-comb[data-state="now"] {
+  fill: var(--z-paper);
+  stroke-width: 3.4;
+}
+.sc-comb[data-state="good"] {
+  fill: var(--z-accent);
+}
+.sc-comb[data-state="bad"] {
+  fill: var(--z-bad);
+}
+.sc-comb .sc-in {
+  fill: var(--z-paper);
+}
+.sc-comb .sc-x {
+  stroke-width: 4;
+}
+.sc-combs small {
+  position: absolute;
+  right: 6%;
+  bottom: 4%;
+  padding: 0 5px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-bad);
+  font: 700 11px / 15px var(--z-body);
+}
+.sc-tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 18px;
+  font: var(--z-font-label);
+}
+.sc-tally b {
+  font: 800 16px var(--z-display);
+}
+.sc-hive .z-pips > i:not([data-on]) {
+  border-color: var(--z-deep);
+  background: var(--z-paper);
+}
+.sc-cards {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding-top: 10px;
+  border-top: 2px dashed color-mix(in srgb, var(--z-deep) 40%, white);
+  font: var(--z-font-label);
+  text-align: center;
+}
+.sc-cards .z-secret {
+  width: 36px;
+  height: 44px;
+}
+.sc-cards .z-secret[data-empty] {
+  border-color: var(--z-deep);
+}
+
+.sc-play {
+  flex-wrap: nowrap;
+  gap: 14px;
+  max-width: 320px;
+}
+.sc-play .z-tile {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 160px;
+}
+.sc-play .z-tile > b {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.sc-play .sc-art {
+  width: 40px;
+  height: 40px;
+}
+
+.sc-cast {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.sc-cast li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.3;
+}
+.sc-cast li > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-tint);
+}
+.sc-cast li[data-wasp] > span {
+  background: color-mix(in srgb, var(--z-bad) 30%, white);
+}
+.sc-cast .sc-art {
+  width: 28px;
+  height: 28px;
+}
+.sc-cast b {
+  display: block;
+  font-size: 14px;
+}
+.sc-cast p {
+  color: var(--z-muted);
+}
+.sc-cast b {
+  color: var(--z-ink);
+}
+
+@media (max-width: 440px) {
+  .sourcomb {
+    padding-inline: 6px;
+  }
+  .sc-hive {
+    gap: 8px;
+    padding: 6px 10px 10px;
+  }
+  .sc-combs {
+    max-width: 300px;
+    margin-bottom: 12px;
+  }
+}

@@ -179,8 +179,12 @@ button.z-roster-seat[aria-pressed="true"] {
 }
 .z-roster-face {
   --z-c: 45px;
+  position: relative;
   display: flex;
   flex: none;
+}
+.z-roster-face > span:first-child {
+  display: flex;
 }
 .z-roster-face .z-token {
   border-width: var(--z-line-thin);
@@ -264,12 +268,17 @@ button.z-roster-seat[aria-pressed="true"] {
   line-height: 15px;
 }
 .z-roster-vote {
+  position: absolute;
+  right: -6px;
+  bottom: -5px;
   display: flex;
-  flex: none;
 }
 .z-roster-vote .z-votemark {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
+  box-shadow:
+    0 0 0 1.5px var(--z-ink),
+    0 0 0 3px var(--z-paper);
 }
 .z-roster-tags {
   display: flex;
@@ -427,6 +436,7 @@ button.z-roster-seat[aria-pressed="true"] {
 }
 .z-history table {
   width: 100%;
+  margin-inline: auto;
   border-collapse: separate;
   border-spacing: 3px;
   font-size: 13px;
@@ -553,6 +563,17 @@ button.z-roster-seat[aria-pressed="true"] {
   }
   .z-roster-face .z-figure {
     --z-fig: 20px;
+  }
+  .z-roster-note {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .z-roster-heat {
+    padding: 1px 5px;
+  }
+  .z-roster-vote .z-votemark {
+    width: 17px;
+    height: 17px;
   }
   .z-talk-row .z-button,
   .z-votebuttons .z-button {
