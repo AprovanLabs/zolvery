@@ -40,3 +40,4 @@ export {
   turnOfDay,
 } from './sheet';
 export * from './sums';
+export * from './words';
