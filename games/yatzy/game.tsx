@@ -119,19 +119,19 @@ export const game = defineGame({
   },
   boards: {
     today: {
-      title: 'Today',
+      title: "Today's dice",
       period: 'day',
       keep: 'first',
       when: (_, f) => f.daily,
       score: (s, f) => total(s.sheets[f.seat]),
     },
     best: {
-      title: 'All time',
+      title: 'Best score',
       period: 'all',
       score: (s, f) => total(s.sheets[f.seat]),
     },
     wins: {
-      title: 'Wins this week',
+      title: 'Most wins',
       period: 'week',
       keep: 'sum',
       when: (_, f) => f.humans >= 2 && f.won,
@@ -140,7 +140,6 @@ export const game = defineGame({
   },
 });
 
-const TILT = [-5, 4, -3, 5, -4];
 const REST = [0, 0, 1.5, 2.5, -2];
 
 function RollIcon() {
@@ -184,7 +183,7 @@ function Final({
   const rows = (from: number, to: number) =>
     CATEGORIES.slice(from, to).map((c, i) =>
       line(
-        c.name,
+        c.short,
         sheets.map((s) => s[from + i] ?? 0),
       ),
     );
@@ -230,7 +229,6 @@ export default function View({
   const canKeep = active && rolls > 0 && rolls < ROLLS;
   const [kept, setKept] = useDraft(seq, rolls > 0 && rolls < ROLLS ? state.kept : none());
   const [picked, setPicked] = useDraft<number | null>(seq, null);
-  const [error, setError] = useDraft<string | null>(seq, null);
   const busy = useRef(false);
 
   const shown = result ? (me ?? result.winners[0] ?? 0) : (me ?? turn);
@@ -245,9 +243,8 @@ export default function View({
   const send = async (go: () => ReturnType<typeof move>) => {
     if (busy.current) return;
     busy.current = true;
-    const out = await go();
+    await go();
     busy.current = false;
-    if (!out.ok) setError(out.reason);
   };
   const roll = () =>
     canRoll &&
@@ -285,8 +282,7 @@ export default function View({
   const whose = (seat: number) => (name(seat) === 'You' ? 'Your' : `${name(seat)}'s`);
 
   let hint: string;
-  if (error) hint = error;
-  else if (result) hint = `${whose(shown)} final sheet`;
+  if (result) hint = `${whose(shown)} final sheet`;
   else if (!active) hint = rolls === 0 && news ? news : `${name(turn)} is playing…`;
   else if (rolls === 0) {
     if (news && others) hint = news;
@@ -373,7 +369,7 @@ export default function View({
               const up = canKeep ? kept[i] : !active && rolls > 1 && state.kept[i];
               const style = {
                 '--i': i,
-                '--tilt': `${up ? TILT[i] : dice.length ? REST[i] : 0}deg`,
+                '--tilt': `${dice.length && !up ? REST[i] : 0}deg`,
               } as CSSProperties;
               if (!dice.length) {
                 return ghost ? (
@@ -388,7 +384,7 @@ export default function View({
               }
               const thrown = !state.kept[i];
               return (
-                <span key={i} className="y-slot" data-up={up || undefined} style={style}>
+                <span key={i} className="y-slot" style={style}>
                   <span
                     key={thrown ? seq : 'kept'}
                     className="y-tumble"
@@ -396,7 +392,7 @@ export default function View({
                   >
                     <Die
                       value={dice[i]}
-                      selected={canKeep ? kept[i] : undefined}
+                      selected={up}
                       onClick={canKeep ? () => toggle(i) : undefined}
                     />
                   </span>
@@ -406,7 +402,7 @@ export default function View({
           </div>
         )}
         {!(result && others) && (
-          <p className="y-hint" role="status" data-error={error ? true : undefined}>
+          <p className="y-hint" role="status">
             {hint}
           </p>
         )}
@@ -419,7 +415,7 @@ export default function View({
               aria-keyshortcuts="R"
             >
               <RollIcon />
-              Roll <em>{left} left</em>
+              Roll <small>{left} left</small>
             </Button>
             {rolls > 0 && (
               <Button primary={picked !== null} disabled={!mine || picked === null} onClick={score}>

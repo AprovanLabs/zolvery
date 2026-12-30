@@ -148,7 +148,7 @@
 .l-key[data-primary] {
   background: var(--z-ink);
   color: var(--z-paper);
-  box-shadow: 0 3px 0 #6b6b6b;
+  box-shadow: 0 3px 0 var(--z-lift-dark);
 }
 .l-key[data-primary]:active {
   box-shadow: none;

@@ -54,6 +54,26 @@ test('passes the dice between two people in Yatzy', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('seats one or four players in Yatzy @phone', async ({ page, isMobile }) => {
+  const { game, errors } = await open(page, 'yatzy');
+  if (isMobile) await page.getByRole('button', { name: /^(Details|Scores)$/ }).click();
+  const seats = game.locator('.z-seat');
+  await page.getByLabel('Seats').selectOption('4');
+  await expect(seats).toHaveCount(4);
+  await expect(seats.last()).toContainText('Bot 3');
+  const overflow = await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await page.getByLabel('Seats').selectOption('1');
+  await expect(seats).toHaveCount(1);
+  await game.getByRole('button', { name: /Roll/ }).click();
+  await game.getByRole('button', { name: /^Chance/ }).click();
+  await game.getByRole('button', { name: /^Score/ }).click();
+  await expect(game.getByText('Round 2 of 15')).toBeVisible();
+  await expect(game.getByRole('status')).toHaveText('Roll the dice to start the round.');
+  expect(errors).toEqual([]);
+});
+
 test('plays Lettered to the end @phone', async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const { game, errors } = await open(page, 'lettered');

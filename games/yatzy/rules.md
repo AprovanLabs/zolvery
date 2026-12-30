@@ -38,8 +38,8 @@ The platform's strength is the one the table chose before the first roll. Easy c
 
 ## Today's dice and the boards
 
-Once a day each player may play one solo match with the day's dice. Everyone gets the same throws: the same die on the same roll of the same round shows the same face, whatever anyone kept or skipped before. That match goes on today's board.
+Once a day each player may play one solo match with the day's dice. Everyone gets the same throws: the same die on the same roll of the same round shows the same face, whatever anyone kept or skipped before. That match goes on the Today's dice board.
 
-The all-time board keeps each player's highest total from any ranked match. The weekly board counts wins at tables where at least two seats are people. A draw is not a win.
+The Best score board keeps each player's highest total from any ranked match. The Most wins board counts each week's wins at tables where at least two seats are people. A draw is not a win.
 
 On a keyboard, R rolls and 1 to 5 keep or release a die.

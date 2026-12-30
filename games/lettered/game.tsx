@@ -133,6 +133,10 @@ export default function View({ state, result, move, myTurn }: ViewProps<typeof g
 
   const fail = (text: string) => {
     setError(text);
+    shake();
+  };
+  // The host explains moves it refuses.
+  const shake = () => {
     if (calm()) return;
     rows.current?.children[guesses.length]?.animate(
       [0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })),
@@ -150,7 +154,7 @@ export default function View({ state, result, move, myTurn }: ViewProps<typeof g
     if (out.ok) {
       setTyped('');
       setError(null);
-    } else fail(out.reason);
+    } else shake();
   };
 
   const press = (key: string) => {
