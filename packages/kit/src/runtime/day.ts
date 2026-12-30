@@ -39,3 +39,15 @@ export function periodKey(period: Period, day: string): string | null {
     }
   }
 }
+
+/** When the period containing `now` ends, in epoch milliseconds, or null if it never does. */
+export function periodEnd(period: Period, now: number = Date.now()): number | null {
+  if (period === 'all') return null;
+  const start = (day: string) => Date.parse(`${day}T00:00:00Z`) - OFFSET;
+  const day = platformDay(now);
+  if (typeof period === 'object') return start(period.to) + DAY;
+  if (period === 'day') return start(day) + DAY;
+  if (period === 'week') return start(periodKey('week', day)!.slice(1)) + 7 * DAY;
+  const [y, m] = day.split('-').map(Number);
+  return Date.UTC(y, m, 1) - OFFSET;
+}

@@ -35,6 +35,8 @@ export interface Services {
   provide<T>(key: ServiceKey<T>, value: T): void;
   /** Throws when no feature provides it. */
   get<T>(key: ServiceKey<T>): T;
+  /** For optional services. Look these up at request time. */
+  find<T>(key: ServiceKey<T>): T | undefined;
 }
 
 function createServices(): Services {
@@ -48,8 +50,19 @@ function createServices(): Services {
       if (!map.has(key.name)) throw new Error(`Service ${key.name} is missing`);
       return map.get(key.name) as T;
     },
+    find: <T>(key: ServiceKey<T>) => map.get(key.name) as T | undefined,
   };
 }
+
+/**
+ * Current display names, offered by the accounts feature under `PLAYERS`.
+ * A missing id is a deleted or hidden player. Without this service, features
+ * show the name they stored.
+ */
+export interface Players {
+  names(ids: readonly string[]): Map<string, string>;
+}
+export const PLAYERS = serviceKey<Players>('players');
 
 /** What every feature receives. */
 export interface App {

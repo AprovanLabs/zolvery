@@ -34,8 +34,15 @@ export async function api<T>(
 export type Loaded<T> =
   { status: 'loading' } | { status: 'error'; error: Error } | { status: 'ready'; data: T };
 
-/** Runs `load` whenever `key` changes. */
-export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> & { retry: () => void } {
+/**
+ * Runs `load` whenever `key` changes. With `keep`, earlier data stays shown
+ * while newer data loads.
+ */
+export function useLoad<T>(
+  key: string,
+  load: () => Promise<T>,
+  { keep = false } = {},
+): Loaded<T> & { retry: () => void } {
   const [attempt, setAttempt] = useState(0);
   const id = `${key}#${attempt}`;
   const [state, setState] = useState<{ id: string; value: Loaded<T> }>();
@@ -50,7 +57,8 @@ export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> & { r
     };
   }, [id]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  return { ...(state?.id === id ? state.value : { status: 'loading' as const }), retry };
+  const shown = state && (state.id === id || (keep && state.value.status === 'ready'));
+  return { ...(shown ? state.value : { status: 'loading' as const }), retry };
 }
 
 export const useApi = <T>(path: string) => useLoad(path, () => api<T>(path));
