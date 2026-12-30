@@ -102,6 +102,14 @@ Dice games:
 - Players choose whether rolls happen by themselves or by hand. For a race, extend `Race` in state, start from `raceStart()`, and run turns with `raceTurns({ roll, canMove, auto: true })`: `start` in `setup`, `ready` and `done` in the move, and a `roll` move that calls its `roll`. In the view call `const r = useRoll(state, () => send(() => move('roll')))`. Read `r.race.dice` and `r.race.passed` in place of the state's, and render `<Dice {...r.dice} />`, which adds the Roll button and the switch.
 - For any other step that needs no decision, such as the first roll of a turn, call `useAuto(myTurn && !rolled && roll)` and put `<AutoSwitch />` under the buttons. Never automate a real choice, such as whether to roll again.
 
+Aiming games:
+
+- For balls or pucks that roll and collide, such as billiards, putting, or curling, create `const a = arena({ width, height, radius, walls, posts, holes, zones })` once at the top of the file. Keep resting places in state as `spots`.
+- A move takes a `Shot`. Check it with `checkShot(args)`, call `a.roll(s.spots, body, shot)`, and judge the result from `first`, `hits`, and `drops`. Start `s.replays` with `replays()` and keep each shot with `remember(s.replays, { seat, from, shot, body })`.
+- In the view call `const shots = useShots(state.replays, a)` and render `<ShotTable {...shots.table} arena={a} spots={state.spots} onShoot={myTurn && !shots.busy ? shoot : undefined} />` inside `<Board width={900}>`. Pass `turn={shots.lit}` to `<Seats>`. Use `gesture="pull"` and `guide="path"` for putting, and `gesture="push"` with `arc` and `range` for sliding pucks down a lane. SVG children draw the ground in table units, `pins` stay upright over a point, and `ghosts` show other players' balls faintly. `linger` in `useShots` holds the view after a shot that ends a round.
+- Bots aim with `toShot`, `a.cast`, `a.clear`, and `a.powerFor`, try a few shots, bound the work by adding up `cost`, and add error with `wobble`.
+- For any other play that unfolds over time, `useReplay(replays, make)` shows each one in turn.
+
 Hidden-role games:
 
 - Set `serverHosted: true`. In a secret phase let every seat act, since whose turn it is stays public. Keep talk to fixed choices and use no free text or timers.

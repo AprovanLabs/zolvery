@@ -1,0 +1,183 @@
+/* Tables for aiming and shooting. */
+
+.z-board:has(.z-shots) {
+  gap: 10px;
+}
+@media (max-width: 480px) {
+  .z-board:has(.z-shots) {
+    padding-inline: 4px;
+  }
+}
+
+.z-shots {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.z-shots-row {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+.z-shots-table {
+  display: block;
+  flex: 0 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  overflow: hidden;
+  border-radius: var(--z-radius);
+  -webkit-tap-highlight-color: transparent;
+}
+.z-shots-table[data-live] {
+  touch-action: none;
+  cursor: crosshair;
+}
+.z-shots-table[data-rolling] {
+  cursor: pointer;
+}
+.z-ball-text {
+  fill: var(--z-ink);
+  font-family: var(--z-display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.z-power {
+  position: relative;
+  flex: none;
+  width: 44px;
+  overflow: hidden;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  touch-action: none;
+  cursor: ns-resize;
+  -webkit-tap-highlight-color: transparent;
+}
+.z-power[aria-disabled],
+.z-roller[aria-disabled],
+.z-spin:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.z-power-fill {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--z-pull) * 100%);
+  background: var(--z-good);
+}
+.z-power[data-hot="warm"] .z-power-fill {
+  background: var(--z-hold);
+}
+.z-power[data-hot="hot"] .z-power-fill {
+  background: var(--z-bad);
+}
+.z-power-knob {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: calc(3px + var(--z-pull) * (100% - 46px));
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 9px;
+  background: var(--z-ink);
+}
+.z-power-knob svg {
+  width: 22px;
+  fill: none;
+  stroke: var(--z-paper);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-power-knob b {
+  color: var(--z-paper);
+  font: 800 15px / 1 var(--z-display);
+}
+
+.z-shots-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+}
+.z-roller {
+  position: relative;
+  flex: 1;
+  min-width: 80px;
+  height: 40px;
+  overflow: hidden;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  touch-action: none;
+  cursor: ew-resize;
+}
+.z-roller svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.z-roller::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 2px);
+  width: 4px;
+  background: var(--z-deep);
+}
+.z-spin {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 108px;
+  height: 40px;
+  padding: 0 10px 0 7px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 700 14px / 1 var(--z-body);
+  cursor: pointer;
+}
+.z-spin svg {
+  width: 26px;
+  height: 26px;
+}
+
+.z-ball-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+.z-ball-icon[data-gone] {
+  opacity: 0.22;
+}
+.z-shots-table:focus {
+  outline: none;
+}
+.z-shots-table:focus-visible,
+.z-power:focus-visible,
+.z-roller:focus-visible,
+.z-spin:focus-visible {
+  outline: 3px solid var(--z-deep);
+  outline-offset: 2px;
+}
+.z-board:has(.z-shots) .z-status {
+  min-height: 44px;
+}
