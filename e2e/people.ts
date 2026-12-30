@@ -162,13 +162,14 @@ export async function player(
   return { page: await context.newPage(), name: who };
 }
 
-/** Seats `page` and a second player at a new table of `slug`. */
+/** Seats `page` and a second player at a new table of `slug`. `start` begins a game that seats more. */
 export async function seatTwo(
   page: Page,
   browser: Browser,
   baseURL: string,
   slug: string,
   ranked = false,
+  start = false,
 ) {
   const ada = unique('ada');
   const bo = unique('bo');
@@ -181,6 +182,7 @@ export async function seatTwo(
   await page.getByRole('button', { name: 'Open a table' }).click();
   await guest.goto(await page.getByLabel('Invite link').inputValue());
   await guest.getByRole('button', { name: 'Join table' }).click();
+  if (start) await page.getByRole('button', { name: 'Start with 2 players' }).click();
   for (const p of [page, guest]) await expect(p.locator('.game-frame[data-ready]')).toBeVisible();
   return {
     ada,
