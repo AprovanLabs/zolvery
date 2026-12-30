@@ -3,8 +3,11 @@ import { bestOf, type PlayingCard, rankValue } from 'zolvery';
 import { legal, total, type View } from '../games/even-keel/rules';
 import { signIn, unique } from './people';
 
-const overflow = (game: FrameLocator) =>
-  game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
+/** Checks the layout once animations, such as the winners' cheer, have settled. */
+const fits = (game: FrameLocator) =>
+  expect
+    .poll(() => game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeLessThanOrEqual(0);
 const playable = (game: FrameLocator) =>
   game.getByRole('group', { name: 'Your hand' }).locator('button:enabled');
 
@@ -29,7 +32,7 @@ test('plays Even Keel with computer players @phone', async ({ page }) => {
     3,
   );
   await expect(game.locator('.k-range')).toHaveText(/^\d+–\d+$/);
-  expect(await overflow(game)).toBeLessThanOrEqual(0);
+  await fits(game);
 
   await game.getByRole('button', { name: /Hide your role/ }).click();
   await game.getByRole('button', { name: 'Show your role' }).click();
@@ -74,7 +77,7 @@ test('plays Even Keel with computer players @phone', async ({ page }) => {
   }
   await expect(game.locator('.z-roster-seat[data-role]')).toHaveCount(3);
   await expect(game.locator('.z-roster-seat[data-role="stowaway"]')).toHaveCount(1);
-  expect(await overflow(game)).toBeLessThanOrEqual(0);
+  await fits(game);
   expect(errors).toEqual([]);
 });
 
@@ -134,7 +137,7 @@ test('three players talk and vote at an online table', async ({ page, browser, b
     const g = games[speaker];
     await g
       .getByRole('list', { name: 'Players' })
-      .getByRole('button', { name: new RegExp(names[at(target)]) })
+      .getByRole('button', { name: new RegExp(`^${names[at(target)]}`) })
       .click({ timeout: 10_000 });
     await g.getByRole('button', { name: 'Suspect', exact: true }).click();
     await g.getByRole('group', { name: 'Because of trick' }).getByRole('button').first().click();
@@ -147,7 +150,7 @@ test('three players talk and vote at an online table', async ({ page, browser, b
     const voter = at((stowaway + 1) % 3);
     await games[voter]
       .getByRole('list', { name: 'Players' })
-      .getByRole('button', { name: new RegExp(names[at(stowaway)]) })
+      .getByRole('button', { name: new RegExp(`^${names[at(stowaway)]}`) })
       .click();
     await games[voter].getByRole('button', { name: `Name ${names[at(stowaway)]}` }).click();
     await expect(games[at(stowaway)].getByRole('img', { name: /1 of 3 sealed/ })).toBeVisible();
