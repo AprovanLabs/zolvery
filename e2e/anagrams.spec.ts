@@ -89,10 +89,12 @@ test('plays a shared game of Anagrams by keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(game.getByLabel(new RegExp(`^${second.toUpperCase()},`))).toBeVisible();
   await pass(game);
+  await expect(game.getByLabel('Passed')).toHaveCount(1);
   await pass(game);
   await game.getByRole('button', { name: 'Start round 2' }).click();
   await expect(mine(game)).toHaveText(/Player 2's turn/);
   await pass(game);
+  await expect(game.getByLabel('Passed')).toHaveCount(1);
   await pass(game);
   await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
   expect(errors).toEqual([]);
