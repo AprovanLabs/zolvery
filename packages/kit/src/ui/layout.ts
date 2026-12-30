@@ -161,3 +161,92 @@ export function nearest(f: Fan, from: number, by: number) {
   });
   return best;
 }
+
+// Tiles on a rack stand side by side and never overlap.
+
+const RACK_GAP = 3;
+const RACK_BREAK = 0.2;
+const RACK_DROP = 14;
+
+/** The width each of `n` tiles gets in one row of `width`, with `extras` gaps between groups. */
+const rackWidth = (n: number, width: number, extras: number) =>
+  Math.floor((width - (n - 1) * RACK_GAP) / (n + extras * RACK_BREAK));
+
+/** Tile width and number of rows for a rack of `n` tiles. */
+export function rackFor(n: number, width: number, most: number, extras = 0) {
+  const least = Math.min(most, width < 460 ? 38 : 42);
+  let rows = 1;
+  let w = rackWidth(Math.max(1, n), width, extras);
+  while (w < least && rows < 4 && Math.ceil(n / (rows + 1)) >= 3) {
+    rows++;
+    w = rackWidth(Math.ceil(n / rows), width, Math.ceil(extras / rows));
+  }
+  return { w: Math.max(16, Math.min(most, w)), rows };
+}
+
+/** The row of each tile. Rows end between groups where they can. */
+export function rackRows(n: number, width: number, w: number, rows: number, breaks: boolean[]) {
+  const fits = (from: number, count: number) => {
+    let extras = 0;
+    for (let i = from + 1; i < from + count; i++) if (breaks[i]) extras++;
+    return rackWidth(count, width, extras * 0.5) >= w;
+  };
+  const out: number[] = [];
+  let i = 0;
+  for (let r = 0; r < rows && i < n; r++) {
+    const left = rows - r;
+    let count = n - i;
+    if (left > 1) {
+      const even = Math.ceil((n - i) / left);
+      let best = Infinity;
+      for (let c = Math.max(1, even - 3); c <= even + 3 && i + c < n; c++) {
+        const rest = Math.ceil((n - i - c) / (left - 1));
+        const tight = !fits(i, c) || !fits(i + c, rest);
+        const cost = Math.abs(c - even) + (breaks[i + c] ? 0 : 3.5) + (tight ? 20 : 0);
+        if (cost < best) [best, count] = [cost, c];
+      }
+    }
+    for (let k = 0; k < count; k++) out.push(r);
+    i += count;
+  }
+  return out;
+}
+
+/**
+ * Places tiles `w` wide and `ratio` times as tall. Gaps between groups give
+ * way in a full row, and a row too full even then shrinks every tile.
+ */
+export function rack(
+  width: number,
+  w: number,
+  rowOf: readonly number[],
+  breaks: boolean[] = [],
+  ratio = 1.4,
+): Fan {
+  const spans: [number, number, number][] = [];
+  for (let i = 0; i < rowOf.length; ) {
+    let end = i + 1;
+    let extras = 0;
+    while (end < rowOf.length && rowOf[end] === rowOf[i]) if (breaks[end++]) extras++;
+    w = Math.min(w, rackWidth(end - i, width, extras * 0.5));
+    spans.push([i, end, extras]);
+    i = end;
+  }
+  const drop = Math.round(w * ratio) + RACK_DROP;
+  const at: Fan['at'] = [];
+  spans.forEach(([from, end, extras], r) => {
+    const count = end - from;
+    const bare = count * w + (count - 1) * RACK_GAP;
+    const extra = extras ? Math.floor(Math.min(w * RACK_BREAK, (width - bare) / extras)) : 0;
+    let x = (width - bare - extras * extra) / 2;
+    for (let k = from; k < end; k++) {
+      if (k > from) x += w + RACK_GAP + (breaks[k] ? extra : 0);
+      at.push({ x: Math.round(x), y: r * drop, row: r });
+    }
+  });
+  const rows = Math.max(1, spans.length);
+  return { w, at, rows, height: rackHeight(w, rows, ratio) };
+}
+
+export const rackHeight = (w: number, rows: number, ratio = 1.4) =>
+  Math.ceil(w * ratio + (rows - 1) * (Math.round(w * ratio) + RACK_DROP));

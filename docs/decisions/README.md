@@ -47,3 +47,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0041](0041-game-feedback.md)                     | Feedback with a screenshot                                            | accepted |
 | [0042](0042-hex-boards-and-jumps.md)              | Shared hex boards and jump moves                                      | accepted |
 | [0043](0043-fill-in-puzzles.md)                   | Shared rules and controls for fill-in puzzles                         | accepted |
+| [0044](0044-tiles-and-sets.md)                    | Tiles and hands of sets and a pair                                    | accepted |

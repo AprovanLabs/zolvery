@@ -87,6 +87,7 @@ Card games:
 - Inside the table, put the stock and discard in `<Piles>`: `<Pile count={n} label="Draw pile" note={n + ' left'} onPick={draw} />` and `<Pile cards={[top]} label="Discard" />`. Tapping the stock draws, so it needs no extra button. Keep the table itself for cards, and use `<CardTable>` for them, never a `<Panel>`.
 - For tricks, keep the latest finished trick in the view as `{ plays, winner }`, call `const t = useTrick(plays, last, id, { rules: {} })`, render `<Trick {...t.trick} />` in `<CardTable steady>`, and hold input back while `t.busy`.
 - Show suits with `<SuitMark suit>` and a card in text with `<CardChip card>`. Choose several cards with `usePick`. Cards animate by themselves.
+- Lay melds and discards out with `<Spread cards>`. For tiles or your own cards, pass `faces={{ draw, name }}` to `<Hand>` and `<Spread>`, use `layout="rack"` for tiles, and `confirm` where a stray press is costly. `usePace(plays, key)` shows a growing list of plays one by one. Mahjong uses `mahjongSet(random)`, `MAHJONG` (or `setsAndPair` for other tiles), and `faces={MAHJONG_FACES}`.
 
 Dice games:
 
