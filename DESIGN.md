@@ -54,6 +54,8 @@ The app is nearly colorless. `brand` marks keyboard focus, the logo, and the sig
 
 Inside a game, color carries meaning. Each seat keeps one color, from `seatColor(seat)`. `game-hold` marks a held or selected piece, `game-good` and `game-bad` mark outcomes, and `game-used` marks something spent. Text on these fills is always `game-ink`. `game-faint` is only for spent or inactive items.
 
+A new game gives its `Board` an `accent` that suits its theme: `sky`, `leaf`, `sand`, `rose`, `lilac`, `sea`, `clay`, or `stone`. The accent sets `--z-accent` for pieces, `--z-tint` for surfaces, and `--z-deep` for lines and text. Pieces take a `tone` (`accent`, `good`, `hold`, `bad`, `soft`) or a `seat` in place of raw colors.
+
 ## Typography
 
 ```yaml
@@ -266,7 +268,9 @@ components:
 
 App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`, `SelectRow`, `ChoiceRow`, `Cards`, `SwitchRow`, `More`, `Rows`, `Row`, `RowLink`, `Strip`, `Button`, `ButtonLink`, `BarButton`, `TextButton`, `Tabs`, `CopyField`, `Dialog`, `Menu`, `Icon`, `Avatar`, `GameIcon`, `Notice`, `Problem`, and `Load`. Pages in the 560px column use `<Page narrow>`, which lines the top bar up with the content in `<main className="column">`. Features add to the home and game pages through the slots in `apps/web/src/app/features.ts`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
 
-Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Dice`, `Card`, `Hand`, `Trick`, `CardTable`, `TableBar`, `Piles`, `Pile`, `CardChip`, `SeatTag`, `SuitMark`, `Token`, `Choice`, `Field`, `Keypad`, `Status`, `Controls`, and `HintButton` from `zolvery`. `game-red` is only for hearts and diamonds. A dot on a board marks a legal move and a ring marks a capture. A card that wins a trick keeps its face and takes a ring in the winner's seat color, and a dashed place marks who plays next. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
+Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Dice`, `Card`, `Hand`, `Trick`, `CardTable`, `TableBar`, `Piles`, `Pile`, `CardChip`, `SeatTag`, `SuitMark`, `Token`, `Choice`, `Field`, `Keypad`, `Status`, `Controls`, `HintButton`, `Heading`, `Stats`, `Stat`, `Meter`, `Badge`, `Row`, `Panel`, `Tile`, `Scorecard`, and `Figure` from `zolvery`. `game-red` is only for hearts and diamonds. A dot on a board marks a legal move and a ring marks a capture. A card that wins a trick keeps its face and takes a ring in the winner's seat color, and a dashed place marks who plays next. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
+
+A view reads from top to bottom: scores in `Seats` or `Stats`, the play area, one line of guidance, then buttons. `Meter` shows progress, `Badge` a category, `Tile` a choice, `Panel` a group, and `Scorecard` a list of scores. `Figure` draws common pieces in the house style, and `Token` with `marked` gives each seat its own shape. `Grid` has `raised` and `framed` looks, `clues` beside rows and columns, and cells that can be tinted by `seat` or marked `last`, `dim`, `struck`, or `empty`. Custom CSS uses the ready-made fonts (`--z-font-label`, `--z-font-title`, `--z-font-number`), shadows (`--z-shadow`), and the motion classes `z-appear`, `z-bump`, `z-shake`, and `z-rise`. [`guide.md`](packages/kit/src/maker/guide.md) turns this into recipes, and AI help reads it.
 
 Game icons are simple, bold, blocky drawings in black and white with one accent color, readable at 30px.
 

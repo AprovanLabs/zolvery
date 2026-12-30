@@ -44,6 +44,32 @@
   --z-lift-dark: #6b6b6b;
   --z-gap: 12px;
   --z-speed: 120ms;
+
+  /* The game's own color. `Board` sets it from `accent`. */
+  --z-accent: #7aa2ff;
+  --z-tint: #e4ecff;
+  --z-deep: #3059d4;
+  --z-last: #cfdcff;
+  --z-leaf: #8fd694;
+  --z-gold: #ffd84d;
+  --z-wood: #d9a877;
+
+  --z-text-sm: 13px;
+  --z-text-lg: 20px;
+  --z-text-xl: 28px;
+  --z-text-hero: 44px;
+  /* Ready-made `font` values. */
+  --z-font-label: 600 var(--z-text-sm) / 1.3 var(--z-body);
+  --z-font-title: 800 var(--z-text-xl) / 1.15 var(--z-display);
+  --z-font-number: 800 var(--z-text-lg) / 1.1 var(--z-display);
+
+  --z-gap-sm: 6px;
+  --z-gap-lg: 20px;
+  --z-pill: 999px;
+  --z-shadow-sm: 0 3px 0 var(--z-ink);
+  --z-shadow: 0 var(--z-lift) 0 var(--z-ink);
+  --z-shadow-lg: 0 5px 0 var(--z-ink);
+  --z-spring: cubic-bezier(0.3, 1.5, 0.6, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

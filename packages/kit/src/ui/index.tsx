@@ -2,21 +2,34 @@ import { type KeyboardEvent, type ReactNode, useId } from 'react';
 import type { Seat } from '../api';
 import { useMatch } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
+import type { Accent } from './pieces';
 
 export { Button, Die, seatColor } from './base';
 export * from './cards';
 export * from './dice';
+export * from './figure';
 export * from './grid';
+export * from './pieces';
 export * from './piles';
 export * from './puzzle';
 export * from './table';
 export * from './turns';
 
-/** The outer column of a game. */
-export function Board({ width, className, style, children }: Box & { width?: number }) {
+/**
+ * The outer column of a game. Give a new game an `accent`: it colors the
+ * pieces inside, tightens the spacing, and animates what changes.
+ */
+export function Board({
+  width,
+  accent,
+  className,
+  style,
+  children,
+}: Box & { width?: number; accent?: Accent }) {
   return (
     <div
       className={cx('z-board', className)}
+      data-accent={accent}
       style={{ ...vars({ '--z-width': width && `${width}px` }), ...style }}
     >
       {children}

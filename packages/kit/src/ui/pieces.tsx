@@ -1,0 +1,347 @@
+import type { ReactNode } from 'react';
+import type { Seat } from '../api';
+import { cx, Piece, seatColor, vars } from './base';
+import { Figure, type FigureName } from './figure';
+
+/** The color a game is built around. */
+export type Accent = 'sky' | 'leaf' | 'sand' | 'rose' | 'lilac' | 'sea' | 'clay' | 'stone';
+/** A meaning that colors a piece. */
+export type Tone = 'accent' | 'good' | 'hold' | 'bad' | 'soft';
+
+const tint = (seat?: Seat, color?: string) =>
+  vars({ '--z-c-own': color ?? (seat === undefined ? undefined : seatColor(seat)) });
+const owned = (seat?: Seat, color?: string) => (seat === undefined && !color ? undefined : true);
+
+/** A short title for a round, a prompt, or the result. `kicker` is the small line above it. */
+export function Heading({
+  kicker,
+  children,
+  className,
+}: {
+  kicker?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cx('z-heading', className)}>
+      {kicker != null && <span>{kicker}</span>}
+      <h2>{children}</h2>
+    </div>
+  );
+}
+
+/** A row of `Stat`s above the board. Two to four fit on a phone. */
+export function Stats({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx('z-stats', className)}>{children}</div>;
+}
+
+/** One number with a small label, such as `<Stat label="Moves" value={7} />`. */
+export function Stat({
+  label,
+  value,
+  figure,
+  tone,
+  seat,
+  big,
+}: {
+  label: string;
+  value: ReactNode;
+  figure?: FigureName;
+  tone?: Tone;
+  seat?: Seat;
+  /** For the one number that matters most. */
+  big?: boolean;
+}) {
+  const plain = typeof value === 'number' || typeof value === 'string';
+  return (
+    <div
+      className="z-stat"
+      data-tone={tone}
+      data-own={owned(seat)}
+      data-big={big || undefined}
+      style={tint(seat)}
+    >
+      <span className="z-stat-label">{label}</span>
+      <b key={plain ? String(value) : undefined}>
+        {figure && <Figure name={figure} />}
+        {value}
+      </b>
+    </div>
+  );
+}
+
+/** Lays children out side by side and wraps them on narrow screens. */
+export function Row({
+  children,
+  spread,
+  columns,
+  className,
+}: {
+  children: ReactNode;
+  /** Pushes the first and last child to the edges. */
+  spread?: boolean;
+  /** Equal columns that stay on one line. */
+  columns?: number;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cx('z-row', className)}
+      data-spread={spread || undefined}
+      data-columns={columns ? true : undefined}
+      style={vars({ '--z-cols': columns })}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A framed area for one group of things: a market, a hand of dice, a summary. */
+export function Panel({
+  title,
+  aside,
+  tone,
+  seat,
+  children,
+  className,
+}: {
+  title?: ReactNode;
+  /** Shown at the right of the title, such as a `Badge`. */
+  aside?: ReactNode;
+  tone?: Tone;
+  seat?: Seat;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={cx('z-panel', className)}
+      data-tone={tone}
+      data-own={owned(seat)}
+      style={tint(seat)}
+    >
+      {(title != null || aside != null) && (
+        <header>
+          <h3>{title}</h3>
+          {aside}
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/** A small pill for a status, a category, or a count. Use `SeatTag` for a player. */
+export function Badge({
+  children,
+  tone,
+  figure,
+  struck,
+}: {
+  children: ReactNode;
+  tone?: Tone;
+  figure?: FigureName;
+  /** Crosses it out, for something used up or found. */
+  struck?: boolean;
+}) {
+  return (
+    <span className="z-badge" data-tone={tone} data-struck={struck || undefined}>
+      {figure && <Figure name={figure} />}
+      {children}
+    </span>
+  );
+}
+
+/**
+ * Progress toward a goal. Up to 10 steps show as pips and more as a bar.
+ * `<Meter label="Lives" value={2} max={3} figure="heart" />`
+ */
+export function Meter({
+  label,
+  value,
+  max,
+  figure,
+  bar,
+  tone,
+  seat,
+  hideLabel,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  /** Draws each pip as this figure. */
+  figure?: FigureName;
+  /** Always a bar. */
+  bar?: boolean;
+  tone?: Tone;
+  seat?: Seat;
+  hideLabel?: boolean;
+}) {
+  const pips = !bar && max > 0 && max <= 10;
+  const share = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
+  return (
+    <span
+      className="z-meter"
+      role="img"
+      aria-label={`${label}: ${value} of ${max}`}
+      data-tone={tone}
+      data-own={owned(seat)}
+      data-bar={!pips || undefined}
+      style={tint(seat)}
+    >
+      {!hideLabel && (
+        <span className="z-meter-label">
+          {label}
+          {!pips && (
+            <b>
+              {value}/{max}
+            </b>
+          )}
+        </span>
+      )}
+      {pips ? (
+        <span className="z-pips">
+          {Array.from({ length: max }, (_, i) => (
+            <i key={i} data-on={i < value || undefined} data-figure={figure ? true : undefined}>
+              {figure && <Figure name={figure} />}
+            </i>
+          ))}
+        </span>
+      ) : (
+        <span className="z-track">
+          <i style={{ width: `${share * 100}%` }} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * A large pressable tile for one option: an item to buy, a bid, a role.
+ * Put several in a `Row`. Without `onClick` it only shows.
+ */
+export function Tile({
+  children,
+  caption,
+  figure,
+  tone,
+  seat,
+  color,
+  selected,
+  empty,
+  disabled,
+  label,
+  onClick,
+  className,
+}: {
+  /** The main content: a number, a name, or a few words. */
+  children?: ReactNode;
+  /** A small line below, such as a price. */
+  caption?: ReactNode;
+  figure?: FigureName;
+  tone?: Tone;
+  seat?: Seat;
+  color?: string;
+  selected?: boolean;
+  /** A dashed outline for a place that is still free. */
+  empty?: boolean;
+  disabled?: boolean;
+  /** What a screen reader says, when the content does not say it. */
+  label?: string;
+  onClick?: () => void;
+  className?: string;
+}) {
+  return (
+    <Piece
+      base="z-tile"
+      {...{ label, onClick, selected, disabled, className }}
+      more={{
+        'data-tone': tone,
+        'data-own': owned(seat, color),
+        'data-empty': empty || undefined,
+        style: tint(seat, color),
+      }}
+    >
+      {figure && <Figure name={figure} />}
+      {children != null && <b>{children}</b>}
+      {caption != null && <small>{caption}</small>}
+    </Piece>
+  );
+}
+
+export interface ScoreRow {
+  label: ReactNode;
+  /** One value, or one per column. */
+  value: ReactNode | ReactNode[];
+  /** What a screen reader says, when `label` is not text. */
+  name?: string;
+  /** A total or subtotal. */
+  total?: boolean;
+  tone?: Tone;
+  seat?: Seat;
+  selected?: boolean;
+  /** Makes the row a button, as in a dice scorecard. */
+  onClick?: () => void;
+}
+
+/** A list of scores with a label on the left and values on the right. */
+export function Scorecard({
+  rows,
+  columns,
+  className,
+}: {
+  rows: ScoreRow[];
+  /** Headings for the value columns. */
+  columns?: ReactNode[];
+  className?: string;
+}) {
+  const count = Math.max(
+    1,
+    columns?.length ?? 0,
+    ...rows.map((r) => (Array.isArray(r.value) ? r.value.length : 1)),
+  );
+  const cells = (value: ScoreRow['value']) =>
+    (Array.isArray(value) ? value : [value]).map((v, i) => <b key={i}>{v}</b>);
+  return (
+    <div
+      className={cx('z-scorecard', className)}
+      data-many={count > 1 || undefined}
+      style={vars({ '--z-cols': count })}
+    >
+      {columns && (
+        <div className="z-score" data-head>
+          <span />
+          {columns.map((c, i) => (
+            <b key={i}>{c}</b>
+          ))}
+        </div>
+      )}
+      {rows.map((r, i) => {
+        const props = {
+          className: 'z-score',
+          'data-total': r.total || undefined,
+          'data-tone': r.tone,
+          'data-own': owned(r.seat),
+          'data-selected': r.selected || undefined,
+          style: tint(r.seat),
+          'aria-label': r.name,
+        };
+        const body = (
+          <>
+            <span>{r.label}</span>
+            {cells(r.value)}
+          </>
+        );
+        return r.onClick ? (
+          <button key={i} type="button" {...props} aria-pressed={r.selected} onClick={r.onClick}>
+            {body}
+          </button>
+        ) : (
+          <div key={i} {...props}>
+            {body}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,0 +1,79 @@
+# Guide to a finished Zolvery game
+
+## Files of a new game
+
+- `game.tsx`: the rules and the view. Give the game a `name` and a one-sentence `description`.
+- `rules.md`: a few short paragraphs or bullets that teach a new player the goal, a turn, and how to win.
+- `icon.svg`: one bold, simple drawing with `xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"`. Two to five shapes in black and white with one accent color. No text, no background.
+- `game.test.ts`: exactly one short test, shaped like this with the game's own move: `it('starts and refuses a bad move', async () => { const m = await play(game); expect(m.result).toBeNull(); await m.refused(['pick', -1]); });`. It imports `expect, it` from 'vitest', `play` from 'zolvery/test', and `{ game }` from './game'. Leave out `refused` when no move takes an argument. The publish checks already play whole games.
+- `style.css`, only for what the kit doesn't draw. Import it with `import './style.css'` only when you write it.
+
+## Rules
+
+- State is plain JSON. Change it in place inside a move. Use `ctx.random` for all chance. Never use `Math.random`, `Date`, timers, `fetch`, or storage in rules.
+- Check every move argument (`g.isCell(i)`, `isCard(c)`, `Number.isInteger`) and call `refuse('That cell is taken')` with a short reason. Never throw an `Error` for a bad move.
+- Use `view` to hide other players' cards, the deck, and puzzle answers. Spectators get `seat` null. Keep secrets out of `Result.label`.
+- Give a game for several players a `bot`, so people can play against the computer. Give a solo puzzle one too, so the checks can play it. A bot sees only what `view` returns, so a puzzle's bot must be able to solve it from that, one sure step at a time. Publishing plays full games with bots, and each must end within 1000 moves. Add a draw or a turn limit where play could go on forever, and always leave the active seat a legal move.
+- Build solvable puzzles backward from a solution. `setup` must return an unsolved position several moves away from it: `end` is null at the start. Keep generation bounded with a fixed number of tries.
+- A daily game uses `daily: {}` when the shared seed is enough. Rank daily solves by time with `boards: { today: FASTEST_SOLVE }`, which needs `hints: 0` in state, and end with `solved(s.hints)`. Add hints only when the maker asks for them. Any other daily board has `period: 'day'` and `keep: 'first'`.
+- There is no shared word list. For a word game, write at least 60 common, family-friendly words into `words.txt` (no violent, sexual, or offensive ones), read it as a string with `import words from './words.txt'` (no `?raw`), and rotate with `dayNumber(day)`.
+- A real-time game declares `realtime` with one seat, `moves: {}`, and no view, bot, or turn. Keep everything `tick()` needs in state, avoid `Intl`, locale methods, and browser globals in rules, and keep view-only code in functions the rules don't call. The view calls `useRealtime<typeof game>()`.
+
+## Speed and bots
+
+One rules call, including `setup`, a move, or a bot move, gets about 50 ms in a slow interpreter. Going over fails the checks.
+
+- Prefer `bestOf(moves, score, ctx.random)` with a good one-move evaluation. It is enough for most games.
+- Use `search()` only when looking ahead matters, with `nodes: 300`, `width: 6`, `depth: 4`, `strength: ctx.strength`, and `random: ctx.random`. Never go above 500 nodes. Copy flat arrays with `slice()` and never use `structuredClone` or JSON copies inside a search.
+- With hidden information, use `bestOf`, or `sample` with `nodes: 60` and a short playout.
+- Keep recursion shallow and bound solvers with `budget(n)`.
+- Don't call `autoplay()` in tests of games that search. Test a few moves.
+
+## Look
+
+A game is one centered widget: thick ink outlines, flat color, and a hard shadow under what can be pressed. Build the view from kit components, which already look finished. Write custom CSS only for what they can't draw.
+
+Lay out `<Board accent="..." width={480}>` from top to bottom:
+
+1. Scores. `<Seats scores notes>` with one short number per seat for several players, or `<Stats>` with one to three `<Stat>` for one.
+2. The play area, the largest thing on screen.
+3. One line of guidance in `<Status>` or `<Controls status>`, then the buttons.
+
+- Always give a new game's `Board` the `accent` that suits its theme. It colors the pieces, tightens spacing, and animates changes.
+- Show numbers as `<Stat>`, small counts and progress as `<Meter>`, and categories as `<Badge>`. Never write scores or counts as sentences, and never leave a bare `<p>`. Put a second fact about each player in `Seats` `notes`, as short text or a `<Meter>`.
+- Show only what helps the player decide. Leave out filler stats, badges that restate the rules, and anything shown twice.
+- Draw pieces with `<Figure name seat>`. Use `<Token seat marked>` for abstract pieces. Avoid emoji and Unicode symbols. If no figure fits, draw a small inline SVG on a 48 by 48 viewBox with `stroke="var(--z-ink)" strokeWidth={2.8} strokeLinejoin="round"` and flat fills.
+- Each player keeps `seatColor(seat)`. Where two players' pieces would otherwise look alike, give each its own shape or figure.
+- Offer choices as `<Tile>`s in a `<Row>`, with a `figure` and a `caption`. Group related things in a `<Panel>`. List scores in a `<Scorecard>`. Use `<Heading>` for a prompt or a round, and never repeat the game's name.
+- Keep one `<Button primary>` at most. Name what a button does and its value, such as "Bank 15".
+- Use `useTable()` for names and turn wording, and `const send = useSend(); send(() => move('go', 1))` to send moves. `<Status turn={me}>` highlights the player's turn.
+- Keep the layout steady. Put buttons that come and go below the play area, so it doesn't jump. Don't show a disabled primary button for most of the game.
+- Show what just happened: `last` on the cell, a `<Badge>`, or the status line. Don't add event logs, move histories, or paragraphs of rules.
+- Everything must fit a 360px-wide phone. Avoid fixed widths over 320px.
+- The host draws setup, restart, the result, and leaderboards. Don't draw those, or a timer for a timed leaderboard.
+- Label cells and pieces for screen readers.
+- Custom CSS uses the tokens below: `var(--z-tint)` for surfaces, `font: var(--z-font-number)` for numbers, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. The classes `z-appear`, `z-bump`, `z-shake`, and `z-rise` animate an element once; change its `key` to replay. `z-muted` styles a quiet line and `z-hidden` hides text visually.
+
+## Recipes
+
+Board games and puzzles:
+
+- Create `const g = grid(rows, cols)` once at the top of the file. Store the board as a flat array.
+- `<Grid look="framed">` suits board games and `<Grid look="raised">` suits tap puzzles. Use `checkered` or `plain` for chess-like and sudoku-like boards. Set `maxCell` near 80 for boards of five or fewer columns.
+- Put targets, sums, and clues beside rows and columns in `clues`, with `tone: 'good'` when met and `'bad'` when broken. Keep each short: the target as `content` and, if useful, the running total as `note`. Never put them in extra cells.
+- Cells take `tone`, `seat` (a tint), `last`, `dim`, `struck` (crosses out the content, which stays visible), `empty` (a dashed outline for a missing piece), `mark`, and `disabled`. Plain numbers and letters in a cell are already styled. Pass `onCell` only when `myTurn`.
+- To move a piece, use `const sel = useMove(myTurn ? moves : [], (m) => move('go', m))`, then `onCell={sel.pick}` and `{ ...sel.cell(i), content }`.
+- For typed puzzles use `cursor`, `onCursor`, and `onKey` on `Grid` with a `<Keypad>`. Put puzzle buttons in `<Controls>`, and a hint, if asked for, in a `<HintButton>` there with `hints`.
+
+Card games:
+
+- A card is a string such as `'TH'` or `'AS'`. Use `deck('standard', random)`, `deal`, `draw`, and `sortHand`.
+- Order: `<Seats scores notes compact>`, an optional `<TableBar>` for facts such as the round or the suit in play, a `<CardTable>`, `<Status turn>`, then `<Hand cards onPlay playable group={suitOf}>`.
+- Inside the table, put the stock and discard in `<Piles>`: `<Pile count={n} label="Draw pile" note={n + ' left'} onPick={draw} />` and `<Pile cards={[top]} label="Discard" />`. Tapping the stock draws, so it needs no extra button. Keep the table itself for cards, and use `<CardTable>` for them, never a `<Panel>`.
+- For tricks, keep the latest finished trick in the view as `{ plays, winner }`, call `const t = useTrick(plays, last, id, { rules: {} })`, render `<Trick {...t.trick} />` in `<CardTable steady>`, and hold input back while `t.busy`.
+- Show suits with `<SuitMark suit>` and a card in text with `<CardChip card>`. Choose several cards with `usePick`. Cards animate by themselves.
+
+Dice games:
+
+- Put `<Dice values count>` or `<Die>`s inside a `<Panel tone="accent">`, with the turn total as `<Stat big>` and progress in a `<Meter>`.
+- Keep the last throw in state so players see what a computer player rolled.
