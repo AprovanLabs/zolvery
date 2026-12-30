@@ -318,7 +318,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     const hit = cache.get(version);
     if (hit) return hit.rules;
     const program = await app.catalog.rules(version);
-    if (program === null) throw new HttpError(410, 'This version of the game is gone');
+    if (program === null) throw new HttpError(410, 'This game was updated. Start a new one.');
     const rules = app.rules.rules(program);
     if (!cache.has(version)) {
       cache.set(version, { rules, size: program.length, digest: digestOf(program) });
@@ -449,7 +449,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   }
   const need = (id: string) => {
     const r = get(id);
-    if (!r) throw new HttpError(404, 'No such match');
+    if (!r) throw new HttpError(404, "We couldn't find that game");
     return r;
   };
 
@@ -548,7 +548,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         before,
         +conceded,
       );
-      if (!changes) throw new HttpError(409, 'This match has moved on');
+      if (!changes) throw new HttpError(409, 'The game moved on. Try again.');
       played.forEach((p, i) => {
         store.run(
           'INSERT INTO match_moves VALUES (?, ?, ?, ?, ?)',
@@ -664,7 +664,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
   const open = (r: MatchRecord, mode: MatchRecord['mode']): Match => {
     if (r.mode !== mode) throw new HttpError(400, 'This match is played another way');
-    if (r.status !== 'open' || !r.match) throw new HttpError(409, 'This match is over');
+    if (r.status !== 'open' || !r.match) throw new HttpError(409, 'This game is over');
     return r.match;
   };
 
@@ -895,7 +895,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         throw new HttpError(400, (e as Error).message);
       }
       if (manifest.daily && !shared && !manifest.daily.optional)
-        throw new HttpError(400, 'This game has only a daily match');
+        throw new HttpError(400, 'This game can only be played once a day');
       const daily = shared ? manifest.daily : null;
       const limited = archived ? null : daily;
       if (limited && !ranked) throw new HttpError(400, 'Daily matches are always ranked');
@@ -1062,9 +1062,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       locked(id, async () => {
         const r = need(id);
         const seat = r.seats.findIndex((s) => s.player === player);
-        if (seat < 0) throw new HttpError(403, "You're not in this match");
+        if (seat < 0) throw new HttpError(403, "You're not in this game");
         const before = open(r, 'live');
-        if (concededBy(id) !== null) throw new HttpError(409, 'This match is over');
+        if (concededBy(id) !== null) throw new HttpError(409, 'This game is over');
         if (before.seats.length < 2) throw new HttpError(400, 'There is no one to forfeit to');
         if (seq !== undefined && seq !== before.seq)
           throw new HttpError(409, 'The game moved on. Try again.');
@@ -1082,7 +1082,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     },
 
     async observe(r, player) {
-      if (!r.match) throw new HttpError(410, 'This match is too old to show');
+      if (!r.match) throw new HttpError(410, 'This game is too old to show');
       const i = player === null ? -1 : r.seats.findIndex((s) => s.player === player);
       const me = i < 0 ? null : i;
       const rules = await rulesFor(r.version);
@@ -1118,7 +1118,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       locked(id, async (): Promise<Moved> => {
         const r = need(id);
         const seat = r.seats.findIndex((s) => s.player === player);
-        if (seat < 0) throw new HttpError(403, "You're not in this match");
+        if (seat < 0) throw new HttpError(403, "You're not in this game");
         let move: Move;
         try {
           move = checkMove(raw);
@@ -1149,11 +1149,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
             return stale;
         }
         if ((r.status !== 'open' || concededBy(id) !== null) && r.mode === 'live')
-          return { ok: false, reason: 'This match is over', record: r };
+          return { ok: false, reason: 'This game is over', record: r };
         const before = open(r, 'live');
         const logged = loggedBy(id);
         if (before.seq >= L.moves || logged + JSON.stringify(move).length > L.logChars)
-          return { ok: false, reason: 'This match is too long', record: r };
+          return { ok: false, reason: 'This game has gone on too long', record: r };
         const rules = await rulesFor(r.version);
         const step = await watched(
           r.game,
@@ -1164,7 +1164,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         const played = [{ seat, move }];
         const after = await watched(r.game, r.version, bots(rules, step.match, played));
         const entries = await entriesFor(rules, r, after);
-        if (concededBy(id) !== null) return { ok: false, reason: 'This match is over', record: r };
+        if (concededBy(id) !== null) return { ok: false, reason: 'This game is over', record: r };
         const ran = played.length - 1;
         const owes = botsOwe(after, ran) ? ran : null;
         return { ok: true, record: save(r, before.seq, after, played, entries, false, owes) };
@@ -1220,7 +1220,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         }
         const before = open(r, 'replay');
         if (step !== undefined && step !== before.step)
-          throw new HttpError(409, 'This match has moved on');
+          throw new HttpError(409, 'The game moved on. Try again.');
         const rules = await rulesFor(r.version);
         const ran = await watched(
           r.game,

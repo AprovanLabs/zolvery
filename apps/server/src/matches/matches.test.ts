@@ -666,7 +666,7 @@ describe('guards', () => {
     const pad = ['go', 'x'.repeat(16_000)];
     let out = await matches().move(m.id, a.ids.ann, pad);
     for (let i = 0; i < 20 && out.ok; i++) out = await matches().move(m.id, a.ids.ann, pad);
-    expect(out).toMatchObject({ ok: false, reason: 'This match is too long' });
+    expect(out).toMatchObject({ ok: false, reason: 'This game has gone on too long' });
     expect(JSON.stringify(matches().log(m.id)).length).toBeLessThan(MATCH_LIMITS.logChars + 2000);
   });
 

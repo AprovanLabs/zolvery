@@ -155,7 +155,7 @@ test('plays saved games offline without keeping private data @phone', async ({ p
   await expect(page.getByRole('heading', { name: 'Saved on this device' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Account|Sign in/ })).toHaveCount(0);
   await page.locator('a[href="/play/tic-tac-toe"]', { hasText: 'Tic Tac Toe' }).click();
-  await expect(page.getByText('Offline practice')).toBeVisible();
+  await expect(page.getByText('Playing offline')).toBeVisible();
   await page.getByRole('button', { name: 'Start game' }).click();
   await expect(outer(page)).toHaveAttribute('src', CACHED);
   await expect(direct(page).locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts');
@@ -228,7 +228,7 @@ test('plays saved games offline on one origin', async ({ page, context }) => {
   s.reach(false);
   await context.setOffline(true);
   await page.goto(s.url + GAME);
-  await expect(page.getByText('Offline practice')).toBeVisible();
+  await expect(page.getByText('Playing offline')).toBeVisible();
   await cell(page).click();
   await expect(cell(page)).toHaveAccessibleName(/X$/);
 });
@@ -303,7 +303,7 @@ test.describe('with online matches', () => {
     // The page loads, then the connection drops before the match opens.
     b.cutAt((req) => req.method === 'POST' && req.url === '/api/matches');
     await page.goto(url);
-    await expect(page.getByText('Offline practice')).toBeVisible();
+    await expect(page.getByText('Playing offline')).toBeVisible();
     await expect(page.getByText('Not ranked')).toBeVisible();
     await expect(round(page, 1, cached)).toBeVisible();
     await bank(page, cached);
@@ -312,7 +312,7 @@ test.describe('with online matches', () => {
     // A link to the daily match opens practice offline too, where it was left.
     await context.setOffline(true);
     await page.goto(url);
-    await expect(page.getByText('Offline practice')).toBeVisible();
+    await expect(page.getByText('Playing offline')).toBeVisible();
     await expect(round(page, 2, cached)).toBeVisible();
 
     b.reach(true);
@@ -331,7 +331,7 @@ test.describe('with online matches', () => {
 
     b.cutAt((req) => req.method === 'POST' && req.url === '/api/matches', true);
     await page.goto(url);
-    await expect(page.getByText('Offline practice')).toBeVisible();
+    await expect(page.getByText('Playing offline')).toBeVisible();
     await expect(round(page, 1, cached)).toBeVisible();
 
     await page.goto(b.url);
@@ -350,7 +350,7 @@ test.describe('with online matches', () => {
 
     b.reach(false);
     await bank(page);
-    const offer = page.getByRole('button', { name: 'Practice offline' });
+    const offer = page.getByRole('button', { name: 'Play offline' });
     await expect(offer).toBeVisible();
     await expect(page.locator('.play-refusal')).toBeVisible();
     await expect(round(page, 2)).toBeVisible();
@@ -362,7 +362,7 @@ test.describe('with online matches', () => {
     b.reach(false);
     await context.setOffline(true);
     await offer.click();
-    await expect(page.getByText('Offline practice')).toBeVisible();
+    await expect(page.getByText('Playing offline')).toBeVisible();
     await expect(round(page, 1, cached)).toBeVisible();
   });
 
@@ -386,7 +386,7 @@ test.describe('with online matches', () => {
     b.reach(false);
     await context.setOffline(true);
     await expect(page.getByText('Reconnect to keep playing')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Practice offline' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Play offline' })).toHaveCount(0);
 
     await page.goto(`${url}?mode=local`);
     await expect(page.getByText('This game needs a connection')).toBeVisible();

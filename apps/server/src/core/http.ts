@@ -119,7 +119,7 @@ export function requireCan(actor: Actor, action: Action, resource?: Resource) {
   if (needsTerms(actor, action, resource)) throw new HttpError(403, TERMS_NEEDED, 'terms');
   throw actor.id === null
     ? new HttpError(401, 'Sign in first')
-    : new HttpError(403, 'You are not allowed to do that');
+    : new HttpError(403, "You can't do that here");
 }
 
 export async function readJson(req: IncomingMessage, max: number): Promise<any> {

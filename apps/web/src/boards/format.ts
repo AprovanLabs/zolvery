@@ -25,20 +25,21 @@ export function formatValue(b: ManifestBoard, value: number): string {
   return number.format(value);
 }
 
+/** How a board ranks, in a sentence. Empty when the highest score simply wins. */
 export function describe(b: ManifestBoard): string {
   const what = measure(b);
   if (b.kind !== 'score' || b.tiebreak !== 'time') return what;
-  const by = b.keep === 'sum' ? what : b.order === 'asc' ? 'Lowest' : 'Highest';
-  return `${by}, then fastest`;
+  return what ? `${what} Ties go to the faster player.` : 'Ties go to the faster player.';
 }
 
 function measure(b: ManifestBoard): string {
-  if (b.kind === 'votes') return b.votes.tally === 'average' ? 'Average rating' : 'Most votes';
-  if (b.source === 'time') return b.order === 'asc' ? 'Fastest time' : 'Longest time';
-  if (b.keep === 'sum') return 'Running total';
-  if (b.keep === 'latest') return 'Latest score';
-  if (b.keep === 'first') return 'First score';
-  return b.order === 'asc' ? 'Lowest score' : 'Highest score';
+  if (b.kind === 'votes') return b.votes.tally === 'average' ? 'Ranked by average rating.' : '';
+  if (b.source === 'time') return b.order === 'asc' ? 'Fastest time wins.' : 'Longest time wins.';
+  const low = b.order === 'asc' ? ' Lowest wins.' : '';
+  if (b.keep === 'sum') return `Adds up every game.${low}`;
+  if (b.keep === 'latest') return `Your latest game counts.${low}`;
+  if (b.keep === 'first') return `Your first game counts.${low}`;
+  return low.trim();
 }
 
 /** A few words on how a match ended for one player. */

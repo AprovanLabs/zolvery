@@ -158,7 +158,7 @@ export function order(features: Feature[]): Feature[] {
 function toReply(e: unknown): Reply {
   if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
   if (e instanceof ExecError && e.kind === 'busy')
-    return json({ error: 'The server is busy. Try again.' }, 503);
+    return json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503);
   if (e instanceof RulesError || e instanceof ExecError) return json({ error: e.message }, 422);
   console.error(e);
   return json({ error: 'Something went wrong' }, 500);
@@ -309,7 +309,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     (req, res) => {
       if (inFlight >= BUDGET.inFlight && req.url !== '/health') {
         res.setHeader('retry-after', '2');
-        return send(res, json({ error: 'The server is busy. Try again.' }, 503));
+        return send(res, json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503));
       }
       let release: (() => void) | null = () => {};
       if (req.url !== '/health') {

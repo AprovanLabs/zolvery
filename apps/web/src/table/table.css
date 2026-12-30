@@ -157,6 +157,15 @@
   display: grid;
   gap: 12px;
 }
+.table-options > * {
+  min-width: 0;
+}
+.table-link {
+  display: grid;
+}
+.table-link > .options-more {
+  margin-top: 0;
+}
 .table-options:empty {
   display: none;
 }

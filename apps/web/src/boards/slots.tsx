@@ -67,7 +67,7 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
           {past && <p className="muted board-aside">Replays don't change these results.</p>}
           {practicing && (back || !live.length) && (
             <p className="muted board-aside">
-              Practice games aren't ranked.
+              This game isn't ranked.
               {back && (
                 <>
                   {' '}
@@ -75,7 +75,7 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
                     {back.id === DAILY
                       ? "Play today's game"
                       : back.ranks === 'online'
-                        ? 'Play online'
+                        ? 'Play with friends'
                         : 'Play ranked'}
                   </TextButton>
                 </>
@@ -130,7 +130,7 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
       return null;
     const next = playPath(game.slug, live[0]);
     return game.manifest.boards.length ? (
-      <SignIn next={next}>You're practicing</SignIn>
+      <SignIn next={next}>This game isn't ranked</SignIn>
     ) : (
       <SignIn next={next} label="Sign in to play">
         Today's game is online

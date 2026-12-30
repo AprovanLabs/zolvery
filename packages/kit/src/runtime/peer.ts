@@ -207,7 +207,7 @@ export function createPeerHost(o: PeerHostOptions) {
       }
       if (verdict === 'stale') return { ok: false, reason: MOVED_ON };
     }
-    if (match.result) return { ok: false, reason: 'This match is over' };
+    if (match.result) return { ok: false, reason: 'This game is over' };
     if (unsent >= PEER_LIMITS.waiting) return { ok: false, reason: 'Slow down a little' };
     try {
       const step = await o.rules.call('move', { match, seat, move });

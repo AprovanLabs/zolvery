@@ -8,10 +8,8 @@
 .boards .notice h2 {
   font-size: 14px;
 }
-.board-title {
-  margin-bottom: 14px;
-  padding: 2px 0;
-  font-weight: 600;
+.board-how {
+  margin: -6px 0 12px;
 }
 .boards .section .tabs {
   gap: 4px;

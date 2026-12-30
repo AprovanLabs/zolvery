@@ -19,6 +19,7 @@ import {
   type Choices,
   choicesFor,
   countsFor,
+  levelName,
   localBlock,
   opponentsFor,
   setupFor,
@@ -260,8 +261,8 @@ export function Preview({
             >
               {a.count > 1 ? (
                 opponents.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
+                  <option key={o} value={o}>
+                    {o === 'person' ? 'Same device' : `${levelName(o)} bot`}
                   </option>
                 ))
               ) : (

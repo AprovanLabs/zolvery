@@ -15,6 +15,22 @@ export class ApiFailure extends Error {
   }
 }
 
+const VAGUE: Record<string, string> = {
+  'Not found': "We couldn't find that. It may have been removed.",
+};
+
+/** Words for a failure that suit players. Faults in the page's own code stay vague. */
+export const explain = (e: unknown) =>
+  e instanceof Error &&
+  !(
+    e instanceof TypeError ||
+    e instanceof RangeError ||
+    e instanceof ReferenceError ||
+    e instanceof SyntaxError
+  )
+    ? e.message
+    : 'Something went wrong. Try again.';
+
 /** Calls the JSON API. A body makes it a POST. */
 export async function api<T>(
   path: string,
@@ -83,7 +99,8 @@ async function send<T>(path: string, body: unknown, method: string) {
   if (gatewayDown(res)) throw new ApiFailure(res.status, data?.error ?? UNREACHABLE, offline, true);
   throw new ApiFailure(
     res.status,
-    data?.error ?? 'Something went wrong',
+    (Object.hasOwn(VAGUE, data?.error ?? '') ? VAGUE[data.error] : data?.error) ??
+      'Something went wrong',
     offline,
     undefined,
     data?.code,

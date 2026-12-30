@@ -31,7 +31,7 @@ const EXAMPLE = '~example-';
 const marked = (player: string) => (player.startsWith(EXAMPLE) ? { example: true as const } : {});
 
 const rules = ({ board }: BoardRef) => {
-  if (board.kind !== 'votes') throw new HttpError(400, 'This board has no voting');
+  if (board.kind !== 'votes') throw new HttpError(400, "This leaderboard doesn't take votes");
   return board.votes;
 };
 

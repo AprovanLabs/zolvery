@@ -184,7 +184,7 @@ export function createPeers(
     const l = leases.get(r.id);
     if (!l?.host || !l.claimed || l.away) return null;
     if (relaying >= T.relays || l.relays.size >= T.relaysEach)
-      throw new HttpError(503, 'The server is busy. Try again.');
+      throw new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
     const seat = r.seats.findIndex((s) => s.player === player);
     if (seat < 0) return null;
     const id = ++relayIds;

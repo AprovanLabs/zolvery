@@ -306,7 +306,7 @@ function Table({
                 You're back online.
               </Strip>
             ) : (
-              <Strip end={boards ? 'Not ranked' : 'On this device'}>Offline practice</Strip>
+              <Strip end={boards ? 'Not ranked' : 'On this device'}>Playing offline</Strip>
             )}
           </div>
         )}
@@ -315,7 +315,7 @@ function Table({
             <Strip
               end={
                 spare ? (
-                  <TextButton onClick={() => setCopy(spare)}>Practice offline</TextButton>
+                  <TextButton onClick={() => setCopy(spare)}>Play offline</TextButton>
                 ) : (
                   'Reconnect to keep playing'
                 )

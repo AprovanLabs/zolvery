@@ -233,7 +233,7 @@ test('ranks Lettered with its time tiebreak and practices apart @phone', async (
   }
   await expect(page.getByRole('link', { name: /#2 of 2.*Fewest guesses · 2 in \d/ })).toBeVisible();
   await details(page);
-  await expect(page.getByText('Lowest, then fastest')).toBeVisible();
+  await expect(page.getByText('Lowest wins. Ties go to the faster player.')).toBeVisible();
   const rows = page.getByRole('list', { name: 'Fewest guesses' }).getByRole('listitem');
   await expect(rows).toHaveText([/1mira.*\d+\.\ds2/, /2You.*\d+\.\ds2/]);
   await expect(page.getByRole('link', { name: 'Daily content' })).toBeVisible();

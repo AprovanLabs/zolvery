@@ -102,13 +102,13 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
   };
   const need = (game: string, board: ManifestBoard, day?: string) => {
     const r = ref(game, board, day);
-    if (!r || !ranking(board)) throw new HttpError(404, 'That board is not running');
+    if (!r || !ranking(board)) throw new HttpError(404, "This leaderboard isn't open right now");
     return r;
   };
   const ballot = (b: ManifestBoard) => {
     const r = ranking(b);
     if (b.kind !== 'votes' || !r || !isVoteRanking(r))
-      throw new HttpError(400, 'This board has no voting');
+      throw new HttpError(400, "This leaderboard doesn't take votes");
     return r;
   };
 
@@ -204,7 +204,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       store.tx(() => {
         const r = need(game, board, day);
         const rk = ranking(board);
-        if (!rk?.hide?.(r, player, hidden)) throw new HttpError(404, 'No such entry');
+        if (!rk?.hide?.(r, player, hidden)) throw new HttpError(404, 'That result is gone');
         if (!hiders.length) return;
         const example = rk.find?.(r, player)?.example;
         for (const fn of hiders)
@@ -242,7 +242,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
 
     hideEntry(game, board, entry, hidden, by) {
       const player = ballot(board).owner?.(need(game, board), entry);
-      if (!player) throw new HttpError(404, 'No such entry');
+      if (!player) throw new HttpError(404, 'That result is gone');
       this.hide(game, board, player, hidden, undefined, by);
     },
 

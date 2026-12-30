@@ -55,7 +55,7 @@ export function About({
           <DayLeft />
         </Detail>
       )}
-      {game.hidden && <Detail label="Visibility">Hidden</Detail>}
+      {game.hidden && <Detail label="Who can see it">Hidden from players</Detail>}
       {children}
       <div className="actions panel-actions">{actions}</div>
     </Section>

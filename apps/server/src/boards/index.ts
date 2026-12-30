@@ -32,7 +32,7 @@ export default defineFeature({
     const find = async ({ actor, params }: Ctx) => {
       const game = await gameFor(app, actor, params.slug);
       const board = game.manifest.boards.find((b) => b.id === params.board);
-      if (!board) throw new HttpError(404, 'No such board');
+      if (!board) throw new HttpError(404, "We couldn't find that leaderboard");
       return { game, board };
     };
     const base = '/api/games/:slug/boards';

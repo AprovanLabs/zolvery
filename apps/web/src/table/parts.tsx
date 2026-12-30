@@ -30,7 +30,7 @@ import {
   SwitchRow,
 } from '../app/ui';
 import { recall, remember } from '../play/memory';
-import { canPractice, players, playPath } from '../play/model';
+import { canPractice, levelName, players, playPath } from '../play/model';
 import { Invitations } from './invites';
 
 export const ONLINE = 'online';
@@ -39,7 +39,11 @@ export const ONLINE = 'online';
 export const seats = (m: Manifest) =>
   players({ seats: { min: tableMinimum(m), max: m.seats.max } });
 
-export const STRENGTH = { easy: 'Easy', medium: 'Medium', hard: 'Hard' } as const;
+/** What the Ranked switch means at a table. */
+export const rankedHint = (m: Manifest, casual: boolean) =>
+  casual
+    ? `Just for fun${m.hasBot ? ', with computer players if you like' : ''}.`
+    : 'Results count on the leaderboard.';
 
 /** Bots at the table now, or those that will join the next match. */
 function botsAt(table: Table, joining: boolean): string[] {
@@ -91,7 +95,7 @@ export function PlayerList({
           <Avatar name={b} />
           <span className="table-name">{b}</span>
           <span className="table-sent">
-            {table.bots ? STRENGTH[table.bots.strength] : 'Computer'}
+            {table.bots ? levelName(table.bots.strength) : 'Computer'}
           </span>
         </li>
       ))}
@@ -162,7 +166,7 @@ export const wantsDirect = () => recall<boolean>('table.direct') !== false;
 export const setDirect = (on: boolean) => remember('table.direct', on);
 
 export const HELD =
-  "One player's device runs the game and holds everything hidden in it, such as cards or roles.";
+  "One player's device runs the game and holds everything hidden in it, such as cards or roles, so play with people you trust.";
 
 /** What joining a casual table with direct play shares. */
 export function DirectNote({
@@ -181,7 +185,7 @@ export function DirectNote({
     connects &&
       "This game connects players' devices directly, so other players at the table can see your IP address.",
     manifest.hasView && HELD,
-    hosting && "At the table you can have Zolvery's server run it instead.",
+    hosting && 'You can turn this off at the table.',
   ];
   return (
     <p className="hint table-privacy">
@@ -237,11 +241,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
             {ranked && (
               <SwitchRow
                 label="Ranked"
-                hint={
-                  casual
-                    ? `Just for fun${game.manifest.hasBot ? ', with computer players if you like' : ''}.`
-                    : 'Results count on the leaderboard.'
-                }
+                hint={rankedHint(game.manifest, casual)}
                 on={!casual}
                 onChange={(on) => {
                   const k = on ? 'ranked' : 'casual';
