@@ -40,6 +40,7 @@ export const game = defineGame({
   name: 'Mafia',
   description: 'Find the Mafia hidden among the town, or fool the town as one of them.',
   seats: [5, 10],
+  serverHosted: true,
   settings: {
     opening: {
       type: 'choice',

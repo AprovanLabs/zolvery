@@ -114,6 +114,16 @@ export function normalizeManifest(m: any): Manifest {
     check(m.shared !== true, 'An online-only game cannot share one device');
   }
 
+  check(
+    m.serverHosted === undefined || typeof m.serverHosted === 'boolean',
+    'serverHosted must be true or false',
+  );
+  if (m.serverHosted)
+    check(
+      max >= 2 && !m.realtime && (!m.daily || optional) && m.hasView === true,
+      'A server-hosted game needs a view and online tables for two or more seats',
+    );
+
   check(Array.isArray(m.moves) && m.moves.length <= LIMITS.moves, 'Invalid moves');
   check(m.moves.every(isId), 'Move names must be short identifiers');
 
@@ -124,6 +134,7 @@ export function normalizeManifest(m: any): Manifest {
     seats: { min, max },
     shared: m.shared === true,
     ...(m.onlineOnly ? { onlineOnly: true as const } : {}),
+    ...(m.serverHosted ? { serverHosted: true as const } : {}),
     settings,
     daily: m.daily
       ? {
@@ -170,6 +181,9 @@ export function matchKinds({ daily, seats, hasBot, realtime, onlineOnly }: Manif
 
 /** Whether several people can meet online to play this game. */
 export const hasTables = (m: Manifest) => matchKinds(m).includes('online');
+
+/** Whether a player's device may run a casual match of this game. */
+export const allowsDirect = (m: Pick<Manifest, 'serverHosted'>) => !m.serverHosted;
 
 /** The fewest people an online match needs. */
 export const tableMinimum = (m: Manifest) => Math.max(2, m.seats.min);

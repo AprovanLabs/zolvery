@@ -67,6 +67,8 @@ export interface Manifest {
   shared: boolean;
   /** Present when the game is played only at online tables. */
   onlineOnly?: true;
+  /** Present when only the server runs this game's matches at online tables. */
+  serverHosted?: true;
   settings: Record<string, Setting>;
   /**
    * With `optional`, hosts may also start ordinary matches. See `isDaily`.

@@ -3,6 +3,7 @@ import { defineGame, refuse } from '../core';
 import { play } from '../test';
 import { chachaBlock } from './chance';
 import {
+  allowsDirect,
   bridgeFor,
   chance,
   createLocalHost,
@@ -12,6 +13,7 @@ import {
   hasTables,
   isDaily,
   isDay,
+  matchKinds,
   msLeftInDay,
   newSeed,
   periodEnd,
@@ -233,6 +235,30 @@ describe('engine', () => {
     await expect(play(defineGame({ ...g, daily: {} }))).rejects.toThrow(/daily/);
     await expect(play(defineGame({ ...g, shared: true }))).rejects.toThrow(/share/);
     expect('onlineOnly' in (await play(dice)).manifest).toBe(false);
+  });
+
+  it('marks games whose table matches stay on the server', async () => {
+    const g = {
+      name: 'Secrets',
+      seats: [3, 6] as [number, number],
+      serverHosted: true,
+      setup: () => ({}),
+      moves: {},
+      view: () => ({}),
+      bot: () => null,
+    };
+    const { manifest } = await play(defineGame(g));
+    expect(manifest.serverHosted).toBe(true);
+    expect(allowsDirect(manifest)).toBe(false);
+    expect(matchKinds(manifest)).toEqual(['solo', 'online']);
+    await expect(play(defineGame({ ...g, view: undefined }))).rejects.toThrow(/needs a view/);
+    await expect(play(defineGame({ ...g, seats: 1 }))).rejects.toThrow(/two or more seats/);
+    await expect(play(defineGame({ ...g, serverHosted: 'yes' as any }))).rejects.toThrow(
+      /true or false/,
+    );
+    const plain = (await play(dice)).manifest;
+    expect('serverHosted' in plain).toBe(false);
+    expect(allowsDirect(plain)).toBe(true);
   });
 
   it('ends a match by forfeit', async () => {
