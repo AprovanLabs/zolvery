@@ -332,7 +332,10 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       if (e.lied) tags.push({ text: 'Lied', tone: 'bad' });
       else if (e.held) tags.push({ text: 'Held back', tone: 'bad' });
       else if (e.twins.length && e.real === null)
-        tags.push({ text: `Same as ${names(e.twins)}`, tone: 'hold' });
+        tags.push({
+          text: `Same as ${e.twins.length > 1 ? `${e.twins.length} others` : obj(e.twins[0])}`,
+          tone: 'hold',
+        });
       else if (shown && e.out.length && !over) tags.push({ text: 'Honest', tone: 'good' });
     }
     // While claims are secret, the last round speaks for itself unless it was clean.
@@ -525,7 +528,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       />
       {open && (
         <p className="g-total">
-          <span>{mine.length < hand.length ? 'Dealt' : 'Your total'}</span>
+          <span>{mine.length < hand.length ? 'Dealt total' : 'Your total'}</span>
           <b>{signed(total)}</b>
         </p>
       )}

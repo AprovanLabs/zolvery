@@ -156,7 +156,7 @@
 .g-total {
   display: grid;
   justify-items: center;
-  width: 64px;
+  width: 72px;
   text-align: center;
 }
 .g-total b {
@@ -218,7 +218,7 @@
 }
 .g-hands li {
   display: grid;
-  grid-template-columns: 34px auto minmax(0, 1fr);
+  grid-template-columns: 34px auto minmax(64px, 1fr);
   align-items: center;
   gap: 10px;
   min-height: 40px;
@@ -238,7 +238,8 @@
 }
 .g-could {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
   font: var(--z-font-label);
   white-space: pre;
 }
