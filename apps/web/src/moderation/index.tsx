@@ -20,6 +20,8 @@ export interface About {
   /** True for an example entry that came from the game. */
   example?: boolean;
   hidden?: boolean;
+  /** True for a private game shared with the viewer. */
+  shared?: boolean;
   /** Hides it at once, where the page offers to undo that. */
   hide?: () => void;
   /** What else blocking does here, said before confirming. */
@@ -108,6 +110,13 @@ function GameActions({ game }: GameSlot) {
         title: game.manifest.name,
         person,
         hidden: game.hidden,
+        ...(game.private
+          ? {
+              shared: true,
+              consequence: `You'll lose access to ${game.manifest.name}.`,
+              changed: () => location.assign('/'),
+            }
+          : {}),
         moderated: () => location.reload(),
       }}
     >

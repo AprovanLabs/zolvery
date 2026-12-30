@@ -28,6 +28,10 @@ export interface Resource {
   hidden?: boolean;
   /** True for a casual table, which guests may join. */
   casual?: boolean;
+  /** Set on a game only its maker, invited players, and moderators may reach. */
+  private?: true;
+  /** Set when the viewer was invited to this private game. */
+  invited?: true;
 }
 
 export type Action =
@@ -42,6 +46,9 @@ export type Action =
   | 'game.author'
   | 'game.remix'
   | 'game.report'
+  | 'game.invite'
+  | 'game.join'
+  | 'game.submit'
   | 'table.open'
   | 'table.join'
   | 'table.leave'
@@ -71,6 +78,9 @@ const plays = (a: Actor, r: Resource) => !r.hidden || owns(a, r);
 const edits = (a: Actor, r: Resource) => a.maker && owns(a, r) && !a.hidden;
 const publishes = (a: Actor, r: Resource) => edits(a, r) && !r.hidden;
 const joins = (a: Actor, r: Resource) => active(a) && !r.hidden;
+/** A private game is closed to everyone it wasn't resolved for. */
+const reaches = (a: Actor, r: Resource) =>
+  !r.private || (signedIn(a) && (!!r.invited || a.moderator || owns(a, r)));
 
 const RULES: Record<Action, (a: Actor, r: Resource) => boolean> = {
   'game.view': visible,
@@ -85,8 +95,12 @@ const RULES: Record<Action, (a: Actor, r: Resource) => boolean> = {
   'game.delete': publishes,
   // Daily content. First-party games have no owner, so moderators supply theirs.
   'game.author': (a, r) => (r.ownerId === null ? signedIn(a) && a.moderator : edits(a, r)),
-  'game.remix': (a, r) => active(a) && a.maker && !r.hidden,
+  'game.remix': (a, r) => active(a) && a.maker && !r.hidden && !r.private,
   'game.report': reports,
+  'game.invite': publishes,
+  // Accepting an invitation to a private game. The server checks the invitation itself.
+  'game.join': joins,
+  'game.submit': publishes,
   'entry.report': reports,
   'player.view': visible,
   'player.report': reports,
@@ -114,14 +128,19 @@ const DRAFTS: readonly Action[] = ['game.view', 'game.create', 'game.edit', 'gam
 /** Everything an API token of each scope may do. */
 export const SCOPES = {
   drafts: DRAFTS,
-  publish: [...DRAFTS, 'game.publish', 'game.delete'],
+  publish: [...DRAFTS, 'game.publish', 'game.submit', 'game.delete'],
 } satisfies Record<string, readonly Action[]>;
 export type Scope = keyof typeof SCOPES;
-/** Everything a guest with a name may do. They take part only at casual tables. */
+/**
+ * Everything a guest with a name may do. They take part only at casual tables
+ * and in private games they were invited to.
+ */
 export const GUESTS: readonly Action[] = [
   'game.view',
   'game.play',
   'game.move',
+  'game.join',
+  'game.report',
   'player.view',
   'player.report',
   'player.block',
@@ -139,6 +158,9 @@ export const SHARING: ReadonlySet<Action> = new Set<Action>([
   'game.rank',
   'game.move',
   'game.publish',
+  'game.invite',
+  'game.join',
+  'game.submit',
   'game.author',
   'table.open',
   'table.join',
@@ -165,6 +187,8 @@ export function offered(actor: Actor, action: Action, resource: Resource = {}): 
   if (actor.guest) {
     if (!GUESTS.includes(action)) return false;
     if (action === 'table.join' && !resource.casual) return false;
+    if (action === 'game.report' && !resource.private) return false;
   }
+  if (!reaches(actor, resource)) return false;
   return Object.hasOwn(RULES, action) && RULES[action](actor, resource);
 }

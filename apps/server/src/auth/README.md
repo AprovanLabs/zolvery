@@ -28,7 +28,7 @@ Deleting an account takes a fresh sign-in. The server removes the account and th
 
 ## Guests
 
-`POST /api/tables/:id/guest` creates a guest with only a name. See [decision 0036](../../../../docs/decisions/0036-guests-at-casual-tables.md). A guest is a player whose actor has `guest: { until }`, and `GUESTS` in `can.ts` lists what they may do. Use `hasAccount(actor)` or `can()` to tell accounts apart, since guests have an id too.
+`POST /api/tables/:id/guest` and `POST /api/join/:token/guest` create a guest with only a name. See [decision 0036](../../../../docs/decisions/0036-guests-at-casual-tables.md). A guest is a player whose actor has `guest: { until }`, and `GUESTS` in `can.ts` lists what they may do. Use `hasAccount(actor)` or `can()` to tell accounts apart, since guests have an id too.
 
 - Guests expire after `GUEST_DAYS` (7) and are deleted through the usual `onDelete` hooks. `POST /api/account/delete` deletes one at once.
 - Signing in as a guest turns them into a new account with the same id. For an existing account, `GUEST_PLAYERS.onMerge(hook)` moves what that account keeps before the guest is deleted.

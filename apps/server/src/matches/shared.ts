@@ -1,5 +1,5 @@
 import { type Action, type Actor, can, type GameDetail } from 'zolvery/platform';
-import { type App, PLAYERS } from '../core/app';
+import { type App, PLAYERS, seenBy } from '../core/app';
 import { HttpError, requireCan } from '../core/http';
 
 /** Loads a game the actor may act on. */
@@ -9,7 +9,8 @@ export async function gameFor(
   slug: unknown,
   action: Action = 'game.view',
 ): Promise<GameDetail> {
-  const game = typeof slug === 'string' ? await app.catalog.get(slug) : null;
+  const found = typeof slug === 'string' ? await app.catalog.get(slug) : null;
+  const game = found && seenBy(app, actor, found);
   if (!game || !can(actor, 'game.view', game)) throw new HttpError(404, 'Not found');
   requireCan(actor, action, game);
   return game;

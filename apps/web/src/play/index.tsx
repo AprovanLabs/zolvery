@@ -256,7 +256,7 @@ function Table({
   useEffect(() => {
     if (!host) return;
     played(game.slug);
-    if (!offline) keepRecent(game.slug);
+    if (!offline && !game.private) keepRecent(game.slug);
   }, [host]);
 
   useEffect(() => {
@@ -508,7 +508,15 @@ const Embed = ({ params }: { params: Params }) => (
       </a>
     }
   >
-    {(game) => bare(<Embedded game={game} />)}
+    {(game) =>
+      bare(
+        game.private ? (
+          <Notice title="Game not found">It may have been removed, or the link is wrong.</Notice>
+        ) : (
+          <Embedded game={game} />
+        ),
+      )
+    }
   </WithGame>
 );
 

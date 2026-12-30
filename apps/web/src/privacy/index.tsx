@@ -26,12 +26,13 @@ function Privacy() {
           ordinary server logs, such as IP addresses.
         </p>
 
-        <h3>Joining a table as a guest</h3>
+        <h3>Joining as a guest</h3>
         <p>
-          When you join an online table as a guest, we store the name you chose, when you joined,
-          which version of our terms of use you accepted, and your matches, reports, and blocks, as
-          described below. We don't ask for an email. A cookie keeps you signed in as that guest in
-          this browser for {GUEST_DAYS} days. Other players see your name marked as a guest.
+          When you join an online table or a private game as a guest, we store the name you chose,
+          when you joined, which version of our terms of use you accepted, and your matches, private
+          games, reports, and blocks, as described below. We don't ask for an email. A cookie keeps
+          you signed in as that guest in this browser for {GUEST_DAYS} days. Other players see your
+          name marked as a guest.
         </p>
         <p>
           After {GUEST_DAYS} days we delete your guest name and data the same way we delete an
@@ -39,11 +40,11 @@ function Privacy() {
           and data, then Delete guest data.
         </p>
         <p>
-          If you create an account as a guest, it takes over your name, your seat, your results, and
-          any reports and blocks. If you sign in to an account you already have, we move your casual
-          results, the seats that account can take, and the reports you made there. We skip games
-          that account also played in, move nothing when either one is hidden, and delete the rest,
-          including your guest blocks.
+          If you create an account as a guest, it takes over your name, your seat, your private
+          games, your results, and any reports and blocks. If you sign in to an account you already
+          have, we move your casual results, the seats that account can take, the private games you
+          joined, and the reports you made there. We skip games that account also played in, move
+          nothing when either one is hidden, and delete the rest, including your guest blocks.
         </p>
 
         <h3>Your account</h3>
@@ -58,14 +59,17 @@ function Privacy() {
         <ul>
           <li>
             Your profile is public. It shows your display name, the month you joined, your recent
-            results outside casual tables, and any games you published.
+            results outside casual tables and private games, and any games of yours in the public
+            catalog.
           </li>
           <li>
-            Leaderboards are public. They show your name with your scores, times, and entries.
+            Leaderboards are public, except in private games. They show your name with your scores,
+            times, and entries.
           </li>
           <li>
-            Anyone with the link to an online table can watch it. They see the players' names,
-            whether each player has the table open, and what spectators may see of the game.
+            Anyone with the link to an online table can watch it, unless the game is private. They
+            see the players' names, whether each player has the table open, and what spectators may
+            see of the game.
           </li>
           <li>
             Entries you submit for voting appear without your name while people vote. Moderators can
@@ -145,16 +149,41 @@ function Privacy() {
           you reported doesn't. We delete reports 90 days after a moderator closes them. Only you
           can see whom you blocked, and we don't notify them. Reports by or about a guest are
           deleted with that guest, unless an account took them over. A blocked player may work it
-          out if they try to join an online table you're at, or if you forfeit a game with them by
-          blocking them.
+          out if they try to join an online table you're at, lose access to a private game one of
+          you made, or if you forfeit a game with them by blocking them.
         </p>
 
         <h3>Making games</h3>
         <p>
           Drafts are private to you. Previews of drafts stay on our server for up to an hour, and
-          are removed sooner if you delete the game or your account. Once you publish a game, anyone
-          can play it, and other makers can copy and remix the code of its live version. Access
-          tokens for the command line tool are stored in hashed form.
+          are removed sooner if you delete the game or your account. Access tokens for the command
+          line tool are stored in hashed form.
+        </p>
+        <p>
+          A game you publish starts private. Only you, the people you invite, and moderators can
+          open it. Anyone holding its invite link sees its name, description, icon, and your name.
+          Once we approve a game for the public catalog, anyone can play it, and other makers can
+          copy and remix the code of its live version.
+        </p>
+
+        <h3>Private games you join</h3>
+        <p>
+          When you join a private game, or its maker invites you, we store that you have access and
+          since when. The maker sees your name in the game's list of players. Results and tables in
+          a private game are visible only to the people who can open it. We delete the record when
+          you leave the game, when either of you blocks the other, or when the game or either
+          account is deleted. If the maker removes you, we remember that until they make a new link,
+          so the old one doesn't let you back in. Access you keep while a game is public applies
+          again if it becomes private.
+        </p>
+
+        <h3>Game review</h3>
+        <p>
+          When you submit a game for review, moderators see your name, the code and daily content of
+          that version, your note, the results of our checks, and the moves of a match you recorded
+          if the game needs one. We keep the last 20 decisions for each game, with their notes, and
+          only the latest recorded match. Daily content waiting for review is dropped once it is
+          decided or its day has passed. All of it is deleted with the game or your account.
         </p>
 
         <h3>AI help</h3>
@@ -179,10 +208,10 @@ function Privacy() {
         <p>
           Open <Link to="/account">your account</Link>, sign in if asked, and choose Delete account.
           This permanently removes your profile, email, matches, results, votes, ratings, the record
-          of games you played, reports, blocks, and the games you made. A few things remain without
-          your name: results of matches you shared with other players, games others remixed from
-          yours, anonymous statistics and AI costs, and the web addresses of deleted games, which
-          are never reused.
+          of games you played, reports, blocks, access to private games, and the games you made with
+          their reviews. A few things remain without your name: results of matches you shared with
+          other players, games others remixed from yours, anonymous statistics and AI costs, and the
+          web addresses of deleted games, which are never reused.
         </p>
         <p>
           If Amazon Cognito doesn't respond while you delete your account, your email stays there

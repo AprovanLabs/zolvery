@@ -115,6 +115,18 @@
 .play-banner:empty {
   display: none;
 }
+.play-notice {
+  width: 100%;
+  max-width: 560px;
+  padding: 0 12px 12px;
+}
+.play-notice:empty {
+  display: none;
+}
+.play[data-setup] .play-notice {
+  max-width: 520px;
+  padding: 0 0 20px;
+}
 .play-panel[hidden],
 .panel-body[hidden] {
   display: none;
@@ -314,7 +326,8 @@
   .play[data-setup] .play-main {
     padding: 20px 20px 32px;
   }
-  .play[data-setup] .play-top {
+  .play[data-setup] .play-top,
+  .play[data-setup] .play-notice {
     padding: 0 0 16px;
   }
   .entry-head h2 {

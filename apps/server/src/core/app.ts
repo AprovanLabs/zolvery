@@ -100,6 +100,32 @@ export interface Guests {
 }
 export const GUEST_PLAYERS = serviceKey<Guests>('guests');
 
+/** Who was invited to private games, offered by the review feature. */
+export interface Access {
+  invited(slug: string, player: string): boolean;
+  /** Everyone invited to the game. */
+  players(slug: string): string[];
+  /** Whether the game's maker could invite `player` now. */
+  canGrant(slug: string, by: Actor, player: string): boolean;
+  /** Lets `player` in on behalf of the maker. False when that isn't possible. */
+  grant(slug: string, by: Actor, player: string): boolean;
+  /** Runs inside the transaction in which some players lose access to a game. */
+  onLose(hook: (slug: string) => void): void;
+}
+export const ACCESS = serviceKey<Access>('access');
+
+/** The game as `actor` may reach it. Use this before asking `can()` about a game. */
+export function seenBy<G extends { slug: string; private?: true; invited?: true }>(
+  app: App,
+  actor: { id: string | null },
+  game: G,
+): G {
+  if (!game.private) return game;
+  const { invited: _, ...rest } = game;
+  const yes = !!actor.id && !!app.services.find(ACCESS)?.invited(game.slug, actor.id);
+  return (yes ? { ...rest, invited: true } : rest) as G;
+}
+
 /** Players each viewer chose not to see, offered by the moderation feature. */
 export interface Blocks {
   blocked(viewer: string): ReadonlySet<string>;

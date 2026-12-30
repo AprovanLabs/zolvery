@@ -47,6 +47,8 @@ export interface PackedGame {
 export interface PackOptions {
   /** Builds a frame that forwards console output to the editor. */
   preview?: boolean;
+  /** Adds the layout probe to a preview frame. */
+  probe?: boolean;
   /** Runs after compiling and before the rules run. */
   compiled?: () => Promise<void>;
 }
@@ -56,7 +58,7 @@ export async function packGame(
   files: GameSource,
   kit: KitBuild,
   executor: Executor,
-  { preview = false, compiled }: PackOptions = {},
+  { preview = false, probe = false, compiled }: PackOptions = {},
 ): Promise<PackedGame> {
   const source: GameSource = {};
   let guide: string | null = null;
@@ -83,7 +85,7 @@ export async function packGame(
   let frame: FrameDocument;
   try {
     frame = frameDocument({
-      runtime: kit.runtime,
+      runtime: preview && probe && kit.probe ? [kit.runtime, kit.probe] : kit.runtime,
       code: preview ? VIEW_CONSOLE + out.view : out.view,
       css: kit.css + out.css,
       manifest: manifestFor(

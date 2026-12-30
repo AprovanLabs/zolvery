@@ -10,12 +10,16 @@ import {
   type Draft,
   guessName,
   type MakerGame,
+  needsPlaythrough,
   needsTerms,
   type PublishResult,
+  type ReviewState,
   restartedBoards,
   restartNote,
   type Saved,
   type SourceFiles,
+  type SubmitResult,
+  submitPath,
   TERMS_PATH,
   TOKEN_PREFIX,
 } from 'zolvery/platform';
@@ -59,12 +63,14 @@ const HELP = `zolvery: make Zolvery games from a local folder
                           Start a game
   zolvery dev [folder] [--port 3800] [--no-open]
                           Open the editor on a local folder
-  zolvery test [folder] [--json]
-                          Run the publish checks
+  zolvery test [folder] [--submit] [--json]
+                          Run the publish checks, or with --submit the review checks
   zolvery push [folder] [--game <id>] [--force] [--yes]
                           Save the folder as a draft on Zolvery
       --publish [--note <text>] [--reset]
-                          Also publish it. --reset starts leaderboards fresh
+                          Also publish it privately. --reset starts leaderboards fresh
+      --submit [--note <text>] [--reset]
+                          Also submit it for review and public listing
   zolvery pull [id] [folder] [--force]
                           Copy a draft from Zolvery
   zolvery list            List your games on Zolvery
@@ -85,12 +91,13 @@ const OPTIONS = {
   force: { type: 'boolean' },
   yes: { type: 'boolean', short: 'y' },
   publish: { type: 'boolean' },
+  submit: { type: 'boolean' },
   note: { type: 'string' },
   reset: { type: 'boolean' },
   server: { type: 'string' },
 } as const;
 
-const MARK = { pass: '✓', fail: '✗', skip: '-' };
+const MARK = { pass: '✓', warn: '!', fail: '✗', skip: '-' };
 
 export function formatReport(r: CheckReport): string {
   const lines = r.checks.map(
@@ -207,7 +214,11 @@ async function run(argv: string[], io: Io): Promise<number> {
     }
 
     case 'test':
-      return report(await checkLocally(io.tools, await source()));
+      return report(
+        o.submit
+          ? (await buildLocally(io.tools, await source(), { known: false })).report
+          : await checkLocally(io.tools, await source()),
+      );
 
     case 'login': {
       const raw = o.server ?? io.env.ZOLVERY_SERVER;
@@ -233,8 +244,10 @@ async function run(argv: string[], io: Io): Promise<number> {
       if (o.json) out(JSON.stringify(games, null, 2));
       else if (!games.length) out('No games yet.');
       else
-        for (const g of games)
-          out(`${g.id}  ${g.name}  ${g.live ? `v${g.live} /play/${g.slug}` : 'draft'}`);
+        for (const g of games) {
+          const where = g.listed === undefined ? '' : g.listed ? ' listed' : ' private';
+          out(`${g.id}  ${g.name}  ${g.live ? `v${g.live}${where} /play/${g.slug}` : 'draft'}`);
+        }
       return 0;
     }
 
@@ -261,11 +274,13 @@ async function run(argv: string[], io: Io): Promise<number> {
     case 'push': {
       const { server, call } = await connect();
       const files = await source();
-      if (o.reset && !o.publish) throw new CliError('--reset goes with --publish');
+      if (o.publish && o.submit) throw new CliError('Choose either --publish or --submit');
+      const action = o.submit ? 'game.submit' : o.publish ? 'game.publish' : null;
+      if (o.reset && !action) throw new CliError('--reset goes with --publish or --submit');
       const me = await call<Actor>('/maker/me');
-      if (o.publish && needsTerms(me, 'game.publish', { ownerId: me.id }))
+      if (action && needsTerms(me, action, { ownerId: me.id }))
         throw new CliError(`Accept the terms of use at ${server}${TERMS_PATH}, then try again.`);
-      if (o.publish && !can(me, 'game.publish', { ownerId: me.id }))
+      if (action && !can(me, action, { ownerId: me.id }))
         throw new CliError('This token can only save drafts. Create one that may publish.');
 
       const link = await linked(dir, server);
@@ -290,14 +305,32 @@ async function run(argv: string[], io: Io): Promise<number> {
 
       const name = guessName(files) ?? draft?.name ?? 'this game';
       const willPublish = !!o.publish && (!!diff.length || !!draft?.changed || !draft || !!o.reset);
-      if (draft && !diff.length && !willPublish) {
+      if (willPublish && draft?.listed)
+        throw new CliError('This game is listed, so updates need review. Use --submit.');
+      if (o.submit && draft) {
+        const state = await call<ReviewState>(`${at(draft.id)}/review`);
+        if (state.latest?.status === 'open' && state.latest.kind === 'game')
+          throw new CliError(
+            `Version ${state.latest.number} is already waiting for review. Withdraw it at ${server}/make/${draft.id} to submit another.`,
+          );
+        if (state.current && !diff.length) {
+          await writeLink(dir, { server, id: draft.id, seq: draft.seq });
+          out(`Version ${state.number} is already listed.`);
+          return 0;
+        }
+      }
+      if (draft && !diff.length && !willPublish && !o.submit) {
         await writeLink(dir, { server, id: draft.id, seq: draft.seq });
         out('Nothing to push.');
         return 0;
       }
 
       if (!o.yes) {
-        const built = await buildLocally(io.tools, files);
+        const built = await buildLocally(
+          io.tools,
+          files,
+          o.submit ? { known: false, remix: !!draft?.parent } : undefined,
+        );
         const code = report(built.report);
         out(
           draft ? `Would update ${draft.name} on ${server}` : `Would create ${name} on ${server}`,
@@ -305,7 +338,14 @@ async function run(argv: string[], io: Io): Promise<number> {
         for (const d of diff) out(d);
         if (willPublish)
           out(`Would publish it${o.reset && draft?.live ? ' and reset its leaderboards' : ''}.`);
-        if (willPublish && !o.reset && draft?.boards && built.game)
+        if (o.submit) {
+          out(
+            `Would submit it for review${o.reset && draft?.listed ? ' and reset its leaderboards once approved' : ''}.`,
+          );
+          if (built.game && needsPlaythrough(built.game.manifest))
+            out('Without an earlier playthrough that still works, you finish in the browser.');
+        }
+        if ((willPublish || (o.submit && draft?.listed)) && !o.reset && draft?.boards && built.game)
           for (const b of restartedBoards(draft.boards, built.game.manifest.boards))
             out(restartNote(b));
         out(code ? 'Fix these problems first.' : 'Dry run. Add --yes to push.');
@@ -321,6 +361,19 @@ async function run(argv: string[], io: Io): Promise<number> {
       } else seq = draft.seq;
       await writeLink(dir, { server, id: draft.id, seq });
       out(`Saved draft: ${server}/make/${draft.id}`);
+      if (o.submit) {
+        const r = await call<SubmitResult>(`${at(draft.id)}/submit`, {
+          seq,
+          note: o.note,
+          reset: !!o.reset,
+        });
+        const code = report(r.report);
+        if (r.ok)
+          out(`Submitted version ${r.submission.number} for review: ${server}/make/${draft.id}`);
+        else if (r.playthrough)
+          out(`Play one full match and submit it at ${server}${submitPath(draft.id)}`);
+        return code;
+      }
       if (!willPublish) {
         if (o.publish) out('Nothing has changed since the live version.');
         return 0;
@@ -335,6 +388,10 @@ async function run(argv: string[], io: Io): Promise<number> {
       const code = report(r.report);
       if (r.ok) {
         out(`Published version ${r.version.number}: ${server}/play/${r.slug}`);
+        if (r.version.approved === false)
+          out(
+            `It's private. Invite players at ${server}/make/${draft.id}, or use --submit to list it publicly.`,
+          );
         if (r.version.reset) out('Its leaderboards started fresh.');
         for (const b of r.restarted ?? []) out(restartNote(b, true));
       }

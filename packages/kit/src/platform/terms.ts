@@ -4,7 +4,7 @@
  * Raise this whenever the terms change in a way players must agree to again.
  * Everyone who accepted an earlier version is asked to accept this one.
  */
-export const TERMS_VERSION = 2;
+export const TERMS_VERSION = 3;
 export const TERMS_DATE = 'December 30, 2026';
 
 /** Set on an actor who has yet to accept the current terms. */
@@ -33,12 +33,12 @@ export interface TermsSection {
 
 export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
   intro:
-    'These terms apply when you use a Zolvery account or join an online table as a guest. "We" means the people who run Zolvery.',
+    'These terms apply when you use a Zolvery account or join an online table or a private game as a guest. "We" means the people who run Zolvery.',
   sections: [
     {
       title: "Objectionable content isn't allowed",
       body: [
-        "Objectionable content is anything you share on Zolvery that harms, threatens, exploits, or degrades people, or that is illegal. This covers your display name, entries such as haiku, games you publish, and anything else other people can see. Don't share or do any of the following:",
+        "Objectionable content is anything you share on Zolvery that harms, threatens, exploits, or degrades people, or that is illegal. This covers your display name, entries such as haiku, games you publish, whether privately or publicly, and anything else other people can see. Don't share or do any of the following:",
         [
           'Child abuse or exploitation, including any sexual content involving minors.',
           'Threats, harassment, bullying, or encouraging others to target someone.',
@@ -55,8 +55,8 @@ export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
     {
       title: 'Your account',
       body: [
-        "You must be at least 13 to have an account or to join an online table as a guest. Keep your sign-in details to yourself. You're responsible for what happens on your account and for what you share.",
-        "As a guest you can play at casual tables you're invited to. Opening tables and ranked play need an account. A guest lasts 7 days unless you create an account, and then we delete the guest's name and results.",
+        "You must be at least 13 to have an account or to join as a guest. Keep your sign-in details to yourself. You're responsible for what happens on your account and for what you share.",
+        "As a guest you can play at casual tables and in private games you're invited to. Opening tables and ranked play need an account. A guest lasts 7 days unless you create an account, and then we delete the guest's name and results.",
       ],
     },
     {
@@ -68,7 +68,15 @@ export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
     {
       title: 'What you share',
       body: [
-        'You keep ownership of what you share. By sharing it on Zolvery, you give us permission to store it, show it to others, and moderate it. When you publish a game, you also let other makers copy and remix its code on Zolvery.',
+        'You keep ownership of what you share. By sharing it on Zolvery, you give us permission to store it, show it to others, and moderate it. When one of your games is listed in the public catalog, you also let other makers copy and remix its code on Zolvery. Remixes made while it was listed stay with their makers.',
+      ],
+    },
+    {
+      title: 'Private games and review',
+      body: [
+        'A game you publish starts private. Only you, the people you invite, and moderators can open it. Anyone with its invite link can join until you turn the link off or the game is full, and people you invite may copy what they see. These terms apply to private games too.',
+        "We haven't reviewed private games, so join only those from people you trust. You can report a private game or leave it at any time.",
+        'To list a game publicly, submit it for review. Reviewers play it and read its code, daily content, and any match you recorded. We decide what to list, and we may ask for changes, decline a game, or remove one from the catalog. Updates to a listed game, including new daily content, need review too. You can unlist your game at any time.',
       ],
     },
     {

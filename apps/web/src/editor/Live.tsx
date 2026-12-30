@@ -82,7 +82,7 @@ function Later({ value, set }: { value: string; set: (v: string) => void }) {
   );
 }
 
-function Steps({ host, restart }: { host: LocalHost; restart: () => void }) {
+export function Steps({ host, restart }: { host: LocalHost; restart?: () => void }) {
   useObservation(host);
   const h = host.history!;
   const waiting = h.paused && host.match.turn.some((s) => host.match.seats[s].bot);
@@ -119,7 +119,7 @@ function Steps({ host, restart }: { host: LocalHost; restart: () => void }) {
           Resume bots
         </Button>
       )}
-      <BarButton icon="restart" label="Restart" onClick={restart} />
+      {restart && <BarButton icon="restart" label="Restart" onClick={restart} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import type { DailyContent, GameDetail } from 'zolvery/platform';
+import type { Actor, DailyContent, GameDetail } from 'zolvery/platform';
 import {
   isDay,
   type Json,
@@ -17,7 +17,29 @@ export interface Content {
   list(game: string, from: string, to: string): DailyContent[];
   /** Checks that the game starts with `content`, then stores it. */
   set(game: GameDetail, day: string, content: unknown): Promise<void>;
+  /** The same checks without storing. */
+  check(game: GameDetail, day: string, content: unknown): Promise<Json>;
+  /** Stores content already checked, inside the caller's transaction. False when the day is closed. */
+  put(game: string, day: string, content: Json): boolean;
+  /**
+   * Replaces all of a game's content with `days` from today on, and forgets
+   * who played today. For when a game is first listed. Returns the upcoming
+   * days whose content differs from what replaced it.
+   */
+  replace(game: string, days: readonly DailyContent[]): DailyContent[];
   remove(game: string, day: string): void;
+  /** Lets another feature hold back what authors upload. */
+  hold(h: ContentHold): void;
+  readonly held: ContentHold | null;
+}
+
+/** Uploads that wait for approval before players get them. */
+export interface ContentHold {
+  /** Keeps checked content aside. False lets it through. */
+  keep(actor: Actor, game: GameDetail, day: string, content: Json): boolean;
+  list(game: string, from: string, to: string): DailyContent[];
+  /** Drops what waits for that day. True when something did. */
+  drop(game: string, day: string): boolean;
 }
 
 export function createContent(
@@ -31,7 +53,35 @@ export function createContent(
     if (store.get('SELECT 1 FROM daily_attempts WHERE game = ? AND day = ? LIMIT 1', game, day))
       throw new HttpError(409, 'Players have already started that day');
   };
-  return {
+  let held: ContentHold | null = null;
+  const write = (game: string, day: string, content: Json) =>
+    store.run(
+      'INSERT OR REPLACE INTO daily_content VALUES (?, ?, ?)',
+      game,
+      day,
+      JSON.stringify(content),
+    );
+  const content: Content = {
+    get held() {
+      return held;
+    },
+    hold(h) {
+      held = h;
+    },
+    put(game, day, value) {
+      try {
+        editable(game, day);
+      } catch {
+        return false;
+      }
+      write(game, day, value);
+      return true;
+    },
+    async set(game, day, value) {
+      const checked = await content.check(game, day, value);
+      editable(game.slug, day);
+      write(game.slug, day, checked);
+    },
     get(game, day) {
       const row = store.get<{ content: string }>(
         'SELECT content FROM daily_content WHERE game = ? AND day = ?',
@@ -49,7 +99,7 @@ export function createContent(
           to,
         )
         .map((r) => ({ day: r.day, content: JSON.parse(r.content) })),
-    async set(game, day, content) {
+    async check(game, day, content) {
       const { daily, seats, hasBot } = game.manifest;
       if (!daily) throw new HttpError(400, 'This is not a daily game');
       if (!takesContent(game.manifest)) throw new HttpError(400, "This game doesn't use content");
@@ -69,11 +119,24 @@ export function createContent(
         })),
       });
       editable(game.slug, day);
-      store.run('INSERT OR REPLACE INTO daily_content VALUES (?, ?, ?)', game.slug, day, json);
+      return content as Json;
+    },
+    replace(game, days) {
+      const today = platformDay(now());
+      const keep = days.filter((d) => d.day >= today);
+      const kept = new Map(keep.map((d) => [d.day, JSON.stringify(d.content)]));
+      const left = content
+        .list(game, today, '9999-12-31')
+        .filter((d) => kept.get(d.day) !== JSON.stringify(d.content));
+      store.run('DELETE FROM daily_content WHERE game = ?', game);
+      store.run('DELETE FROM daily_attempts WHERE game = ? AND day >= ?', game, today);
+      for (const d of keep) write(game, d.day, d.content);
+      return left;
     },
     remove(game, day) {
       editable(game, day);
       store.run('DELETE FROM daily_content WHERE game = ? AND day = ?', game, day);
     },
   };
+  return content;
 }

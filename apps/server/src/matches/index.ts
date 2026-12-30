@@ -243,17 +243,31 @@ export default defineFeature({
       const from = ctx.url.searchParams.get('from') ?? platformDay();
       const to = ctx.url.searchParams.get('to') ?? '9999-12-31';
       if (!isDay(from) || !isDay(to)) throw new HttpError(400, 'Use days like 2026-01-31');
-      return matches.content.list(game.slug, from, to);
+      const days = new Map(matches.content.list(game.slug, from, to).map((d) => [d.day, d]));
+      for (const d of matches.content.held?.list(game.slug, from, to) ?? [])
+        days.set(d.day, { ...d, held: true });
+      return [...days.values()].sort((a, b) => (a.day < b.day ? -1 : 1));
     });
     app.route(`PUT ${base}/:day`, async (ctx) => {
       const game = await authored(ctx);
       ctx.require('game.author', game);
       const { content } = body<DailyContent>(await ctx.body());
-      await matches.content.set(game, ctx.params.day, content);
-      return { day: ctx.params.day, content };
+      const { day } = ctx.params;
+      const hold = matches.content.held;
+      if (hold) {
+        const checked = await matches.content.check(game, day, content);
+        if (hold.keep(ctx.actor, game, day, checked)) return { day, content, held: true };
+        if (!matches.content.put(game.slug, day, checked))
+          throw new HttpError(409, 'Players have already started that day');
+        return { day, content };
+      }
+      await matches.content.set(game, day, content);
+      return { day, content };
     });
     app.route(`DELETE ${base}/:day`, async (ctx) => {
       const game = await authored(ctx);
+      // Removing what waits leaves the approved content in place.
+      if (matches.content.held?.drop(game.slug, ctx.params.day)) return { ok: true };
       matches.content.remove(game.slug, ctx.params.day);
       return { ok: true };
     });

@@ -4,6 +4,7 @@ import { type GameDetail, profilePath } from 'zolvery/platform';
 import { msLeftInDay } from 'zolvery/runtime';
 import { useMedia } from '../app/actions';
 import { timeLeft } from '../app/format';
+import { filled, Slot } from '../app/registry';
 import { Link } from '../app/router';
 import { BarButton, Button, Detail, Icon, Page, Section } from '../app/ui';
 import { Markdown } from './markdown';
@@ -109,7 +110,11 @@ export function GameLayout({
           onClick={() => toggle('rules')}
         />
       )}
-      <BarButton icon="share" label="Share" onClick={() => setSharing(true)} />
+      {game.private ? (
+        <Slot name="game.share" props={{ game }} />
+      ) : (
+        <BarButton icon="share" label="Share" onClick={() => setSharing(true)} />
+      )}
     </>
   );
 
@@ -133,7 +138,14 @@ export function GameLayout({
       }
     >
       <div className="play" data-open={view ? true : undefined} data-setup={setup || undefined}>
-        <main className="play-main">{children}</main>
+        <main className="play-main">
+          {filled('game.notice') && (
+            <div className="play-notice">
+              <Slot name="game.notice" props={{ game }} />
+            </div>
+          )}
+          {children}
+        </main>
         <aside
           ref={aside}
           id="game-panel"

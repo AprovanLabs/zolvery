@@ -65,6 +65,10 @@ export interface Slots {
   'setup.more': GameSlot;
   /** `BarButton`s for less common things to do with a game, such as Remix, under About. */
   'game.actions': GameSlot;
+  /** A `Strip` above everything on a game's pages: setup, matches, and tables. */
+  'game.notice': { game: GameDetail };
+  /** Takes the place of Share for a private game. `table` is set at an online table. */
+  'game.share': { game: GameDetail; table?: string; primary?: boolean };
   /** A `Strip` above the game, such as the day's status. */
   'game.banner': GameSlot;
   /** Leaderboards at the top of the side panel. */
@@ -116,8 +120,12 @@ export interface Slots {
   'signin.footer': Record<string, never>;
   /** A section of the account page. */
   'account.section': Record<string, never>;
+  /** A section at the top of the moderation page. */
+  'moderation.queue': Record<string, never>;
   /** A section of the moderation page. */
   'moderation.section': Record<string, never>;
+  /** A section beside a submitted game, for reviewers. */
+  'review.panel': { game: GameDetail };
   /** Below the code in the editor, for help that proposes changes. */
   'editor.assist': EditorHandle;
   /** A small control on a suggestion from AI help. */
@@ -127,6 +135,8 @@ export interface Slots {
     /** Drops the suggestion once it is reported. */
     reported: () => void;
   };
+  /** A section of the editor's Publish panel. */
+  'editor.publish': EditorHandle;
   /** A section of the editor's side panel. */
   'editor.panel': EditorHandle;
   /** More detail among a game's stats, for its maker. */
@@ -149,6 +159,8 @@ export interface EditorHandle {
   apply(files: SourceFiles, label?: string): void;
   /** Saves pending edits and returns the draft's `seq`. */
   save(): Promise<number>;
+  /** Reads the draft's state from the server again. */
+  refresh?(): Promise<void>;
 }
 
 export type SlotEntry<K extends keyof Slots> = {
@@ -180,6 +192,8 @@ export interface Feature {
   slots?: { [K in keyof Slots]?: SlotEntry<K>[] };
   sources?: (HostSource | LobbySource)[];
   nav?: NavItem[];
+  /** Games outside the catalog that this player can reach, such as private ones. */
+  unlisted?: (player: string) => Promise<GameSummary[]>;
   /**
    * Called for each match a game page opens. `mode` is `local` for play on this device.
    * `actor` is given for matches on the game page itself.

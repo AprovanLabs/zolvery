@@ -86,7 +86,8 @@ function Join({
   if (joinsAsGuest(actor, table))
     return (
       <GuestJoin
-        table={table}
+        path={`/tables/${encodeURIComponent(table.id)}/guest`}
+        back={tablePath(table.id)}
         action={label}
         compact={compact}
         note={table.direct && <DirectNote manifest={game.manifest} connects={direct} />}
@@ -684,7 +685,7 @@ function Room({
           {boards && (
             <Slot key={`${game.version}:${table.reset}`} name="game.boards" props={slot} />
           )}
-          <About game={game}>
+          <About game={game} actions={game.private && <Slot name="game.actions" props={slot} />}>
             <Slot name="game.about" props={slot} />
           </About>
         </>

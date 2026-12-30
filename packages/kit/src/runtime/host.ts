@@ -59,6 +59,11 @@ export interface LocalOptions {
   history?: boolean;
   /** Moves to play again before the first observation. Stops at the first that fails. */
   replay?: readonly LoggedMove[];
+  /**
+   * Lets one person play every seat even when the game hides information.
+   * Only for makers and reviewers trying a game out.
+   */
+  everySeat?: boolean;
 }
 
 /** What players are told when the rules themselves fail. */
@@ -174,10 +179,10 @@ export async function createLocalHost(
   rules: Rules,
   manifest: Manifest,
   config: MatchConfig,
-  { botDelayMs = 450, onError, history = false, replay = [] }: LocalOptions = {},
+  { botDelayMs = 450, onError, history = false, replay = [], everySeat = false }: LocalOptions = {},
 ): Promise<LocalHost> {
   const local = config.seats.flatMap((s, i) => (s.bot ? [] : [i]));
-  if (local.length > 1 && !manifest.shared) {
+  if (local.length > 1 && !manifest.shared && !everySeat) {
     throw new Error('This game hides information, so it needs one person per device');
   }
   // Local play has its own seed, so it is never the day's shared match.
@@ -200,7 +205,14 @@ export async function createLocalHost(
   }
 
   const look = () => {
-    me = match.turn.find((s) => local.includes(s)) ?? me;
+    const able = match.turn.filter((s) => local.includes(s));
+    const last = log.at(-1)?.seat;
+    // When several seats may act at once, each gets a turn on the one device.
+    const next =
+      everySeat && last !== undefined && able.length > 1
+        ? (able.find((s) => s > last) ?? able[0])
+        : able[0];
+    me = next ?? me;
     const seen = observe(rules, match, me, local);
     if (!manifest.realtime || match.result || me === null) return seen;
     const run = startOf(match);

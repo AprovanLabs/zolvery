@@ -5,6 +5,7 @@ import type { Executor } from '../runtime/rules';
 import { problemsOf } from './check';
 
 export * from './check';
+export * from './scan';
 export * from './source';
 export * from './templates';
 
@@ -14,9 +15,10 @@ export async function previewGame(
   kit: KitBuild,
   executor: Executor,
   compiled?: () => Promise<void>,
+  probe = false,
 ): Promise<PackedGame | Failed> {
   try {
-    return await packGame(files, kit, executor, { preview: true, compiled });
+    return await packGame(files, kit, executor, { preview: true, probe, compiled });
   } catch (e) {
     return { ok: false, problems: problemsOf(e, files) };
   }

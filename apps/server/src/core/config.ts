@@ -104,6 +104,22 @@ export const BUDGET = {
     /** Ratings and prompts one account may send a minute. */
     ratingsPerMinute: 20,
   },
+  review: {
+    /** Addresses of unlisted files last between one and two of these. */
+    fileMs: 6 * 3600_000,
+    /** Wall-clock time for the extra checks before review. */
+    scanMs: 12_000,
+    /** Submissions and scans one maker may start an hour. */
+    perHour: 40,
+    /** Invitations one maker may change a minute. */
+    invitesPerMinute: 60,
+    /** Private games listed for one player. */
+    shared: 100,
+    /** Submissions in each list of the queue. */
+    queue: 50,
+    /** Decided submissions kept for each game. */
+    kept: 20,
+  },
   compile: {
     /** Games compile one at a time. */
     queue: 6,

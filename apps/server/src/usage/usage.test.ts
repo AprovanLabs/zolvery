@@ -3,15 +3,14 @@ import { defineGame } from 'zolvery/guest';
 import { TERMS_VERSION } from 'zolvery/platform';
 import { addDays, platformDay } from 'zolvery/runtime';
 import { cookieFrom } from '../auth/testing';
-import { defineFeature, PLAYERS } from '../core/app';
+import { PLAYERS } from '../core/app';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
-import { fakePublishing } from '../publish/testing';
+import { fakeListings, fakePublishing } from '../publish/testing';
 import stats from '../stats';
 import tables from '../tables';
 import usage, { QUIET_MS, usageFeature } from '.';
-import { LISTING } from './listing';
 import { arrange, type Candidate, isSpike, lowerBound, type Played, scoreGames } from './score';
 import { USAGE } from './service';
 
@@ -230,19 +229,9 @@ it('orders by play, holds a spike, and lets moderators exclude accounts', async 
 
 it('keeps play and ratings from private testing out of the public score', async () => {
   let at: number | null = null;
-  let change = (_: string, __: boolean) => {};
-  const listings = defineFeature({
-    name: 'listings',
-    setup: (app) =>
-      app.services.provide(LISTING, {
-        listedAt: (slug) => (slug === 'one' ? at : 1),
-        onChange: (fn) => {
-          change = fn;
-        },
-      }),
-  });
-  const { s, svc } = await start([listings]);
-  const g = (await s.publish('one', game)) as any;
+  const listings = fakeListings((slug) => (slug === 'one' ? at : 1));
+  const { s, svc } = await start([listings.feature]);
+  const g = await s.publish('one', game);
   g.private = true;
   await local('ann');
   await s.play('bo', 'one', ['win']);
@@ -252,7 +241,7 @@ it('keeps play and ratings from private testing out of the public score', async 
 
   delete g.private;
   at = Date.now();
-  change('one', true);
+  listings.change('one', true);
   expect((await s.as('ann')('/games/one/rating')).body).toEqual({ can: false, rating: null });
   await local('ann');
   await s.as('ann')('/games/one/rating', { up: false });

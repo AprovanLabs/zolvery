@@ -17,6 +17,26 @@ export interface Catalog {
   rules(version: string): Promise<string | null>;
   frame(hash: string): Promise<FrameFile | null>;
   icon(version: string): Promise<{ type: string; data: Body } | null>;
+  /** Present when some versions' files aren't public. */
+  files?: FileGate;
+}
+
+/** Addresses of one version's files. */
+export interface FileUrls {
+  frame: string;
+  rules: string;
+  icon: string | null;
+}
+
+/**
+ * Keeps the files of unlisted versions behind expiring addresses. The server
+ * itself still reads them through `Catalog`.
+ */
+export interface FileGate {
+  /** Addresses to hand out for a version that isn't public, or null when it is. */
+  urls(version: string): FileUrls | null;
+  /** The version behind an address `urls` gave, or null once it has expired. */
+  open(token: string): string | null;
 }
 
 /** The layout `scripts/build.mjs` writes to `dist/games`. */

@@ -39,6 +39,8 @@ At a casual table with `guests` set, a visitor joins with `POST /api/tables/:id/
 
 `GET /api/tables/:id/partners` lists people the player shared recent online matches with, and `invite` sends one an invitation. Invitations wait two hours in `GET /api/table-invites`. Each person is invited once per table, and a declined invitation stays declined. Leaving the table, blocking, hiding, and deleting an account remove them. `INVITE_LIMITS` in `invites.ts` caps them.
 
+At a table of a [private game](../review/README.md), only people who can open the game may join or watch. The maker can invite a recent opponent from the table, which also lets them into the game. Losing access to the game removes a player from its tables.
+
 ## Forfeits
 
 A player may forfeit at any time. After three minutes without a move, the players waiting may claim a forfeit from the one holding up the game. `MATCHES.forfeit` ends the match with `result.forfeit` set and the other seats as winners. Only boards with `forfeits: true` count it, and never for the player who forfeited.

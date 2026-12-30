@@ -3,7 +3,19 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, request, test } from '@playwright/test';
-import { cleanUp, draft, fits, maker, signIn, source, startGame, unique, write } from './people';
+import {
+  cleanUp,
+  draft,
+  fits,
+  invite,
+  list,
+  maker,
+  signIn,
+  source,
+  startGame,
+  unique,
+  write,
+} from './people';
 
 test.afterEach(({ page }) => cleanUp(page));
 
@@ -150,6 +162,7 @@ test('publishes, versions, and remixes', async ({ page, baseURL, browser }) => {
   await page.goto(`/play/${name.toLowerCase()}`);
   await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible();
 
+  await list(page.request, name.toLowerCase());
   const other = await (await browser.newContext({ baseURL })).newPage();
   await maker(other, baseURL!);
   await other.goto(`/play/${name.toLowerCase()}`);
@@ -184,6 +197,7 @@ test('keeps open matches and resets leaderboards on publish @phone', async ({
 
   const other = await (await browser.newContext({ baseURL })).newPage();
   await signIn(other.request, unique('pl'));
+  await invite(page, slug, other.request);
   const game = other.frameLocator('iframe');
   const tap = async (label: string, from: number, to: number) => {
     for (let i = from; i <= to; i++) {

@@ -173,6 +173,7 @@ function Editor({ initial }: { initial: Draft }) {
     problems: marks,
     apply: (next, label = 'Applied a change') => store.replace(next, label),
     save: store.flush,
+    refresh: () => store.refresh(),
   };
 
   const iconFile = iconOf(files);
@@ -393,7 +394,7 @@ function Editor({ initial }: { initial: Draft }) {
                 />
               </div>
               {panel === 'checks' && <ChecksPanel {...shared} />}
-              {panel === 'publish' && <PublishPanel {...shared} />}
+              {panel === 'publish' && <PublishPanel {...shared} handle={handle} />}
               {panel === 'versions' && (
                 <VersionsPanel {...shared} handle={handle} onClose={() => setPanel(null)} />
               )}

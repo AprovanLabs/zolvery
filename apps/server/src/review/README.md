@@ -1,0 +1,38 @@
+# Review
+
+Private games, invitations to them, and review before they are listed. See [decision 0038](../../../../docs/decisions/0038-private-games-and-review.md).
+
+This feature calls `LISTINGS.gate()` from [publishing](../publish/README.md). A server built without it lists games as soon as they are published.
+
+## Access
+
+`can()` closes a `private` game to everyone but its maker and moderators unless it carries `invited`. `gameFor()` in `matches/shared.ts` sets that flag through `seenBy()`. Use one of them wherever a caller names a game.
+
+`ACCESS` in `core/app.ts` tells other features who was invited. `onLose` fires when players lose access, and tables use it to remove them.
+
+`REVIEW_LIMITS` in `packages/kit/src/platform/review.ts` caps players per game (25), open submissions per maker (2), and the size of notes, playthroughs, and content. `BUDGET.review` holds the rest.
+
+## Checks
+
+`scanGame` in `packages/kit/src/maker/scan.ts` is the stricter tier of `checkGame`, turned on with `scan`. Throw `warn()` from a check to advise without blocking. `known: false` suits a dry run that can't see uploads or playthroughs.
+
+`packages/kit/src/view/probe.ts` measures layout inside a frame built with `probe`. `apps/web/src/review/layout.ts` runs it at 360 and 900 pixels, at the start and mid-game. It compares the `Token` and `Figure` pieces of different seats, so a new kind of piece belongs in its list. Findings from the maker's browser are advice only.
+
+## Daily content
+
+`MATCHES.content.hold` keeps uploads for listed games aside and opens a content review. A first submission freezes the content uploaded so far. Approval lists the game with only that content, and anything added since waits for review.
+
+## API
+
+Types are in `packages/kit/src/platform/review.ts`.
+
+- Invitations: `GET` and `POST /api/games/:slug/invites`, `POST .../link`, `POST .../:player/remove`
+- Joining: `GET` and `POST /api/join/:token`, `POST .../guest`, `GET /api/shared`, `POST /api/shared/:slug/leave`
+- Makers: `GET /api/maker/reviews`, `GET /api/maker/games/:id/review`, `POST .../scan`, `/submit`, `/withdraw`, `/unlist`
+- Reviewers: `GET /api/review[/:id]`, `POST /api/review/:id[/scan]`, `POST /api/games/:slug/delist`
+
+With `ZOLVERY_DEV=1`, `POST /api/dev/list/:slug` lists a game without review. `publish()` in `e2e/people.ts` uses it, and `release()` leaves a game private.
+
+## Web
+
+`apps/web/src/review` serves `/join/:token`, `/review`, `/review/:id`, and `/review/submit/:id`. It fills `home.sections`, `game.notice`, `game.share`, `editor.publish`, `moderation.queue`, and others. Fill `review.panel` to show reviewers more about a submitted game. `Feature.unlisted` supplies private games to lists on the home page.

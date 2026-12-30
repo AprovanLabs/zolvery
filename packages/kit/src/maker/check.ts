@@ -1,5 +1,7 @@
 // The checks every game passes before it is published. The build, the server,
 // and the CLI all run these.
+
+import type { Strength } from '../api';
 import {
   CompileError,
   compileTest,
@@ -26,6 +28,7 @@ import {
   sandboxRules,
 } from '../runtime/rules';
 import { play } from '../test';
+import { type ScanOptions, scanGame, Warning } from './scan';
 
 export interface CheckLimits {
   /** Most tests run across all files. */
@@ -60,6 +63,8 @@ export interface CheckOptions {
   unknownRankings?: (m: Manifest) => string[];
   /** Largest built frame allowed. */
   frameBytes?: number;
+  /** Also runs the stricter checks for review. */
+  scan?: ScanOptions;
   /** Called once all compiling is done. */
   compiled?: () => Promise<void>;
 }
@@ -143,6 +148,7 @@ async function selfPlay(
   start: Match,
   max: number,
   deadline: number,
+  strength: Strength = 'hard',
 ): Promise<Match> {
   const batch = program + BATCH;
   let match = start;
@@ -156,7 +162,7 @@ async function selfPlay(
     let out: any;
     const began = Date.now();
     try {
-      out = await executor.run(batch, [match, 'hard', n]);
+      out = await executor.run(batch, [match, strength, n]);
     } catch (e) {
       if (kindOf(e) === 'budget' && n > 1) {
         // Each overrun wastes a full budget, so later batches stay well below this size.
@@ -362,6 +368,10 @@ export async function checkGame(
     } catch (e) {
       if (isBusy(e)) throw e;
       const detail = explain(e);
+      if (e instanceof Warning) {
+        checks.push({ id, title, status: 'warn', detail });
+        return true;
+      }
       checks.push({ id, title, status: 'fail', detail });
       problems.push({ message: `${title}: ${detail}`, ...(entry ? { file: entry } : {}) });
       return false;
@@ -414,5 +424,13 @@ export async function checkGame(
   });
 
   for (const x of o.extra ?? []) await step(x.id, x.title, () => x.run(game, files, o.owner));
+  if (o.scan && checks.every((c) => c.status !== 'fail'))
+    await scanGame(game, executor, o.scan, {
+      step,
+      play: (start, until, strength) =>
+        selfPlay(executor, game.rules, start, limits.moves, until, strength),
+      outOfTime: (e) => e instanceof OutOfTime,
+      kindOf,
+    });
   return done(game);
 }

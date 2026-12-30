@@ -420,7 +420,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   const content = createContent(app, rulesFor, now);
   const days = createDays(store, content);
 
-  const framePath = (url: string) => new URL(url, 'http://x').pathname;
+  const framePath = (game: { version: string; frame: string }) =>
+    app.catalog.files?.urls(game.version)
+      ? `/f/${game.version}`
+      : new URL(game.frame, 'http://x').pathname;
   const expiry = (daily: boolean, day: string) =>
     daily ? periodEnd('day', Date.parse(`${day}T00:00:00Z`))! + L.graceMs : now() + L.idleMs;
 
@@ -962,7 +965,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           'INSERT OR IGNORE INTO match_versions VALUES (?, ?, ?)',
           version,
           JSON.stringify(manifest),
-          framePath(game.frame),
+          framePath(game),
         );
         if (digest) store.run('INSERT OR IGNORE INTO match_rules VALUES (?, ?)', version, digest);
         store.run(
@@ -1051,11 +1054,13 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     },
 
     async view(r, player) {
+      const gated = app.catalog.files?.urls(r.version);
       return {
         id: r.id,
         game: r.game,
         version: r.version,
-        frame: r.frame,
+        frame: gated?.frame ?? r.frame,
+        ...(gated && { rules: gated.rules }),
         ranked: r.ranked,
         daily: r.daily,
         ...(r.archived && { archived: true as const }),
@@ -1528,7 +1533,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
             'INSERT OR IGNORE INTO match_versions (version, manifest, frame) VALUES (?, ?, ?)',
             game.version,
             JSON.stringify(game.manifest),
-            framePath(game.frame),
+            framePath(game),
           );
           store.run('INSERT OR IGNORE INTO match_rules VALUES (?, ?)', game.version, digest);
           store.run(

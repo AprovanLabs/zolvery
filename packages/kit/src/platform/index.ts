@@ -16,6 +16,7 @@ export * from './moderation';
 export * from './peers';
 export * from './privacy';
 export * from './replay';
+export * from './review';
 export * from './stats';
 export * from './tables';
 export * from './terms';
@@ -30,6 +31,10 @@ export interface GameSummary {
   author: string;
   ownerId: string | null;
   hidden?: boolean;
+  /** Set while the game isn't listed publicly. Only those it was shared with receive it. */
+  private?: true;
+  /** Set when the viewer was invited to this private game. */
+  invited?: true;
   icon: string | null;
   manifest: Manifest;
   /** The game this one was remixed from. */
@@ -40,7 +45,7 @@ export interface GameSummary {
 
 /** `GET /api/games/:slug` */
 export interface GameDetail extends GameSummary {
-  /** URL of the immutable frame document. */
+  /** URL of the frame document. For private games it expires. */
   frame: string;
   /** URL of the rules program, for local play. */
   rules: string;
