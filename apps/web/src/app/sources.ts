@@ -1,5 +1,7 @@
+import type { ComponentType } from 'react';
 import type { Actor, GameDetail } from 'zolvery/platform';
-import type { MatchHost, MatchSeat, Settings } from 'zolvery/runtime';
+import type { MatchHost, MatchKind, MatchSeat, Settings } from 'zolvery/runtime';
+import type { GameSlot, TableSetup } from './features';
 
 export interface OpenRequest {
   /** The seats the player chose. A source may ignore them. */
@@ -35,6 +37,16 @@ export class Unavailable extends Error {
 export interface HostSource {
   id: string;
   label: string;
+  /** The kind of ranked match this mode leads to. */
+  ranks?: MatchKind;
   offers(game: GameDetail, actor: Actor): boolean;
   open(game: GameDetail, request: OpenRequest): Promise<Opened>;
+}
+
+/**
+ * A mode that shows its own content in place of a match, such as opening an
+ * online table. Lobbies come after local play.
+ */
+export interface LobbySource extends Omit<HostSource, 'open'> {
+  lobby: ComponentType<GameSlot & { setup: TableSetup }>;
 }

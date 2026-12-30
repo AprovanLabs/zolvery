@@ -6,6 +6,7 @@ import {
   type Manifest,
   type ManifestBoard,
   type MatchConfig,
+  type MatchKind,
   RUNTIME_VERSION,
 } from './protocol';
 
@@ -15,9 +16,17 @@ const int = (v: unknown, fallback: number, max: number, what: string): number =>
   return v;
 };
 
+const KINDS: readonly MatchKind[] = ['daily', 'solo', 'online'];
+
 function board(b: any): ManifestBoard {
   check(isObject(b) && isId(b.id) && isText(b.title, 60), 'Each board needs an id and a title');
-  const base = { id: b.id, title: b.title, period: checkPeriod(b.period) };
+  check(b.only === undefined || Array.isArray(b.only), `Invalid match kinds in ${b.id}`);
+  const base = {
+    id: b.id,
+    title: b.title,
+    period: checkPeriod(b.period),
+    ...(b.only ? { only: KINDS.filter((k) => b.only.includes(k)) } : {}),
+  };
   const ranking = b.ranking ?? (b.kind === 'votes' ? 'votes' : 'points');
   check(isId(ranking), `Invalid ranking in ${b.id}`);
   if (b.kind === 'votes') {
@@ -55,6 +64,7 @@ function board(b: any): ManifestBoard {
       'format',
     ),
     ...(b.tiebreak ? { tiebreak: 'time' as const } : {}),
+    ...(b.forfeits === true ? { forfeits: true as const } : {}),
   };
 }
 
@@ -124,6 +134,28 @@ export function isDaily(m: Manifest, config: Pick<MatchConfig, 'seats' | 'daily'
   check(solo || config.daily !== true, 'The daily match has one seat');
   return config.daily ?? solo;
 }
+
+/** The kinds of ranked match a game has. */
+export function matchKinds({ daily, seats, hasBot, realtime }: Manifest): MatchKind[] {
+  const kinds: MatchKind[] = daily ? ['daily'] : [];
+  if (daily && !daily.optional) return kinds;
+  if (seats.min === 1 || hasBot) kinds.push('solo');
+  if (seats.max > 1 && !realtime) kinds.push('online');
+  return kinds;
+}
+
+/** Whether several people can meet online to play this game. */
+export const hasTables = (m: Manifest) => matchKinds(m).includes('online');
+
+/** The fewest people an online match needs. */
+export const tableMinimum = (m: Manifest) => Math.max(2, m.seats.min);
+
+/** Whether a match of this kind can count on the board. */
+export const counts = (b: ManifestBoard, kind: MatchKind) => !b.only || b.only.includes(kind);
+
+/** Whether any of a game's boards can be reached in this kind of match. */
+export const ranks = (m: Manifest, kind: MatchKind) =>
+  matchKinds(m).includes(kind) && m.boards.some((b) => counts(b, kind));
 
 /** Whether an author can supply content for this game's daily matches. */
 export const takesContent = (m: Pick<Manifest, 'daily'>) => !!m.daily && !m.daily.seeded;

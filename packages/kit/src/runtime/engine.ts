@@ -33,6 +33,7 @@ import {
   RUNTIME_VERSION,
   type Step,
 } from './protocol';
+import { reach } from './reach';
 
 const STRENGTHS = ['easy', 'medium', 'hard'] as const;
 const isFn = (v: unknown) => typeof v === 'function';
@@ -75,14 +76,26 @@ function describe(game: Game): Manifest {
         return { id, title: b.title, period: b.period, kind: 'votes', votes: b.votes };
       }
       check(b.score === 'time' || isFn(b.score), `Board ${id} needs score() or votes`);
-      const { title, period, order, keep, format, ranking } = b;
+      const { title, period, order, keep, format, ranking, forfeits } = b;
       const source = b.score === 'time' ? 'time' : 'score';
       check(
         b.tiebreak === undefined || b.tiebreak === 'time' || isFn(b.tiebreak),
         `The tiebreak of ${id} must be a function or time`,
       );
       const tiebreak = b.tiebreak === 'time' ? 'time' : undefined;
-      return { id, title, period, kind: 'score', source, order, keep, format, ranking, tiebreak };
+      return {
+        id,
+        title,
+        period,
+        kind: 'score',
+        source,
+        order,
+        keep,
+        format,
+        ranking,
+        tiebreak,
+        forfeits,
+      };
     }),
     moves: Object.keys(game.moves),
     hasBot: isFn(game.bot),
@@ -126,7 +139,7 @@ export function createGuest(game: Game): Guest {
     game.view ? copy(game.view(m.state, seat), 'The view') : m.state;
 
   const handlers: { [K in Operation]: (input: Operations[K]['in']) => Operations[K]['out'] } = {
-    describe: info,
+    describe: () => reach(info(), game.boards),
 
     start(config: MatchConfig) {
       const { seats, settings } = info();
@@ -231,8 +244,9 @@ export function createGuest(game: Game): Guest {
       const out: BoardEntry[] = [];
       for (const b of info().boards) {
         const def = game.boards![b.id];
+        if (result.forfeit !== undefined && (b.kind !== 'score' || !b.forfeits)) continue;
         match.seats.forEach((s, seat) => {
-          if (s.bot) return;
+          if (s.bot || seat === result.forfeit) return;
           const won = result.winners.length === 1 && result.winners[0] === seat;
           const finish: Finish = { ...context(match), seat, result, won, humans };
           if (def.when && !def.when(match.state, finish)) return;

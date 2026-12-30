@@ -70,6 +70,8 @@ export interface PlayedMatch {
   daily: boolean;
   result: Result | null;
   won: boolean;
+  /** Present when this player forfeited. */
+  forfeited?: true;
   endedAt: number | null;
 }
 

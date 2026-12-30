@@ -8,7 +8,7 @@ import { defineFeature, type GameSlot, type Mode } from '../app/features';
 import { fetchRules } from '../app/local';
 import { filled, Slot, sources } from '../app/registry';
 import type { Params } from '../app/router';
-import { type HostSource, type Opened, Unavailable } from '../app/sources';
+import { type HostSource, type LobbySource, type Opened, Unavailable } from '../app/sources';
 import { BarButton, Button, ButtonLink, Load, Notice, Page, Section, Strip, Tabs } from '../app/ui';
 import { About, BACK, GameLayout } from './layout';
 import { played, recall, remember } from './memory';
@@ -40,13 +40,16 @@ function localSource(day: () => string): HostSource {
   };
 }
 
+type Source = HostSource | LobbySource;
+const isLobby = (s: Source): s is LobbySource => 'lobby' in s;
+
 /**
  * `offline` keeps the table to local practice. `onLost` may take over when an
  * online match can't open for lack of a connection.
  */
 function useTable(
   game: GameDetail,
-  offered: HostSource[],
+  offered: Source[],
   offline = false,
   onLost?: () => Promise<boolean>,
 ) {
@@ -62,11 +65,14 @@ function useTable(
   today.current = day;
   const [local] = useState(() => localSource(() => today.current));
   const usable = can(actor, 'game.play', game)
-    ? [...offered, local].filter((s) => s.offers(game, actor))
+    ? [...offered.filter((s) => !isLobby(s)), local, ...offered.filter(isLobby)].filter((s) =>
+        s.offers(game, actor),
+      )
     : [];
   const [wanted, setWanted] = useState(() => new URLSearchParams(location.search).get('mode'));
   const source = usable.find((s) => s.id === wanted) ?? usable[0];
   const online = !!source && source !== local;
+  const Lobby = source && isLobby(source) ? source.lobby : null;
 
   const [saved, setSaved] = useState(() => recall<Choices>(key));
   const choices = useMemo(() => choicesFor(manifest, saved, online), [manifest, saved, online]);
@@ -85,6 +91,7 @@ function useTable(
     setFailed(null);
     setClosed(null);
     setOpened(null);
+    if (source && isLobby(source)) return;
     source?.open(game, { ...setup, fresh: turn.fresh, onError: fail }).then(
       (o) => {
         if (!live) return o.host.close();
@@ -105,7 +112,7 @@ function useTable(
     };
   }, [game, source, setup, turn, actor.id]);
 
-  const modes: Mode[] = usable.map(({ id, label }) => ({ id, label }));
+  const modes: Mode[] = usable.map(({ id, label, ranks }) => ({ id, label, ranks }));
   const restart = () => setTurn((t) => ({ n: t.n + 1, fresh: true }));
   const slot: GameSlot = {
     game,
@@ -130,7 +137,8 @@ function useTable(
     failed,
     closed,
     none: !source,
-    editable: !!source && !closed && !daily && hasChoices(manifest, online),
+    Lobby,
+    editable: !!source && !Lobby && !closed && !daily && hasChoices(manifest, online),
     again: opened && opened.again !== false ? restart : undefined,
     retry: () => setTurn((t) => ({ n: t.n + 1, fresh: false })),
     choose(next: Choices) {
@@ -308,6 +316,8 @@ function Table({
       )}
       {t.none ? (
         <Blocked game={game} offline={offline} />
+      ) : t.Lobby ? (
+        <t.Lobby {...slot} setup={t.setup} />
       ) : t.closed ? (
         <Notice
           title={t.closed.title}

@@ -5,11 +5,12 @@ import type { GameDetail } from 'zolvery/platform';
 import { directRules, type Game } from 'zolvery/runtime';
 import { auth, cookieFrom, signIn, visit } from '../auth/testing';
 import boards from '../boards';
+import type { Feature } from '../core/app';
 import type { Catalog } from '../core/catalog';
 import { testServer } from '../core/testing';
 import matches from '.';
 
-export async function arena(games: Record<string, Game>, names: string[]) {
+export async function arena(games: Record<string, Game>, names: string[], more: Feature[] = []) {
   const guests = new Map<string, ReturnType<typeof createGuest>>();
   const list = new Map<string, GameDetail>();
   let n = 0;
@@ -40,7 +41,7 @@ export async function arena(games: Record<string, Game>, names: string[]) {
     icon: async () => null,
   };
   const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
-  const s = await testServer([auth, matches, boards], {
+  const s = await testServer([auth, matches, boards, ...more], {
     catalog,
     executor: { run: (p, [op, input]) => clone(guests.get(p)!(op as any, clone(input))) },
   });
@@ -83,5 +84,6 @@ export async function arena(games: Record<string, Game>, names: string[]) {
     }
     return m;
   };
-  return { ...s, ids, as, play, publish, remove };
+  const unpublish = (slug: string) => list.delete(slug);
+  return { ...s, ids, cookies, as, play, publish, unpublish, remove };
 }

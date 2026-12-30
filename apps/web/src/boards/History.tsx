@@ -11,7 +11,8 @@ const PAGE = 10;
 
 function outcome(m: PlayedMatch) {
   if (m.result?.label) return m.result.label;
-  if (m.won) return 'Won';
+  if (m.forfeited) return 'Forfeited';
+  if (m.won) return m.result?.forfeit === undefined ? 'Won' : 'Won by forfeit';
   return m.result?.winners.length === 1 ? 'Lost' : 'Finished';
 }
 

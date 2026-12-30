@@ -22,7 +22,7 @@ import { defineFeature, PLAYERS } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
 import { MATCHES_SQL } from './schema';
 import { createMatches, MATCHES, type MatchRecord, type Player } from './service';
-import { body, gameFor, intParam, limiter } from './shared';
+import { body, gameFor, intParam, limiter, serializer } from './shared';
 
 const STRENGTHS: Strength[] = ['easy', 'medium', 'hard'];
 
@@ -65,14 +65,7 @@ export default defineFeature({
     app.onClose(() => clearInterval(timer));
 
     const view = async (r: MatchRecord, game: GameDetail, player: string): Promise<LiveMatch> => ({
-      id: r.id,
-      game: r.game,
-      version: r.version,
-      frame: r.frame,
-      ranked: r.ranked,
-      daily: r.daily,
-      status: r.status,
-      observation: await matches.observe(r, player),
+      ...(await matches.view(r, player)),
       today: game.manifest.daily ? matches.today(game, player) : null,
     });
 
@@ -84,14 +77,7 @@ export default defineFeature({
     };
 
     // One start at a time per player and game, so two tabs share a match.
-    const starting = new Map<string, Promise<unknown>>();
-    function serial<T>(k: string, work: () => Promise<T>): Promise<T> {
-      const run = (starting.get(k) ?? Promise.resolve()).then(work);
-      const tail = run.catch(() => undefined);
-      starting.set(k, tail);
-      void tail.then(() => starting.get(k) === tail && starting.delete(k));
-      return run;
-    }
+    const serial = serializer();
 
     const gone = async (r: MatchRecord, game: GameDetail) =>
       r.version !== game.version && (await app.catalog.rules(r.version)) === null;

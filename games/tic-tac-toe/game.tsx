@@ -121,6 +121,7 @@ export const game = defineGame({
       title: 'Wins this week',
       period: 'week',
       keep: 'sum',
+      forfeits: true,
       when: (_, f) => f.humans === 2,
       score: (_, f) => (f.won ? 1 : 0),
     },

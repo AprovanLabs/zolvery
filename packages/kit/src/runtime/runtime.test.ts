@@ -8,6 +8,8 @@ import {
   createLocalHost,
   deriveSeed,
   directRules,
+  forfeit,
+  hasTables,
   isDaily,
   isDay,
   msLeftInDay,
@@ -16,6 +18,7 @@ import {
   periodKey,
   platformDay,
   rankBy,
+  ranks,
   remoteExecutor,
   sandboxRules,
   serveExecutor,
@@ -174,6 +177,67 @@ describe('engine', () => {
     });
     expect(host.get().daily).toBe(false);
     host.close();
+  });
+
+  it('finds which kinds of match can reach each board', async () => {
+    const when = (fn: (s: any, f: any) => boolean) => ({ title: 'B', when: fn, score: () => 1 });
+    const m = await play(
+      defineGame({
+        name: 'Reach',
+        seats: [1, 4],
+        daily: { optional: true },
+        setup: () => ({ n: 1 }),
+        moves: {},
+        bot: () => null,
+        boards: {
+          any: { title: 'Any', score: () => 1 },
+          won: when((_, f) => f.won),
+          day: when((_, f) => f.daily),
+          many: when((_, f) => f.humans >= 3),
+          state: when((s) => s.n > 0),
+          keys: when((s) => Object.keys(s).length > 0),
+          mixed: when((s, f) => !f.daily && s.n > 0),
+          label: when((_, f) => f.result.label === 'x'),
+          never: when(() => false),
+        },
+      }),
+    );
+    expect(Object.fromEntries(m.manifest.boards.map((b) => [b.id, b.only]))).toEqual({
+      day: ['daily'],
+      many: ['online'],
+      mixed: ['solo', 'online'],
+      never: [],
+    });
+    expect(ranks(m.manifest, 'solo')).toBe(true);
+    expect(hasTables(m.manifest)).toBe(true);
+    const only = { ...m.manifest, boards: m.manifest.boards.filter((b) => b.id === 'many') };
+    expect([ranks(only, 'solo'), ranks(only, 'online')]).toEqual([false, true]);
+  });
+
+  it('ends a match by forfeit', async () => {
+    const g = defineGame({
+      name: 'Quit',
+      seats: 2,
+      setup: () => ({ over: false }),
+      moves: {
+        stop(s) {
+          s.over = true;
+        },
+      },
+      end: (s) => (s.over ? { winners: [0], forfeit: 1 } : null),
+      boards: {
+        wins: { title: 'Wins', forfeits: true, score: (_, f) => +f.won },
+        best: { title: 'Best', score: () => 5 },
+      },
+    });
+    const m = await play(g, { seats: 2 });
+    const quit = forfeit(m.match, 0);
+    expect(quit).toMatchObject({ turn: [], seq: 1, result: { winners: [1], forfeit: 0 } });
+    expect(await directRules(g).call('entries', { match: quit })).toMatchObject([
+      { board: 'wins', seat: 1, value: 1 },
+    ]);
+    const step = await directRules(g).call('move', { match: m.match, seat: 0, move: ['stop'] });
+    expect(step.ok && step.match.result).toEqual({ winners: [0] });
   });
 
   it('shares only the seed when a daily game declares no content', async () => {

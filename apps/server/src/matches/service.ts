@@ -1,10 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import type { GameDetail, MatchStatus, PlayedMatch, PlayerHistory, Today } from 'zolvery/platform';
+import type {
+  GameDetail,
+  LiveMatch,
+  MatchStatus,
+  PlayedMatch,
+  PlayerHistory,
+  Today,
+} from 'zolvery/platform';
 import {
   type BoardEntry,
   checkMove,
   deriveSeed,
   ExecError,
+  forfeit,
   isDaily,
   type Json,
   type LoggedMove,
@@ -30,7 +38,7 @@ import { BOARDS } from '../boards/service';
 import { type App, PLAYERS, serviceKey } from '../core/app';
 import { HttpError } from '../core/http';
 import { type Content, createContent } from './content';
-import { namer } from './shared';
+import { namer, serializer } from './shared';
 
 const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
@@ -86,6 +94,8 @@ export interface MatchRecord {
   match: Match | null;
   result: Result | null;
   startedAt: number;
+  /** When the last move was made. */
+  touchedAt: number;
   endedAt: number | null;
 }
 
@@ -100,6 +110,8 @@ export interface GameStats {
   finished: number;
   players: number;
 }
+
+export type GameChange = 'unranked' | 'dropped';
 
 export interface Matches {
   create(o: NewMatch): Promise<MatchRecord>;
@@ -117,6 +129,11 @@ export interface Matches {
   unrank(game: string): void;
   /** Closes the open matches of a deleted game and removes its daily content. */
   drop(game: string): void;
+  /**
+   * Hears `unrank` and `drop`. Runs inside the caller's transaction; a
+   * function it returns runs once that transaction is over.
+   */
+  onGame(fn: (game: string, change: GameChange) => void | (() => void)): () => void;
   /** What `player` may see. Null or a non-player sees the spectator view. */
   observe(record: MatchRecord, player: string | null): Promise<Observation>;
   /**
@@ -126,6 +143,13 @@ export interface Matches {
   move(id: string, player: string, move: unknown, seq?: number): Promise<Moved>;
   /** Advances a replay match. `step` guards against applying a batch twice. */
   advance(id: string, inputs: Json[][], step?: number): Promise<MatchRecord>;
+  /** What `player` may see, as the API sends it. */
+  view(record: MatchRecord, player: string | null): Promise<LiveMatch>;
+  /**
+   * Ends a live match of two or more seats because `player` gave up. With
+   * `seq`, refuses if the match has moved on.
+   */
+  forfeit(id: string, player: string, seq?: number): Promise<MatchRecord>;
   /** Ends a match without a result. */
   close(id: string): void;
   log(id: string): LoggedMove[];
@@ -133,7 +157,7 @@ export interface Matches {
   subscribe(id: string, fn: (record: MatchRecord) => void): () => void;
   /** Hears every finished match, after boards are updated. */
   onFinish(fn: (record: MatchRecord) => void): () => void;
-  today(game: GameDetail, player: string | null): Today;
+  today(game: Pick<GameDetail, 'slug' | 'manifest'>, player: string | null): Today;
   /** The latest daily match of each game the player started today. */
   playedToday(player: string): Map<string, MatchStatus>;
   /** Finished matches, newest first. `only` limits them to these games. */
@@ -187,18 +211,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   }
 
   // One change at a time per key.
-  const locks = new Map<string, Promise<unknown>>();
-  function locked<T>(k: string, work: () => Promise<T>): Promise<T> {
-    const run = (locks.get(k) ?? Promise.resolve()).then(work);
-    const tail = run.catch(() => undefined);
-    locks.set(k, tail);
-    void tail.then(() => locks.get(k) === tail && locks.delete(k));
-    return run;
-  }
+  const locked = serializer();
 
   const watchers = new Map<string, Set<(r: MatchRecord) => void>>();
   const finishers = new Set<(r: MatchRecord) => void>();
-  const tell = (fns: Iterable<(r: MatchRecord) => void> | undefined, r: MatchRecord) => {
+  const tell = <T>(fns: Iterable<(r: T) => void> | undefined, r: T) => {
     for (const fn of fns ?? []) {
       try {
         fn(r);
@@ -240,6 +257,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       match: parse(row.state),
       result: parse(row.result),
       startedAt: row.started,
+      touchedAt: row.touched,
       endedAt: row.ended,
     };
   }
@@ -271,8 +289,15 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     m: Match,
   ) {
     if (!m.result || !r.ranked || !r.manifest.boards.length) return [];
+    // Older engines ignore forfeits, so the manifest decides which boards count them.
+    const only =
+      m.result.forfeit === undefined
+        ? null
+        : r.manifest.boards.filter((b) => b.kind === 'score' && b.forfeits).map((b) => b.id);
+    if (only && !only.length) return [];
     try {
-      return await rules.call('entries', { match: m });
+      const all = await rules.call('entries', { match: m });
+      return only ? all.filter((e) => only.includes(e.board)) : all;
     } catch (e) {
       if (e instanceof ExecError && (e.kind === 'busy' || e.kind === 'engine')) throw e;
       // A broken scoring rule shouldn't trap the player in the match.
@@ -288,6 +313,14 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   // The last reset of each game's boards, for matches that were starting then.
   let resets = 0;
   const lastReset = new Map<string, number>();
+  const gameWatchers = new Set<(game: string, change: GameChange) => void | (() => void)>();
+  const gameChanged = (game: string, change: GameChange) => {
+    for (const fn of gameWatchers) {
+      const after = fn(game, change);
+      // Transactions are synchronous, so this runs after the caller's.
+      if (after) queueMicrotask(() => tell([after], null));
+    }
+  };
 
   function save(
     r: MatchRecord,
@@ -533,6 +566,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       lastReset.set(game, ++resets);
       if (lastReset.size > 100) lastReset.delete(lastReset.keys().next().value!);
       store.run("UPDATE matches SET ranked = 0 WHERE game = ? AND status = 'open'", game);
+      gameChanged(game, 'unranked');
     },
 
     drop(game) {
@@ -543,6 +577,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           game,
         );
         store.run('DELETE FROM daily_content WHERE game = ?', game);
+        gameChanged(game, 'dropped');
       });
     },
 
@@ -560,6 +595,39 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       );
       return row ? get(row.id) : null;
     },
+
+    async view(r, player) {
+      return {
+        id: r.id,
+        game: r.game,
+        version: r.version,
+        frame: r.frame,
+        ranked: r.ranked,
+        daily: r.daily,
+        status: r.status,
+        observation: await this.observe(r, player),
+        today:
+          r.manifest.daily && player
+            ? this.today({ slug: r.game, manifest: r.manifest }, player)
+            : null,
+      };
+    },
+
+    forfeit: (id, player, seq) =>
+      locked(id, async () => {
+        const r = need(id);
+        const seat = r.seats.findIndex((s) => s.player === player);
+        if (seat < 0) throw new HttpError(403, "You're not in this match");
+        const before = open(r, 'live');
+        if (before.seats.length < 2) throw new HttpError(400, 'There is no one to forfeit to');
+        if (seq !== undefined && seq !== before.seq)
+          throw new HttpError(409, 'The game moved on. Try again.');
+        const after = forfeit(before, seat);
+        const scored = r.manifest.boards.some((b) => b.kind === 'score' && b.forfeits);
+        const entries =
+          r.ranked && scored ? await entriesFor(await rulesFor(r.version), r, after) : [];
+        return save(r, before.seq, after, [], entries);
+      }),
 
     async observe(r, player) {
       if (!r.match) throw new HttpError(410, 'This match is too old to show');
@@ -655,6 +723,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         if (!set.size && watchers.get(id) === set) watchers.delete(id);
       };
     },
+    onGame(fn) {
+      gameWatchers.add(fn);
+      return () => void gameWatchers.delete(fn);
+    },
     onFinish(fn) {
       finishers.add(fn);
       return () => void finishers.delete(fn);
@@ -696,7 +768,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       const some = only ? JSON.stringify(only) : null;
       const args = [player, game ?? null, game ?? null, some, some];
       const rows = store.all<any>(
-        `SELECT m.id, m.game, m.day, m.status, m.ranked, m.daily, m.result, m.ended, s.won,
+        `SELECT m.id, m.game, m.day, m.status, m.ranked, m.daily, m.result, m.ended, s.won, s.seat,
            (SELECT json_extract(manifest, '$.name') FROM match_versions v WHERE v.version = m.version) AS title
          ${from} AND m.ended < ? ORDER BY m.ended DESC LIMIT ?`,
         ...args,
@@ -720,6 +792,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         at -= DAY;
       }
       const matches: PlayedMatch[] = rows.map((m) => ({
+        ...(parse<Result>(m.result)?.forfeit === m.seat ? { forfeited: true as const } : {}),
         id: m.id,
         game: m.game,
         title: m.title,

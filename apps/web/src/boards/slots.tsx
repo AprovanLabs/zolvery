@@ -1,7 +1,7 @@
 // What matches and leaderboards add to the home and game pages.
 import { useEffect, useRef, useState } from 'react';
 import { type BoardOverview, can, type Progress, type Today } from 'zolvery/platform';
-import type { MatchHost } from 'zolvery/runtime';
+import { type MatchHost, type MatchKind, ranks } from 'zolvery/runtime';
 import { api, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
 import { useObservation } from '../app/GameFrame';
@@ -37,10 +37,13 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
   const turns = useTurns(host);
   const live = liveModes(game);
   const practicing = mode === 'local' && modes.length > 0;
-  const back = modes.find((m) => live.includes(m.id));
-  const daily = live.includes(mode) ? mode === DAILY : live[0] === DAILY;
+  const back = modes.find((m) => m.ranks && (m.ranks === 'daily' || ranks(game.manifest, m.ranks)));
+  const kind: MatchKind =
+    modes.find((m) => m.id === mode)?.ranks ??
+    back?.ranks ??
+    (live[0] === DAILY ? 'daily' : 'solo');
   return (
-    <Boards game={game} compact version={turns} first={boardsFor(game.manifest, daily)[0]?.id}>
+    <Boards game={game} compact version={turns} first={boardsFor(game.manifest, kind)[0]?.id}>
       {(board) => (
         <>
           {practicing && (back || !live.length) && (
@@ -50,7 +53,11 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
                 <>
                   {' '}
                   <button type="button" className="board-link" onClick={() => setMode(back.id)}>
-                    {back.id === DAILY ? "Play today's game" : 'Play ranked'}
+                    {back.id === DAILY
+                      ? "Play today's game"
+                      : back.ranks === 'online'
+                        ? 'Play online'
+                        : 'Play ranked'}
                   </button>
                 </>
               )}
@@ -100,7 +107,8 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
   useEffect(() => forget, []);
   if (!actor.id) {
     // With no mode at all, the game page itself asks the guest to sign in.
-    if (!modes.length || !live.length || !can(actor, 'game.play', game)) return null;
+    if (mode !== 'local' || !modes.length || !live.length || !can(actor, 'game.play', game))
+      return null;
     const next = playPath(game.slug, live[0]);
     return game.manifest.boards.length ? (
       <SignIn next={next}>You're practicing</SignIn>
@@ -114,7 +122,7 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
   return host ? <DailyStrip host={host} /> : null;
 }
 
-function Placing({ game, host, modes, setMode }: Slots['game.result']) {
+function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
   const live = liveOf(host)!;
   const { boards } = game.manifest;
   const path = boardsPath(game.slug);
@@ -123,7 +131,10 @@ function Placing({ game, host, modes, setMode }: Slots['game.result']) {
   );
   if (loaded.status === 'loading') return null;
   const seen = loaded.status === 'ready' ? loaded.data : [];
-  const order = boardsFor(game.manifest, live.daily);
+  const order = boardsFor(
+    game.manifest,
+    modes.find((m) => m.id === mode)?.ranks ?? (live.daily ? 'daily' : 'solo'),
+  );
   const placed = order.map((b) => seen.find((o) => o.board.id === b.id)).find((o) => o?.me);
   const ballot = order.find((b) => b.kind === 'votes');
   const done =

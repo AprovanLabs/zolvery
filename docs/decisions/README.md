@@ -15,3 +15,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0009](0009-server-run-matches.md)           | Leaderboards come only from server-run matches    | accepted |
 | [0010](0010-editor-and-publishing.md)        | Server-side compiling and immutable versions      | accepted |
 | [0011](0011-offline-app-and-android.md)      | Offline app and an Android wrapper                | accepted |
+| [0012](0012-online-tables.md)                | Online tables over shared matches                 | accepted |

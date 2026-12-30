@@ -15,9 +15,9 @@ List `publish` in `after` and get `PUBLISHING` from `service.ts`, or look it up 
 
 Old versions stay readable through `app.catalog.rules(version)` and `frame(version)` until the game is deleted, so open matches finish on the version they started with.
 
-Leaderboards carry over between versions by board id. `reset: true` on `POST .../publish` calls `BOARDS.reset` for every board any version of the game declared, in the same transaction. Matches open at that moment can finish but don't count, and players who come back get a new match and any daily attempt back. Making an older version live keeps the boards. Publish checks refuse rankings that `BOARDS.unknown` reports.
+Leaderboards carry over between versions by board id. `reset: true` on `POST .../publish` calls `BOARDS.reset` for every board any version of the game declared, in the same transaction. Matches open at that moment can finish but don't count, and players who come back get a new match and any daily attempt back. At an online table, players choose whether to finish or start over. Making an older version live keeps the boards. Publish checks refuse rankings that `BOARDS.unknown` reports.
 
-Deleting a game, or its maker's account, closes its open matches and removes its daily content.
+Deleting a game, or its maker's account, closes its open matches and online tables and removes its daily content.
 
 ## API
 

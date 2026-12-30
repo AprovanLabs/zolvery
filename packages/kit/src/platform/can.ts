@@ -26,6 +26,8 @@ export type Action =
   | 'game.publish'
   | 'game.remix'
   | 'game.report'
+  | 'table.join'
+  | 'table.host'
   | 'vote.cast'
   | 'ai.use'
   | 'account.edit'
@@ -45,6 +47,8 @@ const RULES: Record<Action, (a: Actor, r: Resource) => boolean> = {
   'game.publish': (a, r) => a.maker && owns(a, r) && !r.hidden,
   'game.remix': (a, r) => signedIn(a) && a.maker && !r.hidden,
   'game.report': (a, r) => signedIn(a) && !owns(a, r),
+  'table.join': (a, r) => signedIn(a) && !r.hidden,
+  'table.host': owns,
   'vote.cast': (a, r) => signedIn(a) && !owns(a, r) && !r.hidden,
   'ai.use': (a) => signedIn(a) && a.maker,
   'account.edit': owns,
