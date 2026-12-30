@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Slow Harvest</title>
+  <path d="M150 84c0-40 24-60 66-60 0 40-24 60-66 60z" fill="#111"/>
+  <circle cx="150" cy="152" r="76" fill="#ff9a62"/>
+  <circle cx="52" cy="196" r="32"/>
+  <path d="M52 164v-22" fill="none"/>
+</svg>
