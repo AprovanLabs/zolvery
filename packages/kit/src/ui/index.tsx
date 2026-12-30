@@ -18,6 +18,7 @@ export * from './piles';
 export * from './puzzle';
 export * from './sheet';
 export * from './table';
+export { type Chain, Tower, type TowerLayer, useChain } from './tower';
 export * from './turns';
 
 /**

@@ -58,7 +58,8 @@ export function follow(
     if (!before[path[0]] && !arrived.has(path[0])) {
       const k = path.findIndex((i, j) => j > 0 && j < path.length - 1 && before[i]);
       const goal = after[to];
-      if (k > 0 && goal && (before[k]!.kind === goal.kind || before[k]!.side === goal.side))
+      const partway = k > 0 ? before[path[k]] : null;
+      if (partway && goal && (partway.kind === goal.kind || partway.side === goal.side))
         path = path.slice(k);
     }
     const from = path[0];

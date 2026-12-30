@@ -1,0 +1,11 @@
+.z-cells.l-board[data-look] .z-cell {
+  border-radius: 50%;
+}
+.z-cells.l-board[data-look] .z-cell.l-gap {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.z-cells.l-board .z-cell:has(> .z-tower[data-tall]) {
+  z-index: 1;
+}

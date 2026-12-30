@@ -59,6 +59,8 @@ describe('following paths', () => {
   it('goes on from partway along', () => {
     const s = follow(board('. a . b .'), board('. . . . a'), [[0, 1, 4]]);
     expect(s?.moves[0].path).toEqual([1, 4]);
+    const t = follow(board('. . . a .'), board('a . . . .'), [[4, 3, 0]]);
+    expect(t?.moves[0].path).toEqual([3, 0]);
   });
 
   it('refuses paths from an earlier move', () => {
