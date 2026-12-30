@@ -16,5 +16,5 @@
     "noEmit": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["apps", "packages", "games", "e2e", "scripts", "*.config.ts"]
+  "include": ["apps", "packages", "games", "e2e", "scripts", "deploy", "*.config.ts"]
 }

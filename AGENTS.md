@@ -19,6 +19,7 @@ Node 24 and pnpm 9 (`corepack enable`).
 - `apps/server/src/core`, `apps/web/src/app`: shared foundations.
 - `apps/server/src/<feature>/index.ts`, `apps/web/src/<feature>/index.tsx`: features, discovered automatically.
 - `games/<slug>`: first-party games.
+- `deploy/`: container image, Compose file, backups, and the list of every setting.
 
 ## Rules
 

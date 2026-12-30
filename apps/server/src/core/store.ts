@@ -1,12 +1,55 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import { BUDGET } from './config';
 import { evict, type FileBody, fileBody } from './http';
 
 type Param = SQLInputValue;
+
+/** The database inside `DATA_DIR`. */
+export const DB_FILE = 'zolvery.db';
+/** Locks and staging inside `DATA_DIR`, left out of backups. */
+export const WORK_DIR = '.backup';
+/** Present while a restore is replacing the data. */
+export const SWAPPING = 'swapping';
+
+/**
+ * Takes a lock shared by every process using `dataDir`, or returns null when another
+ * holds it. `server` is held while the server runs or data is restored. `backup` is
+ * held while a backup is read, and keeps stored files from being removed.
+ * The system releases the lock when the process ends.
+ */
+export function lockData(
+  dataDir: string,
+  name: 'server' | 'backup',
+  timeout = 0,
+): (() => void) | null {
+  const dir = join(dataDir, WORK_DIR);
+  mkdirSync(dir, { recursive: true });
+  const db = new DatabaseSync(join(dir, `${name}.lock`), { timeout });
+  try {
+    db.exec('BEGIN EXCLUSIVE');
+  } catch (e) {
+    db.close();
+    // SQLITE_BUSY or SQLITE_LOCKED.
+    if ([5, 6].includes(((e as { errcode?: number }).errcode ?? 0) & 0xff)) return null;
+    throw e;
+  }
+  return () => db.close();
+}
+
+/** Claims `dataDir` for one running server. */
+export function claimData(dataDir: string): () => void {
+  const release = lockData(dataDir, 'server');
+  if (!release) throw new Error(`${dataDir} is in use by another server or a restore`);
+  if (existsSync(join(dataDir, WORK_DIR, SWAPPING))) {
+    release();
+    throw new Error(`A restore of ${dataDir} was interrupted. Run the restore again.`);
+  }
+  return release;
+}
 
 /** All database access goes through this. */
 export interface Store {
@@ -83,20 +126,53 @@ export function openStore(file: string): Store {
   return store;
 }
 
-/** Immutable, content-addressed files for bundles and icons. */
+/**
+ * Immutable, content-addressed files for bundles and icons, in a folder directly
+ * inside `DATA_DIR`. Store a blob before the database refers to it, and drop the
+ * reference before deleting it, so that backups stay consistent.
+ */
 export interface Blobs {
   put(data: string | Uint8Array): Promise<string>;
   get(hash: string): Promise<Buffer | null>;
   /** The same blob as a streamed response body. */
   file(hash: string): Promise<FileBody | null>;
-  /** Removes a blob. The caller makes sure nothing else refers to it. */
+  /** Removes a blob, after any running backup. The caller makes sure nothing else refers to it. */
   delete(hash: string): Promise<void>;
 }
 
 const isBlob = (hash: string) => /^[0-9a-f]{64}$/.test(hash);
 
-export function openBlobs(dir: string): Blobs {
+/** True for the name of a blob still being written. */
+export const isPartialBlob = (name: string) => /^[0-9a-f]{64}\.\d+\.[0-9a-z]*$/.test(name);
+
+export function openBlobs(dir: string, retryMs = 2000): Blobs {
   const path = (hash: string) => join(dir, hash.slice(0, 2), hash);
+  const remove = (hash: string) => rmSync(path(hash), { force: true });
+  // Removals waiting for a backup to finish.
+  const waiting = new Set<string>();
+  let timer: NodeJS.Timeout | undefined;
+  const flush = () => {
+    timer = undefined;
+    const release = lockData(dirname(dir), 'backup');
+    if (!release) {
+      timer = setTimeout(() => {
+        try {
+          flush();
+        } catch (e) {
+          console.error(e);
+        }
+      }, retryMs).unref();
+      return;
+    }
+    try {
+      for (const hash of waiting) {
+        remove(hash);
+        waiting.delete(hash);
+      }
+    } finally {
+      release();
+    }
+  };
   return {
     async put(data) {
       const hash = createHash('sha256').update(data).digest('hex');
@@ -105,6 +181,7 @@ export function openBlobs(dir: string): Blobs {
       const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}`;
       await writeFile(tmp, data);
       await rename(tmp, file);
+      waiting.delete(hash);
       return hash;
     },
     async get(hash) {
@@ -116,7 +193,8 @@ export function openBlobs(dir: string): Blobs {
     async delete(hash) {
       if (!isBlob(hash)) return;
       evict(path(hash));
-      await rm(path(hash), { force: true });
+      waiting.add(hash);
+      if (!timer) flush();
     },
   };
 }

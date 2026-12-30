@@ -4,10 +4,12 @@ import features from 'virtual:features';
 import { createApp } from './core/app';
 import { loadConfig } from './core/config';
 import routes from './core/routes';
+import { claimData } from './core/store';
 import { spawnWorker } from './core/worker';
 
 const here = (f: string) => new URL(f, import.meta.url);
 const config = loadConfig(process.env, fileURLToPath(here('.')));
+const release = claimData(config.dataDir);
 const { server, close } = await createApp(config, [routes, ...features], {
   spawn: () => spawnWorker(here('./worker.mjs'), fileURLToPath(here('./quickjs.wasm'))),
 });
@@ -19,6 +21,9 @@ server.listen(config.port, config.host, () => {
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => {
     setTimeout(() => process.exit(0), 5000).unref();
-    close().then(() => process.exit(0));
+    close().then(() => {
+      release();
+      process.exit(0);
+    });
   });
 }

@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { type Trusted, trustedProxies } from './proxy';
 
 /** Resource budget for a container of about 200 MB on a shared host. */
 export const BUDGET = {
@@ -62,6 +63,8 @@ export interface Config {
   origin: string;
   /** Separate origin for frames, if any. */
   frameOrigin: string | null;
+  /** Reverse proxies whose `X-Forwarded-For` is believed. */
+  trusted: Trusted;
   /** Enables the fake issuer. Never in production. */
   dev: boolean;
   env: NodeJS.ProcessEnv;
@@ -71,17 +74,24 @@ export const isLoopback = (host: string) =>
   ['localhost', '127.0.0.1', '::1', '[::1]'].includes(host);
 
 /** Throws unless development sign-in is confined to this machine. */
+const isProduction = (env: NodeJS.ProcessEnv) =>
+  env.NODE_ENV?.trim().toLowerCase() === 'production';
+
 export function checkDev(c: Pick<Config, 'dev' | 'host' | 'origin' | 'env'>) {
   if (!c.dev) return;
-  if (c.env.NODE_ENV?.trim().toLowerCase() === 'production')
-    throw new Error('ZOLVERY_DEV cannot be set in production');
+  if (isProduction(c.env)) throw new Error('ZOLVERY_DEV cannot be set in production');
   const origin = new URL(c.origin);
   if (origin.protocol !== 'http:' || !isLoopback(origin.hostname))
     throw new Error('ZOLVERY_DEV needs an http ORIGIN on localhost');
   if (!isLoopback(c.host)) throw new Error('ZOLVERY_DEV needs HOST on localhost');
   if (Object.keys(c.env).some((k) => k.startsWith('COGNITO_') && c.env[k]))
     throw new Error('ZOLVERY_DEV cannot be combined with COGNITO_ settings');
+  if (c.env.TRUSTED_PROXIES?.trim())
+    throw new Error('ZOLVERY_DEV cannot be combined with TRUSTED_PROXIES');
 }
+
+/** The folder holding the database and stored files. */
+export const dataDirOf = (env: NodeJS.ProcessEnv) => resolve(env.DATA_DIR ?? '.data');
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, distDir = 'dist'): Config {
   const port = Number(env.PORT ?? 3700);
@@ -89,13 +99,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, distDir = 'dist
   const config: Config = {
     port,
     host: env.HOST ?? (dev ? '127.0.0.1' : '0.0.0.0'),
-    dataDir: resolve(env.DATA_DIR ?? '.data'),
+    dataDir: dataDirOf(env),
     distDir: resolve(distDir),
     origin: new URL(env.ORIGIN ?? `http://localhost:${port}`).origin,
     frameOrigin: env.FRAME_ORIGIN ? new URL(env.FRAME_ORIGIN).origin : null,
+    trusted: trustedProxies(env.TRUSTED_PROXIES),
     dev,
     env,
   };
   checkDev(config);
+  if (isProduction(env) && !env.ORIGIN)
+    throw new Error('Set ORIGIN to the public address of the app');
   return config;
 }

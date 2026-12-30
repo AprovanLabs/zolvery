@@ -1,0 +1,27 @@
+# A site for the shared Caddy proxy. Replace the hostname. See README.md.
+next.zolvery.com {
+	encode zstd gzip
+
+	# The largest request, a game's source, is 896 KB.
+	request_body {
+		max_size 2MB
+	}
+
+	# Health is for the host. Zolvery sets its own security and caching headers.
+	respond /health 404
+
+	header Strict-Transport-Security "max-age=31536000"
+
+	reverse_proxy zolvery:3700 {
+		# Holds requests briefly while the server restarts.
+		lb_try_duration 3s
+		lb_try_interval 250ms
+		transport http {
+			# WebSocket upgrades on /api/live pass through by default.
+			# The server accepts 200 connections, up to 120 of them WebSockets,
+			# and drops idle HTTP connections after 5 seconds.
+			max_conns_per_host 190
+			keepalive 4s
+		}
+	}
+}

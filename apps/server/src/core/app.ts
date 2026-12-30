@@ -19,10 +19,11 @@ import {
   send,
   type Upgrade,
 } from './http';
+import { clientIp } from './proxy';
 import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
 import type { Ranking } from './ranking';
 import { serveStatic } from './static';
-import { type Blobs, openBlobs, openStore, type Store } from './store';
+import { type Blobs, DB_FILE, openBlobs, openStore, type Store } from './store';
 
 /** A typed key for a service one feature offers to others. */
 export interface ServiceKey<T> {
@@ -84,6 +85,8 @@ export interface App {
   catalog: Catalog;
   issuer: Issuer | null;
   identify: Identify;
+  /** The client's address, seen through `TRUSTED_PROXIES`. Works for routes and upgrades. */
+  clientIp(req: IncomingMessage): string;
   /** Registers a handler for `"GET /api/things/:id"`. */
   route(spec: string, handler: Handler, options?: RouteOptions): void;
   /** Registers a WebSocket upgrade handler. */
@@ -145,7 +148,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
 
   const app: App = {
     config,
-    store: over.store ?? openStore(join(config.dataDir, 'zolvery.db')),
+    store: over.store ?? openStore(join(config.dataDir, DB_FILE)),
     blobs: openBlobs(join(config.dataDir, 'blobs')),
     rules: createRulesQueue(
       over.spawn ??
@@ -159,6 +162,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       over.catalog ?? (await builtCatalog(join(config.distDir, 'games'), config.frameOrigin)),
     issuer: config.dev ? fakeIssuer() : null,
     identify: () => GUEST,
+    clientIp: (req) => clientIp(req, config.trusted),
     route(spec, handler, options) {
       const key = spec.replace(/:\w+/g, ':');
       if (seen.has(key)) throw new Error(`Duplicate route ${spec}`);

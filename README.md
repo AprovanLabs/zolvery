@@ -103,16 +103,6 @@ The site installs as an app and [plays saved games offline](apps/web/pwa/README.
 
 `pnpm build` writes everything to `dist/`, including an esbuild binary for the platform it ran on. Start it with `MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness. [Matches and leaderboards](apps/server/src/matches/README.md) describes ranked play.
 
-| Variable                                                 | Meaning                                                                                |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `PORT`, `HOST`                                           | Where to listen. Default `3700` on all interfaces.                                     |
-| `DATA_DIR`                                               | Database and stored files. Default `.data`.                                            |
-| `ORIGIN`                                                 | Public origin of the app.                                                              |
-| `FRAME_ORIGIN`                                           | Optional separate origin for game frames.                                              |
-| `COGNITO_POOL_ID`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN` | The Cognito pool players sign in with. See [accounts](apps/server/src/auth/README.md). |
-| `ZOLVERY_MODERATOR`                                      | Email of the first moderator.                                                          |
-| `SEED_SECRET`                                            | Optional secret for daily seeds. Generated and stored when unset.                      |
-| `ANDROID_CERT_SHA256`                                    | Signing certificate fingerprints for [Android asset links](apps/android/README.md).    |
-| `ZOLVERY_DEV`                                            | `1` enables development sign-in on localhost.                                          |
+[Hosting](deploy/README.md) covers the container image, every setting, reverse proxy requirements, and backups.
 
 Decisions are recorded in [`docs/decisions`](docs/decisions). Fonts are used under the [SIL Open Font License](docs/fonts-OFL.txt).

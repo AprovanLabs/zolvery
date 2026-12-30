@@ -1,0 +1,148 @@
+// Steps of deploy/smoke.sh, run with Node inside a container.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+
+const [step, ...args] = process.argv.slice(2);
+const base = process.env.BASE ?? 'http://zolvery:3700';
+const origin = 'https://smoke.zolvery.test';
+const players = Array.from({ length: 8 }, (_, i) => `smoke${i}`);
+const secret = (id) => id.padEnd(43, 'x');
+
+async function call(path, body, who) {
+  const headers = { origin, 'content-type': 'application/json' };
+  if (who) headers.cookie = `__Host-zolvery_session=${secret(who)}`;
+  const res = await fetch(base + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  return { status: res.status, headers: res.headers, text };
+}
+async function ok(path, body, who) {
+  const r = await call(path, body, who);
+  assert.equal(r.status, 200, `${path}: ${r.status} ${r.text.slice(0, 300)}`);
+  return JSON.parse(r.text);
+}
+
+async function play(who, game) {
+  let m = await ok('/api/matches', { game, fresh: true }, who);
+  for (let i = 0; i < 40 && m.status === 'open'; i++) {
+    const move = m.observation.state.pot >= 10 ? ['hold'] : ['roll'];
+    m = (await ok(`/api/matches/${m.id}/moves`, { move, seq: m.observation.seq }, who)).match;
+  }
+  assert.equal(m.status, 'finished');
+  return m;
+}
+
+const steps = {
+  // Stands in for signing in through Cognito.
+  seed() {
+    const db = new DatabaseSync('/data/zolvery.db', { timeout: 5000 });
+    for (const id of players) {
+      db.prepare(
+        `INSERT INTO players (id, subject, email, name, name_key, named, maker, created)
+         VALUES (?, ?, ?, ?, ?, 1, 1, ?)`,
+      ).run(id, `smoke:${id}`, `${id}@example.test`, id, id, Date.now());
+      db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(
+        createHash('sha256').update(secret(id)).digest('base64url'),
+        id,
+        Date.now() + 3600_000,
+      );
+    }
+    db.close();
+  },
+
+  async site() {
+    assert.deepEqual(await ok('/health'), { ok: true });
+    const home = await call('/');
+    assert.equal(home.status, 200);
+    assert.match(home.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+    const [game] = await ok('/api/games');
+    const embed = await call(`/embed/${game.slug}`);
+    assert.match(embed.headers.get('content-security-policy'), /frame-ancestors \*/);
+    const frame = await call(`/f/${game.version}?embed=1`);
+    assert.match(frame.headers.get('content-security-policy'), /frame-ancestors \*/);
+    assert.equal((await call('/sw.js')).status, 200);
+    await ok('/.well-known/assetlinks.json');
+    const cross = await fetch(`${base}/api/matches`, {
+      method: 'POST',
+      headers: { origin: 'https://evil.test', 'content-type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal(cross.status, 403);
+  },
+
+  async publish() {
+    const who = players[0];
+    const draft = await ok('/api/maker/games', { template: 'dice' }, who);
+    const began = Date.now();
+    const out = await ok(`/api/maker/games/${draft.id}/publish`, { seq: draft.seq }, who);
+    assert.ok(out.ok, JSON.stringify(out.report));
+    console.error(`Published in ${Date.now() - began} ms`);
+    const m = await play(who, out.slug);
+    console.log(`${draft.id} ${out.slug} ${m.id} ${m.version}`);
+  },
+
+  async live(slug) {
+    const table = await ok('/api/tables', { game: slug }, players[0]);
+    const ws = new WebSocket(`${base.replace('http', 'ws')}/api/live?table=${table.id}`, {
+      headers: { origin, cookie: `__Host-zolvery_session=${secret(players[0])}` },
+    });
+    const got = [];
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('No answer on /api/live')), 10_000);
+      ws.onerror = () => reject(new Error('The WebSocket on /api/live failed'));
+      ws.onmessage = ({ data }) => {
+        got.push(data);
+        if (data !== 'pong') return ws.send('ping');
+        clearTimeout(timer);
+        resolve();
+      };
+    });
+    assert.equal(JSON.parse(got[0]).id, table.id);
+    ws.close();
+    await ok(`/api/tables/${table.id}/leave`, {}, players[0]);
+  },
+
+  async load(slug) {
+    const games = await ok('/api/games');
+    const pages = ['/', '/api/games', '/api/session', ...games.map((g) => `/f/${g.version}`)];
+    const statuses = {};
+    const browse = async (n) => {
+      for (let i = 0; i < 25; i++) {
+        const { status } = await call(pages[(n + i) % pages.length]);
+        statuses[status] = (statuses[status] ?? 0) + 1;
+      }
+    };
+    // The built-in game that takes longest to check.
+    const draft = await ok('/api/remix/yatzy', {}, players[1]);
+    const began = Date.now();
+    await Promise.all([
+      ...Array.from({ length: 40 }, (_, n) => browse(n)),
+      ...players.slice(2).map((p) => play(p, slug)),
+      ok(`/api/maker/games/${draft.id}/check`, {}, players[1]).then((r) =>
+        assert.ok(r.ok, JSON.stringify(r)),
+      ),
+    ]);
+    console.error(`Load in ${Date.now() - began} ms: ${JSON.stringify(statuses)}`);
+    for (const s of Object.keys(statuses)) assert.ok(s === '200' || s === '503', `status ${s}`);
+  },
+
+  async remove(id, slug) {
+    await ok(`/api/maker/games/${id}/delete`, {}, players[0]);
+    assert.equal((await call(`/api/games/${slug}`)).status, 404);
+  },
+
+  async restored(id, slug, match, version) {
+    assert.equal((await ok(`/api/games/${slug}`)).version, version);
+    assert.equal((await call(`/g/${version}/rules.js`)).status, 200);
+    assert.equal((await call(`/f/${version}`)).status, 200);
+    await ok(`/api/maker/games/${id}/versions/1`, undefined, players[0]);
+    assert.equal((await ok(`/api/matches/${match}`, undefined, players[0])).status, 'finished');
+    await ok(`/api/games/${slug}/boards`);
+  },
+};
+
+await steps[step](...args);

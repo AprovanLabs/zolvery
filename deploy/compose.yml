@@ -1,0 +1,49 @@
+# One Zolvery server behind a reverse proxy on the same Docker network.
+# Run from the folder that holds this file, `.env`, and `zolvery.env`. See README.md.
+name: zolvery
+
+services:
+  zolvery:
+    image: ${ZOLVERY_IMAGE:?Set ZOLVERY_IMAGE to a loaded image, such as zolvery:<commit>}
+    pull_policy: never
+    restart: unless-stopped
+    user: "1000:1000"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid,nodev
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 200m
+    memswap_limit: 200m
+    cpus: ${ZOLVERY_CPUS:-0.5}
+    # Yields to other tenants when the host is busy.
+    cpu_shares: 512
+    stop_grace_period: 10s
+    logging:
+      driver: local
+      options: { max-size: 10m, max-file: "3" }
+    env_file: [zolvery.env]
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3700"
+      DATA_DIR: /data
+      ZOLVERY_DEV: "0"
+    volumes: [data:/data]
+    networks: [tenant]
+    healthcheck:
+      test: [CMD, zolvery-health]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+
+networks:
+  # Created by the host. The proxy reaches the server at zolvery:3700.
+  tenant: { external: true, name: "${ZOLVERY_NETWORK:-zolvery}" }
+
+volumes:
+  data: {}
