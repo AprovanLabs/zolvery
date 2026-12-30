@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Even Keel</title>
+  <path d="M124 22v136" fill="none"/>
+  <path d="M124 30l80 104h-80z" fill="#6fd3e0"/>
+  <path d="M100 62v72H52z"/>
+  <path d="M28 160h200l-34 48H62z" fill="#111"/>
+  <path d="M24 234q26-16 52 0t52 0 52 0 52 0" fill="none"/>
+</svg>
