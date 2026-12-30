@@ -5,6 +5,7 @@ import {
   Controls,
   defineGame,
   refuse,
+  ToolButton,
   useDraft,
   useKeys,
   useSend,
@@ -303,15 +304,19 @@ export default function View({ state, move, myTurn, result, daily }: ViewProps<t
         {row(false)}
       </fieldset>
 
-      <Controls status={status} error={error || null} className="a-controls">
+      <Controls status={status} tone={asking ? 'hold' : undefined} error={error || null}>
         {live && (
           <>
-            <Button onClick={skip} aria-pressed={asking}>
+            <ToolButton tool="skip" onClick={skip} aria-pressed={asking}>
               {asking ? 'Yes, skip' : 'Skip'}
-            </Button>
-            <Button disabled={!picked.length && !asking} onClick={() => edit(NONE)}>
+            </ToolButton>
+            <ToolButton
+              tool={asking ? undefined : 'clear'}
+              disabled={!picked.length && !asking}
+              onClick={() => edit(NONE)}
+            >
               {asking ? 'Cancel' : 'Clear'}
-            </Button>
+            </ToolButton>
             <Button primary className="a-play" disabled={picked.length < SHORTEST} onClick={submit}>
               {valid ? `Play +${points(word)}` : 'Play'}
             </Button>

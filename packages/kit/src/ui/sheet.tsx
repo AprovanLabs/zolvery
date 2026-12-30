@@ -12,11 +12,10 @@ import {
   sharedSteps,
 } from '../play/sheet';
 import { useMatch } from '../view/context';
-import { Button } from './base';
 import type { FigureName } from './figure';
 import { useKeepFocus, useKeys } from './keys';
 import { Meter } from './pieces';
-import { Controls, HintButton, useEdits } from './puzzle';
+import { Controls, HintButton, ToolButton, useEdits } from './puzzle';
 
 export interface SheetOptions<V extends Sheet> {
   /** The same `write` the rules use. */
@@ -49,6 +48,8 @@ export interface SheetPlay<V extends Sheet> {
   error: string | null;
   /** What the latest check found, until the sheet changes. */
   news: string | null;
+  /** Whether `news` is good or bad. */
+  tone?: 'good' | 'bad';
 }
 
 const KEPT = 200;
@@ -162,6 +163,7 @@ export function useSheet<V extends Sheet>(
     say,
     error,
     news,
+    tone: news ? (s.wrong.length ? 'bad' : 'good') : undefined,
   };
 }
 
@@ -177,6 +179,8 @@ export interface SheetBar {
   started: boolean;
   error: string | null;
   news: string | null;
+  /** Whether `news` is good or bad. */
+  tone?: 'good' | 'bad';
 }
 
 export interface StepsPlay<V extends Steps> extends SheetBar {
@@ -279,7 +283,10 @@ export function SheetHeader({
   );
 }
 
-/** Guidance and the Undo, Clear, Check, and Hint buttons under a `sheetPuzzle`. */
+/**
+ * Guidance and the Undo, Clear, Check, and Hint tools under a `sheetPuzzle`.
+ * Put an `AutoSwitch` inside to keep it beneath them.
+ */
 export function SheetControls({
   sheet,
   status,
@@ -287,31 +294,30 @@ export function SheetControls({
 }: {
   sheet: SheetBar;
   status?: ReactNode;
-  /** Buttons shown before the others. */
+  /** Buttons shown before the others, or an `AutoSwitch`. */
   children?: ReactNode;
 }) {
   return (
     <Controls
-      className="z-sheet"
       status={sheet.live ? (sheet.news ?? status) : null}
+      tone={sheet.live && sheet.news ? sheet.tone : undefined}
       error={sheet.live ? sheet.error : null}
       hints={sheet.state.hints}
     >
       {sheet.live && (
         <>
           {children}
-          <Button onClick={sheet.undo} disabled={!sheet.canUndo}>
-            Undo
-          </Button>
-          <Button onClick={sheet.clear} disabled={!sheet.started}>
-            Clear
-          </Button>
+          <ToolButton
+            tool="undo"
+            onClick={sheet.undo}
+            disabled={!sheet.canUndo}
+            aria-keyshortcuts="U"
+          />
+          <ToolButton tool="clear" onClick={sheet.clear} disabled={!sheet.started} />
           {sheet.check && (
-            <HintButton onClick={sheet.check} disabled={!sheet.started}>
-              Check
-            </HintButton>
+            <HintButton tool="check" onClick={sheet.check} disabled={!sheet.started} />
           )}
-          <HintButton onClick={sheet.hint}>Hint</HintButton>
+          <HintButton tool="hint" onClick={sheet.hint} />
         </>
       )}
     </Controls>

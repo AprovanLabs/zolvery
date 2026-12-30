@@ -66,12 +66,6 @@
   font-size: 11px;
   line-height: 1;
 }
-.sudoku .z-actions {
-  gap: 8px;
-}
-.sudoku .z-actions .z-button {
-  padding: 6px 13px;
-}
 @media (max-width: 420px) {
   .sudoku {
     padding-inline: 4px;

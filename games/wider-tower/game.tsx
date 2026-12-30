@@ -1,13 +1,13 @@
 import { type CSSProperties, useMemo, useState } from 'react';
 import {
   Board,
-  Button,
   Controls,
   defineGame,
   FASTEST_SOLVE,
   HintButton,
   refuse,
   solved,
+  ToolButton,
   useDraft,
   useKeys,
   useSend,
@@ -243,16 +243,16 @@ export default function View({ state, move, myTurn, result, daily }: ViewProps<t
           );
         })}
       </fieldset>
-      <Controls status={status} error={error || null} hints={state.hints} className="w-controls">
+      <Controls status={status} error={error || null} hints={state.hints}>
         {live && (
           <>
-            <Button disabled={!path.length} onClick={undo}>
-              Undo
-            </Button>
-            <Button disabled={!path.length} onClick={() => act(() => move('clear'))}>
-              Start over
-            </Button>
-            <HintButton onClick={() => act(() => move('hint'))}>Hint</HintButton>
+            <ToolButton tool="undo" disabled={!path.length} onClick={undo} />
+            <ToolButton
+              tool="reset"
+              disabled={!path.length}
+              onClick={() => act(() => move('clear'))}
+            />
+            <HintButton onClick={() => act(() => move('hint'))} />
           </>
         )}
       </Controls>

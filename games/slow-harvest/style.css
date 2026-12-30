@@ -154,16 +154,6 @@
   white-space: nowrap;
 }
 
-.s-controls {
-  gap: 8px;
-}
-.s-controls .z-status {
-  min-height: 40px;
-}
-.s-controls .z-actions {
-  min-height: 46px;
-}
-
 @keyframes s-grow {
   from {
     transform: scale(0.7);
@@ -180,8 +170,5 @@
   }
   .s-par b {
     font-size: 22px;
-  }
-  .s-controls .z-actions .z-button {
-    padding: 6px 12px;
   }
 }

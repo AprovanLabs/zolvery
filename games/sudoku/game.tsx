@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   Board,
-  Button,
   type Cell,
   Controls,
   defineGame,
@@ -11,6 +10,7 @@ import {
   Keypad,
   refuse,
   solved,
+  ToolButton,
   useEdits,
   type ViewProps,
 } from 'zolvery';
@@ -253,8 +253,10 @@ export default function View({ state: sent, move, myTurn, result }: ViewProps<ty
   };
 
   let status = s.level ? `${LEVEL_NAMES[s.level]}. ` : '';
+  let tone: 'good' | 'bad' | undefined;
   if (checked && checked.grid === s.grid && checked.hints === s.hints) {
     const n = s.wrong.length;
+    tone = n ? 'bad' : 'good';
     status = n ? `${n} ${n === 1 ? 'number is' : 'numbers are'} wrong.` : 'No mistakes so far.';
   } else if (!s.grid.includes('0')) status += 'Something is off. Look for a wrong number.';
   else if (noting) status += 'Notes are on. Tap numbers to pencil them in.';
@@ -293,19 +295,18 @@ export default function View({ state: sent, move, myTurn, result }: ViewProps<ty
           }}
         />
       )}
-      <Controls status={myTurn ? status : null} error={error} hints={s.hints}>
+      <Controls status={myTurn ? status : null} tone={tone} error={error} hints={s.hints}>
         {myTurn && (
           <>
-            <Button onClick={undo} disabled={!past.length}>
-              Undo
-            </Button>
-            <Button aria-pressed={noting} onClick={() => setNoting(!noting)}>
-              Notes
-            </Button>
-            <HintButton onClick={check} disabled={s.grid === s.given}>
-              Check
-            </HintButton>
-            <HintButton onClick={reveal}>Reveal</HintButton>
+            <ToolButton tool="undo" onClick={undo} disabled={!past.length} aria-keyshortcuts="U" />
+            <ToolButton
+              tool="notes"
+              aria-pressed={noting}
+              aria-keyshortcuts="N"
+              onClick={() => setNoting(!noting)}
+            />
+            <HintButton tool="check" onClick={check} disabled={s.grid === s.given} />
+            <HintButton tool="reveal" onClick={reveal} />
           </>
         )}
       </Controls>
