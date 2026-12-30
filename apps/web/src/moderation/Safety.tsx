@@ -12,7 +12,7 @@ import {
 import { useAction } from '../app/actions';
 import { api, useSession } from '../app/api';
 import { Button, Dialog, Icon, type IconName, Problem, SwitchRow } from '../app/ui';
-import { useBlocks } from './blocks';
+import { resourceOf, useBlocks } from './blocks';
 import type { About } from './index';
 
 export const HIDES: Record<TargetKind, string> = {
@@ -20,6 +20,7 @@ export const HIDES: Record<TargetKind, string> = {
   entry: 'This result leaves the leaderboard for everyone.',
   player:
     "Their profile, results, and games disappear for other players, they leave their online tables, and they can't play ranked or online or make games.",
+  ai: 'Only the maker who asked saw this suggestion.',
 };
 export const BLOCKS_TEXT =
   "You won't see their results, entries, or games, or share an online table. We don't notify them.";
@@ -80,19 +81,24 @@ function Confirm({
 export function Safety({ about, onClose }: { about: About; onClose: () => void }) {
   const { actor } = useSession();
   const blocks = useBlocks();
-  const [step, setStep] = useState<'menu' | 'report' | 'block' | 'hide' | 'sent'>('menu');
+  const [step, setStep] = useState<'menu' | 'report' | 'block' | 'hide' | 'sent'>(
+    about.reported ? 'report' : 'menu',
+  );
   const [reason, setReason] = useState<Reason | ''>('');
   const [note, setNote] = useState('');
   const [also, setAlso] = useState(false);
   const act = useAction();
   const { target, person, title } = about;
-  const r = { ownerId: person?.id ?? null };
+  const r = resourceOf(about, actor.id);
+  const ai = target.kind === 'ai';
+  const reasons = (Object.keys(REASONS) as Reason[]).filter((k) => !ai || k !== 'cheating');
   const blocked = blocks.has(person?.id);
   const mayBlock = !!person && can(actor, 'player.block', r);
   const mayHide = can(actor, 'moderate') && (target.kind !== 'game' || !!person);
   const noun =
     target.kind === 'entry' ? (about.anonymous || about.example ? 'entry' : 'result') : target.kind;
   const back = () => {
+    if (about.reported) return onClose();
     act.setError(null);
     setStep('menu');
   };
@@ -107,18 +113,20 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
     finish(about.moderated ?? about.changed);
   };
 
-  if (step === 'sent')
+  if (step === 'sent') {
+    const close = () => finish(about.reported ?? (also ? about.changed : () => {}));
     return (
-      <Dialog title="Thanks for telling us" onClose={() => finish(also ? about.changed : () => {})}>
+      <Dialog title="Thanks for telling us" onClose={close}>
         <p className="muted mod-text">
           A moderator will look at your report.
           {also && person && ` You also blocked ${person.name}.`}
         </p>
-        <Button kind="primary" onClick={() => finish(also ? about.changed : () => {})}>
+        <Button kind="primary" onClick={close}>
           Done
         </Button>
       </Dialog>
     );
+  }
 
   if (step === 'report')
     return (
@@ -138,7 +146,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
         >
           <fieldset className="mod-reasons">
             <legend>What's wrong?</legend>
-            {(Object.keys(REASONS) as Reason[]).map((k) => (
+            {reasons.map((k) => (
               <label key={k}>
                 <input
                   type="radio"
@@ -163,14 +171,18 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
             <SwitchRow label={`Also block ${person.name}`} on={also} onChange={setAlso} />
           )}
           {also && mayBlock && <p className="hint">{about.consequence ?? FORFEIT_TEXT}</p>}
-          <p className="hint">Only moderators see who sent a report.</p>
+          <p className="hint">
+            {ai
+              ? "Moderators will see your name, your request, and the AI's answer, which may quote some of this game's code."
+              : 'Only moderators see who sent a report.'}
+          </p>
           <Problem>{act.error}</Problem>
           <div className="actions">
             <Button type="submit" kind="primary" disabled={!reason || act.busy}>
               Send report
             </Button>
             <Button kind="quiet" onClick={back}>
-              Back
+              {about.reported ? 'Cancel' : 'Back'}
             </Button>
           </div>
         </form>

@@ -3,7 +3,9 @@ import { type Account, can, profilePath } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
+import { Link } from '../app/router';
 import { Button, Detail, Load, Problem, RowLink, Section } from '../app/ui';
+import { Reach, useContact } from '../privacy/policy';
 import { date, Identity, leave, NameForm, query, Shell, SignInFirst } from './parts';
 
 const ERRORS: Record<string, string> = {
@@ -15,14 +17,38 @@ const ERRORS: Record<string, string> = {
 
 export function Settings() {
   const { actor } = useSession();
+  return <Shell>{actor.id ? <Loaded /> : <SignedOut />}</Shell>;
+}
+
+/** Google Play links here for account deletion, so the way is spelled out before sign-in. */
+function SignedOut() {
+  const contact = useContact();
   return (
-    <Shell>
-      {actor.id ? (
-        <Loaded />
-      ) : (
-        <SignInFirst title="Your account">Sign in to manage your account.</SignInFirst>
-      )}
-    </Shell>
+    <div className="acct-out">
+      <SignInFirst title="Your account">Sign in to manage your account.</SignInFirst>
+      <Section title="Delete your Zolvery account">
+        <div className="prose">
+          <ol>
+            <li>Sign in with the email address you use for Zolvery.</li>
+            <li>
+              Choose <strong>Delete account</strong> on this page.
+            </li>
+            <li>
+              Choose <strong>Delete permanently</strong> and sign in again if asked.
+            </li>
+          </ol>
+          <p>
+            This permanently removes your profile, email, matches, results, votes, reports, blocks,
+            and the games you made. <Link to="/privacy">Privacy</Link> explains what remains.
+          </p>
+          {contact && (
+            <p>
+              If you can't sign in, <Reach contact={contact} /> to ask for deletion.
+            </p>
+          )}
+        </div>
+      </Section>
+    </div>
   );
 }
 

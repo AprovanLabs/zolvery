@@ -1,16 +1,23 @@
 // Shared steps for browser tests that need players, makers, and their games.
 import { type APIRequestContext, expect, type Page, request } from '@playwright/test';
+import { TERMS_VERSION } from 'zolvery/platform';
 
 export const unique = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
 
-export async function signIn(api: APIRequestContext, code: string) {
+/** Signs in. With `terms` false the player neither accepts the terms nor chooses a name. */
+export async function signIn(api: APIRequestContext, code: string, terms = true) {
   const start = await api.get('/api/auth/signin', { maxRedirects: 0 });
   const state = new URL(start.headers().location, 'http://x').searchParams.get('state')!;
   await api.get(`/api/auth/callback?${new URLSearchParams({ state, code })}`, {
     maxRedirects: 0,
   });
+  if (!terms) return;
+  await api.post('/api/account/terms', { data: { version: TERMS_VERSION } });
   await api.post('/api/account/name', { data: { name: code } });
 }
+
+/** Ticks the terms checkbox on the welcome page. */
+export const agree = (page: Page) => page.getByRole('checkbox', { name: /I accept/ }).check();
 
 /** Signs the page in as a new maker. */
 export async function maker(page: Page, baseURL: string) {

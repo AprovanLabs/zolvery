@@ -159,7 +159,7 @@ export default defineFeature({
 
     app.route('POST /api/matches/:id/moves', async (ctx): Promise<MoveReply> => {
       const { r, game, player } = await mine(ctx);
-      ctx.require('game.play', game);
+      ctx.require('game.move', game);
       const { move, seq } = body<SendMove>(await ctx.body());
       if (!Number.isInteger(seq) || seq! < 0) throw new HttpError(400, 'Send the seq of the move');
       moves(player);
@@ -225,6 +225,7 @@ export default defineFeature({
     });
     app.route(`PUT ${base}/:day`, async (ctx) => {
       const game = await authored(ctx);
+      ctx.require('game.author', game);
       const { content } = body<DailyContent>(await ctx.body());
       await matches.content.set(game, ctx.params.day, content);
       return { day: ctx.params.day, content };

@@ -5,7 +5,7 @@ import { useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { usePath } from '../app/router';
 import { BarButton, Detail, Icon, later, Strip, TextButton } from '../app/ui';
-import { useBlocks } from './blocks';
+import { resourceOf, useBlocks } from './blocks';
 import './moderation.css';
 
 /** What a safety dialog is about. */
@@ -28,6 +28,8 @@ export interface About {
   changed?: () => void;
   /** Called after a moderator hid or restored it. Defaults to `changed`. */
   moderated?: () => void;
+  /** Set when reporting is the only choice. Opens the form and runs once a report is sent. */
+  reported?: () => void;
 }
 
 const Safety = later(() => import('./Safety').then((m) => m.Safety), null);
@@ -35,7 +37,7 @@ const BlockedList = later(() => import('./Blocked').then((m) => m.BlockedList), 
 
 function useOffer(about: About) {
   const { actor } = useSession();
-  const r = { ownerId: about.person?.id ?? null };
+  const r = resourceOf(about, actor.id);
   return (
     can(actor, REPORT_ACTION[about.target.kind], r) ||
     (!!about.person && can(actor, 'player.block', r)) ||
@@ -201,6 +203,16 @@ function BlockedCover({ profile, reload }: Slots['profile.section']) {
   );
 }
 
+function SuggestionAction({ job, reported }: Slots['assist.suggestion']) {
+  return (
+    <Opener
+      about={{ target: { kind: 'ai', job }, title: 'this suggestion', person: null, reported }}
+    >
+      {(open) => <BarButton icon="flag" label="Report suggestion" compact onClick={open} />}
+    </Opener>
+  );
+}
+
 export default defineFeature({
   routes: [
     {
@@ -223,6 +235,7 @@ export default defineFeature({
     'game.about': [{ order: 100, component: BlockedAuthor }],
     'game.actions': [{ order: 200, component: GameActions }],
     'board.entry': [{ component: EntryAction }],
+    'assist.suggestion': [{ component: SuggestionAction }],
     'profile.actions': [{ component: ProfileActions }],
     'profile.section': [{ order: -10, component: BlockedCover }],
     'account.section': [{ component: BlockedList }],

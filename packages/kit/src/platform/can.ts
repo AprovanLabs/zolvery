@@ -1,3 +1,5 @@
+import type { TermsDue } from './terms';
+
 /** Who is asking. A guest has no id. */
 export interface Actor {
   id: string | null;
@@ -9,6 +11,8 @@ export interface Actor {
   scope?: Scope;
   /** Set while a moderator hides this player. */
   hidden?: true;
+  /** Set while this player has yet to accept the current terms of use. */
+  terms?: TermsDue;
 }
 
 export const GUEST: Actor = { id: null, name: 'Guest', maker: false, moderator: false };
@@ -22,13 +26,17 @@ export interface Resource {
 export type Action =
   | 'game.view'
   | 'game.play'
+  | 'game.move'
   | 'game.rank'
   | 'game.create'
   | 'game.edit'
   | 'game.publish'
+  | 'game.delete'
+  | 'game.author'
   | 'game.remix'
   | 'game.report'
   | 'table.join'
+  | 'table.leave'
   | 'table.host'
   | 'entry.report'
   | 'player.view'
@@ -36,7 +44,9 @@ export type Action =
   | 'player.block'
   | 'vote.cast'
   | 'ai.use'
+  | 'ai.report'
   | 'account.edit'
+  | 'account.rename'
   | 'invite.accept'
   | 'moderate';
 
@@ -46,25 +56,39 @@ const visible = (a: Actor, r: Resource) => !r.hidden || a.moderator || owns(a, r
 /** Signed in and in good standing. */
 const active = (a: Actor) => signedIn(a) && !a.hidden;
 const reports = (a: Actor, r: Resource) => active(a) && !owns(a, r);
+const plays = (a: Actor, r: Resource) => !r.hidden || owns(a, r);
+const edits = (a: Actor, r: Resource) => a.maker && owns(a, r) && !a.hidden;
+const publishes = (a: Actor, r: Resource) => edits(a, r) && !r.hidden;
+const joins = (a: Actor, r: Resource) => active(a) && !r.hidden;
 
 const RULES: Record<Action, (a: Actor, r: Resource) => boolean> = {
   'game.view': visible,
-  'game.play': (a, r) => !r.hidden || owns(a, r),
+  'game.play': plays,
+  // A move in a match the server runs.
+  'game.move': plays,
   'game.rank': (a, r) => active(a) && !r.hidden,
   'game.create': (a) => active(a) && a.maker,
-  'game.edit': (a, r) => a.maker && owns(a, r) && !a.hidden,
-  'game.publish': (a, r) => a.maker && owns(a, r) && !r.hidden && !a.hidden,
+  'game.edit': edits,
+  'game.publish': publishes,
+  // Deleting takes a game down, so it needs the right to publish.
+  'game.delete': publishes,
+  // Daily content. First-party games have no owner, so moderators supply theirs.
+  'game.author': (a, r) => (r.ownerId === null ? signedIn(a) && a.moderator : edits(a, r)),
   'game.remix': (a, r) => active(a) && a.maker && !r.hidden,
   'game.report': reports,
   'entry.report': reports,
   'player.view': visible,
   'player.report': reports,
   'player.block': (a, r) => signedIn(a) && !owns(a, r),
-  'table.join': (a, r) => active(a) && !r.hidden,
+  'table.join': joins,
+  'table.leave': joins,
   'table.host': owns,
   'vote.cast': (a, r) => active(a) && !owns(a, r) && !r.hidden,
   'ai.use': (a) => active(a) && a.maker,
+  // Only the maker who received a suggestion can report it.
+  'ai.report': (a, r) => active(a) && owns(a, r),
   'account.edit': owns,
+  'account.rename': (a, r) => owns(a, r) && !a.hidden,
   'invite.accept': (a) => active(a) && !a.maker,
   moderate: (a) => signedIn(a) && a.moderator,
 };
@@ -74,14 +98,38 @@ const DRAFTS: readonly Action[] = ['game.view', 'game.create', 'game.edit', 'gam
 /** Everything an API token of each scope may do. */
 export const SCOPES = {
   drafts: DRAFTS,
-  publish: [...DRAFTS, 'game.publish'],
+  publish: [...DRAFTS, 'game.publish', 'game.delete'],
 } satisfies Record<string, readonly Action[]>;
 export type Scope = keyof typeof SCOPES;
 export const isScope = (s: unknown): s is Scope =>
   typeof s === 'string' && Object.hasOwn(SCOPES, s);
 
+/** Actions that share something with other players. Each needs the current terms accepted. */
+export const SHARING: ReadonlySet<Action> = new Set<Action>([
+  'account.rename',
+  'game.rank',
+  'game.move',
+  'game.publish',
+  'game.author',
+  'table.join',
+  'vote.cast',
+]);
+
 /** The one permission check, used by every route and by the UI. */
 export function can(actor: Actor, action: Action, resource: Resource = {}): boolean {
+  if (actor.terms && SHARING.has(action)) return false;
+  return offered(actor, action, resource);
+}
+
+/** Whether accepting the terms is all that stands between the actor and the action. */
+export const needsTerms = (actor: Actor, action: Action, resource: Resource = {}) =>
+  !!actor.terms && SHARING.has(action) && offered(actor, action, resource);
+
+/**
+ * Whether the UI should offer an action. The server still decides with `can()`,
+ * and asks for the terms when they are due.
+ */
+export function offered(actor: Actor, action: Action, resource: Resource = {}): boolean {
   if (actor.scope !== undefined && !(isScope(actor.scope) && SCOPES[actor.scope].includes(action)))
     return false;
   return Object.hasOwn(RULES, action) && RULES[action](actor, resource);

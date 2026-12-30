@@ -9,6 +9,7 @@ import {
   nameKey,
   nameProblem,
   type Profile,
+  TERMS_VERSION,
 } from 'zolvery/platform';
 import type { Players } from '../core/app';
 import type { Identity } from '../core/auth';
@@ -57,6 +58,8 @@ export const MIGRATIONS = [
    );
    CREATE INDEX api_tokens_player ON api_tokens(player);`,
   `ALTER TABLE players ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE players ADD COLUMN terms INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE players ADD COLUMN terms_at INTEGER;`,
 ];
 
 const DAY = 86_400_000;
@@ -77,6 +80,8 @@ export interface PlayerRow {
   moderator: number;
   created: number;
   hidden: number;
+  /** The version of the terms last accepted, or 0. */
+  terms: number;
 }
 
 export const toActor = (p: PlayerRow): Actor => ({
@@ -85,6 +90,9 @@ export const toActor = (p: PlayerRow): Actor => ({
   maker: !!p.maker,
   moderator: !!p.moderator,
   ...(p.hidden ? { hidden: true as const } : {}),
+  ...(p.terms === TERMS_VERSION
+    ? {}
+    : { terms: { version: TERMS_VERSION, ...(p.terms ? { again: true as const } : {}) } }),
 });
 const toProfile = (p: PlayerRow): Profile => ({
   id: p.id,
@@ -248,6 +256,19 @@ export function createPlayers(db: Store, moderatorEmail?: string) {
     },
     signOut(t: string | undefined) {
       if (isToken(t)) db.run('DELETE FROM sessions WHERE hash = ?', hash(t));
+    },
+
+    acceptTerms(id: string, version: unknown) {
+      if (!Number.isInteger(version)) throw new HttpError(400, 'Name the version you read');
+      if (version !== TERMS_VERSION)
+        throw new HttpError(409, 'The terms have changed. Reload to read the new version.');
+      db.run(
+        'UPDATE players SET terms = ?, terms_at = ? WHERE id = ? AND terms != ?',
+        TERMS_VERSION,
+        Date.now(),
+        id,
+        TERMS_VERSION,
+      );
     },
 
     rename(id: string, raw: unknown): PlayerRow {

@@ -1,17 +1,20 @@
 // Reports, moderation, and blocking.
 import type { Json } from '../api';
 import type { ManifestBoard } from '../runtime/protocol';
+import type { Suggestion } from './assist';
 import type { Action } from './can';
 
-export type TargetKind = 'game' | 'entry' | 'player';
+export type TargetKind = 'game' | 'entry' | 'player' | 'ai';
 
 /**
  * Something players can report and moderators can hide. An entry is one
  * player's result on a board, named by `player`, or by `entry` on a ballot.
+ * `ai` is a suggestion from AI help, named by its `AssistJob`.
  */
 export type Target =
   | { kind: 'game'; game: string }
   | { kind: 'player'; player: string }
+  | { kind: 'ai'; job: string }
   | { kind: 'entry'; game: string; board: string; day?: string; player?: string; entry?: string };
 
 /** The action that lets someone report each kind of target. */
@@ -19,6 +22,7 @@ export const REPORT_ACTION: Record<TargetKind, Action> = {
   game: 'game.report',
   entry: 'entry.report',
   player: 'player.report',
+  ai: 'ai.report',
 };
 
 export const REASONS = {
@@ -64,6 +68,7 @@ export interface Subject {
   day?: string;
   value?: number;
   entry?: Json;
+  suggestion?: Suggestion;
   hidden: boolean;
   /** False when it can't be hidden, such as a first-party game. */
   hideable: boolean;

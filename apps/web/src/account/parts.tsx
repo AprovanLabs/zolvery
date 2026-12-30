@@ -63,11 +63,16 @@ export function NameForm({
   action,
   done,
   onSaved,
+  before,
+  children,
 }: {
   initial: string;
   action: string;
   done?: string;
   onSaved?: (a: Account) => void;
+  /** Runs before the name is saved. Throw to stop. */
+  before?: () => Promise<unknown>;
+  children?: ReactNode;
 }) {
   const session = useSession();
   const [name, setName] = useState(initial);
@@ -81,6 +86,7 @@ export function NameForm({
     setNote(false);
     if (problem) return setError(problem);
     run(async () => {
+      await before?.();
       const a = await api<Account>('/account/name', { name });
       await session.refresh();
       setName(a.name);
@@ -110,6 +116,7 @@ export function NameForm({
       <p id="name-hint" className="hint">
         Other players see this name.
       </p>
+      {children && <div onChange={() => setError(null)}>{children}</div>}
       <Problem>{error}</Problem>
       <div className="actions">
         <Button

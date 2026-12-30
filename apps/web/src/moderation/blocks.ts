@@ -2,6 +2,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { type Blocked, can } from 'zolvery/platform';
 import { api, useSession } from '../app/api';
+import type { About } from './index';
 
 type State = { who: string | null; list: Blocked[] | null; error: string | null };
 let state: State = { who: null, list: null, error: null };
@@ -47,3 +48,8 @@ export function useBlocks() {
     set: (id: string, on: boolean) => setBlocked(who!, id, on),
   };
 }
+
+/** The resource `can()` judges a target by. An AI suggestion belongs to whoever received it. */
+export const resourceOf = (about: About, viewer: string | null) => ({
+  ownerId: about.target.kind === 'ai' ? viewer : (about.person?.id ?? null),
+});

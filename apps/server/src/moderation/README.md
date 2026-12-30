@@ -9,6 +9,7 @@ Signed-in players report games, leaderboard entries, and other players. Moderato
 - A hidden player loses their public profile, results, and games, leaves every online table, and can't play ranked or online, vote, report, rename themselves, or make games. `can()` enforces this through `actor.hidden`.
 - Example entries from a game can be reported and hidden like any other. They have no player.
 - First-party games and moderators can't be hidden.
+- A maker can report a suggestion from [AI help](../assist/README.md) with the target `{ kind: 'ai', job }`. The report keeps a copy of the request and up to 8,000 characters of the model's answer. Only that maker saw it, so moderators review and close the case.
 
 ## Blocking
 
@@ -31,6 +32,6 @@ Types are in `packages/kit/src/platform/moderation.ts`.
 
 ## Web
 
-`apps/web/src/moderation` fills `game.about`, `board.entry`, `table.player`, `profile.actions`, `profile.section`, `account.links`, and `account.section`. Its dialog lives in `app.overlay`, so it survives the row it was opened from. Features add settings to the moderation page through `moderation.section`.
+`apps/web/src/moderation` fills `game.about`, `board.entry`, `table.player`, `assist.suggestion`, `profile.actions`, `profile.section`, `account.links`, and `account.section`. Its dialog lives in `app.overlay`, so it survives the row it was opened from. Features add settings to the moderation page through `moderation.section`.
 
 The privacy page is `apps/web/src/privacy`. Update it when a feature keeps or shares new data.

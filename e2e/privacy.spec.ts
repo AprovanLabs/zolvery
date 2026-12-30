@@ -29,3 +29,14 @@ test('points to GitHub when no contact is set', async ({ page }) => {
   await page.goto('/privacy');
   await expect(page.getByRole('link', { name: 'GitHub' })).toBeVisible();
 });
+
+test('explains account deletion before sign-in @phone', async ({ page }) => {
+  await page.goto('/account');
+  await expect(page.getByRole('heading', { name: 'Delete your Zolvery account' })).toBeVisible();
+  await expect(page.getByText('Delete permanently')).toBeVisible();
+  await expect(page.getByText(/permanently removes your profile/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'privacy@example.test' })).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await page.getByRole('link', { name: 'Privacy', exact: true }).click();
+  await expect(page).toHaveURL('/privacy');
+});

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { gatewayDown, OFFLINE_HEADER, type Session } from 'zolvery/platform';
+import { type ErrorCode, gatewayDown, OFFLINE_HEADER, type Session } from 'zolvery/platform';
 
 export class ApiFailure extends Error {
   constructor(
@@ -9,6 +9,7 @@ export class ApiFailure extends Error {
     readonly offline = false,
     /** True when a proxy answered because the server was down. */
     readonly down = status === 0 || status === 502 || status === 504,
+    readonly code?: ErrorCode,
   ) {
     super(message);
   }
@@ -36,11 +37,29 @@ export function onUnreachable(fn: () => void) {
   return () => void lost.delete(fn);
 }
 
+const remedies = new Map<ErrorCode, { fix: () => Promise<boolean>; now?: Promise<boolean> }>();
+/**
+ * Lets a feature clear the reason for a refusal, such as by asking the player
+ * to accept the terms. Requests refused together wait for one attempt, and
+ * are sent again when it resolves true.
+ */
+export function onRefusal(code: ErrorCode, fix: () => Promise<boolean>) {
+  remedies.set(code, { fix });
+  return () => void remedies.delete(code);
+}
+
 async function request<T>(path: string, body: unknown, method: string) {
   try {
     return await send<T>(path, body, method);
   } catch (e) {
     if (unreachable(e)) for (const fn of lost) fn();
+    const r = e instanceof ApiFailure && e.code ? remedies.get(e.code) : undefined;
+    if (r) {
+      r.now ??= r.fix().finally(() => {
+        r.now = undefined;
+      });
+      if (await r.now) return send<T>(path, body, method);
+    }
     throw e;
   }
 }
@@ -62,7 +81,13 @@ async function send<T>(path: string, body: unknown, method: string) {
   const offline = res.headers.has(OFFLINE_HEADER);
   if (res.ok) return { data: data as T, offline };
   if (gatewayDown(res)) throw new ApiFailure(res.status, data?.error ?? UNREACHABLE, offline, true);
-  throw new ApiFailure(res.status, data?.error ?? 'Something went wrong', offline);
+  throw new ApiFailure(
+    res.status,
+    data?.error ?? 'Something went wrong',
+    offline,
+    undefined,
+    data?.code,
+  );
 }
 
 export type Loaded<T> =

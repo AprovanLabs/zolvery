@@ -198,7 +198,16 @@ export default defineFeature({
         const id = self(ctx);
         if (ctx.actor.hidden)
           throw new HttpError(403, "You can't change your name while your account is hidden");
+        ctx.require('account.rename', { ownerId: id });
         return toAccount(players.rename(id, (await fields(ctx)).name));
+      },
+      small,
+    );
+    route(
+      'POST /api/account/terms',
+      async (ctx) => {
+        players.acceptTerms(self(ctx), (await fields(ctx)).version);
+        return { ok: true };
       },
       small,
     );

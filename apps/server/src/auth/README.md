@@ -53,3 +53,12 @@ export default defineFeature({
 ## API tokens
 
 Makers create tokens at `/make/tokens` (`GET` and `POST /api/tokens`, `POST /api/tokens/:id/revoke`). A token sent as `Authorization: Bearer zlv_…` identifies its player with an `actor.scope` and is never a moderator. Routes refuse tokens unless they set `token: true`, and WebSockets always refuse them. `SCOPES` in `packages/kit/src/platform/can.ts` lists what each scope allows. Tokens last 30 days and end when revoked, when the maker role is removed, or with the account.
+
+## Terms of use
+
+Players accept the terms at `/terms` before sharing anything. New players tick a box on `/welcome`. `POST /api/account/terms` with `{ version }` records the acceptance, and `actor.terms` is set while one is due.
+
+- `can()` refuses every action in `SHARING` (`packages/kit/src/platform/can.ts`) until then. Add new actions that share content to that list, and guard routes with `ctx.require()` so the refusal carries `code: 'terms'`.
+- In the UI, use `offered()` where a control starts one of those actions. `api()` shows the terms and resends the request after the player accepts.
+- `signIn()` in tests accepts the terms. Pass `{ terms: false }` to skip that.
+- The text and `TERMS_VERSION` are in `packages/kit/src/platform/terms.ts`. See [open decisions and changing the terms](../../../../docs/terms-decisions.md).

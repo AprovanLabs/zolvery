@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GUEST, nameProblem, safeNext } from 'zolvery/platform';
+import { GUEST, nameProblem, safeNext, TERMS_VERSION } from 'zolvery/platform';
 import { createApp, defineFeature, PLAYERS, type Players } from '../core/app';
 import { BUDGET, loadConfig } from '../core/config';
 import { HttpError } from '../core/http';
@@ -38,6 +38,7 @@ describe('sign-in', () => {
 
     const me = (await s.call('/api/account', undefined, { cookie })).body;
     expect(me).toMatchObject({ name: 'ada', email: 'ada@example.test', named: false });
+    await s.call('/api/account/terms', { version: TERMS_VERSION }, { cookie });
     await s.call('/api/account/name', { name: 'Ada' }, { cookie });
     const again = await finish(await start('/play/chess'));
     expect(again.headers.get('location')).toBe('/play/chess');

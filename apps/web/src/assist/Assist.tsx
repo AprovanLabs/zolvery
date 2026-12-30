@@ -9,6 +9,7 @@ import {
 import { ApiFailure, api, unreachable, useApi } from '../app/api';
 import type { EditorHandle } from '../app/features';
 import { plural, timeLeft } from '../app/format';
+import { Slot } from '../app/registry';
 import { Button, Icon } from '../app/ui';
 import { ordered } from '../editor/Files';
 import { Report } from '../editor/Panels';
@@ -57,6 +58,9 @@ function FileDiff({ change }: { change: FileChange }) {
   );
 }
 
+const Flag = ({ job, drop }: { job: AssistJob; drop: () => void }) =>
+  job.reportable ? <Slot name="assist.suggestion" props={{ job: job.id, reported: drop }} /> : null;
+
 function Proposal({
   job,
   changes,
@@ -81,6 +85,7 @@ function Proposal({
       <div className="ai-head">
         <Icon name="spark" />
         <p>{job.summary || 'Here is a proposed change.'}</p>
+        <Flag job={job} drop={onDiscard} />
       </div>
       <div className="ai-diff">
         {sorted.map((c) => (
@@ -251,6 +256,7 @@ export function Assist(handle: EditorHandle) {
             >
               {failure ?? note}
             </span>
+            {job && <Flag job={job} drop={() => clear(true)} />}
             <Button kind="quiet" onClick={() => clear(!!failure)}>
               Dismiss
             </Button>

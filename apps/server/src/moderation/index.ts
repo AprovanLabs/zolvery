@@ -19,6 +19,7 @@ import {
   type TargetKind,
 } from 'zolvery/platform';
 import { isDay, type ManifestBoard, platformDay } from 'zolvery/runtime';
+import { SUGGESTIONS } from '../assist/service';
 import { BOARDS } from '../boards/service';
 import { BLOCKS, type Blocks, defineFeature, PLAYERS } from '../core/app';
 import { HttpError, requireCan } from '../core/http';
@@ -71,6 +72,9 @@ export const MOD_LIMITS = {
   keepMs: 90 * DAY,
 };
 
+/** A copy of what was reported, for targets that live only briefly. */
+const COPY_SQL = 'ALTER TABLE mod_targets ADD COLUMN copy TEXT;';
+
 interface Row {
   key: string;
   kind: TargetKind;
@@ -84,6 +88,7 @@ interface Row {
   title: string;
   hidden_at: number | null;
   hidden_by: string | null;
+  copy?: string | null;
 }
 
 const keyOf = (...parts: (string | null)[]) =>
@@ -93,7 +98,7 @@ const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 
 export default defineFeature({
   name: 'moderation',
   after: ['auth', 'boards'],
-  migrations: [SQL],
+  migrations: [SQL, COPY_SQL],
   setup(app) {
     const { store } = app;
     const players = app.services.get(PLAYERS);
@@ -124,8 +129,8 @@ export default defineFeature({
     const row = (key: string) => store.get<Row>('SELECT * FROM mod_targets WHERE key = ?', key);
     const save = (r: Row) =>
       store.run(
-        `INSERT INTO mod_targets (key, kind, game, player, example, board, day, period, title)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO mod_targets (key, kind, game, player, example, board, day, period, title, copy)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT DO UPDATE SET title = excluded.title, board = excluded.board`,
         r.key,
         r.kind,
@@ -136,6 +141,7 @@ export default defineFeature({
         r.day,
         r.period,
         r.title,
+        r.copy ?? null,
       );
     const sweep = () => {
       store.run('DELETE FROM mod_reports WHERE closed < ?', Date.now() - MOD_LIMITS.keepMs);
@@ -199,6 +205,21 @@ export default defineFeature({
         // Names are looked up when read.
         return { ...base, key: keyOf('player', p.id), kind, game: null, player: p.id, title: '' };
       }
+      if (kind === 'ai') {
+        const job = (t as { job?: unknown }).job;
+        const found = text(job) ? app.services.find(SUGGESTIONS)?.get(actor.id!, job) : null;
+        if (!found) throw new HttpError(404, 'That suggestion has expired');
+        // Held under the maker, so deleting their account deletes the copy.
+        return {
+          ...base,
+          key: keyOf('ai', job as string),
+          kind,
+          game: null,
+          player: actor.id,
+          title: found.game,
+          copy: JSON.stringify(found.suggestion),
+        };
+      }
       if (kind !== 'game' && kind !== 'entry') throw new HttpError(400, 'Say what this is about');
       const game = await gameFor(app, actor, text(t.game) ? t.game : null);
       if (kind === 'game')
@@ -244,6 +265,8 @@ export default defineFeature({
     const hideable = (r: Row) => {
       if (r.kind === 'game') return !!r.player && !!publishing()?.game(r.game!);
       if (r.kind === 'player') return !players.get(r.player!)?.moderator;
+      // Only the maker who asked ever saw it.
+      if (r.kind === 'ai') return false;
       return true;
     };
 
@@ -260,6 +283,7 @@ export default defineFeature({
         hideable: hideable(r),
         gone: false,
       };
+      if (r.kind === 'ai') return { ...out, player: null, suggestion: JSON.parse(r.copy!) };
       if (r.kind === 'player')
         return {
           ...out,
@@ -309,7 +333,11 @@ export default defineFeature({
       if (!hideable(r))
         throw new HttpError(
           400,
-          r.kind === 'player' ? "Moderators can't be hidden" : "This game can't be hidden",
+          r.kind === 'player'
+            ? "Moderators can't be hidden"
+            : r.kind === 'ai'
+              ? "AI suggestions can't be hidden"
+              : "This game can't be hidden",
         );
       store.tx(() => {
         if (r.kind === 'player') {
@@ -375,6 +403,8 @@ export default defineFeature({
             400,
             "Entries on a ballot are anonymous, so their authors can't be blocked",
           );
+        if (o.block === true && r.kind === 'ai')
+          throw new HttpError(400, 'There is nobody to block here');
         store.tx(() => {
           const now = Date.now();
           const { n } = store.get<{ n: number }>(

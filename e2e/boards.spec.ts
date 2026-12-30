@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { platformDay } from 'zolvery/runtime';
 import { CATEGORIES } from '../games/yatzy/sheet';
 import { boardsServer } from './boards-server';
+import { agree } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -124,6 +125,7 @@ test('signs in from the game page and switches modes @phone', async ({ page }) =
   await page.getByLabel('Test account').fill(`guest-${slug}`);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByLabel('Display name').fill(`guest-${slug}`);
+  await agree(page);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('One attempt a day')).toBeVisible();
 

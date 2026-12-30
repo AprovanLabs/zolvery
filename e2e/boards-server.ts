@@ -248,6 +248,10 @@ export async function boardsServer() {
       return { name: key, value, url };
     },
     id: async (name: string) => (await who(name)).id,
+    /** Makes it look as though the player accepted earlier terms. */
+    async outdate(name: string) {
+      app.store.run('UPDATE players SET terms = -1 WHERE id = ?', (await who(name)).id);
+    },
     async score(
       slug: string,
       board: string,

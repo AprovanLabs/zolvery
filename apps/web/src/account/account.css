@@ -77,3 +77,10 @@
     display: none;
   }
 }
+
+.acct-skip {
+  margin-top: 20px;
+}
+.acct-out .notice {
+  margin: 8vh auto 48px;
+}

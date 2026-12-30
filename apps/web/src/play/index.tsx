@@ -248,6 +248,7 @@ function Table({
   const { host, mode, modes, setMode } = slot;
   const boards = manifest.boards.length > 0;
   const other = modes.find((m) => m.id !== mode);
+  const spareMode = modes.find((m) => m.id === LOCAL);
   useEffect(() => {
     if (!host) return;
     played(game.slug);
@@ -340,7 +341,20 @@ function Table({
       ) : t.closed ? (
         <Notice
           title={t.closed.title}
-          action={other && <Button onClick={() => setMode(other.id)}>{other.label}</Button>}
+          action={
+            t.closed.retry ? (
+              <div className="actions">
+                <Button kind="primary" onClick={t.retry}>
+                  {t.closed.retry}
+                </Button>
+                {spareMode && (
+                  <Button onClick={() => setMode(spareMode.id)}>{spareMode.label}</Button>
+                )}
+              </div>
+            ) : (
+              other && <Button onClick={() => setMode(other.id)}>{other.label}</Button>
+            )
+          }
         >
           {t.closed.message}
         </Notice>

@@ -1,8 +1,8 @@
 import {
-  can,
   type GameSummary,
   type LiveMatch,
   type MoveReply,
+  offered,
   type StartMatch,
 } from 'zolvery/platform';
 import {
@@ -74,7 +74,8 @@ export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHos
       update(r.match, true);
       return r.ok ? { ok: true } : { ok: false, reason: r.reason ?? 'Not allowed' };
     } catch (e) {
-      if (passing(e)) return { ok: false, reason: (e as Error).message };
+      if (passing(e) || (e instanceof ApiFailure && e.code === 'terms'))
+        return { ok: false, reason: (e as Error).message };
       if (!closed) onError(e as Error);
       return { ok: false, reason: RULES_FAILED };
     }
@@ -154,7 +155,7 @@ function source(daily: boolean): HostSource {
     id,
     label: daily ? 'Daily' : 'Ranked',
     ranks: daily ? 'daily' : 'solo',
-    offers: (game, actor) => can(actor, 'game.rank', game) && liveModes(game).includes(id),
+    offers: (game, actor) => offered(actor, 'game.rank', game) && liveModes(game).includes(id),
     async open(game, { seats, settings, fresh, onError }) {
       const bot = seats.find((s) => s.bot)?.bot ?? undefined;
       const o: StartMatch = daily
@@ -168,6 +169,12 @@ function source(daily: boolean): HostSource {
           again: !m.daily || (m.today ? m.today.used < m.today.attempts : false),
         };
       } catch (e) {
+        if (e instanceof ApiFailure && e.code === 'terms')
+          throw new Unavailable(
+            'Accept the terms to play',
+            'Other players see your name and results here.',
+            'Review terms',
+          );
         if (daily && e instanceof ApiFailure && e.status === 404)
           throw new Unavailable('Nothing to play today', 'Come back tomorrow for a new one.');
         if (daily && e instanceof ApiFailure && e.status === 409)

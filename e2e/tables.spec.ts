@@ -1,6 +1,7 @@
 import { type Browser, expect, type Page, test, type WebSocketRoute } from '@playwright/test';
 import { CATEGORIES } from '../games/yatzy/sheet';
 import { boardsServer } from './boards-server';
+import { agree } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -184,6 +185,7 @@ test('brings guests back to the table and explains closed ones @phone', async ({
   await page.getByLabel('Test account').fill(`guest-${slug}`);
   await button(page, 'Sign in').click();
   await page.getByLabel('Display name').fill(`guest-${slug}`);
+  await agree(page);
   await button(page, 'Continue').click();
   await button(page, 'Join table').click();
   await expect(ada.page.getByText(`guest-${slug}`)).toBeVisible();

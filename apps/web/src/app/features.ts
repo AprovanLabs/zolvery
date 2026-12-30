@@ -114,6 +114,13 @@ export interface Slots {
   'moderation.section': Record<string, never>;
   /** Below the code in the editor, for help that proposes changes. */
   'editor.assist': EditorHandle;
+  /** A small control on a suggestion from AI help. */
+  'assist.suggestion': {
+    /** The id of the `AssistJob`. */
+    job: string;
+    /** Drops the suggestion once it is reported. */
+    reported: () => void;
+  };
   /** A section of the editor's side panel. */
   'editor.panel': EditorHandle;
   /** Extra detail on a row of the maker's list of games. */

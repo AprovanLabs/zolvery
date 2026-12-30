@@ -54,6 +54,7 @@ The file must be served over HTTPS without redirects or sign-in. Without it the 
 The first bundle is uploaded by hand in Play Console. A public listing also needs these:
 
 - **Privacy policy:** `/privacy` on the site. Set `PRIVACY_CONTACT` on the server to give it a private contact.
-- **Account deletion URL:** `/account`, where players delete their account. The privacy page describes what remains.
+- **Account deletion URL:** `/account`, where players delete their account. The page explains the steps before sign-in, and the privacy page describes what remains.
+- **Terms of use:** `/terms`. Players accept them before sharing anything. Settle the [open decisions](../../docs/terms-decisions.md) first.
 - **Data safety:** the privacy page lists what the server keeps. Backups hold the same data.
-- **User content:** signed-in players can report games, entries, and players and block players. Moderators review reports at `/moderation`.
+- **User content:** signed-in players can report games, entries, and players and block players. Makers can report offensive AI suggestions. Moderators review reports at `/moderation`.

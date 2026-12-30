@@ -1,0 +1,37 @@
+@media (min-width: 601px) {
+  .dialog:has(.terms-scroll) {
+    width: min(520px, calc(100vw - 32px));
+  }
+}
+.terms-scroll {
+  max-height: min(46vh, 420px);
+  padding: 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-size: 13.5px;
+}
+.terms-scroll section:last-child > :last-child {
+  margin-bottom: 0;
+}
+.privacy .terms-accept {
+  margin-top: 28px;
+}
+.terms-agree {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  margin-top: 6px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.terms-agree input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}

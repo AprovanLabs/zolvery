@@ -98,10 +98,16 @@
   border-bottom: 1px solid var(--line);
   font-weight: 500;
 }
-.ai-head .icon {
+.ai-head > .icon {
   margin-top: 2px;
 }
+.ai-head .bar-btn {
+  flex: none;
+  margin: -6px -8px -6px 0;
+}
 .ai-head p {
+  flex: 1;
+  min-width: 0;
   max-height: 20vh;
   overflow: auto;
   overflow-wrap: anywhere;

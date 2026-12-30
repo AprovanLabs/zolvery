@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { agree } from './people';
 
 const unique = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -9,6 +10,7 @@ async function signIn(page: Page, code: string, name = code) {
   await page.waitForURL((u) => !u.pathname.startsWith('/signin'));
   if (new URL(page.url()).pathname === '/welcome') {
     await page.getByLabel('Display name').fill(name);
+    await agree(page);
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.waitForURL((u) => u.pathname !== '/welcome');
   }

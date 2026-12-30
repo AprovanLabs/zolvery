@@ -1,52 +1,9 @@
 // Bundled with the app, so it opens offline too.
-import type { PrivacyContact } from 'zolvery/platform';
-import { api, useLoad } from '../app/api';
 import { defineFeature } from '../app/features';
 import { Link } from '../app/router';
 import { Page, RowLink } from '../app/ui';
 import { BACK } from '../play/layout';
-import { recall, remember } from '../play/memory';
-import './privacy.css';
-
-type Contact = PrivacyContact['contact'];
-
-/** The site's private contact. The last one seen stands in offline. */
-function useContact(): Contact | undefined {
-  const loaded = useLoad('privacy', async () => {
-    const { contact } = await api<PrivacyContact>('/privacy');
-    remember('privacy.contact', contact);
-    return contact;
-  });
-  if (loaded.status === 'ready') return loaded.data;
-  return recall<Contact>('privacy.contact') ?? (loaded.status === 'loading' ? undefined : null);
-}
-
-function Questions() {
-  const c = useContact();
-  if (c === undefined) return null;
-  return (
-    <>
-      <h3>Questions</h3>
-      {c ? (
-        <p>
-          For questions or requests about your privacy, {c.email ? 'email' : 'contact us at'}{' '}
-          <a href={c.href} rel="noopener noreferrer">
-            {c.label}
-          </a>
-          .
-        </p>
-      ) : (
-        <p>
-          For questions about this page, open an issue on{' '}
-          <a href="https://github.com/AprovanLabs/zolvery/issues" rel="noopener noreferrer">
-            GitHub
-          </a>
-          . Issues are public, so leave out personal details.
-        </p>
-      )}
-    </>
-  );
-}
+import { Questions } from './policy';
 
 function Privacy() {
   return (
@@ -70,8 +27,9 @@ function Privacy() {
         <h3>Your account</h3>
         <p>
           Amazon Cognito, a service from Amazon Web Services, handles sign-in. We store your email
-          address, an identifier from that service, your display name, and when you joined. Only you
-          see your email in Zolvery. A cookie keeps you signed in for up to 30 days.
+          address, an identifier from that service, your display name, when you joined, and which
+          version of our <Link to="/terms">terms of use</Link> you accepted and when. Only you see
+          your email in Zolvery. A cookie keeps you signed in for up to 30 days.
         </p>
 
         <h3>What other people see</h3>
@@ -131,7 +89,9 @@ function Privacy() {
           If you use AI help in the editor, we send your request and the code of that game to
           OpenRouter, which passes them to an AI model provider. We ask for providers that don't
           collect that data. Your name and email aren't included. We keep the cost and time of each
-          request for about 90 days to enforce a daily budget.
+          request for about 90 days to enforce a daily budget. If you report a suggestion,
+          moderators see your request and the AI's answer, which may quote some of that game's code.
+          We keep them as long as other reports.
         </p>
 
         <h3>On your device</h3>

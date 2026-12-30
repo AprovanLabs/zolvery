@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { cleanUp, draft, fits, maker, signIn, source, write } from './people';
+import { cleanUp, draft, fits, maker, moderator, signIn, source, unique, write } from './people';
 
 test.afterEach(({ page }) => cleanUp(page));
 
@@ -43,12 +43,50 @@ test('proposes a change to accept or discard @phone', async ({ page, baseURL, is
   await expect(code).toContainText("name: 'Before'");
 });
 
+test('reports an offensive suggestion to moderators @phone', async ({
+  page,
+  baseURL,
+  browser,
+  isMobile,
+}) => {
+  await open(page, baseURL!, isMobile);
+  const asked = unique('Rude');
+  await ask(page, asked);
+  const flag = page.getByRole('button', { name: 'Report suggestion' });
+  await flag.click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await flag.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Moderators will see your name, your request');
+  await dialog.getByLabel('Offensive or hateful').check();
+  await dialog.getByRole('button', { name: 'Send report' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('region', { name: 'Proposed change' })).toHaveCount(0);
+  await expect(page.locator('.cm-content')).toContainText("name: 'Before'");
+
+  const mod = await moderator(baseURL!);
+  const context = await browser.newContext({ baseURL, storageState: await mod.storageState() });
+  await mod.dispose();
+  const review = await context.newPage();
+  await review.goto('/moderation');
+  const item = review.getByRole('listitem', { name: 'AI suggestion: Before' }).filter({
+    hasText: asked,
+  });
+  await expect(item).toContainText('Offensive or hateful');
+  await item.getByText('Full answer').click();
+  await expect(item.locator('pre')).toContainText('<<<EDIT game.tsx');
+  await item.getByRole('button', { name: 'Mark reviewed' }).click();
+  await expect(item).toHaveCount(0);
+  await context.close();
+});
+
 test('explains failures and lets the maker stop', async ({ page, baseURL }) => {
   await open(page, baseURL!);
   // Unsaved edits go along with the request.
   await write(page, source('Edited'));
   await ask(page, 'fail');
   await expect(page.getByRole('alert')).toContainText("The AI service couldn't answer.");
+  await expect(page.getByRole('button', { name: 'Report suggestion' })).toHaveCount(0);
   await ask(page, 'nothing');
   await expect(page.getByText('There is nothing to change.')).toBeVisible();
   await ask(page, 'break');

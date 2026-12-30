@@ -51,7 +51,8 @@ export default defineFeature({
     app.route('GET /api/tables/:id', ({ actor, params }) => tables.view(actor, params.id));
     for (const action of ACTIONS) {
       app.route(`POST /api/tables/:id/${action}`, async (ctx) => {
-        ctx.require('table.join');
+        // Walking away shares nothing, so it needs no terms.
+        ctx.require(action === 'leave' || action === 'forfeit' ? 'table.leave' : 'table.join');
         const o = body<object>(await ctx.body());
         acts(ctx.actor.id!);
         return tables.act(ctx.actor, ctx.params.id, action, o);
