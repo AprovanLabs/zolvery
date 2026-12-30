@@ -235,9 +235,7 @@ textarea {
   color: var(--ink);
 }
 /* WebKit draws its own selects unless they get this chevron. */
-.field select,
-.ed-files select,
-.ed-control select {
+select:not(.pick select) {
   appearance: none;
   padding-right: 28px;
   background:

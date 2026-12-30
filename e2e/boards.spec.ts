@@ -46,7 +46,7 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
   await bank(page, 2);
   await expect(page.getByText(/^Banked/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play again' })).toHaveCount(0);
-  await expect(page.getByText('Done for today')).toBeVisible();
+  await expect(page.getByText('Next game in')).toBeVisible();
   await expect(page.getByRole('link', { name: /#10 of 10/ })).toBeVisible();
   const rows = page.getByRole('list', { name: 'Today' }).getByRole('listitem');
   await expect(rows).toHaveCount(7);
@@ -233,7 +233,7 @@ test('ranks Lettered with its time tiebreak and practices apart @phone', async (
 
   await page.getByRole('button', { name: 'Keep practicing' }).click();
   await expect(game.getByText('Find the secret five-letter word.')).toBeVisible();
-  await expect(page.getByText('Done for today')).toHaveCount(0);
+  await expect(page.getByText('Next game in')).toHaveCount(0);
 });
 
 test('plays ranked Yatzy in both modes @phone', async ({ page }) => {
