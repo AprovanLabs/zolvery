@@ -39,7 +39,7 @@ The Fetlar rules call for a draw when a game cannot be finished, such as through
 
 Before the match, choose whether the first player attacks, defends, or draws lots. The other seat may be a person online or at the same device, or the platform.
 
-Easy looks one move ahead and often strays. Medium also weighs the reply. Hard looks further ahead.
+Easy looks one move ahead and often strays. Medium also weighs the reply and what follows, but considers few choices. Hard considers more choices and plays the best it finds. When the platform attacks, it builds a ring around the defenders and tries to close it.
 
 ## The board
 

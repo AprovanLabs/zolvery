@@ -49,7 +49,7 @@ export const isEdge = (c: number) => {
 };
 export const sideOf = (p: number) => (p === EMPTY ? -1 : p === ATTACKER ? ATTACK : DEFEND);
 
-/** NEXT[c * 4 + d] is the neighbor of c in ORTHO[d], or -1. A table keeps the search fast. */
+/** NEXT[c * 4 + d] is the neighbor of c in ORTHO[d], or -1. */
 export const NEXT: number[] = [];
 for (const c of board.cells) for (let d = 0; d < 4; d++) NEXT[c * 4 + d] = board.step(c, ORTHO[d]);
 
