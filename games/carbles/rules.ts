@@ -121,11 +121,11 @@ export function playableCards(t: Table, seat: number, hand: readonly PlayingCard
   });
 }
 
-/** Whether nothing could free `seat` before the next deal: no marble on the track. */
+/** Whether nothing could free `seat` before the next deal: no marble on the track or in the center. */
 export function stranded(b: Board, seat: number) {
   const entry = entryOf(b);
   for (let i = seat * b.each; i < (seat + 1) * b.each; i++)
-    if (b.at[i] >= 0 && b.at[i] <= entry) return false;
+    if (b.at[i] === CENTER || (b.at[i] >= 0 && b.at[i] <= entry)) return false;
   return true;
 }
 
@@ -143,7 +143,7 @@ export function rescue(t: Table, seat: number): [number, number] | null {
 
 export const lucky = (die: number) => die === 1 || die === 6;
 
-/** The card a roll spends: the lowest in hand. */
+/** The card a roll spends unless another is chosen: the lowest in hand. */
 export const toll = (hand: readonly PlayingCard[]) => ordered(hand)[0];
 
 function dealOut(s: State, random: Random) {
@@ -311,13 +311,14 @@ export function discard(s: State, seat: number, given: PlayingCard, random: Rand
   finish(s, t, seat, card, random);
 }
 
-export function roll(s: State, seat: number, random: Random) {
+/** Spends `given` to roll the die. */
+export function roll(s: State, seat: number, given: PlayingCard, random: Random) {
   if (!s.dice) refuse('This table plays without the die');
+  const card = held(s, seat, given);
   const t = stuck(s, seat);
   const out = rescue(t, seat);
   if (!out) refuse('No marble can come out');
   const [die] = rollDice(random, 1);
-  const card = toll(s.hands[seat]);
   const hit = lucky(die) ? put(t, out[0], out[1]) : -1;
   record(s, seat, {
     kind: 'roll',

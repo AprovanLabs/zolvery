@@ -11,7 +11,7 @@ import type { LiveMatch, MoveReply, Table } from 'zolvery/platform';
 import { tableOf } from '../games/carbles/board';
 import { choose } from '../games/carbles/bot';
 import { aimed, choice, NONE, take } from '../games/carbles/pick';
-import { playableCards, type View } from '../games/carbles/rules';
+import { playableCards, rescue, type View } from '../games/carbles/rules';
 import { choose as pick, signIn, unique } from './people';
 
 const cleanup: (() => unknown)[] = [];
@@ -244,6 +244,53 @@ test('finishes a six-seat Carbles game with bots and the die', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible({ timeout: 15_000 });
   await expect(game.locator('.z-seat[aria-current="true"]')).not.toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('spends the chosen card on a roll @phone', async ({ page, isMobile }) => {
+  test.setTimeout(60_000);
+  await signIn(page.request, unique('ada'));
+  const { id } = await post(page.request, '/tables', {
+    game: 'carbles',
+    settings: { dice: true },
+    direct: false,
+  });
+  await post(page.request, `/tables/${id}/setup`, { bots: { strength: 'easy', seats: 4 } });
+  let m: LiveMatch = (await post(page.request, `/tables/${id}/start`)).match;
+  const settle = async () => {
+    while (m.botting) {
+      await page.waitForTimeout(150);
+      m = await look(page.request, m.id);
+    }
+  };
+  const stuck = (o: Observation<View>) =>
+    !o.result &&
+    o.state.hand.length > 1 &&
+    !playableCards(tableOf(o.state), o.me!, o.state.hand).length &&
+    !!rescue(tableOf(o.state), o.me!);
+  await settle();
+  for (let k = 0; k < 12 && !stuck(m.observation); k++) {
+    if (!m.observation.result) await post(page.request, `/tables/${id}/forfeit`, { match: m.id });
+    m = (await post(page.request, `/tables/${id}/rematch`)).match;
+    await settle();
+  }
+  const o = m.observation as Observation<View>;
+  expect(stuck(o)).toBe(true);
+  const [low] = o.state.hand;
+  const high = o.state.hand[o.state.hand.length - 1];
+
+  await page.goto(`/table/${id}`);
+  const game = page.frameLocator('iframe');
+  const hand = game.getByRole('group', { name: 'Your hand' });
+  const card = (c: typeof low) => hand.getByRole('button', { name: cardName(c) });
+  const press = (l: Locator) => (isMobile ? l.tap() : l.click());
+  await expect(card(low)).toHaveAttribute('aria-pressed', 'true');
+  await press(card(high));
+  await expect(card(high)).toHaveAttribute('aria-pressed', 'true');
+  await expect(card(low)).toHaveAttribute('aria-pressed', 'false');
+  await press(game.getByRole('button', { name: 'Roll' }));
+  await expect(game.locator('.z-die.c-news')).toBeVisible();
+  const after = (await look(page.request, m.id)).observation as Observation<View>;
+  expect(after.state.done[o.me!]).toMatchObject({ kind: 'roll', card: high });
 });
 
 test('sets up Carbles for online play only @phone', async ({ page }) => {
