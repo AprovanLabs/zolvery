@@ -1,0 +1,37 @@
+.golf-card {
+  width: 100%;
+  max-width: 560px;
+}
+.golf-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.golf-score small {
+  font: 600 12px / 1.2 var(--z-body);
+  white-space: nowrap;
+}
+.z-seats[data-compact] .golf-score {
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 0;
+}
+.golf-hole {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 104px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-tint);
+  font: 600 12px / 1.2 var(--z-body);
+  white-space: nowrap;
+}
+.golf-hole b {
+  font: 800 14px / 1.2 var(--z-display);
+}
