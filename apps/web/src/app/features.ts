@@ -45,7 +45,7 @@ export interface Slots {
   'game.actions': GameSlot;
   /** A strip above the game, such as the day's status. */
   'game.banner': GameSlot;
-  /** Leaderboards at the top of the side panel. Replaces the built-in list of board names. */
+  /** Leaderboards at the top of the side panel. */
   'game.boards': GameSlot;
   /** A section of the game page's side panel, below the leaderboards. */
   'game.panel': GameSlot;

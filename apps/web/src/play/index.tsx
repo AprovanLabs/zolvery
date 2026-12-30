@@ -1,13 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { can, type GameDetail, signInPath } from 'zolvery/platform';
-import {
-  createLocalHost,
-  deriveSeed,
-  isDaily,
-  type MatchHost,
-  newSeed,
-  type Rules,
-} from 'zolvery/runtime';
+import { createLocalHost, type MatchHost, newSeed, type Rules } from 'zolvery/runtime';
 import { ApiFailure, useApi, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Mode } from '../app/features';
 import { fetchRules } from '../app/local';
@@ -15,7 +8,7 @@ import { filled, Slot, sources } from '../app/registry';
 import type { Params } from '../app/router';
 import { type HostSource, type Opened, Unavailable } from '../app/sources';
 import { BarButton, Button, ButtonLink, Load, Notice, Page, Section, Tabs } from '../app/ui';
-import { About, BACK, BoardNames, GameLayout } from './layout';
+import { About, BACK, GameLayout } from './layout';
 import { played, recall, remember } from './memory';
 import { type Choices, choicesFor, localBlock, playPath, setupFor } from './model';
 import { hasChoices, SetupForm } from './setup';
@@ -38,10 +31,8 @@ function localSource(day: () => string): HostSource {
         rules = undefined;
         throw new ApiFailure(0, "This game couldn't be downloaded. Check your connection.");
       });
-      const daily = isDaily(game.manifest, { seats, daily: false });
-      // Everyone gets the same daily puzzle on their own device.
-      const seed = daily ? await deriveSeed('zolvery.local', game.slug, day()) : newSeed();
-      const config = { seed, day: day(), settings, seats, daily };
+      // Practice gets a new puzzle every time.
+      const config = { seed: newSeed(), day: day(), settings, seats, daily: false };
       return { host: await createLocalHost(await rules, game.manifest, config, { onError }) };
     },
   };
@@ -165,20 +156,14 @@ function Table({ game }: { game: GameDetail }) {
   return (
     <GameLayout
       game={game}
-      scores={boards && filled('game.boards')}
+      scores={boards}
       primary={
         t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
       }
       actions={<Slot name="game.actions" props={slot} />}
       panel={
         <>
-          {boards && (
-            <Slot
-              name="game.boards"
-              props={slot}
-              fallback={<BoardNames game={game} local={!t.none && !t.online} />}
-            />
-          )}
+          {boards && <Slot name="game.boards" props={slot} />}
           <Slot name="game.panel" props={slot} />
           {(t.editable || filled('game.setup')) && (
             <Section title="This table">

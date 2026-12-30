@@ -54,8 +54,11 @@ export interface Manifest {
   seats: { min: number; max: number };
   shared: boolean;
   settings: Record<string, Setting>;
-  /** With `optional`, hosts may also start ordinary matches. See `isDaily`. */
-  daily: { attempts: number; generated: boolean; optional?: true } | null;
+  /**
+   * With `optional`, hosts may also start ordinary matches. See `isDaily`.
+   * `generated` games need no uploaded content; `seeded` ones use none at all.
+   */
+  daily: { attempts: number; generated: boolean; seeded?: true; optional?: true } | null;
   boards: ManifestBoard[];
   realtime: { rate: number; maxSteps: number } | null;
   moves: string[];
@@ -73,7 +76,7 @@ export interface MatchConfig {
   day: string;
   seats: MatchSeat[];
   settings?: Settings;
-  /** Chooses between the daily match and an ordinary one when `daily` is optional. */
+  /** False starts an ordinary match, or practice of a game that is only daily. */
   daily?: boolean;
   /** Author-supplied daily content. Overrides `daily.content`. */
   content?: Json;

@@ -3,7 +3,9 @@ import type { Manifest } from '../runtime/protocol';
 import type { Actor } from './can';
 
 export * from './accounts';
+export * from './boards';
 export * from './can';
+export * from './matches';
 
 /** A published game as listed by `GET /api/games`. */
 export interface GameSummary {

@@ -1,0 +1,80 @@
+import { type CastVote, can } from 'zolvery/platform';
+import { isDay } from 'zolvery/runtime';
+import { defineFeature, PLAYERS } from '../core/app';
+import { type Ctx, HttpError } from '../core/http';
+import { body, gameFor, intParam, limiter } from '../matches/shared';
+import { POINTS_SQL, points } from './points';
+import { BOARDS, createBoards, EPOCHS_SQL } from './service';
+import { VOTES_SQL, votes } from './votes';
+
+const dayOf = (v: unknown) => {
+  if (v === undefined || v === null) return undefined;
+  if (!isDay(v)) throw new HttpError(400, 'Use a day like 2026-01-31');
+  return v;
+};
+
+export default defineFeature({
+  name: 'boards',
+  after: ['auth'],
+  migrations: [EPOCHS_SQL + POINTS_SQL + VOTES_SQL],
+  setup(app) {
+    app.rankings.set('points', points(app.store));
+    app.rankings.set('votes', votes(app.store));
+    const boards = createBoards(app);
+    app.services.provide(BOARDS, boards);
+    app.services.get(PLAYERS).onDelete((id) => boards.forget(id));
+    const limit = limiter(60, 60_000);
+
+    const find = async ({ actor, params }: Ctx) => {
+      const game = await gameFor(app, actor, params.slug);
+      const board = game.manifest.boards.find((b) => b.id === params.board);
+      if (!board) throw new HttpError(404, 'No such board');
+      return { game, board };
+    };
+    const base = '/api/games/:slug/boards';
+
+    app.route(`GET ${base}`, async ({ actor, params }) => {
+      const game = await gameFor(app, actor, params.slug);
+      return boards.overview(game.slug, game.manifest, actor.id);
+    });
+    app.route(`GET ${base}/:board`, async (ctx) => {
+      const { game, board } = await find(ctx);
+      const q = ctx.url.searchParams;
+      return boards.list(game.slug, board, {
+        day: dayOf(q.get('day')),
+        limit: intParam(q.get('limit'), 10, 100),
+        viewer: ctx.actor.id,
+      });
+    });
+    app.route(`GET ${base}/:board/entries`, async (ctx) => {
+      const { game, board } = await find(ctx);
+      return boards.sheet(game.slug, board, ctx.actor.id);
+    });
+    app.route(`POST ${base}/:board/entries/:entry`, async (ctx) => {
+      const { game, board } = await find(ctx);
+      // The ranking refuses votes on the voter's own entry.
+      ctx.require('vote.cast', { hidden: game.hidden });
+      const { value } = body<CastVote>(await ctx.body());
+      limit(ctx.actor.id!);
+      boards.vote(game.slug, board, ctx.actor.id!, ctx.params.entry, value as number);
+      return boards.sheet(game.slug, board, ctx.actor.id);
+    });
+    app.route(
+      `POST ${base}/:board/hide`,
+      async (ctx) => {
+        const { game, board } = await find(ctx);
+        const o = body<{ player: string; hidden: boolean; day: string }>(await ctx.body());
+        if (typeof o.player !== 'string') throw new HttpError(400, 'Name a player');
+        boards.hide(game.slug, board, o.player, o.hidden !== false, dayOf(o.day));
+        return { ok: true };
+      },
+      { allow: 'moderate' },
+    );
+    app.route(`POST ${base}/:board/reset`, async (ctx) => {
+      const { game, board } = await find(ctx);
+      if (!can(ctx.actor, 'moderate')) ctx.require('game.edit', game);
+      boards.reset(game.slug, board.id);
+      return { ok: true };
+    });
+  },
+});

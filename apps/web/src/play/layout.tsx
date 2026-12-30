@@ -5,7 +5,7 @@ import { msLeftInDay } from 'zolvery/runtime';
 import { Link } from '../app/router';
 import { BarButton, Button, Detail, Icon, Page, Section } from '../app/ui';
 import { Markdown } from './markdown';
-import { periodName, players, timeLeft } from './model';
+import { players, timeLeft } from './model';
 import { ShareDialog } from './share';
 import './play.css';
 
@@ -26,22 +26,6 @@ export function DayLeft() {
     return () => clearInterval(t);
   }, []);
   return <>{timeLeft(left)}</>;
-}
-
-/** The boards a game declares, until a feature fills `game.boards`. */
-export function BoardNames({ game, local }: { game: GameDetail; local: boolean }) {
-  const { boards } = game.manifest;
-  if (!boards.length) return null;
-  return (
-    <Section title="Leaderboards">
-      {boards.map((b) => (
-        <Detail key={b.id} label={b.title}>
-          {periodName(b.period)}
-        </Detail>
-      ))}
-      {local && <p className="panel-note">Scores from games on this device aren't ranked.</p>}
-    </Section>
-  );
 }
 
 export function About({ game }: { game: GameDetail }) {

@@ -1,0 +1,59 @@
+import type { GameDetail } from 'zolvery/platform';
+import { useApi } from '../app/api';
+import { defineFeature } from '../app/features';
+import type { Params } from '../app/router';
+import { Load, Notice, Page } from '../app/ui';
+import { playPath } from '../play/model';
+import { Boards, SignIn } from './Board';
+import { ContentPage } from './Content';
+import { History } from './History';
+import { liveSources } from './live';
+import { Banner, ContentAction, HomeStatus, Outcome, PanelBoards } from './slots';
+import './boards.css';
+
+function BoardsPage({ params }: { params: Params }) {
+  const game = useApi<GameDetail>(`/games/${encodeURIComponent(params.slug)}`);
+  const back = { to: playPath(params.slug), label: 'Back to game' };
+  if (game.status !== 'ready')
+    return (
+      <Page narrow back={back}>
+        <Load of={game}>{() => null}</Load>
+      </Page>
+    );
+  const g = game.data;
+  const q = new URLSearchParams(location.search);
+  const votes = g.manifest.boards.some((b) => b.kind === 'votes');
+  return (
+    <Page narrow title={g.manifest.name} icon={g.icon} back={back}>
+      {g.manifest.boards.length ? (
+        <main className="boards-page">
+          {!g.hidden &&
+            (votes ? (
+              <SignIn label="Sign in to vote">Join the vote</SignIn>
+            ) : (
+              <SignIn>Want a place here?</SignIn>
+            ))}
+          <Boards game={g} first={q.get('board')} vote={q.has('vote')} />
+        </main>
+      ) : (
+        <Notice title="No leaderboards">This game doesn't keep scores.</Notice>
+      )}
+    </Page>
+  );
+}
+
+export default defineFeature({
+  routes: [
+    { path: '/boards/:slug', component: BoardsPage },
+    { path: '/boards/:slug/content', component: ContentPage },
+  ],
+  slots: {
+    'home.game': [{ component: HomeStatus }],
+    'game.actions': [{ component: ContentAction }],
+    'game.banner': [{ component: Banner }],
+    'game.boards': [{ component: PanelBoards }],
+    'game.result': [{ component: Outcome }],
+    'profile.section': [{ component: History }],
+  },
+  sources: liveSources,
+});

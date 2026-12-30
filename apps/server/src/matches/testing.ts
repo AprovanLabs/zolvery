@@ -1,0 +1,87 @@
+// A server with in-process games and players signed in by name.
+
+import { createGuest } from 'zolvery/guest';
+import type { GameDetail } from 'zolvery/platform';
+import { directRules, type Game } from 'zolvery/runtime';
+import { auth, cookieFrom, signIn, visit } from '../auth/testing';
+import boards from '../boards';
+import type { Catalog } from '../core/catalog';
+import { testServer } from '../core/testing';
+import matches from '.';
+
+export async function arena(games: Record<string, Game>, names: string[]) {
+  const guests = new Map<string, ReturnType<typeof createGuest>>();
+  const list = new Map<string, GameDetail>();
+  let n = 0;
+  const ids: Record<string, string> = {};
+  const cookies: Record<string, string> = {};
+  const publish = async (slug: string, game: Game) => {
+    const version = (++n).toString(16).padStart(32, '0');
+    guests.set(version, createGuest(game));
+    const detail: GameDetail = {
+      slug,
+      version,
+      author: 'Maker',
+      ownerId: ids.maker ?? null,
+      icon: null,
+      manifest: await directRules(game).call('describe', {}),
+      frame: `/f/${version}`,
+      rules: `/g/${version}/rules.js`,
+      guide: null,
+    };
+    list.set(slug, detail);
+    return detail;
+  };
+  const catalog: Catalog = {
+    list: async () => [...list.values()],
+    get: async (slug) => list.get(slug) ?? null,
+    rules: async (v) => (guests.has(v) ? v : null),
+    frame: async () => null,
+    icon: async () => null,
+  };
+  const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
+  const s = await testServer([auth, matches, boards], {
+    catalog,
+    executor: { run: (p, [op, input]) => clone(guests.get(p)!(op as any, clone(input))) },
+  });
+  for (const name of ['maker', 'mod', ...names]) {
+    const p = await signIn(s, name, {
+      name: name[0].toUpperCase() + name.slice(1),
+      maker: name === 'maker',
+      moderator: name === 'mod',
+    });
+    ids[name] = p.id;
+    cookies[name] = p.cookie;
+  }
+  for (const [slug, g] of Object.entries(games)) await publish(slug, g);
+  const send = (id: string | null, path: string, body?: unknown, method?: string) =>
+    fetch(`${s.url}/api${path}`, {
+      method: method ?? (body === undefined ? 'GET' : 'POST'),
+      headers: { 'content-type': 'application/json', ...(id ? { cookie: cookies[id] } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  const as = (id: string | null) => async (path: string, body?: unknown, method?: string) => {
+    const res = await send(id, path, body, method);
+    return { status: res.status, body: (await res.json()) as any };
+  };
+  /** Deletes an account the way its owner would. */
+  const remove = async (name: string) => {
+    const res = await send(name, '/account/delete', {});
+    const state = new URL((await res.json()).to, s.url).searchParams.get('state');
+    const jar = `${cookieFrom(res, 'flow')}; ${cookies[name]}`;
+    const done = await visit(s, `/api/auth/callback?state=${state}&code=${name}`, jar);
+    if (!done.headers.get('location')?.includes('deleted')) throw new Error('Not deleted');
+  };
+  /** Starts a match and plays `moves` in it. */
+  const play = async (id: string, game: string, ...moves: unknown[]) => {
+    const call = as(id);
+    let { body: m } = await call('/matches', { game, fresh: true });
+    for (const move of moves) {
+      const r = await call(`/matches/${m.id}/moves`, { move, seq: m.observation.seq });
+      if (!r.body.ok) throw new Error(JSON.stringify(r.body));
+      m = r.body.match;
+    }
+    return m;
+  };
+  return { ...s, ids, as, play, publish, remove };
+}

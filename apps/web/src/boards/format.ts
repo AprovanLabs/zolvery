@@ -1,0 +1,103 @@
+import type { Json, Manifest, ManifestBoard, Period } from 'zolvery/runtime';
+import { periodName, timeLeft } from '../play/model';
+
+const DAY = 86400_000;
+const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+
+/** Durations are milliseconds. */
+export function duration(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (ms < 10_000) return `${(Math.max(0, ms) / 1000).toFixed(1)}s`;
+  const [h, m, sec] = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60];
+  const two = (n: number) => String(n).padStart(2, '0');
+  return h ? `${h}:${two(m)}:${two(sec)}` : `${m}:${two(sec)}`;
+}
+
+export const plural = (n: number, word: string) =>
+  `${number.format(n)} ${word}${n === 1 ? '' : 's'}`;
+
+export function formatValue(b: ManifestBoard, value: number): string {
+  if (b.kind === 'score' && b.format === 'duration') return duration(value);
+  return number.format(value);
+}
+
+export function describe(b: ManifestBoard): string {
+  const what = measure(b);
+  if (b.kind !== 'score' || b.tiebreak !== 'time') return what;
+  const by = b.keep === 'sum' ? what : b.order === 'asc' ? 'Lowest' : 'Highest';
+  return `${by}, then fastest`;
+}
+
+function measure(b: ManifestBoard): string {
+  if (b.kind === 'votes') return b.votes.tally === 'average' ? 'Average rating' : 'Most votes';
+  if (b.source === 'time') return b.order === 'asc' ? 'Fastest time' : 'Longest time';
+  if (b.keep === 'sum') return 'Running total';
+  if (b.keep === 'latest') return 'Latest score';
+  if (b.keep === 'first') return 'First score';
+  return b.order === 'asc' ? 'Lowest score' : 'Highest score';
+}
+
+/** Time until a period ends, such as "6h 12m left". */
+export function closes(endsAt: number | null, now = Date.now()): string | undefined {
+  if (endsAt === null) return undefined;
+  const left = endsAt - now;
+  if (left <= 0) return 'Ended';
+  return left < 2 * DAY ? `${timeLeft(left)} left` : `${Math.floor(left / DAY)} days left`;
+}
+
+/** A game's boards, with the ones that suit the mode first. */
+export function boardsFor({ boards, daily }: Manifest, isDaily: boolean): ManifestBoard[] {
+  if (!daily?.optional) return boards;
+  const suits = (b: ManifestBoard) => (b.period === 'day') === isDaily;
+  return [...boards.filter(suits), ...boards.filter((b) => !suits(b))];
+}
+
+const ms = (day: string) => Date.parse(`${day}T00:00:00Z`);
+const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/** A day in the period before or after the one holding `day`. */
+export function shift(period: Period, day: string, by: 1 | -1): string {
+  if (period === 'month') {
+    const [y, m] = day.split('-').map(Number);
+    return iso(Date.UTC(y, m - 1 + by, 1));
+  }
+  return iso(ms(day) + by * (period === 'week' ? 7 : 1) * DAY);
+}
+
+export const shortDay = (day: string) =>
+  new Date(ms(day)).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+
+export function periodLabel(period: Period, day: string, current: boolean): string {
+  if (typeof period === 'object') return `${shortDay(period.from)} – ${shortDay(period.to)}`;
+  if (period === 'all') return periodName(period);
+  if (period === 'day') return current ? 'Today' : shortDay(day);
+  if (period === 'week') {
+    const monday = iso(ms(day) - ((new Date(ms(day)).getUTCDay() + 6) % 7) * DAY);
+    return current ? 'This week' : `Week of ${shortDay(monday)}`;
+  }
+  return current
+    ? 'This month'
+    : new Date(ms(day)).toLocaleDateString(undefined, {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      });
+}
+
+/** The day to show for a board: a finished season shows its final standings. */
+export const shownDay = (period: Period, today: string): string | undefined =>
+  typeof period === 'object' && period.to < today ? period.to : undefined;
+
+/** Text for a voted entry of any shape. */
+export function entryText(v: Json): string {
+  if (v === null) return '';
+  if (typeof v !== 'object') return String(v);
+  if (Array.isArray(v)) return v.map(entryText).join('\n');
+  return Object.entries(v)
+    .map(([k, x]) => `${k}: ${entryText(x)}`)
+    .join('\n');
+}

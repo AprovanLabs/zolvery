@@ -1,0 +1,30 @@
+# Matches and leaderboards
+
+## Services
+
+List `matches` or `boards` in `after` and get `MATCHES` from `matches/service.ts` or `BOARDS` from `boards/service.ts`.
+
+- **Tables:** `create({ game, seats, settings, ranked })` starts a shared match. Use `move`, `observe(record, player)`, `subscribe(id, fn)`, and `close`. `MatchRecord.match` holds secrets, so send clients only what `observe` returns.
+- **Replay:** `create` starts real-time games in `replay` mode. Feed inputs to `advance(id, inputs, step)`, or run rules yourself with `rules(version)`. `POST /api/matches` refuses real-time games.
+- **Profiles and stats:** `history`, `today`, `stats`, `onFinish`, and `BOARDS.standing` or `BOARDS.overview`.
+- **Publishing:** `BOARDS.unknown(manifest)` finds unregistered rankings and `BOARDS.reset(game, board)` starts a board over. Keep old versions in the catalog so open matches can finish.
+- **Content:** `MATCHES.content` reads and writes private daily content for games where `takesContent(manifest)` holds. Games that require it declare `daily: { content: 'authored' }`.
+- **New rankings:** register a `Ranking` in `app.rankings`.
+
+Deleting an account removes its matches, attempts, results, and votes.
+
+## API
+
+Types are in `packages/kit/src/platform/matches.ts` and `boards.ts`.
+
+- `POST /api/matches`, `GET /api/matches/:id`, `POST /api/matches/:id/moves`
+- `GET /api/games/:slug/today`, `GET /api/today`, `GET /api/players/:id/matches`
+- `GET /api/games/:slug/boards[/:board]`, `GET .../entries`, `POST .../entries/:entry`
+- `POST .../hide` (moderators) and `POST .../reset` (maker or moderator)
+- `GET /api/games/:slug/content`, `PUT` and `DELETE .../content/:day` (maker, or moderators for first-party games)
+
+## Web
+
+`apps/web/src/boards` offers the `daily` and `ranked` modes, so `/play/:slug?mode=daily` opens one directly. It fills the `game.boards`, `game.banner`, `game.result`, `game.actions`, `home.game`, and `profile.section` slots.
+
+Other features can reuse `Boards` from `Board.tsx` and `liveHost` from `live.ts`. A host made with `liveHost` also gets its placing under the result. Pages are `/boards/:slug` (with optional `?board=<id>&vote=1`) and `/boards/:slug/content`. Boards with `format: 'duration'` read values as milliseconds, and boards with `tiebreak: 'time'` add `time` to each standing.

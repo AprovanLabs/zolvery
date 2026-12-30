@@ -19,6 +19,7 @@ import {
   remoteExecutor,
   sandboxRules,
   serveExecutor,
+  takesContent,
 } from './index';
 
 const seed = 'ab'.repeat(32);
@@ -170,6 +171,36 @@ describe('engine', () => {
       seed,
       day: '2026-01-01',
       seats,
+    });
+    expect(host.get().daily).toBe(false);
+    host.close();
+  });
+
+  it('shares only the seed when a daily game declares no content', async () => {
+    const base = {
+      name: 'Seeded',
+      setup: ({ daily, content }: any) => ({ daily, content }),
+      moves: {},
+    };
+    const seeded = await play(defineGame({ ...base, daily: {} }));
+    expect(seeded.manifest.daily).toEqual({ attempts: 1, generated: true, seeded: true });
+    expect(takesContent(seeded.manifest)).toBe(false);
+    expect(seeded.state).toEqual({ daily: true, content: null });
+    const fed = defineGame({ ...base, daily: { content: 'authored' } });
+    await expect(play(fed)).rejects.toThrow(/needs content/);
+    const m = await play(fed, { content: 'x' });
+    expect(m.manifest.daily).toEqual({ attempts: 1, generated: false });
+    expect(takesContent(m.manifest)).toBe(true);
+  });
+
+  it('practices a daily game with its own content', async () => {
+    const practice = await play(dice, { daily: false });
+    expect(practice.match.daily).toBe(false);
+    expect(practice.match.content).toEqual({ goal: practice.state.goal });
+    const host = await createLocalHost(directRules(dice), practice.manifest, {
+      seed,
+      day: '2026-01-01',
+      seats: [{ name: 'Me', bot: null }],
     });
     expect(host.get().daily).toBe(false);
     host.close();

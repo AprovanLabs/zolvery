@@ -18,6 +18,8 @@ export interface Ranked {
   value: number;
   /** Name stored with the result. */
   name?: string;
+  /** Milliseconds, on boards that break ties by time. */
+  time?: number;
   /** For vote boards. */
   entry?: Json;
   votes?: number;

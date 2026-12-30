@@ -1,0 +1,55 @@
+export const MATCHES_SQL = `
+CREATE TABLE match_versions (
+  version TEXT PRIMARY KEY, manifest TEXT NOT NULL, frame TEXT NOT NULL
+);
+CREATE TABLE matches (
+  id TEXT PRIMARY KEY,
+  game TEXT NOT NULL,
+  version TEXT NOT NULL REFERENCES match_versions (version),
+  mode TEXT NOT NULL,
+  day TEXT NOT NULL,
+  status TEXT NOT NULL,
+  ranked INTEGER NOT NULL,
+  solo INTEGER NOT NULL,
+  daily INTEGER NOT NULL,
+  seq INTEGER NOT NULL,
+  state TEXT,
+  result TEXT,
+  started INTEGER NOT NULL,
+  touched INTEGER NOT NULL,
+  ended INTEGER,
+  expires INTEGER NOT NULL
+);
+CREATE INDEX matches_game ON matches (game, started);
+CREATE INDEX matches_open ON matches (expires) WHERE status = 'open';
+CREATE INDEX matches_kept ON matches (ended) WHERE status != 'open' AND state IS NOT NULL;
+CREATE TABLE match_seats (
+  match TEXT NOT NULL REFERENCES matches (id) ON DELETE CASCADE,
+  seat INTEGER NOT NULL,
+  player TEXT,
+  name TEXT NOT NULL,
+  bot TEXT,
+  won INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (match, seat)
+);
+CREATE INDEX match_seats_player ON match_seats (player, match) WHERE player IS NOT NULL;
+CREATE TABLE match_moves (
+  match TEXT NOT NULL REFERENCES matches (id) ON DELETE CASCADE,
+  seq INTEGER NOT NULL,
+  seat INTEGER NOT NULL,
+  move TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (match, seq)
+);
+CREATE TABLE daily_attempts (
+  game TEXT NOT NULL, player TEXT NOT NULL, day TEXT NOT NULL,
+  used INTEGER NOT NULL, match TEXT NOT NULL,
+  PRIMARY KEY (game, player, day)
+);
+CREATE INDEX daily_attempts_player ON daily_attempts (player);
+CREATE TABLE daily_content (
+  game TEXT NOT NULL, day TEXT NOT NULL, content TEXT NOT NULL,
+  PRIMARY KEY (game, day)
+);
+CREATE TABLE match_secrets (name TEXT PRIMARY KEY, value TEXT NOT NULL);
+`;

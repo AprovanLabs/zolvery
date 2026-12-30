@@ -1,0 +1,207 @@
+// A real server with fixture games and players signed in through the fake issuer.
+import { readFileSync } from 'node:fs';
+import type { AddressInfo } from 'node:net';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { type PackedGame, packGame } from 'zolvery/compile';
+import type { GameDetail } from 'zolvery/platform';
+import { platformDay } from 'zolvery/runtime';
+import { auth, signIn } from '../apps/server/src/auth/testing';
+import boards from '../apps/server/src/boards';
+import { BOARDS } from '../apps/server/src/boards/service';
+import { createApp } from '../apps/server/src/core/app';
+import { builtCatalog } from '../apps/server/src/core/catalog';
+import { loadConfig } from '../apps/server/src/core/config';
+import { createRulesQueue } from '../apps/server/src/core/queue';
+import routes from '../apps/server/src/core/routes';
+import { openStore } from '../apps/server/src/core/store';
+import { spawnWorker } from '../apps/server/src/core/worker';
+import matches from '../apps/server/src/matches';
+import { MATCHES } from '../apps/server/src/matches/service';
+
+const DICE = `
+import { Board, Button, defineGame, Die, Grid, refuse, Seats } from 'zolvery';
+const roll = (r) => [r.die(), r.die(), r.die(), r.die(), r.die()];
+const sum = (d) => d.reduce((a, b) => a + b, 0);
+export const game = defineGame({
+  name: 'Lucky Five',
+  description: 'Roll five dice and bank the total.',
+  daily: { optional: true, content: ({ random }) => roll(random) },
+  setup: ({ content, random }) => ({ dice: content ?? roll(random), bank: 0, round: 0 }),
+  moves: {
+    roll(s, _, { random }) { s.dice = roll(random); s.round++; },
+    bank(s, _, { random }) { s.bank += sum(s.dice); s.dice = roll(random); s.round++; },
+  },
+  end: (s) => (s.round >= 3 ? { winners: [0], label: 'Banked ' + s.bank } : null),
+  boards: {
+    today: { title: 'Today', period: 'day', when: (_, f) => f.daily, score: (s) => s.bank },
+    best: { title: 'All time', score: (s) => s.bank },
+    total: { title: 'Total', period: 'week', keep: 'sum', when: (_, f) => !f.daily, score: (s) => s.bank },
+  },
+});
+export default function View({ state, move, myTurn }) {
+  return <Board width={440}>
+    <Seats scores={[state.bank]} />
+    <Grid columns={5} gap={10}>{state.dice.map((d, i) => <Die key={i} value={d} />)}</Grid>
+    {myTurn && <p>Round {state.round + 1} of 3</p>}
+    {myTurn && <Grid columns={2} gap={12}>
+      <Button onClick={() => move('roll')}>Roll again</Button>
+      <Button primary onClick={() => move('bank')}>Bank {sum(state.dice)}</Button>
+    </Grid>}
+  </Board>;
+}`;
+
+const POEM = `
+import { useState } from 'react';
+import { Board, Button, defineGame, Field, refuse } from 'zolvery';
+export const game = defineGame({
+  name: 'One Line',
+  daily: { content: 'authored' },
+  setup: ({ content }) => {
+    if (typeof content !== 'string') throw new Error('The prompt must be text');
+    return { prompt: content, line: '' };
+  },
+  moves: { enter(s, line) { if (typeof line !== 'string' || !line.trim()) refuse('Write a line'); s.line = line; } },
+  end: (s) => (s.line ? { winners: [0], label: 'Entered' } : null),
+  boards: { crowd: { title: 'Crowd favorite', period: 'day', entry: (s) => s.line,
+    votes: { range: [1, 5], perPlayer: 5, tally: 'average' } } },
+});
+export default function View({ state, move, myTurn }) {
+  const [line, set] = useState('');
+  return <Board width={440}>
+    <p>Prompt: {state.prompt}</p>
+    {myTurn ? <>
+      <Field label="Your line" value={line} onChange={set} />
+      <Button primary onClick={() => move('enter', line)}>Enter</Button>
+    </> : <p>{state.line}</p>}
+  </Board>;
+}`;
+
+export async function boardsServer() {
+  const dist = resolve('dist');
+  const spawn = () =>
+    spawnWorker(pathToFileURL(resolve(dist, 'worker.mjs')), resolve(dist, 'quickjs.wasm'));
+  const kit = JSON.parse(readFileSync(resolve(dist, 'kit.json'), 'utf8'));
+  const queue = createRulesQueue(spawn);
+  const packed = {
+    dice: await packGame({ 'game.tsx': DICE }, kit, queue),
+    poem: await packGame({ 'game.tsx': POEM }, kit, queue),
+  };
+  queue.close();
+  const byVersion = new Map<string, PackedGame>(Object.values(packed).map((g) => [g.version, g]));
+  const games = new Map<string, GameDetail>();
+  let n = 0;
+  /** A separate copy of a fixture, so tests don't share boards. */
+  const add = (kind: keyof typeof packed, name = packed[kind].manifest.name) => {
+    const slug = `${kind}-${++n}`;
+    const { version, manifest } = packed[kind];
+    games.set(slug, {
+      slug,
+      version,
+      manifest: { ...manifest, name },
+      author: 'Zolvery',
+      ownerId: null,
+      icon: null,
+      frame: `/f/${version}`,
+      rules: `/g/${version}/rules.js`,
+      guide: null,
+    });
+    return slug;
+  };
+
+  const built = await builtCatalog(resolve(dist, 'games'), null);
+  const config = loadConfig({ ZOLVERY_DEV: '1', DATA_DIR: 'test-results/boards' }, dist);
+  const made = await createApp(config, [routes, auth, matches, boards], {
+    store: openStore(':memory:'),
+    spawn,
+    catalog: {
+      list: async () => [...games.values()],
+      get: async (slug) => games.get(slug) ?? null,
+      rules: async (v) => byVersion.get(v)?.rules ?? built.rules(v),
+      frame: async (v) => byVersion.get(v)?.frame ?? built.frame(v),
+      icon: (v) => built.icon(v),
+    },
+  });
+  const { app, server, close } = made;
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+  const ranking = app.services.get(BOARDS);
+  const play = app.services.get(MATCHES);
+  const call = async (path: string, body?: unknown, headers: Record<string, string> = {}) => {
+    const res = await fetch(url + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, body: await res.json() };
+  };
+  type Who = Awaited<ReturnType<typeof signIn>>;
+  const people = new Map<string, Promise<Who>>();
+  const who = (name: string) => {
+    if (!people.has(name))
+      people.set(
+        name,
+        signIn({ ...made, url, call }, name.replace(/[^a-z0-9-]/g, '-'), {
+          name,
+          moderator: name === 'mod',
+        }),
+      );
+    return people.get(name)!;
+  };
+  /** Plays moves in the player's daily match. */
+  const moves = async (slug: string, name: string, list: unknown[]) => {
+    const { id: player } = await who(name);
+    const m =
+      play.current(slug, player, true) ??
+      (await play.create({
+        game: games.get(slug)!,
+        seats: [{ player, name }],
+        daily: true,
+        solo: true,
+      }));
+    for (const move of list) {
+      const r = await play.move(m.id, player, move);
+      if (!r.ok) throw new Error(r.reason);
+    }
+  };
+  return {
+    url,
+    moves,
+    add,
+    /** A separate copy of a first-party game. */
+    async real(from: string) {
+      const slug = `${from}-${++n}`;
+      games.set(slug, { ...(await built.get(from))!, slug });
+      return slug;
+    },
+
+    close,
+    async cookie(name: string) {
+      const [key, value] = (await who(name)).cookie.split('=');
+      return { name: key, value, url };
+    },
+    id: async (name: string) => (await who(name)).id,
+    async score(
+      slug: string,
+      board: string,
+      name: string,
+      value: number,
+      day = platformDay(),
+      ms = 1000,
+    ) {
+      const { id: player } = await who(name);
+      ranking.record({
+        game: slug,
+        match: 'seed',
+        manifest: games.get(slug)!.manifest,
+        day,
+        durationMs: ms,
+        entries: [{ board, seat: 0, kind: 'score', value, tiebreak: 0, player, name }],
+      });
+    },
+    content: (slug: string, content: string) =>
+      play.content.set(games.get(slug)!, platformDay(), content),
+    enter: (slug: string, name: string, line: string) => moves(slug, name, [['enter', line]]),
+  };
+}
