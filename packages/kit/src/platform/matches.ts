@@ -10,6 +10,8 @@ export interface LiveMatch {
   ranked: boolean;
   /** True in the day's shared match. */
   daily: boolean;
+  /** Present in a replay of a past daily match, which never counts. */
+  archived?: true;
   status: MatchStatus;
   observation: Observation;
   /** Present while the server is still playing out a long run of bot moves. */

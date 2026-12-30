@@ -16,6 +16,7 @@ import {
   ExecError,
   forfeit,
   isDaily,
+  isDay,
   type Json,
   type LoggedMove,
   lateMove,
@@ -41,13 +42,14 @@ import {
   type Settings,
   startOf,
   type Tape,
-  takesContent,
 } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { type App, PLAYERS, serviceKey } from '../core/app';
+import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { type Content, createContent } from './content';
+import { createDays, type DailyDays } from './days';
 import { namer, serializer } from './shared';
 
 const MINUTE = 60_000;
@@ -103,6 +105,12 @@ export interface NewMatch {
   casual?: boolean;
   /** Whether a player's device may run a casual match. Defaults to true. */
   direct?: boolean;
+  /**
+   * Replays this past day's daily match. The rules see that day's seed and
+   * content; the match is never ranked and stays out of history and stats.
+   * Callers decide who may replay which day.
+   */
+  archive?: string;
 }
 
 /** Server-side view of a match. `match` holds secrets; send clients `observe()`. */
@@ -119,6 +127,8 @@ export interface MatchRecord {
   solo: boolean;
   daily: boolean;
   casual: boolean;
+  /** True in a replay of a past daily match, stored as casual and daily. */
+  archived: boolean;
   /** True when a player's device may run this casual match. */
   direct: boolean;
   /** True while the server still owes this match bot moves. */
@@ -249,6 +259,21 @@ export interface Matches {
   /** The same counts for each day from `day` on. */
   daily(game: string, day: string): { day: string; started: number; finished: number }[];
   content: Content;
+  /** What each day's daily match is made of, from every source of content. */
+  days: DailyDays;
+  /** The latest day whose daily matches can no longer finish, so it may be replayed. */
+  settled(): string;
+  /** The first day anyone started a daily match of the game. */
+  firstDaily(game: string): string | null;
+  /** The player's latest replay of `day`, or their latest unfinished replay of any day. */
+  archived(game: string, player: string, day?: string): MatchRecord | null;
+  /** The player's finished daily matches and latest replays from `from` through `to`. */
+  pastDays(
+    game: string,
+    player: string,
+    from: string,
+    to: string,
+  ): { day: string; archived: boolean; status: MatchStatus; result: Result | null }[];
   /**
    * Removes a player's history and attempts. Runs when an account is deleted.
    * Returns a function that tells watchers of matches it closed.
@@ -269,6 +294,10 @@ export class MatchFault extends HttpError {
 
 /** Least that one kept match counts against `keptChars`. */
 const KEPT_FLOOR = 2048;
+
+/** Marks replays of past daily matches. Other casual matches are never daily. */
+const ARCHIVED = '(m.casual = 1 AND m.daily = 1)';
+const MINE = 'FROM match_seats s JOIN matches m ON m.id = s.match WHERE s.player = ?';
 
 const parse = <T>(s: string | null): T | null => (s === null ? null : JSON.parse(s));
 
@@ -378,6 +407,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   }
 
   const content = createContent(app, rulesFor, now);
+  const days = createDays(store, content);
 
   const framePath = (url: string) => new URL(url, 'http://x').pathname;
   const expiry = (daily: boolean, day: string) =>
@@ -403,6 +433,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       solo: !!row.solo,
       casual: !!row.casual,
       direct: !!row.casual && !!row.direct,
+      archived: !!row.casual && !!row.daily,
       botting: row.botting !== null && row.status === 'open' && !expired,
       daily: !!row.daily,
       seats: store.all<any>(
@@ -507,7 +538,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         JSON.stringify(m),
         m.seq,
         t,
-        expiry(r.daily, r.day),
+        expiry(r.daily && !r.archived, r.day),
         m.result ? 'finished' : 'open',
         m.result ? JSON.stringify(m.result) : null,
         m.result ? t : null,
@@ -787,6 +818,22 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     retries.add(t);
   }
 
+  /** Keeps one replay per day and bounds how many one player keeps. */
+  function makeRoom(game: string, player: string, day: string) {
+    store.run(
+      `DELETE FROM matches WHERE id IN (SELECT m.id ${MINE} AND m.game = ? AND m.day = ? AND ${ARCHIVED})`,
+      player,
+      game,
+      day,
+    );
+    store.run(
+      `DELETE FROM matches WHERE id IN (SELECT m.id ${MINE} AND ${ARCHIVED}
+       ORDER BY m.touched DESC, m.rowid DESC LIMIT -1 OFFSET ?)`,
+      player,
+      BUDGET.archive.keptPerPlayer - 1,
+    );
+  }
+
   return {
     async create({
       game,
@@ -798,9 +845,23 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       solo = false,
       casual = false,
       direct = true,
+      archive,
     }) {
       const { manifest, slug, version } = game;
-      if (casual) {
+      const archived = archive !== undefined;
+      if (archived) {
+        if (!isDay(archive) || archive >= platformDay(now()))
+          throw new HttpError(400, 'Only past days can be replayed');
+        if (!manifest.daily) throw new HttpError(400, 'This is not a daily game');
+        if (seats.filter((s) => s.player).length !== 1)
+          throw new HttpError(400, 'Replays are for one player');
+        ranked = false;
+        want = true;
+        solo = true;
+        casual = true;
+        direct = false;
+        settings = {};
+      } else if (casual) {
         ranked = false;
         want = false;
       }
@@ -823,7 +884,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if ((mode === 'replay') !== !!manifest.realtime)
         throw new HttpError(400, 'Wrong mode for this game');
 
-      const day = platformDay(now());
+      const day = archive ?? platformDay(now());
       let shared: boolean;
       try {
         shared = isDaily(manifest, {
@@ -836,17 +897,22 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if (manifest.daily && !shared && !manifest.daily.optional)
         throw new HttpError(400, 'This game has only a daily match');
       const daily = shared ? manifest.daily : null;
-      if (daily && !ranked) throw new HttpError(400, 'Daily matches are always ranked');
-      if (daily)
+      const limited = archived ? null : daily;
+      if (limited && !ranked) throw new HttpError(400, 'Daily matches are always ranked');
+      if (limited)
         for (const p of people)
-          if ((attempts(slug, p, day)?.used ?? 0) >= daily.attempts)
+          if ((attempts(slug, p, day)?.used ?? 0) >= limited.attempts)
             throw new HttpError(409, "You've used today's attempts");
 
       let extra: Json | undefined;
       if (daily) {
-        extra = takesContent(manifest) ? (content.get(slug, day) ?? undefined) : undefined;
-        if (extra === undefined && !daily.generated)
-          throw new HttpError(404, "There's nothing to play today");
+        const found = await days.find(game, day);
+        if (!found)
+          throw new HttpError(
+            404,
+            archived ? "There's nothing to play for that day" : "There's nothing to play today",
+          );
+        extra = found.content;
       }
       const seen = resets;
       const rules = await rulesFor(version);
@@ -879,7 +945,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       const made = store.tx(() => {
         const players = app.services.get(PLAYERS);
         if (people.some((p) => !players.get(p))) throw new HttpError(404, 'That player is gone');
-        if (daily) for (const p of people) spend(slug, p, day, daily.attempts, id);
+        if (limited) for (const p of people) spend(slug, p, day, limited.attempts, id);
+        if (archived) makeRoom(slug, people[0], day);
         store.run(
           'INSERT OR IGNORE INTO match_versions VALUES (?, ?, ?)',
           version,
@@ -901,7 +968,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           JSON.stringify(match),
           t,
           t,
-          expiry(shared, day),
+          expiry(shared && !archived, day),
           casual ? 1 : 0,
           casual && direct ? 1 : 0,
         );
@@ -961,7 +1028,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       const d = daily === undefined ? null : Number(daily);
       const row = store.get<{ id: string }>(
         `SELECT m.id FROM match_seats s JOIN matches m ON m.id = s.match
-         WHERE s.player = ? AND m.game = ? AND m.solo = 1 AND (? IS NULL OR m.daily = ?) AND m.status = 'open' AND m.expires > ?
+         WHERE s.player = ? AND m.game = ? AND m.solo = 1 AND m.casual = 0 AND (? IS NULL OR m.daily = ?) AND m.status = 'open' AND m.expires > ?
          ORDER BY m.started DESC LIMIT 1`,
         player,
         game,
@@ -980,6 +1047,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         frame: r.frame,
         ranked: r.ranked,
         daily: r.daily,
+        ...(r.archived && { archived: true as const }),
         status: r.status,
         observation: await this.observe(r, player),
         ...(r.botting && { botting: true as const }),
@@ -1209,7 +1277,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         day,
         attempts: daily.attempts,
         used: a?.used ?? 0,
-        available: daily.generated || content.get(game.slug, day) !== null,
+        available: days.has(game, day),
         match: r && { id: r.id, status: r.status, result: r.result },
         endsAt: periodEnd('day', t)!,
       };
@@ -1278,7 +1346,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         `SELECT count(DISTINCT m.id) AS started,
            count(DISTINCT CASE WHEN m.status = 'finished' THEN m.id END) AS finished,
            count(DISTINCT s.player) AS players
-         FROM matches m JOIN match_seats s ON s.match = m.id WHERE m.game = ? AND m.started >= ?`,
+         FROM matches m JOIN match_seats s ON s.match = m.id WHERE m.game = ? AND m.started >= ? AND NOT ${ARCHIVED}`,
         game,
         since,
       )!,
@@ -1286,12 +1354,53 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     daily: (game, day) =>
       store.all(
         `SELECT day, count(*) AS started, sum(status = 'finished') AS finished
-         FROM matches WHERE game = ? AND day >= ? GROUP BY day`,
+         FROM matches m WHERE game = ? AND day >= ? AND NOT ${ARCHIVED} GROUP BY day`,
         game,
         day,
       ),
 
     content,
+    days,
+
+    settled: () => platformDay(now() - L.graceMs - DAY),
+
+    firstDaily: (game) =>
+      store.get<{ day: string | null }>(
+        'SELECT min(day) AS day FROM matches WHERE game = ? AND daily = 1 AND casual = 0',
+        game,
+      )?.day ?? null,
+
+    archived(game, player, day) {
+      const row = store.get<{ id: string }>(
+        day === undefined
+          ? `SELECT m.id ${MINE} AND m.game = ? AND ${ARCHIVED} AND m.status = 'open' AND m.expires > ?
+             ORDER BY m.touched DESC LIMIT 1`
+          : `SELECT m.id ${MINE} AND m.game = ? AND ${ARCHIVED} AND m.day = ?
+             ORDER BY m.started DESC, m.rowid DESC LIMIT 1`,
+        player,
+        game,
+        day ?? now(),
+      );
+      return row ? get(row.id) : null;
+    },
+
+    pastDays: (game, player, from, to) =>
+      store
+        .all<any>(
+          `SELECT m.day, m.casual, m.status, m.result, m.expires ${MINE} AND m.game = ?
+           AND m.daily = 1 AND m.day BETWEEN ? AND ? AND (m.casual = 1 OR m.status = 'finished')
+           ORDER BY m.started, m.rowid`,
+          player,
+          game,
+          from,
+          to,
+        )
+        .map((r) => ({
+          day: r.day,
+          archived: !!r.casual,
+          status: r.status === 'open' && r.expires <= now() ? 'closed' : r.status,
+          result: parse<Result>(r.result),
+        })),
 
     forget(player) {
       const mine = 'SELECT match FROM match_seats WHERE player = ?';

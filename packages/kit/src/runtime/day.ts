@@ -51,3 +51,11 @@ export function periodEnd(period: Period, now: number = Date.now()): number | nu
   const [y, m] = day.split('-').map(Number);
   return Date.UTC(y, m, 1) - OFFSET;
 }
+
+/** The day `by` days after `day`, or before it when negative. */
+export const addDays = (day: string, by: number): string =>
+  iso(Date.parse(`${day}T00:00:00Z`) + by * DAY);
+
+/** Whole days from `from` to `to`. */
+export const daysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
