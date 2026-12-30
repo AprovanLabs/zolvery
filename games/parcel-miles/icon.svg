@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Parcel Miles</title>
+  <path d="M22 112h40M34 152h28M50 192h12" fill="none"/>
+  <path d="M92 88l70-36 70 36v96l-70 36-70-36z" fill="#ff9a62"/>
+  <path d="M92 88l70 36 70-36M162 124v96" fill="none"/>
+  <path d="M127 70l70 36v36" fill="none" stroke-width="11"/>
+</svg>
