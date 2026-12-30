@@ -4,12 +4,12 @@ import { type Actor, can, type GameDetail } from 'zolvery/platform';
 import { useLoad } from '../app/api';
 import type { GameSlot } from '../app/features';
 import { ago } from '../app/format';
+import { recall, remember } from '../app/memory';
 import { Slot } from '../app/registry';
 import { navigate } from '../app/router';
 import type { HostSource, LobbySource, Unfinished } from '../app/sources';
 import { Button, Cards, GameIcon, Section, SwitchRow } from '../app/ui';
 import { LOCAL } from './local';
-import { recall, remember } from './memory';
 import {
   type Choices,
   choicesFor,

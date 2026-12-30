@@ -3,6 +3,7 @@ import { type GameSummary, isPublic, LENGTHS, TAGS } from 'zolvery/platform';
 import { apiOrStored, useLoad, useSession } from '../app/api';
 import { defineFeature } from '../app/features';
 import { plural } from '../app/format';
+import { recentGames } from '../app/memory';
 import { Slot, sources } from '../app/registry';
 import { Link, navigate, useSearch } from '../app/router';
 import {
@@ -27,7 +28,6 @@ import { fold } from '../discovery/model';
 import { GameRows } from '../discovery/rows';
 import { useTaste } from '../discovery/taste';
 import { DayLeft } from '../play/layout';
-import { recentGames } from '../play/memory';
 import { playPath } from '../play/model';
 import {
   active,

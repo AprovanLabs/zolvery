@@ -14,10 +14,10 @@ import { date, NameForm } from '../account/parts';
 import { ApiFailure, api, useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
 import { useObservation } from '../app/GameFrame';
+import { recall, remember } from '../app/memory';
 import { Link } from '../app/router';
 import { Avatar, Button, Dialog, Icon, Menu } from '../app/ui';
 import { liveOf } from '../boards/live';
-import { recall, remember } from '../play/memory';
 import { TermsOnPress } from '../terms';
 import './guest.css';
 

@@ -42,4 +42,6 @@ Once a day each player may play one solo match with the day's dice. Everyone get
 
 The Best score board keeps each player's highest total from any ranked match.
 
+Turn on Auto-roll to have the first roll of each turn made for you.
+
 On a keyboard, R rolls and 1 to 5 keep or release a die.

@@ -823,7 +823,6 @@ button.z-score > b {
 }
 
 /* Motion. Add a class to any element, and change its `key` to play it again. */
-.z-board[data-accent] .z-cell > :is(.z-token, .z-figure),
 .z-appear {
   animation: z-land calc(var(--z-speed) * 2.5) var(--z-spring) backwards;
 }

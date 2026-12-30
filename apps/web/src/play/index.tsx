@@ -6,6 +6,7 @@ import { ONLINE_ONLY } from '../../pwa/shared';
 import { ApiFailure, apiOrStored, unreachable, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Mode } from '../app/features';
 import { FRAME_LOST } from '../app/frames';
+import { played, recall } from '../app/memory';
 import { filled, Slot, sources, watchers } from '../app/registry';
 import { navigate, type Params, useSearch } from '../app/router';
 import { type HostSource, type Opened, Unavailable } from '../app/sources';
@@ -22,7 +23,6 @@ import {
 } from './entry';
 import { About, BACK, GameLayout } from './layout';
 import { drop, LOCAL, localSource } from './local';
-import { played, recall } from './memory';
 import { type Choices, choicesFor, localBlock, playPath, SETUP, setupFor } from './model';
 import { hasChoices } from './setup';
 import { Stage } from './stage';

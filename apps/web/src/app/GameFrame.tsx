@@ -7,9 +7,13 @@ import {
   debugBridge,
   type LogLine,
   type MatchHost,
+  preferBridge,
+  preferencesOf,
+  withPreferences,
 } from 'zolvery/runtime';
 import { useSession } from './api';
 import { cacheFailure, FRAME_LOST, frameCache } from './frames';
+import { recall, remember } from './memory';
 
 export const useObservation = (host: MatchHost) => useSyncExternalStore(host.subscribe, host.get);
 
@@ -47,7 +51,12 @@ export function GameFrame({
   useEffect(() => {
     let live = true;
     setReady(false);
-    const inputs = () => host.get() as unknown as Record<string, unknown>;
+    const inputs = () =>
+      withPreferences(
+        host.get() as unknown as Record<string, unknown>,
+        preferencesOf(recall('prefer')),
+      );
+    const bridge = preferBridge(bridgeFor(host), (p) => remember('prefer', p));
     // Online play loads frames directly, which takes keyboard focus in every browser.
     const cache = away.current && !debug && !src.includes('?') ? frameCache(frameOrigin) : null;
     let frame: Frame;
@@ -63,9 +72,7 @@ export function GameFrame({
           debug ? [BRIDGE_NAMESPACE, DEBUG_NAMESPACE] : [BRIDGE_NAMESPACE],
         ),
         inputs: inputs(),
-        call: debug
-          ? debugBridge(bridgeFor(host), (lines) => live && log.current?.(lines))
-          : bridgeFor(host),
+        call: debug ? debugBridge(bridge, (lines) => live && log.current?.(lines)) : bridge,
         onResize: (h) => {
           made.iframe.style.height = `${h}px`;
         },

@@ -1,10 +1,13 @@
-import { type KeyboardEvent, type ReactNode, useId } from 'react';
+import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import type { Seat } from '../api';
 import { useMatch } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
+import { bump, cheer, pending, still, useChange } from './motion';
 import type { Accent } from './pieces';
 
+export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from './autoplay';
 export { Button, Die, seatColor } from './base';
+export { useBoardMotion } from './board';
 export * from './cards';
 export * from './dice';
 export * from './figure';
@@ -40,6 +43,7 @@ export function Board({
 /**
  * Every seat, with the active one filled. `scores` may hold any short mark.
  * `notes` adds a line under each score. `compact` keeps every seat on one row.
+ * Turns, changed scores, and winners are animated.
  */
 export function Seats({
   scores,
@@ -57,8 +61,31 @@ export function Seats({
 }) {
   const { seats, turn, result } = useMatch();
   const active = shown ?? (result ? result.winners : turn);
+  const ref = useRef<HTMLUListElement>(null);
+  const seatAt = (s: Seat) => ref.current?.children[seats.findIndex((x) => x.seat === s)];
+  useChange(active.join(), (was) => {
+    if (result) return;
+    const before = was.split(',');
+    for (const s of active) if (!before.includes(String(s))) bump(seatAt(s), 0, 1.04);
+  });
+  useChange(!!result, (_, wait) => {
+    if (result && result.winners.length < seats.length)
+      for (const s of result.winners) cheer(seatAt(s), wait + 80, 6);
+  });
+  const scored = useRef<string[] | null>(null);
+  useLayoutEffect(() => {
+    const marks = [...(ref.current?.children ?? [])].map((li) => li.querySelector('.z-seat-score'));
+    const now = marks.map((m) => m?.textContent ?? '');
+    const was = scored.current;
+    scored.current = now;
+    if (!was || still()) return;
+    marks.forEach((m, i) => {
+      if (m && was[i] && now[i] !== was[i]) queueMicrotask(() => bump(m, pending(), 1.2));
+    });
+  });
   return (
     <ul
+      ref={ref}
       className="z-seats"
       aria-label={label}
       data-compact={compact || notes ? true : undefined}

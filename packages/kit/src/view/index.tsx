@@ -5,9 +5,18 @@ import { RunContext, RunStatus } from '../realtime';
 import { fixedMath } from '../realtime/math';
 import { createRun, sendSample } from '../realtime/run';
 import { BRIDGE_MOVE, BRIDGE_NAMESPACE, encodeMove } from '../runtime/bridge';
+import { PREFER, type Preferences } from '../runtime/prefer';
 import { MatchContext } from './context';
+import { receive } from './prefer';
 
 type Tools = Record<string, Record<string, (args: object) => Promise<unknown>>>;
+
+const keep = (p: Preferences) => {
+  const tools = (globalThis as { tools?: Tools }).tools;
+  try {
+    tools![BRIDGE_NAMESPACE][PREFER](p).catch(() => undefined);
+  } catch {}
+};
 
 /** The `Math` real-time games run with. */
 export { fixedMath };
@@ -21,7 +30,10 @@ export function withMatch(View: ComponentType<any>, game?: Game) {
     }, []);
     return null;
   }
-  function MatchView(props: Observation) {
+  function MatchView(given: Observation & { [PREFER]?: Preferences }) {
+    const { [PREFER]: preferred, ...rest } = given;
+    const props = rest as Observation;
+    receive(preferred, keep);
     const [run] = useState(() => (game?.realtime ? createRun(game, props) : null));
     const move = useCallback(async (name: string, args?: unknown): Promise<Outcome> => {
       const tools = (globalThis as { tools?: Tools }).tools;

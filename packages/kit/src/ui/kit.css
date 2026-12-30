@@ -1253,8 +1253,8 @@ button.z-cell[aria-disabled] {
   color: var(--z-ink);
   font-weight: 700;
   line-height: 1.35;
-  animation: z-pop calc(var(--z-speed) * 2) ease-out;
 }
+/* Older games still use this. */
 @keyframes z-pop {
   from {
     scale: 0.92;
@@ -1322,6 +1322,10 @@ button.z-cell[aria-disabled] {
 .z-die[data-pyramid] [data-tip] {
   fill: var(--z-ink);
 }
+.z-die[data-pyramid]:not([data-flash]) [data-off],
+.z-die[data-flash="0"] [data-tip] {
+  display: none;
+}
 
 .z-dice {
   --z-die-size: 48px;
@@ -1341,10 +1345,6 @@ button.z-cell[aria-disabled] {
 }
 .z-dice-row > span {
   display: block;
-}
-.z-dice-row[data-thrown] > span {
-  animation: z-tumble calc(var(--z-speed) * 3) cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
-  animation-delay: calc(var(--i) * var(--z-speed) * 0.4);
 }
 .z-dice-row[data-faded] {
   opacity: 0.35;
@@ -1375,9 +1375,101 @@ button.z-cell[aria-disabled] {
   background: var(--z-seat, var(--z-paper));
   font: 800 22px / 1 var(--z-display);
 }
-@keyframes z-tumble {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) rotate(-40deg) scale(0.8);
+.z-dice[data-auto] {
+  row-gap: 6px;
+}
+.z-dice-tray {
+  display: contents;
+}
+.z-dice[data-hand] .z-dice-tray {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+}
+.z-dice[data-hand] .z-dice-tray > * {
+  grid-area: 1 / 1;
+}
+.z-dice[data-hand] .z-dice-tray:has(.z-button) .z-dice-row {
+  visibility: hidden;
+}
+.z-dice[data-hand] .z-button {
+  position: relative;
+  min-width: 120px;
+}
+.z-dice-foot {
+  flex: 0 0 100%;
+  display: flex;
+  justify-content: center;
+}
+.z-dice-foot:empty {
+  display: none;
+}
+
+/* A quiet switch for automatic steps */
+.z-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--z-muted);
+  font: 600 13px / 1.2 var(--z-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.z-auto i {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  transition: background var(--z-speed);
+}
+.z-auto i::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: translate var(--z-speed);
+}
+.z-auto[aria-checked="true"] i {
+  background: currentColor;
+}
+.z-auto[aria-checked="true"] i::after {
+  translate: 12px 0;
+  background: var(--z-paper);
+}
+@media (hover: hover) {
+  .z-auto:hover {
+    color: var(--z-ink);
   }
+}
+
+/* Pieces moving across a board */
+[data-moving] {
+  position: relative;
+}
+:is(.z-cell, [data-place]):has([data-flying]) {
+  z-index: 3;
+}
+:is(.z-cell, [data-place]) [data-flying] {
+  pointer-events: none;
+}
+.z-ghosts {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.z-ghosts.z-ghosts > [data-copy]::before,
+.z-ghosts.z-ghosts > [data-copy]::after {
+  content: none;
 }

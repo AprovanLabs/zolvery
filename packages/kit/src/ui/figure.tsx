@@ -263,6 +263,7 @@ export function Figure({
   return (
     <svg
       className={cx('z-figure', className)}
+      data-name={name}
       viewBox="0 0 48 48"
       role={label ? 'img' : undefined}
       aria-label={label}

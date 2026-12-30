@@ -75,7 +75,6 @@
 }
 .m-store b {
   font-size: clamp(20px, 6vw, 28px);
-  animation: m-pop calc(var(--z-speed) * 2.5) ease-out;
 }
 .m-pit:not([data-live]) b {
   color: var(--z-muted);
@@ -129,12 +128,6 @@
 }
 .m-pit[data-mark] b {
   color: var(--z-ink);
-}
-
-@keyframes m-pop {
-  from {
-    transform: scale(1.35);
-  }
 }
 
 @media (max-width: 420px) {

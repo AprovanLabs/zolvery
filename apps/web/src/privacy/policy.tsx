@@ -1,7 +1,7 @@
 // What the privacy, terms, and account pages share.
 import type { PrivacyContact } from 'zolvery/platform';
 import { api, useLoad } from '../app/api';
-import { recall, remember } from '../play/memory';
+import { recall, remember } from '../app/memory';
 import './privacy.css';
 
 type Contact = PrivacyContact['contact'];

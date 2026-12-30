@@ -59,9 +59,6 @@
 .c-table .z-cell.c-last[data-dark]:not([data-selected], [data-tone]) {
   background: #9fb5ee;
 }
-.c-table .z-cell:has([data-slide]) {
-  z-index: 1;
-}
 .c-man {
   display: block;
   width: 88%;
@@ -70,14 +67,6 @@
 }
 .z-cell[data-selected] .c-man {
   transform: translateY(-6%) scale(1.08);
-}
-.c-man[data-slide] {
-  animation: c-slide calc(var(--z-speed) * 1.6) ease-out;
-}
-@keyframes c-slide {
-  from {
-    transform: translate(calc(var(--dx) * var(--z-c)), calc(var(--dy) * var(--z-c)));
-  }
 }
 
 .c-promote {

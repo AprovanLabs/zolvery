@@ -251,7 +251,7 @@
   border-width: var(--z-line-thin);
   border-radius: 10px;
 }
-.c-news {
+.z-card.c-news {
   animation: c-in calc(var(--z-speed) * 2) ease-out backwards;
 }
 @keyframes c-in {

@@ -209,6 +209,7 @@ export default function View({ state, seats, result, move }: ViewProps<typeof ga
         label="Hnefatafl board"
         maxCell={44}
         onCell={sel.pick}
+        paths={last ? [[last.from, last.to]] : []}
         onKey={(k) => {
           if (k === 'Escape' && sel.from !== null) {
             sel.clear();
@@ -237,6 +238,7 @@ export default function View({ state, seats, result, move }: ViewProps<typeof ga
             ...pick,
             mark: strike ? 'ring' : pick.mark,
             tone,
+            won: tone === 'good',
             label: words.filter(Boolean).join(', '),
             className: special ? 'v-special' : undefined,
             content: p ? (

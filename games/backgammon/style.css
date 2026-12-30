@@ -180,6 +180,9 @@
   gap: 12px;
   width: 100%;
 }
+.b-foot .z-auto {
+  margin-top: -4px;
+}
 .b-foot .z-dice {
   --z-die-size: 44px;
 }

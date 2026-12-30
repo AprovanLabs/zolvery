@@ -16,6 +16,7 @@ import { useAction } from '../app/actions';
 import { ApiFailure, api, explain, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
 import { names, plural } from '../app/format';
+import { played, remember } from '../app/memory';
 import { Slot, watchers } from '../app/registry';
 import { navigate, type Params } from '../app/router';
 import {
@@ -40,7 +41,6 @@ import {
 import { type LiveHost, liveHost } from '../boards/live';
 import { GuestJoin, joinsAsGuest } from '../guest';
 import { About, BACK, GameLayout } from '../play/layout';
-import { played, remember } from '../play/memory';
 import { LEVELS, playPath } from '../play/model';
 import { SettingsForm } from '../play/setup';
 import { Stage } from '../play/stage';

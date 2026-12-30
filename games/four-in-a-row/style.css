@@ -53,7 +53,6 @@
 }
 .f-fall .z-token {
   --z-t: calc(var(--z-c) * 0.82);
-  animation: f-drop calc(var(--z-speed) * (1.2 + var(--f-rows) * 0.35)) cubic-bezier(0.4, 0, 1, 1);
 }
 .f-last {
   box-shadow: 0 0 0 max(3px, calc(var(--z-c) * 0.08)) var(--z-hold);
@@ -65,11 +64,6 @@
 }
 .f-dim {
   opacity: 0.3;
-}
-@keyframes f-drop {
-  from {
-    transform: translateY(calc(var(--f-rows) * var(--z-c) * -1));
-  }
 }
 .f-hint {
   min-height: 22px;

@@ -82,11 +82,12 @@ export default function View({ state, seats, result, move }: ViewProps<typeof ga
       label: `${where}, ${what}`,
       disabled: !active || floor[col] < 0,
       className: `f-c${col} ${i === floor[col] ? 'f-floor' : ''}`,
+      won: hit,
       content:
         v === EMPTY ? (
           <span className="f-hole" />
         ) : (
-          <span className={`f-fall ${kind}`} style={{ '--f-rows': G.row(i) + 1 } as CSSProperties}>
+          <span className={`f-fall ${kind}`}>
             <Disc seat={v} />
           </span>
         ),
@@ -110,6 +111,7 @@ export default function View({ state, seats, result, move }: ViewProps<typeof ga
         className="f-grid"
         style={{ '--f-next': seatColor(turn) } as CSSProperties}
         cell={cell}
+        motion="drop"
         onCell={(i) => drop(G.col(i))}
       />
       {hint && (

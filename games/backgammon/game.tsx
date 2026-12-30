@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import {
+  AutoSwitch,
   Board,
   Button,
   type Cell,
@@ -13,6 +14,7 @@ import {
   useKeys,
   useMove,
   usePassed,
+  useRoll,
   useSend,
   useTable,
   type ViewProps,
@@ -142,6 +144,17 @@ function Stack({ seat, n }: { seat: number; n: number }) {
   );
 }
 
+/** Joins hops of one checker into a single path. */
+function pathsOf(hops: Hop[], at: (p: number) => number) {
+  const paths: number[][] = [];
+  for (const [f, t] of hops) {
+    const on = paths.find((p) => p[p.length - 1] === f && f !== OFF);
+    if (on) on.push(t);
+    else paths.push([f, t]);
+  }
+  return paths.map((p) => p.map(at));
+}
+
 const checkers = (n: number) => `${n} checker${n === 1 ? '' : 's'}`;
 
 function result(won: Won, name: string) {
@@ -149,10 +162,14 @@ function result(won: Won, name: string) {
   return `${name} won ${KINDS[won.kind] ? `a ${KINDS[won.kind].toLowerCase()} for ` : ''}${pts}.`;
 }
 
-export default function View({ state, move }: ViewProps<typeof game>) {
-  const s: State = state;
+export default function View({ state, move, result: ended }: ViewProps<typeof game>) {
   const table = useTable();
   const send = useSend();
+  const thrower = useRoll(state as State, () => send(() => move('roll')), {
+    manual: mayDouble(state),
+    instant: !!state.first,
+  });
+  const s = thrower.race;
   const passed = usePassed(s.passed);
   const [draft, setDraft] = useDraft(NONE);
   const mover = s.turn;
@@ -196,8 +213,7 @@ export default function View({ state, move }: ViewProps<typeof game>) {
     if (e.repeat) return false;
     const k = key.length === 1 ? key.toLowerCase() : key;
     if (k === 'u' && draft.length) undo();
-    else if (k === 'r' && table.active && !s.dice.length && !s.cube.offered)
-      send(() => move('roll'));
+    else if (k === 'r' && thrower.roll) thrower.roll();
     else if (k === 'Escape') sel.clear();
     else return false;
     return true;
@@ -210,6 +226,16 @@ export default function View({ state, move }: ViewProps<typeof game>) {
       touched.add(place(s.last.seat, t));
     }
 
+  const spot = (seat: number, p: number) => {
+    const q = place(seat, p);
+    return q === 26 ? COLS + 6 : q === -1 ? 13 : cellOf(q);
+  };
+  const paths = draft.length
+    ? pathsOf(draft[draft.length - 1], (p) => spot(mover, p))
+    : s.last
+      ? pathsOf(s.last.hops, (p) => spot(s.last!.seat, p))
+      : [];
+
   const cell = (i: number): Cell => {
     const p = pointAt(i);
     const pick = sel.cell(p);
@@ -220,6 +246,9 @@ export default function View({ state, move }: ViewProps<typeof game>) {
       const n = sides[seat][bar ? BAR : OFF];
       return {
         ...pick,
+        piece: seat,
+        count: n,
+        won: !bar && n === CHECKERS && !!ended?.winners.includes(seat),
         className: `${half} ${bar ? 'b-bar' : 'b-tray'}${bar && !pick.disabled ? ' b-can' : ''}`,
         label: bar
           ? `Bar, ${table.whose(seat)} ${checkers(n)}`
@@ -229,7 +258,7 @@ export default function View({ state, move }: ViewProps<typeof game>) {
         ) : (
           <span className="b-off">
             {Array.from({ length: n }, (_, k) => (
-              <i key={k} data-seat={seat} />
+              <i key={k} data-seat={seat} data-piece={seat} />
             ))}
           </span>
         ),
@@ -241,6 +270,8 @@ export default function View({ state, move }: ViewProps<typeof game>) {
     const num = table.shared && mover !== bottom ? 25 - p : p;
     return {
       ...pick,
+      piece: holder,
+      count: n,
       mark: hit ? 'ring' : pick.mark,
       className: `${half} b-point${touched.has(p) ? ' b-was' : ''}${!pick.disabled && !pick.mark ? ' b-can' : ''}`,
       label: `Point ${num}, ${n ? `${table.whose(holder)} ${checkers(n)}` : 'empty'}${hit ? ', hit here' : pick.mark ? ', move here' : ''}`,
@@ -285,9 +316,11 @@ export default function View({ state, move }: ViewProps<typeof game>) {
       : `${table.say(mover, 'offer', 'offers')} a double to ${cube.value * 2}…`;
   else if (!table.active)
     hint = s.won ? result(s.won, table.name(s.won.seat)) : passed || table.waiting;
-  else if (!s.dice.length)
-    hint = `${passed || table.turnOf(mover)} Roll${canDouble ? ' or double' : ' the dice'}.`;
-  else if (done) hint = 'Ready to end your turn?';
+  else if (!s.dice.length) {
+    const hit = s.last?.hit && s.last.seat !== mover && `${table.name(s.last.seat)} hit a checker.`;
+    const lead = passed || (hit ? `${hit} ${table.turnOf(mover)}` : table.turnOf(mover));
+    hint = thrower.roll ? `${lead} Roll${canDouble ? ' or double' : ' the dice'}.` : lead;
+  } else if (done) hint = 'Ready to end your turn?';
   else if (sel.from !== null) hint = 'Pick where it goes.';
   else if (draft.length) hint = 'Move another checker.';
   else if (pos[BAR] > 0) hint = `${passed ? `${passed} ` : ''}Bring your checker in from the bar.`;
@@ -338,6 +371,7 @@ export default function View({ state, move }: ViewProps<typeof game>) {
         aspect={0.2}
         maxCell={40}
         cell={cell}
+        paths={paths}
         onCell={(i) => sel.pick(pointAt(i))}
       />
       <div className="b-foot">
@@ -350,14 +384,14 @@ export default function View({ state, move }: ViewProps<typeof game>) {
                 Take at {cube.value * 2}
               </Button>
             </>
-          ) : table.active && !s.dice.length ? (
+          ) : thrower.roll ? (
             <>
               {canDouble && (
                 <Button onClick={() => send(() => move('double'))}>
                   Double to {cube.value * 2}
                 </Button>
               )}
-              <Button primary onClick={() => send(() => move('roll'))}>
+              <Button primary onClick={thrower.roll}>
                 Roll
               </Button>
             </>
@@ -372,6 +406,7 @@ export default function View({ state, move }: ViewProps<typeof game>) {
             </>
           )}
         </Controls>
+        <AutoSwitch auto />
       </div>
     </Board>
   );

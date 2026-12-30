@@ -16,6 +16,7 @@ import {
   sumDice,
   Token,
   usePassed,
+  useRoll,
   useSend,
   useTable,
   type ViewProps,
@@ -120,10 +121,12 @@ const Piece = ({ seat, count }: { seat: number; count?: number }) => (
 );
 
 export default function View({ state, move, result }: ViewProps<typeof game>) {
-  const { sides, turn, dice, last } = state;
+  const { sides, last } = state;
   const table = useTable();
   const send = useSend();
-  const passed = usePassed(state.passed, sumDice);
+  const thrower = useRoll(state, () => send(() => move('roll')));
+  const { turn, dice } = thrower.race;
+  const passed = usePassed(thrower.race.passed, sumDice);
   const roll = sumDice(dice);
   const bottom = table.bottom;
 
@@ -140,6 +143,12 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
   for (let seat = 0; seat < 2; seat++)
     for (let at = START; at <= HOME; at++)
       spots[cellFor(seat, at)] = { seat: isShared(at) ? turn : seat, at };
+
+  const paths: number[][] = [];
+  if (last)
+    paths.push(
+      Array.from({ length: last.to - last.from + 1 }, (_, k) => cellFor(last.seat, last.from + k)),
+    );
 
   const open = table.active ? choices(sides, turn, roll) : [];
   const source = new Map<number, number>();
@@ -160,6 +169,8 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
       const where = at === START ? 'waiting' : 'home';
       return {
         className: 'u-off',
+        count: n,
+        won: at === HOME && !!result?.winners.includes(seat) && n === PIECES,
         label: `${table.whose(seat)} pieces ${where}: ${n}${movable ? ', enter one' : ''}`,
         content: n ? (
           <Piece seat={seat} count={n} />
@@ -205,12 +216,16 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
     };
   };
 
-  const again = last && isRosette(last.to) && last.seat === turn && !state.passed.length;
+  const again = last && isRosette(last.to) && last.seat === turn && !thrower.race.passed.length;
   let hint = '';
   if (result) hint = '';
   else if (!table.active) hint = passed || table.waiting;
-  else if (!dice.length) hint = `${table.turnOf(turn)} Roll the dice.`;
-  else if (again) hint = `Another throw! Move a piece ${roll}.`;
+  else if (!dice.length) {
+    const news = passed || (again ? 'Another throw!' : '');
+    const hit = !news && last?.captured && last.seat !== turn;
+    const lead = news || (hit ? `${table.name(last.seat)} captured a piece.` : '');
+    hint = `${lead ? `${lead} ` : ''}${again && !table.shared ? '' : `${table.turnOf(turn)} `}Roll the dice.`;
+  } else if (again) hint = `Another throw! Move a piece ${roll}.`;
   else if (passed) hint = `${passed} ${table.shared ? `${table.turnOf(turn)} ` : ''}Move ${roll}.`;
   else if (last?.captured && last.seat !== turn)
     hint = `${table.name(last.seat)} captured a piece. Move ${roll}.`;
@@ -228,18 +243,13 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
         gap={4}
         maxCell={64}
         cell={cell}
+        paths={paths}
         onCell={(i) => {
           const from = source.get(i) ?? dest.get(i);
           if (from !== undefined) send(() => move('move', from));
         }}
       />
-      <Dice
-        race={state}
-        count={DICE}
-        pyramid
-        total
-        onRoll={table.active && !dice.length ? () => send(() => move('roll')) : undefined}
-      />
+      <Dice {...thrower.dice} count={DICE} pyramid total />
       <Status>{hint}</Status>
     </Board>
   );

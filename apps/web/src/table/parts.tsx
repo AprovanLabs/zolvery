@@ -17,6 +17,7 @@ import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
 import { names } from '../app/format';
+import { recall, remember } from '../app/memory';
 import { Slot, unlisted } from '../app/registry';
 import { Link, navigate } from '../app/router';
 import type { LobbyProps, LobbySource } from '../app/sources';
@@ -31,7 +32,6 @@ import {
   Section,
   SwitchRow,
 } from '../app/ui';
-import { recall, remember } from '../play/memory';
 import { canPractice, levelName, players, playPath } from '../play/model';
 import { Invitations } from './invites';
 

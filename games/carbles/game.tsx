@@ -344,7 +344,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
   const showNews = (r: { seat: number; d: Done } | undefined) =>
     r ? (
       r.d.kind === 'roll' ? (
-        <Die key={r.d.n} value={r.d.die} className="c-news" />
+        <Die key={r.d.n} value={r.d.die} roll={r.d.n} className="c-news" />
       ) : (
         <Card
           key={r.d.n}

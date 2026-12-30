@@ -4,7 +4,7 @@ Two seats race seven pieces each along a board of twenty squares. The board is a
 
 ## The throw
 
-Each turn begins with a throw of four dice. Every die has two marked corners and two plain ones, so each counts 0 or 1. The number of marked corners showing, from 0 to 4, is how far one piece moves. A 2 is the most common throw, and 0 and 4 are the rarest. The dice are thrown for you.
+Each turn begins with a throw of four dice. Every die has two marked corners and two plain ones, so each counts 0 or 1. The number of marked corners showing, from 0 to 4, is how far one piece moves. A 2 is the most common throw, and 0 and 4 are the rarest. The dice are thrown for you, or you can turn off Auto-roll and throw them yourself.
 
 The first seat starts.
 
@@ -29,4 +29,4 @@ A piece leaves the board only with an exact throw. From the last square that tak
 
 The other seat may be a person online or at the same device, or the platform. Easy plays loosely. Medium weighs progress, captures, and danger. Hard looks ahead over every way the next throws could fall.
 
-On a keyboard, the arrow keys move around the board and Enter moves the piece under the cursor.
+On a keyboard, the arrow keys move around the board and Enter moves the piece under the cursor. R rolls.
