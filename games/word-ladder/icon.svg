@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Word Ladder</title>
+  <path d="M52 24v208M204 24v208" fill="none"/>
+  <rect x="52" y="48" width="152" height="40" rx="10"/>
+  <rect x="52" y="108" width="152" height="40" rx="10" fill="#7aa2ff"/>
+  <rect x="52" y="168" width="152" height="40" rx="10"/>
+</svg>

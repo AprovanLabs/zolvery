@@ -1,0 +1,46 @@
+.ladder {
+  gap: 10px;
+  padding-block: 8px;
+}
+.w-climb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.w-past {
+  color: var(--z-muted);
+  font: 700 14px / 18px var(--z-display);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.w-goal {
+  position: relative;
+  max-width: 100%;
+  margin-top: 8px;
+}
+.w-ghost {
+  color: var(--z-faint);
+}
+.ladder .z-cell[data-selected] .w-ghost {
+  color: var(--z-muted);
+}
+.ladder .w-open {
+  opacity: 0.45;
+}
+@media (max-width: 599px) {
+  .ladder {
+    gap: 6px;
+    padding-block: 4px;
+  }
+  .ladder .z-keys {
+    gap: 6px;
+  }
+  .ladder .z-key {
+    height: 44px;
+  }
+  .w-goal {
+    margin-top: 4px;
+  }
+}
