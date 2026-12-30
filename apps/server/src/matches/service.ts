@@ -160,7 +160,8 @@ export interface Matches {
   observe(record: MatchRecord, player: string | null): Promise<Observation>;
   /**
    * Applies `player`'s move and any bot replies. With `seq`, a repeated
-   * request succeeds without applying twice.
+   * request succeeds without applying twice. A move sent while other seats
+   * were moving at the same time still applies if this seat may act.
    */
   move(id: string, player: string, move: unknown, seq?: number): Promise<Moved>;
   /**
@@ -372,9 +373,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   };
 
   async function bots(rules: Rules, match: Match, played: LoggedMove[]) {
-    // Without turns every seat may always act, so each bot answers once.
+    // Without turns every seat may always act, so a bot that could go on
+    // beside others answers once.
     const answered = new Set<Seat>();
     for (let i = 0; i < L.botMoves && !match.result; i++) {
+      if (match.turn.length < 2 || match.turn.every((s) => answered.has(s))) answered.clear();
       const turn = match.turn.filter((s) => !answered.has(s));
       const r = await playBot(rules, { ...match, turn }).catch((e) => {
         throw e instanceof ExecError || e instanceof RulesError ? e : new RulesError(e.message);
@@ -382,7 +385,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if (!r) break;
       match = r.match;
       played.push(r.played);
-      if (match.turn.length > 1 || turn.length > 1) answered.add(r.played.seat);
+      if (match.turn.length > 1 && match.turn.includes(r.played.seat)) answered.add(r.played.seat);
     }
     return match;
   }
@@ -901,15 +904,42 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         } catch (e) {
           return { ok: false, reason: (e as Error).message, record: r };
         }
-        if (seq !== undefined && r.match && seq !== r.match.seq) {
-          const prior = store.get<{ seat: number; move: string }>(
-            'SELECT seat, move FROM match_moves WHERE match = ? AND seq = ?',
-            id,
-            seq,
-          );
-          if (prior?.seat === seat && prior.move === JSON.stringify(move))
-            return { ok: true, record: r };
-          return { ok: false, reason: 'The game moved on. Try again.', record: r };
+        const stale: Moved = { ok: false, reason: 'The game moved on. Try again.', record: r };
+        const late = seq !== undefined && !!r.match && seq !== r.match.seq;
+        if (late) {
+          const now = r.match!;
+          const gap = now.seq - seq!;
+          const since =
+            gap > 0
+              ? store.all<{ seat: number; move: string }>(
+                  'SELECT seat, move FROM match_moves WHERE match = ? AND seq >= ? ORDER BY seq LIMIT ?',
+                  id,
+                  seq!,
+                  now.seats.length + 1,
+                )
+              : [];
+          // Each other seat may have moved once in the meantime.
+          const others = new Set<number>();
+          let own: string | undefined;
+          for (const p of since) {
+            if (p.seat === seat) {
+              own = p.move;
+              break;
+            }
+            if (others.has(p.seat)) break;
+            others.add(p.seat);
+          }
+          if (own === JSON.stringify(move)) return { ok: true, record: r };
+          if (
+            own !== undefined ||
+            gap < 0 ||
+            others.size !== gap ||
+            r.mode !== 'live' ||
+            r.status !== 'open' ||
+            concededBy(id) !== null ||
+            !now.turn.includes(seat)
+          )
+            return stale;
         }
         if ((r.status !== 'open' || concededBy(id) !== null) && r.mode === 'live')
           return { ok: false, reason: 'This match is over', record: r };
@@ -924,7 +954,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           r.version,
           rules.call('move', { match: before, seat, move }),
         );
-        if (!step.ok) return { ok: false, reason: step.reason, record: r };
+        if (!step.ok) return late ? stale : { ok: false, reason: step.reason, record: r };
         const played = [{ seat, move }];
         const after = await watched(r.game, r.version, bots(rules, step.match, played));
         const entries = await entriesFor(rules, r, after);
