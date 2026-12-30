@@ -140,7 +140,8 @@ export default defineFeature({
     const check = (owner: string, files: () => GameSource): Promise<Checked> =>
       checking.run(owner, () =>
         compiler
-          .run(owner, (kit, compiled) =>
+          // `checking` bounds these, so a check may wait beside the same maker's preview.
+          .run('checks', (kit, compiled) =>
             checkGame(files(), kit, app.rules, {
               testExecutor,
               compiled,
