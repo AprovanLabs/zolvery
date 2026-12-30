@@ -1,0 +1,50 @@
+// Signs players in through the fake issuer in server tests.
+import type { Actor } from 'zolvery/platform';
+import type { testServer } from '../core/testing';
+import auth from '.';
+
+export { auth };
+
+type Server = Awaited<ReturnType<typeof testServer>>;
+
+export const cookieFrom = (res: Response, name: string) =>
+  res.headers
+    .getSetCookie()
+    .map((c) => c.split(';')[0])
+    .find((c) => c.split('=')[0].endsWith(`zolvery_${name}`));
+
+export function visit(s: Server, path: string, cookie = '') {
+  return fetch(new URL(path, s.url), { redirect: 'manual', headers: { cookie } });
+}
+
+/**
+ * Signs in as `code` on a server that includes `auth`.
+ * Pass the returned `headers` to `s.call(path, body, headers)`.
+ */
+export async function signIn(
+  s: Server,
+  code: string,
+  o: { name?: string; maker?: boolean; moderator?: boolean } = {},
+) {
+  const start = await visit(s, '/api/auth/signin');
+  const state = new URL(start.headers.get('location')!, s.url).searchParams.get('state')!;
+  const done = await visit(
+    s,
+    `/api/auth/callback?${new URLSearchParams({ state, code })}`,
+    cookieFrom(start, 'flow'),
+  );
+  const cookie = cookieFrom(done, 'session');
+  if (!cookie) throw new Error(`Sign-in failed: ${done.headers.get('location')}`);
+  const headers = { cookie };
+  if (o.maker || o.moderator)
+    s.app.store.run(
+      'UPDATE players SET maker = ?, moderator = ? WHERE subject = ?',
+      +!!o.maker,
+      +!!o.moderator,
+      `fake:${code}`,
+    );
+  const named = await s.call('/api/account/name', { name: o.name ?? code }, headers);
+  if (named.status !== 200) throw new Error(named.body.error);
+  const actor: Actor = (await s.call('/api/session', undefined, headers)).body.actor;
+  return { actor, id: actor.id!, cookie, headers };
+}

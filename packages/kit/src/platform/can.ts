@@ -27,6 +27,7 @@ export type Action =
   | 'vote.cast'
   | 'ai.use'
   | 'account.edit'
+  | 'invite.accept'
   | 'moderate';
 
 const signedIn = (a: Actor) => a.id !== null;
@@ -45,6 +46,7 @@ const RULES: Record<Action, (a: Actor, r: Resource) => boolean> = {
   'vote.cast': (a, r) => signedIn(a) && !owns(a, r) && !r.hidden,
   'ai.use': (a) => signedIn(a) && a.maker,
   'account.edit': owns,
+  'invite.accept': (a) => signedIn(a) && !a.maker,
   moderate: (a) => signedIn(a) && a.moderator,
 };
 

@@ -63,7 +63,9 @@ export function useLoad<T>(
 
 export const useApi = <T>(path: string) => useLoad(path, () => api<T>(path));
 
-export const SessionContext = createContext<(Session & { refresh: () => void }) | null>(null);
+export const SessionContext = createContext<(Session & { refresh: () => Promise<void> }) | null>(
+  null,
+);
 
 export function useSession() {
   const s = useContext(SessionContext);
