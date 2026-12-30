@@ -32,10 +32,20 @@ test('remembers one choice between automatic and manual rolls @phone', async ({ 
   const roll = () => game.getByRole('button', { name: 'Roll', exact: true });
   const movable = () => game.locator('[data-tone="hold"]');
 
+  // The frame tells the page a moment after the click, so wait until it is saved.
+  const choose = async (auto: boolean) => {
+    await toggle().click();
+    await expect(toggle()).toBeChecked({ checked: auto });
+    await expect
+      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('zolvery.prefer') ?? '{}')))
+      .toEqual({ auto });
+  };
+
   await expect(toggle()).toBeChecked();
-  await toggle().click();
-  await expect(toggle()).not.toBeChecked();
+  // The bot may start. A throw already showing stays when the switch goes off.
   await expect(movable().first()).toBeVisible({ timeout: 10_000 });
+  await choose(false);
+  await expect(movable().first()).toBeVisible();
   const next = async () => {
     await movable().first().click();
     await expect(roll()).toBeVisible({ timeout: 10_000 });
@@ -55,14 +65,14 @@ test('remembers one choice between automatic and manual rolls @phone', async ({ 
   await page.keyboard.press('Enter');
   await settled();
   await expect(game.locator(':focus')).toHaveCount(1);
-  await toggle().click();
+  await choose(true);
   await expect(movable().first()).toBeVisible({ timeout: 10_000 });
 
   // The same choice rolls in a game that waits by default.
   game = await open(page, 'yatzy');
   await expect(toggle()).toBeChecked();
   await expect(game.getByRole('button', { name: /Roll/ })).toContainText('2 left');
-  await toggle().click();
+  await choose(false);
   game = await open(page, 'backgammon');
   await expect(toggle()).not.toBeChecked();
   expect(errors).toEqual([]);
