@@ -1,11 +1,13 @@
-import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, useId } from 'react';
 import { useMatch } from '../view/context';
-import { type Box, cx, Piece, seatColor, vars } from './base';
+import { type Box, cx, seatColor, vars } from './base';
 
-export { Button, seatColor } from './base';
+export { Button, Die, seatColor } from './base';
 export * from './cards';
+export * from './dice';
 export * from './grid';
 export * from './puzzle';
+export * from './table';
 
 /** The outer column of a game. */
 export function Board({ width, className, style, children }: Box & { width?: number }) {
@@ -37,40 +39,6 @@ export function Seats({ scores }: { scores?: ReactNode[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-const PIPS = ['', '4', '08', '048', '0268', '02468', '023568'];
-
-/** Marks every other die in the nearest group that holds several, however they are wrapped. */
-function alternate(die: HTMLElement | null) {
-  for (let group = die?.parentElement; group; group = group.parentElement) {
-    const dice = group.querySelectorAll('.z-die');
-    if (dice.length > 1) {
-      dice.forEach((d, i) => {
-        d.toggleAttribute('data-flip', i % 2 === 1);
-      });
-      return;
-    }
-  }
-  die?.removeAttribute('data-flip');
-}
-
-export function Die({ value, ...piece }: Piece & { value: number }) {
-  const pips = PIPS[value];
-  const ref = useRef<HTMLElement>(null);
-  // Runs after every render, since neighbors may have moved.
-  useLayoutEffect(() => alternate(ref.current));
-  return (
-    <Piece ref={ref} base="z-die" label={`Die showing ${value}`} {...piece}>
-      {pips ? (
-        Array.from({ length: 9 }, (_, i) => (
-          <i key={i} data-on={pips.includes(String(i)) || undefined} />
-        ))
-      ) : (
-        <b>{value}</b>
-      )}
-    </Piece>
   );
 }
 
