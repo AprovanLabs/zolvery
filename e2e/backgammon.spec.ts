@@ -129,6 +129,6 @@ test('finishes a game of Backgammon', async ({ page }) => {
     });
   }
   await expect(page.getByText(/Player [12] won/)).toBeVisible();
-  await expect(game.locator('.b-off i')).toHaveCount(15);
+  await expect(game.getByRole('button', { name: /tray, 15 borne off/ })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
