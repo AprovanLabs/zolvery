@@ -1,0 +1,306 @@
+.qg-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.qg-body {
+  fill: var(--z-paper);
+}
+.qg-lamp {
+  fill: var(--z-gold);
+}
+.qg-core {
+  fill: var(--z-ink);
+}
+.qg-handle {
+  stroke-width: 6;
+}
+.qg-hollow {
+  stroke-width: 3;
+  opacity: 0.55;
+}
+.qg-art[data-ghost] {
+  opacity: 0.6;
+}
+.qg-art[data-ghost] .qg-body {
+  stroke-dasharray: 5 5;
+}
+
+.qg-map {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 500px;
+}
+.qg-map[data-side] .qg-bar {
+  justify-content: center;
+}
+.qg-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.qg-count {
+  display: flex;
+  gap: 2px;
+}
+.qg-count > span {
+  width: 30px;
+  height: 30px;
+}
+.qg-count > span:not([data-on]) {
+  opacity: 0.25;
+}
+.qg-count > span:not([data-on]) .qg-lamp {
+  fill: var(--z-paper);
+}
+.qg-left {
+  padding: 3px 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.qg-left b {
+  font: var(--z-font-number);
+  font-variant-numeric: tabular-nums;
+}
+.qg-left[data-low] {
+  background: var(--z-bad);
+}
+
+/* Edge labels carry hints. */
+.qg .qg-grid {
+  gap: 4px;
+}
+.qg .z-clue,
+.qg .z-clue:not([data-tone], :empty) {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.qg .z-clue-side[data-side="left"] .z-clue {
+  min-width: 28px;
+}
+.qg-edge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  color: var(--z-muted);
+  font: 700 14px / 1 var(--z-display);
+}
+.qg-edge[data-mine] {
+  border: 2px dashed var(--z-ink);
+  background: var(--z-paper);
+  color: var(--z-ink);
+}
+.qg-edge[data-hint] {
+  border: 2px solid var(--z-ink);
+  color: var(--z-ink);
+}
+.qg-edge[data-hint][data-mine] {
+  box-shadow:
+    0 0 0 2px var(--z-paper),
+    0 0 0 3.5px var(--z-ink);
+}
+.qg-edge[data-done] {
+  opacity: 0.45;
+}
+.qg-edge[data-draft] {
+  border: 2px solid var(--z-ink);
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.qg-edge i {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--z-ink);
+  border-radius: 50%;
+}
+
+/* Squares */
+.qg .z-cells[data-look="framed"] {
+  padding: 8px;
+  background: color-mix(in srgb, var(--z-accent) 40%, white);
+}
+.qg .z-clues[data-look="framed"] .z-clue-side[data-side="top"] {
+  padding-inline: 10.5px;
+}
+.qg .z-clues[data-look="framed"] .z-clue-side[data-side="left"] {
+  padding-block: 10.5px;
+}
+.qg .z-cells[data-look="framed"] .qg-cell {
+  border-width: 1.5px;
+  border-radius: 9px;
+}
+.qg .z-cells[data-look="framed"] .qg-cell > .qg-art {
+  width: 74%;
+  height: 74%;
+}
+.qg .z-cells[data-look="framed"] .qg-cell[data-own]:not(.qg-hit) {
+  background: color-mix(in srgb, var(--z-c-own) 38%, white);
+}
+.qg .z-cells[data-look="framed"] .qg-mine:not([data-selected]) {
+  border-color: var(--z-deep);
+  background: color-mix(in srgb, var(--z-accent) 60%, white);
+}
+.qg .z-cells[data-look="framed"] .qg-draft:not([data-selected]) {
+  border: 2px dashed var(--z-ink);
+  background: var(--z-paper);
+}
+.qg .z-cells[data-look="framed"] .qg-cell[data-selected] {
+  border: 2.5px solid var(--z-ink);
+  box-shadow: 0 3px 0 var(--z-ink);
+}
+.qg .z-cells[data-look="framed"] .qg-hit[data-own] {
+  border: 2px solid var(--z-ink);
+  background: var(--z-c-own);
+  cursor: pointer;
+}
+.qg .z-cells[data-look="framed"] .qg-last[data-own] {
+  box-shadow:
+    0 0 0 2.5px var(--z-paper),
+    0 0 0 5px var(--z-ink);
+  z-index: 1;
+}
+.qg .z-cells[data-look="framed"] .qg-look[data-own] {
+  box-shadow: 0 0 0 3px var(--z-ink);
+  z-index: 1;
+}
+.qg .z-cells[data-look="framed"] .qg-in:not([data-selected]) {
+  border: 2.5px solid var(--z-ink);
+  background: var(--z-hold);
+}
+.qg .z-cells[data-look="framed"] .qg-out:not([data-selected]) {
+  background: var(--z-used);
+}
+.qg .z-cells[data-look="framed"] .qg-fade[data-own] {
+  border-color: color-mix(in srgb, var(--z-ink) 25%, transparent);
+  background: color-mix(in srgb, var(--z-c-own) 35%, white);
+}
+.qg .qg-fade > .qg-art {
+  opacity: 0.4;
+}
+.qg .qg-hit .z-note {
+  top: -5px;
+  left: -5px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  border-radius: var(--z-pill);
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font: 700 11px / 1 var(--z-body);
+}
+
+.qg-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  color: var(--z-muted);
+  font-size: var(--z-text-sm);
+}
+.qg-key li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.qg-key b {
+  color: var(--z-ink);
+}
+.qg-key .qg-art {
+  width: 20px;
+  height: 20px;
+  stroke-width: 4.5;
+}
+
+.qg-trail {
+  display: flex;
+  gap: 5px;
+  padding-top: 2px;
+}
+.qg-trail .qg-art {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke-width: 4.5;
+}
+
+.qg-act > .z-actions {
+  gap: 12px 10px;
+  width: 100%;
+}
+.qg-act > .z-actions:empty {
+  display: none;
+}
+.qg-act > .z-actions > .qg-picker {
+  flex-basis: 100%;
+}
+.qg-picker {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-width: 400px;
+}
+.qg-lines {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.qg-lines legend {
+  float: left;
+  font: var(--z-font-label);
+  color: var(--z-muted);
+}
+.qg-lines > div {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.qg-lines button {
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  border: 2px solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  box-shadow: 0 2px 0 var(--z-ink);
+  color: var(--z-ink);
+  font: 700 16px / 1 var(--z-display);
+  cursor: pointer;
+}
+.qg-lines button[data-known] {
+  background: var(--z-accent);
+}
+.qg-lines button[aria-pressed="true"] {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
