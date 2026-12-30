@@ -53,8 +53,11 @@ export function Piece({
   className,
   children,
   ref,
+  more,
   ...data
 }: Piece & {
+  /** Further attributes for kit components built on pieces. */
+  more?: Record<string, unknown>;
   base: string;
   ref?: Ref<any>;
   label?: string;
@@ -66,7 +69,7 @@ export function Piece({
   'data-pyramid'?: boolean;
   'data-spent'?: boolean;
 }) {
-  const common = { ref, className: cx(base, className), 'aria-label': label, ...data };
+  const common = { ref, className: cx(base, className), 'aria-label': label, ...data, ...more };
   if (!onClick) {
     return (
       <span role={label ? 'img' : undefined} data-selected={selected || undefined} {...common}>

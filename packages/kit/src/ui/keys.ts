@@ -25,3 +25,31 @@ export function useKeys(onKey: ((key: string, e: KeyboardEvent) => boolean | voi
     return () => removeEventListener('keydown', listen);
   }, [on]);
 }
+
+/**
+ * Gives keyboard players their place back when `ready` turns to a new value
+ * and focus was lost, as when the control they pressed went away. A hand of
+ * cards comes first, then the primary button.
+ */
+export function useKeepFocus(ready: string | number | false | null | undefined) {
+  const keyed = useRef(false);
+  useEffect(() => {
+    const on = new AbortController();
+    const o = { signal: on.signal, capture: true };
+    document.addEventListener('keydown', () => (keyed.current = true), o);
+    document.addEventListener('pointerdown', () => (keyed.current = false), o);
+    return () => on.abort();
+  }, []);
+  useEffect(() => {
+    if (ready === false || ready === null || ready === undefined || ready === '') return;
+    if (!keyed.current) return;
+    const at = document.activeElement as HTMLButtonElement | null;
+    if (at && at !== document.body && !at.disabled) return;
+    const find = (q: string) => document.querySelector<HTMLElement>(q);
+    (
+      find('.z-hand button[tabindex="0"]:enabled') ??
+      find('button[data-primary]:enabled') ??
+      find('button:enabled')
+    )?.focus({ preventScroll: true });
+  }, [ready]);
+}

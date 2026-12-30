@@ -1,15 +1,6 @@
 .carryover {
   gap: 12px;
 }
-.c-meta {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  color: var(--z-muted);
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
 .c-track {
   display: grid;
   grid-template-columns: repeat(9, minmax(0, 1fr));
@@ -47,68 +38,14 @@
 }
 
 .c-table {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 220px;
-  padding: 16px 10px;
-  border: var(--z-line-thin) solid var(--z-ink);
-  border-radius: var(--z-radius-lg);
-}
-.c-table h2 {
-  margin: 0;
-  font: 800 24px / 1.2 var(--z-display);
-}
-.c-table .z-play {
-  animation: c-land calc(var(--z-speed) * 1.6) ease-out backwards;
-}
-.c-table .c-past {
-  opacity: 0.6;
-}
-
-.c-duel {
-  --c-card: 72px;
-  --c-mid: 124px;
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--c-card) var(--c-mid) var(--c-card);
-  justify-content: center;
-  column-gap: 14px;
-  width: 100%;
-  padding-top: 8px;
-}
-.c-slot {
-  grid-row: 1;
-  grid-column: 1;
-  height: calc(var(--c-card) * 1.4);
-  border: var(--z-line-thin) dashed var(--z-used);
-  border-radius: 11px;
-}
-.c-slot + .c-slot {
-  grid-column: 3;
-}
-.c-duel .z-trick[data-sides] {
-  --z-card-w: var(--c-card);
-  grid-area: 1 / 1 / 2 / 4;
-  grid-template-areas: "s . n";
-  grid-template-columns: var(--c-card) var(--c-mid) var(--c-card);
-  grid-template-rows: calc(var(--c-card) * 1.4 + 36px);
-  column-gap: 14px;
-  align-items: start;
-}
-.c-duel .z-play {
-  width: calc(var(--c-card) + 24px);
+  gap: 10px;
+  min-height: 216px;
 }
 .c-prize {
-  grid-area: 1 / 2;
-  align-self: start;
   display: grid;
   justify-items: center;
-  margin-top: calc((var(--c-card) * 1.4 - 84px) / 2);
-  padding: 6px 14px 8px;
+  width: 116px;
+  padding: 6px 10px 8px;
   border: var(--z-line) solid var(--z-ink);
   border-radius: var(--z-radius);
   background: var(--z-hold);
@@ -139,11 +76,6 @@
 .c-hint {
   min-height: 40px;
 }
-.c-hand {
-  width: 100%;
-  min-height: 104px;
-}
-
 .c-scores {
   width: 100%;
   max-width: 340px;
@@ -167,18 +99,9 @@
   font-weight: 600;
   text-align: left;
 }
-.c-scores thead th span {
-  display: inline-block;
+.c-scores .z-tag {
   max-width: 110px;
-  overflow: hidden;
-  padding: 0 9px;
-  border: var(--z-line-thin) solid var(--z-ink);
-  border-radius: 999px;
-  background: var(--seat);
   font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: middle;
 }
 .c-scores td {
   color: var(--z-muted);
@@ -206,28 +129,15 @@
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 460px) {
   .carryover {
     gap: 8px;
-    padding-inline: 6px;
   }
   .c-table {
     min-height: 196px;
-    padding: 12px 6px;
-  }
-  .c-duel,
-  .c-duel .z-trick[data-sides] {
-    --c-card: 62px;
-    --c-mid: 104px;
-    column-gap: 12px;
   }
   .c-prize {
+    width: 100px;
     padding-inline: 6px;
-  }
-  .c-hand .z-hand {
-    --z-card-w: 56px;
-  }
-  .c-hand {
-    min-height: 93px;
   }
 }

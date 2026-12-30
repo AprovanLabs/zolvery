@@ -154,7 +154,7 @@ motion:
   state-change: { duration: 120ms, timingFunction: ease }
 ```
 
-A pressed game piece drops 4px onto its shadow. A selected die or card lifts 8px. Motion answers an action and stays short, and it turns off when the person prefers reduced motion. Real-time games animate as their play requires.
+A pressed game piece drops 4px onto its shadow. A selected die lifts 8px and a selected card 10px. Cards slide from where they were to where they go, and a finished trick sweeps toward its winner. Motion answers an action and stays short, and it turns off when the person prefers reduced motion. Real-time games animate as their play requires.
 
 ## Voice & Content Strategy
 
@@ -266,7 +266,7 @@ components:
 
 App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`, `SelectRow`, `ChoiceRow`, `Cards`, `SwitchRow`, `Rows`, `Row`, `RowLink`, `Strip`, `Button`, `ButtonLink`, `BarButton`, `TextButton`, `Tabs`, `CopyField`, `Dialog`, `Icon`, `Avatar`, `GameIcon`, `Notice`, `Problem`, and `Load`. Pages in the 560px column use `<Page narrow>`, which lines the top bar up with the content in `<main className="column">`. Features add to the home and game pages through the slots in `apps/web/src/app/features.ts`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
 
-Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Dice`, `Card`, `Hand`, `Trick`, `Token`, `Choice`, `Field`, `Keypad`, `Status`, `Controls`, and `HintButton` from `zolvery`. `game-red` is only for hearts and diamonds. A dot on a board marks a legal move and a ring marks a capture. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
+Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Dice`, `Card`, `Hand`, `Trick`, `CardTable`, `TableBar`, `Piles`, `Pile`, `CardChip`, `SeatTag`, `SuitMark`, `Token`, `Choice`, `Field`, `Keypad`, `Status`, `Controls`, and `HintButton` from `zolvery`. `game-red` is only for hearts and diamonds. A dot on a board marks a legal move and a ring marks a capture. A card that wins a trick keeps its face and takes a ring in the winner's seat color, and a dashed place marks who plays next. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
 
 Game icons are simple, bold, blocky drawings in black and white with one accent color, readable at 30px.
 

@@ -358,17 +358,29 @@ export function useMove<M extends Step>(
   const targets = from === null ? [] : moves.filter((m) => m.from === from).map((m) => m.to);
   const can = (i: number) => moves.some((m) => m.from === i);
   const clear = () => setHeld(null);
+  const pick = (i: number) => {
+    const hits = from === null ? [] : moves.filter((m) => m.from === from && m.to === i);
+    if (hits.length) {
+      clear();
+      if (hits.length > 1 && choose) choose(hits);
+      else onMove(hits[0]);
+    } else setHeld(i !== from && can(i) ? { from: i, seq } : null);
+  };
   return {
     from,
     targets,
     clear,
-    pick(i: number) {
-      const hits = from === null ? [] : moves.filter((m) => m.from === from && m.to === i);
-      if (hits.length) {
-        clear();
-        if (hits.length > 1 && choose) choose(hits);
-        else onMove(hits[0]);
-      } else setHeld(i !== from && can(i) ? { from: i, seq } : null);
+    pick,
+    /** Props for the `Pile` numbered `i`. */
+    pile: (i: number) => {
+      const target = targets.includes(i);
+      return {
+        onPick: () => pick(i),
+        selected: i === from,
+        target,
+        movable: can(i),
+        disabled: !target && !can(i),
+      };
     },
     cell: (i: number): Pick<Cell, 'selected' | 'mark' | 'disabled'> => {
       const target = targets.includes(i);

@@ -4,3 +4,4 @@ export * from './dice';
 export * from './grid';
 export * from './puzzle';
 export * from './search';
+export * from './sets';

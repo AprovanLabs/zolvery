@@ -122,12 +122,17 @@ export function buildReference(src: string, types: TypeFiles, design: string): s
     'api',
     'core',
     'play/cards',
+    'play/sets',
     'play/grid',
     'play/search',
     'play/dice',
     'ui/index',
     'ui/base',
     'ui/cards',
+    'ui/face',
+    'ui/piles',
+    'ui/turns',
+    'ui/keys',
     'ui/grid',
     'ui/dice',
     'ui/table',
@@ -140,6 +145,7 @@ export function buildReference(src: string, types: TypeFiles, design: string): s
       .replace(/: import\("react"\)\.JSX\.Element/g, '')
       .replace(/^(?:\/\*\*[^/]*\*\/\n)?(?:export )?declare function Piece[\s\S]*?;\n/m, '')
       .replace(/^export declare const (cx|vars).*\n/gm, '')
+      .replace(/^export declare function Face[\s\S]*?;\n/m, '')
       .replace(/^export declare const (Match|Run)Context.*\n/m, '')
       .replace(/\/\*\*[^/]*\*\/\nexport declare function RunStatus[\s\S]*?;\n/, '')
       .replace(/^export type \{ RunPhase \};\n/m, () => {
