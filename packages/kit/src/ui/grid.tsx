@@ -1,5 +1,6 @@
 import {
   type KeyboardEvent,
+  type MouseEvent,
   type PointerEvent,
   type ReactNode,
   useContext,
@@ -8,10 +9,22 @@ import {
   useState,
 } from 'react';
 import type { Seat } from '../api';
+import type { HexShape } from '../play/hex';
 import { MatchContext } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
 import { useMarked, useShifts } from './board';
 import { useFit } from './fit';
+import {
+  FRAME_MARGIN,
+  HexGround,
+  HexTrail,
+  hexLayout,
+  hexNear,
+  hexPlace,
+  hexToward,
+  PEG_MARGIN,
+  TILE_MARGIN,
+} from './hex';
 import { useKeys } from './keys';
 
 export interface Cell {
@@ -48,15 +61,27 @@ export interface Cell {
 }
 
 interface GridProps extends Box {
-  columns: number;
+  /** Needed unless `hex` is given. */
+  columns?: number;
+  /** Draws this hex board in place of rows and columns. */
+  hex?: HexShape;
+  /** Turns a hex board clockwise in sixths of a circle. */
+  turn?: number;
+  /** Routes to draw on a hex board, such as the latest move. */
+  trail?: readonly (readonly number[])[];
+  /** Hears the cell under the mouse or keyboard focus that can be pressed. */
+  onAim?: (index: number | null) => void;
   gap?: number;
   /** Describes one cell, counted row by row from the top left. */
   cell?: (index: number) => Cell | ReactNode;
   /** Defaults to `columns`. */
   rows?: number;
   onCell?: (index: number) => void;
-  /** `raised` lifts each tile that can be pressed. `framed` sets tiles on a tinted board. */
-  look?: 'plain' | 'checkered' | 'tiles' | 'raised' | 'framed';
+  /**
+   * `raised` lifts each tile that can be pressed. `framed` sets tiles on a tinted board.
+   * `pegs` draws a hex board as holes joined by lines.
+   */
+  look?: 'plain' | 'checkered' | 'tiles' | 'raised' | 'framed' | 'pegs';
   /** Clues or targets beside each row and column, such as `{ right: [7, { content: 9, tone: 'good' }] }`. */
   clues?: Clues;
   /** Turns the board around. */
@@ -143,8 +168,12 @@ function Layout({ columns, gap, className, style, children, paths, motion }: Gri
 }
 
 function Cells({
-  columns: cols,
+  columns: cols = 1,
   rows = cols,
+  hex,
+  turn = 0,
+  trail,
+  onAim,
   cell,
   onCell: press,
   onKey,
@@ -152,9 +181,9 @@ function Cells({
   onCursor,
   onDrag,
   look = 'plain',
-  clues,
+  clues: hints,
   flip,
-  coords,
+  coords: letters,
   blocks,
   aspect = 1,
   maxCell = 64,
@@ -165,7 +194,14 @@ function Cells({
   className,
   style,
 }: GridProps & { cell: (index: number) => Cell | ReactNode }) {
-  const size = rows * cols;
+  const size = hex ? hex.size : rows * cols;
+  const sixths = turn + (flip ? 3 : 0);
+  const margin = look === 'pegs' ? PEG_MARGIN : look === 'framed' ? FRAME_MARGIN : TILE_MARGIN;
+  const plan = hex ? hexLayout(hex, sixths, margin) : null;
+  const told = useRef<number | null>(null);
+  // Only rows and columns have room for these.
+  const coords = !hex && letters;
+  const clues = hex ? undefined : hints;
   const [focus, setFocus] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; to: number } | null>(null);
@@ -180,7 +216,7 @@ function Cells({
     const x = isCell(c) ? c : { content: c as ReactNode };
     cells.push(i === cursor && x.selected === undefined ? { ...x, selected: true } : x);
   }
-  const at = (pos: number) => (flip ? size - 1 - pos : pos);
+  const at = (pos: number) => (plan ? plan.order[pos] : flip ? size - 1 - pos : pos);
   const held = steered ? cursor : focus;
   let stop = held >= 0 && held < size && !cells[held].hidden ? held : -1;
   if (stop < 0) stop = cells.findIndex((c) => c.selected && !c.hidden);
@@ -213,6 +249,17 @@ function Cells({
     if (onKey?.(k, i) === true) return true;
     const d = MOVES[k];
     if (!d) return false;
+    if (plan) {
+      const j = hexToward(plan, i, d, (n) => !cells[n].hidden && !(steered && cells[n].disabled));
+      if (j >= 0) {
+        if (steered) onCursor?.(j);
+        else {
+          setFocus(j);
+          ref.current?.querySelector<HTMLElement>(`[data-cell="${j}"]`)?.focus();
+        }
+      }
+      return true;
+    }
     let r = Math.floor(at(i) / cols) + d[0];
     let c = (at(i) % cols) + d[1];
     while (r >= 0 && r < rows && c >= 0 && c < cols) {
@@ -248,6 +295,27 @@ function Cells({
       : undefined,
   );
 
+  /** The cell meant by a press on a hex board. A near miss finds the cell beside it. */
+  const aimed = (e: MouseEvent) => {
+    const i = indexOf(e.target);
+    if (!plan || (i >= 0 && !cells[i].disabled)) return i;
+    const box = ref.current!.getBoundingClientRect();
+    const unit = box.width / plan.width;
+    const open = (n: number) => !cells[n].hidden && !cells[n].disabled;
+    const x = (e.clientX - box.left) / unit;
+    const y = (e.clientY - box.top) / unit;
+    // Small cells forgive more.
+    const j = hexNear(plan, x, y, Math.max(0.62, Math.min(1, 22 / unit)), open);
+    return j >= 0 ? j : i;
+  };
+  if (told.current !== null && (!cells[told.current] || cells[told.current].disabled))
+    told.current = null;
+  const tell = (i: number) => {
+    const now = i >= 0 && !cells[i].disabled ? i : null;
+    if (told.current === now) return;
+    told.current = now;
+    onAim?.(now);
+  };
   const under = (e: PointerEvent) => indexOf(document.elementFromPoint(e.clientX, e.clientY));
   const pointer = onDrag && {
     onPointerDown(e: PointerEvent) {
@@ -282,7 +350,9 @@ function Cells({
   };
 
   const space = gap ?? (look === 'tiles' || look === 'raised' ? 6 : look === 'framed' ? 5 : 0);
-  const widest = cols * maxCell + (cols - 1) * space + (look === 'framed' ? 26 : 6);
+  const widest = plan
+    ? Math.round(plan.width * maxCell)
+    : cols * maxCell + (cols - 1) * space + (look === 'framed' ? 26 : 6);
   useFit(ref, widest);
   useShifts(
     ref,
@@ -295,73 +365,99 @@ function Cells({
       return Array.from(boxes);
     },
     (_, i) => cells[i],
-    { paths, motion, shape: `${cols}:${!!flip}` },
+    { paths, motion, shape: plan ? `hex:${sixths}` : `${cols}:${!!flip}` },
   );
   const wrapped = coords || !!clues;
   const line: ReactNode[] = [];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const i = at(r * cols + c);
-      const x = cells[i];
-      if (x.hidden) {
-        line.push(<span key={i} className="z-hole" />);
-        continue;
-      }
-      const row = Math.floor(i / cols);
-      const col = i % cols;
-      const dark = (rows - 1 - row + col) % 2 === 0;
-      const name = x.label ?? `${String.fromCharCode(97 + col)}${rows - row}`;
-      const edge =
-        blocks &&
-        `${c < cols - 1 && (c + 1) % blocks[1] === 0 ? 'r' : ''}${r < rows - 1 && (r + 1) % blocks[0] === 0 ? 'b' : ''}`;
-      const props = {
-        className: cx('z-cell', x.className),
-        'data-cell': i,
-        'data-dark': (look === 'checkered' && dark) || undefined,
-        'data-tone': x.tone,
-        'data-mark': x.mark,
-        'data-selected': x.selected || undefined,
-        'data-cursor': i === cursor || undefined,
-        'data-edge': edge || undefined,
-        'data-last': x.last || undefined,
-        'data-dim': x.dim || undefined,
-        'data-struck': x.struck || undefined,
-        'data-empty': x.empty || undefined,
-        'data-own': x.seat === undefined ? undefined : true,
-        style: x.seat === undefined ? undefined : vars({ '--z-c-own': seatColor(x.seat) }),
-        'aria-label': name,
-      };
-      const inner = (
-        <>
-          {x.note && <small className="z-note">{x.note}</small>}
-          {x.content}
-        </>
-      );
-      line.push(
-        live ? (
-          <button
-            key={i}
-            type="button"
-            {...props}
-            tabIndex={i === stop ? 0 : -1}
-            aria-pressed={x.selected}
-            aria-disabled={x.disabled || undefined}
-            onFocus={() => setFocus(i)}
-            onClick={(e) => {
-              // Pointer presses on a draggable board are handled on release.
-              if (onDrag && e.detail > 0) return;
-              if (!x.disabled) onCell?.(i);
-            }}
-          >
-            {inner}
-          </button>
-        ) : (
-          <span key={i} role="img" {...props}>
-            {inner}
-          </span>
-        ),
-      );
+  const shade = (i: number) => (((hex!.row(i) - hex!.col(i)) % 3) + 3) % 3 === 0;
+  if (plan)
+    line.push(
+      <HexGround
+        key="ground"
+        layout={plan}
+        cells={cells}
+        look={look}
+        dark={look === 'checkered' ? shade : undefined}
+        live={live}
+      />,
+    );
+  if (plan && trail?.length) line.push(<HexTrail key="trail" layout={plan} trail={trail} />);
+  for (let p = 0; p < size; p++) {
+    const i = at(p);
+    const r = Math.floor(p / cols);
+    const c = p % cols;
+    const x = cells[i];
+    if (x.hidden) {
+      if (!plan) line.push(<span key={i} className="z-hole" />);
+      continue;
     }
+    const row = Math.floor(i / cols);
+    const col = i % cols;
+    const dark = !plan && (rows - 1 - row + col) % 2 === 0;
+    const name = x.label ?? (hex ? hex.name(i) : `${String.fromCharCode(97 + col)}${rows - row}`);
+    const edge =
+      !plan &&
+      blocks &&
+      `${c < cols - 1 && (c + 1) % blocks[1] === 0 ? 'r' : ''}${r < rows - 1 && (r + 1) % blocks[0] === 0 ? 'b' : ''}`;
+    const props = {
+      className: cx('z-cell', x.className),
+      'data-cell': i,
+      'data-dark': (look === 'checkered' && dark) || undefined,
+      'data-tone': x.tone,
+      'data-mark': x.mark,
+      'data-selected': x.selected || undefined,
+      'data-cursor': i === cursor || undefined,
+      'data-edge': edge || undefined,
+      'data-last': x.last || undefined,
+      'data-dim': x.dim || undefined,
+      'data-struck': x.struck || undefined,
+      'data-empty': x.empty || undefined,
+      'data-own': x.seat === undefined ? undefined : true,
+      style: plan
+        ? {
+            ...hexPlace(plan, i),
+            ...(x.seat === undefined ? {} : vars({ '--z-c-own': seatColor(x.seat) })),
+          }
+        : x.seat === undefined
+          ? undefined
+          : vars({ '--z-c-own': seatColor(x.seat) }),
+      'aria-label': name,
+    };
+    const inner = (
+      <>
+        {x.note && <small className="z-note">{x.note}</small>}
+        {x.content}
+      </>
+    );
+    line.push(
+      live ? (
+        <button
+          key={i}
+          type="button"
+          {...props}
+          tabIndex={i === stop ? 0 : -1}
+          aria-pressed={x.selected}
+          aria-disabled={x.disabled || undefined}
+          onFocus={(e) => {
+            setFocus(i);
+            if (onAim && e.currentTarget.matches(':focus-visible')) tell(i);
+          }}
+          onClick={(e) => {
+            // Pointer presses on a draggable board are handled on release.
+            if (onDrag && e.detail > 0) return;
+            // Pointer presses on a hex board are handled by the board.
+            if (plan && e.detail > 0) return;
+            if (!x.disabled) onCell?.(i);
+          }}
+        >
+          {inner}
+        </button>
+      ) : (
+        <span key={i} role="img" {...props}>
+          {inner}
+        </span>
+      ),
+    );
   }
 
   const board = (
@@ -372,17 +468,32 @@ function Cells({
       aria-label={label}
       className={cx('z-cells', wrapped ? undefined : className)}
       data-look={look}
+      data-hex={plan ? true : undefined}
       data-drag={onDrag ? true : undefined}
       style={{
         ...vars({
-          '--z-cols': cols,
+          '--z-cols': plan ? Math.round(plan.width) : cols,
           '--z-aspect': aspect,
           '--z-cell-gap': `${space}px`,
+          '--z-span': plan ? plan.width : undefined,
+          aspectRatio: plan ? `${plan.width} / ${plan.height}` : undefined,
           maxWidth: `${widest}px`,
         }),
         ...(wrapped ? {} : style),
       }}
       onKeyDown={key}
+      onBlur={onAim ? () => tell(-1) : undefined}
+      onPointerOver={onAim ? (e) => e.pointerType === 'mouse' && tell(aimed(e)) : undefined}
+      onPointerLeave={onAim ? () => tell(-1) : undefined}
+      onClick={
+        plan && onCell && !onDrag
+          ? (e) => {
+              if (e.detail === 0) return;
+              const i = aimed(e);
+              if (i >= 0 && !cells[i].disabled) onCell(i);
+            }
+          : undefined
+      }
       {...pointer}
     >
       {line}

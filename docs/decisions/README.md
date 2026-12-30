@@ -45,3 +45,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0039](0039-game-discovery.md)                    | Game discovery                                                        | accepted |
 | [0040](0040-motion-and-automatic-steps.md)        | Shared motion and automatic steps                                     | accepted |
 | [0041](0041-game-feedback.md)                     | Feedback with a screenshot                                            | accepted |
+| [0042](0042-hex-boards-and-jumps.md)              | Shared hex boards and jump moves                                      | accepted |

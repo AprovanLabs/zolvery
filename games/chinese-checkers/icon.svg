@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Chinese Checkers</title>
+  <path d="M128 12L162 69L228 70L196 128L228 186L162 187L128 244L94 187L28 186L60 128L28 70L94 69Z"/>
+  <circle cx="128" cy="94" r="22" fill="#4f7cf0"/>
+  <circle cx="157" cy="145" r="22" fill="#111"/>
+  <circle cx="99" cy="145" r="22" fill="#111"/>
+</svg>
