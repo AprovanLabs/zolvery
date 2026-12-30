@@ -1,0 +1,30 @@
+.z-board .z-cells[data-look="framed"] {
+  background: var(--z-tint);
+}
+.z-cells .z-cell .z-figure {
+  --z-fig: calc(var(--z-c) * 0.8);
+}
+.z-cells .z-cell .z-figure[data-name="square"] {
+  --z-fig: calc(var(--z-c) * 0.72);
+}
+.z-cells .z-cell .z-figure [data-faint] {
+  display: none;
+}
+/* Fixed shapes sit straight on the board. The player's own sit on white tiles. */
+.z-cells[data-look="framed"] .z-cell:not([data-tone], .b-fixed) {
+  background: var(--z-paper);
+}
+.z-cells[data-look="framed"] .z-cell.b-fixed,
+.z-cells[data-look="framed"] button.z-cell.b-fixed:active {
+  transform: none;
+  border-color: transparent;
+  box-shadow: none;
+  cursor: default;
+}
+.z-board .z-cells[data-look="framed"] .z-cell.b-fixed:not([data-tone]),
+.z-board
+  .z-cells[data-look="framed"]
+  button.z-cell.b-fixed:hover:not([aria-disabled], [data-selected], [data-tone], [data-own]) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--z-deep) 18%, transparent);
+}

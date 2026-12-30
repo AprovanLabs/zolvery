@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Binary Puzzle</title>
+  <rect x="24" y="24" width="208" height="208" rx="22"/>
+  <circle cx="82" cy="82" r="28" fill="#6fd3e0"/>
+  <rect x="148" y="56" width="52" height="52" rx="10" fill="#111"/>
+  <rect x="56" y="148" width="52" height="52" rx="10" fill="#111"/>
+  <circle cx="174" cy="174" r="28" fill="#6fd3e0"/>
+</svg>
