@@ -34,6 +34,11 @@ function board(b: any): ManifestBoard {
     check(isObject(v) && Array.isArray(v.range), `${b.id} needs vote rules`);
     const [min, max] = v.range;
     check(isInt(min, -100, 100) && isInt(max, min + 1, 100), `Invalid vote range in ${b.id}`);
+    check(v.start === undefined || isInt(v.start, min, max), `Invalid vote start in ${b.id}`);
+    check(
+      v.entrantsOnly === undefined || typeof v.entrantsOnly === 'boolean',
+      `entrantsOnly in ${b.id} must be true or false`,
+    );
     return {
       ...base,
       ranking,
@@ -44,7 +49,15 @@ function board(b: any): ManifestBoard {
         ...(v.perEntry === undefined ? {} : { perEntry: int(v.perEntry, 0, 1e6, 'perEntry') }),
         tally: oneOf(v.tally, ['sum', 'average'] as const, 'sum', 'tally'),
         minimum: int(v.minimum, 1, 1e6, 'minimum'),
+        ...(v.batch === undefined ? {} : { batch: int(v.batch, 0, 20, 'batch') }),
+        ...(v.start === undefined ? {} : { start: v.start as number }),
+        ...(v.entrantsOnly ? { entrantsOnly: true } : {}),
       },
+      ...(b.format === undefined
+        ? {}
+        : {
+            format: oneOf(b.format, ['text', 'verse', 'list', 'tags'] as const, 'text', 'format'),
+          }),
     };
   }
   check(b.kind === 'score', `Unknown board kind in ${b.id}`);

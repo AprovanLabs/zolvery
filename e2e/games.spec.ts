@@ -20,6 +20,9 @@ test('plays a round of Yatzy @phone', async ({ page }) => {
   const dice = game.getByRole('button', { name: /Die showing/ });
   await expect(dice).toHaveCount(5);
 
+  // Wrapped dice still alternate their tilt.
+  await expect(game.locator('.z-die[data-flip]')).toHaveCount(2);
+  await expect(dice.nth(1)).toHaveAttribute('data-flip');
   await dice.first().click();
   await expect(dice.first()).toHaveAttribute('aria-pressed', 'true');
   const kept = await dice.first().getAttribute('aria-label');
@@ -110,5 +113,21 @@ test('plays Lettered to the end @phone', async ({ page, isMobile }) => {
   await expect(key('Enter')).toHaveCount(0);
   await over.click();
   await expect(status).toHaveText('Find the secret five-letter word.');
+  expect(errors).toEqual([]);
+});
+
+test('practices Poetry Slam @phone', async ({ page }) => {
+  const { game, errors } = await open(page, 'poetry-slam');
+  const field = game.getByLabel('Your haiku');
+  await field.fill('an old silent pond a frog');
+  await expect(game.getByRole('status')).toHaveText('5 syllables to go in line 2.');
+  await expect(game.getByRole('img', { name: 'Line 1: 5 of 5' })).toBeVisible();
+  await field.fill('an old silent pond a frog jumps into the pond splash silence again');
+  await game.getByRole('button', { name: 'Finish haiku' }).click();
+  await expect(page.getByText('Practice haiku finished')).toBeVisible();
+  await game.getByRole('button', { name: 'See examples' }).click();
+  await expect(game.locator('.p-example')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await expect(field).toHaveValue('');
   expect(errors).toEqual([]);
 });

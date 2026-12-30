@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type PackedGame, packGame } from 'zolvery/compile';
 import type { GameDetail } from 'zolvery/platform';
-import { platformDay } from 'zolvery/runtime';
+import { type Json, platformDay } from 'zolvery/runtime';
 import { auth, signIn } from '../apps/server/src/auth/testing';
 import boards from '../apps/server/src/boards';
 import { BOARDS } from '../apps/server/src/boards/service';
@@ -79,6 +79,19 @@ export default function View({ state, move, myTurn }) {
   </Board>;
 }`;
 
+const GALLERY = `
+import { Board, defineGame } from 'zolvery';
+export const game = defineGame({
+  name: 'Gallery',
+  daily: {},
+  setup: () => ({ done: false }),
+  moves: { enter(s) { s.done = true; } },
+  end: (s) => (s.done ? { winners: [0], label: 'Entered' } : null),
+  boards: { art: { title: 'Gallery', period: 'day', entry: () => ({ title: 'Mine', text: 'Hello' }),
+    votes: { range: [0, 100], perPlayer: 2, batch: 2, tally: 'average' } } },
+});
+export default function View() { return <Board><p>Gallery</p></Board>; }`;
+
 export async function boardsServer() {
   const dist = resolve('dist');
   const spawn = () =>
@@ -88,6 +101,7 @@ export async function boardsServer() {
   const packed = {
     dice: await packGame({ 'game.tsx': DICE }, kit, queue),
     poem: await packGame({ 'game.tsx': POEM }, kit, queue),
+    gallery: await packGame({ 'game.tsx': GALLERY }, kit, queue),
   };
   queue.close();
   const byVersion = new Map<string, PackedGame>(Object.values(packed).map((g) => [g.version, g]));
@@ -217,7 +231,36 @@ export async function boardsServer() {
         entries: [{ board, seat: 0, kind: 'score', value, tiebreak: 0, player, name }],
       });
     },
-    content: (slug: string, content: string) =>
+    /** Puts any entry on a vote board. */
+    async put(slug: string, board: string, name: string, entry: Json) {
+      const { id: player } = await who(name);
+      ranking.record({
+        game: slug,
+        match: 'seed',
+        manifest: games.get(slug)!.manifest,
+        day: platformDay(),
+        durationMs: 1000,
+        entries: [{ board, seat: 0, kind: 'votes', entry, player, name }],
+      });
+    },
+    /** Rates every entry the voter can, or the first `count`. */
+    async rate(
+      slug: string,
+      board: string,
+      name: string,
+      value: (i: number) => number,
+      count = 99,
+    ) {
+      const { id: voter } = await who(name);
+      const def = games.get(slug)!.manifest.boards.find((b) => b.id === board)!;
+      ranking
+        .sheet(slug, def, voter)
+        .entries.slice(0, count)
+        .forEach((e, i) => {
+          ranking.vote(slug, def, voter, e.id, value(i));
+        });
+    },
+    content: (slug: string, content: Json) =>
       play.content.set(games.get(slug)!, platformDay(), content),
     enter: (slug: string, name: string, line: string) => moves(slug, name, [['enter', line]]),
   };

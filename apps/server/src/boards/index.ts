@@ -48,7 +48,7 @@ export default defineFeature({
     });
     app.route(`GET ${base}/:board/entries`, async (ctx) => {
       const { game, board } = await find(ctx);
-      return boards.sheet(game.slug, board, ctx.actor.id);
+      return boards.sheet(game.slug, board, ctx.actor.id, can(ctx.actor, 'moderate'));
     });
     app.route(`POST ${base}/:board/entries/:entry`, async (ctx) => {
       const { game, board } = await find(ctx);
@@ -57,13 +57,19 @@ export default defineFeature({
       const { value } = body<CastVote>(await ctx.body());
       limit(ctx.actor.id!);
       boards.vote(game.slug, board, ctx.actor.id!, ctx.params.entry, value as number);
-      return boards.sheet(game.slug, board, ctx.actor.id);
+      return boards.sheet(game.slug, board, ctx.actor.id, can(ctx.actor, 'moderate'));
     });
     app.route(
       `POST ${base}/:board/hide`,
       async (ctx) => {
         const { game, board } = await find(ctx);
-        const o = body<{ player: string; hidden: boolean; day: string }>(await ctx.body());
+        const o = body<{ player: string; entry: string; hidden: boolean; day: string }>(
+          await ctx.body(),
+        );
+        if (typeof o.entry === 'string') {
+          boards.hideEntry(game.slug, board, o.entry, o.hidden !== false);
+          return { ok: true };
+        }
         if (typeof o.player !== 'string') throw new HttpError(400, 'Name a player');
         boards.hide(game.slug, board, o.player, o.hidden !== false, dayOf(o.day));
         return { ok: true };

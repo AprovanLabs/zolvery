@@ -50,6 +50,18 @@ export function checkMove(move: unknown): Move {
   return copy<Move>(move, 'The move', LIMITS.moveBytes);
 }
 
+/** A detached copy of a vote board's example entries. */
+export function checkExamples(value: unknown): Json[] {
+  check(
+    Array.isArray(value) && value.length <= LIMITS.examples,
+    `A board has at most ${LIMITS.examples} examples`,
+  );
+  return value.map((e) => {
+    check(e != null, 'An example must have content');
+    return copy(e, 'The example', LIMITS.moveBytes);
+  });
+}
+
 export function checkSeats(value: unknown, seats: number, what: string): Seat[] {
   check(Array.isArray(value), `${what} must be a list of seats`);
   const list = value as unknown[];

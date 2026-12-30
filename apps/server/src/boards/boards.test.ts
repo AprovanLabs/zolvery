@@ -26,6 +26,13 @@ const game = defineGame({
       entry: (s) => s.text,
       votes: { range: [1, 5], perPlayer: 2, perEntry: 2, tally: 'average', minimum: 1 },
     },
+    club: {
+      title: 'Club',
+      period: 'day',
+      entry: (s) => s.text,
+      examples: () => ['sample one', 'sample two'],
+      votes: { range: [1, 5], perPlayer: 5, tally: 'average', minimum: 2, entrantsOnly: true },
+    },
   },
 });
 
@@ -154,5 +161,42 @@ describe('votes', () => {
     ]);
     await a.remove('wes');
     expect((await a.as(null)(path)).body.rows[0]).toMatchObject({ value: 4, votes: 1 });
+  });
+
+  it('offers examples after entries, to entrants only', async () => {
+    const club = '/games/slam/boards/club';
+    const see = async (who: string) => (await a.as(who)(`${club}/entries`)).body;
+    const rate = (who: string, id: string) => a.as(who)(`${club}/entries/${id}`, { value: 4 });
+    for (const p of ['ann', 'bob', 'cyd', 'val']) await a.play(p, 'slam', ['enter', [p, 1]]);
+
+    expect(await see('wes')).toMatchObject({ locked: true, left: 0, entries: [] });
+    const s = await see('ann');
+    expect(s).toMatchObject({ own: 'ann', ownVotes: 0, left: 5 });
+    expect(s.entries.map((e: any) => !!e.example)).toEqual([false, false, false, true, true]);
+    expect((await rate('wes', s.entries[0].id)).status).toBe(403);
+
+    const target = s.entries[0];
+    await rate('ann', target.id);
+    const other = ['bob', 'cyd', 'val'].find((p) => p !== target.entry)!;
+    await rate(other, target.id);
+    expect((await see(target.entry)).ownVotes).toBe(2);
+    // Rated entries go last, and entries short of the minimum go first.
+    expect((await see('ann')).entries.at(-1)).toMatchObject({ id: target.id, mine: 4 });
+    const third = ['bob', 'cyd', 'val'].find((p) => p !== target.entry && p !== other)!;
+    expect((await see(third)).entries[2].id).toBe(target.id);
+
+    const sample = s.entries[3].id;
+    await rate('ann', sample);
+    await rate('bob', sample);
+    const rows = (await a.as(null)(club)).body.rows;
+    expect(rows.find((r: any) => r.example)).toMatchObject({ name: 'Example', votes: 2 });
+
+    expect((await a.as('ann')(`${club}/hide`, { entry: sample })).status).toBe(403);
+    expect((await see('mod')).entries).toHaveLength(6);
+    expect((await a.as('mod')(`${club}/hide`, { entry: sample })).status).toBe(200);
+    expect((await see('ann')).entries).toHaveLength(4);
+    await a.as('mod')(`${club}/hide`, { entry: sample, hidden: false });
+    expect((await see('ann')).entries).toHaveLength(5);
+    expect((await a.as('mod')(`${club}/hide`, { entry: 'none' })).status).toBe(404);
   });
 });

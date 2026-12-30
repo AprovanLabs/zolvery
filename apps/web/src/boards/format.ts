@@ -1,6 +1,6 @@
+import type { VoteSheet } from 'zolvery/platform';
 import {
   counts,
-  type Json,
   type Manifest,
   type ManifestBoard,
   type MatchKind,
@@ -20,8 +20,8 @@ export function duration(ms: number): string {
   return h ? `${h}:${two(m)}:${two(sec)}` : `${m}:${two(sec)}`;
 }
 
-export const plural = (n: number, word: string) =>
-  `${number.format(n)} ${word}${n === 1 ? '' : 's'}`;
+export const plural = (n: number, word: string, many = `${word}s`) =>
+  `${number.format(n)} ${n === 1 ? word : many}`;
 
 export function formatValue(b: ManifestBoard, value: number): string {
   if (b.kind === 'score' && b.format === 'duration') return duration(value);
@@ -103,12 +103,18 @@ export function periodLabel(period: Period, day: string, current: boolean): stri
 export const shownDay = (period: Period, today: string): string | undefined =>
   typeof period === 'object' && period.to < today ? period.to : undefined;
 
-/** Text for a voted entry of any shape. */
-export function entryText(v: Json): string {
-  if (v === null) return '';
-  if (typeof v !== 'object') return String(v);
-  if (Array.isArray(v)) return v.map(entryText).join('\n');
-  return Object.entries(v)
-    .map(([k, x]) => `${k}: ${entryText(x)}`)
-    .join('\n');
+/** The entries to offer next: unrated ones in the server's order. */
+export function nextBatch(sheet: VoteSheet, size: number, skip: ReadonlySet<string> = new Set()) {
+  return sheet.entries
+    .filter((e) => e.mine === null && !skip.has(e.id))
+    .slice(0, Math.max(0, Math.min(size, sheet.left)))
+    .map((e) => e.id);
+}
+
+/** How the viewer's own entry stands. */
+export function ownStatus(votes: number | undefined, minimum: number) {
+  if (votes === undefined) return null;
+  if (votes >= minimum) return plural(votes, 'vote');
+  if (minimum === 1) return 'No votes yet';
+  return `${votes} of ${minimum} votes needed to rank`;
 }

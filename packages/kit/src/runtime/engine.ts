@@ -6,6 +6,7 @@ import { isRefusal } from '../core';
 import { type ChanceStream, chance, isSeed, Stream } from './chance';
 import {
   check,
+  checkExamples,
   checkMove,
   checkResult,
   checkSeats,
@@ -73,7 +74,12 @@ function describe(game: Game): Manifest {
       check(isObject(b), `Board ${id} must be an object`);
       if (b.votes) {
         check(isFn(b.entry), `Board ${id} needs entry()`);
-        return { id, title: b.title, period: b.period, kind: 'votes', votes: b.votes };
+        check(
+          b.examples === undefined || isFn(b.examples),
+          `The examples of ${id} must be a function`,
+        );
+        const { title, period, votes, format } = b;
+        return { id, title, period, kind: 'votes', votes, format };
       }
       check(b.score === 'time' || isFn(b.score), `Board ${id} needs score() or votes`);
       const { title, period, order, keep, format, ranking, forfeits } = b;
@@ -245,6 +251,7 @@ export function createGuest(game: Game): Guest {
       for (const b of info().boards) {
         const def = game.boards![b.id];
         if (result.forfeit !== undefined && (b.kind !== 'score' || !b.forfeits)) continue;
+        const first = out.length;
         match.seats.forEach((s, seat) => {
           if (s.bot || seat === result.forfeit) return;
           const won = result.winners.length === 1 && result.winners[0] === seat;
@@ -253,8 +260,14 @@ export function createGuest(game: Game): Guest {
           const at = { board: b.id, seat };
           if (def.votes) {
             const entry = def.entry(match.state, finish);
-            if (entry != null)
-              out.push({ ...at, kind: 'votes', entry: copy(entry, 'The entry', LIMITS.moveBytes) });
+            if (entry == null) return;
+            const made = def.examples && out.length === first;
+            out.push({
+              ...at,
+              kind: 'votes',
+              entry: copy(entry, 'The entry', LIMITS.moveBytes),
+              ...(made ? { examples: checkExamples(def.examples!(context(match))) } : {}),
+            });
             return;
           }
           const tiebreak =

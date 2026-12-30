@@ -1,0 +1,63 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import type { VoteSheet } from 'zolvery/platform';
+import type { EntryFormat, Json } from 'zolvery/runtime';
+import { Entry, labelOf } from './Entry';
+import { nextBatch, ownStatus } from './format';
+
+const html = (entry: Json, format?: EntryFormat) =>
+  renderToStaticMarkup(<Entry entry={entry} format={format} />);
+
+describe('entries', () => {
+  it('lays out text and lists by format', () => {
+    expect(html('hello')).toContain('entry-text');
+    expect(html(['a b', 'c d'])).toContain('entry-list');
+    expect(html(['a b', 'c d'], 'verse')).toContain('<span>a b</span><span>c d</span>');
+    expect(html('one\ntwo', 'tags')).toContain('<li>one</li><li>two</li>');
+    expect(html(true)).toContain('Yes');
+    expect(html('<b>x</b>')).toContain('&lt;b&gt;');
+  });
+
+  it('draws known fields and labels the rest', () => {
+    const out = html({
+      title: 'T',
+      lines: ['l1', 'l2'],
+      caption: 'C',
+      tags: ['t'],
+      colors: ['#fff'],
+      pixels: [['#000', null]],
+      madeWith: 'ink',
+    });
+    for (const c of ['title', 'caption', 'tags', 'swatches', 'pixels', 'fields'])
+      expect(out).toContain(`entry-${c}`);
+    expect(out).toContain('<dt>Made with</dt>');
+    expect(labelOf('first_line')).toBe('First line');
+  });
+
+  it('falls back for values that do not fit', () => {
+    const out = html({ colors: ['url(https://x)'], title: 4, pixels: [['red']] });
+    expect(out).not.toContain('style=');
+    expect(out).toContain('<dt>Colors</dt>');
+    expect(html({ a: { b: { c: { d: { e: { f: 1 } } } } } })).toContain('F: 1');
+  });
+});
+
+describe('voting', () => {
+  const sheet = (left: number) =>
+    ({
+      left,
+      entries: [null, 3, null, null].map((mine, i) => ({ id: `${i}`, entry: i, mine })),
+    }) as VoteSheet;
+
+  it('offers unrated entries within the votes left', () => {
+    expect(nextBatch(sheet(9), 2)).toEqual(['0', '2']);
+    expect(nextBatch(sheet(1), 2)).toEqual(['0']);
+    expect(nextBatch(sheet(9), 2, new Set(['0']))).toEqual(['2', '3']);
+  });
+
+  it('describes progress toward the minimum', () => {
+    expect(ownStatus(1, 2)).toBe('1 of 2 votes needed to rank');
+    expect(ownStatus(0, 1)).toBe('No votes yet');
+    expect(ownStatus(3, 2)).toBe('3 votes');
+  });
+});

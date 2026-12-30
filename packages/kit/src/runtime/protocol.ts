@@ -1,4 +1,5 @@
 import type {
+  EntryFormat,
   Json,
   Keep,
   Move,
@@ -22,6 +23,7 @@ export const LIMITS = {
   boards: 12,
   settings: 12,
   moves: 64,
+  examples: 10,
 } as const;
 
 /** The kinds of ranked match: the day's, one person (perhaps with bots), or several people. */
@@ -50,7 +52,9 @@ export type ManifestBoard =
     })
   | (ManifestBoardBase & {
       kind: 'votes';
-      votes: Required<Omit<VoteRules, 'perEntry'>> & Pick<VoteRules, 'perEntry'>;
+      votes: Required<Pick<VoteRules, 'range' | 'perPlayer' | 'tally' | 'minimum'>> &
+        Omit<VoteRules, 'range' | 'perPlayer' | 'tally' | 'minimum'>;
+      format?: EntryFormat;
     });
 
 /** What the platform knows about a game without running it. Derived from the code. */
@@ -116,7 +120,14 @@ export interface LoggedMove {
 export type BoardEntry =
   | { board: string; seat: Seat; kind: 'score'; value: number; tiebreak: number }
   | { board: string; seat: Seat; kind: 'time'; tiebreak: number }
-  | { board: string; seat: Seat; kind: 'votes'; entry: Json };
+  | {
+      board: string;
+      seat: Seat;
+      kind: 'votes';
+      entry: Json;
+      /** The board's examples, carried by its first entry. */
+      examples?: Json[];
+    };
 
 export type Step = { ok: true; match: Match } | { ok: false; reason: string };
 

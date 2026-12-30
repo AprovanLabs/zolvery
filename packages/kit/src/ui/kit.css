@@ -175,7 +175,7 @@ button.z-card:disabled {
 .z-die[data-selected] {
   transform: translateY(-8px) rotate(-4deg);
 }
-.z-die:is([aria-pressed="true"], [data-selected]):nth-child(even) {
+.z-die[data-flip]:is([aria-pressed="true"], [data-selected]) {
   transform: translateY(-8px) rotate(4deg);
 }
 button.z-die[aria-pressed="true"]:active:not(:disabled) {

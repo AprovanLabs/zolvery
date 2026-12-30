@@ -1,0 +1,231 @@
+.p-head {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+.p-head p {
+  margin: 0;
+  color: var(--z-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.p-prompt {
+  margin: 0;
+  font: 800 28px / 1.15 var(--z-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.p-write {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+.p-write textarea {
+  resize: none;
+}
+
+.p-sheet {
+  width: 100%;
+  margin: 0;
+  padding: 6px 18px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
+  list-style: none;
+}
+.p-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 0;
+}
+.p-line + .p-line {
+  border-top: 2px dashed var(--z-rule);
+}
+.p-words {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  margin: 0;
+  font: 700 21px / 1.2 var(--z-display);
+}
+.p-word {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.p-beats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+.p-beats i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--z-seat-5);
+  box-shadow: inset 0 0 0 1.5px var(--z-ink);
+}
+.p-empty {
+  gap: 6px;
+}
+.p-word + .p-empty {
+  align-self: flex-end;
+  gap: 3px;
+  margin-left: 4px;
+}
+.p-word + .p-empty i {
+  width: 8px;
+  height: 8px;
+}
+.p-empty i {
+  width: 10px;
+  height: 10px;
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--z-used);
+}
+.p-line[data-now] .p-empty i {
+  box-shadow: inset 0 0 0 2px var(--z-faint);
+}
+.p-line[data-fit="full"] .p-beats i {
+  background: var(--z-good);
+}
+.p-line[data-fit="over"] .p-beats i {
+  border-radius: 1px;
+  background: var(--z-bad);
+}
+
+.p-count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 62px;
+  height: 30px;
+  padding: 0 8px;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: var(--z-radius-sm);
+  color: var(--z-muted);
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    background var(--z-speed),
+    border-color var(--z-speed);
+}
+.p-line[data-now] .p-count {
+  border-color: var(--z-ink);
+  color: var(--z-ink);
+}
+.p-line[data-fit="full"] .p-count {
+  border-color: var(--z-ink);
+  background: var(--z-good);
+  color: var(--z-ink);
+}
+.p-line[data-fit="over"] .p-count {
+  border-color: var(--z-ink);
+  background: var(--z-bad);
+  color: var(--z-ink);
+}
+.p-count svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.p-extra {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--z-muted);
+  text-decoration: line-through;
+  overflow-wrap: anywhere;
+}
+
+.p-foot {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: -8px;
+}
+.p-hint {
+  margin: 0;
+  color: var(--z-muted);
+  text-align: center;
+  text-wrap: balance;
+}
+.p-hint[data-error] {
+  color: var(--z-ink);
+  font-weight: 700;
+}
+
+.p-done {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 22px 20px 26px;
+  text-align: center;
+}
+.p-done .p-prompt {
+  padding: 4px 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 999px;
+  background: var(--z-seat-5);
+  font: 700 13px / 1.3 var(--z-body);
+  letter-spacing: 0;
+}
+.p-poem {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font: 700 23px / 1.3 var(--z-display);
+  overflow-wrap: anywhere;
+}
+
+.p-examples {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.p-example {
+  width: 100%;
+  padding: 14px 16px;
+  border: var(--z-line-thin) dashed var(--z-faint);
+  border-radius: var(--z-radius);
+  text-align: center;
+}
+.p-example .p-poem {
+  gap: 2px;
+  font: 500 16px / 1.4 var(--z-body);
+}
+
+@media (max-width: 400px) {
+  .p-prompt {
+    font-size: 24px;
+  }
+  .p-sheet {
+    padding: 4px 12px;
+  }
+  .p-words {
+    font-size: 18px;
+  }
+  .p-done {
+    padding: 18px 14px 22px;
+  }
+  .p-done .p-poem {
+    font-size: 20px;
+  }
+}

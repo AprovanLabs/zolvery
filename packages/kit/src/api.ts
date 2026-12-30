@@ -164,12 +164,33 @@ export interface VoteRules {
   tally?: 'sum' | 'average';
   /** Votes an entry needs before it is ranked. */
   minimum?: number;
+  /** Entries offered to a voter at a time, from 1 to 20. Defaults to 5. */
+  batch?: number;
+  /** Where the rating control opens. When set, voters confirm each vote. */
+  start?: number;
+  /** Only players with an entry in the period see entries and vote. */
+  entrantsOnly?: boolean;
 }
 
+/** How an entry's text or list of strings is laid out. */
+export type EntryFormat = 'text' | 'verse' | 'list' | 'tags';
+
 export interface VoteBoard<S = any, C = any> extends BoardBase<S, C> {
-  /** What other players see and vote on, or null to skip. */
+  /**
+   * What other players see and vote on, or null to skip. Text and lists of
+   * strings follow `format`. An object may use `title`, `text`, `lines`,
+   * `caption`, `tags`, `colors` (hex colors), and `pixels` (rows of hex
+   * colors). Other keys show as labeled fields.
+   */
   entry: (state: S, finish: Finish<C>) => Json | null;
   votes: VoteRules;
+  /** Defaults to `text` for a string and `list` for a list. */
+  format?: EntryFormat;
+  /**
+   * Up to 10 entries from the game itself, added with the period's first
+   * entry. Voters see them after players' entries, marked as examples.
+   */
+  examples?: (ctx: Context<C>) => Json[];
   score?: never;
 }
 
