@@ -4,6 +4,7 @@ export * from './dice';
 export * from './grid';
 export * from './hex';
 export * from './jumps';
+export * from './lines';
 export * from './mahjong';
 export * from './puzzle';
 export * from './search';
