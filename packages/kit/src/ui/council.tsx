@@ -5,7 +5,6 @@ import type { Seat } from '../api';
 import type { Stance } from '../play/roles';
 import { MatchContext, useMatch } from '../view/context';
 import { Button, cx, vars } from './base';
-import { Face } from './face';
 import { Figure, type FigureName } from './figure';
 import { Token } from './grid';
 import { bump, cheer, flip, land, rise, useChange } from './motion';
@@ -35,12 +34,53 @@ export function useCover(startOpen = true): Cover {
   return { open: shown || over, toggle: () => set((s) => !s), show: () => set(true) };
 }
 
+const Lock = () => (
+  <svg className="z-lock" viewBox="0 0 16 16" aria-hidden="true">
+    <rect x="3" y="7" width="10" height="7.5" rx="2" />
+    <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+  </svg>
+);
+
 /**
- * The top of a hidden-role game: the round, what just happened, and this
- * player's role on a card they can tap to cover. Leave `role` out for spectators.
+ * Frames something only this player can see, such as their hand, in the
+ * same dashed outline and lock as the role in `RoleHeader`.
+ */
+export function Private({
+  label = 'Only you see this',
+  aside,
+  className,
+  children,
+}: {
+  label?: string;
+  aside?: ReactNode;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className={cx('z-private', className)} aria-label={label}>
+      <div className="z-private-head">
+        <span>
+          <Lock />
+          {label}
+        </span>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * The top of a hidden-role game. `prompt` is the one statement of what is
+ * happening and what to do now, with `news` as a brief line about the latest
+ * event. Below it, everything private sits in one outlined panel marked
+ * "Only you see this". Leave `role` out for spectators.
  */
 export function RoleHeader({
   title,
+  prompt,
+  error,
+  active,
   step,
   news,
   secret,
@@ -51,13 +91,21 @@ export function RoleHeader({
   color,
   cover,
   className,
+  children,
 }: {
+  /** Where the game stands, such as "Round 2 of 3". Once it is over, the verdict. */
   title: ReactNode;
-  /** The part of the round, such as "Vote". */
+  /** What to do now, or what everyone is waiting for, in one sentence. */
+  prompt?: ReactNode;
+  /** Shown in place of `prompt`. */
+  error?: string | null;
+  /** Whether this player must act. Defaults to whether it is their turn. */
+  active?: boolean;
+  /** A short extra beside `title`, such as "3 cards left". */
   step?: string;
-  /** What everyone just learned. */
+  /** The latest thing everyone learned. */
   news?: ReactNode;
-  /** What only this player learned. Hidden while covered. */
+  /** What only this player knows. Hidden while covered. */
   secret?: ReactNode;
   /** What this role wants. Hidden while covered. */
   goal?: ReactNode;
@@ -68,48 +116,88 @@ export function RoleHeader({
   color?: string;
   cover?: Cover;
   className?: string;
+  /** More private content for the panel, such as a reference list. */
+  children?: ReactNode;
 }) {
-  const over = !!useContext(MatchContext)?.result;
+  const { result, me, turn } = useMatch();
+  const over = !!result;
   const open = cover?.open ?? true;
   const card = useRef<HTMLDivElement>(null);
-  useChange(open, () => card.current && flip(card.current));
+  useChange(open, () => card.current && rise(card.current, 0, 3));
+  const line = useRef<HTMLHeadingElement>(null);
+  const said = error || prompt;
+  const asking = !over && prompt !== undefined;
+  const mine = asking && (active ?? (me !== null && turn.includes(me)));
+  useChange(typeof said === 'string' ? said : '', () => rise(line.current, 0, 4));
+
   return (
     <header className={cx('z-rolehead', className)}>
-      <div className="z-rolehead-text">
-        <h2>
-          {title}
-          {step && <small>{step}</small>}
-        </h2>
-        {news && <p>{news}</p>}
-        {open && secret && <p className="z-rolehead-secret">{secret}</p>}
-        {role && !over && (goal || !open) && (
-          <p className="z-rolehead-goal">
-            {open ? goal : 'Your role is hidden. Tap the card to see it.'}
-          </p>
+      <div
+        className="z-rolehead-text"
+        data-ask={asking || undefined}
+        data-mine={mine || undefined}
+        data-error={(asking && !!error) || undefined}
+      >
+        {asking ? (
+          <>
+            <p className="z-rolehead-at">
+              {mine && <b>Your move</b>}
+              <span>
+                {title}
+                {step && ` · ${step}`}
+              </span>
+            </p>
+            <div role="status">
+              <h2 ref={line}>{said}</h2>
+            </div>
+          </>
+        ) : (
+          <h2>
+            {title}
+            {step && <small>{step}</small>}
+          </h2>
         )}
+        {news && <div className="z-rolehead-news">{news}</div>}
       </div>
-      {role && (
-        <div
-          ref={card}
-          className="z-rolecard"
+      {role && !over && (
+        <section
+          className="z-private z-rolecard"
+          aria-label="Only you see this"
           data-tone={open ? tone : undefined}
+          data-down={!open || undefined}
           style={vars({ '--z-role': open ? color : undefined })}
         >
-          <Face
-            faceDown={!open}
-            label={
-              !open
-                ? 'Show your role'
-                : over || !cover
-                  ? `You are ${role}`
-                  : `You are ${role}. Hide your role`
-            }
-            onClick={over || !cover ? undefined : cover.toggle}
-          >
-            {art(face, 36)}
-            <span>{role}</span>
-          </Face>
-        </div>
+          <div className="z-private-head">
+            <span>
+              <Lock />
+              {open ? 'Only you see this' : 'Your role is hidden'}
+            </span>
+            {cover && (
+              <button
+                type="button"
+                aria-label={open ? `You are ${role}. Hide your role` : 'Show your role'}
+                onClick={cover.toggle}
+              >
+                {open ? 'Hide' : 'Show'}
+              </button>
+            )}
+          </div>
+          {open && (
+            <div className="z-rolecard-body" ref={card}>
+              {face != null && (
+                <span className="z-rolecard-art" aria-hidden="true">
+                  {art(face, 28)}
+                </span>
+              )}
+              <div>
+                <b className="z-rolecard-name">Your role: {role}</b>
+                {secret && <p className="z-rolehead-secret">{secret}</p>}
+                {goal && <p className="z-rolehead-goal">{goal}</p>}
+              </div>
+            </div>
+          )}
+          {open && children}
+        </section>
       )}
     </header>
   );
@@ -124,8 +212,12 @@ export interface RosterTag {
 export interface RosterSeat {
   /** A bold line under the name, such as a known or claimed role. */
   role?: ReactNode;
-  /** A quiet line, such as what they said. */
+  /** A quiet line, such as what they said. Keep to one short line per player. */
   note?: ReactNode;
+  /** What only this viewer knows about them. Drawn with the lock of `Private`. */
+  secret?: ReactNode;
+  /** One large value at the end, such as a claimed total. */
+  value?: ReactNode;
   /** Drawn in the player's disc in place of their initial. */
   art?: FigureName | ReactNode;
   /** Fills the disc. */
@@ -276,10 +368,20 @@ export function Roster({
                   </span>
                 )}
               </b>
+              {r.secret && (
+                <span className="z-roster-secret">
+                  <Lock />
+                  <span className="z-hidden">Only you know: </span>
+                  {r.secret}
+                </span>
+              )}
               {r.role && <span className="z-roster-role">{r.role}</span>}
               {r.note && <span className="z-roster-note">{r.note}</span>}
             </span>
             {r.mark && <span className="z-roster-mark">{r.mark}</span>}
+            {r.value != null && r.value !== false && (
+              <span className="z-roster-value">{r.value}</span>
+            )}
             {!!r.heat && (
               <span className="z-roster-heat" title="Players who suspect them">
                 {r.heat}
@@ -305,6 +407,7 @@ export function Roster({
           'data-team': r.team || undefined,
           'data-tone': r.tone,
           'data-role': r.id,
+          'data-secret': r.secret ? true : undefined,
         };
         return (
           <li key={i}>
@@ -325,26 +428,54 @@ export function Roster({
 }
 
 /**
- * The table of a hidden-role game, with `side` for what players consult,
- * such as a `VoteHistory`. `side` sits beside the table on wide screens and
- * below it on narrow ones. Give the `Board` a `width` near 1000.
+ * The table of a hidden-role game. `head`, usually a `RoleHeader`, spans the
+ * top. `side` sits beside the table on wide screens and below it on narrow
+ * ones. Give the `Board` a `width` near 1000 when there is a `side`.
  */
 export function Council({
+  head,
   side,
   children,
   className,
 }: {
+  head?: ReactNode;
   side?: ReactNode;
   children?: ReactNode;
   className?: string;
 }) {
   return (
     <div className={cx('z-council', className)}>
-      <div className="z-council-cols">
+      {head}
+      <div className="z-council-cols" data-alone={!side || undefined}>
         <div>{children}</div>
         {side && <aside>{side}</aside>}
       </div>
     </div>
+  );
+}
+
+/** Whether the full record may show: once the match is over, or with `recordSetting` on. */
+export function useRecord(): boolean {
+  const { result, settings } = useMatch();
+  return !!result || settings?.record === true;
+}
+
+/**
+ * Holds a game's full record of what happened. Players remember for
+ * themselves while they play, so it shows only at the end, unless the table
+ * turned on `recordSetting`.
+ */
+export function GameRecord({ children }: { children?: ReactNode }) {
+  return useRecord() ? children : null;
+}
+
+/** Reference that players may want now and then, such as the roles in play. Starts closed. */
+export function Reference({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <details className="z-reference">
+      <summary>{title}</summary>
+      <div>{children}</div>
+    </details>
   );
 }
 
@@ -579,8 +710,13 @@ export interface VoteRound {
  * A record of proposals and votes: a row per player and a column per round,
  * newest at the right. Filled cells mark the proposed team and a corner
  * marks who proposed. The latest `most` rounds show until expanded.
+ * Like any `GameRecord`, it waits for the end of the match.
  */
-export function VoteHistory({
+export function VoteHistory(props: Parameters<typeof History>[0]) {
+  return useRecord() ? <History {...props} /> : null;
+}
+
+function History({
   rounds,
   most = 6,
   title = 'Votes so far',

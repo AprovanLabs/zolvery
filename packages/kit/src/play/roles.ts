@@ -235,6 +235,15 @@ export function discussionSetting(statements = 'Statements on screen'): Setting 
   };
 }
 
+/**
+ * An optional setting that keeps a game's full record in view during play.
+ * Name it `record`, as in `settings: { record: recordSetting() }`. Offer it
+ * only where remembering past rounds is central to the game.
+ */
+export function recordSetting(label = 'Show past rounds during play'): Setting {
+  return { type: 'toggle', label, default: false };
+}
+
 /** A statement's argument as an object. Refuses anything else. */
 export function readStatement(value: unknown): Record<string, any> {
   if (typeof value !== 'object' || value === null || Array.isArray(value))

@@ -17,6 +17,10 @@
 
 .z-council {
   container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
   width: 100%;
 }
 .z-council-cols,
@@ -29,23 +33,32 @@
   width: 100%;
 }
 @container (min-width: 780px) {
-  .z-council-cols {
+  .z-council-cols:not([data-alone]) {
     display: grid;
     grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
     align-items: start;
     gap: 28px;
   }
+  .z-council-cols[data-alone] {
+    max-width: 640px;
+  }
 }
 
 .z-rolehead {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-direction: column;
+  gap: 12px;
   width: 100%;
 }
 .z-rolehead-text {
-  flex: 1;
   min-width: 0;
+}
+@container (min-width: 780px) {
+  .z-council > .z-rolehead {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+    gap: 28px;
+  }
 }
 .z-rolehead-text h2 {
   display: flex;
@@ -63,42 +76,193 @@
 }
 .z-rolehead-text p {
   margin: 0;
+}
+.z-rolehead-news {
   font-weight: 600;
   text-wrap: pretty;
 }
-.z-rolehead-text .z-rolehead-secret {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 2px 8px;
-  border-radius: 7px;
-  background: var(--z-soft);
-  font-size: 14px;
+.z-rolehead-text[data-ask] {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 18px 16px;
+  border: var(--z-line-thin) solid transparent;
+  border-radius: var(--z-radius-lg);
+  background: #f1f1f4;
+  transition: background var(--z-speed);
 }
-.z-rolehead-text .z-rolehead-goal {
-  margin-top: 6px;
-  color: var(--z-muted);
-  font-size: 14px;
+.z-rolehead-text[data-mine] {
+  border-color: var(--z-ink);
+  background: var(--z-tint);
+}
+.z-rolehead-text[data-error] {
+  border-color: var(--z-ink);
+  background: color-mix(in srgb, var(--z-bad) 35%, white);
+}
+.z-rolehead-text[data-ask] h2 {
+  display: block;
+  margin: 0;
+  font: 800 25px / 1.15 var(--z-display);
+  text-wrap: balance;
+}
+.z-rolehead-text[data-ask]:not([data-mine], [data-error]) h2 {
+  color: #3a3a40;
+  font-size: 22px;
+}
+.z-rolehead-text[data-ask] .z-rolehead-news {
+  color: #45454c;
+  font-size: 14.5px;
   font-weight: 500;
 }
-.z-rolecard {
+.z-rolehead-at {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: #45454c;
+  font: var(--z-font-label);
+}
+.z-rolehead-at b {
+  padding: 2px 9px;
+  border-radius: var(--z-pill);
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+
+/* Everything only one player sees wears a dashed outline and a lock. */
+:is(.z-private, .z-roster-seat) {
+  --z-hush: #6a45c9;
+  --z-hush-tint: #f3eeff;
+}
+.z-lock {
   flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
-.z-rolecard .z-card {
-  width: 88px;
-  min-height: 100px;
-  padding: 6px 4px;
+.z-private {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 14px 12px;
+  border: var(--z-line-thin) dashed var(--z-hush);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-hush-tint);
+}
+.z-private-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+  color: var(--z-hush);
+  font: 700 13px / 1.2 var(--z-body);
+}
+.z-private-head > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.z-private-head button {
+  padding: 4px 12px;
+  border: 1.5px solid var(--z-hush);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  color: var(--z-hush);
+  font: inherit;
+  cursor: pointer;
+}
+.z-rolecard {
+  justify-content: center;
+}
+.z-rolecard[data-down] {
+  border-color: var(--z-faint);
+  background: var(--z-paper);
+}
+.z-rolecard-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.z-rolecard-body > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.z-rolecard-art {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 12px;
   background: var(--z-role, var(--z-paper));
-  font-size: 14px;
 }
-.z-rolecard[data-tone] .z-card {
+.z-rolecard[data-tone] .z-rolecard-art {
   background: var(--z-paint);
 }
-.z-rolecard .z-card[data-down] {
-  background: repeating-linear-gradient(45deg, var(--z-soft) 0 6px, var(--z-paper) 6px 12px);
+.z-rolecard-art svg {
+  width: 30px;
+  height: 30px;
 }
-.z-rolecard .z-card svg {
-  width: 34px;
-  height: 34px;
+.z-rolecard-name {
+  font: 800 18px / 1.2 var(--z-display);
+}
+.z-rolehead-secret {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.z-rolehead-goal {
+  margin: 0;
+  color: #45454c;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.z-reference {
+  width: 100%;
+  max-width: 480px;
+  text-align: center;
+}
+.z-reference summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--z-pill);
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  list-style: none;
+  cursor: pointer;
+}
+.z-reference summary::-webkit-details-marker {
+  display: none;
+}
+.z-reference summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  rotate: 45deg;
+}
+.z-reference[open] summary::after {
+  margin-top: 3px;
+  rotate: 225deg;
+}
+.z-reference > div {
+  padding: 8px 4px 0;
+  text-align: left;
 }
 
 .z-roster {
@@ -133,7 +297,12 @@
   line-height: 1.25;
 }
 div.z-roster-seat {
-  border-color: var(--z-used);
+  border-color: var(--z-rule);
+}
+div.z-roster-seat[data-secret] {
+  border-style: dashed;
+  border-color: var(--z-hush);
+  background: var(--z-hush-tint);
 }
 .z-roster[data-dim] div.z-roster-seat:not([data-out]) {
   background: var(--z-soft);
@@ -221,9 +390,29 @@ button.z-roster-seat[aria-pressed="true"] {
   color: var(--z-muted);
   font-size: 13px;
 }
-.z-roster-role {
+.z-roster-who > .z-roster-role {
   font-size: 13px;
   font-weight: 700;
+  white-space: normal;
+}
+.z-roster-secret {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--z-hush);
+  font-size: 13px;
+  font-weight: 700;
+}
+.z-roster-secret .z-lock {
+  width: 12px;
+  height: 12px;
+}
+.z-roster-seat:is([aria-pressed="true"], [data-now], [data-team], [data-tone]) .z-roster-secret {
+  color: var(--z-ink);
+}
+.z-roster-value {
+  flex: none;
+  font: 800 22px / 1 var(--z-display);
 }
 .z-roster-note {
   color: var(--z-muted);
@@ -555,10 +744,25 @@ button.z-roster-seat[aria-pressed="true"] {
   .z-rolehead-text h2 {
     font-size: 25px;
   }
-  .z-rolecard .z-card {
-    width: 78px;
-    min-height: 88px;
-    font-size: 13px;
+  .z-rolehead-text[data-ask] {
+    padding: 10px 14px 12px;
+  }
+  .z-rolehead-text[data-ask] h2 {
+    font-size: 21px;
+  }
+  .z-rolehead-text[data-ask]:not([data-mine], [data-error]) h2 {
+    font-size: 19px;
+  }
+  .z-private {
+    gap: 4px;
+    padding: 8px 12px 10px;
+  }
+  .z-rolecard-art {
+    width: 40px;
+    height: 40px;
+  }
+  .z-council {
+    gap: 14px;
   }
   .z-roster {
     gap: 8px;

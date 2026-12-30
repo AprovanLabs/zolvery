@@ -8,7 +8,7 @@ import {
   type View,
 } from '../games/sourcomb/rules';
 import { boardsServer } from './boards-server';
-import { choose, reconfigure, signIn, unique } from './people';
+import { choose, reconfigure, signIn, startGame, toSetup, unique } from './people';
 
 const overflow = (game: FrameLocator) =>
   game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
@@ -22,13 +22,13 @@ test('plays Sourcomb with computer players @phone', async ({ page }) => {
   const game = page.frameLocator('iframe');
   const roster = game.getByRole('list', { name: 'Players' });
   await expect(roster.getByRole('listitem')).toHaveCount(5);
-  await expect(game.getByText('2 of these 5 players are wasps in disguise.')).toBeVisible();
+  await expect(game.getByText('Comb 1 · 0 full, 0 sour')).toBeVisible();
 
   await game.getByRole('button', { name: /Hide your role/ }).click();
   await expect(game.locator('.z-roster-seat[data-role]')).toHaveCount(0);
   await game.getByRole('button', { name: 'Show your role' }).click();
 
-  const lead = game.getByRole('button', { name: 'Picked 0 of 2' });
+  const lead = game.getByRole('button', { name: 'Propose crew' });
   const quiet = game.getByRole('button', { name: 'Stay quiet' });
   await expect(lead.or(quiet)).toBeVisible({ timeout: 10_000 });
   if (await lead.isVisible()) {
@@ -37,7 +37,7 @@ test('plays Sourcomb with computer players @phone', async ({ page }) => {
     await page.keyboard.press('Enter');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
-    await game.getByRole('button', { name: 'Propose crew' }).click();
+    await lead.click();
   }
   await expect(quiet).toBeVisible();
 
@@ -53,18 +53,25 @@ test('plays Sourcomb with computer players @phone', async ({ page }) => {
 
   const approve = game.getByRole('button', { name: 'Approve' });
   await expect(approve).toBeVisible({ timeout: 10_000 });
-  await expect(roster.getByRole('listitem').first()).toContainText('Suspects Bot 4');
+  await expect(roster.getByRole('listitem').first()).toContainText('Backs the crew');
   await expect(game.locator('.z-roster-seat[data-team]')).toHaveCount(2);
   await approve.click();
-  await expect(
-    game.getByRole('region', { name: 'Crews and votes' }).getByRole('columnheader').first(),
-  ).toHaveAttribute('aria-label', /approved|turned down/, { timeout: 10_000 });
+  await expect(roster.getByRole('img', { name: 'voted yes' }).first()).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(game.getByRole('region', { name: 'Crews and votes' })).toHaveCount(0);
   expect(await overflow(game)).toBeLessThanOrEqual(0);
 
   await reconfigure(page, 'Discussion', 'aloud');
   await expect(game.getByRole('button', { name: 'Approve' }).or(lead)).toBeVisible({
     timeout: 10_000,
   });
+
+  await toSetup(page);
+  await page.getByRole('button', { name: 'More settings' }).click();
+  await page.getByRole('switch', { name: 'Show past votes during play' }).check();
+  await startGame(page);
+  await expect(game.getByRole('region', { name: 'Crews and votes' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -144,8 +151,8 @@ test('plays a whole game of Sourcomb at an online table', async ({ page, browser
     for (const k of named) await seat(1, k).click();
     expect(await overflow(views[1])).toBeLessThanOrEqual(0);
     await views[1].getByRole('button', { name: 'Say it' }).click();
-    await expect(seat(0, 1)).toContainText('Says Scout');
-    await expect(seat(0, 2)).toContainText('Wasp · Bo');
+    await expect(seat(0, 1)).toContainText("I'm Scout");
+    await expect(seat(0, 1)).toContainText('Wasps: you, Cy');
     await views[0].getByRole('button', { name: 'Stay quiet' }).click();
     await expect(views[0].getByRole('status')).toHaveText('Waiting for 3 players…');
     await each('talk', () => ['speak', {}]);
@@ -169,7 +176,7 @@ test('plays a whole game of Sourcomb at an online table', async ({ page, browser
     for (const v of views) {
       await expect(v.getByText('Comb 1 was soured.')).toBeVisible();
       await expect(v.getByRole('img', { name: /Cards in comb 1: .*sour/ })).toBeVisible();
-      await expect(v.getByRole('img', { name: 'Soured, 1 sour card' })).toBeVisible();
+      await expect(v.getByRole('region', { name: 'Crews and votes' })).toHaveCount(0);
     }
     expect(await overflow(views[1])).toBeLessThanOrEqual(0);
 
@@ -180,7 +187,7 @@ test('plays a whole game of Sourcomb at an online table', async ({ page, browser
       await each('vote', () => ['vote', true]);
       await each('fill', () => ['fill', false]);
     }
-    await expect(views[0].getByRole('heading', { name: /The Sting/ })).toBeVisible();
+    await expect(views[0].getByText('The Sting')).toBeVisible();
     await expect(seat(0, stinger)).toHaveAttribute('data-role', 'stinger');
     if (stinger < 2) {
       await seat(stinger, scout).click();
@@ -190,6 +197,7 @@ test('plays a whole game of Sourcomb at an online table', async ({ page, browser
     await expect(page.getByText('The Stinger found the Scout')).toBeVisible();
     for (const [i, v] of views.entries()) {
       await expect(v.locator('.z-roster-seat[data-role]')).toHaveCount(5);
+      await expect(v.getByRole('img', { name: 'Soured, 1 sour card' })).toBeVisible();
       await expect(
         v.getByRole('heading', { name: isWasp(roles[i]) ? 'You win' : 'You lose' }),
       ).toBeVisible();
