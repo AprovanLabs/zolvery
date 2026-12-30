@@ -20,6 +20,8 @@ async function open(page: Page, mode = 'local', size = 10) {
     return [box.x + box.width / 2, box.y + box.height / 2] as const;
   };
   const drag = async ([a, b]: number[]) => {
+    // The mouse can't reach cells outside the window.
+    await game.getByRole('group', { name: 'Word search grid' }).scrollIntoViewIfNeeded();
     await page.mouse.move(...(await middle(a)));
     await page.mouse.down();
     await page.mouse.move(...(await middle(b)), { steps: 6 });
