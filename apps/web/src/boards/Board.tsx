@@ -15,6 +15,7 @@ import { Button, Icon, Load, Section, Tabs } from '../app/ui';
 import {
   closes,
   describe,
+  duration,
   entryText,
   formatValue,
   periodLabel,
@@ -118,6 +119,11 @@ function Rows({
                 )}
                 {board.kind === 'votes' && board.votes.tally === 'average' && (
                   <span className="board-count">{plural(r.votes ?? 0, 'vote')}</span>
+                )}
+                {r.time !== undefined && (
+                  <span className="board-count" title="Time taken">
+                    {duration(r.time)}
+                  </span>
                 )}
                 <b>{formatValue(board, r.value)}</b>
               </div>

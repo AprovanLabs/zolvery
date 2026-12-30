@@ -11,7 +11,7 @@ import { DayLeft } from '../play/layout';
 import { playPath } from '../play/model';
 import { Boards, boardsPage, boardsPath, SignIn, Strip } from './Board';
 import { suppliesContent } from './Content';
-import { boardsFor, formatValue, plural } from './format';
+import { boardsFor, duration, formatValue, plural } from './format';
 import { DAILY, liveModes, liveOf, RANKED } from './live';
 
 /** Counts up whenever a match opens or ends. */
@@ -142,6 +142,7 @@ function Placing({ game, host, modes, setMode }: Slots['game.result']) {
           </b>
           <span>
             {placed.board.title} · {formatValue(placed.board, placed.me.value)}
+            {placed.me.time !== undefined && ` in ${duration(placed.me.time)}`}
           </span>
         </Link>
       )}

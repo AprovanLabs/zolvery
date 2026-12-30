@@ -10,6 +10,7 @@ import { auth, signIn } from '../apps/server/src/auth/testing';
 import boards from '../apps/server/src/boards';
 import { BOARDS } from '../apps/server/src/boards/service';
 import { createApp } from '../apps/server/src/core/app';
+import { builtCatalog } from '../apps/server/src/core/catalog';
 import { loadConfig } from '../apps/server/src/core/config';
 import { createRulesQueue } from '../apps/server/src/core/queue';
 import routes from '../apps/server/src/core/routes';
@@ -55,7 +56,7 @@ import { useState } from 'react';
 import { Board, Button, defineGame, Field, refuse } from 'zolvery';
 export const game = defineGame({
   name: 'One Line',
-  daily: {},
+  daily: { content: 'authored' },
   setup: ({ content }) => {
     if (typeof content !== 'string') throw new Error('The prompt must be text');
     return { prompt: content, line: '' };
@@ -108,6 +109,7 @@ export async function boardsServer() {
     return slug;
   };
 
+  const built = await builtCatalog(resolve(dist, 'games'), null);
   const config = loadConfig({ ZOLVERY_DEV: '1', DATA_DIR: 'test-results/boards' }, dist);
   const made = await createApp(config, [routes, auth, matches, boards], {
     store: openStore(':memory:'),
@@ -115,9 +117,9 @@ export async function boardsServer() {
     catalog: {
       list: async () => [...games.values()],
       get: async (slug) => games.get(slug) ?? null,
-      rules: async (v) => byVersion.get(v)?.rules ?? null,
-      frame: async (v) => byVersion.get(v)?.frame ?? null,
-      icon: async () => null,
+      rules: async (v) => byVersion.get(v)?.rules ?? built.rules(v),
+      frame: async (v) => byVersion.get(v)?.frame ?? built.frame(v),
+      icon: (v) => built.icon(v),
     },
   });
   const { app, server, close } = made;
@@ -147,32 +149,59 @@ export async function boardsServer() {
       );
     return people.get(name)!;
   };
+  /** Plays moves in the player's daily match. */
+  const moves = async (slug: string, name: string, list: unknown[]) => {
+    const { id: player } = await who(name);
+    const m =
+      play.current(slug, player, true) ??
+      (await play.create({
+        game: games.get(slug)!,
+        seats: [{ player, name }],
+        daily: true,
+        solo: true,
+      }));
+    for (const move of list) {
+      const r = await play.move(m.id, player, move);
+      if (!r.ok) throw new Error(r.reason);
+    }
+  };
   return {
     url,
+    moves,
     add,
+    /** A separate copy of a first-party game. */
+    async real(from: string) {
+      const slug = `${from}-${++n}`;
+      games.set(slug, { ...(await built.get(from))!, slug });
+      return slug;
+    },
+
     close,
     async cookie(name: string) {
       const [key, value] = (await who(name)).cookie.split('=');
       return { name: key, value, url };
     },
     id: async (name: string) => (await who(name)).id,
-    async score(slug: string, board: string, name: string, value: number, day = platformDay()) {
+    async score(
+      slug: string,
+      board: string,
+      name: string,
+      value: number,
+      day = platformDay(),
+      ms = 1000,
+    ) {
       const { id: player } = await who(name);
       ranking.record({
         game: slug,
         match: 'seed',
         manifest: games.get(slug)!.manifest,
         day,
-        durationMs: 1000,
+        durationMs: ms,
         entries: [{ board, seat: 0, kind: 'score', value, tiebreak: 0, player, name }],
       });
     },
     content: (slug: string, content: string) =>
       play.content.set(games.get(slug)!, platformDay(), content),
-    async enter(slug: string, name: string, line: string) {
-      const { id: player } = await who(name);
-      const m = await play.create({ game: games.get(slug)!, seats: [{ player, name }] });
-      await play.move(m.id, player, ['enter', line]);
-    },
+    enter: (slug: string, name: string, line: string) => moves(slug, name, [['enter', line]]),
   };
 }

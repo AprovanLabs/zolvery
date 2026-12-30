@@ -43,8 +43,16 @@ export function points(store: Store, now = () => Date.now()): Ranking {
   return {
     ...standings(store, {
       name: 'board_points',
-      columns: 'name, value',
-      shape: ({ player, name, value }) => ({ player, name, value }),
+      columns: 'name, value, tiebreak',
+      shape: ({ player, name, value, tiebreak }, { board }) => ({
+        player,
+        name,
+        value,
+        // `rankBy` signs the time by the board's order.
+        ...(board.kind === 'score' && board.tiebreak === 'time'
+          ? { time: Math.abs(tiebreak) }
+          : {}),
+      }),
     }),
     apply(r) {
       const b = r.board;

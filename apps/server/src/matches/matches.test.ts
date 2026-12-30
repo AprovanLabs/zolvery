@@ -35,7 +35,7 @@ const daily = variant({
   boards: { today: { title: 'Today', period: 'day', keep: 'first', score: (s: any) => s.n } },
 });
 
-const authored = defineGame({ ...daily, daily: {} } as any);
+const authored = defineGame({ ...daily, daily: { content: 'authored' } } as any);
 
 const both = variant({
   seats: [1, 2],
@@ -246,6 +246,13 @@ describe('daily matches', () => {
     expect((await a.play('ann', 'authored')).observation.state.n).toBe(7);
     expect((await maker(path, { content: 8 }, 'PUT')).status).toBe(409);
     expect((await maker(path, {}, 'DELETE')).status).toBe(409);
+  });
+
+  it('runs seed-only dailies and keeps practice off the server', async () => {
+    const g = await a.publish('seeded', variant({ daily: {} }));
+    expect((await a.play('ann', 'seeded', ['stop'])).daily).toBe(true);
+    await expect(matches().content.set(g, platformDay(), 1)).rejects.toThrow(/use content/);
+    expect((await a.as('ann')('/matches', { game: 'daily', daily: false })).status).toBe(400);
   });
 
   it('offers ordinary matches beside an optional daily one', async () => {

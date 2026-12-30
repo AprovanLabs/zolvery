@@ -78,11 +78,8 @@ export async function createLocalHost(
   if (local.length > 1 && !manifest.shared) {
     throw new Error('This game hides information, so it needs one person per device');
   }
-  // Local play has its own seed, so it is never an optional daily match.
-  let match = await rules.call(
-    'start',
-    manifest.daily?.optional ? { ...config, daily: config.daily ?? false } : config,
-  );
+  // Local play has its own seed, so it is never the day's shared match.
+  let match = await rules.call('start', { ...config, daily: config.daily ?? false });
   let me: Seat | null = local[0] ?? null;
   const log: LoggedMove[] = [];
   const listeners = new Set<() => void>();

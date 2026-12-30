@@ -63,7 +63,7 @@ export const game = defineGame({
   name: 'Yatzy',
   description: 'Five dice, three rolls, fifteen boxes to fill.',
   seats: [1, 4],
-  daily: { optional: true, attempts: 1, content: () => null },
+  daily: { optional: true, attempts: 1 },
   setup: ({ seats }): State => ({
     sheets: Array.from({ length: seats }, emptySheet),
     turn: 0,

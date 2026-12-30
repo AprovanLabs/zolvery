@@ -22,6 +22,13 @@ export function formatValue(b: ManifestBoard, value: number): string {
 }
 
 export function describe(b: ManifestBoard): string {
+  const what = measure(b);
+  if (b.kind !== 'score' || b.tiebreak !== 'time') return what;
+  const by = b.keep === 'sum' ? what : b.order === 'asc' ? 'Lowest' : 'Highest';
+  return `${by}, then fastest`;
+}
+
+function measure(b: ManifestBoard): string {
   if (b.kind === 'votes') return b.votes.tally === 'average' ? 'Average rating' : 'Most votes';
   if (b.source === 'time') return b.order === 'asc' ? 'Fastest time' : 'Longest time';
   if (b.keep === 'sum') return 'Running total';

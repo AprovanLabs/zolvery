@@ -95,7 +95,8 @@ export function normalizeManifest(m: any): Manifest {
     daily: m.daily
       ? {
           attempts: int(m.daily.attempts, 1, 100, 'attempts'),
-          generated: m.daily.generated === true,
+          generated: m.daily.generated === true || m.daily.seeded === true,
+          ...(m.daily.seeded === true ? { seeded: true as const } : {}),
           ...(optional ? { optional: true as const } : {}),
         }
       : null,
@@ -115,14 +116,17 @@ export function normalizeManifest(m: any): Manifest {
 /**
  * Whether a match started with `config` is the day's shared match. Hosts use
  * the day's seed and enforce `attempts` only when this is true. An optional
- * daily match is the default for one seat.
+ * daily match is the default for one seat. `daily: false` always opts out.
  */
 export function isDaily(m: Manifest, config: Pick<MatchConfig, 'seats' | 'daily'>): boolean {
-  if (!m.daily?.optional) return !!m.daily;
+  if (!m.daily?.optional) return !!m.daily && config.daily !== false;
   const solo = config.seats.length === 1;
   check(solo || config.daily !== true, 'The daily match has one seat');
   return config.daily ?? solo;
 }
+
+/** Whether an author can supply content for this game's daily matches. */
+export const takesContent = (m: Pick<Manifest, 'daily'>) => !!m.daily && !m.daily.seeded;
 
 /**
  * The numbers a scored entry ranks by, with server-measured time filled in.

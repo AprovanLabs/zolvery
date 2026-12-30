@@ -47,6 +47,11 @@ function describe(game: Game): Manifest {
     check(game[key] === undefined || isFn(game[key]), `${key} must be a function`);
   }
   if (game.realtime) check(isFn(game.realtime.tick), 'realtime needs tick()');
+  const made = game.daily?.content;
+  check(
+    made === undefined || made === 'authored' || isFn(made),
+    'daily.content must be a function or authored',
+  );
   const seats = game.seats ?? 1;
   const [min, max] = Array.isArray(seats) ? seats : [seats, seats];
   return normalizeManifest({
@@ -58,7 +63,8 @@ function describe(game: Game): Manifest {
     settings: game.settings,
     daily: game.daily && {
       attempts: game.daily.attempts,
-      generated: isFn(game.daily.content),
+      generated: isFn(made),
+      seeded: made === undefined,
       optional: game.daily.optional,
     },
     realtime: game.realtime && { rate: game.realtime.rate, maxSteps: game.realtime.maxSteps },
@@ -132,11 +138,13 @@ export function createGuest(game: Game): Guest {
       );
       const daily = isDaily(info(), config);
       let content: Json = null;
-      if (daily) {
+      const made = game.daily?.content;
+      // Practice of a game that is only daily still needs content.
+      if (made !== undefined && (daily || !info().daily?.optional)) {
         if (config.content !== undefined) content = copy(config.content, 'Content');
-        else if (game.daily?.content) {
+        else if (typeof made === 'function') {
           const random = hide(chance(config.seed, 0, Stream.content));
-          content = copy(game.daily.content({ day: config.day, random }), 'Content');
+          content = copy(made({ day: config.day, random }), 'Content');
         } else fail('This game needs content for the day');
       }
       const m: Match = {

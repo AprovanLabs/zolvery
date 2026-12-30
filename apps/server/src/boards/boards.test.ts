@@ -85,6 +85,8 @@ describe('points', () => {
       ['b', 2],
       ['a', 3],
     ]);
+    expect(boards().standing('slam', await def('few'), 'a')?.time).toBe(900);
+    expect(boards().standing('slam', await def('best'), 'a')?.time).toBeUndefined();
     expect((await ranks('fast'))[0]).toEqual(['b', 1]);
   });
 

@@ -52,9 +52,12 @@ export interface Context<C = any> {
   settings: Settings;
   /** Platform day the match started on, `YYYY-MM-DD`. */
   day: string;
-  /** Whether this is the day's shared match. */
+  /** Whether this is the day's shared match. False in practice. */
   daily: boolean;
-  /** Today's content in a daily match, otherwise null. */
+  /**
+   * The content of a daily match. A practice match of a game that is only
+   * daily gets content too. Null in ordinary matches.
+   */
   content: C;
 }
 
@@ -81,8 +84,11 @@ export type Moves<S, C = any> = Record<string, MoveFn<S, any, C>>;
 // Daily games
 
 export interface Daily<C = any> {
-  /** Builds the day's shared content. Content an author uploads takes precedence. */
-  content?: (ctx: { day: string; random: Random }) => C;
+  /**
+   * Builds the day's shared content. Content an author uploads takes precedence.
+   * `authored` waits for uploaded content. Omit it when players share only the seed.
+   */
+  content?: ((ctx: { day: string; random: Random }) => C) | 'authored';
   /** Ranked attempts per player per day. Defaults to 1. */
   attempts?: number;
   /**
@@ -236,7 +242,7 @@ export interface Observation<V = any> {
   result: Result | null;
   settings: Settings;
   day: string;
-  /** True in the day's shared match. */
+  /** True in the day's shared match. False in practice. */
   daily?: boolean;
   /** Number of accepted moves. */
   seq: number;

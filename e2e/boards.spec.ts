@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { platformDay } from 'zolvery/runtime';
+import { CATEGORIES } from '../games/yatzy/sheet';
 import { boardsServer } from './boards-server';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
@@ -174,4 +175,74 @@ test('schedules content, enters, votes, and moderates @phone', async ({ page }) 
   await expect(list).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(list).toContainText('bob');
+});
+
+test('ranks Lettered with its time tiebreak and practices apart @phone', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const slug = await s.real('lettered');
+  await s.content(slug, 'plant');
+  await s.moves(slug, 'mira', [
+    ['guess', 'crane'],
+    ['guess', 'plant'],
+  ]);
+  await page.goto(`${s.url}/play/${slug}`);
+  await expect(page.getByRole('link', { name: 'Sign in to compete' })).toBeVisible();
+
+  await signIn(page, 'mod');
+  await page.reload();
+  await expect(page.getByText('One attempt a day')).toBeVisible();
+  await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  const game = page.frameLocator('iframe');
+  for (const [i, word] of ['crane', 'plant'].entries()) {
+    for (const k of word.toUpperCase())
+      await game.getByRole('button', { name: new RegExp(`^${k}(,|$)`) }).click();
+    await game.getByRole('button', { name: 'Enter' }).click();
+    await expect(
+      game.getByRole('region', { name: `Guess ${i + 1}` }).locator('[data-mark]'),
+    ).toHaveCount(5);
+  }
+  await expect(page.getByRole('link', { name: /#2 of 2.*Fewest guesses · 2 in \d/ })).toBeVisible();
+  await details(page);
+  await expect(page.getByText('Lowest, then fastest')).toBeVisible();
+  const rows = page.getByRole('list', { name: 'Fewest guesses' }).getByRole('listitem');
+  await expect(rows).toHaveText([/1mira.*\d+\.\ds2/, /2You.*\d+\.\ds2/]);
+  await expect(page.getByRole('link', { name: 'Daily content' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Keep practicing' }).click();
+  await expect(game.getByText('Find the secret five-letter word.')).toBeVisible();
+  await expect(page.getByText('Done for today')).toHaveCount(0);
+});
+
+test('plays ranked Yatzy in both modes @phone', async ({ page }) => {
+  const slug = await s.real('yatzy');
+  const early = CATEGORIES.filter((c) => c.id !== 'chance');
+  await s.moves(
+    slug,
+    'mod',
+    early.flatMap((c) => [
+      ['roll', []],
+      ['score', c.id],
+    ]),
+  );
+  await signIn(page, 'mod');
+  await page.goto(`${s.url}/play/${slug}`);
+  const game = page.frameLocator('iframe');
+  await game.getByRole('button', { name: /Roll/ }).click();
+  await game.getByRole('button', { name: /^Chance/ }).click();
+  await game.getByRole('button', { name: /^Score/ }).click();
+  await expect(page.getByRole('link', { name: /#1 of 1.*Today's dice/ })).toBeVisible();
+  await details(page);
+  await expect(page.getByRole('list', { name: "Today's dice" })).toContainText('You');
+  await expect(page.getByRole('link', { name: 'Daily content' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Play another ranked game' }).click();
+  await expect(game.locator('.z-seat')).toHaveCount(2);
+  await game.getByRole('button', { name: /Roll/ }).click();
+  await game.getByRole('button', { name: /^Chance/ }).click();
+  await game.getByRole('button', { name: /^Score/ }).click();
+  await expect(game.getByRole('status')).toContainText(/Bot scored \d+ in/, { timeout: 10_000 });
+  await expect(page.getByRole('list', { name: 'Best score' })).toContainText('You');
+
+  await page.goto(`${s.url}/boards/${slug}/content`);
+  await expect(page.getByRole('heading', { name: 'No daily content' })).toBeVisible();
 });

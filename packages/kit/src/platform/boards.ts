@@ -6,6 +6,8 @@ export interface Standing {
   player: string;
   name: string;
   value: number;
+  /** Milliseconds, on boards that break ties by time. */
+  time?: number;
   /** For vote boards. */
   entry?: Json;
   votes?: number;

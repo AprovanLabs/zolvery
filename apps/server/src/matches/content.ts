@@ -1,5 +1,13 @@
 import type { DailyContent, GameDetail } from 'zolvery/platform';
-import { isDay, type Json, LIMITS, newSeed, platformDay, type Rules } from 'zolvery/runtime';
+import {
+  isDay,
+  type Json,
+  LIMITS,
+  newSeed,
+  platformDay,
+  type Rules,
+  takesContent,
+} from 'zolvery/runtime';
 import type { App } from '../core/app';
 import { HttpError } from '../core/http';
 
@@ -44,6 +52,7 @@ export function createContent(
     async set(game, day, content) {
       const { daily, seats, hasBot } = game.manifest;
       if (!daily) throw new HttpError(400, 'This is not a daily game');
+      if (!takesContent(game.manifest)) throw new HttpError(400, "This game doesn't use content");
       editable(game.slug, day);
       if (content === null || content === undefined) throw new HttpError(400, 'Add some content');
       const json = JSON.stringify(content);

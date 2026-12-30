@@ -10,7 +10,7 @@ export interface Table {
   /** Extra condition for rows that are ranked. */
   filter?: (ref: BoardRef) => string;
   columns: string;
-  shape: (row: any) => Omit<Ranked, 'rank'>;
+  shape: (row: any, ref: BoardRef) => Omit<Ranked, 'rank'>;
 }
 
 /** Ranking queries shared by every stored ranking. Ties share a rank. */
@@ -47,7 +47,7 @@ export function standings(store: Store, t: Table) {
     return rows.map((row, i) => {
       const prev = rows[i - 1];
       if (prev && (prev.score !== row.score || prev.tie !== row.tie)) rank = offset + i + 1;
-      return { rank, ...t.shape(row) };
+      return { rank, ...t.shape(row, r) };
     });
   };
 
@@ -55,7 +55,7 @@ export function standings(store: Store, t: Table) {
     count,
     standing(r: BoardRef, player: string): Ranked | null {
       const row = find(r, player);
-      return row ? { rank: ahead(r, row) + 1, ...t.shape(row) } : null;
+      return row ? { rank: ahead(r, row) + 1, ...t.shape(row, r) } : null;
     },
     list(q: RankQuery): Ranked[] {
       const top = slice(q, 0, q.limit);

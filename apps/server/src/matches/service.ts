@@ -24,6 +24,7 @@ import {
   resolveSettings,
   type Seat,
   type Settings,
+  takesContent,
 } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { type App, PLAYERS, serviceKey } from '../core/app';
@@ -412,6 +413,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       } catch (e) {
         throw new HttpError(400, (e as Error).message);
       }
+      if (manifest.daily && !shared && !manifest.daily.optional)
+        throw new HttpError(400, 'This game has only a daily match');
       const daily = shared ? manifest.daily : null;
       if (daily && !ranked) throw new HttpError(400, 'Daily matches are always ranked');
       if (daily)
@@ -421,7 +424,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
       let extra: Json | undefined;
       if (daily) {
-        extra = content.get(slug, day) ?? undefined;
+        extra = takesContent(manifest) ? (content.get(slug, day) ?? undefined) : undefined;
         if (extra === undefined && !daily.generated)
           throw new HttpError(404, "There's nothing to play today");
       }

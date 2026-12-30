@@ -1,13 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { can, type GameDetail, signInPath } from 'zolvery/platform';
-import {
-  createLocalHost,
-  deriveSeed,
-  isDaily,
-  type MatchHost,
-  newSeed,
-  type Rules,
-} from 'zolvery/runtime';
+import { createLocalHost, type MatchHost, newSeed, type Rules } from 'zolvery/runtime';
 import { ApiFailure, useApi, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Mode } from '../app/features';
 import { fetchRules } from '../app/local';
@@ -38,10 +31,8 @@ function localSource(day: () => string): HostSource {
         rules = undefined;
         throw new ApiFailure(0, "This game couldn't be downloaded. Check your connection.");
       });
-      const daily = isDaily(game.manifest, { seats, daily: false });
-      // Everyone gets the same daily puzzle on their own device.
-      const seed = daily ? await deriveSeed('zolvery.local', game.slug, day()) : newSeed();
-      const config = { seed, day: day(), settings, seats, daily };
+      // Practice gets a new puzzle every time.
+      const config = { seed: newSeed(), day: day(), settings, seats, daily: false };
       return { host: await createLocalHost(await rules, game.manifest, config, { onError }) };
     },
   };

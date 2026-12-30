@@ -128,7 +128,9 @@
   white-space: nowrap;
 }
 .board-line b {
+  min-width: 14px;
   font-weight: 600;
+  text-align: right;
 }
 .board-count {
   color: var(--muted);

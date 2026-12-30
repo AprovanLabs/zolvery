@@ -12,7 +12,7 @@ export interface TestOptions {
   seed?: string;
   day?: string;
   content?: Json;
-  /** For games whose daily match is optional. */
+  /** False starts an ordinary or practice match. */
   daily?: boolean;
 }
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { type Actor, can, type DailyContent, type GameDetail } from 'zolvery/platform';
-import type { Json } from 'zolvery/runtime';
+import { type Json, takesContent } from 'zolvery/runtime';
 import { api, useApi, useLoad, useSession } from '../app/api';
 import type { Params } from '../app/router';
 import { Button, Load, Notice, Page, Section } from '../app/ui';
@@ -8,7 +8,7 @@ import { playPath } from '../play/model';
 import { shortDay } from './format';
 
 export const suppliesContent = (actor: Actor, game: GameDetail) =>
-  !!game.manifest.daily &&
+  takesContent(game.manifest) &&
   (game.ownerId === null ? can(actor, 'moderate') : can(actor, 'game.edit', game));
 
 const show = (c: Json) => {
@@ -166,6 +166,8 @@ export function ContentPage({ params }: { params: Params }) {
         {(g) =>
           suppliesContent(actor, g) ? (
             <Editor game={g} />
+          ) : !takesContent(g.manifest) ? (
+            <Notice title="No daily content">This game doesn't use daily content.</Notice>
           ) : (
             <Notice title="Daily content is private">Only this game's maker can see it.</Notice>
           )
