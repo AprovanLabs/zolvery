@@ -1,0 +1,36 @@
+.shuffle-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.shuffle-left {
+  display: inline-flex;
+  gap: 2px;
+}
+.shuffle-score small {
+  font: 600 13px / 1 var(--z-body);
+  opacity: 0.7;
+}
+.shuffle-zone {
+  fill: #6b4228;
+  fill-opacity: 0.3;
+  font: 800 96px / 1 var(--z-display);
+}
+@media (max-width: 480px) {
+  .shuffle .z-seats {
+    gap: 6px;
+  }
+  .shuffle .z-seat {
+    flex-wrap: wrap;
+    row-gap: 2px;
+    padding: 6px 10px;
+  }
+  .shuffle .z-seat-score {
+    order: 2;
+    width: 100%;
+  }
+  .shuffle-score {
+    display: flex;
+    justify-content: space-between;
+  }
+}
