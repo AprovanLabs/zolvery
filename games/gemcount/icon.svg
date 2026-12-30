@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Gemcount</title>
+  <path d="M60 196L128 84l68 112" fill="none"/>
+  <circle cx="60" cy="196" r="34"/>
+  <circle cx="196" cy="196" r="34"/>
+  <path d="M84 30h88l34 50-78 84-78-84z" fill="#6fd3e0"/>
+  <path d="M50 80h156M112 30l-14 50 30 84 30-84-14-50" fill="none" stroke-width="10"/>
+</svg>

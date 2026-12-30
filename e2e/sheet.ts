@@ -19,37 +19,47 @@ export async function openSheet(page: Page, slug: string, board: string, mode = 
     errors,
     status: game.getByRole('status'),
     button: (name: string) => game.getByRole('button', { name, exact: true }),
-    drag: (from: number, to: number) => drag(page, cells.nth(from), cells.nth(to)),
+    drag: (from: number, to: number) => drag(page, [cells.nth(from), cells.nth(to)]),
+    /** Drags through several cells in one stroke. */
+    trace: (path: readonly number[]) =>
+      drag(
+        page,
+        path.map((i) => cells.nth(i)),
+      ),
   };
 }
 
 /** Drags with a finger on touch screens and with the mouse elsewhere. */
-async function drag(page: Page, a: Locator, b: Locator) {
+async function drag(page: Page, stops: Locator[]) {
   // The mouse can't reach cells outside the window.
-  await a.locator('..').scrollIntoViewIfNeeded();
-  const middle = async (l: Locator) => {
+  await stops[0].locator('..').scrollIntoViewIfNeeded();
+  const points: { x: number; y: number }[] = [];
+  for (const l of stops) {
     const box = (await l.boundingBox())!;
-    return [box.x + box.width / 2, box.y + box.height / 2] as const;
-  };
-  const [x0, y0] = await middle(a);
-  const [x1, y1] = await middle(b);
+    points.push({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  }
+  const [start, ...rest] = points;
   if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {
     const touch = await page.context().newCDPSession(page);
-    await touch.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x: x0, y: y0 }],
-    });
-    for (let k = 1; k <= 6; k++) {
-      const point = { x: x0 + ((x1 - x0) * k) / 6, y: y0 + ((y1 - y0) * k) / 6 };
-      await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+    let from = start;
+    for (const to of rest) {
+      for (let k = 1; k <= 6; k++) {
+        const point = {
+          x: from.x + ((to.x - from.x) * k) / 6,
+          y: from.y + ((to.y - from.y) * k) / 6,
+        };
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
+      }
+      from = to;
     }
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await touch.detach();
     return;
   }
-  await page.mouse.move(x0, y0);
+  await page.mouse.move(start.x, start.y);
   await page.mouse.down();
-  await page.mouse.move(x1, y1, { steps: 6 });
+  for (const to of rest) await page.mouse.move(to.x, to.y, { steps: 6 });
   await page.mouse.up();
 }
 
