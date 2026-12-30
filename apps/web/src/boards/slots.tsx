@@ -43,13 +43,15 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
   const live = liveModes(game);
   const practicing = mode === 'local' && modes.length > 0;
   const back = modes.find((m) => m.ranks && (m.ranks === 'daily' || ranks(game.manifest, m.ranks)));
+  const match = liveOf(host);
+  const past = match?.archived ? match.observation.day : undefined;
   const kind: MatchKind =
+    (past ? 'daily' : undefined) ??
     modes.find((m) => m.id === mode)?.ranks ??
     (live[0] === DAILY && mode === SETUP ? 'daily' : undefined) ??
     back?.ranks ??
     (live[0] === DAILY ? 'daily' : 'solo');
   const order = boardsFor(game.manifest, kind);
-  const match = liveOf(host);
   const settled = match?.ranked && match.status === 'finished';
   return (
     <Boards
@@ -57,10 +59,12 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
       compact
       version={turns}
       first={order[0]?.id}
+      day={past}
       votedElsewhere={settled ? ballotFor(order, kind)?.id : undefined}
     >
       {(board) => (
         <>
+          {past && <p className="muted board-aside">Replays don't change these results.</p>}
           {practicing && (back || !live.length) && (
             <p className="muted board-aside">
               Practice games aren't ranked.
@@ -79,7 +83,7 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
             </p>
           )}
           <p className="board-aside">
-            <Link className="text-link" to={boardsPage(game.slug, board.id)}>
+            <Link className="text-link" to={boardsPage(game.slug, board.id, false, past)}>
               Full leaderboard
             </Link>
           </p>
@@ -100,7 +104,7 @@ function attempts(t: Today, open: boolean) {
 function DailyStrip({ host }: { host: MatchHost }) {
   useObservation(host);
   const live = liveOf(host);
-  if (!live?.daily || !live.today) return null;
+  if (!live?.daily || !live.today || live.archived) return null;
   const end = attempts(live.today, live.status === 'open');
   if (live.today.match?.id !== live.id) return <Strip end={end}>Yesterday's game</Strip>;
   return (
@@ -203,7 +207,8 @@ export function Outcome(props: Slots['game.result']) {
   const live = liveOf(props.host);
   // A run left early on the last attempt still offers another way to play.
   const over =
-    (live?.ranked && live.status === 'finished') || (live?.daily && live.status === 'closed');
+    (live?.ranked && live.status === 'finished') ||
+    (live?.daily && !live.archived && live.status === 'closed');
   return live && over ? <Placing key={live.id} {...props} /> : null;
 }
 

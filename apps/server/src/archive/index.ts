@@ -110,15 +110,26 @@ export default defineFeature({
         before: found.length > limit ? days[limit - 1] : null,
         reach,
       };
+      if (actor.id && before === null) {
+        const left = matches.archived(game.slug, actor.id);
+        if (
+          left?.status === 'open' &&
+          left.match?.seq &&
+          (await usable(left, game)) &&
+          inReach(reach, left.day, today)
+        )
+          page.unfinished = left.day;
+      }
       return page;
     });
 
+    // A finished replay reopens too, so going back to it keeps the result.
     const usable = async (r: MatchRecord | null, game: GameDetail) =>
       !!r &&
-      r.status === 'open' &&
       !!r.match &&
-      // A real-time run that began can't be resumed.
-      !(r.mode === 'replay' && r.match.seq) &&
+      (r.status === 'finished' ||
+        // A real-time run that began can't be resumed.
+        (r.status === 'open' && !(r.mode === 'replay' && r.match.seq))) &&
       (r.version === game.version || (await app.catalog.rules(r.version)) !== null);
 
     app.route(

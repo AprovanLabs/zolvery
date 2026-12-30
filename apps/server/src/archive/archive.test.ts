@@ -123,16 +123,25 @@ it('resumes a replay apart from the daily match and keeps one per day', async ()
   const today = (await a.as('ann')('/matches', { game: 'daily', daily: true })).body;
   const m = await move('ann', (await replay('ann', past(2))).body, 'bump');
   expect((await replay('ann', past(2))).body.id).toBe(m.id);
+  expect((await list('ann')).unfinished).toBe(past(2));
+  expect((await list('bob')).unfinished).toBeUndefined();
   expect(matches().archived('daily', a.ids.ann)?.id).toBe(m.id);
   expect((await a.as('ann')('/matches', { game: 'daily', daily: true })).body.id).toBe(today.id);
   expect((await list('ann')).days[1].replay).toEqual({ status: 'open', result: null });
 
   const next = (await replay('ann', past(2), { fresh: true })).body;
+  expect((await list('ann')).unfinished).toBeUndefined();
   expect(next.id).not.toBe(m.id);
   expect(matches().get(m.id)).toBeNull();
 
+  await move('ann', next);
+  expect((await list('ann')).unfinished).toBeUndefined();
+  expect((await replay('ann', past(2))).body).toMatchObject({ id: next.id, status: 'finished' });
+  const last = (await replay('ann', past(2), { fresh: true })).body;
+  expect(last.status).toBe('open');
+
   await a.remove('ann');
-  expect(matches().get(next.id)).toBeNull();
+  expect(matches().get(last.id)).toBeNull();
 });
 
 it('bounds the replays one player keeps', async () => {

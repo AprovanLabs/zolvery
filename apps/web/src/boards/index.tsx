@@ -1,4 +1,5 @@
 import type { GameDetail } from 'zolvery/platform';
+import { isDay } from 'zolvery/runtime';
 import { useApi } from '../app/api';
 import { defineFeature } from '../app/features';
 import type { Params } from '../app/router';
@@ -23,6 +24,7 @@ function BoardsPage({ params }: { params: Params }) {
     );
   const g = game.data;
   const q = new URLSearchParams(location.search);
+  const past = q.get('day');
   const votes = g.manifest.boards.some((b) => b.kind === 'votes');
   return (
     <Page narrow title={g.manifest.name} icon={g.icon} back={back}>
@@ -34,7 +36,12 @@ function BoardsPage({ params }: { params: Params }) {
             ) : (
               <SignIn>Want a place here?</SignIn>
             ))}
-          <Boards game={g} first={q.get('board')} vote={q.has('vote')} />
+          <Boards
+            game={g}
+            first={q.get('board')}
+            vote={q.has('vote')}
+            day={past && isDay(past) ? past : undefined}
+          />
         </main>
       ) : (
         <Notice title="No leaderboards">This game doesn't keep scores.</Notice>

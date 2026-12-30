@@ -61,6 +61,8 @@ export interface Slots {
   'home.game': { game: GameSummary };
   /** A `Section` at the top of a game's setup screen, for games waiting for the player. */
   'setup.waiting': GameSlot;
+  /** A `Section` below the choices on a game's setup screen, such as past days. */
+  'setup.more': GameSlot;
   /** `BarButton`s for less common things to do with a game, such as Remix, under About. */
   'game.actions': GameSlot;
   /** A `Strip` above the game, such as the day's status. */
