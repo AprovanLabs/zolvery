@@ -393,7 +393,7 @@ export async function buildKit(dir: string): Promise<KitBuild> {
   const css = await build({
     stdin: {
       contents:
-        '@import "./ui/tokens.css"; @import "./ui/kit.css"; @import "./ui/pieces.css"; @import "./ui/sheet.css";',
+        '@import "./ui/tokens.css"; @import "./ui/kit.css"; @import "./ui/pieces.css"; @import "./ui/sheet.css"; @import "./ui/mahjong.css";',
       resolveDir: dir,
       loader: 'css',
     },

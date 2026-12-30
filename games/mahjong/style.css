@@ -1,0 +1,287 @@
+.mahjong {
+  gap: 8px;
+}
+
+.mj-table {
+  min-height: 320px;
+  padding: 10px;
+}
+.mj-spots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.mj-spot {
+  --z-card-w: 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 145px;
+  padding: 8px 10px 10px;
+  border: var(--z-line-thin) solid transparent;
+  border-radius: var(--z-radius);
+  background: color-mix(in srgb, var(--z-paper) 65%, transparent);
+  transition:
+    background var(--z-speed),
+    border-color var(--z-speed);
+}
+.mj-spot[data-lit] {
+  border-color: var(--z-ink);
+  background: color-mix(in srgb, var(--mj-seat) 30%, white);
+}
+.mj-spot header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font: var(--z-font-label);
+}
+.mj-spot .z-tag {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.mj-wind {
+  flex: 1;
+  color: var(--z-muted);
+}
+.mj-score {
+  min-width: 1.5ch;
+  font: 800 18px / 1 var(--z-display);
+  text-align: right;
+}
+.mj-melds {
+  padding-bottom: 10px;
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--z-ink) 20%, transparent);
+}
+.mj-melds:empty {
+  display: none;
+}
+.mj-melds .z-spread-group {
+  padding: 3px 3px 5px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--mj-seat) 55%, white);
+}
+
+.mj-primer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+}
+.mj-examples {
+  --z-card-w: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 32px;
+  margin-top: 12px;
+}
+.mj-examples figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.mj-examples figcaption {
+  display: grid;
+  text-align: center;
+  line-height: 1.3;
+}
+.mj-examples figcaption span {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+
+.mj-hint {
+  min-height: 34px;
+}
+
+.mj-act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  width: 100%;
+  min-height: 60px;
+}
+.mj-act .z-row {
+  width: auto;
+}
+.mj-progress,
+.mj-waits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.mj-waits > span:first-child {
+  color: var(--z-ink);
+  font-weight: 700;
+}
+.mj-wait {
+  --z-card-w: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 4px;
+}
+.mj-wait small,
+.mj-waits small {
+  font: inherit;
+  white-space: nowrap;
+}
+.mj-wait[data-out] {
+  opacity: 0.45;
+}
+
+.mj-mini {
+  --z-card-w: 26px;
+  display: inline-flex;
+  gap: 2px;
+  padding-bottom: 2px;
+}
+.mj-offers {
+  align-items: stretch;
+}
+.mj-offer {
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+  font-size: 14px;
+}
+.mj-offer:not(:has(.mj-mini)) {
+  padding-inline: 18px;
+}
+
+.mj-end {
+  padding: 20px 14px;
+}
+.mj-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.mj-won {
+  --z-card-w: 40px;
+  justify-content: center;
+  gap: 12px 14px;
+}
+.mj-lines {
+  max-width: 360px;
+  padding: 4px 6px;
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+}
+.mj-lines .z-score {
+  min-height: 34px;
+}
+.mj-history {
+  max-width: 560px;
+}
+.mj-history .z-score[data-head] > b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .mahjong {
+    gap: 6px;
+  }
+  .mj-table {
+    min-height: 238px;
+    padding: 6px;
+  }
+  .mj-spots {
+    gap: 6px;
+  }
+  .mj-spot {
+    --z-card-w: 23px;
+    gap: 6px;
+    min-height: 110px;
+    padding: 5px 5px 6px;
+    border-radius: var(--z-radius-sm);
+  }
+  .mj-spot header {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .mj-spot .z-tag {
+    padding: 0 6px;
+    border-width: 1.5px;
+  }
+  .mj-score {
+    font-size: 16px;
+  }
+  .mj-melds {
+    gap: 4px;
+    padding-bottom: 6px;
+  }
+  .mj-melds .z-spread-group {
+    padding: 2px 2px 4px;
+    border-radius: 5px;
+  }
+  .mj-hint {
+    min-height: 30px;
+    font-size: 14px;
+  }
+  .mj-act {
+    gap: 6px 10px;
+    min-height: 72px;
+  }
+  .mj-act .z-button {
+    min-height: 40px;
+    padding: 6px 14px;
+  }
+  .mj-act .mj-offer {
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+  .mj-act .mj-offer:not(:has(.mj-mini)) {
+    padding-inline: 14px;
+  }
+  .mj-offers {
+    gap: 6px;
+  }
+  .mj-mini {
+    --z-card-w: 22px;
+  }
+  .mj-waits {
+    gap: 6px;
+  }
+  .mj-wait {
+    --z-card-w: 24px;
+    gap: 2px;
+    margin-right: 0;
+    font-size: 12px;
+  }
+  .mj-won {
+    --z-card-w: 32px;
+    gap: 10px;
+  }
+  .mj-primer .z-heading h2 {
+    font-size: 22px;
+  }
+  .mj-examples {
+    --z-card-w: 27px;
+    gap: 10px 12px;
+    margin-top: 8px;
+  }
+  .mj-examples figcaption {
+    font-size: 13px;
+  }
+  .mj-examples figcaption span {
+    font-size: 12px;
+  }
+}

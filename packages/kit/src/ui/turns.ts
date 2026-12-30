@@ -89,6 +89,48 @@ export function useReveal(count: number, key: string | number = 0, ms = 380, fro
 }
 
 /**
+ * Shows a growing list of plays, such as discards, at a pace people can
+ * follow. Plays that arrive together land one by one, and one's own land at
+ * once. Hold moves back while `busy`. A new `key` starts over.
+ */
+export function usePace(plays: readonly { seat: Seat }[], key: string | number = 0, ms = 420) {
+  const match = useContext(MatchContext);
+  const count = plays.length;
+  // `rest` holds the next play back for a moment after one lands.
+  const [at, setAt] = useState({ key, n: count, rest: false, hold: false });
+  let now = at.key === key && at.n <= count ? at : { key, n: 0, rest: false, hold: false };
+  if (now.n < count && !now.rest) {
+    const n = Math.max(now.n, count - 12) + 1;
+    // One play on a settled table lands at once and holds nothing up.
+    now = { key, n, rest: n < count || !!match?.seats[plays[n - 1].seat]?.local, hold: false };
+  }
+  if (now !== at) setAt(now);
+  useEffect(() => {
+    if (!at.rest) return;
+    const wait = count - at.n > 5 ? ms / 2 : ms;
+    const t = setTimeout(
+      () =>
+        setAt(
+          at.n < count
+            ? { key: at.key, n: at.n + 1, rest: true, hold: at.n + 1 === count }
+            : { key: at.key, n: at.n, rest: false, hold: false },
+        ),
+      wait,
+    );
+    return () => clearTimeout(t);
+  }, [at, count, ms]);
+  const busy = now.n < count || now.hold;
+  return {
+    /** How many plays show. */
+    shown: now.n,
+    busy,
+    /** The seat about to play while `busy`. */
+    next: (now.n < count ? plays[now.n].seat : null) as Seat | null,
+    skip: () => setAt({ key, n: count, rest: false, hold: false }),
+  };
+}
+
+/**
  * Chooses up to `max` cards from a hand. The choice lasts while other seats
  * move, and starts over when `key` changes. Spread `hand` into `<Hand>`.
  */

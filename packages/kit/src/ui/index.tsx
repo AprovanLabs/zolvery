@@ -12,6 +12,7 @@ export * from './cards';
 export * from './dice';
 export * from './figure';
 export * from './grid';
+export * from './mahjong';
 export * from './pieces';
 export * from './piles';
 export * from './puzzle';

@@ -14,12 +14,24 @@ import type { Seat } from '../api';
 import { cardName, isRed, type Play, type PlayingCard, rankLabel, suitOf } from '../play/cards';
 import { MatchContext } from '../view/context';
 import { cx, seatColor, vars } from './base';
-import { type CardProps, Face, SuitMark } from './face';
+import { type CardFaces, type CardProps, Face, SuitMark } from './face';
 import { useKeys } from './keys';
-import { fan, fanHeight, keepRows, nearest, rowsFor, splitRows, widthFor } from './layout';
+import {
+  fan,
+  fanHeight,
+  keepRows,
+  nearest,
+  rack,
+  rackFor,
+  rackHeight,
+  rackRows,
+  rowsFor,
+  splitRows,
+  widthFor,
+} from './layout';
 import { animate, keysOf, shake, slide, travel, useCardMotion } from './motion';
 
-export { SuitMark };
+export { type CardFaces, SuitMark };
 
 /** A card in a line of text, such as `10♥`. */
 export function CardChip({ card, label }: { card: PlayingCard; label?: string }) {
@@ -46,7 +58,7 @@ export function Card(props: CardProps) {
   return <Face {...props} />;
 }
 
-type Test = (card: PlayingCard, index: number) => boolean;
+type Test<T = PlayingCard> = (card: T, index: number) => boolean;
 
 /** The width of an element, and the card width a stylesheet asks for with `--z-card-w`. */
 function useWidth(ref: { current: HTMLElement | null }) {
@@ -82,8 +94,11 @@ interface Drag {
  * A hand of cards. Without `onPlay` it is read-only. Cards play with a press
  * or by dragging them up out of the hand.
  */
-export function Hand({
+export function Hand<T extends string = PlayingCard>({
   cards,
+  faces,
+  confirm,
+  onLift,
   onPlay,
   playable,
   selected,
@@ -101,22 +116,28 @@ export function Hand({
   className,
 }: {
   /** Null is a face-down card. */
-  cards: readonly (PlayingCard | null)[];
-  onPlay?: (card: PlayingCard, index: number) => void;
+  cards: readonly (T | null)[];
+  /** Draws your own cards or tiles, such as `MAHJONG_FACES`. */
+  faces?: CardFaces<T>;
+  onPlay?: (card: T, index: number) => void;
+  /** A first press lifts a card and a second plays it. Dragging up still plays at once. */
+  confirm?: boolean;
+  /** Hears the card lifted under `confirm`. */
+  onLift?: (card: T | null, index: number) => void;
   /** Cards that fail this are disabled. */
-  playable?: Test;
+  playable?: Test<T>;
   /** Makes the hand a choice of cards. */
-  selected?: Test;
+  selected?: Test<T>;
   /** Points cards out, as ones just received. Text is added to the card's name. */
-  mark?: (card: PlayingCard, index: number) => boolean | string | undefined;
+  mark?: (card: T, index: number) => boolean | string | undefined;
   /** Leaves space wherever this value changes, to set suits or melds apart. */
-  group?: (card: PlayingCard, index: number) => unknown;
+  group?: (card: T, index: number) => unknown;
   /** Hears the playable card under the pointer, finger, or keyboard focus. */
-  onAim?: (card: PlayingCard | null) => void;
+  onAim?: (card: T | null) => void;
   /** Hears presses on cards that can't be played, to say why. */
-  onRefuse?: (card: PlayingCard, index: number) => void;
-  /** `fan` overlaps cards and splits a crowded hand in two. `row` spaces them and wraps. */
-  layout?: 'fan' | 'row';
+  onRefuse?: (card: T, index: number) => void;
+  /** `fan` overlaps cards and splits a crowded hand in two. `rack` stands tiles side by side. `row` wraps. */
+  layout?: 'fan' | 'row' | 'rack';
   small?: boolean;
   /** Card width in pixels. Stylesheets may set `--z-card-w` instead. */
   size?: number;
@@ -152,17 +173,23 @@ export function Hand({
   const kept = memo.current;
   const renewed = kept.deal !== deal || (n > 0 && !ids.some((id) => kept.at.has(id)));
   const peak = renewed ? total : Math.max(kept.n, total);
+  const racked = layout === 'rack';
   const splits = layout === 'fan' && !small && width > 0;
-  const base = fixed || (small ? 48 : width && width < 460 ? 68 : 80);
-  const w = splits && !fixed ? widthFor(peak, width, base) : base;
-  const rows = splits ? rowsFor(peak, width, w) : 1;
+  const base = fixed || (racked ? (small ? 36 : 58) : small ? 48 : width && width < 460 ? 68 : 80);
   const breaks = cards.map((c, i) => {
     const prev = cards[i - 1];
     return !!group && i > 0 && c != null && prev != null && group(c, i) !== group(prev, i - 1);
   });
+  const stood =
+    racked && width > 0
+      ? rackFor(peak, width, base, Math.max(breaks.filter(Boolean).length, group ? 4 : 0))
+      : null;
+  const w = stood ? stood.w : splits && !fixed ? widthFor(peak, width, base) : base;
+  const rows = stood ? stood.rows : splits ? rowsFor(peak, width, w) : 1;
   const live = rows > 1 && total <= 5 ? 1 : rows;
-  const rowOf =
-    live === 1
+  const rowOf = stood
+    ? rackRows(total, width, w, live, breaks)
+    : live === 1
       ? Array<number>(total).fill(0)
       : (!renewed &&
           kept.rows === live &&
@@ -175,8 +202,12 @@ export function Hand({
     splits && live === 1 && playable && !choosing && open.filter(Boolean).length <= n / 2
       ? open
       : [];
-  const shape = layout === 'fan' && width > 0 ? fan(width, w, rowOf, breaks, roomy) : null;
-  const height = fanHeight(Math.min(w, width || w), rows);
+  const shape = stood
+    ? rack(width, w, rowOf, breaks)
+    : layout === 'fan' && width > 0
+      ? fan(width, w, rowOf, breaks, roomy)
+      : null;
+  const height = stood ? rackHeight(w, rows) : fanHeight(Math.min(w, width || w), rows);
   useLayoutEffect(() => {
     if (!width) return;
     memo.current = { deal, n: peak, rows: live, at: new Map(ids.map((id, i) => [id, rowOf[i]])) };
@@ -187,7 +218,7 @@ export function Hand({
   const [aim, setAim] = useState(-1);
   const drag = useRef<Drag | null>(null);
   const dragged = useRef(false);
-  const told = useRef<PlayingCard | null>(null);
+  const told = useRef<T | null>(null);
   const tell = (i: number) => {
     const c = i >= 0 && can(i) ? cards[i] : null;
     setAim(c ? i : -1);
@@ -219,9 +250,29 @@ export function Hand({
     },
   });
 
+  // Under `confirm`, one card stays lifted until the hand changes.
+  const holding = ids.join();
+  const [lift, setLift] = useState<{ id: string; of: string } | null>(null);
+  const lifted =
+    confirm && lift && lift.of === holding && can(ids.indexOf(lift.id)) ? lift.id : null;
+  if (lift && lifted === null) setLift(null);
+  const liftedAt = lifted === null ? -1 : ids.indexOf(lifted);
+  const heard = useRef(onLift);
+  heard.current = onLift;
+  const liftedCard = liftedAt < 0 ? null : cards[liftedAt];
+  useEffect(() => {
+    heard.current?.(liftedCard, liftedAt);
+  }, [liftedCard, liftedAt]);
+
+  const press = (i: number) => {
+    if (confirm && !choosing && can(i) && lifted !== ids[i]) setLift({ id: ids[i], of: holding });
+    else play(i);
+  };
+
   const play = (i: number) => {
     const c = cards[i];
     if (!onPlay || c == null || !can(i)) return;
+    if (lift) setLift(null);
     if (!choosing) {
       setSent({ id: ids[i], seq });
       tell(-1);
@@ -245,6 +296,11 @@ export function Hand({
   const key = (e: KeyboardEvent) => {
     const i = indexOf(e.target);
     if (i < 0 || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape' && lifted !== null) {
+      e.preventDefault();
+      setLift(null);
+      return;
+    }
     let to = -1;
     if (e.key === 'ArrowRight') to = scan(i + 1, 1);
     else if (e.key === 'ArrowLeft') to = scan(i - 1, -1);
@@ -266,8 +322,12 @@ export function Hand({
   };
   // Arrow keys reach the hand when nothing else has focus.
   useKeys(
-    stop >= 0 && layout === 'fan'
+    stop >= 0 && layout !== 'row'
       ? (k, e) => {
+          if (k === 'Escape' && lifted !== null) {
+            setLift(null);
+            return true;
+          }
           if (k !== 'ArrowLeft' && k !== 'ArrowRight') return;
           if (e.target !== document.body && e.target !== document.documentElement) return;
           move(stop);
@@ -368,7 +428,9 @@ export function Hand({
       const d = end();
       if (!d || d.mode === 'press') return;
       if (d.mode === 'scrub') {
-        if (d.at === d.from) play(d.at);
+        if (confirm && !choosing) {
+          if (can(d.at)) setLift({ id: ids[d.at], of: holding });
+        } else if (d.at === d.from) play(d.at);
         return;
       }
       const c = el(d.at);
@@ -405,7 +467,7 @@ export function Hand({
       data-drag={handles || undefined}
       data-live={onPlay ? true : undefined}
       style={vars({
-        '--z-fan-w': `${w}px`,
+        '--z-fan-w': `${stood && shape ? shape.w : w}px`,
         '--z-card-w': size ? `${size}px` : undefined,
         '--z-hand-h': `${base * 1.4 + 18}px`,
         '--z-n': Math.max(1, total - 1),
@@ -433,11 +495,14 @@ export function Hand({
         return (
           <Face
             key={`${deal ?? ''}${ids[i]}`}
-            card={c}
+            card={c as PlayingCard | null}
+            own={faces}
             small={small}
-            onClick={onPlay && c != null ? () => play(i) : undefined}
+            onClick={onPlay && c != null ? () => press(i) : undefined}
             disabled={playable ? !ok : undefined}
-            selected={c != null ? selected?.(c, i) : undefined}
+            selected={
+              c == null ? undefined : confirm && !choosing ? lifted === ids[i] : selected?.(c, i)
+            }
             mark={c != null ? mark?.(c, i) : undefined}
             style={place(i)}
             more={{
@@ -454,7 +519,7 @@ export function Hand({
         );
       })}
       {Array.from({ length: Math.max(0, slots) }, (_, k) => (
-        <Face key={`slot${k}`} slot small={small} style={place(n + k)} />
+        <Face key={`slot${k}`} slot own={faces} small={small} style={place(n + k)} />
       ))}
       {!total && empty && <span className="z-empty">{empty}</span>}
     </div>
@@ -654,4 +719,85 @@ export function CardTable({
 /** A line of facts above a table, spread to both ends. */
 export function TableBar({ className, children }: { className?: string; children?: ReactNode }) {
   return <div className={cx('z-bar', className)}>{children}</div>;
+}
+
+/**
+ * Cards or tiles laid face up on the table, such as discards or melds. Give
+ * groups to set melds apart. New cards slide in from where they were.
+ */
+export function Spread<T extends string = PlayingCard>({
+  cards,
+  faces,
+  mark,
+  size,
+  deal,
+  label,
+  className,
+}: {
+  cards: readonly (T | null)[] | readonly (readonly (T | null)[])[];
+  faces?: CardFaces<T>;
+  /** Points cards out, such as the latest discard. Text is added to the card's name. */
+  mark?: (card: T, index: number) => boolean | string | undefined;
+  /** Card width in pixels. Stylesheets may set `--z-card-w` instead. */
+  size?: number;
+  /** A new value starts the spread over. */
+  deal?: string | number;
+  label?: string;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const grouped = cards.length > 0 && Array.isArray(cards[0]);
+  const groups = (grouped ? cards : [cards]) as readonly (readonly (T | null)[])[];
+  const flat = groups.flat();
+  const ids = keysOf(flat);
+  useCardMotion(ref, ids, '', {
+    round: deal,
+    deal: false,
+    copies: true,
+    gap: 60,
+    enter: (el, delay) => {
+      animate(
+        el,
+        [
+          { translate: '0 -14px', scale: '1.25', opacity: 0 },
+          { translate: '0 0', scale: '1', opacity: 1 },
+        ],
+        240,
+        delay,
+      );
+    },
+  });
+  let i = 0;
+  const draw = (c: T | null) => {
+    const at = i++;
+    return (
+      <Face
+        key={`${deal ?? ''}${ids[at]}`}
+        card={c as PlayingCard | null}
+        own={faces}
+        small
+        mark={c != null ? mark?.(c, at) : undefined}
+        more={{ 'data-card': ids[at] }}
+      />
+    );
+  };
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset would fight the layout
+    <div
+      ref={ref}
+      role="group"
+      aria-label={label}
+      className={cx('z-spread', className)}
+      data-grouped={grouped || undefined}
+      style={vars({ '--z-card-w': size ? `${size}px` : undefined })}
+    >
+      {grouped
+        ? groups.map((g, k) => (
+            <span key={k} className="z-spread-group">
+              {g.map(draw)}
+            </span>
+          ))
+        : flat.map(draw)}
+    </div>
+  );
 }

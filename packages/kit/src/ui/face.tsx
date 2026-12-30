@@ -43,6 +43,17 @@ export type CardProps = Piece & {
   children?: ReactNode;
 };
 
+/** How a game's own cards or tiles look in a `<Hand>` or `<Spread>`. */
+export interface CardFaces<T extends string = any> {
+  /** What is drawn on one. */
+  draw: (card: T) => ReactNode;
+  /** What a screen reader says. */
+  name: (card: T) => string;
+  /** What a screen reader says for a face-down one. */
+  back?: string;
+  className?: string;
+}
+
 export function Face({
   card,
   faceDown,
@@ -53,9 +64,16 @@ export function Face({
   children,
   more,
   style,
+  own,
   ...piece
-}: CardProps & { more?: Record<string, unknown>; style?: CSSProperties }) {
+}: CardProps & {
+  more?: Record<string, unknown>;
+  style?: CSSProperties;
+  /** Draws a game's own cards. */
+  own?: CardFaces;
+}) {
   const extra = { ...more, style };
+  if (own) piece.className = cx(own.className ?? '', piece.className) || undefined;
   if (slot) {
     return (
       <Piece
@@ -71,6 +89,22 @@ export function Face({
     );
   }
   const down = faceDown || card === null;
+  if (own) {
+    const said = label ?? (down || !card ? (own.back ?? 'Face-down card') : own.name(card));
+    return (
+      <Piece
+        base="z-card"
+        label={typeof mark === 'string' ? `${said}, ${mark}` : said}
+        data-down={down || undefined}
+        data-face
+        data-small={small || undefined}
+        {...piece}
+        more={{ ...extra, 'data-custom': true, 'data-mark': mark ? true : undefined }}
+      >
+        {down || !card ? null : own.draw(card)}
+      </Piece>
+    );
+  }
   const face = down ? null : card;
   const name = label ?? (down ? 'Face-down card' : face ? cardName(face) : undefined);
   const crown = face && CROWNS[face[0]];

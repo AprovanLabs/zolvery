@@ -175,6 +175,15 @@ export function travel(id: string, el: HTMLElement, ms = 260) {
   return true;
 }
 
+/** Like `travel`, accepting any copy of the same card. */
+function travelCopy(id: string, el: HTMLElement) {
+  if (travel(id, el)) return true;
+  const kind = id.split('#')[0];
+  for (const other of [...spots.keys()].reverse())
+    if (other.split('#')[0] === kind && travel(other, el)) return true;
+  return false;
+}
+
 /** Stable keys for cards, counting repeats of the same card. */
 export function keysOf(cards: readonly (string | null)[]) {
   const seen = new Map<string, number>();
@@ -204,6 +213,7 @@ export function useCardMotion(
     enter = dealIn,
     deal = true,
     travels = true,
+    copies = false,
     gap = 45,
     round,
     off,
@@ -214,6 +224,8 @@ export function useCardMotion(
     /** Whether cards present at the start enter too. */
     deal?: boolean;
     travels?: boolean;
+    /** Whether a card may travel from where another copy of it was. */
+    copies?: boolean;
     gap?: number;
   } = {},
 ) {
@@ -265,7 +277,7 @@ export function useCardMotion(
     for (const el of fresh) {
       const id = el.dataset.card!;
       const spot = now.get(id)!;
-      if (travels && !again && travel(id, el)) continue;
+      if (travels && !again && (copies ? travelCopy(id, el) : travel(id, el))) continue;
       if (!spot.down && turned.has(spot.i)) flip(el, k * step);
       else how.current(el, k * step, k);
       k++;
