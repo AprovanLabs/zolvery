@@ -1,11 +1,14 @@
 // Contracts shared by the server, the web app, and the CLI.
 import type { Manifest } from '../runtime/protocol';
 import type { Actor } from './can';
+import type { Credit } from './editor';
 
 export * from './accounts';
 export * from './boards';
 export * from './can';
+export * from './editor';
 export * from './matches';
+export * from './tokens';
 
 /** A published game as listed by `GET /api/games`. */
 export interface GameSummary {
@@ -17,6 +20,8 @@ export interface GameSummary {
   hidden?: boolean;
   icon: string | null;
   manifest: Manifest;
+  /** The game this one was remixed from. */
+  parent?: Credit;
 }
 
 /** `GET /api/games/:slug` */

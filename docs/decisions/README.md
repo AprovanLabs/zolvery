@@ -13,3 +13,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0007](0007-accounts.md)                     | A dedicated Cognito pool and server-held sessions | accepted |
 | [0008](0008-shell-slots-and-embeds.md)       | Shell slots, modes, and embeds                    | accepted |
 | [0009](0009-server-run-matches.md)           | Leaderboards come only from server-run matches    | accepted |
+| [0010](0010-editor-and-publishing.md)        | Server-side compiling and immutable versions      | accepted |

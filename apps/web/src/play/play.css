@@ -97,7 +97,7 @@
   gap: 8px;
   margin-bottom: 24px;
 }
-.panel-tools .btn {
+.panel-tools > .btn {
   height: 40px;
   border-color: var(--line-strong);
   color: var(--ink);

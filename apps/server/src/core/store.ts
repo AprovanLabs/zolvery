@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import { BUDGET } from './config';
-import { type FileBody, fileBody } from './http';
+import { evict, type FileBody, fileBody } from './http';
 
 type Param = SQLInputValue;
 
@@ -89,6 +89,8 @@ export interface Blobs {
   get(hash: string): Promise<Buffer | null>;
   /** The same blob as a streamed response body. */
   file(hash: string): Promise<FileBody | null>;
+  /** Removes a blob. The caller makes sure nothing else refers to it. */
+  delete(hash: string): Promise<void>;
 }
 
 const isBlob = (hash: string) => /^[0-9a-f]{64}$/.test(hash);
@@ -110,6 +112,11 @@ export function openBlobs(dir: string): Blobs {
     },
     async file(hash) {
       return isBlob(hash) ? fileBody(path(hash)) : null;
+    },
+    async delete(hash) {
+      if (!isBlob(hash)) return;
+      evict(path(hash));
+      await rm(path(hash), { force: true });
     },
   };
 }

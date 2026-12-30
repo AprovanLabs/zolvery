@@ -3,7 +3,9 @@ import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative, sep } from 'node:path';
 import { type FrameDocument, frameDocument, manifestFor } from '@zolvery/frame/frame';
 import { BRIDGE_NAMESPACE } from '../runtime/bridge';
+import { DEBUG_NAMESPACE, VIEW_CONSOLE } from '../runtime/debug';
 import type { Manifest } from '../runtime/protocol';
+import { ExecError } from '../runtime/remote';
 import { type Executor, sandboxRules } from '../runtime/rules';
 import {
   type CompiledGame,
@@ -43,11 +45,19 @@ export interface PackedGame {
   icon: { type: string; data: string | Uint8Array } | null;
 }
 
+export interface PackOptions {
+  /** Builds a frame that forwards console output to the editor. */
+  preview?: boolean;
+  /** Runs after compiling and before the rules run. */
+  compiled?: () => Promise<void>;
+}
+
 /** Compiles a game, reads its manifest in the sandbox, and builds its frame. */
 export async function packGame(
   files: GameSource,
   kit: KitBuild,
   executor: Executor,
+  { preview = false, compiled }: PackOptions = {},
 ): Promise<PackedGame> {
   const source: GameSource = {};
   let guide: string | null = null;
@@ -59,19 +69,29 @@ export async function packGame(
     else if (!/\.test\.[jt]sx?$/.test(path) && ext !== '.md') source[path] = body;
   }
   const out: CompiledGame = await compileGame(source, kit);
+  await compiled?.();
   let manifest: Manifest;
   try {
     manifest = await sandboxRules(executor, out.rules).call('describe', {});
   } catch (e) {
+    if (e instanceof ExecError && e.kind === 'busy') throw e;
     throw new CompileError([{ message: (e as Error).message }]);
   }
-  const frame = frameDocument({
-    runtime: kit.runtime,
-    code: out.view,
-    css: kit.css + out.css,
-    manifest: manifestFor(manifest.name, [BRIDGE_NAMESPACE]),
-    imports: VIEW_IMPORTS,
-  });
+  let frame: FrameDocument;
+  try {
+    frame = frameDocument({
+      runtime: kit.runtime,
+      code: preview ? VIEW_CONSOLE + out.view : out.view,
+      css: kit.css + out.css,
+      manifest: manifestFor(
+        manifest.name,
+        preview ? [BRIDGE_NAMESPACE, DEBUG_NAMESPACE] : [BRIDGE_NAMESPACE],
+      ),
+      imports: VIEW_IMPORTS,
+    });
+  } catch (e) {
+    throw new CompileError([{ message: (e as Error).message }]);
+  }
   const version = createHash('sha256')
     .update(frame.hash)
     .update(out.rules)

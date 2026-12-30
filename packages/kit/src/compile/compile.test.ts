@@ -74,3 +74,15 @@ it('reports where a syntax error is', async () => {
   const [p] = await problems({ 'game.tsx': 'const a = ;\n' });
   expect(p).toMatchObject({ file: 'game.tsx', line: 1 });
 });
+
+it('drops rules from a view that never reads them', async () => {
+  const files = {
+    'game.tsx': source(`import words from './words.txt';`, 's.n += words.length;'),
+    'words.txt': 'only-for-rules',
+  };
+  const out = await compileGame(files, kit);
+  expect(out.rules).toContain('only-for-rules');
+  expect(out.view).not.toContain('only-for-rules');
+  const reads = { ...files, 'game.tsx': files['game.tsx'].replace('{x}', '{game.name}') };
+  expect((await compileGame(reads, kit)).view).toContain('defineGame');
+});

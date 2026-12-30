@@ -44,7 +44,8 @@ export async function fileBody(path: string, immutable = true): Promise<FileBody
 // Concurrent responses share one buffer. Oldest use is evicted first.
 const cache = new Map<string, { data: Promise<Buffer>; size: number }>();
 let cached = 0;
-function evict(path: string) {
+/** Drops the shared copy of a file that is being removed. */
+export function evict(path: string) {
   cached -= cache.get(path)?.size ?? 0;
   cache.delete(path);
 }
@@ -79,6 +80,8 @@ export type Upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer, actor
 export interface RouteOptions {
   /** Checked before the handler runs. */
   allow?: Action;
+  /** Admits API tokens. Their scope still limits `can()`. Other routes refuse them. */
+  token?: boolean;
   bodyBytes?: number;
 }
 

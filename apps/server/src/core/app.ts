@@ -204,6 +204,8 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (method !== 'GET' && !sameOrigin(req))
         throw new HttpError(403, 'Cross-site request refused');
       const actor: Actor = await app.identify(req);
+      if (actor.scope !== undefined && !r.options.token)
+        throw new HttpError(403, "API tokens can't be used here");
       if (r.options.allow) requireCan(actor, r.options.allow);
       let params: Record<string, string>;
       try {
@@ -259,7 +261,9 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       const handler = upgrades.get(new URL(req.url ?? '/', config.origin).pathname);
       if (!handler || !sameOrigin(req) || (frameHost && req.headers.host === frameHost))
         return socket.destroy();
-      handler(req, socket, head, await app.identify(req));
+      const actor = await app.identify(req);
+      if (actor.scope !== undefined) return socket.destroy();
+      handler(req, socket, head, actor);
     } catch {
       socket.destroy();
     }

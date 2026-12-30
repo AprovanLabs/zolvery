@@ -121,7 +121,8 @@ export default defineFeature({
         }
       }
       let current = matches.current(game.slug, player, daily);
-      if (current && (await gone(current, game))) {
+      // Solo matches start ranked, so an unranked one outlived a reset of the boards.
+      if (current && (!current.ranked || (await gone(current, game)))) {
         matches.abandon(current.id);
         current = null;
       }

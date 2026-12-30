@@ -19,6 +19,22 @@ export interface MatchHost {
 export interface LocalHost extends MatchHost {
   readonly match: Match;
   readonly log: readonly LoggedMove[];
+  /** Present when created with `history`. */
+  readonly history?: History;
+}
+
+/** Lets a maker step through the moves of a local match. */
+export interface History {
+  /** Moves applied so far. */
+  readonly at: number;
+  /** Moves recorded, including those ahead of `at`. */
+  readonly length: number;
+  /** True while bots wait because the match was rewound. */
+  readonly paused: boolean;
+  /** Goes to the state after `at` moves and pauses bots. */
+  seek(at: number): Promise<void>;
+  /** Lets bots play again. */
+  resume(): void;
 }
 
 export interface LocalOptions {
@@ -26,6 +42,10 @@ export interface LocalOptions {
   botDelayMs?: number;
   /** Called when the rules themselves fail. */
   onError?: (error: Error) => void;
+  /** Keeps every state so the match can be rewound. */
+  history?: boolean;
+  /** Moves to play again before the first observation. Stops at the first that fails. */
+  replay?: readonly LoggedMove[];
 }
 
 /** Builds what one device may see of a match. */
@@ -72,7 +92,7 @@ export async function createLocalHost(
   rules: Rules,
   manifest: Manifest,
   config: MatchConfig,
-  { botDelayMs = 450, onError }: LocalOptions = {},
+  { botDelayMs = 450, onError, history = false, replay = [] }: LocalOptions = {},
 ): Promise<LocalHost> {
   const local = config.seats.flatMap((s, i) => (s.bot ? [] : [i]));
   if (local.length > 1 && !manifest.shared) {
@@ -85,6 +105,17 @@ export async function createLocalHost(
   const listeners = new Set<() => void>();
   let closed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const past: Match[] = [match];
+  const ahead: LoggedMove[] = [];
+  let paused = false;
+
+  for (const played of replay) {
+    const step = await rules.call('move', { match, ...played }).catch(() => null);
+    if (!step?.ok) break;
+    match = step.match;
+    log.push(played);
+    if (history) past.push(match);
+  }
 
   const look = () => {
     me = match.turn.find((s) => local.includes(s)) ?? me;
@@ -104,6 +135,12 @@ export async function createLocalHost(
     if (closed) return;
     match = next;
     log.push(played);
+    if (history) {
+      past.length = log.length;
+      past.push(next);
+      ahead.length = 0;
+      paused = false;
+    }
     seen = await look();
     if (closed) return;
     for (const l of listeners) l();
@@ -112,10 +149,10 @@ export async function createLocalHost(
 
   const schedule = () => {
     clearTimeout(timer);
-    if (closed || !match.turn.some((s) => match.seats[s].bot)) return;
+    if (closed || paused || !match.turn.some((s) => match.seats[s].bot)) return;
     timer = setTimeout(() => {
       serial(async () => {
-        if (closed) return;
+        if (closed || paused) return;
         const r = await playBot(rules, match);
         if (r) await commit(r.match, r.played);
       }).catch((e) => !closed && onError?.(e));
@@ -128,6 +165,48 @@ export async function createLocalHost(
       return match;
     },
     log,
+    history: history
+      ? {
+          get at() {
+            return log.length;
+          },
+          get length() {
+            return log.length + ahead.length;
+          },
+          get paused() {
+            return paused;
+          },
+          seek: (at) =>
+            serial(async () => {
+              const all = [...log, ...ahead];
+              const to = Math.max(0, Math.min(all.length, at));
+              if (closed || to === log.length) return;
+              const before = me;
+              me = local[0] ?? null;
+              for (const m of all.slice(0, to)) if (local.includes(m.seat)) me = m.seat;
+              const now = match;
+              match = past[to];
+              try {
+                seen = await look();
+              } catch (e) {
+                match = now;
+                me = before;
+                throw e;
+              }
+              log.splice(0, log.length, ...all.slice(0, to));
+              ahead.splice(0, ahead.length, ...all.slice(to));
+              paused = true;
+              clearTimeout(timer);
+              if (!closed) for (const l of listeners) l();
+            }),
+          resume() {
+            paused = false;
+            seen = { ...seen };
+            for (const l of listeners) l();
+            schedule();
+          },
+        }
+      : undefined,
     get: () => seen,
     subscribe(listener) {
       listeners.add(listener);

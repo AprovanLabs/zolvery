@@ -21,7 +21,12 @@ export interface Rules {
 
 /** Anything that can run a compiled program. `@zolvery/sandbox` fits. */
 export interface Executor {
-  run(program: string, args: readonly unknown[]): unknown | Promise<unknown>;
+  /** `limits.ticks` overrides the work budget of this one run. */
+  run(
+    program: string,
+    args: readonly unknown[],
+    limits?: { ticks?: number },
+  ): unknown | Promise<unknown>;
 }
 
 export class RulesError extends Error {
@@ -127,4 +132,13 @@ export function directRules(game: Game): Rules {
   const guest = createGuest(game);
   const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
   return rules((op, input) => clone(guest(op, clone(input))));
+}
+
+/** Checks a match that a sandbox run advanced by `moves` moves at once. */
+export function checkAdvanced(before: Match, after: unknown, moves: number): Match {
+  try {
+    return keep(before, after, before.seq + moves, before.step);
+  } catch (e) {
+    throw new RulesError((e as Error).message);
+  }
 }

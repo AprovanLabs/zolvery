@@ -7,6 +7,7 @@ import { type Ctx, type Handler, HttpError, Reply } from '../core/http';
 import { CALLBACK_PATH, cognitoConfig, cognitoIssuer, UnverifiedEmail } from './cognito';
 import { cookies, FLOW_MS, flowSealer, isLocal, same } from './flow';
 import { createPlayers, hash, MIGRATIONS, SESSION_MS, toAccount, toActor, token } from './players';
+import { bearer, createTokens } from './tokens';
 
 const redirect = (to: string) =>
   new Reply(
@@ -59,7 +60,14 @@ export default defineFeature({
       const p = players.session(jar.get(req, 'session'));
       return p && p.subject.startsWith(FAKE_PREFIX) === dev ? p : undefined;
     };
+    const tokens = createTokens(app.store);
     app.identify = (req) => {
+      const secret = bearer(req);
+      if (secret)
+        return tokens.identify(
+          secret,
+          (p) => allowed(req) && p.subject.startsWith(FAKE_PREFIX) === dev,
+        );
       const p = current(req);
       return p ? toActor(p) : GUEST;
     };
@@ -191,6 +199,26 @@ export default defineFeature({
         const p = players.row(id);
         if (!p) throw new HttpError(401, 'Sign in first');
         return { to: begin(ctx, '/', p) };
+      },
+      small,
+    );
+
+    route('GET /api/tokens', (ctx) => tokens.list(self(ctx)));
+    route(
+      'POST /api/tokens',
+      async (ctx) => {
+        self(ctx);
+        return tokens.create(ctx.actor, await fields(ctx));
+      },
+      small,
+    );
+    route(
+      'POST /api/tokens/:id/revoke',
+      async (ctx) => {
+        const id = self(ctx);
+        await fields(ctx);
+        tokens.revoke(id, ctx.params.id);
+        return { ok: true };
       },
       small,
     );

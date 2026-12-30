@@ -1,0 +1,12 @@
+{
+  "name": "@zolvery/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The zolvery command: develop, test, and push games from a local folder.",
+  "dependencies": {
+    "@zolvery/sandbox": "workspace:*",
+    "esbuild": "^0.28.2",
+    "zolvery": "workspace:*"
+  }
+}

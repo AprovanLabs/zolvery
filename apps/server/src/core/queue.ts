@@ -13,7 +13,7 @@ export interface WorkerHandle extends RemoteExecutor {
 
 /** Runs rules one at a time behind a bounded queue. */
 export interface RulesQueue extends Executor {
-  run(program: string, args: readonly unknown[]): Promise<unknown>;
+  run(program: string, args: readonly unknown[], limits?: { ticks?: number }): Promise<unknown>;
   rules(program: string): Rules;
   stats(): { waiting: number; busy: boolean };
   close(): void;
@@ -25,6 +25,7 @@ export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.
   interface Job {
     program: string;
     args: readonly unknown[];
+    limits?: { ticks?: number };
     at: number;
     ok: (v: unknown) => void;
     no: (e: Error) => void;
@@ -60,7 +61,7 @@ export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.
       drop();
     }, o.killMs);
     try {
-      job.ok(await w.run(job.program, job.args));
+      job.ok(await w.run(job.program, job.args, job.limits));
     } catch (e) {
       if ((e as ExecError).kind === 'engine' && worker === w) drop();
       job.no(e as Error);
@@ -72,11 +73,11 @@ export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.
   };
 
   const queue: RulesQueue = {
-    run: (program, args) =>
+    run: (program, args, limits) =>
       new Promise((ok, no) => {
         if (closed || jobs.length >= o.queue)
           return no(new ExecError('busy', 'The server is busy'));
-        jobs.push({ program, args, at: Date.now(), ok, no });
+        jobs.push({ program, args, limits, at: Date.now(), ok, no });
         void next();
       }),
     rules: (program) => sandboxRules(queue, program),

@@ -2,8 +2,8 @@ import { type Executor, type Rules, remoteExecutor, sandboxRules } from 'zolvery
 
 let executor: Executor | undefined;
 
-// One worker serves every local match on the page.
-function localExecutor(): Executor {
+/** One worker serves every local match on the page. */
+export function localExecutor(): Executor {
   if (!executor) {
     const w = new Worker(new URL('./rules.worker.ts', import.meta.url), { type: 'module' });
     const remote = remoteExecutor({

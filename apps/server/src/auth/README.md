@@ -39,3 +39,7 @@ export default defineFeature({
 - On the web, link to `signInPath(next)` and `profilePath(id)` from `zolvery/platform`, and fill the `profile.section` slot.
 - Browser tests run with the fake issuer. `e2e-mod` is the moderator.
 - Below 600px the header's account control is hidden on pages with a title, such as the game page. Offer `signInPath()` there when a guest needs to sign in.
+
+## API tokens
+
+Makers create tokens at `/make/tokens` (`GET` and `POST /api/tokens`, `POST /api/tokens/:id/revoke`). A token sent as `Authorization: Bearer zlv_…` identifies its player with an `actor.scope` and is never a moderator. Routes refuse tokens unless they set `token: true`, and WebSockets always refuse them. `SCOPES` in `packages/kit/src/platform/can.ts` lists what each scope allows. Tokens last 30 days and end when revoked, when the maker role is removed, or with the account.

@@ -110,6 +110,13 @@ export interface Matches {
   rules(version: string): Promise<Rules>;
   /** Closes a match whose version is gone and returns any daily attempt it used. */
   abandon(id: string): void;
+  /**
+   * Keeps a game's open matches off its boards once those start over. They
+   * can still finish, and any daily attempt they used comes back.
+   */
+  unrank(game: string): void;
+  /** Closes the open matches of a deleted game and removes its daily content. */
+  drop(game: string): void;
   /** What `player` may see. Null or a non-player sees the spectator view. */
   observe(record: MatchRecord, player: string | null): Promise<Observation>;
   /**
@@ -274,6 +281,14 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     }
   }
 
+  const refund = (id: string) => {
+    store.run('DELETE FROM daily_attempts WHERE match = ? AND used <= 1', id);
+    store.run('UPDATE daily_attempts SET used = used - 1 WHERE match = ?', id);
+  };
+  // The last reset of each game's boards, for matches that were starting then.
+  let resets = 0;
+  const lastReset = new Map<string, number>();
+
   function save(
     r: MatchRecord,
     before: number,
@@ -321,6 +336,12 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         );
       });
       if (!m.result) return;
+      // Read again, since `unrank` may have run while the rules did.
+      const ranked = !!store.get<{ ranked: number }>(
+        'SELECT ranked FROM matches WHERE id = ?',
+        r.id,
+      )?.ranked;
+      if (!ranked && r.daily) refund(r.id);
       if (m.result.winners.length === 1)
         store.run(
           'UPDATE match_seats SET won = 1 WHERE match = ? AND seat = ?',
@@ -331,7 +352,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         const s = r.seats[e.seat];
         return s?.player ? [{ ...e, player: s.player, name: s.name }] : [];
       });
-      if (scored.length)
+      if (scored.length && ranked)
         app.services.get(BOARDS).record({
           game: r.game,
           match: r.id,
@@ -428,6 +449,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         if (extra === undefined && !daily.generated)
           throw new HttpError(404, "There's nothing to play today");
       }
+      const seen = resets;
       const rules = await rulesFor(version);
       const list = seats.map((s) => ({
         player: s.player,
@@ -467,7 +489,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           version,
           mode,
           day,
-          ranked ? 1 : 0,
+          ranked && (lastReset.get(slug) ?? 0) <= seen ? 1 : 0,
           solo ? 1 : 0,
           shared ? 1 : 0,
           JSON.stringify(match),
@@ -502,8 +524,25 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         const r = get(id);
         if (r?.status !== 'open') return;
         close(id);
-        store.run('DELETE FROM daily_attempts WHERE match = ? AND used <= 1', id);
-        store.run('UPDATE daily_attempts SET used = used - 1 WHERE match = ?', id);
+        refund(id);
+      });
+    },
+
+    unrank(game) {
+      lastReset.delete(game);
+      lastReset.set(game, ++resets);
+      if (lastReset.size > 100) lastReset.delete(lastReset.keys().next().value!);
+      store.run("UPDATE matches SET ranked = 0 WHERE game = ? AND status = 'open'", game);
+    },
+
+    drop(game) {
+      store.tx(() => {
+        store.run(
+          "UPDATE matches SET status = 'closed', ended = ? WHERE game = ? AND status = 'open'",
+          now(),
+          game,
+        );
+        store.run('DELETE FROM daily_content WHERE game = ?', game);
       });
     },
 

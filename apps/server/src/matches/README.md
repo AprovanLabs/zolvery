@@ -7,7 +7,7 @@ List `matches` or `boards` in `after` and get `MATCHES` from `matches/service.ts
 - **Tables:** `create({ game, seats, settings, ranked })` starts a shared match. Use `move`, `observe(record, player)`, `subscribe(id, fn)`, and `close`. `MatchRecord.match` holds secrets, so send clients only what `observe` returns.
 - **Replay:** `create` starts real-time games in `replay` mode. Feed inputs to `advance(id, inputs, step)`, or run rules yourself with `rules(version)`. `POST /api/matches` refuses real-time games.
 - **Profiles and stats:** `history`, `today`, `stats`, `onFinish`, and `BOARDS.standing` or `BOARDS.overview`.
-- **Publishing:** `BOARDS.unknown(manifest)` finds unregistered rankings and `BOARDS.reset(game, board)` starts a board over. Keep old versions in the catalog so open matches can finish.
+- **Publishing:** `BOARDS.unknown(manifest)` finds unregistered rankings and `BOARDS.reset(game, board)` starts a board over. Publishing with a reset also calls `unrank(game)`, which keeps open matches off the boards, and deleting a game calls `drop(game)`. Old versions stay in the catalog so open matches can finish.
 - **Content:** `MATCHES.content` reads and writes private daily content for games where `takesContent(manifest)` holds. Games that require it declare `daily: { content: 'authored' }`.
 - **New rankings:** register a `Ranking` in `app.rankings`.
 

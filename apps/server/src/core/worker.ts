@@ -24,9 +24,9 @@ export function spawnWorker(file: URL, wasm: string): WorkerHandle {
   w.on('exit', () => remote.abort('The rules worker stopped'));
   return {
     ...remote,
-    run(program, args) {
+    run(program, args, limits) {
       w.ref();
-      return remote.run(program, args).finally(() => w.unref());
+      return remote.run(program, args, limits).finally(() => w.unref());
     },
     kill: () => void w.terminate(),
   };
