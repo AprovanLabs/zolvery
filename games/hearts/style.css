@@ -1,0 +1,301 @@
+.hearts {
+  gap: 12px;
+}
+.hearts .z-seats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.hearts .z-seat {
+  gap: 6px;
+  padding: 7px 9px;
+}
+.hearts .z-seat-score {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.h-taken {
+  padding: 1px 4px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 6px;
+  background: var(--z-bad);
+  font: 700 11.5px / 1.2 var(--z-body);
+}
+
+.h-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+  white-space: nowrap;
+  width: 100%;
+  color: var(--z-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.h-meta [data-broken] {
+  color: var(--z-ink);
+  font-weight: 700;
+}
+
+.h-table-area {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 330px;
+  padding: 10px;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: var(--z-radius-lg);
+}
+.h-table-area h2 {
+  margin: 0;
+  font: 800 24px / 1.2 var(--z-display);
+  text-align: center;
+}
+.h-table-area .z-play {
+  animation: h-land calc(var(--z-speed) * 1.6) ease-out backwards;
+}
+.h-table-area .z-button {
+  margin: 6px 0 4px;
+}
+
+.h-pass,
+.h-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.h-arrow {
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.h-pass p {
+  margin: 0;
+  color: var(--z-muted);
+  font-weight: 600;
+}
+.h-pass p b,
+.h-table th span {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1px 9px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 999px;
+  background: var(--seat);
+  color: var(--z-ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.h-slots {
+  display: flex;
+  gap: 12px;
+  margin: 10px 0 12px;
+}
+.h-slot {
+  width: 64px;
+  height: 89.6px;
+  border: var(--z-line) dashed var(--z-used);
+  border-radius: 10px;
+}
+
+.h-under {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 40px;
+}
+.h-hint {
+  margin: 0;
+  color: var(--z-muted);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: center;
+}
+.h-got {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--z-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.h-got span {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h-got b {
+  padding: 0 6px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 6px;
+  color: var(--z-ink);
+  font: 800 14px / 1.5 var(--z-display);
+}
+.h-got b[data-red] {
+  color: var(--z-red);
+}
+
+.h-hand {
+  width: 100%;
+  min-height: 104px;
+}
+
+.h-table {
+  width: 100%;
+  max-width: 380px;
+  margin-bottom: 8px;
+  border-collapse: collapse;
+}
+.h-table th,
+.h-table td {
+  height: 40px;
+  padding: 0 10px;
+  border-bottom: 1.5px dashed var(--z-rule);
+  text-align: right;
+}
+.h-table thead th,
+.h-table thead td {
+  height: 30px;
+  border-bottom: var(--z-line-thin) solid var(--z-ink);
+  color: var(--z-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.h-table th[scope="row"] {
+  max-width: 150px;
+  text-align: left;
+}
+.h-table td {
+  font: 600 17px / 1.2 var(--z-display);
+  color: var(--z-muted);
+}
+.h-table td b {
+  color: var(--z-ink);
+  font-size: 20px;
+  font-weight: 800;
+}
+.h-table td[data-tone="good"] {
+  color: var(--z-ink);
+  font-weight: 800;
+}
+
+.h-final {
+  max-width: none;
+  table-layout: fixed;
+}
+.h-final thead td {
+  width: 16%;
+  text-align: left;
+}
+.h-final thead th {
+  padding: 0 2px 8px;
+}
+.h-final thead th span {
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: var(--z-paper);
+}
+.h-final thead th[data-won] span {
+  background: var(--seat);
+}
+.h-final th,
+.h-final td {
+  height: 32px;
+  padding: 0 8px;
+  font-size: 15px;
+}
+.h-final tfoot > tr > * {
+  height: 44px;
+  border-top: var(--z-line-thin) solid var(--z-ink);
+  border-bottom: 0;
+  color: var(--z-ink);
+  font-weight: 800;
+}
+.h-final tfoot td {
+  font-size: 20px;
+}
+.h-final abbr {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .hearts .z-seats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+@media (max-width: 440px) {
+  .hearts {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+  .hearts .z-seat {
+    padding: 4px 9px;
+  }
+  .h-table-area {
+    min-height: 300px;
+    padding: 8px 4px;
+  }
+  .h-meta {
+    font-size: 12.5px;
+  }
+  .h-got {
+    gap: 3px;
+    font-size: 12px;
+  }
+  .h-got span {
+    max-width: 84px;
+  }
+  .h-got b {
+    padding: 0 4px;
+    font-size: 13px;
+  }
+  .hearts .z-trick[data-sides] {
+    --z-card-w: 58px;
+    grid-template-rows: 110px 64px 110px;
+  }
+  .h-hand .z-hand {
+    --z-card-w: 56px;
+  }
+  .h-hand {
+    min-height: 93px;
+  }
+  .h-arrow {
+    width: 30px;
+    height: 30px;
+  }
+  .h-slots {
+    margin: 6px 0 8px;
+  }
+  .h-final th,
+  .h-final td {
+    padding: 0 4px;
+  }
+  .h-final thead th span {
+    padding: 2px 4px;
+    font-size: 11.5px;
+  }
+}
+
+@keyframes h-land {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
