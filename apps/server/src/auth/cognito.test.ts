@@ -7,7 +7,7 @@ import { auth, cookieFrom, visit } from './testing';
 
 const env = {
   ZOLVERY_DEV: '',
-  ORIGIN: 'https://zolvery.test',
+  ORIGIN: 'https://zolvery.com',
   COGNITO_POOL_ID: 'us-east-2_Pool1',
   COGNITO_CLIENT_ID: 'client1234567890',
   COGNITO_DOMAIN: 'https://z.auth.us-east-2.amazoncognito.com',
@@ -51,7 +51,7 @@ function fakeCognito() {
   return { state, http };
 }
 
-const ask = { code: 'c', verifier: 'v', redirectUri: 'https://zolvery.test/cb', nonce: 'n' };
+const ask = { code: 'c', verifier: 'v', redirectUri: 'https://zolvery.com/cb', nonce: 'n' };
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -124,7 +124,7 @@ it('signs in, signs out, and deletes through the server', async () => {
 
   const go = async (res: Response, to: string, cookie = '') => {
     const q = new URL(to).searchParams;
-    expect(q.get('redirect_uri')).toBe('https://zolvery.test/api/auth/callback');
+    expect(q.get('redirect_uri')).toBe('https://zolvery.com/api/auth/callback');
     state.token = jwt({ nonce: q.get('nonce') });
     const done = await visit(
       s,
@@ -132,6 +132,7 @@ it('signs in, signs out, and deletes through the server', async () => {
       `${cookieFrom(res, 'flow')}; ${cookie}`,
     );
     const sent = new URLSearchParams(state.calls.findLast((c) => c.url.endsWith('/token'))!.body);
+    expect(sent.get('redirect_uri')).toBe('https://zolvery.com/api/auth/callback');
     expect(hash(sent.get('code_verifier')!)).toBe(q.get('code_challenge'));
     return done;
   };
@@ -160,7 +161,7 @@ it('signs in, signs out, and deletes through the server', async () => {
     expect(me.email).toBe('ada@example.com');
     expect(me.name).toMatch(/^Player \d+$/);
     const out = await s.call('/api/auth/signout', {}, { cookie });
-    expect(new URL(out.body.to).searchParams.get('logout_uri')).toBe('https://zolvery.test/');
+    expect(new URL(out.body.to).searchParams.get('logout_uri')).toBe('https://zolvery.com/');
 
     cookie = await login();
     expect(await remove(cookie)).toBe('/signin?done=deleted');

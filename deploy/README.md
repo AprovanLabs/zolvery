@@ -1,6 +1,6 @@
 # Hosting Zolvery
 
-Zolvery runs as one container on a shared Docker host, behind a reverse proxy that terminates TLS. The container serves the site, the API, game frames, and WebSockets on port 3700, and keeps all its data in one volume. The host's owner handles DNS, certificates, the proxy, and rollouts.
+Zolvery is served at `https://zolvery.com`. It runs as one container on a shared Docker host, behind a reverse proxy that terminates TLS. The container serves the site, the API, game frames, and WebSockets on port 3700, and keeps all its data in one volume. The host's owner handles DNS, certificates, the proxy, and rollouts.
 
 | File                  | Purpose                                            |
 | --------------------- | -------------------------------------------------- |
@@ -49,7 +49,7 @@ Every variable in this file reaches the server.
 
 | Variable              | Default                       | Meaning                                                                                                                                                                                      |
 | --------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ORIGIN`              | required                      | Public origin, such as `https://next.zolvery.com`. The server derives links, secure cookies, and its cross-site check from it.                                                               |
+| `ORIGIN`              | required                      | Public origin: `https://zolvery.com` in production. The server derives links, secure cookies, and its cross-site check from it.                                                              |
 | `COGNITO_POOL_ID`     | unset                         | Players' Cognito user pool, such as `us-east-2_AbC123`.                                                                                                                                      |
 | `COGNITO_CLIENT_ID`   | unset                         | That pool's app client, which has no secret.                                                                                                                                                 |
 | `COGNITO_DOMAIN`      | unset                         | The pool's login domain, such as `https://name.auth.us-east-2.amazoncognito.com`.                                                                                                            |
@@ -63,7 +63,7 @@ Every variable in this file reaches the server.
 | `ZOLVERY_AI_MODEL`    | `anthropic/claude-sonnet-5.6` | OpenRouter model for AI help.                                                                                                                                                                |
 | `ZOLVERY_AI_PRICE`    | known for a few models        | Highest price paid, as `input,output` in dollars per million tokens, such as `2,10`. Required for models other than `anthropic/claude-sonnet-5.6`, `-5.5`, and `anthropic/claude-haiku-5.5`. |
 
-Set all three `COGNITO_*` values or none. Without them everyone plays as a guest. `node apps/server/src/auth/provision.ts --origin <url>` creates a pool used only by Zolvery and prints the values. See [accounts](../apps/server/src/auth/README.md). The server needs no AWS credentials.
+Set all three `COGNITO_*` values or none. Without them everyone plays as a guest. `node apps/server/src/auth/provision.ts --origin https://zolvery.com` creates a pool used only by Zolvery and prints the values. Its client allows the callback `https://zolvery.com/api/auth/callback` and the sign-out address `https://zolvery.com/`. See [accounts](../apps/server/src/auth/README.md). The server needs no AWS credentials.
 
 AI help spends at most $2 a day across all makers and half of that per maker, tracked in the database. Give the key its own credit limit at OpenRouter as a second safeguard, since restoring a backup forgets later spending. If OpenRouter raises a model's price above `ZOLVERY_AI_PRICE`, calls fail until that setting is raised.
 
@@ -147,6 +147,16 @@ Outside Docker, `pnpm backup create <file>` and `pnpm backup restore <file> --ye
 ## Rollouts and rollback
 
 Stop the old container before starting the new one. `docker compose up -d --wait` does that. Migrations run at startup and only go forward. An older image refuses a database that a newer one has migrated, so roll back by restoring the backup taken before the rollout.
+
+## Moving zolvery.com from GitHub Pages
+
+The previous site was served by GitHub Pages. This repository no longer deploys there.
+
+- Replace the GitHub Pages `A` records for the apex and remove its `AAAA` records, which would otherwise keep sending IPv6 visitors to GitHub.
+- `www.zolvery.com` is an alias of the apex. Redirect it to `https://zolvery.com`, because sign-in and requests that change data work only on `ORIGIN`.
+- A certificate requested through an ACME challenge on the host can be issued only once DNS points there.
+- After the move, remove the custom domain and turn off GitHub Pages in the repository settings.
+- The previous service worker, also at `/sw.js`, cached nothing. Visitors get the new app on their next visit, and the new worker replaces the old one and deletes its cache. Browsers may reuse the old page for up to 10 minutes.
 
 ## Test
 

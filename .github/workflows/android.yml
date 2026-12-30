@@ -18,7 +18,7 @@ on:
         description: Version name (blank uses twa-manifest.json)
         required: false
       host:
-        description: Staging host for a debug build, such as next.zolvery.com
+        description: Another host for a debug build (blank uses zolvery.com)
         required: false
 
 permissions:

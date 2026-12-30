@@ -12,12 +12,11 @@ Locally, with JDK 17 or 21 and `ANDROID_HOME` set:
 
 ```sh
 ./gradlew assembleDebug                          # app/build/outputs/apk/debug/app-debug.apk
-ANDROID_HOST=next.zolvery.com ./gradlew assembleDebug
 KEYSTORE_FILE=/path/release.jks KEYSTORE_PASSWORD=... KEY_ALIAS=... KEY_PASSWORD=... \
   ./gradlew bundleRelease                        # app/build/outputs/bundle/release/app-release.aab
 ```
 
-`twa-manifest.json` holds the package, host, and version. Raise `appVersionCode` and `appVersionName` there for each store upload, or pass them to the workflow. Don't run `bubblewrap update` here: it would overwrite the signing and version settings in `app/build.gradle`.
+`twa-manifest.json` holds the package, host (`zolvery.com`), and version. A debug build can open another host for testing when `ANDROID_HOST` is set. Raise `appVersionCode` and `appVersionName` there for each store upload, or pass them to the workflow. Don't run `bubblewrap update` here: it would overwrite the signing and version settings in `app/build.gradle`.
 
 ## Signing
 
@@ -44,8 +43,9 @@ base64 -w0 release.jks | gh secret set RELEASE_KEYSTORE
 Chrome hides its address bar only when `https://zolvery.com/.well-known/assetlinks.json` lists the certificate that signed the installed app. Set `ANDROID_CERT_SHA256` on the server to a comma-separated list of SHA-256 fingerprints:
 
 - the **app signing key** from Play Console, under Test and release, App integrity, for installs from Play;
-- the **upload key**, printed by the release workflow, for builds signed locally;
-- a debug key, on staging only.
+- the **upload key**, printed by the release workflow, for builds signed locally.
+
+Keep debug keys off `zolvery.com`. A debug build there opens with a browser bar.
 
 The file must be served over HTTPS without redirects or sign-in. Without it the app still works, with a browser bar.
 
