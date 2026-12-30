@@ -37,6 +37,8 @@ async function open(page: Page, mode = 'local') {
     first,
     word: spell(solution, first),
     clue: game.locator('.c-clue'),
+    // Clues are buttons too, and one may mention a word such as "checks".
+    button: (name: string) => game.getByRole('button', { name, exact: true }),
     status: game.getByRole('status'),
   };
 }
@@ -44,11 +46,10 @@ async function open(page: Page, mode = 'local') {
 test('solves a Crossword @phone', async ({ page, isMobile }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  const { game, cells, solution, entries, first, word, clue, status } = await open(page);
+  const { game, cells, solution, entries, first, word, clue, button, status } = await open(page);
   const type = async (text: string) => {
     if (!isMobile) return page.keyboard.type(text);
-    for (const k of text.toUpperCase())
-      await game.getByRole('button', { name: k, exact: true }).click();
+    for (const k of text.toUpperCase()) await button(k).click();
   };
   const at = (i: number) => cells.nth(i);
   const [a, b] = first.cells;
@@ -63,17 +64,17 @@ test('solves a Crossword @phone', async ({ page, isMobile }) => {
   await type(wrong);
   await expect(at(a)).toContainText(wrong.toUpperCase());
   await expect(at(b)).toHaveAttribute('aria-pressed', 'true');
-  await game.getByRole('button', { name: 'Check' }).click();
+  await button('Check').click();
   await expect(status).toHaveText('1 letter is wrong.');
-  await game.getByRole('button', { name: 'Delete' }).click();
+  await button('Delete').click();
   await expect(at(a)).toHaveAccessibleName(/empty/);
 
-  await game.getByRole('button', { name: 'Reveal letter' }).click();
+  await button('Reveal letter').click();
   await expect(at(a)).toHaveAccessibleName(new RegExp(`, ${word[0].toUpperCase()}$`));
 
-  await game.getByRole('button', { name: 'Next clue' }).click();
+  await button('Next clue').click();
   await expect(clue).toContainText(`${entries[1].number} Across`);
-  await game.getByRole('button', { name: 'Previous clue' }).click();
+  await button('Previous clue').click();
   await expect(at(b)).toHaveAttribute('aria-pressed', 'true');
 
   await game.locator('.c-lists button').last().click();
@@ -88,16 +89,16 @@ test('solves a Crossword @phone', async ({ page, isMobile }) => {
   await page.keyboard.press(rest.at(-1)!);
   await expect(page.getByText('Solved with 2 hints')).toBeVisible();
   await page.getByRole('button', { name: 'Play again' }).click();
-  await expect(game.getByRole('button', { name: 'Check' })).toBeDisabled();
+  await expect(button('Check')).toBeDisabled();
   expect(errors).toEqual([]);
 });
 
 test('ranks a daily Crossword', async ({ page }) => {
   await signIn(page.request, unique('cw'));
-  const { game, cells, solution, first, status } = await open(page, 'daily');
-  await game.getByRole('button', { name: 'Reveal letter' }).click();
+  const { cells, solution, first, button, status } = await open(page, 'daily');
+  await button('Reveal letter').click();
   await expect(status).toContainText('leaderboard');
-  await game.getByRole('button', { name: 'Cancel' }).click();
+  await button('Cancel').click();
 
   const a = first.cells[0];
   await cells.nth(a).focus();
