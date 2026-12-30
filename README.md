@@ -2,7 +2,7 @@
 
 Zolvery is a place to make and play small games. A game is one TypeScript file with its rules and its view. The platform supplies seating, bots, daily schedules, leaderboards, and sharing.
 
-This is an early rebuild. Local play, accounts, and leaderboards work today; online tables and the editor are being added. The previous code is at the `legacy-final` tag.
+This is an early rebuild. Local play, accounts, leaderboards, and the editor work today; online tables are being added. The previous code is at the `legacy-final` tag.
 
 ## Run it
 
@@ -77,13 +77,21 @@ Rules are synchronous and deterministic. Change `state` in place or return a new
 
 A folder may also hold `rules.md`, an `icon.svg` or `icon.png`, styles, assets, and a `game.test.ts` that uses `play()` from `zolvery/test`. [`games/tic-tac-toe`](games/tic-tac-toe) is a complete example. Follow [`DESIGN.md`](DESIGN.md) for the look.
 
+Treat every file in a game's folder as public. Players can download rules, and other makers can remix the source. `view` hides state during a match, but it can't hide data written into the code. Put private data, such as a secret answer, in daily content that you upload for each day. Declare `daily: { content: 'authored' }` to require it. Keep secrets out of `Result.label` too, since results can appear in public histories.
+
+Tests run in the sandbox when a game is published. They may import `vitest`, `zolvery`, `zolvery/test`, and `zolvery/runtime`, and use the common matchers. Mocks and timers aren't available.
+
+## Make a game in the editor
+
+Invited makers open **My games** to start from a template, or choose **Remix** on any game. The editor previews each change, steps through moves, and runs the publish checks: the game builds and starts, its tests pass, and bots finish a match. Every publish is a numbered version you can return to. The [command line](packages/cli/README.md) does the same from a local folder, and [publishing](apps/server/src/publish/README.md) describes the API.
+
 ## How it works
 
-The compiler splits each game into a rules program and a view. Rules run in a [deterministic sandbox](packages/sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only thing it can ask for is a move.
+The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](packages/sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only thing it can ask for is a move.
 
 ## Serve it
 
-`pnpm build` writes everything to `dist/`. Start it with `node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness. [Matches and leaderboards](apps/server/src/matches/README.md) describes ranked play.
+`pnpm build` writes everything to `dist/`, including an esbuild binary for the platform it ran on. Start it with `MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness. [Matches and leaderboards](apps/server/src/matches/README.md) describes ranked play.
 
 | Variable                                                 | Meaning                                                                                |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------- |

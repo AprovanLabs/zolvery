@@ -5,6 +5,8 @@ export interface Actor {
   /** Invited to publish games. */
   maker: boolean;
   moderator: boolean;
+  /** Set when an API token, which may do only some things, made the request. */
+  scope?: Scope;
 }
 
 export const GUEST: Actor = { id: null, name: 'Guest', maker: false, moderator: false };
@@ -50,7 +52,20 @@ const RULES: Record<Action, (a: Actor, r: Resource) => boolean> = {
   moderate: (a) => signedIn(a) && a.moderator,
 };
 
+const DRAFTS: readonly Action[] = ['game.view', 'game.create', 'game.edit', 'game.remix'];
+
+/** Everything an API token of each scope may do. */
+export const SCOPES = {
+  drafts: DRAFTS,
+  publish: [...DRAFTS, 'game.publish'],
+} satisfies Record<string, readonly Action[]>;
+export type Scope = keyof typeof SCOPES;
+export const isScope = (s: unknown): s is Scope =>
+  typeof s === 'string' && Object.hasOwn(SCOPES, s);
+
 /** The one permission check, used by every route and by the UI. */
 export function can(actor: Actor, action: Action, resource: Resource = {}): boolean {
+  if (actor.scope !== undefined && !(isScope(actor.scope) && SCOPES[actor.scope].includes(action)))
+    return false;
   return Object.hasOwn(RULES, action) && RULES[action](actor, resource);
 }

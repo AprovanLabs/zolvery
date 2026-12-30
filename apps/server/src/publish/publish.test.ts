@@ -1,0 +1,437 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createSandbox, type Sandbox } from '@zolvery/sandbox';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { buildKit } from 'zolvery/compile';
+import { templateFor } from 'zolvery/maker';
+import { type Actor, GUEST } from 'zolvery/platform';
+import { platformDay } from 'zolvery/runtime';
+import { auth, cookieFrom, signIn, visit } from '../auth/testing';
+import boards from '../boards';
+import { BUDGET } from '../core/config';
+import { openBlobs } from '../core/store';
+import { testServer } from '../core/testing';
+import matches from '../matches';
+import { MATCHES } from '../matches/service';
+import { createCompiler, createGate } from './compiler';
+import publish, { slugify } from './index';
+import { PUBLISHING, type Published } from './service';
+
+let kit: string;
+let box: Sandbox;
+beforeAll(async () => {
+  kit = JSON.stringify(
+    await buildKit(fileURLToPath(new URL('../../../../packages/kit/src', import.meta.url))),
+  );
+  box = await createSandbox();
+});
+
+let ada: Actor;
+let bob: Actor;
+let mod: Actor;
+let adaCookie: string;
+let identify: typeof s.app.identify;
+
+let s: Awaited<ReturnType<typeof testServer>>;
+let open = false;
+let who: Actor;
+afterEach(async () => {
+  if (open) await s.close();
+  open = false;
+});
+
+async function start() {
+  s = await testServer([auth, boards, matches, publish], { executor: box });
+  open = true;
+  ({ actor: ada, cookie: adaCookie } = await signIn(s, 'ada', { name: 'Ada', maker: true }));
+  bob = (await signIn(s, 'bob', { name: 'Bob', maker: true })).actor;
+  mod = (await signIn(s, 'mod', { name: 'Mod', maker: true, moderator: true })).actor;
+  identify = s.app.identify;
+  who = ada;
+  s.app.identify = () => who;
+  await writeFile(join(s.app.config.distDir, 'kit.json'), kit);
+}
+
+const blank = templateFor('blank')!.files['game.tsx'] as string;
+const files = (name = 'Tapper') => ({ 'game.tsx': blank.replace('Untitled game', name) });
+const make = async (f: object = files()) => (await s.call('/api/maker/games', { files: f })).body;
+const at = (d: { id: string }, rest = '') => `/api/maker/games/${d.id}${rest}`;
+
+describe('drafts', () => {
+  it('are private to their maker and guarded by seq', async () => {
+    await start();
+    const d = (await s.call('/api/maker/games', { template: 'dice' })).body;
+    expect(d).toMatchObject({ name: 'Pig', seq: 1, live: null, changed: true });
+    const saved = await s.call(at(d), { seq: 1, files: files() });
+    expect(saved.body.seq).toBe(2);
+    expect((await s.call(at(d), { seq: 1, files: files() })).status).toBe(409);
+    expect((await s.call(at(d), { seq: 2, files: { '../x.ts': '' } })).status).toBe(400);
+    expect((await s.call('/api/maker/games')).body).toMatchObject([{ name: 'Tapper' }]);
+
+    for (const other of [bob, mod]) {
+      who = other;
+      expect((await s.call(at(d))).status).toBe(404);
+      expect((await s.call(at(d), { seq: 2, files: files() })).status).toBe(404);
+      expect((await s.call(at(d, '/publish'), { seq: 2 })).status).toBe(404);
+    }
+    who = { ...ada, maker: false };
+    expect((await s.call('/api/maker/games')).status).toBe(403);
+    who = GUEST;
+    expect((await s.call('/api/maker/games')).status).toBe(401);
+    who = ada;
+    expect((await s.call(at(d, '/delete'), {})).status).toBe(200);
+    expect((await s.call('/api/maker/games')).body).toEqual([]);
+  });
+
+  it('preview without publishing', async () => {
+    await start();
+    const d = await make();
+    const p = (await s.call(at(d, '/preview'), {})).body;
+    expect(p).toMatchObject({ ok: true, manifest: { name: 'Tapper' } });
+    const frame = await fetch(s.url + p.frame);
+    expect(frame.headers.get('content-security-policy')).toContain('sandbox');
+    expect(frame.headers.get('cache-control')).toContain('private');
+    expect((await s.call('/api/games')).body).toEqual([]);
+
+    await s.call(at(d), { seq: 1, files: { 'game.tsx': 'const = 1' } });
+    const bad = (await s.call(at(d, '/preview'), {})).body;
+    expect(bad).toMatchObject({ ok: false, problems: [{ file: 'game.tsx', line: 1 }] });
+  });
+});
+
+describe('publishing', () => {
+  it('creates immutable versions in the catalog', async () => {
+    await start();
+    const events: Published[] = [];
+    const service = s.app.services.get(PUBLISHING);
+    service.onPublish((e) => events.push(e));
+
+    const d = await make({ ...files(), 'rules.md': 'Tap.', 'icon.svg': '<svg/>' });
+    expect((await s.call(at(d, '/check'), {})).body.ok).toBe(true);
+    const one = (await s.call(at(d, '/publish'), { seq: 1, note: 'First' })).body;
+    expect(one).toMatchObject({ ok: true, slug: 'tapper', version: { number: 1, note: 'First' } });
+    expect((await s.call(at(d, '/publish'), { seq: 1 })).status).toBe(409);
+
+    who = GUEST;
+    const game = (await s.call('/api/games/tapper')).body;
+    expect(game).toMatchObject({ author: 'Ada', ownerId: ada.id, guide: 'Tap.' });
+    for (const url of [game.frame, game.rules, game.icon])
+      expect((await fetch(s.url + url)).status).toBe(200);
+
+    who = ada;
+    await s.call(at(d), { seq: 1, files: files('Tapper 2') });
+    const two = (await s.call(at(d, '/publish'), { seq: 2, reset: true })).body;
+    expect(two.slug).toBe('tapper');
+    expect(two.version.reset).toBe(true);
+    expect(events[1]).toMatchObject({ reset: true, previous: { version: one.version.version } });
+    // The first version still serves.
+    expect((await fetch(`${s.url}/g/${one.version.version}/rules.js`)).status).toBe(200);
+
+    const list = (await s.call(at(d, '/versions'))).body;
+    expect(list.map((v: any) => [v.number, v.current])).toEqual([
+      [2, true],
+      [1, false],
+    ]);
+    expect((await s.call(at(d, '/versions/1'))).body.files['rules.md']).toBe('Tap.');
+    await s.call(at(d, '/versions/1/live'), {});
+    expect((await s.call('/api/games/tapper')).body.manifest.name).toBe('Tapper');
+    expect((await s.call(at(d))).body.changed).toBe(true);
+
+    // The same code from another maker is a separate game.
+    who = bob;
+    const copy = await make({ ...files(), 'rules.md': 'Tap.', 'icon.svg': '<svg/>' });
+    const other = (await s.call(at(copy, '/publish'), { seq: 1 })).body;
+    expect(other.slug).toMatch(/^tapper-/);
+    expect(other.version.version).not.toBe(one.version.version);
+  });
+
+  it('lets open matches finish and resets leaderboards on request', async () => {
+    await start();
+    const scored = (points: number, more = '') => ({
+      'game.tsx': files()['game.tsx'].replace(
+        'setup:',
+        `${more} boards: { best: { title: 'Best', score: () => ${points} } }, setup:`,
+      ),
+    });
+    const d = await make(scored(10));
+    let seq = 1;
+    const release = async (f: object, reset = false) => {
+      await s.call(at(d), { seq, files: f });
+      const r = (await s.call(at(d, '/publish'), { seq: ++seq, reset })).body;
+      expect(r.ok).toBe(true);
+      return r.version;
+    };
+    const begin = async (actor: Actor, o = {}) => {
+      who = actor;
+      return (await s.call('/api/matches', { game: 'tapper', ...o })).body;
+    };
+    const finish = async (actor: Actor, m: { id: string }) => {
+      who = actor;
+      let out: any;
+      for (let i = 0; i < 3; i++)
+        out = (await s.call(`/api/matches/${m.id}/moves`, { move: ['tap'], seq: i })).body;
+      who = ada;
+      expect(out.match.status).toBe('finished');
+      return out.match;
+    };
+    const board = async () =>
+      (await s.call('/api/games/tapper/boards/best')).body.rows.map((r: any) => [r.name, r.value]);
+
+    const one = (await s.call(at(d, '/publish'), { seq, reset: true })).body.version;
+    expect(one.reset).toBe(false);
+    const early = await begin(bob);
+    who = ada;
+    await release(scored(20));
+
+    // The open match resumes and scores on the old version.
+    expect(await begin(bob)).toMatchObject({ id: early.id, version: one.version });
+    expect((await fetch(s.url + early.frame)).status).toBe(200);
+    await finish(bob, early);
+    await finish(mod, await begin(mod));
+    expect(await board()).toEqual([
+      ['Mod', 20],
+      ['Bob', 10],
+    ]);
+
+    // A reset clears the board and keeps matches in progress off it.
+    const before = await begin(bob);
+    const away = await begin(mod);
+    who = ada;
+    expect((await release(scored(5), true)).reset).toBe(true);
+    expect(await board()).toEqual([]);
+    expect((await finish(bob, before)).ranked).toBe(false);
+    expect(await board()).toEqual([]);
+    const after = await begin(mod);
+    expect(after.id).not.toBe(away.id);
+    await finish(mod, after);
+    expect(await board()).toEqual([['Mod', 5]]);
+
+    // A daily player gets the attempt back.
+    const daily = "daily: { content: 'authored' },";
+    await release(scored(5, daily));
+    const service = s.app.services.get(MATCHES);
+    await service.content.set((await s.app.catalog.get('tapper'))!, platformDay(), 'secret');
+    const first = await begin(bob);
+    expect(first.today.used).toBe(1);
+    who = ada;
+    await release(scored(6, daily), true);
+    const second = await begin(bob);
+    expect(second).toMatchObject({ ranked: true, daily: true, today: { used: 1 } });
+    expect(second.id).not.toBe(first.id);
+
+    // Deleting the game closes its matches and drops its content.
+    who = ada;
+    await s.call(at(d, '/delete'), {});
+    expect(service.get(second.id)?.status).toBe('closed');
+    expect(service.content.get('tapper', platformDay())).toBeNull();
+  });
+
+  it('accepts only registered rankings', async () => {
+    await start();
+    const f = {
+      'game.tsx': files()['game.tsx'].replace(
+        'setup:',
+        "boards: { a: { title: 'A', score: () => 1, ranking: 'elo' } }, setup:",
+      ),
+    };
+    const service = s.app.services.get(PUBLISHING);
+    expect((await service.check(ada.id!, f)).ok).toBe(false);
+    s.app.rankings.set('elo', s.app.rankings.get('points')!);
+    expect((await service.check(ada.id!, f)).ok).toBe(true);
+  });
+
+  it('refuses games that fail checks', async () => {
+    await start();
+    const d = await make({
+      ...files(),
+      'game.test.ts': `import { it, expect } from 'vitest'; it('no', () => expect(1).toBe(2));`,
+    });
+    const r = (await s.call(at(d, '/publish'), { seq: 1 })).body;
+    expect(r.ok).toBe(false);
+    expect(r.report.tests[0].error).toMatch(/expected 1/);
+    s.app.services.get(PUBLISHING).addCheck({
+      id: 'never',
+      title: 'Never',
+      run: async () => {
+        throw new Error('nope');
+      },
+    });
+    const report = await s.app.services.get(PUBLISHING).check(ada.id!, files());
+    expect(report.checks.at(-1)).toMatchObject({ id: 'never', status: 'fail' });
+  });
+
+  it('supports hiding and deleting', async () => {
+    await start();
+    const service = s.app.services.get(PUBLISHING);
+    const d = await make();
+    await s.call(at(d, '/publish'), { seq: 1 });
+    expect((await s.call('/api/remix/tapper')).body.mine).toBe(d.id);
+    expect(service.setHidden('tapper', true)).toBe(true);
+    await s.call(at(d), { seq: 1, files: files('Other') });
+    expect((await s.call(at(d, '/publish'), { seq: 2 })).status).toBe(403);
+    expect((await s.call(at(d, '/delete'), {})).status).toBe(403);
+    who = bob;
+    expect((await s.call('/api/games')).body).toEqual([]);
+    expect((await s.call('/api/remix/tapper', {})).status).toBe(403);
+    who = ada;
+    service.setHidden('tapper', false);
+    expect((await s.call(at(d, '/delete'), {})).status).toBe(200);
+    expect(service.game('tapper')).toBeNull();
+    expect((await s.call('/api/games/tapper')).status).toBe(404);
+    // The slug stays retired.
+    const again = await make();
+    expect((await s.call(at(again, '/publish'), { seq: 1 })).body.slug).toMatch(/^tapper-/);
+  });
+
+  it('cleans up after a deleted account', async () => {
+    await start();
+    const d = await make();
+    await s.call(at(d, '/publish'), { seq: 1 });
+    await make(files('Draft'));
+    const { source } = s.app.store.get<{ source: string }>('SELECT source FROM maker_versions')!;
+    const blobs = openBlobs(join(s.app.config.dataDir, 'published'));
+    expect(await blobs.get(source)).not.toBeNull();
+    who = bob;
+    const r = (await s.call('/api/remix/tapper', {})).body;
+    await s.call(at(r), { seq: 1, files: files('Copy') });
+    await s.call(at(r, '/publish'), { seq: 2 });
+
+    s.app.identify = identify;
+    const res = await fetch(`${s.url}/api/account/delete`, {
+      method: 'POST',
+      headers: { cookie: adaCookie, 'content-type': 'application/json' },
+      body: '{}',
+    });
+    const { to } = await res.json();
+    await visit(s, to, `${adaCookie}; ${cookieFrom(res, 'flow')}`);
+
+    const left = s.app.store.all('SELECT id FROM maker_games');
+    expect(left).toEqual([{ id: r.id }]);
+    expect(s.app.store.all('SELECT 1 FROM maker_versions')).toHaveLength(1);
+    expect((await s.call('/api/games/copy')).body.parent).toMatchObject({
+      name: 'a removed game',
+      author: 'a former maker',
+    });
+    await vi.waitFor(async () => expect(await blobs.get(source)).toBeNull());
+    expect((await fetch(`${s.url}${(await s.call('/api/games/copy')).body.rules}`)).status).toBe(
+      200,
+    );
+  });
+});
+
+describe('remix', () => {
+  it('copies a published game and credits it', async () => {
+    await start();
+    const d = await make();
+    await s.call(at(d, '/publish'), { seq: 1 });
+    who = bob;
+    expect((await s.call('/api/remix/tapper')).body).toEqual({ remixes: 0, available: true });
+    const r = (await s.call('/api/remix/tapper', {})).body;
+    expect(r).toMatchObject({
+      ownerId: bob.id,
+      files: files(),
+      parent: { slug: 'tapper', author: 'Ada' },
+    });
+    const out = (await s.call(at(r, '/publish'), { seq: 1 })).body;
+    expect((await s.call(`/api/games/${out.slug}`)).body.parent).toEqual({
+      slug: 'tapper',
+      name: 'Tapper',
+      author: 'Ada',
+    });
+    expect((await s.call('/api/remix/tapper')).body.remixes).toBe(1);
+  });
+
+  it('copies first-party games', async () => {
+    await start();
+    const version = 'a'.repeat(32);
+    const dir = join(s.app.config.distDir, 'games', version);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, 'source.json'), JSON.stringify(files()));
+    const inner = s.app.catalog;
+    s.app.catalog = {
+      ...inner,
+      get: async () =>
+        ({
+          slug: 'first',
+          version,
+          author: 'Zolvery',
+          ownerId: null,
+          manifest: { name: 'First' },
+        }) as any,
+    };
+    const r = (await s.call('/api/remix/first', {})).body;
+    expect(r.parent).toEqual({ slug: 'first', name: 'First', author: 'Zolvery' });
+  });
+});
+
+describe('API tokens', () => {
+  const bearer = (t: { token: string }) => ({ authorization: `Bearer ${t.token}` });
+  async function issue(scope: string) {
+    s.app.identify = identify;
+    const r = await s.call('/api/tokens', { name: 'laptop', scope }, { cookie: adaCookie });
+    expect(r.status).toBe(200);
+    return r.body;
+  }
+
+  it('act through the shared auth path within their scope', async () => {
+    await start();
+    const t = await issue('drafts');
+    const h = bearer(t);
+    expect((await s.call('/api/maker/me', undefined, h)).body).toEqual({ ...ada, scope: 'drafts' });
+    const d = (await s.call('/api/maker/games', { files: files() }, h)).body;
+    expect((await s.call(at(d, '/publish'), { seq: 1 }, h)).status).toBe(403);
+    expect((await s.call(at(d, '/delete'), {}, h)).status).toBe(403);
+    // Routes that don't admit tokens refuse them, even beside a session cookie.
+    expect((await s.call('/api/tokens', { scope: 'publish' }, h)).status).toBe(403);
+    expect((await s.call('/api/account', undefined, { ...h, cookie: adaCookie })).status).toBe(403);
+
+    const full = bearer(await issue('publish'));
+    expect((await s.call(at(d, '/publish'), { seq: 1 }, full)).body.ok).toBe(true);
+  });
+
+  it('end when revoked or when the maker role ends', async () => {
+    await start();
+    const cookie = { cookie: adaCookie };
+    const t = await issue('drafts');
+    expect((await s.call('/api/tokens', { scope: 'admin' }, cookie)).status).toBe(400);
+    expect((await s.call('/api/tokens', undefined, cookie)).body[0].token).toBeUndefined();
+    await s.call(`/api/tokens/${t.id}/revoke`, {}, cookie);
+    expect((await s.call('/api/maker/me', undefined, bearer(t))).status).toBe(401);
+
+    const u = await issue('drafts');
+    s.app.store.run('UPDATE players SET maker = 0 WHERE id = ?', ada.id);
+    expect((await s.call('/api/maker/me', undefined, bearer(u))).status).toBe(403);
+    expect((await s.call('/api/tokens', { scope: 'drafts' }, cookie)).status).toBe(403);
+    s.app.store.run('UPDATE players SET maker = 1 WHERE id = ?', ada.id);
+    const m = await signIn(s, 'mod');
+    await s.call(`/api/makers/${ada.id}/remove`, {}, m.headers);
+    expect((await s.call('/api/maker/me', undefined, bearer(u))).status).toBe(401);
+  });
+});
+
+describe('compiler limits', () => {
+  it('bounds the queue', async () => {
+    const gate = createGate({ queue: 1, waitMs: 1000 });
+    const leave = await gate.enter('a');
+    const next = gate.enter('b');
+    await expect(gate.enter('c')).rejects.toMatchObject({ kind: 'busy' });
+    leave();
+    (await next)();
+    expect(await gate.run('c', async () => 1)).toBe(1);
+  });
+
+  it('stops heavy compiles', async () => {
+    await start();
+    const file = join(s.app.config.distDir, 'kit.json');
+    const heavy = createCompiler(file, BUDGET.compile, () => 1e12);
+    await expect(heavy.run('a', () => new Promise((r) => setTimeout(r, 80)))).rejects.toThrow(
+      /too much memory/,
+    );
+  });
+});
+
+it('makes slugs', () => {
+  expect(slugify('Café Olé!')).toBe('cafe-ole');
+  expect(slugify('日本')).toBe('game');
+});

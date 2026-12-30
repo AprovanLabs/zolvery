@@ -87,6 +87,8 @@ export interface Daily<C = any> {
   /**
    * Builds the day's shared content. Content an author uploads takes precedence.
    * `authored` waits for uploaded content. Omit it when players share only the seed.
+   * Anything written in a game's files can reach players, so private data
+   * belongs only in uploaded content.
    */
   content?: ((ctx: { day: string; random: Random }) => C) | 'authored';
   /** Ranked attempts per player per day. Defaults to 1. */
@@ -187,7 +189,10 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
   turn?: (state: S) => Seat | Seat[];
   /** Real-time games may leave this empty. */
   moves: M;
-  /** What one seat may see. `seat` is null for spectators. Omitted means everything. */
+  /**
+   * What one seat may see. `seat` is null for spectators. Omitted means everything.
+   * This hides state, not the game's source: put private data in uploaded daily content.
+   */
   view?: (state: S, seat: Seat | null) => V;
   end?: (state: S) => Result | null;
   /** Chooses a move for a computer seat from that seat's view. */

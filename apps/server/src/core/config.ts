@@ -19,6 +19,7 @@ export const BUDGET = {
     responseBytes: 64 * 1024,
     sessionsPerPlayer: 10,
     openInvites: 100,
+    tokensPerPlayer: 5,
   },
   rules: {
     /** Rules run one at a time in a single worker. */
@@ -31,6 +32,22 @@ export const BUDGET = {
     workerHeapMb: 32,
     /** The worker exits after this long idle. */
     idleMs: 60_000,
+  },
+  compile: {
+    /** Games compile one at a time. */
+    queue: 6,
+    waitMs: 10_000,
+    /** esbuild is stopped after this long, or past this much memory. */
+    killMs: 10_000,
+    memoryBytes: 40 * 1024 * 1024,
+    /** Largest request carrying a game's source. */
+    bodyBytes: 896 * 1024,
+    /** Wall-clock time for one game's publish checks. */
+    checkMs: 20_000,
+    /** Preview frames kept on disk. */
+    previews: 24,
+    /** Largest built frame. */
+    frameBytes: 1536 * 1024,
   },
 };
 

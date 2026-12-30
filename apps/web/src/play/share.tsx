@@ -3,7 +3,7 @@ import type { GameSummary } from 'zolvery/platform';
 import { Button, Dialog, Icon } from '../app/ui';
 import { embedCode, playPath } from './model';
 
-function CopyField({
+export function CopyField({
   label,
   value,
   multiline,

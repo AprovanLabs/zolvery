@@ -1,0 +1,33 @@
+# Publishing
+
+Drafts, previews, publish checks, versions, and remixes for makers' games. The feature wraps `app.catalog`, so published games appear beside first-party ones.
+
+## Use it from another feature
+
+List `publish` in `after` and get `PUBLISHING` from `service.ts`, or look it up with `app.services.find` at request time. Callers check `can()` themselves.
+
+- **AI help:** `draft(id)` reads a draft and `check(owner, files)` runs the publish checks on proposed files.
+- **Other features:** `onPublish(fn)` runs inside the transaction that makes a version live, with the previous version and whether boards were reset. `addCheck` adds a publish check.
+- **Moderation:** `setHidden(slug, hidden)`. A maker can't publish or delete a hidden game.
+- **Stats:** `game(idOrSlug)` and `games(owner)`.
+
+## Matches and leaderboards
+
+Old versions stay readable through `app.catalog.rules(version)` and `frame(version)` until the game is deleted, so open matches finish on the version they started with.
+
+Leaderboards carry over between versions by board id. `reset: true` on `POST .../publish` calls `BOARDS.reset` for every board any version of the game declared, in the same transaction. Matches open at that moment can finish but don't count, and players who come back get a new match and any daily attempt back. Making an older version live keeps the boards. Publish checks refuse rankings that `BOARDS.unknown` reports.
+
+Deleting a game, or its maker's account, closes its open matches and removes its daily content.
+
+## API
+
+Types are in `packages/kit/src/platform/editor.ts`.
+
+- `GET /api/maker/me`, `GET` and `POST /api/maker/games`
+- `GET` and `POST /api/maker/games/:id`, then `POST .../preview`, `/check`, `/publish`, `/delete`
+- `GET .../versions[/:number]`, `POST .../versions/:number/live`
+- `GET` and `POST /api/remix/:slug`, `GET /api/maker/types`
+
+## Web
+
+`apps/web/src/editor` serves `/make`, `/make/:id`, and `/make/tokens`. Fill the `editor.assist` slot for help below the code, `editor.panel` for a section beside versions, and `maker.game` for detail on a row of My games.

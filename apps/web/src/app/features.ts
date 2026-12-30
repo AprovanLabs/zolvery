@@ -1,5 +1,14 @@
 import type { ComponentType } from 'react';
-import type { Actor, GameDetail, GameSummary, Profile } from 'zolvery/platform';
+import type {
+  Actor,
+  Draft,
+  GameDetail,
+  GameSummary,
+  MakerGame,
+  Problem,
+  Profile,
+  SourceFiles,
+} from 'zolvery/platform';
 import type { MatchHost, MatchSeat, Settings } from 'zolvery/runtime';
 import type { IconName } from './icons';
 import type { Route } from './router';
@@ -55,6 +64,26 @@ export interface Slots {
   'game.result': GameSlot & { host: MatchHost };
   /** A section of a player's profile page, such as recent results. */
   'profile.section': { profile: Profile };
+  /** Below the code in the editor, for help that proposes changes. */
+  'editor.assist': EditorHandle;
+  /** A section of the editor's side panel. */
+  'editor.panel': EditorHandle;
+  /** Extra detail on a row of the maker's list of games. */
+  'maker.game': { game: MakerGame };
+}
+
+/** What a slot may read and change in an open editor. */
+export interface EditorHandle {
+  draft: Draft;
+  /** The files as they are now, including unsaved edits. */
+  files: SourceFiles;
+  /** The file being edited. */
+  file: string;
+  problems: Problem[];
+  /** Replaces the draft's files. The maker can undo it. */
+  apply(files: SourceFiles): void;
+  /** Saves pending edits and returns the draft's `seq`. */
+  save(): Promise<number>;
 }
 
 export type SlotEntry<K extends keyof Slots> = {

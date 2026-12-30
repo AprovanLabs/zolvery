@@ -1,6 +1,6 @@
 // The center of a game page: the frame, refused moves, and the result.
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import type { MatchHost } from 'zolvery/runtime';
+import type { LogLine, MatchHost } from 'zolvery/runtime';
 import { GameFrame, useObservation } from '../app/GameFrame';
 import { Button, Notice, Spinner } from '../app/ui';
 import { verdict } from './model';
@@ -79,6 +79,7 @@ export function Stage({
   onRetry = onRestart,
   restartLabel = 'Play again',
   extra,
+  onLog,
 }: {
   src: string;
   title: string;
@@ -92,6 +93,8 @@ export function Stage({
   restartLabel?: string;
   /** Shown under the result. */
   extra?: ReactNode;
+  /** Receives console output from an editor preview frame. */
+  onLog?: (lines: LogLine[]) => void;
 }) {
   // Hold the last height while the next match loads, so the page doesn't jump.
   const box = useRef<HTMLDivElement>(null);
@@ -125,7 +128,7 @@ export function Stage({
       {host ? (
         <>
           <Refusal host={host}>
-            {(h) => <GameFrame src={src} title={title} host={h} onFail={onFail} />}
+            {(h) => <GameFrame src={src} title={title} host={h} onFail={onFail} onLog={onLog} />}
           </Refusal>
           <Outcome host={host} onRestart={onRestart} restartLabel={restartLabel} extra={extra} />
         </>

@@ -4,7 +4,10 @@ export type * from './api';
 
 const REFUSAL = 'zolvery.refusal';
 
-/** Declares a game's rules. Export the result as `game` from `game.tsx`. */
+/**
+ * Declares a game's rules. Export the result as `game` from `game.tsx`.
+ * Players can read a game's source, so keep private data in uploaded daily content.
+ */
 export function defineGame<S, M extends Moves<S>>(
   def: GameDef<S, M, S> & { view?: undefined },
 ): Game<S, M, S>;

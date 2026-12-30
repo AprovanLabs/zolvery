@@ -45,6 +45,17 @@ export const MIGRATIONS = [
      created INTEGER NOT NULL,
      expires INTEGER NOT NULL
    );`,
+  `CREATE TABLE api_tokens (
+     id TEXT PRIMARY KEY,
+     hash TEXT NOT NULL UNIQUE,
+     player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+     name TEXT NOT NULL,
+     scope TEXT NOT NULL,
+     created INTEGER NOT NULL,
+     expires INTEGER NOT NULL,
+     used INTEGER
+   );
+   CREATE INDEX api_tokens_player ON api_tokens(player);`,
 ];
 
 const DAY = 86_400_000;
@@ -289,8 +300,12 @@ export function createPlayers(db: Store, moderatorEmail?: string) {
       });
     },
     removeMaker(id: string) {
-      if (!db.run('UPDATE players SET maker = 0 WHERE id = ?', id).changes)
-        throw new HttpError(404, 'That player no longer exists');
+      db.tx(() => {
+        if (!db.run('UPDATE players SET maker = 0 WHERE id = ?', id).changes)
+          throw new HttpError(404, 'That player no longer exists');
+        // Maker tokens end with the role, so a later invite doesn't revive them.
+        db.run('DELETE FROM api_tokens WHERE player = ?', id);
+      });
     },
   };
 }

@@ -2,7 +2,20 @@
 // It reads only the files it is given.
 import { createRequire } from 'node:module';
 import { posix } from 'node:path';
-import { build, type Loader, type Message, type Plugin } from 'esbuild';
+import type { Loader, Message, Plugin } from 'esbuild';
+import type { Problem } from '../platform/editor';
+import { CONSOLE } from '../runtime/debug';
+
+// esbuild is loaded on the first compile, so an idle server doesn't carry it.
+const esbuild = async (): Promise<typeof import('esbuild')> => {
+  const m: any = await import('esbuild');
+  return m.default ?? m;
+};
+
+/** Ends esbuild's helper process. The next compile starts it again. */
+export async function stopCompiler(): Promise<void> {
+  await (await esbuild()).stop();
+}
 
 /** A game folder: relative path to contents. */
 export type GameSource = Record<string, string | Uint8Array>;
@@ -16,6 +29,8 @@ export interface KitBuild {
   /** Script and styles every game frame carries. */
   runtime: string;
   css: string;
+  /** ES modules that run a game's tests in the sandbox. */
+  harness?: { vitest: string; test: string; runtime: string };
 }
 
 export interface CompiledGame {
@@ -29,12 +44,7 @@ export interface CompiledGame {
 /** Modules the frame runtime provides to a view. */
 export const VIEW_IMPORTS = ['react', 'react/jsx-runtime', 'react-dom', 'zolvery', 'zolvery/view'];
 
-export interface Problem {
-  message: string;
-  file?: string;
-  line?: number;
-  column?: number;
-}
+export type { Problem };
 
 export class CompileError extends Error {
   readonly problems: Problem[];
@@ -83,8 +93,29 @@ const stub = (names: string[], from: string) =>
   `function __no(n) { return function () { throw new Error(n + " from ${from} can't be used in rules"); }; }\n` +
   names.map((n) => `export const ${n} = /* @__PURE__ */ __no(${JSON.stringify(n)});`).join('\n');
 
-function plugin(files: GameSource, entry: string, target: 'rules' | 'view', kit: KitBuild): Plugin {
-  const loaders = target === 'rules' ? CODE : { ...CODE, ...ASSETS };
+type Target = 'rules' | 'view' | 'test';
+const TEST_IMPORTS: Record<string, 'vitest' | 'test' | 'runtime'> = {
+  vitest: 'vitest',
+  'zolvery/test': 'test',
+  'zolvery/runtime': 'runtime',
+};
+
+function entryCode(entry: string, target: Target) {
+  if (target === 'test')
+    return `import { runTests } from "vitest"; import "./${entry}"; globalThis.__run = runTests;`;
+  return target === 'rules'
+    ? `${CONSOLE}import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = createGuest(game);`
+    : `import View from "./${entry}"; import { withMatch } from "zolvery/view"; export default withMatch(View);`;
+}
+
+// Marks the rules as free of side effects, so esbuild drops them and the data
+// only they use from a view that never reads them. This saves bytes only.
+const RULES_DECL = /^((?:export\s+)?const\s+[\w$]+\s*(?::[^=\n]*)?=\s*)(defineGame\s*[(<])/gm;
+const markPure = (code: string | Uint8Array) =>
+  typeof code === 'string' ? code.replace(RULES_DECL, '$1/* @__PURE__ */ $2') : code;
+
+function plugin(files: GameSource, entry: string, target: Target, kit: KitBuild): Plugin {
+  const loaders = target === 'view' ? { ...CODE, ...ASSETS } : CODE;
   return {
     name: 'zolvery',
     setup(b) {
@@ -96,16 +127,22 @@ function plugin(files: GameSource, entry: string, target: 'rules' | 'view', kit:
           const path = find(files, posix.normalize(posix.join(dir, spec)));
           if (!path) return { errors: [{ text: `Can't find "${spec}"` }] };
           const ext = posix.extname(path);
-          if (target === 'rules' && ext in ASSETS) return { path: 'asset', namespace: 'stub' };
+          if (target !== 'view' && ext in ASSETS) return { path: 'asset', namespace: 'stub' };
           if (!(ext in loaders))
             return { errors: [{ text: `"${spec}" is not a supported file type` }] };
-          return { path, namespace: 'game', sideEffects: ext === '.css' };
+          return { path, namespace: 'game', sideEffects: ext === '.css' || target === 'test' };
         }
+        if (target === 'test' && Object.hasOwn(TEST_IMPORTS, spec))
+          return { path: spec, namespace: 'harness' };
         if (!VIEW_IMPORTS.includes(spec) || (spec === 'zolvery/view' && a.namespace !== 'entry')) {
+          const allowed =
+            target === 'test'
+              ? 'vitest, zolvery, zolvery/test, zolvery/runtime,'
+              : 'react, zolvery,';
           return {
             errors: [
               {
-                text: `Can't import "${spec}". Games may import react, zolvery, and their own files.`,
+                text: `Can't import "${spec}". ${target === 'test' ? 'Tests' : 'Games'} may import ${allowed} and their own files.`,
               },
             ],
           };
@@ -115,10 +152,11 @@ function plugin(files: GameSource, entry: string, target: 'rules' | 'view', kit:
       });
       b.onLoad({ filter: /.*/, namespace: 'entry' }, () => ({
         loader: 'js',
-        contents:
-          target === 'rules'
-            ? `import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = createGuest(game);`
-            : `import View from "./${entry}"; import { withMatch } from "zolvery/view"; export default withMatch(View);`,
+        contents: entryCode(entry, target),
+      }));
+      b.onLoad({ filter: /.*/, namespace: 'harness' }, (a) => ({
+        loader: 'js',
+        contents: kit.harness![TEST_IMPORTS[a.path]],
       }));
       b.onLoad({ filter: /.*/, namespace: 'kit' }, (a) => {
         const stubs = stub(kit.viewExports[a.path] ?? [], a.path);
@@ -134,10 +172,14 @@ function plugin(files: GameSource, entry: string, target: 'rules' | 'view', kit:
         loader: 'js',
         contents: 'export default "";',
       }));
-      b.onLoad({ filter: /.*/, namespace: 'game' }, (a) => ({
-        contents: files[a.path],
-        loader: loaders[posix.extname(a.path)],
-      }));
+      b.onLoad({ filter: /.*/, namespace: 'game' }, (a) => {
+        const loader = loaders[posix.extname(a.path)];
+        const code = loader === 'ts' || loader === 'tsx' || loader === 'js' || loader === 'jsx';
+        return {
+          contents: target === 'view' && code ? markPure(files[a.path]) : files[a.path],
+          loader,
+        };
+      });
     },
   };
 }
@@ -149,7 +191,8 @@ const toProblem = (m: Message): Problem => ({
     : {}),
 });
 
-async function bundle(files: GameSource, entry: string, target: 'rules' | 'view', kit: KitBuild) {
+async function bundle(files: GameSource, entry: string, target: Target, kit: KitBuild) {
+  const { build } = await esbuild();
   try {
     const out = await build({
       entryPoints: ['entry'],
@@ -161,11 +204,16 @@ async function bundle(files: GameSource, entry: string, target: 'rules' | 'view'
       target: 'es2022',
       charset: 'ascii',
       legalComments: 'none',
-      supported: { 'dynamic-import': false, 'import-meta': false },
+      supported: {
+        'dynamic-import': false,
+        'import-meta': false,
+        // The sandbox has no promises, so tests get generators and a stand-in.
+        ...(target === 'test' ? { 'async-await': false, 'for-await': false } : {}),
+      },
       plugins: [plugin(files, entry, target, kit)],
-      ...(target === 'rules'
-        ? { format: 'iife', platform: 'neutral', minifySyntax: true, treeShaking: true }
-        : { format: 'cjs', platform: 'browser', minify: true }),
+      ...(target === 'view'
+        ? { format: 'cjs', platform: 'browser', minify: true }
+        : { format: 'iife', platform: 'neutral', minifySyntax: true, treeShaking: true }),
     });
     const text = (ext: string) => out.outputFiles.find((f) => f.path.endsWith(ext))?.text ?? '';
     return { js: text('.js'), css: text('.css') };
@@ -176,7 +224,7 @@ async function bundle(files: GameSource, entry: string, target: 'rules' | 'view'
   }
 }
 
-export async function compileGame(files: GameSource, kit: KitBuild): Promise<CompiledGame> {
+function checkFiles(files: GameSource) {
   let size = 0;
   for (const [path, body] of Object.entries(files)) {
     if (
@@ -190,6 +238,10 @@ export async function compileGame(files: GameSource, kit: KitBuild): Promise<Com
     size += body.length;
   }
   if (size > MAX_SOURCE) problem('This game is larger than 2 MB');
+}
+
+export async function compileGame(files: GameSource, kit: KitBuild): Promise<CompiledGame> {
+  checkFiles(files);
   const entry = ENTRIES.find((e) => Object.hasOwn(files, e)) ?? problem('Add a game.tsx file');
 
   const view = await bundle(files, entry, 'view', kit);
@@ -201,13 +253,38 @@ export async function compileGame(files: GameSource, kit: KitBuild): Promise<Com
   };
 }
 
+/** Compiles one test file into a sandbox program. See `maker/harness`. */
+export async function compileTest(files: GameSource, file: string, kit: KitBuild) {
+  checkFiles(files);
+  if (!kit.harness) throw new Error('This kit build has no test harness');
+  const out = await bundle(files, file, 'test', kit);
+  return `${CONSOLE}${out.js};globalThis.__run;`;
+}
+
 /**
  * Prebuilds the kit for `compileGame`. `dir` is the kit's `src` folder.
  * Run at build time and store the result beside the server.
  */
 export async function buildKit(dir: string): Promise<KitBuild> {
-  const esm = (file: string) =>
+  const { build } = await esbuild();
+  const esm = (file: string, sync = false) =>
     build({
+      ...(sync
+        ? {
+            supported: { 'async-await': false },
+            minifySyntax: true,
+            plugins: [
+              {
+                name: 'seed',
+                setup(b) {
+                  b.onResolve({ filter: /\/seed$/ }, () => ({
+                    path: posix.join(dir, 'maker/harness/seed.ts'),
+                  }));
+                },
+              },
+            ],
+          }
+        : {}),
       entryPoints: [posix.join(dir, file)],
       bundle: true,
       write: false,
@@ -243,6 +320,9 @@ export async function buildKit(dir: string): Promise<KitBuild> {
     define: { 'process.env.NODE_ENV': '"production"' },
     logLevel: 'silent',
   });
+  const vitest = await esm('maker/harness/index.ts', true);
+  const test = await esm('maker/harness/play.ts', true);
+  const helpers = await esm('runtime/index.ts', true);
   const css = await build({
     stdin: {
       contents: '@import "./ui/tokens.css"; @import "./ui/kit.css";',
@@ -260,6 +340,11 @@ export async function buildKit(dir: string): Promise<KitBuild> {
     viewExports,
     runtime: runtime.outputFiles[0].text,
     css: css.outputFiles[0].text,
+    harness: {
+      vitest: vitest.outputFiles[0].text,
+      test: test.outputFiles[0].text,
+      runtime: helpers.outputFiles[0].text,
+    },
   };
 }
 

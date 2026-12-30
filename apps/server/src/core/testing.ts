@@ -29,7 +29,8 @@ export async function testServer(
   const made = await createApp(config, [routes, ...features], {
     store: o.store ?? openStore(':memory:'),
     catalog: o.catalog ?? empty,
-    spawn: o.spawn ?? (() => ({ run: async (p, a) => executor.run(p, a), abort() {}, kill() {} })),
+    spawn:
+      o.spawn ?? (() => ({ run: async (p, a, l) => executor.run(p, a, l), abort() {}, kill() {} })),
   });
   if (o.actor) made.app.identify = () => o.actor!;
   await new Promise<void>((r) => made.server.listen(0, '127.0.0.1', r));

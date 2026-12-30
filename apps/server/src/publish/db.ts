@@ -1,0 +1,185 @@
+import { createHash, randomBytes } from 'node:crypto';
+import type { Credit, MakerGame, SourceFiles, VersionInfo } from 'zolvery/platform';
+import type { Manifest } from 'zolvery/runtime';
+import type { Store } from '../core/store';
+
+export const MIGRATIONS = [
+  `CREATE TABLE maker_games (
+    id TEXT PRIMARY KEY,
+    owner TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    slug TEXT UNIQUE,
+    live INTEGER,
+    hidden INTEGER NOT NULL DEFAULT 0,
+    parent TEXT,
+    parent_slug TEXT,
+    seq INTEGER NOT NULL DEFAULT 1,
+    files TEXT NOT NULL,
+    digest TEXT NOT NULL,
+    created INTEGER NOT NULL,
+    updated INTEGER NOT NULL
+  );
+  CREATE INDEX maker_games_owner ON maker_games (owner, updated);
+  CREATE INDEX maker_games_parent ON maker_games (parent_slug);
+  CREATE TABLE maker_versions (
+    game TEXT NOT NULL REFERENCES maker_games (id) ON DELETE CASCADE,
+    number INTEGER NOT NULL,
+    version TEXT NOT NULL UNIQUE,
+    note TEXT NOT NULL,
+    reset INTEGER NOT NULL,
+    published INTEGER NOT NULL,
+    digest TEXT NOT NULL,
+    source TEXT NOT NULL,
+    manifest TEXT NOT NULL,
+    rules TEXT NOT NULL,
+    frame TEXT NOT NULL,
+    headers TEXT NOT NULL,
+    guide TEXT,
+    icon TEXT,
+    icon_type TEXT,
+    PRIMARY KEY (game, number)
+  );
+  CREATE TABLE maker_retired (slug TEXT PRIMARY KEY);`,
+];
+
+export const newId = () => randomBytes(9).toString('base64url');
+export const sha = (s: string) => createHash('sha256').update(s).digest('hex');
+
+/** Canonical JSON of a folder, so equal folders have equal digests. */
+export const serialize = (files: SourceFiles) =>
+  JSON.stringify(
+    Object.fromEntries(
+      Object.keys(files)
+        .sort()
+        .map((k) => {
+          const f = files[k];
+          return [k, typeof f === 'string' ? f : { base64: f.base64 }];
+        }),
+    ),
+  );
+
+export interface GameRow {
+  id: string;
+  owner: string;
+  name: string;
+  slug: string | null;
+  live: number | null;
+  hidden: number;
+  parent: string | null;
+  parent_author: string | null;
+  seq: number;
+  digest: string;
+  updated: number;
+  live_version: string | null;
+  live_digest: string | null;
+  live_icon: string | null;
+  live_manifest: string | null;
+}
+
+export interface VersionRow {
+  game: string;
+  number: number;
+  version: string;
+  note: string;
+  reset: number;
+  published: number;
+  digest: string;
+  source: string;
+  manifest: string;
+  rules: string;
+  frame: string;
+  headers: string;
+  guide: string | null;
+  icon: string | null;
+  icon_type: string | null;
+}
+
+// A maker's credit follows their current name. First-party credits keep the stored one.
+const GAMES = `SELECT g.id, g.owner, g.name, g.slug, g.live, g.hidden,
+  g.parent, pp.name AS parent_author, g.seq, g.digest, g.updated, v.version AS live_version, v.digest AS live_digest,
+  v.icon AS live_icon, v.manifest AS live_manifest
+  FROM maker_games g LEFT JOIN maker_versions v ON v.game = g.id AND v.number = g.live
+  LEFT JOIN maker_games pg ON pg.slug = g.parent_slug
+  LEFT JOIN players pp ON pp.id = pg.owner`;
+
+export const iconUrl = (version: string, icon: string | null) =>
+  icon ? `/g/${version}/icon` : null;
+
+export const creditOf = (g: GameRow): Credit | null => {
+  if (!g.parent) return null;
+  const c: Credit = JSON.parse(g.parent);
+  return g.parent_author ? { ...c, author: g.parent_author } : c;
+};
+
+export const toMakerGame = (g: GameRow): MakerGame => ({
+  id: g.id,
+  name: g.name,
+  ownerId: g.owner,
+  slug: g.slug,
+  icon: g.live_version ? iconUrl(g.live_version, g.live_icon) : null,
+  hidden: !!g.hidden,
+  updatedAt: g.updated,
+  live: g.live,
+  changed: g.live_digest !== g.digest,
+  parent: creditOf(g),
+});
+
+export const toVersion = (v: VersionRow, live: number | null): VersionInfo => ({
+  number: v.number,
+  version: v.version,
+  name: (JSON.parse(v.manifest) as Manifest).name,
+  note: v.note,
+  publishedAt: v.published,
+  reset: !!v.reset,
+  current: v.number === live,
+});
+
+export function makerDb(db: Store) {
+  return {
+    game: (id: string) => db.get<GameRow>(`${GAMES} WHERE g.id = ?`, id),
+    bySlug: (slug: string) => db.get<GameRow>(`${GAMES} WHERE g.slug = ?`, slug),
+    owned: (owner: string) =>
+      db.all<GameRow>(`${GAMES} WHERE g.owner = ? ORDER BY g.updated DESC`, owner),
+    published: (limit: number) =>
+      db.all<GameRow>(`${GAMES} WHERE g.live IS NOT NULL ORDER BY v.published DESC LIMIT ?`, limit),
+    files: (id: string) =>
+      db.get<{ files: string }>('SELECT files FROM maker_games WHERE id = ?', id)?.files ?? '{}',
+    version: (game: string, n: number) =>
+      db.get<VersionRow>('SELECT * FROM maker_versions WHERE game = ? AND number = ?', game, n),
+    byVersion: (v: string) =>
+      db.get<VersionRow>('SELECT * FROM maker_versions WHERE version = ?', v),
+    /** Every blob the versions matching `where` use. */
+    blobs: (where: 'g.id' | 'g.owner', key: string) =>
+      db
+        .all<VersionRow>(
+          `SELECT v.source, v.rules, v.frame, v.icon FROM maker_versions v
+           JOIN maker_games g ON g.id = v.game WHERE ${where} = ?`,
+          key,
+        )
+        .flatMap((v) => [v.source, v.rules, v.frame, ...(v.icon ? [v.icon] : [])]),
+    retired: (slug: string) => !!db.get('SELECT 1 FROM maker_retired WHERE slug = ?', slug),
+    uses: (blob: string) =>
+      !!db.get(
+        'SELECT 1 FROM maker_versions WHERE ?1 IN (source, rules, frame, icon) LIMIT 1',
+        blob,
+      ),
+    versions: (game: string) =>
+      db.all<VersionRow>(
+        `SELECT number, version, note, reset, published, manifest FROM maker_versions
+         WHERE game = ? ORDER BY number DESC`,
+        game,
+      ),
+    latest: (game: string) =>
+      db.get<{ n: number | null }>(
+        'SELECT MAX(number) AS n FROM maker_versions WHERE game = ?',
+        game,
+      )?.n ?? 0,
+    remixes: (slug: string) =>
+      db.get<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM maker_games
+         WHERE parent_slug = ? AND live IS NOT NULL AND hidden = 0`,
+        slug,
+      )!.n,
+  };
+}
+export type MakerDb = ReturnType<typeof makerDb>;
