@@ -1,11 +1,12 @@
 import { rmSync, writeFileSync } from 'node:fs';
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { GameSummary } from 'zolvery/platform';
+import type { GameDetail, GameSummary } from 'zolvery/platform';
 import type { Catalog, FrameFile } from '../core/catalog';
 import { fileBody } from '../core/http';
 import type { Blobs } from '../core/store';
-import { creditOf, type GameRow, iconUrl, type MakerDb } from './db';
+import { creditOf, type GameRow, iconUrl, type MakerDb, type VersionRow } from './db';
+import { fileGate } from './gate';
 
 /** The game and maker a preview was built for. */
 interface Claim {
@@ -88,7 +89,10 @@ export type Previews = Awaited<ReturnType<typeof openPreviews>>;
 
 const LISTED = 200;
 
-/** First-party games followed by the games makers published. */
+/**
+ * First-party games followed by the games makers published. `gated` says
+ * whether unlisted games are kept private.
+ */
 export function makerCatalog(
   base: Catalog,
   db: MakerDb,
@@ -96,26 +100,52 @@ export function makerCatalog(
   previews: Previews,
   frameOrigin: string | null,
   names: (ids: string[]) => Map<string, string>,
-): Catalog {
+  gated: () => boolean = () => false,
+): Catalog & { detail(g: GameRow, v: VersionRow): GameDetail } {
+  const gate = fileGate(db, frameOrigin);
   const summary = (g: GameRow, known?: Map<string, string>): GameSummary => {
     const parent = creditOf(g);
+    const closed = gated() && g.listed === null;
     return {
       slug: g.slug!,
       version: g.live_version!,
       author: known?.get(g.owner) ?? 'Former player',
       ownerId: g.owner,
       ...(g.hidden ? { hidden: true } : {}),
-      icon: iconUrl(g.live_version!, g.live_icon),
+      ...(closed ? { private: true as const } : {}),
+      icon: closed
+        ? gate.sign(g.live_version!, g.live_icon).icon
+        : iconUrl(g.live_version!, g.live_icon),
       manifest: JSON.parse(g.live_manifest!),
       ...(parent ? { parent } : {}),
+    };
+  };
+  const detail = (g: GameRow, v: VersionRow): GameDetail => {
+    const urls = (gated() && gate.urls(v.version)) || {
+      frame: `${frameOrigin ?? ''}/f/${v.version}`,
+      rules: `/g/${v.version}/rules.js`,
+      icon: iconUrl(v.version, v.icon),
+    };
+    return {
+      ...summary(g, names([g.owner])),
+      version: v.version,
+      manifest: JSON.parse(v.manifest),
+      ...urls,
+      guide: v.guide,
     };
   };
   // Hidden games stay reachable by hash for their owners, who may still play them.
   const stored = db.byVersion;
   return {
     ...base,
+    detail,
+    // A plain value, since features that wrap the catalog spread it during setup.
+    files: {
+      urls: (v) => (gated() ? gate.urls(v) : null),
+      open: (t) => (gated() ? gate.open(t) : null),
+    },
     async list() {
-      const rows = db.published(LISTED);
+      const rows = db.published(LISTED, gated());
       const known = rows.length ? names([...new Set(rows.map((r) => r.owner))]) : undefined;
       return [...(await base.list()), ...rows.map((r) => summary(r, known))];
     },
@@ -124,13 +154,7 @@ export function makerCatalog(
       if (first) return first;
       const g = db.bySlug(slug);
       if (!g?.live) return null;
-      const v = db.version(g.id, g.live)!;
-      return {
-        ...summary(g, names([g.owner])),
-        frame: `${frameOrigin ?? ''}/f/${v.version}`,
-        rules: `/g/${v.version}/rules.js`,
-        guide: v.guide,
-      };
+      return detail(g, db.version(g.id, g.live)!);
     },
     async rules(version) {
       const row = stored(version);

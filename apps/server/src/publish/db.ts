@@ -50,6 +50,14 @@ export const MIGRATIONS = [
     SELECT v.game, json_extract(b.value, '$.id'), b.value
     FROM maker_versions v JOIN maker_games g ON g.id = v.game, json_each(v.manifest, '$.boards') b
     ORDER BY v.number = g.live, v.number;`,
+  // Games live before review existed stay listed.
+  `ALTER TABLE maker_games ADD COLUMN listed INTEGER;
+  ALTER TABLE maker_versions ADD COLUMN approved INTEGER NOT NULL DEFAULT 0;
+  UPDATE maker_games SET listed = (SELECT MIN(published) FROM maker_versions WHERE game = maker_games.id)
+    WHERE live IS NOT NULL;
+  UPDATE maker_versions SET approved = 1;
+  CREATE TABLE maker_key (key TEXT NOT NULL);
+  INSERT INTO maker_key VALUES (lower(hex(randomblob(32))));`,
 ];
 
 export const newId = () => randomBytes(9).toString('base64url');
@@ -84,6 +92,7 @@ export interface GameRow {
   live_digest: string | null;
   live_icon: string | null;
   live_manifest: string | null;
+  listed: number | null;
 }
 
 export interface VersionRow {
@@ -102,12 +111,13 @@ export interface VersionRow {
   guide: string | null;
   icon: string | null;
   icon_type: string | null;
+  approved: number;
 }
 
 // A maker's credit follows their current name. First-party credits keep the stored one.
 // A hidden maker's games are hidden with them.
 const GAMES = `SELECT g.id, g.owner, g.name, g.slug, g.live, (g.hidden OR o.hidden) AS hidden,
-  g.parent, CASE WHEN pp.hidden THEN 'a former maker' ELSE pp.name END AS parent_author, g.seq, g.digest, g.updated, v.version AS live_version, v.digest AS live_digest,
+  g.parent, CASE WHEN pp.hidden THEN 'a former maker' ELSE pp.name END AS parent_author, g.seq, g.digest, g.updated, g.listed, v.version AS live_version, v.digest AS live_digest,
   v.icon AS live_icon, v.manifest AS live_manifest
   FROM maker_games g JOIN players o ON o.id = g.owner LEFT JOIN maker_versions v ON v.game = g.id AND v.number = g.live
   LEFT JOIN maker_games pg ON pg.slug = g.parent_slug
@@ -151,8 +161,19 @@ export function makerDb(db: Store) {
     bySlug: (slug: string) => db.get<GameRow>(`${GAMES} WHERE g.slug = ?`, slug),
     owned: (owner: string) =>
       db.all<GameRow>(`${GAMES} WHERE g.owner = ? ORDER BY g.updated DESC`, owner),
-    published: (limit: number) =>
-      db.all<GameRow>(`${GAMES} WHERE g.live IS NOT NULL ORDER BY v.published DESC LIMIT ?`, limit),
+    published: (limit: number, listedOnly = false) =>
+      db.all<GameRow>(
+        `${GAMES} WHERE g.live IS NOT NULL ${listedOnly ? 'AND g.listed IS NOT NULL' : ''} ORDER BY v.published DESC LIMIT ?`,
+        limit,
+      ),
+    key: () => db.get<{ key: string }>('SELECT key FROM maker_key')!.key,
+    /** What decides whether a version's files are public. */
+    exposure: (v: string) =>
+      db.get<{ approved: number; listed: number | null; icon: string | null }>(
+        `SELECT v.approved, v.icon, g.listed FROM maker_versions v JOIN maker_games g ON g.id = v.game
+         WHERE v.version = ?`,
+        v,
+      ),
     files: (id: string) =>
       db.get<{ files: string }>('SELECT files FROM maker_games WHERE id = ?', id)?.files ?? '{}',
     version: (game: string, n: number) =>
@@ -176,7 +197,7 @@ export function makerDb(db: Store) {
       ),
     versions: (game: string) =>
       db.all<VersionRow>(
-        `SELECT number, version, note, reset, published, manifest FROM maker_versions
+        `SELECT number, version, note, reset, published, manifest, approved FROM maker_versions
          WHERE game = ? ORDER BY number DESC`,
         game,
       ),
@@ -199,10 +220,10 @@ export function makerDb(db: Store) {
           JSON.stringify(b),
         );
     },
-    remixes: (slug: string) =>
+    remixes: (slug: string, listedOnly = false) =>
       db.get<{ n: number }>(
         `SELECT COUNT(*) AS n FROM maker_games g JOIN players o ON o.id = g.owner
-         WHERE parent_slug = ? AND live IS NOT NULL AND g.hidden = 0 AND o.hidden = 0`,
+         WHERE parent_slug = ? AND live IS NOT NULL AND g.hidden = 0 AND o.hidden = 0${listedOnly ? ' AND g.listed IS NOT NULL' : ''}`,
         slug,
       )!.n,
   };

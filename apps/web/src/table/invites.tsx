@@ -166,7 +166,7 @@ export function InviteNotice() {
   );
 }
 
-function Partners({ table }: { table: Table }) {
+function Partners({ table, title }: { table: Table; title: string }) {
   const seated = table.players.map((p) => p.id).join();
   const url = path(table.id);
   const loaded = useLoad(`${url}:${seated}`, () => api<Partner[]>(`${url}/partners`), {
@@ -180,8 +180,8 @@ function Partners({ table }: { table: Table }) {
   if (!list.length) return null;
   return (
     <section className="table-partners">
-      <h3 className="section-title">People you've played with</h3>
-      <ul className="table-players" aria-label="People you've played with">
+      <h3 className="section-title">{title}</h3>
+      <ul className="table-players" aria-label={title}>
         {(all ? list : list.slice(0, FEW)).map((p) => (
           <li key={p.id}>
             <Avatar name={p.name} />
@@ -229,17 +229,24 @@ export function Invite({
   const { name } = game.manifest;
   return (
     <div className="table-invite">
-      <CopyField
-        label="Invite link"
-        value={location.origin + tablePath(table.id)}
-        primary={primary}
-        share={{
-          label: 'Share invite',
-          title: `Play ${name} with me`,
-          text: `Join my ${name} table on Zolvery`,
-        }}
+      {game.private ? (
+        <Slot name="game.share" props={{ game, table: table.id, primary }} />
+      ) : (
+        <CopyField
+          label="Invite link"
+          value={location.origin + tablePath(table.id)}
+          primary={primary}
+          share={{
+            label: 'Share invite',
+            title: `Play ${name} with me`,
+            text: `Join my ${name} table on Zolvery`,
+          }}
+        />
+      )}
+      <Partners
+        table={table}
+        title={game.private ? 'People you can invite' : "People you've played with"}
       />
-      <Partners table={table} />
     </div>
   );
 }

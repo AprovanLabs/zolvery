@@ -88,14 +88,33 @@ export async function moderator(baseURL: string) {
 export const idOf = async (api: APIRequestContext): Promise<string> =>
   (await (await api.get('/api/session')).json()).actor.id;
 
-/** Publishes a new game and returns its draft id and slug. */
-export async function publish(page: Page, files: Record<string, string>) {
+/** Releases a new private game and returns its draft id and slug. */
+export async function release(page: Page, files: Record<string, string>) {
   const d = await draft(page, files);
   const r = await (
     await page.request.post(`/api/maker/games/${d.id}/publish`, { data: { seq: d.seq } })
   ).json();
   expect(r.ok, JSON.stringify(r.report ?? r)).toBe(true);
   return { id: d.id, slug: r.slug as string };
+}
+
+/** Lists a released game without review, which only development servers allow. */
+export async function list(api: APIRequestContext, slug: string) {
+  expect((await api.post(`/api/dev/list/${slug}`, { data: {} })).ok()).toBe(true);
+}
+
+/** Publishes a new game to the public catalog and returns its draft id and slug. */
+export async function publish(page: Page, files: Record<string, string>) {
+  const g = await release(page, files);
+  await list(page.request, g.slug);
+  return g;
+}
+
+/** Lets `who` into a private game `page` released. */
+export async function invite(page: Page, slug: string, who: APIRequestContext) {
+  const r = await page.request.post(`/api/games/${slug}/invites/link`, { data: { on: true } });
+  const { link } = await r.json();
+  expect((await who.post(`/api/join/${link}`, { data: {} })).ok()).toBe(true);
 }
 
 /** Finishes a ranked match of `source()`. */

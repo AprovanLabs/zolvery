@@ -1,4 +1,4 @@
-// Guests who joined a table with only a name, and their way to an account.
+// Guests who joined a table or a private game with only a name, and their way to an account.
 import { type ReactNode, useState } from 'react';
 import {
   type Actor,
@@ -9,7 +9,6 @@ import {
   signInPath,
   type Table,
   TERMS_VERSION,
-  tablePath,
 } from 'zolvery/platform';
 import { date, NameForm } from '../account/parts';
 import { ApiFailure, api, useSession } from '../app/api';
@@ -45,18 +44,21 @@ export function CreateAccount({
 export const joinsAsGuest = (actor: Actor, table: Table) => !actor.id && !!table.guests;
 
 interface JoinProps {
-  table: Table;
+  /** The API path that admits a guest. */
+  path: string;
+  /** Where signing in instead leads back to. */
+  back: string;
   action: string;
   /** Anything else to know before joining. */
   note?: ReactNode;
 }
 
-function JoinForm({ table, action, note }: JoinProps) {
+function JoinForm({ path, back, action, note }: JoinProps) {
   const { signIn, refresh } = useSession();
   const save = async (name: string) => {
     const body: JoinAsGuest = { name, terms: TERMS_VERSION };
     try {
-      await api(`/tables/${encodeURIComponent(table.id)}/guest`, body);
+      await api(path, body);
     } catch (e) {
       // Joined from another tab meanwhile.
       if (e instanceof ApiFailure && e.status === 409) await refresh();
@@ -76,7 +78,7 @@ function JoinForm({ table, action, note }: JoinProps) {
           signIn && (
             <p className="guest-alt">
               Have an account?{' '}
-              <Link className="text-link" to={signInPath(tablePath(table.id))}>
+              <Link className="text-link" to={signInPath(back)}>
                 Sign in
               </Link>
             </p>

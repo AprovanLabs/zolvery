@@ -54,6 +54,7 @@ const steps = {
         Date.now() + 3600_000,
       );
     }
+    db.prepare('UPDATE players SET moderator = 1 WHERE id = ?').run(players[1]);
     db.close();
   },
 
@@ -84,10 +85,27 @@ const steps = {
   async publish() {
     const who = players[0];
     const draft = await ok('/api/maker/games', { template: 'dice' }, who);
+    const at = `/api/maker/games/${draft.id}`;
+    const icon =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>';
+    const { seq } = await ok(
+      at,
+      { seq: draft.seq, files: { ...draft.files, 'icon.svg': icon } },
+      who,
+    );
     const began = Date.now();
-    const out = await ok(`/api/maker/games/${draft.id}/publish`, { seq: draft.seq }, who);
+    const out = await ok(`${at}/publish`, { seq }, who);
     assert.ok(out.ok, JSON.stringify(out.report));
     console.error(`Published in ${Date.now() - began} ms`);
+    assert.equal((await call(`/api/games/${out.slug}`)).status, 404);
+
+    const sent = await ok(`${at}/submit`, { seq }, who);
+    assert.ok(sent.ok, JSON.stringify(sent.report));
+    const review = `/api/review/${sent.submission.id}`;
+    const { stamp } = await ok(review, undefined, players[1]);
+    const checked = ['fun', 'clear', 'phone', 'fits'];
+    await ok(review, { decision: 'approved', checked, stamp }, players[1]);
+    console.error(`Reviewed in ${Date.now() - began} ms`);
     const m = await play(who, out.slug);
     console.log(`${draft.id} ${out.slug} ${m.id} ${m.version}`);
   },
@@ -134,8 +152,9 @@ const steps = {
     await Promise.all([
       ...Array.from({ length: 40 }, (_, n) => browse(n)),
       ...players.slice(2).map((p) => play(p, slug)),
-      ok(`/api/maker/games/${draft.id}/check`, {}, players[1]).then((r) =>
-        assert.ok(r.ok, JSON.stringify(r)),
+      // Submitting runs the ordinary checks and then the longer ones for review.
+      ok(`/api/maker/games/${draft.id}/submit`, { seq: draft.seq }, players[1]).then((r) =>
+        assert.ok(r.ok, JSON.stringify(r.report)),
       ),
     ]);
     console.error(`Load in ${Date.now() - began} ms: ${JSON.stringify(statuses)}`);

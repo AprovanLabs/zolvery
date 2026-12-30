@@ -14,10 +14,10 @@ import {
 } from 'zolvery/platform';
 import { hasTables, type Manifest, ranks, tableMinimum } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
-import { api, useApi, useSession } from '../app/api';
+import { api, useApi, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
 import { names } from '../app/format';
-import { Slot } from '../app/registry';
+import { Slot, unlisted } from '../app/registry';
 import { Link, navigate } from '../app/router';
 import type { LobbyProps, LobbySource } from '../app/sources';
 import {
@@ -162,11 +162,13 @@ function Mine({ games, title, here }: { games: GameSummary[]; title: string; her
 /** Tables to return to, on the home page. */
 export function HomeTables({ games }: Slots['home.sections']) {
   const { actor } = useSession();
+  const more = useLoad(actor.id ?? '', async () => (actor.id ? unlisted(actor.id) : []));
   if (!actor.id) return null;
+  const all = more.status === 'ready' && more.data.length ? [...games, ...more.data] : games;
   return (
     <>
-      <Invitations games={games} />
-      <Mine key={actor.id} games={games} title="Your tables" />
+      <Invitations games={all} />
+      <Mine key={actor.id} games={all} title="Your tables" />
     </>
   );
 }

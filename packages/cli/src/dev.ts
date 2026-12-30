@@ -9,6 +9,7 @@ import {
   decodeSource,
   localCrossCheck,
   previewGame,
+  type ScanOptions,
   TEST_TICKS,
   traceUpload,
 } from 'zolvery/maker';
@@ -41,12 +42,13 @@ export interface Tools {
   executor(): Promise<Executor>;
 }
 
-export const buildLocally = async (tools: Tools, files: SourceFiles) => {
+export const buildLocally = async (tools: Tools, files: SourceFiles, scan?: ScanOptions) => {
   const executor = await tools.executor();
   return checkGame(decodeSource(files), await tools.kit(), executor, {
     testExecutor: { run: (p, a) => executor.run(p, a, { ticks: TEST_TICKS }) },
     frameBytes: BUDGET.compile.frameBytes,
     extra: [localCrossCheck(executor)],
+    ...(scan && { scan: { ticks: BUDGET.rules.ticks, ms: BUDGET.review.scanMs, ...scan } }),
   });
 };
 export const checkLocally = async (tools: Tools, files: SourceFiles) =>

@@ -127,6 +127,8 @@ export interface VersionInfo {
   /** Whether leaderboards started fresh with this version. */
   reset: boolean;
   current: boolean;
+  /** Present where games are reviewed: whether a reviewer approved this version. */
+  approved?: boolean;
   /** In `GET .../versions`: boards that would start fresh if this version went live. */
   restarts?: BoardRestart[];
 }
@@ -145,6 +147,8 @@ export interface MakerGame {
   live: number | null;
   /** True when the draft differs from the live version. */
   changed: boolean;
+  /** Present where games are reviewed: whether this one is listed publicly. */
+  listed?: boolean;
   parent: Credit | null;
 }
 
@@ -198,7 +202,8 @@ export type PreviewResult =
 export interface CheckResult {
   id: string;
   title: string;
-  status: 'pass' | 'fail' | 'skip';
+  /** `warn` advises and doesn't block. */
+  status: 'pass' | 'warn' | 'fail' | 'skip';
   detail?: string;
 }
 

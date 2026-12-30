@@ -7,6 +7,8 @@ export interface LiveMatch {
   version: string;
   /** Frame of the version this match runs on. */
   frame: string;
+  /** Rules of that version, when its address differs from the public one. */
+  rules?: string;
   ranked: boolean;
   /** True in the day's shared match. */
   daily: boolean;
@@ -111,4 +113,6 @@ export interface PlayerHistory {
 export interface DailyContent {
   day: string;
   content: Json;
+  /** True while this content waits for a reviewer. */
+  held?: true;
 }

@@ -504,6 +504,12 @@
 [data-status="fail"] small {
   color: var(--bad);
 }
+[data-status="warn"] .ed-mark {
+  color: var(--warn);
+}
+[data-status="warn"] small {
+  color: var(--muted-strong);
+}
 .ed-checks [data-status="skip"] {
   color: var(--muted);
 }

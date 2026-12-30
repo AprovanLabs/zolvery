@@ -17,6 +17,9 @@ export const routes = features
 
 export const nav = ordered(features.flatMap((f) => f.nav ?? []));
 export const sources = features.flatMap((f) => f.sources ?? []);
+/** Games outside the catalog that `player` can reach. */
+export const unlisted = async (player: string) =>
+  (await Promise.all(features.map((f) => f.unlisted?.(player) ?? []))).flat();
 export const watchers = features.flatMap((f) => (f.watch ? [f.watch] : []));
 
 const entries = <K extends keyof Slots>(name: K) =>

@@ -41,6 +41,8 @@ export interface KitBuild {
    * stands in for `guest`, so tests carry one copy of the code it shares.
    */
   harness?: Record<string, string>;
+  /** Script that measures a rendered game in scan frames. */
+  probe?: string;
 }
 
 export interface CompiledGame {
@@ -349,19 +351,22 @@ export async function buildKit(dir: string): Promise<KitBuild> {
   for (const name of VIEW_IMPORTS.filter((n) => n.startsWith('react'))) {
     viewExports[name] = Object.keys(require(name)).filter((k) => /^[A-Za-z]\w*$/.test(k));
   }
-  const runtime = await build({
-    entryPoints: [posix.join(dir, 'view/runtime.ts')],
-    bundle: true,
-    write: false,
-    format: 'iife',
-    minify: true,
-    target: 'es2022',
-    charset: 'ascii',
-    jsx: 'automatic',
-    legalComments: 'none',
-    define: { 'process.env.NODE_ENV': '"production"' },
-    logLevel: 'silent',
-  });
+  const script = (file: string) =>
+    build({
+      entryPoints: [posix.join(dir, file)],
+      bundle: true,
+      write: false,
+      format: 'iife',
+      minify: true,
+      target: 'es2022',
+      charset: 'ascii',
+      jsx: 'automatic',
+      legalComments: 'none',
+      define: { 'process.env.NODE_ENV': '"production"' },
+      logLevel: 'silent',
+    });
+  const runtime = await script('view/runtime.ts');
+  const probe = await script('view/probe.ts');
   const harness = await build({
     ...common,
     entryPoints: {
@@ -402,6 +407,7 @@ export async function buildKit(dir: string): Promise<KitBuild> {
     viewExports,
     runtime: runtime.outputFiles[0].text,
     css: css.outputFiles[0].text,
+    probe: probe.outputFiles[0].text,
     harness: Object.fromEntries(harness.outputFiles.map((f) => [basename(f.path), f.text])),
   };
 }

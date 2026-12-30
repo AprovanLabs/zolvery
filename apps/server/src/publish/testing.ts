@@ -1,7 +1,7 @@
 // A stand-in for publishing in tests of features built on it.
 import type { CheckReport, Draft, MakerGame, SourceFiles } from 'zolvery/platform';
-import { defineFeature } from '../core/app';
-import { PUBLISHING } from './service';
+import { ACCESS, defineFeature } from '../core/app';
+import { LISTINGS, type Listings, PUBLISHING } from './service';
 
 export const PASSED: CheckReport = { ok: true, checks: [], tests: [], problems: [] };
 
@@ -62,4 +62,31 @@ export function fakePublishing() {
     }),
   };
   return state;
+}
+
+/** A stand-in for listing that lets every player into private games. */
+export function fakeListings(listedAt: (slug: string) => number | null) {
+  const watchers: ((slug: string, listed: boolean) => void)[] = [];
+  return {
+    change: (slug: string, listed: boolean) => {
+      for (const w of watchers) w(slug, listed);
+    },
+    feature: defineFeature({
+      name: 'listings',
+      setup(app) {
+        const part: Pick<Listings, 'listedAt' | 'onChange'> = {
+          listedAt,
+          onChange: (fn) => void watchers.push(fn),
+        };
+        app.services.provide(LISTINGS, part as Listings);
+        app.services.provide(ACCESS, {
+          invited: () => true,
+          players: () => [],
+          canGrant: () => false,
+          grant: () => false,
+          onLose() {},
+        });
+      },
+    }),
+  };
 }

@@ -9,6 +9,7 @@ import {
   type ExtraCheck,
   previewGame,
   problemsOf,
+  type ScanOptions,
   TEST_TICKS,
   templateFor,
 } from 'zolvery/maker';
@@ -23,6 +24,7 @@ import {
   type Draft,
   guessName,
   type MadeLive,
+  type MakerGame,
   type PreviewResult,
   type PublishRequest,
   type PublishResult,
@@ -37,7 +39,7 @@ import {
 } from 'zolvery/platform';
 import type { Executor, Manifest } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
-import { type App, defineFeature, PLAYERS } from '../core/app';
+import { type App, defineFeature, PLAYERS, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, fileBody, type Handler, HttpError, Reply } from '../core/http';
 import { openBlobs, PREVIEW_DIR } from '../core/store';
@@ -55,7 +57,7 @@ import {
   toVersion,
   type VersionRow,
 } from './db';
-import { PUBLISHING, type Published } from './service';
+import { LISTINGS, PUBLISHING, type Published, type StoredVersion } from './service';
 
 const MAX_GAMES = 50;
 const MAX_VERSIONS = 100;
@@ -142,7 +144,7 @@ export default defineFeature({
 
     // Source is read once a job's turn comes, so waiting jobs hold none.
     const stored = (id: string) => () => decode(JSON.parse(db.files(id)));
-    const check = (owner: string, files: () => GameSource): Promise<Checked> =>
+    const check = (owner: string, files: () => GameSource, scan?: ScanOptions): Promise<Checked> =>
       checking.run(owner, () =>
         compiler
           // `checking` bounds these, so a check may wait beside the same maker's preview.
@@ -155,17 +157,34 @@ export default defineFeature({
               frameBytes: BUDGET.compile.frameBytes,
               limits: { ms: BUDGET.compile.checkMs },
               unknownRankings: boards.unknown,
+              scan,
             }),
           )
           .catch(failed),
       );
 
-    app.catalog = makerCatalog(base, db, blobs, previews, config.frameOrigin, (ids) =>
-      people.names(ids),
+    let gated = false;
+    const catalog = makerCatalog(
+      base,
+      db,
+      blobs,
+      previews,
+      config.frameOrigin,
+      (ids) => people.names(ids),
+      () => gated,
     );
+    app.catalog = catalog;
+    const mine = (g: GameRow): MakerGame => {
+      const out = toMakerGame(g);
+      if (!gated) return out;
+      const urls = g.live_version && catalog.files?.urls(g.live_version);
+      return { ...out, listed: g.listed !== null, icon: urls ? urls.icon : out.icon };
+    };
+    const info = (v: VersionRow, live: number | null): VersionInfo =>
+      gated ? { ...toVersion(v, live), approved: !!v.approved } : toVersion(v, live);
 
     const draftOf = (g: GameRow): Draft => ({
-      ...toMakerGame(g),
+      ...mine(g),
       seq: g.seq,
       files: JSON.parse(db.files(g.id)),
       ...(g.live ? { boards: db.boards(g.id) } : {}),
@@ -293,9 +312,9 @@ export default defineFeature({
     app.services.provide(PUBLISHING, {
       game(key) {
         const g = db.game(key) ?? db.bySlug(key);
-        return g ? toMakerGame(g) : null;
+        return g ? mine(g) : null;
       },
-      games: (owner) => db.owned(owner).map(toMakerGame),
+      games: (owner) => db.owned(owner).map(mine),
       draft(id) {
         const g = db.game(id);
         return g ? draftOf(g) : null;
@@ -342,7 +361,7 @@ export default defineFeature({
     };
 
     route('GET /api/maker/me', ({ actor }) => actor);
-    route('GET /api/maker/games', ({ actor }) => db.owned(actor.id!).map(toMakerGame));
+    route('GET /api/maker/games', ({ actor }) => db.owned(actor.id!).map(mine));
     route(
       'POST /api/maker/games',
       async (ctx) => {
@@ -434,21 +453,23 @@ export default defineFeature({
       }
     };
 
-    route('POST /api/maker/games/:id/publish', async (ctx): Promise<PublishResult> => {
-      owned(ctx, 'game.publish');
-      const body = await read<PublishRequest>(ctx);
-      const note = short(body.note, 200, 'The note');
-      const g = owned(ctx, 'game.publish');
-      // A first release has no results to clear.
-      const reset = body.reset === true && !!g.live;
-      fresh(g, body.seq);
-      if (g.live_digest === g.digest && !reset)
+    /**
+     * Checks the draft and stores it as a new version. `again` rereads the
+     * game and throws when the caller may no longer do this.
+     */
+    async function release(
+      g: GameRow,
+      o: { note: string; reset: boolean; scan?: ScanOptions },
+      again: () => GameRow,
+    ): Promise<PublishResult> {
+      const { note, reset, scan } = o;
+      if (!scan && g.live_digest === g.digest && !reset)
         throw new HttpError(409, 'Nothing has changed since the live version');
       if (db.latest(g.id) >= MAX_VERSIONS)
         throw new HttpError(409, `A game can have at most ${MAX_VERSIONS} versions`);
 
-      const { report, game } = await check(g.owner, stored(g.id));
-      fresh(owned(ctx, 'game.publish'), g.seq);
+      const { report, game } = await check(g.owner, stored(g.id), scan);
+      fresh(again(), g.seq);
       if (!game) return { ok: false, report };
       const json = db.files(g.id);
 
@@ -465,13 +486,13 @@ export default defineFeature({
           await Promise.allSettled(writes);
           const [src, rules, frame, icon] = await Promise.all(writes);
           return store.tx((): PublishResult => {
-            const now = owned(ctx, 'game.publish');
+            const now = again();
             // The checks took a while, and the maker may have lost the role since.
             const owner = people.get(now.owner);
             if (!owner || !can(owner, 'game.publish', { ownerId: now.owner }))
               throw new HttpError(403, "You can't do that here");
-            fresh(now, body.seq);
-            if (now.live_digest === now.digest && !reset)
+            fresh(now, g.seq);
+            if (!scan && now.live_digest === now.digest && !reset)
               throw new HttpError(409, 'Nothing has changed since the live version');
             if (!now.slug && used(slug)) slug = `${slug}-${randomBytes(3).toString('hex')}`;
             slug = now.slug ?? slug;
@@ -493,23 +514,29 @@ export default defineFeature({
               guide: game.guide,
               icon,
               icon_type: game.icon?.type ?? null,
+              approved: gated ? 0 : 1,
             };
             const cols = Object.keys(row) as (keyof VersionRow)[];
             store.run(
               `INSERT INTO maker_versions (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`,
               ...cols.map((c) => row[c]),
             );
+            // A listed game keeps its approved version until this one is approved.
+            if (gated && now.listed !== null)
+              return { ok: true, slug, version: info(row, now.live), report };
             store.run(
               'UPDATE maker_games SET slug = ?, name = ? WHERE id = ?',
               slug,
               game.manifest.name,
               g.id,
             );
+            if (!gated && now.listed === null)
+              store.run('UPDATE maker_games SET listed = ? WHERE id = ?', row.published, g.id);
             const restarted = goLive({ ...now, slug }, row, reset);
             return {
               ok: true,
               slug,
-              version: toVersion(row, number),
+              version: info(row, number),
               report,
               ...noted(restarted),
             };
@@ -519,6 +546,139 @@ export default defineFeature({
           throw e;
         }
       });
+    }
+
+    route('POST /api/maker/games/:id/publish', async (ctx): Promise<PublishResult> => {
+      owned(ctx, 'game.publish');
+      const body = await read<PublishRequest>(ctx);
+      const note = short(body.note, 200, 'The note');
+      const g = owned(ctx, 'game.publish');
+      if (gated && g.listed !== null)
+        throw new HttpError(409, 'This game is listed, so updates need review. Submit it instead.');
+      // A first release has no results to clear.
+      const reset = body.reset === true && !!g.live;
+      fresh(g, body.seq);
+      return release(g, { note, reset }, () => owned(ctx, 'game.publish'));
+    });
+
+    const need = (id: string) => {
+      const g = db.game(id);
+      if (!g) throw new HttpError(404, 'That game was not found');
+      return g;
+    };
+    const storedVersion = (id: string, n?: number): StoredVersion | null => {
+      const g = db.game(id);
+      const number = n ?? g?.live;
+      const v = g?.slug && number ? db.version(g.id, number) : undefined;
+      if (!g || !v) return null;
+      return {
+        game: g.id,
+        number: v.number,
+        detail: catalog.detail(g, v),
+        approved: !!v.approved,
+      };
+    };
+    const watchers: ((slug: string, listed: boolean) => void)[] = [];
+    app.services.provide(LISTINGS, {
+      listedAt: (slug) =>
+        store.get<{ listed: number | null }>('SELECT listed FROM maker_games WHERE slug = ?', slug)
+          ?.listed ?? null,
+      onChange: (fn) => void watchers.push(fn),
+      gate() {
+        gated = true;
+      },
+      version: storedVersion,
+      async source(id, n) {
+        const v = db.version(id, n);
+        if (!v) throw new HttpError(404, 'That version was not found');
+        return sourceOf(v);
+      },
+      matching(id) {
+        const g = db.game(id);
+        if (!g) return null;
+        if (g.live && g.live_digest === g.digest) return g.live;
+        const last = db.version(id, db.latest(id));
+        return last?.digest === g.digest ? last.number : null;
+      },
+      async prepare(id, { seq, number, note = '', reset = false, scan }) {
+        const g = need(id);
+        const others = (await app.catalog.list()).filter((x) => x.slug !== g.slug);
+        const full: ScanOptions = {
+          taken: others.map((x) => x.manifest.name),
+          remix: !!g.parent,
+          ms: BUDGET.review.scanMs,
+          ticks: BUDGET.rules.ticks,
+          ...scan,
+        };
+        if (number !== undefined) {
+          const v = db.version(id, number);
+          if (!v) throw new HttpError(404, 'That version was not found');
+          const files = decode(await sourceOf(v));
+          const { report, game } = await check(g.owner, () => files, full);
+          return { report, version: game ? storedVersion(id, number) : null };
+        }
+        fresh(g, seq);
+        const r = await release(
+          g,
+          { note: note.slice(0, 200), reset: reset && !!g.live, scan: full },
+          () => need(id),
+        );
+        return { report: r.report, version: r.ok ? storedVersion(id, r.version.number) : null };
+      },
+      async scanFrame(id, n) {
+        const g = need(id);
+        const v = n === undefined ? undefined : db.version(id, n);
+        if (n !== undefined && !v) throw new HttpError(404, 'That version was not found');
+        const files = v ? decode(await sourceOf(v)) : stored(id)();
+        const built = await compiler.run(g.owner, (kit, compiled) =>
+          previewGame(files, kit, app.rules, compiled, true),
+        );
+        if ('ok' in built)
+          throw new HttpError(422, built.problems[0]?.message ?? "It didn't build");
+        if (built.frame.html.length > BUDGET.compile.frameBytes)
+          throw new HttpError(422, 'The built game is too large');
+        need(id);
+        previews.put(built.frame.hash, built.frame.html, built.frame.headers, {
+          game: g.id,
+          owner: g.owner,
+        });
+        const rules = (v && (await blobs.get(v.rules))?.toString()) || built.rules;
+        return {
+          frame: `${config.frameOrigin ?? ''}/f/${built.frame.hash}`,
+          rules,
+          manifest: v ? JSON.parse(v.manifest) : built.manifest,
+        };
+      },
+      approve(id, n, reset = false) {
+        store.tx(() => {
+          const g = need(id);
+          const v = db.version(id, n);
+          if (!v || !g.slug) throw new HttpError(404, 'That version was not found');
+          if (g.hidden) throw new HttpError(409, 'Restore this game before listing it');
+          store.run('UPDATE maker_versions SET approved = 1 WHERE game = ? AND number = ?', id, n);
+          const first = g.listed === null;
+          if (!first && g.live === n) return;
+          store.run(
+            'UPDATE maker_games SET listed = ?, name = ? WHERE id = ?',
+            g.listed ?? Date.now(),
+            (JSON.parse(v.manifest) as Manifest).name,
+            id,
+          );
+          if (reset)
+            store.run('UPDATE maker_versions SET reset = 1 WHERE game = ? AND number = ?', id, n);
+          goLive(g, v, first || reset);
+          if (first) for (const w of watchers) w(g.slug, true);
+        });
+      },
+      unlist(slug, revoke = false) {
+        store.tx(() => {
+          const g = db.bySlug(slug);
+          if (!g || g.listed === null) throw new HttpError(409, "This game isn't listed");
+          store.run('UPDATE maker_games SET listed = NULL WHERE id = ?', g.id);
+          if (revoke) store.run('UPDATE maker_versions SET approved = 0 WHERE game = ?', g.id);
+          for (const w of watchers) w(slug, false);
+        });
+      },
     });
 
     route('GET /api/maker/games/:id/versions', (ctx) => {
@@ -526,7 +686,7 @@ export default defineFeature({
       const held = db.boards(g.id);
       return db.versions(g.id).map((v): VersionInfo => {
         const restarts = restartedBoards(held, (JSON.parse(v.manifest) as Manifest).boards);
-        return { ...toVersion(v, g.live), ...(restarts.length ? { restarts } : {}) };
+        return { ...info(v, g.live), ...(restarts.length ? { restarts } : {}) };
       });
     });
     const sourceOf = async (v: VersionRow): Promise<SourceFiles> => {
@@ -537,35 +697,41 @@ export default defineFeature({
     route('GET /api/maker/games/:id/versions/:number', async (ctx): Promise<VersionSource> => {
       const g = owned(ctx);
       const v = versionOf(ctx, g);
-      return { ...toVersion(v, g.live), files: await sourceOf(v) };
+      return { ...info(v, g.live), files: await sourceOf(v) };
     });
     route('POST /api/maker/games/:id/versions/:number/live', (ctx) =>
       store.tx((): MadeLive => {
         const g = owned(ctx, 'game.publish');
         const v = versionOf(ctx, g);
+        if (gated && g.listed !== null && !v.approved)
+          throw new HttpError(409, 'That version needs review before it can go live');
         const restarted = v.number !== g.live ? goLive(g, v, false) : [];
-        return { ...toVersion(v, v.number), ...noted(restarted) };
+        return { ...info(v, v.number), ...noted(restarted) };
       }),
     );
 
     // Remix
 
     const builtSource = (version: string) => join(config.distDir, 'games', version, 'source.json');
-    const remixable = async (slug: string) => {
-      const game = await app.catalog.get(slug);
-      if (!game) throw new HttpError(404, 'That game was not found');
+    const remixable = async (slug: string, actor: Actor) => {
+      const found = await app.catalog.get(slug);
+      const game = found && seenBy(app, actor, found);
+      if (!game || (game.private && !can(actor, 'game.view', game)))
+        throw new HttpError(404, 'That game was not found');
       return game;
     };
     app.route('GET /api/remix/:slug', async ({ params, require, actor }): Promise<RemixInfo> => {
-      const game = await remixable(params.slug);
+      const game = await remixable(params.slug, actor);
       require('game.view', game);
       const available =
-        !!db.byVersion(game.version) || !!(await stat(builtSource(game.version)).catch(() => null));
+        !game.private &&
+        (!!db.byVersion(game.version) ||
+          !!(await stat(builtSource(game.version)).catch(() => null)));
       const mine = can(actor, 'game.edit', game) ? db.bySlug(game.slug)?.id : undefined;
-      return { remixes: db.remixes(game.slug), available, ...(mine ? { mine } : {}) };
+      return { remixes: db.remixes(game.slug, gated), available, ...(mine ? { mine } : {}) };
     });
     route('POST /api/remix/:slug', async ({ params, actor, require }) => {
-      const game = await remixable(params.slug);
+      const game = await remixable(params.slug, actor);
       require('game.remix', game);
       const v = db.byVersion(game.version);
       const files: SourceFiles = v

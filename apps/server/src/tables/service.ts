@@ -30,7 +30,7 @@ import {
   resolveSettings,
   type Settings,
 } from 'zolvery/runtime';
-import { type App, BLOCKS, GUEST_PLAYERS, PLAYERS } from '../core/app';
+import { ACCESS, type App, BLOCKS, GUEST_PLAYERS, PLAYERS, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError, requireCan } from '../core/http';
 import type { LiveSocket } from '../core/socket';
@@ -395,7 +395,7 @@ export function createTables(app: App, now = () => Date.now()) {
         w.socket.close();
         continue;
       }
-      if (!can(w.actor, 'game.view', game)) {
+      if (!can(w.actor, 'game.view', seenBy(app, w.actor, game))) {
         w.socket.close(TABLE_GONE);
         continue;
       }
@@ -512,13 +512,23 @@ export function createTables(app: App, now = () => Date.now()) {
 
   /** People `me` has played with who could join this table. */
   function partnersOf(t: Row, game: GameDetail, me: string): string[] {
-    return matches.partners(me).filter((id) => {
-      if (t.players.some((p) => p.id === id)) return false;
+    const access = game.private ? app.services.find(ACCESS) : undefined;
+    const host = access && accounts.get(me);
+    const ids = access
+      ? [...new Set([...access.players(game.slug), ...matches.partners(me)])]
+      : matches.partners(me);
+    return ids.filter((id) => {
+      if (id === me || t.players.some((p) => p.id === id)) return false;
       const a = accounts.get(id);
+      if (!a) return false;
+      // The maker of a private game can bring in someone new from the table.
+      const theirs =
+        host && access.canGrant(game.slug, host, id)
+          ? { ...game, invited: true as const }
+          : seenBy(app, a, game);
       return (
-        !!a &&
         !a.hidden &&
-        can({ ...a, terms: undefined }, 'table.join', { ...game, casual: takesGuests(t) }) &&
+        can({ ...a, terms: undefined }, 'table.join', { ...theirs, casual: takesGuests(t) }) &&
         !barred(t, id)
       );
     });
@@ -630,6 +640,14 @@ export function createTables(app: App, now = () => Date.now()) {
         if (invites.sent(t.id).has(who)) return;
         if (invites.full(t.id, who))
           throw new HttpError(409, 'Too many invitations are waiting. Send the link instead.');
+        if (game.private) {
+          const a = accounts.get(who)!;
+          if (
+            !can(a, 'game.view', seenBy(app, a, game)) &&
+            !app.services.find(ACCESS)?.grant(game.slug, actor, who)
+          )
+            throw new HttpError(409, 'This game has no room for more players');
+        }
         invites.add(t.id, who, me);
         return;
       }
@@ -736,6 +754,27 @@ export function createTables(app: App, now = () => Date.now()) {
     }
     later(new Set([...ids, ...watchedBy(viewer, player)]));
   });
+
+  // Whoever loses access to a private game leaves its tables.
+  app.onStart(() =>
+    app.services.find(ACCESS)?.onLose((slug) => {
+      const ids = store
+        .all<{ id: string }>('SELECT id FROM tables WHERE game = ?', slug)
+        .map((r) => r.id);
+      if (!ids.length) return;
+      queueMicrotask(async () => {
+        const game = await app.catalog.get(slug).catch(() => null);
+        if (!game) return;
+        for (const id of ids) {
+          for (const p of get(id)?.players ?? []) {
+            const a = accounts.get(p.id);
+            if (a && !can(a, 'game.view', seenBy(app, a, game))) evict(id, p.id);
+          }
+          changed(id);
+        }
+      });
+    }),
+  );
 
   // A guest who signs in to an existing account keeps seats that account can take.
   app.services.find(GUEST_PLAYERS)?.onMerge((guest, account) => {
@@ -897,6 +936,7 @@ export function createTables(app: App, now = () => Date.now()) {
         if (actor.guest && !takesGuests(t)) continue;
         const game = await app.catalog.get(t.game);
         if (!game || game.hidden || t.players.length >= game.manifest.seats.max) continue;
+        if (!can(actor, 'game.view', seenBy(app, actor, game))) continue;
         out.push({
           table: t.id,
           game: t.game,

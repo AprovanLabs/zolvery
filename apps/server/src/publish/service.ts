@@ -1,6 +1,13 @@
 // What the publish feature offers to other features.
-import type { ExtraCheck } from 'zolvery/maker';
-import type { BoardRestart, CheckReport, Draft, MakerGame, SourceFiles } from 'zolvery/platform';
+import type { ExtraCheck, ScanOptions } from 'zolvery/maker';
+import type {
+  BoardRestart,
+  CheckReport,
+  Draft,
+  GameDetail,
+  MakerGame,
+  SourceFiles,
+} from 'zolvery/platform';
 import type { Manifest } from 'zolvery/runtime';
 import { serviceKey } from '../core/app';
 
@@ -43,3 +50,54 @@ export interface Publishing {
 }
 
 export const PUBLISHING = serviceKey<Publishing>('publishing');
+
+/** One stored version of a maker's game. */
+export interface StoredVersion {
+  game: string;
+  number: number;
+  detail: GameDetail;
+  approved: boolean;
+}
+
+/**
+ * Which maker games are listed publicly. Without `gate()`, publishing lists a
+ * game at once. Callers authorize with `can()` themselves.
+ */
+export interface Listings {
+  /** When the maker game was listed (ms), or null while private or unknown. First-party games return null. */
+  listedAt(slug: string): number | null;
+  /** Runs inside the transaction that lists or unlists a maker game. */
+  onChange(fn: (slug: string, listed: boolean) => void): void;
+  /**
+   * Keeps new games private and lets only approved versions go live on listed
+   * ones. Call during setup.
+   */
+  gate(): void;
+  /** A stored version by draft id, or the live one. */
+  version(game: string, number?: number): StoredVersion | null;
+  source(game: string, number: number): Promise<SourceFiles>;
+  /** The number of a stored version equal to the draft, preferring the live one. */
+  matching(game: string): number | null;
+  /**
+   * Checks and scans the draft, or one stored version. A draft that passes is
+   * stored as a new version, which goes live only while the game is private.
+   */
+  prepare(
+    game: string,
+    o: { seq?: unknown; number?: number; note?: string; reset?: boolean; scan: ScanOptions },
+  ): Promise<{ report: CheckReport; version: StoredVersion | null }>;
+  /** Builds a frame of one version, or of the draft, that carries the layout probe. */
+  scanFrame(
+    game: string,
+    number?: number,
+  ): Promise<{ frame: string; rules: string; manifest: Manifest }>;
+  /**
+   * Approves a version, makes it live, and lists the game. Listing a private
+   * game starts its leaderboards fresh. Safe inside a transaction.
+   */
+  approve(game: string, number: number, reset?: boolean): void;
+  /** Makes a listed game private again. `revoke` withdraws approval of every version. */
+  unlist(slug: string, revoke?: boolean): void;
+}
+
+export const LISTINGS = serviceKey<Listings>('listings');

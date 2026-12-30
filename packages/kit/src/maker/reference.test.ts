@@ -40,6 +40,15 @@ it('names only components the kit has', () => {
 it('shows an example that passes the checks', async () => {
   const game = readFileSync(new URL('./example/game.tsx', import.meta.url), 'utf8');
   expect(reference).toContain(game.trim());
-  const r = await checkGame({ 'game.tsx': game }, await buildKit(src), await createSandbox());
+  const files = {
+    'game.tsx': game,
+    'rules.md': 'Pick six apples.',
+    'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"/>',
+  };
+  // Strict enough to be submitted for review.
+  const r = await checkGame(files, await buildKit(src), await createSandbox(), {
+    scan: { matches: 4 },
+  });
   expect(r.report.problems).toEqual([]);
+  expect(r.report.checks.filter((c) => c.status === 'warn')).toEqual([]);
 });

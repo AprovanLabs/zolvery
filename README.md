@@ -93,7 +93,7 @@ For arcade games, declare `realtime` and call `useRealtime` in the view. The ser
 
 ## Make a game in the editor
 
-Invited makers open **My games** to start from a template, or choose **Remix** on any game. The editor previews each change, steps through moves, and runs the publish checks: the game builds and starts, its tests pass, and bots finish a match. Every publish is a numbered version you can return to. The [command line](packages/cli/README.md) does the same from a local folder, and [publishing](apps/server/src/publish/README.md) describes the API.
+Invited makers open **My games** to start from a template, or choose **Remix** on any game. The editor previews each change, steps through moves, and runs the publish checks: the game builds and starts, its tests pass, and bots finish a match. Every publish is a numbered version you can return to. A published game is private: you invite players with a link, and they can join with an account or as guests. **Submit for review** asks a moderator to list it in the public catalog, after stricter checks of its rules and layout. The [command line](packages/cli/README.md) does the same from a local folder. [Publishing](apps/server/src/publish/README.md) and [review](apps/server/src/review/README.md) describe the API.
 
 [AI help](apps/server/src/assist/README.md) proposes changes when the server has an `OPENROUTER_API_KEY`. [Generated dailies](apps/server/src/generate/README.md) has a model write daily puzzles for official games when `ZOLVERY_GENERATE_BUDGET` is set. [Stats](apps/server/src/stats/README.md) show how each published game is doing.
 

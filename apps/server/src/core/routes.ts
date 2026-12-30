@@ -1,7 +1,7 @@
 import { frameCacheFiles, frameHeaders } from '@aprovan/patchwork/frame';
 import { can, FRAME_CACHE, type Session } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
-import { blockedBy, defineFeature } from './app';
+import { blockedBy, defineFeature, seenBy } from './app';
 import { isHash } from './catalog';
 import { HttpError, IMMUTABLE, Reply } from './http';
 
@@ -14,7 +14,13 @@ export default defineFeature({
   name: 'core',
   setup(app) {
     const { config } = app;
-    const hashed = (h: string) => found(isHash(h) ? h : null);
+    /** The version a file address names. Unlisted versions need an expiring address. */
+    const file = (h: string) => {
+      const gate = app.catalog.files;
+      if (isHash(h)) return { id: found(gate?.urls(h) ? null : h), open: true };
+      return { id: found(gate?.open(h) ?? null), open: false };
+    };
+    const caching = (open: boolean) => (open ? IMMUTABLE : 'private, max-age=3600');
 
     app.route(
       'GET /api/session',
@@ -31,25 +37,26 @@ export default defineFeature({
         (g) => can(actor, 'game.view', g) && !(g.ownerId && blocked.has(g.ownerId)),
       );
     });
-    app.route('GET /api/games/:slug', async ({ params, require }) => {
-      const game = found(await app.catalog.get(params.slug));
+    app.route('GET /api/games/:slug', async ({ params, require, actor }) => {
+      const game = seenBy(app, actor, found(await app.catalog.get(params.slug)));
+      if (game.private && !can(actor, 'game.view', game)) throw new HttpError(404, 'Not found');
       require('game.view', game);
       return game;
     });
-    app.route(
-      'GET /g/:version/rules.js',
-      async ({ params }) =>
-        new Reply(found(await app.catalog.rules(hashed(params.version))), {
-          'content-type': 'text/plain; charset=utf-8',
-          'cache-control': IMMUTABLE,
-          'x-content-type-options': 'nosniff',
-        }),
-    );
+    app.route('GET /g/:version/rules.js', async ({ params }) => {
+      const { id, open } = file(params.version);
+      return new Reply(found(await app.catalog.rules(id)), {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': caching(open),
+        'x-content-type-options': 'nosniff',
+      });
+    });
     app.route('GET /g/:version/icon', async ({ params }) => {
-      const icon = found(await app.catalog.icon(hashed(params.version)));
+      const { id, open } = file(params.version);
+      const icon = found(await app.catalog.icon(id));
       return new Reply(icon.data, {
         'content-type': icon.type,
-        'cache-control': IMMUTABLE,
+        'cache-control': caching(open),
         'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
         'x-content-type-options': 'nosniff',
       });
@@ -62,15 +69,21 @@ export default defineFeature({
       ))
         app.route(`GET ${path}`, () => new Reply(file.body, file.headers));
     app.route('GET /f/:hash', async ({ params, url }) => {
-      const frame = found(await app.catalog.frame(hashed(params.hash)));
+      const { id, open } = file(params.hash);
+      const frame = found(await app.catalog.frame(id));
       // Browsers check every ancestor, so a frame inside `/embed/` must admit any site.
       // The document stays sandboxed and inert without a host.
       const embed = url.searchParams.has('embed');
+      if (embed && !open) throw new HttpError(404, 'Not found');
       // Rebuilt from the stored policy, which must be that of a sandboxed frame.
       const headers = frameHeaders(frame.headers, {
         ancestor: embed ? '*' : config.frameOrigin ? config.origin : null,
+        ...(open ? {} : { cache: false }),
       });
-      return new Reply(frame.html, headers);
+      return new Reply(
+        frame.html,
+        open ? headers : { ...headers, 'cache-control': caching(false) },
+      );
     });
   },
 });

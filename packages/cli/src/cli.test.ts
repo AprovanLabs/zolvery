@@ -13,6 +13,8 @@ import boards from '../../../apps/server/src/boards';
 import { testServer } from '../../../apps/server/src/core/testing';
 import matches from '../../../apps/server/src/matches';
 import publish from '../../../apps/server/src/publish';
+import { LISTINGS } from '../../../apps/server/src/publish/service';
+import review from '../../../apps/server/src/review';
 import { type Io, main } from './cli';
 
 let kit: KitBuild;
@@ -215,6 +217,70 @@ it('pushes, publishes, and pulls', async () => {
     expect(await cli(`pull ${g.id} h`)).toBe(1);
     expect(await cli('list')).toBe(0);
     expect(log).toContain(g.id);
+  } finally {
+    await s.close();
+  }
+}, 30_000);
+
+it('publishes privately and submits for review', async () => {
+  const s = await testServer([auth, boards, matches, publish, review], { executor: box });
+  try {
+    await writeFile(join(s.app.config.distDir, 'kit.json'), JSON.stringify(kit));
+    const me = await signIn(s, 'ada', { maker: true });
+    const { token } = (await s.call('/api/tokens', { scope: 'publish' }, me.headers)).body;
+    io.env = { ...io.env, ZOLVERY_SERVER: s.url, ZOLVERY_TOKEN: token };
+    const write = (extra: string, name = 'Tapper') =>
+      writeFile(
+        file('game.tsx'),
+        `import { Board, Button, defineGame } from 'zolvery';
+export const game = defineGame({
+  name: '${name}',
+  description: 'Tap to win.',
+  setup: () => ({ count: 0 }),
+  moves: { tap(s) { s.count++; } },
+  end: (s) => (s.count >= 3 ? { winners: [0] } : null),
+  ${extra}
+});
+export default function View({ move }) {
+  return <Board><Button onClick={() => move('tap')}>Tap</Button></Board>;
+}`,
+      );
+    await mkdir(join(root, 'g'));
+    await write('');
+    expect(await cli('push g --publish --yes')).toBe(0);
+    expect(log).toContain("It's private");
+    expect(await cli('list')).toBe(0);
+    expect(log).toContain('v1 private');
+    expect(await cli('test g --submit')).toBe(1);
+    expect(log).toContain('an icon');
+    expect(await cli('push g --submit --publish')).toBe(1);
+
+    await writeFile(file('rules.md'), 'Tap three times.');
+    await writeFile(
+      file('icon.svg'),
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>',
+    );
+    expect(await cli('push g --submit')).toBe(0);
+    expect(log).toContain('Would submit it for review');
+    expect(await cli('push g --submit --yes')).toBe(1);
+    expect(log).toContain('/review/submit/');
+
+    await write("bot: () => ['tap'],");
+    expect(await cli('push g --submit --yes --note hello')).toBe(0);
+    expect(log).toContain('Submitted version 2 for review');
+    expect(await cli('push g --submit --yes')).toBe(1);
+    expect(log).toContain('already waiting');
+
+    const [g] = (await s.call('/api/maker/games', undefined, me.headers)).body;
+    await s.call(`/api/maker/games/${g.id}/withdraw`, {}, me.headers);
+    s.app.services.get(LISTINGS).approve(g.id, 2);
+    expect(await cli('push g --submit --yes')).toBe(0);
+    expect(log).toContain('already listed');
+    await write("bot: () => ['tap'],", 'Tapper Two');
+    expect(await cli('push g --publish --yes')).toBe(1);
+    expect(log).toContain('Use --submit');
+    expect(await cli('push g --submit --yes')).toBe(0);
+    expect(log).toContain('Submitted version 3');
   } finally {
     await s.close();
   }

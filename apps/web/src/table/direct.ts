@@ -314,7 +314,9 @@ export function directHost(
       };
       void (async () => {
         try {
-          const rules = await fetchRules(`/g/${encodeURIComponent(first.version)}/rules.js`);
+          const rules = await fetchRules(
+            first.rules ?? `/g/${encodeURIComponent(first.version)}/rules.js`,
+          );
           const { match, recent } = await call<PeerClaim>('claim');
           if (over) return;
           runner = createPeerHost({

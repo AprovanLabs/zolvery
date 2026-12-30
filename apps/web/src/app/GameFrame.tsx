@@ -106,33 +106,75 @@ export function GameFrame({
   return <div ref={target} className="game-frame" data-ready={ready || undefined} />;
 }
 
+/** A frame laid out at a fixed width, whose debug calls the caller answers. */
+export interface Measured {
+  width: number;
+  debug: (operation: string, args: Record<string, unknown>) => Promise<object>;
+}
+
 /** Mounts a frame out of sight until `work` settles. */
-export async function offscreen<T>(src: string, host: MatchHost, work: Promise<T>, ms: number) {
+export async function offscreen<T>(
+  src: string,
+  host: MatchHost,
+  work: Promise<T>,
+  ms: number,
+  measured?: Measured,
+) {
   const target = document.createElement('div');
-  target.hidden = true;
+  if (measured) {
+    target.setAttribute('aria-hidden', 'true');
+    target.inert = true;
+    target.style.cssText = `position:fixed;top:0;left:-${measured.width + 2000}px;width:${measured.width}px`;
+  } else target.hidden = true;
   document.body.append(target);
+  const inputs = () => host.get() as unknown as Record<string, unknown>;
   let frame: Frame | undefined;
+  let off: (() => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const failed = new Promise<never>((_, no) => {
       const fail = (why: string) => no(new Error(why));
       timer = setTimeout(() => fail('The game took too long'), ms);
-      frame = mountFrame({
+      const made = mountFrame({
         target,
         src,
         // Frame addresses come from the server, which names their origin.
         origin: new URL(src, location.href).origin,
-        manifest: manifestFor('Sample', [BRIDGE_NAMESPACE]),
-        inputs: host.get() as unknown as Record<string, unknown>,
-        call: bridgeFor(host),
+        manifest: manifestFor(
+          'Sample',
+          measured ? [BRIDGE_NAMESPACE, DEBUG_NAMESPACE] : [BRIDGE_NAMESPACE],
+        ),
+        inputs: inputs(),
+        call: measured
+          ? (namespace, operation, args) =>
+              namespace === DEBUG_NAMESPACE
+                ? measured.debug(operation, args).catch((e) => {
+                    no(e);
+                    throw e;
+                  })
+                : // Whoever measures decides which moves are played.
+                  { ok: false, reason: 'Not now' }
+          : bridgeFor(host),
+        onResize: measured
+          ? (h) => {
+              made.iframe.style.height = `${h}px`;
+            }
+          : undefined,
         onError: fail,
         onStop: fail,
       });
-      frame.ready.catch(no);
+      frame = made;
+      if (measured) {
+        made.iframe.style.cssText = `display:block;border:0;width:${measured.width}px;height:700px`;
+        made.iframe.tabIndex = -1;
+        off = host.subscribe(() => made.update(inputs()));
+      }
+      made.ready.catch(no);
     });
     return await Promise.race([work, failed]);
   } finally {
     clearTimeout(timer);
+    off?.();
     frame?.unmount();
     target.remove();
   }

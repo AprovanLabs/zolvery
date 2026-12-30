@@ -264,6 +264,7 @@ function Loaded() {
   return (
     <>
       <h1 className="heading">Moderation</h1>
+      <Slot name="moderation.queue" props={{}} />
       <section className="section mod-queue" aria-label="Queue">
         <Load of={loaded}>{(q) => <Queue q={next ?? q} act={act} />}</Load>
       </section>

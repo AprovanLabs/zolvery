@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import {
   type BoardRestart,
   type CheckReport,
+  type CheckResult,
   type Problem as Issue,
   type MadeLive,
   offered,
   type PublishResult,
   restartedBoards,
   restartNote,
+  submitPath,
   type VersionInfo,
   type VersionSource,
 } from 'zolvery/platform';
@@ -17,14 +19,14 @@ import { api, useLoad, useSession } from '../app/api';
 import type { EditorHandle } from '../app/features';
 import { ago } from '../app/format';
 import { Slot } from '../app/registry';
-import { Link } from '../app/router';
+import { Link, navigate } from '../app/router';
 import { Button, ButtonLink, Detail, Icon, Load, Problem, Section, SwitchRow } from '../app/ui';
 import { contentPage, playPath } from '../play/model';
 import type { DraftState, DraftStore } from './draft';
 import { CreditLine } from './Remix';
 
-const MARK = { pass: 'check', fail: 'close', skip: 'more' } as const;
-const WORD = { pass: 'Passed', fail: 'Failed', skip: 'Skipped' };
+const MARK = { pass: 'check', warn: 'flag', fail: 'close', skip: 'more' } as const;
+const WORD = { pass: 'Passed', warn: 'Warning', fail: 'Failed', skip: 'Skipped' };
 
 export function Issues({
   list,
@@ -52,20 +54,26 @@ export function Issues({
   );
 }
 
+export function CheckList({ checks }: { checks: CheckResult[] }) {
+  return (
+    <ul className="ed-checks">
+      {checks.map((c) => (
+        <li key={c.id} data-status={c.status}>
+          <span className="ed-mark" role="img" aria-label={WORD[c.status]}>
+            <Icon name={MARK[c.status]} size={14} />
+          </span>
+          <span>{c.title}</span>
+          {c.detail && <small>{c.detail}</small>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Report({ report, go }: { report: CheckReport; go?: (p: Issue) => void }) {
   return (
     <div className="ed-report">
-      <ul className="ed-checks">
-        {report.checks.map((c) => (
-          <li key={c.id} data-status={c.status}>
-            <span className="ed-mark" role="img" aria-label={WORD[c.status]}>
-              <Icon name={MARK[c.status]} size={14} />
-            </span>
-            <span>{c.title}</span>
-            {c.detail && <small>{c.detail}</small>}
-          </li>
-        ))}
-      </ul>
+      <CheckList checks={report.checks} />
       {report.problems.length > 0 && <Issues list={report.problems} go={go} />}
       {report.tests.length > 0 && (
         <details className="ed-tests">
@@ -86,7 +94,7 @@ export function Report({ report, go }: { report: CheckReport; go?: (p: Issue) =>
   );
 }
 
-function Restarts({ list, done }: { list?: BoardRestart[]; done?: boolean }) {
+export function Restarts({ list, done }: { list?: BoardRestart[]; done?: boolean }) {
   if (!list?.length) return null;
   return (
     <div className="ed-restarts" role={done ? 'status' : 'note'}>
@@ -129,14 +137,30 @@ export function ChecksPanel({ store, state, go, onReport }: PanelProps) {
       </Button>
       {state.draft.local && (
         <p className="mk-muted">
-          To share this game, run <code>zolvery push --publish --yes</code>.
+          To share this game privately, run <code>zolvery push --publish --yes</code>. To ask for a
+          public listing, run <code>zolvery push --submit --yes</code>.
         </p>
       )}
     </Section>
   );
 }
 
-export function PublishPanel({ store, state, go, onReport }: PanelProps) {
+export function PublishPanel({ handle, ...props }: PanelProps & { handle: EditorHandle }) {
+  const { draft, save } = props.state;
+  // With nothing new to publish, sharing and review come first.
+  const [settled] = useState(!!draft.live && !draft.changed && save === 'saved');
+  const review = (
+    <Fragment key="review">
+      <Slot name="editor.publish" props={handle} />
+    </Fragment>
+  );
+  // Updates to a listed game go through review.
+  if (draft.listed) return [review];
+  const release = <Release key="release" {...props} />;
+  return settled ? [review, release] : [release, review];
+}
+
+function Release({ store, state, go, onReport }: PanelProps) {
   const { actor } = useSession();
   const { draft } = state;
   const [note, setNote] = useState('');
@@ -149,6 +173,7 @@ export function PublishPanel({ store, state, go, onReport }: PanelProps) {
   const restarts =
     canReset && !fresh && draft.boards ? restartedBoards(draft.boards, manifest!.boards) : [];
   const changed = draft.changed || state.save !== 'saved';
+  const closed = draft.listed === false;
 
   if (result?.ok) {
     const waits = !!manifest?.daily && !manifest.daily.generated;
@@ -156,6 +181,7 @@ export function PublishPanel({ store, state, go, onReport }: PanelProps) {
       <Section title="Published">
         <p>
           Version {result.version.number} of {result.version.name} is live.
+          {closed && ' Only you and the players you invite can play it.'}
           {result.version.reset && ' Its leaderboards started fresh.'}
         </p>
         <Restarts list={result.restarted} done />
@@ -181,7 +207,9 @@ export function PublishPanel({ store, state, go, onReport }: PanelProps) {
       <p className="mk-muted">
         {draft.live
           ? `This replaces version ${draft.live}. Matches in progress finish on the old one.`
-          : 'Anyone will be able to play this game, and other makers can remix it.'}
+          : closed
+            ? 'Only you and the players you invite can play it. You can submit it for the public catalog later.'
+            : 'Anyone will be able to play this game, and other makers can remix it.'}
       </p>
       <form
         className="ed-form"
@@ -286,6 +314,7 @@ export function VersionsPanel({
                     <div>
                       <b>Version {v.number}</b>
                       {v.current && <span className="tag">Live</span>}
+                      {v.approved && <span className="tag">Approved</span>}
                       <small>{ago(v.publishedAt)}</small>
                     </div>
                     {v.note && <p>{v.note}</p>}
@@ -307,15 +336,28 @@ export function VersionsPanel({
                         <Button kind="quiet" disabled={act.busy} onClick={() => restore(v)}>
                           Copy to draft
                         </Button>
-                        {!v.current && offered(actor, 'game.publish', draft) && (
-                          <Button
-                            kind="quiet"
-                            disabled={act.busy}
-                            onClick={() => (v.restarts ? setAsking(v.number) : live(v))}
-                          >
-                            Make live
-                          </Button>
-                        )}
+                        {!v.current &&
+                          draft.listed &&
+                          !v.approved &&
+                          offered(actor, 'game.submit', draft) && (
+                            <Button
+                              kind="quiet"
+                              onClick={() => navigate(submitPath(draft.id, v.number))}
+                            >
+                              Submit for review
+                            </Button>
+                          )}
+                        {!v.current &&
+                          !(draft.listed && !v.approved) &&
+                          offered(actor, 'game.publish', draft) && (
+                            <Button
+                              kind="quiet"
+                              disabled={act.busy}
+                              onClick={() => (v.restarts ? setAsking(v.number) : live(v))}
+                            >
+                              Make live
+                            </Button>
+                          )}
                       </div>
                     )}
                   </li>

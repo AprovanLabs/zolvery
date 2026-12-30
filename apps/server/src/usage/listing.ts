@@ -1,24 +1,16 @@
-// Whether a game is in the public catalog. A catalog that keeps games private
-// marks them `private` and may offer `LISTINGS`. Without either, every game is listed.
-import type { GameSummary } from 'zolvery/platform';
-import { type App, serviceKey } from '../core/app';
-
-export interface Listing {
-  /** When a maker's game was listed, or null while it is private. */
-  listedAt(slug: string): number | null;
-  /** Runs inside the transaction that lists or unlists a maker's game. */
-  onChange(fn: (slug: string, listed: boolean) => void): void;
-}
-export const LISTING = serviceKey<Listing>('listings');
+// Whether a game is in the public catalog. Servers without `LISTINGS` list every game.
+import { type GameSummary, isListed } from 'zolvery/platform';
+import type { App } from '../core/app';
+import { LISTINGS } from '../publish/service';
 
 /** True for a game released only to invited players. */
-export const isPrivate = (g: GameSummary) => (g as { private?: boolean }).private === true;
+export const isPrivate = (g: GameSummary) => !isListed(g);
 
 /** Whether everyone can find and play this game. */
-export const isPublic = (g: GameSummary) => !g.hidden && !isPrivate(g);
+export const isPublic = (g: GameSummary) => !g.hidden && isListed(g);
 
 export function listing(app: App) {
-  const find = () => app.services.find(LISTING);
+  const find = () => app.services.find(LISTINGS);
   return {
     /** When a maker's game was last listed, if that is known. */
     since: (g: Pick<GameSummary, 'slug' | 'ownerId'>) =>

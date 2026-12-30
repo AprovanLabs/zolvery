@@ -406,7 +406,11 @@ export default defineFeature({
           throw new HttpError(400, `Use ${REPORT_NOTE_MAX} characters or fewer`);
         limit(actor.id!);
         const r = await resolve(actor, o.target);
-        requireCan(actor, REPORT_ACTION[r.kind], { ownerId: r.player });
+        const about =
+          r.kind === 'game' && actor.guest
+            ? await gameFor(app, actor, r.game)
+            : { ownerId: r.player };
+        requireCan(actor, REPORT_ACTION[r.kind], about);
         // A block would show up in the reporter's list and reveal the author.
         if (o.block === true && r.kind === 'entry' && text((o.target as { entry?: unknown }).entry))
           throw new HttpError(
@@ -454,7 +458,7 @@ export default defineFeature({
         });
         return { ok: true };
       },
-      // Guests may report players. Each kind is checked once resolved.
+      // Guests may report players and private games. Each kind is checked once resolved.
       { allow: 'player.report', bodyBytes: 4096 },
     );
 

@@ -12,7 +12,7 @@ export const suppliesContent = (actor: Actor, game: GameDetail) =>
   takesContent(game.manifest) &&
   (game.ownerId === null ? can(actor, 'moderate') : can(actor, 'game.edit', game));
 
-const show = (c: Json) => {
+export const showContent = (c: Json) => {
   if (typeof c === 'string') {
     try {
       if (read(c) === c) return c;
@@ -50,11 +50,11 @@ function Editor({ game }: { game: GameDetail }) {
     setNote('');
     setError(null);
   };
-  const run = (work: () => Promise<unknown>, done: string) =>
+  const run = (work: () => Promise<unknown>, done: string | ((out: any) => string)) =>
     act(async () => {
       setNote('');
-      await work();
-      setNote(done);
+      const out = await work();
+      setNote(typeof done === 'string' ? done : done(out));
       list.retry();
     });
 
@@ -66,7 +66,10 @@ function Editor({ game }: { game: GameDetail }) {
             e.preventDefault();
             run(
               async () => api(`${path}/${day}`, { content: read(text) }, 'PUT'),
-              `Saved ${shortDay(day)}.`,
+              (d: DailyContent) =>
+                d.held
+                  ? `Sent ${shortDay(day)} for review. Players get it once it's approved.`
+                  : `Saved ${shortDay(day)}.`,
             );
           }}
         >
@@ -110,13 +113,14 @@ function Editor({ game }: { game: GameDetail }) {
               days.map((d) => (
                 <div className="board-day" key={d.day}>
                   <b>{shortDay(d.day)}</b>
-                  <span>{show(d.content)}</span>
+                  {d.held && <small className="tag">In review</small>}
+                  <span>{showContent(d.content)}</span>
                   <Button
                     kind="quiet"
                     aria-label={`Edit ${shortDay(d.day)}`}
                     onClick={() => {
                       setDay(d.day);
-                      setText(show(d.content));
+                      setText(showContent(d.content));
                       clear();
                     }}
                   >

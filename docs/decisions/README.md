@@ -41,3 +41,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0035](0035-generated-dailies.md)                 | Generated daily content for official games                            | accepted |
 | [0036](0036-guests-at-casual-tables.md)           | Guests at casual tables                                               | accepted |
 | [0037](0037-one-shot-games.md)                    | Shared pieces and a guide for one-shot games                          | accepted |
+| [0038](0038-private-games-and-review.md)          | Private games and review before listing                               | accepted |

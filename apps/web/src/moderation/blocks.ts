@@ -52,4 +52,5 @@ export function useBlocks() {
 /** The resource `can()` judges a target by. An AI suggestion belongs to whoever received it. */
 export const resourceOf = (about: About, viewer: string | null) => ({
   ownerId: about.target.kind === 'ai' ? viewer : (about.person?.id ?? null),
+  ...(about.shared ? { private: true as const, invited: true as const } : {}),
 });
