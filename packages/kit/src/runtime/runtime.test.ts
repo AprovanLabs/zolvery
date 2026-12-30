@@ -19,10 +19,7 @@ import {
   platformDay,
   rankBy,
   ranks,
-  remoteExecutor,
   sandboxRules,
-  serveExecutor,
-  superviseWorker,
   takesContent,
 } from './index';
 
@@ -412,89 +409,5 @@ describe('local host', () => {
     await expect(
       createLocalHost(rules, await rules.call('describe', {}), { ...config, seats }),
     ).rejects.toThrow(/device/);
-  });
-});
-
-it('carries calls across a port', async () => {
-  const handlers: ((m: any) => void)[] = [];
-  const end = (i: number) => ({
-    post: (m: any) => queueMicrotask(() => handlers[1 - i](m)),
-    listen: (h: (m: any) => void) => {
-      handlers[i] = h;
-    },
-  });
-  serveExecutor(end(0), {
-    run: (p, args) => {
-      if (p === 'bad') throw Object.assign(new Error('slow'), { kind: 'budget' });
-      return args[0];
-    },
-  });
-  const remote = remoteExecutor(end(1));
-  expect(await remote.run('ok', [5])).toBe(5);
-  await expect(remote.run('bad', [])).rejects.toMatchObject({ kind: 'budget' });
-});
-
-describe('supervised worker', () => {
-  /** Workers that echo their program, hang on 'hang', and never load when told. */
-  const setup = (loads = true) => {
-    const workers: { killed: boolean; fail: () => void }[] = [];
-    const exec = superviseWorker(
-      () => {
-        const handlers: ((m: any) => void)[] = [];
-        const end = (i: number) => ({
-          post: (m: any) => queueMicrotask(() => handlers[1 - i](m)),
-          listen: (h: (m: any) => void) => {
-            handlers[i] = h;
-          },
-        });
-        serveExecutor(
-          end(0),
-          loads
-            ? { run: (p) => (p === 'hang' ? new Promise(() => {}) : p) }
-            : new Promise(() => {}),
-        );
-        const remote = remoteExecutor(end(1));
-        const w = { killed: false, fail: () => remote.abort('failed') };
-        workers.push(w);
-        return {
-          ...remote,
-          kill() {
-            w.killed = true;
-          },
-        };
-      },
-      { killMs: 30, startMs: 60 },
-    );
-    return { exec, workers };
-  };
-
-  it('kills a stuck worker and carries on with another', async () => {
-    const { exec, workers } = setup();
-    const all = await Promise.allSettled(['a', 'hang', 'b'].map((p) => exec.run(p, [])));
-    expect(all).toMatchObject([
-      { value: 'a' },
-      { reason: { kind: 'engine', message: 'The rules took too long' } },
-      { value: 'b' },
-    ]);
-    expect(workers.map((w) => w.killed)).toEqual([true, false]);
-  });
-
-  it('replaces a worker that failed', async () => {
-    const { exec, workers } = setup();
-    const stuck = exec.run('hang', []);
-    workers[0].fail();
-    await expect(stuck).rejects.toThrow('failed');
-    expect(await exec.run('a', [])).toBe('a');
-    workers[1].fail();
-    await expect(exec.run('b', [])).rejects.toThrow('failed');
-    expect(await exec.run('c', [])).toBe('c');
-    expect(workers.map((w) => w.killed)).toEqual([true, true, false]);
-  });
-
-  it('gives up on a worker that never loads', async () => {
-    const { exec, workers } = setup(false);
-    await expect(exec.run('a', [])).rejects.toThrow('too long');
-    expect(workers[0].killed).toBe(true);
-    expect(exec.alive).toBe(false);
   });
 });

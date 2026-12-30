@@ -2,29 +2,30 @@
 
 Lasting decisions in MADR-lite form. To change course, add a new record that supersedes the old one.
 
-| ADR                                               | Title                                                           | Status   |
-| ------------------------------------------------- | --------------------------------------------------------------- | -------- |
-| [0001](0001-one-game-model.md)                    | One game model with executable rules                            | accepted |
-| [0002](0002-deterministic-sandbox.md)             | A generic deterministic sandbox for rules                       | accepted |
-| [0003](0003-isolated-frame.md)                    | Game views in an isolated, immutable frame                      | accepted |
-| [0004](0004-small-server.md)                      | One small Node server with SQLite                               | accepted |
-| [0005](0005-invite-only-makers.md)                | Invite-only makers and capped AI help                           | accepted |
-| [0006](0006-optional-daily-and-time-ties.md)      | Optional daily matches and time as a tiebreak                   | accepted |
-| [0007](0007-accounts.md)                          | A dedicated Cognito pool and server-held sessions               | accepted |
-| [0008](0008-shell-slots-and-embeds.md)            | Shell slots, modes, and embeds                                  | accepted |
-| [0009](0009-server-run-matches.md)                | Leaderboards come only from server-run matches                  | accepted |
-| [0010](0010-editor-and-publishing.md)             | Server-side compiling and immutable versions                    | accepted |
-| [0011](0011-offline-app-and-android.md)           | Offline app and an Android wrapper                              | accepted |
-| [0012](0012-online-tables.md)                     | Online tables over shared matches                               | accepted |
-| [0013](0013-container-hosting.md)                 | One hardened container behind a shared proxy                    | accepted |
-| [0014](0014-voting-rounds-and-entries.md)         | Voting rounds, examples, and structured entries                 | accepted |
-| [0015](0015-realtime-replays.md)                  | Real-time games verified by replay                              | accepted |
-| [0016](0016-ai-budget-and-moderation.md)          | Reserved AI spending and reversible moderation                  | accepted |
-| [0017](0017-per-client-limits.md)                 | Per-client limits and opaque rule failures                      | accepted |
-| [0018](0018-metered-builtins-and-abuse-limits.md) | Metered builtins, forfeits on blocking, and per-maker AI shares | accepted |
-| [0019](0019-replace-the-apex-directly.md)         | Replace the previous site on zolvery.com directly               | accepted |
-| [0020](0020-aprovan-operates-hosting.md)          | Aprovan operates hosting                                        | accepted |
-| [0021](0021-terms-before-sharing.md)              | Terms accepted before sharing                                   | accepted |
-| [0022](0022-deletions-that-finish.md)             | Deletions that finish after interruptions and restores          | accepted |
-| [0023](0023-shared-game-kit.md)                   | Shared cards, grids, and bot search                             | accepted |
-| [0024](0024-simultaneous-moves.md)                | Simultaneous moves on the server                                | accepted |
+| ADR                                               | Title                                                                 | Status   |
+| ------------------------------------------------- | --------------------------------------------------------------------- | -------- |
+| [0001](0001-one-game-model.md)                    | One game model with executable rules                                  | accepted |
+| [0002](0002-deterministic-sandbox.md)             | A generic deterministic sandbox for rules                             | accepted |
+| [0003](0003-isolated-frame.md)                    | Game views in an isolated, immutable frame                            | accepted |
+| [0004](0004-small-server.md)                      | One small Node server with SQLite                                     | accepted |
+| [0005](0005-invite-only-makers.md)                | Invite-only makers and capped AI help                                 | accepted |
+| [0006](0006-optional-daily-and-time-ties.md)      | Optional daily matches and time as a tiebreak                         | accepted |
+| [0007](0007-accounts.md)                          | A dedicated Cognito pool and server-held sessions                     | accepted |
+| [0008](0008-shell-slots-and-embeds.md)            | Shell slots, modes, and embeds                                        | accepted |
+| [0009](0009-server-run-matches.md)                | Leaderboards come only from server-run matches                        | accepted |
+| [0010](0010-editor-and-publishing.md)             | Server-side compiling and immutable versions                          | accepted |
+| [0011](0011-offline-app-and-android.md)           | Offline app and an Android wrapper                                    | accepted |
+| [0012](0012-online-tables.md)                     | Online tables over shared matches                                     | accepted |
+| [0013](0013-container-hosting.md)                 | One hardened container behind a shared proxy                          | accepted |
+| [0014](0014-voting-rounds-and-entries.md)         | Voting rounds, examples, and structured entries                       | accepted |
+| [0015](0015-realtime-replays.md)                  | Real-time games verified by replay                                    | accepted |
+| [0016](0016-ai-budget-and-moderation.md)          | Reserved AI spending and reversible moderation                        | accepted |
+| [0017](0017-per-client-limits.md)                 | Per-client limits and opaque rule failures                            | accepted |
+| [0018](0018-metered-builtins-and-abuse-limits.md) | Metered builtins, forfeits on blocking, and per-maker AI shares       | accepted |
+| [0019](0019-replace-the-apex-directly.md)         | Replace the previous site on zolvery.com directly                     | accepted |
+| [0020](0020-aprovan-operates-hosting.md)          | Aprovan operates hosting                                              | accepted |
+| [0021](0021-terms-before-sharing.md)              | Terms accepted before sharing                                         | accepted |
+| [0022](0022-deletions-that-finish.md)             | Deletions that finish after interruptions and restores                | accepted |
+| [0023](0023-shared-game-kit.md)                   | Shared cards, grids, and bot search                                   | accepted |
+| [0024](0024-simultaneous-moves.md)                | Simultaneous moves on the server                                      | accepted |
+| [0025](0025-shared-rules-sandbox.md)              | Shared packages as vendored tarballs, starting with the rules sandbox | accepted |

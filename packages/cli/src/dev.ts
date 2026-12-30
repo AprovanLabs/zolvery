@@ -28,6 +28,7 @@ import type { Executor } from 'zolvery/runtime';
 import { createApp, defineFeature } from '../../../apps/server/src/core/app';
 import { BUDGET, loadConfig } from '../../../apps/server/src/core/config';
 import { fileBody, HttpError, Reply } from '../../../apps/server/src/core/http';
+import { inProcess } from '../../../apps/server/src/core/queue';
 import routes from '../../../apps/server/src/core/routes';
 import { openStore } from '../../../apps/server/src/core/store';
 import { openPreviews } from '../../../apps/server/src/publish/catalog';
@@ -185,7 +186,7 @@ export async function startDev(dir: string, tools: Tools, port: number) {
       frame: previews.get,
       icon: async () => null,
     },
-    spawn: () => ({ run: async (p, a, l) => executor.run(p, a, l), abort() {}, kill() {} }),
+    spawn: () => inProcess(executor),
   });
   const close = async () => {
     await made.close();

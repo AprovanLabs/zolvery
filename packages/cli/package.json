@@ -5,7 +5,7 @@
   "type": "module",
   "description": "The zolvery command: develop, test, and push games from a local folder.",
   "dependencies": {
-    "@zolvery/sandbox": "workspace:*",
+    "@aprovan/rules-sandbox": "0.1.0",
     "esbuild": "^0.28.2",
     "zolvery": "workspace:*"
   }

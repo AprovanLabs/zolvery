@@ -1,16 +1,16 @@
 import { fileURLToPath } from 'node:url';
-import { createSandbox, type Sandbox } from '@zolvery/sandbox';
+import { createSandbox, type Executor } from '@aprovan/rules-sandbox';
 import { beforeAll, expect, it } from 'vitest';
 import { buildKit, type GameSource, type KitBuild, readGame } from '../compile';
 import { guessName, pathProblem, sourceProblem } from '../platform/editor';
 import { type LogLine, previewRules } from '../runtime/debug';
-import { ExecError } from '../runtime/remote';
+import { ExecError } from '../runtime/rules';
 import { play } from '../test';
 import { checkGame, decodeSource, encodeSource, previewGame, TEMPLATES, TEST_TICKS } from './index';
 
 let kit: KitBuild;
-let box: Sandbox;
-let slow: Sandbox;
+let box: Executor;
+let slow: Executor;
 beforeAll(async () => {
   kit = await buildKit(fileURLToPath(new URL('..', import.meta.url)));
   box = await createSandbox();

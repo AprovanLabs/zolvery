@@ -3,11 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Actor, can, GUEST } from 'zolvery/platform';
+import { ExecError } from 'zolvery/runtime';
 import { defineFeature, order } from './app';
 import { fakeIssuer } from './auth';
 import { BUDGET, loadConfig } from './config';
 import { fileBody, IMMUTABLE, Reply } from './http';
-import { createRulesQueue } from './queue';
+import { createRulesQueue, inProcess } from './queue';
 import { openBlobs, openStore } from './store';
 import { testServer } from './testing';
 
@@ -123,47 +124,33 @@ describe('store', () => {
 });
 
 describe('rules queue', () => {
-  const opts = { queue: 2, waitMs: 1000, killMs: 50, idleMs: 1000 };
+  const opts = { queue: 2, waitMs: 1000, timeoutMs: 50, idleMs: 1000 };
 
-  it('runs one job at a time and sheds load', async () => {
-    let active = 0;
-    let peak = 0;
+  it('applies its limits and reports failures as ExecError', async () => {
     const q = createRulesQueue(
-      () => ({
-        async run(p) {
-          peak = Math.max(peak, ++active);
-          await new Promise((r) => setTimeout(r, 5));
-          active--;
-          return p;
-        },
-        abort() {},
-        kill() {},
-      }),
+      () =>
+        inProcess({
+          run: (p) =>
+            p === 'hang'
+              ? new Promise(() => {})
+              : p === 'slow'
+                ? Promise.reject(new ExecError('budget', 'slow'))
+                : p,
+        }),
       opts,
     );
-    const all = await Promise.allSettled(['a', 'b', 'c', 'd'].map((p) => q.run(p, [])));
-    expect(peak).toBe(1);
-    expect(all.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled', 'fulfilled', 'rejected']);
-    q.close();
-  });
-
-  it('kills a stuck worker and starts another', async () => {
-    let spawned = 0;
-    const q = createRulesQueue(() => {
-      spawned++;
-      let stop = () => {};
-      return {
-        run: (p) =>
-          p === 'hang'
-            ? new Promise((_, no) => (stop = () => no(new Error('x'))))
-            : Promise.resolve(p),
-        abort: () => stop(),
-        kill() {},
-      };
-    }, opts);
-    await expect(q.run('hang', [])).rejects.toThrow();
     expect(await q.run('ok', [])).toBe('ok');
-    expect(spawned).toBe(2);
+    const slow = await q.run('slow', []).catch((e) => e);
+    expect(slow).toBeInstanceOf(ExecError);
+    expect(slow).toMatchObject({ kind: 'budget', message: 'slow' });
+    const all = await Promise.allSettled(['hang', 'a', 'b', 'c'].map((p) => q.run(p, [])));
+    expect(all).toMatchObject([
+      { reason: { kind: 'engine' } },
+      { value: 'a' },
+      { value: 'b' },
+      { reason: { kind: 'busy' } },
+    ]);
+    expect((all[3] as PromiseRejectedResult).reason).toBeInstanceOf(ExecError);
     q.close();
   });
 });

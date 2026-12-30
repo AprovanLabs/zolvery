@@ -19,6 +19,7 @@ export default defineConfig({
       'packages/**/*.test.{ts,tsx}',
       'games/**/*.test.{ts,tsx}',
       'deploy/**/*.test.ts',
+      'vendor/**/*.test.ts',
     ],
   },
 });

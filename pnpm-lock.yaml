@@ -4,10 +4,16 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@aprovan/rules-sandbox': file:vendor/aprovan-rules-sandbox-0.1.0.tgz
+
 importers:
 
   .:
     devDependencies:
+      '@aprovan/rules-sandbox':
+        specifier: file:vendor/aprovan-rules-sandbox-0.1.0.tgz
+        version: file:vendor/aprovan-rules-sandbox-0.1.0.tgz
       '@biomejs/biome':
         specifier: ^2.6.12
         version: 2.6.12
@@ -29,9 +35,6 @@ importers:
       '@zolvery/frame':
         specifier: workspace:*
         version: link:packages/frame
-      '@zolvery/sandbox':
-        specifier: workspace:*
-        version: link:packages/sandbox
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -56,15 +59,18 @@ importers:
 
   apps/server:
     dependencies:
-      '@zolvery/sandbox':
-        specifier: workspace:*
-        version: link:../../packages/sandbox
+      '@aprovan/rules-sandbox':
+        specifier: file:../../vendor/aprovan-rules-sandbox-0.1.0.tgz
+        version: file:vendor/aprovan-rules-sandbox-0.1.0.tgz
       zolvery:
         specifier: workspace:*
         version: link:../../packages/kit
 
   apps/web:
     dependencies:
+      '@aprovan/rules-sandbox':
+        specifier: file:../../vendor/aprovan-rules-sandbox-0.1.0.tgz
+        version: file:vendor/aprovan-rules-sandbox-0.1.0.tgz
       '@codemirror/autocomplete':
         specifier: ^6.20.4
         version: 6.20.4
@@ -101,9 +107,6 @@ importers:
       '@zolvery/frame':
         specifier: workspace:*
         version: link:../../packages/frame
-      '@zolvery/sandbox':
-        specifier: workspace:*
-        version: link:../../packages/sandbox
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -120,9 +123,9 @@ importers:
 
   packages/cli:
     dependencies:
-      '@zolvery/sandbox':
-        specifier: workspace:*
-        version: link:../sandbox
+      '@aprovan/rules-sandbox':
+        specifier: file:../../vendor/aprovan-rules-sandbox-0.1.0.tgz
+        version: file:vendor/aprovan-rules-sandbox-0.1.0.tgz
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -134,6 +137,9 @@ importers:
 
   packages/kit:
     dependencies:
+      '@aprovan/rules-sandbox':
+        specifier: file:../../vendor/aprovan-rules-sandbox-0.1.0.tgz
+        version: file:vendor/aprovan-rules-sandbox-0.1.0.tgz
       '@zolvery/frame':
         specifier: workspace:*
         version: link:../frame
@@ -147,13 +153,12 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
 
-  packages/sandbox:
-    dependencies:
-      quickjs-wasi:
-        specifier: 3.12.0
-        version: 3.12.0
-
 packages:
+
+  '@aprovan/rules-sandbox@file:vendor/aprovan-rules-sandbox-0.1.0.tgz':
+    resolution: {integrity: sha512-9HUasJwJ3wHNDtNg+fD0tIr28M7N2It/rVbM/VL0pF2QWyPmIkF0pGoMf12XVAX4dlr4O5j5YFXGPNnK0G8PuQ==, tarball: file:vendor/aprovan-rules-sandbox-0.1.0.tgz}
+    version: 0.1.0
+    engines: {node: '>=20.19.0'}
 
   '@biomejs/biome@2.6.12':
     resolution: {integrity: sha512-gOBoblH1yDwGDBlg0uk8lc+Gwynfcj38FzUljRRR+6bG8m+ehK+FjRf3NbrcwRR90v3/4lBs09/Whmfzx+viRA==}
@@ -896,6 +901,10 @@ packages:
     hasBin: true
 
 snapshots:
+
+  '@aprovan/rules-sandbox@file:vendor/aprovan-rules-sandbox-0.1.0.tgz':
+    dependencies:
+      quickjs-wasi: 3.12.0
 
   '@biomejs/biome@2.6.12':
     optionalDependencies:

@@ -1,81 +1,51 @@
 import {
-  ExecError,
-  type Executor,
-  type Rules,
-  sandboxRules,
-  superviseWorker,
+  createWorker,
+  isSandboxError,
+  SandboxError,
+  type SupervisedWorker,
   type WorkerHandle,
-} from 'zolvery/runtime';
+  type WorkerOptions,
+} from '@aprovan/rules-sandbox/host';
+import { ExecError, type Executor, type Rules, sandboxRules } from 'zolvery/runtime';
 import { BUDGET } from './config';
 
 export type { WorkerHandle };
 
-/** Runs rules one at a time behind a bounded queue. */
+/** Runs rules one at a time behind a bounded queue. Failures are `ExecError`s. */
 export interface RulesQueue extends Executor {
   run(program: string, args: readonly unknown[], limits?: { ticks?: number }): Promise<unknown>;
   rules(program: string): Rules;
-  stats(): { waiting: number; busy: boolean };
+  stats: SupervisedWorker['stats'];
   close(): void;
 }
 
-type Options = Pick<typeof BUDGET.rules, 'queue' | 'waitMs' | 'killMs' | 'idleMs'>;
+type Options = Pick<WorkerOptions, 'queue' | 'waitMs' | 'timeoutMs' | 'idleMs'>;
 
 export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.rules): RulesQueue {
-  interface Job {
-    program: string;
-    args: readonly unknown[];
-    limits?: { ticks?: number };
-    at: number;
-    ok: (v: unknown) => void;
-    no: (e: Error) => void;
-  }
-  const jobs: Job[] = [];
-  const worker = superviseWorker(spawn, { killMs: o.killMs });
-  let busy = false;
-  let closed = false;
-  let idle: NodeJS.Timeout | undefined;
-
-  const drop = () => worker.stop();
-
-  const next = async () => {
-    if (busy) return;
-    clearTimeout(idle);
-    const job = jobs.shift();
-    if (!job) {
-      if (worker.alive) idle = setTimeout(drop, o.idleMs).unref();
-      return;
-    }
-    if (Date.now() - job.at > o.waitMs) {
-      job.no(new ExecError('busy', 'The server is busy'));
-      return void next();
-    }
-    busy = true;
-    try {
-      job.ok(await worker.run(job.program, job.args, job.limits));
-    } catch (e) {
-      job.no(e as Error);
-    } finally {
-      busy = false;
-      void next();
-    }
-  };
-
-  const queue: RulesQueue = {
+  const { queue, waitMs, timeoutMs, idleMs } = o;
+  const worker = createWorker(spawn, { queue, waitMs, timeoutMs, idleMs });
+  const rules: RulesQueue = {
     run: (program, args, limits) =>
-      new Promise((ok, no) => {
-        if (closed || jobs.length >= o.queue)
-          return no(new ExecError('busy', 'The server is busy'));
-        jobs.push({ program, args, limits, at: Date.now(), ok, no });
-        void next();
+      worker.run(program, args, limits).catch((e) => {
+        throw isSandboxError(e) ? new ExecError(e.kind, e.message) : e;
       }),
-    rules: (program) => sandboxRules(queue, program),
-    stats: () => ({ waiting: jobs.length, busy }),
-    close() {
-      closed = true;
-      clearTimeout(idle);
-      for (const j of jobs.splice(0)) j.no(new ExecError('busy', 'The server is stopping'));
-      worker.stop('The server is stopping');
-    },
+    rules: (program) => sandboxRules(rules, program),
+    stats: worker.stats,
+    close: worker.close,
   };
-  return queue;
+  return rules;
 }
+
+/** Stands in for a worker with an executor in this thread, for tests and local development. */
+export const inProcess = (executor: Executor): WorkerHandle => ({
+  run: async (program, args, limits) => {
+    try {
+      return await executor.run(program, args, limits);
+    } catch (e) {
+      if (e instanceof ExecError) throw new SandboxError(e.kind as SandboxError['kind'], e.message);
+      throw e;
+    }
+  },
+  fold: () => Promise.reject(new Error('Rules run one call at a time')),
+  kill() {},
+});

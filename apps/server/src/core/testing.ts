@@ -8,6 +8,7 @@ import type { Executor } from 'zolvery/runtime';
 import { createApp, type Feature, type Overrides } from './app';
 import type { Catalog } from './catalog';
 import { loadConfig } from './config';
+import { inProcess } from './queue';
 import routes from './routes';
 import { DB_FILE, openStore } from './store';
 
@@ -36,8 +37,7 @@ export async function testServer(
     store: o.store ?? openStore(o.dataDir ? join(dir, DB_FILE) : ':memory:'),
     catalog: o.catalog ?? empty,
     limitClients: o.limitClients,
-    spawn:
-      o.spawn ?? (() => ({ run: async (p, a, l) => executor.run(p, a, l), abort() {}, kill() {} })),
+    spawn: o.spawn ?? (() => inProcess(executor)),
   });
   if (o.actor) made.app.identify = () => o.actor!;
   await new Promise<void>((r) => made.server.listen(0, '127.0.0.1', r));

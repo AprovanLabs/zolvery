@@ -10,6 +10,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "zolvery": "node dist/cli.mjs",
+    "vendor": "node scripts/vendor.mjs",
     "backup": "node dist/backup.mjs",
     "start": "MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs",
     "typecheck": "tsc -p tsconfig.json",
@@ -20,6 +21,7 @@
     "e2e": "playwright test"
   },
   "devDependencies": {
+    "@aprovan/rules-sandbox": "0.1.0",
     "@biomejs/biome": "^2.6.12",
     "@playwright/test": "^1.66.1",
     "@types/node": "24",
@@ -27,7 +29,6 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "@zolvery/frame": "workspace:*",
-    "@zolvery/sandbox": "workspace:*",
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -35,5 +36,10 @@
     "vite": "^8.4.6",
     "vitest": "^5.1.2",
     "zolvery": "workspace:*"
+  },
+  "pnpm": {
+    "overrides": {
+      "@aprovan/rules-sandbox": "file:vendor/aprovan-rules-sandbox-0.1.0.tgz"
+    }
   }
 }
