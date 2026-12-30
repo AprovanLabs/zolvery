@@ -251,16 +251,27 @@ export function Roster({
         const on = Array.isArray(picked) ? picked.includes(i) : picked === i;
         const body = (
           <>
-            <span className="z-roster-face" aria-hidden="true">
-              <Token seat={i} color={r.color ?? (r.out ? 'light' : undefined)}>
-                {r.art != null ? art(r.art) : initial(name)}
-              </Token>
+            <span className="z-roster-face">
+              <span aria-hidden="true">
+                <Token seat={i} color={r.color ?? (r.out ? 'light' : undefined)}>
+                  {r.art != null ? art(r.art) : initial(name)}
+                </Token>
+              </span>
+              {r.vote != null && (
+                <span
+                  className="z-roster-vote"
+                  role="img"
+                  aria-label={r.vote ? 'voted yes' : 'voted no'}
+                >
+                  <Mark yes={r.vote} />
+                </span>
+              )}
             </span>
             <span className="z-roster-who">
               <b>
                 {realNames ? name : table.name(i)}
                 {r.done && (
-                  <span className="z-roster-done" role="img" aria-label={r.done}>
+                  <span className="z-roster-done" role="img" aria-label={` ${r.done}`}>
                     ✓
                   </span>
                 )}
@@ -273,15 +284,6 @@ export function Roster({
               <span className="z-roster-heat" title="Players who suspect them">
                 {r.heat}
                 <span className="z-hidden"> suspecting</span>
-              </span>
-            )}
-            {r.vote != null && (
-              <span
-                className="z-roster-vote"
-                role="img"
-                aria-label={r.vote ? 'voted yes' : 'voted no'}
-              >
-                <Mark yes={r.vote} />
               </span>
             )}
             {r.won && <span className="z-roster-won">Won</span>}
@@ -603,7 +605,7 @@ export function VoteHistory({
       ) : (
         <>
           <div className="z-history-scroll">
-            <table ref={ref}>
+            <table ref={ref} style={{ maxWidth: 110 + shown.length * 84 }}>
               <thead>
                 <tr>
                   <td />

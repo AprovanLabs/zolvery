@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Sourcomb</title>
+  <path d="M128 16l97 56v112l-97 56-97-56V72z" fill="#f5cf6b"/>
+  <path d="M128 16l97 56v112l-97 56z" fill="#111"/>
+  <path d="M128 70c26 34 44 56 44 82a44 44 0 0 1-88 0c0-26 18-48 44-82z"/>
+  <path d="M112 142l32 32M144 142l-32 32" stroke-width="14"/>
+</svg>
