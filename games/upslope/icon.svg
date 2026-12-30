@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Upslope</title>
+  <rect x="24" y="164" width="60" height="64" rx="10"/>
+  <rect x="98" y="118" width="60" height="110" rx="10"/>
+  <rect x="172" y="66" width="60" height="162" rx="10" fill="#5fcf95"/>
+  <path d="M36 118L128 40M88 38h42v42" fill="none"/>
+</svg>

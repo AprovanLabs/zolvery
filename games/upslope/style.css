@@ -1,0 +1,214 @@
+.upslope {
+  gap: 14px;
+}
+.u-climb {
+  width: 100%;
+  padding: 8px 10px 10px;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: var(--z-radius);
+}
+.u-climb[data-now] {
+  border-color: var(--z-ink);
+}
+.u-climb header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 13.5px;
+}
+.u-climb header b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-climb header span {
+  color: var(--z-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.u-climb[data-now] header span {
+  color: var(--z-ink);
+}
+.u-climb ol {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  align-items: end;
+  gap: 4px;
+  height: 64px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.u-climb li {
+  display: flex;
+  justify-content: center;
+  height: calc(18px + var(--h) * 4.6px);
+  border: var(--z-line-thin) dashed var(--z-muted);
+  border-radius: 6px 6px 3px 3px;
+  background: var(--z-paper);
+  color: var(--z-muted);
+  font: 800 13px / 16px var(--z-display);
+}
+.u-climb li[aria-hidden] {
+  height: 4px;
+  border: 0;
+  background: var(--z-rule);
+}
+.u-climb li[data-up] {
+  border-style: solid;
+  border-color: var(--z-ink);
+  background: var(--seat);
+  color: var(--z-ink);
+}
+.u-climb li[data-now] {
+  outline: var(--z-line-thin) solid var(--z-ink);
+  outline-offset: 1.5px;
+  animation: u-rise calc(var(--z-speed) * 2) ease-out;
+  transform-origin: bottom;
+}
+
+.u-stacks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(6px, 2vw, 12px);
+  width: 100%;
+  min-height: 206px;
+  padding-top: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.u-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--z-radius);
+  background: none;
+  color: var(--z-ink);
+  cursor: default;
+}
+.u-stack b {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 76px;
+  margin-bottom: 8px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  font: 800 28px / 1 var(--z-display);
+  transition:
+    transform var(--z-speed),
+    box-shadow var(--z-speed),
+    background var(--z-speed);
+}
+.u-stack small {
+  font: 700 12.5px / 1 var(--z-body);
+  color: var(--z-muted);
+  white-space: nowrap;
+}
+.u-stack b[data-up] {
+  background: var(--z-good);
+}
+.u-stack b[data-up] small {
+  color: var(--z-ink);
+}
+.u-stack[data-live] {
+  cursor: pointer;
+}
+.u-stack[data-live] b {
+  box-shadow: 0 var(--z-lift) 0 var(--z-ink);
+}
+.u-stack[data-live]:active b {
+  transform: translateY(var(--z-lift));
+  box-shadow: 0 0 0 var(--z-ink);
+}
+@media (hover: hover) {
+  .u-stack[data-live]:hover b {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 0 var(--z-ink);
+  }
+}
+.u-stack:not([data-live]) b {
+  border-width: var(--z-line-thin);
+}
+.u-stack[data-last]::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 30%;
+  right: 30%;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--seat);
+}
+.u-stack span {
+  margin: 0 7px;
+  border: var(--z-line-thin) solid var(--z-faint);
+  border-top: 0;
+  background: var(--z-soft);
+  font: 700 17px / 32px var(--z-display);
+  text-align: center;
+}
+.u-stack b + span {
+  border-top: var(--z-line-thin) solid var(--z-faint);
+  border-radius: 6px 6px 0 0;
+}
+.u-stack span:last-child {
+  border-bottom-right-radius: 8px;
+  border-bottom-left-radius: 8px;
+}
+.u-stack i {
+  height: 76px;
+  border: var(--z-line-thin) dashed var(--z-rule);
+  border-radius: var(--z-radius);
+}
+.u-hint {
+  min-height: 40px;
+}
+
+@keyframes u-rise {
+  from {
+    transform: scaleY(0.3);
+  }
+}
+
+@media (max-width: 420px) {
+  .upslope {
+    gap: 10px;
+    padding-inline: 6px;
+  }
+  .u-climb {
+    padding: 6px 8px 8px;
+  }
+  .u-climb ol {
+    gap: 3px;
+  }
+  .u-stack b {
+    height: 68px;
+    font-size: 24px;
+  }
+  .u-stack small {
+    font-size: 11.5px;
+  }
+  .u-stack span {
+    margin: 0 4px;
+    line-height: 28px;
+  }
+  .u-stack i {
+    height: 68px;
+  }
+  .u-stacks {
+    min-height: 180px;
+  }
+}
