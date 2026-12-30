@@ -269,3 +269,37 @@ test('keeps mode tabs still while a game loads @phone', async ({ page, browser }
   await expect(button(p, 'Open a table')).toBeVisible();
   expect((await tab.boundingBox())!.y).toBe(before.y);
 });
+
+test('offers an online-only game only at tables', async ({ page }) => {
+  const slug = await s.custom(`
+import { Board, Button, defineGame, Seats } from 'zolvery';
+export const game = defineGame({
+  name: 'Only Together',
+  seats: 3,
+  onlineOnly: true,
+  setup: () => ({ turn: 0, n: 0 }),
+  turn: (s) => s.turn,
+  moves: { go(s) { s.n++; s.turn = (s.turn + 1) % 3; } },
+  end: (s) => (s.n >= 6 ? { winners: [2] } : null),
+  bot: () => ['go'],
+});
+export default function View({ state, move, myTurn }) {
+  return <Board><Seats /><p>Moved {state.n}</p>
+    <Button disabled={!myTurn} onClick={() => move('go')}>Go</Button></Board>;
+}`);
+  await page.context().addCookies([await s.cookie('Solo')]);
+  await page.goto(`${s.url}/embed/${slug}`);
+  await expect(page.getByText('This game is played online')).toBeVisible();
+  await page.goto(`${s.url}/play/${slug}?mode=local`);
+  await expect(button(page, 'Open a table')).toBeVisible();
+  await expect(page.locator('.game-frame')).toHaveCount(0);
+
+  const post = async (path: string, data: object = {}) =>
+    (await page.request.post(`${s.url}/api${path}`, { data })).json();
+  const { id } = await post('/tables', { game: slug, direct: false });
+  await post(`/tables/${id}/setup`, { bots: { strength: 'easy', seats: 3 } });
+  await post(`/tables/${id}/start`);
+  await page.goto(`${s.url}/table/${id}`);
+  await game(page).getByRole('button', { name: 'Go' }).click();
+  await expect(game(page).getByText('Moved 3')).toBeVisible();
+});

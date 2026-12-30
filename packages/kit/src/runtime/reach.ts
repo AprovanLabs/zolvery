@@ -65,11 +65,15 @@ export function reach(m: Manifest, defs: Record<string, BoardDef> = {}): Manifes
 
   const boards = m.boards.map((b) => {
     const when = defs[b.id]?.when;
-    if (typeof when !== 'function') return b;
-    const only = kinds.filter((k) =>
-      shapes(m, k).some((s) => admits(when, s, true) || admits(when, s, false)),
+    // Boards of an online-only game say so, as those limited by `when` do.
+    const marked = (only: MatchKind[]) =>
+      only.length === kinds.length && !m.onlineOnly ? b : { ...b, only };
+    if (typeof when !== 'function') return marked(kinds);
+    return marked(
+      kinds.filter((k) =>
+        shapes(m, k).some((s) => admits(when, s, true) || admits(when, s, false)),
+      ),
     );
-    return only.length === kinds.length ? b : { ...b, only };
   });
   return normalizeManifest({ ...m, boards });
 }

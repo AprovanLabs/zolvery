@@ -105,6 +105,15 @@ export function normalizeManifest(m: any): Manifest {
   const optional = m.daily?.optional === true;
   check(!optional || min === 1, 'A game with an optional daily match needs to allow one seat');
 
+  check(
+    m.onlineOnly === undefined || typeof m.onlineOnly === 'boolean',
+    'onlineOnly must be true or false',
+  );
+  if (m.onlineOnly) {
+    check(min >= 2 && !m.daily, 'An online-only game needs two or more seats and no daily match');
+    check(m.shared !== true, 'An online-only game cannot share one device');
+  }
+
   check(Array.isArray(m.moves) && m.moves.length <= LIMITS.moves, 'Invalid moves');
   check(m.moves.every(isId), 'Move names must be short identifiers');
 
@@ -114,6 +123,7 @@ export function normalizeManifest(m: any): Manifest {
     description,
     seats: { min, max },
     shared: m.shared === true,
+    ...(m.onlineOnly ? { onlineOnly: true as const } : {}),
     settings,
     daily: m.daily
       ? {
@@ -149,7 +159,8 @@ export function isDaily(m: Manifest, config: Pick<MatchConfig, 'seats' | 'daily'
 }
 
 /** The kinds of ranked match a game has. */
-export function matchKinds({ daily, seats, hasBot, realtime }: Manifest): MatchKind[] {
+export function matchKinds({ daily, seats, hasBot, realtime, onlineOnly }: Manifest): MatchKind[] {
+  if (onlineOnly) return ['online'];
   const kinds: MatchKind[] = daily ? ['daily'] : [];
   if (daily && !daily.optional) return kinds;
   if (seats.min === 1 || hasBot) kinds.push('solo');

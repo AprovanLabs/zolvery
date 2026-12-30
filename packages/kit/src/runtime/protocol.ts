@@ -65,6 +65,8 @@ export interface Manifest {
   description: string;
   seats: { min: number; max: number };
   shared: boolean;
+  /** Present when the game is played only at online tables. */
+  onlineOnly?: true;
   settings: Record<string, Setting>;
   /**
    * With `optional`, hosts may also start ordinary matches. See `isDaily`.

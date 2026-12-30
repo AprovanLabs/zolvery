@@ -49,6 +49,7 @@ describe('setup', () => {
     expect(block({})).toBeUndefined();
     expect(block({ shared: false, hasBot: false })).toMatch(/other players/);
     expect(block({ daily: { attempts: 1 } })).toBe('Sign in to play');
+    expect(block({ shared: false, onlineOnly: true })).toMatch(/played online/);
   });
 });
 

@@ -63,6 +63,16 @@ const see = async (who: string | null, t: Table): Promise<Table> =>
 const go = (who: string, t: Table) =>
   a.as(who)(`/matches/${t.match!.id}/moves`, { move: ['go'], seq: t.match!.observation.seq });
 
+it('plays an online-only game at tables, with bots, and nowhere else', async () => {
+  await a.publish('only', defineGame({ ...race, onlineOnly: true } as any));
+  const ann = a.as('ann');
+  expect((await ann('/matches', { game: 'only' })).status).toBe(400);
+  const t = (await ann('/tables', { game: 'only', direct: false })).body as Table;
+  await act('ann', t, 'setup', { bots: { strength: 'easy', seats: 3 } });
+  const on = (await act('ann', t, 'start')).body as Table;
+  expect(on.match!.observation.seats.map((s) => s.bot)).toEqual([false, true, true]);
+});
+
 async function started(game = 'duel') {
   const t = await open('ann', game);
   return (await act('bob', t, 'join')).body as Table;

@@ -79,7 +79,7 @@ export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
 
 Only `name`, `setup`, `moves`, and the view are required. [`packages/kit/src/api.ts`](packages/kit/src/api.ts) documents every option, including settings, hidden information, daily content (declare `content: 'authored'` when the author supplies it), voting boards, and real-time play.
 
-Turn-based games for two or more players get [online tables](apps/server/src/tables/README.md), where casual games can include bots and run directly between players' devices or on the server, and ranked games count on leaderboards. Set `forfeits: true` on a board that should count matches a player gave up. The rules panel explains this for every game, so `rules.md` needn't. In a board's `when`, check `daily`, `humans`, and `seats` first, so ranked play is offered only where the board can be reached.
+Turn-based games for two or more players get [online tables](apps/server/src/tables/README.md), where casual games can include bots and run directly between players' devices or on the server, and ranked games count on leaderboards. Set `onlineOnly: true` to offer a game only at those tables. Set `forfeits: true` on a board that should count matches a player gave up. The rules panel explains this for every game, so `rules.md` needn't. In a board's `when`, check `daily`, `humans`, and `seats` first, so ranked play is offered only where the board can be reached.
 
 Rules are synchronous and deterministic. Change `state` in place or return a new one, check every argument, and take all chance from `ctx.random`. `Date`, promises, and `Math.random` are unavailable. Import data from `.json` or `.txt` files in the game's folder.
 
