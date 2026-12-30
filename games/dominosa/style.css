@@ -1,0 +1,195 @@
+.z-cells.d-grid[data-look] {
+  padding: 6px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-tint);
+  box-shadow: var(--z-shadow-lg);
+  margin-bottom: 5px;
+}
+.d-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--z-ink);
+  pointer-events: none;
+}
+.d-face .d-none {
+  fill: none;
+  stroke: var(--z-faint);
+  stroke-width: 1.6;
+}
+
+.d-grid .z-cell.d-cell {
+  --d-in: max(2px, calc(var(--z-c) * 0.05));
+  --d-r: calc(var(--z-c) * 0.2);
+  --d-w: clamp(1.5px, calc(var(--z-c) * 0.04), 2.5px);
+  --d-fill: var(--z-paper);
+  --d-edge: var(--z-ink);
+  border: 0;
+  border-radius: var(--d-r);
+  background: none;
+  cursor: pointer;
+}
+.d-over .z-cell.d-cell {
+  cursor: default;
+}
+.d-cell .d-face {
+  position: relative;
+  width: 86%;
+  height: 86%;
+}
+.d-cell::before {
+  content: "";
+  position: absolute;
+  inset: var(--d-in);
+  border: var(--d-w) solid var(--d-edge);
+  border-radius: var(--d-r);
+  background: var(--d-fill);
+  pointer-events: none;
+  transition: background var(--z-speed);
+}
+.d-grid .z-cell.d-free {
+  --d-edge: transparent;
+  --d-fill: rgb(255 255 255 / 0.6);
+}
+.d-grid .d-free .d-face {
+  fill: #3a3a40;
+}
+@media (hover: hover) {
+  .z-board .d-grid button.z-cell.d-cell:hover:not([aria-disabled], [data-selected], [data-tone]) {
+    background: none;
+  }
+  .d-grid button.z-cell.d-free:hover {
+    --d-fill: var(--z-paper);
+    --d-edge: var(--z-deep);
+  }
+}
+.d-grid .z-cell.d-cell[data-selected],
+.d-grid .z-cell.d-cell[data-tone="hold"] {
+  --d-fill: var(--z-hold);
+  --d-edge: var(--z-ink);
+  background: none;
+}
+.d-grid .z-cell.d-near {
+  --d-fill: var(--z-paper);
+  --d-edge: var(--z-deep);
+}
+.d-grid .d-near::before {
+  border-style: dashed;
+}
+.d-grid .z-cell.d-cell.d-bad {
+  --d-fill: var(--z-bad);
+  --d-edge: var(--z-ink);
+}
+.d-grid .z-cell.d-cell.d-aim {
+  --d-fill: var(--z-accent);
+}
+.d-grid .d-dim {
+  opacity: 0.35;
+}
+.d-grid .d-cell:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Each half reaches over the seam to meet its partner. */
+.d-right::before {
+  right: -1px;
+  border-right: 0;
+  border-radius: var(--d-r) 0 0 var(--d-r);
+}
+.d-left::before {
+  left: -1px;
+  border-left: 0;
+  border-radius: 0 var(--d-r) var(--d-r) 0;
+}
+.d-down::before {
+  bottom: -1px;
+  border-bottom: 0;
+  border-radius: var(--d-r) var(--d-r) 0 0;
+}
+.d-up::before {
+  top: -1px;
+  border-top: 0;
+  border-radius: 0 0 var(--d-r) var(--d-r);
+}
+.d-right::after,
+.d-down::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  border-radius: 2px;
+  background: var(--z-ink);
+  opacity: 0.35;
+  pointer-events: none;
+}
+.d-right::after {
+  top: 22%;
+  right: -1px;
+  bottom: 22%;
+  width: 2px;
+}
+.d-down::after {
+  right: 22%;
+  bottom: -1px;
+  left: 22%;
+  height: 2px;
+}
+
+.d-up .d-face,
+.d-down .d-face {
+  rotate: 90deg;
+}
+
+.d-set {
+  --d-half: 24px;
+  --d-gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--d-gap);
+  /* Room for `--d-per` dominoes in a row. */
+  max-width: min(100%, calc(var(--d-per) * (var(--d-half) * 2 + 7px + var(--d-gap))));
+  min-width: 0;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+.d-set button {
+  display: flex;
+  padding: 1px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 7px;
+  background: var(--z-paper);
+  cursor: pointer;
+  transition:
+    opacity var(--z-speed),
+    background var(--z-speed);
+}
+.d-set .d-face {
+  width: var(--d-half);
+  height: var(--d-half);
+}
+.d-set[data-many] {
+  --d-half: 20px;
+  --d-gap: 4px;
+}
+.d-set .d-face + .d-face {
+  border-left: 1px solid var(--z-faint);
+}
+.d-set button[data-used="once"] {
+  border-color: var(--z-used);
+  background: var(--z-rule);
+}
+.d-set button[data-used="once"] .d-face {
+  opacity: 0.3;
+}
+.d-set button[data-used="twice"] {
+  background: var(--z-bad);
+}
+.d-set button[aria-pressed="true"] {
+  border-color: var(--z-ink);
+  background: var(--z-hold);
+}
+.d-set button[aria-pressed="true"] .d-face {
+  opacity: 1;
+}
