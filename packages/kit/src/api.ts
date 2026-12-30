@@ -52,7 +52,9 @@ export interface Context<C = any> {
   settings: Settings;
   /** Platform day the match started on, `YYYY-MM-DD`. */
   day: string;
-  /** Today's content for daily games, otherwise null. */
+  /** Whether this is the day's shared match. */
+  daily: boolean;
+  /** Today's content in a daily match, otherwise null. */
   content: C;
 }
 
@@ -83,6 +85,12 @@ export interface Daily<C = any> {
   content?: (ctx: { day: string; random: Random }) => C;
   /** Ranked attempts per player per day. Defaults to 1. */
   attempts?: number;
+  /**
+   * Offers the daily match beside ordinary play. The daily match then has one
+   * seat, and other matches use their own seed and have no limit. Check
+   * `daily` in a board's `when` to count only one kind.
+   */
+  optional?: boolean;
 }
 
 // Leaderboards
@@ -110,8 +118,11 @@ interface BoardBase<S, C> {
 export interface ScoreBoard<S = any, C = any> extends BoardBase<S, C> {
   /** A number for this seat, null to skip it, or `time` for the server-measured duration. */
   score: ((state: S, finish: Finish<C>) => number | null) | 'time';
-  /** Breaks ties. Higher is better unless `order` is `asc`. */
-  tiebreak?: (state: S, finish: Finish<C>) => number;
+  /**
+   * Breaks ties. Higher is better unless `order` is `asc`. `time` puts the
+   * faster match first, by the server-measured duration.
+   */
+  tiebreak?: ((state: S, finish: Finish<C>) => number) | 'time';
   /** Defaults to `asc` for `time` and `desc` otherwise. */
   order?: 'asc' | 'desc';
   /** How one player's results combine. Defaults to `best`. */
@@ -225,6 +236,8 @@ export interface Observation<V = any> {
   result: Result | null;
   settings: Settings;
   day: string;
+  /** True in the day's shared match. */
+  daily?: boolean;
   /** Number of accepted moves. */
   seq: number;
 }

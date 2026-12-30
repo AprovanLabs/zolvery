@@ -1,6 +1,13 @@
 import type { Setting } from '../api';
 import { check, checkPeriod, checkSetting, isId, isInt, isObject, isText, oneOf } from './check';
-import { LIMITS, type Manifest, type ManifestBoard, RUNTIME_VERSION } from './protocol';
+import {
+  type BoardEntry,
+  LIMITS,
+  type Manifest,
+  type ManifestBoard,
+  type MatchConfig,
+  RUNTIME_VERSION,
+} from './protocol';
 
 const int = (v: unknown, fallback: number, max: number, what: string): number => {
   if (v === undefined) return fallback;
@@ -33,6 +40,7 @@ function board(b: any): ManifestBoard {
   }
   check(b.kind === 'score', `Unknown board kind in ${b.id}`);
   const source = oneOf(b.source, ['score', 'time'] as const, 'score', 'source');
+  check(b.tiebreak === undefined || b.tiebreak === 'time', `Invalid tiebreak in ${b.id}`);
   return {
     ...base,
     ranking,
@@ -46,6 +54,7 @@ function board(b: any): ManifestBoard {
       source === 'time' ? 'duration' : 'number',
       'format',
     ),
+    ...(b.tiebreak ? { tiebreak: 'time' as const } : {}),
   };
 }
 
@@ -70,6 +79,8 @@ export function normalizeManifest(m: any): Manifest {
   const boards: ManifestBoard[] = (Array.isArray(m.boards) ? m.boards : []).map(board);
   check(boards.length <= LIMITS.boards, 'Too many boards');
   check(new Set(boards.map((b) => b.id)).size === boards.length, 'Board ids must be unique');
+  const optional = m.daily?.optional === true;
+  check(!optional || min === 1, 'A game with an optional daily match needs to allow one seat');
 
   check(Array.isArray(m.moves) && m.moves.length <= LIMITS.moves, 'Invalid moves');
   check(m.moves.every(isId), 'Move names must be short identifiers');
@@ -85,6 +96,7 @@ export function normalizeManifest(m: any): Manifest {
       ? {
           attempts: int(m.daily.attempts, 1, 100, 'attempts'),
           generated: m.daily.generated === true,
+          ...(optional ? { optional: true as const } : {}),
         }
       : null,
     boards,
@@ -98,4 +110,32 @@ export function normalizeManifest(m: any): Manifest {
     hasBot: m.hasBot === true,
     hasView: m.hasView === true,
   };
+}
+
+/**
+ * Whether a match started with `config` is the day's shared match. Hosts use
+ * the day's seed and enforce `attempts` only when this is true. An optional
+ * daily match is the default for one seat.
+ */
+export function isDaily(m: Manifest, config: Pick<MatchConfig, 'seats' | 'daily'>): boolean {
+  if (!m.daily?.optional) return !!m.daily;
+  const solo = config.seats.length === 1;
+  check(solo || config.daily !== true, 'The daily match has one seat');
+  return config.daily ?? solo;
+}
+
+/**
+ * The numbers a scored entry ranks by, with server-measured time filled in.
+ * Both follow `board.order`.
+ */
+export function rankBy(
+  board: ManifestBoard,
+  entry: Exclude<BoardEntry, { kind: 'votes' }>,
+  durationMs: number,
+): { value: number; tiebreak: number } {
+  const value = entry.kind === 'time' ? durationMs : entry.value;
+  if (board.kind !== 'score' || board.tiebreak !== 'time') {
+    return { value, tiebreak: entry.tiebreak };
+  }
+  return { value, tiebreak: board.order === 'asc' ? durationMs : -durationMs };
 }

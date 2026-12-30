@@ -38,6 +38,8 @@ export type ManifestBoard =
       order: 'asc' | 'desc';
       keep: Keep;
       format: 'number' | 'duration';
+      /** Present when the faster match wins ties. See `rankBy`. */
+      tiebreak?: 'time';
     })
   | (ManifestBoardBase & {
       kind: 'votes';
@@ -52,7 +54,8 @@ export interface Manifest {
   seats: { min: number; max: number };
   shared: boolean;
   settings: Record<string, Setting>;
-  daily: { attempts: number; generated: boolean } | null;
+  /** With `optional`, hosts may also start ordinary matches. See `isDaily`. */
+  daily: { attempts: number; generated: boolean; optional?: true } | null;
   boards: ManifestBoard[];
   realtime: { rate: number; maxSteps: number } | null;
   moves: string[];
@@ -70,6 +73,8 @@ export interface MatchConfig {
   day: string;
   seats: MatchSeat[];
   settings?: Settings;
+  /** Chooses between the daily match and an ordinary one when `daily` is optional. */
+  daily?: boolean;
   /** Author-supplied daily content. Overrides `daily.content`. */
   content?: Json;
 }
@@ -81,6 +86,8 @@ export interface Match {
   day: string;
   seats: MatchSeat[];
   settings: Settings;
+  /** True in the day's shared match. Hosts that enforce limits should rely on `isDaily`. */
+  daily?: boolean;
   content: Json;
   state: Json;
   turn: Seat[];

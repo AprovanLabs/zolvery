@@ -20,7 +20,7 @@ import {
   own,
   resolveSettings,
 } from './check';
-import { normalizeManifest } from './manifest';
+import { isDaily, normalizeManifest } from './manifest';
 import {
   type BoardEntry,
   type Guest,
@@ -56,7 +56,11 @@ function describe(game: Game): Manifest {
     seats: { min, max },
     shared: game.shared ?? !game.view,
     settings: game.settings,
-    daily: game.daily && { attempts: game.daily.attempts, generated: isFn(game.daily.content) },
+    daily: game.daily && {
+      attempts: game.daily.attempts,
+      generated: isFn(game.daily.content),
+      optional: game.daily.optional,
+    },
     realtime: game.realtime && { rate: game.realtime.rate, maxSteps: game.realtime.maxSteps },
     boards: Object.entries(game.boards ?? {}).map(([id, b]: [string, BoardDef]) => {
       check(isObject(b), `Board ${id} must be an object`);
@@ -67,7 +71,12 @@ function describe(game: Game): Manifest {
       check(b.score === 'time' || isFn(b.score), `Board ${id} needs score() or votes`);
       const { title, period, order, keep, format, ranking } = b;
       const source = b.score === 'time' ? 'time' : 'score';
-      return { id, title, period, kind: 'score', source, order, keep, format, ranking };
+      check(
+        b.tiebreak === undefined || b.tiebreak === 'time' || isFn(b.tiebreak),
+        `The tiebreak of ${id} must be a function or time`,
+      );
+      const tiebreak = b.tiebreak === 'time' ? 'time' : undefined;
+      return { id, title, period, kind: 'score', source, order, keep, format, ranking, tiebreak };
     }),
     moves: Object.keys(game.moves),
     hasBot: isFn(game.bot),
@@ -92,6 +101,7 @@ export function createGuest(game: Game): Guest {
     seats: m.seats.length,
     settings: m.settings,
     day: m.day,
+    daily: m.daily ?? (!!info().daily && !info().daily?.optional),
     content: m.content,
   });
 
@@ -113,13 +123,14 @@ export function createGuest(game: Game): Guest {
     describe: info,
 
     start(config: MatchConfig) {
-      const { seats, settings, daily } = info();
+      const { seats, settings } = info();
       check(isSeed(config.seed), 'Invalid seed');
       check(isDay(config.day), 'Invalid day');
       check(
         Array.isArray(config.seats) && isInt(config.seats.length, seats.min, seats.max),
         `This game needs ${seats.min === seats.max ? seats.min : `${seats.min} to ${seats.max}`} seats`,
       );
+      const daily = isDaily(info(), config);
       let content: Json = null;
       if (daily) {
         if (config.content !== undefined) content = copy(config.content, 'Content');
@@ -139,6 +150,7 @@ export function createGuest(game: Game): Guest {
           return { name: s.name, bot };
         }),
         settings: resolveSettings(settings, config.settings),
+        daily,
         content,
         state: null,
         turn: [],
@@ -223,7 +235,8 @@ export function createGuest(game: Game): Guest {
               out.push({ ...at, kind: 'votes', entry: copy(entry, 'The entry', LIMITS.moveBytes) });
             return;
           }
-          const tiebreak = def.tiebreak ? def.tiebreak(match.state, finish) : 0;
+          const tiebreak =
+            typeof def.tiebreak === 'function' ? def.tiebreak(match.state, finish) : 0;
           check(isNum(tiebreak), `The tiebreak of ${b.id} is not a number`);
           if (def.score === 'time') {
             out.push({ ...at, kind: 'time', tiebreak });

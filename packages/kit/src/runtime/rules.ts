@@ -61,6 +61,7 @@ const guards: { [K in Operation]: Guard<K> } = {
       day: c.day,
       seats: c.seats.map((s) => ({ name: s.name, bot: s.bot ?? null })),
       settings: copy(out.settings, 'Settings'),
+      daily: out.daily === true,
       content: copy(out.content ?? null, 'Content'),
       state: null,
       turn: [],
