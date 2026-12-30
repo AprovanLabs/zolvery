@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Target Number</title>
+  <circle cx="128" cy="128" r="104" fill="#ff9a62"/>
+  <circle cx="128" cy="128" r="64"/>
+  <path d="M128 94v68M94 128h68" fill="none" stroke-width="20"/>
+</svg>

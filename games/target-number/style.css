@@ -1,0 +1,44 @@
+.n-goal .z-stat[data-big] > b {
+  color: var(--z-deep);
+  font-size: 72px;
+}
+.target .n-long {
+  font-size: 0.72em;
+}
+.n-ops .z-tile > b {
+  display: grid;
+}
+.n-ops svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+.n-work {
+  display: grid;
+  width: 100%;
+  max-width: 300px;
+}
+.n-work li {
+  height: 32px;
+  border-bottom: 1.5px dashed var(--z-rule);
+  font: 700 20px / 32px var(--z-display);
+  text-align: center;
+}
+.n-work li[data-open] {
+  color: var(--z-muted);
+}
+.n-sum {
+  font: var(--z-font-number);
+}
+@media (max-height: 640px) {
+  .n-goal .z-stat[data-big] > b {
+    font-size: 52px;
+  }
+  .n-work li {
+    height: 26px;
+    line-height: 26px;
+  }
+}
