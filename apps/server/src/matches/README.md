@@ -18,11 +18,13 @@ Deleting an account removes its matches, attempts, results, and votes.
 Types are in `packages/kit/src/platform/matches.ts` and `boards.ts`.
 
 - `POST /api/matches`, `GET /api/matches/:id`, `POST /api/matches/:id/moves`
-- `GET /api/games/:slug/today`, `GET /api/players/:id/matches`
+- `GET /api/games/:slug/today`, `GET /api/today`, `GET /api/players/:id/matches`
 - `GET /api/games/:slug/boards[/:board]`, `GET .../entries`, `POST .../entries/:entry`
 - `POST .../hide` (moderators) and `POST .../reset` (maker or moderator)
 - `GET /api/games/:slug/content`, `PUT` and `DELETE .../content/:day` (maker, or moderators for first-party games)
 
 ## Web
 
-`apps/web/src/boards` offers the `daily` and `ranked` sources and exports `Boards` from `Board.tsx` and `liveHost` from `live.ts`. Pages are `/boards/:slug` and `/boards/:slug/content`. Boards with `format: 'duration'` read values as milliseconds.
+`apps/web/src/boards` offers the `daily` and `ranked` modes, so `/play/:slug?mode=daily` opens one directly. It fills the `game.boards`, `game.banner`, `game.result`, `game.actions`, `home.game`, and `profile.section` slots.
+
+Other features can reuse `Boards` from `Board.tsx` and `liveHost` from `live.ts`. A host made with `liveHost` also gets its placing under the result. Pages are `/boards/:slug` (with optional `?board=<id>&vote=1`) and `/boards/:slug/content`. Boards with `format: 'duration'` read values as milliseconds.

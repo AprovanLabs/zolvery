@@ -230,6 +230,12 @@ textarea {
   color: var(--ink);
 }
 
+.field textarea {
+  height: auto;
+  padding: 10px;
+  resize: vertical;
+}
+
 .notice {
   display: grid;
   justify-items: center;

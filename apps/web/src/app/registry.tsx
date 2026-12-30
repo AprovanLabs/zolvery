@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { Feature, SlotEntry, Slots } from './features';
 
 const found = import.meta.glob<{ default: Feature }>('../*/index.tsx', { eager: true });
@@ -23,17 +22,6 @@ const entries = <K extends keyof Slots>(name: K) =>
 /** Whether any feature fills this slot. */
 export const filled = (name: keyof Slots) => entries(name).length > 0;
 
-export function Slot<K extends keyof Slots>({
-  name,
-  props,
-  fallback = null,
-}: {
-  name: K;
-  props: Slots[K];
-  /** Shown when no feature fills the slot. */
-  fallback?: ReactNode;
-}) {
-  const list = entries(name);
-  if (!list.length) return fallback;
-  return list.map(({ component: C }, i) => <C key={i} {...props} />);
+export function Slot<K extends keyof Slots>({ name, props }: { name: K; props: Slots[K] }) {
+  return entries(name).map(({ component: C }, i) => <C key={i} {...props} />);
 }

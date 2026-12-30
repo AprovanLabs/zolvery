@@ -1,0 +1,207 @@
+// What matches and leaderboards add to the home and game pages.
+import { useEffect, useRef, useState } from 'react';
+import { type BoardOverview, can, type Progress, type Today } from 'zolvery/platform';
+import type { MatchHost } from 'zolvery/runtime';
+import { api, useLoad, useSession } from '../app/api';
+import type { GameSlot, Slots } from '../app/features';
+import { useObservation } from '../app/GameFrame';
+import { Link } from '../app/router';
+import { BarButton, Button, ButtonLink } from '../app/ui';
+import { DayLeft } from '../play/layout';
+import { playPath } from '../play/model';
+import { Boards, boardsPage, boardsPath, SignIn, Strip } from './Board';
+import { suppliesContent } from './Content';
+import { boardsFor, formatValue, plural } from './format';
+import { DAILY, liveModes, liveOf, RANKED } from './live';
+
+/** Counts up whenever a match opens or ends. */
+function useTurns(host: MatchHost | null) {
+  const [turns, setTurns] = useState(0);
+  const last = useRef(host);
+  useEffect(() => {
+    if (!host) return;
+    if (last.current !== host) {
+      last.current = host;
+      setTurns((v) => v + 1);
+    }
+    let over = !!host.get().result;
+    return host.subscribe(() => {
+      if (!over && host.get().result) setTurns((v) => v + 1);
+      over = !!host.get().result;
+    });
+  }, [host]);
+  return turns;
+}
+
+export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
+  const turns = useTurns(host);
+  const live = liveModes(game);
+  const practicing = mode === 'local' && modes.length > 0;
+  const back = modes.find((m) => live.includes(m.id));
+  const daily = live.includes(mode) ? mode === DAILY : live[0] === DAILY;
+  return (
+    <Boards game={game} compact version={turns} first={boardsFor(game.manifest, daily)[0]?.id}>
+      {(board) => (
+        <>
+          {practicing && (back || !live.length) && (
+            <p className="board-note board-aside">
+              Practice games aren't ranked.
+              {back && (
+                <>
+                  {' '}
+                  <button type="button" className="board-link" onClick={() => setMode(back.id)}>
+                    {back.id === DAILY ? "Play today's game" : 'Play ranked'}
+                  </button>
+                </>
+              )}
+            </p>
+          )}
+          <p className="board-aside">
+            <Link className="board-link" to={boardsPage(game.slug, board.id)}>
+              Full leaderboard
+            </Link>
+          </p>
+        </>
+      )}
+    </Boards>
+  );
+}
+
+const DONE = 'Done for today';
+
+function attempts(t: Today, open: boolean) {
+  const left = Math.max(0, t.attempts - t.used);
+  if (open) return t.attempts === 1 ? 'One attempt a day' : `Attempt ${t.used} of ${t.attempts}`;
+  return left ? `${plural(left, 'attempt')} left` : DONE;
+}
+
+function DailyStrip({ host }: { host: MatchHost }) {
+  useObservation(host);
+  const live = liveOf(host);
+  if (!live?.daily || !live.today) return null;
+  const end = attempts(live.today, live.status === 'open');
+  if (live.today.match?.id !== live.id) return <Strip end={end}>Yesterday's game</Strip>;
+  return (
+    <Strip end={end}>
+      {end === DONE ? (
+        <>
+          Next game in <DayLeft />
+        </>
+      ) : (
+        "Today's game"
+      )}
+    </Strip>
+  );
+}
+
+export function Banner({ game, host, mode, modes }: GameSlot) {
+  const { actor } = useSession();
+  const live = liveModes(game);
+  useEffect(() => forget, []);
+  if (!actor.id) {
+    // With no mode at all, the game page itself asks the guest to sign in.
+    if (!modes.length || !live.length || !can(actor, 'game.play', game)) return null;
+    const next = playPath(game.slug, live[0]);
+    return game.manifest.boards.length ? (
+      <SignIn next={next}>You're practicing</SignIn>
+    ) : (
+      <SignIn next={next} label="Sign in to play">
+        Today's game is online
+      </SignIn>
+    );
+  }
+  if (mode !== DAILY) return null;
+  return host ? <DailyStrip host={host} /> : null;
+}
+
+function Placing({ game, host, modes, setMode }: Slots['game.result']) {
+  const live = liveOf(host)!;
+  const { boards } = game.manifest;
+  const path = boardsPath(game.slug);
+  const loaded = useLoad(`${path}@${live.id}`, () =>
+    boards.length ? api<BoardOverview[]>(path) : Promise.resolve([]),
+  );
+  if (loaded.status === 'loading') return null;
+  const seen = loaded.status === 'ready' ? loaded.data : [];
+  const order = boardsFor(game.manifest, live.daily);
+  const placed = order.map((b) => seen.find((o) => o.board.id === b.id)).find((o) => o?.me);
+  const ballot = order.find((b) => b.kind === 'votes');
+  const done =
+    live.daily && live.today?.match?.id === live.id && live.today.used >= live.today.attempts;
+  const other = done
+    ? (modes.find((m) => m.id === RANKED) ?? modes.find((m) => m.id === 'local'))
+    : undefined;
+
+  if (!placed && !ballot && !other) return null;
+  return (
+    <div className="board-outcome">
+      {placed?.me && (
+        <Link className="board-place" to={boardsPage(game.slug, placed.board.id)}>
+          <b>
+            #{placed.me.rank} of {placed.total.toLocaleString()}
+          </b>
+          <span>
+            {placed.board.title} · {formatValue(placed.board, placed.me.value)}
+          </span>
+        </Link>
+      )}
+      {(ballot || other) && (
+        <div className="board-next">
+          {ballot && (
+            <ButtonLink
+              kind={done ? 'primary' : 'secondary'}
+              to={boardsPage(game.slug, ballot.id, true)}
+            >
+              Vote on entries
+            </ButtonLink>
+          )}
+          {other && (
+            <Button kind={ballot ? 'secondary' : 'primary'} onClick={() => setMode(other.id)}>
+              {other.id === RANKED ? 'Play another ranked game' : 'Keep practicing'}
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Outcome(props: Slots['game.result']) {
+  const live = liveOf(props.host);
+  return live?.ranked && live.status === 'finished' ? <Placing key={live.id} {...props} /> : null;
+}
+
+export function ContentAction({ game }: GameSlot) {
+  const { actor } = useSession();
+  if (!suppliesContent(actor, game)) return null;
+  return <BarButton icon="edit" label="Daily content" to={`${boardsPage(game.slug)}/content`} />;
+}
+
+// Every row on the home page shares one request.
+let shared: { who: string; at: number; value: Promise<Progress> } | undefined;
+function progress(who: string) {
+  if (shared?.who !== who || Date.now() - shared.at > 2000) {
+    shared = { who, at: Date.now(), value: api<Progress>('/today').catch(() => ({})) };
+  }
+  return shared.value;
+}
+
+/** Forgets the shared answer once the player is on a game page. */
+const forget = () => {
+  shared = undefined;
+};
+
+function Status({ slug, who }: { slug: string; who: string }) {
+  const loaded = useLoad(who, () => progress(who));
+  const p = loaded.status === 'ready' ? loaded.data[slug] : undefined;
+  if (!p) return null;
+  if (p.rank !== null) return `#${p.rank} today`;
+  return p.status === 'open' ? 'In progress' : 'Played today';
+}
+
+export function HomeStatus({ game }: Slots['home.game']) {
+  const { actor, day } = useSession();
+  const { daily, boards } = game.manifest;
+  if (!actor.id || !(daily || boards.some((b) => b.period === 'day'))) return null;
+  return <Status slug={game.slug} who={`${actor.id}@${day}`} />;
+}

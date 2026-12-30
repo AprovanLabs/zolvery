@@ -163,11 +163,6 @@
 .panel-author:hover {
   text-decoration-color: currentColor;
 }
-.panel-note {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 12.5px;
-}
 .panel-link {
   gap: 5px;
   height: 26px;
@@ -358,8 +353,7 @@
   flex-direction: column;
   align-items: flex-start;
 }
-.field textarea {
-  padding: 10px;
+.copy-field textarea {
   background: var(--soft);
   color: var(--ink);
   font-family: ui-monospace, monospace;

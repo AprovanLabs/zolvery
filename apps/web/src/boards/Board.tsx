@@ -11,62 +11,49 @@ import {
 import type { Json, ManifestBoard } from 'zolvery/runtime';
 import { api, useLoad, useSession } from '../app/api';
 import { Link } from '../app/router';
-import { Button, Load, Section } from '../app/ui';
+import { Button, Icon, Load, Section, Tabs } from '../app/ui';
 import {
+  closes,
   describe,
   entryText,
   formatValue,
-  periodName,
+  periodLabel,
   plural,
   shift,
   shownDay,
-  timeLeft,
 } from './format';
 
 export const boardsPath = (slug: string) => `/games/${encodeURIComponent(slug)}/boards`;
 
-function Tabs<T extends string>({
-  label,
-  tabs,
-  value,
-  set,
-  small,
-}: {
-  label: string;
-  tabs: [T, string][];
-  value: T;
-  set: (v: T) => void;
-  small?: boolean;
-}) {
-  return (
-    <div className="board-tabs" role="tablist" aria-label={label} data-small={small || undefined}>
-      {tabs.map(([id, text]) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          aria-selected={id === value}
-          onClick={() => set(id)}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
+/** The page with a game's full leaderboards. */
+export function boardsPage(slug: string, board?: string, vote = false) {
+  const q = new URLSearchParams();
+  if (board) q.set('board', board);
+  if (vote) q.set('vote', '1');
+  return `/boards/${encodeURIComponent(slug)}${q.size ? `?${q}` : ''}`;
 }
 
-/** Invites a guest to sign in and come back here. */
-export function SignIn({ lead, children }: { lead?: string; children: string }) {
+/** A strip above a game or a leaderboard. */
+export const Strip = ({ children, end }: { children: ReactNode; end: ReactNode }) => (
+  <div className="board-strip">
+    <span>{children}</span>
+    <b>{end}</b>
+  </div>
+);
+
+/** Invites a guest to sign in and come back to `next`. */
+export function SignIn({
+  children,
+  label = 'Sign in to compete',
+  next = location.pathname + location.search,
+}: {
+  children: ReactNode;
+  label?: string;
+  next?: string;
+}) {
   const { actor, signIn } = useSession();
   if (actor.id || !signIn) return null;
-  return (
-    <p className="board-note board-signin">
-      {lead}{' '}
-      <Link className="board-link" to={signInPath(location.pathname + location.search)}>
-        {children}
-      </Link>
-    </p>
-  );
+  return <Strip end={<Link to={signInPath(next)}>{label}</Link>}>{children}</Strip>;
 }
 
 const Entry = ({ entry }: { entry: Json | undefined }) => (
@@ -186,7 +173,7 @@ function Voting({
         return (
           <div className="board-votes">
             {!allowed ? (
-              <SignIn>Sign in to vote</SignIn>
+              <p className="board-note">Sign in to vote on these entries.</p>
             ) : (
               <p className="board-note" role="status">
                 {sheet.left
@@ -257,16 +244,20 @@ function One({
   board,
   compact,
   version,
+  vote,
+  children,
 }: {
   game: GameDetail;
   board: ManifestBoard;
   compact: boolean;
   version: number;
+  vote: boolean;
+  children?: (board: ManifestBoard) => ReactNode;
 }) {
   const { actor, day: today } = useSession();
   const limit = compact ? 6 : 50;
   const [day, setDay] = useState(shownDay(board.period, today));
-  const [tab, setTab] = useState<'vote' | 'ranks'>('ranks');
+  const [tab, setTab] = useState<'vote' | 'ranks'>(vote ? 'vote' : 'ranks');
   const [voted, setVoted] = useState(0);
   const [hidden, setHidden] = useState<Standing>();
   const [error, setError] = useState<string>();
@@ -298,28 +289,27 @@ function One({
   };
 
   return (
-    <Section title={describe(board)} aside={data && timeLeft(data.endsAt)}>
+    <Section title={describe(board)} aside={data && closes(data.endsAt)}>
       {paged && (
         <div className="board-pager">
           <Button kind="quiet" aria-label="Earlier" onClick={() => go(-1)}>
-            ←
+            <Icon name="back" />
           </Button>
-          <span>{periodName(board.period, day ?? today, !day)}</span>
+          <span>{periodLabel(board.period, day ?? today, !day)}</span>
           <Button kind="quiet" aria-label="Later" disabled={!day} onClick={() => go(1)}>
-            →
+            <Icon name="next" />
           </Button>
         </div>
       )}
       {votes && !day && (
         <Tabs
-          small
           label="Voting"
           tabs={[
-            ['ranks', 'Standings'],
-            ['vote', 'Vote'],
+            { id: 'ranks', label: 'Standings' },
+            { id: 'vote', label: 'Vote' },
           ]}
           value={tab}
-          set={setTab}
+          onChange={setTab}
         />
       )}
       {error && (
@@ -348,12 +338,12 @@ function One({
                   compact={compact}
                   hide={can(actor, 'moderate') ? (r) => hide(r, true) : undefined}
                 />
-                {!compact && <p className="board-note board-total">{plural(d.total, 'player')}</p>}
+                {!compact && <p className="board-total">{plural(d.total, 'player')}</p>}
               </>
             ) : (
               <div className="board-note">
                 {d.period === null && typeof board.period === 'object'
-                  ? `Starts ${periodName('day', board.period.from, false)}.`
+                  ? `Starts ${periodLabel('day', board.period.from, false)}.`
                   : day
                     ? 'No results.'
                     : votes
@@ -371,43 +361,57 @@ function One({
           }
         </Load>
       )}
+      {children?.(board)}
     </Section>
   );
 }
 
-/** Every leaderboard of a game. Raise `version` to reload. */
+/**
+ * Every leaderboard of a game. Raise `version` to reload. Changing `first`
+ * selects that board.
+ */
 export function Boards({
   game,
   compact = false,
   version = 0,
+  first,
+  vote = false,
   children,
 }: {
   game: GameDetail;
   compact?: boolean;
   version?: number;
-  children?: ReactNode;
+  first?: string | null;
+  vote?: boolean;
+  children?: (board: ManifestBoard) => ReactNode;
 }) {
   const { boards } = game.manifest;
-  const [id, setId] = useState(boards[0]?.id);
+  const [picked, setPicked] = useState({ from: first, id: first });
+  const id = picked.from === first ? picked.id : first;
   const board = boards.find((b) => b.id === id) ?? boards[0];
   if (!board) return null;
   return (
-    <div className="boards">
+    <div className="section boards">
       {boards.length > 1 ? (
         <Tabs
           label="Leaderboards"
-          tabs={boards.map((b) => [b.id, b.title])}
+          tabs={boards.map((b) => ({ id: b.id, label: b.title }))}
           value={board.id}
-          set={setId}
+          onChange={(id) => setPicked({ from: first, id })}
         />
       ) : (
-        <h2 className="board-tabs">
-          <span>{board.title}</span>
-        </h2>
+        <p className="board-title">{board.title}</p>
       )}
-      <One key={board.id} game={game} board={board} compact={compact} version={version} />
-      <SignIn lead="Playing for a place?">Sign in to compete</SignIn>
-      {children}
+      <One
+        key={board.id}
+        game={game}
+        board={board}
+        compact={compact}
+        version={version}
+        vote={vote && board.id === first}
+      >
+        {children}
+      </One>
     </div>
   );
 }

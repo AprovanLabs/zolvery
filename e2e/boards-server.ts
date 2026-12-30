@@ -91,12 +91,13 @@ export async function boardsServer() {
   const games = new Map<string, GameDetail>();
   let n = 0;
   /** A separate copy of a fixture, so tests don't share boards. */
-  const add = (kind: keyof typeof packed, slug = `${kind}-${++n}`) => {
+  const add = (kind: keyof typeof packed, name = packed[kind].manifest.name) => {
+    const slug = `${kind}-${++n}`;
     const { version, manifest } = packed[kind];
     games.set(slug, {
       slug,
       version,
-      manifest,
+      manifest: { ...manifest, name },
       author: 'Zolvery',
       ownerId: null,
       icon: null,

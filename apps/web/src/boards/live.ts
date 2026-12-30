@@ -1,6 +1,6 @@
 import {
   can,
-  type GameDetail,
+  type GameSummary,
   type LiveMatch,
   type MoveReply,
   type StartMatch,
@@ -91,17 +91,24 @@ function start(o: StartMatch) {
   return p;
 }
 
-const playable = ({ manifest: m }: GameDetail) => !m.realtime && (m.seats.min === 1 || m.hasBot);
+export const DAILY = 'daily';
+export const RANKED = 'ranked';
+
+/** The server-run modes a game has, whoever is looking. */
+export function liveModes({ manifest: m, hidden }: GameSummary): string[] {
+  if (hidden || m.realtime || (m.seats.min > 1 && !m.hasBot)) return [];
+  const modes: string[] = [];
+  if (m.daily) modes.push(DAILY);
+  if (m.boards.length && (!m.daily || m.daily.optional)) modes.push(RANKED);
+  return modes;
+}
 
 function source(daily: boolean): HostSource {
+  const id = daily ? DAILY : RANKED;
   return {
-    id: daily ? 'daily' : 'ranked',
+    id,
     label: daily ? 'Daily' : 'Ranked',
-    offers(game, actor) {
-      const m = game.manifest;
-      if (!can(actor, 'game.rank', game) || !playable(game)) return false;
-      return daily ? !!m.daily : m.boards.length > 0 && (!m.daily || !!m.daily.optional);
-    },
+    offers: (game, actor) => can(actor, 'game.rank', game) && liveModes(game).includes(id),
     async open(game, { seats, settings, fresh, onError }) {
       const bot = seats.find((s) => s.bot)?.bot ?? undefined;
       const o: StartMatch = daily
@@ -115,9 +122,9 @@ function source(daily: boolean): HostSource {
           again: !m.daily || (m.today ? m.today.used < m.today.attempts : false),
         };
       } catch (e) {
-        if (e instanceof ApiFailure && e.status === 404)
+        if (daily && e instanceof ApiFailure && e.status === 404)
           throw new Unavailable('Nothing to play today', 'Come back tomorrow for a new one.');
-        if (e instanceof ApiFailure && e.status === 409)
+        if (daily && e instanceof ApiFailure && e.status === 409)
           throw new Unavailable('Come back tomorrow', `${e.message}.`);
         throw e;
       }

@@ -4,6 +4,7 @@ import { api, useApi, useLoad } from '../app/api';
 import type { Slots } from '../app/features';
 import { Link } from '../app/router';
 import { Button, GameIcon, Load, Section } from '../app/ui';
+import { playPath } from '../play/model';
 import { plural, shortDay } from './format';
 
 const PAGE = 10;
@@ -46,7 +47,7 @@ function List({ id, first }: { id: string; first: PlayerHistory }) {
       <ul className="history">
         {all.map((m) => (
           <li key={m.id}>
-            <Link to={`/play/${encodeURIComponent(m.game)}`}>
+            <Link to={playPath(m.game)}>
               <GameIcon src={icons.get(m.game) ?? null} />
               <span className="history-text">
                 {m.title}
@@ -80,5 +81,9 @@ const path = (id: string) => `/players/${encodeURIComponent(id)}/matches`;
 export function History({ profile }: Slots['profile.section']) {
   const url = `${path(profile.id)}?limit=${PAGE}`;
   const loaded = useLoad(url, () => api<PlayerHistory>(url));
-  return <Load of={loaded}>{(h) => h.played > 0 && <List id={profile.id} first={h} />}</Load>;
+  return (
+    <Load of={loaded} loading={<div hidden />}>
+      {(h) => h.played > 0 && <List id={profile.id} first={h} />}
+    </Load>
+  );
 }

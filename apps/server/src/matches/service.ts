@@ -126,6 +126,8 @@ export interface Matches {
   /** Hears every finished match, after boards are updated. */
   onFinish(fn: (record: MatchRecord) => void): () => void;
   today(game: GameDetail, player: string | null): Today;
+  /** The latest daily match of each game the player started today. */
+  playedToday(player: string): Map<string, MatchStatus>;
   /** Finished matches, newest first. `only` limits them to these games. */
   history(
     player: string,
@@ -632,6 +634,18 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         endsAt: periodEnd('day', t)!,
       };
     },
+
+    playedToday: (player) =>
+      new Map(
+        store
+          .all<{ game: string; status: MatchStatus }>(
+            `SELECT a.game, m.status FROM daily_attempts a JOIN matches m ON m.id = a.match
+             WHERE a.player = ? AND a.day = ?`,
+            player,
+            platformDay(now()),
+          )
+          .map((r) => [r.game, r.status]),
+      ),
 
     history(player, { game, only, limit = 20, before = Number.MAX_SAFE_INTEGER } = {}) {
       const from = `FROM match_seats s JOIN matches m ON m.id = s.match

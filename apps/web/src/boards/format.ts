@@ -1,4 +1,5 @@
-import type { Json, ManifestBoard, Period } from 'zolvery/runtime';
+import type { Json, Manifest, ManifestBoard, Period } from 'zolvery/runtime';
+import { periodName, timeLeft } from '../play/model';
 
 const DAY = 86400_000;
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
@@ -29,14 +30,19 @@ export function describe(b: ManifestBoard): string {
   return b.order === 'asc' ? 'Lowest score' : 'Highest score';
 }
 
-export function timeLeft(endsAt: number | null, now = Date.now()): string | undefined {
+/** Time until a period ends, such as "6h 12m left". */
+export function closes(endsAt: number | null, now = Date.now()): string | undefined {
   if (endsAt === null) return undefined;
-  const min = Math.ceil((endsAt - now) / 60_000);
-  if (min <= 0) return 'Ended';
-  if (min < 60) return `${min}m left`;
-  const h = Math.floor(min / 60);
-  if (h < 48) return `${h}h ${min % 60}m left`;
-  return `${Math.floor(h / 24)} days left`;
+  const left = endsAt - now;
+  if (left <= 0) return 'Ended';
+  return left < 2 * DAY ? `${timeLeft(left)} left` : `${Math.floor(left / DAY)} days left`;
+}
+
+/** A game's boards, with the ones that suit the mode first. */
+export function boardsFor({ boards, daily }: Manifest, isDaily: boolean): ManifestBoard[] {
+  if (!daily?.optional) return boards;
+  const suits = (b: ManifestBoard) => (b.period === 'day') === isDaily;
+  return [...boards.filter(suits), ...boards.filter((b) => !suits(b))];
 }
 
 const ms = (day: string) => Date.parse(`${day}T00:00:00Z`);
@@ -58,9 +64,9 @@ export const shortDay = (day: string) =>
     timeZone: 'UTC',
   });
 
-export function periodName(period: Period, day: string, current: boolean): string {
+export function periodLabel(period: Period, day: string, current: boolean): string {
   if (typeof period === 'object') return `${shortDay(period.from)} – ${shortDay(period.to)}`;
-  if (period === 'all') return 'All time';
+  if (period === 'all') return periodName(period);
   if (period === 'day') return current ? 'Today' : shortDay(day);
   if (period === 'week') {
     const monday = iso(ms(day) - ((new Date(ms(day)).getUTCDay() + 6) % 7) * DAY);

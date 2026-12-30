@@ -5,6 +5,7 @@ import {
   type GameDetail,
   type LiveMatch,
   type MoveReply,
+  type Progress,
   type SendMove,
   type StartMatch,
 } from 'zolvery/platform';
@@ -16,6 +17,7 @@ import {
   type Settings,
   type Strength,
 } from 'zolvery/runtime';
+import { BOARDS } from '../boards/service';
 import { defineFeature, PLAYERS } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
 import { MATCHES_SQL } from './schema';
@@ -178,6 +180,22 @@ export default defineFeature({
     app.route('GET /api/games/:slug/today', async ({ actor, params }) =>
       matches.today(await gameFor(app, actor, params.slug), actor.id),
     );
+
+    app.route('GET /api/today', async ({ actor }): Promise<Progress> => {
+      const player = actor.id;
+      if (!player) return {};
+      const played = matches.playedToday(player);
+      const boards = app.services.get(BOARDS);
+      const out: Progress = {};
+      for (const g of await app.catalog.list()) {
+        if (!can(actor, 'game.view', g)) continue;
+        const daily = g.manifest.boards.find((b) => b.period === 'day');
+        const rank = daily ? (boards.standing(g.slug, daily, player)?.rank ?? null) : null;
+        const status = played.get(g.slug) ?? (rank === null ? null : 'finished');
+        if (status) out[g.slug] = { status, rank };
+      }
+      return out;
+    });
 
     // Profiles are public, so their results are too.
     app.route('GET /api/players/:id/matches', async ({ actor, params, url }) => {

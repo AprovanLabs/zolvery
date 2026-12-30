@@ -197,6 +197,19 @@ describe('daily matches', () => {
     ).rejects.toThrow(/attempts/);
   });
 
+  it('summarizes today across games', async () => {
+    const ann = a.as('ann');
+    expect((await ann('/today')).body).toEqual({});
+    await ann('/matches', { game: 'daily' });
+    await a.play('ann', 'score', ['stop']);
+    await a.play('ann', 'both', ['stop']);
+    expect((await ann('/today')).body).toEqual({
+      daily: { status: 'open', rank: null },
+      both: { status: 'finished', rank: 1 },
+    });
+    expect((await a.as(null)('/today')).body).toEqual({});
+  });
+
   it('allows a short grace period and scores on the starting day', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     const end = periodEnd('day')!;

@@ -56,6 +56,9 @@ export interface Today {
   endsAt: number;
 }
 
+/** `GET /api/today`. The signed-in player's progress today, by game slug. */
+export type Progress = Record<string, { status: MatchStatus; rank: number | null }>;
+
 /** One match in a player's history. `GET /api/players/:id/matches` */
 export interface PlayedMatch {
   id: string;

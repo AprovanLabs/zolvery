@@ -4,6 +4,7 @@ import type { Json } from 'zolvery/runtime';
 import { api, useApi, useLoad, useSession } from '../app/api';
 import type { Params } from '../app/router';
 import { Button, Load, Notice, Page, Section } from '../app/ui';
+import { playPath } from '../play/model';
 import { shortDay } from './format';
 
 export const suppliesContent = (actor: Actor, game: GameDetail) =>
@@ -157,10 +158,10 @@ function Editor({ game }: { game: GameDetail }) {
 export function ContentPage({ params }: { params: Params }) {
   const { actor } = useSession();
   const game = useApi<GameDetail>(`/games/${encodeURIComponent(params.slug)}`);
-  const back = { to: `/play/${encodeURIComponent(params.slug)}`, label: 'Back to game' };
+  const back = { to: playPath(params.slug), label: 'Back to game' };
   const g = game.status === 'ready' ? game.data : undefined;
   return (
-    <Page title={g?.manifest.name} icon={g?.icon} back={back}>
+    <Page narrow title={g?.manifest.name} icon={g?.icon} back={back}>
       <Load of={game}>
         {(g) =>
           suppliesContent(actor, g) ? (

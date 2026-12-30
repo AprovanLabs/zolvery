@@ -15,7 +15,7 @@ import { filled, Slot, sources } from '../app/registry';
 import type { Params } from '../app/router';
 import { type HostSource, type Opened, Unavailable } from '../app/sources';
 import { BarButton, Button, ButtonLink, Load, Notice, Page, Section, Tabs } from '../app/ui';
-import { About, BACK, BoardNames, GameLayout } from './layout';
+import { About, BACK, GameLayout } from './layout';
 import { played, recall, remember } from './memory';
 import { type Choices, choicesFor, localBlock, playPath, setupFor } from './model';
 import { hasChoices, SetupForm } from './setup';
@@ -165,20 +165,14 @@ function Table({ game }: { game: GameDetail }) {
   return (
     <GameLayout
       game={game}
-      scores={boards && filled('game.boards')}
+      scores={boards}
       primary={
         t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
       }
       actions={<Slot name="game.actions" props={slot} />}
       panel={
         <>
-          {boards && (
-            <Slot
-              name="game.boards"
-              props={slot}
-              fallback={<BoardNames game={game} local={!t.none && !t.online} />}
-            />
-          )}
+          {boards && <Slot name="game.boards" props={slot} />}
           <Slot name="game.panel" props={slot} />
           {(t.editable || filled('game.setup')) && (
             <Section title="This table">
