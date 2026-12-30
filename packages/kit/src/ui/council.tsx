@@ -370,6 +370,7 @@ export function Talk<C extends string = string>({
   claim,
   claimed,
   onClaim,
+  claimLabel = 'Claim a role',
   said,
   onSay,
   onClear,
@@ -388,10 +389,13 @@ export function Talk<C extends string = string>({
   /** True once a claim stands, which takes away "None". */
   claimed?: boolean;
   onClaim?: (c: C | null) => void;
+  /** What a screen reader calls the claims. */
+  claimLabel?: string;
   /** The statement in words. Empty means nothing to say. */
   said: string;
   onSay: (something: boolean) => void;
-  onClear: () => void;
+  /** Leave out when a statement can't be taken back, as for a required claim. */
+  onClear?: () => void;
   quiet?: string;
   /** False holds back a statement that is not finished. */
   ready?: boolean;
@@ -418,7 +422,7 @@ export function Talk<C extends string = string>({
           {claims && claims.length > 0 && onClaim && (
             <div className="z-talk-claim">
               <span aria-hidden="true">Claim</span>
-              <fieldset className="z-choice" aria-label="Claim a role">
+              <fieldset className="z-choice" aria-label={claimLabel}>
                 {!claimed && (
                   <button type="button" aria-pressed={claim == null} onClick={() => onClaim(null)}>
                     None
@@ -446,7 +450,7 @@ export function Talk<C extends string = string>({
             <Button primary disabled={!ready} onClick={() => onSay(true)}>
               Say it
             </Button>
-            <Button onClick={onClear}>Clear</Button>
+            {onClear && <Button onClick={onClear}>Clear</Button>}
           </>
         ) : (
           <Button onClick={() => onSay(false)}>{quiet}</Button>
@@ -544,6 +548,15 @@ export function Reveal({
   );
 }
 
+/** What one player did in a round, where that was more than yes or no. */
+export interface HistoryCell {
+  /** A short mark, such as a claim and what came of it. */
+  show: ReactNode;
+  /** The same in words for screen readers. */
+  label: string;
+  tone?: Tone;
+}
+
 export interface VoteRound {
   /** A short heading, such as "2". */
   title: ReactNode;
@@ -553,6 +566,8 @@ export interface VoteRound {
   team?: readonly Seat[];
   /** Each seat's vote. Leave out while voting goes on. */
   votes?: readonly (boolean | null)[];
+  /** Each seat's part in the round, drawn in place of a vote. */
+  cells?: readonly (HistoryCell | null)[];
   passed?: boolean;
   /** What came of it afterward, such as whether the team succeeded. */
   outcome?: { tone: Tone; text: string; art?: FigureName | ReactNode };
@@ -571,18 +586,23 @@ export function VoteHistory({
   title = 'Votes so far',
   empty = 'Proposals and votes will show here.',
   legend = ['Proposed', 'On the team'],
+  total = 'Result',
 }: {
   rounds: readonly VoteRound[];
   most?: number;
   title?: string;
   empty?: string;
   legend?: [by: string, team: string];
+  /** The name of the last row. */
+  total?: string;
 }) {
   const { seats } = useMatch();
   const table = useTable();
   const [all, setAll] = useState(false);
   const from = all ? 0 : Math.max(0, rounds.length - most);
   const shown = rounds.slice(from);
+  const votes = !rounds.some((r) => r.cells) || rounds.some((r) => r.votes);
+  const keyed = votes || rounds.some((r) => r.by !== undefined || r.team);
   const ref = useRef<HTMLTableElement>(null);
   useChange(rounds.length, (was) => {
     if (rounds.length > was)
@@ -621,6 +641,18 @@ export function VoteHistory({
                   <tr key={seat}>
                     <th scope="row">{table.name(seat)}</th>
                     {shown.map((r, k) => {
+                      const cell = r.cells?.[seat];
+                      if (r.cells)
+                        return (
+                          <td
+                            key={from + k}
+                            data-cell
+                            data-tone={cell?.tone}
+                            aria-label={cell?.label ?? 'none'}
+                          >
+                            {cell?.show}
+                          </td>
+                        );
                       const v = r.votes?.[seat];
                       const on = !!r.team?.includes(seat);
                       const by = r.by === seat;
@@ -647,7 +679,7 @@ export function VoteHistory({
               </tbody>
               <tfoot>
                 <tr>
-                  <th scope="row">Result</th>
+                  <th scope="row">{total}</th>
                   {shown.map((r, k) => {
                     const yes = r.votes?.filter((v) => v === true).length ?? 0;
                     const no = r.votes?.filter((v) => v === false).length ?? 0;
@@ -674,24 +706,30 @@ export function VoteHistory({
               </tfoot>
             </table>
           </div>
-          <p className="z-history-key" aria-hidden="true">
-            {rounds.some((r) => r.by !== undefined) && (
-              <span>
-                <i data-by /> {legend[0]}
-              </span>
-            )}
-            {rounds.some((r) => r.team) && (
-              <span>
-                <i data-team /> {legend[1]}
-              </span>
-            )}
-            <span>
-              <Mark yes /> Yes
-            </span>
-            <span>
-              <Mark yes={false} /> No
-            </span>
-          </p>
+          {keyed && (
+            <p className="z-history-key" aria-hidden="true">
+              {rounds.some((r) => r.by !== undefined) && (
+                <span>
+                  <i data-by /> {legend[0]}
+                </span>
+              )}
+              {rounds.some((r) => r.team) && (
+                <span>
+                  <i data-team /> {legend[1]}
+                </span>
+              )}
+              {votes && (
+                <>
+                  <span>
+                    <Mark yes /> Yes
+                  </span>
+                  <span>
+                    <Mark yes={false} /> No
+                  </span>
+                </>
+              )}
+            </p>
+          )}
         </>
       )}
     </section>

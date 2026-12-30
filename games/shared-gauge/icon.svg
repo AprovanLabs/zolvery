@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Shared Gauge</title>
+  <path d="M20 190v-30a108 108 0 0 1 216 0v30q0 16-16 16H36q-16 0-16-16z"/>
+  <path d="M20 160a108 108 0 0 1 170-88l-30 42a56 56 0 0 0-88 46z" fill="#7aa2ff"/>
+  <path d="M128 172l62-58" fill="none" stroke-width="18"/>
+  <circle cx="128" cy="172" r="17" fill="#111"/>
+</svg>
