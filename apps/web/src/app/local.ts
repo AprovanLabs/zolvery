@@ -1,24 +1,27 @@
-import { type Executor, type Rules, remoteExecutor, sandboxRules } from 'zolvery/runtime';
+import {
+  type Executor,
+  type Rules,
+  remoteExecutor,
+  sandboxRules,
+  superviseWorker,
+} from 'zolvery/runtime';
 
-let executor: Executor | undefined;
-
-/** One worker serves every local match on the page. */
-export function localExecutor(): Executor {
-  if (!executor) {
+// One worker serves every local match on the page. The sandbox's own budget
+// normally stops a run first; `killMs` is the wall-clock backstop.
+const executor = superviseWorker(
+  () => {
     const w = new Worker(new URL('./rules.worker.ts', import.meta.url), { type: 'module' });
     const remote = remoteExecutor({
       post: (m) => w.postMessage(m),
       listen: (h) => w.addEventListener('message', (e) => h(e.data)),
     });
-    w.addEventListener('error', () => {
-      remote.abort("The game couldn't start");
-      w.terminate();
-      executor = undefined;
-    });
-    executor = remote;
-  }
-  return executor;
-}
+    w.addEventListener('error', () => remote.abort("The game couldn't start"));
+    return { ...remote, kill: () => w.terminate() };
+  },
+  { killMs: 10_000, startMs: 60_000 },
+);
+
+export const localExecutor = (): Executor => executor;
 
 /** Rules that run on this device. */
 export const localRules = (program: string): Rules => sandboxRules(localExecutor(), program);

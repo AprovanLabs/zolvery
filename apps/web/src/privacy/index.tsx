@@ -115,7 +115,8 @@ function Privacy() {
           When you report something, moderators see your name, the reason, and your note. The person
           you reported doesn't. We delete reports 90 days after a moderator closes them. Only you
           can see whom you blocked, and we don't notify them. A blocked player may work it out if
-          they try to join an online table you're at.
+          they try to join an online table you're at, or if you forfeit a game with them by blocking
+          them.
         </p>
 
         <h3>Making games</h3>

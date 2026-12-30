@@ -27,6 +27,15 @@ describe('ledger', () => {
     const s = openStore(file);
     s.migrate('auth', MIGRATIONS);
     s.migrate('assist', [LEDGER_SQL]);
+    for (const id of ['x', 'y', 'z'])
+      s.run(
+        `INSERT OR IGNORE INTO players (id, subject, email, name, name_key, created)
+         VALUES (?, ?, '', ?, ?, 0)`,
+        id,
+        id,
+        id,
+        id,
+      );
     return s;
   };
 
@@ -35,19 +44,37 @@ describe('ledger', () => {
     const l = createLedger(open(), () => now);
     expect(HARD_CAP).toBe(2 * MICROS);
     const a = l.reserve('x', 1.5 * MICROS)!;
-    expect(l.reserve('x', 0.6 * MICROS)).toBeNull();
+    expect(l.reserve('y', 0.6 * MICROS)).toBeNull();
     l.settle(a, 0.5 * MICROS);
     l.settle(a, 0);
     expect(l.spend()).toMatchObject({ spent: 0.5 * MICROS, reserved: 0 });
-    const b = l.reserve('x', 1.5 * MICROS)!;
+    const b = l.reserve('y', 1.5 * MICROS)!;
     l.settle(b, null);
-    expect(l.left()).toBe(0);
-    expect(l.reserve('x', 1)).toBeNull();
+    expect(l.short('z', 1)).toBe('all');
+    expect(l.reserve('z', 1)).toBeNull();
     now += 86_400_000;
-    expect(l.left()).toBe(HARD_CAP);
+    expect(l.short('z', HARD_CAP)).toBeNull();
     expect(() => l.setCap(HARD_CAP + 1)).toThrow();
     l.setCap(0);
     expect(l.reserve('x', 0)).toBeNull();
+  });
+
+  it("holds each maker to half of the day's cap", () => {
+    let now = Date.parse('2026-12-30T03:00:00Z');
+    const l = createLedger(open(), () => now);
+    l.settle(l.reserve('x', 0.6 * MICROS)!, null);
+    const held = l.reserve('x', 0.4 * MICROS)!;
+    expect(l.short('x', 1)).toBe('share');
+    expect(l.reserve('x', 1)).toBeNull();
+    expect(l.reserve('y', 0.5 * MICROS)).not.toBeNull();
+    l.settle(held, 0.1 * MICROS);
+    expect(l.short('x', 0.3 * MICROS)).toBeNull();
+    l.setCap(MICROS * 1.5);
+    expect(l.short('x', 0.1 * MICROS)).toBe('share');
+    now += 86_400_000;
+    expect(l.reserve('x', 0.5 * MICROS)).not.toBeNull();
+    // One call is allowed even when it alone passes the share.
+    expect(l.reserve('z', 0.9 * MICROS)).not.toBeNull();
   });
 
   it('survives a restart and charges interrupted calls in full', () => {
@@ -61,7 +88,8 @@ describe('ledger', () => {
     const two = open(file);
     const again = createLedger(two);
     expect(again.spend()).toEqual({ cap: MICROS, spent: 0.8 * MICROS, reserved: 0, calls: 1 });
-    expect(again.reserve('x', 0.3 * MICROS)).toBeNull();
+    expect(again.reserve('y', 0.3 * MICROS)).toBeNull();
+    expect(again.short('x', 1)).toBe('share');
     two.close();
     rmSync(dir, { recursive: true });
   });
@@ -233,6 +261,22 @@ describe('assist routes', () => {
     expect((await t.maker('/assist')).body.spent).toBe(true);
     expect((await t.ask()).status).toBe(429);
     expect(t.asked).toHaveLength(1);
+  });
+
+  it('stops a maker at their share and leaves the rest for others', async () => {
+    const costly = { text: edit('missing', 'x'), cost: 0.6 * MICROS, truncated: false };
+    const t = await start([Promise.resolve(costly)], 0.6 * MICROS);
+    const { id } = (await t.ask()).body;
+    // The repair would pass the share.
+    expect((await t.finish(id)).status).toBe('failed');
+    expect(t.asked).toHaveLength(1);
+    expect((await t.maker('/assist')).body).toMatchObject({ spent: true, share: true });
+    const refused = await t.ask();
+    expect(refused.status).toBe(429);
+    expect(refused.body.error).toContain('your share');
+    s.app.store.run('UPDATE players SET maker = 1 WHERE id = ?', s.ids.ann);
+    expect((await s.as('ann')('/assist')).body.spent).toBe(false);
+    expect((await s.as('ann')('/assist/games/h', { prompt: 'x', seq: 1 })).status).toBe(200);
   });
 
   it('repairs once, then withholds a failing change', async () => {

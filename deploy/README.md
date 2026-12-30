@@ -65,7 +65,7 @@ Every variable in this file reaches the server.
 
 Set all three `COGNITO_*` values or none. Without them everyone plays as a guest. `node apps/server/src/auth/provision.ts --origin <url>` creates a pool used only by Zolvery and prints the values. See [accounts](../apps/server/src/auth/README.md). The server needs no AWS credentials.
 
-AI help spends at most $2 a day across all makers, tracked in the database. Give the key its own credit limit at OpenRouter as a second safeguard, since restoring a backup forgets later spending. If OpenRouter raises a model's price above `ZOLVERY_AI_PRICE`, calls fail until that setting is raised.
+AI help spends at most $2 a day across all makers and half of that per maker, tracked in the database. Give the key its own credit limit at OpenRouter as a second safeguard, since restoring a backup forgets later spending. If OpenRouter raises a model's price above `ZOLVERY_AI_PRICE`, calls fail until that setting is raised.
 
 ### Fixed by the image or Compose
 

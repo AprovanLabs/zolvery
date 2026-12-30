@@ -267,8 +267,10 @@ export function Assist(handle: EditorHandle) {
         <div className="ai-bar ai-off">
           <Icon name="spark" />
           <span>
-            Today's AI budget is used up. It renews in{' '}
-            {timeLeft(Math.max(0, s.renewsAt - Date.now()))}.
+            {s.share
+              ? "You've used your share of today's AI budget."
+              : "Today's AI budget is used up."}{' '}
+            It renews in {timeLeft(Math.max(0, s.renewsAt - Date.now()))}.
           </span>
         </div>
       ) : (

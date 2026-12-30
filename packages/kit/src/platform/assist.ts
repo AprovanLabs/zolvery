@@ -3,14 +3,18 @@ import type { CheckReport } from './editor';
 
 /** The most AI help may spend in one platform day, across all makers. */
 export const AI_DAILY_CAP = 2;
+/** The part of the daily cap one maker may spend. */
+export const AI_MAKER_SHARE = 0.5;
 export const PROMPT_MAX = 2000;
 
 /** `GET /api/assist` */
 export interface AssistStatus {
   /** False when this server has no model configured. */
   enabled: boolean;
-  /** True when today's budget is used up. */
+  /** True when today's budget, or this maker's share of it, is used up. */
   spent: boolean;
+  /** True when only this maker's share is used up. */
+  share?: true;
   /** When the budget renews, in epoch milliseconds. */
   renewsAt: number;
 }

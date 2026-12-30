@@ -137,6 +137,9 @@ test('blocking hides a player until undone @phone', async ({ page, baseURL, brow
   await expect(row).toBeVisible();
   await page.getByRole('button', { name: `Options for ${author}'s result` }).click();
   await page.getByRole('button', { name: `Block ${author}` }).click();
+  await expect(
+    page.getByText("If you're in an online game with them, you forfeit it."),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Block', exact: true }).click();
   await expect(row).toHaveCount(0);
 
@@ -305,13 +308,13 @@ test('blocking and hiding keep players apart at online tables @phone', async ({
   await page.getByRole('button', { name: 'Report player' }).click();
   await page.getByLabel('Harassment or bullying').check();
   await page.getByRole('switch', { name: `Also block ${other.code}` }).check();
-  await expect(page.getByText('the game ends for everyone')).toBeVisible();
+  await expect(page.getByText('You forfeit this game')).toBeVisible();
   await page.getByRole('button', { name: 'Send report' }).click();
   // The thanks outlasts the table behind it.
   await expect(page.getByText('You blocked someone at this table.')).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   expect(await fits(page)).toBe(true);
-  await expect(other.page.getByRole('heading', { name: 'This game ended early' })).toBeVisible();
+  await expect(other.page.getByText('You won by forfeit')).toBeVisible();
   await expect(other.page.getByText(`${me} left the table.`)).toBeVisible();
 
   const mine = await (

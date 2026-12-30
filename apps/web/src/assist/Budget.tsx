@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AI_DAILY_CAP, type AssistBudget } from 'zolvery/platform';
+import { AI_DAILY_CAP, AI_MAKER_SHARE, type AssistBudget } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useApi } from '../app/api';
 import { timeLeft } from '../app/format';
@@ -28,6 +28,7 @@ function Spend({ initial }: { initial: AssistBudget }) {
       </Detail>
       {b.reserved > 0 && <Detail label="Held for calls in progress">{usd(b.reserved)}</Detail>}
       <Detail label="Calls today">{b.calls}</Detail>
+      <Detail label="Most per maker">{usd(b.cap * AI_MAKER_SHARE)}</Detail>
       <Detail label="Renews in">{timeLeft(Math.max(0, b.renewsAt - Date.now()))}</Detail>
       {b.model && <Detail label="Model">{b.model}</Detail>}
       <form
@@ -64,7 +65,8 @@ function Spend({ initial }: { initial: AssistBudget }) {
           />
         </label>
         <p className="hint" id="ai-cap-hint">
-          Shared by all makers, up to ${AI_DAILY_CAP}. Set 0 to pause AI help.
+          Shared by all makers, up to ${AI_DAILY_CAP}. Each maker gets up to half, or one call when
+          half is too little. Set 0 to pause AI help.
         </p>
         <Problem>{act.error}</Problem>
         <div className="actions">

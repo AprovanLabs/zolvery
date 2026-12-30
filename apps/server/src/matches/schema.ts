@@ -60,3 +60,9 @@ ALTER TABLE matches ADD COLUMN logged INTEGER NOT NULL DEFAULT 0;
 UPDATE matches SET logged = (SELECT coalesce(sum(length(move)), 0) FROM match_moves WHERE match = matches.id)
   WHERE state IS NOT NULL;
 `;
+
+/** The seat that conceded an open match, until its forfeit is scored. */
+export const CONCEDED_SQL = `
+ALTER TABLE matches ADD COLUMN conceded INTEGER;
+CREATE INDEX matches_conceded ON matches (id) WHERE conceded IS NOT NULL AND status = 'open';
+`;

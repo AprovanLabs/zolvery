@@ -19,7 +19,7 @@ import { limiter } from '../core/limit';
 import { body } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 import { fakeProvider } from './fake';
-import { createLedger, LEDGER_SQL } from './ledger';
+import { createLedger, LEDGER_SQL, type Shortfall } from './ledger';
 import { openRouterFrom } from './openrouter';
 import {
   applyAnswer,
@@ -48,7 +48,10 @@ export const ASSIST_LIMITS = {
   keepMs: 15 * 60_000,
 };
 
-const USED_UP = "Today's AI budget is used up. It renews tomorrow.";
+const USED_UP: Record<Shortfall, string> = {
+  all: "Today's AI budget is used up. It renews tomorrow.",
+  share: "You've used your share of today's AI budget. It renews tomorrow.",
+};
 
 interface Job {
   owner: string;
@@ -114,8 +117,9 @@ export function assistFeature(given?: ModelProvider) {
       });
 
       const hold = (owner: string, r: ModelRequest) => {
-        const id = ledger.reserve(owner, provider!.quote(r));
-        if (id === null) throw new Refusal(USED_UP);
+        const cost = provider!.quote(r);
+        const id = ledger.reserve(owner, cost);
+        if (id === null) throw new Refusal(USED_UP[ledger.short(owner, cost) ?? 'all']);
         return id;
       };
       const call = async (held: number, r: ModelRequest, job: Job): Promise<ModelReply> => {
@@ -227,15 +231,20 @@ export function assistFeature(given?: ModelProvider) {
 
       app.route(
         'GET /api/assist',
-        (): AssistStatus => ({
-          enabled: !!provider,
-          spent:
-            !!provider &&
-            (ledger.spend().cap === 0 ||
-              ledger.left() <
-                provider.quote({ system, turns: [], maxOutput: ASSIST_LIMITS.maxOutput })),
-          renewsAt: renewsAt(),
-        }),
+        ({ actor }): AssistStatus => {
+          const short =
+            provider &&
+            ledger.short(
+              actor.id!,
+              provider.quote({ system, turns: [], maxOutput: ASSIST_LIMITS.maxOutput }),
+            );
+          return {
+            enabled: !!provider,
+            spent: !!short,
+            ...(short === 'share' ? { share: true as const } : {}),
+            renewsAt: renewsAt(),
+          };
+        },
         maker,
       );
 

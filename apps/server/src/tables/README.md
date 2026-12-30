@@ -23,9 +23,8 @@ Tables hear about both through `MATCHES.onGame`.
 
 ## Hidden and blocked players
 
-- Hiding a player takes them off every table. Until restored they can't open, join, or watch one.
-- When either of two players blocked the other, neither can join or watch a table where the other sits. If they share one when the block is made, the blocker leaves it.
-- A match in progress then ends without a result, and `Table.match` is null.
+- Hiding a player takes them off every table. Until restored they can't open, join, or watch one. A match in progress ends without a result, and `Table.match` is null.
+- When either of two players blocked the other, neither can join or watch a table where the other sits. If they share one when the block is made, the blocker leaves it and forfeits any match in progress there, through `MATCHES.concede`.
 - The server answers 403, and sockets close with `TABLE_BARRED`.
 
 ## API

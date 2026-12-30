@@ -20,3 +20,23 @@ test('the built rules worker runs a built game', async () => {
 test('reports health', async ({ request }) => {
   expect(await (await request.get('/health')).json()).toEqual({ ok: true });
 });
+
+test('a stuck browser rules worker is replaced', async ({ page }) => {
+  let workers = 0;
+  await page.route('**/rules.worker-*.js', (route) =>
+    workers++
+      ? route.continue()
+      : route.fulfill({ contentType: 'text/javascript', body: 'postMessage({ ready: true });' }),
+  );
+  await page.clock.install();
+  await page.goto('/play/yatzy?mode=local');
+  await expect.poll(() => workers).toBe(1);
+  const broken = page.getByText('Something went wrong in this game.');
+  await expect(async () => {
+    await page.clock.fastForward(11_000);
+    await expect(broken).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  expect(workers).toBe(2);
+});

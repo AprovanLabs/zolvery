@@ -191,8 +191,11 @@ export function createTables(app: App, now = () => Date.now()) {
     return t;
   };
 
-  /** Takes a player out of a table at once. A match in progress ends without a result. */
-  function evict(id: string, player: string) {
+  /**
+   * Takes a player out of a table at once. They forfeit a match in progress
+   * when `forfeits` is set; otherwise it ends without a result.
+   */
+  function evict(id: string, player: string, forfeits = false) {
     const match = store.get<{ match: string | null }>(
       'SELECT match FROM tables WHERE id = ?',
       id,
@@ -201,7 +204,8 @@ export function createTables(app: App, now = () => Date.now()) {
     drop(id, player);
     if (match && matches.get(match)?.status === 'open') {
       store.run('UPDATE table_players SET ready = 0 WHERE tbl = ?', id);
-      matches.close(match);
+      if (forfeits) matches.concede(match, player);
+      else matches.close(match);
     }
   }
 
@@ -509,11 +513,11 @@ export function createTables(app: App, now = () => Date.now()) {
     for (const t of ids) evict(t, id);
     later(new Set([...ids, ...watchedBy(id)]));
   });
-  // Whoever blocks leaves the tables they share.
+  // Whoever blocks leaves the tables they share and forfeits any match there.
   blocks.onBlock((viewer, player) => {
     const theirs = new Set(idsOf(player));
     const ids = idsOf(viewer).filter((id) => theirs.has(id));
-    for (const t of ids) evict(t, viewer);
+    for (const t of ids) evict(t, viewer, true);
     later(new Set([...ids, ...watchedBy(viewer, player)]));
   });
 
