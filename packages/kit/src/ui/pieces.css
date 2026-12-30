@@ -1641,3 +1641,101 @@ button.z-score > b {
     padding-inline: 4px;
   }
 }
+
+/* Letter tiles */
+.z-letters {
+  --z-tile: min(72px, calc((100cqi - (var(--z-cols) - 1) * var(--z-tile-gap)) / var(--z-cols)));
+  --z-tile-gap: clamp(5px, 1.6cqi, 10px);
+  container-type: inline-size;
+  display: grid;
+  gap: 18px;
+  width: 100%;
+}
+.z-letters fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.z-letters .z-spelled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--z-tile-gap) * 0.7);
+  height: calc(var(--z-tile) * 0.92 + 16px);
+  border-bottom: var(--z-line) solid var(--z-rule);
+}
+.z-spelled > span {
+  color: var(--z-muted);
+  font-weight: 600;
+}
+.z-spelled button,
+.z-letter {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: clamp(9px, 2.4cqi, 14px);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 800 calc(var(--z-tile) * 0.5) / 1 var(--z-display);
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    transform var(--z-speed),
+    box-shadow var(--z-speed),
+    background var(--z-speed);
+}
+.z-spelled button {
+  width: calc(var(--z-tile) * 0.92);
+  height: calc(var(--z-tile) * 0.92);
+  border-width: var(--z-line-thin);
+  background: var(--z-accent);
+  font-size: calc(var(--z-tile) * 0.46);
+  cursor: pointer;
+  animation: z-rise calc(var(--z-speed) * 1.6) ease-out;
+}
+.z-spelled[data-tone="good"] button {
+  background: var(--z-good);
+}
+.z-spelled[data-tone="bad"] button {
+  background: var(--z-bad);
+}
+.z-letters .z-rack-tiles {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--z-tile-gap) + 4px) var(--z-tile-gap);
+  padding-bottom: var(--z-lift);
+}
+.z-letter {
+  width: var(--z-tile);
+  height: calc(var(--z-tile) * 1.08);
+}
+button.z-letter {
+  box-shadow: var(--z-shadow);
+  cursor: pointer;
+}
+button.z-letter:active:not(:disabled) {
+  transform: translateY(var(--z-lift));
+  box-shadow: 0 0 0 var(--z-ink);
+}
+@media (hover: hover) {
+  button.z-letter:hover:not(:disabled, [aria-pressed="true"]) {
+    background: var(--z-tint);
+  }
+}
+button.z-letter[aria-pressed="true"] {
+  border: var(--z-line-thin) dashed var(--z-faint);
+  background: none;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--z-ink) 22%, transparent);
+  transform: translateY(var(--z-lift));
+}
+button.z-letter:disabled {
+  cursor: default;
+  box-shadow: none;
+  transform: translateY(var(--z-lift));
+}
