@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { seatTwo } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -78,4 +79,46 @@ test('finishes a game of the Royal Game of Ur', async ({ page }) => {
   await again.click();
   await expect(game.getByRole('button', { name: /waiting: 7/ })).toHaveCount(2);
   expect(errors).toEqual([]);
+});
+
+test('plays the Royal Game of Ur at a ranked table', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { ada, bo, guest, host, away, close } = await seatTwo(
+    page,
+    browser,
+    baseURL!,
+    'royal-game-of-ur',
+    true,
+  );
+  const movable = '[data-tone="hold"]';
+  const sides = [
+    { game: host, other: away, name: ada },
+    { game: away, other: host, name: bo },
+  ];
+  const moved = new Set<string>();
+  // A rosette or an empty throw can give the same player another turn.
+  for (let i = 0; i < 20 && moved.size < 2; i++) {
+    await expect
+      .poll(
+        async () => (await host.locator(movable).count()) + (await away.locator(movable).count()),
+      )
+      .toBeGreaterThan(0);
+    const side = (await host.locator(movable).count()) ? sides[0] : sides[1];
+    await expect(side.other.locator(movable)).toHaveCount(0);
+    const board = side.other.locator('.u-board');
+    const before = await board.innerHTML();
+    await side.game.locator(movable).first().click();
+    await expect.poll(() => board.innerHTML()).not.toBe(before);
+    moved.add(side.name);
+  }
+  expect(moved.size).toBe(2);
+  await expect(
+    away.getByRole('button', { name: new RegExp(`${ada}'s pieces waiting`) }),
+  ).toBeVisible();
+
+  await guest.getByRole('button', { name: 'Forfeit' }).click();
+  await guest.getByRole('dialog').getByRole('button', { name: 'Forfeit' }).click();
+  await expect(page.getByText('You won by forfeit')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Most wins/ })).toBeVisible();
+  await close();
 });

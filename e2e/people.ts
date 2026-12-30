@@ -130,3 +130,37 @@ export async function player(
   await context.addCookies([await s.cookie(who)]);
   return { page: await context.newPage(), name: who };
 }
+
+/** Seats `page` and a second player at a new table of `slug`. */
+export async function seatTwo(
+  page: Page,
+  browser: Browser,
+  baseURL: string,
+  slug: string,
+  ranked = false,
+) {
+  const ada = unique('ada');
+  const bo = unique('bo');
+  const other = await browser.newContext({ baseURL });
+  const guest = await other.newPage();
+  await signIn(page.request, ada);
+  await signIn(guest.request, bo);
+  await page.goto(`/play/${slug}?mode=online`);
+  if (ranked)
+    await page
+      .getByRole('group', { name: 'Kind of table' })
+      .getByRole('button', { name: 'Ranked' })
+      .click();
+  await page.getByRole('button', { name: 'Open a table' }).click();
+  await guest.goto(await page.getByLabel('Invite link').inputValue());
+  await guest.getByRole('button', { name: 'Join table' }).click();
+  for (const p of [page, guest]) await expect(p.locator('.game-frame[data-ready]')).toBeVisible();
+  return {
+    ada,
+    bo,
+    guest,
+    host: page.frameLocator('iframe'),
+    away: guest.frameLocator('iframe'),
+    close: () => other.close(),
+  };
+}
