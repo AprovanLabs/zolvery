@@ -247,6 +247,10 @@ export interface Matches {
   /** Ends a match without a result. */
   close(id: string): void;
   log(id: string): LoggedMove[];
+  /** The seat of the last move a person made in a match, or null. */
+  mover(id: string): Seat | null;
+  /** Hears every move saved to a match, with the match as it was before. */
+  onMove(fn: (after: MatchRecord, before: MatchRecord) => void): () => void;
   /** Hears every change to one match. */
   subscribe(id: string, fn: (record: MatchRecord) => void): () => void;
   /** Hears every finished match, after boards are updated. */
@@ -349,6 +353,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
   const watchers = new Map<string, Set<(r: MatchRecord) => void>>();
   const finishers = new Set<(r: MatchRecord) => void>();
+  const movers = new Set<(after: MatchRecord, before: MatchRecord) => void>();
   const faults = new Set<(e: MatchError) => void>();
   const tell = <T>(fns: Iterable<(r: T) => void> | undefined, r: T) => {
     for (const fn of fns ?? []) {
@@ -530,6 +535,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   ) {
     const next = write(r, before, m, played, entries, conceded, botting);
     tell(watchers.get(r.id), next);
+    for (const fn of movers) tell([() => fn(next, r)], next);
     if (next.result) tell(finishers, next);
     if (next.botting) carryOn(r.id);
     return next;
@@ -1286,6 +1292,17 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           id,
         )
         .map((m) => ({ seat: m.seat, move: JSON.parse(m.move) })),
+
+    mover: (id) =>
+      store.get<{ seat: number }>(
+        `SELECT m.seat FROM match_moves m JOIN match_seats s ON s.match = m.match AND s.seat = m.seat
+         WHERE m.match = ? AND s.bot IS NULL ORDER BY m.seq DESC LIMIT 1`,
+        id,
+      )?.seat ?? null,
+    onMove(fn) {
+      movers.add(fn);
+      return () => void movers.delete(fn);
+    },
 
     subscribe(id, fn) {
       const set = watchers.get(id) ?? new Set();

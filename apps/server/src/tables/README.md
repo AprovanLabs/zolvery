@@ -20,6 +20,14 @@ A table is a private room, reached by link, where players play a series of match
 - A game that declares `serverHosted: true` always has `direct: false`, and asking for `direct: true` is refused. See [decision 0046](../../../../docs/decisions/0046-server-hosted-games.md).
 - At a casual table the host may have bots fill seats up to `bots.seats`. People who join take bots' seats, and one person may start alone.
 
+## Unhurried tables
+
+`pace: 'unhurried'`, when opening or in `setup`, suits players who take turns over hours or days. A forfeit can be claimed after three days without a move, idle tables and invitations last seven days, and matches always run on the server. The host's choice of `direct` waits for live play. The host may slow a table down between matches, and return to `live` only while alone. See [decision 0050](../../../../docs/decisions/0050-unhurried-tables.md).
+
+## Other features
+
+List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, and `rematch`. `here` says whether a player has the table open.
+
 ## Direct play
 
 `peers.ts` chooses the device that runs each direct match. A device offers itself by adding `&peer=<id>` to its socket address. Only account holders' devices are chosen. The table's host is preferred, and each player's newest device speaks for them. `Table.peers`, sent only to seated players, names the host and a `term` that changes with every handover.
@@ -38,13 +46,13 @@ Ranked tables take an account and accepted terms. Visitors who open a link to on
 
 At a casual table with `guests` set, a visitor joins with `POST /api/tables/:id/guest` and `{ name, terms }`. See [guests](../auth/README.md#guests) and [decision 0036](../../../../docs/decisions/0036-guests-at-casual-tables.md). Guests play and ask for rematches but can't open tables or invite. A table closes when only guests remain. The host may `remove` a guest, which ends a match in progress. That, hiding a guest, or blocking one at a shared table closes the table to further guests.
 
-`GET /api/tables/:id/partners` lists people the player shared recent online matches with, and `invite` sends one an invitation. Invitations wait two hours in `GET /api/table-invites`. Each person is invited once per table, and a declined invitation stays declined. Leaving the table, blocking, hiding, and deleting an account remove them. `INVITE_LIMITS` in `invites.ts` caps them.
+`GET /api/tables/:id/partners` lists people the player shared recent online matches with, and `invite` sends one an invitation. Invitations wait two hours, or seven days at unhurried tables, in `GET /api/table-invites`. Each person is invited once per table, and a declined invitation stays declined. Leaving the table, blocking, hiding, and deleting an account remove them. `INVITE_LIMITS` in `invites.ts` caps them.
 
 At a table of a [private game](../review/README.md), only people who can open the game may join or watch. The maker can invite a recent opponent from the table, which also lets them into the game. Losing access to the game removes a player from its tables.
 
 ## Forfeits
 
-A player may forfeit at any time. After three minutes without a move, the players waiting may claim a forfeit from the one holding up the game. `MATCHES.forfeit` ends the match with `result.forfeit` set and the other seats as winners. Only boards with `forfeits: true` count it, and never for the player who forfeited.
+A player may forfeit at any time. After three minutes without a move, or three days at an unhurried table, the players waiting may claim a forfeit from the one holding up the game. `MATCHES.forfeit` ends the match with `result.forfeit` set and the other seats as winners. Only boards with `forfeits: true` count it, and never for the player who forfeited.
 
 ## Republishing and deletion
 
@@ -64,16 +72,17 @@ Tables hear about both through `MATCHES.onGame`.
 Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 
 - `GET /api/tables` lists your active tables. `POST /api/tables` opens one.
+- `GET /api/tables/:id/brief` says where a table stands without its game state.
 - `GET /api/tables/:id` and `POST /api/tables/:id/<action>` for `join`, `leave`, `settings`, `setup`, `invite`, `start`, `rematch`, `forfeit`, `claim`, and `remove`.
 - `POST /api/tables/:id/peer/<action>` for `claim`, `signal`, `commit`, `answer`, and `drop`.
 - WebSocket `/api/live?table=<id>` sends the whole `Table` on connect and after every change. Devices that gave a `peer` also receive `{ peer: PeerEvent }`. Clients send `ping` and get `pong`. `rev` orders copies. Close codes are `TABLE_GONE`, `TABLE_BARRED`, `GAME_GONE`, and `TABLE_ELSEWHERE`.
 
 ## Limits
 
-`TABLE_LIMITS` in `service.ts` holds them. A player has at most 8 active tables. Tables without a match in progress close after 24 idle hours. The server keeps up to 120 sockets: 4 per player, 20 for anonymous visitors in all, 60 for guests (6 from one address across both), and 10 watchers per table. A socket closes at the next update after its session ends. Where sockets fail, the client polls.
+`TABLE_LIMITS` in `service.ts` holds them. A player has at most 8 active live tables and 20 unhurried ones. Tables without a match in progress close after 24 idle hours, or seven days when unhurried. The server keeps up to 120 sockets: 4 per player, 20 for anonymous visitors in all, 60 for guests (6 from one address across both), and 10 watchers per table. A socket closes at the next update after its session ends. Where sockets fail, the client polls.
 
 `acceptSocket` in `core/socket.ts` is a small WebSocket server for pushing updates. Clients may send only short text frames.
 
 ## Web
 
-`apps/web/src/table` adds the Multiplayer choice to a game's setup screen (`/play/:slug?mode=online`), the page `/table/:id`, and lists of your invitations and tables on the home page. `direct.ts` wraps `liveHost` with direct play, and `invites.tsx` checks for invitations every 20 seconds. The choice is a `LobbySource`, which shows its own content on the setup screen. The `setup.waiting` slot lists invitations and tables for that game. The `table.player` slot adds a control beside each other player, with `remove` when the viewer hosts that guest.
+`apps/web/src/table` adds the Multiplayer choice to a game's setup screen (`/play/:slug?mode=online`), the page `/table/:id`, and lists of your invitations and tables on the home page. `direct.ts` wraps `liveHost` with direct play, and `polled.ts` checks for invitations and your tables every 20 seconds and whenever the page comes back into view. The choice is a `LobbySource`, which shows its own content on the setup screen. The `setup.waiting` slot lists invitations and tables for that game. The `table.player` slot adds a control beside each other player, with `remove` when the viewer hosts that guest.

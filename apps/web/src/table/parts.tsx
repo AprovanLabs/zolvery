@@ -11,10 +11,11 @@ import {
   type Table,
   type TableSummary,
   tablePath,
+  UNHURRIED_DAYS,
 } from 'zolvery/platform';
 import { allowsDirect, hasTables, type Manifest, ranks, tableMinimum } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
-import { api, useApi, useLoad, useSession } from '../app/api';
+import { api, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
 import { names } from '../app/format';
 import { recall, remember } from '../app/memory';
@@ -34,6 +35,7 @@ import {
 } from '../app/ui';
 import { canPractice, levelName, players, playPath } from '../play/model';
 import { Invitations } from './invites';
+import { polled } from './polled';
 
 export const ONLINE = 'online';
 
@@ -46,6 +48,26 @@ export const rankedHint = (m: Manifest, casual: boolean) =>
   casual
     ? `Just for fun${m.hasBot ? ', with computer players if you like' : ''}.`
     : 'Results count on the leaderboard.';
+
+/** How long a turn may wait at an unhurried table. */
+export const UNHURRIED = `Up to ${UNHURRIED_DAYS} days a turn`;
+
+/** Chooses between playing now and playing over days. */
+export const PaceRow = ({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) => (
+  <SwitchRow
+    label="Take your time"
+    hint={
+      on
+        ? `Play whenever it suits you, with up to ${UNHURRIED_DAYS} days for each turn.`
+        : 'Everyone plays together right now.'
+    }
+    on={on}
+    onChange={(v) => {
+      remember('table.unhurried', v);
+      onChange(v);
+    }}
+  />
+);
 
 /** Bots at the table now, or those that will join the next match. */
 function botsAt(table: Table, joining: boolean): string[] {
@@ -68,16 +90,18 @@ export function PlayerList({
   const { actor } = useSession();
   const together = table.players.some((p) => p.id === me);
   const hosts = can(actor, 'table.host', { ownerId: table.host });
+  // Being away is expected where turns take days.
+  const away = (p: Table['players'][number]) => !table.pace && !p.here && p.id !== me;
   const status = (p: Table['players'][number]) => {
     if (table.status !== 'waiting' && p.ready) return 'Ready';
-    if (!p.here && p.id !== me) return 'Away';
+    if (away(p)) return 'Away';
     if (table.status === 'waiting' && p.id === table.host) return 'Host';
     return '';
   };
   return (
     <ul className="table-players" aria-label="Players">
       {table.players.map((p) => (
-        <li key={p.id} data-away={(!p.here && p.id !== me) || undefined}>
+        <li key={p.id} data-away={away(p) || undefined}>
           <Avatar name={p.name} />
           <Link to={profilePath(p.id)}>{p.id === me ? 'You' : p.name}</Link>
           <span>{[p.guest && 'Guest', status(p)].filter(Boolean).join(' · ')}</span>
@@ -129,6 +153,7 @@ function TableRows({
         const g = games.find((x) => x.slug === t.game);
         if (!g) return null;
         const who = t.others.length ? `With ${names(t.others)}` : 'No one else yet';
+        const waiting = t.pace && t.others.length ? 'Their turn' : 'In progress';
         return (
           <Row
             key={t.id}
@@ -136,7 +161,7 @@ function TableRows({
             icon={here ? undefined : <GameIcon src={g.icon} name={g.manifest.name} />}
             title={here ? who : g.manifest.name}
             detail={here ? undefined : who}
-            status={t.myTurn ? 'Your turn' : t.status === 'waiting' ? 'Waiting' : 'In progress'}
+            status={t.myTurn ? 'Your turn' : t.status === 'waiting' ? 'Waiting' : waiting}
             strong={t.myTurn}
           />
         );
@@ -145,10 +170,12 @@ function TableRows({
   );
 }
 
+/** The signed-in player's waiting and playing tables. */
+export const myTables = polled<TableSummary>('/tables');
+
 function Mine({ games, title, here }: { games: GameSummary[]; title: string; here?: boolean }) {
-  const mine = useApi<TableSummary[]>('/tables');
-  if (mine.status !== 'ready') return null;
-  const shown = mine.data
+  const shown = myTables
+    .use(useSession().actor.id)
     .filter((t) => games.some((g) => g.slug === t.game))
     .sort((a, b) => +b.myTurn - +a.myTurn);
   if (!shown.length) return null;
@@ -227,6 +254,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
     recall<string>('table.kind') === 'ranked' ? 'ranked' : 'casual',
   );
   const casual = !ranked || kind === 'casual';
+  const [unhurried, setUnhurried] = useState(() => recall<boolean>('table.unhurried') === true);
   const can = offered(actor, 'table.open', game);
   const button = primary ? 'primary' : 'secondary';
   const open = () =>
@@ -235,6 +263,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
         game: game.slug,
         settings: setup.settings,
         casual,
+        pace: unhurried ? 'unhurried' : 'live',
       });
       navigate(tablePath(t.id));
     });
@@ -250,6 +279,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
         <>
           <div className="options">
             {settings}
+            <PaceRow on={unhurried} onChange={setUnhurried} />
             {ranked && (
               <SwitchRow
                 label="Ranked"
@@ -277,7 +307,9 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
         <p>Sign-in isn't available right now.</p>
       )}
       <Problem>{error}</Problem>
-      {can && casual && <DirectNote manifest={game.manifest} connects={wantsDirect()} hosting />}
+      {can && casual && !unhurried && (
+        <DirectNote manifest={game.manifest} connects={wantsDirect()} hosting />
+      )}
     </>
   );
 }

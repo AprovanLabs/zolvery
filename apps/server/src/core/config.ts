@@ -57,6 +57,8 @@ export const BUDGET = {
     perClientDay: 30,
     /** Tables one guest may be waiting or playing at. */
     tables: 3,
+    /** Unhurried tables one guest may be waiting or playing at, counted apart. */
+    unhurriedTables: 6,
     /** Matches one guest may play in an hour and in all. */
     matchesPerHour: 30,
     matches: 200,

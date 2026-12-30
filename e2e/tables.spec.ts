@@ -275,3 +275,41 @@ export default function View({ state, move, myTurn }) {
   await game(page).getByRole('button', { name: 'Go' }).click();
   await expect(game(page).getByText('Moved 3')).toBeVisible();
 });
+
+test('plays at an unhurried table @phone', async ({ page, browser }) => {
+  const slug = await s.real('tic-tac-toe');
+  const ada = await player(browser, page, 'Ada');
+  const bo = await player(browser, page, 'Bo');
+  const slow = (p: Page) => p.getByRole('switch', { name: 'Take your time' });
+  await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
+  await expect(ada.page.getByText(/IP address/)).toBeVisible();
+  await slow(ada.page).check();
+  await expect(ada.page.getByText(/IP address/)).toHaveCount(0);
+  await button(ada.page, 'Open a table').click();
+  await expect(ada.page.getByText(/You can leave now/)).toBeVisible();
+  await expect(button(ada.page, 'Connection settings')).toHaveCount(0);
+  await slow(ada.page).click();
+  await expect(button(ada.page, 'Connection settings')).toBeVisible();
+  await slow(ada.page).click();
+  await expect(button(ada.page, 'Connection settings')).toHaveCount(0);
+  const link = await ada.page.getByLabel('Invite link').inputValue();
+  expect(await fits(ada.page)).toBe(true);
+
+  await ada.page.goto(s.url);
+  await bo.page.goto(link);
+  await expect(bo.page.getByText('Up to 3 days a turn')).toBeVisible();
+  await expect(bo.page.getByText('Away')).toHaveCount(0);
+  await button(bo.page, 'Join table').click();
+  await expect(game(bo.page).getByRole('button', { name: /Row 1, column 1/ })).toBeVisible();
+  // Coming back to the page brings the list up to date.
+  await ada.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await ada.page.getByRole('link', { name: /Your turn/ }).click();
+  await game(ada.page)
+    .getByRole('button', { name: /Row 1, column 1/ })
+    .click();
+  await expect(game(bo.page).getByRole('button', { name: /Row 1, column 1/ })).toHaveAccessibleName(
+    /X$/,
+  );
+  await ada.page.goto(s.url);
+  await expect(ada.page.getByRole('link', { name: /Their turn/ })).toBeVisible();
+});

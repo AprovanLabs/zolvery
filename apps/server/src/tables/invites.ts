@@ -1,4 +1,5 @@
 // Invitations to a table, sent to people the inviter has played with.
+import { UNHURRIED_KEEP_DAYS } from 'zolvery/platform';
 import type { Store } from '../core/store';
 
 export const INVITES_SQL = `
@@ -17,6 +18,8 @@ CREATE INDEX table_invites_sender ON table_invites (sender);
 export const INVITE_LIMITS = {
   /** How long an invitation waits. */
   keepMs: 2 * 3600_000,
+  /** The same at an unhurried table. */
+  unhurriedKeepMs: UNHURRIED_KEEP_DAYS * 86_400_000,
   /** Invitations one table may send. */
   perTable: 12,
   /** Invitations waiting for one player. */
@@ -33,7 +36,9 @@ export interface InviteRow {
 }
 
 export function createInvites(store: Store, now: () => number) {
-  const since = () => now() - INVITE_LIMITS.keepMs;
+  // Each table's pace decides how long its invitations wait.
+  const fresh = `at > (CASE WHEN (SELECT unhurried FROM tables WHERE id = tbl) THEN ? ELSE ? END)`;
+  const since = () => [now() - INVITE_LIMITS.unhurriedKeepMs, now() - INVITE_LIMITS.keepMs];
   const count = (sql: string, ...args: (string | number)[]) =>
     store.get<{ n: number }>(`SELECT count(*) AS n FROM table_invites WHERE ${sql}`, ...args)!.n;
   return {
@@ -46,21 +51,22 @@ export function createInvites(store: Store, now: () => number) {
       ),
     waiting: (player: string) =>
       store.all<InviteRow>(
-        'SELECT tbl, player, sender, at FROM table_invites WHERE player = ? AND declined = 0 AND at > ? ORDER BY at DESC LIMIT ?',
+        `SELECT tbl, player, sender, at FROM table_invites WHERE player = ? AND declined = 0 AND ${fresh} ORDER BY at DESC LIMIT ?`,
         player,
-        since(),
+        ...since(),
         INVITE_LIMITS.perPlayer,
       ),
     from: (tbl: string, player: string) =>
       store.get<{ sender: string }>(
-        'SELECT sender FROM table_invites WHERE tbl = ? AND player = ? AND declined = 0 AND at > ?',
+        `SELECT sender FROM table_invites WHERE tbl = ? AND player = ? AND declined = 0 AND ${fresh}`,
         tbl,
         player,
-        since(),
+        ...since(),
       )?.sender ?? null,
     full: (tbl: string, player: string) =>
       count('tbl = ?', tbl) >= INVITE_LIMITS.perTable ||
-      count('player = ? AND declined = 0 AND at > ?', player, since()) >= INVITE_LIMITS.perPlayer,
+      count(`player = ? AND declined = 0 AND ${fresh}`, player, ...since()) >=
+        INVITE_LIMITS.perPlayer,
     add: (tbl: string, player: string, sender: string) =>
       void store.run(
         'INSERT OR IGNORE INTO table_invites (tbl, player, sender, at) VALUES (?, ?, ?, ?)',

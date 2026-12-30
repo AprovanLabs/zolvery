@@ -24,6 +24,18 @@ export const botsFor = (people: number, bots: TableBots | null | undefined) =>
 /** The name of the `i`th bot, from 1, of `n`. */
 export const botName = (i: number, n: number) => (n > 1 ? `Bot ${i}` : 'Bot');
 
+/**
+ * How fast a table is played. `live` expects everyone at once. `unhurried`
+ * gives each turn days, keeps the table and its invitations for a week, and
+ * runs every match on the server.
+ */
+export type TablePace = 'live' | 'unhurried';
+export const isPace = (p: unknown): p is TablePace => p === 'live' || p === 'unhurried';
+/** Days a turn may wait at an unhurried table before the others can claim a forfeit. */
+export const UNHURRIED_DAYS = 3;
+/** Days an unhurried table and its invitations wait. */
+export const UNHURRIED_KEEP_DAYS = 7;
+
 export interface TablePlayer {
   id: string;
   name: string;
@@ -80,6 +92,45 @@ export interface Table {
   invitedBy?: string;
   /** True when guests without an account may join. */
   guests?: true;
+  /** Present at unhurried tables. */
+  pace?: 'unhurried';
+}
+
+/**
+ * `GET /api/tables/:id/brief`. Where a table stands, in what every spectator
+ * may know. It holds no game state and costs no rules run, so previews,
+ * alerts, and chat integrations all read it.
+ */
+export interface TableBrief {
+  id: string;
+  game: string;
+  /** The game's name. */
+  title: string;
+  pace: TablePace;
+  status: Table['status'];
+  host: Person;
+  /** People at the table, in seating order. */
+  players: (Person & { ready: boolean })[];
+  /** Seats free for someone new. */
+  free: number;
+  /** The current or latest match, unless it ended without a result. */
+  match: {
+    id: string;
+    /** Moves made so far. */
+    seq: number;
+    /** `player` is null for a bot or a deleted account. */
+    seats: { player: string | null; name: string; bot: boolean }[];
+    /** Seats that may move now. */
+    turn: number[];
+    /** The seat of the last person to move, or null before anyone has. */
+    mover: number | null;
+    /** When the last move was made. */
+    at: number;
+    /** Seats that won, once the match is over. */
+    winners: number[] | null;
+    /** The seat that gave up. */
+    forfeit?: number;
+  } | null;
 }
 
 /** `GET /api/tables`. The signed-in player's tables that are waiting or playing. */
@@ -90,12 +141,16 @@ export interface TableSummary {
   /** Names of the other players. */
   others: string[];
   myTurn: boolean;
+  /** Present at unhurried tables. */
+  pace?: 'unhurried';
 }
 
 /** `POST /api/tables` */
 export interface OpenTable {
   game: string;
   settings?: Settings;
+  /** Defaults to `live`. An unhurried table always runs on the server. */
+  pace?: TablePace;
   /** Defaults to true. False asks for ranked matches where the game has them. */
   casual?: boolean;
   /** Defaults to true. False keeps a casual table's matches on the server, as a `serverHosted` game always does. */
@@ -116,11 +171,13 @@ export interface TableInvite {
   title: string;
   from: Person;
   at: number;
+  /** Present at unhurried tables. */
+  pace?: 'unhurried';
 }
 
 /**
  * `POST /api/tables/:id/<action>`. Each answers with the `Table`, or null
- * after `leave`. `settings` takes `{ settings }`, `setup` takes `{ casual?, direct?, bots? }`,
+ * after `leave`. `settings` takes `{ settings }`, `setup` takes `{ casual?, direct?, bots?, pace? }`,
  * `invite` takes `{ player }`, `rematch` takes `{ ready }`,
  * `remove` takes `{ player }`, and `forfeit` and `claim` take `{ match }`. Players may also ask for a
  * `rematch` during a match with `reset`, which replaces it once all agree.
