@@ -24,8 +24,6 @@ A match lasts two hands, or four if you choose the longer game. The higher total
 
 Play a person online or the computer. The computer sees only its own cards and the cards already played. Easy plays by feel and often at random. Medium and hard imagine hands you might hold and play them out, and hard tries many more.
 
-Wins against another person online count on the weekly board, including wins by forfeit.
-
 ## Keys
 
 Arrow keys move through your hand and Enter plays. Press a number from 2 to 9, or 0 for the 10, to play that card.
