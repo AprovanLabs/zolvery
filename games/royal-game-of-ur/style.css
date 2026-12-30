@@ -1,0 +1,72 @@
+.u-board .z-cell {
+  overflow: visible;
+}
+.u-board .z-cell > * {
+  grid-area: 1 / 1;
+}
+.u-rosette {
+  width: 82%;
+  height: 82%;
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+}
+.u-rosette circle {
+  fill: var(--z-ink);
+}
+.u-rosette + .z-token {
+  --z-t: calc(var(--z-c) * 0.62);
+}
+.u-board .z-cell[data-tone="hold"] {
+  box-shadow: 0 3px 0 var(--z-ink);
+}
+.u-board .u-was {
+  background: var(--z-soft);
+}
+.u-board .z-cell[data-mark="dot"]::after {
+  background: var(--z-ink);
+  opacity: 0.75;
+  width: 24%;
+}
+.u-board .z-cell[data-mark="ring"] {
+  background: var(--z-bad);
+}
+.u-board .z-cell[data-mark="ring"]::after {
+  inset: 2%;
+  opacity: 1;
+}
+.u-board .z-cell.u-off {
+  border-style: dashed;
+  border-color: var(--z-faint);
+  border-radius: 50%;
+  background: none;
+}
+.u-board .z-cell.u-off[data-tone="hold"] {
+  border-style: solid;
+  border-color: var(--z-ink);
+  background: var(--z-hold);
+}
+.u-board .u-off .z-token {
+  --z-t: calc(var(--z-c) * 0.7);
+}
+.u-board .u-off[data-mark="dot"]::after {
+  inset: auto 0 0 auto;
+  width: 26%;
+  border: 2px solid var(--z-paper);
+  opacity: 1;
+}
+.u-none {
+  width: 46%;
+  fill: none;
+  stroke: var(--z-faint);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-cell[data-mark] .u-none {
+  visibility: hidden;
+}
+.u-board .z-cell:not(.u-off) {
+  border-width: var(--z-line);
+}
