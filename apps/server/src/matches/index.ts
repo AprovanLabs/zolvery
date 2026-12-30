@@ -29,7 +29,7 @@ import {
   SERIES_SQL,
 } from './schema';
 import { createMatches, MATCHES, type MatchRecord, type Player } from './service';
-import { body, gameFor, intParam, serializer } from './shared';
+import { body, gameFor, intParam, serializer, withinAllowance } from './shared';
 
 /** One person and enough bots to fill the table. */
 function seating(game: GameDetail, actor: Actor, o: Partial<StartMatch>): Player[] {
@@ -163,7 +163,8 @@ export default defineFeature({
       )
         return current;
       starts(player);
-      const made = await matches.create({ game, seats, settings, daily, solo: true });
+      const create = () => matches.create({ game, seats, settings, daily, solo: true });
+      const made = await (daily ? create() : withinAllowance(app, actor, create));
       if (current) matches.close(current.id);
       return made;
     }

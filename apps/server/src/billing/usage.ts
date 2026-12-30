@@ -1,0 +1,47 @@
+// Counts what each player used of their daily allowances.
+import { type Actor, type Allowance, allowance } from 'zolvery/platform';
+import { platformDay } from 'zolvery/runtime';
+import { HttpError } from '../core/http';
+import type { Store } from '../core/store';
+
+export const USAGE_SQL = `
+CREATE TABLE billing_usage (
+  player TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  day TEXT NOT NULL,
+  used INTEGER NOT NULL,
+  PRIMARY KEY (player, kind)
+);
+`;
+
+export function createUsage(store: Store, now = () => Date.now()) {
+  return {
+    async spend<T>(actor: Actor, kind: Allowance, work: () => Promise<T>, refusal: string) {
+      const max = allowance(actor, kind);
+      if (max === null || !actor.id) return work();
+      const day = platformDay(now());
+      const { changes } = store.run(
+        `INSERT INTO billing_usage VALUES (?, ?, ?, 1)
+         ON CONFLICT (player, kind) DO UPDATE SET
+           used = CASE WHEN day = excluded.day THEN used + 1 ELSE 1 END, day = excluded.day
+         WHERE day != excluded.day OR used < ?`,
+        actor.id,
+        kind,
+        day,
+        max,
+      );
+      if (!changes) throw new HttpError(429, refusal, 'limit');
+      try {
+        return await work();
+      } catch (e) {
+        store.run(
+          'UPDATE billing_usage SET used = used - 1 WHERE player = ? AND kind = ? AND day = ? AND used > 0',
+          actor.id,
+          kind,
+          day,
+        );
+        throw e;
+      }
+    },
+  };
+}

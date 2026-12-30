@@ -32,7 +32,7 @@ export const FREE_ARCHIVE_DAYS = 7;
 export const ALLOWANCES = {
   /** Server-run matches at tables the player opened. */
   tableMatches: { free: 20, paid: 100 },
-  /** Every match the server runs for the player. */
+  /** Ranked solo matches and replays the player starts. Today's dailies don't count. */
   serverMatches: { free: 100, paid: 300 },
 } as const;
 export type Allowance = keyof typeof ALLOWANCES;

@@ -3,6 +3,7 @@
 import {
   type Actor,
   botName,
+  type Entitlement,
   type GameDetail,
   type LiveMatch,
   type SeriesEntry,
@@ -15,7 +16,7 @@ import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import type { Entry, SeriesRules } from '../matches/series';
 import { MATCHES, type MatchRecord, type Player } from '../matches/service';
-import { body, serializer } from '../matches/shared';
+import { body, serializer, withinAllowance } from '../matches/shared';
 
 const L = BUDGET.archive;
 
@@ -52,6 +53,8 @@ export interface SeriesKind extends SeriesRules {
   allows(actor: Actor, game: GameDetail, series: string, entry: Entry): boolean;
   /** A short sentence on what is open to this viewer, when not everything is. */
   note?(actor: Actor, game: GameDetail, series: string): string | null;
+  /** The entitlement that opens more to this viewer. Pages with a `note` carry it. */
+  unlock?(actor: Actor, game: GameDetail, series: string): Entitlement | null;
 }
 
 export function createSeries(app: App) {
@@ -116,10 +119,12 @@ export function createSeries(app: App) {
           else if (r.status !== 'closed') e.replay = { status: r.status, result: r.result };
         }
       const note = kind.note?.(actor, game, series);
+      const unlock = note && kind.unlock?.(actor, game, series);
       const page: SeriesPage = {
         entries: [...out.values()],
         next: found.length > limit ? shown[limit - 1].key : null,
         ...(note ? { note } : {}),
+        ...(unlock ? { unlock } : {}),
       };
       if (actor.id && cursor === null) {
         const left = matches.archived(game.slug, series, actor.id);
@@ -150,7 +155,11 @@ export function createSeries(app: App) {
       if (!kind.open(game, series, key)) throw new HttpError(404, words.missing);
       const ref = { game: game.slug, series, key };
       if (!kind.allows(actor, game, series, matches.series.describe(game, ref) ?? { key }))
-        throw new HttpError(403, words.locked);
+        throw new HttpError(
+          403,
+          words.locked,
+          kind.unlock?.(actor, game, series) ? 'plan' : undefined,
+        );
       const player = actor.id!;
       const record = await serial(`${player}\n${game.slug}`, async () => {
         const last = matches.archived(game.slug, series, player, key);
@@ -164,7 +173,7 @@ export function createSeries(app: App) {
               ? { player, name: actor.name }
               : { player: null, name: botName(i, n - 1), bot: 'medium' },
         );
-        return matches.create({ game, seats, entry: ref });
+        return withinAllowance(app, actor, () => matches.create({ game, seats, entry: ref }));
       });
       return matches.view(record, player);
     },

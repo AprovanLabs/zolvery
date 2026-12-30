@@ -175,17 +175,6 @@ it('pages back to the first day', async () => {
   expect((await replay(null, past(1))).status).toBe(401);
 });
 
-it('follows one access policy', async () => {
-  a.app.services.get(ARCHIVE).setPolicy({ freeDays: 7, full: (p) => p.id === a.ids.bob });
-  const free = await list('ann');
-  expect(free.note).toBe('The last 7 days are open to you.');
-  expect(free.days.filter((d) => !d.locked)).toHaveLength(7);
-  expect((await replay('ann', past(7))).status).toBe(200);
-  expect((await replay('ann', past(8))).status).toBe(403);
-  expect((await list('bob')).note).toBeUndefined();
-  expect((await replay('bob', past(8))).status).toBe(200);
-});
-
 it('reads content from authors and from any other source', async () => {
   expect((await list('ann', 'authored')).days).toEqual([]);
   expect((await replay('ann', past(3), {}, 'authored')).status).toBe(404);

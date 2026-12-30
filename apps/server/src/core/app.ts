@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
-import { type Actor, GUEST, type PaidPlan, type Plan } from 'zolvery/platform';
+import { type Actor, type Allowance, GUEST, type PaidPlan, type Plan } from 'zolvery/platform';
 import { ExecError, RulesError } from 'zolvery/runtime';
 import { fakeIssuer, type Identify, type Issuer } from './auth';
 import { builtCatalog, type Catalog } from './catalog';
@@ -192,6 +192,11 @@ export interface Billing {
   /** Returns the grant's id. */
   grant(g: Grant): string;
   revoke(id: string): boolean;
+  /**
+   * Runs `work` against the actor's allowance for today. Throws a 429 with
+   * `refusal` once it is used up. Work that fails isn't counted.
+   */
+  spend<T>(actor: Actor, kind: Allowance, work: () => Promise<T>, refusal: string): Promise<T>;
   /** Hears that a player's grants changed. */
   onChange(fn: (player: string) => void): () => void;
 }
@@ -205,6 +210,7 @@ export const NO_BILLING: Billing = {
     throw new Error('Billing is off');
   },
   revoke: () => false,
+  spend: (_, __, work) => work(),
   onChange: () => () => {},
 };
 /** Paid plans, or a stand-in that is off. Look this up at request time or in `onStart`. */

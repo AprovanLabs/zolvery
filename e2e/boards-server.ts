@@ -304,6 +304,16 @@ export async function boardsServer({ split = false, billing = false } = {}) {
       return { name: key, value, url };
     },
     id: async (name: string) => (await who(name)).id,
+    /** Uses up the player's allowance of server-run matches for today. */
+    async exhaust(name: string) {
+      app.store.run(
+        'INSERT OR REPLACE INTO billing_usage VALUES (?, ?, ?, ?)',
+        (await who(name)).id,
+        'serverMatches',
+        platformDay(),
+        1000,
+      );
+    },
     /** Makes it look as though the player accepted earlier terms. */
     async outdate(name: string) {
       app.store.run('UPDATE players SET terms = -1 WHERE id = ?', (await who(name)).id);

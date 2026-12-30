@@ -82,20 +82,16 @@ test('asks guests to sign in and explains missing days', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'No past days' })).toBeVisible();
 });
 
-test('shows locked days, empty archives, and failures @phone', async ({ page }) => {
+test('shows empty archives and failures @phone', async ({ page }) => {
   const slug = s.add('dice');
   await signIn(page, 'cy');
-  s.archive.setPolicy({ freeDays: 3, full: (_, game) => game !== slug });
   await page.route('**/archive?*', (r) => r.fulfill({ status: 500, json: { error: 'Busy now' } }));
   await page.goto(`${s.url}/archive/${slug}`);
   await expect(page.getByText('Busy now')).toBeVisible();
   await page.unroute('**/archive?*');
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByText('The last 3 days are open to you.')).toBeVisible();
-  await expect(page.getByText('Locked').first()).toBeVisible();
-  expect(await fits(page)).toBe(true);
-  await page.goto(`${s.url}/play/${slug}?mode=archive&day=${addDays(platformDay(), -6)}`);
-  await expect(page.getByRole('heading', { name: 'That day is locked' })).toBeVisible();
+  await expect(row(page, addDays(platformDay(), -12))).toBeVisible();
+  await expect(page.getByText('Locked')).toHaveCount(0);
 
   const other = s.add('dice');
   s.archive.startOn(other, platformDay());
@@ -121,4 +117,56 @@ test('replays a real-time run', async ({ page }) => {
   await expect(page.getByText('Dashed')).toBeVisible();
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(game.getByRole('button', { name: 'Go' })).toBeVisible();
+});
+
+test.describe('with paid plans', () => {
+  let paid: typeof s;
+  test.beforeAll(async () => {
+    paid = await boardsServer({ billing: true });
+  });
+  test.afterAll(() => paid?.close());
+
+  test('older days open after subscribing @phone', async ({ page }) => {
+    const slug = paid.add('dice');
+    const old = addDays(platformDay(), -12);
+    await page.context().addCookies([await paid.cookie('eve')]);
+    await page.goto(`${paid.url}/archive/${slug}`);
+    await expect(page.getByText('The last 7 days are free to play.')).toBeVisible();
+    await expect(page.getByText('Locked').first()).toBeVisible();
+    await expect(row(page, old)).toHaveCount(0);
+    expect(await fits(page)).toBe(true);
+
+    await page.goto(`${paid.url}/play/${slug}?mode=archive&day=${old}`);
+    await expect(page.getByRole('heading', { name: 'That day is locked' })).toBeVisible();
+    await page.getByRole('link', { name: 'See Pro' }).click();
+    await page.getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'Continue to payment' }).click();
+    await page.getByRole('button', { name: 'Pay $5' }).click();
+    await page.getByRole('link', { name: 'Back to your game' }).click();
+    await expect(page.getByText(/^Replay of /)).toBeVisible();
+    await page.goto(`${paid.url}/archive/${slug}`);
+    await expect(row(page, old)).toBeVisible();
+    await expect(page.getByText('Locked')).toHaveCount(0);
+  });
+
+  test('explains a used-up daily limit @phone', async ({ page }) => {
+    const slug = paid.add('dice');
+    await page.context().addCookies([await paid.cookie('gus')]);
+    await paid.exhaust('gus');
+    await page.goto(`${paid.url}/play/${slug}?mode=ranked`);
+    await expect(page.getByRole('heading', { name: "That's all for today" })).toBeVisible();
+    expect(await fits(page)).toBe(true);
+    await page.goto(`${paid.url}/play/${slug}?mode=archive&day=${addDays(platformDay(), -2)}`);
+    await expect(page.getByRole('heading', { name: "That's all for today" })).toBeVisible();
+    await page.getByRole('link', { name: 'More past days' }).click();
+    await expect(page).toHaveURL(/\/archive\//);
+  });
+
+  test('offers no upgrade inside the Android app', async ({ page }) => {
+    const slug = paid.add('dice');
+    await page.context().addCookies([await paid.cookie('fay')]);
+    await page.goto(`${paid.url}/archive/${slug}?shell=android`);
+    await expect(page.getByText('Earlier days come with Zolvery Pro.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'See Pro' })).toHaveCount(0);
+  });
 });

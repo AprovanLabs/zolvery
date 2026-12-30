@@ -1,6 +1,7 @@
 // Lists of entries and the mode that plays them, for any kind of series.
 import { useState } from 'react';
 import {
+  type Entitlement,
   type GameDetail,
   offered,
   type SeriesEntry,
@@ -11,6 +12,7 @@ import {
 import { useAction } from '../app/actions';
 import { ApiFailure, shared, useApi, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
+import { Slot } from '../app/registry';
 import { Link, type Params } from '../app/router';
 import { type HostSource, Unavailable } from '../app/sources';
 import { Button, Icon, Load, Notice, Page, Problem, Row, Rows, Section, Strip } from '../app/ui';
@@ -47,6 +49,9 @@ function entrySource(view: SeriesView, opened: (match: string, key: string) => v
       } catch (e) {
         if (e instanceof ApiFailure && e.code === 'terms') throw needsTerms(words.terms);
         if (e instanceof ApiFailure && e.status === 404) throw missing();
+        // The upgrade slot explains this one.
+        if (e instanceof ApiFailure && e.code === 'plan' && view.unlock)
+          throw new Unavailable(words.locked[0], '', undefined, view.unlock);
         if (e instanceof ApiFailure && e.status === 403) throw new Unavailable(...words.locked);
         throw e;
       }
@@ -107,8 +112,18 @@ function Entries({
   );
 }
 
-const AccessNote = ({ note }: { note?: string }) =>
-  note ? <p className="hint archive-note">{note}</p> : null;
+const AccessNote = ({ note, unlock }: { note?: string; unlock?: Entitlement }) =>
+  note ? (
+    <p className="hint archive-note">
+      {note}
+      {unlock && (
+        <>
+          {' '}
+          <Slot name="upgrade" props={{ action: unlock }} />
+        </>
+      )}
+    </p>
+  ) : null;
 
 function List({ view, game, first }: Props & { first: SeriesPage }) {
   const [entries, setEntries] = useState(first.entries);
@@ -127,7 +142,7 @@ function List({ view, game, first }: Props & { first: SeriesPage }) {
       <h2 className="heading">{words.title}</h2>
       <p className="muted">{words.about}</p>
       <SignIn label="Sign in">You need an account to play these.</SignIn>
-      <AccessNote note={first.note} />
+      <AccessNote note={first.note} unlock={first.unlock} />
       {group ? (
         groupBy(entries, (e) => group(e.key)).map((g) => (
           <Section key={g.title} title={g.title}>
@@ -149,7 +164,7 @@ function List({ view, game, first }: Props & { first: SeriesPage }) {
 
 function Loaded({ view, game }: Props) {
   const { actor, day } = useSession();
-  const loaded = useLoad(`${view.page(game.slug)} ${actor.id} ${day}`, () =>
+  const loaded = useLoad(`${view.page(game.slug)} ${actor.id} ${actor.plan} ${day}`, () =>
     view.load(game.slug, PAGE),
   );
   return <Load of={loaded}>{(first) => <List view={view} game={game} first={first} />}</Load>;
@@ -168,7 +183,7 @@ export function seriesParts(view: SeriesView) {
   const latest = shared<SeriesPage>((key) => view.load(key.split(' ')[0], FEW), 500);
   function useLatest(game: GameDetail) {
     const { actor, day } = useSession();
-    const key = `${game.slug} ${actor.id} ${day}`;
+    const key = `${game.slug} ${actor.id} ${actor.plan} ${day}`;
     return useLoad(key, () => latest.get(key));
   }
 
@@ -176,7 +191,7 @@ export function seriesParts(view: SeriesView) {
     const loaded = useLatest(game);
     // A server without this series, or a game without entries, shows nothing here.
     if (loaded.status !== 'ready' || !loaded.data.entries.length) return null;
-    const { entries, next, note } = loaded.data;
+    const { entries, next, note, unlock } = loaded.data;
     return (
       <Section
         title={words.title}
@@ -189,7 +204,7 @@ export function seriesParts(view: SeriesView) {
         }
       >
         <Entries view={view} game={game} entries={entries} />
-        <AccessNote note={note} />
+        <AccessNote note={note} unlock={unlock} />
       </Section>
     );
   }

@@ -1,6 +1,6 @@
 // What every kind of series shares on the web.
 import type { ReactNode } from 'react';
-import type { EntryProgress, GameDetail, SeriesPage } from 'zolvery/platform';
+import type { Entitlement, EntryProgress, GameDetail, SeriesPage } from 'zolvery/platform';
 import type { Manifest } from 'zolvery/runtime';
 import { dailyOutcome } from '../boards/format';
 
@@ -16,6 +16,8 @@ export interface SeriesView {
   play(slug: string, key: string): string;
   param: string;
   valid(key: string): boolean;
+  /** The entitlement that opens locked entries, if one does. */
+  unlock?: Entitlement;
   /** Where `POST` starts an entry. */
   api(slug: string, key: string): string;
   load(slug: string, limit: number, cursor?: string): Promise<SeriesPage>;

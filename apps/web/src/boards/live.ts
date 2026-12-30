@@ -192,7 +192,13 @@ export function start(o: object, path = '/matches') {
   const k = path + JSON.stringify(o);
   let p = pending.get(k);
   if (!p) {
-    p = api<LiveMatch>(path, o).finally(() => pending.delete(k));
+    p = api<LiveMatch>(path, o)
+      .catch((e) => {
+        if (e instanceof ApiFailure && e.code === 'limit')
+          throw new Unavailable("That's all for today", e.message);
+        throw e;
+      })
+      .finally(() => pending.delete(k));
     pending.set(k, p);
   }
   return p;

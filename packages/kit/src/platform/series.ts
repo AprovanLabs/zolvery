@@ -2,7 +2,7 @@
 import type { Json, Result } from '../api';
 import { counts } from '../runtime/manifest';
 import type { Manifest } from '../runtime/protocol';
-import type { Actor } from './can';
+import type { Entitlement } from './billing';
 import type { MatchStatus } from './matches';
 
 /** Names one entry of one series of a game. */
@@ -52,6 +52,8 @@ export interface SeriesPage {
   next: string | null;
   /** A short sentence on which entries are open to the viewer, when some aren't. */
   note?: string;
+  /** The entitlement that opens the entries kept from the viewer. */
+  unlock?: Entitlement;
   /** The key of the viewer's latest unfinished replay, when there is one. */
   unfinished?: string;
 }
@@ -62,17 +64,6 @@ export interface StartReplay {
 }
 
 // The calendar
-
-/** Decides which past days a player may play. */
-export interface ArchivePolicy {
-  /** How many of the latest days everyone may play. Null opens every day. */
-  freeDays: number | null;
-  /** Whether this player may play every day of the game, however old. */
-  full?: (actor: Actor, game: string) => boolean;
-}
-
-/** While Zolvery's traffic is private, the whole archive is open to everyone. */
-export const ARCHIVE_POLICY: ArchivePolicy = { freeDays: null };
 
 /**
  * Whether a game's past daily matches can be played again. One person must be
@@ -93,7 +84,7 @@ export interface ArchivedDay extends EntryProgress {
  * `GET /api/games/:slug/archive?before=YYYY-MM-DD&limit=n`. The calendar's
  * page, newest first. `POST .../archive/:day` with a `StartReplay` answers a `LiveMatch`.
  */
-export interface Archive extends Pick<SeriesPage, 'note' | 'unfinished'> {
+export interface Archive extends Pick<SeriesPage, 'note' | 'unlock' | 'unfinished'> {
   days: ArchivedDay[];
   /** Ask with this `before` for older days. Null after the oldest. */
   before: string | null;
