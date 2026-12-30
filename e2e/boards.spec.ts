@@ -258,8 +258,12 @@ test('plays ranked Yatzy in both modes @phone', async ({ page }) => {
   await expect(page.getByRole('list', { name: "Today's dice" })).toContainText('You');
   await expect(page.getByRole('link', { name: 'Daily content' })).toHaveCount(0);
 
+  const left = async () => (await page.getByRole('group', { name: 'Mode' }).boundingBox())!.x;
+  const before = await left();
   await page.getByRole('button', { name: 'Play another ranked game' }).click();
   await expect(game.locator('.z-seat')).toHaveCount(2);
+  // Losing the day's status doesn't move the tabs sideways.
+  expect(Math.abs((await left()) - before)).toBeLessThan(1);
   await game.getByRole('button', { name: /Roll/ }).click();
   await game.getByRole('button', { name: /^Chance/ }).click();
   await game.getByRole('button', { name: /^Score/ }).click();

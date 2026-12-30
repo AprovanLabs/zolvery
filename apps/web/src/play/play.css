@@ -112,8 +112,14 @@
 .play-top:not(:has(> .tabs, > .play-banner > *)) {
   display: none;
 }
-.play-top[data-modes]:has(> .play-banner > *) {
-  justify-content: space-between;
+/* Tabs stay centered and the status sits beside them, so it never moves them. */
+.play-top[data-modes] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  max-width: none;
+}
+.play-top[data-modes] > .tabs {
+  grid-column: 2;
 }
 .play-banner {
   flex: 1 1 100%;
@@ -123,14 +129,15 @@
   display: none;
 }
 .play-top[data-modes] > .play-banner {
-  flex: 0 1 auto;
+  grid-column: 3;
 }
 .play-top[data-modes] .strip {
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0 8px;
   padding: 0;
   background: none;
   font-size: 13px;
+  line-height: 17px;
 }
 .play-top[data-modes] .strip b {
   font-weight: 500;
@@ -245,7 +252,15 @@
     min-height: 44px;
   }
   .play-top[data-modes] {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
     padding-bottom: 4px;
+  }
+  .play-top[data-modes] > .tabs,
+  .play-top[data-modes] > .play-banner {
+    grid-column: 1;
+  }
+  .play-top[data-modes] .strip {
+    justify-content: center;
   }
 }
