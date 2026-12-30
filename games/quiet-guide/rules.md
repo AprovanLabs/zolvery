@@ -13,11 +13,13 @@ Beacons never touch each other, not even at a corner.
 
 The table shares 10 searches. Take turns searching one square each. A miss tells everyone how far away the nearest hidden beacon is, counting diagonal steps as one.
 
-- **Hot:** 1 square away.
-- **Warm:** 2 squares away.
-- **Cold:** 3 or more squares away.
+- **1 (hot):** 1 square away.
+- **2 (warm):** 2 squares away.
+- **3+ (cold):** 3 or more squares away.
 
-A beacon that has been found stops giving off a signal. Each search keeps the color of the player who made it. Tap one to see where its beacon could be.
+A beacon that has been found stops giving off a signal. Tap a search to see where its beacon could be.
+
+While you play, the map shows what was found and leaves it to you to remember who searched where. When the game ends, every search is numbered and colored by the player who made it. Turn on **Show who searched where during play** to see that all along.
 
 ## Hints
 
@@ -34,7 +36,7 @@ If all four are found, each player speaks once and may suspect or trust someone,
 
 ## Playing together
 
-Tap your role card to cover what you know. With **Out loud only**, the table skips statements and goes straight to the vote, which suits a group talking together without computer players.
+Everything only you can see has a dashed outline. Tap **Hide** to cover what you know. With **Out loud only**, the table skips statements and goes straight to the vote, which suits a group talking together without computer players.
 
 ## Computer players
 

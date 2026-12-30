@@ -17,7 +17,7 @@ Take turns around the table. On your turn, do one of these:
 - **Lay** one piece of track on an empty square beside the depot or beside other track. Each piece extends the line where it touches. Hills and stations block the way.
 - **Lift** one piece of track, once per game. It must be at the dead end of a branch, so the line stays whole and no station is cut off. The piece goes back into the supply.
 
-A station is reached as soon as track touches it. Each piece of track carries the letter of the player who laid it.
+A station is reached as soon as track touches it. The most recent pieces of track carry the letter of the player who laid them. When the game ends, every piece does. Turn on **Show who laid all track during play** to see them all along.
 
 ## Winning
 
@@ -25,6 +25,6 @@ The Builders win together when every needed station is reached. The Rival wins i
 
 ## Playing together
 
-Tap your role card to cover your secrets. With **Out loud only**, the discussion round is skipped, which suits a group in one room or on a call. Computer players see only what their seat may see. They weigh what was said and watch for track that leads nowhere.
+Everything only you can see has a dashed outline. Tap **Hide** to cover your secrets. With **Out loud only**, the discussion round is skipped, which suits a group in one room or on a call. Computer players see only what their seat may see. They weigh what was said and watch for track that leads nowhere.
 
 On the Most wins leaderboard, everyone on the winning side gets a win. On a keyboard, the arrow keys move around the map and Escape cancels a choice.

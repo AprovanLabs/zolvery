@@ -14,33 +14,31 @@ import {
   discussionSetting,
   Figure,
   type FigureName,
+  GameRecord,
   Hand,
-  Meter,
   Panel,
   type Play,
   type PlayingCard,
-  Reveal,
+  Private,
   RoleHeader,
   Roster,
   type RosterSeat,
-  type RosterTag,
   rankValue,
+  recordSetting,
   type Seat,
-  Seats,
   SIDE_WINS,
   type Stance,
-  Status,
   seatColor,
   sortHand,
   suitName,
   suitOf,
-  suspectCount,
   Talk,
   Trick,
   useCover,
   useDraft,
   useKeepFocus,
   useKeys,
+  useRecord,
   useSend,
   useStanceWords,
   useTable,
@@ -54,7 +52,6 @@ import {
   GOAL,
   inRange,
   isSteady,
-  LEGS,
   LIMIT,
   legal,
   legOf,
@@ -80,7 +77,10 @@ export const game = defineGame({
   description: 'Add up each trick to keep the ship level, and find the stowaway tipping it.',
   seats: [3, 5],
   serverHosted: true,
-  settings: { talk: discussionSetting('Statements in turn') },
+  settings: {
+    talk: discussionSetting('Statements in turn'),
+    record: recordSetting('Show past tricks during play'),
+  },
   setup: ({ seats, settings, random }) => setup(seats, settings, random),
   turn,
   moves: {
@@ -160,7 +160,7 @@ function Gauge({
   const after = aim && left ? left - 1 : left;
   const settled = left === 0;
   const steady = inRange(sum, range);
-  const [low, high] = range;
+  const high = range[1];
   const verdict = settled
     ? steady
       ? 'Steady'
@@ -168,11 +168,6 @@ function Gauge({
         ? 'Tipped, too heavy'
         : 'Tipped, too light'
     : needed(range, shown, after);
-  // The scale runs from nothing to a little past the range.
-  const from = 0;
-  const to = high + 8;
-  const at = (n: number) =>
-    `${(Math.max(0, Math.min(1, (n - from) / (to - from))) * 100).toFixed(1)}%`;
   return (
     <div className="k-gauge" data-end={settled ? (steady ? 'steady' : 'tipped') : undefined}>
       <div className="k-gauge-side">
@@ -189,10 +184,6 @@ function Gauge({
         <b key={shown} className="k-total z-bump" data-aim={(aim && left > 0) || undefined}>
           {shown}
         </b>
-      </div>
-      <div className="k-scale" aria-hidden="true">
-        <i style={{ left: at(low - 0.5), right: `calc(100% - ${at(high + 0.5)})` }} />
-        {(plays.length > 0 || aim) && <u style={{ left: at(shown) }} />}
       </div>
       <div className="k-gauge-foot">
         <span className="k-need">
@@ -212,13 +203,25 @@ function Gauge({
   );
 }
 
-function Progress({ done }: { done: readonly Done[] }) {
-  const { steady, tipped } = tally(done);
+/** A short reminder of the tricks that tipped, for the discussion. */
+function Tipped({ done }: { done: readonly Done[] }) {
+  const table = useTable();
   return (
-    <div className="k-progress">
-      <Meter label="Steady" value={steady} max={GOAL} tone="good" />
-      <Meter label="Tipped" value={tipped} max={LIMIT} tone="bad" />
-    </div>
+    <ul className="k-tipped" aria-label="Tipped tricks">
+      {done.map((d, i) => {
+        if (isSteady(d)) return null;
+        const sum = total(d.plays);
+        return (
+          <li key={i}>
+            <b>Trick {i + 1}</b>
+            <span>
+              {sum > d.range[1] ? 'Too heavy' : 'Too light'}, taken by{' '}
+              {table.name(d.winner) === 'You' ? 'you' : table.name(d.winner)}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -234,7 +237,7 @@ function Log({
 }) {
   const table = useTable();
   return (
-    <Panel title="Tricks so far" className="k-log">
+    <Panel title="Tricks played" className="k-log">
       {done.length === 0 ? (
         <p className="z-muted">Each trick will show here, cards in the order played.</p>
       ) : (
@@ -317,6 +320,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const table = useTable();
   const words = useStanceWords();
   const cover = useCover();
+  const full = useRecord();
   const [d, setD] = useDraft(BLANK, v.phase);
   const set = (next: Partial<Draft>) => setD({ ...d, ...next });
   const [error, setError] = useDraft('');
@@ -361,11 +365,15 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const obj = (i: Seat) => (table.name(i) === 'You' ? 'you' : table.name(i));
   const { steady, tipped } = tally(v.done);
 
-  const header = (title: string, step: string, news?: string) => (
+  const header = (title: string, prompt: string, news?: string, secret?: string) => (
     <RoleHeader
       title={title}
-      step={step}
+      prompt={prompt}
+      error={error || null}
+      held={sailing}
+      active={active}
       news={news}
+      secret={secret}
       goal={role && (sailing ? ROLES[role].goal : ROLES[role].late)}
       role={role && ROLES[role].name}
       art={role ? <Figure name={ROLES[role].art} color="var(--z-paper)" /> : undefined}
@@ -373,45 +381,48 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       cover={cover}
     />
   );
-  const log = <Log done={counted} open={look} onOpen={setLook} />;
+  const log = full && (
+    <GameRecord>
+      <Log done={counted} open={look} onOpen={setLook} />
+    </GameRecord>
+  );
+  const width = full ? 1000 : 680;
 
   if (sailing) {
     let hint: string;
     const recap = (t: Done) =>
       `${total(t.plays)} is ${isSteady(t) ? 'steady' : 'tipped'}. ${table.say(t.winner, 'take', 'takes')} the trick.`;
-    if (error) hint = error;
-    else if (shown.busy) hint = shown.taken ? recap(shown.taken) : shown.waiting;
+    const suit = led ? `${suitName(led)[0].toUpperCase()}${suitName(led).slice(1)}` : '';
+    let secret = '';
+    if (shown.busy) hint = shown.taken ? recap(shown.taken) : shown.waiting || 'Cards are landing…';
     else if (playing) {
-      if (!led) hint = 'Your lead. Play any card.';
-      else if (free && open && honest.length < cards.length)
-        hint = `${suitName(led)[0].toUpperCase()}${suitName(led).slice(1)} led. You may play anything.`;
-      else if (suitOf(honest[0]) === led) hint = `Your turn. Follow ${suitName(led)}.`;
-      else hint = `No ${suitName(led)}. Play any card.`;
-    } else if (shown.taken) hint = recap(shown.taken);
-    else hint = table.waiting;
+      if (!led) hint = 'You lead. Play any card.';
+      else if (suitOf(honest[0]) === led) {
+        hint = `Follow ${suitName(led)}.`;
+        if (free && honest.length < cards.length)
+          secret = `${suit} led, but you may play any card.`;
+      } else hint = `No ${suitName(led)}. Play any card.`;
+    } else hint = table.waiting || 'Cards are landing…';
+    const score = tally(counted);
+    const before: Done | undefined = shown.held ? v.done[count - 2] : last;
+    const news =
+      shown.busy && shown.taken
+        ? ''
+        : before
+          ? `Trick ${v.done.indexOf(before) + 1}: ${recap(before)}`
+          : 'One player is secretly the stowaway.';
 
     return (
-      <Board accent="sea" width={1000} className="keel">
-        <Council side={log}>
-          {header(
-            `Trick ${at + 1}`,
-            `Leg ${legOf(at) + 1} of ${LEGS}`,
-            me === null ? 'One player is secretly the stowaway.' : undefined,
+      <Board accent="sea" width={width} className="keel">
+        <Council
+          side={log}
+          head={header(
+            `Trick ${at + 1} · ${score.steady}/${GOAL} steady, ${score.tipped}/${LIMIT} tipped`,
+            hint,
+            news,
+            secret,
           )}
-          <Seats
-            label="Tricks taken"
-            turn={shown.lit}
-            scores={v.roles.map((_, i) => (
-              <span key={i}>
-                {taken(counted, i).tricks}
-                <small className="k-unit">
-                  {taken(counted, i).tricks === 1 ? ' trick' : ' tricks'}
-                </small>
-              </span>
-            ))}
-            notes={v.roles.map((_, i) => `${taken(counted, i).tipped} tipped`)}
-          />
-          <Progress done={counted} />
+        >
           <CardTable className={v.seats > 4 ? 'k-table k-wide' : 'k-table'}>
             <Gauge
               range={v.ranges[at]}
@@ -422,24 +433,23 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             />
             <Trick {...shown.trick} />
           </CardTable>
-          <Status error={!!error} turn={playing && me}>
-            {hint}
-          </Status>
-          {me !== null && (
-            <Hand
-              cards={cards}
-              deal={legOf(v.phase === 'play' ? count : count - 1)}
-              group={suitOf}
-              onPlay={playing ? play : undefined}
-              playable={playing ? (c) => playable.includes(c) : undefined}
-              onAim={setAim}
-              onRefuse={() =>
-                led &&
-                setError(
-                  free ? 'Show your role to break suit.' : `Follow suit with ${suitName(led)}.`,
-                )
-              }
-            />
+          {me !== null && !over && (
+            <Private label="Only you see your cards" className="k-hand">
+              <Hand
+                cards={cards}
+                deal={legOf(v.phase === 'play' ? count : count - 1)}
+                group={suitOf}
+                onPlay={playing ? play : undefined}
+                playable={playing ? (c) => playable.includes(c) : undefined}
+                onAim={setAim}
+                onRefuse={() =>
+                  led &&
+                  setError(
+                    free ? 'Show your role to break suit.' : `Follow suit with ${suitName(led)}.`,
+                  )
+                }
+              />
+            </Private>
           )}
         </Council>
       </Board>
@@ -447,17 +457,14 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   }
 
   const outcome = v.outcome;
-  const stances = v.said.map((s) => s?.stance);
   const talking = active && v.phase === 'talk';
   const voting = active && v.phase === 'vote';
   const culprit = v.roles.indexOf('stowaway');
   const was = (i: Seat) => (table.name(i) === 'You' ? 'You were' : `${table.name(i)} was`);
 
-  let title = 'Who tipped us?';
-  let step = v.phase === 'talk' ? 'Discussion' : 'Vote';
+  let title = v.phase === 'talk' ? 'Discussion' : 'Vote';
   let news = `${tipped} tricks tipped, so ${GOAL} steady is out of reach.`;
   if (over) {
-    step = '';
     if (!outcome) {
       title = 'Voyage cut short';
       news = 'The game ended early.';
@@ -473,60 +480,45 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
 
   const tile = (i: Seat): RosterSeat => {
     const said = v.said[i];
-    const mine = taken(v.done, i);
-    const tags: RosterTag[] = [];
-    let note = record(mine);
     if (outcome) {
       const ballot = v.votes[i];
-      if (ballot !== null) note = `Voted ${obj(ballot)}`;
       const got = countVotes(v.votes, i);
-      if (got)
-        tags.push({ text: plural(got, 'vote'), tone: i === outcome.named ? 'hold' : undefined });
-      if (mine.tricks) tags.push({ text: record(mine) });
       return {
         id: v.roles[i]!,
         art: ROLES[v.roles[i]!].art,
         role: ROLES[v.roles[i]!].name,
         tone: i === culprit ? 'bad' : undefined,
-        note,
+        note: ballot !== null ? `Voted ${obj(ballot)}` : record(taken(v.done, i)),
+        mark: got ? plural(got, 'vote') : undefined,
         won: v.roles[i] === outcome.side,
-        tags,
       };
     }
+    let note = '';
     if (said) {
       const why = said.trick != null ? `trick ${said.trick + 1}` : '';
-      if (said.stance) note = words(said.stance);
+      if (said.stance) note = `${words(said.stance)}${why ? ` after ${why}` : ''}`;
       else note = why ? `Stuck in ${why}` : 'Stayed quiet';
-      if (said.stance && why) tags.push({ text: `Cites ${why}` });
-      if (mine.tricks) tags.push({ text: record(mine) });
-    }
-    if (v.votes[i] !== null) tags.push({ text: 'Your vote', tone: 'hold' });
-    if (talking && d.stance?.target === i)
-      tags.push({ text: d.stance.kind === 'suspect' ? 'You suspect' : 'You trust', tone: 'draft' });
+    } else if (full) note = record(taken(v.done, i));
     const speaking = !over && v.phase === 'talk' && v.turn === i;
     return {
       note: speaking ? (i === me ? 'Your turn' : 'Speaking…') : note,
       now: speaking,
       done: !over && v.phase === 'vote' && v.acted[i] && 'voted',
-      heat: suspectCount(stances, i),
-      tags,
     };
   };
 
   const waiting = v.acted.filter((a) => !a).length;
+  const ballot = me === null || over ? null : v.votes[me];
   let hint = '';
-  if (over) hint = outcome ? 'Every role is revealed. Tap a trick to look again.' : '';
-  else if (me === null) hint = 'You are watching.';
+  if (me === null) hint = 'You are watching.';
   else if (v.phase === 'talk') {
     if (!talking) hint = `${table.name(v.turn)} is speaking…`;
     else if (d.pick !== null) hint = `What do you think of ${table.name(d.pick)}?`;
     else if (d.stance) hint = 'Cite a trick as proof, or say it.';
-    else hint = 'Your turn. Pick a player, or explain one of your own cards.';
+    else hint = 'Pick a player to speak about, or explain a tipped trick.';
   } else if (!voting) hint = `Waiting for ${plural(waiting, 'vote')}…`;
-  else
-    hint = v.talk
-      ? 'Vote in secret. A tie lets the stowaway go.'
-      : 'Talk it over, then vote in secret. A tie lets the stowaway go.';
+  else hint = v.talk ? 'Who is the stowaway?' : 'Talk it over. Who is the stowaway?';
+  if (!over && v.phase === 'vote') news = 'Votes are secret. A tie lets the stowaway go.';
 
   const cite = d.trick === null ? '' : `trick ${d.trick + 1}`;
   const said = d.stance
@@ -534,24 +526,22 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     : cite
       ? `I had no better card in ${cite}.`
       : '';
-  const citable = v.done.flatMap((t, i) => (d.stance || !isSteady(t) ? [i] : []));
-  const voted = v.acted.filter(Boolean).length;
+  const citable = v.done.flatMap((t, i) => ((d.stance && full) || !isSteady(t) ? [i] : []));
 
   return (
-    <Board accent="sea" width={1000} className="keel">
-      <Council side={log}>
-        {header(title, step, news)}
-        <Progress done={v.done} />
+    <Board accent="sea" width={width} className="keel">
+      <Council
+        side={log}
+        head={header(title, hint, news, ballot !== null ? `You voted for ${obj(ballot)}.` : '')}
+      >
+        {!full && <Tipped done={v.done} />}
         <Roster
           seat={tile}
           onPick={talking || voting ? (i) => set({ pick: d.pick === i ? null : i }) : undefined}
           canPick={(i) => i !== me}
           picked={d.pick}
         />
-        {v.phase === 'vote' && !over && (
-          <Reveal cards={[]} sealed={voted} waiting={v.seats - voted} label="Votes cast" />
-        )}
-        <Controls status={hint} error={error || null}>
+        <Controls>
           {talking && (
             <Talk
               about={d.pick}

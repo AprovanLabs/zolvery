@@ -81,6 +81,7 @@ export function RoleHeader({
   prompt,
   error,
   active,
+  held,
   step,
   news,
   secret,
@@ -101,6 +102,8 @@ export function RoleHeader({
   error?: string | null;
   /** Whether this player must act. Defaults to whether it is their turn. */
   active?: boolean;
+  /** Keeps `prompt` up after the match ends, while its last moves are still landing. */
+  held?: boolean;
   /** A short extra beside `title`, such as "3 cards left". */
   step?: string;
   /** The latest thing everyone learned. */
@@ -120,14 +123,14 @@ export function RoleHeader({
   children?: ReactNode;
 }) {
   const { result, me, turn } = useMatch();
-  const over = !!result;
+  const over = !!result && !held;
   const open = cover?.open ?? true;
   const card = useRef<HTMLDivElement>(null);
   useChange(open, () => card.current && rise(card.current, 0, 3));
   const line = useRef<HTMLHeadingElement>(null);
   const said = error || prompt;
   const asking = !over && prompt !== undefined;
-  const mine = asking && (active ?? (me !== null && turn.includes(me)));
+  const mine = asking && !result && (active ?? (me !== null && turn.includes(me)));
   useChange(typeof said === 'string' ? said : '', () => rise(line.current, 0, 4));
 
   return (

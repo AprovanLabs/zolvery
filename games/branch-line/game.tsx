@@ -8,21 +8,20 @@ import {
   discussionSetting,
   Figure,
   Grid,
-  Meter,
   RoleHeader,
   Roster,
   type RosterSeat,
+  recordSetting,
   SIDE_WINS,
   type Stance,
-  Status,
   seatColor,
-  suspectCount,
   Talk,
   useCover,
   useDraft,
   useKeepFocus,
   useKeys,
   usePace,
+  useRecord,
   useSend,
   useStanceWords,
   useTable,
@@ -60,7 +59,10 @@ export const game = defineGame({
   description: 'Build one railway together while a hidden rival bends it toward a false station.',
   seats: [3, 6],
   serverHosted: true,
-  settings: { talk: discussionSetting() },
+  settings: {
+    talk: discussionSetting(),
+    record: recordSetting('Show who laid all track during play'),
+  },
   setup: ({ seats, settings, random }) => setup(seats, settings, random),
   turn,
   moves: {
@@ -123,9 +125,14 @@ function Rails({ to }: { to: [number, number][] }) {
   );
 }
 
-function Known({ yes }: { yes: boolean }) {
+function Known({ yes, hush }: { yes: boolean; hush: boolean }) {
   return (
-    <g className="bl-known" data-yes={yes || undefined} transform="translate(82 20)">
+    <g
+      className="bl-known"
+      data-yes={yes || undefined}
+      data-hush={hush || undefined}
+      transform="translate(82 20)"
+    >
       <circle r="18" />
       <path d={yes ? 'M-7 0l5 5 9-10' : 'M-6-6l12 12M6-6l-12 12'} />
     </g>
@@ -143,6 +150,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const table = useTable();
   const words = useStanceWords();
   const cover = useCover();
+  const record = useRecord();
   const [error, setError] = useDraft('', `${v.phase}${v.plays.length}`);
   const send = useSend((o) => setError(o.ok ? '' : o.reason));
   const [d, setD] = useDraft(BLANK, `${v.phase}${v.plays.length}`);
@@ -193,6 +201,8 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const pick = (i: number) => set({ about: d.about === i ? null : i });
 
   const last: Played | undefined = plays[plays.length - 1];
+  // During play only the latest lap shows who laid what.
+  const recent = new Set(plays.slice(-v.roles.length).map((p) => p.cell));
 
   const cell = (c: number): Cell => {
     const g = n.ground[c];
@@ -258,7 +268,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
                 </text>
               )}
             </g>
-            {yes !== null && <Known yes={yes} />}
+            {yes !== null && (over || role !== 'rival' || !yes) && <Known yes={yes} hush={!over} />}
           </svg>
         ),
       };
@@ -266,8 +276,9 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     if (g === TRACK) {
       const who = track[c];
       const can = lifting && liftable.includes(c);
+      const told = over || (record && !result) || recent.has(c);
       return {
-        label: `${table.whose(who)} track`,
+        label: told ? `${table.whose(who)} track` : 'Track',
         disabled: !can,
         last: isLast,
         mark: can ? 'ring' : undefined,
@@ -276,12 +287,14 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
         content: (
           <svg viewBox="0 0 100 100" className="bl-cell" aria-hidden="true">
             <Rails to={arms(links, v.size, c)} />
-            <g className="bl-peg">
-              <circle cx="50" cy="50" r="22" style={{ fill: seatColor(who) }} />
-              <text x="50" y="60">
-                {letter(who)}
-              </text>
-            </g>
+            {told && (
+              <g className="bl-peg">
+                <circle cx="50" cy="50" r="22" style={{ fill: seatColor(who) }} />
+                <text x="50" y="60">
+                  {letter(who)}
+                </text>
+              </g>
+            )}
           </svg>
         ),
       };
@@ -305,31 +318,30 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   };
 
   const seat = (i: number): RosterSeat => {
-    const k = claiming ? (i === me && open ? v.mine : null) : v.claims[i];
+    const k = claiming ? null : v.claims[i];
     const yes = k === null ? null : known(k);
     const shown = winner ? v.roles[i] : null;
     const stance = v.stances[i];
-    let line = '';
-    if (shown) line = ROLE_NAMES[shown];
-    else if (k !== null && !claiming) line = away[k] === 0 ? 'Reached' : `${away[k]} away`;
+    if (shown)
+      return {
+        art: letter(i),
+        role: ROLE_NAMES[shown],
+        note: k === null ? '' : away[k] === 0 ? 'Reached' : `${away[k]} short`,
+        tone: yes ? 'good' : 'bad',
+        id: shown,
+        won: cast.side(shown) === winner,
+      };
     let note = stance ? words(stance) : '';
     if (talking && !stance)
       note = i === now ? (i === me ? 'Your turn' : 'Speaking…') : v.done[i] ? 'Kept quiet' : '';
-    if (winner && k !== null) note = away[k] === 0 ? 'Reached' : `${away[k]} short`;
-    const drafted = talking && d.stance?.target === i ? d.stance.kind : null;
-    const flagged = yes !== null && !winner && (i === me ? role === 'rival' : role === 'builder');
+    if (!note && k !== null && away[k] === 0) note = 'Reached';
+    const flagged = yes !== null && i !== me && role === 'builder';
     return {
       art: letter(i),
-      role: line,
+      secret: flagged ? (yes ? 'Needed' : 'False') : '',
       note,
       now: i === now,
       done: claiming && v.done[i] && 'ready',
-      heat: winner ? 0 : suspectCount(v.stances, i),
-      tone: yes === null || (!winner && !flagged) ? undefined : yes ? 'good' : 'bad',
-      mark: flagged ? (yes ? '✓ Needed' : '✕ False') : undefined,
-      tags: drafted ? [{ text: `You ${drafted}`, tone: 'draft' }] : undefined,
-      id: shown ?? undefined,
-      won: !!shown && cast.side(shown) === winner,
     };
   };
 
@@ -359,7 +371,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   let secret = '';
   if (role === 'builder' && !winner) {
     const k = v.needed.findIndex((x, i) => x !== null && i !== v.mine);
-    if (k < 0) secret = claiming ? 'You know only your own station.' : '';
+    if (k < 0) secret = `Your station is ${letter(me!)}.`;
     else if (claiming)
       secret = `You checked another station: ${v.needed[k] ? 'needed' : 'not needed'}.`;
     else {
@@ -367,16 +379,17 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       secret = v.needed[k] ? `${who}'s station is needed.` : `${who}'s station is false.`;
     }
   }
-  if (role === 'rival' && !winner && claiming) secret = 'Your station is the false one.';
+  if (role === 'rival' && !winner) secret = `Your station, ${letter(me!)}, is the false one.`;
 
   const waiting = v.done.filter((x) => !x).length;
   let hint: string;
-  if (pace.busy) hint = pace.next === null ? '' : `${table.name(pace.next)} is building…`;
+  if (pace.busy && (pace.next !== null || result))
+    hint = pace.next === null ? 'The last track is down.' : `${table.name(pace.next)} is building…`;
   else if (me === null) hint = 'You are watching.';
   else if (covered) hint = 'Show your role to mark your station.';
   else if (claiming)
     hint = acting
-      ? 'Mark your station. All marks show at once.'
+      ? 'Mark your station on the map.'
       : `Waiting for ${waiting} ${waiting === 1 ? 'player' : 'players'}…`;
   else if (talking) {
     if (!acting) hint = `${table.name(v.turn)} is speaking…`;
@@ -384,12 +397,12 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     else
       hint = d.stance
         ? 'Say it, or pick someone else.'
-        : 'Pick a player or their station to speak about.';
+        : 'Pick a player to speak about, or stay quiet.';
   } else if (!acting) hint = `${table.name(v.turn)} is building…`;
-  else if (lifting) hint = 'Pick a dead end to lift. It goes back in the supply.';
-  else hint = 'Your turn. Lay one piece of track.';
+  else if (lifting) hint = 'Pick a dead end to lift.';
+  else hint = 'Lay one piece of track.';
 
-  let title = `${left} track left`;
+  let title = building || pace.busy ? `${left} track left` : claiming ? 'Marking' : 'Discussion';
   if (over) {
     if (!winner) title = 'Game over';
     else if (!role) title = 'All revealed';
@@ -429,42 +442,33 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   return (
     <Board accent="sand" width={1000} className="branch-line">
       <Council
+        head={
+          <RoleHeader
+            title={title}
+            prompt={hint}
+            error={error || null}
+            held={pace.busy}
+            active={active}
+            news={news}
+            secret={secret}
+            goal={
+              role === 'rival'
+                ? 'Run the builders out of track.'
+                : `Reach all ${needed} needed stations.`
+            }
+            role={role && ROLE_NAMES[role]}
+            art={role && <RoleArt role={role} />}
+            tone={role === 'rival' ? 'bad' : 'accent'}
+            cover={cover}
+          />
+        }
         side={
-          <>
-            <RoleHeader
-              title={title}
-              step={over ? undefined : claiming ? 'Marking' : talking ? 'Discussion' : 'Building'}
-              news={news}
-              secret={secret}
-              goal={
-                role === 'rival'
-                  ? 'Run the builders out of track.'
-                  : `Reach all ${needed} needed stations.`
-              }
-              role={role && ROLE_NAMES[role]}
-              art={role && <RoleArt role={role} />}
-              tone={role === 'rival' ? 'bad' : 'accent'}
-              cover={cover}
-            />
-            {!over && (
-              <div className="bl-supply">
-                <Meter
-                  label="Track"
-                  value={left}
-                  max={v.supply}
-                  bar
-                  hideLabel
-                  tone={left <= 3 ? 'bad' : 'accent'}
-                />
-              </div>
-            )}
-            <Roster
-              seat={seat}
-              onPick={acting && talking ? pick : undefined}
-              canPick={(i) => i !== me}
-              picked={d.about}
-            />
-          </>
+          <Roster
+            seat={seat}
+            onPick={acting && talking ? pick : undefined}
+            canPick={(i) => i !== me}
+            picked={d.about}
+          />
         }
       >
         <Grid
@@ -477,14 +481,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           cell={cell}
           onCell={press}
         />
-        {!over && (
-          <div className="bl-act">
-            <Status error={!!error} turn={acting ? me : null}>
-              {error || hint}
-            </Status>
-            <Controls>{controls}</Controls>
-          </div>
-        )}
+        <Controls>{controls}</Controls>
       </Council>
     </Board>
   );

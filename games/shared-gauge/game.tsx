@@ -7,16 +7,15 @@ import {
   Controls,
   Council,
   defineGame,
-  Figure,
   Hand,
   type HistoryCell,
-  Panel,
+  Private,
+  Reference,
   RoleHeader,
   Roster,
   type RosterSeat,
-  type RosterTag,
+  recordSetting,
   SIDE_WINS,
-  Status,
   Talk,
   type Tone,
   useCover,
@@ -24,6 +23,7 @@ import {
   useKeepFocus,
   useKeys,
   usePace,
+  useRecord,
   useSend,
   useTable,
   type ViewProps,
@@ -63,6 +63,7 @@ export const game = defineGame({
   description: 'Fill the village reservoir before hidden thieves drain it.',
   seats: [4, 6],
   serverHosted: true,
+  settings: { record: recordSetting('Show past claims during play') },
   setup: ({ seats, random }) => setup(seats, random),
   turn,
   moves: {
@@ -89,7 +90,6 @@ const COLOR: Record<Role, string> = { keeper: 'var(--z-accent)', thief: 'var(--z
 
 const spoken = (n: number) => (n > 0 ? `plus ${n}` : n < 0 ? `minus ${-n}` : 'zero');
 const list = (cards: readonly number[]) => cards.map(signed).join(', ');
-const cardsLeft = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'} left`;
 const clamp = (t: Table, n: number) => Math.max(0, Math.min(t.top, n));
 const toneOf = (n: number): Tone => (n > 0 ? 'accent' : n < 0 ? 'bad' : 'soft');
 
@@ -193,6 +193,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const table = useTable();
   const cover = useCover();
   const open = cover.open;
+  const record = useRecord();
 
   // Cards that arrive together land one by one, and a finished round stays a moment.
   const steps: { seat: number; k: number; n: number }[] = [];
@@ -240,7 +241,6 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const total = hand ? sum(hand) : 0;
   const mine = hand && me !== null ? remaining(hand, given(r, me))! : [];
   const draft = said ?? total;
-  const left = (ROUNDS - 1 - k) * t.draws + t.draws - r.draws.length;
   /** A hand this viewer may look at now. */
   const seen = (x: Round, j: number, i: number) => {
     if (i === me && !open) return null;
@@ -248,16 +248,26 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     return x.hands[i];
   };
 
-  const all: Draw[] = v.rounds
-    .slice(0, k)
-    .flatMap((x) => x.draws)
-    .concat(r.draws);
-  const last = all[all.length - 1];
+  const last: Draw | undefined = r.draws[r.draws.length - 1];
   const thieves = t.thieves === 1 ? 'One of you is' : 'Two of you are';
+  /** Who was caught out in the round before this one. */
+  const exposed = () => {
+    const x = v.rounds[k - 1];
+    const who = x.claims.flatMap((_, i) => {
+      const h = given(x, i).length ? seen(x, k - 1, i) : null;
+      if (!h) return [];
+      const e = read(x, i, h);
+      return e.lied ? [`${table.name(i)} lied`] : e.held ? [`${table.name(i)} held back`] : [];
+    });
+    return who.length
+      ? `Round ${k}: ${who.join(', ')}.`
+      : `Round ${k}: every hand shown was honest.`;
+  };
   let news = last
     ? `${table.say(last.by, 'asked', 'asked')} ${obj(last.from)} and got ${signed(last.card)}.`
-    : `${thieves} secretly a Thief.`;
-  if (claiming && k > 0) news = `Round ${k} is over. Everyone who gave a card shows their hand.`;
+    : k > 0
+      ? exposed()
+      : `${thieves} secretly a Thief.`;
   if (over)
     news = !v.winner
       ? 'The game ended early.'
@@ -267,109 +277,85 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           ? 'The reservoir ran dry.'
           : `The rounds ran out ${t.top - gauge} short of full.`;
 
+  // Whoever claims the total this player truly holds must be lying.
+  const copycats =
+    hand && !over && r.claims[0] !== null
+      ? r.claims.flatMap((c, i) => (i !== me && c === total ? [i] : []))
+      : [];
   let secret = '';
-  if (hand && !over && r.claims[0] !== null) {
-    const { twins, said: c } = read(r, me!, hand);
-    if (c !== total) secret = `You were really dealt ${signed(total)}.`;
-    else if (twins.length)
-      secret = `${twins.map(table.name).join(' and ')} claimed your ${signed(total)}. That is a lie.`;
+  if (hand && !over && claiming && v.mine !== null) secret = `You claimed ${signed(v.mine)}.`;
+  else if (hand && !over && r.claims[0] !== null) {
+    const c = r.claims[me!]!;
+    if (c !== total) secret = `You claimed ${signed(c)} but were dealt ${signed(total)}.`;
+    else if (copycats.length)
+      secret = `${copycats.map(table.name).join(' and ')} claimed your ${signed(total)}. That is a lie.`;
   }
 
   const waiting = v.ready.filter((x) => !x).length;
   let hint: string;
-  if (over) hint = v.winner ? 'Every role and hand is revealed.' : '';
-  else if (busy) hint = 'Cards are coming in…';
+  if (busy) hint = 'Cards are coming in…';
   else if (acting && !open && !asking) hint = 'Show your role to see your cards.';
   else if (acting && claiming)
     hint = role === 'thief' ? 'Claim your total, or lie about it.' : 'Tell the table your total.';
   else if (asking)
     hint =
       pick === null
-        ? 'Your turn. Choose someone to ask for a card.'
+        ? 'Choose someone to ask for a card.'
         : `${table.name(pick)} will choose which card to give.`;
   else if (giving)
     hint =
       role === 'thief'
         ? `${table.name(v.asker)} asked you. Choose a card to give.`
         : `${table.name(v.asker)} asked you. Give your highest card.`;
-  else if (claiming)
-    hint = `${v.mine !== null && open ? `You claimed ${signed(v.mine)}. ` : ''}Waiting for ${waiting} ${waiting === 1 ? 'player' : 'players'}…`;
+  else if (claiming) hint = `Waiting for ${waiting} ${waiting === 1 ? 'player' : 'players'}…`;
   else if (v.phase === 'give')
     hint = `${table.say(v.asker, 'asked', 'asked')} ${obj(v.giver!)} for a card…`;
   else hint = `${table.name(v.asker)} is choosing whom to ask…`;
 
-  /** The latest round before `before` in which `i` was caught out. */
-  const caught = (i: number, before: number) => {
-    for (let j = before - 1; j >= 0; j--) {
-      const x = v.rounds[j];
-      const h = given(x, i).length ? seen(x, j, i) : null;
-      if (!h) continue;
-      const e = read(x, i, h);
-      if (e.lied) return `Lied in round ${j + 1}`;
-      if (e.held) return `Held back in round ${j + 1}`;
-    }
-    return '';
-  };
-
   const seat = (i: number): RosterSeat => {
-    const known = v.roles[i] && (open || (over && v.winner)) ? v.roles[i] : null;
-    const tags: RosterTag[] = [];
-    const now = !over && !busy && !claiming && (v.giver ?? v.asker) === i;
-    let line = '';
-    let note = '';
+    if (over) {
+      const known = v.roles[i];
+      return {
+        id: known ?? undefined,
+        art: known ? ART[known] : undefined,
+        color: known ? COLOR[known] : undefined,
+        role: known ? ROLE_NAMES[known] : '',
+        tone: known === 'thief' ? 'bad' : undefined,
+        won: !!v.winner && known === v.winner,
+      };
+    }
+    const now = !busy && !claiming && (v.giver ?? v.asker) === i;
     // While claims are secret, seats still show how the last round went.
     const j = claiming ? k - 1 : k;
     const x = j === k ? r : v.rounds[j];
-    if (x && x.claims[0] !== null) {
-      const shown = claiming || over ? seen(x, j, i) : null;
-      const e = read(x, i, shown);
-      line = `${claiming ? 'Claimed' : 'Claims'} ${signed(e.said)}`;
-      if (e.lied && e.real !== null) line = `Said ${signed(e.said)}, had ${signed(e.real)}`;
-      const asked = x.draws.filter((d) => d.by === i).map((d) => d.from);
-      if (!busy && !over && v.giver !== null && v.asker === i) asked.push(v.giver);
-      if (asked.length) note = `Asked ${names(asked)}`;
-      if (e.out.length) tags.push({ text: `Gave ${list(e.out)}`, tone: toneOf(sum(e.out)) });
-      if (e.lied) tags.push({ text: 'Lied', tone: 'bad' });
-      else if (e.held) tags.push({ text: 'Held back', tone: 'bad' });
-      else if (e.twins.length && e.real === null)
-        tags.push({
-          text: `Same as ${e.twins.length > 1 ? `${e.twins.length} others` : obj(e.twins[0])}`,
-          tone: 'hold',
-        });
-      else if (shown && e.out.length && !over) tags.push({ text: 'Honest', tone: 'good' });
-    }
-    // While claims are secret, the last round speaks for itself unless it was clean.
-    if (!over && !tags.some((g) => g.text === 'Lied' || g.text === 'Held back')) {
-      const before = caught(i, claiming ? k - 1 : k);
-      if (before) tags.push({ text: before, tone: 'bad' });
-    }
-    if (claiming && !note) note = v.ready[i] ? 'Ready' : 'Choosing…';
-    if (over && known) {
-      if (line) note = line.replace('Claims ', 'Claimed ');
-      line = ROLE_NAMES[known];
-    }
-    const full = !claiming && given(r, i).length >= MOST_GIVEN;
-    return {
-      id: known ?? undefined,
-      art: known ? ART[known] : undefined,
-      color: known ? COLOR[known] : undefined,
-      role: line,
-      note,
+    const base: RosterSeat = {
       now,
-      done: claiming && v.ready[i] && note !== 'Ready' && 'ready',
-      mark: over
-        ? undefined
-        : claiming && v.asker === i
-          ? 'Asks first'
-          : now
-            ? v.giver === null
-              ? 'Asking'
-              : 'Giving'
-            : full && !busy
-              ? 'Done'
-              : undefined,
-      won: over && !!v.winner && v.roles[i] === v.winner,
-      tags,
+      done: claiming && v.ready[i] && 'ready',
+      mark: claiming && v.asker === i ? 'Asks first' : undefined,
+    };
+    if (!x || x.claims[0] === null) return base;
+    const shown = claiming ? seen(x, j, i) : null;
+    const e = read(x, i, shown);
+    const clash = !e.lied && e.real === null && e.twins.length > 0;
+    let note = e.out.length ? `Gave ${list(e.out)}` : '';
+    if (e.lied) note = e.real !== null ? `Lied, had ${signed(e.real)}` : 'Lied';
+    else if (e.held) note = 'Held back';
+    else if (clash && !e.out.length)
+      note = `Same as ${e.twins.length > 1 ? `${e.twins.length} others` : obj(e.twins[0])}`;
+    else if (shown && e.out.length) note = 'Honest';
+    const liar = open && !e.lied && copycats.includes(i);
+    return {
+      ...base,
+      secret: liar ? 'Lying' : '',
+      note: liar && !e.out.length ? '' : note,
+      tone: e.lied || e.held ? 'bad' : clash && !liar ? 'hold' : undefined,
+      mark: !claiming && !busy && e.out.length >= MOST_GIVEN ? 'Done' : base.mark,
+      value: (
+        <>
+          <span className="z-hidden">{claiming ? 'Claimed ' : 'Claims '}</span>
+          {signed(e.said)}
+        </>
+      ),
     };
   };
 
@@ -445,62 +431,63 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           : 'You lose';
   const goal =
     role === 'keeper'
-      ? `Fill the gauge to ${t.top} before the rounds run out.`
-      : `Keep the gauge below ${t.top}.${t.thieves > 1 ? ' Your fellow Thief is hidden too.' : ''}`;
+      ? `Fill the gauge to ${t.top} within ${ROUNDS} rounds.`
+      : `Keep the gauge below ${t.top} for ${ROUNDS} rounds.${t.thieves > 1 ? ' Your fellow Thief is hidden too.' : ''}`;
 
-  const side = (
-    <>
-      <div className="g-past">
-        <VoteHistory
-          rounds={past}
-          title="Claims so far"
-          total="Gauge"
-          empty="Each player's claims and the cards they gave will show here."
-        />
-        {past.length > 0 && (
-          <p className="g-key">
-            <span>
-              <i data-tone="good" /> Honest
-            </span>
-            <span>
-              <i data-tone="hold" /> ? Same claim
-            </span>
-            <span>
-              <i data-tone="bad" /> <s>+2</s> Lied
-            </span>
-            <span>
-              <i data-tone="bad" /> ↓ Held back
-            </span>
-          </p>
-        )}
-      </div>
-      <Panel title="Hands in play" aside={<small className="g-once">One of each per round</small>}>
-        <ul className="g-hands">
-          {t.totals
-            .slice()
-            .reverse()
-            .map((n) => {
-              const who = r.claims.flatMap((c, i) => (c === n ? [i] : []));
-              const told = r.claims[0] !== null;
-              return (
-                <li key={n} data-clash={who.length > 1 || undefined}>
-                  <b>{signed(n)}</b>
-                  <span className="g-could">
-                    {handsFor(n).map((h) => (
-                      <span key={h.join()}>{h.slice().reverse().map(signed).join(' ')}</span>
-                    ))}
+  const showing = record && !(result && busy);
+  const side = showing && (
+    <div className="g-past">
+      <VoteHistory
+        rounds={past}
+        title="Claims and cards"
+        total="Gauge"
+        empty="Each player's claims and the cards they gave will show here."
+      />
+      {past.length > 0 && (
+        <p className="g-key">
+          <span>
+            <i data-tone="good" /> Honest
+          </span>
+          <span>
+            <i data-tone="hold" /> ? Same claim
+          </span>
+          <span>
+            <i data-tone="bad" /> <s>+2</s> Lied
+          </span>
+          <span>
+            <i data-tone="bad" /> ↓ Held back
+          </span>
+        </p>
+      )}
+    </div>
+  );
+  const hands = !over && (
+    <Reference title="Hands in play · one of each per round">
+      <ul className="g-hands">
+        {t.totals
+          .slice()
+          .reverse()
+          .map((n) => {
+            const who = r.claims.flatMap((c, i) => (c === n ? [i] : []));
+            const told = r.claims[0] !== null;
+            return (
+              <li key={n} data-clash={who.length > 1 || undefined}>
+                <b>{signed(n)}</b>
+                <span className="g-could">
+                  {handsFor(n).map((h) => (
+                    <span key={h.join()}>{h.slice().reverse().map(signed).join(' ')}</span>
+                  ))}
+                </span>
+                {told && (
+                  <span className="g-who">
+                    {who.length ? who.map(table.name).join(', ') : 'Nobody'}
                   </span>
-                  {told && (
-                    <span className="g-who">
-                      {who.length ? who.map(table.name).join(', ') : 'Nobody'}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-        </ul>
-      </Panel>
-    </>
+                )}
+              </li>
+            );
+          })}
+      </ul>
+    </Reference>
   );
 
   const covered = acting && !open && !asking;
@@ -516,7 +503,18 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     />
   );
   const cards = hand && !over && (
-    <div key="hand" className="g-mine">
+    <Private
+      key="hand"
+      className="g-mine"
+      label={open ? 'Only you see your cards' : 'Your cards are hidden'}
+      aside={
+        open && (
+          <span className="g-total">
+            {mine.length < hand.length ? 'Dealt total' : 'Total'} <b>{signed(total)}</b>
+          </span>
+        )
+      }
+    >
       <Hand
         cards={mine.map((c) => (open ? String(c) : null))}
         faces={FACES}
@@ -526,70 +524,35 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
         onPlay={giving && open ? (c) => send(() => move('give', Number(c))) : undefined}
         onAim={giving && open ? (c) => setAim(c === null ? null : Number(c)) : undefined}
       />
-      {open && (
-        <p className="g-total">
-          <span>{mine.length < hand.length ? 'Dealt total' : 'Your total'}</span>
-          <b>{signed(total)}</b>
-        </p>
-      )}
-    </div>
+    </Private>
   );
+  const toGo = t.draws - r.draws.length;
   return (
-    <Board width={1040} accent="sky" className="gauge">
-      <Council side={side}>
-        <RoleHeader
-          title={title}
-          step={over ? '' : claiming ? 'Claims' : cardsLeft(left)}
-          news={news}
-          secret={secret}
-          goal={goal}
-          role={role && ROLE_NAMES[role]}
-          art={role ? ART[role] : undefined}
-          color={role ? COLOR[role] : undefined}
-          cover={cover}
-        />
+    <Board width={showing ? 1040 : 680} accent="sky" className="gauge">
+      <Council
+        side={side}
+        head={
+          <RoleHeader
+            title={title}
+            step={over || claiming ? '' : `${toGo} ${toGo === 1 ? 'card' : 'cards'} to go`}
+            prompt={hint}
+            error={error || null}
+            held={busy}
+            active={acting}
+            news={news}
+            secret={secret}
+            goal={goal}
+            role={role && ROLE_NAMES[role]}
+            art={role ? ART[role] : undefined}
+            color={role ? COLOR[role] : undefined}
+            cover={cover}
+          />
+        }
+      >
         <CardTable label="Reservoir" className="g-table">
           <Gauge t={t} value={gauge} aim={giving && open ? aim : null} />
-          <div className="g-given">
-            <ul className="g-ends">
-              <li>
-                <Figure name="drop" size={20} />
-                <span>
-                  Keepers win at <b>{t.top}</b>
-                </span>
-              </li>
-              <li>
-                <Figure name="sun" size={20} />
-                <span>
-                  {t.thieves === 1 ? 'Thief wins' : 'Thieves win'} at <b>0</b> or after round{' '}
-                  <b>{ROUNDS}</b>
-                </span>
-              </li>
-            </ul>
-            <p className="g-label">
-              {claiming
-                ? `${t.draws} cards will be given this round`
-                : `Given this round · ${r.draws.length} of ${t.draws}`}
-            </p>
-            {!claiming && (
-              <Hand
-                cards={r.draws.map((d) => String(d.card))}
-                faces={FACES}
-                layout="row"
-                small
-                slots={over ? 0 : t.draws - r.draws.length}
-                deal={k}
-                label="Cards given this round"
-              />
-            )}
-          </div>
         </CardTable>
         {!handFirst && roster}
-        {(hint || error) && (
-          <Status error={!!error} turn={acting && !covered ? me : null}>
-            {error || hint}
-          </Status>
-        )}
         {handFirst && cards}
         {(late || covered || asking || (acting && claiming)) && (
           <Controls>
@@ -623,6 +586,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           </Controls>
         )}
         {handFirst ? roster : cards}
+        {hands}
       </Council>
     </Board>
   );

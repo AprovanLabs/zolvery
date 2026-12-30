@@ -34,18 +34,18 @@
 
 .g-table.z-table {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: 18px;
-  padding: 16px;
+  justify-items: center;
+  padding: 12px 16px;
 }
 .g-gauge {
-  display: grid;
-  justify-items: center;
-  gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
 }
 .g-gauge svg {
   display: block;
-  width: 100%;
+  flex: none;
+  width: 170px;
   overflow: visible;
 }
 .g-notch {
@@ -91,6 +91,8 @@
 }
 .g-reading {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 130px;
   align-items: baseline;
   justify-content: center;
   gap: 6px;
@@ -106,43 +108,11 @@
 .g-reading > .z-badge {
   align-self: center;
 }
-.g-given {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-.g-ends {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 8px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.g-ends li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.g-label,
-.g-total,
-.g-once {
-  color: var(--z-muted);
-  font: var(--z-font-label);
-}
-.g-given .z-hand {
-  --z-card-w: 40px;
-  flex-wrap: nowrap;
-  justify-content: flex-start;
-  gap: 5px;
-  padding: 2px 0 4px;
-}
-
 .g-mine {
-  display: flex;
-  flex-direction: row-reverse;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
+  max-width: 360px;
+}
+.g-mine .z-private-head {
   width: 100%;
 }
 .g-mine .z-hand {
@@ -150,18 +120,17 @@
   flex: none;
   width: auto;
   gap: 10px;
-  padding: 8px 0;
+  padding: 4px 0;
   container-type: normal;
 }
 .g-total {
-  display: grid;
-  justify-items: center;
-  width: 72px;
-  text-align: center;
+  color: var(--z-muted);
+  white-space: nowrap;
 }
 .g-total b {
+  margin-left: 4px;
   color: var(--z-ink);
-  font: 800 var(--z-text-xl) / 1.1 var(--z-display);
+  font: 800 20px / 1 var(--z-display);
 }
 
 .g-past {
@@ -257,48 +226,22 @@
 }
 
 @media (max-width: 520px) {
-  .g-table.z-table {
-    grid-template-columns: 128px minmax(0, 1fr);
-    gap: 12px;
-    padding: 12px;
+  .g-gauge {
+    gap: 16px;
+  }
+  .g-gauge svg {
+    width: 130px;
   }
   .g-reading > b {
-    font-size: 28px;
+    font-size: 30px;
   }
   .g-reading > span:not(.z-badge) {
     font-size: 16px;
-  }
-  .g-reading {
-    flex-wrap: wrap;
-    gap: 2px 4px;
   }
   .g-reading > .z-badge {
     min-height: 22px;
     padding: 0 6px;
     font-size: 12px;
-  }
-  .g-ends {
-    margin-bottom: 0;
-    font-size: 13px;
-  }
-  .g-given {
-    display: contents;
-  }
-  .g-label {
-    display: none;
-  }
-  .g-label:last-child {
-    display: block;
-    grid-column: 1 / -1;
-    text-align: center;
-  }
-  .g-given .z-hand {
-    --z-card-w: 38px;
-    grid-column: 1 / -1;
-    justify-content: center;
-  }
-  .g-mine {
-    gap: 10px;
   }
   .g-mine .z-hand {
     --z-card-w: 60px;

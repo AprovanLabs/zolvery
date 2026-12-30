@@ -21,15 +21,14 @@
 .qg-handle {
   stroke-width: 6;
 }
-.qg-hollow {
-  stroke-width: 3;
-  opacity: 0.55;
-}
 .qg-art[data-ghost] {
-  opacity: 0.6;
+  stroke: var(--z-hush);
 }
 .qg-art[data-ghost] .qg-body {
   stroke-dasharray: 5 5;
+}
+.qg-far {
+  font: 800 22px / 1 var(--z-display);
 }
 
 .qg-map {
@@ -40,45 +39,6 @@
   width: 100%;
   max-width: 500px;
 }
-.qg-map[data-side] .qg-bar {
-  justify-content: center;
-}
-.qg-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-}
-.qg-count {
-  display: flex;
-  gap: 2px;
-}
-.qg-count > span {
-  width: 30px;
-  height: 30px;
-}
-.qg-count > span:not([data-on]) {
-  opacity: 0.25;
-}
-.qg-count > span:not([data-on]) .qg-lamp {
-  fill: var(--z-paper);
-}
-.qg-left {
-  padding: 3px 12px;
-  border: var(--z-line-thin) solid var(--z-ink);
-  border-radius: var(--z-pill);
-  font-weight: 600;
-  white-space: nowrap;
-}
-.qg-left b {
-  font: var(--z-font-number);
-  font-variant-numeric: tabular-nums;
-}
-.qg-left[data-low] {
-  background: var(--z-bad);
-}
-
 /* Edge labels carry hints. */
 .qg .qg-grid {
   gap: 4px;
@@ -106,18 +66,17 @@
   font: 700 14px / 1 var(--z-display);
 }
 .qg-edge[data-mine] {
-  border: 2px dashed var(--z-ink);
-  background: var(--z-paper);
-  color: var(--z-ink);
+  border: 2px dashed var(--z-hush);
+  background: var(--z-hush-tint);
+  color: var(--z-hush);
 }
 .qg-edge[data-hint] {
   border: 2px solid var(--z-ink);
   color: var(--z-ink);
 }
 .qg-edge[data-hint][data-mine] {
-  box-shadow:
-    0 0 0 2px var(--z-paper),
-    0 0 0 3.5px var(--z-ink);
+  outline: 2px dashed var(--z-hush);
+  outline-offset: 1px;
 }
 .qg-edge[data-done] {
   opacity: 0.45;
@@ -160,29 +119,51 @@
   background: color-mix(in srgb, var(--z-c-own) 38%, white);
 }
 .qg .z-cells[data-look="framed"] .qg-mine:not([data-selected]) {
-  border-color: var(--z-deep);
-  background: color-mix(in srgb, var(--z-accent) 60%, white);
+  border: 2px dashed var(--z-hush);
+  background: var(--z-hush-tint);
 }
 .qg .z-cells[data-look="framed"] .qg-draft:not([data-selected]) {
-  border: 2px dashed var(--z-ink);
-  background: var(--z-paper);
+  border: 2px solid var(--z-ink);
+  background: var(--z-hold);
 }
 .qg .z-cells[data-look="framed"] .qg-cell[data-selected] {
   border: 2.5px solid var(--z-ink);
   box-shadow: 0 3px 0 var(--z-ink);
 }
+.qg .z-cells[data-look="framed"] .qg-hit {
+  border: 2px solid var(--z-ink);
+  color: var(--z-ink);
+  cursor: pointer;
+}
+.qg .z-cells[data-look="framed"] .qg-r0 {
+  background: var(--z-paper);
+}
+.qg .z-cells[data-look="framed"] .qg-r1 {
+  background: var(--z-bad);
+}
+.qg .z-cells[data-look="framed"] .qg-r2 {
+  background: color-mix(in srgb, var(--z-hold) 60%, white);
+}
+.qg .z-cells[data-look="framed"] .qg-r3 {
+  border-color: var(--z-faint);
+  background: var(--z-used);
+  color: var(--z-muted);
+}
+.qg-r3 .qg-far {
+  font-size: 16px;
+}
 .qg .z-cells[data-look="framed"] .qg-hit[data-own] {
   border: 2px solid var(--z-ink);
   background: var(--z-c-own);
-  cursor: pointer;
+  color: var(--z-ink);
 }
-.qg .z-cells[data-look="framed"] .qg-last[data-own] {
+.qg .z-cells[data-look="framed"] .qg-last {
   box-shadow:
     0 0 0 2.5px var(--z-paper),
     0 0 0 5px var(--z-ink);
   z-index: 1;
 }
-.qg .z-cells[data-look="framed"] .qg-look[data-own] {
+.qg .z-cells[data-look="framed"] .qg-look {
   box-shadow: 0 0 0 3px var(--z-ink);
   z-index: 1;
 }
@@ -215,38 +196,8 @@
   font: 700 11px / 1 var(--z-body);
 }
 
-.qg-key {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 16px;
-  color: var(--z-muted);
-  font-size: var(--z-text-sm);
-}
-.qg-key li {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.qg-key b {
-  color: var(--z-ink);
-}
-.qg-key .qg-art {
-  width: 20px;
-  height: 20px;
-  stroke-width: 4.5;
-}
-
-.qg-trail {
-  display: flex;
-  gap: 5px;
-  padding-top: 2px;
-}
-.qg-trail .qg-art {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  stroke-width: 4.5;
+.qg .z-roster-note {
+  white-space: normal;
 }
 
 .qg-act > .z-actions {
@@ -298,7 +249,10 @@
   cursor: pointer;
 }
 .qg-lines button[data-known] {
-  background: var(--z-accent);
+  border: 2px dashed var(--z-hush);
+  background: var(--z-hush-tint);
+  box-shadow: none;
+  color: var(--z-hush);
 }
 .qg-lines button[aria-pressed="true"] {
   background: var(--z-ink);

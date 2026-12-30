@@ -146,42 +146,15 @@
   stroke-linejoin: round;
 }
 
-.bl-supply {
-  width: 100%;
+.bl-known[data-hush] circle {
+  fill: var(--z-paper);
+  stroke: var(--z-hush);
+  stroke-width: 7;
+  stroke-dasharray: 12 7;
 }
-.bl-supply .z-meter {
-  justify-content: stretch;
-}
-.bl-act {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 96px;
-}
-.branch-line .z-roster-seat[data-role="rival"] .z-roster-role::before {
-  content: "✕ ";
-}
-
-/* On narrow screens the role leads and the map follows. */
-@container (max-width: 779px) {
-  .branch-line .z-council-cols > * {
-    display: contents;
-  }
-  .branch-line .z-rolehead {
-    order: -2;
-  }
-  .bl-supply {
-    order: -1;
-    margin-top: -6px;
-  }
-  .branch-line .z-roster {
-    order: 1;
-  }
-  .bl-act {
-    min-height: 0;
-  }
+.bl-known[data-hush] path {
+  stroke: var(--z-hush);
+  stroke-width: 6;
 }
 
 @media (max-width: 440px) {

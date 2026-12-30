@@ -40,7 +40,7 @@
     gap: 28px;
   }
   .z-council-cols[data-alone] {
-    max-width: 640px;
+    max-width: calc(640px * var(--z-grow, 1));
   }
 }
 
@@ -130,8 +130,9 @@
   color: var(--z-paper);
 }
 
-/* Everything only one player sees wears a dashed outline and a lock. */
-:is(.z-private, .z-roster-seat) {
+/* Everything only one player sees wears a dashed outline and a lock.
+   Games may draw private marks on a map with the same colors. */
+:is(.z-council, .z-private, .z-roster-seat) {
   --z-hush: #6a45c9;
   --z-hush-tint: #f3eeff;
 }

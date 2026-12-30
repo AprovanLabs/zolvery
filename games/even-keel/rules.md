@@ -15,11 +15,11 @@ Each trick has a safe range, such as 18–21, and the range for the next trick s
 - Add up every card in the trick, whatever its suit. A total inside the range, ends included, is **steady**. A total outside it is **tipped**.
 - The highest card of the led suit takes the trick and leads the next one.
 
-The number under each player counts the tricks they took and how many of those tipped. Tap a past trick to see who played what.
+While you play, you see how the last trick went. The full record of tricks appears at the end, where you can tap a trick to see who played what. Turn on **Show past tricks during play** to keep that record in view.
 
 ## Discussion
 
-When the third trick tips, each player speaks once, starting with whoever took that trick. You may suspect or trust one other player and cite a trick as your reason, say that you had no better card in a trick, or stay quiet. Anyone may say anything, true or not.
+When the third trick tips, each player speaks once, starting with whoever took that trick. You may suspect or trust one other player and cite a trick as your reason, say that you had no better card in a trick, or stay quiet. Anyone may say anything, true or not. A short list of the tipped tricks helps everyone remember.
 
 ## Vote
 
@@ -29,6 +29,6 @@ At the end every role is revealed, along with the cards left in each hand.
 
 ## Playing together
 
-Tap your role card to cover it. While it is covered, your hand offers only the cards a Crew member could play. In the same room or on a call, choose **Out loud only** to skip the statements and go straight to the vote.
+Everything only you can see has a dashed outline and a lock. Tap **Hide** to cover your role. While it is covered, your hand offers only the cards a Crew member could play. In the same room or on a call, choose **Out loud only** to skip the statements and go straight to the vote.
 
 Computer players see only what their own seat sees. They judge each card by how much it helped or hurt, and they listen to what others say.

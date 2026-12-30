@@ -28,9 +28,7 @@ test('plays Even Keel with computer players @phone', async ({ page }) => {
   await page.goto('/play/even-keel?mode=local');
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
   const game = page.frameLocator('iframe');
-  await expect(game.getByRole('list', { name: 'Tricks taken' }).getByRole('listitem')).toHaveCount(
-    3,
-  );
+  await expect(game.getByRole('region', { name: 'Only you see your cards' })).toBeVisible();
   await expect(game.locator('.k-range')).toHaveText(/^\d+–\d+$/);
   await fits(game);
 
@@ -44,9 +42,8 @@ test('plays Even Keel with computer players @phone', async ({ page }) => {
   await page.keyboard.press('Enter');
 
   const row = game.getByRole('button', { name: /^Trick 1:/ });
-  await row.click({ timeout: 15_000 });
-  await expect(row).toHaveAttribute('aria-expanded', 'true');
-  await expect(game.locator('.k-detail li')).toHaveCount(3);
+  await expect(game.getByText(/^Trick 1: \d+ is/)).toBeVisible({ timeout: 15_000 });
+  await expect(row).toHaveCount(0);
 
   // Play on to the end, speaking and voting if the voyage stops.
   const quiet = game.getByRole('button', { name: 'Stay quiet' });
@@ -77,6 +74,9 @@ test('plays Even Keel with computer players @phone', async ({ page }) => {
   }
   await expect(game.locator('.z-roster-seat[data-role]')).toHaveCount(3);
   await expect(game.locator('.z-roster-seat[data-role="stowaway"]')).toHaveCount(1);
+  await row.click();
+  await expect(row).toHaveAttribute('aria-expanded', 'true');
+  await expect(game.locator('.k-detail li')).toHaveCount(3);
   await fits(game);
   expect(errors).toEqual([]);
 });
@@ -100,7 +100,7 @@ test('three players talk and vote at an online table', async ({ page, browser, b
   }
   await page.getByRole('button', { name: 'Start with 3 players' }).click();
   const games = pages.map((p) => p.frameLocator('iframe'));
-  for (const g of games) await expect(g.getByRole('heading', { name: /Trick 1/ })).toBeVisible();
+  for (const g of games) await expect(g.getByText(/^Trick 1 ·/)).toBeVisible();
 
   const look = async (i: number) =>
     (await (await pages[i].request.get(`/api/tables/${id}`)).json()).match as {
@@ -153,7 +153,7 @@ test('three players talk and vote at an online table', async ({ page, browser, b
       .getByRole('button', { name: new RegExp(`^${names[at(stowaway)]}`) })
       .click();
     await games[voter].getByRole('button', { name: `Name ${names[at(stowaway)]}` }).click();
-    await expect(games[at(stowaway)].getByRole('img', { name: /1 of 3 sealed/ })).toBeVisible();
+    await expect(games[at(stowaway)].getByRole('img', { name: /voted/ })).toHaveCount(1);
     expect((await look(at(stowaway))).observation.state.votes).toEqual([null, null, null]);
     await send(at((stowaway + 2) % 3), ['vote', stowaway]);
     await send(at(stowaway), ['vote', (stowaway + 1) % 3]);

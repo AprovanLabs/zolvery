@@ -9,7 +9,7 @@ test('searches for beacons with bots @phone', async ({ page }) => {
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
   const game = page.frameLocator('iframe');
   const status = game.getByRole('status');
-  await expect(game.getByRole('heading', { name: 'Find the beacons' })).toBeVisible();
+  await expect(game.getByText(/of 4 beacons found/)).toBeVisible();
   await expect(game.getByRole('list', { name: 'Players' }).getByRole('listitem')).toHaveCount(4);
 
   // Covering the role card hides what only this player knows.
@@ -20,7 +20,7 @@ test('searches for beacons with bots @phone', async ({ page }) => {
   await game.getByRole('button', { name: 'Show your role' }).click();
   await expect(secret.first()).toBeVisible();
 
-  await expect(status).toHaveText('Your turn. Choose a square to search.', { timeout: 15_000 });
+  await expect(status).toHaveText('Choose a square to search.', { timeout: 15_000 });
   await game.getByRole('button', { name: 'Give a hint' }).click();
   await game.getByRole('button', { name: 'Row 2', exact: true }).click();
   await expect(status).toHaveText("You'll point to row 2. Now choose a square.");
@@ -37,12 +37,13 @@ test('searches for beacons with bots @phone', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
   await game.getByRole('button', { name: /^Search [A-G]\d$/ }).click();
 
-  await expect(cell).toHaveAttribute('aria-label', /searched by You/);
+  await expect(cell).toHaveClass(/qg-hit/);
+  await expect(cell).not.toHaveAttribute('aria-label', /searched by/);
   await expect(
     game.getByRole('list', { name: 'Players' }).getByRole('listitem').first(),
-  ).toContainText('Row 2');
+  ).toContainText('Hint: row 2');
   await cell.click();
-  await expect(status).toHaveText(/^Search \d+, by you:/);
+  await expect(game.locator('.z-rolehead-news')).toHaveText(/^[A-G]\d: /);
   expect(errors).toEqual([]);
 });
 
@@ -91,13 +92,13 @@ test('plays a full game of Quiet Guide online', async ({ page, baseURL }) => {
     const game = page.frameLocator('iframe');
     const status = game.getByRole('status');
     const seats = game.getByRole('list', { name: 'Players' }).getByRole('listitem');
-    await expect(game.getByRole('heading', { name: 'Find the beacons' })).toBeVisible();
+    await expect(game.getByText(/of 4 beacons found/)).toBeVisible();
     await expect(game.locator('.qg-art[data-ghost]')).toHaveCount(guide === 0 ? 4 : 0);
 
     for (const [k, cell] of beacons.entries()) {
       const who = (await look(0)).turn[0];
       if (who === 0) {
-        await expect(status).toHaveText('Your turn. Choose a square to search.');
+        await expect(status).toHaveText('Choose a square to search.');
         const square = game.locator(`[data-cell="${cell}"]`);
         await square.click();
         await square.click();
@@ -109,7 +110,7 @@ test('plays a full game of Quiet Guide online', async ({ page, baseURL }) => {
     for (let k = 0; k < 4; k++) {
       const who = (await look(0)).turn[0];
       if (who === 0) {
-        await expect(status).toHaveText('Your turn to speak. Choose a player.');
+        await expect(status).toHaveText('Pick a player to speak about, or stay quiet.');
         await seats.nth(target).getByRole('button').click();
         await game.getByRole('button', { name: 'Suspect', exact: true }).click();
         await game.getByRole('button', { name: 'Say it' }).click();
@@ -117,7 +118,8 @@ test('plays a full game of Quiet Guide online', async ({ page, baseURL }) => {
       } else await send(who, ['speak', {}]);
     }
 
-    await expect(status).toHaveText(/Vote in secret/);
+    await expect(status).toHaveText('Who was the guide?');
+    await expect(game.getByRole('group', { name: 'Map' })).toHaveCount(0);
     await seats.nth(target).getByRole('button').click();
     await game.getByRole('button', { name: /^Vote for / }).click();
     await expect(status).toHaveText('Waiting for 3 players…');
@@ -125,6 +127,7 @@ test('plays a full game of Quiet Guide online', async ({ page, baseURL }) => {
 
     await expect(page.getByText('The seekers caught the guide')).toBeVisible();
     await expect(game.locator('.z-roster-seat[data-role]')).toHaveCount(4);
+    await expect(game.locator('.qg-hit[data-own]')).toHaveCount(4);
     await expect(
       game.getByRole('heading', { name: guide === 0 ? 'You lose' : 'You win' }),
     ).toBeVisible();

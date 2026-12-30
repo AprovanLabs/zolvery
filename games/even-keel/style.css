@@ -1,29 +1,39 @@
 .keel .z-council-cols > div {
   gap: 10px;
 }
-.keel .z-rolecard .z-card {
-  min-height: 84px;
-}
 .keel .k-table .z-trick[data-sides] {
   --z-card-w: 64px;
 }
 
-.k-unit {
-  color: var(--z-muted);
-  font: var(--z-font-label);
-}
-.z-seat[aria-current="true"] .k-unit {
-  color: var(--z-ink);
-}
 .k-wide .z-trick {
   min-height: 140px;
 }
-.k-progress {
+.k-tipped {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  max-width: 420px;
+  font-size: 14.5px;
+}
+.k-tipped li {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 24px;
-  width: 100%;
+  gap: 0 10px;
+  padding: 6px 12px;
+  border-radius: var(--z-radius-sm);
+  background: color-mix(in srgb, var(--z-bad) 25%, white);
+}
+.k-tipped b {
+  white-space: nowrap;
+}
+.keel .k-hand {
+  padding-inline: 8px;
+}
+.keel .k-hand .z-private-head {
+  padding-inline: 6px;
+}
+.keel .z-roster-note {
+  white-space: normal;
 }
 
 .keel .k-table {
@@ -78,32 +88,6 @@
   display: flex;
   transform-origin: 50% 80%;
   transition: rotate calc(var(--z-speed) * 3) var(--z-spring);
-}
-.k-scale {
-  position: relative;
-  grid-column: 1 / -1;
-  height: 14px;
-  border: var(--z-line-thin) solid var(--z-ink);
-  border-radius: var(--z-pill);
-  background: var(--z-used);
-}
-.k-scale i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-inline: var(--z-line-thin) solid var(--z-ink);
-  background: var(--z-good);
-}
-.k-scale u {
-  position: absolute;
-  top: 50%;
-  width: 18px;
-  height: 18px;
-  margin: -9px 0 0 -9px;
-  border: var(--z-line) solid var(--z-ink);
-  border-radius: 50%;
-  background: var(--z-hold);
-  transition: left calc(var(--z-speed) * 2) ease-out;
 }
 .k-gauge-foot {
   grid-column: 1 / -1;
@@ -303,11 +287,6 @@
     width: 40px;
     height: 40px;
   }
-  .keel .z-seats:has(> :nth-child(5)) .k-unit {
-    display: block;
-    font-size: 11px;
-    line-height: 1;
-  }
   .keel .k-table .z-trick[data-sides] {
     --z-card-w: 56px;
   }
@@ -321,31 +300,9 @@
   .k-log > header {
     padding-inline: 6px;
   }
-  .k-progress {
-    column-gap: 14px;
-  }
-  .k-progress .z-pips {
-    gap: 3px;
-  }
-  .k-progress .z-pips > i {
-    width: 13px;
-    height: 13px;
-  }
-  .k-progress .z-meter {
-    gap: 6px;
-  }
 }
 
 @media (max-width: 460px) {
-  .keel .z-rolecard .z-card {
-    padding-inline: 2px;
-    font-size: 12px;
-    letter-spacing: -0.02em;
-  }
-  .keel .z-roster-role {
-    overflow: visible;
-    white-space: normal;
-  }
   .keel .z-roster-seat:has(.z-roster-won) .z-roster-who {
     flex-basis: 60%;
   }
