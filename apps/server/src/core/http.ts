@@ -1,0 +1,161 @@
+import { createReadStream } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
+import { type Action, type Actor, can, type Resource } from 'zolvery/platform';
+import { BUDGET } from './config';
+
+export class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export interface Ctx {
+  req: IncomingMessage;
+  res: ServerResponse;
+  url: URL;
+  params: Record<string, string>;
+  actor: Actor;
+  /** The parsed JSON body. */
+  body<T = any>(): Promise<T>;
+  /** Throws 401 or 403 unless `can(actor, action, resource)`. */
+  require(action: Action, resource?: Resource): void;
+}
+
+/** A file on disk, sent without a private copy per response. */
+export interface FileBody {
+  path: string;
+  size: number;
+  /** True when the contents at `path` never change. */
+  immutable: boolean;
+}
+export type Body = string | Buffer | FileBody;
+
+export const IMMUTABLE = 'public, max-age=31536000, immutable';
+
+export async function fileBody(path: string, immutable = true): Promise<FileBody | null> {
+  const s = await stat(path).catch(() => null);
+  return s?.isFile() ? { path, size: s.size, immutable } : null;
+}
+
+// Concurrent responses share one buffer. Oldest use is evicted first.
+const cache = new Map<string, { data: Promise<Buffer>; size: number }>();
+let cached = 0;
+function evict(path: string) {
+  cached -= cache.get(path)?.size ?? 0;
+  cache.delete(path);
+}
+function shared({ path, size }: FileBody): Promise<Buffer> {
+  let entry = cache.get(path);
+  if (entry) cache.delete(path);
+  else {
+    entry = { data: readFile(path), size };
+    cached += size;
+    entry.data.catch(() => evict(path));
+  }
+  cache.set(path, entry);
+  for (const old of cache.keys()) {
+    if (cached <= BUDGET.fileCacheBytes) break;
+    evict(old);
+  }
+  return entry.data;
+}
+
+/** A raw response. Any other return value is sent as JSON. */
+export class Reply {
+  constructor(
+    readonly body: Body,
+    readonly headers: Record<string, string>,
+    readonly status = 200,
+  ) {}
+}
+
+export type Handler = (ctx: Ctx) => unknown | Promise<unknown>;
+export type Upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer, actor: Actor) => void;
+
+export interface RouteOptions {
+  /** Checked before the handler runs. */
+  allow?: Action;
+  bodyBytes?: number;
+}
+
+export interface Route {
+  method: string;
+  pattern: RegExp;
+  keys: string[];
+  handler: Handler;
+  options: RouteOptions;
+}
+
+export function compileRoute(spec: string, handler: Handler, options: RouteOptions = {}): Route {
+  const [method, path] = spec.split(' ');
+  if (!path?.startsWith('/')) throw new Error(`Bad route "${spec}"`);
+  const keys: string[] = [];
+  const source = path.replace(/:(\w+)/g, (_, k) => {
+    keys.push(k);
+    return '([^/]+)';
+  });
+  return { method, pattern: new RegExp(`^${source}$`), keys, handler, options };
+}
+
+export function requireCan(actor: Actor, action: Action, resource?: Resource) {
+  if (can(actor, action, resource)) return;
+  throw actor.id === null
+    ? new HttpError(401, 'Sign in first')
+    : new HttpError(403, 'You are not allowed to do that');
+}
+
+export async function readJson(req: IncomingMessage, max: number): Promise<any> {
+  if (!req.headers['content-type']?.startsWith('application/json')) {
+    throw new HttpError(415, 'Send JSON');
+  }
+  if (Number(req.headers['content-length'] ?? 0) > max)
+    throw new HttpError(413, 'That is too large');
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > max) throw new HttpError(413, 'That is too large');
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString());
+  } catch {
+    throw new HttpError(400, 'That is not valid JSON');
+  }
+}
+
+export function send(res: ServerResponse, { body, headers, status }: Reply) {
+  const file = typeof body === 'string' || Buffer.isBuffer(body) ? null : body;
+  res.writeHead(status, {
+    'content-length': String(file ? file.size : Buffer.byteLength(body as string | Buffer)),
+    ...headers,
+  });
+  if (!file) return void res.end(body);
+  if (res.req.method === 'HEAD') return void res.end();
+  if (file.immutable && file.size <= BUDGET.fileCacheBytes / 4) {
+    shared(file).then(
+      (data) => res.end(data),
+      () => res.destroy(),
+    );
+    return;
+  }
+  const stream = createReadStream(file.path, { highWaterMark: 32 * 1024 });
+  stream.on('error', () => res.destroy());
+  res.on('close', () => stream.destroy());
+  stream.pipe(res);
+}
+
+export const json = (value: unknown, status = 200) =>
+  new Reply(
+    JSON.stringify(value ?? null),
+    {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+    },
+    status,
+  );

@@ -1,0 +1,101 @@
+import type { Setting } from '../api';
+import { check, checkPeriod, checkSetting, isId, isInt, isObject, isText, oneOf } from './check';
+import { LIMITS, type Manifest, type ManifestBoard, RUNTIME_VERSION } from './protocol';
+
+const int = (v: unknown, fallback: number, max: number, what: string): number => {
+  if (v === undefined) return fallback;
+  check(isInt(v, 1, max), `${what} must be a whole number from 1 to ${max}`);
+  return v;
+};
+
+function board(b: any): ManifestBoard {
+  check(isObject(b) && isId(b.id) && isText(b.title, 60), 'Each board needs an id and a title');
+  const base = { id: b.id, title: b.title, period: checkPeriod(b.period) };
+  const ranking = b.ranking ?? (b.kind === 'votes' ? 'votes' : 'points');
+  check(isId(ranking), `Invalid ranking in ${b.id}`);
+  if (b.kind === 'votes') {
+    const v = b.votes;
+    check(isObject(v) && Array.isArray(v.range), `${b.id} needs vote rules`);
+    const [min, max] = v.range;
+    check(isInt(min, -100, 100) && isInt(max, min + 1, 100), `Invalid vote range in ${b.id}`);
+    return {
+      ...base,
+      ranking,
+      kind: 'votes',
+      votes: {
+        range: [min, max],
+        perPlayer: int(v.perPlayer ?? null, 0, 1000, 'perPlayer'),
+        ...(v.perEntry === undefined ? {} : { perEntry: int(v.perEntry, 0, 1e6, 'perEntry') }),
+        tally: oneOf(v.tally, ['sum', 'average'] as const, 'sum', 'tally'),
+        minimum: int(v.minimum, 1, 1e6, 'minimum'),
+      },
+    };
+  }
+  check(b.kind === 'score', `Unknown board kind in ${b.id}`);
+  const source = oneOf(b.source, ['score', 'time'] as const, 'score', 'source');
+  return {
+    ...base,
+    ranking,
+    kind: 'score',
+    source,
+    order: oneOf(b.order, ['asc', 'desc'] as const, source === 'time' ? 'asc' : 'desc', 'order'),
+    keep: oneOf(b.keep, ['best', 'first', 'latest', 'sum'] as const, 'best', 'keep'),
+    format: oneOf(
+      b.format,
+      ['number', 'duration'] as const,
+      source === 'time' ? 'duration' : 'number',
+      'format',
+    ),
+  };
+}
+
+/** Validates a manifest and fills in its defaults. */
+export function normalizeManifest(m: any): Manifest {
+  check(isObject(m), 'The manifest must be an object');
+  check(m.runtime === RUNTIME_VERSION, `Unsupported runtime ${m.runtime}`);
+  check(isText(m.name, 60), 'A game needs a name of at most 60 characters');
+  const description = m.description ?? '';
+  check(
+    typeof description === 'string' && description.length <= 200,
+    'The description is too long',
+  );
+  const { min, max } = m.seats ?? {};
+  check(isInt(min, 1, LIMITS.seats) && isInt(max, min, LIMITS.seats), 'Invalid seat count');
+
+  const settings: Record<string, Setting> = {};
+  const ids = Object.keys(m.settings ?? {});
+  check(ids.length <= LIMITS.settings, 'Too many settings');
+  for (const id of ids) settings[id] = checkSetting(id, m.settings[id]);
+
+  const boards: ManifestBoard[] = (Array.isArray(m.boards) ? m.boards : []).map(board);
+  check(boards.length <= LIMITS.boards, 'Too many boards');
+  check(new Set(boards.map((b) => b.id)).size === boards.length, 'Board ids must be unique');
+
+  check(Array.isArray(m.moves) && m.moves.length <= LIMITS.moves, 'Invalid moves');
+  check(m.moves.every(isId), 'Move names must be short identifiers');
+
+  return {
+    runtime: RUNTIME_VERSION,
+    name: m.name,
+    description,
+    seats: { min, max },
+    shared: m.shared === true,
+    settings,
+    daily: m.daily
+      ? {
+          attempts: int(m.daily.attempts, 1, 100, 'attempts'),
+          generated: m.daily.generated === true,
+        }
+      : null,
+    boards,
+    realtime: m.realtime
+      ? {
+          rate: int(m.realtime.rate ?? null, 0, 120, 'rate'),
+          maxSteps: int(m.realtime.maxSteps ?? null, 0, 1e6, 'maxSteps'),
+        }
+      : null,
+    moves: m.moves.slice(),
+    hasBot: m.hasBot === true,
+    hasView: m.hasView === true,
+  };
+}

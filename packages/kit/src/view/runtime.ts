@@ -1,0 +1,18 @@
+// The runtime embedded in every game frame.
+import * as React from 'react';
+import * as jsx from 'react/jsx-runtime';
+import * as ReactDOM from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import * as kit from '../index';
+import * as view from './index';
+
+(window as any).__patchwork = {
+  modules: {
+    react: React,
+    'react/jsx-runtime': jsx,
+    'react-dom': ReactDOM,
+    zolvery: kit,
+    'zolvery/view': view,
+  },
+  createRoot,
+};

@@ -1,0 +1,40 @@
+// Contracts shared by the server, the web app, and the CLI.
+import type { Manifest } from '../runtime/protocol';
+import type { Actor } from './can';
+
+export * from './can';
+
+/** A published game as listed by `GET /api/games`. */
+export interface GameSummary {
+  slug: string;
+  /** Immutable id of the current version. */
+  version: string;
+  author: string;
+  ownerId: string | null;
+  hidden?: boolean;
+  icon: string | null;
+  manifest: Manifest;
+}
+
+/** `GET /api/games/:slug` */
+export interface GameDetail extends GameSummary {
+  /** URL of the immutable frame document. */
+  frame: string;
+  /** URL of the rules program, for local play. */
+  rules: string;
+  /** Markdown rules, if the author wrote any. */
+  guide: string | null;
+}
+
+/** `GET /api/session` */
+export interface Session {
+  actor: Actor;
+  day: string;
+  /** Origin frames are served from, or null for the same origin. */
+  frameOrigin: string | null;
+}
+
+/** Body of every failed `/api` response. */
+export interface ApiError {
+  error: string;
+}

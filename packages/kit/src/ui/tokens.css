@@ -1,0 +1,50 @@
+/* Game tokens. See DESIGN.md. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-weight: 500 800;
+  font-display: swap;
+  src: url("../fonts/bricolage-grotesque.woff2") format("woff2");
+}
+@font-face {
+  font-family: "DM Sans";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/dm-sans.woff2") format("woff2");
+}
+
+:root {
+  --z-ink: #161616;
+  --z-paper: #ffffff;
+  --z-muted: #5c5c63;
+  --z-faint: #a1a1aa;
+  --z-rule: #e3e3e7;
+  --z-used: #dcdce0;
+  --z-soft: #e7eeff;
+  --z-hold: #ffd84d;
+  --z-good: #5fcf95;
+  --z-bad: #ff7b72;
+  --z-seat-0: #7aa2ff;
+  --z-seat-1: #ff9a62;
+  --z-seat-2: #5fcf95;
+  --z-seat-3: #c3a6ff;
+  --z-seat-4: #ff9ec4;
+  --z-seat-5: #6fd3e0;
+
+  --z-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --z-body: "DM Sans", system-ui, sans-serif;
+  --z-text: 15px;
+
+  --z-line: 2.5px;
+  --z-line-thin: 2px;
+  --z-lift: 4px;
+  --z-radius: 14px;
+  --z-radius-sm: 10px;
+  --z-gap: 12px;
+  --z-speed: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --z-speed: 0ms;
+  }
+}

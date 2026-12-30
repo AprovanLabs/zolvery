@@ -1,0 +1,63 @@
+import { type AnchorHTMLAttributes, type ComponentType, useSyncExternalStore } from 'react';
+
+export type Params = Record<string, string>;
+
+export interface Route {
+  /** Such as `/play/:slug`. */
+  path: string;
+  component: ComponentType<{ params: Params }>;
+}
+
+const listeners = new Set<() => void>();
+const emit = () => {
+  for (const l of listeners) l();
+};
+window.addEventListener('popstate', emit);
+
+export function navigate(to: string, replace = false) {
+  history[replace ? 'replaceState' : 'pushState'](null, '', to);
+  window.scrollTo(0, 0);
+  emit();
+}
+
+export const usePath = () =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => location.pathname,
+  );
+
+export function match(pattern: string, path: string): Params | null {
+  const want = pattern.split('/').filter(Boolean);
+  const got = path.split('/').filter(Boolean);
+  if (want.length !== got.length) return null;
+  const params: Params = {};
+  for (let i = 0; i < want.length; i++) {
+    if (want[i].startsWith(':')) {
+      try {
+        params[want[i].slice(1)] = decodeURIComponent(got[i]);
+      } catch {
+        return null;
+      }
+    } else if (want[i] !== got[i]) return null;
+  }
+  return params;
+}
+
+export function Link({ to, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) {
+  return (
+    <a
+      href={to}
+      {...rest}
+      onClick={(e) => {
+        rest.onClick?.(e);
+        if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+          return;
+        e.preventDefault();
+        navigate(to);
+      }}
+    />
+  );
+}
