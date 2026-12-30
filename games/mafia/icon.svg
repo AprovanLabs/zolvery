@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Mafia</title>
+  <path d="M62 112l18-78q28-8 48 14 20-22 48-14l18 78z" fill="#111"/>
+  <path d="M68 84h120l6 26H62z" fill="#ff7b72"/>
+  <path d="M18 116h220q-10 22-40 22H58q-30 0-40-22z" fill="#111"/>
+  <path d="M48 164q40-14 80 8 40-22 80-8 4 52-40 52-28 0-40-22-12 22-40 22-44 0-40-52z"/>
+  <path d="M80 188h22M154 188h22" stroke-width="16"/>
+</svg>
