@@ -15,7 +15,7 @@ import {
 import type { Outcome, Seat } from '../api';
 import { useMatch } from '../view/context';
 import { AutoSwitch } from './autoplay';
-import { cx, seatColor, vars } from './base';
+import { Button, cx, seatColor, vars } from './base';
 import { EditQueue } from './edits';
 import { useKeys } from './keys';
 import { animate, rise, settle, shake, useChange } from './motion';
@@ -373,12 +373,34 @@ function slotOf(c: ReactNode): Slot {
 const isTool = (c: ReactNode) =>
   isValidElement(c) && (c.type === ToolButton || c.type === HintButton || c.type === AutoSwitch);
 
+const NAMED: Record<string, Tool> = {
+  undo: 'undo',
+  notes: 'notes',
+  skip: 'skip',
+  clear: 'clear',
+  'clear all': 'clear',
+  reset: 'reset',
+  restart: 'reset',
+  'start over': 'reset',
+  check: 'check',
+};
+
+/** Draws a plain `Button` named after a tool as that tool. */
+function asTool(c: ReactNode): ReactNode {
+  if (!isValidElement<ToolProps & { primary?: boolean }>(c) || c.type !== Button) return c;
+  const { primary, ...rest } = c.props;
+  const said = typeof rest.children === 'string' ? rest.children.trim().toLowerCase() : '';
+  if (primary || !Object.hasOwn(NAMED, said)) return c;
+  return <ToolButton key={c.key} {...rest} tool={NAMED[said]} />;
+}
+
 /**
  * The guidance line and the row of buttons under a board. Buttons go away
  * when the match ends. Pass the `hints` used so far when the game ranks with
  * `FASTEST_SOLVE`, and `HintButton` asks before the first hint of a daily match.
- * Given `ToolButton`s or `HintButton`s it becomes a puzzle toolbar, and an
- * `AutoSwitch` among them sits quietly beneath.
+ * In one-player games, or given `hints`, `ToolButton`s, or `HintButton`s, it
+ * becomes a puzzle toolbar. There a plain `Button` named after a tool, such
+ * as Undo, looks like that tool, and an `AutoSwitch` sits quietly beneath.
  */
 export function Controls({
   status,
@@ -418,8 +440,8 @@ export function Controls({
   const help = (use: () => void, focus: boolean, from: string) =>
     guarded ? setAsking({ use, focus, from }) : use();
   const line = ask ? "A hint takes this solve off today's leaderboard." : (error ?? status);
-  const all = flatten(children);
-  const tools = !!ask || all.some(isTool);
+  const given = flatten(children);
+  const tools = !!ask || hints !== undefined || match.seats.length === 1 || given.some(isTool);
   const cancel = () => {
     if (ask?.focus) back.current = ask.from;
     setAsking(null);
@@ -448,6 +470,7 @@ export function Controls({
     );
   }
 
+  const all = given.map(asTool);
   const of = (s: Slot) => all.filter((c) => slotOf(c) === s);
   const [edit, drop, aid, switches] = [of('edit'), of('drop'), of('help'), of('switch')];
   const below = switches.length > 0;

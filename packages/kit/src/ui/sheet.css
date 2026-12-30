@@ -152,6 +152,9 @@
 .z-tool-row {
   min-height: 44px;
 }
+.z-tool-set {
+  max-width: 100%;
+}
 .z-tool-row[data-split],
 .z-tool-foot {
   justify-content: space-between;
@@ -192,6 +195,9 @@
 .z-tool:not([data-tool]),
 .z-toolbar .z-button {
   padding-inline: 18px;
+}
+.z-toolbar .z-button {
+  white-space: normal;
 }
 .z-tool:focus-visible,
 .z-toolbar .z-auto:focus-visible {

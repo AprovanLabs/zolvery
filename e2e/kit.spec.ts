@@ -115,7 +115,7 @@ test('cards, hands, tricks, and grid boards work @phone', async ({ page, baseURL
 
 const puzzle = (name: string) => `
 import { useState } from 'react';
-import { Board, Controls, defineGame, FASTEST_SOLVE, Grid, HintButton, Keypad, solved, useEdits } from 'zolvery';
+import { Board, Button, Controls, defineGame, FASTEST_SOLVE, Grid, HintButton, Keypad, solved, useEdits } from 'zolvery';
 
 const apply = (s, [i, k]) => ({ ...s, cells: s.cells.map((c, j) => (j === i ? k : c)) });
 export const game = defineGame({
@@ -146,6 +146,7 @@ export default function View({ move }) {
     <Keypad onKey={type} />
     <Controls status={'Hints: ' + edits.state.hints} hints={edits.state.hints}>
       <HintButton onClick={() => edits.after(() => move('hint'))}>Hint</HintButton>
+      <Button onClick={() => {}}>Start over</Button>
     </Controls>
   </Board>;
 }`;
@@ -170,6 +171,10 @@ test('typed puzzles take quick edits and guard hints @phone', async ({ page, bas
   await expect(cell(2)).toHaveText('c');
 
   const hint = game.getByRole('button', { name: 'Hint' });
+  await expect(game.getByRole('button', { name: 'Start over' })).toHaveAttribute(
+    'data-weight',
+    'drop',
+  );
   await hint.press('Enter');
   await expect(game.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.keyboard.press('Escape');
