@@ -235,6 +235,11 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
   seats?: number | [min: number, max: number];
   /** Whether several people may share one device. Defaults to true when there is no `view`. */
   shared?: boolean;
+  /**
+   * Plays only at online tables, each person on a device of their own. Needs
+   * at least two seats and no daily match. Bots may still fill seats at casual tables.
+   */
+  onlineOnly?: boolean;
   settings?: Record<string, Setting>;
   daily?: Daily<C>;
 

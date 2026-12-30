@@ -5,6 +5,7 @@ A table is a private room, reached by link, where signed-in players play a serie
 ## How a table runs
 
 - Any turn-based game with two or more seats and non-daily matches has tables (`hasTables(manifest)`). Games need no changes to get direct play, bots, or invitations.
+- A game that declares `onlineOnly: true` is played only here. It has no practice or solo matches, and its bots play only at casual tables. See [decision 0031](../../../../docs/decisions/0031-online-only-games.md).
 - A table needs at least two people (`tableMinimum`), unless bots fill seats (`peopleNeeded`).
 - The first match starts when the table fills, or earlier when the host starts it. If the host leaves, the next player hosts.
 - A rematch starts when everyone at the table asks for one. Enough ready players may start without the rest. Each rematch moves the first seat along.

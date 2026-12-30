@@ -212,6 +212,29 @@ describe('engine', () => {
     expect([ranks(only, 'solo'), ranks(only, 'online')]).toEqual([false, true]);
   });
 
+  it('keeps online-only games to online tables', async () => {
+    const g = {
+      name: 'Table',
+      seats: [4, 6] as [number, number],
+      onlineOnly: true,
+      setup: () => ({}),
+      moves: {},
+      bot: () => null,
+      boards: {
+        any: { title: 'Any', score: () => 1 },
+        alone: { title: 'Alone', score: () => 1, when: (_: any, f: any) => f.humans === 1 },
+      },
+    };
+    const { manifest } = await play(defineGame(g));
+    expect(manifest).toMatchObject({ onlineOnly: true, shared: false, hasBot: true });
+    expect(manifest.boards.map((b) => b.only)).toEqual([['online'], []]);
+    expect([ranks(manifest, 'solo'), ranks(manifest, 'online')]).toEqual([false, true]);
+    await expect(play(defineGame({ ...g, seats: 1 }))).rejects.toThrow(/two or more seats/);
+    await expect(play(defineGame({ ...g, daily: {} }))).rejects.toThrow(/daily/);
+    await expect(play(defineGame({ ...g, shared: true }))).rejects.toThrow(/share/);
+    expect('onlineOnly' in (await play(dice)).manifest).toBe(false);
+  });
+
   it('ends a match by forfeit', async () => {
     const g = defineGame({
       name: 'Quit',

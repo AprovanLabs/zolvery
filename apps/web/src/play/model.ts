@@ -44,6 +44,11 @@ export function countsFor(m: Manifest, online = false): number[] {
 
 /** Why this game can't be played on one device, or null when it can. */
 export function localBlock({ manifest: m, rules }: Pick<GameDetail, 'manifest' | 'rules'>) {
+  if (m.onlineOnly)
+    return {
+      title: 'This game is played online',
+      body: 'Open a table and play with others, each on a device of their own.',
+    };
   if (m.seats.min > 1 && !opponentsFor(m).length)
     return {
       title: 'This game needs other players',

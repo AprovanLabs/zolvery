@@ -29,7 +29,8 @@ import { body, gameFor, intParam, serializer } from './shared';
 
 /** One person and enough bots to fill the table. */
 function seating(game: GameDetail, actor: Actor, o: Partial<StartMatch>): Player[] {
-  const { seats, hasBot } = game.manifest;
+  const { seats, hasBot, onlineOnly } = game.manifest;
+  if (onlineOnly) throw new HttpError(400, 'This game is played only at online tables');
   const n = o.seats ?? seats.min;
   const bot = o.bot ?? 'medium';
   if (!Number.isInteger(n) || n < seats.min || n > seats.max)
