@@ -1,18 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
-import { agree, unique } from './people';
-
-async function signIn(page: Page, code: string, name = code) {
-  await page.getByRole('link', { name: /Continue with email/ }).click();
-  await page.getByLabel('Test account').fill(code);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.waitForURL((u) => !u.pathname.startsWith('/signin'));
-  if (new URL(page.url()).pathname === '/welcome') {
-    await page.getByLabel('Display name').fill(name);
-    await agree(page);
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.waitForURL((u) => u.pathname !== '/welcome');
-  }
-}
+import { expect, test } from '@playwright/test';
+import { signInOnPage as signIn, unique } from './people';
 
 test('signs in, edits a profile, signs out, and deletes @phone', async ({ page }) => {
   const code = unique('ada');

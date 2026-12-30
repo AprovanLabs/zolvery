@@ -1,10 +1,17 @@
 import { useState } from 'react';
-import { type GameSummary, isPublic, LENGTHS, TAGS } from 'zolvery/platform';
+import {
+  type GameSummary,
+  hasAccount,
+  isPublic,
+  LENGTHS,
+  signInPath,
+  TAGS,
+} from 'zolvery/platform';
 import { apiOrStored, useLoad, useSession } from '../app/api';
 import { defineFeature } from '../app/features';
 import { plural } from '../app/format';
 import { recentGames } from '../app/memory';
-import { Slot, sources } from '../app/registry';
+import { filled, Slot, sources } from '../app/registry';
 import { Link, navigate, useSearch } from '../app/router';
 import {
   BarButton,
@@ -19,6 +26,7 @@ import {
   Notice,
   optionsOf,
   Page,
+  RowButton,
   Section,
   SwitchRow,
   Tabs,
@@ -27,6 +35,7 @@ import {
 import { fold } from '../discovery/model';
 import { GameRows } from '../discovery/rows';
 import { useTaste } from '../discovery/taste';
+import { useFavorites } from '../favorites/use';
 import { DayLeft } from '../play/layout';
 import { playPath } from '../play/model';
 import {
@@ -39,6 +48,7 @@ import {
   byline,
   COUNTS,
   choices,
+  kept,
   MANY,
   quick,
   readBrowse,
@@ -50,6 +60,24 @@ import {
 import './home.css';
 
 const status = (game: GameSummary) => <Slot name="home.game" props={{ game }} />;
+// Asked while rendering, once every feature is known.
+const actions = () =>
+  filled('home.actions')
+    ? (game: GameSummary) => <Slot name="home.actions" props={{ game }} />
+    : undefined;
+
+/**
+ * Favorites as they were when this view opened, so that rows stay put while
+ * the player changes them here.
+ */
+function useHeld(games: readonly string[], view: string) {
+  const [held, setHeld] = useState({ view, games });
+  if (held.view !== view) {
+    setHeld({ view, games });
+    return games;
+  }
+  return held.games;
+}
 
 /** Changes what is browsed. Leaving the shelves adds a step back; later changes don't. */
 function go(next: Browse) {
@@ -74,6 +102,7 @@ function Featured({ game }: { game: GameSummary }) {
           </div>
           <p>{game.manifest.description || byline(game)}</p>
         </div>
+        {actions()?.(game)}
       </div>
       <ButtonLink to={playPath(game.slug)}>Play</ButtonLink>
     </div>
@@ -99,12 +128,22 @@ const unfiltered = (b: Browse): Browse => ({
   remixes: b.remixes,
 });
 
-function Filters({ games, b, onClose }: { games: GameSummary[]; b: Browse; onClose: () => void }) {
+/** What the parts of the catalog share. */
+interface View {
+  games: GameSummary[];
+  b: Browse;
+  /** Favorites held for this view. */
+  loved: readonly string[];
+}
+
+function Filters({ games, b, loved, onClose }: View & { onClose: () => void }) {
   const taste = useTaste();
   const c = choices(games);
-  const n = browse(games, b).games.length;
+  const n = browse(games, b, loved).games.length;
+  const mine = kept(games, loved).length > 0 || !!b.favorites;
   const sorts: { value: Sort | 'best'; label: string }[] = optionsOf(SORTS);
   if (b.q?.trim()) sorts.unshift({ value: 'best', label: 'Best match' });
+  else if (b.favorites) sorts.unshift({ value: 'best', label: 'Last added' });
   const pick = <K extends 'players' | 'length' | 'tag'>(
     key: K,
     title: string,
@@ -125,14 +164,21 @@ function Filters({ games, b, onClose }: { games: GameSummary[]; b: Browse; onClo
       <div className="filter-form">
         <ChoiceRow
           label="Sort by"
-          value={b.sort ?? (b.q?.trim() ? 'best' : 'popular')}
+          value={b.sort ?? (b.q?.trim() || b.favorites ? 'best' : 'popular')}
           options={sorts}
           onChange={(s) => go({ ...b, sort: s === 'best' ? undefined : s })}
         />
         {pick('players', 'Players', optionsOf(COUNTS, c.counts))}
         {pick('length', 'Play time', optionsOf(LENGTHS, c.lengths))}
-        {c.switches.length > 0 && (
+        {(c.switches.length > 0 || mine) && (
           <div>
+            {mine && (
+              <SwitchRow
+                label="Favorites only"
+                on={!!b.favorites}
+                onChange={(on) => go({ ...b, favorites: on ? true : undefined })}
+              />
+            )}
             {c.switches.map((s) => (
               <SwitchRow
                 key={s}
@@ -167,11 +213,13 @@ function Filters({ games, b, onClose }: { games: GameSummary[]; b: Browse; onClo
   );
 }
 
-function Bar({ games, b }: { games: GameSummary[]; b: Browse }) {
+function Bar({ games, b, loved }: View) {
   const [open, setOpen] = useState(false);
   if (games.length <= MANY) return null;
-  const tabs = quick(games, b);
-  const n = active(b).length;
+  const tabs = quick(games, b, loved);
+  const on = tabs.find((t) => t.is(b));
+  // The Favorites tab speaks for itself, as categories do.
+  const n = active(on?.id === 'favorites' ? { ...b, favorites: undefined } : b).length;
   return (
     <div className="filters">
       {tabs.length > 0 && (
@@ -179,7 +227,7 @@ function Bar({ games, b }: { games: GameSummary[]; b: Browse }) {
           label="Filter games"
           scroll
           tabs={tabs}
-          value={tabs.find((t) => t.is(b))?.id ?? 'all'}
+          value={on?.id ?? 'all'}
           onChange={(id) => go(tabs.find((t) => t.id === id)!.to(b))}
         />
       )}
@@ -194,23 +242,49 @@ function Bar({ games, b }: { games: GameSummary[]; b: Browse }) {
         Filter
         {n > 0 && <b>{n}</b>}
       </Button>
-      {open && <Filters games={games} b={b} onClose={() => setOpen(false)} />}
+      {open && <Filters games={games} b={b} loved={loved} onClose={() => setOpen(false)} />}
     </div>
   );
 }
 
-function Results({ games, b, clear }: { games: GameSummary[]; b: Browse; clear: () => void }) {
-  const found = browse(games, b);
+function Results({ games, b, loved, clear }: View & { clear: () => void }) {
+  const { actor, signIn } = useSession();
+  const f = useFavorites();
+  const found = browse(games, b, loved);
   const q = b.q?.trim();
-  const tabs = quick(games, b);
+  const tabs = quick(games, b, loved);
   const inRow = (without: Browse) => tabs.some((t) => t.id !== 'all' && t.is(b) && !t.is(without));
   const chips = active(b).filter((a) => !inRow(a.without));
   if (b.sort && b.sort !== 'popular')
     chips.unshift({ label: SORTS[b.sort], without: { ...b, sort: undefined } });
   const root = b.remixes && games.find((g) => g.slug === b.remixes);
-  const scope = b.remixes ? (root ? `Remixes of ${root.manifest.name}` : 'Remixes') : b.collection;
+  const scope = b.remixes
+    ? root
+      ? `Remixes of ${root.manifest.name}`
+      : 'Remixes'
+    : b.collection || (b.favorites && !tabs.length ? 'Favorites' : undefined);
   const count = plural(found.games.length, 'game');
   const narrowed = chips.length > 0 || active(b).length > 0 || !!b.category;
+  if (b.favorites && !kept(games, loved).length)
+    return f.failed ? (
+      <Notice
+        title="Your favorites didn't load"
+        action={<Button onClick={f.retry}>Try again</Button>}
+      >
+        Check your connection and try again.
+      </Notice>
+    ) : (
+      <Notice
+        title="No favorites yet"
+        action={
+          <ButtonLink kind="secondary" to="/">
+            Browse games
+          </ButtonLink>
+        }
+      >
+        Tap the heart beside a game to keep it here.
+      </Notice>
+    );
   return (
     <>
       {chips.length > 0 && (
@@ -242,8 +316,18 @@ function Results({ games, b, clear }: { games: GameSummary[]; b: Browse; clear: 
           <GameRows
             games={found.games}
             status={status}
+            actions={actions()}
             detail={(g) => byline(g, found.count.get(g.slug))}
           />
+          {b.favorites && signIn && !hasAccount(actor) && (
+            <p className="hint dropped">
+              Favorites are kept on this device.{' '}
+              <Link className="text-link" to={signInPath(browsePath(b))}>
+                Sign in
+              </Link>{' '}
+              to have them everywhere.
+            </p>
+          )}
         </Section>
       ) : (
         <Notice
@@ -267,7 +351,7 @@ function Results({ games, b, clear }: { games: GameSummary[]; b: Browse; clear: 
   );
 }
 
-function Shelves({ games }: { games: GameSummary[] }) {
+function Shelves({ games, loved }: Omit<View, 'b'>) {
   const { day } = useSession();
   const taste = useTaste();
   const [recent] = useState(recentGames);
@@ -275,14 +359,35 @@ function Shelves({ games }: { games: GameSummary[] }) {
   const { count } = fold(games);
   const s = arrange(games, day, recent, sources.length > 0, {
     skip: taste.skip,
+    favorites: loved,
   });
   if (!s.lead) return null;
   const rows = (list: GameSummary[]) => (
-    <GameRows games={list} status={status} detail={(g) => byline(g, count.get(g.slug))} />
+    <GameRows
+      games={list}
+      status={status}
+      actions={actions()}
+      detail={(g) => byline(g, count.get(g.slug))}
+    />
   );
-  const because = new Map(s.picks.map((p) => [p.game.slug, p.because.manifest.name]));
+  const because = new Map(
+    s.picks.map((p) => [
+      p.game.slug,
+      p.favorite
+        ? `Because you favorited ${p.because.manifest.name}`
+        : `Because you played ${p.because.manifest.name}`,
+    ]),
+  );
   return (
     <>
+      {s.favorites && (
+        <Section
+          title={s.favorites.title}
+          aside={s.favorites.more && <SeeAll to={s.favorites.more} of={s.favorites.title} />}
+        >
+          {rows(s.favorites.games)}
+        </Section>
+      )}
       <Section
         title={s.daily ? 'Today' : 'Featured'}
         aside={
@@ -308,20 +413,20 @@ function Shelves({ games }: { games: GameSummary[] }) {
           {s.picks.length > 0 && (
             <GameRows
               games={s.picks.map((p) => p.game)}
-              detail={(g) => `Because you played ${because.get(g.slug)}`}
+              detail={(g) => because.get(g.slug)}
               actions={(g) => (
-                <button
-                  type="button"
-                  className="drop"
-                  aria-label={`Not interested in ${g.manifest.name}`}
-                  title="Not interested"
-                  onClick={() => {
-                    taste.dismiss(g.slug);
-                    setDropped(g);
-                  }}
-                >
-                  <Icon name="close" />
-                </button>
+                <>
+                  {actions()?.(g)}
+                  <RowButton
+                    icon="close"
+                    label={`Not interested in ${g.manifest.name}`}
+                    hint="Not interested"
+                    onClick={() => {
+                      taste.dismiss(g.slug);
+                      setDropped(g);
+                    }}
+                  />
+                </>
               )}
             />
           )}
@@ -366,6 +471,12 @@ function Catalog({
 }) {
   const games = all.filter(isPublic);
   const q = b.q?.trim();
+  const f = useFavorites(all);
+  // Typing a search keeps the same view.
+  const held = useHeld(
+    f.games,
+    `${f.who}:${f.ready}:${f.failed}:${browsePath({ ...b, q: undefined })}`,
+  );
   if (offline) {
     if (q) {
       const hits = search(games, q);
@@ -396,11 +507,19 @@ function Catalog({
         <Notice title="No games yet">New games will show up here.</Notice>
       </>
     );
+  if (!f.ready) return <Skeleton />;
+  // Games favorited since this view opened join the list of favorites.
+  const loved = b.favorites ? [...f.games.filter((s) => !held.includes(s)), ...held] : held;
+  const offered = loved.length ? loved : f.games;
   return (
     <>
       {!q && <Slot name="home.sections" props={{ games }} />}
-      <Bar games={games} b={b} />
-      {browsing(b) ? <Results games={games} b={b} clear={clear} /> : <Shelves games={games} />}
+      <Bar games={games} b={b} loved={offered} />
+      {browsing(b) ? (
+        <Results games={games} b={b} loved={loved} clear={clear} />
+      ) : (
+        <Shelves games={games} loved={loved} />
+      )}
     </>
   );
 }

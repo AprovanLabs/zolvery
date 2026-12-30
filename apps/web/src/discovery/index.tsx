@@ -12,6 +12,7 @@ import { useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { Link } from '../app/router';
 import { BarButton, Detail, Dialog, later, Section } from '../app/ui';
+import { useFavorites } from '../favorites/use';
 import { browsePath, byline } from '../home/shelves';
 import { SETUP } from '../play/model';
 import { roots, similar } from './model';
@@ -31,7 +32,9 @@ function Related({ game, size }: { game: GameDetail; size?: number }) {
   const taste = useTaste();
   const family = roots(games);
   const remixes = games.filter((g) => family.get(g.slug) === game.slug);
-  const like = similar(game, games, taste.skip, MOST);
+  // Favorites are already close at hand.
+  const loved = useFavorites();
+  const like = similar(game, games, (g) => taste.skip(g) || loved.has(g.slug), MOST);
   return (
     <>
       {remixes.length > 0 && (

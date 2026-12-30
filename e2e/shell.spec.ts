@@ -25,7 +25,7 @@ test('searches the catalog @phone', async ({ page, request }) => {
   await expect(page.getByRole('heading', { name: /Today/ })).toContainText('left');
   await expect(page.getByRole('heading', { name: 'Moon Hop' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByLabel('Search games').fill('tac');
   await expect(page.getByRole('heading', { name: '1 game' })).toBeVisible();
   await page.getByLabel('Search games').fill('zzz');

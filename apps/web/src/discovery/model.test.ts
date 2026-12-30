@@ -82,3 +82,20 @@ it('picks unplayed games and says why', () => {
     'spades',
   ]);
 });
+
+it('weighs favorites first and never suggests them', () => {
+  const board: GameMeta = { category: 'board' };
+  const list = [
+    game('chess', board, {}, 2),
+    game('go', board, {}, 2),
+    game('hearts', cards),
+    game('euchre', cards),
+    game('spades', cards),
+  ];
+  const got = picks(list, ['chess'], undefined, 3, ['hearts', 'euchre', 'gone']);
+  expect(got.map((p) => [p.game.slug, p.because.slug, p.favorite])).toEqual([
+    ['spades', 'hearts', true],
+    ['go', 'chess', undefined],
+  ]);
+  expect(picks(list, [], undefined, 3, ['chess'])[0].game.slug).toBe('go');
+});

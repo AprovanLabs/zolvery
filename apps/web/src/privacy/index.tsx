@@ -146,6 +146,22 @@ function Privacy() {
           the share who liked it. Ratings stay until you delete your account or the game is deleted.
         </p>
 
+        <h3>Favorites</h3>
+        <p>
+          Without an account, including when you play as a guest, the games you mark as favorites
+          stay in your browser. When you create an account or sign in, your browser sends them to us
+          and they join that account. For an account we store which games are favorites and the
+          order you added them, so they follow you to your other devices. Only you see your
+          favorites in Zolvery. They don't count toward a game's popularity or rating, and makers
+          don't see them. Your browser also uses them to suggest games to you.
+        </p>
+        <p>
+          Removing a favorite deletes it. Favorites kept only in your browser also go when you clear
+          this site's data. Those on an account go when you delete the account or a maker deletes
+          the game. While a game is hidden or out of the catalog, or you have blocked its maker, we
+          keep that favorite out of sight in case the game comes back.
+        </p>
+
         <h3>Feedback</h3>
         <p>
           Some games let you send us feedback. Opening the feedback form takes a screenshot of the
@@ -223,10 +239,11 @@ function Privacy() {
 
         <h3>On your device</h3>
         <p>
-          Your browser remembers recently played games, your game settings, suggestions you
-          dismissed, and whether you dismissed an offer to create an account. It uses your recent
-          games and dismissed suggestions to suggest games to you without sending them to us. It
-          also stores copies of games so you can play offline. Manage those in{' '}
+          Your browser remembers recently played games, favorites you marked without an account,
+          your game settings, suggestions you dismissed, and whether you dismissed an offer to
+          create an account. It uses your favorites, recent games, and dismissed suggestions to
+          suggest games to you. Recent games and dismissed suggestions aren't sent to us. It also
+          stores copies of games so you can play offline. Manage those in{' '}
           <Link to="/offline">Offline games</Link>, or clear this site's data in your browser.
           Zolvery uses no advertising or third-party tracking.
         </p>
@@ -234,11 +251,11 @@ function Privacy() {
         <h3>Deleting your account</h3>
         <p>
           Open <Link to="/account">your account</Link>, sign in if asked, and choose Delete account.
-          This permanently removes your profile, email, matches, results, votes, ratings, the record
-          of games you played, reports, feedback, blocks, access to private games, and the games you
-          made with their reviews. A few things remain without your name: results of matches you
-          shared with other players, games others remixed from yours, anonymous statistics and AI
-          costs, and the web addresses of deleted games, which are never reused.
+          This permanently removes your profile, email, matches, results, votes, ratings, favorites,
+          the record of games you played, reports, feedback, blocks, access to private games, and
+          the games you made with their reviews. A few things remain without your name: results of
+          matches you shared with other players, games others remixed from yours, anonymous
+          statistics and AI costs, and the web addresses of deleted games, which are never reused.
         </p>
         <p>
           If Amazon Cognito doesn't respond while you delete your account, your email stays there

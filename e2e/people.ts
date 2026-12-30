@@ -22,6 +22,20 @@ export async function signIn(api: APIRequestContext, code: string, terms = true)
 /** Ticks the terms checkbox on the welcome page. */
 export const agree = (page: Page) => page.getByRole('checkbox', { name: /I accept/ }).check();
 
+/** Signs in through the sign-in page, choosing a name for a new account. */
+export async function signInOnPage(page: Page, code: string, name = code) {
+  await page.getByRole('link', { name: /Continue with email/ }).click();
+  await page.getByLabel('Test account').fill(code);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/signin'));
+  if (new URL(page.url()).pathname === '/welcome') {
+    await page.getByLabel('Display name').fill(name);
+    await agree(page);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.waitForURL((u) => u.pathname !== '/welcome');
+  }
+}
+
 /** Signs the page in as a new maker. */
 export async function maker(page: Page, baseURL: string) {
   const code = unique('mk');

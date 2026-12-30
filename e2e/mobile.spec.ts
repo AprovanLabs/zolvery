@@ -12,6 +12,7 @@ import { loadConfig } from '../apps/server/src/core/config';
 import routes from '../apps/server/src/core/routes';
 import { openStore } from '../apps/server/src/core/store';
 import { spawnWorker } from '../apps/server/src/core/worker';
+import favorites from '../apps/server/src/favorites';
 import matches from '../apps/server/src/matches';
 import mobile from '../apps/server/src/mobile';
 import { boardsServer } from './boards-server';
@@ -30,7 +31,7 @@ async function serve(split = true) {
   const origins = split ? await splitOrigins() : null;
   const env = { ZOLVERY_DEV: '1', DATA_DIR: dir, ANDROID_CERT_SHA256: CERT, ...origins?.env };
   const config = loadConfig(env, dir);
-  const made = await createApp(config, [routes, auth, matches, boards, mobile], {
+  const made = await createApp(config, [routes, auth, matches, boards, mobile, favorites], {
     spawn: () =>
       spawnWorker(pathToFileURL(resolve('dist/worker.mjs')), resolve('dist/quickjs.wasm')),
     store: openStore(':memory:'),

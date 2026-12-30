@@ -61,6 +61,8 @@ export interface Slots {
   'home.footer': { games: GameSummary[] };
   /** A short status on a game's row or featured card on the home page, such as "#9 today". */
   'home.game': { game: GameSummary };
+  /** A `RowButton` beside a game's row or on its featured card on the home page. */
+  'home.actions': { game: GameSummary };
   /** A `Section` at the top of a game's setup screen, for games waiting for the player. */
   'setup.waiting': GameSlot;
   /** A `Section` below the choices on a game's setup screen, such as past days. */
@@ -74,6 +76,11 @@ export interface Slots {
    * while online. `version` is the one on screen.
    */
   'game.bar': { game: GameDetail; version: string };
+  /**
+   * One `BarButton` beside Rules and Share while online. It stays in the top
+   * bar, except on a narrow screen whose bar already holds a match control.
+   */
+  'game.tools': { game: GameDetail };
   /** Takes the place of Share for a private game. `table` is set at an online table. */
   'game.share': { game: GameDetail; table?: string; primary?: boolean };
   /** A `Strip` above the game, such as the day's status. */

@@ -73,29 +73,6 @@
 .more-link:hover {
   color: var(--ink);
 }
-.drop {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  margin-right: -8px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: #a1a1aa;
-  cursor: pointer;
-  transition:
-    background var(--speed),
-    color var(--speed);
-}
-@media (hover: hover) {
-  .drop:hover {
-    background: var(--soft);
-    color: var(--ink);
-  }
-}
 .dropped {
   margin-top: 6px;
 }
@@ -206,4 +183,8 @@
   .skeleton i {
     animation: none;
   }
+}
+.featured-head > .row-btn {
+  align-self: flex-start;
+  margin-top: -6px;
 }

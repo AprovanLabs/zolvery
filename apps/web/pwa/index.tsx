@@ -18,6 +18,7 @@ import {
   Rows,
   Section,
   Spinner,
+  Toast,
 } from '../src/app/ui';
 import { byline } from '../src/home/shelves';
 import { BACK } from '../src/play/layout';
@@ -106,25 +107,23 @@ function Overlay() {
 
   if (update && !later && !offline)
     return (
-      <div className="pwa-toast" role="status">
-        <span>A new version is ready.</span>
-        <Button kind="primary" onClick={applyUpdate}>
-          Update
-        </Button>
-        <Button kind="quiet" aria-label="Later" onClick={() => setLater(true)}>
-          <Icon name="close" />
-        </Button>
-      </div>
+      <Toast
+        close="Later"
+        onClose={() => setLater(true)}
+        action={
+          <Button kind="primary" onClick={applyUpdate}>
+            Update
+          </Button>
+        }
+      >
+        A new version is ready.
+      </Toast>
     );
   if (offline && !hidden)
     return (
-      <div className="pwa-toast" role="status">
-        <Icon name="offline" />
-        <span>{games.length ? "You're offline. Saved games still work." : "You're offline."}</span>
-        <Button kind="quiet" aria-label="Dismiss" onClick={() => setHidden(true)}>
-          <Icon name="close" />
-        </Button>
-      </div>
+      <Toast icon="offline" onClose={() => setHidden(true)}>
+        {games.length ? "You're offline. Saved games still work." : "You're offline."}
+      </Toast>
     );
   return null;
 }

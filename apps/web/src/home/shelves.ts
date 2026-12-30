@@ -1,6 +1,8 @@
 import {
   CATEGORIES,
   type Category,
+  currentSlugs,
+  formerSlugs,
   type GameSummary,
   isCategory,
   isLength,
@@ -19,7 +21,16 @@ import { players } from '../play/model';
 export const MANY = 10;
 /** Days a game stays on the New shelf. */
 const NEW_DAYS = 30;
-const CAP = { today: 3, again: 3, picks: 3, popular: 5, shelf: 3, rest: 6, collections: 3 };
+const CAP = {
+  favorites: 5,
+  today: 3,
+  again: 3,
+  picks: 3,
+  popular: 5,
+  shelf: 3,
+  rest: 6,
+  collections: 3,
+};
 
 export interface Shelf {
   title: string;
@@ -29,6 +40,8 @@ export interface Shelf {
 }
 
 export interface Shelves {
+  /** The player's favorites, above everything else. */
+  favorites: Shelf | null;
   /** The game in the large card. */
   lead: GameSummary | null;
   /** True when `lead` and `today` are daily games. */
@@ -80,7 +93,17 @@ function collections(games: readonly GameSummary[]): string[] {
   return [...new Set(games.flatMap((g) => g.collections ?? []))];
 }
 
+/** The public games among `slugs`, in that order. Games that are gone drop out. */
+export function kept(games: readonly GameSummary[], slugs: readonly string[]): GameSummary[] {
+  if (!slugs.length) return [];
+  const shown = games.filter(isPublic);
+  const bySlug = new Map(shown.map((g) => [g.slug, g]));
+  return currentSlugs(slugs, formerSlugs(shown)).flatMap((s) => bySlug.get(s) ?? []);
+}
+
 export interface Viewer {
+  /** Slugs of this player's favorites, newest first. */
+  favorites?: readonly string[];
   /** Games this player shouldn't be offered. */
   skip?: (g: GameSummary) => boolean;
   now?: number;
@@ -96,7 +119,7 @@ export function arrange(
   day: string,
   recent: string[],
   optional = false,
-  { skip = () => false, now = Date.now() }: Viewer = {},
+  { skip = () => false, now = Date.now(), favorites = [] }: Viewer = {},
 ): Shelves {
   const shown = all.filter(isPublic);
   const games = fold(shown).kept;
@@ -114,6 +137,13 @@ export function arrange(
     for (const g of got) taken.add(g.slug);
     return got;
   };
+
+  // Favorites lead the page. The featured game may be among them too.
+  const loved = kept(shown, favorites);
+  const lovedSlugs = loved.map((g) => g.slug);
+  const cut = long && loved.length > CAP.favorites + 1;
+  const shelf = cut ? loved.slice(0, CAP.favorites) : loved;
+  for (const g of shelf) taken.add(g.slug);
 
   // Dailies the player knows come first when not all fit.
   const known = (g: GameSummary) => (recent.includes(g.slug) ? 0 : 1);
@@ -136,6 +166,13 @@ export function arrange(
         )
       : [];
   const base = {
+    favorites: shelf.length
+      ? {
+          title: 'Favorites',
+          games: shelf,
+          ...(cut ? { more: { favorites: true as const } } : {}),
+        }
+      : null,
     lead,
     daily: daily.length > 0 && !elsewhere,
     today,
@@ -148,11 +185,13 @@ export function arrange(
       ...base,
       again,
       picks: [],
-      shelves: rest.length ? [{ title: again.length ? 'More games' : 'Games', games: rest }] : [],
+      shelves: rest.length
+        ? [{ title: again.length || shelf.length ? 'More games' : 'Games', games: rest }]
+        : [],
     };
   }
 
-  const chosen = picks(shown, recent, (g) => taken.has(g.slug) || skip(g), CAP.picks);
+  const chosen = picks(shown, recent, (g) => taken.has(g.slug) || skip(g), CAP.picks, lovedSlugs);
   take(chosen.map((p) => p.game));
 
   const shelves: Shelf[] = [];
@@ -294,6 +333,8 @@ export type Switch = keyof typeof SWITCHES;
 /** What the home page's address asks for. */
 export interface Browse {
   q?: string;
+  /** Only the player's favorites. */
+  favorites?: true;
   category?: Category;
   players?: Count;
   length?: Length;
@@ -316,6 +357,7 @@ export function readBrowse(query: string): Browse {
   const b: Browse = {};
   const q = p.get('q')?.slice(0, 80);
   if (q) b.q = q;
+  if (p.get('favorites') === '1') b.favorites = true;
   const category = p.get('category');
   if (isCategory(category)) b.category = category;
   const count = own(COUNTS, p.get('players'));
@@ -366,27 +408,31 @@ export function matches(g: GameSummary, b: Browse): boolean {
   return true;
 }
 
-/** The games a browse asks for, and the remixes folded under each. */
-export function browse(all: GameSummary[], b: Browse) {
+/**
+ * The games a browse asks for, and the remixes folded under each. Favorites
+ * come newest first and each stands for itself.
+ */
+export function browse(all: GameSummary[], b: Browse, favorites: readonly string[] = []) {
   const shown = all.filter(isPublic);
   const family = roots(shown);
-  let list = shown.filter((g) => matches(g, b));
+  let list = (b.favorites ? kept(shown, favorites) : shown).filter((g) => matches(g, b));
   if (b.remixes) list = list.filter((g) => family.get(g.slug) === b.remixes);
   const q = b.q?.trim();
   if (q) list = search(list, q);
-  const { kept, count } = b.remixes
-    ? { kept: list, count: new Map<string, number>() }
-    : fold(list, family);
+  const { kept: found, count } =
+    b.remixes || b.favorites
+      ? { kept: list, count: new Map<string, number>() }
+      : fold(list, family);
   const games =
     b.sort === 'newest'
-      ? [...kept].sort(newest)
+      ? [...found].sort(newest)
       : b.sort === 'az'
-        ? [...kept].sort((x, y) =>
+        ? [...found].sort((x, y) =>
             x.manifest.name.localeCompare(y.manifest.name, 'en', { numeric: true }),
           )
-        : b.sort === 'popular' && q
-          ? shown.filter((g) => kept.includes(g))
-          : kept;
+        : b.sort === 'popular' && (q || b.favorites)
+          ? shown.filter((g) => found.includes(g))
+          : found;
   return { games, count };
 }
 
@@ -396,6 +442,7 @@ export function active(b: Browse): { label: string; without: Browse }[] {
   const add = (k: keyof Browse, label: string | undefined) => {
     if (label) out.push({ label, without: { ...b, [k]: undefined } });
   };
+  add('favorites', b.favorites && 'Favorites');
   add('players', b.players && (b.players === '5' ? '5+ players' : COUNTS[b.players]));
   add('length', b.length && LENGTHS[b.length]);
   add('tag', b.tag && TAGS[b.tag]);
@@ -430,9 +477,30 @@ export interface Quick {
  * The one row of choices above the list: categories, or the ways to play when
  * no game has a category. Empty for a short catalog.
  */
-export function quick(all: GameSummary[], b: Browse = {}): Quick[] {
+export function quick(
+  all: GameSummary[],
+  b: Browse = {},
+  favorites: readonly string[] = [],
+): Quick[] {
   const games = all.filter(isPublic);
   if (games.length <= MANY) return [];
+  const tabs = kindsOf(games, b);
+  if (!b.favorites && !kept(games, favorites).length) return tabs;
+  const [every, ...rest] = tabs.length
+    ? tabs
+    : [{ id: 'all', label: 'All', is: () => true, to: (x: Browse) => x }];
+  const leave = (t: Quick): Quick => ({ ...t, to: (x) => ({ ...t.to(x), favorites: undefined }) });
+  // With a category chosen as well, the category stays marked.
+  const mine: Quick = {
+    id: 'favorites',
+    label: 'Favorites',
+    is: (x) => !!x.favorites && !rest.some((t) => t.is(x)),
+    to: (x) => ({ ...every.to(x), favorites: true }),
+  };
+  return [{ ...leave(every), is: (x) => !x.favorites && every.is(x) }, mine, ...rest.map(leave)];
+}
+
+function kindsOf(games: GameSummary[], b: Browse): Quick[] {
   const kinds = categories(games);
   if (b.category && !kinds.includes(b.category)) kinds.push(b.category);
   if (kinds.length)
