@@ -23,7 +23,9 @@ import { MATCHES } from '../apps/server/src/matches/service';
 import moderation from '../apps/server/src/moderation';
 import publish from '../apps/server/src/publish';
 import replay from '../apps/server/src/replay';
+import stats from '../apps/server/src/stats';
 import tables from '../apps/server/src/tables';
+import usage from '../apps/server/src/usage';
 import { splitOrigins } from './origins';
 import { outage } from './outage';
 
@@ -167,7 +169,20 @@ export async function boardsServer({ split = false } = {}) {
   );
   const made = await createApp(
     config,
-    [routes, auth, matches, boards, tables, publish, replay, moderation, archive, generate],
+    [
+      routes,
+      auth,
+      matches,
+      boards,
+      tables,
+      publish,
+      replay,
+      moderation,
+      archive,
+      generate,
+      stats,
+      usage,
+    ],
     {
       store: openStore(':memory:'),
       spawn,

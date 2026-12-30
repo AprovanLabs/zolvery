@@ -39,9 +39,9 @@ function Open({ game }: Slots['maker.actions']) {
 }
 
 export default defineFeature({
-  watch: (game, mode) => {
+  watch: (game, mode, actor) => {
     totals.forget();
-    return watchGame(game, mode);
+    return watchGame(game, mode, undefined, actor);
   },
   slots: {
     'maker.game': [{ component: ({ game }) => game.slug && <Summary id={game.id} /> }],

@@ -118,9 +118,25 @@ function Privacy() {
         <h3>Statistics for makers</h3>
         <p>
           Makers see totals for their own games: plays, how many finished, and errors. For practice
-          games your browser sends an anonymous count when you start and finish. If a game breaks,
-          it sends the error message and the game's version. These counts aren't linked to you.
-          Ranked and online totals come from the matches we store.
+          games your browser sends a count when you start and finish. If a game breaks, it sends the
+          error message and the game's version. The totals and errors makers see aren't linked to
+          you. Ranked and online totals come from the matches we store.
+        </p>
+
+        <h3>Popular games and ratings</h3>
+        <p>
+          When you're signed in and finish a game, including one played on your own device, we
+          record that your account played that game on that day. We don't record your moves or
+          scores for games on your device. We use this record to order the list of games, and delete
+          it after 90 days. Other players see only the order. If a game suddenly gains far more
+          players than usual, moderators may see which accounts played it that day, to check for
+          abuse.
+        </p>
+        <p>
+          After a game we may ask whether you liked it. We keep your thumbs up or down, any reason
+          you pick, and which games we asked about and when. A game's maker and moderators see
+          totals and reasons without names. Once enough players have rated a game, everyone can see
+          the share who liked it. Ratings stay until you delete your account or the game is deleted.
         </p>
 
         <h3>Reports and blocking</h3>
@@ -162,10 +178,11 @@ function Privacy() {
         <h3>Deleting your account</h3>
         <p>
           Open <Link to="/account">your account</Link>, sign in if asked, and choose Delete account.
-          This permanently removes your profile, email, matches, results, votes, reports, blocks,
-          and the games you made. A few things remain without your name: results of matches you
-          shared with other players, games others remixed from yours, anonymous statistics and AI
-          costs, and the web addresses of deleted games, which are never reused.
+          This permanently removes your profile, email, matches, results, votes, ratings, the record
+          of games you played, reports, blocks, and the games you made. A few things remain without
+          your name: results of matches you shared with other players, games others remixed from
+          yours, anonymous statistics and AI costs, and the web addresses of deleted games, which
+          are never reused.
         </p>
         <p>
           If Amazon Cognito doesn't respond while you delete your account, your email stays there

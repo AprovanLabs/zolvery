@@ -70,3 +70,18 @@ it('counts a real-time practice run from its start', async () => {
   off();
   expect(host.run).toBe(run);
 });
+
+it('reports signed-in play of first-party games, resumed matches included', () => {
+  const got: Activity[] = [];
+  const me = { id: 'p', name: 'P', maker: false, moderator: false };
+  const house = { ...game, ownerId: null };
+  const { host, step } = fake();
+  step(0);
+  const w = watchGame(house, 'local', (a) => got.push(a), me)!;
+  w.open!(host);
+  w.fail!('view', new Error('boom'), host);
+  step(0, true);
+  expect(got.map((a) => a.kind)).toEqual(['resume', 'finish']);
+  expect(watchGame(house, 'ranked', () => {}, me)).toBeNull();
+  expect(watchGame(house, 'local', () => {}, { ...me, guest: { until: 1 } })).toBeNull();
+});

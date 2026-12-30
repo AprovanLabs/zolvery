@@ -84,6 +84,7 @@ export function byline(g: GameSummary): string {
   // A daily match has one seat, so only games for more players need their count.
   if (!daily || (daily.optional && seats.max > 1)) parts.push(players(g.manifest));
   if (g.ownerId) parts.push(`by ${g.author}`);
+  if (g.liked !== undefined) parts.push(`${g.liked}% liked it`);
   return parts.join(' · ');
 }
 

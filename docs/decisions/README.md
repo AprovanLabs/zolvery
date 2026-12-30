@@ -37,5 +37,6 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0031](0031-online-only-games.md)                 | Games played only at online tables                                    | accepted |
 | [0032](0032-setup-before-a-game.md)               | A setup screen before a game                                          | accepted |
 | [0033](0033-card-table-kit.md)                    | A shared card table                                                   | accepted |
+| [0034](0034-usage-ranking-and-ratings.md)         | Usage ranking and thumbs ratings                                      | accepted |
 | [0035](0035-generated-dailies.md)                 | Generated daily content for official games                            | accepted |
 | [0036](0036-guests-at-casual-tables.md)           | Guests at casual tables                                               | accepted |

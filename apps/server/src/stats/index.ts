@@ -14,6 +14,7 @@ import { limiter } from '../core/limit';
 import { MATCHES } from '../matches/service';
 import { body, gameFor } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
+import { STATS, type Stats } from './service';
 
 const SQL = `
 CREATE TABLE stats_days (
@@ -89,6 +90,9 @@ export default defineFeature({
         );
       });
     };
+
+    const heard: Parameters<Stats['onActivity']>[0][] = [];
+    app.services.provide(STATS, { onActivity: (fn) => void heard.push(fn) });
 
     matches.onError((e) => fault(e.game, e.version, 'rules', e.message));
     publishing.onRetire((slug) => {
@@ -169,7 +173,7 @@ export default defineFeature({
       maker,
     );
 
-    // Guests play too, so this is open. Nothing here identifies a player.
+    // Guests play too, so this is open. The counts kept here identify no one.
     app.route(
       'POST /api/games/:slug/activity',
       async ({ req, actor, params, body: read }) => {
@@ -177,10 +181,11 @@ export default defineFeature({
         overall('');
         const a = body<Extract<Activity, { kind: 'error' }>>(await read());
         const kind: string | undefined = a.kind;
-        if (kind !== 'start' && kind !== 'finish' && kind !== 'error')
+        if (kind !== 'start' && kind !== 'resume' && kind !== 'finish' && kind !== 'error')
           throw new HttpError(400, 'Unknown activity');
         const game = await gameFor(app, actor, params.slug, 'game.play');
-        if (!game.ownerId) return { ok: true };
+        if (kind !== 'error') for (const fn of heard) fn(actor, game, kind);
+        if (!game.ownerId || kind === 'resume') return { ok: true };
         perGame(game.slug);
         if (kind === 'error') {
           if (

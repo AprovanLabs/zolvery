@@ -28,7 +28,7 @@ export interface GameError {
 export interface StatsDetail extends StatsSummary {
   /** Matches the server ran. */
   ranked: PlayCount & { players: number };
-  /** Matches played on players' devices, counted anonymously. */
+  /** Matches played on players' devices, as their browsers counted them. */
   practice: PlayCount;
   /** The last 14 days, oldest first. */
   days: StatsDay[];
@@ -36,7 +36,10 @@ export interface StatsDetail extends StatsSummary {
   recent: GameError[];
 }
 
-/** `POST /api/games/:slug/activity`. Anonymous counts from a player's browser. */
+/**
+ * `POST /api/games/:slug/activity`. Counts from a player's browser. `resume`
+ * marks a match continued from before and adds to no count.
+ */
 export type Activity =
-  | { kind: 'start' | 'finish' }
+  | { kind: 'start' | 'resume' | 'finish' }
   | { kind: 'error'; source: 'rules' | 'view'; message: string; version: string };

@@ -81,7 +81,7 @@ function useTable(
     const fresh = next.current ?? (!embed && wantsFresh());
     let made: MatchHost | undefined;
     let live = true;
-    const seen = source && !offline ? watchers.flatMap((w) => w(game, source.id) ?? []) : [];
+    const seen = source && !offline ? watchers.flatMap((w) => w(game, source.id, actor) ?? []) : [];
     const offs: (() => void)[] = [];
     const report = (from: 'rules' | 'view', error: Error) => {
       for (const w of seen) w.fail?.(from, error, made ?? null);

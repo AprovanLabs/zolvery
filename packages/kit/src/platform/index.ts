@@ -20,6 +20,7 @@ export * from './stats';
 export * from './tables';
 export * from './terms';
 export * from './tokens';
+export * from './usage';
 
 /** A published game as listed by `GET /api/games`. */
 export interface GameSummary {
@@ -33,6 +34,8 @@ export interface GameSummary {
   manifest: Manifest;
   /** The game this one was remixed from. */
   parent?: Credit;
+  /** Whole percent of players who liked it, once enough have rated it. */
+  liked?: number;
 }
 
 /** `GET /api/games/:slug` */

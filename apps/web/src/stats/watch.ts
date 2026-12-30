@@ -1,19 +1,26 @@
-// Anonymous counts from the game page.
-import type { Activity, GameDetail, LiveMatch } from 'zolvery/platform';
+// Counts from the game page.
+import { type Activity, type Actor, can, type GameDetail, type LiveMatch } from 'zolvery/platform';
 import { ExecError, type LocalHost, type MatchHost } from 'zolvery/runtime';
 import type { MatchWatch } from '../app/features';
 
 /** Failures that say more about the connection or the device than about the game. */
 const NOISE = /took too long to start|The widget was closed|needs one person per device/;
 
+let sent: Promise<unknown> = Promise.resolve();
+/** Resolves once every count sent so far has arrived or failed. */
+export const reported = () => sent;
+
 function send(slug: string, body: Activity) {
+  // One at a time, so a start arrives before its finish.
   // Plain fetch: a lost count shouldn't mark the app as offline.
-  void fetch(`/api/games/${encodeURIComponent(slug)}/activity`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-    keepalive: true,
-  }).catch(() => {});
+  sent = sent.then(() =>
+    fetch(`/api/games/${encodeURIComponent(slug)}/activity`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      keepalive: true,
+    }).catch(() => {}),
+  );
 }
 
 const moved = (host: MatchHost) => {
@@ -27,15 +34,19 @@ export function watchGame(
   game: GameDetail,
   mode: string,
   tell: (a: Activity) => void = (a) => send(game.slug, a),
+  actor?: Actor,
 ): MatchWatch | null {
-  if (!game.ownerId || game.hidden) return null;
   const local = mode === 'local';
+  // Signed-in play of any game counts toward its place in the catalog.
+  const counts = local && !!actor && can(actor, 'game.count', game);
+  if (game.hidden || (!game.ownerId && !counts)) return null;
   let failed = false;
   return {
     open(host) {
       if (!local || host.get().result) return undefined;
       // A match continued from before was counted then.
       let started = moved(host);
+      if (started && counts) tell({ kind: 'resume' });
       let over = false;
       // A play counts from the player's first move, or the start of a real-time run.
       const start = () => {
@@ -69,7 +80,7 @@ export function watchGame(
     },
     fail(source, error, host) {
       // The server records failures in the rules it runs.
-      if (failed || (source === 'rules' && !local)) return;
+      if (!game.ownerId || failed || (source === 'rules' && !local)) return;
       if (error instanceof ExecError && (error.kind === 'busy' || error.kind === 'engine')) return;
       if (NOISE.test(error.message)) return;
       failed = true;

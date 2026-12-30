@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { PlayCount, StatsDetail } from 'zolvery/platform';
 import { useApi } from '../app/api';
 import { ago, plural } from '../app/format';
+import { Slot } from '../app/registry';
 import { Button, Detail, Load, Section } from '../app/ui';
 import { shortDay } from '../boards/format';
 import { count, rate } from './format';
@@ -10,7 +11,7 @@ import './stats.css';
 const split = (c: PlayCount) =>
   c.plays ? `${plural(c.plays, 'play')}, ${rate(c)} finished` : 'None';
 
-function More({ s }: { s: StatsDetail }) {
+function More({ s, id }: { s: StatsDetail; id: string }) {
   const top = Math.max(1, ...s.days.map((d) => d.plays));
   const recent = s.days.reduce((n, d) => n + d.plays, 0);
   return (
@@ -44,6 +45,7 @@ function More({ s }: { s: StatsDetail }) {
           <span>Today</span>
         </div>
       </div>
+      <Slot name="stats.more" props={{ id }} />
       <div>
         <h3>Recent errors</h3>
         {s.recent.length ? (
@@ -75,7 +77,7 @@ function More({ s }: { s: StatsDetail }) {
   );
 }
 
-function Shown({ s, open: first }: { s: StatsDetail; open: boolean }) {
+function Shown({ s, id, open: first }: { s: StatsDetail; id: string; open: boolean }) {
   const [open, setOpen] = useState(first);
   const cells = [
     ['Plays', count(s.plays)],
@@ -95,7 +97,7 @@ function Shown({ s, open: first }: { s: StatsDetail; open: boolean }) {
       {!s.plays && !s.errors ? (
         <p className="stats-note">Numbers appear here once people start playing.</p>
       ) : open ? (
-        <More s={s} />
+        <More s={s} id={id} />
       ) : (
         <Button kind="quiet" className="stats-open" onClick={() => setOpen(true)}>
           Show details
@@ -110,7 +112,7 @@ export function Stats({ id, panel }: { id: string; panel?: boolean }) {
   const loaded = useApi<StatsDetail>(`/stats/${encodeURIComponent(id)}`);
   const body = (
     <div className="stats-wrap">
-      <Load of={loaded}>{(s) => <Shown s={s} open={!panel} />}</Load>
+      <Load of={loaded}>{(s) => <Shown s={s} id={id} open={!panel} />}</Load>
     </div>
   );
   return panel ? <Section title="Stats">{body}</Section> : body;
