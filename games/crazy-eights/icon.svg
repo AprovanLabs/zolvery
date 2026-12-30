@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Crazy Eights</title>
+  <rect x="34" y="48" width="120" height="164" rx="20" fill="#5fcf95" transform="rotate(-14 94 130)"/>
+  <rect x="92" y="40" width="128" height="176" rx="20" transform="rotate(8 156 128)"/>
+  <g fill="none" transform="rotate(8 156 128)">
+    <circle cx="156" cy="104" r="21"/>
+    <circle cx="156" cy="150" r="25"/>
+  </g>
+</svg>
