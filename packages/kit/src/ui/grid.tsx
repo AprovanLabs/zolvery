@@ -26,6 +26,7 @@ import {
   TILE_MARGIN,
 } from './hex';
 import { useKeys } from './keys';
+import { type Link, Points } from './points';
 
 export interface Cell {
   content?: ReactNode;
@@ -69,6 +70,11 @@ interface GridProps extends Box {
   turn?: number;
   /** Routes to draw on a hex board, such as the latest move. */
   trail?: readonly (readonly number[])[];
+  /**
+   * Makes a board played on points, with lines through the centers of cells.
+   * `true` joins every neighbor. A list such as `[[0, 6], [0, 42]]` draws only those lines.
+   */
+  points?: boolean | readonly Link[];
   /** Hears the cell under the mouse or keyboard focus that can be pressed. */
   onAim?: (index: number | null) => void;
   gap?: number;
@@ -143,6 +149,9 @@ const MOVES: Record<string, [number, number]> = {
  * figures on a board move, land, and are captured by themselves.
  */
 export function Grid(props: GridProps) {
+  // Points replace tiles, whatever the look.
+  if (props.cell && props.points && !props.hex)
+    return <Cells {...props} cell={props.cell} look="plain" gap={0} />;
   if (props.cell) return <Cells {...props} cell={props.cell} />;
   return <Layout {...props} />;
 }
@@ -173,6 +182,7 @@ function Cells({
   hex,
   turn = 0,
   trail,
+  points,
   onAim,
   cell,
   onCell: press,
@@ -380,6 +390,10 @@ function Cells({
         dark={look === 'checkered' ? shade : undefined}
         live={live}
       />,
+    );
+  if (points && !plan)
+    line.push(
+      <Points key="points" {...{ points, rows, cols, flip }} shown={(i) => !cells[i].hidden} />,
     );
   if (plan && trail?.length) line.push(<HexTrail key="trail" layout={plan} trail={trail} />);
   for (let p = 0; p < size; p++) {
