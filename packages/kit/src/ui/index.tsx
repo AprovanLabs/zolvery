@@ -112,7 +112,7 @@ function Piece({
   const common = { className: cx(base, className), 'aria-label': label, ...data };
   if (!onClick) {
     return (
-      <span role={label ? 'img' : undefined} {...common}>
+      <span role={label ? 'img' : undefined} data-selected={selected || undefined} {...common}>
         {children}
       </span>
     );
@@ -135,7 +135,7 @@ export function Die({ value, ...piece }: Piece & { value: number }) {
           <i key={i} data-on={pips.includes(String(i)) || undefined} />
         ))
       ) : (
-        <b style={{ gridArea: '1 / 1 / 4 / 4' }}>{value}</b>
+        <b>{value}</b>
       )}
     </Piece>
   );
@@ -177,12 +177,7 @@ export function Choice<T extends string | number>({
   disabled?: boolean;
 }) {
   return (
-    <fieldset
-      className="z-choice"
-      aria-label={label}
-      disabled={disabled}
-      style={{ margin: 0, padding: 0 }}
-    >
+    <fieldset className="z-choice" aria-label={label} disabled={disabled}>
       {options.map((o) => {
         const opt = typeof o === 'object' ? o : { value: o, label: o };
         return (

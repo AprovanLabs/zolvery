@@ -6,10 +6,19 @@ test('plays tic-tac-toe from the home page @phone', async ({ page, isMobile }) =
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
   await page.goto('/');
-  await page.getByRole('link', { name: 'Play' }).first().click();
+  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByLabel('Search games').fill('Tic Tac Toe');
+  await page
+    .getByRole('link', { name: /Tic Tac Toe/ })
+    .first()
+    .click();
   const game = page.frameLocator('iframe');
   const cell = (r: number, c: number) =>
     game.getByRole('button', { name: new RegExp(`Row ${r}, column ${c}`) });
+
+  const practice = page.getByRole('button', { name: 'Practice' });
+  await expect(page.locator('iframe, .notice').first()).toBeVisible();
+  if (await practice.count()) await practice.first().click();
 
   // Against the bot, which answers.
   await cell(2, 2).click();
@@ -17,7 +26,7 @@ test('plays tic-tac-toe from the home page @phone', async ({ page, isMobile }) =
   await expect(game.getByRole('button', { name: /O$/ })).toHaveCount(1);
 
   // Two people on one device.
-  if (isMobile) await page.getByRole('button', { name: 'Details' }).click();
+  if (isMobile) await page.getByRole('button', { name: /^(Details|Scores)$/ }).click();
   await page.getByLabel('Opponent').selectOption('person');
   await expect(game.getByText('Player 2')).toBeVisible();
   for (const [r, c] of [
@@ -33,12 +42,12 @@ test('plays tic-tac-toe from the home page @phone', async ({ page, isMobile }) =
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(game.getByRole('button', { name: /empty$/ })).toHaveCount(9);
 
-  await page.getByRole('link', { name: 'Games' }).click();
-  await expect(page.getByRole('heading', { name: 'Tic Tac Toe' })).toBeVisible();
+  await page.getByRole('link', { name: 'Games', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Zolvery' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
 test('explains a missing game', async ({ page }) => {
   await page.goto('/play/nothing-here');
-  await expect(page.getByText("That didn't load")).toBeVisible();
+  await expect(page.getByText('Game not found')).toBeVisible();
 });

@@ -99,9 +99,13 @@ textarea {
   font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
+}
+.topbar-title > span:last-child {
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 .topbar-end {
+  flex: none;
   margin-left: auto;
   display: flex;
   align-items: center;
@@ -122,6 +126,9 @@ textarea {
   cursor: pointer;
   transition: background var(--speed);
 }
+.icon {
+  flex: none;
+}
 .btn:disabled {
   opacity: 0.5;
   cursor: default;
@@ -130,14 +137,14 @@ textarea {
   background: var(--ink);
   color: var(--paper);
 }
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background: var(--ink-hover);
 }
 .btn-secondary {
   background: var(--paper);
   border-color: var(--line-strong);
 }
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
   background: var(--soft);
 }
 .btn-quiet {
@@ -148,8 +155,9 @@ textarea {
   font-size: 13.5px;
   font-weight: 500;
 }
-.btn-quiet:hover,
-.btn-quiet[aria-expanded="true"] {
+.btn-quiet:hover:not(:disabled),
+.btn-quiet[aria-expanded="true"],
+.btn-quiet[aria-pressed="true"] {
   background: var(--soft);
   color: var(--ink);
 }
@@ -171,7 +179,9 @@ textarea {
 }
 .section-title {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
   font-size: 12.5px;
   font-weight: 550;
@@ -184,12 +194,20 @@ textarea {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
   min-height: 32px;
   color: var(--muted-strong);
 }
+.kv > span:first-child {
+  flex: none;
+  max-width: 60%;
+}
 .kv b {
+  min-width: 0;
   font-weight: 500;
   color: var(--ink);
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 .field {
   display: grid;
@@ -201,6 +219,7 @@ textarea {
   margin-bottom: 0;
 }
 .field select,
+.field textarea,
 .field input:not([type="checkbox"]) {
   width: 100%;
   height: 38px;
@@ -269,8 +288,138 @@ textarea {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.narrow-only {
-  display: none;
+.bar-btn {
+  flex: none;
+}
+.btn.bar-compact {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+.bar-compact .icon {
+  width: 18px;
+  height: 18px;
+}
+.bar-compact .bar-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 650;
+}
+.avatar-large {
+  width: 56px;
+  height: 56px;
+  font-size: 22px;
+}
+
+.nav {
+  display: flex;
+  gap: 2px;
+  margin-left: 20px;
+}
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  color: var(--muted-strong);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background var(--speed);
+}
+.nav a:hover {
+  background: var(--soft);
+}
+.nav a[aria-current] {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.tabs button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--speed);
+}
+.tabs button:hover,
+.tabs button[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+}
+.dialog::backdrop {
+  background: rgba(24, 24, 27, 0.24);
+}
+.dialog-body {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px 20px;
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-right: -8px;
+}
+.dialog-head h2 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.dialog-head .bar-btn {
+  width: 34px;
+  padding: 0;
+}
+
+@media (min-width: 601px) {
+  .page[data-narrow] > .topbar:not(:has(.nav)) {
+    width: 100%;
+    max-width: 560px;
+    height: 88px;
+    margin: 0 auto;
+    padding: 24px 20px 0;
+    border-bottom: 0;
+  }
+  .page[data-narrow] > .topbar:not(:has(.nav)) .brand {
+    padding-left: 0;
+  }
 }
 @media (max-width: 600px) {
   .topbar {
@@ -278,10 +427,76 @@ textarea {
     padding: 0 8px;
     gap: 2px;
   }
-  .wide-only {
-    display: none;
+  .topbar-end {
+    gap: 0;
   }
-  .narrow-only {
-    display: block;
+  .topbar .bar-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+  .topbar .bar-btn .icon {
+    width: 18px;
+    height: 18px;
+  }
+  .topbar .bar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .page[data-narrow] > .topbar {
+    height: 64px;
+    padding: 4px 14px 0 16px;
+    border-bottom: 0;
+  }
+  .page:has(> .topbar > .nav) {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    justify-content: space-around;
+    margin: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .nav a,
+  .nav a:hover,
+  .nav a[aria-current] {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    height: 63px;
+    border-radius: 0;
+    background: none;
+    font-size: 11.5px;
+  }
+  .nav a:not([aria-current]) {
+    color: var(--muted);
+  }
+  .nav .icon {
+    width: 20px;
+    height: 20px;
+  }
+  .field select,
+  .field textarea,
+  .field input:not([type="checkbox"]) {
+    font-size: 16px;
+  }
+  .dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+  .dialog-body {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
 }

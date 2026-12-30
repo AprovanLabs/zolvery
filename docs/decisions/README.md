@@ -11,3 +11,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0005](0005-invite-only-makers.md)           | Invite-only makers and capped AI help             | accepted |
 | [0006](0006-optional-daily-and-time-ties.md) | Optional daily matches and time as a tiebreak     | accepted |
 | [0007](0007-accounts.md)                     | A dedicated Cognito pool and server-held sessions | accepted |
+| [0008](0008-shell-slots-and-embeds.md)       | Shell slots, modes, and embeds                    | accepted |

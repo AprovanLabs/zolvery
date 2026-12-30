@@ -1,161 +1,89 @@
-import { useEffect, useId, useState } from 'react';
-import type { GameDetail } from 'zolvery/platform';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { can, type GameDetail, signInPath } from 'zolvery/platform';
 import {
   createLocalHost,
+  deriveSeed,
+  isDaily,
   type MatchHost,
-  type MatchSeat,
   newSeed,
-  type Observation,
-  playsLocally,
   type Rules,
-  resolveSettings,
-  type Setting,
-  type Settings,
-  type SettingValue,
-  type Strength,
 } from 'zolvery/runtime';
-import { useApi, useLoad, useSession } from '../app/api';
-import { defineFeature } from '../app/features';
-import { GameFrame, useObservation } from '../app/GameFrame';
+import { ApiFailure, useApi, useSession } from '../app/api';
+import { defineFeature, type GameSlot, type Mode } from '../app/features';
 import { fetchRules } from '../app/local';
-import { Slot, sources } from '../app/registry';
+import { filled, Slot, sources } from '../app/registry';
 import type { Params } from '../app/router';
-import { type Opened, Unavailable } from '../app/sources';
-import { Button, Load, Notice, Page, Section } from '../app/ui';
-import './play.css';
+import { type HostSource, type Opened, Unavailable } from '../app/sources';
+import { BarButton, Button, ButtonLink, Load, Notice, Page, Section, Tabs } from '../app/ui';
+import { About, BACK, BoardNames, GameLayout } from './layout';
+import { played, recall, remember } from './memory';
+import { type Choices, choicesFor, localBlock, playPath, setupFor } from './model';
+import { hasChoices, SetupForm } from './setup';
+import { Stage } from './stage';
 
-type Opponent = Strength | 'person';
-const OPPONENTS: [Opponent, string][] = [
-  ['easy', 'Easy bot'],
-  ['medium', 'Medium bot'],
-  ['hard', 'Hard bot'],
-  ['person', 'Someone here'],
-];
+const BROKEN = 'Something went wrong in this game. Starting over usually helps.';
+const LOCAL = 'local';
 
-function seatsFor(game: GameDetail, opponent: Opponent): MatchSeat[] {
-  const { seats, hasBot, shared } = game.manifest;
-  const n = hasBot || shared ? Math.max(seats.min, Math.min(2, seats.max)) : seats.min;
-  return Array.from({ length: n }, (_, i) => {
-    if (opponent === 'person') return { name: n === 1 ? 'You' : `Player ${i + 1}`, bot: null };
-    return i === 0
-      ? { name: 'You', bot: null }
-      : { name: n > 2 ? `Bot ${i}` : 'Bot', bot: opponent };
-  });
+/** Plain words for a failure. Only messages written for players pass through. */
+const explain = (e: unknown) => (e instanceof ApiFailure ? e.message : BROKEN);
+
+function localSource(day: () => string): HostSource {
+  let rules: Promise<Rules> | undefined;
+  return {
+    id: LOCAL,
+    label: 'Practice',
+    offers: (game) => !localBlock(game),
+    async open(game, { seats, settings, onError }) {
+      rules ??= fetchRules(game.rules).catch(() => {
+        rules = undefined;
+        throw new ApiFailure(0, "This game couldn't be downloaded. Check your connection.");
+      });
+      const daily = isDaily(game.manifest, { seats, daily: false });
+      // Everyone gets the same daily puzzle on their own device.
+      const seed = daily ? await deriveSeed('zolvery.local', game.slug, day()) : newSeed();
+      const config = { seed, day: day(), settings, seats, daily };
+      return { host: await createLocalHost(await rules, game.manifest, config, { onError }) };
+    },
+  };
 }
 
-function verdict({ result, seats }: Observation): string {
-  if (!result) return '';
-  if (result.label) return result.label;
-  if (seats.length === 1) return result.winners.length ? 'You did it' : 'Game over';
-  if (result.winners.length !== 1) return "It's a draw";
-  const w = seats[result.winners[0]];
-  return w.name === 'You' ? 'You won' : `${w.name} won`;
-}
-
-function Status({ host, restart }: { host: MatchHost; restart: (() => void) | null }) {
-  const seen = useObservation(host);
-  if (!seen.result) return <div className="play-status" />;
-  return (
-    <div className="play-status" role="status">
-      <strong>{verdict(seen)}</strong>
-      {restart && (
-        <Button kind="primary" onClick={restart}>
-          Play again
-        </Button>
-      )}
-    </div>
-  );
-}
-
-function SettingInput({
-  def,
-  value,
-  set,
-}: {
-  def: Setting;
-  value: SettingValue;
-  set: (v: SettingValue) => void;
-}) {
-  const id = useId();
-  return (
-    <label className="field" htmlFor={id}>
-      <span>{def.label}</span>
-      {def.type === 'choice' && (
-        <select id={id} value={String(value)} onChange={(e) => set(e.target.value)}>
-          {def.options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      )}
-      {def.type === 'number' && (
-        <input
-          id={id}
-          type="number"
-          min={def.min}
-          max={def.max}
-          value={Number(value)}
-          onChange={(e) => set(Math.min(def.max, Math.max(def.min, Number(e.target.value))))}
-        />
-      )}
-      {def.type === 'toggle' && (
-        <input
-          id={id}
-          type="checkbox"
-          checked={Boolean(value)}
-          onChange={(e) => set(e.target.checked)}
-        />
-      )}
-    </label>
-  );
-}
-
-function Table({ game, rules }: { game: GameDetail; rules: Rules | null }) {
-  const { day, actor } = useSession();
+function useTable(game: GameDetail, offered: HostSource[]) {
+  const { actor, day } = useSession();
   const { manifest } = game;
-  const offered = sources.filter((s) => s.offers(game, actor));
-  const [mode, setMode] = useState<string>();
-  const source =
-    mode === 'local' && rules ? undefined : (offered.find((s) => s.id === mode) ?? offered[0]);
-  const opponents = OPPONENTS.filter(([o]) =>
-    o === 'person' ? manifest.shared && !source : manifest.hasBot,
-  );
-  const [chosen, setOpponent] = useState<Opponent>(manifest.hasBot ? 'medium' : 'person');
-  const opponent = source && chosen === 'person' && manifest.hasBot ? 'medium' : chosen;
+  const key = `setup.${game.slug}`;
+  const today = useRef(day);
+  today.current = day;
+  const [local] = useState(() => localSource(() => today.current));
+  const usable = can(actor, 'game.play', game)
+    ? [...offered, local].filter((s) => s.offers(game, actor))
+    : [];
+  const [wanted, setWanted] = useState(() => new URLSearchParams(location.search).get('mode'));
+  const source = usable.find((s) => s.id === wanted) ?? usable[0];
+  const online = !!source && source !== local;
+
+  const [saved, setSaved] = useState(() => recall<Choices>(key));
+  const choices = useMemo(() => choicesFor(manifest, saved, online), [manifest, saved, online]);
+  const setup = useMemo(() => setupFor(choices), [choices]);
+  const [turn, setTurn] = useState({ n: 0, fresh: false });
   const [opened, setOpened] = useState<Opened | null>(null);
   const [closed, setClosed] = useState<Unavailable | null>(null);
-  const [settings, setSettings] = useState<Settings>(() => resolveSettings(manifest.settings));
-  const [round, setRound] = useState(0);
-  const host = opened?.host ?? null;
   const [failed, setFailed] = useState<string | null>(null);
-  const [open, setOpen] = useState(() => matchMedia('(min-width: 900px)').matches);
-  const restart = () => setRound((r) => r + 1);
-  const again = opened?.again === false ? null : restart;
+  // Kept while the next match loads, so controls don't flicker.
+  const [fixed, setFixed] = useState<{ id: string; daily: boolean } | null>(null);
 
   useEffect(() => {
     let made: MatchHost | undefined;
     let live = true;
-    const fail = (e: Error) => live && setFailed(e.message);
+    const fail = (e: Error) => live && setFailed(explain(e));
     setFailed(null);
     setClosed(null);
     setOpened(null);
-    const seats = seatsFor(game, opponent);
-    let next: Promise<Opened>;
-    if (source) next = source.open(game, { seats, settings, fresh: round > 0, onError: fail });
-    else if (rules)
-      next = createLocalHost(
-        rules,
-        manifest,
-        { seed: newSeed(), day, settings, seats },
-        { onError: fail },
-      ).then((host) => ({ host }));
-    else next = Promise.reject(new Unavailable('Sign in to play', 'This game is played online.'));
-    next.then(
+    source?.open(game, { ...setup, fresh: turn.fresh, onError: fail }).then(
       (o) => {
         if (!live) return o.host.close();
         made = o.host;
         setOpened(o);
+        setFixed({ id: source.id, daily: o.host.get().daily === true });
       },
       (e) => (live && e instanceof Unavailable ? setClosed(e) : fail(e)),
     );
@@ -163,150 +91,252 @@ function Table({ game, rules }: { game: GameDetail; rules: Rules | null }) {
       live = false;
       made?.close();
     };
-  }, [rules, game, source, opponent, settings, round]);
+  }, [game, source, setup, turn, actor.id]);
+
+  const modes: Mode[] = usable.map(({ id, label }) => ({ id, label }));
+  const restart = () => setTurn((t) => ({ n: t.n + 1, fresh: true }));
+  const slot: GameSlot = {
+    game,
+    host: opened?.host ?? null,
+    mode: source?.id ?? LOCAL,
+    modes,
+    setMode(id) {
+      if (id === source?.id) return;
+      setWanted(id);
+      setTurn((t) => ({ n: t.n + 1, fresh: false }));
+      history.replaceState(history.state, '', playPath(game.slug, id));
+    },
+  };
+  // A daily match from the server has fixed seats and settings.
+  const daily = online && fixed?.id === source.id && fixed.daily;
+  return {
+    slot,
+    choices,
+    setup,
+    online,
+    frame: opened?.frame ?? game.frame,
+    failed,
+    closed,
+    none: !source,
+    editable: !!source && !closed && !daily && hasChoices(manifest, online),
+    again: opened && opened.again !== false ? restart : undefined,
+    retry: () => setTurn((t) => ({ n: t.n + 1, fresh: false })),
+    choose(next: Choices) {
+      remember(key, next);
+      setSaved(next);
+      setTurn((t) => ({ n: t.n + 1, fresh: true }));
+    },
+    fail: () => setFailed(BROKEN),
+  };
+}
+
+const blockedBy = (game: GameDetail): { title: string; body: string; signIn?: boolean } =>
+  game.hidden
+    ? { title: 'This game is hidden', body: "Players can't see or play it right now." }
+    : (localBlock(game) ?? { title: "This game isn't open yet", body: 'Check back soon.' });
+
+function Blocked({ game }: { game: GameDetail }) {
+  const { actor, signIn } = useSession();
+  const why = blockedBy(game);
+  if (!why.signIn) return <Notice title={why.title}>{why.body}</Notice>;
+  if (actor.id || !signIn)
+    return <Notice title="This game isn't open yet">Check back soon.</Notice>;
+  return (
+    <Notice
+      title={why.title}
+      action={<ButtonLink to={signInPath(location.pathname + location.search)}>Sign in</ButtonLink>}
+    >
+      {why.body}
+    </Notice>
+  );
+}
+
+function Table({ game }: { game: GameDetail }) {
+  const t = useTable(game, sources);
+  const { manifest } = game;
+  const { slot } = t;
+  const { host, mode, modes, setMode } = slot;
+  const boards = manifest.boards.length > 0;
+  const other = modes.find((m) => m.id !== mode);
+  useEffect(() => {
+    if (host) played(game.slug);
+  }, [host]);
 
   return (
-    <Page
-      title={manifest.name}
-      icon={game.icon}
-      back={{ to: '/', label: 'Games' }}
-      actions={
+    <GameLayout
+      game={game}
+      scores={boards && filled('game.boards')}
+      primary={
+        t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
+      }
+      actions={<Slot name="game.actions" props={slot} />}
+      panel={
         <>
-          {again && (
-            <Button kind="quiet" onClick={again}>
-              Restart
-            </Button>
+          {boards && (
+            <Slot
+              name="game.boards"
+              props={slot}
+              fallback={<BoardNames game={game} local={!t.none && !t.online} />}
+            />
           )}
-          <Button kind="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
-            Details
-          </Button>
+          <Slot name="game.panel" props={slot} />
+          {(t.editable || filled('game.setup')) && (
+            <Section title="This table">
+              {t.editable && (
+                <SetupForm
+                  manifest={manifest}
+                  value={t.choices}
+                  onChange={t.choose}
+                  online={t.online}
+                />
+              )}
+              <div className="panel-extra">
+                <Slot name="game.setup" props={{ ...slot, setup: t.setup }} />
+              </div>
+            </Section>
+          )}
+          <About game={game} />
         </>
       }
     >
-      <div className="play" data-open={open || undefined}>
-        <main className="play-main">
-          {closed ? (
-            <Notice title={closed.title}>{closed.message}</Notice>
-          ) : failed ? (
-            <Notice
-              title="This game stopped"
-              action={<Button onClick={restart}>Start over</Button>}
-            >
-              {failed}
-            </Notice>
-          ) : (
-            host && (
-              <>
-                <GameFrame
-                  src={opened?.frame ?? game.frame}
-                  title={manifest.name}
-                  host={host}
-                  onFail={setFailed}
-                />
-                <Status host={host} restart={again} />
-              </>
-            )
-          )}
-        </main>
-        {open && (
-          <aside className="play-panel">
-            <Slot name="game.panel" props={{ game, host }} />
-            <Section title="This table">
-              {offered.length > 0 && (rules || offered.length > 1) && (
-                <label className="field">
-                  <span>Mode</span>
-                  <select
-                    value={source?.id ?? 'local'}
-                    onChange={(e) => {
-                      setRound(0);
-                      setMode(e.target.value);
-                    }}
-                  >
-                    {offered.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.label}
-                      </option>
-                    ))}
-                    {rules && <option value="local">Practice</option>}
-                  </select>
-                </label>
-              )}
-              {manifest.seats.max > 1 && opponents.length > 1 && (
-                <label className="field">
-                  <span>Opponent</span>
-                  <select
-                    value={opponent}
-                    onChange={(e) => setOpponent(e.target.value as Opponent)}
-                  >
-                    {opponents.map(([v, l]) => (
-                      <option key={v} value={v}>
-                        {l}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {Object.entries(manifest.settings).map(([id, def]) => (
-                <SettingInput
-                  key={id}
-                  def={def}
-                  value={settings[id]}
-                  set={(v) => setSettings({ ...settings, [id]: v })}
-                />
-              ))}
-            </Section>
-            <Section title="About">
-              <div className="kv">
-                <span>Made by</span>
-                <b>{game.author}</b>
-              </div>
-            </Section>
-            {game.guide && (
-              <Section title="Rules">
-                <details className="guide">
-                  <summary>{manifest.description || 'How to play'}</summary>
-                  {game.guide
-                    .split(/\n\s*\n/)
-                    .filter((p) => !p.startsWith('#'))
-                    .map((p, i) => (
-                      <p key={i}>{p.replace(/\*\*/g, '')}</p>
-                    ))}
-                </details>
-              </Section>
-            )}
-          </aside>
-        )}
-      </div>
-    </Page>
+      {modes.length > 1 && (
+        <div className="play-modes-wrap">
+          <Tabs label="Mode" tabs={modes} value={mode} onChange={setMode} />
+        </div>
+      )}
+      {filled('game.banner') && (
+        <div className="play-banner">
+          <Slot name="game.banner" props={slot} />
+        </div>
+      )}
+      {t.none ? (
+        <Blocked game={game} />
+      ) : t.closed ? (
+        <Notice
+          title={t.closed.title}
+          action={other && <Button onClick={() => setMode(other.id)}>{other.label}</Button>}
+        >
+          {t.closed.message}
+        </Notice>
+      ) : (
+        <Stage
+          src={t.frame}
+          title={manifest.name}
+          host={host}
+          failed={t.failed}
+          onFail={t.fail}
+          onRestart={t.again}
+          onRetry={t.retry}
+          extra={
+            host && filled('game.result') ? (
+              <Slot name="game.result" props={{ ...slot, host }} />
+            ) : undefined
+          }
+        />
+      )}
+    </GameLayout>
   );
 }
 
-function Loaded({ game }: { game: GameDetail }) {
-  return playsLocally(game.manifest) ? (
-    <WithRules game={game} />
-  ) : (
-    <Table game={game} rules={null} />
-  );
-}
+const NONE: HostSource[] = [];
 
-function WithRules({ game }: { game: GameDetail }) {
-  const rules = useLoad(game.rules, () => fetchRules(game.rules));
-  if (rules.status === 'ready') return <Table game={game} rules={rules.data} />;
+function Embedded({ game }: { game: GameDetail }) {
+  const t = useTable(game, NONE);
+  const full = playPath(game.slug);
+  if (t.none) {
+    const why = blockedBy(game);
+    return (
+      <Notice
+        title={why.signIn ? game.manifest.name : why.title}
+        action={
+          <a className="btn btn-primary" href={full} target="_blank" rel="noopener">
+            Open on Zolvery
+          </a>
+        }
+      >
+        {why.body}
+      </Notice>
+    );
+  }
+  const src = new URL(game.frame, location.href);
+  src.searchParams.set('embed', '1');
   return (
-    <Page title={game.manifest.name} icon={game.icon} back={{ to: '/', label: 'Games' }}>
-      <Load of={rules}>{() => null}</Load>
-    </Page>
+    <>
+      <main className="play-main">
+        <Stage
+          src={src.href}
+          title={game.manifest.name}
+          host={t.slot.host}
+          failed={t.failed}
+          onFail={t.fail}
+          onRestart={t.again}
+          onRetry={t.retry}
+        />
+      </main>
+      <footer className="embed-foot">
+        <a href={full} target="_blank" rel="noopener">
+          <img src="/logo.png" width={18} height={18} alt="" />
+          Open on Zolvery
+        </a>
+      </footer>
+    </>
   );
 }
 
-function Play({ params }: { params: Params }) {
-  const game = useApi<GameDetail>(`/games/${encodeURIComponent(params.slug)}`);
-  if (game.status === 'ready') return <Loaded game={game.data} />;
-  return (
-    <Page back={{ to: '/', label: 'Games' }}>
-      <Load of={game}>{() => null}</Load>
-    </Page>
-  );
+function WithGame({
+  slug,
+  frame,
+  away,
+  children,
+}: {
+  slug: string;
+  frame: (body: ReactNode) => ReactNode;
+  away: ReactNode;
+  children: (game: GameDetail) => ReactNode;
+}) {
+  const game = useApi<GameDetail>(`/games/${encodeURIComponent(slug)}`);
+  if (game.status === 'error') {
+    const status = game.error instanceof ApiFailure ? game.error.status : 0;
+    if ([401, 403, 404].includes(status))
+      return frame(
+        <Notice title="Game not found" action={away}>
+          It may have been removed, or the link is wrong.
+        </Notice>,
+      );
+  }
+  if (game.status !== 'ready') return frame(<Load of={game}>{() => null}</Load>);
+  return children(game.data);
 }
 
-export default defineFeature({ routes: [{ path: '/play/:slug', component: Play }] });
+const Play = ({ params }: { params: Params }) => (
+  <WithGame
+    slug={params.slug}
+    frame={(body) => <Page back={BACK}>{body}</Page>}
+    away={<ButtonLink to="/">See all games</ButtonLink>}
+  >
+    {(game) => <Table game={game} />}
+  </WithGame>
+);
+
+const bare = (body: ReactNode) => <div className="embed">{body}</div>;
+
+const Embed = ({ params }: { params: Params }) => (
+  <WithGame
+    slug={params.slug}
+    frame={bare}
+    away={
+      <a className="btn btn-secondary" href="/" target="_blank" rel="noopener">
+        See all games
+      </a>
+    }
+  >
+    {(game) => bare(<Embedded game={game} />)}
+  </WithGame>
+);
+
+export default defineFeature({
+  routes: [
+    { path: '/play/:slug', component: Play },
+    { path: '/embed/:slug', component: Embed },
+  ],
+});

@@ -15,23 +15,6 @@
   margin: 0 0 20px;
 }
 
-.avatar {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-size: 13px;
-  font-weight: 600;
-}
-.avatar-large {
-  width: 56px;
-  height: 56px;
-  font-size: 22px;
-}
 .acct-list .avatar {
   background: var(--soft);
   color: var(--muted-strong);
@@ -139,13 +122,6 @@
   text-align: center;
 }
 
-.acct .kv {
-  gap: 16px;
-}
-.acct .kv b {
-  overflow-wrap: anywhere;
-  text-align: right;
-}
 .acct-links {
   margin-top: 8px;
 }
@@ -225,7 +201,7 @@
 
 @media (max-width: 600px) {
   .acct {
-    padding-top: 24px;
+    padding-top: 16px;
   }
   .acct-narrow {
     padding-top: 8vh;

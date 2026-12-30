@@ -39,6 +39,8 @@
   --z-lift: 4px;
   --z-radius: 14px;
   --z-radius-sm: 10px;
+  --z-radius-lg: 20px;
+  --z-lift-dark: #6b6b6b;
   --z-gap: 12px;
   --z-speed: 120ms;
 }
