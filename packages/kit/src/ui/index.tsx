@@ -9,6 +9,7 @@ export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from
 export { Button, Die, seatColor } from './base';
 export { useBoardMotion } from './board';
 export * from './cards';
+export * from './council';
 export * from './dice';
 export * from './figure';
 export * from './grid';

@@ -1,0 +1,574 @@
+/* Hidden-role games. */
+:is(.z-rolecard, .z-roster-seat, .z-roster-tags span, .z-secret, .z-history td) {
+  --z-paint: var(--z-accent);
+}
+:is(.z-rolecard, .z-roster-seat, .z-roster-tags span, .z-secret, .z-history td)[data-tone="good"] {
+  --z-paint: var(--z-good);
+}
+:is(.z-rolecard, .z-roster-seat, .z-roster-tags span, .z-secret, .z-history td)[data-tone="hold"] {
+  --z-paint: var(--z-hold);
+}
+:is(.z-rolecard, .z-roster-seat, .z-roster-tags span, .z-secret, .z-history td)[data-tone="bad"] {
+  --z-paint: var(--z-bad);
+}
+:is(.z-rolecard, .z-roster-seat, .z-roster-tags span, .z-secret, .z-history td)[data-tone="soft"] {
+  --z-paint: var(--z-soft);
+}
+
+.z-council {
+  container-type: inline-size;
+  width: 100%;
+}
+.z-council-cols,
+.z-council-cols > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  width: 100%;
+}
+@container (min-width: 780px) {
+  .z-council-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+    align-items: start;
+    gap: 28px;
+  }
+}
+
+.z-rolehead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.z-rolehead-text {
+  flex: 1;
+  min-width: 0;
+}
+.z-rolehead-text h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 0 6px;
+  font: 800 30px / 1.05 var(--z-display);
+}
+.z-rolehead-text h2 small {
+  padding: 3px 9px;
+  border-radius: var(--z-pill);
+  background: var(--z-hold);
+  font: 700 13px / 1.2 var(--z-body);
+}
+.z-rolehead-text p {
+  margin: 0;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+.z-rolehead-text .z-rolehead-secret {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: var(--z-soft);
+  font-size: 14px;
+}
+.z-rolehead-text .z-rolehead-goal {
+  margin-top: 6px;
+  color: var(--z-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.z-rolecard {
+  flex: none;
+}
+.z-rolecard .z-card {
+  width: 88px;
+  min-height: 100px;
+  padding: 6px 4px;
+  background: var(--z-role, var(--z-paper));
+  font-size: 14px;
+}
+.z-rolecard[data-tone] .z-card {
+  background: var(--z-paint);
+}
+.z-rolecard .z-card[data-down] {
+  background: repeating-linear-gradient(45deg, var(--z-soft) 0 6px, var(--z-paper) 6px 12px);
+}
+.z-rolecard .z-card svg {
+  width: 34px;
+  height: 34px;
+}
+
+.z-roster {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+}
+.z-roster li {
+  display: flex;
+  min-width: 0;
+}
+.z-roster-seat {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  gap: 6px 10px;
+  width: 100%;
+  min-height: 62px;
+  padding: 8px 10px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: inherit;
+  text-align: left;
+  line-height: 1.25;
+}
+div.z-roster-seat {
+  border-color: var(--z-used);
+}
+.z-roster[data-dim] div.z-roster-seat:not([data-out]) {
+  background: var(--z-soft);
+}
+button.z-roster-seat {
+  border-width: var(--z-line);
+  box-shadow: var(--z-shadow);
+  cursor: pointer;
+  transition:
+    transform var(--z-speed),
+    box-shadow var(--z-speed),
+    background var(--z-speed);
+}
+@media (hover: hover) {
+  button.z-roster-seat:hover {
+    background: var(--z-soft);
+  }
+}
+div.z-roster-seat[data-now] {
+  border-color: var(--z-ink);
+  background: var(--z-soft);
+}
+.z-roster-seat[data-out] {
+  background: var(--z-used);
+  color: var(--z-muted);
+}
+.z-roster-seat[data-tone] {
+  border-color: var(--z-ink);
+  background: color-mix(in srgb, var(--z-paint) 30%, white);
+}
+.z-roster-seat[data-team] {
+  border-color: var(--z-ink);
+  background: color-mix(in srgb, var(--z-accent) 45%, white);
+  box-shadow: inset 0 0 0 1px var(--z-ink);
+}
+button.z-roster-seat:active,
+button.z-roster-seat[aria-pressed="true"] {
+  transform: translateY(var(--z-lift));
+  box-shadow: 0 0 0 var(--z-ink);
+}
+button.z-roster-seat[aria-pressed="true"] {
+  background: var(--z-hold);
+}
+.z-roster-face {
+  --z-c: 45px;
+  display: flex;
+  flex: none;
+}
+.z-roster-face .z-token {
+  border-width: var(--z-line-thin);
+}
+.z-roster-face .z-token > svg:not(.z-figure) {
+  width: 76%;
+  height: 76%;
+}
+.z-roster-face .z-figure {
+  --z-fig: 24px;
+}
+.z-roster-seat[data-out] .z-roster-face .z-token {
+  border-color: var(--z-muted);
+  color: var(--z-muted);
+}
+.z-roster-who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.z-roster-who > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.z-roster-who b {
+  font-weight: 700;
+}
+.z-roster-seat[data-out] .z-roster-who b {
+  text-decoration: line-through;
+}
+.z-roster-done {
+  margin-left: 6px;
+  color: var(--z-muted);
+  font-size: 13px;
+}
+.z-roster-role {
+  font-size: 13px;
+  font-weight: 700;
+}
+.z-roster-note {
+  color: var(--z-muted);
+  font-size: 13px;
+}
+.z-roster-seat:is([aria-pressed="true"], [data-now], [data-team], [data-tone]) .z-roster-note {
+  color: var(--z-ink);
+}
+.z-roster-heat,
+.z-roster-won {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: var(--z-pill);
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.z-roster-heat::before {
+  content: "!";
+  margin-right: 3px;
+}
+.z-roster-won {
+  background: var(--z-good);
+  color: var(--z-ink);
+}
+.z-roster:has(.z-roster-mark) {
+  row-gap: 16px;
+  padding-top: 8px;
+}
+.z-roster-mark {
+  position: absolute;
+  top: -10px;
+  right: 10px;
+  padding: 0 7px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 15px;
+}
+.z-roster-vote {
+  display: flex;
+  flex: none;
+}
+.z-roster-vote .z-votemark {
+  width: 24px;
+  height: 24px;
+}
+.z-roster-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+}
+.z-roster-tags span {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: var(--z-soft);
+  color: var(--z-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.z-roster-tags [data-tone] {
+  background: var(--z-paint);
+}
+.z-roster-tags [data-tone="draft"] {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+
+.z-votemark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--z-bad);
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+.z-votemark[data-yes] {
+  background: var(--z-good);
+}
+
+.z-talk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.z-talk-row,
+.z-votebuttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.z-votebuttons .z-button {
+  min-width: 130px;
+}
+.z-votebuttons .z-votemark {
+  width: 24px;
+  height: 24px;
+}
+.z-talk-claim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  font-weight: 700;
+}
+.z-talk .z-talk-said {
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-soft);
+  font-weight: 600;
+  text-align: center;
+}
+
+.z-reveal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.z-secret {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 54px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+}
+.z-secret[data-tone] {
+  background: var(--z-paint);
+}
+.z-secret[data-down] {
+  background: repeating-linear-gradient(45deg, var(--z-soft) 0 5px, var(--z-paper) 5px 10px);
+}
+.z-secret[data-empty] {
+  border-style: dashed;
+  border-color: var(--z-faint);
+  background: none;
+}
+.z-secret svg {
+  width: 28px;
+  height: 28px;
+}
+
+.z-history {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 12px 10px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
+}
+.z-history header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.z-history h3 {
+  margin: 0;
+  font: 800 17px / 1.2 var(--z-display);
+}
+.z-history header button {
+  padding: 4px 10px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  font: var(--z-font-label);
+  cursor: pointer;
+}
+.z-history .z-history-empty {
+  margin: 0;
+  color: var(--z-muted);
+  font-size: 14px;
+}
+.z-history-scroll {
+  overflow-x: auto;
+}
+.z-history table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 13px;
+}
+.z-history th {
+  padding: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.z-history thead th {
+  color: var(--z-muted);
+  font-size: 12px;
+}
+.z-history th[scope="row"] {
+  width: 25%;
+  max-width: 90px;
+  padding-right: 4px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.z-history td {
+  position: relative;
+  min-width: 28px;
+  height: 26px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #f4f4f6;
+  text-align: center;
+  vertical-align: middle;
+}
+.z-history thead td {
+  background: none;
+}
+.z-history td[data-team],
+.z-history-key i[data-team] {
+  background: var(--z-accent);
+  box-shadow: inset 0 0 0 1.5px var(--z-ink);
+}
+.z-history td[data-by]::before,
+.z-history-key i[data-by]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-top: 11px solid var(--z-ink);
+  border-right: 11px solid transparent;
+}
+.z-history td .z-votemark {
+  width: 18px;
+  height: 18px;
+}
+.z-history td[data-team] .z-votemark {
+  box-shadow: 0 0 0 1.5px var(--z-ink);
+}
+.z-history tfoot td {
+  height: 28px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.z-history tfoot td[data-failed] {
+  color: var(--z-muted);
+  text-decoration: line-through;
+}
+.z-history tfoot td[data-tone] {
+  background: var(--z-paint);
+  box-shadow: inset 0 0 0 1.5px var(--z-ink);
+}
+.z-history tfoot svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: auto;
+}
+.z-history .z-history-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  font-size: 12px;
+}
+.z-history-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.z-history-key i {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #f4f4f6;
+}
+.z-history-key .z-votemark {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 440px) {
+  .z-rolehead-text h2 {
+    font-size: 25px;
+  }
+  .z-rolecard .z-card {
+    width: 78px;
+    min-height: 88px;
+    font-size: 13px;
+  }
+  .z-roster {
+    gap: 8px;
+  }
+  .z-roster-seat {
+    gap: 5px 7px;
+    min-height: 56px;
+    padding: 7px;
+  }
+  .z-roster-face {
+    --z-c: 38px;
+  }
+  .z-roster-face .z-figure {
+    --z-fig: 20px;
+  }
+  .z-talk-row .z-button,
+  .z-votebuttons .z-button {
+    padding-inline: 14px;
+  }
+  .z-talk .z-choice button {
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+  .z-history {
+    padding: 10px 6px;
+  }
+  .z-history header {
+    padding-inline: 6px;
+  }
+  .z-history table {
+    border-spacing: 2px;
+  }
+}

@@ -1,6 +1,6 @@
 // Bots weigh every set of players who could be the Mafia against what they
 // know and what the table has said, then act on those odds.
-import { bestOf, type Random, type Strength } from 'zolvery';
+import { bestOf, deduce, type PairClue, type Random, type Strength } from 'zolvery';
 import {
   type Claim,
   canPick,
@@ -65,14 +65,11 @@ export function odds(v: View, me: number, strength: Strength = 'medium', blind =
         s.out?.how === 'night' ? false : s.out && v.reveal && s.role ? s.role === 'mafia' : null,
       )
     : certain(v, me);
-  const fixed = idx(v).filter((i) => known[i] === true);
-  const open = idx(v).filter((i) => known[i] === null);
-  const k = Math.max(0, Math.min(open.length, v.mafia - fixed.length));
 
   // Evidence that holds whatever the others are: [player, weight if Mafia].
   const lean = new Array<number>(n).fill(0);
   // Evidence between two players: weight when (a is Mafia, b is Mafia).
-  const pairs: [number, number, number, number, number, number][] = [];
+  const pairs: PairClue[] = [];
   const pair = (a: number, b: number, tt: number, tm: number, mt: number, mm: number) =>
     pairs.push([a, b, tt, tm, mt, mm]);
 
@@ -110,35 +107,7 @@ export function odds(v: View, me: number, strength: Strength = 'medium', blind =
       });
     }
 
-  const bad = new Array<boolean>(n).fill(false);
-  for (const i of fixed) bad[i] = true;
-  const sum = new Array<number>(n).fill(0);
-  let total = 0;
-  let shift = -Infinity;
-  const score = () => {
-    let w = 0;
-    for (let i = 0; i < n; i++) if (bad[i]) w += lean[i];
-    for (const [a, b, tt, tm, mt, mm] of pairs) w += bad[a] ? (bad[b] ? mm : mt) : bad[b] ? tm : tt;
-    if (w > shift) {
-      const f = Math.exp(shift - w);
-      total *= f;
-      for (let i = 0; i < n; i++) sum[i] *= f;
-      shift = w;
-    }
-    const e = Math.exp(w - shift);
-    total += e;
-    for (let i = 0; i < n; i++) if (bad[i]) sum[i] += e;
-  };
-  const walk = (from: number, left: number) => {
-    if (!left) return score();
-    for (let j = from; j <= open.length - left; j++) {
-      bad[open[j]] = true;
-      walk(j + 1, left - 1);
-      bad[open[j]] = false;
-    }
-  };
-  walk(0, k);
-  return sum.map((x) => (total ? x / total : 0));
+  return deduce({ known, count: v.mafia, lean, pairs }).odds;
 }
 
 const best = (list: number[], value: (i: number) => number, noise: number, random: Random) =>
@@ -168,8 +137,8 @@ function night(v: View, me: number, strength: Strength, random: Random): number 
   const known = certain(v, me);
 
   if (role === 'mafia') {
-    const mate = v.picks.find((p) => p.target !== null && options.includes(p.target));
-    if (mate) return mate.target!;
+    const mate = v.picks.find((p) => p.vote !== null && options.includes(p.vote));
+    if (mate) return mate.vote!;
     const seen = odds(v, me, strength, true);
     return best(
       options,

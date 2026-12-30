@@ -11,246 +11,13 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
-.m-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-}
-.m-when {
-  flex: 1;
-  min-width: 0;
-}
-.m-when h2 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 0 0 6px;
-  font: 800 32px / 1.05 var(--z-display);
-}
-.m-when h2 small {
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--z-hold);
-  font: 700 13px / 1.2 var(--z-body);
-}
-.m-when p {
-  margin: 0;
-  font-weight: 600;
-  text-wrap: pretty;
-}
-.m-when .m-secret {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 2px 8px;
-  border-radius: 7px;
-  background: var(--z-soft);
-  font-size: 14px;
-}
-.m-mine .z-card {
-  width: 84px;
-  min-height: 96px;
-  padding: 6px 4px;
-  font-size: 14px;
-}
-.m-mine .m-icon {
+.mafia .z-rolecard .m-icon {
   width: 30px;
   height: 30px;
 }
-.m-mine[data-role="mafia"] .z-card {
-  background: var(--z-bad);
-}
-.m-mine[data-role="detective"] .z-card {
-  background: var(--z-seat-0);
-}
-.m-mine[data-role="doctor"] .z-card {
-  background: var(--z-good);
-}
-.m-mine[data-role="town"] .z-card {
-  background: var(--z-hold);
-}
-.m-when .m-goal {
-  display: block;
-  margin-top: 6px;
-  color: var(--z-muted);
-  font-size: 14px;
-  font-weight: 500;
-}
-.m-ready {
-  margin-left: 6px;
-  color: var(--z-muted);
-  font-size: 13px;
-}
-.m-claim {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px 10px;
-  font-weight: 700;
-}
-
-.m-table {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  margin: 0;
-  padding: 0 0 4px;
-  list-style: none;
-}
-.m-table li {
-  display: flex;
-}
-.m-seat {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: center;
-  gap: 6px 10px;
-  width: 100%;
-  min-height: 64px;
-  padding: 9px 10px;
-  border: var(--z-line-thin) solid var(--z-ink);
-  border-radius: var(--z-radius);
-  background: var(--z-paper);
-  text-align: left;
-  line-height: 1.25;
-}
-div.m-seat {
-  border-color: var(--z-used);
-}
-.mafia[data-night] div.m-seat:not([data-out]) {
-  border-color: var(--z-used);
-  background: var(--z-soft);
-}
-button.m-seat {
-  border-width: var(--z-line);
-  box-shadow: 0 var(--z-lift) 0 var(--z-ink);
-  transition:
-    transform var(--z-speed),
-    box-shadow var(--z-speed),
-    background var(--z-speed);
-}
-@media (hover: hover) {
-  button.m-seat:hover {
-    background: var(--z-soft);
-  }
-}
-button.m-seat:active,
-button.m-seat[aria-pressed="true"] {
-  transform: translateY(var(--z-lift));
-  box-shadow: 0 0 0 var(--z-ink);
-}
-button.m-seat[aria-pressed="true"] {
-  background: var(--z-hold);
-}
-div.m-seat[data-now] {
+.mafia .z-roster-seat[data-role="mafia"] .z-token {
   border-color: var(--z-ink);
-  background: var(--z-soft);
-}
-.m-seat[data-out] {
-  background: var(--z-used);
-  color: var(--z-muted);
-}
-.m-face {
-  --z-c: 45px;
-  display: flex;
-  flex: none;
-}
-.m-face .z-token {
-  border-width: var(--z-line-thin);
-}
-.m-seat[data-out]:not([data-role="mafia"]) .z-token {
-  border-color: var(--z-muted);
-  color: var(--z-muted);
-}
-.m-who {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-.m-who > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.m-who b {
-  font-weight: 700;
-}
-.m-seat[data-out] .m-who b {
-  text-decoration: line-through;
-}
-.m-role {
-  font-size: 13px;
-  font-weight: 700;
-}
-.m-line {
-  color: var(--z-muted);
-  font-size: 13px;
-}
-.m-seat:is([aria-pressed="true"], [data-now]) .m-line {
   color: var(--z-ink);
-}
-.m-heat,
-.m-won {
-  flex: none;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--z-ink);
-  color: var(--z-paper);
-  font-size: 12.5px;
-  font-weight: 700;
-}
-.m-heat::before {
-  content: "!";
-  margin-right: 3px;
-}
-.m-won {
-  background: var(--z-good);
-  color: var(--z-ink);
-}
-.m-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.m-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  width: 100%;
-}
-.m-tags span {
-  max-width: 100%;
-  overflow: hidden;
-  padding: 1px 7px;
-  border-radius: 7px;
-  background: var(--z-soft);
-  color: var(--z-ink);
-  font-size: 12.5px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.m-tags [data-tone="bad"] {
-  background: var(--z-bad);
-}
-.m-tags [data-tone="good"] {
-  background: var(--z-good);
-}
-.m-tags [data-tone="hold"] {
-  background: var(--z-hold);
-}
-.m-tags [data-tone="draft"] {
-  background: var(--z-ink);
-  color: var(--z-paper);
 }
 
 .m-act {
@@ -266,30 +33,16 @@ div.m-seat[data-now] {
   text-align: center;
 }
 .m-row {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
 }
-.m-row [data-kind="mafia"] {
+.mafia [data-kind="mafia"] {
   background: var(--z-bad);
 }
-.m-row [data-kind="clear"] {
+.mafia [data-kind="clear"] {
   background: var(--z-good);
-}
-.m-say {
-  width: 100%;
-  margin: 0;
-  padding: 10px 14px;
-  border: var(--z-line-thin) solid var(--z-ink);
-  border-radius: var(--z-radius);
-  background: var(--z-soft);
-  font-weight: 600;
-  text-align: center;
 }
 
 @media (max-width: 440px) {
@@ -297,29 +50,7 @@ div.m-seat[data-now] {
     gap: 12px;
     padding-inline: 6px;
   }
-  .m-when h2 {
-    font-size: 26px;
-  }
-  .m-mine .z-card {
-    width: 76px;
-    min-height: 84px;
-    font-size: 13px;
-  }
-  .m-table {
-    gap: 8px;
-  }
-  .m-seat {
-    gap: 5px 7px;
-    padding: 8px 7px;
-  }
-  .m-face {
-    --z-c: 37px;
-  }
   .m-row .z-button {
     padding-inline: 14px;
-  }
-  .mafia .z-choice button {
-    padding-inline: 10px;
-    font-size: 14px;
   }
 }

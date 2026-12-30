@@ -1,11 +1,17 @@
-import { type KeyboardEvent as Key, useState } from 'react';
 import {
   Board,
   Button,
-  Card,
-  Choice,
   defineGame,
-  Token,
+  discussionSetting,
+  RoleHeader,
+  Roster,
+  type RosterSeat,
+  type RosterTag,
+  SIDE_WINS,
+  suspectCount,
+  Talk,
+  useCover,
+  useDraft,
   useKeys,
   useSend,
   type ViewProps,
@@ -18,6 +24,7 @@ import {
   canPick,
   canReport,
   canVote,
+  cast,
   findingsLeft,
   type Report,
   type ReportKind,
@@ -51,15 +58,7 @@ export const game = defineGame({
       ],
       default: 'strike',
     },
-    talk: {
-      type: 'choice',
-      label: 'Discussion',
-      options: [
-        { value: 'turns', label: 'Statements in turn' },
-        { value: 'aloud', label: 'Out loud only' },
-      ],
-      default: 'turns',
-    },
+    talk: discussionSetting('Statements in turn'),
     reveal: { type: 'toggle', label: 'Reveal roles when out', default: true },
   },
   setup: ({ seats, settings, random }) => setup(seats, settings, random),
@@ -73,22 +72,10 @@ export const game = defineGame({
   end: (s) => {
     if (!s.winner) return null;
     if (s.winner === 'none') return { winners: [], label: 'Nobody won' };
-    return {
-      winners: s.roles.flatMap((r, i) => (sideOf(r) === s.winner ? [i] : [])),
-      label: s.winner === 'town' ? 'The town wins' : 'The Mafia win',
-    };
+    return cast.win(s.roles, s.winner, s.winner === 'town' ? 'The town wins' : 'The Mafia win');
   },
   bot: (v, { seat, strength, random }) => choose(v, seat, strength, random),
-  boards: {
-    wins: {
-      title: 'Most wins',
-      period: 'week',
-      keep: 'sum',
-      // A whole side wins together, so `won` is never true for the town.
-      when: (_, f) => f.humans >= 2 && f.result.winners.includes(f.seat),
-      score: () => 1,
-    },
-  },
+  boards: { wins: SIDE_WINS },
 });
 
 const GOALS: Record<Role, string> = {
@@ -134,13 +121,21 @@ function Icon({ name }: { name: Role | 'night' | 'day' }) {
   );
 }
 
+const COLORS: Record<Role, string> = {
+  mafia: 'var(--z-bad)',
+  detective: 'var(--z-seat-0)',
+  doctor: 'var(--z-good)',
+  town: 'var(--z-hold)',
+};
+
 interface Draft {
-  at: string;
   pick: number | null;
   claim: Claim | null;
   stance: Stance | null;
   reports: Report[];
 }
+
+const BLANK: Draft = { pick: null, claim: null, stance: null, reports: [] };
 
 export default function View({
   state: v,
@@ -150,21 +145,18 @@ export default function View({
   move,
   myTurn,
 }: ViewProps<typeof game>) {
-  const at = `${v.day}-${v.phase}`;
-  const blank: Draft = { at, pick: null, claim: null, stance: null, reports: [] };
-  const [held, setHeld] = useState<Draft>(blank);
-  const d = held.at === at ? held : blank;
-  const set = (next: Partial<Draft>) => setHeld({ ...d, ...next });
-  const [shown, setShown] = useState(true);
+  const [d, setD] = useDraft(BLANK, `${v.day}-${v.phase}`);
+  const set = (next: Partial<Draft>) => setD({ ...d, ...next });
+  const cover = useCover();
   useKeys((key) => {
-    if (key === 'Escape') setHeld((h) => ({ ...h, pick: null }));
+    if (key === 'Escape') set({ pick: null });
   });
   const send = useSend();
 
   const over = !!result;
   const night = v.phase === 'night' && !over;
   const role = me === null ? null : v.seats[me].role;
-  const open = shown || over;
+  const open = cover.open;
   const active = myTurn && !over && me !== null;
   const covered = active && night && !open;
   const acting = active && !covered;
@@ -195,8 +187,7 @@ export default function View({
     return canVote(v, me, i) || offer(i).length > 0;
   };
 
-  const chooseClaim = (c: Claim | 'none') => {
-    const next = c === 'none' ? null : c;
+  const chooseClaim = (next: Claim | null) => {
     const now = next ?? had;
     let reports: Report[] = [];
     if (me !== null && now === 'detective' && role === 'detective') {
@@ -212,10 +203,6 @@ export default function View({
       reports = [{ kind: 'guarded', target: deed.target }];
     set({ claim: next, reports, pick: null });
   };
-  const stance = (kind: Stance['kind']) => {
-    const same = d.stance?.kind === kind && d.stance.target === d.pick;
-    set({ stance: same ? null : { kind, target: d.pick! }, pick: null });
-  };
   const report = (kind: ReportKind) => {
     const same = d.reports.some((r) => r.kind === kind && r.target === d.pick);
     const rest = d.reports.filter(
@@ -223,7 +210,6 @@ export default function View({
     );
     set({ reports: same ? rest : [...rest, { kind, target: d.pick! }], pick: null });
   };
-  const empty = !d.claim && !d.stance && !d.reports.length;
 
   // What happened most recently.
   const fate = (i: number) => {
@@ -265,7 +251,10 @@ export default function View({
     else if (d.pick !== null)
       hint = `What do you say about ${d.pick === me ? 'yourself' : name(d.pick)}?`;
     else
-      hint = empty ? 'Your turn to speak. Pick a player or claim a role.' : 'Add more, or say it.';
+      hint =
+        !d.claim && !d.stance && !d.reports.length
+          ? 'Your turn to speak. Pick a player or claim a role.'
+          : 'Add more, or say it.';
   } else if (!acting) hint = `Waiting for ${waiting} ${waiting === 1 ? 'player' : 'players'}…`;
   else if (night) hint = verb.ask;
   else hint = v.talk ? 'Vote in secret for someone to take out.' : 'Talk it over, then vote.';
@@ -273,16 +262,16 @@ export default function View({
   const told = (i: number) =>
     v.reports.filter((r) => r.target === i && (r.kind !== 'guarded' || r.day === v.day));
 
-  const tile = (i: number) => {
+  const tile = (i: number): RosterSeat => {
     const s = v.seats[i];
     const known = s.role && (open || (s.out && v.reveal)) ? s.role : null;
     const check = open && role === 'detective' ? v.deeds.find((x) => x.target === i) : undefined;
-    const mine = v.picks.find((p) => p.target === i && (!night || open));
-    const can = canChoose(i);
+    const mine = v.picks.find((p) => p.vote === i && (!night || open));
     const speaking = !over && v.speaker === i;
-    const heat = v.seats.filter(
-      (o) => o.stance?.kind === 'suspect' && o.stance.target === i,
-    ).length;
+    const heat = suspectCount(
+      v.seats.map((o) => o.stance),
+      i,
+    );
 
     let line = '';
     if (over) {
@@ -304,7 +293,7 @@ export default function View({
     if (!line && ready) line = night ? 'Ready' : 'Voted';
     if (!line && s.out) line = 'Out';
 
-    const tags: { text: string; tone: string; key: string }[] = [];
+    const tags: RosterTag[] = [];
     const echoed =
       check &&
       v.reports.some(
@@ -312,96 +301,46 @@ export default function View({
       );
     if (check && !known && !echoed)
       tags.push({
-        key: 'c',
         text: check.hit ? 'Is Mafia' : 'Innocent',
         tone: check.hit ? 'bad' : 'good',
       });
     if (mine && !over)
       tags.push({
-        key: 'm',
         text: mine.seat === me ? 'Your pick' : `${name(mine.seat)}'s pick`,
         tone: 'hold',
       });
     if (!over)
       for (const r of told(i))
         tags.push({
-          key: `${r.by}${r.kind}`,
           text: `${TOLD[r.kind]} · ${name(r.by)}`,
-          tone: r.kind === 'mafia' ? 'bad' : r.kind === 'clear' ? 'good' : 'soft',
+          tone: r.kind === 'mafia' ? 'bad' : r.kind === 'clear' ? 'good' : undefined,
         });
     if (acting && v.phase === 'talk') {
       if (d.stance?.target === i)
         tags.push({
-          key: 'ds',
           text: d.stance.kind === 'suspect' ? 'You suspect' : 'You trust',
           tone: 'draft',
         });
       for (const r of d.reports)
-        if (r.target === i) tags.push({ key: 'dr', text: `Say: ${TOLD[r.kind]}`, tone: 'draft' });
+        if (r.target === i) tags.push({ text: `Say: ${TOLD[r.kind]}`, tone: 'draft' });
     }
     const claimed = i === me && acting && v.phase === 'talk' ? claim : s.claim;
     const roleLine = known ? ROLE_NAMES[known] : claimed ? `Says ${SHORT[claimed]}` : '';
     const won = !!v.winner && !!s.role && sideOf(s.role) === v.winner;
 
-    const body = (
-      <>
-        <span className="m-face" aria-hidden="true">
-          <Token seat={i} color={known === 'mafia' ? 'var(--z-bad)' : s.out ? 'light' : undefined}>
-            {known ? <Icon name={known} /> : initial(name(i))}
-          </Token>
-        </span>
-        <span className="m-who">
-          <b>
-            {name(i)}
-            {ready && line !== 'Ready' && line !== 'Voted' && (
-              <span className="m-ready" role="img" aria-label={night ? 'ready' : 'voted'}>
-                ✓
-              </span>
-            )}
-          </b>
-          {roleLine && <span className="m-role">{roleLine}</span>}
-          {line && <span className="m-line">{line}</span>}
-        </span>
-        {heat > 0 && !over && (
-          <span className="m-heat" title="Players who suspect them">
-            {heat}
-            <span className="m-sr"> suspecting</span>
-          </span>
-        )}
-        {won && <span className="m-won">Won</span>}
-        {tags.length > 0 && (
-          <span className="m-tags">
-            {tags.map((t) => (
-              <span key={t.key} data-tone={t.tone}>
-                {t.text}
-              </span>
-            ))}
-          </span>
-        )}
-      </>
-    );
-    const props = {
-      className: 'm-seat',
-      'data-out': s.out ? true : undefined,
-      'data-now': speaking || undefined,
-      'data-role': known ?? undefined,
+    return {
+      id: known ?? undefined,
+      art: known ? <Icon name={known} /> : undefined,
+      color: known === 'mafia' ? 'var(--z-bad)' : undefined,
+      role: roleLine,
+      note: line,
+      out: !!s.out,
+      now: speaking,
+      done: ready && line !== 'Ready' && line !== 'Voted' && (night ? 'ready' : 'voted'),
+      heat: over ? 0 : heat,
+      won,
+      tags,
     };
-    return (
-      <li key={i}>
-        {can ? (
-          <button
-            type="button"
-            {...props}
-            aria-pressed={d.pick === i}
-            onClick={() => set({ pick: d.pick === i ? null : i })}
-          >
-            {body}
-          </button>
-        ) : (
-          <div {...props}>{body}</div>
-        )}
-      </li>
-    );
   };
 
   const summary: string[] = [];
@@ -425,48 +364,42 @@ export default function View({
   const step = over ? '' : night ? '' : v.phase === 'talk' ? 'Discussion' : 'Vote';
 
   return (
-    <Board className="mafia" data-night={night || undefined}>
-      <header className="m-head">
-        <div className="m-when">
-          <h2>
+    <Board className="mafia">
+      <RoleHeader
+        title={
+          <>
             {!over && <Icon name={night ? 'night' : 'day'} />}
             {title}
-            {step && <small>{step}</small>}
-          </h2>
-          <p>{news}</p>
-          {secret && <p className="m-secret">{secret}</p>}
-          {role && !over && (
-            <p className="m-goal">
-              {open
-                ? `${GOALS[role]}${role === 'mafia' && crew.length ? ` With ${crew.join(' and ')}.` : ''}`
-                : 'Your role is hidden. Tap the card to see it.'}
-            </p>
-          )}
-        </div>
-        {role && (
-          <div className="m-mine" data-role={open ? role : undefined}>
-            <Card
-              faceDown={!open}
-              label={open ? `You are ${ROLE_NAMES[role]}. Hide your role` : 'Show your role'}
-              onClick={over ? undefined : () => setShown(!shown)}
-            >
-              <Icon name={role} />
-              <span>{SHORT[role]}</span>
-            </Card>
-          </div>
-        )}
-      </header>
+          </>
+        }
+        step={step}
+        news={news}
+        secret={secret}
+        goal={
+          role &&
+          `${GOALS[role]}${role === 'mafia' && crew.length ? ` With ${crew.join(' and ')}.` : ''}`
+        }
+        role={role && SHORT[role]}
+        art={role && <Icon name={role} />}
+        color={role ? COLORS[role] : undefined}
+        cover={cover}
+      />
 
-      <ul className="m-table" aria-label="Players" onKeyDown={arrows}>
-        {v.seats.map((_, i) => tile(i))}
-      </ul>
+      <Roster
+        seat={tile}
+        onPick={(i) => set({ pick: d.pick === i ? null : i })}
+        canPick={canChoose}
+        picked={d.pick}
+        dim={night}
+        realNames
+      />
 
       <section className="m-act" aria-label="Your move">
         <p className="m-hint" role="status">
           {hint}
         </p>
         {covered && (
-          <Button primary onClick={() => setShown(true)}>
+          <Button primary onClick={cover.show}>
             Show my role
           </Button>
         )}
@@ -494,60 +427,37 @@ export default function View({
           </div>
         )}
         {acting && v.phase === 'talk' && (
-          <>
-            {d.pick !== null ? (
-              <fieldset className="m-row" aria-label={`About ${name(d.pick)}`}>
-                {canVote(v, me, d.pick) && (
-                  <>
-                    <Button onClick={() => stance('suspect')}>Suspect</Button>
-                    <Button onClick={() => stance('trust')}>Trust</Button>
-                  </>
-                )}
-                {offer(d.pick).map((k) => (
-                  <Button key={k} data-kind={k} onClick={() => report(k)}>
-                    {k === 'mafia'
-                      ? 'Checked: Mafia'
-                      : k === 'clear'
-                        ? 'Checked: clear'
-                        : 'I guarded them'}
-                  </Button>
-                ))}
-              </fieldset>
-            ) : (
-              <div className="m-claim">
-                <span aria-hidden="true">Claim</span>
-                <Choice<Claim | 'none'>
-                  label="Claim a role"
-                  value={claim ?? 'none'}
-                  onChange={chooseClaim}
-                  options={[
-                    ...(had ? [] : [{ value: 'none' as const, label: 'None' }]),
-                    ...CLAIMS.map((c) => ({ value: c, label: SHORT[c] })),
-                  ]}
-                />
-              </div>
-            )}
-            {summary.length > 0 && <p className="m-say">“{summary.join(' ')}”</p>}
-            <div className="m-row">
-              {!empty && (
-                <Button
-                  primary
-                  onClick={() =>
-                    send(() =>
-                      move('speak', { claim: d.claim, stance: d.stance, reports: d.reports }),
-                    )
-                  }
-                >
-                  Say it
+          <Talk<Claim>
+            about={d.pick}
+            stance={d.stance}
+            onStance={
+              d.pick !== null && canVote(v, me, d.pick)
+                ? (stance) => set({ stance, pick: null })
+                : undefined
+            }
+            claims={CLAIMS.map((c) => ({ value: c, label: SHORT[c] }))}
+            claim={claim}
+            claimed={!!had}
+            onClaim={chooseClaim}
+            said={summary.join(' ')}
+            onSay={(some) =>
+              send(() =>
+                move('speak', some ? { claim: d.claim, stance: d.stance, reports: d.reports } : {}),
+              )
+            }
+            onClear={() => setD(BLANK)}
+          >
+            {d.pick !== null &&
+              offer(d.pick).map((k) => (
+                <Button key={k} data-kind={k} onClick={() => report(k)}>
+                  {k === 'mafia'
+                    ? 'Checked: Mafia'
+                    : k === 'clear'
+                      ? 'Checked: clear'
+                      : 'I guarded them'}
                 </Button>
-              )}
-              {empty ? (
-                <Button onClick={() => send(() => move('speak', {}))}>Stay quiet</Button>
-              ) : (
-                <Button onClick={() => setHeld(blank)}>Clear</Button>
-              )}
-            </div>
-          </>
+              ))}
+          </Talk>
         )}
       </section>
     </Board>
@@ -565,20 +475,6 @@ function nightVerb(v: Seen, role: Role | null) {
     return { ask: 'The Mafia lie low tonight. Size someone up.', do: 'Size up' };
   return { ask: 'The town sleeps. Whom do you suspect?', do: 'Suspect' };
 }
-
-/** Arrow keys move between the players who can be picked. */
-function arrows(e: Key<HTMLElement>) {
-  const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (!by) return;
-  const list = [...e.currentTarget.querySelectorAll('button')];
-  const next = list[list.indexOf(e.target as HTMLButtonElement) + by];
-  if (!next) return;
-  e.preventDefault();
-  next.focus();
-}
-
-/** The number in "Bot 3", or the first letter of a name. */
-const initial = (n: string) => /\d+$/.exec(n)?.[0].slice(-2) ?? [...n][0]?.toUpperCase();
 
 function phrase(r: Report, who: string) {
   if (r.kind === 'guarded') return `I guarded ${who}.`;

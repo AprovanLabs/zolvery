@@ -69,7 +69,7 @@ describe('mafia', () => {
     const mate = await m.view(1);
     expect(mate.seats[0].role).toBe('mafia');
     expect(mate.seats[2].role).toBe(null);
-    expect(mate.picks).toEqual([{ seat: 0, target: 4 }]);
+    expect(mate.picks).toEqual([{ seat: 0, vote: 4 }]);
   });
 
   it('resolves the night', async () => {
@@ -173,7 +173,7 @@ describe('mafia', () => {
     expect(await m.refused(['vote', 2], 2)).toMatch(/another player/);
     await m.move(['vote', 0], 2);
     expect((await m.view(3)).picks).toEqual([]);
-    expect((await m.view(2)).picks).toEqual([{ seat: 2, target: 0 }]);
+    expect((await m.view(2)).picks).toEqual([{ seat: 2, vote: 0 }]);
   });
 
   it('gives the win to the whole town', async () => {
