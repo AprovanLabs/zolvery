@@ -128,17 +128,9 @@ export default function View({ state, seats, result, move, myTurn }: ViewProps<t
   const mid = chain.length > 1;
   const open = mid ? moves.filter((m) => follows(m, chain)) : moves;
   const list = choices(open, mid ? chain.length : 1);
-  const send = useSend();
+  const send = useSend(() => setDraft(NONE));
 
-  const sel = useMove(list, (c) =>
-    send(async () => {
-      try {
-        return await move('move', c.path);
-      } finally {
-        setDraft(NONE);
-      }
-    }),
-  );
+  const sel = useMove(list, (c) => send(() => move('move', c.path)));
 
   const reset = () => {
     setDraft(NONE);

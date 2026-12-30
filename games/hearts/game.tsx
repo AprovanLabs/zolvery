@@ -7,7 +7,6 @@ import {
   defineGame,
   Hand,
   isRed,
-  type Outcome,
   type Play,
   type PlayingCard,
   rankLabel,
@@ -18,6 +17,8 @@ import {
   suitOf,
   suitSymbol,
   Trick,
+  useLinger,
+  useSend,
   type ViewProps,
   without,
 } from 'zolvery';
@@ -101,20 +102,6 @@ const pts = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
 const list = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 const tint = (seat: number) => ({ '--seat': seatColor(seat) }) as CSSProperties;
-
-/** True for a moment after a trick finishes while this view is open. */
-function useLinger(hand: number, done: number) {
-  const key = hand * 100 + done;
-  const [seen, setSeen] = useState(key);
-  const lingering = done > 0 && seen < key;
-  useEffect(() => {
-    if (seen === key) return;
-    if (!lingering) return setSeen(key);
-    const t = setTimeout(() => setSeen(key), LINGER);
-    return () => clearTimeout(t);
-  }, [seen, key, lingering]);
-  return lingering;
-}
 
 function Chips({ cards, from }: { cards: PlayingCard[]; from: string }) {
   return (
@@ -280,19 +267,12 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
   // Other seats pass meanwhile, so a choice lasts for the whole hand.
   const [draft, setDraft] = useState<{ hand: number; cards: PlayingCard[] }>({ hand, cards: [] });
   const picked = draft.hand === hand ? draft.cards.filter((c) => cards.includes(c)) : [];
-  const busy = useRef(false);
-  const lingering = useLinger(hand, done.length);
+  const send = useSend();
+  const lingering = useLinger(done.length ? `${hand}:${done.length}` : null, LINGER);
   const keyed = useRef(false);
 
   const name = (s: number) => seats[s].name;
   const you = (s: number) => name(s) === 'You';
-  const send = async (go: () => Promise<Outcome>) => {
-    if (busy.current) return;
-    busy.current = true;
-    await go();
-    busy.current = false;
-  };
-
   const passing = phase === 'pass';
   const playing = phase === 'play';
   const options = playing && active ? legal(cards, state) : [];

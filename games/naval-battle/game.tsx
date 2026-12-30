@@ -1,14 +1,15 @@
-import { type CSSProperties, useRef, useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import {
   Board,
   Button,
   type Cell,
   defineGame,
   Grid,
-  type Outcome,
   refuse,
   Seats,
   seatColor,
+  useSend,
+  useTable,
   type ViewProps,
 } from 'zolvery';
 import { aim } from './bot';
@@ -322,17 +323,10 @@ function Harbor({
 
 export default function View({ state, me, seats, result, move, myTurn }: ViewProps<typeof game>) {
   const { waters: all, turn, last } = state;
-  const busy = useRef(false);
+  const send = useSend();
   const placing = !all.every((w) => w.ready);
   const name = (s: number) => seats[s].name;
-  const whose = (s: number) => (name(s) === 'You' ? 'Your' : `${name(s)}'s`);
-
-  const send = async (go: () => Promise<Outcome>) => {
-    if (busy.current) return;
-    busy.current = true;
-    await go();
-    busy.current = false;
-  };
+  const { whose } = useTable();
 
   const tell = (s: Shot) => {
     const where = sea.name(s.at);

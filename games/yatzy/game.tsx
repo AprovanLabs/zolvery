@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import {
   Board,
   Button,
@@ -9,6 +9,10 @@ import {
   type SeatInfo,
   Seats,
   seatColor,
+  useDraft,
+  useKeys,
+  useSend,
+  useTable,
   type ViewProps,
 } from 'zolvery';
 import { choose } from './bot';
@@ -152,12 +156,6 @@ function RollIcon() {
   );
 }
 
-/** Tracks choices made within one position, and forgets them when it changes. */
-function useDraft<T>(seq: number, empty: T): [T, (v: T) => void] {
-  const [draft, set] = useState<{ seq: number; v: T }>({ seq, v: empty });
-  return [draft.seq === seq ? draft.v : empty, (v) => set({ seq, v })];
-}
-
 /** Every seat's sheet side by side, shown when the match ends. */
 function Final({
   sheets,
@@ -228,9 +226,9 @@ export default function View({
   const { sheets, turn, dice, rolls, last } = state;
   const active = myTurn && !result;
   const canKeep = active && rolls > 0 && rolls < ROLLS;
-  const [kept, setKept] = useDraft(seq, rolls > 0 && rolls < ROLLS ? state.kept : none());
-  const [picked, setPicked] = useDraft<number | null>(seq, null);
-  const busy = useRef(false);
+  const [kept, setKept] = useDraft(rolls > 0 && rolls < ROLLS ? state.kept : none());
+  const [picked, setPicked] = useDraft<number | null>(null);
+  const send = useSend();
 
   const shown = result ? (me ?? result.winners[0] ?? 0) : (me ?? turn);
   const mine = active && shown === me;
@@ -241,12 +239,6 @@ export default function View({
   const yatzy = dice.length > 0 && dice.every((d) => d === dice[0]);
   const left = ROLLS - rolls;
 
-  const send = async (go: () => ReturnType<typeof move>) => {
-    if (busy.current) return;
-    busy.current = true;
-    await go();
-    busy.current = false;
-  };
   const roll = () =>
     canRoll &&
     send(() =>
@@ -261,26 +253,19 @@ export default function View({
     setKept(kept.map((k, j) => (j === i ? !k : k)));
   };
 
-  const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
-  onKey.current = (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    if (e.key === 'r' || e.key === 'R') roll();
-    else if (e.key >= '1' && e.key <= '5') toggle(Number(e.key) - 1);
-    else if (e.key === 'Escape') setPicked(null);
-  };
-  useEffect(() => {
-    const listen = (e: KeyboardEvent) => onKey.current(e);
-    addEventListener('keydown', listen);
-    return () => removeEventListener('keydown', listen);
-  }, []);
+  useKeys((key, e) => {
+    if (e.repeat) return;
+    if (key === 'r' || key === 'R') roll();
+    else if (/^[1-5]$/.test(key)) toggle(Number(key) - 1);
+    else if (key === 'Escape') setPicked(null);
+  });
 
   const name = (seat: number) => seats[seat].name;
   const others = seats.length > 1;
-  const shared = seats.filter((s) => s.local).length > 1;
+  const { shared, whose } = useTable();
   const news = last
     ? `${name(last.seat)} scored ${last.points} in ${CATEGORIES[last.category].name}.`
     : null;
-  const whose = (seat: number) => (name(seat) === 'You' ? 'Your' : `${name(seat)}'s`);
 
   let hint: string;
   if (result) hint = `${whose(shown)} final sheet`;

@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import {
   Board,
   Button,
@@ -6,7 +6,6 @@ import {
   defineGame,
   Hand,
   isRed,
-  type Outcome,
   type PlayingCard,
   Status,
   type Suit,
@@ -16,6 +15,8 @@ import {
   suitSymbol,
   Trick,
   useKeys,
+  useLinger,
+  useSend,
   type ViewProps,
 } from 'zolvery';
 import { chooseBid, chooseCard, chooseTrump, wantsWidow } from './bot';
@@ -76,35 +77,11 @@ function Mark({ suit }: { suit: Suit }) {
   );
 }
 
-/** Keeps a finished trick on the table for a moment when the next lead comes quickly. */
-function useHold(key: string | null, ms: number) {
-  const [held, setHeld] = useState<string | null>(null);
-  const before = useRef(key);
-  useEffect(() => {
-    if (key === before.current) return;
-    before.current = key;
-    if (!key) return;
-    setHeld(key);
-    const id = setTimeout(() => setHeld(null), ms);
-    return () => clearTimeout(id);
-  }, [key, ms]);
-  return key !== null && held === key;
-}
-
 export default function View({ state, me, seats, result, move, myTurn }: ViewProps<typeof game>) {
   const { phase, scores, bids, bid, bidder, trump, trick, lastTrick, last } = state;
   const active = myTurn && !result;
   const [error, setError] = useState('');
-  const busy = useRef(false);
-
-  const send = async (go: () => Promise<Outcome>) => {
-    if (busy.current) return;
-    busy.current = true;
-    setError('');
-    const out = await go();
-    busy.current = false;
-    if (!out.ok) setError(out.reason);
-  };
+  const send = useSend((out) => setError(out.ok ? '' : out.reason));
 
   const name = (i: number) => seats[i].name;
 
@@ -145,7 +122,7 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
   });
 
   const done = lastTrick ? `${state.hand}:${state.history.length - trick.length}` : null;
-  const hold = useHold(done, 1100);
+  const hold = useLinger(done, 1100);
   const showing = lastTrick && (!trick.length || (hold && !active)) ? lastTrick : null;
 
   const recap =
