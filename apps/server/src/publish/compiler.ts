@@ -123,6 +123,8 @@ export function createCompiler(
       try {
         // Read per job, so the kit isn't held while idle.
         const kit: KitBuild = JSON.parse(await readFile(kitFile, 'utf8'));
+        // Each job starts with a fresh esbuild, so memory left by earlier work doesn't count.
+        await stopCompiler();
         const started = Date.now();
         // Keeps watching, since a job that ignores one failure may start esbuild again.
         watch = setInterval(() => {
