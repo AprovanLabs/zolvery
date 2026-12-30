@@ -17,7 +17,6 @@ import { useFit } from './fit';
 import {
   FRAME_MARGIN,
   HexGround,
-  HexTrail,
   hexLayout,
   hexNear,
   hexPlace,
@@ -27,6 +26,9 @@ import {
 } from './hex';
 import { useKeys } from './keys';
 import { type Link, Points } from './points';
+import { type Trail, TrailLayer, trailShares } from './trail';
+
+export type { Trail };
 
 export interface Cell {
   content?: ReactNode;
@@ -70,8 +72,8 @@ interface GridProps extends Box {
   hex?: HexShape;
   /** Turns a hex board clockwise in sixths of a circle. */
   turn?: number;
-  /** Routes to draw on a hex or `points` board, such as the latest move. */
-  trail?: readonly (readonly number[])[];
+  /** Routes to draw beneath the pieces, such as the latest move. Each is a list of cells or a `Trail` with its own look. */
+  trail?: readonly (readonly number[] | Trail)[];
   /**
    * Makes a board played on points, with lines through the centers of cells.
    * `true` joins every neighbor. A list such as `[[0, 6], [0, 42]]` draws only those lines.
@@ -450,13 +452,29 @@ function Cells({
     );
   if (points && !plan)
     line.push(
-      <Points
-        key="points"
-        {...{ points, rows, cols, flip, trail }}
-        shown={(i) => !cells[i].hidden}
+      <Points key="points" {...{ points, rows, cols, flip }} shown={(i) => !cells[i].hidden} />,
+    );
+  // Boards with clear cells draw routes in one layer over their ground.
+  const layered = !!plan || !!points;
+  if (layered && trail?.length) {
+    const x: number[] = [];
+    const y: number[] = [];
+    for (let i = 0; !plan && i < size; i++) {
+      x.push((at(i) % cols) + 0.5);
+      y.push(Math.floor(at(i) / cols) + 0.5);
+    }
+    line.push(
+      <TrailLayer
+        key="trail"
+        routes={trail}
+        x={plan?.x ?? x}
+        y={plan?.y ?? y}
+        width={plan?.width ?? cols}
+        height={plan?.height ?? rows}
       />,
     );
-  if (plan && trail?.length) line.push(<HexTrail key="trail" layout={plan} trail={trail} />);
+  }
+  const shares = !layered && trail?.length ? trailShares(trail, cols, size, flip, space > 0) : null;
   for (let p = 0; p < size; p++) {
     const i = at(p);
     const r = Math.floor(p / cols);
@@ -510,6 +528,7 @@ function Cells({
     };
     const inner = (
       <>
+        {shares?.get(i)}
         {x.note && <small className="z-note">{x.note}</small>}
         {x.content}
       </>

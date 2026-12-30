@@ -3,15 +3,19 @@ import { defineGame } from '../core';
 import { chance, deriveSeed } from '../runtime';
 import { play } from '../test';
 import {
+  editSteps,
   fillSheet,
   fillsBetween,
   onlySolution,
   puzzleBank,
   type SearchSpace,
   type Sheet,
+  sharedSteps,
   sheetPuzzle,
   solutions,
+  stepPuzzle,
   turnBoard,
+  turnOfDay,
 } from './sheet';
 
 /** Fills `n` cells with 1 or 2 so that they add up to `sum`. */
@@ -165,5 +169,60 @@ describe('sheetPuzzle', () => {
     ]);
     expect(t.wrong).toEqual([2]);
     expect(fillSheet(t, fillsBetween(t.cells, s.cells)).cells).toEqual(s.cells);
+  });
+});
+
+describe('stepPuzzle', () => {
+  // Counts up to `top`.
+  const game = defineGame(
+    stepPuzzle<{ top: number }, number>({
+      name: 'Count',
+      description: 'Count up.',
+      make: () => '3',
+      read: (t) => ({ top: Number(t) }),
+      solve: ({ top }) => (top ? Array.from({ length: top }, (_, i) => i + 1) : null),
+      problem: (_, n) => (n > 0 && n <= 9 ? '' : 'Pick a digit'),
+      done: (s) => s.steps.join() === Array.from({ length: s.top }, (_, i) => i + 1).join(),
+    }),
+  );
+
+  it('takes and takes back steps', async () => {
+    const m = await play(game);
+    expect(await m.view(0)).not.toHaveProperty('solution');
+    await m.move([
+      'step',
+      [
+        [0, [1, 5]],
+        [1, [2]],
+      ],
+    ]);
+    expect(m.state.steps).toEqual([1, 2]);
+    await m.move(['step', [[2, [3]]]]);
+    expect(m.result).toEqual({ winners: [0], label: 'Solved' });
+  });
+
+  it('refuses bad edits and puzzles', async () => {
+    await expect(play(game, { content: '0' })).rejects.toThrow(/exactly one/);
+    const m = await play(game);
+    expect(await m.refused(['step', []])).toMatch(/Choose/);
+    expect(await m.refused(['step', [[1, []]]])).toMatch(/no such/);
+    expect(await m.refused(['step', [[0, [0]]]])).toMatch(/digit/);
+  });
+
+  it('hints past mistakes and lets the bot finish', async () => {
+    const m = await play(game, { daily: false });
+    await m.move(['step', [[0, [1, 7]]]]);
+    await m.move(['hint']);
+    expect(m.state.steps).toEqual([1, 2]);
+    await m.autoplay();
+    expect(m.result?.label).toBe('Solved medium Count with 1 hint');
+  });
+
+  it('compares and edits sequences', async () => {
+    expect(sharedSteps([[1, 2], [3]], [[1, 2], [4]])).toBe(1);
+    const s = { steps: [1, 2], hints: 0, level: null };
+    expect(editSteps(s, [[1, [9]]]).steps).toEqual([1, 9]);
+    const r = chance(await deriveSeed('turn'));
+    expect(turnOfDay(r, '2026-01-01')).toBe(turnOfDay(r, '2026-01-09'));
   });
 });

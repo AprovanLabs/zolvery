@@ -52,7 +52,7 @@ test("makes a mill in a shared game of Nine Men's Morris @phone", async ({ page 
   await turns(page, '-a1- -a7- -d1- -g7-');
   await sq(page, 'g1').click();
   await expect(status(page)).toHaveText('A mill! Choose a piece to take.');
-  await expect(frame(page).locator('.z-points [data-trail]')).toHaveCount(1);
+  await expect(frame(page).locator('.z-trail-faint')).toHaveCount(1);
   await expect(frame(page).locator('.z-cell[data-tone="good"]')).toHaveCount(3);
   await frame(page).getByRole('button', { name: 'Take back move' }).click();
   await expect(sq(page, 'g1')).toHaveAccessibleName(/empty/);

@@ -1,0 +1,62 @@
+.tally .z-cells {
+  border-radius: var(--z-radius);
+  box-shadow: var(--z-shadow-lg);
+  margin-bottom: 5px;
+}
+.tally .z-cells[data-look] .t-cell {
+  box-shadow: inset 0 0 0 0.5px var(--z-rule);
+}
+.tally .z-cells[data-look] .t-cell:not([data-color]) {
+  background: color-mix(in srgb, var(--z-accent) 10%, white);
+}
+.tally .t-cell .z-figure {
+  --z-fig: calc(var(--z-c) * 0.72);
+}
+.tally .t-cell .t-picked {
+  --z-fig: calc(var(--z-c) * 0.5);
+  opacity: 0.75;
+}
+/* The end of the path. */
+.t-head::before {
+  content: "";
+  position: absolute;
+  inset: 33%;
+  z-index: 1;
+  border-radius: 50%;
+  background: var(--z-paper);
+  box-shadow: 0 0 0 var(--z-line) var(--z-deep);
+  pointer-events: none;
+}
+.t-head:has(.z-trail ~ *)::before {
+  inset: 8%;
+  z-index: 0;
+  background: var(--z-accent);
+}
+.tally .z-cells[data-look] .t-cell[data-cursor] {
+  z-index: auto;
+  outline: none;
+}
+.tally .z-cells[data-look] .t-cell[data-cursor]:focus-visible {
+  outline: 3px solid #3059d4;
+  outline-offset: -3px;
+}
+
+.t-clue {
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c) * 0.64);
+  aspect-ratio: 1;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  font: 800 calc(var(--z-c) * 0.4) / 1 var(--z-display);
+  transition: background var(--z-speed);
+}
+.t-clue[data-is="good"] {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.t-clue[data-is="bad"] {
+  border-radius: 18%;
+  background: var(--z-bad);
+}

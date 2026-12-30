@@ -1,11 +1,15 @@
 import { type ReactNode, useRef, useState } from 'react';
 import type { Outcome, Strength } from '../api';
 import {
+  editSteps,
   fillSheet,
   fillsBetween,
   type Sheet,
   type SheetFill,
   type SheetWrite,
+  type StepEdit,
+  type Steps,
+  sharedSteps,
 } from '../play/sheet';
 import { useMatch } from '../view/context';
 import { Button } from './base';
@@ -48,6 +52,23 @@ export interface SheetPlay<V extends Sheet> {
 }
 
 const KEPT = 200;
+
+/** Whether the player may act, and the undo keys, for either kind of puzzle. */
+function usePlay(undo: () => void, keys: RegExp) {
+  const match = useMatch();
+  const live = match.me !== null && match.turn.includes(match.me) && !match.result;
+  useKeepFocus(live && match.seq);
+  useKeys(
+    live
+      ? (k) => {
+          if (!keys.test(k)) return;
+          undo();
+          return true;
+        }
+      : undefined,
+  );
+  return live;
+}
 const NAMES: Record<Strength, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
 /**
@@ -58,8 +79,7 @@ export function useSheet<V extends Sheet>(
   move: (name: any, ...args: any[]) => Promise<Outcome>,
   { write, unit = { one: 'cell', many: 'cells' } }: SheetOptions<V> = {},
 ): SheetPlay<V> {
-  const match = useMatch();
-  const live = match.me !== null && match.turn.includes(match.me) && !match.result;
+  const live = usePlay(() => undo(), /^[uUzZ]$/);
   const apply = (s: V, f: SheetFill) => fillSheet(s, [f], write);
   const edits = useEdits<V, SheetFill>(apply, (list) => move('fill', list), 40);
   const s = edits.state;
@@ -75,7 +95,6 @@ export function useSheet<V extends Sheet>(
     steps.current = list;
     setPast(list);
   };
-  useKeepFocus(live && match.seq);
 
   const fixed = new Set(s.fixed ?? []);
   const wrong = new Set(s.wrong);
@@ -109,15 +128,6 @@ export function useSheet<V extends Sheet>(
     keep(all.slice(0, -1));
     send(last.back);
   };
-  useKeys(
-    live
-      ? (k) => {
-          if (!/^[uUzZ]$/.test(k)) return;
-          undo();
-          return true;
-        }
-      : undefined,
-  );
 
   let news: string | null = null;
   if (checked && checked.hints === s.hints && checked.cells === s.cells.join()) {
@@ -155,6 +165,85 @@ export function useSheet<V extends Sheet>(
   };
 }
 
+/** What `SheetHeader` and `SheetControls` need from `useSheet` or `useSteps`. */
+export interface SheetBar {
+  state: Pick<Sheet, 'hints' | 'level'> & Partial<Pick<Sheet, 'cells' | 'fixed'>>;
+  live: boolean;
+  undo(): void;
+  clear(): void;
+  check?(): void;
+  hint(): void;
+  canUndo: boolean;
+  started: boolean;
+  error: string | null;
+  news: string | null;
+}
+
+export interface StepsPlay<V extends Steps> extends SheetBar {
+  /** The puzzle with every step applied, including those on their way. */
+  state: V;
+  /** The steps taken, counting those made since the last render. */
+  now(): V['steps'];
+  /** Adds steps. */
+  add(...steps: V['steps']): void;
+  /** Goes back to the first `count` steps. */
+  keep(count: number): void;
+  /** Replaces the steps taken. */
+  set(steps: V['steps']): void;
+  /** Says why a press did nothing. The next step clears it. */
+  say(error: string | null): void;
+}
+
+/**
+ * Plays a `stepPuzzle`. Pass the view's `move`. Steps show at once, and
+ * Backspace, U, or Z undoes. Draw the buttons with `<SheetControls>`.
+ */
+export function useSteps<V extends Steps>(
+  move: (name: any, ...args: any[]) => Promise<Outcome>,
+): StepsPlay<V> {
+  const live = usePlay(() => undo(), /^([uUzZ]|Backspace)$/);
+  const edits = useEdits<V, StepEdit>(
+    (v, e) => editSteps(v, [e]),
+    (list) => move('step', list),
+    40,
+  );
+  const s = edits.state;
+  const [error, say] = useState<string | null>(null);
+  const now = useRef<unknown[]>(s.steps);
+  now.current = s.steps;
+  const edit = (keep: number, more: unknown[]) => {
+    if (!live) return;
+    say(null);
+    if (keep === now.current.length && !more.length) return;
+    now.current = now.current.slice(0, keep).concat(more);
+    edits.add([keep, more]);
+  };
+  const keep = (count: number) => edit(Math.max(0, Math.min(count, now.current.length)), []);
+  const undo = () => keep(now.current.length - 1);
+  return {
+    state: s,
+    live,
+    now: () => now.current,
+    add: (...steps) => edit(now.current.length, steps),
+    keep,
+    set(steps) {
+      const k = sharedSteps(now.current, steps);
+      edit(k, steps.slice(k));
+    },
+    undo,
+    clear: () => keep(0),
+    hint() {
+      say(null);
+      void edits.after(() => move('hint'));
+    },
+    canUndo: s.steps.length > 0,
+    started: s.steps.length > 0,
+    say,
+    error,
+    news: null,
+  };
+}
+
 /** The line above a `sheetPuzzle`: its difficulty and how far along the player is. */
 export function SheetHeader({
   sheet,
@@ -163,7 +252,7 @@ export function SheetHeader({
   max,
   figure,
 }: {
-  sheet: SheetPlay<any>;
+  sheet: SheetBar;
   label?: string;
   /** Defaults to the number of cells the player has filled. */
   value?: number;
@@ -172,7 +261,7 @@ export function SheetHeader({
   /** Draws progress as figures. */
   figure?: FigureName;
 }) {
-  const { cells, level, fixed = [] } = sheet.state as Sheet;
+  const { cells = [], level, fixed = [] } = sheet.state;
   const total = max ?? cells.length - fixed.length;
   const done = value ?? cells.filter((v) => v !== 0).length - fixed.length;
   return (
@@ -196,7 +285,7 @@ export function SheetControls({
   status,
   children,
 }: {
-  sheet: SheetPlay<any>;
+  sheet: SheetBar;
   status?: ReactNode;
   /** Buttons shown before the others. */
   children?: ReactNode;
@@ -217,9 +306,11 @@ export function SheetControls({
           <Button onClick={sheet.clear} disabled={!sheet.started}>
             Clear
           </Button>
-          <HintButton onClick={sheet.check} disabled={!sheet.started}>
-            Check
-          </HintButton>
+          {sheet.check && (
+            <HintButton onClick={sheet.check} disabled={!sheet.started}>
+              Check
+            </HintButton>
+          )}
           <HintButton onClick={sheet.hint}>Hint</HintButton>
         </>
       )}

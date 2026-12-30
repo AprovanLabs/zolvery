@@ -47,7 +47,7 @@ test('plays Chinese Checkers against the bot @phone', async ({ page }) => {
   await expect(hole(page, 4, -3)).toHaveAccessibleName(/Your marble/);
   await expect(status(page)).toHaveText('Your turn. Choose a marble.');
   await expect(frame(page).locator('.z-cell[data-last]')).toHaveAccessibleName(/Bot's marble/);
-  await expect(frame(page).locator('.z-hex-trail')).toHaveCount(1);
+  await expect(frame(page).locator('.z-trail-faint')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 

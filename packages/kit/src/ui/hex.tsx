@@ -257,29 +257,3 @@ export function HexGround({
     </svg>
   );
 }
-
-/** Routes drawn over the holes of a hex board and beneath its pieces. */
-export function HexTrail({
-  layout: l,
-  trail,
-}: {
-  layout: HexLayout;
-  trail: readonly (readonly number[])[];
-}) {
-  return (
-    <svg className="z-hex-back z-hex-over" viewBox={viewBox(l)} aria-hidden="true">
-      {trail.map((path, k) => {
-        const p = path.filter((i) => i >= 0 && i < l.x.length);
-        if (p.length < 2) return null;
-        return (
-          <g key={k} className="z-hex-trail">
-            <path d={p.map((i, n) => `${n ? 'L' : 'M'}${at(l, i)}`).join('')} />
-            {p.slice(0, -1).map((i, n) => (
-              <circle key={n} cx={f(l.x[i])} cy={f(l.y[i])} r={n ? 0.12 : 0.18} />
-            ))}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
