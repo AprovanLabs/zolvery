@@ -138,7 +138,7 @@ function Mark({ seat }: { seat: number }) {
 
 export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
   return (
-    <Board width={420}>
+    <Board fill width={420}>
       <Seats scores={MARKS} />
       <Grid columns={3} gap={10} className="ttt">
         {state.cells.map((c, i) => {

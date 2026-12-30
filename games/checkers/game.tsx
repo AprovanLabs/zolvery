@@ -192,7 +192,7 @@ export default function View({ state, seats, result, move, myTurn }: ViewProps<t
   else hint = shared ? say('move a piece.') : 'Your turn. Choose a piece.';
 
   return (
-    <Board width={480} className="checkers">
+    <Board fill width={480} className="checkers">
       <Seats
         scores={[0, 1].map((s) => (
           <Fragment key={s}>

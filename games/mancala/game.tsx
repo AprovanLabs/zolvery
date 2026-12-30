@@ -212,7 +212,7 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
   else hint = `${table.turnOf(turn)} Pick a pit to sow.`;
 
   return (
-    <Board className="mancala">
+    <Board fill className="mancala">
       <Seats scores={[ring[storeOf(0)], ring[storeOf(1)]]} />
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would fight the layout */}
       <div

@@ -5,14 +5,16 @@ import { drawPage, toJpeg } from './draw';
 
 type Call = (namespace: string, operation: string, args: object) => Promise<unknown>;
 
-/** Answers the host's requests for a picture of this frame. */
+/** Answers the host's requests for a picture of this frame. Other notices pass through. */
 export function answerCaptures<R extends object>(
   runtime: R & { call?: Call; onReveal?: (id: string) => void },
 ) {
   let busy = false;
+  const other = runtime.onReveal;
   runtime.onReveal = async (text) => {
     const ask = readAsk(text);
-    if (!ask || busy) return;
+    if (!ask) return other?.(text);
+    if (busy) return;
     busy = true;
     const call = (args: object) => runtime.call!(BRIDGE_NAMESPACE, BRIDGE_CAPTURE, args);
     try {

@@ -1597,3 +1597,47 @@ button.z-score > b {
   font: 800 max(10px, calc(var(--z-s) * 0.26)) / 1.35 var(--z-body);
   text-align: center;
 }
+
+/* Boards that grow to fill spare space. `--z-grow` is 1 or more. */
+:where(.z-grow) {
+  width: 100%;
+  margin-inline: auto;
+}
+.z-hand[data-grown] > .z-card[data-face] {
+  --z-w: var(--z-fan-w);
+}
+.z-board[data-accent]:where([data-fill]) .z-table > .z-piles:not(:has(> :nth-child(4))) {
+  grid-template-columns: repeat(var(--z-cols), minmax(0, calc(110px * var(--z-grow-cards, 1))));
+}
+:where(.z-board[data-fill]) .z-tile {
+  min-height: calc(60px * var(--z-grow, 1));
+  max-width: calc(220px * var(--z-grow, 1));
+}
+:where(.z-board[data-fill]) .z-row[data-columns] > .z-tile {
+  max-width: none;
+}
+:where(.z-board[data-fill]) .z-tile .z-figure {
+  --z-fig: calc(38px * var(--z-grow, 1));
+}
+:where(.z-board[data-fill]) .z-stat[data-big] > b {
+  font-size: calc(var(--z-text-hero) * var(--z-grow-cards, 1));
+}
+:where(.z-board[data-fill]) .z-stat[data-big] .z-figure {
+  --z-fig: calc(40px * var(--z-grow-cards, 1));
+}
+:where(.z-board[data-fill]) .z-dice-total {
+  width: calc(42px * var(--z-grow-cards, 1));
+  height: calc(42px * var(--z-grow-cards, 1));
+}
+/* Grown cards overlap a little, so the suit steps clear of the next card. */
+.z-hand[data-grown] > .z-card:not([data-across]) .z-card-pip {
+  right: calc(var(--z-w) * 0.17);
+}
+.z-hand[data-grown] > .z-card:not([data-across]) .z-card-pip:not([data-court]) {
+  width: calc(var(--z-w) * 0.41);
+}
+@media (max-width: 460px) {
+  .z-board[data-fill][data-accent] {
+    padding-inline: 4px;
+  }
+}

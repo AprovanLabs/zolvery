@@ -136,7 +136,7 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
   else hint = `${news} ${table.turnOf(turn)}`;
 
   return (
-    <Board className="upslope" width={480}>
+    <Board fill className="upslope" width={480}>
       <Seats scores={state.scores} />
       <Climb state={state} seat={1 - table.bottom} live={!result} />
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would fight the layout */}

@@ -201,7 +201,7 @@ export default function View({ state, seats, result, move }: ViewProps<typeof ga
   });
 
   return (
-    <Board className="viking">
+    <Board fill className="viking">
       <Seats scores={scores} />
       <Grid
         columns={N}

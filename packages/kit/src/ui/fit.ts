@@ -6,6 +6,12 @@ function room(el: HTMLElement) {
   return el.clientWidth - Number.parseFloat(s.paddingLeft) - Number.parseFloat(s.paddingRight);
 }
 
+const fits = new WeakMap<HTMLElement, () => void>();
+/** Grids whose width a growing board looks after. */
+export const tended = new WeakSet<HTMLElement>();
+/** Fits a grid again at the size it has now. */
+export const refit = (el: HTMLElement) => fits.get(el)?.();
+
 /**
  * A size container has no width of its own, so it collapses inside a wrapper
  * that shrinks to fit. This gives it one, and only when that widens it, so
@@ -35,16 +41,21 @@ export function useFit(ref: RefObject<HTMLElement | null>, natural: number) {
         el.style.setProperty('contain-intrinsic-inline-size', `${Math.max(0, after - over)}px`);
       }
     };
+    const resized = () => {
+      if (!tended.has(el)) fit();
+    };
+    fits.set(el, fit);
     fit();
-    addEventListener('resize', fit);
+    addEventListener('resize', resized);
     // A hidden board gets its first layout later.
     const watch = new ResizeObserver(() => {
       if (!seen) fit();
     });
     watch.observe(el);
     return () => {
-      removeEventListener('resize', fit);
+      removeEventListener('resize', resized);
       watch.disconnect();
+      fits.delete(el);
       el.style.removeProperty('contain-intrinsic-inline-size');
     };
   }, [ref, natural]);

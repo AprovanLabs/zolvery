@@ -2,6 +2,7 @@ import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef } fr
 import type { Seat } from '../api';
 import { useMatch } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
+import { FillProvider, useGrowth } from './filling';
 import { bump, cheer, pending, still, useChange } from './motion';
 import type { Accent } from './pieces';
 
@@ -38,22 +39,34 @@ export * from './turns';
 
 /**
  * The outer column of a game. Give a new game an `accent`: it colors the
- * pieces inside, tightens the spacing, and animates what changes.
+ * pieces inside, tightens the spacing, animates what changes, and grows the
+ * board and cards to fill the screen.
  */
 export function Board({
   width,
   accent,
+  fill = !!accent,
   className,
   style,
   children,
-}: Box & { width?: number; accent?: Accent }) {
+}: Box & {
+  /** Width in pixels. A board that fills grows wider from here. */
+  width?: number;
+  accent?: Accent;
+  /** Grows grids, cards, and dice to fill spare screen space. On by default with an `accent`. */
+  fill?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const filler = useGrowth(ref, fill);
   return (
     <div
+      ref={ref}
       className={cx('z-board', className)}
       data-accent={accent}
+      data-fill={filler ? true : undefined}
       style={{ ...vars({ '--z-width': width && `${width}px` }), ...style }}
     >
-      {children}
+      <FillProvider filler={filler}>{children}</FillProvider>
     </div>
   );
 }

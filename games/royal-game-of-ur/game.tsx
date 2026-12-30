@@ -232,7 +232,7 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
   else hint = `${table.turnOf(turn)} Move a piece ${roll}.`;
 
   return (
-    <Board className="ur">
+    <Board fill className="ur">
       <Seats scores={sides.map((s) => `${s[HOME]}/${PIECES}`)} />
       <Grid
         className="u-board"

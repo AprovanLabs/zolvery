@@ -358,7 +358,7 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
 
   if (me !== null && placing && !result) {
     return (
-      <Board className="naval">
+      <Board fill className="naval">
         <Seats />
         {all[me].ready ? (
           <>
@@ -379,7 +379,7 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
   if (me === null || result) {
     const order = me === 1 ? [1, 0] : [0, 1];
     return (
-      <Board className="naval">
+      <Board fill className="naval">
         <Seats scores={scores} />
         <div className="n-pair">
           {order.map((s) => (
@@ -396,7 +396,7 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
 
   const them = 1 - me;
   return (
-    <Board className="naval n-battle">
+    <Board fill className="naval n-battle">
       <Seats scores={scores} />
       <Sea
         w={all[them]}

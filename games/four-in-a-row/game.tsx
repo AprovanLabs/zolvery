@@ -102,7 +102,7 @@ export default function View({ state, seats, result, move }: ViewProps<typeof ga
   else hint = 'Your turn. Drop a token.';
 
   return (
-    <Board width={480} className="four">
+    <Board fill width={480} className="four">
       <Seats scores={[0, 1].map((s) => <Disc key={s} seat={s} className="f-key" />)} />
       <Grid
         columns={G.cols}

@@ -242,7 +242,7 @@ export default function View({ state, me, seats, result, move }: ViewProps<typeo
   else hint = shared ? `${name(mover)}'s turn (${COLORS[pos.side]}).` : 'Your turn. Pick a piece.';
 
   return (
-    <Board className="chess" width={540}>
+    <Board fill className="chess" width={540}>
       <Seats
         scores={seats.map(({ seat }) => {
           const side = seat === state.white ? 0 : BLACK;

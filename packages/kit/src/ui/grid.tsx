@@ -123,7 +123,7 @@ interface GridProps extends Box {
   onAlt?: (index: number) => void;
   /** Cell width divided by height. */
   aspect?: number;
-  /** Largest cell width in pixels. Defaults to 64. */
+  /** Largest cell width in pixels. Defaults to 64. A board that fills grows past it. */
   maxCell?: number;
   /** Cells each piece passed through in the latest move, like `[[from, to]]`. Moves are guessed without it. */
   paths?: readonly (readonly number[])[];

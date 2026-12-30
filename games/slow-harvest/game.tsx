@@ -219,7 +219,7 @@ export default function View({ state, move, myTurn, result, daily }: ViewProps<t
   }
 
   return (
-    <Board className="harvest" width={420}>
+    <Board fill className="harvest" width={420}>
       <div className="s-head">
         <div className="s-score" role="img" aria-label={`Score ${w.score}`}>
           <span>Harvest</span>

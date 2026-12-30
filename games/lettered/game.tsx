@@ -174,7 +174,7 @@ export default function View({ state, result, move, myTurn }: ViewProps<typeof g
   else if (!guesses.length) hint = 'Find the secret five-letter word.';
 
   return (
-    <Board width={500} className="lettered">
+    <Board fill width={500} className="lettered">
       <div className="l-rows" ref={rows}>
         {Array.from({ length: TRIES }, (_, r) => {
           const g = guesses[r];

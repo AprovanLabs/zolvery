@@ -296,28 +296,17 @@
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: calc(var(--c-card, 58px) * 1.4 + 14px);
-}
-.c-hand .z-card {
-  --z-w: var(--c-card, 58px);
-}
-.c-hand .z-hand[data-layout="row"] {
-  flex-wrap: nowrap;
-  gap: 7px;
 }
 .c-hand[data-folded] {
   opacity: 0.45;
 }
 
 @media (max-width: 440px) {
-  .cards-and-marbles {
-    padding: 6px 4px 10px;
+  .cards-and-marbles.z-board {
+    padding: 4px 2px 8px;
   }
   .c-all[data-seats="4"] .z-seats {
     --c-cols: 2;
-  }
-  .c-hand {
-    --c-card: 54px;
   }
   .c-bar {
     gap: 8px;

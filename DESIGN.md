@@ -126,7 +126,9 @@ spacing:
 
 The app has a 64px top bar (56px on phones). The home list is one column up to 560px wide, with one row of categories, a single Filter control, and short shelves once there are more than ten games. Opening a game shows its setup screen: the game's name, then anything left unfinished, today's game, and the choices for a new game, in one column. A game with nothing to choose opens directly. On the game page the game sits centered in open space, with the result and "Play again" directly beneath it, and the back arrow returns to setup. A 310px side panel holds scores and rules; it can be closed, and below 900px it opens under the game. Below 900px, secondary actions such as Rules and Share move to the top of that panel.
 
-A game is one centered column, 560px at most, with 24px between groups. Seats come first, then the board, then a one-line hint and the actions. Every game must fit a 360px-wide phone without sideways scrolling.
+A game is one centered column, 560px at most before it grows, with 24px between groups. Seats come first, then the board, then a one-line hint and the actions. Every game must fit a 360px-wide phone without sideways scrolling.
+
+Games prefer to use the screen. When there is spare height, the board, cards, and dice grow by up to half, and the column widens with them to 880px at most. What is left goes to card tables and the space between groups. The size is chosen once and only gives way when play needs more room. A refused move floats briefly over the bottom of the game.
 
 ## Elevation & Depth
 

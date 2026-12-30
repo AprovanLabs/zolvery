@@ -10,12 +10,15 @@ import {
   type MatchHost,
   preferBridge,
   preferencesOf,
+  roomBridge,
+  roomNotice,
   withPreferences,
 } from 'zolvery/runtime';
 import { useSession } from './api';
 import { picturable } from './capture';
 import { cacheFailure, FRAME_LOST, frameCache } from './frames';
 import { recall, remember } from './memory';
+import { watchRoom } from './room';
 
 export const useObservation = (host: MatchHost) => useSyncExternalStore(host.subscribe, host.get);
 
@@ -58,11 +61,27 @@ export function GameFrame({
         host.get() as unknown as Record<string, unknown>,
         preferencesOf(recall('prefer')),
       );
-    const bridge = preferBridge(bridgeFor(host), (p) => remember('prefer', p));
     // Online play loads frames directly, which takes keyboard focus in every browser.
     const cache = away.current && !debug && !src.includes('?') ? frameCache(frameOrigin) : null;
     let frame: Frame;
     let forget = () => {};
+    let space: ReturnType<typeof watchRoom> | undefined;
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    let show: (() => void) | undefined;
+    const box = target.current!;
+    box.removeAttribute('data-fill');
+    const room = () => {
+      if (!live) return 0;
+      if (!space) {
+        box.setAttribute('data-fill', '');
+        space = watchRoom(box, (h) => frame.reveal(roomNotice(h)));
+      }
+      return space.now();
+    };
+    const bridge = roomBridge(
+      preferBridge(bridgeFor(host), (p) => remember('prefer', p)),
+      room,
+    );
     const mount = (from: FrameCache | null) => {
       const shots = captureBridge(bridge, (text) => made.reveal(text));
       const made: Frame = mountFrame({
@@ -79,6 +98,7 @@ export function GameFrame({
         call: debug ? debugBridge(bridge, (lines) => live && log.current?.(lines)) : shots.call,
         onResize: (h) => {
           made.iframe.style.height = `${h}px`;
+          show?.();
         },
         onError: (r) => live && fail.current(r),
         onStop: (r) => live && fail.current(r),
@@ -87,7 +107,15 @@ export function GameFrame({
       made.ready.then(
         () => {
           if (!live) return;
-          setReady(true);
+          if (space) {
+            // A view that fills is shown once it has grown.
+            show = () => {
+              clearTimeout(settle);
+              show = undefined;
+              if (live) setReady(true);
+            };
+            settle = setTimeout(show, 160);
+          } else setReady(true);
           if (!debug) {
             const off = picturable(made.iframe, (scale, back) => shots.capture(scale, back, 8000));
             forget = () => {
@@ -118,6 +146,8 @@ export function GameFrame({
       live = false;
       off();
       forget();
+      space?.stop();
+      clearTimeout(settle);
       frame.unmount();
     };
   }, [src, title, host, frameOrigin, debug]);
@@ -128,6 +158,8 @@ export function GameFrame({
 /** A frame laid out at a fixed width, whose debug calls the caller answers. */
 export interface Measured {
   width: number;
+  /** The height a game may fill there. */
+  height?: number;
   debug: (operation: string, args: Record<string, unknown>) => Promise<object>;
 }
 
@@ -171,8 +203,11 @@ export async function offscreen<T>(
                     no(e);
                     throw e;
                   })
-                : // Whoever measures decides which moves are played.
-                  { ok: false, reason: 'Not now' }
+                : roomBridge(
+                    // Whoever measures decides which moves are played.
+                    () => ({ ok: false, reason: 'Not now' }),
+                    () => measured.height ?? 0,
+                  )(namespace, operation, args)
           : bridgeFor(host),
         onResize: measured
           ? (h) => {

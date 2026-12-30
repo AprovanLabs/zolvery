@@ -1,6 +1,6 @@
 .lettered {
   padding-top: 16px;
-  --tile: clamp(44px, 13.5vw, 58px);
+  --tile: calc(clamp(44px, 13.5vw, 58px) * var(--z-grow, 1));
   --step: calc(var(--z-speed) * 1.333);
   gap: 14px;
   user-select: none;

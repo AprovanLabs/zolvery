@@ -429,7 +429,7 @@ function Embedded({ game }: { game: GameDetail }) {
   src.searchParams.set('embed', '1');
   return (
     <>
-      <main className="play-main">
+      <main className="play-main" data-room>
         <Stage
           src={src.href}
           title={game.manifest.name}
@@ -440,7 +440,7 @@ function Embedded({ game }: { game: GameDetail }) {
           onRetry={t.retry}
         />
       </main>
-      <footer className="embed-foot">
+      <footer className="embed-foot" data-room-below>
         <a href={full} target="_blank" rel="noopener">
           <img src="/logo.png" width={18} height={18} alt="" />
           Open on Zolvery
