@@ -70,8 +70,27 @@ export interface Players {
    * refuse. A function it returns runs after the deletion commits.
    */
   onDelete(hook: (id: string) => void | (() => void)): void;
+  /** Hides or restores a player. False when there is no such player. */
+  setHidden(id: string, hidden: boolean): boolean;
+  /** Runs inside the transaction that hides or restores a player. */
+  onHide(hook: (id: string, hidden: boolean) => void): void;
 }
 export const PLAYERS = serviceKey<Players>('players');
+
+/** Players each viewer chose not to see, offered by the moderation feature. */
+export interface Blocks {
+  blocked(viewer: string): ReadonlySet<string>;
+  /** True when either player blocked the other. */
+  apart(a: string, b: string): boolean;
+  /** Runs inside the transaction in which `viewer` blocks `player`. */
+  onBlock(hook: (viewer: string, player: string) => void): void;
+}
+export const BLOCKS = serviceKey<Blocks>('blocks');
+
+const NOBODY: ReadonlySet<string> = new Set();
+/** The players `viewer` blocked. */
+export const blockedBy = (app: App, viewer: string | null | undefined): ReadonlySet<string> =>
+  (viewer && app.services.find(BLOCKS)?.blocked(viewer)) || NOBODY;
 
 /** What every feature receives. */
 export interface App {

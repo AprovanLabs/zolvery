@@ -181,7 +181,7 @@ function Editor({ initial }: { initial: Draft }) {
     files,
     file,
     problems: marks,
-    apply: (next) => store.replace(next, 'Applied a change'),
+    apply: (next, label = 'Applied a change') => store.replace(next, label),
     save: store.flush,
   };
 

@@ -1,0 +1,117 @@
+import { useState } from 'react';
+import type { PlayCount, StatsDetail } from 'zolvery/platform';
+import { ago } from '../app/actions';
+import { useApi } from '../app/api';
+import { Button, Detail, Load, Section } from '../app/ui';
+import { plural, shortDay } from '../boards/format';
+import { count, rate } from './format';
+import './stats.css';
+
+const split = (c: PlayCount) =>
+  c.plays ? `${plural(c.plays, 'play')}, ${rate(c)} finished` : 'None';
+
+function More({ s }: { s: StatsDetail }) {
+  const top = Math.max(1, ...s.days.map((d) => d.plays));
+  const recent = s.days.reduce((n, d) => n + d.plays, 0);
+  return (
+    <div className="stats-more">
+      <div>
+        <Detail label="Ranked and online">{split(s.ranked)}</Detail>
+        <Detail label="Signed-in players">{count(s.ranked.players)}</Detail>
+        <Detail label="Practice">{split(s.practice)}</Detail>
+      </div>
+      <div>
+        <h3>Last {s.days.length} days</h3>
+        <ol
+          className="stats-days"
+          aria-label={`${plural(recent, 'play')} in the last ${s.days.length} days`}
+        >
+          {s.days.map((d) => {
+            const label = `${shortDay(d.day)}: ${plural(d.plays, 'play')}, ${d.finished} finished${
+              d.errors ? `, ${plural(d.errors, 'error')}` : ''
+            }`;
+            return (
+              <li key={d.day} title={label} data-bad={d.errors > 0 || undefined}>
+                <span className="sr-only">{label}</span>
+                <i style={{ height: `${(d.plays / top) * 100}%` }} />
+              </li>
+            );
+          })}
+        </ol>
+        <div className="stats-axis" aria-hidden="true">
+          <span>{shortDay(s.days[0].day)}</span>
+          <span>{plural(recent, 'play')}</span>
+          <span>Today</span>
+        </div>
+      </div>
+      <div>
+        <h3>Recent errors</h3>
+        {s.recent.length ? (
+          <ul className="stats-errors">
+            {s.recent.map((e) => (
+              <li key={`${e.source}:${e.message}`}>
+                <code>{e.message}</code>
+                <small>
+                  {[
+                    e.source === 'rules' ? 'Rules' : 'View',
+                    e.count === 1 ? 'Once' : `${count(e.count)} times`,
+                    e.version && `version ${e.version}`,
+                    ago(e.lastAt),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="stats-note">No errors reported.</p>
+        )}
+      </div>
+      <p className="stats-note">
+        Practice counts come from players' browsers and start at the first move.
+      </p>
+    </div>
+  );
+}
+
+function Shown({ s, open: first }: { s: StatsDetail; open: boolean }) {
+  const [open, setOpen] = useState(first);
+  const cells = [
+    ['Plays', count(s.plays)],
+    ['Finished', rate(s)],
+    ['Errors', count(s.errors)],
+  ];
+  return (
+    <div className="stats">
+      <dl className="stats-cells">
+        {cells.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {!s.plays && !s.errors ? (
+        <p className="stats-note">Numbers appear here once people start playing.</p>
+      ) : open ? (
+        <More s={s} />
+      ) : (
+        <Button kind="quiet" className="stats-open" onClick={() => setOpen(true)}>
+          Show details
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Totals for one game. In a panel, detail waits behind a control. */
+export function Stats({ id, panel }: { id: string; panel?: boolean }) {
+  const loaded = useApi<StatsDetail>(`/stats/${encodeURIComponent(id)}`);
+  const body = (
+    <div className="stats-wrap">
+      <Load of={loaded}>{(s) => <Shown s={s} open={!panel} />}</Load>
+    </div>
+  );
+  return panel ? <Section title="Stats">{body}</Section> : body;
+}

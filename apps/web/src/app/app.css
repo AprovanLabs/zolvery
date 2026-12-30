@@ -394,6 +394,7 @@ textarea {
 }
 .dialog-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   padding: 18px 20px 20px;
 }
@@ -405,6 +406,7 @@ textarea {
   margin-right: -8px;
 }
 .dialog-head h2 {
+  overflow-wrap: anywhere;
   font-size: 17px;
   font-weight: 600;
   line-height: 1.3;

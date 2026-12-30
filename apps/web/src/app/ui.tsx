@@ -1,7 +1,10 @@
 // Building blocks for app pages. See DESIGN.md.
 import {
   type ButtonHTMLAttributes,
+  type ComponentType,
+  lazy,
   type ReactNode,
+  Suspense,
   useContext,
   useEffect,
   useId,
@@ -307,5 +310,18 @@ export function Dialog({
         {children}
       </div>
     </dialog>
+  );
+}
+
+/** Loads a component on first use, so it stays out of the main bundle. */
+export function later<P extends object>(
+  load: () => Promise<ComponentType<P>>,
+  fallback: ReactNode = <Spinner />,
+) {
+  const C = lazy<ComponentType<P>>(() => load().then((c) => ({ default: c })));
+  return (props: P) => (
+    <Suspense fallback={fallback}>
+      <C {...props} />
+    </Suspense>
   );
 }

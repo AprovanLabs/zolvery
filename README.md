@@ -2,7 +2,7 @@
 
 Zolvery is a place to make and play small games. A game is one TypeScript file with its rules and its view. The platform supplies seating, bots, daily schedules, leaderboards, and sharing.
 
-This is an early rebuild. Local play, accounts, leaderboards, online tables, and the editor work today. The previous code is at the `legacy-final` tag.
+This is an early rebuild. Local play, accounts, leaderboards, online tables, the editor, AI help, and moderation work today. The previous code is at the `legacy-final` tag.
 
 ## Run it
 
@@ -95,6 +95,8 @@ For arcade games, declare `realtime` and call `useRealtime` in the view. The ser
 
 Invited makers open **My games** to start from a template, or choose **Remix** on any game. The editor previews each change, steps through moves, and runs the publish checks: the game builds and starts, its tests pass, and bots finish a match. Every publish is a numbered version you can return to. The [command line](packages/cli/README.md) does the same from a local folder, and [publishing](apps/server/src/publish/README.md) describes the API.
 
+[AI help](apps/server/src/assist/README.md) proposes changes when the server has an `OPENROUTER_API_KEY`. [Stats](apps/server/src/stats/README.md) show how each published game is doing.
+
 ## How it works
 
 The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](packages/sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only things it can send are moves and the inputs of a real-time run.
@@ -103,7 +105,7 @@ The site installs as an app and [plays saved games offline](apps/web/pwa/README.
 
 ## Serve it
 
-`pnpm build` writes everything to `dist/`, including an esbuild binary for the platform it ran on. Start it with `MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness. [Matches and leaderboards](apps/server/src/matches/README.md) describes ranked play.
+`pnpm build` writes everything to `dist/`, including an esbuild binary for the platform it ran on. Start it with `MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness. [Matches and leaderboards](apps/server/src/matches/README.md) describes ranked play, and [moderation](apps/server/src/moderation/README.md) covers reports and blocking.
 
 [Hosting](deploy/README.md) covers the container image, every setting, reverse proxy requirements, and backups.
 

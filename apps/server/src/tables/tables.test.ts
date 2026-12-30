@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import { GAME_GONE, TABLE_GONE, type Table } from 'zolvery/platform';
+import { GAME_GONE, TABLE_BARRED, TABLE_GONE, type Table } from 'zolvery/platform';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
+import moderation from '../moderation';
 import tables from '.';
 import { TABLE_LIMITS } from './service';
 
@@ -45,7 +46,7 @@ const solo = defineGame({ name: 'Solo', setup: () => ({}), moves: {} });
 
 let a: Awaited<ReturnType<typeof arena>>;
 beforeEach(async () => {
-  a = await arena({ race, duel, solo }, ['ann', 'bob', 'cy'], [tables]);
+  a = await arena({ race, duel, solo }, ['ann', 'bob', 'cy'], [tables, moderation]);
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -275,5 +276,82 @@ it('closes every table of a deleted game', async () => {
   for (const w of watchers) expect(await w.closed).toBe(GAME_GONE);
   expect(a.app.services.get(MATCHES).get(on.match!.id)!.status).toBe('closed');
   expect(a.app.store.all('SELECT id FROM tables')).toEqual([{ id: kept.id }]);
+  expect((await a.as('ann')('/tables')).body).toEqual([]);
+});
+
+const hide = (who: string, hidden = true) =>
+  a.as('mod')('/moderation/act', { target: { kind: 'player', player: a.ids[who] }, hidden });
+const block = (who: string, other: string, blocked = true) =>
+  a.as(who)(`/blocks/${a.ids[other]}`, { blocked });
+const peek = (who: string, t: Table) => a.as(who)(`/tables/${t.id}`);
+
+it('takes hidden players off every table', async () => {
+  const on = await started();
+  const idle = await open('bob', 'race');
+  await act('cy', idle, 'join');
+  const elsewhere = await open('cy', 'duel');
+  const ann = watch('ann', on.id);
+  const bob = watch('bob', on.id);
+  const peeking = watch('bob', elsewhere.id);
+  for (const w of [ann, bob, peeking]) await w.until(() => true);
+
+  expect((await hide('bob')).status).toBe(200);
+  expect(await bob.closed).toBe(TABLE_BARRED);
+  expect(await peeking.closed).toBe(TABLE_BARRED);
+  expect(await ann.until((x) => x.status === 'over')).toMatchObject({
+    match: null,
+    left: ['Former player'],
+    players: [{ name: 'Ann' }],
+  });
+  expect(a.app.services.get(MATCHES).get(on.match!.id)!.status).toBe('closed');
+  expect(await see('cy', idle)).toMatchObject({ host: a.ids.cy, players: [{ ready: true }] });
+  expect((await peek('bob', idle)).status).toBe(403);
+  expect((await act('bob', idle, 'join')).status).toBe(403);
+  expect((await a.as('bob')('/tables', { game: 'race' })).status).toBe(403);
+  expect((await a.as('bob')('/tables')).body).toEqual([]);
+
+  await hide('bob', false);
+  expect((await act('bob', idle, 'join')).status).toBe(200);
+});
+
+it('keeps blocked players apart in both directions', async () => {
+  const t = await open('ann');
+  const mine = await open('bob', 'duel');
+  const peeking = watch('bob', t.id);
+  await peeking.until(() => true);
+  await block('ann', 'bob');
+  expect(await peeking.closed).toBe(TABLE_BARRED);
+  expect(await peek('bob', t)).toEqual({
+    status: 403,
+    body: { error: "You can't join this table." },
+  });
+  expect((await act('bob', t, 'join')).status).toBe(403);
+  expect((await peek('ann', mine)).body.error).toContain('You blocked');
+  expect((await act('ann', mine, 'join')).status).toBe(403);
+
+  // A third player's table keeps them apart too.
+  const third = await open('cy');
+  await act('bob', third, 'join');
+  expect((await act('ann', third, 'join')).status).toBe(403);
+
+  await block('ann', 'bob', false);
+  expect((await act('bob', t, 'join')).status).toBe(200);
+});
+
+it('ends a shared match without a result when one player blocks another', async () => {
+  const on = await started();
+  const ann = watch('ann', on.id);
+  const bob = watch('bob', on.id);
+  for (const w of [ann, bob]) await w.until(() => true);
+  const target = { kind: 'player', player: a.ids.bob };
+  await a.as('ann')('/reports', { target, reason: 'harassment', block: true });
+  expect(await ann.closed).toBe(TABLE_BARRED);
+  expect(await bob.until((x) => x.status === 'over')).toMatchObject({
+    host: a.ids.bob,
+    match: null,
+    left: ['Ann'],
+  });
+  const matches = a.app.services.get(MATCHES);
+  expect(matches.get(on.match!.id)).toMatchObject({ status: 'closed', result: null });
   expect((await a.as('ann')('/tables')).body).toEqual([]);
 });

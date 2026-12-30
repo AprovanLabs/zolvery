@@ -5,6 +5,7 @@ import {
   GAME_GONE,
   type GameDetail,
   type LiveMatch,
+  TABLE_BARRED,
   TABLE_ELSEWHERE,
   TABLE_GONE,
   type Table,
@@ -20,7 +21,7 @@ import {
   type Settings,
   tableMinimum,
 } from 'zolvery/runtime';
-import { type App, PLAYERS } from '../core/app';
+import { type App, BLOCKS, PLAYERS } from '../core/app';
 import { HttpError, requireCan } from '../core/http';
 import type { LiveSocket } from '../core/socket';
 import { MATCHES, type MatchRecord } from '../matches/service';
@@ -96,6 +97,7 @@ export function createTables(app: App, now = () => Date.now()) {
   const L = TABLE_LIMITS;
   const matches = app.services.get(MATCHES);
   const accounts = app.services.get(PLAYERS);
+  const blocks = app.services.get(BLOCKS);
   const serial = serializer();
   const rooms = new Map<string, Room>();
   let sockets = 0;
@@ -168,6 +170,37 @@ export function createTables(app: App, now = () => Date.now()) {
     });
   }
 
+  /** Why `viewer` may not be at this table, or null when they may. */
+  function barred(t: Row, viewer: string | null): string | null {
+    if (!viewer) return null;
+    // Read again, since a socket outlives the actor it opened with.
+    if (accounts.get(viewer)?.hidden) return 'Online tables are off while your account is hidden.';
+    const other = t.players.find((p) => p.id !== viewer && blocks.apart(viewer, p.id));
+    if (!other) return null;
+    return blocks.blocked(viewer).has(other.id)
+      ? 'You blocked someone at this table. Unblock them from your account to join.'
+      : "You can't join this table.";
+  }
+  const admit = (t: Row, viewer: string | null) => {
+    const why = barred(t, viewer);
+    if (why) throw new HttpError(403, why);
+    return t;
+  };
+
+  /** Takes a player out of a table at once. A match in progress ends without a result. */
+  function evict(id: string, player: string) {
+    const match = store.get<{ match: string | null }>(
+      'SELECT match FROM tables WHERE id = ?',
+      id,
+    )?.match;
+    // Closing a match tells watchers at once, so the seat goes first.
+    drop(id, player);
+    if (match && matches.get(match)?.status === 'open') {
+      store.run('UPDATE table_players SET ready = 0 WHERE tbl = ?', id);
+      matches.close(match);
+    }
+  }
+
   const tablesOf = (player: string) =>
     store
       .all<{ tbl: string }>(
@@ -200,7 +233,7 @@ export function createTables(app: App, now = () => Date.now()) {
 
   async function look(t: Row, game: GameDetail, viewer: string | null, at = ++rev) {
     let match: LiveMatch | null = null;
-    if (t.record?.match) {
+    if (t.record?.match && t.record.status !== 'closed') {
       try {
         match = await matches.view(t.record, viewer);
       } catch (e) {
@@ -256,6 +289,10 @@ export function createTables(app: App, now = () => Date.now()) {
     for (const w of [...r.watchers]) {
       if (!can(w.actor, 'game.view', game)) {
         w.socket.close(TABLE_GONE);
+        continue;
+      }
+      if (barred(t, w.actor.id)) {
+        w.socket.close(TABLE_BARRED);
         continue;
       }
       const who = t.record?.seats.some((s) => s.player && s.player === w.actor.id)
@@ -316,7 +353,8 @@ export function createTables(app: App, now = () => Date.now()) {
       matches.close(made.id);
       throw new HttpError(404, 'This table has closed');
     }
-    if (order.some((p) => !accounts.get(p.id))) {
+    const seated = new Set(get(t.id)!.players.map((p) => p.id));
+    if (order.some((p) => !seated.has(p.id) || !accounts.get(p.id) || accounts.get(p.id)!.hidden)) {
       matches.close(made.id);
       throw new HttpError(409, 'A player left. Try again.');
     }
@@ -440,6 +478,34 @@ export function createTables(app: App, now = () => Date.now()) {
     };
   });
 
+  const idsOf = (player: string) =>
+    store
+      .all<{ tbl: string }>('SELECT tbl FROM table_players WHERE player = ?', player)
+      .map((r) => r.tbl);
+  /** Tells watchers once the surrounding transaction is over. */
+  const later = (ids: Iterable<string>) =>
+    queueMicrotask(() => {
+      for (const id of ids) changed(id);
+    });
+  const watchedBy = (...who: string[]) =>
+    [...rooms].flatMap(([id, r]) =>
+      [...r.watchers].some((w) => w.actor.id && who.includes(w.actor.id)) ? [id] : [],
+    );
+
+  accounts.onHide((id, hidden) => {
+    if (!hidden) return;
+    const ids = idsOf(id);
+    for (const t of ids) evict(t, id);
+    later(new Set([...ids, ...watchedBy(id)]));
+  });
+  // Whoever blocks leaves the tables they share.
+  blocks.onBlock((viewer, player) => {
+    const theirs = new Set(idsOf(player));
+    const ids = idsOf(viewer).filter((id) => theirs.has(id));
+    for (const t of ids) evict(t, viewer);
+    later(new Set([...ids, ...watchedBy(viewer, player)]));
+  });
+
   return {
     async open(actor: Actor, slug: unknown, settings: unknown): Promise<Table> {
       const game = await gameFor(app, actor, slug, 'table.join');
@@ -478,7 +544,7 @@ export function createTables(app: App, now = () => Date.now()) {
 
     async view(actor: Actor, id: string) {
       const game = await gameFor(app, actor, need(id).game);
-      return look(need(id), game, actor.id);
+      return look(admit(need(id), actor.id), game, actor.id);
     },
 
     list(actor: Actor): TableSummary[] {
@@ -503,11 +569,11 @@ export function createTables(app: App, now = () => Date.now()) {
         if (!actor.id) throw new HttpError(401, 'Sign in first');
         const game = await gameFor(app, actor, need(id).game);
         try {
-          await act(need(id), game, actor, action, o);
+          await act(admit(need(id), actor.id), game, actor, action, o);
         } finally {
           changed(id);
         }
-        return action === 'leave' ? null : look(need(id), game, actor.id);
+        return action === 'leave' ? null : look(admit(need(id), actor.id), game, actor.id);
       }),
 
     /** Whether another socket may watch this table. */
@@ -552,9 +618,7 @@ export function createTables(app: App, now = () => Date.now()) {
     },
 
     forget(player: string) {
-      const ids = store
-        .all<{ tbl: string }>('SELECT tbl FROM table_players WHERE player = ?', player)
-        .map((r) => r.tbl);
+      const ids = idsOf(player);
       for (const id of ids) drop(id, player);
       store.run('DELETE FROM tables WHERE host = ?', player);
       return () => {

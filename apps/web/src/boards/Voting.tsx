@@ -3,6 +3,7 @@ import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState 
 import { can, type GameDetail, type VoteEntry, type VoteSheet } from 'zolvery/platform';
 import { counts, type ManifestBoard, matchKinds } from 'zolvery/runtime';
 import { ApiFailure, api, useLoad, useSession } from '../app/api';
+import { Slot } from '../app/registry';
 import { Link } from '../app/router';
 import { Button, Icon, Load, Strip } from '../app/ui';
 import { playPath } from '../play/model';
@@ -260,36 +261,48 @@ function Sheet({
   const card = (e: VoteEntry, i: number, live: boolean) => {
     const label = `entry ${i + 1}`;
     const open = voting && (e.mine !== null || sheet.left > 0);
+    const skips = live && e.mine === null && spare.length > 0;
     return (
       <article className="board-card" key={e.id} data-rated={e.mine !== null || undefined}>
-        {(e.example || moderates || (live && e.mine === null && spare.length > 0)) && (
-          <div className="board-card-top">
-            {e.example && <span className="board-tag">Example</span>}
-            <span className="board-card-tools">
-              {moderates && (
-                <button
-                  type="button"
-                  className="board-link"
-                  aria-label={`Hide ${label}`}
-                  disabled={busy}
-                  onClick={() => hide(e.id, true)}
-                >
-                  Hide
-                </button>
-              )}
-              {live && e.mine === null && spare.length > 0 && (
-                <button
-                  type="button"
-                  className="board-link"
-                  aria-label={`Skip ${label}`}
-                  onClick={() => skip(e.id)}
-                >
-                  Skip
-                </button>
-              )}
-            </span>
-          </div>
-        )}
+        <div className="board-card-top">
+          {e.example && <span className="board-tag">Example</span>}
+          <span className="board-card-tools">
+            {moderates && (
+              <button
+                type="button"
+                className="board-link"
+                aria-label={`Hide ${label}`}
+                disabled={busy}
+                onClick={() => hide(e.id, true)}
+              >
+                Hide
+              </button>
+            )}
+            {skips && (
+              <button
+                type="button"
+                className="board-link"
+                aria-label={`Skip ${label}`}
+                onClick={() => skip(e.id)}
+              >
+                Skip
+              </button>
+            )}
+            <Slot
+              name="board.entry"
+              props={{
+                game,
+                board,
+                entry: e,
+                label,
+                changed: () => {
+                  reload();
+                  announce(path, self);
+                },
+              }}
+            />
+          </span>
+        </div>
         <Entry entry={e.entry} format={board.format} />
         {open && <Rate rules={rules} mine={e.mine} label={label} cast={(v) => cast(e.id, v)} />}
         {error?.id === e.id && (

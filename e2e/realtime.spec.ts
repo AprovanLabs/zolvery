@@ -55,8 +55,15 @@ test('practices Hop as a guest and pauses when left', async ({ page }) => {
   const game = page.frameLocator('iframe');
   await game.getByRole('button', { name: 'Start running' }).click();
   await expect(game.getByRole('button', { name: 'Jump' })).toBeVisible();
-  await game.locator('body').evaluate(() => dispatchEvent(new Event('blur')));
-  await game.getByRole('button', { name: 'Resume' }).click();
+  const resume = game.getByRole('button', { name: 'Resume' });
+  const start = game.getByRole('button', { name: 'Start running' });
+  // Leaving before the first step only returns to the start.
+  await expect(async () => {
+    if (await start.isVisible()) await start.click();
+    await game.locator('body').evaluate(() => dispatchEvent(new Event('blur')));
+    await expect(resume).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await resume.click();
   await expect(page.getByText(/\d+ points in \d+ m/)).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(game.getByRole('button', { name: 'Start running' })).toBeVisible();

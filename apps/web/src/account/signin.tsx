@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Account } from 'zolvery/platform';
 import { useApi, useSession } from '../app/api';
+import { Slot } from '../app/registry';
 import { navigate } from '../app/router';
 import { Button, ButtonLink, Load, Notice } from '../app/ui';
 import { NameForm, nextPath, query, Shell, SignInFirst } from './parts';
@@ -69,6 +70,7 @@ export function SignIn() {
         {error ??
           'Keep your scores and join leaderboards. New here? You can create an account next.'}
       </Notice>
+      <Slot name="signin.footer" props={{}} />
     </Shell>
   );
 }

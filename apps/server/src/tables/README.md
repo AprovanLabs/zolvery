@@ -21,13 +21,20 @@ Tables hear about both through `MATCHES.onGame`.
 - When a maker resets the leaderboards, an open match keeps going with `reset: true` and doesn't count. Players can finish it, or all ask for a `rematch` to replace it with a ranked one on the new version.
 - When a game or its maker's account is deleted, its tables are removed in the same transaction and watchers' sockets close with `GAME_GONE`.
 
+## Hidden and blocked players
+
+- Hiding a player takes them off every table. Until restored they can't open, join, or watch one.
+- When either of two players blocked the other, neither can join or watch a table where the other sits. If they share one when the block is made, the blocker leaves it.
+- A match in progress then ends without a result, and `Table.match` is null.
+- The server answers 403, and sockets close with `TABLE_BARRED`.
+
 ## API
 
 Types are in `packages/kit/src/platform/tables.ts`.
 
 - `GET /api/tables` lists your active tables. `POST /api/tables` opens one.
 - `GET /api/tables/:id` and `POST /api/tables/:id/<action>` for `join`, `leave`, `settings`, `start`, `rematch`, `forfeit`, and `claim`.
-- WebSocket `/api/live?table=<id>` sends the whole `Table` on connect and after every change. Clients send `ping` and get `pong`. `rev` orders copies. Close codes are `TABLE_GONE`, `GAME_GONE`, and `TABLE_ELSEWHERE`.
+- WebSocket `/api/live?table=<id>` sends the whole `Table` on connect and after every change. Clients send `ping` and get `pong`. `rev` orders copies. Close codes are `TABLE_GONE`, `TABLE_BARRED`, `GAME_GONE`, and `TABLE_ELSEWHERE`.
 
 ## Limits
 
@@ -37,4 +44,4 @@ Types are in `packages/kit/src/platform/tables.ts`.
 
 ## Web
 
-`apps/web/src/table` adds the `online` mode (`/play/:slug?mode=online`), the page `/table/:id`, and a list of your tables on the home page. The mode is a `LobbySource`, which shows its own content in place of a match.
+`apps/web/src/table` adds the `online` mode (`/play/:slug?mode=online`), the page `/table/:id`, and a list of your tables on the home page. The mode is a `LobbySource`, which shows its own content in place of a match. The `table.player` slot adds a control beside each other player.

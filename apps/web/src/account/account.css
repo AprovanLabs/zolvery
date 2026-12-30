@@ -218,3 +218,14 @@
     display: none;
   }
 }
+
+.acct-hidden {
+  margin-bottom: 24px;
+}
+.acct-sections:has(> [data-cover]) > :not([data-cover]) {
+  display: none;
+}
+.acct .section .loading,
+.acct .section .notice {
+  margin: 24px auto;
+}

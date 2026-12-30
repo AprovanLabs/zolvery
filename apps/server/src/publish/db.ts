@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Credit, MakerGame, SourceFiles, VersionInfo } from 'zolvery/platform';
-import type { Manifest } from 'zolvery/runtime';
+import type { Manifest, ManifestBoard } from 'zolvery/runtime';
 import type { Store } from '../core/store';
 
 export const MIGRATIONS = [
@@ -40,6 +40,16 @@ export const MIGRATIONS = [
     PRIMARY KEY (game, number)
   );
   CREATE TABLE maker_retired (slug TEXT PRIMARY KEY);`,
+  `CREATE TABLE maker_boards (
+    game TEXT NOT NULL REFERENCES maker_games (id) ON DELETE CASCADE,
+    board TEXT NOT NULL,
+    def TEXT NOT NULL,
+    PRIMARY KEY (game, board)
+  );
+  INSERT OR REPLACE INTO maker_boards
+    SELECT v.game, json_extract(b.value, '$.id'), b.value
+    FROM maker_versions v JOIN maker_games g ON g.id = v.game, json_each(v.manifest, '$.boards') b
+    ORDER BY v.number = g.live, v.number;`,
 ];
 
 export const newId = () => randomBytes(9).toString('base64url');
@@ -95,10 +105,11 @@ export interface VersionRow {
 }
 
 // A maker's credit follows their current name. First-party credits keep the stored one.
-const GAMES = `SELECT g.id, g.owner, g.name, g.slug, g.live, g.hidden,
-  g.parent, pp.name AS parent_author, g.seq, g.digest, g.updated, v.version AS live_version, v.digest AS live_digest,
+// A hidden maker's games are hidden with them.
+const GAMES = `SELECT g.id, g.owner, g.name, g.slug, g.live, (g.hidden OR o.hidden) AS hidden,
+  g.parent, CASE WHEN pp.hidden THEN 'a former maker' ELSE pp.name END AS parent_author, g.seq, g.digest, g.updated, v.version AS live_version, v.digest AS live_digest,
   v.icon AS live_icon, v.manifest AS live_manifest
-  FROM maker_games g LEFT JOIN maker_versions v ON v.game = g.id AND v.number = g.live
+  FROM maker_games g JOIN players o ON o.id = g.owner LEFT JOIN maker_versions v ON v.game = g.id AND v.number = g.live
   LEFT JOIN maker_games pg ON pg.slug = g.parent_slug
   LEFT JOIN players pp ON pp.id = pg.owner`;
 
@@ -174,10 +185,24 @@ export function makerDb(db: Store) {
         'SELECT MAX(number) AS n FROM maker_versions WHERE game = ?',
         game,
       )?.n ?? 0,
+    /** The definition each board's stored results follow, even after a version drops it. */
+    boards: (game: string): ManifestBoard[] =>
+      db
+        .all<{ def: string }>('SELECT def FROM maker_boards WHERE game = ? ORDER BY board', game)
+        .map((r) => JSON.parse(r.def)),
+    keepBoards(game: string, boards: ManifestBoard[]) {
+      for (const b of boards)
+        db.run(
+          'INSERT OR REPLACE INTO maker_boards VALUES (?, ?, ?)',
+          game,
+          b.id,
+          JSON.stringify(b),
+        );
+    },
     remixes: (slug: string) =>
       db.get<{ n: number }>(
-        `SELECT COUNT(*) AS n FROM maker_games
-         WHERE parent_slug = ? AND live IS NOT NULL AND hidden = 0`,
+        `SELECT COUNT(*) AS n FROM maker_games g JOIN players o ON o.id = g.owner
+         WHERE parent_slug = ? AND live IS NOT NULL AND g.hidden = 0 AND o.hidden = 0`,
         slug,
       )!.n,
   };

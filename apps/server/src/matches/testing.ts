@@ -10,7 +10,12 @@ import type { Catalog } from '../core/catalog';
 import { testServer } from '../core/testing';
 import matches from '.';
 
-export async function arena(games: Record<string, Game>, names: string[], more: Feature[] = []) {
+export async function arena(
+  games: Record<string, Game>,
+  names: string[],
+  more: Feature[] = [],
+  env?: NodeJS.ProcessEnv,
+) {
   const guests = new Map<string, ReturnType<typeof createGuest>>();
   const list = new Map<string, GameDetail>();
   let n = 0;
@@ -43,6 +48,7 @@ export async function arena(games: Record<string, Game>, names: string[], more: 
   const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
   const s = await testServer([auth, matches, boards, ...more], {
     catalog,
+    env,
     executor: { run: (p, [op, input]) => clone(guests.get(p)!(op as any, clone(input))) },
   });
   for (const name of ['maker', 'mod', ...names]) {

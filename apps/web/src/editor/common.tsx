@@ -1,39 +1,11 @@
-import { type ReactNode, useCallback, useState } from 'react';
+import type { ReactNode } from 'react';
 import { can, signInPath } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { usePath } from '../app/router';
 import { ButtonLink, Notice } from '../app/ui';
 
-export function ago(at: number, now = Date.now()) {
-  const min = Math.round((now - at) / 60_000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `${h} h ago`;
-  const d = Math.round(h / 24);
-  if (d < 30) return `${d} d ago`;
-  return new Date(at).toLocaleDateString();
-}
-
-export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
-/** Runs one action at a time and keeps its error. */
-export function useAction() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = useCallback(async (work: () => Promise<unknown>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await work();
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }, []);
-  return { busy, error, run, clear: () => setError(null) };
-}
+export { ago, useAction } from '../app/actions';
+export { plural } from '../boards/format';
 
 export function Problem({ children }: { children: ReactNode }) {
   return children ? (
@@ -70,6 +42,15 @@ export function MakersOnly({
         action={<ButtonLink to={signInPath(path)}>Sign in</ButtonLink>}
       >
         Invited makers build and publish games here.
+      </Notice>,
+    );
+  if (actor.hidden)
+    return frame(
+      <Notice
+        title="Your account is hidden"
+        action={<ButtonLink to="/account">See your account</ButtonLink>}
+      >
+        A moderator hid your account, so making games is off for now.
       </Notice>,
     );
   return frame(

@@ -1,0 +1,140 @@
+// Bundled with the app, so it opens offline too.
+import { defineFeature } from '../app/features';
+import { Link } from '../app/router';
+import { Page } from '../app/ui';
+import '../play/play.css';
+import './privacy.css';
+
+function Privacy() {
+  return (
+    <Page title="Privacy" back={{ to: '/', label: 'Games' }}>
+      <main className="privacy prose">
+        <h2>Privacy at Zolvery</h2>
+        <p className="privacy-date">Updated December 30, 2026</p>
+        <p>
+          Zolvery is a place to play and make small games, run by Aprovan Labs. This page explains
+          what we keep, who sees it, and how to remove it.
+        </p>
+
+        <h3>Playing as a guest</h3>
+        <p>
+          You can play without an account. Guest games run on your device, and we don't keep your
+          moves or scores. Our hosting provider may keep ordinary server logs, such as IP addresses.
+        </p>
+
+        <h3>Your account</h3>
+        <p>
+          Amazon Cognito, a service from Amazon Web Services, handles sign-in. We store your email
+          address, an identifier from that service, your display name, and when you joined. Only you
+          see your email in Zolvery. A cookie keeps you signed in for up to 30 days.
+        </p>
+
+        <h3>What other people see</h3>
+        <ul>
+          <li>
+            Your profile is public. It shows your display name, the month you joined, your recent
+            results, and any games you published.
+          </li>
+          <li>
+            Leaderboards are public. They show your name with your scores, times, and entries.
+          </li>
+          <li>
+            Anyone with the link to an online table can watch it. They see the players' names,
+            whether each player has the table open, and what spectators may see of the game.
+          </li>
+          <li>
+            Entries you submit for voting appear without your name while people vote. Moderators can
+            see who wrote them, and your name appears once an entry is ranked.
+          </li>
+        </ul>
+
+        <h3>Matches</h3>
+        <p>
+          For ranked, daily, and online matches we store your moves or inputs, the state of the
+          match, its result, your votes, and the daily attempts you used. We delete moves, inputs,
+          and match state 90 days after a match ends. Results stay until you delete your account. An
+          online table, with its players and settings, is deleted about a day after it goes quiet.
+        </p>
+
+        <h3>Statistics for makers</h3>
+        <p>
+          Makers see totals for their own games: plays, how many finished, and errors. For practice
+          games your browser sends an anonymous count when you start and finish. If a game breaks,
+          it sends the error message and the game's version. These counts aren't linked to you. To
+          limit abuse, the server holds your IP address briefly in memory and doesn't store it.
+          Ranked and online totals come from the matches we store.
+        </p>
+
+        <h3>Reports and blocking</h3>
+        <p>
+          When you report something, moderators see your name, the reason, and your note. The person
+          you reported doesn't. We delete reports 90 days after a moderator closes them. Only you
+          can see whom you blocked, and we don't notify them. A blocked player may work it out if
+          they try to join an online table you're at.
+        </p>
+
+        <h3>Making games</h3>
+        <p>
+          Drafts are private to you. Once you publish a game, anyone can play it, and other makers
+          can copy and remix the code of its live version. Access tokens for the command line tool
+          are stored in hashed form.
+        </p>
+
+        <h3>AI help</h3>
+        <p>
+          If you use AI help in the editor, we send your request and the code of that game to
+          OpenRouter, which passes them to an AI model provider. We ask for providers that don't
+          collect that data. Your name and email aren't included. We keep the cost and time of each
+          request for about 90 days to enforce a daily budget.
+        </p>
+
+        <h3>On your device</h3>
+        <p>
+          Your browser remembers recently played games and your game settings. It also stores copies
+          of games so you can play offline. Manage those in <Link to="/offline">Offline games</Link>
+          , or clear this site's data in your browser. Zolvery uses no advertising or third-party
+          tracking.
+        </p>
+
+        <h3>Deleting your account</h3>
+        <p>
+          Open <Link to="/account">your account</Link>, sign in if asked, and choose Delete account.
+          This permanently removes your profile, email, matches, results, votes, reports, blocks,
+          and the games you made. A few things remain without your name: results of matches you
+          shared with other players, games others remixed from yours, anonymous statistics and AI
+          costs, and the web addresses of deleted games, which are never reused.
+        </p>
+
+        <h3>Questions</h3>
+        <p>
+          For questions about this page, open an issue on{' '}
+          <a href="https://github.com/AprovanLabs/zolvery/issues" rel="noopener noreferrer">
+            GitHub
+          </a>
+          . Issues are public, so leave out personal details.
+        </p>
+      </main>
+    </Page>
+  );
+}
+
+const Footer = () => (
+  <p className="privacy-foot">
+    <Link to="/privacy">Privacy</Link>
+  </p>
+);
+
+const AccountLink = () => (
+  <Link to="/privacy" className="acct-link">
+    Privacy <span aria-hidden="true">›</span>
+  </Link>
+);
+
+export default defineFeature({
+  routes: [{ path: '/privacy', component: Privacy }],
+  slots: {
+    'home.footer': [{ order: 100, component: Footer }],
+    'signin.footer': [{ component: Footer }],
+    'account.links': [{ order: 100, component: AccountLink }],
+  },
+});

@@ -62,6 +62,7 @@ function Row({ game: g, onGone }: { game: MakerGame; onGone: () => void }) {
           <Slot name="maker.game" props={{ game: g }} />
         </span>
       </Link>
+      <Slot name="maker.actions" props={{ game: g }} />
       {g.slug && (
         <ButtonLink kind="quiet" to={playPath(g.slug)}>
           Play

@@ -192,7 +192,9 @@ export default defineFeature({
 
     // Profiles are public, so their results are too.
     app.route('GET /api/players/:id/matches', async ({ actor, params, url }) => {
-      if (!players.get(params.id)) throw new HttpError(404, "That player doesn't exist");
+      const p = players.get(params.id);
+      if (!p || !can(actor, 'player.view', { ownerId: p.id, hidden: p.hidden }))
+        throw new HttpError(404, "That player doesn't exist");
       const only = (await app.catalog.list())
         .filter((g) => can(actor, 'game.view', g))
         .map((g) => g.slug);

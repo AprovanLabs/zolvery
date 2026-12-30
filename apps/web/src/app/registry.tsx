@@ -17,6 +17,7 @@ export const routes = features
 
 export const nav = ordered(features.flatMap((f) => f.nav ?? []));
 export const sources = features.flatMap((f) => f.sources ?? []);
+export const watchers = features.flatMap((f) => (f.watch ? [f.watch] : []));
 
 const entries = <K extends keyof Slots>(name: K) =>
   ordered(features.flatMap((f) => (f.slots?.[name] ?? []) as SlotEntry<K>[]));

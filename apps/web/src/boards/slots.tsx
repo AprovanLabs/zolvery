@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { type BoardOverview, can, type Progress, type Today } from 'zolvery/platform';
 import { counts, type ManifestBoard, type MatchHost, type MatchKind, ranks } from 'zolvery/runtime';
-import { api, useLoad, useSession } from '../app/api';
+import { api, shared, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
 import { useObservation } from '../app/GameFrame';
 import { Link } from '../app/router';
@@ -212,18 +212,7 @@ export function ContentAction({ game }: GameSlot) {
 }
 
 // Every row on the home page shares one request.
-let shared: { who: string; at: number; value: Promise<Progress> } | undefined;
-function progress(who: string) {
-  if (shared?.who !== who || Date.now() - shared.at > 2000) {
-    shared = { who, at: Date.now(), value: api<Progress>('/today').catch(() => ({})) };
-  }
-  return shared.value;
-}
-
-/** Forgets the shared answer once the player is on a game page. */
-const forget = () => {
-  shared = undefined;
-};
+const { get: progress, forget } = shared<Progress>(() => api<Progress>('/today').catch(() => ({})));
 
 function Status({ slug, who }: { slug: string; who: string }) {
   const loaded = useLoad(who, () => progress(who));

@@ -3,7 +3,7 @@ import type { Json } from 'zolvery/runtime';
 import { HttpError } from '../core/http';
 import type { BoardRef, VoteRanking } from '../core/ranking';
 import type { Store } from '../core/store';
-import { key, standings, WHERE } from './standings';
+import { key, SHOWN, standings, WHERE } from './standings';
 
 export const VOTES_SQL = `
 CREATE TABLE board_entries (
@@ -98,7 +98,7 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
       }
     },
 
-    ballot(r, voter, limit, review) {
+    ballot(r, voter, limit, review, skip) {
       const v = rules(r);
       const who = voter ?? '';
       const own = store.get<{ entry: string; votes: number; hidden: number }>(
@@ -109,17 +109,20 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
       const locked = !!v.entrantsOnly && !own;
       // Each voter sees entries in their own stable order.
       const from = createHash('sha1').update(who).digest().readUInt32BE() % SPAN;
+      const skipped = JSON.stringify([...(skip ?? [])]);
       const pick = (rated: boolean) =>
         store
           .all<any>(
             `SELECT e.id, e.player, e.entry, v.value AS mine FROM board_entries e
              LEFT JOIN board_votes v ON v.entry = e.id AND v.voter = ?
              WHERE e.game = ? AND e.board = ? AND e.period = ? AND e.player != ? AND e.hidden = 0
+               AND e.${SHOWN} AND e.player NOT IN (SELECT value FROM json_each(?))
                AND ${rated ? 'v.value IS NOT NULL' : 'v.value IS NULL AND e.votes < ?'}
              ORDER BY e.player GLOB '${EXAMPLE}*', e.votes >= ?, (e.mix + ?) % ${SPAN}, e.id LIMIT ?`,
             who,
             ...key(r),
             who,
+            skipped,
             ...(rated ? [] : [v.perEntry ?? Number.MAX_SAFE_INTEGER]),
             v.minimum,
             from,
@@ -155,7 +158,7 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
         throw new HttpError(400, `Vote between ${min} and ${max}`);
       store.tx(() => {
         const e = store.get<any>(
-          `SELECT player, votes FROM board_entries WHERE id = ? AND ${WHERE} AND hidden = 0`,
+          `SELECT player, votes FROM board_entries WHERE id = ? AND ${WHERE} AND hidden = 0 AND ${SHOWN}`,
           id,
           ...key(r),
         );

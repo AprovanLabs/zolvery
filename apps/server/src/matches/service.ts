@@ -117,6 +117,13 @@ export interface GameStats {
 
 export type GameChange = 'unranked' | 'dropped';
 
+/** A failure in a game's rules while the server ran it. */
+export interface MatchError {
+  game: string;
+  version: string;
+  message: string;
+}
+
 export interface Matches {
   create(o: NewMatch): Promise<MatchRecord>;
   get(id: string): MatchRecord | null;
@@ -170,6 +177,8 @@ export interface Matches {
   subscribe(id: string, fn: (record: MatchRecord) => void): () => void;
   /** Hears every finished match, after boards are updated. */
   onFinish(fn: (record: MatchRecord) => void): () => void;
+  /** Hears every failure in a game's rules. */
+  onError(fn: (error: MatchError) => void): () => void;
   today(game: Pick<GameDetail, 'slug' | 'manifest'>, player: string | null): Today;
   /** The latest daily match of each game the player started today. */
   playedToday(player: string): Map<string, MatchStatus>;
@@ -179,6 +188,8 @@ export interface Matches {
     o?: { game?: string; only?: string[]; limit?: number; before?: number },
   ): PlayerHistory;
   stats(game: string, since?: number): GameStats;
+  /** The same counts for each day from `day` on. */
+  daily(game: string, day: string): { day: string; started: number; finished: number }[];
   content: Content;
   /**
    * Removes a player's history and attempts. Runs when an account is deleted.
@@ -228,6 +239,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
   const watchers = new Map<string, Set<(r: MatchRecord) => void>>();
   const finishers = new Set<(r: MatchRecord) => void>();
+  const faults = new Set<(e: MatchError) => void>();
   const tell = <T>(fns: Iterable<(r: T) => void> | undefined, r: T) => {
     for (const fn of fns ?? []) {
       try {
@@ -237,6 +249,18 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       }
     }
   };
+
+  const fault = (game: string, version: string, e: unknown) => {
+    if (e instanceof ExecError && (e.kind === 'busy' || e.kind === 'engine')) return;
+    if (e instanceof RulesError || e instanceof ExecError)
+      tell(faults, { game, version, message: e.message });
+  };
+  /** Reports failures of the rules, then rethrows. */
+  const watched = <T>(game: string, version: string, work: Promise<T>): Promise<T> =>
+    work.catch((e) => {
+      fault(game, version, e);
+      throw e;
+    });
 
   const content = createContent(app, rulesFor, now);
 
@@ -298,7 +322,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
   async function entriesFor(
     rules: Rules,
-    r: Pick<MatchRecord, 'ranked' | 'manifest' | 'game'>,
+    r: Pick<MatchRecord, 'ranked' | 'manifest' | 'game' | 'version'>,
     m: Match,
   ) {
     if (!m.result || !r.ranked || !r.manifest.boards.length) return [];
@@ -315,6 +339,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if (e instanceof ExecError && (e.kind === 'busy' || e.kind === 'engine')) throw e;
       // A broken scoring rule shouldn't trap the player in the match.
       console.error(`Scoring failed for ${r.game}: ${(e as Error).message}`);
+      tell(faults, {
+        game: r.game,
+        version: r.version,
+        message: `Scoring: ${(e as Error).message}`,
+      });
       return [];
     }
   }
@@ -504,18 +533,22 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         name: s.name.slice(0, 40) || 'Player',
         bot: s.bot ?? null,
       }));
-      let match = await rules.call('start', {
-        seed: daily ? await deriveSeed(secret, slug, day) : newSeed(),
-        day,
-        seats: list.map(({ name, bot }) => ({ name, bot })),
-        settings: chosen,
-        daily: shared,
-        ...(extra === undefined ? {} : { content: extra }),
-      });
+      let match = await watched(
+        slug,
+        version,
+        rules.call('start', {
+          seed: daily ? await deriveSeed(secret, slug, day) : newSeed(),
+          day,
+          seats: list.map(({ name, bot }) => ({ name, bot })),
+          settings: chosen,
+          daily: shared,
+          ...(extra === undefined ? {} : { content: extra }),
+        }),
+      );
       const played: LoggedMove[] = [];
-      if (mode === 'live') match = await bots(rules, match, played);
+      if (mode === 'live') match = await watched(slug, version, bots(rules, match, played));
       match = { ...match, daily: shared };
-      const entries = await entriesFor(rules, { ranked, manifest, game: slug }, match);
+      const entries = await entriesFor(rules, { ranked, manifest, game: slug, version }, match);
 
       const id = randomUUID();
       const t = now();
@@ -648,7 +681,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if (!r.match) throw new HttpError(410, 'This match is too old to show');
       const i = player === null ? -1 : r.seats.findIndex((s) => s.player === player);
       const me = i < 0 ? null : i;
-      const seen = await observe(await rulesFor(r.version), r.match, me, me === null ? [] : [me]);
+      const seen = await watched(
+        r.game,
+        r.version,
+        observe(await rulesFor(r.version), r.match, me, me === null ? [] : [me]),
+      );
       const name = namer(
         app,
         r.seats.flatMap((s) => (s.player ? [s.player] : [])),
@@ -699,10 +736,14 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         if (before.seq >= L.moves)
           return { ok: false, reason: 'This match is too long', record: r };
         const rules = await rulesFor(r.version);
-        const step = await rules.call('move', { match: before, seat, move });
+        const step = await watched(
+          r.game,
+          r.version,
+          rules.call('move', { match: before, seat, move }),
+        );
         if (!step.ok) return { ok: false, reason: step.reason, record: r };
         const played = [{ seat, move }];
-        const after = await bots(rules, step.match, played);
+        const after = await watched(r.game, r.version, bots(rules, step.match, played));
         const entries = await entriesFor(rules, r, after);
         return { ok: true, record: save(r, before.seq, after, played, entries) };
       }),
@@ -723,9 +764,13 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         if (step !== undefined && step !== before.step)
           throw new HttpError(409, 'This match has moved on');
         const rules = await rulesFor(r.version);
-        const ran = Array.isArray(inputs)
-          ? await rules.call('advance', { match: before, inputs })
-          : await replayTape(rules, before, inputs, between);
+        const ran = await watched(
+          r.game,
+          r.version,
+          Array.isArray(inputs)
+            ? rules.call('advance', { match: before, inputs })
+            : replayTape(rules, before, inputs, between),
+        );
         if (whole && !ran.result) throw new HttpError(422, "This run isn't over");
         const after = { ...ran, seq: before.seq + 1 };
         const entries = await entriesFor(rules, r, after);
@@ -753,6 +798,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     onGame(fn) {
       gameWatchers.add(fn);
       return () => void gameWatchers.delete(fn);
+    },
+    onError(fn) {
+      faults.add(fn);
+      return () => void faults.delete(fn);
     },
     onFinish(fn) {
       finishers.add(fn);
@@ -843,6 +892,14 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         game,
         since,
       )!,
+
+    daily: (game, day) =>
+      store.all(
+        `SELECT day, count(*) AS started, sum(status = 'finished') AS finished
+         FROM matches WHERE game = ? AND day >= ? GROUP BY day`,
+        game,
+        day,
+      ),
 
     content,
 

@@ -18,6 +18,7 @@ import { openStore } from '../apps/server/src/core/store';
 import { spawnWorker } from '../apps/server/src/core/worker';
 import matches from '../apps/server/src/matches';
 import { MATCHES } from '../apps/server/src/matches/service';
+import moderation from '../apps/server/src/moderation';
 import publish from '../apps/server/src/publish';
 import replay from '../apps/server/src/replay';
 import tables from '../apps/server/src/tables';
@@ -156,17 +157,21 @@ export async function boardsServer() {
 
   const built = await builtCatalog(resolve(dist, 'games'), null);
   const config = loadConfig({ ZOLVERY_DEV: '1', DATA_DIR: 'test-results/boards' }, dist);
-  const made = await createApp(config, [routes, auth, matches, boards, tables, publish, replay], {
-    store: openStore(':memory:'),
-    spawn,
-    catalog: {
-      list: async () => [...games.values()],
-      get: async (slug) => games.get(slug) ?? null,
-      rules: async (v) => byVersion.get(v)?.rules ?? built.rules(v),
-      frame: async (v) => byVersion.get(v)?.frame ?? built.frame(v),
-      icon: (v) => built.icon(v),
+  const made = await createApp(
+    config,
+    [routes, auth, matches, boards, tables, publish, replay, moderation],
+    {
+      store: openStore(':memory:'),
+      spawn,
+      catalog: {
+        list: async () => [...games.values()],
+        get: async (slug) => games.get(slug) ?? null,
+        rules: async (v) => byVersion.get(v)?.rules ?? built.rules(v),
+        frame: async (v) => byVersion.get(v)?.frame ?? built.frame(v),
+        icon: (v) => built.icon(v),
+      },
     },
-  });
+  );
   const { app, server, close } = made;
   const network = outage(server);
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));

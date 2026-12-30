@@ -6,9 +6,10 @@ List `matches` or `boards` in `after` and get `MATCHES` from `matches/service.ts
 
 - **Tables:** `create({ game, seats, settings, ranked })` starts a shared match. Use `move`, `observe(record, player)`, `view(record, player)`, `subscribe(id, fn)`, `forfeit`, and `close`. See [tables](../tables/README.md). `MatchRecord.match` holds secrets, so send clients only what `observe` returns.
 - **Replay:** `create` starts real-time games in `replay` mode. Feed inputs to `advance(id, inputs, step)`, or run rules yourself with `rules(version)`. The [replay feature](../replay/README.md) passes a whole `Tape` to `advance`, which applies it at once and logs it.
-- **Profiles and stats:** `history`, `today`, `stats`, `onFinish`, and `BOARDS.standing` or `BOARDS.overview`.
+- **Profiles and stats:** `history`, `today`, `stats`, `daily`, `onFinish`, `onError`, and `BOARDS.standing` or `BOARDS.overview`.
 - **Publishing:** `BOARDS.unknown(manifest)` finds unregistered rankings and `BOARDS.reset(game, board)` starts a board over. Publishing with a reset also calls `unrank(game)`, which keeps open matches off the boards, and deleting a game calls `drop(game)`. `onGame` hears both. Old versions stay in the catalog so open matches can finish.
 - **Content:** `MATCHES.content` reads and writes private daily content for games where `takesContent(manifest)` holds. Games that require it declare `daily: { content: 'authored' }`.
+- **Moderation:** `BOARDS.entry`, `hide`, `onHide`, and `hidePlayer`. Lists and ballots leave out players the viewer blocked. See [moderation](../moderation/README.md).
 - **New rankings:** register a `Ranking` in `app.rankings`.
 
 Deleting an account removes its matches, attempts, results, and votes.
@@ -27,6 +28,6 @@ Types are in `packages/kit/src/platform/matches.ts` and `boards.ts`.
 
 `apps/web/src/boards` offers the `daily` and `ranked` modes, so `/play/:slug?mode=daily` opens one directly. It fills the `game.boards`, `game.banner`, `game.result`, `game.actions`, `home.game`, and `profile.section` slots.
 
-Other features can reuse `Boards` from `Board.tsx` and `liveHost` from `live.ts`. A host made with `liveHost` also gets its placing under the result, and `update` takes pushed copies. The `ranked` mode appears only when `ranks(manifest, 'solo')` holds. Pages are `/boards/:slug` (with optional `?board=<id>&vote=1`) and `/boards/:slug/content`. Boards with `format: 'duration'` read values as milliseconds, and boards with `tiebreak: 'time'` add `time` to each standing.
+Other features can reuse `Boards` from `Board.tsx` and `liveHost` from `live.ts`. A host made with `liveHost` also gets its placing under the result, and `update` takes pushed copies. The `ranked` mode appears only when `ranks(manifest, 'solo')` holds. Pages are `/boards/:slug` (with optional `?board=<id>&vote=1`) and `/boards/:slug/content`. The `board.entry` slot adds a control to each row and ballot entry. Boards with `format: 'duration'` read values as milliseconds, and boards with `tiebreak: 'time'` add `time` to each standing.
 
 Vote boards accept `batch`, `start`, and `entrantsOnly` in `votes`, and `format` and `examples` on the board (ADR 0014). Voting appears under the result and on the leaderboard. Moderators can hide an unranked entry by sending `{ entry }` to `.../hide`.

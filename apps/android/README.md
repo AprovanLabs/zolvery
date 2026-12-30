@@ -51,4 +51,9 @@ The file must be served over HTTPS without redirects or sign-in. Without it the 
 
 ## Before a store listing
 
-The first bundle is uploaded by hand in Play Console. A public listing also needs a privacy policy, an account deletion URL, the Data safety form, and a way to report and block user content.
+The first bundle is uploaded by hand in Play Console. A public listing also needs these:
+
+- **Privacy policy:** `/privacy` on the site. Its only contact is GitHub issues, so add a private contact in `apps/web/src/privacy/index.tsx` first.
+- **Account deletion URL:** `/account`, where players delete their account. The privacy page describes what remains.
+- **Data safety:** the privacy page lists what the server keeps. Backups hold the same data.
+- **User content:** signed-in players can report games, entries, and players and block players. Moderators review reports at `/moderation`.

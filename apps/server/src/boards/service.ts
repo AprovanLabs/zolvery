@@ -6,11 +6,12 @@ import {
   periodKey,
   platformDay,
 } from 'zolvery/runtime';
-import { type App, serviceKey } from '../core/app';
+import { type App, blockedBy, serviceKey } from '../core/app';
 import { HttpError } from '../core/http';
 import {
   type BoardRef,
   type Finished,
+  type Held,
   isVoteRanking,
   type Ranked,
   type Ranking,
@@ -25,6 +26,17 @@ CREATE TABLE board_epochs (
 
 export type Settled = Omit<Finished, 'board' | 'period'> & { manifest: Manifest; day: string };
 
+export interface HideEvent {
+  game: string;
+  board: ManifestBoard;
+  player: string;
+  day: string;
+  period: string;
+  hidden: boolean;
+  by: string | null;
+  example?: true;
+}
+
 export interface Boards {
   /** Applies a finished match to every board of its game. Call inside a transaction. */
   record(result: Settled): void;
@@ -38,9 +50,29 @@ export interface Boards {
   standing(game: string, board: ManifestBoard, player: string, day?: string): Standing | null;
   sheet(game: string, board: ManifestBoard, viewer: string | null, review?: boolean): VoteSheet;
   vote(game: string, board: ManifestBoard, voter: string, entry: string, value: number): void;
-  hide(game: string, board: ManifestBoard, player: string, hidden: boolean, day?: string): void;
+  hide(
+    game: string,
+    board: ManifestBoard,
+    player: string,
+    hidden: boolean,
+    day?: string,
+    by?: string,
+  ): void;
+  /** Runs inside the transaction that hides or restores a result. */
+  onHide(fn: (e: HideEvent) => void): void;
+  /**
+   * One stored result, named by its player or by a ballot entry's id.
+   * `period` identifies the board's period across resets.
+   */
+  entry(
+    game: string,
+    board: ManifestBoard,
+    o: { player?: string; entry?: string; day?: string },
+  ): (Held & { period: string }) | null;
+  /** Takes all of a player's results off every board, or puts them back. */
+  hidePlayer(player: string, hidden: boolean): void;
   /** Hides or restores one entry of a vote board by its id. */
-  hideEntry(game: string, board: ManifestBoard, entry: string, hidden: boolean): void;
+  hideEntry(game: string, board: ManifestBoard, entry: string, hidden: boolean, by?: string): void;
   /** Starts a board over. Earlier results are kept but no longer shown. */
   reset(game: string, board: string): void;
   /** Removes a player's results and votes everywhere. */
@@ -55,6 +87,7 @@ const SHEET = 30;
 
 export function createBoards(app: App, now = () => Date.now()): Boards {
   const { store, rankings } = app;
+  const hiders: ((e: HideEvent) => void)[] = [];
 
   const ranking = (b: ManifestBoard): Ranking | undefined => rankings.get(b.ranking);
   const ref = (game: string, board: ManifestBoard, day = platformDay(now())): BoardRef | null => {
@@ -116,14 +149,29 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
 
     list(game, board, { day, limit = 10, viewer } = {}) {
       const r = ref(game, board, day);
-      const rows = r
+      const skip = blockedBy(app, viewer);
+      let rows = r
         ? (ranking(board)?.list({ ...r, limit, around: viewer ?? undefined }) ?? [])
         : [];
+      const shown = rows;
+      if (r && skip.size && rows.some((x) => skip.has(x.player))) {
+        // Ask for more, so blocked players don't leave the list short.
+        const more = ranking(board)!.list({
+          ...r,
+          limit: limit + skip.size,
+          around: viewer ?? undefined,
+        });
+        const kept = more.filter((x) => !skip.has(x.player));
+        const top = kept.slice(0, limit);
+        const rest = kept.slice(limit);
+        const at = rest.findIndex((x) => x.player === viewer);
+        rows = at < 0 ? top : [...top, ...rest.slice(Math.max(0, at - 2), Math.max(0, at - 2) + 5)];
+      }
       return {
         board,
         period: periodKey(board.period, day ?? platformDay(now())),
         endsAt: r ? ends(board, day) : null,
-        total: total(r, rows),
+        total: total(r, shown),
         rows: named(rows),
         me: place(r, viewer),
       };
@@ -141,22 +189,61 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       const v = ballot(board);
       const r = ref(game, board);
       if (!r) return { board, endsAt: null, open: false, left: 0, own: null, entries: [] };
-      return { board, endsAt: ends(board), open: true, ...v.ballot(r, viewer, SHEET, review) };
+      return {
+        board,
+        endsAt: ends(board),
+        open: true,
+        ...v.ballot(r, viewer, SHEET, review, blockedBy(app, viewer)),
+      };
     },
 
     vote: (game, board, voter, entry, value) =>
       ballot(board).vote(need(game, board), voter, entry, value),
 
-    hide(game, board, player, hidden, day) {
-      if (!ranking(board)?.hide?.(need(game, board, day), player, hidden))
-        throw new HttpError(404, 'No such entry');
+    hide(game, board, player, hidden, day = platformDay(now()), by) {
+      store.tx(() => {
+        const r = need(game, board, day);
+        const rk = ranking(board);
+        if (!rk?.hide?.(r, player, hidden)) throw new HttpError(404, 'No such entry');
+        if (!hiders.length) return;
+        const example = rk.find?.(r, player)?.example;
+        for (const fn of hiders)
+          fn({
+            game,
+            board,
+            player,
+            day,
+            period: r.period,
+            hidden,
+            by: by ?? null,
+            ...(example ? { example } : {}),
+          });
+      });
+    },
+    onHide: (fn) => void hiders.push(fn),
+
+    entry(game, board, { player, entry, day }) {
+      const r = ref(game, board, day);
+      const rk = ranking(board);
+      if (!r || !rk?.find) return null;
+      const who = entry !== undefined ? (isVoteRanking(rk) ? rk.owner?.(r, entry) : null) : player;
+      const held = who ? rk.find(r, who) : null;
+      return held && { ...held, period: r.period };
     },
 
-    hideEntry(game, board, entry, hidden) {
-      const v = ballot(board);
-      const r = need(game, board);
-      const player = v.owner?.(r, entry);
-      if (!player || !v.hide?.(r, player, hidden)) throw new HttpError(404, 'No such entry');
+    hidePlayer(player, hidden) {
+      store.run(
+        hidden
+          ? 'INSERT OR IGNORE INTO board_hidden VALUES (?)'
+          : 'DELETE FROM board_hidden WHERE player = ?',
+        player,
+      );
+    },
+
+    hideEntry(game, board, entry, hidden, by) {
+      const player = ballot(board).owner?.(need(game, board), entry);
+      if (!player) throw new HttpError(404, 'No such entry');
+      this.hide(game, board, player, hidden, undefined, by);
     },
 
     reset(game, board) {
@@ -170,6 +257,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     forget(player) {
       store.tx(() => {
         for (const r of rankings.values()) r.forget?.(player);
+        store.run('DELETE FROM board_hidden WHERE player = ?', player);
       });
     },
 

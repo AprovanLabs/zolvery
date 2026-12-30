@@ -56,6 +56,7 @@ export const MIGRATIONS = [
      used INTEGER
    );
    CREATE INDEX api_tokens_player ON api_tokens(player);`,
+  `ALTER TABLE players ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 const DAY = 86_400_000;
@@ -75,6 +76,7 @@ export interface PlayerRow {
   maker: number;
   moderator: number;
   created: number;
+  hidden: number;
 }
 
 export const toActor = (p: PlayerRow): Actor => ({
@@ -82,12 +84,14 @@ export const toActor = (p: PlayerRow): Actor => ({
   name: p.name,
   maker: !!p.maker,
   moderator: !!p.moderator,
+  ...(p.hidden ? { hidden: true as const } : {}),
 });
 const toProfile = (p: PlayerRow): Profile => ({
   id: p.id,
   name: p.name,
   maker: !!p.maker,
   joined: p.created,
+  ...(p.hidden ? { hidden: true as const } : {}),
 });
 export const toAccount = (p: PlayerRow): Account => ({
   ...toProfile(p),
@@ -100,6 +104,7 @@ const gone = () => new HttpError(404, 'This invite has expired or was already us
 
 export function createPlayers(db: Store, moderatorEmail?: string) {
   const hooks: Parameters<Players['onDelete']>[0][] = [];
+  const hiders: Parameters<Players['onHide']>[0][] = [];
   const first = moderatorEmail?.trim().toLowerCase();
 
   const row = (id: string) => db.get<PlayerRow>('SELECT * FROM players WHERE id = ?', id);
@@ -149,12 +154,22 @@ export function createPlayers(db: Store, moderatorEmail?: string) {
     names(ids) {
       if (!ids.length) return new Map();
       const rows = db.all<{ id: string; name: string }>(
-        'SELECT id, name FROM players WHERE id IN (SELECT value FROM json_each(?))',
+        'SELECT id, name FROM players WHERE hidden = 0 AND id IN (SELECT value FROM json_each(?))',
         JSON.stringify(ids),
       );
       return new Map(rows.map((p) => [p.id, p.name]));
     },
     onDelete: (hook) => void hooks.push(hook),
+    setHidden: (id, hidden) =>
+      db.tx(() => {
+        const p = row(id);
+        if (!p) return false;
+        if (!!p.hidden === hidden) return true;
+        db.run('UPDATE players SET hidden = ? WHERE id = ?', hidden ? 1 : 0, id);
+        for (const hook of hiders) hook(id, hidden);
+        return true;
+      }),
+    onHide: (hook) => void hiders.push(hook),
   };
 
   return {

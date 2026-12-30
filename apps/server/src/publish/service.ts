@@ -1,6 +1,6 @@
 // What the publish feature offers to other features.
 import type { ExtraCheck } from 'zolvery/maker';
-import type { CheckReport, Draft, MakerGame, SourceFiles } from 'zolvery/platform';
+import type { BoardRestart, CheckReport, Draft, MakerGame, SourceFiles } from 'zolvery/platform';
 import type { Manifest } from 'zolvery/runtime';
 import { serviceKey } from '../core/app';
 
@@ -15,6 +15,8 @@ export interface Published {
   previous: { version: string; manifest: Manifest } | null;
   /** The maker asked for leaderboards to start fresh. */
   reset: boolean;
+  /** Single boards that started fresh because their scoring changed. */
+  restarted: BoardRestart[];
 }
 
 /**
@@ -34,6 +36,10 @@ export interface Publishing {
   onPublish(listener: (p: Published) => void): void;
   /** Hides or restores a maker's game. False when there is no such game. */
   setHidden(slug: string, hidden: boolean): boolean;
+  /** The game and release number behind a catalog version. */
+  release(version: string): { slug: string; number: number } | null;
+  /** Runs inside the transaction that deletes a published game. */
+  onRetire(listener: (slug: string) => void): void;
 }
 
 export const PUBLISHING = serviceKey<Publishing>('publishing');

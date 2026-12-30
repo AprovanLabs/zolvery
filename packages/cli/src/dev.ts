@@ -40,15 +40,16 @@ export interface Tools {
   executor(): Promise<Executor>;
 }
 
-export const checkLocally = async (tools: Tools, files: SourceFiles) => {
+export const buildLocally = async (tools: Tools, files: SourceFiles) => {
   const executor = await tools.executor();
-  const { report } = await checkGame(decodeSource(files), await tools.kit(), executor, {
+  return checkGame(decodeSource(files), await tools.kit(), executor, {
     testExecutor: { run: (p, a) => executor.run(p, a, { ticks: TEST_TICKS }) },
     frameBytes: BUDGET.compile.frameBytes,
     extra: [localCrossCheck(executor)],
   });
-  return report;
 };
+export const checkLocally = async (tools: Tools, files: SourceFiles) =>
+  (await buildLocally(tools, files)).report;
 
 /** The sample run a server compares with its own replay of a real-time game. */
 export async function traceLocally(tools: Tools, files: SourceFiles): Promise<TraceUpload | null> {

@@ -1,3 +1,4 @@
+// Shared steps for browser tests that need players, makers, and their games.
 import { type APIRequestContext, expect, type Page, request } from '@playwright/test';
 
 export const unique = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
@@ -15,10 +16,96 @@ export async function signIn(api: APIRequestContext, code: string) {
 export async function maker(page: Page, baseURL: string) {
   const code = unique('mk');
   await signIn(page.request, code);
-  const mod = await request.newContext({ baseURL });
-  await signIn(mod, 'e2e-mod');
+  const mod = await moderator(baseURL);
   const { token } = await (await mod.post('/api/invites', { data: { note: code } })).json();
   await mod.dispose();
   expect((await page.request.post('/api/invites/accept', { data: { token } })).ok()).toBe(true);
   return code;
+}
+
+export const source = (
+  name: string,
+  label = 'Tap',
+) => `import { Board, Button, defineGame, type ViewProps } from 'zolvery';
+
+export const game = defineGame({
+  name: '${name}',
+  setup: () => ({ count: 0 }),
+  moves: {
+    tap(s) {
+      s.count++;
+      console.log('tapped', s.count);
+    },
+  },
+  end: (s) => (s.count >= 3 ? { winners: [0] } : null),
+});
+
+export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
+  return (
+    <Board>
+      <p>Taps: {state.count}</p>
+      <Button primary disabled={!myTurn} onClick={() => move('tap')}>
+        ${label}
+      </Button>
+    </Board>
+  );
+}
+`;
+
+export async function draft(page: Page, files: Record<string, string>) {
+  const r = await page.request.post('/api/maker/games', { data: { files } });
+  return (await r.json()) as { id: string; seq: number };
+}
+
+/** Replaces the open file the way pasting would. */
+export async function write(page: Page, text: string) {
+  const code = page.locator('.cm-content');
+  await code.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText(text);
+}
+
+export const fits = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+/** A context signed in as the moderator. */
+export async function moderator(baseURL: string) {
+  const mod = await request.newContext({ baseURL });
+  await signIn(mod, 'e2e-mod');
+  return mod;
+}
+
+export const idOf = async (api: APIRequestContext): Promise<string> =>
+  (await (await api.get('/api/session')).json()).actor.id;
+
+/** Publishes a new game and returns its draft id and slug. */
+export async function publish(page: Page, files: Record<string, string>) {
+  const d = await draft(page, files);
+  const r = await (
+    await page.request.post(`/api/maker/games/${d.id}/publish`, { data: { seq: d.seq } })
+  ).json();
+  expect(r.ok, JSON.stringify(r.report ?? r)).toBe(true);
+  return { id: d.id, slug: r.slug as string };
+}
+
+/** Finishes a ranked match of `source()`. */
+export async function finish(api: APIRequestContext, game: string) {
+  const m = await (await api.post('/api/matches', { data: { game, fresh: true } })).json();
+  for (let seq = 0; seq < 3; seq++)
+    expect(
+      (await api.post(`/api/matches/${m.id}/moves`, { data: { move: ['tap'], seq } })).ok(),
+    ).toBe(true);
+}
+
+export async function cleanUp(page: Page) {
+  const r = await page.request.get('/api/maker/games');
+  if (!r.ok()) return;
+  for (const g of await r.json())
+    await page.request.post(`/api/maker/games/${g.id}/delete`, { data: {} });
+}
+
+/** Opens the game page's side panel when it is closed. */
+export async function openPanel(page: Page) {
+  const b = page.locator('[aria-controls="game-panel"]');
+  if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click();
 }

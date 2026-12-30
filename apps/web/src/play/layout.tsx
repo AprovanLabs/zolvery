@@ -28,7 +28,7 @@ export function DayLeft() {
   return <>{timeLeft(left)}</>;
 }
 
-export function About({ game }: { game: GameDetail }) {
+export function About({ game, children }: { game: GameDetail; children?: ReactNode }) {
   const { manifest: m } = game;
   return (
     <Section title="About">
@@ -49,6 +49,7 @@ export function About({ game }: { game: GameDetail }) {
         </Detail>
       )}
       {game.hidden && <Detail label="Visibility">Hidden</Detail>}
+      {children}
     </Section>
   );
 }

@@ -1,7 +1,7 @@
 // What the editor adds to other features' pages.
 import { useState } from 'react';
 import { type Credit, can, type Draft, type GameDetail, type RemixInfo } from 'zolvery/platform';
-import { api, useLoad, useSession } from '../app/api';
+import { api, shared, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
 import { Link, navigate } from '../app/router';
 import { BarButton, Button, Detail, Dialog, Section } from '../app/ui';
@@ -10,16 +10,12 @@ import { playPath } from '../play/model';
 const pathOf = (g: GameDetail) => `/remix/${encodeURIComponent(g.slug)}`;
 
 // The top bar and the panel ask for the same thing at once.
-let shared: { key: string; at: number; info: Promise<RemixInfo> } | null = null;
+const remixes = shared((key) => api<RemixInfo>(key.split(' ')[0]));
 
 function useRemix(game: GameDetail): RemixInfo | null {
   const { actor } = useSession();
-  const key = `${game.version}:${actor.id}`;
-  const info = useLoad(key, () => {
-    if (shared?.key !== key || Date.now() - shared.at > 2000)
-      shared = { key, at: Date.now(), info: api<RemixInfo>(pathOf(game)) };
-    return shared.info;
-  });
+  const key = `${pathOf(game)} ${game.version}:${actor.id}`;
+  const info = useLoad(key, () => remixes.get(key));
   return info.status === 'ready' ? info.data : null;
 }
 

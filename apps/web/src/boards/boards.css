@@ -242,6 +242,7 @@
 }
 .board-card-tools {
   display: flex;
+  align-items: center;
   gap: 14px;
   margin-left: auto;
 }
@@ -571,4 +572,7 @@
 a.board-name:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.board-card-top:not(:has(> :not(.board-card-tools), .board-card-tools > *)) {
+  display: none;
 }

@@ -1,0 +1,36 @@
+# Moderation
+
+Signed-in players report games, leaderboard entries, and other players. Moderators review reports at `/moderation` and hide or restore what they concern.
+
+## Reports and hiding
+
+- Reports about the same target form one case. A player has one open report per target and sends at most 20 a day. Closed reports are deleted after 90 days.
+- Hiding closes the open reports. Moderators can also hide something nobody reported. Entries hidden from a leaderboard appear in the same list.
+- A hidden player loses their public profile, results, and games, leaves every online table, and can't play ranked or online, vote, report, rename themselves, or make games. `can()` enforces this through `actor.hidden`.
+- Example entries from a game can be reported and hidden like any other. They have no player.
+- First-party games and moderators can't be hidden.
+
+## Blocking
+
+Blocking removes a player's results, ballot entries, and games from what the blocker sees, and keeps the two apart at [online tables](../tables/README.md). A player can block up to 500 others. Authors of anonymous ballot entries can't be blocked from the ballot, because the block list would name them.
+
+## Use it from another feature
+
+- `PLAYERS.onHide(fn)` runs inside the transaction that hides or restores a player. `PLAYERS.names` leaves hidden players out.
+- `blockedBy(app, viewer)` from `core/app.ts` returns the players a viewer blocked. Use it wherever one player's content reaches another.
+- `BLOCKS.apart(a, b)` and `BLOCKS.onBlock(fn)` suit shared spaces. List `moderation` in `after` to subscribe.
+- A custom ranking supports moderation with `find`, `hide`, and for votes `owner` and the `skip` argument of `ballot`. Only the built-in rankings drop a hidden player's results.
+
+## API
+
+Types are in `packages/kit/src/platform/moderation.ts`.
+
+- `POST /api/reports`
+- `GET /api/blocks`, `POST /api/blocks/:player`
+- `GET /api/moderation`, `POST /api/moderation/:key`, `POST /api/moderation/act`
+
+## Web
+
+`apps/web/src/moderation` fills `game.about`, `board.entry`, `table.player`, `profile.actions`, `profile.section`, `account.links`, and `account.section`. Its dialog lives in `app.overlay`, so it survives the row it was opened from. Features add settings to the moderation page through `moderation.section`.
+
+The privacy page is `apps/web/src/privacy`. Update it when a feature keeps or shares new data.

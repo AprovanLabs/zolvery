@@ -179,6 +179,23 @@ it('pushes, publishes, and pulls', async () => {
     expect(await cli('push g --publish --reset --yes')).toBe(0);
     expect(log).toContain('leaderboards started fresh');
 
+    const plain = await readFile(file('game.tsx'), 'utf8');
+    const ranked = (order: string) =>
+      writeFile(
+        file('game.tsx'),
+        plain.replace(
+          'setup:',
+          `boards: { b: { title: 'Best', order: '${order}', score: () => 1 } }, setup:`,
+        ),
+      );
+    await ranked('desc');
+    expect(await cli('push g --publish --yes')).toBe(0);
+    await ranked('asc');
+    expect(await cli('push g --publish')).toBe(0);
+    expect(log).toContain('Best starts fresh because its order changed.');
+    expect(await cli('push g --publish --yes')).toBe(0);
+    expect(log).toContain('Best started fresh because its order changed.');
+
     // An edit made elsewhere is protected.
     const path = `/api/maker/games/${g.id}`;
     const d = (await s.call(path, undefined, me.headers)).body;

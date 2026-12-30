@@ -15,20 +15,24 @@ import {
 import {
   type Action,
   type Actor,
+  type BoardRestart,
   type CheckReport,
   type CreateGame,
   type Credit,
   can,
   type Draft,
   guessName,
+  type MadeLive,
   type PreviewResult,
   type PublishRequest,
   type PublishResult,
   type RemixInfo,
+  restartedBoards,
   type SaveDraft,
   type Saved,
   type SourceFiles,
   sourceProblem,
+  type VersionInfo,
   type VersionSource,
 } from 'zolvery/platform';
 import type { Executor, Manifest } from 'zolvery/runtime';
@@ -126,6 +130,7 @@ export default defineFeature({
 
     const extra: ExtraCheck[] = [];
     const listeners: ((p: Published) => void)[] = [];
+    const retirers: ((slug: string) => void)[] = [];
     const testExecutor: Executor = {
       run: (p, a) => app.rules.run(p, a, { ticks: TEST_TICKS }),
     };
@@ -135,7 +140,8 @@ export default defineFeature({
     const check = (owner: string, files: () => GameSource): Promise<Checked> =>
       checking.run(owner, () =>
         compiler
-          .run(owner, (kit, compiled) =>
+          // `checking` bounds these, so a check may wait beside the same maker's preview.
+          .run('checks', (kit, compiled) =>
             checkGame(files(), kit, app.rules, {
               testExecutor,
               compiled,
@@ -157,6 +163,7 @@ export default defineFeature({
       ...toMakerGame(g),
       seq: g.seq,
       files: JSON.parse(db.files(g.id)),
+      ...(g.live ? { boards: db.boards(g.id) } : {}),
     });
 
     const create = (actor: Actor, files: SourceFiles, name?: string, parent?: Credit) => {
@@ -197,22 +204,33 @@ export default defineFeature({
       matches.unrank(g.slug!);
     };
 
-    const goLive = (g: GameRow, v: VersionRow, reset: boolean) => {
+    const goLive = (g: GameRow, v: VersionRow, reset: boolean): BoardRestart[] => {
       const before = g.live ? db.version(g.id, g.live)! : null;
+      const manifest: Manifest = JSON.parse(v.manifest);
       store.run('UPDATE maker_games SET live = ? WHERE id = ?', v.number, g.id);
+      const restarted = reset ? [] : restartedBoards(db.boards(g.id), manifest.boards);
       if (reset) resetBoards(g);
+      if (restarted.length) {
+        for (const b of restarted) boards.reset(g.slug!, b.id);
+        // Open matches would score under the old definition.
+        matches.unrank(g.slug!);
+      }
+      db.keepBoards(g.id, manifest.boards);
       const event: Published = {
         game: g.id,
         slug: g.slug!,
         ownerId: g.owner,
         number: v.number,
         version: v.version,
-        manifest: JSON.parse(v.manifest),
+        manifest,
         previous: before && { version: before.version, manifest: JSON.parse(before.manifest) },
         reset,
+        restarted,
       };
       for (const l of listeners) l(event);
+      return restarted;
     };
+    const noted = (restarted: BoardRestart[]) => (restarted.length ? { restarted } : {});
 
     // Writing blobs and removing unused ones never overlap.
     let blobsTurn: Promise<unknown> = Promise.resolve();
@@ -236,7 +254,10 @@ export default defineFeature({
         `SELECT slug FROM maker_games WHERE ${where} = ? AND slug IS NOT NULL`,
         key,
       );
-      for (const { slug } of gone) matches.drop(slug);
+      for (const { slug } of gone) {
+        matches.drop(slug);
+        for (const r of retirers) r(slug);
+      }
       store.run(
         `UPDATE maker_games SET parent_slug = NULL,
          parent = json_set(parent, '$.slug', '', '$.name', 'a removed game', '$.author', 'a former maker')
@@ -275,6 +296,12 @@ export default defineFeature({
       setHidden: (slug, hidden) =>
         store.run('UPDATE maker_games SET hidden = ? WHERE slug = ?', hidden ? 1 : 0, slug)
           .changes > 0,
+      release(version) {
+        const v = db.byVersion(version);
+        const slug = v && db.game(v.game)?.slug;
+        return slug ? { slug, number: v.number } : null;
+      },
+      onRetire: (l) => void retirers.push(l),
     });
 
     // Routes are open to sessions and to API tokens, whose scope `can()` enforces.
@@ -419,7 +446,8 @@ export default defineFeature({
           return store.tx((): PublishResult => {
             const now = owned(ctx, 'game.publish');
             // The checks took a while, and the maker may have lost the role since.
-            if (!people.get(now.owner)?.maker)
+            const owner = people.get(now.owner);
+            if (!owner || !can(owner, 'game.publish', { ownerId: now.owner }))
               throw new HttpError(403, 'You are not allowed to do that');
             fresh(now, body.seq);
             if (now.live_digest === now.digest && !reset)
@@ -456,8 +484,14 @@ export default defineFeature({
               game.manifest.name,
               g.id,
             );
-            goLive({ ...now, slug }, row, reset);
-            return { ok: true, slug, version: toVersion(row, number), report };
+            const restarted = goLive({ ...now, slug }, row, reset);
+            return {
+              ok: true,
+              slug,
+              version: toVersion(row, number),
+              report,
+              ...noted(restarted),
+            };
           });
         } catch (e) {
           sweep([src, rules, frame, ...(icon ? [icon] : [])]);
@@ -468,7 +502,11 @@ export default defineFeature({
 
     route('GET /api/maker/games/:id/versions', (ctx) => {
       const g = owned(ctx);
-      return db.versions(g.id).map((v) => toVersion(v, g.live));
+      const held = db.boards(g.id);
+      return db.versions(g.id).map((v): VersionInfo => {
+        const restarts = restartedBoards(held, (JSON.parse(v.manifest) as Manifest).boards);
+        return { ...toVersion(v, g.live), ...(restarts.length ? { restarts } : {}) };
+      });
     });
     const sourceOf = async (v: VersionRow): Promise<SourceFiles> => {
       const data = await blobs.get(v.source);
@@ -481,11 +519,11 @@ export default defineFeature({
       return { ...toVersion(v, g.live), files: await sourceOf(v) };
     });
     route('POST /api/maker/games/:id/versions/:number/live', (ctx) =>
-      store.tx(() => {
+      store.tx((): MadeLive => {
         const g = owned(ctx, 'game.publish');
         const v = versionOf(ctx, g);
-        if (v.number !== g.live) goLive(g, v, false);
-        return toVersion(v, v.number);
+        const restarted = v.number !== g.live ? goLive(g, v, false) : [];
+        return { ...toVersion(v, v.number), ...noted(restarted) };
       }),
     );
 

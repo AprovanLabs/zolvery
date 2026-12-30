@@ -6,7 +6,7 @@ import { ONLINE_ONLY } from '../../pwa/shared';
 import { ApiFailure, apiOrStored, unreachable, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Mode } from '../app/features';
 import { fetchRules } from '../app/local';
-import { filled, Slot, sources } from '../app/registry';
+import { filled, Slot, sources, watchers } from '../app/registry';
 import type { Params } from '../app/router';
 import { type HostSource, type LobbySource, type Opened, Unavailable } from '../app/sources';
 import { BarButton, Button, ButtonLink, Load, Notice, Page, Section, Strip, Tabs } from '../app/ui';
@@ -81,13 +81,24 @@ function useTable(
   const [opened, setOpened] = useState<Opened | null>(null);
   const [closed, setClosed] = useState<Unavailable | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const watching = useRef<(from: 'rules' | 'view', error: Error) => void>(() => {});
   // Kept while the next match loads, so controls don't flicker.
   const [fixed, setFixed] = useState<{ id: string; daily: boolean } | null>(null);
 
   useEffect(() => {
     let made: MatchHost | undefined;
     let live = true;
-    const fail = (e: Error) => live && setFailed(explain(e));
+    const seen = source && !offline ? watchers.flatMap((w) => w(game, source.id) ?? []) : [];
+    const offs: (() => void)[] = [];
+    const report = (from: 'rules' | 'view', error: Error) => {
+      for (const w of seen) w.fail?.(from, error, made ?? null);
+    };
+    watching.current = report;
+    const fail = (e: Error) => {
+      if (!live) return;
+      if (!(e instanceof ApiFailure)) report('rules', e);
+      setFailed(explain(e));
+    };
     setFailed(null);
     setClosed(null);
     setOpened(null);
@@ -96,6 +107,10 @@ function useTable(
       (o) => {
         if (!live) return o.host.close();
         made = o.host;
+        for (const w of seen) {
+          const off = w.open?.(o.host);
+          if (off) offs.push(off);
+        }
         setOpened(o);
         setFixed({ id: source.id, daily: o.host.get().daily === true });
       },
@@ -108,6 +123,7 @@ function useTable(
     );
     return () => {
       live = false;
+      for (const off of offs) off();
       made?.close();
     };
   }, [game, source, setup, turn, actor.id]);
@@ -146,7 +162,10 @@ function useTable(
       setSaved(next);
       setTurn((t) => ({ n: t.n + 1, fresh: true }));
     },
-    fail: () => setFailed(BROKEN),
+    fail: (reason: string) => {
+      watching.current('view', new Error(reason));
+      setFailed(BROKEN);
+    },
   };
 }
 
@@ -274,7 +293,9 @@ function Table({
               </div>
             </Section>
           )}
-          <About game={game} />
+          <About game={game}>
+            <Slot name="game.about" props={slot} off={offline} />
+          </About>
         </>
       }
     >

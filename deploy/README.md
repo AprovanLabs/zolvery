@@ -47,19 +47,24 @@ Compose never pulls the image and publishes no port. The proxy joins the same ne
 
 Every variable in this file reaches the server.
 
-| Variable              | Default                | Meaning                                                                                                                                     |
-| --------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ORIGIN`              | required               | Public origin, such as `https://next.zolvery.com`. The server derives links, secure cookies, and its cross-site check from it.              |
-| `COGNITO_POOL_ID`     | unset                  | Players' Cognito user pool, such as `us-east-2_AbC123`.                                                                                     |
-| `COGNITO_CLIENT_ID`   | unset                  | That pool's app client, which has no secret.                                                                                                |
-| `COGNITO_DOMAIN`      | unset                  | The pool's login domain, such as `https://name.auth.us-east-2.amazoncognito.com`.                                                           |
-| `ZOLVERY_MODERATOR`   | unset                  | Verified email of the account that becomes the first moderator.                                                                             |
-| `ANDROID_CERT_SHA256` | unset                  | Comma-separated SHA-256 certificate fingerprints published at `/.well-known/assetlinks.json`. See [Android](../apps/android/README.md).     |
-| `SEED_SECRET`         | generated              | Secret behind daily seeds. When unset, one is generated and stored in the database, so backups carry it. Changing it changes daily puzzles. |
-| `FRAME_ORIGIN`        | unset                  | Separate origin for game frames. Leave it unset to keep offline play.                                                                       |
-| `TRUSTED_PROXIES`     | `private` in the image | Addresses or CIDR ranges of proxies whose `X-Forwarded-For` is believed. `private` means loopback and private ranges. Empty trusts none.    |
+| Variable              | Default                       | Meaning                                                                                                                                                                                      |
+| --------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORIGIN`              | required                      | Public origin, such as `https://next.zolvery.com`. The server derives links, secure cookies, and its cross-site check from it.                                                               |
+| `COGNITO_POOL_ID`     | unset                         | Players' Cognito user pool, such as `us-east-2_AbC123`.                                                                                                                                      |
+| `COGNITO_CLIENT_ID`   | unset                         | That pool's app client, which has no secret.                                                                                                                                                 |
+| `COGNITO_DOMAIN`      | unset                         | The pool's login domain, such as `https://name.auth.us-east-2.amazoncognito.com`.                                                                                                            |
+| `ZOLVERY_MODERATOR`   | unset                         | Verified email of the account that becomes the first moderator.                                                                                                                              |
+| `ANDROID_CERT_SHA256` | unset                         | Comma-separated SHA-256 certificate fingerprints published at `/.well-known/assetlinks.json`. See [Android](../apps/android/README.md).                                                      |
+| `SEED_SECRET`         | generated                     | Secret behind daily seeds. When unset, one is generated and stored in the database, so backups carry it. Changing it changes daily puzzles.                                                  |
+| `FRAME_ORIGIN`        | unset                         | Separate origin for game frames. Leave it unset to keep offline play.                                                                                                                        |
+| `TRUSTED_PROXIES`     | `private` in the image        | Addresses or CIDR ranges of proxies whose `X-Forwarded-For` is believed. `private` means loopback and private ranges. Empty trusts none.                                                     |
+| `OPENROUTER_API_KEY`  | unset                         | OpenRouter key that turns on [AI help](../apps/server/src/assist/README.md) in the editor. Unset leaves it off.                                                                              |
+| `ZOLVERY_AI_MODEL`    | `anthropic/claude-sonnet-5.6` | OpenRouter model for AI help.                                                                                                                                                                |
+| `ZOLVERY_AI_PRICE`    | known for a few models        | Highest price paid, as `input,output` in dollars per million tokens, such as `2,10`. Required for models other than `anthropic/claude-sonnet-5.6`, `-5.5`, and `anthropic/claude-haiku-5.5`. |
 
 Set all three `COGNITO_*` values or none. Without them everyone plays as a guest. `node apps/server/src/auth/provision.ts --origin <url>` creates a pool used only by Zolvery and prints the values. See [accounts](../apps/server/src/auth/README.md). The server needs no AWS credentials.
+
+AI help spends at most $2 a day across all makers, tracked in the database. Give the key its own credit limit at OpenRouter as a second safeguard, since restoring a backup forgets later spending. If OpenRouter raises a model's price above `ZOLVERY_AI_PRICE`, calls fail until that setting is raised.
 
 ### Fixed by the image or Compose
 
@@ -72,7 +77,7 @@ Set all three `COGNITO_*` values or none. Without them everyone plays as a guest
 | `MALLOC_ARENA_MAX`         | `2`               | Limits glibc arenas to save memory.                                 |
 | `GOMEMLIMIT`, `GOMAXPROCS` | `30MiB`, `1`      | Set by the server for the compiler. Leave them alone.               |
 
-`ZOLVERY_TOKEN` and `ZOLVERY_SERVER` belong to the [command line](../packages/cli/README.md) on a maker's machine. `API` is for `pnpm dev`.
+`ZOLVERY_TOKEN` and `ZOLVERY_SERVER` belong to the [command line](../packages/cli/README.md) on a maker's machine. `API` is for `pnpm dev`. `ZOLVERY_AI_FAKE` set to `1` gives development a stand-in model and is ignored without `ZOLVERY_DEV`.
 
 ## Reverse proxy
 
@@ -98,7 +103,7 @@ The server takes its public scheme and host from `ORIGIN` and ignores `X-Forward
 
 ### Outbound access
 
-With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognito-idp.<region>.amazonaws.com`, and `issuer-cognito-idp.<region>.amazonaws.com`.
+With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognito-idp.<region>.amazonaws.com`, and `issuer-cognito-idp.<region>.amazonaws.com`. With AI help on, it also needs `openrouter.ai`.
 
 ## Limits
 

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { can, type GameSummary, type Profile } from 'zolvery/platform';
 import { ApiFailure, useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
@@ -7,6 +8,7 @@ import { date, Identity, Shell } from './parts';
 
 export function ProfilePage({ params }: { params: Params }) {
   const { actor } = useSession();
+  const [turn, setTurn] = useState(0);
   const profile = useApi<Profile>(`/players/${encodeURIComponent(params.id)}`);
   if (
     profile.status === 'error' &&
@@ -29,14 +31,23 @@ export function ProfilePage({ params }: { params: Params }) {
               <Identity name={p.name}>
                 {p.maker && 'Maker · '}Joined {date(p.joined)}
               </Identity>
+              <Slot name="profile.actions" props={{ profile: p }} />
               {can(actor, 'account.edit', { ownerId: p.id }) && (
                 <Link to="/account" className="btn btn-secondary">
                   Edit profile
                 </Link>
               )}
             </div>
-            <div className="acct-sections">
-              <Slot name="profile.section" props={{ profile: p }} />
+            {p.hidden && (
+              <p className="acct-problem acct-hidden">
+                A moderator hid this profile. Other players can't see it.
+              </p>
+            )}
+            <div className="acct-sections" key={turn}>
+              <Slot
+                name="profile.section"
+                props={{ profile: p, reload: () => setTurn((n) => n + 1) }}
+              />
               {p.maker && <Made profile={p} />}
             </div>
             <p className="acct-empty acct-fallback">Nothing to show here yet.</p>
