@@ -26,7 +26,7 @@ A table is a private room, reached by link, where players play a series of match
 
 ## Other features
 
-List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, and `rematch`. `here` says whether a player has the table open.
+List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, and `rematch`. `here` says whether a player has the table open. `words.ts` puts a brief into words.
 
 ## Direct play
 

@@ -23,7 +23,7 @@ import { clientKey, gauge, limiter, tooMany } from './limit';
 import { clientIp } from './proxy';
 import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
 import type { Ranking } from './ranking';
-import { serveStatic } from './static';
+import { type Dress, serveStatic } from './static';
 import { type Blobs, DB_FILE, openBlobs, openStore, type Store } from './store';
 
 /** A typed key for a service one feature offers to others. */
@@ -204,6 +204,8 @@ export interface App {
   clientGauge(max: number): (req: IncomingMessage) => (() => void) | null;
   /** Registers a handler for `"GET /api/things/:id"`. */
   route(spec: string, handler: Handler, options?: RouteOptions): void;
+  /** Lets a feature rewrite the app's page for each address, whoever asks. */
+  dress(fn: (url: URL) => Dress): void;
   /** Registers a WebSocket upgrade handler. */
   upgrade(path: string, handler: Upgrade): void;
   /** Runs once every feature is set up, before the server takes requests. */
@@ -266,6 +268,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   const upgrades = new Map<string, Upgrade>();
   const closers: (() => void | Promise<void>)[] = [];
   const starters: (() => void | Promise<void>)[] = [];
+  let dress: ((url: URL) => Dress) | undefined;
   const frameHost = config.frameOrigin ? new URL(config.frameOrigin).host : null;
   const limited = !config.dev || !!over.limitClients;
   const keyOf = (req: IncomingMessage) => clientKey(app.clientIp(req));
@@ -302,6 +305,10 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (seen.has(key)) throw new Error(`Duplicate route ${spec}`);
       seen.add(key);
       routes.push(compileRoute(spec, handler, options));
+    },
+    dress: (fn) => {
+      if (dress) throw new Error('Pages are already dressed');
+      dress = fn;
     },
     upgrade: (path, handler) => void upgrades.set(path, handler),
     onStart: (fn) => void starters.push(fn),
@@ -384,7 +391,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     // Paths under /f/ never fall through to the app, which isn't sandboxed.
     if (method !== 'GET' || path.startsWith('/api/') || path.startsWith('/f/'))
       throw new HttpError(404, 'Not found');
-    send(res, await serveStatic(config, path));
+    send(res, await serveStatic(config, path, dress?.(url)));
   }
 
   const server: Server = createServer(

@@ -18,6 +18,7 @@ export * from './guests';
 export * from './matches';
 export * from './moderation';
 export * from './peers';
+export * from './previews';
 export * from './privacy';
 export * from './replay';
 export * from './review';

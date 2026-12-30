@@ -70,7 +70,10 @@ function Privacy() {
           <li>
             Anyone with the link to an online table can watch it, unless the game is private. They
             see the players' names, whether each player has the table open, and what spectators may
-            see of the game.
+            see of the game. When someone shares that link in a chat, the messaging app can show a
+            preview with the players' names, whose turn it is, who won, and in some games a picture
+            of the board as spectators see it. The messaging app may keep that preview after the
+            table is gone.
           </li>
           <li>
             Entries you submit for voting appear without your name while people vote. Moderators can

@@ -10,7 +10,7 @@ const WAIT_MS = 5000;
 /** After a failure, answer from this device at once for this long. */
 const DOWN_MS = 10_000;
 
-const SERVER = /^\/(api|g|f|embed|\.well-known)(\/|$)|^\/health$/;
+const SERVER = /^\/(api|g|f|embed|preview|\.well-known)(\/|$)|^\/health$/;
 const GAME = /^\/api\/games\/([^/]+)$/;
 
 export type Kind = 'page' | 'asset' | 'api' | 'file' | null;

@@ -54,5 +54,6 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0048](0048-deterministic-physics.md)             | Deterministic physics for turn-based games                            | accepted |
 | [0049](0049-hidden-role-games.md)                 | Shared pieces for hidden-role games                                   | accepted |
 | [0050](0050-unhurried-tables.md)                  | Unhurried tables and a tables service                                 | accepted |
+| [0051](0051-link-previews.md)                     | Link previews drawn from the spectator's view                         | accepted |
 | [0055](0055-games-fill-the-screen.md)             | Games fill the screen                                                 | accepted |
 | [0056](0056-simpler-hidden-role-views.md)         | One prompt and a private panel in hidden-role views                   | accepted |
