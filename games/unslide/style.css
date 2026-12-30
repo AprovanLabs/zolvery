@@ -1,0 +1,56 @@
+.unslide {
+  --u-track: #cfe0ff;
+}
+.unslide .z-cells {
+  border-radius: var(--z-radius);
+  box-shadow: var(--z-shadow-lg);
+  margin-bottom: 5px;
+}
+.unslide .z-cells[data-look] .z-cell {
+  box-shadow: inset 0 0 0 0.5px #d5e3f5;
+}
+.unslide .z-cells[data-look] .z-cell:not([data-tone], [data-selected]) {
+  background: #f1f7ff;
+}
+.unslide .z-cells[data-look] .u-rock {
+  background: #dfe5ee;
+}
+.unslide .z-cell .z-token {
+  --z-t: calc(var(--z-c) * 0.78);
+}
+.unslide .u-rock .z-figure {
+  --z-fig: calc(var(--z-c) * 0.82);
+}
+.unslide .u-wait {
+  background: color-mix(in srgb, var(--z-accent) 35%, white);
+}
+.unslide .u-back {
+  border-color: var(--z-deep);
+  color: var(--z-deep);
+  box-shadow: none;
+}
+.u-mark {
+  width: 72%;
+  aspect-ratio: 1;
+  border: max(3px, calc(var(--z-c) * 0.07)) dashed var(--z-deep);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--z-accent) 14%, transparent);
+}
+.unslide .z-cells[data-look] .u-short {
+  background: var(--z-bad);
+}
+.u-short .u-mark {
+  border-color: var(--z-ink);
+}
+.u-left {
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--z-deep) 45%, white);
+}
+.unslide .z-cell[data-mark="dot"]::after {
+  width: 30%;
+  border: var(--z-line) solid var(--z-ink);
+  background: var(--z-deep);
+  opacity: 1;
+}
