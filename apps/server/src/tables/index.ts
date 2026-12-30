@@ -10,11 +10,13 @@ import { BUDGET } from '../core/config';
 import { limiter } from '../core/limit';
 import { acceptSocket } from '../core/socket';
 import { body } from '../matches/shared';
+import { TABLES } from './events';
 import { INVITES_SQL } from './invites';
 import {
   CASUAL_TABLES_SQL,
   createTables,
   GUEST_TABLES_SQL,
+  PACE_SQL,
   TABLE_LIMITS,
   TABLES_SQL,
 } from './service';
@@ -36,9 +38,10 @@ const PEER_ACTIONS: PeerAction[] = ['claim', 'signal', 'commit', 'answer', 'drop
 export default defineFeature({
   name: 'tables',
   after: ['auth', 'matches', 'moderation'],
-  migrations: [TABLES_SQL, CASUAL_TABLES_SQL, INVITES_SQL, GUEST_TABLES_SQL],
+  migrations: [TABLES_SQL, CASUAL_TABLES_SQL, INVITES_SQL, GUEST_TABLES_SQL, PACE_SQL],
   setup(app) {
     const tables = createTables(app);
+    app.services.provide(TABLES, tables.service);
     app.services.get(PLAYERS).onDelete((id) => tables.forget(id));
     const opens = limiter(20, 60_000);
     const acts = limiter(90, 60_000);
@@ -62,8 +65,9 @@ export default defineFeature({
       ctx.require('table.open');
       const o = body<OpenTable>(await ctx.body());
       opens(ctx.actor.id!);
-      return tables.open(ctx.actor, o.game, o.settings, o.casual, o.direct);
+      return tables.open(ctx.actor, o.game, o.settings, o.casual, o.direct, o.pace);
     });
+    app.route('GET /api/tables/:id/brief', ({ actor, params }) => tables.brief(actor, params.id));
     app.route('GET /api/tables/:id', ({ actor, params }) => tables.view(actor, params.id));
     app.route(
       'POST /api/tables/:id/guest',

@@ -1,5 +1,5 @@
 // Inviting people to a table, and answering invitations.
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import {
   type GameDetail,
   type GameSummary,
@@ -26,61 +26,22 @@ import {
   TextButton,
 } from '../app/ui';
 import { path } from './connection';
+import { polled } from './polled';
 
-const POLL_MS = 20_000;
 const FEW = 4;
-
-// One shared list of waiting invitations, refreshed while anything shows it.
-let inbox: { who: string | null; list: TableInvite[] } = { who: null, list: [] };
-const listeners = new Set<() => void>();
-let stop: (() => void) | undefined;
-let users = 0;
-
-const publish = (who: string | null, list: TableInvite[]) => {
-  if (inbox.who === who && JSON.stringify(inbox.list) === JSON.stringify(list)) return;
-  inbox = { who, list };
-  for (const l of listeners) l();
-};
-async function load(who: string) {
-  if (document.hidden) return;
-  try {
-    publish(who, await api<TableInvite[]>('/table-invites'));
-  } catch {}
-}
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => void listeners.delete(l);
-};
-
-function watch(who: string) {
-  if (users++ === 0) {
-    const again = () => void load(who);
-    const timer = setInterval(again, POLL_MS);
-    document.addEventListener('visibilitychange', again);
-    stop = () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', again);
-    };
-  }
-  void load(who);
-  return () => {
-    if (--users === 0) stop?.();
-  };
-}
+const inbox = polled<TableInvite>('/table-invites');
 
 function useInbox(): TableInvite[] {
   const { actor, offline } = useSession();
-  const who = offline || actor.hidden ? null : actor.id;
-  const now = useSyncExternalStore(subscribe, () => inbox);
-  useEffect(() => (who ? watch(who) : undefined), [who]);
-  return who && now.who === who ? now.list : [];
+  return inbox.use(offline || actor.hidden ? null : actor.id);
 }
 
 async function decline(i: TableInvite) {
   await api(`/table-invites/${encodeURIComponent(i.table)}/decline`, {});
-  publish(
-    inbox.who,
-    inbox.list.filter((x) => x.table !== i.table),
+  const { who, list } = inbox.get();
+  inbox.publish(
+    who,
+    list.filter((x) => x.table !== i.table),
   );
 }
 
@@ -109,7 +70,7 @@ export function Invitations({ games }: { games: GameSummary[] }) {
                     player: i.from,
                     together: false,
                     playing: false,
-                    changed: () => inbox.who && void load(inbox.who),
+                    changed: inbox.refresh,
                   }}
                 />
                 <Button

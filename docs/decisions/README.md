@@ -52,3 +52,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0046](0046-server-hosted-games.md)               | Games whose table matches stay on the server                          | accepted |
 | [0047](0047-puzzle-toolbar.md)                    | One light toolbar for puzzles                                         | accepted |
 | [0049](0049-hidden-role-games.md)                 | Shared pieces for hidden-role games                                   | accepted |
+| [0050](0050-unhurried-tables.md)                  | Unhurried tables and a tables service                                 | accepted |

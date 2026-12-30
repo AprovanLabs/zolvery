@@ -10,6 +10,7 @@ import {
   type Table,
   type TableAction,
   tablePath,
+  UNHURRIED_DAYS,
 } from 'zolvery/platform';
 import {
   allowsDirect,
@@ -58,10 +59,12 @@ import {
   DirectNote,
   HELD,
   ONLINE,
+  PaceRow,
   PlayerList,
   rankedHint,
   seats,
   setDirect,
+  UNHURRIED,
   wantsDirect,
 } from './parts';
 
@@ -145,6 +148,7 @@ function Wiring({ table, game, me, act, direct, setDirect, status }: Props & { s
     table.status !== 'playing' &&
     can(actor, 'table.host', { ownerId: table.host });
   if (!table.casual) return null;
+  if (table.pace) return null;
   if (!table.direct && !edits)
     return table.status === 'waiting' ? <p className="hint">{runsNote(m, false, false)}</p> : null;
   if (!seated) return null;
@@ -208,19 +212,29 @@ function Setup({ table, game, me, act }: Props) {
   const seated = table.players.some((p) => p.id === me);
   const low = Math.max(2, m.seats.min);
   const bots = table.bots;
+  const pace = table.pace && <Detail label="Pace">{UNHURRIED}</Detail>;
   if (!edits) {
-    if (!ranked || table.status !== 'waiting') return null;
+    const kind = ranked && table.status === 'waiting';
+    if (!kind && !pace) return null;
     return (
       <div className="table-settings">
-        <Detail label="Ranked">{table.casual ? 'No' : 'Yes'}</Detail>
+        {pace}
+        {kind && <Detail label="Ranked">{table.casual ? 'No' : 'Yes'}</Detail>}
       </div>
     );
   }
   const offersBots = table.casual && m.hasBot && seated;
   const guests = table.players.some((p) => p.guest);
-  if (!ranked && !offersBots) return null;
   return (
     <div className="table-settings options">
+      {table.pace && table.players.length > 1 ? (
+        pace
+      ) : (
+        <PaceRow
+          on={!!table.pace}
+          onChange={(on) => act('setup', { pace: on ? 'unhurried' : 'live' })}
+        />
+      )}
       {ranked && (
         <SwitchRow
           label="Ranked"
@@ -328,9 +342,13 @@ function Waiting(props: Props & { error: string | null }) {
   if (seated) {
     title = need > 0 ? 'Waiting for players' : 'Ready to play';
     if (need > 0)
-      note = fixed
-        ? 'Send the link. The game starts when everyone is here.'
-        : 'Send the link to the people you want to play with.';
+      note = table.pace
+        ? fixed
+          ? 'Send the link. You can leave now, and the game starts when everyone has joined.'
+          : 'Send the link. You can come back and start once people have joined.'
+        : fixed
+          ? 'Send the link. The game starts when everyone is here.'
+          : 'Send the link to the people you want to play with.';
     else
       note = host
         ? bots
@@ -519,7 +537,12 @@ function Banner({
             act('claim', { match: id }),
           )}
         >
-          {slow.name} {slow.here ? 'has been thinking a while' : 'is away'}
+          {slow.name}{' '}
+          {table.pace
+            ? `hasn't moved in ${UNHURRIED_DAYS} days`
+            : slow.here
+              ? 'has been thinking a while'
+              : 'is away'}
         </Strip>
       );
     else if (table.reset) {
@@ -550,7 +573,7 @@ function Banner({
             Leaderboards were reset, so this game won't count.
           </Strip>
         );
-    } else if (missing)
+    } else if (missing && !table.pace)
       strip = (
         <Strip end={away.length === 1 ? 'Their seat is saved' : 'Their seats are saved'}>
           {names(away)} {away.length === 1 ? 'is' : 'are'} away
