@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test, type WebSocketRoute } from '@playwright/test';
-import { CATEGORIES } from '../games/yatzy/sheet';
+import { CATEGORIES } from '../games/yacht-dice/sheet';
 import { boardsServer } from './boards-server';
 import { agree, fits, player as someone } from './people';
 
@@ -62,9 +62,9 @@ async function rush(link: string, pages: Page[]) {
   }
 }
 
-test('plays Yatzy across two browsers @phone', async ({ page, browser }) => {
+test('plays Yacht Dice across two browsers @phone', async ({ page, browser }) => {
   test.setTimeout(60_000);
-  const slug = await s.real('yatzy');
+  const slug = await s.real('yacht-dice');
   const ada = await player(browser, page, 'Ada');
   const bo = await player(browser, page, 'Bo');
   const errors: string[] = [];
@@ -97,7 +97,7 @@ test('plays Yatzy across two browsers @phone', async ({ page, browser }) => {
   await expect(game(bo.page).getByText('Round 2 of 15')).toBeVisible();
 
   await rush(link, [ada.page, bo.page]);
-  await turn(bo.page, 'Yatzy');
+  await turn(bo.page, 'Five of a kind');
   for (const p of [ada.page, bo.page])
     await expect(game(p).getByRole('table', { name: 'Final sheets' })).toBeVisible();
   await expect(ada.page.getByRole('link', { name: /#\d of \d/ })).toBeVisible();
@@ -165,7 +165,7 @@ test('brings guests back to the table and explains closed ones @phone', async ({
   page,
   browser,
 }) => {
-  const slug = await s.real('yatzy');
+  const slug = await s.real('yacht-dice');
   await page.goto(`${s.url}/play/${slug}?mode=online`);
   await expect(page.getByRole('link', { name: 'Sign in to play online' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sign in to compete' })).toHaveCount(0);
@@ -199,7 +199,7 @@ test('shows why a table could not open', async ({ page, browser }) => {
       ? r.fulfill({ status: 409, json: { error: 'Too many tables' } })
       : r.continue(),
   );
-  await ada.page.goto(`${s.url}/play/${await s.real('yatzy')}?mode=online`);
+  await ada.page.goto(`${s.url}/play/${await s.real('yacht-dice')}?mode=online`);
   await button(ada.page, 'Open a table').click();
   await expect(ada.page.getByRole('alert')).toHaveText('Too many tables');
 });

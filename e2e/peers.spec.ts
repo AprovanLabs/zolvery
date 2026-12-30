@@ -111,7 +111,7 @@ test('plays through the server when browsers cannot connect', async ({ page, bro
 
 test('hands the match to another player and takes the host back', async ({ page, browser }) => {
   test.setTimeout(60_000);
-  const slug = await s.real('yatzy');
+  const slug = await s.real('yacht-dice');
   const [ada, bo, cy] = await Promise.all(['Ada', 'Bo', 'Cy'].map((n) => player(browser, page, n)));
   const link = await openTable(ada.page, slug);
   const host = async () => (await get(bo.page, `/tables/${idOf(link)}`)).peers?.host;
@@ -144,7 +144,7 @@ test('hands the match to another player and takes the host back', async ({ page,
 });
 
 test('fills seats with bots @phone', async ({ page, browser }) => {
-  const slug = await s.real('yatzy');
+  const slug = await s.real('yacht-dice');
   const ada = await player(browser, page, 'Ada');
   const link = await openTable(ada.page, slug);
   await choose(ada.page, 'Computer players', 'easy');
@@ -174,7 +174,7 @@ test('fills seats with bots @phone', async ({ page, browser }) => {
 });
 
 test('invites people played with before @phone', async ({ page, browser }) => {
-  const slug = await s.real('yatzy');
+  const slug = await s.real('yacht-dice');
   const [ada, bo, cy] = await Promise.all(['Ada', 'Bo', 'Cy'].map((n) => player(browser, page, n)));
   const past = await post(ada.page, '/tables', { game: slug });
   for (const p of [bo, cy]) await post(p.page, `/tables/${past.id}/join`);
@@ -193,7 +193,7 @@ test('invites people played with before @phone', async ({ page, browser }) => {
 
   await bo.page.goto(`${s.url}/privacy`);
   const notice = bo.page.getByRole('complementary', { name: 'Invitation' });
-  await expect(notice).toContainText(`${ada.name} invited you to play Yatzy`);
+  await expect(notice).toContainText(`${ada.name} invited you to play Yacht Dice`);
   expect(await fits(bo.page)).toBe(true);
   await notice.getByRole('button', { name: 'View' }).click();
   await expect(bo.page).toHaveURL(link);

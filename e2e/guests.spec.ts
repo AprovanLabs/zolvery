@@ -122,13 +122,13 @@ test('creates an account from the menu and dismisses the offer @phone', async ({
 });
 
 test('deletes guest data @phone', async ({ page, browser, baseURL }) => {
-  const ada = await host(browser, page, baseURL!, 'yatzy');
+  const ada = await host(browser, page, baseURL!, 'yacht-dice');
   const name = unique('lou');
   await join(page, ada.link, name);
   await expect(ada.page.getByRole('list', { name: 'Players' })).toContainText(`${name}Guest`);
   await expect(ada.page.getByRole('switch', { name: 'Ranked' })).toBeDisabled();
 
-  await page.goto('/play/yatzy?mode=online');
+  await page.goto('/play/yacht-dice?mode=online');
   await expect(page.getByRole('link', { name: 'Create an account to host' })).toBeVisible();
   await expect(page.getByRole('link', { name: new RegExp(`With ${ada.name}`) })).toBeVisible();
   await expect(button(page, 'Open a table')).toHaveCount(0);
@@ -148,7 +148,7 @@ test('deletes guest data @phone', async ({ page, browser, baseURL }) => {
 });
 
 test('lets the host remove a guest', async ({ page, browser, baseURL }) => {
-  const ada = await host(browser, page, baseURL!, 'yatzy');
+  const ada = await host(browser, page, baseURL!, 'yacht-dice');
   const name = unique('max');
   await join(page, ada.link, name);
   await button(ada.page, `Options for ${name}`).click();
@@ -163,7 +163,7 @@ test('joins the next game as a guest and keeps ranked tables for accounts', asyn
   browser,
   baseURL,
 }) => {
-  const ada = await host(browser, page, baseURL!, 'yatzy', { casual: false });
+  const ada = await host(browser, page, baseURL!, 'yacht-dice', { casual: false });
   await page.goto(ada.link);
   await expect(page.getByRole('link', { name: 'Sign in to join' })).toBeVisible();
   await expect(page.getByLabel('Your name')).toHaveCount(0);

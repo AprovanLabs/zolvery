@@ -69,7 +69,7 @@ test('remembers one choice between automatic and manual rolls @phone', async ({ 
   await expect(movable().first()).toBeVisible({ timeout: 10_000 });
 
   // The same choice rolls in a game that waits by default.
-  game = await open(page, 'yatzy');
+  game = await open(page, 'yacht-dice');
   await expect(toggle()).toBeChecked();
   await expect(game.getByRole('button', { name: /Roll/ })).toContainText('2 left');
   await choose(false);

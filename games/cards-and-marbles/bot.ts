@@ -1,4 +1,4 @@
-// A Carbles player that sees only its own hand.
+// A Cards and Marbles player that sees only its own hand.
 import { type PlayingCard, type Random, type Strength, WIN } from 'zolvery';
 import {
   ARM,

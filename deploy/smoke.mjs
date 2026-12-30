@@ -147,7 +147,7 @@ const steps = {
       }
     };
     // The built-in game that takes longest to check.
-    const draft = await ok('/api/remix/yatzy', {}, players[1]);
+    const draft = await ok('/api/remix/yacht-dice', {}, players[1]);
     const began = Date.now();
     await Promise.all([
       ...Array.from({ length: 40 }, (_, n) => browse(n)),

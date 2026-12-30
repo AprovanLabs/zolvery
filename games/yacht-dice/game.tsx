@@ -27,6 +27,7 @@ import {
   categoryIndex,
   DICE,
   emptySheet,
+  FIVE_KIND,
   filled,
   isFull,
   ROLLS,
@@ -35,7 +36,6 @@ import {
   total,
   UPPER,
   upper,
-  YATZY,
 } from './sheet';
 import './style.css';
 
@@ -66,7 +66,7 @@ const none = () => SLOTS.map(() => false);
 const draw = (random: Random) => SLOTS.map(() => random.die());
 
 export const game = defineGame({
-  name: 'Yatzy',
+  name: 'Yacht Dice',
   description: 'Five dice, three rolls, fifteen boxes to fill.',
   seats: [1, 4],
   daily: { optional: true, attempts: 1 },
@@ -238,7 +238,7 @@ export default function View({
   const offer = dice.length && shown === turn ? scores(dice) : null;
   const keepCount = kept.filter(Boolean).length;
   const canRoll = active && rolls < ROLLS && keepCount < DICE;
-  const yatzy = dice.length > 0 && dice.every((d) => d === dice[0]);
+  const fiveKind = dice.length > 0 && dice.every((d) => d === dice[0]);
   const left = ROLLS - rolls;
 
   const roll = () =>
@@ -276,18 +276,18 @@ export default function View({
   else if (!active) hint = rolls === 0 && news ? news : `${name(turn)} is playing…`;
   else if (rolls === 0) {
     if (news && others) hint = news;
-    else if (last && last.category === YATZY && last.points)
-      hint = 'Yatzy! Roll for the next round.';
+    else if (last && last.category === FIVE_KIND && last.points)
+      hint = 'Five of a kind! Roll for the next round.';
     else if (shared) hint = `${name(turn)}, roll the dice.`;
     else if (daily && !last) hint = "Today's dice are the same for everyone.";
     else hint = others ? 'Your turn. Roll the dice.' : 'Roll the dice to start the round.';
-  } else if (yatzy && sheet[YATZY] === null) hint = 'Yatzy! Five of a kind.';
+  } else if (fiveKind && sheet[FIVE_KIND] === null) hint = 'Five of a kind! Score 50 points.';
   else if (keepCount === DICE) hint = 'All dice kept. Pick a box to score.';
   else if (rolls === ROLLS) hint = 'No rolls left. Pick a box to score.';
   else if (auto && rolls === 1 && !keepCount && news && last?.seat !== turn)
     hint = `${news} Tap dice to keep them.`;
-  else if (auto && rolls === 1 && !keepCount && last?.category === YATZY && last.points)
-    hint = 'Yatzy! Tap dice to keep them.';
+  else if (auto && rolls === 1 && !keepCount && last?.category === FIVE_KIND && last.points)
+    hint = 'Five of a kind! Tap dice to keep them.';
   else if (auto && rolls === 1 && !keepCount && daily && !last)
     hint = "Today's dice are the same for everyone.";
   else hint = `${whose(turn)} turn. Tap dice to keep them.`;
@@ -348,7 +348,7 @@ export default function View({
   const pct = (v: number) => `${Math.min(100, (v / BONUS_AT) * 100)}%`;
 
   return (
-    <Board className="yatzy" style={{ '--seat': seatColor(shown) } as CSSProperties}>
+    <Board className="yacht-dice" style={{ '--seat': seatColor(shown) } as CSSProperties}>
       <Seats scores={sheets.map(total)} />
 
       <section className="y-tray" aria-label="Dice">
@@ -360,7 +360,7 @@ export default function View({
             </div>
           )
         ) : (
-          <div className="y-dice" data-yatzy={yatzy || undefined}>
+          <div className="y-dice" data-five-kind={fiveKind || undefined}>
             {SLOTS.map((i) => {
               const up = canKeep ? kept[i] : !active && rolls > 1 && state.kept[i];
               const style = {

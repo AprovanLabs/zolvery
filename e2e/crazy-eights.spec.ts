@@ -39,7 +39,9 @@ async function act(game: FrameLocator) {
 test('plays Crazy Eights against the bot @phone', async ({ page }) => {
   test.setTimeout(60_000);
   const { game, errors } = await open(page);
-  await expect(game.getByRole('status')).toHaveText(/^Your turn\. Match /);
+  await expect(game.getByRole('status')).toHaveText(
+    /^Your turn\. Match |^Nothing matches\. Draw from the pile\.$/,
+  );
   await expect(game.getByRole('img', { name: /^Played cards: / })).toBeVisible();
   for (let i = 0; i < 4; i++) await act(game);
   await expect(mine(game)).toBeVisible({ timeout: 15_000 });

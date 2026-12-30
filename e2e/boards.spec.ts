@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { platformDay } from 'zolvery/runtime';
-import { CATEGORIES } from '../games/yatzy/sheet';
+import { CATEGORIES } from '../games/yacht-dice/sheet';
 import { boardsServer } from './boards-server';
 import { agree, startGame, toSetup } from './people';
 
@@ -243,8 +243,8 @@ test('ranks Lettered with its time tiebreak and practices apart @phone', async (
   await expect(page.getByText('Next game in')).toHaveCount(0);
 });
 
-test('plays ranked Yatzy in both modes @phone', async ({ page }) => {
-  const slug = await s.real('yatzy');
+test('plays ranked Yacht Dice in both modes @phone', async ({ page }) => {
+  const slug = await s.real('yacht-dice');
   const early = CATEGORIES.filter((c) => c.id !== 'chance');
   await s.moves(
     slug,

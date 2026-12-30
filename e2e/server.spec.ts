@@ -29,7 +29,7 @@ test('a stuck browser rules worker is replaced', async ({ page }) => {
       : route.fulfill({ contentType: 'text/javascript', body: 'postMessage({ ready: true });' }),
   );
   await page.clock.install();
-  await page.goto('/play/yatzy?mode=local');
+  await page.goto('/play/yacht-dice?mode=local');
   await expect.poll(() => workers).toBe(1);
   const broken = page.getByText('Something went wrong in this game.');
   await expect(async () => {

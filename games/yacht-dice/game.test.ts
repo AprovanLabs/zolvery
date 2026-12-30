@@ -7,7 +7,7 @@ import { CATEGORIES, categoryIndex, emptySheet, scores, total } from './sheet';
 
 const of = (id: string, hand: string) => scores([...hand].map(Number))[categoryIndex(id)];
 
-describe('yatzy scoring', () => {
+describe('yacht dice scoring', () => {
   it.each([
     ['ones', '11346', 2],
     ['sixes', '66661', 24],
@@ -27,8 +27,8 @@ describe('yatzy scoring', () => {
     ['fullHouse', '22333', 13],
     ['fullHouse', '44444', 0],
     ['chance', '12346', 16],
-    ['yatzy', '22222', 50],
-    ['yatzy', '22223', 0],
+    ['fiveKind', '22222', 50],
+    ['fiveKind', '22223', 0],
   ])('%s with %s is %i', (id, hand, points) => {
     expect(of(id, hand)).toBe(points);
   });
@@ -44,7 +44,7 @@ describe('yatzy scoring', () => {
   });
 });
 
-describe('yatzy', () => {
+describe('yacht dice', () => {
   it('enforces the turn', async () => {
     const m = await play(game, { seats: 2 });
     expect(await m.refused(['score', 'chance'])).toMatch(/Roll first/);

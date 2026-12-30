@@ -1,4 +1,4 @@
-.carbles {
+.cards-and-marbles {
   padding: 8px 8px 12px;
 }
 .c-all {
@@ -10,7 +10,7 @@
 }
 
 /* Seats */
-.carbles .z-seats {
+.cards-and-marbles .z-seats {
   --c-cols: 3;
   justify-content: center;
   gap: 5px;
@@ -18,7 +18,7 @@
 .c-all[data-seats="4"] .z-seats {
   --c-cols: 4;
 }
-.carbles .z-seat {
+.cards-and-marbles .z-seat {
   box-sizing: border-box;
   flex: 0 0 calc((100% - (var(--c-cols) - 1) * 5px) / var(--c-cols) - 0.5px);
   gap: 4px;
@@ -27,10 +27,10 @@
   font-size: 13px;
   line-height: 1.2;
 }
-.carbles .z-seat::before {
+.cards-and-marbles .z-seat::before {
   display: none;
 }
-.carbles .z-seat-score {
+.cards-and-marbles .z-seat-score {
   display: contents;
   font: 800 15px / 1 var(--z-display);
 }
@@ -310,7 +310,7 @@
 }
 
 @media (max-width: 440px) {
-  .carbles {
+  .cards-and-marbles {
     padding: 6px 4px 10px;
   }
   .c-all[data-seats="4"] .z-seats {

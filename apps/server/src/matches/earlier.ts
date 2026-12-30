@@ -37,7 +37,7 @@ export const EARLIER_RULES: [version: string, digest: string][] = [
   [
     'dbf6afe7188bcfeb1ef28e58b78da8c1',
     'a46ecb7b0fd600f38b49f865bed8bc1a6722887eabcb2f7a1e5f476d965acd41',
-  ], // yatzy
+  ], // yacht-dice
   [
     '0626cdaa163937d5a968dbacad1d23cd',
     'a46ecb7b0fd600f38b49f865bed8bc1a6722887eabcb2f7a1e5f476d965acd41',
