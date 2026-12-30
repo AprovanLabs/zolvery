@@ -22,8 +22,6 @@ Players alternate until all twenty tiles are taken, ten each. The higher score w
 
 Play a person online or on the same device, or the computer. Easy grabs points and often slips. Medium looks a few tiles ahead. Hard plans much further and plays the ending exactly.
 
-Wins against another person online count on the weekly board, including wins by forfeit.
-
 ## Keys
 
 Arrow keys move between stacks and Enter takes a tile. The keys 1 to 5 take from that stack.
