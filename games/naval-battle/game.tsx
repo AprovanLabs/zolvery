@@ -327,12 +327,10 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
   const name = (s: number) => seats[s].name;
   const whose = (s: number) => (name(s) === 'You' ? 'Your' : `${name(s)}'s`);
 
-  const send = async (go: () => Promise<Outcome>, retry = false) => {
+  const send = async (go: () => Promise<Outcome>) => {
     if (busy.current) return;
     busy.current = true;
-    const out = await go();
-    // Both fleets may be sent at the same moment.
-    if (!out.ok && retry) await go();
+    await go();
     busy.current = false;
   };
 
@@ -377,7 +375,7 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
           <Harbor
             start={all[me].ships as Fleet}
             seat={me}
-            onReady={(f) => send(() => move('deploy', f), true)}
+            onReady={(f) => send(() => move('deploy', f))}
           />
         )}
       </Board>
