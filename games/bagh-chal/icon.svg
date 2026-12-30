@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Bagh-Chal</title>
+  <g fill="#ff9a62">
+    <circle cx="62" cy="66" r="34"/>
+    <circle cx="194" cy="66" r="34"/>
+    <path d="M128 48c60 0 104 38 104 92 0 58-44 94-104 94S24 198 24 140c0-54 44-92 104-92z"/>
+  </g>
+  <path d="M128 150c22-16 60-6 60 26 0 26-28 42-60 42s-60-16-60-42c0-32 38-42 60-26z" stroke-width="12"/>
+  <path d="M128 54v34M96 60l8 24M160 60l-8 24M30 128l26 8M34 166l22-6M226 128l-26 8M222 166l-22-6" fill="none"/>
+  <circle cx="90" cy="124" r="9" fill="#111"/>
+  <circle cx="166" cy="124" r="9" fill="#111"/>
+  <path d="M114 164h28l-14 14z" fill="#111" stroke-width="10"/>
+  <path d="M128 178c0 14-12 20-22 12M128 178c0 14 12 20 22 12" fill="none" stroke-width="10"/>
+</svg>

@@ -79,10 +79,11 @@
   border-width: 1.5px;
 }
 .z-seat[aria-current="true"] .z-pips > i:not([data-figure]) {
-  border-color: var(--z-ink);
+  border-color: color-mix(in srgb, var(--z-ink) 45%, transparent);
 }
 .z-seat[aria-current="true"] .z-pips > i[data-on]:not([data-figure]) {
-  background: var(--z-paper);
+  border-color: var(--z-ink);
+  background: var(--z-ink);
 }
 .z-seat-note .z-pips .z-figure {
   --z-fig: 16px;
@@ -1369,4 +1370,10 @@ button.z-score > b {
 }
 .z-cells[data-hex] > .z-trail-tag {
   --z-c: calc(100cqw / var(--z-span));
+}
+
+/* A capture that lands on an empty point is marked more lightly than a piece to take. */
+.z-cells.z-cells[data-look="pegs"]:has(> .z-points) > .z-cell[data-mark="ring"]:empty::after {
+  inset: 20%;
+  border: var(--z-line) solid var(--z-ink);
 }

@@ -1,0 +1,22 @@
+.bc-animal {
+  flex: none;
+  display: inline-block;
+  width: calc(var(--z-c, 40px) * 0.8);
+  height: calc(var(--z-c, 40px) * 0.8);
+  overflow: visible;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+  transition: scale var(--z-speed);
+}
+.z-cell[data-selected] > .bc-animal {
+  scale: 0.88;
+}
+.z-seat-score .bc-animal {
+  width: 26px;
+  height: 26px;
+  margin-right: 5px;
+}
