@@ -28,8 +28,6 @@ The match is a draw when the same position comes up for the third time with the 
 
 The other seat may be a person online or at the same device, or the platform at the strength chosen before the first move. Easy looks a move or two ahead and often slips. Medium looks further and follows exchanges. Hard searches deepest.
 
-Wins against another person online count on the weekly board, including wins by forfeit.
-
 ## Controls
 
 Choose a piece, then the square it goes to. For a chain of jumps, choose each landing square in turn, or choose the last one when only one path leads there. Choose the piece again to put it back. On a keyboard, the arrow keys move around the board and Enter chooses.

@@ -44,8 +44,4 @@ The other seats may be people online or the platform. Bots see only their own ha
 - **Medium** passes dangerous spades and high hearts, empties short suits, remembers which cards have been played and who is out of a suit, and steps in late to stop someone shooting the moon.
 - **Hard** also imagines several deals of the unseen cards and plays each one out to choose its card.
 
-## The board
-
-The Most wins board counts each week's wins at tables where at least two seats are people. A tie or a forfeit is not a win.
-
 On a keyboard, Tab reaches the hand, the arrow keys move between cards, and Enter or Space plays or selects one.

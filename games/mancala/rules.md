@@ -20,6 +20,4 @@ A new match deals four stones back into every pit, empties the stores, and gives
 
 The other seat may be a person online or at the same device, or the platform. Easy grabs the stones in reach and sometimes slips. Medium looks a few sows ahead. Hard looks further and chains extra turns together.
 
-Wins against another person online count on the weekly board, including wins by forfeit. A draw is not a win.
-
 On a keyboard, the arrow keys move between pits and Enter sows. The keys 1 to 6 sow from your pits, counting toward your store.

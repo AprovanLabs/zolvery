@@ -98,6 +98,10 @@ test('reads rules, shares, and remembers setup @phone', async ({ page, context, 
 
   await page.getByRole('button', { name: 'Rules' }).click();
   await expect(page.locator('.prose strong').first()).toHaveText('The match ends');
+  await expect(page.locator('.prose')).toContainText('Online matches count only at ranked tables.');
+  await expect(page.locator('.prose li').last()).toHaveText(
+    'Wins this week starts over each week and counts forfeits.',
+  );
 
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   const dialog = page.getByRole('dialog');

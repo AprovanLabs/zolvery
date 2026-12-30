@@ -33,7 +33,3 @@ The commander who sinks the last enemy ship wins, and both fleets are revealed.
 Because fleets are hidden, each person needs a device of their own. Play online against another person, or play against the platform.
 
 The platform sees only what a player in its seat would see. Easy fires mostly at random and sometimes follows up a hit. Medium searches in a checkerboard pattern and follows each hit along its line until the ship sinks. Hard counts every way the remaining ships could still lie and fires where a ship is most likely.
-
-## The board
-
-The Most wins board counts each week's wins in online matches between two people. When one player forfeits, the other wins and that win counts.

@@ -40,6 +40,6 @@ In the same room or on a call, talk freely and use statements to put claims and 
 
 Bots see only what their seat may see. They weigh claims, reports, suspicions, and past votes. Easy bots guess more. Medium and hard bots read the table more closely, and as Mafia they sometimes pose as the Detective.
 
-The Most wins board counts each week's wins at ranked online tables. Everyone on the winning side gets a win.
+On the Most wins leaderboard, everyone on the winning side gets a win.
 
 On a keyboard, Tab or the arrow keys move between players and Escape clears your pick.

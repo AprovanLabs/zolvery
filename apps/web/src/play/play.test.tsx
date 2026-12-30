@@ -5,7 +5,7 @@ import { normalizeManifest, type Observation, RUNTIME_VERSION } from 'zolvery/ru
 import { timeLeft } from '../app/format';
 import { arrange, search } from '../home/shelves';
 import { Markdown } from './markdown';
-import { choicesFor, embedCode, localBlock, setupFor, verdict } from './model';
+import { choicesFor, embedCode, localBlock, rankedNote, setupFor, verdict } from './model';
 
 const manifest = (o: object = {}) =>
   normalizeManifest({
@@ -153,4 +153,15 @@ describe('home', () => {
     const list = [g('cards', { description: 'like dice' }), g('dice')];
     expect(search(list, 'DICE').map((x) => x.slug)).toEqual(['dice', 'cards']);
   });
+});
+
+it('says which online matches count', () => {
+  const board = { id: 'w', title: 'Most wins', kind: 'score', period: 'week', only: ['online'] };
+  const note = rankedNote(manifest({ boards: [{ ...board, forfeits: true }] }));
+  expect(note).toMatch(/count only at ranked tables/);
+  expect(note).toContain('**Most wins** starts over each week and counts forfeits between two');
+  expect(rankedNote(manifest({ seats: { min: 4, max: 4 }, boards: [board] }))).toMatch(
+    /each week\.$/,
+  );
+  expect(rankedNote(manifest())).toBe('');
 });

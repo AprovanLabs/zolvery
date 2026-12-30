@@ -38,8 +38,8 @@ The match ends after ten hands, or sooner if no seat has points left. A seat wit
 - **Medium** stakes 10 points, doubles on 10 or 11, and stands on 17 or more.
 - **Hard** stakes about a tenth of its points, stakes more near the end when it trails, and follows basic strategy for the card the dealer shows.
 
-## Today's deal and the boards
+## Today's deal
 
-Once a day you may play one solo match with the day's cards. Everyone gets the same deck for each hand, and your final points go on the Today's deal board. The Most wins board counts each week's wins at online tables with at least two people.
+Once a day you may play one solo match with the day's cards. Everyone gets the same deck for each hand, and your final points go on the Today's deal board.
 
 On a keyboard, H hits, S stands, and D doubles.

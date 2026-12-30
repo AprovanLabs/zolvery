@@ -7,7 +7,7 @@ import { timeLeft } from '../app/format';
 import { Link } from '../app/router';
 import { BarButton, Button, Detail, Icon, Page, Section } from '../app/ui';
 import { Markdown } from './markdown';
-import { players } from './model';
+import { players, rankedNote } from './model';
 import { ShareDialog } from './share';
 import './play.css';
 
@@ -147,7 +147,7 @@ export function GameLayout({
                   )
                 }
               >
-                <Markdown source={game.guide} />
+                <Markdown source={`${game.guide}\n\n${rankedNote(game.manifest)}`} />
               </Section>
             )}
             <div className="panel-body" hidden={view === 'rules'}>
