@@ -34,7 +34,7 @@
       0.9fr
     );
   grid-template-rows: 1fr 1fr;
-  height: clamp(300px, 92vw, 400px);
+  height: calc(clamp(300px, 92vw, 400px) * var(--z-grow, 1));
   border-radius: var(--z-radius);
 }
 .b-board.z-cells[data-look] .z-cell {
@@ -123,7 +123,7 @@
   flex-direction: column-reverse;
 }
 .b-stack .z-token {
-  --z-t: min(calc(var(--z-c) * 0.9), 32px);
+  --z-t: min(calc(var(--z-c) * 0.9), calc(32px * var(--z-grow, 1)));
   flex: none;
 }
 .b-can .b-stack .z-token:last-child {
@@ -164,7 +164,7 @@
   flex-direction: column-reverse;
 }
 .b-off i {
-  height: 6px;
+  height: calc(6px * var(--z-grow, 1));
   border: 1.5px solid var(--z-ink);
   border-radius: 2px;
   background: var(--z-seat-0);

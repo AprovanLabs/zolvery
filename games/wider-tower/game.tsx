@@ -174,7 +174,7 @@ export default function View({ state, move, myTurn, result, daily }: ViewProps<t
   }
 
   return (
-    <Board className="wider" width={480}>
+    <Board fill className="wider" width={480}>
       <div className="w-head">
         <div className="w-count" role="img" aria-label={`Moves ${path.length}`}>
           <span>Moves</span>

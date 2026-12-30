@@ -193,8 +193,8 @@ export default function View({ daily }: ViewProps<typeof game>) {
           : 'Press Space or tap to start.';
 
   return (
-    <Board width={560} className="hop">
-      <div className="hop-stage" data-live={live || undefined} {...(live ? touch : {})}>
+    <Board fill width={560} className="hop">
+      <div className="hop-stage z-grow" data-live={live || undefined} {...(live ? touch : {})}>
         <canvas ref={canvas} role="img" aria-label="The course" />
         <div className="hop-hud">
           <span className="hop-score" role="img" aria-label={`Score ${h.score}`}>

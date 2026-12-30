@@ -60,6 +60,23 @@
   font-weight: 500;
   animation: play-in var(--speed) ease-out;
 }
+/* A game that fills its space takes the strip kept for refusals, which float over it. */
+.play-stage:has(> .game-frame[data-fill]) {
+  position: relative;
+}
+.game-frame[data-fill] + .play-status {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  min-height: 0;
+  padding: 8px 12px;
+  pointer-events: none;
+}
+.game-frame[data-fill] + .play-status .play-refusal {
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+}
 .play-result {
   display: grid;
   justify-items: center;

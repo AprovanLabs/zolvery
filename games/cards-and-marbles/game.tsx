@@ -488,7 +488,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
   const pickable = active && !(stuck && alone && !out);
 
   return (
-    <Board className="cards-and-marbles" width={520}>
+    <Board fill className="cards-and-marbles" width={520}>
       <div className="c-all" ref={root} data-seats={t.seats}>
         <Seats
           scores={state.counts.map((_, s) => (
@@ -522,7 +522,6 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
             <Hand
               cards={folded ? state.folded : state.hand}
               label={folded ? 'Your folded hand' : 'Your hand'}
-              layout="row"
               empty="Waiting for the next deal"
               onPlay={
                 pickable

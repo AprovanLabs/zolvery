@@ -145,7 +145,7 @@ export function GameLayout({
       }
     >
       <div className="play" data-open={view ? true : undefined} data-setup={setup || undefined}>
-        <main className="play-main">
+        <main className="play-main" data-room>
           {filled('game.notice') && (
             <div className="play-notice">
               <Slot name="game.notice" props={{ game }} />

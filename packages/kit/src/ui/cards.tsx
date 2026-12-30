@@ -15,10 +15,12 @@ import { cardName, isRed, type Play, type PlayingCard, rankLabel, suitOf } from 
 import { MatchContext } from '../view/context';
 import { cx, seatColor, vars } from './base';
 import { type CardFaces, type CardProps, Face, SuitMark } from './face';
+import { useGrowHand } from './filling';
 import { useKeys } from './keys';
 import {
   fan,
   fanHeight,
+  grownWidth,
   keepRows,
   nearest,
   rack,
@@ -63,21 +65,23 @@ type Test<T = PlayingCard> = (card: T, index: number) => boolean;
 /** The width of an element, and the card width a stylesheet asks for with `--z-card-w`. */
 function useWidth(ref: { current: HTMLElement | null }) {
   const [box, setBox] = useState({ width: 0, asked: 0 });
+  const read = useRef(() => {});
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const read = () => {
+    read.current = () => {
       const width = Math.floor(el.clientWidth);
       const asked = Number.parseFloat(getComputedStyle(el).getPropertyValue('--z-card-w')) || 0;
       setBox((b) => (b.width === width && b.asked === asked ? b : { width, asked }));
     };
-    read();
+    const now = read.current;
+    now();
     if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(read);
+    const watch = new ResizeObserver(now);
     watch.observe(el);
     return () => watch.disconnect();
   }, [ref]);
-  return box;
+  return { ...box, reread: () => read.current() };
 }
 
 interface Drag {
@@ -139,7 +143,7 @@ export function Hand<T extends string = PlayingCard>({
   /** `fan` overlaps cards and splits a crowded hand in two. `rack` stands tiles side by side. `row` wraps. */
   layout?: 'fan' | 'row' | 'rack';
   small?: boolean;
-  /** Card width in pixels. Stylesheets may set `--z-card-w` instead. */
+  /** Card width in pixels. Stylesheets may set `--z-card-w` instead. Cards grow past it to fill space. */
   size?: number;
   /** Empty places shown after the cards. */
   slots?: number;
@@ -152,7 +156,7 @@ export function Hand<T extends string = PlayingCard>({
   const match = useContext(MatchContext);
   const seq = match?.seq ?? 0;
   const ref = useRef<HTMLDivElement>(null);
-  const { width, asked } = useWidth(ref);
+  const { width, asked, reread } = useWidth(ref);
   const fixed = size ?? asked;
   const n = cards.length;
   const total = n + Math.max(0, slots);
@@ -174,21 +178,49 @@ export function Hand<T extends string = PlayingCard>({
   const renewed = kept.deal !== deal || (n > 0 && !ids.some((id) => kept.at.has(id)));
   const peak = renewed ? total : Math.max(kept.n, total);
   const racked = layout === 'rack';
+  const ratio = faces?.ratio ?? 1.4;
   const splits = layout === 'fan' && !small && width > 0;
-  const base = fixed || (racked ? (small ? 36 : 58) : small ? 48 : width && width < 460 ? 68 : 80);
   const breaks = cards.map((c, i) => {
     const prev = cards[i - 1];
     return !!group && i > 0 && c != null && prev != null && group(c, i) !== group(prev, i - 1);
   });
-  const stood =
-    racked && width > 0
-      ? rackFor(peak, width, base, Math.max(breaks.filter(Boolean).length, group ? 4 : 0))
-      : null;
-  const w = stood ? stood.w : splits && !fixed ? widthFor(peak, width, base) : base;
-  const rows = stood ? stood.rows : splits ? rowsFor(peak, width, w) : 1;
+  const extras = Math.max(breaks.filter(Boolean).length, group ? 4 : 0);
+  // A hand that grows to fill space keeps the rows it had before.
+  const sizing = (at: number, grow: number, less: number) => {
+    const was = at - less;
+    const base = fixed || (racked ? (small ? 36 : 58) : small ? 48 : was && was < 460 ? 68 : 80);
+    const split = layout === 'fan' && !small && was > 0;
+    const card = split && !fixed ? widthFor(peak, was, base) : base;
+    const { w, rows } =
+      racked && was > 0
+        ? rackFor(peak, was, base, extras)
+        : { w: card, rows: split ? rowsFor(peak, was, card) : 1 };
+    const plain = { w, at: was };
+    if (grow <= 1) return { base, w, rows, plain };
+    const big = grownWidth(peak, at, w, grow, layout, rows, was, extras);
+    return { base: Math.max(base, big), w: big, rows, plain };
+  };
+  const grown = useGrowHand(
+    ref,
+    !small,
+    (at, g, less) => {
+      const s = sizing(at, g, less);
+      const placed = layout !== 'row' && at > 0 && (total || s.rows > 1);
+      return {
+        w: s.w,
+        least: s.base * ratio + 18,
+        height: !placed
+          ? 0
+          : (racked ? rackHeight(s.w, s.rows, ratio) : fanHeight(Math.min(s.w, at), s.rows)) + 18,
+      };
+    },
+    reread,
+  );
+  const { base, w, rows, plain } = sizing(width, grown.grow, grown.narrower);
+  const stood = racked && width > 0;
   const live = rows > 1 && total <= 5 ? 1 : rows;
   const rowOf = stood
-    ? rackRows(total, width, w, live, breaks)
+    ? rackRows(total, plain.at, plain.w, live, breaks)
     : live === 1
       ? Array<number>(total).fill(0)
       : (!renewed &&
@@ -202,7 +234,6 @@ export function Hand<T extends string = PlayingCard>({
     splits && live === 1 && playable && !choosing && open.filter(Boolean).length <= n / 2
       ? open
       : [];
-  const ratio = faces?.ratio ?? 1.4;
   const shape = stood
     ? rack(width, w, rowOf, breaks, ratio)
     : layout === 'fan' && width > 0
@@ -240,16 +271,21 @@ export function Hand<T extends string = PlayingCard>({
     return c && c.parentElement === ref.current ? [...ref.current!.children].indexOf(c) : -1;
   };
 
-  useCardMotion(ref, ids, `${width}:${rowOf.join('')}:${breaks.join()}:${roomy.join()}`, {
-    round: deal,
-    off: !width,
-    enter: (card, delay) => {
-      const box = ref.current!.getBoundingClientRect();
-      const r = card.getBoundingClientRect();
-      const dx = (box.left + box.width / 2 - (r.left + r.width / 2)) * 0.6;
-      slide(card, dx, -70, 300, delay, true);
+  useCardMotion(
+    ref,
+    ids,
+    `${width}:${grown.grow > 1 ? w : ''}${rowOf.join('')}:${breaks.join()}:${roomy.join()}`,
+    {
+      round: deal,
+      off: !width,
+      enter: (card, delay) => {
+        const box = ref.current!.getBoundingClientRect();
+        const r = card.getBoundingClientRect();
+        const dx = (box.left + box.width / 2 - (r.left + r.width / 2)) * 0.6;
+        slide(card, dx, -70, 300, delay, true);
+      },
     },
-  });
+  );
 
   // Under `confirm`, one card stays lifted until the hand changes.
   const holding = ids.join();
@@ -467,6 +503,7 @@ export function Hand<T extends string = PlayingCard>({
       data-placed={shape && (total || rows > 1) ? true : undefined}
       data-drag={handles || undefined}
       data-live={onPlay ? true : undefined}
+      data-grown={grown.grow > 1 || undefined}
       style={vars({
         '--z-fan-w': `${stood && shape ? shape.w : w}px`,
         '--z-card-w': size ? `${size}px` : undefined,

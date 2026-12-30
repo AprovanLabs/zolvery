@@ -343,7 +343,7 @@ export default function View({ state, move, result: ended }: ViewProps<typeof ga
   );
 
   return (
-    <Board className="backgammon">
+    <Board fill className="backgammon">
       <Seats scores={scores} />
       {s.length > 1 && (
         <div className="b-match">

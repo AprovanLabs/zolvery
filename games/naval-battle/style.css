@@ -127,7 +127,7 @@
   width: 100%;
 }
 .n-deck {
-  grid-template-columns: minmax(0, 186px) minmax(0, 180px);
+  grid-template-columns: minmax(0, calc(186px * var(--z-grow, 1))) minmax(0, 180px);
   justify-content: center;
 }
 .n-pair {
@@ -191,7 +191,7 @@
 @media (min-width: 520px) {
   .n-battle {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 150px;
+    grid-template-columns: minmax(0, 1fr) calc(150px * var(--z-grow, 1));
     grid-template-rows: auto auto 1fr;
     align-items: start;
     gap: 14px;

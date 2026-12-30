@@ -263,7 +263,7 @@ export default function View({ state: sent, move, myTurn, result }: ViewProps<ty
   else status += 'Pick a cell, then a number.';
 
   return (
-    <Board width={480} className="sudoku">
+    <Board fill width={480} className="sudoku">
       <Grid
         columns={9}
         blocks={[3, 3]}

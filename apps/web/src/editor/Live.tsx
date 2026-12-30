@@ -317,7 +317,7 @@ export function Preview({
           )}
         </div>
       )}
-      <div className="ed-stage" data-stale={stale || undefined}>
+      <div className="ed-stage" data-room data-stale={stale || undefined}>
         {stale && <p className="ed-stale">Showing the last version that built</p>}
         {blocked ? (
           <Notice title={blocked.title}>Add a bot to preview this game here.</Notice>

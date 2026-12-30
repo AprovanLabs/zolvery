@@ -1,4 +1,5 @@
 .afterletter {
+  --a-grow: min(var(--z-grow, 1), 1.4);
   gap: 14px;
 }
 .a-head {
@@ -78,7 +79,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 64px;
+  height: calc(64px * var(--a-grow, 1));
   border-bottom: var(--z-line) solid var(--z-rule);
 }
 .a-word > span {
@@ -86,15 +87,15 @@
   font-weight: 600;
 }
 .a-word button {
-  flex: 0 1 50px;
+  flex: 0 1 calc(50px * var(--a-grow, 1));
   min-width: 0;
-  height: 52px;
+  height: calc(52px * var(--a-grow, 1));
   padding: 0;
   border: var(--z-line-thin) solid var(--z-ink);
   border-radius: var(--z-radius-sm);
   background: var(--z-paper);
   color: var(--z-ink);
-  font: 800 26px / 1 var(--z-display);
+  font: 800 calc(26px * var(--a-grow, 1)) / 1 var(--z-display);
   cursor: pointer;
   animation: a-in calc(var(--z-speed) * 1.2) ease-out;
 }
@@ -117,9 +118,9 @@
   grid-template-rows: 1fr 16px;
   justify-items: center;
   align-items: center;
-  flex: 0 1 64px;
+  flex: 0 1 calc(64px * var(--a-grow, 1));
   min-width: 0;
-  height: 72px;
+  height: calc(72px * var(--a-grow, 1));
   padding: 6px 0;
   border: var(--z-line) solid var(--z-ink);
   border-radius: var(--z-radius);
@@ -135,11 +136,11 @@
     background var(--z-speed);
 }
 .a-tile[data-vowel] {
-  border-radius: 32px;
+  border-radius: calc(32px * var(--a-grow, 1));
   background: var(--z-soft);
 }
 .a-tile b {
-  font: 800 30px / 1 var(--z-display);
+  font: 800 calc(30px * var(--a-grow, 1)) / 1 var(--z-display);
 }
 .a-tile small {
   color: var(--z-muted);
@@ -163,11 +164,11 @@
   transform: translateY(var(--z-lift));
 }
 .a-tile[aria-pressed="true"] b {
-  font-size: 24px;
+  font-size: calc(24px * var(--a-grow, 1));
 }
 .a-tile:disabled {
   grid-template-rows: 1fr;
-  height: 56px;
+  height: calc(56px * var(--a-grow, 1));
   cursor: default;
   box-shadow: none;
 }
@@ -238,12 +239,12 @@
     gap: 6px;
   }
   .a-tile {
-    height: 66px;
+    height: calc(66px * var(--a-grow, 1));
   }
   .a-tile b {
-    font-size: 26px;
+    font-size: calc(26px * var(--a-grow, 1));
   }
   .a-word button {
-    font-size: 22px;
+    font-size: calc(22px * var(--a-grow, 1));
   }
 }

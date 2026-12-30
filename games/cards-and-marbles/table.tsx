@@ -153,7 +153,7 @@ export function Tabletop({
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would fight the layout
     <div
       ref={box}
-      className="c-table"
+      className="c-table z-grow"
       role="group"
       aria-label={label}
       style={{ aspectRatio: `${L.box.w} / ${L.box.h}`, maxWidth: (440 * L.box.w) / L.box.h }}

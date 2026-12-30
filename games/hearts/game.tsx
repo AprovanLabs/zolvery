@@ -342,7 +342,7 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
 
   if (over) {
     return (
-      <Board className="hearts">
+      <Board fill className="hearts">
         <Seats scores={state.scores} compact />
         <Status>
           {result.forfeit !== undefined
@@ -359,7 +359,7 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
   const got = playing && me !== null && !done.length ? state.got : null;
 
   return (
-    <Board className="hearts">
+    <Board fill className="hearts">
       <Seats scores={scores} turn={shown.lit} compact />
       <TableBar>
         <span>{state.target ? `Hand ${hand + 1} · Game to ${state.target}` : 'One hand'}</span>

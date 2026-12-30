@@ -27,7 +27,7 @@ test('plays Branch Line with computer players @phone', async ({ page }) => {
   await map.getByRole('button', { name: /^Bot 1's station/ }).click();
   await expect(hint).toHaveText('What do you think of Bot 1?');
   await page.keyboard.press('Escape');
-  await players.getByRole('button', { name: /Bot 2/ }).click();
+  await players.getByRole('button', { name: /^Bot 2/ }).click();
   await game.getByRole('button', { name: 'Suspect', exact: true }).click();
   await game.getByRole('button', { name: 'Say it' }).click();
   await expect(players.getByRole('listitem').first()).toContainText('Suspects Bot 2');

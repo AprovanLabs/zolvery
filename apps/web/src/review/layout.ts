@@ -20,8 +20,8 @@ import { type Found, needsContent, readFound, summarize, trial } from './model';
 export const PHONE = 360;
 export const DESKTOP = 900;
 const SIZES = [
-  { name: 'Phone', width: PHONE },
-  { name: 'Desktop', width: DESKTOP },
+  { name: 'Phone', width: PHONE, height: 640 },
+  { name: 'Desktop', width: DESKTOP, height: 760 },
 ];
 const MOST = 60;
 const THINK_MS = 3000;
@@ -45,7 +45,12 @@ async function midway(rules: Rules, config: MatchConfig): Promise<LoggedMove[]> 
   return match.result ? moves.slice(0, moves.length >> 1) : moves;
 }
 
-function measure(src: string, host: LocalHost, width: number, middle: number) {
+function measure(
+  src: string,
+  host: LocalHost,
+  { width, height }: { width: number; height: number },
+  middle: number,
+) {
   const out: Found[] = [];
   let done: (f: Found[]) => void;
   const work = new Promise<Found[]>((ok) => {
@@ -63,7 +68,7 @@ function measure(src: string, host: LocalHost, width: number, middle: number) {
     }
     return {};
   };
-  return offscreen(src, host, work, FRAME_MS, { width, debug });
+  return offscreen(src, host, work, FRAME_MS, { width, height, debug });
 }
 
 const skipped = (detail: string): CheckResult[] => [
@@ -95,7 +100,7 @@ export async function scanLayout(build: ScanBuild, day: string): Promise<CheckRe
       );
       const middle = host.log.length;
       await host.history!.seek(0);
-      const [start, mid] = await measure(build.frame, host, size.width, middle);
+      const [start, mid] = await measure(build.frame, host, size, middle);
       seen.push({ where: `${size.name}, start`, found: start });
       if (mid) seen.push({ where: `${size.name}, mid-game`, found: mid });
     } catch (e) {

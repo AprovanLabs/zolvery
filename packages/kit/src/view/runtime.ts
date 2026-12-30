@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { answerCaptures } from '../capture/frame';
 import * as kit from '../index';
 import * as view from './index';
+import { hearRoom } from './room';
 
 (window as any).__patchwork = answerCaptures({
   modules: {
@@ -16,4 +17,5 @@ import * as view from './index';
     'zolvery/view': view,
   },
   createRoot,
+  onReveal: hearRoom,
 });

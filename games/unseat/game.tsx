@@ -219,7 +219,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
 
   if ((result || over) && !busy) {
     return (
-      <Board className="unseat" width={480}>
+      <Board fill className="unseat" width={480}>
         <Seats scores={scores} />
         <CardTable label="Scores so far">
           <h2>{result ? 'Final scores' : `Hand ${hand + 1} scored`}</h2>
@@ -265,7 +265,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
 
   const left = Math.max(...state.left);
   return (
-    <Board className="unseat" width={480}>
+    <Board fill className="unseat" width={480}>
       <Seats scores={scores} turn={pace.lit} />
       <TableBar>
         <span>

@@ -210,7 +210,7 @@ export default function View({ move, myTurn }: ViewProps<typeof game>) {
   else if (!count) status = 'Drag across a word, or tap its first and last letters.';
 
   return (
-    <Board width={500} className="search">
+    <Board fill width={500} className="search">
       <h2 className="w-theme">{state.theme}</h2>
       <div className="w-board" data-keyed={keyed || undefined}>
         <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">

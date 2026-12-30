@@ -230,7 +230,7 @@ export default function View({ state, move, myTurn, result, daily }: ViewProps<t
   );
 
   return (
-    <Board className="afterletter" width={460}>
+    <Board fill className="afterletter" width={460}>
       <div className="a-head">
         <div className="a-score" role="img" aria-label={`Score ${score}`}>
           <span>Score</span>

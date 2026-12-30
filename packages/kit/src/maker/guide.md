@@ -40,7 +40,8 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 2. The play area, the largest thing on screen.
 3. One line of guidance in `<Status>` or `<Controls status>`, then the buttons.
 
-- Always give a new game's `Board` the `accent` that suits its theme. It colors the pieces and tightens spacing.
+- Always give a new game's `Board` the `accent` that suits its theme. It colors the pieces, tightens spacing, and grows the play area to fill the screen.
+- Prefer to use the screen. With an `accent`, `Grid`, cards, dice, and tiles grow by themselves into spare space, so keep `width`, `maxCell`, and card sizes modest and don't add fixed heights, `vh` units, or measuring code. For a play area you draw yourself, give its outer element `className="z-grow"`, an `aspect-ratio`, and a `max-width`, or multiply its sizes by `var(--z-grow, 1)`, which is between 1 and 1.5.
 - Show numbers as `<Stat>`, small counts and progress as `<Meter>`, and categories as `<Badge>`. Never write scores or counts as sentences, and never leave a bare `<p>`. Put a second fact about each player in `Seats` `notes`, as short text or a `<Meter>`.
 - Show only what helps the player decide. Leave out filler stats, badges that restate the rules, and anything shown twice.
 - Draw pieces with `<Figure name seat>`. Use `<Token seat marked>` for abstract pieces. Avoid emoji and Unicode symbols. If no figure fits, draw a small inline SVG on a 48 by 48 viewBox with `stroke="var(--z-ink)" strokeWidth={2.8} strokeLinejoin="round"` and flat fills.

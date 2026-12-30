@@ -182,7 +182,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
 
   if (result && !lingering) {
     return (
-      <Board className="carryover" width={480}>
+      <Board fill className="carryover" width={480}>
         <Seats scores={state.scores} />
         {result.forfeit === undefined && <Track done={done} now={-1} bottom={bottom} />}
         {state.history.length > 0 && <Scores state={state} title="Final scores" />}
@@ -228,7 +228,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
   const scored = over && !lingering;
 
   return (
-    <Board className="carryover" width={480}>
+    <Board fill className="carryover" width={480}>
       <Seats scores={scores} turn={shown.lit} />
       <TableBar>
         <span>

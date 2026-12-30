@@ -175,7 +175,7 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
   );
 
   return (
-    <Board className="euchre">
+    <Board fill className="euchre">
       <Seats
         scores={scores.map(plain)}
         notes={notes}

@@ -111,11 +111,14 @@ test('plays Mafia at an online table', async ({ page }) => {
     }
 
     for (let k = 0; k < 5; k++) {
-      const who = (await look(0)).turn[0];
+      const { turn, seq } = await look(0);
+      const who = turn[0];
       if (who === 0) {
         await game.getByRole('button', { name: 'Town', exact: true }).click();
         await game.getByRole('button', { name: 'Say it' }).click();
         await expect(game.getByRole('button', { name: 'Say it' })).toHaveCount(0);
+        // A hosting device shows its move before the server has it.
+        await expect.poll(async () => (await look(0)).seq).toBeGreaterThan(seq);
       } else await send(who, ['speak', { stance: { kind: 'suspect', target: 0 } }]);
     }
     await expect(game.getByRole('listitem').first()).toContainText('4 suspecting');

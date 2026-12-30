@@ -163,7 +163,6 @@ export function nearest(f: Fan, from: number, by: number) {
 }
 
 // Tiles on a rack stand side by side and never overlap.
-
 const RACK_GAP = 3;
 const RACK_BREAK = 0.2;
 const RACK_DROP = 14;
@@ -250,3 +249,51 @@ export function rack(
 
 export const rackHeight = (w: number, rows: number, ratio = 1.4) =>
   Math.ceil(w * ratio + (rows - 1) * (Math.round(w * ratio) + RACK_DROP));
+
+/** The widest a card in a hand grows to fill space. */
+const GROWN = 112;
+
+/**
+ * The card width for a hand that grows by `grow` to fill space. It keeps the
+ * rows the hand has at width `w` across `was`, and enough of each card showing.
+ */
+export function grownWidth(
+  n: number,
+  width: number,
+  w: number,
+  grow: number,
+  layout: 'fan' | 'row' | 'rack',
+  rows = 1,
+  was = width,
+  extras = 0,
+) {
+  if (grow <= 1 || width <= 0) return w;
+  let most = Math.min(w * grow, Math.max(w, GROWN));
+  if (layout === 'rack') {
+    // Tiles never overlap, and a row that ends between groups can hold one more.
+    const c = Math.ceil(n / rows) + (rows > 1 ? 1 : 0);
+    most = Math.min(most, rackWidth(Math.max(1, c), width, Math.ceil(extras / rows)));
+  } else if (layout === 'row') {
+    const gap = 8;
+    const per = Math.max(1, Math.floor((was + gap) / (w + gap)));
+    const lines = Math.max(1, Math.ceil(n / per));
+    const c = Math.max(1, Math.ceil(n / lines));
+    most = Math.min(most, (width - (c - 1) * gap) / c);
+  } else {
+    const even = Math.ceil(n / rows);
+    if (even > 1) {
+      const faces = strip(even, was, w) >= w * 0.85;
+      // Rows that end between groups can hold one card more than an even split.
+      const c = even + (rows > 1 ? 1 : 0);
+      const had = strip(c, was, w);
+      // Cards that show their faces keep showing them, unless overlapping gains a lot.
+      const open = width / (1 + 0.86 * (even - 1));
+      const least = Math.min(strip(c, width, w), Math.max(stripFor(width), had * 0.88));
+      // The corner index of each card stays readable.
+      const close = Math.min(width - least * (c - 1), width / (1 + 0.48 * (c - 1)));
+      const keep = faces || open >= w * 1.15 || close < Math.max(w, open) * 1.15;
+      most = Math.min(most, keep ? open : close);
+    }
+  }
+  return Math.max(w, Math.floor(most));
+}
