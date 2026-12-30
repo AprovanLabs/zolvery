@@ -28,7 +28,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "@zolvery/frame": "workspace:*",
+    "@aprovan/patchwork": "0.4.0",
     "esbuild": "^0.28.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -39,7 +39,8 @@
   },
   "pnpm": {
     "overrides": {
-      "@aprovan/rules-sandbox": "file:vendor/aprovan-rules-sandbox-0.1.0.tgz"
+      "@aprovan/rules-sandbox": "file:vendor/aprovan-rules-sandbox-0.1.0.tgz",
+      "@aprovan/patchwork": "file:vendor/aprovan-patchwork-0.4.0.tgz"
     }
   }
 }

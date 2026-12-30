@@ -293,7 +293,9 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       return send(res, out instanceof Reply ? out : json(out));
     }
 
-    if (method !== 'GET' || path.startsWith('/api/')) throw new HttpError(404, 'Not found');
+    // Paths under /f/ never fall through to the app, which isn't sandboxed.
+    if (method !== 'GET' || path.startsWith('/api/') || path.startsWith('/f/'))
+      throw new HttpError(404, 'Not found');
     send(res, await serveStatic(config, path));
   }
 

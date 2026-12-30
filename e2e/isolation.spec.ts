@@ -1,10 +1,10 @@
-// Adapted from Patchwork. Copyright (c) 2026 Aprovan Labs, MIT. See packages/frame/LICENSE.
+// Adapted from Patchwork. Copyright (c) 2026 Aprovan Labs, MIT. See the LICENSE in @aprovan/patchwork.
 // Tries to escape a game frame in a real browser.
 import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { type FrameDocument, frameDocument, manifestFor } from '@aprovan/patchwork/frame';
 import { expect, type Page, test } from '@playwright/test';
-import { type FrameDocument, frameDocument, manifestFor } from '@zolvery/frame/frame';
 import { build } from 'esbuild';
 import { compileGame, type KitBuild } from 'zolvery/compile';
 
@@ -22,7 +22,7 @@ const hits: string[] = [];
 const docs = new Map<string, FrameDocument>();
 
 const HARNESS = `
-import { mountFrame, manifestFor } from '@zolvery/frame/host';
+import { mountFrame, manifestFor } from '@aprovan/patchwork/host';
 window.mount = async (src, services, inputs) => {
   window.frame?.unmount();
   const log = (window.log = { calls: [], stops: [], errors: [], height: 0 });

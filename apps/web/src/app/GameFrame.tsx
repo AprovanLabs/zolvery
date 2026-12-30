@@ -1,4 +1,4 @@
-import { type Frame, manifestFor, mountFrame } from '@zolvery/frame/host';
+import { type Frame, type FrameCache, manifestFor, mountFrame } from '@aprovan/patchwork/host';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   BRIDGE_NAMESPACE,
@@ -9,6 +9,7 @@ import {
   type MatchHost,
 } from 'zolvery/runtime';
 import { useSession } from './api';
+import { cacheFailure, FRAME_LOST, frameCache } from './frames';
 
 export const useObservation = (host: MatchHost) => useSyncExternalStore(host.subscribe, host.get);
 
@@ -19,6 +20,7 @@ export function GameFrame({
   host,
   onFail,
   onLog,
+  offline,
 }: {
   src: string;
   title: string;
@@ -26,8 +28,14 @@ export function GameFrame({
   onFail: (reason: string) => void;
   /** Receives console output from an editor preview frame. */
   onLog?: (lines: LogLine[]) => void;
+  /** Shows the copy saved on this device. Defaults to whether the server is out of reach. */
+  offline?: boolean;
 }) {
-  const { frameOrigin } = useSession();
+  const session = useSession();
+  const { frameOrigin } = session;
+  // Decided when a frame mounts, so a change in the connection leaves it alone.
+  const away = useRef(false);
+  away.current = offline ?? !!session.offline;
   const target = useRef<HTMLDivElement>(null);
   const fail = useRef(onFail);
   fail.current = onFail;
@@ -40,39 +48,53 @@ export function GameFrame({
     let live = true;
     setReady(false);
     const inputs = () => host.get() as unknown as Record<string, unknown>;
-    const frame: Frame = mountFrame({
-      target: target.current!,
-      src,
-      title,
-      origin: frameOrigin ?? undefined,
-      manifest: manifestFor(
+    // Online play loads frames directly, which takes keyboard focus in every browser.
+    const cache = away.current && !debug && !src.includes('?') ? frameCache(frameOrigin) : null;
+    let frame: Frame;
+    const mount = (from: FrameCache | null) => {
+      const made: Frame = mountFrame({
+        target: target.current!,
+        src,
         title,
-        debug ? [BRIDGE_NAMESPACE, DEBUG_NAMESPACE] : [BRIDGE_NAMESPACE],
-      ),
-      inputs: inputs(),
-      call: debug
-        ? debugBridge(bridgeFor(host), (lines) => live && log.current?.(lines))
-        : bridgeFor(host),
-      onResize: (h) => {
-        frame.iframe.style.height = `${h}px`;
-      },
-      onError: (r) => live && fail.current(r),
-      onStop: (r) => live && fail.current(r),
-    });
-    frame.ready.then(
-      () => {
-        if (!live) return;
-        setReady(true);
-        // Keys reach the game without a first click. Embeds and controls in use keep focus.
-        const held = document.activeElement?.closest(
-          'input, select, textarea, [contenteditable], dialog, [role="dialog"]',
-        );
-        if (window === window.top && !held) {
-          frame.iframe.focus({ preventScroll: true });
-        }
-      },
-      (e: Error) => live && fail.current(e.message),
-    );
+        origin: frameOrigin ?? undefined,
+        cache: from ?? undefined,
+        manifest: manifestFor(
+          title,
+          debug ? [BRIDGE_NAMESPACE, DEBUG_NAMESPACE] : [BRIDGE_NAMESPACE],
+        ),
+        inputs: inputs(),
+        call: debug
+          ? debugBridge(bridgeFor(host), (lines) => live && log.current?.(lines))
+          : bridgeFor(host),
+        onResize: (h) => {
+          made.iframe.style.height = `${h}px`;
+        },
+        onError: (r) => live && fail.current(r),
+        onStop: (r) => live && fail.current(r),
+      });
+      frame = made;
+      made.ready.then(
+        () => {
+          if (!live) return;
+          setReady(true);
+          // Keys reach the game without a first click. Embeds and controls in use keep focus.
+          const held = document.activeElement?.closest(
+            'input, select, textarea, [contenteditable], dialog, [role="dialog"]',
+          );
+          if (window === window.top && !held) {
+            made.iframe.focus({ preventScroll: true });
+          }
+        },
+        (e: Error) => {
+          if (!live) return;
+          if (!cacheFailure(e)) return fail.current(e.message);
+          if (away.current) return fail.current(FRAME_LOST);
+          made.unmount();
+          mount(null);
+        },
+      );
+    };
+    mount(cache);
     const off = host.subscribe(() => frame.update(inputs()));
     return () => {
       live = false;

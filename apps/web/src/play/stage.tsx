@@ -86,6 +86,7 @@ export function Stage({
   action,
   extra,
   onLog,
+  offline,
 }: {
   src: string;
   title: string;
@@ -104,6 +105,8 @@ export function Stage({
   extra?: ReactNode;
   /** Receives console output from an editor preview frame. */
   onLog?: (lines: LogLine[]) => void;
+  /** Shows the copy of the game saved on this device. */
+  offline?: boolean;
 }) {
   // Hold the last height while the next match loads, so the page doesn't jump.
   const box = useRef<HTMLDivElement>(null);
@@ -137,7 +140,16 @@ export function Stage({
       {host ? (
         <>
           <Refusal host={host}>
-            {(h) => <GameFrame src={src} title={title} host={h} onFail={onFail} onLog={onLog} />}
+            {(h) => (
+              <GameFrame
+                src={src}
+                title={title}
+                host={h}
+                onFail={onFail}
+                onLog={onLog}
+                offline={offline}
+              />
+            )}
           </Refusal>
           <Outcome
             host={host}

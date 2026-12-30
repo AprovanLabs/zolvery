@@ -32,7 +32,7 @@ import {
   syncLibrary,
   usePwa,
 } from './client';
-import { LIMITS, type SavedGame } from './shared';
+import { isFrame, LIMITS, type SavedGame } from './shared';
 import './pwa.css';
 
 const LIBRARY_PATH = '/offline';
@@ -202,7 +202,7 @@ function Footer({ games: catalog }: Slots['home.footer']) {
 function Keep({ game }: GameSlot) {
   const { ready, games } = usePwa();
   const { busy, error, setError, run } = useAction();
-  if (!ready || game.hidden || localBlock(game) || !game.frame.startsWith('/f/')) return null;
+  if (!ready || game.hidden || localBlock(game) || !isFrame(game.frame)) return null;
   const kept = games.some((g) => g.kept && g.game.slug === game.slug);
   const toggle = () =>
     run(async () => {

@@ -17,7 +17,7 @@ Get Aprovan's agreement before changing any of these:
 - `deploy/compose.yml`. Aprovan deploys with this file and refuses one that raises the limits, publishes a port, or leaves its network.
 - The `zolvery-backup` interface. `create` writes the archive to stdout, and `restore` reads it from stdin, verifying only until `--yes` is given.
 - `deploy/zolvery.caddy`. Aprovan's Caddy configuration follows it and has to be updated to match.
-- `FRAME_ORIGIN`. It stays empty in production, and Aprovan's deploy refuses it until that hostname has a route.
+- `FRAME_ORIGIN`. Production uses `https://frames.zolvery.com` once Aprovan has routed that hostname. See [Frame origin](#frame-origin).
 
 ## Files
 
@@ -79,7 +79,7 @@ Every variable in this file reaches the server.
 | `PRIVACY_CONTACT`     | unset                         | Email address or https link shown on `/privacy` for private questions. When unset, the page points only to GitHub issues.                                                                    |
 | `ANDROID_CERT_SHA256` | unset                         | Comma-separated SHA-256 certificate fingerprints published at `/.well-known/assetlinks.json`. See [Android](../apps/android/README.md).                                                      |
 | `SEED_SECRET`         | generated                     | Secret behind daily seeds. When unset, one is generated and stored in the database, so backups carry it. Changing it changes daily puzzles.                                                  |
-| `FRAME_ORIGIN`        | unset                         | Separate origin for game frames. Leave it unset to keep offline play. Refused in production.                                                                                                 |
+| `FRAME_ORIGIN`        | unset                         | Separate origin for game frames: `https://frames.zolvery.com` in production. Keeps saved games reliably offline. Must use another host than `ORIGIN`.                                        |
 | `TRUSTED_PROXIES`     | `private` in the image        | Addresses or CIDR ranges of proxies whose `X-Forwarded-For` is believed. `private` means loopback and private ranges, and is what production uses. Empty trusts none.                        |
 | `OPENROUTER_API_KEY`  | unset                         | OpenRouter key that turns on [AI help](../apps/server/src/assist/README.md) in the editor. Unset leaves it off.                                                                              |
 | `ZOLVERY_AI_MODEL`    | `anthropic/claude-sonnet-5.6` | OpenRouter model for AI help.                                                                                                                                                                |
@@ -118,7 +118,37 @@ AI help spends at most $2 a day across all makers and half of that per maker, tr
 - **Connections.** The server accepts 200 connections and closes idle HTTP connections after 5 seconds. Keep the proxy's idle timeout below that.
 - **Errors.** When the server is down, answer 502, 503, or 504. The app reads those as offline and offers saved games. A proxy's own 503 must not be `application/json`, because that is how the server says it is busy. Pass the server's 503 through.
 - **Health.** `GET /health` returns `{"ok":true}`. The host may probe it on the container's address. It can be hidden from the public.
-- **Separate frame origin.** With `FRAME_ORIGIN` set, route that hostname to the same upstream with its own `Host` header.
+- **Separate frame origin.** With `FRAME_ORIGIN` set, route that hostname to the same upstream with its own `Host` header. See below.
+
+### Frame origin
+
+`FRAME_ORIGIN` gives game frames a hostname of their own, preferably a subdomain of `ORIGIN`. Browsers keep saved games there for [offline play](../apps/web/pwa/README.md#where-frames-are-kept). Without it, everything is served from `ORIGIN`, and offline play lasts only while the browser's HTTP cache holds a game.
+
+To turn it on:
+
+1. Point the hostname at the same proxy and give it a certificate.
+2. Forward it to `zolvery:3700` with its own `Host` header, without redirecting it to `ORIGIN`. The header rules above apply. `zolvery.caddy` adds it to the same site.
+3. Set `FRAME_ORIGIN=https://frames.zolvery.com` and restart the server. No rebuild is needed.
+
+Then check:
+
+```sh
+app=https://zolvery.com frames=https://frames.zolvery.com
+curl -s $app/api/session                      # "frameOrigin":"https://frames.zolvery.com"
+curl -sI $app/ | grep -i frame-src            # frame-src https://frames.zolvery.com
+frame=$(curl -s $app/api/games/tic-tac-toe | jq -r .frame)
+curl -sI "$frame"                             # 200, sandbox allow-scripts, frame-ancestors https://zolvery.com, immutable
+curl -sI "$frame?embed=1"                     # frame-ancestors *
+curl -sI $frames/f/cache                      # 200, frame-ancestors https://zolvery.com
+curl -sI $frames/f/cache.js                   # 200, text/javascript
+for u in $frames/ $frames/f/ $frames/api/session "$app${frame#$frames}"; do
+  curl -s -o /dev/null -w '%{http_code}\n' "$u"   # 404 each
+done
+```
+
+In a browser, play a game, go offline, reload, and play it again.
+
+To turn it off, clear `FRAME_ORIGIN` and restart. Nothing in the database depends on it. Tabs already open need a reload, and saved games move back to `ORIGIN` on each player's next online visit. Clear it before deploying an image that predates the frame cache.
 
 ### Trusted proxies
 

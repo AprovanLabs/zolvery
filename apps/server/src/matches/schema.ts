@@ -1,3 +1,5 @@
+import { EARLIER_RULES } from './earlier';
+
 export const MATCHES_SQL = `
 CREATE TABLE match_versions (
   version TEXT PRIMARY KEY, manifest TEXT NOT NULL, frame TEXT NOT NULL
@@ -65,4 +67,10 @@ UPDATE matches SET logged = (SELECT coalesce(sum(length(move)), 0) FROM match_mo
 export const CONCEDED_SQL = `
 ALTER TABLE matches ADD COLUMN conceded INTEGER;
 CREATE INDEX matches_conceded ON matches (id) WHERE conceded IS NOT NULL AND status = 'open';
+`;
+
+/** SHA-256 of each version's rules program, to carry matches over to a rebuild. */
+export const RULES_SQL = `
+CREATE TABLE match_rules (version TEXT PRIMARY KEY, digest TEXT NOT NULL);
+${EARLIER_RULES.map(([v, d]) => `INSERT INTO match_rules VALUES ('${v}', '${d}');`).join('\n')}
 `;

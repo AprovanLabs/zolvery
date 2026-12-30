@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { createSandbox, type Executor } from '@aprovan/rules-sandbox';
 import { beforeAll, expect, it } from 'vitest';
-import { buildKit, type GameSource, type KitBuild, readGame } from '../compile';
+import { buildKit, type GameSource, type KitBuild, packGame, readGame } from '../compile';
 import { guessName, pathProblem, sourceProblem } from '../platform/editor';
 import { type LogLine, previewRules } from '../runtime/debug';
 import { ExecError } from '../runtime/rules';
@@ -26,6 +26,14 @@ const run = (files: GameSource, o: object = {}) =>
   checkGame(files, kit, box, { testExecutor: slow, ...o });
 const status = (r: Awaited<ReturnType<typeof run>>, id: string) =>
   r.report.checks.find((c) => c.id === id)?.status;
+
+it('lets only published frames be cached', async () => {
+  const files = { 'game.tsx': game() };
+  const built = await packGame(files, kit, box);
+  expect(built.frame.headers['cache-control']).toMatch(/^public, .*immutable/);
+  const draft = await packGame(files, kit, box, { preview: true });
+  expect(draft.frame.headers['cache-control']).toBe('no-store');
+});
 
 it('passes every template', async () => {
   for (const t of TEMPLATES) {

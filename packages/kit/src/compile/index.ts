@@ -13,9 +13,15 @@ const esbuild = async (): Promise<typeof import('esbuild')> => {
   return m.default ?? m;
 };
 
-/** Ends esbuild's helper process. The next compile starts it again. */
+// esbuild leaves builds in flight unsettled when it is stopped.
+const running = new Set<(e: Error) => void>();
+
+/** Ends esbuild's helper process and fails builds in flight. The next compile starts it again. */
 export async function stopCompiler(): Promise<void> {
-  await (await esbuild()).stop();
+  const { stop } = await esbuild();
+  void stop();
+  for (const fail of running) fail(new Error('The compiler was stopped'));
+  running.clear();
 }
 
 /** A game folder: relative path to contents. */
@@ -219,8 +225,11 @@ async function bundle(
   realtime = false,
 ) {
   const { build } = await esbuild();
+  let fail!: (e: Error) => void;
+  const stopped = new Promise<never>((_, no) => (fail = no));
+  running.add(fail);
   try {
-    const out = await build({
+    const built = build({
       entryPoints: ['entry'],
       bundle: true,
       write: false,
@@ -243,12 +252,15 @@ async function bundle(
         ? { format: 'cjs', platform: 'browser', minify: true }
         : { format: 'iife', platform: 'neutral', minifySyntax: true, treeShaking: true }),
     });
+    const out = await Promise.race([built, stopped]);
     const text = (ext: string) => out.outputFiles.find((f) => f.path.endsWith(ext))?.text ?? '';
     return { js: text('.js'), css: text('.css') };
   } catch (e) {
     const errors = (e as { errors?: Message[] }).errors;
     if (errors) throw new CompileError(errors.map(toProblem));
     throw e;
+  } finally {
+    running.delete(fail);
   }
 }
 

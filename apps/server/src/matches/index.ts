@@ -21,7 +21,7 @@ import { BOARDS } from '../boards/service';
 import { defineFeature, PLAYERS } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
-import { CONCEDED_SQL, LOGGED_SQL, MATCHES_SQL } from './schema';
+import { CONCEDED_SQL, LOGGED_SQL, MATCHES_SQL, RULES_SQL } from './schema';
 import { createMatches, MATCHES, type MatchRecord, type Player } from './service';
 import { body, gameFor, intParam, serializer } from './shared';
 
@@ -46,7 +46,7 @@ function seating(game: GameDetail, actor: Actor, o: Partial<StartMatch>): Player
 export default defineFeature({
   name: 'matches',
   after: ['auth', 'boards'],
-  migrations: [MATCHES_SQL, LOGGED_SQL, CONCEDED_SQL],
+  migrations: [MATCHES_SQL, LOGGED_SQL, CONCEDED_SQL, RULES_SQL],
   setup(app) {
     const matches = createMatches(app);
     app.services.provide(MATCHES, matches);
@@ -55,7 +55,11 @@ export default defineFeature({
     const starts = limiter(30, 60_000);
     const moves = limiter(300, 60_000);
 
-    matches.sweep();
+    // Once every feature has set up the catalog, and before conceded matches settle.
+    app.onStart(async () => {
+      await matches.carryOver().catch((e) => console.error(e));
+      matches.sweep();
+    });
     app.every(3600_000, () => matches.sweep());
 
     const view = async (r: MatchRecord, game: GameDetail, player: string): Promise<LiveMatch> => ({

@@ -1,17 +1,21 @@
 // Games stored on this device for offline play.
 // Everything here is fetched without cookies, so it holds only what any guest can see.
-import type { GameDetail, GameSummary } from 'zolvery/platform';
+import type { GameDetail, GameSummary, Session } from 'zolvery/platform';
 import { canPractice, localBlock } from '../src/play/model';
-import { LIMITS, type SavedGame } from './shared';
+import { type FrameStored, frameOriginOf, isFrame, LIMITS, type SavedGame } from './shared';
 
 export const LIBRARY = 'zolvery-games-1';
 const INDEX = '/__library';
 const ONLINE_ONLY = '/__online-only';
+const FRAMES = '/__frames';
 
 const HASH = '[0-9a-f]{32}';
 const RULES = new RegExp(`^/g/${HASH}/rules\\.js$`);
 const ICON = new RegExp(`^/g/${HASH}/icon$`);
 const FRAME = new RegExp(`^/f/${HASH}$`);
+/** Stores a frame on its own origin. */
+export type StoreFrames = (src: string) => Promise<FrameStored>;
+
 export const isGameFile = (path: string) => RULES.test(path) || ICON.test(path) || FRAME.test(path);
 
 /** A failure in words for the player. */
@@ -27,10 +31,15 @@ export function publicGame(g: GameDetail): GameDetail {
 }
 
 const summary = ({ frame, rules, guide, ...s }: GameDetail): GameSummary => s;
-const filesOf = (g: GameDetail) => [g.rules, g.frame, ...(g.icon ? [g.icon] : [])];
+/** Files kept on the app's origin. A separate frame origin keeps its own frames. */
+const filesOf = (g: GameDetail) => [
+  g.rules,
+  ...(frameOriginOf(g.frame) ? [] : [g.frame]),
+  ...(g.icon ? [g.icon] : []),
+];
 /** Whether a guest may keep this game and play it on a device. */
 const storable = (g: GameDetail) =>
-  !g.hidden && !localBlock(g) && RULES.test(g.rules) && FRAME.test(g.frame);
+  !g.hidden && !localBlock(g) && RULES.test(g.rules) && isFrame(g.frame);
 const gamePath = (slug: string) => `/api/games/${encodeURIComponent(slug)}`;
 
 /** Newest first, with older unkept games dropped. */
@@ -63,6 +72,23 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
   // Checked again on the way out, in case the rules for local play changed.
   const read = async () => (await load<SavedGame>(INDEX)).filter((g) => storable(g.game));
 
+  /** Where the server last served frames from. */
+  async function frameOrigin(): Promise<string | null> {
+    const res = await (await open()).match(FRAMES);
+    return res ? res.json() : null;
+  }
+  async function moved(origin: string | null) {
+    if (origin === (await frameOrigin())) return;
+    const cache = await open();
+    if (origin) await cache.put(FRAMES, Response.json(origin));
+    else await cache.delete(FRAMES);
+  }
+  /** Games that can be shown. One left on an earlier frame origin waits for a sync. */
+  async function playable() {
+    const origin = await frameOrigin();
+    return (await read()).filter((g) => frameOriginOf(g.game.frame) === origin);
+  }
+
   async function markOnlineOnly(slugs: string[]) {
     const cache = await open();
     if (slugs.length)
@@ -79,15 +105,25 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
     const cache = await open();
     const next = trim(games);
     await cache.put(INDEX, Response.json(next));
-    const used = new Set([INDEX, ONLINE_ONLY, ...next.flatMap((g) => filesOf(g.game))]);
+    const used = new Set([INDEX, ONLINE_ONLY, FRAMES, ...next.flatMap((g) => filesOf(g.game))]);
     for (const req of await cache.keys())
       if (!used.has(new URL(req.url).pathname)) await cache.delete(req);
     return next;
   }
 
-  async function download(game: GameDetail) {
+  async function storeFrame(src: string, frames?: StoreFrames) {
+    const out: FrameStored = frames ? await frames(src) : { error: 'unreachable' };
+    if ('bytes' in out) return out.bytes;
+    if (out.error === 'too-large') throw new Gone('This game is too large to save.');
+    if (out.error === 'missing' || out.error === 'refused')
+      throw new Gone("This game isn't available offline.");
+    if (out.error === 'quota') throw new LibraryError('This device has no room for more games.');
+    throw new LibraryError("This game couldn't be saved. Try again.");
+  }
+
+  async function download(game: GameDetail, frames?: StoreFrames) {
     const cache = await open();
-    let bytes = 0;
+    let bytes = frameOriginOf(game.frame) ? await storeFrame(game.frame, frames) : 0;
     for (const path of filesOf(game)) {
       let res = await cache.match(path);
       if (!res) {
@@ -119,6 +155,7 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
     if (blocked) throw new Gone('This game is played online only.');
     if (raw.slug !== slug || !storable(raw)) throw new Gone("This game isn't available offline.");
     const game = publicGame(raw);
+    await moved(frameOriginOf(game.frame));
     if (game.icon && !ICON.test(game.icon)) game.icon = null;
     return game;
   }
@@ -133,7 +170,11 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
 
   const without = (games: SavedGame[], slug: string) => games.filter((g) => g.game.slug !== slug);
 
-  async function put(slug: string, change: (old?: SavedGame) => Partial<SavedGame>) {
+  async function put(
+    slug: string,
+    change: (old?: SavedGame) => Partial<SavedGame>,
+    frames?: StoreFrames,
+  ) {
     const games = await read();
     const old = games.find((g) => g.game.slug === slug);
     const rest = without(games, slug);
@@ -142,56 +183,89 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
       throw new LibraryError(`You can keep ${LIMITS.kept} games. Remove one first.`);
     try {
       const game = await fetchGame(slug);
-      const bytes = await download(game);
-      return await write([{ game, bytes, ...next }, ...rest]);
+      const bytes = await download(game, frames);
+      await write([{ game, bytes, ...next }, ...rest]);
     } catch (e) {
       await write(e instanceof Gone ? rest : games);
       throw e;
     }
+    return playable();
   }
 
   return {
-    list: read,
+    list: playable,
+    frameOrigin,
 
-    save: (slug: string, keep?: boolean) =>
+    save: (slug: string, keep?: boolean, frames?: StoreFrames) =>
       serial(async () => {
         if (keep === false) {
           const games = await read();
-          return write(games.map((g) => (g.game.slug === slug ? { ...g, kept: false } : g)));
+          await write(games.map((g) => (g.game.slug === slug ? { ...g, kept: false } : g)));
+          return playable();
         }
-        return put(slug, (old) => ({ kept: keep ?? old?.kept ?? false }));
+        return put(slug, (old) => ({ kept: keep ?? old?.kept ?? false }), frames);
       }),
 
-    remove: (slug: string) => serial(async () => write(without(await read(), slug))),
+    remove: (slug: string) =>
+      serial(async () => {
+        await write(without(await read(), slug));
+        return playable();
+      }),
 
-    /** Drops withdrawn games, fetches new versions, and notes games played only online. */
-    sync: () =>
+    /**
+     * Drops withdrawn games, fetches new versions and frames the browser
+     * evicted, and notes games played only online.
+     */
+    sync: (frames?: StoreFrames, held?: string[]) =>
       serial(async () => {
         const games = await read();
         const all = await api<GameSummary[]>('/api/games');
+        if (games.length) {
+          const { frameOrigin: now } = await api<Session>('/api/session');
+          await moved(now ?? null);
+        }
+        const origin = await frameOrigin();
+        const stored = held && new Set(held);
+        const whole = (src: string) =>
+          frameOriginOf(src) === origin && (!origin || !stored || stored.has(src));
         await markOnlineOnly(all.filter((g) => !g.hidden && !canPractice(g)).map((g) => g.slug));
         const live = new Map(all.map((g) => [g.slug, g]));
         const next: SavedGame[] = [];
+        // After one failure to reach the frame origin, the rest wait for the next sync.
+        let away = false;
+        const reach: StoreFrames | undefined =
+          frames &&
+          (async (src) => {
+            const out: FrameStored = away ? { error: 'unreachable' } : await frames(src);
+            away ||= 'error' in out && out.error === 'unreachable';
+            return out;
+          });
         for (const saved of games) {
           const current = live.get(saved.game.slug);
           if (current?.hidden || (current && !canPractice(current))) continue;
           // The catalog lists only some games, so one missing from it is looked up.
-          if (current?.version === saved.game.version && current.author === saved.game.author) {
+          if (
+            current?.version === saved.game.version &&
+            current.author === saved.game.author &&
+            whole(saved.game.frame)
+          ) {
             next.push(saved);
             continue;
           }
           try {
             const game = await fetchGame(saved.game.slug);
-            next.push({ ...saved, game, bytes: await download(game) });
+            next.push({ ...saved, game, bytes: await download(game, reach) });
           } catch (e) {
             if (!(e instanceof Gone)) next.push(saved);
           }
         }
-        return write(next);
+        await write(next);
+        return playable();
       }),
 
-    catalog: async () => (await read()).map((g) => summary(g.game)),
-    game: async (slug: string) => (await read()).find((g) => g.game.slug === slug)?.game ?? null,
+    catalog: async () => (await playable()).map((g) => summary(g.game)),
+    game: async (slug: string) =>
+      (await playable()).find((g) => g.game.slug === slug)?.game ?? null,
     onlineOnly: async (slug: string) =>
       (await load<string>(ONLINE_ONLY)).includes(slug) ||
       (await load<SavedGame>(INDEX)).some((g) => g.game.slug === slug && !!localBlock(g.game)),

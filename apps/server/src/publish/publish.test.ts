@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSandbox, type Executor } from '@aprovan/rules-sandbox';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { buildKit } from 'zolvery/compile';
+import { buildKit, compileGame } from 'zolvery/compile';
 import { templateFor } from 'zolvery/maker';
 import { type Actor, GUEST } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
@@ -565,6 +565,15 @@ describe('compiler limits', () => {
       }),
     ).rejects.toThrow(/too much memory/);
     expect(after).toBe(false);
+    // esbuild never settles a build it was stopped in.
+    await expect(
+      heavy.run('a', async (kit) => {
+        for (;;) await compileGame(files(), kit);
+      }),
+    ).rejects.toThrow(/too much memory/);
+    await expect(
+      createCompiler(file).run('a', (kit) => compileGame(files(), kit)),
+    ).resolves.toBeDefined();
   });
 });
 

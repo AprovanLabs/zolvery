@@ -1,5 +1,7 @@
 # A site for the shared Caddy proxy. See README.md.
-zolvery.com {
+# frames.zolvery.com serves game frames when FRAME_ORIGIN names it. Sharing one
+# site shares the connection limit. Leave that name out if you don't use it.
+zolvery.com, frames.zolvery.com {
 	encode zstd gzip
 
 	# The largest request, a game's source, is 896 KB.

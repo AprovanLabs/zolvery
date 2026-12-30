@@ -134,6 +134,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, distDir = 'dist
     env,
   };
   checkDev(config);
+  if (config.frameOrigin) {
+    const [app, frames] = [new URL(config.origin), new URL(config.frameOrigin)];
+    if (!/^https?:$/.test(frames.protocol))
+      throw new Error('FRAME_ORIGIN must be an http(s) origin');
+    // The server tells the two apart by host name alone.
+    if (frames.host === app.host)
+      throw new Error('FRAME_ORIGIN needs a host of its own, apart from ORIGIN');
+    if (app.protocol === 'https:' && frames.protocol !== 'https:')
+      throw new Error('FRAME_ORIGIN must use https when ORIGIN does');
+  }
   if (isProduction(env) && !env.ORIGIN)
     throw new Error('Set ORIGIN to the public address of the app');
   return config;

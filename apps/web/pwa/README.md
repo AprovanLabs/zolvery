@@ -7,6 +7,16 @@
 - **The app:** `index.html`, the entry bundle, the rules worker, and QuickJS. Code behind a dynamic import, such as the editor, is stored only after someone loads it. A page whose code is missing says it needs a connection.
 - **Games:** the last 6 played and up to 20 the player saves, managed at `/offline`. Withdrawn games are dropped and new versions fetched on the next online visit.
 
+## Where frames are kept
+
+Browsers skip service workers when a sandboxed iframe loads. With `FRAME_ORIGIN` set, each saved game's frame is therefore kept in Patchwork's cache on that origin, at `/f/cache`. The worker keeps the list and the rules, and asks the page that made the request to store the frame. After each change the page removes frames the list no longer names. A frame the browser evicted is fetched again on the next online visit.
+
+Online, games load their frames directly. Offline practice shows the stored copy inside the cache page, in a nested sandboxed iframe. In Safari that copy takes keyboard input only after a click or tap.
+
+Without `FRAME_ORIGIN`, the worker stores frames itself, and offline play lasts only while the browser's HTTP cache holds them. Setting or clearing `FRAME_ORIGIN` needs no new build: saved games move on the next online visit.
+
+To try the cache locally, run `ORIGIN=http://localhost:3700 FRAME_ORIGIN=http://127.0.0.1:3700 pnpm start` and open `http://localhost:3700`.
+
 ## Offline play
 
 Offline play is always local practice, with a new seed and no ranking. A link to a daily or ranked match opens practice too.
@@ -34,5 +44,4 @@ Pages load from the network, so a fresh visit gets the current build. A new work
 - While a game or the home page is offline, the shell offers only local play and turns off feature slots.
 - Any `HostSource` gets the same fallback when `open()` rejects with an `ApiFailure` that `unreachable()` accepts.
 - To keep a game off devices, extend `localBlock()`, withhold its `rules` from guests, or serve its files without `public, immutable`.
-- Offline play needs frames on the app's own origin. With `FRAME_ORIGIN` set, no games are saved.
 - Playwright blocks service workers by default so `page.route` keeps working.
