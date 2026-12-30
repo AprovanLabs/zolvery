@@ -35,9 +35,9 @@ Before each vote, every player may make one statement:
 - **Suspect** or **trust** one other player.
 - **Claim** to be the Scout and name the wasps you say you see. With the Guard in play, you may instead claim to be the Guard and name the two players who could be the Scout.
 
-Anyone may say anything, true or false. Suspicions, trust, and claims stay up until you replace them. The number beside a name counts the players who suspect them. The table of crews and votes keeps every proposal.
+Anyone may say anything, true or false. Claims stay beside the player who made them. Each vote is shown when it is counted, and the full record of crews and votes appears when the game ends. Turn on **Show past votes during play** to keep that record in view.
 
-In the same room or on a call, talk freely as well. Tap your role card to cover it from anyone nearby. **Out loud only** skips the statements and goes straight to each vote, which suits a table without computer players.
+In the same room or on a call, talk freely as well. Everything only you can see has a dashed outline and a lock. Tap **Hide** to cover it from anyone nearby. **Out loud only** skips the statements and goes straight to each vote, which suits a table without computer players.
 
 ## Extra roles
 
@@ -45,7 +45,7 @@ In the same room or on a call, talk freely as well. Tap your role card to cover 
 - **Shade:** a wasp the Scout can't see.
 - **Stray:** a wasp who doesn't know the other wasps and whom they don't know. The Scout still sees the Stray.
 
-Extra wasps take the place of ordinary wasps. When there isn't room for all of them, they join in the order above. The roles in play are listed beside the hive.
+Extra wasps take the place of ordinary wasps. When there isn't room for all of them, they join in the order above. Open **Roles in play** below the table to see them.
 
 ## Computer players
 

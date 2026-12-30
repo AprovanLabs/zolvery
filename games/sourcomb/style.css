@@ -23,26 +23,18 @@
 :is(.z-rolecard, .z-secret, .z-tile, .z-history td) .sc-art :is(.g, .r) {
   fill: var(--z-paper);
 }
-.sourcomb .z-rolecard .sc-art {
-  width: 46px;
-  height: 46px;
-}
 
 .sc-hive {
   display: grid;
   justify-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 12px 14px 14px;
-  border: var(--z-line-thin) solid var(--z-ink);
-  border-radius: var(--z-radius-lg);
-  background: var(--z-tint);
 }
 .sc-combs {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   width: 100%;
-  max-width: 420px;
+  max-width: 340px;
 }
 .sc-combs li {
   position: relative;
@@ -52,7 +44,7 @@
   transform: translateY(22%);
 }
 .sc-combs {
-  margin-bottom: 4.5%;
+  margin-bottom: 14px;
 }
 .sc-comb {
   width: 100%;
@@ -98,28 +90,11 @@
   background: var(--z-bad);
   font: 700 11px / 15px var(--z-body);
 }
-.sc-tally {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 6px 18px;
-  font: var(--z-font-label);
-}
-.sc-tally b {
-  font: 800 16px var(--z-display);
-}
-.sc-hive .z-pips > i:not([data-on]) {
-  border-color: var(--z-deep);
-  background: var(--z-paper);
-}
 .sc-cards {
   display: grid;
   justify-items: center;
   gap: 6px;
   width: 100%;
-  padding-top: 10px;
-  border-top: 2px dashed color-mix(in srgb, var(--z-deep) 40%, white);
   font: var(--z-font-label);
   text-align: center;
 }
@@ -195,12 +170,8 @@
   .sourcomb {
     padding-inline: 6px;
   }
-  .sc-hive {
-    gap: 8px;
-    padding: 6px 10px 10px;
-  }
   .sc-combs {
-    max-width: 300px;
-    margin-bottom: 12px;
+    max-width: 270px;
+    margin-bottom: 10px;
   }
 }

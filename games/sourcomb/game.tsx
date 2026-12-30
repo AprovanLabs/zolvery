@@ -1,5 +1,4 @@
 import {
-  Badge,
   Board,
   Button,
   Choice,
@@ -7,23 +6,22 @@ import {
   Council,
   defineGame,
   discussionSetting,
-  Meter,
-  Panel,
+  Reference,
   Reveal,
   RoleHeader,
   Roster,
   type RosterSeat,
-  type RosterTag,
   Row,
+  recordSetting,
   SIDE_WINS,
   type Stance,
-  suspectCount,
   Talk,
   Tile,
   useCover,
   useDraft,
   useKeepFocus,
   useKeys,
+  useRecord,
   useSend,
   useStanceWords,
   useTable,
@@ -47,7 +45,6 @@ import {
   isWasp,
   namesFor,
   needed,
-  type Phase,
   propose,
   ROLE_NAMES,
   type Role,
@@ -89,6 +86,7 @@ export const game = defineGame({
     guard: { type: 'toggle', label: 'Guard and Mimic', default: false },
     shade: { type: 'toggle', label: 'Shade, a wasp the Scout can’t see', default: false },
     stray: { type: 'toggle', label: 'Stray, a wasp on its own', default: false },
+    record: recordSetting('Show past votes during play'),
   },
   setup: ({ seats, settings, random }) => setup(seats, settings, random),
   turn,
@@ -107,13 +105,13 @@ export const game = defineGame({
 
 const GOALS: Record<Role, string> = {
   bee: 'Fill three combs. Work out who the wasps are.',
-  scout: 'You see the wasps. Steer the hive, but stay hidden from the Stinger.',
-  guard: 'One of the two you see is the Scout. Shield them.',
+  scout: 'Steer the hive, but stay hidden from the Stinger.',
+  guard: 'Shield the real Scout.',
   wasp: 'Sour three combs without giving yourself away.',
-  stinger: 'Sour three combs. If the bees fill three, you get one guess at the Scout.',
+  stinger: 'Sour three combs, or find the Scout at the end.',
   mimic: 'Sour three combs. The Guard may take you for the Scout.',
   shade: 'Sour three combs. The Scout can’t see you.',
-  stray: 'Sour three combs. You and the other wasps don’t know each other.',
+  stray: 'Sour three combs. You don’t know the other wasps.',
 };
 const ABOUT: Record<Role, string> = {
   bee: 'Knows only their own role.',
@@ -125,14 +123,6 @@ const ABOUT: Record<Role, string> = {
   shade: 'Hidden from the Scout.',
   stray: 'Unknown to the other wasps.',
 };
-const STEPS: Record<Phase, string> = {
-  pick: 'Choose crew',
-  talk: 'Discussion',
-  vote: 'Vote',
-  fill: 'Crew at work',
-  guess: 'Last chance',
-};
-
 const seenName = (s: Role | Sign) =>
   s === 'foe' ? 'Wasp' : s === 'maybe' ? 'Scout?' : ROLE_NAMES[s];
 const list = (names: string[]) =>
@@ -158,6 +148,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const table = useTable();
   const stanceWords = useStanceWords();
   const cover = useCover();
+  const record = useRecord();
   const [d, setD] = useDraft(BLANK, `${v.rounds.length}-${v.phase}`);
   const set = (next: Partial<Draft>) => setD({ ...d, ...next });
   const [error, setError] = useDraft('', `${v.rounds.length}-${v.phase}`);
@@ -210,8 +201,11 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     } else set({ pick: d.pick === i ? null : i });
   };
 
-  // What just happened.
-  let news: string;
+  const filling = !over && v.phase === 'fill';
+  const crewLine = `${table.say(v.leader, 'propose', 'proposes')} ${crewWords(v.crew)}.`;
+
+  // The latest thing that happened.
+  let news = '';
   if (over) {
     const g = v.guess;
     if (v.ending === 'caught')
@@ -222,17 +216,27 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     else if (v.ending === 'stalled') news = 'Five crews were turned down. The wasps win.';
     else news = 'The game ended early.';
   } else if (hunting) news = 'Three combs are full, and the wasps drop their disguise.';
+  else if (filling) news = `The crew was approved, ${tallyOf(last!)}.`;
+  else if (v.phase !== 'pick')
+    news =
+      tries === TRIES - 1
+        ? `${crewLine} If this crew fails, the wasps win.`
+        : need === 2
+          ? `${crewLine} This comb takes 2 sour cards.`
+          : crewLine;
   else if (!last) news = `${wasps} of these ${n} players are wasps in disguise.`;
-  else if (v.phase === 'fill') news = `The crew was approved, ${tallyOf(last)}.`;
   else if (last.cards) news = outcome(n, last);
-  else news = `${table.whose(last.leader)} crew was turned down, ${tallyOf(last)}.`;
+  else
+    news = `${table.whose(last.leader)} crew was turned down, ${tallyOf(last)}. ${
+      tries === TRIES - 1 ? 'Last try.' : `${TRIES - tries} tries left.`
+    }`;
 
   let secret = '';
   if (role && !over) {
     const known = v.seats.flatMap((s, i) => (i !== me && s.seen ? [table.name(i)] : []));
     if (hunting) {
       if (role === 'scout') secret = 'Keep a straight face.';
-    } else if (v.phase === 'fill' && v.ballot !== null)
+    } else if (filling && v.ballot !== null)
       secret = v.ballot ? 'You played a sour card.' : 'You played honey.';
     else if (known.length)
       secret =
@@ -240,98 +244,86 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           ? `The Scout is ${known.join(' or ')}.`
           : `${isWasp(role) ? 'With you' : known.length > 1 ? 'Wasps' : 'Wasp'}: ${list(known)}.`;
   }
-  const goal =
-    role === 'scout' && v.special.includes('shade')
-      ? 'You see every wasp but the Shade. Stay hidden from the Stinger.'
+  const goal = hunting
+    ? ''
+    : role === 'scout' && v.special.includes('shade')
+      ? 'You can’t see the Shade. Stay hidden from the Stinger.'
       : role && GOALS[role];
 
   const waiting = v.seats.filter(
     (s, i) => !s.done && (v.phase !== 'fill' || v.crew.includes(i)),
   ).length;
   let hint: string;
-  if (over) hint = v.ending ? 'Every role is revealed.' : '';
-  else if (me === null) hint = 'You are watching the hive.';
+  if (me === null) hint = 'You are watching the hive.';
   else if (covered) hint = 'Show your role to play your card.';
   else if (v.phase === 'pick')
     hint = acting
       ? d.many.length < size
-        ? `You lead. Pick a crew of ${size}, yourself included if you like.`
-        : 'Your crew is ready.'
+        ? `You lead. Pick ${size - d.many.length} ${d.many.length ? 'more ' : ''}${size - d.many.length === 1 ? 'player' : 'players'} for your crew.`
+        : 'Propose your crew.'
       : `${table.name(v.leader)} is choosing a crew of ${size}…`;
   else if (hunting)
     hint = acting
-      ? 'Who is the Scout? Guess right and the wasps win.'
+      ? 'Who is the Scout? Guess right to win.'
       : `${table.name(stinger)} is hunting for the Scout…`;
   else if (!acting)
     hint =
       v.phase === 'fill' && !v.crew.includes(me)
-        ? 'The crew is at work…'
+        ? 'The crew is filling the comb…'
         : `${v.phase === 'vote' && v.ballot !== null ? `You ${v.ballot ? 'approved' : 'rejected'}. ` : ''}Waiting for ${plural(waiting, 'player')}…`;
   else if (v.phase === 'fill')
-    hint = isWasp(role!) ? 'Play one card in secret.' : 'Bees always bring honey.';
+    hint = isWasp(role!) ? 'Fill the comb or sour it, in secret.' : 'Add your honey to the comb.';
   else if (v.phase === 'vote')
-    hint =
-      tries === TRIES - 1
-        ? 'Last try. If this crew fails, the wasps win.'
-        : v.talk
-          ? 'Send this crew out?'
-          : 'Talk it over, then vote.';
+    hint = v.talk ? 'Should this crew go out?' : 'Talk it over. Should this crew go out?';
   else if (naming)
     hint =
       d.many.length < want
         ? `Name ${d.claim === 'guard' ? 'the 2 who may be the Scout' : plural(want, 'wasp')}.`
         : 'Say it, or change whom you name.';
   else if (d.pick !== null) hint = `What do you think of ${table.name(d.pick)}?`;
-  else hint = 'Weigh in on the crew, or pick a player to talk about.';
+  else if (d.lean !== null || d.stance) hint = 'Add more, or say it.';
+  else hint = 'What do you think of this crew?';
 
-  const stances = v.seats.map((s) => s.stance);
-  const showVotes = !over && !!last && (v.phase === 'fill' || (v.phase === 'pick' && !last.passed));
+  const showVotes = !over && !!last && (filling || (v.phase === 'pick' && !last.passed));
   const onCrew = !over && v.phase !== 'pick' && !hunting;
 
   const tile = (i: number): RosterSeat => {
     const s = v.seats[i];
-    const seen = open || hunting ? s.seen : null;
-    const foe = !!seen && seenWasp(s);
-    const tags: RosterTag[] = [];
-    if (!over) {
-      if (seen && s.claim) tags.push({ text: `Says ${ROLE_NAMES[s.claim]}` });
-      v.seats.forEach((o, by) => {
-        if (o.claim && o.named.includes(i))
-          tags.push({
-            text: `${o.claim === 'guard' ? 'Scout?' : 'Wasp'} · ${table.name(by)}`,
-            tone: o.claim === 'guard' ? undefined : 'bad',
-          });
-      });
-      if (s.lean !== null && s.stance)
-        tags.push({ text: s.lean ? 'Backs crew' : 'Doubts crew', tone: s.lean ? 'good' : 'bad' });
-      if (acting && v.phase === 'talk' && d.stance?.target === i)
-        tags.push({
-          text: d.stance.kind === 'suspect' ? 'You suspect' : 'You trust',
-          tone: 'draft',
-        });
-    }
-    let note = '';
-    if (over) note = v.guess === i ? 'Stung' : '';
-    else if (s.stance) note = stanceWords(s.stance);
-    else if (s.lean !== null) note = s.lean ? 'Backs crew' : 'Doubts crew';
-    else if (v.phase === 'pick' && i === v.leader) note = 'Choosing…';
     const leads = !over && !hunting && i === v.leader;
     const member = onCrew && v.crew.includes(i);
+    const shown = over || (hunting && seenWasp(s));
+    if (shown) {
+      const seen = s.seen;
+      return {
+        id: seen ?? undefined,
+        art: seen ? <Emblem of={seen} /> : undefined,
+        color: seen ? 'light' : undefined,
+        tone: seen && seenWasp(s) ? 'bad' : undefined,
+        role: seen ? seenName(seen) : '',
+        note: over && v.guess === i ? 'Stung' : '',
+        now: hunting && i === stinger,
+        won: !!result?.winners.includes(i),
+      };
+    }
+    const hidden = open && i !== me ? s.seen : null;
+    // One line each: what they said about this crew comes first.
+    let note = '';
+    if (s.lean !== null) note = s.lean ? 'Backs the crew' : 'Doubts the crew';
+    else if (s.stance) note = stanceWords(s.stance);
     return {
-      id: seen ?? undefined,
-      art: seen ? <Emblem of={seen} /> : undefined,
-      color: seen ? 'light' : undefined,
-      tone: foe && (over || hunting) ? 'bad' : undefined,
-      role: seen ? seenName(seen) : s.claim && !over ? `Says ${ROLE_NAMES[s.claim]}` : '',
+      id: hidden ?? undefined,
+      art: hidden ? <Emblem of={hidden} /> : undefined,
+      color: hidden ? 'light' : undefined,
+      secret: hidden ? seenName(hidden) : '',
+      role: s.claim
+        ? `“I'm ${ROLE_NAMES[s.claim]}. ${s.claim === 'guard' ? `Scout: ${s.named.map(obj).join(' or ')}` : `Wasps: ${s.named.map(obj).join(', ')}`}”`
+        : '',
       note,
-      now: !over && ((v.phase === 'pick' && leads) || (hunting && i === stinger)),
-      done: !over && s.done && (v.phase === 'talk' ? 'spoke' : 'chose'),
-      heat: over ? 0 : suspectCount(stances, i),
-      mark: leads ? 'Lead' : member ? 'Crew' : undefined,
+      now: v.phase === 'pick' && leads,
+      done: s.done && (v.phase === 'talk' ? 'spoke' : 'chose'),
+      mark: member ? (leads ? 'Lead · Crew' : 'Crew') : leads ? 'Lead' : undefined,
       team: member,
       vote: showVotes ? last!.votes[i] : null,
-      won: !!result?.winners.includes(i),
-      tags,
     };
   };
 
@@ -371,15 +363,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       label: r.cards ? `${head}. ${outcome(n, r)}` : head,
     };
   });
-  if (!over && (v.phase === 'talk' || v.phase === 'vote'))
-    history.push({
-      title: c + 1,
-      by: v.leader,
-      team: v.crew,
-      label: `Comb ${c + 1}: ${table.name(v.leader)} proposes ${crewWords(v.crew)}`,
-    });
-
-  const filling = !over && v.phase === 'fill';
+  const fresh = !over && v.phase === 'pick' && !!last?.cards;
   const sealed = filling ? v.crew.filter((i) => v.seats[i].done).length : 0;
   const title = over
     ? !v.ending
@@ -393,36 +377,38 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           : 'You lose'
     : hunting
       ? 'The Sting'
-      : `Comb ${c + 1}`;
+      : `Comb ${c + 1} · ${tally.good} full, ${tally.bad} sour`;
 
   return (
-    <Board className="sourcomb" accent="sand" width={1040}>
+    <Board className="sourcomb" accent="sand" width={record ? 1040 : 680}>
       <Council
+        head={
+          <RoleHeader
+            title={title}
+            prompt={hint}
+            error={error || null}
+            active={active}
+            news={news}
+            secret={secret}
+            goal={goal}
+            role={role && ROLE_NAMES[role]}
+            art={role && <Emblem of={role} />}
+            tone={role ? (isWasp(role) ? 'bad' : 'accent') : undefined}
+            cover={cover}
+          />
+        }
         side={
-          <>
+          record && (
             <VoteHistory
               rounds={history}
-              most={6}
+              most={8}
               title="Crews and votes"
               empty="Every crew and vote will show here."
               legend={['Led', 'On the crew']}
             />
-            <Cast v={v} />
-          </>
+          )
         }
       >
-        <RoleHeader
-          title={title}
-          step={over ? '' : STEPS[v.phase]}
-          news={news}
-          secret={secret}
-          goal={hunting ? '' : goal}
-          role={role && ROLE_NAMES[role]}
-          art={role && <Emblem of={role} />}
-          tone={role ? (isWasp(role) ? 'bad' : 'accent') : undefined}
-          cover={cover}
-        />
-
         <section className="sc-hive" aria-label="Combs">
           <ol className="sc-combs">
             {sizes.map((k, i) => {
@@ -450,22 +436,9 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
               );
             })}
           </ol>
-          <div className="sc-tally">
-            <span>
-              <b>{tally.good}</b> full · <b>{tally.bad}</b> sour
-            </span>
-            {!over && !hunting && !filling && (
-              <Meter label="Turned down" value={tries} max={TRIES} tone="bad" />
-            )}
-            {!over && !hunting && need === 2 && <Badge tone="bad">Takes 2 sour cards</Badge>}
-          </div>
-          {(filling || latest) && (
+          {(filling || fresh) && (
             <div className="sc-cards">
-              <p>
-                {filling
-                  ? `At work: ${crewWords(v.crew)}`
-                  : `Comb ${latest!.comb + 1}: ${crewWords(latest!.crew)}`}
-              </p>
+              <p>{filling ? `At work: ${crewWords(v.crew)}` : `From ${crewWords(latest!.crew)}`}</p>
               <Reveal
                 id={filling ? `f${c}` : `r${c}`}
                 label={filling ? 'Cards played' : `Cards in comb ${latest!.comb + 1}`}
@@ -492,7 +465,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           picked={choosing || naming ? d.many : d.pick}
         />
 
-        <Controls status={hint} error={error || null}>
+        <Controls>
           {covered && (
             <Button primary onClick={cover.show}>
               Show my role
@@ -504,7 +477,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
               disabled={d.many.length < size}
               onClick={() => send(() => move('propose', d.many))}
             >
-              {d.many.length < size ? `Picked ${d.many.length} of ${size}` : 'Propose crew'}
+              Propose crew
             </Button>
           )}
           {acting && v.phase === 'vote' && (
@@ -586,6 +559,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             </Talk>
           )}
         </Controls>
+        {!over && <Cast v={v} />}
       </Council>
     </Board>
   );
@@ -608,7 +582,7 @@ function Cast({ v }: { v: Seen }) {
     ['wasp', waspsFor(n) - wasps.length],
   ];
   return (
-    <Panel title="In the hive" aside={<Badge tone="bad">{waspsFor(n)} wasps</Badge>}>
+    <Reference title={`Roles in play · ${waspsFor(n)} wasps`}>
       <ul className="sc-cast">
         {rows
           .filter(([, k]) => k > 0)
@@ -623,6 +597,6 @@ function Cast({ v }: { v: Seen }) {
             </li>
           ))}
       </ul>
-    </Panel>
+    </Reference>
   );
 }
