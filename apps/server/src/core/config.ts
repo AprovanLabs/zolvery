@@ -94,6 +94,16 @@ export const BUDGET = {
     /** Replays one player may start a minute. */
     startsPerMinute: 20,
   },
+  usage: {
+    /** Games one account can be counted for in a day. */
+    gamesPerDay: 40,
+    /** Most recent records of play read when the order is worked out. */
+    rows: 30_000,
+    /** Matches on players' devices being timed at once. */
+    timing: 5000,
+    /** Ratings and prompts one account may send a minute. */
+    ratingsPerMinute: 20,
+  },
   compile: {
     /** Games compile one at a time. */
     queue: 6,

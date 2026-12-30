@@ -51,6 +51,8 @@ export type Action =
   | 'player.report'
   | 'player.block'
   | 'vote.cast'
+  | 'game.count'
+  | 'game.rate'
   | 'ai.use'
   | 'ai.report'
   | 'account.edit'
@@ -94,6 +96,9 @@ const RULES: Record<Action, (a: Actor, r: Resource) => boolean> = {
   'table.leave': joins,
   'table.host': owns,
   'vote.cast': (a, r) => active(a) && !owns(a, r) && !r.hidden,
+  // Having one's play counted toward a game's place, and rating it.
+  'game.count': (a, r) => active(a) && !owns(a, r) && !r.hidden,
+  'game.rate': (a, r) => active(a) && !owns(a, r) && !r.hidden,
   'ai.use': (a) => active(a) && a.maker,
   // Only the maker who received a suggestion can report it.
   'ai.report': (a, r) => active(a) && owns(a, r),

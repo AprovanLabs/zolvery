@@ -203,6 +203,14 @@ export function createPlayers(
       );
       return new Map(rows.map((p) => [p.id, p.name]));
     },
+    joined(ids) {
+      if (!ids.length) return new Map();
+      const rows = db.all<{ id: string; created: number }>(
+        'SELECT id, created FROM players WHERE hidden = 0 AND id IN (SELECT value FROM json_each(?))',
+        JSON.stringify(ids),
+      );
+      return new Map(rows.map((p) => [p.id, p.created]));
+    },
     onDelete: (hook) => void hooks.push(hook),
     setHidden: (id, hidden) =>
       db.tx(() => {

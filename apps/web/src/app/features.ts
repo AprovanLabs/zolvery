@@ -129,6 +129,8 @@ export interface Slots {
   };
   /** A section of the editor's side panel. */
   'editor.panel': EditorHandle;
+  /** More detail among a game's stats, for its maker. */
+  'stats.more': { id: string };
   /** Extra detail on a row of the maker's list of games. */
   'maker.game': { game: MakerGame };
   /** A control beside a row of the maker's list of games. */
@@ -178,8 +180,11 @@ export interface Feature {
   slots?: { [K in keyof Slots]?: SlotEntry<K>[] };
   sources?: (HostSource | LobbySource)[];
   nav?: NavItem[];
-  /** Called for each match a game page opens. `mode` is `local` for play on this device. */
-  watch?: (game: GameDetail, mode: string) => MatchWatch | null;
+  /**
+   * Called for each match a game page opens. `mode` is `local` for play on this device.
+   * `actor` is given for matches on the game page itself.
+   */
+  watch?: (game: GameDetail, mode: string, actor?: Actor) => MatchWatch | null;
 }
 
 export const defineFeature = (f: Feature) => f;

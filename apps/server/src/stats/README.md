@@ -5,6 +5,7 @@ Makers see plays, completion, and errors for their published games, in total and
 - Matches the server ran come from `MATCHES.stats` and `MATCHES.daily`. Failures in their rules arrive through `MATCHES.onError`.
 - Practice on a player's device is counted by the browser from the first move or the start of a real-time run. Browsers also report a broken view, and broken rules in practice, at most once per match.
 - `POST /api/games/:slug/activity` takes those counts from anyone. Limits apply per client address, per game, and overall. Addresses are held only in memory. Counts from browsers can be inflated, so treat them as estimates.
+- `STATS.onActivity` in `service.ts` passes starts, resumes, and finishes on to other features, for first-party games too. The [usage feature](../usage/README.md) listens there.
 - Each game keeps its 20 most recent distinct errors. Deleting the game removes its stats.
 
 ## API
