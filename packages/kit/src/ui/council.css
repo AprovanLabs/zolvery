@@ -459,6 +459,16 @@ button.z-roster-seat[aria-pressed="true"] {
   text-align: center;
   vertical-align: middle;
 }
+.z-history td[data-cell] {
+  padding: 4px 3px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.z-history td[data-cell][data-tone] {
+  background: color-mix(in srgb, var(--z-paint) 45%, white);
+  box-shadow: inset 0 0 0 1.5px var(--z-ink);
+}
 .z-history thead td {
   background: none;
 }
