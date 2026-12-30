@@ -1,0 +1,69 @@
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { GenerateStatus, Generator } from 'zolvery/platform';
+import { defineFeature } from '../core/app';
+import { BUDGET } from '../core/config';
+import { type Ctx, HttpError } from '../core/http';
+import { body } from '../matches/shared';
+import { generateConfig } from './config';
+import { createGenerate, GENERATE, GENERATE_SQL } from './service';
+
+/** The bundle the build writes from every `games/<slug>.ts`. */
+export const GENERATORS_FILE = 'generators.mjs';
+
+async function load(dist: string): Promise<Record<string, Generator>> {
+  const url = pathToFileURL(join(dist, GENERATORS_FILE)).href;
+  return (await import(url)).default;
+}
+
+/** Builds the feature. Tests pass their own generators and run the schedule themselves. */
+export function generateFeature(given?: Record<string, Generator>, { manual = false } = {}) {
+  return defineFeature({
+    name: 'generate',
+    after: ['matches'],
+    migrations: [GENERATE_SQL],
+    async setup(app) {
+      const { config } = app;
+      const settings = generateConfig(config.env, config.dev);
+      const generators = settings ? (given ?? (await load(config.distDir))) : {};
+      const gen = createGenerate(app, settings, generators);
+      app.services.provide(GENERATE, gen);
+      app.onClose(gen.close);
+      if (!manual) {
+        // In the background, so model calls never hold up the server.
+        if (settings || gen.pending()) app.onStart(gen.kick);
+        if (settings) app.every(BUDGET.generate.everyMs, gen.kick);
+      }
+
+      const mod = { allow: 'moderate' as const, bodyBytes: 1024 };
+      app.route('GET /api/generate', () => gen.status(), mod);
+      app.route(
+        'POST /api/generate/budget',
+        async (ctx): Promise<GenerateStatus> => {
+          gen.setCap(body<{ cap: number }>(await ctx.body()).cap);
+          return gen.status();
+        },
+        mod,
+      );
+      const act = (name: string, fn: (ctx: Ctx) => unknown) =>
+        app.route(
+          `POST /api/generate/games/:slug/:day/${name}`,
+          async (ctx) => {
+            await fn(ctx);
+            return gen.status();
+          },
+          mod,
+        );
+      act('approve', async ({ params, require }) => {
+        const game = await app.catalog.get(params.slug);
+        if (!game || game.ownerId !== null) throw new HttpError(404, 'No such game');
+        require('game.author', game);
+        await gen.approve(params.slug, params.day);
+      });
+      act('drop', ({ params }) => gen.drop(params.slug, params.day));
+      act('retry', ({ params }) => gen.retry(params.slug, params.day));
+    },
+  });
+}
+
+export default generateFeature();

@@ -1,8 +1,15 @@
-// The daily AI budget, kept in SQLite in micro-dollars.
+// Daily AI budgets, kept in SQLite in micro-dollars. AI help and generated
+// dailies each keep a ledger of their own.
 import { AI_DAILY_CAP, AI_MAKER_SHARE } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import type { Store } from '../core/store';
-import { MICROS } from './provider';
+import {
+  MICROS,
+  ModelError,
+  type ModelProvider,
+  type ModelReply,
+  type ModelRequest,
+} from './provider';
 
 export const LEDGER_SQL = `
 CREATE TABLE assist_spend (
@@ -18,6 +25,20 @@ CREATE INDEX assist_spend_player ON assist_spend (player);
 CREATE TABLE assist_cap (id INTEGER PRIMARY KEY CHECK (id = 1), cap INTEGER NOT NULL);
 `;
 
+/** Tables for another ledger, whose spending is charged to a named account. */
+export const ledgerSql = (name: string) => `
+CREATE TABLE ${name}_spend (
+  id INTEGER PRIMARY KEY,
+  day TEXT NOT NULL,
+  account TEXT NOT NULL,
+  reserved INTEGER NOT NULL,
+  cost INTEGER,
+  at INTEGER NOT NULL
+);
+CREATE INDEX ${name}_spend_day ON ${name}_spend (day, account);
+CREATE TABLE ${name}_cap (id INTEGER PRIMARY KEY CHECK (id = 1), cap INTEGER NOT NULL);
+`;
+
 export const HARD_CAP = AI_DAILY_CAP * MICROS;
 const KEEP_MS = 90 * 86_400_000;
 
@@ -31,9 +52,35 @@ export interface Spend {
 /** Which limit a call would pass: everyone's or the maker's own. */
 export type Shortfall = 'all' | 'share';
 
-export function createLedger(store: Store, now = () => Date.now()) {
+export interface LedgerPlan {
+  /** Prefix of the `<name>_spend` and `<name>_cap` tables. */
+  name: string;
+  /** The most a day may cost, in micro-dollars. */
+  cap: number;
+  /** Column naming who pays, and the SQL that stores one parameter there. */
+  owner: string;
+  ownerValue: string;
+  /** Whether `owner`, having used `used` today, may hold `micros` more. */
+  allows(owner: string, used: number, micros: number, cap: number): boolean;
+}
+
+const ASSIST: LedgerPlan = {
+  name: 'assist',
+  cap: HARD_CAP,
+  owner: 'player',
+  ownerValue: '(SELECT id FROM players WHERE id = ?)',
+  // A maker's first call of the day may pass the share, so a low cap or a
+  // costly model still allows one.
+  allows: (_, used, micros, cap) => used === 0 || used + micros <= cap * AI_MAKER_SHARE,
+};
+
+export function createLedger(store: Store, now = () => Date.now(), plan = ASSIST) {
+  const table = `${plan.name}_spend`;
   const cap = () =>
-    Math.min(HARD_CAP, store.get<{ cap: number }>('SELECT cap FROM assist_cap')?.cap ?? HARD_CAP);
+    Math.min(
+      plan.cap,
+      store.get<{ cap: number }>(`SELECT cap FROM ${plan.name}_cap`)?.cap ?? plan.cap,
+    );
 
   const spend = (day = platformDay(now())): Spend => ({
     cap: cap(),
@@ -41,49 +88,51 @@ export function createLedger(store: Store, now = () => Date.now()) {
       `SELECT coalesce(sum(cost), 0) AS spent,
          coalesce(sum(CASE WHEN cost IS NULL THEN reserved END), 0) AS reserved,
          count(*) AS calls
-       FROM assist_spend WHERE day = ?`,
+       FROM ${table} WHERE day = ?`,
       day,
     )!,
   });
 
-  /** What stops `player` from holding `micros` on `day`, if anything. */
-  function short(player: string, micros: number, day = platformDay(now())): Shortfall | null {
+  const usedBy = (owner: string, day = platformDay(now())) =>
+    store.get<{ used: number }>(
+      `SELECT coalesce(sum(coalesce(cost, reserved)), 0) AS used FROM ${table} WHERE day = ? AND ${plan.owner} = ?`,
+      day,
+      owner,
+    )!.used;
+
+  /** What stops `owner` from holding `micros` on `day`, if anything. */
+  function short(owner: string, micros: number, day = platformDay(now())): Shortfall | null {
     const s = spend(day);
     if (s.cap === 0 || s.spent + s.reserved + micros > s.cap) return 'all';
-    const { used } = store.get<{ used: number }>(
-      'SELECT coalesce(sum(coalesce(cost, reserved)), 0) AS used FROM assist_spend WHERE day = ? AND player = ?',
-      day,
-      player,
-    )!;
-    // A maker's first call of the day may pass the share, so a low cap or a
-    // costly model still allows one.
-    return used > 0 && used + micros > s.cap * AI_MAKER_SHARE ? 'share' : null;
+    return plan.allows(owner, usedBy(owner, day), micros, s.cap) ? null : 'share';
   }
 
   // Calls cut off by a restart may have been billed.
-  store.run('UPDATE assist_spend SET cost = reserved WHERE cost IS NULL');
+  store.run(`UPDATE ${table} SET cost = reserved WHERE cost IS NULL`);
 
   return {
     spend,
-    short: (player: string, micros: number) => short(player, micros),
+    /** What `owner` spent or holds today. */
+    used: (owner: string) => usedBy(owner),
+    short: (owner: string, micros: number) => short(owner, micros),
     setCap(micros: number) {
-      if (!Number.isInteger(micros) || micros < 0 || micros > HARD_CAP)
+      if (!Number.isInteger(micros) || micros < 0 || micros > plan.cap)
         throw new RangeError('Cap out of range');
-      store.run('INSERT OR REPLACE INTO assist_cap VALUES (1, ?)', micros);
+      store.run(`INSERT OR REPLACE INTO ${plan.name}_cap VALUES (1, ?)`, micros);
     },
-    /** Holds `micros` for one call. Null when that would pass today's cap or the maker's share. */
-    reserve(player: string, micros: number): number | null {
+    /** Holds `micros` for one call. Null when that would pass today's cap or the owner's share. */
+    reserve(owner: string, micros: number): number | null {
       if (!Number.isSafeInteger(micros) || micros < 0) throw new RangeError('Bad reservation');
       return store.tx(() => {
         const t = now();
         const day = platformDay(t);
-        if (short(player, micros, day)) return null;
-        store.run('DELETE FROM assist_spend WHERE at < ?', t - KEEP_MS);
+        if (short(owner, micros, day)) return null;
+        store.run(`DELETE FROM ${table} WHERE at < ?`, t - KEEP_MS);
         store.run(
-          `INSERT INTO assist_spend (day, player, reserved, at)
-           VALUES (?, (SELECT id FROM players WHERE id = ?), ?, ?)`,
+          `INSERT INTO ${table} (day, ${plan.owner}, reserved, at)
+           VALUES (?, ${plan.ownerValue}, ?, ?)`,
           day,
-          player,
+          owner,
           micros,
           t,
         );
@@ -94,7 +143,7 @@ export function createLedger(store: Store, now = () => Date.now()) {
     settle(id: number, cost: number | null) {
       const known = cost !== null && Number.isFinite(cost) && cost >= 0 ? Math.ceil(cost) : null;
       store.run(
-        'UPDATE assist_spend SET cost = coalesce(?, reserved) WHERE id = ? AND cost IS NULL',
+        `UPDATE ${table} SET cost = coalesce(?, reserved) WHERE id = ? AND cost IS NULL`,
         known,
         id,
       );
@@ -102,3 +151,28 @@ export function createLedger(store: Store, now = () => Date.now()) {
   };
 }
 export type Ledger = ReturnType<typeof createLedger>;
+
+/**
+ * Makes a call that `held` reserved and settles it. After `closed()` the
+ * reservation stays and is charged on the next start.
+ */
+export async function metered(
+  ledger: Ledger,
+  provider: ModelProvider,
+  held: number,
+  request: ModelRequest,
+  signal: AbortSignal,
+  closed: () => boolean,
+): Promise<ModelReply> {
+  let cost: number | null = null;
+  try {
+    const reply = await provider.complete(request, signal);
+    cost = reply.cost;
+    return reply;
+  } catch (e) {
+    if (e instanceof ModelError) cost = e.cost;
+    throw e;
+  } finally {
+    if (!closed()) ledger.settle(held, cost);
+  }
+}

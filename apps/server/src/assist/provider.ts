@@ -1,15 +1,23 @@
-// The model behind AI help. Any implementation must bound what one call costs.
+// The model behind AI help and generated dailies. Any implementation must bound what one call costs.
 
 export interface Turn {
   role: 'user' | 'assistant';
   text: string;
 }
 
+import type { Effort } from 'zolvery/platform';
+
+export type { Effort };
+
 export interface ModelRequest {
   system: string;
   turns: Turn[];
   /** Most tokens the answer may use, reasoning included. */
   maxOutput: number;
+  /** How hard the model thinks. Defaults to `low`. */
+  effort?: Effort;
+  /** An answer a stand-in model gives in development. Real models never see it. */
+  sample?: string;
 }
 
 export interface ModelReply {

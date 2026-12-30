@@ -1,0 +1,192 @@
+import { useEffect, useState } from 'react';
+import type {
+  GeneratedDay,
+  GeneratedGame,
+  GeneratedStatus,
+  GenerateStatus,
+} from 'zolvery/platform';
+import { useAction } from '../app/actions';
+import { api, useApi, useSession } from '../app/api';
+import { Link } from '../app/router';
+import { Button, Problem, Section } from '../app/ui';
+import { Spend, usd } from '../assist/Budget';
+import { shortDay } from '../boards/format';
+import { contentPage } from '../play/model';
+import './generate.css';
+
+const LABEL: Record<GeneratedStatus, string> = {
+  waiting: 'Waiting',
+  making: 'Generating',
+  failed: 'Failed, built-in puzzle',
+  held: 'Needs approval',
+  stored: 'Scheduled',
+  replaced: 'Replaced by your content',
+  dropped: 'Withdrawn',
+};
+
+type Act = (game: string, day: string, what: 'approve' | 'drop' | 'retry') => Promise<void>;
+
+function Day({ g, d, today, act }: { g: GeneratedGame; d: GeneratedDay; today: string; act: Act }) {
+  const run = useAction();
+  const go = (what: 'approve' | 'drop' | 'retry') => run.run(() => act(g.game, d.day, what));
+  const future = d.day > today;
+  const again = g.active && future && d.status !== 'replaced';
+  const approve = future && d.status === 'held';
+  // A day under way keeps its puzzle, so everyone plays the same one.
+  const drop = d.status === 'held' || (d.status === 'stored' && d.day !== today);
+  const label =
+    d.status === 'stored' && !future
+      ? d.day === today
+        ? 'Live'
+        : 'In the archive'
+      : LABEL[d.status];
+  return (
+    <li className="gen-day" aria-label={`${g.name} ${shortDay(d.day)}`}>
+      <div className="gen-head">
+        <b>{shortDay(d.day)}</b>
+        <span className="tag">{label}</span>
+      </div>
+      {d.error && <p className="hint gen-text">{d.error}</p>}
+      {d.preview &&
+        (d.status === 'held' ? (
+          <pre className="gen-preview">{d.preview}</pre>
+        ) : (
+          <details>
+            <summary>Show puzzle</summary>
+            <pre className="gen-preview">{d.preview}</pre>
+          </details>
+        ))}
+      <Problem>{run.error}</Problem>
+      {(approve ||
+        drop ||
+        (again && d.status !== 'making' && (d.status !== 'waiting' || d.error))) && (
+        <div className="actions">
+          {approve && (
+            <Button kind="primary" disabled={run.busy} onClick={() => go('approve')}>
+              Approve
+            </Button>
+          )}
+          {again && (
+            <Button disabled={run.busy} onClick={() => go('retry')}>
+              Generate again
+            </Button>
+          )}
+          {drop && (
+            <Button kind="quiet" disabled={run.busy} onClick={() => go('drop')}>
+              Withdraw
+            </Button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Panel({ initial }: { initial: GenerateStatus }) {
+  const [st, setSt] = useState(initial);
+  const { day: today } = useSession();
+  const busy = st.games.some((g) =>
+    g.days.some(
+      (d) =>
+        d.status === 'making' ||
+        (g.active && st.cap > 0 && d.status === 'waiting' && !d.error && d.day > today),
+    ),
+  );
+  // Follows work in progress for a while. A day held back by its budget can wait until tomorrow.
+  const [polls, setPolls] = useState(0);
+  useEffect(() => {
+    if (!busy || polls > 60) return;
+    const t = setTimeout(() => {
+      api<GenerateStatus>('/generate')
+        .then(setSt, () => {})
+        .finally(() => setPolls((n) => n + 1));
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [busy, polls]);
+  const update = (next: GenerateStatus) => {
+    setSt(next);
+    setPolls(0);
+  };
+  const act: Act = async (game, day, what) =>
+    update(
+      await api<GenerateStatus>(`/generate/games/${encodeURIComponent(game)}/${day}/${what}`, {}),
+    );
+
+  return (
+    <>
+      {st.enabled ? (
+        <Spend
+          budget={st}
+          max={st.max}
+          path="/generate/budget"
+          saved={update}
+          label="Generation cap in dollars"
+          action="Set generation cap"
+          hint={`Separate from AI help, up to $${st.max}. Days without a generated puzzle use the game's built-in one. Set 0 to pause.`}
+        />
+      ) : (
+        <p className="muted">Generation is off. Puzzles made earlier still run.</p>
+      )}
+      {st.games.map((g) => (
+        <div className="card gen-game" key={g.game}>
+          <div className="gen-head">
+            <h3>{g.name}</h3>
+            {g.active && (
+              <span className="hint">
+                {usd(g.spent)} of {usd(g.budget)}
+              </span>
+            )}
+          </div>
+          {g.days.some((d) => d.day >= today) ? (
+            <ul>
+              {g.days
+                .filter((d) => d.day >= today)
+                .map((d) => (
+                  <Day key={d.day} g={g} d={d} today={today} act={act} />
+                ))}
+            </ul>
+          ) : (
+            g.active && <p className="hint">Every upcoming day already has content.</p>
+          )}
+          {g.days.some((d) => d.day < today) && (
+            <details>
+              <summary>Past days</summary>
+              <p className="hint">
+                Withdrawing a past day clears its replays. New ones use the built-in puzzle.
+              </p>
+              <ul>
+                {g.days
+                  .filter((d) => d.day < today)
+                  .reverse()
+                  .map((d) => (
+                    <Day key={d.day} g={g} d={d} today={today} act={act} />
+                  ))}
+              </ul>
+            </details>
+          )}
+          <Link className="text-link gen-link" to={contentPage(g.game)}>
+            Upload your own content
+          </Link>
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function Generated() {
+  const loaded = useApi<GenerateStatus>('/generate');
+  if (loaded.status === 'loading') return null;
+  if (loaded.status === 'error')
+    return (
+      <Section title="Generated dailies">
+        <Problem>{loaded.error.message}</Problem>
+        <Button onClick={loaded.retry}>Try again</Button>
+      </Section>
+    );
+  if (!loaded.data.enabled && !loaded.data.games.length) return null;
+  return (
+    <Section title="Generated dailies">
+      <Panel initial={loaded.data} />
+    </Section>
+  );
+}

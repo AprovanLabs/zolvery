@@ -8,4 +8,4 @@ The puzzle ends as soon as every letter is right.
 
 Check flags every wrong letter. Reveal letter fills in the chosen cell, or the next unsolved cell after it. Each counts as a hint.
 
-Everyone gets the same puzzle each day and one attempt at it. Puzzles come in turn, so none repeats until all 180 have run. Today's board ranks solves without hints by time. Practice draws a puzzle at random.
+Everyone gets the same puzzle each day and one attempt at it. Today's board ranks solves without hints by time. Practice draws a puzzle at random.

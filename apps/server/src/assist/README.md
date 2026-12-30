@@ -14,6 +14,7 @@ All makers share one budget of at most $2 per platform day (`AI_DAILY_CAP`), whi
 - Afterward the reported cost replaces the reservation. A call that was stopped, timed out, was cut off by a restart, or reported no cost is charged in full.
 - The OpenRouter provider sends `max_price`, so no endpoint dearer than the reserved price answers, and `data_collection: 'deny'`.
 - Entries are kept for 90 days.
+- [Generated dailies](../generate/README.md) reuses the ledger and provider with a budget of its own.
 
 ## Proposals
 

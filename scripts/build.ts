@@ -18,6 +18,8 @@ import type { BuiltGame } from '../apps/server/src/core/catalog';
 import { BUDGET } from '../apps/server/src/core/config';
 import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
 import type { WorkerData } from '../apps/server/src/core/worker';
+import { GENERATORS_FILE } from '../apps/server/src/generate';
+import { generatorProblem } from '../apps/server/src/generate/config';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
 
 const dist = resolve('dist');
@@ -57,6 +59,50 @@ async function checkRules(rules: RulesQueue, kit: KitBuild, source: GameSource) 
     throw new Error(
       report.problems.map((p) => (p.file ? `${p.file}: ${p.message}` : p.message)).join('\n'),
     );
+}
+
+/** Bundles `generate/games/<slug>.ts` for the server, which loads it only when generation is on. */
+async function buildGenerators(games: BuiltGame[]) {
+  const dir = join(server, 'generate/games');
+  const slugs = (await readdir(dir))
+    .filter((f) => /^[^.]+\.ts$/.test(f))
+    .map((f) => f.slice(0, -3));
+  const made = slugs.sort().map((slug) => {
+    const g = games.find((x) => x.slug === slug);
+    if (!g) throw new Error(`generate/games/${slug}.ts names no game`);
+    return g;
+  });
+  const outfile = join(dist, GENERATORS_FILE);
+  await build({
+    stdin: {
+      contents: `${made.map((g, i) => `import g${i} from ${JSON.stringify(join(dir, `${g.slug}.ts`))};`).join('\n')}
+export default {${made.map((g, i) => `${JSON.stringify(g.slug)}: g${i}`).join(',')}};`,
+      resolveDir: resolve('.'),
+    },
+    outfile,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node24',
+    loader: { '.txt': 'text' },
+    plugins: [
+      {
+        name: 'rules-only',
+        setup(b) {
+          // The same helpers a game's rules get, without views.
+          b.onResolve({ filter: /^zolvery$/ }, () => ({
+            path: resolve('packages/kit/src/runtime/guest.ts'),
+          }));
+        },
+      },
+    ],
+    logLevel: 'warning',
+  });
+  const { default: all } = await import(pathToFileURL(outfile).href);
+  for (const g of made) {
+    const bad = generatorProblem(all[g.slug], g.manifest);
+    if (bad) throw new Error(`generate/games/${g.slug}.ts: ${bad}`);
+  }
 }
 
 async function buildGames() {
@@ -146,6 +192,7 @@ async function buildGames() {
     for (const w of workers) w.close();
   }
   await save(passed);
+  await buildGenerators(index);
   await writeFile(join(out, 'index.json'), JSON.stringify(index));
 }
 
