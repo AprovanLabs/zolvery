@@ -1,6 +1,7 @@
 // Helpers that run in both rules and views. No Date, no DOM.
 export * from './cards';
 export * from './dice';
+export * from './dominoes';
 export * from './grid';
 export * from './hex';
 export * from './jumps';

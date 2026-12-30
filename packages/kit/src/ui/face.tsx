@@ -52,6 +52,8 @@ export interface CardFaces<T extends string = any> {
   /** What a screen reader says for a face-down one. */
   back?: string;
   className?: string;
+  /** Height divided by width on a rack. Defaults to 1.4. */
+  ratio?: number;
 }
 
 export function Face({

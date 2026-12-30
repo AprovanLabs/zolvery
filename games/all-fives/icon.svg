@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>All Fives</title>
+  <g transform="rotate(-10 128 128)">
+    <rect x="76" y="24" width="104" height="208" rx="20"/>
+    <path d="M76 128V44a20 20 0 0 1 20-20h64a20 20 0 0 1 20 20v84z" fill="#6fd3e0"/>
+    <g fill="#111" stroke="none">
+      <circle cx="106" cy="56" r="11"/><circle cx="150" cy="56" r="11"/><circle cx="128" cy="77" r="11"/><circle cx="106" cy="98" r="11"/><circle cx="150" cy="98" r="11"/>
+      <circle cx="106" cy="158" r="11"/><circle cx="150" cy="158" r="11"/><circle cx="128" cy="179" r="11"/><circle cx="106" cy="200" r="11"/><circle cx="150" cy="200" r="11"/>
+    </g>
+  </g>
+</svg>
