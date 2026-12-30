@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Quiet Guide</title>
+  <path d="M128 18v22M62 44l16 16M194 44l-16 16" fill="none"/>
+  <path d="M88 228l20-104h40l20 104z"/>
+  <path d="M100 170h56l6 30H94z" fill="#111" stroke-width="8"/>
+  <circle cx="128" cy="100" r="38" fill="#c3a6ff"/>
+  <path d="M60 230h136" fill="none"/>
+</svg>
