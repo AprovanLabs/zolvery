@@ -83,3 +83,35 @@ export function GameFrame({
 
   return <div ref={target} className="game-frame" data-ready={ready || undefined} />;
 }
+
+/** Mounts a frame out of sight until `work` settles. */
+export async function offscreen<T>(src: string, host: MatchHost, work: Promise<T>, ms: number) {
+  const target = document.createElement('div');
+  target.hidden = true;
+  document.body.append(target);
+  let frame: Frame | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const failed = new Promise<never>((_, no) => {
+      const fail = (why: string) => no(new Error(why));
+      timer = setTimeout(() => fail('The game took too long'), ms);
+      frame = mountFrame({
+        target,
+        src,
+        // Frame addresses come from the server, which names their origin.
+        origin: new URL(src, location.href).origin,
+        manifest: manifestFor('Sample', [BRIDGE_NAMESPACE]),
+        inputs: host.get() as unknown as Record<string, unknown>,
+        call: bridgeFor(host),
+        onError: fail,
+        onStop: fail,
+      });
+      frame.ready.catch(no);
+    });
+    return await Promise.race([work, failed]);
+  } finally {
+    clearTimeout(timer);
+    frame?.unmount();
+    target.remove();
+  }
+}

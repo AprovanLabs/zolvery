@@ -7,7 +7,7 @@ import { createSandbox } from '@zolvery/sandbox';
 import { build } from 'esbuild';
 import { build as viteBuild } from 'vite';
 import { buildKit, packGame, readGame } from 'zolvery/compile';
-import { autoplayInSandbox, canSelfPlay, encodeSource } from 'zolvery/maker';
+import { autoplayInSandbox, canSelfPlay, encodeSource, localCrossCheck } from 'zolvery/maker';
 import { buildTypes } from 'zolvery/maker/types';
 import type { BuiltGame } from '../apps/server/src/core/catalog';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
@@ -41,6 +41,12 @@ async function buildGames() {
         throw new Error(`games/${slug}: ${e.message}`);
       });
     }
+    // Real-time games must replay the same in the sandbox as in native code.
+    await localCrossCheck(sandbox)
+      .run(g, source)
+      .catch((e) => {
+        throw new Error(`games/${slug}: ${e.message}`);
+      });
     const dir = join(out, g.version);
     await mkdir(dir);
     await writeFile(join(dir, 'rules.js'), g.rules);

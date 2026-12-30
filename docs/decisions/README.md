@@ -18,3 +18,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0012](0012-online-tables.md)                | Online tables over shared matches                 | accepted |
 | [0013](0013-container-hosting.md)            | One hardened container behind a shared proxy      | accepted |
 | [0014](0014-voting-rounds-and-entries.md)    | Voting rounds, examples, and structured entries   | accepted |
+| [0015](0015-realtime-replays.md)             | Real-time games verified by replay                | accepted |

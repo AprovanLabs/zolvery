@@ -4,7 +4,14 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import type { KitBuild } from 'zolvery/compile';
-import { checkGame, decodeSource, previewGame, TEST_TICKS } from 'zolvery/maker';
+import {
+  checkGame,
+  decodeSource,
+  localCrossCheck,
+  previewGame,
+  TEST_TICKS,
+  traceUpload,
+} from 'zolvery/maker';
 import {
   type Actor,
   type Draft,
@@ -15,6 +22,7 @@ import {
   type Saved,
   type SourceFiles,
   sourceProblem,
+  type TraceUpload,
 } from 'zolvery/platform';
 import type { Executor } from 'zolvery/runtime';
 import { createApp, defineFeature } from '../../../apps/server/src/core/app';
@@ -37,9 +45,18 @@ export const checkLocally = async (tools: Tools, files: SourceFiles) => {
   const { report } = await checkGame(decodeSource(files), await tools.kit(), executor, {
     testExecutor: { run: (p, a) => executor.run(p, a, { ticks: TEST_TICKS }) },
     frameBytes: BUDGET.compile.frameBytes,
+    extra: [localCrossCheck(executor)],
   });
   return report;
 };
+
+/** The sample run a server compares with its own replay of a real-time game. */
+export async function traceLocally(tools: Tools, files: SourceFiles): Promise<TraceUpload | null> {
+  if (!Object.values(files).some((f) => typeof f === 'string' && f.includes('realtime')))
+    return null;
+  const game = await previewGame(decodeSource(files), await tools.kit(), await tools.executor());
+  return 'ok' in game ? null : traceUpload(game);
+}
 
 const ME: Actor = { id: 'local', name: 'You', maker: true, moderator: false };
 

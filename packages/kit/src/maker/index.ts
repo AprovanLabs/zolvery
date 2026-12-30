@@ -21,3 +21,5 @@ export async function previewGame(
     return { ok: false, problems: problemsOf(e, files) };
   }
 }
+export * from '../realtime/crosscheck';
+export * from '../realtime/native';

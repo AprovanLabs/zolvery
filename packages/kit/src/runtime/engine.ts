@@ -1,9 +1,12 @@
 // The engine runs in the same realm as a game's rules. Every operation takes
 // plain data and returns plain data, so the same code serves the sandbox,
 // native replay, and tests.
-import type { BoardDef, Context, Finish, Game, Json, Random, Seat } from '../api';
+import type { BoardDef, Context, Finish, Game, Json, Seat } from '../api';
 import { isRefusal } from '../core';
-import { type ChanceStream, chance, isSeed, Stream } from './chance';
+import { rehearse } from '../realtime/rehearse';
+import { hide, simulate } from '../realtime/sim';
+import { REPLAY, startOf } from '../realtime/tape';
+import { chance, isSeed, Stream } from './chance';
 import {
   check,
   checkExamples,
@@ -48,7 +51,6 @@ function describe(game: Game): Manifest {
   for (const key of ['turn', 'view', 'end', 'bot'] as const) {
     check(game[key] === undefined || isFn(game[key]), `${key} must be a function`);
   }
-  if (game.realtime) check(isFn(game.realtime.tick), 'realtime needs tick()');
   const made = game.daily?.content;
   check(
     made === undefined || made === 'authored' || isFn(made),
@@ -56,6 +58,21 @@ function describe(game: Game): Manifest {
   );
   const seats = game.seats ?? 1;
   const [min, max] = Array.isArray(seats) ? seats : [seats, seats];
+  const rt = game.realtime;
+  if (rt) {
+    check(isFn(rt.tick), 'realtime needs tick()');
+    check(rt.sample === undefined || isFn(rt.sample), 'realtime.sample must be a function');
+    check(min === 1 && max === 1, 'A real-time game has one seat');
+    check(
+      !Object.keys(game.moves).length && !game.view && !game.bot && !game.turn,
+      'A real-time game takes inputs in tick() and has no moves, view, bot, or turn',
+    );
+    check(isInt(rt.rate, 1, REPLAY.rate), `rate must be a whole number from 1 to ${REPLAY.rate}`);
+    check(
+      isInt(rt.maxSteps, 1, REPLAY.steps),
+      `maxSteps must be a whole number from 1 to ${REPLAY.steps}`,
+    );
+  }
   return normalizeManifest({
     runtime: RUNTIME_VERSION,
     name: game.name,
@@ -109,15 +126,6 @@ function describe(game: Game): Manifest {
   });
 }
 
-// Rules get the stream without its cursor.
-const hide = ({ next, int, die, pick, shuffle }: ChanceStream): Random => ({
-  next,
-  int,
-  die,
-  pick,
-  shuffle,
-});
-
 export function createGuest(game: Game): Guest {
   let manifest: Manifest | undefined;
   const info = () => (manifest ??= describe(game));
@@ -130,15 +138,16 @@ export function createGuest(game: Game): Guest {
     content: m.content,
   });
 
-  const settle = (m: Match, state: unknown, random: ChanceStream): Match => {
+  const settle = (m: Match, state: unknown, random: { cursor: number }): Match => {
     const n = m.seats.length;
-    const result = checkResult(game.end?.(state), n);
+    const result = checkResult(game.end?.(state) ?? (game.realtime ? m.result : null), n);
     let turn: Seat[] = [];
     if (!result) {
       const t = game.turn ? game.turn(state) : m.seats.map((_, i) => i);
       turn = checkSeats(Array.isArray(t) ? t : [t], n, 'turn');
     }
-    return { ...m, state: copy(state, 'State'), cursor: random.cursor, turn, result };
+    const max = game.realtime ? REPLAY.stateChars : LIMITS.stateBytes;
+    return { ...m, state: copy(state, 'State', max), cursor: random.cursor, turn, result };
   };
 
   const viewOf = (m: Match, seat: Seat | null): Json =>
@@ -290,20 +299,21 @@ export function createGuest(game: Game): Guest {
       const { realtime } = info();
       check(realtime && game.realtime, 'This game is not real time');
       check(Array.isArray(inputs), 'inputs must be a list');
-      const random = chance(match.seed, match.cursor);
-      const ctx = { ...context(match), random: hide(random) };
-      let state: unknown = match.state;
-      let step = match.step;
-      let over = match.result !== null;
+      if (match.result) return match;
+      const sim = simulate(game, context(match), startOf(match), match.state);
       for (const batch of inputs) {
-        if (over || step >= realtime.maxSteps) break;
+        if (sim.result || sim.step >= realtime.maxSteps) break;
         check(Array.isArray(batch), 'Each step needs a list of inputs');
-        const out = game.realtime.tick(state, batch, { ...ctx, step });
-        if (out !== undefined) state = out;
-        step++;
-        over = game.end?.(state) != null;
+        sim.tick(batch);
       }
-      return settle({ ...match, step }, state, random);
+      return settle({ ...match, step: sim.step, result: sim.result }, sim.state, sim);
+    },
+
+    sample({ match, steps }) {
+      check(info().realtime, 'This game is not real time');
+      check(!match.result, 'This game is over before it starts');
+      check(isInt(steps, 1, REPLAY.steps), 'Invalid number of steps');
+      return rehearse(game, context(match), startOf(match), match.state, steps);
     },
   };
 

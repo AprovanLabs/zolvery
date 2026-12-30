@@ -1,4 +1,5 @@
 import type { Game, Json } from '../api';
+import { checkTrace } from '../realtime/trace';
 import {
   check,
   checkExamples,
@@ -112,6 +113,7 @@ const guards: { [K in Operation]: Guard<K> } = {
     check(isObject(out) && isInt(out.step, match.step, match.step + inputs.length), 'Invalid step');
     return keep(match, out, match.seq, out.step);
   },
+  sample: (out, { steps }) => checkTrace(out, steps),
 };
 
 function rules(send: (op: Operation, input: unknown) => unknown): Rules {

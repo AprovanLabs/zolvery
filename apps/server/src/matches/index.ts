@@ -112,12 +112,19 @@ export default defineFeature({
         matches.abandon(current.id);
         current = null;
       }
+      // A real-time run that began can't be resumed.
+      let fresh = o.fresh;
+      if (current?.mode === 'replay' && current.match?.seq) {
+        matches.close(current.id);
+        current = null;
+        fresh = true;
+      }
       if (daily) {
         if (current) return current;
         const today = matches.today(game, player);
         const last = today.match && matches.get(today.match.id);
         // Show the last match when the player returns or has no attempts left.
-        if (last?.match && (!o.fresh || today.used >= today.attempts) && !(await gone(last, game)))
+        if (last?.match && (!fresh || today.used >= today.attempts) && !(await gone(last, game)))
           return last;
       } else if (
         current &&
@@ -136,7 +143,6 @@ export default defineFeature({
     app.route('POST /api/matches', async (ctx) => {
       const o = body<StartMatch>(await ctx.body());
       const game = await gameFor(app, ctx.actor, o.game, 'game.rank');
-      if (game.manifest.realtime) throw new HttpError(400, 'This game is played on your device');
       const player = ctx.actor.id!;
       return view(
         await serial(`${player}\n${game.slug}`, () => start(game, ctx.actor, o)),

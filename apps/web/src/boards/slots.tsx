@@ -199,7 +199,10 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
 
 export function Outcome(props: Slots['game.result']) {
   const live = liveOf(props.host);
-  return live?.ranked && live.status === 'finished' ? <Placing key={live.id} {...props} /> : null;
+  // A run left early on the last attempt still offers another way to play.
+  const over =
+    (live?.ranked && live.status === 'finished') || (live?.daily && live.status === 'closed');
+  return live && over ? <Placing key={live.id} {...props} /> : null;
 }
 
 export function ContentAction({ game }: GameSlot) {

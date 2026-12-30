@@ -1,14 +1,28 @@
 // Loaded once per frame. Wraps a game's view and connects it to the host.
-import { type ComponentType, useCallback } from 'react';
-import type { MoveSender, Observation, Outcome } from '../api';
+import { type ComponentType, useCallback, useEffect, useState } from 'react';
+import type { Game, MoveSender, Observation, Outcome } from '../api';
+import { RunContext, RunStatus } from '../realtime';
+import { fixedMath } from '../realtime/math';
+import { createRun, sendSample } from '../realtime/run';
 import { BRIDGE_MOVE, BRIDGE_NAMESPACE, encodeMove } from '../runtime/bridge';
 import { MatchContext } from './context';
 
 type Tools = Record<string, Record<string, (args: object) => Promise<unknown>>>;
 
-export function withMatch(View: ComponentType<any>) {
+/** The `Math` real-time games run with. */
+export { fixedMath };
+
+/** `game` is given for real-time games, which simulate inside the view. */
+export function withMatch(View: ComponentType<any>, game?: Game) {
   if (!View) throw new Error('Export a view component as the default export');
-  return function MatchView(props: Observation) {
+  function SampleView(props: Observation) {
+    useEffect(() => {
+      void sendSample(game!, props).catch(() => undefined);
+    }, []);
+    return null;
+  }
+  function MatchView(props: Observation) {
+    const [run] = useState(() => (game?.realtime ? createRun(game, props) : null));
     const move = useCallback(async (name: string, args?: unknown): Promise<Outcome> => {
       const tools = (globalThis as { tools?: Tools }).tools;
       try {
@@ -21,8 +35,18 @@ export function withMatch(View: ComponentType<any>) {
     const myTurn = props.me !== null && props.turn.includes(props.me);
     return (
       <MatchContext.Provider value={props}>
-        <View {...props} move={move} myTurn={myTurn} />
+        {run ? (
+          <RunContext.Provider value={run}>
+            <View {...props} move={move} myTurn={myTurn} />
+            <RunStatus run={run} />
+          </RunContext.Provider>
+        ) : (
+          <View {...props} move={move} myTurn={myTurn} />
+        )}
       </MatchContext.Provider>
     );
-  };
+  }
+  if (!game?.realtime) return MatchView;
+  return (props: Observation) =>
+    props.run?.sample ? <SampleView {...props} /> : <MatchView {...props} />;
 }

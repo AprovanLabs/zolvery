@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { posix } from 'node:path';
 import type { Loader, Message, Plugin } from 'esbuild';
 import type { Problem } from '../platform/editor';
+import { looksRealtime } from '../realtime/scan';
 import { CONSOLE } from '../runtime/debug';
 
 // esbuild is loaded on the first compile, so an idle server doesn't carry it.
@@ -39,6 +40,8 @@ export interface CompiledGame {
   /** A CommonJS body whose default export is the wrapped view. */
   view: string;
   css: string;
+  /** True when built for real-time play: fixed `Math` and rules in the view. */
+  realtime?: boolean;
 }
 
 /** Modules the frame runtime provides to a view. */
@@ -100,9 +103,13 @@ const TEST_IMPORTS: Record<string, 'vitest' | 'test' | 'runtime'> = {
   'zolvery/runtime': 'runtime',
 };
 
-function entryCode(entry: string, target: Target) {
+function entryCode(entry: string, target: Target, realtime: boolean) {
   if (target === 'test')
     return `import { runTests } from "vitest"; import "./${entry}"; globalThis.__run = runTests;`;
+  if (realtime)
+    return target === 'rules'
+      ? `${CONSOLE}import "zolvery/fixed"; import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = createGuest(game);`
+      : `import View, { game } from "./${entry}"; import { withMatch } from "zolvery/view"; export default withMatch(View, game);`;
   return target === 'rules'
     ? `${CONSOLE}import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = createGuest(game);`
     : `import View from "./${entry}"; import { withMatch } from "zolvery/view"; export default withMatch(View);`;
@@ -114,7 +121,13 @@ const RULES_DECL = /^((?:export\s+)?const\s+[\w$]+\s*(?::[^=\n]*)?=\s*)(defineGa
 const markPure = (code: string | Uint8Array) =>
   typeof code === 'string' ? code.replace(RULES_DECL, '$1/* @__PURE__ */ $2') : code;
 
-function plugin(files: GameSource, entry: string, target: Target, kit: KitBuild): Plugin {
+function plugin(
+  files: GameSource,
+  entry: string,
+  target: Target,
+  kit: KitBuild,
+  realtime: boolean,
+): Plugin {
   const loaders = target === 'view' ? { ...CODE, ...ASSETS } : CODE;
   return {
     name: 'zolvery',
@@ -122,6 +135,8 @@ function plugin(files: GameSource, entry: string, target: Target, kit: KitBuild)
       b.onResolve({ filter: /.*/ }, (a) => {
         if (a.kind === 'entry-point') return { path: 'entry', namespace: 'entry' };
         const spec = a.path;
+        if (spec === 'zolvery/fixed' && a.namespace === 'entry')
+          return { path: spec, namespace: 'fixed' };
         if (spec.startsWith('./') || spec.startsWith('../')) {
           const dir = a.namespace === 'entry' ? '.' : posix.dirname(a.importer);
           const path = find(files, posix.normalize(posix.join(dir, spec)));
@@ -152,7 +167,12 @@ function plugin(files: GameSource, entry: string, target: Target, kit: KitBuild)
       });
       b.onLoad({ filter: /.*/, namespace: 'entry' }, () => ({
         loader: 'js',
-        contents: entryCode(entry, target),
+        contents: entryCode(entry, target, realtime),
+      }));
+      // Runs before the game's own modules.
+      b.onLoad({ filter: /.*/, namespace: 'fixed' }, () => ({
+        loader: 'js',
+        contents: 'import { fixMath } from "zolvery"; fixMath();',
       }));
       b.onLoad({ filter: /.*/, namespace: 'harness' }, (a) => ({
         loader: 'js',
@@ -191,7 +211,13 @@ const toProblem = (m: Message): Problem => ({
     : {}),
 });
 
-async function bundle(files: GameSource, entry: string, target: Target, kit: KitBuild) {
+async function bundle(
+  files: GameSource,
+  entry: string,
+  target: Target,
+  kit: KitBuild,
+  realtime = false,
+) {
   const { build } = await esbuild();
   try {
     const out = await build({
@@ -207,10 +233,12 @@ async function bundle(files: GameSource, entry: string, target: Target, kit: Kit
       supported: {
         'dynamic-import': false,
         'import-meta': false,
+        // `**` becomes Math.pow, which real-time games get a fixed version of.
+        ...(realtime ? { 'exponent-operator': false } : {}),
         // The sandbox has no promises, so tests get generators and a stand-in.
         ...(target === 'test' ? { 'async-await': false, 'for-await': false } : {}),
       },
-      plugins: [plugin(files, entry, target, kit)],
+      plugins: [plugin(files, entry, target, kit, realtime)],
       ...(target === 'view'
         ? { format: 'cjs', platform: 'browser', minify: true }
         : { format: 'iife', platform: 'neutral', minifySyntax: true, treeShaking: true }),
@@ -244,8 +272,20 @@ export async function compileGame(files: GameSource, kit: KitBuild): Promise<Com
   checkFiles(files);
   const entry = ENTRIES.find((e) => Object.hasOwn(files, e)) ?? problem('Add a game.tsx file');
 
+  // The manifest is unknown until compiling ends, so the source decides.
+  const hinted = Object.values(files).some((f) => typeof f === 'string' && f.includes('realtime'));
+  let rules = hinted ? await bundle(files, entry, 'rules', kit, true) : null;
+  if (rules && looksRealtime(rules.js)) {
+    const view = await bundle(files, entry, 'view', kit, true);
+    return {
+      rules: `${rules.js};globalThis.__run;`,
+      view: `(function(Math){\n${view.js}\n})(require("zolvery/view").fixedMath);`,
+      css: view.css,
+      realtime: true,
+    };
+  }
   const view = await bundle(files, entry, 'view', kit);
-  const rules = await bundle(files, entry, 'rules', kit);
+  rules = await bundle(files, entry, 'rules', kit);
   return {
     rules: `${rules.js};globalThis.__run;`,
     view: view.js,

@@ -1,4 +1,5 @@
 import type { Move, Observation, Outcome, Seat } from '../api';
+import { checkTape, replayTape, startOf, type Tape } from '../realtime/tape';
 import { checkMove } from './check';
 import type { LoggedMove, Manifest, Match, MatchConfig } from './protocol';
 import type { Rules } from './rules';
@@ -13,7 +14,19 @@ export interface MatchHost {
   subscribe(listener: () => void): () => void;
   /** Sends a move for the seat this device acts for. */
   move(move: Move): Promise<Outcome>;
+  /** Present for real-time matches. */
+  run?: RunHost;
   close(): void;
+}
+
+/** How a device that simulates a real-time match reports to its host. */
+export interface RunHost {
+  /** Marks the run as started. */
+  begin(): Promise<void>;
+  /** Hands in a finished run. A refusal may be retried with the same tape. */
+  finish(tape: Tape, marks?: string[]): Promise<Outcome>;
+  /** Hears why a sample run failed. */
+  fail?(why: string): void;
 }
 
 export interface LocalHost extends MatchHost {
@@ -125,7 +138,10 @@ export async function createLocalHost(
 
   const look = () => {
     me = match.turn.find((s) => local.includes(s)) ?? me;
-    return observe(rules, match, me, local);
+    const seen = observe(rules, match, me, local);
+    if (!manifest.realtime || match.result || me === null) return seen;
+    const run = startOf(match);
+    return seen.then((o) => ({ ...o, run }));
   };
   let seen = await look();
 
@@ -137,11 +153,11 @@ export async function createLocalHost(
     return next;
   };
 
-  const commit = async (next: Match, played: LoggedMove) => {
+  const commit = async (next: Match, played?: LoggedMove) => {
     if (closed) return;
     match = next;
-    log.push(played);
-    if (history) {
+    if (played) log.push(played);
+    if (history && played) {
       past.length = log.length;
       past.push(next);
       ahead.length = 0;
@@ -237,6 +253,25 @@ export async function createLocalHost(
           return { ok: false, reason: 'Something went wrong in this game' };
         }
       }),
+    ...(manifest.realtime && {
+      run: {
+        begin: async () => {},
+        finish: (tape: Tape) =>
+          serial(async (): Promise<Outcome> => {
+            if (closed || me === null) return { ok: false, reason: 'You are not playing' };
+            if (match.result) return { ok: true };
+            try {
+              const next = await replayTape(rules, match, checkTape(tape));
+              if (!next.result) return { ok: false, reason: "This run isn't over" };
+              await commit(next);
+              return { ok: true };
+            } catch (e) {
+              onError?.(e as Error);
+              return { ok: false, reason: 'Something went wrong in this game' };
+            }
+          }),
+      },
+    }),
     close() {
       closed = true;
       clearTimeout(timer);

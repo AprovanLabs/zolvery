@@ -151,7 +151,6 @@ describe('matches', () => {
     expect(w.observation.settings).toEqual({ hard: true });
     expect((await ann('/matches', { game: 'score', settings: { no: 1 } })).status).toBe(400);
     expect((await ann('/matches', { game: 'score', seats: 3 })).status).toBe(400);
-    expect((await ann('/matches', { game: 'hop' })).status).toBe(400);
   });
 
   it('plays bots and keeps them off boards', async () => {
@@ -320,7 +319,10 @@ describe('services', () => {
     expect((await matches().advance(m.id, [['stop']], 1)).status).toBe('finished');
     expect((await board('hop', 'best')).rows[0].value).toBe(2);
     const long = await matches().create({ game: await game('hop'), seats });
-    expect((await matches().advance(long.id, [[], [], [], [], []])).status).toBe('closed');
+    expect((await matches().advance(long.id, [[], [], [], [], []])).result).toEqual({
+      winners: [],
+      label: "Time's up",
+    });
   });
 
   it('reports history and streaks, and drops old logs', async () => {

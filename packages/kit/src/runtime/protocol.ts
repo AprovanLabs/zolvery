@@ -11,6 +11,7 @@ import type {
   Strength,
   VoteRules,
 } from '../api';
+import type { Trace } from '../realtime/trace';
 import type { Seed } from './chance';
 
 /** Bumped whenever the engine's wire format or behavior changes incompatibly. */
@@ -141,6 +142,8 @@ export interface Operations {
   entries: { in: { match: Match }; out: BoardEntry[] };
   /** Advances a real-time match. `inputs[i]` holds the inputs for step i of this batch. */
   advance: { in: { match: Match; inputs: Json[][] }; out: Match };
+  /** Records up to `steps` steps played by `realtime.sample`. */
+  sample: { in: { match: Match; steps: number }; out: Trace };
 }
 
 export type Operation = keyof Operations;

@@ -4,6 +4,8 @@
  * `.txt` file in the game's folder.
  */
 
+import type { RunStart } from './realtime/tape';
+
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
 /** A seat index, starting at 0. */
@@ -133,7 +135,8 @@ interface BoardBase<S, C> {
 }
 
 export interface ScoreBoard<S = any, C = any> extends BoardBase<S, C> {
-  /** A number for this seat, null to skip it, or `time` for the server-measured duration. */
+  /** A number for this seat, null to skip it, or `time` for the server-measured duration,
+   * which in real-time games is the time simulated. */
   score: ((state: S, finish: Finish<C>) => number | null) | 'time';
   /**
    * Breaks ties. Higher is better unless `order` is `asc`. `time` puts the
@@ -198,13 +201,29 @@ export type BoardDef<S = any, C = any> = ScoreBoard<S, C> | VoteBoard<S, C>;
 
 // Real time
 
+export interface TickContext<C = any> extends SetupContext<C> {
+  /** Index of this step, from 0. */
+  step: number;
+}
+
+/**
+ * A fixed-step game for one player. The device runs it and the server replays
+ * the inputs, so the player can see all of `state`, `content`, and the chance
+ * to come. Keep `state` plain data and check every input.
+ */
 export interface Realtime<S, I = any, C = any> {
-  /** Fixed steps per second. */
+  /** Fixed steps per second, up to 60. */
   rate: number;
-  /** Longest allowed match, in steps. */
+  /** Longest allowed match, up to 18,000 steps. Reaching it ends the match. */
   maxSteps: number;
   /** Advances one step. `inputs` are the inputs recorded for this step. */
-  tick: (state: S, inputs: I[], ctx: SetupContext<C> & { step: number }) => S | void;
+  tick: (state: S, inputs: I[], ctx: TickContext<C>) => S | void;
+  /**
+   * Plays the game by itself, giving at most one input per step. Publishing
+   * records a run with it to check that devices and the server agree and that
+   * replays are fast enough.
+   */
+  sample?: (state: S, ctx: TickContext<C>) => I | null | undefined;
 }
 
 // The game
@@ -286,6 +305,8 @@ export interface Observation<V = any> {
   daily?: boolean;
   /** Number of accepted moves. */
   seq: number;
+  /** What this device needs to run a real-time match. Used by `useRealtime`. */
+  run?: RunStart;
 }
 
 export interface ViewProps<G extends Game = Game>

@@ -140,6 +140,7 @@ export default defineFeature({
               testExecutor,
               compiled,
               extra,
+              owner,
               frameBytes: BUDGET.compile.frameBytes,
               limits: { ms: BUDGET.compile.checkMs },
               unknownRankings: boards.unknown,
