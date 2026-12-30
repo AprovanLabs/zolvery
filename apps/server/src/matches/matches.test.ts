@@ -1,0 +1,337 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineGame, refuse } from 'zolvery/guest';
+import { type Game, periodEnd, platformDay } from 'zolvery/runtime';
+import { BOARDS } from '../boards/service';
+import { MATCH_LIMITS, MATCHES } from './service';
+import { arena } from './testing';
+
+const score = defineGame({
+  name: 'Score',
+  settings: { hard: { type: 'toggle', label: 'Hard', default: false } },
+  setup: ({ random }) => ({ n: 0, done: false, secret: random.int(0, 1e9) }),
+  moves: {
+    add(s, n: number) {
+      if (typeof n !== 'number') refuse('Add a number');
+      s.n += n;
+    },
+    stop(s) {
+      s.done = true;
+    },
+  },
+  view: (s) => ({ n: s.n }),
+  end: (s) => (s.done ? { winners: [0] } : null),
+  boards: { best: { title: 'Best', score: (s) => s.n } },
+});
+
+const variant = (o: object): Game => defineGame({ ...score, ...o } as any);
+
+const daily = variant({
+  daily: { content: ({ random }: any) => random.int(0, 1e9), attempts: 2 },
+  setup: ({ content, settings }: any) => ({
+    n: content,
+    done: false,
+    secret: Number(settings.hard),
+  }),
+  boards: { today: { title: 'Today', period: 'day', keep: 'first', score: (s: any) => s.n } },
+});
+
+const authored = defineGame({ ...daily, daily: {} } as any);
+
+const both = variant({
+  seats: [1, 2],
+  daily: { optional: true, content: () => 100 },
+  setup: ({ content }: any) => ({ n: content ?? 0, done: false, secret: 0 }),
+  turn: () => 0,
+  bot: () => null,
+  boards: {
+    today: {
+      title: 'Today',
+      period: 'day',
+      when: (_: any, f: any) => f.daily,
+      score: (s: any) => s.n,
+    },
+    best: { title: 'Best', when: (_: any, f: any) => !f.daily, score: (s: any) => s.n },
+  },
+});
+
+const duel = defineGame({
+  name: 'Duel',
+  seats: 2,
+  setup: () => ({ turn: 1, hits: [0, 0] }),
+  turn: (s) => s.turn,
+  moves: {
+    hit(s, _, { seat }) {
+      s.hits[seat]++;
+      s.turn = 1 - seat;
+    },
+  },
+  end: (s) => (s.hits[0] === 2 ? { winners: [0] } : null),
+  bot: () => ['hit'],
+  boards: { wins: { title: 'Wins', keep: 'sum', score: (_, f) => (f.won ? 1 : 0) } },
+});
+
+const hop = defineGame({
+  name: 'Hop',
+  setup: () => ({ n: 0, over: false }),
+  moves: {},
+  realtime: {
+    rate: 10,
+    maxSteps: 5,
+    tick(s, inputs) {
+      s.n += inputs.length;
+      if (inputs.includes('stop')) s.over = true;
+    },
+  },
+  end: (s) => (s.over ? { winners: [0] } : null),
+  boards: { best: { title: 'Best', score: (s) => s.n } },
+});
+
+let a: Awaited<ReturnType<typeof arena>>;
+const matches = () => a.app.services.get(MATCHES);
+const game = async (slug: string) => (await a.app.catalog.get(slug))!;
+const board = async (slug: string, id: string, who: string | null = null) =>
+  (await a.as(who)(`/games/${slug}/boards/${id}`)).body;
+
+beforeEach(async () => {
+  a = await arena({ score, daily, authored, both, duel, hop }, ['ann', 'bob']);
+});
+afterEach(async () => {
+  vi.useRealTimers();
+  await a.close();
+});
+
+describe('matches', () => {
+  it('ranks finished matches and hides secrets', async () => {
+    expect((await a.as(null)('/matches', { game: 'score' })).status).toBe(401);
+    const ann = a.as('ann');
+    const { body: m } = await ann('/matches', { game: 'score' });
+    expect(m.observation.state).toEqual({ n: 0 });
+    expect(JSON.stringify(m)).not.toContain(matches().get(m.id)!.match!.seed);
+    expect((await a.as('bob')(`/matches/${m.id}`)).status).toBe(404);
+    expect((await a.as('bob')(`/matches/${m.id}/moves`, { move: ['stop'], seq: 0 })).status).toBe(
+      404,
+    );
+
+    await a.play('ann', 'score', ['add', 5], ['stop']);
+    await a.play('bob', 'score', ['add', 9], ['stop']);
+    const b = await board('score', 'best', 'ann');
+    expect(b.rows.map((r: any) => [r.rank, r.name, r.value])).toEqual([
+      [1, 'Bob', 9],
+      [2, 'Ann', 5],
+    ]);
+    expect(b.me.rank).toBe(2);
+  });
+
+  it('applies a repeated move once and refuses stale ones', async () => {
+    const ann = a.as('ann');
+    const { body: m } = await ann('/matches', { game: 'score' });
+    const send = (move: unknown, seq: unknown) => ann(`/matches/${m.id}/moves`, { move, seq });
+    const [x, y] = await Promise.all([send(['add', 2], 0), send(['add', 2], 0)]);
+    expect(x.body.ok && y.body.ok).toBe(true);
+    expect(y.body.match.observation.state.n).toBe(2);
+    expect((await send(['add', 3], 0)).body.ok).toBe(false);
+    expect((await send(['add', 'x'], 1)).body).toMatchObject({ ok: false, reason: 'Add a number' });
+    expect((await send('junk', 1)).body.ok).toBe(false);
+    expect((await send(['stop'], 'one')).status).toBe(400);
+    await send(['stop'], 1);
+    expect((await send(['stop'], 1)).body.ok).toBe(true);
+    expect((await send(['stop'], 2)).body.ok).toBe(false);
+    expect(matches().log(m.id)).toHaveLength(2);
+  });
+
+  it('resumes an open match unless asked for another', async () => {
+    const ann = a.as('ann');
+    const open = async (o = {}) => (await ann('/matches', { game: 'score', ...o })).body;
+    const [x, y] = await Promise.all([open(), open()]);
+    expect(x.id).toBe(y.id);
+    const z = await open({ fresh: true });
+    expect(z.id).not.toBe(x.id);
+    expect(matches().get(x.id)!.status).toBe('closed');
+    const w = await open({ settings: { hard: true } });
+    expect(w.observation.settings).toEqual({ hard: true });
+    expect((await ann('/matches', { game: 'score', settings: { no: 1 } })).status).toBe(400);
+    expect((await ann('/matches', { game: 'score', seats: 3 })).status).toBe(400);
+    expect((await ann('/matches', { game: 'hop' })).status).toBe(400);
+  });
+
+  it('plays bots and keeps them off boards', async () => {
+    const m = await a.play('ann', 'duel', ['hit'], ['hit']);
+    expect(m.status).toBe('finished');
+    expect(m.observation.seq).toBe(4);
+    expect((await board('duel', 'wins')).rows).toHaveLength(1);
+  });
+
+  it('survives republishing and replaces matches whose version is gone', async () => {
+    await a.play('ann', 'daily', ['stop']);
+    const old = (await a.as('bob')('/matches', { game: 'daily' })).body;
+    const next = await a.publish('daily', daily);
+    expect((await a.as('bob')('/matches', { game: 'daily' })).body.version).toBe(old.version);
+    a.app.catalog.rules = (
+      (rules) => async (v: string) =>
+        v === old.version ? null : rules(v)
+    )(a.app.catalog.rules);
+    const again = (await a.as('bob')('/matches', { game: 'daily' })).body;
+    expect(again.version).toBe(next.version);
+    expect(again.today.used).toBe(1);
+    expect((await board('daily', 'today')).total).toBe(1);
+  });
+});
+
+describe('daily matches', () => {
+  it('shares content and limits attempts', async () => {
+    const ann = a.as('ann');
+    const first = (await ann('/matches', { game: 'daily', settings: { hard: true } })).body;
+    expect(first.observation.settings).toEqual({ hard: false });
+    expect((await ann('/matches', { game: 'daily', fresh: true })).body.id).toBe(first.id);
+    const other = await a.play('bob', 'daily', ['stop']);
+    expect(other.observation.state).toEqual(first.observation.state);
+
+    await ann(`/matches/${first.id}/moves`, { move: ['stop'], seq: 0 });
+    expect((await ann('/matches', { game: 'daily' })).body.id).toBe(first.id);
+    const second = await a.play('ann', 'daily', ['add', 1], ['stop']);
+    expect(second.today.used).toBe(2);
+    expect((await ann('/matches', { game: 'daily', fresh: true })).body.id).toBe(second.id);
+    expect((await board('daily', 'today', 'ann')).me.value).toBe(first.observation.state.n);
+    await expect(
+      matches().create({ game: await game('daily'), seats: [{ player: a.ids.ann, name: 'Ann' }] }),
+    ).rejects.toThrow(/attempts/);
+  });
+
+  it('allows a short grace period and scores on the starting day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const end = periodEnd('day')!;
+    const day = platformDay();
+    vi.setSystemTime(end - 1000);
+    const ann = a.as('ann');
+    const m = (await ann('/matches', { game: 'daily' })).body;
+    const late = (await a.as('bob')('/matches', { game: 'daily' })).body;
+    vi.setSystemTime(end + 60_000);
+    expect((await ann(`/matches/${m.id}/moves`, { move: ['stop'], seq: 0 })).body.ok).toBe(true);
+    expect((await board('daily', 'today')).total).toBe(0);
+    expect((await ann(`/games/daily/boards/today?day=${day}`)).body.total).toBe(1);
+    vi.setSystemTime(end + MATCH_LIMITS.graceMs);
+    expect(
+      (await a.as('bob')(`/matches/${late.id}/moves`, { move: ['stop'], seq: 0 })).body.ok,
+    ).toBe(false);
+    expect((await ann('/games/daily/today')).body.used).toBe(0);
+  });
+
+  it('takes private content from the author', async () => {
+    const day = platformDay();
+    const path = `/games/authored/content/${day}`;
+    expect((await a.as('ann')('/matches', { game: 'authored' })).status).toBe(404);
+    expect((await a.as('ann')('/games/authored/today')).body.available).toBe(false);
+    expect((await a.as('ann')(path, { content: 7 }, 'PUT')).status).toBe(403);
+    expect((await a.as('mod')(path, { content: 7 }, 'PUT')).status).toBe(403);
+    const maker = a.as('maker');
+    expect((await maker('/games/authored/content/2000-01-01', { content: 7 }, 'PUT')).status).toBe(
+      400,
+    );
+    expect((await maker(path, { content: 7 }, 'PUT')).status).toBe(200);
+    expect((await maker('/games/authored/content')).body).toEqual([{ day, content: 7 }]);
+    expect((await a.as('ann')('/games/authored/content')).status).toBe(403);
+    expect((await a.play('ann', 'authored')).observation.state.n).toBe(7);
+    expect((await maker(path, { content: 8 }, 'PUT')).status).toBe(409);
+    expect((await maker(path, {}, 'DELETE')).status).toBe(409);
+  });
+
+  it('offers ordinary matches beside an optional daily one', async () => {
+    const ann = a.as('ann');
+    const d = (await ann('/matches', { game: 'both' })).body;
+    expect(d).toMatchObject({ daily: true, observation: { daily: true, state: { n: 100 } } });
+    const free = (await ann('/matches', { game: 'both', daily: false })).body;
+    expect(free).toMatchObject({ daily: false, observation: { state: { n: 0 } } });
+    expect(free.today.used).toBe(1);
+    expect(matches().get(free.id)!.match!.seed).not.toBe(matches().get(d.id)!.match!.seed);
+    expect((await ann('/matches', { game: 'both', daily: true })).body.id).toBe(d.id);
+    expect((await ann('/matches', { game: 'both', daily: true, seats: 2 })).status).toBe(400);
+    await ann(`/matches/${free.id}/moves`, { move: ['stop'], seq: 0 });
+    await ann(`/matches/${d.id}/moves`, { move: ['stop'], seq: 0 });
+    expect((await board('both', 'best')).rows[0].value).toBe(0);
+    expect((await board('both', 'today')).rows[0].value).toBe(100);
+    const again = (await ann('/matches', { game: 'both', daily: false, fresh: true })).body;
+    expect(again.status).toBe('open');
+    const table = await matches().create({
+      game: await game('both'),
+      seats: [
+        { player: a.ids.ann, name: 'Ann' },
+        { player: a.ids.bob, name: 'Bob' },
+      ],
+    });
+    expect(table.daily).toBe(false);
+  });
+});
+
+describe('services', () => {
+  const pair = () => [
+    { player: a.ids.ann, name: 'Ann' },
+    { player: a.ids.bob, name: 'Bob' },
+  ];
+
+  it('runs shared matches and tells subscribers', async () => {
+    const m = await matches().create({ game: await game('duel'), seats: pair() });
+    const seen: number[] = [];
+    const done: string[] = [];
+    const off = matches().subscribe(m.id, (r) => seen.push(r.match!.seq));
+    matches().onFinish((r) => done.push(r.id));
+    expect((await matches().move(m.id, a.ids.ann, ['hit'])).ok).toBe(false);
+    await expect(matches().move(m.id, 'eve', ['hit'])).rejects.toThrow();
+    expect((await matches().observe(m, null)).me).toBeNull();
+    for (const p of ['bob', 'ann', 'bob', 'ann']) await matches().move(m.id, a.ids[p], ['hit']);
+    off();
+    expect(seen).toEqual([1, 2, 3, 4]);
+    expect(done).toEqual([m.id]);
+    expect(matches().current('duel', a.ids.ann)).toBeNull();
+    expect(matches().stats('duel')).toEqual({ started: 1, finished: 1, players: 2 });
+
+    await a.remove('ann');
+    expect(matches().get(m.id)!.seats[0]).toMatchObject({ player: null, name: 'Former player' });
+    expect(matches().history(a.ids.bob).played).toBe(1);
+    expect((await board('duel', 'wins')).rows.map((r: any) => r.player)).toEqual([a.ids.bob]);
+  });
+
+  it('replays real-time inputs', async () => {
+    const seats = [pair()[0]];
+    const m = await matches().create({ game: await game('hop'), seats });
+    expect(m.mode).toBe('replay');
+    await expect(matches().move(m.id, a.ids.ann, ['x'])).rejects.toThrow();
+    await matches().advance(m.id, [['a']], 0);
+    await expect(matches().advance(m.id, [['a']], 0)).rejects.toThrow(/moved on/);
+    expect((await matches().advance(m.id, [['stop']], 1)).status).toBe('finished');
+    expect((await board('hop', 'best')).rows[0].value).toBe(2);
+    const long = await matches().create({ game: await game('hop'), seats });
+    expect((await matches().advance(long.id, [[], [], [], [], []])).status).toBe('closed');
+  });
+
+  it('reports history and streaks, and drops old logs', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const t = Date.now();
+    for (const back of [3, 1, 0]) {
+      vi.setSystemTime(t - back * 86400_000);
+      await a.play('ann', 'score', ['stop']);
+    }
+    const h = (await a.as('ann')(`/players/${a.ids.ann}/matches`)).body;
+    expect(h).toMatchObject({ played: 3, won: 3, streak: 2 });
+    expect(h.matches[0]).toMatchObject({ title: 'Score', day: platformDay(t), won: true });
+    expect((await a.as(null)(`/players/${a.ids.ann}/matches`)).body.played).toBe(3);
+    expect((await a.as(null)('/players/nobody/matches')).status).toBe(404);
+    expect(matches().history(a.ids.ann, { only: ['duel'] }).played).toBe(0);
+    const idle = await a.play('ann', 'score');
+    vi.setSystemTime(t + MATCH_LIMITS.keepMs + 86400_000);
+    matches().sweep();
+    expect(matches().get(idle.id)!.status).toBe('closed');
+    expect(matches().get(h.matches[0].id)).toMatchObject({ match: null, status: 'finished' });
+    expect(matches().log(h.matches[0].id)).toEqual([]);
+    expect(matches().history(a.ids.ann).played).toBe(3);
+  });
+
+  it('prefers current names', async () => {
+    await a.play('ann', 'score', ['stop']);
+    await a.as('ann')('/account/name', { name: 'Annie' });
+    expect((await board('score', 'best')).rows[0].name).toBe('Annie');
+    await a.remove('ann');
+    expect(
+      a.app.services.get(BOARDS).overview('score', (await game('score')).manifest)[0].total,
+    ).toBe(0);
+  });
+});

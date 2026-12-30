@@ -164,4 +164,4 @@ export async function createLocalHost(
 }
 
 /** Whether a device can run this game by itself. Games fed private daily content can't. */
-export const playsLocally = (m: Manifest) => !m.daily || m.daily.generated;
+export const playsLocally = (m: Manifest) => !m.daily || m.daily.generated || !!m.daily.optional;

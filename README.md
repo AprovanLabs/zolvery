@@ -2,7 +2,7 @@
 
 Zolvery is a place to make and play small games. A game is one TypeScript file with its rules and its view. The platform supplies seating, bots, daily schedules, leaderboards, and sharing.
 
-This is an early rebuild. Local play and accounts work today; leaderboards, online tables, and the editor are being added. The previous code is at the `legacy-final` tag.
+This is an early rebuild. Local play, accounts, and leaderboards work today; online tables and the editor are being added. The previous code is at the `legacy-final` tag.
 
 ## Run it
 
@@ -83,7 +83,7 @@ The compiler splits each game into a rules program and a view. Rules run in a [d
 
 ## Serve it
 
-`pnpm build` writes everything to `dist/`. Start it with `node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness.
+`pnpm build` writes everything to `dist/`. Start it with `node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness. [Matches and leaderboards](apps/server/src/matches/README.md) describes ranked play.
 
 | Variable                                                 | Meaning                                                                                |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -93,6 +93,7 @@ The compiler splits each game into a rules program and a view. Rules run in a [d
 | `FRAME_ORIGIN`                                           | Optional separate origin for game frames.                                              |
 | `COGNITO_POOL_ID`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN` | The Cognito pool players sign in with. See [accounts](apps/server/src/auth/README.md). |
 | `ZOLVERY_MODERATOR`                                      | Email of the first moderator.                                                          |
+| `SEED_SECRET`                                            | Optional secret for daily seeds. Generated and stored when unset.                      |
 | `ZOLVERY_DEV`                                            | `1` enables development sign-in on localhost.                                          |
 
 Decisions are recorded in [`docs/decisions`](docs/decisions). Fonts are used under the [SIL Open Font License](docs/fonts-OFL.txt).

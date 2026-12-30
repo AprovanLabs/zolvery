@@ -1,0 +1,85 @@
+import type { Json, Move, Observation, Result, Settings, Strength } from '../api';
+
+/** A server-run match as one player sees it. `GET /api/matches/:id` */
+export interface LiveMatch {
+  id: string;
+  game: string;
+  version: string;
+  /** Frame of the version this match runs on. */
+  frame: string;
+  ranked: boolean;
+  /** True in the day's shared match. */
+  daily: boolean;
+  status: MatchStatus;
+  observation: Observation;
+  /** The player's attempts today, for games with a daily match. */
+  today: Today | null;
+}
+
+export type MatchStatus = 'open' | 'finished' | 'closed';
+
+/** `POST /api/matches`. Resumes the player's open match unless `fresh`. */
+export interface StartMatch {
+  game: string;
+  settings?: Settings;
+  /** Strength of the bots filling other seats. */
+  bot?: Strength;
+  /** Total seats, bots included. */
+  seats?: number;
+  /** Chooses between the daily match and an ordinary one when a game has both. */
+  daily?: boolean;
+  fresh?: boolean;
+}
+
+/** `POST /api/matches/:id/moves`. `seq` is the observation the move answers. */
+export interface SendMove {
+  move: Move;
+  seq: number;
+}
+
+export interface MoveReply {
+  ok: boolean;
+  reason?: string;
+  match: LiveMatch;
+}
+
+/** `GET /api/games/:slug/today` */
+export interface Today {
+  day: string;
+  attempts: number;
+  used: number;
+  /** False when the day has no content. */
+  available: boolean;
+  /** The player's latest match today. */
+  match: { id: string; status: MatchStatus; result: Result | null } | null;
+  /** When the next day starts, in epoch milliseconds. */
+  endsAt: number;
+}
+
+/** One match in a player's history. `GET /api/players/:id/matches` */
+export interface PlayedMatch {
+  id: string;
+  game: string;
+  title: string;
+  day: string;
+  status: MatchStatus;
+  ranked: boolean;
+  daily: boolean;
+  result: Result | null;
+  won: boolean;
+  endedAt: number | null;
+}
+
+export interface PlayerHistory {
+  matches: PlayedMatch[];
+  played: number;
+  won: number;
+  /** Consecutive days with a finished match, up to today or yesterday. */
+  streak: number;
+}
+
+/** `GET /api/games/:slug/content`. `PUT` `{ content }` to `.../content/:day`. */
+export interface DailyContent {
+  day: string;
+  content: Json;
+}
