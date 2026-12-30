@@ -36,9 +36,11 @@ export interface Boards {
   overview(game: string, manifest: Manifest, viewer?: string | null): BoardOverview[];
   /** One player's current place on a board. */
   standing(game: string, board: ManifestBoard, player: string, day?: string): Standing | null;
-  sheet(game: string, board: ManifestBoard, viewer: string | null): VoteSheet;
+  sheet(game: string, board: ManifestBoard, viewer: string | null, review?: boolean): VoteSheet;
   vote(game: string, board: ManifestBoard, voter: string, entry: string, value: number): void;
   hide(game: string, board: ManifestBoard, player: string, hidden: boolean, day?: string): void;
+  /** Hides or restores one entry of a vote board by its id. */
+  hideEntry(game: string, board: ManifestBoard, entry: string, hidden: boolean): void;
   /** Starts a board over. Earlier results are kept but no longer shown. */
   reset(game: string, board: string): void;
   /** Removes a player's results and votes everywhere. */
@@ -80,9 +82,9 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
   const named = (rows: Ranked[]): Standing[] => {
     const name = namer(
       app,
-      rows.map((r) => r.player),
+      rows.filter((r) => !r.example).map((r) => r.player),
     );
-    return rows.map((r) => ({ ...r, name: name(r.player) }));
+    return rows.map((r) => ({ ...r, name: r.example ? (r.name ?? 'Example') : name(r.player) }));
   };
   const place = (r: BoardRef | null, player?: string | null): Standing | null => {
     if (!r || !player) return null;
@@ -135,11 +137,11 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
 
     standing: (game, board, player, day) => place(ref(game, board, day), player),
 
-    sheet(game, board, viewer) {
+    sheet(game, board, viewer, review) {
       const v = ballot(board);
       const r = ref(game, board);
       if (!r) return { board, endsAt: null, open: false, left: 0, own: null, entries: [] };
-      return { board, endsAt: ends(board), open: true, ...v.ballot(r, viewer, SHEET) };
+      return { board, endsAt: ends(board), open: true, ...v.ballot(r, viewer, SHEET, review) };
     },
 
     vote: (game, board, voter, entry, value) =>
@@ -148,6 +150,13 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     hide(game, board, player, hidden, day) {
       if (!ranking(board)?.hide?.(need(game, board, day), player, hidden))
         throw new HttpError(404, 'No such entry');
+    },
+
+    hideEntry(game, board, entry, hidden) {
+      const v = ballot(board);
+      const r = need(game, board);
+      const player = v.owner?.(r, entry);
+      if (!player || !v.hide?.(r, player, hidden)) throw new HttpError(404, 'No such entry');
     },
 
     reset(game, board) {

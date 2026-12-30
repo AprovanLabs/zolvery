@@ -23,6 +23,8 @@ export interface Ranked {
   /** For vote boards. */
   entry?: Json;
   votes?: number;
+  /** An example from the game, held under no account. */
+  example?: true;
 }
 
 /** One period of one board. */
@@ -58,6 +60,7 @@ export interface BallotEntry {
   entry: Json;
   /** This voter's vote, if any. */
   mine: number | null;
+  example?: true;
 }
 
 export interface Ballot {
@@ -66,11 +69,18 @@ export interface Ballot {
   left: number;
   /** The voter's own entry, if any. */
   own: Json | null;
+  /** Votes the voter's own entry has received. */
+  ownVotes?: number;
+  /** True when the voter must enter first. */
+  locked?: true;
 }
 
 /** A ranking whose values come from other players' votes. */
 export interface VoteRanking extends Ranking {
-  ballot(ref: BoardRef, voter: string | null, limit: number): Ballot;
+  /** `review` shows entries even to a voter who must enter first. */
+  ballot(ref: BoardRef, voter: string | null, limit: number, review?: boolean): Ballot;
+  /** The player behind an entry, for moderation. */
+  owner?(ref: BoardRef, entry: string): string | null;
   /** Casts or changes a vote. Throws an `HttpError` when refused. */
   vote(ref: BoardRef, voter: string, entry: string, value: number): void;
 }

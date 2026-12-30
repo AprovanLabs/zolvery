@@ -6,23 +6,23 @@ import {
   profilePath,
   type Standing,
   signInPath,
-  type VoteSheet,
 } from 'zolvery/platform';
-import type { Json, ManifestBoard } from 'zolvery/runtime';
+import type { ManifestBoard } from 'zolvery/runtime';
 import { api, useLoad, useSession } from '../app/api';
 import { Link } from '../app/router';
 import { Button, Icon, Load, Section, Strip, Tabs } from '../app/ui';
+import { Entry } from './Entry';
 import {
   closes,
   describe,
   duration,
-  entryText,
   formatValue,
   periodLabel,
   plural,
   shift,
   shownDay,
 } from './format';
+import { announce, useChanges, Voting } from './Voting';
 
 export const boardsPath = (slug: string) => `/games/${encodeURIComponent(slug)}/boards`;
 
@@ -48,10 +48,6 @@ export function SignIn({
   if (actor.id || !signIn) return null;
   return <Strip end={<Link to={signInPath(next)}>{label}</Link>}>{children}</Strip>;
 }
-
-const Entry = ({ entry }: { entry: Json | undefined }) => (
-  <p className="board-entry">{entryText(entry ?? null)}</p>
-);
 
 /** Rows to draw, and where a gap falls before the viewer's neighborhood. */
 function layout({ rows, me }: Leaderboard, limit: number, compact: boolean) {
@@ -94,6 +90,10 @@ function Rows({
                 <span className="board-rank">{r.rank}</span>
                 {mine ? (
                   <span className="board-name">You</span>
+                ) : r.example ? (
+                  <span className="board-name">
+                    <span className="board-tag">{r.name}</span>
+                  </span>
                 ) : (
                   <Link className="board-name" to={profilePath(r.player)}>
                     {r.name}
@@ -109,9 +109,10 @@ function Rows({
                     Hide
                   </button>
                 )}
-                {board.kind === 'votes' && board.votes.tally === 'average' && (
-                  <span className="board-count">{plural(r.votes ?? 0, 'vote')}</span>
-                )}
+                {board.kind === 'votes' &&
+                  (board.votes.tally === 'average' || r.votes !== r.value) && (
+                    <span className="board-count">{plural(r.votes ?? 0, 'vote')}</span>
+                  )}
                 {r.time !== undefined && (
                   <span className="board-count" title="Time taken">
                     {duration(r.time)}
@@ -119,121 +120,18 @@ function Rows({
                 )}
                 <b>{formatValue(board, r.value)}</b>
               </div>
-              {r.entry !== undefined && <Entry entry={r.entry} />}
+              {r.entry !== undefined && (
+                <Entry
+                  entry={r.entry}
+                  format={board.kind === 'votes' ? board.format : undefined}
+                  compact={compact}
+                />
+              )}
             </li>
           </Fragment>
         );
       })}
     </ol>
-  );
-}
-
-function Voting({
-  path,
-  game,
-  version,
-  changed,
-}: {
-  path: string;
-  game: GameDetail;
-  version: number;
-  changed: () => void;
-}) {
-  const { actor } = useSession();
-  const loaded = useLoad(`${path}/entries@${version}`, () => api<VoteSheet>(`${path}/entries`), {
-    keep: true,
-  });
-  const [after, setAfter] = useState<{ from: VoteSheet; sheet: VoteSheet }>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const allowed = can(actor, 'vote.cast', { hidden: game.hidden });
-
-  return (
-    <Load of={loaded}>
-      {(from) => {
-        const sheet = after?.from === from ? after.sheet : from;
-        const { board } = sheet;
-        if (board.kind !== 'votes') return null;
-        if (!sheet.open) return <p className="board-note">Voting is closed.</p>;
-        const [min, max] = board.votes.range;
-        const cast = async (id: string, value: number) => {
-          setBusy(true);
-          setError(undefined);
-          try {
-            setAfter({ from, sheet: await api<VoteSheet>(`${path}/entries/${id}`, { value }) });
-            changed();
-          } catch (e) {
-            setError((e as Error).message);
-          } finally {
-            setBusy(false);
-          }
-        };
-        return (
-          <div className="board-votes">
-            {!allowed ? (
-              <p className="board-note">Sign in to vote on these entries.</p>
-            ) : (
-              <p className="board-note" role="status">
-                {sheet.left
-                  ? `${plural(sheet.left, 'vote')} left`
-                  : 'No votes left. You can still change one.'}
-              </p>
-            )}
-            {error && (
-              <p className="board-error" role="alert">
-                {error}
-              </p>
-            )}
-            {sheet.own !== null && (
-              <div className="board-card" data-own>
-                <small>Your entry</small>
-                <Entry entry={sheet.own} />
-              </div>
-            )}
-            {!sheet.entries.length && <p className="board-note">No entries to vote on yet.</p>}
-            {sheet.entries.map((e, i) => (
-              <div className="board-card" key={e.id}>
-                <Entry entry={e.entry} />
-                {allowed && (
-                  <fieldset className="board-rate" aria-label={`Rate entry ${i + 1}`}>
-                    {max - min > 9 ? (
-                      <select
-                        aria-label={`Rating for entry ${i + 1}`}
-                        value={e.mine ?? ''}
-                        disabled={busy || (e.mine === null && !sheet.left)}
-                        onChange={(ev) => cast(e.id, Number(ev.target.value))}
-                      >
-                        <option value="" disabled>
-                          Rate
-                        </option>
-                        {Array.from({ length: max - min + 1 }, (_, k) => (
-                          <option key={k}>{min + k}</option>
-                        ))}
-                      </select>
-                    ) : (
-                      (min === 0 && max === 1
-                        ? [1]
-                        : Array.from({ length: max - min + 1 }, (_, k) => min + k)
-                      ).map((v) => (
-                        <button
-                          key={v}
-                          type="button"
-                          aria-pressed={e.mine === v}
-                          disabled={busy || (e.mine === null && !sheet.left)}
-                          onClick={() => e.mine !== v && cast(e.id, v)}
-                        >
-                          {min === 0 && max === 1 ? (e.mine === v ? 'Voted' : 'Vote') : v}
-                        </button>
-                      ))
-                    )}
-                  </fieldset>
-                )}
-              </div>
-            ))}
-          </div>
-        );
-      }}
-    </Load>
   );
 }
 
@@ -243,6 +141,7 @@ function One({
   compact,
   version,
   vote,
+  ranksOnly,
   children,
 }: {
   game: GameDetail;
@@ -250,13 +149,15 @@ function One({
   compact: boolean;
   version: number;
   vote: boolean;
+  ranksOnly: boolean;
   children?: (board: ManifestBoard) => ReactNode;
 }) {
   const { actor, day: today } = useSession();
-  const limit = compact ? 6 : 50;
+  const limit = compact ? (board.kind === 'votes' ? 4 : 6) : 50;
   const [day, setDay] = useState(shownDay(board.period, today));
   const [tab, setTab] = useState<'vote' | 'ranks'>(vote ? 'vote' : 'ranks');
   const [voted, setVoted] = useState(0);
+  const [self] = useState(() => ({}));
   const [hidden, setHidden] = useState<Standing>();
   const [error, setError] = useState<string>();
   const path = `${boardsPath(game.slug)}/${board.id}`;
@@ -264,9 +165,11 @@ function One({
   const loaded = useLoad(`${url}@${version}.${voted}.${actor.id}`, () => api<Leaderboard>(url), {
     keep: true,
   });
+  useChanges(path, self, () => setVoted((n) => n + 1));
   const data = loaded.status === 'ready' ? loaded.data : undefined;
   const votes = board.kind === 'votes';
-  const voting = votes && tab === 'vote' && !day;
+  const tabs = votes && !day && !ranksOnly;
+  const voting = tabs && tab === 'vote';
   const paged = !compact && ['day', 'week', 'month'].includes(board.period as string);
 
   const hide = async (r: Standing, on: boolean) => {
@@ -275,6 +178,7 @@ function One({
       await api(`${path}/hide`, { player: r.player, hidden: on, day });
       setHidden(on ? r : undefined);
       loaded.retry();
+      announce(path, self);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -299,7 +203,7 @@ function One({
           </Button>
         </div>
       )}
-      {votes && !day && (
+      {tabs && (
         <Tabs
           label="Voting"
           tabs={[
@@ -324,7 +228,12 @@ function One({
         </p>
       )}
       {voting ? (
-        <Voting path={path} game={game} version={version} changed={() => setVoted((n) => n + 1)} />
+        <Voting
+          path={path}
+          game={game}
+          version={version}
+          done={<Button onClick={() => setTab('ranks')}>See standings</Button>}
+        />
       ) : (
         <Load of={loaded}>
           {(d) =>
@@ -336,7 +245,11 @@ function One({
                   compact={compact}
                   hide={can(actor, 'moderate') ? (r) => hide(r, true) : undefined}
                 />
-                {!compact && <p className="board-total">{plural(d.total, 'player')}</p>}
+                {!compact && (
+                  <p className="board-total">
+                    {votes ? plural(d.total, 'entry', 'entries') : plural(d.total, 'player')}
+                  </p>
+                )}
               </>
             ) : (
               <div className="board-note">
@@ -344,12 +257,14 @@ function One({
                   ? `Starts ${periodLabel('day', board.period.from, false)}.`
                   : day
                     ? 'No results.'
-                    : votes
-                      ? 'No results yet. Entries appear once they have votes.'
+                    : board.kind === 'votes'
+                      ? board.votes.minimum > 1
+                        ? `No results yet. Entries appear once they have ${board.votes.minimum} votes.`
+                        : 'No results yet. Entries appear once they have votes.'
                       : actor.id
                         ? 'No results yet. Finish a ranked game to be first.'
                         : 'No results yet.'}
-                {votes && !day && d.period !== null && (
+                {tabs && d.period !== null && (
                   <div className="board-cta">
                     <Button onClick={() => setTab('vote')}>See entries</Button>
                   </div>
@@ -374,6 +289,7 @@ export function Boards({
   version = 0,
   first,
   vote = false,
+  votedElsewhere,
   children,
 }: {
   game: GameDetail;
@@ -381,6 +297,8 @@ export function Boards({
   version?: number;
   first?: string | null;
   vote?: boolean;
+  /** Id of a board whose voting is already on the page. */
+  votedElsewhere?: string;
   children?: (board: ManifestBoard) => ReactNode;
 }) {
   const { boards } = game.manifest;
@@ -407,6 +325,7 @@ export function Boards({
         compact={compact}
         version={version}
         vote={vote && board.id === first}
+        ranksOnly={board.id === votedElsewhere}
       >
         {children}
       </One>

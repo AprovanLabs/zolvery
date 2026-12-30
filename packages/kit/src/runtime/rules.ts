@@ -1,6 +1,7 @@
 import type { Game, Json } from '../api';
 import {
   check,
+  checkExamples,
   checkMove,
   checkResult,
   checkSeats,
@@ -95,7 +96,12 @@ const guards: { [K in Operation]: Guard<K> } = {
       check(e.seat !== match.result?.forfeit, 'A forfeiting seat has no entries');
       const at = { board: e.board as string, seat: e.seat as number };
       if (e.kind === 'votes')
-        return { ...at, kind: 'votes', entry: copy(e.entry, 'The entry', LIMITS.moveBytes) };
+        return {
+          ...at,
+          kind: 'votes',
+          entry: copy(e.entry, 'The entry', LIMITS.moveBytes),
+          ...(e.examples === undefined ? {} : { examples: checkExamples(e.examples) }),
+        };
       check(isNum(e.tiebreak), 'Invalid tiebreak');
       if (e.kind === 'time') return { ...at, kind: 'time', tiebreak: e.tiebreak };
       check(e.kind === 'score' && isNum(e.value), 'Invalid score');

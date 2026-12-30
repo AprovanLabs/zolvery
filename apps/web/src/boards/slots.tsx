@@ -1,7 +1,7 @@
 // What matches and leaderboards add to the home and game pages.
 import { useEffect, useRef, useState } from 'react';
 import { type BoardOverview, can, type Progress, type Today } from 'zolvery/platform';
-import { type MatchHost, type MatchKind, ranks } from 'zolvery/runtime';
+import { counts, type ManifestBoard, type MatchHost, type MatchKind, ranks } from 'zolvery/runtime';
 import { api, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
 import { useObservation } from '../app/GameFrame';
@@ -13,6 +13,7 @@ import { Boards, boardsPage, boardsPath, SignIn } from './Board';
 import { suppliesContent } from './Content';
 import { boardsFor, duration, formatValue, plural } from './format';
 import { DAILY, liveModes, liveOf, RANKED } from './live';
+import { useChanges, Voting } from './Voting';
 
 /** Counts up whenever a match opens or ends. */
 function useTurns(host: MatchHost | null) {
@@ -33,6 +34,9 @@ function useTurns(host: MatchHost | null) {
   return turns;
 }
 
+const ballotFor = (order: ManifestBoard[], kind: MatchKind) =>
+  order.find((b) => b.kind === 'votes' && counts(b, kind));
+
 export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
   const turns = useTurns(host);
   const live = liveModes(game);
@@ -42,8 +46,17 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
     modes.find((m) => m.id === mode)?.ranks ??
     back?.ranks ??
     (live[0] === DAILY ? 'daily' : 'solo');
+  const order = boardsFor(game.manifest, kind);
+  const match = liveOf(host);
+  const settled = match?.ranked && match.status === 'finished';
   return (
-    <Boards game={game} compact version={turns} first={boardsFor(game.manifest, kind)[0]?.id}>
+    <Boards
+      game={game}
+      compact
+      version={turns}
+      first={order[0]?.id}
+      votedElsewhere={settled ? ballotFor(order, kind)?.id : undefined}
+    >
       {(board) => (
         <>
           {practicing && (back || !live.length) && (
@@ -126,17 +139,21 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
   const live = liveOf(host)!;
   const { boards } = game.manifest;
   const path = boardsPath(game.slug);
-  const loaded = useLoad(`${path}@${live.id}`, () =>
-    boards.length ? api<BoardOverview[]>(path) : Promise.resolve([]),
+  const loaded = useLoad(
+    `${path}@${live.id}`,
+    () => (boards.length ? api<BoardOverview[]>(path) : Promise.resolve([])),
+    { keep: true },
   );
+  const kind: MatchKind =
+    modes.find((m) => m.id === mode)?.ranks ?? (live.daily ? 'daily' : 'solo');
+  const order = boardsFor(game.manifest, kind);
+  const ballot = ballotFor(order, kind);
+  const ballotPath = ballot ? `${path}/${ballot.id}` : '';
+  const [self] = useState(() => ({}));
+  useChanges(ballotPath, self, loaded.retry);
   if (loaded.status === 'loading') return null;
   const seen = loaded.status === 'ready' ? loaded.data : [];
-  const order = boardsFor(
-    game.manifest,
-    modes.find((m) => m.id === mode)?.ranks ?? (live.daily ? 'daily' : 'solo'),
-  );
   const placed = order.map((b) => seen.find((o) => o.board.id === b.id)).find((o) => o?.me);
-  const ballot = order.find((b) => b.kind === 'votes');
   const done =
     live.daily && live.today?.match?.id === live.id && live.today.used >= live.today.attempts;
   const other = done
@@ -157,21 +174,23 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
           </span>
         </Link>
       )}
-      {(ballot || other) && (
-        <div className="board-next">
-          {ballot && (
-            <ButtonLink
-              kind={done ? 'primary' : 'secondary'}
-              to={boardsPage(game.slug, ballot.id, true)}
-            >
-              Vote on entries
+      {ballot && (
+        <Voting
+          path={ballotPath}
+          game={game}
+          inline
+          done={
+            <ButtonLink kind="secondary" to={boardsPage(game.slug, ballot.id)}>
+              See standings
             </ButtonLink>
-          )}
-          {other && (
-            <Button kind={ballot ? 'secondary' : 'primary'} onClick={() => setMode(other.id)}>
-              {other.id === RANKED ? 'Play another ranked game' : 'Keep practicing'}
-            </Button>
-          )}
+          }
+        />
+      )}
+      {other && (
+        <div className="board-next">
+          <Button kind={ballot ? 'quiet' : 'primary'} onClick={() => setMode(other.id)}>
+            {other.id === RANKED ? 'Play another ranked game' : 'Keep practicing'}
+          </Button>
         </div>
       )}
     </div>

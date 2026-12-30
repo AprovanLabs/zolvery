@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import type { Json } from 'zolvery/runtime';
 import { HttpError } from '../core/http';
 import type { BoardRef, VoteRanking } from '../core/ranking';
 import type { Store } from '../core/store';
@@ -25,6 +26,9 @@ CREATE INDEX board_votes_voter ON board_votes (voter);
 `;
 
 const SPAN = 1_000_000;
+// Examples are held under ids no account can have.
+const EXAMPLE = '~example-';
+const marked = (player: string) => (player.startsWith(EXAMPLE) ? { example: true as const } : {});
 
 const rules = ({ board }: BoardRef) => {
   if (board.kind !== 'votes') throw new HttpError(400, 'This board has no voting');
@@ -68,59 +72,81 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
         value: row.score,
         entry: JSON.parse(row.entry),
         votes: row.votes,
+        ...marked(row.player),
       }),
     }),
 
     apply(r) {
       const v = rules(r);
-      for (const e of r.entries) {
-        if (e.kind !== 'votes') continue;
+      const add = (player: string, name: string, entry: Json) =>
         store.run(
           `INSERT OR IGNORE INTO board_entries (id, game, board, period, player, name, entry, average, mix, at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           randomUUID(),
           ...key(r),
-          e.player,
-          e.name ?? 'Player',
-          JSON.stringify(e.entry),
+          player,
+          name,
+          JSON.stringify(entry),
           v.tally === 'average' ? 1 : 0,
           Math.floor(Math.random() * SPAN),
           now(),
         );
+      for (const e of r.entries) {
+        if (e.kind !== 'votes') continue;
+        add(e.player, e.name ?? 'Player', e.entry);
+        for (const [i, x] of (e.examples ?? []).entries()) add(`${EXAMPLE}${i}`, 'Example', x);
       }
     },
 
-    ballot(r, voter, limit) {
+    ballot(r, voter, limit, review) {
       const v = rules(r);
       const who = voter ?? '';
-      const own = store.get<{ entry: string }>(
-        `SELECT entry FROM board_entries WHERE ${WHERE} AND player = ? AND hidden = 0`,
+      const own = store.get<{ entry: string; votes: number; hidden: number }>(
+        `SELECT entry, votes, hidden FROM board_entries WHERE ${WHERE} AND player = ?`,
         ...key(r),
         who,
       );
+      const locked = !!v.entrantsOnly && !own;
       // Each voter sees entries in their own stable order.
       const from = createHash('sha1').update(who).digest().readUInt32BE() % SPAN;
-      const entries = store
-        .all<any>(
-          `SELECT e.id, e.entry, v.value AS mine FROM board_entries e
-           LEFT JOIN board_votes v ON v.entry = e.id AND v.voter = ?
-           WHERE e.game = ? AND e.board = ? AND e.period = ? AND e.player != ? AND e.hidden = 0
-             AND (v.value IS NOT NULL OR e.votes < ?)
-           ORDER BY (e.mix + ?) % ${SPAN}, e.id LIMIT ?`,
-          who,
-          ...key(r),
-          who,
-          v.perEntry ?? Number.MAX_SAFE_INTEGER,
-          from,
-          limit,
-        )
-        .map((row) => ({ id: row.id, entry: JSON.parse(row.entry), mine: row.mine }));
+      const pick = (rated: boolean) =>
+        store
+          .all<any>(
+            `SELECT e.id, e.player, e.entry, v.value AS mine FROM board_entries e
+             LEFT JOIN board_votes v ON v.entry = e.id AND v.voter = ?
+             WHERE e.game = ? AND e.board = ? AND e.period = ? AND e.player != ? AND e.hidden = 0
+               AND ${rated ? 'v.value IS NOT NULL' : 'v.value IS NULL AND e.votes < ?'}
+             ORDER BY e.player GLOB '${EXAMPLE}*', e.votes >= ?, (e.mix + ?) % ${SPAN}, e.id LIMIT ?`,
+            who,
+            ...key(r),
+            who,
+            ...(rated ? [] : [v.perEntry ?? Number.MAX_SAFE_INTEGER]),
+            v.minimum,
+            from,
+            limit,
+          )
+          .map((row) => ({
+            id: row.id,
+            entry: JSON.parse(row.entry),
+            mine: row.mine,
+            ...marked(row.player),
+          }));
+      const shown = own && !own.hidden ? own : undefined;
       return {
-        entries,
-        left: voter ? Math.max(0, v.perPlayer - cast(r, voter)) : 0,
-        own: own ? JSON.parse(own.entry) : null,
+        entries: locked && !review ? [] : [...pick(false), ...pick(true)],
+        left: voter && !locked ? Math.max(0, v.perPlayer - cast(r, voter)) : 0,
+        own: shown ? JSON.parse(shown.entry) : null,
+        ...(shown ? { ownVotes: shown.votes } : {}),
+        ...(locked ? { locked: true as const } : {}),
       };
     },
+
+    owner: (r, id) =>
+      store.get<{ player: string }>(
+        `SELECT player FROM board_entries WHERE id = ? AND ${WHERE}`,
+        id,
+        ...key(r),
+      )?.player ?? null,
 
     vote(r, voter, id, value) {
       const v = rules(r);
@@ -135,6 +161,11 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
         );
         if (!e) throw new HttpError(404, 'That entry is gone');
         if (e.player === voter) throw new HttpError(403, "You can't vote for your own entry");
+        if (
+          v.entrantsOnly &&
+          !store.get(`SELECT 1 FROM board_entries WHERE ${WHERE} AND player = ?`, ...key(r), voter)
+        )
+          throw new HttpError(403, 'Add your own entry before voting');
         const had = store.get('SELECT 1 FROM board_votes WHERE entry = ? AND voter = ?', id, voter);
         if (!had) {
           if (cast(r, voter) >= v.perPlayer) throw new HttpError(409, "You've used all your votes");

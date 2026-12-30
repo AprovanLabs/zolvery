@@ -299,6 +299,38 @@ describe('engine', () => {
     ).rejects.toThrow(/tiebreak/);
   });
 
+  it('carries voting options and examples', async () => {
+    const slam = (board: object, votes: object = {}) =>
+      defineGame({
+        name: 'Slam',
+        seats: 2,
+        setup: () => ({}),
+        moves: {},
+        end: () => ({ winners: [0] }),
+        boards: {
+          a: {
+            title: 'A',
+            entry: (_: any, f: any) => `seat ${f.seat}`,
+            votes: { range: [1, 5], perPlayer: 3, ...votes },
+            ...board,
+          },
+        },
+      } as any);
+    const extra = { batch: 3, start: 3, entrantsOnly: true };
+    const m = await play(slam({ format: 'verse', examples: (c: any) => [c.day] }, extra));
+    expect(m.manifest.boards[0]).toMatchObject({ format: 'verse', votes: extra });
+    expect(await m.entries()).toEqual([
+      { board: 'a', seat: 0, kind: 'votes', entry: 'seat 0', examples: ['2026-01-01'] },
+      { board: 'a', seat: 1, kind: 'votes', entry: 'seat 1' },
+    ]);
+    await expect(play(slam({}, { start: 6 }))).rejects.toThrow(/start/);
+    await expect(play(slam({}, { batch: 0 }))).rejects.toThrow(/batch/);
+    await expect(play(slam({ format: 'html' }))).rejects.toThrow(/format/);
+    await expect(play(slam({ examples: [] }))).rejects.toThrow(/examples/);
+    const many = await play(slam({ examples: () => Array(11).fill('x') }));
+    await expect(many.entries()).rejects.toThrow(/examples/);
+  });
+
   it('advances real-time games', async () => {
     const hop = defineGame({
       name: 'Hop',

@@ -23,10 +23,6 @@
   transform: rotate(var(--tilt));
   transition: transform calc(var(--z-speed) * 1.5) cubic-bezier(0.3, 1.5, 0.6, 1);
 }
-/* Each die sits in its own slot, so the kit can't alternate their tilt. */
-.y-slot:nth-child(even) .z-die:is([aria-pressed="true"], [data-selected]):not(:active) {
-  transform: translateY(-8px) rotate(4deg);
-}
 .y-slot[data-ghost] {
   opacity: 0.28;
 }

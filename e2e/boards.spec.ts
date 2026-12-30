@@ -159,15 +159,22 @@ test('schedules content, enters, votes, and moderates @phone', async ({ page }) 
   await game.getByLabel('Your line').fill('Wet socks again');
   await game.getByRole('button', { name: 'Enter' }).click();
   await expect(page.getByText('Entered')).toBeVisible();
-  await page.getByRole('link', { name: 'Vote on entries' }).click();
-  await expect(page.getByText('Your entry')).toBeVisible();
+  await details(page);
+  await expect(page.getByText('Your entry · No votes yet')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Voting' })).toHaveCount(0);
   const four = page.getByRole('group', { name: 'Rate entry 1' }).getByRole('button', { name: '4' });
   await four.click();
   await expect(four).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('4 votes left')).toBeVisible();
-  await page.getByRole('button', { name: 'Standings' }).click();
+  // The panel beside the game follows votes cast under it.
   const list = page.getByRole('list', { name: 'Crowd favorite' });
   await expect(list).toContainText('Drops on the roof');
+  await page.getByRole('link', { name: 'See standings' }).click();
+  await expect(list).toContainText('Drops on the roof');
+  await page.getByRole('button', { name: 'Vote', exact: true }).click();
+  await expect(page.getByText('Your entry')).toBeVisible();
+  await page.getByRole('button', { name: 'Your earlier votes (1)' }).click();
+  await expect(four).toHaveAttribute('aria-pressed', 'true');
 
   await signIn(page, 'mod');
   await page.goto(`${s.url}/boards/${slug}`);
@@ -245,4 +252,109 @@ test('plays ranked Yatzy in both modes @phone', async ({ page }) => {
 
   await page.goto(`${s.url}/boards/${slug}/content`);
   await expect(page.getByRole('heading', { name: 'No daily content' })).toBeVisible();
+});
+
+test('writes and rates haiku in Poetry Slam @phone', async ({ page }) => {
+  const slug = await s.real('poetry-slam');
+  await s.moves(slug, 'mira', [
+    ['submit', 'soft rain on the roof I count the drops one by one morning comes slowly'],
+  ]);
+  await s.moves(slug, 'theo', [
+    ['submit', 'the kettle sings low steam curls over the window nobody hurries'],
+  ]);
+  await s.rate(slug, 'today', 'theo', () => 4);
+
+  await signIn(page, 'ann');
+  await page.goto(`${s.url}/boards/${slug}?board=today&vote=1`);
+  await expect(page.getByText('Enter first to start voting.')).toBeVisible();
+  await page.getByRole('link', { name: 'Play now' }).click();
+
+  const game = page.frameLocator('iframe');
+  const field = game.getByLabel('Your haiku');
+  const submit = game.getByRole('button', { name: 'Submit haiku' });
+  await field.fill('one two three four water');
+  await expect(game.getByRole('status')).toContainText('Line 1 is 1 syllable over');
+  await expect(submit).toBeDisabled();
+  const poem = 'an old silent pond a frog jumps into the pond splash silence again';
+  await field.fill(poem);
+  await field.press('End');
+  await field.pressSequentially('x');
+  await expect(field).toHaveValue(poem);
+  await expect(game.getByRole('status')).toContainText('Delete a word');
+  await submit.click();
+  await expect(page.getByText('Haiku submitted')).toBeVisible();
+
+  const ballot = page.getByRole('region', { name: 'Vote on entries' });
+  const cards = ballot.getByRole('article');
+  await expect(cards).toHaveCount(3);
+  await expect(ballot.getByText('Example')).toHaveCount(1);
+  await expect(ballot).toContainText('0 of 2 votes needed to rank');
+  const first = cards.first();
+  await expect(first.getByRole('button', { name: '3', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await page.route('**/entries/*', (r) => r.fulfill({ status: 503, json: { error: 'Busy' } }));
+  await first.getByRole('button', { name: '5', exact: true }).click();
+  await first.getByRole('button', { name: 'Vote 5' }).click();
+  await expect(first.getByRole('alert')).toHaveText('Busy');
+  await page.unroute('**/entries/*');
+  await first.getByRole('button', { name: 'Vote 5' }).click();
+  await expect(first).toContainText('You rated it 5');
+  await first.getByRole('button', { name: /Change rating/ }).click();
+  await first.getByRole('button', { name: '4', exact: true }).click();
+  await first.getByRole('button', { name: 'Save 4' }).click();
+  await expect(first).toContainText('You rated it 4');
+
+  await cards.nth(1).getByRole('button', { name: 'Vote 3' }).click();
+  await expect(cards.nth(1)).toContainText('You rated it 3');
+  await cards.nth(2).getByRole('button', { name: 'Vote 3' }).click();
+  await expect(ballot.getByText('7 votes left')).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await ballot.getByRole('button', { name: 'Rate 2 more' }).click();
+  await expect(cards).toHaveCount(2);
+  await expect(ballot.getByText('Example')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Your earlier votes (3)' }).click();
+  await expect(cards).toHaveCount(5);
+
+  await signIn(page, 'mod');
+  await page.goto(`${s.url}/boards/${slug}?board=today&vote=1`);
+  await page.getByRole('button', { name: 'Hide entry 1' }).click();
+  await expect(page.getByText('Hid that entry.')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('article')).toHaveCount(6);
+});
+
+test('draws structured entries and rates wide ranges @phone', async ({ page }) => {
+  const slug = s.add('gallery');
+  await s.put(slug, 'art', 'bob', {
+    title: 'Sunset',
+    colors: ['#ff7b72', '#ffd84d'],
+    text: 'Warm colors for a cold evening.',
+    tags: ['warm', 'dusk'],
+    madeWith: 'crayons',
+  });
+  await s.put(slug, 'art', 'cyd', {
+    pixels: [
+      ['#000', null],
+      [null, '#000'],
+    ],
+    caption: 'Two dots',
+  });
+  await signIn(page, 'ann');
+  await page.goto(`${s.url}/boards/${slug}?board=art&vote=1`);
+  await expect(page.getByText('Made with')).toBeVisible();
+  await expect(page.getByRole('img', { name: '#ff7b72' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /2 by 2 pixels/ })).toBeVisible();
+  const slider = page.getByRole('slider', { name: 'Rate entry 1' });
+  await slider.fill('80');
+  await page.getByRole('button', { name: 'Vote 80' }).click();
+  await expect(page.getByText('1 vote left')).toBeVisible();
+  await page.getByRole('button', { name: 'Vote 50' }).click();
+  await expect(page.getByText('No votes left.')).toBeVisible();
+  await page.getByRole('button', { name: 'See standings' }).click();
+  await expect(page.getByRole('list', { name: 'Gallery' })).toContainText('Sunset');
 });

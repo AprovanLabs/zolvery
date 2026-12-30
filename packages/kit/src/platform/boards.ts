@@ -11,6 +11,8 @@ export interface Standing {
   /** For vote boards. */
   entry?: Json;
   votes?: number;
+  /** True for an example from the game. `player` is then no account. */
+  example?: true;
 }
 
 /** `GET /api/games/:slug/boards/:board?day=YYYY-MM-DD&limit=n` */
@@ -37,6 +39,7 @@ export interface VoteEntry {
   id: string;
   entry: Json;
   mine: number | null;
+  example?: true;
 }
 
 /** `GET /api/games/:slug/boards/:board/entries` */
@@ -46,6 +49,11 @@ export interface VoteSheet {
   open: boolean;
   left: number;
   own: Json | null;
+  /** Votes the viewer's own entry has received. */
+  ownVotes?: number;
+  /** True when the viewer must enter before voting. */
+  locked?: true;
+  /** Entries still to rate come first, players' before examples. */
   entries: VoteEntry[];
 }
 
