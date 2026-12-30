@@ -32,6 +32,7 @@ import {
   isSpike,
   type Likes,
   type Played,
+  playedTogether,
   SCORE,
   scoreGames,
 } from './score';
@@ -365,6 +366,20 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
       app.services.provide(USAGE, {
         ratings,
         recompute,
+        together(least, each) {
+          const rows = store.all<{ game: string; player: string }>(
+            `SELECT game, player FROM usage_days
+             WHERE testing = 0 AND player NOT IN (SELECT player FROM usage_excluded)
+             GROUP BY game, player ORDER BY max(day) DESC LIMIT ?`,
+            L.rows,
+          );
+          const joined = people.joined([...new Set(rows.map((r) => r.player))]);
+          return playedTogether(
+            rows.filter((r) => joined.has(r.player)),
+            least,
+            each,
+          );
+        },
         since(slug) {
           return listed.since({ slug, ownerId: '' }) ?? rowOf(slug)?.since ?? null;
         },

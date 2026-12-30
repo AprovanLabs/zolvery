@@ -429,6 +429,46 @@ export function ChoiceRow<T extends string | number>(props: {
   );
 }
 
+/** Small toggles that wrap onto more lines. */
+export function Chips<T extends string>({
+  label,
+  options,
+  on,
+  onToggle,
+  full,
+  title,
+}: {
+  label: string;
+  options: readonly Option<T>[];
+  on: (value: T) => boolean;
+  onToggle: (value: T) => void;
+  /** True when no more can be chosen. */
+  full?: boolean;
+  /** Shown above the chips. */
+  title?: string;
+}) {
+  return (
+    <fieldset className="chips" aria-label={label}>
+      {title && <legend>{title}</legend>}
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={on(o.value)}
+          disabled={full && !on(o.value)}
+          onClick={() => onToggle(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+/** The entries of a record of labels as options. */
+export const optionsOf = <T extends string>(names: Record<T, string>, only?: readonly T[]) =>
+  (only ?? (Object.keys(names) as T[])).map((value) => ({ value, label: names[value] }));
+
 /** Unfolds less common choices at the end of a form. */
 export const More = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
   <Button kind="quiet" className="options-more" aria-expanded={false} onClick={onClick}>
@@ -517,9 +557,44 @@ interface TabsProps<T extends string> {
   onChange: (id: T) => void;
 }
 
-function TabRow<T extends string>({ label, tabs, value, onChange }: TabsProps<T>) {
+function TabRow<T extends string>({
+  label,
+  tabs,
+  value,
+  onChange,
+  scroll,
+}: TabsProps<T> & { scroll?: boolean }) {
+  const row = useRef<HTMLFieldSetElement>(null);
+  // Marks each edge of a row with more tabs past it.
+  const edge = () => {
+    const el = row.current;
+    if (!scroll || !el) return;
+    el.toggleAttribute('data-before', el.scrollLeft > 2);
+    el.toggleAttribute('data-more', el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  };
+  useEffect(() => {
+    if (!scroll) return;
+    const o = new ResizeObserver(edge);
+    o.observe(row.current!);
+    return () => o.disconnect();
+  }, [scroll, tabs.length]);
+  useEffect(() => {
+    const el = row.current;
+    const at = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!scroll || !el || !at) return;
+    const box = el.getBoundingClientRect();
+    const tab = at.getBoundingClientRect();
+    if (tab.left < box.left || tab.right > box.right)
+      el.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
+  }, [scroll, value]);
   return (
-    <fieldset className="tabs" aria-label={label}>
+    <fieldset
+      ref={row}
+      className="tabs"
+      aria-label={label}
+      data-scroll={scroll || undefined}
+      onScroll={scroll ? edge : undefined}
+    >
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -580,9 +655,16 @@ function FittedTabs<T extends string>(props: TabsProps<T>) {
   );
 }
 
-/** Switches between a few views. `fit` folds them into a menu when they are too wide. */
-export function Tabs<T extends string>({ fit, ...props }: TabsProps<T> & { fit?: boolean }) {
-  return fit ? <FittedTabs {...props} /> : <TabRow {...props} />;
+/**
+ * Switches between a few views. `fit` folds them into a menu when they are too
+ * wide, and `scroll` lets them slide sideways.
+ */
+export function Tabs<T extends string>({
+  fit,
+  scroll,
+  ...props
+}: TabsProps<T> & { fit?: boolean; scroll?: boolean }) {
+  return fit ? <FittedTabs {...props} /> : <TabRow {...props} scroll={scroll} />;
 }
 
 export function CopyField({

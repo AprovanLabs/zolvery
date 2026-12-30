@@ -454,7 +454,7 @@ describe('remix', () => {
     const d = await make();
     await s.call(at(d, '/publish'), { seq: 1 });
     who = bob;
-    expect((await s.call('/api/remix/tapper')).body).toEqual({ remixes: 0, available: true });
+    expect((await s.call('/api/remix/tapper')).body).toEqual({ available: true });
     const r = (await s.call('/api/remix/tapper', {})).body;
     expect(r).toMatchObject({
       ownerId: bob.id,
@@ -467,7 +467,6 @@ describe('remix', () => {
       name: 'Tapper',
       author: 'Ada',
     });
-    expect((await s.call('/api/remix/tapper')).body.remixes).toBe(1);
   });
 
   it('copies first-party games', async () => {

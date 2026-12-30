@@ -6,8 +6,7 @@ import { LISTINGS } from '../publish/service';
 /** True for a game released only to invited players. */
 export const isPrivate = (g: GameSummary) => !isListed(g);
 
-/** Whether everyone can find and play this game. */
-export const isPublic = (g: GameSummary) => !g.hidden && isListed(g);
+export { isPublic } from 'zolvery/platform';
 
 export function listing(app: App) {
   const find = () => app.services.find(LISTINGS);

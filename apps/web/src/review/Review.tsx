@@ -4,6 +4,7 @@ import {
   can,
   type DailyContent,
   isTextFile,
+  type ListingInfo,
   profilePath,
   type ReviewDetail,
   reviewPath,
@@ -113,6 +114,9 @@ function Loaded({ r, reload }: { r: ReviewDetail; reload: () => void }) {
   const [size, setSize] = useState<Size>('phone');
   const [picked, setPicked] = useState<DailyContent | null>(r.content[0] ?? null);
   const [delisting, setDelisting] = useState(false);
+  // Edits made here last until the review is read again.
+  const [edited, setEdited] = useState<{ of: ReviewDetail; listing: ListingInfo }>();
+  const listing = edited?.of === r ? edited.listing : r.listing;
   // One build serves both the layout checks and the board.
   const [build] = useState(() => {
     let made: Promise<ScanBuild> | undefined;
@@ -237,7 +241,15 @@ function Loaded({ r, reload }: { r: ReviewDetail; reload: () => void }) {
             </blockquote>
           )}
         </Section>
-        <Slot name="review.panel" props={{ game: g }} />
+        <Slot
+          name="review.panel"
+          props={{
+            game: g,
+            listing,
+            approving: open && r.kind === 'game',
+            changed: (l) => setEdited({ of: r, listing: l }),
+          }}
+        />
         {open && r.kind === 'game' && (
           <Section title="Checks">
             <LayoutCheck build={build} before={r.checks} />
@@ -253,7 +265,7 @@ function Loaded({ r, reload }: { r: ReviewDetail; reload: () => void }) {
         )}
         <Section title="Decision">
           {open ? (
-            <Decide r={r} done={reload} />
+            <Decide r={r} listing={listing} done={reload} />
           ) : (
             <div className="rv-group">
               <div className="rv-standing" data-status={r.status} role="status">

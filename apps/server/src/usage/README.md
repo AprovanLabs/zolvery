@@ -14,11 +14,11 @@ A sudden rise holds a game's score until a moderator releases it. Moderators can
 
 ## Ratings
 
-Players who finished a game may rate it. The prompt appears once per game, at most once a day, and not for 30 days after one is skipped. `GameSummary.liked` appears from 20 ratings. Ratings given while a game is private are stored apart and never count publicly.
+Players who finished a game may rate it. The prompt appears once per game, at most once a day, and not for 30 days after one is skipped. `GameSummary.liked` appears from 20 ratings. Ratings given while a game is private are stored apart and never count publicly. Only the maker and reviewers see them.
 
 ## Services and API
 
-`USAGE` in `service.ts` gives totals, recomputes, and says when a game joined the catalog. `listing.ts` is the one place that reads whether a game is private.
+`USAGE` in `service.ts` gives totals, recomputes, says when a game joined the catalog, and pairs games the same accounts play. `listing.ts` is the one place that reads whether a game is private.
 
 - `GET` and `POST /api/games/:slug/rating`, `POST .../rating/ask`, `POST .../rating/dismiss`
 - `GET /api/usage/ratings/:id` (maker or moderator)

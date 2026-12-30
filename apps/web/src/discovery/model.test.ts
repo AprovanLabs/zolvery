@@ -1,0 +1,84 @@
+import { expect, it } from 'vitest';
+import type { GameMeta, GameSummary } from 'zolvery/platform';
+import { facts, fold, picks, roots, similar } from './model';
+
+const game = (slug: string, meta?: GameMeta, more: object = {}, seats = 4) =>
+  ({
+    slug,
+    version: 'v',
+    author: 'Zolvery',
+    ownerId: null,
+    icon: null,
+    meta,
+    manifest: { name: slug, description: '', seats: { min: seats, max: seats }, daily: null },
+    ...more,
+  }) as unknown as GameSummary;
+const slugs = (list: GameSummary[]) => list.map((g) => g.slug);
+const from = (slug: string) => ({ parent: { slug, name: slug, author: 'A' } });
+const cards: GameMeta = { category: 'cards', tags: ['trick-taking'], length: 'long' };
+
+it('reads facts from the rules', () => {
+  const g = game('a');
+  expect(facts(g)).toEqual({
+    solo: false,
+    multiplayer: true,
+    daily: false,
+    computer: false,
+    offline: false,
+  });
+  const bot = { ...g, manifest: { ...g.manifest, hasBot: true } };
+  expect(facts(bot)).toMatchObject({ computer: true, offline: true });
+});
+
+it('groups families of remixes', () => {
+  const list = [game('a'), game('b', undefined, from('a')), game('c', undefined, from('b'))];
+  expect(roots(list).get('c')).toBe('a');
+  expect(fold(list).count.get('a')).toBe(2);
+  expect(slugs(fold(list.slice(1)).kept)).toEqual(['b']);
+  const loop = [game('x', undefined, from('y')), game('y', undefined, from('x'))];
+  expect(roots(loop).size).toBe(0);
+});
+
+it('suggests alike games and leaves out the rest', () => {
+  const hearts = game('hearts', cards);
+  const list = [
+    hearts,
+    game('euchre', cards),
+    game('bridge', { category: 'cards' }),
+    game('chess', { category: 'board' }, {}, 2),
+    game('copy', cards, from('hearts')),
+    game('secret', cards, { private: true }),
+    game('hidden', cards, { hidden: true }),
+  ];
+  expect(slugs(similar(hearts, list))).toEqual(['euchre', 'bridge']);
+  expect(slugs(similar(list[4], list))).toEqual(['euchre', 'bridge']);
+  expect(slugs(similar(hearts, list, (g) => g.slug === 'euchre'))).toEqual(['bridge']);
+  expect(similar(list[5], list)).toEqual([]);
+});
+
+it('finds company for games without details', () => {
+  const list = [game('a'), game('b'), game('c', undefined, {}, 2)];
+  expect(slugs(similar(list[0], list))).toEqual(['b']);
+  const a = game('a', undefined, { also: ['c'] });
+  expect(slugs(similar(a, [a, ...list.slice(1)]))).toEqual(['c', 'b']);
+});
+
+it('picks unplayed games and says why', () => {
+  const board: GameMeta = { category: 'board' };
+  const list = [
+    game('hearts', cards),
+    game('euchre', cards),
+    game('spades', cards),
+    game('chess', board, {}, 2),
+    game('go', board, {}, 2),
+  ];
+  const got = picks(list, ['hearts', 'chess', 'gone'], undefined, 2);
+  expect(got.map((p) => [p.game.slug, p.because.slug])).toEqual([
+    ['euchre', 'hearts'],
+    ['go', 'chess'],
+  ]);
+  expect(picks(list, [])).toEqual([]);
+  expect(picks(list, ['hearts'], (g) => g.slug === 'euchre').map((p) => p.game.slug)).toEqual([
+    'spades',
+  ]);
+});

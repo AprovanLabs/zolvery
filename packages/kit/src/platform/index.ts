@@ -1,6 +1,7 @@
 // Contracts shared by the server, the web app, and the CLI.
 import type { Manifest } from '../runtime/protocol';
 import type { Actor } from './can';
+import type { GameMeta } from './discovery';
 import type { Credit } from './editor';
 
 export * from './accounts';
@@ -8,6 +9,7 @@ export * from './archive';
 export * from './assist';
 export * from './boards';
 export * from './can';
+export * from './discovery';
 export * from './editor';
 export * from './generate';
 export * from './guests';
@@ -41,6 +43,18 @@ export interface GameSummary {
   parent?: Credit;
   /** Whole percent of players who liked it, once enough have rated it. */
   liked?: number;
+  /** Confirmed category, tags, and length. */
+  meta?: GameMeta;
+  /** When the game joined the catalog, in ms. Absent for games there from the start. */
+  listedAt?: number;
+  /** May be the featured game. */
+  featured?: true;
+  /** A remix shown apart from its original. */
+  standalone?: true;
+  /** Titles of hand-picked collections. */
+  collections?: string[];
+  /** Games that many of the same players play. */
+  also?: string[];
 }
 
 /** `GET /api/games/:slug` */

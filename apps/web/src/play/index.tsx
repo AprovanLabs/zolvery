@@ -295,6 +295,7 @@ function Table({
           >
             <Slot name="game.about" props={slot} off={offline} />
           </About>
+          <Slot name="game.more" props={slot} off={offline} />
         </>
       }
     >

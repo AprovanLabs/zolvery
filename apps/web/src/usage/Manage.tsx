@@ -19,35 +19,63 @@ import { playPath } from '../play/model';
 
 const total = (t: RatingTotals) => t.up + t.down;
 
-function Tally({ title, t, note }: { title: string; t: RatingTotals; note?: string }) {
+function Counts({ t }: { t: RatingTotals }) {
   const n = total(t);
   const reasons = (Object.entries(t.reasons) as [Dislike, number][]).sort((a, b) => b[1] - a[1]);
+  return n ? (
+    <>
+      <Detail label="Liked it">
+        {Math.round((t.up / n) * 100)}% of {plural(n, 'rating')}
+      </Detail>
+      {reasons.map(([r, c]) => (
+        <Detail key={r} label={DISLIKES[r]}>
+          {c}
+        </Detail>
+      ))}
+    </>
+  ) : (
+    <p className="hint">No ratings yet.</p>
+  );
+}
+
+function Tally({ title, t, note }: { title: string; t: RatingTotals; note?: string }) {
   return (
     <div>
       <h3>{title}</h3>
-      {n ? (
-        <>
-          <Detail label="Liked it">
-            {Math.round((t.up / n) * 100)}% of {plural(n, 'rating')}
-          </Detail>
-          {reasons.map(([r, c]) => (
-            <Detail key={r} label={DISLIKES[r]}>
-              {c}
-            </Detail>
-          ))}
-        </>
-      ) : (
-        <p className="hint">No ratings yet.</p>
-      )}
+      <Counts t={t} />
       {note && <p className="hint">{note}</p>}
     </div>
   );
 }
 
-export function Totals({ id }: { id: string }) {
+function useTotals(id: string) {
   const loaded = useApi<GameRatings>(`/usage/ratings/${encodeURIComponent(id)}`);
-  if (loaded.status !== 'ready') return null;
-  const t = loaded.data;
+  return loaded.status === 'ready' ? loaded.data : null;
+}
+
+/** Beside a submitted game, for its reviewer. */
+export function ForReview({ id }: { id: string }) {
+  const t = useTotals(id);
+  if (!t) return null;
+  return (
+    <>
+      {total(t) > 0 && (
+        <Section title="Ratings">
+          <Counts t={t} />
+        </Section>
+      )}
+      {total(t.testing) > 0 && (
+        <Section title="Ratings from testing">
+          <Counts t={t.testing} />
+        </Section>
+      )}
+    </>
+  );
+}
+
+export function Totals({ id }: { id: string }) {
+  const t = useTotals(id);
+  if (!t) return null;
   return (
     <>
       {(total(t) > 0 || !total(t.testing)) && (

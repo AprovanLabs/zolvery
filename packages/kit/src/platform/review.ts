@@ -1,5 +1,6 @@
 // Private games, invitations to them, and review before they are listed.
 import type { LoggedMove, Manifest, MatchConfig } from '../runtime/protocol';
+import type { GameMeta, ListingInfo } from './discovery';
 import type { CheckReport, CheckResult, SourceFiles } from './editor';
 import type { GameDetail } from './index';
 import type { DailyContent } from './matches';
@@ -7,6 +8,8 @@ import type { Person } from './moderation';
 
 /** Whether a game is in the public catalog. */
 export const isListed = (g: { private?: boolean }) => !g.private;
+/** Whether everyone can find and play this game. */
+export const isPublic = (g: { private?: boolean; hidden?: boolean }) => isListed(g) && !g.hidden;
 
 export const REVIEW_LIMITS = {
   /** Players one private game may be shared with. */
@@ -167,6 +170,8 @@ export interface ReviewDetail extends Submission {
   /** Identifies `content`. Send it back with the decision. */
   stamp: string;
   playthrough: Playthrough | null;
+  /** The game's catalog listing, on reviews of a game. Approving confirms its proposal. */
+  listing?: ListingInfo;
   earlier: Submission[];
 }
 
@@ -176,6 +181,8 @@ export interface ReviewDecision {
   reply?: string;
   checked?: ChecklistItem[];
   stamp?: string;
+  /** The listing proposal the reviewer saw. Approving refuses any other. */
+  seen?: GameMeta | null;
 }
 
 /** `POST /api/games/:slug/delist`, for moderators. */

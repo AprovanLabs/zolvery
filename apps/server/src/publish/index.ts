@@ -728,7 +728,7 @@ export default defineFeature({
         (!!db.byVersion(game.version) ||
           !!(await stat(builtSource(game.version)).catch(() => null)));
       const mine = can(actor, 'game.edit', game) ? db.bySlug(game.slug)?.id : undefined;
-      return { remixes: db.remixes(game.slug, gated), available, ...(mine ? { mine } : {}) };
+      return { available, ...(mine ? { mine } : {}) };
     });
     route('POST /api/remix/:slug', async ({ params, actor, require }) => {
       const game = await remixable(params.slug, actor);

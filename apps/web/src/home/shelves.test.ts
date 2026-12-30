@@ -1,6 +1,18 @@
 import { expect, it } from 'vitest';
 import type { GameSummary } from 'zolvery/platform';
-import { arrange, byline, filters, MANY, search } from './shelves';
+import {
+  active,
+  arrange,
+  browse,
+  browsePath,
+  browsing,
+  byline,
+  choices,
+  MANY,
+  quick,
+  readBrowse,
+  search,
+} from './shelves';
 
 const game = (i: number, min = 2, max = 2, daily: object | null = null) =>
   ({
@@ -14,16 +26,144 @@ const game = (i: number, min = 2, max = 2, daily: object | null = null) =>
 const catalog = (n: number, make = (i: number) => game(i, i % 2 ? 1 : 2, 2)) =>
   Array.from({ length: n }, (_, i) => make(i));
 
-it('offers filters only for a long, mixed catalog', () => {
-  expect(filters(catalog(MANY))).toEqual([]);
-  expect(filters(catalog(MANY + 1, (i) => game(i)))).toEqual([]);
+const slugs = (list: GameSummary[]) => list.map((g) => g.slug);
+const withMeta = (g: GameSummary, meta: GameSummary['meta']) => ({ ...g, meta });
+
+it('offers ways to play when no game in a long catalog has a category', () => {
+  expect(quick(catalog(MANY))).toEqual([]);
+  expect(quick(catalog(MANY + 1, (i) => game(i)))).toEqual([]);
   const mixed = catalog(24, (i) => (i < 4 ? game(i, 1, 1, { attempts: 1 }) : game(i)));
-  expect(filters(mixed).map((f) => [f.title, f.games.length])).toEqual([
+  const tabs = quick(mixed);
+  expect(tabs.map((f) => [f.label, browse(mixed, f.to({})).games.length])).toEqual([
     ['All', 24],
     ['Solo', 4],
     ['Multiplayer', 20],
     ['Daily', 4],
   ]);
+  expect(tabs[3].to(tabs[1].to({}))).toEqual({ daily: true, players: undefined });
+});
+
+it('offers the categories present, largest first', () => {
+  const list = catalog(12, (i) =>
+    i < 2
+      ? withMeta(game(i), { category: 'word' })
+      : i < 6
+        ? withMeta(game(i), { category: 'dice' })
+        : game(i),
+  );
+  expect(quick(list).map((t) => t.label)).toEqual(['All', 'Dice', 'Word']);
+  expect(choices(list).lengths).toEqual([]);
+});
+
+it('keeps filters in the address and ignores unknown ones', () => {
+  const b = {
+    q: 'five cards',
+    category: 'cards',
+    players: '4',
+    length: 'long',
+    tag: 'trick-taking',
+    daily: true,
+    collection: 'Rainy & grey',
+    sort: 'az',
+  } as const;
+  expect(readBrowse(browsePath(b).slice(1))).toEqual(b);
+  expect(readBrowse('?category=toString&sort=x&daily=0&players=9')).toEqual({});
+  expect(browsePath({})).toBe('/');
+  expect(browsing({ q: '  ' })).toBe(false);
+  expect(active({ length: 'quick', offline: true }).map((a) => a.label)).toEqual([
+    'Under 5 min',
+    'Works offline',
+  ]);
+});
+
+it('filters and sorts', () => {
+  const a = { ...withMeta(game(3, 2, 6), { length: 'long', tags: ['bluffing'] }), listedAt: 5 };
+  const b = { ...withMeta(game(1, 1, 1), { length: 'quick' }), listedAt: 9 };
+  const c = game(2);
+  const list = [a, b, c];
+  expect(slugs(browse(list, { players: '5' }).games)).toEqual(['g3']);
+  expect(slugs(browse(list, { players: '2' }).games)).toEqual(['g3', 'g2']);
+  expect(slugs(browse(list, { length: 'quick' }).games)).toEqual(['g1']);
+  expect(slugs(browse(list, { tag: 'bluffing' }).games)).toEqual(['g3']);
+  expect(slugs(browse(list, { sort: 'newest' }).games)).toEqual(['g1', 'g3', 'g2']);
+  expect(slugs(browse(list, { sort: 'az' }).games)).toEqual(['g1', 'g2', 'g3']);
+  expect(slugs(browse(list, { q: 'game', sort: 'popular' }).games)).toEqual(['g3', 'g1', 'g2']);
+});
+
+it('folds remixes under their original unless only the remix matches', () => {
+  const remix = { ...game(2), parent: { slug: 'g1', name: 'Game 1', author: 'Zolvery' } };
+  const list = [game(1), remix];
+  const all = browse(list, {});
+  expect(slugs(all.games)).toEqual(['g1']);
+  expect(all.count.get('g1')).toBe(1);
+  expect(slugs(browse(list, { q: 'game 2' }).games)).toEqual(['g2']);
+  expect(slugs(browse(list, { remixes: 'g1' }).games)).toEqual(['g2']);
+  expect(slugs(browse([game(1), { ...remix, standalone: true }], {}).games)).toEqual(['g1', 'g2']);
+});
+
+it('never lists private or hidden games', () => {
+  const list = [
+    game(1),
+    { ...game(2), private: true as const },
+    { ...game(3), hidden: true },
+  ] as GameSummary[];
+  expect(slugs(browse(list, {}).games)).toEqual(['g1']);
+  expect(arrange(list.slice(1), '2026-12-30', []).lead).toBeNull();
+});
+
+it('arranges a long catalog in shelves that show each game once', () => {
+  const now = Date.parse('2026-12-30');
+  const list = catalog(40, (i) => {
+    const g = i < 8 ? game(i, 1, 1, { attempts: 1 }) : game(i);
+    return {
+      ...g,
+      ...(i < 20 ? { meta: { category: 'board' as const } } : {}),
+      ...(i >= 20 && i < 26
+        ? { meta: { category: 'cards' as const, tags: ['classic' as const] } }
+        : {}),
+      ...(i === 5 ? { featured: true as const } : {}),
+      ...(i === 30 ? { listedAt: now - 1000 } : {}),
+      ...(i === 31 || i === 32 ? { collections: ['Rainy days'] } : {}),
+    };
+  });
+  const s = arrange(list, '2026-12-30', ['g7', 'g21'], true, { now });
+  expect(s.lead?.slug).toBe('g5');
+  expect(slugs(s.today)).toEqual(['g7', 'g0', 'g1']);
+  expect(s.moreToday).toBe(true);
+  expect(slugs(s.again)).toEqual(['g21']);
+  expect(s.picks.length).toBeGreaterThan(0);
+  const titles = s.shelves.map((x) => x.title);
+  expect(titles).toEqual(['Popular', 'New', 'Rainy days', 'Board', 'Cards', 'More games']);
+  const every = slugs([
+    s.lead!,
+    ...s.today,
+    ...s.again,
+    ...s.picks.map((p) => p.game),
+    ...s.shelves.flatMap((x) => x.games),
+  ]);
+  expect(new Set(every).size).toBe(every.length);
+  expect(browse(list, s.shelves.at(-1)!.more!).games).toHaveLength(40);
+});
+
+it('features an approved game even when it has no daily match', () => {
+  const list = catalog(12, (i) => (i < 3 ? game(i, 1, 1, { attempts: 1 }) : game(i)));
+  list[9] = { ...list[9], featured: true };
+  const s = arrange(list, '2026-12-30', []);
+  expect([s.lead?.slug, s.daily, s.shelves[0].title]).toEqual(['g9', false, 'Today']);
+});
+
+it('finds games by other names, categories, and tags', () => {
+  const list = [
+    game(1),
+    withMeta(game(2), {
+      category: 'logic',
+      tags: ['trick-taking'],
+      aliases: ['Noughts and crosses'],
+    }),
+  ];
+  expect(slugs(search(list, 'noughts'))).toEqual(['g2']);
+  expect(slugs(search(list, 'puzzle'))).toEqual(['g2']);
+  expect(slugs(search(list, 'trick taking'))).toEqual(['g2']);
 });
 
 it('puts an exact name first in search', () => {
@@ -55,4 +195,7 @@ it('labels every game with a daily match', () => {
   expect(byline(game(0, 1, 4, both))).toBe('Daily · 1–4 players');
   expect(byline(game(0, 1, 1))).toBe('1 player');
   expect(byline({ ...game(0, 1, 1, both), ownerId: 'a', author: 'Ada' })).toBe('Daily · by Ada');
+  expect(byline(withMeta(game(0), { length: 'medium' }), 2)).toBe(
+    '2 players · 5–20 min · 2 remixes',
+  );
 });

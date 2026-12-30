@@ -131,8 +131,9 @@ function Privacy() {
         <p>
           When you're signed in and finish a game, including one played on your own device, we
           record that your account played that game on that day. We don't record your moves or
-          scores for games on your device. We use this record to order the list of games, and delete
-          it after 90 days. Other players see only the order. If a game suddenly gains far more
+          scores for games on your device. We use this record to order the list of games and to find
+          games that the same people play, and delete it after 90 days. Other players see only the
+          order, and suggestions drawn from at least ten players. If a game suddenly gains far more
           players than usual, moderators may see which accounts played it that day, to check for
           abuse.
         </p>
@@ -198,10 +199,12 @@ function Privacy() {
 
         <h3>On your device</h3>
         <p>
-          Your browser remembers recently played games, your game settings, and whether you
-          dismissed an offer to create an account. It also stores copies of games so you can play
-          offline. Manage those in <Link to="/offline">Offline games</Link>, or clear this site's
-          data in your browser. Zolvery uses no advertising or third-party tracking.
+          Your browser remembers recently played games, your game settings, suggestions you
+          dismissed, and whether you dismissed an offer to create an account. It uses your recent
+          games and dismissed suggestions to suggest games to you without sending them to us. It
+          also stores copies of games so you can play offline. Manage those in{' '}
+          <Link to="/offline">Offline games</Link>, or clear this site's data in your browser.
+          Zolvery uses no advertising or third-party tracking.
         </p>
 
         <h3>Deleting your account</h3>
