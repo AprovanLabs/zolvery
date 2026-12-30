@@ -8,7 +8,7 @@ Aprovan hosts production and handles DNS, certificates, the proxy, rollouts, and
 
 - **Rollouts.** Aprovan runs every rollout. Ask Aprovan for each one and name the commit.
 - **Traffic.** The host passes TLS through to a Caddy instance of Zolvery's own, which follows `zolvery.caddy`, hides `/health`, and sets `X-Forwarded-For`. `www.zolvery.com` redirects to `https://zolvery.com`. Keep `TRUSTED_PROXIES` at `private`. Outbound HTTPS is open.
-- **Backups.** Aprovan takes a backup with `zolvery-backup` every day and before each rollout, and keeps it in S3 for 30 days. `deploy/backup.sh` is unused in production. The privacy page tells players that deleted data can stay in backups for up to 30 days.
+- **Backups.** Aprovan takes a backup with `zolvery-backup` every day and before each rollout, and keeps it in S3 for 30 days. `deploy/backup.sh` is unused in production. The privacy page tells players that deleted data can stay in backups for up to 30 days, and the server remembers deletions for 40.
 
 ### Changes that need Aprovan's agreement
 
@@ -147,7 +147,7 @@ The container runs as user 1000 with a read-only root filesystem, no capabilitie
 
 ## Data, backup, and restore
 
-The volume `zolvery_data` holds `zolvery.db` and the folders of stored files, including `published/`. Run one server per volume. A second one refuses to start.
+The volume `zolvery_data` holds `zolvery.db`, `deletions.jsonl`, and the folders of stored files, including `published/`. Run one server per volume. A second one refuses to start.
 
 Production backups come from `zolvery-backup`, which Aprovan runs in a separate container on the same volume:
 
@@ -166,6 +166,8 @@ On a host of your own, `backup.sh` wraps that command:
 ```
 
 A backup is a gzipped tar of a consistent SQLite snapshot, every stored file, and a manifest of checksums. While it runs, the server postpones deleting stored files, so each file the snapshot refers to is included. A backup needs temporary disk space about the size of the database, and a restore about the size of all the data. Archives hold email addresses and private game content. Copy them off the host and protect them. Settings in `zolvery.env` aren't included.
+
+`deletions.jsonl` records accounts deleted in the last 40 days. A restore keeps that record and merges the backup's copy into it, and the server deletes those accounts again when it starts. Keep backups for less than 40 days. The record is lost when restoring onto an empty volume or with an image that predates it. To recover an older backup on a new volume, restore the newest backup first and then the older one, so the newest record carries over. See [accounts](../apps/server/src/auth/README.md#deletion). Editor previews in `previews/` aren't backed up.
 
 On your own host, schedule `backup.sh create` from cron or a systemd timer, and take one before each rollout.
 

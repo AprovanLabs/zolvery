@@ -29,15 +29,8 @@ export default defineFeature({
     const guestHold = app.clientGauge(TABLE_LIMITS.guestSocketsPerClient);
 
     tables.sweep();
-    const timer = setInterval(() => {
-      try {
-        tables.sweep();
-      } catch (e) {
-        console.error(e);
-      }
-    }, 3600_000).unref();
+    app.every(3600_000, () => tables.sweep());
     app.onClose(() => {
-      clearInterval(timer);
       tables.close();
     });
 

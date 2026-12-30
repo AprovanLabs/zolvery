@@ -160,7 +160,7 @@ export async function startDev(dir: string, tools: Tools, port: number) {
           if (bad) return { ok: false, problems: [{ message: bad }] };
           const built = await previewGame(decodeSource(files), kit, executor);
           if ('ok' in built) return built;
-          await previews.put(built.frame.hash, built.frame.html, built.frame.headers);
+          previews.put(built.frame.hash, built.frame.html, built.frame.headers);
           return {
             ok: true,
             manifest: built.manifest,

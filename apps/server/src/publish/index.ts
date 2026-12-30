@@ -40,7 +40,7 @@ import { BOARDS } from '../boards/service';
 import { type App, defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, fileBody, type Handler, HttpError, Reply } from '../core/http';
-import { openBlobs } from '../core/store';
+import { openBlobs, PREVIEW_DIR } from '../core/store';
 import { MATCHES } from '../matches/service';
 import { makerCatalog, openPreviews } from './catalog';
 import { createCompiler, createGate } from './compiler';
@@ -122,8 +122,13 @@ export default defineFeature({
     const compiler = createCompiler(join(config.distDir, 'kit.json'));
     // One set of checks at a time, so makers can't crowd out live matches.
     const checking = createGate({ queue: 4, waitMs: BUDGET.compile.checkMs });
-    const previews = await openPreviews(join(config.dataDir, 'previews'), BUDGET.compile.previews);
+    const previews = await openPreviews(
+      join(config.dataDir, PREVIEW_DIR),
+      BUDGET.compile.previews,
+      BUDGET.compile.previewMs,
+    );
     app.onClose(() => {
+      previews.close();
       checking.close();
       compiler.close();
     });
@@ -239,12 +244,18 @@ export default defineFeature({
       blobsTurn = next.catch(() => {});
       return next;
     };
-    const sweep = (hashes: string[]) => {
-      if (!hashes.length) return;
-      withBlobs(async () => {
-        for (const h of new Set(hashes)) if (!db.uses(h)) await blobs.delete(h);
+    // Whatever no version uses goes, including what an interrupted deletion left behind.
+    let sweeping: Promise<void> | null = null;
+    const sweep = () => {
+      sweeping ??= withBlobs(() => {
+        sweeping = null;
+        return blobs.sweep(db.used);
       }).catch((e) => console.error(e));
+      return sweeping;
     };
+    await sweep();
+    app.every(3600_000, sweep);
+    app.onClose(() => blobsTurn.then(() => {}));
     /**
      * Runs before games are deleted. Their slugs are never reused, since other
      * features key data by slug. Remixes by others lose the parent's name and author.
@@ -272,9 +283,11 @@ export default defineFeature({
 
     // The rows themselves go with the player through ON DELETE CASCADE.
     people.onDelete((id) => {
-      const hashes = db.blobs('g.owner', id);
       retire('owner', id);
-      return () => sweep(hashes);
+      return () => {
+        previews.drop((c) => c.owner === id);
+        void sweep();
+      };
     });
 
     app.services.provide(PUBLISHING, {
@@ -370,15 +383,15 @@ export default defineFeature({
     );
     route('POST /api/maker/games/:id/delete', (ctx) => {
       ctx.require('game.delete', { ownerId: owned(ctx).owner });
-      const hashes = store.tx(() => {
+      const id = store.tx(() => {
         const g = owned(ctx);
         if (g.hidden) throw new HttpError(403, 'A hidden game can only be removed by a moderator');
-        const hashes = db.blobs('g.id', g.id);
         retire('id', g.id);
         store.run('DELETE FROM maker_games WHERE id = ?', g.id);
-        return hashes;
+        return g.id;
       });
-      sweep(hashes);
+      previews.drop((c) => c.game === id);
+      void sweep();
       return { ok: true };
     });
 
@@ -390,12 +403,18 @@ export default defineFeature({
       if ('ok' in built) return built;
       if (built.frame.html.length > BUDGET.compile.frameBytes)
         return { ok: false, problems: [{ message: 'The built game is too large' }] };
-      await previews.put(built.frame.hash, built.frame.html, built.frame.headers);
+      // The game may have been deleted while it compiled.
+      owned(ctx);
+      previews.put(built.frame.hash, built.frame.html, built.frame.headers, {
+        game: g.id,
+        owner: g.owner,
+      });
       return {
         ok: true,
         manifest: built.manifest,
         frame: `${config.frameOrigin ?? ''}/f/${built.frame.hash}`,
         rules: built.rules,
+        keepMs: BUDGET.compile.previewMs,
       };
     });
 
@@ -435,13 +454,16 @@ export default defineFeature({
 
       let slug = g.slug ?? (await freeSlug(game.manifest.name));
       return withBlobs(async () => {
-        const [src, rules, frame, icon] = await Promise.all([
+        const writes = [
           blobs.put(json),
           blobs.put(game.rules),
           blobs.put(game.frame.html),
           game.icon ? blobs.put(game.icon.data) : null,
-        ]);
+        ] as const;
         try {
+          // Every write settles before a sweep may run.
+          await Promise.allSettled(writes);
+          const [src, rules, frame, icon] = await Promise.all(writes);
           return store.tx((): PublishResult => {
             const now = owned(ctx, 'game.publish');
             // The checks took a while, and the maker may have lost the role since.
@@ -493,7 +515,7 @@ export default defineFeature({
             };
           });
         } catch (e) {
-          sweep([src, rules, frame, ...(icon ? [icon] : [])]);
+          void sweep();
           throw e;
         }
       });

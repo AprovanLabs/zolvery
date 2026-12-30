@@ -1,4 +1,5 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSandbox, type Sandbox } from '@zolvery/sandbox';
@@ -14,6 +15,7 @@ import { openBlobs } from '../core/store';
 import { testServer } from '../core/testing';
 import matches from '../matches';
 import { MATCHES } from '../matches/service';
+import { openPreviews } from './catalog';
 import { createCompiler, createGate } from './compiler';
 import publish, { slugify } from './index';
 import { PUBLISHING, type Published } from './service';
@@ -41,8 +43,8 @@ afterEach(async () => {
   open = false;
 });
 
-async function start() {
-  s = await testServer([auth, boards, matches, publish], { executor: box });
+async function start(dataDir?: string) {
+  s = await testServer([auth, boards, matches, publish], { executor: box, dataDir });
   open = true;
   ({ actor: ada, cookie: adaCookie } = await signIn(s, 'ada', { name: 'Ada', maker: true }));
   bob = (await signIn(s, 'bob', { name: 'Bob', maker: true })).actor;
@@ -51,6 +53,17 @@ async function start() {
   who = ada;
   s.app.identify = () => who;
   await writeFile(join(s.app.config.distDir, 'kit.json'), kit);
+}
+
+async function deleteAda() {
+  s.app.identify = identify;
+  const res = await fetch(`${s.url}/api/account/delete`, {
+    method: 'POST',
+    headers: { cookie: adaCookie, 'content-type': 'application/json' },
+    body: '{}',
+  });
+  const { to } = await res.json();
+  await visit(s, to, `${adaCookie}; ${cookieFrom(res, 'flow')}`);
 }
 
 const blank = templateFor('blank')!.files['game.tsx'] as string;
@@ -342,14 +355,7 @@ describe('publishing', () => {
     await s.call(at(r), { seq: 1, files: files('Copy') });
     await s.call(at(r, '/publish'), { seq: 2 });
 
-    s.app.identify = identify;
-    const res = await fetch(`${s.url}/api/account/delete`, {
-      method: 'POST',
-      headers: { cookie: adaCookie, 'content-type': 'application/json' },
-      body: '{}',
-    });
-    const { to } = await res.json();
-    await visit(s, to, `${adaCookie}; ${cookieFrom(res, 'flow')}`);
+    await deleteAda();
 
     const left = s.app.store.all('SELECT id FROM maker_games');
     expect(left).toEqual([{ id: r.id }]);
@@ -362,6 +368,83 @@ describe('publishing', () => {
     expect((await fetch(`${s.url}${(await s.call('/api/games/copy')).body.rules}`)).status).toBe(
       200,
     );
+  });
+});
+
+describe('leftovers', () => {
+  const shown = async (url: string) => (await fetch(s.url + url)).status;
+  const preview = async (d: { id: string }) => (await s.call(at(d, '/preview'), {})).body.frame;
+
+  it('of previews go with the game and the account', async () => {
+    await start();
+    const dir = join(s.app.config.dataDir, 'previews');
+    const [one, twin, other] = [await make(), await make(), await make(files('Other'))];
+    const shared = await preview(one);
+    expect(await preview(twin)).toBe(shared);
+    const alone = await preview(other);
+
+    await s.call(at(one, '/delete'), {});
+    expect(await shown(shared)).toBe(200);
+    await s.call(at(twin, '/delete'), {});
+    expect(await shown(shared)).toBe(404);
+    expect(await readdir(dir)).toHaveLength(1);
+
+    await deleteAda();
+    expect(await shown(alone)).toBe(404);
+    expect(await readdir(dir)).toEqual([]);
+  });
+
+  it('of previews expire', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'previews-'));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const p = await openPreviews(dir, 5, 1000);
+    try {
+      p.put('a', 'A', {});
+      vi.advanceTimersByTime(600);
+      p.put('b', 'B', {});
+      vi.advanceTimersByTime(500);
+      expect(await readdir(dir)).toEqual(['b.html']);
+      vi.advanceTimersByTime(600);
+      expect(await readdir(dir)).toEqual([]);
+      expect(await p.get('b')).toBeNull();
+    } finally {
+      p.close();
+      vi.useRealTimers();
+      await rm(dir, { recursive: true });
+    }
+  });
+
+  it('of an interrupted deletion are removed at the next start', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'restart-'));
+    try {
+      await start(dir);
+      const gone = await make();
+      const kept = await make({ ...files('Kept'), 'icon.svg': '<svg/>' });
+      await s.call(at(gone, '/publish'), { seq: 1 });
+      await s.call(at(kept, '/publish'), { seq: 1 });
+      const blobs = openBlobs(join(dir, 'published'));
+      const row = (id: string) =>
+        s.app.store.get<Record<string, string>>(
+          'SELECT source, rules, frame, icon FROM maker_versions WHERE game = ?',
+          id,
+        )!;
+      const lost = row(gone.id).source;
+      const live = Object.values(row(kept.id));
+      // As if the server stopped between dropping the rows and removing the files.
+      s.app.store.run('DELETE FROM maker_games WHERE id = ?', gone.id);
+      const part = join(dir, 'published', lost.slice(0, 2), `${lost}.12.abc`);
+      await writeFile(part, 'half');
+      await s.close();
+      open = false;
+
+      s = await testServer([auth, boards, matches, publish], { executor: box, dataDir: dir });
+      open = true;
+      expect(await blobs.get(lost)).toBeNull();
+      expect(await readdir(join(part, '..'))).not.toContain(`${lost}.12.abc`);
+      for (const h of live) expect(await blobs.get(h)).not.toBeNull();
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 

@@ -57,6 +57,22 @@ test('creates a game from a template and steps through moves @phone', async ({
   expect(errors).toEqual([]);
 });
 
+test('builds an old preview again before reusing it', async ({ page, baseURL }) => {
+  await maker(page, baseURL!);
+  const d = await draft(page, { 'game.tsx': source('Aged') });
+  await page.clock.install();
+  await page.goto(`/make/${d.id}`);
+  const game = page.frameLocator('iframe');
+  await game.getByRole('button', { name: 'Tap' }).click();
+  await expect(game.getByText('Taps: 1')).toBeVisible();
+
+  await page.clock.setSystemTime(Date.now() + 2 * 3600_000);
+  const again = page.waitForResponse(`**/api/maker/games/${d.id}/preview`);
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await again;
+  await expect(game.getByText('Taps: 0')).toBeVisible();
+});
+
 test('shows problems, logs, and completions', async ({ page, baseURL }) => {
   await maker(page, baseURL!);
   const d = await draft(page, { 'game.tsx': source('Probe') });

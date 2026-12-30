@@ -46,7 +46,7 @@ export const FAKE_PREFIX = 'fake:';
 export function fakeIssuer(chooser?: string): Issuer {
   return {
     authorizeUrl({ state, redirectUri, remove }) {
-      if (remove)
+      if (remove?.email)
         return `${redirectUri}?${new URLSearchParams({ state, code: remove.email.split('@')[0] })}`;
       if (chooser) return `${chooser}?${new URLSearchParams({ state })}`;
       return `${redirectUri}?${new URLSearchParams({ state, code: 'dev' })}`;

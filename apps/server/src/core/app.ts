@@ -118,6 +118,10 @@ export interface App {
   route(spec: string, handler: Handler, options?: RouteOptions): void;
   /** Registers a WebSocket upgrade handler. */
   upgrade(path: string, handler: Upgrade): void;
+  /** Runs once every feature is set up, before the server takes requests. */
+  onStart(fn: () => void | Promise<void>): void;
+  /** Runs `fn` every `ms` until the server closes, logging failures. */
+  every(ms: number, fn: () => void | Promise<void>): void;
   onClose(fn: () => void | Promise<void>): void;
 }
 
@@ -173,6 +177,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   const seen = new Set<string>();
   const upgrades = new Map<string, Upgrade>();
   const closers: (() => void | Promise<void>)[] = [];
+  const starters: (() => void | Promise<void>)[] = [];
   const frameHost = config.frameOrigin ? new URL(config.frameOrigin).host : null;
   const limited = !config.dev || !!over.limitClients;
   const keyOf = (req: IncomingMessage) => clientKey(app.clientIp(req));
@@ -211,6 +216,17 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       routes.push(compileRoute(spec, handler, options));
     },
     upgrade: (path, handler) => void upgrades.set(path, handler),
+    onStart: (fn) => void starters.push(fn),
+    every(ms, fn) {
+      const timer = setInterval(async () => {
+        try {
+          await fn();
+        } catch (e) {
+          console.error(e);
+        }
+      }, ms).unref();
+      closers.push(() => clearInterval(timer));
+    },
     onClose: (fn) => void closers.push(fn),
   };
 
@@ -218,6 +234,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     if (f.migrations) app.store.migrate(f.name, f.migrations);
     await f.setup(app);
   }
+  for (const fn of starters) await fn();
 
   const sameOrigin = (req: IncomingMessage) => {
     const origin = req.headers.origin;

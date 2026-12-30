@@ -34,6 +34,7 @@ export function cognitoConfig(env: NodeJS.ProcessEnv): CognitoConfig | null {
 }
 
 export class UnverifiedEmail extends Error {}
+class Refused extends Error {}
 
 const SKEW_S = 60;
 const KEYS_TTL = 6 * 3600_000;
@@ -131,6 +132,41 @@ export function cognitoIssuer(
     return c;
   }
 
+  /** Deletes the user the access token belongs to, trying again after passing failures. */
+  async function deleteUser(access: string) {
+    const { removeTries, removePauseMs, removeMs } = BUDGET.auth;
+    const began = Date.now();
+    for (let tries = 1; ; tries++) {
+      let failure: Error;
+      try {
+        const r = await call(`${api}/`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/x-amz-json-1.1',
+            'x-amz-target': 'AWSCognitoIdentityProviderService.DeleteUser',
+          },
+          body: JSON.stringify({ AccessToken: access }),
+        });
+        if (r.ok) return;
+        const e = await readCapped(r).catch(() => ({}));
+        const type = String(e?.__type ?? '');
+        if (type.includes('UserNotFoundException')) return;
+        failure = new Error(`Cognito DeleteUser answered ${r.status} ${type}`);
+        const passing =
+          r.status >= 500 ||
+          r.status === 429 ||
+          /TooManyRequests|InternalError|LimitExceeded|Throttl/.test(type);
+        if (!passing) throw new Refused(failure.message);
+      } catch (e) {
+        if (e instanceof Refused) throw e;
+        failure = e as Error;
+      }
+      const pause = removePauseMs * tries;
+      if (tries >= removeTries || Date.now() - began + pause > removeMs) throw failure;
+      await new Promise((ok) => setTimeout(ok, pause));
+    }
+  }
+
   return {
     authorizeUrl({ state, challenge, redirectUri, nonce, remove }) {
       const q = new URLSearchParams({
@@ -145,7 +181,7 @@ export function cognitoIssuer(
       if (nonce) q.set('nonce', nonce);
       if (remove) {
         q.set('prompt', 'login');
-        q.set('login_hint', remove.email);
+        if (remove.email) q.set('login_hint', remove.email);
       }
       return `${domain}/oauth2/authorize?${q}`;
     },
@@ -175,23 +211,7 @@ export function cognitoIssuer(
         subject: `${poolId}:${c.sub}`,
         email: c.email,
         name: '',
-        remove:
-          remove && typeof access === 'string'
-            ? async () => {
-                const r = await call(`${api}/`, {
-                  method: 'POST',
-                  headers: {
-                    'content-type': 'application/x-amz-json-1.1',
-                    'x-amz-target': 'AWSCognitoIdentityProviderService.DeleteUser',
-                  },
-                  body: JSON.stringify({ AccessToken: access }),
-                });
-                if (!r.ok) {
-                  const e = await readCapped(r).catch(() => ({}));
-                  throw new Error(`Cognito DeleteUser answered ${r.status} ${e.__type}`);
-                }
-              }
-            : undefined,
+        remove: remove && typeof access === 'string' ? () => deleteUser(access) : undefined,
       };
     },
 

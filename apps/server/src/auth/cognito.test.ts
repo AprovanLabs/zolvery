@@ -1,5 +1,9 @@
 import { generateKeyPairSync, sign } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
+import { BUDGET } from '../core/config';
+import { JOURNAL_FILE } from '../core/journal';
 import { testServer } from '../core/testing';
 import { cognitoConfig, cognitoIssuer, UnverifiedEmail } from './cognito';
 import { hash } from './players';
@@ -40,13 +44,18 @@ function fakeCognito() {
     token: jwt(),
     calls: [] as { url: string; body: string; headers: any }[],
     deleteStatus: 200,
+    deleteType: undefined as string | undefined,
+    /** Answers to DeleteUser that come before `deleteStatus`. */
+    flaky: [] as number[],
   };
   const http = (async (url: string, init: RequestInit = {}) => {
     state.calls.push({ url, body: String(init.body ?? ''), headers: init.headers });
     if (url.endsWith('/jwks.json')) return Response.json({ keys: [jwk] });
     if (url.endsWith('/oauth2/token'))
       return Response.json({ id_token: state.token, access_token: 'access' });
-    return Response.json({}, { status: state.deleteStatus });
+    const status = state.flaky.shift() ?? state.deleteStatus;
+    if (status === 0) throw new TypeError('fetch failed');
+    return Response.json({ __type: state.deleteType }, { status });
   }) as typeof fetch;
   return { state, http };
 }
@@ -172,7 +181,49 @@ it('signs in, signs out, and deletes through the server', async () => {
     cookie = await login();
     state.deleteStatus = 400;
     expect(await remove(cookie)).toBe('/signin?done=partial');
+
+    // Signing in again leads back to finishing, without a new account.
+    const again = async (path: string) => {
+      const res = await visit(s, path);
+      return (await go(res, res.headers.get('location')!)).headers.get('location');
+    };
+    expect(await again('/api/auth/signin')).toBe('/signin?done=partial');
+    expect(s.app.store.all('SELECT id FROM players')).toEqual([]);
+    expect(await again('/api/auth/finish')).toBe('/signin?done=partial');
+    state.deleteStatus = 200;
+    expect(await again('/api/auth/finish')).toBe('/signin?done=deleted');
+    expect(await readFile(join(s.app.config.dataDir, JOURNAL_FILE), 'utf8')).not.toContain('sub-1');
+
+    // The same link never touches an account that wasn't deleted.
+    cookie = await login();
+    const calls = state.calls.length;
+    expect(await again('/api/auth/finish')).toBe('/signin?error=settled');
+    expect(state.calls.slice(calls).some((c) => c.body.includes('AccessToken'))).toBe(false);
+    expect((await s.call('/api/account', undefined, { cookie })).status).toBe(200);
   } finally {
     await s.close();
   }
+});
+
+it('tries again when removing a user fails for a moment', async () => {
+  const { state, http } = fakeCognito();
+  const { remove } = await cognitoIssuer(config, http).exchange({ ...ask, remove: true });
+  const tries = async () => {
+    const before = state.calls.length;
+    const ok = await remove!().then(
+      () => true,
+      () => false,
+    );
+    return [ok, state.calls.length - before];
+  };
+  state.flaky = [500, 0];
+  expect(await tries()).toEqual([true, 3]);
+  state.deleteStatus = 400;
+  state.deleteType = 'TooManyRequestsException';
+  expect(await tries()).toEqual([false, BUDGET.auth.removeTries]);
+  state.deleteType = 'NotAuthorizedException';
+  expect(await tries()).toEqual([false, 1]);
+  state.flaky = [0];
+  state.deleteType = 'UserNotFoundException';
+  expect(await tries()).toEqual([true, 2]);
 });

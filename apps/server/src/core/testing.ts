@@ -9,7 +9,7 @@ import { createApp, type Feature, type Overrides } from './app';
 import type { Catalog } from './catalog';
 import { loadConfig } from './config';
 import routes from './routes';
-import { openStore } from './store';
+import { DB_FILE, openStore } from './store';
 
 const empty: Catalog = {
   list: async () => [],
@@ -21,13 +21,19 @@ const empty: Catalog = {
 
 export async function testServer(
   features: Feature[],
-  o: Overrides & { executor?: Executor; actor?: Actor; env?: NodeJS.ProcessEnv } = {},
+  o: Overrides & {
+    executor?: Executor;
+    actor?: Actor;
+    env?: NodeJS.ProcessEnv;
+    /** Keeps data and the database in this folder, which outlives the server. */
+    dataDir?: string;
+  } = {},
 ) {
-  const dir = await mkdtemp(join(tmpdir(), 'zolvery-'));
+  const dir = o.dataDir ?? (await mkdtemp(join(tmpdir(), 'zolvery-')));
   const config = loadConfig({ ZOLVERY_DEV: '1', DATA_DIR: dir, ...o.env }, dir);
   const executor = o.executor ?? { run: () => Promise.reject(new Error('No executor')) };
   const made = await createApp(config, [routes, ...features], {
-    store: o.store ?? openStore(':memory:'),
+    store: o.store ?? openStore(o.dataDir ? join(dir, DB_FILE) : ':memory:'),
     catalog: o.catalog ?? empty,
     limitClients: o.limitClients,
     spawn:
@@ -49,7 +55,7 @@ export async function testServer(
     },
     async close() {
       await made.close();
-      await rm(dir, { recursive: true, force: true });
+      if (!o.dataDir) await rm(dir, { recursive: true, force: true });
     },
   };
 }

@@ -178,6 +178,7 @@ describe('makers', () => {
       config: { ...s.app.config, env: { ZOLVERY_MODERATOR: 'ada@example.test' } },
       services: { ...s.app.services, provide() {} },
       route() {},
+      onStart: (fn) => void fn(),
     });
     expect((await s.call('/api/session', undefined, a.headers)).body.actor.moderator).toBe(true);
   });

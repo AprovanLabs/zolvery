@@ -1,6 +1,7 @@
 // Steps of deploy/smoke.sh, run with Node inside a container.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { appendFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 const [step, ...args] = process.argv.slice(2);
@@ -146,7 +147,14 @@ const steps = {
     assert.equal((await call(`/api/games/${slug}`)).status, 404);
   },
 
+  // Stands in for an account deletion, which needs Cognito.
+  forget() {
+    const entry = { at: Date.now(), kind: 'account', key: players[7], value: 'deleted' };
+    appendFileSync('/data/deletions.jsonl', `${JSON.stringify(entry)}\n`);
+  },
+
   async restored(id, slug, match, version) {
+    assert.equal((await call('/api/account', undefined, players[7])).status, 401);
     assert.equal((await ok(`/api/games/${slug}`)).version, version);
     assert.equal((await call(`/g/${version}/rules.js`)).status, 200);
     assert.equal((await call(`/f/${version}`)).status, 200);

@@ -191,6 +191,8 @@ export type PreviewResult =
       frame: string;
       /** Rules program for local play through `previewRules`. */
       rules: string;
+      /** How long the server keeps `frame`, when it expires. */
+      keepMs?: number;
     };
 
 export interface CheckResult {

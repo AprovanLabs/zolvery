@@ -1,12 +1,35 @@
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  appendFile,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough, Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { claimData, DB_FILE, lockData, openBlobs, openStore } from '../apps/server/src/core/store';
+import { auth, cookieFrom, signIn, visit } from '../apps/server/src/auth/testing';
+import { defineFeature, PLAYERS } from '../apps/server/src/core/app';
+import { BUDGET } from '../apps/server/src/core/config';
+import { JOURNAL_FILE, openJournal } from '../apps/server/src/core/journal';
+import {
+  claimData,
+  DB_FILE,
+  lockData,
+  openBlobs,
+  openStore,
+  PREVIEW_DIR,
+  SWAPPING,
+  WORK_DIR,
+} from '../apps/server/src/core/store';
+import { testServer } from '../apps/server/src/core/testing';
 import { createBackup, restoreBackup } from './backup';
 import { end, entry } from './tar';
 
@@ -16,7 +39,10 @@ beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'backup-'));
   dir = join(root, 'data');
 });
-afterEach(() => rm(root, { recursive: true, force: true }));
+afterEach(() => {
+  vi.restoreAllMocks();
+  return rm(root, { recursive: true, force: true });
+});
 
 async function save(from = dir) {
   const out = new PassThrough();
@@ -117,5 +143,87 @@ describe('backup', () => {
     expect(rows()).toEqual(['before']);
     expect(await readdir(root)).toEqual(['data']);
     await expect(save(join(root, 'none'))).rejects.toThrow(/no database/);
+  });
+});
+
+describe('deletions', () => {
+  const scores = defineFeature({
+    name: 'scores',
+    after: ['auth'],
+    migrations: ['CREATE TABLE scores (player TEXT)'],
+    setup(app) {
+      app.services.get(PLAYERS).onDelete((id) => {
+        app.store.run('DELETE FROM scores WHERE player = ?', id);
+      });
+    },
+  });
+
+  it('stay deleted after a restore', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    let s = await testServer([auth, scores], { dataDir: dir });
+    const ada = await signIn(s, 'ada');
+    const bob = await signIn(s, 'bob');
+    for (const p of [ada, bob]) s.app.store.run('INSERT INTO scores VALUES (?)', p.id);
+    const bytes = await save();
+
+    const res = await fetch(`${s.url}/api/account/delete`, {
+      method: 'POST',
+      headers: { ...ada.headers, 'content-type': 'application/json' },
+      body: '{}',
+    });
+    const { to } = await res.json();
+    await visit(s, to, `${ada.cookie}; ${cookieFrom(res, 'flow')}`);
+    await s.close();
+
+    await load(bytes, false);
+    await load(bytes);
+    // A second restore before the server starts keeps the record too.
+    await load(bytes);
+    s = await testServer([auth, scores], { dataDir: dir });
+    try {
+      expect(s.app.store.all('SELECT id FROM players')).toEqual([{ id: bob.id }]);
+      expect(s.app.store.all('SELECT player FROM scores')).toEqual([{ player: bob.id }]);
+      expect((await s.call('/api/account', undefined, ada.headers)).status).toBe(401);
+      expect((await s.call('/api/account', undefined, bob.headers)).status).toBe(200);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it('survive an interrupted swap and travel in later backups', async () => {
+    seed().close();
+    await mkdir(join(dir, PREVIEW_DIR));
+    await writeFile(join(dir, PREVIEW_DIR, 'a.html'), 'draft');
+    const early = await save();
+    expect(Object.keys((await load(early, false)).files)).toEqual([DB_FILE]);
+
+    openJournal(dir).set({ kind: 'k', key: 'one', value: 'secret', hold: true });
+    const later = await save();
+    await load(later, true, join(root, 'fresh'));
+    expect(openJournal(join(root, 'fresh')).get('k', 'one')).toBe('secret');
+
+    openJournal(dir).set({ kind: 'k', key: 'one', value: null });
+    const old = join(dir, WORK_DIR, 'old');
+    await mkdir(old);
+    await writeFile(join(dir, WORK_DIR, SWAPPING), '');
+    for (const n of [DB_FILE, JOURNAL_FILE]) await rename(join(dir, n), join(old, n));
+    await load(later);
+    expect(openJournal(dir).get('k', 'one')).toBeNull();
+    expect(await readFile(join(dir, JOURNAL_FILE), 'utf8')).not.toContain('secret');
+  });
+
+  it('expire, except held ones, and skip torn lines', async () => {
+    const j = openJournal(dir);
+    j.set({ kind: 'k', key: 'a', value: '1' }, { kind: 'k', key: 'b', value: '2', hold: true });
+    await appendFile(join(dir, JOURNAL_FILE), '{"at":');
+    openJournal(dir).set({ kind: 'k', key: 'c', value: '3' });
+    expect(openJournal(dir).keys('k')).toEqual(['a', 'b', 'c']);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + BUDGET.journalKeepMs + 1000);
+    const after = openJournal(dir);
+    expect(after.keys('k')).toEqual(['b']);
+    after.set({ kind: 'k', key: 'b', value: null });
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + BUDGET.journalKeepMs + 1000);
+    after.compact();
+    expect(existsSync(join(dir, JOURNAL_FILE))).toBe(false);
   });
 });

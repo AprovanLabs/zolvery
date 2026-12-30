@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
 import { BUDGET } from './config';
@@ -12,6 +12,8 @@ type Param = SQLInputValue;
 export const DB_FILE = 'zolvery.db';
 /** Locks and staging inside `DATA_DIR`, left out of backups. */
 export const WORK_DIR = '.backup';
+/** Editor previews inside `DATA_DIR`. They are short-lived and left out of backups. */
+export const PREVIEW_DIR = 'previews';
 /** Present while a restore is replacing the data. */
 export const SWAPPING = 'swapping';
 
@@ -138,8 +140,15 @@ export interface Blobs {
   file(hash: string): Promise<FileBody | null>;
   /** Removes a blob, after any running backup. The caller makes sure nothing else refers to it. */
   delete(hash: string): Promise<void>;
+  /**
+   * Removes every blob `used` leaves out, and leftovers of interrupted writes.
+   * `used` gets a batch of stored hashes and returns those still needed. Nothing
+   * may be written to this folder meanwhile.
+   */
+  sweep(used: (hashes: string[]) => Set<string>): Promise<void>;
 }
 
+const SWEEP_BATCH = 2000;
 const isBlob = (hash: string) => /^[0-9a-f]{64}$/.test(hash);
 
 /** True for the name of a blob still being written. */
@@ -173,7 +182,7 @@ export function openBlobs(dir: string, retryMs = 2000): Blobs {
       release();
     }
   };
-  return {
+  const blobs: Blobs = {
     async put(data) {
       const hash = createHash('sha256').update(data).digest('hex');
       const file = path(hash);
@@ -196,5 +205,31 @@ export function openBlobs(dir: string, retryMs = 2000): Blobs {
       waiting.add(hash);
       if (!timer) flush();
     },
+    async sweep(used) {
+      const list = (d: string) =>
+        readdir(d).catch((e) => {
+          if (e.code === 'ENOENT') return [] as string[];
+          throw e;
+        });
+      let batch: string[] = [];
+      const drop = async () => {
+        if (!batch.length) return;
+        const keep = used(batch);
+        for (const h of batch) if (!keep.has(h)) await blobs.delete(h);
+        batch = [];
+      };
+      for (const shard of await list(dir)) {
+        if (!/^[0-9a-f]{2}$/.test(shard)) continue;
+        for (const name of await list(join(dir, shard))) {
+          if (isPartialBlob(name)) rmSync(join(dir, shard, name), { force: true });
+          else if (isBlob(name) && name.startsWith(shard) && !waiting.has(name)) {
+            batch.push(name);
+            if (batch.length >= SWEEP_BATCH) await drop();
+          }
+        }
+      }
+      await drop();
+    },
   };
+  return blobs;
 }

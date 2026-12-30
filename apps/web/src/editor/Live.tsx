@@ -126,10 +126,13 @@ function Steps({ host, restart }: { host: LocalHost; restart: () => void }) {
 export function Preview({
   build,
   stale,
+  renew,
   onLog,
 }: {
   build: Build;
   stale: boolean;
+  /** Makes sure the server still has the frame. */
+  renew: () => Promise<void>;
   onLog: (lines: LogLine[]) => void;
 }) {
   const { day } = useSession();
@@ -178,6 +181,7 @@ export function Preview({
       log.current([{ level: 'error', text: e.message, from: 'rules' }]);
     };
     (async () => {
+      await renew();
       const { seats, choices, daily, needsContent } = arrange(build.manifest, setup);
       let content: Json | undefined;
       if (needsContent) {

@@ -3,9 +3,10 @@ import { defineFeature } from '../app/features';
 import { Link } from '../app/router';
 import { Page, RowLink } from '../app/ui';
 import { BACK } from '../play/layout';
-import { Questions } from './policy';
+import { Questions, Reach, useContact } from './policy';
 
 function Privacy() {
+  const contact = useContact();
   return (
     <Page narrow title="Privacy" back={BACK}>
       <main className="column privacy prose">
@@ -79,9 +80,10 @@ function Privacy() {
 
         <h3>Making games</h3>
         <p>
-          Drafts are private to you. Once you publish a game, anyone can play it, and other makers
-          can copy and remix the code of its live version. Access tokens for the command line tool
-          are stored in hashed form.
+          Drafts are private to you. Previews of drafts stay on our server for up to an hour, and
+          are removed sooner if you delete the game or your account. Once you publish a game, anyone
+          can play it, and other makers can copy and remix the code of its live version. Access
+          tokens for the command line tool are stored in hashed form.
         </p>
 
         <h3>AI help</h3>
@@ -110,7 +112,25 @@ function Privacy() {
           shared with other players, games others remixed from yours, anonymous statistics and AI
           costs, and the web addresses of deleted games, which are never reused.
         </p>
-        <p>Deleted data can stay in our backups for up to 30 days.</p>
+        <p>
+          If Amazon Cognito doesn't respond while you delete your account, your email stays there
+          until we can remove it. We keep Cognito's identifier for you until then, and the next time
+          you sign in with that email we'll ask you to finish removing it.
+        </p>
+        <p>
+          Deleted data can stay in our backups for up to 30 days. For 40 days we keep the random
+          identifier of each deleted account and when it was deleted, so that restoring a backup
+          removes the account again. In rare cases, such as when that record is lost with our
+          server, a restore can bring back an account deleted after the backup was made.
+          {contact ? (
+            <>
+              {' '}
+              If either happens, you can <Reach contact={contact} /> to ask us to remove it.
+            </>
+          ) : (
+            ' You can then delete it again.'
+          )}
+        </p>
 
         <Questions />
       </main>
