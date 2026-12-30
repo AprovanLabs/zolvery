@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Sudoku</title>
+  <rect x="24" y="24" width="208" height="208" rx="22"/>
+  <path d="M128 128h104v82a22 22 0 0 1-22 22h-82z" fill="#ffd84d"/>
+  <path d="M128 24v208M24 128h208"/>
+  <path d="M64 64l14-12v48" fill="none"/>
+  <path d="M164 62c4-14 32-14 32 4 0 14-32 20-32 34h33" fill="none"/>
+  <path d="M62 158c8-8 28-6 28 6 0 8-8 12-16 12 10 0 18 5 18 14 0 14-22 16-30 6" fill="none"/>
+  <path d="M186 202v-48l-26 34h38" fill="none"/>
+</svg>
