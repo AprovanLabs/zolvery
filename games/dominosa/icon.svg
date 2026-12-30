@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Dominosa</title>
+  <rect x="20" y="28" width="216" height="100" rx="22" fill="#ff9a62"/>
+  <path d="M128 46v64" fill="none"/>
+  <rect x="20" y="150" width="216" height="80" rx="20" fill="none"/>
+  <g fill="#111" stroke="none">
+    <circle cx="74" cy="78" r="15"/>
+    <circle cx="162" cy="60" r="14"/><circle cx="202" cy="96" r="14"/>
+    <circle cx="74" cy="190" r="14"/><circle cx="182" cy="190" r="14"/>
+  </g>
+</svg>
