@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Word Search</title>
+  <rect x="24" y="24" width="208" height="208" rx="22"/>
+  <path d="M68 68l120 120" stroke-width="66"/>
+  <path d="M68 68l120 120" stroke="#5fcf95" stroke-width="42"/>
+  <g fill="none" stroke-width="11">
+    <path d="M56 80l12-26 12 26M61 72h14"/>
+    <path d="M120 114v28h8a7 7 0 0 0 0-14h-8 6a7 7 0 0 0 0-14z"/>
+    <path d="M198 180a13 13 0 1 0 0 16"/>
+  </g>
+  <g fill="#111" stroke="none">
+    <circle cx="128" cy="68" r="10"/><circle cx="188" cy="68" r="10"/><circle cx="188" cy="128" r="10"/>
+    <circle cx="68" cy="128" r="10"/><circle cx="68" cy="188" r="10"/><circle cx="128" cy="188" r="10"/>
+  </g>
+</svg>
