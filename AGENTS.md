@@ -1,101 +1,34 @@
 # Zolvery
 
-Use this file to guide loading other context for implementing plans or executing tasks.
+A platform where a game is one `game.tsx` file. See `README.md` to run it and `DESIGN.md` for the look.
 
-## Execution
+## Commands
 
-- [plan.md](./docs/prompts/plan.md): Generate a plan for a feature set
-- [implement.md](./docs/prompts/implement.md) Implement a plan
+Node 24 and pnpm 9 (`corepack enable`).
 
-## URPC (Universal RPC)
+- `pnpm check`: lint, types, unit tests, and build. Works offline. Run before every push.
+- `pnpm format`: fix formatting.
+- `pnpm e2e`: Playwright against `dist/`. Run `pnpm build` first. Install the browser once with `pnpm exec playwright install chromium`.
+- `pnpm dev`: web app on 5173, server on 3700.
 
-URPC gives you the **full power of a programming language** to orchestrate CLI tools. Instead of making many sequential tool calls, write a single TypeScript script that handles complex workflows.
+## Layout
 
-### Core Principle
+- `packages/kit`: the `zolvery` package. `src/api.ts` is the game contract; `src/runtime` is the engine and host side; `src/platform` holds API types and `can()`.
+- `packages/sandbox`: generic deterministic JavaScript sandbox. No Zolvery concepts.
+- `packages/frame`: interim isolated iframe shaped like Patchwork's `/frame` and `/host`.
+- `apps/server/src/core`, `apps/web/src/app`: shared foundations.
+- `apps/server/src/<feature>/index.ts`, `apps/web/src/<feature>/index.tsx`: features, discovered automatically.
+- `games/<slug>`: first-party games.
 
-Use `mcp_urpc_execute` when the user asks to interact with any CLI tool or external service. Don't search for existing scripts first—just write and execute code. Check if there is an existing URPC tool with `mcp_urpc_search`.
+## Rules
 
-### Why URPC is Powerful
-
-Traditional approach (many tool calls):
-```
-1. Call tool to list S3 buckets
-2. Call tool to filter results  
-3. Call tool to get details for each
-4. Call tool to format output
-```
-
-URPC approach (one script):
-```typescript
-import { aws } from '@urpc/clients';
-
-const buckets = await aws.s3('ls');
-const filtered = buckets.filter(b => b.includes('prod'));
-for (const bucket of filtered) {
-  const details = await aws.s3('ls', bucket);
-  console.log({ bucket, objectCount: details.length });
-}
-```
-
-### Available Providers
-
-Use `mcp_urpc_providers` to get current provider details, or `mcp_urpc_context` to see available providers AND stored scripts.
-
-| Provider | Use Case |
-|----------|----------|
-| `aws` | S3, Lambda, DynamoDB, EC2, IAM, CloudFormation, any AWS service |
-| `gh` | GitHub PRs, issues, repos, releases, workflows, API access |
-| `git` | Git operations - status, log, diff, branch, commit, push |
-| `curl` | HTTP requests to any API |
-| `grep` | Text search in files |
-| `find` | File system search |
-| `ffmpeg` | Media processing |
-| `datadog` | Monitoring, metrics, logs |
-| `tar` | Archive operations |
-| `diff` | File comparison |
-
-### Script Reuse
-
-Scripts created with `execute` are automatically:
-- **Stored** with a flat kebab-case name (e.g., `list-s3-buckets`)
-- **Searchable** via full-text search with `mcp_urpc_search`
-- **Callable** in future sessions with `mcp_urpc_run`
-- **Exposed as tools** for the LLM to discover
-
-### Workflow
-
-1. **User asks for CLI operation** → Use `mcp_urpc_execute` immediately
-2. **Write TypeScript** using the appropriate provider import
-3. **Scripts auto-store** and become available for `mcp_urpc_run`
-4. Use `mcp_urpc_context` to see what's available in the current session
-5. Use `mcp_urpc_search` only when explicitly looking for existing scripts
-
-### Quick Examples
-
-```typescript
-// List S3 buckets
-import { aws } from '@urpc/clients';
-const result = await aws.s3('ls');
-console.log(result);
-
-// Create GitHub PR
-import { gh } from '@urpc/clients';
-const pr = await gh.pr.create({ 
-  title: 'Feature X', 
-  body: 'Description...',
-  base: 'main' 
-});
-console.log(pr);
-
-// Complex workflow: find large files and create issue
-import { find } from '@urpc/clients';
-import { gh } from '@urpc/clients';
-
-const largeFiles = await find.files('.', { size: '+10M' });
-if (largeFiles.length > 0) {
-  await gh.issue.create({
-    title: 'Large files detected',
-    body: `Found ${largeFiles.length} files over 10MB:\n${largeFiles.join('\n')}`
-  });
-}
-```
+- One implementation of each idea. Extend a shared primitive before adding a second path, an override, or a special case. Delete replaced code in the same change.
+- Add features as new folders. Features talk through `app.services` on the server and slots on the web.
+- Authorize with `can()` or `ctx.require()`. Touch the database only through `app.store`. Migrations are append-only.
+- Run untrusted rules only through `app.rules` or `localRules()`. Mount views only through `GameFrame`.
+- Never send a `Match` or its seed to a client. Send the result of `observe()`.
+- The server fits in a 200 MB container. Limits live in `BUDGET` in `apps/server/src/core/config.ts`. Bound every cache, queue, and body.
+- Bump `RUNTIME_VERSION` when engine behavior changes incompatibly.
+- Scripts that publish or deploy dry-run unless given `--yes`.
+- Record lasting decisions in `docs/decisions/`.
+- This repository is public. Keep secrets and private code out of it.

@@ -1,0 +1,12 @@
+{
+  "name": "@zolvery/frame",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "An isolated iframe for untrusted React code, shaped like Patchwork's /frame and /host.",
+  "exports": {
+    "./frame": "./src/frame.ts",
+    "./host": "./src/host.ts"
+  }
+}

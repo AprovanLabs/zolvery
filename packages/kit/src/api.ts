@@ -1,0 +1,237 @@
+/**
+ * The contract a game is written against. Everything a game declares lives here.
+ * Read-only data such as a word list is an ordinary import of a `.json` or
+ * `.txt` file in the game's folder.
+ */
+
+export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+
+/** A seat index, starting at 0. */
+export type Seat = number;
+
+export type Strength = 'easy' | 'medium' | 'hard';
+
+/** The match's only source of chance. The same seed always gives the same values. */
+export interface Random {
+  /** A float in [0, 1). */
+  next(): number;
+  /** An integer in [min, max], both included. */
+  int(min: number, max: number): number;
+  /** An integer in [1, sides]. Defaults to six sides. */
+  die(sides?: number): number;
+  pick<T>(items: readonly T[]): T;
+  /** A shuffled copy. */
+  shuffle<T>(items: readonly T[]): T[];
+}
+
+// Settings
+
+export type Setting =
+  | { type: 'choice'; label: string; options: { value: string; label: string }[]; default: string }
+  | { type: 'number'; label: string; min: number; max: number; default: number }
+  | { type: 'toggle'; label: string; default: boolean };
+
+export type SettingValue = string | number | boolean;
+export type Settings = Record<string, SettingValue>;
+
+// Moves and results
+
+/** A move as plain data: its name and one optional argument. */
+export type Move<N extends string = string, A = any> = [name: N] | [name: N, args: A];
+
+export interface Result {
+  /** Seats that won. Empty or several winners is a draw. */
+  winners: Seat[];
+  /** A short line shown under the game, such as "Solved in 4". */
+  label?: string;
+}
+
+/** What every rule function may read. */
+export interface Context<C = any> {
+  seats: number;
+  settings: Settings;
+  /** Platform day the match started on, `YYYY-MM-DD`. */
+  day: string;
+  /** Today's content for daily games, otherwise null. */
+  content: C;
+}
+
+export interface SetupContext<C = any> extends Context<C> {
+  random: Random;
+}
+
+export interface MoveContext<C = any> extends SetupContext<C> {
+  seat: Seat;
+}
+
+export interface BotContext<C = any> extends MoveContext<C> {
+  strength: Strength;
+}
+
+/**
+ * Changes `state` in place, or returns a replacement. Call `refuse()` to reject
+ * the move. `args` comes from a player and must be checked.
+ */
+export type MoveFn<S, A = any, C = any> = (state: S, args: A, ctx: MoveContext<C>) => S | void;
+
+export type Moves<S, C = any> = Record<string, MoveFn<S, any, C>>;
+
+// Daily games
+
+export interface Daily<C = any> {
+  /** Builds the day's shared content. Content an author uploads takes precedence. */
+  content?: (ctx: { day: string; random: Random }) => C;
+  /** Ranked attempts per player per day. Defaults to 1. */
+  attempts?: number;
+}
+
+// Leaderboards
+
+export type Period = 'day' | 'week' | 'month' | 'all' | { from: string; to: string };
+export type Keep = 'best' | 'first' | 'latest' | 'sum';
+
+export interface Finish<C = any> extends Context<C> {
+  seat: Seat;
+  result: Result;
+  /** True when `seat` is the only winner. */
+  won: boolean;
+  /** How many seats were people. */
+  humans: number;
+}
+
+interface BoardBase<S, C> {
+  title: string;
+  /** Defaults to `all`. */
+  period?: Period;
+  /** Whether this finish counts. Defaults to always. */
+  when?: (state: S, finish: Finish<C>) => boolean;
+}
+
+export interface ScoreBoard<S = any, C = any> extends BoardBase<S, C> {
+  /** A number for this seat, null to skip it, or `time` for the server-measured duration. */
+  score: ((state: S, finish: Finish<C>) => number | null) | 'time';
+  /** Breaks ties. Higher is better unless `order` is `asc`. */
+  tiebreak?: (state: S, finish: Finish<C>) => number;
+  /** Defaults to `asc` for `time` and `desc` otherwise. */
+  order?: 'asc' | 'desc';
+  /** How one player's results combine. Defaults to `best`. */
+  keep?: Keep;
+  format?: 'number' | 'duration';
+  /** Name of a registered ranking. Defaults to `points`. */
+  ranking?: string;
+  votes?: never;
+}
+
+export interface VoteRules {
+  range: [min: number, max: number];
+  /** Votes one player may cast per period. */
+  perPlayer: number;
+  /** Votes one entry may receive. */
+  perEntry?: number;
+  tally?: 'sum' | 'average';
+  /** Votes an entry needs before it is ranked. */
+  minimum?: number;
+}
+
+export interface VoteBoard<S = any, C = any> extends BoardBase<S, C> {
+  /** What other players see and vote on, or null to skip. */
+  entry: (state: S, finish: Finish<C>) => Json | null;
+  votes: VoteRules;
+  score?: never;
+}
+
+export type BoardDef<S = any, C = any> = ScoreBoard<S, C> | VoteBoard<S, C>;
+
+// Real time
+
+export interface Realtime<S, I = any, C = any> {
+  /** Fixed steps per second. */
+  rate: number;
+  /** Longest allowed match, in steps. */
+  maxSteps: number;
+  /** Advances one step. `inputs` are the inputs recorded for this step. */
+  tick: (state: S, inputs: I[], ctx: SetupContext<C> & { step: number }) => S | void;
+}
+
+// The game
+
+export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
+  name: string;
+  description?: string;
+  /** A fixed count or an inclusive range. Defaults to 1. */
+  seats?: number | [min: number, max: number];
+  /** Whether several people may share one device. Defaults to true when there is no `view`. */
+  shared?: boolean;
+  settings?: Record<string, Setting>;
+  daily?: Daily<C>;
+
+  setup: (ctx: SetupContext<C>) => S;
+  /** Seats that may act now. Omitted means every seat. */
+  turn?: (state: S) => Seat | Seat[];
+  /** Real-time games may leave this empty. */
+  moves: M;
+  /** What one seat may see. `seat` is null for spectators. Omitted means everything. */
+  view?: (state: S, seat: Seat | null) => V;
+  end?: (state: S) => Result | null;
+  /** Chooses a move for a computer seat from that seat's view. */
+  bot?: (view: V, ctx: BotContext<C>) => MoveOf<M> | null;
+  boards?: Record<string, BoardDef<S, C>>;
+  realtime?: Realtime<S, any, C>;
+}
+
+type IsAny<T> = 0 extends 1 & T ? true : false;
+
+/** The arguments a move takes after its name. */
+export type ArgsOf<F> = F extends (...params: infer P) => any
+  ? P extends [any, infer A, ...any[]]
+    ? IsAny<A> extends true
+      ? [args?: Json]
+      : [args: A]
+    : []
+  : never;
+
+export type MoveOf<M> = { [K in keyof M & string]: [name: K, ...ArgsOf<M[K]>] }[keyof M & string];
+
+export interface Game<S = any, M extends Moves<S> = any, V = S, C = any>
+  extends GameDef<S, M, V, C> {
+  readonly '~game': true;
+}
+
+// The view
+
+export interface SeatInfo {
+  seat: Seat;
+  name: string;
+  bot: boolean;
+  /** True when this device controls the seat. */
+  local: boolean;
+}
+
+export type Outcome = { ok: true } | { ok: false; reason: string };
+
+export type MoveSender<M> = <K extends keyof M & string>(
+  name: K,
+  ...args: ArgsOf<M[K]>
+) => Promise<Outcome>;
+
+/** Everything the host tells a view. Plain data. */
+export interface Observation<V = any> {
+  state: V;
+  /** The seat this view acts for, or null when spectating. */
+  me: Seat | null;
+  seats: SeatInfo[];
+  /** Seats that may act now. Empty once the match is over. */
+  turn: Seat[];
+  result: Result | null;
+  settings: Settings;
+  day: string;
+  /** Number of accepted moves. */
+  seq: number;
+}
+
+export interface ViewProps<G extends Game = Game>
+  extends Observation<G extends Game<any, any, infer V, any> ? V : never> {
+  move: MoveSender<G extends Game<any, infer M, any, any> ? M : never>;
+  /** True when `me` may act now. */
+  myTurn: boolean;
+}

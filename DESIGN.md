@@ -1,0 +1,283 @@
+---
+
+id: design
+title: Design system
+summary: The look every Zolvery game and page follows.
+version: alpha
+name: Zolvery
+description: Bold ink inside games, on a quiet white app.
+tags: [design]
+---
+
+## Overview
+
+Ink on white. A game is a simple, self-contained widget drawn with thick near-black outlines, flat color, and a hard shadow under anything you can press. The app around it is quiet and white, with hairline dividers and one dark button, so the game is the page.
+
+The two layers have separate tokens. Game tokens are the `--z-*` variables in `packages/kit/src/ui/tokens.css`. App tokens are in `apps/web/src/app/app.css`. Names below starting with `game-` belong inside games; the rest belong to the app.
+
+## Colors
+
+```yaml
+colors:
+  primary: "#18181b"
+  on-primary: "#ffffff"
+  primary-hover: "#3f3f46"
+  surface: "#ffffff"
+  surface-soft: "#f3f3f5"
+  on-surface: "#18181b"
+  muted: "#71717a"
+  muted-strong: "#5f5f68"
+  line: "#eeeef0"
+  line-strong: "#e7e7ea"
+  brand: "#3059d4"
+  brand-soft: "#e6ecfb"
+  game-ink: "#161616"
+  game-paper: "#ffffff"
+  game-muted: "#5c5c63"
+  game-faint: "#a1a1aa"
+  game-rule: "#e3e3e7"
+  game-used: "#dcdce0"
+  game-soft: "#e7eeff"
+  game-hold: "#ffd84d"
+  game-good: "#5fcf95"
+  game-bad: "#ff7b72"
+  game-seat-0: "#7aa2ff"
+  game-seat-1: "#ff9a62"
+  game-seat-2: "#5fcf95"
+  game-seat-3: "#c3a6ff"
+  game-seat-4: "#ff9ec4"
+  game-seat-5: "#6fd3e0"
+```
+
+The app is nearly colorless. `brand` marks keyboard focus, the logo, and the signed-in player.
+
+Inside a game, color carries meaning. Each seat keeps one color, from `seatColor(seat)`. `game-hold` marks a held or selected piece, `game-good` and `game-bad` mark outcomes, and `game-used` marks something spent. Text on these fills is always `game-ink`. `game-faint` is only for spent or inactive items.
+
+## Typography
+
+```yaml
+typography:
+  headline-md:
+    { fontFamily: "Inter, system-ui, sans-serif", fontSize: 17px, fontWeight: 600, lineHeight: 1.3 }
+  title-md:
+    { fontFamily: "Inter, system-ui, sans-serif", fontSize: 15px, fontWeight: 600, lineHeight: 1.3 }
+  body-md:
+    {
+      fontFamily: "Inter, system-ui, sans-serif",
+      fontSize: 14px,
+      fontWeight: 400,
+      lineHeight: 1.45,
+    }
+  body-sm:
+    {
+      fontFamily: "Inter, system-ui, sans-serif",
+      fontSize: 12.5px,
+      fontWeight: 400,
+      lineHeight: 1.45,
+    }
+  label-md:
+    { fontFamily: "Inter, system-ui, sans-serif", fontSize: 14px, fontWeight: 550, lineHeight: 1.2 }
+  game-display-lg:
+    {
+      fontFamily: "Bricolage Grotesque, system-ui, sans-serif",
+      fontSize: 52px,
+      fontWeight: 800,
+      lineHeight: 1,
+    }
+  game-display-md:
+    {
+      fontFamily: "Bricolage Grotesque, system-ui, sans-serif",
+      fontSize: 20px,
+      fontWeight: 800,
+      lineHeight: 1.2,
+    }
+  game-body:
+    {
+      fontFamily: "DM Sans, system-ui, sans-serif",
+      fontSize: 15px,
+      fontWeight: 500,
+      lineHeight: 1.45,
+    }
+  game-label:
+    {
+      fontFamily: "DM Sans, system-ui, sans-serif",
+      fontSize: 15px,
+      fontWeight: 700,
+      lineHeight: 1.2,
+    }
+```
+
+The app uses Inter alone and builds hierarchy with weight and `muted`. Games use Bricolage Grotesque for scores, letters, and card faces, and DM Sans for everything else. Numbers use tabular figures. Text inputs in games are 16px so phones don't zoom.
+
+## Layout
+
+```yaml
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  xxl: 32px
+```
+
+The app has a 64px top bar (56px on phones). The home list is one column up to 560px wide. On the game page the game sits centered in open space, with the result and "Play again" directly beneath it. A 310px side panel holds scores, setup, and rules; it can be closed, and below 900px it opens under the game.
+
+A game is one centered column, 560px at most, with 24px between groups. Seats come first, then the board, then a one-line hint and the actions. Every game must fit a 360px-wide phone without sideways scrolling.
+
+## Elevation & Depth
+
+The app is flat. Sections are separated by a 1px `line`. Only floating layers such as menus get a shadow, `0 12px 40px rgba(0, 0, 0, 0.12)`.
+
+In games, pieces and buttons have a 2.5px ink outline and a hard shadow `0 4px 0` in ink. Static panels use a 2px outline and no shadow. Rows inside a scorecard use a dashed `game-rule` line.
+
+## Shapes
+
+```yaml
+rounded:
+  sm: 7px
+  md: 10px
+  lg: 16px
+  full: 9999px
+  game-sm: 10px
+  game-md: 14px
+  game-lg: 20px
+```
+
+App controls use `md` and the featured card uses `lg`. Game pieces and buttons use `game-md`, small tiles `game-sm`, and outer boards `game-lg`.
+
+## Motion & Micro-interaction
+
+```yaml
+motion:
+  state-change: { duration: 120ms, timingFunction: ease }
+```
+
+A pressed game piece drops 4px onto its shadow. A selected die or card lifts 8px. Motion answers an action and stays short, and it turns off when the person prefers reduced motion. Real-time games animate as their play requires.
+
+## Voice & Content Strategy
+
+Plain words in sentence case. Buttons name what happens and its value, such as "Score 15 in Fives". A hint is one short sentence, such as "Your turn. Tap dice to keep them." Errors say what went wrong and offer one way forward. Refusals from rules are short and specific, such as "That cell is taken".
+
+## Components
+
+```yaml
+components:
+  button-primary:
+    {
+      backgroundColor: "{colors.primary}",
+      textColor: "{colors.on-primary}",
+      typography: "{typography.label-md}",
+      rounded: "{rounded.md}",
+      padding: 18px,
+      height: 42px,
+    }
+  button-primary-hover:
+    { backgroundColor: "{colors.primary-hover}", textColor: "{colors.on-primary}" }
+  button-secondary:
+    {
+      backgroundColor: "{colors.surface}",
+      textColor: "{colors.on-surface}",
+      typography: "{typography.label-md}",
+      rounded: "{rounded.md}",
+      padding: 18px,
+      height: 42px,
+    }
+  button-quiet:
+    {
+      backgroundColor: "{colors.surface}",
+      textColor: "{colors.muted-strong}",
+      rounded: "{rounded.md}",
+      padding: 12px,
+      height: 34px,
+    }
+  button-quiet-active:
+    { backgroundColor: "{colors.surface-soft}", textColor: "{colors.on-surface}" }
+  input:
+    {
+      backgroundColor: "{colors.surface}",
+      textColor: "{colors.on-surface}",
+      rounded: "{rounded.md}",
+      padding: 10px,
+      height: 38px,
+    }
+  card:
+    {
+      backgroundColor: "{colors.surface}",
+      textColor: "{colors.on-surface}",
+      rounded: "{rounded.lg}",
+      padding: 18px,
+    }
+  game-button:
+    {
+      backgroundColor: "{colors.game-paper}",
+      textColor: "{colors.game-ink}",
+      typography: "{typography.game-label}",
+      rounded: "{rounded.game-md}",
+      padding: 22px,
+      height: 46px,
+    }
+  game-button-primary:
+    {
+      backgroundColor: "{colors.game-ink}",
+      textColor: "{colors.game-paper}",
+      typography: "{typography.game-label}",
+      rounded: "{rounded.game-md}",
+      padding: 22px,
+      height: 46px,
+    }
+  game-die:
+    {
+      backgroundColor: "{colors.game-paper}",
+      textColor: "{colors.game-ink}",
+      rounded: "{rounded.game-md}",
+      size: 60px,
+    }
+  game-die-selected: { backgroundColor: "{colors.game-hold}" }
+  game-card:
+    {
+      backgroundColor: "{colors.game-paper}",
+      textColor: "{colors.game-ink}",
+      typography: "{typography.game-display-md}",
+      rounded: "{rounded.game-md}",
+      width: 64px,
+      height: 88px,
+    }
+  game-seat:
+    {
+      backgroundColor: "{colors.game-paper}",
+      textColor: "{colors.game-ink}",
+      rounded: "{rounded.game-md}",
+      padding: 12px,
+    }
+  game-seat-active: { backgroundColor: "{colors.game-seat-0}" }
+  game-choice-selected:
+    { backgroundColor: "{colors.game-ink}", textColor: "{colors.game-paper}", height: 40px }
+  game-field:
+    {
+      backgroundColor: "{colors.game-paper}",
+      textColor: "{colors.game-ink}",
+      rounded: "{rounded.game-md}",
+      padding: 14px,
+      height: 46px,
+    }
+```
+
+App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Button`, `ButtonLink`, `GameIcon`, `Notice`, and `Load`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
+
+Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Card`, `Choice`, and `Field` from `zolvery`. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
+
+Game icons are simple, bold, blocky drawings in black and white with one accent color, readable at 30px.
+
+## Do's and Don'ts
+
+- Do keep the game itself at the center and give each view one primary action.
+- Do show a summary first and put detail behind a control.
+- Do let the app draw setup, restart, results, sharing, and leaderboards.
+- Do label pieces for screen readers and make every move reachable by keyboard.
+- Do pair color with a mark, position, or word.
+- Do design the empty, loading, and error states, with errors where the game would be.
+- Don't show event logs, call logs, or debug output during play.
+- Don't use ink outlines or hard shadows in the app around a game.
+- Don't use gradients, glows, or soft shadows inside games. The striped back of a card is the one pattern.
+- Don't load fonts or images from the network; games ship their assets.

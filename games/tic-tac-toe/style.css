@@ -1,0 +1,51 @@
+.ttt {
+  padding: 12px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 20px;
+  background: var(--z-soft);
+  box-shadow: 0 5px 0 var(--z-ink);
+}
+.ttt-cell {
+  aspect-ratio: 1;
+  padding: 8%;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  box-shadow: 0 3px 0 var(--z-ink);
+  transition:
+    transform var(--z-speed),
+    opacity var(--z-speed);
+}
+.ttt-cell[aria-disabled="true"] {
+  cursor: default;
+}
+.ttt-cell[aria-disabled="false"]:hover {
+  background: #f4f6ff;
+}
+.ttt-cell[aria-disabled="false"]:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.ttt-cell svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 11;
+  stroke-linecap: round;
+  animation: ttt-in calc(var(--z-speed) * 1.5) ease-out;
+}
+.ttt-cell[data-won] {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 0 var(--z-ink);
+}
+.ttt-cell[data-lost] {
+  opacity: 0.4;
+}
+@keyframes ttt-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}

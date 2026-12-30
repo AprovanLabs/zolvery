@@ -1,0 +1,11 @@
+# Architecture decisions
+
+Lasting decisions in MADR-lite form. To change course, add a new record that supersedes the old one.
+
+| ADR                                   | Title                                      | Status   |
+| ------------------------------------- | ------------------------------------------ | -------- |
+| [0001](0001-one-game-model.md)        | One game model with executable rules       | accepted |
+| [0002](0002-deterministic-sandbox.md) | A generic deterministic sandbox for rules  | accepted |
+| [0003](0003-isolated-frame.md)        | Game views in an isolated, immutable frame | accepted |
+| [0004](0004-small-server.md)          | One small Node server with SQLite          | accepted |
+| [0005](0005-invite-only-makers.md)    | Invite-only makers and capped AI help      | accepted |

@@ -1,0 +1,123 @@
+import type {
+  Json,
+  Keep,
+  Move,
+  Period,
+  Result,
+  Seat,
+  Setting,
+  Settings,
+  Strength,
+  VoteRules,
+} from '../api';
+import type { Seed } from './chance';
+
+/** Bumped whenever the engine's wire format or behavior changes incompatibly. */
+export const RUNTIME_VERSION = 1;
+
+export const LIMITS = {
+  stateBytes: 256 * 1024,
+  moveBytes: 16 * 1024,
+  seats: 12,
+  boards: 12,
+  settings: 12,
+  moves: 64,
+} as const;
+
+interface ManifestBoardBase {
+  id: string;
+  title: string;
+  period: Period;
+  ranking: string;
+}
+
+export type ManifestBoard =
+  | (ManifestBoardBase & {
+      kind: 'score';
+      source: 'score' | 'time';
+      order: 'asc' | 'desc';
+      keep: Keep;
+      format: 'number' | 'duration';
+    })
+  | (ManifestBoardBase & {
+      kind: 'votes';
+      votes: Required<Omit<VoteRules, 'perEntry'>> & Pick<VoteRules, 'perEntry'>;
+    });
+
+/** What the platform knows about a game without running it. Derived from the code. */
+export interface Manifest {
+  runtime: number;
+  name: string;
+  description: string;
+  seats: { min: number; max: number };
+  shared: boolean;
+  settings: Record<string, Setting>;
+  daily: { attempts: number; generated: boolean } | null;
+  boards: ManifestBoard[];
+  realtime: { rate: number; maxSteps: number } | null;
+  moves: string[];
+  hasBot: boolean;
+  hasView: boolean;
+}
+
+export interface MatchSeat {
+  name: string;
+  bot: Strength | null;
+}
+
+export interface MatchConfig {
+  seed: Seed;
+  day: string;
+  seats: MatchSeat[];
+  settings?: Settings;
+  /** Author-supplied daily content. Overrides `daily.content`. */
+  content?: Json;
+}
+
+/** The complete, serializable state of a match. Holds secrets; never send it to a view. */
+export interface Match {
+  seed: Seed;
+  cursor: number;
+  day: string;
+  seats: MatchSeat[];
+  settings: Settings;
+  content: Json;
+  state: Json;
+  turn: Seat[];
+  result: Result | null;
+  seq: number;
+  /** Real-time steps taken. */
+  step: number;
+}
+
+export interface LoggedMove {
+  seat: Seat;
+  move: Move;
+}
+
+/** One seat's contribution to one board when a match ends. */
+export type BoardEntry =
+  | { board: string; seat: Seat; kind: 'score'; value: number; tiebreak: number }
+  | { board: string; seat: Seat; kind: 'time'; tiebreak: number }
+  | { board: string; seat: Seat; kind: 'votes'; entry: Json };
+
+export type Step = { ok: true; match: Match } | { ok: false; reason: string };
+
+/** Every operation the engine answers. This is the only way into a game's rules. */
+export interface Operations {
+  describe: { in: Record<string, never>; out: Manifest };
+  start: { in: MatchConfig; out: Match };
+  move: { in: { match: Match; seat: Seat; move: Move }; out: Step };
+  bot: { in: { match: Match; seat: Seat; strength?: Strength }; out: Move | null };
+  view: { in: { match: Match; seat: Seat | null }; out: Json };
+  entries: { in: { match: Match }; out: BoardEntry[] };
+  /** Advances a real-time match. `inputs[i]` holds the inputs for step i of this batch. */
+  advance: { in: { match: Match; inputs: Json[][] }; out: Match };
+}
+
+export type Operation = keyof Operations;
+
+/** The function a compiled rules bundle evaluates to. */
+export type Guest = (op: Operation, input: unknown) => Reply;
+
+export type Reply = { ok: true; value: unknown } | { ok: false; error: string };

@@ -1,0 +1,27 @@
+{
+  "name": "zolvery",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./rules": "./src/core.ts",
+    "./runtime": "./src/runtime/index.ts",
+    "./guest": "./src/runtime/guest.ts",
+    "./view": "./src/view/index.tsx",
+    "./compile": "./src/compile/index.ts",
+    "./platform": "./src/platform/index.ts",
+    "./test": "./src/test.ts",
+    "./tokens.css": "./src/ui/tokens.css",
+    "./kit.css": "./src/ui/kit.css"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@zolvery/frame": "workspace:*"
+  }
+}

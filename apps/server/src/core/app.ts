@@ -1,0 +1,258 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { join } from 'node:path';
+import { type Actor, GUEST } from 'zolvery/platform';
+import { ExecError, RulesError } from 'zolvery/runtime';
+import { fakeIssuer, type Identify, type Issuer } from './auth';
+import { builtCatalog, type Catalog } from './catalog';
+import { BUDGET, type Config } from './config';
+import {
+  type Ctx,
+  compileRoute,
+  type Handler,
+  HttpError,
+  json,
+  Reply,
+  type Route,
+  type RouteOptions,
+  readJson,
+  requireCan,
+  send,
+  type Upgrade,
+} from './http';
+import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
+import type { Ranking } from './ranking';
+import { serveStatic } from './static';
+import { type Blobs, openBlobs, openStore, type Store } from './store';
+
+/** A typed key for a service one feature offers to others. */
+export interface ServiceKey<T> {
+  readonly name: string;
+  readonly type?: T;
+}
+export const serviceKey = <T>(name: string): ServiceKey<T> => ({ name });
+
+export interface Services {
+  provide<T>(key: ServiceKey<T>, value: T): void;
+  /** Throws when no feature provides it. */
+  get<T>(key: ServiceKey<T>): T;
+}
+
+function createServices(): Services {
+  const map = new Map<string, unknown>();
+  return {
+    provide(key, value) {
+      if (map.has(key.name)) throw new Error(`Service ${key.name} is already provided`);
+      map.set(key.name, value);
+    },
+    get<T>(key: ServiceKey<T>) {
+      if (!map.has(key.name)) throw new Error(`Service ${key.name} is missing`);
+      return map.get(key.name) as T;
+    },
+  };
+}
+
+/** What every feature receives. */
+export interface App {
+  config: Config;
+  store: Store;
+  blobs: Blobs;
+  rules: RulesQueue;
+  services: Services;
+  rankings: Map<string, Ranking>;
+  /** Replaceable by a feature during setup. */
+  catalog: Catalog;
+  issuer: Issuer | null;
+  identify: Identify;
+  /** Registers a handler for `"GET /api/things/:id"`. */
+  route(spec: string, handler: Handler, options?: RouteOptions): void;
+  /** Registers a WebSocket upgrade handler. */
+  upgrade(path: string, handler: Upgrade): void;
+  onClose(fn: () => void | Promise<void>): void;
+}
+
+/** The default export of `src/<feature>/index.ts`. */
+export interface Feature {
+  name: string;
+  /** Features that must be set up first. */
+  after?: string[];
+  /** Append-only SQL steps. */
+  migrations?: string[];
+  setup(app: App): void | Promise<void>;
+}
+
+export const defineFeature = (f: Feature) => f;
+
+export function order(features: Feature[]): Feature[] {
+  const byName = new Map(features.map((f) => [f.name, f]));
+  if (byName.size !== features.length) throw new Error('Two features share a name');
+  const done = new Set<Feature>();
+  const visiting = new Set<string>();
+  const visit = (name: string) => {
+    const f = byName.get(name);
+    if (!f) throw new Error(`Missing feature ${name}`);
+    if (done.has(f)) return;
+    if (visiting.has(name)) throw new Error(`Feature cycle at ${name}`);
+    visiting.add(name);
+    for (const dep of f.after ?? []) visit(dep);
+    done.add(f);
+  };
+  for (const name of [...byName.keys()].sort()) visit(name);
+  return [...done];
+}
+
+function toReply(e: unknown): Reply {
+  if (e instanceof HttpError) return json({ error: e.message }, e.status);
+  if (e instanceof ExecError && e.kind === 'busy')
+    return json({ error: 'The server is busy. Try again.' }, 503);
+  if (e instanceof RulesError || e instanceof ExecError) return json({ error: e.message }, 422);
+  console.error(e);
+  return json({ error: 'Something went wrong' }, 500);
+}
+
+export interface Overrides {
+  store?: Store;
+  catalog?: Catalog;
+  spawn?: () => WorkerHandle;
+}
+
+export async function createApp(config: Config, features: Feature[], over: Overrides = {}) {
+  const routes: Route[] = [];
+  const seen = new Set<string>();
+  const upgrades = new Map<string, Upgrade>();
+  const closers: (() => void | Promise<void>)[] = [];
+  const frameHost = config.frameOrigin ? new URL(config.frameOrigin).host : null;
+
+  const app: App = {
+    config,
+    store: over.store ?? openStore(join(config.dataDir, 'zolvery.db')),
+    blobs: openBlobs(join(config.dataDir, 'blobs')),
+    rules: createRulesQueue(
+      over.spawn ??
+        (() => {
+          throw new Error('No rules worker configured');
+        }),
+    ),
+    services: createServices(),
+    rankings: new Map(),
+    catalog:
+      over.catalog ?? (await builtCatalog(join(config.distDir, 'games'), config.frameOrigin)),
+    issuer: config.dev ? fakeIssuer() : null,
+    identify: () => GUEST,
+    route(spec, handler, options) {
+      const key = spec.replace(/:\w+/g, ':');
+      if (seen.has(key)) throw new Error(`Duplicate route ${spec}`);
+      seen.add(key);
+      routes.push(compileRoute(spec, handler, options));
+    },
+    upgrade: (path, handler) => void upgrades.set(path, handler),
+    onClose: (fn) => void closers.push(fn),
+  };
+
+  for (const f of order(features)) {
+    if (f.migrations) app.store.migrate(f.name, f.migrations);
+    await f.setup(app);
+  }
+
+  const sameOrigin = (req: IncomingMessage) => {
+    const origin = req.headers.origin;
+    if (!origin) return true;
+    if (origin === config.origin) return true;
+    return config.dev && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  };
+
+  let inFlight = 0;
+
+  async function handle(req: IncomingMessage, res: ServerResponse) {
+    const url = new URL(req.url ?? '/', config.origin);
+    const path = url.pathname;
+    const method = req.method === 'HEAD' ? 'GET' : (req.method ?? 'GET');
+
+    if (path === '/health') {
+      app.store.get('SELECT 1');
+      return send(res, json({ ok: true }));
+    }
+    // The frame origin serves frames and nothing else.
+    if (frameHost && (req.headers.host === frameHost) !== path.startsWith('/f/')) {
+      throw new HttpError(404, 'Not found');
+    }
+
+    for (const r of routes) {
+      if (r.method !== method) continue;
+      const m = r.pattern.exec(path);
+      if (!m) continue;
+      if (method !== 'GET' && !sameOrigin(req))
+        throw new HttpError(403, 'Cross-site request refused');
+      const actor: Actor = await app.identify(req);
+      if (r.options.allow) requireCan(actor, r.options.allow);
+      let params: Record<string, string>;
+      try {
+        params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+      } catch {
+        throw new HttpError(400, 'Bad address');
+      }
+      const ctx: Ctx = {
+        req,
+        res,
+        url,
+        params,
+        actor,
+        body: () => readJson(req, r.options.bodyBytes ?? BUDGET.bodyBytes),
+        require: (action, resource) => requireCan(actor, action, resource),
+      };
+      const out = await r.handler(ctx);
+      if (res.headersSent || res.writableEnded) return;
+      return send(res, out instanceof Reply ? out : json(out));
+    }
+
+    if (method !== 'GET' || path.startsWith('/api/')) throw new HttpError(404, 'Not found');
+    send(res, await serveStatic(config, path));
+  }
+
+  const server: Server = createServer(
+    {
+      maxHeaderSize: 8192,
+      requestTimeout: BUDGET.requestMs,
+      headersTimeout: 10_000,
+      keepAliveTimeout: 5_000,
+    },
+    (req, res) => {
+      if (inFlight >= BUDGET.inFlight && req.url !== '/health') {
+        res.setHeader('retry-after', '2');
+        return send(res, json({ error: 'The server is busy. Try again.' }, 503));
+      }
+      inFlight++;
+      // The slot is held until the work is done and the response has left.
+      const sent = new Promise((r) => res.once('finish', r).once('close', r));
+      handle(req, res)
+        .catch((e) => (res.headersSent ? res.destroy() : send(res, toReply(e))))
+        .then(() => sent)
+        .finally(() => inFlight--);
+    },
+  );
+  server.maxConnections = BUDGET.connections;
+  server.maxRequestsPerSocket = 500;
+
+  server.on('upgrade', async (req, socket, head) => {
+    socket.on('error', () => socket.destroy());
+    try {
+      const handler = upgrades.get(new URL(req.url ?? '/', config.origin).pathname);
+      if (!handler || !sameOrigin(req) || (frameHost && req.headers.host === frameHost))
+        return socket.destroy();
+      handler(req, socket, head, await app.identify(req));
+    } catch {
+      socket.destroy();
+    }
+  });
+
+  return {
+    app,
+    server,
+    async close() {
+      server.close();
+      server.closeAllConnections();
+      for (const fn of closers.reverse()) await fn();
+      app.rules.close();
+      app.store.close();
+    },
+  };
+}

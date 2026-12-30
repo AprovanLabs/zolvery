@@ -1,0 +1,108 @@
+// A harness for testing a game's rules without a browser.
+import type { Game, Json, MoveOf, Seat, Settings, Strength } from './api';
+import type { BoardEntry, Manifest, Match } from './runtime/protocol';
+import { directRules, type Rules } from './runtime/rules';
+import { deriveSeed } from './runtime/seed';
+
+export interface TestOptions {
+  /** Number of seats, or a strength per seat with null for a person. */
+  seats?: number | (Strength | null)[];
+  settings?: Settings;
+  /** Any text. The same text gives the same game. */
+  seed?: string;
+  day?: string;
+  content?: Json;
+}
+
+type StateOf<G> = G extends Game<infer S, any, any, any> ? S : never;
+type MovesOf<G> = G extends Game<any, infer M, any, any> ? M : never;
+type ViewOf<G> = G extends Game<any, any, infer V, any> ? V : never;
+
+export interface TestMatch<G extends Game> {
+  readonly manifest: Manifest;
+  readonly match: Match;
+  readonly state: StateOf<G>;
+  readonly turn: Seat[];
+  readonly result: Match['result'];
+  /** Plays a move, by default for the first seat whose turn it is. Throws if refused. */
+  move(move: MoveOf<MovesOf<G>>, seat?: Seat): Promise<void>;
+  /** Returns why a move was refused. Throws if it was accepted. */
+  refused(move: MoveOf<MovesOf<G>> | [string, any?], seat?: Seat): Promise<string>;
+  view(seat: Seat | null): Promise<ViewOf<G>>;
+  bot(seat?: Seat, strength?: Strength): Promise<MoveOf<MovesOf<G>> | null>;
+  /** Lets bots play every seat until the game ends. */
+  autoplay(strength?: Strength, maxMoves?: number): Promise<void>;
+  entries(): Promise<BoardEntry[]>;
+  advance(inputs: Json[][]): Promise<void>;
+}
+
+export async function play<G extends Game>(
+  game: G | Rules,
+  options: TestOptions = {},
+): Promise<TestMatch<G>> {
+  const rules =
+    'call' in game && typeof game.call === 'function' ? (game as Rules) : directRules(game as G);
+  const manifest = await rules.call('describe', {});
+  const seats = options.seats ?? manifest.seats.min;
+  const list = typeof seats === 'number' ? Array<null>(seats).fill(null) : seats;
+  let match = await rules.call('start', {
+    seed: await deriveSeed('zolvery-test', options.seed ?? 'test'),
+    day: options.day ?? '2026-01-01',
+    seats: list.map((bot, i) => ({ name: `P${i + 1}`, bot })),
+    settings: options.settings,
+    content: options.content,
+  });
+  const step = (move: any, seat = match.turn[0] ?? 0) =>
+    rules.call('move', { match, seat, move }).then((r) => {
+      if (r.ok) match = r.match;
+      return r;
+    });
+  const bot = (seat = match.turn[0] ?? 0, strength?: Strength) =>
+    rules.call('bot', { match, seat, strength });
+
+  return {
+    manifest,
+    get match() {
+      return match;
+    },
+    get state() {
+      return match.state as StateOf<G>;
+    },
+    get turn() {
+      return match.turn;
+    },
+    get result() {
+      return match.result;
+    },
+    async move(move, seat) {
+      const r = await step(move, seat);
+      if (!r.ok) throw new Error(`Move refused: ${r.reason}`);
+    },
+    async refused(move, seat) {
+      const r = await step(move, seat);
+      if (r.ok) throw new Error(`Move ${JSON.stringify(move)} was accepted`);
+      return r.reason;
+    },
+    view: (seat) => rules.call('view', { match, seat }) as Promise<ViewOf<G>>,
+    bot: bot as TestMatch<G>['bot'],
+    async autoplay(strength = 'medium', maxMoves = 1000) {
+      for (let i = 0; i < maxMoves && !match.result; i++) {
+        let moved = false;
+        for (const seat of match.turn) {
+          const move = await bot(seat, strength);
+          if (!move) continue;
+          const r = await step(move, seat);
+          if (!r.ok) throw new Error(`Bot move refused: ${r.reason}`);
+          moved = true;
+          break;
+        }
+        if (!moved) throw new Error('No bot had a move');
+      }
+      if (!match.result) throw new Error(`The game did not end in ${maxMoves} moves`);
+    },
+    entries: () => rules.call('entries', { match }),
+    async advance(inputs) {
+      match = await rules.call('advance', { match, inputs });
+    },
+  };
+}

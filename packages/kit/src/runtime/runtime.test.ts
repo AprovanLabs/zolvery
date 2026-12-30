@@ -1,0 +1,239 @@
+import { describe, expect, it, vi } from 'vitest';
+import { defineGame, refuse } from '../core';
+import { play } from '../test';
+import { chachaBlock } from './chance';
+import {
+  bridgeFor,
+  chance,
+  createLocalHost,
+  deriveSeed,
+  directRules,
+  isDay,
+  msLeftInDay,
+  newSeed,
+  periodKey,
+  platformDay,
+  remoteExecutor,
+  sandboxRules,
+  serveExecutor,
+} from './index';
+
+const seed = 'ab'.repeat(32);
+
+const dice = defineGame({
+  name: 'Dice',
+  seats: [1, 3],
+  daily: { content: ({ random }) => ({ goal: random.int(10, 12) }) },
+  setup: ({ seats, content }) => ({
+    totals: Array(seats).fill(0) as number[],
+    turn: 0,
+    goal: content.goal as number,
+    secret: 7,
+  }),
+  turn: (s) => s.turn,
+  moves: {
+    roll(s, bad: boolean, { random, seat }) {
+      s.totals[seat] += random.die();
+      if (bad) refuse('Nope');
+      s.turn = (s.turn + 1) % s.totals.length;
+    },
+  },
+  view: (s, seat) => ({ ...s, secret: seat === 0 ? s.secret : 0 }),
+  end: (s) => {
+    const w = s.totals.findIndex((t) => t >= s.goal);
+    return w < 0 ? null : { winners: [w] };
+  },
+  bot: () => ['roll', false],
+  boards: {
+    best: { title: 'Best', score: (s, f) => s.totals[f.seat], tiebreak: () => 2 },
+    fast: { title: 'Fast', score: 'time', when: (_, f) => f.won },
+    crowd: { title: 'Crowd', entry: () => 'hi', votes: { range: [1, 5], perPlayer: 3 } },
+  },
+});
+
+describe('chance', () => {
+  it('matches the RFC 8439 block', () => {
+    const key = new Uint32Array(new Uint8Array(Array.from({ length: 32 }, (_, i) => i)).buffer);
+    const nonce = new Uint32Array(new Uint8Array([0, 0, 0, 9, 0, 0, 0, 0x4a, 0, 0, 0, 0]).buffer);
+    expect(chachaBlock(key, 1, nonce)[0]).toBe(0xe4e7f110);
+  });
+
+  it('resumes from a cursor and stays in range', async () => {
+    const a = chance(seed);
+    a.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+    const b = chance(seed, a.cursor);
+    expect(b.next()).toBe(a.next());
+    for (let i = 0; i < 200; i++) {
+      const d = a.die();
+      expect(d >= 1 && d <= 6).toBe(true);
+    }
+    expect(() => a.pick([])).toThrow();
+    expect(newSeed()).toMatch(/^[0-9a-f]{64}$/);
+    expect(await deriveSeed('k', 'a', 'b')).not.toBe(await deriveSeed('k', 'ab'));
+  });
+});
+
+describe('day', () => {
+  it('turns over at midnight in Tokyo', () => {
+    const t = Date.parse('2026-12-30T15:00:00Z');
+    expect(platformDay(t - 1)).toBe('2026-12-30');
+    expect(platformDay(t)).toBe('2026-12-31');
+    expect(msLeftInDay(t - 5)).toBe(5);
+    expect(isDay('2028-02-29')).toBe(true);
+    expect(isDay('2026-02-29')).toBe(false);
+    expect(periodKey('week', '2026-12-30')).toBe('w2026-12-28');
+    expect(periodKey('month', '2026-12-30')).toBe('2026-12');
+    expect(periodKey({ from: '2026-01-01', to: '2026-01-31' }, '2026-02-01')).toBeNull();
+  });
+});
+
+describe('engine', () => {
+  it('describes a game with defaults', async () => {
+    const { manifest } = await play(dice);
+    expect(manifest).toMatchObject({
+      seats: { min: 1, max: 3 },
+      shared: false,
+      hasBot: true,
+      daily: { attempts: 1 },
+    });
+    expect(manifest.boards[1]).toMatchObject({
+      order: 'asc',
+      format: 'duration',
+      ranking: 'points',
+    });
+    expect(manifest.boards[2]).toMatchObject({
+      kind: 'votes',
+      ranking: 'votes',
+      votes: { tally: 'sum' },
+    });
+  });
+
+  it('rejects broken definitions', async () => {
+    const bad = (def: object) =>
+      play(defineGame({ name: 'x', setup: () => ({}), moves: {}, ...def }));
+    await expect(bad({ name: '' })).rejects.toThrow(/name/);
+    await expect(bad({ seats: 40 })).rejects.toThrow(/seat/);
+    await expect(bad({ turn: () => 5 })).rejects.toThrow(/seat/);
+    await expect(bad({ boards: { a: { title: 'A' } } })).rejects.toThrow(/score/);
+  });
+
+  it('discards state and chance on refusal', async () => {
+    const a = await play(dice);
+    const b = await play(dice);
+    expect(await a.refused(['roll', true])).toBe('Nope');
+    expect(await a.refused(['toString'])).toBe('Unknown move');
+    await a.move(['roll', false]);
+    await b.move(['roll', false]);
+    expect(a.match).toEqual(b.match);
+  });
+
+  it('hides state and produces entries for people only', async () => {
+    const m = await play(dice, { seats: [null, 'easy'], content: { goal: 3 } });
+    expect((await m.view(1)).secret).toBe(0);
+    await m.autoplay();
+    const entries = await m.entries();
+    expect(entries.every((e) => e.seat === 0)).toBe(true);
+    expect(entries.map((e) => e.kind)).toContain('votes');
+  });
+
+  it('advances real-time games', async () => {
+    const hop = defineGame({
+      name: 'Hop',
+      setup: () => ({ y: 0 }),
+      moves: {},
+      realtime: {
+        rate: 30,
+        maxSteps: 100,
+        tick: (s, inputs) => {
+          s.y += inputs.length;
+        },
+      },
+      end: (s) => (s.y >= 2 ? { winners: [0] } : null),
+    });
+    const m = await play(hop);
+    await m.advance([[1], [], [1], [1]]);
+    expect(m.match.step).toBe(3);
+    expect(m.result).toEqual({ winners: [0] });
+  });
+
+  it('does not let rules rewrite host fields', async () => {
+    const rules = sandboxRules(
+      {
+        run: (_, [op, input]: any) => ({
+          ok: true,
+          value:
+            op === 'start'
+              ? { cursor: 0, settings: {}, state: 1, turn: [0], result: null }
+              : { ok: true, match: { ...input.match, seed: 'x', day: '2000-01-01', seq: 99 } },
+        }),
+      },
+      '',
+    );
+    const match = await rules.call('start', {
+      seed,
+      day: '2026-01-01',
+      seats: [{ name: 'a', bot: null }],
+    });
+    const step = await rules.call('move', { match, seat: 0, move: ['go'] });
+    expect(step).toMatchObject({ ok: true, match: { seed, day: '2026-01-01', seq: 1 } });
+  });
+});
+
+describe('local host', () => {
+  const config = {
+    seed,
+    day: '2026-01-01',
+    seats: [
+      { name: 'Me', bot: null },
+      { name: 'Bot', bot: 'easy' as const },
+    ],
+  };
+
+  it('plays through the bridge and answers with the bot', async () => {
+    const rules = directRules(dice);
+    const host = await createLocalHost(rules, await rules.call('describe', {}), config, {
+      botDelayMs: 0,
+    });
+    const call = bridgeFor(host);
+    expect(await call('match', 'move', { name: 'roll', args: true })).toEqual({
+      ok: false,
+      reason: 'Nope',
+    });
+    expect(() => call('match', 'other', {})).toThrow();
+    expect(await call('match', 'move', { name: 'roll', args: false })).toEqual({ ok: true });
+    await vi.waitFor(() => expect(host.get().seq).toBe(2));
+    expect(host.get().me).toBe(0);
+    expect(host.log).toHaveLength(2);
+    host.close();
+  });
+
+  it('refuses to share a device when state is hidden', async () => {
+    const rules = directRules(dice);
+    const seats = [
+      { name: 'a', bot: null },
+      { name: 'b', bot: null },
+    ];
+    await expect(
+      createLocalHost(rules, await rules.call('describe', {}), { ...config, seats }),
+    ).rejects.toThrow(/device/);
+  });
+});
+
+it('carries calls across a port', async () => {
+  const handlers: ((m: any) => void)[] = [];
+  const end = (i: number) => ({
+    post: (m: any) => queueMicrotask(() => handlers[1 - i](m)),
+    listen: (h: (m: any) => void) => {
+      handlers[i] = h;
+    },
+  });
+  serveExecutor(end(0), {
+    run: (p, args) => {
+      if (p === 'bad') throw Object.assign(new Error('slow'), { kind: 'budget' });
+      return args[0];
+    },
+  });
+  const remote = remoteExecutor(end(1));
+  expect(await remote.run('ok', [5])).toBe(5);
+  await expect(remote.run('bad', [])).rejects.toMatchObject({ kind: 'budget' });
+});

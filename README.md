@@ -1,39 +1,96 @@
-# zolvery
+# Zolvery
 
-![Zolvery](apps/client/public/logo.png)
-<br /> <a href="https://aprovan.com">
-<img height="20" src="https://img.shields.io/badge/aprovan.com-ef4444?style=flat-square" alt="aprovan.com">
-</a> <a href="https://github.com/AprovanLabs">
-<img height="20" src="https://img.shields.io/badge/-AprovanLabs-000000?style=flat-square&logo=GitHub&logoColor=white&link=https://github.com/AprovanLabs/" alt="Aprovan Labs GitHub" />
-</a> <a href="https://www.linkedin.com/company/aprovan">
-<img height="20" src="https://img.shields.io/badge/-Aprovan-blue?style=flat-square&logo=Linkedin&logoColor=white&link=https://www.linkedin.com/company/aprovan)" alt="Aprovan LinkedIn">
-</a>
+Zolvery is a place to make and play small games. A game is one TypeScript file with its rules and its view. The platform supplies seating, bots, daily schedules, leaderboards, and sharing.
 
-Games!
+This is an early rebuild. Local play works today; accounts, leaderboards, online tables, and the editor are being added. The previous code is at the `legacy-final` tag.
 
-## About
+## Run it
 
-[Zolvery](https://zolvery.com) is a free platform for playing community-built games.
+You need Node 24 and pnpm 9.
 
-## Developing Locally
+```sh
+corepack enable
+pnpm install
+pnpm dev          # http://localhost:5173
+```
 
-The project is maintained as one monorepo containing the following packages:
+`pnpm check` runs lint, types, tests, and the build. `pnpm start` serves the build on port 3700, and `pnpm e2e` runs the browser tests against it.
 
-| Name       | Description                                       |
-| ---------- | ------------------------------------------------- |
-| `core`     | All logic related to running clients and servers. |
-| `examples` | Examle projects.                                  |
-| `images`   | Pre-setup client execution environments .         |
+## Write a game
 
-After cloning the repo, run `npm install` in the root of the project to install
-all necessary dependencies. Then run `npx nx run build` to build all the
-packages.
+Create `games/<slug>/game.tsx`:
 
-## Contributing
+```tsx
+import { Board, Button, defineGame, refuse, Seats, type ViewProps } from 'zolvery';
 
-Read through our [Contribution Guide](./CONTRIBUTING.md) to learn how you can
-help make Zolvery better.
+export const game = defineGame({
+  name: 'Pig',
+  seats: [2, 4],
+  setup: ({ seats }) => ({ scores: Array<number>(seats).fill(0), turn: 0, pot: 0 }),
+  turn: (s) => s.turn,
+  moves: {
+    roll(s, _, { random }) {
+      const d = random.die();
+      if (d > 1) {
+        s.pot += d;
+        return;
+      }
+      s.pot = 0;
+      s.turn = (s.turn + 1) % s.scores.length;
+    },
+    hold(s) {
+      if (!s.pot) refuse('Roll first');
+      s.scores[s.turn] += s.pot;
+      s.pot = 0;
+      s.turn = (s.turn + 1) % s.scores.length;
+    },
+  },
+  end: (s) => {
+    const seat = s.scores.findIndex((n) => n >= 100);
+    return seat < 0 ? null : { winners: [seat] };
+  },
+  bot: (s) => (s.pot >= 20 ? ['hold'] : ['roll']),
+  boards: {
+    wins: { title: 'Wins', period: 'week', keep: 'sum', score: (_, f) => (f.won ? 1 : 0) },
+  },
+});
 
-[authenticate]:
-  https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-with-a-personal-access-token
-[docs]: https://jacobsampson.github.io/zolvery/docs/quickstart
+export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
+  return (
+    <Board>
+      <Seats scores={state.scores} />
+      <p>Pot: {state.pot}</p>
+      <Button primary disabled={!myTurn} onClick={() => move('roll')}>
+        Roll
+      </Button>
+      <Button disabled={!myTurn} onClick={() => move('hold')}>
+        Hold
+      </Button>
+    </Board>
+  );
+}
+```
+
+Only `name`, `setup`, `moves`, and the view are required. [`packages/kit/src/api.ts`](packages/kit/src/api.ts) documents every option, including settings, hidden information, daily content, voting boards, and real-time play.
+
+Rules are synchronous and deterministic. Change `state` in place or return a new one, check every argument, and take all chance from `ctx.random`. `Date`, promises, and `Math.random` are unavailable. Import data from `.json` or `.txt` files in the game's folder.
+
+A folder may also hold `rules.md`, an `icon.svg` or `icon.png`, styles, assets, and a `game.test.ts` that uses `play()` from `zolvery/test`. [`games/tic-tac-toe`](games/tic-tac-toe) is a complete example. Follow [`DESIGN.md`](DESIGN.md) for the look.
+
+## How it works
+
+The compiler splits each game into a rules program and a view. Rules run in a [deterministic sandbox](packages/sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only thing it can ask for is a move.
+
+## Serve it
+
+`pnpm build` writes everything to `dist/`. Start it with `node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness.
+
+| Variable       | Meaning                                            |
+| -------------- | -------------------------------------------------- |
+| `PORT`, `HOST` | Where to listen. Default `3700` on all interfaces. |
+| `DATA_DIR`     | Database and stored files. Default `.data`.        |
+| `ORIGIN`       | Public origin of the app.                          |
+| `FRAME_ORIGIN` | Optional separate origin for game frames.          |
+| `ZOLVERY_DEV`  | `1` enables development sign-in.                   |
+
+Decisions are recorded in [`docs/decisions`](docs/decisions). Fonts are used under the [SIL Open Font License](docs/fonts-OFL.txt).

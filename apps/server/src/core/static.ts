@@ -1,0 +1,61 @@
+import { extname, join, sep } from 'node:path';
+import type { Config } from './config';
+import { fileBody, HttpError, IMMUTABLE, Reply } from './http';
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json',
+  '.wasm': 'application/wasm',
+  '.woff2': 'font/woff2',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+/** The app's own policy. `frame-src` keeps game frames from navigating away. */
+export function appPolicy(config: Config, path: string): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "connect-src 'self'",
+    "worker-src 'self'",
+    `frame-src ${config.frameOrigin ?? "'self'"}`,
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    `frame-ancestors ${path.startsWith('/embed/') ? '*' : "'none'"}`,
+  ].join('; ');
+}
+
+export async function serveStatic(config: Config, path: string): Promise<Reply> {
+  const root = join(config.distDir, 'web');
+  let file: string;
+  try {
+    file = join(root, decodeURIComponent(path));
+  } catch {
+    throw new HttpError(400, 'Bad address');
+  }
+  if (file !== root && !file.startsWith(root + sep)) throw new HttpError(404, 'Not found');
+  const immutable = path.startsWith('/assets/');
+  let body = await fileBody(file, immutable);
+  if (!body) {
+    if (immutable || extname(path)) throw new HttpError(404, 'Not found');
+    file = join(root, 'index.html');
+    body = await fileBody(file, false);
+    if (!body) throw new HttpError(404, 'Not found');
+  }
+  return new Reply(body, {
+    'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
+    'cache-control': immutable ? IMMUTABLE : 'no-cache',
+    'content-security-policy': appPolicy(config, path),
+    'x-content-type-options': 'nosniff',
+    'referrer-policy': 'same-origin',
+  });
+}

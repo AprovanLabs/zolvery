@@ -1,0 +1,15 @@
+{
+  "files": { "includes": ["**", "!**/dist", "!pnpm-lock.yaml"] },
+  "formatter": { "lineWidth": 100, "indentStyle": "space" },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "linter": {
+    "rules": {
+      "suspicious": {
+        "noExplicitAny": "off",
+        "noArrayIndexKey": "off",
+        "noConfusingVoidType": "off"
+      },
+      "style": { "noNonNullAssertion": "off", "noDescendingSpecificity": "off" }
+    }
+  }
+}

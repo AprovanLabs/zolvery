@@ -1,22 +1,7 @@
-node_modules
-lib
-dist
-.idea
-.turbo
-.DS_Store
+node_modules/
+dist/
+.data/
+test-results/
+playwright-report/
 .env
-.venv
-
-# bmad
-_bmad
-.github/agents/bmd*
-
-# Generated during build
-apps/client/public/apps
-apps/client/public/esbuild.wasm
-apps/client/public/npm
-
-__pycache__
-
-.DS_Store
-patchwork
+*.log
