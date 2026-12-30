@@ -1,0 +1,37 @@
+# Installable app and offline play
+
+`pnpm build` adds `manifest.webmanifest`, icons, and a generated `/sw.js` to `dist/web`. `pnpm dev` registers no service worker, so test this with `pnpm build && pnpm start`.
+
+## What is stored
+
+- **The app:** `index.html`, the entry bundle, the rules worker, and QuickJS. Code behind a dynamic import, such as the editor, is stored only after someone loads it. A page whose code is missing says it needs a connection.
+- **Games:** the last 6 played and up to 20 the player saves, managed at `/offline`. Withdrawn games are dropped and new versions fetched on the next online visit.
+
+## Offline play
+
+Offline play is always local practice, with a new seed and no ranking. A link to a daily or ranked match opens practice too.
+
+- If an online match can't open because the server is out of reach, a saved game falls back to practice.
+- If the connection drops during an online match, the match stays on screen and the player may switch to practice.
+- Reconnecting never interrupts practice. The player chooses **Go online**.
+
+Only games that pass `localBlock()` in `src/play/model.ts`, which includes `playsLocally()`, are stored. Stored games are checked again whenever they are read. The worker remembers the slugs of up to 200 public games that fail the check, so opening one offline says it needs a connection.
+
+## Privacy
+
+The worker never stores a response it passed through for a signed-in player. It fetches its own copies with `credentials: 'omit'`, keeps only the public fields of `GameDetail`, and refuses hidden games and files that aren't `public` and `immutable`. `/api/session` is never stored. A page opened offline runs as a guest. A page already open keeps its session in memory, so unsaved work survives a dropped connection.
+
+Only `/api/session`, `/api/games`, and `/api/games/:slug` have offline answers. Every other `/api` request, `/embed/`, and `/f/:hash?embed=1` bypass the worker.
+
+## Updates
+
+Pages load from the network, so a fresh visit gets the current build. A new worker waits. If the open page already runs that build, the worker takes over quietly. Otherwise the page offers **Update**, and applies it on its own when the player goes back home. The previous build's files stay for tabs still using them.
+
+## For other features
+
+- `useSession().offline` is true while the server is out of reach. `apiOrStored()` says whether one answer came from this device.
+- While a game or the home page is offline, the shell offers only local play and turns off feature slots.
+- Any `HostSource` gets the same fallback when `open()` rejects with an `ApiFailure` that `unreachable()` accepts.
+- To keep a game off devices, extend `localBlock()`, withhold its `rules` from guests, or serve its files without `public, immutable`.
+- Offline play needs frames on the app's own origin. With `FRAME_ORIGIN` set, no games are saved.
+- Playwright blocks service workers by default so `page.route` keeps working.

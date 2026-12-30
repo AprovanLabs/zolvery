@@ -414,6 +414,74 @@ textarea {
   padding: 0;
 }
 
+.strip {
+  margin-bottom: 24px;
+}
+.boards .loading,
+.boards-page .loading {
+  margin: 24px auto;
+}
+.boards .notice,
+.boards-page .notice {
+  margin: 16px auto;
+  padding: 0;
+}
+.boards .notice h2 {
+  font-size: 14px;
+}
+.board-title {
+  margin-bottom: 14px;
+  padding: 2px 0;
+  font-weight: 600;
+}
+.boards .section .tabs {
+  gap: 4px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.boards .section .tabs button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-weight: 550;
+}
+.boards .section .tabs button[aria-pressed="true"] {
+  background: var(--soft);
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--soft);
+  color: var(--muted-strong);
+  font-size: 13.5px;
+}
+.strip b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.strip a,
+.strip button {
+  text-decoration: underline;
+  text-decoration-color: var(--muted);
+  text-underline-offset: 3px;
+}
+.strip a:hover,
+.strip button:hover {
+  text-decoration-color: currentColor;
+}
+
+.strip button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
 @media (min-width: 601px) {
   .page[data-narrow] > .topbar:not(:has(.nav)) {
     width: 100%;

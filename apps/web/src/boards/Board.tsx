@@ -11,7 +11,7 @@ import {
 import type { Json, ManifestBoard } from 'zolvery/runtime';
 import { api, useLoad, useSession } from '../app/api';
 import { Link } from '../app/router';
-import { Button, Icon, Load, Section, Tabs } from '../app/ui';
+import { Button, Icon, Load, Section, Strip, Tabs } from '../app/ui';
 import {
   closes,
   describe,
@@ -33,14 +33,6 @@ export function boardsPage(slug: string, board?: string, vote = false) {
   if (vote) q.set('vote', '1');
   return `/boards/${encodeURIComponent(slug)}${q.size ? `?${q}` : ''}`;
 }
-
-/** A strip above a game or a leaderboard. */
-export const Strip = ({ children, end }: { children: ReactNode; end: ReactNode }) => (
-  <div className="board-strip">
-    <span>{children}</span>
-    <b>{end}</b>
-  </div>
-);
 
 /** Invites a guest to sign in and come back to `next`. */
 export function SignIn({

@@ -6,7 +6,7 @@ import {
   type StartMatch,
 } from 'zolvery/platform';
 import type { MatchHost, Observation, Outcome } from 'zolvery/runtime';
-import { ApiFailure, api } from '../app/api';
+import { ApiFailure, api, unreachable } from '../app/api';
 import { type HostSource, Unavailable } from '../app/sources';
 
 /** A match the server runs. */
@@ -18,7 +18,7 @@ export const liveOf = (host: MatchHost | null): LiveMatch | null =>
   host && 'live' in host ? (host as LiveHost).live : null;
 
 const passing = (e: unknown) =>
-  e instanceof ApiFailure && (e.status === 0 || e.status === 429 || e.status === 503);
+  unreachable(e) || (e instanceof ApiFailure && (e.status === 429 || e.status === 503));
 
 export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHost {
   let live = first;

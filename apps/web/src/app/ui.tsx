@@ -232,6 +232,14 @@ export function Detail({ label, children }: { label: string; children: ReactNode
   );
 }
 
+/** A strip of status above a game or a leaderboard, with a detail or action at the end. */
+export const Strip = ({ children, end }: { children: ReactNode; end: ReactNode }) => (
+  <div className="strip">
+    <span>{children}</span>
+    <b>{end}</b>
+  </div>
+);
+
 /** Switches between a few views, such as leaderboards. */
 export function Tabs<T extends string>({
   label,

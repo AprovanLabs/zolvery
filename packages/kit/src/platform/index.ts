@@ -42,7 +42,12 @@ export interface Session {
   frameOrigin: string | null;
   /** True when this server offers sign-in. */
   signIn?: boolean;
+  /** True when the server is out of reach and the app runs from this device. */
+  offline?: boolean;
 }
+
+/** Set on responses the service worker answered from this device. */
+export const OFFLINE_HEADER = 'x-zolvery-offline';
 
 /** Body of every failed `/api` response. */
 export interface ApiError {

@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import type { Session } from 'zolvery/platform';
+import { OFFLINE_HEADER, type Session } from 'zolvery/platform';
 
 export class ApiFailure extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** True when the app is offline and has nothing stored for this. */
+    readonly offline = false,
   ) {
     super(message);
   }
@@ -16,6 +18,33 @@ export async function api<T>(
   body?: unknown,
   method = body === undefined ? 'GET' : 'POST',
 ): Promise<T> {
+  return (await request<T>(path, body, method)).data;
+}
+
+/** Reads from the API and says whether the answer came from this device. */
+export const apiOrStored = <T>(path: string) => request<T>(path, undefined, 'GET');
+
+/** Whether a failure means the server couldn't be reached. */
+export const unreachable = (e: unknown) =>
+  e instanceof ApiFailure && (e.status === 0 || e.status === 502 || e.status === 504);
+
+const lost = new Set<() => void>();
+/** Calls `fn` whenever a request can't reach the server. */
+export function onUnreachable(fn: () => void) {
+  lost.add(fn);
+  return () => void lost.delete(fn);
+}
+
+async function request<T>(path: string, body: unknown, method: string) {
+  try {
+    return await send<T>(path, body, method);
+  } catch (e) {
+    if (unreachable(e)) for (const fn of lost) fn();
+    throw e;
+  }
+}
+
+async function send<T>(path: string, body: unknown, method: string) {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
@@ -27,8 +56,9 @@ export async function api<T>(
     throw new ApiFailure(0, "Can't reach Zolvery. Check your connection.");
   }
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiFailure(res.status, data?.error ?? 'Something went wrong');
-  return data as T;
+  const offline = res.headers.has(OFFLINE_HEADER);
+  if (!res.ok) throw new ApiFailure(res.status, data?.error ?? 'Something went wrong', offline);
+  return { data: data as T, offline };
 }
 
 export type Loaded<T> =

@@ -18,6 +18,7 @@ import { openStore } from '../apps/server/src/core/store';
 import { spawnWorker } from '../apps/server/src/core/worker';
 import matches from '../apps/server/src/matches';
 import { MATCHES } from '../apps/server/src/matches/service';
+import { outage } from './outage';
 
 const DICE = `
 import { Board, Button, defineGame, Die, Grid, refuse, Seats } from 'zolvery';
@@ -123,6 +124,7 @@ export async function boardsServer() {
     },
   });
   const { app, server, close } = made;
+  const network = outage(server);
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
@@ -167,6 +169,7 @@ export async function boardsServer() {
   };
   return {
     url,
+    ...network,
     moves,
     add,
     /** A separate copy of a first-party game. */

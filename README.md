@@ -89,6 +89,8 @@ Invited makers open **My games** to start from a template, or choose **Remix** o
 
 The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](packages/sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only thing it can ask for is a move.
 
+The site installs as an app and [plays saved games offline](apps/web/pwa/README.md). [`apps/android`](apps/android/README.md) wraps it for Android.
+
 ## Serve it
 
 `pnpm build` writes everything to `dist/`, including an esbuild binary for the platform it ran on. Start it with `MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness. [Matches and leaderboards](apps/server/src/matches/README.md) describes ranked play.
@@ -102,6 +104,7 @@ The compiler splits each game into a rules program and a view. It drops rules th
 | `COGNITO_POOL_ID`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN` | The Cognito pool players sign in with. See [accounts](apps/server/src/auth/README.md). |
 | `ZOLVERY_MODERATOR`                                      | Email of the first moderator.                                                          |
 | `SEED_SECRET`                                            | Optional secret for daily seeds. Generated and stored when unset.                      |
+| `ANDROID_CERT_SHA256`                                    | Signing certificate fingerprints for [Android asset links](apps/android/README.md).    |
 | `ZOLVERY_DEV`                                            | `1` enables development sign-in on localhost.                                          |
 
 Decisions are recorded in [`docs/decisions`](docs/decisions). Fonts are used under the [SIL Open Font License](docs/fonts-OFL.txt).

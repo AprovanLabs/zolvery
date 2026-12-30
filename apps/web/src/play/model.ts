@@ -51,6 +51,10 @@ export function localBlock({ manifest: m, rules }: Pick<GameDetail, 'manifest' |
   return null;
 }
 
+/** Whether a listed game can be played on one device. */
+export const canPractice = (g: Pick<GameDetail, 'manifest'>) =>
+  !localBlock({ manifest: g.manifest, rules: 'unknown' });
+
 /** Valid choices for a game, keeping whatever of `saved` still fits. */
 export function choicesFor(m: Manifest, saved?: Partial<Choices> | null, online = false): Choices {
   const counts = countsFor(m, online);

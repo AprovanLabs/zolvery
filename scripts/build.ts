@@ -10,6 +10,7 @@ import { buildKit, packGame, readGame } from 'zolvery/compile';
 import { autoplayInSandbox, canSelfPlay, encodeSource } from 'zolvery/maker';
 import { buildTypes } from 'zolvery/maker/types';
 import type { BuiltGame } from '../apps/server/src/core/catalog';
+import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
 
 const dist = resolve('dist');
 const server = resolve('apps/server/src');
@@ -129,5 +130,9 @@ export async function buildAll({ web = true } = {}) {
   await buildGames();
   await buildServer();
   await shipCompiler();
-  if (web) await viteBuild({ root: resolve('apps/web'), logLevel: 'warn' });
+  if (web) {
+    const built = await viteBuild({ root: resolve('apps/web'), logLevel: 'warn' });
+    const output = [built].flat().flatMap((o) => ('output' in o ? o.output : []));
+    await buildPwa(join(dist, 'web'), lazyFiles(output));
+  }
 }
