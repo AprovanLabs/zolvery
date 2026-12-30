@@ -1,5 +1,5 @@
 // Bundled with the app, so it opens offline too.
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   type AcceptTerms,
   type Session,
@@ -55,10 +55,11 @@ const block = (b: TermsBlock, i: number, aside?: boolean) =>
     </ul>
   );
 
-const Body = ({ aside }: { aside?: boolean }) => (
+/** The text of a set of terms. */
+export const TermsBody = ({ of = TERMS, aside }: { of?: typeof TERMS; aside?: boolean }) => (
   <>
-    <p className="terms-intro">{TERMS.intro}</p>
-    {TERMS.sections.map((s) => (
+    <p className="terms-intro">{of.intro}</p>
+    {of.sections.map((s) => (
       <section key={s.title}>
         <h3>{s.title}</h3>
         {s.body.map((b, i) => block(b, i, aside))}
@@ -159,7 +160,7 @@ function Prompt() {
           <div className="terms-frame">
             {/* biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users scroll this region. */}
             <section className="terms-scroll terms prose" aria-label="Full terms" tabIndex={0}>
-              <Body aside />
+              <TermsBody aside />
             </section>
           </div>
         )}
@@ -177,7 +178,7 @@ function TermsPage() {
       <main className="column privacy terms terms-page prose">
         <h2>Terms of use</h2>
         <p className="privacy-date">Updated {TERMS_DATE}</p>
-        <Body />
+        <TermsBody />
         <section className="terms-contact">
           <Questions about="these terms" />
         </section>
@@ -199,20 +200,31 @@ function TermsPage() {
   );
 }
 
+/** A checkbox for agreeing to terms. */
+export const Agree = ({
+  on,
+  onChange,
+  children,
+}: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+  children: ReactNode;
+}) => (
+  <label className="terms-agree">
+    <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
+    <span>{children}</span>
+  </label>
+);
+
 /** The checkbox a new player ticks before choosing a name. */
-export function AgreeToTerms({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <label className="terms-agree">
-      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
-      <span>
-        I accept the{' '}
-        <a className="text-link" href={TERMS_PATH} target="_blank" rel="noopener">
-          terms of use
-        </a>
-      </span>
-    </label>
-  );
-}
+export const AgreeToTerms = (props: { on: boolean; onChange: (on: boolean) => void }) => (
+  <Agree {...props}>
+    I accept the{' '}
+    <a className="text-link" href={TERMS_PATH} target="_blank" rel="noopener">
+      terms of use
+    </a>
+  </Agree>
+);
 
 /** Said beside a button whose press accepts the terms. */
 export const TermsOnPress = ({ doing }: { doing: string }) => (

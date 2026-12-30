@@ -33,6 +33,8 @@ export interface Ctx {
   actor: Actor;
   /** The parsed JSON body. */
   body<T = any>(): Promise<T>;
+  /** The body as sent, for checking a signature over it. */
+  raw(): Promise<Buffer>;
   /** Throws 401 or 403 unless `can(actor, action, resource)`. */
   require(action: Action, resource?: Resource): void;
 }
@@ -130,6 +132,15 @@ export async function readJson(req: IncomingMessage, max: number): Promise<any> 
   if (!req.headers['content-type']?.startsWith('application/json')) {
     throw new HttpError(415, 'Send JSON');
   }
+  const raw = await readRaw(req, max);
+  try {
+    return JSON.parse(raw.toString());
+  } catch {
+    throw new HttpError(400, 'That is not valid JSON');
+  }
+}
+
+export async function readRaw(req: IncomingMessage, max: number): Promise<Buffer> {
   if (Number(req.headers['content-length'] ?? 0) > max)
     throw new HttpError(413, 'That is too large');
   const chunks: Buffer[] = [];
@@ -139,11 +150,25 @@ export async function readJson(req: IncomingMessage, max: number): Promise<any> 
     if (size > max) throw new HttpError(413, 'That is too large');
     chunks.push(chunk);
   }
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString());
-  } catch {
-    throw new HttpError(400, 'That is not valid JSON');
+  return Buffer.concat(chunks);
+}
+
+/** The text of an answer from another service. Throws past `max` bytes. */
+export async function readCapped(res: Response, max: number): Promise<string> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = res.body?.getReader();
+  for (;;) {
+    const next = await reader?.read();
+    if (!next || next.done) break;
+    size += next.value.byteLength;
+    if (size > max) {
+      await reader!.cancel();
+      throw new Error('The answer was too large');
+    }
+    chunks.push(next.value);
   }
+  return Buffer.concat(chunks).toString();
 }
 
 export function send(res: ServerResponse, { body, headers, status }: Reply) {

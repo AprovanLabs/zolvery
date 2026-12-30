@@ -2,6 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import {
   type Actor,
   allowance,
+  BILLING_TERMS,
   billingOn,
   can,
   ENTITLEMENTS,
@@ -116,4 +117,21 @@ it('lets development servers switch plans', async () => {
   expect((await a.as('bob')('/dev/plan', { plan: 'pro' })).body).toEqual({ plan: 'pro' });
   expect((await a.as('bob')('/dev/plan', { plan: 'free' })).body).toEqual({ plan: 'free' });
   expect((await a.as('bob')('/dev/plan', { plan: 'gold' })).status).toBe(400);
+});
+
+it('offers pretend checkout in development only with billing on', async () => {
+  await start();
+  expect((await a.as('ann')('/billing')).status).toBe(404);
+  expect((await a.as(null)('/billing/webhook', {})).status).toBe(404);
+  await a.close();
+  open = undefined;
+  await start(BILLING_ON);
+  const { to } = (
+    await a.as('ann')('/billing/checkout', { offer: 'pro-year', agree: BILLING_TERMS })
+  ).body;
+  const at = `/dev/checkout/${to.split('/').pop()}`;
+  expect((await a.as('bob')(at)).status).toBe(404);
+  expect((await a.as('ann')(at)).body.offer.cents).toBe(5000);
+  expect((await a.as('ann')(at, {})).body.to).toBe('/plans?done=1');
+  expect((await a.as('ann')('/session')).body.actor.plan).toBe('pro');
 });

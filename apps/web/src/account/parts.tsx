@@ -53,8 +53,8 @@ export function SignInFirst({ title, children }: { title: string; children: Reac
 }
 
 /** Asks the server where to go and leaves the page. */
-export async function leave(path: string) {
-  const { to } = await api<AuthRedirect>(path, {});
+export async function leave(path: string, body: unknown = {}) {
+  const { to } = await api<AuthRedirect>(path, body);
   location.assign(to);
 }
 

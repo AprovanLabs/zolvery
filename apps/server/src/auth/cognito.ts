@@ -1,6 +1,7 @@
 import { createPublicKey, type JsonWebKey, type KeyObject, verify } from 'node:crypto';
 import type { Issuer } from '../core/auth';
 import { BUDGET } from '../core/config';
+import { readCapped as capped } from '../core/http';
 
 export const CALLBACK_PATH = '/api/auth/callback';
 export const SIGN_IN_SCOPES = ['openid', 'email'];
@@ -41,23 +42,9 @@ const KEYS_TTL = 6 * 3600_000;
 const KEYS_RETRY = 60_000;
 
 async function readCapped(res: Response): Promise<any> {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  const reader = res.body?.getReader();
-  for (;;) {
-    const r = await reader?.read();
-    if (!r || r.done) break;
-    size += r.value.byteLength;
-    if (size > BUDGET.auth.responseBytes) {
-      await reader!.cancel();
-      throw new Error('Cognito answer is too large');
-    }
-    chunks.push(r.value);
-  }
-  const text = Buffer.concat(chunks).toString();
+  const text = await capped(res, BUDGET.auth.responseBytes);
   return text ? JSON.parse(text) : {};
 }
-
 const part = (s: string) => JSON.parse(Buffer.from(s, 'base64url').toString());
 
 export function cognitoIssuer(

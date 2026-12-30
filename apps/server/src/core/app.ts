@@ -15,6 +15,7 @@ import {
   type Route,
   type RouteOptions,
   readJson,
+  readRaw,
   requireCan,
   send,
   type Upgrade,
@@ -409,6 +410,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
         params,
         actor,
         body: () => readJson(req, r.options.bodyBytes ?? BUDGET.bodyBytes),
+        raw: () => readRaw(req, r.options.bodyBytes ?? BUDGET.bodyBytes),
         require: (action, resource) => requireCan(actor, action, resource),
       };
       const out = await r.handler(ctx);

@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { ANDROID_PACKAGE, ANDROID_SHELL, SHELL_PARAM } from 'zolvery/platform';
 import { testServer } from '../core/testing';
-import mobile, { ANDROID_PACKAGE, fingerprints } from '.';
+import mobile, { fingerprints } from '.';
 
 const PATH = '/.well-known/assetlinks.json';
 const cert = (b: string) => Array(32).fill(b).join(':');
@@ -42,4 +43,16 @@ it('matches the Android project', () => {
   // The Capacitor app ended at version code 8.
   expect(twa.appVersionCode).toBeGreaterThan(8);
   expect(read('android/app/src/main/res/raw/web_app_manifest.json')).toEqual(web);
+});
+
+it('marks every address the Android app opens', () => {
+  const read = (f: string) =>
+    readFileSync(new URL(`../../../android/${f}`, import.meta.url), 'utf8');
+  expect(JSON.parse(read('twa-manifest.json')).startUrl).toBe(`/?${SHELL_PARAM}=${ANDROID_SHELL}`);
+  expect(read('app/build.gradle')).toContain('launchUrl: twa.startUrl');
+  const launcher = read(
+    `app/src/main/java/${ANDROID_PACKAGE.replaceAll('.', '/')}/LauncherActivity.java`,
+  );
+  expect(launcher).toContain(`"${SHELL_PARAM}"`);
+  expect(launcher).toContain(`"${ANDROID_SHELL}"`);
 });

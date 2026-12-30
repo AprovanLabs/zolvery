@@ -33,7 +33,7 @@ def keystore = env('KEYSTORE_FILE')
 def twaManifest = [
     applicationId: twa.packageId,
     hostName: debugHost ?: twa.host, // The domain being opened in the TWA.
-    launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
+    launchUrl: twa.startUrl, // The start path for the TWA. Must be relative to the domain.
     name: 'Zolvery', // The application name.
     launcherName: 'Zolvery', // The name shown on the Android Launcher.
     themeColor: '#FFFFFF', // The color used for the status bar.

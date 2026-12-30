@@ -12,7 +12,7 @@
   "navigationDividerColorDark": "#FFFFFF",
   "backgroundColor": "#FFFFFF",
   "enableNotifications": true,
-  "startUrl": "/",
+  "startUrl": "/?shell=android",
   "iconUrl": "https://zolvery.com/pwa/icon-512.png",
   "maskableIconUrl": "https://zolvery.com/pwa/icon-512.png",
   "splashScreenFadeOutDuration": 300,
@@ -20,8 +20,8 @@
     "path": "./release.jks",
     "alias": "aprovan"
   },
-  "appVersionName": "1.1.0",
-  "appVersionCode": 10,
+  "appVersionName": "1.1.1",
+  "appVersionCode": 11,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
   "webManifestUrl": "https://zolvery.com/manifest.webmanifest",
@@ -40,5 +40,5 @@
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
   "displayOverride": [],
-  "appVersion": "1.1.0"
+  "appVersion": "1.1.1"
 }

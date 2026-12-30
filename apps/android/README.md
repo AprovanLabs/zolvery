@@ -62,3 +62,7 @@ The first bundle is uploaded by hand in Play Console. A public listing also need
 - **Terms of use:** `/terms`. Players accept them before sharing anything.
 - **Data safety:** the privacy page lists what the server keeps. Backups hold the same data.
 - **User content:** signed-in players can report games, entries, and players and block players. Makers can report offensive AI suggestions. Moderators review reports at `/moderation`.
+
+## Paid plans
+
+The app sells nothing. `LauncherActivity` adds `shell=android` to every address it opens, and the site then hides prices, purchase buttons, and upgrade links for that visit and for later windows the app opens from a notification. Subscribers who paid on the web keep their plan and can cancel it. Before turning on `ZOLVERY_BILLING`, release a build with this change and update the Play Console answers about purchases and data safety.
