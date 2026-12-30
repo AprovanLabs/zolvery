@@ -32,7 +32,7 @@ A four only goes back. Going back past your start puts you close to home.
 - You must play a card if you can.
 - Marbles may jump over others. You can't land on your own marble.
 - Landing on a rival's marble sends it back to its base.
-- A marble on its own start is a wall. Nobody can pass it, land on it, or swap with it.
+- A marble on its own start is a wall. Nobody can pass it or land on it, and rivals can't swap with it.
 - You need the exact count to go home. You can't jump over marbles at home, and you can't go past your own entrance.
 
 ## Sevens
@@ -41,7 +41,7 @@ You must use all seven steps, with each marble moving once. Every step counts as
 
 ## Jacks
 
-A swap trades places between one of your marbles and a rival's. Neither may be on its own start or at home. A marble in the center may be swapped.
+A swap trades places between one of your marbles and a rival's. You may swap your own marble off your start, but you can't pick a rival's marble on its start. Neither marble may be at home. A marble in the center may be swapped.
 
 ## The center
 

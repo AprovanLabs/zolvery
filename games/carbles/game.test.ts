@@ -207,6 +207,33 @@ describe('carbles moves', () => {
     expect(c.at[8]).toBe(CENTER);
   });
 
+  it('swaps off its own start but never onto a rival on theirs', () => {
+    const s = at('JC', [0]);
+    s.at[4] = 0;
+    expect(uses(tableOf(s), 0, 'J')).toEqual([{ path: [0, 11] }]);
+    expect(() => go(s, 'JC', [0, 18], 4)).toThrow(/can't make/);
+    rival(s, 2, 60);
+    go(s, 'JC', [0, 60], 8);
+    expect(s.at[0]).toBe(60);
+    expect(spotOf(s, 2, s.at[8])).toBe(0);
+    expect(s.done[0]).toMatchObject({ kind: 'swap', other: 2 });
+
+    // With the eleventh spot taken, the swap is the only play.
+    const w = at('JC', [0, 11]);
+    rival(w, 2, 5);
+    expect(playable(tableOf(w), 0, 'J')).toBe(true);
+  });
+
+  it('keeps marbles at home out of swaps', () => {
+    const s = at('JC', [72]);
+    rival(s, 1, 40);
+    expect(playable(tableOf(s), 0, 'J')).toBe(false);
+    expect(() => go(s, 'JC', [0, 40], 4)).toThrow(/can't make/);
+    const r = at('JC', [10]);
+    r.at[4] = 72;
+    expect(uses(tableOf(r), 0, 'J')).toEqual([{ path: [0, 21] }]);
+  });
+
   it('enters the center by exact count', () => {
     const s = at('3C', [5]);
     s.at[4] = CENTER;
@@ -474,6 +501,15 @@ describe('carbles bots', () => {
     expect(choose(see(w, 0), 0, 'medium', random)).toEqual(['play', { card: '2C', path: [0, 71] }]);
     const b = at('4C 9C', [2, 74, 73, 72]);
     expect(choose(see(b, 0), 0, 'hard', random)).toEqual(['play', { card: '4C', path: [0, 70] }]);
+  });
+
+  it('swaps off its start toward home', () => {
+    const s = at('JC', [0]);
+    rival(s, 1, 66);
+    expect(choose(see(s, 0), 0, 'hard', random)).toEqual([
+      'play',
+      { card: 'JC', path: [0, 66], swap: 4 },
+    ]);
   });
 
   it('uses the center as a shortcut home', () => {

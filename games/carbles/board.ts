@@ -175,10 +175,13 @@ export function starter(t: Table, seat: number): number {
   return -1;
 }
 
+/** Whether marble `i` can swap away from where it stands, its own start included. */
 export const swappable = (t: Table, i: number) => {
   const p = t.at[i];
-  return p === CENTER || (p > 0 && p <= entryOf(t));
+  return p === CENTER || (p >= 0 && p <= entryOf(t));
 };
+/** Whether a rival can pick marble `i` for a swap. Its own start protects it. */
+export const targetable = (t: Table, i: number) => swappable(t, i) && !guards(t, i);
 
 export function swap(t: Table, i: number, j: number) {
   const a = ownerOf(t, i);
@@ -231,7 +234,7 @@ export function uses(t: Table, seat: number, rank: string): Use[] {
     }
     if (rank === 'J' && swappable(t, i))
       for (let j = 0; j < t.at.length; j++)
-        if (!mine(t, seat, j) && swappable(t, j)) {
+        if (!mine(t, seat, j) && targetable(t, j)) {
           const q = t.at[j];
           const to = q === CENTER ? CENTER : progressAt(t, seat, spotOf(t, ownerOf(t, j), q));
           out.push({ path: [i, to], swap: j });
@@ -352,7 +355,7 @@ export function playable(t: Table, seat: number, rank: string): boolean {
     const p = t.at[i];
     if (p === BASE) continue;
     if (rank === 'J' && swappable(t, i))
-      for (let j = 0; j < t.at.length; j++) if (!mine(t, seat, j) && swappable(t, j)) return true;
+      for (let j = 0; j < t.at.length; j++) if (!mine(t, seat, j) && targetable(t, j)) return true;
     if (p === CENTER) {
       if (exits(t, seat, n).length) return true;
     } else if (n < 0) {
