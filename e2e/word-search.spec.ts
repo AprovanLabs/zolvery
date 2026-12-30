@@ -94,7 +94,13 @@ test('ranks a daily Word Search', async ({ page }) => {
   await game.getByRole('button', { name: 'Show a hint' }).click();
   await expect(status).toContainText('leaderboard');
   await game.getByRole('button', { name: 'Cancel' }).click();
+  // Finding words faster than the server answers loses none.
+  await page.route('**/moves', async (route) => {
+    await new Promise((r) => setTimeout(r, 150));
+    await route.continue();
+  });
   await drag(spans[0]);
   for (const s of spans.slice(1)) await tap(s);
+  await expect(game.locator('.w-words li[data-found]')).toHaveCount(8);
   await expect(page.getByRole('link', { name: /#\d+ of \d+.*Fastest solve/ })).toBeVisible();
 });
