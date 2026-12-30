@@ -32,24 +32,6 @@ export const intParam = (v: string | null, fallback: number, max: number) => {
   return Number.isInteger(n) && n > 0 ? Math.min(n, max) : fallback;
 };
 
-/** A bounded fixed-window rate limit per key. */
-export function limiter(max: number, windowMs: number, now = () => Date.now()) {
-  const hits = new Map<string, { n: number; until: number }>();
-  return (id: string) => {
-    const t = now();
-    let h = hits.get(id);
-    if (!h || h.until <= t) {
-      if (hits.size >= 5000) {
-        for (const [k, v] of hits) if (v.until <= t) hits.delete(k);
-        if (hits.size >= 5000) hits.delete(hits.keys().next().value!);
-      }
-      h = { n: 0, until: t + windowMs };
-      hits.set(id, h);
-    }
-    if (++h.n > max) throw new HttpError(429, 'Slow down a little and try again');
-  };
-}
-
 /** Runs work for the same key one at a time, in order. */
 export function serializer() {
   const locks = new Map<string, Promise<unknown>>();

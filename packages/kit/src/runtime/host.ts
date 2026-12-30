@@ -1,4 +1,4 @@
-import type { Move, Observation, Outcome, Seat } from '../api';
+import type { Json, Move, Observation, Outcome, Seat } from '../api';
 import { checkTape, replayTape, startOf, type Tape } from '../realtime/tape';
 import { checkMove } from './check';
 import type { LoggedMove, Manifest, Match, MatchConfig } from './protocol';
@@ -61,15 +61,19 @@ export interface LocalOptions {
   replay?: readonly LoggedMove[];
 }
 
-/** Builds what one device may see of a match. */
+/** What players are told when the rules themselves fail. */
+export const RULES_FAILED = 'Something went wrong in this game';
+
+/** Builds what one device may see of a match. `state` supplies a view already worked out. */
 export async function observe(
   rules: Rules,
   match: Match,
   me: Seat | null,
   local: readonly Seat[],
+  state: Json | Promise<Json> = rules.call('view', { match, seat: me }),
 ): Promise<Observation> {
   return {
-    state: await rules.call('view', { match, seat: me }),
+    state: await state,
     me,
     seats: match.seats.map((s, seat) => ({
       seat,
@@ -250,7 +254,7 @@ export async function createLocalHost(
           return { ok: true };
         } catch (e) {
           onError?.(e as Error);
-          return { ok: false, reason: 'Something went wrong in this game' };
+          return { ok: false, reason: RULES_FAILED };
         }
       }),
     ...(manifest.realtime && {
@@ -267,7 +271,7 @@ export async function createLocalHost(
               return { ok: true };
             } catch (e) {
               onError?.(e as Error);
-              return { ok: false, reason: 'Something went wrong in this game' };
+              return { ok: false, reason: RULES_FAILED };
             }
           }),
       },

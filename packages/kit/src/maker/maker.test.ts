@@ -173,3 +173,18 @@ it('refuses oversized frames', async () => {
   const r = await run({ 'game.tsx': game() }, { frameBytes: 10 });
   expect(status(r, 'build')).toBe('fail');
 });
+
+it('stops listing test files once time is up', async () => {
+  let listed = 0;
+  const testExecutor = {
+    run: async () => {
+      listed++;
+      return [];
+    },
+  };
+  const files = { 'game.tsx': game(), 'a.test.ts': 'export {}', 'b.test.ts': 'export {}' };
+  const r = await run(files, { testExecutor, limits: { ms: -1 } });
+  expect(listed).toBe(0);
+  expect(status(r, 'tests')).toBe('fail');
+  expect(r.report.tests[0].error).toMatch(/too long/);
+});

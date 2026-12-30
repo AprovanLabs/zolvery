@@ -20,3 +20,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0014](0014-voting-rounds-and-entries.md)    | Voting rounds, examples, and structured entries   | accepted |
 | [0015](0015-realtime-replays.md)             | Real-time games verified by replay                | accepted |
 | [0016](0016-ai-budget-and-moderation.md)     | Reserved AI spending and reversible moderation    | accepted |
+| [0017](0017-per-client-limits.md)            | Per-client limits and opaque rule failures        | accepted |

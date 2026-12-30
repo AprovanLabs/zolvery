@@ -1,9 +1,10 @@
 import type { LiveMatch } from 'zolvery/platform';
-import { checkTape, ExecError, RulesError, runMs, type Tape } from 'zolvery/runtime';
+import { checkTape, runMs, type Tape } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
-import { MATCHES } from '../matches/service';
-import { gameFor, limiter } from '../matches/shared';
+import { limiter } from '../core/limit';
+import { MATCHES, MatchFault } from '../matches/service';
+import { gameFor } from '../matches/shared';
 import { createMeter, REPLAY_LIMITS as L } from './meter';
 import { addCrossCheck } from './traces';
 
@@ -57,11 +58,7 @@ export default defineFeature({
           );
           return await matches.view(done, player);
         } catch (e) {
-          if (e instanceof ExecError && (e.kind === 'busy' || e.kind === 'engine')) throw e;
-          if (e instanceof ExecError || e instanceof RulesError) {
-            console.error(`Replay failed for ${r.game}: ${e.message}`);
-            throw new HttpError(422, "This run couldn't be checked");
-          }
+          if (e instanceof MatchFault) throw new HttpError(422, "This run couldn't be checked");
           throw e;
         }
       },

@@ -19,6 +19,7 @@ import {
   send,
   type Upgrade,
 } from './http';
+import { clientKey, gauge, limiter, tooMany } from './limit';
 import { clientIp } from './proxy';
 import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
 import type { Ranking } from './ranking';
@@ -106,6 +107,13 @@ export interface App {
   identify: Identify;
   /** The client's address, seen through `TRUSTED_PROXIES`. Works for routes and upgrades. */
   clientIp(req: IncomingMessage): string;
+  /**
+   * A rate limit per client address. The returned function throws a 429.
+   * Off in development, where every browser shares one address.
+   */
+  clientLimit(max: number, windowMs: number): (req: IncomingMessage) => void;
+  /** A cap on work held at once per client address. Null when full; otherwise call to release. */
+  clientGauge(max: number): (req: IncomingMessage) => (() => void) | null;
   /** Registers a handler for `"GET /api/things/:id"`. */
   route(spec: string, handler: Handler, options?: RouteOptions): void;
   /** Registers a WebSocket upgrade handler. */
@@ -156,6 +164,8 @@ export interface Overrides {
   store?: Store;
   catalog?: Catalog;
   spawn?: () => WorkerHandle;
+  /** Enforces per-address limits in development too. */
+  limitClients?: boolean;
 }
 
 export async function createApp(config: Config, features: Feature[], over: Overrides = {}) {
@@ -164,6 +174,8 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   const upgrades = new Map<string, Upgrade>();
   const closers: (() => void | Promise<void>)[] = [];
   const frameHost = config.frameOrigin ? new URL(config.frameOrigin).host : null;
+  const limited = !config.dev || !!over.limitClients;
+  const keyOf = (req: IncomingMessage) => clientKey(app.clientIp(req));
 
   const app: App = {
     config,
@@ -182,6 +194,16 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     issuer: config.dev ? fakeIssuer() : null,
     identify: () => GUEST,
     clientIp: (req) => clientIp(req, config.trusted),
+    clientLimit(max, windowMs) {
+      if (!limited) return () => {};
+      const hit = limiter(max, windowMs);
+      return (req) => hit(keyOf(req));
+    },
+    clientGauge(max) {
+      if (!limited) return () => () => {};
+      const hold = gauge(max);
+      return (req) => hold(keyOf(req));
+    },
     route(spec, handler, options) {
       const key = spec.replace(/:\w+/g, ':');
       if (seen.has(key)) throw new Error(`Duplicate route ${spec}`);
@@ -205,9 +227,13 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   };
 
   let inFlight = 0;
+  const pace = app.clientLimit(BUDGET.client.perMinute, 60_000);
+  const hold = app.clientGauge(BUDGET.client.inFlight);
+  const holdSocket = app.clientGauge(BUDGET.client.sockets);
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
-    const url = new URL(req.url ?? '/', config.origin);
+    const url = URL.parse(req.url ?? '/', config.origin);
+    if (!url) throw new HttpError(400, 'Bad address');
     const path = url.pathname;
     const method = req.method === 'HEAD' ? 'GET' : (req.method ?? 'GET');
 
@@ -266,13 +292,34 @@ export async function createApp(config: Config, features: Feature[], over: Overr
         res.setHeader('retry-after', '2');
         return send(res, json({ error: 'The server is busy. Try again.' }, 503));
       }
+      let release: (() => void) | null = () => {};
+      if (req.url !== '/health') {
+        try {
+          pace(req);
+          release = hold(req);
+          if (!release) throw tooMany();
+        } catch (e) {
+          res.setHeader('retry-after', '10');
+          return send(res, toReply(e));
+        }
+      }
       inFlight++;
       // The slot is held until the work is done and the response has left.
       const sent = new Promise((r) => res.once('finish', r).once('close', r));
       handle(req, res)
         .catch((e) => (res.headersSent ? res.destroy() : send(res, toReply(e))))
-        .then(() => sent)
-        .finally(() => inFlight--);
+        .then(() => {
+          // Only now, since handling a request may take longer than this.
+          if (!res.writableFinished && !res.destroyed) {
+            res.setTimeout(BUDGET.stallMs, () => res.destroy());
+            return sent.then(() => res.setTimeout(0));
+          }
+          return sent;
+        })
+        .finally(() => {
+          inFlight--;
+          release!();
+        });
     },
   );
   server.maxConnections = BUDGET.connections;
@@ -284,6 +331,10 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       const handler = upgrades.get(new URL(req.url ?? '/', config.origin).pathname);
       if (!handler || !sameOrigin(req) || (frameHost && req.headers.host === frameHost))
         return socket.destroy();
+      pace(req);
+      const release = holdSocket(req);
+      if (!release) return socket.destroy();
+      socket.once('close', release);
       const actor = await app.identify(req);
       if (actor.scope !== undefined) return socket.destroy();
       handler(req, socket, head, actor);

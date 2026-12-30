@@ -22,7 +22,8 @@ import { isDay, type ManifestBoard, platformDay } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { BLOCKS, type Blocks, defineFeature, PLAYERS } from '../core/app';
 import { HttpError, requireCan } from '../core/http';
-import { body, gameFor, limiter } from '../matches/shared';
+import { limiter } from '../core/limit';
+import { body, gameFor } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 
 const SQL = `

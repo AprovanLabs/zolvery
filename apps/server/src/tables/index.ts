@@ -1,8 +1,9 @@
 import type { OpenTable, TableAction } from 'zolvery/platform';
 import { defineFeature, PLAYERS } from '../core/app';
+import { limiter } from '../core/limit';
 import { acceptSocket } from '../core/socket';
-import { body, limiter } from '../matches/shared';
-import { createTables, TABLES_SQL } from './service';
+import { body } from '../matches/shared';
+import { createTables, TABLE_LIMITS, TABLES_SQL } from './service';
 
 const ACTIONS: TableAction[] = [
   'join',
@@ -24,6 +25,8 @@ export default defineFeature({
     const opens = limiter(20, 60_000);
     const acts = limiter(90, 60_000);
     const connects = limiter(40, 60_000);
+    const guestConnects = app.clientLimit(40, 60_000);
+    const guestHold = app.clientGauge(TABLE_LIMITS.guestSocketsPerClient);
 
     tables.sweep();
     const timer = setInterval(() => {
@@ -58,14 +61,21 @@ export default defineFeature({
     app.upgrade('/api/live', (req, raw, head, actor) => {
       const id = new URL(req.url ?? '/', app.config.origin).searchParams.get('table') ?? '';
       if (actor.id) connects(actor.id);
+      else guestConnects(req);
       if (!tables.admits(actor, id)) return void raw.destroy();
+      if (!actor.id) {
+        const release = guestHold(req);
+        if (!release) return void raw.destroy();
+        raw.once('close', release);
+      }
       let stop: (() => void) | undefined;
       const socket = acceptSocket(req, raw, head, {
         // Clients check that a quiet connection is still alive.
         message: (m) => m === 'ping' && socket?.send('pong'),
         closed: () => stop?.(),
       });
-      if (socket) stop = tables.watch(actor, id, socket);
+      const valid = actor.id ? async () => (await app.identify(req)).id === actor.id : undefined;
+      if (socket) stop = tables.watch(actor, id, socket, valid);
     });
   },
 });

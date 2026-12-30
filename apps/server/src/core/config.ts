@@ -12,9 +12,26 @@ export const BUDGET = {
   sqliteCacheKb: 8 * 1024,
   /** Shared copies of immutable files being served. */
   fileCacheBytes: 8 * 1024 * 1024,
+  /** A response whose reader takes nothing for this long is dropped. */
+  stallMs: 30_000,
+  /** What one client address may use. Several people can share an address. */
+  client: {
+    /** Requests and WebSocket handshakes a minute. */
+    perMinute: 1500,
+    /** Requests in flight at once, out of `inFlight`. */
+    inFlight: 32,
+    /** Open WebSockets. */
+    sockets: 20,
+    /** Sign-ins a minute that reach the identity provider. */
+    signIns: 20,
+    /** Keys each rate limit remembers. */
+    keys: 5000,
+  },
   auth: {
     /** Sign-ins waiting on the identity provider at once. */
     exchanges: 16,
+    /** Of those, how many one client address may hold. */
+    exchangesPerClient: 4,
     exchangeMs: 8_000,
     /** Largest answer read from the identity provider. */
     responseBytes: 64 * 1024,

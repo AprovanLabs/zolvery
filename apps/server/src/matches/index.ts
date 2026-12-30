@@ -20,9 +20,10 @@ import {
 import { BOARDS } from '../boards/service';
 import { defineFeature, PLAYERS } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
-import { MATCHES_SQL } from './schema';
+import { limiter } from '../core/limit';
+import { LOGGED_SQL, MATCHES_SQL } from './schema';
 import { createMatches, MATCHES, type MatchRecord, type Player } from './service';
-import { body, gameFor, intParam, limiter, serializer } from './shared';
+import { body, gameFor, intParam, serializer } from './shared';
 
 const STRENGTHS: Strength[] = ['easy', 'medium', 'hard'];
 
@@ -45,7 +46,7 @@ function seating(game: GameDetail, actor: Actor, o: Partial<StartMatch>): Player
 export default defineFeature({
   name: 'matches',
   after: ['auth', 'boards'],
-  migrations: [MATCHES_SQL],
+  migrations: [MATCHES_SQL, LOGGED_SQL],
   setup(app) {
     const matches = createMatches(app);
     app.services.provide(MATCHES, matches);

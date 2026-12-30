@@ -53,3 +53,10 @@ CREATE TABLE daily_content (
 );
 CREATE TABLE match_secrets (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 `;
+
+/** Characters of moves logged for each match. */
+export const LOGGED_SQL = `
+ALTER TABLE matches ADD COLUMN logged INTEGER NOT NULL DEFAULT 0;
+UPDATE matches SET logged = (SELECT coalesce(sum(length(move)), 0) FROM match_moves WHERE match = matches.id)
+  WHERE state IS NOT NULL;
+`;

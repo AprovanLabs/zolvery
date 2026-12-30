@@ -38,7 +38,7 @@ Types are in `packages/kit/src/platform/tables.ts`.
 
 ## Limits
 
-`TABLE_LIMITS` in `service.ts` holds them. A player has at most 8 active tables. Tables without a match in progress close after 24 idle hours. The server keeps up to 120 sockets: 4 per player, 20 for guests in all, and 10 watchers per table. Where sockets fail, the client polls.
+`TABLE_LIMITS` in `service.ts` holds them. A player has at most 8 active tables. Tables without a match in progress close after 24 idle hours. The server keeps up to 120 sockets: 4 per player, 20 for guests in all (6 from one address), and 10 watchers per table. A socket closes at the next update after its session ends. Where sockets fail, the client polls.
 
 `acceptSocket` in `core/socket.ts` is a small WebSocket server for pushing updates. Clients may send only short text frames.
 

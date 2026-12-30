@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineGame, refuse } from 'zolvery/guest';
-import { type Game, periodEnd, platformDay } from 'zolvery/runtime';
+import { type Game, periodEnd, platformDay, RULES_FAILED } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { MATCH_LIMITS, MATCHES } from './service';
 import { arena } from './testing';
@@ -355,5 +355,135 @@ describe('services', () => {
     expect(
       a.app.services.get(BOARDS).overview('score', (await game('score')).manifest)[0].total,
     ).toBe(0);
+  });
+});
+
+describe('guards', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const broken = { status: 422, body: { error: RULES_FAILED } };
+
+  it('keeps the details of rule failures from players', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const heard: string[] = [];
+    matches().onError((e) => heard.push(e.message));
+    await a.publish(
+      'leaky',
+      variant({
+        setup: () => ({ n: 0, done: false, secret: 4242 }),
+        moves: {
+          boom(s: any) {
+            throw new Error(`secret ${s.secret}`);
+          },
+          range(s: any, _: any, { random }: any) {
+            random.int(s.secret, 1);
+          },
+          hide(s: any) {
+            s.n = 1;
+          },
+        },
+        view: (s: any) => {
+          if (s.n) throw new Error(`view ${s.secret}`);
+          return { n: s.n };
+        },
+      }),
+    );
+    const ann = a.as('ann');
+    const m = await a.play('ann', 'leaky');
+    const send = (name: string) => ann(`/matches/${m.id}/moves`, { move: [name], seq: 0 });
+    expect(await send('boom')).toEqual(broken);
+    expect(await send('range')).toEqual(broken);
+    expect(await send('hide')).toEqual(broken);
+    expect(await ann(`/matches/${m.id}`)).toEqual(broken);
+    expect(heard).toContain('secret 4242');
+    expect(logged).toHaveBeenCalled();
+
+    await a.publish('dud', variant({ setup: () => JSON.parse('4242x') }));
+    expect(await ann('/matches', { game: 'dud' })).toEqual(broken);
+    await a.publish(
+      'cheat',
+      defineGame({
+        ...duel,
+        moves: { hit: () => refuse('secret 4242') },
+      } as any),
+    );
+    expect(await ann('/matches', { game: 'cheat' })).toEqual(broken);
+  });
+
+  it('still tells authors why content was refused', async () => {
+    await a.publish(
+      'picky',
+      defineGame({
+        ...authored,
+        setup: () => {
+          throw new Error('Needs a word');
+        },
+      } as any),
+    );
+    const r = await a.as('maker')(`/games/picky/content/${platformDay()}`, { content: 1 }, 'PUT');
+    expect(r).toEqual({ status: 422, body: { error: 'Needs a word' } });
+  });
+
+  it('runs the rules once for each view of a match', async () => {
+    let runs = 0;
+    await a.publish('seen', variant({ view: (s: any) => ({ n: s.n, runs: ++runs }) }));
+    const ann = a.as('ann');
+    const m = await a.play('ann', 'seen');
+    const before = runs;
+    const again = await Promise.all([1, 2, 3].map(() => ann(`/matches/${m.id}`)));
+    for (const r of again) expect(r.body.observation).toEqual(m.observation);
+    expect(runs).toBe(before);
+    const moved = await ann(`/matches/${m.id}/moves`, { move: ['add', 1], seq: 0 });
+    expect(moved.body.match.observation.state.n).toBe(1);
+    expect(runs).toBe(before + 1);
+
+    const d = await a.play('ann', 'duel');
+    const spy = vi.spyOn(await matches().rules(d.version), 'call');
+    expect((await ann(`/matches/${d.id}`)).body.observation.state).toEqual({
+      turn: 0,
+      hits: [0, 1],
+    });
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('bounds the moves logged for one match', async () => {
+    await a.publish('loose', variant({ moves: { go() {} } }));
+    const m = await a.play('ann', 'loose');
+    const pad = ['go', 'x'.repeat(16_000)];
+    let out = await matches().move(m.id, a.ids.ann, pad);
+    for (let i = 0; i < 20 && out.ok; i++) out = await matches().move(m.id, a.ids.ann, pad);
+    expect(out).toMatchObject({ ok: false, reason: 'This match is too long' });
+    expect(JSON.stringify(matches().log(m.id)).length).toBeLessThan(MATCH_LIMITS.logChars + 2000);
+  });
+
+  it('drops the oldest state once a player keeps too much', async () => {
+    const was = MATCH_LIMITS.keptChars;
+    MATCH_LIMITS.keptChars = 80_000;
+    try {
+      await a.publish(
+        'big',
+        variant({ setup: () => ({ n: 0, done: false, secret: 'x'.repeat(30_000) }) }),
+      );
+      const today = await a.play('ann', 'daily', ['stop']);
+      const theirs = await a.play('bob', 'big', ['stop']);
+      const first = await a.play('ann', 'big', ['stop']);
+      const second = await a.play('ann', 'big');
+      const third = await a.play('ann', 'big', ['stop']);
+      const kept = (m: { id: string }) => !!matches().get(m.id)!.match;
+      expect(matches().get(first.id)).toMatchObject({ status: 'finished' });
+      expect(kept(first)).toBe(false);
+      expect(matches().log(first.id)).toEqual([]);
+      expect(kept(second)).toBe(true);
+      const fourth = await a.play('ann', 'big');
+      const fifth = await a.play('ann', 'big');
+      const sixth = await a.play('ann', 'big');
+      // Matches that expire idle are trimmed too.
+      a.app.store.run("UPDATE matches SET expires = ? WHERE status = 'open'", Date.now());
+      matches().sweep();
+      for (const m of [second, third, fourth]) expect(kept(m)).toBe(false);
+      for (const m of [today, theirs, fifth, sixth]) expect(kept(m)).toBe(true);
+      expect(matches().history(a.ids.ann).played).toBe(3);
+    } finally {
+      MATCH_LIMITS.keptChars = was;
+    }
   });
 });

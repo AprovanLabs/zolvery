@@ -15,7 +15,8 @@ import {
 import { ExecError, periodEnd } from 'zolvery/runtime';
 import { defineFeature, PLAYERS } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
-import { body, limiter } from '../matches/shared';
+import { limiter } from '../core/limit';
+import { body } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 import { fakeProvider } from './fake';
 import { createLedger, LEDGER_SQL } from './ledger';

@@ -15,6 +15,7 @@ export async function arena(
   names: string[],
   more: Feature[] = [],
   env?: NodeJS.ProcessEnv,
+  limitClients = false,
 ) {
   const guests = new Map<string, ReturnType<typeof createGuest>>();
   const list = new Map<string, GameDetail>();
@@ -49,6 +50,7 @@ export async function arena(
   const s = await testServer([auth, matches, boards, ...more], {
     catalog,
     env,
+    limitClients,
     executor: { run: (p, [op, input]) => clone(guests.get(p)!(op as any, clone(input))) },
   });
   for (const name of ['maker', 'mod', ...names]) {
