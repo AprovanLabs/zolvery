@@ -1,0 +1,88 @@
+/* Fill-in puzzles and boards split into regions. */
+
+.z-cells[data-look] .z-cell[data-color]:not([data-tone], [data-selected]) {
+  background: var(--z-c-fill);
+}
+@media (hover: hover) {
+  .z-cells[data-look]
+    button.z-cell[data-color]:hover:not([aria-disabled], [data-tone], [data-selected]) {
+    background: color-mix(in srgb, var(--z-c-fill) 90%, var(--z-ink));
+  }
+}
+
+/* Each cell draws half of a wall over itself, so content stays centered. */
+.z-cells[data-regions] .z-cell {
+  --z-wall: 1.5px;
+  --z-wall-r: 0px;
+  --z-wall-b: 0px;
+  --z-wall-l: 0px;
+  --z-wall-t: 0px;
+  border: 0;
+  box-shadow:
+    inset calc(-1 * var(--z-wall-r)) 0 0 var(--z-ink),
+    inset 0 calc(-1 * var(--z-wall-b)) 0 var(--z-ink),
+    inset var(--z-wall-l) 0 0 var(--z-ink),
+    inset 0 var(--z-wall-t) 0 var(--z-ink),
+    inset 0 0 0 0.5px rgb(22 22 22 / 0.2);
+}
+.z-cells[data-regions] .z-cell[data-edge*="r"] {
+  --z-wall-r: var(--z-wall);
+}
+.z-cells[data-regions] .z-cell[data-edge*="b"] {
+  --z-wall-b: var(--z-wall);
+}
+.z-cells[data-regions] .z-cell[data-edge*="l"] {
+  --z-wall-l: var(--z-wall);
+}
+.z-cells[data-regions] .z-cell[data-edge*="t"] {
+  --z-wall-t: var(--z-wall);
+}
+
+.z-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 28px;
+}
+.z-sheet-head > span:first-child {
+  font: 800 18px / 1 var(--z-display);
+}
+.z-sheet-head .z-meter {
+  flex-wrap: nowrap;
+}
+.z-sheet-head .z-meter[data-bar] {
+  display: flex;
+  flex: 0 1 260px;
+  gap: 10px;
+}
+.z-sheet-head .z-meter[data-bar] .z-track {
+  flex: 1;
+  height: 12px;
+}
+.z-sheet-head .z-pips {
+  flex-wrap: nowrap;
+  gap: 2px;
+}
+.z-sheet-head .z-pips .z-figure {
+  --z-fig: clamp(18px, 5.6vw, 24px);
+}
+
+.z-sheet {
+  gap: 8px;
+}
+.z-sheet .z-status {
+  min-height: 46px;
+}
+.z-sheet .z-actions {
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+}
+.z-board .z-sheet .z-actions .z-button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 4px;
+}

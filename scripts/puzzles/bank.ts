@@ -1,0 +1,57 @@
+// Fills games/<slug>/puzzles.txt with generated puzzles for `puzzleBank`.
+// `pnpm puzzles <slug>` reports what it would write, `--yes` writes it, and
+// `--count N` tries N puzzles per level. The same generator writes the same bank.
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { chance, deriveSeed } from 'zolvery/runtime';
+import type { Random, Strength } from '../../packages/kit/src/api';
+
+export interface Maker {
+  /** Tries once. Returns a puzzle with exactly one solution, or null. */
+  make(level: Strength, random: Random): string | null;
+  /** The same text for every turned or mirrored copy of a puzzle. */
+  same(puzzle: string): string;
+}
+
+const COUNTS: [Strength, number][] = [
+  ['easy', 200],
+  ['medium', 400],
+  ['hard', 200],
+];
+
+export async function fill(slug: string, maker: Maker) {
+  const at = process.argv.indexOf('--count');
+  const trial = at < 0 ? 0 : Number(process.argv[at + 1]);
+  if (at >= 0 && !(Number.isInteger(trial) && trial > 0)) throw new Error('--count takes a number');
+  const write = !trial && process.argv.includes('--yes');
+  const seen = new Set<string>();
+  const groups: string[] = [];
+  for (const [level, full] of COUNTS) {
+    const count = trial || full;
+    const random = chance(await deriveSeed('zolvery-puzzles', slug, level));
+    const list: string[] = [];
+    let tries = 0;
+    const began = Date.now();
+    while (list.length < count) {
+      if (++tries > count * 2000) throw new Error(`Too few ${level} puzzles`);
+      const p = maker.make(level, random);
+      if (!p) continue;
+      const key = maker.same(p);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      list.push(p);
+    }
+    console.log(`${level}: ${count} puzzles in ${tries} tries, ${Date.now() - began} ms`);
+    console.log(`  ${list[0]}`);
+    groups.push(list.join('\n'));
+  }
+  const file = resolve('games', slug, 'puzzles.txt');
+  if (write) writeFileSync(file, `${groups.join('\n\n')}\n`);
+  console.log(
+    write
+      ? `Wrote ${file}`
+      : trial
+        ? 'Trial run. Nothing written.'
+        : `Dry run. Add --yes to write ${file}`,
+  );
+}

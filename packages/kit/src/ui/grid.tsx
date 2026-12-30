@@ -34,6 +34,8 @@ export interface Cell {
   tone?: 'soft' | 'hold' | 'good' | 'bad' | 'used' | 'ink' | 'dark' | 'accent';
   /** Tints the cell in this seat's color. */
   seat?: Seat;
+  /** Fills the cell with any CSS color. A `tone` covers it. */
+  color?: string;
   /** Marks where the last move happened. */
   last?: boolean;
   /** Fades what the cell holds. */
@@ -90,6 +92,8 @@ interface GridProps extends Box {
   coords?: boolean;
   /** Draws thick lines every `[rows, columns]`. */
   blocks?: readonly [rows: number, cols: number];
+  /** A region number per cell, or -1 for none. Thick lines divide regions, each tinted unless its cell has a `color`. */
+  regions?: readonly number[];
   /** Keys pressed on a cell. Return true when handled. */
   onKey?: (key: string, index: number) => boolean | void;
   /**
@@ -102,6 +106,13 @@ interface GridProps extends Box {
   onCursor?: (index: number) => void;
   /** A drag across cells. `done` is true on release, and `to` equals `from` when cancelled. */
   onDrag?: (from: number, to: number, done: boolean) => void;
+  /**
+   * Paints across cells with a drag. Hears each cell reached, in order, with
+   * the cell where the drag began. A plain press still goes to `onCell`.
+   */
+  onPaint?: (cell: number, from: number, stroke: number) => void;
+  /** A right click on a cell. */
+  onAlt?: (index: number) => void;
   /** Cell width divided by height. */
   aspect?: number;
   /** Largest cell width in pixels. Defaults to 64. */
@@ -127,6 +138,20 @@ export interface Clues {
   bottom?: (Clue | ReactNode)[];
   left?: (Clue | ReactNode)[];
 }
+
+// Soft tints that stay apart from each other and from gold pieces.
+const REGION_TINTS = [
+  '#cfe0ff',
+  '#ffd3c2',
+  '#c9ecd3',
+  '#e6d6ff',
+  '#ffd0e3',
+  '#c4eef0',
+  '#f3e3c3',
+  '#dfe2ea',
+  '#e2efb8',
+  '#f2cfe9',
+];
 
 const isCell = (c: unknown): c is Cell =>
   typeof c === 'object' && c !== null && !('$$typeof' in c) && !Array.isArray(c);
@@ -180,11 +205,14 @@ function Cells({
   cursor,
   onCursor,
   onDrag,
+  onPaint,
+  onAlt,
   look = 'plain',
   clues: hints,
   flip,
   coords: letters,
   blocks,
+  regions: areas,
   aspect = 1,
   maxCell = 64,
   paths,
@@ -202,13 +230,16 @@ function Cells({
   // Only rows and columns have room for these.
   const coords = !hex && letters;
   const clues = hex ? undefined : hints;
+  const regions = hex ? undefined : areas;
   const [focus, setFocus] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; to: number } | null>(null);
   const dragged = useRef(false);
+  const stroke = useRef(0);
   const steered = cursor !== undefined;
   const onCell = press ?? onCursor;
-  const live = !!(onCell || onKey || onDrag);
+  const drags = !!(onDrag || onPaint);
+  const live = !!(onCell || onKey || drags);
 
   const cells: Cell[] = [];
   for (let i = 0; i < size; i++) {
@@ -317,9 +348,10 @@ function Cells({
     onAim?.(now);
   };
   const under = (e: PointerEvent) => indexOf(document.elementFromPoint(e.clientX, e.clientY));
-  const pointer = onDrag && {
+  const pointer = drags && {
     onPointerDown(e: PointerEvent) {
       dragged.current = false;
+      stroke.current++;
       const i = indexOf(e.target);
       if (i < 0 || e.button !== 0) return;
       drag.current = { from: i, to: i };
@@ -331,23 +363,47 @@ function Cells({
       if (!d) return;
       const i = under(e);
       if (i < 0 || i === d.to) return;
+      if (onPaint) {
+        if (!dragged.current) onPaint(d.from, d.from, stroke.current);
+        // A quick drag skips cells, so fill in the ones between.
+        if (plan) onPaint(i, d.from, stroke.current);
+        const [r0, c0] = [Math.floor(d.to / cols), d.to % cols];
+        const [dr, dc] = [Math.floor(i / cols) - r0, (i % cols) - c0];
+        const n = plan ? 0 : Math.max(Math.abs(dr), Math.abs(dc));
+        for (let k = 1; k <= n; k++) {
+          const j = (r0 + Math.round((dr * k) / n)) * cols + c0 + Math.round((dc * k) / n);
+          onPaint(j, d.from, stroke.current);
+        }
+      }
       d.to = i;
       dragged.current = true;
-      onDrag(d.from, i, false);
+      onDrag?.(d.from, i, false);
     },
     onPointerUp() {
       const d = drag.current;
       drag.current = null;
       if (!d) return;
-      if (dragged.current) onDrag(d.from, d.to, true);
+      if (dragged.current) onDrag?.(d.from, d.to, true);
       else if (!cells[d.from].disabled) onCell?.(d.from);
     },
     onPointerCancel() {
       const d = drag.current;
       drag.current = null;
-      if (d && dragged.current) onDrag(d.from, d.from, true);
+      if (d && dragged.current) onDrag?.(d.from, d.from, true);
     },
   };
+
+  const wrapped = coords || !!clues;
+  // Chrome takes a quick drag for a fling and spends the next tap stopping it.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!drags || !el) return;
+    const hold = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    el.addEventListener('touchmove', hold, { passive: false });
+    return () => el.removeEventListener('touchmove', hold);
+  }, [drags, wrapped]);
 
   const space = gap ?? (look === 'tiles' || look === 'raised' ? 6 : look === 'framed' ? 5 : 0);
   const widest = plan
@@ -367,7 +423,6 @@ function Cells({
     (_, i) => cells[i],
     { paths, motion, shape: plan ? `hex:${sixths}` : `${cols}:${!!flip}` },
   );
-  const wrapped = coords || !!clues;
   const line: ReactNode[] = [];
   const shade = (i: number) => (((hex!.row(i) - hex!.col(i)) % 3) + 3) % 3 === 0;
   if (plan)
@@ -395,10 +450,26 @@ function Cells({
     const col = i % cols;
     const dark = !plan && (rows - 1 - row + col) % 2 === 0;
     const name = x.label ?? (hex ? hex.name(i) : `${String.fromCharCode(97 + col)}${rows - row}`);
-    const edge =
-      !plan &&
-      blocks &&
-      `${c < cols - 1 && (c + 1) % blocks[1] === 0 ? 'r' : ''}${r < rows - 1 && (r + 1) % blocks[0] === 0 ? 'b' : ''}`;
+    const wall = (q: number) => !!regions && regions[i] !== regions[at(q)];
+    const right = !plan && c < cols - 1 && ((blocks && (c + 1) % blocks[1] === 0) || wall(p + 1));
+    const below =
+      !plan && r < rows - 1 && ((blocks && (r + 1) % blocks[0] === 0) || wall(p + cols));
+    // Walls between regions are shared by both cells, so corners close.
+    const left = c > 0 && wall(p - 1);
+    const above = r > 0 && wall(p - cols);
+    const edge = `${right ? 'r' : ''}${below ? 'b' : ''}${left ? 'l' : ''}${above ? 't' : ''}`;
+    const color =
+      x.color ??
+      (regions && x.seat === undefined && regions[i] >= 0
+        ? REGION_TINTS[regions[i] % REGION_TINTS.length]
+        : undefined);
+    const paint =
+      x.seat === undefined && color === undefined
+        ? undefined
+        : vars({
+            '--z-c-own': x.seat === undefined ? undefined : seatColor(x.seat),
+            '--z-c-fill': color,
+          });
     const props = {
       className: cx('z-cell', x.className),
       'data-cell': i,
@@ -413,14 +484,8 @@ function Cells({
       'data-struck': x.struck || undefined,
       'data-empty': x.empty || undefined,
       'data-own': x.seat === undefined ? undefined : true,
-      style: plan
-        ? {
-            ...hexPlace(plan, i),
-            ...(x.seat === undefined ? {} : vars({ '--z-c-own': seatColor(x.seat) })),
-          }
-        : x.seat === undefined
-          ? undefined
-          : vars({ '--z-c-own': seatColor(x.seat) }),
+      'data-color': color === undefined ? undefined : true,
+      style: plan ? { ...hexPlace(plan, i), ...paint } : paint,
       'aria-label': name,
     };
     const inner = (
@@ -444,11 +509,21 @@ function Cells({
           }}
           onClick={(e) => {
             // Pointer presses on a draggable board are handled on release.
-            if (onDrag && e.detail > 0) return;
+            if (drags && e.detail > 0) return;
             // Pointer presses on a hex board are handled by the board.
             if (plan && e.detail > 0) return;
             if (!x.disabled) onCell?.(i);
           }}
+          onContextMenu={
+            onAlt &&
+            ((e) => {
+              e.preventDefault();
+              // A long touch also asks for a menu.
+              if ((e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch') return;
+              if (drag.current) return;
+              if (!x.disabled) onAlt(i);
+            })
+          }
         >
           {inner}
         </button>
@@ -469,7 +544,8 @@ function Cells({
       className={cx('z-cells', wrapped ? undefined : className)}
       data-look={look}
       data-hex={plan ? true : undefined}
-      data-drag={onDrag ? true : undefined}
+      data-drag={drags || undefined}
+      data-regions={regions ? true : undefined}
       style={{
         ...vars({
           '--z-cols': plan ? Math.round(plan.width) : cols,
@@ -486,7 +562,7 @@ function Cells({
       onPointerOver={onAim ? (e) => e.pointerType === 'mouse' && tell(aimed(e)) : undefined}
       onPointerLeave={onAim ? () => tell(-1) : undefined}
       onClick={
-        plan && onCell && !onDrag
+        plan && onCell && !drags
           ? (e) => {
               if (e.detail === 0) return;
               const i = aimed(e);

@@ -76,6 +76,8 @@ Board games and puzzles:
 - For hexagons, create `const h = hexGrid(4)` (or `hexGrid(4, 'star')`, `hexGrid(11, 11)`) and draw it with `<Grid hex={h} cell={...}>`. It has the same helpers as `grid`. `look="pegs"` draws holes joined by lines, `turn` rotates the board in sixths, and `trail` draws routes. `onAim` on any `Grid` tells which cell is pointed at.
 - For games where pieces step or jump over others in chains, create `const j = jumps(g)` once and use `j.moves(board, i)`, `j.path(board, from, to)` to check a move, and `j.reach(board, i)` in bots.
 - For typed puzzles use `cursor`, `onCursor`, and `onKey` on `Grid` with a `<Keypad>`. Put puzzle buttons in `<Controls>`, and a hint, if asked for, in a `<HintButton>` there with `hints`.
+- For a logic puzzle where the player fills cells to reach one solution, write `export const game = defineGame(sheetPuzzle({ name, description, make, solve, most }))`. It supplies the daily puzzle, difficulty, hints, bot, and leaderboard. Count solutions with `solutions({ choices, play, undo, answer }, 2, 500)` and return `onlySolution(...)` from `solve`. In the view call `const sheet = useSheet(move)` and render `<SheetHeader sheet={sheet} />`, a `<Grid motion="place">` whose `onCell` calls `sheet.fill([[i, value]])`, and `<SheetControls sheet={sheet} status="..." />`.
+- `regions` on `Grid` outlines and tints areas of a board. `onPaint` handles dragging across cells and `onAlt` a right click.
 
 Card games:
 

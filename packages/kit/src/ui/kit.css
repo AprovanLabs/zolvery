@@ -1052,8 +1052,15 @@ button.z-cell[aria-disabled] {
   opacity: 0.55;
 }
 .z-cell[data-mark="cross"]::after {
-  content: "×";
-  font-weight: 800;
+  width: 30%;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%);
+  opacity: 0.5;
+}
+.z-cell[data-tone="bad"][data-mark="cross"]::after {
+  opacity: 1;
 }
 .z-note {
   position: absolute;

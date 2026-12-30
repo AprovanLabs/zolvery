@@ -15,6 +15,7 @@ export * from './grid';
 export * from './pieces';
 export * from './piles';
 export * from './puzzle';
+export * from './sheet';
 export * from './table';
 export * from './turns';
 
