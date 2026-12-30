@@ -24,15 +24,19 @@ export function SignIn({
   children,
   label = 'Sign in to compete',
   next = location.pathname + location.search,
+  brief,
 }: {
   children: ReactNode;
   label?: string;
   next?: string;
+  /** Keeps only the link where space is short. */
+  brief?: boolean;
 }) {
   const { actor, signIn } = useSession();
   if (actor.id || !signIn) return null;
   return (
     <Strip
+      brief={brief ? 'end' : undefined}
       end={
         <Link className="text-link" to={signInPath(next)}>
           {label}

@@ -323,9 +323,21 @@ export function Detail({ label, children }: { label: string; children: ReactNode
   );
 }
 
-/** A strip of status above a game or a leaderboard, with a detail or action at the end. */
-export const Strip = ({ children, end }: { children: ReactNode; end: ReactNode }) => (
-  <div className="strip">
+/**
+ * A strip of status above a game or a leaderboard, with a detail or action at
+ * the end. `brief` names the one part kept where space is short, as beside
+ * the mode tabs.
+ */
+export const Strip = ({
+  children,
+  end,
+  brief,
+}: {
+  children: ReactNode;
+  end: ReactNode;
+  brief?: 'start' | 'end';
+}) => (
+  <div className="strip" data-brief={brief}>
     <span>{children}</span>
     <b>{end}</b>
   </div>

@@ -123,10 +123,10 @@
   display: none;
 }
 .play-top[data-modes] > .play-banner {
-  flex: 1 1 200px;
+  flex: 0 1 auto;
 }
 .play-top[data-modes] .strip {
-  justify-content: flex-end;
+  justify-content: center;
   gap: 0 8px;
   padding: 0;
   background: none;
@@ -135,10 +135,14 @@
 .play-top[data-modes] .strip b {
   font-weight: 500;
 }
-.play-top[data-modes] .strip b::before {
+.play-top[data-modes] .strip:not([data-brief]) b::before {
   content: "·";
   margin-right: 8px;
   color: var(--muted);
+}
+.play-top[data-modes] .strip[data-brief="start"] > b,
+.play-top[data-modes] .strip[data-brief="end"] > span {
+  display: none;
 }
 .play-panel[hidden],
 .panel-body[hidden] {
@@ -243,11 +247,5 @@
   .play-top[data-modes] {
     flex-direction: column;
     padding-bottom: 4px;
-  }
-  .play-top[data-modes] > .play-banner {
-    flex: none;
-  }
-  .play-top[data-modes] .strip {
-    justify-content: center;
   }
 }

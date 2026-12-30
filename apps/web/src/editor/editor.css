@@ -55,6 +55,10 @@
   padding: 0;
   list-style: none;
 }
+.mk .row-text > small {
+  white-space: normal;
+}
+
 /* Editor */
 
 .page:has(> .ed) {

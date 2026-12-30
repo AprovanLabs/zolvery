@@ -103,7 +103,7 @@ function DailyStrip({ host }: { host: MatchHost }) {
   const end = attempts(live.today, live.status === 'open');
   if (live.today.match?.id !== live.id) return <Strip end={end}>Yesterday's game</Strip>;
   return (
-    <Strip end={end}>
+    <Strip end={end} brief={end === DONE ? 'start' : 'end'}>
       {end === DONE ? (
         <>
           Next game in <DayLeft />
@@ -125,9 +125,11 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
       return null;
     const next = playPath(game.slug, live[0]);
     return game.manifest.boards.length ? (
-      <SignIn next={next}>You're practicing</SignIn>
+      <SignIn next={next} brief>
+        You're practicing
+      </SignIn>
     ) : (
-      <SignIn next={next} label="Sign in to play">
+      <SignIn next={next} label="Sign in to play" brief>
         Today's game is online
       </SignIn>
     );

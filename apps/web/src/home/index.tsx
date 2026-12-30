@@ -46,12 +46,14 @@ function Featured({ game }: { game: GameSummary }) {
       <div className="featured-head">
         <GameIcon src={game.icon} name={game.manifest.name} size={56} />
         <div>
-          <h3>{game.manifest.name}</h3>
+          <div className="featured-title">
+            <h3>{game.manifest.name}</h3>
+            <span className="featured-status">
+              <Slot name="home.game" props={{ game }} />
+            </span>
+          </div>
           <p>{game.manifest.description || byline(game)}</p>
         </div>
-        <span className="featured-status">
-          <Slot name="home.game" props={{ game }} />
-        </span>
       </div>
       <ButtonLink to={playPath(game.slug)}>Play</ButtonLink>
     </div>
