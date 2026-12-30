@@ -81,3 +81,50 @@ export function advance<T extends Taken>(p: Pace<T>, t: Table<T>): Pace<T> {
   if (p.stage === 'sweep') return filled(start(t), t, t.plays.slice(0, 1));
   return filled(p, t, goal(p, t).slice(0, p.shown.length + 1));
 }
+
+// Paces a growing list of plays, such as discards.
+
+/** How far a view has shown a list of plays. */
+export interface Queue {
+  key: string | number;
+  /** How many plays show. */
+  n: number;
+  /** Whether the next play waits a moment. */
+  rest: boolean;
+  /** Whether the last late play has just landed. */
+  hold: boolean;
+}
+
+/** The most plays a view falls behind. Older ones show at once. */
+export const BACKLOG = 12;
+
+export const settled = (key: string | number, n: number): Queue => ({
+  key,
+  n,
+  rest: false,
+  hold: false,
+});
+
+/** Takes in a list of `count` plays. `mine` says whose plays hold the next one back. */
+export function enqueue(
+  q: Queue,
+  key: string | number,
+  count: number,
+  mine: (i: number) => boolean,
+): Queue {
+  const now = q.key === key && q.n <= count ? q : settled(key, 0);
+  if (now.n === count || now.rest) return now;
+  const n = Math.max(now.n, count - BACKLOG) + 1;
+  // One play on a settled table lands at once and holds nothing up.
+  return { key, n, rest: n < count || mine(n - 1), hold: false };
+}
+
+/** Shows the next play once the wait is over. */
+export function dequeue(q: Queue, count: number): Queue {
+  if (q.n >= count) return settled(q.key, count);
+  const n = Math.max(q.n, count - BACKLOG) + 1;
+  return { key: q.key, n, rest: true, hold: n === count };
+}
+
+/** How long to wait before the next play. */
+export const pause = (q: Queue, count: number, ms: number) => (count - q.n > 5 ? ms / 2 : ms);

@@ -3,7 +3,21 @@ import type { Seat } from '../api';
 import { type Play, type PlayingCard, type TrickRules, trickWinner } from '../play/cards';
 import { MatchContext } from '../view/context';
 import { still } from './motion';
-import { advance, arrive, goal, type Pace, start, type Table, type Taken, waiting } from './pace';
+import {
+  advance,
+  arrive,
+  dequeue,
+  enqueue,
+  goal,
+  type Pace,
+  pause,
+  type Queue,
+  settled,
+  start,
+  type Table,
+  type Taken,
+  waiting,
+} from './pace';
 
 /**
  * Shows tricks at a pace people can follow. Cards that arrive together land
@@ -91,42 +105,30 @@ export function useReveal(count: number, key: string | number = 0, ms = 380, fro
 /**
  * Shows a growing list of plays, such as discards, at a pace people can
  * follow. Plays that arrive together land one by one, and one's own land at
- * once. Hold moves back while `busy`. A new `key` starts over.
+ * once. A long backlog skips ahead. Hold moves back while `busy`. A new `key`
+ * starts over.
  */
 export function usePace(plays: readonly { seat: Seat }[], key: string | number = 0, ms = 420) {
   const match = useContext(MatchContext);
   const count = plays.length;
-  // `rest` holds the next play back for a moment after one lands.
-  const [at, setAt] = useState({ key, n: count, rest: false, hold: false });
-  let now = at.key === key && at.n <= count ? at : { key, n: 0, rest: false, hold: false };
-  if (now.n < count && !now.rest) {
-    const n = Math.max(now.n, count - 12) + 1;
-    // One play on a settled table lands at once and holds nothing up.
-    now = { key, n, rest: n < count || !!match?.seats[plays[n - 1].seat]?.local, hold: false };
-  }
+  const [at, setAt] = useState<Queue>(() => settled(key, count));
+  const now = enqueue(at, key, count, (i) => !!match?.seats[plays[i].seat]?.local);
   if (now !== at) setAt(now);
+  const latest = useRef(count);
+  latest.current = count;
+  // Plays that arrive meanwhile leave the wait alone.
   useEffect(() => {
     if (!at.rest) return;
-    const wait = count - at.n > 5 ? ms / 2 : ms;
-    const t = setTimeout(
-      () =>
-        setAt(
-          at.n < count
-            ? { key: at.key, n: at.n + 1, rest: true, hold: at.n + 1 === count }
-            : { key: at.key, n: at.n, rest: false, hold: false },
-        ),
-      wait,
-    );
+    const t = setTimeout(() => setAt(dequeue(at, latest.current)), pause(at, latest.current, ms));
     return () => clearTimeout(t);
-  }, [at, count, ms]);
-  const busy = now.n < count || now.hold;
+  }, [at, ms]);
   return {
     /** How many plays show. */
     shown: now.n,
-    busy,
+    busy: now.n < count || now.hold,
     /** The seat about to play while `busy`. */
     next: (now.n < count ? plays[now.n].seat : null) as Seat | null,
-    skip: () => setAt({ key, n: count, rest: false, hold: false }),
+    skip: () => setAt(settled(key, count)),
   };
 }
 
