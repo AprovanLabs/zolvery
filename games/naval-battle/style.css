@@ -1,0 +1,234 @@
+.naval {
+  gap: 12px;
+}
+.n-hint {
+  display: grid;
+  place-items: center;
+  min-height: 1.45em;
+  margin: 0;
+  color: var(--z-muted);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+.n-afloat {
+  font: 600 13px var(--z-body);
+}
+.naval h3 {
+  margin: 0 0 6px;
+  font: 800 15px / 1.2 var(--z-display);
+}
+
+.n-sea .z-cell {
+  background: var(--z-soft);
+  box-shadow: inset 0 0 0 0.5px #c3cde6;
+}
+.n-sea .z-cell[data-selected] {
+  background: var(--z-soft);
+}
+@media (hover: hover) {
+  .n-sea button.z-cell:hover:not([aria-disabled], [data-selected]) {
+    background: #cddaff;
+  }
+}
+
+.n-hull {
+  position: absolute;
+  inset: 16% -1px;
+  border-block: var(--n-line, 2px) solid var(--z-ink);
+  background: var(--seat);
+}
+.n-hull[data-bow] {
+  left: 12%;
+  border-left: var(--n-line, 2px) solid var(--z-ink);
+  border-radius: 30% 0 0 30% / 40% 0 0 40%;
+}
+.n-hull[data-stern] {
+  right: 12%;
+  border-right: var(--n-line, 2px) solid var(--z-ink);
+  border-radius: 0 60% 60% 0 / 0 50% 50% 0;
+}
+.n-hull[data-down] {
+  inset: -1px 16%;
+  border: 0;
+  border-inline: var(--n-line, 2px) solid var(--z-ink);
+}
+.n-hull[data-down][data-bow] {
+  top: 12%;
+  border-top: var(--n-line, 2px) solid var(--z-ink);
+  border-radius: 40% 40% 0 0 / 30% 30% 0 0;
+}
+.n-hull[data-down][data-stern] {
+  bottom: 12%;
+  border-bottom: var(--n-line, 2px) solid var(--z-ink);
+  border-radius: 0 0 50% 50% / 0 0 60% 60%;
+}
+.n-hull[data-sunk] {
+  background: var(--z-ink);
+}
+[data-selected] > .n-hull {
+  background: var(--z-hold);
+}
+
+.n-peg {
+  position: relative;
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--z-ink);
+  opacity: 0.45;
+}
+.n-peg:is([data-peg="hit"], [data-peg="sunk"]) {
+  width: 52%;
+  border: var(--n-line, 2px) solid var(--z-ink);
+  background: var(--z-bad);
+  opacity: 1;
+}
+.n-peg:is([data-peg="hit"], [data-peg="sunk"])::after {
+  content: "×";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 800 calc(var(--z-c) * 0.46) / 1 var(--z-body);
+}
+.n-peg[data-peg="sunk"] {
+  border-color: var(--z-bad);
+}
+.n-latest {
+  outline: 3px solid #f0b400;
+  outline-offset: -3px;
+}
+.n-latest:focus-visible {
+  outline-color: #3059d4;
+}
+.n-latest .n-peg {
+  animation: n-splash calc(var(--z-speed) * 2.5) ease-out;
+}
+@keyframes n-splash {
+  from {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.n-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.n-deck,
+.n-pair {
+  --n-line: 1.5px;
+  display: grid;
+  gap: 20px;
+  width: 100%;
+}
+.n-deck {
+  grid-template-columns: minmax(0, 186px) minmax(0, 180px);
+  justify-content: center;
+}
+.n-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.n-pair h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.n-roster {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+.n-roster li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 30px;
+  line-height: 1.2;
+  border-bottom: 1px solid var(--z-rule);
+}
+.n-roster li[data-sunk] {
+  color: var(--z-muted);
+}
+.n-roster li[data-sunk] span {
+  text-decoration: line-through;
+}
+.n-roster li > * {
+  grid-row: 1;
+}
+.n-roster em {
+  grid-column: 2;
+  justify-self: end;
+  font-size: 12px;
+  font-style: normal;
+}
+.n-roster li[data-sunk] .n-pips {
+  visibility: hidden;
+}
+.n-pips {
+  display: flex;
+  gap: 2px;
+}
+.n-pips b {
+  width: 8px;
+  height: 11px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 2px;
+}
+
+/* Wide frames set the fleet beside the target so nothing needs scrolling. */
+@media (min-width: 520px) {
+  .n-battle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    gap: 14px;
+  }
+  .n-battle > .z-seats {
+    grid-column: 1 / -1;
+  }
+  .n-battle > .n-hint {
+    grid-area: 3 / 1;
+  }
+  .n-deck {
+    grid-area: 2 / 2 / 4 / 3;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+@media (max-width: 460px) {
+  .naval {
+    gap: 10px;
+    padding-inline: 6px;
+  }
+  .n-deck {
+    gap: 12px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .n-roster {
+    font-size: 13px;
+  }
+  .n-roster li {
+    min-height: 28px;
+  }
+  .n-pips b {
+    width: 6px;
+    height: 10px;
+  }
+  .n-actions .z-button {
+    padding-inline: 16px;
+  }
+}
