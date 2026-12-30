@@ -8,9 +8,16 @@ import { Readable, type Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGunzip, createGzip } from 'node:zlib';
 import {
+  carryJournal,
+  JOURNAL_FILE,
+  JOURNAL_PART,
+  journalCopy,
+} from '../apps/server/src/core/journal';
+import {
   DB_FILE,
   isPartialBlob,
   lockData,
+  PREVIEW_DIR,
   SWAPPING,
   WORK_DIR,
 } from '../apps/server/src/core/store';
@@ -66,7 +73,12 @@ async function* walk(root: string, rel = ''): AsyncGenerator<string> {
   list.sort((a, b) => (a.name < b.name ? -1 : 1));
   for (const d of list) {
     const path = rel ? `${rel}/${d.name}` : d.name;
-    if (!rel && (d.name === WORK_DIR || d.name === DB_FILE || isSidecar(d.name))) continue;
+    if (
+      !rel &&
+      ([WORK_DIR, DB_FILE, PREVIEW_DIR, JOURNAL_FILE, JOURNAL_PART].includes(d.name) ||
+        isSidecar(d.name))
+    )
+      continue;
     if (d.isDirectory()) yield* walk(root, path);
     else if (d.isFile()) {
       if (!isPartialBlob(d.name)) yield path;
@@ -123,6 +135,17 @@ export async function createBackup(dataDir: string, out: Writable): Promise<Mani
     }
     async function* archive() {
       yield* add(DB_FILE, copy);
+      // Read whole and after the snapshot, since the server may append to it meanwhile.
+      const journal = journalCopy(dataDir);
+      if (journal) {
+        yield* entry(
+          PREFIX + JOURNAL_FILE,
+          journal.length,
+          hashed(Readable.from([journal]), (sha) => {
+            manifest.files[JOURNAL_FILE] = sha;
+          }),
+        );
+      }
       for await (const name of walk(dataDir)) yield* add(name, join(dataDir, name));
       const json = Buffer.from(JSON.stringify(manifest, null, 1));
       yield* entry(MANIFEST, json.length, [json]);
@@ -195,7 +218,8 @@ const entries = async (dir: string) => (await readdir(dir)).filter((n) => n !== 
 
 /**
  * Verifies a backup and, with `apply`, replaces the contents of `dataDir` with it.
- * The server must be stopped to apply.
+ * The server must be stopped to apply. The journal of deletions made since the
+ * backup is kept, and the server repeats those deletions when it starts.
  */
 export async function restoreBackup(
   dataDir: string,
@@ -215,6 +239,8 @@ export async function restoreBackup(
     await mkdir(next);
     const manifest = await unpack(input, next);
     if (!apply) return manifest;
+    // After an interrupted swap, `old` may hold the only copy.
+    carryJournal(next, [dataDir, old]);
 
     await rm(old, { recursive: true, force: true });
     await mkdir(old);

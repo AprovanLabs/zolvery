@@ -4,8 +4,9 @@ import { defineFeature, PLAYERS } from '../core/app';
 import { FAKE_PREFIX, fakeIssuer, type Identity, type Issuer } from '../core/auth';
 import { BUDGET, checkDev, isLoopback } from '../core/config';
 import { type Ctx, type Handler, HttpError, Reply } from '../core/http';
+import { openJournal } from '../core/journal';
 import { CALLBACK_PATH, cognitoConfig, cognitoIssuer, UnverifiedEmail } from './cognito';
-import { cookies, FLOW_MS, flowSealer, isLocal, same } from './flow';
+import { cookies, FLOW_MS, type Flow, flowSealer, isLocal, same } from './flow';
 import { createPlayers, hash, MIGRATIONS, SESSION_MS, toAccount, toActor, token } from './players';
 import { bearer, createTokens } from './tokens';
 
@@ -41,12 +42,18 @@ export default defineFeature({
       throw new Error('ZOLVERY_DEV cannot run against a database with real accounts');
     app.issuer = dev ? fakeIssuer('/signin/dev') : cognito && cognitoIssuer(cognito);
 
-    const players = createPlayers(app.store, config.env.ZOLVERY_MODERATOR);
+    const journal = openJournal(config.dataDir);
+    app.every(3600_000, journal.compact);
+    const players = createPlayers(app.store, journal, config.env.ZOLVERY_MODERATOR);
     app.services.provide(PLAYERS, players.service);
     players.service.onDelete((id) => {
       for (const r of app.rankings.values()) r.forget?.(id);
     });
-    players.bootstrap();
+    // Every feature's cleanup must be registered first.
+    app.onStart(() => {
+      players.replay();
+      players.bootstrap();
+    });
 
     const jar = cookies(secure);
     const sealer = flowSealer();
@@ -92,9 +99,17 @@ export default defineFeature({
       if (!app.issuer) throw new HttpError(503, "Sign-in isn't available right now");
       return app.issuer;
     };
-    const begin = (ctx: Ctx, next: string, remove?: { id: string; email: string }) => {
+    /** With `remove` and no id, the flow finishes a removal the issuer missed. */
+    const begin = (ctx: Ctx, next: string, remove?: { id?: string; email: string }) => {
       const from = issuer();
-      const flow = { state: token(), verifier: token(), nonce: token(), next, remove: remove?.id };
+      const flow: Flow = {
+        state: token(),
+        verifier: token(),
+        nonce: token(),
+        next,
+        remove: remove?.id,
+        ...(remove && !remove.id ? { finish: true as const } : {}),
+      };
       jar.set(ctx.res, 'flow', sealer.seal(flow), FLOW_MS);
       return from.authorizeUrl({
         state: flow.state,
@@ -111,6 +126,25 @@ export default defineFeature({
       const next = safeNext(ctx.url.searchParams.get('next'));
       return app.issuer ? redirect(begin(ctx, next)) : fail('unavailable');
     });
+    // Only removes an identity whose owner already deleted their account.
+    route('GET /api/auth/finish', (ctx) =>
+      app.issuer ? redirect(begin(ctx, '/', { email: '' })) : fail('unavailable'),
+    );
+    const settle = async (who: Identity) => {
+      try {
+        if (!who.remove) throw new Error('The issuer offered no removal');
+        await who.remove();
+      } catch (e) {
+        console.error('Removing the sign-in identity failed:', (e as Error).message);
+        return redirect('/signin?done=partial');
+      }
+      try {
+        players.settled(who.subject);
+      } catch (e) {
+        console.error('Recording a removed identity failed:', (e as Error).message);
+      }
+      return redirect('/signin?done=deleted');
+    };
 
     route(`GET ${CALLBACK_PATH}`, async (ctx) => {
       const q = ctx.url.searchParams;
@@ -138,7 +172,7 @@ export default defineFeature({
           verifier: flow.verifier,
           redirectUri: callback,
           nonce: flow.nonce,
-          remove: !!flow.remove,
+          remove: !!flow.remove || !!flow.finish,
         });
       } catch (e) {
         if (e instanceof UnverifiedEmail) return back('unverified');
@@ -154,22 +188,21 @@ export default defineFeature({
         if (!p || p.id !== flow.remove) return fail('expired');
         if (p.subject !== who.subject) return back('mismatch');
         try {
-          players.remove(p.id);
+          players.remove(p.id, !!who.remove);
         } catch (e) {
           console.error('Account deletion failed:', (e as Error).message);
           return back('undeleted');
         }
         jar.set(ctx.res, 'session', '');
-        try {
-          await who.remove?.();
-        } catch (e) {
-          console.error('Removing the sign-in identity failed:', (e as Error).message);
-          return redirect('/signin?done=partial');
-        }
-        return redirect('/signin?done=deleted');
+        return who.remove ? settle(who) : redirect('/signin?done=deleted');
       }
+      if (flow.finish) return players.owes(who.subject) ? settle(who) : fail('settled');
 
       players.signOut(jar.get(ctx.req, 'session'));
+      if (players.owes(who.subject)) {
+        jar.set(ctx.res, 'session', '');
+        return redirect('/signin?done=partial');
+      }
       const { player, token: session } = players.signIn(who);
       jar.set(ctx.res, 'session', session, SESSION_MS);
       if (player.named) return redirect(flow.next);

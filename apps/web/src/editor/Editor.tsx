@@ -359,7 +359,7 @@ function Editor({ initial }: { initial: Draft }) {
               hidden={file === 'rules.md' && typeof body === 'string' && !narrow}
             >
               {build ? (
-                <Preview build={build} stale={failing} onLog={onLog} />
+                <Preview build={build} stale={failing} renew={store.renew} onLog={onLog} />
               ) : failing ? (
                 <Notice
                   title="The game didn't build"

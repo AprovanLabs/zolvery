@@ -15,6 +15,7 @@ import type { Players } from '../core/app';
 import type { Identity } from '../core/auth';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
+import type { Journal } from '../core/journal';
 import type { Store } from '../core/store';
 
 export const MIGRATIONS = [
@@ -110,7 +111,11 @@ export const toAccount = (p: PlayerRow): Account => ({
 
 const gone = () => new HttpError(404, 'This invite has expired or was already used');
 
-export function createPlayers(db: Store, moderatorEmail?: string) {
+// Kinds of journal entries: deleted players, and identities still to remove at the issuer.
+const DELETED = 'account';
+const OWED = 'identity';
+
+export function createPlayers(db: Store, journal: Journal, moderatorEmail?: string) {
   const hooks: Parameters<Players['onDelete']>[0][] = [];
   const hiders: Parameters<Players['onHide']>[0][] = [];
   const first = moderatorEmail?.trim().toLowerCase();
@@ -180,28 +185,51 @@ export function createPlayers(db: Store, moderatorEmail?: string) {
     onHide: (hook) => void hiders.push(hook),
   };
 
+  const bySubject = (subject: string) =>
+    db.get<{ id: string }>('SELECT id FROM players WHERE subject = ?', subject)?.id;
+
+  /** `owe` also records that the player's identity is still to be removed at the issuer. */
+  function remove(id: string, owe = false) {
+    const after: (() => void)[] = [];
+    const deleted = db.tx(() => {
+      const p = row(id);
+      if (!p) return false;
+      for (const hook of hooks) {
+        const out = hook(id);
+        if (out instanceof Promise) throw new Error('Delete hooks must be synchronous');
+        if (typeof out === 'function') after.push(out);
+      }
+      db.run('DELETE FROM players WHERE id = ?', id);
+      // Written before the commit, so a deletion that happened is never forgotten.
+      const changes: Parameters<Journal['set']> = [];
+      if (!journal.get(DELETED, id)) changes.push({ kind: DELETED, key: id, value: 'deleted' });
+      if (owe) changes.push({ kind: OWED, key: hash(p.subject), value: p.subject, hold: true });
+      if (changes.length) journal.set(...changes);
+      return true;
+    });
+    for (const fn of after) {
+      try {
+        fn();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return deleted;
+  }
+
   return {
     service,
-    remove(id: string) {
-      const after: (() => void)[] = [];
-      const deleted = db.tx(() => {
-        if (!row(id)) return false;
-        for (const hook of hooks) {
-          const out = hook(id);
-          if (out instanceof Promise) throw new Error('Delete hooks must be synchronous');
-          if (typeof out === 'function') after.push(out);
-        }
-        db.run('DELETE FROM players WHERE id = ?', id);
-        return true;
-      });
-      for (const fn of after) {
-        try {
-          fn();
-        } catch (e) {
-          console.error(e);
-        }
-      }
-      return deleted;
+    remove,
+    /** Deletes again every deleted player that a restored backup brought back. */
+    replay() {
+      let n = 0;
+      for (const id of journal.keys(DELETED)) if (remove(id)) n++;
+      if (n) console.log(`Removed ${n} deleted accounts that a restore brought back`);
+    },
+    /** True while the issuer still holds an identity whose account was deleted. */
+    owes: (subject: string) => journal.get(OWED, hash(subject)) !== null && !bySubject(subject),
+    settled(subject: string) {
+      journal.set({ kind: OWED, key: hash(subject), value: null });
     },
     row,
     bootstrap,
@@ -215,10 +243,7 @@ export function createPlayers(db: Store, moderatorEmail?: string) {
       return db.tx(() => {
         const now = Date.now();
         const email = who.email.trim().toLowerCase();
-        let id = db.get<{ id: string }>(
-          'SELECT id FROM players WHERE subject = ?',
-          who.subject,
-        )?.id;
+        let id = bySubject(who.subject);
         if (id) db.run('UPDATE players SET email = ? WHERE id = ?', email, id);
         else {
           id = token(9);

@@ -1,4 +1,5 @@
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { rmSync, writeFileSync } from 'node:fs';
+import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { GameSummary } from 'zolvery/platform';
 import type { Catalog, FrameFile } from '../core/catalog';
@@ -6,25 +7,78 @@ import { fileBody } from '../core/http';
 import type { Blobs } from '../core/store';
 import { creditOf, type GameRow, iconUrl, type MakerDb } from './db';
 
-/** Recent preview frames, kept on disk and dropped oldest first. */
-export async function openPreviews(dir: string, max: number) {
+/** The game and maker a preview was built for. */
+interface Claim {
+  game: string;
+  owner: string;
+}
+
+/**
+ * Recent preview frames, kept on disk and dropped oldest first, `keepMs` after
+ * they were last built, or once no game claims them.
+ */
+export async function openPreviews(dir: string, max: number, keepMs = Infinity) {
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
-  const kept = new Map<string, Record<string, string>>();
+  const kept = new Map<
+    string,
+    { headers: Record<string, string>; until: number; claims: Map<string, Claim> }
+  >();
   const path = (h: string) => join(dir, `${h}.html`);
+  let timer: NodeJS.Timeout | undefined;
+  const remove = (h: string) => {
+    kept.delete(h);
+    try {
+      rmSync(path(h), { force: true });
+    } catch (e) {
+      // The next start clears the folder.
+      console.error(e);
+    }
+  };
+  // Entries are in order of expiry, since each put moves its entry last.
+  const expire = () => {
+    clearTimeout(timer);
+    const now = Date.now();
+    for (const [h, p] of kept) {
+      if (p.until > now) {
+        if (p.until < Infinity) timer = setTimeout(expire, p.until - now).unref();
+        return;
+      }
+      remove(h);
+    }
+  };
   return {
-    async put(hash: string, html: string, headers: Record<string, string>) {
-      if (!kept.has(hash)) await writeFile(path(hash), html);
+    put(hash: string, html: string, headers: Record<string, string>, claim?: Claim) {
+      const claims = kept.get(hash)?.claims ?? new Map<string, Claim>();
+      if (!kept.has(hash)) writeFileSync(path(hash), html);
+      if (claim) {
+        claims.set(claim.game, claim);
+        if (claims.size > max) claims.delete(claims.keys().next().value!);
+      }
       kept.delete(hash);
-      kept.set(hash, { ...headers, 'cache-control': 'private, max-age=3600' });
+      kept.set(hash, {
+        headers: { ...headers, 'cache-control': 'private, max-age=3600' },
+        until: Date.now() + keepMs,
+        claims,
+      });
       for (const old of kept.keys()) {
         if (kept.size <= max) break;
-        kept.delete(old);
-        await rm(path(old), { force: true });
+        remove(old);
+      }
+      expire();
+    },
+    /** Withdraws matching claims and removes frames left with none. */
+    drop(match: (c: Claim) => boolean) {
+      for (const [h, { claims }] of kept) {
+        let hit = false;
+        for (const c of claims.values()) if (match(c)) hit = claims.delete(c.game);
+        if (hit && !claims.size) remove(h);
       }
     },
+    close: () => clearTimeout(timer),
     async get(hash: string): Promise<FrameFile | null> {
-      const headers = kept.get(hash);
+      if ((kept.get(hash)?.until ?? Infinity) <= Date.now()) expire();
+      const headers = kept.get(hash)?.headers;
       const html = headers && (await fileBody(path(hash), false));
       return headers && html ? { html, headers } : null;
     },

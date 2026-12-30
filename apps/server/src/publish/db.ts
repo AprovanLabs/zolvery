@@ -159,20 +159,20 @@ export function makerDb(db: Store) {
       db.get<VersionRow>('SELECT * FROM maker_versions WHERE game = ? AND number = ?', game, n),
     byVersion: (v: string) =>
       db.get<VersionRow>('SELECT * FROM maker_versions WHERE version = ?', v),
-    /** Every blob the versions matching `where` use. */
-    blobs: (where: 'g.id' | 'g.owner', key: string) =>
-      db
-        .all<VersionRow>(
-          `SELECT v.source, v.rules, v.frame, v.icon FROM maker_versions v
-           JOIN maker_games g ON g.id = v.game WHERE ${where} = ?`,
-          key,
-        )
-        .flatMap((v) => [v.source, v.rules, v.frame, ...(v.icon ? [v.icon] : [])]),
     retired: (slug: string) => !!db.get('SELECT 1 FROM maker_retired WHERE slug = ?', slug),
-    uses: (blob: string) =>
-      !!db.get(
-        'SELECT 1 FROM maker_versions WHERE ?1 IN (source, rules, frame, icon) LIMIT 1',
-        blob,
+    /** Those of `blobs` that any version uses. Every other blob is removed. */
+    used: (blobs: string[]) =>
+      new Set(
+        db
+          .all<{ b: string }>(
+            `WITH asked AS (SELECT value FROM json_each(?))
+             SELECT source AS b FROM maker_versions WHERE source IN asked
+             UNION SELECT rules FROM maker_versions WHERE rules IN asked
+             UNION SELECT frame FROM maker_versions WHERE frame IN asked
+             UNION SELECT icon FROM maker_versions WHERE icon IN asked`,
+            JSON.stringify(blobs),
+          )
+          .map((r) => r.b),
       ),
     versions: (game: string) =>
       db.all<VersionRow>(

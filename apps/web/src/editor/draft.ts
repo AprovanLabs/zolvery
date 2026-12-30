@@ -37,7 +37,8 @@ export class DraftStore {
   private saving: Promise<void> | null = null;
   private dirty = false;
   private builds = 0;
-  private building = false;
+  private building: Promise<void> | null = null;
+  private builtAt = 0;
   private again = false;
   private closed = false;
   readonly path: string;
@@ -183,12 +184,22 @@ export class DraftStore {
     void this.rebuild();
   }
 
+  /** Has the server build the preview again when its frame may be about to expire. */
+  renew = async () => {
+    const keep = this.state.build?.keepMs;
+    if (keep && Date.now() - this.builtAt > keep / 2) await (this.building ?? this.rebuild());
+  };
+
   async rebuild(): Promise<void> {
     if (this.building) {
       this.again = true;
       return;
     }
-    this.building = true;
+    this.building = this.run();
+    await this.building;
+  }
+
+  private async run(): Promise<void> {
     this.set({ building: true });
     try {
       let r: PreviewResult;
@@ -207,16 +218,17 @@ export class DraftStore {
       }
       if (!this.again) {
         if (r.ok) {
+          this.builtAt = Date.now();
           const old = this.state.build;
           const same = old && old.frame === r.frame && old.rules === r.rules;
           this.set({ build: same ? old : { ...r, id: ++this.builds }, problems: [] });
         } else this.set({ problems: r.problems });
       }
     } finally {
-      this.building = false;
+      this.building = null;
       if (this.again && !this.closed) {
         this.again = false;
-        void this.rebuild();
+        await this.rebuild();
       } else {
         this.again = false;
         this.set({ building: false });
@@ -233,7 +245,10 @@ export class DraftStore {
     if (realtime && !this.state.draft.local) {
       while (this.building) await new Promise((ok) => setTimeout(ok, 100));
       const { build, problems } = this.state;
-      if (build && !problems.length) await sendTrace(build);
+      if (build && !problems.length) {
+        await this.renew();
+        await sendTrace(build);
+      }
     }
     return seq;
   }

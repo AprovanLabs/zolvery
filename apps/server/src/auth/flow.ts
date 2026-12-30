@@ -39,6 +39,8 @@ export interface Flow {
   next: string;
   /** The player deleting their account, when that is the purpose. */
   remove?: string;
+  /** Finishes removing an identity whose account is already deleted. */
+  finish?: true;
 }
 
 export const FLOW_MS = 15 * 60_000;

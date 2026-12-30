@@ -20,6 +20,12 @@ The pool sends email through Cognito's built-in sender, which allows 50 emails a
 
 Set `ZOLVERY_MODERATOR` to your email. While no moderator exists, the account with that verified email becomes a moderator and maker. Moderators invite makers at `/account/makers`.
 
+## Deletion
+
+Deleting an account takes a fresh sign-in. The server removes the account and then the Cognito user, with the token from that sign-in.
+
+`deletions.jsonl` in `DATA_DIR` holds one JSON object per line. Entries of kind `account` are the ids of accounts deleted in the last 40 days, which the server deletes again after a restore. Entries of kind `identity` with a `value` of `<pool>:<sub>` are Cognito users still to be removed. Their owners finish that at `/api/auth/finish`, where their next sign-in also leads. An operator with AWS access can remove one with `aws cognito-idp admin-delete-user --user-pool-id <pool> --username <sub>`.
+
 ## Development
 
 `pnpm dev` uses a fake issuer where any name signs in. Run `ZOLVERY_MODERATOR=dev@example.test pnpm dev` to try moderation. The server refuses `ZOLVERY_DEV=1` in production, on a non-loopback `ORIGIN` or `HOST`, alongside `COGNITO_*` settings, or with a database that holds real accounts.
@@ -44,6 +50,7 @@ export default defineFeature({
 - `people.names(ids)` returns display names. `people.get(id)` returns current roles, which long-lived connections should recheck.
 - While a moderator hides a player, `people.get(id)` has `hidden: true` and `people.names` leaves them out. `people.onHide(fn)` hears both changes. See [moderation](../moderation/README.md).
 - Deleting an account calls `forget(id)` on every registered ranking.
+- Hooks also run at startup, to delete again accounts that a restored backup brought back. A hook that fails then stops the server from starting.
 - Hooks are synchronous and run in the deleting transaction. Return a function for work after commit. A foreign key to `players(id)` with `ON DELETE CASCADE` also works.
 - In tests, include `auth` and call `signIn(server, 'ada', { maker: true })` from `auth/testing.ts`.
 - On the web, link to `signInPath(next)` and `profilePath(id)` from `zolvery/platform`, and fill the `profile.section`, `profile.actions`, `account.links`, `account.section`, and `signin.footer` slots.

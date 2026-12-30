@@ -13,12 +13,13 @@ const ERRORS: Record<string, string> = {
   unverified: 'Verify your email address, then sign in again.',
   busy: 'Lots of people are signing in. Try again in a moment.',
   failed: "We couldn't sign you in. Try again.",
+  settled: 'That email has no unfinished deletion. Nothing was removed.',
 };
 
 const DONE: Record<string, string> = {
   deleted: 'Your profile and results are gone.',
   partial:
-    "Your profile and results are gone, but we couldn't remove your email from our sign-in service. Sign in and delete again to finish.",
+    'Your profile and results are gone, but our sign-in service still has your email. Sign in once more with the same email to remove it.',
 };
 
 const pick = (map: Record<string, string>, key: string | null) =>
@@ -30,6 +31,26 @@ export function SignIn() {
   const error = pick(ERRORS, query('error'));
   const done = pick(DONE, query('done'));
 
+  if (done && query('done') === 'partial')
+    return (
+      <Shell>
+        <Notice
+          title="One step left"
+          action={
+            <div className="actions">
+              <a className="btn btn-primary" href="/api/auth/finish">
+                Remove my email
+              </a>
+              <ButtonLink to="/" kind="secondary">
+                Later
+              </ButtonLink>
+            </div>
+          }
+        >
+          {done}
+        </Notice>
+      </Shell>
+    );
   if (done)
     return (
       <Shell>

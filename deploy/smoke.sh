@@ -67,6 +67,7 @@ if docker compose run --rm -T zolvery zolvery-backup restore --yes <"$dir/saved.
 fi
 
 client remove "$game" "$slug"
+inside node --input-type=module - forget <"$dir/smoke.mjs"
 ./backup.sh restore "$dir/saved.tar.gz"
 ./backup.sh restore "$dir/saved.tar.gz" --yes
 client restored "$game" "$slug" "$match" "$version"

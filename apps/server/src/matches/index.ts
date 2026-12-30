@@ -56,14 +56,7 @@ export default defineFeature({
     const moves = limiter(300, 60_000);
 
     matches.sweep();
-    const timer = setInterval(() => {
-      try {
-        matches.sweep();
-      } catch (e) {
-        console.error(e);
-      }
-    }, 3600_000).unref();
-    app.onClose(() => clearInterval(timer));
+    app.every(3600_000, () => matches.sweep());
 
     const view = async (r: MatchRecord, game: GameDetail, player: string): Promise<LiveMatch> => ({
       ...(await matches.view(r, player)),

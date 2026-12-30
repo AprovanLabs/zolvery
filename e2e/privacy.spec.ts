@@ -7,7 +7,7 @@ test('links to the privacy page @phone', async ({ page }) => {
   await page.getByRole('link', { name: 'Privacy' }).click();
   await expect(page).toHaveURL('/privacy');
   await expect(heading).toBeVisible();
-  await expect(page.getByRole('link', { name: 'privacy@example.test' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'privacy@example.test' }).last()).toHaveAttribute(
     'href',
     'mailto:privacy@example.test',
   );
@@ -39,4 +39,16 @@ test('explains account deletion before sign-in @phone', async ({ page }) => {
   expect(await fits(page)).toBe(true);
   await page.getByRole('link', { name: 'Privacy', exact: true }).click();
   await expect(page).toHaveURL('/privacy');
+});
+
+test('offers to finish removing an email @phone', async ({ page }) => {
+  await page.goto('/signin?done=partial');
+  await expect(page.getByRole('heading', { name: 'One step left' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Later' })).toHaveAttribute('href', '/');
+  expect(await fits(page)).toBe(true);
+  // Development accounts never leave an email behind.
+  await page.getByRole('link', { name: 'Remove my email' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('That email has no unfinished deletion.')).toBeVisible();
+  expect(await fits(page)).toBe(true);
 });

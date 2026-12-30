@@ -151,14 +151,7 @@ export default defineFeature({
       );
     };
     sweep();
-    const timer = setInterval(() => {
-      try {
-        sweep();
-      } catch (e) {
-        console.error(e);
-      }
-    }, 3600_000).unref();
-    app.onClose(() => clearInterval(timer));
+    app.every(3600_000, () => sweep());
 
     const person = (id: string | null): Person | null => {
       const p = id && players.get(id);

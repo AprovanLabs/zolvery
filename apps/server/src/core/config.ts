@@ -12,6 +12,8 @@ export const BUDGET = {
   sqliteCacheKb: 8 * 1024,
   /** Shared copies of immutable files being served. */
   fileCacheBytes: 8 * 1024 * 1024,
+  /** How long the journal remembers a deletion. Longer than backups are kept. */
+  journalKeepMs: 40 * 86_400_000,
   /** A response whose reader takes nothing for this long is dropped. */
   stallMs: 30_000,
   /** What one client address may use. Several people can share an address. */
@@ -33,6 +35,11 @@ export const BUDGET = {
     /** Of those, how many one client address may hold. */
     exchangesPerClient: 4,
     exchangeMs: 8_000,
+    /** Tries at removing an identity at the provider, and the pause before the second. */
+    removeTries: 3,
+    removePauseMs: 400,
+    /** No further try starts after this long. */
+    removeMs: 6_000,
     /** Largest answer read from the identity provider. */
     responseBytes: 64 * 1024,
     sessionsPerPlayer: 10,
@@ -64,6 +71,8 @@ export const BUDGET = {
     checkMs: 20_000,
     /** Preview frames kept on disk. */
     previews: 24,
+    /** How long a preview frame stays after it was built. */
+    previewMs: 3600_000,
     /** Largest built frame. */
     frameBytes: 1536 * 1024,
   },
