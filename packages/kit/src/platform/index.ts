@@ -11,6 +11,7 @@ export * from './boards';
 export * from './can';
 export * from './discovery';
 export * from './editor';
+export * from './feedback';
 export * from './generate';
 export * from './guests';
 export * from './matches';

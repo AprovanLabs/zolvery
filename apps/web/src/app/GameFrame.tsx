@@ -1,5 +1,6 @@
 import { type Frame, type FrameCache, manifestFor, mountFrame } from '@aprovan/patchwork/host';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { captureBridge } from 'zolvery/capture/bridge';
 import {
   BRIDGE_NAMESPACE,
   bridgeFor,
@@ -12,6 +13,7 @@ import {
   withPreferences,
 } from 'zolvery/runtime';
 import { useSession } from './api';
+import { picturable } from './capture';
 import { cacheFailure, FRAME_LOST, frameCache } from './frames';
 import { recall, remember } from './memory';
 
@@ -60,7 +62,9 @@ export function GameFrame({
     // Online play loads frames directly, which takes keyboard focus in every browser.
     const cache = away.current && !debug && !src.includes('?') ? frameCache(frameOrigin) : null;
     let frame: Frame;
+    let forget = () => {};
     const mount = (from: FrameCache | null) => {
+      const shots = captureBridge(bridge, (text) => made.reveal(text));
       const made: Frame = mountFrame({
         target: target.current!,
         src,
@@ -72,7 +76,7 @@ export function GameFrame({
           debug ? [BRIDGE_NAMESPACE, DEBUG_NAMESPACE] : [BRIDGE_NAMESPACE],
         ),
         inputs: inputs(),
-        call: debug ? debugBridge(bridge, (lines) => live && log.current?.(lines)) : bridge,
+        call: debug ? debugBridge(bridge, (lines) => live && log.current?.(lines)) : shots.call,
         onResize: (h) => {
           made.iframe.style.height = `${h}px`;
         },
@@ -84,6 +88,13 @@ export function GameFrame({
         () => {
           if (!live) return;
           setReady(true);
+          if (!debug) {
+            const off = picturable(made.iframe, (scale, back) => shots.capture(scale, back, 8000));
+            forget = () => {
+              off();
+              shots.close();
+            };
+          }
           // Keys reach the game without a first click. Embeds and controls in use keep focus.
           const held = document.activeElement?.closest(
             'input, select, textarea, [contenteditable], dialog, [role="dialog"]',
@@ -106,6 +117,7 @@ export function GameFrame({
     return () => {
       live = false;
       off();
+      forget();
       frame.unmount();
     };
   }, [src, title, host, frameOrigin, debug]);

@@ -159,6 +159,7 @@ function useTable(
     back: source?.linked?.(game),
     online,
     frame: opened?.frame ?? game.frame,
+    version: opened?.version ?? game.version,
     failed,
     closed,
     none: !open.length,
@@ -281,6 +282,8 @@ function Table({
       game={game}
       back={t.entry && !t.choosing && !copy ? (t.back ?? home) : BACK}
       setup={t.choosing}
+      version={t.version}
+      offline={offline}
       scores={boards && !offline}
       primary={
         t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />

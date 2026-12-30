@@ -245,6 +245,7 @@ function source(daily: boolean): HostSource {
         return {
           host: liveHost(m, onError, undefined, true),
           frame: m.frame,
+          version: m.version,
           again: !m.daily || (m.today ? m.today.used < m.today.attempts : false),
         };
       } catch (e) {

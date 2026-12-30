@@ -17,17 +17,24 @@ export type BridgeCall = (
 export const encodeMove = ([name, args]: Move): Record<string, unknown> =>
   args === undefined ? { name } : { name, args: args as Json };
 
-/** Sends a tape in parts small enough for a frame. */
-export async function sendTape(call: (args: object) => Promise<unknown>, tape: Tape) {
-  const text = JSON.stringify(tape);
+/** Sends text in parts small enough for a frame, until the host refuses one. */
+export async function sendParts(
+  call: (args: { at: number; part: string; last: boolean }) => Promise<unknown>,
+  text: string,
+  size: number = REPLAY.partChars,
+) {
   let out: unknown;
-  for (let at = 0; at < text.length; at += REPLAY.partChars) {
-    const part = text.slice(at, at + REPLAY.partChars);
-    out = await call({ at, part, last: at + REPLAY.partChars >= text.length });
+  for (let at = 0; at < text.length; at += size) {
+    const part = text.slice(at, at + size);
+    out = await call({ at, part, last: at + size >= text.length });
     if ((out as Outcome)?.ok !== true) break;
   }
   return out as Outcome;
 }
+
+/** Sends a tape in parts small enough for a frame. */
+export const sendTape = (call: (args: object) => Promise<unknown>, tape: Tape) =>
+  sendParts(call, JSON.stringify(tape));
 
 function runFor(host: MatchHost) {
   let text = '';

@@ -68,6 +68,11 @@ export interface Slots {
   'game.actions': GameSlot;
   /** A `Strip` above everything on a game's pages: setup, matches, and tables. */
   'game.notice': { game: GameDetail };
+  /**
+   * A `BarButton` that stays in the top bar of every game page, tables included,
+   * while online. `version` is the one on screen.
+   */
+  'game.bar': { game: GameDetail; version: string };
   /** Takes the place of Share for a private game. `table` is set at an online table. */
   'game.share': { game: GameDetail; table?: string; primary?: boolean };
   /** A `Strip` above the game, such as the day's status. */

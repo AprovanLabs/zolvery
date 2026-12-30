@@ -68,6 +68,8 @@ type View = 'details' | 'rules' | null;
 /** Wraps a game in the standard page. Reuse it for tables. */
 export function GameLayout({
   game,
+  version = game.version,
+  offline,
   back = BACK,
   setup,
   primary,
@@ -76,6 +78,10 @@ export function GameLayout({
   children,
 }: {
   game: GameDetail;
+  /** The version of the match on screen. */
+  version?: string;
+  /** True while the page runs from this device alone. */
+  offline?: boolean;
   back?: { to: string; label: string };
   /** True on the setup screen, which names the game itself. */
   setup?: boolean;
@@ -125,6 +131,7 @@ export function GameLayout({
       back={back}
       actions={
         <>
+          <Slot name="game.bar" props={{ game, version }} off={offline} />
           {primary}
           {wide && tools}
           <BarButton
