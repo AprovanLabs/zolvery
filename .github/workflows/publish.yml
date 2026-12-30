@@ -1,8 +1,6 @@
 name: Publish Packages to NPM
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 env:
