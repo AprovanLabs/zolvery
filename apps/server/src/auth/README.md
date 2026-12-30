@@ -2,17 +2,21 @@
 
 ## Set up sign-in
 
+The setup script needs Node 24.2 or later and AWS CLI v2 with credentials that can manage Cognito user pools. It exits with an error on an older Node or AWS CLI, and when it can't read from AWS, including on a dry run.
+
 ```sh
 node apps/server/src/auth/provision.ts --origin https://zolvery.com        # dry run
 node apps/server/src/auth/provision.ts --origin https://zolvery.com --yes  # apply
 ```
 
-The script uses the AWS CLI (`--region`, default `us-east-2`, and `--profile`). It creates the `zolvery-players` pool, its managed login domain, and one app client, `zolvery-web`. Rerunning it changes nothing, and rerunning with another `--origin` adds that address. Copy the printed `COGNITO_*` settings to the server and set `ORIGIN` to the same address. Without them, sign-in is off and everyone plays as a guest.
+`--region` defaults to `us-east-2`, and `--profile` picks an AWS CLI profile. It creates the `zolvery-players` pool, its managed login domain, and one app client, `zolvery-web`. Rerunning it changes nothing, and rerunning with another `--origin` adds that address. Copy the printed `COGNITO_*` settings to the server and set `ORIGIN` to the same address. Without them, sign-in is off and everyone plays as a guest.
 
 For `https://zolvery.com`, the client allows exactly these addresses:
 
 - Callback: `https://zolvery.com/api/auth/callback`
 - Sign-out: `https://zolvery.com/`, with the trailing slash
+
+The pool sends email through Cognito's built-in sender, which allows 50 emails a day across every pool in the AWS account. Before opening sign-up widely to the public, extend `provision.ts` to send through Amazon SES.
 
 Set `ZOLVERY_MODERATOR` to your email. While no moderator exists, the account with that verified email becomes a moderator and maker. Moderators invite makers at `/account/makers`.
 

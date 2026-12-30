@@ -1,17 +1,39 @@
 # Hosting Zolvery
 
-Zolvery is served at `https://zolvery.com`. It runs as one container on a shared Docker host, behind a reverse proxy that terminates TLS. The container serves the site, the API, game frames, and WebSockets on port 3700, and keeps all its data in one volume. The host's owner handles DNS, certificates, the proxy, and rollouts.
+Zolvery is served at `https://zolvery.com`. It runs as one container on a shared Docker host, behind a reverse proxy that terminates TLS. The container serves the site, the API, game frames, and WebSockets on port 3700, and keeps all its data in one volume.
 
-| File                  | Purpose                                            |
-| --------------------- | -------------------------------------------------- |
-| `Dockerfile`          | The image. Build context is the repository root.   |
-| `compose.yml`         | The service, its limits, health check, and volume. |
-| `zolvery.env.example` | Settings for the server.                           |
-| `zolvery.caddy`       | An example Caddy site.                             |
-| `backup.sh`           | Backup and restore for a Compose deployment.       |
-| `smoke.sh`            | Builds the image and tests it under its limits.    |
+## Production
 
-## Run it
+Aprovan hosts production and handles DNS, certificates, the proxy, rollouts, and backups. Its setup is in [`infra/aws/box/zolvery`](https://github.com/AprovanLabs/aprovan/tree/main/infra/aws/box/zolvery) in AprovanLabs/aprovan, added by [aprovan#292](https://github.com/AprovanLabs/aprovan/pull/292). This repository supplies the image, `compose.yml`, and the `zolvery-backup` command.
+
+- **Rollouts.** Aprovan runs every rollout. Ask Aprovan for each one and name the commit.
+- **Traffic.** The host passes TLS through to a Caddy instance of Zolvery's own, which follows `zolvery.caddy`, hides `/health`, and sets `X-Forwarded-For`. `www.zolvery.com` redirects to `https://zolvery.com`. Keep `TRUSTED_PROXIES` at `private`. Outbound HTTPS is open.
+- **Backups.** Aprovan takes a backup with `zolvery-backup` every day and before each rollout, and keeps it in S3 for 30 days. `deploy/backup.sh` is unused in production. The privacy page tells players that deleted data can stay in backups for up to 30 days.
+
+### Changes that need Aprovan's agreement
+
+Get Aprovan's agreement before changing any of these:
+
+- `deploy/compose.yml`. Aprovan deploys with this file and refuses one that raises the limits, publishes a port, or leaves its network.
+- The `zolvery-backup` interface. `create` writes the archive to stdout, and `restore` reads it from stdin, verifying only until `--yes` is given.
+- `deploy/zolvery.caddy`. Aprovan's Caddy configuration follows it and has to be updated to match.
+- `FRAME_ORIGIN`. It stays empty in production, and Aprovan's deploy refuses it until that hostname has a route.
+
+## Files
+
+| File                  | Purpose                                                                        |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `Dockerfile`          | The image. Build context is the repository root.                               |
+| `compose.yml`         | The service, its limits, health check, and volume.                             |
+| `zolvery.env.example` | Settings for the server.                                                       |
+| `zolvery.caddy`       | An example Caddy site.                                                         |
+| `backup.sh`           | Backup and restore for a Compose deployment of your own. Unused in production. |
+| `backup-cli.ts`       | The `zolvery-backup` command in the image.                                     |
+| `smoke.sh`            | Builds the image and tests it under its limits.                                |
+
+## Run it yourself
+
+These steps are for a host of your own. Aprovan's tooling does them in production.
 
 Build the image away from a small host, for the host's architecture. The image carries an esbuild binary for that architecture.
 
@@ -57,13 +79,15 @@ Every variable in this file reaches the server.
 | `PRIVACY_CONTACT`     | unset                         | Email address or https link shown on `/privacy` for private questions. When unset, the page points only to GitHub issues.                                                                    |
 | `ANDROID_CERT_SHA256` | unset                         | Comma-separated SHA-256 certificate fingerprints published at `/.well-known/assetlinks.json`. See [Android](../apps/android/README.md).                                                      |
 | `SEED_SECRET`         | generated                     | Secret behind daily seeds. When unset, one is generated and stored in the database, so backups carry it. Changing it changes daily puzzles.                                                  |
-| `FRAME_ORIGIN`        | unset                         | Separate origin for game frames. Leave it unset to keep offline play.                                                                                                                        |
-| `TRUSTED_PROXIES`     | `private` in the image        | Addresses or CIDR ranges of proxies whose `X-Forwarded-For` is believed. `private` means loopback and private ranges. Empty trusts none.                                                     |
+| `FRAME_ORIGIN`        | unset                         | Separate origin for game frames. Leave it unset to keep offline play. Refused in production.                                                                                                 |
+| `TRUSTED_PROXIES`     | `private` in the image        | Addresses or CIDR ranges of proxies whose `X-Forwarded-For` is believed. `private` means loopback and private ranges, and is what production uses. Empty trusts none.                        |
 | `OPENROUTER_API_KEY`  | unset                         | OpenRouter key that turns on [AI help](../apps/server/src/assist/README.md) in the editor. Unset leaves it off.                                                                              |
 | `ZOLVERY_AI_MODEL`    | `anthropic/claude-sonnet-5.6` | OpenRouter model for AI help.                                                                                                                                                                |
 | `ZOLVERY_AI_PRICE`    | known for a few models        | Highest price paid, as `input,output` in dollars per million tokens, such as `2,10`. Required for models other than `anthropic/claude-sonnet-5.6`, `-5.5`, and `anthropic/claude-haiku-5.5`. |
 
-Set all three `COGNITO_*` values or none. Without them everyone plays as a guest. `node apps/server/src/auth/provision.ts --origin https://zolvery.com` creates a pool used only by Zolvery and prints the values. Its client allows the callback `https://zolvery.com/api/auth/callback` and the sign-out address `https://zolvery.com/`. See [accounts](../apps/server/src/auth/README.md). The server needs no AWS credentials.
+Set all three `COGNITO_*` values or none. Without them everyone plays as a guest. `node apps/server/src/auth/provision.ts --origin https://zolvery.com` creates a pool used only by Zolvery and prints the values. It needs Node 24.2 or later and AWS CLI v2, and fails if it can't read from AWS. Its client allows the callback `https://zolvery.com/api/auth/callback` and the sign-out address `https://zolvery.com/`. See [accounts](../apps/server/src/auth/README.md). The server needs no AWS credentials.
+
+Cognito's built-in email sender allows 50 emails a day, shared by every pool in the AWS account. Before wide public sign-up, extend `provision.ts` to send through Amazon SES.
 
 AI help spends at most $2 a day across all makers and half of that per maker, tracked in the database. Give the key its own credit limit at OpenRouter as a second safeguard, since restoring a backup forgets later spending. If OpenRouter raises a model's price above `ZOLVERY_AI_PRICE`, calls fail until that setting is raised.
 
@@ -125,6 +149,16 @@ The container runs as user 1000 with a read-only root filesystem, no capabilitie
 
 The volume `zolvery_data` holds `zolvery.db` and the folders of stored files, including `published/`. Run one server per volume. A second one refuses to start.
 
+Production backups come from `zolvery-backup`, which Aprovan runs in a separate container on the same volume:
+
+```sh
+docker run --rm -v zolvery_data:/data "$ZOLVERY_IMAGE" zolvery-backup create > data.tar.gz
+docker run --rm -i -v zolvery_data:/data "$ZOLVERY_IMAGE" zolvery-backup restore < data.tar.gz         # verifies only
+docker run --rm -i -v zolvery_data:/data "$ZOLVERY_IMAGE" zolvery-backup restore --yes < data.tar.gz   # stop the server first
+```
+
+On a host of your own, `backup.sh` wraps that command:
+
 ```sh
 ./backup.sh create                     # backups/zolvery-<time>.tar.gz, server keeps running
 ./backup.sh restore <file>             # verifies the archive and changes nothing
@@ -133,18 +167,13 @@ The volume `zolvery_data` holds `zolvery.db` and the folders of stored files, in
 
 A backup is a gzipped tar of a consistent SQLite snapshot, every stored file, and a manifest of checksums. While it runs, the server postpones deleting stored files, so each file the snapshot refers to is included. A backup needs temporary disk space about the size of the database, and a restore about the size of all the data. Archives hold email addresses and private game content. Copy them off the host and protect them. Settings in `zolvery.env` aren't included.
 
-Schedule `backup.sh create` from cron or a systemd timer, and take one before each rollout.
-
-Other tooling can call the command in the image directly, in a separate container on the same volume:
-
-```sh
-docker run --rm -v zolvery_data:/data "$ZOLVERY_IMAGE" zolvery-backup create > data.tar.gz
-docker run --rm -i -v zolvery_data:/data "$ZOLVERY_IMAGE" zolvery-backup restore --yes < data.tar.gz
-```
+On your own host, schedule `backup.sh create` from cron or a systemd timer, and take one before each rollout.
 
 Outside Docker, `pnpm backup create <file>` and `pnpm backup restore <file> --yes` work on `DATA_DIR`.
 
 ## Rollouts and rollback
+
+Aprovan runs every production rollout, so ask for each one. Merging to `main` deploys nothing. A rollout takes a backup, replaces the server, and waits for `/health`. If the new release fails, it restores that backup and the previous release.
 
 Stop the old container before starting the new one. `docker compose up -d --wait` does that. Migrations run at startup and only go forward. An older image refuses a database that a newer one has migrated, so roll back by restoring the backup taken before the rollout.
 
