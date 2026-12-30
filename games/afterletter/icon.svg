@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Afterletter</title>
+  <rect x="20" y="116" width="112" height="116" rx="20"/>
+  <path d="M94 158c-8-10-18-12-26-10-14 4-20 16-20 26s6 22 20 26c8 2 18 0 26-10" fill="none" stroke-width="13"/>
+  <rect x="124" y="24" width="112" height="116" rx="20" fill="#ffd84d"/>
+  <path d="M162 54v56h14c40 0 40-56 0-56z" fill="none" stroke-width="13"/>
+  <path d="M156 196h34v-30" fill="none"/>
+  <path d="M172 182l18-18 18 18" fill="none"/>
+</svg>
