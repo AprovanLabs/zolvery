@@ -1,0 +1,68 @@
+.darts-number {
+  fill: #fff;
+  font: 800 25px / 1 var(--z-display);
+}
+.darts-turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+.darts-slot {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 64px;
+  height: 34px;
+  border: var(--z-line-thin) dashed var(--z-faint);
+  border-radius: var(--z-radius);
+  font: 700 15px / 1 var(--z-body);
+}
+.darts-slot[data-filled] {
+  border-style: solid;
+  border-color: var(--z-ink);
+  background: var(--z-tint);
+}
+.darts-sum {
+  min-width: 64px;
+  text-align: center;
+  font: 800 22px / 1 var(--z-display);
+}
+.darts-sum[data-bust] {
+  color: var(--z-red);
+}
+
+.darts-target {
+  width: 100%;
+  max-width: min(100%, calc(520px * var(--z-grow, 1)));
+  margin-inline: auto;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.darts-target-face {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.darts-target-face[data-live] {
+  touch-action: none;
+  cursor: crosshair;
+}
+.darts-target-face:focus {
+  outline: none;
+}
+.darts-target-face:focus-visible {
+  outline: 3px solid var(--z-deep);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.z-board:has(.darts-target) {
+  gap: 10px;
+}
+.z-board:has(.darts-target) .z-status {
+  min-height: 44px;
+}
