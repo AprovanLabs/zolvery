@@ -8,6 +8,34 @@ export * from './hex';
 export * from './jumps';
 export * from './lines';
 export * from './mahjong';
+export {
+  type Arena,
+  type ArenaOptions,
+  arena,
+  type Contact,
+  checkShot,
+  type Hole,
+  type Impact,
+  inPolygon,
+  outlineWalls,
+  type Point,
+  type Post,
+  type Replays,
+  type Roll,
+  type RollSetup,
+  type RollTrack,
+  remember,
+  replays,
+  type Shot,
+  type ShotPlay,
+  type Spots,
+  type Sunk,
+  sway,
+  toShot,
+  type Wall,
+  wobble,
+  type Zone,
+} from './physics';
 export * from './puzzle';
 export * from './roles';
 export * from './search';

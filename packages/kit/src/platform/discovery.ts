@@ -8,6 +8,7 @@ export const CATEGORIES = {
   board: 'Board',
   dice: 'Dice',
   party: 'Party',
+  sports: 'Sports',
 } as const;
 export type Category = keyof typeof CATEGORIES;
 

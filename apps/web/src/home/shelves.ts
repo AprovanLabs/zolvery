@@ -219,6 +219,7 @@ const ALSO: Record<Category, string> = {
   board: 'boards',
   dice: 'die',
   party: 'group social',
+  sports: 'sport skill physics',
 };
 
 function about(g: GameSummary) {

@@ -5,6 +5,7 @@ import { type Box, cx, seatColor, vars } from './base';
 import { bump, cheer, pending, still, useChange } from './motion';
 import type { Accent } from './pieces';
 
+export { type Ball, BallIcon, ShotTable, type ShotTableProps } from './aim';
 export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from './autoplay';
 export { Button, Die, seatColor } from './base';
 export { useBoardMotion } from './board';
@@ -20,6 +21,16 @@ export * from './mahjong';
 export * from './pieces';
 export * from './piles';
 export * from './puzzle';
+export {
+  type Clip,
+  type Replay,
+  type ReplayOptions,
+  type ShotOptions,
+  type ShotPlayback,
+  spotsAt,
+  useReplay,
+  useShots,
+} from './replay';
 export * from './sheet';
 export * from './table';
 export { type Chain, Tower, type TowerLayer, useChain } from './tower';

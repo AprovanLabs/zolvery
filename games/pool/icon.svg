@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Pool</title>
+  <circle cx="150" cy="106" r="78" fill="#2f9e5b"/>
+  <circle cx="150" cy="106" r="38"/>
+  <circle cx="150" cy="94" r="9" fill="#111" stroke-width="8"/>
+  <circle cx="150" cy="118" r="11" fill="#111" stroke-width="8"/>
+  <path d="M28 228l62-62" fill="none" stroke-width="22"/>
+</svg>
