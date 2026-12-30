@@ -1,4 +1,5 @@
 import { expect, type FrameLocator, type Page, test } from '@playwright/test';
+import { seatTwo } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -131,4 +132,26 @@ test('finishes a game of Backgammon', async ({ page }) => {
   await expect(page.getByText(/Player [12] won/)).toBeVisible();
   await expect(game.getByRole('button', { name: /tray, 15 borne off/ })).toHaveCount(1);
   expect(errors).toEqual([]);
+});
+
+test('plays Backgammon at an online table', async ({ page, browser, baseURL }) => {
+  test.setTimeout(60_000);
+  const { ada, bo, host, away, close } = await seatTwo(page, browser, baseURL!, 'backgammon');
+  await expect(host.getByRole('status')).toContainText(/win the opening roll|is playing/);
+  const hostFirst = (await can(host).count()) > 0;
+  const sides = [
+    { game: host, name: ada },
+    { game: away, name: bo },
+  ];
+  if (!hostFirst) sides.reverse();
+  for (let i = 0; i < 2; i++) {
+    const [now, next] = [sides[i], sides[1 - i]];
+    await expect(can(now.game).first()).toBeVisible();
+    await expect(can(next.game)).toHaveCount(0);
+    await playOut(now.game);
+    await expect(next.game.locator('.b-was').first()).toBeVisible();
+    await expect(can(next.game).first()).toBeVisible();
+    await expect(now.game.getByRole('status')).toContainText(next.name);
+  }
+  await close();
 });

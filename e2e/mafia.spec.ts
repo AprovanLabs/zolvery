@@ -1,7 +1,7 @@
 import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import { canPick, type View } from '../games/mafia/rules';
 import { boardsServer } from './boards-server';
-import { openPanel } from './people';
+import { openPanel, signIn, unique } from './people';
 
 test('plays a day of Mafia with bots @phone', async ({ page }) => {
   const errors: string[] = [];
@@ -133,4 +133,52 @@ test('plays Mafia at an online table', async ({ page }) => {
     for (const o of others) await o.dispose();
     await s.close();
   }
+});
+
+test('finishes Mafia online with bots', async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await signIn(page.request, unique('ada'));
+  await page.goto('/play/mafia?mode=online');
+  await page.getByRole('button', { name: 'Open a table' }).click();
+  const id = (await page.getByLabel('Invite link').inputValue()).split('/').pop();
+  // On the server bots play without pauses, and long runs carry on in the background.
+  await page.getByLabel('Game runs on').selectOption({ label: 'Zolvery server' });
+  await page.getByLabel('Fill seats with bots').selectOption({ label: 'Medium' });
+  await page.getByLabel('Seats', { exact: true }).selectOption({ label: '10 seats' });
+  await page.getByRole('button', { name: 'Start with 9 bots' }).click();
+
+  const game = page.frameLocator('iframe');
+  await expect(game.getByRole('heading', { name: 'Night 1' })).toBeVisible();
+  await game.getByRole('list', { name: 'Players' }).getByRole('button').first().click();
+  await game.locator('.z-button[data-primary]').click();
+  await expect(game.getByRole('heading', { name: 'Night 1' })).toHaveCount(0, {
+    timeout: 15_000,
+  });
+
+  // The rest goes through the API. Once this player is out, the bots finish alone.
+  const look = async () => (await (await page.request.get(`/api/tables/${id}`)).json()).match;
+  let match = await look();
+  while (!match.observation.result) {
+    const { state, me, seq, turn } = match.observation;
+    if (turn.includes(me)) {
+      const v = state as View;
+      const move =
+        v.phase === 'night'
+          ? ['act', v.seats.findIndex((_, k) => canPick(v, me, k))]
+          : v.phase === 'talk'
+            ? ['speak', {}]
+            : ['vote', null];
+      const res = await page.request.post(`/api/matches/${match.id}/moves`, {
+        data: { move, seq },
+      });
+      const r = await res.json();
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+    } else await page.waitForTimeout(200);
+    match = await look();
+  }
+  await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible({ timeout: 15_000 });
+  await expect(game.locator('.m-seat[data-role]')).toHaveCount(10);
+  expect(errors).toEqual([]);
 });
