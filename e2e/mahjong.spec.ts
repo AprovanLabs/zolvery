@@ -69,7 +69,8 @@ test('discards and answers claims against bots @phone', async ({ page, isMobile 
   if (await tiles.count()) {
     await expect(hand.locator('.z-card')).toHaveCount(14);
     await expect(hand.getByRole('button', { name: /just drawn/ })).toHaveCount(1);
-    if (!isMobile) await expect(tiles.first()).toBeFocused();
+    // Focus returns to the hand, on the same tile when the draw matches the discard.
+    if (!isMobile) await expect(hand.locator('button:focus')).toHaveCount(1);
     const win = game.getByRole('button', { name: 'Mahjong!' });
     if (await win.isVisible()) {
       await win.click();

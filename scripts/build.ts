@@ -30,6 +30,7 @@ const wasm = createRequire(
 
 /** Games that passed these checks before. Only passes are kept. */
 const passedFile = resolve('node_modules/.cache/zolvery/passed.json');
+let checking = true;
 
 function checker(): RulesQueue {
   const file = pathToFileURL(join(dist, 'worker.mjs'));
@@ -130,6 +131,7 @@ async function buildGames() {
   const before = new Set<string>(await readFile(passedFile, 'utf8').then(JSON.parse, () => []));
   const passed: string[] = [];
   const save = async (keys: Iterable<string>) => {
+    if (!checking) return;
     await mkdir(dirname(passedFile), { recursive: true });
     await writeFile(passedFile, JSON.stringify([...new Set(keys)]));
   };
@@ -151,8 +153,10 @@ async function buildGames() {
     const g = await packGame(source, kit, rules).catch(fail);
     const packed = JSON.stringify(encodeSource(source));
     const key = createHash('sha256').update(salt).update(g.version).update(packed).digest('hex');
-    if (!before.has(key)) await checkRules(rules, kit, source).catch(fail);
-    passed.push(key);
+    if (checking) {
+      if (!before.has(key)) await checkRules(rules, kit, source).catch(fail);
+      passed.push(key);
+    }
     const dir = join(out, g.version);
     await mkdir(dir);
     await writeFile(join(dir, 'rules.js'), g.rules);
@@ -269,7 +273,12 @@ async function shipCompiler() {
   await cp(bin, join(to, pkg), { recursive: true, dereference: true });
 }
 
-export async function buildAll({ web = true } = {}) {
+/**
+ * `check: false` skips the publish checks. The output is the same, so it suits
+ * a build of games that another build of the same commit checks.
+ */
+export async function buildAll({ web = true, check = true } = {}) {
+  checking = check;
   await mkdir(dist, { recursive: true });
   await buildServer();
   await buildGames();
