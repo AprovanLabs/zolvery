@@ -10,6 +10,7 @@ export { Button, Die, seatColor } from './base';
 export { useBoardMotion } from './board';
 export * from './cards';
 export * from './dice';
+export * from './field';
 export * from './figure';
 export * from './grid';
 export * from './mahjong';

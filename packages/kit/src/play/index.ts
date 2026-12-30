@@ -36,3 +36,4 @@ export {
   turnBoard,
   turnOfDay,
 } from './sheet';
+export * from './sums';
