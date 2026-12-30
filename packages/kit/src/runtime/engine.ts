@@ -87,6 +87,7 @@ function describe(game: Game): Manifest {
       generated: isFn(made),
       seeded: made === undefined,
       optional: game.daily.optional,
+      distinct: game.daily.distinct,
     },
     realtime: game.realtime && { rate: game.realtime.rate, maxSteps: game.realtime.maxSteps },
     boards: Object.entries(game.boards ?? {}).map(([id, b]: [string, BoardDef]) => {

@@ -44,6 +44,8 @@ export interface GenerateConfig {
   /** Slugs to generate for, or null for all. */
   games: Set<string> | null;
   approval: boolean;
+  /** Dollars that may ever be spent generating past days. Absent or 0 is off. */
+  backfill?: number;
   provider(g: Generator): ModelProvider;
 }
 
@@ -72,7 +74,16 @@ export function generateConfig(env: NodeJS.ProcessEnv, dev: boolean): GenerateCo
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  const base = { budget, games: list.length ? new Set(list) : null, approval: approval === '1' };
+  const once = Number(env.ZOLVERY_BACKFILL_BUDGET?.trim() || 0);
+  const most = BUDGET.backfill.totalDollars;
+  if (!(Number.isFinite(once) && once >= 0 && once <= most))
+    throw new Error(`ZOLVERY_BACKFILL_BUDGET is dollars in all, from 0 to ${most}`);
+  const base = {
+    budget,
+    games: list.length ? new Set(list) : null,
+    approval: approval === '1',
+    backfill: once,
+  };
   if (fake) return { ...base, provider: sampleProvider };
   const model = env.ZOLVERY_GENERATE_MODEL?.trim() || GENERATE_MODEL;
   const shared = openRouter({

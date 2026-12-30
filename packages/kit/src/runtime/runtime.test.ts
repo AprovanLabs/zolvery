@@ -302,6 +302,9 @@ describe('engine', () => {
     const m = await play(fed, { content: 'x' });
     expect(m.manifest.daily).toEqual({ attempts: 1, generated: false });
     expect(takesContent(m.manifest)).toBe(true);
+    const counted = await play(defineGame({ ...base, daily: { distinct: 180 } }));
+    expect(counted.manifest.daily).toMatchObject({ distinct: 180 });
+    await expect(play(defineGame({ ...base, daily: { distinct: 0 } }))).rejects.toThrow(/distinct/);
   });
 
   it('practices a daily game with its own content', async () => {

@@ -50,8 +50,9 @@ import { type App, PLAYERS, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
-import { type Content, createContent } from './content';
-import { createEntries, type Entries } from './series';
+import { type Content, createContent, type Trial } from './content';
+import { createFill, type Fill } from './fill';
+import { createEntries, describeOnly, type Entries } from './series';
 import { namer, serializer } from './shared';
 
 const MINUTE = 60_000;
@@ -278,6 +279,12 @@ export interface Matches {
   content: Content;
   /** What each series entry, today's daily match included, is made of. */
   series: Entries;
+  /** Which days may take content, and which entries anyone played. */
+  fill: Fill;
+  /** Starts a daily match of `day` with its real seed, without keeping it. */
+  trial: Trial;
+  /** Tells replays of `ref` being started that its content changed. */
+  refilled(ref: EntryRef): void;
   /** The latest day whose daily matches can no longer finish, so it may be replayed. */
   settled(): string;
   /** The first day anyone started a daily match of the game. */
@@ -426,8 +433,58 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     }
   }
 
-  const series = createEntries(store, now);
-  const content = createContent(app, rulesFor, now, series);
+  const settled = () => platformDay(now() - L.graceMs - DAY);
+  const { fill, past, mark } = createFill(store, now, settled);
+  const series = createEntries(store, now, (game, day) => past()?.describe(game, day) ?? {});
+  const discardArchived: Matches['discardArchived'] = ({ game, series, key }) => {
+    store.run(
+      `DELETE FROM matches AS m WHERE m.game = ? AND m.series = ? AND m.entry = ? AND ${ARCHIVED}`,
+      game,
+      series,
+      key,
+    );
+  };
+  // Past entries whose content changed lately, oldest first.
+  let refills = 0;
+  const refilled = new Map<string, number>();
+  const nameOf = ({ game, series, key }: EntryRef) => `${game} ${series} ${key}`;
+  const refill = (ref: EntryRef) => {
+    refilled.delete(nameOf(ref));
+    refilled.set(nameOf(ref), ++refills);
+    if (refilled.size > BUDGET.backfill.refills) refilled.delete(refilled.keys().next().value!);
+  };
+  const trial: Trial = async (game, day, content) => {
+    const { seats, hasBot, settings } = game.manifest;
+    const rules = await rulesFor(game.version);
+    return rules.call('start', {
+      seed: await deriveSeed(secret, game.slug, day),
+      day,
+      daily: true,
+      settings: resolveSettings(settings, {}),
+      ...(content === undefined ? {} : { content }),
+      seats: Array.from({ length: seats.min }, (_, i) => ({
+        name: `P${i + 1}`,
+        bot: i > 0 && hasBot ? 'medium' : null,
+      })),
+    });
+  };
+  const content = createContent(
+    app,
+    trial,
+    series,
+    fill,
+    past,
+    () => platformDay(now()),
+    refill,
+    (game, day) => {
+      discardArchived(dayRef(game, day));
+      store.run(
+        "DELETE FROM played_entries WHERE game = ? AND series = 'daily' AND key = ?",
+        game,
+        day,
+      );
+    },
+  );
 
   const framePath = (game: { version: string; frame: string }) =>
     app.catalog.files?.urls(game.version)
@@ -932,6 +989,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
             throw new HttpError(409, "You've used today's attempts");
 
       let extra: Json | undefined;
+      const filled = refills;
       const ref = daily ? (entry ?? dayRef(slug, day)) : null;
       if (ref) {
         const found = await series.find(game, ref);
@@ -974,7 +1032,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         const players = app.services.get(PLAYERS);
         if (people.some((p) => !players.get(p))) throw new HttpError(404, 'That player is gone');
         if (limited) for (const p of people) spend(slug, p, day, limited.attempts, id);
+        if (entry && (refilled.get(nameOf(entry)) ?? 0) > filled)
+          throw new HttpError(409, 'That day just changed. Try again.');
         if (entry) makeRoom(entry, people[0]);
+        if (ref) mark(ref);
         store.run(
           'INSERT OR IGNORE INTO match_versions VALUES (?, ?, ?)',
           version,
@@ -1050,6 +1111,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           game,
         );
         store.run('DELETE FROM daily_content WHERE game = ?', game);
+        store.run('DELETE FROM played_entries WHERE game = ?', game);
         gameChanged(game, 'dropped');
       });
     },
@@ -1071,6 +1133,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
     async view(r, player) {
       const gated = app.catalog.files?.urls(r.version);
+      const info =
+        r.archived && r.entry
+          ? describeOnly(series.describe({ slug: r.game, manifest: r.manifest }, r.entry) ?? {})
+          : {};
       return {
         id: r.id,
         game: r.game,
@@ -1080,6 +1146,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         ranked: r.ranked,
         daily: r.daily,
         ...(r.archived && { archived: true as const }),
+        ...(Object.keys(info).length > 0 && { info }),
         status: r.status,
         observation: await this.observe(r, player),
         ...(r.botting && { botting: true as const }),
@@ -1451,8 +1518,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
     content,
     series,
+    fill,
+    trial,
+    refilled: refill,
 
-    settled: () => platformDay(now() - L.graceMs - DAY),
+    settled,
 
     firstDaily: (game) =>
       store.get<{ day: string | null }>(
@@ -1475,14 +1545,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       return row ? get(row.id) : null;
     },
 
-    discardArchived({ game, series, key }) {
-      store.run(
-        `DELETE FROM matches AS m WHERE m.game = ? AND m.series = ? AND m.entry = ? AND ${ARCHIVED}`,
-        game,
-        series,
-        key,
-      );
-    },
+    discardArchived,
 
     progress: (game, series, player, keys) =>
       store

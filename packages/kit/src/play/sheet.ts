@@ -185,6 +185,8 @@ export interface SheetPuzzle<P extends object> {
   make(level: Strength, random: Random, day: string | null): P | string;
   /** Reads the text `make` returns, so authors can upload puzzles too. Throw an Error saying what is expected. */
   read?(text: string): P;
+  /** About how many different daily puzzles `make` gives. See `Daily.distinct`. */
+  distinct?: number;
   /** The one solution, a value per cell with 0 for empty, or null when there isn't exactly one. */
   solve(puzzle: P): number[] | null;
   /** The highest value a cell takes. */
@@ -205,7 +207,7 @@ export type SheetMoves<S> = {
 };
 
 /** Where a puzzle comes from: the daily text, an upload, or a practice pick. */
-function source<P extends object>(o: Pick<SheetPuzzle<P>, 'make' | 'read'>) {
+function source<P extends object>(o: Pick<SheetPuzzle<P>, 'make' | 'read' | 'distinct'>) {
   const readText = o.read;
   const load = (made: unknown): P => {
     if (typeof made !== 'string') return made as P;
@@ -219,6 +221,7 @@ function source<P extends object>(o: Pick<SheetPuzzle<P>, 'make' | 'read'>) {
         content: ({ day, random }) => String(o.make('medium', random, day)),
       }
     : { optional: true, attempts: 1 };
+  if (o.distinct !== undefined) daily.distinct = o.distinct;
   const begin = ({ content, settings, random, daily: today, day }: SetupContext) => {
     const uploaded = readText && content !== null && content !== undefined;
     const level = uploaded || today ? null : levelOf(settings.level);
@@ -357,6 +360,8 @@ export interface StepPuzzle<P extends object, T> {
   make(level: Strength, random: Random, day: string | null): P | string;
   /** Reads the text `make` returns, so authors can upload puzzles too. Throw an Error saying what is expected. */
   read?(text: string): P;
+  /** About how many different daily puzzles `make` gives. See `Daily.distinct`. */
+  distinct?: number;
   /** Steps that solve the puzzle, or null when it can't be solved or has too many answers. */
   solve(puzzle: P): T[] | null;
   /** Why `step` can't follow the steps taken, or '' when it can. `step` comes from a player. */

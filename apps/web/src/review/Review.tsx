@@ -31,8 +31,9 @@ import {
   SelectRow,
   Tabs,
 } from '../app/ui';
-import { showContent } from '../boards/Content';
+
 import { shortDay } from '../boards/format';
+import { showContent } from '../boards/text';
 import { Asset, ordered } from '../editor/Files';
 import { CreditLine } from '../editor/Remix';
 import { Markdown } from '../play/markdown';
@@ -83,7 +84,11 @@ function Content({
       {days.map((d) => (
         <li key={d.day}>
           <div>
-            <b>{shortDay(d.day)}</b>
+            <b>
+              {shortDay(d.day)}
+              {d.title && ` · ${d.title}`}
+              {d.backfill && ' · Past day'}
+            </b>
             <Button
               kind="quiet"
               className="rv-small"

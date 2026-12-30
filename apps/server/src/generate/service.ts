@@ -1,8 +1,11 @@
+import { createHash } from 'node:crypto';
 import {
+  type BackfillBatch,
   CALENDAR,
   dayRef,
   type Effort,
   type GameDetail,
+  type GeneratedBatch,
   type GeneratedDay,
   type GeneratedGame,
   type GeneratedStatus,
@@ -21,18 +24,20 @@ import {
   periodEnd,
   platformDay,
   playBots,
-  type Rules,
   RulesError,
 } from 'zolvery/runtime';
-import { createLedger, ledgerSql, metered } from '../assist/ledger';
+import { ARCHIVE, type Archives } from '../archive';
+import { createLedger, type Ledger, ledgerSql, metered } from '../assist/ledger';
 import { BadAnswer } from '../assist/prompt';
 import { MICROS, type ModelProvider, type ModelRequest } from '../assist/provider';
 import { type App, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
+import type { Filling } from '../matches/fill';
 import { entryTableSql } from '../matches/schema';
 import { direction, INFO, type InfoRow, infoOf } from '../matches/series';
 import { MATCHES } from '../matches/service';
+import { type BatchRow, createBatches } from './batches';
 import { DEFAULTS, type GenerateConfig, generatorProblem } from './config';
 import { parseAnswer, reviewer, screen, solver, verdict, writer } from './prompt';
 
@@ -75,6 +80,10 @@ CREATE INDEX generate_days_key ON generate_days (series, key);
 const ON_CALENDAR = `series = '${CALENDAR}'`;
 
 const L = BUDGET.generate;
+const B = BUDGET.backfill;
+/** Live content is made only for days yet to begin. */
+const AHEAD: Filling = { lead: 1 };
+const hashOf = (json: string) => createHash('sha256').update(json).digest('hex').slice(0, 32);
 const REVIEW_OUTPUT = 3000;
 
 type Status = Exclude<GeneratedStatus, 'making' | 'replaced'>;
@@ -96,6 +105,8 @@ interface Row {
   model: string | null;
   next: number;
   at: number;
+  batch: number | null;
+  hash: string | null;
 }
 
 /** One day of generated content. Holds the solution, so never send it to players. */
@@ -131,6 +142,12 @@ const micros = (d: number) => Math.round(d * MICROS);
 const dollars = (m: number) => m / MICROS;
 const message = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 500);
 
+/** Who pays for model calls. */
+interface Purse {
+  ledger: Ledger;
+  owner: string;
+}
+
 interface Active {
   g: Generator;
   provider: ModelProvider;
@@ -143,7 +160,8 @@ export function createGenerate(
 ) {
   const { store } = app;
   const matches = app.services.get(MATCHES);
-  const { content } = matches;
+  const { content, fill: rule } = matches;
+  const archive = (): Archives | undefined => app.services.find(ARCHIVE);
   const stop = new AbortController();
   const closed = () => stop.signal.aborted;
 
@@ -164,6 +182,8 @@ export function createGenerate(
     ownerValue: '?',
     allows: (slug, used, more) => used + more <= micros(active.get(slug)?.g.budget ?? 0),
   });
+
+  const batches = createBatches(store, config?.backfill ?? 0);
 
   const row = (game: string, day: string) =>
     store.get<Row>(
@@ -187,16 +207,39 @@ export function createGenerate(
       stale: null,
       model: null,
       next: 0,
+      batch: null,
+      hash: null,
       ...row(game, day),
       ...set,
       at: Date.now(),
     };
+    r.hash = r.content === null ? null : hashOf(r.content);
     const keys = Object.keys(r) as (keyof Row)[];
     store.run(
       `INSERT OR REPLACE INTO generate_days (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`,
       ...keys.map((k) => r[k]),
     );
   };
+
+  // Content kept before hashes were.
+  for (const r of store.all<{ game: string; key: string; content: string }>(
+    `SELECT game, key, content FROM generate_days WHERE ${ON_CALENDAR} AND content IS NOT NULL AND hash IS NULL`,
+  ))
+    store.run(
+      `UPDATE generate_days SET hash = ? WHERE game = ? AND ${ON_CALENDAR} AND key = ?`,
+      hashOf(r.content),
+      r.game,
+      r.key,
+    );
+  const claimed = (status: string) => (game: string, day: string) =>
+    !!store.get(
+      `SELECT 1 FROM generate_days WHERE game = ? AND ${ON_CALENDAR} AND key = ? AND status = ?`,
+      game,
+      day,
+      status,
+    );
+  rule.claim({ has: claimed('stored') });
+  rule.claim({ has: claimed('held'), waiting: true });
 
   let making: string | null = null;
   const keyOf = (slug: string, day: string) => `${slug} ${day}`;
@@ -215,20 +258,6 @@ export function createGenerate(
 
   // Rules
 
-  const start = (rules: Rules, game: GameDetail, day: string, c?: Json) => {
-    const { seats, hasBot } = game.manifest;
-    return rules.call('start', {
-      seed: newSeed(),
-      day,
-      daily: true,
-      ...(c === undefined ? {} : { content: c }),
-      seats: Array.from({ length: seats.min }, (_, i) => ({
-        name: `P${i + 1}`,
-        bot: i > 0 && hasBot ? 'medium' : null,
-      })),
-    });
-  };
-
   /** Turns failures of the rules into rejections, unless the server was at fault. */
   async function tried<T>(work: () => Promise<T>): Promise<T> {
     try {
@@ -245,7 +274,7 @@ export function createGenerate(
   async function playable(game: GameDetail, day: string, c: Json, solve: boolean) {
     const rules = await matches.rules(game.version);
     await tried(async () => {
-      const m = await start(rules, game, day, c);
+      const m = await matches.trial(game, day, c);
       if (m.result) throw new BadAnswer('The match is over before it starts');
       if (!m.turn.length) throw new BadAnswer('Nobody can move');
       for (let seat = 0; seat < m.seats.length; seat++)
@@ -289,6 +318,15 @@ export function createGenerate(
       .map((d) => d.content);
   };
 
+  /** Whether any day of the game has exactly this content. */
+  const repeats = (slug: string, json: string) =>
+    !!store.get(
+      `SELECT 1 FROM generate_days WHERE game = ? AND hash = ? AND status IN ('stored', 'held') LIMIT 1`,
+      slug,
+      hashOf(json),
+    ) ||
+    !!store.get('SELECT 1 FROM daily_content WHERE game = ? AND content = ? LIMIT 1', slug, json);
+
   const describe = (slug: string, c: Json) => {
     const g = active.get(slug)?.g;
     try {
@@ -300,7 +338,7 @@ export function createGenerate(
   // Model calls
 
   async function ask(
-    slug: string,
+    { ledger, owner }: Purse,
     provider: ModelProvider,
     system: string,
     text: string,
@@ -315,7 +353,7 @@ export function createGenerate(
       effort: o.effort,
       sample: JSON.stringify(o.sample),
     };
-    const held = ledger.reserve(slug, provider.quote(request));
+    const held = ledger.reserve(owner, provider.quote(request));
     if (held === null) throw new Short("Today's budget is used up");
     let reply: Awaited<ReturnType<ModelProvider['complete']>>;
     try {
@@ -336,11 +374,11 @@ export function createGenerate(
     day: string,
     last: string | null,
     memo: Map<string, any>,
+    purse: Purse = { ledger, owner: game.slug },
   ) {
     const { slug } = game;
     const name = game.manifest.name;
-    const rules = await matches.rules(game.version);
-    const builtIn = (await tried(() => start(rules, game, day))).content;
+    const builtIn = (await tried(() => matches.trial(game, day))).content;
     const recent = recentFor(slug, day);
     const effort = g.effort ?? DEFAULTS.effort;
     const feedback = last
@@ -358,7 +396,7 @@ export function createGenerate(
         ask: (prompt, o) => {
           if (++calls > L.calls) throw new BadAnswer('Too many model calls in one try');
           return ask(
-            slug,
+            purse,
             provider,
             writer(name, g),
             `This is for ${day}.\n\n${prompt}${feedback}`,
@@ -376,12 +414,12 @@ export function createGenerate(
     }
     const c = screen(made);
     const json = JSON.stringify(c);
-    if (json === JSON.stringify(builtIn) || recent.some((r) => JSON.stringify(r) === json))
+    if (json === JSON.stringify(builtIn) || repeats(slug, json))
       throw new BadAnswer('It repeats content that already exists');
     judged(() => g.check?.(c, recent));
     await playable(game, day, c, !!g.solve);
     verdict(
-      await ask(slug, provider, reviewer(name, g), describe(slug, c), {
+      await ask(purse, provider, reviewer(name, g), describe(slug, c), {
         sample: { ok: true },
         maxOutput: REVIEW_OUTPUT,
         effort: 'low',
@@ -389,7 +427,7 @@ export function createGenerate(
     );
     const quiz = judged(() => g.quiz?.(c));
     if (quiz) {
-      const answer = await ask(slug, provider, solver(name), quiz.prompt, {
+      const answer = await ask(purse, provider, solver(name), quiz.prompt, {
         sample: quiz.sample,
         maxOutput: REVIEW_OUTPUT,
         effort: 'low',
@@ -399,12 +437,33 @@ export function createGenerate(
     return c;
   }
 
-  /** Keeps checked content. Only days yet to begin change, so everyone gets the same puzzle. */
-  function keep(game: GameDetail, day: string, c: Json, status: 'held' | 'stored') {
+  /**
+   * Keeps checked content. Only days yet to begin, or past days nobody was
+   * offered, change, so everyone gets the same puzzle.
+   */
+  function keep(
+    game: GameDetail,
+    day: string,
+    c: Json,
+    status: 'held' | 'stored',
+    how: Filling = AHEAD,
+    more: Partial<Row> = {},
+  ) {
     if (closed()) throw new Taken('The server is stopping');
-    if (day <= platformDay()) throw new Taken('That day has begun');
+    const no = rule.refusal(game.slug, day, how);
+    if (no) throw new Taken(no.status === 400 && !how.backfill ? 'That day has begun' : no.message);
     if (content.get(game.slug, day) !== null) throw new Taken('That day already has content');
+    store.tx(() => {
+      save(game, day, c, status, more);
+      if (how.backfill && status === 'stored') {
+        archive()?.filled(game.slug, CALENDAR, day);
+        matches.refilled(dayRef(game.slug, day));
+      }
+    });
+  }
+  const save = (game: GameDetail, day: string, c: Json, status: Status, more: Partial<Row>) =>
     update(game.slug, day, {
+      ...more,
       status,
       error: null,
       content: JSON.stringify(c),
@@ -412,7 +471,7 @@ export function createGenerate(
       stale: null,
       next: 0,
     });
-  }
+  const kept = (a: Active) => (a.g.approval || config!.approval ? 'held' : 'stored');
 
   /** Works on one day. False when the game should wait for a later run. */
   async function fill(game: GameDetail, a: Active, day: string): Promise<boolean> {
@@ -423,7 +482,7 @@ export function createGenerate(
       const r = row(slug, day);
       if (r && r.status !== 'waiting') return true;
       if (content.get(slug, day) !== null) return true;
-      if (day <= platformDay(Date.now())) return true;
+      if (!rule.fillable(slug, day, AHEAD)) return true;
       const tries = (r?.tries ?? 0) + 1;
       if (tries > most) {
         update(slug, day, { status: 'failed' });
@@ -435,7 +494,7 @@ export function createGenerate(
       making = keyOf(slug, day);
       try {
         const c = await attempt(game, a, day, r?.error ?? null, memo);
-        keep(game, day, c, a.g.approval || config!.approval ? 'held' : 'stored');
+        keep(game, day, c, kept(a));
         return true;
       } catch (e) {
         if (closed()) return false;
@@ -499,7 +558,7 @@ export function createGenerate(
       update(
         r.game,
         r.key,
-        r.key > platformDay()
+        rule.fillable(r.game, r.key, AHEAD)
           ? {
               status: 'waiting',
               tries: 0,
@@ -547,7 +606,13 @@ export function createGenerate(
             .map(infoOf),
   });
   matches.onGame((slug, change) => {
-    if (change === 'dropped') store.run('DELETE FROM generate_days WHERE game = ?', slug);
+    if (change !== 'dropped') return;
+    store.run('DELETE FROM generate_days WHERE game = ?', slug);
+    // Batches stay, so what they spent still counts.
+    store.run(
+      "UPDATE generate_batches SET status = 'stopped' WHERE game = ? AND status = 'running'",
+      slug,
+    );
   });
 
   /** Rechecks upcoming days early, so one that fails can be made again in time. */
@@ -560,6 +625,92 @@ export function createGenerate(
       const game = await official(r.game);
       if (closed()) return;
       if (game) await usable(game, r).catch(() => null);
+    }
+  }
+
+  // Batches of past days
+
+  const howOf = (b: BatchRow | undefined, held = false): Filling => ({
+    backfill: true,
+    replace: !!b?.replace_open,
+    held,
+  });
+
+  /** Works on the next day of a batch. True when there is more to do now. */
+  async function fillBatch(game: GameDetail, a: Active, id: number): Promise<boolean> {
+    const most = a.g.tries ?? DEFAULTS.tries;
+    const memo = new Map<string, any>();
+    const purse = { ledger: batches.ledger, owner: String(id) };
+    const next = (b: BatchRow) => archive()?.open(game, b.series, 1, howOf(b))[0];
+    const failed = (b: BatchRow, error: string) => {
+      const fails = b.fails + 1;
+      batches.set(id, { fails, tries: 0, error, next: 0 });
+      if (fails < B.failures) return true;
+      batches.stop(id, `Stopped after ${fails} failed days in a row. ${error}`);
+      return false;
+    };
+    for (;;) {
+      const b = batches.get(id);
+      if (closed() || b?.status !== 'running' || b.next > Date.now()) return false;
+      const day = next(b);
+      if (!day) {
+        batches.stop(id, 'There are no days left to fill');
+        return false;
+      }
+      const tries = b.tries + 1;
+      if (tries > most) return failed(b, b.error ?? 'The last try was cut off');
+      batches.set(id, { tries, next: 0 });
+      try {
+        const c = await attempt(game, a, day, b.tries ? b.error : null, memo, purse);
+        // The date is settled only now, so a failed day leaves no gap.
+        let at = day;
+        if (!rule.fillable(game.slug, at, howOf(b))) {
+          const other = next(b);
+          if (!other) throw new Taken('There are no days left to fill');
+          at = other;
+          await playable(game, at, c, false);
+        }
+        if (batches.get(id)?.status !== 'running') return false;
+        const made = b.made + 1;
+        store.tx(() => {
+          keep(game, at, c, kept(a), howOf(b), {
+            backfill: 1,
+            batch: id,
+            tries,
+            model: a.provider.model,
+            added: Date.now(),
+          });
+          batches.set(id, {
+            made,
+            fails: 0,
+            tries: 0,
+            error: null,
+            status: made >= b.count ? 'done' : 'running',
+          });
+        });
+        return made < b.count;
+      } catch (e) {
+        if (closed() || batches.get(id)?.status !== 'running') return false;
+        const error = message(e);
+        if (e instanceof Short) {
+          batches.stop(id, 'The spending limit was reached');
+          return false;
+        }
+        if (e instanceof Taken) {
+          batches.stop(id, error);
+          return false;
+        }
+        console.error(
+          `Generating ${game.slug} for ${day} failed (try ${tries} of ${most}): ${JSON.stringify(error)}`,
+        );
+        if (tries >= most) return failed(b, error) && e instanceof BadAnswer;
+        if (e instanceof BadAnswer) {
+          batches.set(id, { error });
+          continue;
+        }
+        batches.set(id, { error, next: Date.now() + L.retryMs });
+        return false;
+      }
     }
   }
 
@@ -581,6 +732,16 @@ export function createGenerate(
         if (i > (a.g.ahead ?? DEFAULTS.ahead) || resting.has(game.slug)) continue;
         if (!(await fill(game, a, addDays(today, i)))) resting.add(game.slug);
       }
+    if (!config?.backfill) return;
+    // One past day at a time, so upcoming days go first again after each.
+    for (const b of batches.running()) {
+      if (closed()) return;
+      const found = games.find(([g]) => g.slug === b.game);
+      if (found && (await fillBatch(found[0], found[1], b.id))) {
+        again = true;
+        return;
+      }
+    }
   }
 
   let running: Promise<void> | null = null;
@@ -622,7 +783,7 @@ export function createGenerate(
     const today = platformDay(Date.now());
     // The past week stays in view, so a moderator can withdraw a day from the archive.
     const rows = store.all<Row>(
-      `SELECT * FROM generate_days WHERE ${ON_CALENDAR}
+      `SELECT * FROM generate_days WHERE ${ON_CALENDAR} AND backfill = 0
        AND (key >= ? OR (key >= ? AND status IN ('stored', 'dropped')))
        ORDER BY key LIMIT 500`,
       today,
@@ -669,9 +830,84 @@ export function createGenerate(
     if (making === keyOf(slug, day)) throw new HttpError(409, 'That day is being generated');
     return r;
   };
-  const ahead = (day: string) => {
-    if (day <= platformDay()) throw new HttpError(400, 'Only future days can change');
+  const ahead = (slug: string, day: string) => rule.require(slug, day, AHEAD);
+  const howFor = (r: Row) => (r.backfill ? howOf(batches.get(r.batch ?? 0), true) : AHEAD);
+
+  const batchOf = (id: string) => {
+    const b = /^\d{1,12}$/.test(id) ? batches.get(Number(id)) : undefined;
+    if (!b) throw new HttpError(404, 'No such batch');
+    return b;
   };
+  const roomOf = (game: GameDetail) => {
+    const a = active.get(game.slug);
+    if (!config?.backfill || !a || game.ownerId !== null || generatorProblem(a.g, game.manifest))
+      return undefined;
+    const used = batches.made(game.slug);
+    return {
+      batch: Math.max(0, Math.min(B.generateBatch, B.generated - used)),
+      used,
+      most: B.generated,
+      ...batches.money(game.slug),
+      approval: kept(a) === 'held',
+    };
+  };
+
+  const offer = () => {
+    archive()?.maker({
+      status(game, series) {
+        const room = roomOf(game);
+        return {
+          ...(room ? { room } : {}),
+          batches: batches.list(game.slug, series).map(batches.view),
+        };
+      },
+      start(game, series, { count, ceiling, replace, confirm }): BackfillBatch | null {
+        if (!roomOf(game)) throw new HttpError(503, "Puzzles aren't generated for this game");
+        if (batches.running().some((b) => b.game === game.slug))
+          throw new HttpError(409, 'A batch for this game is still running');
+        const most = batches.ceiling(game.slug);
+        if (most <= 0) throw new HttpError(409, 'The budget for generated past days is used up');
+        let limit = most;
+        if (ceiling !== undefined) {
+          if (typeof ceiling !== 'number' || !(ceiling > 0) || micros(ceiling) > most)
+            throw new HttpError(
+              400,
+              `Choose a limit up to $${(Math.floor(most / 10_000) / 100).toFixed(2)}`,
+            );
+          limit = micros(ceiling);
+        }
+        if (!confirm) return null;
+        const b = batches.add(game.slug, series, count, limit, replace);
+        kick();
+        return batches.view(b);
+      },
+    });
+  };
+  if (archive()) offer();
+  else app.onStart(offer);
+
+  async function approve(slug: string, day: string, trusted = false) {
+    const r = find(slug, day);
+    if (r.status !== 'held') throw new HttpError(409, 'Nothing is waiting for approval');
+    const how = howFor(r);
+    rule.require(slug, day, how);
+    const game = await official(slug);
+    if (!game) throw new HttpError(404, 'No such game');
+    const c = parse(r.content)!;
+    try {
+      // Content this version already played needs no second look in a batch.
+      if (!trusted || r.version !== game.version)
+        await playable(game, day, c, !!active.get(slug)?.g.solve);
+      if (row(slug, day)?.status !== 'held') throw new Taken('That day changed meanwhile');
+      keep(game, day, c, 'stored', how);
+    } catch (e) {
+      if (e instanceof Taken) throw new HttpError(409, e.message);
+      if (e instanceof BadAnswer) throw new HttpError(422, e.message);
+      if (e instanceof Unavailable)
+        throw new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
+      throw e;
+    }
+  }
 
   return {
     get(game: string, day: string): Generated | null {
@@ -710,24 +946,54 @@ export function createGenerate(
       kick();
     },
 
-    async approve(slug: string, day: string) {
-      const r = find(slug, day);
-      if (r.status !== 'held') throw new HttpError(409, 'Nothing is waiting for approval');
-      ahead(day);
-      const game = await official(slug);
-      if (!game) throw new HttpError(404, 'No such game');
-      const c = parse(r.content)!;
-      try {
-        await playable(game, day, c, !!active.get(slug)?.g.solve);
-        if (row(slug, day)?.status !== 'held') throw new Taken('That day changed meanwhile');
-        keep(game, day, c, 'stored');
-      } catch (e) {
-        if (e instanceof Taken) throw new HttpError(409, e.message);
-        if (e instanceof BadAnswer) throw new HttpError(422, e.message);
-        if (e instanceof Unavailable)
-          throw new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
-        throw e;
+    approve: (slug: string, day: string) => approve(slug, day),
+
+    /** One page of a batch's days, newest first. */
+    async batch(id: string, before: string | null): Promise<GeneratedBatch> {
+      const b = batchOf(id);
+      if (before !== null && !isDay(before)) throw new HttpError(400, 'Use a day like 2026-01-31');
+      const rows = store.all<Row>(
+        'SELECT * FROM generate_days WHERE batch = ? AND key < ? ORDER BY key DESC LIMIT ?',
+        b.id,
+        before ?? '9999-12-31',
+        B.page + 1,
+      );
+      const game = await app.catalog.get(b.game);
+      return {
+        batch: batches.view(b),
+        game: b.game,
+        name: game?.manifest.name ?? b.game,
+        days: rows.slice(0, B.page).map(view),
+        before: rows.length > B.page ? rows[B.page - 1].key : null,
+      };
+    },
+
+    /** Approves every waiting day of a batch, newest first. */
+    async approveBatch(id: string) {
+      const b = batchOf(id);
+      const rows = store.all<{ key: string }>(
+        "SELECT key FROM generate_days WHERE batch = ? AND status = 'held' ORDER BY key DESC",
+        b.id,
+      );
+      if (!rows.length) throw new HttpError(409, 'Nothing is waiting for approval');
+      const end = Date.now() + B.checkMs;
+      for (const { key } of rows) {
+        if (Date.now() > end)
+          throw new HttpError(503, 'Some days are still waiting. Approve again to finish.');
+        try {
+          await approve(b.game, key, true);
+        } catch (e) {
+          if (e instanceof HttpError && e.status < 500)
+            throw new HttpError(e.status, `${key}: ${e.message}`);
+          throw e;
+        }
       }
+    },
+
+    stopBatch(id: string) {
+      const b = batchOf(id);
+      if (b.status !== 'running') throw new HttpError(409, 'That batch has already ended');
+      batches.stop(b.id, 'Stopped by a moderator');
     },
 
     /**
@@ -749,7 +1015,7 @@ export function createGenerate(
     retry(slug: string, day: string) {
       find(slug, day);
       if (!active.has(slug)) throw new HttpError(503, "This game isn't being generated");
-      ahead(day);
+      ahead(slug, day);
       if (content.get(slug, day) !== null)
         throw new HttpError(409, 'That day has content a moderator added');
       update(slug, day, {

@@ -275,6 +275,9 @@ test('plays ranked Yacht Dice in both modes @phone', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Best score' })).toContainText('You');
 
   await page.goto(`${s.url}/boards/${slug}/content`);
+  await expect(page.getByRole('heading', { name: 'Add past days' })).toBeVisible();
+  await signIn(page, 'ann');
+  await page.reload();
   await expect(page.getByRole('heading', { name: 'No daily content' })).toBeVisible();
 });
 

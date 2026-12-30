@@ -62,6 +62,10 @@ export interface LedgerPlan {
   ownerValue: string;
   /** Whether `owner`, having used `used` today, may hold `micros` more. */
   allows(owner: string, used: number, micros: number, cap: number): boolean;
+  /** The cap holds for all time, so spending is never forgotten. */
+  once?: boolean;
+  /** Hears what `owner` has used in all, whenever that changes. */
+  changed?(owner: string, used: number): void;
 }
 
 const ASSIST: LedgerPlan = {
@@ -82,7 +86,9 @@ export function createLedger(store: Store, now = () => Date.now(), plan = ASSIST
       store.get<{ cap: number }>(`SELECT cap FROM ${plan.name}_cap`)?.cap ?? plan.cap,
     );
 
-  const spend = (day = platformDay(now())): Spend => ({
+  const period = (t = now()) => (plan.once ? 'all' : platformDay(t));
+
+  const spend = (day = period()): Spend => ({
     cap: cap(),
     ...store.get<Omit<Spend, 'cap'>>(
       `SELECT coalesce(sum(cost), 0) AS spent,
@@ -93,7 +99,7 @@ export function createLedger(store: Store, now = () => Date.now(), plan = ASSIST
     )!,
   });
 
-  const usedBy = (owner: string, day = platformDay(now())) =>
+  const usedBy = (owner: string, day = period()) =>
     store.get<{ used: number }>(
       `SELECT coalesce(sum(coalesce(cost, reserved)), 0) AS used FROM ${table} WHERE day = ? AND ${plan.owner} = ?`,
       day,
@@ -101,7 +107,7 @@ export function createLedger(store: Store, now = () => Date.now(), plan = ASSIST
     )!.used;
 
   /** What stops `owner` from holding `micros` on `day`, if anything. */
-  function short(owner: string, micros: number, day = platformDay(now())): Shortfall | null {
+  function short(owner: string, micros: number, day = period()): Shortfall | null {
     const s = spend(day);
     if (s.cap === 0 || s.spent + s.reserved + micros > s.cap) return 'all';
     return plan.allows(owner, usedBy(owner, day), micros, s.cap) ? null : 'share';
@@ -125,9 +131,9 @@ export function createLedger(store: Store, now = () => Date.now(), plan = ASSIST
       if (!Number.isSafeInteger(micros) || micros < 0) throw new RangeError('Bad reservation');
       return store.tx(() => {
         const t = now();
-        const day = platformDay(t);
+        const day = period(t);
         if (short(owner, micros, day)) return null;
-        store.run(`DELETE FROM ${table} WHERE at < ?`, t - KEEP_MS);
+        if (!plan.once) store.run(`DELETE FROM ${table} WHERE at < ?`, t - KEEP_MS);
         store.run(
           `INSERT INTO ${table} (day, ${plan.owner}, reserved, at)
            VALUES (?, ${plan.ownerValue}, ?, ?)`,
@@ -136,7 +142,9 @@ export function createLedger(store: Store, now = () => Date.now(), plan = ASSIST
           micros,
           t,
         );
-        return store.get<{ id: number }>('SELECT last_insert_rowid() AS id')!.id;
+        const { id } = store.get<{ id: number }>('SELECT last_insert_rowid() AS id')!;
+        plan.changed?.(owner, usedBy(owner, day));
+        return id;
       });
     },
     /** Records what a call cost. Null charges the whole reservation. */
@@ -147,6 +155,12 @@ export function createLedger(store: Store, now = () => Date.now(), plan = ASSIST
         known,
         id,
       );
+      if (!plan.changed) return;
+      const r = store.get<{ owner: string; day: string }>(
+        `SELECT ${plan.owner} AS owner, day FROM ${table} WHERE id = ?`,
+        id,
+      );
+      if (r) plan.changed(r.owner, usedBy(r.owner, r.day));
     },
   };
 }

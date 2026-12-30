@@ -5,6 +5,7 @@ import { defineFeature } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { body } from '../matches/shared';
+import { BATCHES_SQL } from './batches';
 import { generateConfig } from './config';
 import { createGenerate, GENERATE, GENERATE_SERIES_SQL, GENERATE_SQL } from './service';
 
@@ -21,7 +22,7 @@ export function generateFeature(given?: Record<string, Generator>, { manual = fa
   return defineFeature({
     name: 'generate',
     after: ['matches'],
-    migrations: [GENERATE_SQL, GENERATE_SERIES_SQL],
+    migrations: [GENERATE_SQL, GENERATE_SERIES_SQL, BATCHES_SQL],
     async setup(app) {
       const { config } = app;
       const settings = generateConfig(config.env, config.dev);
@@ -60,6 +61,32 @@ export function generateFeature(given?: Record<string, Generator>, { manual = fa
         require('game.author', game);
         await gen.approve(params.slug, params.day);
       });
+      const batch = '/api/generate/batches/:id';
+      app.route(
+        `GET ${batch}`,
+        ({ params, url }) => gen.batch(params.id, url.searchParams.get('before')),
+        mod,
+      );
+      app.route(
+        `POST ${batch}/approve`,
+        async ({ params, require }) => {
+          const { game: slug } = await gen.batch(params.id, null);
+          const game = await app.catalog.get(slug);
+          if (!game || game.ownerId !== null) throw new HttpError(404, 'No such game');
+          require('game.author', game);
+          await gen.approveBatch(params.id);
+          return gen.batch(params.id, null);
+        },
+        mod,
+      );
+      app.route(
+        `POST ${batch}/stop`,
+        ({ params }) => {
+          gen.stopBatch(params.id);
+          return gen.batch(params.id, null);
+        },
+        mod,
+      );
       act('drop', ({ params }) => gen.drop(params.slug, params.day));
       act('retry', ({ params }) => gen.retry(params.slug, params.day));
     },

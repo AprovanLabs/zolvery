@@ -237,7 +237,13 @@ it('keeps the seed each day had before series', async () => {
 it('carries stored days and matches over as calendar entries', () => {
   const db = openStore(':memory:');
   const before = (f: { name: string; migrations?: string[] }) =>
-    db.migrate(f.name, f.migrations!.slice(0, -1));
+    db.migrate(
+      f.name,
+      f.migrations!.slice(
+        0,
+        f.migrations!.findIndex((m) => m.includes('_next (')),
+      ),
+    );
   const after = (f: { name: string; migrations?: string[] }) => db.migrate(f.name, f.migrations!);
   before(matchesFeature);
   before(generate);
@@ -279,6 +285,9 @@ it('carries stored days and matches over as calendar entries', () => {
   expect(db.all('SELECT series, entry FROM matches ORDER BY id')).toEqual([
     { series: 'daily', entry: '2026-03-03' },
     { series: null, entry: null },
+  ]);
+  expect(db.all('SELECT * FROM played_entries')).toEqual([
+    { game: 'g', series: 'daily', key: '2026-03-03' },
   ]);
   db.close();
 });

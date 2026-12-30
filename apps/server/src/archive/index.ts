@@ -12,12 +12,14 @@ import { defineFeature, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { requireCan } from '../core/http';
 import { gameFor, intParam } from '../matches/shared';
-import { createCalendar } from './calendar';
+import { type Backfill, createBackfill } from './backfill';
+import { BACKFILL_SQL, createCalendar } from './calendar';
 import { createSeries, type SeriesKind } from './series';
 
+export type { Backfill, BatchMaker } from './backfill';
 export type { SeriesKind };
 
-export interface Archives {
+export interface Archives extends Backfill {
   /** Replaces the rule for who may play which days. */
   setPolicy(policy: ArchivePolicy): void;
   /** Moves the first day of a game's archive. */
@@ -49,13 +51,19 @@ const limitOf = (url: URL) => intParam(url.searchParams.get('limit'), 14, BUDGET
 export default defineFeature({
   name: 'archive',
   after: ['auth', 'matches'],
-  migrations: ['CREATE TABLE archive_starts (game TEXT PRIMARY KEY, day TEXT NOT NULL);'],
+  migrations: [
+    'CREATE TABLE archive_starts (game TEXT PRIMARY KEY, day TEXT NOT NULL);',
+    BACKFILL_SQL,
+  ],
   setup(app) {
     const series = createSeries(app);
     const calendar = createCalendar(app);
     series.add((_, id) => (id === CALENDAR ? calendar.kind : null));
 
+    const backfill = createBackfill(app, calendar);
+
     app.services.provide(ARCHIVE, {
+      ...backfill,
       setPolicy: calendar.setPolicy,
       startOn: calendar.startOn,
       addKind: series.add,
@@ -64,6 +72,23 @@ export default defineFeature({
         requireCan(actor, 'game.rank', game);
         return series.play(actor, game, id, key, async () => o);
       },
+    });
+
+    const at = '/api/games/:slug/backfill';
+    app.route(`GET ${at}`, async ({ actor, params }) =>
+      backfill.status(actor, await gameFor(app, actor, params.slug, 'game.author')),
+    );
+    app.route(
+      `POST ${at}`,
+      async ({ actor, params, body }) => {
+        const game = await gameFor(app, actor, params.slug, 'game.author');
+        return backfill.backfill(actor, game, await body());
+      },
+      { bodyBytes: BUDGET.backfill.bodyBytes },
+    );
+    app.route(`DELETE ${at}/:key`, async ({ actor, params }) => {
+      backfill.withdraw(actor, await gameFor(app, actor, params.slug, 'game.author'), params.key);
+      return { ok: true };
     });
 
     // The calendar keeps its own addresses and names its keys days.

@@ -7,6 +7,7 @@ import { buildKit } from 'zolvery/compile';
 import { templateFor } from 'zolvery/maker';
 import { CHECKLIST, REVIEW_LIMITS, TERMS_VERSION } from 'zolvery/platform';
 import { addDays, newSeed, platformDay } from 'zolvery/runtime';
+import archive from '../archive';
 import { auth, cookieFrom, signIn, signInFrom } from '../auth/testing';
 import boards from '../boards';
 import { testServer } from '../core/testing';
@@ -408,6 +409,50 @@ describe('review', () => {
     await ok(ada, at(g, '/unlist'), {});
     expect(live(d3)).toBe('three');
     expect((await ok(mod, '/review')).open).toEqual([]);
+  });
+
+  it('reviews backfilled days together and keeps them through a first listing', async () => {
+    await s.close();
+    await boot([archive]);
+    const daily = "bot: () => ['tap'], daily: { content: () => 'own' },";
+    const g = await release(game('Daily', daily));
+    const { content } = s.app.services.get(MATCHES);
+    const fill = (...list: string[]) =>
+      ok(ada, `/games/${g.slug}/backfill`, {
+        source: 'upload',
+        confirm: true,
+        entries: list.map((c) => ({ content: c, title: c.toUpperCase() })),
+      });
+
+    const [one, two] = (await fill('one', 'two')).keys;
+    const sub = await submit(g);
+    expect((await ok(mod, `/review/${sub.id}`)).content).toMatchObject([
+      { day: one, title: 'ONE', backfill: true },
+      { day: two, backfill: true },
+    ]);
+    const [three] = (await fill('three')).keys;
+    await decide(sub.id);
+    expect(content.get(g.slug, one)).toBe('one');
+    expect(content.get(g.slug, three)).toBe(null);
+
+    const r = await fill('four', 'five');
+    expect(r).toMatchObject({ held: true });
+    expect(r.keys).toEqual([addDays(three, -1), addDays(three, -2)]);
+    // A held day that has passed goes; backfilled days stay.
+    s.app.store.run(
+      "INSERT INTO review_held (game, key, content) VALUES (?, ?, '1')",
+      g.slug,
+      addDays(platformDay(), -1),
+    );
+    const queue = (await ok(mod, '/review')).open;
+    expect(queue).toHaveLength(1);
+    expect((await ok(mod, `/review/${queue[0].id}`)).content).toHaveLength(3);
+    await decide(queue[0].id);
+    expect(content.get(g.slug, three)).toBe('three');
+    expect(content.get(g.slug, r.keys[1])).toBe('five');
+    expect((await ok(ada, `/games/${g.slug}/backfill`)).first).toBe(r.keys[1]);
+    const page = await ok(bob, `/games/${g.slug}/archive?before=${addDays(one, 1)}`);
+    expect(page.days[0]).toEqual({ day: one, title: 'ONE', backfill: true });
   });
 });
 

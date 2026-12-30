@@ -115,3 +115,14 @@ ALTER TABLE matches ADD COLUMN entry TEXT;
 UPDATE matches SET series = 'daily', entry = day WHERE daily = 1;
 CREATE INDEX matches_entry ON matches (game, series, entry) WHERE casual = 1 AND series IS NOT NULL;
 `;
+
+/** Every entry anyone started a match of. Outlives attempts and replays. */
+export const PLAYED_SQL = `
+CREATE TABLE played_entries (
+  game TEXT NOT NULL, series TEXT NOT NULL, key TEXT NOT NULL,
+  PRIMARY KEY (game, series, key)
+) WITHOUT ROWID;
+INSERT OR IGNORE INTO played_entries
+  SELECT game, series, entry FROM matches WHERE series IS NOT NULL AND entry IS NOT NULL;
+INSERT OR IGNORE INTO played_entries SELECT game, 'daily', day FROM daily_attempts;
+`;

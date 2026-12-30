@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { normalizeManifest, RUNTIME_VERSION } from 'zolvery/runtime';
+import { readBatch } from './batch';
 import { entryStatus, groupBy } from './entries';
-import { dayName, monthName, replayPath, toPage } from './model';
+import { dayName, monthName, replayPath, shortDay, span, toPage } from './model';
 
 const m = normalizeManifest({
   runtime: RUNTIME_VERSION,
@@ -15,6 +16,10 @@ const result = { winners: [0], label: 'Solved in 4' };
 it('describes past days', () => {
   expect(dayName('2026-12-29', '2026-12-30')).toBe('Yesterday');
   expect(dayName(day, '2026-12-30')).toContain('28');
+  expect(dayName(day, '2026-12-30')).not.toContain('2026');
+  expect(dayName(day, '2027-01-05')).toContain('2026');
+  expect(shortDay(day, '2026-12-30')).not.toContain('2026');
+  expect(shortDay(day, '2027-01-05')).toContain('2026');
   expect(entryStatus({}, m).status).toBeUndefined();
   expect(entryStatus({ locked: true }, m).status).toBe('Locked');
   expect(entryStatus({ played: { result } }, m)).toMatchObject({
@@ -39,4 +44,18 @@ it('reads past days as entries', () => {
     next: day,
     note: 'Some',
   });
+});
+
+it('reads a batch of puzzles', () => {
+  expect(readBatch('  ')).toEqual([]);
+  expect(readBatch('one\n\n{"a":1}')).toEqual([{ content: 'one' }, { content: { a: 1 } }]);
+  expect(readBatch('a\nb\n---\nc')).toEqual([{ content: 'a\nb' }, { content: 'c' }]);
+  expect(readBatch('[1, {"title": "Two", "content": 2}]')).toEqual([
+    { content: 1 },
+    { title: 'Two', content: 2 },
+  ]);
+  expect(readBatch('[1]\n[2]')).toEqual([{ content: [1] }, { content: [2] }]);
+  expect(() => readBatch('one\n{')).toThrow('Puzzle 2');
+  expect(span([day])).toBe(shortDay(day));
+  expect(span(['2026-12-29', day])).toBe(`${shortDay(day)} – ${shortDay('2026-12-29')}`);
 });

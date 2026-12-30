@@ -78,8 +78,17 @@ function Entries({
             key={e.key}
             to={e.locked ? undefined : open}
             icon={view.tile(e.key)}
-            title={view.name(e.key, today, grouped)}
-            detail={detail}
+            title={e.title ?? view.name(e.key, today, grouped)}
+            detail={
+              e.title ? (
+                <>
+                  {view.name(e.key, today, grouped)}
+                  {detail && ` · ${detail}`}
+                </>
+              ) : (
+                detail
+              )
+            }
             status={
               e.locked ? (
                 <span className="archive-locked">
@@ -214,7 +223,10 @@ export function seriesParts(view: SeriesView) {
   function Banner({ host }: GameSlot) {
     const live = liveOf(host);
     if (!live?.archived || live.id !== shown.match) return null;
-    return <Strip end="Not ranked">{words.banner(view.short(shown.key))}</Strip>;
+    const name = words.banner(view.short(shown.key));
+    return (
+      <Strip end="Not ranked">{live.info?.title ? `${name} · ${live.info.title}` : name}</Strip>
+    );
   }
 
   function SeriesList({ params }: { params: Params }) {

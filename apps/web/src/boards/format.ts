@@ -5,6 +5,7 @@ import {
   type ManifestBoard,
   type MatchKind,
   type Period,
+  platformDay,
   type Result,
 } from 'zolvery/runtime';
 import { number, plural, timeLeft } from '../app/format';
@@ -92,10 +93,16 @@ export function shift(period: Period, day: string, by: 1 | -1): string {
   return iso(ms(day) + by * (period === 'week' ? 7 : 1) * DAY);
 }
 
-export const shortDay = (day: string) =>
+/** Adds the year to a date's format when it isn't this year's. */
+export const withYear = (day: string, today: string): Intl.DateTimeFormatOptions =>
+  day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' };
+
+/** "Dec 28", or "Dec 28, 2025" in another year. */
+export const shortDay = (day: string, today = platformDay()) =>
   new Date(ms(day)).toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
+    ...withYear(day, today),
     timeZone: 'UTC',
   });
 
