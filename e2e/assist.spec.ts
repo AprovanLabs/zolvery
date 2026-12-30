@@ -68,7 +68,11 @@ test('explains failures and lets the maker stop', async ({ page, baseURL }) => {
 });
 
 test('stays off without a model and pauses when the budget is spent', async ({ page, baseURL }) => {
-  let status = { enabled: false, spent: false, renewsAt: Date.now() + 3600_000 };
+  let status: { enabled: boolean; spent: boolean; share?: true; renewsAt: number } = {
+    enabled: false,
+    spent: false,
+    renewsAt: Date.now() + 3600_000,
+  };
   await page.route('**/api/assist', (r) => r.fulfill({ json: status }));
   const asked = page.waitForResponse('**/api/assist');
   await open(page, baseURL!);
@@ -78,6 +82,9 @@ test('stays off without a model and pauses when the budget is spent', async ({ p
   await page.reload();
   await expect(page.getByText("Today's AI budget is used up.")).toBeVisible();
   await expect(page.getByLabel('Ask AI for a change')).toHaveCount(0);
+  status = { ...status, share: true };
+  await page.reload();
+  await expect(page.getByText("You've used your share of today's AI budget.")).toBeVisible();
 });
 
 test('moderators see and set the AI cap', async ({ page }) => {
@@ -92,6 +99,7 @@ test('moderators see and set the AI cap', async ({ page }) => {
   await page.getByRole('button', { name: 'Set cap' }).click();
   await expect(page.getByText('Cap updated')).toBeVisible();
   await expect(page.locator('.kv', { hasText: 'Spent today' })).toContainText('of $1.50');
+  await expect(page.locator('.kv', { hasText: 'Most per maker' })).toContainText('$0.75');
   expect(await fits(page)).toBe(true);
   await cap.fill('2');
   await page.getByRole('button', { name: 'Set cap' }).click();

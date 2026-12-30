@@ -49,6 +49,52 @@ describe('sandbox', () => {
     expect(await kind('() => 1', 'x'.repeat(2000))).toBe('size');
   });
 
+  it('stops builtins that run long without an interrupt check', async () => {
+    const sparse = 'const a = []; a.length = 2 ** 32 - 2;';
+    const shared = 'let a = []; for (let i = 0; i < 40; i++) a = [a, a];';
+    const text = 'const s = "a".repeat(1e6), t = "a".repeat(1e5) + "b";';
+    for (const body of [
+      `${sparse} a.reverse();`,
+      `${sparse} try { a.copyWithin(0, 1); } catch {}`,
+      `${sparse} a.values().drop(2 ** 32).next();`,
+      `${sparse} new Set([1, 2]).intersection({ size: 1, has: () => false, keys: () => a.values() });`,
+      `${shared} a.flat(Infinity);`,
+      'Array.prototype.flat.call({ length: 2 ** 53 - 2 });',
+      `${text} s.indexOf(t);`,
+      `${text} s.split(t);`,
+      'const a = new Array(1e5).fill(7); for (;;) a.join("");',
+      'const a = (1n << 20000n) + 1n; for (;;) String(a);',
+    ]) {
+      expect(await kind(`() => { ${body} }`)).toBe('budget');
+    }
+    expect(await kind(`${sparse} a.reverse(); () => 1`)).toBe('budget');
+    expect(await kind(`throw { get message() { ${sparse} a.reverse(); return 1; } }`)).toBe(
+      'budget',
+    );
+    expect(await box.run('() => [3, 1, 2].sort().indexOf(3)', [])).toBe(2);
+  });
+
+  it('spends the same fuel every time', async () => {
+    const p = '(n) => { const a = []; a.length = n; a.reverse(); return 1; }';
+    const outcome = (n: number) =>
+      box.run(p, [n], { ticks: 5 }).then(
+        () => 'ok',
+        (e: SandboxError) => e.kind,
+      );
+    expect(await outcome(1000)).toBe('ok');
+    expect(await outcome(1e9)).toBe('budget');
+    // Find the edge, then check that it stays put.
+    let lo = 1000;
+    let hi = 2e6;
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if ((await outcome(mid)) === 'ok') lo = mid;
+      else hi = mid;
+    }
+    expect(await outcome(lo)).toBe('ok');
+    expect(await outcome(hi)).toBe('budget');
+  });
+
   it('spends the same budget every time', async () => {
     const p = '(n) => { let s = 0; for (let i = 0; i < n; i++) s += i; return s; }';
     const outcome = (n: number) =>

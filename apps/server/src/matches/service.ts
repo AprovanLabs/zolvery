@@ -64,6 +64,10 @@ export const MATCH_LIMITS = {
   botMoves: 50,
   rulesCacheChars: 4 * 1024 * 1024,
   viewCacheChars: 1024 * 1024,
+  /** Wait before scoring a conceded match again. Each later wait doubles. */
+  retryMs: 2000,
+  /** Tries at scoring a conceded match before it ends unscored. */
+  scoreTries: 4,
 };
 
 export interface Player {
@@ -177,6 +181,12 @@ export interface Matches {
    * `seq`, refuses if the match has moved on.
    */
   forfeit(id: string, player: string, seq?: number): Promise<MatchRecord>;
+  /**
+   * The same forfeit, decided at once and safe inside a transaction. The
+   * match takes no more moves and ends shortly after, even across a restart.
+   * Does nothing when `player` can't forfeit it.
+   */
+  concede(id: string, player: string): void;
   /** Ends a match without a result. */
   close(id: string): void;
   log(id: string): LoggedMove[];
@@ -203,7 +213,7 @@ export interface Matches {
    * Returns a function that tells watchers of matches it closed.
    */
   forget(player: string): () => void;
-  /** Closes expired matches and drops old logs. Runs hourly. */
+  /** Closes expired matches, drops old logs, and ends conceded matches. Runs hourly. */
   sweep(): void;
 }
 
@@ -427,8 +437,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     m: Match,
     played: LoggedMove[],
     entries: BoardEntry[],
+    conceded = false,
   ) {
-    const next = write(r, before, m, played, entries);
+    const next = write(r, before, m, played, entries, conceded);
     tell(watchers.get(r.id), next);
     if (next.result) tell(finishers, next);
     return next;
@@ -440,6 +451,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     m: Match,
     played: LoggedMove[],
     entries: BoardEntry[],
+    conceded = false,
   ) {
     const t = now();
     const moves = played.map((p) => JSON.stringify(p.move));
@@ -447,7 +459,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       const { changes } = store.run(
         `UPDATE matches SET state = ?, seq = ?, touched = ?, expires = ?, status = ?, result = ?, ended = ?,
          logged = logged + ?
-         WHERE id = ? AND seq = ? AND status = 'open'`,
+         WHERE id = ? AND seq = ? AND status = 'open' AND (conceded IS NULL OR ?)`,
         JSON.stringify(m),
         m.seq,
         t,
@@ -458,6 +470,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         moves.reduce((n, x) => n + x.length, 0),
         r.id,
         before,
+        +conceded,
       );
       if (!changes) throw new HttpError(409, 'This match has moved on');
       played.forEach((p, i) => {
@@ -578,6 +591,66 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     if (r.status !== 'open' || !r.match) throw new HttpError(409, 'This match is over');
     return r.match;
   };
+
+  /** Works out a forfeit's outcome and scores. */
+  async function forfeited(r: MatchRecord, before: Match, seat: Seat) {
+    const after = forfeit(before, seat);
+    const scored = r.manifest.boards.some((b) => b.kind === 'score' && b.forfeits);
+    const entries = r.ranked && scored ? await entriesFor(await rulesFor(r.version), r, after) : [];
+    return { after, entries };
+  }
+
+  const concededBy = (id: string): Seat | null =>
+    store.get<{ conceded: Seat | null }>('SELECT conceded FROM matches WHERE id = ?', id)
+      ?.conceded ?? null;
+
+  // Conceded matches being ended. Each is an open match in the store.
+  const settling = new Set<string>();
+  const retries = new Set<NodeJS.Timeout>();
+  let stopped = false;
+  app.onClose(() => {
+    stopped = true;
+    for (const t of retries) clearTimeout(t);
+  });
+
+  function settle(id: string, tries = 1) {
+    if (tries === 1) {
+      if (settling.has(id)) return;
+      settling.add(id);
+    }
+    let again = false;
+    locked(id, async () => {
+      if (stopped) return;
+      const r = get(id);
+      const seat = concededBy(id);
+      if (r?.status !== 'open' || !r.match || seat === null) return;
+      let end: { after: Match; entries: BoardEntry[] };
+      try {
+        end = await forfeited(r, r.match, seat);
+      } catch (e) {
+        if (stopped) return;
+        const gone = e instanceof HttpError && e.status === 410;
+        if (!gone && tries < L.scoreTries) {
+          again = true;
+          const t = setTimeout(
+            () => {
+              retries.delete(t);
+              settle(id, tries + 1);
+            },
+            L.retryMs * 2 ** (tries - 1),
+          ).unref();
+          retries.add(t);
+          return;
+        }
+        // The forfeit stands even when it can't be scored.
+        end = { after: forfeit(r.match, seat), entries: [] };
+      }
+      if (stopped || get(id)?.status !== 'open') return;
+      save(r, r.match.seq, end.after, [], end.entries, true);
+    })
+      .catch((e) => console.error(e))
+      .finally(() => again || settling.delete(id));
+  }
 
   return {
     async create({ game, seats, settings, mode, daily: want, ranked = true, solo = false }) {
@@ -767,15 +840,22 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         const seat = r.seats.findIndex((s) => s.player === player);
         if (seat < 0) throw new HttpError(403, "You're not in this match");
         const before = open(r, 'live');
+        if (concededBy(id) !== null) throw new HttpError(409, 'This match is over');
         if (before.seats.length < 2) throw new HttpError(400, 'There is no one to forfeit to');
         if (seq !== undefined && seq !== before.seq)
           throw new HttpError(409, 'The game moved on. Try again.');
-        const after = forfeit(before, seat);
-        const scored = r.manifest.boards.some((b) => b.kind === 'score' && b.forfeits);
-        const entries =
-          r.ranked && scored ? await entriesFor(await rulesFor(r.version), r, after) : [];
+        const { after, entries } = await forfeited(r, before, seat);
         return save(r, before.seq, after, [], entries);
       }),
+
+    concede(id, player) {
+      const r = get(id);
+      if (r?.status !== 'open' || r.mode !== 'live' || r.seats.length < 2) return;
+      const seat = r.seats.findIndex((s) => s.player === player);
+      if (seat < 0) return;
+      store.run('UPDATE matches SET conceded = ? WHERE id = ? AND conceded IS NULL', seat, id);
+      settle(id);
+    },
 
     async observe(r, player) {
       if (!r.match) throw new HttpError(410, 'This match is too old to show');
@@ -831,7 +911,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
             return { ok: true, record: r };
           return { ok: false, reason: 'The game moved on. Try again.', record: r };
         }
-        if (r.status !== 'open' && r.mode === 'live')
+        if ((r.status !== 'open' || concededBy(id) !== null) && r.mode === 'live')
           return { ok: false, reason: 'This match is over', record: r };
         const before = open(r, 'live');
         const logged =
@@ -848,6 +928,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         const played = [{ seat, move }];
         const after = await watched(r.game, r.version, bots(rules, step.match, played));
         const entries = await entriesFor(rules, r, after);
+        if (concededBy(id) !== null) return { ok: false, reason: 'This match is over', record: r };
         return { ok: true, record: save(r, before.seq, after, played, entries) };
       }),
 
@@ -1060,6 +1141,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         );
         store.run('DELETE FROM daily_attempts WHERE day < ?', platformDay(t - L.keepMs));
       });
+      for (const { id } of store.all<{ id: string }>(
+        "SELECT id FROM matches WHERE conceded IS NOT NULL AND status = 'open'",
+      ))
+        settle(id);
     },
   };
 }

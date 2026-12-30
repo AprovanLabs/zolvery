@@ -1,15 +1,14 @@
 import {
   ExecError,
   type Executor,
-  type RemoteExecutor,
   type Rules,
   sandboxRules,
+  superviseWorker,
+  type WorkerHandle,
 } from 'zolvery/runtime';
 import { BUDGET } from './config';
 
-export interface WorkerHandle extends RemoteExecutor {
-  kill(): void;
-}
+export type { WorkerHandle };
 
 /** Runs rules one at a time behind a bounded queue. */
 export interface RulesQueue extends Executor {
@@ -31,22 +30,19 @@ export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.
     no: (e: Error) => void;
   }
   const jobs: Job[] = [];
-  let worker: WorkerHandle | null = null;
+  const worker = superviseWorker(spawn, { killMs: o.killMs });
   let busy = false;
   let closed = false;
   let idle: NodeJS.Timeout | undefined;
 
-  const drop = () => {
-    worker?.kill();
-    worker = null;
-  };
+  const drop = () => worker.stop();
 
   const next = async () => {
     if (busy) return;
     clearTimeout(idle);
     const job = jobs.shift();
     if (!job) {
-      if (worker) idle = setTimeout(drop, o.idleMs).unref();
+      if (worker.alive) idle = setTimeout(drop, o.idleMs).unref();
       return;
     }
     if (Date.now() - job.at > o.waitMs) {
@@ -54,19 +50,11 @@ export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.
       return void next();
     }
     busy = true;
-    worker ??= spawn();
-    const w = worker;
-    const timer = setTimeout(() => {
-      w.abort('The rules took too long');
-      drop();
-    }, o.killMs);
     try {
-      job.ok(await w.run(job.program, job.args, job.limits));
+      job.ok(await worker.run(job.program, job.args, job.limits));
     } catch (e) {
-      if ((e as ExecError).kind === 'engine' && worker === w) drop();
       job.no(e as Error);
     } finally {
-      clearTimeout(timer);
       busy = false;
       void next();
     }
@@ -86,8 +74,7 @@ export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.
       closed = true;
       clearTimeout(idle);
       for (const j of jobs.splice(0)) j.no(new ExecError('busy', 'The server is stopping'));
-      worker?.abort('The server is stopping');
-      drop();
+      worker.stop('The server is stopping');
     },
   };
   return queue;

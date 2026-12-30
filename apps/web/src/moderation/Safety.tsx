@@ -23,6 +23,7 @@ export const HIDES: Record<TargetKind, string> = {
 };
 export const BLOCKS_TEXT =
   "You won't see their results, entries, or games, or share an online table. We don't notify them.";
+const FORFEIT_TEXT = "If you're in an online game with them, you forfeit it.";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -161,7 +162,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
           {mayBlock && !blocked && (
             <SwitchRow label={`Also block ${person.name}`} on={also} onChange={setAlso} />
           )}
-          {also && about.consequence && <p className="hint">{about.consequence}</p>}
+          {also && mayBlock && <p className="hint">{about.consequence ?? FORFEIT_TEXT}</p>}
           <p className="hint">Only moderators see who sent a report.</p>
           <Problem>{act.error}</Problem>
           <div className="actions">
@@ -180,7 +181,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
     return (
       <Dialog title={`Block ${person.name}?`} onClose={onClose}>
         <Confirm
-          text={`${about.consequence ? `${about.consequence} ` : ''}${BLOCKS_TEXT} You can unblock them from your account.`}
+          text={`${about.consequence ?? FORFEIT_TEXT} ${BLOCKS_TEXT} You can unblock them from your account.`}
           action="Block"
           back={back}
           run={async () => {

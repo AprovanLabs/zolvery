@@ -1,5 +1,6 @@
 import { DEFAULT_STACK_SIZE, Intrinsics, JSException, MAX_STACK_SIZE, QuickJS } from 'quickjs-wasi';
 import { loadWasm } from '#wasm';
+import { meter, REFILL, SLICE } from './meter';
 
 /** Identifies the engine. Results are reproducible only on the same engine. */
 export const ENGINE = 'quickjs-wasi@3.12.0';
@@ -7,7 +8,8 @@ export const ENGINE = 'quickjs-wasi@3.12.0';
 export interface Limits {
   /**
    * Deterministic work budget for one run, counted in interpreter interrupt
-   * checks. One check is roughly 10,000 operations.
+   * checks. One check is roughly 10,000 operations. It also sets how much work
+   * builtins may do between checks.
    */
   ticks: number;
   memoryBytes: number;
@@ -59,10 +61,15 @@ export interface Sandbox {
 export interface SandboxOptions {
   limits?: Partial<Limits>;
   /** The engine binary. Defaults to loading `quickjs-wasi/quickjs.wasm`. */
-  wasm?: BufferSource | WebAssembly.Module;
+  wasm?: BufferSource;
 }
 
 const MAX_MESSAGE = 500;
+// Fuel for one run, in calls and loop iterations inside the engine. The allowance covers
+// starting the engine and loading the program. Ordinary code runs out of ticks
+// first; fuel stops builtins that do a lot of work without a tick.
+const FUEL_BASE = 20_000_000;
+const FUEL_PER_TICK = 250_000;
 const INTRINSICS =
   (Intrinsics.ALL &
     ~(
@@ -76,8 +83,9 @@ const INTRINSICS =
 
 // The engine's own clock and entropy are fixed too, so nothing below the
 // JavaScript layer can vary between runs.
-const wasi = (memory: WebAssembly.Memory) => ({
-  clock_time_get(_id: number, _precision: bigint, ptr: number) {
+const wasi = (memory: WebAssembly.Memory, refill: () => boolean) => ({
+  clock_time_get(id: number, _precision: bigint, ptr: number) {
+    if (id === REFILL) return refill() ? 1 : 0;
     new DataView(memory.buffer).setBigUint64(ptr, 0n, true);
     return 0;
   },
@@ -128,22 +136,26 @@ function classify(message: string, fallback: FailureKind): SandboxError {
   return new SandboxError(fallback, message.slice(0, MAX_MESSAGE) || 'The program failed');
 }
 
+const compile = (bytes: BufferSource) =>
+  WebAssembly.compile(
+    meter(
+      ArrayBuffer.isView(bytes)
+        ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+        : new Uint8Array(bytes),
+    ),
+  );
+
 let shared: Promise<WebAssembly.Module> | undefined;
 const loadShared = () =>
   (shared ??= loadWasm()
-    .then((bytes) => WebAssembly.compile(bytes as BufferSource))
+    .then(compile)
     .catch((e) => {
       shared = undefined;
       throw e;
     }));
 
 export async function createSandbox(options: SandboxOptions = {}): Promise<Sandbox> {
-  const wasm =
-    options.wasm === undefined
-      ? await loadShared()
-      : options.wasm instanceof WebAssembly.Module
-        ? options.wasm
-        : await WebAssembly.compile(options.wasm);
+  const wasm = options.wasm === undefined ? await loadShared() : await compile(options.wasm);
   const base = { ...DEFAULT_LIMITS, ...options.limits };
 
   return {
@@ -157,11 +169,15 @@ export async function createSandbox(options: SandboxOptions = {}): Promise<Sandb
         throw new SandboxError('size', 'The input is too large');
 
       let ticks = 0;
+      // The engine starts with one slice.
+      let slices = Math.ceil((FUEL_BASE + limits.ticks * FUEL_PER_TICK) / SLICE) - 1;
+      const spent = () => ticks > limits.ticks || slices < 0;
+      const refill = () => --slices >= 0;
       let phase: FailureKind = 'program';
       const budget = () => new SandboxError('budget', 'The program ran too long');
       const vm = await QuickJS.create({
         wasm,
-        wasi,
+        wasi: (memory) => wasi(memory, refill),
         intrinsics: INTRINSICS,
         timezoneOffset: 0,
         memoryLimit: limits.memoryBytes,
@@ -171,7 +187,7 @@ export async function createSandbox(options: SandboxOptions = {}): Promise<Sandb
       try {
         const call = vm.evalCode(PRELUDE, 'prelude.js');
         const fn = vm.evalCode(program, 'program.js');
-        if (ticks > limits.ticks) throw budget();
+        if (spent()) throw budget();
         if (!fn.isFunction) {
           throw new SandboxError('program', 'The program must evaluate to a function');
         }
@@ -188,13 +204,13 @@ export async function createSandbox(options: SandboxOptions = {}): Promise<Sandb
             vm.newNumber(limits.outputChars),
           )
           .toString();
-        if (ticks > limits.ticks) throw budget();
+        if (spent()) throw budget();
         if (out === 's') throw new SandboxError('size', 'The output is too large');
         if (out[0] === 'e') throw classify(out.slice(1), 'thrown');
         return JSON.parse(out.slice(1));
       } catch (e) {
         if (e instanceof SandboxError) throw e;
-        if (ticks > limits.ticks) throw budget();
+        if (spent()) throw budget();
         if (e instanceof JSException) throw classify(String(e.message), phase);
         throw new SandboxError('engine', 'The engine failed');
       } finally {

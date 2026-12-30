@@ -149,7 +149,7 @@ function SeatAction({ player, together, playing, changed }: Slots['table.player'
         consequence: !together
           ? undefined
           : playing
-            ? 'You leave this table, and the game ends for everyone without a result.'
+            ? 'You forfeit this game and leave this table.'
             : 'You leave this table.',
         changed,
       }}

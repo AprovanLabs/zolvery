@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import { GAME_GONE, TABLE_BARRED, TABLE_GONE, type Table } from 'zolvery/platform';
-import { MATCHES } from '../matches/service';
+import { ExecError } from 'zolvery/runtime';
+import { MATCH_LIMITS, MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import tables from '.';
@@ -338,7 +339,7 @@ it('keeps blocked players apart in both directions', async () => {
   expect((await act('bob', t, 'join')).status).toBe(200);
 });
 
-it('ends a shared match without a result when one player blocks another', async () => {
+it('counts blocking during a shared match as the blocker forfeiting', async () => {
   const on = await started();
   const ann = watch('ann', on.id);
   const bob = watch('bob', on.id);
@@ -348,12 +349,51 @@ it('ends a shared match without a result when one player blocks another', async 
   expect(await ann.closed).toBe(TABLE_BARRED);
   expect(await bob.until((x) => x.status === 'over')).toMatchObject({
     host: a.ids.bob,
-    match: null,
+    match: { observation: { result: { winners: [1], forfeit: 0 } } },
     left: ['Ann'],
   });
   const matches = a.app.services.get(MATCHES);
-  expect(matches.get(on.match!.id)).toMatchObject({ status: 'closed', result: null });
+  expect(matches.history(a.ids.ann).matches[0]).toMatchObject({ won: false, forfeited: true });
+  expect((await a.as(null)('/games/duel/boards/wins')).body.rows).toMatchObject([
+    { name: 'Bob', value: 1 },
+  ]);
   expect((await a.as('ann')('/tables')).body).toEqual([]);
+});
+
+it('keeps a conceded forfeit through busy rules and restarts', async () => {
+  const matches = a.app.services.get(MATCHES);
+  const on = await started();
+  const id = on.match!.id;
+  const rules = await matches.rules(matches.get(id)!.version);
+  const was = MATCH_LIMITS.retryMs;
+  MATCH_LIMITS.retryMs = 20;
+  try {
+    // A move already under way loses to the forfeit.
+    const call = rules.call.bind(rules);
+    const spy = vi.spyOn(rules, 'call').mockImplementationOnce((op, input) => {
+      matches.concede(id, a.ids.ann);
+      matches.concede(id, a.ids.bob);
+      return call(op, input);
+    });
+    spy.mockRejectedValueOnce(new ExecError('busy', 'The server is busy'));
+    const moving = matches.move(id, a.ids.ann, ['go']);
+    expect((await moving).ok).toBe(false);
+    await expect(matches.forfeit(id, a.ids.bob)).rejects.toThrow('over');
+    await vi.waitFor(() => expect(matches.get(id)!.status).toBe('finished'));
+    expect(matches.get(id)!.result).toEqual({ winners: [1], forfeit: 0 });
+    expect((await a.as(null)('/games/duel/boards/wins')).body.rows).toHaveLength(1);
+
+    // Left over from before a restart, and never scorable.
+    const next = (await started()).match!.id;
+    a.app.store.run('UPDATE matches SET conceded = 1 WHERE id = ?', next);
+    spy.mockRejectedValue(new ExecError('busy', 'The server is busy'));
+    matches.sweep();
+    await vi.waitFor(() => expect(matches.get(next)!.status).toBe('finished'));
+    expect(matches.get(next)!.result).toEqual({ winners: [0], forfeit: 1 });
+    spy.mockRestore();
+  } finally {
+    MATCH_LIMITS.retryMs = was;
+  }
 });
 
 it('stops sending to a socket whose session ended', async () => {

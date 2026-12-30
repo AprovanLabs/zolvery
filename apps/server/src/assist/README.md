@@ -8,9 +8,9 @@ Set `OPENROUTER_API_KEY`. Without it the feature is off and the editor hides it.
 
 ## Budget
 
-All makers share one budget of at most $2 per platform day (`AI_DAILY_CAP`), which starts at midnight UTC+9. Moderators see today's spending at `/moderation` and can lower the cap. A cap of $0 pauses AI help.
+All makers share one budget of at most $2 per platform day (`AI_DAILY_CAP`), which starts at midnight UTC+9. Moderators see today's spending at `/moderation` and can lower the cap. A cap of $0 pauses AI help. One maker may spend up to half of that day's cap (`AI_MAKER_SHARE`). A maker who has spent nothing that day may make one call even when it alone passes their share.
 
-- Before each call, `ledger.ts` reserves the most that call can cost in SQLite, in one transaction. A call that doesn't fit is refused.
+- Before each call, `ledger.ts` reserves the most that call can cost in SQLite, in one transaction. A call that doesn't fit the cap or the maker's share is refused.
 - Afterward the reported cost replaces the reservation. A call that was stopped, timed out, was cut off by a restart, or reported no cost is charged in full.
 - The OpenRouter provider sends `max_price`, so no endpoint dearer than the reserved price answers, and `data_collection: 'deny'`.
 - Entries are kept for 90 days.
