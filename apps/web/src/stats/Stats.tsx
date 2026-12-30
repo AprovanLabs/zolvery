@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { PlayCount, StatsDetail } from 'zolvery/platform';
-import { ago } from '../app/actions';
 import { useApi } from '../app/api';
+import { ago, plural } from '../app/format';
 import { Button, Detail, Load, Section } from '../app/ui';
-import { plural, shortDay } from '../boards/format';
+import { shortDay } from '../boards/format';
 import { count, rate } from './format';
 import './stats.css';
 

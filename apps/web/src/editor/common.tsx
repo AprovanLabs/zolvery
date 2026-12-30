@@ -4,17 +4,6 @@ import { useSession } from '../app/api';
 import { usePath } from '../app/router';
 import { ButtonLink, Notice } from '../app/ui';
 
-export { ago, useAction } from '../app/actions';
-export { plural } from '../boards/format';
-
-export function Problem({ children }: { children: ReactNode }) {
-  return children ? (
-    <p className="mk-error" role="alert">
-      {children}
-    </p>
-  ) : null;
-}
-
 /** Shows its children to makers only. */
 export function MakersOnly({
   children,
@@ -30,7 +19,7 @@ export function MakersOnly({
     return frame(
       <Notice
         title="This page needs a connection"
-        action={<ButtonLink to="/">Play games</ButtonLink>}
+        action={<ButtonLink to="/">See all games</ButtonLink>}
       >
         Connect to the internet to make games.
       </Notice>,
@@ -56,7 +45,7 @@ export function MakersOnly({
   return frame(
     <Notice
       title="Making games is by invitation"
-      action={<ButtonLink to="/">Play games</ButtonLink>}
+      action={<ButtonLink to="/">See all games</ButtonLink>}
     >
       For now only invited makers can build and publish on Zolvery.
     </Notice>,

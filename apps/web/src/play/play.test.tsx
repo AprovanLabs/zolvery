@@ -2,9 +2,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { GameSummary } from 'zolvery/platform';
 import { normalizeManifest, type Observation, RUNTIME_VERSION } from 'zolvery/runtime';
+import { timeLeft } from '../app/format';
 import { arrange, search } from '../home/shelves';
 import { Markdown } from './markdown';
-import { choicesFor, embedCode, localBlock, setupFor, timeLeft, verdict } from './model';
+import { choicesFor, embedCode, localBlock, setupFor, verdict } from './model';
 
 const manifest = (o: object = {}) =>
   normalizeManifest({
@@ -136,6 +137,7 @@ describe('home', () => {
     ]);
     const more = arrange([g('b', daily), g('d', both)], '2026-12-30', [], true);
     expect([more.lead, ...more.today]).toHaveLength(2);
+    expect(more.shelves).toEqual([]);
   });
 
   it('shows recent games only in a long list', () => {

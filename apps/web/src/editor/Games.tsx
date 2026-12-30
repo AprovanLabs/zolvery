@@ -9,15 +9,27 @@ import {
   type TokenInfo,
 } from 'zolvery/platform';
 import { TEMPLATES } from 'zolvery/templates';
+import { useAction } from '../app/actions';
 import { api, useApi, useSession } from '../app/api';
+import { ago } from '../app/format';
 import { Slot } from '../app/registry';
-import { Link, navigate } from '../app/router';
-import { BarButton, Button, ButtonLink, Dialog, GameIcon, Load, Page, Section } from '../app/ui';
+import { navigate } from '../app/router';
+import {
+  BarButton,
+  Button,
+  ButtonLink,
+  CopyField,
+  Dialog,
+  GameIcon,
+  Load,
+  Page,
+  Problem,
+  Row,
+  Rows,
+  Section,
+} from '../app/ui';
 import { playPath } from '../play/model';
-import { CopyField } from '../play/share';
-import '../home/home.css';
-import '../play/play.css';
-import { ago, MakersOnly, Problem, useAction } from './common';
+import { MakersOnly } from './common';
 import './editor.css';
 
 function Templates() {
@@ -46,59 +58,62 @@ function statusOf(g: MakerGame) {
   return `Version ${g.live}${g.changed ? ', unpublished changes' : ' live'}`;
 }
 
-function Row({ game: g, onGone }: { game: MakerGame; onGone: () => void }) {
+function GameRow({ game: g, onGone }: { game: MakerGame; onGone: () => void }) {
   const [asking, setAsking] = useState(false);
   const act = useAction();
   return (
-    <li className="mk-game">
-      <Link to={`/make/${g.id}`} className="game-row">
-        <GameIcon src={g.icon} />
-        <span className="game-row-text">
-          <span>{g.name}</span>
-          <small>
-            {statusOf(g)} · {ago(g.updatedAt)}
-            {g.parent && ` · remix of ${g.parent.name}`}
-          </small>
+    <Row
+      to={`/make/${g.id}`}
+      icon={<GameIcon src={g.icon} name={g.name} />}
+      title={g.name}
+      detail={
+        <>
+          {statusOf(g)} · {ago(g.updatedAt)}
+          {g.parent && ` · remix of ${g.parent.name}`}
           <Slot name="maker.game" props={{ game: g }} />
-        </span>
-      </Link>
-      <Slot name="maker.actions" props={{ game: g }} />
-      {g.slug && (
-        <ButtonLink kind="quiet" to={playPath(g.slug)}>
-          Play
-        </ButtonLink>
-      )}
-      {!g.hidden && (
-        <BarButton
-          icon="trash"
-          label={`Delete ${g.name}`}
-          compact
-          onClick={() => setAsking(true)}
-        />
-      )}
-      {asking && (
-        <Dialog title={`Delete ${g.name}?`} onClose={() => setAsking(false)}>
-          <p className="panel-lead">
-            {g.live
-              ? 'This permanently removes the game and all its versions for every player.'
-              : 'This permanently removes the draft.'}
-          </p>
-          <Problem>{act.error}</Problem>
-          <Button
-            kind="primary"
-            disabled={act.busy}
-            onClick={() =>
-              act.run(async () => {
-                await api(`/maker/games/${g.id}/delete`, {});
-                onGone();
-              })
-            }
-          >
-            {g.live ? 'Delete game' : 'Delete draft'}
-          </Button>
-        </Dialog>
-      )}
-    </li>
+        </>
+      }
+      actions={
+        <>
+          <Slot name="maker.actions" props={{ game: g }} />
+          {g.slug && (
+            <ButtonLink kind="quiet" to={playPath(g.slug)}>
+              Play
+            </ButtonLink>
+          )}
+          {!g.hidden && (
+            <BarButton
+              icon="trash"
+              label={`Delete ${g.name}`}
+              compact
+              onClick={() => setAsking(true)}
+            />
+          )}
+          {asking && (
+            <Dialog title={`Delete ${g.name}?`} onClose={() => setAsking(false)}>
+              <p className="muted">
+                {g.live
+                  ? 'This permanently removes the game and all its versions for every player.'
+                  : 'This permanently removes the draft.'}
+              </p>
+              <Problem>{act.error}</Problem>
+              <Button
+                kind="primary"
+                disabled={act.busy}
+                onClick={() =>
+                  act.run(async () => {
+                    await api(`/maker/games/${g.id}/delete`, {});
+                    onGone();
+                  })
+                }
+              >
+                {g.live ? 'Delete game' : 'Delete draft'}
+              </Button>
+            </Dialog>
+          )}
+        </>
+      }
+    />
   );
 }
 
@@ -124,11 +139,11 @@ function List({ adding, onClose }: { adding: boolean; onClose: () => void }) {
             );
           return (
             <Section title="Your games" aside={list.length}>
-              <ul className="game-list">
+              <Rows>
                 {list.map((g) => (
-                  <Row key={g.id} game={g} onGone={() => setGone((x) => [...x, g.id])} />
+                  <GameRow key={g.id} game={g} onGone={() => setGone((x) => [...x, g.id])} />
                 ))}
-              </ul>
+              </Rows>
             </Section>
           );
         }}
@@ -150,7 +165,7 @@ export function GamesPage() {
       }
     >
       <MakersOnly>
-        <main className="home mk">
+        <main className="column mk">
           <h1 className="sr-only">My games</h1>
           <List adding={adding} onClose={() => setAdding(false)} />
           <Section title="Work on your computer">
@@ -236,36 +251,31 @@ function Tokens() {
         <Load of={tokens}>
           {(list) =>
             list.length ? (
-              <ul className="game-list">
+              <Rows>
                 {list.map((t) => (
-                  <li key={t.id} className="mk-game">
-                    <span className="game-row mk-token">
-                      <span className="game-row-text">
-                        <span>{t.name}</span>
-                        <small>
-                          {SCOPE_NAMES[t.scope]} ·{' '}
-                          {t.usedAt ? `used ${ago(t.usedAt)}` : 'never used'} · expires{' '}
-                          {new Date(t.expiresAt).toLocaleDateString()}
-                        </small>
-                      </span>
-                    </span>
-                    <Button
-                      kind="quiet"
-                      disabled={act.busy}
-                      aria-label={`Revoke ${t.name}`}
-                      onClick={() =>
-                        act.run(async () => {
-                          await api(`/tokens/${t.id}/revoke`, {});
-                          if (made?.id === t.id) setMade(null);
-                          tokens.retry();
-                        })
-                      }
-                    >
-                      Revoke
-                    </Button>
-                  </li>
+                  <Row
+                    key={t.id}
+                    title={t.name}
+                    detail={`${SCOPE_NAMES[t.scope]} · ${t.usedAt ? `used ${ago(t.usedAt)}` : 'never used'} · expires ${new Date(t.expiresAt).toLocaleDateString()}`}
+                    actions={
+                      <Button
+                        kind="quiet"
+                        disabled={act.busy}
+                        aria-label={`Revoke ${t.name}`}
+                        onClick={() =>
+                          act.run(async () => {
+                            await api(`/tokens/${t.id}/revoke`, {});
+                            if (made?.id === t.id) setMade(null);
+                            tokens.retry();
+                          })
+                        }
+                      >
+                        Revoke
+                      </Button>
+                    }
+                  />
                 ))}
-              </ul>
+              </Rows>
             ) : (
               <p className="mk-muted">No tokens yet.</p>
             )
@@ -278,9 +288,9 @@ function Tokens() {
 
 export function TokensPage() {
   return (
-    <Page title="CLI tokens" back={{ to: '/make', label: 'My games' }}>
+    <Page narrow title="CLI tokens" back={{ to: '/make', label: 'My games' }}>
       <MakersOnly>
-        <main className="home mk">
+        <main className="column mk">
           <p className="mk-lead">
             A token lets the command line reach your games for 30 days. It can't change your
             account.

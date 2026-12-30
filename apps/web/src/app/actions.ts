@@ -1,34 +1,39 @@
-import { useCallback, useRef, useState } from 'react';
-
-export function ago(at: number, now = Date.now()) {
-  const min = Math.round((now - at) / 60_000);
-  if (min < 1) return 'just now';
-  if (min < 60) return `${min} min ago`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `${h} h ago`;
-  const d = Math.round(h / 24);
-  if (d < 30) return `${d} d ago`;
-  return new Date(at).toLocaleDateString();
-}
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 
 /** Runs one action at a time and keeps its error. */
 export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const running = useRef(false);
+  /** Resolves to whether the work succeeded. */
   const run = useCallback(async (work: () => Promise<unknown>) => {
-    if (running.current) return;
+    if (running.current) return false;
     running.current = true;
     setBusy(true);
     setError(null);
     try {
       await work();
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     } finally {
       running.current = false;
       setBusy(false);
     }
   }, []);
   return { busy, error, setError, run };
+}
+
+/** Whether a media query matches. */
+export function useMedia(query: string) {
+  const watch = useCallback(
+    (l: () => void) => {
+      const q = matchMedia(query);
+      q.addEventListener('change', l);
+      return () => q.removeEventListener('change', l);
+    },
+    [query],
+  );
+  return useSyncExternalStore(watch, () => matchMedia(query).matches);
 }

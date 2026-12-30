@@ -1,0 +1,24 @@
+// Where readers of the privacy page can reach whoever runs this site.
+import type { PrivacyContact } from 'zolvery/platform';
+import { defineFeature } from '../core/app';
+
+const EMAIL = /^[^\s@<>()[\]",;:?&#%/\\]+@[^\s@<>()[\]",;:?&#%/\\]+\.[^\s@<>()[\]",;:?&#%/\\.]+$/;
+
+/** Reads an email address or an https link. */
+export function contact(raw = ''): PrivacyContact['contact'] {
+  const v = raw.trim().replace(/^mailto:/i, '');
+  if (!v) return null;
+  if (EMAIL.test(v)) return { href: `mailto:${v}`, label: v, email: true };
+  const url = URL.parse(v);
+  if (url?.protocol === 'https:' && !url.username && !url.password)
+    return { href: url.href, label: url.host, email: false };
+  throw new Error('PRIVACY_CONTACT must be an email address or an https link');
+}
+
+export default defineFeature({
+  name: 'privacy',
+  setup(app) {
+    const body: PrivacyContact = { contact: contact(app.config.env.PRIVACY_CONTACT) };
+    app.route('GET /api/privacy', () => body);
+  },
+});

@@ -70,7 +70,9 @@ export function SignIn() {
         {error ??
           'Keep your scores and join leaderboards. New here? You can create an account next.'}
       </Notice>
-      <Slot name="signin.footer" props={{}} />
+      <footer className="foot">
+        <Slot name="signin.footer" props={{}} />
+      </footer>
     </Shell>
   );
 }
@@ -80,9 +82,9 @@ export function DevSignIn() {
   const [code, setCode] = useState('dev');
   return (
     <Shell narrow>
-      <h1 className="acct-title">Development sign-in</h1>
-      <p className="acct-lead">This server uses test accounts. Any name works.</p>
-      <form className="acct-form" action="/api/auth/callback" method="get">
+      <h1 className="heading">Development sign-in</h1>
+      <p className="muted">This server uses test accounts. Any name works.</p>
+      <form className="form" action="/api/auth/callback" method="get">
         <input type="hidden" name="state" value={query('state') ?? ''} />
         <label className="field">
           Test account
@@ -96,7 +98,7 @@ export function DevSignIn() {
             onChange={(e) => setCode(e.target.value.toLowerCase())}
           />
         </label>
-        <div className="acct-actions">
+        <div className="actions">
           <Button type="submit" kind="primary">
             Sign in
           </Button>
@@ -131,8 +133,8 @@ function ChooseName() {
       {(a) =>
         !a.named && (
           <>
-            <h1 className="acct-title">Welcome to Zolvery</h1>
-            <p className="acct-lead">Choose the name you'll play under.</p>
+            <h1 className="heading">Welcome to Zolvery</h1>
+            <p className="muted">Choose the name you'll play under.</p>
             <NameForm initial={a.name} action="Continue" onSaved={() => navigate(next, true)} />
           </>
         )

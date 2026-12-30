@@ -46,7 +46,7 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
   await bank(page, 2);
   await expect(page.getByText(/^Banked/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play again' })).toHaveCount(0);
-  await expect(page.getByText('Done for today')).toBeVisible();
+  await expect(page.getByText('Next game in')).toBeVisible();
   await expect(page.getByRole('link', { name: /#10 of 10/ })).toBeVisible();
   const rows = page.getByRole('list', { name: 'Today' }).getByRole('listitem');
   await expect(rows).toHaveCount(7);
@@ -70,6 +70,7 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
 
   s.add('dice', 'Other Dice');
   await page.getByRole('link', { name: 'Games', exact: true }).click();
+  await expect(page.getByText('#10 today')).toHaveCount(1);
   await page.getByRole('button', { name: 'Search' }).click();
   await page.getByLabel('Search games').fill('Lucky');
   await expect(page.getByText('#10 today')).toBeVisible();
@@ -78,6 +79,20 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
   const played = page.getByRole('link', { name: /Lucky Five/ });
   await expect(played).toHaveCount(2);
   await expect(played.first()).toContainText('Banked');
+});
+
+test('folds many leaderboards into a menu @phone', async ({ page }) => {
+  const slug = s.add('dice');
+  await page.route(`**/api/games/${slug}`, async (r) => {
+    const game = await (await r.fetch()).json();
+    for (const b of game.manifest.boards) b.title = `${b.title} with a much longer name`;
+    await r.fulfill({ json: game });
+  });
+  await page.goto(`${s.url}/boards/${slug}`);
+  const menu = page.getByRole('combobox', { name: 'Leaderboards' });
+  await menu.selectOption('total');
+  await expect(menu).toHaveValue('total');
+  await expect(page.getByText('This week')).toBeVisible();
 });
 
 test('shows guests the board and pages through earlier days @phone', async ({ page }) => {
@@ -178,7 +193,8 @@ test('schedules content, enters, votes, and moderates @phone', async ({ page }) 
 
   await signIn(page, 'mod');
   await page.goto(`${s.url}/boards/${slug}`);
-  await page.getByRole('button', { name: 'Hide bob' }).click();
+  await page.getByRole('button', { name: "Options for bob's result" }).click();
+  await page.getByRole('button', { name: /Hide result/ }).click();
   await expect(list).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(list).toContainText('bob');
@@ -217,7 +233,7 @@ test('ranks Lettered with its time tiebreak and practices apart @phone', async (
 
   await page.getByRole('button', { name: 'Keep practicing' }).click();
   await expect(game.getByText('Find the secret five-letter word.')).toBeVisible();
-  await expect(page.getByText('Done for today')).toHaveCount(0);
+  await expect(page.getByText('Next game in')).toHaveCount(0);
 });
 
 test('plays ranked Yatzy in both modes @phone', async ({ page }) => {
@@ -242,8 +258,12 @@ test('plays ranked Yatzy in both modes @phone', async ({ page }) => {
   await expect(page.getByRole('list', { name: "Today's dice" })).toContainText('You');
   await expect(page.getByRole('link', { name: 'Daily content' })).toHaveCount(0);
 
+  const left = async () => (await page.getByRole('group', { name: 'Mode' }).boundingBox())!.x;
+  const before = await left();
   await page.getByRole('button', { name: 'Play another ranked game' }).click();
   await expect(game.locator('.z-seat')).toHaveCount(2);
+  // Losing the day's status doesn't move the tabs sideways.
+  expect(Math.abs((await left()) - before)).toBeLessThan(1);
   await game.getByRole('button', { name: /Roll/ }).click();
   await game.getByRole('button', { name: /^Chance/ }).click();
   await game.getByRole('button', { name: /^Score/ }).click();
@@ -322,7 +342,8 @@ test('writes and rates haiku in Poetry Slam @phone', async ({ page }) => {
 
   await signIn(page, 'mod');
   await page.goto(`${s.url}/boards/${slug}?board=today&vote=1`);
-  await page.getByRole('button', { name: 'Hide entry 1' }).click();
+  await page.getByRole('button', { name: 'Options for entry 1' }).click();
+  await page.getByRole('button', { name: /Hide entry/ }).click();
   await expect(page.getByText('Hid that entry.')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByRole('article')).toHaveCount(6);

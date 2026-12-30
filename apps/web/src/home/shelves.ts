@@ -23,8 +23,8 @@ function pick<T>(items: T[], day: string): T | null {
 }
 
 /**
- * `optional` includes games that offer a daily match beside ordinary play.
- * Those stay in the main list as well.
+ * Each game appears once. `optional` includes games that offer a daily match
+ * beside ordinary play among today's.
  */
 export function arrange(
   games: GameSummary[],
@@ -32,9 +32,8 @@ export function arrange(
   recent: string[],
   optional = false,
 ): Shelves {
-  const only = (g: GameSummary) => !!g.manifest.daily && !g.manifest.daily.optional;
-  const daily = games.filter((g) => only(g) || (optional && g.manifest.daily));
-  const rest = games.filter((g) => !only(g));
+  const daily = games.filter((g) => g.manifest.daily && (optional || !g.manifest.daily.optional));
+  const rest = games.filter((g) => !daily.includes(g));
   const lead = pick(daily.length ? daily : rest, day);
   const others = rest.filter((g) => g !== lead);
   const bySlug = new Map(others.map((g) => [g.slug, g]));

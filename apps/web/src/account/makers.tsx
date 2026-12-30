@@ -8,10 +8,23 @@ import {
   profilePath,
   signInPath,
 } from 'zolvery/platform';
+import { useAction } from '../app/actions';
 import { ApiFailure, api, useApi, useLoad, useSession } from '../app/api';
-import { Link, type Params } from '../app/router';
-import { Button, ButtonLink, Load, Notice, Section } from '../app/ui';
-import { Avatar, date, Problem, Shell, useAction } from './parts';
+import type { Params } from '../app/router';
+import {
+  Avatar,
+  Button,
+  ButtonLink,
+  CopyField,
+  Load,
+  Notice,
+  Page,
+  Problem,
+  Row,
+  Rows,
+  Section,
+} from '../app/ui';
+import { date, Shell } from './parts';
 
 export function AcceptInvite({ params }: { params: Params }) {
   const { token } = params;
@@ -24,7 +37,10 @@ export function AcceptInvite({ params }: { params: Params }) {
   let body: ReactNode;
   if (joined)
     body = (
-      <Notice title="You're a maker" action={home}>
+      <Notice
+        title="You're a maker"
+        action={<ButtonLink to="/make">Start making games</ButtonLink>}
+      >
         You can now create and publish games on Zolvery.
       </Notice>
     );
@@ -86,16 +102,19 @@ export function AcceptInvite({ params }: { params: Params }) {
 
 export function ManageMakers() {
   const { actor } = useSession();
+  const mod = can(actor, 'moderate');
   return (
-    <Shell>
-      {can(actor, 'moderate') ? (
-        <Manage />
+    <Page narrow title={mod ? 'Makers' : undefined} back={{ to: '/account', label: 'Account' }}>
+      {mod ? (
+        <main className="column">
+          <Manage />
+        </main>
       ) : (
         <Notice title="Moderators only" action={<ButtonLink to="/">See all games</ButtonLink>}>
           Only moderators can invite makers.
         </Notice>
       )}
-    </Shell>
+    </Page>
   );
 }
 
@@ -109,7 +128,6 @@ function Lists({ initial }: { initial: Makers }) {
   const [data, setData] = useState(initial);
   const [note, setNote] = useState('');
   const [made, setMade] = useState<NewInvite | null>(null);
-  const [copied, setCopied] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const create = useAction();
   const change = useAction();
@@ -120,7 +138,6 @@ function Lists({ initial }: { initial: Makers }) {
     e.preventDefault();
     create.run(async () => {
       setMade(await api<NewInvite>('/invites', { note }));
-      setCopied(false);
       setNote('');
       await reload();
     });
@@ -134,43 +151,23 @@ function Lists({ initial }: { initial: Makers }) {
 
   return (
     <>
-      <Link to="/account" className="acct-back">
-        ← Account
-      </Link>
-      <h1 className="acct-title">Makers</h1>
-
       <Section title="Invite a maker">
-        <form className="acct-form" onSubmit={submit}>
+        <form className="form" onSubmit={submit}>
           <label className="field">
             Who is it for? (optional)
             <input value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} />
           </label>
           <Problem>{create.error}</Problem>
-          <div className="acct-actions">
+          <div className="actions">
             <Button type="submit" kind="primary" disabled={create.busy}>
               Create invite link
             </Button>
           </div>
         </form>
         {link && (
-          <div className="acct-card">
-            <label className="field">
-              Invite link
-              <input readOnly value={link} onFocus={(e) => e.target.select()} />
-            </label>
-            <p className="acct-hint">Copy it now. It works once and won't be shown again.</p>
-            <div className="acct-actions">
-              <Button
-                onClick={() =>
-                  navigator.clipboard?.writeText(link).then(
-                    () => setCopied(true),
-                    () => create.setError("Couldn't copy. Select the link and copy it yourself."),
-                  )
-                }
-              >
-                {copied ? 'Copied' : 'Copy link'}
-              </Button>
-            </div>
+          <div className="card card acct-card">
+            <CopyField key={link} label="Invite link" value={link} />
+            <p className="hint">Copy it now. It works once and won't be shown again.</p>
           </div>
         )}
       </Section>
@@ -178,45 +175,45 @@ function Lists({ initial }: { initial: Makers }) {
       <Problem>{change.error}</Problem>
       <Section title="Open invites" aside={data.invites.length || undefined}>
         {data.invites.length ? (
-          <ul className="acct-list">
+          <Rows>
             {data.invites.map((i) => (
-              <li key={i.id}>
-                <span className="acct-grow">
-                  {i.note || 'Unnamed invite'}
-                  <small>Expires {date(i.expires, true)}</small>
-                </span>
-                <Button
-                  kind="quiet"
-                  disabled={change.busy}
-                  aria-label={`Cancel invite for ${i.note || 'unnamed invite'}`}
-                  onClick={() => {
-                    if (made?.invite.id === i.id) setMade(null);
-                    act(`/invites/${i.id}/cancel`);
-                  }}
-                >
-                  Cancel
-                </Button>
-              </li>
+              <Row
+                key={i.id}
+                title={i.note || 'Unnamed invite'}
+                detail={`Expires ${date(i.expires, true)}`}
+                actions={
+                  <Button
+                    kind="quiet"
+                    disabled={change.busy}
+                    aria-label={`Cancel invite for ${i.note || 'unnamed invite'}`}
+                    onClick={() => {
+                      if (made?.invite.id === i.id) setMade(null);
+                      act(`/invites/${i.id}/cancel`);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                }
+              />
             ))}
-          </ul>
+          </Rows>
         ) : (
-          <p className="acct-empty">No open invites.</p>
+          <p className="muted">No open invites.</p>
         )}
       </Section>
 
       <Section title="Current makers" aside={data.makers.length || undefined}>
         {data.makers.length ? (
-          <ul className="acct-list">
+          <Rows>
             {data.makers.map((m) => (
-              <li key={m.id}>
-                <Link to={profilePath(m.id)} className="acct-grow acct-person">
-                  <Avatar name={m.name} />
-                  <span>
-                    {m.name}
-                    {m.id === actor.id && <small>You</small>}
-                  </span>
-                </Link>
-                {m.id !== actor.id &&
+              <Row
+                key={m.id}
+                to={profilePath(m.id)}
+                icon={<Avatar name={m.name} />}
+                title={m.name}
+                detail={m.id === actor.id && 'You'}
+                actions={
+                  m.id !== actor.id &&
                   (removing === m.id ? (
                     <>
                       <Button kind="quiet" onClick={() => setRemoving(null)}>
@@ -238,12 +235,13 @@ function Lists({ initial }: { initial: Makers }) {
                     >
                       Remove
                     </Button>
-                  ))}
-              </li>
+                  ))
+                }
+              />
             ))}
-          </ul>
+          </Rows>
         ) : (
-          <p className="acct-empty">No makers yet. Create an invite to add one.</p>
+          <p className="muted">No makers yet. Create an invite to add one.</p>
         )}
       </Section>
     </>

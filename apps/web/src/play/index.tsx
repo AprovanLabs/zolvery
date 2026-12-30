@@ -9,7 +9,18 @@ import { fetchRules } from '../app/local';
 import { filled, Slot, sources, watchers } from '../app/registry';
 import type { Params } from '../app/router';
 import { type HostSource, type LobbySource, type Opened, Unavailable } from '../app/sources';
-import { BarButton, Button, ButtonLink, Load, Notice, Page, Section, Strip, Tabs } from '../app/ui';
+import {
+  BarButton,
+  Button,
+  ButtonLink,
+  Load,
+  Notice,
+  Page,
+  Section,
+  Strip,
+  Tabs,
+  TextButton,
+} from '../app/ui';
 import { About, BACK, GameLayout } from './layout';
 import { played, recall, remember } from './memory';
 import { type Choices, choicesFor, localBlock, playPath, setupFor } from './model';
@@ -197,12 +208,6 @@ function Blocked({ game, offline }: { game: GameDetail; offline?: boolean }) {
   );
 }
 
-const StripAction = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
-  <button type="button" onClick={onClick}>
-    {children}
-  </button>
-);
-
 function Table({
   game: loaded,
   offline: started,
@@ -273,68 +278,61 @@ function Table({
       primary={
         t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
       }
-      actions={<Slot name="game.actions" props={slot} off={offline} />}
       panel={
         <>
           {boards && <Slot name="game.boards" props={slot} off={offline} />}
-          <Slot name="game.panel" props={slot} off={offline} />
-          {(t.editable || (!offline && filled('game.setup'))) && (
+          {t.editable && (
             <Section title="This table">
-              {t.editable && (
-                <SetupForm
-                  manifest={manifest}
-                  value={t.choices}
-                  onChange={t.choose}
-                  online={t.online}
-                />
-              )}
-              <div className="panel-extra">
-                <Slot name="game.setup" props={{ ...slot, setup: t.setup }} off={offline} />
-              </div>
+              <SetupForm
+                manifest={manifest}
+                value={t.choices}
+                onChange={t.choose}
+                online={t.online}
+              />
             </Section>
           )}
-          <About game={game}>
+          <About game={game} actions={<Slot name="game.actions" props={slot} off={offline} />}>
             <Slot name="game.about" props={slot} off={offline} />
           </About>
         </>
       }
     >
-      {modes.length > 1 && (
-        <div className="play-modes-wrap">
-          <Tabs label="Mode" tabs={modes} value={mode} onChange={setMode} />
-        </div>
-      )}
-      {offline && !t.none && (
-        <div className="play-banner" role="status">
-          {back ? (
-            <Strip end={<StripAction onClick={rejoin}>Go online</StripAction>}>
-              You're back online.
+      <div className="play-top" data-modes={modes.length > 1 || undefined}>
+        {modes.length > 1 && (
+          <Tabs segmented label="Mode" tabs={modes} value={mode} onChange={setMode} />
+        )}
+        {offline && !t.none && (
+          <div className="play-banner" role="status">
+            {back ? (
+              <Strip end={<TextButton onClick={rejoin}>Go online</TextButton>}>
+                You're back online.
+              </Strip>
+            ) : (
+              <Strip end={boards ? 'Not ranked' : 'On this device'}>Offline practice</Strip>
+            )}
+          </div>
+        )}
+        {cutOff && t.online && (
+          <div className="play-banner" role="status">
+            <Strip
+              end={
+                spare ? (
+                  <TextButton onClick={() => setCopy(spare)}>Practice offline</TextButton>
+                ) : (
+                  'Reconnect to keep playing'
+                )
+              }
+            >
+              You're offline
             </Strip>
-          ) : (
-            <Strip end={boards ? 'Not ranked' : 'On this device'}>Offline practice</Strip>
-          )}
-        </div>
-      )}
-      {cutOff && t.online && (
-        <div className="play-banner" role="status">
-          <Strip
-            end={
-              spare ? (
-                <StripAction onClick={() => setCopy(spare)}>Practice offline</StripAction>
-              ) : (
-                'Reconnect to keep playing'
-              )
-            }
-          >
-            You're offline
-          </Strip>
-        </div>
-      )}
-      {!offline && !cutOff && filled('game.banner') && (
-        <div className="play-banner">
-          <Slot name="game.banner" props={slot} />
-        </div>
-      )}
+          </div>
+        )}
+        {!offline && !cutOff && filled('game.banner') && (
+          <div className="play-banner">
+            <Slot name="game.banner" props={slot} />
+          </div>
+        )}
+      </div>
       {t.none ? (
         <Blocked game={game} offline={offline} />
       ) : t.Lobby ? (

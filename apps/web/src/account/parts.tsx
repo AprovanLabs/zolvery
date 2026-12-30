@@ -10,7 +10,7 @@ import {
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useSession } from '../app/api';
-import { Avatar, Button, ButtonLink, Notice, Page } from '../app/ui';
+import { Avatar, Button, ButtonLink, Notice, Page, Problem } from '../app/ui';
 
 export const query = (key: string) => new URLSearchParams(location.search).get(key);
 export const nextPath = () => safeNext(query('next'));
@@ -24,12 +24,10 @@ export const date = (ms: number, day = false) =>
 export function Shell({ children, narrow }: { children: ReactNode; narrow?: boolean }) {
   return (
     <Page narrow>
-      <main className={narrow ? 'acct acct-narrow' : 'acct'}>{children}</main>
+      <main className={narrow ? 'column acct-narrow' : 'column'}>{children}</main>
     </Page>
   );
 }
-
-export { Avatar };
 
 export function Identity({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -53,15 +51,6 @@ export function SignInFirst({ title, children }: { title: string; children: Reac
     </Notice>
   );
 }
-
-export { useAction };
-
-export const Problem = ({ children }: { children: ReactNode }) =>
-  children ? (
-    <p className="acct-problem" role="alert">
-      {children}
-    </p>
-  ) : null;
 
 /** Asks the server where to go and leaves the page. */
 export async function leave(path: string) {
@@ -102,7 +91,7 @@ export function NameForm({
   };
 
   return (
-    <form className="acct-form" onSubmit={submit} noValidate>
+    <form className="form" onSubmit={submit} noValidate>
       <label className="field">
         Display name
         <input
@@ -118,11 +107,11 @@ export function NameForm({
           }}
         />
       </label>
-      <p id="name-hint" className="acct-hint">
+      <p id="name-hint" className="hint">
         Other players see this name.
       </p>
       <Problem>{error}</Problem>
-      <div className="acct-actions">
+      <div className="actions">
         <Button
           type="submit"
           kind="primary"
@@ -131,7 +120,7 @@ export function NameForm({
           {action}
         </Button>
         {note && done && (
-          <span className="acct-hint" role="status">
+          <span className="hint" role="status">
             {done}
           </span>
         )}

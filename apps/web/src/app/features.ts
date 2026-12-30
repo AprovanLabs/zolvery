@@ -53,25 +53,21 @@ export interface Slots {
   'app.overlay': Record<string, never>;
   /** Right end of the top bar, such as sign-in or the player's avatar. */
   header: Record<string, never>;
-  /** A `Section` on the home page, above the list of games. */
+  /** A `Section` at the top of the home page, for what the player left under way. */
   'home.sections': { games: GameSummary[] };
-  /** Below the list of games on the home page. */
+  /** Links in the home page's footer. Anything but an `<a>` takes a line of its own. */
   'home.footer': { games: GameSummary[] };
-  /** A short status at the end of a game's row on the home page, such as "#9 today". */
+  /** A short status on a game's row or featured card on the home page, such as "#9 today". */
   'home.game': { game: GameSummary };
-  /** `BarButton`s for the game, such as Remix. On phones they sit in the side panel. */
+  /** `BarButton`s for less common things to do with a game, such as Remix, under About. */
   'game.actions': GameSlot;
-  /** A strip above the game, such as the day's status. */
+  /** A `Strip` above the game, beside the mode tabs, such as the day's status. */
   'game.banner': GameSlot;
   /** Leaderboards at the top of the side panel. */
   'game.boards': GameSlot;
-  /** A section of the game page's side panel, below the leaderboards. */
-  'game.panel': GameSlot;
-  /** Other ways to play, under the table's setup, such as opening an online table. */
-  'game.setup': GameSlot & { setup: TableSetup };
   /** Shown under the result of a finished match. */
   'game.result': GameSlot & { host: MatchHost };
-  /** Controls at the end of the About section of a game page. */
+  /** More `Detail`s in the About section of a game page. */
   'game.about': GameSlot;
   /** A small control on another player's leaderboard row or ballot entry. */
   'board.entry': {
@@ -84,6 +80,8 @@ export interface Slots {
     label: string;
     /** Reloads the board. */
     changed: () => void;
+    /** Hides the entry for everyone, offered to moderators. The board offers to undo it. */
+    hide: () => void;
   };
   /** A small control beside another player at an online table. */
   'table.player': {
@@ -106,9 +104,9 @@ export interface Slots {
   };
   /** Actions beside a player's name on their profile. */
   'profile.actions': { profile: Profile };
-  /** Links on the account page, each an `<a className="acct-link">`. */
+  /** Links on the account page, each a `RowLink`. */
   'account.links': Record<string, never>;
-  /** A line below the sign-in button. */
+  /** Links below the sign-in button. */
   'signin.footer': Record<string, never>;
   /** A section of the account page. */
   'account.section': Record<string, never>;

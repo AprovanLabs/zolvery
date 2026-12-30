@@ -3,12 +3,13 @@ import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState 
 import { can, type GameDetail, type VoteEntry, type VoteSheet } from 'zolvery/platform';
 import { counts, type ManifestBoard, matchKinds } from 'zolvery/runtime';
 import { ApiFailure, api, useLoad, useSession } from '../app/api';
+import { plural } from '../app/format';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
-import { Button, Icon, Load, Strip } from '../app/ui';
+import { Button, Icon, Load, Problem, Strip, TextButton } from '../app/ui';
 import { playPath } from '../play/model';
 import { Entry } from './Entry';
-import { nextBatch, ownStatus, plural } from './format';
+import { nextBatch, ownStatus } from './format';
 
 type Board = Extract<ManifestBoard, { kind: 'votes' }>;
 type Rules = Board['votes'];
@@ -86,9 +87,7 @@ function Rate({
         <span>
           <Icon name="check" /> You rated it <b>{mine}</b>
         </span>
-        <button
-          type="button"
-          className="board-link"
+        <TextButton
           aria-label={`Change rating for ${label}`}
           onClick={() => {
             moved.current = true;
@@ -96,7 +95,7 @@ function Rate({
           }}
         >
           Change
-        </button>
+        </TextButton>
       </div>
     );
   }
@@ -195,12 +194,10 @@ function Sheet({
 }) {
   const { actor } = useSession();
   const allowed = can(actor, 'vote.cast', { hidden: game.hidden, ownerId: game.ownerId });
-  const moderates = can(actor, 'moderate');
   const rules = board.votes;
   const size = rules.batch ?? BATCH;
   const [batch, setBatch] = useState(() => nextBatch(sheet, size));
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ id?: string; text: string }>();
   const [hidden, setHidden] = useState<string>();
   const [review, setReview] = useState(false);
@@ -223,7 +220,6 @@ function Sheet({
   const run = async (id: string | undefined, work: () => Promise<void>) => {
     if (sending.current) return false;
     sending.current = true;
-    setBusy(true);
     setError(undefined);
     try {
       await work();
@@ -236,7 +232,6 @@ function Sheet({
       return false;
     } finally {
       sending.current = false;
-      setBusy(false);
     }
   };
   const cast = (id: string, value: number) =>
@@ -265,28 +260,12 @@ function Sheet({
     return (
       <article className="board-card" key={e.id} data-rated={e.mine !== null || undefined}>
         <div className="board-card-top">
-          {e.example && <span className="board-tag">Example</span>}
+          {e.example && <span className="tag">Example</span>}
           <span className="board-card-tools">
-            {moderates && (
-              <button
-                type="button"
-                className="board-link"
-                aria-label={`Hide ${label}`}
-                disabled={busy}
-                onClick={() => hide(e.id, true)}
-              >
-                Hide
-              </button>
-            )}
             {skips && (
-              <button
-                type="button"
-                className="board-link"
-                aria-label={`Skip ${label}`}
-                onClick={() => skip(e.id)}
-              >
+              <TextButton aria-label={`Skip ${label}`} onClick={() => skip(e.id)}>
                 Skip
-              </button>
+              </TextButton>
             )}
             <Slot
               name="board.entry"
@@ -299,17 +278,14 @@ function Sheet({
                   reload();
                   announce(path, self);
                 },
+                hide: () => void hide(e.id, true),
               }}
             />
           </span>
         </div>
         <Entry entry={e.entry} format={board.format} />
         {open && <Rate rules={rules} mine={e.mine} label={label} cast={(v) => cast(e.id, v)} />}
-        {error?.id === e.id && (
-          <p className="board-error" role="alert">
-            {error.text}
-          </p>
-        )}
+        {error?.id === e.id && <Problem>{error.text}</Problem>}
       </article>
     );
   };
@@ -326,7 +302,7 @@ function Sheet({
           Vote on entries
         </h2>
         {voting && (sheet.entries.length > 0 || !inline) && (
-          <p className="board-note" role="status">
+          <p className="muted" role="status">
             {sheet.left
               ? `${plural(sheet.left, 'vote')} left`
               : 'No votes left. You can still change one.'}
@@ -335,7 +311,7 @@ function Sheet({
       </div>
 
       {!allowed && (
-        <p className="board-note">
+        <p className="muted">
           {actor.id
             ? "You can't vote on this board."
             : sheet.locked
@@ -344,27 +320,26 @@ function Sheet({
         </p>
       )}
       {allowed && sheet.locked && (
-        <Strip end={<Link to={playPath(game.slug, modeFor(game, board))}>Play now</Link>}>
+        <Strip
+          end={
+            <Link className="text-link" to={playPath(game.slug, modeFor(game, board))}>
+              Play now
+            </Link>
+          }
+        >
           Enter first to start voting.
         </Strip>
       )}
-      {lost && (
-        <p className="board-error" role="alert">
-          {error.text}
-        </p>
-      )}
+      {lost && <Problem>{error.text}</Problem>}
       {hidden && (
-        <p className="board-note" role="status">
-          Hid that entry.{' '}
-          <button type="button" className="board-link" onClick={() => hide(hidden, false)}>
-            Undo
-          </button>
+        <p className="muted" role="status">
+          Hid that entry. <TextButton onClick={() => hide(hidden, false)}>Undo</TextButton>
         </p>
       )}
 
       {sheet.own !== null &&
         (inline ? (
-          status && <p className="board-note board-own">Your entry · {status}</p>
+          status && <p className="muted board-own">Your entry · {status}</p>
         ) : (
           <div className="board-card" data-own>
             <div className="board-card-top">
@@ -376,21 +351,21 @@ function Sheet({
         ))}
 
       {!sheet.entries.length && !sheet.locked && (
-        <p className="board-note">No entries to vote on yet. Check back later.</p>
+        <p className="muted">No entries to vote on yet. Check back later.</p>
       )}
       {listed.map((e, i) => card(e, i, voting))}
 
       {finished && sheet.entries.length > 0 && (
         <div className="board-round">
           {shown.length > 0 && sheet.left > 0 && (
-            <p className="board-note">
+            <p className="muted">
               {again.length ? 'Round complete.' : "You've rated every entry so far."}
             </p>
           )}
           {!shown.length && rated.length > 0 && sheet.left > 0 && !again.length && (
-            <p className="board-note">You've rated every entry so far.</p>
+            <p className="muted">You've rated every entry so far.</p>
           )}
-          <div className="board-next">
+          <div className="actions board-next">
             {again.length > 0 && (
               <Button kind={inline ? 'primary' : 'secondary'} onClick={more}>
                 Rate {again.length} more
@@ -403,14 +378,9 @@ function Sheet({
 
       {voting && rated.length > 0 && (
         <div className="board-review">
-          <button
-            type="button"
-            className="board-link"
-            aria-expanded={review}
-            onClick={() => setReview(!review)}
-          >
+          <TextButton aria-expanded={review} onClick={() => setReview(!review)}>
             {review ? 'Hide your earlier votes' : `Your earlier votes (${rated.length})`}
-          </button>
+          </TextButton>
           {review && rated.map((e, i) => card(e, shown.length + i, false))}
         </div>
       )}
@@ -451,7 +421,7 @@ export function Voting({
         const sheet = after?.from === from ? after.sheet : from;
         const { board } = sheet;
         if (board.kind !== 'votes') return null;
-        if (!sheet.open) return inline ? null : <p className="board-note">Voting is closed.</p>;
+        if (!sheet.open) return inline ? null : <p className="muted">Voting is closed.</p>;
         if (inline && sheet.locked) return null;
         return (
           <Sheet

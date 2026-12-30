@@ -230,7 +230,7 @@ test.describe('with online matches', () => {
     const slug = b.add('dice');
     const url = `${b.url}/play/${slug}?mode=daily`;
     await page.goto(url);
-    await expect(page.getByText("Today's game")).toBeVisible();
+    await expect(page.getByText('One attempt a day')).toBeVisible();
     await bank(page);
     await expect(round(page, 2)).toBeVisible();
     await saved(page, slug);
@@ -254,8 +254,27 @@ test.describe('with online matches', () => {
     b.reach(true);
     await context.setOffline(false);
     await page.getByRole('button', { name: 'Go online' }).click({ timeout: 15_000 });
-    await expect(page.getByText("Today's game")).toBeVisible();
+    await expect(page.getByText('One attempt a day')).toBeVisible();
     await expect(round(page, 2)).toBeVisible();
+  });
+
+  test('falls back when a proxy answers 503 for the server', async ({ page }) => {
+    const slug = b.add('dice');
+    const url = `${b.url}/play/${slug}?mode=daily`;
+    await page.goto(url);
+    await expect(page.getByText('One attempt a day')).toBeVisible();
+    await saved(page, slug);
+
+    b.cutAt((req) => req.method === 'POST' && req.url === '/api/matches', true);
+    await page.goto(url);
+    await expect(page.getByText('Offline practice')).toBeVisible();
+    await expect(round(page, 1)).toBeVisible();
+
+    await page.goto(b.url);
+    await expect(page.getByRole('heading', { name: 'Saved on this device' })).toBeVisible();
+    b.reach(true);
+    await page.goto(url);
+    await expect(page.getByText('One attempt a day')).toBeVisible();
   });
 
   test('keeps an interrupted match and offers practice @phone', async ({ page, context }) => {
@@ -273,7 +292,7 @@ test.describe('with online matches', () => {
     await expect(round(page, 2)).toBeVisible();
 
     b.reach(true);
-    await expect(page.getByText("Today's game")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('One attempt a day')).toBeVisible({ timeout: 15_000 });
     await expect(round(page, 2)).toBeVisible();
 
     b.reach(false);

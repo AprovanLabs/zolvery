@@ -4,14 +4,15 @@ import { type BoardOverview, can, type Progress, type Today } from 'zolvery/plat
 import { counts, type ManifestBoard, type MatchHost, type MatchKind, ranks } from 'zolvery/runtime';
 import { api, shared, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
+import { plural } from '../app/format';
 import { useObservation } from '../app/GameFrame';
 import { Link } from '../app/router';
-import { BarButton, Button, ButtonLink, Strip } from '../app/ui';
+import { BarButton, Button, ButtonLink, Strip, TextButton } from '../app/ui';
 import { DayLeft } from '../play/layout';
-import { playPath } from '../play/model';
-import { Boards, boardsPage, boardsPath, SignIn } from './Board';
+import { boardsPage, contentPage, playPath } from '../play/model';
+import { Boards, boardsPath, SignIn } from './Board';
 import { suppliesContent } from './Content';
-import { boardsFor, duration, formatValue, plural } from './format';
+import { boardsFor, duration, formatValue } from './format';
 import { DAILY, liveModes, liveOf, RANKED } from './live';
 import { useChanges, Voting } from './Voting';
 
@@ -60,24 +61,24 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
       {(board) => (
         <>
           {practicing && (back || !live.length) && (
-            <p className="board-note board-aside">
+            <p className="muted board-aside">
               Practice games aren't ranked.
               {back && (
                 <>
                   {' '}
-                  <button type="button" className="board-link" onClick={() => setMode(back.id)}>
+                  <TextButton onClick={() => setMode(back.id)}>
                     {back.id === DAILY
                       ? "Play today's game"
                       : back.ranks === 'online'
                         ? 'Play online'
                         : 'Play ranked'}
-                  </button>
+                  </TextButton>
                 </>
               )}
             </p>
           )}
           <p className="board-aside">
-            <Link className="board-link" to={boardsPage(game.slug, board.id)}>
+            <Link className="text-link" to={boardsPage(game.slug, board.id)}>
               Full leaderboard
             </Link>
           </p>
@@ -102,7 +103,7 @@ function DailyStrip({ host }: { host: MatchHost }) {
   const end = attempts(live.today, live.status === 'open');
   if (live.today.match?.id !== live.id) return <Strip end={end}>Yesterday's game</Strip>;
   return (
-    <Strip end={end}>
+    <Strip end={end} brief={end === DONE ? 'start' : 'end'}>
       {end === DONE ? (
         <>
           Next game in <DayLeft />
@@ -124,9 +125,11 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
       return null;
     const next = playPath(game.slug, live[0]);
     return game.manifest.boards.length ? (
-      <SignIn next={next}>You're practicing</SignIn>
+      <SignIn next={next} brief>
+        You're practicing
+      </SignIn>
     ) : (
-      <SignIn next={next} label="Sign in to play">
+      <SignIn next={next} label="Sign in to play" brief>
         Today's game is online
       </SignIn>
     );
@@ -187,7 +190,7 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
         />
       )}
       {other && (
-        <div className="board-next">
+        <div className="actions board-next">
           <Button kind={ballot ? 'quiet' : 'primary'} onClick={() => setMode(other.id)}>
             {other.id === RANKED ? 'Play another ranked game' : 'Keep practicing'}
           </Button>
@@ -208,7 +211,7 @@ export function Outcome(props: Slots['game.result']) {
 export function ContentAction({ game }: GameSlot) {
   const { actor } = useSession();
   if (!suppliesContent(actor, game)) return null;
-  return <BarButton icon="edit" label="Daily content" to={`${boardsPage(game.slug)}/content`} />;
+  return <BarButton icon="edit" label="Daily content" to={contentPage(game.slug)} />;
 }
 
 // Every row on the home page shares one request.

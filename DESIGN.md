@@ -263,7 +263,7 @@ components:
     }
 ```
 
-App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`, `Strip`, `Button`, `ButtonLink`, `BarButton`, `Tabs`, `Dialog`, `Icon`, `Avatar`, `GameIcon`, `Notice`, and `Load`. Pages in the 560px column use `<Page narrow>`, which lines the top bar up with the content. Features add to the home and game pages through the slots in `apps/web/src/app/features.ts`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
+App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`, `SelectRow`, `SwitchRow`, `Rows`, `Row`, `RowLink`, `Strip`, `Button`, `ButtonLink`, `BarButton`, `TextButton`, `Tabs`, `CopyField`, `Dialog`, `Icon`, `Avatar`, `GameIcon`, `Notice`, `Problem`, and `Load`. Pages in the 560px column use `<Page narrow>`, which lines the top bar up with the content in `<main className="column">`. Features add to the home and game pages through the slots in `apps/web/src/app/features.ts`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
 
 Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Card`, `Choice`, and `Field` from `zolvery`. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
 

@@ -1,5 +1,5 @@
 import type { PlayCount, StatsSummary } from 'zolvery/platform';
-import { plural } from '../boards/format';
+import { plural } from '../app/format';
 
 export const count = (n: number) => n.toLocaleString();
 export const rate = ({ plays, finished }: PlayCount) =>

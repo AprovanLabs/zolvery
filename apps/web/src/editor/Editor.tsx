@@ -8,13 +8,15 @@ import {
   type SourceFiles,
 } from 'zolvery/platform';
 import type { LogLine } from 'zolvery/runtime';
+import { useAction, useMedia } from '../app/actions';
 import { useApi } from '../app/api';
 import type { EditorHandle } from '../app/features';
+import { plural } from '../app/format';
 import { Slot } from '../app/registry';
 import { BarButton, Button, Load, Notice, Page, Spinner, Tabs } from '../app/ui';
 import { Markdown } from '../play/markdown';
 import { Code, type Mark } from './Code';
-import { MakersOnly, plural, useAction } from './common';
+import { MakersOnly } from './common';
 import { DraftStore } from './draft';
 import { Asset, dataUrl, Files, ordered } from './Files';
 import { Preview } from './Live';
@@ -27,18 +29,6 @@ const BACK = { to: '/make', label: 'My games' };
 const MAX_LOG = 300;
 type Panel = 'checks' | 'publish' | 'versions';
 type Dock = 'problems' | 'console';
-
-const NARROW = '(max-width: 800px)';
-function useNarrow() {
-  return useSyncExternalStore(
-    (l) => {
-      const q = matchMedia(NARROW);
-      q.addEventListener('change', l);
-      return () => q.removeEventListener('change', l);
-    },
-    () => matchMedia(NARROW).matches,
-  );
-}
 
 export default function EditorPage({ params }: { params: Record<string, string> }) {
   return (
@@ -109,7 +99,7 @@ function Editor({ initial }: { initial: Draft }) {
   const [store] = useState(() => new DraftStore(initial));
   const state = useSyncExternalStore(store.subscribe, store.get);
   const { draft, files, build } = state;
-  const narrow = useNarrow();
+  const narrow = useMedia('(max-width: 800px)');
   const [chosen, setChosen] = useState('');
   const [reveal, setReveal] = useState<{ line: number; column?: number } | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);

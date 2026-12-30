@@ -216,7 +216,7 @@ export function Entry({
       {long && (
         <button
           type="button"
-          className="board-link"
+          className="text-link"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >

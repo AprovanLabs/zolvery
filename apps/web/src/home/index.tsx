@@ -2,8 +2,8 @@ import { useState } from 'react';
 import type { GameSummary } from 'zolvery/platform';
 import { apiOrStored, useLoad, useSession } from '../app/api';
 import { defineFeature } from '../app/features';
+import { plural } from '../app/format';
 import { Slot, sources } from '../app/registry';
-import { Link } from '../app/router';
 import {
   BarButton,
   Button,
@@ -13,6 +13,8 @@ import {
   Load,
   Notice,
   Page,
+  Row,
+  Rows,
   Section,
 } from '../app/ui';
 import { DayLeft } from '../play/layout';
@@ -21,39 +23,35 @@ import { playPath } from '../play/model';
 import { arrange, byline, search } from './shelves';
 import './home.css';
 
-function GameRow({ game, offline }: { game: GameSummary; offline?: boolean }) {
+function GameRows({ games, offline }: { games: GameSummary[]; offline?: boolean }) {
   return (
-    <li>
-      <Link to={playPath(game.slug)} className="game-row">
-        <GameIcon src={game.icon} />
-        <span className="game-row-text">
-          <span>{game.manifest.name}</span>
-          <small>{byline(game)}</small>
-        </span>
-        <span className="game-row-status">
-          <Slot name="home.game" props={{ game }} off={offline} />
-        </span>
-        <Icon name="next" />
-      </Link>
-    </li>
+    <Rows>
+      {games.map((game) => (
+        <Row
+          key={game.slug}
+          to={playPath(game.slug)}
+          icon={<GameIcon src={game.icon} name={game.manifest.name} />}
+          title={game.manifest.name}
+          detail={byline(game)}
+          status={!offline && <Slot name="home.game" props={{ game }} />}
+        />
+      ))}
+    </Rows>
   );
 }
-
-const Rows = ({ games, offline }: { games: GameSummary[]; offline?: boolean }) => (
-  <ul className="game-list">
-    {games.map((g) => (
-      <GameRow key={g.slug} game={g} offline={offline} />
-    ))}
-  </ul>
-);
 
 function Featured({ game }: { game: GameSummary }) {
   return (
     <div className="featured">
       <div className="featured-head">
-        <GameIcon src={game.icon} size={56} />
+        <GameIcon src={game.icon} name={game.manifest.name} size={56} />
         <div>
-          <h3>{game.manifest.name}</h3>
+          <div className="featured-title">
+            <h3>{game.manifest.name}</h3>
+            <span className="featured-status">
+              <Slot name="home.game" props={{ game }} />
+            </span>
+          </div>
           <p>{game.manifest.description || byline(game)}</p>
         </div>
       </div>
@@ -79,7 +77,7 @@ function Catalog({ games, offline }: { games: GameSummary[]; offline: boolean })
   if (offline)
     return games.length ? (
       <Section title="Saved on this device">
-        <Rows games={games} offline />
+        <GameRows games={games} offline />
       </Section>
     ) : (
       <Notice title="No games saved yet">
@@ -96,6 +94,7 @@ function Catalog({ games, offline }: { games: GameSummary[]; offline: boolean })
     );
   return (
     <>
+      <Slot name="home.sections" props={{ games }} />
       <Section
         title={daily ? 'Today' : 'Featured'}
         aside={
@@ -107,12 +106,11 @@ function Catalog({ games, offline }: { games: GameSummary[]; offline: boolean })
         }
       >
         <Featured game={lead} />
-        {today.length > 0 && <Rows games={today} />}
+        {today.length > 0 && <GameRows games={today} />}
       </Section>
-      <Slot name="home.sections" props={{ games }} />
       {shelves.map((s) => (
         <Section key={s.title} title={s.title}>
-          <Rows games={s.games} />
+          <GameRows games={s.games} />
         </Section>
       ))}
     </>
@@ -136,8 +134,8 @@ function Results({
       </Notice>
     );
   return (
-    <Section title={hits.length === 1 ? '1 game' : `${hits.length} games`}>
-      <Rows games={hits} />
+    <Section title={plural(hits.length, 'game')}>
+      <GameRows games={hits} />
     </Section>
   );
 }
@@ -164,7 +162,7 @@ function Home() {
         )
       }
     >
-      <main className="home">
+      <main className="column home">
         <h1 className="sr-only">Zolvery games</h1>
         {query !== null && (
           <div className="search">
@@ -191,7 +189,9 @@ function Home() {
           }
         </Load>
         {games.status === 'ready' && !query?.trim() && (
-          <Slot name="home.footer" props={{ games: games.data.data }} />
+          <footer className="foot">
+            <Slot name="home.footer" props={{ games: games.data.data }} />
+          </footer>
         )}
       </main>
     </Page>

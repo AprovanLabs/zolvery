@@ -54,6 +54,7 @@ Every variable in this file reaches the server.
 | `COGNITO_CLIENT_ID`   | unset                         | That pool's app client, which has no secret.                                                                                                                                                 |
 | `COGNITO_DOMAIN`      | unset                         | The pool's login domain, such as `https://name.auth.us-east-2.amazoncognito.com`.                                                                                                            |
 | `ZOLVERY_MODERATOR`   | unset                         | Verified email of the account that becomes the first moderator.                                                                                                                              |
+| `PRIVACY_CONTACT`     | unset                         | Email address or https link shown on `/privacy` for private questions. When unset, the page points only to GitHub issues.                                                                    |
 | `ANDROID_CERT_SHA256` | unset                         | Comma-separated SHA-256 certificate fingerprints published at `/.well-known/assetlinks.json`. See [Android](../apps/android/README.md).                                                      |
 | `SEED_SECRET`         | generated                     | Secret behind daily seeds. When unset, one is generated and stored in the database, so backups carry it. Changing it changes daily puzzles.                                                  |
 | `FRAME_ORIGIN`        | unset                         | Separate origin for game frames. Leave it unset to keep offline play.                                                                                                                        |
@@ -91,7 +92,7 @@ AI help spends at most $2 a day across all makers, tracked in the database. Give
 - **Android.** `/.well-known/assetlinks.json` must answer 200 over HTTPS with no redirect and no sign-in in front of it.
 - **Size and time.** Accept bodies up to 1 MB. Publishing a game can take about a minute, so allow 90 seconds for a response.
 - **Connections.** The server accepts 200 connections and closes idle HTTP connections after 5 seconds. Keep the proxy's idle timeout below that.
-- **Errors.** When the server is down, answer 502 or 504. The app reads those as offline and offers saved games. Pass the server's own 503 through, which means it is busy.
+- **Errors.** When the server is down, answer 502, 503, or 504. The app reads those as offline and offers saved games. A proxy's own 503 must not be `application/json`, because that is how the server says it is busy. Pass the server's 503 through.
 - **Health.** `GET /health` returns `{"ok":true}`. The host may probe it on the container's address. It can be hidden from the public.
 - **Separate frame origin.** With `FRAME_ORIGIN` set, route that hostname to the same upstream with its own `Host` header.
 

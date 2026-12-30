@@ -1,7 +1,6 @@
 .ed,
 .mk,
-.mk-templates,
-.mk-error {
+.mk-templates {
   --bad: #c2271d;
   --bad-soft: #fdf0ef;
   --good: #1a7f4b;
@@ -19,21 +18,11 @@
 .mk-error {
   color: var(--bad);
 }
-.mk-tag {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--soft);
-  font-size: 12px;
-  font-weight: 550;
-}
 /* My games */
 
 .mk-lead {
   margin-bottom: 16px;
   color: var(--muted-strong);
-}
-.mk .section > .mk-error {
-  margin-top: 12px;
 }
 .mk-templates {
   display: grid;
@@ -66,18 +55,8 @@
   padding: 0;
   list-style: none;
 }
-.mk-game {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.mk-game .game-row {
-  flex: 1;
-  min-width: 0;
-  margin-right: 0;
-}
-.mk-game .game-row.mk-token {
-  background: none;
+.mk .row-text > small {
+  white-space: normal;
 }
 
 /* Editor */
@@ -214,9 +193,8 @@
   height: 30px;
   padding: 0 12px;
 }
-.ed-fileform .mk-error {
+.ed-fileform .problem {
   flex-basis: 100%;
-  padding: 0 4px;
 }
 .ed-code {
   flex: 1;
@@ -489,7 +467,7 @@
   gap: 14px;
 }
 .ed-form .field,
-.ed-form .setup-row {
+.ed-form .pick-row {
   width: 100%;
   margin: 0;
 }

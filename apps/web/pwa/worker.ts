@@ -1,5 +1,5 @@
 // Caching rules of the service worker. See README.md.
-import { GUEST, OFFLINE_HEADER, type Session } from 'zolvery/platform';
+import { GUEST, gatewayDown, OFFLINE_HEADER, type Session } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import { createLibrary, isGameFile, LIBRARY, LibraryError } from './library';
 import { type Answer, type Ask, type Build, ONLINE_ONLY } from './shared';
@@ -31,9 +31,6 @@ export function kindOf(
   if (path === '/api/session' || path === '/api/games' || GAME.test(path)) return 'api';
   return isGameFile(path) ? 'file' : null;
 }
-
-/** A gateway failure in front of the server. */
-const down = (res: Response) => res.status === 502 || res.status === 504;
 
 const offlineJson = (value: unknown, status = 200) =>
   Response.json(value, {
@@ -110,7 +107,7 @@ export function createWorker(env: Env) {
 
   async function page(req: Request) {
     const res = await network(req);
-    if (res && !down(res)) {
+    if (res && !gatewayDown(res)) {
       downUntil = 0;
       return res;
     }
@@ -140,7 +137,7 @@ export function createWorker(env: Env) {
     const probe = path === '/api/session';
     if (!probe && Date.now() < downUntil) return fallback(path);
     const res = await network(req);
-    if (res && !down(res)) {
+    if (res && !gatewayDown(res)) {
       setOffline(false);
       return res;
     }

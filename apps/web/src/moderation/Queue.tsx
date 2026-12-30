@@ -10,23 +10,33 @@ import {
   type Subject,
   type TargetKind,
 } from 'zolvery/platform';
-import { Problem, Shell, useAction } from '../account/parts';
-import { ago } from '../app/actions';
+import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
+import { ago, plural } from '../app/format';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
-import { Button, ButtonLink, Load, Notice, Section, Tabs } from '../app/ui';
-import { boardsPage } from '../boards/Board';
+import {
+  Button,
+  ButtonLink,
+  Load,
+  Notice,
+  Page,
+  Problem,
+  RowLink,
+  Section,
+  Tabs,
+  TextButton,
+} from '../app/ui';
 import { Entry } from '../boards/Entry';
-import { formatValue, periodLabel, plural } from '../boards/format';
-import { playPath } from '../play/model';
+import { formatValue, periodLabel } from '../boards/format';
+import { boardsPage, playPath } from '../play/model';
 import { HIDES } from './Safety';
 
 const KIND: Record<TargetKind, string> = { game: 'Game', entry: 'Entry', player: 'Player' };
 
 const Who = ({ p }: { p: Person | null }) =>
   p ? (
-    <Link className="mod-link" to={profilePath(p.id)}>
+    <Link className="text-link" to={profilePath(p.id)}>
       {p.name}
     </Link>
   ) : (
@@ -61,7 +71,7 @@ function About({ s }: { s: Subject }) {
     );
     if (s.game)
       facts.push(
-        <Link className="mod-link" to={playPath(s.game.slug)}>
+        <Link className="text-link" to={playPath(s.game.slug)}>
           {s.game.name}
         </Link>,
       );
@@ -102,7 +112,7 @@ function Case({ c, act }: { c: ReportCase; act: Act }) {
   const shown = all ? reports : reports.slice(0, 1);
   const go = (a: ModerationAction['action']) => run.run(() => act(s.key, a));
   return (
-    <li className="mod-case" aria-label={`${KIND[s.kind]}: ${s.title}`}>
+    <li className="card mod-case" aria-label={`${KIND[s.kind]}: ${s.title}`}>
       <About s={s} />
       <p className="mod-why">
         <b>{plural(count, 'report')}</b> · {reasons.join(', ')}
@@ -119,18 +129,18 @@ function Case({ c, act }: { c: ReportCase; act: Act }) {
         ))}
       </ul>
       {reports.length > 1 && !all && (
-        <button type="button" className="mod-link mod-expand" onClick={() => setAll(true)}>
+        <TextButton onClick={() => setAll(true)}>
           {count > reports.length ? `Show the newest ${reports.length}` : `Show all ${count}`}
-        </button>
+        </TextButton>
       )}
       {!s.hideable && !s.gone && (
-        <p className="acct-hint">
+        <p className="hint">
           {s.kind === 'player' ? "Moderators can't be hidden." : "This game can't be hidden here."}
         </p>
       )}
-      {asking && <p className="mod-text">{HIDES[s.kind]}</p>}
+      {asking && <p className="muted mod-text">{HIDES[s.kind]}</p>}
       <Problem>{run.error}</Problem>
-      <div className="acct-actions">
+      <div className="actions">
         {asking ? (
           <>
             <Button kind="primary" disabled={run.busy} onClick={() => go('hide')}>
@@ -179,7 +189,7 @@ function Queue({ q, act }: { q: ModerationQueue; act: Act }) {
             ))}
           </ul>
         ) : (
-          <p className="acct-empty mod-empty">No open reports. You're all caught up.</p>
+          <p className="muted mod-empty">No open reports. You're all caught up.</p>
         )
       ) : (
         <>
@@ -187,13 +197,17 @@ function Queue({ q, act }: { q: ModerationQueue; act: Act }) {
           {q.hidden.length ? (
             <ul className="mod-cases">
               {q.hidden.map(({ subject: s, at, by }) => (
-                <li key={s.key} className="mod-case" aria-label={`${KIND[s.kind]}: ${s.title}`}>
+                <li
+                  key={s.key}
+                  className="card mod-case"
+                  aria-label={`${KIND[s.kind]}: ${s.title}`}
+                >
                   <About s={s} />
-                  <p className="acct-hint">
+                  <p className="hint">
                     Hidden {ago(at)}
                     {by && ` by ${by.name}`}
                   </p>
-                  <div className="acct-actions">
+                  <div className="actions">
                     <Button
                       disabled={run.busy}
                       onClick={() => run.run(() => act(s.key, 'restore'))}
@@ -205,7 +219,7 @@ function Queue({ q, act }: { q: ModerationQueue; act: Act }) {
               ))}
             </ul>
           ) : (
-            <p className="acct-empty mod-empty">
+            <p className="muted mod-empty">
               Nothing is hidden. Hide a game or player from its page, or an entry from its
               leaderboard.
             </p>
@@ -225,17 +239,13 @@ function Loaded() {
   };
   return (
     <>
-      <h1 className="acct-title">Moderation</h1>
-      <Section title="Queue">
+      <h1 className="heading">Moderation</h1>
+      <section className="section mod-queue" aria-label="Queue">
         <Load of={loaded}>{(q) => <Queue q={next ?? q} act={act} />}</Load>
-      </Section>
+      </section>
       <Slot name="moderation.section" props={{}} />
       <Section title="Makers">
-        <div className="acct-links">
-          <Link to="/account/makers" className="acct-link">
-            Invite and manage makers <span aria-hidden="true">›</span>
-          </Link>
-        </div>
+        <RowLink to="/account/makers">Invite and manage makers</RowLink>
       </Section>
     </>
   );
@@ -244,14 +254,16 @@ function Loaded() {
 export function QueuePage() {
   const { actor } = useSession();
   return (
-    <Shell>
-      {can(actor, 'moderate') ? (
-        <Loaded />
-      ) : (
-        <Notice title="Moderators only" action={<ButtonLink to="/">See all games</ButtonLink>}>
-          Only moderators can review reports.
-        </Notice>
-      )}
-    </Shell>
+    <Page narrow>
+      <main className="column">
+        {can(actor, 'moderate') ? (
+          <Loaded />
+        ) : (
+          <Notice title="Moderators only" action={<ButtonLink to="/">See all games</ButtonLink>}>
+            Only moderators can review reports.
+          </Notice>
+        )}
+      </main>
+    </Page>
   );
 }

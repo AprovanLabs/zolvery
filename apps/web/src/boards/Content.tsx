@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { type Actor, can, type DailyContent, type GameDetail } from 'zolvery/platform';
 import { type Json, takesContent } from 'zolvery/runtime';
+import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
 import type { Params } from '../app/router';
-import { Button, Load, Notice, Page, Section } from '../app/ui';
+import { Button, Load, Notice, Page, Problem, Section } from '../app/ui';
 import { playPath } from '../play/model';
 import { shortDay } from './format';
 
@@ -43,25 +44,22 @@ function Editor({ game }: { game: GameDetail }) {
   const list = useLoad(path, () => api<DailyContent[]>(path), { keep: true });
   const [day, setDay] = useState(today);
   const [text, setText] = useState('');
-  const [note, setNote] = useState<{ ok: boolean; text: string }>();
-  const [busy, setBusy] = useState(false);
-
-  const run = async (work: () => Promise<unknown>, done: string) => {
-    setBusy(true);
-    setNote(undefined);
-    try {
-      await work();
-      setNote({ ok: true, text: done });
-      list.retry();
-    } catch (e) {
-      setNote({ ok: false, text: (e as Error).message });
-    } finally {
-      setBusy(false);
-    }
+  const [note, setNote] = useState('');
+  const { busy, error, setError, run: act } = useAction();
+  const clear = () => {
+    setNote('');
+    setError(null);
   };
+  const run = (work: () => Promise<unknown>, done: string) =>
+    act(async () => {
+      setNote('');
+      await work();
+      setNote(done);
+      list.retry();
+    });
 
   return (
-    <main className="boards-page">
+    <main className="column">
       <Section title="Daily content">
         <form
           onSubmit={(e) => {
@@ -92,16 +90,14 @@ function Editor({ game }: { game: GameDetail }) {
               onChange={(e) => setText(e.target.value)}
             />
           </label>
-          <div className="board-actions">
+          <div className="actions board-actions">
             <Button kind="primary" type="submit" disabled={busy || !text.trim()}>
               Save content
             </Button>
+            <Problem>{error}</Problem>
             {note && (
-              <p
-                className={note.ok ? 'board-note' : 'board-error'}
-                role={note.ok ? 'status' : 'alert'}
-              >
-                {note.text}
+              <p className="muted" role="status">
+                {note}
               </p>
             )}
           </div>
@@ -121,7 +117,7 @@ function Editor({ game }: { game: GameDetail }) {
                     onClick={() => {
                       setDay(d.day);
                       setText(show(d.content));
-                      setNote(undefined);
+                      clear();
                     }}
                   >
                     Edit
@@ -142,7 +138,7 @@ function Editor({ game }: { game: GameDetail }) {
                 </div>
               ))
             ) : (
-              <p className="board-note">
+              <p className="muted">
                 {game.manifest.daily?.generated
                   ? 'Nothing scheduled. The game makes its own content.'
                   : 'Nothing scheduled. Players can play only on days with content.'}

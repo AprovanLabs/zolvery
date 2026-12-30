@@ -3,7 +3,6 @@ import { can } from 'zolvery/platform';
 import { defineFeature } from '../app/features';
 import { later } from '../app/ui';
 import { RemixActions, RemixCredit } from './Remix';
-import './remix.css';
 
 export default defineFeature({
   routes: [
@@ -22,6 +21,6 @@ export default defineFeature({
   ],
   slots: {
     'game.actions': [{ order: 50, component: RemixActions }],
-    'game.panel': [{ order: 50, component: RemixCredit }],
+    'game.about': [{ order: 50, component: RemixCredit }],
   },
 });

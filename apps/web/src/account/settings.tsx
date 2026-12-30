@@ -1,20 +1,10 @@
 import { useState } from 'react';
 import { type Account, can, profilePath } from 'zolvery/platform';
+import { useAction } from '../app/actions';
 import { useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
-import { Link } from '../app/router';
-import { Button, Load, Section } from '../app/ui';
-import {
-  date,
-  Identity,
-  leave,
-  NameForm,
-  Problem,
-  query,
-  Shell,
-  SignInFirst,
-  useAction,
-} from './parts';
+import { Button, Detail, Load, Problem, RowLink, Section } from '../app/ui';
+import { date, Identity, leave, NameForm, query, Shell, SignInFirst } from './parts';
 
 const ERRORS: Record<string, string> = {
   mismatch: 'You signed in with a different email, so nothing was deleted.',
@@ -63,7 +53,7 @@ function Details({ account }: { account: Account }) {
 
       <Section title="Profile">
         {actor.hidden ? (
-          <p className="acct-problem">
+          <p className="problem">
             A moderator hid your account. Other players can't see your profile or results, and
             ranked and online play are off. You can still practice.
           </p>
@@ -73,26 +63,18 @@ function Details({ account }: { account: Account }) {
       </Section>
 
       <Section title="Account">
-        <div className="kv">
-          Email <b>{account.email}</b>
-        </div>
+        <Detail label="Email">{account.email}</Detail>
         <div className="acct-links">
-          <Link to={profilePath(account.id)} className="acct-link">
-            View public profile <span aria-hidden="true">›</span>
-          </Link>
+          <RowLink to={profilePath(account.id)}>View public profile</RowLink>
+          {can(actor, 'moderate') && <RowLink to="/account/makers">Makers and invites</RowLink>}
           <Slot name="account.links" props={{}} />
-          {can(actor, 'moderate') && (
-            <Link to="/account/makers" className="acct-link">
-              Makers and invites <span aria-hidden="true">›</span>
-            </Link>
-          )}
         </div>
       </Section>
 
       <Slot name="account.section" props={{}} />
 
       <Section title="Manage">
-        <div className="acct-actions">
+        <div className="actions">
           <Button disabled={out.busy} onClick={() => out.run(() => leave('/auth/signout'))}>
             Sign out
           </Button>
@@ -104,14 +86,14 @@ function Details({ account }: { account: Account }) {
         </div>
         <Problem>{out.error}</Problem>
         {confirming && (
-          <div className="acct-card">
+          <div className="card card acct-card">
             <h3>Delete your account?</h3>
-            <p>
+            <p className="muted">
               This permanently removes your profile and results. You may be asked to sign in once
               more to confirm.
             </p>
             <Problem>{del.error}</Problem>
-            <div className="acct-actions">
+            <div className="actions">
               <Button
                 kind="primary"
                 disabled={del.busy}

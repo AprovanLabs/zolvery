@@ -1,9 +1,10 @@
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { can, type Person, REPORT_ACTION, type Target } from 'zolvery/platform';
+import { useAction } from '../app/actions';
 import { useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
-import { Link, usePath } from '../app/router';
-import { BarButton, Button, Icon, later, Strip } from '../app/ui';
+import { usePath } from '../app/router';
+import { BarButton, Detail, Icon, later, Strip, TextButton } from '../app/ui';
 import { useBlocks } from './blocks';
 import './moderation.css';
 
@@ -19,8 +20,8 @@ export interface About {
   /** True for an example entry that came from the game. */
   example?: boolean;
   hidden?: boolean;
-  /** Moderators already have a hide control beside this one. */
-  hideElsewhere?: boolean;
+  /** Hides it at once, where the page offers to undo that. */
+  hide?: () => void;
   /** What else blocking does here, said before confirming. */
   consequence?: string;
   /** Called after blocking changed what the page should show. */
@@ -38,7 +39,7 @@ function useOffer(about: About) {
   return (
     can(actor, REPORT_ACTION[about.target.kind], r) ||
     (!!about.person && can(actor, 'player.block', r)) ||
-    (can(actor, 'moderate') && !about.hideElsewhere && about.person?.id !== actor.id)
+    (can(actor, 'moderate') && about.person?.id !== actor.id)
   );
 }
 
@@ -83,9 +84,15 @@ function More({ about }: { about: About }) {
   );
 }
 
+function BlockedAuthor({ game }: GameSlot) {
+  const blocks = useBlocks();
+  return game.ownerId && blocks.has(game.ownerId) ? (
+    <Detail label="Blocked">You blocked {game.author}.</Detail>
+  ) : null;
+}
+
 function GameActions({ game }: GameSlot) {
   const { actor } = useSession();
-  const blocks = useBlocks();
   const person = game.ownerId ? { id: game.ownerId, name: game.author } : null;
   const mod = can(actor, 'moderate');
   // First-party games are the platform's own.
@@ -101,22 +108,19 @@ function GameActions({ game }: GameSlot) {
       }}
     >
       {(open) => (
-        <div className="mod-about">
-          {blocks.has(person.id) && <p>You blocked {person.name}.</p>}
-          <Button kind="quiet" onClick={open}>
-            <Icon name={mod ? 'shield' : 'flag'} size={14} />
-            {mod ? 'Moderate game' : 'Report or block'}
-          </Button>
-        </div>
+        <BarButton
+          icon={mod ? 'shield' : 'flag'}
+          label={mod ? 'Moderate game' : 'Report or block'}
+          onClick={open}
+        />
       )}
     </Opener>
   );
 }
 
-function EntryAction({ game, board, day, entry, label, changed }: Slots['board.entry']) {
+function EntryAction({ game, board, day, entry, label, changed, hide }: Slots['board.entry']) {
   const at = { kind: 'entry' as const, game: game.slug, board: board.id, day };
-  // Moderators hide from the control beside this one.
-  const shared = { title: label, hideElsewhere: true, changed };
+  const shared = { title: label, hide, changed };
   const about: About =
     'player' in entry
       ? {
@@ -173,36 +177,27 @@ function ProfileActions({ profile }: Slots['profile.actions']) {
 
 function BlockedCover({ profile, reload }: Slots['profile.section']) {
   const blocks = useBlocks();
-  const [error, setError] = useState<string | null>(null);
+  const { error, run } = useAction();
   if (!blocks.has(profile.id)) return null;
   return (
     <div data-cover>
       <Strip
         end={
-          <button
-            type="button"
+          <TextButton
             onClick={() =>
-              blocks.set(profile.id, false).then(reload, (e: Error) => setError(e.message))
+              run(async () => {
+                await blocks.set(profile.id, false);
+                reload();
+              })
             }
           >
             Unblock
-          </button>
+          </TextButton>
         }
       >
         {error ?? `You blocked ${profile.name}.`}
       </Strip>
     </div>
-  );
-}
-
-function QueueLink() {
-  const { actor } = useSession();
-  return (
-    can(actor, 'moderate') && (
-      <Link to="/moderation" className="acct-link">
-        Moderation <span aria-hidden="true">›</span>
-      </Link>
-    )
   );
 }
 
@@ -225,11 +220,11 @@ export default defineFeature({
   slots: {
     'app.overlay': [{ component: Overlay }],
     'table.player': [{ component: SeatAction }],
-    'game.about': [{ component: GameActions }],
+    'game.about': [{ order: 100, component: BlockedAuthor }],
+    'game.actions': [{ order: 200, component: GameActions }],
     'board.entry': [{ component: EntryAction }],
     'profile.actions': [{ component: ProfileActions }],
     'profile.section': [{ order: -10, component: BlockedCover }],
-    'account.links': [{ component: QueueLink }],
     'account.section': [{ component: BlockedList }],
   },
 });

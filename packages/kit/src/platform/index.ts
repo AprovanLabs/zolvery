@@ -10,6 +10,7 @@ export * from './can';
 export * from './editor';
 export * from './matches';
 export * from './moderation';
+export * from './privacy';
 export * from './replay';
 export * from './stats';
 export * from './tables';
@@ -53,6 +54,15 @@ export interface Session {
 
 /** Set on responses the service worker answered from this device. */
 export const OFFLINE_HEADER = 'x-zolvery-offline';
+
+/**
+ * Whether a response came from a proxy that couldn't reach the server. The
+ * server's own 503 means it is busy and always carries JSON.
+ */
+export const gatewayDown = (res: { status: number; headers: { get(k: string): string | null } }) =>
+  res.status === 502 ||
+  res.status === 504 ||
+  (res.status === 503 && !res.headers.get('content-type')?.startsWith('application/json'));
 
 /** Body of every failed `/api` response. */
 export interface ApiError {

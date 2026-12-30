@@ -82,7 +82,7 @@ test('spends attempts on runs left early', async ({ page }) => {
     await page.reload();
   }
   await expect(page.getByText('This run ended early')).toBeVisible();
-  await expect(page.getByText('Done for today')).toBeVisible();
+  await expect(page.getByText('Next game in')).toBeVisible();
   await page.getByRole('button', { name: 'Play another ranked game' }).click();
   await expect(page).toHaveURL(/mode=ranked/);
 });

@@ -1,43 +1,8 @@
 // Setup controls drawn from a game's manifest.
 import { useEffect, useState } from 'react';
 import type { Manifest, Setting, Settings, SettingValue } from 'zolvery/runtime';
-import { Icon } from '../app/ui';
+import { SelectRow, SwitchRow } from '../app/ui';
 import { type Choices, countsFor, type Opponent, opponentsFor } from './model';
-
-/** A detail row whose value is a menu. */
-export function SelectRow<T extends string | number>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: readonly { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  const current = options.find((o) => o.value === value);
-  return (
-    <label className="kv setup-row">
-      <span>{label}</span>
-      <span className="setup-pick">
-        <b aria-hidden="true">{current?.label}</b>
-        <Icon name="down" size={14} />
-        <select
-          aria-label={label}
-          value={String(value)}
-          onChange={(e) => onChange(options[e.target.selectedIndex].value)}
-        >
-          {options.map((o) => (
-            <option key={o.value} value={String(o.value)}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </span>
-    </label>
-  );
-}
 
 function NumberRow({
   def,
@@ -57,10 +22,10 @@ function NumberRow({
     if (next !== value) onChange(next);
   };
   return (
-    <label className="kv setup-row">
+    <label className="kv pick-row">
       <span>{def.label}</span>
       <input
-        className="setup-number"
+        className="pick-number"
         type="number"
         inputMode="decimal"
         min={def.min}
@@ -102,19 +67,7 @@ export function SettingsForm({
       case 'number':
         return <NumberRow key={id} def={def} value={Number(v)} onChange={set} />;
       default:
-        return (
-          <label key={id} className="kv setup-row">
-            <span>{def.label}</span>
-            <input
-              className="switch"
-              type="checkbox"
-              role="switch"
-              aria-checked={Boolean(v)}
-              checked={Boolean(v)}
-              onChange={(e) => set(e.target.checked)}
-            />
-          </label>
-        );
+        return <SwitchRow key={id} label={def.label} on={Boolean(v)} onChange={set} />;
     }
   });
 }

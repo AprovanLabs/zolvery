@@ -10,28 +10,19 @@ import {
 import { hasTables, type Manifest, ranks, tableMinimum } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { api, useApi, useSession } from '../app/api';
-import type { Slots } from '../app/features';
+import type { GameSlot, Slots, TableSetup } from '../app/features';
+import { names } from '../app/format';
 import { Slot } from '../app/registry';
 import { Link, navigate } from '../app/router';
 import type { LobbySource } from '../app/sources';
-import { Avatar, Button, ButtonLink, GameIcon, Icon, Section } from '../app/ui';
+import { Avatar, Button, ButtonLink, GameIcon, Icon, Problem, Row, Rows, Section } from '../app/ui';
 import { players, playPath } from '../play/model';
 
 export const ONLINE = 'online';
 
-const list = new Intl.ListFormat('en', { type: 'conjunction' });
-export const names = (all: string[]) => list.format(all);
-
 /** How many people a table seats. */
 export const seats = (m: Manifest) =>
   players({ seats: { min: tableMinimum(m), max: m.seats.max } });
-
-export const Problem = ({ text }: { text: string | null }) =>
-  text && (
-    <p className="table-error" role="alert">
-      {text}
-    </p>
-  );
 
 export function PlayerList({
   table,
@@ -73,29 +64,25 @@ export function PlayerList({
   );
 }
 
-function Rows({ tables, games }: { tables: TableSummary[]; games: GameSummary[] }) {
+function TableRows({ tables, games }: { tables: TableSummary[]; games: GameSummary[] }) {
   return (
-    <ul className="game-list">
+    <Rows>
       {tables.map((t) => {
         const g = games.find((x) => x.slug === t.game);
         if (!g) return null;
         return (
-          <li key={t.id}>
-            <Link to={tablePath(t.id)} className="game-row">
-              <GameIcon src={g.icon} />
-              <span className="game-row-text">
-                <span>{g.manifest.name}</span>
-                <small>{t.others.length ? `With ${names(t.others)}` : 'No one else yet'}</small>
-              </span>
-              <span className="game-row-status" data-turn={t.myTurn || undefined}>
-                {t.myTurn ? 'Your turn' : t.status === 'waiting' ? 'Waiting' : 'In progress'}
-              </span>
-              <Icon name="next" />
-            </Link>
-          </li>
+          <Row
+            key={t.id}
+            to={tablePath(t.id)}
+            icon={<GameIcon src={g.icon} name={g.manifest.name} />}
+            title={g.manifest.name}
+            detail={t.others.length ? `With ${names(t.others)}` : 'No one else yet'}
+            status={t.myTurn ? 'Your turn' : t.status === 'waiting' ? 'Waiting' : 'In progress'}
+            strong={t.myTurn}
+          />
         );
       })}
-    </ul>
+    </Rows>
   );
 }
 
@@ -108,7 +95,7 @@ function Mine({ games, title }: { games: GameSummary[]; title: string }) {
   if (!shown.length) return null;
   return (
     <Section title={title}>
-      <Rows tables={shown} games={games} />
+      <TableRows tables={shown} games={games} />
     </Section>
   );
 }
@@ -120,7 +107,7 @@ export function HomeTables({ games }: Slots['home.sections']) {
 }
 
 /** The Online mode of a game page. */
-function Lobby({ game, setup }: Slots['game.setup']) {
+function Lobby({ game, setup }: GameSlot & { setup: TableSetup }) {
   const { actor, signIn } = useSession();
   const { busy, error, run } = useAction();
   const open = () =>
@@ -154,7 +141,7 @@ function Lobby({ game, setup }: Slots['game.setup']) {
         ) : (
           <p>Sign-in isn't available right now.</p>
         )}
-        <Problem text={error} />
+        <Problem>{error}</Problem>
       </div>
     </div>
   );

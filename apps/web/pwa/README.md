@@ -11,6 +11,7 @@
 
 Offline play is always local practice, with a new seed and no ranking. A link to a daily or ranked match opens practice too.
 
+- The server counts as out of reach when a request fails or times out, or when a proxy answers 502, 504, or a 503 that isn't JSON. The server's own JSON 503 means it is busy.
 - If an online match can't open because the server is out of reach, a saved game falls back to practice.
 - If the connection drops during an online match, the match stays on screen and the player may switch to practice.
 - Reconnecting never interrupts practice. The player chooses **Go online**.

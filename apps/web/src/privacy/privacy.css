@@ -1,18 +1,14 @@
-.privacy {
-  width: 100%;
-  max-width: 600px;
-  margin: 0 auto;
-  padding: 32px 20px 64px;
+.column.privacy {
   font-size: 15px;
 }
-.privacy h2 {
+.privacy > h2 {
   margin-bottom: 4px;
   color: var(--ink);
   font-size: 22px;
   font-weight: 600;
   line-height: 1.3;
 }
-.privacy .privacy-date {
+.privacy > .privacy-date {
   margin-bottom: 20px;
   color: var(--muted);
   font-size: 13px;
@@ -20,17 +16,4 @@
 .privacy h3 {
   margin-top: 28px;
   font-size: 15px;
-}
-.privacy-foot {
-  margin-top: 28px;
-  text-align: center;
-  font-size: 13px;
-}
-.privacy-foot a {
-  display: inline-block;
-  padding: 6px 8px;
-  color: var(--muted);
-}
-.privacy-foot a:hover {
-  color: var(--ink);
 }

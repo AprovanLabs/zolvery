@@ -9,10 +9,9 @@ import {
   type Reason,
   type TargetKind,
 } from 'zolvery/platform';
-import { Problem, useAction } from '../account/parts';
+import { useAction } from '../app/actions';
 import { api, useSession } from '../app/api';
-import { Button, Dialog, Icon, type IconName } from '../app/ui';
-import '../play/play.css';
+import { Button, Dialog, Icon, type IconName, Problem, SwitchRow } from '../app/ui';
 import { useBlocks } from './blocks';
 import type { About } from './index';
 
@@ -63,9 +62,9 @@ function Confirm({
   const act = useAction();
   return (
     <>
-      <p className="mod-text">{text}</p>
+      <p className="muted mod-text">{text}</p>
       <Problem>{act.error}</Problem>
-      <div className="acct-actions">
+      <div className="actions">
         <Button kind="primary" disabled={act.busy} onClick={() => act.run(run)}>
           {action}
         </Button>
@@ -89,8 +88,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
   const r = { ownerId: person?.id ?? null };
   const blocked = blocks.has(person?.id);
   const mayBlock = !!person && can(actor, 'player.block', r);
-  const mayHide =
-    can(actor, 'moderate') && !about.hideElsewhere && (target.kind !== 'game' || !!person);
+  const mayHide = can(actor, 'moderate') && (target.kind !== 'game' || !!person);
   const noun =
     target.kind === 'entry' ? (about.anonymous || about.example ? 'entry' : 'result') : target.kind;
   const back = () => {
@@ -111,7 +109,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
   if (step === 'sent')
     return (
       <Dialog title="Thanks for telling us" onClose={() => finish(also ? about.changed : () => {})}>
-        <p className="mod-text">
+        <p className="muted mod-text">
           A moderator will look at your report.
           {also && person && ` You also blocked ${person.name}.`}
         </p>
@@ -161,22 +159,12 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
             />
           </label>
           {mayBlock && !blocked && (
-            <label className="kv setup-row">
-              <span>Also block {person.name}</span>
-              <input
-                className="switch"
-                type="checkbox"
-                role="switch"
-                aria-checked={also}
-                checked={also}
-                onChange={(e) => setAlso(e.target.checked)}
-              />
-            </label>
+            <SwitchRow label={`Also block ${person.name}`} on={also} onChange={setAlso} />
           )}
-          {also && about.consequence && <p className="acct-hint">{about.consequence}</p>}
-          <p className="acct-hint">Only moderators see who sent a report.</p>
+          {also && about.consequence && <p className="hint">{about.consequence}</p>}
+          <p className="hint">Only moderators see who sent a report.</p>
           <Problem>{act.error}</Problem>
-          <div className="acct-actions">
+          <div className="actions">
             <Button type="submit" kind="primary" disabled={!reason || act.busy}>
               Send report
             </Button>
@@ -260,13 +248,13 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
               icon="shield"
               label={`Hide ${noun}`}
               hint={HIDES[target.kind]}
-              onClick={() => setStep('hide')}
+              onClick={() => (about.hide ? finish(about.hide) : setStep('hide'))}
             />
           ))}
       </div>
-      {about.example && <p className="acct-hint">This example comes from the game itself.</p>}
+      {about.example && <p className="hint">This example comes from the game itself.</p>}
       {about.anonymous && (
-        <p className="acct-hint">
+        <p className="hint">
           Entries are anonymous while voting is open. You can block an author from the standings.
         </p>
       )}
