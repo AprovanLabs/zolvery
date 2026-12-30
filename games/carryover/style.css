@@ -1,0 +1,233 @@
+.carryover {
+  gap: 12px;
+}
+.c-meta {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--z-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.c-track {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.c-track li {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  height: 40px;
+  border-radius: 8px;
+  border: var(--z-line-thin) dashed var(--z-rule);
+}
+.c-track li[data-now] {
+  outline: var(--z-line-thin) dashed var(--z-ink);
+  outline-offset: -2px;
+  background: var(--z-paper);
+}
+.c-track li[data-side] {
+  border: 0;
+}
+.c-track b {
+  display: grid;
+  place-items: center;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 7px;
+  background: var(--seat);
+  font: 800 13px / 1 var(--z-display);
+}
+.c-track li[data-side="low"] b {
+  grid-row: 2;
+}
+
+.c-table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 220px;
+  padding: 16px 10px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+}
+.c-table h2 {
+  margin: 0;
+  font: 800 24px / 1.2 var(--z-display);
+}
+.c-table .z-play {
+  animation: c-land calc(var(--z-speed) * 1.6) ease-out backwards;
+}
+.c-table .c-past {
+  opacity: 0.6;
+}
+
+.c-duel {
+  --c-card: 72px;
+  --c-mid: 124px;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--c-card) var(--c-mid) var(--c-card);
+  justify-content: center;
+  column-gap: 14px;
+  width: 100%;
+  padding-top: 8px;
+}
+.c-slot {
+  grid-row: 1;
+  grid-column: 1;
+  height: calc(var(--c-card) * 1.4);
+  border: var(--z-line-thin) dashed var(--z-used);
+  border-radius: 11px;
+}
+.c-slot + .c-slot {
+  grid-column: 3;
+}
+.c-duel .z-trick[data-sides] {
+  --z-card-w: var(--c-card);
+  grid-area: 1 / 1 / 2 / 4;
+  grid-template-areas: "s . n";
+  grid-template-columns: var(--c-card) var(--c-mid) var(--c-card);
+  grid-template-rows: calc(var(--c-card) * 1.4 + 36px);
+  column-gap: 14px;
+  align-items: start;
+}
+.c-duel .z-play {
+  width: calc(var(--c-card) + 24px);
+}
+.c-prize {
+  grid-area: 1 / 2;
+  align-self: start;
+  display: grid;
+  justify-items: center;
+  margin-top: calc((var(--c-card) * 1.4 - 84px) / 2);
+  padding: 6px 14px 8px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-hold);
+}
+.c-prize[data-won] {
+  background: var(--seat);
+}
+.c-prize span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.c-prize b {
+  font: 800 44px / 1.05 var(--z-display);
+  animation: c-land calc(var(--z-speed) * 2) ease-out;
+}
+.c-next {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.c-hint {
+  min-height: 40px;
+}
+.c-hand {
+  width: 100%;
+  min-height: 104px;
+}
+
+.c-scores {
+  width: 100%;
+  max-width: 340px;
+  border-collapse: collapse;
+}
+.c-scores th,
+.c-scores td {
+  height: 32px;
+  padding: 0 10px;
+  border-bottom: 1.5px dashed var(--z-rule);
+  text-align: right;
+}
+.c-scores thead > tr > * {
+  height: 34px;
+  border-bottom: var(--z-line-thin) solid var(--z-ink);
+}
+.c-scores thead td,
+.c-scores th[scope="row"] {
+  color: var(--z-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+.c-scores thead th span {
+  display: inline-block;
+  max-width: 110px;
+  overflow: hidden;
+  padding: 0 9px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 999px;
+  background: var(--seat);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.c-scores td {
+  color: var(--z-muted);
+  font: 600 17px / 1.2 var(--z-display);
+}
+.c-scores td[data-top] {
+  color: var(--z-ink);
+  font-weight: 800;
+}
+.c-scores tfoot > tr > * {
+  height: 40px;
+  border-top: var(--z-line-thin) solid var(--z-ink);
+  border-bottom: 0;
+  color: var(--z-ink);
+  font-weight: 800;
+}
+.c-scores tfoot td {
+  font-size: 22px;
+}
+
+@keyframes c-land {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@media (max-width: 420px) {
+  .carryover {
+    gap: 8px;
+    padding-inline: 6px;
+  }
+  .c-table {
+    min-height: 196px;
+    padding: 12px 6px;
+  }
+  .c-duel,
+  .c-duel .z-trick[data-sides] {
+    --c-card: 62px;
+    --c-mid: 104px;
+    column-gap: 12px;
+  }
+  .c-prize {
+    padding-inline: 6px;
+  }
+  .c-hand .z-hand {
+    --z-card-w: 56px;
+  }
+  .c-hand {
+    min-height: 93px;
+  }
+}
