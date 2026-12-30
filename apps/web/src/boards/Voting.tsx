@@ -1,6 +1,6 @@
 // Voting on any board's entries, on the leaderboard page or under a result.
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { can, type GameDetail, type VoteEntry, type VoteSheet } from 'zolvery/platform';
+import { type GameDetail, offered, type VoteEntry, type VoteSheet } from 'zolvery/platform';
 import { counts, type ManifestBoard, matchKinds } from 'zolvery/runtime';
 import { ApiFailure, api, useLoad, useSession } from '../app/api';
 import { plural } from '../app/format';
@@ -193,7 +193,7 @@ function Sheet({
   done: ReactNode;
 }) {
   const { actor } = useSession();
-  const allowed = can(actor, 'vote.cast', { hidden: game.hidden, ownerId: game.ownerId });
+  const allowed = offered(actor, 'vote.cast', { hidden: game.hidden, ownerId: game.ownerId });
   const rules = board.votes;
   const size = rules.batch ?? BATCH;
   const [batch, setBatch] = useState(() => nextBatch(sheet, size));

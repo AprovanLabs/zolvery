@@ -2,14 +2,24 @@ import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Duplex } from 'node:stream';
-import { type Action, type Actor, can, type Resource } from 'zolvery/platform';
+import {
+  type Action,
+  type Actor,
+  can,
+  type ErrorCode,
+  needsTerms,
+  type Resource,
+  TERMS_NEEDED,
+} from 'zolvery/platform';
 import { BUDGET } from './config';
 
 export class HttpError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  readonly code?: ErrorCode;
+  constructor(status: number, message: string, code?: ErrorCode) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -106,6 +116,7 @@ export function compileRoute(spec: string, handler: Handler, options: RouteOptio
 
 export function requireCan(actor: Actor, action: Action, resource?: Resource) {
   if (can(actor, action, resource)) return;
+  if (needsTerms(actor, action, resource)) throw new HttpError(403, TERMS_NEEDED, 'terms');
   throw actor.id === null
     ? new HttpError(401, 'Sign in first')
     : new HttpError(403, 'You are not allowed to do that');

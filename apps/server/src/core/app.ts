@@ -152,7 +152,7 @@ export function order(features: Feature[]): Feature[] {
 }
 
 function toReply(e: unknown): Reply {
-  if (e instanceof HttpError) return json({ error: e.message }, e.status);
+  if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
   if (e instanceof ExecError && e.kind === 'busy')
     return json({ error: 'The server is busy. Try again.' }, 503);
   if (e instanceof RulesError || e instanceof ExecError) return json({ error: e.message }, 422);

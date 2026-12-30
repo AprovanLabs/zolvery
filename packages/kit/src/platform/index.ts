@@ -14,6 +14,7 @@ export * from './privacy';
 export * from './replay';
 export * from './stats';
 export * from './tables';
+export * from './terms';
 export * from './tokens';
 
 /** A published game as listed by `GET /api/games`. */
@@ -67,4 +68,8 @@ export const gatewayDown = (res: { status: number; headers: { get(k: string): st
 /** Body of every failed `/api` response. */
 export interface ApiError {
   error: string;
+  /** Set when accepting the terms of use would allow the request. */
+  code?: ErrorCode;
 }
+
+export type ErrorCode = 'terms';

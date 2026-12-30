@@ -45,6 +45,18 @@ export interface AssistJob {
   changes?: FileChange[];
   report?: CheckReport;
   error?: string;
+  /** True when the model wrote something the maker can report. */
+  reportable?: true;
+}
+
+/** What moderators see of a reported suggestion. */
+export interface Suggestion {
+  /** What the maker asked for. */
+  prompt: string;
+  summary: string;
+  /** The model's own words, shortened when long. */
+  answer: string;
+  model: string;
 }
 
 /** `GET /api/assist/budget` and `POST` with `{ cap }`. Moderators only. */

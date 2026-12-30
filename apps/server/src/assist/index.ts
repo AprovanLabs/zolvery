@@ -11,6 +11,7 @@ import {
   can,
   PROMPT_MAX,
   type SourceFiles,
+  type Suggestion,
 } from 'zolvery/platform';
 import { ExecError, periodEnd } from 'zolvery/runtime';
 import { defineFeature, PLAYERS } from '../core/app';
@@ -37,6 +38,7 @@ import {
   type ModelReply,
   type ModelRequest,
 } from './provider';
+import { SUGGESTIONS } from './service';
 
 export const ASSIST_LIMITS = {
   maxOutput: 12_000,
@@ -46,6 +48,8 @@ export const ASSIST_LIMITS = {
   /** Finished proposals kept in memory. */
   kept: 12,
   keepMs: 15 * 60_000,
+  /** Characters of an answer kept for a report. */
+  keptAnswer: 8000,
 };
 
 const USED_UP: Record<Shortfall, string> = {
@@ -58,6 +62,8 @@ interface Job {
   view: AssistJob;
   stop: AbortController;
   ended: number | null;
+  game: string;
+  suggestion: Suggestion;
 }
 
 class Refusal extends Error {}
@@ -174,12 +180,18 @@ export function assistFeature(given?: ModelProvider) {
           job.view = { ...job.view, status: 'thinking' };
           const reply = await call(held, request, job);
           job.stop.signal.throwIfAborted();
+          const kept = job.suggestion;
+          kept.answer = (kept.answer ? `${kept.answer}\n\n${reply.text}` : reply.text).slice(
+            0,
+            ASSIST_LIMITS.keptAnswer,
+          );
           if (reply.truncated)
             throw new Refusal('That change was too long. Try asking for something smaller.');
           let problem: string;
           let report: CheckReport | undefined;
           try {
             const p = applyAnswer(reply.text, base, open);
+            kept.summary ||= p.summary;
             const changes = changesBetween(files, p.files);
             if (!changes.length) return { status: 'done', summary: p.summary };
             summary ??= p.summary;
@@ -221,6 +233,16 @@ export function assistFeature(given?: ModelProvider) {
           held = again;
         }
       }
+
+      app.services.provide(SUGGESTIONS, {
+        get(owner, id) {
+          tidy();
+          const j = jobs.get(id);
+          return j?.owner === owner && j.view.reportable
+            ? { game: j.game, suggestion: j.suggestion }
+            : null;
+        },
+      });
 
       const mine = ({ actor, params }: Ctx) => {
         const j = jobs.get(params.job);
@@ -293,6 +315,8 @@ export function assistFeature(given?: ModelProvider) {
             view: { id: randomBytes(9).toString('base64url'), seq: draft.seq, status: 'thinking' },
             stop: new AbortController(),
             ended: null,
+            game: game.name,
+            suggestion: { prompt: prompt.trim(), summary: '', answer: '', model: provider.model },
           };
           jobs.set(job.view.id, job);
           work(job, draft.files, shown.editable, request, held)
@@ -302,7 +326,9 @@ export function assistFeature(given?: ModelProvider) {
               return { status: 'failed', error: 'Something went wrong. Try again.' };
             })
             .then((out) => {
-              job.view = { ...job.view, ...out };
+              // The maker saw the model's words in a proposal, or in the checks it failed.
+              const shown = out.status === 'done' || !!out.report;
+              job.view = { ...job.view, ...out, ...(shown ? { reportable: true } : {}) };
               job.ended = Date.now();
             });
           return job.view;

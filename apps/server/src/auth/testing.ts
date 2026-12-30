@@ -1,5 +1,5 @@
 // Signs players in through the fake issuer in server tests.
-import type { Actor } from 'zolvery/platform';
+import { type Actor, TERMS_VERSION } from 'zolvery/platform';
 import type { testServer } from '../core/testing';
 import auth from '.';
 
@@ -18,13 +18,14 @@ export function visit(s: Server, path: string, cookie = '') {
 }
 
 /**
- * Signs in as `code` on a server that includes `auth`.
+ * Signs in as `code` on a server that includes `auth`, accepting the terms and
+ * choosing a name. With `terms: false` it does neither.
  * Pass the returned `headers` to `s.call(path, body, headers)`.
  */
 export async function signIn(
   s: Server,
   code: string,
-  o: { name?: string; maker?: boolean; moderator?: boolean } = {},
+  o: { name?: string; maker?: boolean; moderator?: boolean; terms?: false } = {},
 ) {
   const start = await visit(s, '/api/auth/signin');
   const state = new URL(start.headers.get('location')!, s.url).searchParams.get('state')!;
@@ -43,8 +44,11 @@ export async function signIn(
       +!!o.moderator,
       `fake:${code}`,
     );
-  const named = await s.call('/api/account/name', { name: o.name ?? code }, headers);
-  if (named.status !== 200) throw new Error(named.body.error);
+  if (o.terms !== false) {
+    await s.call('/api/account/terms', { version: TERMS_VERSION }, headers);
+    const named = await s.call('/api/account/name', { name: o.name ?? code }, headers);
+    if (named.status !== 200) throw new Error(named.body.error);
+  }
   const actor: Actor = (await s.call('/api/session', undefined, headers)).body.actor;
   return { actor, id: actor.id!, cookie, headers };
 }

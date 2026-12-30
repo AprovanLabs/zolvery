@@ -25,6 +25,8 @@ export class Unavailable extends Error {
   constructor(
     readonly title: string,
     message: string,
+    /** Labels a button that tries again, when the player can fix this. */
+    readonly retry?: string,
   ) {
     super(message);
   }

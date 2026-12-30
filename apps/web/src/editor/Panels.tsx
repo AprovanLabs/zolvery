@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import {
   type BoardRestart,
   type CheckReport,
-  can,
   type Problem as Issue,
   type MadeLive,
+  offered,
   type PublishResult,
   restartedBoards,
   restartNote,
@@ -169,7 +169,7 @@ export function PublishPanel({ store, state, go, onReport }: PanelProps) {
       </Section>
     );
   }
-  if (!can(actor, 'game.publish', draft)) {
+  if (!offered(actor, 'game.publish', draft)) {
     return (
       <Section title="Publish">
         <p className="mk-muted">A moderator hid this game, so it can't be published right now.</p>
@@ -307,7 +307,7 @@ export function VersionsPanel({
                         <Button kind="quiet" disabled={act.busy} onClick={() => restore(v)}>
                           Copy to draft
                         </Button>
-                        {!v.current && can(actor, 'game.publish', draft) && (
+                        {!v.current && offered(actor, 'game.publish', draft) && (
                           <Button
                             kind="quiet"
                             disabled={act.busy}

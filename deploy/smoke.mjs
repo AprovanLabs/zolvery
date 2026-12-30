@@ -57,6 +57,10 @@ const steps = {
   },
 
   async site() {
+    for (const id of players) {
+      const { actor } = await ok('/api/session', undefined, id);
+      if (actor.terms) await ok('/api/account/terms', { version: actor.terms.version }, id);
+    }
     assert.deepEqual(await ok('/health'), { ok: true });
     const home = await call('/');
     assert.equal(home.status, 200);

@@ -162,3 +162,24 @@
   flex: none;
   width: 18px;
 }
+
+.mod-ai {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.mod-ai b {
+  font-weight: 600;
+}
+.mod-ai summary {
+  color: var(--muted-strong);
+  cursor: pointer;
+}
+.mod-ai pre {
+  max-height: 320px;
+  margin-top: 6px;
+  overflow: auto;
+  font-size: 12px;
+  white-space: pre-wrap;
+}

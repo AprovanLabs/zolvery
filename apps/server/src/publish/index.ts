@@ -369,8 +369,7 @@ export default defineFeature({
       source,
     );
     route('POST /api/maker/games/:id/delete', (ctx) => {
-      // Deleting takes a game down, so it needs the right to publish.
-      ctx.require('game.publish', { ownerId: owned(ctx).owner });
+      ctx.require('game.delete', { ownerId: owned(ctx).owner });
       const hashes = store.tx(() => {
         const g = owned(ctx);
         if (g.hidden) throw new HttpError(403, 'A hidden game can only be removed by a moderator');

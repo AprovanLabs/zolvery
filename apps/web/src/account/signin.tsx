@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import type { Account } from 'zolvery/platform';
 import { useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
-import { navigate } from '../app/router';
+import { Link, navigate } from '../app/router';
 import { Button, ButtonLink, Load, Notice } from '../app/ui';
+import { AgreeToTerms, acceptTerms } from '../terms';
 import { NameForm, nextPath, query, Shell, SignInFirst } from './parts';
 
 const ERRORS: Record<string, string> = {
@@ -122,6 +123,8 @@ export function Welcome() {
 }
 
 function ChooseName() {
+  const { actor } = useSession();
+  const [agreed, setAgreed] = useState(false);
   const account = useApi<Account>('/account');
   const next = nextPath();
   const named = account.status === 'ready' && account.data.named;
@@ -135,7 +138,27 @@ function ChooseName() {
           <>
             <h1 className="heading">Welcome to Zolvery</h1>
             <p className="muted">Choose the name you'll play under.</p>
-            <NameForm initial={a.name} action="Continue" onSaved={() => navigate(next, true)} />
+            <NameForm
+              initial={a.name}
+              action="Continue"
+              before={async () => {
+                if (!actor.terms) return;
+                if (!agreed) throw new Error('Accept the terms of use to continue');
+                await acceptTerms();
+              }}
+              onSaved={() => navigate(next, true)}
+            >
+              {actor.terms && <AgreeToTerms on={agreed} onChange={setAgreed} />}
+            </NameForm>
+            {actor.terms && (
+              <p className="hint acct-skip">
+                Rather not?{' '}
+                <Link className="text-link" to="/account">
+                  Go to your account
+                </Link>{' '}
+                to sign out or delete it.
+              </p>
+            )}
           </>
         )
       }

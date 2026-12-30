@@ -21,6 +21,8 @@ The model sees the request, up to 48 KB of the game's source, and `dist/assist.m
 
 Requests run as jobs that the editor polls. Jobs live in memory: one per maker, three at once, and twelve finished ones for 15 minutes. `ASSIST_LIMITS` in `index.ts` holds the limits.
 
+Makers can report an offensive suggestion through [moderation](../moderation/README.md), which reads it from the `SUGGESTIONS` service. The editor offers this through the `assist.suggestion` slot and discards the suggestion afterward.
+
 ## Another provider
 
 Implement `ModelProvider` in `provider.ts`. `quote` must bound what `complete` can cost. Throw `ModelError` only when the cost of a failure is known. Tests pass one to `assistFeature(provider)`.

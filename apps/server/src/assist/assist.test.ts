@@ -6,6 +6,7 @@ import type { AssistJob } from 'zolvery/platform';
 import { MIGRATIONS } from '../auth/players';
 import { openStore } from '../core/store';
 import { arena } from '../matches/testing';
+import moderation from '../moderation';
 import { fakePublishing, PASSED } from '../publish/testing';
 import assist, { assistFeature } from '.';
 import { createLedger, HARD_CAP, LEDGER_SQL } from './ledger';
@@ -196,6 +197,7 @@ describe('assist routes', () => {
       ['ann'],
       [
         pub.feature,
+        moderation,
         assistFeature({
           model: 'test',
           quote: () => quote,
@@ -228,6 +230,40 @@ describe('assist routes', () => {
     s = await arena({}, [], [fakePublishing().feature, assist]);
     expect((await s.as('maker')('/assist')).body.enabled).toBe(false);
     expect((await s.as('maker')('/assist/games/g', { prompt: 'x', seq: 1 })).status).toBe(503);
+  });
+
+  it('lets the maker report a suggestion to moderators', async () => {
+    const t = await start([edit("'Old'", "'Rude'"), new ModelError('Down')]);
+    const job = await t.finish((await t.ask('Rename it')).body.id);
+    expect(job.reportable).toBe(true);
+    const report = (who: string, id = job.id, more = {}) =>
+      s.as(who)('/reports', { target: { kind: 'ai', job: id }, reason: 'offensive', ...more });
+    expect((await report('ann')).status).toBe(404);
+    expect((await report('maker', job.id, { block: true })).status).toBe(400);
+    expect((await report('maker')).status).toBe(200);
+    await t.maker(`/assist/jobs/${job.id}/cancel`, {});
+
+    const mod = s.as('mod');
+    const [c] = (await mod('/moderation')).body.cases;
+    expect(c.subject).toMatchObject({
+      kind: 'ai',
+      title: 'g',
+      player: null,
+      hideable: false,
+      gone: false,
+      suggestion: { prompt: 'Rename it', summary: 'Renamed it.', model: 'test' },
+    });
+    expect(c.subject.suggestion.answer).toContain("'Rude'");
+    expect(c.reports[0].by.name).toBe('Maker');
+    expect((await mod(`/moderation/${c.subject.key}`, { action: 'hide' })).status).toBe(400);
+    expect((await mod(`/moderation/${c.subject.key}`, { action: 'dismiss' })).status).toBe(200);
+    expect((await mod('/moderation')).body.cases).toEqual([]);
+
+    const failed = await t.finish((await t.ask()).body.id);
+    expect(failed.reportable).toBeUndefined();
+    expect((await report('maker', failed.id)).status).toBe(404);
+    await s.remove('maker');
+    expect(s.app.store.all('SELECT * FROM mod_targets')).toEqual([]);
   });
 
   it('proposes a checked change and records its cost', async () => {

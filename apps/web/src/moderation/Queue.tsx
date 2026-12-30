@@ -32,7 +32,16 @@ import { formatValue, periodLabel } from '../boards/format';
 import { boardsPage, playPath } from '../play/model';
 import { HIDES } from './Safety';
 
-const KIND: Record<TargetKind, string> = { game: 'Game', entry: 'Entry', player: 'Player' };
+const KIND: Record<TargetKind, string> = {
+  game: 'Game',
+  entry: 'Entry',
+  player: 'Player',
+  ai: 'AI suggestion',
+};
+const UNHIDEABLE: Partial<Record<TargetKind, string>> = {
+  player: "Moderators can't be hidden.",
+  ai: 'Only the maker who asked saw this suggestion. To pause AI help, set its daily cap to $0.',
+};
 
 const Who = ({ p }: { p: Person | null }) =>
   p ? (
@@ -77,6 +86,7 @@ function About({ s }: { s: Subject }) {
       );
     if (s.board && s.day) facts.push(periodLabel(s.board.period, s.day, false));
   }
+  if (s.suggestion) facts.push(s.suggestion.model);
   if (s.gone) facts.push('No longer exists');
   return (
     <div className="mod-subject">
@@ -95,6 +105,22 @@ function About({ s }: { s: Subject }) {
       {s.entry !== undefined && (
         <div className="mod-entry">
           <Entry entry={s.entry} format={s.board?.kind === 'votes' ? s.board.format : undefined} />
+        </div>
+      )}
+      {s.suggestion && (
+        <div className="mod-entry mod-ai">
+          <p>
+            <b>Asked:</b> {s.suggestion.prompt}
+          </p>
+          {s.suggestion.summary && (
+            <p>
+              <b>Answered:</b> {s.suggestion.summary}
+            </p>
+          )}
+          <details>
+            <summary>Full answer</summary>
+            <pre>{s.suggestion.answer}</pre>
+          </details>
         </div>
       )}
     </div>
@@ -134,9 +160,7 @@ function Case({ c, act }: { c: ReportCase; act: Act }) {
         </TextButton>
       )}
       {!s.hideable && !s.gone && (
-        <p className="hint">
-          {s.kind === 'player' ? "Moderators can't be hidden." : "This game can't be hidden here."}
-        </p>
+        <p className="hint">{UNHIDEABLE[s.kind] ?? "This game can't be hidden here."}</p>
       )}
       {asking && <p className="muted mod-text">{HIDES[s.kind]}</p>}
       <Problem>{run.error}</Problem>
@@ -158,7 +182,7 @@ function Case({ c, act }: { c: ReportCase; act: Act }) {
               </Button>
             )}
             <Button kind="quiet" disabled={run.busy} onClick={() => go('dismiss')}>
-              Dismiss
+              {s.kind === 'ai' ? 'Mark reviewed' : 'Dismiss'}
             </Button>
           </>
         )}

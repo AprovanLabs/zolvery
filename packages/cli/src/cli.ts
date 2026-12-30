@@ -10,11 +10,13 @@ import {
   type Draft,
   guessName,
   type MakerGame,
+  needsTerms,
   type PublishResult,
   restartedBoards,
   restartNote,
   type Saved,
   type SourceFiles,
+  TERMS_PATH,
   TOKEN_PREFIX,
 } from 'zolvery/platform';
 import { buildLocally, checkLocally, startDev, type Tools, traceLocally } from './dev';
@@ -257,6 +259,8 @@ async function run(argv: string[], io: Io): Promise<number> {
       const files = await source();
       if (o.reset && !o.publish) throw new CliError('--reset goes with --publish');
       const me = await call<Actor>('/maker/me');
+      if (o.publish && needsTerms(me, 'game.publish', { ownerId: me.id }))
+        throw new CliError(`Accept the terms of use at ${server}${TERMS_PATH}, then try again.`);
       if (o.publish && !can(me, 'game.publish', { ownerId: me.id }))
         throw new CliError('This token can only save drafts. Create one that may publish.');
 

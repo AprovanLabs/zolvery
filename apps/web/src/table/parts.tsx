@@ -1,6 +1,6 @@
 import {
-  can,
   type GameSummary,
+  offered,
   profilePath,
   signInPath,
   type Table,
@@ -128,7 +128,7 @@ function Lobby({ game, setup }: GameSlot & { setup: TableSetup }) {
           {ranks(game.manifest, 'online') && ' Results count on the leaderboard.'}
         </p>
         <small>{seats(game.manifest)}</small>
-        {can(actor, 'table.join', game) ? (
+        {offered(actor, 'table.join', game) ? (
           <Button kind="primary" disabled={busy} onClick={open}>
             Open a table
           </Button>

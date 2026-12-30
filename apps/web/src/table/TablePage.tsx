@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   can,
   type GameDetail,
+  offered,
   signInPath,
   type Table,
   type TableAction,
@@ -61,7 +62,7 @@ const Invite = ({ table, game, primary }: { table: Table; game: GameDetail; prim
 
 function Join({ table, game, busy, act, label = 'Join table' }: Props & { label?: string }) {
   const { actor, signIn } = useSession();
-  if (can(actor, 'table.join', game))
+  if (offered(actor, 'table.join', game))
     return (
       <Button kind="primary" disabled={busy} onClick={() => act('join')}>
         {label}
