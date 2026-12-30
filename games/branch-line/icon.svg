@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Branch Line</title>
+  <path d="M84 232V60M84 200c0-70 100-60 100-130" fill="none" stroke-width="26"/>
+  <path d="M60 150h48M60 196h48M118 132l26 34" fill="none"/>
+  <circle cx="84" cy="58" r="34"/>
+  <path d="M146 92V58l38-32 38 32v34z" fill="#f5c542"/>
+</svg>
