@@ -13,6 +13,7 @@ import { useMatch } from '../view/context';
 import { Button, cx, seatColor, vars } from './base';
 import { EditQueue } from './edits';
 import { useKeys } from './keys';
+import { animate, rise, settle, shake, useChange } from './motion';
 
 export { useKeepFocus, useKeys } from './keys';
 
@@ -175,6 +176,25 @@ export function Status({
   children?: ReactNode;
 }) {
   const lit = typeof turn === 'number' && !error;
+  const ref = useRef<HTMLSpanElement>(null);
+  const text = typeof children === 'string' ? children : '';
+  const state = error ? `e${text}` : done ? 'done' : lit ? `t${turn}` : '';
+  useChange(state, (_, wait) => {
+    const el = ref.current;
+    if (!el || !state) return;
+    settle(el);
+    if (error) shake(el);
+    else if (done) rise(el, wait);
+    else
+      animate(
+        el,
+        [
+          { scale: '0.92', opacity: 0.4 },
+          { scale: '1', opacity: 1 },
+        ],
+        220,
+      );
+  });
   return (
     <p
       className={cx('z-status', className)}
@@ -184,7 +204,7 @@ export function Status({
       data-turn={lit || undefined}
       style={lit ? vars({ '--z-seat': seatColor(turn) }) : undefined}
     >
-      <span>{children}</span>
+      <span ref={ref}>{children}</span>
     </p>
   );
 }

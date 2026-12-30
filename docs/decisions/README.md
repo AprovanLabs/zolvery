@@ -43,3 +43,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0037](0037-one-shot-games.md)                    | Shared pieces and a guide for one-shot games                          | accepted |
 | [0038](0038-private-games-and-review.md)          | Private games and review before listing                               | accepted |
 | [0039](0039-game-discovery.md)                    | Game discovery                                                        | accepted |
+| [0040](0040-motion-and-automatic-steps.md)        | Shared motion and automatic steps                                     | accepted |

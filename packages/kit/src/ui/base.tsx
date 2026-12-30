@@ -7,6 +7,7 @@ import {
   useRef,
 } from 'react';
 import type { Seat } from '../api';
+import { pipsOf, tumble } from './motion';
 
 export const cx = (base: string, extra?: string) => (extra ? `${base} ${extra}` : base);
 export const vars = (v: Record<string, string | number | undefined>) => v as CSSProperties;
@@ -84,8 +85,6 @@ export function Piece({
   );
 }
 
-const PIPS = ['', '4', '08', '048', '0268', '02468', '023568'];
-
 /** Marks every other die in the nearest group that holds several, however they are wrapped. */
 function alternate(die: HTMLElement | null) {
   for (let group = die?.parentElement; group; group = group.parentElement) {
@@ -100,17 +99,33 @@ function alternate(die: HTMLElement | null) {
   die?.removeAttribute('data-flip');
 }
 
-/** `pyramid` draws a die that shows 0 or 1. `spent` greys out a die already played. */
+/**
+ * `pyramid` draws a die that shows 0 or 1. `spent` greys out a die already
+ * played. A new `roll` tumbles the die, even onto the same face.
+ */
 export function Die({
   value,
   pyramid,
   spent,
+  roll,
   ...piece
-}: Piece & { value: number; pyramid?: boolean; spent?: boolean }) {
-  const pips = PIPS[value];
+}: Piece & {
+  value: number;
+  pyramid?: boolean;
+  spent?: boolean;
+  /** Names the throw, such as the number of rolls so far. Leave out for a kept die. */
+  roll?: string | number | null;
+}) {
+  const pips = pipsOf(value);
   const ref = useRef<HTMLElement>(null);
   // Runs after every render, since neighbors may have moved.
   useLayoutEffect(() => alternate(ref.current));
+  useLayoutEffect(() => {
+    const die = ref.current;
+    if (roll == null || !die) return;
+    const all = [...(die.closest('.z-board') ?? document).querySelectorAll('.z-die')];
+    return tumble(die, value, Math.max(0, all.indexOf(die)));
+  }, [roll]);
   if (pyramid) {
     return (
       <Piece
@@ -123,7 +138,7 @@ export function Die({
       >
         <svg viewBox="0 0 48 44" aria-hidden="true">
           <path d="M24 3 45 41H3z" />
-          {value > 0 && <path data-tip d="M24 3l9.4 17H14.6z" />}
+          <path data-tip data-off={value > 0 ? undefined : true} d="M24 3l9.4 17H14.6z" />
         </svg>
       </Piece>
     );

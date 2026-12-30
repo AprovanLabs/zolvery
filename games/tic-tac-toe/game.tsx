@@ -130,7 +130,7 @@ export const game = defineGame({
 
 function Mark({ seat }: { seat: number }) {
   return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
+    <svg viewBox="0 0 100 100" aria-hidden="true" data-piece={seat}>
       {seat === 0 ? <path d="M28 28 72 72M72 28 28 72" /> : <circle cx="50" cy="50" r="24" />}
     </svg>
   );
@@ -148,6 +148,7 @@ export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
               key={i}
               type="button"
               className="ttt-cell"
+              data-place={i}
               data-won={won || undefined}
               data-lost={(state.line && !won) || undefined}
               style={c === null ? undefined : { background: seatColor(c) }}

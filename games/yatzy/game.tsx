@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import {
+  AutoSwitch,
   Board,
   Button,
   Die,
@@ -9,6 +10,7 @@ import {
   type SeatInfo,
   Seats,
   seatColor,
+  useAuto,
   useDraft,
   useKeys,
   useSend,
@@ -253,6 +255,8 @@ export default function View({
     setKept(kept.map((k, j) => (j === i ? !k : k)));
   };
 
+  const auto = useAuto(active && rolls === 0 && roll, { wait: last ? 700 : 300 });
+
   useKeys((key, e) => {
     if (e.repeat) return;
     if (key === 'r' || key === 'R') roll();
@@ -280,6 +284,12 @@ export default function View({
   } else if (yatzy && sheet[YATZY] === null) hint = 'Yatzy! Five of a kind.';
   else if (keepCount === DICE) hint = 'All dice kept. Pick a box to score.';
   else if (rolls === ROLLS) hint = 'No rolls left. Pick a box to score.';
+  else if (auto && rolls === 1 && !keepCount && news && last?.seat !== turn)
+    hint = `${news} Tap dice to keep them.`;
+  else if (auto && rolls === 1 && !keepCount && last?.category === YATZY && last.points)
+    hint = 'Yatzy! Tap dice to keep them.';
+  else if (auto && rolls === 1 && !keepCount && daily && !last)
+    hint = "Today's dice are the same for everyone.";
   else hint = `${whose(turn)} turn. Tap dice to keep them.`;
 
   // Between turns, show the hand that was just scored, faded.
@@ -368,20 +378,14 @@ export default function View({
                   </span>
                 );
               }
-              const thrown = !state.kept[i];
               return (
                 <span key={i} className="y-slot" style={style}>
-                  <span
-                    key={thrown ? seq : 'kept'}
-                    className="y-tumble"
-                    data-thrown={thrown || undefined}
-                  >
-                    <Die
-                      value={dice[i]}
-                      selected={up}
-                      onClick={canKeep ? () => toggle(i) : undefined}
-                    />
-                  </span>
+                  <Die
+                    value={dice[i]}
+                    roll={state.kept[i] ? null : seq}
+                    selected={up}
+                    onClick={canKeep ? () => toggle(i) : undefined}
+                  />
                 </span>
               );
             })}
@@ -412,6 +416,7 @@ export default function View({
             )}
           </div>
         )}
+        <AutoSwitch className="y-auto" />
       </section>
 
       {result && others ? (

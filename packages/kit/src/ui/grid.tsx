@@ -10,6 +10,7 @@ import {
 import type { Seat } from '../api';
 import { MatchContext } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
+import { useMarked, useShifts } from './board';
 import { useFit } from './fit';
 import { useKeys } from './keys';
 
@@ -37,6 +38,12 @@ export interface Cell {
   hidden?: boolean;
   /** Small text in the top left corner. */
   note?: string;
+  /** Names the kind of piece here, so one you drew yourself moves. `false` leaves it still. */
+  piece?: string | number | false | null;
+  /** How many pieces are here, when fewer are drawn. */
+  count?: number;
+  /** Marks a winning piece. Such pieces hop in turn. */
+  won?: boolean;
   className?: string;
 }
 
@@ -74,6 +81,10 @@ interface GridProps extends Box {
   aspect?: number;
   /** Largest cell width in pixels. Defaults to 64. */
   maxCell?: number;
+  /** Cells each piece passed through in the latest move, like `[[from, to]]`. Moves are guessed without it. */
+  paths?: readonly (readonly number[])[];
+  /** `'drop'` drops new pieces from above, `'place'` never slides them, `false` is still. */
+  motion?: boolean | 'drop' | 'place';
   label?: string;
 }
 
@@ -102,12 +113,21 @@ const MOVES: Record<string, [number, number]> = {
   ArrowRight: [0, 1],
 };
 
-/** A layout grid for children, or a game board when given `cell`. */
+/**
+ * A layout grid for children, or a game board when given `cell`. Tokens and
+ * figures on a board move, land, and are captured by themselves.
+ */
 export function Grid(props: GridProps) {
   if (props.cell) return <Cells {...props} cell={props.cell} />;
-  const { columns, gap, className, style, children } = props;
+  return <Layout {...props} />;
+}
+
+function Layout({ columns, gap, className, style, children, paths, motion }: GridProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  useMarked(ref, paths, motion);
   return (
     <div
+      ref={ref}
       className={cx('z-grid', className)}
       style={{
         ...vars({
@@ -138,6 +158,8 @@ function Cells({
   blocks,
   aspect = 1,
   maxCell = 64,
+  paths,
+  motion,
   gap,
   label = 'Board',
   className,
@@ -262,6 +284,19 @@ function Cells({
   const space = gap ?? (look === 'tiles' || look === 'raised' ? 6 : look === 'framed' ? 5 : 0);
   const widest = cols * maxCell + (cols - 1) * space + (look === 'framed' ? 26 : 6);
   useFit(ref, widest);
+  useShifts(
+    ref,
+    (root) => {
+      const boxes: HTMLElement[] = new Array(size);
+      for (const c of root.children) {
+        const i = c.getAttribute('data-cell');
+        if (i !== null) boxes[Number(i)] = c as HTMLElement;
+      }
+      return Array.from(boxes);
+    },
+    (_, i) => cells[i],
+    { paths, motion, shape: `${cols}:${!!flip}` },
+  );
   const wrapped = coords || !!clues;
   const line: ReactNode[] = [];
   for (let r = 0; r < rows; r++) {

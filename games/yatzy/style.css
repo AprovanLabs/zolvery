@@ -36,13 +36,6 @@
   border: var(--z-line) dashed var(--z-used);
   border-radius: var(--z-radius);
 }
-.y-tumble {
-  display: block;
-}
-.y-tumble[data-thrown] {
-  animation: y-tumble calc(var(--z-speed) * 3.2) cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
-  animation-delay: calc(var(--i) * var(--z-speed) * 0.35);
-}
 .y-dice[data-yatzy] .y-slot {
   animation: y-hop calc(var(--z-speed) * 4) ease-in-out 2;
   animation-delay: calc((3 + var(--i) * 0.6) * var(--z-speed));
@@ -77,6 +70,9 @@
   justify-content: center;
   gap: 12px;
   min-height: 50px;
+}
+.y-auto {
+  margin: 8px 0 -12px;
 }
 .y-icon {
   flex: none;
@@ -359,19 +355,6 @@
   font-weight: 800;
 }
 
-@keyframes y-tumble {
-  0% {
-    transform: translateY(-14px) rotate(-110deg) scale(0.8);
-    opacity: 0.2;
-  }
-  60% {
-    transform: translateY(2px) rotate(12deg) scale(1.04);
-    opacity: 1;
-  }
-  100% {
-    transform: none;
-  }
-}
 @keyframes y-hop {
   50% {
     translate: 0 -12px;

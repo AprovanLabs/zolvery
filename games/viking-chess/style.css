@@ -69,14 +69,6 @@
   border: 2px dashed var(--z-faint);
   border-radius: 50%;
 }
-.v-board .z-cell[data-tone="soft"] .z-token {
-  animation: v-land calc(var(--z-speed) * 2) ease-out;
-}
-@keyframes v-land {
-  from {
-    scale: 1.25;
-  }
-}
 @media (max-width: 460px) {
   .viking {
     gap: 10px;

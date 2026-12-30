@@ -6,6 +6,7 @@ import {
   Seats,
   Status,
   seatColor,
+  useBoardMotion,
   useKeys,
   useSend,
   useTable,
@@ -68,10 +69,27 @@ function Stones({ n, most }: { n: number; most: number }) {
   return (
     <span className="m-stones" data-many={n > 6 || undefined} aria-hidden="true">
       {Array.from({ length: Math.min(n, most) }, (_, i) => (
-        <i key={i} />
+        <i key={i} data-piece="stone" />
       ))}
     </span>
   );
+}
+
+/** Where the stones of the latest sow went, one by one. */
+function sown(last: Last | null) {
+  if (!last) return [];
+  const mine = storeOf(last.seat);
+  const paths: number[][] = [];
+  for (let at = last.from; at !== last.end || !paths.length; ) {
+    at = (at + 1) % 14;
+    if (at === storeOf(1 - last.seat)) at = (at + 1) % 14;
+    paths.push([last.from, at]);
+  }
+  if (last.captured) {
+    paths.push([last.end, mine]);
+    for (let k = 1; k < Math.min(last.captured, 6); k++) paths.push([across(last.end), mine]);
+  }
+  return paths;
 }
 
 export default function View({ state, move, result }: ViewProps<typeof game>) {
@@ -80,6 +98,7 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
   const send = useSend();
   const [hover, setHover] = useState<number | null>(null);
   const board = useRef<HTMLDivElement>(null);
+  useBoardMotion(board, sown(last));
   const bottom = table.bottom;
   const top = 1 - bottom;
   const can = (at: number) => table.active && problem(ring, turn, at) === null;
@@ -142,6 +161,8 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
         type="button"
         className="m-pit"
         data-at={at}
+        data-place={at}
+        data-count={n}
         data-live={live || undefined}
         data-mark={mark(at)}
         aria-disabled={!live}
@@ -167,9 +188,12 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
         role="img"
         aria-label={`${table.whose(seat)} store, ${stones(ring[at])}`}
         data-mark={mark(at)}
+        data-place={at}
+        data-count={ring[at]}
+        data-won={(result?.winners.length === 1 && result.winners[0] === seat) || undefined}
         style={{ '--seat': seatColor(seat) } as CSSProperties}
       >
-        <b key={ring[at]}>{ring[at]}</b>
+        <b>{ring[at]}</b>
         <Stones n={ring[at]} most={30} />
       </div>
     );

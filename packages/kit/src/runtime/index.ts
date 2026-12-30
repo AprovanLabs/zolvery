@@ -19,6 +19,7 @@ export {
   takesContent,
 } from './manifest';
 export * from './peer';
+export { preferBridge, preferencesOf, withPreferences } from './prefer';
 export * from './protocol';
 export * from './rules';
 export * from './seed';

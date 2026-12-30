@@ -10,8 +10,8 @@ import {
 } from 'zolvery/runtime';
 import { ApiFailure } from '../app/api';
 import { fetchRules } from '../app/local';
+import { forget, recall, remember } from '../app/memory';
 import type { HostSource } from '../app/sources';
-import { forget, recall, remember } from './memory';
 import { localBlock } from './model';
 
 export const LOCAL = 'local';

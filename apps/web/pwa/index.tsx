@@ -3,6 +3,7 @@ import { useAction } from '../src/app/actions';
 import { onUnreachable, useSession } from '../src/app/api';
 import { defineFeature, type GameSlot, type Slots } from '../src/app/features';
 import { plural } from '../src/app/format';
+import { recall, remember } from '../src/app/memory';
 import { Link, usePath } from '../src/app/router';
 import {
   BarButton,
@@ -20,7 +21,6 @@ import {
 } from '../src/app/ui';
 import { byline } from '../src/home/shelves';
 import { BACK } from '../src/play/layout';
-import { recall, remember } from '../src/play/memory';
 import { canPractice, localBlock, playPath } from '../src/play/model';
 import {
   applyUpdate,

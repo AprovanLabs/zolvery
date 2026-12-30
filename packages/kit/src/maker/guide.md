@@ -39,7 +39,7 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 2. The play area, the largest thing on screen.
 3. One line of guidance in `<Status>` or `<Controls status>`, then the buttons.
 
-- Always give a new game's `Board` the `accent` that suits its theme. It colors the pieces, tightens spacing, and animates changes.
+- Always give a new game's `Board` the `accent` that suits its theme. It colors the pieces and tightens spacing.
 - Show numbers as `<Stat>`, small counts and progress as `<Meter>`, and categories as `<Badge>`. Never write scores or counts as sentences, and never leave a bare `<p>`. Put a second fact about each player in `Seats` `notes`, as short text or a `<Meter>`.
 - Show only what helps the player decide. Leave out filler stats, badges that restate the rules, and anything shown twice.
 - Draw pieces with `<Figure name seat>`. Use `<Token seat marked>` for abstract pieces. Avoid emoji and Unicode symbols. If no figure fits, draw a small inline SVG on a 48 by 48 viewBox with `stroke="var(--z-ink)" strokeWidth={2.8} strokeLinejoin="round"` and flat fills.
@@ -52,7 +52,17 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Everything must fit a 360px-wide phone. Avoid fixed widths over 320px.
 - The host draws setup, restart, the result, and leaderboards. Don't draw those, or a timer for a timed leaderboard.
 - Label cells and pieces for screen readers.
-- Custom CSS uses the tokens below: `var(--z-tint)` for surfaces, `font: var(--z-font-number)` for numbers, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. The classes `z-appear`, `z-bump`, `z-shake`, and `z-rise` animate an element once; change its `key` to replay. `z-muted` styles a quiet line and `z-hidden` hides text visually.
+- Custom CSS uses the tokens below: `var(--z-tint)` for surfaces, `font: var(--z-font-number)` for numbers, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. `z-muted` styles a quiet line and `z-hidden` hides text visually.
+
+## Motion
+
+The kit animates play by itself, briefly, and stays still for players who prefer reduced motion. Don't write `@keyframes`, timers, or animation code.
+
+- `<Figure>` and `<Token>` in `Grid` cells glide when they move, settle when placed, and shrink away when captured. Cards slide between hand and table. `<Dice>` tumbles on each throw. `<Seats>` marks turns, changed scores, and the winner.
+- When pieces follow a track or jump, keep the latest move in state and pass it as `paths` on `Grid`, such as `[[from, 7, to]]`. Give a piece you drew yourself a `piece` name on its cell, and a counted stack its `count`.
+- `motion="drop"` suits falling pieces. `motion="place"` suits boards where pieces appear and vanish but never travel.
+- Set `won` on the cells of a winning line, and show the outcome in `<Status done>`.
+- On a board you draw yourself, call `useBoardMotion(ref, paths)` and mark places and pieces with `data-place` and `data-piece`. Elsewhere the classes `z-appear`, `z-bump`, `z-shake`, and `z-rise` animate an element once; change its `key` to replay. Use them sparingly.
 
 ## Recipes
 
@@ -77,3 +87,6 @@ Dice games:
 
 - Put `<Dice values count>` or `<Die>`s inside a `<Panel tone="accent">`, with the turn total as `<Stat big>` and progress in a `<Meter>`.
 - Keep the last throw in state so players see what a computer player rolled.
+- Give each `<Die>` a `roll` that changes with every throw, such as `roll={state.rolls}`, and leave it out for kept dice. Give `<Dice values>` a `roll` too.
+- Players choose whether rolls happen by themselves or by hand. For a race, extend `Race` in state, start from `raceStart()`, and run turns with `raceTurns({ roll, canMove, auto: true })`: `start` in `setup`, `ready` and `done` in the move, and a `roll` move that calls its `roll`. In the view call `const r = useRoll(state, () => send(() => move('roll')))`. Read `r.race.dice` and `r.race.passed` in place of the state's, and render `<Dice {...r.dice} />`, which adds the Roll button and the switch.
+- For any other step that needs no decision, such as the first roll of a turn, call `useAuto(myTurn && !rolled && roll)` and put `<AutoSwitch />` under the buttons. Never automate a real choice, such as whether to roll again.

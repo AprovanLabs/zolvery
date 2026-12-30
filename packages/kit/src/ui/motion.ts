@@ -1,10 +1,13 @@
-// Short card movements. They use `translate` and `scale`, which leave `transform` to styles.
+// Short movements for cards, pieces, and dice. They use `translate`, `scale`,
+// and `rotate`, which leave `transform` to styles.
 import { useLayoutEffect, useRef } from 'react';
 
 export const still = () =>
   typeof matchMedia === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const EASE = 'cubic-bezier(0.2, 0.8, 0.3, 1)';
+export const GLIDE = 'cubic-bezier(0.4, 0.1, 0.2, 1)';
+export const FALL = 'cubic-bezier(0.5, 0, 0.9, 0.6)';
 
 export function animate(
   el: Element | null | undefined,
@@ -12,9 +15,10 @@ export function animate(
   ms: number,
   delay = 0,
   fill: FillMode = 'backwards',
+  easing = EASE,
 ) {
   if (!el || still() || !el.animate) return null;
-  const a = el.animate(frames, { duration: ms, delay, easing: EASE, fill });
+  const a = el.animate(frames, { duration: ms, delay, easing, fill });
   a.id = 'z';
   return a;
 }
@@ -43,6 +47,98 @@ export const shake = (el: Element) =>
     [0, -5, 5, -3, 0].map((x) => ({ translate: `${x}px 0` })),
     260,
   );
+
+/** A new piece settles into place. */
+export const land = (el: Element | null | undefined, delay = 0) =>
+  animate(
+    el,
+    [
+      { scale: '0.6', opacity: 0 },
+      { scale: '1.06', opacity: 1, offset: 0.65 },
+      { scale: '1', opacity: 1 },
+    ],
+    240,
+    delay,
+  );
+
+/** Draws the eye to something that changed. */
+export const bump = (el: Element | null | undefined, delay = 0, by = 1.14) =>
+  animate(
+    el,
+    [{ scale: '1' }, { scale: `${by}`, offset: 0.4 }, { scale: '1' }],
+    280,
+    delay,
+    'none',
+  );
+
+/** Something new eases up into view. */
+export const rise = (el: Element | null | undefined, delay = 0, by = 6) =>
+  animate(
+    el,
+    [
+      { translate: `0 ${by}px`, opacity: 0 },
+      { translate: '0 0', opacity: 1 },
+    ],
+    240,
+    delay,
+  );
+
+/** A taken piece shrinks away. It stays gone until removed. */
+export const vanish = (el: Element, delay = 0) =>
+  animate(
+    el,
+    [
+      { scale: '1', opacity: 1 },
+      { scale: '1.08', opacity: 1, offset: 0.25 },
+      { scale: '0.3', opacity: 0 },
+    ],
+    220,
+    delay,
+    'both',
+  );
+
+/** A short hop that marks a win. */
+export const cheer = (el: Element | null | undefined, delay = 0, by = 7) =>
+  animate(
+    el,
+    [
+      { translate: '0 0', scale: '1' },
+      { translate: `0 ${-by}px`, scale: '1.08', offset: 0.4 },
+      { translate: '0 0', scale: '1' },
+    ],
+    380,
+    delay,
+    'none',
+  );
+
+// When the pieces now moving on a board will have landed.
+let busyUntil = 0;
+export const occupy = (ms: number) => {
+  busyUntil = Date.now() + ms;
+};
+/** Milliseconds left before moving pieces land, so what follows can wait. */
+export const pending = () => Math.max(0, busyUntil - Date.now());
+
+/** Runs `then` once an animation ends or is cancelled. */
+export function after(a: Animation | null, then: () => void) {
+  if (a) a.finished.then(then, then);
+  else then();
+}
+
+/**
+ * Calls `changed` with the previous value whenever `value` changes after
+ * mounting. `wait` is how long pieces on a board will still be moving.
+ */
+export function useChange<T>(value: T, changed: (was: T, wait: number) => void) {
+  const was = useRef(value);
+  useLayoutEffect(() => {
+    if (Object.is(was.current, value)) return;
+    const old = was.current;
+    was.current = value;
+    // Boards further down the page start moving later in this same commit.
+    if (!still()) queueMicrotask(() => changed(old, pending()));
+  }, [value]);
+}
 
 // Where cards sat just before they left one place, so they can travel to the next.
 const spots = new Map<string, { x: number; y: number; w: number; at: number }>();
@@ -75,8 +171,7 @@ export function travel(id: string, el: HTMLElement, ms = 260) {
     ms,
   );
   const land = () => el.removeAttribute('data-flying');
-  if (a) a.finished.then(land, land);
-  else land();
+  after(a, land);
   return true;
 }
 
@@ -176,4 +271,61 @@ export function useCardMotion(
       k++;
     }
   }, [signature]);
+}
+
+const PIPS = ['', '4', '08', '048', '0268', '02468', '023568'];
+export const pipsOf = (value: number): string | undefined => PIPS[value];
+
+/** Tumbles a die onto the table, flashing other faces on the way. */
+export function tumble(die: HTMLElement, value: number, order = 0, delay = 0) {
+  const dir = order % 2 ? 1 : -1;
+  const ms = 420;
+  const pyramid = die.hasAttribute('data-pyramid');
+  const spin = pyramid ? 50 : 110;
+  const wait = delay + Math.min(order, 5) * 45;
+  const a = animate(
+    die,
+    [
+      { translate: `${dir * 6}px -14px`, rotate: `${dir * spin}deg`, scale: '0.85', opacity: 0 },
+      { opacity: 1, offset: 0.2 },
+      { translate: '0 1px', rotate: `${dir * -12}deg`, scale: '1.04', offset: 0.62 },
+      { translate: '0 -3px', rotate: `${dir * 4}deg`, scale: '1', offset: 0.8 },
+      { translate: '0 0', rotate: '0deg', scale: '1', opacity: 1 },
+    ],
+    ms,
+    wait,
+    'backwards',
+    'ease-out',
+  );
+  if (!a) return () => {};
+  const pips = [...die.querySelectorAll(':scope > i')];
+  if (!pips.length && !pyramid) return () => a.cancel();
+  const show = (v: number | null) => {
+    if (pyramid) {
+      if (v === null) die.removeAttribute('data-flash');
+      else die.setAttribute('data-flash', v ? '1' : '0');
+      return;
+    }
+    const on = PIPS[v ?? value] ?? '';
+    pips.forEach((p, i) => {
+      p.toggleAttribute('data-on', on.includes(String(i)));
+    });
+  };
+  let n = order * 2 + value;
+  const flash = () => show(pyramid ? n++ % 2 : ((n++ * 5) % 6) + 1);
+  flash();
+  const timers = [0.2, 0.4].map((t) => setTimeout(flash, wait + ms * t));
+  let over = false;
+  const rest = () => {
+    if (over) return;
+    over = true;
+    for (const t of timers) clearTimeout(t);
+    show(null);
+  };
+  timers.push(setTimeout(rest, wait + ms * 0.6));
+  after(a, rest);
+  return () => {
+    rest();
+    a.cancel();
+  };
 }

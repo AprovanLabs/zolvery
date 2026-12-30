@@ -154,9 +154,13 @@ App controls use `md` and the featured card uses `lg`. Game pieces and buttons u
 ```yaml
 motion:
   state-change: { duration: 120ms, timingFunction: ease }
+  piece-move: { duration: 240ms, timingFunction: "cubic-bezier(0.4, 0.1, 0.2, 1)" }
+  dice-roll: { duration: 420ms, timingFunction: ease-out }
 ```
 
-A pressed game piece drops 4px onto its shadow. A selected die lifts 8px and a selected card 10px. Cards slide from where they were to where they go, and a finished trick sweeps toward its winner. Motion answers an action and stays short, and it turns off when the person prefers reduced motion. Real-time games animate as their play requires.
+A pressed game piece drops 4px onto its shadow. A selected die lifts 8px and a selected card 10px. Cards slide from where they were to where they go, and a finished trick sweeps toward its winner. Pieces glide or hop along their path, captured pieces shrink away, and dice tumble once the pieces have landed. A seat bumps gently when its turn comes or its score changes, and a winner's seat and pieces hop once. Motion answers an action and stays short, and it turns off when the person prefers reduced motion. Games get it from the kit and write no animation of their own.
+
+Steps that need no decision, such as the roll that opens a turn, can happen automatically or by hand. One quiet switch beside the dice holds that choice, and the device remembers it for every game. Real-time games animate as their play requires.
 
 ## Voice & Content Strategy
 
@@ -270,7 +274,7 @@ App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`,
 
 Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Dice`, `Card`, `Hand`, `Trick`, `CardTable`, `TableBar`, `Piles`, `Pile`, `CardChip`, `SeatTag`, `SuitMark`, `Token`, `Choice`, `Field`, `Keypad`, `Status`, `Controls`, `HintButton`, `Heading`, `Stats`, `Stat`, `Meter`, `Badge`, `Row`, `Panel`, `Tile`, `Scorecard`, and `Figure` from `zolvery`. `game-red` is only for hearts and diamonds. A dot on a board marks a legal move and a ring marks a capture. A card that wins a trick keeps its face and takes a ring in the winner's seat color, and a dashed place marks who plays next. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
 
-A view reads from top to bottom: scores in `Seats` or `Stats`, the play area, one line of guidance, then buttons. `Meter` shows progress, `Badge` a category, `Tile` a choice, `Panel` a group, and `Scorecard` a list of scores. `Figure` draws common pieces in the house style, and `Token` with `marked` gives each seat its own shape. `Grid` has `raised` and `framed` looks, `clues` beside rows and columns, and cells that can be tinted by `seat` or marked `last`, `dim`, `struck`, or `empty`. Custom CSS uses the ready-made fonts (`--z-font-label`, `--z-font-title`, `--z-font-number`), shadows (`--z-shadow`), and the motion classes `z-appear`, `z-bump`, `z-shake`, and `z-rise`. [`guide.md`](packages/kit/src/maker/guide.md) turns this into recipes, and AI help reads it.
+A view reads from top to bottom: scores in `Seats` or `Stats`, the play area, one line of guidance, then buttons. `Meter` shows progress, `Badge` a category, `Tile` a choice, `Panel` a group, and `Scorecard` a list of scores. `Figure` draws common pieces in the house style, and `Token` with `marked` gives each seat its own shape. `Grid` has `raised` and `framed` looks, `clues` beside rows and columns, and cells that can be tinted by `seat` or marked `last`, `dim`, `struck`, `empty`, or `won`. `useRoll`, `useAuto`, and `AutoSwitch` handle automatic steps. Custom CSS uses the ready-made fonts (`--z-font-label`, `--z-font-title`, `--z-font-number`), shadows (`--z-shadow`), and the motion classes `z-appear`, `z-bump`, `z-shake`, and `z-rise`. [`guide.md`](packages/kit/src/maker/guide.md) turns this into recipes, and AI help reads it.
 
 Game icons are simple, bold, blocky drawings in black and white with one accent color, readable at 30px.
 

@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   Board,
   Button,
@@ -132,21 +132,18 @@ function lead(pos: Position) {
   return n;
 }
 
-/** Where each piece that just moved came from. */
+/** Where each piece that just moved went. */
 function slides(pos: Position, last: string | null) {
-  const out = new Map<number, number>();
-  if (!last) return out;
+  if (!last) return [];
   const from = BOARD.parse(last.slice(0, 2));
   const to = BOARD.parse(last.slice(2, 4));
-  out.set(to, from);
-  if ((pos.board[squareOf(to)] & 7) === KING && Math.abs(to - from) === 2) {
-    if (to > from) out.set(from + 1, from + 3);
-    else out.set(from - 1, from - 4);
-  }
+  const out = [[from, to]];
+  if ((pos.board[squareOf(to)] & 7) === KING && Math.abs(to - from) === 2)
+    out.push(to > from ? [from + 3, from + 1] : [from - 4, from - 1]);
   return out;
 }
 
-export default function View({ state, me, seats, result, move, seq }: ViewProps<typeof game>) {
+export default function View({ state, me, seats, result, move }: ViewProps<typeof game>) {
   const pos = useMemo(() => new Position(state.fen), [state.fen]);
   const legal = useMemo<Step[]>(
     () =>
@@ -159,7 +156,6 @@ export default function View({ state, me, seats, result, move, seq }: ViewProps<
       })),
     [pos],
   );
-  const [opened] = useState(seq);
   const [open, setPanel] = useDraft<{ promote?: Step[]; quit?: boolean } | null>(null);
   const picker = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -188,7 +184,6 @@ export default function View({ state, me, seats, result, move, seq }: ViewProps<
       board.current?.querySelector<HTMLElement>(`[data-cell="${back}"]`)?.focus();
   };
 
-  const moved = seq > opened ? slides(pos, state.last) : null;
   const last = state.last
     ? [BOARD.parse(state.last.slice(0, 2)), BOARD.parse(state.last.slice(2, 4))]
     : [];
@@ -203,28 +198,16 @@ export default function View({ state, me, seats, result, move, seq }: ViewProps<
     if (p) label.push(describe(p));
     if (checked) label.push('in check');
     if (target) label.push(target.takes ? 'capture here' : 'move here');
-    const was = moved?.get(i);
-    const dir = flip ? -1 : 1;
     return {
       ...base,
       mark: target ? (target.takes ? 'ring' : 'dot') : undefined,
       tone: checked && !base.selected ? 'bad' : undefined,
       className: last.includes(i) ? 'c-last' : undefined,
       label: label.join(', '),
+      piece: p || false,
+      won: !!result && state.end?.why === 'checkmate' && p === (KING | ((pos.side ^ 1) << 3)),
       content: p ? (
-        <span
-          key={was === undefined ? 'still' : state.last}
-          className="c-man"
-          data-slide={was === undefined ? undefined : true}
-          style={
-            was === undefined
-              ? undefined
-              : ({
-                  '--dx': (BOARD.col(was) - BOARD.col(i)) * dir,
-                  '--dy': (BOARD.row(was) - BOARD.row(i)) * dir,
-                } as CSSProperties)
-          }
-        >
+        <span className="c-man">
           <ChessPiece piece={p} />
         </span>
       ) : undefined,
@@ -291,6 +274,7 @@ export default function View({ state, me, seats, result, move, seq }: ViewProps<
             return true;
           }}
           cell={cell}
+          paths={slides(pos, state.last)}
         />
         {open?.promote && (
           <div

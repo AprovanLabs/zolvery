@@ -208,6 +208,7 @@ export default function View({ state, seats, result, move, myTurn }: ViewProps<t
         className="c-board"
         flip={local.length === 1 && local[0].seat === 1}
         cell={cell}
+        paths={mid ? [chain.slice(-2)] : last.length ? [last] : []}
         onCell={pick}
         onKey={(key) => {
           if (key !== 'Escape' || held === null) return false;

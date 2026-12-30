@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import type { GameSummary } from 'zolvery/platform';
 import { api, shared, useLoad, useSession } from '../app/api';
-import { recall, remember } from '../play/memory';
+import { recall, remember } from '../app/memory';
 
 const KEY = 'dismissed';
 const KEPT = 200;

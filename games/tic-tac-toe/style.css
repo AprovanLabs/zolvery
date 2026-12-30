@@ -34,7 +34,6 @@
   stroke: var(--z-ink);
   stroke-width: 11;
   stroke-linecap: round;
-  animation: ttt-in calc(var(--z-speed) * 1.5) ease-out;
 }
 .ttt-cell[data-won] {
   transform: translateY(-3px);
@@ -42,10 +41,4 @@
 }
 .ttt-cell[data-lost] {
   opacity: 0.4;
-}
-@keyframes ttt-in {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
 }

@@ -4,7 +4,7 @@ Two seats each race fifteen checkers around a board of twenty-four points and be
 
 ## The opening
 
-Each seat throws one die, and throws again on a tie. The higher die starts and plays the two numbers just thrown. After that the seats alternate, throwing two dice each turn. The dice are thrown for you unless you have a choice to make first.
+Each seat throws one die, and throws again on a tie. The higher die starts and plays the two numbers just thrown. After that the seats alternate, throwing two dice each turn. The dice are thrown for you unless you have a choice to make first. Turn off Auto-roll to throw them yourself.
 
 ## Moving
 

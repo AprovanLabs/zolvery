@@ -29,7 +29,7 @@ export function useKeys(onKey: ((key: string, e: KeyboardEvent) => boolean | voi
 /**
  * Gives keyboard players their place back when `ready` turns to a new value
  * and focus was lost, as when the control they pressed went away. A hand of
- * cards comes first, then the primary button.
+ * cards comes first, then the primary button, then a board.
  */
 export function useKeepFocus(ready: string | number | false | null | undefined) {
   const keyed = useRef(false);
@@ -49,6 +49,7 @@ export function useKeepFocus(ready: string | number | false | null | undefined) 
     (
       find('.z-hand button[tabindex="0"]:enabled') ??
       find('button[data-primary]:enabled') ??
+      find('.z-cell[tabindex="0"]') ??
       find('button:enabled')
     )?.focus({ preventScroll: true });
   }, [ready]);
