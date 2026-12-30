@@ -33,7 +33,7 @@ async function act(game: FrameLocator) {
     if (eight && !last) await game.getByRole('button', { name: /^Hearts,/ }).click();
   }
   if (!said.includes('pile is empty'))
-    await expect(game.locator('.z-seat-score').first()).not.toHaveText(before[0]);
+    await expect(game.locator('.z-seat-score')).not.toHaveText(before[0]);
 }
 
 test('plays Crazy Eights against the bot @phone', async ({ page }) => {
