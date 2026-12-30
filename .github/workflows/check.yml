@@ -16,11 +16,10 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  check:
-    name: Check
+  unit:
+    name: Lint, types, and unit tests
     runs-on: ubuntu-latest
-    # Every game adds browser tests to this one job.
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -36,8 +35,49 @@ jobs:
           key: passed-games-${{ github.sha }}
           restore-keys: passed-games-
       - run: pnpm check
+
+  e2e:
+    name: Browser tests (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache/zolvery/passed.json
+          key: passed-games-${{ github.sha }}
+          restore-keys: passed-games-
+      # Each shard builds for itself, so none waits on another job.
+      - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      - run: pnpm e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # Keeps one result for everything the single Check job used to run.
+  # It must run after a failure too, because a skipped job counts as passing.
+  check:
+    name: Check
+    if: ${{ !cancelled() }}
+    needs: [unit, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to pass
+        env:
+          UNIT: ${{ needs.unit.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "unit: $UNIT, e2e: $E2E"
+          [ "$UNIT" = success ] && [ "$E2E" = success ]
 
   container:
     name: Container
