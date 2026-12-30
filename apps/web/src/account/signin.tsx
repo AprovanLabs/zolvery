@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react';
+import type { Account } from 'zolvery/platform';
+import { useApi, useSession } from '../app/api';
+import { navigate } from '../app/router';
+import { Button, ButtonLink, Load, Notice } from '../app/ui';
+import { NameForm, nextPath, query, Shell, SignInFirst } from './parts';
+
+const ERRORS: Record<string, string> = {
+  expired: 'That sign-in took too long or was opened in another tab. Try again.',
+  cancelled: "Sign-in didn't finish. Try again when you're ready.",
+  unverified: 'Verify your email address, then sign in again.',
+  busy: 'Lots of people are signing in. Try again in a moment.',
+  failed: "We couldn't sign you in. Try again.",
+};
+
+const DONE: Record<string, string> = {
+  deleted: 'Your profile and results are gone.',
+  partial:
+    "Your profile and results are gone, but we couldn't remove your email from our sign-in service. Sign in and delete again to finish.",
+};
+
+const pick = (map: Record<string, string>, key: string | null) =>
+  key && Object.hasOwn(map, key) ? map[key] : null;
+
+export function SignIn() {
+  const { actor, signIn } = useSession();
+  const next = nextPath();
+  const error = pick(ERRORS, query('error'));
+  const done = pick(DONE, query('done'));
+
+  if (done)
+    return (
+      <Shell>
+        <Notice title="Account deleted" action={<ButtonLink to="/">See all games</ButtonLink>}>
+          {done}
+        </Notice>
+      </Shell>
+    );
+  if (actor.id)
+    return (
+      <Shell>
+        <Notice
+          title={`You're signed in as ${actor.name}`}
+          action={<ButtonLink to={next}>Continue</ButtonLink>}
+        />
+      </Shell>
+    );
+  if (!signIn)
+    return (
+      <Shell>
+        <Notice
+          title="Sign-in isn't available"
+          action={<ButtonLink to="/">See all games</ButtonLink>}
+        >
+          You can still play as a guest.
+        </Notice>
+      </Shell>
+    );
+  return (
+    <Shell>
+      <Notice
+        title={error ? "Couldn't sign in" : 'Sign in to Zolvery'}
+        action={
+          <a className="btn btn-primary" href={`/api/auth/signin?${new URLSearchParams({ next })}`}>
+            {error ? 'Try again' : 'Continue with email'}
+          </a>
+        }
+      >
+        {error ??
+          'Keep your scores and join leaderboards. New here? You can create an account next.'}
+      </Notice>
+    </Shell>
+  );
+}
+
+/** Stands in for the identity provider during development. */
+export function DevSignIn() {
+  const [code, setCode] = useState('dev');
+  return (
+    <Shell narrow>
+      <h1 className="acct-title">Development sign-in</h1>
+      <p className="acct-lead">This server uses test accounts. Any name works.</p>
+      <form className="acct-form" action="/api/auth/callback" method="get">
+        <input type="hidden" name="state" value={query('state') ?? ''} />
+        <label className="field">
+          Test account
+          <input
+            name="code"
+            value={code}
+            required
+            pattern="[a-z0-9\-]{1,30}"
+            title="Lowercase letters, numbers, and hyphens"
+            autoComplete="off"
+            onChange={(e) => setCode(e.target.value.toLowerCase())}
+          />
+        </label>
+        <div className="acct-actions">
+          <Button type="submit" kind="primary">
+            Sign in
+          </Button>
+        </div>
+      </form>
+    </Shell>
+  );
+}
+
+export function Welcome() {
+  const { actor } = useSession();
+  return (
+    <Shell narrow>
+      {actor.id ? (
+        <ChooseName />
+      ) : (
+        <SignInFirst title="Sign in first">Sign in to choose your display name.</SignInFirst>
+      )}
+    </Shell>
+  );
+}
+
+function ChooseName() {
+  const account = useApi<Account>('/account');
+  const next = nextPath();
+  const named = account.status === 'ready' && account.data.named;
+  useEffect(() => {
+    if (named) navigate(next, true);
+  }, [named, next]);
+  return (
+    <Load of={account}>
+      {(a) =>
+        !a.named && (
+          <>
+            <h1 className="acct-title">Welcome to Zolvery</h1>
+            <p className="acct-lead">Choose the name you'll play under.</p>
+            <NameForm initial={a.name} action="Continue" onSaved={() => navigate(next, true)} />
+          </>
+        )
+      }
+    </Load>
+  );
+}

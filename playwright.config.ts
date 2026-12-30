@@ -20,6 +20,8 @@ export default defineConfig({
       HOST: '127.0.0.1',
       DATA_DIR: 'test-results/data',
       ORIGIN: `http://127.0.0.1:${port}`,
+      ZOLVERY_DEV: '1',
+      ZOLVERY_MODERATOR: 'e2e-mod@example.test',
     },
     reuseExistingServer: !process.env.CI,
   },

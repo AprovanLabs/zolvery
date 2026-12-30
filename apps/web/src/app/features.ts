@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { GameDetail } from 'zolvery/platform';
+import type { GameDetail, Profile } from 'zolvery/platform';
 import type { MatchHost } from 'zolvery/runtime';
 import type { Route } from './router';
 import type { HostSource } from './sources';
@@ -10,6 +10,8 @@ export interface Slots {
   header: Record<string, never>;
   /** A section of the game page's side panel. */
   'game.panel': { game: GameDetail; host: MatchHost | null };
+  /** A section of a player's profile page, such as recent results. */
+  'profile.section': { profile: Profile };
 }
 
 export type SlotEntry<K extends keyof Slots> = {

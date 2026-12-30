@@ -21,6 +21,7 @@ export default defineFeature({
         actor,
         day: platformDay(),
         frameOrigin: config.frameOrigin,
+        signIn: app.issuer !== null,
       }),
     );
     app.route('GET /api/games', async ({ actor }) =>

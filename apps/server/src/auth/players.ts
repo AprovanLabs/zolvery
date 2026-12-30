@@ -1,0 +1,296 @@
+import { createHash, randomBytes, randomInt } from 'node:crypto';
+import {
+  type Account,
+  type Actor,
+  cleanName,
+  type Invite,
+  type Makers,
+  NOTE_MAX,
+  nameKey,
+  nameProblem,
+  type Profile,
+} from 'zolvery/platform';
+import type { Players } from '../core/app';
+import type { Identity } from '../core/auth';
+import { BUDGET } from '../core/config';
+import { HttpError } from '../core/http';
+import type { Store } from '../core/store';
+
+export const MIGRATIONS = [
+  `CREATE TABLE players (
+     id TEXT PRIMARY KEY,
+     subject TEXT NOT NULL UNIQUE,
+     email TEXT NOT NULL,
+     name TEXT NOT NULL,
+     name_key TEXT NOT NULL UNIQUE,
+     named INTEGER NOT NULL DEFAULT 0,
+     maker INTEGER NOT NULL DEFAULT 0,
+     moderator INTEGER NOT NULL DEFAULT 0,
+     created INTEGER NOT NULL
+   );
+   CREATE INDEX players_email ON players(email);
+   CREATE INDEX players_roles ON players(maker, moderator);
+   CREATE TABLE sessions (
+     hash TEXT PRIMARY KEY,
+     player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+     expires INTEGER NOT NULL
+   );
+   CREATE INDEX sessions_player ON sessions(player, expires);
+   CREATE INDEX sessions_expires ON sessions(expires);
+   CREATE TABLE invites (
+     id TEXT PRIMARY KEY,
+     hash TEXT NOT NULL UNIQUE,
+     note TEXT NOT NULL,
+     created_by TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+     created INTEGER NOT NULL,
+     expires INTEGER NOT NULL
+   );`,
+];
+
+const DAY = 86_400_000;
+export const SESSION_MS = 30 * DAY;
+const INVITE_MS = 14 * DAY;
+
+export const token = (bytes = 32) => randomBytes(bytes).toString('base64url');
+export const hash = (t: string) => createHash('sha256').update(t).digest('base64url');
+const isToken = (t: unknown): t is string => typeof t === 'string' && /^[\w-]{43}$/.test(t);
+
+export interface PlayerRow {
+  id: string;
+  subject: string;
+  email: string;
+  name: string;
+  named: number;
+  maker: number;
+  moderator: number;
+  created: number;
+}
+
+export const toActor = (p: PlayerRow): Actor => ({
+  id: p.id,
+  name: p.name,
+  maker: !!p.maker,
+  moderator: !!p.moderator,
+});
+const toProfile = (p: PlayerRow): Profile => ({
+  id: p.id,
+  name: p.name,
+  maker: !!p.maker,
+  joined: p.created,
+});
+export const toAccount = (p: PlayerRow): Account => ({
+  ...toProfile(p),
+  email: p.email,
+  moderator: !!p.moderator,
+  named: !!p.named,
+});
+
+const gone = () => new HttpError(404, 'This invite has expired or was already used');
+
+export function createPlayers(db: Store, moderatorEmail?: string) {
+  const hooks: Parameters<Players['onDelete']>[0][] = [];
+  const first = moderatorEmail?.trim().toLowerCase();
+
+  const row = (id: string) => db.get<PlayerRow>('SELECT * FROM players WHERE id = ?', id);
+  const taken = (name: string, except = '') =>
+    !!db.get('SELECT 1 FROM players WHERE name_key = ? AND id != ?', nameKey(name), except);
+
+  /** Makes the configured player a moderator and maker while no moderator exists. */
+  function bootstrap(only?: string) {
+    if (!first) return;
+    db.tx(() => {
+      if (db.get('SELECT 1 FROM players WHERE moderator = 1 LIMIT 1')) return;
+      const p = db.get<{ id: string }>(
+        'SELECT id FROM players WHERE email = ? ORDER BY created DESC LIMIT 1',
+        first,
+      );
+      if (!p || (only && p.id !== only)) return;
+      db.run('UPDATE players SET moderator = 1, maker = 1 WHERE id = ?', p.id);
+      console.log(`Player ${p.id} is now the first moderator`);
+    });
+  }
+
+  function startingName(suggestion: string) {
+    if (!nameProblem(suggestion) && !taken(suggestion)) return cleanName(suggestion);
+    for (;;) {
+      const name = `Player ${randomInt(1000, 1_000_000)}`;
+      if (!taken(name)) return name;
+    }
+  }
+
+  const invite = (t: unknown) => {
+    const i = isToken(t)
+      ? db.get<Invite>(
+          'SELECT id, note, created, expires FROM invites WHERE hash = ? AND expires > ?',
+          hash(t),
+          Date.now(),
+        )
+      : undefined;
+    if (!i) throw gone();
+    return i;
+  };
+
+  const service: Players = {
+    get(id) {
+      const p = row(id);
+      return p ? toActor(p) : null;
+    },
+    names(ids) {
+      if (!ids.length) return new Map();
+      const rows = db.all<{ id: string; name: string }>(
+        'SELECT id, name FROM players WHERE id IN (SELECT value FROM json_each(?))',
+        JSON.stringify(ids),
+      );
+      return new Map(rows.map((p) => [p.id, p.name]));
+    },
+    onDelete: (hook) => void hooks.push(hook),
+  };
+
+  return {
+    service,
+    remove(id: string) {
+      const after: (() => void)[] = [];
+      const deleted = db.tx(() => {
+        if (!row(id)) return false;
+        for (const hook of hooks) {
+          const out = hook(id);
+          if (out instanceof Promise) throw new Error('Delete hooks must be synchronous');
+          if (typeof out === 'function') after.push(out);
+        }
+        db.run('DELETE FROM players WHERE id = ?', id);
+        return true;
+      });
+      for (const fn of after) {
+        try {
+          fn();
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      return deleted;
+    },
+    row,
+    bootstrap,
+    profile: (id: string) => {
+      const p = row(id);
+      return p ? toProfile(p) : null;
+    },
+
+    /** Finds or creates the player for an identity and opens a session. */
+    signIn(who: Identity): { player: PlayerRow; token: string } {
+      return db.tx(() => {
+        const now = Date.now();
+        const email = who.email.trim().toLowerCase();
+        let id = db.get<{ id: string }>(
+          'SELECT id FROM players WHERE subject = ?',
+          who.subject,
+        )?.id;
+        if (id) db.run('UPDATE players SET email = ? WHERE id = ?', email, id);
+        else {
+          id = token(9);
+          const name = startingName(who.name);
+          db.run(
+            'INSERT INTO players (id, subject, email, name, name_key, created) VALUES (?, ?, ?, ?, ?, ?)',
+            id,
+            who.subject,
+            email,
+            name,
+            nameKey(name),
+            now,
+          );
+        }
+        bootstrap(id);
+        const t = token();
+        db.run('DELETE FROM sessions WHERE expires <= ?', now);
+        db.run('INSERT INTO sessions VALUES (?, ?, ?)', hash(t), id, now + SESSION_MS);
+        db.run(
+          `DELETE FROM sessions WHERE hash IN
+             (SELECT hash FROM sessions WHERE player = ? ORDER BY expires DESC, rowid DESC LIMIT -1 OFFSET ?)`,
+          id,
+          BUDGET.auth.sessionsPerPlayer,
+        );
+        return { player: row(id)!, token: t };
+      });
+    },
+    session(t: string | undefined): PlayerRow | undefined {
+      if (!isToken(t)) return undefined;
+      return db.get<PlayerRow>(
+        'SELECT p.* FROM sessions s JOIN players p ON p.id = s.player WHERE s.hash = ? AND s.expires > ?',
+        hash(t),
+        Date.now(),
+      );
+    },
+    signOut(t: string | undefined) {
+      if (isToken(t)) db.run('DELETE FROM sessions WHERE hash = ?', hash(t));
+    },
+
+    rename(id: string, raw: unknown): PlayerRow {
+      const problem = nameProblem(raw);
+      if (problem) throw new HttpError(400, problem);
+      const name = cleanName(raw as string);
+      return db.tx(() => {
+        if (taken(name, id)) throw new HttpError(409, 'Someone already has that name');
+        db.run(
+          'UPDATE players SET name = ?, name_key = ?, named = 1 WHERE id = ?',
+          name,
+          nameKey(name),
+          id,
+        );
+        const p = row(id);
+        if (!p) throw new HttpError(401, 'Sign in first');
+        return p;
+      });
+    },
+
+    makers(): Makers {
+      return {
+        invites: db.all<Invite>(
+          'SELECT id, note, created, expires FROM invites WHERE expires > ? ORDER BY created DESC, rowid DESC',
+          Date.now(),
+        ),
+        makers: db
+          .all<PlayerRow>('SELECT * FROM players WHERE maker = 1 ORDER BY name_key LIMIT 500')
+          .map(toProfile),
+      };
+    },
+    createInvite(by: string, raw: unknown) {
+      if (raw !== undefined && typeof raw !== 'string') throw new HttpError(400, 'Bad note');
+      const note = (raw ?? '').trim().replace(/\s+/g, ' ');
+      if (note.length > NOTE_MAX) throw new HttpError(400, `Use ${NOTE_MAX} characters or fewer`);
+      return db.tx(() => {
+        const now = Date.now();
+        db.run('DELETE FROM invites WHERE expires <= ?', now);
+        const open = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM invites')!.n;
+        if (open >= BUDGET.auth.openInvites)
+          throw new HttpError(409, 'Too many open invites. Cancel some first.');
+        const i: Invite = { id: token(9), note, created: now, expires: now + INVITE_MS };
+        const t = token();
+        db.run(
+          'INSERT INTO invites (id, hash, note, created_by, created, expires) VALUES (?, ?, ?, ?, ?, ?)',
+          i.id,
+          hash(t),
+          note,
+          by,
+          i.created,
+          i.expires,
+        );
+        return { invite: i, token: t };
+      });
+    },
+    cancelInvite(id: string) {
+      db.run('DELETE FROM invites WHERE id = ?', id);
+    },
+    checkInvite: (t: unknown) => ({ expires: invite(t).expires }),
+    acceptInvite(id: string, t: unknown): PlayerRow {
+      return db.tx(() => {
+        db.run('DELETE FROM invites WHERE id = ?', invite(t).id);
+        db.run('UPDATE players SET maker = 1 WHERE id = ?', id);
+        return row(id)!;
+      });
+    },
+    removeMaker(id: string) {
+      if (!db.run('UPDATE players SET maker = 0 WHERE id = ?', id).changes)
+        throw new HttpError(404, 'That player no longer exists');
+    },
+  };
+}

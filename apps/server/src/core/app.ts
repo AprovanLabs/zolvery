@@ -61,6 +61,14 @@ function createServices(): Services {
  */
 export interface Players {
   names(ids: readonly string[]): Map<string, string>;
+  /** The player with current roles, or null once deleted. */
+  get(id: string): Actor | null;
+  /**
+   * Registers cleanup for deleted accounts. Call during setup, with `after: ['auth']`.
+   * The hook runs synchronously inside the deleting transaction; throw an `HttpError` to
+   * refuse. A function it returns runs after the deletion commits.
+   */
+  onDelete(hook: (id: string) => void | (() => void)): void;
 }
 export const PLAYERS = serviceKey<Players>('players');
 

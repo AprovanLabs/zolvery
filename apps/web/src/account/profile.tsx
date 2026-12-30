@@ -1,0 +1,79 @@
+import { can, type GameSummary, type Profile } from 'zolvery/platform';
+import { ApiFailure, useApi, useSession } from '../app/api';
+import { Slot } from '../app/registry';
+import { Link, type Params } from '../app/router';
+import { ButtonLink, GameIcon, Load, Notice, Section } from '../app/ui';
+import { date, Identity, Shell } from './parts';
+
+export function ProfilePage({ params }: { params: Params }) {
+  const { actor } = useSession();
+  const profile = useApi<Profile>(`/players/${encodeURIComponent(params.id)}`);
+  if (
+    profile.status === 'error' &&
+    profile.error instanceof ApiFailure &&
+    profile.error.status === 404
+  )
+    return (
+      <Shell>
+        <Notice title="Player not found" action={<ButtonLink to="/">See all games</ButtonLink>}>
+          This profile doesn't exist or was deleted.
+        </Notice>
+      </Shell>
+    );
+  return (
+    <Shell>
+      <Load of={profile}>
+        {(p) => (
+          <>
+            <div className="acct-head">
+              <Identity name={p.name}>
+                {p.maker && 'Maker · '}Joined {date(p.joined)}
+              </Identity>
+              {can(actor, 'account.edit', { ownerId: p.id }) && (
+                <Link to="/account" className="btn btn-secondary">
+                  Edit profile
+                </Link>
+              )}
+            </div>
+            <div className="acct-sections">
+              <Slot name="profile.section" props={{ profile: p }} />
+              {p.maker && <Made profile={p} />}
+            </div>
+            <p className="acct-empty acct-fallback">Nothing to show here yet.</p>
+          </>
+        )}
+      </Load>
+    </Shell>
+  );
+}
+
+function Made({ profile }: { profile: Profile }) {
+  const games = useApi<GameSummary[]>('/games');
+  if (games.status === 'loading') return <div hidden />;
+  return (
+    <Load of={games}>
+      {(all) => {
+        const mine = all.filter((g) => g.ownerId === profile.id);
+        return (
+          mine.length > 0 && (
+            <Section title="Games made" aside={mine.length}>
+              <ul className="acct-list">
+                {mine.map((g) => (
+                  <li key={g.slug}>
+                    <Link to={`/play/${g.slug}`} className="acct-grow acct-person">
+                      <GameIcon src={g.icon} />
+                      <span>
+                        {g.manifest.name}
+                        {g.manifest.description && <small>{g.manifest.description}</small>}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )
+        );
+      }}
+    </Load>
+  );
+}

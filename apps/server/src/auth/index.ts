@@ -1,0 +1,242 @@
+import type { IncomingMessage } from 'node:http';
+import { type AuthRedirect, GUEST, safeNext } from 'zolvery/platform';
+import { defineFeature, PLAYERS } from '../core/app';
+import { FAKE_PREFIX, fakeIssuer, type Identity, type Issuer } from '../core/auth';
+import { BUDGET, checkDev, isLoopback } from '../core/config';
+import { type Ctx, type Handler, HttpError, Reply } from '../core/http';
+import { CALLBACK_PATH, cognitoConfig, cognitoIssuer, UnverifiedEmail } from './cognito';
+import { cookies, FLOW_MS, flowSealer, isLocal, same } from './flow';
+import { createPlayers, hash, MIGRATIONS, SESSION_MS, toAccount, toActor, token } from './players';
+
+const redirect = (to: string) =>
+  new Reply(
+    '',
+    { location: to, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' },
+    303,
+  );
+
+const small = { bodyBytes: 2048 };
+
+async function fields(ctx: Ctx): Promise<Record<string, unknown>> {
+  const b = await ctx.body();
+  if (!b || typeof b !== 'object' || Array.isArray(b)) throw new HttpError(400, 'Send an object');
+  return b;
+}
+
+export default defineFeature({
+  name: 'auth',
+  migrations: MIGRATIONS,
+  setup(app) {
+    const { config } = app;
+    checkDev(config);
+    const cognito = cognitoConfig(config.env);
+    const origin = new URL(config.origin);
+    const secure = origin.protocol === 'https:';
+    if (cognito && (!config.env.ORIGIN || !(secure || isLoopback(origin.hostname))))
+      throw new Error('Cognito sign-in needs ORIGIN set to the https address of the app');
+
+    const dev = config.dev;
+    if (dev && app.store.get("SELECT 1 FROM players WHERE subject NOT LIKE 'fake:%' LIMIT 1"))
+      throw new Error('ZOLVERY_DEV cannot run against a database with real accounts');
+    app.issuer = dev ? fakeIssuer('/signin/dev') : cognito && cognitoIssuer(cognito);
+
+    const players = createPlayers(app.store, config.env.ZOLVERY_MODERATOR);
+    app.services.provide(PLAYERS, players.service);
+    players.service.onDelete((id) => {
+      for (const r of app.rankings.values()) r.forget?.(id);
+    });
+    players.bootstrap();
+
+    const jar = cookies(secure);
+    const sealer = flowSealer();
+    // Development may be served through Vite on another port, so its addresses stay relative.
+    const callback = (dev ? '' : config.origin) + CALLBACK_PATH;
+    let exchanging = 0;
+
+    const allowed = (req: IncomingMessage) => !dev || isLocal(req);
+    const current = (req: IncomingMessage) => {
+      if (!allowed(req)) return undefined;
+      const p = players.session(jar.get(req, 'session'));
+      return p && p.subject.startsWith(FAKE_PREFIX) === dev ? p : undefined;
+    };
+    app.identify = (req) => {
+      const p = current(req);
+      return p ? toActor(p) : GUEST;
+    };
+
+    const route = (spec: string, handler: Handler, options = {}) =>
+      app.route(
+        spec,
+        (ctx) => {
+          if (!allowed(ctx.req))
+            throw new HttpError(403, 'Development sign-in only works on this machine');
+          return handler(ctx);
+        },
+        options,
+      );
+    const self = (ctx: Ctx) => {
+      ctx.require('account.edit', { ownerId: ctx.actor.id });
+      return ctx.actor.id!;
+    };
+    const issuer = (): Issuer => {
+      if (!app.issuer) throw new HttpError(503, "Sign-in isn't available right now");
+      return app.issuer;
+    };
+    const begin = (ctx: Ctx, next: string, remove?: { id: string; email: string }) => {
+      const from = issuer();
+      const flow = { state: token(), verifier: token(), nonce: token(), next, remove: remove?.id };
+      jar.set(ctx.res, 'flow', sealer.seal(flow), FLOW_MS);
+      return from.authorizeUrl({
+        state: flow.state,
+        challenge: hash(flow.verifier),
+        redirectUri: callback,
+        nonce: flow.nonce,
+        remove: remove && { email: remove.email },
+      });
+    };
+    const fail = (error: string, next = '/') =>
+      redirect(`/signin?${new URLSearchParams({ error, ...(next === '/' ? {} : { next }) })}`);
+
+    route('GET /api/auth/signin', (ctx) => {
+      const next = safeNext(ctx.url.searchParams.get('next'));
+      return app.issuer ? redirect(begin(ctx, next)) : fail('unavailable');
+    });
+
+    route(`GET ${CALLBACK_PATH}`, async (ctx) => {
+      const q = ctx.url.searchParams;
+      const flow = sealer.open(jar.get(ctx.req, 'flow'));
+      if (!flow || !app.issuer || !same(q.get('state') ?? '', flow.state)) return fail('expired');
+      jar.set(ctx.res, 'flow', '');
+      const code = q.get('code');
+      const back = (error: string) =>
+        flow.remove ? redirect(`/account?error=${error}`) : fail(error, flow.next);
+      if (q.has('error') || !code) return back('cancelled');
+      if (exchanging >= BUDGET.auth.exchanges) return back('busy');
+
+      let who: Identity;
+      exchanging++;
+      try {
+        who = await app.issuer.exchange({
+          code,
+          verifier: flow.verifier,
+          redirectUri: callback,
+          nonce: flow.nonce,
+          remove: !!flow.remove,
+        });
+      } catch (e) {
+        if (e instanceof UnverifiedEmail) return back('unverified');
+        console.error('Sign-in failed:', (e as Error).message);
+        return back('failed');
+      } finally {
+        exchanging--;
+      }
+
+      if (flow.remove) {
+        const p = current(ctx.req);
+        if (!p || p.id !== flow.remove) return fail('expired');
+        if (p.subject !== who.subject) return back('mismatch');
+        try {
+          players.remove(p.id);
+        } catch (e) {
+          console.error('Account deletion failed:', (e as Error).message);
+          return back('undeleted');
+        }
+        jar.set(ctx.res, 'session', '');
+        try {
+          await who.remove?.();
+        } catch (e) {
+          console.error('Removing the sign-in identity failed:', (e as Error).message);
+          return redirect('/signin?done=partial');
+        }
+        return redirect('/signin?done=deleted');
+      }
+
+      players.signOut(jar.get(ctx.req, 'session'));
+      const { player, token: session } = players.signIn(who);
+      jar.set(ctx.res, 'session', session, SESSION_MS);
+      if (player.named) return redirect(flow.next);
+      return redirect(`/welcome?${new URLSearchParams({ next: flow.next })}`);
+    });
+
+    route(
+      'POST /api/auth/signout',
+      async (ctx): Promise<AuthRedirect> => {
+        await fields(ctx);
+        players.signOut(jar.get(ctx.req, 'session'));
+        jar.set(ctx.res, 'session', '');
+        return { to: app.issuer?.signOutUrl?.(`${config.origin}/`) ?? '/' };
+      },
+      small,
+    );
+
+    route('GET /api/account', (ctx) => {
+      const p = players.row(self(ctx));
+      if (!p) throw new HttpError(401, 'Sign in first');
+      return toAccount(p);
+    });
+    route(
+      'POST /api/account/name',
+      async (ctx) => {
+        const id = self(ctx);
+        return toAccount(players.rename(id, (await fields(ctx)).name));
+      },
+      small,
+    );
+    // Deleting takes a fresh sign-in, which also lets the server remove the issuer's record.
+    route(
+      'POST /api/account/delete',
+      async (ctx): Promise<AuthRedirect> => {
+        const id = self(ctx);
+        await fields(ctx);
+        const p = players.row(id);
+        if (!p) throw new HttpError(401, 'Sign in first');
+        return { to: begin(ctx, '/', p) };
+      },
+      small,
+    );
+
+    route('GET /api/players/:id', ({ params }) => {
+      const p = players.profile(params.id);
+      if (!p) throw new HttpError(404, "That player doesn't exist");
+      return p;
+    });
+
+    const mod = { ...small, allow: 'moderate' as const };
+    route('GET /api/invites', () => players.makers(), mod);
+    route(
+      'POST /api/invites',
+      async (ctx) => players.createInvite(ctx.actor.id!, (await fields(ctx)).note),
+      mod,
+    );
+    route(
+      'POST /api/invites/:id/cancel',
+      async (ctx) => {
+        await fields(ctx);
+        players.cancelInvite(ctx.params.id);
+        return { ok: true };
+      },
+      mod,
+    );
+    route(
+      'POST /api/makers/:id/remove',
+      async (ctx) => {
+        await fields(ctx);
+        if (ctx.params.id === ctx.actor.id)
+          throw new HttpError(400, "You can't remove yourself as a maker");
+        players.removeMaker(ctx.params.id);
+        return { ok: true };
+      },
+      mod,
+    );
+    route(
+      'POST /api/invites/check',
+      async (ctx) => players.checkInvite((await fields(ctx)).token),
+      small,
+    );
+    route(
+      'POST /api/invites/accept',
+      async (ctx) => toAccount(players.acceptInvite(ctx.actor.id!, (await fields(ctx)).token)),
+      { ...small, allow: 'invite.accept' },
+    );
+  },
+});

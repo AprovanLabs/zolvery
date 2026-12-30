@@ -1,0 +1,41 @@
+# Accounts
+
+## Set up sign-in
+
+```sh
+node apps/server/src/auth/provision.ts --origin https://next.zolvery.com        # dry run
+node apps/server/src/auth/provision.ts --origin https://next.zolvery.com --yes  # apply
+```
+
+The script uses the AWS CLI (`--region`, default `us-east-2`, and `--profile`). It creates the `zolvery-players` pool, its managed login domain, and one app client. Rerunning it changes nothing, and rerunning with another `--origin` adds that address. Copy the printed `COGNITO_*` settings to the server and set `ORIGIN` to the same address. Without them, sign-in is off and everyone plays as a guest.
+
+Set `ZOLVERY_MODERATOR` to your email. While no moderator exists, the account with that verified email becomes a moderator and maker. Moderators invite makers at `/account/makers`.
+
+## Development
+
+`pnpm dev` uses a fake issuer where any name signs in. Run `ZOLVERY_MODERATOR=dev@example.test pnpm dev` to try moderation. The server refuses `ZOLVERY_DEV=1` in production, on a non-loopback `ORIGIN` or `HOST`, alongside `COGNITO_*` settings, or with a database that holds real accounts.
+
+## Use accounts from another feature
+
+```ts
+import { PLAYERS } from '../core/app';
+
+export default defineFeature({
+  name: 'boards',
+  after: ['auth'],
+  setup(app) {
+    const people = app.services.get(PLAYERS);
+    people.onDelete((id) => {
+      app.store.run('DELETE FROM entries WHERE player = ?', id);
+    });
+  },
+});
+```
+
+- `people.names(ids)` returns display names. `people.get(id)` returns current roles, which long-lived connections should recheck.
+- Deleting an account calls `forget(id)` on every registered ranking.
+- Hooks are synchronous and run in the deleting transaction. Return a function for work after commit. A foreign key to `players(id)` with `ON DELETE CASCADE` also works.
+- In tests, include `auth` and call `signIn(server, 'ada', { maker: true })` from `auth/testing.ts`.
+- On the web, link to `signInPath(next)` and `profilePath(id)` from `zolvery/platform`, and fill the `profile.section` slot.
+- Browser tests run with the fake issuer. `e2e-mod` is the moderator.
+- Below 600px the header's account control is hidden on pages with a title, such as the game page. Offer `signInPath()` there when a guest needs to sign in.

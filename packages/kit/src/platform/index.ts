@@ -2,6 +2,7 @@
 import type { Manifest } from '../runtime/protocol';
 import type { Actor } from './can';
 
+export * from './accounts';
 export * from './can';
 
 /** A published game as listed by `GET /api/games`. */
@@ -32,6 +33,8 @@ export interface Session {
   day: string;
   /** Origin frames are served from, or null for the same origin. */
   frameOrigin: string | null;
+  /** True when this server offers sign-in. */
+  signIn?: boolean;
 }
 
 /** Body of every failed `/api` response. */

@@ -25,7 +25,7 @@ function Current() {
 function Root() {
   const first = useLoad('session', () => api<Session>('/session'));
   const [latest, setLatest] = useState<Session>();
-  const refresh = useCallback(() => void api<Session>('/session').then(setLatest, () => {}), []);
+  const refresh = useCallback(() => api<Session>('/session').then(setLatest, () => {}), []);
   useEffect(() => {
     addEventListener('focus', refresh);
     return () => removeEventListener('focus', refresh);

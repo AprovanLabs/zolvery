@@ -11,6 +11,15 @@ export const BUDGET = {
   sqliteCacheKb: 8 * 1024,
   /** Shared copies of immutable files being served. */
   fileCacheBytes: 8 * 1024 * 1024,
+  auth: {
+    /** Sign-ins waiting on the identity provider at once. */
+    exchanges: 16,
+    exchangeMs: 8_000,
+    /** Largest answer read from the identity provider. */
+    responseBytes: 64 * 1024,
+    sessionsPerPlayer: 10,
+    openInvites: 100,
+  },
   rules: {
     /** Rules run one at a time in a single worker. */
     queue: 64,
@@ -41,12 +50,26 @@ export interface Config {
   env: NodeJS.ProcessEnv;
 }
 
+export const isLoopback = (host: string) =>
+  ['localhost', '127.0.0.1', '::1', '[::1]'].includes(host);
+
+/** Throws unless development sign-in is confined to this machine. */
+export function checkDev(c: Pick<Config, 'dev' | 'host' | 'origin' | 'env'>) {
+  if (!c.dev) return;
+  if (c.env.NODE_ENV?.trim().toLowerCase() === 'production')
+    throw new Error('ZOLVERY_DEV cannot be set in production');
+  const origin = new URL(c.origin);
+  if (origin.protocol !== 'http:' || !isLoopback(origin.hostname))
+    throw new Error('ZOLVERY_DEV needs an http ORIGIN on localhost');
+  if (!isLoopback(c.host)) throw new Error('ZOLVERY_DEV needs HOST on localhost');
+  if (Object.keys(c.env).some((k) => k.startsWith('COGNITO_') && c.env[k]))
+    throw new Error('ZOLVERY_DEV cannot be combined with COGNITO_ settings');
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, distDir = 'dist'): Config {
   const port = Number(env.PORT ?? 3700);
   const dev = env.ZOLVERY_DEV === '1';
-  if (dev && env.NODE_ENV === 'production')
-    throw new Error('ZOLVERY_DEV cannot be set in production');
-  return {
+  const config: Config = {
     port,
     host: env.HOST ?? (dev ? '127.0.0.1' : '0.0.0.0'),
     dataDir: resolve(env.DATA_DIR ?? '.data'),
@@ -56,4 +79,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, distDir = 'dist
     dev,
     env,
   };
+  checkDev(config);
+  return config;
 }
