@@ -1480,3 +1480,78 @@ button.z-cell[aria-disabled] {
 .z-ghosts.z-ghosts > [data-copy]::after {
   content: none;
 }
+
+/* Cards on the table to pick from */
+.z-cardfield {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: center;
+  gap: 18px 10px;
+  width: 100%;
+  padding: 10px 0 8px;
+}
+.z-cardgroup {
+  position: relative;
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--z-field-w) * 0.14);
+  background: none;
+  transition:
+    opacity var(--z-speed),
+    transform var(--z-speed);
+}
+.z-cardgroup > .z-card[data-face] {
+  --z-w: calc(var(--z-field-w) * var(--z-grow-cards, 1));
+  --z-lift: 3px;
+  border-width: var(--z-line-thin);
+}
+.z-cardgroup > .z-card + .z-card {
+  margin-left: calc(var(--z-w) * -0.55);
+}
+.z-cardgroup > .z-card:not(:last-of-type) .z-card-pip {
+  visibility: hidden;
+}
+button.z-cardgroup {
+  cursor: pointer;
+}
+button.z-cardgroup:focus-visible {
+  outline: 3px solid #3059d4;
+  outline-offset: 3px;
+}
+.z-cardgroup[data-selected] {
+  transform: translateY(-6px);
+}
+.z-cardgroup[data-selected] > .z-card[data-face] {
+  background: var(--z-hold);
+}
+.z-cardgroup[data-selected] > .z-card[data-face][data-red] {
+  color: #b3141b;
+}
+.z-cardgroup[data-dim] {
+  opacity: 0.4;
+}
+.z-cardgroup[data-mark]:not([data-selected]) {
+  outline: 3px solid var(--z-deep);
+  outline-offset: 2px;
+}
+.z-cardgroup-tag {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: -12px;
+  translate: -50% 0;
+  min-width: 26px;
+  padding: 1px 7px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-seat, var(--z-paper));
+  color: var(--z-ink);
+  font: 800 14px / 1.3 var(--z-display);
+  text-align: center;
+  white-space: nowrap;
+}

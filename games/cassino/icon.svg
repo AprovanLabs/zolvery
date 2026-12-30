@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Cassino</title>
+  <rect x="24" y="70" width="96" height="136" rx="16" transform="rotate(-12 72 138)"/>
+  <rect x="128" y="70" width="96" height="136" rx="16" transform="rotate(12 176 138)"/>
+  <rect x="80" y="44" width="96" height="136" rx="16" fill="#8fd694"/>
+  <path d="M128 84l22 28-22 28-22-28z" fill="#111" stroke-width="6"/>
+</svg>

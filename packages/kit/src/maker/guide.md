@@ -84,6 +84,7 @@ Board games and puzzles:
 Card games:
 
 - A card is a string such as `'TH'` or `'AS'`. Use `deck('standard', random)`, `deal`, `draw`, and `sortHand`.
+- For cards on the table that players pick, as in fishing games, use `<CardField groups onPick>` inside the table, and find combinations with `sumsTo` and `splitSums`.
 - Order: `<Seats scores notes compact>`, an optional `<TableBar>` for facts such as the round or the suit in play, a `<CardTable>`, `<Status turn>`, then `<Hand cards onPlay playable group={suitOf}>`.
 - Inside the table, put the stock and discard in `<Piles>`: `<Pile count={n} label="Draw pile" note={n + ' left'} onPick={draw} />` and `<Pile cards={[top]} label="Discard" />`. Tapping the stock draws, so it needs no extra button. Keep the table itself for cards, and use `<CardTable>` for them, never a `<Panel>`.
 - For tricks, keep the latest finished trick in the view as `{ plays, winner }`, call `const t = useTrick(plays, last, id, { rules: {} })`, render `<Trick {...t.trick} />` in `<CardTable steady>`, and hold input back while `t.busy`.
