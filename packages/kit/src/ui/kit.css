@@ -74,6 +74,10 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A name beside a score needs more room before seats wrap. */
+.z-seat:has(.z-seat-score) {
+  flex-basis: 120px;
+}
 .z-seat-score {
   font: 800 20px / 1.2 var(--z-display);
 }

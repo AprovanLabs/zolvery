@@ -42,7 +42,17 @@ export function GameFrame({
       onStop: (r) => live && fail.current(r),
     });
     frame.ready.then(
-      () => live && setReady(true),
+      () => {
+        if (!live) return;
+        setReady(true);
+        // Keys reach the game without a first click. Embeds and controls in use keep focus.
+        const held = document.activeElement?.closest(
+          'input, select, textarea, [contenteditable], dialog, [role="dialog"]',
+        );
+        if (window === window.top && !held) {
+          frame.iframe.focus({ preventScroll: true });
+        }
+      },
       (e: Error) => live && fail.current(e.message),
     );
     const off = host.subscribe(() => frame.update(inputs()));
