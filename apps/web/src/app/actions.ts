@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { explain } from './api';
 
 /** Runs one action at a time and keeps its error. */
 export function useAction() {
@@ -15,7 +16,7 @@ export function useAction() {
       await work();
       return true;
     } catch (e) {
-      setError((e as Error).message);
+      setError(explain(e));
       return false;
     } finally {
       running.current = false;

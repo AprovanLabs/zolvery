@@ -72,12 +72,17 @@ export function CreditLine({ parent }: { parent: Credit }) {
   );
 }
 
-export function RemixCredit({ game }: GameSlot) {
+function RemixCount({ game }: { game: GameDetail }) {
   const info = useRemix(game);
+  return info?.remixes ? <Detail label="Remixes">{info.remixes}</Detail> : null;
+}
+
+export function RemixCredit({ game }: GameSlot) {
+  const { actor } = useSession();
   return (
     <>
       {game.parent && <CreditLine parent={game.parent} />}
-      {!!info?.remixes && <Detail label="Remixes">{info.remixes}</Detail>}
+      {can(actor, 'game.create') && <RemixCount game={game} />}
     </>
   );
 }

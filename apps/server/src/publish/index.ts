@@ -469,7 +469,7 @@ export default defineFeature({
             // The checks took a while, and the maker may have lost the role since.
             const owner = people.get(now.owner);
             if (!owner || !can(owner, 'game.publish', { ownerId: now.owner }))
-              throw new HttpError(403, 'You are not allowed to do that');
+              throw new HttpError(403, "You can't do that here");
             fresh(now, body.seq);
             if (now.live_digest === now.digest && !reset)
               throw new HttpError(409, 'Nothing has changed since the live version');

@@ -225,7 +225,7 @@ export default defineFeature({
           title: game.manifest.name,
         };
       const board = game.manifest.boards.find((b) => b.id === t.board);
-      if (!board) throw new HttpError(404, 'No such board');
+      if (!board) throw new HttpError(404, "We couldn't find that leaderboard");
       if (t.day !== undefined && !isDay(t.day))
         throw new HttpError(400, 'Use a day like 2026-01-31');
       const day = t.day ?? platformDay();

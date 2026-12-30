@@ -21,7 +21,8 @@ export default defineFeature({
     const mine = async ({ actor, params, require }: Ctx) => {
       if (!actor.id) throw new HttpError(401, 'Sign in first');
       const r = matches.get(params.id);
-      if (!r?.seats.some((s) => s.player === actor.id)) throw new HttpError(404, 'No such match');
+      if (!r?.seats.some((s) => s.player === actor.id))
+        throw new HttpError(404, "We couldn't find that game");
       require('game.move', await gameFor(app, actor, r.game));
       if (r.mode !== 'replay' || !r.manifest.realtime)
         throw new HttpError(400, 'This match is played another way');

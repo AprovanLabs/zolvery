@@ -21,18 +21,15 @@ export const SETUP = 'setup';
 
 export type Opponent = Strength | 'person';
 
-export const OPPONENTS: readonly { value: Opponent; label: string }[] = [
-  { value: 'easy', label: 'Easy bot' },
-  { value: 'medium', label: 'Medium bot' },
-  { value: 'hard', label: 'Hard bot' },
-  { value: 'person', label: 'Same device' },
-];
-
 export const LEVELS: readonly { value: Strength; label: string }[] = [
   { value: 'easy', label: 'Easy' },
   { value: 'medium', label: 'Medium' },
   { value: 'hard', label: 'Hard' },
 ];
+
+export const levelName = (s: Strength) => LEVELS.find((l) => l.value === s)!.label;
+
+const OPPONENTS: readonly Opponent[] = [...LEVELS.map((l) => l.value), 'person'];
 
 export interface Choices {
   count: number;
@@ -42,7 +39,7 @@ export interface Choices {
 
 /** Opponents for one person. `online` tables can't share a device. */
 export const opponentsFor = (m: Manifest, online = false) =>
-  OPPONENTS.filter((o) => (o.value === 'person' ? m.shared && !online : m.hasBot));
+  OPPONENTS.filter((o) => (o === 'person' ? m.shared && !online : m.hasBot));
 
 /** Seat counts one person can fill. */
 export function countsFor(m: Manifest, online = false): number[] {
@@ -75,7 +72,7 @@ export const canPractice = (g: Pick<GameDetail, 'manifest'>) =>
 /** Valid choices for a game, keeping whatever of `saved` still fits. */
 export function choicesFor(m: Manifest, saved?: Partial<Choices> | null, online = false): Choices {
   const counts = countsFor(m, online);
-  const opponents = opponentsFor(m, online).map((o) => o.value);
+  const opponents = opponentsFor(m, online);
   const settings = resolveSettings(m.settings);
   for (const [id, def] of Object.entries(m.settings)) {
     const v = saved?.settings?.[id];
@@ -115,11 +112,7 @@ export function summarize(m: Manifest, { count, opponent, settings }: Choices): 
   const parts: string[] = [];
   if (countsFor(m).length > 1) parts.push(count === 1 ? 'Solo' : `${count} players`);
   if (count > 1)
-    parts.push(
-      opponent === 'person'
-        ? 'Pass and play'
-        : `${LEVELS.find((l) => l.value === opponent)?.label} computer`,
-    );
+    parts.push(opponent === 'person' ? 'Pass and play' : `${levelName(opponent)} computer`);
   for (const [id, def] of Object.entries(m.settings))
     if (def.type === 'choice') {
       const o = def.options.find((x) => x.value === settings[id]);
@@ -201,7 +194,7 @@ export function rankedNote(m: Manifest): string {
   });
   return [
     '## Leaderboards',
-    "Online matches count only at ranked tables. Casual tables and practice don't count.",
+    `Online matches count only at ranked tables. ${canPractice({ manifest: m }) ? "Casual tables and local games don't count." : "Casual tables don't count."}`,
     lines.join('\n'),
   ].join('\n\n');
 }

@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { VoteSheet } from 'zolvery/platform';
-import type { EntryFormat, Json } from 'zolvery/runtime';
+import type { EntryFormat, Json, ManifestBoard } from 'zolvery/runtime';
 import { Entry, labelOf } from './Entry';
-import { nextBatch, ownStatus } from './format';
+import { describe as how, nextBatch, ownStatus } from './format';
 
 const html = (entry: Json, format?: EntryFormat) =>
   renderToStaticMarkup(<Entry entry={entry} format={format} />);
@@ -60,4 +60,15 @@ describe('voting', () => {
     expect(ownStatus(0, 1)).toBe('No votes yet');
     expect(ownStatus(3, 2)).toBe('3 votes');
   });
+});
+
+it('explains only unusual rankings', () => {
+  const b = (o: object) =>
+    how({ kind: 'score', source: 'score', order: 'desc', keep: 'best', ...o } as ManifestBoard);
+  expect(b({})).toBe('');
+  expect(b({ order: 'asc' })).toBe('Lowest wins.');
+  expect(b({ tiebreak: 'time' })).toBe('Ties go to the faster player.');
+  expect(b({ keep: 'sum', tiebreak: 'time' })).toBe(
+    'Adds up every game. Ties go to the faster player.',
+  );
 });

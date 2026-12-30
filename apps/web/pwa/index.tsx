@@ -18,6 +18,7 @@ import {
   Section,
   Spinner,
 } from '../src/app/ui';
+import { byline } from '../src/home/shelves';
 import { BACK } from '../src/play/layout';
 import { recall, remember } from '../src/play/memory';
 import { canPractice, localBlock, playPath } from '../src/play/model';
@@ -235,13 +236,13 @@ function SavedList({ title, games, aside }: { title: string; games: SavedGame[];
   return (
     <Section title={title} aside={aside}>
       <Rows>
-        {games.map(({ game, bytes }) => (
+        {games.map(({ game }) => (
           <Row
             key={game.slug}
             to={playPath(game.slug)}
             icon={<GameIcon src={game.icon} name={game.manifest.name} />}
             title={game.manifest.name}
-            detail={size(bytes)}
+            detail={byline(game)}
             actions={
               <Button
                 kind="quiet"

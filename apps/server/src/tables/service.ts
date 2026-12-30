@@ -504,7 +504,7 @@ export function createTables(app: App, now = () => Date.now()) {
     if (!mine) throw new HttpError(403, "You're not at this table");
     const live = () => {
       if (t.status !== 'playing' || !t.record || o.match !== t.record.id)
-        throw new HttpError(409, 'This match is over');
+        throw new HttpError(409, 'This game is over');
       return t.record;
     };
     const idle = () => {
@@ -539,12 +539,12 @@ export function createTables(app: App, now = () => Date.now()) {
           t.players.length > 1 &&
           game.manifest.hasView
         ) {
-          if (o.direct) throw new HttpError(409, "Choose a player's device before others join");
+          if (o.direct) throw new HttpError(409, 'This can only be changed before others join');
           direct = false;
         }
         let bots = o.bots === undefined ? t.bots : checkedBots(game, o.bots);
         if (!casual) {
-          if (o.bots) throw new HttpError(400, 'Bots play only at casual tables');
+          if (o.bots) throw new HttpError(400, "Computer players can't join ranked games");
           bots = null;
         }
         store.tx(() => {

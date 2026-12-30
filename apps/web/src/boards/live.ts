@@ -120,13 +120,13 @@ export function liveHost(
 
   let queue: Promise<unknown> = Promise.resolve();
   const play = async (move: unknown): Promise<Outcome> => {
-    if (closed) return { ok: false, reason: 'You are not playing' };
+    if (closed) return { ok: false, reason: "You're not in this game" };
     try {
       const carried = await carry?.(move, seen.seq);
       if (carried) return carried;
       const r = await send(move, seen.seq);
       update(r.match, true);
-      return r.ok ? { ok: true } : { ok: false, reason: r.reason ?? 'Not allowed' };
+      return r.ok ? { ok: true } : { ok: false, reason: r.reason ?? "You can't do that now" };
     } catch (e) {
       if (passing(e) || (e instanceof ApiFailure && e.code === 'terms'))
         return { ok: false, reason: (e as Error).message };
@@ -140,7 +140,7 @@ export function liveHost(
     async finish(tape: Tape): Promise<Outcome> {
       // The same tape is safe to send again, so wait out a busy server.
       for (let i = 0; ; i++) {
-        if (closed) return { ok: false, reason: 'You are not playing' };
+        if (closed) return { ok: false, reason: "You're not in this game" };
         try {
           update(await api<LiveMatch>(`/matches/${live.id}/replay`, tape), true);
           return { ok: true };

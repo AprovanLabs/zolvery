@@ -129,10 +129,13 @@ function One({
   vote,
   ranksOnly,
   past,
+  titled,
   children,
 }: {
   game: GameDetail;
   past?: string;
+  /** Whether the heading names the board. */
+  titled: boolean;
   board: ManifestBoard;
   compact: boolean;
   version: number;
@@ -179,13 +182,14 @@ function One({
 
   return (
     <Section
-      title={describe(board)}
+      title={titled ? board.title : 'Leaderboard'}
       aside={
         compact && day && periodic
           ? periodLabel(board.period, day, false)
           : data && closes(data.endsAt)
       }
     >
+      {describe(board) && <p className="hint board-how">{describe(board)}</p>}
       {paged && (
         <div className="board-pager">
           <Button kind="quiet" aria-label="Earlier" onClick={() => go(-1)}>
@@ -259,7 +263,7 @@ function One({
                 {d.period === null && typeof board.period === 'object'
                   ? `Starts ${periodLabel('day', board.period.from, false)}.`
                   : day
-                    ? 'No results.'
+                    ? 'No one played then.'
                     : board.kind === 'votes'
                       ? board.votes.minimum > 1
                         ? `No results yet. Entries appear once they have ${board.votes.minimum} votes.`
@@ -324,12 +328,11 @@ export function Boards({
           value={board.id}
           onChange={(id) => setPicked({ from: first, id })}
         />
-      ) : (
-        <p className="board-title">{board.title}</p>
-      )}
+      ) : null}
       <One
         key={`${board.id}@${day ?? ''}`}
         past={day}
+        titled={boards.length === 1}
         game={game}
         board={board}
         compact={compact}

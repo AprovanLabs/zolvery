@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import type { GameSummary } from 'zolvery/platform';
+import { can, type GameSummary } from 'zolvery/platform';
+import { useSession } from '../app/api';
 import { Button, CopyField, Dialog, Icon } from '../app/ui';
-import { embedCode, playPath } from './model';
+import { canPractice, embedCode, playPath } from './model';
 
 export function ShareDialog({ game, onClose }: { game: GameSummary; onClose: () => void }) {
+  const { actor } = useSession();
   const [embed, setEmbed] = useState(false);
   const { name, description } = game.manifest;
   return (
@@ -26,10 +28,14 @@ export function ShareDialog({ game, onClose }: { game: GameSummary; onClose: () 
           </p>
         </>
       ) : (
-        <Button kind="quiet" className="share-more" onClick={() => setEmbed(true)}>
-          <Icon name="code" />
-          Embed on a website
-        </Button>
+        // Embed code is for makers, and only for games that run on one device.
+        can(actor, 'game.create') &&
+        canPractice(game) && (
+          <Button kind="quiet" className="share-more" onClick={() => setEmbed(true)}>
+            <Icon name="code" />
+            Embed on a website
+          </Button>
+        )
       )}
     </Dialog>
   );

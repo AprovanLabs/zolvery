@@ -12,7 +12,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type Loaded, SessionContext } from './api';
+import { explain, type Loaded, SessionContext } from './api';
 import { Icon, type IconName } from './icons';
 import { nav, Slot } from './registry';
 import { Link, usePath } from './router';
@@ -297,7 +297,7 @@ export function Load<T>({
   if (of.status === 'error') {
     return (
       <Notice title="That didn't load" action={<Button onClick={of.retry}>Try again</Button>}>
-        {of.error.message}
+        {explain(of.error)}
       </Notice>
     );
   }
@@ -429,6 +429,14 @@ export function ChoiceRow<T extends string | number>(props: {
   );
 }
 
+/** Unfolds less common choices at the end of a form. */
+export const More = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
+  <Button kind="quiet" className="options-more" aria-expanded={false} onClick={onClick}>
+    {children}
+    <Icon name="down" size={14} />
+  </Button>
+);
+
 /** A choice between a few large options, each with a line about it. */
 export function Cards<T extends string>({
   label,
@@ -506,15 +514,9 @@ interface TabsProps<T extends string> {
   onChange: (id: T) => void;
 }
 
-function TabRow<T extends string>({
-  label,
-  tabs,
-  value,
-  onChange,
-  segmented,
-}: TabsProps<T> & { segmented?: boolean }) {
+function TabRow<T extends string>({ label, tabs, value, onChange }: TabsProps<T>) {
   return (
-    <fieldset className="tabs" aria-label={label} data-segmented={segmented || undefined}>
+    <fieldset className="tabs" aria-label={label}>
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -575,14 +577,8 @@ function FittedTabs<T extends string>(props: TabsProps<T>) {
   );
 }
 
-/**
- * Switches between a few views. `segmented` draws them as one control, and
- * `fit` folds them into a menu when they are too wide.
- */
-export function Tabs<T extends string>({
-  fit,
-  ...props
-}: TabsProps<T> & { segmented?: boolean; fit?: boolean }) {
+/** Switches between a few views. `fit` folds them into a menu when they are too wide. */
+export function Tabs<T extends string>({ fit, ...props }: TabsProps<T> & { fit?: boolean }) {
   return fit ? <FittedTabs {...props} /> : <TabRow {...props} />;
 }
 

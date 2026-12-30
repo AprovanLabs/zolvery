@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
-import { choose, fits, signIn, startGame, toSetup, unique } from './people';
+import { choose, fits, maker, signIn, startGame, toSetup, unique } from './people';
 
 const GAME = '/play/tic-tac-toe?mode=local';
 const panel = (page: Page) => page.getByRole('button', { name: /^(Details|Scores)$/ });
@@ -109,8 +109,7 @@ test('reads rules, shares, and remembers setup @phone', async ({ page, context, 
   await dialog.getByRole('button', { name: 'Copy' }).click();
   await expect(dialog.getByText('Copied')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/play\/tic-tac-toe$/);
-  await dialog.getByRole('button', { name: 'Embed on a website' }).click();
-  await expect(dialog.getByLabel('Embed code')).toHaveValue(/\/embed\/tic-tac-toe/);
+  await expect(dialog.getByRole('button', { name: 'Embed on a website' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 
@@ -162,4 +161,13 @@ test("links a game's maker to their profile", async ({ page, request }) => {
   await openPanel(page);
   await page.getByRole('link', { name: 'Ada' }).click();
   await expect(page).toHaveURL('/players/maker-1');
+});
+
+test('offers makers embed code', async ({ page, baseURL }) => {
+  await maker(page, baseURL!);
+  await page.goto('/play/tic-tac-toe');
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Embed on a website' }).click();
+  await expect(dialog.getByLabel('Embed code')).toHaveValue(/\/embed\/tic-tac-toe/);
 });

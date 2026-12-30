@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  BOT_STRENGTHS,
   botsFor,
   can,
   type GameDetail,
@@ -13,7 +12,7 @@ import {
 } from 'zolvery/platform';
 import { hasTables, type Manifest, ranks, type Strength, tableMinimum } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
-import { ApiFailure, api, useLoad, useSession } from '../app/api';
+import { ApiFailure, api, explain, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
 import { names, plural } from '../app/format';
 import { Slot, watchers } from '../app/registry';
@@ -23,14 +22,15 @@ import {
   BarButton,
   Button,
   ButtonLink,
+  ChoiceRow,
   Detail,
   Dialog,
   Load,
+  More,
   Notice,
   Page,
   Problem,
   Section,
-  SelectRow,
   Spinner,
   Strip,
   SwitchRow,
@@ -39,7 +39,7 @@ import {
 import { type LiveHost, liveHost } from '../boards/live';
 import { About, BACK, GameLayout } from '../play/layout';
 import { played, remember } from '../play/memory';
-import { playPath } from '../play/model';
+import { LEVELS, playPath } from '../play/model';
 import { SettingsForm } from '../play/setup';
 import { Stage } from '../play/stage';
 import { type Connection, connect, type Link } from './connection';
@@ -50,7 +50,7 @@ import {
   HELD,
   ONLINE,
   PlayerList,
-  STRENGTH,
+  rankedHint,
   seats,
   setDirect,
   wantsDirect,
@@ -85,21 +85,87 @@ function Join({ table, game, busy, act, label = 'Join table' }: Props & { label?
   return <ButtonLink to={signInPath(tablePath(table.id))}>Sign in to join</ButtonLink>;
 }
 
-const RUNS = { device: "Player's device", server: 'Zolvery server' };
-
 /** What the choice of where a casual game runs means for its players. */
 function runsNote(m: Manifest, direct: boolean, locked: boolean) {
   if (direct)
     return m.hasView
-      ? `${HELD} Choose ${RUNS.server} to keep that private.`
-      : "Players' devices connect directly. Choose Zolvery server to keep everyone's IP address private.";
+      ? `${HELD} Turn this off to keep that private.`
+      : "Turn this off to keep everyone's IP address private.";
   const kept = m.hasView
-    ? "Zolvery's server runs the game, so no player's device holds anything hidden."
-    : "Zolvery's server runs the game, so devices don't connect to each other.";
-  return locked ? `${kept} This can go back to a player's device only before others join.` : kept;
+    ? "Zolvery runs the game, so no player's device holds anything hidden."
+    : "Zolvery runs the game, so devices don't connect to each other.";
+  return locked ? `${kept} This can only be changed before others join.` : kept;
 }
 
-/** Casual or ranked, where the game runs, and the bots that fill seats. */
+const DIRECT: Record<Direct, string> = {
+  direct: 'Connected directly now.',
+  connecting: 'Connecting…',
+  server: 'Going through Zolvery for now.',
+};
+
+/** Whether a casual game runs between players' devices. Folded away, with its effect always said. */
+function Wiring({ table, game, me, act, direct, setDirect, status }: Props & { status?: Direct }) {
+  const { actor } = useSession();
+  const [open, setOpen] = useState(false);
+  const m = game.manifest;
+  const seated = table.players.some((p) => p.id === me);
+  const edits = table.status !== 'playing' && can(actor, 'table.host', { ownerId: table.host });
+  if (!table.casual) return null;
+  if (!table.direct && !edits)
+    return table.status === 'waiting' ? <p className="hint">{runsNote(m, false, false)}</p> : null;
+  if (!seated) return null;
+  const locked = !table.direct && m.hasView && table.players.length > 1;
+  const own = table.direct && canConnect();
+  if (!edits && !own) return null;
+
+  const summary = !table.direct
+    ? runsNote(m, false, false)
+    : [direct && canConnect() && 'Other players here can see your IP address.', m.hasView && HELD]
+        .filter(Boolean)
+        .join(' ') || "You play through Zolvery, so other players don't see your IP address.";
+  if (!open)
+    return (
+      <div className="table-settings table-link">
+        <p className="hint">{summary}</p>
+        <More onClick={() => setOpen(true)}>Connection settings</More>
+      </div>
+    );
+  return (
+    <div className="table-settings options table-link">
+      {edits &&
+        (locked ? (
+          <p className="hint">{runsNote(m, false, true)}</p>
+        ) : (
+          <SwitchRow
+            label="Play between devices"
+            hint={runsNote(m, table.direct, false)}
+            on={table.direct}
+            onChange={(on) => act('setup', { direct: on })}
+          />
+        ))}
+      {own && (
+        <SwitchRow
+          label="Direct connection"
+          hint={[
+            status && DIRECT[status],
+            direct
+              ? 'Turn off to play through Zolvery and keep your IP address from other players.'
+              : "You play through Zolvery, so other players don't see your IP address.",
+            !direct &&
+              m.hasView &&
+              "Another player's device may still hold what's hidden in the game.",
+          ]
+            .filter(Boolean)
+            .join(' ')}
+          on={direct}
+          onChange={setDirect}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Casual or ranked, and the computer players that fill seats. */
 function Setup({ table, game, me, act }: Props) {
   const { actor } = useSession();
   const m = game.manifest;
@@ -109,52 +175,33 @@ function Setup({ table, game, me, act }: Props) {
   const low = Math.max(2, m.seats.min);
   const bots = table.bots;
   if (!edits) {
-    const runs = table.casual && (seated || !table.direct);
-    if ((!ranked && !runs) || table.status !== 'waiting') return null;
+    if (!ranked || table.status !== 'waiting') return null;
     return (
       <div className="table-settings">
-        {ranked && <Detail label="Table">{table.casual ? 'Casual' : 'Ranked'}</Detail>}
-        {runs && (
-          <>
-            <Detail label="Game runs on">{table.direct ? RUNS.device : RUNS.server}</Detail>
-            <p className="hint">
-              {table.direct
-                ? m.hasView
-                  ? HELD
-                  : "Players' devices connect directly."
-                : runsNote(m, false, false)}
-            </p>
-          </>
-        )}
+        <Detail label="Ranked">{table.casual ? 'No' : 'Yes'}</Detail>
       </div>
     );
   }
   const offersBots = table.casual && m.hasBot && seated;
-  const locked = table.casual && !table.direct && m.hasView && table.players.length > 1;
+  if (!ranked && !offersBots) return null;
   return (
-    <div className="table-settings">
+    <div className="table-settings options">
       {ranked && (
-        <SelectRow
-          label="Table"
-          value={table.casual ? 'casual' : 'ranked'}
-          options={[
-            { value: 'casual', label: 'Casual' },
-            { value: 'ranked', label: 'Ranked' },
-          ]}
-          onChange={(k) => {
-            remember('table.kind', k);
-            act('setup', { casual: k === 'casual' });
+        <SwitchRow
+          label="Ranked"
+          hint={rankedHint(m, table.casual)}
+          on={!table.casual}
+          onChange={(on) => {
+            remember('table.kind', on ? 'ranked' : 'casual');
+            act('setup', { casual: !on });
           }}
         />
       )}
       {offersBots && (
-        <SelectRow<Strength | 'off'>
-          label="Fill seats with bots"
+        <ChoiceRow<Strength | 'off'>
+          label="Computer players"
           value={bots?.strength ?? 'off'}
-          options={[
-            { value: 'off', label: 'Off' },
-            ...BOT_STRENGTHS.map((s) => ({ value: s, label: STRENGTH[s] })),
-          ]}
+          options={[{ value: 'off', label: 'Off' }, ...LEVELS]}
           onChange={(s) =>
             act('setup', {
               bots:
@@ -171,67 +218,16 @@ function Setup({ table, game, me, act }: Props) {
         />
       )}
       {offersBots && bots && m.seats.max > low && (
-        <SelectRow
-          label="Seats"
+        <ChoiceRow
+          label="Players in total"
           value={bots.seats}
           options={Array.from({ length: m.seats.max - low + 1 }, (_, i) => ({
             value: low + i,
-            label: `${low + i} seats`,
+            label: String(low + i),
           }))}
           onChange={(n) => act('setup', { bots: { ...bots, seats: n } })}
         />
       )}
-      {table.casual && (
-        <>
-          {locked ? (
-            <Detail label="Game runs on">{RUNS.server}</Detail>
-          ) : (
-            <SelectRow<'device' | 'server'>
-              label="Game runs on"
-              value={table.direct ? 'device' : 'server'}
-              options={[
-                { value: 'device', label: RUNS.device },
-                { value: 'server', label: RUNS.server },
-              ]}
-              onChange={(k) => act('setup', { direct: k === 'device' })}
-            />
-          )}
-          <p className="hint">{runsNote(m, table.direct, locked)}</p>
-        </>
-      )}
-    </div>
-  );
-}
-
-const DIRECT: Record<Direct, string> = {
-  direct: 'Connected directly',
-  connecting: 'Connecting…',
-  server: 'Through Zolvery',
-};
-
-/** This device's choice to connect directly. */
-function DirectChoice({
-  on,
-  set,
-  status,
-  hides,
-}: {
-  on: boolean;
-  set: (on: boolean) => void;
-  status?: Direct;
-  hides: boolean;
-}) {
-  if (!canConnect()) return null;
-  return (
-    <div className="table-settings">
-      <SwitchRow label="Direct connection" on={on} onChange={set} describedBy="table-direct" />
-      <p className="hint" id="table-direct">
-        {status ? `${DIRECT[status]}. ` : ''}
-        {on
-          ? 'Turn off to play through Zolvery and keep your IP address from other players.'
-          : "You play through Zolvery, so other players don't see your IP address."}
-        {!on && hides && " Another player's device may still hold what's hidden in the game."}
-      </p>
     </div>
   );
 }
@@ -244,9 +240,10 @@ function Settings({ table, game, act }: Props) {
   const edits = table.status !== 'playing' && can(actor, 'table.host', { ownerId: table.host });
   const shown = (table.status === 'playing' && table.match?.observation.settings) || table.settings;
   return (
-    <div className="table-settings">
+    <div className={edits ? 'table-settings options' : 'table-settings'}>
       {edits ? (
         <SettingsForm
+          open
           defs={defs}
           value={table.settings}
           onChange={(settings) => act('settings', { settings })}
@@ -297,7 +294,7 @@ function Waiting(props: Props & { error: string | null }) {
     else
       note = host
         ? bots
-          ? 'Start now with bots, or wait for more players to take their seats.'
+          ? 'Start now with computer players, or wait for friends to take their seats.'
           : 'Start now, or wait for more players.'
         : `${hostName(table)} will start the game.`;
   } else if (free <= 0) {
@@ -334,9 +331,7 @@ function Waiting(props: Props & { error: string | null }) {
       <div className="table-options">
         <Setup {...props} />
         <Settings {...props} />
-        {seated && table.direct && (
-          <DirectChoice on={props.direct} set={props.setDirect} hides={manifest.hasView} />
-        )}
+        <Wiring {...props} />
       </div>
       <Problem>{error}</Problem>
       <div className="actions table-buttons">
@@ -347,7 +342,7 @@ function Waiting(props: Props & { error: string | null }) {
                 {need > 0
                   ? `Need ${need} more`
                   : bots
-                    ? `Start with ${plural(bots, 'bot')}`
+                    ? `Start with ${plural(bots, 'computer player')}`
                     : `Start with ${table.players.length} players`}
               </Button>
             )}
@@ -555,7 +550,7 @@ function Room({
   const casual = table.direct && !match?.ranked;
   const host = useMemo<LiveHost | ReturnType<typeof directHost> | null>(() => {
     if (!match) return null;
-    const fail = (e: Error) => setFailed(e.message);
+    const fail = (e: Error) => setFailed(explain(e));
     return casual && conn.peer && me && match.observation.me !== null
       ? directHost(match, conn, me, fail)
       : liveHost(match, fail);
@@ -642,19 +637,7 @@ function Room({
               <PlayerList table={table} me={me} changed={conn.refresh} />
               <Setup {...props} />
               <Settings {...props} />
-              {playing && table.direct && (
-                <DirectChoice
-                  on={direct}
-                  set={choose}
-                  status={direct ? status : undefined}
-                  hides={game.manifest.hasView}
-                />
-              )}
-              {playing && table.casual && !table.direct && (
-                <div className="table-settings">
-                  <Detail label="Game runs on">{RUNS.server}</Detail>
-                </div>
-              )}
+              <Wiring {...props} status={playing && direct ? status : undefined} />
               {table.status === 'over' && seated && (
                 <>
                   {table.players.length < game.manifest.seats.max && (

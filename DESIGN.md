@@ -158,7 +158,7 @@ A pressed game piece drops 4px onto its shadow. A selected die lifts 8px and a s
 
 ## Voice & Content Strategy
 
-Plain words in sentence case. Buttons name what happens and its value, such as "Score 15 in Fives". A hint is one short sentence, such as "Your turn. Tap dice to keep them." Errors say what went wrong and offer one way forward. Refusals from rules are short and specific, such as "That cell is taken".
+Plain words in sentence case. Buttons name what happens and its value, such as "Score 15 in Fives". A hint is one short sentence, such as "Your turn. Tap dice to keep them." Errors say what went wrong and offer one way forward. Refusals from rules are short and specific, such as "That cell is taken". Speak to players in their own words, such as games and computer players. Keep tools such as embed code for makers.
 
 ## Components
 
@@ -264,7 +264,7 @@ components:
     }
 ```
 
-App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`, `SelectRow`, `ChoiceRow`, `Cards`, `SwitchRow`, `Rows`, `Row`, `RowLink`, `Strip`, `Button`, `ButtonLink`, `BarButton`, `TextButton`, `Tabs`, `CopyField`, `Dialog`, `Icon`, `Avatar`, `GameIcon`, `Notice`, `Problem`, and `Load`. Pages in the 560px column use `<Page narrow>`, which lines the top bar up with the content in `<main className="column">`. Features add to the home and game pages through the slots in `apps/web/src/app/features.ts`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
+App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`, `SelectRow`, `ChoiceRow`, `Cards`, `SwitchRow`, `More`, `Rows`, `Row`, `RowLink`, `Strip`, `Button`, `ButtonLink`, `BarButton`, `TextButton`, `Tabs`, `CopyField`, `Dialog`, `Icon`, `Avatar`, `GameIcon`, `Notice`, `Problem`, and `Load`. Pages in the 560px column use `<Page narrow>`, which lines the top bar up with the content in `<main className="column">`. Features add to the home and game pages through the slots in `apps/web/src/app/features.ts`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
 
 Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Dice`, `Card`, `Hand`, `Trick`, `CardTable`, `TableBar`, `Piles`, `Pile`, `CardChip`, `SeatTag`, `SuitMark`, `Token`, `Choice`, `Field`, `Keypad`, `Status`, `Controls`, and `HintButton` from `zolvery`. `game-red` is only for hearts and diamonds. A dot on a board marks a legal move and a ring marks a capture. A card that wins a trick keeps its face and takes a ring in the winner's seat color, and a dashed place marks who plays next. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
 
@@ -279,6 +279,7 @@ Game icons are simple, bold, blocky drawings in black and white with one accent 
 - Do pair color with a mark, position, or word.
 - Do design the empty, loading, and error states, with errors where the game would be.
 - Don't show event logs, call logs, or debug output during play.
+- Don't put technical settings in front of players. Fold rare ones away.
 - Don't use ink outlines or hard shadows in the app around a game.
 - Don't use gradients, glows, or soft shadows inside games. The striped back of a card is the one pattern.
 - Don't load fonts or images from the network; games ship their assets.

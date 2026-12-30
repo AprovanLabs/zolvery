@@ -1,7 +1,7 @@
 // Setup controls drawn from a game's manifest.
 import { useEffect, useState } from 'react';
 import type { Manifest, Setting, Settings, SettingValue, Strength } from 'zolvery/runtime';
-import { Button, ChoiceRow, Icon, SelectRow, SwitchRow } from '../app/ui';
+import { ChoiceRow, More, SelectRow, SwitchRow } from '../app/ui';
 import { type Choices, countsFor, LEVELS, opponentsFor } from './model';
 
 function NumberRow({
@@ -77,10 +77,7 @@ export function SettingsForm({
   return (
     <>
       {rows}
-      <Button kind="quiet" className="options-more" onClick={() => setAll(true)}>
-        More settings
-        <Icon name="down" size={14} />
-      </Button>
+      <More onClick={() => setAll(true)}>More settings</More>
     </>
   );
 }
@@ -113,7 +110,7 @@ export function SetupForm({
   const [level, setLevel] = useState<Strength>(
     value.opponent === 'person' ? 'medium' : value.opponent,
   );
-  const both = manifest.hasBot && opponentsFor(manifest, online).some((o) => o.value === 'person');
+  const both = manifest.hasBot && opponentsFor(manifest, online).includes('person');
   const taken = Object.values(manifest.settings).some((d) => /difficulty/i.test(d.label));
   const many = value.count > 2;
   return (

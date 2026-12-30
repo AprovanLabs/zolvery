@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
-import { fits, openPanel, player as someone } from './people';
+import { choose, fits, openPanel, player as someone } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -100,6 +100,7 @@ test('plays through the server when browsers cannot connect', async ({ page, bro
 
   // Turning the direct connection off hands the match back to the server.
   await openPanel(ada.page);
+  await button(ada.page, 'Connection settings').click();
   await ada.page.getByRole('switch', { name: 'Direct connection' }).uncheck();
   await expect(ada.page.getByText(/other players don't see your IP address/)).toBeVisible();
   await wire(ada.page, 'server');
@@ -146,11 +147,11 @@ test('fills seats with bots @phone', async ({ page, browser }) => {
   const slug = await s.real('yatzy');
   const ada = await player(browser, page, 'Ada');
   const link = await openTable(ada.page, slug);
-  await ada.page.getByLabel('Fill seats with bots').selectOption({ label: 'Easy' });
-  await ada.page.getByLabel('Seats', { exact: true }).selectOption({ label: '3 seats' });
+  await choose(ada.page, 'Computer players', 'easy');
+  await choose(ada.page, 'Players in total', '3');
   await expect(ada.page.getByRole('list', { name: 'Players' })).toContainText('Bot 2');
   expect(await fits(ada.page)).toBe(true);
-  await button(ada.page, 'Start with 2 bots').click();
+  await button(ada.page, 'Start with 2 computer players').click();
   await wire(ada.page, 'direct');
 
   await game(ada.page).getByRole('button', { name: /Roll/ }).click();
@@ -237,8 +238,8 @@ test('follows a long run of bot moves', async ({ page, browser }) => {
   await expect(ada.page.getByText('Relay done')).toBeVisible();
 
   await openTable(ada.page, slug);
-  await ada.page.getByLabel('Fill seats with bots').selectOption({ label: 'Easy' });
-  await button(ada.page, 'Start with 1 bot').click();
+  await choose(ada.page, 'Computer players', 'easy');
+  await button(ada.page, 'Start with 1 computer player').click();
   await wire(ada.page, 'direct');
   const fromAda = sent(ada.page);
   await play();
@@ -259,19 +260,20 @@ test('keeps a casual game with bots on the server @phone', async ({ page, browse
   await bo.page.goto(link);
   await expect(bo.page.getByText(/holds everything hidden/)).toBeVisible();
 
-  await ada.page.getByLabel('Game runs on').selectOption({ label: 'Zolvery server' });
+  await ada.page.getByRole('button', { name: 'Connection settings' }).click();
+  await ada.page.getByRole('switch', { name: 'Play between devices' }).click();
   await expect(ada.page.getByText(/no player's device holds anything hidden/)).toBeVisible();
   await expect(ada.page.getByRole('switch', { name: 'Direct connection' })).toHaveCount(0);
-  await ada.page.getByLabel('Fill seats with bots').selectOption({ label: 'Easy' });
-  await ada.page.getByLabel('Seats', { exact: true }).selectOption({ label: '3 seats' });
+  await choose(ada.page, 'Computer players', 'easy');
+  await choose(ada.page, 'Players in total', '3');
   await expect(bo.page.getByText(/no player's device holds anything hidden/)).toBeVisible();
   await expect(bo.page.getByText(/IP address/)).toHaveCount(0);
   expect(await fits(bo.page)).toBe(true);
   await button(bo.page, 'Join table').click();
-  await expect(ada.page.getByText(/only before others join/)).toBeVisible();
+  await expect(ada.page.getByText(/only be changed before others join/)).toBeVisible();
   expect(await fits(ada.page)).toBe(true);
 
-  await button(ada.page, 'Start with 1 bot').click();
+  await button(ada.page, 'Start with 1 computer player').click();
   await game(ada.page).getByRole('button', { name: 'Go' }).click();
   await expect(game(bo.page).getByText('Moves: 121')).toBeVisible({ timeout: 15_000 });
   await wire(ada.page, 'server');

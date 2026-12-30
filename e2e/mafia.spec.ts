@@ -1,7 +1,7 @@
 import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import { canPick, type View } from '../games/mafia/rules';
 import { boardsServer } from './boards-server';
-import { reconfigure, signIn, unique } from './people';
+import { choose, reconfigure, signIn, unique } from './people';
 
 test('plays a day of Mafia with bots @phone', async ({ page }) => {
   const errors: string[] = [];
@@ -143,10 +143,12 @@ test('finishes Mafia online with bots', async ({ page }) => {
   await page.getByRole('button', { name: 'Open a table' }).click();
   const id = (await page.getByLabel('Invite link').inputValue()).split('/').pop();
   // On the server bots play without pauses, and long runs carry on in the background.
-  await page.getByLabel('Game runs on').selectOption({ label: 'Zolvery server' });
-  await page.getByLabel('Fill seats with bots').selectOption({ label: 'Medium' });
-  await page.getByLabel('Seats', { exact: true }).selectOption({ label: '10 seats' });
-  await page.getByRole('button', { name: 'Start with 9 bots' }).click();
+  await page.getByRole('button', { name: 'Connection settings' }).click();
+  await page.getByRole('switch', { name: 'Play between devices' }).click();
+  await expect(page.getByRole('switch', { name: 'Play between devices' })).not.toBeChecked();
+  await choose(page, 'Computer players', 'medium');
+  await choose(page, 'Players in total', '10');
+  await page.getByRole('button', { name: 'Start with 9 computer players' }).click();
 
   const game = page.frameLocator('iframe');
   await expect(game.getByRole('heading', { name: 'Night 1' })).toBeVisible();

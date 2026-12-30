@@ -77,11 +77,11 @@ function Privacy() {
           results stay off leaderboards and public profiles.
         </p>
         <p>
-          Turn off Direct connection at the table to send your own moves through our server only.
-          Your browser remembers that choice, though another player's device may still run the
-          match. Whoever hosts the table can set Game runs on to Zolvery server, and then no
-          player's device connects to another or holds the full state. Ranked tables always go
-          through our server.
+          Open Connection settings at the table and turn off Direct connection to send your own
+          moves through our server only. Your browser remembers that choice, though another player's
+          device may still run the match. Whoever hosts the table can turn off Play between devices
+          there, and then no player's device connects to another or holds the full state. Ranked
+          tables always go through our server.
         </p>
 
         <h3>Invitations</h3>
