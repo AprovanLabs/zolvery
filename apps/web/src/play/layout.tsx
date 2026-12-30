@@ -24,10 +24,13 @@ export function DayLeft() {
 
 export function About({
   game,
+  brief,
   actions,
   children,
 }: {
   game: GameDetail;
+  /** Leaves out what the setup screen already says. */
+  brief?: boolean;
   /** `BarButton`s for less common things to do with the game. */
   actions?: ReactNode;
   /** More `Detail`s. */
@@ -36,7 +39,7 @@ export function About({
   const { manifest: m } = game;
   return (
     <Section title="About">
-      {m.description && <p className="muted panel-lead">{m.description}</p>}
+      {m.description && !brief && <p className="muted panel-lead">{m.description}</p>}
       <Detail label="Made by">
         {game.ownerId ? (
           <Link className="text-link" to={profilePath(game.ownerId)}>
@@ -46,8 +49,8 @@ export function About({
           game.author
         )}
       </Detail>
-      <Detail label="Players">{players(m)}</Detail>
-      {m.daily && (
+      {!brief && <Detail label="Players">{players(m)}</Detail>}
+      {m.daily && !brief && (
         <Detail label="New game in">
           <DayLeft />
         </Detail>
@@ -64,12 +67,17 @@ type View = 'details' | 'rules' | null;
 /** Wraps a game in the standard page. Reuse it for tables. */
 export function GameLayout({
   game,
+  back = BACK,
+  setup,
   primary,
   panel,
   scores,
   children,
 }: {
   game: GameDetail;
+  back?: { to: string; label: string };
+  /** True on the setup screen, which names the game itself. */
+  setup?: boolean;
   /** One `BarButton` that stays in the top bar on every screen. */
   primary?: ReactNode;
   /** Sections of the side panel. */
@@ -109,7 +117,7 @@ export function GameLayout({
     <Page
       title={game.manifest.name}
       icon={game.icon}
-      back={BACK}
+      back={back}
       actions={
         <>
           {primary}
@@ -124,7 +132,7 @@ export function GameLayout({
         </>
       }
     >
-      <div className="play" data-open={view ? true : undefined}>
+      <div className="play" data-open={view ? true : undefined} data-setup={setup || undefined}>
         <main className="play-main">{children}</main>
         <aside
           ref={aside}

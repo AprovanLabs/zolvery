@@ -1,4 +1,3 @@
-.table-lobby,
 .table-room {
   display: grid;
   gap: 24px;
@@ -6,47 +5,20 @@
   max-width: 420px;
   padding: 16px 12px 40px;
 }
-.table-lobby > *,
 .table-room > * {
   min-width: 0;
 }
 
-.table-intro {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding-top: 24px;
-  text-align: center;
-}
-.table-mark {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin-bottom: 8px;
-  border-radius: 50%;
-  background: var(--soft);
-  color: var(--muted-strong);
-}
-.table-intro h2,
 .table-room h2 {
   font-size: 17px;
   font-weight: 600;
   line-height: 1.3;
 }
-.table-intro p,
 .table-room header p,
 .table-note,
 .table-after > p,
 .table-wait {
   color: var(--muted-strong);
-}
-.table-intro small {
-  color: var(--muted);
-  font-size: 12.5px;
-}
-.table-intro .btn {
-  margin-top: 12px;
 }
 
 .table-room header {
@@ -188,20 +160,9 @@
 .table-options:empty {
   display: none;
 }
-.table-kind {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  margin-top: 12px;
-}
 .table-privacy a {
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-.table-intro .table-privacy {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 12.5px;
 }
 .table-room[data-invited] header {
   justify-items: center;

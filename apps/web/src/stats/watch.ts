@@ -34,7 +34,8 @@ export function watchGame(
   return {
     open(host) {
       if (!local || host.get().result) return undefined;
-      let started = false;
+      // A match continued from before was counted then.
+      let started = moved(host);
       let over = false;
       // A play counts from the player's first move, or the start of a real-time run.
       const start = () => {

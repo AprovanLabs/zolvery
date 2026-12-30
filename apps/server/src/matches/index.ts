@@ -10,6 +10,7 @@ import {
   type Progress,
   type SendMove,
   type StartMatch,
+  type Unfinished,
 } from 'zolvery/platform';
 import { isDaily, isDay, platformDay, resolveSettings, type Settings } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
@@ -167,6 +168,20 @@ export default defineFeature({
         ...(out.reason ? { reason: out.reason } : {}),
         match: await view(out.record, game, player),
       };
+    });
+
+    app.route('GET /api/games/:slug/unfinished', async ({ actor, params }) => {
+      const game = await gameFor(app, actor, params.slug);
+      const r = actor.id ? matches.current(game.slug, actor.id, false) : null;
+      // Only matches `start` would resume, and only once someone has moved.
+      if (!r?.ranked || !r.match?.seq || r.mode === 'replay' || (await gone(r, game))) return null;
+      const found: Unfinished = {
+        seats: r.seats.length,
+        bot: r.seats.find((s) => s.bot)?.bot ?? null,
+        settings: r.match.settings,
+        at: r.touchedAt,
+      };
+      return found;
     });
 
     app.route('GET /api/games/:slug/today', async ({ actor, params }) =>

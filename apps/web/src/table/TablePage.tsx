@@ -609,7 +609,7 @@ function Room({
     game,
     host,
     mode: ONLINE,
-    modes: [{ id: ONLINE, label: 'Online', ranks: 'online' }],
+    modes: [{ id: ONLINE, label: 'Multiplayer', ranks: 'online' }],
     setMode: (id) => navigate(playPath(game.slug, id)),
   };
   const playing = table.status === 'playing' && !!match && match.observation.me !== null;

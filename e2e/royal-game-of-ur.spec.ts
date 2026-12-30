@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { seatTwo } from './people';
+import { reconfigure, seatTwo } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -39,7 +39,7 @@ test('moves pieces in the Royal Game of Ur @phone', async ({ page }) => {
 
 test('plays the Royal Game of Ur by keyboard between two people', async ({ page }) => {
   const { game, errors, status } = await open(page);
-  await page.getByLabel('Opponent').selectOption('person');
+  await reconfigure(page, 'Opponent', 'person');
   await expect(status).toContainText(/Player [12]'s turn/);
   const who = (await status.textContent())!.match(/Player [12]'s turn/)![0].slice(0, 8);
   const start = game.getByRole('button', { name: `${who}'s pieces waiting: 7, enter one` });
@@ -58,7 +58,7 @@ test('plays the Royal Game of Ur by keyboard between two people', async ({ page 
 test('finishes a game of the Royal Game of Ur', async ({ page }) => {
   test.setTimeout(120_000);
   const { game, errors, status } = await open(page);
-  await page.getByLabel('Opponent').selectOption('person');
+  await reconfigure(page, 'Opponent', 'person');
   await expect(status).toContainText(/Player [12]'s turn/);
   const frame = page.frames()[1];
   const again = page.getByRole('button', { name: 'Play again' });

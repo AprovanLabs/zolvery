@@ -1,0 +1,87 @@
+// Today's game on the setup screen.
+import { useEffect } from 'react';
+import { signInPath, type Today } from 'zolvery/platform';
+import { counts, type Manifest } from 'zolvery/runtime';
+import { api, useLoad, useSession } from '../app/api';
+import { plural } from '../app/format';
+import type { EntryProps } from '../app/sources';
+import { Button, ButtonLink, Section } from '../app/ui';
+import { DayLeft } from '../play/layout';
+import { playPath } from '../play/model';
+import { dailyOutcome } from './format';
+
+function describe(m: Manifest) {
+  const n = m.daily?.attempts ?? 1;
+  const boards = m.boards.filter((b) => counts(b, 'daily'));
+  const tries = n === 1 ? 'One attempt.' : `${plural(n, 'attempt')}.`;
+  if (boards.length && boards.every((b) => b.kind === 'votes'))
+    return 'Make your entry, then vote on what others made.';
+  return `The same game for everyone today. ${tries}`;
+}
+
+export function TodayCard({ game, offered, primary, lead, open }: EntryProps) {
+  const { actor, signIn, day } = useSession();
+  const { manifest, slug } = game;
+  const loaded = useLoad(`${slug}:${actor.id}:${day}`, () =>
+    api<Today>(`/games/${encodeURIComponent(slug)}/today`),
+  );
+  const today = loaded.status === 'ready' ? loaded.data : null;
+  const match = today?.match ?? null;
+  const left = today ? Math.max(0, today.attempts - today.used) : 0;
+  const going = match?.status === 'open';
+  const over = !!match && !going;
+  const spent = over && !left;
+  const missing = !!today && !today.available && !match;
+  const can = offered && !spent && !missing;
+  useEffect(() => lead(can), [can]);
+
+  // Whoever isn't hidden and may not play needs an account.
+  if (!offered && (actor.hidden || !signIn)) return null;
+  const kind = primary ? 'primary' : 'secondary';
+  return (
+    <Section
+      title="Today's game"
+      aside={
+        <>
+          <DayLeft /> left
+        </>
+      }
+    >
+      <div className="card today">
+        {missing ? (
+          <p className="muted">Nothing to play today. Come back tomorrow for a new one.</p>
+        ) : !offered ? (
+          <>
+            <p className="muted">{describe(manifest)}</p>
+            <ButtonLink kind={kind} to={signInPath(playPath(slug, 'daily'))}>
+              {manifest.boards.length ? 'Sign in to compete' : 'Sign in to play'}
+            </ButtonLink>
+          </>
+        ) : (
+          <>
+            {over ? (
+              <div className="today-done">
+                <b>
+                  {match.status === 'closed' ? 'Ended early' : dailyOutcome(match.result, manifest)}
+                </b>
+                <span className="muted">
+                  {left ? `${plural(left, 'attempt')} left` : 'Done for today'}
+                </span>
+              </div>
+            ) : (
+              <p className="muted">{going ? 'You have a game in progress.' : describe(manifest)}</p>
+            )}
+            {over && left > 0 && (
+              <Button kind={kind} onClick={() => open(true)}>
+                Try again
+              </Button>
+            )}
+            <Button kind={over ? 'secondary' : kind} onClick={() => open()}>
+              {going ? "Continue today's game" : over ? 'See your result' : "Play today's game"}
+            </Button>
+          </>
+        )}
+      </div>
+    </Section>
+  );
+}

@@ -787,6 +787,105 @@ a.row:active {
   font-size: 16px;
   cursor: pointer;
 }
+/* A roomy form of choices, as before a game. */
+.options {
+  display: grid;
+}
+.options:empty {
+  display: none;
+}
+.options > .kv {
+  min-height: 52px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 500;
+}
+.options > .kv:last-child {
+  border-bottom: 0;
+}
+.options .pick {
+  margin-right: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.choice-row {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.choice-row > span:first-child {
+  max-width: 100%;
+}
+.choice-row > .tabs {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.choice-row .tabs button {
+  flex: 1 1 auto;
+  min-width: 36px;
+  height: 32px;
+}
+.kv > .switch-text {
+  flex: 1;
+  max-width: none;
+}
+.switch-text small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cards button {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--paper);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--speed);
+}
+.cards button:hover {
+  background: #f7f7f8;
+}
+.cards button[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  background: var(--paper);
+}
+.cards .icon {
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.cards [aria-pressed="true"] .icon {
+  color: var(--ink);
+}
+.cards b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.cards small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.options-more {
+  justify-self: start;
+  margin: 6px 0 0 -12px;
+}
+
 .pick-number {
   width: 76px;
   height: 32px;

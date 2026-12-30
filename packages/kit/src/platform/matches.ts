@@ -36,6 +36,18 @@ export interface StartMatch {
 }
 
 /**
+ * `GET /api/games/:slug/unfinished`. How the player's open ranked match
+ * outside the daily one was set up. Null when there is none.
+ */
+export interface Unfinished {
+  seats: number;
+  bot: Strength | null;
+  settings: Settings;
+  /** When the last move was made. */
+  at: number;
+}
+
+/**
  * `POST /api/matches/:id/moves`. `seq` is the observation the move answers.
  * Moves other seats made meanwhile don't void it while this seat may still act.
  */

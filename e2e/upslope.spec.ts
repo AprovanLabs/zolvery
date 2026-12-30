@@ -1,5 +1,5 @@
 import { expect, type FrameLocator, type Page, test } from '@playwright/test';
-import { signIn, unique } from './people';
+import { reconfigure, signIn, unique } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -33,7 +33,7 @@ test('climbs against the bot in Upslope @phone', async ({ page }) => {
 
 test('finishes Upslope by keyboard between two people', async ({ page }) => {
   const { game, errors, status } = await open(page);
-  await page.getByLabel('Opponent').selectOption('person');
+  await reconfigure(page, 'Opponent', 'person');
   await expect(status).toHaveText("Player 1's turn. Take any top tile.");
 
   await stack(game, 0).focus();

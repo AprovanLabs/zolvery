@@ -5,7 +5,18 @@ import { normalizeManifest, type Observation, RUNTIME_VERSION } from 'zolvery/ru
 import { timeLeft } from '../app/format';
 import { arrange, search } from '../home/shelves';
 import { Markdown } from './markdown';
-import { choicesFor, embedCode, localBlock, rankedNote, setupFor, verdict } from './model';
+import {
+  choicesFor,
+  choicesOf,
+  embedCode,
+  localAbout,
+  localBlock,
+  playPath,
+  rankedNote,
+  setupFor,
+  summarize,
+  verdict,
+} from './model';
 
 const manifest = (o: object = {}) =>
   normalizeManifest({
@@ -42,6 +53,34 @@ describe('setup', () => {
       { name: 'Bot 2', bot: 'hard' },
     ]);
     expect(setupFor({ count: 1, opponent: 'person', settings: {} }).seats[0].name).toBe('You');
+  });
+
+  it('reads choices back from a table and describes them', () => {
+    const m = manifest({
+      settings: {
+        length: {
+          type: 'choice',
+          label: 'Length',
+          options: [
+            { value: 'a', label: 'Short' },
+            { value: 'b', label: 'Long' },
+          ],
+          default: 'a',
+        },
+      },
+    });
+    for (const opponent of ['hard', 'person'] as const) {
+      const c = { count: 3, opponent, settings: { length: 'b' } };
+      expect(choicesOf(m, setupFor(c))).toEqual(c);
+    }
+    expect(summarize(m, { count: 3, opponent: 'hard', settings: { length: 'b' } })).toBe(
+      '3 players · Hard computer · Long',
+    );
+    expect(localAbout(m)).toBe('Computer or pass and play');
+    expect(localAbout(manifest({ shared: false }))).toBe('Against the computer');
+    expect(localAbout(manifest({ seats: { min: 1, max: 1 } }))).toBe('On your own');
+    expect(playPath('a', 'daily')).toBe('/play/a?mode=daily');
+    expect(playPath('a', 'x', { day: '2026-01-02' })).toBe('/play/a?mode=x&day=2026-01-02');
   });
 
   it('explains games one device cannot run', () => {

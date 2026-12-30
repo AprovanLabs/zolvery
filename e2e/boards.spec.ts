@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { platformDay } from 'zolvery/runtime';
 import { CATEGORIES } from '../games/yatzy/sheet';
 import { boardsServer } from './boards-server';
-import { agree } from './people';
+import { agree, startGame, toSetup } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -20,8 +20,7 @@ const details = async (page: Page) => {
   await expect(page.locator('#game-panel')).toBeInViewport({ ratio: 0.5 });
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
 };
-const mode = (page: Page, name: string) =>
-  page.getByRole('group', { name: 'Mode' }).getByRole('button', { name }).click();
+const today = (page: Page) => page.getByRole('button', { name: "Play today's game" }).click();
 async function bank(page: Page, rounds = 3) {
   const game = page.frameLocator('iframe');
   for (let i = 0; i < rounds; i++) {
@@ -36,6 +35,7 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
   for (let i = 0; i < 9; i++) await s.score(slug, 'today', `p${i}`, 200 - i);
   await signIn(page, 'ann');
   await page.goto(`${s.url}/play/${slug}`);
+  await today(page);
 
   await bank(page, 1);
   await page.reload();
@@ -66,10 +66,13 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(page.frameLocator('iframe').getByText('Round 1 of 3')).toBeVisible();
 
-  await mode(page, 'Daily');
+  await toSetup(page);
+  await expect(page.getByText('Done for today')).toBeVisible();
+  await page.getByRole('button', { name: 'See your result' }).click();
   await expect(page.getByText(/^Banked/)).toBeVisible();
 
   s.add('dice', 'Other Dice');
+  await toSetup(page);
   await page.getByRole('link', { name: 'Games', exact: true }).click();
   await expect(page.getByText('#10 today')).toHaveCount(1);
   await page.getByRole('button', { name: 'Search' }).click();
@@ -106,7 +109,6 @@ test('shows guests the board and pages through earlier days @phone', async ({ pa
   await details(page);
   await expect(invite).toHaveCount(1);
   await expect(page.getByText('mira')).toBeVisible();
-  await expect(page.getByLabel('Mode')).toHaveCount(0);
   await page.getByRole('link', { name: 'Full leaderboard' }).click();
   await expect(page.getByText('1 player')).toBeVisible();
   await page.getByRole('button', { name: 'Earlier' }).click();
@@ -129,7 +131,9 @@ test('signs in from the game page and switches modes @phone', async ({ page }) =
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText('One attempt a day')).toBeVisible();
 
-  await mode(page, 'Practice');
+  await toSetup(page);
+  await page.getByRole('switch', { name: 'Ranked' }).uncheck();
+  await startGame(page);
   await details(page);
   await page.getByRole('button', { name: "Play today's game" }).click();
   await expect(page.getByText('One attempt a day')).toBeVisible();
@@ -215,6 +219,7 @@ test('ranks Lettered with its time tiebreak and practices apart @phone', async (
 
   await signIn(page, 'mod');
   await page.reload();
+  await today(page);
   await expect(page.getByText('One attempt a day')).toBeVisible();
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
   const game = page.frameLocator('iframe');
@@ -251,6 +256,7 @@ test('plays ranked Yatzy in both modes @phone', async ({ page }) => {
   );
   await signIn(page, 'mod');
   await page.goto(`${s.url}/play/${slug}`);
+  await page.getByRole('button', { name: "Continue today's game" }).click();
   const game = page.frameLocator('iframe');
   await game.getByRole('button', { name: /Roll/ }).click();
   await game.getByRole('button', { name: /^Chance/ }).click();
@@ -260,12 +266,8 @@ test('plays ranked Yatzy in both modes @phone', async ({ page }) => {
   await expect(page.getByRole('list', { name: "Today's dice" })).toContainText('You');
   await expect(page.getByRole('link', { name: 'Daily content' })).toHaveCount(0);
 
-  const left = async () => (await page.getByRole('group', { name: 'Mode' }).boundingBox())!.x;
-  const before = await left();
   await page.getByRole('button', { name: 'Play another ranked game' }).click();
   await expect(game.locator('.z-seat')).toHaveCount(2);
-  // Losing the day's status doesn't move the tabs sideways.
-  expect(Math.abs((await left()) - before)).toBeLessThan(1);
   await game.getByRole('button', { name: /Roll/ }).click();
   await game.getByRole('button', { name: /^Chance/ }).click();
   await game.getByRole('button', { name: /^Score/ }).click();

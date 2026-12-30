@@ -16,6 +16,9 @@ import {
 import type { TableSetup } from '../app/features';
 import { names } from '../app/format';
 
+/** The `mode` slots see on the setup screen. */
+export const SETUP = 'setup';
+
 export type Opponent = Strength | 'person';
 
 export const OPPONENTS: readonly { value: Opponent; label: string }[] = [
@@ -23,6 +26,12 @@ export const OPPONENTS: readonly { value: Opponent; label: string }[] = [
   { value: 'medium', label: 'Medium bot' },
   { value: 'hard', label: 'Hard bot' },
   { value: 'person', label: 'Same device' },
+];
+
+export const LEVELS: readonly { value: Strength; label: string }[] = [
+  { value: 'easy', label: 'Easy' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'hard', label: 'Hard' },
 ];
 
 export interface Choices {
@@ -94,6 +103,38 @@ export function setupFor({ count, opponent, settings }: Choices): TableSetup {
   return { seats, settings };
 }
 
+/** The choices behind a table, such as one left unfinished. */
+export function choicesOf(m: Manifest, { seats, settings }: TableSetup): Choices {
+  const bot = seats.find((s) => s.bot)?.bot;
+  const opponent = bot ?? (seats.length > 1 ? 'person' : undefined);
+  return choicesFor(m, { count: seats.length, opponent, settings });
+}
+
+/** A few words on a table, such as "3 players · Hard · One hand". */
+export function summarize(m: Manifest, { count, opponent, settings }: Choices): string {
+  const parts: string[] = [];
+  if (countsFor(m).length > 1) parts.push(count === 1 ? 'Solo' : `${count} players`);
+  if (count > 1)
+    parts.push(
+      opponent === 'person'
+        ? 'Pass and play'
+        : `${LEVELS.find((l) => l.value === opponent)?.label} computer`,
+    );
+  for (const [id, def] of Object.entries(m.settings))
+    if (def.type === 'choice') {
+      const o = def.options.find((x) => x.value === settings[id]);
+      if (o) parts.push(o.label);
+    }
+  return parts.join(' · ');
+}
+
+/** What playing on this device offers in a game. */
+export function localAbout(m: Manifest): string {
+  if (m.seats.max === 1 || !opponentsFor(m).length) return 'On your own';
+  if (!m.hasBot) return 'Pass and play on one device';
+  return m.shared ? 'Computer or pass and play' : 'Against the computer';
+}
+
 export function verdict({ result, seats }: Observation): string {
   if (!result) return '';
   if (result.label) return result.label;
@@ -118,8 +159,8 @@ export function players({ seats: { min, max } }: Pick<Manifest, 'seats'>): strin
 }
 
 /** The game page, optionally opened in one mode. */
-export const playPath = (slug: string, mode?: string) =>
-  `/play/${encodeURIComponent(slug)}${mode ? `?mode=${encodeURIComponent(mode)}` : ''}`;
+export const playPath = (slug: string, mode?: string, more?: Record<string, string>) =>
+  `/play/${encodeURIComponent(slug)}${mode ? `?${new URLSearchParams({ mode, ...more })}` : ''}`;
 /** The page with a game's full leaderboards. */
 export function boardsPage(slug: string, board?: string, vote = false) {
   const q = new URLSearchParams();

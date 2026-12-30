@@ -500,3 +500,18 @@ a.board-name:hover {
 .board-card-top:not(:has(> :not(.board-card-tools), .board-card-tools > *)) {
   display: none;
 }
+
+.today {
+  gap: 12px;
+}
+.today-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.today-done b {
+  font-size: 15px;
+  font-weight: 600;
+}

@@ -1,16 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
+import { reconfigure } from './people';
 
-async function open(page: Page, isMobile: boolean, seats: string) {
+async function open(page: Page, seats: string) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await page.goto('/play/blackjack?mode=local');
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
   const game = page.frameLocator('iframe');
-  const panel = page.getByRole('button', { name: /^(Details|Scores)$/ });
-  if (isMobile) await panel.click();
-  await page.getByLabel('Seats').selectOption(seats);
-  if (isMobile && (await panel.getAttribute('aria-expanded')) === 'true') await panel.click();
+  await reconfigure(page, 'Players', seats);
   await expect(game.locator('.b-others li')).toHaveCount(Number(seats) - 1);
   const overflow = () => game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(await overflow()).toBeLessThanOrEqual(0);
@@ -18,7 +16,7 @@ async function open(page: Page, isMobile: boolean, seats: string) {
 }
 
 test('plays a solo match of Blackjack to the end @phone', async ({ page, isMobile }) => {
-  const { game, errors } = await open(page, isMobile, '1');
+  const { game, errors } = await open(page, '1');
   const status = game.getByRole('status');
   const stake = game.getByLabel('Points to stake');
   await expect(status).toHaveText('Stake some points to deal.');
@@ -56,8 +54,8 @@ test('plays a solo match of Blackjack to the end @phone', async ({ page, isMobil
   expect(errors).toEqual([]);
 });
 
-test('shares the Blackjack table with bots @phone', async ({ page, isMobile }) => {
-  const { game, errors, overflow } = await open(page, isMobile, '4');
+test('shares the Blackjack table with bots @phone', async ({ page }) => {
+  const { game, errors, overflow } = await open(page, '4');
   await game.getByRole('button', { name: 'Sit out' }).click();
   await expect(game.getByRole('status')).toHaveText('You sat that hand out.', {
     timeout: 20_000,

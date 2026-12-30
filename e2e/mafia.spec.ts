@@ -1,7 +1,7 @@
 import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import { canPick, type View } from '../games/mafia/rules';
 import { boardsServer } from './boards-server';
-import { openPanel, signIn, unique } from './people';
+import { reconfigure, signIn, unique } from './people';
 
 test('plays a day of Mafia with bots @phone', async ({ page }) => {
   const errors: string[] = [];
@@ -12,8 +12,7 @@ test('plays a day of Mafia with bots @phone', async ({ page }) => {
   const hint = game.getByRole('status');
   const picks = game.getByRole('list', { name: 'Players' }).getByRole('button');
 
-  await openPanel(page);
-  await page.getByLabel('First night').selectOption('quiet');
+  await reconfigure(page, 'First night', 'quiet');
   await expect(game.getByRole('heading', { name: 'Night 1' })).toBeVisible();
   await expect(game.getByRole('listitem')).toHaveCount(5);
   await expect(game.locator('.m-seat[data-role]')).toHaveCount(1);

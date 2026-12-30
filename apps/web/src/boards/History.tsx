@@ -6,19 +6,9 @@ import type { Slots } from '../app/features';
 import { plural } from '../app/format';
 import { Button, GameIcon, Load, Problem, Row, Rows, Section } from '../app/ui';
 import { playPath } from '../play/model';
-import { shortDay } from './format';
+import { outcome, shortDay } from './format';
 
 const PAGE = 10;
-
-function outcome(m: PlayedMatch, game?: GameSummary) {
-  if (m.result?.label) return m.result.label;
-  if (m.forfeited) return 'Forfeited';
-  if (m.won) return m.result?.forfeit === undefined ? 'Won' : 'Won by forfeit';
-  if (!m.result) return 'Finished';
-  if (m.result.winners.length === 1) return 'Lost';
-  // Without a winner, only a game that always seats rivals is surely a draw.
-  return (game?.manifest.seats.min ?? 0) > 1 ? 'Draw' : 'Finished';
-}
 
 function List({ id, first }: { id: string; first: PlayerHistory }) {
   const loaded = useApi<GameSummary[]>('/games');
@@ -49,7 +39,7 @@ function List({ id, first }: { id: string; first: PlayerHistory }) {
             icon={<GameIcon src={games.get(m.game)?.icon ?? null} name={m.title} />}
             title={m.title}
             detail={`${shortDay(m.day)}${m.daily ? ' · Daily' : ''}`}
-            status={outcome(m, games.get(m.game))}
+            status={outcome(m.result, m, games.get(m.game)?.manifest)}
           />
         ))}
       </Rows>

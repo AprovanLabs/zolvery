@@ -55,7 +55,8 @@ test('plays a casual game directly between browsers @phone', async ({ page, brow
   const fromBo = sent(bo.page);
 
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
-  await expect(ada.page.getByText(/Doesn't count on the leaderboard/)).toBeVisible();
+  await expect(ada.page.getByRole('switch', { name: 'Ranked' })).not.toBeChecked();
+  await expect(ada.page.getByText(/Just for fun/)).toBeVisible();
   expect(await fits(ada.page)).toBe(true);
   await button(ada.page, 'Open a table').click();
   const link = await ada.page.getByLabel('Invite link').inputValue();

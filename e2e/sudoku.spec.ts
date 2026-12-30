@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { unique as solve } from '../games/sudoku/sudoku';
-import { openPanel, signIn, unique } from './people';
+import { reconfigure, signIn, unique } from './people';
 
 async function open(page: Page, mode = 'local') {
   await page.goto(`/play/sudoku?mode=${mode}`);
@@ -71,8 +71,7 @@ test('solves a Sudoku @phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(status).toContainText('Medium.');
 
-  await openPanel(page);
-  await page.getByLabel('Difficulty').selectOption('easy');
+  await reconfigure(page, 'Difficulty', 'easy');
   await expect(status).toContainText('Easy.');
   expect(errors).toEqual([]);
 });

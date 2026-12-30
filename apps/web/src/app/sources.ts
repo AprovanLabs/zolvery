@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { Actor, GameDetail } from 'zolvery/platform';
 import type { MatchHost, MatchKind, MatchSeat, Settings } from 'zolvery/runtime';
 import type { GameSlot, TableSetup } from './features';
@@ -9,6 +9,8 @@ export interface OpenRequest {
   settings: Settings;
   /** True when the player asked for a new match. Otherwise resume one if possible. */
   fresh: boolean;
+  /** The query of the address that opened the match. */
+  query: URLSearchParams;
   onError: (error: Error) => void;
 }
 
@@ -32,23 +34,61 @@ export class Unavailable extends Error {
   }
 }
 
-/**
- * Another place to run matches on the game page, such as the server.
- * The first source offered is the default; local play stays available as practice.
- */
-export interface HostSource {
+interface Source {
   id: string;
   label: string;
   /** The kind of ranked match this mode leads to. */
   ranks?: MatchKind;
   offers(game: GameDetail, actor: Actor): boolean;
-  open(game: GameDetail, request: OpenRequest): Promise<Opened>;
+  /** Whether the game has this mode for anyone, so the setup screen can mention it to guests. */
+  exists?(game: GameDetail): boolean;
+}
+
+/** What a source's own card on the setup screen receives. */
+export interface EntryProps {
+  game: GameDetail;
+  /** Whether this player may open the mode now. */
+  offered: boolean;
+  /** Whether the card should hold the screen's one primary action. */
+  primary: boolean;
+  /** Tells the screen whether the card has a match to start. */
+  lead(on: boolean): void;
+  /** Opens the mode. `fresh` starts a new match. */
+  open(fresh?: boolean): void;
+}
+
+/** A match the player left unfinished. */
+export interface Unfinished {
+  setup: TableSetup;
+  /** When the last move was made. */
+  at: number;
 }
 
 /**
- * A mode that shows its own content in place of a match, such as opening an
- * online table. Lobbies come after local play.
+ * Another place to run matches on the game page, such as the server.
+ * On the setup screen, sources without a card share one form with local play,
+ * and a switch chooses whether the match counts. The first one offered is the default.
  */
-export interface LobbySource extends Omit<HostSource, 'open'> {
-  lobby: ComponentType<GameSlot & { setup: TableSetup }>;
+export interface HostSource extends Source {
+  /** Draws the mode as a card above the form. Its matches fix their own seats and settings. */
+  card?: ComponentType<EntryProps>;
+  /** True for a mode opened only by links, such as those in the `setup.more` slot. */
+  linked?: boolean;
+  unfinished?(game: GameDetail): Promise<Unfinished | null>;
+  open(game: GameDetail, request: OpenRequest): Promise<Opened>;
+}
+
+export interface LobbyProps extends GameSlot {
+  setup: TableSetup;
+  /** Rows for the settings the game declares. */
+  settings: ReactNode;
+  /** Whether the lobby should hold the screen's one primary action. */
+  primary: boolean;
+}
+
+/** A way to play with other people, offered beside local play on the setup screen. */
+export interface LobbySource extends Source {
+  /** A few words under the label. */
+  about: string;
+  lobby: ComponentType<LobbyProps>;
 }

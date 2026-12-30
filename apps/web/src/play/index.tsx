@@ -1,69 +1,51 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { can, type GameDetail, GUEST, type Session, signInPath } from 'zolvery/platform';
-import { createLocalHost, type MatchHost, newSeed, type Rules } from 'zolvery/runtime';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type GameDetail, GUEST, type Session, signInPath } from 'zolvery/platform';
+import type { MatchHost } from 'zolvery/runtime';
 import { keepRecent, recheck, storedGame } from '../../pwa/client';
 import { ONLINE_ONLY } from '../../pwa/shared';
 import { ApiFailure, apiOrStored, unreachable, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Mode } from '../app/features';
 import { FRAME_LOST } from '../app/frames';
-import { fetchRules } from '../app/local';
 import { filled, Slot, sources, watchers } from '../app/registry';
-import type { Params } from '../app/router';
-import { type HostSource, type LobbySource, type Opened, Unavailable } from '../app/sources';
+import { navigate, type Params, useSearch } from '../app/router';
+import { type HostSource, type Opened, Unavailable } from '../app/sources';
+import { BarButton, Button, ButtonLink, Load, Notice, Page, Strip, TextButton } from '../app/ui';
 import {
-  BarButton,
-  Button,
-  ButtonLink,
-  Load,
-  Notice,
-  Page,
-  Section,
-  Strip,
-  Tabs,
-  TextButton,
-} from '../app/ui';
+  Entry,
+  entered,
+  hasEntry,
+  isLobby,
+  type Source,
+  setupKey,
+  usable,
+  wantsFresh,
+} from './entry';
 import { About, BACK, GameLayout } from './layout';
-import { played, recall, remember } from './memory';
-import { type Choices, choicesFor, localBlock, playPath, setupFor } from './model';
-import { hasChoices, SetupForm } from './setup';
+import { drop, LOCAL, localSource } from './local';
+import { played, recall } from './memory';
+import { type Choices, choicesFor, localBlock, playPath, SETUP, setupFor } from './model';
+import { hasChoices } from './setup';
 import { Stage } from './stage';
 
 const BROKEN = 'Something went wrong in this game. Starting over usually helps.';
-const LOCAL = 'local';
 
 /** Plain words for a failure. Only messages written for players pass through. */
 const explain = (e: unknown) => (e instanceof ApiFailure ? e.message : BROKEN);
 
-function localSource(day: () => string): HostSource {
-  let rules: Promise<Rules> | undefined;
-  return {
-    id: LOCAL,
-    label: 'Practice',
-    offers: (game) => !localBlock(game),
-    async open(game, { seats, settings, onError }) {
-      rules ??= fetchRules(game.rules).catch(() => {
-        rules = undefined;
-        throw new ApiFailure(0, "This game couldn't be downloaded. Check your connection.");
-      });
-      // Practice gets a new puzzle every time.
-      const config = { seed: newSeed(), day: day(), settings, seats, daily: false };
-      return { host: await createLocalHost(await rules, game.manifest, config, { onError }) };
-    },
-  };
-}
-
-type Source = HostSource | LobbySource;
-const isLobby = (s: Source): s is LobbySource => 'lobby' in s;
-
 /**
  * `offline` keeps the table to local practice. `onLost` may take over when an
- * online match can't open for lack of a connection.
+ * online match can't open for lack of a connection. `embed` always opens a
+ * match and keeps nothing.
  */
 function useTable(
   game: GameDetail,
   offered: Source[],
-  offline = false,
-  onLost?: () => Promise<boolean>,
+  {
+    offline = false,
+    direct = false,
+    embed = false,
+    onLost,
+  }: { offline?: boolean; direct?: boolean; embed?: boolean; onLost?: () => Promise<boolean> } = {},
 ) {
   const session = useSession();
   const { day } = session;
@@ -71,33 +53,32 @@ function useTable(
   const actor = offline ? GUEST : session.actor;
   const lost = useRef(onLost);
   lost.current = onLost;
-  const { manifest } = game;
-  const key = `setup.${game.slug}`;
+  const { manifest, slug } = game;
   const today = useRef(day);
   today.current = day;
-  const [local] = useState(() => localSource(() => today.current));
-  const usable = can(actor, 'game.play', game)
-    ? [...offered.filter((s) => !isLobby(s)), local, ...offered.filter(isLobby)].filter((s) =>
-        s.offers(game, actor),
-      )
-    : [];
-  const [wanted, setWanted] = useState(() => new URLSearchParams(location.search).get('mode'));
-  const source = usable.find((s) => s.id === wanted) ?? usable[0];
+  const [local] = useState(() => localSource(() => today.current, !embed));
+  const open = usable(game, actor, offered, local);
+  const hosts = open.filter((s): s is HostSource => !isLobby(s));
+  const search = useSearch();
+  const wanted = embed ? null : new URLSearchParams(search).get('mode');
+  const asked = open.find((s) => s.id === wanted);
+  const entry = !embed && hasEntry(game, offered, open);
+  const usual = hosts.find((s) => !s.linked);
+  const source: HostSource | undefined =
+    asked && !isLobby(asked) ? asked : entry && !direct ? undefined : usual;
+  const choosing = entry && !source;
   const online = !!source && source !== local;
-  const Lobby = source && isLobby(source) ? source.lobby : null;
 
-  const [saved, setSaved] = useState(() => recall<Choices>(key));
-  const choices = useMemo(() => choicesFor(manifest, saved, online), [manifest, saved, online]);
-  const setup = useMemo(() => setupFor(choices), [choices]);
-  const [turn, setTurn] = useState({ n: 0, fresh: false });
+  // Choices are read when a match opens, so editing them never restarts one.
+  const [turn, setTurn] = useState(0);
+  const next = useRef<boolean | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [closed, setClosed] = useState<Unavailable | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const watching = useRef<(from: 'rules' | 'view', error: Error) => void>(() => {});
-  // Kept while the next match loads, so controls don't flicker.
-  const [fixed, setFixed] = useState<{ id: string; daily: boolean } | null>(null);
 
   useEffect(() => {
+    const fresh = next.current ?? (!embed && wantsFresh());
     let made: MatchHost | undefined;
     let live = true;
     const seen = source && !offline ? watchers.flatMap((w) => w(game, source.id) ?? []) : [];
@@ -114,20 +95,30 @@ function useTable(
     setFailed(null);
     setClosed(null);
     setOpened(null);
-    if (source && isLobby(source)) return;
-    source?.open(game, { ...setup, fresh: turn.fresh, onError: fail }).then(
+    if (!source) {
+      next.current = null;
+      entered();
+      return;
+    }
+    const setup = setupFor(choicesFor(manifest, recall<Choices>(setupKey(slug)), online));
+    const query = new URLSearchParams(search);
+    // Kept until the answer arrives, so a repeated effect asks the same.
+    next.current = fresh;
+    entered();
+    source.open(game, { ...setup, fresh, query, onError: fail }).then(
       (o) => {
         if (!live) return o.host.close();
+        next.current = null;
         made = o.host;
         for (const w of seen) {
           const off = w.open?.(o.host);
           if (off) offs.push(off);
         }
         setOpened(o);
-        setFixed({ id: source.id, daily: o.host.get().daily === true });
       },
       async (e) => {
         if (!live) return;
+        next.current = null;
         if (e instanceof Unavailable) return setClosed(e);
         if (source !== local && lost.current && unreachable(e) && (await lost.current())) return;
         fail(e);
@@ -138,44 +129,46 @@ function useTable(
       for (const off of offs) off();
       made?.close();
     };
-  }, [game, source, setup, turn, actor.id]);
+  }, [game, source, search, turn, actor.id]);
 
-  const modes: Mode[] = usable.map(({ id, label, ranks }) => ({ id, label, ranks }));
-  const restart = () => setTurn((t) => ({ n: t.n + 1, fresh: true }));
+  const modes: Mode[] = open
+    .filter((s) => isLobby(s) || !s.linked)
+    .map(({ id, label, ranks }) => ({ id, label, ranks }));
+  const again = (isNew: boolean) => {
+    next.current = isNew;
+    setTurn((n) => n + 1);
+  };
+  const restart = () => again(true);
   const slot: GameSlot = {
     game,
     host: opened?.host ?? null,
-    mode: source?.id ?? LOCAL,
+    mode: source?.id ?? (choosing ? SETUP : LOCAL),
     modes,
     setMode(id) {
       if (id === source?.id) return;
-      setWanted(id);
-      setTurn((t) => ({ n: t.n + 1, fresh: false }));
-      history.replaceState(history.state, '', playPath(game.slug, id));
+      next.current = null;
+      navigate(playPath(slug, id), true);
     },
   };
-  // A daily match from the server has fixed seats and settings.
-  const daily = online && fixed?.id === source.id && fixed.daily;
   return {
     slot,
-    choices,
-    setup,
+    open,
+    entry,
+    choosing,
+    lobby: asked && isLobby(asked) ? asked.id : undefined,
     online,
     frame: opened?.frame ?? game.frame,
     failed,
     closed,
-    none: !source,
-    Lobby,
-    editable: !!source && !Lobby && !closed && !daily && hasChoices(manifest, online),
+    none: !open.length,
+    editable: entry && !!source && !source.card && !source.linked && hasChoices(manifest, online),
     again: opened && opened.again !== false ? restart : undefined,
-    retry: () => setTurn((t) => ({ n: t.n + 1, fresh: false })),
-    choose(next: Choices) {
-      remember(key, next);
-      setSaved(next);
-      setTurn((t) => ({ n: t.n + 1, fresh: true }));
-    },
+    retry: () => again(false),
+    // Starting over after a failure leaves the broken match behind.
+    recover: () => again(source === local),
     fail: (reason: string) => {
       if (reason === FRAME_LOST) return setFailed(reason);
+      if (source === local && !embed) drop(slug);
       watching.current('view', new Error(reason));
       setFailed(BROKEN);
     },
@@ -244,13 +237,21 @@ function Table({
     return true;
   };
 
-  const t = useTable(game, offline ? NONE : sources, offline, fallBack);
+  // A link to a match opens one, even when that mode is out of reach offline.
+  const search = useSearch();
+  const linked = offline && new URLSearchParams(search).has('mode');
+  const t = useTable(game, offline ? NONE : sources, {
+    offline,
+    direct: !!copy || linked,
+    onLost: fallBack,
+  });
   const { manifest } = game;
   const { slot } = t;
   const { host, mode, modes, setMode } = slot;
   const boards = manifest.boards.length > 0;
   const other = modes.find((m) => m.id !== mode);
   const spareMode = modes.find((m) => m.id === LOCAL);
+  const home = { to: playPath(game.slug), label: 'Back' };
   useEffect(() => {
     if (!host) return;
     played(game.slug);
@@ -264,7 +265,7 @@ function Table({
   const cutOff = !offline && !!away;
   const [spare, setSpare] = useState<GameDetail | null>(null);
   useEffect(() => {
-    if (!cutOff || t.none) return;
+    if (!cutOff || t.none || t.choosing) return;
     // Practice already under way carries on.
     if (!t.online) return setCopy(loaded);
     let live = true;
@@ -272,11 +273,13 @@ function Table({
     return () => {
       live = false;
     };
-  }, [cutOff, t.online, t.none]);
+  }, [cutOff, t.online, t.none, t.choosing]);
 
   return (
     <GameLayout
       game={game}
+      back={t.entry && !t.choosing && !copy ? home : BACK}
+      setup={t.choosing}
       scores={boards && !offline}
       primary={
         t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
@@ -284,26 +287,17 @@ function Table({
       panel={
         <>
           {boards && <Slot name="game.boards" props={slot} off={offline} />}
-          {t.editable && (
-            <Section title="This table">
-              <SetupForm
-                manifest={manifest}
-                value={t.choices}
-                onChange={t.choose}
-                online={t.online}
-              />
-            </Section>
-          )}
-          <About game={game} actions={<Slot name="game.actions" props={slot} off={offline} />}>
+          <About
+            game={game}
+            brief={t.choosing}
+            actions={<Slot name="game.actions" props={slot} off={offline} />}
+          >
             <Slot name="game.about" props={slot} off={offline} />
           </About>
         </>
       }
     >
-      <div className="play-top" data-modes={modes.length > 1 || undefined}>
-        {modes.length > 1 && (
-          <Tabs segmented label="Mode" tabs={modes} value={mode} onChange={setMode} />
-        )}
+      <div className="play-top">
         {offline && !t.none && (
           <div className="play-banner" role="status">
             {back ? (
@@ -330,7 +324,7 @@ function Table({
             </Strip>
           </div>
         )}
-        {!offline && !cutOff && filled('game.banner') && (
+        {!offline && !cutOff && !t.choosing && filled('game.banner') && (
           <div className="play-banner">
             <Slot name="game.banner" props={slot} />
           </div>
@@ -338,8 +332,15 @@ function Table({
       </div>
       {t.none ? (
         <Blocked game={game} offline={offline} />
-      ) : t.Lobby ? (
-        <t.Lobby {...slot} setup={t.setup} />
+      ) : t.choosing ? (
+        <Entry
+          key={t.lobby ?? ''}
+          slot={slot}
+          offered={offline ? NONE : sources}
+          open={t.open}
+          offline={offline}
+          lobby={t.lobby}
+        />
       ) : t.closed ? (
         <Notice
           title={t.closed.title}
@@ -353,6 +354,8 @@ function Table({
                   <Button onClick={() => setMode(spareMode.id)}>{spareMode.label}</Button>
                 )}
               </div>
+            ) : t.entry ? (
+              <Button onClick={() => navigate(home.to)}>Choose another game</Button>
             ) : (
               other && <Button onClick={() => setMode(other.id)}>{other.label}</Button>
             )
@@ -369,7 +372,15 @@ function Table({
           failed={t.failed}
           onFail={t.fail}
           onRestart={t.again}
-          onRetry={t.retry}
+          onRetry={t.recover}
+          action={
+            t.editable &&
+            !copy && (
+              <Button kind="quiet" onClick={() => navigate(home.to)}>
+                Change settings
+              </Button>
+            )
+          }
           extra={
             host && !offline && filled('game.result') ? (
               <Slot name="game.result" props={{ ...slot, host }} />
@@ -384,7 +395,7 @@ function Table({
 const NONE: HostSource[] = [];
 
 function Embedded({ game }: { game: GameDetail }) {
-  const t = useTable(game, NONE);
+  const t = useTable(game, NONE, { embed: true });
   const full = playPath(game.slug);
   if (t.none) {
     const why = blockedBy(game);

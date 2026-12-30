@@ -28,9 +28,9 @@ export interface Mode {
 /** The game page and the match on it. */
 export interface GameSlot {
   game: GameDetail;
-  /** Null while a match starts or when none could open. */
+  /** Null on the setup screen, while a match starts, or when none could open. */
   host: MatchHost | null;
-  /** The id of the current mode. */
+  /** The id of the current mode, or `setup` on the setup screen. */
   mode: string;
   /** Every mode offered to this player. */
   modes: Mode[];
@@ -59,9 +59,11 @@ export interface Slots {
   'home.footer': { games: GameSummary[] };
   /** A short status on a game's row or featured card on the home page, such as "#9 today". */
   'home.game': { game: GameSummary };
+  /** A `Section` at the top of a game's setup screen, for games waiting for the player. */
+  'setup.waiting': GameSlot;
   /** `BarButton`s for less common things to do with a game, such as Remix, under About. */
   'game.actions': GameSlot;
-  /** A `Strip` above the game, beside the mode tabs, such as the day's status. */
+  /** A `Strip` above the game, such as the day's status. */
   'game.banner': GameSlot;
   /** Leaderboards at the top of the side panel. */
   'game.boards': GameSlot;

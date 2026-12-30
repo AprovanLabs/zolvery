@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openPanel, signIn, unique } from './people';
+import { reconfigure, signIn, unique } from './people';
 
 const frame = (page: Page) => page.frameLocator('iframe');
 const sq = (page: Page, name: string) =>
@@ -45,8 +45,7 @@ test('plays Checkers against the bot @phone', async ({ page }) => {
 
 test('jumps in a shared game of Checkers @phone', async ({ page }) => {
   const errors = await open(page);
-  await openPanel(page);
-  await page.getByLabel('Opponent').selectOption('person');
+  await reconfigure(page, 'Opponent', 'person');
   await expect(status(page)).toHaveText('Player 1, move a piece.');
   for (const path of ['c3 d4', 'h6 g5', 'g3 f4', 'd6 e5']) await walk(page, path);
 

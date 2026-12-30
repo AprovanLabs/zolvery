@@ -122,7 +122,7 @@ spacing:
   xxl: 32px
 ```
 
-The app has a 64px top bar (56px on phones). The home list is one column up to 560px wide, with filters above it once there are more than ten games. On the game page the game sits centered in open space, with the result and "Play again" directly beneath it. A 310px side panel holds scores, setup, and rules; it can be closed, and below 900px it opens under the game. Below 900px, secondary actions such as Rules and Share move to the top of that panel. When a game has several modes, a switch sits above it. The switch stays in one place for a given window height, so loading or changing games never moves it.
+The app has a 64px top bar (56px on phones). The home list is one column up to 560px wide, with filters above it once there are more than ten games. Opening a game shows its setup screen: the game's name, then anything left unfinished, today's game, and the choices for a new game, in one column. A game with nothing to choose opens directly. On the game page the game sits centered in open space, with the result and "Play again" directly beneath it, and the back arrow returns to setup. A 310px side panel holds scores and rules; it can be closed, and below 900px it opens under the game. Below 900px, secondary actions such as Rules and Share move to the top of that panel.
 
 A game is one centered column, 560px at most, with 24px between groups. Seats come first, then the board, then a one-line hint and the actions. Every game must fit a 360px-wide phone without sideways scrolling.
 
@@ -264,7 +264,7 @@ components:
     }
 ```
 
-App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`, `SelectRow`, `SwitchRow`, `Rows`, `Row`, `RowLink`, `Strip`, `Button`, `ButtonLink`, `BarButton`, `TextButton`, `Tabs`, `CopyField`, `Dialog`, `Icon`, `Avatar`, `GameIcon`, `Notice`, `Problem`, and `Load`. Pages in the 560px column use `<Page narrow>`, which lines the top bar up with the content in `<main className="column">`. Features add to the home and game pages through the slots in `apps/web/src/app/features.ts`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
+App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`, `SelectRow`, `ChoiceRow`, `Cards`, `SwitchRow`, `Rows`, `Row`, `RowLink`, `Strip`, `Button`, `ButtonLink`, `BarButton`, `TextButton`, `Tabs`, `CopyField`, `Dialog`, `Icon`, `Avatar`, `GameIcon`, `Notice`, `Problem`, and `Load`. Pages in the 560px column use `<Page narrow>`, which lines the top bar up with the content in `<main className="column">`. Features add to the home and game pages through the slots in `apps/web/src/app/features.ts`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
 
 Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Dice`, `Card`, `Hand`, `Trick`, `Token`, `Choice`, `Field`, `Keypad`, `Status`, `Controls`, and `HintButton` from `zolvery`. `game-red` is only for hearts and diamonds. A dot on a board marks a legal move and a ring marks a capture. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
 

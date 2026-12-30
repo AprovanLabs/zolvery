@@ -9,7 +9,7 @@ import { useObservation } from '../app/GameFrame';
 import { Link } from '../app/router';
 import { BarButton, Button, ButtonLink, Strip, TextButton } from '../app/ui';
 import { DayLeft } from '../play/layout';
-import { boardsPage, contentPage, playPath } from '../play/model';
+import { boardsPage, contentPage, playPath, SETUP } from '../play/model';
 import { Boards, boardsPath, SignIn } from './Board';
 import { suppliesContent } from './Content';
 import { boardsFor, duration, formatValue } from './format';
@@ -45,6 +45,7 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
   const back = modes.find((m) => m.ranks && (m.ranks === 'daily' || ranks(game.manifest, m.ranks)));
   const kind: MatchKind =
     modes.find((m) => m.id === mode)?.ranks ??
+    (live[0] === DAILY && mode === SETUP ? 'daily' : undefined) ??
     back?.ranks ??
     (live[0] === DAILY ? 'daily' : 'solo');
   const order = boardsFor(game.manifest, kind);
@@ -103,7 +104,7 @@ function DailyStrip({ host }: { host: MatchHost }) {
   const end = attempts(live.today, live.status === 'open');
   if (live.today.match?.id !== live.id) return <Strip end={end}>Yesterday's game</Strip>;
   return (
-    <Strip end={end} brief={end === DONE ? 'start' : 'end'}>
+    <Strip end={end}>
       {end === DONE ? (
         <>
           Next game in <DayLeft />
@@ -125,11 +126,9 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
       return null;
     const next = playPath(game.slug, live[0]);
     return game.manifest.boards.length ? (
-      <SignIn next={next} brief>
-        You're practicing
-      </SignIn>
+      <SignIn next={next}>You're practicing</SignIn>
     ) : (
-      <SignIn next={next} label="Sign in to play" brief>
+      <SignIn next={next} label="Sign in to play">
         Today's game is online
       </SignIn>
     );

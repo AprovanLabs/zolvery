@@ -18,7 +18,7 @@ test('plays a ranked run of Hop @phone', async ({ page, isMobile }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   const slug = await s.real('hop');
   await signIn(page, 'ann');
-  await page.goto(`${s.url}/play/${slug}`);
+  await page.goto(`${s.url}/play/${slug}?mode=daily`);
   const game = page.frameLocator('iframe');
   await expect(page.getByText('Attempt 1 of 3')).toBeVisible();
   await expect(game.getByText('Everyone runs the same course today.')).toBeVisible();
@@ -51,7 +51,7 @@ test('plays a ranked run of Hop @phone', async ({ page, isMobile }) => {
 });
 
 test('practices Hop as a guest and pauses when left', async ({ page }) => {
-  await page.goto('/play/hop');
+  await page.goto('/play/hop?mode=local');
   const game = page.frameLocator('iframe');
   await game.getByRole('button', { name: 'Start running' }).click();
   await expect(game.getByRole('button', { name: 'Jump' })).toBeVisible();
@@ -72,7 +72,7 @@ test('practices Hop as a guest and pauses when left', async ({ page }) => {
 test('spends attempts on runs left early', async ({ page }) => {
   const slug = s.add('dash');
   await signIn(page, 'bob');
-  await page.goto(`${s.url}/play/${slug}`);
+  await page.goto(`${s.url}/play/${slug}?mode=daily`);
   const game = page.frameLocator('iframe');
   for (const n of [1, 2]) {
     await expect(page.getByText(`Attempt ${n} of 2`)).toBeVisible();

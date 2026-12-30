@@ -20,14 +20,14 @@ export function navigate(to: string, replace = false) {
   emit();
 }
 
-export const usePath = () =>
-  useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => location.pathname,
-  );
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+
+export const usePath = () => useSyncExternalStore(subscribe, () => location.pathname);
+/** The query of the address, such as `?mode=daily`. */
+export const useSearch = () => useSyncExternalStore(subscribe, () => location.search);
 
 export function match(pattern: string, path: string): Params | null {
   const want = pattern.split('/').filter(Boolean);

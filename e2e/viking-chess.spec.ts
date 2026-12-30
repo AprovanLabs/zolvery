@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { reconfigure } from './people';
 
 async function open(page: Page) {
   const errors: string[] = [];
@@ -16,7 +17,7 @@ async function open(page: Page) {
   return { game, board, at, slide, status: game.getByRole('status'), errors };
 }
 
-test('plays Viking Chess against a bot @phone', async ({ page, isMobile }) => {
+test('plays Viking Chess against a bot @phone', async ({ page }) => {
   const { game, board, at, status, errors } = await open(page);
   expect(
     await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth),
@@ -35,8 +36,7 @@ test('plays Viking Chess against a bot @phone', async ({ page, isMobile }) => {
   await expect(status).toHaveText(/Trap the king\.$/, { timeout: 10_000 });
   await expect(at('d9')).not.toHaveAttribute('data-tone', 'soft');
 
-  if (isMobile) await page.getByRole('button', { name: /^(Details|Scores)$/ }).click();
-  await page.getByLabel('First player').selectOption('defend');
+  await reconfigure(page, 'First player', 'defend');
   await expect(game.locator('.z-seat').first()).toContainText('Defenders');
   await expect(status).toHaveText('Your turn. Get the king to a corner.', { timeout: 10_000 });
   expect(errors).toEqual([]);
@@ -44,7 +44,7 @@ test('plays Viking Chess against a bot @phone', async ({ page, isMobile }) => {
 
 test('draws a shared game of Viking Chess by repetition', async ({ page }) => {
   const { at, slide, status, errors } = await open(page);
-  await page.getByLabel('Opponent').selectOption('person');
+  await reconfigure(page, 'Opponent', 'person');
   await expect(status).toHaveText("Player 1's turn. Trap the king.");
 
   await at('d11').focus();
