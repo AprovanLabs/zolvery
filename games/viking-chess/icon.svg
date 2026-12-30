@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Viking Chess</title>
+  <path d="M58 128C26 118 14 84 22 44c14 26 32 38 56 42z"/>
+  <path d="M198 128c32-10 44-44 36-84-14 26-32 38-56 42z"/>
+  <path d="M52 160v-24c0-46 34-82 76-82s76 36 76 82v24z" fill="#e8a317"/>
+  <path d="M128 56v96" fill="none"/>
+  <path d="M44 150h168v34H44z"/>
+  <path d="M112 184h32v34l-16 14-16-14z" fill="#111"/>
+  <path d="M76 167h.1M180 167h.1" stroke-width="16"/>
+</svg>

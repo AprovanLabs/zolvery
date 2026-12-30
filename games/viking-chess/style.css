@@ -1,0 +1,85 @@
+.viking {
+  gap: 14px;
+}
+.v-hint {
+  display: grid;
+  place-items: center;
+  min-height: 1.45em;
+  margin: 0;
+  color: var(--z-muted);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+.v-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.v-side {
+  --z-c: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.v-side .z-token {
+  flex: none;
+}
+.z-seat[aria-current="true"] .v-side .z-token {
+  background: var(--z-paper);
+}
+.v-side .v-king {
+  --z-t: 22px;
+}
+.v-board {
+  box-shadow: 0 5px 0 var(--z-ink);
+}
+.v-board .z-cell {
+  box-shadow: inset 0 0 0 0.5px var(--z-rule);
+}
+.v-board .z-cell[data-tone="soft"]:not([data-selected]) {
+  background: #fff0b3;
+}
+.v-board .v-special {
+  box-shadow: inset 0 0 0 1px var(--z-ink);
+}
+.v-board .v-special:empty::before {
+  content: "×";
+  color: var(--z-ink);
+  opacity: 0.45;
+  font-weight: 700;
+}
+.v-board .z-token {
+  --z-t: calc(var(--z-c) * 0.8);
+}
+.v-board .v-king {
+  --z-t: calc(var(--z-c) * 0.9);
+  border-width: clamp(2px, calc(var(--z-t) * 0.09), 3px);
+}
+.v-king svg {
+  width: 62%;
+  fill: var(--z-ink);
+}
+.v-taken {
+  width: 30%;
+  aspect-ratio: 1;
+  border: 2px dashed var(--z-faint);
+  border-radius: 50%;
+}
+.v-board .z-cell[data-tone="soft"] .z-token {
+  animation: v-land calc(var(--z-speed) * 2) ease-out;
+}
+@keyframes v-land {
+  from {
+    scale: 1.25;
+  }
+}
+@media (max-width: 460px) {
+  .viking {
+    gap: 10px;
+    padding-inline: 4px;
+  }
+}
