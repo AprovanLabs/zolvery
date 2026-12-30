@@ -1,0 +1,66 @@
+Fruit: apple apricot banana berry cherry coconut date fig grape guava kiwi lemon lime mango melon orange papaya peach pear plum raisin
+Vegetables: bean beet broccoli cabbage carrot celery corn garlic kale leek lettuce onion pea pepper potato pumpkin radish spinach squash turnip
+Breakfast: bacon bagel butter cereal coffee eggs granola honey jam juice muffin oatmeal omelet pancake syrup toast waffle yogurt
+Bakery: biscuit bread brownie cake cookie crust cupcake donut dough flour frosting icing loaf pie pretzel roll scone tart yeast
+Kitchen: apron blender bowl fork fridge kettle knife ladle oven pantry plate sink skillet spatula spoon stove toaster whisk
+Spices and herbs: basil chives cinnamon clove cumin dill fennel ginger mint nutmeg oregano paprika parsley rosemary saffron sage thyme
+Sweet treats: candy caramel chocolate custard fudge jelly lollipop nougat pudding sherbet sprinkles sundae toffee truffle
+On the farm: barn chicken cow duck farmer fence field goat harvest hay horse pasture pig plow rooster sheep silo tractor
+In the forest: badger bear beaver chipmunk deer elk fox hedgehog lynx moose otter owl rabbit raccoon skunk squirrel wolf
+Safari: antelope baboon camel cheetah elephant gazelle giraffe gorilla hippo hyena leopard lion monkey ostrich rhino tiger zebra
+Birds: cardinal crane dove eagle falcon finch flamingo goose hawk heron parrot pelican pigeon robin sparrow swan toucan wren
+Under the sea: clam coral crab dolphin jellyfish lobster octopus oyster salmon seal shark shrimp squid starfish tuna walrus whale
+Bugs: ant aphid bee beetle butterfly cicada cricket dragonfly firefly gnat hornet ladybug mantis moth spider termite wasp
+Reptiles and amphibians: alligator chameleon cobra crocodile frog gecko iguana lizard newt python snake toad tortoise turtle
+Pets: aquarium bowl cage collar ferret fetch goldfish groom hamster kennel kitten leash litter parrot puppy rabbit treats
+Garden: daisy hose iris lavender lily marigold orchid poppy rake rose seeds shovel soil sunflower trowel tulip violet weeds
+Trees: aspen birch cedar chestnut cypress elm hickory magnolia maple oak palm pine redwood spruce sycamore walnut willow
+Weather: breeze cloud drizzle fog frost hail lightning mist rain rainbow sleet snow storm sunshine thunder tornado wind
+Seasons: autumn bloom blossom chill equinox harvest leaves snowflake solstice spring sprout summer sunshine thaw winter
+At the beach: boardwalk bucket castle dunes lagoon pier sand seagull shell shore sunscreen surf tide towel umbrella waves
+Landforms: canyon cave cliff delta desert glacier island lake meadow mountain peninsula plateau prairie river valley volcano
+Outer space: asteroid astronaut comet cosmos crater eclipse galaxy gravity meteor moon nebula orbit planet rocket satellite star
+Camping: backpack cabin campfire canoe compass firewood flashlight hammock hike kayak lantern map stove tent trail
+Sports: baseball basketball boxing cricket fencing football golf hockey rowing rugby skiing soccer surfing tennis volleyball
+Ball games: bat catch coach dribble glove goal hoop inning net pitch racket referee score serve team throw volley
+Winter fun: blanket boots cocoa fireplace flannel gloves icicle igloo mittens scarf skate sled snowboard snowman toboggan
+Music: album ballad beat chord chorus concert duet encore harmony lyric melody rhythm scale solo tempo tune verse
+Instruments: banjo cello clarinet drum flute guitar harp oboe organ piano saxophone trombone trumpet tuba ukulele violin
+Dance: ballet disco foxtrot jazz jive mambo polka rumba salsa samba shuffle swing tango tap twirl twist waltz
+Art studio: brush canvas chalk charcoal clay collage crayon easel frame mural paint palette pastel portrait sculpture sketch
+Colors: amber black blue brown crimson gray green indigo maroon orange pink purple red scarlet teal violet white yellow
+Shapes: circle cone cube cylinder diamond heart hexagon octagon oval pentagon pyramid sphere spiral square star triangle
+Clothing: belt blouse coat dress hat hoodie jacket jeans pajamas pants sandals scarf shirt shoes skirt socks sweater vest
+Around the house: attic basement blanket chair closet curtain door lamp mirror pillow porch rug shelf sofa stairs table window
+Tools: chisel clamp crowbar drill file hammer ladder level mallet nails pliers sander saw screws toolbox vise wrench
+School: backpack binder chalk crayon desk eraser globe homework lesson library notebook pencil quiz recess ruler teacher
+Books: author chapter cover fable fiction index memoir mystery novel page plot poem preface reader sequel story title
+Travel: guide hotel itinerary journey luggage map passport plane postcard souvenir suitcase ticket tourist train voyage
+On the road: bicycle brake bridge bus car engine garage highway horn scooter signal taxi traffic truck tunnel van wheel
+Boats: anchor barge canoe captain crew deck ferry harbor kayak mast oar raft rudder sailboat schooner tugboat yacht
+Jobs: architect baker chef dentist doctor farmer judge lawyer librarian mechanic nurse painter pilot plumber tailor vet
+Feelings: amused brave calm cheerful content curious eager excited grateful happy hopeful joyful nervous proud surprised
+Games: bingo bowling cards checkers chess darts dice dominoes jigsaw marbles maze puzzle riddle spinner token trivia
+Fairy tales: castle crown dragon fairy giant goblin knight magic ogre prince princess quest spell throne tower wand wizard
+Pirates: anchor cannon captain compass cove crew doubloon galleon island map mast parrot plank ship spyglass treasure
+Celebrations: balloons banner cake candles confetti feast fireworks gifts guests music parade party ribbon streamers toast
+Science: atom beaker cell circuit energy experiment force fossil gene gravity lab lens magnet molecule prism theory
+Numbers: eight eleven fifty five forty four hundred nine one seven six ten thirty thousand three twelve twenty two
+Body: ankle arm cheek chin ear elbow eye finger foot hand head knee leg neck nose shoulder thumb wrist
+Gems and metals: amber bronze copper diamond emerald gold iron jade opal pearl quartz ruby sapphire silver steel topaz
+Time: calendar century clock dawn day decade dusk evening hour midnight minute month morning noon second week year
+In the city: alley avenue bridge diner fountain market museum park plaza sidewalk statue street subway theater tower
+Picnic: ants basket blanket cheese cooler crackers grapes lemonade meadow napkins pickles sandwich shade thermos
+Dairy: butter buttermilk cheddar cheese churn cottage cream curd custard feta milk mozzarella ricotta skim whey yogurt
+Grains and pasta: barley bran grits lasagna macaroni millet noodle oats ravioli rice rye sorghum spaghetti wheat
+Things that fly: arrow balloon blimp boomerang drone feather glider helicopter jet kite parachute plane rocket seaplane
+Hobbies: baking collecting cooking drawing fishing gardening hiking knitting painting pottery reading sewing singing writing
+Ocean: abyss bay brine coast current foam gulf inlet kelp reef shore strait surf swell tide trench wave
+Desert: arid butte cactus canyon coyote dune heat lizard mesa mirage oasis roadrunner sand scorpion tumbleweed
+Rainforest: bamboo canopy fern frog humidity jaguar jungle macaw moss orchid parrot sloth toucan tropics vine
+At the movies: actor audience camera credits director popcorn premiere scene screen script sequel ticket trailer usher
+Computers: browser cursor folder keyboard laptop modem monitor mouse network pixel printer router screen server tablet
+Mythical creatures: centaur dragon elf fairy giant goblin griffin hydra mermaid ogre phoenix sphinx troll unicorn yeti
+Exercise: balance cycle hike jog jump lift lunge plank row run skip sprint squat stretch swim walk yoga
+Bathroom: bath brush comb drain faucet lotion mirror razor shampoo shower sink soap sponge toothbrush towel
+Bedtime: alarm bedspread blanket dream lullaby moon nightlight pajamas pillow quilt slippers snore stars yawn
