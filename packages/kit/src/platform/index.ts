@@ -8,6 +8,7 @@ export * from './boards';
 export * from './can';
 export * from './editor';
 export * from './matches';
+export * from './replay';
 export * from './tables';
 export * from './tokens';
 

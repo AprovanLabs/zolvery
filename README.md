@@ -89,13 +89,15 @@ Treat every file in a game's folder as public. Players can download rules, and o
 
 Tests run in the sandbox when a game is published. They may import `vitest`, `zolvery`, `zolvery/test`, and `zolvery/runtime`, and use the common matchers. Mocks and timers aren't available.
 
+For arcade games, declare `realtime` and call `useRealtime` in the view. The server replays the inputs to score a run. See [real-time games](apps/server/src/replay/README.md) and [`games/hop`](games/hop).
+
 ## Make a game in the editor
 
 Invited makers open **My games** to start from a template, or choose **Remix** on any game. The editor previews each change, steps through moves, and runs the publish checks: the game builds and starts, its tests pass, and bots finish a match. Every publish is a numbered version you can return to. The [command line](packages/cli/README.md) does the same from a local folder, and [publishing](apps/server/src/publish/README.md) describes the API.
 
 ## How it works
 
-The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](packages/sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only thing it can ask for is a move.
+The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](packages/sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only things it can send are moves and the inputs of a real-time run.
 
 The site installs as an app and [plays saved games offline](apps/web/pwa/README.md). [`apps/android`](apps/android/README.md) wraps it for Android.
 

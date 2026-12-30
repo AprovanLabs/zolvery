@@ -7,7 +7,7 @@ Drafts, previews, publish checks, versions, and remixes for makers' games. The f
 List `publish` in `after` and get `PUBLISHING` from `service.ts`, or look it up with `app.services.find` at request time. Callers check `can()` themselves.
 
 - **AI help:** `draft(id)` reads a draft and `check(owner, files)` runs the publish checks on proposed files.
-- **Other features:** `onPublish(fn)` runs inside the transaction that makes a version live, with the previous version and whether boards were reset. `addCheck` adds a publish check.
+- **Other features:** `onPublish(fn)` runs inside the transaction that makes a version live, with the previous version and whether boards were reset. `addCheck` adds a publish check, which also receives the owner's id.
 - **Moderation:** `setHidden(slug, hidden)`. A maker can't publish or delete a hidden game.
 - **Stats:** `game(idOrSlug)` and `games(owner)`.
 

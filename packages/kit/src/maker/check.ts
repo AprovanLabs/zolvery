@@ -46,7 +46,7 @@ export interface ExtraCheck {
   id: string;
   title: string;
   /** Returns a detail line, or throws to fail. Return false to skip. */
-  run(game: PackedGame, files: GameSource): Promise<string | false | undefined>;
+  run(game: PackedGame, files: GameSource, owner?: string): Promise<string | false | undefined>;
 }
 
 export interface CheckOptions {
@@ -54,6 +54,8 @@ export interface CheckOptions {
   testExecutor?: Executor;
   limits?: Partial<CheckLimits>;
   extra?: readonly ExtraCheck[];
+  /** Whose game this is, passed to extra checks. */
+  owner?: string;
   /** Names the rankings in a manifest that the platform doesn't offer. */
   unknownRankings?: (m: Manifest) => string[];
   /** Largest built frame allowed. */
@@ -390,6 +392,6 @@ export async function checkGame(
     return `${moves} moves`;
   });
 
-  for (const x of o.extra ?? []) await step(x.id, x.title, () => x.run(game, files));
+  for (const x of o.extra ?? []) await step(x.id, x.title, () => x.run(game, files, o.owner));
   return done(game);
 }

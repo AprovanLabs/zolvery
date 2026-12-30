@@ -77,6 +77,10 @@ export async function packGame(
     if (e instanceof ExecError && e.kind === 'busy') throw e;
     throw new CompileError([{ message: (e as Error).message }]);
   }
+  if (manifest.realtime && !out.realtime)
+    throw new CompileError([
+      { message: 'Write `realtime: { rate, maxSteps, tick }` out in the game definition' },
+    ]);
   let frame: FrameDocument;
   try {
     frame = frameDocument({

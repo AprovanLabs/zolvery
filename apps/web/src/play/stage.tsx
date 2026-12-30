@@ -14,6 +14,7 @@ function Refusal({ host, children }: { host: MatchHost; children: (h: MatchHost)
       get: () => host.get(),
       subscribe: (l) => host.subscribe(l),
       close: () => host.close(),
+      run: host.run,
       async move(m) {
         const out = await host.move(m);
         setRefusal(out.ok ? null : { reason: out.reason, host });

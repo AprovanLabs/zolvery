@@ -18,6 +18,8 @@ import { openStore } from '../apps/server/src/core/store';
 import { spawnWorker } from '../apps/server/src/core/worker';
 import matches from '../apps/server/src/matches';
 import { MATCHES } from '../apps/server/src/matches/service';
+import publish from '../apps/server/src/publish';
+import replay from '../apps/server/src/replay';
 import tables from '../apps/server/src/tables';
 import { outage } from './outage';
 
@@ -92,6 +94,32 @@ export const game = defineGame({
 });
 export default function View() { return <Board><p>Gallery</p></Board>; }`;
 
+const DASH = `
+import { useState } from 'react';
+import { Board, Button, defineGame, useRealtime } from 'zolvery';
+export const game = defineGame({
+  name: 'Dash',
+  daily: { optional: true, attempts: 2 },
+  setup: () => ({ n: 0, t: 0 }),
+  moves: {},
+  realtime: {
+    rate: 30,
+    maxSteps: 1500,
+    tick(s, inputs) { s.t++; s.n += inputs.length; },
+    sample: (s) => (s.t % 700 ? null : 1),
+  },
+  end: (s) => (s.n >= 2 ? { winners: [0], label: 'Dashed' } : null),
+  boards: { best: { title: 'Best', score: (s) => s.n } },
+});
+export default function View() {
+  const [go, setGo] = useState(false);
+  const run = useRealtime({ running: go });
+  return <Board>
+    <p>Dashes: {run.state.n}</p>
+    {!run.over && <Button primary onClick={() => (go ? run.input(1) : setGo(true))}>{go ? 'Dash' : 'Go'}</Button>}
+  </Board>;
+}`;
+
 export async function boardsServer() {
   const dist = resolve('dist');
   const spawn = () =>
@@ -102,6 +130,7 @@ export async function boardsServer() {
     dice: await packGame({ 'game.tsx': DICE }, kit, queue),
     poem: await packGame({ 'game.tsx': POEM }, kit, queue),
     gallery: await packGame({ 'game.tsx': GALLERY }, kit, queue),
+    dash: await packGame({ 'game.tsx': DASH }, kit, queue),
   };
   queue.close();
   const byVersion = new Map<string, PackedGame>(Object.values(packed).map((g) => [g.version, g]));
@@ -127,7 +156,7 @@ export async function boardsServer() {
 
   const built = await builtCatalog(resolve(dist, 'games'), null);
   const config = loadConfig({ ZOLVERY_DEV: '1', DATA_DIR: 'test-results/boards' }, dist);
-  const made = await createApp(config, [routes, auth, matches, boards, tables], {
+  const made = await createApp(config, [routes, auth, matches, boards, tables, publish, replay], {
     store: openStore(':memory:'),
     spawn,
     catalog: {
@@ -187,6 +216,7 @@ export async function boardsServer() {
     ...network,
     moves,
     add,
+    dash: DASH,
     /** A separate copy of a first-party game. */
     async real(from: string) {
       const slug = `${from}-${++n}`;

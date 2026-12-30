@@ -172,7 +172,7 @@ export function PublishPanel({ store, state, go, onReport }: PanelProps) {
           e.preventDefault();
           act.run(async () => {
             setResult(null);
-            const seq = await store.flush();
+            const seq = await store.prepare();
             const r = await api<PublishResult>(`${store.path}/publish`, {
               seq,
               note,

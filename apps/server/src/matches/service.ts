@@ -29,9 +29,13 @@ import {
   type Result,
   type Rules,
   RulesError,
+  replayTape,
   resolveSettings,
+  runMs,
   type Seat,
   type Settings,
+  startOf,
+  type Tape,
   takesContent,
 } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
@@ -141,8 +145,17 @@ export interface Matches {
    * request succeeds without applying twice.
    */
   move(id: string, player: string, move: unknown, seq?: number): Promise<Moved>;
-  /** Advances a replay match. `step` guards against applying a batch twice. */
-  advance(id: string, inputs: Json[][], step?: number): Promise<MatchRecord>;
+  /**
+   * Advances a replay match. `step` guards against applying a batch twice.
+   * A tape is a whole run: it must finish the match, is kept in the log, and
+   * may be sent again. `between` runs between its chunks.
+   */
+  advance(
+    id: string,
+    inputs: Json[][] | Tape,
+    step?: number,
+    between?: () => void | Promise<void>,
+  ): Promise<MatchRecord>;
   /** What `player` may see, as the API sends it. */
   view(record: MatchRecord, player: string | null): Promise<LiveMatch>;
   /**
@@ -391,7 +404,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           match: r.id,
           manifest: r.manifest,
           day: r.day,
-          durationMs: Math.max(0, t - r.startedAt),
+          durationMs: r.manifest.realtime
+            ? runMs(m.step, r.manifest.realtime.rate)
+            : Math.max(0, t - r.startedAt),
           entries: scored,
         });
     });
@@ -646,6 +661,14 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         }),
         daily: r.daily,
         turn: r.status === 'open' ? seen.turn : [],
+        // The player's device simulates a replay match, so it gets the seed.
+        ...(r.mode === 'replay' && r.status === 'open' && me !== null
+          ? { run: startOf(r.match) }
+          : {}),
+        // A run left early is shown as over, though nothing is scored.
+        ...(r.mode === 'replay' && r.status === 'closed' && !seen.result
+          ? { result: { winners: [], label: 'This run ended early' } }
+          : {}),
       };
     },
 
@@ -684,25 +707,29 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         return { ok: true, record: save(r, before.seq, after, played, entries) };
       }),
 
-    advance: (id, inputs, step) =>
+    advance: (id, inputs, step, between) =>
       locked(id, async () => {
         const r = need(id);
+        const whole = !Array.isArray(inputs);
+        const played: LoggedMove[] = whole ? [{ seat: 0, move: ['replay', inputs] }] : [];
+        if (whole && r.status === 'finished' && r.mode === 'replay') {
+          const prior = store.get<{ move: string }>(
+            'SELECT move FROM match_moves WHERE match = ? ORDER BY seq DESC LIMIT 1',
+            id,
+          );
+          if (prior?.move === JSON.stringify(played[0].move)) return r;
+        }
         const before = open(r, 'replay');
         if (step !== undefined && step !== before.step)
           throw new HttpError(409, 'This match has moved on');
         const rules = await rulesFor(r.version);
-        const after = {
-          ...(await rules.call('advance', { match: before, inputs })),
-          seq: before.seq + 1,
-        };
+        const ran = Array.isArray(inputs)
+          ? await rules.call('advance', { match: before, inputs })
+          : await replayTape(rules, before, inputs, between);
+        if (whole && !ran.result) throw new HttpError(422, "This run isn't over");
+        const after = { ...ran, seq: before.seq + 1 };
         const entries = await entriesFor(rules, r, after);
-        const next = save(r, before.seq, after, [], entries);
-        // A replay that runs out of steps without a result is over.
-        if (!after.result && after.step >= r.manifest.realtime!.maxSteps) {
-          close(id);
-          return need(id);
-        }
-        return next;
+        return save(r, before.seq, after, played, entries);
       }),
 
     close,

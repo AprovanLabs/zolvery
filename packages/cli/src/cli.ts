@@ -15,7 +15,7 @@ import {
   type SourceFiles,
   TOKEN_PREFIX,
 } from 'zolvery/platform';
-import { checkLocally, startDev, type Tools } from './dev';
+import { checkLocally, startDev, type Tools, traceLocally } from './dev';
 import {
   CliError,
   type Link,
@@ -311,6 +311,8 @@ async function run(argv: string[], io: Io): Promise<number> {
         if (o.publish) out('Nothing has changed since the live version.');
         return 0;
       }
+      const trace = await traceLocally(io.tools, files);
+      if (trace) await call('/replay/traces', trace);
       const r = await call<PublishResult>(`${at(draft.id)}/publish`, {
         seq,
         note: o.note,

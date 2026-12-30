@@ -1,4 +1,6 @@
 export * from '../api';
+export * from '../realtime/tape';
+export * from '../realtime/trace';
 export * from './bridge';
 export { chance, isSeed, type Seed, Stream } from './chance';
 export { checkMove, fits, resolveSettings } from './check';

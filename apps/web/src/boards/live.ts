@@ -5,7 +5,14 @@ import {
   type MoveReply,
   type StartMatch,
 } from 'zolvery/platform';
-import { type MatchHost, type Observation, type Outcome, ranks } from 'zolvery/runtime';
+import {
+  type MatchHost,
+  type Observation,
+  type Outcome,
+  type RunHost,
+  ranks,
+  type Tape,
+} from 'zolvery/runtime';
 import { ApiFailure, api, unreachable } from '../app/api';
 import { type HostSource, Unavailable } from '../app/sources';
 
@@ -21,6 +28,9 @@ export const liveOf = (host: MatchHost | null): LiveMatch | null =>
 
 const passing = (e: unknown) =>
   unreachable(e) || (e instanceof ApiFailure && (e.status === 429 || e.status === 503));
+
+/** Waits before resending a finished run. Together they stay within a frame call. */
+const RETRIES = [1000, 2500, 5000];
 
 export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHost {
   let live = first;
@@ -69,7 +79,29 @@ export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHos
     }
   };
 
+  const run: RunHost = {
+    begin: () => api(`/matches/${live.id}/begin`, {}).then(() => undefined),
+    async finish(tape: Tape): Promise<Outcome> {
+      // The same tape is safe to send again, so wait out a busy server.
+      for (let i = 0; ; i++) {
+        if (closed) return { ok: false, reason: 'You are not playing' };
+        try {
+          update(await api<LiveMatch>(`/matches/${live.id}/replay`, tape), true);
+          return { ok: true };
+        } catch (e) {
+          if (!passing(e)) {
+            if (!closed) onError(e as Error);
+            return { ok: false, reason: 'Something went wrong in this game' };
+          }
+          if (i >= RETRIES.length) return { ok: false, reason: (e as Error).message };
+          await new Promise((r) => setTimeout(r, RETRIES[i]));
+        }
+      }
+    },
+  };
+
   return {
+    ...(first.observation.run && { run }),
     get live() {
       return live;
     },
@@ -108,7 +140,7 @@ export const RANKED = 'ranked';
 
 /** The server-run modes a game has, whoever is looking. */
 export function liveModes({ manifest: m, hidden }: GameSummary): string[] {
-  if (hidden || m.realtime || (m.seats.min > 1 && !m.hasBot)) return [];
+  if (hidden || (m.seats.min > 1 && !m.hasBot)) return [];
   const modes: string[] = [];
   if (m.daily) modes.push(DAILY);
   if (ranks(m, 'solo')) modes.push(RANKED);

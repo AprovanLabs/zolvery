@@ -10,6 +10,7 @@ import {
   type SourceFiles,
 } from 'zolvery/platform';
 import { ApiFailure, api } from '../app/api';
+import { sendTrace } from './trace';
 
 export type Build = Extract<PreviewResult, { ok: true }> & { id: number };
 
@@ -223,8 +224,22 @@ export class DraftStore {
     }
   }
 
+  /** Saves edits and readies what the server's checks need from this device. */
+  async prepare(): Promise<number> {
+    const seq = await this.flush();
+    const realtime = Object.values(this.state.files).some(
+      (f) => typeof f === 'string' && f.includes('realtime'),
+    );
+    if (realtime && !this.state.draft.local) {
+      while (this.building) await new Promise((ok) => setTimeout(ok, 100));
+      const { build, problems } = this.state;
+      if (build && !problems.length) await sendTrace(build);
+    }
+    return seq;
+  }
+
   async check(): Promise<CheckReport> {
-    await this.flush();
+    await this.prepare();
     return api<CheckReport>(`${this.path}/check`, {});
   }
 }

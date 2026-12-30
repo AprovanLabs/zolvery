@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="12" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Hop</title>
+  <path d="M12 180l40-22 60 33-40 22z"/>
+  <path d="M12 180v24l60 33v-24z"/>
+  <path d="M72 213v24l40-22v-24z"/>
+  <path d="M144 180l40-22 60 33-40 22z"/>
+  <path d="M144 180v24l60 33v-24z" fill="#7a4fc4"/>
+  <path d="M204 213v24l40-22v-24z"/>
+  <g transform="rotate(6 132 80)">
+    <path d="M72 48l60-33 60 33-60 33z"/>
+    <path d="M72 48v62l60 33V81z" fill="#7a4fc4"/>
+    <path d="M132 81v62l60-33V48z"/>
+    <path d="M151 92v9M173 80v9" stroke-width="13"/>
+    <path d="M153 116q11 4 19-10" fill="none" stroke-width="9"/>
+  </g>
+</svg>
