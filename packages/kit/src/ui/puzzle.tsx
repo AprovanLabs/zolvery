@@ -8,13 +8,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { Outcome } from '../api';
+import type { Outcome, Seat } from '../api';
 import { useMatch } from '../view/context';
-import { Button, cx, vars } from './base';
+import { Button, cx, seatColor, vars } from './base';
 import { EditQueue } from './edits';
 import { useKeys } from './keys';
 
-export { useKeys } from './keys';
+export { useKeepFocus, useKeys } from './keys';
 
 export interface Edits<V, E> {
   /** The match state with every edit applied, including those still on their way. */
@@ -160,24 +160,29 @@ export function Keypad({
   );
 }
 
-/** The one line of guidance under a board. */
+/** The one line of guidance under a board. `turn` fills it with a seat's color. */
 export function Status({
   error,
   done,
+  turn,
   className,
   children,
 }: {
   error?: boolean;
   done?: boolean;
+  turn?: Seat | null | false;
   className?: string;
   children?: ReactNode;
 }) {
+  const lit = typeof turn === 'number' && !error;
   return (
     <p
       className={cx('z-status', className)}
       role="status"
       data-error={error || undefined}
       data-done={done || undefined}
+      data-turn={lit || undefined}
+      style={lit ? vars({ '--z-seat': seatColor(turn) }) : undefined}
     >
       <span>{children}</span>
     </p>

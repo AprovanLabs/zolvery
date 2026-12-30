@@ -3,12 +3,8 @@
 }
 
 .b-top {
-  display: flex;
-  justify-content: space-between;
   align-items: baseline;
-  width: 100%;
-  color: var(--z-muted);
-  font-weight: 600;
+  font-size: 15px;
 }
 .b-points b {
   color: var(--z-ink);
@@ -16,13 +12,9 @@
 }
 
 .b-table {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 100%;
+  align-items: stretch;
+  justify-content: flex-start;
   padding: 14px 12px 18px;
-  border-radius: var(--z-radius-lg);
-  background: var(--z-soft);
 }
 .b-side {
   display: flex;
@@ -30,8 +22,14 @@
   align-items: center;
   width: 100%;
 }
-.b-side .z-hand {
-  --z-card-w: 76px;
+.b-side[data-outcome="win"] .z-card {
+  outline: 4px solid var(--z-good);
+  outline-offset: 2px;
+}
+.b-side[data-outcome="bust"] .z-card,
+.b-side[data-outcome="lose"] .z-card {
+  box-shadow: none;
+  transform: translateY(var(--z-lift));
 }
 .b-head {
   display: flex;
@@ -46,6 +44,7 @@
   font: 800 22px / 1 var(--z-display);
 }
 .b-tag {
+  animation: z-pop calc(var(--z-speed) * 2) ease-out;
   padding: 1px 9px;
   border: var(--z-line-thin) solid var(--z-ink);
   border-radius: 999px;
@@ -60,18 +59,6 @@
 .b-tag[data-outcome="lose"],
 .b-tag[data-outcome="bust"] {
   background: var(--z-bad);
-}
-
-.b-empty {
-  display: flex;
-  gap: 6px;
-  padding: 10px 0 4px;
-}
-.b-empty i {
-  width: 76px;
-  height: 106px;
-  border: var(--z-line) dashed var(--z-faint);
-  border-radius: 12px;
 }
 
 .b-others {
@@ -115,9 +102,6 @@
 .b-others .b-total {
   font-size: 18px;
 }
-.b-others .z-hand {
-  padding: 4px 0 4px;
-}
 .b-name {
   flex: 1;
   overflow: hidden;
@@ -145,6 +129,7 @@
 
 .b-actions {
   display: flex;
+  align-items: flex-start;
   justify-content: center;
   width: 100%;
   min-height: 50px;
@@ -203,17 +188,16 @@
   text-align: center;
 }
 
-@media (max-width: 420px) {
-  .b-table {
+@media (max-width: 460px) {
+  .blackjack {
+    gap: 8px;
+  }
+  .b-stake {
     gap: 10px;
-    padding: 10px 8px 14px;
   }
-  .b-side .z-hand {
-    --z-card-w: 66px;
-  }
-  .b-empty i {
-    width: 66px;
-    height: 92px;
+  .b-table {
+    gap: 6px;
+    padding: 8px 8px 10px;
   }
   .b-others {
     grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));

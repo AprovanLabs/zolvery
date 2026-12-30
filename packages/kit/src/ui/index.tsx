@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, useId } from 'react';
+import type { Seat } from '../api';
 import { useMatch } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
 
@@ -6,8 +7,10 @@ export { Button, Die, seatColor } from './base';
 export * from './cards';
 export * from './dice';
 export * from './grid';
+export * from './piles';
 export * from './puzzle';
 export * from './table';
+export * from './turns';
 
 /** The outer column of a game. */
 export function Board({ width, className, style, children }: Box & { width?: number }) {
@@ -21,12 +24,33 @@ export function Board({ width, className, style, children }: Box & { width?: num
   );
 }
 
-/** Every seat, with the active one filled. `scores` may hold any short mark. */
-export function Seats({ scores }: { scores?: ReactNode[] }) {
+/**
+ * Every seat, with the active one filled. `scores` may hold any short mark.
+ * `notes` adds a line under each score. `compact` keeps every seat on one row.
+ */
+export function Seats({
+  scores,
+  notes,
+  turn: shown,
+  compact,
+  label,
+}: {
+  scores?: ReactNode[];
+  notes?: ReactNode[];
+  /** Seats to fill in place of those whose turn it is. */
+  turn?: readonly Seat[];
+  compact?: boolean;
+  label?: string;
+}) {
   const { seats, turn, result } = useMatch();
-  const active = result ? result.winners : turn;
+  const active = shown ?? (result ? result.winners : turn);
   return (
-    <ul className="z-seats">
+    <ul
+      className="z-seats"
+      aria-label={label}
+      data-compact={compact || notes ? true : undefined}
+      style={vars({ '--z-cols': seats.length })}
+    >
       {seats.map((s) => (
         <li
           key={s.seat}
@@ -36,6 +60,7 @@ export function Seats({ scores }: { scores?: ReactNode[] }) {
         >
           <span className="z-seat-name">{s.name}</span>
           {scores?.[s.seat] !== undefined && <span className="z-seat-score">{scores[s.seat]}</span>}
+          {notes?.[s.seat] != null && <small className="z-seat-note">{notes[s.seat]}</small>}
         </li>
       ))}
     </ul>

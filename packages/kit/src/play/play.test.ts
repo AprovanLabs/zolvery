@@ -198,12 +198,12 @@ describe('search', () => {
 it('runs in the sandbox and stays out of games that skip it', async () => {
   const kit = await buildKit(fileURLToPath(new URL('..', import.meta.url)));
   const box = await createSandbox();
-  const src = `import { defineGame, deck, grid, search, Hand } from 'zolvery';
+  const src = `import { defineGame, deck, findMelds, grid, search, Hand } from 'zolvery';
   const g = grid(8);
   export const game = defineGame({ name: 'K',
     setup: ({ random }) => ({ d: deck('euchre', random) }),
-    moves: { m(s) {} },
-    bot: (v, { strength, random }) => ['m', search(0, { moves: () => [1, 2, 3, 4, 5, 6],
+    moves: { m(s, n) { s.n = n; } },
+    bot: (v, { strength, random }) => ['m', findMelds(v.d.slice(0, 10)).points * 0 + search(0, { moves: () => [1, 2, 3, 4, 5, 6],
       apply: (s, m) => s + m, score: (s) => g.cells.reduce((a, i) => a + ((i * s) % 7), 0),
       depth: 20, strength, random }).nodes],
   });

@@ -29,7 +29,8 @@ test('plays a solo match of Blackjack to the end @phone', async ({ page, isMobil
 
   const over = page.getByRole('button', { name: 'Play again' });
   const deal = game.getByRole('button', { name: /^Deal/ });
-  const stand = game.getByRole('button', { name: 'Stand' });
+  // Stand stays in view, disabled, while the dealer turns cards over.
+  const stand = game.locator('button:enabled', { hasText: 'Stand' });
   let checked = false;
   for (let hand = 1; hand <= 10; hand++) {
     await game.getByRole('button', { name: /^All \d+$/ }).click();
@@ -63,13 +64,12 @@ test('shares the Blackjack table with bots @phone', async ({ page }) => {
   await expect(game.locator('.b-others .b-tag')).toHaveCount(3);
   await game.getByRole('button', { name: '25', exact: true }).click();
   await game.getByRole('button', { name: 'Deal for 25' }).click();
-  const stand = game.getByRole('button', { name: 'Stand' });
   const next = game.getByText('Stake for hand 3 of 10');
-  // Stand shows, disabled, while bots act first.
+  // Stand shows, disabled, while bots or the dealer act.
   const ready = game.locator('button:enabled', { hasText: 'Stand' });
   await expect(ready.or(next)).toBeVisible({ timeout: 20_000 });
   expect(await overflow()).toBeLessThanOrEqual(0);
-  if (await stand.isVisible()) await game.getByRole('button', { name: 'Double' }).click();
+  if (await ready.isVisible()) await game.getByRole('button', { name: 'Double' }).click();
   await expect(next).toBeVisible({ timeout: 20_000 });
   expect(errors).toEqual([]);
 });

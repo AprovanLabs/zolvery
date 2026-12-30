@@ -2,12 +2,16 @@ import { type CSSProperties, useState } from 'react';
 import {
   Board,
   Button,
+  CardTable,
   defineGame,
   Hand,
   type PlayingCard,
   Status,
   seatColor,
+  TableBar,
+  useKeepFocus,
   useKeys,
+  useReveal,
   useSend,
   type ViewProps,
 } from 'zolvery';
@@ -88,11 +92,6 @@ function Tag({ outcome, staked }: { outcome: t.Outcome | null; staked: number })
   );
 }
 
-// Hand hands each card to Card, which draws null face down.
-const Dealer = ({ cards }: { cards: readonly (PlayingCard | null)[] }) => (
-  <Hand cards={cards as PlayingCard[]} label="Dealer's cards" />
-);
-
 export default function View({
   state,
   me,
@@ -103,10 +102,24 @@ export default function View({
   myTurn,
   daily,
 }: ViewProps<typeof game>) {
-  const { hand, phase, players, dealer, staked } = state;
+  const { hand, phase, staked } = state;
   const shown = me ?? 0;
+  const round = phase === 'stake' && hand > 1 ? hand - 1 : hand;
+  // The dealer's cards turn over one at a time before the outcome shows.
+  const live = state.players.some((p) => p.cards.length && p.outcome !== 'bust');
+  const open = phase === 'play' ? 1 : state.dealer.length;
+  const up = useReveal(open, round, live ? 320 : 0, 1);
+  const revealing = up < open;
+  const dealer = state.dealer.slice(0, Math.max(2, up)).map((c, i) => (i < up ? c : null));
+  const players = revealing
+    ? state.players.map((p, i) => {
+        const back = p.outcome === 'win' ? staked[i] * 2 : p.outcome === 'push' ? staked[i] : 0;
+        return { ...p, points: p.points - back, outcome: p.outcome === 'bust' ? p.outcome : null };
+      })
+    : state.players;
   const mine = players[shown];
-  const active = myTurn && !result;
+  const active = myTurn && !result && !revealing;
+  useKeepFocus(active && `${hand}${phase}${mine.cards.length}`);
   const [typed, setTyped] = useState('10');
   const [edited, setEdited] = useState(0);
   const [error, setError] = useState('');
@@ -147,12 +160,13 @@ export default function View({
   });
 
   const name = (i: number) => seats[i].name;
-  const settled = phase !== 'play';
+  const settled = phase !== 'play' && !revealing;
   const others = players.flatMap((_, i) => (i === shown ? [] : [i]));
   const dealt = dealer.length > 0;
 
   let hint: string;
   if (error) hint = error;
+  else if (revealing) hint = 'The dealer plays…';
   else if (result)
     hint =
       result.forfeit !== undefined
@@ -178,16 +192,16 @@ export default function View({
 
   return (
     <Board className="blackjack">
-      <div className="b-top">
+      <TableBar className="b-top">
         <span>
-          Hand {phase === 'stake' && hand > 1 ? hand - 1 : hand} of {t.HANDS}
+          Hand {round} of {t.HANDS}
         </span>
         <span className="b-points">
           <b>{mine.points}</b> {me === null ? `points for ${name(shown)}` : 'points'}
         </span>
-      </div>
+      </TableBar>
 
-      <section className="b-table" aria-label="Table">
+      <CardTable className="b-table">
         <div className="b-side">
           <div className="b-head">
             <span>Dealer</span>
@@ -195,14 +209,7 @@ export default function View({
               <b className="b-total">{house > 21 ? `${house} bust` : totalText(dealer, true)}</b>
             )}
           </div>
-          {dealt ? (
-            <Dealer cards={dealer} />
-          ) : (
-            <div className="b-empty" aria-hidden="true">
-              <i />
-              <i />
-            </div>
-          )}
+          <Hand cards={dealer} deal={round} slots={dealt ? 0 : 2} label="Dealer's cards" />
         </div>
 
         {others.length > 0 && (
@@ -223,7 +230,7 @@ export default function View({
                     </b>
                   </div>
                   {p.cards.length > 0 ? (
-                    <Hand cards={p.cards} label={`${name(i)}'s cards`} small />
+                    <Hand cards={p.cards} deal={round} label={`${name(i)}'s cards`} small />
                   ) : (
                     <span className="b-note">
                       {p.points === 0 && !p.stake
@@ -253,7 +260,7 @@ export default function View({
           </ul>
         )}
 
-        <div className="b-side">
+        <div className="b-side" data-outcome={mine.outcome ?? undefined}>
           <div className="b-head">
             <span>{me === null ? name(shown) : 'You'}</span>
             {mine.cards.length > 0 && (
@@ -261,18 +268,18 @@ export default function View({
             )}
             <Tag outcome={mine.outcome} staked={mine.cards.length ? staked[shown] : 0} />
           </div>
-          {mine.cards.length ? (
-            <Hand cards={mine.cards} label={me === null ? `${name(shown)}'s cards` : 'Your hand'} />
-          ) : (
-            <div className="b-empty" aria-hidden="true">
-              <i />
-              <i />
-            </div>
-          )}
+          <Hand
+            cards={mine.cards}
+            deal={round}
+            slots={mine.cards.length ? 0 : 2}
+            label={me === null ? `${name(shown)}'s cards` : 'Your hand'}
+          />
         </div>
-      </section>
+      </CardTable>
 
-      <Status error={!!error}>{hint}</Status>
+      <Status error={!!error} turn={playing && me}>
+        {hint}
+      </Status>
 
       {!result && me !== null && (
         <div className="b-actions">
@@ -317,7 +324,7 @@ export default function View({
               </div>
             </div>
           )}
-          {phase === 'play' && me !== null && (
+          {(phase === 'play' || revealing) && me !== null && (
             <div className="b-row">
               <Button primary disabled={!playing} onClick={() => act('hit')} aria-keyshortcuts="H">
                 Hit

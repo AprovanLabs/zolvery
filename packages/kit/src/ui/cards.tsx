@@ -1,137 +1,462 @@
-import { type KeyboardEvent, type ReactNode, useContext } from 'react';
-import type { Seat } from '../api';
 import {
-  cardName,
-  isRed,
-  type Play,
-  type PlayingCard,
-  rankLabel,
-  type Suit,
-  suitOf,
-} from '../play/cards';
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import type { Seat } from '../api';
+import { cardName, isRed, type Play, type PlayingCard, rankLabel, suitOf } from '../play/cards';
 import { MatchContext } from '../view/context';
-import { cx, Piece, seatColor, vars } from './base';
+import { cx, seatColor, vars } from './base';
+import { type CardProps, Face, SuitMark } from './face';
+import { useKeys } from './keys';
+import { fan, fanHeight, keepRows, nearest, rowsFor, splitRows, widthFor } from './layout';
+import { animate, keysOf, shake, slide, travel, useCardMotion } from './motion';
 
-// Drawn suits look the same on every device and never turn into emoji.
-const SHAPES: Record<Suit, string> = {
-  H: 'M12 21C5 15.5 2 12.3 2 8.3 2 5.3 4.3 3 7.2 3c2 0 3.8 1.1 4.8 2.8C13 4.1 14.8 3 16.8 3 19.7 3 22 5.3 22 8.3c0 4-3 7.2-10 12.7z',
-  D: 'M12 2l8 10-8 10-8-10z',
-  S: 'M12 2c5 5 10 8 10 12.3 0 2.7-2 4.7-4.6 4.7-1.6 0-3-.7-4-1.9.2 2 .9 3.6 2.1 4.9h-7c1.2-1.3 1.9-2.9 2.1-4.9-1 1.2-2.4 1.9-4 1.9C4 19 2 17 2 14.3 2 10 7 7 12 2z',
-  C: 'M12 2a5 5 0 0 1 4.3 7.6A5 5 0 1 1 13.3 16c.2 2.6.9 4.5 2.2 6h-7c1.3-1.5 2-3.4 2.2-6A5 5 0 1 1 7.7 9.6 5 5 0 0 1 12 2z',
-};
+export { SuitMark };
 
-function SuitMark({ suit }: { suit: Suit }) {
+/** A card in a line of text, such as `10♥`. */
+export function CardChip({ card, label }: { card: PlayingCard; label?: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d={SHAPES[suit]} fill="currentColor" />
-    </svg>
+    <b className="z-chip" role="img" aria-label={label ?? cardName(card)}>
+      <span data-red={isRed(card) || undefined}>{rankLabel(card)}</span>
+      <SuitMark suit={suitOf(card)} />
+    </b>
+  );
+}
+
+/** A seat's name on its color. */
+export function SeatTag({ seat, children }: { seat: Seat; children?: ReactNode }) {
+  const match = useContext(MatchContext);
+  return (
+    <span className="z-tag" style={vars({ '--z-seat': seatColor(seat) })}>
+      {children ?? match?.seats[seat]?.name ?? `Player ${seat + 1}`}
+    </span>
   );
 }
 
 /** A card. Give `card` for a playing card (`null` is face down) or children for your own. */
-export function Card({
-  card,
-  faceDown,
-  small,
-  label,
-  children,
-  ...piece
-}: Piece & {
-  card?: PlayingCard | null;
-  faceDown?: boolean;
-  small?: boolean;
-  label?: string;
-  children?: ReactNode;
-}) {
-  const down = faceDown || card === null;
-  const face = down ? null : card;
-  return (
-    <Piece
-      base="z-card"
-      label={label ?? (down ? 'Face-down card' : face ? cardName(face) : undefined)}
-      data-down={down || undefined}
-      data-face={card !== undefined || undefined}
-      data-red={(face && isRed(face)) || undefined}
-      data-small={small || undefined}
-      {...piece}
-    >
-      {down ? null : face ? (
-        <>
-          <span className="z-card-corner">
-            <b data-ten={face[0] === 'T' || undefined}>{rankLabel(face)}</b>
-            <SuitMark suit={suitOf(face)} />
-          </span>
-          <span className="z-card-pip">
-            <SuitMark suit={suitOf(face)} />
-          </span>
-        </>
-      ) : (
-        children
-      )}
-    </Piece>
-  );
-}
-
-function arrows(e: KeyboardEvent<HTMLElement>) {
-  const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-  if (!by) return;
-  const list = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
-  const next = list[list.indexOf(e.target as HTMLButtonElement) + by];
-  if (next) {
-    e.preventDefault();
-    next.focus();
-  }
+export function Card(props: CardProps) {
+  return <Face {...props} />;
 }
 
 type Test = (card: PlayingCard, index: number) => boolean;
 
-/** A hand of cards. Without `onPlay` it is read-only. */
+/** The width of an element, and the card width a stylesheet asks for with `--z-card-w`. */
+function useWidth(ref: { current: HTMLElement | null }) {
+  const [box, setBox] = useState({ width: 0, asked: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => {
+      const width = Math.floor(el.clientWidth);
+      const asked = Number.parseFloat(getComputedStyle(el).getPropertyValue('--z-card-w')) || 0;
+      setBox((b) => (b.width === width && b.asked === asked ? b : { width, asked }));
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [ref]);
+  return box;
+}
+
+interface Drag {
+  id: number;
+  from: number;
+  at: number;
+  x: number;
+  y: number;
+  mode: 'press' | 'scrub' | 'lift';
+  touch: boolean;
+}
+
+/**
+ * A hand of cards. Without `onPlay` it is read-only. Cards play with a press
+ * or by dragging them up out of the hand.
+ */
 export function Hand({
   cards,
   onPlay,
   playable,
   selected,
+  mark,
+  group,
+  onAim,
+  onRefuse,
   layout = 'fan',
   small,
+  size,
+  slots = 0,
+  deal,
   label = 'Your hand',
   empty,
   className,
 }: {
-  cards: readonly PlayingCard[];
+  /** Null is a face-down card. */
+  cards: readonly (PlayingCard | null)[];
   onPlay?: (card: PlayingCard, index: number) => void;
   /** Cards that fail this are disabled. */
   playable?: Test;
+  /** Makes the hand a choice of cards. */
   selected?: Test;
-  /** `fan` overlaps cards on one row. `row` spaces them and wraps. */
+  /** Points cards out, as ones just received. Text is added to the card's name. */
+  mark?: (card: PlayingCard, index: number) => boolean | string | undefined;
+  /** Leaves space wherever this value changes, to set suits or melds apart. */
+  group?: (card: PlayingCard, index: number) => unknown;
+  /** Hears the playable card under the pointer, finger, or keyboard focus. */
+  onAim?: (card: PlayingCard | null) => void;
+  /** Hears presses on cards that can't be played, to say why. */
+  onRefuse?: (card: PlayingCard, index: number) => void;
+  /** `fan` overlaps cards and splits a crowded hand in two. `row` spaces them and wraps. */
   layout?: 'fan' | 'row';
   small?: boolean;
+  /** Card width in pixels. Stylesheets may set `--z-card-w` instead. */
+  size?: number;
+  /** Empty places shown after the cards. */
+  slots?: number;
+  /** A new value deals every card in again. */
+  deal?: string | number;
   label?: string;
   empty?: ReactNode;
   className?: string;
 }) {
+  const match = useContext(MatchContext);
+  const seq = match?.seq ?? 0;
+  const ref = useRef<HTMLDivElement>(null);
+  const { width, asked } = useWidth(ref);
+  const fixed = size ?? asked;
+  const n = cards.length;
+  const total = n + Math.max(0, slots);
+  const ids = keysOf(cards);
+  const choosing = !!selected;
+  const can = (i: number) => {
+    const c = cards[i];
+    return !!onPlay && c != null && (!playable || playable(c, i));
+  };
+
+  // Layout. A hand that split in two keeps its rows and height until the next deal.
+  const memo = useRef<{ deal: typeof deal; n: number; rows: number; at: Map<string, number> }>({
+    deal,
+    n: 0,
+    rows: 1,
+    at: new Map(),
+  });
+  const kept = memo.current;
+  const renewed = kept.deal !== deal || (n > 0 && !ids.some((id) => kept.at.has(id)));
+  const peak = renewed ? total : Math.max(kept.n, total);
+  const splits = layout === 'fan' && !small && width > 0;
+  const base = fixed || (small ? 48 : width && width < 460 ? 68 : 80);
+  const w = splits && !fixed ? widthFor(peak, width, base) : base;
+  const rows = splits ? rowsFor(peak, width, w) : 1;
+  const breaks = cards.map((c, i) => {
+    const prev = cards[i - 1];
+    return !!group && i > 0 && c != null && prev != null && group(c, i) !== group(prev, i - 1);
+  });
+  const live = rows > 1 && total <= 5 ? 1 : rows;
+  const rowOf =
+    live === 1
+      ? Array<number>(total).fill(0)
+      : (!renewed &&
+          kept.rows === live &&
+          total === n &&
+          keepRows(ids, kept.at, breaks, width, w)) ||
+        splitRows(total, width, w, live, breaks);
+  // A crowded single row gives its few playable cards more room.
+  const open = cards.map((_, i) => can(i));
+  const roomy =
+    splits && live === 1 && playable && !choosing && open.filter(Boolean).length <= n / 2
+      ? open
+      : [];
+  const shape = layout === 'fan' && width > 0 ? fan(width, w, rowOf, breaks, roomy) : null;
+  const height = fanHeight(Math.min(w, width || w), rows);
+  useLayoutEffect(() => {
+    if (!width) return;
+    memo.current = { deal, n: peak, rows: live, at: new Map(ids.map((id, i) => [id, rowOf[i]])) };
+  });
+
+  const [focus, setFocus] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ id: string; seq: number } | null>(null);
+  const [aim, setAim] = useState(-1);
+  const drag = useRef<Drag | null>(null);
+  const dragged = useRef(false);
+  const told = useRef<PlayingCard | null>(null);
+  const tell = (i: number) => {
+    const c = i >= 0 && can(i) ? cards[i] : null;
+    setAim(c ? i : -1);
+    if (told.current !== c) {
+      told.current = c;
+      onAim?.(c);
+    }
+  };
+  useEffect(() => {
+    if (!sent) return;
+    const t = setTimeout(() => setSent(null), 1500);
+    return () => clearTimeout(t);
+  }, [sent]);
+
+  const el = (i: number) => ref.current?.children[i] as HTMLElement | undefined;
+  const indexOf = (t: EventTarget | null) => {
+    const c = (t as Element | null)?.closest?.('[data-card]');
+    return c && c.parentElement === ref.current ? [...ref.current!.children].indexOf(c) : -1;
+  };
+
+  useCardMotion(ref, ids, `${width}:${rowOf.join('')}:${breaks.join()}:${roomy.join()}`, {
+    round: deal,
+    off: !width,
+    enter: (card, delay) => {
+      const box = ref.current!.getBoundingClientRect();
+      const r = card.getBoundingClientRect();
+      const dx = (box.left + box.width / 2 - (r.left + r.width / 2)) * 0.6;
+      slide(card, dx, -70, 300, delay, true);
+    },
+  });
+
+  const play = (i: number) => {
+    const c = cards[i];
+    if (!onPlay || c == null || !can(i)) return;
+    if (!choosing) {
+      setSent({ id: ids[i], seq });
+      tell(-1);
+    }
+    onPlay(c, i);
+  };
+
+  // Keyboard: one tab stop, arrows inside.
+  let stop = focus === null ? -1 : ids.indexOf(focus);
+  if (!can(stop)) stop = cards.findIndex((_, i) => can(i));
+  const move = (i: number) => {
+    if (i < 0) return;
+    setFocus(ids[i]);
+    el(i)?.focus();
+    tell(i);
+  };
+  const scan = (from: number, by: number) => {
+    for (let i = from; i >= 0 && i < n; i += by) if (can(i)) return i;
+    return -1;
+  };
+  const key = (e: KeyboardEvent) => {
+    const i = indexOf(e.target);
+    if (i < 0 || e.ctrlKey || e.metaKey || e.altKey) return;
+    let to = -1;
+    if (e.key === 'ArrowRight') to = scan(i + 1, 1);
+    else if (e.key === 'ArrowLeft') to = scan(i - 1, -1);
+    else if (e.key === 'Home') to = scan(0, 1);
+    else if (e.key === 'End') to = scan(n - 1, -1);
+    else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && shape && shape.rows > 1) {
+      const near = nearest(shape, i, e.key === 'ArrowUp' ? -1 : 1);
+      if (near >= 0) {
+        const row = shape.at[near].row;
+        let gap = Infinity;
+        for (let j = 0; j < n; j++) {
+          const d = Math.abs(shape.at[j].x - shape.at[i].x);
+          if (shape.at[j].row === row && can(j) && d < gap) [to, gap] = [j, d];
+        }
+      }
+    } else return;
+    e.preventDefault();
+    move(to);
+  };
+  // Arrow keys reach the hand when nothing else has focus.
+  useKeys(
+    stop >= 0 && layout === 'fan'
+      ? (k, e) => {
+          if (k !== 'ArrowLeft' && k !== 'ArrowRight') return;
+          if (e.target !== document.body && e.target !== document.documentElement) return;
+          move(stop);
+          return true;
+        }
+      : undefined,
+  );
+
+  // Pointer: press to play, slide along the hand to look, drag up to throw.
+  const handles = !!onPlay && !choosing;
+  const under = (x: number, y: number) => {
+    const box = ref.current;
+    if (!box) return -1;
+    const b = box.getBoundingClientRect();
+    for (let i = n - 1; i >= 0; i--) {
+      const c = el(i)!;
+      const left = b.left + c.offsetLeft;
+      const top = b.top + c.offsetTop;
+      if (x >= left && x < left + c.offsetWidth && y >= top - 12 && y < top + c.offsetHeight + 12)
+        return i;
+    }
+    return -1;
+  };
+  const rest = (c: HTMLElement | undefined) => {
+    if (!c) return;
+    const was = c.style.translate;
+    c.style.translate = '';
+    c.removeAttribute('data-held');
+    if (was) animate(c, [{ translate: was }, { translate: '0 0' }], 160);
+  };
+  const end = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (d?.touch) tell(-1);
+    return d;
+  };
+  const pointer = {
+    onClickCapture(e: MouseEvent) {
+      if (!dragged.current || e.detail === 0) return;
+      dragged.current = false;
+      e.stopPropagation();
+    },
+    onPointerDown(e: PointerEvent<HTMLDivElement>) {
+      dragged.current = false;
+      if (e.button !== 0 || !onPlay) return;
+      const i = indexOf(e.target);
+      if (i < 0) return;
+      const touch = e.pointerType !== 'mouse';
+      if (!can(i)) {
+        shake(el(i)!);
+        if (cards[i] != null) onRefuse?.(cards[i]!, i);
+        if (!touch) return;
+      }
+      if (!handles) return;
+      drag.current = {
+        id: e.pointerId,
+        from: i,
+        at: i,
+        x: e.clientX,
+        y: e.clientY,
+        mode: 'press',
+        touch,
+      };
+      if (touch) tell(i);
+    },
+    onPointerMove(e: PointerEvent<HTMLDivElement>) {
+      const d = drag.current;
+      if (!d) {
+        if (onAim && e.pointerType === 'mouse') tell(indexOf(e.target));
+        return;
+      }
+      if (e.pointerId !== d.id) return;
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (d.mode === 'press') {
+        if (Math.hypot(dx, dy) < 12) return;
+        d.mode = d.touch && (Math.abs(dx) > Math.abs(dy) || !can(d.from)) ? 'scrub' : 'lift';
+        dragged.current = true;
+        ref.current?.setPointerCapture?.(e.pointerId);
+      }
+      if (d.mode === 'scrub') {
+        const i = under(e.clientX, e.clientY);
+        if (i >= 0) {
+          d.at = i;
+          tell(i);
+        }
+        if (dy < -28 && can(d.at)) {
+          d.mode = 'lift';
+          d.x = e.clientX;
+        } else return;
+      }
+      const c = el(d.at);
+      if (!c) return;
+      c.setAttribute('data-held', '');
+      c.style.translate = `${e.clientX - d.x}px ${Math.min(12, dy)}px`;
+    },
+    onPointerUp(e: PointerEvent<HTMLDivElement>) {
+      const d = end();
+      if (!d || d.mode === 'press') return;
+      if (d.mode === 'scrub') {
+        if (d.at === d.from) play(d.at);
+        return;
+      }
+      const c = el(d.at);
+      if (c && e.clientY - d.y < -Math.min(56, c.offsetHeight * 0.5) && can(d.at)) {
+        c.removeAttribute('data-held');
+        play(d.at);
+        // Comes home if the move is refused.
+        setTimeout(() => c.isConnected && rest(c), 400);
+      } else rest(c);
+    },
+    onPointerCancel() {
+      const d = end();
+      if (d?.mode === 'lift') rest(el(d.at));
+    },
+    onPointerLeave() {
+      if (drag.current?.mode === 'press') end();
+      if (!drag.current && onAim) tell(-1);
+    },
+  };
+
+  const place = (i: number): CSSProperties | undefined =>
+    shape ? { left: shape.at[i].x, top: shape.at[i].y + (height - shape.height) / 2 } : undefined;
+
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would fight the layout
     <div
+      ref={ref}
       role="group"
       aria-label={label}
       className={cx('z-hand', className)}
       data-layout={layout}
       data-small={small || undefined}
-      style={vars({ '--z-n': Math.max(1, cards.length - 1) })}
-      onKeyDown={arrows}
+      data-placed={shape && (total || rows > 1) ? true : undefined}
+      data-drag={handles || undefined}
+      data-live={onPlay ? true : undefined}
+      style={vars({
+        '--z-fan-w': `${w}px`,
+        '--z-card-w': size ? `${size}px` : undefined,
+        '--z-hand-h': `${base * 1.4 + 18}px`,
+        '--z-n': Math.max(1, total - 1),
+        height: shape && (total || rows > 1) ? `${height + 18}px` : undefined,
+      })}
+      onKeyDown={key}
+      onFocus={(e) => {
+        const i = indexOf(e.target);
+        if (i < 0) return;
+        setFocus(ids[i]);
+        if (
+          onAim &&
+          ref.current?.contains(e.relatedTarget as Node) &&
+          (e.target as HTMLElement).matches(':focus-visible')
+        )
+          tell(i);
+      }}
+      onBlur={() => onAim && tell(-1)}
+      {...pointer}
     >
-      {cards.length
-        ? cards.map((c, i) => (
-            <Card
-              key={`${c}${i}`}
-              card={c}
-              small={small}
-              onClick={onPlay && (() => onPlay(c, i))}
-              disabled={playable ? !playable(c, i) : undefined}
-              selected={selected?.(c, i)}
-            />
-          ))
-        : empty && <span className="z-empty">{empty}</span>}
+      {cards.map((c, i) => {
+        const ok = can(i);
+        const flying = sent && sent.id === ids[i] && sent.seq === seq;
+        const last = !shape || i === n - 1 || shape.at[i + 1]?.row !== shape.at[i].row;
+        return (
+          <Face
+            key={`${deal ?? ''}${ids[i]}`}
+            card={c}
+            small={small}
+            onClick={onPlay && c != null ? () => play(i) : undefined}
+            disabled={playable ? !ok : undefined}
+            selected={c != null ? selected?.(c, i) : undefined}
+            mark={c != null ? mark?.(c, i) : undefined}
+            style={place(i)}
+            more={{
+              'data-card': ids[i],
+              'data-sent': flying || undefined,
+              'data-aim': aim === i && ok ? true : undefined,
+              'data-open': last || undefined,
+              'data-covered':
+                (!last && shape && shape.at[i + 1].x - shape.at[i].x < w * 0.85) || undefined,
+              'data-under': (shape && shape.at[i].row < shape.rows - 1) || undefined,
+              tabIndex: onPlay && c != null ? (i === stop ? 0 : -1) : undefined,
+            }}
+          />
+        );
+      })}
+      {Array.from({ length: Math.max(0, slots) }, (_, k) => (
+        <Face key={`slot${k}`} slot small={small} style={place(n + k)} />
+      ))}
+      {!total && empty && <span className="z-empty">{empty}</span>}
     </div>
   );
 }
@@ -142,55 +467,191 @@ const SIDES: Record<number, string[]> = {
   3: ['s', 'w', 'e'],
   4: ['s', 'w', 'n', 'e'],
 };
+const FROM: Record<string, [number, number]> = {
+  s: [0, 90],
+  n: [0, -70],
+  w: [-80, 0],
+  e: [80, 0],
+};
 
 /** Cards played to the middle, each on its player's side. The viewer sits at the bottom. */
 export function Trick({
   plays,
   winner,
+  leading,
+  turn,
+  past,
+  sweep,
+  onSkip,
   label = 'Trick',
   empty,
   className,
+  children,
 }: {
   plays: readonly Play[];
   winner?: Seat | null;
+  /** The seat winning so far. */
+  leading?: Seat | null;
+  /** The seat to play next, whose place is marked. */
+  turn?: Seat | null;
+  /** Fades a finished trick left on the table. */
+  past?: boolean;
+  /** Sweeps the cards toward the winner. */
+  sweep?: boolean;
+  /** Called when the trick is pressed, to hurry it along. */
+  onSkip?: () => void;
   label?: string;
   empty?: ReactNode;
   className?: string;
+  /** Something to show between the cards of a two-seat trick. */
+  children?: ReactNode;
 }) {
   const match = useContext(MatchContext);
+  const ref = useRef<HTMLDivElement>(null);
   const count = match?.seats.length ?? Math.max(4, ...plays.map((p) => p.seat + 1));
   const sides = SIDES[count];
-  const me = match?.me ?? 0;
+  const local = match?.seats.filter((s) => s.local) ?? [];
+  const me = local.length > 1 ? local[0].seat : (match?.me ?? 0);
+  const side = (s: Seat) => sides?.[(s - me + count) % count];
+  const name = (s: Seat) => match?.seats[s]?.name ?? `Player ${s + 1}`;
+  const ids = plays.map((p) => p.card as string);
+  const [first] = useState(() => (winner != null ? ids.join() : ''));
+
+  useCardMotion(ref, ids, '', {
+    travels: false,
+    gap: 140,
+    deal: !first,
+    enter: (el, delay) => {
+      const id = el.dataset.card!;
+      if (travel(id, el, 280)) return;
+      const [dx, dy] = FROM[el.parentElement?.dataset.side ?? ''] ?? [0, 40];
+      slide(el, dx, dy, 260, delay, true);
+    },
+  });
+
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!sweep || winner == null || !box) return;
+    const all = [...box.querySelectorAll<HTMLElement>('.z-play[data-played]')];
+    const to = all.find((p) => p.hasAttribute('data-won'))?.getBoundingClientRect();
+    if (!to) return;
+    const [ox, oy] = FROM[side(winner) ?? ''] ?? [0, 0];
+    const runs = all.map((p) => {
+      const r = p.getBoundingClientRect();
+      const dx = to.left - r.left;
+      const dy = to.top - r.top;
+      return animate(
+        p,
+        [
+          { translate: '0 0', opacity: 1 },
+          { translate: `${dx}px ${dy}px`, opacity: 1, offset: 0.5 },
+          { translate: `${dx + ox}px ${dy + oy}px`, opacity: 0, scale: '0.8' },
+        ],
+        280,
+        0,
+        'forwards',
+      );
+    });
+    return () => {
+      for (const a of runs) a?.cancel();
+    };
+  }, [sweep, winner]);
+
+  const open = (s: Seat) => !plays.some((p) => p.seat === s);
+  const waits = turn != null && sides && open(turn) && winner == null ? turn : null;
+  const blank = !plays.length && empty;
+  // A trick with something between its cards keeps a place for each seat.
+  const places =
+    children && sides
+      ? sides.map((_, s) => s).filter(open)
+      : waits !== null && !blank
+        ? [waits]
+        : [];
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would fight the layout
+    // biome-ignore lint/a11y/useKeyWithClickEvents: skipping is optional and the wait is short
     <div
+      ref={ref}
       role="group"
       aria-label={label}
       aria-live="polite"
       className={cx('z-trick', className)}
       data-sides={sides ? count : undefined}
+      data-past={past || undefined}
+      data-between={children ? true : undefined}
+      data-skip={onSkip ? true : undefined}
+      onClick={onSkip}
     >
-      {!plays.length && empty && <span className="z-empty">{empty}</span>}
+      {blank && <span className="z-empty">{empty}</span>}
+      {children && <div className="z-between">{children}</div>}
       {plays.map((p) => {
-        const name = match?.seats[p.seat]?.name ?? `Player ${p.seat + 1}`;
         const won = winner === p.seat;
+        const leads = winner == null && leading === p.seat;
         return (
           <div
-            key={p.seat}
+            key={`${p.seat}${p.card}`}
             className="z-play"
-            data-side={sides?.[(p.seat - me + count) % count]}
+            data-played
+            data-side={side(p.seat)}
             data-won={won || undefined}
             data-lost={(winner != null && !won) || undefined}
+            data-leading={leads || undefined}
             style={vars({ '--z-seat': seatColor(p.seat) })}
           >
-            <Card card={p.card} label={`${name}: ${cardName(p.card)}${won ? ', wins' : ''}`} />
+            <Face
+              card={p.card}
+              label={`${name(p.seat)}: ${cardName(p.card)}${won ? ', wins' : leads ? ', winning' : ''}`}
+              more={{ 'data-card': p.card }}
+            />
             <span className="z-play-name" aria-hidden="true">
               {won ? '★ ' : ''}
-              {name}
+              {name(p.seat)}
             </span>
           </div>
         );
       })}
+      {places.map((s) => (
+        <div
+          key={`place${s}`}
+          className="z-play"
+          data-wait={s === waits || undefined}
+          data-side={side(s)}
+          aria-hidden="true"
+          style={vars({ '--z-seat': seatColor(s) })}
+        >
+          <Face slot />
+          <span className="z-play-name">{name(s)}</span>
+        </div>
+      ))}
     </div>
   );
+}
+
+/** The surface cards are played on. */
+export function CardTable({
+  label = 'Table',
+  steady,
+  className,
+  children,
+}: {
+  label?: string;
+  /** Keeps room for a four-seat trick, so the hand below stays put between phases. */
+  steady?: boolean;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section
+      className={cx('z-table', className)}
+      aria-label={label}
+      data-steady={steady || undefined}
+    >
+      {children}
+    </section>
+  );
+}
+
+/** A line of facts above a table, spread to both ends. */
+export function TableBar({ className, children }: { className?: string; children?: ReactNode }) {
+  return <div className={cx('z-bar', className)}>{children}</div>;
 }

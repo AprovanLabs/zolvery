@@ -1,22 +1,24 @@
-import { type CSSProperties, useState } from 'react';
 import {
   Board,
   Button,
-  Card,
+  CardTable,
   defineGame,
   Hand,
-  isRed,
+  Pile,
   type PlayingCard,
+  Seats,
   Status,
   type Suit,
-  seatColor,
+  SuitMark,
   sortHand,
   suitName,
-  suitSymbol,
+  TableBar,
   Trick,
+  useDraft,
+  useKeepFocus,
   useKeys,
-  useLinger,
   useSend,
+  useTrick,
   type ViewProps,
 } from 'zolvery';
 import { chooseBid, chooseCard, chooseTrump, wantsWidow } from './bot';
@@ -61,36 +63,35 @@ export const game = defineGame({
 
 const ORDER: Suit[] = ['S', 'H', 'C', 'D'];
 const BIDS = [1, 2, 3, 4, 5];
-const WIDOW = [0, 1, 2, 3, 4];
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 const plain = (n: number) => (n < 0 ? `−${-n}` : String(n));
 const tricks = (n: number) => `${n} trick${n === 1 ? '' : 's'}`;
 const title = (s: Suit) => suitName(s)[0].toUpperCase() + suitName(s).slice(1);
 
-function Mark({ suit }: { suit: Suit }) {
-  // U+FE0E keeps the symbol from turning into an emoji.
-  return (
-    <span className="e-mark" data-red={isRed(suit) || undefined} aria-hidden="true">
-      {`${suitSymbol(suit)}︎`}
-    </span>
-  );
-}
-
 export default function View({ state, me, seats, result, move, myTurn }: ViewProps<typeof game>) {
   const { phase, scores, bids, bid, bidder, trump, trick, lastTrick, last } = state;
-  const active = myTurn && !result;
-  const [error, setError] = useState('');
+  const [error, setError] = useDraft('');
   const send = useSend((out) => setError(out.ok ? '' : out.reason));
 
   const name = (i: number) => seats[i].name;
 
   const rules = trump ? t.RULES[trump] : {};
+  const shown = useTrick(
+    trick,
+    lastTrick,
+    lastTrick ? `${state.hand}:${Math.floor(state.history.length / t.SEATS)}` : null,
+    { rules },
+  );
+  const active = myTurn && !result && !shown.busy;
+  useKeepFocus(active && `${state.hand}:${phase}:${state.history.length}:${state.swapped}`);
+
   const cards = sortHand(state.cards, {
     ...rules,
     suits: trump ? [trump, ...ORDER.filter((s) => s !== trump)] : ORDER,
   });
-  const playable = active && phase === 'play' ? t.legal(cards, trick, trump!) : [];
+  const playing = active && phase === 'play';
+  const playable = playing ? t.legal(cards, trick, trump!) : [];
 
   const placeBid = (n: number) => {
     if (active && phase === 'bid' && n > bid) send(() => move('bid', n));
@@ -121,16 +122,15 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
     } else if (n) playCard(cards[n - 1]);
   });
 
-  const done = lastTrick ? `${state.hand}:${state.history.length - trick.length}` : null;
-  const hold = useLinger(done, 1100);
-  const showing = lastTrick && (!trick.length || (hold && !active)) ? lastTrick : null;
-
   const recap =
     last && (phase === 'bid' || phase === 'over') && result?.forfeit === undefined ? last : null;
   const made = recap ? recap.tricks[recap.bidder] >= recap.bid : false;
+  const led = trick.length && trump ? t.RULES[trump].suit(trick[0].card) : null;
 
   let hint: string;
   if (error) hint = error;
+  else if (shown.busy)
+    hint = shown.taken ? `${name(shown.taken.winner)} took the trick.` : shown.waiting;
   else if (result)
     hint =
       result.forfeit !== undefined
@@ -145,66 +145,64 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
     else if (state.forced) hint = 'Everyone passed, so you bid 1. Name trump.';
     else hint = `You won the bid at ${bid}. Name trump.`;
   } else if (active) {
-    if (!trick.length)
-      hint = lastTrick ? `${name(lastTrick.winner)} took it. Lead again.` : 'Your lead.';
-    else {
-      const led = t.RULES[trump!].suit(trick[0].card);
+    if (!led) hint = lastTrick ? `${name(lastTrick.winner)} took it. Lead again.` : 'Your lead.';
+    else
       hint =
         t.RULES[trump!].suit(playable[0]) === led
-          ? `Follow ${suitName(led)}.`
+          ? `Your turn. Follow ${suitName(led)}.`
           : `No ${suitName(led)}. Play any card.`;
-    }
-  } else if (showing) hint = `${name(showing.winner)} took the trick.`;
+  } else if (shown.taken) hint = `${name(shown.taken.winner)} took the trick.`;
   else hint = `${name(state.turn)} is playing…`;
 
-  const note = (i: number) => {
+  const notes = seats.map(({ seat: i }) => {
     if (phase === 'bid' || phase === 'trump')
       return bids[i] === null ? '–' : bids[i] ? `Bid ${bids[i]}` : 'Pass';
-    return i === bidder ? `${state.tricks[i]} of ${bid}` : tricks(state.tricks[i]);
-  };
-  const lit = result ? result.winners : [state.turn];
+    return i === bidder ? (
+      <span key={i} className="e-bidder">
+        {state.tricks[i]} of {bid}
+      </span>
+    ) : (
+      tricks(state.tricks[i])
+    );
+  });
+  const widow = (
+    <Pile
+      count={t.HAND}
+      label="Widow"
+      note="Widow"
+      className={state.swapped ? 'e-used' : undefined}
+    />
+  );
 
   return (
     <Board className="euchre">
-      <ol className="e-seats" aria-label="Scores, lowest is best">
-        {seats.map(({ seat }) => (
-          <li
-            key={seat}
-            aria-current={lit.includes(seat)}
-            style={{ '--seat': seatColor(seat) } as CSSProperties}
-          >
-            <span className="e-name">{name(seat)}</span>
-            <b>{plain(scores[seat])}</b>
-            <small data-bidder={(phase !== 'bid' && seat === bidder) || undefined}>
-              {note(seat)}
-            </small>
-          </li>
-        ))}
-      </ol>
+      <Seats
+        scores={scores.map(plain)}
+        notes={notes}
+        turn={shown.lit}
+        label="Scores, lowest is best"
+      />
 
-      <div className="e-bar">
+      <TableBar className="e-bar">
         <span>Hand {state.hand}</span>
-        {trump ? (
-          <span className="e-contract">
-            <Mark suit={trump} /> {title(trump)}
-            <span className="e-dot">·</span>
-            {name(bidder!)} bid {bid}
-            {state.swapped && <span className="e-extra">· took widow</span>}
-          </span>
-        ) : (
-          <span className="e-contract">
-            {bidder === null ? 'No bids yet' : `${name(bidder)} bid ${bid}`}
-            {state.swapped && <span className="e-extra">· took widow</span>}
-          </span>
-        )}
-      </div>
+        <span className="e-contract">
+          {trump && (
+            <>
+              <SuitMark suit={trump} /> {title(trump)}
+              <span className="e-dot">·</span>
+            </>
+          )}
+          {bidder === null ? 'No bids yet' : `${name(bidder)} bid ${bid}`}
+          {state.swapped && <span className="e-extra">· took widow</span>}
+        </span>
+      </TableBar>
 
-      <section className="e-table" aria-label="Table" data-over={phase === 'over' || undefined}>
+      <CardTable steady={phase !== 'over'} className={phase === 'over' ? 'e-over' : undefined}>
         {recap && (
           <div className="e-recap">
             <p>
               {phase === 'over' ? '' : 'Last hand: '}
-              <Mark suit={recap.trump} /> {name(recap.bidder)} bid {recap.bid} and{' '}
+              <SuitMark suit={recap.trump} /> {name(recap.bidder)} bid {recap.bid} and{' '}
               {made ? 'made it' : `took ${recap.tricks[recap.bidder]}`}
             </p>
             <ol aria-label="Score changes">
@@ -220,22 +218,12 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
         )}
 
         {(phase === 'play' || (phase === 'over' && result?.forfeit !== undefined)) && (
-          <Trick
-            plays={showing ? showing.plays : trick}
-            winner={showing?.winner}
-            empty={active ? 'Lead any card' : 'Waiting for the lead'}
-          />
+          <Trick {...shown.trick} />
         )}
 
         {phase === 'bid' && !result && (
           <div className="e-panel">
-            {!recap && (
-              <div className="e-widow" aria-hidden="true">
-                {WIDOW.map((i) => (
-                  <Card key={i} card={null} small />
-                ))}
-              </div>
-            )}
+            {!recap && widow}
             {active && (
               <fieldset className="e-choices" aria-label="Bid">
                 {BIDS.map((n) => (
@@ -256,11 +244,7 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
 
         {phase === 'trump' && !result && (
           <div className="e-panel">
-            <div className="e-widow" data-used={state.swapped || undefined} aria-hidden="true">
-              {WIDOW.map((i) => (
-                <Card key={i} card={null} small />
-              ))}
-            </div>
+            {widow}
             {active && (
               <>
                 <fieldset className="e-choices e-suits" aria-label="Trump">
@@ -272,7 +256,7 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
                         aria-label={`${title(s)}, ${n} trump`}
                         onClick={() => nameTrump(s)}
                       >
-                        <Mark suit={s} />
+                        <SuitMark suit={s} />
                         <small>{n} trump</small>
                       </Button>
                     );
@@ -283,16 +267,20 @@ export default function View({ state, me, seats, result, move, myTurn }: ViewPro
             )}
           </div>
         )}
-      </section>
+      </CardTable>
 
-      <Status error={!!error}>{hint}</Status>
+      <Status error={!!error} turn={active && me}>
+        {hint}
+      </Status>
 
       {me !== null && phase !== 'over' && (
         <Hand
-          className="e-hand"
           cards={cards}
-          onPlay={active && phase === 'play' ? playCard : undefined}
-          playable={active && phase === 'play' ? (c) => playable.includes(c) : undefined}
+          deal={`${state.hand}${state.swapped && bidder === me}`}
+          group={(c) => (trump ? t.RULES[trump].suit(c) : c[1])}
+          onPlay={playing ? playCard : undefined}
+          playable={playing ? (c) => playable.includes(c) : undefined}
+          onRefuse={() => led && setError(`Follow suit with ${suitName(led)}.`)}
           empty="No cards left"
         />
       )}

@@ -39,6 +39,14 @@ test('passes and plays Hearts against bots @phone', async ({ page, isMobile }) =
     await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(0);
   await expect(game.locator('.z-seat')).toHaveCount(4);
+  // Phones split the hand in two so every card is easy to tap.
+  const spots = await cards.evaluateAll((els) =>
+    (els as HTMLElement[]).map((el) => ({ x: el.offsetLeft, y: el.offsetTop })),
+  );
+  expect(new Set(spots.map((s) => s.y)).size).toBe(isMobile ? 2 : 1);
+  for (const [i, s] of spots.entries())
+    if (spots[i + 1]?.y === s.y)
+      expect(spots[i + 1].x - s.x).toBeGreaterThanOrEqual(isMobile ? 38 : 30);
   await expect(status).toHaveText('Choose three cards to pass left.');
 
   const pass = game.getByRole('button', { name: /^Pass left/ });
