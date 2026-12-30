@@ -70,7 +70,7 @@ interface GridProps extends Box {
   hex?: HexShape;
   /** Turns a hex board clockwise in sixths of a circle. */
   turn?: number;
-  /** Routes to draw on a hex board, such as the latest move. */
+  /** Routes to draw on a hex or `points` board, such as the latest move. */
   trail?: readonly (readonly number[])[];
   /**
    * Makes a board played on points, with lines through the centers of cells.
@@ -87,7 +87,7 @@ interface GridProps extends Box {
   onCell?: (index: number) => void;
   /**
    * `raised` lifts each tile that can be pressed. `framed` sets tiles on a tinted board.
-   * `pegs` draws a hex board as holes joined by lines.
+   * `pegs` draws a hex or `points` board as holes joined by lines.
    */
   look?: 'plain' | 'checkered' | 'tiles' | 'raised' | 'framed' | 'pegs';
   /** Clues or targets beside each row and column, such as `{ right: [7, { content: 9, tone: 'good' }] }`. */
@@ -174,9 +174,11 @@ const MOVES: Record<string, [number, number]> = {
  * figures on a board move, land, and are captured by themselves.
  */
 export function Grid(props: GridProps) {
-  // Points replace tiles, whatever the look.
+  // Points replace tiles. Only `pegs` keeps its look.
   if (props.cell && props.points && !props.hex)
-    return <Cells {...props} cell={props.cell} look="plain" gap={0} />;
+    return (
+      <Cells {...props} cell={props.cell} look={props.look === 'pegs' ? 'pegs' : 'plain'} gap={0} />
+    );
   if (props.cell) return <Cells {...props} cell={props.cell} />;
   return <Layout {...props} />;
 }
@@ -448,7 +450,11 @@ function Cells({
     );
   if (points && !plan)
     line.push(
-      <Points key="points" {...{ points, rows, cols, flip }} shown={(i) => !cells[i].hidden} />,
+      <Points
+        key="points"
+        {...{ points, rows, cols, flip, trail }}
+        shown={(i) => !cells[i].hidden}
+      />,
     );
   if (plan && trail?.length) line.push(<HexTrail key="trail" layout={plan} trail={trail} />);
   for (let p = 0; p < size; p++) {

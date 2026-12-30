@@ -1027,6 +1027,55 @@ button.z-score > b {
   }
 }
 
+.z-points path[data-trail] {
+  stroke: var(--z-ink);
+  stroke-width: 9px;
+  stroke-linejoin: round;
+  opacity: 0.5;
+}
+
+/* Pegs on points: each point is a hole, and the lines between pieces stay in view. */
+.z-cells.z-cells[data-look="pegs"]:has(> .z-points) {
+  --z-ground: color-mix(in srgb, var(--z-accent) 40%, white);
+}
+.z-cells.z-cells[data-look="pegs"]:has(> .z-points) > .z-points {
+  stroke: var(--z-points, color-mix(in srgb, var(--z-deep) 60%, var(--z-ink)));
+  stroke-width: 3px;
+}
+.z-cells.z-cells[data-look="pegs"]:has(> .z-points)
+  > .z-cell:not([data-tone], [data-selected], [data-own], [data-last], [data-mark])::before {
+  content: "";
+  position: absolute;
+  inset: 38%;
+  border: var(--z-line-thin) solid color-mix(in srgb, var(--z-deep) 60%, var(--z-ink));
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--z-deep) 45%, var(--z-ground));
+  pointer-events: none;
+}
+.z-cells.z-cells[data-look="pegs"]:has(> .z-points)
+  > .z-cell:is([data-tone], [data-selected], [data-own])::before,
+.z-cells.z-cells[data-look="pegs"]:has(> .z-points) > .z-cell[data-last]:not(:empty)::before,
+.z-cells.z-cells[data-look="pegs"]:has(> .z-points) > .z-cell[data-mark="ring"]::after {
+  inset: 5%;
+}
+.z-cells.z-cells[data-look="pegs"]:has(> .z-points) > .z-cell[data-mark="dot"]::after {
+  width: 40%;
+  border: var(--z-line-thin) solid var(--z-ink);
+  background: var(--z-paper);
+  opacity: 1;
+  transition: scale var(--z-speed);
+}
+.z-cells.z-cells[data-look="pegs"]:has(> .z-points) > .z-cell > .z-token {
+  --z-t: calc(var(--z-c) * 0.7);
+}
+@media (hover: hover) {
+  .z-cells.z-cells[data-look="pegs"]:has(> .z-points)
+    > button.z-cell[data-mark="dot"]:hover::after {
+    scale: 1.2;
+    background: var(--z-hold);
+  }
+}
+
 /* Hex boards. The ground is painted beneath clear cells. */
 .z-cells.z-cells[data-hex] {
   --z-ground: color-mix(in srgb, var(--z-accent) 30%, white);
