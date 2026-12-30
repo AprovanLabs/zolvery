@@ -130,6 +130,24 @@ export const BUDGET = {
     /** Such suggestions kept per game. */
     togetherEach: 5,
   },
+  feedback: {
+    /** Largest request, with its screenshot in base64. */
+    bodyBytes: 352 * 1024,
+    /** Requests being read at once. */
+    inFlight: 6,
+    /** Feedback an hour from one client address. */
+    perClientHour: 10,
+    /** Feedback a day from one account or guest. */
+    perPlayerDay: 10,
+    /** Feedback a day from everyone without an account, and from everyone. */
+    anonymousPerDay: 60,
+    perDay: 200,
+    /** Feedback and screenshot bytes kept. The oldest go first. */
+    kept: 1000,
+    keptBytes: 32 * 1024 * 1024,
+    /** Pieces of feedback in one answer to moderators. */
+    page: 20,
+  },
   compile: {
     /** Games compile one at a time. */
     queue: 6,

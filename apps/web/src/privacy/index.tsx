@@ -1,5 +1,5 @@
 // Bundled with the app, so it opens offline too.
-import { GUEST_DAYS } from 'zolvery/platform';
+import { FEEDBACK, GUEST_DAYS } from 'zolvery/platform';
 import { defineFeature } from '../app/features';
 import { Link } from '../app/router';
 import { Page, RowLink } from '../app/ui';
@@ -21,18 +21,18 @@ function Privacy() {
         <h3>Playing without an account</h3>
         <p>
           You can play without an account. Games you play on your own run on your device, and we
-          don't keep your moves or scores. To limit abuse, our server holds your IP address in
-          memory, usually for up to a day, and doesn't store it. Our hosting provider may keep
-          ordinary server logs, such as IP addresses.
+          don't keep your moves or scores, apart from any feedback you choose to send. To limit
+          abuse, our server holds your IP address in memory, usually for up to a day, and doesn't
+          store it. Our hosting provider may keep ordinary server logs, such as IP addresses.
         </p>
 
         <h3>Joining as a guest</h3>
         <p>
           When you join an online table or a private game as a guest, we store the name you chose,
           when you joined, which version of our terms of use you accepted, and your matches, private
-          games, reports, and blocks, as described below. We don't ask for an email. A cookie keeps
-          you signed in as that guest in this browser for {GUEST_DAYS} days. Other players see your
-          name marked as a guest.
+          games, reports, feedback, and blocks, as described below. We don't ask for an email. A
+          cookie keeps you signed in as that guest in this browser for {GUEST_DAYS} days. Other
+          players see your name marked as a guest.
         </p>
         <p>
           After {GUEST_DAYS} days we delete your guest name and data the same way we delete an
@@ -41,10 +41,11 @@ function Privacy() {
         </p>
         <p>
           If you create an account as a guest, it takes over your name, your seat, your private
-          games, your results, and any reports and blocks. If you sign in to an account you already
-          have, we move your casual results, the seats that account can take, the private games you
-          joined, and the reports you made there. We skip games that account also played in, move
-          nothing when either one is hidden, and delete the rest, including your guest blocks.
+          games, your results, and any reports, feedback, and blocks. If you sign in to an account
+          you already have, we move your casual results, the seats that account can take, the
+          private games you joined, and the reports and feedback you sent there. We skip games that
+          account also played in, move nothing when either one is hidden, and delete the rest,
+          including your guest blocks.
         </p>
 
         <h3>Your account</h3>
@@ -144,6 +145,28 @@ function Privacy() {
           the share who liked it. Ratings stay until you delete your account or the game is deleted.
         </p>
 
+        <h3>Feedback</h3>
+        <p>
+          Some games let you send us feedback. Opening the feedback form takes a screenshot of the
+          part of the Zolvery page you can see, including the game and anything else shown there,
+          such as players' names or your cards. It stays on your device until you send it, and you
+          can remove it first. When you send feedback, we store what you wrote, the screenshot if
+          you kept it, the game and its version, the size and pixel density of your browser window,
+          the time, and your account or guest name if you have one. Only moderators see it. We use
+          it to fix and improve games.
+        </p>
+        <p>
+          We delete feedback after {FEEDBACK.keepDays} days, or sooner when a moderator deletes it,
+          when we have stored a great deal, or when the game or your account is deleted.
+          {contact && (
+            <>
+              {' '}
+              If you sent feedback without an account and want it removed sooner, you can{' '}
+              <Reach contact={contact} />.
+            </>
+          )}
+        </p>
+
         <h3>Reports and blocking</h3>
         <p>
           When you report something, moderators see your name, the reason, and your note. The person
@@ -211,10 +234,10 @@ function Privacy() {
         <p>
           Open <Link to="/account">your account</Link>, sign in if asked, and choose Delete account.
           This permanently removes your profile, email, matches, results, votes, ratings, the record
-          of games you played, reports, blocks, access to private games, and the games you made with
-          their reviews. A few things remain without your name: results of matches you shared with
-          other players, games others remixed from yours, anonymous statistics and AI costs, and the
-          web addresses of deleted games, which are never reused.
+          of games you played, reports, feedback, blocks, access to private games, and the games you
+          made with their reviews. A few things remain without your name: results of matches you
+          shared with other players, games others remixed from yours, anonymous statistics and AI
+          costs, and the web addresses of deleted games, which are never reused.
         </p>
         <p>
           If Amazon Cognito doesn't respond while you delete your account, your email stays there

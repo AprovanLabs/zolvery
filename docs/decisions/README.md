@@ -44,3 +44,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0038](0038-private-games-and-review.md)          | Private games and review before listing                               | accepted |
 | [0039](0039-game-discovery.md)                    | Game discovery                                                        | accepted |
 | [0040](0040-motion-and-automatic-steps.md)        | Shared motion and automatic steps                                     | accepted |
+| [0041](0041-game-feedback.md)                     | Feedback with a screenshot                                            | accepted |

@@ -18,6 +18,8 @@ export interface Opened {
   host: MatchHost;
   /** Frame of the version the match runs on, when it differs from the game's. */
   frame?: string;
+  /** The version the match runs on, when it may differ from the game's. */
+  version?: string;
   /** False when the player can't start another match. */
   again?: boolean;
 }

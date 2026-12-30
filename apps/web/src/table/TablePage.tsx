@@ -647,6 +647,7 @@ function Room({
   return (
     <GameLayout
       game={game}
+      version={table.status !== 'waiting' ? match?.version : undefined}
       scores={boards && table.status !== 'waiting'}
       primary={
         playing && <BarButton icon="flag" label="Forfeit" onClick={() => setQuitting(true)} />

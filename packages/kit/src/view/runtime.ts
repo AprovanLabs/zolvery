@@ -3,10 +3,11 @@ import * as React from 'react';
 import * as jsx from 'react/jsx-runtime';
 import * as ReactDOM from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import { answerCaptures } from '../capture/frame';
 import * as kit from '../index';
 import * as view from './index';
 
-(window as any).__patchwork = {
+(window as any).__patchwork = answerCaptures({
   modules: {
     react: React,
     'react/jsx-runtime': jsx,
@@ -15,4 +16,4 @@ import * as view from './index';
     'zolvery/view': view,
   },
   createRoot,
-};
+});

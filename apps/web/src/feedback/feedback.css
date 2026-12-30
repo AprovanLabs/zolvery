@@ -1,0 +1,109 @@
+.feedback-form {
+  gap: 12px;
+}
+.feedback-form > .actions {
+  margin-top: 0;
+}
+.feedback-form textarea {
+  min-height: 84px;
+}
+.feedback-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.feedback-preview[data-large] {
+  flex-direction: column;
+  align-items: stretch;
+}
+.feedback-shot,
+.feedback-wait {
+  flex: none;
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--paper);
+}
+button.feedback-shot {
+  cursor: zoom-in;
+}
+.feedback-preview[data-large] button.feedback-shot {
+  align-self: center;
+  cursor: zoom-out;
+}
+.feedback-shot img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+}
+.feedback-preview .feedback-shot img,
+.feedback-wait {
+  max-width: 150px;
+  max-height: 120px;
+}
+.feedback-preview[data-large] .feedback-shot img {
+  max-width: 100%;
+  max-height: 55vh;
+}
+.feedback-wait {
+  display: grid;
+  place-items: center;
+  height: 96px;
+}
+.feedback-wait .loading {
+  margin: 0;
+}
+.feedback-about {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted-strong);
+  font-size: 12.5px;
+}
+.feedback-about b {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 550;
+}
+.feedback-about .text-link {
+  margin-top: 4px;
+}
+
+.feedback-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feedback-item {
+  overflow-wrap: anywhere;
+}
+.feedback-item .feedback-shot {
+  justify-self: start;
+}
+.feedback-item .btn {
+  height: 36px;
+  padding: 0 14px;
+}
+.feedback-head a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.feedback-head p {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.feedback-text {
+  white-space: pre-line;
+}
+.feedback-more {
+  padding-top: 12px;
+}

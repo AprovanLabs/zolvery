@@ -12,6 +12,8 @@
     "./runtime": "./src/runtime/index.ts",
     "./guest": "./src/runtime/guest.ts",
     "./view": "./src/view/index.tsx",
+    "./capture": "./src/capture/index.ts",
+    "./capture/bridge": "./src/capture/bridge.ts",
     "./compile": "./src/compile/index.ts",
     "./maker": "./src/maker/index.ts",
     "./maker/types": "./src/maker/types.ts",

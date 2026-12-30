@@ -105,7 +105,7 @@ The site installs as an app and [plays saved games offline](apps/web/pwa/README.
 
 ## Serve it
 
-`pnpm build` writes everything to `dist/`, including an esbuild binary for the platform it ran on. Start it with `MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness. [Matches and leaderboards](apps/server/src/matches/README.md) describes ranked play, and [moderation](apps/server/src/moderation/README.md) covers reports and blocking.
+`pnpm build` writes everything to `dist/`, including an esbuild binary for the platform it ran on. Start it with `MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness. [Matches and leaderboards](apps/server/src/matches/README.md) describes ranked play, and [moderation](apps/server/src/moderation/README.md) covers reports and blocking. Players can send feedback with a screenshot from the page of a first-party game, and moderators read it at `/moderation`. See [feedback](docs/decisions/0041-game-feedback.md).
 
 [Hosting](deploy/README.md) covers the container image, every setting, reverse proxy requirements, and backups.
 

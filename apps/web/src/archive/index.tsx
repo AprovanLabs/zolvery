@@ -53,7 +53,7 @@ const source: HostSource = {
     try {
       const body: StartReplay = { fresh };
       const m = await start(body, `${archiveApi(game.slug)}/${day}`);
-      return { host: liveHost(m, onError, undefined, true), frame: m.frame };
+      return { host: liveHost(m, onError, undefined, true), frame: m.frame, version: m.version };
     } catch (e) {
       if (e instanceof ApiFailure && e.code === 'terms')
         throw needsTerms('Accept the terms once to play past days.');

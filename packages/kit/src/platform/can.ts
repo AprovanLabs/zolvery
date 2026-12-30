@@ -60,6 +60,7 @@ export type Action =
   | 'vote.cast'
   | 'game.count'
   | 'game.rate'
+  | 'game.feedback'
   | 'ai.use'
   | 'ai.report'
   | 'account.edit'
@@ -78,6 +79,8 @@ const plays = (a: Actor, r: Resource) => !r.hidden || owns(a, r);
 const edits = (a: Actor, r: Resource) => a.maker && owns(a, r) && !a.hidden;
 const publishes = (a: Actor, r: Resource) => edits(a, r) && !r.hidden;
 const joins = (a: Actor, r: Resource) => active(a) && !r.hidden;
+/** Games players may send feedback about. Only first-party games for now. */
+const takesFeedback = (r: Resource) => r.ownerId === null;
 /** A private game is closed to everyone it wasn't resolved for. */
 const reaches = (a: Actor, r: Resource) =>
   !r.private || (signedIn(a) && (!!r.invited || a.moderator || owns(a, r)));
@@ -114,6 +117,8 @@ const RULES: Record<Action, (a: Actor, r: Resource) => boolean> = {
   // Having one's play counted toward a game's place, and rating it.
   'game.count': weighs,
   'game.rate': weighs,
+  // Telling moderators about a game. Anyone who plays may, signed in or not.
+  'game.feedback': (a, r) => takesFeedback(r) && !a.hidden && !r.hidden,
   'ai.use': (a) => active(a) && a.maker,
   // Only the maker who received a suggestion can report it.
   'ai.report': (a, r) => active(a) && owns(a, r),
@@ -141,6 +146,7 @@ export const GUESTS: readonly Action[] = [
   'game.move',
   'game.join',
   'game.report',
+  'game.feedback',
   'player.view',
   'player.report',
   'player.block',
