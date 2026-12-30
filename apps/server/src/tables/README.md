@@ -89,3 +89,5 @@ Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 ## Web
 
 `apps/web/src/table` adds the Multiplayer choice to a game's setup screen (`/play/:slug?mode=online`), the page `/table/:id`, and lists of your invitations and tables on the home page. `direct.ts` wraps `liveHost` with direct play, and `polled.ts` checks for invitations and your tables every 20 seconds and whenever the page comes back into view. The choice is a `LobbySource`, which shows its own content on the setup screen. The `setup.waiting` slot lists invitations and tables for that game. The `table.player` slot adds a control beside each other player, with `remove` when the viewer hosts that guest.
+
+`handoff.ts` decides when a player waiting on others is offered **Send your move**, which shares a per-turn link (`turnPath`). `Table.mover` is the seat of the last person to move. All sharing goes through `apps/web/src/app/host.ts`. See [decision 0053](../../../../docs/decisions/0053-sharing-through-a-host.md).

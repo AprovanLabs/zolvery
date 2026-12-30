@@ -201,6 +201,7 @@ export function Invite({
             label: 'Share invite',
             title: `Play ${name} with me`,
             text: `Join my ${name} table on Zolvery`,
+            table: { id: table.id },
           }}
         />
       )}

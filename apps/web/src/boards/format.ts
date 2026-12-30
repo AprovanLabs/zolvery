@@ -1,4 +1,4 @@
-import type { VoteSheet } from 'zolvery/platform';
+import type { BoardOverview, VoteSheet } from 'zolvery/platform';
 import {
   counts,
   type Manifest,
@@ -141,4 +141,39 @@ export function ownStatus(votes: number | undefined, minimum: number) {
   if (votes >= minimum) return plural(votes, 'vote');
   if (minimum === 1) return 'No votes yet';
   return `${votes} of ${minimum} votes needed to rank`;
+}
+
+/**
+ * A daily result to send to friends, such as
+ * "Sudoku · Dec 30\nSolved in 4:12 · #3 of 40".
+ * Only a daily board's score joins it, and only when that score is this match's.
+ */
+export function sharedResult(
+  m: Pick<Manifest, 'name' | 'seats'>,
+  { day, result }: { day: string; result: Result },
+  placed: BoardOverview | undefined,
+  onlyAttempt: boolean,
+): string {
+  let said = dailyOutcome(result, m);
+  const b = placed?.board;
+  const me = placed?.me;
+  if (placed && me && b?.kind === 'score' && b.period === 'day') {
+    const value = formatValue(b, me.value);
+    const timed = b.format === 'duration';
+    const numbers = said.match(/\d[\d,.]*\d|\d/g) ?? [];
+    const told = !timed && numbers.some((n) => n === value || n === String(me.value));
+    const own = b.keep !== 'sum' && (told || onlyAttempt || b.keep === 'latest');
+    const time = timed ? value : me.time !== undefined ? duration(me.time) : null;
+    const parts: string[] = [];
+    if (own) {
+      if (!told && !timed) parts.push(`${b.title}: ${value}`);
+      if (time) {
+        if (!parts.length && !/\bin\b/.test(said)) said = `${said} in ${time}`;
+        else parts.push(time);
+      }
+    } else parts.push(`${b.title}: ${value}${!timed && time ? ` in ${time}` : ''}`);
+    if (placed.total > 1) parts.push(`#${me.rank} of ${placed.total.toLocaleString()}`);
+    said = [said, ...parts].join(' · ');
+  }
+  return `${m.name} · ${shortDay(day)}\n${said}`;
 }

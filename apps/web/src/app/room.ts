@@ -12,6 +12,7 @@ function taken(el: Element) {
 /**
  * The height left for `frame` inside the box marked `data-room` around it.
  * It depends on what surrounds the frame and never on the frame itself.
+ * Inside the frame's own branch of that box, only parts marked `data-room-beside` count.
  * Without such a box, a frame gets most of the window.
  */
 export function roomAround(frame: HTMLElement): number {
@@ -23,7 +24,11 @@ export function roomAround(frame: HTMLElement): number {
   const gap = px(s.rowGap);
   let used = px(s.paddingTop) + px(s.paddingBottom);
   let child: Element = frame;
-  while (child.parentElement && child.parentElement !== box) child = child.parentElement;
+  while (child.parentElement && child.parentElement !== box) {
+    for (const other of child.parentElement.children)
+      if (other.hasAttribute('data-room-beside')) used += taken(other);
+    child = child.parentElement;
+  }
   for (const other of box.children) {
     if (other === child) continue;
     const h = taken(other);
@@ -72,6 +77,7 @@ export function watchRoom(frame: HTMLElement, tell: (room: number) => void) {
     if (!box) return;
     sizes.observe(box);
     for (const c of box.children) if (!c.contains(frame)) sizes.observe(c);
+    for (const c of box.querySelectorAll('[data-room-beside]')) sizes.observe(c);
   };
   const changes = new MutationObserver(() => {
     watch();

@@ -1,12 +1,75 @@
 // The center of a game page: the frame, refused moves, and the result.
-import { type CSSProperties, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { LogLine, MatchHost } from 'zolvery/runtime';
 import { GameFrame, useObservation } from '../app/GameFrame';
 import { Button, Notice, Spinner } from '../app/ui';
 import { verdict } from './model';
 import './play.css';
 
-function Refusal({ host, children }: { host: MatchHost; children: (h: MatchHost) => ReactNode }) {
+/** The height of one row of controls, as in `play.css`. */
+const ROW = 58;
+
+/**
+ * Controls under the game. Their space only grows during a match, so a game
+ * that fills the screen keeps its size as they come and go.
+ * A part that appears at times can keep room ahead with `data-keep`,
+ * the height in pixels it adds.
+ */
+function Below({ host, hold, children }: { host: MatchHost; hold?: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState({ host, most: 0 });
+  const most = held.host === host ? held.most : 0;
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const grow = () => {
+      let kept = hold ? ROW : 0;
+      for (const c of el.querySelectorAll<HTMLElement>('[data-keep]'))
+        kept += Number(c.dataset.keep) || 0;
+      const now = Math.max(el.offsetHeight, kept);
+      setHeld((h) => (h.host === host && h.most >= now ? h : { host, most: now }));
+    };
+    grow();
+    const watch = new ResizeObserver(grow);
+    watch.observe(el);
+    const parts = new MutationObserver(grow);
+    parts.observe(el, { childList: true });
+    return () => {
+      watch.disconnect();
+      parts.disconnect();
+    };
+  }, [host, hold]);
+  return (
+    <div
+      ref={box}
+      className="play-below"
+      data-room-beside
+      data-held={hold || most > 0 || undefined}
+      style={most ? { minHeight: most } : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Refusal({
+  host,
+  below,
+  hold,
+  children,
+}: {
+  host: MatchHost;
+  below?: ReactNode;
+  hold?: boolean;
+  children: (h: MatchHost) => ReactNode;
+}) {
   const [last, setRefusal] = useState<{ reason: string; host: MatchHost } | null>(null);
   const refusal = last?.host === host ? last : null;
   const watched = useMemo<MatchHost>(
@@ -36,6 +99,11 @@ function Refusal({ host, children }: { host: MatchHost; children: (h: MatchHost)
         <div className="play-status" role="status">
           {refusal && <span className="play-refusal">{refusal.reason}</span>}
         </div>
+      )}
+      {!seen.result && below !== undefined && (
+        <Below host={host} hold={hold}>
+          {below}
+        </Below>
       )}
     </>
   );
@@ -85,6 +153,8 @@ export function Stage({
   retryLabel = 'Start over',
   action,
   extra,
+  below,
+  hold,
   onLog,
   offline,
 }: {
@@ -103,6 +173,10 @@ export function Stage({
   action?: ReactNode;
   /** Shown under the result. */
   extra?: ReactNode;
+  /** Shown under the game while it is played. */
+  below?: ReactNode;
+  /** Keeps a row free for `below` before it first appears. */
+  hold?: boolean;
   /** Receives console output from an editor preview frame. */
   onLog?: (lines: LogLine[]) => void;
   /** Shows the copy of the game saved on this device. */
@@ -139,7 +213,7 @@ export function Stage({
     >
       {host ? (
         <>
-          <Refusal host={host}>
+          <Refusal host={host} below={below} hold={hold}>
             {(h) => (
               <GameFrame
                 src={src}

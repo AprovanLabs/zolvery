@@ -88,7 +88,8 @@ it('briefs anyone who may watch, without game state', async () => {
     match: null,
   });
   await t.act('bob', x, 'join');
-  await t.move('ann', x);
+  expect((await t.see('ann', x)).mover).toBeUndefined();
+  expect((await t.move('ann', x)).mover).toBe(0);
   const b = await brief('bob', x.id);
   expect(b.match).toMatchObject({ seq: 1, turn: [1], mover: 0, winners: null });
   expect(JSON.stringify(b)).not.toContain('hidden-hand');

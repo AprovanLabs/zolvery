@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { VoteSheet } from 'zolvery/platform';
+import type { BoardOverview, VoteSheet } from 'zolvery/platform';
 import type { EntryFormat, Json, ManifestBoard } from 'zolvery/runtime';
 import { Entry, labelOf } from './Entry';
-import { describe as how, nextBatch, ownStatus } from './format';
+import { describe as how, nextBatch, ownStatus, sharedResult, shortDay } from './format';
 
 const html = (entry: Json, format?: EntryFormat) =>
   renderToStaticMarkup(<Entry entry={entry} format={format} />);
@@ -71,4 +71,38 @@ it('explains only unusual rankings', () => {
   expect(b({ keep: 'sum', tiebreak: 'time' })).toBe(
     'Adds up every game. Ties go to the faster player.',
   );
+});
+
+it('words a daily result for friends', () => {
+  const m = { name: 'Grid', seats: { min: 1, max: 1 } };
+  const day = '2026-12-30';
+  const at = (value: number, o: object = {}, time?: number) =>
+    ({
+      board: { title: 'Today', kind: 'score', period: 'day', keep: 'best', format: 'number', ...o },
+      total: 40,
+      me: { rank: 3, value, time },
+    }) as BoardOverview;
+  const say = (label: string | undefined, placed?: BoardOverview, only = true) => {
+    const [head, line] = sharedResult(
+      m,
+      { day, result: { winners: [0], label } },
+      placed,
+      only,
+    ).split('\n');
+    expect(head).toBe(`Grid · ${shortDay(day)}`);
+    return line;
+  };
+  expect(say('Out of guesses')).toBe('Out of guesses');
+  expect(say('Solved', at(252_000, { format: 'duration' }))).toBe('Solved in 4:12 · #3 of 40');
+  expect(say('Solved in 4 guesses', at(4, {}, 65_000))).toBe(
+    'Solved in 4 guesses · 1:05 · #3 of 40',
+  );
+  expect(say('Solved in 14 moves', at(4))).toBe('Solved in 14 moves · Today: 4 · #3 of 40');
+  expect(say(undefined, at(9))).toBe('Won · Today: 9 · #3 of 40');
+  expect(say('Won big', at(9), false)).toBe('Won big · Today: 9 · #3 of 40');
+  expect(say('Solved', at(252_000, { format: 'duration' }), false)).toBe(
+    'Solved · Today: 4:12 · #3 of 40',
+  );
+  expect(say('Solved', at(9, { period: 'all' }))).toBe('Solved');
+  expect(say('Scored 9', { ...at(9), total: 1 })).toBe('Scored 9');
 });

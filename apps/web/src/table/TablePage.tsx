@@ -53,6 +53,7 @@ import { SettingsForm } from '../play/setup';
 import { Stage } from '../play/stage';
 import { type Connection, connect, type Link } from './connection';
 import { canConnect, type Direct, directHost, newPeerId } from './direct';
+import { handoff, passesTurns } from './handoff';
 import { Invite } from './invites';
 import {
   DirectNote,
@@ -67,6 +68,7 @@ import {
   UNHURRIED,
   wantsDirect,
 } from './parts';
+import { PassAlong } from './turns';
 
 interface Props {
   table: Table;
@@ -673,6 +675,10 @@ function Room({
   const boards = game.manifest.boards.length > 0;
   const note = table.status === 'over' ? afterword(props) : null;
   const two = match?.observation.seats.length === 2;
+  const pass = handoff(table, game, me, location.origin);
+  // At live tables, wait out a moment's absence.
+  const settled = useSettled(!!pass);
+  const passing = pass && (table.pace || settled) ? <PassAlong handoff={pass} /> : null;
 
   return (
     <GameLayout
@@ -747,9 +753,12 @@ function Room({
             }}
             retryLabel="Try again"
             action={<Next {...props} />}
+            below={passing}
+            hold={passesTurns(table, me)}
             extra={
               <div className="table-after">
                 {note && <p>{note}</p>}
+                {passing}
                 <Problem>{error}</Problem>
                 {seated && <Slot name="game.result" props={{ ...slot, host }} />}
               </div>
