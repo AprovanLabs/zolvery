@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Reversi</title>
+  <circle cx="128" cy="128" r="84"/>
+  <path d="M128 44a84 84 0 0 0 0 168z" fill="#8a5cf0"/>
+  <path d="M196 30c30 18 44 46 44 74" fill="none"/>
+  <path d="M222 92l18 18 12-24" fill="none" stroke-width="12"/>
+  <path d="M60 226c-30-18-44-46-44-74" fill="none"/>
+  <path d="M34 164l-18-18-12 24" fill="none" stroke-width="12"/>
+</svg>
