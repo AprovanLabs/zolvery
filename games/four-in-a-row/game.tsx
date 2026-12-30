@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef } from 'react';
+import type { CSSProperties } from 'react';
 import {
   Board,
   type Cell,
@@ -8,6 +8,9 @@ import {
   Seats,
   seatColor,
   Token,
+  useKeys,
+  useSend,
+  useTable,
   type ViewProps,
 } from 'zolvery';
 import { choose } from './bot';
@@ -55,33 +58,18 @@ function Disc({ seat, className }: { seat: number; className?: string }) {
   );
 }
 
-export default function View({ state, seats, result, move, myTurn }: ViewProps<typeof game>) {
+export default function View({ state, seats, result, move }: ViewProps<typeof game>) {
   const { cells, turn, last, won } = state;
-  const active = myTurn && !result;
-  const shared = seats.filter((s) => s.local).length > 1;
+  const { active, shared, waiting } = useTable();
+  const send = useSend();
   const floor = Array.from({ length: G.cols }, (_, c) => landing(cells, c));
-  const busy = useRef(false);
 
-  const drop = async (col: number) => {
-    if (!active || busy.current || floor[col] < 0) return;
-    busy.current = true;
-    try {
-      await move('drop', col);
-    } finally {
-      busy.current = false;
-    }
+  const drop = (col: number) => {
+    if (active && floor[col] >= 0) send(() => move('drop', col));
   };
-
-  const onKey = useRef<(e: KeyboardEvent) => void>(() => {});
-  onKey.current = (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    if (e.key >= '1' && e.key <= '7' && e.key.length === 1) drop(Number(e.key) - 1);
-  };
-  useEffect(() => {
-    const listen = (e: KeyboardEvent) => onKey.current(e);
-    addEventListener('keydown', listen);
-    return () => removeEventListener('keydown', listen);
-  }, []);
+  useKeys((key, e) => {
+    if (!e.repeat && /^[1-7]$/.test(key)) drop(Number(key) - 1);
+  });
 
   const cell = (i: number): Cell => {
     const col = G.col(i);
@@ -108,7 +96,7 @@ export default function View({ state, seats, result, move, myTurn }: ViewProps<t
   let hint = '';
   if (result)
     hint = won.length ? 'Four in a row!' : result.forfeit === undefined ? 'The grid is full.' : '';
-  else if (!active) hint = `${seats[turn].name} is playing…`;
+  else if (!active) hint = waiting;
   else if (shared) hint = `${seats[turn].name}, drop a token.`;
   else hint = 'Your turn. Drop a token.';
 

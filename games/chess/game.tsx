@@ -6,10 +6,12 @@ import {
   Controls,
   defineGame,
   Grid,
-  type Outcome,
   refuse,
   Seats,
+  useDraft,
   useMove,
+  useSend,
+  useTable,
   type ViewProps,
 } from 'zolvery';
 import { accepts, choose } from './bot';
@@ -144,15 +146,7 @@ function slides(pos: Position, last: string | null) {
   return out;
 }
 
-export default function View({
-  state,
-  me,
-  seats,
-  result,
-  move,
-  myTurn,
-  seq,
-}: ViewProps<typeof game>) {
+export default function View({ state, me, seats, result, move, seq }: ViewProps<typeof game>) {
   const pos = useMemo(() => new Position(state.fen), [state.fen]);
   const legal = useMemo<Step[]>(
     () =>
@@ -166,35 +160,21 @@ export default function View({
     [pos],
   );
   const [opened] = useState(seq);
-  const [panel, setPanel] = useState<{ seq: number; promote?: Step[]; quit?: boolean } | null>(
-    null,
-  );
-  const open = panel?.seq === seq ? panel : null;
-  const busy = useRef(false);
+  const [open, setPanel] = useDraft<{ promote?: Step[]; quit?: boolean } | null>(null);
   const picker = useRef<HTMLDivElement>(null);
   const board = useRef<HTMLDivElement>(null);
 
-  const active = myTurn && !result;
+  const { active, shared, name: who } = useTable();
   const offered = state.offer === 'open' && !result;
   const playing = active && !offered;
-  const shared = seats.filter((s) => s.local).length > 1;
   const flip = !shared && me !== null && me !== state.white;
   const mover = seatOf(state, pos.side);
   const check = pos.inCheck();
 
-  const send = async (go: () => Promise<Outcome>) => {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      await go();
-    } finally {
-      busy.current = false;
-      setPanel(null);
-    }
-  };
+  const send = useSend(() => setPanel(null));
   const play = (m: Step) => send(() => move('move', m.name));
   const sel = useMove(playing && !open?.promote ? legal : [], play, (promote) =>
-    setPanel({ seq, promote }),
+    setPanel({ promote }),
   );
 
   const promoting = !!open?.promote;
@@ -252,7 +232,6 @@ export default function View({
   };
 
   const name = (seat: number) => seats[seat].name;
-  const who = (seat: number) => (!shared && seat === me ? 'You' : name(seat));
   const ahead = lead(pos);
 
   let hint: string;
@@ -375,10 +354,7 @@ export default function View({
                   Offer draw
                 </Button>
               )}
-              <Button
-                disabled={!playing || promoting}
-                onClick={() => setPanel({ seq, quit: true })}
-              >
+              <Button disabled={!playing || promoting} onClick={() => setPanel({ quit: true })}>
                 Resign
               </Button>
             </>

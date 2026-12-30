@@ -1,12 +1,13 @@
-import { type KeyboardEvent as Key, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent as Key, useState } from 'react';
 import {
   Board,
   Button,
   Card,
   Choice,
   defineGame,
-  type Outcome,
   Token,
+  useKeys,
+  useSend,
   type ViewProps,
 } from 'zolvery';
 import { choose } from './bot';
@@ -154,25 +155,10 @@ export default function View({
   const d = held.at === at ? held : blank;
   const set = (next: Partial<Draft>) => setHeld({ ...d, ...next });
   const [shown, setShown] = useState(true);
-  const busy = useRef(false);
-
-  useEffect(() => {
-    const listen = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setHeld((h) => ({ ...h, pick: null }));
-    };
-    addEventListener('keydown', listen);
-    return () => removeEventListener('keydown', listen);
-  }, []);
-
-  const send = async (go: () => Promise<Outcome>) => {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      await go();
-    } finally {
-      busy.current = false;
-    }
-  };
+  useKeys((key) => {
+    if (key === 'Escape') setHeld((h) => ({ ...h, pick: null }));
+  });
+  const send = useSend();
 
   const over = !!result;
   const night = v.phase === 'night' && !over;

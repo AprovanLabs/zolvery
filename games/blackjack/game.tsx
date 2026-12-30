@@ -1,14 +1,14 @@
-import { type CSSProperties, useRef, useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import {
   Board,
   Button,
   defineGame,
   Hand,
-  type Outcome,
   type PlayingCard,
   Status,
   seatColor,
   useKeys,
+  useSend,
   type ViewProps,
 } from 'zolvery';
 import { actionFor, stakeFor } from './bot';
@@ -110,16 +110,7 @@ export default function View({
   const [typed, setTyped] = useState('10');
   const [edited, setEdited] = useState(0);
   const [error, setError] = useState('');
-  const busy = useRef(false);
-
-  const send = async (go: () => Promise<Outcome>) => {
-    if (busy.current) return;
-    busy.current = true;
-    setError('');
-    const out = await go();
-    busy.current = false;
-    if (!out.ok) setError(out.reason);
-  };
+  const send = useSend((out) => setError(out.ok ? '' : out.reason));
 
   const staking = active && phase === 'stake';
   const playing = active && phase === 'play';

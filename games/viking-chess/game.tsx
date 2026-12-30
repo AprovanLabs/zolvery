@@ -7,6 +7,8 @@ import {
   Seats,
   Token,
   useMove,
+  useSend,
+  useTable,
   type ViewProps,
 } from 'zolvery';
 import { choose } from './bot';
@@ -165,12 +167,12 @@ function takes(b: Cells, from: number, to: number) {
   return [0, 1, 2, 3].some((d) => caught(c, to, d) >= 0);
 }
 
-export default function View({ state, seats, result, move, myTurn }: ViewProps<typeof game>) {
+export default function View({ state, seats, result, move }: ViewProps<typeof game>) {
   const { cells, side, last, over } = state;
-  const live = myTurn && !result;
-  const sel = useMove(live ? movesOf(cells, side) : [], (m) => move('slide', m));
+  const { active: live, turnOf } = useTable();
+  const send = useSend();
+  const sel = useMove(live ? movesOf(cells, side) : [], (m) => send(() => move('slide', m)));
   const mover = seatOf(state, side);
-  const shared = seats.filter((s) => s.local).length > 1;
   const king = cells.indexOf(KING);
 
   let hint: string;
@@ -184,8 +186,7 @@ export default function View({ state, seats, result, move, myTurn }: ViewProps<t
     const goal = side === ATTACK ? 'Trap the king.' : 'Get the king to a corner.';
     const took = last?.taken.length ?? 0;
     const news = took ? `${took === 1 ? 'A piece' : `${took} pieces`} taken. ` : '';
-    const who = shared ? `${seats[mover].name}'s turn.` : 'Your turn.';
-    hint = `${news || `${who} `}${goal}`;
+    hint = `${news || `${turnOf(mover)} `}${goal}`;
   }
 
   const scores = [0, 1].map((seat) => {
