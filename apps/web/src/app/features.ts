@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type {
   Actor,
   Draft,
+  Entitlement,
   GameDetail,
   GameSummary,
   ListingInfo,
@@ -122,6 +123,11 @@ export interface Slots {
   };
   /** Actions beside a player's name on their profile. */
   'profile.actions': { profile: Profile };
+  /**
+   * An inline note that something comes with a paid plan, with a way to get it
+   * where purchasing is allowed. Empty while billing is off or the player has it.
+   */
+  upgrade: { action: Entitlement; note?: string };
   /** Links on the account page, each a `RowLink`. */
   'account.links': Record<string, never>;
   /** Links below the sign-in button. */

@@ -7,7 +7,9 @@ import {
   type Actor,
   can,
   type ErrorCode,
+  needsPlan,
   needsTerms,
+  PLAN_NEEDED,
   type Resource,
   TERMS_NEEDED,
 } from 'zolvery/platform';
@@ -118,6 +120,7 @@ export function requireCan(actor: Actor, action: Action, resource?: Resource) {
   if (can(actor, action, resource)) return;
   if (needsTerms(actor, action, resource)) throw new HttpError(403, TERMS_NEEDED, 'terms');
   if (actor.id === null) throw new HttpError(401, 'Sign in first');
+  if (needsPlan(actor, action, resource)) throw new HttpError(403, PLAN_NEEDED, 'plan');
   if (actor.guest && can({ ...actor, guest: undefined, terms: undefined }, action, resource))
     throw new HttpError(403, 'Create an account to do that');
   throw new HttpError(403, "You can't do that here");
