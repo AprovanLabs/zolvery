@@ -1,5 +1,6 @@
 // A small WebSocket server (RFC 6455) for pushing updates to browsers.
-// Clients may send only short, unfragmented text messages.
+// Clients may send only unfragmented text messages: short ones, unless the
+// handler allows more.
 import { createHash } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
@@ -16,6 +17,8 @@ export interface LiveSocket {
 }
 
 export interface SocketEvents {
+  /** Lets clients send more. Without it they send a few messages of at most 125 bytes. */
+  room?: { bytes: number; messages: number };
   message?(text: string): void;
   closed?(): void;
 }
@@ -67,7 +70,9 @@ export function acceptSocket(
   let open = true;
   let heard = true;
   let pending: Buffer = Buffer.alloc(0);
-  let budget = 20;
+  const most = on.room?.messages ?? 20;
+  const longest = Math.min(on.room?.bytes ?? MAX_IN, 65535);
+  let budget = most;
 
   const write = (op: number, data: Buffer) => {
     if (!open) return;
@@ -86,7 +91,7 @@ export function acceptSocket(
   const beat = setInterval(() => {
     if (!heard) return void socket.destroy();
     heard = false;
-    budget = 20;
+    budget = most;
     write(9, Buffer.alloc(0));
   }, BEAT_MS).unref();
 
@@ -94,15 +99,21 @@ export function acceptSocket(
     pending = pending.length ? Buffer.concat([pending, chunk]) : chunk;
     while (open && pending.length >= 2) {
       const op = pending[0] & 0x0f;
-      const n = pending[1] & 0x7f;
-      // Final, unextended, masked, and short.
+      let n = pending[1] & 0x7f;
+      let at = 2;
+      // Final, masked, and short. Only text may be longer, and only where allowed.
       if ((pending[0] & 0xf0) !== 0x80 || !(pending[1] & 0x80)) return close(1002);
-      if (n > MAX_IN) return close(1009);
-      if (pending.length < 6 + n) return;
-      const mask = pending.subarray(2, 6);
-      const data = Buffer.from(pending.subarray(6, 6 + n));
+      if (n === 126 && op === 1 && longest > MAX_IN) {
+        if (pending.length < 4) return;
+        n = pending.readUInt16BE(2);
+        at = 4;
+        if (n > longest) return close(1009);
+      } else if (n > MAX_IN) return close(1009);
+      if (pending.length < at + 4 + n) return;
+      const mask = pending.subarray(at, at + 4);
+      const data = Buffer.from(pending.subarray(at + 4, at + 4 + n));
       for (let i = 0; i < n; i++) data[i] ^= mask[i & 3];
-      pending = pending.subarray(6 + n);
+      pending = pending.subarray(at + 4 + n);
       heard = true;
       if (--budget < 0) return close(1008);
       if (op === 1) on.message?.(data.toString());

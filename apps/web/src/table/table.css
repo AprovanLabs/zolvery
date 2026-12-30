@@ -222,3 +222,6 @@
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
 }
+.table-upgrade:empty {
+  display: none;
+}

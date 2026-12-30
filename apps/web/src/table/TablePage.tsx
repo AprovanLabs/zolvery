@@ -3,6 +3,7 @@ import {
   botsFor,
   type GameDetail,
   hasAccount,
+  needsPlan,
   offered,
   peopleNeeded,
   signInPath,
@@ -48,25 +49,29 @@ import {
 import { type LiveHost, liveHost } from '../boards/live';
 import { GuestJoin, joinsAsGuest } from '../guest';
 import { About, BACK, GameLayout } from '../play/layout';
-import { LEVELS, playPath } from '../play/model';
+import { LEVELS, playPath, verdict } from '../play/model';
 import { SettingsForm } from '../play/setup';
 import { Stage } from '../play/stage';
 import { type Connection, connect, type Link } from './connection';
-import { canConnect, type Direct, directHost, newPeerId } from './direct';
+import { canConnect, type Direct, type DirectHost, directHost, newPeerId } from './direct';
 import { handoff, passesTurns } from './handoff';
 import { Invite } from './invites';
 import {
+  AGAIN,
+  connects,
   DirectNote,
   HELD,
   hostsTable,
   ONLINE,
   PaceRow,
   PlayerList,
+  planned,
+  privy,
   rankedHint,
   seats,
   setDirect,
   UNHURRIED,
-  wantsDirect,
+  Upgrade,
 } from './parts';
 import { PassAlong } from './turns';
 
@@ -79,6 +84,8 @@ interface Props {
   refresh: () => void;
   direct: boolean;
   setDirect: (on: boolean) => void;
+  /** True while a player who opted out earlier must agree to direct play again. */
+  again: boolean;
 }
 
 const hostName = (t: Table) => t.players.find((p) => p.id === t.host)?.name ?? 'The host';
@@ -87,6 +94,8 @@ const inviter = (t: Table) => t.invitedBy ?? hostName(t);
 
 function Join({
   direct,
+  setDirect,
+  again,
   table,
   game,
   busy,
@@ -102,11 +111,29 @@ function Join({
         back={tablePath(table.id)}
         action={label}
         compact={compact}
-        note={table.direct && <DirectNote manifest={game.manifest} connects={direct} />}
+        note={
+          table.direct && (
+            <DirectNote manifest={game.manifest} connects={direct} alone={!!table.device} />
+          )
+        }
       />
     );
   if (offered(actor, 'table.join', { ...game, casual: !!table.guests }))
-    return (
+    return again ? (
+      <>
+        <p className="hint">{AGAIN}</p>
+        <Button
+          kind="primary"
+          disabled={busy}
+          onClick={() => {
+            setDirect(true);
+            act('join');
+          }}
+        >
+          Join and connect directly
+        </Button>
+      </>
+    ) : (
       <Button kind="primary" disabled={busy} onClick={() => act('join')}>
         {label}
       </Button>
@@ -137,10 +164,130 @@ const DIRECT: Record<Direct, string> = {
   direct: 'Connected directly now.',
   connecting: 'Connecting…',
   server: 'Going through Zolvery for now.',
+  relayed: 'Going through Zolvery for now.',
+  waiting: 'Waiting for another device.',
 };
 
+const SEEN = 'Other players here can see your IP address.';
+const HIDDEN = "You play through Zolvery, so other players don't see your IP address.";
+
+/** The same choice while plans decide who may keep casual play on Zolvery. */
+function PlannedWiring({
+  table,
+  game,
+  me,
+  act,
+  direct,
+  setDirect,
+  status,
+}: Props & { status?: Direct }) {
+  const { actor } = useSession();
+  const [open, setOpen] = useState(false);
+  const m = game.manifest;
+  if (!table.casual || table.pace) return null;
+  const seated = table.players.some((p) => p.id === me);
+  if (!allowsDirect(m) || !seated)
+    return table.status === 'waiting' && !table.direct ? (
+      <p className="hint">{runsNote(m, false, false)}</p>
+    ) : null;
+  const hosts = hostsTable(actor, table);
+  const edits = hosts && table.status !== 'playing';
+  const may = privy(actor);
+  const summary = !table.direct
+    ? runsNote(m, false, false)
+    : [direct && canConnect() ? SEEN : HIDDEN, m.hasView && HELD].filter(Boolean).join(' ');
+  if (!may)
+    return (
+      <div className="table-settings table-link">
+        <p className="hint">{summary}</p>
+        {table.direct && needsPlan(actor, 'table.private') && (
+          <Upgrade
+            note={
+              hosts
+                ? 'Private tables run on Zolvery with a subscription.'
+                : 'Subscribers can keep their IP address private.'
+            }
+          />
+        )}
+      </div>
+    );
+  const own = table.direct && canConnect();
+  if (!edits && !own) return null;
+  const locked = !table.direct && m.hasView && table.players.length > 1;
+  if (!open)
+    return (
+      <div className="table-settings table-link">
+        <p className="hint">{summary}</p>
+        <More onClick={() => setOpen(true)}>Connection settings</More>
+      </div>
+    );
+  return (
+    <div className="table-settings options table-link">
+      {edits &&
+        (locked ? (
+          <p className="hint">{runsNote(m, false, true)}</p>
+        ) : (
+          <SwitchRow
+            label="Private table"
+            hint={
+              table.direct
+                ? "Turn this on to have Zolvery run the game and keep everyone's IP address private."
+                : runsNote(m, false, false)
+            }
+            on={!table.direct}
+            onChange={(on) => act('setup', { direct: !on })}
+          />
+        ))}
+      {own && (
+        <SwitchRow
+          label="Hide my IP address"
+          hint={[status && DIRECT[status], direct ? SEEN : HIDDEN].filter(Boolean).join(' ')}
+          on={!direct}
+          onChange={(on) => setDirect(!on)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** How many more games Zolvery runs for this host today, once few are left. */
+function Allowance({ table }: { table: Table }) {
+  const q = table.allowance;
+  if (!q || table.status === 'playing' || q.left > 5) return null;
+  return (
+    <div className="table-settings table-link">
+      <p className="hint">
+        {q.left
+          ? `You can start ${plural(q.left, 'more game')} like this today.`
+          : `You've started all ${q.most} of today's games that Zolvery runs. More are available tomorrow.`}
+      </p>
+      {!q.left && <Upgrade note="Subscribers can start more each day." />}
+    </div>
+  );
+}
+
 /** Whether a casual game runs between players' devices. Folded away, with its effect always said. */
-function Wiring({ table, game, me, act, direct, setDirect, status }: Props & { status?: Direct }) {
+function Wiring(props: Props & { status?: Direct }) {
+  const { actor } = useSession();
+  return planned(actor) ? (
+    <>
+      <PlannedWiring {...props} />
+      <Allowance table={props.table} />
+    </>
+  ) : (
+    <OpenWiring {...props} />
+  );
+}
+
+function OpenWiring({
+  table,
+  game,
+  me,
+  act,
+  direct,
+  setDirect,
+  status,
+}: Props & { status?: Direct }) {
   const { actor } = useSession();
   const [open, setOpen] = useState(false);
   const m = game.manifest;
@@ -224,6 +371,15 @@ function Setup({ table, game, me, act }: Props) {
   }
   const offersBots = table.casual && m.hasBot && seated;
   const guests = table.players.some((p) => p.guest);
+  // Without a plan, casual play here would move to devices after others sat down.
+  const stuck =
+    planned(actor) &&
+    !privy(actor) &&
+    !table.casual &&
+    !table.pace &&
+    allowsDirect(m) &&
+    m.hasView &&
+    table.players.length > 1;
   return (
     <div className="table-settings options">
       {table.pace && (table.players.length > 1 || actor.guest) ? (
@@ -238,9 +394,13 @@ function Setup({ table, game, me, act }: Props) {
         <SwitchRow
           label="Ranked"
           hint={
-            guests ? 'Everyone here needs an account to play ranked.' : rankedHint(m, table.casual)
+            guests
+              ? 'Everyone here needs an account to play ranked.'
+              : stuck
+                ? `${rankedHint(m, false)} This can only be changed before others join.`
+                : rankedHint(m, table.casual)
           }
-          disabled={guests}
+          disabled={guests || stuck}
           on={!table.casual}
           onChange={(on) => {
             remember('table.kind', on ? 'ranked' : 'casual');
@@ -356,7 +516,7 @@ function Waiting(props: Props & { error: string | null }) {
         : `${hostName(table)} will start the game.`;
   } else if (free <= 0) {
     title = 'This table is full';
-    note = 'You can watch once the game starts.';
+    note = table.device ? 'Every seat is taken.' : 'You can watch once the game starts.';
   }
 
   return (
@@ -395,8 +555,12 @@ function Waiting(props: Props & { error: string | null }) {
       <div className="actions table-buttons">
         {seated ? (
           <>
-            {host && !fixed && (
-              <Button kind="primary" disabled={busy || need > 0} onClick={() => act('start')}>
+            {host && (!fixed || (planned(actor) && need <= 0)) && (
+              <Button
+                kind="primary"
+                disabled={busy || need > 0 || table.allowance?.left === 0}
+                onClick={() => act('start')}
+              >
                 {need > 0
                   ? `Need ${need} more`
                   : bots
@@ -413,7 +577,21 @@ function Waiting(props: Props & { error: string | null }) {
         )}
       </div>
       {invited && table.direct && !joinsAsGuest(actor, table) && (
-        <DirectNote manifest={manifest} connects={props.direct} />
+        <DirectNote
+          manifest={manifest}
+          connects={props.direct || props.again}
+          alone={!!table.device}
+        />
+      )}
+      {invited && table.device && privy(actor) && canConnect() && (
+        <div className="options">
+          <SwitchRow
+            label="Hide my IP address"
+            hint={props.direct ? SEEN : HIDDEN}
+            on={!props.direct}
+            onChange={(on) => props.setDirect(!on)}
+          />
+        </div>
       )}
     </div>
   );
@@ -517,6 +695,7 @@ function Banner({
   const away = table.players.filter((p) => !p.here && p.id !== me).map((p) => p.name);
   const lost = useSettled(link === 'lost', 1000);
   const missing = useSettled(away.length > 0);
+  const stalled = useSettled(status === 'waiting' && !props.again, 2500);
   let strip = null;
   if (lost)
     strip = (
@@ -529,7 +708,8 @@ function Banner({
   else if (table.status === 'playing' && table.match) {
     const { observation: o, id } = table.match;
     const slow = table.players.find((p) => p.id === table.claim?.player);
-    if (o.me === null) strip = <Strip end="Watching">This game is in progress</Strip>;
+    if (o.me === null)
+      strip = table.match.device ? null : <Strip end="Watching">This game is in progress</Strip>;
     else if (claimable && slow)
       strip = (
         <Strip
@@ -573,7 +753,13 @@ function Banner({
             Leaderboards were reset, so this game won't count.
           </Strip>
         );
-    } else if (missing && !table.pace)
+    } else if (stalled)
+      strip = (
+        <Strip end="Up to 3 minutes">
+          Waiting for a player's device to carry on. Without one the game ends.
+        </Strip>
+      );
+    else if (missing && !table.pace)
       strip = (
         <Strip end={away.length === 1 ? 'Their seat is saved' : 'Their seats are saved'}>
           {names(away)} {away.length === 1 ? 'is' : 'are'} away
@@ -613,15 +799,17 @@ function Room({
   const { match } = table;
 
   const casual = table.direct && !match?.ranked;
-  const host = useMemo<LiveHost | ReturnType<typeof directHost> | null>(() => {
+  const alone = !!match?.device;
+  const host = useMemo<LiveHost | DirectHost | null>(() => {
     if (!match) return null;
     const fail = (e: Error) => setFailed(explain(e));
-    return casual && conn.peer && me && match.observation.me !== null
+    return (alone || (casual && conn.peer)) && me && match.observation.me !== null
       ? directHost(match, conn, me, fail)
       : liveHost(match, fail);
-  }, [match?.id, match?.observation.me, attempt, conn, casual, !!conn.peer]);
+  }, [match?.id, match?.observation.me, attempt, conn, alone || (casual && !!conn.peer)]);
   const wire = host && 'start' in host ? host : null;
   useEffect(() => wire?.start(), [wire]);
+  const ready = useSyncExternalStore(wire?.watch ?? quiet, wire?.ready ?? (() => true));
   const status = useSyncExternalStore<Direct>(
     wire?.watch ?? quiet,
     wire?.direct ?? (() => 'server'),
@@ -655,7 +843,9 @@ function Room({
       await conn.act(action, body);
       if (action === 'leave') navigate(playPath(game.slug, ONLINE));
     });
+  const again = !!table.device && planned(actor) && !privy(actor) && !direct;
   const props: Props = {
+    again,
     table,
     game,
     me,
@@ -742,12 +932,47 @@ function Room({
       />
       {table.status === 'waiting' ? (
         <Waiting {...props} error={error} />
+      ) : again && playing ? (
+        <div className="table-room">
+          <header>
+            <h2>Play between devices?</h2>
+            <p role="status">{[AGAIN, game.manifest.hasView && HELD].filter(Boolean).join(' ')}</p>
+          </header>
+          <Upgrade note="Subscribers can keep their IP address private." />
+          <div className="actions table-buttons">
+            <Button kind="primary" onClick={() => choose(true)}>
+              Connect directly
+            </Button>
+            <Button kind="quiet" onClick={() => setQuitting(true)}>
+              Forfeit
+            </Button>
+          </div>
+        </div>
+      ) : host && match && alone && (!wire || (!ready && table.status === 'over')) ? (
+        <div className="table-room">
+          <header>
+            <h2>{table.status === 'over' ? verdict(host.get()) : 'This game is in progress'}</h2>
+            <p role="status">
+              {note ??
+                (table.status === 'over'
+                  ? 'This game was played between devices.'
+                  : 'Games played between devices can only be seen by their players.')}
+            </p>
+          </header>
+          <Problem>{error}</Problem>
+          {table.status === 'over' && (
+            <div className="actions table-buttons">
+              <Next {...props} />
+              {passing}
+            </div>
+          )}
+        </div>
       ) : host && match ? (
         <>
           <Stage
             src={match.frame}
             title={game.manifest.name}
-            host={host}
+            host={ready ? host : null}
             failed={failed}
             onFail={(reason) => {
               for (const w of seen) w.fail?.('view', new Error(reason), host);
@@ -781,7 +1006,14 @@ function Room({
         <div className="table-room">
           <header>
             <h2>This game ended early</h2>
-            <p role="status">{note ?? 'It was closed before anyone finished.'}</p>
+            <p role="status">
+              {table.disputed
+                ? "Players' devices disagreed about this game, so it stopped with no result."
+                : (note ??
+                  (table.device
+                    ? 'It stopped before anyone finished, or no device was left to run it.'
+                    : 'It was closed before anyone finished.'))}
+            </p>
           </header>
           <Problem>{error}</Problem>
           <div className="actions table-buttons">
@@ -885,24 +1117,31 @@ function Connected(wired: Wired) {
 export function TablePage({ params }: { params: Params }) {
   const { actor } = useSession();
   const [conn, setConn] = useState<Connection | null>(null);
-  const [direct, choose] = useState(wantsDirect);
-  const peer = direct && !!actor.id && !actor.terms && canConnect();
+  // The choice belongs to the standing it was made in, since a plan may change meanwhile.
+  const standing = planned(actor) ? (privy(actor) ? 'paid' : 'free') : '';
+  const [choice, choose] = useState(() => ({ standing, on: connects(actor) }));
+  const direct = choice.standing === standing ? choice.on : connects(actor);
+  const able = !!actor.id && !actor.terms;
+  // Under plans every device takes part, through Zolvery when it can't or won't connect directly.
+  const shield = planned(actor) && privy(actor) && !direct;
+  const peer = planned(actor) ? able && (direct || shield) : direct && able && canConnect();
+  const via = shield ? 'shield' : planned(actor) && !canConnect() ? 'relay' : undefined;
   useEffect(() => {
-    const c = connect(params.id, peer ? newPeerId() : undefined);
+    const c = connect(params.id, peer ? newPeerId() : undefined, via);
     setConn(c);
     return () => {
       c.close();
       setConn(null);
     };
   }, [params.id, actor.id]);
-  useEffect(() => conn?.setPeer(peer ? newPeerId() : undefined), [conn, peer]);
+  useEffect(() => conn?.setPeer(peer ? newPeerId() : undefined, via), [conn, peer, via]);
   return conn ? (
     <Connected
       conn={conn}
       direct={direct}
       choose={(on) => {
         setDirect(on);
-        choose(on);
+        choose({ standing, on });
       }}
     />
   ) : (

@@ -1,5 +1,12 @@
 // Bundled with the app, so it opens offline too.
-import { FEEDBACK, GUEST_ACTIVE_DAYS, GUEST_DAYS, GUEST_MAX_DAYS } from 'zolvery/platform';
+import {
+  billingOn,
+  FEEDBACK,
+  GUEST_ACTIVE_DAYS,
+  GUEST_DAYS,
+  GUEST_MAX_DAYS,
+} from 'zolvery/platform';
+import { useSession } from '../app/api';
 import { defineFeature } from '../app/features';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
@@ -9,6 +16,7 @@ import { Questions, Reach, useContact } from './policy';
 
 function Privacy() {
   const contact = useContact();
+  const plans = billingOn(useSession().actor);
   return (
     <Page narrow title="Privacy" back={BACK}>
       <main className="column privacy prose">
@@ -79,6 +87,7 @@ function Privacy() {
             preview with the players' names, whose turn it is, who won, and in some games a picture
             of the board as spectators see it. The messaging app may keep that preview after the
             table is gone.
+            {plans && ' At tables played between devices they see the players and the result only.'}
           </li>
           <li>
             Entries you submit for voting appear without your name while people vote. Moderators can
@@ -96,29 +105,69 @@ function Privacy() {
           a day after it goes quiet, or about a week when its host chose Take your time.
         </p>
 
-        <h3>Direct connections at casual tables</h3>
-        <p>
-          At a casual online table with direct play, your device connects straight to the device of
-          another player there. Our server introduces the devices and passes along the network
-          addresses they need, without storing them. The player you connect to can see your IP
-          address, which can reveal your approximate location and internet provider. Spectators
-          don't connect to you.
-        </p>
-        <p>
-          To find that address, your browser asks a STUN server run by Cloudflare, which sees your
-          IP address and nothing about your account or game. One player's device runs the match and
-          holds its full state, including anything hidden from other players, such as cards in hand
-          or secret roles. Only the device of a player with an account runs a match. We check and
-          store the moves as we do for other online matches. Casual results stay off leaderboards
-          and public profiles.
-        </p>
-        <p>
-          Open Connection settings at the table and turn off Direct connection to send your own
-          moves through our server only. Your browser remembers that choice, though another player's
-          device may still run the match. Whoever hosts the table can turn off Play between devices
-          there, and then no player's device connects to another or holds the full state. Ranked
-          tables and tables set to Take your time always go through our server.
-        </p>
+        {plans ? (
+          <>
+            <h3>Casual tables played between devices</h3>
+            <p>
+              Most casual online tables run on the players' devices. Your device connects straight
+              to the device of another player there. Our server introduces the devices and passes
+              along the network addresses they need, without storing them. The player you connect to
+              can see your IP address, which can reveal your approximate location and internet
+              provider. We say so before you open or join such a table. Spectators don't connect to
+              you and can't watch these matches.
+            </p>
+            <p>
+              To find that address, your browser asks a STUN server run by Cloudflare, which sees
+              your IP address and nothing about your account or game. One player's device runs the
+              match and holds its full state, including anything hidden from other players, such as
+              cards in hand. Only the device of a player with an account runs a match. In games with
+              nothing hidden, every player's device checks each move.
+            </p>
+            <p>
+              When devices can't connect, or a subscriber chooses to hide their IP address, our
+              server passes the game's messages between them without storing them. For these matches
+              we store who played, whose turn it is, who moved last, and the result the running
+              device reported. While a match is on, we also keep which player runs it and one recent
+              copy of it, so another device can carry on. We delete that copy when the match ends.
+              Your browser keeps a copy of your latest few such matches. Casual results stay off
+              leaderboards and public profiles.
+            </p>
+            <p>
+              Subscribers can have our server run the casual tables they open, for everyone there,
+              and can hide their own IP address at other tables. Ranked tables, tables set to Take
+              your time, and games built around hidden roles always run on our server. We count how
+              many matches our server starts each day at tables you host, and delete that count the
+              next day.
+            </p>
+          </>
+        ) : (
+          <>
+            <h3>Direct connections at casual tables</h3>
+            <p>
+              At a casual online table with direct play, your device connects straight to the device
+              of another player there. Our server introduces the devices and passes along the
+              network addresses they need, without storing them. The player you connect to can see
+              your IP address, which can reveal your approximate location and internet provider.
+              Spectators don't connect to you.
+            </p>
+            <p>
+              To find that address, your browser asks a STUN server run by Cloudflare, which sees
+              your IP address and nothing about your account or game. One player's device runs the
+              match and holds its full state, including anything hidden from other players, such as
+              cards in hand or secret roles. Only the device of a player with an account runs a
+              match. We check and store the moves as we do for other online matches. Casual results
+              stay off leaderboards and public profiles.
+            </p>
+            <p>
+              Open Connection settings at the table and turn off Direct connection to send your own
+              moves through our server only. Your browser remembers that choice, though another
+              player's device may still run the match. Whoever hosts the table can turn off Play
+              between devices there, and then no player's device connects to another or holds the
+              full state. Ranked tables and tables set to Take your time always go through our
+              server.
+            </p>
+          </>
+        )}
 
         <h3>Invitations</h3>
         <p>

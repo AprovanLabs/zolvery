@@ -19,6 +19,12 @@ export interface LiveMatch {
   info?: EntryInfo;
   status: MatchStatus;
   observation: Observation;
+  /**
+   * Present in a casual match players' devices run alone. The server has no
+   * state for it, so `observation.state` is null, and its result is as
+   * reported by a device.
+   */
+  device?: true;
   /** Present while the server is still playing out a long run of bot moves. */
   botting?: true;
   /** The player's attempts today, for games with a daily match. */
@@ -100,6 +106,8 @@ export interface PlayedMatch {
   /** Present when this player forfeited. */
   forfeited?: true;
   endedAt: number | null;
+  /** Present when a player's device reported this result and the server didn't check it. */
+  unverified?: true;
   /** Names of the others at a casual match. */
   with?: string[];
 }

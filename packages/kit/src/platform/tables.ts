@@ -96,6 +96,15 @@ export interface Table {
   pace?: 'unhurried';
   /** The seat of the last person to move in `match`. Absent before anyone has. */
   mover?: number;
+  /** Present when players' devices run this table's matches alone. */
+  device?: true;
+  /** Present when the latest match stopped because devices disagreed about it. */
+  disputed?: true;
+  /**
+   * Present for the host while server-run table matches are limited per day.
+   * `left` is how many more they may start today.
+   */
+  allowance?: { left: number; most: number };
 }
 
 /**

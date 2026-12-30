@@ -1,0 +1,340 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { defineGame } from 'zolvery/guest';
+import { type PeerEvent, type Table, TERMS_VERSION } from 'zolvery/platform';
+import { platformDay } from 'zolvery/runtime';
+import { BILLING_ON, billing, subscribe } from '../billing/testing';
+import { MATCHES } from '../matches/service';
+import { arena } from '../matches/testing';
+import moderation from '../moderation';
+import tables from '.';
+import { createPeers, type Endpoint, PEER_TIMING } from './peers';
+
+const race = defineGame({
+  name: 'Race',
+  seats: [2, 3],
+  setup: ({ seats }) => ({ n: Array<number>(seats).fill(0), turn: 0 }),
+  turn: (s) => s.turn,
+  moves: {
+    go(s, _, { seat }) {
+      s.n[seat]++;
+      s.turn = (seat + 1) % s.n.length;
+    },
+  },
+  end: (s) => {
+    const w = s.n.findIndex((n) => n >= 2);
+    return w < 0 ? null : { winners: [w] };
+  },
+  bot: () => ['go'],
+  boards: { wins: { title: 'Wins', keep: 'sum', when: (_, f) => f.won, score: () => 1 } },
+});
+const hidden = { ...race, name: 'Hidden', view: (s: any) => ({ n: s.n }) } as any;
+
+let a: Awaited<ReturnType<typeof arena>>;
+const timing = { ...PEER_TIMING };
+beforeEach(async () => {
+  Object.assign(PEER_TIMING, { aloneGraceMs: 150, confirmMs: 600, benchMs: 300 });
+  a = await arena(
+    { race, hidden, kept: { ...hidden, serverHosted: true }, duel: { ...race, seats: 2 } as any },
+    ['ann', 'bob', 'cy', 'dee'],
+    [tables, moderation, billing],
+    BILLING_ON,
+  );
+});
+afterEach(async () => {
+  Object.assign(PEER_TIMING, timing);
+  await a.close();
+});
+
+const open = async (who = 'ann', o: object = {}): Promise<Table> =>
+  (await a.as(who)('/tables', { game: 'race', ...o })).body;
+const act = (who: string, t: Table, action: string, o: object = {}) =>
+  a.as(who)(`/tables/${t.id}/${action}`, o);
+const see = async (who: string | null, t: Table): Promise<Table> =>
+  (await a.as(who)(`/tables/${t.id}`)).body;
+const matches = () => a.app.services.get(MATCHES);
+
+function device(who: string, t: Table, more = '') {
+  const peer = `device-${who}-${Math.random().toString(36).slice(2)}`;
+  const ws = new WebSocket(
+    `${a.url.replace('http', 'ws')}/api/live?table=${t.id}&peer=${peer}${more}`,
+    { headers: { cookie: a.cookies[who] } } as any,
+  );
+  let last: Table | undefined;
+  const events: PeerEvent[] = [];
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.peer) events.push(m.peer);
+    else last = m;
+  };
+  const until = (ok: (t: Table) => boolean) =>
+    vi.waitFor(
+      () => {
+        expect(last && ok(last)).toBe(true);
+        return last!;
+      },
+      { timeout: 5000 },
+    );
+  const call = (action: string, o: object = {}) =>
+    a.as(who)(`/tables/${t.id}/peer/${action}`, {
+      match: last!.match!.id,
+      term: last!.peers!.term,
+      peer,
+      ...o,
+    });
+  const event = () =>
+    vi.waitFor(() => {
+      expect(events.length).toBeGreaterThan(0);
+      return events.shift()!;
+    });
+  const forward = (to: string, part: string) =>
+    ws.send(JSON.stringify({ term: last!.peers!.term, to: a.ids[to], link: 'link-0001', part }));
+  return { ws, until, call, event, events, forward };
+}
+
+async function started(game = 'race', more = '') {
+  const t = await open('ann', { game });
+  const ann = device('ann', t);
+  await ann.until(() => true);
+  await act('bob', t, 'join');
+  const bob = device('bob', t, more);
+  await bob.until(() => true);
+  await act('ann', t, 'start');
+  const on = await ann.until((x) => x.peers?.host === a.ids.ann);
+  await bob.until((x) => x.peers?.host === a.ids.ann);
+  return { t, ann, bob, id: on.match!.id };
+}
+
+const win = { seq: 3, turn: [], mover: 0, result: { winners: [0] } };
+const sdp =
+  'v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n';
+const offer = { link: 'link-0001', kind: 'offer', sdp };
+
+it('keeps a record without state for a match devices run', async () => {
+  const { t, ann, bob, id } = await started();
+  const r = matches().get(id)!;
+  expect(r).toMatchObject({ device: true, direct: true, ranked: false });
+  expect(r.match).toMatchObject({ seed: '', state: null });
+  const on = await see('bob', t);
+  expect(on.device).toBe(true);
+  expect(on.match).toMatchObject({ device: true, observation: { state: null, me: 1 } });
+  expect(on.peers!.device).toMatchObject({ checked: true, floor: 0, shielded: [] });
+  expect(on.peers!.device!.setup.seats.map((s) => s.name)).toEqual(['Ann', 'Bob']);
+
+  expect((await ann.call('report', win)).status).toBe(409);
+  expect((await ann.call('claim')).body).toEqual({ save: null });
+  expect((await ann.call('commit', { seat: 0, move: ['go'], seq: 0 })).status).toBe(400);
+  expect((await a.as('ann')(`/matches/${id}/moves`, { move: ['go'], seq: 0 })).body.ok).toBe(false);
+  expect((await bob.call('report', win)).status).toBe(403);
+  expect((await ann.call('report', { seq: 1, turn: [7] })).status).toBe(400);
+  expect((await ann.call('report', { seq: 1, turn: [1], mover: 0, result: null })).status).toBe(
+    200,
+  );
+  await bob.until((x) => x.match?.observation.seq === 1);
+  expect(matches().mover(id)).toBe(0);
+  expect((await a.as('bob')('/tables')).body[0].myTurn).toBe(true);
+  expect((await see('ann', t)).claim?.player).toBe(a.ids.bob);
+  expect((await ann.call('report', { seq: 0, turn: [0], result: null })).status).toBe(409);
+
+  // A checked result waits for the other device.
+  await ann.call('report', { ...win, save: 'proof' });
+  await bob.until((x) => x.peers?.device?.ending?.seq === 3);
+  expect((await bob.call('proof')).body).toEqual({ save: 'proof' });
+  await bob.call('confirm', win);
+  const over = await bob.until((x) => x.status === 'over');
+  expect(over.match!.observation.result).toEqual({ winners: [0] });
+  expect(matches().history(a.ids.ann, { casual: true }).matches[0]).toMatchObject({
+    won: true,
+    unverified: true,
+  });
+  expect(matches().history(a.ids.ann).played).toBe(0);
+  expect(matches().log(id)).toEqual([]);
+  expect(a.app.store.all('SELECT * FROM table_leases')).toEqual([]);
+
+  await act('ann', t, 'rematch');
+  const again = (await act('bob', t, 'rematch')).body as Table;
+  expect(again.match!.id).not.toBe(id);
+  expect(again.match!.device).toBe(true);
+  const quit = (await act('bob', t, 'forfeit', { match: again.match!.id })).body as Table;
+  expect(quit.match!.observation.result).toEqual({ winners: [1], forfeit: 0 });
+});
+
+it('records unchecked results at once and unconfirmed ones after a wait', async () => {
+  const h = await started('hidden');
+  await h.ann.call('claim');
+  expect((await h.bob.call('dispute')).status).toBe(400);
+  await h.ann.call('report', win);
+  await h.bob.until((x) => x.status === 'over');
+
+  const c = await started();
+  await c.ann.call('claim');
+  await c.ann.call('report', win);
+  expect((await c.bob.until((x) => x.status === 'over')).match).not.toBeNull();
+});
+
+it('stops a match when devices disagree', async () => {
+  const { ann, bob } = await started();
+  await ann.call('claim');
+  expect((await ann.call('dispute')).status).toBe(403);
+  await ann.call('report', win);
+  await bob.call('confirm', { seq: 3, result: { winners: [1] } });
+  const over = await ann.until((x) => x.status === 'over');
+  expect(over).toMatchObject({ match: null, disputed: true });
+
+  const next = await started();
+  await next.ann.call('claim');
+  await next.bob.call('dispute');
+  expect((await next.ann.until((x) => x.status === 'over')).disputed).toBe(true);
+});
+
+it('hands a saved copy to the next host and closes abandoned matches', async () => {
+  const { t, ann, bob, id } = await started();
+  await ann.call('claim');
+  await ann.call('report', { seq: 2, turn: [0], mover: 1, result: null });
+  expect((await ann.call('save', { seq: 1, save: 'copy' })).status).toBe(200);
+  expect((await ann.call('save', { seq: 2, save: 'copy' })).status).toBe(429);
+  expect((await ann.call('save', { seq: 2, save: 'x'.repeat(170_000) })).status).toBe(400);
+  expect(a.app.store.get('SELECT host, saved FROM table_leases WHERE match = ?', id)).toEqual({
+    host: a.ids.ann,
+    saved: 1,
+  });
+  ann.ws.close();
+  await bob.until((x) => x.peers?.host === null);
+  const took = await bob.until((x) => x.peers?.host === a.ids.bob);
+  expect(took.peers!.device!.floor).toBe(1);
+  expect((await bob.call('claim')).body).toEqual({ save: 'copy' });
+  // The new host may go back to the copy.
+  expect((await bob.call('report', { seq: 1, turn: [1], mover: 0, result: null })).status).toBe(
+    200,
+  );
+  PEER_TIMING.orphanMs = 200;
+  bob.ws.close();
+  await vi.waitFor(async () => expect((await see('ann', t)).status).toBe('over'), {
+    timeout: 5000,
+  });
+  expect(matches().get(id)!.status).toBe('closed');
+});
+
+it('forwards messages between the host and players', async () => {
+  const { ann, bob } = await started();
+  await ann.call('claim');
+  bob.forward('ann', 'open');
+  expect(await ann.event()).toMatchObject({ kind: 'forward', from: a.ids.bob, part: 'open' });
+  const big = `.${'x'.repeat(5000)}`;
+  ann.forward('bob', big);
+  expect(await bob.event()).toMatchObject({ kind: 'forward', part: big });
+  const closed = new Promise((r) => {
+    bob.ws.onclose = (e) => r(e.code);
+  });
+  bob.ws.send('{nope');
+  expect(await closed).toBe(1008);
+});
+
+it('keeps server hosting and hidden addresses for subscribers', async () => {
+  const no = await a.as('ann')('/tables', { game: 'race', direct: false });
+  expect(no).toMatchObject({ status: 403, body: { code: 'plan' } });
+  const t = await open();
+  expect(t).toMatchObject({ direct: true, device: true });
+  expect(t.allowance).toBeUndefined();
+  expect((await act('ann', t, 'setup', { direct: false })).body.code).toBe('plan');
+
+  // Asking to hide does nothing without a plan.
+  const free = await started('race', '&shield=1');
+  expect((await see('bob', free.t)).peers!.device!.shielded).toEqual([]);
+  expect((await free.bob.call('signal', { to: a.ids.ann, signal: offer })).status).toBe(200);
+  await act('ann', free.t, 'forfeit', { match: free.id });
+
+  subscribe(a, a.ids.cy, 'pro');
+  const own = await open('cy');
+  expect(own).toMatchObject({ direct: false, allowance: { left: 100, most: 100 } });
+  expect(own.device).toBeUndefined();
+  expect((await act('cy', own, 'setup', { direct: true })).body.device).toBe(true);
+
+  subscribe(a, a.ids.bob, 'pro');
+  const hid = await started('race', '&shield=1');
+  expect((await see('ann', hid.t)).peers!.device!.shielded).toEqual([a.ids.bob]);
+  expect((await hid.bob.call('signal', { to: a.ids.ann, signal: offer })).status).toBe(403);
+});
+
+it('keeps hidden-role, unhurried, and ranked tables on the server', async () => {
+  for (const o of [{ game: 'kept' }, { pace: 'unhurried' }, { casual: false }]) {
+    const t = await open('ann', o);
+    expect(t.direct).toBe(false);
+    expect(t.device).toBeUndefined();
+    expect(t.allowance).toEqual({ left: 20, most: 20 });
+    await act('bob', t, 'join');
+    const on = (await act('ann', t, 'start')).body as Table;
+    expect(matches().get(on.match!.id)).toMatchObject({ device: false });
+    expect(on.match!.observation.state).not.toBeNull();
+    await act('ann', t, 'forfeit', { match: on.match!.id });
+    a.app.store.run('DELETE FROM billing_usage');
+  }
+  // Others who sat down for a ranked game with secrets can't be moved to devices.
+  const t = await open('ann', { game: 'hidden', casual: false });
+  await act('bob', t, 'join');
+  expect((await act('ann', t, 'setup', { casual: true })).status).toBe(409);
+});
+
+it('limits the server-run matches one owner starts in a day', async () => {
+  const t = await open('ann', { game: 'duel', casual: false });
+  a.app.store.run(
+    "INSERT INTO billing_usage VALUES (?, 'tableMatches', ?, 19)",
+    a.ids.ann,
+    platformDay(),
+  );
+  const ann = device('ann', t);
+  await ann.until((x) => x.allowance?.left === 1);
+  const on = (await act('bob', t, 'join')).body as Table;
+  expect(on.status).toBe('playing');
+  expect(on.allowance).toBeUndefined();
+  await act('ann', t, 'forfeit', { match: on.match!.id });
+  expect((await see('ann', t)).allowance).toEqual({ left: 0, most: 20 });
+  expect((await act('ann', t, 'rematch')).status).toBe(429);
+  expect((await act('bob', t, 'rematch')).status).toBe(429);
+  expect((await a.as('ann')('/tables', { game: 'kept' })).status).toBe(429);
+  // Device-run tables and other people's tables stay open.
+  expect((await open('ann')).device).toBe(true);
+  const theirs = await open('cy', { game: 'duel', casual: false });
+  expect((await act('ann', theirs, 'join')).body.status).toBe('playing');
+});
+
+it('keeps who hosts and the saved copy across a restart', async () => {
+  const { t, ann, id } = await started();
+  await ann.call('claim');
+  await ann.call('save', { seq: 2, save: 'copy' });
+  const term = (await see('ann', t)).peers!.term;
+  // A second service over the same store stands in for a restart.
+  const here: Endpoint[] = ['bob', 'ann'].map((n) => ({
+    player: a.ids[n],
+    peer: `again-${n}`,
+    socket: { send() {}, close() {} },
+  }));
+  const again = createPeers(a.app, { present: () => here, changed() {} });
+  again.restore();
+  const r = matches().get(id)!;
+  again.settle(t.id, r);
+  const p = again.of(r, a.ids.ann)!;
+  expect(p).toMatchObject({ host: a.ids.ann, device: { floor: 2 } });
+  expect(p.term).toBeGreaterThan(term);
+  const call = { match: id, term: p.term, peer: 'again-ann' };
+  expect(await again.call(t.id, r, a.ids.ann, 'claim', call)).toEqual({ save: 'copy' });
+  again.close();
+  expect(a.app.store.get('SELECT host FROM table_leases WHERE match = ?', id)).toEqual({
+    host: a.ids.ann,
+  });
+});
+
+it('keeps tables guests host on the server within the free allowance', async () => {
+  const { body: t } = await a.as(null)('/tables/guest', {
+    name: 'Gus',
+    terms: TERMS_VERSION,
+    game: 'duel',
+  });
+  expect(t).toMatchObject({ direct: false, allowance: { left: 20, most: 20 } });
+  await act('ann', t, 'join');
+  const on = await see('ann', t);
+  expect(on.status).toBe('playing');
+  expect(on.match?.device).toBeUndefined();
+  expect(a.app.store.get('SELECT used FROM billing_usage WHERE player = ?', t.host)).toEqual({
+    used: 1,
+  });
+});

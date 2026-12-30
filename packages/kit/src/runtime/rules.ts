@@ -14,11 +14,28 @@ import {
 } from './check';
 import { createGuest } from './engine';
 import { normalizeManifest } from './manifest';
-import { LIMITS, type Match, type Operation, type Operations } from './protocol';
+import {
+  LIMITS,
+  type LoggedMove,
+  type Match,
+  type Operation,
+  type Operations,
+  type Step,
+} from './protocol';
 
 /** The host's handle on one game's rules. */
 export interface Rules {
   call<K extends Operation>(op: K, input: Operations[K]['in']): Promise<Operations[K]['out']>;
+  /** Plays several moves in one run, when these rules can. See `replayMoves`. */
+  replay?(match: Match, moves: readonly LoggedMove[], before?: () => void): Promise<Replayed>;
+}
+
+/** How far a replay got. */
+export interface Replayed {
+  match: Match;
+  played: number;
+  /** Why the move after those played didn't go through. */
+  refused?: string;
 }
 
 /** Anything that can run a compiled program. `@aprovan/rules-sandbox` fits. */
@@ -143,8 +160,85 @@ function rules(send: (op: Operation, input: unknown) => unknown): Rules {
 }
 
 /** Runs a compiled rules bundle in an executor. */
-export const sandboxRules = (executor: Executor, program: string): Rules =>
-  rules((op, input) => executor.run(program, [op, input]));
+export function sandboxRules(executor: Executor, program: string): Rules {
+  const one = rules((op, input) => executor.run(program, [op, input]));
+  // Only programs the compiler made expose the entry that batches wrap.
+  if (!program.endsWith(';globalThis.__run;')) return one;
+  let batch: string | undefined;
+  let size = 32;
+  one.replay = async (start, moves, before) => {
+    let match = start;
+    for (let at = 0; at < moves.length; ) {
+      before?.();
+      const part = moves.slice(at, at + size);
+      let out: any;
+      try {
+        batch ??= program + REPLAY;
+        out = await executor.run(batch, [match, part]);
+      } catch (e) {
+        const kind = (e as { kind?: string } | null)?.kind;
+        if ((kind === 'budget' || kind === 'memory') && part.length > 1) {
+          size = Math.max(1, Math.floor(part.length / 4));
+          continue;
+        }
+        throw e;
+      }
+      if (!isObject(out)) throw new RulesError('The rules gave no answer');
+      if (out.error !== undefined) {
+        const played = isInt(out.played, 0, part.length - 1) ? out.played : 0;
+        return {
+          match: checkAdvanced(match, out.match, played),
+          played: at + played,
+          refused: String(out.error).slice(0, 200),
+        };
+      }
+      match = checkAdvanced(match, out.match, part.length);
+      at += part.length;
+    }
+    return { match, played: moves.length };
+  };
+  return one;
+}
+
+// Plays several moves inside one sandbox run, which saves reparsing the program.
+const REPLAY = `;(function (run) {
+  return function (match, moves) {
+    for (var i = 0; i < moves.length; i++) {
+      var r = run('move', { match: match, seat: moves[i].seat, move: moves[i].move });
+      if (!r.ok) return { match: match, error: String(r.error).slice(0, 300), played: i };
+      if (!r.value.ok) return { match: match, error: String(r.value.reason).slice(0, 200), played: i };
+      match = r.value.match;
+    }
+    return { match: match };
+  };
+})(globalThis.__run);`;
+
+/**
+ * Plays moves in order until one doesn't go through. `before` runs ahead of
+ * each sandbox run and may throw to stop.
+ */
+export async function replayMoves(
+  rules: Rules,
+  start: Match,
+  moves: readonly LoggedMove[],
+  before?: () => void,
+): Promise<Replayed> {
+  if (rules.replay && moves.length > 1) return rules.replay(start, moves, before);
+  let match = start;
+  for (const [played, p] of moves.entries()) {
+    before?.();
+    let step: Step;
+    try {
+      step = await rules.call('move', { match, ...p });
+    } catch (e) {
+      if (!(e instanceof RulesError)) throw e;
+      return { match, played, refused: e.message };
+    }
+    if (!step.ok) return { match, played, refused: step.reason };
+    match = step.match;
+  }
+  return { match, played: moves.length };
+}
 
 /** Runs trusted rules in this realm, with the same JSON boundary as the sandbox. */
 export function directRules(game: Game): Rules {

@@ -1,6 +1,6 @@
 # Online tables
 
-A table is a private room, reached by link, where players play a series of matches. Each match is an ordinary `MATCHES` match, and `POST /api/matches/:id/moves` always takes moves. At most casual tables moves travel directly between players.
+A table is a private room, reached by link, where players play a series of matches. Each match is an ordinary `MATCHES` match, and `POST /api/matches/:id/moves` takes moves except in [device-run matches](#device-run-matches). At most casual tables moves travel directly between players.
 
 ## How a table runs
 
@@ -40,6 +40,18 @@ List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` a
 - A host away for 3 seconds is replaced. A device that fails or gives up (`drop`) doesn't host that match again. With no device left, the server runs it. Leases live in memory, so a restart chooses again.
 - `STUN_URLS` sets the STUN servers browsers use. There is no TURN relay; players who can't connect use the server.
 
+## Device-run matches
+
+While [paid plans](../billing/README.md) are on, direct matches run on devices alone (`Table.device`, `LiveMatch.device`). See [decision 0065](../../../../docs/decisions/0065-device-run-matches.md).
+
+- `direct: false` at a live casual table needs `table.private`. Holders get it by default; everyone else gets direct play. In a game with a `view`, a host without it can't switch a ranked table to casual once others are seated.
+- Each host starts at most `allowance(owner, 'tableMatches')` server-run matches a day. `Table.allowance` tells the host what is left. Past it, opening, starting, and rematching answer 429, and whoever fills a waiting table stays seated.
+- `packages/kit/src/runtime/device.ts` holds the device side. The host takes `claim`, resumes from its own or the server's copy or starts with a new seed, and sends `report` and `save`. `POST /api/matches/:id/moves` refuses moves.
+- In games without a `view` (`checked`), other devices replay every move. They answer a held result with `confirm`, fetch its copy with `proof`, or stop the match with `dispute`, after which `Table.disputed` is set.
+- Leases and the latest copy live in `table_leases` (`devices.ts`). A host away 20 seconds is replaced, and a match nobody runs for 3 minutes closes.
+- Devices that can't connect send `Forward` pieces over the socket. `&shield=1` asks for that and needs `table.private`; `&relay=1` says the browser has no WebRTC.
+- Spectators get no game state. `BUDGET.devices` holds the limits.
+
 ## Invitations
 
 Ranked tables take an account and accepted terms. Visitors who open a link to one can watch, or sign in and return to it.
@@ -77,14 +89,14 @@ Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 - `GET /api/tables` lists your active tables. `POST /api/tables` opens one, and `POST /api/tables/guest` does so for a new guest.
 - `GET /api/tables/:id/brief` says where a table stands without its game state.
 - `GET /api/tables/:id` and `POST /api/tables/:id/<action>` for `join`, `leave`, `settings`, `setup`, `invite`, `start`, `rematch`, `forfeit`, `claim`, and `remove`.
-- `POST /api/tables/:id/peer/<action>` for `claim`, `signal`, `commit`, `answer`, and `drop`.
+- `POST /api/tables/:id/peer/<action>` for `claim`, `signal`, `commit`, `answer`, and `drop`, and for device-run matches `report`, `save`, `proof`, `confirm`, and `dispute`.
 - WebSocket `/api/live?table=<id>` sends the whole `Table` on connect and after every change. Devices that gave a `peer` also receive `{ peer: PeerEvent }`. Clients send `ping` and get `pong`, and `away` or `back` when their page leaves sight or returns. `rev` orders copies. Close codes are `TABLE_GONE`, `TABLE_BARRED`, `GAME_GONE`, and `TABLE_ELSEWHERE`.
 
 ## Limits
 
 `TABLE_LIMITS` in `service.ts` holds them. A player has at most 8 active live tables and 20 unhurried ones. Tables without a match in progress close after 24 idle hours, or seven days when unhurried. The server keeps up to 120 sockets: 4 per player, 20 for anonymous visitors in all, 80 for guests (6 from one address across both), and 10 watchers per table. A socket closes at the next update after its session ends. Where sockets fail, the client polls.
 
-`acceptSocket` in `core/socket.ts` is a small WebSocket server for pushing updates. Clients may send only short text frames.
+`acceptSocket` in `core/socket.ts` is a small WebSocket server for pushing updates. Clients may send only short text frames, unless the handler gives them `room`.
 
 ## Web
 

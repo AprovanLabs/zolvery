@@ -122,6 +122,22 @@ export const BUDGET = {
     /** Gifts shown to moderators. */
     gifts: 100,
   },
+  /** Casual matches players' devices run alone. */
+  devices: {
+    /** Such matches open at once. */
+    open: 2000,
+    /** Bytes of saved copies kept for all of them. The oldest go first. */
+    savedBytes: 32 * 1024 * 1024,
+    /** Reports a minute from one match's host. */
+    reportsPerMinute: 90,
+    /** Largest message a device sends over its socket, and how many in 25 seconds. */
+    socketBytes: 48 * 1024,
+    socketMessages: 1500,
+    /** Pieces and characters forwarded each 10 seconds for one table, and for all. */
+    forwardPieces: 400,
+    forwardChars: 1024 * 1024,
+    forwardAllChars: 16 * 1024 * 1024,
+  },
   archive: {
     /** Days listed in one answer. */
     page: 31,

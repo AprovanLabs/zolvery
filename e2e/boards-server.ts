@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { type PackedGame, packGame } from 'zolvery/compile';
-import type { GameDetail } from 'zolvery/platform';
+import type { Allowance, GameDetail } from 'zolvery/platform';
 import { type Json, platformDay } from 'zolvery/runtime';
 import archive, { ARCHIVE } from '../apps/server/src/archive';
 import { auth, signIn } from '../apps/server/src/auth/testing';
@@ -304,14 +304,14 @@ export async function boardsServer({ split = false, billing = false } = {}) {
       return { name: key, value, url };
     },
     id: async (name: string) => (await who(name)).id,
-    /** Uses up the player's allowance of server-run matches for today. */
-    async exhaust(name: string) {
+    /** Uses up the player's allowance for today, or `used` of it. */
+    async exhaust(name: string, kind: Allowance = 'serverMatches', used = 1000) {
       app.store.run(
         'INSERT OR REPLACE INTO billing_usage VALUES (?, ?, ?, ?)',
         (await who(name)).id,
-        'serverMatches',
+        kind,
         platformDay(),
-        1000,
+        used,
       );
     },
     /** Makes it look as though the player accepted earlier terms. */

@@ -3,17 +3,37 @@ import {
   can,
   checkAnswer,
   checkCommit,
+  checkForward,
   checkPeerCall,
   checkSignal,
+  type DeviceClaim,
+  type DeviceEnd,
+  FORWARD_CLOSE,
+  FORWARD_OPEN,
+  type Forward,
   type PeerAction,
   type PeerEvent,
+  SAVE_CHARS,
+  SAVE_MS,
   type TablePeers,
 } from 'zolvery/platform';
-import type { Move, Seat } from 'zolvery/runtime';
+import {
+  checkReport,
+  checksMoves,
+  type DeviceReport,
+  type DeviceSetup,
+  type Move,
+  PEER_LIMITS,
+  type Seat,
+  sameResult,
+} from 'zolvery/runtime';
 import { type App, PLAYERS } from '../core/app';
+import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
+import { limiter } from '../core/limit';
 import type { LiveSocket } from '../core/socket';
 import { MATCHES, type MatchRecord, type Moved } from '../matches/service';
+import { keptLeases, meter } from './devices';
 
 export const PEER_TIMING = {
   /** How long a host may be away before another device takes over. */
@@ -25,6 +45,16 @@ export const PEER_TIMING = {
   /** Relayed moves waiting at once, in all and for one match. */
   relays: 24,
   relaysEach: 12,
+  /** The same grace in a match devices run alone, where taking over may lose moves. */
+  aloneGraceMs: 20_000,
+  /** How long such a match waits for any device to run it before closing. */
+  orphanMs: 180_000,
+  /** How long a host that failed waits before it may try again. */
+  benchMs: 30_000,
+  /** How long a checked result waits for another device to agree. */
+  confirmMs: 12_000,
+  /** Least time between two saved copies. */
+  saveMs: SAVE_MS * 0.8,
 };
 
 const DEFAULT_STUN = 'stun:stun.cloudflare.com:3478';
@@ -44,6 +74,29 @@ export interface Endpoint {
   player: string;
   peer: string;
   socket: LiveSocket;
+  /** Set when this device asked to connect only through the server. */
+  shield?: boolean;
+  /** Set when this device can reach others only through the server. */
+  relayOnly?: boolean;
+}
+
+/** What a lease of a match devices run alone adds. */
+interface Alone {
+  checked: boolean;
+  floor: number;
+  /** Whether this term's host has reported. Its first report may go back. */
+  reported: boolean;
+  /** Whether this term's host has saved. */
+  saved: boolean;
+  orphan?: NodeJS.Timeout;
+  unbench?: NodeJS.Timeout;
+  /** The reported end, held for another device to agree. */
+  ending?: { report: DeviceReport; proved: boolean; timer: NodeJS.Timeout };
+  /** Ends other devices reached. */
+  ends: Map<string, DeviceEnd>;
+  /** Devices that may exchange messages in this term. */
+  reach: Map<string, Endpoint>;
+  meter: (size: number) => boolean;
 }
 
 interface Relay {
@@ -64,7 +117,16 @@ interface Lease {
   away: boolean;
   relays: Map<number, Relay>;
   stop: () => void;
+  alone?: Alone;
 }
+
+const setupOf = (r: MatchRecord): DeviceSetup => ({
+  day: r.day,
+  seats: r.match!.seats,
+  settings: r.match!.settings,
+});
+const isSave = (v: unknown): v is string =>
+  typeof v === 'string' && v.length > 0 && v.length <= SAVE_CHARS;
 
 const checked = <T>(read: () => T): T => {
   try {
@@ -91,6 +153,15 @@ export function createPeers(
   let terms = Date.now();
   let relayIds = 0;
   let relaying = 0;
+  const D = BUDGET.devices;
+  const kept = keptLeases(app.store);
+  const reports = limiter(D.reportsPerMinute, 60_000);
+  const overall = meter(Infinity, D.forwardAllChars);
+  const shielded = (e: Endpoint) => {
+    if (!e.shield) return false;
+    const a = accounts.get(e.player);
+    return !!a && can(a, 'table.private');
+  };
 
   const able = (player: string) => {
     const a = accounts.get(player);
@@ -105,12 +176,30 @@ export function createPeers(
   const send = (e: Endpoint, peer: PeerEvent) => e.socket.send(JSON.stringify({ peer }));
   const seated = (r: MatchRecord, player: string) => r.seats.some((s) => s.player === player);
   const endpoints = (l: Lease, r: MatchRecord) =>
-    o.present(l.table).filter((e) => seated(r, e.player) && able(e.player));
+    o
+      .present(l.table)
+      .filter(
+        (e) => seated(r, e.player) && able(e.player) && (l.alone || !(e.shield || e.relayOnly)),
+      );
 
   function release(l: Lease) {
     clearTimeout(l.timer);
     l.away = false;
     for (const r of [...l.relays.values()]) r.done(null);
+    if (l.alone) {
+      l.alone.reach.clear();
+      orphan(l);
+    }
+  }
+
+  /** Closes a match no device runs for too long. */
+  function orphan(l: Lease) {
+    const a = l.alone!;
+    if (a.orphan || a.ending) return;
+    a.orphan = setTimeout(() => {
+      matches.close(l.match);
+      o.changed(l.table);
+    }, T.orphanMs).unref();
   }
 
   function grant(l: Lease, host: Endpoint | null) {
@@ -119,71 +208,197 @@ export function createPeers(
     l.host = host;
     l.claimed = false;
     if (host) l.timer = setTimeout(() => bench(l), T.claimMs).unref();
+    const a = l.alone;
+    if (!a) return;
+    a.reported = a.saved = false;
+    a.ends.clear();
+    if (!host) return;
+    a.floor = kept.get(l.match)?.saved ?? 0;
+    kept.hold(l.match, l.term, host.player, a.floor);
+  }
+
+  /** The device to run the match next. One that connects directly comes first. */
+  function pick(l: Lease, here: Endpoint[]) {
+    const able = here.filter((e) => hosts(l, e));
+    return (l.alone && able.find((e) => !shielded(e))) || able[0] || null;
   }
 
   function elect(l: Lease) {
     const r = matches.get(l.match);
     if (!r) return;
     // The server plays out long runs of bot moves itself.
-    grant(l, r.botting ? null : (endpoints(l, r).find((e) => hosts(l, e)) ?? null));
+    grant(l, r.botting ? null : pick(l, endpoints(l, r)));
   }
 
   function bench(l: Lease) {
     if (l.host) l.benched.add(l.host.player);
+    const a = l.alone;
+    // With no server to fall back on, failed hosts get another chance later.
+    if (a && !a.unbench)
+      a.unbench = setTimeout(() => {
+        a.unbench = undefined;
+        l.benched.clear();
+        if (l.host || a.ending) return;
+        elect(l);
+        o.changed(l.table);
+      }, T.benchMs).unref();
     elect(l);
     o.changed(l.table);
   }
 
-  function end(l: Lease) {
+  function end(l: Lease, keep = false) {
     release(l);
     l.stop();
     leases.delete(l.match);
+    if (!l.alone) return;
+    clearTimeout(l.alone.orphan);
+    clearTimeout(l.alone.unbench);
+    clearTimeout(l.alone.ending?.timer);
+    if (!keep && !kept.disputed(l.match)) kept.drop(l.match);
+  }
+
+  function dispute(l: Lease) {
+    kept.dispute(l.match);
+    matches.close(l.match);
+    o.changed(l.table);
+  }
+
+  function finish(l: Lease, report: DeviceReport) {
+    try {
+      matches.report(l.match, report);
+    } catch (e) {
+      if (!(e instanceof HttpError)) console.error(e);
+    }
+  }
+
+  function report(l: Lease, a: Alone, r: MatchRecord, here: Endpoint[], body: any) {
+    const rep = checked(() => checkReport(body, r.seats.length));
+    if (a.ending) return { ok: true };
+    if (a.reported && rep.seq < r.match!.seq)
+      throw new HttpError(409, 'The game moved on. Try again.');
+    if (!rep.result) reports(r.id);
+    a.reported = true;
+    const others = here.filter((e) => e.player !== l.host!.player);
+    if (!rep.result || !a.checked || !others.length) {
+      matches.report(r.id, rep);
+      return { ok: true };
+    }
+    const agrees = (e: DeviceEnd) => e.seq === rep.seq && sameResult(e.result, rep.result);
+    const ends = [...a.ends.values()];
+    if (ends.some((e) => !agrees(e))) {
+      dispute(l);
+      return { ok: true };
+    }
+    if (ends.length) {
+      matches.report(r.id, rep);
+      return { ok: true };
+    }
+    // The copy behind the end waits in the store, beside every other.
+    const proved = isSave(body.save);
+    if (proved) kept.keep(r.id, rep.seq, body.save, Date.now());
+    a.ending = {
+      report: rep,
+      proved,
+      timer: setTimeout(() => finish(l, rep), T.confirmMs).unref(),
+    };
+    o.changed(l.table);
+    return { ok: true };
+  }
+
+  function confirm(l: Lease, a: Alone, r: MatchRecord, player: string, body: any) {
+    const { seq, result } = checked(() => checkReport(body, r.seats.length));
+    if (!result) throw new HttpError(400, 'Invalid report');
+    if (!a.ending) {
+      a.ends.set(player, { seq, result });
+      return { ok: true };
+    }
+    const held = a.ending.report;
+    if (held.seq === seq && sameResult(held.result, result)) finish(l, held);
+    else dispute(l);
+    return { ok: true };
+  }
+
+  function make(table: string, r: MatchRecord): Lease {
+    const made: Lease = {
+      table,
+      match: r.id,
+      term: ++terms,
+      host: null,
+      claimed: false,
+      benched: new Set(),
+      away: false,
+      relays: new Map(),
+      stop: () => {},
+    };
+    made.stop = matches.subscribe(r.id, (now) => {
+      if (now.status !== 'open') end(made);
+      else if (now.botting && made.host) grant(made, null);
+    });
+    leases.set(r.id, made);
+    if (r.device) {
+      kept.add(r.id, table, made.term);
+      const was = kept.get(r.id)!;
+      terms = Math.max(terms, was.term);
+      made.term = ++terms;
+      made.alone = {
+        checked: checksMoves(r.manifest),
+        floor: was.floor,
+        reported: false,
+        saved: false,
+        ends: new Map(),
+        reach: new Map(),
+        meter: meter(D.forwardPieces, D.forwardChars),
+      };
+      orphan(made);
+      // After a restart the last host gets the usual time to come back.
+      if (was.host) {
+        made.host = { player: was.host, peer: '', socket: { send() {}, close() {} } };
+        wait(made);
+      }
+    }
+    return made;
+  }
+
+  function wait(l: Lease) {
+    release(l);
+    l.away = true;
+    l.claimed = false;
+    l.timer = setTimeout(
+      () => {
+        elect(l);
+        o.changed(l.table);
+      },
+      l.alone ? T.aloneGraceMs : T.graceMs,
+    ).unref();
   }
 
   /** Brings the lease of a table's match in line with who is here. */
   function settle(table: string, r: MatchRecord | null) {
     if (!r?.direct || r.status !== 'open' || !r.match) return;
-    let l = leases.get(r.id);
-    if (!l) {
-      const made: Lease = {
-        table,
-        match: r.id,
-        term: ++terms,
-        host: null,
-        claimed: false,
-        benched: new Set(),
-        away: false,
-        relays: new Map(),
-        stop: () => {},
-      };
-      made.stop = matches.subscribe(r.id, (now) => {
-        if (now.status !== 'open') end(made);
-        else if (now.botting && made.host) grant(made, null);
-      });
-      leases.set(r.id, made);
-      l = made;
-    }
-    if (r.botting) return;
+    const l = leases.get(r.id) ?? make(table, r);
+    if (r.botting || l.alone?.ending) return;
     const here = endpoints(l, r);
+    const reach = () => {
+      if (l.alone && l.host && !l.away) l.alone.reach = new Map(here.map((e) => [e.player, e]));
+    };
     if (!l.host) {
-      const next = here.find((e) => hosts(l, e));
+      const next = pick(l, here);
       if (next) grant(l, next);
-      return;
+      return reach();
     }
     const host = l.host;
-    if (here.some((e) => e.socket === host.socket)) return;
+    if (here.some((e) => e.socket === host.socket)) return reach();
     const back = here.find((e) => e.player === host.player);
-    if (back) return grant(l, back);
-    if (!able(host.player)) return elect(l);
+    if (back) {
+      grant(l, back);
+      return reach();
+    }
+    if (!able(host.player)) {
+      elect(l);
+      return reach();
+    }
     if (l.away) return;
-    release(l);
-    l.away = true;
-    l.claimed = false;
-    const lease = l;
-    l.timer = setTimeout(() => {
-      elect(lease);
-      o.changed(lease.table);
-    }, T.graceMs).unref();
+    wait(l);
   }
 
   matches.delegate(async (r, player, move: Move, seq) => {
@@ -223,7 +438,63 @@ export function createPeers(
         host: l?.host && !l.away ? l.host.player : null,
         seats: r.seats.map((s) => s.player),
         ice,
+        ...(r.device && r.match
+          ? {
+              device: {
+                setup: setupOf(r),
+                checked: checksMoves(r.manifest),
+                floor: l?.alone?.floor ?? 0,
+                shielded: [...(l?.alone?.reach.values() ?? [])]
+                  .filter(shielded)
+                  .map((e) => e.player),
+                ...(l?.alone?.ending
+                  ? {
+                      ending: {
+                        seq: l.alone.ending.report.seq,
+                        result: l.alone.ending.report.result!,
+                      },
+                    }
+                  : {}),
+              },
+            }
+          : {}),
       };
+    },
+
+    /** Whether devices disagreed about this match. */
+    disputed: kept.disputed,
+
+    /** Whether another device-run match may start. */
+    full: () => [...leases.values()].filter((l) => l.alone).length >= D.open,
+
+    /** Picks up device-run matches from before a restart. */
+    restore() {
+      for (const k of kept.all()) {
+        const r = matches.get(k.match);
+        if (r?.device && r.status === 'open' && r.match) make(k.tbl, r);
+        else kept.drop(k.match);
+      }
+    },
+
+    /** Passes a piece of a message between the host and a player. */
+    forward(table: string, match: string | null, from: Endpoint, text: string) {
+      const l = match ? leases.get(match) : undefined;
+      const a = l?.alone;
+      if (!l || !a || l.table !== table || !l.host || l.away) return;
+      if (!a.meter(text.length) || !overall(text.length)) return void from.socket.close(1008);
+      let f: Forward;
+      try {
+        f = checkForward(JSON.parse(text));
+      } catch {
+        return void from.socket.close(1008);
+      }
+      if (f.term !== l.term || a.reach.get(from.player)?.socket !== from.socket) return;
+      const to = a.reach.get(f.to);
+      if (!to || to === from) return;
+      const hosting = from.socket === l.host.socket;
+      if (!hosting && to.socket !== l.host.socket) return;
+      if (f.part !== FORWARD_OPEN && f.part !== FORWARD_CLOSE && !/^[+.]/.test(f.part)) return;
+      send(to, { kind: 'forward', term: l.term, from: from.player, link: f.link, part: f.part });
     },
 
     /** A device left. */
@@ -252,10 +523,22 @@ export function createPeers(
       if (!me) throw new HttpError(403, 'This device is not connected to the match');
       const hosting = me.socket === l.host.socket;
 
+      const a = l.alone;
+      if (action === 'confirm' || action === 'dispute' || action === 'proof') {
+        if (!a?.checked) throw new HttpError(400, 'This match is played another way');
+        if (hosting) throw new HttpError(403, 'Another device checks this match');
+        if (action === 'proof') return { save: a.ending?.proved ? kept.save(r.id) : null };
+        if (action === 'confirm') return confirm(l, a, r, player, body);
+        dispute(l);
+        return { ok: true };
+      }
+
       if (action === 'signal') {
         const signal = checked(() => checkSignal(body.signal));
         const to = here.find((e) => e.player === body.to);
         if (!to || to === me) throw new HttpError(409, 'That player is away');
+        if (a && (shielded(me) || shielded(to)))
+          throw new HttpError(403, 'This connection goes through Zolvery');
         const fromHost = hosting;
         if (!fromHost && to.socket !== l.host.socket)
           throw new HttpError(403, 'Players connect only to the host');
@@ -267,6 +550,31 @@ export function createPeers(
       }
 
       if (!hosting) throw new HttpError(403, 'Another device runs this match');
+      if (a) {
+        if (action === 'claim') {
+          clearTimeout(l.timer);
+          clearTimeout(a.orphan);
+          a.orphan = undefined;
+          l.claimed = true;
+          return { save: kept.save(r.id) } satisfies DeviceClaim;
+        }
+        if (action === 'drop') {
+          if (!a.ending) bench(l);
+          return { ok: true };
+        }
+        if (!l.claimed) throw stale();
+        if (action === 'report') return report(l, a, r, here, body);
+        if (action !== 'save') throw new HttpError(400, 'This match is played another way');
+        if (!isSave(body.save)) throw new HttpError(400, 'Invalid save');
+        if (!Number.isInteger(body.seq) || body.seq < 0 || body.seq > PEER_LIMITS.moves)
+          throw new HttpError(400, 'Invalid save');
+        const t = Date.now();
+        if (a.saved && t - (kept.get(r.id)?.saved_at ?? 0) < T.saveMs)
+          throw new HttpError(429, 'Slow down a little and try again');
+        a.saved = true;
+        kept.keep(r.id, body.seq, body.save, t);
+        return { ok: true };
+      }
       switch (action) {
         case 'claim':
           clearTimeout(l.timer);
@@ -309,10 +617,11 @@ export function createPeers(
 
     sweep() {
       for (const l of [...leases.values()]) if (matches.get(l.match)?.status !== 'open') end(l);
+      kept.tidy();
     },
 
     close() {
-      for (const l of [...leases.values()]) end(l);
+      for (const l of [...leases.values()]) end(l, true);
     },
   };
 }
