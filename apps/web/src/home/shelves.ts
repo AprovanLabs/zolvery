@@ -22,6 +22,12 @@ function pick<T>(items: T[], day: string): T | null {
   return items[n % items.length];
 }
 
+/** The day's pick, preferring turn-based games to real-time ones. */
+function feature(games: GameSummary[], day: string) {
+  const calm = games.filter((g) => !g.manifest.realtime);
+  return pick(calm.length ? calm : games, day);
+}
+
 /**
  * Each game appears once. `optional` includes games that offer a daily match
  * beside ordinary play among today's.
@@ -34,7 +40,7 @@ export function arrange(
 ): Shelves {
   const daily = games.filter((g) => g.manifest.daily && (optional || !g.manifest.daily.optional));
   const rest = games.filter((g) => !daily.includes(g));
-  const lead = pick(daily.length ? daily : rest, day);
+  const lead = feature(daily.length ? daily : rest, day);
   const others = rest.filter((g) => g !== lead);
   const bySlug = new Map(others.map((g) => [g.slug, g]));
   // A short catalog reads better as one list.
@@ -72,9 +78,13 @@ export function search(games: GameSummary[], query: string): GameSummary[] {
 }
 
 export function byline(g: GameSummary): string {
-  const d = g.manifest.daily;
-  const kind = d && !d.optional ? 'Daily' : players(g.manifest);
-  return g.ownerId ? `${kind} · by ${g.author}` : kind;
+  const { daily, seats } = g.manifest;
+  const parts = [];
+  if (daily) parts.push('Daily');
+  // A daily match has one seat, so only games for more players need their count.
+  if (!daily || (daily.optional && seats.max > 1)) parts.push(players(g.manifest));
+  if (g.ownerId) parts.push(`by ${g.author}`);
+  return parts.join(' · ');
 }
 
 export interface Filter extends Shelf {
