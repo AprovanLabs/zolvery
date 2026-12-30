@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# Deploys need a finished run on main, so a running one there is left to finish.
+# Only the newest commit waits behind it, and GitHub cancels any in between.
 concurrency:
   group: check-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
