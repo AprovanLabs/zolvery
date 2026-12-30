@@ -41,9 +41,13 @@ test('plays All Fives against the bot @phone', async ({ page }) => {
   await expect(hand(game)).toHaveCount(7);
   await pick(game);
   await expect(status).toHaveText(/That makes|fits both ends|Your turn/);
+  // Nothing may fit on the next turn, and then more dominoes are drawn at once.
+  const chosen = game.locator('.z-hand [aria-pressed="true"]');
+  const [name] = ((await chosen.getAttribute('aria-label')) ?? '').split(',');
+  const played = game.locator(`.z-hand [aria-label^="${name}"]`);
+  await expect(played).toHaveCount(1);
   await turn(game);
-  // Nothing may fit on the next turn, and then a domino is drawn at once.
-  await expect(game.locator('.z-hand .z-card:not([data-mark])')).toHaveCount(6);
+  await expect(played).toHaveCount(0);
   await expect.poll(() => laid(game).count(), { timeout: 15_000 }).toBeGreaterThan(1);
   await expect(can(game).first()).toBeVisible({ timeout: 15_000 });
   expect(errors).toEqual([]);
