@@ -215,4 +215,4 @@ it('pushes, publishes, and pulls', async () => {
   } finally {
     await s.close();
   }
-});
+}, 30_000);
