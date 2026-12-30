@@ -47,6 +47,23 @@ async function dump(game: FrameLocator) {
   });
 }
 
+/** Builds whatever is left until the game can be finished. */
+async function buildOut(game: FrameLocator) {
+  const finish = game.getByRole('button', { name: /^Finish with \d+$/ });
+  await expect(async () => {
+    if (await finish.isVisible()) return;
+    const ready = game.locator('.k-ready').first();
+    if (await ready.isVisible()) {
+      await ready.click({ timeout: 2000 });
+      // Only a card that fits two foundations waits for a choice.
+      if (await game.locator('.k-waste [data-selected]').count())
+        await game.locator('.k-home[data-target]').first().click();
+    }
+    await expect(finish).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 20_000 });
+  return finish;
+}
+
 test('plays, undoes, and finishes Calculation @phone', async ({ page }) => {
   const { game, pile, home, deck, errors, status } = await open(page);
   const undo = game.getByRole('button', { name: 'Undo' });
@@ -69,16 +86,7 @@ test('plays, undoes, and finishes Calculation @phone', async ({ page }) => {
 
   await dump(game);
   // Whatever can still be built plays itself.
-  const finish = game.getByRole('button', { name: /^Finish with \d+$/ });
-  await expect(async () => {
-    if (await finish.isVisible()) return;
-    const ready = game.locator('.k-ready').first();
-    if (await ready.isVisible()) {
-      await ready.click();
-      await home.and(game.locator('[data-target]')).first().click();
-    }
-    await expect(finish).toBeVisible({ timeout: 1500 });
-  }).toPass({ timeout: 20_000 });
+  const finish = await buildOut(game);
   const n = (await finish.textContent())!.match(/\d+/)![0];
   await finish.click();
   await expect(page.getByText(`Built ${n} of 52 cards`)).toBeVisible();
@@ -110,16 +118,7 @@ test('ranks a daily deal of Calculation', async ({ page }) => {
   await expect(deck(46)).toBeVisible();
   await expect(game.getByRole('button', { name: 'Undo' })).toBeDisabled();
   await dump(game);
-  const finish = game.getByRole('button', { name: /^Finish with/ });
-  await expect(async () => {
-    if (await finish.isVisible()) return;
-    const ready = game.locator('.k-ready').first();
-    if (await ready.isVisible()) {
-      await ready.click();
-      await game.locator('.k-home[data-target]').first().click();
-    }
-    await expect(finish).toBeVisible({ timeout: 1500 });
-  }).toPass({ timeout: 20_000 });
+  const finish = await buildOut(game);
   await finish.click();
   await expect(page.getByRole('link', { name: /#\d+ of \d+.*Today's deal/ })).toBeVisible();
 });
