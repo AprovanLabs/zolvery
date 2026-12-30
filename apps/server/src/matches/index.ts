@@ -66,7 +66,20 @@ export default defineFeature({
     app.services.provide(MATCHES, matches);
     const players = app.services.get(PLAYERS);
     players.onDelete((id) => matches.forget(id));
-    app.services.find(GUEST_PLAYERS)?.onMerge((guest, account) => matches.transfer(guest, account));
+    const guests = app.services.find(GUEST_PLAYERS);
+    guests?.onMerge((guest, account) => matches.transfer(guest, account));
+    if (guests)
+      matches.onMove((after, before) => {
+        if (
+          after.casual &&
+          after.result?.forfeit === undefined &&
+          after.match?.seq !== before.match?.seq
+        ) {
+          const seat = matches.mover(after.id);
+          const who = seat === null ? null : after.seats[seat]?.player;
+          if (who) guests.played(who);
+        }
+      });
     const guestMoves = app.clientLimit(BUDGET.guests.movesPerClient, 60_000);
     const starts = limiter(30, 60_000);
     const moves = limiter(300, 60_000);

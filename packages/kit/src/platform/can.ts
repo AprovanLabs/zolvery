@@ -31,6 +31,8 @@ export interface Resource {
   hidden?: boolean;
   /** True for a casual table, which guests may join. */
   casual?: boolean;
+  /** True for an unhurried table. Guests host only casual ones. */
+  unhurried?: boolean;
   /** Set on a game only its maker, invited players, and moderators may reach. */
   private?: true;
   /** Set when the viewer was invited to this private game. */
@@ -54,6 +56,8 @@ export type Action =
   | 'game.join'
   | 'game.submit'
   | 'table.open'
+  | 'table.invite'
+  | 'table.direct'
   | 'table.join'
   | 'table.leave'
   | 'table.host'
@@ -112,8 +116,10 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'player.view': visible,
   'player.report': reports,
   'player.block': (a, r) => signedIn(a) && !owns(a, r),
-  // Opening a table, inviting people to one, and running a direct match.
   'table.open': joins,
+  // Inviting people one played with to a table, and running a direct match.
+  'table.invite': joins,
+  'table.direct': joins,
   'table.join': joins,
   'table.leave': joins,
   'table.host': owns,
@@ -154,6 +160,8 @@ export const GUESTS: readonly Action[] = [
   'player.view',
   'player.report',
   'player.block',
+  'table.open',
+  'table.host',
   'table.join',
   'table.leave',
   'account.edit',
@@ -173,6 +181,8 @@ export const SHARING: ReadonlySet<Action> = new Set<Action>([
   'game.submit',
   'game.author',
   'table.open',
+  'table.invite',
+  'table.direct',
   'table.join',
   'vote.cast',
 ]);
@@ -213,6 +223,11 @@ export function offered(actor: Actor, action: Action, resource: Resource = {}): 
   if (actor.guest) {
     if (!GUESTS.includes(action)) return false;
     if (action === 'table.join' && !resource.casual) return false;
+    if (
+      (action === 'table.open' || action === 'table.host') &&
+      !(resource.casual && resource.unhurried)
+    )
+      return false;
     if (action === 'game.report' && !resource.private) return false;
   }
   if (!reaches(actor, resource)) return false;

@@ -1,6 +1,7 @@
 import {
   isPeerId,
   type JoinAsGuest,
+  type OpenAsGuest,
   type OpenTable,
   type PeerAction,
   type TableAction,
@@ -15,6 +16,7 @@ import { INVITES_SQL } from './invites';
 import {
   CASUAL_TABLES_SQL,
   createTables,
+  GUEST_HOSTS_SQL,
   GUEST_TABLES_SQL,
   PACE_SQL,
   TABLE_LIMITS,
@@ -38,7 +40,14 @@ const PEER_ACTIONS: PeerAction[] = ['claim', 'signal', 'commit', 'answer', 'drop
 export default defineFeature({
   name: 'tables',
   after: ['auth', 'matches', 'moderation'],
-  migrations: [TABLES_SQL, CASUAL_TABLES_SQL, INVITES_SQL, GUEST_TABLES_SQL, PACE_SQL],
+  migrations: [
+    TABLES_SQL,
+    CASUAL_TABLES_SQL,
+    INVITES_SQL,
+    GUEST_TABLES_SQL,
+    PACE_SQL,
+    GUEST_HOSTS_SQL,
+  ],
   setup(app) {
     const tables = createTables(app);
     app.services.provide(TABLES, tables.service);
@@ -61,12 +70,31 @@ export default defineFeature({
     });
 
     app.route('GET /api/tables', ({ actor }) => tables.list(actor));
+    const guestOpens = app.clientLimit(BUDGET.guests.opensPerClientHour, 3600_000);
     app.route('POST /api/tables', async (ctx) => {
-      ctx.require('table.open');
+      // The service checks the kind of table asked for.
+      ctx.require('table.open', { casual: true, unhurried: true });
       const o = body<OpenTable>(await ctx.body());
       opens(ctx.actor.id!);
+      if (ctx.actor.guest) guestOpens(ctx.req);
       return tables.open(ctx.actor, o.game, o.settings, o.casual, o.direct, o.pace);
     });
+    app.route(
+      'POST /api/tables/guest',
+      async (ctx) => {
+        const o = body<OpenAsGuest & OpenTable>(await ctx.body());
+        await tables.expectsHost(ctx.actor, o);
+        guestOpens(ctx.req);
+        return guests.admit(
+          ctx,
+          o.name,
+          o.terms,
+          (guest) => tables.open(guest, o.game, o.settings, o.casual, o.direct, o.pace),
+          true,
+        );
+      },
+      { bodyBytes: 16 * 1024 },
+    );
     app.route('GET /api/tables/:id/brief', ({ actor, params }) => tables.brief(actor, params.id));
     app.route('GET /api/tables/:id', ({ actor, params }) => tables.view(actor, params.id));
     app.route(

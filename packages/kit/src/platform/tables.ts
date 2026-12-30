@@ -149,7 +149,7 @@ export interface TableSummary {
 export interface OpenTable {
   game: string;
   settings?: Settings;
-  /** Defaults to `live`. An unhurried table always runs on the server. */
+  /** Defaults to `live`, or `unhurried` for guests. An unhurried table always runs on the server. */
   pace?: TablePace;
   /** Defaults to true. False asks for ranked matches where the game has them. */
   casual?: boolean;

@@ -1,8 +1,9 @@
-// Guests who joined a table or a private game with only a name, and their way to an account.
+// Guests who play at tables or in private games with only a name, and their way to an account.
 import { type ReactNode, useState } from 'react';
 import {
   type Actor,
   authPath,
+  GUEST_ACTIVE_DAYS,
   GUEST_DAYS,
   type JoinAsGuest,
   safeNext,
@@ -51,27 +52,35 @@ interface JoinProps {
   action: string;
   /** Anything else to know before joining. */
   note?: ReactNode;
+  /** More to send with the name. */
+  more?: object;
+  /** Runs once the guest is in. */
+  then?: (answer: any) => void;
+  /** What pressing the button does, for the terms notice. */
+  doing?: string;
 }
 
-function JoinForm({ path, back, action, note }: JoinProps) {
+function JoinForm({ path, back, action, note, more, then, doing = 'joining' }: JoinProps) {
   const { signIn, refresh } = useSession();
   const save = async (name: string) => {
-    const body: JoinAsGuest = { name, terms: TERMS_VERSION };
+    const body: JoinAsGuest = { ...more, name, terms: TERMS_VERSION };
+    let answer: unknown;
     try {
-      await api(path, body);
+      answer = await api(path, body);
     } catch (e) {
       // Joined from another tab meanwhile.
       if (e instanceof ApiFailure && e.status === 409) await refresh();
       throw e;
     }
     await refresh();
+    then?.(answer);
   };
   return (
     <div className="guest-join">
       <NameForm
         initial=""
         label="Your name"
-        hint={`Other players see this. We keep it for ${GUEST_DAYS} days.`}
+        hint={`Other players see this. We keep it ${GUEST_DAYS} days, or ${GUEST_ACTIVE_DAYS} after you last play.`}
         action={action}
         save={save}
         after={
@@ -86,25 +95,30 @@ function JoinForm({ path, back, action, note }: JoinProps) {
         }
       >
         {note}
-        <TermsOnPress doing="joining" />
+        <TermsOnPress doing={doing} />
       </NameForm>
     </div>
   );
 }
 
 /** Asks a visitor for a name and seats them. `compact` opens the form in a dialog. */
-export function GuestJoin({ compact, ...form }: JoinProps & { compact?: boolean }) {
+export function GuestJoin({
+  compact,
+  confirm = 'Join',
+  kind = 'primary',
+  ...form
+}: JoinProps & { compact?: boolean; confirm?: string; kind?: 'primary' | 'secondary' }) {
   const [open, setOpen] = useState(false);
   const { action } = form;
   if (!compact) return <JoinForm {...form} />;
   return (
     <>
-      <Button kind="primary" onClick={() => setOpen(true)}>
+      <Button kind={kind} onClick={() => setOpen(true)}>
         {action}
       </Button>
       {open && (
         <Dialog title={action} onClose={() => setOpen(false)}>
-          <JoinForm {...form} action="Join" />
+          <JoinForm {...form} action={confirm} />
         </Dialog>
       )}
     </>
@@ -134,7 +148,7 @@ function GuestMenu() {
           </div>
           {signIn && (
             <div className="guest-offer">
-              <p>Keep your name and results, open your own tables, and play ranked.</p>
+              <p>Keep your name and results for good, host live games, and play ranked.</p>
               <CreateAccount />
             </div>
           )}
@@ -166,8 +180,8 @@ function AfterGame({ host }: Slots['game.result']) {
         <b>{won ? 'Keep this win' : 'Keep your games'}</b>
         <p>
           {won
-            ? 'A free account saves your results and lets you invite friends.'
-            : 'A free account keeps your name and lets you host the next one.'}
+            ? 'A free account saves your results for good and lets you play ranked.'
+            : 'A free account keeps your name for good and lets you host live games.'}
         </p>
       </div>
       <div className="guest-cta-actions">

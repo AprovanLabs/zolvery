@@ -4,7 +4,7 @@
  * Raise this whenever the terms change in a way players must agree to again.
  * Everyone who accepted an earlier version is asked to accept this one.
  */
-export const TERMS_VERSION = 3;
+export const TERMS_VERSION = 4;
 export const TERMS_DATE = 'December 30, 2026';
 
 /** Set on an actor who has yet to accept the current terms. */
@@ -33,7 +33,7 @@ export interface TermsSection {
 
 export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
   intro:
-    'These terms apply when you use a Zolvery account or join an online table or a private game as a guest. "We" means the people who run Zolvery.',
+    'These terms apply when you use a Zolvery account or play as a guest at an online table or in a private game. "We" means the people who run Zolvery.',
   sections: [
     {
       title: "Objectionable content isn't allowed",
@@ -55,8 +55,8 @@ export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
     {
       title: 'Your account',
       body: [
-        "You must be at least 13 to have an account or to join as a guest. Keep your sign-in details to yourself. You're responsible for what happens on your account and for what you share.",
-        "As a guest you can play at casual tables and in private games you're invited to. Opening tables and ranked play need an account. A guest lasts 7 days unless you create an account, and then we delete the guest's name and results.",
+        "You must be at least 13 to have an account or to play as a guest. Keep your sign-in details to yourself. You're responsible for what happens on your account and for what you share.",
+        "As a guest you can play at casual tables, open casual tables where each turn can take days, and play private games you're invited to. Opening other tables and ranked play need an account. A guest lasts 7 days, or 30 days after their last move and at most 90 days in all, unless you create an account. Then we delete the guest's name and results.",
       ],
     },
     {

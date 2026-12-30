@@ -4,7 +4,7 @@ import { type Action, type Actor, can, GUESTS, type Table, TERMS_VERSION } from 
 import { refuseName } from '../auth/names';
 import { GUEST_MS } from '../auth/players';
 import { cookieFrom, signInFrom } from '../auth/testing';
-import { PLAYERS } from '../core/app';
+import { GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
@@ -82,6 +82,12 @@ const guests = () =>
 it('lets guests do only what the allowlist names', () => {
   const g: Actor = { id: 'g', name: 'G', maker: false, moderator: false, guest: { until: 1 } };
   const closed: Action[] = ['game.rank', 'table.open', 'table.host', 'vote.cast', 'invite.accept'];
+  for (const x of ['table.invite', 'table.direct', 'game.rank'] as Action[])
+    expect(can(g, x, { ownerId: 'g', casual: true, unhurried: true })).toBe(false);
+  for (const x of ['table.open', 'table.host'] as Action[]) {
+    expect(can(g, x, { ownerId: 'g', casual: true, unhurried: true })).toBe(true);
+    expect(can(g, x, { ownerId: 'g', casual: false, unhurried: true })).toBe(false);
+  }
   for (const x of [...closed, 'game.report', 'account.rename', 'game.create'] as Action[])
     expect([x, can({ ...g, maker: true }, x, { ownerId: 'g', casual: true })]).toEqual([x, false]);
   expect(can(g, 'table.join')).toBe(false);
@@ -107,7 +113,7 @@ it('seats a guest who gives a name and accepts the terms', async () => {
   expect((await a.as(null)(`/players/${me.id}`)).body.guest).toBe(true);
   expect((await act('Gus', t, 'guest', { name: 'Two', terms: TERMS_VERSION })).status).toBe(409);
 
-  expect((await a.as('Gus')('/tables', { game: 'race' })).status).toBe(403);
+  expect((await a.as('Gus')('/tables', { game: 'race', pace: 'live' })).status).toBe(403);
   expect((await act('Gus', t, 'invite', { player: a.ids.bob })).status).toBe(403);
   expect((await act('Gus', t, 'start')).status).toBe(403);
   expect((await a.as('Gus')('/matches', { game: 'race' })).status).toBe(403);
@@ -307,4 +313,100 @@ it('never has a guest’s device run a match', async () => {
   await new Promise((r) => setTimeout(r, 80));
   expect(g.seen.some((s) => s.peers?.host === a.ids.Gus)).toBe(false);
   g.ws.close();
+});
+
+const DAY = 86_400_000;
+const start = (o: object = {}) =>
+  fetch(`${a.url}/api/tables/guest`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Gus', terms: TERMS_VERSION, game: 'duel', ...o }),
+  });
+async function host(name = 'Gus', game = 'duel'): Promise<Table> {
+  const res = await start({ name, game });
+  const body = await res.json();
+  expect(res.status, JSON.stringify(body)).toBe(200);
+  a.cookies[name] = cookieFrom(res, 'session')!;
+  a.ids[name] = body.host;
+  return body;
+}
+const until = (k: string) => a.app.services.get(PLAYERS).get(a.ids[k])!.guest!.until;
+
+it('lets a new guest host a casual unhurried table', async () => {
+  expect((await start({ game: 'nope' })).status).toBe(404);
+  expect((await start({ casual: false })).status).toBe(403);
+  expect((await start({ pace: 'live' })).status).toBe(403);
+  expect((await start({ direct: true })).status).toBe(403);
+  expect((await start({ terms: 0 })).status).toBe(409);
+  expect(guests()).toBe(0);
+
+  const t = await host('Gus', 'race');
+  expect(t).toMatchObject({ pace: 'unhurried', casual: true, direct: false, guests: true });
+  expect((await a.as('Gus')('/tables', { game: 'race', casual: false })).status).toBe(403);
+  expect((await act('Gus', t, 'setup', { pace: 'live' })).status).toBe(403);
+  expect((await act('Gus', t, 'setup', { casual: false })).status).toBe(403);
+  expect((await act('Gus', t, 'setup', { direct: true })).status).toBe(403);
+  expect((await act('Gus', t, 'settings', { settings: {} })).status).toBe(200);
+  expect((await act('Gus', t, 'remove', { player: a.ids.Gus })).status).toBe(400);
+  expect((await open('Gus', 'duel')).pace).toBe('unhurried');
+
+  await guest(t, 'Hal');
+  expect((await act('Hal', t, 'start')).status).toBe(403);
+  const on = (await act('Gus', t, 'start')).body as Table;
+  expect(on).toMatchObject({ status: 'playing', direct: false, ranked: false });
+  await a.as('Gus')(`/matches/${on.match!.id}/moves`, { move: ['go'], seq: 0 });
+  await act('Gus', t, 'leave');
+  expect((await see('Hal', t)).host).toBe(a.ids.Hal);
+});
+
+it('keeps a guest who plays for longer, up to a limit', async () => {
+  const t = await host();
+  const on = await guest(t, 'Hal');
+  const born = Date.now();
+  await a.as('Gus')(`/matches/${on.match!.id}/moves`, { move: ['go'], seq: 0 });
+  expect(until('Gus')).toBeGreaterThanOrEqual(born + 30 * DAY);
+  expect(until('Hal')).toBeLessThan(born + 8 * DAY);
+
+  a.app.store.run('UPDATE players SET created = ? WHERE id = ?', born - 80 * DAY, a.ids.Hal);
+  a.app.services.get(GUEST_PLAYERS).played(a.ids.Hal);
+  expect(until('Hal')).toBe(born + 10 * DAY);
+
+  vi.useFakeTimers({ toFake: ['Date'], now: born + 20 * DAY });
+  const res = await fetch(`${a.url}/api/session`, { headers: { cookie: a.cookies.Gus } });
+  expect((await res.json()).actor.id).toBe(a.ids.Gus);
+  expect(res.headers.get('set-cookie')).toMatch(/Max-Age=60\d{5}/);
+  expect((await a.as('Hal')('/session')).body.actor.id).toBeNull();
+});
+
+it('carries hosting into an existing account and hands it to accounts first', async () => {
+  const t = await host('Gus', 'race');
+  await guest(t, 'Hal');
+  await act('ann', t, 'join');
+  await act('Gus', t, 'forfeit', { match: (await see('Gus', t)).match!.id });
+  await upgrade('Gus', 'bob');
+  expect((await see('bob', t)).host).toBe(a.ids.bob);
+  await act('bob', t, 'leave');
+  expect((await see('Hal', t)).host).toBe(a.ids.ann);
+});
+
+it('limits the tables guests host and the games only guests play', async () => {
+  BUDGET.guests.hostsBelow = 1;
+  const t = await host();
+  expect((await start({ name: 'Hal' })).status).toBe(503);
+  BUDGET.guests.hosted = 1;
+  expect((await a.as('Gus')('/tables', { game: 'race' })).status).toBe(503);
+  await guest(t, 'Hal');
+  expect(guests()).toBe(2);
+
+  await a.close();
+  Object.assign(BUDGET.guests, limits, { onlyMatchesPerHour: 1, opensPerHour: 1 });
+  a = await arena({ race, duel }, ['ann'], [tables, moderation]);
+  const u = await host();
+  expect((await a.as('Gus')('/tables', { game: 'race' })).status).toBe(429);
+  const on = await guest(u, 'Hal');
+  await act('Gus', u, 'forfeit', { match: on.match!.id });
+  await act('Gus', u, 'rematch');
+  expect((await act('Hal', u, 'rematch')).status).toBe(429);
+  const v = await open('ann', 'duel');
+  expect((await act('Hal', v, 'join')).body.status).toBe('playing');
 });

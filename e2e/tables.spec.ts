@@ -167,7 +167,7 @@ test('brings guests back to the table and explains closed ones @phone', async ({
 }) => {
   const slug = await s.real('yacht-dice');
   await page.goto(`${s.url}/play/${slug}?mode=online`);
-  await expect(page.getByRole('link', { name: 'Sign in to play online' })).toBeVisible();
+  await expect(button(page, 'Open a table')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sign in to compete' })).toHaveCount(0);
 
   const ada = await player(browser, page, 'Ada');

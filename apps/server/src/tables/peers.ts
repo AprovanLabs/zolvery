@@ -100,7 +100,7 @@ export function createPeers(
   const hosts = (l: Lease, e: Endpoint) => {
     if (l.benched.has(e.player)) return false;
     const a = accounts.get(e.player);
-    return !!a && can(a, 'table.open');
+    return !!a && can(a, 'table.direct');
   };
   const send = (e: Endpoint, peer: PeerEvent) => e.socket.send(JSON.stringify({ peer }));
   const seated = (r: MatchRecord, player: string) => r.seats.some((s) => s.player === player);

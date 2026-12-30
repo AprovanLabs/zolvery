@@ -1,5 +1,5 @@
 // Bundled with the app, so it opens offline too.
-import { FEEDBACK, GUEST_DAYS } from 'zolvery/platform';
+import { FEEDBACK, GUEST_ACTIVE_DAYS, GUEST_DAYS, GUEST_MAX_DAYS } from 'zolvery/platform';
 import { defineFeature } from '../app/features';
 import { Link } from '../app/router';
 import { Page, RowLink } from '../app/ui';
@@ -26,26 +26,28 @@ function Privacy() {
           store it. Our hosting provider may keep ordinary server logs, such as IP addresses.
         </p>
 
-        <h3>Joining as a guest</h3>
+        <h3>Playing as a guest</h3>
         <p>
-          When you join an online table or a private game as a guest, we store the name you chose,
-          when you joined, which version of our terms of use you accepted, and your matches, private
-          games, reports, feedback, and blocks, as described below. We don't ask for an email. A
-          cookie keeps you signed in as that guest in this browser for {GUEST_DAYS} days. Other
-          players see your name marked as a guest.
+          When you open or join an online table, or join a private game, as a guest, we store the
+          name you chose, when you started, which version of our terms of use you accepted, and your
+          tables, matches, private games, reports, feedback, and blocks, as described below. We
+          don't ask for an email. A cookie keeps you signed in as that guest in this browser and can
+          last up to {GUEST_MAX_DAYS} days. Other players see your name marked as a guest.
         </p>
         <p>
-          After {GUEST_DAYS} days we delete your guest name and data the same way we delete an
-          account. You can delete them sooner: open the menu under your initial, choose Your games
+          We delete your guest name and data the same way we delete an account after {GUEST_DAYS}{' '}
+          days. Each move you make moves that to {GUEST_ACTIVE_DAYS} days later, up to{' '}
+          {GUEST_MAX_DAYS} days after you started. The date we keep shows roughly when you last
+          played. You can delete them sooner: open the menu under your initial, choose Your games
           and data, then Delete guest data.
         </p>
         <p>
-          If you create an account as a guest, it takes over your name, your seat, your private
-          games, your results, and any reports, feedback, and blocks. If you sign in to an account
-          you already have, we move your casual results, the seats that account can take, the
-          private games you joined, and the reports and feedback you sent there. We skip games that
-          account also played in, move nothing when either one is hidden, and delete the rest,
-          including your guest blocks.
+          If you create an account as a guest, it takes over your name, your seats and tables, your
+          private games, your results, and any reports, feedback, and blocks. If you sign in to an
+          account you already have, we move your casual results, the seats and tables that account
+          can take, the private games you joined, and the reports and feedback you sent there. We
+          skip games that account also played in, move nothing when either one is hidden, and delete
+          the rest, including your guest blocks.
         </p>
 
         <h3>Your account</h3>

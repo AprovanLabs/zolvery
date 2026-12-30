@@ -44,7 +44,10 @@ List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` a
 
 Ranked tables take an account and accepted terms. Visitors who open a link to one can watch, or sign in and return to it.
 
-At a casual table with `guests` set, a visitor joins with `POST /api/tables/:id/guest` and `{ name, terms }`. See [guests](../auth/README.md#guests) and [decision 0036](../../../../docs/decisions/0036-guests-at-casual-tables.md). Guests play and ask for rematches but can't open tables or invite. A table closes when only guests remain. The host may `remove` a guest, which ends a match in progress. That, hiding a guest, or blocking one at a shared table closes the table to further guests.
+At a casual table with `guests` set, a visitor joins with `POST /api/tables/:id/guest` and `{ name, terms }`. See [guests](../auth/README.md#guests) and [decision 0036](../../../../docs/decisions/0036-guests-at-casual-tables.md). Guests play and ask for rematches but can't invite.
+
+Guests host casual, unhurried tables. A visitor opens one with `POST /api/tables/guest` and `{ name, terms, game, settings }`, and an existing guest with `POST /api/tables`, where `pace` defaults to `unhurried` for them. `BUDGET.guests` caps the tables guests host, how often they open them, and the matches that start with only guests. When the host leaves, the next account holder takes over. At a casual unhurried table without one the next guest does, and other tables close. See [decision 0052](../../../../docs/decisions/0052-guests-host-tables.md).
+The host may `remove` a guest, which ends a match in progress. That, hiding a guest, or blocking one at a shared table closes the table to further guests.
 
 `GET /api/tables/:id/partners` lists people the player shared recent online matches with, and `invite` sends one an invitation. Invitations wait two hours, or seven days at unhurried tables, in `GET /api/table-invites`. Each person is invited once per table, and a declined invitation stays declined. Leaving the table, blocking, hiding, and deleting an account remove them. `INVITE_LIMITS` in `invites.ts` caps them.
 
@@ -71,7 +74,7 @@ Tables hear about both through `MATCHES.onGame`.
 
 Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 
-- `GET /api/tables` lists your active tables. `POST /api/tables` opens one.
+- `GET /api/tables` lists your active tables. `POST /api/tables` opens one, and `POST /api/tables/guest` does so for a new guest.
 - `GET /api/tables/:id/brief` says where a table stands without its game state.
 - `GET /api/tables/:id` and `POST /api/tables/:id/<action>` for `join`, `leave`, `settings`, `setup`, `invite`, `start`, `rematch`, `forfeit`, `claim`, and `remove`.
 - `POST /api/tables/:id/peer/<action>` for `claim`, `signal`, `commit`, `answer`, and `drop`.
@@ -79,7 +82,7 @@ Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 
 ## Limits
 
-`TABLE_LIMITS` in `service.ts` holds them. A player has at most 8 active live tables and 20 unhurried ones. Tables without a match in progress close after 24 idle hours, or seven days when unhurried. The server keeps up to 120 sockets: 4 per player, 20 for anonymous visitors in all, 60 for guests (6 from one address across both), and 10 watchers per table. A socket closes at the next update after its session ends. Where sockets fail, the client polls.
+`TABLE_LIMITS` in `service.ts` holds them. A player has at most 8 active live tables and 20 unhurried ones. Tables without a match in progress close after 24 idle hours, or seven days when unhurried. The server keeps up to 120 sockets: 4 per player, 20 for anonymous visitors in all, 80 for guests (6 from one address across both), and 10 watchers per table. A socket closes at the next update after its session ends. Where sockets fail, the client polls.
 
 `acceptSocket` in `core/socket.ts` is a small WebSocket server for pushing updates. Clients may send only short text frames.
 

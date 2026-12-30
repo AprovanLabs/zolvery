@@ -135,7 +135,7 @@ export default function View({ move }) {
   await expect(page.getByText('4–6 players, each on their own device.')).toBeVisible();
   await expect(page.getByText('Computer players can fill empty seats.')).toBeVisible();
   await expect(page.getByRole('group', { name: 'How to play' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Sign in to play online' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open a table' })).toBeVisible();
   expect(await fits(page)).toBe(true);
 
   await page.context().addCookies([await s.cookie('dee')]);

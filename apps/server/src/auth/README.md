@@ -28,9 +28,9 @@ Deleting an account takes a fresh sign-in. The server removes the account and th
 
 ## Guests
 
-`POST /api/tables/:id/guest` and `POST /api/join/:token/guest` create a guest with only a name. See [decision 0036](../../../../docs/decisions/0036-guests-at-casual-tables.md). A guest is a player whose actor has `guest: { until }`, and `GUESTS` in `can.ts` lists what they may do. Use `hasAccount(actor)` or `can()` to tell accounts apart, since guests have an id too.
+`POST /api/tables/guest`, `POST /api/tables/:id/guest`, and `POST /api/join/:token/guest` create a guest with only a name. See decisions [0036](../../../../docs/decisions/0036-guests-at-casual-tables.md) and [0052](../../../../docs/decisions/0052-guests-host-tables.md). A guest is a player whose actor has `guest: { until }`, and `GUESTS` in `can.ts` lists what they may do. Use `hasAccount(actor)` or `can()` to tell accounts apart, since guests have an id too.
 
-- Guests expire after `GUEST_DAYS` (7) and are deleted through the usual `onDelete` hooks. `POST /api/account/delete` deletes one at once.
+- Guests expire after `GUEST_DAYS` (7). Each move calls `GUEST_PLAYERS.played()`, which moves that to `GUEST_ACTIVE_DAYS` (30) later, at most `GUEST_MAX_DAYS` (90) after the guest began. The cookie lasts the full 90 days and the server enforces the real end. Expired guests are deleted through the usual `onDelete` hooks. `POST /api/account/delete` deletes one at once.
 - Signing in as a guest turns them into a new account with the same id. For an existing account, `GUEST_PLAYERS.onMerge(hook)` moves what that account keeps before the guest is deleted.
 - `names.ts` screens every new display name for offensive words, links, and phone numbers.
 - `BUDGET.guests` in `core/config.ts` holds the limits.
@@ -73,7 +73,7 @@ Makers create tokens at `/make/tokens` (`GET` and `POST /api/tokens`, `POST /api
 
 ## Terms of use
 
-Players accept the terms at `/terms` before sharing anything. New players tick a box on `/welcome`, and guests accept by joining. `POST /api/account/terms` with `{ version }` records the acceptance, and `actor.terms` is set while one is due.
+Players accept the terms at `/terms` before sharing anything. New players tick a box on `/welcome`, and guests accept by joining or opening a table. `POST /api/account/terms` with `{ version }` records the acceptance, and `actor.terms` is set while one is due.
 
 - `can()` refuses every action in `SHARING` (`packages/kit/src/platform/can.ts`) until then. Add new actions that share content to that list, and guard routes with `ctx.require()` so the refusal carries `code: 'terms'`.
 - In the UI, use `offered()` where a control starts one of those actions. `api()` shows the terms and resends the request after the player accepts.

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   botsFor,
-  can,
   type GameDetail,
   hasAccount,
   offered,
@@ -58,6 +57,7 @@ import { Invite } from './invites';
 import {
   DirectNote,
   HELD,
+  hostsTable,
   ONLINE,
   PaceRow,
   PlayerList,
@@ -143,10 +143,7 @@ function Wiring({ table, game, me, act, direct, setDirect, status }: Props & { s
   const [open, setOpen] = useState(false);
   const m = game.manifest;
   const seated = table.players.some((p) => p.id === me);
-  const edits =
-    allowsDirect(m) &&
-    table.status !== 'playing' &&
-    can(actor, 'table.host', { ownerId: table.host });
+  const edits = allowsDirect(m) && table.status !== 'playing' && hostsTable(actor, table);
   if (!table.casual) return null;
   if (table.pace) return null;
   if (!table.direct && !edits)
@@ -207,7 +204,7 @@ function Wiring({ table, game, me, act, direct, setDirect, status }: Props & { s
 function Setup({ table, game, me, act }: Props) {
   const { actor } = useSession();
   const m = game.manifest;
-  const edits = table.status !== 'playing' && can(actor, 'table.host', { ownerId: table.host });
+  const edits = table.status !== 'playing' && hostsTable(actor, table);
   const ranked = ranks(m, 'online');
   const seated = table.players.some((p) => p.id === me);
   const low = Math.max(2, m.seats.min);
@@ -227,7 +224,7 @@ function Setup({ table, game, me, act }: Props) {
   const guests = table.players.some((p) => p.guest);
   return (
     <div className="table-settings options">
-      {table.pace && table.players.length > 1 ? (
+      {table.pace && (table.players.length > 1 || actor.guest) ? (
         pace
       ) : (
         <PaceRow
@@ -235,7 +232,7 @@ function Setup({ table, game, me, act }: Props) {
           onChange={(on) => act('setup', { pace: on ? 'unhurried' : 'live' })}
         />
       )}
-      {ranked && (
+      {ranked && !actor.guest && (
         <SwitchRow
           label="Ranked"
           hint={
@@ -289,7 +286,7 @@ function Settings({ table, game, act }: Props) {
   const defs = game.manifest.settings;
   const ids = Object.keys(defs);
   if (!ids.length) return null;
-  const edits = table.status !== 'playing' && can(actor, 'table.host', { ownerId: table.host });
+  const edits = table.status !== 'playing' && hostsTable(actor, table);
   const shown = (table.status === 'playing' && table.match?.observation.settings) || table.settings;
   return (
     <div className={edits ? 'table-settings options' : 'table-settings'}>
@@ -326,7 +323,7 @@ function Waiting(props: Props & { error: string | null }) {
   const { actor, signIn } = useSession();
   const { manifest } = game;
   const seated = table.players.some((p) => p.id === me);
-  const host = can(actor, 'table.host', { ownerId: table.host });
+  const host = hostsTable(actor, table);
   const need = peopleNeeded(manifest, table.bots) - table.players.length;
   const free = manifest.seats.max - table.players.length;
   const bots = botsFor(table.players.length, table.bots);

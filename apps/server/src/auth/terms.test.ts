@@ -57,7 +57,12 @@ const accept = (who: string, version: unknown = TERMS_VERSION) =>
 
 it('raises the version when the text changes', () => {
   // After editing the terms, raise TERMS_VERSION and record the new hash here.
-  const known: Record<number, string> = { 1: '679ab364d71c', 2: 'dcb8fbe3f0cd', 3: 'f847b7892612' };
+  const known: Record<number, string> = {
+    1: '679ab364d71c',
+    2: 'dcb8fbe3f0cd',
+    3: 'f847b7892612',
+    4: '8e5eefd20cf0',
+  };
   const hash = createHash('sha256').update(JSON.stringify(TERMS)).digest('hex').slice(0, 12);
   expect(hash).toBe(known[TERMS_VERSION]);
 });

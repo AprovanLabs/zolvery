@@ -1,4 +1,4 @@
-import type { IncomingMessage } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Actor } from 'zolvery/platform';
 
 export interface Identity {
@@ -34,8 +34,11 @@ export interface Issuer {
   signOutUrl?(returnTo: string): string;
 }
 
-/** Maps a request to who sent it. The accounts feature provides the real one. */
-export type Identify = (req: IncomingMessage) => Actor | Promise<Actor>;
+/**
+ * Maps a request to who sent it. The accounts feature provides the real one.
+ * Given `res`, it may renew the caller's cookie there.
+ */
+export type Identify = (req: IncomingMessage, res?: ServerResponse) => Actor | Promise<Actor>;
 
 export const FAKE_PREFIX = 'fake:';
 

@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { type Account, can, GUEST_DAYS, profilePath } from 'zolvery/platform';
+import {
+  type Account,
+  can,
+  GUEST_ACTIVE_DAYS,
+  GUEST_DAYS,
+  GUEST_MAX_DAYS,
+  profilePath,
+} from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
@@ -45,7 +52,8 @@ function SignedOut() {
           </p>
           <p>
             Playing as a guest? Open the menu under your initial and choose Your games and data.
-            Guest data is also deleted on its own after {GUEST_DAYS} days.
+            Guest data is also deleted on its own after {GUEST_DAYS} days, or {GUEST_ACTIVE_DAYS}{' '}
+            days after your last move and at most {GUEST_MAX_DAYS} days in all.
           </p>
           {contact && (
             <p>
@@ -94,8 +102,10 @@ function Details({ account }: { account: Account }) {
             <>
               <h3>You're playing as a guest</h3>
               <p className="muted">
-                Your name and results stay on this browser until {date(guest.until, true)}. A free
-                account keeps them and lets you open tables and play ranked.
+                Your name and results stay on this browser until {date(guest.until, true)}. Playing
+                moves that to {GUEST_ACTIVE_DAYS} days after your last move, up to {GUEST_MAX_DAYS}{' '}
+                days in all. A free account keeps them for good and lets you host live games and
+                play ranked.
               </p>
             </>
           )}
