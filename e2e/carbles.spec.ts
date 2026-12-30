@@ -12,7 +12,7 @@ import { tableOf } from '../games/carbles/board';
 import { choose } from '../games/carbles/bot';
 import { aimed, choice, NONE, take } from '../games/carbles/pick';
 import { playableCards, type View } from '../games/carbles/rules';
-import { signIn, unique } from './people';
+import { choose as pick, signIn, unique } from './people';
 
 const cleanup: (() => unknown)[] = [];
 test.afterEach(async () => {
@@ -244,4 +244,16 @@ test('finishes a six-seat Carbles game with bots and the die', async ({ page }) 
   await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible({ timeout: 15_000 });
   await expect(game.locator('.z-seat[aria-current="true"]')).not.toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('sets up Carbles for online play only @phone', async ({ page }) => {
+  await signIn(page.request, unique('ada'));
+  await page.goto('/play/carbles');
+  await pick(page, 'Marbles', '3');
+  await page.getByRole('switch', { name: 'Roll a 1 or 6 when stuck' }).check();
+  await expect(page.getByRole('button', { name: /^Start (game|practice)$/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Open a table' }).click();
+  const id = (await page.getByLabel('Invite link').inputValue()).split('/').pop();
+  const table: Table = await (await page.request.get(`/api/tables/${id}`)).json();
+  expect(table.settings).toEqual({ marbles: '3', dice: true });
 });
