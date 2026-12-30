@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSandbox } from '@zolvery/sandbox';
+import { createSandbox } from '@aprovan/rules-sandbox';
 import { expect, it } from 'vitest';
 import { buildKit, type PackedGame } from 'zolvery/compile';
 import { traceUpload } from 'zolvery/maker';

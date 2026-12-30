@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@zolvery/sandbox": "workspace:*",
+    "@aprovan/rules-sandbox": "0.1.0",
     "zolvery": "workspace:*"
   }
 }

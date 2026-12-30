@@ -3,7 +3,7 @@ import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/p
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { createSandbox } from '@zolvery/sandbox';
+import { createSandbox } from '@aprovan/rules-sandbox';
 import { build } from 'esbuild';
 import { build as viteBuild } from 'vite';
 import { buildKit, packGame, readGame } from 'zolvery/compile';
@@ -14,9 +14,9 @@ import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
 
 const dist = resolve('dist');
 const server = resolve('apps/server/src');
-const wasm = createRequire(resolve('packages/sandbox/package.json')).resolve(
-  'quickjs-wasi/quickjs.wasm',
-);
+const wasm = createRequire(
+  createRequire(import.meta.url).resolve('@aprovan/rules-sandbox/package.json'),
+).resolve('quickjs-wasi/quickjs.wasm');
 
 async function buildGames() {
   const kit = await buildKit(resolve('packages/kit/src'));

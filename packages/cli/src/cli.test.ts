@@ -3,7 +3,7 @@ import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSandbox } from '@zolvery/sandbox';
+import { createSandbox } from '@aprovan/rules-sandbox';
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { buildKit, type KitBuild } from 'zolvery/compile';
 import { buildTypes } from 'zolvery/maker/types';

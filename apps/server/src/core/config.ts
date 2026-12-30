@@ -51,7 +51,7 @@ export const BUDGET = {
     queue: 64,
     waitMs: 5_000,
     /** Wall-clock backstop; the sandbox's own budget normally stops a run first. */
-    killMs: 5_000,
+    timeoutMs: 5_000,
     ticks: 2000,
     memoryBytes: 24 * 1024 * 1024,
     workerHeapMb: 32,

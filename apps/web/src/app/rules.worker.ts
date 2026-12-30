@@ -1,7 +1,3 @@
-import { createSandbox } from '@zolvery/sandbox';
-import { serveExecutor } from 'zolvery/runtime';
+import { createSandbox, serveWorker } from '@aprovan/rules-sandbox';
 
-serveExecutor(
-  { post: (m) => postMessage(m), listen: (h) => addEventListener('message', (e) => h(e.data)) },
-  createSandbox(),
-);
+serveWorker(self, createSandbox());

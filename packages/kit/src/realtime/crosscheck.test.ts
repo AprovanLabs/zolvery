@@ -1,12 +1,11 @@
 import { fileURLToPath } from 'node:url';
-import { createSandbox, type Sandbox } from '@zolvery/sandbox';
+import { createSandbox, type Executor } from '@aprovan/rules-sandbox';
 import { beforeAll, expect, it } from 'vitest';
 import { buildKit, compileGame, type KitBuild, packGame } from '../compile';
 import { defineGame } from '../core';
 import { checkGame } from '../maker/check';
 import { bridgeFor } from '../runtime/bridge';
-import { ExecError } from '../runtime/remote';
-import { directRules, sandboxRules } from '../runtime/rules';
+import { directRules, ExecError, sandboxRules } from '../runtime/rules';
 import { crossCheck } from './crosscheck';
 import { fixedMath } from './math';
 import { localCrossCheck } from './native';
@@ -15,7 +14,7 @@ import { gameCode, unsteady } from './scan';
 import { checkRecorded, sampleConfig, sampleHost, type Trace } from './trace';
 
 let kit: KitBuild;
-let box: Sandbox;
+let box: Executor;
 beforeAll(async () => {
   kit = await buildKit(fileURLToPath(new URL('..', import.meta.url)));
   box = await createSandbox();

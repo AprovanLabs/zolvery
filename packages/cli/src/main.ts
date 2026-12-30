@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { createSandbox } from '@zolvery/sandbox';
+import { createSandbox } from '@aprovan/rules-sandbox';
 import { stopCompiler } from 'zolvery/compile';
 import { BUDGET } from '../../../apps/server/src/core/config';
 import { main } from './cli';

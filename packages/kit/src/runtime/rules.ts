@@ -21,7 +21,7 @@ export interface Rules {
   call<K extends Operation>(op: K, input: Operations[K]['in']): Promise<Operations[K]['out']>;
 }
 
-/** Anything that can run a compiled program. `@zolvery/sandbox` fits. */
+/** Anything that can run a compiled program. `@aprovan/rules-sandbox` fits. */
 export interface Executor {
   /** `limits.ticks` overrides the work budget of this one run. */
   run(
@@ -29,6 +29,16 @@ export interface Executor {
     args: readonly unknown[],
     limits?: { ticks?: number },
   ): unknown | Promise<unknown>;
+}
+
+/** A failure of the executor that ran the rules. `kind` says why, such as `budget` or `busy`. */
+export class ExecError extends Error {
+  readonly kind: string;
+  constructor(kind: string, message: string) {
+    super(message);
+    this.name = 'ExecError';
+    this.kind = kind;
+  }
 }
 
 export class RulesError extends Error {

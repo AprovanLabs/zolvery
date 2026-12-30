@@ -5,8 +5,7 @@ import { type FrameDocument, frameDocument, manifestFor } from '@zolvery/frame/f
 import { BRIDGE_NAMESPACE } from '../runtime/bridge';
 import { DEBUG_NAMESPACE, VIEW_CONSOLE } from '../runtime/debug';
 import type { Manifest } from '../runtime/protocol';
-import { ExecError } from '../runtime/remote';
-import { type Executor, sandboxRules } from '../runtime/rules';
+import { ExecError, type Executor, sandboxRules } from '../runtime/rules';
 import {
   type CompiledGame,
   CompileError,

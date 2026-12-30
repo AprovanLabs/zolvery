@@ -19,6 +19,5 @@ export {
   takesContent,
 } from './manifest';
 export * from './protocol';
-export * from './remote';
 export * from './rules';
 export * from './seed';

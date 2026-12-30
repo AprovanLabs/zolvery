@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSandbox, type Sandbox } from '@zolvery/sandbox';
+import { createSandbox, type Executor } from '@aprovan/rules-sandbox';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildKit } from 'zolvery/compile';
 import { templateFor } from 'zolvery/maker';
@@ -21,7 +21,7 @@ import publish, { slugify } from './index';
 import { PUBLISHING, type Published } from './service';
 
 let kit: string;
-let box: Sandbox;
+let box: Executor;
 beforeAll(async () => {
   kit = JSON.stringify(
     await buildKit(fileURLToPath(new URL('../../../../packages/kit/src', import.meta.url))),

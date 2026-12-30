@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { createSandbox } from '@zolvery/sandbox';
+import { createSandbox } from '@aprovan/rules-sandbox';
 import { describe, expect, it } from 'vitest';
 import { buildKit, compileGame } from '../compile';
 import { chance } from '../runtime/chance';
