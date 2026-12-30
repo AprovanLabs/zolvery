@@ -12,6 +12,8 @@ export interface TestOptions {
   seed?: string;
   day?: string;
   content?: Json;
+  /** For games whose daily match is optional. */
+  daily?: boolean;
 }
 
 type StateOf<G> = G extends Game<infer S, any, any, any> ? S : never;
@@ -51,6 +53,7 @@ export async function play<G extends Game>(
     seats: list.map((bot, i) => ({ name: `P${i + 1}`, bot })),
     settings: options.settings,
     content: options.content,
+    daily: options.daily,
   });
   const step = (move: any, seat = match.turn[0] ?? 0) =>
     rules.call('move', { match, seat, move }).then((r) => {

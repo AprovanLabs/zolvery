@@ -8,11 +8,13 @@ import {
   createLocalHost,
   deriveSeed,
   directRules,
+  isDaily,
   isDay,
   msLeftInDay,
   newSeed,
   periodKey,
   platformDay,
+  rankBy,
   remoteExecutor,
   sandboxRules,
   serveExecutor,
@@ -134,6 +136,66 @@ describe('engine', () => {
     const entries = await m.entries();
     expect(entries.every((e) => e.seat === 0)).toBe(true);
     expect(entries.map((e) => e.kind)).toContain('votes');
+  });
+
+  it('offers an optional daily match beside ordinary play', async () => {
+    const both = defineGame({
+      name: 'Both',
+      seats: [1, 2],
+      daily: { optional: true, content: () => 'today' },
+      setup: ({ daily, content }) => ({ daily, content }),
+      moves: {},
+      end: () => ({ winners: [0] }),
+      boards: { today: { title: 'Today', when: (_, f) => f.daily, score: () => 1 } },
+    });
+    const solo = await play(both);
+    expect(solo.manifest.daily).toEqual({ attempts: 1, generated: true, optional: true });
+    expect(solo.state).toEqual({ daily: true, content: 'today' });
+    expect(await solo.entries()).toHaveLength(1);
+    for (const options of [{ daily: false }, { seats: 2 }]) {
+      const free = await play(both, options);
+      expect(free.state).toEqual({ daily: false, content: null });
+      expect(await free.entries()).toEqual([]);
+    }
+    await expect(play(both, { seats: 2, daily: true })).rejects.toThrow(/one seat/);
+    const seats = [{ name: 'Me', bot: null }];
+    expect(isDaily(solo.manifest, { seats })).toBe(true);
+    const host = await createLocalHost(directRules(both), solo.manifest, {
+      seed,
+      day: '2026-01-01',
+      seats,
+    });
+    expect(host.get().daily).toBe(false);
+    host.close();
+  });
+
+  it('breaks ties by time', async () => {
+    const quick = defineGame({
+      name: 'Quick',
+      setup: () => ({}),
+      moves: {},
+      end: () => ({ winners: [0] }),
+      boards: {
+        few: { title: 'Few', order: 'asc', score: () => 3, tiebreak: 'time' },
+        most: { title: 'Most', score: () => 3, tiebreak: 'time' },
+        fast: { title: 'Fast', score: 'time', tiebreak: () => 7 },
+      },
+    });
+    const m = await play(quick);
+    const entries = await m.entries();
+    const ranked = entries.map((e, i) =>
+      e.kind === 'votes' ? null : rankBy(m.manifest.boards[i], e, 900),
+    );
+    expect(ranked).toEqual([
+      { value: 3, tiebreak: 900 },
+      { value: 3, tiebreak: -900 },
+      { value: 900, tiebreak: 7 },
+    ]);
+    await expect(
+      play(
+        defineGame({ ...quick, boards: { a: { title: 'A', score: () => 1, tiebreak: 5 } } } as any),
+      ),
+    ).rejects.toThrow(/tiebreak/);
   });
 
   it('advances real-time games', async () => {
