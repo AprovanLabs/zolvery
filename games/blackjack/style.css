@@ -1,0 +1,245 @@
+.blackjack {
+  gap: 14px;
+}
+
+.b-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+  color: var(--z-muted);
+  font-weight: 600;
+}
+.b-points b {
+  color: var(--z-ink);
+  font: 800 26px / 1 var(--z-display);
+}
+
+.b-table {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 12px 18px;
+  border-radius: var(--z-radius-lg);
+  background: var(--z-soft);
+}
+.b-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.b-side .z-hand {
+  --z-card-w: 76px;
+}
+.b-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 28px;
+  max-width: 100%;
+  font-weight: 700;
+}
+.b-total {
+  font: 800 22px / 1 var(--z-display);
+}
+.b-tag {
+  padding: 1px 9px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 999px;
+  background: var(--z-paper);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.b-tag[data-outcome="win"] {
+  background: var(--z-good);
+}
+.b-tag[data-outcome="lose"],
+.b-tag[data-outcome="bust"] {
+  background: var(--z-bad);
+}
+
+.b-empty {
+  display: flex;
+  gap: 6px;
+  padding: 10px 0 4px;
+}
+.b-empty i {
+  width: 76px;
+  height: 106px;
+  border: var(--z-line) dashed var(--z-faint);
+  border-radius: 12px;
+}
+
+.b-others {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.b-others li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  font-size: 14px;
+}
+.b-others li[data-active] {
+  background: var(--seat);
+}
+.b-others .b-head {
+  justify-content: space-between;
+  width: 100%;
+  min-height: 22px;
+}
+.b-others .b-head::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--seat);
+}
+.b-others .b-total {
+  font-size: 18px;
+}
+.b-others .z-hand {
+  padding: 4px 0 4px;
+}
+.b-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.b-note {
+  color: var(--z-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.b-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 6px;
+}
+.b-sum {
+  font: 800 17px / 1 var(--z-display);
+}
+.b-foot:empty {
+  display: none;
+}
+
+.b-actions {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+}
+.b-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.b-stake {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.b-presets {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.b-presets button,
+.b-presets input {
+  min-width: 0;
+  height: 42px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 700 15px var(--z-body);
+  text-align: center;
+}
+.b-presets button {
+  flex: 0 1 52px;
+  padding: 0;
+}
+.b-presets button[aria-pressed="true"] {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.b-presets input {
+  flex: 0 1 68px;
+  width: 68px;
+  font-size: 16px;
+}
+
+.b-fine {
+  margin: 0;
+  color: var(--z-muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+@media (max-width: 420px) {
+  .b-table {
+    gap: 10px;
+    padding: 10px 8px 14px;
+  }
+  .b-side .z-hand {
+    --z-card-w: 66px;
+  }
+  .b-empty i {
+    width: 66px;
+    height: 92px;
+  }
+  .b-others {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 6px;
+  }
+  .b-others li {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .b-others .b-head {
+    gap: 5px;
+  }
+  .b-others .b-tag {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .b-row .z-button {
+    padding: 8px 16px;
+  }
+}
+
+.b-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
