@@ -346,6 +346,7 @@ describe('another kind of series', () => {
       { day: '2026-03-03', replay: { status: 'open', result: null } },
     ]);
 
+    vi.setSystemTime(Date.now() + 1000);
     await move('bob', one, 'bump');
     expect((await archives().play(who('bob'), g, 'set', '01')).id).toBe(one.id);
     const page = await archives().page(who('bob'), g, 'set', null, 5);
