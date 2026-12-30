@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, useRef, useState } from 'react';
 import {
   Board,
   Button,
@@ -23,6 +23,7 @@ import {
   usePace,
   useSend,
   useTable,
+  useTouch,
   type ViewProps,
 } from 'zolvery';
 import { choose } from './bot';
@@ -106,19 +107,6 @@ function Arrow() {
       <path d="M5 12h14M13 6l6 6-6 6" />
     </svg>
   );
-}
-
-/** Whether the latest press came from a finger, which can't hover to preview. */
-function useTouch() {
-  const touch = useRef(false);
-  useEffect(() => {
-    const on = new AbortController();
-    const o = { signal: on.signal, capture: true };
-    document.addEventListener('pointerdown', (e) => (touch.current = e.pointerType !== 'mouse'), o);
-    document.addEventListener('keydown', () => (touch.current = false), o);
-    return () => on.abort();
-  }, []);
-  return touch;
 }
 
 function Tally({

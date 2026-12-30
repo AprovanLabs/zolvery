@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef } from 'react';
+import type { CSSProperties } from 'react';
 import {
   Board,
   type Cell,
@@ -10,8 +10,8 @@ import {
   Status,
   seatColor,
   type Trail,
+  useConfirm,
   useDraft,
-  useKeys,
   useSend,
   useTable,
   type ViewProps,
@@ -93,45 +93,21 @@ function Fish({ value }: { value: number }) {
   );
 }
 
-/** Whether the latest press came from a finger, which can't hover to preview. */
-function useTouch() {
-  const touch = useRef(false);
-  useEffect(() => {
-    const on = new AbortController();
-    const o = { signal: on.signal, capture: true };
-    document.addEventListener('pointerdown', (e) => (touch.current = e.pointerType !== 'mouse'), o);
-    document.addEventListener('keydown', () => (touch.current = false), o);
-    return () => on.abort();
-  }, []);
-  return touch;
-}
-
 export default function View({ state, move, result }: ViewProps<typeof game>) {
   const table = useTable();
   const send = useSend();
-  const touch = useTouch();
   const [hover, setHover] = useDraft<number | null>(null);
-  const [held, setHeld] = useDraft<number | null>(null);
+  const { held, press: tap } = useConfirm<number>((i) => send(() => move('sail', i)));
   const { sea, boats, turn, last, scores } = state;
   const list = table.active ? open(state) : [];
   const find = (i: number | null) => (i === null ? undefined : list.find((c) => c.to === i));
   const course = find(held) ?? find(hover);
   const ahead = course ? voyage(state, course) : null;
 
-  useKeys((k) => {
-    if (k === 'Escape' && held !== null) {
-      setHeld(null);
-      return true;
-    }
-  });
-
   // The mouse and keyboard preview before pressing, so they sail at once.
   const press = (i: number) => {
     if (!find(i)) return;
-    if (held === i || !touch.current) {
-      setHeld(null);
-      send(() => move('sail', i));
-    } else setHeld(i);
+    tap(i);
   };
 
   const shown = ahead ?? last;

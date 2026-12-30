@@ -1,6 +1,7 @@
 import { useContext, useRef, useState } from 'react';
 import type { Outcome, Seat } from '../api';
 import { MatchContext, useMatch } from '../view/context';
+import { useKeys, useTouch } from './keys';
 import { SendGate } from './send';
 
 /**
@@ -56,5 +57,36 @@ export function useTable() {
     turnOf: (seat: Seat) => `${you(seat) ? 'Your' : `${name(seat)}'s`} turn.`,
     /** What to say while another seat plays. */
     waiting: turn.length ? `${name(turn[0])} is playing…` : '',
+  };
+}
+
+/**
+ * Guards a costly press on touch screens, as on a crowded board. A finger's
+ * first tap holds the choice in `held` for a preview and a second tap on it
+ * acts. A mouse or keyboard acts at once. Escape lets go.
+ */
+export function useConfirm<T>(act: (choice: T) => void) {
+  const touch = useTouch();
+  const [held, setHeld] = useDraft<T | null>(null);
+  const clear = () => setHeld(null);
+  const confirm = (choice: T | null = held) => {
+    if (choice === null) return;
+    clear();
+    act(choice);
+  };
+  useKeys(
+    held === null
+      ? undefined
+      : (k) => {
+          if (k !== 'Escape') return;
+          clear();
+          return true;
+        },
+  );
+  return {
+    held,
+    press: (choice: T) => (held === choice || !touch.current ? confirm(choice) : setHeld(choice)),
+    confirm: () => confirm(),
+    clear,
   };
 }

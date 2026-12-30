@@ -1,0 +1,83 @@
+.gomoku .z-cells.z-cells:has(> .z-points) {
+  --z-points: color-mix(in srgb, var(--z-deep) 70%, var(--z-ink));
+  border: var(--z-line) solid var(--z-ink);
+  background: color-mix(in srgb, var(--z-accent) 62%, white);
+}
+.gomoku .z-points {
+  stroke-width: 1.5px;
+}
+.gomoku .z-cells:has(> .z-points) > .z-cell > .z-token {
+  --z-t: calc(var(--z-c) * 0.84);
+  pointer-events: none;
+}
+.gomoku .g-cell .z-token[data-dark] {
+  background: radial-gradient(circle at 35% 30%, #5a5a5a, var(--z-ink) 60%);
+}
+.gomoku .g-cell .z-token:not([data-dark]) {
+  background: radial-gradient(circle at 35% 30%, #fff 30%, #e4e0d6);
+}
+
+/* The star points that help the eye find its place. */
+.gomoku .z-cells:has(> .z-points) > .g-star:empty:not([data-mark]):not(:hover)::before {
+  content: "";
+  position: absolute;
+  inset: 40%;
+  border-radius: 50%;
+  background: var(--z-points);
+}
+
+/* The latest stone carries a dot. */
+.gomoku .g-cell[data-last] .z-token::after {
+  content: "";
+  width: 40%;
+  aspect-ratio: 1;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-accent);
+}
+.gomoku .g-cell[data-last] .z-token[data-dark]::after {
+  border-color: var(--z-accent);
+}
+
+.gomoku .g-ghost {
+  opacity: 0.45;
+}
+.gomoku .z-cells:has(> .z-points) > .g-cell[data-selected]::before {
+  inset: -14%;
+  border-width: 2.5px;
+  background: var(--z-hold);
+}
+.gomoku .z-cells:has(> .z-points) > .g-cell[data-selected] {
+  z-index: 2;
+}
+
+.g-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 10px;
+  min-height: 48px;
+}
+.g-foot .z-button {
+  flex: none;
+}
+.g-none {
+  display: block;
+  height: 24px;
+}
+.g-foot .g-pick {
+  width: auto;
+  flex: none;
+  flex-wrap: nowrap;
+}
+.g-pick .z-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.gomoku .z-seat-score {
+  display: flex;
+  height: 24px;
+  align-items: center;
+}

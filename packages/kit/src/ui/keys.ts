@@ -54,3 +54,16 @@ export function useKeepFocus(ready: string | number | false | null | undefined) 
     )?.focus({ preventScroll: true });
   }, [ready]);
 }
+
+/** Whether the latest press came from a finger, which can't hover to preview. */
+export function useTouch() {
+  const touch = useRef(false);
+  useEffect(() => {
+    const on = new AbortController();
+    const o = { signal: on.signal, capture: true };
+    document.addEventListener('pointerdown', (e) => (touch.current = e.pointerType !== 'mouse'), o);
+    document.addEventListener('keydown', () => (touch.current = false), o);
+    return () => on.abort();
+  }, []);
+  return touch;
+}

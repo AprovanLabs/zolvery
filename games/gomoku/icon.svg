@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Gomoku</title>
+  <rect x="28" y="28" width="200" height="200" rx="20"/>
+  <path d="M28 128h200M128 28v200" fill="none"/>
+  <circle cx="76" cy="180" r="26" fill="#f2c14e"/>
+  <circle cx="128" cy="128" r="26" fill="#f2c14e"/>
+  <circle cx="180" cy="76" r="26" fill="#f2c14e"/>
+  <circle cx="76" cy="76" r="22" fill="#111"/>
+  <circle cx="180" cy="180" r="22" fill="#111"/>
+</svg>

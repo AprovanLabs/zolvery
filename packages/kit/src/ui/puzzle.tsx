@@ -20,7 +20,7 @@ import { EditQueue } from './edits';
 import { useKeys } from './keys';
 import { animate, rise, settle, shake, useChange } from './motion';
 
-export { useKeepFocus, useKeys } from './keys';
+export { useKeepFocus, useKeys, useTouch } from './keys';
 
 export interface Edits<V, E> {
   /** The match state with every edit applied, including those still on their way. */
