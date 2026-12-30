@@ -246,3 +246,29 @@ test('handles reset leaderboards and a removed game @phone', async ({ page, brow
   await ada.page.getByRole('link', { name: 'See all games' }).click();
   await expect(ada.page).toHaveURL(`${s.url}/`);
 });
+
+test('keeps mode tabs still while a game loads @phone', async ({ page, browser }) => {
+  const { page: p } = await player(browser, page, 'Ada');
+  let release = () => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  await p.route('**/api/matches', async (r) => {
+    await held;
+    await r.continue();
+  });
+  await p.goto(`${s.url}/play/${await s.real('yatzy')}`);
+  const tab = p.getByRole('group', { name: 'Mode' }).getByRole('button', { name: 'Online' });
+  await p.evaluate(() => document.fonts.ready.then(() => {}));
+  const before = (await tab.boundingBox())!;
+  // The game arrives between pressing and releasing the tab.
+  await p.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await p.mouse.down();
+  release();
+  await expect(game(p).getByRole('button', { name: /Roll/ })).toBeVisible();
+  await expect(p.locator('.game-frame[data-ready]')).toBeVisible();
+  expect((await tab.boundingBox())!.y).toBe(before.y);
+  await p.mouse.up();
+  await expect(button(p, 'Open a table')).toBeVisible();
+  expect((await tab.boundingBox())!.y).toBe(before.y);
+});
