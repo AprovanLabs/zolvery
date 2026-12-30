@@ -8,10 +8,10 @@ import {
 } from '@playwright/test';
 import { cardName, type Observation, type Random } from 'zolvery';
 import type { LiveMatch, MoveReply, Table } from 'zolvery/platform';
-import { tableOf } from '../games/carbles/board';
-import { choose } from '../games/carbles/bot';
-import { aimed, choice, NONE, take } from '../games/carbles/pick';
-import { playableCards, rescue, type View } from '../games/carbles/rules';
+import { tableOf } from '../games/cards-and-marbles/board';
+import { choose } from '../games/cards-and-marbles/bot';
+import { aimed, choice, NONE, take } from '../games/cards-and-marbles/pick';
+import { playableCards, rescue, type View } from '../games/cards-and-marbles/rules';
 import { choose as pick, signIn, unique } from './people';
 
 const cleanup: (() => unknown)[] = [];
@@ -94,7 +94,7 @@ async function turnByHand(
   }
 }
 
-test('plays Carbles online from two devices @phone', async ({
+test('plays Cards and Marbles online from two devices @phone', async ({
   page,
   browser,
   baseURL,
@@ -119,7 +119,7 @@ test('plays Carbles online from two devices @phone', async ({
     await person(baseURL!, 'di'),
   ];
 
-  const { id } = await post(apis[0], '/tables', { game: 'carbles', casual: false });
+  const { id } = await post(apis[0], '/tables', { game: 'cards-and-marbles', casual: false });
   for (const a of apis.slice(1)) await post(a, `/tables/${id}/join`);
   const table: Table = await post(apis[0], `/tables/${id}/start`);
   const match = table.match!.id;
@@ -184,13 +184,13 @@ test('plays Carbles online from two devices @phone', async ({
   expect(errors).toEqual([]);
 });
 
-test('finishes a six-seat Carbles game with bots and the die', async ({ page }) => {
+test('finishes a six-seat Cards and Marbles game with bots and the die', async ({ page }) => {
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await signIn(page.request, unique('ada'));
   const { id } = await post(page.request, '/tables', {
-    game: 'carbles',
+    game: 'cards-and-marbles',
     settings: { marbles: '2', dice: true },
     direct: false,
   });
@@ -250,7 +250,7 @@ test('spends the chosen card on a roll @phone', async ({ page, isMobile }) => {
   test.setTimeout(60_000);
   await signIn(page.request, unique('ada'));
   const { id } = await post(page.request, '/tables', {
-    game: 'carbles',
+    game: 'cards-and-marbles',
     settings: { dice: true },
     direct: false,
   });
@@ -293,9 +293,9 @@ test('spends the chosen card on a roll @phone', async ({ page, isMobile }) => {
   expect(after.state.done[o.me!]).toMatchObject({ kind: 'roll', card: high });
 });
 
-test('sets up Carbles for online play only @phone', async ({ page }) => {
+test('sets up Cards and Marbles for online play only @phone', async ({ page }) => {
   await signIn(page.request, unique('ada'));
-  await page.goto('/play/carbles');
+  await page.goto('/play/cards-and-marbles');
   await pick(page, 'Marbles', '3');
   await page.getByRole('switch', { name: 'Roll a 1 or 6 when stuck' }).check();
   await expect(page.getByRole('button', { name: /^Start (game|practice)$/ })).toHaveCount(0);

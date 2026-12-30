@@ -67,7 +67,7 @@ import { Mark, type Spot, Tabletop } from './table';
 import './style.css';
 
 export const game = defineGame({
-  name: 'Carbles',
+  name: 'Cards and Marbles',
   description: 'Race your marbles home with a hand of cards.',
   seats: [4, 6],
   onlineOnly: true,
@@ -488,7 +488,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
   const pickable = active && !(stuck && alone && !out);
 
   return (
-    <Board className="carbles" width={520}>
+    <Board className="cards-and-marbles" width={520}>
       <div className="c-all" ref={root} data-seats={t.seats}>
         <Seats
           scores={state.counts.map((_, s) => (

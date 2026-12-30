@@ -1,4 +1,4 @@
-// Dealing, turns, and the end of a game of Carbles.
+// Dealing, turns, and the end of a game of Cards and Marbles.
 import {
   deal,
   deck,

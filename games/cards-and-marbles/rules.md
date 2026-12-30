@@ -1,4 +1,4 @@
-# Carbles
+# Cards and Marbles
 
 Four to six players, each on a device of their own. Everyone plays for themselves. Be the first to bring all your marbles around the board and home.
 

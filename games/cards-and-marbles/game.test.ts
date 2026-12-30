@@ -55,7 +55,7 @@ const rival = (s: State, seat: number, spot: number, k = 0) => {
 const go = (s: State, card: PlayingCard, path: number[], swap?: number) =>
   playCard(s, 0, swap === undefined ? { card, path } : { card, path, swap }, random);
 
-describe('carbles setup', () => {
+describe('cards and marbles setup', () => {
   it('is played only online, by four to six', async () => {
     const m = await play(game);
     expect(m.manifest.seats).toEqual({ min: 4, max: 6 });
@@ -108,7 +108,7 @@ describe('carbles setup', () => {
   });
 });
 
-describe('carbles moves', () => {
+describe('cards and marbles moves', () => {
   it('brings a marble out with an ace or a king', () => {
     const s = at('AC KD 5C', []);
     expect(playable(tableOf(s), 0, '5')).toBe(false);
@@ -345,7 +345,7 @@ describe('carbles moves', () => {
   });
 });
 
-describe('carbles turns', () => {
+describe('cards and marbles turns', () => {
   it('discards one card when stuck', () => {
     const s = at('KC QC', [72]);
     s.at[1] = 69;
@@ -438,7 +438,7 @@ describe('carbles turns', () => {
   });
 });
 
-describe('carbles on the board', () => {
+describe('cards and marbles on the board', () => {
   it('plays a move from either end', () => {
     const t = tableOf(at('', [10, 30]));
     const d = { ...NONE, card: '5C' };
@@ -495,7 +495,7 @@ describe('carbles on the board', () => {
   });
 });
 
-describe('carbles bots', () => {
+describe('cards and marbles bots', () => {
   it('takes a win and a shortcut', () => {
     const w = at('2C 3C', [69, 72, 73, 74]);
     expect(choose(see(w, 0), 0, 'medium', random)).toEqual(['play', { card: '2C', path: [0, 71] }]);

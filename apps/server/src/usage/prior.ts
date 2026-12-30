@@ -16,7 +16,7 @@ export const PRIOR: readonly string[] = [
   'carryover',
   'mancala',
   'word-search',
-  'carbles',
+  'cards-and-marbles',
   'viking-chess',
   'upslope',
   'checkers',
