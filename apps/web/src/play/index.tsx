@@ -6,6 +6,7 @@ import {
   type MatchSeat,
   newSeed,
   type Observation,
+  playsLocally,
   type Rules,
   resolveSettings,
   type Setting,
@@ -17,8 +18,9 @@ import { useApi, useLoad, useSession } from '../app/api';
 import { defineFeature } from '../app/features';
 import { GameFrame, useObservation } from '../app/GameFrame';
 import { fetchRules } from '../app/local';
-import { Slot } from '../app/registry';
+import { Slot, sources } from '../app/registry';
 import type { Params } from '../app/router';
+import { type Opened, Unavailable } from '../app/sources';
 import { Button, Load, Notice, Page, Section } from '../app/ui';
 import './play.css';
 
@@ -50,15 +52,17 @@ function verdict({ result, seats }: Observation): string {
   return w.name === 'You' ? 'You won' : `${w.name} won`;
 }
 
-function Status({ host, restart }: { host: MatchHost; restart: () => void }) {
+function Status({ host, restart }: { host: MatchHost; restart: (() => void) | null }) {
   const seen = useObservation(host);
   if (!seen.result) return <div className="play-status" />;
   return (
     <div className="play-status" role="status">
       <strong>{verdict(seen)}</strong>
-      <Button kind="primary" onClick={restart}>
-        Play again
-      </Button>
+      {restart && (
+        <Button kind="primary" onClick={restart}>
+          Play again
+        </Button>
+      )}
     </div>
   );
 }
@@ -107,39 +111,59 @@ function SettingInput({
   );
 }
 
-function Table({ game, rules }: { game: GameDetail; rules: Rules }) {
-  const { day } = useSession();
+function Table({ game, rules }: { game: GameDetail; rules: Rules | null }) {
+  const { day, actor } = useSession();
   const { manifest } = game;
-  const opponents = OPPONENTS.filter(([o]) => (o === 'person' ? manifest.shared : manifest.hasBot));
-  const [opponent, setOpponent] = useState<Opponent>(manifest.hasBot ? 'medium' : 'person');
+  const offered = sources.filter((s) => s.offers(game, actor));
+  const [mode, setMode] = useState<string>();
+  const source =
+    mode === 'local' && rules ? undefined : (offered.find((s) => s.id === mode) ?? offered[0]);
+  const opponents = OPPONENTS.filter(([o]) =>
+    o === 'person' ? manifest.shared && !source : manifest.hasBot,
+  );
+  const [chosen, setOpponent] = useState<Opponent>(manifest.hasBot ? 'medium' : 'person');
+  const opponent = source && chosen === 'person' && manifest.hasBot ? 'medium' : chosen;
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const [closed, setClosed] = useState<Unavailable | null>(null);
   const [settings, setSettings] = useState<Settings>(() => resolveSettings(manifest.settings));
   const [round, setRound] = useState(0);
-  const [host, setHost] = useState<MatchHost | null>(null);
+  const host = opened?.host ?? null;
   const [failed, setFailed] = useState<string | null>(null);
   const [open, setOpen] = useState(() => matchMedia('(min-width: 900px)').matches);
   const restart = () => setRound((r) => r + 1);
+  const again = opened?.again === false ? null : restart;
 
   useEffect(() => {
     let made: MatchHost | undefined;
     let live = true;
     const fail = (e: Error) => live && setFailed(e.message);
     setFailed(null);
-    setHost(null);
-    createLocalHost(
-      rules,
-      manifest,
-      { seed: newSeed(), day, settings, seats: seatsFor(game, opponent) },
-      { onError: fail },
-    ).then((h) => {
-      if (!live) return h.close();
-      made = h;
-      setHost(h);
-    }, fail);
+    setClosed(null);
+    setOpened(null);
+    const seats = seatsFor(game, opponent);
+    let next: Promise<Opened>;
+    if (source) next = source.open(game, { seats, settings, fresh: round > 0, onError: fail });
+    else if (rules)
+      next = createLocalHost(
+        rules,
+        manifest,
+        { seed: newSeed(), day, settings, seats },
+        { onError: fail },
+      ).then((host) => ({ host }));
+    else next = Promise.reject(new Unavailable('Sign in to play', 'This game is played online.'));
+    next.then(
+      (o) => {
+        if (!live) return o.host.close();
+        made = o.host;
+        setOpened(o);
+      },
+      (e) => (live && e instanceof Unavailable ? setClosed(e) : fail(e)),
+    );
     return () => {
       live = false;
       made?.close();
     };
-  }, [rules, game, opponent, settings, round]);
+  }, [rules, game, source, opponent, settings, round]);
 
   return (
     <Page
@@ -148,9 +172,11 @@ function Table({ game, rules }: { game: GameDetail; rules: Rules }) {
       back={{ to: '/', label: 'Games' }}
       actions={
         <>
-          <Button kind="quiet" onClick={restart}>
-            Restart
-          </Button>
+          {again && (
+            <Button kind="quiet" onClick={again}>
+              Restart
+            </Button>
+          )}
           <Button kind="quiet" aria-expanded={open} onClick={() => setOpen(!open)}>
             Details
           </Button>
@@ -159,7 +185,9 @@ function Table({ game, rules }: { game: GameDetail; rules: Rules }) {
     >
       <div className="play" data-open={open || undefined}>
         <main className="play-main">
-          {failed ? (
+          {closed ? (
+            <Notice title={closed.title}>{closed.message}</Notice>
+          ) : failed ? (
             <Notice
               title="This game stopped"
               action={<Button onClick={restart}>Start over</Button>}
@@ -169,8 +197,13 @@ function Table({ game, rules }: { game: GameDetail; rules: Rules }) {
           ) : (
             host && (
               <>
-                <GameFrame src={game.frame} title={manifest.name} host={host} onFail={setFailed} />
-                <Status host={host} restart={restart} />
+                <GameFrame
+                  src={opened?.frame ?? game.frame}
+                  title={manifest.name}
+                  host={host}
+                  onFail={setFailed}
+                />
+                <Status host={host} restart={again} />
               </>
             )
           )}
@@ -179,6 +212,25 @@ function Table({ game, rules }: { game: GameDetail; rules: Rules }) {
           <aside className="play-panel">
             <Slot name="game.panel" props={{ game, host }} />
             <Section title="This table">
+              {offered.length > 0 && (rules || offered.length > 1) && (
+                <label className="field">
+                  <span>Mode</span>
+                  <select
+                    value={source?.id ?? 'local'}
+                    onChange={(e) => {
+                      setRound(0);
+                      setMode(e.target.value);
+                    }}
+                  >
+                    {offered.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                    {rules && <option value="local">Practice</option>}
+                  </select>
+                </label>
+              )}
               {manifest.seats.max > 1 && opponents.length > 1 && (
                 <label className="field">
                   <span>Opponent</span>
@@ -230,6 +282,14 @@ function Table({ game, rules }: { game: GameDetail; rules: Rules }) {
 }
 
 function Loaded({ game }: { game: GameDetail }) {
+  return playsLocally(game.manifest) ? (
+    <WithRules game={game} />
+  ) : (
+    <Table game={game} rules={null} />
+  );
+}
+
+function WithRules({ game }: { game: GameDetail }) {
   const rules = useLoad(game.rules, () => fetchRules(game.rules));
   if (rules.status === 'ready') return <Table game={game} rules={rules.data} />;
   return (

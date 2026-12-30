@@ -12,6 +12,7 @@ import {
   isDay,
   msLeftInDay,
   newSeed,
+  periodEnd,
   periodKey,
   platformDay,
   rankBy,
@@ -86,6 +87,11 @@ describe('day', () => {
     expect(periodKey('week', '2026-12-30')).toBe('w2026-12-28');
     expect(periodKey('month', '2026-12-30')).toBe('2026-12');
     expect(periodKey({ from: '2026-01-01', to: '2026-01-31' }, '2026-02-01')).toBeNull();
+    expect(periodEnd('day', t - 5)).toBe(t);
+    expect(periodEnd('month', t - 5)).toBe(t + 86400_000);
+    expect(periodEnd('week', t - 5)).toBe(Date.parse('2027-01-03T15:00:00Z'));
+    expect(periodEnd({ from: '2026-12-01', to: '2026-12-30' }, t - 5)).toBe(t);
+    expect(periodEnd('all', t)).toBeNull();
   });
 });
 

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { GameDetail } from 'zolvery/platform';
 import type { MatchHost } from 'zolvery/runtime';
 import type { Route } from './router';
+import type { HostSource } from './sources';
 
 /** Places one feature can fill inside another's page. */
 export interface Slots {
@@ -20,6 +21,7 @@ export type SlotEntry<K extends keyof Slots> = {
 export interface Feature {
   routes?: Route[];
   slots?: { [K in keyof Slots]?: SlotEntry<K>[] };
+  sources?: HostSource[];
 }
 
 export const defineFeature = (f: Feature) => f;
