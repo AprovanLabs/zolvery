@@ -202,12 +202,13 @@ export function Hand<T extends string = PlayingCard>({
     splits && live === 1 && playable && !choosing && open.filter(Boolean).length <= n / 2
       ? open
       : [];
+  const ratio = faces?.ratio ?? 1.4;
   const shape = stood
-    ? rack(width, w, rowOf, breaks)
+    ? rack(width, w, rowOf, breaks, ratio)
     : layout === 'fan' && width > 0
       ? fan(width, w, rowOf, breaks, roomy)
       : null;
-  const height = stood ? rackHeight(w, rows) : fanHeight(Math.min(w, width || w), rows);
+  const height = stood ? rackHeight(w, rows, ratio) : fanHeight(Math.min(w, width || w), rows);
   useLayoutEffect(() => {
     if (!width) return;
     memo.current = { deal, n: peak, rows: live, at: new Map(ids.map((id, i) => [id, rowOf[i]])) };
@@ -469,7 +470,7 @@ export function Hand<T extends string = PlayingCard>({
       style={vars({
         '--z-fan-w': `${stood && shape ? shape.w : w}px`,
         '--z-card-w': size ? `${size}px` : undefined,
-        '--z-hand-h': `${base * 1.4 + 18}px`,
+        '--z-hand-h': `${base * ratio + 18}px`,
         '--z-n': Math.max(1, total - 1),
         height: shape && (total || rows > 1) ? `${height + 18}px` : undefined,
       })}

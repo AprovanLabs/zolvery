@@ -157,3 +157,168 @@ button.z-card.z-mj[data-face]:active:not(:disabled, [aria-pressed="true"]) {
   background: none;
   box-shadow: none;
 }
+
+/* Dominoes */
+.z-card.z-dom[data-face] {
+  --z-w: var(--z-card-w, 48px);
+  --z-lift: clamp(2px, calc(var(--z-w) * 0.08), 4px);
+  height: calc(var(--z-w) * 2);
+  border-width: clamp(1.5px, calc(var(--z-w) * 0.05), 2.5px);
+  border-radius: calc(var(--z-w) * 0.18);
+  background: var(--z-paper);
+  box-shadow: 0 var(--z-lift) 0 var(--z-ink);
+}
+.z-card.z-dom[data-face][data-small] {
+  --z-w: var(--z-card-w, 28px);
+}
+.z-hand > .z-card.z-dom[data-face] {
+  --z-w: var(--z-fan-w, 48px);
+}
+.z-card .z-dom-art {
+  width: 100%;
+  height: 100%;
+}
+.z-dom-pips {
+  fill: var(--z-ink);
+}
+.z-dom-pips[data-pips="1"] {
+  fill: #2453c7;
+}
+.z-dom-pips[data-pips="2"] {
+  fill: #1c7a3c;
+}
+.z-dom-pips[data-pips="3"] {
+  fill: #c4261d;
+}
+.z-dom-pips[data-pips="4"] {
+  fill: #9a5a00;
+}
+.z-dom-pips[data-pips="5"] {
+  fill: #6a3fc0;
+}
+.z-dom-bar {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.z-card.z-dom[data-face][data-down] {
+  background: var(--z-accent);
+}
+.z-card.z-dom[data-face][data-down]::before {
+  inset: calc(var(--z-w) * 0.16);
+  background: none;
+  opacity: 0.5;
+}
+.z-card.z-dom[data-face]:is([data-down], [data-mark])::after {
+  content: none;
+}
+.z-card.z-dom[data-face][data-mark] {
+  background: color-mix(in srgb, var(--z-accent) 35%, white);
+}
+.z-card.z-dom[data-face]:is([aria-pressed="true"], [data-selected]) {
+  z-index: 2;
+  background: var(--z-hold);
+  box-shadow: 0 calc(var(--z-lift) + 4px) 0 var(--z-ink);
+}
+.z-card.z-dom[data-face]:is([aria-pressed="true"], [data-selected]) .z-dom-pips,
+.z-dom-laid[data-last] .z-dom-pips {
+  fill: var(--z-ink);
+}
+button.z-card.z-dom[data-face]:disabled {
+  background: var(--z-used);
+  box-shadow: none;
+}
+button.z-card.z-dom[data-face]:disabled .z-dom-art {
+  opacity: 0.4;
+}
+.z-card.z-dom[data-face][data-slot] {
+  background: none;
+  box-shadow: none;
+}
+
+.z-domboard {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+  aspect-ratio: 8 / 5;
+}
+.z-domboard > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.z-dom-side {
+  fill: var(--z-ink);
+}
+.z-dom-face {
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 2.5;
+}
+.z-dom-laid[data-last] .z-dom-face {
+  fill: var(--z-hold);
+}
+.z-dom-body {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: z-dom-in calc(var(--z-speed) * 2.5) var(--z-spring) backwards;
+}
+@keyframes z-dom-in {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+.z-dom-end {
+  cursor: pointer;
+  outline: none;
+}
+.z-dom-spot {
+  fill: var(--z-paper);
+  stroke: var(--z-deep);
+  stroke-width: 3;
+  stroke-dasharray: 7 5;
+}
+.z-dom-end text {
+  fill: var(--z-ink);
+  font: 800 20px / 1 var(--z-display);
+  pointer-events: none;
+}
+.z-dom-end text[data-tall] {
+  font-size: 16px;
+  letter-spacing: -0.5px;
+}
+@media (max-width: 460px) {
+  .z-domboard {
+    aspect-ratio: 7 / 5;
+  }
+}
+.z-dom-end:is(:hover, :focus-visible) .z-dom-spot {
+  fill: var(--z-accent);
+  stroke: var(--z-ink);
+  stroke-dasharray: none;
+}
+.z-dom-end[data-strong] .z-dom-spot {
+  fill: var(--z-accent);
+  stroke: var(--z-ink);
+  stroke-dasharray: none;
+}
+.z-dom-end[data-strong]:is(:hover, :focus-visible) .z-dom-spot {
+  fill: var(--z-hold);
+}
+.z-dom-note {
+  pointer-events: none;
+}
+.z-dom-note rect {
+  fill: var(--z-ink);
+}
+.z-dom-note text {
+  fill: var(--z-paper);
+  font: 800 17px / 1 var(--z-display);
+}

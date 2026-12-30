@@ -1,0 +1,53 @@
+.fives.z-board {
+  gap: 10px;
+}
+.fives .f-table {
+  padding: 6px;
+}
+.f-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.f-count .z-badge {
+  min-width: 40px;
+  justify-content: center;
+  font: 800 17px / 1.3 var(--z-display);
+}
+.fives .f-status {
+  min-height: 2.6em;
+}
+.f-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.f-hands {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+}
+.f-hands li {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--z-radius);
+  background: var(--z-tint);
+}
+.f-pips {
+  font-weight: 700;
+}
+.f-hands {
+  justify-items: stretch;
+}
+.fives .z-heading {
+  align-self: center;
+}
+.f-pips small {
+  color: var(--z-muted);
+  font-size: 14px;
+  font-weight: 600;
+}

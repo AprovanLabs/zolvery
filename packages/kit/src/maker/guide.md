@@ -91,6 +91,7 @@ Card games:
 - For tricks, keep the latest finished trick in the view as `{ plays, winner }`, call `const t = useTrick(plays, last, id, { rules: {} })`, render `<Trick {...t.trick} />` in `<CardTable steady>`, and hold input back while `t.busy`.
 - Show suits with `<SuitMark suit>` and a card in text with `<CardChip card>`. Choose several cards with `usePick`. Cards animate by themselves.
 - Lay melds and discards out with `<Spread cards>`. For tiles or your own cards, pass `faces={{ draw, name }}` to `<Hand>` and `<Spread>`, use `layout="rack"` for tiles, and `confirm` where a stray press is costly. `usePace(plays, key)` shows a growing list of plays one by one. Mahjong uses `mahjongSet(random)`, `MAHJONG` (or `setsAndPair` for other tiles), and `faces={MAHJONG_FACES}`.
+- Dominoes are strings such as `'36'`. Use `dominoSet(random)`, `emptyLine()`, `linePlays`, and `layDomino`, then `<DominoBoard line ends onEnd>` in a `<CardTable>` and `<Hand faces={DOMINO_FACES} layout="rack" size={44}>`.
 
 Dice games:
 
