@@ -10,7 +10,7 @@ Every card moves one shared gauge up or down. The Keepers win as soon as the gau
 
 ## Claims
 
-Each round, everyone is dealt three cards worth from −2 to +3. The totals in play are fixed and listed beside the table, and each total goes to exactly one player.
+Each round, everyone is dealt three cards worth from −2 to +3. The totals in play are fixed and listed under **Hands in play**, and each total goes to exactly one player.
 
 Everyone secretly claims a total for their hand, and all claims are revealed together. Anyone may lie. If two players claim the same total, at least one of them is lying.
 
@@ -24,6 +24,8 @@ Each player gives at most two cards in a round. Whoever gave the last card of a 
 
 When a round ends, everyone who gave a card shows their whole hand. That exposes anyone who lied about their total or held back a higher card. Hands of players who gave nothing stay hidden until the game ends, when every role and hand is revealed.
 
+While you play, you see the current round and what the last reveal exposed. The full record of claims and cards appears at the end. Turn on **Show past claims during play** to keep it in view.
+
 ## Tips
 
 - Keepers should claim honestly and give their highest card. Holding one back looks like theft.
@@ -33,7 +35,7 @@ When a round ends, everyone who gave a card shows their whole hand. That exposes
 
 ## Playing
 
-Tap your role card to cover your role and your cards. On a keyboard, Tab and the arrow keys move between players and cards, and Escape clears your pick.
+Everything only you can see has a dashed outline and a lock. Tap **Hide** to cover your role and your cards. On a keyboard, Tab and the arrow keys move between players and cards, and Escape clears your pick.
 
 Computer players see only what their seat may see. They weigh claims, cards given, and whom each player asked. Harder ones read the table more closely.
 

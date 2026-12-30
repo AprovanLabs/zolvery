@@ -27,14 +27,14 @@ test('plays Shared Gauge with bots @phone', async ({ page }) => {
   const players = game.getByRole('list', { name: 'Players' });
   const hand = game.getByRole('group', { name: /^Your hand/ });
 
-  await expect(game.getByRole('heading', { name: /Round 1 of 3/ })).toBeVisible();
+  await expect(game.getByText('Round 1 of 3')).toBeVisible();
+  await expect(game.getByRole('region', { name: 'Only you see your cards' })).toBeVisible();
+  await expect(game.getByRole('region', { name: 'Claims and cards' })).toHaveCount(0);
   await expect(players.getByRole('listitem')).toHaveCount(4);
   await expect(game.getByRole('img', { name: 'Gauge at 4 of 12' })).toBeVisible();
-  await expect(game.locator('.z-roster-seat[data-role]')).toHaveCount(1);
 
   // Covering the role card hides the cards too.
   await game.getByRole('button', { name: /Hide your role/ }).click();
-  await expect(game.locator('.z-roster-seat[data-role]')).toHaveCount(0);
   await expect(hand.getByRole('img', { name: 'Hidden card' })).toHaveCount(3);
   await game.getByRole('button', { name: 'Show my role' }).click();
   await expect(hand.getByRole('img', { name: 'Hidden card' })).toHaveCount(0);
@@ -140,7 +140,8 @@ test('plays Shared Gauge at an online table', async ({ page }) => {
     for (const o of seen.slice(1))
       await send(o.me, ['claim', o.me === liar ? mine : sum(current(o.state).hands[o.me]!)]);
     await expect(game.getByText(`claimed your ${signed(mine)}. That is a lie.`)).toBeVisible();
-    await expect(seats.nth(liar)).toContainText('Same as you');
+    await expect(seats.nth(liar)).toContainText('Lying');
+    await expect(game.getByRole('region', { name: 'Claims and cards' })).toHaveCount(0);
 
     // Everyone asks this player when they can, and drains the gauge.
     let o = await look(0);
@@ -183,7 +184,7 @@ test('plays Shared Gauge at an online table', async ({ page }) => {
     await expect(
       game.getByRole('heading', { name: thief === me ? 'You win' : 'You lose' }),
     ).toBeVisible();
-    await expect(game.getByRole('region', { name: 'Claims so far' })).toBeVisible();
+    await expect(game.getByRole('region', { name: 'Claims and cards' })).toBeVisible();
   } finally {
     for (const g of guests) await g.dispose();
     await s.close();

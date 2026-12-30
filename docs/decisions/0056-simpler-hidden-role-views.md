@@ -15,6 +15,8 @@ Everything private shares one look, a dashed outline and a lock. The role, its g
 
 `VoteHistory` and anything in `GameRecord` show only once the match is over. A game where past rounds are central may offer `record: recordSetting()`, off by default. Reference such as the roles in play folds into `Reference`.
 
+The same holds for maps: who laid or searched each square shows only for recent moves until the end. Where a later vote depends on what happened, a view may keep one short reminder, such as the tricks that tipped or how many beacons each player found.
+
 ## Alternatives
 
 - A record folded behind a button during play: opening it becomes the expected way to play.

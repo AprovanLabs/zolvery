@@ -13,16 +13,16 @@ import {
   RoleHeader,
   Roster,
   type RosterSeat,
-  type RosterTag,
+  recordSetting,
   SIDE_WINS,
   type Stance,
   seatColor,
-  suspectCount,
   Talk,
   useCover,
   useDraft,
   useKeys,
   usePace,
+  useRecord,
   useSend,
   useStanceWords,
   useTable,
@@ -36,7 +36,6 @@ import {
   FOUND,
   field,
   foundIn,
-  HOT,
   hintOf,
   inLine,
   isRow,
@@ -54,7 +53,6 @@ import {
   turn,
   view,
   vote,
-  WARM,
 } from './rules';
 import './style.css';
 
@@ -64,7 +62,10 @@ export const game = defineGame({
     'Find four hidden beacons together, then work out which of you knew where they were all along.',
   seats: [4, 6],
   serverHosted: true,
-  settings: { talk: discussionSetting() },
+  settings: {
+    talk: discussionSetting(),
+    record: recordSetting('Show who searched where during play'),
+  },
   setup: ({ seats, settings, random }) => setup(seats, settings, random),
   turn,
   moves: {
@@ -104,24 +105,13 @@ function Beacon({ ghost }: { ghost?: boolean }) {
   );
 }
 
+/** A beacon, or how far away the nearest one was. */
 function Signal({ r }: { r: Reading }) {
   if (r === FOUND) return <Beacon />;
   return (
-    <svg className="qg-art qg-signal" data-r={r} viewBox="0 0 48 48" aria-hidden="true">
-      {r === HOT && (
-        <>
-          <circle className="qg-core" cx="24" cy="24" r="7" />
-          <path d="M13 13a15.5 15.5 0 0 0 0 22M35 13a15.5 15.5 0 0 1 0 22M6.5 7a24 24 0 0 0 0 34M41.5 7a24 24 0 0 1 0 34" />
-        </>
-      )}
-      {r === WARM && (
-        <>
-          <circle className="qg-core" cx="24" cy="24" r="5" />
-          <path d="M14 15a13 13 0 0 0 0 18M34 15a13 13 0 0 1 0 18" />
-        </>
-      )}
-      {r === COLD && <circle className="qg-hollow" cx="24" cy="24" r="6" />}
-    </svg>
+    <span className="qg-far" aria-hidden="true">
+      {r === COLD ? '3+' : r}
+    </span>
   );
 }
 
@@ -212,6 +202,7 @@ export default function View({
 }: ViewProps<typeof game>) {
   const table = useTable();
   const cover = useCover();
+  const record = useRecord();
   const words = useStanceWords();
   const [error, setError] = useState('');
   const send = useSend((o) => setError(o.ok ? '' : o.reason));
@@ -231,7 +222,8 @@ export default function View({
   const judging = phase === 'talk' || phase === 'vote';
   const active = myTurn && !result && !pace.busy && me !== null;
   const role = me === null ? null : v.roles[me];
-  const open = cover.open;
+  const open = cover.open && !(result && pace.busy);
+  const full = record && !(result && pace.busy);
   const clue = me !== null && open ? v.clues[me] : null;
   const canHint = active && me !== null && !hintOf(v.hints, me) && phase !== 'vote';
   const left = v.budget - searches.length;
@@ -243,7 +235,7 @@ export default function View({
   });
   const last = searches[searches.length - 1];
   const looked = d.look === null ? null : at.get(d.look);
-  const focus = d.who ?? (phase === 'talk' ? (d.stance?.target ?? null) : null);
+  const focus = !full ? null : (d.who ?? (phase === 'talk' ? (d.stance?.target ?? null) : null));
 
   const go = (cell: number) =>
     send(() => move('search', d.hint === null ? { cell } : { cell, hint: d.hint }));
@@ -269,17 +261,19 @@ export default function View({
       return {
         content: <Signal r={x.reading} />,
         piece: `s${n}`,
-        seat: x.seat,
-        note: searching ? undefined : String(n + 1),
-        label: `${square(i)}, ${WORD[x.reading]}, searched by ${table.name(x.seat)} on turn ${n + 1}`,
-        className: `qg-cell qg-hit${x === last && searching ? ' qg-last' : ''}${d.look === i || focus === x.seat ? ' qg-look' : focus !== null ? ' qg-fade' : ''}`,
+        seat: full ? x.seat : undefined,
+        note: full && !searching ? String(n + 1) : undefined,
+        label: full
+          ? `${square(i)}, ${WORD[x.reading]}, searched by ${table.name(x.seat)} on turn ${n + 1}`
+          : `${square(i)}, ${WORD[x.reading]}`,
+        className: `qg-cell qg-hit qg-r${x.reading}${x === last && searching ? ' qg-last' : ''}${d.look === i || focus === x.seat ? ' qg-look' : focus !== null ? ' qg-fade' : ''}`,
         won: over && x.reading === FOUND && !!result?.winners.length,
       };
     }
     const mine = clue !== null && searching && inLine(clue, i);
     const shared = searching && live.find((h) => inLine(h.line, i));
     const near = reach(looked?.x, i);
-    const cls = ['qg-cell', near, drafted ? 'qg-draft' : mine ? 'qg-mine' : '']
+    const cls = ['qg-cell', near, drafted ? 'qg-draft' : mine || (secret && !over) ? 'qg-mine' : '']
       .filter(Boolean)
       .join(' ');
     const notes = [square(i)];
@@ -319,77 +313,62 @@ export default function View({
   };
 
   const seat = (i: number): RosterSeat => {
-    const known = open ? v.roles[i] : null;
     const h = hintOf(hints, i);
     const mineSearches = searches.filter((x) => x.seat === i);
-    const tags: RosterTag[] = [];
-    if (h)
-      tags.push({
-        text: LineName(h.line),
-        tone: over && !v.beacons.some((b) => inLine(h.line, b)) ? 'bad' : undefined,
-      });
-    if (over && v.clues[i] !== null && v.clues[i] !== h?.line)
-      tags.push({ text: `Knew ${lineName(v.clues[i]!)}` });
-    if (over && v.votes.length) {
-      const n = countVotes(v.votes, i);
-      if (n)
-        tags.push({
-          text: n === 1 ? '1 vote' : `${n} votes`,
-          tone: v.accused === i ? 'hold' : undefined,
-        });
+    if (over) {
+      const known = v.roles[i];
+      const n = v.votes.length ? countVotes(v.votes, i) : 0;
+      const knew = v.clues[i];
+      const lied = !!h && !v.beacons.some((b) => inLine(h.line, b));
+      const note = [
+        knew !== null ? `Knew ${lineName(knew)}` : '',
+        h && h.line !== knew ? `said ${lineName(h.line)}` : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
+      return {
+        role: known ? ROLE[known] : undefined,
+        id: known ?? undefined,
+        art: known ? <RoleArt role={known} /> : undefined,
+        tone: known === 'guide' ? 'hold' : undefined,
+        note: note && `${note[0].toUpperCase()}${note.slice(1)}${lied ? ' (false)' : ''}`,
+        mark: n ? (n === 1 ? '1 vote' : `${n} votes`) : undefined,
+        won: !!v.ending && !!result?.winners.includes(i),
+      };
     }
-    if (phase === 'vote' && v.ballots[0]?.vote === i)
-      tags.push({ text: 'Your vote', tone: 'hold' });
-    if (active && d.stance?.target === i)
-      tags.push({ text: d.stance.kind === 'suspect' ? 'You suspect' : 'You trust', tone: 'draft' });
+    const said = h ? `Hint: ${lineName(h.line)}` : '';
+    if (searching) return { note: said, now: current === i };
     const st = v.stances[i];
-    const note: RosterSeat['note'] = mineSearches.length ? (
-      <span className="qg-trail">
-        {mineSearches.map((x) => (
-          <Signal key={x.cell} r={x.reading} />
-        ))}
-        <span className="z-hidden">{mineSearches.map((x) => WORD[x.reading]).join(', ')}</span>
-      </span>
-    ) : searching ? (
-      'Yet to search'
-    ) : (
-      'No searches'
-    );
-    if (judging && !over) {
-      if (st) tags.unshift({ text: words(st), tone: st.kind === 'suspect' ? 'bad' : 'good' });
-      else if (phase === 'talk' && v.done[i]) tags.unshift({ text: 'Kept quiet' });
-    }
+    const late = h && h.at >= searches.length ? `“I knew ${lineName(h.line)}”` : '';
+    const got = mineSearches.filter((x) => x.reading === FOUND).length;
+    const luck = got ? `Found ${got} ${got === 1 ? 'beacon' : 'beacons'}` : 'Found none';
+    const spoke = [late, st ? words(st) : ''].filter(Boolean).join(' · ');
     return {
-      role: known ? ROLE[known] : undefined,
-      id: known ?? undefined,
-      art: known ? <RoleArt role={known} /> : undefined,
-      tone: over && known === 'guide' ? 'hold' : undefined,
-      note,
-      now: current === i || (phase === 'talk' && !over && v.speaker === i),
-      done: phase === 'vote' && !over && v.done[i] && 'voted',
-      heat: judging && !over ? suspectCount(v.stances, i) : 0,
-      won: over && !!v.ending && !!result?.winners.includes(i),
-      tags,
+      role: spoke,
+      note: full ? [luck, late ? '' : said].filter(Boolean).join(' · ') : luck,
+      now: phase === 'talk' && v.speaker === i,
+      done: phase === 'vote' && v.done[i] && 'voted',
     };
   };
 
   const name = (i: number) => (i === me ? 'you' : table.name(i));
   const guideSeat = v.roles.indexOf('guide');
-  let title = 'Find the beacons';
-  let step: string | undefined;
+  let title = `${found.length} of ${BEACONS} beacons found · ${left} ${left === 1 ? 'search' : 'searches'} left`;
   let news = last
     ? last.reading === FOUND
       ? `${table.say(last.seat, 'found', 'found')} a beacon at ${square(last.cell)}.`
-      : `${WORD[last.reading]} at ${square(last.cell)}: ${MEANS[last.reading]}.`
+      : `${table.say(last.seat, 'searched', 'searched')} ${square(last.cell)}: ${MEANS[last.reading]}.`
     : `${BEACONS} beacons are hidden. One of you knows where.`;
   if (last && searching) {
     const h = hints.find((x) => x.at === searches.length - 1 && x.seat === last.seat);
     if (h) news += ` ${table.say(h.seat, 'point', 'points')} to ${lineName(h.line)}.`;
   }
   if (judging && !over) {
-    title = 'Who was the guide?';
-    step = phase === 'talk' ? 'Talk' : 'Vote';
-    news = `All ${BEACONS} beacons found in ${searches.length} searches.`;
+    title = phase === 'talk' ? 'Discussion' : 'Vote';
+    news =
+      phase === 'talk'
+        ? `All ${BEACONS} beacons found in ${searches.length} searches.`
+        : 'Votes are secret. A tie lets the guide go.';
   }
   if (over) {
     const was =
@@ -418,12 +397,17 @@ export default function View({
     }
   }
 
+  const ballot = phase === 'vote' && !over ? v.ballots[0]?.vote : undefined;
   const secret =
-    role === 'guide'
-      ? 'You can see every beacon.'
-      : clue !== null
-        ? `A beacon is in ${lineName(clue)}.`
-        : undefined;
+    ballot !== undefined
+      ? `You voted for ${name(ballot)}.`
+      : role === 'guide'
+        ? searching
+          ? 'You can see every beacon.'
+          : 'You knew where every beacon was.'
+        : clue !== null
+          ? `A beacon ${searching ? 'is' : 'was'} in ${lineName(clue)}.`
+          : undefined;
   const goal =
     role === 'guide'
       ? searching
@@ -433,11 +417,14 @@ export default function View({
         ? 'Find all four, then spot the guide.'
         : 'Work out who knew where the beacons were.';
 
+  if (looked) {
+    const { x, n } = looked;
+    const meant = x.reading === FOUND ? 'a beacon was found here' : MEANS[x.reading];
+    news = full ? `Search ${n + 1}, by ${name(x.seat)}: ${meant}.` : `${square(x.cell)}: ${meant}.`;
+  }
+
   let status = '';
-  if (looked)
-    status = `Search ${looked.n + 1}, by ${name(looked.x.seat)}: ${looked.x.reading === FOUND ? 'found a beacon' : `${WORD[looked.x.reading].toLowerCase()}, ${MEANS[looked.x.reading]}`}.`;
-  else if (over) status = v.ending ? 'Tap a search to look back at it.' : '';
-  else if (searching) {
+  if (searching) {
     if (!active) status = `${table.name(current!)} is searching…`;
     else if (d.picking) status = 'Which line holds a beacon?';
     else if (d.cell !== null)
@@ -449,20 +436,20 @@ export default function View({
       status =
         d.hint !== null
           ? `You'll point to ${lineName(d.hint)}. Now choose a square.`
-          : 'Your turn. Choose a square to search.';
+          : 'Choose a square to search.';
   } else if (phase === 'talk') {
     if (!active) status = `${table.name(v.speaker!)} is speaking…`;
     else if (d.picking) status = 'Which line did you know?';
     else
       status =
         d.who === null
-          ? 'Your turn to speak. Choose a player.'
+          ? d.stance || d.hint !== null
+            ? 'Add more, or say it.'
+            : 'Pick a player to speak about, or stay quiet.'
           : `What do you make of ${table.name(d.who)}?`;
   } else if (active)
     status =
-      d.who === null
-        ? 'Vote in secret for the player you think is the guide.'
-        : `Do you think ${table.name(d.who)} is the guide?`;
+      d.who === null ? 'Who was the guide?' : `Do you think ${table.name(d.who)} is the guide?`;
   else status = now.length === 1 ? 'Waiting for 1 player…' : `Waiting for ${now.length} players…`;
 
   const knows = (l: number) =>
@@ -486,31 +473,8 @@ export default function View({
     .filter(Boolean)
     .join(' ');
 
-  const controls = { status, error: error || null, className: 'qg-act' };
-
   const map = (
-    <div className="qg-map" data-side={!searching || undefined}>
-      <div className="qg-bar">
-        <span
-          className="qg-count"
-          role="img"
-          aria-label={`Beacons found: ${found.length} of ${BEACONS}`}
-        >
-          {Array.from({ length: BEACONS }, (_, k) => (
-            <span key={k} data-on={k < found.length || undefined}>
-              <Beacon />
-            </span>
-          ))}
-        </span>
-        {searching && (
-          <span
-            className="qg-left"
-            data-low={(searching && left - (BEACONS - found.length) <= 1) || undefined}
-          >
-            <b>{left}</b> {left === 1 ? 'search left' : 'searches left'}
-          </span>
-        )}
-      </div>
+    <div className="qg-map">
       <Grid
         columns={SIZE}
         look="framed"
@@ -523,16 +487,6 @@ export default function View({
         onCell={press}
         clues={{ top: LINES.slice(SIZE).map(marker), left: LINES.slice(0, SIZE).map(marker) }}
       />
-      <ul className="qg-key" aria-label="What searches mean">
-        {([HOT, WARM, COLD] as Reading[]).map((r) => (
-          <li key={r}>
-            <Signal r={r} />
-            <span>
-              <b>{WORD[r]}</b> {r === HOT ? '1 away' : r === WARM ? '2 away' : '3+ away'}
-            </span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 
@@ -541,7 +495,7 @@ export default function View({
       seat={seat}
       picked={d.who}
       onPick={
-        searching
+        searching || (!active && !full)
           ? undefined
           : (i) => set({ who: d.who === i ? null : i, look: null, picking: false })
       }
@@ -552,9 +506,12 @@ export default function View({
   const header = (
     <RoleHeader
       title={title}
-      step={step}
+      prompt={status}
+      error={error || null}
+      held={pace.busy}
+      active={active}
       news={news}
-      secret={over ? undefined : secret}
+      secret={secret}
       goal={goal}
       role={role ? ROLE[role] : null}
       art={role ? <RoleArt role={role} /> : undefined}
@@ -565,11 +522,10 @@ export default function View({
 
   if (searching)
     return (
-      <Board accent="lilac" width={1000} className="qg">
-        <Council side={roster}>
-          {header}
+      <Board accent="sea" width={1000} className="qg">
+        <Council head={header} side={roster}>
           {map}
-          <Controls {...controls}>
+          <Controls className="qg-act">
             {active && (
               <>
                 {picker}
@@ -587,11 +543,10 @@ export default function View({
     );
 
   return (
-    <Board accent="lilac" width={1000} className="qg">
-      <Council side={map}>
-        {header}
+    <Board accent="sea" width={full ? 1000 : 680} className="qg">
+      <Council head={header} side={full && map}>
         {roster}
-        <Controls {...controls}>
+        <Controls className="qg-act">
           {active && phase === 'talk' ? (
             <Talk
               about={d.who}
@@ -612,10 +567,13 @@ export default function View({
             </Talk>
           ) : (
             active &&
-            phase === 'vote' &&
-            d.who !== null && (
-              <Button primary onClick={() => send(() => move('vote', d.who!))}>
-                Vote for {table.name(d.who)}
+            phase === 'vote' && (
+              <Button
+                primary
+                disabled={d.who === null}
+                onClick={() => send(() => move('vote', d.who!))}
+              >
+                {d.who === null ? 'Pick a player' : `Vote for ${table.name(d.who)}`}
               </Button>
             )
           )}
