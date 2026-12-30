@@ -70,6 +70,31 @@ const duel = defineGame({
   boards: { wins: { title: 'Wins', keep: 'sum', score: (_, f) => (f.won ? 1 : 0) } },
 });
 
+// Seat 0 opens, everyone picks at once, then seat 1 leads.
+const picks = defineGame({
+  name: 'Picks',
+  seats: 3,
+  setup: () => ({ open: false, picked: [0, 0, 0], turn: 1 }),
+  turn: (s) => {
+    if (!s.open) return 0;
+    return s.picked.includes(0) ? [0, 1, 2].filter((i) => !s.picked[i]) : s.turn;
+  },
+  moves: {
+    open(s) {
+      s.open = true;
+    },
+    pick(s, n: number, { seat }) {
+      if (!s.open || s.picked[seat]) refuse("Can't pick now");
+      s.picked[seat] = n;
+    },
+    lead(s, _, { seat }) {
+      if (s.picked.includes(0)) refuse('Pick first');
+      s.turn = (seat + 1) % 3;
+    },
+  },
+  bot: (s, { seat }) => (!s.open ? ['open'] : s.picked[seat] ? ['lead'] : ['pick', 1]),
+});
+
 const hop = defineGame({
   name: 'Hop',
   setup: () => ({ n: 0, over: false }),
@@ -93,7 +118,7 @@ const board = async (slug: string, id: string, who: string | null = null) =>
   (await a.as(who)(`/games/${slug}/boards/${id}`)).body;
 
 beforeEach(async () => {
-  a = await arena({ score, daily, authored, both, duel, hop }, ['ann', 'bob']);
+  a = await arena({ score, daily, authored, both, duel, picks, hop }, ['ann', 'bob']);
 });
 afterEach(async () => {
   vi.useRealTimers();
@@ -307,6 +332,44 @@ describe('services', () => {
     expect(matches().get(m.id)!.seats[0]).toMatchObject({ player: null, name: 'Former player' });
     expect(matches().history(a.ids.bob).played).toBe(1);
     expect((await board('duel', 'wins')).rows.map((r: any) => r.player)).toEqual([a.ids.bob]);
+  });
+
+  it('accepts moves that seats send at the same time', async () => {
+    const seats = [...pair(), { player: null, name: 'Bot', bot: 'easy' as const }];
+    const m = await matches().create({ game: await game('picks'), seats });
+    const send = (p: string, move: unknown, seq: number) =>
+      matches().move(m.id, a.ids[p], move, seq);
+    await send('ann', ['open'], 0);
+    const all = await Promise.all([send('ann', ['pick', 1], 2), send('bob', ['pick', 2], 2)]);
+    expect(all.map((r) => r.ok)).toEqual([true, true]);
+    // A retry of the late move applies once, and a second choice is refused.
+    expect((await send('bob', ['pick', 2], 2)).ok).toBe(true);
+    expect((await send('bob', ['pick', 3], 2)).ok).toBe(false);
+    expect((await send('bob', ['lead'], 9)).ok).toBe(false);
+    expect((await send('bob', ['pick', 3], 3)).reason).toMatch(/moved on/);
+    expect(matches().get(m.id)!.match!.state).toMatchObject({ picked: [1, 2, 1] });
+    expect(matches().log(m.id)).toHaveLength(4);
+  });
+
+  it('lets a bot lead after moving beside others', async () => {
+    const opener = defineGame({
+      ...picks,
+      moves: {
+        ...picks.moves,
+        open(s: any) {
+          s.open = true;
+          s.picked[0] = 1;
+        },
+      },
+    } as any);
+    const seats = [
+      pair()[0],
+      { player: null, name: 'B1', bot: 'easy' as const },
+      { player: null, name: 'B2', bot: 'easy' as const },
+    ];
+    const m = await matches().create({ game: await a.publish('opener', opener), seats });
+    const r = await matches().move(m.id, a.ids.ann, ['open'], 0);
+    expect(r.record.match).toMatchObject({ seq: 5, turn: [0] });
   });
 
   it('replays real-time inputs', async () => {

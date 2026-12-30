@@ -31,7 +31,10 @@ export interface StartMatch {
   fresh?: boolean;
 }
 
-/** `POST /api/matches/:id/moves`. `seq` is the observation the move answers. */
+/**
+ * `POST /api/matches/:id/moves`. `seq` is the observation the move answers.
+ * Moves other seats made meanwhile don't void it while this seat may still act.
+ */
 export interface SendMove {
   move: Move;
   seq: number;

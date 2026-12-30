@@ -27,3 +27,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0021](0021-terms-before-sharing.md)              | Terms accepted before sharing                                   | accepted |
 | [0022](0022-deletions-that-finish.md)             | Deletions that finish after interruptions and restores          | accepted |
 | [0023](0023-shared-game-kit.md)                   | Shared cards, grids, and bot search                             | accepted |
+| [0024](0024-simultaneous-moves.md)                | Simultaneous moves on the server                                | accepted |
