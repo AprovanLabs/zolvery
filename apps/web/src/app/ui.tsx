@@ -469,16 +469,20 @@ function FittedTabs<T extends string>(props: TabsProps<T>) {
   useLayoutEffect(() => {
     const el = box.current!;
     const measure = () => {
-      const row = el.querySelector<HTMLElement>('.tabs');
       if (!el.clientWidth) return;
-      setRoom(el.clientWidth);
-      if (row) setNeed(row.offsetWidth);
+      setRoom(el.getBoundingClientRect().width);
+      const tabs = el.querySelectorAll('button');
+      // WebKit ignores `max-content` on a fieldset, so measure the buttons.
+      if (tabs.length)
+        setNeed(
+          tabs[tabs.length - 1].getBoundingClientRect().right -
+            tabs[0].getBoundingClientRect().left,
+        );
     };
     measure();
     const o = new ResizeObserver(measure);
     o.observe(el);
-    const row = el.querySelector('.tabs');
-    if (row) o.observe(row);
+    for (const t of el.querySelectorAll('button')) o.observe(t);
     return () => o.disconnect();
   }, [key, need > room]);
   return (

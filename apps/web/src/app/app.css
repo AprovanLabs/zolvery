@@ -234,7 +234,17 @@ textarea {
   background: var(--paper);
   color: var(--ink);
 }
-
+/* WebKit draws its own selects unless they get this chevron. */
+.field select,
+.ed-files select,
+.ed-control select {
+  appearance: none;
+  padding-right: 28px;
+  background: var(--paper)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2371717a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    right 8px center / 13px no-repeat;
+  cursor: pointer;
+}
 .field textarea {
   height: auto;
   padding: 10px;
@@ -412,7 +422,6 @@ textarea {
   margin-bottom: 14px;
 }
 .tabs-fit .tabs {
-  width: max-content;
   margin: 0;
 }
 .tabs-fit .pick {
