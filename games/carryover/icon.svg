@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Carryover</title>
+  <rect x="22" y="96" width="92" height="128" rx="16"/>
+  <rect x="142" y="96" width="92" height="128" rx="16" fill="#ffd84d"/>
+  <path d="M68 76C68 22 188 22 188 70" fill="none"/>
+  <path d="M164 50l24 24 24-24" fill="none"/>
+  <path d="M188 132l24 28-24 28-24-28z" fill="#111" stroke-width="6"/>
+</svg>
