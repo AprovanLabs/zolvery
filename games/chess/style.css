@@ -1,0 +1,154 @@
+.chess {
+  gap: 16px;
+}
+
+.c-piece {
+  --c-fill: var(--z-paper);
+  --c-detail: var(--z-ink);
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.c-piece[data-black] {
+  --c-fill: var(--z-ink);
+  --c-detail: var(--z-paper);
+}
+.c-body {
+  fill: var(--c-fill);
+  stroke: var(--z-ink);
+  stroke-width: 5.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.c-line,
+.c-seam {
+  fill: none;
+  stroke: var(--c-detail);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+}
+.c-seam {
+  stroke-width: 3.5;
+}
+.c-dot {
+  fill: var(--c-detail);
+}
+
+.c-side {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -4px -4px -4px 0;
+}
+.c-side .c-piece {
+  width: 30px;
+  height: 30px;
+}
+.c-side small {
+  font-size: 16px;
+}
+
+.c-table {
+  position: relative;
+  width: 100%;
+}
+.c-table .z-cell.c-last:not([data-selected], [data-tone]) {
+  background: #cfdcff;
+}
+.c-table .z-cell.c-last[data-dark]:not([data-selected], [data-tone]) {
+  background: #9fb5ee;
+}
+.c-table .z-cell:has([data-slide]) {
+  z-index: 1;
+}
+.c-man {
+  display: block;
+  width: 88%;
+  height: 88%;
+  transition: transform var(--z-speed);
+}
+.z-cell[data-selected] .c-man {
+  transform: translateY(-6%) scale(1.08);
+}
+.c-man[data-slide] {
+  animation: c-slide calc(var(--z-speed) * 1.6) ease-out;
+}
+@keyframes c-slide {
+  from {
+    transform: translate(calc(var(--dx) * var(--z-c)), calc(var(--dy) * var(--z-c)));
+  }
+}
+
+.c-promote {
+  position: absolute;
+  inset: 0 0 16px 20px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: var(--z-radius-sm);
+  background: rgb(22 22 22 / 0.4);
+}
+.c-card {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 16px 16px 20px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
+}
+.c-card > div {
+  display: flex;
+  gap: 10px;
+}
+.c-card > div .z-button {
+  width: 64px;
+  height: 64px;
+  padding: 6px;
+}
+
+.c-below {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.c-hint {
+  margin: 0;
+  color: var(--z-muted);
+  font-weight: 600;
+  text-align: center;
+}
+.c-hint[data-alert] {
+  color: var(--z-ink);
+  font-weight: 700;
+}
+.c-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+@media (max-width: 400px) {
+  .chess {
+    gap: 12px;
+    padding-inline: 6px;
+  }
+  .c-card {
+    gap: 12px;
+    padding: 12px 10px 16px;
+  }
+  .c-card > div {
+    gap: 8px;
+  }
+  .c-card > div .z-button {
+    width: 54px;
+    height: 54px;
+    padding: 4px;
+  }
+  .c-actions .z-button {
+    padding-inline: 16px;
+  }
+}
