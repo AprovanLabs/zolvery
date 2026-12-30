@@ -1,15 +1,21 @@
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { availableParallelism } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { gzipSync } from 'node:zlib';
-import { createSandbox } from '@aprovan/rules-sandbox';
+import { connectWorker, DEFAULT_LIMITS } from '@aprovan/rules-sandbox/host';
 import { build } from 'esbuild';
 import { build as viteBuild } from 'vite';
-import { buildKit, packGame, readGame } from 'zolvery/compile';
+import { buildKit, type GameSource, type PackedGame, packGame, readGame } from 'zolvery/compile';
 import { autoplayInSandbox, canSelfPlay, encodeSource, localCrossCheck } from 'zolvery/maker';
 import { buildReference, buildTypes } from 'zolvery/maker/types';
 import type { BuiltGame } from '../apps/server/src/core/catalog';
+import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
+import type { WorkerData } from '../apps/server/src/core/worker';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
 
 const dist = resolve('dist');
@@ -18,9 +24,31 @@ const wasm = createRequire(
   createRequire(import.meta.url).resolve('@aprovan/rules-sandbox/package.json'),
 ).resolve('quickjs-wasi/quickjs.wasm');
 
+/** Games whose rules passed these checks before. Only passes are kept. */
+const passedFile = resolve('node_modules/.cache/zolvery/passed.json');
+
+function checker(): RulesQueue {
+  const file = pathToFileURL(join(dist, 'worker.mjs'));
+  const { ticks, memoryBytes } = DEFAULT_LIMITS;
+  return createRulesQueue(
+    () =>
+      connectWorker(
+        new Worker(file, { workerData: { wasm, ticks, memoryBytes } satisfies WorkerData }),
+      ),
+    // Generous, since every core is busy during a build.
+    { queue: 8, waitMs: 60_000, timeoutMs: 60_000, idleMs: 60_000 },
+  );
+}
+
+async function checkRules(rules: RulesQueue, g: PackedGame, source: GameSource) {
+  // The same rules must also finish a match inside the sandbox's limits.
+  if (canSelfPlay(g.manifest)) await autoplayInSandbox(rules, g.rules);
+  // Real-time games must replay the same in the sandbox as in native code.
+  await localCrossCheck(rules).run(g, source);
+}
+
 async function buildGames() {
   const kit = await buildKit(resolve('packages/kit/src'));
-  const sandbox = await createSandbox({ wasm: await readFile(wasm) });
   const out = join(dist, 'games');
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
@@ -34,32 +62,37 @@ async function buildGames() {
   await writeFile(join(dist, 'types.json'), types);
   await writeFile(join(dist, 'types.json.gz'), gzipSync(types));
 
-  const index: BuiltGame[] = [];
-  for (const slug of (await readdir('games')).sort()) {
+  // This bundle holds the checks themselves, so any change to them rechecks every game.
+  const salt = createHash('sha256')
+    .update(await readFile(new URL(import.meta.url)))
+    .update(await readFile('pnpm-lock.yaml'))
+    .update(process.versions.node)
+    .digest('hex');
+  const before = new Set<string>(await readFile(passedFile, 'utf8').then(JSON.parse, () => []));
+  const passed: string[] = [];
+  const save = async (keys: Iterable<string>) => {
+    await mkdir(dirname(passedFile), { recursive: true });
+    await writeFile(passedFile, JSON.stringify([...new Set(keys)]));
+  };
+
+  const buildOne = async (slug: string, rules: RulesQueue): Promise<BuiltGame> => {
     const source = await readGame(join('games', slug));
-    const g = await packGame(source, kit, sandbox).catch((e) => {
+    const fail = (e: Error): never => {
       throw new Error(`games/${slug}: ${e.message}`);
-    });
-    if (canSelfPlay(g.manifest)) {
-      // The same rules must also finish a match inside the sandbox's limits.
-      await autoplayInSandbox(sandbox, g.rules).catch((e) => {
-        throw new Error(`games/${slug}: ${e.message}`);
-      });
-    }
-    // Real-time games must replay the same in the sandbox as in native code.
-    await localCrossCheck(sandbox)
-      .run(g, source)
-      .catch((e) => {
-        throw new Error(`games/${slug}: ${e.message}`);
-      });
+    };
+    const g = await packGame(source, kit, rules).catch(fail);
+    const packed = JSON.stringify(encodeSource(source));
+    const key = createHash('sha256').update(salt).update(g.version).update(packed).digest('hex');
+    if (!before.has(key)) await checkRules(rules, g, source).catch(fail);
+    passed.push(key);
     const dir = join(out, g.version);
     await mkdir(dir);
     await writeFile(join(dir, 'rules.js'), g.rules);
     await writeFile(join(dir, 'frame.html'), g.frame.html);
     if (g.icon) await writeFile(join(dir, 'icon'), g.icon.data);
     // Kept so makers can remix first-party games.
-    await writeFile(join(dir, 'source.json'), JSON.stringify(encodeSource(source)));
-    index.push({
+    await writeFile(join(dir, 'source.json'), packed);
+    return {
       slug,
       version: g.version,
       author: 'Zolvery',
@@ -71,8 +104,35 @@ async function buildGames() {
       frameHeaders: g.frame.headers,
       rules: `/g/${g.version}/rules.js`,
       guide: g.guide,
-    });
+    };
+  };
+
+  const slugs = (await readdir('games')).sort();
+  const index: BuiltGame[] = [];
+  const workers = Array.from(
+    { length: Math.min(8, availableParallelism(), slugs.length) },
+    checker,
+  );
+  let next = 0;
+  try {
+    await Promise.all(
+      workers.map(async (rules) => {
+        while (next < slugs.length) {
+          const i = next++;
+          index[i] = await buildOne(slugs[i], rules).catch((e) => {
+            next = slugs.length;
+            throw e;
+          });
+        }
+      }),
+    );
+  } catch (e) {
+    await save([...before, ...passed]);
+    throw e;
+  } finally {
+    for (const w of workers) w.close();
   }
+  await save(passed);
   await writeFile(join(out, 'index.json'), JSON.stringify(index));
 }
 
@@ -139,8 +199,8 @@ async function shipCompiler() {
 
 export async function buildAll({ web = true } = {}) {
   await mkdir(dist, { recursive: true });
-  await buildGames();
   await buildServer();
+  await buildGames();
   await shipCompiler();
   if (web) {
     const built = await viteBuild({ root: resolve('apps/web'), logLevel: 'warn' });

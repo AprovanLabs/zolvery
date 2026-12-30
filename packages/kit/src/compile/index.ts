@@ -1,7 +1,7 @@
 // Turns a game's source folder into a rules program and a view bundle.
 // It reads only the files it is given.
 import { createRequire } from 'node:module';
-import { posix } from 'node:path';
+import { basename, posix } from 'node:path';
 import type { Loader, Message, Plugin } from 'esbuild';
 import type { Problem } from '../platform/editor';
 import { looksRealtime } from '../realtime/scan';
@@ -36,8 +36,11 @@ export interface KitBuild {
   /** Script and styles every game frame carries. */
   runtime: string;
   css: string;
-  /** ES modules that run a game's tests in the sandbox. */
-  harness?: { vitest: string; test: string; runtime: string };
+  /**
+   * ES modules that run a game's tests in the sandbox, by file name. `guest.js`
+   * stands in for `guest`, so tests carry one copy of the code it shares.
+   */
+  harness?: Record<string, string>;
 }
 
 export interface CompiledGame {
@@ -141,6 +144,8 @@ function plugin(
       b.onResolve({ filter: /.*/ }, (a) => {
         if (a.kind === 'entry-point') return { path: 'entry', namespace: 'entry' };
         const spec = a.path;
+        if ((a.namespace === 'harness' || a.namespace === 'kit') && spec.startsWith('./'))
+          return { path: spec.slice(2), namespace: 'harness' };
         if (spec === 'zolvery/fixed' && a.namespace === 'entry')
           return { path: spec, namespace: 'fixed' };
         if (spec.startsWith('./') || spec.startsWith('../')) {
@@ -154,7 +159,7 @@ function plugin(
           return { path, namespace: 'game', sideEffects: ext === '.css' || target === 'test' };
         }
         if (target === 'test' && Object.hasOwn(TEST_IMPORTS, spec))
-          return { path: spec, namespace: 'harness' };
+          return { path: `${TEST_IMPORTS[spec]}.js`, namespace: 'harness' };
         if (!VIEW_IMPORTS.includes(spec) || (spec === 'zolvery/view' && a.namespace !== 'entry')) {
           const allowed =
             target === 'test'
@@ -182,7 +187,7 @@ function plugin(
       }));
       b.onLoad({ filter: /.*/, namespace: 'harness' }, (a) => ({
         loader: 'js',
-        contents: kit.harness![TEST_IMPORTS[a.path]],
+        contents: kit.harness![a.path],
       }));
       b.onLoad({ filter: /.*/, namespace: 'kit' }, (a) => {
         const stubs = stub(kit.viewExports[a.path] ?? [], a.path);
@@ -190,7 +195,7 @@ function plugin(
           loader: 'js',
           contents:
             a.path === 'zolvery'
-              ? `${kit.guest}\n${stubs}`
+              ? `${target === 'test' ? kit.harness!['guest.js'] : kit.guest}\n${stubs}`
               : `${stubs}\nexport default /* @__PURE__ */ __no("default");`,
         };
       });
@@ -224,7 +229,9 @@ async function bundle(
   kit: KitBuild,
   realtime = false,
 ) {
-  const { build } = await esbuild();
+  const { build, stop } = await esbuild();
+  // esbuild keeps much of what a build used, so a lone build gets a fresh process.
+  if (running.size === 0) void stop();
   let fail!: (e: Error) => void;
   const stopped = new Promise<never>((_, no) => (fail = no));
   running.add(fail);
@@ -319,34 +326,17 @@ export async function compileTest(files: GameSource, file: string, kit: KitBuild
  */
 export async function buildKit(dir: string): Promise<KitBuild> {
   const { build } = await esbuild();
-  const esm = (file: string, sync = false) =>
-    build({
-      ...(sync
-        ? {
-            supported: { 'async-await': false },
-            minifySyntax: true,
-            plugins: [
-              {
-                name: 'seed',
-                setup(b) {
-                  b.onResolve({ filter: /\/seed$/ }, () => ({
-                    path: posix.join(dir, 'maker/harness/seed.ts'),
-                  }));
-                },
-              },
-            ],
-          }
-        : {}),
-      entryPoints: [posix.join(dir, file)],
-      bundle: true,
-      write: false,
-      format: 'esm',
-      target: 'es2022',
-      jsx: 'automatic',
-      packages: 'external',
-      metafile: true,
-      logLevel: 'silent',
-    });
+  const common = {
+    bundle: true,
+    write: false,
+    format: 'esm',
+    target: 'es2022',
+    jsx: 'automatic',
+    packages: 'external',
+    logLevel: 'silent',
+  } as const;
+  const esm = (file: string) =>
+    build({ ...common, entryPoints: [posix.join(dir, file)], metafile: true });
   const exportsOf = (r: Awaited<ReturnType<typeof esm>>) =>
     Object.values(r.metafile.outputs)[0].exports;
   const guest = await esm('runtime/guest.ts');
@@ -372,9 +362,29 @@ export async function buildKit(dir: string): Promise<KitBuild> {
     define: { 'process.env.NODE_ENV': '"production"' },
     logLevel: 'silent',
   });
-  const vitest = await esm('maker/harness/index.ts', true);
-  const test = await esm('maker/harness/play.ts', true);
-  const helpers = await esm('runtime/index.ts', true);
+  const harness = await build({
+    ...common,
+    entryPoints: {
+      vitest: posix.join(dir, 'maker/harness/index.ts'),
+      guest: posix.join(dir, 'runtime/guest.ts'),
+      test: posix.join(dir, 'maker/harness/play.ts'),
+      runtime: posix.join(dir, 'runtime/index.ts'),
+    },
+    splitting: true,
+    outdir: 'harness',
+    supported: { 'async-await': false },
+    minifySyntax: true,
+    plugins: [
+      {
+        name: 'seed',
+        setup(b) {
+          b.onResolve({ filter: /\/seed$/ }, () => ({
+            path: posix.join(dir, 'maker/harness/seed.ts'),
+          }));
+        },
+      },
+    ],
+  });
   const css = await build({
     stdin: {
       contents: '@import "./ui/tokens.css"; @import "./ui/kit.css";',
@@ -392,11 +402,7 @@ export async function buildKit(dir: string): Promise<KitBuild> {
     viewExports,
     runtime: runtime.outputFiles[0].text,
     css: css.outputFiles[0].text,
-    harness: {
-      vitest: vitest.outputFiles[0].text,
-      test: test.outputFiles[0].text,
-      runtime: helpers.outputFiles[0].text,
-    },
+    harness: Object.fromEntries(harness.outputFiles.map((f) => [basename(f.path), f.text])),
   };
 }
 
