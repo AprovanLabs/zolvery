@@ -1,0 +1,100 @@
+name: Android
+
+# Builds the Android app and keeps it as an artifact. Nothing is uploaded to a store.
+on:
+  pull_request:
+    paths: ["apps/android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: Build type
+        type: choice
+        options: [debug, release]
+        default: debug
+      version_code:
+        description: Version code, higher than any uploaded before (blank uses twa-manifest.json)
+        required: false
+      version_name:
+        description: Version name (blank uses twa-manifest.json)
+        required: false
+      host:
+        description: Staging host for a debug build, such as next.zolvery.com
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/android
+    env:
+      ANDROID_VERSION_CODE: ${{ inputs.version_code }}
+      ANDROID_VERSION_NAME: ${{ inputs.version_name }}
+      ANDROID_HOST: ${{ inputs.host }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: "apps/android/**/*.gradle"
+
+      - name: Check inputs
+        run: |
+          [[ -z "$ANDROID_VERSION_CODE" || "$ANDROID_VERSION_CODE" =~ ^[0-9]+$ ]] || { echo "::error::version_code must be a number"; exit 1; }
+          [[ -z "$ANDROID_VERSION_NAME" || "$ANDROID_VERSION_NAME" =~ ^[0-9A-Za-z._-]+$ ]] || { echo "::error::version_name has unsupported characters"; exit 1; }
+          [[ -z "$ANDROID_HOST" || "$ANDROID_HOST" =~ ^[a-z0-9.-]+$ ]] || { echo "::error::host must be a bare hostname"; exit 1; }
+          echo "VERSION=${ANDROID_VERSION_NAME:-$(jq -r .appVersionName twa-manifest.json)}-${ANDROID_VERSION_CODE:-$(jq -r .appVersionCode twa-manifest.json)}" >> "$GITHUB_ENV"
+
+      - name: Build debug APK
+        if: inputs.build_type != 'release'
+        run: |
+          ./gradlew --no-daemon assembleDebug
+          mkdir out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/zolvery-$VERSION-debug.apk"
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          fp=$("$apksigner" verify --print-certs "out/zolvery-$VERSION-debug.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1 | tr a-f A-F | sed 's/../&:/g;s/:$//')
+          echo "Debug certificate SHA-256: \`$fp\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build signed release bundle
+        if: inputs.build_type == 'release'
+        env:
+          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE || secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEYSTORE_ALIAS || secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_ALIAS_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          missing=()
+          [ -n "$RELEASE_KEYSTORE" ] || missing+=(RELEASE_KEYSTORE)
+          [ -n "$KEYSTORE_PASSWORD" ] || missing+=(RELEASE_KEYSTORE_PASSWORD)
+          [ -n "$KEY_ALIAS" ] || missing+=(RELEASE_KEYSTORE_ALIAS)
+          [ -n "$KEY_PASSWORD" ] || missing+=(RELEASE_KEYSTORE_ALIAS_PASSWORD)
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing repository secrets: ${missing[*]}. See apps/android/README.md."
+            exit 1
+          fi
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE" | base64 -d > "$KEYSTORE_FILE"
+          ./gradlew --no-daemon bundleRelease
+          mkdir out
+          aab="out/zolvery-$VERSION.aab"
+          cp app/build/outputs/bundle/release/app-release.aab "$aab"
+          fp=$(keytool -printcert -jarfile "$aab" | awk '/SHA256:/{print $2}')
+          [ -n "$fp" ] || { echo "::error::The bundle is not signed"; exit 1; }
+          echo "Upload certificate SHA-256: \`$fp\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zolvery-android-${{ env.VERSION }}-${{ inputs.build_type || 'debug' }}
+          path: apps/android/out/
+          if-no-files-found: error
+          retention-days: 30

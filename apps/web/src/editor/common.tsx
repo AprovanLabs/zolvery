@@ -51,9 +51,18 @@ export function MakersOnly({
   children: ReactNode;
   frame?: (notice: ReactNode) => ReactNode;
 }) {
-  const { actor, signIn } = useSession();
+  const { actor, signIn, offline } = useSession();
   const path = usePath();
   if (can(actor, 'game.create')) return children;
+  if (offline)
+    return frame(
+      <Notice
+        title="This page needs a connection"
+        action={<ButtonLink to="/">Play games</ButtonLink>}
+      >
+        Connect to the internet to make games.
+      </Notice>,
+    );
   if (!actor.id && signIn)
     return frame(
       <Notice

@@ -44,10 +44,14 @@ export interface TableSetup {
  * A component that returns null takes no space.
  */
 export interface Slots {
+  /** Floats over every page, such as a notice that an update is ready. */
+  'app.overlay': Record<string, never>;
   /** Right end of the top bar, such as sign-in or the player's avatar. */
   header: Record<string, never>;
   /** A `Section` on the home page, above the list of games. */
   'home.sections': { games: GameSummary[] };
+  /** Below the list of games on the home page. */
+  'home.footer': { games: GameSummary[] };
   /** A short status at the end of a game's row on the home page, such as "#9 today". */
   'home.game': { game: GameSummary };
   /** `BarButton`s for the game, such as Remix. On phones they sit in the side panel. */

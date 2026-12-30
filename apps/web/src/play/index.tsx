@@ -1,13 +1,15 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { can, type GameDetail, signInPath } from 'zolvery/platform';
+import { can, type GameDetail, GUEST, type Session, signInPath } from 'zolvery/platform';
 import { createLocalHost, type MatchHost, newSeed, type Rules } from 'zolvery/runtime';
-import { ApiFailure, useApi, useSession } from '../app/api';
+import { keepRecent, recheck, storedGame } from '../../pwa/client';
+import { ONLINE_ONLY } from '../../pwa/shared';
+import { ApiFailure, apiOrStored, unreachable, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Mode } from '../app/features';
 import { fetchRules } from '../app/local';
 import { filled, Slot, sources } from '../app/registry';
 import type { Params } from '../app/router';
 import { type HostSource, type Opened, Unavailable } from '../app/sources';
-import { BarButton, Button, ButtonLink, Load, Notice, Page, Section, Tabs } from '../app/ui';
+import { BarButton, Button, ButtonLink, Load, Notice, Page, Section, Strip, Tabs } from '../app/ui';
 import { About, BACK, GameLayout } from './layout';
 import { played, recall, remember } from './memory';
 import { type Choices, choicesFor, localBlock, playPath, setupFor } from './model';
@@ -38,8 +40,22 @@ function localSource(day: () => string): HostSource {
   };
 }
 
-function useTable(game: GameDetail, offered: HostSource[]) {
-  const { actor, day } = useSession();
+/**
+ * `offline` keeps the table to local practice. `onLost` may take over when an
+ * online match can't open for lack of a connection.
+ */
+function useTable(
+  game: GameDetail,
+  offered: HostSource[],
+  offline = false,
+  onLost?: () => Promise<boolean>,
+) {
+  const session = useSession();
+  const { day } = session;
+  // Signing back in after reconnecting mustn't restart an offline match.
+  const actor = offline ? GUEST : session.actor;
+  const lost = useRef(onLost);
+  lost.current = onLost;
   const { manifest } = game;
   const key = `setup.${game.slug}`;
   const today = useRef(day);
@@ -76,7 +92,12 @@ function useTable(game: GameDetail, offered: HostSource[]) {
         setOpened(o);
         setFixed({ id: source.id, daily: o.host.get().daily === true });
       },
-      (e) => (live && e instanceof Unavailable ? setClosed(e) : fail(e)),
+      async (e) => {
+        if (!live) return;
+        if (e instanceof Unavailable) return setClosed(e);
+        if (source !== local && lost.current && unreachable(e) && (await lost.current())) return;
+        fail(e);
+      },
     );
     return () => {
       live = false;
@@ -126,9 +147,16 @@ const blockedBy = (game: GameDetail): { title: string; body: string; signIn?: bo
     ? { title: 'This game is hidden', body: "Players can't see or play it right now." }
     : (localBlock(game) ?? { title: "This game isn't open yet", body: 'Check back soon.' });
 
-function Blocked({ game }: { game: GameDetail }) {
+const NeedsConnection = ({ action }: { action?: ReactNode }) => (
+  <Notice title="This game needs a connection" action={action}>
+    It's played online only. It will open when you're back online.
+  </Notice>
+);
+
+function Blocked({ game, offline }: { game: GameDetail; offline?: boolean }) {
   const { actor, signIn } = useSession();
   const why = blockedBy(game);
+  if (offline && why.signIn) return <NeedsConnection />;
   if (!why.signIn) return <Notice title={why.title}>{why.body}</Notice>;
   if (actor.id || !signIn)
     return <Notice title="This game isn't open yet">Check back soon.</Notice>;
@@ -142,30 +170,88 @@ function Blocked({ game }: { game: GameDetail }) {
   );
 }
 
-function Table({ game }: { game: GameDetail }) {
-  const t = useTable(game, sources);
+const StripAction = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
+  <button type="button" onClick={onClick}>
+    {children}
+  </button>
+);
+
+function Table({
+  game: loaded,
+  offline: started,
+  rejoin,
+}: {
+  game: GameDetail;
+  offline: boolean;
+  rejoin: () => void;
+}) {
+  const { offline: away, refresh } = useSession();
+  // The copy practiced on after the connection was lost on this page.
+  const [copy, setCopy] = useState<GameDetail | null>(null);
+  const offline = started || !!copy;
+  const game = copy ?? loaded;
+  const seen = useRef(false);
+  if (away) seen.current = true;
+  const back = offline && seen.current && !away;
+
+  // What the server said last outranks an older stored copy.
+  const practice = async () => {
+    if (loaded.hidden || localBlock(loaded)) return null;
+    const found = await storedGame(loaded.slug);
+    return found?.version === loaded.version ? loaded : found;
+  };
+  const fallBack = async () => {
+    const found = await practice();
+    if (!found) return false;
+    const now = await apiOrStored<Session>('/session').catch(() => null);
+    if (!now?.offline) return false;
+    setCopy(found);
+    void refresh();
+    return true;
+  };
+
+  const t = useTable(game, offline ? NONE : sources, offline, fallBack);
   const { manifest } = game;
   const { slot } = t;
   const { host, mode, modes, setMode } = slot;
   const boards = manifest.boards.length > 0;
   const other = modes.find((m) => m.id !== mode);
   useEffect(() => {
-    if (host) played(game.slug);
+    if (!host) return;
+    played(game.slug);
+    if (!offline) keepRecent(game.slug);
   }, [host]);
+
+  useEffect(() => {
+    if (!started && localBlock(loaded)) void recheck(loaded.slug);
+  }, [loaded]);
+
+  const cutOff = !offline && !!away;
+  const [spare, setSpare] = useState<GameDetail | null>(null);
+  useEffect(() => {
+    if (!cutOff || t.none) return;
+    // Practice already under way carries on.
+    if (!t.online) return setCopy(loaded);
+    let live = true;
+    practice().then((found) => live && setSpare(found));
+    return () => {
+      live = false;
+    };
+  }, [cutOff, t.online, t.none]);
 
   return (
     <GameLayout
       game={game}
-      scores={boards}
+      scores={boards && !offline}
       primary={
         t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
       }
-      actions={<Slot name="game.actions" props={slot} />}
+      actions={<Slot name="game.actions" props={slot} off={offline} />}
       panel={
         <>
-          {boards && <Slot name="game.boards" props={slot} />}
-          <Slot name="game.panel" props={slot} />
-          {(t.editable || filled('game.setup')) && (
+          {boards && <Slot name="game.boards" props={slot} off={offline} />}
+          <Slot name="game.panel" props={slot} off={offline} />
+          {(t.editable || (!offline && filled('game.setup'))) && (
             <Section title="This table">
               {t.editable && (
                 <SetupForm
@@ -176,7 +262,7 @@ function Table({ game }: { game: GameDetail }) {
                 />
               )}
               <div className="panel-extra">
-                <Slot name="game.setup" props={{ ...slot, setup: t.setup }} />
+                <Slot name="game.setup" props={{ ...slot, setup: t.setup }} off={offline} />
               </div>
             </Section>
           )}
@@ -189,13 +275,39 @@ function Table({ game }: { game: GameDetail }) {
           <Tabs label="Mode" tabs={modes} value={mode} onChange={setMode} />
         </div>
       )}
-      {filled('game.banner') && (
+      {offline && !t.none && (
+        <div className="play-banner" role="status">
+          {back ? (
+            <Strip end={<StripAction onClick={rejoin}>Go online</StripAction>}>
+              You're back online.
+            </Strip>
+          ) : (
+            <Strip end={boards ? 'Not ranked' : 'On this device'}>Offline practice</Strip>
+          )}
+        </div>
+      )}
+      {cutOff && t.online && (
+        <div className="play-banner" role="status">
+          <Strip
+            end={
+              spare ? (
+                <StripAction onClick={() => setCopy(spare)}>Practice offline</StripAction>
+              ) : (
+                'Reconnect to keep playing'
+              )
+            }
+          >
+            You're offline
+          </Strip>
+        </div>
+      )}
+      {!offline && !cutOff && filled('game.banner') && (
         <div className="play-banner">
           <Slot name="game.banner" props={slot} />
         </div>
       )}
       {t.none ? (
-        <Blocked game={game} />
+        <Blocked game={game} offline={offline} />
       ) : t.closed ? (
         <Notice
           title={t.closed.title}
@@ -213,7 +325,7 @@ function Table({ game }: { game: GameDetail }) {
           onRestart={t.again}
           onRetry={t.retry}
           extra={
-            host && filled('game.result') ? (
+            host && !offline && filled('game.result') ? (
               <Slot name="game.result" props={{ ...slot, host }} />
             ) : undefined
           }
@@ -277,9 +389,24 @@ function WithGame({
   slug: string;
   frame: (body: ReactNode) => ReactNode;
   away: ReactNode;
-  children: (game: GameDetail) => ReactNode;
+  children: (game: GameDetail, offline: boolean, rejoin: () => void) => ReactNode;
 }) {
-  const game = useApi<GameDetail>(`/games/${encodeURIComponent(slug)}`);
+  const offline = !!useSession().offline;
+  // A match started offline stays local until the player chooses otherwise.
+  const game = useLoad(slug, () => apiOrStored<GameDetail>(`/games/${encodeURIComponent(slug)}`));
+  const missing = game.status === 'error' && game.error instanceof ApiFailure && game.error.offline;
+  const { retry } = game;
+  useEffect(() => {
+    if (missing && !offline) retry();
+  }, [missing, offline, retry]);
+  if (missing && (game.error as ApiFailure).status === ONLINE_ONLY)
+    return frame(<NeedsConnection action={away} />);
+  if (missing)
+    return frame(
+      <Notice title="Not saved for offline" action={away}>
+        Connect to the internet to play this game. Games you play are kept here for next time.
+      </Notice>,
+    );
   if (game.status === 'error') {
     const status = game.error instanceof ApiFailure ? game.error.status : 0;
     if ([401, 403, 404].includes(status))
@@ -290,7 +417,7 @@ function WithGame({
       );
   }
   if (game.status !== 'ready') return frame(<Load of={game}>{() => null}</Load>);
-  return children(game.data);
+  return children(game.data.data, game.data.offline, retry);
 }
 
 const Play = ({ params }: { params: Params }) => (
@@ -299,7 +426,7 @@ const Play = ({ params }: { params: Params }) => (
     frame={(body) => <Page back={BACK}>{body}</Page>}
     away={<ButtonLink to="/">See all games</ButtonLink>}
   >
-    {(game) => <Table game={game} />}
+    {(game, offline, rejoin) => <Table game={game} offline={offline} rejoin={rejoin} />}
   </WithGame>
 );
 

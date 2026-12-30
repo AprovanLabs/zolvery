@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { GameSummary } from 'zolvery/platform';
-import { useApi, useSession } from '../app/api';
+import { apiOrStored, useLoad, useSession } from '../app/api';
 import { defineFeature } from '../app/features';
 import { Slot, sources } from '../app/registry';
 import { Link } from '../app/router';
@@ -21,7 +21,7 @@ import { playPath } from '../play/model';
 import { arrange, byline, search } from './shelves';
 import './home.css';
 
-function GameRow({ game }: { game: GameSummary }) {
+function GameRow({ game, offline }: { game: GameSummary; offline?: boolean }) {
   return (
     <li>
       <Link to={playPath(game.slug)} className="game-row">
@@ -31,7 +31,7 @@ function GameRow({ game }: { game: GameSummary }) {
           <small>{byline(game)}</small>
         </span>
         <span className="game-row-status">
-          <Slot name="home.game" props={{ game }} />
+          <Slot name="home.game" props={{ game }} off={offline} />
         </span>
         <Icon name="next" />
       </Link>
@@ -39,10 +39,10 @@ function GameRow({ game }: { game: GameSummary }) {
   );
 }
 
-const Rows = ({ games }: { games: GameSummary[] }) => (
+const Rows = ({ games, offline }: { games: GameSummary[]; offline?: boolean }) => (
   <ul className="game-list">
     {games.map((g) => (
-      <GameRow key={g.slug} game={g} />
+      <GameRow key={g.slug} game={g} offline={offline} />
     ))}
   </ul>
 );
@@ -73,9 +73,19 @@ function Skeleton() {
   );
 }
 
-function Catalog({ games }: { games: GameSummary[] }) {
+function Catalog({ games, offline }: { games: GameSummary[]; offline: boolean }) {
   const { day } = useSession();
   const [recent] = useState(recentGames);
+  if (offline)
+    return games.length ? (
+      <Section title="Saved on this device">
+        <Rows games={games} offline />
+      </Section>
+    ) : (
+      <Notice title="No games saved yet">
+        Games you play while online are kept on this device, so you can play them offline.
+      </Notice>
+    );
   const { lead, daily, today, shelves } = arrange(games, day, recent, sources.length > 0);
   if (!lead)
     return (
@@ -133,9 +143,12 @@ function Results({
 }
 
 function Home() {
-  const games = useApi<GameSummary[]>('/games');
+  const { offline } = useSession();
+  const games = useLoad(`/games:${!!offline}`, () => apiOrStored<GameSummary[]>('/games'), {
+    keep: true,
+  });
   const [query, setQuery] = useState<string | null>(null);
-  const searchable = games.status === 'ready' && games.data.length > 0;
+  const searchable = games.status === 'ready' && games.data.data.length > 0;
   return (
     <Page
       narrow
@@ -171,12 +184,15 @@ function Home() {
         <Load of={games} loading={<Skeleton />}>
           {(list) =>
             query?.trim() ? (
-              <Results games={list} query={query} clear={() => setQuery(null)} />
+              <Results games={list.data} query={query} clear={() => setQuery(null)} />
             ) : (
-              <Catalog games={list} />
+              <Catalog games={list.data} offline={list.offline} />
             )
           }
         </Load>
+        {games.status === 'ready' && !query?.trim() && (
+          <Slot name="home.footer" props={{ games: games.data.data }} />
+        )}
       </main>
     </Page>
   );

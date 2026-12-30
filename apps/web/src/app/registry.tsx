@@ -1,6 +1,8 @@
 import type { Feature, SlotEntry, Slots } from './features';
 
-const found = import.meta.glob<{ default: Feature }>('../*/index.tsx', { eager: true });
+const found = import.meta.glob<{ default: Feature }>(['../*/index.tsx', '../../pwa/index.tsx'], {
+  eager: true,
+});
 const features = Object.keys(found)
   .sort()
   .map((k) => found[k].default);
@@ -22,6 +24,16 @@ const entries = <K extends keyof Slots>(name: K) =>
 /** Whether any feature fills this slot. */
 export const filled = (name: keyof Slots) => entries(name).length > 0;
 
-export function Slot<K extends keyof Slots>({ name, props }: { name: K; props: Slots[K] }) {
+/** `off` hides the slot, as when the app is offline. */
+export function Slot<K extends keyof Slots>({
+  name,
+  props,
+  off,
+}: {
+  name: K;
+  props: Slots[K];
+  off?: boolean;
+}) {
+  if (off) return null;
   return entries(name).map(({ component: C }, i) => <C key={i} {...props} />);
 }
