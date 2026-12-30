@@ -118,11 +118,25 @@ export async function buildTypes(src: string): Promise<TypeFiles> {
 
 /** The design guide and API reference given to AI help. */
 export function buildReference(src: string, types: TypeFiles, design: string): string {
-  const api = ['api', 'core', 'ui/index', 'view/context', 'realtime/index', 'test'].map((f) => {
+  const api = [
+    'api',
+    'core',
+    'play/cards',
+    'play/grid',
+    'play/search',
+    'ui/index',
+    'ui/base',
+    'ui/cards',
+    'ui/grid',
+    'view/context',
+    'realtime/index',
+    'test',
+  ].map((f) => {
     const text = (types[`/node_modules/zolvery/${f}.d.ts`] ?? '')
       .replace(/^(import|export type \*|export \{\}).*\n/gm, '')
       .replace(/: import\("react"\)\.JSX\.Element/g, '')
-      .replace(/^declare function Piece[\s\S]*?;\n/m, '')
+      .replace(/^(?:\/\*\*[^/]*\*\/\n)?(?:export )?declare function Piece[\s\S]*?;\n/m, '')
+      .replace(/^export declare const (cx|vars).*\n/gm, '')
       .replace(/^export declare const (Match|Run)Context.*\n/m, '')
       .replace(/\/\*\*[^/]*\*\/\nexport declare function RunStatus[\s\S]*?;\n/, '')
       .replace(/^export type \{ RunPhase \};\n/m, () => {

@@ -24,7 +24,7 @@ test('creates a game from a template and steps through moves @phone', async ({
   page.on('pageerror', (e) => errors.push(e.message));
   await maker(page, baseURL!);
   await page.goto('/');
-  await page.getByRole('link', { name: 'My games' }).click();
+  await page.getByRole('link', { name: 'My games', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Start your first game' })).toBeVisible();
   await page.getByRole('button', { name: /Blank/ }).click();
 

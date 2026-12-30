@@ -74,7 +74,7 @@ test('players report a game, an entry, and a player, and moderators act @phone',
 
   const mod = await player(browser, baseURL!, 'e2e-mod');
   await mod.page.goto('/');
-  await mod.page.getByRole('link', { name: 'Moderation' }).click();
+  await mod.page.getByRole('link', { name: 'Moderation', exact: true }).click();
   const game = mod.page.getByRole('listitem', { name: `Game: ${name}` });
   await expect(game).toContainText('Full of ads');
   await expect(game).toContainText(author);

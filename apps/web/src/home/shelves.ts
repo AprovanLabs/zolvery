@@ -56,10 +56,12 @@ export function arrange(
 
 export function search(games: GameSummary[], query: string): GameSummary[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const whole = words.join(' ');
   const score = (g: GameSummary) => {
     const name = g.manifest.name.toLowerCase();
     const all = `${name} ${g.manifest.description} ${g.author}`.toLowerCase();
     if (!words.every((w) => all.includes(w))) return 0;
+    if (name === whole) return 3;
     return words.every((w) => name.includes(w)) ? 2 : 1;
   };
   return games
@@ -73,4 +75,28 @@ export function byline(g: GameSummary): string {
   const d = g.manifest.daily;
   const kind = d && !d.optional ? 'Daily' : players(g.manifest);
   return g.ownerId ? `${kind} · by ${g.author}` : kind;
+}
+
+export interface Filter extends Shelf {
+  id: string;
+}
+
+/** Catalogs longer than this offer filters. */
+export const MANY = 10;
+
+const KINDS: [id: string, title: string, has: (m: GameSummary['manifest']) => boolean][] = [
+  ['solo', 'Solo', (m) => m.seats.min === 1],
+  ['multiplayer', 'Multiplayer', (m) => m.seats.max > 1],
+  ['daily', 'Daily', (m) => !!m.daily],
+];
+
+/** Ways to narrow a long catalog. Empty when there is little to choose between. */
+export function filters(games: GameSummary[]): Filter[] {
+  if (games.length <= MANY) return [];
+  const kinds = KINDS.map(([id, title, has]) => ({
+    id,
+    title,
+    games: games.filter((g) => has(g.manifest)),
+  })).filter((k) => k.games.length > 0 && k.games.length < games.length);
+  return kinds.length ? [{ id: 'all', title: 'All', games }, ...kinds] : [];
 }

@@ -4,7 +4,7 @@ import { fits, signIn, unique } from './people';
 test('links to the privacy page @phone', async ({ page }) => {
   const heading = page.getByRole('heading', { name: 'Privacy at Zolvery' });
   await page.goto('/');
-  await page.getByRole('link', { name: 'Privacy' }).click();
+  await page.getByRole('link', { name: 'Privacy', exact: true }).click();
   await expect(page).toHaveURL('/privacy');
   await expect(heading).toBeVisible();
   await expect(page.getByRole('link', { name: 'privacy@example.test' }).last()).toHaveAttribute(
