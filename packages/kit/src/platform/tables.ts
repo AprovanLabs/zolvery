@@ -98,7 +98,7 @@ export interface OpenTable {
   settings?: Settings;
   /** Defaults to true. False asks for ranked matches where the game has them. */
   casual?: boolean;
-  /** Defaults to true. False keeps a casual table's matches on the server. */
+  /** Defaults to true. False keeps a casual table's matches on the server, as a `serverHosted` game always does. */
   direct?: boolean;
 }
 

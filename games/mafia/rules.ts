@@ -1,11 +1,29 @@
 // The rules of Mafia, shared by the engine, the bots, and the view.
-import { type Random, refuse, type Settings } from 'zolvery';
+import {
+  awaitingVotes,
+  type Ballot,
+  castVote,
+  hasVoted,
+  hiddenRoles,
+  mostVotes,
+  privateVotes,
+  type Random,
+  readClaim,
+  readStance,
+  readStatement,
+  refuse,
+  type Settings,
+  type Stance,
+  isSeat as seatIn,
+  seatOrder,
+  votesBySeat,
+} from 'zolvery';
 
 export type Role = 'mafia' | 'detective' | 'doctor' | 'town';
 export type Claim = Exclude<Role, 'mafia'>;
 export type Side = 'town' | 'mafia';
 export type Phase = 'night' | 'talk' | 'vote';
-export type StanceKind = 'suspect' | 'trust';
+export type { Stance };
 export type ReportKind = 'mafia' | 'clear' | 'guarded';
 
 export const ROLE_NAMES: Record<Role, string> = {
@@ -15,16 +33,11 @@ export const ROLE_NAMES: Record<Role, string> = {
   town: 'Townsperson',
 };
 export const CLAIMS: readonly Claim[] = ['town', 'detective', 'doctor'];
-const STANCES: readonly StanceKind[] = ['suspect', 'trust'];
 const REPORTS: readonly ReportKind[] = ['mafia', 'clear', 'guarded'];
 
 /** The game is a draw when nobody has won after this many days. */
 export const LAST_DAY = 10;
 
-export interface Stance {
-  kind: StanceKind;
-  target: number;
-}
 export interface Report {
   kind: ReportKind;
   target: number;
@@ -73,7 +86,7 @@ export interface State {
   /** The seat that speaks first on day 1. */
   first: number;
   /** This night's picks or this day's votes, in the order they were made. */
-  picks: { seat: number; target: number | null }[];
+  picks: Ballot[];
   /** Players still to speak today, in order. */
   queue: number[];
   stances: (Stance | null)[];
@@ -110,20 +123,23 @@ export interface View {
   /** The viewer's own nights. */
   deeds: Deed[];
   /** Picks the viewer may see: their own, and those of fellow Mafia at night. */
-  picks: { seat: number; target: number | null }[];
+  picks: Ballot[];
   winner: Side | 'none' | null;
 }
 
 export const mafiaFor = (n: number) => (n <= 6 ? 1 : n <= 9 ? 2 : 3);
-export const sideOf = (r: Role): Side => (r === 'mafia' ? 'mafia' : 'town');
+export const cast = hiddenRoles<Role, Side>({
+  sides: { mafia: 'mafia', detective: 'town', doctor: 'town', town: 'town' },
+  sees: (viewer, other) => (viewer === 'mafia' && other === 'mafia' ? other : null),
+});
+export const sideOf = cast.side;
 export const strikes = (s: { early: boolean; day: number }) => s.early || s.day > 1;
 
 export function setup(n: number, settings: Settings, random: Random): State {
   const roles: Role[] = [...Array<Role>(mafiaFor(n)).fill('mafia'), 'detective', 'doctor'];
-  while (roles.length < n) roles.push('town');
-  const each = <T>(v: () => T) => roles.map(v);
+  const each = <T>(v: () => T) => Array.from({ length: n }, v);
   return {
-    roles: random.shuffle(roles),
+    roles: cast.deal(n, roles, 'town', random),
     out: each(() => null),
     claims: each(() => null),
     shifted: each(() => false),
@@ -149,7 +165,7 @@ const living = (s: State) => s.roles.flatMap((_, i) => (s.out[i] ? [] : [i]));
 export function turn(s: State): number[] {
   if (s.winner) return [];
   if (s.phase === 'talk') return s.queue.slice(0, 1);
-  return living(s).filter((i) => !s.picks.some((p) => p.seat === i));
+  return awaitingVotes(s.picks, living(s));
 }
 
 // Shared legality, read from a view so the engine and the view agree.
@@ -192,8 +208,7 @@ export function canReport(v: View, me: number, claim: Claim | null, r: Report): 
 
 // Moves
 
-const isSeat = (s: State, x: unknown): x is number =>
-  Number.isInteger(x) && (x as number) >= 0 && (x as number) < s.roles.length;
+const isSeat = (s: State, x: unknown): x is number => seatIn(x, s.roles.length);
 const isObj = (x: unknown): x is Record<string, any> =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
 
@@ -204,31 +219,22 @@ function judge(s: State) {
   else if (bad >= alive.length - bad) s.winner = 'mafia';
 }
 
-/** The most picked target. A tie goes to the one picked most recently. */
-function chosen(targets: number[]): number | null {
-  let best: number | null = null;
-  let top = 0;
-  for (const t of targets) {
-    const c = targets.filter((o) => o === t).length;
-    if (c >= top) {
-      top = c;
-      best = t;
-    }
-  }
-  return best;
-}
-
 export function act(s: State, seat: number, target: unknown) {
   if (s.phase !== 'night') refuse('It is daytime');
   if (!isSeat(s, target)) refuse('Pick a player');
   if (!canPick(view(s, seat), seat, target)) refuse("You can't pick that player tonight");
-  s.picks.push({ seat, target });
+  castVote(s.picks, seat, target);
   if (turn(s).length) return;
 
-  const pick = (i: number) => s.picks.find((p) => p.seat === i)!.target!;
+  const picked = votesBySeat(s.picks, s.roles.length);
+  const pick = (i: number) => picked[i]!;
   const alive = living(s);
   const hit = strikes(s)
-    ? chosen(s.picks.filter((p) => s.roles[p.seat] === 'mafia').map((p) => p.target!))
+    ? // A tie goes to the one picked most recently.
+      mostVotes(
+        s.picks.filter((p) => s.roles[p.seat] === 'mafia').map((p) => p.vote),
+        'latest',
+      )
     : null;
   const doctor = alive.find((i) => s.roles[i] === 'doctor');
   const saved = hit !== null && doctor !== undefined && pick(doctor) === hit;
@@ -251,26 +257,19 @@ export function act(s: State, seat: number, target: unknown) {
     s.phase = 'vote';
     return;
   }
-  const n = s.roles.length;
-  s.queue = s.roles.map((_, k) => (s.first + s.day - 1 + k) % n).filter((i) => !s.out[i]);
+  s.queue = seatOrder(s.roles.length, s.first + s.day - 1).filter((i) => !s.out[i]);
   s.phase = 'talk';
 }
 
-export function speak(s: State, seat: number, said: unknown) {
+export function speak(s: State, seat: number, given: unknown) {
   if (s.phase !== 'talk') refuse('It is not time to talk');
-  if (!isObj(said)) refuse('Say something or stay quiet');
+  const said = readStatement(given);
   const v = view(s, seat);
-  const claim: Claim | null = said.claim ?? null;
-  if (claim !== null && !CLAIMS.includes(claim)) refuse('There is no such role to claim');
+  const claim = readClaim(said.claim, CLAIMS);
   const now = claim ?? s.claims[seat];
 
-  let stance: Stance | null = null;
-  if (said.stance != null) {
-    const { kind, target } = isObj(said.stance) ? said.stance : {};
-    if (!STANCES.includes(kind) || !isSeat(s, target)) refuse('Choose whom you suspect or trust');
-    if (!canVote(v, seat, target)) refuse('Choose another player still in the game');
-    stance = { kind, target };
-  }
+  const stance = readStance(said.stance, s.roles.length);
+  if (stance && !canVote(v, seat, stance.target)) refuse('Choose another player still in the game');
 
   const reports: Report[] = said.reports ?? [];
   if (!Array.isArray(reports) || reports.length > s.roles.length) refuse('Too much to report');
@@ -306,20 +305,7 @@ export function speak(s: State, seat: number, said: unknown) {
 }
 
 /** The player a vote removes, or null. */
-export function verdict(votes: (number | null)[]): number | null {
-  const count = new Map<number | null, number>();
-  for (const t of votes) count.set(t, (count.get(t) ?? 0) + 1);
-  let best: number | null = null;
-  let top = count.get(null) ?? 0;
-  for (const [t, c] of count) {
-    if (t === null) continue;
-    if (c > top) {
-      top = c;
-      best = t;
-    } else if (c === top) best = null;
-  }
-  return best;
-}
+export const verdict = (votes: (number | null)[]) => mostVotes(votes);
 
 export function vote(s: State, seat: number, target: unknown) {
   if (s.phase !== 'vote') refuse('It is not time to vote');
@@ -327,10 +313,10 @@ export function vote(s: State, seat: number, target: unknown) {
     if (!isSeat(s, target)) refuse('Vote for a player or skip');
     if (!canVote(view(s, seat), seat, target)) refuse('Vote for another player still in the game');
   }
-  s.picks.push({ seat, target: target as number | null });
+  castVote(s.picks, seat, target as number | null);
   if (turn(s).length) return;
-  const out = verdict(s.picks.map((p) => p.target));
-  const votes = s.roles.map((_, i) => s.picks.find((p) => p.seat === i)?.target ?? null);
+  const out = verdict(s.picks.map((p) => p.vote));
+  const votes = votesBySeat(s.picks, s.roles.length);
   s.past.push({ stances: s.stances, votes, out });
   if (out !== null) s.out[out] = { day: s.day, how: 'vote' };
   s.picks = [];
@@ -347,21 +333,17 @@ export function vote(s: State, seat: number, target: unknown) {
 
 export function view(s: State, me: number | null): View {
   const mine = me === null ? null : s.roles[me];
-  const knows = (i: number) =>
-    !!s.winner ||
-    i === me ||
-    (mine === 'mafia' && s.roles[i] === 'mafia') ||
-    (s.reveal && !!s.out[i]);
+  const seen = cast.see(s.roles, me, (i) => !!s.winner || (s.reveal && !!s.out[i]));
   const n = s.roles.length;
   const spoke = (i: number) => s.phase === 'talk' && !s.out[i] && !s.queue.includes(i);
   return {
-    seats: s.roles.map((role, i) => ({
-      role: knows(i) ? role : null,
+    seats: s.roles.map((_, i) => ({
+      role: seen[i],
       out: s.out[i],
       claim: s.claims[i],
       shifted: s.shifted[i],
       stance: s.stances[i],
-      done: s.phase === 'talk' ? spoke(i) : s.picks.some((p) => p.seat === i),
+      done: s.phase === 'talk' ? spoke(i) : hasVoted(s.picks, i),
     })),
     day: s.day,
     phase: s.phase,
@@ -374,9 +356,10 @@ export function view(s: State, me: number | null): View {
     victim: s.victim,
     past: s.past,
     deeds: me === null ? [] : s.deeds[me],
-    picks: s.picks.filter(
-      (p) =>
-        p.seat === me || (s.phase === 'night' && mine === 'mafia' && s.roles[p.seat] === 'mafia'),
+    picks: privateVotes(
+      s.picks,
+      me,
+      (i) => s.phase === 'night' && mine === 'mafia' && s.roles[i] === 'mafia',
     ),
     winner: s.winner,
   };

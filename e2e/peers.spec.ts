@@ -282,3 +282,39 @@ test('keeps a casual game with bots on the server @phone', async ({ page, browse
   const t = await get(ada.page, `/tables/${idOf(link)}`);
   expect(t).toMatchObject({ casual: true, direct: false, ranked: false });
 });
+
+test('keeps a server-hosted game on the server without asking @phone', async ({
+  page,
+  browser,
+}) => {
+  const slug = await s.custom(
+    RELAY.replace('seats: [2, 3],', 'seats: [2, 3], serverHosted: true,'),
+  );
+  const ada = await player(browser, page, 'Ada');
+  const bo = await player(browser, page, 'Bo');
+  const fromAda = sent(ada.page);
+  await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
+  await expect(button(ada.page, 'Open a table')).toBeVisible();
+  await expect(ada.page.getByText(/holds everything hidden|IP address/)).toHaveCount(0);
+  await button(ada.page, 'Open a table').click();
+  const link = await ada.page.getByLabel('Invite link').inputValue();
+  await expect(ada.page.getByText(/no player's device holds anything hidden/)).toBeVisible();
+  await expect(button(ada.page, 'Connection settings')).toHaveCount(0);
+  expect(await fits(ada.page)).toBe(true);
+
+  await choose(ada.page, 'Computer players', 'easy');
+  await choose(ada.page, 'Players in total', '3');
+  await bo.page.goto(link);
+  await expect(bo.page.getByText(/no player's device holds anything hidden/)).toBeVisible();
+  await button(bo.page, 'Join table').click();
+  await button(ada.page, 'Start with 1 computer player').click();
+  await game(ada.page).getByRole('button', { name: 'Go' }).click();
+  await expect(game(bo.page).getByText('Moves: 121')).toBeVisible({ timeout: 15_000 });
+  await wire(ada.page, 'server');
+  expect(fromAda.moves()).toBe(1);
+  expect(fromAda.commits()).toBe(0);
+  expect(await get(ada.page, `/tables/${idOf(link)}`)).toMatchObject({
+    casual: true,
+    direct: false,
+  });
+});

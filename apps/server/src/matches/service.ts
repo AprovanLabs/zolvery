@@ -8,6 +8,7 @@ import type {
   Today,
 } from 'zolvery/platform';
 import {
+  allowsDirect,
   BOT_MOVES,
   type BoardEntry,
   botsOwe,
@@ -103,7 +104,7 @@ export interface NewMatch {
   solo?: boolean;
   /** A casual live match. Never ranked or daily. */
   casual?: boolean;
-  /** Whether a player's device may run a casual match. Defaults to true. */
+  /** Whether a player's device may run a casual match. Defaults to true where the game allows it. */
   direct?: boolean;
   /**
    * Replays this past day's daily match. The rules see that day's seed and
@@ -434,19 +435,20 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     );
     if (!row) return null;
     const expired = row.status === 'open' && row.expires <= now();
+    const manifest: Manifest = JSON.parse(row.manifest);
     return {
       id: row.id,
       game: row.game,
       version: row.version,
       frame: (app.config.frameOrigin ?? '') + row.frame,
-      manifest: JSON.parse(row.manifest),
+      manifest,
       mode: row.mode,
       day: row.day,
       status: expired ? 'closed' : row.status,
       ranked: !!row.ranked,
       solo: !!row.solo,
       casual: !!row.casual,
-      direct: !!row.casual && !!row.direct,
+      direct: !!row.casual && !!row.direct && allowsDirect(manifest),
       archived: !!row.casual && !!row.daily,
       botting: row.botting !== null && row.status === 'open' && !expired,
       daily: !!row.daily,
@@ -878,6 +880,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       } else if (casual) {
         ranked = false;
         want = false;
+        if (!allowsDirect(manifest)) direct = false;
       }
       const people = seats.flatMap((s) => (s.player ? [s.player] : []));
       if (!people.length || new Set(people).size !== people.length)

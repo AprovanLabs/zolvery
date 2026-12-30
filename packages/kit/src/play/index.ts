@@ -7,6 +7,7 @@ export * from './jumps';
 export * from './lines';
 export * from './mahjong';
 export * from './puzzle';
+export * from './roles';
 export * from './search';
 export * from './sets';
 export * from './shapes';

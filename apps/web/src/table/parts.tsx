@@ -12,7 +12,7 @@ import {
   type TableSummary,
   tablePath,
 } from 'zolvery/platform';
-import { hasTables, type Manifest, ranks, tableMinimum } from 'zolvery/runtime';
+import { allowsDirect, hasTables, type Manifest, ranks, tableMinimum } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
@@ -192,7 +192,7 @@ export function DirectNote({
   /** Whether the reader is about to open the table. */
   hosting?: boolean;
 }) {
-  if (!connects && !manifest.hasView) return null;
+  if (!allowsDirect(manifest) || (!connects && !manifest.hasView)) return null;
   const parts = [
     connects &&
       "This game connects players' devices directly, so other players at the table can see your IP address.",

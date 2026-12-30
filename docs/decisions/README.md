@@ -49,4 +49,6 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0043](0043-fill-in-puzzles.md)                   | Shared rules and controls for fill-in puzzles                         | accepted |
 | [0044](0044-tiles-and-sets.md)                    | Tiles and hands of sets and a pair                                    | accepted |
 | [0045](0045-step-puzzles.md)                      | Shared rules for step-by-step puzzles                                 | accepted |
+| [0046](0046-server-hosted-games.md)               | Games whose table matches stay on the server                          | accepted |
 | [0047](0047-puzzle-toolbar.md)                    | One light toolbar for puzzles                                         | accepted |
+| [0049](0049-hidden-role-games.md)                 | Shared pieces for hidden-role games                                   | accepted |

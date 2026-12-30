@@ -15,11 +15,11 @@ test('plays a day of Mafia with bots @phone', async ({ page }) => {
   await reconfigure(page, 'First night', 'quiet');
   await expect(game.getByRole('heading', { name: 'Night 1' })).toBeVisible();
   await expect(game.getByRole('listitem')).toHaveCount(5);
-  await expect(game.locator('.m-seat[data-role]')).toHaveCount(1);
+  await expect(game.locator('.z-roster-seat[data-role]')).toHaveCount(1);
 
   // Covering the role card hides it everywhere.
   await game.getByRole('button', { name: /Hide your role/ }).click();
-  await expect(game.locator('.m-seat[data-role]')).toHaveCount(0);
+  await expect(game.locator('.z-roster-seat[data-role]')).toHaveCount(0);
   await expect(hint).toHaveText('Show your role to act tonight.');
   await game.getByRole('button', { name: 'Show my role' }).click();
 
@@ -124,7 +124,7 @@ test('plays Mafia at an online table', async ({ page }) => {
     await expect(game.getByRole('status')).toHaveText('Waiting for 4 players…');
     for (let i = 1; i < 5; i++) await send(i, ['vote', i === mafia ? null : mafia]);
     await expect(page.getByText('The town wins')).toBeVisible();
-    await expect(game.locator('.m-seat[data-role]')).toHaveCount(5);
+    await expect(game.locator('.z-roster-seat[data-role]')).toHaveCount(5);
     await expect(
       game.getByRole('heading', { name: mafia === 0 ? 'You lose' : 'You win' }),
     ).toBeVisible();
@@ -142,10 +142,9 @@ test('finishes Mafia online with bots', async ({ page }) => {
   await page.goto('/play/mafia?mode=online');
   await page.getByRole('button', { name: 'Open a table' }).click();
   const id = (await page.getByLabel('Invite link').inputValue()).split('/').pop();
-  // On the server bots play without pauses, and long runs carry on in the background.
-  await page.getByRole('button', { name: 'Connection settings' }).click();
-  await page.getByRole('switch', { name: 'Play between devices' }).click();
-  await expect(page.getByRole('switch', { name: 'Play between devices' })).not.toBeChecked();
+  // Hidden roles stay on the server, where bots play without pauses.
+  await expect(page.getByText(/no player's device holds anything hidden/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Connection settings' })).toHaveCount(0);
   await choose(page, 'Computer players', 'medium');
   await choose(page, 'Players in total', '10');
   await page.getByRole('button', { name: 'Start with 9 computer players' }).click();
@@ -180,6 +179,6 @@ test('finishes Mafia online with bots', async ({ page }) => {
     match = await look();
   }
   await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible({ timeout: 15_000 });
-  await expect(game.locator('.m-seat[data-role]')).toHaveCount(10);
+  await expect(game.locator('.z-roster-seat[data-role]')).toHaveCount(10);
   expect(errors).toEqual([]);
 });

@@ -46,7 +46,11 @@ let a: Awaited<ReturnType<typeof arena>>;
 const timing = { ...PEER_TIMING };
 beforeEach(async () => {
   Object.assign(PEER_TIMING, { graceMs: 50, relayMs: 300 });
-  a = await arena({ race, lap }, ['ann', 'bob', 'cy', 'dee'], [tables, moderation]);
+  a = await arena(
+    { race, lap, kept: { ...race, serverHosted: true } as any },
+    ['ann', 'bob', 'cy', 'dee'],
+    [tables, moderation],
+  );
 });
 afterEach(async () => {
   Object.assign(PEER_TIMING, timing);
@@ -252,6 +256,34 @@ it('keeps a casual table with bots on the server when asked', async () => {
   expect(a.app.services.get(MATCHES).history(a.ids.ann).played).toBe(0);
   await act('bob', t, 'leave');
   expect((await act('ann', t, 'setup', { direct: true })).body.direct).toBe(true);
+});
+
+it('always keeps a server-hosted game on the server', async () => {
+  expect((await a.as('ann')('/tables', { game: 'kept', direct: true })).status).toBe(409);
+  const t = await open('ann', { game: 'kept' });
+  expect(t).toMatchObject({ casual: true, direct: false });
+  expect((await act('ann', t, 'setup', { direct: true })).status).toBe(409);
+  await act('ann', t, 'setup', { casual: false });
+  const bots = { strength: 'easy' };
+  expect((await act('ann', t, 'setup', { casual: true, bots })).body.direct).toBe(false);
+  // A table opened before the game asked for this.
+  a.app.store.run('UPDATE tables SET direct = 1 WHERE id = ?', t.id);
+  expect((await see('ann', t)).direct).toBe(false);
+
+  const ann = device('ann', t);
+  await ann.until(() => true);
+  await act('bob', t, 'join');
+  await act('ann', t, 'start');
+  const on = await ann.until((x) => x.status === 'playing');
+  expect(on).toMatchObject({ casual: true, direct: false });
+  expect(on.peers).toBeUndefined();
+  expect(on.match!.observation.seats.map((s) => s.name)).toEqual(['Ann', 'Bob', 'Bot']);
+  const id = on.match!.id;
+  a.app.store.run('UPDATE matches SET direct = 1 WHERE id = ?', id);
+  expect(a.app.services.get(MATCHES).get(id)!.direct).toBe(false);
+  const claim = await ann.call('claim', {}, { ...on, peers: { term: 1 } } as Table);
+  expect(claim.status).toBe(409);
+  expect(JSON.stringify(await see('ann', t))).not.toContain('hidden');
 });
 
 it('takes a long run of bot moves from the host and gives the match back', async () => {

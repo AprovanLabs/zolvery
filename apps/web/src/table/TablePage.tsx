@@ -11,7 +11,14 @@ import {
   type TableAction,
   tablePath,
 } from 'zolvery/platform';
-import { hasTables, type Manifest, ranks, type Strength, tableMinimum } from 'zolvery/runtime';
+import {
+  allowsDirect,
+  hasTables,
+  type Manifest,
+  ranks,
+  type Strength,
+  tableMinimum,
+} from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { ApiFailure, api, explain, useLoad, useSession } from '../app/api';
 import type { GameSlot } from '../app/features';
@@ -133,7 +140,10 @@ function Wiring({ table, game, me, act, direct, setDirect, status }: Props & { s
   const [open, setOpen] = useState(false);
   const m = game.manifest;
   const seated = table.players.some((p) => p.id === me);
-  const edits = table.status !== 'playing' && can(actor, 'table.host', { ownerId: table.host });
+  const edits =
+    allowsDirect(m) &&
+    table.status !== 'playing' &&
+    can(actor, 'table.host', { ownerId: table.host });
   if (!table.casual) return null;
   if (!table.direct && !edits)
     return table.status === 'waiting' ? <p className="hint">{runsNote(m, false, false)}</p> : null;

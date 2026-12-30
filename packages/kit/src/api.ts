@@ -240,6 +240,12 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    * at least two seats and no daily match. Bots may still fill seats at casual tables.
    */
   onlineOnly?: boolean;
+  /**
+   * Runs every match at online tables on the server, so no player's device
+   * holds hidden state such as secret roles. Needs a `view` and two or more
+   * seats. Bots still fill seats at casual tables, and practice alone stays.
+   */
+  serverHosted?: boolean;
   settings?: Record<string, Setting>;
   daily?: Daily<C>;
 

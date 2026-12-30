@@ -22,6 +22,7 @@ import {
   type TableSummary,
 } from 'zolvery/platform';
 import {
+  allowsDirect,
   ExecError,
   fits,
   hasTables,
@@ -191,10 +192,14 @@ export function createTables(app: App, now = () => Date.now()) {
       throw new HttpError(400, 'casual is true or false');
     return want !== false || !ranks(game.manifest, 'online');
   };
-  const directFor = (want: unknown, fallback = true) => {
-    if (want === undefined) return fallback;
-    if (typeof want !== 'boolean') throw new HttpError(400, 'direct is true or false');
-    return want;
+  const directFor = (game: GameDetail, want: unknown, fallback = true) => {
+    if (want !== undefined && typeof want !== 'boolean')
+      throw new HttpError(400, 'direct is true or false');
+    if (!allowsDirect(game.manifest)) {
+      if (want) throw new HttpError(409, 'This game always runs on Zolvery');
+      return false;
+    }
+    return want ?? fallback;
   };
   /** Bots that still fit, in case the game was republished. */
   const botsOf = (t: Row, game: GameDetail): TableBots | null =>
@@ -353,7 +358,10 @@ export function createTables(app: App, now = () => Date.now()) {
       reset: outlived(t.record),
       claim: claimFor(t.record, viewer),
       casual: t.casual,
-      direct: t.status === 'playing' && t.record ? t.record.direct : t.casual && t.direct,
+      direct:
+        t.status === 'playing' && t.record
+          ? t.record.direct
+          : t.casual && t.direct && allowsDirect(game.manifest),
       bots: botsOf(t, game),
     };
     if (takesGuests(t)) table.guests = true;
@@ -594,7 +602,7 @@ export function createTables(app: App, now = () => Date.now()) {
         idle();
         requireCan(actor, 'table.host', { ownerId: t.host });
         const casual = o.casual === undefined ? t.casual : casualFor(game, o.casual);
-        let direct = directFor(o.direct, t.direct);
+        let direct = directFor(game, o.direct, t.direct);
         // Others sat down expecting the server to keep the game's secrets.
         if (
           casual &&
@@ -828,7 +836,7 @@ export function createTables(app: App, now = () => Date.now()) {
       const me = actor.id!;
       const chosen = checked(game, settings);
       const casual = casualFor(game, want);
-      const direct = directFor(peer);
+      const direct = directFor(game, peer);
       // Opening twice returns the same empty table.
       const same = active(me).find(
         (t) => t.game === game.slug && t.status === 'waiting' && t.players.length === 1,
