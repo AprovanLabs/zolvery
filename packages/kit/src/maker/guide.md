@@ -73,6 +73,8 @@ Board games and puzzles:
 - Put targets, sums, and clues beside rows and columns in `clues`, with `tone: 'good'` when met and `'bad'` when broken. Keep each short: the target as `content` and, if useful, the running total as `note`. Never put them in extra cells.
 - Cells take `tone`, `seat` (a tint), `last`, `dim`, `struck` (crosses out the content, which stays visible), `empty` (a dashed outline for a missing piece), `mark`, and `disabled`. Plain numbers and letters in a cell are already styled. Pass `onCell` only when `myTurn`.
 - To move a piece, use `const sel = useMove(myTurn ? moves : [], (m) => move('go', m))`, then `onCell={sel.pick}` and `{ ...sel.cell(i), content }`.
+- For hexagons, create `const h = hexGrid(4)` (or `hexGrid(4, 'star')`, `hexGrid(11, 11)`) and draw it with `<Grid hex={h} cell={...}>`. It has the same helpers as `grid`. `look="pegs"` draws holes joined by lines, `turn` rotates the board in sixths, and `trail` draws routes. `onAim` on any `Grid` tells which cell is pointed at.
+- For games where pieces step or jump over others in chains, create `const j = jumps(g)` once and use `j.moves(board, i)`, `j.path(board, from, to)` to check a move, and `j.reach(board, i)` in bots.
 - For typed puzzles use `cursor`, `onCursor`, and `onKey` on `Grid` with a `<Keypad>`. Put puzzle buttons in `<Controls>`, and a hint, if asked for, in a `<HintButton>` there with `hints`.
 
 Card games:
