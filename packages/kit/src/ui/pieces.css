@@ -1078,6 +1078,165 @@ button.z-score > b {
   }
 }
 
+/* Boards played on the lines between cells. */
+.z-edges {
+  --z-c: calc(100cqw / var(--z-span));
+  --z-stroke: clamp(4px, calc(var(--z-c) * 0.075), 7px);
+  --z-aim: var(--z-accent);
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 5px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: color-mix(in srgb, var(--z-accent) 16%, white);
+  box-shadow: var(--z-shadow-lg);
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.z-edges[data-live] {
+  touch-action: none;
+}
+.z-edges[data-aim] {
+  cursor: pointer;
+}
+.z-edge-cell {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: var(--z-ink);
+  font: 800 calc(var(--z-c) * 0.44) / 1 var(--z-display);
+  transition: background 200ms;
+  pointer-events: none;
+}
+.z-edge-cell[data-own] {
+  background: color-mix(in srgb, var(--z-c-own) 42%, white);
+}
+.z-edge-cell[data-own][data-last] {
+  background: color-mix(in srgb, var(--z-c-own) 75%, white);
+}
+.z-edge-cell[data-color] {
+  background: var(--z-c-own);
+}
+.z-edge-cell[data-last]:not([data-own], [data-color]) {
+  background: var(--z-last);
+}
+.z-edge-cell[data-tone="accent"] {
+  background: var(--z-accent);
+}
+.z-edge-cell[data-tone="soft"] {
+  background: var(--z-soft);
+}
+.z-edge-cell[data-tone="hold"] {
+  background: var(--z-hold);
+}
+.z-edge-cell[data-tone="good"] {
+  background: var(--z-good);
+}
+.z-edge-cell[data-tone="bad"] {
+  background: var(--z-bad);
+}
+.z-edge-cell[data-tone="used"] {
+  background: var(--z-used);
+}
+.z-edge-cell[data-tone="dark"] {
+  background: #c9cfdc;
+}
+.z-edge-cell[data-tone="ink"] {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.z-edge-cell > .z-token {
+  --z-t: calc(var(--z-c) * 0.56);
+}
+.z-edge-cell > .z-token[data-shape="glyph"] {
+  --z-t: calc(var(--z-c) * 0.8);
+}
+.z-edge-cell > .z-token[data-shape="glyph"] > .z-emblem {
+  fill: var(--z-fill);
+  stroke-width: 1.8;
+}
+.z-edge {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--z-pill);
+  background: none;
+  cursor: inherit;
+}
+.z-edge > i {
+  position: absolute;
+  border-radius: var(--z-pill);
+  pointer-events: none;
+}
+.z-edge[data-way="across"] > i {
+  left: -12.5%;
+  width: 125%;
+  height: var(--z-w, var(--z-stroke));
+  transform-origin: left center;
+}
+.z-edge[data-way="down"] > i {
+  top: -12.5%;
+  height: 125%;
+  width: var(--z-w, var(--z-stroke));
+  transform-origin: center top;
+}
+.z-edges[data-guides] .z-edge:not([data-on], [data-crossed], [aria-disabled]) > i {
+  --z-w: 2px;
+  background: color-mix(in srgb, var(--z-deep) 22%, transparent);
+}
+.z-edge[data-on] {
+  z-index: 1;
+}
+.z-edge[data-on] > i {
+  background: var(--z-ink);
+}
+.z-edge[data-on][data-own] > i {
+  --z-w: calc(var(--z-stroke) * 1.25);
+  background: var(--z-ink-of);
+  box-shadow: inset 0 0 0 2px var(--z-ink);
+}
+.z-edge[data-last] {
+  z-index: 2;
+}
+.z-edge[data-on][data-last] > i {
+  --z-w: calc(var(--z-stroke) * 1.4);
+  background: color-mix(in oklab, var(--z-ink-of, var(--z-accent)) 80%, black);
+  box-shadow: 0 0 0 2px var(--z-paper);
+}
+.z-edge[data-crossed]::after {
+  content: "×";
+  color: var(--z-muted);
+  font: 700 calc(var(--z-c) * 0.3) / 1 var(--z-body);
+}
+.z-edges .z-edge:is([data-aim], :focus-visible):not([data-on], [aria-disabled]) > i {
+  --z-w: calc(var(--z-stroke) * 1.25);
+  background: var(--z-aim);
+  box-shadow: inset 0 0 0 1.5px var(--z-ink);
+  opacity: 0.75;
+}
+.z-edge:focus-visible {
+  z-index: 4;
+  outline: 3px solid #3059d4;
+  outline-offset: -4px;
+}
+.z-edge-dots {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.15;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
 /* Hex boards. The ground is painted beneath clear cells. */
 .z-cells.z-cells[data-hex] {
   --z-ground: color-mix(in srgb, var(--z-accent) 30%, white);

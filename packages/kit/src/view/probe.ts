@@ -112,7 +112,7 @@ function measure(): Finding[] {
   });
   if (!painted.length || document.body.scrollHeight < 24) out.push(['board', 'Nothing is drawn']);
   else
-    for (const el of all('.z-cells, .z-grid, .z-hand, .z-trick, canvas')) {
+    for (const el of all('.z-cells, .z-edges, .z-grid, .z-hand, .z-trick, canvas')) {
       if (!shown(el) || (!el.childElementCount && el.tagName !== 'CANVAS')) continue;
       const r = box(el);
       const cols = Number(style(el).getPropertyValue('--z-cols')) || 1;
@@ -148,7 +148,7 @@ function measure(): Finding[] {
     if ((el as HTMLButtonElement).disabled || el.closest('p')) return false;
     const r = box(el);
     // Dense boards and keyboards are expected to be snug.
-    const least = el.closest('.z-cells, .z-keys') ? 16 : 24;
+    const least = el.closest('.z-cells, .z-edges, .z-keys') ? 16 : 24;
     return Math.min(r.width, r.height) < least;
   });
   if (tiny.length) {
