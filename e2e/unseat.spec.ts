@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { reconfigure, seatTwo } from './people';
 
 async function open(page: Page) {
@@ -21,14 +21,17 @@ async function open(page: Page) {
   };
 }
 
+// Cards overlap, so press the corner that shows.
+const tap = (card: Locator) => card.click({ position: { x: 10, y: 30 } });
+
 test('plays Unseat against the bot @phone', async ({ page }) => {
   const { game, hand, cards, errors, status } = await open(page);
-  await expect(status).toHaveText(/Beat a top card|cover one/);
-  await expect(game.getByRole('region', { name: /^Red pile/ })).toBeVisible();
-  await expect(game.getByRole('region', { name: /^Black pile/ })).toBeVisible();
+  await expect(status).toHaveText(/Marked cards|cover one/);
+  await expect(game.getByRole('img', { name: /^Red pile worth/ })).toBeVisible();
+  await expect(game.getByRole('img', { name: /^Black pile worth/ })).toBeVisible();
   const label = (await cards.first().getAttribute('aria-label'))!;
   const took = label.match(/takes (\d+ points)/);
-  await cards.first().click();
+  await tap(cards.first());
   await expect(hand.locator('.z-card')).toHaveCount(7);
   await expect(game.locator('.z-seat-score').first()).toHaveText(
     took ? took[1].split(' ')[0] : '0',
@@ -43,7 +46,7 @@ test('finishes a match of Unseat', async ({ page }) => {
   const { game, hand, cards, errors } = await open(page);
   for (let n = 8; n > 0; n--) {
     await expect(cards).toHaveCount(n, { timeout: 10_000 });
-    await cards.first().click();
+    await tap(cards.first());
     await expect(hand.locator('.z-card')).toHaveCount(n - 1);
   }
   await expect(game.getByText('Hand 1 scored')).toBeVisible({ timeout: 10_000 });
@@ -52,7 +55,7 @@ test('finishes a match of Unseat', async ({ page }) => {
   // The bot starts the second hand.
   for (let n = 8; n > 0; n--) {
     await expect(cards).toHaveCount(n, { timeout: 10_000 });
-    await cards.last().click();
+    await tap(cards.last());
     await expect(hand.locator('.z-card')).toHaveCount(n - 1);
   }
   await expect(game.getByText('Final scores')).toBeVisible();
@@ -65,9 +68,10 @@ test('plays Unseat by keyboard and offers longer matches', async ({ page }) => {
   await cards.first().focus();
   await page.keyboard.press('ArrowRight');
   await expect(cards.nth(1)).toBeFocused();
+  await expect(game.getByRole('status')).toHaveText(/on top/);
   await page.keyboard.press('Enter');
   await expect(hand.locator('.z-card')).toHaveCount(7);
-  await expect(cards.nth(1)).toBeFocused({ timeout: 10_000 });
+  await expect(cards.first()).toBeFocused({ timeout: 10_000 });
 
   const name = (await cards.first().getAttribute('aria-label'))!;
   const ranks = '_ _ Two Three Four Five Six Seven Eight Nine'.split(' ');
@@ -85,14 +89,14 @@ test('plays Unseat at an online table', async ({ page, browser, baseURL }) => {
   const mine = host.getByRole('group', { name: 'Your hand' }).locator('.z-card');
   const theirs = away.getByRole('group', { name: 'Your hand' }).locator('.z-card');
   await expect(theirs).toHaveCount(8);
-  await expect(away.getByRole('button')).toHaveCount(0);
+  await expect(away.locator('.z-hand button')).toHaveCount(0);
   const names = (l: typeof mine) =>
     l.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')!.split(',')[0]));
   expect(new Set([...(await names(mine)), ...(await names(theirs))]).size).toBe(16);
 
-  await mine.first().click();
+  await tap(mine.first());
   await expect(away.getByRole('status')).toContainText(ada);
-  await away.getByRole('button').first().click();
-  await expect(host.getByRole('button')).toHaveCount(7);
+  await tap(away.locator('.z-hand button').first());
+  await expect(host.locator('.z-hand button')).toHaveCount(7);
   await close();
 });

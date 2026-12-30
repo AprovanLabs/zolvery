@@ -30,6 +30,19 @@ export const worth = (pile: readonly PlayingCard[]) =>
 export const beats = (c: PlayingCard, pile: readonly PlayingCard[]) =>
   rankValue(c) > rankValue(topOf(pile));
 
+/** Points `card` would take from `pile`. */
+export const takes = (card: PlayingCard, pile: readonly PlayingCard[]) =>
+  beats(card, pile) ? worth(pile) : 0;
+const onto = (pile: readonly PlayingCard[], card: PlayingCard) =>
+  beats(card, pile) ? [card] : [...pile, card];
+
+/** The piles after the given plays. */
+export function replay(opening: readonly PlayingCard[][], played: readonly Played[]) {
+  const piles = opening.map((p) => p.slice());
+  for (const { card } of played) piles[pileOf(card)] = onto(piles[pileOf(card)], card);
+  return piles;
+}
+
 export const sorted = (cards: readonly PlayingCard[]) =>
   sortHand(cards, { suits: ['H', 'S'], suit: (c) => (isRed(c) ? 'H' : 'S'), low: true });
 
@@ -132,9 +145,8 @@ export function playCard(s: State, seat: Seat, card: unknown) {
   if (!isCard(card) || !s.hands[seat].includes(card)) refuse("That card isn't in your hand");
   s.hands[seat] = without(s.hands[seat], card);
   const p = pileOf(card);
-  const pile = s.piles[p];
-  const took = beats(card, pile) ? worth(pile) : 0;
-  s.piles[p] = took ? [card] : [...pile, card];
+  const took = takes(card, s.piles[p]);
+  s.piles[p] = onto(s.piles[p], card);
   s.taken[seat] += took;
   s.played = [...s.played, { seat, card, took }];
   s.turn = 1 - seat;

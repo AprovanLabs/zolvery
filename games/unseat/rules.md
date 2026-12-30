@@ -17,6 +17,8 @@ Players take turns playing one card onto the pile of its color.
 
 A pile is worth the sum of the cards in it. Say the red pile is a 5 on top of an 8, worth 13. Play a red 7 and you score 13, leaving the 7 alone. Play a red 3 instead and the pile grows to 16 with a 3 on top, which is easy for your opponent to beat.
 
+Cards in your hand that would take a pile carry a yellow mark. Point at a card, or slide a finger along your hand, to see what it would do.
+
 ## Scoring
 
 The hand ends when all sixteen cards are played. Whatever is left in the piles scores for nobody.

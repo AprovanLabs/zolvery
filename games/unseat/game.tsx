@@ -1,25 +1,28 @@
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import {
   Board,
   Button,
-  Card,
-  cardName,
+  CardTable,
   defineGame,
+  Hand,
+  Pile,
   type PlayingCard,
   rankValue,
   Seats,
+  SeatTag,
   Status,
-  seatColor,
+  SuitMark,
+  TableBar,
+  useKeepFocus,
   useKeys,
-  useLinger,
   useSend,
   useTable,
+  useTrick,
   type ViewProps,
 } from 'zolvery';
 import { choose } from './bot';
 import {
   acting,
-  beats,
   COLORS,
   LENGTHS,
   next,
@@ -27,9 +30,11 @@ import {
   type Played,
   pileOf,
   playCard,
+  replay,
   type View as Seen,
   see,
   start,
+  takes,
   topOf,
   worth,
 } from './rules';
@@ -77,123 +82,75 @@ export const game = defineGame({
 });
 
 const pts = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
-const tint = (seat: number) => ({ '--seat': seatColor(seat) }) as CSSProperties;
+const NONE: Played[] = [];
 
-const SHAPES = [
-  [
-    'M12 21C5 15.5 2 12.3 2 8.3 2 5.3 4.3 3 7.2 3c2 0 3.8 1.1 4.8 2.8C13 4.1 14.8 3 16.8 3 19.7 3 22 5.3 22 8.3c0 4-3 7.2-10 12.7z',
-    'M12 2l8 10-8 10-8-10z',
-  ],
-  [
-    'M12 2c5 5 10 8 10 12.3 0 2.7-2 4.7-4.6 4.7-1.6 0-3-.7-4-1.9.2 2 .9 3.6 2.1 4.9h-7c1.2-1.3 1.9-2.9 2.1-4.9-1 1.2-2.4 1.9-4 1.9C4 19 2 17 2 14.3 2 10 7 7 12 2z',
-    'M12 2a5 5 0 0 1 4.3 7.6A5 5 0 1 1 13.3 16c.2 2.6.9 4.5 2.2 6h-7c1.3-1.5 2-3.4 2.2-6A5 5 0 1 1 7.7 9.6 5 5 0 0 1 12 2z',
-  ],
-];
-
-function Mark({ pile }: { pile: number }) {
-  return (
-    <span className="u-mark" data-red={pile === 0 || undefined} aria-hidden="true">
-      {SHAPES[pile].map((d) => (
-        <svg key={d} viewBox="0 0 24 24" aria-hidden="true">
-          <path d={d} fill="currentColor" />
-        </svg>
-      ))}
-    </span>
-  );
-}
-
-/** Keeps keyboard players in place from turn to turn. */
-function useKeepFocus(ready: string) {
-  const keyed = useRef(false);
-  const at = useRef(0);
-  useEffect(() => {
-    const key = (e: globalThis.KeyboardEvent) => {
-      keyed.current = true;
-      const list = [...document.querySelectorAll('.u-hand button')];
-      const i = list.indexOf(e.target as Element);
-      if (i >= 0) at.current = i;
-    };
-    const point = () => {
-      keyed.current = false;
-    };
-    document.addEventListener('keydown', key, true);
-    document.addEventListener('pointerdown', point, true);
-    return () => {
-      document.removeEventListener('keydown', key, true);
-      document.removeEventListener('pointerdown', point, true);
-    };
-  }, []);
-  useEffect(() => {
-    if (!ready || !keyed.current) return;
-    const now = document.activeElement;
-    if (now && now !== document.body) return;
-    const list = document.querySelectorAll<HTMLButtonElement>('.unseat button');
-    list[Math.min(at.current, list.length - 1)]?.focus();
-  }, [ready]);
-}
-
-function arrows(e: KeyboardEvent<HTMLElement>) {
-  const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (!by) return;
-  const list = [...e.currentTarget.querySelectorAll('button')];
-  const to = list[list.indexOf(e.target as HTMLButtonElement) + by];
-  if (!to) return;
-  e.preventDefault();
-  to.focus();
-}
-
-function Pile({ pile, cards, last }: { pile: number; cards: PlayingCard[]; last?: Played }) {
+function Side({
+  side,
+  cards,
+  last,
+  aim,
+}: {
+  side: number;
+  cards: PlayingCard[];
+  last?: Played;
+  aim: PlayingCard | null;
+}) {
   const table = useTable();
   const top = topOf(cards);
+  const high = rankValue(top);
   const under = cards.slice(0, -1);
   const total = worth(cards);
-  const hit = last && pileOf(last.card) === pile ? last : undefined;
+  const hit = last && pileOf(last.card) === side ? last : undefined;
+  const aimed = aim && pileOf(aim) === side ? aim : null;
+  const gain = aimed ? takes(aimed, cards) : 0;
   return (
-    <section
-      className="u-pile"
-      aria-label={`${COLORS[pile]} pile: ${cardName(top)} on top, worth ${pts(total)}`}
-      data-hit={hit ? true : undefined}
-      style={hit ? tint(hit.seat) : undefined}
-    >
-      <h2>
-        <Mark pile={pile} />
-        {COLORS[pile]}
-      </h2>
-      <div className="u-stack" data-depth={Math.min(under.length, 2)} aria-hidden="true">
-        <Card key={top} card={top} />
-        <span className="u-worth" key={`w${total}${top}`}>
-          <b>{total}</b>
-          <small>points</small>
-        </span>
+    <div className="u-side">
+      <h3>
+        <SuitMark suit={side ? 'S' : 'H'} />
+        <SuitMark suit={side ? 'C' : 'D'} />
+        <span>{COLORS[side]}</span>
+      </h3>
+      <div className="u-stack">
+        <Pile cards={cards} label={`${COLORS[side]} pile`} target={!!aimed} />
+        <div
+          className="u-worth"
+          role="img"
+          aria-label={`${COLORS[side]} pile worth ${pts(total)}`}
+          data-gain={gain > 0 || undefined}
+        >
+          <b key={`${total}${top}`}>{gain ? `+${gain}` : total}</b>
+          <small>{gain ? 'to take' : 'points'}</small>
+        </div>
       </div>
-      <p className="u-under" aria-hidden="true">
+      <p className="u-under">
         {under.length > 4
           ? `On top of ${under.length} cards`
           : under.length
             ? `On top of ${under.map(rankValue).join(' + ')}`
             : 'Only card'}
       </p>
-      <p className="u-news" aria-hidden="true">
-        {hit && (
-          <span key={hit.card} data-took={hit.took > 0 || undefined}>
+      <p className="u-news">
+        {hit ? (
+          <SeatTag seat={hit.seat}>
             {hit.took ? `${table.name(hit.seat)} +${hit.took}` : `${table.name(hit.seat)} covered`}
-          </span>
+          </SeatTag>
+        ) : (
+          <span>{high === 9 ? 'Nothing beats a 9' : `Beat ${high} to take it`}</span>
         )}
       </p>
-    </section>
+    </div>
   );
 }
 
 function Scores({ state }: { state: Seen }) {
-  const table = useTable();
   return (
     <table className="u-scores" aria-label="Scores">
       <thead>
         <tr>
           <td>Hand</td>
           {[0, 1].map((s) => (
-            <th key={s} scope="col" style={tint(s)}>
-              <span>{table.name(s)}</span>
+            <th key={s} scope="col">
+              <SeatTag seat={s} />
             </th>
           ))}
         </tr>
@@ -225,14 +182,26 @@ function Scores({ state }: { state: Seen }) {
 }
 
 export default function View({ state, me, result, move }: ViewProps<typeof game>) {
-  const { hand, cards, piles, played, over } = state;
+  const { hand, cards, played, over } = state;
   const table = useTable();
   const send = useSend();
-  const lingering = useLinger(over ? hand : null, 1400);
-  const canPlay = table.active && !over;
-  useKeepFocus(table.active && !lingering ? `${hand}.${played.length}` : '');
+  const [aim, setAim] = useState<PlayingCard | null>(null);
+  // The whole hand is paced as one run of plays, so cards that arrive
+  // together land one by one and the last card stays a moment.
+  const end = over ? { plays: played, winner: played[played.length - 1].seat } : null;
+  const pace = useTrick(over ? NONE : played, end, over ? hand : null, { hold: 1300, step: 600 });
+  const busy = pace.busy;
+  const seen = busy ? played.slice(0, pace.trick.plays.length) : played;
+  const piles = busy ? replay(state.opening, seen) : state.piles;
+  const last: Played | undefined = seen[seen.length - 1];
 
-  const play = (c: PlayingCard) => send(() => move('play', c));
+  const canPlay = table.active && !over && !busy;
+  useKeepFocus(table.active && !busy && `${hand}.${played.length}`);
+
+  const play = (c: PlayingCard) => {
+    setAim(null);
+    send(() => move('play', c));
+  };
   // Each hand holds one card of every rank, so number keys pick it.
   useKeys((k, e) => {
     if (!canPlay || e.repeat || !/^[2-9]$/.test(k)) return;
@@ -242,14 +211,17 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
     return true;
   });
 
-  const last: Played | undefined = played[played.length - 1];
-  const scores = [0, 1].map((s) => state.scores[s] + (over ? 0 : state.taken[s]));
+  const gainOf = (c: PlayingCard) => takes(c, piles[pileOf(c)]);
+  const scores = [0, 1].map((s) => {
+    const late = played.slice(seen.length).reduce((n, p) => n + (p.seat === s ? p.took : 0), 0);
+    return state.scores[s] + (over ? 0 : state.taken[s]) - late;
+  });
 
-  if ((result || over) && !lingering) {
+  if ((result || over) && !busy) {
     return (
-      <Board className="unseat" width={500}>
+      <Board className="unseat" width={480}>
         <Seats scores={scores} />
-        <section className="u-done" aria-label="Scores so far">
+        <CardTable label="Scores so far">
           <h2>{result ? 'Final scores' : `Hand ${hand + 1} scored`}</h2>
           {state.history.length > 0 && <Scores state={state} />}
           {!result && table.active && (
@@ -257,7 +229,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
               Deal hand {hand + 2}
             </Button>
           )}
-        </section>
+        </CardTable>
         <Status>
           {result
             ? result.forfeit !== undefined
@@ -276,59 +248,48 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
     : last.took
       ? `${table.name(last.seat)} took ${pts(last.took)}.`
       : `${table.name(last.seat)} covered the ${COLORS[pileOf(last.card)].toLowerCase()} pile with ${rankValue(last.card)}.`;
+  const aimed = canPlay && aim && cards.includes(aim) ? aim : null;
   let hint: string;
-  if (over) hint = `${news} That was the last card.`;
+  if (busy) hint = pace.waiting || (over ? `${news} That was the last card.` : news);
   else if (!canPlay) hint = last?.seat === me ? `${news} ${table.waiting}` : table.waiting;
-  else if (!cards.some((c) => beats(c, piles[pileOf(c)])))
+  else if (aimed) {
+    const gain = gainOf(aimed);
+    const v = rankValue(aimed);
+    hint = gain
+      ? `Takes ${pts(gain)} and leaves the ${v} on top.`
+      : `Covers. The pile grows to ${worth(piles[pileOf(aimed)]) + v} with ${v} on top.`;
+  } else if (!cards.some((c) => gainOf(c) > 0))
     hint = `${news} Nothing beats a top card, so cover one.`.trim();
-  else if (!last) hint = `${table.turnOf(me!)} Beat a top card to take its pile.`;
+  else if (!last) hint = `${table.turnOf(me!)} Marked cards take a pile.`;
   else hint = `${news} ${cards.length === 1 ? 'Your last card.' : table.turnOf(me!)}`;
 
   const left = Math.max(...state.left);
   return (
-    <Board className="unseat" width={500}>
-      <Seats scores={scores} />
-      <div className="u-meta">
+    <Board className="unseat" width={480}>
+      <Seats scores={scores} turn={pace.lit} />
+      <TableBar>
         <span>
           Hand {hand + 1} of {state.length}
         </span>
         <span>{left === 1 ? '1 card left' : `${left} cards left`}</span>
-      </div>
-      <div className="u-table">
+      </TableBar>
+      <CardTable className="u-table">
         {piles.map((p, i) => (
-          <Pile key={i} pile={i} cards={p} last={last} />
+          <Side key={i} side={i} cards={p} last={last} aim={aimed} />
         ))}
-      </div>
-      <Status className="u-hint">{hint}</Status>
+      </CardTable>
+      <Status className="u-hint" turn={canPlay && me}>
+        {hint}
+      </Status>
       {me !== null && (
-        <fieldset className="u-hand" aria-label="Your hand" onKeyDown={arrows}>
-          {piles.map((p, i) => {
-            const mine = cards.filter((c) => pileOf(c) === i);
-            return (
-              <div key={i} className="u-side">
-                {mine.map((c) => {
-                  const take = beats(c, p) ? worth(p) : 0;
-                  const does = take
-                    ? `takes ${pts(take)}`
-                    : `raises the pile to ${pts(worth(p) + rankValue(c))}`;
-                  return (
-                    <span key={c} className="u-card" data-take={(canPlay && take > 0) || undefined}>
-                      <Card
-                        card={c}
-                        label={canPlay ? `${cardName(c)}, ${does}` : cardName(c)}
-                        onClick={canPlay ? () => play(c) : undefined}
-                      />
-                      <b aria-hidden="true">{canPlay ? (take ? `+${take}` : 'cover') : ''}</b>
-                    </span>
-                  );
-                })}
-                {!mine.length && !over && (
-                  <span className="u-none">No {COLORS[i].toLowerCase()} left</span>
-                )}
-              </div>
-            );
-          })}
-        </fieldset>
+        <Hand
+          cards={cards}
+          deal={hand}
+          group={pileOf}
+          onAim={setAim}
+          onPlay={canPlay ? play : undefined}
+          mark={canPlay ? (c) => (gainOf(c) ? `takes ${pts(gainOf(c))}` : undefined) : undefined}
+        />
       )}
     </Board>
   );
