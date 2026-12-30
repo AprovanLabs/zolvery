@@ -63,7 +63,16 @@ describe('wider tower', () => {
     expect(await m.refused(['clear'])).toMatch(/undo/);
     expect(problem([[9], [], []], 1)).toMatch(/too wide/);
     expect(legal([[9], [], []])).toEqual([]);
-    expect(deadEnd([[8, 8], [8, 8], [9, 8]], 2)).toBe(true);
+    expect(
+      deadEnd(
+        [
+          [8, 8],
+          [8, 8],
+          [9, 8],
+        ],
+        2,
+      ),
+    ).toBe(true);
     expect(deadEnd([[3], [], [5]], 2)).toBe(false);
   });
 
