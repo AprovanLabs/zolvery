@@ -81,7 +81,7 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   width: 100%;
-  max-width: 492px;
+  max-width: calc(492px * var(--z-grow, 1));
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -101,7 +101,7 @@
   display: grid;
   place-items: center;
   width: 100%;
-  max-width: 64px;
+  max-width: calc(64px * var(--z-grow, 1));
   aspect-ratio: 1;
   border: var(--z-line) solid var(--z-ink);
   border-radius: 50%;
