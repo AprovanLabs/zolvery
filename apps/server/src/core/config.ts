@@ -86,6 +86,31 @@ export const BUDGET = {
     /** Largest built frame. */
     frameBytes: 1536 * 1024,
   },
+  /** Generated daily content. One day of one game is made at a time. */
+  generate: {
+    /** How often the schedule looks for days to fill. */
+    everyMs: 15 * 60_000,
+    callMs: 240_000,
+    /** Pause after the model service fails. */
+    retryMs: 60 * 60_000,
+    /** Most days ahead one game keeps filled. */
+    ahead: 14,
+    /** Most tries at one day. */
+    tries: 5,
+    /** Most model calls in one try. */
+    calls: 4,
+    /** Most tokens one answer may use. */
+    maxOutput: 16_000,
+    /** Characters of one prompt, and of one day's content. */
+    promptChars: 24_000,
+    contentChars: 16_000,
+    /** Earlier days a generator sees, to avoid repeats. */
+    recent: 30,
+    /** Past days moderators see. */
+    shownPast: 7,
+    /** Moves the bot may take to prove content can be finished. */
+    moves: 200,
+  },
 };
 
 export interface Config {

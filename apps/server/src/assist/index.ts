@@ -20,7 +20,7 @@ import { limiter } from '../core/limit';
 import { body } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 import { fakeProvider } from './fake';
-import { createLedger, LEDGER_SQL, type Shortfall } from './ledger';
+import { createLedger, LEDGER_SQL, metered, type Shortfall } from './ledger';
 import { openRouterFrom } from './openrouter';
 import {
   applyAnswer,
@@ -129,26 +129,17 @@ export function assistFeature(given?: ModelProvider) {
         return id;
       };
       const call = async (held: number, r: ModelRequest, job: Job): Promise<ModelReply> => {
-        let cost: number | null = null;
         try {
           const signal = AbortSignal.any([
             job.stop.signal,
             AbortSignal.timeout(ASSIST_LIMITS.callMs),
           ]);
-          const reply = await provider!.complete(r, signal);
-          cost = reply.cost;
-          return reply;
+          return await metered(ledger, provider!, held, r, signal, () => closed);
         } catch (e) {
-          if (e instanceof ModelError) {
-            cost = e.cost;
-            throw new Refusal(e.message);
-          }
+          if (e instanceof ModelError) throw new Refusal(e.message);
           if (!job.stop.signal.aborted)
             console.error('AI help failed:', (e as Error)?.message ?? e);
           throw new Refusal("The AI service didn't answer in time. Try again.");
-        } finally {
-          // After shutdown the reservation stays and is charged on the next start.
-          if (!closed) ledger.settle(held, cost);
         }
       };
       const check = async (owner: string, files: SourceFiles): Promise<CheckReport> => {

@@ -17,6 +17,7 @@ import { createRulesQueue } from '../apps/server/src/core/queue';
 import routes from '../apps/server/src/core/routes';
 import { openStore } from '../apps/server/src/core/store';
 import { spawnWorker } from '../apps/server/src/core/worker';
+import generate from '../apps/server/src/generate';
 import matches from '../apps/server/src/matches';
 import { MATCHES } from '../apps/server/src/matches/service';
 import moderation from '../apps/server/src/moderation';
@@ -166,7 +167,7 @@ export async function boardsServer({ split = false } = {}) {
   );
   const made = await createApp(
     config,
-    [routes, auth, matches, boards, tables, publish, replay, moderation, archive],
+    [routes, auth, matches, boards, tables, publish, replay, moderation, archive, generate],
     {
       store: openStore(':memory:'),
       spawn,

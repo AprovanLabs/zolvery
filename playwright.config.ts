@@ -31,6 +31,7 @@ export default defineConfig({
       // Tests never spend money on a real model.
       ZOLVERY_AI_FAKE: '1',
       OPENROUTER_API_KEY: '',
+      ZOLVERY_GENERATE_BUDGET: '',
     },
     reuseExistingServer: !process.env.CI,
   },

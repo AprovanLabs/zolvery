@@ -9,6 +9,7 @@ export * from './assist';
 export * from './boards';
 export * from './can';
 export * from './editor';
+export * from './generate';
 export * from './matches';
 export * from './moderation';
 export * from './peers';

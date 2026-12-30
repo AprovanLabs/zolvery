@@ -3,6 +3,8 @@ import { MICROS, ModelError, type ModelProvider, type Price, worstCase } from '.
 const URL_ = 'https://openrouter.ai/api/v1/chat/completions';
 export const DEFAULT_MODEL = 'anthropic/claude-sonnet-5.6';
 const KNOWN: Record<string, Price> = {
+  'anthropic/claude-opus-5.6': { input: 4, output: 20 },
+  'anthropic/claude-opus-5.5': { input: 4, output: 20 },
   'anthropic/claude-sonnet-5.6': { input: 2, output: 10 },
   'anthropic/claude-sonnet-5.5': { input: 2, output: 10 },
   'anthropic/claude-haiku-5.5': { input: 0.1, output: 0.5 },
@@ -11,21 +13,29 @@ const MAX_BYTES = 1024 * 1024;
 // Refusals that happen before any model runs.
 const FREE = new Set([400, 401, 402, 403, 404, 413, 422, 429]);
 
+/** The price of `model`: `given` as "input,output", or the known one. `setting` names where it came from. */
+export function priceOf(model: string, given: string | undefined, setting: string): Price {
+  if (given) {
+    const [input, output, ...rest] = given.split(',').map(Number);
+    const ok = (n: number) => Number.isFinite(n) && n > 0 && n <= 100;
+    if (rest.length || !ok(input) || !ok(output))
+      throw new Error(`${setting} is "input,output" in dollars per million tokens`);
+    return { input, output };
+  }
+  if (Object.hasOwn(KNOWN, model)) return KNOWN[model];
+  throw new Error(`Set ${setting} to the price of ${model}, such as "2,10"`);
+}
+
 /** Reads `ZOLVERY_AI_MODEL` and `ZOLVERY_AI_PRICE`, or returns null without a key. */
 export function openRouterFrom(env: NodeJS.ProcessEnv): ModelProvider | null {
   const key = env.OPENROUTER_API_KEY?.trim();
   if (!key) return null;
   const model = env.ZOLVERY_AI_MODEL?.trim() || DEFAULT_MODEL;
-  let price = Object.hasOwn(KNOWN, model) ? KNOWN[model] : undefined;
-  if (env.ZOLVERY_AI_PRICE) {
-    const [input, output, ...rest] = env.ZOLVERY_AI_PRICE.split(',').map(Number);
-    const ok = (n: number) => Number.isFinite(n) && n > 0 && n <= 100;
-    if (rest.length || !ok(input) || !ok(output))
-      throw new Error('ZOLVERY_AI_PRICE is "input,output" in dollars per million tokens');
-    price = { input, output };
-  }
-  if (!price) throw new Error(`Set ZOLVERY_AI_PRICE to the price of ${model}, such as "2,10"`);
-  return openRouter({ key, model, price });
+  return openRouter({
+    key,
+    model,
+    price: priceOf(model, env.ZOLVERY_AI_PRICE, 'ZOLVERY_AI_PRICE'),
+  });
 }
 
 async function readCapped(res: Response): Promise<string> {
@@ -68,7 +78,7 @@ export function openRouter({
         body: JSON.stringify({
           model,
           max_tokens: r.maxOutput,
-          reasoning: { effort: 'low', exclude: true },
+          reasoning: { effort: r.effort ?? 'low', exclude: true },
           messages: [
             { role: 'system', content: r.system },
             ...r.turns.map((t) => ({ role: t.role, content: t.text })),
@@ -95,7 +105,7 @@ export function openRouter({
       if (!res.ok || data?.error || !choice || choice.error) {
         const status = res.ok ? Number(data?.error?.code ?? choice?.error?.code) : res.status;
         const why = String(data?.error?.message ?? choice?.error?.message ?? '').slice(0, 300);
-        console.error(`AI help: OpenRouter answered ${status}: ${why}`);
+        console.error(`OpenRouter (${model}) answered ${status}: ${why}`);
         const free = !res.ok && FREE.has(res.status) && cost === null;
         throw new ModelError(
           status === 429

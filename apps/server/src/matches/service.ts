@@ -267,6 +267,8 @@ export interface Matches {
   firstDaily(game: string): string | null;
   /** The player's latest replay of `day`, or their latest unfinished replay of any day. */
   archived(game: string, player: string, day?: string): MatchRecord | null;
+  /** Removes every player's replay of `day`, as when its content is withdrawn. */
+  discardArchived(game: string, day: string): void;
   /** The player's finished daily matches and latest replays from `from` through `to`. */
   pastDays(
     game: string,
@@ -1382,6 +1384,14 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         day ?? now(),
       );
       return row ? get(row.id) : null;
+    },
+
+    discardArchived(game, day) {
+      store.run(
+        `DELETE FROM matches AS m WHERE m.game = ? AND m.day = ? AND ${ARCHIVED}`,
+        game,
+        day,
+      );
     },
 
     pastDays: (game, player, from, to) =>
