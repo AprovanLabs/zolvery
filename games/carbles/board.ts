@@ -114,8 +114,11 @@ export function put(t: Table, i: number, p: number): number {
 /** Where marble `i` lands going `n` forward, or -1. */
 export function forward(t: Table, i: number, n: number): number {
   const p = t.at[i];
-  if (p < 0) return -1;
-  const seat = (i / t.each) | 0;
+  return p < 0 ? -1 : onward(t, (i / t.each) | 0, p, n);
+}
+
+/** Where a marble of `seat` lands going `n` forward from progress `p`, or -1. */
+function onward(t: Table, seat: number, p: number, n: number): number {
   const entry = t.seats * ARM - 2;
   const to = p + n;
   if (to > entry + t.each) return -1;
@@ -148,12 +151,22 @@ export function enters(t: Table, i: number, n: number): boolean {
   return open(t, seat, CENTER);
 }
 
-/** The corners a marble in the center may leave to, nearest home first. */
-export function exits(t: Table, seat: number): number[] {
+/**
+ * Where a marble leaving the center by any inner corner lands after `n` steps,
+ * nearest home first. The step onto the corner counts as the first.
+ */
+export function exits(t: Table, seat: number, n = 1): number[] {
   const out: number[] = [];
-  for (let p = (t.seats - 1) * ARM + CORNER; p >= 0; p -= ARM) if (open(t, seat, p)) out.push(p);
+  if (n < 1) return out;
+  for (let c = (t.seats - 1) * ARM + CORNER; c >= 0; c -= ARM) {
+    const to = onward(t, seat, c - 1, n);
+    if (to >= 0) out.push(to);
+  }
   return out;
 }
+
+/** The corner a marble passes on leaving the center for `to` in `n` steps. */
+export const gateOf = (to: number, n: number) => to - n + 1;
 
 /** The first marble of `seat` waiting in the base, when its start is free. */
 export function starter(t: Table, seat: number): number {
@@ -207,7 +220,7 @@ export function uses(t: Table, seat: number, rank: string): Use[] {
     const p = t.at[i];
     if (p === BASE) continue;
     if (p === CENTER) {
-      if (frees(rank)) for (const e of exits(t, seat)) out.push({ path: [i, e] });
+      for (const e of exits(t, seat, n)) out.push({ path: [i, e] });
     } else if (n < 0) {
       const to = back(t, i, -n);
       if (to >= 0) out.push({ path: [i, to] });
@@ -243,8 +256,18 @@ export function stretches(t: Table, i: number, left: number): Stretch[] {
   const out: Stretch[] = [];
   const p = t.at[i];
   const entry = t.seats * ARM - 2;
-  if (p < 0) return out;
+  if (p === BASE) return out;
   const seat = (i / t.each) | 0;
+  if (p === CENTER) {
+    // Shortest first, and of equal ones the nearest home last.
+    let ways: number[] = [];
+    for (let c = CORNER; c < entry; c += ARM) ways.push(c);
+    for (let n = 1; n <= left && ways.length; n++) {
+      ways = ways.filter((c) => open(t, seat, c + n - 1));
+      for (const c of ways) out.push({ i, to: c + n - 1, n });
+    }
+    return out;
+  }
   const center = open(t, seat, CENTER);
   for (let n = 1; n <= left; n++) {
     const q = p + n;
@@ -258,7 +281,7 @@ export function stretches(t: Table, i: number, left: number): Stretch[] {
 /** Moves along a stretch, hitting everything on the way. Returns the marbles hit. */
 export function walk(t: Table, s: Stretch, hits?: number[]): number[] {
   const out = hits ?? [];
-  const p = t.at[s.i];
+  const p = t.at[s.i] === CENTER ? gateOf(s.to, s.n) - 1 : t.at[s.i];
   for (let k = 1; k <= s.n; k++) {
     const h = put(t, s.i, k === s.n ? s.to : p + k);
     if (h >= 0) out.push(h);
@@ -282,7 +305,7 @@ export function sevens(
   const depth = path.length / 2;
   const final = depth + 1 >= limit;
   for (let i = seat * t.each; i < (seat + 1) * t.each; i++) {
-    if (t.at[i] < 0) continue;
+    if (t.at[i] === BASE) continue;
     let used = false;
     for (let k = 0; k < path.length; k += 2) if (path[k] === i) used = true;
     if (used) continue;
@@ -331,7 +354,7 @@ export function playable(t: Table, seat: number, rank: string): boolean {
     if (rank === 'J' && swappable(t, i))
       for (let j = 0; j < t.at.length; j++) if (!mine(t, seat, j) && swappable(t, j)) return true;
     if (p === CENTER) {
-      if (frees(rank) && exits(t, seat).length) return true;
+      if (exits(t, seat, n).length) return true;
     } else if (n < 0) {
       if (back(t, i, -n) >= 0) return true;
     } else if (forward(t, i, n) >= 0 || enters(t, i, n)) return true;

@@ -45,16 +45,16 @@ A swap trades places between one of your marbles and a rival's. Neither may be o
 
 ## The center
 
-Enter the center with an exact count forward: reach any inner corner and take one more step. A rival who enters sends your marble back to base. Leave on a later turn with an ace or a king, onto any inner corner.
+Enter the center with an exact count forward: reach any inner corner and take one more step. A rival who enters sends your marble back to base. Leave on a later turn with any card that moves forward, including part of a seven. Choose any inner corner. Stepping onto it counts as your first step, so an ace stops on the corner and a jack goes ten spots past it. A four can't leave the center.
 
 ## When you're stuck
 
-If no card can move, discard one. If you have no marble on the track and nothing to play, you sit out the rest of that deal.
+If no card can move, discard one. If you have no marble on the track or in the center and nothing to play, you sit out the rest of that deal.
 
 ## Options
 
 - **Marbles.** Four each is the usual game. Three or two make it shorter.
-- **Roll a 1 or 6.** When you're stuck, you may roll a die in place of choosing a discard. The roll spends your lowest card. A 1 or a 6 brings out a marble, or frees your marble from the center onto the corner nearest home.
+- **Roll a 1 or 6.** When you're stuck, you may roll a die in place of discarding. Pick the card the roll spends. A 1 or a 6 brings out a marble, or frees your marble from the center onto the corner nearest home.
 
 ## The end
 

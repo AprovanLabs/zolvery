@@ -12,6 +12,7 @@ import {
   entryOf,
   exits,
   forward,
+  gateOf,
   lastOf,
   lengthOf,
   nextStretches,
@@ -20,13 +21,14 @@ import {
   replay,
   sevens,
   spotOf,
+  stretches,
   tableOf,
   uses,
 } from './board';
 import { choose } from './bot';
 import { game } from './game';
 import { layout } from './layout';
-import { aimed, choice, NONE, take, tap } from './pick';
+import { aimed, choice, lane, NONE, take, tap } from './pick';
 import { discard, MAX_DEALS, playCard, roll, type State, see, setup } from './rules';
 
 const random = chance('cd'.repeat(32));
@@ -205,7 +207,7 @@ describe('carbles moves', () => {
     expect(c.at[8]).toBe(CENTER);
   });
 
-  it('enters the center by exact count and leaves with an ace or king', () => {
+  it('enters the center by exact count', () => {
     const s = at('3C', [5]);
     s.at[4] = CENTER;
     const t = tableOf(s);
@@ -214,13 +216,94 @@ describe('carbles moves', () => {
     go(s, '3C', [0, CENTER]);
     expect(s.at[0]).toBe(CENTER);
     expect(s.at[4]).toBe(BASE);
+  });
 
-    const c = at('KC', [CENTER, 74, 73, 72]);
-    const u = tableOf(c);
-    expect(playable(u, 0, '9')).toBe(false);
-    expect(exits(u, 0)).toEqual([61, 43, 25, 7]);
-    go(c, 'KC', [0, 61]);
-    expect(c.at[0]).toBe(61);
+  it('leaves the center with any forward card, counting the corner as one', () => {
+    const t = tableOf(at('', [CENTER]));
+    expect(exits(t, 0)).toEqual([61, 43, 25, 7]);
+    expect(
+      uses(t, 0, 'A')
+        .slice(1)
+        .map((u) => u.path[1]),
+    ).toEqual([61, 43, 25, 7]);
+    expect(uses(t, 0, '9').map((u) => u.path[1])).toEqual([69, 51, 33, 15]);
+    expect(
+      uses(t, 0, 'K')
+        .slice(1)
+        .map((u) => u.path[1]),
+    ).toEqual([73, 55, 37, 19]);
+    for (const r of 'A2356789TJQK') expect(playable(t, 0, r)).toBe(true);
+    expect(gateOf(51, 9)).toBe(43);
+    expect(playable(t, 0, '4')).toBe(false);
+    expect(uses(t, 0, '4')).toEqual([]);
+
+    const s = at('5C', [CENTER]);
+    expect(() => go(s, '5C', [0, 61])).toThrow(/can't make/);
+    rival(s, 1, 61);
+    rival(s, 2, 65);
+    go(s, '5C', [0, 65]);
+    expect(s.at[0]).toBe(65);
+    expect(s.at[4]).toBe(progressAt(s, 1, 61));
+    expect(s.at[8]).toBe(BASE);
+    expect(s.done[0]).toMatchObject({ kind: 'move', hit: [2] });
+  });
+
+  it('leaves the center under the usual rules of the track', () => {
+    const s = at('7H 7C JS', [CENTER], { dice: true });
+    s.at[4] = 0;
+    s.at[8] = 0;
+    const t = tableOf(s);
+    expect(playable(t, 0, '7')).toBe(true);
+    expect(playable(t, 0, 'J')).toBe(true);
+    expect(uses(t, 0, 'J').map((u) => u.path)).toEqual([
+      [0, 71],
+      [0, 53],
+      [0, 35],
+      [0, 17],
+    ]);
+    // Walls at 18 and 36 stop a queen and a king.
+    expect(exits(t, 0, 12)).toEqual([72, 54]);
+    expect(exits(t, 0, 13)).toEqual([73, 55]);
+    go(s, 'JS', [0, 71]);
+    expect(s.at[0]).toBe(71);
+
+    const full = tableOf(at('', [CENTER, 74, 73, 72]));
+    expect(exits(full, 0, 11)).toEqual([71, 53, 35, 17]);
+    expect(exits(full, 0, 12)).toEqual([54, 36, 18]);
+    const short = tableOf({
+      seats: 4,
+      each: 2,
+      at: [CENTER, BASE, BASE, BASE, BASE, BASE, BASE, BASE],
+    });
+    expect(exits(short, 0, 13)).toEqual([55, 37, 19]);
+  });
+
+  it('leaves the center with all or part of a seven', () => {
+    const s = at('7C', [CENTER]);
+    rival(s, 1, 61);
+    rival(s, 2, 64);
+    expect(stretches(tableOf(s), 0, 7)).toHaveLength(28);
+    go(s, '7C', [0, 67]);
+    expect(s.at[0]).toBe(67);
+    expect(s.done[0]!.hit).toEqual([1, 2]);
+
+    const split = at('7C', [CENTER, 30]);
+    rival(split, 1, 25);
+    expect(() => go(split, '7C', [0, 27, 1, 33])).toThrow(/all seven/);
+    go(split, '7C', [0, 27, 1, 34]);
+    expect(split.at.slice(0, 2)).toEqual([27, 34]);
+    expect(split.at[4]).toBe(BASE);
+
+    // One marble leaves and another takes its place.
+    const both = at('7C', [CENTER, 3]);
+    go(both, '7C', [0, 62, 1, CENTER]);
+    expect(both.at.slice(0, 2)).toEqual([62, CENTER]);
+
+    const blocked = tableOf(at('', [CENTER, 61, 9]));
+    const ways = stretches(blocked, 0, 7).map((x) => x.to);
+    expect(ways).toContain(8);
+    expect(ways).not.toContain(10);
+    expect(ways).not.toContain(62);
   });
 
   it('refuses malformed moves', () => {
@@ -256,6 +339,16 @@ describe('carbles turns', () => {
     expect(see(s, 0).folded).toEqual([]);
   });
 
+  it('keeps a stuck hand while a marble waits in the center', () => {
+    const s = at('5C', [10]);
+    s.at[4] = CENTER;
+    s.hands[1] = parseCards('4C 4D');
+    go(s, '5C', [0, 15]);
+    expect(s.turn).toBe(1);
+    discard(s, 1, '4C', random);
+    expect(s.hands[1]).toEqual(['4D']);
+  });
+
   it('deals again and passes the lead', () => {
     const s = setup(4, {}, random);
     s.at = s.at.map((_, i) => (i % 4 === 0 ? 10 : BASE));
@@ -270,19 +363,28 @@ describe('carbles turns', () => {
   });
 
   it('rolls a 1 or 6 to get out when that rule is on', () => {
-    expect(() => roll(at('5C 9C', []), 0, random)).toThrow(/without the die/);
+    expect(() => roll(at('5C 9C', []), 0, '5C', random)).toThrow(/without the die/);
     const s = at('5C 9C TC', [], { dice: true });
-    roll(s, 0, die(3));
+    roll(s, 0, '5C', die(3));
     expect(s.hands[0]).toEqual(['9C', 'TC']);
     expect(s.at[0]).toBe(BASE);
     expect(s.done[0]).toMatchObject({ kind: 'roll', die: 3, card: '5C' });
-    roll(s, 0, die(6));
+    roll(s, 0, '9C', die(6));
     expect(s.at[0]).toBe(0);
-    expect(() => roll(s, 0, die(1))).toThrow(/can play/);
+    expect(() => roll(s, 0, 'TC', die(1))).toThrow(/can play/);
 
-    const c = at('5C', [CENTER, 74, 73, 72], { dice: true });
-    roll(c, 0, die(1));
+    const c = at('4C', [CENTER, 74, 73, 72], { dice: true });
+    roll(c, 0, '4C', die(1));
     expect(c.at[0]).toBe(61);
+  });
+
+  it('spends the chosen card on a roll', () => {
+    const s = at('5C 9C TC', [], { dice: true });
+    expect(() => roll(s, 0, 'AS', die(3))).toThrow(/in your hand/);
+    roll(s, 0, 'TC', die(3));
+    expect(s.hands[0]).toEqual(['5C', '9C']);
+    expect(s.spent).toContain('TC');
+    expect(s.done[0]).toMatchObject({ kind: 'roll', card: 'TC' });
   });
 
   it('lets a stuck player sit out instead of rolling', () => {
@@ -350,6 +452,20 @@ describe('carbles on the board', () => {
     expect(replay(t, [0, 13]).left).toBe(4);
     expect(nextStretches(t, 0, 0, [])).toEqual([]);
   });
+
+  it('aims a seven out of the center toward home', () => {
+    const t = tableOf(at('', [CENTER, 30]));
+    const d = { ...NONE, card: '7C', from: 0 };
+    const c = choice(t, 0, '7', d);
+    expect(aimed(c, d)).toMatchObject({ n: 7, to: 67 });
+    expect(lane(c, aimed(c, d)!).map((o) => o.to)).toEqual([61, 62, 63, 64, 65, 66, 67]);
+    const r = tap(c, d, 44);
+    if (r.kind !== 'draft') throw new Error('expected a draft');
+    const next = choice(t, 0, '7', r.draft);
+    expect(next.left).toBe(5);
+    expect(next.t.at[0]).toBe(44);
+    expect(tap(next, r.draft, 35)).toEqual({ kind: 'play', use: { path: [0, 44, 1, 35] } });
+  });
 });
 
 describe('carbles bots', () => {
@@ -360,9 +476,28 @@ describe('carbles bots', () => {
     expect(choose(see(b, 0), 0, 'hard', random)).toEqual(['play', { card: '4C', path: [0, 70] }]);
   });
 
+  it('uses the center as a shortcut home', () => {
+    for (const level of ['medium', 'hard'] as const) {
+      const s = at('JS 5C', [CENTER, 74, 73, 72]);
+      expect(choose(see(s, 0), 0, level, random)).toEqual(['play', { card: 'JS', path: [0, 71] }]);
+      const seven = at('7C', [CENTER]);
+      expect(choose(see(seven, 0), 0, level, random)).toEqual([
+        'play',
+        { card: '7C', path: [0, 67] },
+      ]);
+      const enter = at('3C', [5]);
+      expect(choose(see(enter, 0), 0, level, random)).toEqual([
+        'play',
+        { card: '3C', path: [0, CENTER] },
+      ]);
+    }
+  });
+
   it('rolls when stuck', () => {
     const s = at('5C', [], { dice: true });
-    expect(choose(see(s, 0), 0, 'easy', random)).toEqual(['roll']);
+    expect(choose(see(s, 0), 0, 'easy', random)).toEqual(['roll', '5C']);
+    const picky = at('4C 9C', [], { dice: true });
+    expect(choose(see(picky, 0), 0, 'hard', random)).toEqual(['roll', '9C']);
   });
 
   it('finishes a short game', async () => {

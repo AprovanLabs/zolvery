@@ -22,6 +22,7 @@ import {
   BASE,
   CENTER,
   entryOf,
+  gateOf,
   homeCount,
   isCorner,
   isHome,
@@ -39,6 +40,7 @@ import {
   type Choice,
   choice,
   type Draft,
+  lane,
   NONE,
   type Option,
   rival,
@@ -91,8 +93,8 @@ export const game = defineGame({
     discard(s, card: PlayingCard, { seat, random }) {
       discard(s, seat, card, random);
     },
-    roll(s, _, { seat, random }) {
-      roll(s, seat, random);
+    roll(s, card: PlayingCard, { seat, random }) {
+      roll(s, seat, card, random);
     },
   },
   view: see,
@@ -140,7 +142,11 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
   const out = stuck && state.dice ? rescue(t, seat) : null;
   const alone = stuck && stranded(t, seat);
   const card =
-    active && d.card && state.hand.includes(d.card as PlayingCard) ? (d.card as PlayingCard) : null;
+    active && d.card && state.hand.includes(d.card as PlayingCard)
+      ? (d.card as PlayingCard)
+      : out
+        ? toll(state.hand)
+        : null;
   const c = useMemo(
     () => (card && !stuck ? choice(t, seat, card[0], d) : null),
     [card, stuck, t, seat, d],
@@ -191,7 +197,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
     else if (r.kind === 'draft') setDraft(r.draft);
   };
   const undo = () => setDraft({ ...d, path: d.path.slice(0, -2), from: -1, aim: -1 });
-  const throwDie = () => send(() => move('roll'));
+  const throwDie = () => card && send(() => move('roll', card));
 
   useKeys(
     active
@@ -240,7 +246,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
     if (o.swap !== undefined) return `Swap with ${who}`;
     const from = c.t.at[o.i];
     if (from === BASE) return who ? `Come out and hit ${who}` : 'Bring out a marble';
-    if (from === CENTER) return who ? `Leave and hit ${who}` : 'Leave the center';
+    if (from === CENTER && !isHome(t, to)) return who ? `Leave and hit ${who}` : 'Leave the center';
     if (who) return `Hit ${who}`;
     if (to === CENTER) return 'Enter the center';
     if (isHome(t, to) && !isHome(t, from)) return 'Go home';
@@ -253,8 +259,14 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
   const pathOf = (c: Choice, o: Option) => {
     const from = c.t.at[o.i];
     const to = o.path[1];
-    if (o.swap !== undefined || from < 0) return [o.from, o.to];
+    if (o.swap !== undefined || from === BASE) return [o.from, o.to];
     const list: number[] = [];
+    if (from === CENTER) {
+      list.push(o.from);
+      for (let q = gateOf(to, o.n || stepsOf(card![0])); q <= to; q++)
+        list.push(placeOf(t, seat, q));
+      return list;
+    }
     if (to === CENTER) {
       const n = o.n || stepsOf(card![0]);
       for (let k = 0; k < n; k++) list.push(placeOf(t, seat, from + k));
@@ -365,23 +377,24 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
       ? `${said || 'Nothing could move. '}You sit out this deal.`
       : `${said}${table.waiting}`;
   } else if (stuck) {
-    if (card) {
+    if (card && !out) {
       hint = 'Nothing can move.';
       actions = (
         <Button primary onClick={() => send(() => move('discard', card))}>
           Discard {rankLabel(card)}
         </Button>
       );
-    } else if (out) {
-      const cost = rankLabel(toll(state.hand));
+    } else if (out && card) {
+      const cost = rankLabel(card);
       const said = about || rolled ? tell(headline) : '';
       if (said) lead = showNews(headline);
-      hint = `${said || 'Stuck.'} Spend your ${cost} to roll for a 1 or 6${alone ? '.' : ', or pick a discard.'}`;
+      const pickOne = state.hand.length > 1 ? 'Pick a card to spend' : `Spend your ${cost}`;
+      hint = `${said || 'Stuck.'} ${pickOne} and roll for a 1 or 6.`;
       actions = (
         <>
-          {alone && (
-            <Button onClick={() => send(() => move('discard', state.hand[0]))}>Sit out</Button>
-          )}
+          <Button onClick={() => send(() => move('discard', card))}>
+            {alone ? 'Sit out' : `Discard ${cost}`}
+          </Button>
           <Button primary onClick={throwDie} aria-keyshortcuts="R">
             Roll
           </Button>
@@ -403,7 +416,9 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
             ? `${table.turnOf(seat)} Pick a card.`
             : `${tell(headline)} Your turn.`;
   } else if (c.seven) {
-    const k = aim ? c.shown.indexOf(aim) : -1;
+    const steps = aim ? lane(c, aim) : [];
+    const k = aim ? steps.indexOf(aim) : -1;
+    const aimAt = (j: number) => setDraft({ ...d, aim: c.shown.indexOf(steps[j]) });
     hint = aim
       ? `${plural(c.left, 'step')} left.`
       : d.path.length
@@ -414,19 +429,15 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
         {d.path.length > 0 && <Button onClick={undo}>Undo</Button>}
         {aim && (
           <>
-            {c.shown.length > 1 && (
+            {steps.length > 1 && (
               <span className="c-step">
-                <Button
-                  aria-label="Fewer steps"
-                  disabled={k <= 0}
-                  onClick={() => setDraft({ ...d, aim: k - 1 })}
-                >
+                <Button aria-label="Fewer steps" disabled={k <= 0} onClick={() => aimAt(k - 1)}>
                   −
                 </Button>
                 <Button
                   aria-label="More steps"
-                  disabled={k >= c.shown.length - 1}
-                  onClick={() => setDraft({ ...d, aim: k + 1 })}
+                  disabled={k >= steps.length - 1}
+                  onClick={() => aimAt(k + 1)}
                 >
                   +
                 </Button>
@@ -450,7 +461,10 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
         </Button>
       );
     } else if (!c.shown.length) hint = `${power} Pick a marble.`;
-    else if (c.from >= 0 && c.t.at[c.from] === CENTER) hint = 'Pick a corner to leave by.';
+    else if (c.from >= 0 && c.t.at[c.from] === CENTER)
+      hint = c.shown.some((o) => o.swap !== undefined)
+        ? `${power} Pick where to go.`
+        : `Move ${stepsOf(card[0])} out of the center. Pick where to go.`;
     else hint = `${power} Pick where to go.`;
   }
 
@@ -471,7 +485,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
   }).join('. ');
 
   const folded = !state.hand.length && state.folded.length > 0;
-  const pickable = active && !(stuck && alone);
+  const pickable = active && !(stuck && alone && !out);
 
   return (
     <Board className="carbles" width={520}>
@@ -514,7 +528,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
                 pickable
                   ? (x) => {
                       setFailed({ at: -1, why: '' });
-                      setDraft(x === card ? NONE : { ...NONE, card: x });
+                      setDraft(x === card && !out ? NONE : { ...NONE, card: x });
                     }
                   : undefined
               }

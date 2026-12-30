@@ -17,18 +17,19 @@ import {
   type Use,
   uses,
 } from './board';
-import { playableCards, rescue, type View } from './rules';
+import { playableCards, rescue, toll, type View } from './rules';
 
 export type Choice =
   | ['play', { card: PlayingCard; path: number[]; swap?: number }]
   | ['discard', PlayingCard]
-  | ['roll'];
+  | ['roll', PlayingCard];
 
 /** Worth of one marble in steps. */
 function worth(t: Table, p: number) {
   if (p === BASE) return 0;
   const entry = entryOf(t);
-  if (p === CENTER) return 14 + (t.seats - 1) * ARM + CORNER - 8;
+  // Any forward card leaves by the last corner, so the center is worth nearly that.
+  if (p === CENTER) return 14 + (t.seats - 1) * ARM + CORNER - 4;
   if (p > entry) return 14 + entry + 22 + (p - entry) * 0.5;
   return 14 + p + (p === 0 ? 3 : 0);
 }
@@ -53,6 +54,13 @@ function danger(t: Table, i: number, counts: readonly number[]) {
     return 1 - safe;
   }
   const spot = spotOf(t, seat, p);
+  // A rival in the center may come out by the corner behind this spot.
+  const mid = t.occ[len];
+  if (mid >= 0 && ownerOf(t, mid) !== seat) {
+    const o = ownerOf(t, mid);
+    const d = ((spot - CORNER + ARM) % ARM) + 1;
+    if (d <= 13 && d !== 4) safe *= 1 - per(o) * 0.8;
+  }
   // A rival waiting to come out onto this spot.
   if (spot % ARM === 0) {
     const o = spot / ARM;
@@ -185,11 +193,19 @@ function followUp(o: Option, hand: readonly PlayingCard[], j: Judge) {
   return Math.min(best - from, 60);
 }
 
+/** The card to spend on a roll: the one least worth keeping. */
+function spend(t: Table, seat: number, hand: readonly PlayingCard[], strength: Strength) {
+  let best = toll(hand);
+  if (strength === 'easy') return best;
+  for (const c of hand) if (keep(t, seat, c[0], 5) < keep(t, seat, best[0], 5)) best = c;
+  return best;
+}
+
 export function choose(v: View, seat: number, strength: Strength, random: Random): Choice {
   const t = tableOf(v);
   const cards = playableCards(t, seat, v.hand);
   if (!cards.length) {
-    if (v.dice && rescue(t, seat)) return ['roll'];
+    if (v.dice && rescue(t, seat)) return ['roll', spend(t, seat, v.hand, strength)];
     return ['discard', v.hand[0]];
   }
   const level = LEVELS[strength] ?? LEVELS.medium;

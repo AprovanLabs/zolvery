@@ -1,5 +1,14 @@
 // Choosing a move on the board, one tap at a time.
-import { nextStretches, placeOf, replay, type Table, type Use, uses } from './board';
+import {
+  CENTER,
+  gateOf,
+  nextStretches,
+  placeOf,
+  replay,
+  type Table,
+  type Use,
+  uses,
+} from './board';
 
 /** What the player has chosen so far this turn. */
 export interface Draft {
@@ -106,6 +115,13 @@ export function tap(c: Choice, d: Draft, p: number): Tap {
 export function aimed(c: Choice, d: Draft): Option | undefined {
   if (!c.seven || !c.shown.length) return undefined;
   return c.shown[d.aim] ?? c.shown[c.shown.length - 1];
+}
+
+/** The stretches the stepper moves between. Out of the center, those by one corner. */
+export function lane(c: Choice, aim: Option): Option[] {
+  if (c.t.at[aim.i] !== CENTER) return c.shown;
+  const gate = gateOf(aim.path[1], aim.n);
+  return c.shown.filter((o) => gateOf(o.path[1], o.n) === gate);
 }
 
 /** The rival marble an option would send back or swap with, or -1. */
