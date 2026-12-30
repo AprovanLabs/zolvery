@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Naval Battle</title>
+  <path d="M128 30v40" fill="none"/>
+  <path d="M128 34h40l-12 14 12 14h-40z" fill="#111" stroke-width="8"/>
+  <path d="M96 72h64v40H96z"/>
+  <path d="M66 112h124v40H66z"/>
+  <path d="M96 132h.1M128 132h.1M160 132h.1" stroke-width="15"/>
+  <path d="M20 152h216l-32 52H52z" fill="#2f6fd6"/>
+  <path d="M24 228q26-18 52 0t52 0 52 0 52 0" fill="none"/>
+</svg>
