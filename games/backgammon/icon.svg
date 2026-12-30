@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Backgammon</title>
+  <rect x="20" y="24" width="216" height="208" rx="22"/>
+  <path d="M34 30h62l-31 92z" fill="#111"/>
+  <path d="M97 30h62l-31 92z" fill="#e07a3f"/>
+  <path d="M160 30h62l-31 92z" fill="#111"/>
+  <path d="M34 226h62l-31-92z" fill="#e07a3f"/>
+  <path d="M97 226h62l-31-92z" fill="#111"/>
+  <path d="M160 226h62l-31-92z" fill="#e07a3f"/>
+  <rect x="20" y="24" width="216" height="208" rx="22" fill="none"/>
+  <circle cx="65" cy="62" r="25"/>
+  <circle cx="191" cy="194" r="25"/>
+</svg>
