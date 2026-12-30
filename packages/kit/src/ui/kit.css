@@ -799,3 +799,95 @@ button.z-cell[aria-disabled] {
 .z-actions .z-button[aria-pressed="true"] {
   background: var(--z-hold);
 }
+
+/* Dice */
+.z-die[data-spent] {
+  border-color: var(--z-faint);
+  background: var(--z-used);
+  box-shadow: none;
+  transform: translateY(var(--z-lift));
+}
+.z-die[data-spent] i[data-on] {
+  background: var(--z-faint);
+}
+.z-die[data-pyramid] {
+  --z-die: var(--z-die-size, 40px);
+  display: inline-block;
+  height: calc(var(--z-die) * 0.92);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.z-die[data-pyramid] svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+.z-die[data-pyramid] [data-tip] {
+  fill: var(--z-ink);
+}
+
+.z-dice {
+  --z-die-size: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 20px;
+  max-width: 100%;
+}
+.z-dice-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 0 6px;
+}
+.z-dice-row > span {
+  display: block;
+}
+.z-dice-row[data-thrown] > span {
+  animation: z-tumble calc(var(--z-speed) * 3) cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  animation-delay: calc(var(--i) * var(--z-speed) * 0.4);
+}
+.z-dice-row[data-faded] {
+  opacity: 0.35;
+}
+.z-dice-row[data-faded] .z-die {
+  box-shadow: none;
+}
+.z-dice-empty {
+  width: var(--z-die-size);
+  height: var(--z-die-size);
+  border: var(--z-line) dashed var(--z-used);
+  border-radius: var(--z-radius);
+}
+.z-dice-row[data-pyramid] {
+  --z-die-size: 38px;
+}
+.z-dice-row[data-pyramid] .z-dice-empty {
+  height: calc(var(--z-die-size) * 0.92);
+}
+.z-dice-total {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-left: 6px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-seat, var(--z-paper));
+  font: 800 22px / 1 var(--z-display);
+}
+@keyframes z-tumble {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) rotate(-40deg) scale(0.8);
+  }
+}

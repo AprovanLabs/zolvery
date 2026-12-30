@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react';
+import { Fragment } from 'react';
 import {
   Board,
   type Cell,
@@ -7,7 +7,9 @@ import {
   refuse,
   Seats,
   Token,
+  useDraft,
   useMove,
+  useSend,
   type ViewProps,
 } from 'zolvery';
 import {
@@ -111,7 +113,9 @@ function choices(moves: Play[], k: number): Choice[] {
   return out;
 }
 
-export default function View({ state, seats, result, move, myTurn, seq }: ViewProps<typeof game>) {
+const NONE: number[] = [];
+
+export default function View({ state, seats, result, move, myTurn }: ViewProps<typeof game>) {
   const { board, turn, last, quiet } = state;
   const active = myTurn && !result;
   const local = seats.filter((s) => s.local);
@@ -119,31 +123,30 @@ export default function View({ state, seats, result, move, myTurn, seq }: ViewPr
   const moves = active ? legalMoves(board.slice(), turn) : [];
   const mustJump = moves.length > 0 && moves[0].taken.length > 0;
 
-  const [draft, setDraft] = useState<{ seq: number; path: number[] }>({ seq, path: [] });
-  const chain = draft.seq === seq && active ? draft.path : [];
+  const [draft, setDraft] = useDraft(NONE);
+  const chain = active ? draft : NONE;
   const mid = chain.length > 1;
   const open = mid ? moves.filter((m) => follows(m, chain)) : moves;
   const list = choices(open, mid ? chain.length : 1);
-  const busy = useRef(false);
+  const send = useSend();
 
-  const sel = useMove(list, async (c) => {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      await move('move', c.path);
-    } finally {
-      busy.current = false;
-      setDraft({ seq, path: [] });
-    }
-  });
+  const sel = useMove(list, (c) =>
+    send(async () => {
+      try {
+        return await move('move', c.path);
+      } finally {
+        setDraft(NONE);
+      }
+    }),
+  );
 
   const reset = () => {
-    setDraft({ seq, path: [] });
+    setDraft(NONE);
     sel.clear();
   };
   const pick = (i: number) => {
     const c = list.find((x) => x.from === sel.from && x.to === i);
-    if (c && !c.done) setDraft({ seq, path: c.path });
+    if (c && !c.done) setDraft(c.path);
     else if (mid && !c) reset();
     else sel.pick(i);
   };

@@ -168,3 +168,50 @@ test('typed puzzles take quick edits and guard hints @phone', async ({ page, bas
   await expect(page.getByText('Solved with 1 hint')).toBeVisible();
   await expect(game.getByRole('button', { name: 'Hint' })).toHaveCount(0);
 });
+
+const race = (name: string) => `
+import { Button, Board, Dice, defineGame, raceStart, raceTurns, Status, stepAlong, sumDice, usePassed, useSend, useTable } from 'zolvery';
+
+// The first throw is dead, so the same seat throws again in this solo race.
+const turns = raceTurns({ seats: 1, roll: (_, s) => (s.throws ? [3, 4] : [1, 1]), canMove: (s) => sumDice(s.dice) > 2 });
+export const game = defineGame({
+  name: '${name}',
+  setup: () => ({ ...raceStart(), at: 0 }),
+  moves: {
+    roll(s, _, { random }) { turns.roll(s, random); },
+    go(s, _, { random }) { turns.ready(s); s.at = stepAlong(s.at, sumDice(s.dice), 14, false); turns.done(s, random); },
+  },
+  end: (s) => (s.at >= 14 ? { winners: [0], label: 'Home' } : null),
+  bot: (s) => [s.dice.length ? 'go' : 'roll'],
+});
+
+export default function View({ state, move }) {
+  const table = useTable();
+  const send = useSend();
+  const passed = usePassed(state.passed);
+  const ready = state.dice.length > 0;
+  return <Board>
+    <Dice race={state} total onRoll={table.active && !ready ? () => send(() => move('roll')) : undefined} />
+    <Dice values={[1, 0]} pyramid spent={[true, false]} />
+    <Status>{passed || table.turnOf(state.turn)}</Status>
+    {ready && <Button onClick={() => send(() => move('go'))}>Go</Button>}
+  </Board>;
+}`;
+
+test('dice roll and pass in a race game', async ({ page, baseURL }) => {
+  await maker(page, baseURL!);
+  const { slug } = await publish(page, { 'game.tsx': race(unique('Race')) });
+  await page.goto(`/play/${slug}?mode=local`);
+  await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  const game = page.frameLocator('iframe');
+  await expect(game.locator('.z-die[data-pyramid][data-spent]')).toHaveCount(1);
+  await game.getByRole('button', { name: 'Roll' }).click();
+  await expect(game.getByRole('status')).toHaveText('You rolled 1 and 1 and had no move.');
+  await page.keyboard.press('r');
+  await expect(game.getByRole('group', { name: 'Dice, total 7' })).toBeVisible();
+  await game.getByRole('button', { name: 'Go' }).click();
+  await expect(game.locator('.z-dice-row[data-faded]')).toBeVisible();
+  await game.getByRole('button', { name: 'Roll' }).click();
+  await game.getByRole('button', { name: 'Go' }).click();
+  await expect(page.getByText('Home', { exact: true })).toBeVisible();
+});

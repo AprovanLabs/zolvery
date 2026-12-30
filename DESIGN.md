@@ -266,7 +266,7 @@ components:
 
 App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`, `SelectRow`, `SwitchRow`, `Rows`, `Row`, `RowLink`, `Strip`, `Button`, `ButtonLink`, `BarButton`, `TextButton`, `Tabs`, `CopyField`, `Dialog`, `Icon`, `Avatar`, `GameIcon`, `Notice`, `Problem`, and `Load`. Pages in the 560px column use `<Page narrow>`, which lines the top bar up with the content in `<main className="column">`. Features add to the home and game pages through the slots in `apps/web/src/app/features.ts`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A leaderboard shows the top entries and the player's own row on `surface-soft`.
 
-Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Card`, `Hand`, `Trick`, `Token`, `Choice`, `Field`, `Keypad`, `Status`, `Controls`, and `HintButton` from `zolvery`. `game-red` is only for hearts and diamonds. A dot on a board marks a legal move and a ring marks a capture. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
+Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Dice`, `Card`, `Hand`, `Trick`, `Token`, `Choice`, `Field`, `Keypad`, `Status`, `Controls`, and `HintButton` from `zolvery`. `game-red` is only for hearts and diamonds. A dot on a board marks a legal move and a ring marks a capture. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
 
 Game icons are simple, bold, blocky drawings in black and white with one accent color, readable at 30px.
 
