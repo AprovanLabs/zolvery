@@ -168,7 +168,10 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
     hint = last && !last.word ? 'Pass too and end the round?' : 'Pass this turn for no points?';
   else if (dup) hint = `${table.say(dup.seat, 'already took', 'already took')} ${up(word)}.`;
   else if (word)
-    hint = word.length < SHORTEST ? 'Words need three letters or more.' : 'Press Play to claim it.';
+    hint =
+      word.length < SHORTEST
+        ? 'Words need three letters or more.'
+        : (last ? `${told(last)} ` : '') + `${up(word)} scores ${pts(points(word))}.`;
   else {
     const ask = left === 1 ? 'Your last word this round.' : 'Find a word.';
     const turn = table.shared
