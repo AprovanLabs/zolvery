@@ -58,6 +58,16 @@ export const BUDGET = {
     /** The worker exits after this long idle. */
     idleMs: 60_000,
   },
+  archive: {
+    /** Days listed in one answer. */
+    page: 31,
+    /** Days before a self-made daily game was first seen that its archive also offers. */
+    backfillDays: 30,
+    /** Replays of past days kept for one player. The oldest go first. */
+    keptPerPlayer: 300,
+    /** Replays one player may start a minute. */
+    startsPerMinute: 20,
+  },
   compile: {
     /** Games compile one at a time. */
     queue: 6,

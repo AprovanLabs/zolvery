@@ -4,6 +4,7 @@ import type { Actor } from './can';
 import type { Credit } from './editor';
 
 export * from './accounts';
+export * from './archive';
 export * from './assist';
 export * from './boards';
 export * from './can';

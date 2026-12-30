@@ -33,3 +33,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0027](0027-shared-frame-and-frame-origin.md)     | Patchwork's frame and offline games on a frame origin                 | accepted |
 | [0028](0028-dice-and-race-games.md)               | Shared dice and race turns                                            | accepted |
 | [0029](0029-direct-play-at-casual-tables.md)      | Direct play at casual tables                                          | accepted |
+| [0030](0030-archive-of-daily-games.md)            | Unranked replays of past daily games                                  | accepted |
