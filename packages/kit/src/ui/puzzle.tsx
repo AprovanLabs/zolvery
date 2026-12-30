@@ -1,6 +1,10 @@
 import {
   type ButtonHTMLAttributes,
+  Children,
+  cloneElement,
   createContext,
+  Fragment,
+  isValidElement,
   type ReactNode,
   useContext,
   useEffect,
@@ -10,7 +14,8 @@ import {
 } from 'react';
 import type { Outcome, Seat } from '../api';
 import { useMatch } from '../view/context';
-import { Button, cx, seatColor, vars } from './base';
+import { AutoSwitch } from './autoplay';
+import { cx, seatColor, vars } from './base';
 import { EditQueue } from './edits';
 import { useKeys } from './keys';
 import { animate, rise, settle, shake, useChange } from './motion';
@@ -161,16 +166,25 @@ export function Keypad({
   );
 }
 
+const MARKS = {
+  good: 'm5 12.5 4.5 4.5L19 7.5',
+  bad: 'M12 7v6.5M12 17.5v.01',
+  hold: 'M12 7v6.5M12 17.5v.01',
+};
+
 /** The one line of guidance under a board. `turn` fills it with a seat's color. */
 export function Status({
   error,
   done,
   turn,
+  tone,
   className,
   children,
 }: {
   error?: boolean;
   done?: boolean;
+  /** Marks news: `good` or `bad` for an outcome, `hold` for a question. */
+  tone?: 'good' | 'bad' | 'hold';
   turn?: Seat | null | false;
   className?: string;
   children?: ReactNode;
@@ -178,13 +192,23 @@ export function Status({
   const lit = typeof turn === 'number' && !error;
   const ref = useRef<HTMLSpanElement>(null);
   const text = typeof children === 'string' ? children : '';
-  const state = error ? `e${text}` : done ? 'done' : lit ? `t${turn}` : '';
+  const mark = error || done ? undefined : tone;
+  const state = error
+    ? `e${text}`
+    : done
+      ? 'done'
+      : mark
+        ? `${mark}${text}`
+        : lit
+          ? `t${turn}`
+          : '';
   useChange(state, (_, wait) => {
     const el = ref.current;
     if (!el || !state) return;
     settle(el);
     if (error) shake(el);
     else if (done) rise(el, wait);
+    else if (mark) rise(el, 0, 4);
     else
       animate(
         el,
@@ -201,29 +225,172 @@ export function Status({
       role="status"
       data-error={error || undefined}
       data-done={done || undefined}
+      data-tone={mark}
       data-turn={lit || undefined}
       style={lit ? vars({ '--z-seat': seatColor(turn) }) : undefined}
     >
-      <span ref={ref}>{children}</span>
+      <span ref={ref}>
+        {mark && <Icon d={MARKS[mark]} />}
+        {children}
+      </span>
     </p>
   );
 }
 
-const HelpContext = createContext<((use: () => void, focus: boolean) => void) | null>(null);
+const HelpContext = createContext<((use: () => void, focus: boolean, from: string) => void) | null>(
+  null,
+);
+
+/** The tools a puzzle offers. Each has its own icon, label, and weight. */
+export type Tool = 'undo' | 'notes' | 'skip' | 'clear' | 'reset' | 'check' | 'hint' | 'reveal';
+
+type Weight = 'edit' | 'drop' | 'help' | 'lead';
+const TOOLS: Record<Tool, { label: string; weight: Weight; icon: string }> = {
+  undo: {
+    label: 'Undo',
+    weight: 'edit',
+    icon: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
+  },
+  notes: {
+    label: 'Notes',
+    weight: 'edit',
+    icon: 'M16.5 3.8a2.4 2.4 0 0 1 3.4 3.4L8 19.1 3.5 20.5 4.9 16zM14.5 5.8l3.4 3.4',
+  },
+  skip: { label: 'Skip', weight: 'edit', icon: 'M6 5.5 15.5 12 6 18.5zM19 5.5v13' },
+  clear: {
+    label: 'Clear',
+    weight: 'drop',
+    icon: 'M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10.3 11v5M13.7 11v5',
+  },
+  reset: {
+    label: 'Start over',
+    weight: 'drop',
+    icon: 'M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5',
+  },
+  check: { label: 'Check', weight: 'help', icon: 'm5 12.5 4.5 4.5L19 7.5' },
+  hint: {
+    label: 'Hint',
+    weight: 'lead',
+    icon: 'M9 17.5h6M10 21h4M9 17.5v-1.8c0-1-.6-1.7-1.3-2.4a6 6 0 1 1 8.6 0c-.7.7-1.3 1.4-1.3 2.4v1.8z',
+  },
+  reveal: {
+    label: 'Reveal',
+    weight: 'lead',
+    icon: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6z',
+  },
+};
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg className="z-tool-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+type ToolProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  /** Picks the icon and weight. Without one the button is a plain tool. */
+  tool?: Tool;
+};
+
+/**
+ * A light button for a puzzle's tools, such as `<ToolButton tool="undo" />`.
+ * `Controls` arranges them: editing on the left, help on the right, and
+ * clearing kept quiet. Children replace the usual label. `aria-pressed`
+ * makes it a switch, as for notes.
+ */
+export function ToolButton({ tool, className, children, type = 'button', ...rest }: ToolProps) {
+  const t = tool && Object.hasOwn(TOOLS, tool) ? TOOLS[tool] : undefined;
+  return (
+    <button
+      type={type}
+      className={cx('z-tool', className)}
+      data-tool={t && tool}
+      data-weight={t?.weight ?? 'edit'}
+      {...rest}
+    >
+      {t && <Icon d={t.icon} />}
+      <span>{children ?? t?.label}</span>
+    </button>
+  );
+}
+
+const toolOfHint = (tool: Tool | undefined, children: ReactNode): Tool => {
+  if (tool) return tool;
+  const said = typeof children === 'string' ? children.toLowerCase() : '';
+  return /\bcheck\b/.test(said)
+    ? 'check'
+    : /\b(reveal|show answer)\b/.test(said)
+      ? 'reveal'
+      : 'hint';
+};
+
+/** A button inside `Controls` that spends a hint. */
+export function HintButton({
+  onClick,
+  tool,
+  children,
+  ...rest
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & {
+  onClick: () => void;
+  /** Defaults to `hint`, or to `check` or `reveal` when the label says so. */
+  tool?: Tool;
+}) {
+  const help = useContext(HelpContext);
+  const kind = toolOfHint(tool, children);
+  return (
+    <ToolButton
+      {...rest}
+      tool={kind}
+      onClick={(e) => (help ? help(onClick, e.detail === 0, kind) : onClick())}
+    >
+      {children}
+    </ToolButton>
+  );
+}
+
+/** Children with fragments opened up. */
+function flatten(children: ReactNode, at = ''): ReactNode[] {
+  return Children.toArray(children).flatMap((c, i) => {
+    if (!isValidElement<{ children?: ReactNode }>(c)) return [c];
+    const key = `${at}/${c.key ?? i}`;
+    return c.type === Fragment ? flatten(c.props.children, key) : [cloneElement(c, { key })];
+  });
+}
+
+type Slot = 'edit' | 'drop' | 'help' | 'switch';
+function slotOf(c: ReactNode): Slot {
+  if (!isValidElement<ToolProps & { primary?: boolean }>(c)) return 'edit';
+  if (c.type === AutoSwitch) return 'switch';
+  const { tool, children, primary } = c.props;
+  if (primary) return 'help';
+  const kind =
+    c.type === HintButton ? toolOfHint(tool, children) : c.type === ToolButton ? tool : undefined;
+  const w = kind && Object.hasOwn(TOOLS, kind) ? TOOLS[kind].weight : undefined;
+  return w === 'drop' ? 'drop' : w === 'help' || w === 'lead' ? 'help' : 'edit';
+}
+
+const isTool = (c: ReactNode) =>
+  isValidElement(c) && (c.type === ToolButton || c.type === HintButton || c.type === AutoSwitch);
 
 /**
  * The guidance line and the row of buttons under a board. Buttons go away
  * when the match ends. Pass the `hints` used so far when the game ranks with
  * `FASTEST_SOLVE`, and `HintButton` asks before the first hint of a daily match.
+ * Given `ToolButton`s or `HintButton`s it becomes a puzzle toolbar, and an
+ * `AutoSwitch` among them sits quietly beneath.
  */
 export function Controls({
   status,
+  tone,
   error,
   hints,
   className,
   children,
 }: {
   status?: ReactNode;
+  /** Marks `status` as news: `good` or `bad` after a check, `hold` for a question. */
+  tone?: 'good' | 'bad' | 'hold';
   /** Shown in place of `status`. */
   error?: string | null;
   hints?: number;
@@ -231,50 +398,111 @@ export function Controls({
   children?: ReactNode;
 }) {
   const match = useMatch();
-  const [asking, setAsking] = useState<{ use: () => void; focus: boolean } | null>(null);
+  const [asking, setAsking] = useState<{ use: () => void; focus: boolean; from: string } | null>(
+    null,
+  );
   const row = useRef<HTMLDivElement>(null);
+  const back = useRef<string | null>(null);
   const over = !!match.result;
   const guarded = hints === 0 && !!match.daily && !over;
   const ask = guarded ? asking : null;
 
   useEffect(() => {
     if (ask?.focus) row.current?.querySelector('button')?.focus();
+    else if (!ask && back.current) {
+      row.current?.querySelector<HTMLElement>(`[data-tool="${back.current}"]`)?.focus();
+      back.current = null;
+    }
   }, [ask]);
 
-  const help = (use: () => void, focus: boolean) => (guarded ? setAsking({ use, focus }) : use());
+  const help = (use: () => void, focus: boolean, from: string) =>
+    guarded ? setAsking({ use, focus, from }) : use();
   const line = ask ? "A hint takes this solve off today's leaderboard." : (error ?? status);
-  return (
-    <div className={cx('z-controls', className)}>
-      {line ? <Status error={!ask && !!error}>{line}</Status> : null}
-      {!over && (ask || children) && (
-        <div className="z-actions" ref={row}>
-          {ask ? (
-            <>
-              <Button onClick={() => setAsking(null)}>Cancel</Button>
-              <Button
-                primary
-                onClick={() => {
-                  setAsking(null);
-                  ask.use();
-                }}
-              >
-                Use hint
-              </Button>
-            </>
-          ) : (
+  const all = flatten(children);
+  const tools = !!ask || all.some(isTool);
+  const cancel = () => {
+    if (ask?.focus) back.current = ask.from;
+    setAsking(null);
+  };
+  const confirm = () => {
+    if (!ask) return;
+    if (ask.focus) back.current = ask.from;
+    setAsking(null);
+    ask.use();
+  };
+
+  if (!tools) {
+    return (
+      <div className={cx('z-controls', className)}>
+        {line ? (
+          <Status error={!!error} tone={tone}>
+            {line}
+          </Status>
+        ) : null}
+        {!over && children && (
+          <div className="z-actions" ref={row}>
             <HelpContext.Provider value={help}>{children}</HelpContext.Provider>
-          )}
-        </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const of = (s: Slot) => all.filter((c) => slotOf(c) === s);
+  const [edit, drop, aid, switches] = [of('edit'), of('drop'), of('help'), of('switch')];
+  const below = switches.length > 0;
+  const left = below ? edit : [...edit, ...drop];
+  const count = left.length + aid.length;
+  return (
+    <div className={cx('z-controls z-tools', className)}>
+      {line ? (
+        <Status error={!ask && !!error} tone={ask ? 'hold' : tone}>
+          {line}
+        </Status>
+      ) : null}
+      {!over && (ask || all.length > 0) && (
+        <HelpContext.Provider value={help}>
+          {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would fight the layout */}
+          <div
+            className="z-toolbar"
+            ref={row}
+            role="group"
+            aria-label="Puzzle tools"
+            onKeyDown={(e) => {
+              if (ask && e.key === 'Escape') {
+                e.preventDefault();
+                cancel();
+              }
+            }}
+          >
+            {ask ? (
+              <div className="z-tool-row" data-ask>
+                <ToolButton onClick={cancel}>Cancel</ToolButton>
+                <ToolButton tool="hint" data-weight="lead" onClick={confirm}>
+                  Use hint
+                </ToolButton>
+              </div>
+            ) : (
+              count > 0 && (
+                <div
+                  className="z-tool-row"
+                  data-split={(left.length > 0 && aid.length > 0) || undefined}
+                  data-many={count > 3 || undefined}
+                >
+                  {left.length > 0 && <div className="z-tool-set">{left}</div>}
+                  {aid.length > 0 && <div className="z-tool-set">{aid}</div>}
+                </div>
+              )
+            )}
+            {below && (
+              <div className="z-tool-foot">
+                <div className="z-tool-set">{switches}</div>
+                {drop.length > 0 && <div className="z-tool-set">{drop}</div>}
+              </div>
+            )}
+          </div>
+        </HelpContext.Provider>
       )}
     </div>
   );
-}
-
-/** A button inside `Controls` that spends a hint. */
-export function HintButton({
-  onClick,
-  ...rest
-}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & { onClick: () => void }) {
-  const help = useContext(HelpContext);
-  return <Button {...rest} onClick={(e) => (help ? help(onClick, e.detail === 0) : onClick())} />;
 }

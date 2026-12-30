@@ -3,7 +3,7 @@ import { cleanUp, maker, publish, unique } from './people';
 import { openSheet } from './sheet';
 
 const fixture = (name: string) => `
-import { Board, defineGame, Grid, onlySolution, SheetControls, SheetHeader, sheetPuzzle, solutions, useSheet } from 'zolvery';
+import { AutoSwitch, Board, defineGame, Grid, onlySolution, SheetControls, SheetHeader, sheetPuzzle, solutions, useSheet } from 'zolvery';
 
 function solve({ clues }) {
   const cells = [];
@@ -33,7 +33,7 @@ export default function View({ state, move }) {
       onAlt={(i) => sheet.fill([[i, 2]])}
       onPaint={(i, from, stroke) => sheet.fill([[i, 1]], stroke)}
       cell={(i) => ({ content: cells[i] || '', label: clues[i] + ':' + cells[i], tone: sheet.isWrong(i) ? 'bad' : undefined })} />
-    <SheetControls sheet={sheet} status="Copy each clue." />
+    <SheetControls sheet={sheet} status="Copy each clue."><AutoSwitch label="Help me" /></SheetControls>
   </Board>;
 }`;
 
@@ -65,9 +65,22 @@ test('fill-in puzzles paint, undo, check, and finish @phone', async ({
   await expect(cells.nth(3)).toHaveText('2');
   await button('Check').click();
   await expect(status).toHaveText('No mistakes so far.');
+  await expect(status).toHaveAttribute('data-tone', 'good');
   await cells.nth(4).click();
   await button('Check').click();
   await expect(status).toHaveText('1 cell is wrong.');
+  await expect(status).toHaveAttribute('data-tone', 'bad');
+
+  // Clearing sits quietly beside the switch, under the other tools.
+  const tools = game.getByRole('group', { name: 'Puzzle tools' });
+  const box = async (name: string) => (await button(name).boundingBox())!;
+  const undo = await box('Undo');
+  expect(undo.height).toBeGreaterThanOrEqual(44);
+  expect((await box('Hint')).y).toBe(undo.y);
+  expect((await box('Clear')).y).toBeGreaterThan(undo.y + undo.height - 1);
+  const toggle = tools.getByRole('switch', { name: 'Help me' });
+  await toggle.click();
+  await expect(toggle).toBeChecked();
   await expect(cells.nth(4)).toHaveAttribute('data-tone', 'bad');
   await button('Hint').click();
   await expect(cells.nth(4)).toHaveText('2');
@@ -79,5 +92,6 @@ test('fill-in puzzles paint, undo, check, and finish @phone', async ({
   }
   await expect(page.getByText(/Solved medium .* with 3 hints/)).toBeVisible();
   await expect(button('Undo')).toHaveCount(0);
+  await expect(tools).toHaveCount(0);
   expect(errors).toEqual([]);
 });

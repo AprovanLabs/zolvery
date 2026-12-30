@@ -116,8 +116,9 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
             }
           : {})}
       />
-      <SheetControls sheet={sheet} status={status} />
-      {live && <AutoSwitch label="Cross out around stars" auto />}
+      <SheetControls sheet={sheet} status={status}>
+        <AutoSwitch label="Cross out around stars" auto />
+      </SheetControls>
     </Board>
   );
 }

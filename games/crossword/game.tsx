@@ -201,8 +201,10 @@ export default function View({ state: sent, move, myTurn, result }: ViewProps<ty
   };
 
   let status = 'Tap the chosen cell again to switch direction.';
+  let tone: 'good' | 'bad' | undefined;
   if (checked && checked.grid === s.grid && checked.hints === s.hints) {
     const n = s.wrong.length;
+    tone = n ? 'bad' : 'good';
     status = n ? `${n} ${n === 1 ? 'letter is' : 'letters are'} wrong.` : 'No mistakes so far.';
   } else if (!s.grid.includes('.')) status = 'Something is off. Look for a wrong letter.';
 
@@ -265,13 +267,11 @@ export default function View({ state: sent, move, myTurn, result }: ViewProps<ty
           <Keypad onKey={press} />
         </>
       )}
-      <Controls status={myTurn ? status : null} hints={s.hints}>
+      <Controls status={myTurn ? status : null} tone={tone} hints={s.hints}>
         {myTurn && (
           <>
-            <HintButton onClick={check} disabled={!/[a-z]/.test(s.grid)}>
-              Check
-            </HintButton>
-            <HintButton onClick={() => void edits.after(() => move('reveal', at))}>
+            <HintButton tool="check" onClick={check} disabled={!/[a-z]/.test(s.grid)} />
+            <HintButton tool="reveal" onClick={() => void edits.after(() => move('reveal', at))}>
               Reveal letter
             </HintButton>
           </>

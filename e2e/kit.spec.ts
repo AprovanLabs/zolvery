@@ -169,6 +169,11 @@ test('typed puzzles take quick edits and guard hints @phone', async ({ page, bas
   await game.getByRole('button', { name: 'C', exact: true }).click();
   await expect(cell(2)).toHaveText('c');
 
+  const hint = game.getByRole('button', { name: 'Hint' });
+  await hint.press('Enter');
+  await expect(game.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(hint).toBeFocused();
   await game.getByRole('button', { name: 'Hint' }).click();
   await expect(status).toContainText('leaderboard');
   await game.getByRole('button', { name: 'Cancel' }).click();

@@ -7,6 +7,7 @@ import {
   defineGame,
   Grid,
   refuse,
+  ToolButton,
   useKeys,
   useSend,
   type ViewProps,
@@ -251,15 +252,15 @@ export default function View({ state, move, myTurn, result, daily }: ViewProps<t
           onCell={live ? go : undefined}
         />
       </div>
-      <Controls status={status} className="s-controls">
+      <Controls status={status}>
         {live && (
           <>
-            <Button disabled={!path.length} onClick={undo}>
-              Undo
-            </Button>
-            <Button disabled={!path.length} onClick={() => send(() => move('clear'))}>
-              Start over
-            </Button>
+            <ToolButton tool="undo" disabled={!path.length} onClick={undo} />
+            <ToolButton
+              tool="reset"
+              disabled={!path.length}
+              onClick={() => send(() => move('clear'))}
+            />
             {over && (
               <Button primary onClick={() => send(() => move('bank'))}>
                 Bank {w.score}

@@ -151,10 +151,6 @@
   background: var(--z-good);
 }
 
-.w-controls .z-status {
-  min-height: 46px;
-}
-
 @keyframes w-grow {
   from {
     transform: translateY(-16px) scaleX(0.86);
@@ -176,8 +172,5 @@
   }
   .w-count b {
     font-size: 34px;
-  }
-  .w-controls .z-actions .z-button {
-    padding: 6px 12px;
   }
 }
