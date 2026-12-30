@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Lasca</title>
+  <g fill="#ff9a62">
+    <path d="M36 176v22c0 22 41 40 92 40s92-18 92-40v-22z"/>
+    <path d="M36 140v36c0 22 41 40 92 40s92-18 92-40v-36z"/>
+  </g>
+  <g fill="#7aa2ff">
+    <path d="M36 104v36c0 22 41 40 92 40s92-18 92-40v-36z"/>
+    <path d="M36 70v34c0 22 41 40 92 40s92-18 92-40V70z"/>
+    <ellipse cx="128" cy="70" rx="92" ry="44"/>
+  </g>
+  <path d="M128 44l9 17 22 3-16 11 4 17-19-8-19 8 4-17-16-11 22-3z" fill="#ffd84d" stroke-width="9"/>
+</svg>

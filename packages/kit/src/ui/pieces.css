@@ -1377,3 +1377,64 @@ button.z-score > b {
   inset: 20%;
   border: var(--z-line) solid var(--z-ink);
 }
+
+/* A pile of pieces seen from a little above. */
+.z-tower {
+  --z-s: calc(var(--z-c, 48px) * 0.76);
+  --z-h: calc(var(--z-s) * 0.74);
+  --z-up: calc(var(--z-s) * var(--z-rise));
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--z-s);
+  height: calc(var(--z-h) + var(--z-up) * var(--z-under));
+}
+.z-tower > i,
+.z-tower > .z-token {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--z-up) * var(--z-at));
+  width: 100%;
+  height: var(--z-h);
+  border-radius: 50%;
+}
+.z-tower > i {
+  border: clamp(1.5px, calc(var(--z-s) * 0.05), 2.5px) solid var(--z-ink);
+  background: color-mix(in srgb, var(--z-fill) 88%, black);
+}
+.z-tower > i[data-striped] {
+  background: repeating-linear-gradient(90deg, var(--z-fill) 0 14%, var(--z-ink) 14% 22%);
+}
+.z-tower > i:first-child {
+  box-shadow: 0 2px 0 var(--z-ink);
+}
+.z-tower > .z-token {
+  --z-t: var(--z-s);
+  --z-at: var(--z-under);
+  font-size: calc(var(--z-s) * 0.42);
+}
+.z-board[data-accent] .z-tower[data-tall] > .z-token {
+  box-shadow: inset 0 calc(var(--z-s) * -0.06) 0 rgb(0 0 0 / 0.14);
+}
+.z-tower[data-shape="square"] > :is(i, .z-token) {
+  border-radius: calc(var(--z-s) * 0.2);
+}
+.z-tower > .z-token > .z-figure {
+  --z-fig: calc(var(--z-s) * 0.62);
+}
+.z-tower > .z-token > .z-emblem {
+  height: 62%;
+}
+.z-tower > b {
+  position: absolute;
+  right: calc(var(--z-s) * -0.16);
+  bottom: calc(var(--z-s) * -0.08);
+  min-width: 1.5em;
+  padding: 0 0.25em;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 99px;
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 800 max(10px, calc(var(--z-s) * 0.26)) / 1.35 var(--z-body);
+  text-align: center;
+}
