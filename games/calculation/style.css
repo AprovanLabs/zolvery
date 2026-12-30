@@ -1,0 +1,113 @@
+.calculation .k-table {
+  padding: 14px 8px;
+}
+.k-table .z-piles {
+  --z-pile-gap: clamp(5px, 1.4vw, 10px);
+  row-gap: 14px;
+}
+.k-table .z-pile {
+  --z-card-w: min(84px, calc((100cqw - 4 * var(--z-pile-gap)) / 5 - 6px));
+}
+.k-table .z-pile-note {
+  color: var(--z-ink);
+}
+.k-count {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  align-self: center;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.k-count b {
+  color: var(--z-ink);
+  font: 800 36px / 1.1 var(--z-display);
+}
+.k-next {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+.k-next b {
+  min-width: 32px;
+  padding: 0 6px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  font: 800 15px / 20px var(--z-display);
+  text-align: center;
+}
+.k-home[data-target] .k-next b {
+  background: var(--z-accent);
+}
+.k-next > span {
+  display: flex;
+  gap: clamp(3px, 1vw, 7px);
+  min-height: 16px;
+  color: var(--z-muted);
+  font: 600 12px / 16px var(--z-body);
+}
+.k-next i {
+  font-style: normal;
+}
+@media (max-width: 440px) {
+  .k-next i:nth-child(4) {
+    display: none;
+  }
+}
+.k-waste {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
+  align-items: start;
+  gap: var(--z-pile-gap);
+  width: 100%;
+  min-height: min(calc(100cqw * 0.7), 320px);
+  padding-top: 16px;
+  border-top: var(--z-line-thin) dashed color-mix(in srgb, var(--z-deep) 35%, transparent);
+}
+.k-table .k-waste .z-pile {
+  --z-step: calc(var(--z-card-w) * var(--k-step));
+}
+.k-table .k-turned {
+  position: relative;
+}
+.k-turned::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--z-pile-gap) / -2 - 3px);
+  border-left: var(--z-line-thin) dashed color-mix(in srgb, var(--z-deep) 35%, transparent);
+}
+.k-table .z-card[data-slot] {
+  border-color: color-mix(in srgb, var(--z-deep) 45%, white);
+}
+.k-table .z-pile[data-target] .z-card[data-slot] {
+  border-color: var(--z-deep);
+  background: var(--z-paper);
+}
+.k-table .z-pile[data-target] .z-card:last-child:not([data-slot]) {
+  outline-color: var(--z-deep);
+}
+.k-ready .z-card:last-child {
+  outline: 3px solid var(--z-deep);
+  outline-offset: 1px;
+}
+.k-ready .z-card:last-child::after {
+  content: "";
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  width: 16px;
+  height: 16px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-accent);
+}
+.k-table .k-hint .z-card:last-child {
+  outline: 4px solid var(--z-ink);
+  outline-offset: 2px;
+  background: var(--z-hold);
+}
