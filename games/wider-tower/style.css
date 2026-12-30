@@ -1,0 +1,183 @@
+.wider {
+  gap: 16px;
+}
+.w-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  width: 100%;
+}
+.w-count {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.w-count span {
+  color: var(--z-muted);
+  font-weight: 700;
+}
+.w-count b {
+  font: 800 40px / 1 var(--z-display);
+}
+.w-par b {
+  font-size: 26px;
+}
+
+.w-pegs {
+  --w-h: 40px;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
+}
+.w-peg {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 8px 4px 10px;
+  border: 0;
+  border-radius: var(--z-radius);
+  background: transparent;
+  color: var(--z-ink);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background var(--z-speed);
+}
+.w-peg[aria-disabled] {
+  cursor: default;
+}
+.w-peg[data-goal] {
+  background: var(--z-soft);
+}
+@media (hover: hover) {
+  .w-peg[data-open]:hover {
+    background: color-mix(in srgb, var(--z-hold) 35%, white);
+  }
+}
+.w-flag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 24px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.w-flag svg {
+  height: 18px;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.w-flag .w-cloth {
+  fill: var(--z-seat-1);
+}
+.w-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  height: calc(var(--w-rows) * (var(--w-h) + 3px) + 14px);
+  padding-bottom: 3px;
+}
+.w-stack::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: -3px;
+  left: calc(50% - 4px);
+  width: 8px;
+  border-radius: 4px 4px 0 0;
+  background: var(--z-ink);
+}
+.w-base {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--z-ink);
+}
+
+.w-disc {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 30px;
+  height: var(--w-h);
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-seat-0);
+  font: 800 19px / 1 var(--z-display);
+  transition:
+    transform var(--z-speed),
+    opacity var(--z-speed);
+}
+.w-disc[data-full] {
+  background: var(--z-used);
+  box-shadow: inset 0 0 0 3px var(--z-paper);
+}
+.w-disc[data-look="held"] {
+  background: var(--z-hold);
+  transform: translateY(-14px);
+  box-shadow: 0 var(--z-lift) 0 var(--z-ink);
+}
+.w-disc[data-look="ghost"] {
+  border-style: dashed;
+  background: var(--z-paper);
+  color: var(--z-muted);
+}
+.w-disc[data-look="grew"] {
+  animation: w-grow calc(var(--z-speed) * 2.5) ease-out;
+}
+.w-peg[data-shut] .w-disc {
+  opacity: 0.45;
+  background: var(--z-used);
+}
+.w-peg[data-done] .w-disc {
+  background: var(--z-good);
+}
+
+.w-controls .z-status {
+  min-height: 46px;
+}
+
+@keyframes w-grow {
+  from {
+    transform: translateY(-16px) scaleX(0.86);
+  }
+}
+
+@media (max-width: 420px) {
+  .wider {
+    gap: 12px;
+    padding-inline: 6px;
+  }
+  .w-pegs {
+    --w-h: 34px;
+    gap: 2px;
+    padding: 6px 4px;
+  }
+  .w-peg {
+    padding-inline: 2px;
+  }
+  .w-count b {
+    font-size: 34px;
+  }
+  .w-controls .z-actions .z-button {
+    padding: 6px 12px;
+  }
+}

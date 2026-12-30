@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Wider Tower</title>
+  <path d="M128 24v200" fill="none"/>
+  <rect x="20" y="164" width="216" height="60" rx="16" fill="#111"/>
+  <rect x="52" y="104" width="152" height="60" rx="16" fill="#7aa2ff"/>
+  <rect x="92" y="44" width="72" height="60" rx="16"/>
+</svg>
