@@ -259,6 +259,7 @@ export function Entry({
           </div>
         </Section>
       )}
+      <Slot name="setup.more" props={slot} off={offline} />
     </div>
   );
 }

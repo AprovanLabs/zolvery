@@ -156,6 +156,7 @@ function useTable(
     entry,
     choosing,
     lobby: asked && isLobby(asked) ? asked.id : undefined,
+    back: source?.linked?.(game),
     online,
     frame: opened?.frame ?? game.frame,
     failed,
@@ -278,7 +279,7 @@ function Table({
   return (
     <GameLayout
       game={game}
-      back={t.entry && !t.choosing && !copy ? home : BACK}
+      back={t.entry && !t.choosing && !copy ? (t.back ?? home) : BACK}
       setup={t.choosing}
       scores={boards && !offline}
       primary={
@@ -354,6 +355,8 @@ function Table({
                   <Button onClick={() => setMode(spareMode.id)}>{spareMode.label}</Button>
                 )}
               </div>
+            ) : t.back ? (
+              <ButtonLink to={t.back.to}>{t.back.more}</ButtonLink>
             ) : t.entry ? (
               <Button onClick={() => navigate(home.to)}>Choose another game</Button>
             ) : (
@@ -374,11 +377,17 @@ function Table({
           onRestart={t.again}
           onRetry={t.recover}
           action={
-            t.editable &&
-            !copy && (
-              <Button kind="quiet" onClick={() => navigate(home.to)}>
-                Change settings
-              </Button>
+            t.back ? (
+              <ButtonLink kind="quiet" to={t.back.to}>
+                {t.back.more}
+              </ButtonLink>
+            ) : (
+              t.editable &&
+              !copy && (
+                <Button kind="quiet" onClick={() => navigate(home.to)}>
+                  Change settings
+                </Button>
+              )
             )
           }
           extra={

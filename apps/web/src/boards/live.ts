@@ -188,15 +188,18 @@ export function liveHost(
 
 // Identical requests in flight share one answer, so a repeated open starts one match.
 const pending = new Map<string, Promise<LiveMatch>>();
-function start(o: StartMatch) {
-  const k = JSON.stringify(o);
+export function start(o: object, path = '/matches') {
+  const k = path + JSON.stringify(o);
   let p = pending.get(k);
   if (!p) {
-    p = api<LiveMatch>('/matches', o).finally(() => pending.delete(k));
+    p = api<LiveMatch>(path, o).finally(() => pending.delete(k));
     pending.set(k, p);
   }
   return p;
 }
+
+export const needsTerms = (why: string) =>
+  new Unavailable('Accept the terms to play', why, 'Review terms');
 
 export const DAILY = 'daily';
 export const RANKED = 'ranked';
@@ -246,11 +249,7 @@ function source(daily: boolean): HostSource {
         };
       } catch (e) {
         if (e instanceof ApiFailure && e.code === 'terms')
-          throw new Unavailable(
-            'Accept the terms to play',
-            'Other players see your name and results here.',
-            'Review terms',
-          );
+          throw needsTerms('Other players see your name and results here.');
         if (daily && e instanceof ApiFailure && e.status === 404)
           throw new Unavailable('Nothing to play today', 'Come back tomorrow for a new one.');
         if (daily && e instanceof ApiFailure && e.status === 409)

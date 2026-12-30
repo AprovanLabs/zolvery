@@ -72,8 +72,11 @@ export interface Unfinished {
 export interface HostSource extends Source {
   /** Draws the mode as a card above the form. Its matches fix their own seats and settings. */
   card?: ComponentType<EntryProps>;
-  /** True for a mode opened only by links, such as those in the `setup.more` slot. */
-  linked?: boolean;
+  /**
+   * For a mode opened only by links, such as those in the `setup.more` slot:
+   * the page that lists them. The back arrow and a button beside the result lead there.
+   */
+  linked?: (game: GameDetail) => { to: string; label: string; more: string };
   unfinished?(game: GameDetail): Promise<Unfinished | null>;
   open(game: GameDetail, request: OpenRequest): Promise<Opened>;
 }

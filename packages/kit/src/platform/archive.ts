@@ -58,9 +58,11 @@ export interface Archive {
   before: string | null;
   /** How many of the latest days the viewer may play, or null for all. */
   reach: number | null;
+  /** The day of the viewer's latest unfinished replay, when there is one. */
+  unfinished?: string;
 }
 
 export interface StartReplay {
-  /** Starts over. Otherwise an unfinished replay resumes. */
+  /** Starts over. Otherwise the day's latest replay reopens, finished or not. */
   fresh?: boolean;
 }

@@ -162,10 +162,11 @@ export function players({ seats: { min, max } }: Pick<Manifest, 'seats'>): strin
 export const playPath = (slug: string, mode?: string, more?: Record<string, string>) =>
   `/play/${encodeURIComponent(slug)}${mode ? `?${new URLSearchParams({ mode, ...more })}` : ''}`;
 /** The page with a game's full leaderboards. */
-export function boardsPage(slug: string, board?: string, vote = false) {
+export function boardsPage(slug: string, board?: string, vote = false, day?: string) {
   const q = new URLSearchParams();
   if (board) q.set('board', board);
   if (vote) q.set('vote', '1');
+  if (day) q.set('day', day);
   return `/boards/${encodeURIComponent(slug)}${q.size ? `?${q}` : ''}`;
 }
 

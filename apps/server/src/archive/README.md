@@ -12,5 +12,9 @@ Players can go back and play earlier days of a daily game. Replays never count: 
 
 Types are in `packages/kit/src/platform/archive.ts`.
 
-- `GET /api/games/:slug/archive?before=YYYY-MM-DD&limit=n` lists days, newest first, with the viewer's results.
-- `POST /api/games/:slug/archive/:day` with `{ fresh? }` resumes or starts a replay and answers a `LiveMatch` with `archived: true`. Moves go to `/api/matches/:id/moves`.
+- `GET /api/games/:slug/archive?before=YYYY-MM-DD&limit=n` lists days, newest first, with the viewer's results and any unfinished replay.
+- `POST /api/games/:slug/archive/:day` with `{ fresh? }` reopens that day's latest replay, finished or not, or starts one, and answers a `LiveMatch` with `archived: true`. Moves go to `/api/matches/:id/moves`.
+
+## Web
+
+`apps/web/src/archive` lists recent days on a game's setup screen and every day at `/archive/:slug`. `/play/:slug?mode=archive&day=YYYY-MM-DD` opens a replay, with that day's leaderboard beside it.

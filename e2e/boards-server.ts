@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { type PackedGame, packGame } from 'zolvery/compile';
 import type { GameDetail } from 'zolvery/platform';
 import { type Json, platformDay } from 'zolvery/runtime';
+import archive, { ARCHIVE } from '../apps/server/src/archive';
 import { auth, signIn } from '../apps/server/src/auth/testing';
 import boards from '../apps/server/src/boards';
 import { BOARDS } from '../apps/server/src/boards/service';
@@ -165,7 +166,7 @@ export async function boardsServer({ split = false } = {}) {
   );
   const made = await createApp(
     config,
-    [routes, auth, matches, boards, tables, publish, replay, moderation],
+    [routes, auth, matches, boards, tables, publish, replay, moderation, archive],
     {
       store: openStore(':memory:'),
       spawn,
@@ -312,8 +313,9 @@ export async function boardsServer({ split = false } = {}) {
           ranking.vote(slug, def, voter, e.id, value(i));
         });
     },
-    content: (slug: string, content: Json) =>
-      play.content.set(games.get(slug)!, platformDay(), content),
+    content: (slug: string, content: Json, day = platformDay()) =>
+      play.content.set(games.get(slug)!, day, content),
+    archive: app.services.get(ARCHIVE),
     enter: (slug: string, name: string, line: string) => moves(slug, name, [['enter', line]]),
   };
 }

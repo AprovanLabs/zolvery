@@ -128,9 +128,11 @@ function One({
   version,
   vote,
   ranksOnly,
+  past,
   children,
 }: {
   game: GameDetail;
+  past?: string;
   board: ManifestBoard;
   compact: boolean;
   version: number;
@@ -140,7 +142,10 @@ function One({
 }) {
   const { actor, day: today } = useSession();
   const limit = compact ? (board.kind === 'votes' ? 4 : 6) : 50;
-  const [day, setDay] = useState(shownDay(board.period, today));
+  const periodic = ['day', 'week', 'month'].includes(board.period as string);
+  const [day, setDay] = useState(
+    past && periodic && past < today ? past : shownDay(board.period, today),
+  );
   const [tab, setTab] = useState<'vote' | 'ranks'>(vote ? 'vote' : 'ranks');
   const [voted, setVoted] = useState(0);
   const [self] = useState(() => ({}));
@@ -156,7 +161,7 @@ function One({
   const votes = board.kind === 'votes';
   const tabs = votes && !day && !ranksOnly;
   const voting = tabs && tab === 'vote';
-  const paged = !compact && ['day', 'week', 'month'].includes(board.period as string);
+  const paged = !compact && periodic;
 
   const hide = (r: Standing, on: boolean) =>
     run(async () => {
@@ -173,7 +178,14 @@ function One({
   };
 
   return (
-    <Section title={describe(board)} aside={data && closes(data.endsAt)}>
+    <Section
+      title={describe(board)}
+      aside={
+        compact && day && periodic
+          ? periodLabel(board.period, day, false)
+          : data && closes(data.endsAt)
+      }
+    >
       {paged && (
         <div className="board-pager">
           <Button kind="quiet" aria-label="Earlier" onClick={() => go(-1)}>
@@ -283,9 +295,12 @@ export function Boards({
   first,
   vote = false,
   votedElsewhere,
+  day,
   children,
 }: {
   game: GameDetail;
+  /** A past day whose standings show first. */
+  day?: string;
   compact?: boolean;
   version?: number;
   first?: string | null;
@@ -313,7 +328,8 @@ export function Boards({
         <p className="board-title">{board.title}</p>
       )}
       <One
-        key={board.id}
+        key={`${board.id}@${day ?? ''}`}
+        past={day}
         game={game}
         board={board}
         compact={compact}
