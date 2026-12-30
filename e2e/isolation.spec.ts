@@ -1,3 +1,4 @@
+// Adapted from Patchwork. Copyright (c) 2026 Aprovan Labs, MIT. See packages/frame/LICENSE.
 // Tries to escape a game frame in a real browser.
 import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';

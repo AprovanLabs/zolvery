@@ -20,6 +20,7 @@ Views render in an iframe with `sandbox="allow-scripts"`. Each version is one se
 
 ## Consequences
 
+- `packages/frame` and its tests are adapted from the strict frame Aprovan plans to upstream, under the MIT notice in `packages/frame/LICENSE`.
 - When Patchwork ships this interface, replace `packages/frame` and delete it. `e2e/isolation.spec.ts` is the acceptance test.
 - Editor previews use the same frame with draft code.
 - Each document carries its own copy of React and the kit, about 400 KB.
