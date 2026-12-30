@@ -1,11 +1,14 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { type IncomingHttpHeaders, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { type Actor, can, GUEST } from 'zolvery/platform';
+import { frameDocument, manifestFor } from '@aprovan/patchwork/frame';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type Actor, can, FRAME_CACHE, GUEST } from 'zolvery/platform';
 import { ExecError } from 'zolvery/runtime';
 import { defineFeature, order } from './app';
 import { fakeIssuer } from './auth';
+import type { Catalog } from './catalog';
 import { BUDGET, loadConfig } from './config';
 import { fileBody, IMMUTABLE, Reply } from './http';
 import { createRulesQueue, inProcess } from './queue';
@@ -84,9 +87,112 @@ describe('server', () => {
     }
   });
 
-  it('keeps the frame origin separate', async () => {
-    s = await testServer([], { env: { FRAME_ORIGIN: 'https://frames.test' } });
-    expect((await s.call(`/f/${'0'.repeat(32)}`)).status).toBe(404);
+  describe('frames', () => {
+    const doc = frameDocument({
+      runtime: '0;',
+      code: '',
+      manifest: manifestFor('t'),
+      cache: true,
+    });
+    // Stored by the frame that came before Patchwork.
+    const earlier = {
+      'content-type': 'text/html; charset=utf-8',
+      'content-security-policy':
+        "sandbox allow-scripts; default-src 'none'; script-src 'sha256-LKJrixLSFuIeCz4+fNOqA28bUGXRXmMuA5lI702hV6c='; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+      'cache-control': IMMUTABLE,
+    };
+    const OLD = 'a'.repeat(32);
+    const BAD = 'b'.repeat(32);
+    const frames: Record<string, Record<string, string>> = {
+      [doc.hash]: doc.headers,
+      [OLD]: earlier,
+      [BAD]: { 'content-type': 'text/html', 'content-security-policy': 'default-src *' },
+    };
+    const catalog: Catalog = {
+      list: async () => [],
+      get: async () => null,
+      rules: async () => null,
+      frame: async (h) => (frames[h] ? { html: doc.html, headers: frames[h] } : null),
+      icon: async () => null,
+    };
+    let dir = '';
+    afterEach(async () => {
+      await s?.close();
+      s = undefined;
+      if (dir) await rm(dir, { recursive: true, force: true });
+      dir = '';
+      vi.restoreAllMocks();
+    });
+    async function start(env: NodeJS.ProcessEnv = {}) {
+      dir = await mkdtemp(join(tmpdir(), 'zolvery-'));
+      await mkdir(join(dir, 'web'));
+      await writeFile(join(dir, 'web/index.html'), 'app');
+      s = await testServer([], { catalog, dataDir: dir, env });
+      const url = s.url;
+      return (path: string, host = 'app.test') =>
+        new Promise<{ status: number; headers: IncomingHttpHeaders; body: string }>((ok, no) =>
+          request(url + path, { headers: { host } }, (res) => {
+            let body = '';
+            res.on('data', (c) => (body += c));
+            res.on('end', () => ok({ status: res.statusCode!, headers: res.headers, body }));
+          })
+            .on('error', no)
+            .end(),
+        );
+    }
+    const policy = (r: { headers: IncomingHttpHeaders }) => r.headers['content-security-policy'];
+
+    it('serves only sandboxed frames under /f/', async () => {
+      const get = await start();
+      expect((await get('/play/x')).body).toBe('app');
+      for (const h of [doc.hash, OLD]) {
+        const r = await get(`/f/${h}`);
+        expect(policy(r)).toMatch(/^sandbox allow-scripts; .*frame-ancestors 'self'$/);
+        expect(r.headers['cache-control']).toBe(IMMUTABLE);
+        expect(r.headers['cross-origin-resource-policy']).toBe('same-origin');
+        expect(policy(await get(`/f/${h}?embed=1`))).toMatch(/frame-ancestors \*$/);
+      }
+      for (const p of ['/f/', '/f/a/b', FRAME_CACHE, `${FRAME_CACHE}.js`])
+        expect((await get(p)).status, p).toBe(404);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const bad = await get(`/f/${BAD}`);
+      expect(bad.status).toBe(500);
+      expect(bad.headers['content-type']).toMatch(/json/);
+    });
+
+    it('keeps the frame origin separate', async () => {
+      const get = await start({ FRAME_ORIGIN: 'https://frames.test' });
+      const there = (p: string) => get(p, 'frames.test');
+      expect((await get(`/f/${doc.hash}`)).status).toBe(404);
+      expect((await get(FRAME_CACHE)).status).toBe(404);
+      expect(policy(await get('/'))).toContain('frame-src https://frames.test;');
+      for (const h of [doc.hash, OLD]) {
+        const r = await there(`/f/${h}`);
+        expect(r.body).toBe(doc.html);
+        expect(policy(r)).toMatch(
+          /^sandbox allow-scripts; .*frame-ancestors http:\/\/localhost:3700$/,
+        );
+        expect(r.headers['cross-origin-resource-policy']).toBe('cross-origin');
+        expect(policy(await there(`/f/${h}?embed=1`))).toMatch(/frame-ancestors \*$/);
+      }
+      const cache = await there(FRAME_CACHE);
+      expect(cache.status).toBe(200);
+      expect(policy(cache)).toMatch(/frame-ancestors http:\/\/localhost:3700$/);
+      expect((await there(`${FRAME_CACHE}.js`)).headers['content-type']).toMatch(/javascript/);
+      for (const p of ['/', '/index.html', '/api/session', '/f', '/f/', '/f/a/b', '/f/../x'])
+        expect((await there(p)).status, p).toBe(404);
+    });
+
+    it('refuses a frame origin that shares the host of the app', () => {
+      const load = (FRAME_ORIGIN: string) =>
+        loadConfig({ ORIGIN: 'https://zolvery.test', FRAME_ORIGIN });
+      expect(load('https://frames.zolvery.test/').frameOrigin).toBe('https://frames.zolvery.test');
+      expect(load('').frameOrigin).toBeNull();
+      for (const o of ['https://zolvery.test', 'https://zolvery.test:443/', 'http://zolvery.test'])
+        expect(() => load(o)).toThrow(/host of its own/);
+      expect(() => load('http://frames.zolvery.test')).toThrow(/https/);
+      expect(() => load('ftp://frames.zolvery.test')).toThrow(/FRAME_ORIGIN/);
+    });
   });
 
   it('orders features and refuses dev mode in production', () => {

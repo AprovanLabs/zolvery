@@ -1,6 +1,15 @@
 // The page's side of the service worker and installation.
 import { useSyncExternalStore } from 'react';
-import type { Answer, Ask, Reach, SavedGame } from './shared';
+import { cacheFailure, frameCache } from '../src/app/frames';
+import {
+  type Answer,
+  type Ask,
+  type FrameStored,
+  frameOriginOf,
+  type Reach,
+  type SavedGame,
+  type StoreFrame,
+} from './shared';
 
 const BUILD =
   typeof document === 'undefined'
@@ -36,18 +45,98 @@ export const usePwa = () =>
     () => state,
   );
 
+async function storeFrame(src: string): Promise<FrameStored> {
+  const cache = frameCache(frameOriginOf(src));
+  if (!cache) return { error: 'unreachable' };
+  try {
+    return { bytes: (await cache.save(src)).bytes };
+  } catch (e) {
+    return { error: cacheFailure(e) ?? 'unreachable' };
+  }
+}
+
 function ask(worker: ServiceWorker, m: Ask): Promise<Answer> {
   return new Promise((resolve) => {
     const { port1, port2 } = new MessageChannel();
-    const timer = setTimeout(() => resolve({ ok: false, error: 'That took too long.' }), 30_000);
-    port1.onmessage = (e) => {
+    const late = () =>
+      setTimeout(() => resolve({ ok: false, error: 'That took too long.' }), 30_000);
+    let timer = late();
+    port1.onmessage = (e: MessageEvent<Answer | StoreFrame>) => {
       clearTimeout(timer);
+      if ('store' in e.data) {
+        void storeFrame(e.data.store).then((out) => {
+          timer = late();
+          port1.postMessage(out);
+        });
+        return;
+      }
       port1.close();
       resolve(e.data);
     };
     worker.postMessage(m, [port2]);
   });
 }
+
+/** One change at a time across tabs, so tidying never removes a frame being saved. */
+const alone = <T>(work: () => Promise<T>): Promise<T> =>
+  navigator.locks ? (navigator.locks.request('zolvery-library', work) as Promise<T>) : work();
+
+const framesIn = (games: SavedGame[], origin: string) =>
+  games.map((g) => g.game.frame).filter((src) => frameOriginOf(src) === origin);
+
+/**
+ * The worker to change the library with. An earlier one may still run while
+ * this build's installs, and would drop games whose frames it can't store.
+ */
+async function current(worker: ServiceWorker): Promise<ServiceWorker | null> {
+  const r = registration;
+  if (!r) return worker;
+  worker = r.active ?? worker;
+  const a = await ask(worker, { type: 'build' });
+  if (!a.ok || a.build === BUILD) return worker;
+  await r.update().catch(() => {});
+  const next = r.waiting ?? r.installing;
+  if (next) {
+    const b = await ask(next, { type: 'build' });
+    if (b.ok && b.build === BUILD) {
+      void ask(next, { type: 'activate' });
+      await new Promise<void>((done) => {
+        const t = setTimeout(done, 10_000);
+        const check = () => {
+          if (next.state !== 'activated' && next.state !== 'redundant') return;
+          clearTimeout(t);
+          done();
+        };
+        next.addEventListener('statechange', check);
+        check();
+      });
+    }
+  }
+  const now = r.active ?? worker;
+  const c = await ask(now, { type: 'build' });
+  // Workers from before the frame cache don't report a frame origin.
+  return c.ok && c.frameOrigin === undefined ? null : now;
+}
+
+/** Changes the library and keeps the frames on their own origin in step. */
+const change = (active: ServiceWorker, m: Ask) =>
+  alone(async (): Promise<Answer> => {
+    const worker = await current(active);
+    if (!worker) return { ok: false, error: 'Zolvery is updating. Try again in a moment.' };
+    const before = await ask(worker, { type: 'list' });
+    if (!before.ok) return before;
+    const was = before.games.length ? frameCache(before.frameOrigin) : null;
+    if (m.type === 'sync' && was) {
+      const held = await was.list().catch(() => null);
+      if (held) m = { type: 'sync', held: held.map((f) => f.src) };
+    }
+    const a = await ask(worker, m);
+    if (!a.ok) return a;
+    const cache = frameCache(a.frameOrigin);
+    if (cache && (a.games.length || was))
+      await cache.prune(framesIn(a.games, cache.origin)).catch(() => {});
+    return a;
+  });
 
 let registration: ServiceWorkerRegistration | undefined;
 let reloading = false;
@@ -64,7 +153,7 @@ export function onReach(fn: (offline: boolean) => void) {
 export async function library(m: Ask) {
   const worker = registration?.active;
   if (!worker) throw new Error("Offline play isn't available in this browser.");
-  const a = await ask(worker, m);
+  const a = await (m.type === 'list' ? ask(worker, m) : change(worker, m));
   if (!a.ok) throw new Error(a.error);
   set({ games: a.games, ready: true });
   return a.games;

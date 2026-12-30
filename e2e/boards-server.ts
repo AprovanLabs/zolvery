@@ -22,6 +22,7 @@ import moderation from '../apps/server/src/moderation';
 import publish from '../apps/server/src/publish';
 import replay from '../apps/server/src/replay';
 import tables from '../apps/server/src/tables';
+import { splitOrigins } from './origins';
 import { outage } from './outage';
 
 const DICE = `
@@ -121,7 +122,9 @@ export default function View() {
   </Board>;
 }`;
 
-export async function boardsServer() {
+export async function boardsServer({ split = false } = {}) {
+  const origins = split ? await splitOrigins() : null;
+  const frameOrigin = origins?.env.FRAME_ORIGIN ?? null;
   const dist = resolve('dist');
   const spawn = () =>
     spawnWorker(pathToFileURL(resolve(dist, 'worker.mjs')), resolve(dist, 'quickjs.wasm'));
@@ -148,15 +151,18 @@ export async function boardsServer() {
       author: 'Zolvery',
       ownerId: null,
       icon: null,
-      frame: `/f/${version}`,
+      frame: `${frameOrigin ?? ''}/f/${version}`,
       rules: `/g/${version}/rules.js`,
       guide: null,
     });
     return slug;
   };
 
-  const built = await builtCatalog(resolve(dist, 'games'), null);
-  const config = loadConfig({ ZOLVERY_DEV: '1', DATA_DIR: 'test-results/boards' }, dist);
+  const built = await builtCatalog(resolve(dist, 'games'), frameOrigin);
+  const config = loadConfig(
+    { ZOLVERY_DEV: '1', DATA_DIR: 'test-results/boards', ...origins?.env },
+    dist,
+  );
   const made = await createApp(
     config,
     [routes, auth, matches, boards, tables, publish, replay, moderation],
@@ -174,7 +180,7 @@ export async function boardsServer() {
   );
   const { app, server, close } = made;
   const network = outage(server);
-  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  await new Promise<void>((r) => server.listen(origins?.port ?? 0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   const ranking = app.services.get(BOARDS);

@@ -53,6 +53,9 @@ export interface Session {
   offline?: boolean;
 }
 
+/** Where a separate frame origin keeps frames for offline play. */
+export const FRAME_CACHE = '/f/cache';
+
 /** Set on responses the service worker answered from this device. */
 export const OFFLINE_HEADER = 'x-zolvery-offline';
 

@@ -29,6 +29,6 @@ it('starts the image with the flags of pnpm start', () => {
 it('targets the apex everywhere', () => {
   const host = 'zolvery.com';
   expect(read('zolvery.env.example')).toMatch(new RegExp(`^ORIGIN=https://${host}$`, 'm'));
-  expect(read('zolvery.caddy')).toMatch(new RegExp(`^${host} \\{`, 'm'));
+  expect(read('zolvery.caddy')).toMatch(new RegExp(`^${host}(, frames.${host})? \\{`, 'm'));
   expect(JSON.parse(read('../apps/android/twa-manifest.json')).host).toBe(host);
 });

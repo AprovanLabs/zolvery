@@ -1,7 +1,7 @@
 // Caching rules of the service worker. See README.md.
 import { GUEST, gatewayDown, OFFLINE_HEADER, type Session } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
-import { createLibrary, isGameFile, LIBRARY, LibraryError } from './library';
+import { createLibrary, isGameFile, LIBRARY, LibraryError, type StoreFrames } from './library';
 import { type Answer, type Ask, type Build, ONLINE_ONLY } from './shared';
 
 const APP = 'zolvery-app-';
@@ -38,10 +38,10 @@ const offlineJson = (value: unknown, status = 200) =>
     headers: { [OFFLINE_HEADER]: '1', 'cache-control': 'no-store' },
   });
 
-export const offlineSession = (): Session => ({
+export const offlineSession = (frameOrigin: string | null = null): Session => ({
   actor: GUEST,
   day: platformDay(),
-  frameOrigin: null,
+  frameOrigin,
   signIn: false,
   offline: true,
 });
@@ -105,10 +105,26 @@ export function createWorker(env: Env) {
     }
   }
 
+  const ours = async (res: Response) =>
+    (await res.clone().text()).includes(`content="${build.id}"`);
+  const policy = (res: Response) => res.headers.get('content-security-policy');
+
+  /** Takes the new policy when the server moves frames without a new build. */
+  async function follow(res: Response) {
+    const cache = await caches.open(name);
+    const held = await cache.match(SHELL);
+    if (!held || !policy(res) || policy(res) === policy(held)) return;
+    const shell = await env.fetch(SHELL, { credentials: 'omit', cache: 'reload' });
+    if (shell.status === 200 && !shell.redirected && (await ours(shell)))
+      await cache.put(SHELL, shell);
+  }
+
   async function page(req: Request) {
     const res = await network(req);
     if (res && !gatewayDown(res)) {
       downUntil = 0;
+      if (res.status === 200 && res.headers.get('content-type')?.startsWith('text/html'))
+        await follow(res).catch(() => {});
       return res;
     }
     const shell = await (await caches.open(name)).match(SHELL);
@@ -118,7 +134,7 @@ export function createWorker(env: Env) {
   }
 
   async function fallback(path: string): Promise<Response> {
-    if (path === '/api/session') return offlineJson(offlineSession());
+    if (path === '/api/session') return offlineJson(offlineSession(await library.frameOrigin()));
     if (path === '/api/games') return offlineJson(await library.catalog());
     let slug = '';
     try {
@@ -160,8 +176,7 @@ export function createWorker(env: Env) {
       };
       try {
         const shell = await get(SHELL);
-        if (!(await shell.clone().text()).includes(`content="${build.id}"`))
-          throw new Error('Another build is live');
+        if (!(await ours(shell))) throw new Error('Another build is live');
         await cache.put(SHELL, shell);
         for (const path of build.precache) {
           let res: Response | undefined;
@@ -199,15 +214,16 @@ export function createWorker(env: Env) {
       }
     },
 
-    async answer(ask: Ask): Promise<Answer> {
+    async answer(ask: Ask, frames?: StoreFrames): Promise<Answer> {
       try {
         let games: Awaited<ReturnType<typeof library.list>> = [];
         if (ask.type === 'activate') await env.activate();
         if (ask.type === 'list') games = await library.list();
-        if (ask.type === 'save') games = await library.save(String(ask.slug), ask.keep);
+        if (ask.type === 'save') games = await library.save(String(ask.slug), ask.keep, frames);
         if (ask.type === 'remove') games = await library.remove(String(ask.slug));
-        if (ask.type === 'sync') games = await library.sync();
-        return { ok: true, build: build.id, games };
+        if (ask.type === 'sync')
+          games = await library.sync(frames, Array.isArray(ask.held) ? ask.held : undefined);
+        return { ok: true, build: build.id, games, frameOrigin: await library.frameOrigin() };
       } catch (e) {
         return {
           ok: false,

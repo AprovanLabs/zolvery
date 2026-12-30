@@ -201,6 +201,28 @@ describe('matches', () => {
   });
 });
 
+describe('rebuilt games', () => {
+  it('carries matches over only while the rules are the same', async () => {
+    const ann = a.as('ann');
+    const old = await a.play('ann', 'daily', ['add', 1]);
+    const other = await a.play('bob', 'score', ['add', 1]);
+    const next = await a.publish('daily', daily);
+    const changed = await a.publish('score', score);
+    const rules = a.app.catalog.rules;
+    a.app.catalog.rules = async (v) =>
+      v === old.version || v === other.version ? null : v === next.version ? old.version : rules(v);
+    await matches().carryOver();
+    const again = (await ann('/matches', { game: 'daily' })).body;
+    expect(again).toMatchObject({ id: old.id, version: next.version, frame: next.frame });
+    expect(again.observation.state).toEqual(old.observation.state);
+    const moved = await ann(`/matches/${old.id}/moves`, { move: ['stop'], seq: 1 });
+    expect(moved.body.ok).toBe(true);
+    const fresh = (await a.as('bob')('/matches', { game: 'score' })).body;
+    expect(fresh.id).not.toBe(other.id);
+    expect(fresh.version).toBe(changed.version);
+  });
+});
+
 describe('daily matches', () => {
   it('shares content and limits attempts', async () => {
     const ann = a.as('ann');

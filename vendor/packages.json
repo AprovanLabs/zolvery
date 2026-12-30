@@ -4,5 +4,11 @@
     "file": "aprovan-rules-sandbox-0.1.0.tgz",
     "source": "https://github.com/AprovanLabs/aprovan/releases/download/rules-sandbox-v0.1.0/aprovan-rules-sandbox-0.1.0.tgz",
     "sha256": "f727a2c073ec6d9c939c18448462a00d913ee849d0107d4bd750ffa3c0f68eb8"
+  },
+  "@aprovan/patchwork": {
+    "version": "0.4.0",
+    "file": "aprovan-patchwork-0.4.0.tgz",
+    "source": "https://github.com/AprovanLabs/aprovan/releases/download/patchwork-v0.4.0/aprovan-patchwork-0.4.0.tgz",
+    "sha256": "02591d0f52df2d1098ae9d921efebe6076aac7fff98422982901624c85d056fa"
   }
 }

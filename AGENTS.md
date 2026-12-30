@@ -14,8 +14,7 @@ Node 24 and pnpm 9 (`corepack enable`).
 ## Layout
 
 - `packages/kit`: the `zolvery` package. `src/api.ts` is the game contract; `src/runtime` is the engine and host side; `src/platform` holds API types and `can()`; `src/play` holds card, grid, and bot search helpers; `src/ui` holds game components.
-- `vendor/`: shared packages as pinned tarballs, such as the `@aprovan/rules-sandbox` rules engine.
-- `packages/frame`: interim isolated iframe shaped like Patchwork's `/frame` and `/host`.
+- `vendor/`: shared packages as pinned tarballs: the `@aprovan/rules-sandbox` rules engine and `@aprovan/patchwork`, whose `/frame` and `/host` isolate game views.
 - `apps/server/src/core`, `apps/web/src/app`: shared foundations.
 - `apps/server/src/<feature>/index.ts`, `apps/web/src/<feature>/index.tsx`: features, discovered automatically.
 - `games/<slug>`: first-party games, discovered automatically. Adding one needs no edits elsewhere, so tests must not assume the set or count of games.

@@ -1,5 +1,5 @@
 // Entry of /sw.js. The build fills in BUILD.
-import type { Build, Reach } from './shared';
+import type { Build, FrameStored, Reach, StoreFrame } from './shared';
 import { createWorker } from './worker';
 
 declare const BUILD: Build;
@@ -49,7 +49,23 @@ sw.addEventListener('fetch', (e) => {
   const res = worker.handle(e.request);
   if (res) e.respondWith(res);
 });
+/** The page may close before it answers. */
+const STORE_MS = 20_000;
+
+const framesOf = (port: MessagePort) => (src: string) =>
+  new Promise<FrameStored>((done) => {
+    const end = (out: FrameStored) => {
+      clearTimeout(timer);
+      port.onmessage = null;
+      done(out);
+    };
+    const timer = setTimeout(() => end({ error: 'unreachable' }), STORE_MS);
+    port.onmessage = (e) => end(e.data);
+    port.postMessage({ store: src } satisfies StoreFrame);
+  });
+
 sw.addEventListener('message', (e) => {
   const port = e.ports[0];
-  if (port && e.data) e.waitUntil(worker.answer(e.data).then((a) => port.postMessage(a)));
+  if (port && e.data)
+    e.waitUntil(worker.answer(e.data, framesOf(port)).then((a) => port.postMessage(a)));
 });

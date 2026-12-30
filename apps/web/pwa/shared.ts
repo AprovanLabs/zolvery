@@ -31,6 +31,14 @@ export interface SavedGame {
   bytes: number;
 }
 
+const FRAME = /^(https?:\/\/[a-z0-9.-]+(?::\d+)?)?\/f\/[0-9a-f]{32}$/;
+
+/** Whether `src` is the address of a published frame. */
+export const isFrame = (src: string) => FRAME.test(src);
+
+/** The separate origin a frame is served from, or null for the app's own. */
+export const frameOriginOf = (src: string) => FRAME.exec(src)?.[1] ?? null;
+
 export type Ask =
   | { type: 'build' }
   | { type: 'activate' }
@@ -38,9 +46,22 @@ export type Ask =
   /** `keep` is true to keep, false to stop keeping, absent for a game just played. */
   | { type: 'save'; slug: string; keep?: boolean }
   | { type: 'remove'; slug: string }
-  | { type: 'sync' };
+  /** `held` lists the frames still stored on the frame origin. */
+  | { type: 'sync'; held?: string[] };
 
-export type Answer = { ok: true; build: string; games: SavedGame[] } | { ok: false; error: string };
+export type Answer =
+  | { ok: true; build: string; games: SavedGame[]; frameOrigin: string | null }
+  | { ok: false; error: string };
+
+/**
+ * Sent by the worker while it works on a request. Only a page can store a
+ * frame on a separate frame origin.
+ */
+export interface StoreFrame {
+  store: string;
+}
+/** The page's reply. `error` is a `FrameCacheErrorCode`. */
+export type FrameStored = { bytes: number } | { error: string };
 
 /** Sent by the worker when it starts or stops answering from this device. */
 export interface Reach {

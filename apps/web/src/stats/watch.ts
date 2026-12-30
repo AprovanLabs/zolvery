@@ -4,7 +4,7 @@ import { ExecError, type LocalHost, type MatchHost } from 'zolvery/runtime';
 import type { MatchWatch } from '../app/features';
 
 /** Failures that say more about the connection or the device than about the game. */
-const NOISE = /took too long to start|The frame was closed|needs one person per device/;
+const NOISE = /took too long to start|The widget was closed|needs one person per device/;
 
 function send(slug: string, body: Activity) {
   // Plain fetch: a lost count shouldn't mark the app as offline.

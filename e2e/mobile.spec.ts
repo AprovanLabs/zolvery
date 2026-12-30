@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { expect, type Page, test } from '@playwright/test';
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { auth, signIn } from '../apps/server/src/auth/testing';
 import boards from '../apps/server/src/boards';
 import { createApp } from '../apps/server/src/core/app';
@@ -15,6 +15,7 @@ import { spawnWorker } from '../apps/server/src/core/worker';
 import matches from '../apps/server/src/matches';
 import mobile from '../apps/server/src/mobile';
 import { boardsServer } from './boards-server';
+import { splitOrigins } from './origins';
 import { outage } from './outage';
 
 test.use({ serviceWorkers: 'allow' });
@@ -23,18 +24,20 @@ const CERT = Array(32).fill('AB').join(':');
 const GAME = '/play/tic-tac-toe?mode=local';
 
 /** A server of its own, so a test can take it down or ship a new build. */
-async function serve() {
+async function serve(split = true) {
   const dir = mkdtempSync(join(tmpdir(), 'zolvery-pwa-'));
   cpSync('dist/web', join(dir, 'web'), { recursive: true });
-  const config = loadConfig({ ZOLVERY_DEV: '1', DATA_DIR: dir, ANDROID_CERT_SHA256: CERT }, dir);
+  const origins = split ? await splitOrigins() : null;
+  const env = { ZOLVERY_DEV: '1', DATA_DIR: dir, ANDROID_CERT_SHA256: CERT, ...origins?.env };
+  const config = loadConfig(env, dir);
   const made = await createApp(config, [routes, auth, matches, boards, mobile], {
     spawn: () =>
       spawnWorker(pathToFileURL(resolve('dist/worker.mjs')), resolve('dist/quickjs.wasm')),
     store: openStore(':memory:'),
-    catalog: await builtCatalog(resolve('dist/games'), null),
+    catalog: await builtCatalog(resolve('dist/games'), config.frameOrigin),
   });
   const { reach } = outage(made.server);
-  await new Promise<void>((r) => made.server.listen(0, '127.0.0.1', r));
+  await new Promise<void>((r) => made.server.listen(origins?.port ?? 0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${(made.server.address() as AddressInfo).port}`;
   const call = async (path: string, body?: unknown, headers: Record<string, string> = {}) => {
     const res = await fetch(url + path, {
@@ -46,6 +49,7 @@ async function serve() {
   };
   return {
     url,
+    frames: config.frameOrigin ?? '',
     reach,
     async cookie(name: string) {
       const [key, value] = (await signIn({ ...made, url, call }, name)).cookie.split('=');
@@ -72,8 +76,13 @@ test.beforeEach(async () => {
 });
 test.afterEach(() => s?.close());
 
-const cell = (page: Page) =>
-  page.frameLocator('iframe').getByRole('button', { name: /Row 1, column 1/ });
+const outer = (page: Page) => page.locator('.game-frame iframe');
+const CACHED = /\/f\/cache\?show=/;
+const direct = (page: Page) => page.frameLocator('.game-frame iframe');
+/** The game's view as the cache on the frame origin shows it. */
+const cached = (page: Page) => direct(page).frameLocator('iframe');
+const cell = (page: Page, view = direct) =>
+  view(page).getByRole('button', { name: /Row 1, column 1/ });
 const controlled = (page: Page) => page.waitForFunction(() => !!navigator.serviceWorker.controller);
 const build = (page: Page) => page.locator('meta[name="zolvery-build"]').getAttribute('content');
 
@@ -93,6 +102,22 @@ const stored = (page: Page) =>
 const saved = (page: Page, slug = 'tic-tac-toe') =>
   expect.poll(async () => (await stored(page)).some((e) => e.text.includes(slug))).toBe(true);
 
+/** Frames stored on the frame origin. With `clear`, evicts them. */
+async function held(context: BrowserContext, clear = false) {
+  const p = await context.newPage();
+  await p.goto(`${s.frames}/f/cache`);
+  const out = await p.evaluate(
+    async ([name, clear]) => {
+      if (clear) await caches.delete(name);
+      if (!(await caches.has(name))) return [];
+      return (await (await caches.open(name)).keys()).map((r) => r.url);
+    },
+    [`patchwork-frames ${s.url}`, clear] as const,
+  );
+  await p.close();
+  return out;
+}
+
 test('is installable and serves asset links', async ({ page, request }) => {
   await page.goto(s.url);
   await controlled(page);
@@ -111,6 +136,7 @@ test('plays saved games offline without keeping private data @phone', async ({ p
   await context.addCookies([await s.cookie('secretada')]);
   await page.goto(s.url + GAME);
   await expect(cell(page)).toBeVisible();
+  await expect(outer(page)).toHaveAttribute('src', new RegExp(`^${s.frames}/f/[0-9a-f]{32}$`));
   await saved(page);
   await page.goto(`${s.url}/account`);
   await expect(page.getByText('secretada@example.test')).toBeVisible();
@@ -118,7 +144,10 @@ test('plays saved games offline without keeping private data @phone', async ({ p
   const entries = await stored(page);
   expect(entries.filter((e) => e.path.startsWith('/api'))).toEqual([]);
   expect(JSON.stringify(entries)).not.toContain('secretada');
+  expect(await held(context)).toHaveLength(1);
 
+  // Saved games don't depend on the browser's HTTP cache.
+  await (await context.newCDPSession(page)).send('Network.clearBrowserCache');
   s.reach(false);
   await context.setOffline(true);
   await page.goto(s.url);
@@ -127,14 +156,16 @@ test('plays saved games offline without keeping private data @phone', async ({ p
   await expect(page.getByRole('link', { name: /Account|Sign in/ })).toHaveCount(0);
   await page.locator('a[href="/play/tic-tac-toe"]', { hasText: 'Tic Tac Toe' }).click();
   await expect(page.getByText('Offline practice')).toBeVisible();
-  await cell(page).click();
-  await expect(cell(page)).toHaveAccessibleName(/X$/);
+  await expect(outer(page)).toHaveAttribute('src', CACHED);
+  await expect(direct(page).locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts');
+  await cell(page, cached).click();
+  await expect(cell(page, cached)).toHaveAccessibleName(/X$/);
 
   // Reconnecting leaves the match alone.
   s.reach(true);
   await context.setOffline(false);
   await expect(page.getByText("You're back online.")).toBeVisible({ timeout: 15_000 });
-  await expect(cell(page)).toHaveAccessibleName(/X$/);
+  await expect(cell(page, cached)).toHaveAccessibleName(/X$/);
   await page.getByRole('button', { name: 'Go online' }).click();
   await expect(page.getByText("You're back online.")).toHaveCount(0);
   await expect(cell(page)).toBeVisible();
@@ -155,7 +186,7 @@ test('explains what is missing offline @phone', async ({ page, context }) => {
   await expect(page.getByText('No games saved yet')).toBeVisible();
 });
 
-test('saves and removes a game @phone', async ({ page, isMobile }) => {
+test('saves and removes a game @phone', async ({ page, context, isMobile }) => {
   await page.goto(s.url + GAME);
   await expect(cell(page)).toBeVisible();
   if (isMobile) await page.getByRole('button', { name: /^(Details|Scores)$/ }).click();
@@ -163,8 +194,42 @@ test('saves and removes a game @phone', async ({ page, isMobile }) => {
   await expect(page.getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true');
   await page.goto(`${s.url}/offline`);
   await expect(page.getByRole('heading', { name: /Saved/ })).toBeVisible();
+  expect(await held(context)).toHaveLength(1);
   await page.getByRole('button', { name: 'Remove Tic Tac Toe', exact: true }).click();
   await expect(page.getByText('No games saved yet')).toBeVisible();
+  expect(await held(context)).toEqual([]);
+});
+
+test('recovers a saved game the browser evicted @phone', async ({ page, context }) => {
+  await page.goto(s.url + GAME);
+  await expect(cell(page)).toBeVisible();
+  await saved(page);
+  await held(context, true);
+
+  s.reach(false);
+  await context.setOffline(true);
+  await page.goto(s.url + GAME);
+  await expect(page.getByText('The saved copy of this game is missing')).toBeVisible();
+
+  s.reach(true);
+  await context.setOffline(false);
+  await expect.poll(() => held(context), { timeout: 20_000 }).toHaveLength(1);
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await expect(cell(page)).toBeVisible();
+});
+
+test('plays saved games offline on one origin', async ({ page, context }) => {
+  await s.close();
+  s = await serve(false);
+  await page.goto(s.url + GAME);
+  await expect(cell(page)).toBeVisible();
+  await saved(page);
+  s.reach(false);
+  await context.setOffline(true);
+  await page.goto(s.url + GAME);
+  await expect(page.getByText('Offline practice')).toBeVisible();
+  await cell(page).click();
+  await expect(cell(page)).toHaveAccessibleName(/X$/);
 });
 
 test('offers an update and applies it on request', async ({ page }) => {
@@ -211,16 +276,16 @@ test('takes an update quietly when the page already has it', async ({ page }) =>
 test.describe('with online matches', () => {
   let b: Awaited<ReturnType<typeof boardsServer>>;
   test.beforeAll(async () => {
-    b = await boardsServer();
+    b = await boardsServer({ split: true });
   });
   test.afterAll(() => b?.close());
   test.beforeEach(async ({ context }) => {
     b.reach(true);
     await context.addCookies([await b.cookie('ada')]);
   });
-  const round = (page: Page, n: number) => page.frameLocator('iframe').getByText(`Round ${n} of 3`);
-  const bank = (page: Page) =>
-    page.frameLocator('iframe').getByRole('button', { name: /^Bank/ }).click();
+  const round = (page: Page, n: number, view = direct) => view(page).getByText(`Round ${n} of 3`);
+  const bank = (page: Page, view = direct) =>
+    view(page).getByRole('button', { name: /^Bank/ }).click();
   const modes = (page: Page) => page.getByRole('group', { name: 'Mode' });
 
   test('falls back to practice when an online match is out of reach @phone', async ({
@@ -241,15 +306,15 @@ test.describe('with online matches', () => {
     await expect(page.getByText('Offline practice')).toBeVisible();
     await expect(page.getByText('Not ranked')).toBeVisible();
     await expect(modes(page)).toHaveCount(0);
-    await expect(round(page, 1)).toBeVisible();
-    await bank(page);
-    await expect(round(page, 2)).toBeVisible();
+    await expect(round(page, 1, cached)).toBeVisible();
+    await bank(page, cached);
+    await expect(round(page, 2, cached)).toBeVisible();
 
     // A link to the daily match opens practice offline too.
     await context.setOffline(true);
     await page.goto(url);
     await expect(page.getByText('Offline practice')).toBeVisible();
-    await expect(round(page, 1)).toBeVisible();
+    await expect(round(page, 1, cached)).toBeVisible();
 
     b.reach(true);
     await context.setOffline(false);
@@ -268,7 +333,7 @@ test.describe('with online matches', () => {
     b.cutAt((req) => req.method === 'POST' && req.url === '/api/matches', true);
     await page.goto(url);
     await expect(page.getByText('Offline practice')).toBeVisible();
-    await expect(round(page, 1)).toBeVisible();
+    await expect(round(page, 1, cached)).toBeVisible();
 
     await page.goto(b.url);
     await expect(page.getByRole('heading', { name: 'Saved on this device' })).toBeVisible();
@@ -299,7 +364,7 @@ test.describe('with online matches', () => {
     await context.setOffline(true);
     await offer.click();
     await expect(page.getByText('Offline practice')).toBeVisible();
-    await expect(round(page, 1)).toBeVisible();
+    await expect(round(page, 1, cached)).toBeVisible();
   });
 
   test('keeps games that disallow local play online only @phone', async ({
@@ -311,7 +376,7 @@ test.describe('with online matches', () => {
     await b.content(slug, 'A private prompt');
     const url = `${b.url}/play/${slug}`;
     await page.goto(url);
-    await expect(page.frameLocator('iframe').getByText('Prompt: A private prompt')).toBeVisible();
+    await expect(direct(page).getByText('Prompt: A private prompt')).toBeVisible();
     await saved(page, slug);
     if (isMobile) await page.getByRole('button', { name: 'Scores' }).click();
     await expect(page.getByRole('button', { name: 'Save offline' })).toHaveCount(0);
@@ -330,7 +395,7 @@ test.describe('with online matches', () => {
 
     b.reach(true);
     await context.setOffline(false);
-    await expect(page.frameLocator('iframe').getByText('Prompt: A private prompt')).toBeVisible({
+    await expect(direct(page).getByText('Prompt: A private prompt')).toBeVisible({
       timeout: 15_000,
     });
   });

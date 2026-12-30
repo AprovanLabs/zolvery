@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative, sep } from 'node:path';
-import { type FrameDocument, frameDocument, manifestFor } from '@zolvery/frame/frame';
+import { type FrameDocument, frameDocument, manifestFor } from '@aprovan/patchwork/frame';
 import { BRIDGE_NAMESPACE } from '../runtime/bridge';
 import { DEBUG_NAMESPACE, VIEW_CONSOLE } from '../runtime/debug';
 import type { Manifest } from '../runtime/protocol';
@@ -91,6 +91,8 @@ export async function packGame(
         preview ? [BRIDGE_NAMESPACE, DEBUG_NAMESPACE] : [BRIDGE_NAMESPACE],
       ),
       imports: VIEW_IMPORTS,
+      // Published frames never change, and only those can be kept offline.
+      cache: !preview,
     });
   } catch (e) {
     throw new CompileError([{ message: (e as Error).message }]);

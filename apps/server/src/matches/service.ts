@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type {
   GameDetail,
   LiveMatch,
@@ -142,6 +142,11 @@ export interface Matches {
   current(game: string, player: string, daily?: boolean): MatchRecord | null;
   /** The rules of a match's version, for features that run them themselves. */
   rules(version: string): Promise<Rules>;
+  /**
+   * Moves matches of a version that is gone to the game's current version
+   * when both run the same rules, as after a rebuild that changed only the view.
+   */
+  carryOver(): Promise<void>;
   /** Closes a match whose version is gone and returns any daily attempt it used. */
   abandon(id: string): void;
   /**
@@ -242,7 +247,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     store.get<{ value: string }>("SELECT value FROM match_secrets WHERE name = 'seed'")!.value;
 
   // Rules programs, bounded by size.
-  const cache = new Map<string, { rules: Rules; size: number }>();
+  const cache = new Map<string, { rules: Rules; size: number; digest: string }>();
+  const digestOf = (program: string) => createHash('sha256').update(program).digest('hex');
   let cached = 0;
   async function rulesFor(version: string): Promise<Rules> {
     const hit = cache.get(version);
@@ -251,7 +257,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     if (program === null) throw new HttpError(410, 'This version of the game is gone');
     const rules = app.rules.rules(program);
     if (!cache.has(version)) {
-      cache.set(version, { rules, size: program.length });
+      cache.set(version, { rules, size: program.length, digest: digestOf(program) });
       cached += program.length;
     }
     for (const [k, v] of cache) {
@@ -704,6 +710,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       }
       const seen = resets;
       const rules = await rulesFor(version);
+      const digest = cache.get(version)?.digest;
       const list = seats.map((s) => ({
         player: s.player,
         name: s.name.slice(0, 40) || 'Player',
@@ -738,6 +745,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           JSON.stringify(manifest),
           framePath(game.frame),
         );
+        if (digest) store.run('INSERT OR IGNORE INTO match_rules VALUES (?, ?)', version, digest);
         store.run(
           `INSERT INTO matches (id, game, version, mode, day, status, ranked, solo, daily, seq, state, started, touched, expires)
            VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, 0, ?, ?, ?, ?)`,
@@ -1150,6 +1158,44 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           if (r) tell(watchers.get(id), r);
         }
       };
+    },
+
+    async carryOver() {
+      const used = store.all<{ game: string; version: string; digest: string | null }>(
+        `SELECT DISTINCT m.game, m.version, r.digest FROM matches m
+         LEFT JOIN match_rules r USING (version) WHERE m.state IS NOT NULL`,
+      );
+      for (const { game: slug, version, digest } of used) {
+        const program = await app.catalog.rules(version);
+        if (program !== null) {
+          if (!digest)
+            store.run(
+              'INSERT OR IGNORE INTO match_rules VALUES (?, ?)',
+              version,
+              digestOf(program),
+            );
+          continue;
+        }
+        const game = digest && (await app.catalog.get(slug));
+        if (!game) continue;
+        const next = await app.catalog.rules(game.version);
+        if (next === null || digestOf(next) !== digest) continue;
+        store.tx(() => {
+          store.run(
+            'INSERT OR IGNORE INTO match_versions (version, manifest, frame) VALUES (?, ?, ?)',
+            game.version,
+            JSON.stringify(game.manifest),
+            framePath(game.frame),
+          );
+          store.run('INSERT OR IGNORE INTO match_rules VALUES (?, ?)', game.version, digest);
+          store.run(
+            'UPDATE matches SET version = ? WHERE game = ? AND version = ?',
+            game.version,
+            slug,
+            version,
+          );
+        });
+      }
     },
 
     sweep() {

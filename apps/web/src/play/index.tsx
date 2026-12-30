@@ -5,6 +5,7 @@ import { keepRecent, recheck, storedGame } from '../../pwa/client';
 import { ONLINE_ONLY } from '../../pwa/shared';
 import { ApiFailure, apiOrStored, unreachable, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Mode } from '../app/features';
+import { FRAME_LOST } from '../app/frames';
 import { fetchRules } from '../app/local';
 import { filled, Slot, sources, watchers } from '../app/registry';
 import type { Params } from '../app/router';
@@ -174,6 +175,7 @@ function useTable(
       setTurn((t) => ({ n: t.n + 1, fresh: true }));
     },
     fail: (reason: string) => {
+      if (reason === FRAME_LOST) return setFailed(reason);
       watching.current('view', new Error(reason));
       setFailed(BROKEN);
     },
@@ -361,6 +363,7 @@ function Table({
       ) : (
         <Stage
           src={t.frame}
+          offline={offline && (!!away || !seen.current)}
           title={manifest.name}
           host={host}
           failed={t.failed}

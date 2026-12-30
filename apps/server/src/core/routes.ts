@@ -1,4 +1,5 @@
-import { can, type Session } from 'zolvery/platform';
+import { frameCacheFiles, frameHeaders } from '@aprovan/patchwork/frame';
+import { can, FRAME_CACHE, type Session } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import { blockedBy, defineFeature } from './app';
 import { isHash } from './catalog';
@@ -53,21 +54,23 @@ export default defineFeature({
         'x-content-type-options': 'nosniff',
       });
     });
+    // The cache page runs outside a sandbox, so only a separate frame origin serves it.
+    // Registered ahead of /f/:hash, which would match it too.
+    if (config.frameOrigin)
+      for (const [path, file] of Object.entries(
+        frameCacheFiles({ ancestor: config.origin, path: FRAME_CACHE }),
+      ))
+        app.route(`GET ${path}`, () => new Reply(file.body, file.headers));
     app.route('GET /f/:hash', async ({ params, url }) => {
       const frame = found(await app.catalog.frame(hashed(params.hash)));
       // Browsers check every ancestor, so a frame inside `/embed/` must admit any site.
       // The document stays sandboxed and inert without a host.
       const embed = url.searchParams.has('embed');
-      if (!config.frameOrigin && !embed) return new Reply(frame.html, frame.headers);
-      const csp = frame.headers['content-security-policy'].replace(
-        /frame-ancestors [^;]+/,
-        `frame-ancestors ${embed ? '*' : config.origin}`,
-      );
-      return new Reply(frame.html, {
-        ...frame.headers,
-        'content-security-policy': csp,
-        'cross-origin-resource-policy': 'cross-origin',
+      // Rebuilt from the stored policy, which must be that of a sandboxed frame.
+      const headers = frameHeaders(frame.headers, {
+        ancestor: embed ? '*' : config.frameOrigin ? config.origin : null,
       });
+      return new Reply(frame.html, headers);
     });
   },
 });

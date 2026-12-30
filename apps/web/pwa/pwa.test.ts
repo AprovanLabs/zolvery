@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameDetail } from 'zolvery/platform';
 import { createLibrary, LIBRARY } from './library';
-import { LIMITS, ONLINE_ONLY } from './shared';
+import { type FrameStored, LIMITS, ONLINE_ONLY } from './shared';
 import { createWorker, kindOf } from './worker';
 
 const ORIGIN = 'https://zolvery.test';
@@ -50,6 +50,8 @@ function world() {
   const w = {
     up: true,
     build: 'a',
+    frames: null as string | null,
+    policy: '',
     games: [game('one', 1)],
     control: 'public, max-age=31536000, immutable',
     calls: [] as { path: string; credentials?: string }[],
@@ -59,8 +61,17 @@ function world() {
     const path = pathOf(input);
     w.calls.push({ path, credentials: init?.credentials });
     const mine = init?.credentials === 'omit' ? {} : { secret: 'private' };
-    if (path === '/') return new Response(`<meta content="${w.build}" />`);
-    if (path === '/api/session') return Response.json({ actor: { id: 'ada' } });
+    if (path === '/')
+      return new Response(`<meta content="${w.build}" />`, {
+        headers: w.policy
+          ? { 'content-type': 'text/html', 'content-security-policy': w.policy }
+          : {},
+      });
+    if (path === '/api/session')
+      return Response.json({
+        actor: { id: 'ada' },
+        ...(w.frames ? { frameOrigin: w.frames } : {}),
+      });
     if (path === '/api/games') return Response.json(w.games.map((g) => ({ ...g, ...mine })));
     if (path.startsWith('/api/games/')) {
       const g = w.games.find((x) => x.slug === path.split('/')[3]);
@@ -190,6 +201,26 @@ describe('worker', () => {
     expect(await (await make('c').handle(req('/assets/b.js')))!.text()).toBe('/assets/b.js');
   });
 
+  it('follows a new policy of the same build', async () => {
+    const { worker, w } = setup();
+    const visit = () => worker.handle(req('/', 'navigate', 'document'));
+    const offline = async () => {
+      w.up = false;
+      const res = (await visit())!;
+      w.up = true;
+      return res.headers.get('content-security-policy');
+    };
+    w.policy = "frame-src 'self'";
+    await worker.install();
+    w.policy = 'frame-src https://f.test';
+    await visit();
+    expect(await offline()).toBe('frame-src https://f.test');
+    w.build = 'b';
+    w.policy = 'frame-src https://g.test';
+    await visit();
+    expect(await offline()).toBe('frame-src https://f.test');
+  });
+
   it('refuses to install against another build', async () => {
     const { make, all } = setup();
     await expect(make('b').install()).rejects.toThrow();
@@ -284,5 +315,93 @@ describe('library', () => {
       `/f/${hash(3)}`,
       `/g/${hash(3)}/rules.js`,
     ]);
+  });
+});
+
+describe('library with a separate frame origin', () => {
+  const FAR = 'https://frames.zolvery.test';
+  const far = (slug: string, n: number) => game(slug, n, { frame: `${FAR}/f/${hash(n)}` });
+  const setupFar = () => {
+    const s = setup();
+    let t = 0;
+    const held = new Set<string>();
+    const f = { error: '', calls: 0 };
+    const frames = async (src: string): Promise<FrameStored> => {
+      f.calls++;
+      if (f.error) return { error: f.error };
+      held.add(src);
+      return { bytes: 100 };
+    };
+    s.w.frames = FAR;
+    s.w.games = [far('one', 1), far('two', 2)];
+    return { ...s, held, f, frames, l: createLibrary(s.store, s.fetch, () => ++t) };
+  };
+
+  it('keeps frames there and names that origin offline', async () => {
+    const { worker, w, all, held, frames } = setupFar();
+    const a = await worker.answer({ type: 'save', slug: 'one' }, frames);
+    expect(a).toMatchObject({ ok: true, frameOrigin: FAR });
+    expect([...held]).toEqual([`${FAR}/f/${hash(1)}`]);
+    expect([...all.get(LIBRARY)!.keys()].sort()).toEqual([
+      '/__frames',
+      '/__library',
+      `/g/${hash(1)}/rules.js`,
+    ]);
+    expect(w.calls.some((c) => c.path.startsWith('/f/'))).toBe(false);
+    w.up = false;
+    expect(await (await worker.handle(req('/api/session')))!.json()).toMatchObject({
+      frameOrigin: FAR,
+      offline: true,
+    });
+  });
+
+  it('keeps games through passing failures and drops refused ones', async () => {
+    const { l, f, frames } = setupFar();
+    await l.save('one', true, frames);
+    for (const error of ['unreachable', 'quota']) {
+      f.error = error;
+      await expect(l.save('one', true, frames)).rejects.toThrow();
+      expect(await l.list()).toHaveLength(1);
+    }
+    await expect(l.save('one', true)).rejects.toThrow();
+    f.error = 'refused';
+    await expect(l.save('one', true, frames)).rejects.toThrow("isn't available");
+    expect(await l.list()).toEqual([]);
+  });
+
+  it('fetches evicted frames again', async () => {
+    const { l, f, held, frames } = setupFar();
+    await l.save('one', true, frames);
+    await l.save('two', true, frames);
+    f.calls = 0;
+    await l.sync(frames, [...held]);
+    expect(f.calls).toBe(0);
+    held.clear();
+    f.error = 'unreachable';
+    expect(await l.sync(frames, [])).toHaveLength(2);
+    expect(f.calls).toBe(1);
+    f.error = '';
+    expect(await l.sync(frames, [])).toHaveLength(2);
+    expect(held.size).toBe(2);
+  });
+
+  it('moves saved games between origins and back', async () => {
+    const { l, w, f, held, frames, all } = setupFar();
+    w.frames = null;
+    w.games = [game('one', 1)];
+    await l.save('one', true, frames);
+    w.frames = FAR;
+    w.games = [far('one', 1)];
+    f.error = 'unreachable';
+    expect(await l.sync(frames)).toEqual([]);
+    f.error = '';
+    expect(await l.sync(frames)).toMatchObject([{ kept: true, game: far('one', 1) }]);
+    expect(held.size).toBe(1);
+    expect(all.get(LIBRARY)!.has(`/f/${hash(1)}`)).toBe(false);
+    w.frames = null;
+    w.games = [game('one', 1)];
+    expect(await l.sync(frames)).toMatchObject([{ kept: true, game: game('one', 1) }]);
+    expect(await l.frameOrigin()).toBeNull();
+    expect(all.get(LIBRARY)!.has(`/f/${hash(1)}`)).toBe(true);
   });
 });
