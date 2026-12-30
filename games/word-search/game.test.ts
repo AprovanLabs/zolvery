@@ -77,15 +77,21 @@ describe('word search', () => {
   it('accepts words read from either end', async () => {
     const m = await start();
     expect((await m.view(0)).spans).toEqual([null, null, null]);
-    expect(await m.refused(['find', [0]])).toMatch(/first and last/);
-    expect(await m.refused(['find', [0, 99]])).toMatch(/first and last/);
-    expect(await m.refused(['find', [0, 7]])).toMatch(/straight/);
-    expect(await m.refused(['find', [0, 3]])).toMatch(/one of the words/);
-    await m.move(['find', [3, 1]]);
+    expect(await m.refused(['find', []])).toMatch(/first and last/);
+    expect(await m.refused(['find', [[0]]])).toMatch(/first and last/);
+    expect(await m.refused(['find', [[0, 99]]])).toMatch(/first and last/);
+    expect(await m.refused(['find', [[0, 7]]])).toMatch(/straight/);
+    expect(await m.refused(['find', [[0, 3]]])).toMatch(/one of the words/);
+    await m.move(['find', [[3, 1]]]);
     expect((await m.view(0)).spans[2]).toEqual([1, 3]);
-    expect(await m.refused(['find', [1, 3]])).toMatch(/already found OAT/);
-    await m.move(['find', [0, 10]]);
-    await m.move(['find', [8, 6]]);
+    expect(await m.refused(['find', [[1, 3]]])).toMatch(/already found OAT/);
+    await m.move([
+      'find',
+      [
+        [0, 10],
+        [8, 6],
+      ],
+    ]);
     expect(m.result).toEqual({ winners: [0], label: 'Found all 3 words' });
     expect(await m.entries()).toMatchObject([{ board: 'today', kind: 'time' }]);
   });
@@ -96,7 +102,7 @@ describe('word search', () => {
     const i = m.state.hint;
     expect((await m.view(0)).hint).toBe(m.state.spans[i][0]);
     expect(await m.refused(['hint'])).toMatch(/marked letter/);
-    await m.move(['find', m.state.spans[i]]);
+    await m.move(['find', [m.state.spans[i]]]);
     expect((await m.view(0)).hint).toBe(-1);
     await m.autoplay();
     expect(m.result!.label).toBe('Found all 3 words with 1 hint');

@@ -20,6 +20,8 @@ async function open(page: Page, mode = 'local', size = 10) {
     return [box.x + box.width / 2, box.y + box.height / 2] as const;
   };
   const drag = async ([a, b]: number[]) => {
+    // The mouse can't reach cells outside the window.
+    await game.getByRole('group', { name: 'Word search grid' }).scrollIntoViewIfNeeded();
     await page.mouse.move(...(await middle(a)));
     await page.mouse.down();
     await page.mouse.move(...(await middle(b)), { steps: 6 });
@@ -94,7 +96,13 @@ test('ranks a daily Word Search', async ({ page }) => {
   await game.getByRole('button', { name: 'Show a hint' }).click();
   await expect(status).toContainText('leaderboard');
   await game.getByRole('button', { name: 'Cancel' }).click();
+  // Finding words faster than the server answers loses none.
+  await page.route('**/moves', async (route) => {
+    await new Promise((r) => setTimeout(r, 150));
+    await route.continue();
+  });
   await drag(spans[0]);
   for (const s of spans.slice(1)) await tap(s);
+  await expect(game.locator('.w-words li[data-found]')).toHaveCount(8);
   await expect(page.getByRole('link', { name: /#\d+ of \d+.*Fastest solve/ })).toBeVisible();
 });

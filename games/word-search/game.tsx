@@ -10,6 +10,7 @@ import {
   refuse,
   seatColor,
   solved,
+  useEdits,
   type ViewProps,
 } from 'zolvery';
 import { type Level, make, type Puzzle, read } from './make';
@@ -21,6 +22,21 @@ interface State extends Puzzle {
   /** Index of the word whose first letter a hint shows. */
   hint: number;
   hints: number;
+}
+
+function find(s: State, span: Span) {
+  const g = shapeOf(s.size);
+  if (!Array.isArray(span) || span.length !== 2 || !g.isCell(span[0]) || !g.isCell(span[1])) {
+    refuse('Pick the first and last letters of a word');
+  }
+  if (span[0] === span[1] || !g.line(span[0], span[1])) {
+    refuse('Words run in straight lines');
+  }
+  const i = s.spans.findIndex((w) => same(w, span));
+  if (i < 0) refuse("That isn't one of the words");
+  if (s.found[i]) refuse(`You already found ${s.words[i].toUpperCase()}`);
+  s.found[i] = true;
+  if (s.hint === i) s.hint = -1;
 }
 
 export const game = defineGame({
@@ -54,19 +70,11 @@ export const game = defineGame({
     return { ...p, found: p.words.map(() => false), hint: -1, hints: 0 };
   },
   moves: {
-    find(s, span: Span) {
-      const g = shapeOf(s.size);
-      if (!Array.isArray(span) || span.length !== 2 || !g.isCell(span[0]) || !g.isCell(span[1])) {
+    find(s, spans: Span[]) {
+      if (!Array.isArray(spans) || !spans.length || spans.length > s.words.length) {
         refuse('Pick the first and last letters of a word');
       }
-      if (span[0] === span[1] || !g.line(span[0], span[1])) {
-        refuse('Words run in straight lines');
-      }
-      const i = s.spans.findIndex((w) => same(w, span));
-      if (i < 0) refuse("That isn't one of the words");
-      if (s.found[i]) refuse(`You already found ${s.words[i].toUpperCase()}`);
-      s.found[i] = true;
-      if (s.hint === i) s.hint = -1;
+      for (const span of spans) find(s, span);
     },
     hint(s, _, { random }) {
       if (s.hint >= 0) refuse('Find the word that starts at the marked letter');
@@ -94,38 +102,49 @@ export const game = defineGame({
   bot: (v) => {
     const i = v.spans.indexOf(null);
     const [span] = i < 0 ? [] : locate(v.grid, v.size, v.words[i]);
-    return span ? ['find', span] : null;
+    return span ? ['find', [span]] : null;
   },
   boards: { today: FASTEST_SOLVE },
 });
 
-const back = (w: string) => w.split('').reverse().join('');
+type Seen = ViewProps<typeof game>['state'];
 
-export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
-  const { size, grid, words, spans, hint } = state;
+const back = (w: string) => w.split('').reverse().join('');
+const wordAt = (v: Seen, span: Span) => {
+  const text = spell(v.grid, v.size, span);
+  return v.words.findIndex((w) => w === text || w === back(text));
+};
+const mark = (v: Seen, span: Span): Seen => {
+  const i = wordAt(v, span);
+  const hinted = span[0] === v.hint || span[1] === v.hint;
+  return {
+    ...v,
+    spans: v.spans.map((w, k) => (k === i ? span : w)),
+    hint: hinted ? -1 : v.hint,
+  };
+};
+
+export default function View({ move, myTurn }: ViewProps<typeof game>) {
+  const edits = useEdits<Seen, Span>(mark, (spans) => move('find', spans), 20);
+  const { state } = edits;
+  const { size, grid, words, spans: shown, hint } = state;
   const g = shapeOf(size);
   const [at, setAt] = useState(0);
   const [anchor, setAnchor] = useState(-1);
   const [drag, setDrag] = useState<Span | null>(null);
-  // A word on its way to the host, shown at once.
-  const [sent, setSent] = useState<{ i: number; span: Span } | null>(null);
   const [keyed, setKeyed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const shown = spans.map((w, i) => w ?? (sent?.i === i ? sent.span : null));
   const count = shown.filter(Boolean).length;
   const inWord = new Set(shown.flatMap((w) => (w ? g.line(w[0], w[1])! : [])));
 
-  const pick = async (span: Span) => {
+  const pick = (span: Span) => {
     setAnchor(-1);
     setError(null);
-    const text = spell(grid, size, span);
-    const i = words.findIndex((w) => w === text || w === back(text));
+    const i = wordAt(state, span);
     if (i < 0) return setError("That isn't one of the words. Try another line.");
     if (shown[i]) return setError(`You already found ${words[i].toUpperCase()}.`);
-    setSent({ i, span });
-    const out = await move('find', span);
-    if (!out.ok) setSent(null);
+    edits.add(span);
   };
 
   const press = (i: number) => {
@@ -133,7 +152,7 @@ export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
     setError(null);
     if (anchor < 0) setAnchor(i);
     else if (anchor === i) setAnchor(-1);
-    else if (g.line(anchor, i)) void pick([anchor, i]);
+    else if (g.line(anchor, i)) pick([anchor, i]);
     else setAnchor(i);
   };
 
@@ -148,7 +167,7 @@ export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
       return;
     }
     setDrag(null);
-    if (end !== a) void pick([a, end]);
+    if (end !== a) pick([a, end]);
   };
 
   const onKey = (k: string) => {
@@ -235,7 +254,7 @@ export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
             disabled={hint >= 0}
             onClick={() => {
               setError(null);
-              void move('hint');
+              void edits.after(() => move('hint'));
             }}
           >
             Show a hint
