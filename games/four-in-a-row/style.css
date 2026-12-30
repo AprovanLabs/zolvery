@@ -1,0 +1,110 @@
+.four {
+  gap: 20px;
+}
+.four .z-seat::before {
+  display: none;
+}
+.four .z-seat-score {
+  order: -1;
+  display: flex;
+}
+.four .f-key {
+  --z-t: 22px;
+  border-width: var(--z-line-thin);
+}
+.f-mark {
+  display: block;
+  width: 34%;
+  height: 34%;
+  border-radius: 50%;
+  background: var(--z-ink);
+}
+.f-mark[data-seat="1"] {
+  width: 52%;
+  height: 52%;
+  border: max(2px, calc(var(--z-t) * 0.1)) solid var(--z-ink);
+  background: var(--z-paper);
+}
+
+.four .f-grid {
+  padding: 8px;
+  border-radius: var(--z-radius-lg);
+  background: var(--z-soft);
+  box-shadow: 0 5px 0 var(--z-ink);
+}
+.four .f-grid .z-cell {
+  --z-c: calc(100cqw / 7);
+  background: none;
+  box-shadow: none;
+  border-radius: 12px;
+}
+.f-hole,
+.f-fall {
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c) * 0.82);
+  height: calc(var(--z-c) * 0.82);
+  border-radius: 50%;
+}
+.f-hole {
+  border: var(--z-line-thin) solid var(--z-ink);
+  background: var(--z-paper);
+  transition: background var(--z-speed);
+}
+.f-fall .z-token {
+  --z-t: calc(var(--z-c) * 0.82);
+  animation: f-drop calc(var(--z-speed) * (1.2 + var(--f-rows) * 0.35)) cubic-bezier(0.4, 0, 1, 1);
+}
+.f-last {
+  box-shadow: 0 0 0 max(3px, calc(var(--z-c) * 0.08)) var(--z-hold);
+}
+.f-won .z-token {
+  box-shadow: 0 0 0 max(3px, calc(var(--z-c) * 0.08)) var(--z-hold);
+  outline: 2px solid var(--z-ink);
+  outline-offset: max(3px, calc(var(--z-c) * 0.08));
+}
+.f-dim {
+  opacity: 0.3;
+}
+@keyframes f-drop {
+  from {
+    transform: translateY(calc(var(--f-rows) * var(--z-c) * -1));
+  }
+}
+.f-hint {
+  min-height: 22px;
+  margin: 0;
+  color: var(--z-muted);
+  font-weight: 500;
+  text-align: center;
+}
+@media (max-width: 400px) {
+  .four .f-grid {
+    padding: 4px;
+    border-radius: var(--z-radius);
+  }
+}
+
+/* Show where a token will land in the column being pointed at. */
+.f-grid:has(.f-c0:focus-visible) .f-c0.f-floor:not([aria-disabled]) .f-hole,
+.f-grid:has(.f-c1:focus-visible) .f-c1.f-floor:not([aria-disabled]) .f-hole,
+.f-grid:has(.f-c2:focus-visible) .f-c2.f-floor:not([aria-disabled]) .f-hole,
+.f-grid:has(.f-c3:focus-visible) .f-c3.f-floor:not([aria-disabled]) .f-hole,
+.f-grid:has(.f-c4:focus-visible) .f-c4.f-floor:not([aria-disabled]) .f-hole,
+.f-grid:has(.f-c5:focus-visible) .f-c5.f-floor:not([aria-disabled]) .f-hole,
+.f-grid:has(.f-c6:focus-visible) .f-c6.f-floor:not([aria-disabled]) .f-hole {
+  background: var(--f-next);
+  opacity: 0.6;
+}
+@media (hover: hover) {
+  .f-grid:has(.f-c0:hover) .f-c0.f-floor:not([aria-disabled]) .f-hole,
+  .f-grid:has(.f-c1:hover) .f-c1.f-floor:not([aria-disabled]) .f-hole,
+  .f-grid:has(.f-c2:hover) .f-c2.f-floor:not([aria-disabled]) .f-hole,
+  .f-grid:has(.f-c3:hover) .f-c3.f-floor:not([aria-disabled]) .f-hole,
+  .f-grid:has(.f-c4:hover) .f-c4.f-floor:not([aria-disabled]) .f-hole,
+  .f-grid:has(.f-c5:hover) .f-c5.f-floor:not([aria-disabled]) .f-hole,
+  .f-grid:has(.f-c6:hover) .f-c6.f-floor:not([aria-disabled]) .f-hole {
+    background: var(--f-next);
+    opacity: 0.6;
+  }
+}
