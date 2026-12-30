@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Five Scales</title>
+  <path d="M128 110v110M84 222h88M40 150l176-60" fill="none"/>
+  <path d="M22 150h76c0 30-16 44-38 44s-38-14-38-44z" fill="#f5cf6b"/>
+  <path d="M158 90h76c0 30-16 44-38 44s-38-14-38-44z"/>
+  <path d="M40 142l8-50h24l8 50z" fill="#f5cf6b"/>
+  <circle cx="128" cy="120" r="20"/>
+</svg>
