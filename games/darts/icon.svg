@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Darts</title>
+  <circle cx="116" cy="140" r="96" fill="#3fa877"/>
+  <circle cx="116" cy="140" r="62"/>
+  <circle cx="116" cy="140" r="26" fill="#111"/>
+  <path d="M116 140L200 56" fill="none"/>
+  <path d="M186 70V34l26-14v28h28l-14 26h-36z" stroke-width="10"/>
+</svg>
