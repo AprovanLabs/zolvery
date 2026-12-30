@@ -5,6 +5,7 @@ import {
   type GameDetail,
   type GameRatings,
   type GameSummary,
+  hasAccount,
   isDislike,
   likedShare,
   type MyRating,
@@ -598,7 +599,8 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
         async ({ params, body: read }) => {
           const { excluded } = body<{ excluded: boolean }>(await read());
           if (typeof excluded !== 'boolean') throw new HttpError(400, 'Say whether to exclude');
-          if (!people.get(params.id)) throw new HttpError(404, 'That player no longer exists');
+          const who = people.get(params.id);
+          if (!who || !hasAccount(who)) throw new HttpError(404, 'That player no longer exists');
           if (excluded)
             store.run('INSERT OR IGNORE INTO usage_excluded VALUES (?, ?)', params.id, Date.now());
           else store.run('DELETE FROM usage_excluded WHERE player = ?', params.id);

@@ -4,6 +4,7 @@ import {
   DISLIKES,
   type Dislike,
   type GameDetail,
+  hasAccount,
   type Rating,
   type RatingAsk,
 } from 'zolvery/platform';
@@ -123,9 +124,9 @@ function Prompt({ game, host, who }: { game: GameDetail; host: MatchHost; who: s
 function AfterGame({ game, host }: Slots['game.result']) {
   const { actor } = useSession();
   const o = host.get();
-  if (!actor.id || !can(actor, 'game.rate', game)) return null;
+  if (!hasAccount(actor) || !can(actor, 'game.rate', game)) return null;
   if (!o.result || o.result.forfeit !== undefined || !o.seats.some((s) => s.local)) return null;
-  return <Prompt key={liveOf(host)?.id} game={game} host={host} who={actor.id} />;
+  return <Prompt key={liveOf(host)?.id} game={game} host={host} who={actor.id!} />;
 }
 
 function Mine({ game }: GameSlot) {
@@ -163,7 +164,9 @@ function Mine({ game }: GameSlot) {
 
 function ExcludeAction({ profile }: Slots['profile.section']) {
   const { actor } = useSession();
-  return can(actor, 'moderate') && profile.id !== actor.id ? <Exclude id={profile.id} /> : null;
+  return can(actor, 'moderate') && profile.id !== actor.id && !profile.guest ? (
+    <Exclude id={profile.id} />
+  ) : null;
 }
 
 export default defineFeature({

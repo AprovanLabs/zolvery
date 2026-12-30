@@ -65,7 +65,7 @@ export interface Players {
   names(ids: readonly string[]): Map<string, string>;
   /** The player with current roles, or null once deleted. */
   get(id: string): Actor | null;
-  /** When each of these players joined. Hidden and deleted players are left out. */
+  /** When each of these accounts joined. Guests and hidden or deleted players are left out. */
   joined(ids: readonly string[]): Map<string, number>;
   /**
    * Registers cleanup for deleted accounts. Call during setup, with `after: ['auth']`.

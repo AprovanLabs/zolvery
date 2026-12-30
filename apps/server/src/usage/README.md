@@ -4,7 +4,7 @@ Orders `GET /api/games` by how much each game is played, and collects thumbs rat
 
 ## Counting
 
-One row per account, game, and platform day, kept 90 days. A row comes from a finished match: `MATCHES.onFinish` for matches the server runs and `STATS.onActivity` for play on a device. `game.count` in `can()` leaves out guests, hidden players, and the game's maker. Forfeits and matches under five seconds don't count; development servers skip that minimum. Play on a device is timed on the server from its reported start. Matches a device may have run count like local play.
+One row per account, game, and platform day, kept 90 days. A row comes from a finished match: `MATCHES.onFinish` for matches the server runs and `STATS.onActivity` for play on a device. `game.count` in `can()` needs an account (`hasAccount`) and leaves out guests, hidden players, and the game's maker. Guests see the offer of an account after a game in place of the rating prompt. Forfeits and matches under five seconds don't count; development servers skip that minimum. Play on a device is timed on the server from its reported start. Matches a device may have run count like local play.
 
 ## Order
 

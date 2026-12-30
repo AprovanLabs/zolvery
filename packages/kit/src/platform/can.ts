@@ -66,6 +66,7 @@ const visible = (a: Actor, r: Resource) => !r.hidden || a.moderator || owns(a, r
 /** Signed in and in good standing. */
 const active = (a: Actor) => signedIn(a) && !a.hidden;
 const reports = (a: Actor, r: Resource) => active(a) && !owns(a, r);
+const weighs = (a: Actor, r: Resource) => hasAccount(a) && active(a) && !owns(a, r) && !r.hidden;
 const plays = (a: Actor, r: Resource) => !r.hidden || owns(a, r);
 const edits = (a: Actor, r: Resource) => a.maker && owns(a, r) && !a.hidden;
 const publishes = (a: Actor, r: Resource) => edits(a, r) && !r.hidden;
@@ -97,8 +98,8 @@ const RULES: Record<Action, (a: Actor, r: Resource) => boolean> = {
   'table.host': owns,
   'vote.cast': (a, r) => active(a) && !owns(a, r) && !r.hidden,
   // Having one's play counted toward a game's place, and rating it.
-  'game.count': (a, r) => active(a) && !owns(a, r) && !r.hidden,
-  'game.rate': (a, r) => active(a) && !owns(a, r) && !r.hidden,
+  'game.count': weighs,
+  'game.rate': weighs,
   'ai.use': (a) => active(a) && a.maker,
   // Only the maker who received a suggestion can report it.
   'ai.report': (a, r) => active(a) && owns(a, r),

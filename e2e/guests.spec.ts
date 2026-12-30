@@ -73,6 +73,9 @@ test('joins as a guest, plays, and keeps the result in a new account @phone', as
   await cell(page, 2, 3).click();
   await expect(offer(page)).toContainText('Keep this win');
   await expect(offer(ada.page)).toHaveCount(0);
+  // Only accounts are asked for a rating, so each player sees one prompt.
+  await expect(ada.page.getByRole('region', { name: 'Rate this game' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Rate this game' })).toHaveCount(0);
   expect(await fits(page)).toBe(true);
 
   await offer(page).getByRole('link', { name: 'Create account' }).click();

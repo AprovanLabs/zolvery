@@ -1,11 +1,15 @@
 import { afterEach, expect, it } from 'vitest';
 import { defineGame } from 'zolvery/guest';
+import { TERMS_VERSION } from 'zolvery/platform';
 import { addDays, platformDay } from 'zolvery/runtime';
+import { cookieFrom } from '../auth/testing';
 import { defineFeature, PLAYERS } from '../core/app';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
+import moderation from '../moderation';
 import { fakePublishing } from '../publish/testing';
 import stats from '../stats';
+import tables from '../tables';
 import usage, { QUIET_MS, usageFeature } from '.';
 import { LISTING } from './listing';
 import { arrange, type Candidate, isSpike, lowerBound, type Played, scoreGames } from './score';
@@ -82,6 +86,28 @@ it('counts one day per account and game, leaving out makers, guests, and forfeit
   await matches.forfeit(m.id, s.ids.bo);
   await s.as('ann')('/games/one/rating');
   expect(days()).toEqual([{ game: 'one', player: s.ids.ann, served: 1, testing: 0 }]);
+});
+
+it('neither counts nor asks guests who joined with a name', async () => {
+  const { s } = await start([moderation, tables]);
+  const ann = s.as('ann');
+  const t = (await ann('/tables', { game: 'duel' })).body;
+  const res = await fetch(`${s.url}/api/tables/${t.id}/guest`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'Gus', terms: TERMS_VERSION }),
+  });
+  s.cookies.gus = cookieFrom(res, 'session')!;
+  const gus = s.as('gus');
+  const id = (await gus('/session')).body.actor.id;
+  const { match } = (await ann(`/tables/${t.id}`)).body;
+  expect((await ann(`/matches/${match.id}/moves`, { move: ['win'], seq: 0 })).body.ok).toBe(true);
+  await local('gus');
+  expect((await ann('/games/duel/rating/ask', {})).body).toEqual({ ask: true });
+  expect(days().map((d) => d.player)).toEqual([s.ids.ann]);
+  expect((await gus('/games/duel/rating/ask', {})).status).toBe(403);
+  expect((await gus('/games/duel/rating', { up: true })).status).toBe(403);
+  expect(s.app.services.get(PLAYERS).joined([id]).size).toBe(0);
 });
 
 it('leaves out matches that are too short', async () => {
