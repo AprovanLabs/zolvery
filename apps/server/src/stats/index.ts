@@ -10,8 +10,9 @@ import {
 import { platformDay } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import { HttpError } from '../core/http';
+import { limiter } from '../core/limit';
 import { MATCHES } from '../matches/service';
-import { body, gameFor, limiter } from '../matches/shared';
+import { body, gameFor } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 
 const SQL = `
@@ -52,8 +53,8 @@ export default defineFeature({
     const matches = app.services.get(MATCHES);
     const publishing = app.services.get(PUBLISHING);
     // Addresses stay in memory only.
-    const perClient = limiter(CLIENT_LIMIT, 60_000);
-    const perClientFault = limiter(CLIENT_FAULTS, 60_000);
+    const perClient = app.clientLimit(CLIENT_LIMIT, 60_000);
+    const perClientFault = app.clientLimit(CLIENT_FAULTS, 60_000);
     const overall = limiter(1200, 60_000);
     const perGame = limiter(300, 60_000);
     const perFault = limiter(20, 60_000);
@@ -172,8 +173,7 @@ export default defineFeature({
     app.route(
       'POST /api/games/:slug/activity',
       async ({ req, actor, params, body: read }) => {
-        const client = app.clientIp(req);
-        perClient(client);
+        perClient(req);
         overall('');
         const a = body<Extract<Activity, { kind: 'error' }>>(await read());
         const kind: string | undefined = a.kind;
@@ -189,7 +189,7 @@ export default defineFeature({
             (a.source !== 'rules' && a.source !== 'view')
           )
             throw new HttpError(400, 'Describe the error');
-          perClientFault(client);
+          perClientFault(req);
           perFault(game.slug);
           fault(game.slug, a.version, a.source, a.message);
         } else bump(game.slug, kind === 'start' ? 'plays' : 'finished');

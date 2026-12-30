@@ -97,9 +97,9 @@ AI help spends at most $2 a day across all makers, tracked in the database. Give
 
 ### Trusted proxies
 
-The server takes its public scheme and host from `ORIGIN` and ignores `X-Forwarded-Proto` and `X-Forwarded-Host`. `X-Forwarded-For` is read only when the connecting address is in `TRUSTED_PROXIES`, from right to left up to the first untrusted hop. Features get the result from `app.clientIp(req)`.
+The server takes its public scheme and host from `ORIGIN` and ignores `X-Forwarded-Proto` and `X-Forwarded-Host`. `X-Forwarded-For` is read only when the connecting address is in `TRUSTED_PROXIES`, from right to left up to the first untrusted hop. Features get the result from `app.clientIp(req)` and limit it with `app.clientLimit()` and `app.clientGauge()`.
 
-`private` is safe while only the proxy shares the network. Narrow it to the proxy's address or subnet if other containers join. If a CDN sits in front of the proxy, configure the proxy to trust the CDN so that it forwards the real client.
+`private` is safe while only the proxy shares the network. Narrow it to the proxy's address or subnet if other containers join. If a CDN sits in front of the proxy, configure the proxy to trust the CDN so that it forwards the real client. If the server can't see client addresses, every visitor shares one client's limits.
 
 ### Outbound access
 
@@ -113,9 +113,10 @@ With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognit
 | CPU                   | 0.5 cores, with half the default share under contention. |
 | Processes and threads | 128                                                      |
 | Connections           | 200 open, 64 requests in flight.                         |
+| One client address    | 1500 requests a minute, 32 in flight, 20 WebSockets.     |
 | Logs                  | Three files of 10 MB.                                    |
 
-The CPU ceiling bounds bursts. A much lower one makes publishing exceed its time limits. When overloaded, the server answers 503.
+The CPU ceiling bounds bursts. A much lower one makes publishing exceed its time limits. When overloaded, the server answers 503. A client over its own limits gets 429 with `Retry-After`. An IPv6 /64 counts as one client, and a response nobody reads for 30 seconds is dropped. The limits are in `BUDGET.client` in `apps/server/src/core/config.ts`.
 
 The container runs as user 1000 with a read-only root filesystem, no capabilities, and no privilege escalation. Only `/data` and a 16 MB `/tmp` are writable. Docker checks `/health` every 30 seconds. Plain Docker marks a failing container unhealthy and restarts it only if the process exits.
 

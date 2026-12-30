@@ -9,6 +9,7 @@ import {
   type MatchHost,
   type Observation,
   type Outcome,
+  RULES_FAILED,
   type RunHost,
   ranks,
   type Tape,
@@ -75,7 +76,7 @@ export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHos
     } catch (e) {
       if (passing(e)) return { ok: false, reason: (e as Error).message };
       if (!closed) onError(e as Error);
-      return { ok: false, reason: 'Something went wrong in this game' };
+      return { ok: false, reason: RULES_FAILED };
     }
   };
 
@@ -91,7 +92,7 @@ export function liveHost(first: LiveMatch, onError: (e: Error) => void): LiveHos
         } catch (e) {
           if (!passing(e)) {
             if (!closed) onError(e as Error);
-            return { ok: false, reason: 'Something went wrong in this game' };
+            return { ok: false, reason: RULES_FAILED };
           }
           if (i >= RETRIES.length) return { ok: false, reason: (e as Error).message };
           await new Promise((r) => setTimeout(r, RETRIES[i]));

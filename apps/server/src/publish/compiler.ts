@@ -117,16 +117,20 @@ export function createCompiler(
         clearInterval(watch);
         await stopCompiler();
         leave();
+        // Work that carried on past a failed build stops here.
+        if (stopped) throw new CompileError([{ message: stopped }]);
       };
       try {
         // Read per job, so the kit isn't held while idle.
         const kit: KitBuild = JSON.parse(await readFile(kitFile, 'utf8'));
         const started = Date.now();
+        // Keeps watching, since a job that ignores one failure may start esbuild again.
         watch = setInterval(() => {
-          if (Date.now() - started > o.killMs) stopped = 'This game took too long to build';
-          else if (memory() > o.memoryBytes) stopped = 'This game needs too much memory to build';
-          else return;
-          clearInterval(watch);
+          if (stopped === null) {
+            if (Date.now() - started > o.killMs) stopped = 'This game took too long to build';
+            else if (memory() > o.memoryBytes) stopped = 'This game needs too much memory to build';
+            else return;
+          }
           void stopCompiler();
         }, 25);
         const out = await work(kit, compiled);

@@ -3,7 +3,8 @@ import type { TraceUpload } from 'zolvery/platform';
 import { checkRecorded, fingerprint, isFingerprint, type Recorded } from 'zolvery/runtime';
 import type { App } from '../core/app';
 import { HttpError } from '../core/http';
-import { body, limiter } from '../matches/shared';
+import { limiter } from '../core/limit';
+import { body } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 import { REPLAY_LIMITS as L } from './meter';
 

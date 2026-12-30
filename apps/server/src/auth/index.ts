@@ -53,6 +53,8 @@ export default defineFeature({
     // Development may be served through Vite on another port, so its addresses stay relative.
     const callback = (dev ? '' : config.origin) + CALLBACK_PATH;
     let exchanging = 0;
+    const signIns = app.clientLimit(BUDGET.client.signIns, 60_000);
+    const holdExchange = app.clientGauge(BUDGET.auth.exchangesPerClient);
 
     const allowed = (req: IncomingMessage) => !dev || isLocal(req);
     const current = (req: IncomingMessage) => {
@@ -120,6 +122,13 @@ export default defineFeature({
         flow.remove ? redirect(`/account?error=${error}`) : fail(error, flow.next);
       if (q.has('error') || !code) return back('cancelled');
       if (exchanging >= BUDGET.auth.exchanges) return back('busy');
+      try {
+        signIns(ctx.req);
+      } catch {
+        return back('busy');
+      }
+      const release = holdExchange(ctx.req);
+      if (!release) return back('busy');
 
       let who: Identity;
       exchanging++;
@@ -137,6 +146,7 @@ export default defineFeature({
         return back('failed');
       } finally {
         exchanging--;
+        release();
       }
 
       if (flow.remove) {

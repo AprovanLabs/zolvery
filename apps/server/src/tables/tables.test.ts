@@ -355,3 +355,43 @@ it('ends a shared match without a result when one player blocks another', async 
   expect(matches.get(on.match!.id)).toMatchObject({ status: 'closed', result: null });
   expect((await a.as('ann')('/tables')).body).toEqual([]);
 });
+
+it('stops sending to a socket whose session ended', async () => {
+  const t = await started();
+  const w = watch('ann', t.id);
+  await w.until((x) => x.match?.observation.me === 0);
+  const before = w.seen.length;
+  expect((await a.as('ann')('/auth/signout', {})).status).toBe(200);
+  await go('bob', t);
+  await act('bob', t, 'forfeit', { match: t.match!.id });
+  await w.closed;
+  expect(w.seen).toHaveLength(before);
+});
+
+it('ignores refused actions from outsiders', async () => {
+  const t = await started();
+  const w = watch('ann', t.id);
+  await w.until((x) => x.status === 'playing');
+  const before = w.seen.length;
+  expect((await act('cy', t, 'forfeit', { match: t.match!.id })).status).toBe(403);
+  w.ws.send('ping');
+  await vi.waitFor(() => expect(w.raw).toContain('pong'));
+  expect(w.seen).toHaveLength(before);
+  w.ws.close();
+});
+
+it('caps guest sockets from one address', async () => {
+  await a.close();
+  a = await arena({ duel }, ['ann', 'bob'], [tables, moderation], undefined, true);
+  const t = await started();
+  const all = Array.from({ length: TABLE_LIMITS.guestSocketsPerClient }, () => watch(null, t.id));
+  await Promise.all(all.map((w) => w.until(() => true)));
+  expect(await watch(null, t.id).closed).toBe(-1);
+  const seated = watch('ann', t.id);
+  await seated.until(() => true);
+  all[0].ws.close();
+  await all[0].closed;
+  const next = watch(null, t.id);
+  await next.until(() => true);
+  for (const w of [...all, seated, next]) w.ws.close();
+});

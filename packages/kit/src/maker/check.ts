@@ -248,6 +248,10 @@ async function runCompiled(
       results.push({ file: t.file, name, error });
       problems.push({ file: t.file, message: `${name}: ${error}` });
     };
+    if (Date.now() > deadline) {
+      fail(t.file, 'The tests took too long');
+      return results;
+    }
     let names: unknown;
     try {
       names = await executor.run(t.program, [null]);

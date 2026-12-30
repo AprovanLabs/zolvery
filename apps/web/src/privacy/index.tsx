@@ -19,7 +19,9 @@ function Privacy() {
         <h3>Playing as a guest</h3>
         <p>
           You can play without an account. Guest games run on your device, and we don't keep your
-          moves or scores. Our hosting provider may keep ordinary server logs, such as IP addresses.
+          moves or scores. To limit abuse, our server holds your IP address briefly in memory and
+          doesn't store it. Our hosting provider may keep ordinary server logs, such as IP
+          addresses.
         </p>
 
         <h3>Your account</h3>
@@ -52,16 +54,16 @@ function Privacy() {
         <p>
           For ranked, daily, and online matches we store your moves or inputs, the state of the
           match, its result, your votes, and the daily attempts you used. We delete moves, inputs,
-          and match state 90 days after a match ends. Results stay until you delete your account. An
-          online table, with its players and settings, is deleted about a day after it goes quiet.
+          and match state 90 days after a match ends, or sooner when an account has stored a great
+          deal. Results stay until you delete your account. An online table, with its players and
+          settings, is deleted about a day after it goes quiet.
         </p>
 
         <h3>Statistics for makers</h3>
         <p>
           Makers see totals for their own games: plays, how many finished, and errors. For practice
           games your browser sends an anonymous count when you start and finish. If a game breaks,
-          it sends the error message and the game's version. These counts aren't linked to you. To
-          limit abuse, the server holds your IP address briefly in memory and doesn't store it.
+          it sends the error message and the game's version. These counts aren't linked to you.
           Ranked and online totals come from the matches we store.
         </p>
 

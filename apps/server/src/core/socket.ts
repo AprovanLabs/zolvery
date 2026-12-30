@@ -35,6 +35,9 @@ function frame(op: number, data: Buffer): Buffer {
   return Buffer.concat([head, data]);
 }
 
+// Upgraded sockets may stay half open, so give the peer a moment and then drop it.
+const linger = (socket: Duplex) => void setTimeout(() => socket.destroy(), 2000).unref();
+
 /** Completes a WebSocket handshake. Returns null and drops the socket when it is malformed. */
 export function acceptSocket(
   req: IncomingMessage,
@@ -51,6 +54,7 @@ export function acceptSocket(
     Buffer.from(key, 'base64').length !== 16
   ) {
     socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+    linger(socket);
     return null;
   }
   const accept = createHash('sha1')
@@ -77,7 +81,7 @@ export function acceptSocket(
     write(8, body);
     open = false;
     socket.end();
-    setTimeout(() => socket.destroy(), 2000).unref();
+    linger(socket);
   };
   const beat = setInterval(() => {
     if (!heard) return void socket.destroy();

@@ -27,6 +27,7 @@ import {
   platformDay,
   playBot,
   type Result,
+  RULES_FAILED,
   type Rules,
   RulesError,
   replayTape,
@@ -41,6 +42,7 @@ import {
 import { BOARDS } from '../boards/service';
 import { type App, PLAYERS, serviceKey } from '../core/app';
 import { HttpError } from '../core/http';
+import { limiter } from '../core/limit';
 import { type Content, createContent } from './content';
 import { namer, serializer } from './shared';
 
@@ -54,9 +56,14 @@ export const MATCH_LIMITS = {
   /** Move logs and final state are kept this long. */
   keepMs: 90 * DAY,
   moves: 5000,
+  /** Characters of moves logged for one match. */
+  logChars: 256 * 1024,
+  /** Characters of state and moves kept for one player's ended matches. The oldest go first. */
+  keptChars: 8 * 1024 * 1024,
   /** Bot moves played in one go. */
   botMoves: 50,
   rulesCacheChars: 4 * 1024 * 1024,
+  viewCacheChars: 1024 * 1024,
 };
 
 export interface Player {
@@ -202,6 +209,16 @@ export interface Matches {
 
 export const MATCHES = serviceKey<Matches>('matches');
 
+/** A failure in the rules as players hear it. The details may hold hidden state. */
+export class MatchFault extends HttpError {
+  constructor() {
+    super(422, RULES_FAILED);
+  }
+}
+
+/** Least that one kept match counts against `keptChars`. */
+const KEPT_FLOOR = 2048;
+
 const parse = <T>(s: string | null): T | null => (s === null ? null : JSON.parse(s));
 
 export function createMatches(app: App, now = () => Date.now()): Matches {
@@ -250,17 +267,57 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     }
   };
 
-  const fault = (game: string, version: string, e: unknown) => {
-    if (e instanceof ExecError && (e.kind === 'busy' || e.kind === 'engine')) return;
-    if (e instanceof RulesError || e instanceof ExecError)
-      tell(faults, { game, version, message: e.message });
-  };
-  /** Reports failures of the rules, then rethrows. */
+  const loggable = limiter(5, MINUTE, now);
+  /** Reports failures of the rules and rethrows them without their details. */
   const watched = <T>(game: string, version: string, work: Promise<T>): Promise<T> =>
     work.catch((e) => {
-      fault(game, version, e);
-      throw e;
+      if (!(e instanceof RulesError || e instanceof ExecError)) throw e;
+      if (e instanceof ExecError && e.kind === 'busy') throw e;
+      if (!(e instanceof ExecError && e.kind === 'engine'))
+        tell(faults, { game, version, message: e.message });
+      try {
+        loggable(game);
+        console.error(`Rules failed for ${game}: ${JSON.stringify(e.message)}`);
+      } catch {}
+      throw new MatchFault();
     });
+
+  // What each seat sees at one point of a match. Rules are deterministic, so
+  // reading a match again costs no rules run.
+  const views = new Map<string, { state: Promise<Json>; size: number }>();
+  let viewed = 0;
+  const unview = (k: string) => {
+    viewed -= views.get(k)?.size ?? 0;
+    views.delete(k);
+  };
+  function stateFor(rules: Rules, r: MatchRecord, m: Match, me: Seat | null) {
+    // Without a view, everyone sees the state as it is.
+    if (r.manifest.hasView === false) return m.state;
+    const k = `${r.id}:${m.seq}:${me}`;
+    const hit = views.get(k);
+    if (hit) return hit.state;
+    const entry = { state: rules.call('view', { match: m, seat: me }), size: 100 };
+    views.set(k, entry);
+    viewed += entry.size;
+    entry.state.then(
+      (v) => {
+        if (views.get(k) !== entry) return;
+        const n = JSON.stringify(v).length;
+        entry.size += n;
+        viewed += n;
+        trimViews();
+      },
+      () => views.get(k) === entry && unview(k),
+    );
+    trimViews();
+    return entry.state;
+  }
+  function trimViews() {
+    for (const k of views.keys()) {
+      if (viewed <= L.viewCacheChars) break;
+      unview(k);
+    }
+  }
 
   const content = createContent(app, rulesFor, now);
 
@@ -385,9 +442,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     entries: BoardEntry[],
   ) {
     const t = now();
+    const moves = played.map((p) => JSON.stringify(p.move));
     store.tx(() => {
       const { changes } = store.run(
-        `UPDATE matches SET state = ?, seq = ?, touched = ?, expires = ?, status = ?, result = ?, ended = ?
+        `UPDATE matches SET state = ?, seq = ?, touched = ?, expires = ?, status = ?, result = ?, ended = ?,
+         logged = logged + ?
          WHERE id = ? AND seq = ? AND status = 'open'`,
         JSON.stringify(m),
         m.seq,
@@ -396,6 +455,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         m.result ? 'finished' : 'open',
         m.result ? JSON.stringify(m.result) : null,
         m.result ? t : null,
+        moves.reduce((n, x) => n + x.length, 0),
         r.id,
         before,
       );
@@ -406,7 +466,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           r.id,
           before + i,
           p.seat,
-          JSON.stringify(p.move),
+          moves[i],
           t,
         );
       });
@@ -438,6 +498,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
             : Math.max(0, t - r.startedAt),
           entries: scored,
         });
+      for (const s of r.seats) if (s.player) trim(s.player);
     });
     return need(r.id);
   }
@@ -463,6 +524,39 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     );
   }
 
+  /** Drops the state and moves of these matches. Results stay. */
+  function strip(ids: string, ...args: (string | number)[]) {
+    store.run(`DELETE FROM match_moves WHERE match IN (${ids})`, ...args);
+    store.run(`UPDATE matches SET state = NULL, logged = 0 WHERE id IN (${ids})`, ...args);
+  }
+
+  /** Keeps one player's ended matches within `keptChars`, newest first. */
+  function trim(player: string) {
+    const from = `FROM match_seats s JOIN matches m ON m.id = s.match
+      WHERE s.player = ? AND m.status != 'open' AND m.state IS NOT NULL`;
+    const size = `max(${KEPT_FLOOR}, m.logged + octet_length(m.state))`;
+    const { n } = store.get<{ n: number }>(
+      `SELECT coalesce(sum(${size}), 0) AS n ${from}`,
+      player,
+    )!;
+    if (n <= L.keptChars) return;
+    // Today's daily matches are shown again to whoever returns.
+    const rows = store.all<{ id: string; size: number; today: number }>(
+      `SELECT m.id, ${size} AS size, EXISTS (SELECT 1 FROM daily_attempts a
+         WHERE a.game = m.game AND a.player = s.player AND a.day = m.day AND a.match = m.id AND a.day >= ?) AS today
+       ${from} ORDER BY m.ended DESC, m.rowid DESC`,
+      platformDay(now() - DAY),
+      player,
+    );
+    let used = 0;
+    const old: string[] = [];
+    for (const r of rows) {
+      used += r.size;
+      if (used > L.keptChars && !r.today && r !== rows[0]) old.push(r.id);
+    }
+    if (old.length) strip('SELECT value FROM json_each(?)', JSON.stringify(old));
+  }
+
   function close(id: string) {
     const t = now();
     const { changes } = store.run(
@@ -470,7 +564,13 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       t,
       id,
     );
-    if (changes && watchers.has(id)) tell(watchers.get(id), need(id));
+    if (!changes) return;
+    for (const s of store.all<{ player: string }>(
+      'SELECT player FROM match_seats WHERE match = ? AND player IS NOT NULL',
+      id,
+    ))
+      trim(s.player);
+    if (watchers.has(id)) tell(watchers.get(id), need(id));
   }
 
   const open = (r: MatchRecord, mode: MatchRecord['mode']): Match => {
@@ -681,10 +781,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if (!r.match) throw new HttpError(410, 'This match is too old to show');
       const i = player === null ? -1 : r.seats.findIndex((s) => s.player === player);
       const me = i < 0 ? null : i;
+      const rules = await rulesFor(r.version);
       const seen = await watched(
         r.game,
         r.version,
-        observe(await rulesFor(r.version), r.match, me, me === null ? [] : [me]),
+        observe(rules, r.match, me, me === null ? [] : [me], stateFor(rules, r, r.match, me)),
       );
       const name = namer(
         app,
@@ -733,7 +834,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         if (r.status !== 'open' && r.mode === 'live')
           return { ok: false, reason: 'This match is over', record: r };
         const before = open(r, 'live');
-        if (before.seq >= L.moves)
+        const logged =
+          store.get<{ logged: number }>('SELECT logged FROM matches WHERE id = ?', id)?.logged ?? 0;
+        if (before.seq >= L.moves || logged + JSON.stringify(move).length > L.logChars)
           return { ok: false, reason: 'This match is too long', record: r };
         const rules = await rulesFor(r.version);
         const step = await watched(
@@ -941,15 +1044,18 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     sweep() {
       const t = now();
       store.tx(() => {
+        const idle = store.all<{ player: string }>(
+          `SELECT DISTINCT s.player FROM matches m JOIN match_seats s ON s.match = m.id
+           WHERE m.status = 'open' AND m.expires <= ? AND s.player IS NOT NULL`,
+          t,
+        );
         store.run(
           "UPDATE matches SET status = 'closed', ended = expires WHERE status = 'open' AND expires <= ?",
           t,
         );
-        const old =
-          "SELECT id FROM matches WHERE status != 'open' AND state IS NOT NULL AND ended < ?";
-        store.run(`DELETE FROM match_moves WHERE match IN (${old})`, t - L.keepMs);
-        store.run(
-          "UPDATE matches SET state = NULL WHERE status != 'open' AND state IS NOT NULL AND ended < ?",
+        for (const s of idle) trim(s.player);
+        strip(
+          "SELECT id FROM matches WHERE status != 'open' AND state IS NOT NULL AND ended < ?",
           t - L.keepMs,
         );
         store.run('DELETE FROM daily_attempts WHERE day < ?', platformDay(t - L.keepMs));

@@ -473,6 +473,15 @@ describe('compiler limits', () => {
     await expect(heavy.run('a', () => new Promise((r) => setTimeout(r, 80)))).rejects.toThrow(
       /too much memory/,
     );
+    let after = false;
+    await expect(
+      heavy.run('a', async (_, compiled) => {
+        await new Promise((r) => setTimeout(r, 80));
+        await compiled();
+        after = true;
+      }),
+    ).rejects.toThrow(/too much memory/);
+    expect(after).toBe(false);
   });
 });
 

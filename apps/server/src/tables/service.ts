@@ -38,6 +38,8 @@ export const TABLE_LIMITS = {
   /** Open sockets, leaving the rest of the connection budget to requests. */
   sockets: 120,
   guestSockets: 20,
+  /** Guest sockets from one client address. */
+  guestSocketsPerClient: 6,
   socketsPerPlayer: 4,
   /** Watchers at one table who aren't seated there. */
   watchers: 10,
@@ -81,6 +83,8 @@ interface Watcher {
   actor: Actor;
   socket: LiveSocket;
   since: number;
+  /** Whether the session that opened the socket still stands. */
+  valid?: () => boolean | Promise<boolean>;
 }
 
 interface Room {
@@ -278,6 +282,8 @@ export function createTables(app: App, now = () => Date.now()) {
   async function push(id: string, r: Room) {
     const t = get(id);
     const game = t && (await app.catalog.get(t.game));
+    // Everyone left meanwhile, and this room is gone.
+    if (!r.watchers.size) return;
     if (!t || !game) {
       for (const w of r.watchers) w.socket.close(t ? GAME_GONE : TABLE_GONE);
       return;
@@ -287,6 +293,11 @@ export function createTables(app: App, now = () => Date.now()) {
     // Everyone outside the match sees the same thing.
     const sent = new Map<string | null, string>();
     for (const w of [...r.watchers]) {
+      if (w.valid && !(await w.valid())) {
+        // Reconnecting identifies the viewer again.
+        w.socket.close();
+        continue;
+      }
       if (!can(w.actor, 'game.view', game)) {
         w.socket.close(TABLE_GONE);
         continue;
@@ -568,10 +579,16 @@ export function createTables(app: App, now = () => Date.now()) {
       serial(id, async () => {
         if (!actor.id) throw new HttpError(401, 'Sign in first');
         const game = await gameFor(app, actor, need(id).game);
+        const seated = () =>
+          !!store.get('SELECT 1 FROM table_players WHERE tbl = ? AND player = ?', id, actor.id);
+        const before = seated();
         try {
           await act(admit(need(id), actor.id), game, actor, action, o);
-        } finally {
           changed(id);
+        } catch (e) {
+          // An action that failed partway may still have changed something.
+          if (before || seated()) changed(id);
+          throw e;
         }
         return action === 'leave' ? null : look(admit(need(id), actor.id), game, actor.id);
       }),
@@ -601,10 +618,10 @@ export function createTables(app: App, now = () => Date.now()) {
     },
 
     /** Follows a table until the returned function is called. */
-    watch(actor: Actor, id: string, socket: LiveSocket) {
+    watch(actor: Actor, id: string, socket: LiveSocket, valid?: Watcher['valid']) {
       const r = rooms.get(id) ?? { watchers: new Set(), match: null, busy: false, again: false };
       rooms.set(id, r);
-      const w = { actor, socket, since: ++rev };
+      const w = { actor, socket, since: ++rev, valid };
       r.watchers.add(w);
       sockets++;
       changed(id);

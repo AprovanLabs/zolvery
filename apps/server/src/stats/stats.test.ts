@@ -71,7 +71,7 @@ it('counts plays and errors for the maker', async () => {
 
 it('limits errors from one address', async () => {
   const pub = fakePublishing();
-  s = await arena({ boom: game }, [], [pub.feature, stats]);
+  s = await arena({ boom: game }, [], [pub.feature, stats], undefined, true);
   const { version } = (await s.app.catalog.get('boom'))!;
   pub.releases.set(version, { slug: 'boom', number: 1 });
   let ip = '192.0.2.1';

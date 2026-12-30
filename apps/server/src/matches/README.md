@@ -12,6 +12,10 @@ List `matches` or `boards` in `after` and get `MATCHES` from `matches/service.ts
 - **Moderation:** `BOARDS.entry`, `hide`, `onHide`, and `hidePlayer`. Lists and ballots leave out players the viewer blocked. See [moderation](../moderation/README.md).
 - **New rankings:** register a `Ranking` in `app.rankings`.
 
+When the rules fail, callers get a `MatchFault` (422) with a generic message, because the details may hold hidden state. `onError` and the server log get the details. Refusals from `refuse()` still reach players. Views are cached per match, move, and seat, so don't change the state `observe` returns.
+
+`MATCH_LIMITS` in `service.ts` bounds storage. One match logs at most 5000 moves and 256K characters of them. Moves and state last 90 days after a match ends, or less once a player's ended matches pass 8M characters. The oldest go first, and results stay.
+
 Deleting an account removes its matches, attempts, results, and votes.
 
 ## API

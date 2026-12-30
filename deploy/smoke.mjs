@@ -9,8 +9,10 @@ const origin = 'https://smoke.zolvery.test';
 const players = Array.from({ length: 8 }, (_, i) => `smoke${i}`);
 const secret = (id) => id.padEnd(43, 'x');
 
-async function call(path, body, who) {
+async function call(path, body, who, client) {
   const headers = { origin, 'content-type': 'application/json' };
+  // Stands in for the proxy, so each simulated browser has its own address.
+  if (client) headers['x-forwarded-for'] = client;
   if (who) headers.cookie = `__Host-zolvery_session=${secret(who)}`;
   const res = await fetch(base + path, {
     method: body === undefined ? 'GET' : 'POST',
@@ -112,7 +114,12 @@ const steps = {
     const statuses = {};
     const browse = async (n) => {
       for (let i = 0; i < 25; i++) {
-        const { status } = await call(pages[(n + i) % pages.length]);
+        const { status } = await call(
+          pages[(n + i) % pages.length],
+          undefined,
+          undefined,
+          `192.0.2.${n + 1}`,
+        );
         statuses[status] = (statuses[status] ?? 0) + 1;
       }
     };

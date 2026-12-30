@@ -29,6 +29,7 @@ export async function testServer(
   const made = await createApp(config, [routes, ...features], {
     store: o.store ?? openStore(':memory:'),
     catalog: o.catalog ?? empty,
+    limitClients: o.limitClients,
     spawn:
       o.spawn ?? (() => ({ run: async (p, a, l) => executor.run(p, a, l), abort() {}, kill() {} })),
   });

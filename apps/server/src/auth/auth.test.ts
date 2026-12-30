@@ -297,3 +297,35 @@ describe('deletion', () => {
     expect(svc.get(a.id)).not.toBeNull();
   });
 });
+
+it('limits sign-ins from one address', async () => {
+  s = await testServer([auth], { limitClients: true });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const f = await start();
+  const held: (() => void)[] = [];
+  let calls = 0;
+  s.app.issuer = {
+    ...s.app.issuer!,
+    exchange: () => {
+      calls++;
+      return new Promise((_, no) => held.push(() => no(new Error('no'))));
+    },
+  };
+  const outcome = async () => (await finish(f)).headers.get('location');
+  const waiting = Array.from({ length: BUDGET.auth.exchangesPerClient }, outcome);
+  await vi.waitFor(() => expect(held).toHaveLength(BUDGET.auth.exchangesPerClient));
+  expect(await outcome()).toContain('error=busy');
+  for (const go of held) go();
+  for (const o of await Promise.all(waiting)) expect(o).toContain('error=failed');
+
+  s.app.issuer = {
+    ...s.app.issuer,
+    exchange: async () => {
+      calls++;
+      throw new Error('no');
+    },
+  };
+  for (let i = 0; i < BUDGET.client.signIns; i++) await outcome();
+  expect(await outcome()).toContain('error=busy');
+  expect(calls).toBe(BUDGET.client.signIns - 1);
+});
