@@ -74,3 +74,15 @@ export const RULES_SQL = `
 CREATE TABLE match_rules (version TEXT PRIMARY KEY, digest TEXT NOT NULL);
 ${EARLIER_RULES.map(([v, d]) => `INSERT INTO match_rules VALUES ('${v}', '${d}');`).join('\n')}
 `;
+
+/** Marks casual matches, which never count, and those players' devices may run. */
+export const CASUAL_SQL = `
+ALTER TABLE matches ADD COLUMN casual INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE matches ADD COLUMN direct INTEGER NOT NULL DEFAULT 0;
+`;
+
+/** Bot moves played in a row so far, while the server owes a match more of them. */
+export const BOTTING_SQL = `
+ALTER TABLE matches ADD COLUMN botting INTEGER;
+CREATE INDEX matches_botting ON matches (id) WHERE botting IS NOT NULL AND status = 'open';
+`;

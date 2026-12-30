@@ -10,6 +10,7 @@ export * from './can';
 export * from './editor';
 export * from './matches';
 export * from './moderation';
+export * from './peers';
 export * from './privacy';
 export * from './replay';
 export * from './stats';

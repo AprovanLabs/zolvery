@@ -37,7 +37,7 @@ function Privacy() {
         <ul>
           <li>
             Your profile is public. It shows your display name, the month you joined, your recent
-            results, and any games you published.
+            results outside casual tables, and any games you published.
           </li>
           <li>
             Leaderboards are public. They show your name with your scores, times, and entries.
@@ -59,6 +59,36 @@ function Privacy() {
           and match state 90 days after a match ends, or sooner when an account has stored a great
           deal. Results stay until you delete your account. An online table, with its players and
           settings, is deleted about a day after it goes quiet.
+        </p>
+
+        <h3>Direct connections at casual tables</h3>
+        <p>
+          At a casual online table with direct play, your device connects straight to the device of
+          another player there. Our server introduces the devices and passes along the network
+          addresses they need, without storing them. The player you connect to can see your IP
+          address, which can reveal your approximate location and internet provider. Spectators
+          don't connect to you.
+        </p>
+        <p>
+          To find that address, your browser asks a STUN server run by Cloudflare, which sees your
+          IP address and nothing about your account or game. One player's device runs the match and
+          holds its full state, including anything hidden from other players, such as cards in hand
+          or secret roles. We check and store the moves as we do for other online matches. Casual
+          results stay off leaderboards and public profiles.
+        </p>
+        <p>
+          Turn off Direct connection at the table to send your own moves through our server only.
+          Your browser remembers that choice, though another player's device may still run the
+          match. Whoever hosts the table can set Game runs on to Zolvery server, and then no
+          player's device connects to another or holds the full state. Ranked tables always go
+          through our server.
+        </p>
+
+        <h3>Invitations</h3>
+        <p>
+          People who have played an online match with you can invite you to their table, and you can
+          invite them. An invitation shows your display name and the game. It expires after two
+          hours and is deleted with the table. Blocking someone stops invitations both ways.
         </p>
 
         <h3>Statistics for makers</h3>

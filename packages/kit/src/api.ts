@@ -249,7 +249,10 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    */
   view?: (state: S, seat: Seat | null) => V;
   end?: (state: S) => Result | null;
-  /** Chooses a move for a computer seat from that seat's view. */
+  /**
+   * Chooses a move for a computer seat from that seat's view. Online, bots may
+   * make up to 1000 moves in a row while no person can act.
+   */
   bot?: (view: V, ctx: BotContext<C>) => MoveOf<M> | null;
   boards?: Record<string, BoardDef<S, C>>;
   realtime?: Realtime<S, any, C>;

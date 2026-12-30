@@ -1,6 +1,7 @@
 // Keeps one table in sync with the server and reconnects when the link drops.
 import {
   GAME_GONE,
+  type PeerEvent,
   TABLE_BARRED,
   TABLE_ELSEWHERE,
   TABLE_GONE,
@@ -20,9 +21,11 @@ export interface TableState {
 
 const PING_MS = 20_000;
 const PONG_MS = 6_000;
-const path = (id: string) => `/tables/${encodeURIComponent(id)}`;
+export const path = (id: string) => `/tables/${encodeURIComponent(id)}`;
 
-export function connect(id: string) {
+/** `peer` names this device when it can connect to other players directly. */
+export function connect(id: string, peer?: string) {
+  const events = new Set<(e: PeerEvent) => void>();
   let state: TableState = { table: null, link: 'connecting', error: null };
   const listeners = new Set<() => void>();
   let ws: WebSocket | null = null;
@@ -81,6 +84,7 @@ export function connect(id: string) {
   function open() {
     drop();
     const url = new URL(`/api/live?table=${encodeURIComponent(id)}`, location.href);
+    if (peer) url.searchParams.set('peer', peer);
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     const s = new WebSocket(url);
     ws = s;
@@ -89,8 +93,13 @@ export function connect(id: string) {
       rest();
       if (e.data === 'pong') return;
       tries = 0;
+      const m = JSON.parse(e.data);
+      if (m.peer) {
+        for (const l of events) l(m.peer);
+        return;
+      }
+      take(m);
       if (state.link !== 'live') set({ link: 'live' });
-      take(JSON.parse(e.data));
     };
     s.onclose = (e) => {
       if (e.code === TABLE_GONE) return gone();
@@ -162,6 +171,24 @@ export function connect(id: string) {
 
   return {
     get: () => state,
+    id,
+    get peer() {
+      return peer;
+    },
+    /** Reconnects with or without a direct identity. */
+    setPeer(next: string | undefined) {
+      if (!next === !peer) return;
+      peer = next;
+      if (tries < 0) return;
+      set({ link: 'connecting' });
+      tries = 0;
+      open();
+    },
+    /** Hears what passes between devices through the server. */
+    onPeer(l: (e: PeerEvent) => void) {
+      events.add(l);
+      return () => void events.delete(l);
+    },
     /** Fetches the latest copy, for changes made outside the table. */
     refresh: () => {
       if (tries >= 0) void load();

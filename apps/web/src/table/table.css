@@ -136,3 +136,116 @@
 .table-buttons > .btn-quiet:first-child {
   margin-left: -12px;
 }
+
+.table-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table-sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.table-players li[data-bot] .avatar {
+  background: var(--soft);
+  color: var(--muted-strong);
+}
+.table-small {
+  height: 34px;
+  padding: 0 14px;
+}
+.table-invite {
+  display: grid;
+  gap: 20px;
+}
+.table-invite > * {
+  min-width: 0;
+}
+.panel-body .table-invite {
+  margin-top: 14px;
+}
+.panel-body .table-invite .copy-field,
+.panel-body .table-invite .share-field {
+  margin-top: 0;
+}
+.table-partners .text-link {
+  margin-top: 10px;
+}
+.table-partners .problem {
+  margin-top: 10px;
+}
+.table-options {
+  display: grid;
+  gap: 12px;
+}
+.table-options:empty {
+  display: none;
+}
+.table-kind {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.table-privacy a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.table-intro .table-privacy {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.table-room[data-invited] header {
+  justify-items: center;
+  text-align: center;
+}
+.table-room[data-invited] header .avatar {
+  margin-bottom: 8px;
+}
+.table-room[data-invited] .table-buttons {
+  justify-content: center;
+}
+.table-room[data-invited] .table-buttons > .btn {
+  flex: 1;
+}
+.table-room[data-invited] .table-privacy {
+  margin-top: -8px;
+  text-align: center;
+}
+.table-toast {
+  position: fixed;
+  z-index: 20;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(400px, calc(100vw - 32px));
+  padding: 10px 8px 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.12);
+}
+.table-toast p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.table-toast .btn-primary {
+  height: 36px;
+  padding: 0 14px;
+}
+@media (max-width: 600px) {
+  .table-toast {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}

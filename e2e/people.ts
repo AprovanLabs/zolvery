@@ -1,5 +1,5 @@
 // Shared steps for browser tests that need players, makers, and their games.
-import { type APIRequestContext, expect, type Page, request } from '@playwright/test';
+import { type APIRequestContext, type Browser, expect, type Page, request } from '@playwright/test';
 import { TERMS_VERSION } from 'zolvery/platform';
 
 export const unique = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
@@ -115,4 +115,18 @@ export async function cleanUp(page: Page) {
 export async function openPanel(page: Page) {
   const b = page.locator('[aria-controls="game-panel"]');
   if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+}
+
+let people = 0;
+/** A player of a test server, signed in in a browser of their own. */
+export async function player(
+  s: { cookie(name: string): Promise<{ name: string; value: string; url: string }> },
+  browser: Browser,
+  like: Page,
+  name: string,
+) {
+  const context = await browser.newContext({ viewport: like.viewportSize() });
+  const who = `${name}${++people}`;
+  await context.addCookies([await s.cookie(who)]);
+  return { page: await context.newPage(), name: who };
 }

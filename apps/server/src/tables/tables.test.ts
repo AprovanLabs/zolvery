@@ -55,7 +55,7 @@ afterEach(async () => {
 });
 
 const open = async (who = 'ann', game = 'race'): Promise<Table> =>
-  (await a.as(who)('/tables', { game })).body;
+  (await a.as(who)('/tables', { game, casual: false })).body;
 const act = (who: string, t: Table, action: string, o: object = {}) =>
   a.as(who)(`/tables/${t.id}/${action}`, o);
 const see = async (who: string | null, t: Table): Promise<Table> =>

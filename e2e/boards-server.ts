@@ -141,9 +141,8 @@ export async function boardsServer({ split = false } = {}) {
   const games = new Map<string, GameDetail>();
   let n = 0;
   /** A separate copy of a fixture, so tests don't share boards. */
-  const add = (kind: keyof typeof packed, name = packed[kind].manifest.name) => {
+  const put = (kind: string, { version, manifest }: PackedGame, name = manifest.name) => {
     const slug = `${kind}-${++n}`;
-    const { version, manifest } = packed[kind];
     games.set(slug, {
       slug,
       version,
@@ -157,6 +156,7 @@ export async function boardsServer({ split = false } = {}) {
     });
     return slug;
   };
+  const add = (kind: keyof typeof packed, name?: string) => put(kind, packed[kind], name);
 
   const built = await builtCatalog(resolve(dist, 'games'), frameOrigin);
   const config = loadConfig(
@@ -228,6 +228,13 @@ export async function boardsServer({ split = false } = {}) {
     moves,
     add,
     dash: DASH,
+    /** Packs and adds a game of a test's own. */
+    async custom(source: string) {
+      const q = createRulesQueue(spawn);
+      const g = await packGame({ 'game.tsx': source }, kit, q).finally(() => q.close());
+      byVersion.set(g.version, g);
+      return put('custom', g);
+    },
     /** A separate copy of a first-party game. */
     async real(from: string) {
       const slug = `${from}-${++n}`;

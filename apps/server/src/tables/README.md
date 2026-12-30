@@ -1,14 +1,40 @@
 # Online tables
 
-A table is a private room, reached by link, where signed-in players play a series of matches. Each match is an ordinary `MATCHES` match, so moves go through `POST /api/matches/:id/moves`.
+A table is a private room, reached by link, where signed-in players play a series of matches. Each match is an ordinary `MATCHES` match, and `POST /api/matches/:id/moves` always takes moves. At most casual tables moves travel directly between players.
 
 ## How a table runs
 
-- Any turn-based game with two or more seats and non-daily matches has tables (`hasTables(manifest)`). A table needs at least two people (`tableMinimum`), and there are no bots.
+- Any turn-based game with two or more seats and non-daily matches has tables (`hasTables(manifest)`). Games need no changes to get direct play, bots, or invitations.
+- A table needs at least two people (`tableMinimum`), unless bots fill seats (`peopleNeeded`).
 - The first match starts when the table fills, or earlier when the host starts it. If the host leaves, the next player hosts.
 - A rematch starts when everyone at the table asks for one. Enough ready players may start without the rest. Each rematch moves the first seat along.
 - Anyone with the link can watch. Each viewer receives only their own view.
-- Matches are ranked when `ranks(manifest, 'online')` holds.
+
+## Casual and ranked tables
+
+- Tables are casual unless opened with `casual: false` for a game where `ranks(manifest, 'online')` holds. The host may switch with `setup` between matches. Tables opened before casual ones existed stay as they were.
+- Ranked matches run only on the server and count on leaderboards.
+- Casual matches never count on leaderboards or appear on profiles. By default one player's device may run them, and that device holds the full state. See [decision 0029](../../../../docs/decisions/0029-direct-play-at-casual-tables.md).
+- `direct: false`, when opening or in `setup`, keeps a casual table's matches on the server, so no device holds hidden state. Bots still play. In a game with a `view`, direct play can't be turned on once others are seated, and switching such a table from ranked to casual leaves it on the server.
+- At a casual table the host may have bots fill seats up to `bots.seats`. People who join take bots' seats, and one person may start alone.
+
+## Direct play
+
+`peers.ts` chooses the device that runs each direct match. A device offers itself by adding `&peer=<id>` to its socket address. The table's host is preferred, and each player's newest device speaks for them. `Table.peers`, sent only to seated players, names the host and a `term` that changes with every handover.
+
+- The chosen device calls `claim` for the full match. Each other player opens a WebRTC data channel to it. The server passes `signal` messages, for data channels only, between the host and seated players.
+- `createPeerHost` in `packages/kit/src/runtime/peer.ts` applies moves and bot replies and sends each player their own view. Both ends validate every message.
+- The host sends each move to `commit`, and the server replays it. Views go out at once; the mover hears back once the server has the move. The server's copy decides the result. An illegal commit ends the host's term.
+- Moves sent to `POST /api/matches/:id/moves` are relayed to the host, so players without a direct connection play alongside the rest. If the host doesn't answer in 8 seconds, the server applies the move and chooses another host.
+- While the server plays out a long run of bot moves (`botting`), no device hosts. The same host is chosen again if a person gets another turn.
+- A host away for 3 seconds is replaced. A device that fails or gives up (`drop`) doesn't host that match again. With no device left, the server runs it. Leases live in memory, so a restart chooses again.
+- `STUN_URLS` sets the STUN servers browsers use. There is no TURN relay; players who can't connect use the server.
+
+## Invitations
+
+Joining takes an account and accepted terms. Guests who open a link can watch, or sign in and return to it.
+
+`GET /api/tables/:id/partners` lists people the player shared recent online matches with, and `invite` sends one an invitation. Invitations wait two hours in `GET /api/table-invites`. Each person is invited once per table, and a declined invitation stays declined. Leaving the table, blocking, hiding, and deleting an account remove them. `INVITE_LIMITS` in `invites.ts` caps them.
 
 ## Forfeits
 
@@ -29,11 +55,12 @@ Tables hear about both through `MATCHES.onGame`.
 
 ## API
 
-Types are in `packages/kit/src/platform/tables.ts`.
+Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 
 - `GET /api/tables` lists your active tables. `POST /api/tables` opens one.
-- `GET /api/tables/:id` and `POST /api/tables/:id/<action>` for `join`, `leave`, `settings`, `start`, `rematch`, `forfeit`, and `claim`.
-- WebSocket `/api/live?table=<id>` sends the whole `Table` on connect and after every change. Clients send `ping` and get `pong`. `rev` orders copies. Close codes are `TABLE_GONE`, `TABLE_BARRED`, `GAME_GONE`, and `TABLE_ELSEWHERE`.
+- `GET /api/tables/:id` and `POST /api/tables/:id/<action>` for `join`, `leave`, `settings`, `setup`, `invite`, `start`, `rematch`, `forfeit`, and `claim`.
+- `POST /api/tables/:id/peer/<action>` for `claim`, `signal`, `commit`, `answer`, and `drop`.
+- WebSocket `/api/live?table=<id>` sends the whole `Table` on connect and after every change. Devices that gave a `peer` also receive `{ peer: PeerEvent }`. Clients send `ping` and get `pong`. `rev` orders copies. Close codes are `TABLE_GONE`, `TABLE_BARRED`, `GAME_GONE`, and `TABLE_ELSEWHERE`.
 
 ## Limits
 
@@ -43,4 +70,4 @@ Types are in `packages/kit/src/platform/tables.ts`.
 
 ## Web
 
-`apps/web/src/table` adds the `online` mode (`/play/:slug?mode=online`), the page `/table/:id`, and a list of your tables on the home page. The mode is a `LobbySource`, which shows its own content in place of a match. The `table.player` slot adds a control beside each other player.
+`apps/web/src/table` adds the `online` mode (`/play/:slug?mode=online`), the page `/table/:id`, and lists of your invitations and tables on the home page. `direct.ts` wraps `liveHost` with direct play, and `invites.tsx` checks for invitations every 20 seconds. The mode is a `LobbySource`, which shows its own content in place of a match. The `table.player` slot adds a control beside each other player.

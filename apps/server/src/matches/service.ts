@@ -8,7 +8,9 @@ import type {
   Today,
 } from 'zolvery/platform';
 import {
+  BOT_MOVES,
   type BoardEntry,
+  botsOwe,
   checkMove,
   deriveSeed,
   ExecError,
@@ -16,16 +18,18 @@ import {
   isDaily,
   type Json,
   type LoggedMove,
+  lateMove,
   type Manifest,
   type Match,
   type MatchSeat,
+  MOVED_ON,
   type Move,
   newSeed,
   type Observation,
   observe,
   periodEnd,
   platformDay,
-  playBot,
+  playBots,
   type Result,
   RULES_FAILED,
   type Rules,
@@ -60,14 +64,20 @@ export const MATCH_LIMITS = {
   logChars: 256 * 1024,
   /** Characters of state and moves kept for one player's ended matches. The oldest go first. */
   keptChars: 8 * 1024 * 1024,
-  /** Bot moves played in one go. */
-  botMoves: 50,
   rulesCacheChars: 4 * 1024 * 1024,
   viewCacheChars: 1024 * 1024,
   /** Wait before scoring a conceded match again. Each later wait doubles. */
   retryMs: 2000,
   /** Tries at scoring a conceded match before it ends unscored. */
   scoreTries: 4,
+  /** Most bot moves in a row before a match is closed as endless. */
+  botRun: 1000,
+  /** Pause between runs of bot moves played in the background. */
+  botPauseMs: 250,
+  /** Matches whose bots play in the background at once. */
+  botLanes: 2,
+  /** Failed tries at background bot moves before the match is closed. */
+  botTries: 8,
 };
 
 export interface Player {
@@ -89,6 +99,10 @@ export interface NewMatch {
   ranked?: boolean;
   /** Marks a match the HTTP API may resume. */
   solo?: boolean;
+  /** A casual live match. Never ranked or daily. */
+  casual?: boolean;
+  /** Whether a player's device may run a casual match. Defaults to true. */
+  direct?: boolean;
 }
 
 /** Server-side view of a match. `match` holds secrets; send clients `observe()`. */
@@ -104,6 +118,11 @@ export interface MatchRecord {
   ranked: boolean;
   solo: boolean;
   daily: boolean;
+  casual: boolean;
+  /** True when a player's device may run this casual match. */
+  direct: boolean;
+  /** True while the server still owes this match bot moves. */
+  botting: boolean;
   seats: (Player & { bot: MatchSeat['bot'] })[];
   /** Null once retention has dropped it. */
   match: Match | null;
@@ -119,6 +138,14 @@ export interface Moved {
   reason?: string;
   record: MatchRecord;
 }
+
+/** Takes a move sent to the server for a casual match. Null leaves it to the server. */
+export type Delegate = (
+  record: MatchRecord,
+  player: string,
+  move: Move,
+  seq: number,
+) => Promise<Moved | null>;
 
 export interface GameStats {
   started: number;
@@ -169,6 +196,11 @@ export interface Matches {
    * were moving at the same time still applies if this seat may act.
    */
   move(id: string, player: string, move: unknown, seq?: number): Promise<Moved>;
+  /** The same for moves players send the server, which a delegate may take. */
+  submit(id: string, player: string, move: unknown, seq: number): Promise<Moved>;
+  delegate(fn: Delegate): void;
+  /** Players who shared recent matches with `player`, latest first. */
+  partners(player: string, limit?: number): string[];
   /**
    * Advances a replay match. `step` guards against applying a batch twice.
    * A tape is a whole run: it must finish the match, is kept in the log, and
@@ -205,7 +237,10 @@ export interface Matches {
   today(game: Pick<GameDetail, 'slug' | 'manifest'>, player: string | null): Today;
   /** The latest daily match of each game the player started today. */
   playedToday(player: string): Map<string, MatchStatus>;
-  /** Finished matches, newest first. `only` limits them to these games. */
+  /**
+   * Finished matches, newest first. `only` limits them to these games. Casual
+   * matches stay out, since a player's device may have run them.
+   */
   history(
     player: string,
     o?: { game?: string; only?: string[]; limit?: number; before?: number },
@@ -219,7 +254,7 @@ export interface Matches {
    * Returns a function that tells watchers of matches it closed.
    */
   forget(player: string): () => void;
-  /** Closes expired matches, drops old logs, and ends conceded matches. Runs hourly. */
+  /** Closes expired matches, drops old logs, ends conceded matches, and resumes bots. Runs hourly. */
   sweep(): void;
 }
 
@@ -286,10 +321,16 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
   const loggable = limiter(5, MINUTE, now);
   /** Reports failures of the rules and rethrows them without their details. */
-  const watched = <T>(game: string, version: string, work: Promise<T>): Promise<T> =>
+  const watched = <T>(
+    game: string,
+    version: string,
+    work: Promise<T>,
+    passing?: () => void,
+  ): Promise<T> =>
     work.catch((e) => {
       if (!(e instanceof RulesError || e instanceof ExecError)) throw e;
       if (e instanceof ExecError && e.kind === 'busy') throw e;
+      if (e instanceof ExecError && e.kind === 'engine') passing?.();
       if (!(e instanceof ExecError && e.kind === 'engine'))
         tell(faults, { game, version, message: e.message });
       try {
@@ -360,6 +401,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       status: expired ? 'closed' : row.status,
       ranked: !!row.ranked,
       solo: !!row.solo,
+      casual: !!row.casual,
+      direct: !!row.casual && !!row.direct,
+      botting: row.botting !== null && row.status === 'open' && !expired,
       daily: !!row.daily,
       seats: store.all<any>(
         'SELECT player, name, bot FROM match_seats WHERE match = ? ORDER BY seat',
@@ -378,23 +422,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     return r;
   };
 
-  async function bots(rules: Rules, match: Match, played: LoggedMove[]) {
-    // Without turns every seat may always act, so a bot that could go on
-    // beside others answers once.
-    const answered = new Set<Seat>();
-    for (let i = 0; i < L.botMoves && !match.result; i++) {
-      if (match.turn.length < 2 || match.turn.every((s) => answered.has(s))) answered.clear();
-      const turn = match.turn.filter((s) => !answered.has(s));
-      const r = await playBot(rules, { ...match, turn }).catch((e) => {
-        throw e instanceof ExecError || e instanceof RulesError ? e : new RulesError(e.message);
-      });
-      if (!r) break;
-      match = r.match;
-      played.push(r.played);
-      if (match.turn.length > 1 && match.turn.includes(r.played.seat)) answered.add(r.played.seat);
-    }
-    return match;
-  }
+  const bots = (rules: Rules, match: Match, played: LoggedMove[], most = BOT_MOVES) =>
+    playBots(rules, match, (_, p) => played.push(p), most).catch((e) => {
+      throw e instanceof ExecError || e instanceof RulesError ? e : new RulesError(e.message);
+    });
+  let delegate: Delegate | null = null;
 
   async function entriesFor(
     rules: Rules,
@@ -447,10 +479,12 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     played: LoggedMove[],
     entries: BoardEntry[],
     conceded = false,
+    botting: number | null = null,
   ) {
-    const next = write(r, before, m, played, entries, conceded);
+    const next = write(r, before, m, played, entries, conceded, botting);
     tell(watchers.get(r.id), next);
     if (next.result) tell(finishers, next);
+    if (next.botting) carryOn(r.id);
     return next;
   }
 
@@ -461,13 +495,14 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     played: LoggedMove[],
     entries: BoardEntry[],
     conceded = false,
+    botting: number | null = null,
   ) {
     const t = now();
     const moves = played.map((p) => JSON.stringify(p.move));
     store.tx(() => {
       const { changes } = store.run(
         `UPDATE matches SET state = ?, seq = ?, touched = ?, expires = ?, status = ?, result = ?, ended = ?,
-         logged = logged + ?
+         logged = logged + ?, botting = ?
          WHERE id = ? AND seq = ? AND status = 'open' AND (conceded IS NULL OR ?)`,
         JSON.stringify(m),
         m.seq,
@@ -477,6 +512,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         m.result ? JSON.stringify(m.result) : null,
         m.result ? t : null,
         moves.reduce((n, x) => n + x.length, 0),
+        m.result ? null : botting,
         r.id,
         before,
         +conceded,
@@ -661,9 +697,113 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       .finally(() => again || settling.delete(id));
   }
 
+  // Matches whose bots are playing on in the background. The store marks
+  // each one, so `sweep` picks them up after a restart.
+  const carrying = new Set<string>();
+  let lanes = 0;
+  const queued: (() => void)[] = [];
+  async function inLane(work: () => Promise<void>) {
+    if (lanes >= L.botLanes) await new Promise<void>((go) => queued.push(go));
+    else lanes++;
+    try {
+      await work();
+    } finally {
+      const go = queued.shift();
+      if (go) go();
+      else lanes--;
+    }
+  }
+  const loggedBy = (id: string) =>
+    store.get<{ logged: number }>('SELECT logged FROM matches WHERE id = ?', id)?.logged ?? 0;
+
+  /** Plays one more run of bot moves. Answers whether more are owed. */
+  async function carry(id: string, passing: () => void): Promise<boolean> {
+    if (stopped) return false;
+    const r = get(id);
+    if (!r?.botting || !r.match || concededBy(id) !== null) return false;
+    const before = r.match;
+    const ran =
+      store.get<{ botting: number }>('SELECT botting FROM matches WHERE id = ?', id)?.botting ?? 0;
+    const endless = () => {
+      tell(faults, { game: r.game, version: r.version, message: 'Bots played on without end' });
+      close(id);
+      return false;
+    };
+    const most = Math.min(BOT_MOVES, L.botRun - ran, L.moves - before.seq);
+    const logged = loggedBy(id);
+    if (most <= 0 || logged >= L.logChars) return endless();
+    const rules = await rulesFor(r.version);
+    const played: LoggedMove[] = [];
+    const after = await watched(r.game, r.version, bots(rules, before, played, most), passing);
+    const entries = await entriesFor(rules, r, after);
+    if (stopped || get(id)?.status !== 'open' || concededBy(id) !== null) return false;
+    const owes = botsOwe(after, played.length, most);
+    const size = logged + played.reduce((n, p) => n + JSON.stringify(p.move).length, 0);
+    if (owes && (ran + played.length >= L.botRun || after.seq >= L.moves || size >= L.logChars))
+      return endless();
+    save(r, before.seq, after, played, entries, false, owes ? ran + played.length : null);
+    return owes;
+  }
+
+  function carryOn(id: string, tries = 0, wait = L.botPauseMs) {
+    if (stopped || (!tries && carrying.has(id))) return;
+    carrying.add(id);
+    const t = setTimeout(() => {
+      retries.delete(t);
+      let again = false;
+      let passing = false;
+      inLane(() =>
+        locked(id, async () => {
+          try {
+            again = await carry(id, () => (passing = true));
+            tries = 0;
+            wait = L.botPauseMs;
+          } catch (e) {
+            if (stopped) return;
+            const gone = e instanceof HttpError && e.status === 410;
+            const broken = e instanceof MatchFault && !passing;
+            if (!gone && !broken && !(e instanceof HttpError && e.status === 409)) {
+              if (++tries < L.botTries) {
+                again = true;
+                wait = Math.min(L.retryMs * 2 ** (tries - 1), MINUTE);
+                return;
+              }
+              if (!(e instanceof ExecError || e instanceof MatchFault)) console.error(e);
+            }
+            if (concededBy(id) === null)
+              store.tx(() => {
+                close(id);
+                if (gone) refund(id);
+              });
+          }
+        }),
+      )
+        .catch((e) => console.error(e))
+        .finally(() => {
+          carrying.delete(id);
+          if (again) carryOn(id, tries, wait);
+        });
+    }, wait).unref();
+    retries.add(t);
+  }
+
   return {
-    async create({ game, seats, settings, mode, daily: want, ranked = true, solo = false }) {
+    async create({
+      game,
+      seats,
+      settings,
+      mode,
+      daily: want,
+      ranked = true,
+      solo = false,
+      casual = false,
+      direct = true,
+    }) {
       const { manifest, slug, version } = game;
+      if (casual) {
+        ranked = false;
+        want = false;
+      }
       const people = seats.flatMap((s) => (s.player ? [s.player] : []));
       if (!people.length || new Set(people).size !== people.length)
         throw new HttpError(400, 'A match needs distinct players');
@@ -733,6 +873,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       match = { ...match, daily: shared };
       const entries = await entriesFor(rules, { ranked, manifest, game: slug, version }, match);
 
+      const owes = botsOwe(match, played.length);
       const id = randomUUID();
       const t = now();
       const made = store.tx(() => {
@@ -747,8 +888,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         );
         if (digest) store.run('INSERT OR IGNORE INTO match_rules VALUES (?, ?)', version, digest);
         store.run(
-          `INSERT INTO matches (id, game, version, mode, day, status, ranked, solo, daily, seq, state, started, touched, expires)
-           VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, 0, ?, ?, ?, ?)`,
+          `INSERT INTO matches (id, game, version, mode, day, status, ranked, solo, daily, seq, state, started, touched, expires, casual, direct)
+           VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`,
           id,
           slug,
           version,
@@ -761,6 +902,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           t,
           t,
           expiry(shared, day),
+          casual ? 1 : 0,
+          casual && direct ? 1 : 0,
         );
         list.forEach((s, i) => {
           store.run(
@@ -773,10 +916,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           );
         });
         return played.length || match.result
-          ? write(need(id), 0, match, played, entries)
+          ? write(need(id), 0, match, played, entries, false, owes ? played.length : null)
           : need(id);
       });
       if (made.result) tell(finishers, made);
+      if (made.botting) carryOn(id);
       return made;
     },
 
@@ -838,6 +982,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         daily: r.daily,
         status: r.status,
         observation: await this.observe(r, player),
+        ...(r.botting && { botting: true as const }),
         today:
           r.manifest.daily && player
             ? this.today({ slug: r.game, manifest: r.manifest }, player)
@@ -912,13 +1057,12 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         } catch (e) {
           return { ok: false, reason: (e as Error).message, record: r };
         }
-        const stale: Moved = { ok: false, reason: 'The game moved on. Try again.', record: r };
+        const stale: Moved = { ok: false, reason: MOVED_ON, record: r };
         const late = seq !== undefined && !!r.match && seq !== r.match.seq;
         if (late) {
           const now = r.match!;
-          const gap = now.seq - seq!;
           const since =
-            gap > 0
+            now.seq > seq!
               ? store.all<{ seat: number; move: string }>(
                   'SELECT seat, move FROM match_moves WHERE match = ? AND seq >= ? ORDER BY seq LIMIT ?',
                   id,
@@ -926,34 +1070,20 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
                   now.seats.length + 1,
                 )
               : [];
-          // Each other seat may have moved once in the meantime.
-          const others = new Set<number>();
-          let own: string | undefined;
-          for (const p of since) {
-            if (p.seat === seat) {
-              own = p.move;
-              break;
-            }
-            if (others.has(p.seat)) break;
-            others.add(p.seat);
-          }
-          if (own === JSON.stringify(move)) return { ok: true, record: r };
+          const verdict = lateMove(now, seat, move, seq!, since);
+          if (verdict === 'again') return { ok: true, record: r };
           if (
-            own !== undefined ||
-            gap < 0 ||
-            others.size !== gap ||
+            verdict === 'stale' ||
             r.mode !== 'live' ||
             r.status !== 'open' ||
-            concededBy(id) !== null ||
-            !now.turn.includes(seat)
+            concededBy(id) !== null
           )
             return stale;
         }
         if ((r.status !== 'open' || concededBy(id) !== null) && r.mode === 'live')
           return { ok: false, reason: 'This match is over', record: r };
         const before = open(r, 'live');
-        const logged =
-          store.get<{ logged: number }>('SELECT logged FROM matches WHERE id = ?', id)?.logged ?? 0;
+        const logged = loggedBy(id);
         if (before.seq >= L.moves || logged + JSON.stringify(move).length > L.logChars)
           return { ok: false, reason: 'This match is too long', record: r };
         const rules = await rulesFor(r.version);
@@ -967,8 +1097,46 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         const after = await watched(r.game, r.version, bots(rules, step.match, played));
         const entries = await entriesFor(rules, r, after);
         if (concededBy(id) !== null) return { ok: false, reason: 'This match is over', record: r };
-        return { ok: true, record: save(r, before.seq, after, played, entries) };
+        const ran = played.length - 1;
+        const owes = botsOwe(after, ran) ? ran : null;
+        return { ok: true, record: save(r, before.seq, after, played, entries, false, owes) };
       }),
+
+    async submit(id, player, raw, seq) {
+      const r = delegate ? get(id) : null;
+      if (delegate && r?.direct && r.status === 'open' && r.match) {
+        const seat = r.seats.findIndex((s) => s.player === player);
+        // A move slightly behind may still apply, so the delegate judges it too.
+        if (seat >= 0 && seq >= r.match.seq - r.seats.length) {
+          let move: Move | null = null;
+          try {
+            move = checkMove(raw);
+          } catch {}
+          const taken = move && (await delegate(r, player, move, seq));
+          if (taken) return taken;
+        }
+      }
+      return this.move(id, player, raw, seq);
+    },
+
+    delegate(fn) {
+      delegate = fn;
+    },
+
+    partners: (player, limit = 30) =>
+      store
+        .all<{ player: string }>(
+          `SELECT o.player FROM (
+             SELECT m.id, m.started FROM match_seats s JOIN matches m ON m.id = s.match
+             WHERE s.player = ? AND m.solo = 0 ORDER BY m.started DESC LIMIT 200
+           ) mine JOIN match_seats o ON o.match = mine.id
+           WHERE o.player IS NOT NULL AND o.player != ?
+           GROUP BY o.player ORDER BY max(mine.started) DESC LIMIT ?`,
+          player,
+          player,
+          limit,
+        )
+        .map((r) => r.player),
 
     advance: (id, inputs, step, between) =>
       locked(id, async () => {
@@ -1061,7 +1229,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
     history(player, { game, only, limit = 20, before = Number.MAX_SAFE_INTEGER } = {}) {
       const from = `FROM match_seats s JOIN matches m ON m.id = s.match
-        WHERE s.player = ? AND m.status = 'finished' AND (? IS NULL OR m.game = ?)
+        WHERE s.player = ? AND m.status = 'finished' AND m.casual = 0 AND (? IS NULL OR m.game = ?)
         AND (? IS NULL OR m.game IN (SELECT value FROM json_each(?)))`;
       const some = only ? JSON.stringify(only) : null;
       const args = [player, game ?? null, game ?? null, some, some];
@@ -1221,6 +1389,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         "SELECT id FROM matches WHERE conceded IS NOT NULL AND status = 'open'",
       ))
         settle(id);
+      for (const { id } of store.all<{ id: string }>(
+        "SELECT id FROM matches WHERE botting IS NOT NULL AND status = 'open'",
+      ))
+        carryOn(id);
     },
   };
 }

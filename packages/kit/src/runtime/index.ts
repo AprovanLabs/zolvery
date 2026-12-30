@@ -18,6 +18,7 @@ export {
   tableMinimum,
   takesContent,
 } from './manifest';
+export * from './peer';
 export * from './protocol';
 export * from './rules';
 export * from './seed';
