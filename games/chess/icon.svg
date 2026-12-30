@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="#fff" stroke="#161616" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Chess</title>
+  <g transform="translate(4 -4)">
+    <path d="M31 77C31 65 41 59 46 48C40 50 35 56 29 57C23 58 19 53 21 48C24 41 31 32 36 26L37 12L47 19C65 19 76 35 76 55C76 64 74 71 72 77Z"/>
+    <path d="M56 29C64 35 67 45 67 62" fill="none" stroke="#7aa2ff" stroke-width="7"/>
+    <circle cx="39" cy="34" r="4" fill="#161616" stroke="none"/>
+  </g>
+  <path d="M14 74H86V92H14Z" fill="#7aa2ff"/>
+  <path d="M32 74H50V92H32ZM68 74H86V92H68Z" fill="#161616"/>
+</svg>
