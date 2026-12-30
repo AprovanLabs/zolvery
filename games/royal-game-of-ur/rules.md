@@ -29,6 +29,4 @@ A piece leaves the board only with an exact throw. From the last square that tak
 
 The other seat may be a person online or at the same device, or the platform. Easy plays loosely. Medium weighs progress, captures, and danger. Hard looks ahead over every way the next throws could fall.
 
-Wins against another person online count on the weekly board, including wins by forfeit.
-
 On a keyboard, the arrow keys move around the board and Enter moves the piece under the cursor.

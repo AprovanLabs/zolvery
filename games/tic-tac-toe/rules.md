@@ -13,4 +13,4 @@ A mark on a cell that already holds one, or any mark after the match has ended, 
 
 A new match empties every cell, clears the result and the recorded line, and gives the first mark to the first seat again.
 
-There are always two seats. The other seat may be a person online or at the same device, or the platform. Wins against another person online count on the weekly board, including wins by forfeit. The platform's strength is the one the table chose before the first mark. Easy takes a line that is available immediately and otherwise marks without looking ahead. Medium also blocks a line the opponent would complete on the next turn. Hard does not give away a result that is already forced.
+There are always two seats. The other seat may be a person online or at the same device, or the platform. The platform's strength is the one the table chose before the first mark. Easy takes a line that is available immediately and otherwise marks without looking ahead. Medium also blocks a line the opponent would complete on the next turn. Hard does not give away a result that is already forced.

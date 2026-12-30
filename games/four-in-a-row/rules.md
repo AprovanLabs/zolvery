@@ -14,8 +14,6 @@ A new match empties the grid and returns the first drop to the first seat.
 
 There are always two seats. The other seat may be a person online or at the same device, or the platform at the strength chosen before the first drop. Easy looks only at the drop in front of it and sometimes misses a win or a block. Medium takes wins, blocks threats, and looks a few drops ahead. Hard searches much further.
 
-Wins against another person online count on the weekly board, including wins by forfeit.
-
 ## Controls
 
 Press anywhere in a column to drop a token there. On a keyboard, 1 to 7 drop in that column, or use the arrow keys and Enter.

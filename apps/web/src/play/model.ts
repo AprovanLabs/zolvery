@@ -1,14 +1,17 @@
 // Pure decisions behind the game page.
 import type { GameDetail } from 'zolvery/platform';
 import {
+  counts,
   fits,
   type Manifest,
   type MatchSeat,
   type Observation,
   playsLocally,
+  ranks,
   resolveSettings,
   type Settings,
   type Strength,
+  tableMinimum,
 } from 'zolvery/runtime';
 import type { TableSetup } from '../app/features';
 import { names } from '../app/format';
@@ -129,3 +132,29 @@ const attr = (s: string) =>
 
 export const embedCode = (origin: string, slug: string, name: string) =>
   `<iframe src="${attr(origin + embedPath(slug))}" title="${attr(name)}" width="100%" height="640" style="border:0" loading="lazy"></iframe>`;
+
+const EVERY: Record<string, string> = {
+  day: 'starts over each day',
+  week: 'starts over each week',
+  month: 'starts over each month',
+  all: 'covers all time',
+};
+
+/** Which online matches count on a game's leaderboards, as Markdown for the end of its rules. */
+export function rankedNote(m: Manifest): string {
+  if (!ranks(m, 'online')) return '';
+  const boards = m.boards.filter((b) => counts(b, 'online'));
+  const lines = boards.map((b) => {
+    const facts = [typeof b.period === 'string' && EVERY[b.period]];
+    // With more than two players a forfeit leaves no single winner.
+    if (b.kind === 'score' && b.forfeits && tableMinimum(m) === 2)
+      facts.push(m.seats.max > 2 ? 'counts forfeits between two players' : 'counts forfeits');
+    const said = facts.filter(Boolean).join(' and ');
+    return `- **${b.title}**${said ? ` ${said}.` : ''}`;
+  });
+  return [
+    '## Leaderboards',
+    "Online matches count only at ranked tables. Casual tables and practice don't count.",
+    lines.join('\n'),
+  ].join('\n\n');
+}

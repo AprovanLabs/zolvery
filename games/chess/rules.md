@@ -40,8 +40,6 @@ You may offer a draw once on each of your turns. Your opponent accepts it or pla
 
 Play a bot, a friend on the same device, or a friend at an online table. Easy looks one move ahead and often slips. Medium looks at your reply. Hard searches further ahead and follows exchanges of pieces. Bots accept a draw when they are clearly behind.
 
-Wins against another person online count on the weekly board, including wins by forfeit.
-
 ## Controls
 
 Tap a piece, then a marked square. On a keyboard, use the arrow keys to move around the board, Enter or Space to choose, and Escape to let go.

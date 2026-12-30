@@ -35,8 +35,6 @@ The first time a seat comes within one point of winning the match, the next game
 
 The other seat may be a person online or at the same device, or the platform. Easy plays loosely. Medium builds points and guards against hits. Hard also weighs the replies to its best few moves.
 
-Wins against another person online count on the weekly board, including wins by forfeit.
-
 ## Controls
 
 Pick a checker, then where it goes. You can move one checker the total of several dice in one go. Undo takes back a move until you end your turn. On a keyboard, the arrow keys move around the board, Enter picks, U undoes, Escape lets go, and R rolls.

@@ -257,7 +257,9 @@ function One({
                         ? `No results yet. Entries appear once they have ${board.votes.minimum} votes.`
                         : 'No results yet. Entries appear once they have votes.'
                       : actor.id
-                        ? 'No results yet. Finish a ranked game to be first.'
+                        ? board.only?.length === 1 && board.only[0] === 'online'
+                          ? 'No results yet. Finish a game at a ranked table to be first.'
+                          : 'No results yet. Finish a ranked game to be first.'
                         : 'No results yet.'}
                 {tabs && d.period !== null && (
                   <div className="board-cta">

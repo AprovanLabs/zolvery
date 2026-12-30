@@ -37,6 +37,4 @@ Bots see only their own cards and what has been played.
 - **Medium** bids with two or more trump and an ace or king, swaps a very weak hand for the widow, and remembers which cards have been played.
 - **Hard** imagines how the unseen cards might be dealt and plays those guesses out to choose its bid, trump, and cards. It swaps a weak hand for the widow.
 
-The Most wins board counts each week's wins at online tables with at least two people.
-
 On a keyboard, 1 to 5 bid or play a card and P passes. S, H, C, and D name trump, and W swaps for the widow.
