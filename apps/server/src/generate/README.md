@@ -37,7 +37,7 @@ A day under way keeps its content, so every player gets the same puzzle. Once th
 
 ## Storage
 
-Content lives in `generate_days`, keyed by game and day, and is kept indefinitely. It never enters a game's rules or source. This feature supplies it through `MATCHES.days.supply`, so today's match and [replays of past days](../archive/README.md) read the same content. `GENERATE.get(game, day)` from `service.ts` returns one day's record, including its content and model. List `generate` in `after` to use it.
+Content lives in `generate_days`, keyed by game, series, and key (the day), and is kept indefinitely. It never enters a game's rules or source. This feature supplies it through `MATCHES.series.supply`, so today's match and [replays of past days](../archive/README.md) read the same content. `GENERATE.get(game, day)` from `service.ts` returns one day's record, including its content and model. List `generate` in `after` to use it.
 
 Content checked against another version of its game is tried again before it is served, even with generation off. Upcoming days are tried at startup, and one that fails is generated again. A current or past day that fails falls back to built-in content and keeps its stored content in case a later version can play it.
 

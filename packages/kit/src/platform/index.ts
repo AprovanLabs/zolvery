@@ -5,7 +5,6 @@ import type { GameMeta } from './discovery';
 import type { Credit } from './editor';
 
 export * from './accounts';
-export * from './archive';
 export * from './assist';
 export * from './billing';
 export * from './boards';
@@ -21,6 +20,7 @@ export * from './peers';
 export * from './privacy';
 export * from './replay';
 export * from './review';
+export * from './series';
 export * from './stats';
 export * from './tables';
 export * from './terms';

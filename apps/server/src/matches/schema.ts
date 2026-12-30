@@ -86,3 +86,32 @@ export const BOTTING_SQL = `
 ALTER TABLE matches ADD COLUMN botting INTEGER;
 CREATE INDEX matches_botting ON matches (id) WHERE botting IS NOT NULL AND status = 'open';
 `;
+
+/** Columns every table of series entries starts with. */
+export const ENTRY_COLUMNS = `
+  game TEXT NOT NULL,
+  series TEXT NOT NULL DEFAULT 'daily',
+  key TEXT NOT NULL,
+  title TEXT,
+  added INTEGER NOT NULL DEFAULT 0,
+  backfill INTEGER NOT NULL DEFAULT 0,`;
+
+/** Rebuilds a table of daily content keyed by `(game, day)` as one keyed by entry. */
+export const entryTableSql = (table: string, columns: string, names: string, added = '0') => `
+CREATE TABLE ${table}_next (${ENTRY_COLUMNS}
+  ${columns},
+  PRIMARY KEY (game, series, key)
+);
+INSERT INTO ${table}_next (game, series, key, added, ${names})
+  SELECT game, 'daily', day, ${added}, ${names} FROM ${table};
+DROP TABLE ${table};
+ALTER TABLE ${table}_next RENAME TO ${table};
+`;
+
+/** Keys content and daily matches by series entry. Every existing day joins the calendar. */
+export const SERIES_SQL = `${entryTableSql('daily_content', 'content TEXT NOT NULL', 'content')}
+ALTER TABLE matches ADD COLUMN series TEXT;
+ALTER TABLE matches ADD COLUMN entry TEXT;
+UPDATE matches SET series = 'daily', entry = day WHERE daily = 1;
+CREATE INDEX matches_entry ON matches (game, series, entry) WHERE casual = 1 AND series IS NOT NULL;
+`;

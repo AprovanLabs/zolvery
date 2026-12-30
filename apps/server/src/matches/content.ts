@@ -1,4 +1,4 @@
-import type { Actor, DailyContent, GameDetail } from 'zolvery/platform';
+import { type Actor, CALENDAR, type DailyContent, dayRef, type GameDetail } from 'zolvery/platform';
 import {
   isDay,
   type Json,
@@ -10,8 +10,12 @@ import {
 } from 'zolvery/runtime';
 import type { App } from '../core/app';
 import { HttpError } from '../core/http';
+import type { Entries } from './series';
 
-/** Private daily content supplied by a game's author. Never sent to players. */
+/**
+ * Private daily content supplied by a game's author, stored as entries of the
+ * calendar. Never sent to players.
+ */
 export interface Content {
   get(game: string, day: string): Json | null;
   list(game: string, from: string, to: string): DailyContent[];
@@ -46,6 +50,7 @@ export function createContent(
   { store }: App,
   rulesFor: (version: string) => Promise<Rules>,
   now: () => number,
+  entries: Entries,
 ): Content {
   const editable = (game: string, day: string) => {
     if (!isDay(day)) throw new HttpError(400, 'Use a day like 2026-01-31');
@@ -55,12 +60,7 @@ export function createContent(
   };
   let held: ContentHold | null = null;
   const write = (game: string, day: string, content: Json) =>
-    store.run(
-      'INSERT OR REPLACE INTO daily_content VALUES (?, ?, ?)',
-      game,
-      day,
-      JSON.stringify(content),
-    );
+    entries.store(dayRef(game, day), { content });
   const content: Content = {
     get held() {
       return held;
@@ -82,19 +82,14 @@ export function createContent(
       editable(game.slug, day);
       write(game.slug, day, checked);
     },
-    get(game, day) {
-      const row = store.get<{ content: string }>(
-        'SELECT content FROM daily_content WHERE game = ? AND day = ?',
-        game,
-        day,
-      );
-      return row ? JSON.parse(row.content) : null;
-    },
+    get: (game, day) => entries.stored(dayRef(game, day))?.content ?? null,
     list: (game, from, to) =>
       store
         .all<{ day: string; content: string }>(
-          'SELECT day, content FROM daily_content WHERE game = ? AND day BETWEEN ? AND ? ORDER BY day LIMIT 100',
+          `SELECT key AS day, content FROM daily_content
+           WHERE game = ? AND series = ? AND key BETWEEN ? AND ? ORDER BY key LIMIT 100`,
           game,
+          CALENDAR,
           from,
           to,
         )
@@ -128,14 +123,19 @@ export function createContent(
       const left = content
         .list(game, today, '9999-12-31')
         .filter((d) => kept.get(d.day) !== JSON.stringify(d.content));
-      store.run('DELETE FROM daily_content WHERE game = ?', game);
+      store.run('DELETE FROM daily_content WHERE game = ? AND series = ?', game, CALENDAR);
       store.run('DELETE FROM daily_attempts WHERE game = ? AND day >= ?', game, today);
       for (const d of keep) write(game, d.day, d.content);
       return left;
     },
     remove(game, day) {
       editable(game, day);
-      store.run('DELETE FROM daily_content WHERE game = ? AND day = ?', game, day);
+      store.run(
+        'DELETE FROM daily_content WHERE game = ? AND series = ? AND key = ?',
+        game,
+        CALENDAR,
+        day,
+      );
     },
   };
   return content;

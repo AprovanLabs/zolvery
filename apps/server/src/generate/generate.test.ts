@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import type { GenerateStatus, Generator, Making } from 'zolvery/platform';
+import {
+  CALENDAR,
+  dayRef,
+  type GenerateStatus,
+  type Generator,
+  type Making,
+} from 'zolvery/platform';
 import { addDays, directRules, type Game, periodEnd, platformDay } from 'zolvery/runtime';
 import archive from '../archive';
 import { ModelError, type ModelRequest } from '../assist/provider';
@@ -68,14 +74,15 @@ async function start(gens: Record<string, Generator>, env: NodeJS.ProcessEnv = O
   );
   for (const k of Object.keys(gens)) (await s.app.catalog.get(k))!.ownerId = null;
   const g = s.app.services.get(GENERATE);
-  const { content, days } = s.app.services.get(MATCHES);
+  const { content, series } = s.app.services.get(MATCHES);
   const mod = s.as('mod');
   return {
     g,
     content,
     /** What a match on that day starts with, or null for built-in content. */
     served: async (day: string) =>
-      (await days.find((await s.app.catalog.get('riddle'))!, day))?.content ?? null,
+      (await series.find((await s.app.catalog.get('riddle'))!, dayRef('riddle', day)))?.content ??
+      null,
     status: async () => (await mod('/generate')).body as GenerateStatus,
     act: (day: string, what: string, slug = 'riddle') =>
       mod(`/generate/games/${slug}/${day}/${what}`, {}),
@@ -402,11 +409,11 @@ describe('generation', () => {
     expect(t.g.get('riddle', d1)!.status).toBe('stored');
 
     expect((await t.status()).games[0].days.map((d) => d.day)).toContain(d2);
-    const kept = () => matches.archived('riddle', s.ids.ann, d2);
+    const kept = () => matches.archived('riddle', CALENDAR, s.ids.ann, d2);
     expect(kept()).not.toBeNull();
     expect((await t.act(d2, 'drop')).status).toBe(200);
     expect(kept()).toBeNull();
-    expect(matches.archived('riddle', s.ids.ann, d1)).not.toBeNull();
+    expect(matches.archived('riddle', CALENDAR, s.ids.ann, d1)).not.toBeNull();
     expect(await replay(d2)).toBe('built in');
 
     matches.drop('riddle');

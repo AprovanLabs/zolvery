@@ -1,11 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type {
-  GameDetail,
-  LiveMatch,
-  MatchStatus,
-  PlayedMatch,
-  PlayerHistory,
-  Today,
+import {
+  dayRef,
+  type EntryRef,
+  type GameDetail,
+  type LiveMatch,
+  type MatchStatus,
+  type PlayedMatch,
+  type PlayerHistory,
+  type Today,
 } from 'zolvery/platform';
 import {
   allowsDirect,
@@ -17,7 +19,6 @@ import {
   ExecError,
   forfeit,
   isDaily,
-  isDay,
   type Json,
   type LoggedMove,
   lateMove,
@@ -50,7 +51,7 @@ import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { type Content, createContent } from './content';
-import { createDays, type DailyDays } from './days';
+import { createEntries, type Entries } from './series';
 import { namer, serializer } from './shared';
 
 const MINUTE = 60_000;
@@ -107,11 +108,11 @@ export interface NewMatch {
   /** Whether a player's device may run a casual match. Defaults to true where the game allows it. */
   direct?: boolean;
   /**
-   * Replays this past day's daily match. The rules see that day's seed and
-   * content; the match is never ranked and stays out of history and stats.
-   * Callers decide who may replay which day.
+   * Plays this entry of a series, such as a past day's daily match. The rules
+   * see the entry's day, seed, and content; the match is never ranked and
+   * stays out of history and stats. Callers decide who may play which entry.
    */
-  archive?: string;
+  entry?: EntryRef;
 }
 
 /** Server-side view of a match. `match` holds secrets; send clients `observe()`. */
@@ -128,8 +129,10 @@ export interface MatchRecord {
   solo: boolean;
   daily: boolean;
   casual: boolean;
-  /** True in a replay of a past daily match, stored as casual and daily. */
+  /** True in a replay of a series entry, stored as casual and daily. */
   archived: boolean;
+  /** The series entry a daily match or replay plays. */
+  entry: EntryRef | null;
   /** True when a player's device may run this casual match. */
   direct: boolean;
   /** True while the server still owes this match bot moves. */
@@ -273,23 +276,23 @@ export interface Matches {
   /** The same counts for each day from `day` on. */
   daily(game: string, day: string): { day: string; started: number; finished: number }[];
   content: Content;
-  /** What each day's daily match is made of, from every source of content. */
-  days: DailyDays;
+  /** What each series entry, today's daily match included, is made of. */
+  series: Entries;
   /** The latest day whose daily matches can no longer finish, so it may be replayed. */
   settled(): string;
   /** The first day anyone started a daily match of the game. */
   firstDaily(game: string): string | null;
-  /** The player's latest replay of `day`, or their latest unfinished replay of any day. */
-  archived(game: string, player: string, day?: string): MatchRecord | null;
-  /** Removes every player's replay of `day`, as when its content is withdrawn. */
-  discardArchived(game: string, day: string): void;
-  /** The player's finished daily matches and latest replays from `from` through `to`. */
-  pastDays(
+  /** The player's latest replay of `key`, or their latest unfinished replay in the series. */
+  archived(game: string, series: string, player: string, key?: string): MatchRecord | null;
+  /** Removes every player's replay of an entry, as when its content is withdrawn. */
+  discardArchived(ref: EntryRef): void;
+  /** The player's finished live matches and replays of these entries, oldest first. */
+  progress(
     game: string,
+    series: string,
     player: string,
-    from: string,
-    to: string,
-  ): { day: string; archived: boolean; status: MatchStatus; result: Result | null }[];
+    keys: readonly string[],
+  ): { key: string; archived: boolean; status: MatchStatus; result: Result | null }[];
   /**
    * Removes a player's history and attempts. Runs when an account is deleted.
    * Returns a function that tells watchers of matches it closed.
@@ -311,7 +314,7 @@ export class MatchFault extends HttpError {
 /** Least that one kept match counts against `keptChars`. */
 const KEPT_FLOOR = 2048;
 
-/** Marks replays of past daily matches. Other casual matches are never daily. */
+/** Marks replays of series entries. Other casual matches are never daily. */
 const ARCHIVED = '(m.casual = 1 AND m.daily = 1)';
 const MINE = 'FROM match_seats s JOIN matches m ON m.id = s.match WHERE s.player = ?';
 
@@ -423,8 +426,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     }
   }
 
-  const content = createContent(app, rulesFor, now);
-  const days = createDays(store, content);
+  const series = createEntries(store, now);
+  const content = createContent(app, rulesFor, now, series);
 
   const framePath = (game: { version: string; frame: string }) =>
     app.catalog.files?.urls(game.version)
@@ -455,6 +458,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       casual: !!row.casual,
       direct: !!row.casual && !!row.direct && allowsDirect(manifest),
       archived: !!row.casual && !!row.daily,
+      entry: row.series === null ? null : { game: row.game, series: row.series, key: row.entry },
       botting: row.botting !== null && row.status === 'open' && !expired,
       daily: !!row.daily,
       seats: store.all<any>(
@@ -840,13 +844,14 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     retries.add(t);
   }
 
-  /** Keeps one replay per day and bounds how many one player keeps. */
-  function makeRoom(game: string, player: string, day: string) {
+  /** Keeps one replay per entry and bounds how many one player keeps. */
+  function makeRoom({ game, series, key }: EntryRef, player: string) {
     store.run(
-      `DELETE FROM matches WHERE id IN (SELECT m.id ${MINE} AND m.game = ? AND m.day = ? AND ${ARCHIVED})`,
+      `DELETE FROM matches WHERE id IN (SELECT m.id ${MINE} AND m.game = ? AND m.series = ? AND m.entry = ? AND ${ARCHIVED})`,
       player,
       game,
-      day,
+      series,
+      key,
     );
     store.run(
       `DELETE FROM matches WHERE id IN (SELECT m.id ${MINE} AND ${ARCHIVED}
@@ -867,13 +872,12 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       solo = false,
       casual = false,
       direct = true,
-      archive,
+      entry,
     }) {
       const { manifest, slug, version } = game;
-      const archived = archive !== undefined;
+      const archived = entry !== undefined;
+      const begins = archived ? series.start(game, entry) : null;
       if (archived) {
-        if (!isDay(archive) || archive >= platformDay(now()))
-          throw new HttpError(400, 'Only past days can be replayed');
         if (!manifest.daily) throw new HttpError(400, 'This is not a daily game');
         if (seats.filter((s) => s.player).length !== 1)
           throw new HttpError(400, 'Replays are for one player');
@@ -907,7 +911,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if ((mode === 'replay') !== !!manifest.realtime)
         throw new HttpError(400, 'Wrong mode for this game');
 
-      const day = archive ?? platformDay(now());
+      const day = begins?.day ?? platformDay(now());
       let shared: boolean;
       try {
         shared = isDaily(manifest, {
@@ -928,8 +932,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
             throw new HttpError(409, "You've used today's attempts");
 
       let extra: Json | undefined;
-      if (daily) {
-        const found = await days.find(game, day);
+      const ref = daily ? (entry ?? dayRef(slug, day)) : null;
+      if (ref) {
+        const found = await series.find(game, ref);
         if (!found)
           throw new HttpError(
             404,
@@ -949,7 +954,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         slug,
         version,
         rules.call('start', {
-          seed: daily ? await deriveSeed(secret, slug, day) : newSeed(),
+          seed: daily ? await deriveSeed(secret, ...(begins?.seedParts ?? [slug, day])) : newSeed(),
           day,
           seats: list.map(({ name, bot }) => ({ name, bot })),
           settings: chosen,
@@ -969,7 +974,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         const players = app.services.get(PLAYERS);
         if (people.some((p) => !players.get(p))) throw new HttpError(404, 'That player is gone');
         if (limited) for (const p of people) spend(slug, p, day, limited.attempts, id);
-        if (archived) makeRoom(slug, people[0], day);
+        if (entry) makeRoom(entry, people[0]);
         store.run(
           'INSERT OR IGNORE INTO match_versions VALUES (?, ?, ?)',
           version,
@@ -978,8 +983,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         );
         if (digest) store.run('INSERT OR IGNORE INTO match_rules VALUES (?, ?)', version, digest);
         store.run(
-          `INSERT INTO matches (id, game, version, mode, day, status, ranked, solo, daily, seq, state, started, touched, expires, casual, direct)
-           VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO matches (id, game, version, mode, day, status, ranked, solo, daily, seq, state, started, touched, expires, casual, direct, series, entry)
+           VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)`,
           id,
           slug,
           version,
@@ -994,6 +999,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           expiry(shared && !archived, day),
           casual ? 1 : 0,
           casual && direct ? 1 : 0,
+          ref?.series ?? null,
+          ref?.key ?? null,
         );
         list.forEach((s, i) => {
           store.run(
@@ -1336,7 +1343,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         day,
         attempts: daily.attempts,
         used: a?.used ?? 0,
-        available: days.has(game, day),
+        available: series.has(game, dayRef(game.slug, day)),
         match: r && { id: r.id, status: r.status, result: r.result },
         endsAt: periodEnd('day', t)!,
       };
@@ -1443,7 +1450,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       ),
 
     content,
-    days,
+    series,
 
     settled: () => platformDay(now() - L.graceMs - DAY),
 
@@ -1453,41 +1460,44 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         game,
       )?.day ?? null,
 
-    archived(game, player, day) {
+    archived(game, series, player, key) {
       const row = store.get<{ id: string }>(
-        day === undefined
-          ? `SELECT m.id ${MINE} AND m.game = ? AND ${ARCHIVED} AND m.status = 'open' AND m.expires > ?
+        key === undefined
+          ? `SELECT m.id ${MINE} AND m.game = ? AND m.series = ? AND ${ARCHIVED} AND m.status = 'open' AND m.expires > ?
              ORDER BY m.touched DESC LIMIT 1`
-          : `SELECT m.id ${MINE} AND m.game = ? AND ${ARCHIVED} AND m.day = ?
+          : `SELECT m.id ${MINE} AND m.game = ? AND m.series = ? AND ${ARCHIVED} AND m.entry = ?
              ORDER BY m.started DESC, m.rowid DESC LIMIT 1`,
         player,
         game,
-        day ?? now(),
+        series,
+        key ?? now(),
       );
       return row ? get(row.id) : null;
     },
 
-    discardArchived(game, day) {
+    discardArchived({ game, series, key }) {
       store.run(
-        `DELETE FROM matches AS m WHERE m.game = ? AND m.day = ? AND ${ARCHIVED}`,
+        `DELETE FROM matches AS m WHERE m.game = ? AND m.series = ? AND m.entry = ? AND ${ARCHIVED}`,
         game,
-        day,
+        series,
+        key,
       );
     },
 
-    pastDays: (game, player, from, to) =>
+    progress: (game, series, player, keys) =>
       store
         .all<any>(
-          `SELECT m.day, m.casual, m.status, m.result, m.expires ${MINE} AND m.game = ?
-           AND m.daily = 1 AND m.day BETWEEN ? AND ? AND (m.casual = 1 OR m.status = 'finished')
+          `SELECT m.entry, m.casual, m.status, m.result, m.expires ${MINE} AND m.game = ?
+           AND m.series = ? AND m.entry IN (SELECT value FROM json_each(?))
+           AND (m.casual = 1 OR m.status = 'finished')
            ORDER BY m.started, m.rowid`,
           player,
           game,
-          from,
-          to,
+          series,
+          JSON.stringify(keys),
         )
         .map((r) => ({
-          day: r.day,
+          key: r.entry,
           archived: !!r.casual,
           status: r.status === 'open' && r.expires <= now() ? 'closed' : r.status,
           result: parse<Result>(r.result),

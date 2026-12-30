@@ -6,7 +6,7 @@ import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { body } from '../matches/shared';
 import { generateConfig } from './config';
-import { createGenerate, GENERATE, GENERATE_SQL } from './service';
+import { createGenerate, GENERATE, GENERATE_SERIES_SQL, GENERATE_SQL } from './service';
 
 /** The bundle the build writes from every `games/<slug>.ts`. */
 export const GENERATORS_FILE = 'generators.mjs';
@@ -21,7 +21,7 @@ export function generateFeature(given?: Record<string, Generator>, { manual = fa
   return defineFeature({
     name: 'generate',
     after: ['matches'],
-    migrations: [GENERATE_SQL],
+    migrations: [GENERATE_SQL, GENERATE_SERIES_SQL],
     async setup(app) {
       const { config } = app;
       const settings = generateConfig(config.env, config.dev);

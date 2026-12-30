@@ -1,12 +1,17 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import { type Archive, hasArchive } from 'zolvery/platform';
-import { addDays, type Game, periodEnd, platformDay } from 'zolvery/runtime';
+import { type Archive, CALENDAR, dayRef, hasArchive } from 'zolvery/platform';
+import { addDays, deriveSeed, type Game, periodEnd, platformDay } from 'zolvery/runtime';
+import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { everyDay } from '../matches/days';
+import { openStore } from '../core/store';
+import generate from '../generate';
+import matchesFeature from '../matches';
+import { everyDay } from '../matches/series';
 import { MATCH_LIMITS, MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
-import archive, { ARCHIVE } from '.';
+import review from '../review';
+import archive, { ARCHIVE, type SeriesKind } from '.';
 
 const daily = defineGame({
   name: 'Daily',
@@ -126,7 +131,7 @@ it('resumes a replay apart from the daily match and keeps one per day', async ()
   expect((await replay('ann', past(2))).body.id).toBe(m.id);
   expect((await list('ann')).unfinished).toBe(past(2));
   expect((await list('bob')).unfinished).toBeUndefined();
-  expect(matches().archived('daily', a.ids.ann)?.id).toBe(m.id);
+  expect(matches().archived('daily', CALENDAR, a.ids.ann)?.id).toBe(m.id);
   expect((await a.as('ann')('/matches', { game: 'daily', daily: true })).body.id).toBe(today.id);
   expect((await list('ann')).days[1].replay).toEqual({ status: 'open', result: null });
 
@@ -148,11 +153,11 @@ it('resumes a replay apart from the daily match and keeps one per day', async ()
 it('bounds the replays one player keeps', async () => {
   const game = (await a.app.catalog.get('daily'))!;
   const seats = [{ player: a.ids.ann, name: 'Ann' }];
-  const first = await matches().create({ game, seats, archive: past(1) });
+  const first = await matches().create({ game, seats, entry: dayRef('daily', past(1)) });
   for (let i = 0; i < BUDGET.archive.keptPerPlayer; i++)
-    await matches().create({ game, seats, archive: past(i + 2) });
+    await matches().create({ game, seats, entry: dayRef('daily', past(i + 2)) });
   expect(matches().get(first.id)).toBeNull();
-  expect(matches().archived('daily', a.ids.ann, past(2))).not.toBeNull();
+  expect(matches().archived('daily', CALENDAR, a.ids.ann, past(2))).not.toBeNull();
 });
 
 it('pages back to the first day', async () => {
@@ -173,27 +178,29 @@ it('pages back to the first day', async () => {
 it('follows one access policy', async () => {
   a.app.services.get(ARCHIVE).setPolicy({ freeDays: 7, full: (p) => p.id === a.ids.bob });
   const free = await list('ann');
-  expect(free.reach).toBe(7);
+  expect(free.note).toBe('The last 7 days are open to you.');
   expect(free.days.filter((d) => !d.locked)).toHaveLength(7);
   expect((await replay('ann', past(7))).status).toBe(200);
   expect((await replay('ann', past(8))).status).toBe(403);
-  expect((await list('bob')).reach).toBeNull();
+  expect((await list('bob')).note).toBeUndefined();
   expect((await replay('bob', past(8))).status).toBe(200);
 });
 
 it('reads content from authors and from any other source', async () => {
   expect((await list('ann', 'authored')).days).toEqual([]);
   expect((await replay('ann', past(3), {}, 'authored')).status).toBe(404);
-  a.app.store.run('INSERT INTO daily_content VALUES (?, ?, ?)', 'authored', past(3), '7');
+  matches().series.store(dayRef('authored', past(3)), { content: 7 });
   const made = new Map([
     [past(3), 1],
     [past(5), 5],
     [platformDay(), 9],
   ]);
-  matches().days.supply({
-    get: async (g, day) => (g.slug === 'authored' ? (made.get(day) ?? null) : null),
-    days: (g, from, to) =>
-      g.slug === 'authored' ? [...made.keys()].filter((d) => d >= from && d <= to) : [],
+  matches().series.supply({
+    get: async (g, _, day) => (g.slug === 'authored' ? (made.get(day) ?? null) : null),
+    list: (g, _, from, to) =>
+      g.slug === 'authored'
+        ? [...made.keys()].filter((d) => d >= from && d <= to).map((key) => ({ key }))
+        : [],
   });
   expect((await list('ann', 'authored')).days.map((d) => d.day)).toEqual([past(3), past(5)]);
   expect((await replay('ann', past(3), {}, 'authored')).body.observation.state.n).toBe(7);
@@ -211,4 +218,144 @@ it('offers an archive only where a replay makes sense', async () => {
   const m = (await a.app.catalog.get('daily'))!.manifest;
   expect(hasArchive({ ...m, seats: { min: 2, max: 2 }, hasBot: false })).toBe(false);
   expect(hasArchive({ ...m, boards: [] })).toBe(true);
+});
+
+const secret = () =>
+  a.app.store.get<{ value: string }>("SELECT value FROM match_secrets WHERE name = 'seed'")!.value;
+
+it('keeps the seed each day had before series', async () => {
+  const { body } = await replay('ann', past(4));
+  const r = matches().get(body.id)!;
+  expect(r.entry).toEqual({ game: 'daily', series: 'daily', key: past(4) });
+  expect(r.match!.seed).toBe(await deriveSeed(secret(), 'daily', past(4)));
+  const today = (await a.as('ann')('/matches', { game: 'daily', daily: true })).body;
+  expect(matches().get(today.id)!.match!.seed).toBe(
+    await deriveSeed(secret(), 'daily', platformDay()),
+  );
+});
+
+it('carries stored days and matches over as calendar entries', () => {
+  const db = openStore(':memory:');
+  const before = (f: { name: string; migrations?: string[] }) =>
+    db.migrate(f.name, f.migrations!.slice(0, -1));
+  const after = (f: { name: string; migrations?: string[] }) => db.migrate(f.name, f.migrations!);
+  before(matchesFeature);
+  before(generate);
+  before(review);
+  db.run("INSERT INTO daily_content VALUES ('g', '2026-03-03', '7')");
+  db.run("INSERT INTO review_held VALUES ('g', '2026-03-04', '8')");
+  db.run(
+    "INSERT INTO generate_days (game, day, status, content, at) VALUES ('g', '2026-03-05', 'stored', '9', 5)",
+  );
+  db.run("INSERT INTO match_versions VALUES ('v', '{}', '')");
+  for (const [id, daily] of [
+    ['m1', 1],
+    ['m2', 0],
+  ] as const)
+    db.run(
+      `INSERT INTO matches (id, game, version, mode, day, status, ranked, solo, daily, seq, started, touched, expires, casual)
+       VALUES (?, 'g', 'v', 'live', '2026-03-03', 'open', 0, 1, ?, 0, 0, 0, 0, 1)`,
+      id,
+      daily,
+    );
+  after(matchesFeature);
+  after(generate);
+  after(review);
+  const row = (key: string, content: string, added = 0) => ({
+    game: 'g',
+    series: 'daily',
+    key,
+    title: null,
+    added,
+    backfill: 0,
+    content,
+  });
+  expect(db.all('SELECT * FROM daily_content')).toEqual([row('2026-03-03', '7')]);
+  expect(db.all('SELECT * FROM review_held')).toEqual([row('2026-03-04', '8')]);
+  expect(db.get('SELECT * FROM generate_days')).toMatchObject({
+    ...row('2026-03-05', '9', 5),
+    status: 'stored',
+  });
+  expect(db.all('SELECT series, entry FROM matches ORDER BY id')).toEqual([
+    { series: 'daily', entry: '2026-03-03' },
+    { series: null, entry: null },
+  ]);
+  db.close();
+});
+
+describe('another kind of series', () => {
+  const ref = (key: string) => ({ game: 'authored', series: 'set', key });
+  const archives = () => a.app.services.get(ARCHIVE);
+  const who = (name: string) => a.app.services.get(PLAYERS).get(a.ids[name])!;
+  const game = async () => (await a.app.catalog.get('authored'))!;
+
+  beforeEach(() => {
+    const kind: SeriesKind = {
+      offers: () => true,
+      valid: (key) => /^\d\d$/.test(key),
+      open: (g, series, key) => key < '09' && matches().series.has(g, { ...ref(key), series }),
+      list: (g, series, after, limit) =>
+        matches().series.list(g, series, after ? `${after}~` : '00', '08', limit, 'asc'),
+      allows: (actor, _, __, { key }) => key === '01' || actor.id === a.ids.bob,
+      note: (actor) => (actor.id === a.ids.bob ? null : 'The first is free.'),
+      start: (g, series, { key }) => ({ day: '2026-03-03', seedParts: [g.slug, series, key] }),
+    };
+    archives().addKind((g, series) => (g === 'authored' && series === 'set' ? kind : null));
+    matches().series.store(ref('01'), { content: 11, title: 'Warm-up' });
+    matches().series.store(ref('02'), { content: 22 });
+    matches().series.store(ref('09'), { content: 99 });
+    matches().series.store(dayRef('authored', '2026-03-03'), { content: 5 });
+  });
+
+  it('lists and guards entries through the shared code', async () => {
+    const g = await game();
+    expect(await archives().page(who('ann'), g, 'set', null, 1)).toEqual({
+      entries: [{ key: '01', title: 'Warm-up' }],
+      next: '01',
+      note: 'The first is free.',
+    });
+    expect((await archives().page(who('ann'), g, 'set', '01', 5)).entries).toEqual([
+      { key: '02', locked: true },
+    ]);
+    await expect(archives().play(who('ann'), g, 'set', '02')).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(archives().play(who('bob'), g, 'set', '09')).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(archives().play(who('bob'), g, 'set', 'x')).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(archives().page(who('bob'), g, 'other', null, 5)).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('keeps its matches apart from the calendar', async () => {
+    const g = await game();
+    const one = await archives().play(who('bob'), g, 'set', '01');
+    const two = await archives().play(who('bob'), g, 'set', '02');
+    expect(one).toMatchObject({ ranked: false, daily: true, archived: true });
+    expect(one.observation.state).toMatchObject({ n: 11, day: '2026-03-03', daily: true });
+    expect(matches().get(one.id)!.match!.seed).toBe(
+      await deriveSeed(secret(), 'authored', 'set', '01'),
+    );
+    const day = (await replay('bob', '2026-03-03', {}, 'authored')).body;
+    expect(day.observation.state.n).toBe(5);
+    expect((await list('bob', 'authored')).days).toEqual([
+      { day: '2026-03-03', replay: { status: 'open', result: null } },
+    ]);
+
+    await move('bob', one, 'bump');
+    expect((await archives().play(who('bob'), g, 'set', '01')).id).toBe(one.id);
+    const page = await archives().page(who('bob'), g, 'set', null, 5);
+    expect(page.unfinished).toBeDefined();
+    expect(page.entries[0].replay).toEqual({ status: 'open', result: null });
+
+    matches().discardArchived(ref('02'));
+    expect(matches().get(two.id)).toBeNull();
+    expect(matches().get(one.id)).not.toBeNull();
+    expect(matches().get(day.id)).not.toBeNull();
+    expect(matches().content.list('authored', '0', '9999')).toHaveLength(1);
+  });
 });
