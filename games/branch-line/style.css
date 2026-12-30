@@ -1,0 +1,194 @@
+.branch-line {
+  --bl-ground: #fbf6e8;
+}
+.bl-art {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The map */
+.z-cells.bl-map {
+  padding: 8px;
+  border-radius: var(--z-radius-lg);
+  background: var(--bl-ground);
+  box-shadow: var(--z-shadow-lg);
+  margin-bottom: 5px;
+}
+.z-cells.bl-map .z-cell {
+  background: transparent;
+  box-shadow: none;
+}
+.z-cells.bl-map .z-cell.bl-ground::before {
+  content: "";
+  width: 8%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--z-deep) 28%, transparent);
+}
+.z-cells.bl-map .z-cell.bl-spot::after {
+  width: 30%;
+  border: 2px solid var(--z-deep);
+  background: color-mix(in srgb, var(--z-accent) 70%, white);
+  opacity: 1;
+}
+.z-cells.bl-map .z-cell[data-last] {
+  border-radius: 24%;
+  background: color-mix(in srgb, var(--z-accent) 75%, white);
+}
+.z-cells.bl-map .z-cell[data-selected] {
+  border-radius: 24%;
+  background: var(--z-hold);
+  box-shadow: inset 0 0 0 2.5px var(--z-ink);
+}
+.z-cells.bl-map button.z-cell:not([aria-disabled]) {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .z-cells.bl-map button.z-cell:hover:not([aria-disabled], [data-selected]) {
+    border-radius: 24%;
+    background: color-mix(in srgb, var(--z-accent) 60%, white);
+  }
+}
+.z-cells.bl-map .z-cell[data-mark="ring"]::after {
+  inset: 8%;
+  border-color: var(--z-ink);
+  border-style: dashed;
+  opacity: 0.9;
+}
+.bl-fixed .bl-cell {
+  opacity: 0.45;
+}
+.bl-hill {
+  --z-fig: calc(var(--z-c) * 0.78);
+}
+
+.bl-cell {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.bl-cell text {
+  fill: var(--z-ink);
+  font-family: var(--z-display);
+  font-weight: 800;
+  text-anchor: middle;
+}
+.bl-ties {
+  fill: none;
+  stroke: var(--z-wood);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.bl-rail {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 20;
+}
+.bl-bed {
+  fill: none;
+  stroke: #b4b4bc;
+  stroke-width: 10;
+}
+.bl-peg circle {
+  stroke: var(--z-ink);
+  stroke-width: 4.5;
+}
+.bl-peg text {
+  font-size: 28px;
+}
+.bl-depot {
+  fill: var(--z-ink);
+  stroke: var(--z-ink);
+  stroke-width: 5;
+}
+.bl-engine {
+  fill: none;
+  stroke: var(--z-paper);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bl-stop > path {
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+.bl-stop[data-on] > path {
+  stroke-width: 9;
+}
+.bl-stop[data-blank] > path {
+  stroke: var(--z-muted);
+}
+.bl-stop > .bl-door {
+  fill: none;
+}
+.bl-stop text {
+  font-size: 44px;
+}
+.bl-known circle {
+  fill: var(--z-bad);
+  stroke: var(--z-ink);
+  stroke-width: 4;
+}
+.bl-known[data-yes] circle {
+  fill: var(--z-good);
+}
+.bl-known path {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bl-supply {
+  width: 100%;
+}
+.bl-supply .z-meter {
+  justify-content: stretch;
+}
+.bl-act {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 96px;
+}
+.branch-line .z-roster-seat[data-role="rival"] .z-roster-role::before {
+  content: "✕ ";
+}
+
+/* On narrow screens the role leads and the map follows. */
+@container (max-width: 779px) {
+  .branch-line .z-council-cols > * {
+    display: contents;
+  }
+  .branch-line .z-rolehead {
+    order: -2;
+  }
+  .bl-supply {
+    order: -1;
+    margin-top: -6px;
+  }
+  .branch-line .z-roster {
+    order: 1;
+  }
+  .bl-act {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 440px) {
+  .branch-line {
+    padding-inline: 6px;
+  }
+  .z-cells.bl-map {
+    padding: 4px;
+  }
+}
