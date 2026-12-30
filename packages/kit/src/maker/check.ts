@@ -134,6 +134,9 @@ const BATCH = `;(function (run) {
 
 class OutOfTime extends Error {}
 
+/** Roughly how long one batch of self-play should take. */
+const BATCH_MS = 400;
+
 async function selfPlay(
   executor: Executor,
   program: string,
@@ -144,16 +147,22 @@ async function selfPlay(
   const batch = program + BATCH;
   let match = start;
   let size = 16;
+  let ceiling = 64;
+  let calm = 0;
   while (!match.result) {
     if (match.seq >= max) throw new RulesError(`The game did not end in ${max} moves`);
     if (Date.now() > deadline) throw new OutOfTime('Self-play took too long');
     const n = Math.min(size, max - match.seq);
     let out: any;
+    const began = Date.now();
     try {
       out = await executor.run(batch, [match, 'hard', n]);
     } catch (e) {
       if (kindOf(e) === 'budget' && n > 1) {
+        // Each overrun wastes a full budget, so later batches stay well below this size.
         size = Math.max(1, Math.floor(n / 4));
+        ceiling = Math.max(1, Math.floor(n / 2));
+        calm = 0;
         continue;
       }
       throw e;
@@ -170,7 +179,14 @@ async function selfPlay(
     }
     match = checkAdvanced(match, out.match, out.played);
     if (!out.played && !match.result) throw new RulesError('Self-play made no progress');
-    size = Math.min(64, size * 2);
+    if (++calm >= 6) {
+      ceiling = Math.min(64, ceiling * 2);
+      calm = 0;
+    }
+    // Time only picks how moves are grouped. Short batches rarely overrun.
+    const took = Math.max(1, Date.now() - began);
+    const fits = Math.max(1, Math.floor((out.played * BATCH_MS) / took));
+    size = Math.min(ceiling, size * 2, fits);
   }
   return match;
 }

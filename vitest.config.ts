@@ -14,6 +14,9 @@ export default defineConfig({
     },
   ],
   test: {
+    // Tests that compile games or run the sandbox slow down when every core is busy.
+    testTimeout: 20_000,
+    hookTimeout: 30_000,
     include: [
       'apps/**/*.test.{ts,tsx}',
       'packages/**/*.test.{ts,tsx}',

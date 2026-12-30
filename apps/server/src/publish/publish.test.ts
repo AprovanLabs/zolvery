@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSandbox, type Executor } from '@aprovan/rules-sandbox';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { buildKit, compileGame } from 'zolvery/compile';
+import { buildKit, compileGame, compileTest, packGame, readGame } from 'zolvery/compile';
 import { templateFor } from 'zolvery/maker';
-import { type Actor, GUEST } from 'zolvery/platform';
+import { type Actor, GUEST, isTestFile } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import { auth, cookieFrom, signIn, visit } from '../auth/testing';
 import boards from '../boards';
@@ -16,7 +16,7 @@ import { testServer } from '../core/testing';
 import matches from '../matches';
 import { MATCHES } from '../matches/service';
 import { openPreviews } from './catalog';
-import { createCompiler, createGate } from './compiler';
+import { compilerMemory, createCompiler, createGate } from './compiler';
 import publish, { slugify } from './index';
 import { PUBLISHING, type Published } from './service';
 
@@ -574,6 +574,39 @@ describe('compiler limits', () => {
     await expect(
       createCompiler(file).run('a', (kit) => compileGame(files(), kit)),
     ).resolves.toBeDefined();
+  });
+
+  it.runIf(process.platform === 'linux')('leaves headroom for the largest game', async () => {
+    await start();
+    const games = fileURLToPath(new URL('../../../../games', import.meta.url));
+    const code = (g: Record<string, string | Uint8Array>) =>
+      Object.entries(g).reduce((n, [f, b]) => n + (/\.[jt]sx?$/.test(f) ? b.length : 0), 0);
+    const all = await Promise.all((await readdir(games)).map((g) => readGame(join(games, g))));
+    const largest = all.sort((a, b) => code(b) - code(a))[0];
+    let peak = 0;
+    const look = () => {
+      peak = Math.max(peak, compilerMemory());
+    };
+    await createCompiler(join(s.app.config.distDir, 'kit.json')).run('a', async (k, compiled) => {
+      const watch = setInterval(look, 5);
+      try {
+        await packGame(largest, k, box, {
+          compiled: async () => {
+            look();
+            for (const f of Object.keys(largest).filter(isTestFile)) {
+              await compileTest(largest, f, k);
+              look();
+            }
+            await compiled();
+          },
+        });
+      } finally {
+        clearInterval(watch);
+      }
+    });
+    // A quarter of the limit stays free for the kit and games to grow.
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThan(BUDGET.compile.memoryBytes * 0.75);
   });
 });
 

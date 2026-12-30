@@ -27,6 +27,7 @@ The CLI signs in with an API token. Tokens pass through `app.identify`, reach on
 
 - `dist/node_modules` holds an esbuild binary for the platform that built it, so build for the platform you serve on.
 - With five makers compiling at once and twenty clients reading the catalog, the server and esbuild together peaked near 165 MB for real games and 175 MB for games at the size limit. `MALLOC_ARENA_MAX=2` saves roughly 20 MB of that.
+- esbuild restarts before each bundle, because it keeps much of the memory earlier bundles used, and a test bundle carries one copy of the kit. The largest built-in games then peak near 19 MB of the 40 MB limit, and a test fails past 30 MB.
 - Tests can't use mocks, timers, or Node modules, and seeds derived in sandboxed tests differ from those under vitest.
 - Players and other makers can read a game's source. Private data belongs in uploaded daily content, declared with `daily: { content: 'authored' }`.
 - The slug of a deleted game is never reused, because other features key data by slug.

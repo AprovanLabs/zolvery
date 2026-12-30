@@ -9,18 +9,22 @@ type Limits = typeof BUDGET.compile;
 
 const busy = () => new ExecError('busy', 'The server is busy');
 
-/** Resident memory of this process's children, which are esbuild's. Zero off Linux. */
+/** Resident memory of esbuild's process. Zero off Linux. */
 export function compilerMemory(): number {
-  let total = 0;
+  let most = 0;
+  let pids: string[] = [];
   try {
-    const self = `/proc/${process.pid}/task/${process.pid}/children`;
-    for (const pid of readFileSync(self, 'utf8').split(' ')) {
-      if (!pid) continue;
-      const rss = /VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, 'utf8'));
-      total += Number(rss?.[1] ?? 0) * 1024;
-    }
+    pids = readFileSync(`/proc/${process.pid}/task/${process.pid}/children`, 'utf8').split(' ');
   } catch {}
-  return total;
+  for (const pid of pids) {
+    if (!pid) continue;
+    try {
+      const rss = /VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, 'utf8'));
+      // Only one esbuild runs at a time. A stopped one can linger for a moment.
+      most = Math.max(most, Number(rss?.[1] ?? 0) * 1024);
+    } catch {}
+  }
+  return most;
 }
 
 export interface Gate {

@@ -26,6 +26,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Games that passed self-play before are skipped while their code is unchanged.
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/zolvery/passed.json
+          key: passed-games-${{ github.sha }}
+          restore-keys: passed-games-
       - run: pnpm check
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
