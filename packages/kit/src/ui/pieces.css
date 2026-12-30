@@ -1644,7 +1644,10 @@ button.z-score > b {
 
 /* Letter tiles */
 .z-letters {
-  --z-tile: min(72px, calc((100cqi - (var(--z-cols) - 1) * var(--z-tile-gap)) / var(--z-cols)));
+  --z-tile: min(
+    calc(72px * var(--z-grow, 1)),
+    calc((100cqi - (var(--z-cols) - 1) * var(--z-tile-gap)) / var(--z-cols))
+  );
   --z-tile-gap: clamp(5px, 1.6cqi, 10px);
   container-type: inline-size;
   display: grid;

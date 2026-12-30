@@ -197,7 +197,7 @@ export function LetterRack({
   const perRow = rack.length > 8 ? Math.ceil(rack.length / 2) : Math.max(rack.length, 1);
 
   return (
-    <div className={cx('z-letters', className)} style={vars({ '--z-cols': perRow })}>
+    <div className={cx('z-letters z-grow', className)} style={vars({ '--z-cols': perRow })}>
       {spelling && (
         <fieldset
           ref={word}
