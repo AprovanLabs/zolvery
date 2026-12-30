@@ -96,6 +96,8 @@ export interface Slots {
     playing: boolean;
     /** Reloads the table. */
     changed: () => void;
+    /** Takes this guest off the table, offered to its host. */
+    remove?: () => Promise<unknown>;
   };
   /**
    * A section of a player's profile page, such as recent results. One marked

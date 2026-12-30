@@ -1,16 +1,21 @@
 import { useState } from 'react';
 import type { GameSummary, PlayedMatch, PlayerHistory } from 'zolvery/platform';
 import { useAction } from '../app/actions';
-import { api, useApi, useLoad } from '../app/api';
+import { api, useApi, useLoad, useSession } from '../app/api';
 import type { Slots } from '../app/features';
-import { plural } from '../app/format';
+import { names, plural } from '../app/format';
 import { Button, GameIcon, Load, Problem, Row, Rows, Section } from '../app/ui';
 import { playPath } from '../play/model';
 import { outcome, shortDay } from './format';
 
 const PAGE = 10;
 
-function List({ id, first }: { id: string; first: PlayerHistory }) {
+const withWhom = (m: PlayedMatch) =>
+  !m.with?.length
+    ? ''
+    : ` · With ${m.with.length > 2 ? `${m.with[0]} and ${m.with.length - 1} more` : names(m.with)}`;
+
+function List({ url, first, casual }: { url: string; first: PlayerHistory; casual?: boolean }) {
   const loaded = useApi<GameSummary[]>('/games');
   const games = new Map(loaded.status === 'ready' ? loaded.data.map((g) => [g.slug, g]) : []);
   const [more, setMore] = useState<PlayedMatch[]>([]);
@@ -21,16 +26,17 @@ function List({ id, first }: { id: string; first: PlayerHistory }) {
   const next = () =>
     run(async () => {
       const before = all[all.length - 1].endedAt;
-      const page = await api<PlayerHistory>(`${path(id)}?limit=${PAGE}&before=${before}`);
+      const page = await api<PlayerHistory>(`${url}&before=${before}`);
       setMore([...more, ...page.matches]);
       setDone(page.matches.length < PAGE);
     });
 
   return (
     <Section
-      title="Recent games"
-      aside={`${plural(first.played, 'game')} played${first.streak > 1 ? ` · ${first.streak}-day streak` : ''}`}
+      title={casual ? 'Unranked games' : 'Recent games'}
+      aside={`${plural(first.played, 'game')} played${!casual && first.streak > 1 ? ` · ${first.streak}-day streak` : ''}`}
     >
+      {casual && <p className="hint">Only you see these.</p>}
       <Rows>
         {all.map((m) => (
           <Row
@@ -38,7 +44,7 @@ function List({ id, first }: { id: string; first: PlayerHistory }) {
             to={playPath(m.game)}
             icon={<GameIcon src={games.get(m.game)?.icon ?? null} name={m.title} />}
             title={m.title}
-            detail={`${shortDay(m.day)}${m.daily ? ' · Daily' : ''}`}
+            detail={`${shortDay(m.day)}${m.daily ? ' · Daily' : ''}${withWhom(m)}`}
             status={outcome(m.result, m, games.get(m.game)?.manifest)}
           />
         ))}
@@ -54,13 +60,22 @@ function List({ id, first }: { id: string; first: PlayerHistory }) {
 }
 const path = (id: string) => `/players/${encodeURIComponent(id)}/matches`;
 
-/** Recent results on a player's profile. */
-export function History({ profile }: Slots['profile.section']) {
-  const url = `${path(profile.id)}?limit=${PAGE}`;
+function Recent({ url, casual }: { url: string; casual?: boolean }) {
   const loaded = useLoad(url, () => api<PlayerHistory>(url));
   return (
     <Load of={loaded} loading={<div hidden />}>
-      {(h) => h.played > 0 && <List id={profile.id} first={h} />}
+      {(h) => h.played > 0 && <List url={url} first={h} casual={casual} />}
     </Load>
   );
+}
+
+/** Recent results on a player's profile. */
+export function History({ profile }: Slots['profile.section']) {
+  return <Recent url={`${path(profile.id)}?limit=${PAGE}`} />;
+}
+
+/** The player's own casual results, on the account page. */
+export function CasualHistory() {
+  const { actor } = useSession();
+  return actor.id ? <Recent url={`${path(actor.id)}?casual=1&limit=${PAGE}`} casual /> : null;
 }

@@ -4,7 +4,7 @@
  * Raise this whenever the terms change in a way players must agree to again.
  * Everyone who accepted an earlier version is asked to accept this one.
  */
-export const TERMS_VERSION = 1;
+export const TERMS_VERSION = 2;
 export const TERMS_DATE = 'December 30, 2026';
 
 /** Set on an actor who has yet to accept the current terms. */
@@ -32,7 +32,8 @@ export interface TermsSection {
 }
 
 export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
-  intro: 'These terms apply when you use a Zolvery account. "We" means the people who run Zolvery.',
+  intro:
+    'These terms apply when you use a Zolvery account or join an online table as a guest. "We" means the people who run Zolvery.',
   sections: [
     {
       title: "Objectionable content isn't allowed",
@@ -54,13 +55,14 @@ export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
     {
       title: 'Your account',
       body: [
-        "You must be at least 13 to have an account. Keep your sign-in details to yourself. You're responsible for what happens on your account and for what you share.",
+        "You must be at least 13 to have an account or to join an online table as a guest. Keep your sign-in details to yourself. You're responsible for what happens on your account and for what you share.",
+        "As a guest you can play at casual tables you're invited to. Opening tables and ranked play need an account. A guest lasts 7 days unless you create an account, and then we delete the guest's name and results.",
       ],
     },
     {
       title: 'Play fairly',
       body: [
-        "Don't cheat, fake scores or votes, or use extra accounts to get around limits or moderation. Don't attack Zolvery, overload it, or try to reach data that isn't yours.",
+        "Don't cheat, fake scores or votes, or use extra accounts or guest names to get around limits, blocks, or moderation. Don't attack Zolvery, overload it, or try to reach data that isn't yours.",
       ],
     },
     {
@@ -72,7 +74,7 @@ export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
     {
       title: 'Reporting and moderation',
       body: [
-        "You can report a player, result, entry, or community game from its options, and block players you don't want to see. Moderators review reports. We may hide content that breaks these terms and hide the accounts behind it, which turns off ranked and online play for them. We may also take away a maker's ability to publish.",
+        "You can report a player, result, entry, or community game from its options, and block players you don't want to see. Moderators review reports. We may refuse a display name, hide content that breaks these terms, and hide the accounts or guests behind it, which turns off ranked and online play for them. The host of a table may remove a guest from it. We may also take away a maker's ability to publish.",
       ],
     },
     {
@@ -84,7 +86,7 @@ export const TERMS: { intro: string; sections: readonly TermsSection[] } = {
     {
       title: 'Changes and leaving',
       body: [
-        'If we change these terms, we ask you to accept the new version before you share anything else. You can stop using Zolvery and delete [your account](/account) at any time. Our [privacy page](/privacy) explains what we keep.',
+        'If we change these terms, we ask you to accept the new version before you share anything else. You can stop using Zolvery and delete [your account](/account) or your guest data at any time. Our [privacy page](/privacy) explains what we keep.',
       ],
     },
   ],

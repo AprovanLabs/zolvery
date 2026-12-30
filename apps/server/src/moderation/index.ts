@@ -21,7 +21,8 @@ import {
 import { isDay, type ManifestBoard, platformDay } from 'zolvery/runtime';
 import { SUGGESTIONS } from '../assist/service';
 import { BOARDS } from '../boards/service';
-import { BLOCKS, type Blocks, defineFeature, PLAYERS } from '../core/app';
+import { BLOCKS, type Blocks, defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
+import { BUDGET } from '../core/config';
 import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import { body, gameFor } from '../matches/shared';
@@ -105,6 +106,9 @@ export default defineFeature({
     const boards = app.services.get(BOARDS);
     const publishing = () => app.services.find(PUBLISHING);
     const limit = limiter(30, 60_000);
+    const G = BUDGET.guests;
+    const guestReports = app.clientLimit(G.reportsPerClient, DAY);
+    const allGuestReports = limiter(G.reportsPerDay, DAY);
 
     const blocked = (viewer: string) =>
       new Set(
@@ -124,6 +128,18 @@ export default defineFeature({
           a,
         ),
       onBlock: (hook) => void blockers.push(hook),
+    });
+
+    // Reports outlive a guest who signs in to an existing account. Blocks stay
+    // behind, since moving them could forfeit that account's matches.
+    app.services.find(GUEST_PLAYERS)?.onMerge((guest, account) => {
+      store.run(
+        `UPDATE OR IGNORE mod_reports SET reporter = ? WHERE reporter = ?
+         AND target IN (SELECT key FROM mod_targets WHERE player IS NOT ?)`,
+        account,
+        guest,
+        account,
+      );
     });
 
     const row = (key: string) => store.get<Row>('SELECT * FROM mod_targets WHERE key = ?', key);
@@ -366,7 +382,8 @@ export default defineFeature({
           'SELECT count(*) AS n FROM mod_blocks WHERE viewer = ?',
           viewer,
         )!;
-        if (n >= MOD_LIMITS.blocks) throw new HttpError(409, 'You have blocked too many players');
+        if (n >= (players.get(viewer)?.guest ? G.blocks : MOD_LIMITS.blocks))
+          throw new HttpError(409, 'You have blocked too many players');
         const { changes } = store.run(
           'INSERT OR IGNORE INTO mod_blocks VALUES (?, ?, ?)',
           viewer,
@@ -379,7 +396,7 @@ export default defineFeature({
 
     app.route(
       'POST /api/reports',
-      async ({ actor, body: read }) => {
+      async ({ actor, body: read, req }) => {
         const o = body<NewReport>(await read());
         if (!isReason(o.reason)) throw new HttpError(400, 'Choose a reason');
         if (o.note !== undefined && typeof o.note !== 'string')
@@ -405,7 +422,23 @@ export default defineFeature({
             actor.id,
             now - DAY,
           )!;
-          if (n >= MOD_LIMITS.reportsPerDay)
+          if (actor.guest) {
+            const again = store.get(
+              'SELECT 1 FROM mod_reports WHERE target = ? AND reporter = ? AND closed IS NULL',
+              r.key,
+              actor.id,
+            );
+            if (!again) {
+              if (n >= G.reports)
+                throw new HttpError(429, 'Create an account to send more reports.');
+              try {
+                guestReports(req);
+                allGuestReports('all');
+              } catch {
+                throw new HttpError(429, 'Create an account to send more reports.');
+              }
+            }
+          } else if (n >= MOD_LIMITS.reportsPerDay)
             throw new HttpError(429, "You've sent a lot of reports today. Try again tomorrow.");
           save(r);
           // Reporting the same thing twice keeps the first report.
@@ -421,7 +454,8 @@ export default defineFeature({
         });
         return { ok: true };
       },
-      { allow: 'game.report', bodyBytes: 4096 },
+      // Guests may report players. Each kind is checked once resolved.
+      { allow: 'player.report', bodyBytes: 4096 },
     );
 
     app.route(

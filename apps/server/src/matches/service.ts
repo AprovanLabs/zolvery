@@ -211,6 +211,14 @@ export interface Matches {
   delegate(fn: Delegate): void;
   /** Players who shared recent matches with `player`, latest first. */
   partners(player: string, limit?: number): string[];
+  /** How many matches `player` has a seat in, and how many of those started since `since`. */
+  count(player: string, since: number): { all: number; recent: number };
+  /**
+   * Gives `from`'s seats in casual matches to `into`, skipping matches `into`
+   * played in. With `only`, moves just that match, even while open. Otherwise
+   * moves finished ones.
+   */
+  transfer(from: string, into: string, only?: string): void;
   /**
    * Advances a replay match. `step` guards against applying a batch twice.
    * A tape is a whole run: it must finish the match, is kept in the log, and
@@ -249,11 +257,12 @@ export interface Matches {
   playedToday(player: string): Map<string, MatchStatus>;
   /**
    * Finished matches, newest first. `only` limits them to these games. Casual
-   * matches stay out, since a player's device may have run them.
+   * matches stay out, since a player's device may have run them. `casual`
+   * lists only those instead.
    */
   history(
     player: string,
-    o?: { game?: string; only?: string[]; limit?: number; before?: number },
+    o?: { game?: string; only?: string[]; limit?: number; before?: number; casual?: boolean },
   ): PlayerHistory;
   stats(game: string, since?: number): GameStats;
   /** The same counts for each day from `day` on. */
@@ -1193,6 +1202,29 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       delegate = fn;
     },
 
+    count: (player, since) =>
+      store.get<{ all: number; recent: number }>(
+        `SELECT count(*) AS "all", coalesce(sum(m.started >= ?), 0) AS recent
+         FROM match_seats s JOIN matches m ON m.id = s.match WHERE s.player = ?`,
+        since,
+        player,
+      )!,
+
+    transfer(from, into, only) {
+      store.tx(() => {
+        store.run(
+          `UPDATE match_seats SET player = ? WHERE player = ?
+           AND EXISTS (SELECT 1 FROM matches m WHERE m.id = match_seats.match AND m.casual = 1 AND m.daily = 0 AND ${only ? 'm.id = ?' : "m.status = 'finished'"})
+           AND NOT EXISTS (SELECT 1 FROM match_seats o WHERE o.match = match_seats.match AND o.player = ?)`,
+          into,
+          from,
+          ...(only ? [only] : []),
+          into,
+        );
+        if (!only) trim(into);
+      });
+    },
+
     partners: (player, limit = 30) =>
       store
         .all<{ player: string }>(
@@ -1297,9 +1329,12 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           .map((r) => [r.game, r.status]),
       ),
 
-    history(player, { game, only, limit = 20, before = Number.MAX_SAFE_INTEGER } = {}) {
+    history(
+      player,
+      { game, only, limit = 20, before = Number.MAX_SAFE_INTEGER, casual = false } = {},
+    ) {
       const from = `FROM match_seats s JOIN matches m ON m.id = s.match
-        WHERE s.player = ? AND m.status = 'finished' AND m.casual = 0 AND (? IS NULL OR m.game = ?)
+        WHERE s.player = ? AND m.status = 'finished' AND ${casual ? 'm.casual = 1 AND m.daily = 0' : 'm.casual = 0'} AND (? IS NULL OR m.game = ?)
         AND (? IS NULL OR m.game IN (SELECT value FROM json_each(?)))`;
       const some = only ? JSON.stringify(only) : null;
       const args = [player, game ?? null, game ?? null, some, some];
@@ -1327,7 +1362,28 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         streak++;
         at -= DAY;
       }
+      const others = casual
+        ? store.all<{ match: string; player: string | null; name: string; bot: string | null }>(
+            `SELECT match, player, name, bot FROM match_seats
+             WHERE match IN (SELECT value FROM json_each(?)) AND player IS NOT ? ORDER BY seat`,
+            JSON.stringify(rows.map((m) => m.id)),
+            player,
+          )
+        : [];
+      const name = casual
+        ? namer(
+            app,
+            others.flatMap((o) => (o.player ? [o.player] : [])),
+          )
+        : null;
       const matches: PlayedMatch[] = rows.map((m) => ({
+        ...(name
+          ? {
+              with: others
+                .filter((o) => o.match === m.id)
+                .map((o) => (o.player ? name(o.player) : o.name)),
+            }
+          : {}),
         ...(parse<Result>(m.result)?.forfeit === m.seat ? { forfeited: true as const } : {}),
         id: m.id,
         game: m.game,

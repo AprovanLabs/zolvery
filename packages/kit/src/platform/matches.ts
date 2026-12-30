@@ -78,7 +78,10 @@ export interface Today {
 /** `GET /api/today`. The signed-in player's progress today, by game slug. */
 export type Progress = Record<string, { status: MatchStatus; rank: number | null }>;
 
-/** One match in a player's history. `GET /api/players/:id/matches` */
+/**
+ * One match in a player's history. `GET /api/players/:id/matches`. With
+ * `?casual=1` it lists casual matches, which only the player may read.
+ */
 export interface PlayedMatch {
   id: string;
   game: string;
@@ -92,6 +95,8 @@ export interface PlayedMatch {
   /** Present when this player forfeited. */
   forfeited?: true;
   endedAt: number | null;
+  /** Names of the others at a casual match. */
+  with?: string[];
 }
 
 export interface PlayerHistory {

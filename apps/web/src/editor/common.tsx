@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { can, signInPath } from 'zolvery/platform';
+import { can, hasAccount, signInPath } from 'zolvery/platform';
 import { useSession } from '../app/api';
 import { usePath } from '../app/router';
 import { ButtonLink, Notice } from '../app/ui';
@@ -24,7 +24,7 @@ export function MakersOnly({
         Connect to the internet to make games.
       </Notice>,
     );
-  if (!actor.id && signIn)
+  if (!hasAccount(actor) && signIn)
     return frame(
       <Notice
         title="Sign in to make games"

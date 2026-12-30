@@ -24,6 +24,8 @@ export interface About {
   hide?: () => void;
   /** What else blocking does here, said before confirming. */
   consequence?: string;
+  /** Takes a guest off the viewer's table. */
+  remove?: () => Promise<unknown>;
   /** Called after blocking changed what the page should show. */
   changed?: () => void;
   /** Called after a moderator hid or restored it. Defaults to `changed`. */
@@ -141,7 +143,7 @@ function EntryAction({ game, board, day, entry, label, changed, hide }: Slots['b
   return <More about={about} />;
 }
 
-function SeatAction({ player, together, playing, changed }: Slots['table.player']) {
+function SeatAction({ player, together, playing, changed, remove }: Slots['table.player']) {
   return (
     <More
       about={{
@@ -154,6 +156,7 @@ function SeatAction({ player, together, playing, changed }: Slots['table.player'
             ? 'You forfeit this game and leave this table.'
             : 'You leave this table.',
         changed,
+        remove,
       }}
     />
   );

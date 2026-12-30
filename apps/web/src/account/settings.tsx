@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { type Account, can, profilePath } from 'zolvery/platform';
+import { type Account, can, GUEST_DAYS, profilePath } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
 import { Button, Detail, Load, Problem, RowLink, Section } from '../app/ui';
+import { CreateAccount } from '../guest';
 import { Reach, useContact } from '../privacy/policy';
 import { date, Identity, leave, NameForm, query, Shell, SignInFirst } from './parts';
 
@@ -41,6 +42,10 @@ function SignedOut() {
             This permanently removes your profile, email, matches, results, votes, reports, blocks,
             and the games you made. <Link to="/privacy">Privacy</Link> explains what remains.
           </p>
+          <p>
+            Playing as a guest? Open the menu under your initial and choose Your games and data.
+            Guest data is also deleted on its own after {GUEST_DAYS} days.
+          </p>
           {contact && (
             <p>
               If you can't sign in, <Reach contact={contact} /> to ask for deletion.
@@ -58,7 +63,8 @@ function Loaded() {
 }
 
 function Details({ account }: { account: Account }) {
-  const { actor } = useSession();
+  const { actor, signIn } = useSession();
+  const guest = actor.guest;
   const out = useAction();
   const del = useAction();
   const [confirming, setConfirming] = useState(false);
@@ -74,49 +80,79 @@ function Details({ account }: { account: Account }) {
     <>
       <Problem>{returned}</Problem>
       <Identity name={actor.name}>
-        {[...roles, `Joined ${date(account.joined)}`].join(' · ')}
+        {guest
+          ? `Guest until ${date(guest.until, true)}`
+          : [...roles, `Joined ${date(account.joined)}`].join(' · ')}
       </Identity>
 
-      <Section title="Profile">
-        {actor.hidden ? (
-          <p className="problem">
-            A moderator hid your account. Other players can't see your profile or results, and
-            ranked and online play are off. You can still practice.
-          </p>
-        ) : (
-          <NameForm initial={account.name} action="Save name" done="Saved" />
-        )}
-      </Section>
+      {guest && (
+        <div className="card acct-guest">
+          {actor.hidden ? (
+            <p>A moderator removed you from online tables. You can still play on your own.</p>
+          ) : (
+            <>
+              <h3>You're playing as a guest</h3>
+              <p className="muted">
+                Your name and results stay on this browser until {date(guest.until, true)}. A free
+                account keeps them and lets you open tables and play ranked.
+              </p>
+            </>
+          )}
+          {signIn && (
+            <div className="actions">
+              <CreateAccount />
+            </div>
+          )}
+        </div>
+      )}
 
-      <Section title="Account">
-        <Detail label="Email">{account.email}</Detail>
+      {!guest && (
+        <Section title="Profile">
+          {actor.hidden ? (
+            <p className="problem">
+              A moderator hid your account. Other players can't see your profile or results, and
+              ranked and online play are off. You can still practice.
+            </p>
+          ) : (
+            <NameForm initial={account.name} action="Save name" done="Saved" />
+          )}
+        </Section>
+      )}
+
+      {guest && <Slot name="account.section" props={{}} />}
+
+      <Section title={guest ? 'About' : 'Account'}>
+        {!guest && <Detail label="Email">{account.email}</Detail>}
         <div className="acct-links">
-          <RowLink to={profilePath(account.id)}>View public profile</RowLink>
+          {!guest && <RowLink to={profilePath(account.id)}>View public profile</RowLink>}
           {can(actor, 'moderate') && <RowLink to="/account/makers">Makers and invites</RowLink>}
           <Slot name="account.links" props={{}} />
         </div>
       </Section>
 
-      <Slot name="account.section" props={{}} />
+      {!guest && <Slot name="account.section" props={{}} />}
 
       <Section title="Manage">
         <div className="actions">
-          <Button disabled={out.busy} onClick={() => out.run(() => leave('/auth/signout'))}>
-            Sign out
-          </Button>
+          {!guest && (
+            <Button disabled={out.busy} onClick={() => out.run(() => leave('/auth/signout'))}>
+              Sign out
+            </Button>
+          )}
           {!confirming && (
-            <Button kind="quiet" onClick={() => setConfirming(true)}>
-              Delete account
+            <Button kind={guest ? 'secondary' : 'quiet'} onClick={() => setConfirming(true)}>
+              {guest ? 'Delete guest data' : 'Delete account'}
             </Button>
           )}
         </div>
         <Problem>{out.error}</Problem>
         {confirming && (
           <div className="card card acct-card">
-            <h3>Delete your account?</h3>
+            <h3>{guest ? 'Delete your guest data?' : 'Delete your account?'}</h3>
             <p className="muted">
-              This permanently removes your profile and results. You may be asked to sign in once
-              more to confirm.
+              {guest
+                ? 'This permanently removes your name and results and ends any game you have in progress.'
+                : 'This permanently removes your profile and results. You may be asked to sign in once more to confirm.'}
             </p>
             <Problem>{del.error}</Problem>
             <div className="actions">
@@ -128,7 +164,7 @@ function Details({ account }: { account: Account }) {
                 Delete permanently
               </Button>
               <Button kind="quiet" onClick={() => setConfirming(false)}>
-                Keep account
+                {guest ? 'Keep playing' : 'Keep account'}
               </Button>
             </div>
           </div>

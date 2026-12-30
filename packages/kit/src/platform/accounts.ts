@@ -9,6 +9,8 @@ export interface Profile {
   joined: number;
   /** True while a moderator hides this player. Only moderators and the player see it. */
   hidden?: true;
+  /** True for a guest without an account. */
+  guest?: true;
 }
 
 /** The signed-in player's own account. `GET /api/account` */
@@ -71,7 +73,9 @@ const RESERVED = new Set([
   'bot',
   'deleted',
   'deletedplayer',
+  'formerplayer',
   'guest',
+  'hiddenplayer',
   'moderator',
   'official',
   'player',
@@ -101,6 +105,8 @@ export function nameProblem(raw: unknown): string | null {
   if (/[\u115f\u1160\u3164\uffa0]|\p{M}{4}/u.test(name)) return 'That name has hidden characters';
   const bare = name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   if (RESERVED.has(bare) || bare.includes('zolvery')) return 'That name is reserved';
+  // These would pass for a bot or for staff.
+  if (/^bot\d+$/.test(bare) || /administrator|moderator/.test(bare)) return 'That name is reserved';
   return null;
 }
 

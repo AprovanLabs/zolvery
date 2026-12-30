@@ -81,7 +81,7 @@ function Confirm({
 export function Safety({ about, onClose }: { about: About; onClose: () => void }) {
   const { actor } = useSession();
   const blocks = useBlocks();
-  const [step, setStep] = useState<'menu' | 'report' | 'block' | 'hide' | 'sent'>(
+  const [step, setStep] = useState<'menu' | 'report' | 'block' | 'hide' | 'remove' | 'sent'>(
     about.reported ? 'report' : 'menu',
   );
   const [reason, setReason] = useState<Reason | ''>('');
@@ -204,6 +204,23 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
       </Dialog>
     );
 
+  if (step === 'remove' && about.remove) {
+    const remove = about.remove;
+    return (
+      <Dialog title={`Remove ${title}?`} onClose={onClose}>
+        <Confirm
+          text={`${title} leaves this table and any game in progress ends. After this, new players need an account to join, so they can't come back under another name.`}
+          action="Remove"
+          back={back}
+          run={async () => {
+            await remove();
+            finish();
+          }}
+        />
+      </Dialog>
+    );
+  }
+
   if (step === 'hide')
     return (
       <Dialog title={`Hide ${title}?`} onClose={onClose}>
@@ -219,6 +236,14 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
   return (
     <Dialog title={capital(title)} onClose={onClose}>
       <div className="mod-choices">
+        {about.remove && (
+          <Choice
+            icon="close"
+            label="Remove from table"
+            hint="Take this guest off your table."
+            onClick={() => setStep('remove')}
+          />
+        )}
         {can(actor, REPORT_ACTION[target.kind], r) && !about.hidden && (
           <Choice
             icon="flag"

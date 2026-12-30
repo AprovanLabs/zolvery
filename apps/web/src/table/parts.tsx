@@ -2,7 +2,9 @@ import { useState } from 'react';
 import {
   botName,
   botsFor,
+  can,
   type GameSummary,
+  hasAccount,
   offered,
   profilePath,
   signInPath,
@@ -63,7 +65,9 @@ export function PlayerList({
   me: string | null;
   changed: () => void;
 }) {
+  const { actor } = useSession();
   const together = table.players.some((p) => p.id === me);
+  const hosts = can(actor, 'table.host', { ownerId: table.host });
   const status = (p: Table['players'][number]) => {
     if (table.status !== 'waiting' && p.ready) return 'Ready';
     if (!p.here && p.id !== me) return 'Away';
@@ -76,7 +80,7 @@ export function PlayerList({
         <li key={p.id} data-away={(!p.here && p.id !== me) || undefined}>
           <Avatar name={p.name} />
           <Link to={profilePath(p.id)}>{p.id === me ? 'You' : p.name}</Link>
-          <span>{status(p)}</span>
+          <span>{[p.guest && 'Guest', status(p)].filter(Boolean).join(' · ')}</span>
           {p.id !== me && (
             <Slot
               name="table.player"
@@ -85,6 +89,12 @@ export function PlayerList({
                 together,
                 playing: table.status === 'playing',
                 changed,
+                ...(hosts && p.guest
+                  ? {
+                      remove: () =>
+                        api(`/tables/${encodeURIComponent(table.id)}/remove`, { player: p.id }),
+                    }
+                  : {}),
               }}
             />
           )}
@@ -215,7 +225,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
     recall<string>('table.kind') === 'ranked' ? 'ranked' : 'casual',
   );
   const casual = !ranked || kind === 'casual';
-  const can = offered(actor, 'table.join', game);
+  const can = offered(actor, 'table.open', game);
   const button = primary ? 'primary' : 'secondary';
   const open = () =>
     run(async () => {
@@ -257,9 +267,9 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
         </>
       ) : actor.hidden ? (
         <p>Online tables are off while your account is hidden.</p>
-      ) : signIn && !actor.id ? (
+      ) : signIn && !hasAccount(actor) ? (
         <ButtonLink kind={button} to={signInPath(playPath(game.slug, ONLINE))}>
-          Sign in to play online
+          {actor.guest ? 'Create an account to host' : 'Sign in to play online'}
         </ButtonLink>
       ) : (
         <p>Sign-in isn't available right now.</p>

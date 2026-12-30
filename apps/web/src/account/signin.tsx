@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Account } from 'zolvery/platform';
+import { type Account, authPath, hasAccount } from 'zolvery/platform';
 import { useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
 import { Link, navigate } from '../app/router';
@@ -18,6 +18,7 @@ const ERRORS: Record<string, string> = {
 
 const DONE: Record<string, string> = {
   deleted: 'Your profile and results are gone.',
+  guest: 'Your guest name and results are gone.',
   partial:
     'Your profile and results are gone, but our sign-in service still has your email. Sign in once more with the same email to remove it.',
 };
@@ -54,12 +55,15 @@ export function SignIn() {
   if (done)
     return (
       <Shell>
-        <Notice title="Account deleted" action={<ButtonLink to="/">See all games</ButtonLink>}>
+        <Notice
+          title={query('done') === 'guest' ? 'Guest data deleted' : 'Account deleted'}
+          action={<ButtonLink to="/">See all games</ButtonLink>}
+        >
           {done}
         </Notice>
       </Shell>
     );
-  if (actor.id)
+  if (hasAccount(actor))
     return (
       <Shell>
         <Notice
@@ -82,15 +86,19 @@ export function SignIn() {
   return (
     <Shell>
       <Notice
-        title={error ? "Couldn't sign in" : 'Sign in to Zolvery'}
+        title={
+          error ? "Couldn't sign in" : actor.guest ? 'Create your account' : 'Sign in to Zolvery'
+        }
         action={
-          <a className="btn btn-primary" href={`/api/auth/signin?${new URLSearchParams({ next })}`}>
+          <a className="btn btn-primary" href={authPath(next)}>
             {error ? 'Try again' : 'Continue with email'}
           </a>
         }
       >
         {error ??
-          'Keep your scores and join leaderboards. New here? You can create an account next.'}
+          (actor.guest
+            ? `A new account keeps the name ${actor.name} and your results. If you sign in to one you already have, your games come along where they can.`
+            : 'Keep your scores and join leaderboards. New here? You can create an account next.')}
       </Notice>
       <footer className="foot">
         <Slot name="signin.footer" props={{}} />
@@ -134,7 +142,7 @@ export function Welcome() {
   const { actor } = useSession();
   return (
     <Shell narrow>
-      {actor.id ? (
+      {hasAccount(actor) ? (
         <ChooseName />
       ) : (
         <SignInFirst title="Sign in first">Sign in to choose your display name.</SignInFirst>

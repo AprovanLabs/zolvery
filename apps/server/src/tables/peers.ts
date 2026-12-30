@@ -94,7 +94,13 @@ export function createPeers(
 
   const able = (player: string) => {
     const a = accounts.get(player);
-    return !!a && can(a, 'table.join');
+    return !!a && can(a, 'table.join', { casual: true });
+  };
+  /** Only account holders' devices run a match and hold its full state. */
+  const hosts = (l: Lease, e: Endpoint) => {
+    if (l.benched.has(e.player)) return false;
+    const a = accounts.get(e.player);
+    return !!a && can(a, 'table.open');
   };
   const send = (e: Endpoint, peer: PeerEvent) => e.socket.send(JSON.stringify({ peer }));
   const seated = (r: MatchRecord, player: string) => r.seats.some((s) => s.player === player);
@@ -119,7 +125,7 @@ export function createPeers(
     const r = matches.get(l.match);
     if (!r) return;
     // The server plays out long runs of bot moves itself.
-    grant(l, r.botting ? null : (endpoints(l, r).find((e) => !l.benched.has(e.player)) ?? null));
+    grant(l, r.botting ? null : (endpoints(l, r).find((e) => hosts(l, e)) ?? null));
   }
 
   function bench(l: Lease) {
@@ -160,7 +166,7 @@ export function createPeers(
     if (r.botting) return;
     const here = endpoints(l, r);
     if (!l.host) {
-      const next = here.find((e) => !l.benched.has(e.player));
+      const next = here.find((e) => hosts(l, e));
       if (next) grant(l, next);
       return;
     }

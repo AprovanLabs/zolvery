@@ -1,4 +1,5 @@
 // Bundled with the app, so it opens offline too.
+import { GUEST_DAYS } from 'zolvery/platform';
 import { defineFeature } from '../app/features';
 import { Link } from '../app/router';
 import { Page, RowLink } from '../app/ui';
@@ -17,12 +18,32 @@ function Privacy() {
           what we keep, who sees it, and how to remove it.
         </p>
 
-        <h3>Playing as a guest</h3>
+        <h3>Playing without an account</h3>
         <p>
-          You can play without an account. Guest games run on your device, and we don't keep your
-          moves or scores. To limit abuse, our server holds your IP address briefly in memory and
-          doesn't store it. Our hosting provider may keep ordinary server logs, such as IP
-          addresses.
+          You can play without an account. Games you play on your own run on your device, and we
+          don't keep your moves or scores. To limit abuse, our server holds your IP address in
+          memory, usually for up to a day, and doesn't store it. Our hosting provider may keep
+          ordinary server logs, such as IP addresses.
+        </p>
+
+        <h3>Joining a table as a guest</h3>
+        <p>
+          When you join an online table as a guest, we store the name you chose, when you joined,
+          which version of our terms of use you accepted, and your matches, reports, and blocks, as
+          described below. We don't ask for an email. A cookie keeps you signed in as that guest in
+          this browser for {GUEST_DAYS} days. Other players see your name marked as a guest.
+        </p>
+        <p>
+          After {GUEST_DAYS} days we delete your guest name and data the same way we delete an
+          account. You can delete them sooner: open the menu under your initial, choose Your games
+          and data, then Delete guest data.
+        </p>
+        <p>
+          If you create an account as a guest, it takes over your name, your seat, your results, and
+          any reports and blocks. If you sign in to an account you already have, we move your casual
+          results, the seats that account can take, and the reports you made there. We skip games
+          that account also played in, move nothing when either one is hidden, and delete the rest,
+          including your guest blocks.
         </p>
 
         <h3>Your account</h3>
@@ -57,8 +78,9 @@ function Privacy() {
           For ranked, daily, and online matches we store your moves or inputs, the state of the
           match, its result, your votes, and the daily attempts you used. We delete moves, inputs,
           and match state 90 days after a match ends, or sooner when an account has stored a great
-          deal. Results stay until you delete your account. An online table, with its players and
-          settings, is deleted about a day after it goes quiet.
+          deal. Results stay until you delete your account. Results from casual tables appear only
+          on your own account page. An online table, with its players and settings, is deleted about
+          a day after it goes quiet.
         </p>
 
         <h3>Direct connections at casual tables</h3>
@@ -73,8 +95,9 @@ function Privacy() {
           To find that address, your browser asks a STUN server run by Cloudflare, which sees your
           IP address and nothing about your account or game. One player's device runs the match and
           holds its full state, including anything hidden from other players, such as cards in hand
-          or secret roles. We check and store the moves as we do for other online matches. Casual
-          results stay off leaderboards and public profiles.
+          or secret roles. Only the device of a player with an account runs a match. We check and
+          store the moves as we do for other online matches. Casual results stay off leaderboards
+          and public profiles.
         </p>
         <p>
           Open Connection settings at the table and turn off Direct connection to send your own
@@ -87,8 +110,9 @@ function Privacy() {
         <h3>Invitations</h3>
         <p>
           People who have played an online match with you can invite you to their table, and you can
-          invite them. An invitation shows your display name and the game. It expires after two
-          hours and is deleted with the table. Blocking someone stops invitations both ways.
+          invite them. Guests can receive invitations to casual tables but can't send them. An
+          invitation shows your display name and the game. It expires after two hours and is deleted
+          with the table. Blocking someone stops invitations both ways.
         </p>
 
         <h3>Statistics for makers</h3>
@@ -103,9 +127,10 @@ function Privacy() {
         <p>
           When you report something, moderators see your name, the reason, and your note. The person
           you reported doesn't. We delete reports 90 days after a moderator closes them. Only you
-          can see whom you blocked, and we don't notify them. A blocked player may work it out if
-          they try to join an online table you're at, or if you forfeit a game with them by blocking
-          them.
+          can see whom you blocked, and we don't notify them. Reports by or about a guest are
+          deleted with that guest, unless an account took them over. A blocked player may work it
+          out if they try to join an online table you're at, or if you forfeit a game with them by
+          blocking them.
         </p>
 
         <h3>Making games</h3>
@@ -128,10 +153,10 @@ function Privacy() {
 
         <h3>On your device</h3>
         <p>
-          Your browser remembers recently played games and your game settings. It also stores copies
-          of games so you can play offline. Manage those in <Link to="/offline">Offline games</Link>
-          , or clear this site's data in your browser. Zolvery uses no advertising or third-party
-          tracking.
+          Your browser remembers recently played games, your game settings, and whether you
+          dismissed an offer to create an account. It also stores copies of games so you can play
+          offline. Manage those in <Link to="/offline">Offline games</Link>, or clear this site's
+          data in your browser. Zolvery uses no advertising or third-party tracking.
         </p>
 
         <h3>Deleting your account</h3>

@@ -1,6 +1,6 @@
 import type { TermsDue } from './terms';
 
-/** Who is asking. A guest has no id. */
+/** Who is asking. An anonymous visitor has no id. */
 export interface Actor {
   id: string | null;
   name: string;
@@ -13,14 +13,21 @@ export interface Actor {
   hidden?: true;
   /** Set while this player has yet to accept the current terms of use. */
   terms?: TermsDue;
+  /** Set for a guest who joined a table with only a name. They may do only what `GUESTS` lists. */
+  guest?: { until: number };
 }
 
 export const GUEST: Actor = { id: null, name: 'Guest', maker: false, moderator: false };
+
+/** Whether the actor is signed in to an account. */
+export const hasAccount = (a: Actor) => a.id !== null && !a.guest;
 
 /** What is being acted on. */
 export interface Resource {
   ownerId?: string | null;
   hidden?: boolean;
+  /** True for a casual table, which guests may join. */
+  casual?: boolean;
 }
 
 export type Action =
@@ -35,6 +42,7 @@ export type Action =
   | 'game.author'
   | 'game.remix'
   | 'game.report'
+  | 'table.open'
   | 'table.join'
   | 'table.leave'
   | 'table.host'
@@ -80,6 +88,8 @@ const RULES: Record<Action, (a: Actor, r: Resource) => boolean> = {
   'player.view': visible,
   'player.report': reports,
   'player.block': (a, r) => signedIn(a) && !owns(a, r),
+  // Opening a table, inviting people to one, and running a direct match.
+  'table.open': joins,
   'table.join': joins,
   'table.leave': joins,
   'table.host': owns,
@@ -101,6 +111,19 @@ export const SCOPES = {
   publish: [...DRAFTS, 'game.publish', 'game.delete'],
 } satisfies Record<string, readonly Action[]>;
 export type Scope = keyof typeof SCOPES;
+/** Everything a guest with a name may do. They take part only at casual tables. */
+export const GUESTS: readonly Action[] = [
+  'game.view',
+  'game.play',
+  'game.move',
+  'player.view',
+  'player.report',
+  'player.block',
+  'table.join',
+  'table.leave',
+  'account.edit',
+];
+
 export const isScope = (s: unknown): s is Scope =>
   typeof s === 'string' && Object.hasOwn(SCOPES, s);
 
@@ -111,6 +134,7 @@ export const SHARING: ReadonlySet<Action> = new Set<Action>([
   'game.move',
   'game.publish',
   'game.author',
+  'table.open',
   'table.join',
   'vote.cast',
 ]);
@@ -132,5 +156,9 @@ export const needsTerms = (actor: Actor, action: Action, resource: Resource = {}
 export function offered(actor: Actor, action: Action, resource: Resource = {}): boolean {
   if (actor.scope !== undefined && !(isScope(actor.scope) && SCOPES[actor.scope].includes(action)))
     return false;
+  if (actor.guest) {
+    if (!GUESTS.includes(action)) return false;
+    if (action === 'table.join' && !resource.casual) return false;
+  }
   return Object.hasOwn(RULES, action) && RULES[action](actor, resource);
 }

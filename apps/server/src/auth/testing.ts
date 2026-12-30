@@ -52,3 +52,15 @@ export async function signIn(
   const actor: Actor = (await s.call('/api/session', undefined, headers)).body.actor;
   return { actor, id: actor.id!, cookie, headers };
 }
+
+/** Signs in as `code` from a browser that holds `cookie`, such as a guest's. */
+export async function signInFrom(s: Server, code: string, cookie: string, next = '/') {
+  const start = await visit(s, `/api/auth/signin?${new URLSearchParams({ next })}`, cookie);
+  const state = new URL(start.headers.get('location')!, s.url).searchParams.get('state')!;
+  const done = await visit(
+    s,
+    `/api/auth/callback?${new URLSearchParams({ state, code })}`,
+    `${cookieFrom(start, 'flow')}; ${cookie}`,
+  );
+  return { cookie: cookieFrom(done, 'session')!, to: done.headers.get('location') };
+}

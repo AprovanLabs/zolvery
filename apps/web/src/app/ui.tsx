@@ -472,6 +472,7 @@ export function SwitchRow({
   label,
   hint,
   on,
+  disabled,
   onChange,
   describedBy,
 }: {
@@ -479,6 +480,7 @@ export function SwitchRow({
   /** A line under the label. */
   hint?: string;
   on: boolean;
+  disabled?: boolean;
   onChange: (on: boolean) => void;
   describedBy?: string;
 }) {
@@ -501,6 +503,7 @@ export function SwitchRow({
         aria-labelledby={hint ? `${id}l` : undefined}
         aria-describedby={describedBy ?? (hint ? id : undefined)}
         checked={on}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
     </label>
@@ -689,6 +692,74 @@ export function Dialog({
         {children}
       </div>
     </dialog>
+  );
+}
+
+/**
+ * A button that opens a floating panel beneath it. Escape, a press outside,
+ * or `close` shuts it.
+ */
+export function Menu({
+  label,
+  trigger,
+  className,
+  children,
+}: {
+  label: string;
+  trigger: ReactNode;
+  className?: string;
+  children: (close: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const id = useId();
+  const path = usePath();
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    panel.current?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
+    const away = (e: Event) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    // Presses inside a game's frame only show up as the window losing focus.
+    const blur = () => setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('focusin', away);
+    document.addEventListener('keydown', key);
+    addEventListener('blur', blur);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('focusin', away);
+      document.removeEventListener('keydown', key);
+      removeEventListener('blur', blur);
+    };
+  }, [open]);
+  return (
+    <div className="menu" ref={box}>
+      <button
+        ref={button}
+        type="button"
+        className={className}
+        aria-label={label}
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        {trigger}
+      </button>
+      {open && (
+        <section id={id} ref={panel} className="menu-panel" aria-label={label}>
+          {children(() => setOpen(false))}
+        </section>
+      )}
+    </div>
   );
 }
 

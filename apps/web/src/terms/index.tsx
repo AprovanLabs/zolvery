@@ -214,6 +214,21 @@ export function AgreeToTerms({ on, onChange }: { on: boolean; onChange: (on: boo
   );
 }
 
+/** Said beside a button whose press accepts the terms. */
+export const TermsOnPress = ({ doing }: { doing: string }) => (
+  <p className="hint terms-press">
+    By {doing}, you confirm you're 13 or older and accept the{' '}
+    <a className="text-link" href={TERMS_PATH} target="_blank" rel="noopener">
+      terms of use
+    </a>
+    . See our{' '}
+    <a className="text-link" href="/privacy" target="_blank" rel="noopener">
+      privacy page
+    </a>
+    .
+  </p>
+);
+
 const Footer = () => <Link to={TERMS_PATH}>Terms</Link>;
 const AccountLink = () => <RowLink to={TERMS_PATH}>Terms of use</RowLink>;
 

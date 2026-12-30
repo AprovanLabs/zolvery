@@ -1,6 +1,12 @@
 // Voting on any board's entries, on the leaderboard page or under a result.
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { type GameDetail, offered, type VoteEntry, type VoteSheet } from 'zolvery/platform';
+import {
+  type GameDetail,
+  hasAccount,
+  offered,
+  type VoteEntry,
+  type VoteSheet,
+} from 'zolvery/platform';
 import { counts, type ManifestBoard, matchKinds } from 'zolvery/runtime';
 import { ApiFailure, api, useLoad, useSession } from '../app/api';
 import { plural } from '../app/format';
@@ -312,7 +318,7 @@ function Sheet({
 
       {!allowed && (
         <p className="muted">
-          {actor.id
+          {hasAccount(actor)
             ? "You can't vote on this board."
             : sheet.locked
               ? 'Sign in and enter to start voting.'

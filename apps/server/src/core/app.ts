@@ -78,6 +78,26 @@ export interface Players {
 }
 export const PLAYERS = serviceKey<Players>('players');
 
+/**
+ * Guests who play under a name without an account, offered by the accounts
+ * feature. Each is also a player in `PLAYERS`, whose actor has `guest` set.
+ */
+export interface Guests {
+  /**
+   * Creates a guest for the caller and runs `seat` with them. When that
+   * succeeds the response carries the guest's session; otherwise the guest
+   * is discarded.
+   */
+  admit<T>(ctx: Ctx, name: unknown, terms: unknown, seat: (guest: Actor) => Promise<T>): Promise<T>;
+  /**
+   * Runs inside the transaction in which a guest signs in to an account that
+   * already existed. Move what the account should keep. The guest is deleted
+   * right after. A function returned runs after the commit.
+   */
+  onMerge(hook: (guest: string, account: string) => void | (() => void)): void;
+}
+export const GUEST_PLAYERS = serviceKey<Guests>('guests');
+
 /** Players each viewer chose not to see, offered by the moderation feature. */
 export interface Blocks {
   blocked(viewer: string): ReadonlySet<string>;

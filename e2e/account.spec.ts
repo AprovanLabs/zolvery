@@ -1,7 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { agree } from './people';
-
-const unique = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
+import { agree, unique } from './people';
 
 async function signIn(page: Page, code: string, name = code) {
   await page.getByRole('link', { name: /Continue with email/ }).click();

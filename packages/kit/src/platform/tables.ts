@@ -31,6 +31,8 @@ export interface TablePlayer {
   here: boolean;
   /** True when they want to play the next match. */
   ready: boolean;
+  /** True for a guest without an account. */
+  guest?: true;
 }
 
 /**
@@ -76,6 +78,8 @@ export interface Table {
   peers?: TablePeers;
   /** Who invited the viewer here, while they haven't joined. */
   invitedBy?: string;
+  /** True when guests without an account may join. */
+  guests?: true;
 }
 
 /** `GET /api/tables`. The signed-in player's tables that are waiting or playing. */
@@ -118,11 +122,20 @@ export interface TableInvite {
  * `POST /api/tables/:id/<action>`. Each answers with the `Table`, or null
  * after `leave`. `settings` takes `{ settings }`, `setup` takes `{ casual?, direct?, bots? }`,
  * `invite` takes `{ player }`, `rematch` takes `{ ready }`,
- * and `forfeit` and `claim` take `{ match }`. Players may also ask for a
+ * `remove` takes `{ player }`, and `forfeit` and `claim` take `{ match }`. Players may also ask for a
  * `rematch` during a match with `reset`, which replaces it once all agree.
  */
 export type TableAction =
-  'join' | 'leave' | 'settings' | 'setup' | 'invite' | 'start' | 'rematch' | 'forfeit' | 'claim';
+  | 'join'
+  | 'leave'
+  | 'settings'
+  | 'setup'
+  | 'invite'
+  | 'start'
+  | 'rematch'
+  | 'forfeit'
+  | 'claim'
+  | 'remove';
 
 /** WebSocket close code sent when a table no longer exists. */
 export const TABLE_GONE = 4404;

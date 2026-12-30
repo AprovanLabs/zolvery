@@ -14,7 +14,8 @@ import {
 } from 'zolvery/platform';
 import { isDaily, isDay, platformDay, resolveSettings, type Settings } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
-import { defineFeature, PLAYERS } from '../core/app';
+import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
+import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import {
@@ -54,6 +55,8 @@ export default defineFeature({
     app.services.provide(MATCHES, matches);
     const players = app.services.get(PLAYERS);
     players.onDelete((id) => matches.forget(id));
+    app.services.find(GUEST_PLAYERS)?.onMerge((guest, account) => matches.transfer(guest, account));
+    const guestMoves = app.clientLimit(BUDGET.guests.movesPerClient, 60_000);
     const starts = limiter(30, 60_000);
     const moves = limiter(300, 60_000);
 
@@ -163,6 +166,7 @@ export default defineFeature({
       const { move, seq } = body<SendMove>(await ctx.body());
       if (!Number.isInteger(seq) || seq! < 0) throw new HttpError(400, 'Send the seq of the move');
       moves(player);
+      if (ctx.actor.guest) guestMoves(ctx.req);
       const out = await matches.submit(r.id, player, move, seq!);
       return {
         ok: out.ok,
@@ -206,10 +210,13 @@ export default defineFeature({
     });
 
     // Profiles are public, so their results are too.
-    app.route('GET /api/players/:id/matches', async ({ actor, params, url }) => {
+    app.route('GET /api/players/:id/matches', async ({ actor, params, url, require }) => {
       const p = players.get(params.id);
       if (!p || !can(actor, 'player.view', { ownerId: p.id, hidden: p.hidden }))
         throw new HttpError(404, "That player doesn't exist");
+      const casual = url.searchParams.get('casual') === '1';
+      // Casual results are private to the player.
+      if (casual) require('account.edit', { ownerId: p.id });
       const only = (await app.catalog.list())
         .filter((g) => can(actor, 'game.view', g))
         .map((g) => g.slug);
@@ -220,6 +227,7 @@ export default defineFeature({
         game: q.get('game') ?? undefined,
         limit: intParam(q.get('limit'), 20, 50),
         before,
+        casual,
       });
     });
 
