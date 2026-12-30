@@ -48,10 +48,12 @@ test('finishes a game of Gomoku between two people', async ({ page }) => {
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
   await expect(point(game, 'c4')).toHaveAccessibleName(/white stone/);
-  for (const c of 'def') {
-    await point(game, `${c}3`).click();
-    await point(game, `${c}5`).click();
-  }
+  // A press made while the last move is on its way is dropped.
+  for (const c of 'def')
+    for (const at of [`${c}3`, `${c}5`]) {
+      await point(game, at).click();
+      await expect(point(game, at)).toHaveAccessibleName(/stone/);
+    }
   await point(game, 'g3').click();
   await expect(status).toContainText(/made five in a row/);
   await expect(game.getByRole('button', { name: /winning line/ })).toHaveCount(5);

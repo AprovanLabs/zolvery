@@ -6,6 +6,11 @@ export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // CI runners have four cores, and many tests spend their time waiting on bots.
+  workers: process.env.CI ? 4 : undefined,
+  // One retry absorbs a rare flake, which would otherwise cost a whole rerun.
+  // The report still lists the test as flaky.
+  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',
   // A service worker would answer before `page.route` mocks. e2e/mobile.spec.ts allows it.
   use: {

@@ -27,7 +27,7 @@ test('plays Branch Line with computer players @phone', async ({ page }) => {
   await map.getByRole('button', { name: /^Bot 1's station/ }).click();
   await expect(hint).toHaveText('What do you think of Bot 1?');
   await page.keyboard.press('Escape');
-  await players.getByRole('button', { name: /Bot 2/ }).click();
+  await players.getByRole('button', { name: /^Bot 2/ }).click();
   await game.getByRole('button', { name: 'Suspect', exact: true }).click();
   await game.getByRole('button', { name: 'Say it' }).click();
   await expect(players.getByRole('listitem').first()).toContainText('Suspects Bot 2');
@@ -37,7 +37,9 @@ test('plays Branch Line with computer players @phone', async ({ page }) => {
   await spot.focus();
   await page.keyboard.press('Enter');
   await expect(map.getByRole('button', { name: 'Your track' })).toHaveCount(1);
-  await expect(spot).toBeVisible({ timeout: 15_000 });
+  // The line is sometimes finished before the next turn comes round.
+  const ended = game.getByRole('heading', { name: /^You (win|lose)$/ });
+  await expect(spot.or(ended).first()).toBeVisible({ timeout: 15_000 });
   expect(
     await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(0);
