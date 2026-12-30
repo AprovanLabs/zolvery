@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Samewind</title>
+  <path d="M64 84V22c22 12 38 36 40 62z" fill="#6fd3e0"/>
+  <path d="M28 92h104l-16 26H44z"/>
+  <path d="M152 194v-62c22 12 38 36 40 62z" fill="#6fd3e0"/>
+  <path d="M116 202h112l-16 26h-80z"/>
+  <path d="M156 64h68M200 40l24 24-24 24M28 184h60M64 160l24 24-24 24" fill="none"/>
+</svg>
