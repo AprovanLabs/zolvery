@@ -1,0 +1,14 @@
+.git
+.github
+.data
+**/node_modules
+**/dist
+**/.env
+**/*.env
+**/*.log
+test-results
+playwright-report
+apps/android
+e2e
+docs
+deploy/backups

@@ -16,3 +16,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0010](0010-editor-and-publishing.md)        | Server-side compiling and immutable versions      | accepted |
 | [0011](0011-offline-app-and-android.md)      | Offline app and an Android wrapper                | accepted |
 | [0012](0012-online-tables.md)                | Online tables over shared matches                 | accepted |
+| [0013](0013-container-hosting.md)            | One hardened container behind a shared proxy      | accepted |

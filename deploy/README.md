@@ -1,0 +1,146 @@
+# Hosting Zolvery
+
+Zolvery runs as one container on a shared Docker host, behind a reverse proxy that terminates TLS. The container serves the site, the API, game frames, and WebSockets on port 3700, and keeps all its data in one volume. The host's owner handles DNS, certificates, the proxy, and rollouts.
+
+| File                  | Purpose                                            |
+| --------------------- | -------------------------------------------------- |
+| `Dockerfile`          | The image. Build context is the repository root.   |
+| `compose.yml`         | The service, its limits, health check, and volume. |
+| `zolvery.env.example` | Settings for the server.                           |
+| `zolvery.caddy`       | An example Caddy site.                             |
+| `backup.sh`           | Backup and restore for a Compose deployment.       |
+| `smoke.sh`            | Builds the image and tests it under its limits.    |
+
+## Run it
+
+Build the image away from a small host, for the host's architecture. The image carries an esbuild binary for that architecture.
+
+```sh
+tag=zolvery:$(git rev-parse --short=12 HEAD)
+docker build --platform linux/amd64 -f deploy/Dockerfile -t "$tag" .
+docker save "$tag" | gzip | ssh host 'gunzip | sudo docker load'
+```
+
+Copy `compose.yml`, `backup.sh`, and `zolvery.env.example` to a private folder on the host, such as `/srv/zolvery`, and run there:
+
+```sh
+echo "ZOLVERY_IMAGE=zolvery:<commit>" > .env
+install -m 600 zolvery.env.example zolvery.env   # then edit it
+docker network create zolvery                    # once; attach the proxy to it too
+docker compose up -d --wait
+```
+
+Compose never pulls the image and publishes no port. The proxy joins the same network and forwards to `zolvery:3700`.
+
+## Settings
+
+### Compose (`.env`)
+
+| Variable          | Default   | Meaning                                                              |
+| ----------------- | --------- | -------------------------------------------------------------------- |
+| `ZOLVERY_IMAGE`   | required  | The loaded image to run.                                             |
+| `ZOLVERY_NETWORK` | `zolvery` | Existing Docker network shared with the proxy.                       |
+| `ZOLVERY_CPUS`    | `0.5`     | CPU ceiling in cores. See [Limits](#limits).                         |
+| `KEEP_BACKUPS`    | `14`      | Dated backups `backup.sh create` keeps. Set it in the calling shell. |
+
+### Server (`zolvery.env`)
+
+Every variable in this file reaches the server.
+
+| Variable              | Default                | Meaning                                                                                                                                     |
+| --------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORIGIN`              | required               | Public origin, such as `https://next.zolvery.com`. The server derives links, secure cookies, and its cross-site check from it.              |
+| `COGNITO_POOL_ID`     | unset                  | Players' Cognito user pool, such as `us-east-2_AbC123`.                                                                                     |
+| `COGNITO_CLIENT_ID`   | unset                  | That pool's app client, which has no secret.                                                                                                |
+| `COGNITO_DOMAIN`      | unset                  | The pool's login domain, such as `https://name.auth.us-east-2.amazoncognito.com`.                                                           |
+| `ZOLVERY_MODERATOR`   | unset                  | Verified email of the account that becomes the first moderator.                                                                             |
+| `ANDROID_CERT_SHA256` | unset                  | Comma-separated SHA-256 certificate fingerprints published at `/.well-known/assetlinks.json`. See [Android](../apps/android/README.md).     |
+| `SEED_SECRET`         | generated              | Secret behind daily seeds. When unset, one is generated and stored in the database, so backups carry it. Changing it changes daily puzzles. |
+| `FRAME_ORIGIN`        | unset                  | Separate origin for game frames. Leave it unset to keep offline play.                                                                       |
+| `TRUSTED_PROXIES`     | `private` in the image | Addresses or CIDR ranges of proxies whose `X-Forwarded-For` is believed. `private` means loopback and private ranges. Empty trusts none.    |
+
+Set all three `COGNITO_*` values or none. Without them everyone plays as a guest. `node apps/server/src/auth/provision.ts --origin <url>` creates a pool used only by Zolvery and prints the values. See [accounts](../apps/server/src/auth/README.md). The server needs no AWS credentials.
+
+### Fixed by the image or Compose
+
+| Variable                   | Value             | Meaning                                                             |
+| -------------------------- | ----------------- | ------------------------------------------------------------------- |
+| `NODE_ENV`                 | `production`      | Requires `ORIGIN` and refuses development sign-in.                  |
+| `HOST`, `PORT`             | `0.0.0.0`, `3700` | Where the server listens inside the container.                      |
+| `DATA_DIR`                 | `/data`           | Database and stored files.                                          |
+| `ZOLVERY_DEV`              | `0`               | Development sign-in. Only for localhost, and refused in production. |
+| `MALLOC_ARENA_MAX`         | `2`               | Limits glibc arenas to save memory.                                 |
+| `GOMEMLIMIT`, `GOMAXPROCS` | `30MiB`, `1`      | Set by the server for the compiler. Leave them alone.               |
+
+`ZOLVERY_TOKEN` and `ZOLVERY_SERVER` belong to the [command line](../packages/cli/README.md) on a maker's machine. `API` is for `pnpm dev`.
+
+## Reverse proxy
+
+[`zolvery.caddy`](zolvery.caddy) meets these requirements for Caddy.
+
+- **TLS and hostname.** Serve `ORIGIN` over HTTPS and forward every path unchanged to `zolvery:3700`. Sign-in, the installable app, and Android all need HTTPS. Requests that change data are refused unless the browser's `Origin` equals `ORIGIN`, so redirect other hostnames to it.
+- **WebSockets.** Pass WebSocket upgrades on `/api/live`, keeping the query string, `Origin`, and `Cookie`. Clients ping every 20 seconds and the server every 25, so allow at least 60 seconds idle. Up to 120 sockets stay open. Without WebSockets, tables fall back to polling.
+- **Headers in.** Preserve `Host`, `Origin`, `Cookie`, `Authorization`, and `Accept-Encoding`. Set `X-Forwarded-For` to the client's address and discard any value the client sent. Caddy does both by default.
+- **Headers out.** Pass the server's `Content-Security-Policy`, `Cache-Control`, `Cross-Origin-Resource-Policy`, `Referrer-Policy`, and `Set-Cookie` through untouched. Don't add `X-Frame-Options` or a second policy: `/embed/*` and `/f/:hash?embed=1` must stay frameable by other sites. Don't rewrite HTML, because frame scripts are pinned by hash. Compression is fine.
+- **Caching.** Respect `Cache-Control`. Never cache `/api/*` or add caching of your own to pages.
+- **Android.** `/.well-known/assetlinks.json` must answer 200 over HTTPS with no redirect and no sign-in in front of it.
+- **Size and time.** Accept bodies up to 1 MB. Publishing a game can take about a minute, so allow 90 seconds for a response.
+- **Connections.** The server accepts 200 connections and closes idle HTTP connections after 5 seconds. Keep the proxy's idle timeout below that.
+- **Errors.** When the server is down, answer 502 or 504. The app reads those as offline and offers saved games. Pass the server's own 503 through, which means it is busy.
+- **Health.** `GET /health` returns `{"ok":true}`. The host may probe it on the container's address. It can be hidden from the public.
+- **Separate frame origin.** With `FRAME_ORIGIN` set, route that hostname to the same upstream with its own `Host` header.
+
+### Trusted proxies
+
+The server takes its public scheme and host from `ORIGIN` and ignores `X-Forwarded-Proto` and `X-Forwarded-Host`. `X-Forwarded-For` is read only when the connecting address is in `TRUSTED_PROXIES`, from right to left up to the first untrusted hop. Features get the result from `app.clientIp(req)`.
+
+`private` is safe while only the proxy shares the network. Narrow it to the proxy's address or subnet if other containers join. If a CDN sits in front of the proxy, configure the proxy to trust the CDN so that it forwards the real client.
+
+### Outbound access
+
+With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognito-idp.<region>.amazonaws.com`, and `issuer-cognito-idp.<region>.amazonaws.com`.
+
+## Limits
+
+| Resource              | Limit                                                    |
+| --------------------- | -------------------------------------------------------- |
+| Memory                | 200 MB, with no swap. Node's heap is capped at 96 MB.    |
+| CPU                   | 0.5 cores, with half the default share under contention. |
+| Processes and threads | 128                                                      |
+| Connections           | 200 open, 64 requests in flight.                         |
+| Logs                  | Three files of 10 MB.                                    |
+
+The CPU ceiling bounds bursts. A much lower one makes publishing exceed its time limits. When overloaded, the server answers 503.
+
+The container runs as user 1000 with a read-only root filesystem, no capabilities, and no privilege escalation. Only `/data` and a 16 MB `/tmp` are writable. Docker checks `/health` every 30 seconds. Plain Docker marks a failing container unhealthy and restarts it only if the process exits.
+
+## Data, backup, and restore
+
+The volume `zolvery_data` holds `zolvery.db` and the folders of stored files, including `published/`. Run one server per volume. A second one refuses to start.
+
+```sh
+./backup.sh create                     # backups/zolvery-<time>.tar.gz, server keeps running
+./backup.sh restore <file>             # verifies the archive and changes nothing
+./backup.sh restore <file> --yes       # stops, saves current data, restores, starts
+```
+
+A backup is a gzipped tar of a consistent SQLite snapshot, every stored file, and a manifest of checksums. While it runs, the server postpones deleting stored files, so each file the snapshot refers to is included. A backup needs temporary disk space about the size of the database, and a restore about the size of all the data. Archives hold email addresses and private game content. Copy them off the host and protect them. Settings in `zolvery.env` aren't included.
+
+Schedule `backup.sh create` from cron or a systemd timer, and take one before each rollout.
+
+Other tooling can call the command in the image directly, in a separate container on the same volume:
+
+```sh
+docker run --rm -v zolvery_data:/data "$ZOLVERY_IMAGE" zolvery-backup create > data.tar.gz
+docker run --rm -i -v zolvery_data:/data "$ZOLVERY_IMAGE" zolvery-backup restore --yes < data.tar.gz
+```
+
+Outside Docker, `pnpm backup create <file>` and `pnpm backup restore <file> --yes` work on `DATA_DIR`.
+
+## Rollouts and rollback
+
+Stop the old container before starting the new one. `docker compose up -d --wait` does that. Migrations run at startup and only go forward. An older image refuses a database that a newer one has migrated, so roll back by restoring the backup taken before the rollout.
+
+## Test
+
+`deploy/smoke.sh` builds the image, runs it under these limits, publishes a game, plays matches, opens a WebSocket, applies load, and restores a backup. CI runs it on every pull request.

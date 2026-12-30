@@ -14,6 +14,11 @@ export default defineConfig({
     },
   ],
   test: {
-    include: ['apps/**/*.test.{ts,tsx}', 'packages/**/*.test.{ts,tsx}', 'games/**/*.test.{ts,tsx}'],
+    include: [
+      'apps/**/*.test.{ts,tsx}',
+      'packages/**/*.test.{ts,tsx}',
+      'games/**/*.test.{ts,tsx}',
+      'deploy/**/*.test.ts',
+    ],
   },
 });

@@ -10,6 +10,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "zolvery": "node dist/cli.mjs",
+    "backup": "node dist/backup.mjs",
     "start": "MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "biome check .",

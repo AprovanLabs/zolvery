@@ -78,6 +78,7 @@ async function buildServer() {
       server: join(server, 'main.ts'),
       worker: join(server, 'worker.ts'),
       cli: resolve('packages/cli/src/main.ts'),
+      backup: resolve('deploy/backup-cli.ts'),
     },
     outdir: dist,
     outExtension: { '.js': '.mjs' },
