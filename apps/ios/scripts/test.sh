@@ -1,0 +1,71 @@
+#!/bin/bash
+# Builds for the simulator and runs the tests against a local server.
+# Needs `pnpm build` at the repository root first. Results go to out/.
+#   scripts/test.sh            unit and chat tests
+#   scripts/test.sh messages   only the exploratory run inside the Messages app
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$(cd ../.. && pwd)
+port=3799
+origin=http://127.0.0.1:$port
+mode=${1:-chat}
+mkdir -p out/shots
+
+scripts/project.sh
+
+sim=${SIMULATOR:-$(xcrun simctl list devices available -j | python3 -c '
+import json, re, sys
+best = None
+for runtime, devices in json.load(sys.stdin)["devices"].items():
+    m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+    if not m: continue
+    for d in devices:
+        if not d["name"].startswith("iPhone"): continue
+        rank = (int(m[1]), int(m[2]), bool(re.fullmatch(r"iPhone \d+", d["name"])))
+        if best is None or rank > best[0]: best = (rank, d["udid"])
+print(best[1])')}
+echo "Simulator $sim"
+xcrun simctl boot "$sim" 2>/dev/null || true
+xcrun simctl bootstatus "$sim" -b >/dev/null
+xcrun simctl status_bar "$sim" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+xcrun simctl uninstall "$sim" com.aprovan.zolvery 2>/dev/null || true
+
+data=$(mktemp -d)
+(cd "$root" && PORT=$port HOST=127.0.0.1 DATA_DIR=$data ORIGIN=$origin ZOLVERY_DEV=1 ZOLVERY_AI_FAKE=1 \
+  OPENROUTER_API_KEY= exec node --max-old-space-size=96 dist/server.mjs) >"out/server-$mode.log" 2>&1 &
+server=$!
+notes=
+trap 'kill $server $notes 2>/dev/null || true; rm -rf "${data:?}"' EXIT
+for _ in $(seq 60); do
+  curl -fs "$origin/health" >/dev/null && break
+  kill -0 $server 2>/dev/null || break
+  sleep 1
+done
+curl -fs "$origin/health" >/dev/null || { cat "out/server-$mode.log" >&2; exit 1; }
+
+terms=$(sed -n 's/^export const TERMS_VERSION = \([0-9]*\);/\1/p' "$root/packages/kit/src/platform/terms.ts")
+export TEST_RUNNER_ZOLVERY_ORIGIN=$origin TEST_RUNNER_ZOLVERY_SHOTS=$PWD/out/shots TEST_RUNNER_ZOLVERY_TERMS=$terms
+only=(-skip-testing:ZolveryUITests/MessagesTests)
+if [ "$mode" = messages ]; then
+  export TEST_RUNNER_ZOLVERY_MESSAGES=1
+  only=(-only-testing:ZolveryUITests/MessagesTests)
+  rm -f out/shots/messages-*
+  # The extension's test notes, such as whether Messages accepted a send.
+  xcrun simctl spawn "$sim" log stream --style compact \
+    --predicate 'subsystem == "com.aprovan.zolvery"' >out/messages-notes.log 2>&1 &
+  notes=$!
+fi
+
+rm -rf "out/$mode.xcresult"
+status=0
+# Ad hoc signing keeps the keychain entitlement the shared session needs.
+xcodebuild test -project Zolvery.xcodeproj -scheme Zolvery -destination "id=$sim" \
+  -derivedDataPath build/derived -resultBundlePath "out/$mode.xcresult" \
+  -parallel-testing-enabled NO \
+  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ZOLVERY_ORIGIN="$origin" \
+  "${only[@]}" >"out/$mode.log" 2>&1 || status=$?
+grep -E "error:|Test Case .*(passed|failed|skipped)|Executed [0-9]+ tests|\*\* .* \*\*" "out/$mode.log" | grep -v '^ ' | awk '!seen[$0]++' | tail -150 || true
+[ -z "$notes" ] || grep '\[zolvery\]' out/messages-notes.log || true
+[ -z "$notes" ] || cat out/shots/messages-outcome.txt 2>/dev/null || true
+[ $status -eq 0 ] || tail -40 "out/$mode.log"
+exit $status
