@@ -36,6 +36,7 @@ export * from './sheet';
 export * from './table';
 export { type Chain, Tower, type TowerLayer, useChain } from './tower';
 export * from './turns';
+export * from './words';
 
 /**
  * The outer column of a game. Give a new game an `accent`: it colors the
