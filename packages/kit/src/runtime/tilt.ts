@@ -19,10 +19,13 @@ export type TiltHold = 'straight' | 'left' | 'right';
  * `ready`: gestures can be heard. `denied`: the player refused.
  */
 export type TiltStatus = 'none' | 'ask' | 'ready' | 'denied';
-/** `check` finds the status, `ask` asks the player, `on` and `off` start and stop gestures. */
-export type TiltWant = 'check' | 'ask' | 'on' | 'off';
+/**
+ * `check` finds the status, `ask` asks the player, `on` and `off` start and
+ * stop gestures. `awake` and `rest` start and stop keeping the screen on.
+ */
+export type TiltWant = 'check' | 'ask' | 'on' | 'off' | 'awake' | 'rest';
 
-const WANTS: readonly unknown[] = ['check', 'ask', 'on', 'off'];
+const WANTS: readonly unknown[] = ['check', 'ask', 'on', 'off', 'awake', 'rest'];
 const STATUSES: readonly unknown[] = ['none', 'ask', 'ready', 'denied'];
 const HOLDS: readonly unknown[] = ['straight', 'left', 'right'];
 

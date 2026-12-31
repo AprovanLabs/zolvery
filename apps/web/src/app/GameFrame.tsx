@@ -98,7 +98,9 @@ export function GameFrame({
     );
     const bridge = roomBridge(
       tiltBridge(
-        preferBridge(dataBridge(bridgeFor(host), gameDataAt(src)), (p) => prefer({ auto: p.auto })),
+        preferBridge(dataBridge(bridgeFor(host), gameDataAt(src)), (p) =>
+          prefer({ auto: p.auto, sound: p.sound }),
+        ),
         tilt.want,
       ),
       room,

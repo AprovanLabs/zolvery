@@ -1,0 +1,59 @@
+// Shared steps for browser tests of games built on the party kit.
+import { expect, type Page } from '@playwright/test';
+
+/** Opens a party game with a clock the test controls. */
+export async function openParty(page: Page, slug: string) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  await page.goto(`/play/${slug}?mode=local`);
+  await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  const game = page.frameLocator('iframe');
+  const card = game.locator('.z-turn-card');
+  const word = game.locator('.z-turn .z-bigtext b');
+  const button = (name: string | RegExp) => game.getByRole('button', { name });
+  const fits = async () =>
+    expect(
+      await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBeLessThanOrEqual(0);
+  return {
+    game,
+    card,
+    word,
+    button,
+    errors,
+    fits,
+    /** Opens a `Handoff`. */
+    async peek(label = 'Show me') {
+      await expect(button(label)).toBeVisible();
+      await page.clock.fastForward(400);
+      await button(label).click();
+      await expect(game.locator('.z-handoff[data-open]')).toBeVisible();
+    },
+    /** Runs out the get-ready count of a `TimedTurn` and holds the clock still. */
+    async begin(ready = 3) {
+      await expect(card).toHaveAttribute('data-tone', 'count');
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
+      await page.clock.fastForward(ready * 1000 + 100);
+      await expect(card).toHaveAttribute('data-tone', 'card');
+    },
+    /** Answers the prompt showing and returns it. */
+    async answer(label: string, tone: 'good' | 'pass' | 'foul' = 'good') {
+      const was = (await word.textContent())!;
+      await button(label).click();
+      await expect(card).toHaveAttribute('data-tone', tone);
+      await page.clock.fastForward(700);
+      await expect(card).toHaveAttribute('data-tone', 'card');
+      return was;
+    },
+    /** Runs out the clock and waits for the recap. */
+    async timeUp(seconds = 120) {
+      await page.clock.fastForward(seconds * 1000 + 1000);
+      await expect(card).toHaveAttribute('data-tone', 'over');
+      await page.clock.fastForward(1300);
+      await page.clock.resume();
+      await expect(game.locator('.z-recap')).toBeVisible();
+    },
+  };
+}

@@ -91,6 +91,14 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'party',
+    title: 'In-person party games',
+    parts: ['play/party', 'ui/party', 'ui/partyview', 'ui/cues', 'view/tilt:useAwake'],
+    words: w(
+      'party|charades?|heads.?up|forehead|act(ing)? (it |them )?out|mim(e|ing)\\b|pictionary|catch.?phrase|taboo|wavelength|fishbowl|in.person|same room|pass(ing)? (the|a|one|your) (phone|device)|one (phone|device|shared)|shared (phone|device)|guess(ing)? (what|who)|give clues|clue.giv|describ(e|ing)|drawing game|draw(ing)? and guess|countdown|against the clock|icebreaker|group game|who am i|twenty questions|20 questions',
+    ),
+  },
+  {
     id: 'realtime',
     title: 'Real-time games',
     parts: [

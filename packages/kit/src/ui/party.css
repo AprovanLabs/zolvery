@@ -1,0 +1,498 @@
+/* Party games on one shared device. */
+.z-board.z-party {
+  position: relative;
+  gap: 16px;
+}
+.z-party-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  scroll-margin-top: 80px;
+}
+.z-party-error {
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+}
+.z-party-sub {
+  align-self: flex-start;
+  margin: 8px 0 -8px 10px;
+  font: var(--z-font-number);
+}
+.z-party-actions {
+  padding-bottom: 4px;
+}
+.z-party-actions .z-button {
+  flex: 1 1 auto;
+  max-width: 260px;
+  padding-inline: 16px;
+}
+.z-party-actions .z-button[data-primary] {
+  flex-grow: 2;
+}
+
+.z-bigtext {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  width: 100%;
+  min-height: 48px;
+}
+.z-bigtext > div {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.z-bigtext b {
+  display: block;
+  width: 100%;
+  font-family: var(--z-display);
+  font-weight: 800;
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Decks */
+.z-decks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.z-decks .z-deck {
+  min-width: 0;
+  max-width: none;
+  min-height: 112px;
+  padding: 12px 8px;
+}
+.z-deck > b {
+  font-size: 17px;
+  overflow-wrap: normal;
+}
+.z-decks .z-deck-mix {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 12px;
+  min-height: 64px;
+}
+
+/* Setup */
+.z-party-setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.z-party-setup[data-low] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 12px 20px;
+}
+.z-party-setup[data-low] > * {
+  grid-column: 2;
+}
+.z-party-setup[data-low] > .z-heading {
+  grid-column: 1 / -1;
+}
+.z-party-setup[data-low] > .z-party-how {
+  grid-column: 1;
+  grid-row: 2 / span 3;
+  align-self: stretch;
+  padding: 12px;
+}
+.z-party-setup[data-low] > .z-party-how > .z-figure {
+  display: none;
+}
+.z-party-how {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 170px;
+  padding: 18px 20px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-accent);
+  box-shadow: var(--z-shadow);
+  text-align: center;
+}
+.z-party-how .z-figure {
+  --z-fill: var(--z-natural, var(--z-paper));
+}
+.z-party-how p {
+  max-width: 32ch;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.z-party-how small {
+  font: var(--z-font-label);
+}
+@media (hover: none) {
+  .z-party-keys {
+    display: none;
+  }
+}
+.z-party-choices,
+.z-roster-setup {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 16px;
+  width: 100%;
+}
+.z-party-choices > .z-roster-setup {
+  display: contents;
+}
+.z-party-choices:empty {
+  display: none;
+}
+.z-party-choices > span,
+.z-roster-setup > span {
+  font-weight: 600;
+}
+:is(.z-party-choices, .z-roster-setup) .z-choice {
+  width: 100%;
+}
+:is(.z-party-choices, .z-roster-setup) .z-choice button {
+  flex: 1 1 0;
+  padding: 4px 8px;
+}
+.z-roster-names {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.z-roster-names input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 600 16px var(--z-body);
+}
+.z-roster-names input[data-team] {
+  box-shadow: inset 6px 0 0 var(--z-seat);
+  padding-left: 16px;
+}
+.z-roster-names button {
+  grid-column: 1 / -1;
+  justify-self: end;
+  min-height: 32px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--z-muted);
+  font: 600 14px var(--z-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.z-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.z-stepper .z-button {
+  flex: none;
+  width: 46px;
+  padding: 0;
+  font-size: 22px;
+}
+.z-stepper output {
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Handoff */
+.z-handoff {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.z-handoff-stage {
+  display: flex;
+  width: 100%;
+  min-height: var(--z-handoff);
+}
+.z-handoff-cover {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-soft);
+  text-align: center;
+}
+.z-handoff-cover small {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.z-handoff-cover h2 {
+  margin: 0;
+  font: var(--z-font-title);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.z-handoff-cover p {
+  max-width: 30ch;
+  margin: 0;
+  color: var(--z-muted);
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.z-handoff-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 0;
+  text-align: center;
+}
+.z-handoff-hold {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.z-handoff .z-party-actions {
+  min-height: 50px;
+}
+.z-party-offers {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.z-party-offers .z-tile {
+  max-width: none;
+  min-height: 72px;
+}
+
+/* Clock */
+.z-countdown {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.z-countdown-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 84px;
+  font: 800 24px / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.z-countdown-time .z-figure {
+  --z-fig: 24px;
+}
+:is(.z-countdown, .z-turn-meter, .z-party-shared) .z-meter {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+}
+.z-countdown .z-button {
+  min-width: 128px;
+  padding-inline: 12px;
+}
+
+/* Scores */
+.z-party-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--z-cols), minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.z-party-strip li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 6px 4px;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: var(--z-radius-sm);
+  line-height: 1.2;
+}
+.z-party-strip li[aria-current="true"] {
+  border-color: var(--z-ink);
+  background: var(--z-seat, var(--z-accent));
+}
+.z-party-strip span {
+  max-width: 100%;
+  overflow: hidden;
+  font: var(--z-font-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.z-party-strip b,
+.z-party-shared b {
+  font: var(--z-font-number);
+  font-variant-numeric: tabular-nums;
+}
+.z-party-shared {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  font-weight: 600;
+}
+.z-party-shared .z-meter {
+  flex: 1;
+  max-width: 220px;
+}
+.z-recap button.z-score > b {
+  min-width: 84px;
+}
+
+/* Timed turn */
+.z-turn {
+  position: relative;
+  width: 100%;
+}
+.z-turn-play {
+  height: 100%;
+  display: grid;
+  grid-template: "card card" minmax(0, 1fr) "pass got" 72px / 1fr 1fr;
+  gap: 14px;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.z-turn-play[data-buttons="1"] {
+  grid-template: "card" minmax(0, 1fr) "got" 72px / minmax(0, 1fr);
+}
+.z-turn-play[data-buttons="3"] {
+  grid-template: "card card card" minmax(0, 1fr) "pass foul got" 72px / 1fr 1fr 1.3fr;
+  column-gap: 8px;
+}
+.z-turn-play[data-wide] {
+  grid-template: "pass card got" minmax(0, 1fr) / 96px minmax(0, 1fr) 96px;
+  gap: 10px;
+}
+.z-turn-play[data-wide][data-buttons="1"] {
+  grid-template: "card got" minmax(0, 1fr) / minmax(0, 1fr) 110px;
+}
+.z-turn-play[data-wide][data-buttons="3"] {
+  grid-template: "pass card got" 1fr "foul card got" 1fr / 96px minmax(0, 1fr) 96px;
+}
+.z-turn-play[data-turned] {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  rotate: 90deg;
+}
+.z-turn-play[data-turned="right"] {
+  rotate: -90deg;
+}
+.z-turn-play > .z-button {
+  padding: 8px;
+  font: 800 22px / 1.1 var(--z-display);
+  border-radius: var(--z-radius-lg);
+}
+.z-turn-play[data-buttons="3"] > .z-button,
+.z-turn-play[data-wide] > .z-button {
+  font-size: 18px;
+}
+.z-turn-play[data-wide] > .z-button {
+  flex-direction: column;
+}
+.z-turn-pass {
+  grid-area: pass;
+}
+.z-turn-foul {
+  grid-area: foul;
+}
+.z-turn-got {
+  grid-area: got;
+}
+.z-turn-card {
+  grid-area: card;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 16px 18px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-accent);
+  box-shadow: var(--z-shadow);
+  transition: background-color var(--z-speed);
+}
+.z-turn-play[data-wide] .z-turn-card {
+  gap: 6px;
+  padding: 10px 16px;
+}
+.z-turn-card:is([data-tone="count"], [data-tone="over"], [data-custom]) {
+  background: var(--z-paper);
+}
+.z-turn-card[data-tone="good"] {
+  background: var(--z-good);
+}
+.z-turn-card[data-tone="pass"] {
+  background: var(--z-hold);
+}
+.z-turn-card[data-tone="foul"] {
+  background: var(--z-bad);
+}
+.z-turn-bar {
+  display: flex;
+  justify-content: space-between;
+  font: 800 26px / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+}
+.z-turn-bar > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.z-turn-bar .z-figure {
+  --z-fig: 26px;
+  --z-fill: var(--z-paper);
+}
+.z-turn-face {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.z-turn-hint {
+  min-height: 1.3em;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

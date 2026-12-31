@@ -22,6 +22,8 @@ const HIDDEN = new Set([
   'SheetMoves',
   'StepGame',
   'StepMoves',
+  'PartyRules',
+  'PartyMoves',
   'Summarizer',
   // Only first-party games have data files.
   'DataContext',
@@ -67,6 +69,7 @@ const FIRST = [
   'api',
   'core',
   'summary',
+  'ui/frame',
   'ui/index',
   'ui/base',
   'ui/pieces',

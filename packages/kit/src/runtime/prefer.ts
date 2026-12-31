@@ -21,6 +21,8 @@ export const DEFAULT_SPEED: Speed = 'relaxed';
 export interface Preferences {
   /** Whether steps that need no decision, such as rolling dice, happen by themselves. */
   auto?: boolean;
+  /** Whether games with timers play sounds. */
+  sound?: boolean;
   speed?: Speed;
 }
 
@@ -28,9 +30,10 @@ const isSpeed = (v: unknown): v is Speed => typeof v === 'string' && Object.hasO
 
 /** Keeps only known preferences with valid values. */
 export function preferencesOf(given: unknown): Preferences {
-  const { auto, speed } = (given ?? {}) as Preferences;
+  const { auto, sound, speed } = (given ?? {}) as Preferences;
   return {
     ...(typeof auto === 'boolean' && { auto }),
+    ...(typeof sound === 'boolean' && { sound }),
     ...(isSpeed(speed) && { speed }),
   };
 }

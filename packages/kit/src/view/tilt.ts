@@ -76,3 +76,12 @@ export function useTilt(onTilt: ((tilt: 'down' | 'up') => void) | undefined): {
   }, [on]);
   return { status, ask: () => void call('ask').then(setStatus), hold };
 }
+
+/** Keeps the screen from dimming while `on`, as during a timed turn. */
+export function useAwake(on: boolean): void {
+  useEffect(() => {
+    if (!on) return;
+    void call('awake');
+    return () => void call('rest');
+  }, [on]);
+}
