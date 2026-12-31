@@ -3,10 +3,10 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { defineFeature } from '../app';
+import { sha256 } from '../aws';
 import { BUDGET } from '../config';
 import { Reply } from '../http';
 import { testServer } from '../testing';
-import { sha256 } from './aws';
 import { s3ConfigOf } from './index';
 import { s3Client } from './s3';
 import { dir, inS3, scratch, suite } from './suite';
