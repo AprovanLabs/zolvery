@@ -1,0 +1,116 @@
+.gin {
+  gap: 10px;
+}
+.gin .gr-table {
+  min-height: 220px;
+}
+.gin .gr-table > .z-piles {
+  grid-template-columns: repeat(2, 130px);
+  gap: 24px;
+}
+.gin .z-pile {
+  --z-card-w: 100px;
+}
+.gin .z-pile-note {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  font-size: 14px;
+}
+.gr-go {
+  padding: 3px 16px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font-weight: 700;
+}
+.gin .z-status {
+  min-height: 44px;
+}
+.gr-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.gr-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  font-weight: 600;
+  font-size: 14px;
+}
+.gr-count[data-ready] {
+  background: var(--z-accent);
+}
+.gr-count b,
+.gr-dead b {
+  font: var(--z-font-number);
+}
+.gin .gr-acts {
+  min-height: 48px;
+}
+.gr-acts .z-button {
+  min-width: 128px;
+}
+
+.gr-recap {
+  --z-grow-cards: 1.3;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.gr-shown {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+}
+.gr-shown .z-cardfield {
+  gap: 20px 10px;
+}
+.gr-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gr-dead {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gr-laid {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.gr-laid .z-chip + .z-chip {
+  margin-left: 4px;
+}
+
+@media (max-width: 460px) {
+  .gr-recap {
+    --z-grow-cards: 1;
+  }
+  .gin .gr-table {
+    min-height: 190px;
+  }
+  .gin .gr-table > .z-piles {
+    grid-template-columns: repeat(2, 112px);
+    gap: 12px;
+  }
+  .gin .z-pile {
+    --z-card-w: 84px;
+  }
+}
