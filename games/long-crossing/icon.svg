@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Long Crossing</title>
+  <path d="M128 18c22 30 40 50 40 72a40 40 0 0 1-80 0c0-22 18-42 40-72z"/>
+  <path d="M18 230c14-40 44-66 78-66 22 0 36 12 50 12 14 0 22-30 50-30 22 0 36 36 42 84z" fill="#f5cf6b"/>
+  <path d="M146 176c10 14 14 30 14 50" fill="none"/>
+</svg>
