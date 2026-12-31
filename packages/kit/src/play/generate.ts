@@ -587,16 +587,21 @@ export function reachFrom(ground: ReachGround, from: Point): Reached {
       const way: number[] = [];
       for (let i = end; i >= 0; i = prev![i]) way.push(i);
       way.reverse();
-      const out: Point[] = [start === cellAt(from) ? from : [cx(start), cy(start)]];
-      // Skips ahead to the farthest cell in plain view.
+      // Skips ahead to the farthest cell in plain view, then drops turns that
+      // a later stretch made needless.
+      const kept = [way[0]];
       let k = 0;
       while (k < way.length - 1) {
         let j = k + 1;
         while (j + 1 < way.length && sees(way[k], way[j + 1])) j++;
         k = j;
-        if (k < way.length - 1) out.push([cx(way[k]), cy(way[k])]);
+        while (kept.length > 1 && sees(kept[kept.length - 2], way[k])) kept.pop();
+        kept.push(way[k]);
       }
-      out.push(end === cellAt(p) && inside(p) ? p : [cx(end), cy(end)]);
+      const out: Point[] = kept.map((i) => [cx(i), cy(i)]);
+      out[0] = from;
+      if (out.length === 1) out.push(p);
+      else out[out.length - 1] = p;
       return out;
     },
   };
