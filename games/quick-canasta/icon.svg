@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Quick Canasta</title>
+  <path d="M40 132h176l-22 96H62z" fill="#ff9a62"/>
+  <rect x="84" y="24" width="88" height="120" rx="14"/>
+  <path d="M128 52l10 20 22 3-16 15 4 22-20-11-20 11 4-22-16-15 22-3z" fill="#111" stroke-width="6"/>
+  <path d="M28 140h200v28H28z" fill="#ff9a62"/>
+  <path d="M100 190h56" fill="none"/>
+</svg>
