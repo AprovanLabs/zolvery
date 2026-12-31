@@ -99,7 +99,7 @@ export default defineFeature({
 - While a moderator hides a player, `people.get(id)` has `hidden: true` and `people.names` leaves them out. `people.onHide(fn)` hears both changes. See [moderation](../moderation/README.md).
 - Deleting an account calls `forget(id)` on every registered ranking.
 - Hooks also run at startup, to delete again accounts that a restored backup brought back. A hook that fails then stops the server from starting.
-- Hooks are synchronous and run in the deleting transaction. Return a function for work after commit. A foreign key to `players(id)` with `ON DELETE CASCADE` also works.
+- Hooks run in the deleting transaction and may be async. Return a function for work after commit, or use `store.afterCommit`. A feature with many rows per player also passes `drain`, which clears them in batches when one transaction would be too large. A foreign key to `players(id)` with `ON DELETE CASCADE` also works.
 - In tests, include `auth` and call `signIn(server, 'ada', { maker: true })` from `auth/testing.ts`.
 - On the web, link to `signInPath(next)` and `profilePath(id)` from `zolvery/platform`, and fill the `profile.section`, `profile.actions`, `account.links`, `account.section`, and `signin.footer` slots.
 - Browser tests run with the fake issuer. `e2e-mod` is the moderator.

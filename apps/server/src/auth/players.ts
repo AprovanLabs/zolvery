@@ -19,7 +19,7 @@ import type { Identity } from '../core/auth';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import type { Journal } from '../core/journal';
-import type { Store } from '../core/store';
+import { isStoreError, type Store } from '../core/store';
 import { refuseName } from './names';
 
 export const MIGRATIONS = [
@@ -135,6 +135,7 @@ export function createPlayers(
   guestPrefix = 'guest:',
 ) {
   const hooks: Parameters<Players['onDelete']>[0][] = [];
+  const drains: ((id: string) => Promise<void>)[] = [];
   const mergers: Parameters<Guests['onMerge']>[0][] = [];
   const hiders: Parameters<Players['onHide']>[0][] = [];
   const enders: Parameters<Sessions['onEnd']>[0][] = [];
@@ -219,7 +220,10 @@ export function createPlayers(
       );
       return new Map(rows.map((p) => [p.id, p.created]));
     },
-    onDelete: (hook) => void hooks.push(hook),
+    onDelete(hook, o) {
+      hooks.push(hook);
+      if (o?.drain) drains.push(o.drain);
+    },
     setHidden: (id, hidden) =>
       db.tx(() => {
         const p = row(id);
@@ -247,14 +251,8 @@ export function createPlayers(
     return cleanName(raw as string);
   }
 
-  const runAfter = (after: (() => void)[]) => {
-    for (const fn of after) {
-      try {
-        fn();
-      } catch (e) {
-        console.error(e);
-      }
-    }
+  const runAfter = (fn: unknown) => {
+    if (typeof fn === 'function') db.afterCommit(fn as () => void);
   };
 
   /**
@@ -262,26 +260,35 @@ export function createPlayers(
    * `quiet` leaves out the journal, for guests that expire or never played.
    */
   function remove(id: string, owe = false, quiet = false) {
-    const after: (() => void)[] = [];
-    const deleted = db.tx(() => {
-      const p = row(id);
-      if (!p) return false;
-      for (const hook of hooks) {
-        const out = hook(id);
-        if (out instanceof Promise) throw new Error('Delete hooks must be synchronous');
-        if (typeof out === 'function') after.push(out);
-      }
-      db.run('DELETE FROM players WHERE id = ?', id);
-      // Written before the commit, so a deletion that happened is never forgotten.
+    const record = (p: PlayerRow) => {
       const changes: Parameters<Journal['set']> = [];
       if (!quiet && !journal.get(DELETED, id))
         changes.push({ kind: DELETED, key: id, value: 'deleted' });
       if (owe) changes.push({ kind: OWED, key: hash(p.subject), value: p.subject, hold: true });
       if (changes.length) journal.set(...changes);
-      return true;
-    });
-    runAfter(after);
-    return deleted;
+    };
+    const once = () =>
+      db.tx(() => {
+        const p = row(id);
+        if (!p) return false;
+        for (const hook of hooks) runAfter(hook(id));
+        db.run('DELETE FROM players WHERE id = ?', id);
+        // Written before the commit, so a deletion that happened is never forgotten.
+        record(p);
+        return true;
+      });
+    try {
+      return once();
+    } catch (e) {
+      if (!drains.length || !isStoreError(e, 'limit')) throw e;
+    }
+    // Too much for one transaction: record it, shut the player out, and clear in stages.
+    const p = row(id);
+    if (!p) return false;
+    record(p);
+    db.run('DELETE FROM sessions WHERE player = ?', id);
+    for (const drain of drains) void drain(id);
+    return once();
   }
 
   const liveGuest = (id: string | undefined) => {
@@ -380,7 +387,6 @@ export function createPlayers(
      * merge hooks move, and the guest is deleted.
      */
     signIn(who: Identity, guestId?: string): { player: PlayerRow; token: string } {
-      const after: (() => void)[] = [];
       let spent: string | undefined;
       const out = db.tx(() => {
         const now = Date.now();
@@ -395,10 +401,7 @@ export function createPlayers(
           if (guest) {
             spent = guest.id;
             if (!guest.hidden && !row(id)!.hidden)
-              for (const hook of mergers) {
-                const then = hook(guest.id, id);
-                if (typeof then === 'function') after.push(then);
-              }
+              for (const hook of mergers) runAfter(hook(guest.id, id));
           }
         } else if (guest) {
           id = guest.id;
@@ -454,7 +457,6 @@ export function createPlayers(
           for (const old of held) for (const hook of replacers) hook(old.hash, hash(t), id);
         return { player: row(id)!, token: t };
       });
-      runAfter(after);
       if (spent) remove(spent);
       return out;
     },

@@ -14,8 +14,8 @@ import {
 import type { Players } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
+import { serializer } from '../core/shared';
 import type { Store } from '../core/store';
-import { serializer } from '../matches/shared';
 import type { Grants } from './grants';
 import type { PaymentEvent, PaymentProvider, Remote } from './provider';
 

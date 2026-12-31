@@ -660,7 +660,7 @@ export function createGenerate(
     const most = a.g.tries ?? DEFAULTS.tries;
     const memo = new Map<string, any>();
     const purse = { ledger: batches.ledger, owner: String(id) };
-    const next = (b: BatchRow) => archive()?.open(game, b.series, 1, howOf(b))[0];
+    const next = (b: BatchRow) => archive()?.open(game, b.series, 1, howOf(b))?.[0];
     const failed = (b: BatchRow, error: string) => {
       const fails = b.fails + 1;
       batches.set(id, { fails, tries: 0, error, next: 0 });

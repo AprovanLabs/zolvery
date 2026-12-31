@@ -6,7 +6,7 @@ This feature calls `LISTINGS.gate()` from [publishing](../publish/README.md). A 
 
 ## Access
 
-`can()` closes a `private` game to everyone but its maker and moderators unless it carries `invited`. `gameFor()` in `matches/shared.ts` sets that flag through `seenBy()`. Use one of them wherever a caller names a game.
+`can()` closes a `private` game to everyone but its maker and moderators unless it carries `invited`. `gameFor()` in `core/shared.ts` sets that flag through `seenBy()`. Use one of them wherever a caller names a game.
 
 `ACCESS` in `core/app.ts` tells other features who was invited. `onLose` fires when players lose access, and tables use it to remove them.
 

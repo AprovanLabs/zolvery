@@ -18,6 +18,7 @@ import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import { body, gameFor, intParam, serializer, withinAllowance } from '../core/shared';
 import {
   ARRIVAL_SQL,
   BOTTING_SQL,
@@ -30,7 +31,6 @@ import {
   SERIES_SQL,
 } from './schema';
 import { createMatches, MATCHES, type MatchRecord, type Player } from './service';
-import { body, gameFor, intParam, serializer, withinAllowance } from './shared';
 
 /** One person and enough bots to fill the table. */
 function seating(game: GameDetail, actor: Actor, o: Partial<StartMatch>): Player[] {

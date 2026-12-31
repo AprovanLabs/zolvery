@@ -11,8 +11,8 @@ import { platformDay } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import { body, gameFor } from '../core/shared';
 import { MATCHES } from '../matches/service';
-import { body, gameFor } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 import { STATS, type Stats } from './service';
 

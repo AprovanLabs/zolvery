@@ -25,7 +25,7 @@ import { BLOCKS, type Blocks, defineFeature, GUEST_PLAYERS, PLAYERS } from '../c
 import { BUDGET } from '../core/config';
 import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
-import { body, gameFor } from '../matches/shared';
+import { body, gameFor } from '../core/shared';
 import { PICTURES } from '../pictures/service';
 import { PUBLISHING } from '../publish/service';
 

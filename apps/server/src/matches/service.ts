@@ -56,11 +56,11 @@ import { type App, PLAYERS, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import { namer, serializer } from '../core/shared';
 import { type Content, createContent, type Trial } from './content';
 import { marks, UNLIMITED, wholeAtLeast } from './db';
 import { createFill, type Fill } from './fill';
 import { createEntries, describeOnly, type Entries } from './series';
-import { namer, serializer } from './shared';
 
 const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
@@ -692,12 +692,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   // The last reset of each game's boards, for matches that were starting then.
   let resets = 0;
   const lastReset = new Map<string, number>();
-  const gameWatchers = new Set<(game: string, change: GameChange) => void | (() => void)>();
+  const gameWatchers = new Set<Parameters<Matches['onGame']>[0]>();
   const gameChanged = (game: string, change: GameChange) => {
     for (const fn of gameWatchers) {
       const after = fn(game, change);
-      // Transactions are synchronous, so this runs after the caller's.
-      if (after) queueMicrotask(() => tell([after], null));
+      if (after) store.afterCommit(after);
     }
   };
 
@@ -1325,7 +1324,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       const seat = r.seats.findIndex((s) => s.player === player);
       if (seat < 0) return;
       store.run('UPDATE matches SET conceded = ? WHERE id = ? AND conceded IS NULL', seat, id);
-      settle(id);
+      // Concessions may happen inside a transaction.
+      store.afterCommit(() => settle(id));
     },
 
     async summarize(r) {

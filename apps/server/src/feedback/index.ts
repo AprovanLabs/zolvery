@@ -13,9 +13,9 @@ import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { isHash } from '../core/catalog';
 import { BUDGET } from '../core/config';
 import { HttpError, imageReply, requireCan } from '../core/http';
+import { body, gameFor, intParam } from '../core/shared';
 import { keptBlobs, readUpload, uploadGate } from '../core/uploads';
 import { MATCHES } from '../matches/service';
-import { body, gameFor, intParam } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 import { jpegSize } from './jpeg';
 
@@ -150,7 +150,8 @@ export default defineFeature({
     });
     app.onStart(() => {
       app.services.find(PUBLISHING)?.onRetire((slug) => {
-        if (store.run('DELETE FROM feedback WHERE game = ?', slug).changes) void sweep();
+        if (store.run('DELETE FROM feedback WHERE game = ?', slug).changes)
+          store.afterCommit(() => void sweep());
       });
     });
 

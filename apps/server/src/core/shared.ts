@@ -1,6 +1,6 @@
 import { type Action, type Actor, can, type GameDetail } from 'zolvery/platform';
-import { type App, billing, PLAYERS, seenBy } from '../core/app';
-import { HttpError, requireCan } from '../core/http';
+import { type App, billing, PLAYERS, seenBy } from './app';
+import { HttpError, requireCan } from './http';
 
 /** Loads a game the actor may act on. */
 export async function gameFor(
@@ -53,3 +53,56 @@ export const withinAllowance = <T>(app: App, actor: Actor, work: () => Promise<T
     work,
     "You've started as many games as you can today. Come back tomorrow.",
   );
+
+/**
+ * A list of listeners. `tell` calls each in turn and waits for it. Failures are
+ * logged, unless `strict`, when the first one stops the rest and is thrown.
+ */
+export function listeners<A extends unknown[]>(o: { strict?: boolean } = {}) {
+  const fns = new Set<(...args: A) => unknown>();
+  return {
+    add(fn: (...args: A) => unknown): () => void {
+      fns.add(fn);
+      return () => void fns.delete(fn);
+    },
+    get size() {
+      return fns.size;
+    },
+    async tell(...args: A): Promise<void> {
+      for (const fn of [...fns]) {
+        if (o.strict) await fn(...args);
+        else
+          try {
+            await fn(...args);
+          } catch (e) {
+            console.error(e);
+          }
+      }
+    },
+  };
+}
+
+/** Remembers at most `max` values, dropping the one unused longest. */
+export function cache<K, V>(max: number) {
+  const map = new Map<K, V>();
+  return {
+    get(k: K): V | undefined {
+      if (!map.has(k)) return undefined;
+      const v = map.get(k)!;
+      map.delete(k);
+      map.set(k, v);
+      return v;
+    },
+    has: (k: K) => map.has(k),
+    set(k: K, v: V) {
+      map.delete(k);
+      map.set(k, v);
+      if (map.size > max) map.delete(map.keys().next().value!);
+    },
+    delete: (k: K) => void map.delete(k),
+    clear: () => map.clear(),
+    get size() {
+      return map.size;
+    },
+  };
+}

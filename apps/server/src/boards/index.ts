@@ -3,7 +3,7 @@ import { isDay } from 'zolvery/runtime';
 import { defineFeature, PLAYERS } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
-import { body, gameFor, intParam } from '../matches/shared';
+import { body, gameFor, intParam } from '../core/shared';
 import { POINTS_SQL, points } from './points';
 import { BOARDS, createBoards, EPOCHS_SQL } from './service';
 import { HIDDEN_SQL } from './standings';

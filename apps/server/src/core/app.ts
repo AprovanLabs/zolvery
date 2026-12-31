@@ -75,10 +75,15 @@ export interface Players {
   joined(ids: readonly string[]): Map<string, number>;
   /**
    * Registers cleanup for deleted accounts. Call during setup, with `after: ['auth']`.
-   * The hook runs synchronously inside the deleting transaction; throw an `HttpError` to
-   * refuse. A function it returns runs after the deletion commits.
+   * The hook runs inside the deleting transaction; throw an `HttpError` to refuse.
+   * A function it returns runs after the deletion commits.
+   * `drain` removes a player's bulk rows in batches. It must be safe to repeat, and
+   * runs outside any transaction only when deleting at once exceeds a database limit.
    */
-  onDelete(hook: (id: string) => void | (() => void)): void;
+  onDelete(
+    hook: (id: string) => void | (() => void),
+    o?: { drain?: (id: string) => Promise<void> },
+  ): void;
   /** Hides or restores a player. False when there is no such player. */
   setHidden(id: string, hidden: boolean): boolean;
   /** Runs inside the transaction that hides or restores a player. */
@@ -270,7 +275,7 @@ export interface App {
   upgrade(path: string, handler: Upgrade): void;
   /** Runs once every feature is set up, before the server takes requests. */
   onStart(fn: () => void | Promise<void>): void;
-  /** Runs `fn` every `ms` until the server closes, logging failures. */
+  /** Runs `fn` every `ms` until the server closes, skipping while it still runs and logging failures. */
   every(ms: number, fn: () => void | Promise<void>): void;
   onClose(fn: () => void | Promise<void>): void;
 }
@@ -380,12 +385,17 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     upgrade: (path, handler) => void upgrades.set(path, handler),
     onStart: (fn) => void starters.push(fn),
     every(ms, fn) {
-      const timer = setInterval(async () => {
-        try {
-          await fn();
-        } catch (e) {
-          console.error(e);
-        }
+      let running: Promise<void> | null = null;
+      const timer = setInterval(() => {
+        running ??= (async () => {
+          try {
+            await fn();
+          } catch (e) {
+            console.error(e);
+          }
+        })().finally(() => {
+          running = null;
+        });
       }, ms).unref();
       closers.push(() => clearInterval(timer));
     },
@@ -406,6 +416,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   };
 
   let inFlight = 0;
+  let healthy = 0;
   const pace = app.clientLimit(BUDGET.client.perMinute, 60_000);
   const hold = app.clientGauge(BUDGET.client.inFlight);
   const holdSocket = app.clientGauge(BUDGET.client.sockets);
@@ -417,7 +428,10 @@ export async function createApp(config: Config, features: Feature[], over: Overr
     const method = req.method === 'HEAD' ? 'GET' : (req.method ?? 'GET');
 
     if (path === '/health') {
-      app.store.get('SELECT 1');
+      if (Date.now() - healthy > BUDGET.db.healthMs) {
+        app.store.get('SELECT 1 AS ok');
+        healthy = Date.now();
+      }
       return send(res, json({ ok: true }));
     }
     // The frame origin serves frames and nothing else.

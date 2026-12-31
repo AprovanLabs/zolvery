@@ -8,6 +8,8 @@ import {
   hasAccount,
 } from 'zolvery/platform';
 import type { Players } from '../core/app';
+import { accountOf } from '../core/auth';
+import { serializer } from '../core/shared';
 import type { Store } from '../core/store';
 import {
   ALL,
@@ -133,6 +135,14 @@ export function createFlags({
       );
   };
 
+  // Saves run one at a time, after the rule in memory has changed.
+  const queue = serializer();
+  let saving: Promise<void> = Promise.resolve();
+  const persist = (name: string, r: Rule) => {
+    if (!source) return;
+    saving = queue('rules', async () => save(name, r)).catch((e) => console.error(e));
+  };
+
   for (const row of store.all<{ name: string; rule: string }>('SELECT * FROM flag_rules')) {
     if (!source || !names.includes(row.name)) {
       store.run('DELETE FROM flag_rules WHERE name = ?', row.name);
@@ -150,7 +160,7 @@ export function createFlags({
 
   function put(name: string, next: Rule) {
     if (same(rule(name), next)) return;
-    save(name, next);
+    persist(name, next);
     held.set(name, next);
     console.log(`Flags: ${name} is now ${describe(next)}`);
     for (const fn of watchers)
@@ -198,6 +208,7 @@ export function createFlags({
         for (const name of names) consider(name, got.rules.get(name) ?? { rule: OFF });
         tag = got.tag;
       } else for (const [name, asked] of [...waiting]) consider(name, asked);
+      await saving;
       checked = now();
       if (failure) console.log(`Flags: ${source.name} answers again`);
       failure = null;
@@ -239,8 +250,7 @@ export function createFlags({
   function subject(a: Actor): Subject {
     if (!hasAccount(a)) return NOBODY;
     // Tokens carry fewer roles than their account has.
-    const who = a.scope === undefined ? a : players.get(a.id!);
-    if (!who) return NOBODY;
+    const who = accountOf(a);
     return {
       account: a.id,
       groups: Object.entries(GROUPS).flatMap(([g, member]) => (member(who) ? [g] : [])),
@@ -324,6 +334,7 @@ export function createFlags({
     async close() {
       closed = true;
       await reading;
+      await saving;
     },
     status: (): FlagsStatus => ({
       source: source

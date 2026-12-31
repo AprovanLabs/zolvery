@@ -54,12 +54,12 @@ export function keptBlobs(
     const kept = used(hashes);
     for (const h of hashes) if (!kept.has(h)) await blobs.delete(h);
   };
-  const keepAll = <T>(all: Buffer[], record: (hashes: string[]) => T): Promise<T> =>
+  const keepAll = <T>(all: Buffer[], record: (hashes: string[]) => T | Promise<T>): Promise<T> =>
     alone(async () => {
       const hashes: string[] = [];
       try {
         for (const data of all) hashes.push(await blobs.put(data));
-        return record(hashes);
+        return await record(hashes);
       } catch (e) {
         await unused(hashes).catch((e) => console.error(e));
         throw e;
@@ -73,7 +73,7 @@ export function keptBlobs(
      * Stores `data` and hands its hash to `record`, which refers to it in the
      * database. When `record` throws, the file goes again unless something uses it.
      */
-    keep: <T>(data: Buffer, record: (hash: string) => T): Promise<T> =>
+    keep: <T>(data: Buffer, record: (hash: string) => T | Promise<T>): Promise<T> =>
       keepAll([data], ([hash]) => record(hash)),
     /** Like `keep()`, for several files one row refers to. */
     keepAll,

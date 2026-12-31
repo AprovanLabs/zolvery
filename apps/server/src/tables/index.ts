@@ -9,8 +9,8 @@ import {
 import { billing, defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { limiter } from '../core/limit';
+import { body } from '../core/shared';
 import { acceptSocket } from '../core/socket';
-import { body } from '../matches/shared';
 import { DEVICES_SQL } from './devices';
 import { TABLES } from './events';
 import { INVITES_SQL } from './invites';
@@ -167,6 +167,7 @@ export default defineFeature({
       const q = new URL(req.url ?? '/', app.config.origin).searchParams;
       const id = q.get('table') ?? '';
       const peer = q.get('peer');
+      if (raw.destroyed) return;
       if (actor.id) connects(actor.id);
       if (!actor.id || actor.guest) guestConnects(req);
       if (!tables.admits(actor, id)) return void raw.destroy();
