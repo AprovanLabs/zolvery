@@ -141,16 +141,30 @@ export function RunnerLayer({
   );
 }
 
-/** A ball, puck, or disc. With height `z` it rises above its shadow. For `overlay`. */
+/**
+ * A ball, puck, or disc. With height `z` it rises above its shadow, by `lift`
+ * for each unit. `children` draws marks such as seams around (0, 0), given
+ * the radius drawn. For `overlay`.
+ */
 export function SportBallMark({
   view,
   at,
   r = 10,
   fill = 'var(--z-ink)',
+  lift = 0.6,
+  children,
   ...rest
-}: Marks & { view: FieldView; at: SportSpot & { z?: number }; r?: number; fill?: string }) {
+}: Marks & {
+  view: FieldView;
+  at: SportSpot & { z?: number };
+  r?: number;
+  fill?: string;
+  lift?: number;
+  children?: (r: number) => ReactNode;
+}) {
   const [x, y] = view.at(at.x, at.y);
   const z = Math.max(0, at.z ?? 0);
+  const grown = r * (1 + Math.min(0.8, z / 400));
   return (
     <g {...rest}>
       {z > 0 && (
@@ -165,12 +179,13 @@ export function SportBallMark({
       )}
       <circle
         cx={x}
-        cy={y - z * 0.6}
-        r={r * (1 + Math.min(0.8, z / 400))}
+        cy={y - z * lift}
+        r={grown}
         fill={fill}
         stroke={fill === 'var(--z-ink)' ? 'var(--z-paper)' : 'var(--z-ink)'}
         strokeWidth={3}
       />
+      {children && <g transform={`translate(${x} ${y - z * lift})`}>{children(grown)}</g>}
     </g>
   );
 }

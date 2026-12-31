@@ -1,441 +1,498 @@
-import { useMemo, useState } from 'react';
 import {
   Board,
-  Choice,
+  CountdownRing,
   defineGame,
-  type Point,
-  Scorecard,
+  type FieldView,
+  fieldAngle,
+  lookAtSport,
+  type PadInput,
+  Playfield,
+  type Runner,
+  RunnerFigure,
+  RunnerLayer,
   Seats,
-  type Shot,
-  ShotTable,
-  Stat,
-  Stats,
-  Status,
+  SportBallMark,
+  type SportLook,
+  type SportSpot,
+  SportTimer,
   seatColor,
-  spotsAt,
-  useKeys,
-  useSend,
-  useShots,
+  TargetMark,
+  useRealtime,
   useTable,
   type ViewProps,
 } from 'zolvery';
-import { Basketball, Dots, Gym, Net, ORANGE, Shooter, spotUnder } from './art';
 import { choose } from './bot';
 import {
-  type Attempt,
-  EACH,
-  pickCourts,
-  shoot,
-  start,
-  streakBonus,
-  type Throw,
-  winners,
-} from './contest';
-import {
-  arenaOf,
-  COURTS,
-  type Court,
-  type Flight,
-  flight,
-  HOOP_X,
-  handOf,
-  type Outcome,
+  ARC,
+  action,
+  type Ball,
+  CLOSE,
+  CX,
+  contest,
+  H,
+  HANG,
+  HOOP,
+  JUMP,
+  MID,
+  MOST,
+  PEAK,
   R,
-  RATE,
-  rangeOf,
-  SPOTS,
-  sureShot,
-  WORTH,
-} from './hoop';
-import './style.css';
+  RIM_Z,
+  SIZE,
+  sport,
+  start,
+  step,
+  toHoop,
+  W,
+} from './play';
+
+const { at, way } = sport.court;
 
 export const game = defineGame({
   name: 'Basketball',
-  description: 'Pick your spot, arc the ball through the hoop, and keep a streak alive.',
-  seats: [1, 4],
+  description: 'Dribble, pass, and time your shot in a quick game of three on three.',
+  seats: 2,
   settings: {
-    shots: {
+    goal: {
       type: 'choice',
-      label: 'Shots',
-      default: '10',
+      label: 'First to',
+      default: '11',
       options: [
-        { value: '6', label: '6 shots' },
-        { value: '10', label: '10 shots' },
-        { value: '16', label: '16 shots' },
+        { value: '7', label: '7 points' },
+        { value: '11', label: '11 points' },
+        { value: '15', label: '15 points' },
       ],
     },
   },
-  daily: { optional: true, attempts: 1, distinct: 365 },
-  setup: ({ seats, settings, random, daily }) =>
-    start(seats, pickCourts((daily ? 10 : Number(settings.shots) || 10) / EACH, random)),
-  turn: (s) => s.turn,
-  moves: {
-    shoot(s, shot: Attempt) {
-      shoot(s, shot);
-    },
+  setup: ({ settings, random }) => start(Number(settings.goal) || 11, random),
+  moves: {},
+  realtime: {
+    rate: sport.rate,
+    maxSteps: sport.maxSteps,
+    tick: (s, inputs: (PadInput | null)[], { random }) => step(s, inputs, random),
+    bot: (s, { seat, strength }) => choose(s, seat, strength),
   },
-  end: (s) => {
-    if (!s.over) return null;
-    if (s.scores.length > 1) return { winners: winners(s) };
-    return { winners: [0], label: `${points(s.scores[0])} in ${s.courts.length * EACH} shots` };
-  },
-  bot: (s, { strength, random }) => ['shoot', choose(s, strength, random)],
-  boards: {
-    today: {
-      title: "Today's shootout",
-      period: 'day',
-      keep: 'first',
-      when: (_, f) => f.daily,
-      score: (s) => s.scores[0],
-    },
-    wins: {
-      title: 'Most wins',
-      period: 'week',
-      keep: 'sum',
-      forfeits: true,
-      when: (_, f) => f.humans >= 2 && f.won,
-      score: () => 1,
-    },
-  },
+  end: sport.end,
 });
 
-function points(n: number) {
-  return n === 1 ? '1 point' : `${n} points`;
-}
-
-const CALLS: Record<Outcome, string> = {
+const GLIDE = sport.glide(['ball.z']);
+const HINT = {
+  touch: 'Drag to dribble. Hold Shoot and let go in the green zone. Tap a teammate to pass.',
+  keys: 'Move with the arrow keys or mouse. Hold Space or click to shoot. E or right-click passes. Q switches on defense.',
+};
+const CALLS: Record<string, string> = {
+  two: '+2',
+  three: 'Three!',
+  dunk: 'Slam!',
   swish: 'Swish!',
-  bank: 'Bank shot!',
-  roll: 'It drops!',
-  rim: 'Off the rim.',
-  board: 'Off the glass.',
+  oop: 'Alley-oop!',
   block: 'Blocked!',
-  short: 'Too short.',
-  long: 'Too long.',
+  steal: 'Steal!',
+  ankles: 'Ankle breaker!',
+  clock: 'Shot clock',
+  extra: 'Overtime. Next basket wins',
 };
 
-/** Seconds of flight the guide shows from each spot. */
-const SIGHT = [0.62, 0.52, 0.46];
-const ORDER = [2, 1, 0];
+const BALL = '#d9480f';
+/** How far up the picture a unit of height draws. */
+const lift = (v: FieldView) => (v.turned ? 0.35 : 0.7);
+const MARGIN = 16;
+const RIM = 21;
 
-function pathOf(f: Flight, until: number, every: number, skip = 0): Point[] {
-  const frames = f.track!.frames;
-  const out: Point[] = [];
-  const end = Math.min(frames.length - 1, Math.round(until * RATE));
-  for (let i = skip; i <= end; i += every) out.push([frames[i][0], frames[i][1]]);
-  return out;
-}
-
-/** Where the aim starts: a fair arc, just short of or past the strength that scores. */
-function opening(court: number, spot: number, round: number) {
-  const c = COURTS[court];
-  const s = sureShot(c, spot);
-  const [lo, hi] = rangeOf(c, spot);
-  const step = ((hi - lo) / 20) * 1000 * ((round + spot) % 2 ? 1 : -1);
-  let power = s.power;
-  let clear = 0;
-  for (let i = 0; i < 14 && clear < 2; i++) {
-    power += step;
-    clear = flight(court, spot, { ...s, power: Math.round(power) }).made ? 0 : clear + 1;
-  }
-  return { toward: [s.x, s.y] as Point, power: power / 1000 };
-}
-
-function Preview({
-  court,
-  spot,
-  shot,
-  from,
-  power,
-  held,
-}: {
-  court: number;
-  spot: number;
-  shot: Shot;
-  from: Point;
-  power: number;
-  held: boolean;
-}) {
-  const len = Math.hypot(shot.x, shot.y) || 1;
-  const d: Point = [shot.x / len, shot.y / len];
-  if (!held) {
-    // A short hint of the way up.
-    const a: Point = [from[0] + d[0] * (R + 10), from[1] + d[1] * (R + 10)];
-    const b: Point = [from[0] + d[0] * (R + 40), from[1] + d[1] * (R + 40)];
-    const n: Point = [-d[1] * 9, d[0] * 9];
-    const k: Point = [b[0] - d[0] * 10, b[1] - d[1] * 10];
-    return (
+function Court() {
+  const end = (seat: number) => (
+    <g key={seat} transform={seat ? `matrix(-1 0 0 1 ${W} 0)` : undefined}>
       <path
-        d={`M${a[0]} ${a[1]}L${b[0]} ${b[1]}M${k[0] + n[0]} ${k[1] + n[1]}L${b[0]} ${b[1]}L${k[0] - n[0]} ${k[1] - n[1]}`}
+        d={`M0 ${MID - ARC}H${HOOP}A${ARC} ${ARC} 0 0 1 ${HOOP} ${MID + ARC}H0`}
         fill="none"
-        stroke="var(--z-ink)"
-        strokeWidth={4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        stroke="var(--z-faint)"
+        strokeWidth={5}
       />
-    );
-  }
-  const f = flight(court, spot, shot, { record: true, until: SIGHT[spot] });
-  const first = f.hits[0]?.t ?? f.at;
-  const back = R + 14 + power * 50;
+      <rect
+        x={0}
+        y={MID - 80}
+        width={210}
+        height={160}
+        fill="var(--z-soft)"
+        stroke="var(--z-faint)"
+        strokeWidth={4}
+      />
+      <circle cx={210} cy={MID} r={60} fill="none" stroke="var(--z-faint)" strokeWidth={4} />
+      <path
+        d={`M${HOOP - 20} ${MID - 44}H${HOOP}a44 44 0 0 1 0 88H${HOOP - 20}`}
+        fill="none"
+        stroke="var(--z-used)"
+        strokeWidth={4}
+      />
+    </g>
+  );
   return (
     <g>
-      <path
-        d={`M${from[0]} ${from[1]}L${from[0] - d[0] * back} ${from[1] - d[1] * back}`}
-        stroke="var(--z-ink)"
-        strokeOpacity={0.35}
-        strokeWidth={4}
-        strokeDasharray="1 9"
-        strokeLinecap="round"
+      <rect width={W} height={H} rx={14} fill="var(--z-paper)" />
+      <line x1={CX} y1={0} x2={CX} y2={H} stroke="var(--z-used)" strokeWidth={5} />
+      <circle
+        cx={CX}
+        cy={MID}
+        r={88}
+        fill="var(--z-paper)"
+        stroke="var(--z-used)"
+        strokeWidth={5}
       />
-      <Dots pts={pathOf(f, Math.min(SIGHT[spot], first), 4, 4)} />
+      {end(0)}
+      {end(1)}
+      <rect width={W} height={H} rx={14} fill="none" stroke="var(--z-ink)" strokeWidth={7} />
     </g>
   );
 }
 
-const callOf = (p: Throw) =>
-  p.outcome === 'block' && COURTS[p.court].beam ? 'Hit the beam.' : CALLS[p.outcome];
+function facing(v: FieldView, p: { x: number; y: number }, fx: number, fy: number) {
+  const [ax, ay] = v.at(p.x, p.y);
+  const [bx, by] = v.at(p.x + fx, p.y + fy);
+  return [bx - ax, by - ay];
+}
 
-function Callout({ p, c, since }: { p: Throw; c: Court; since: number }) {
-  if (since < 0) return null;
-  const rise = Math.min(1, since / 0.25);
-  const pop = 0.7 + 0.3 * rise + Math.sin(rise * Math.PI) * 0.12;
-  const [x, top] = !c.beam ? [HOOP_X - 130, 150] : c.beam[0] > 200 ? [160, 170] : [440, 90];
-  const y = top - rise * 10;
-  const made = p.points > 0;
-  const extra = [
-    p.outcome === 'swish' ? 'swish +1' : '',
-    streakBonus(p.streaks[p.seat]) ? `streak +${streakBonus(p.streaks[p.seat])}` : '',
-  ].filter(Boolean);
+function Hooper({
+  p,
+  i,
+  v,
+  ring,
+  air,
+  rise,
+}: {
+  p: Runner;
+  i: number;
+  v: FieldView;
+  ring: ReturnType<SportLook['ring']>;
+  air: number;
+  rise: number;
+}) {
+  const [x, y] = v.at(p.x, p.y);
+  const up = air > 0 ? Math.sin((air / JUMP) * Math.PI) : rise ? Math.min(1, rise / PEAK) * 0.6 : 0;
+  const reach = p.hit < 14 ? 14 * Math.sin((p.hit / 14) * Math.PI) : 0;
+  const sway = p.stun ? Math.sin(p.stun * 0.7) * 4 : 0;
+  const hand = up > 0 ? 25 : 17 + reach;
   return (
-    <g transform={`translate(${x} ${y}) scale(${pop})`} opacity={rise} textAnchor="middle">
-      {made && (
-        <text className="hoops-call hoops-big" y={0}>
-          +{p.points}
-        </text>
+    <g data-player={i} data-on={ring === 'mine' ? sport.sideOf(i) : undefined}>
+      {up > 0 && (
+        <ellipse cx={x} cy={y + 4} rx={SIZE} ry={SIZE * 0.7} fill="var(--z-ink)" opacity={0.25} />
       )}
-      <text className="hoops-call" y={made ? 36 : 20}>
-        {callOf(p)}
-      </text>
-      {made && extra.length > 0 && (
-        <text className="hoops-call hoops-small" y={64}>
-          {extra.join(' · ')}
-        </text>
-      )}
-    </g>
-  );
-}
-
-export default function View({ state, result, move }: ViewProps<typeof game>) {
-  const table = useTable();
-  const send = useSend();
-  const shots = useShots(state.replays, (p) => arenaOf(p.court), {
-    lead: 0.7,
-    linger: (p) => (p.outcome === 'long' ? 0.9 : 0.4),
-  });
-  const { play, t } = shots;
-  const clip = shots.clip as Flight | null;
-  const live = table.active && !shots.busy;
-  const solo = state.scores.length === 1;
-  const total = state.courts.length * EACH;
-
-  const [picked, setPicked] = useState<Record<number, number>>({});
-  const seat = play ? play.seat : state.turn;
-  const round = play ? play.round : state.round;
-  const nth = play ? play.nth : state.nth;
-  const court = state.courts[round];
-  const c = COURTS[court];
-  const mine = state.replays.recent.findLast((p) => p.seat === seat);
-  const spot = play ? play.spot : (picked[seat] ?? mine?.spot ?? 0);
-  const pick = (i: number) => live && setPicked({ ...picked, [seat]: i });
-
-  const known = !!clip && t >= clip.at;
-  const scores = play ? play.scores.slice() : state.scores;
-  const streaks = play ? play.streaks.slice() : state.streaks;
-  if (play && known) {
-    scores[seat] += play.points;
-    streaks[seat] = play.points ? streaks[seat] + 1 : 0;
-  }
-  const bonus = streakBonus(streaks[seat]);
-  const number = round * EACH + nth + 1;
-
-  useKeys(
-    live
-      ? (key) => {
-          const i = ['1', '2', '3'].indexOf(key);
-          if (i < 0) return;
-          pick(i);
-          return true;
+      <RunnerFigure
+        view={v}
+        at={p}
+        side={sport.sideOf(i)}
+        r={SIZE * (1 + up * 0.12)}
+        ring={ring}
+        dim={!!p.stun}
+        transform={`translate(${sway} ${-up * 22})`}
+        swing={up > 0 ? -90 - fieldAngle(v, p.x, p.y, p.fx, p.fy) : 0}
+        held={
+          <g fill="var(--z-ink)">
+            <circle cx={hand} cy={17} r={7.5} />
+            <circle cx={hand} cy={-17} r={7.5} />
+          </g>
         }
-      : undefined,
+      />
+    </g>
   );
+}
 
-  const prior =
-    !play && mine && mine.round === round && mine.spot === spot && state.nth > 0 ? mine : null;
-  const trace = useMemo(() => {
-    if (!prior) return [];
-    const f = flight(prior.court, prior.spot, prior.shot, { record: true });
-    return pathOf(f, Math.min(f.at, f.hits[0]?.t ?? f.at), 3);
-  }, [prior && state.replays.count]);
+function Hoop({ seat, v, swish }: { seat: number; v: FieldView; swish: number }) {
+  const spot = { x: at(seat, HOOP), y: MID };
+  const [x, y] = v.at(spot.x, spot.y);
+  const [fx, fy] = facing(v, spot, way(seat), 0);
+  const top = y - RIM_Z * lift(v);
+  const drop = 24 + swish * 10;
+  const rim = (
+    <g>
+      <path
+        d={`M${x - RIM} ${top}L${x - 11} ${top + drop}H${x + 11}L${x + RIM} ${top}Z`}
+        fill="var(--z-paper)"
+        fillOpacity={0.85}
+        stroke="var(--z-ink)"
+        strokeWidth={3}
+        strokeLinejoin="round"
+      />
+      <path
+        d={`M${x - 8} ${top + 4}L${x + 3} ${top + drop}M${x + 8} ${top + 4}L${x - 3} ${top + drop}M${x - 15} ${top + 13}H${x + 15}`}
+        stroke="var(--z-ink)"
+        strokeWidth={2}
+      />
+      <ellipse
+        cx={x}
+        cy={top}
+        rx={RIM}
+        ry={RIM * 0.55}
+        fill="none"
+        stroke="var(--z-ink)"
+        strokeWidth={10}
+      />
+      <ellipse cx={x} cy={top} rx={RIM} ry={RIM * 0.55} fill="none" stroke={BALL} strokeWidth={5} />
+    </g>
+  );
+  if (!v.turned) {
+    const bx = x - fx * (RIM + 8);
+    return (
+      <g data-hoop={seat}>
+        <path
+          d={`M${x - fx * 52} ${y}V${top - 16}H${bx}`}
+          fill="none"
+          stroke="var(--z-ink)"
+          strokeWidth={8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <rect
+          x={bx - 7}
+          y={top - 46}
+          width={14}
+          height={66}
+          rx={6}
+          fill={seatColor(seat)}
+          stroke="var(--z-ink)"
+          strokeWidth={4}
+        />
+        {rim}
+      </g>
+    );
+  }
+  // Seen end on, the backboard lies flat behind the rim so the rim stays in sight.
+  const far = fy > 0;
+  const by = far ? top - 26 : top + drop + 14;
+  return (
+    <g data-hoop={seat}>
+      <path
+        d={`M${x} ${far ? -6 : W + 6}V${by}M${x} ${by}V${top}`}
+        stroke="var(--z-ink)"
+        strokeWidth={8}
+      />
+      <rect
+        x={x - 52}
+        y={by - 8}
+        width={104}
+        height={16}
+        rx={7}
+        fill={seatColor(seat)}
+        stroke="var(--z-ink)"
+        strokeWidth={4}
+      />
+      {rim}
+    </g>
+  );
+}
 
-  const aim = useMemo(() => opening(court, spot, round), [court, spot, round]);
-  const fill = solo ? ORANGE : seatColor(seat);
-  const since = play ? t : -1;
-  const after = clip ? t - clip.at : -1;
-  const hit = clip?.hits[0];
-  const ball = clip ? spotsAt(clip, t)[0] : null;
-  const done = state.over && !shots.busy;
+function BallMark({ b, v, phase, spin }: { b: Ball; v: FieldView; phase: string; spin: number }) {
+  return (
+    <SportBallMark
+      view={v}
+      at={{ x: b.x, y: b.y, z: Math.max(1, b.z) }}
+      r={R + 2}
+      fill={BALL}
+      lift={lift(v)}
+      data-ball
+      data-has={b.has}
+      data-phase={phase}
+      data-flight={b.flight}
+    >
+      {(r) => (
+        <g transform={`rotate(${spin})`} fill="none">
+          <circle r={r + 3} stroke="var(--z-paper)" strokeWidth={3} />
+          <path
+            d={`M${-r} 0H${r}M0 ${-r}V${r}M${-r * 0.7} ${-r * 0.7}Q${-r * 0.2} 0 ${-r * 0.7} ${r * 0.7}M${r * 0.7} ${-r * 0.7}Q${r * 0.2} 0 ${r * 0.7} ${r * 0.7}`}
+            stroke="var(--z-ink)"
+            strokeWidth={2}
+          />
+        </g>
+      )}
+    </SportBallMark>
+  );
+}
 
-  const told = (p: Throw) => {
-    const who = solo || table.name(p.seat) === 'You' ? '' : `${table.name(p.seat)}: `;
-    return `${who}${callOf(p)}${p.points ? ` +${p.points}.` : ''}`;
-  };
+function bounds(v: FieldView) {
+  return v.turned ? [H, W] : [W, H];
+}
 
-  let hint: string;
-  if (play) hint = known ? told(play) : shots.waiting || 'In the air…';
-  else if (state.over) {
-    if (solo) hint = `${state.made[0]} of ${total} baskets.`;
-    else {
-      const w = winners(state);
-      const sorted = state.scores.slice().sort((a, b) => b - a);
-      hint =
-        w.length > 1
-          ? `Tied at ${sorted[0]}.`
-          : `${table.say(w[0], 'win', 'wins')} ${sorted[0]} to ${sorted[1]}.`;
-    }
-  } else if (result) hint = 'The game is over.';
-  else if (!live) hint = [shots.last ? told(shots.last) : '', table.waiting].join(' ').trim();
-  else if (!mine && state.replays.count === 0) hint = 'Drag back anywhere and let go to shoot.';
-  else if (!mine) hint = `${table.turnOf(seat)} Drag back and let go.`;
-  else {
-    const last = shots.last!;
-    const lead = !solo && last.seat !== seat ? table.turnOf(seat) : '';
-    const next =
-      number === total
-        ? 'Last shot!'
-        : state.replays.count <= 2 && last.seat === seat
-          ? 'Tap a number to change spots.'
-          : '';
-    hint = [told(last), lead, next].filter(Boolean).join(' ');
+function Meter({ p, v, rise, win }: { p: SportSpot; v: FieldView; rise: number; win: number }) {
+  const [x, y] = v.at(p.x, p.y);
+  const [w, h] = bounds(v);
+  const tall = 150;
+  const wide = 26;
+  const mx = x > w - 100 ? x - 74 : x + 48;
+  const my = Math.max(8, Math.min(h - tall - 8, y - tall + 30));
+  const level = (n: number) => my + tall - (n / MOST) * tall;
+  const inside = Math.abs(rise - PEAK) <= win;
+  return (
+    <g data-meter={inside ? 'in' : 'out'}>
+      <rect x={mx} y={my} width={wide} height={tall} rx={9} fill="var(--z-paper)" />
+      <rect
+        x={mx}
+        y={level(PEAK + win + 0.5)}
+        width={wide}
+        height={((win * 2 + 1) / MOST) * tall}
+        fill="var(--z-good)"
+        stroke="var(--z-ink)"
+        strokeWidth={2.5}
+      />
+      <rect
+        x={mx + 9}
+        y={level(rise)}
+        width={8}
+        height={my + tall - level(rise)}
+        rx={4}
+        fill="var(--z-ink)"
+      />
+      <rect
+        x={mx}
+        y={my}
+        width={wide}
+        height={tall}
+        rx={9}
+        fill="none"
+        stroke="var(--z-ink)"
+        strokeWidth={4.5}
+      />
+      <rect
+        x={mx - 7}
+        y={level(rise) - 5}
+        width={wide + 14}
+        height={10}
+        rx={5}
+        fill={inside ? 'var(--z-hold)' : 'var(--z-ink)'}
+        stroke="var(--z-ink)"
+        strokeWidth={3}
+      />
+    </g>
+  );
+}
+
+function Note({ p, v, text, under }: { p: SportSpot; v: FieldView; text: string; under: boolean }) {
+  const [x, y] = v.at(p.x, p.y);
+  const [w, h] = bounds(v);
+  return (
+    <text
+      data-note
+      x={Math.max(110, Math.min(w - 110, x))}
+      y={(under && y < h - 100) || y < (v.turned ? W / 2 : 100) ? y + 72 : y - 62}
+      textAnchor="middle"
+      fill="var(--z-ink)"
+      stroke="var(--z-paper)"
+      strokeWidth={7}
+      strokeLinejoin="round"
+      paintOrder="stroke"
+      style={{ font: '800 28px var(--z-display)' }}
+    >
+      {text}
+    </text>
+  );
+}
+
+export default function View({ me, result }: ViewProps<typeof game>) {
+  const table = useTable();
+  const run = useRealtime<typeof game>({ glide: GLIDE, holdMs: 1000 });
+  const s = run.state;
+  const b = s.ball;
+  const look = lookAtSport(sport, s, me, { done: !!result, held: !!run.hold });
+  const { live, carrying, attacking, quick, next, to } = look;
+  const side = look.side ?? 0;
+  const scored = s.phase === 'pause';
+  const shotLeft = Math.ceil(s.shot / sport.rate);
+  const minor = s.call === 'steal' || s.call === 'block' || s.call === 'ankles';
+  const call = result ? null : s.call && !minor ? CALLS[s.call] : s.over ? "Time's up" : null;
+  const mine = look.seat ? s.p[look.seat.on] : null;
+  const far = carrying && mine ? toHoop(side, mine) : 0;
+  const goal = sport.court.goal(side);
+  const aiming = carrying && s.rise === 0;
+
+  let note = '';
+  let noted = mine;
+  if (live && minor) {
+    note = CALLS[s.call];
+    noted = s.p[b.by];
+  } else if (live && aiming) {
+    if (shotLeft <= 5) note = `${shotLeft}s`;
+    else if (quick && far > CLOSE && far < ARC + 60 && contest(s, b.has) < 0.4) note = 'Open look';
+  } else if (live && b.flight === 'shot' && b.side === look.side && s.rel !== 2 && b.age < 40) {
+    note = s.rel === 0 ? 'Perfect' : s.rel < 0 ? 'Early' : 'Late';
+    noted = s.p[b.by];
   }
 
-  const streakText = (n: number) => (streakBonus(n) ? `Streak +${streakBonus(n)}` : 'No streak');
-
   return (
-    <Board accent={solo ? 'clay' : 'stone'} width={760} className="hoops">
-      {solo ? (
-        <Stats>
-          <Stat label="Score" value={scores[0]} />
-          <Stat label="Shot" value={`${done ? total : number}/${total}`} />
-          <Stat
-            label="Streak"
-            value={`+${bonus}`}
-            figure={bonus ? 'flame' : undefined}
-            tone={bonus ? 'hold' : undefined}
-          />
-        </Stats>
-      ) : (
-        <Seats
-          turn={shots.lit}
-          scores={scores}
-          notes={streaks.map((n, i) => (done ? `${state.made[i]}/${total} made` : streakText(n)))}
-        />
-      )}
-      {done ? (
-        <Scorecard
-          className="hoops-card"
-          columns={solo ? undefined : state.scores.map((_, i) => table.name(i))}
-          rows={[
-            ['Baskets', state.made.map((n) => `${n}/${total}`)],
-            ['Swishes', state.swishes],
-            ['Best streak', state.best],
-            ['Points', state.scores],
-          ].map(([label, v], i) => ({
-            label: label as string,
-            value: solo ? (v as (number | string)[])[0] : (v as (number | string)[]),
-            total: i === 3,
-          }))}
-        />
-      ) : (
-        <ShotTable
-          {...shots.table}
-          round={`${state.replays.count}:${spot}`}
-          arena={arenaOf(court)}
-          spots={[handOf(spot)]}
-          gesture="pull"
-          turn={false}
-          margin={0}
-          arc={20}
-          toward={prior ? [prior.shot.x, prior.shot.y] : aim.toward}
-          power={prior ? prior.shot.power / 1000 : aim.power}
-          range={rangeOf(c, spot)}
-          label="Basketball court"
-          ball={() => ({
-            name: 'Ball',
-            art: <Basketball turn={since > 0 ? -since * 420 : 0} />,
-          })}
-          preview={(shot, a) => <Preview court={court} spot={spot} shot={shot} {...a} />}
-          onTap={(p) => {
-            const i = spotUnder(p);
-            if (i >= 0) pick(i);
-            return true;
-          }}
-          onShoot={live ? (shot) => send(() => move('shoot', { ...shot, spot })) : undefined}
-          tools={
-            <Choice
-              label="Shooting spot"
-              disabled={!live}
-              value={spot}
-              onChange={pick}
-              options={ORDER.map((i) => ({ value: i, label: `${WORTH[i]} pt${i ? 's' : ''}` }))}
+    <Board accent="stone" width={960}>
+      <Seats
+        label={`First to ${s.goal} points`}
+        sides={look.sides}
+        scores={s.scores}
+        turn={result ? undefined : scored ? [s.last] : []}
+      />
+      <Playfield
+        width={W}
+        height={H}
+        margin={MARGIN}
+        label={`Basketball court. ${table.name(0)} ${s.scores[0]}, ${table.name(1)} ${s.scores[1]}`}
+        flip={look.flip}
+        controls="steer"
+        button={me === null ? 'Shoot' : action(s, me)}
+        altButton={attacking ? 'Pass' : 'Switch'}
+        swapButton={!attacking}
+        showKeys
+        picks={look.picks}
+        onInput={run.input}
+        hint={HINT}
+        call={call}
+        callSeat={s.last >= 0 && s.call ? s.last : null}
+        overlay={(v) => (
+          <g>
+            <SportTimer
+              view={v}
+              at={{ x: CX, y: MID }}
+              steps={s.clock}
+              rate={sport.rate}
+              note={s.extra ? 'Overtime' : `First to ${s.goal}`}
             />
-          }
-          over={
-            <>
-              <Net
-                y={c.hoop}
-                since={clip?.made ? after : -1}
-                shake={hit && hit.t < clip!.at ? t - hit.t : -1}
+            {[0, 1].map((seat) => (
+              <Hoop
+                key={seat}
+                seat={seat}
+                v={v}
+                swish={scored && b.side !== seat ? Math.max(0, (s.wait - 45) / 30) : 0}
               />
-              {ball && ball[1] < -R && (
-                <path
-                  d={`M${ball[0] - 12} 22L${ball[0]} 8L${ball[0] + 12} 22Z`}
-                  fill={ORANGE}
-                  stroke="var(--z-ink)"
-                  strokeWidth={3}
-                  strokeLinejoin="round"
+            ))}
+            <RunnerLayer view={v} runners={s.p}>
+              {(p, i) => (
+                <Hooper
+                  p={p}
+                  i={i}
+                  v={v}
+                  ring={look.ring(i)}
+                  air={s.air[i]}
+                  rise={b.has === i ? s.rise : 0}
                 />
               )}
-              {play && <Callout p={play} c={c} since={after} />}
-            </>
-          }
-        >
-          <Gym c={c} spot={spot} pickable={live} />
-          <g transform="translate(18 18)">
-            <rect
-              width={250}
-              height={74}
-              rx={14}
-              fill="var(--z-paper)"
-              stroke="var(--z-ink)"
-              strokeWidth={3}
-            />
-            <text className="hoops-name" x={16} y={32}>
-              {c.name}
-            </text>
-            <text className="hoops-sub" x={16} y={59}>
-              {solo
-                ? `Worth ${points(WORTH[spot] + bonus)}`
-                : `Shot ${number}/${total} · worth ${WORTH[spot] + bonus}`}
-            </text>
+            </RunnerLayer>
+            <BallMark b={b} v={v} phase={s.phase} spin={(s.t * (b.has >= 0 ? 3 : 9)) % 360} />
+            {carrying && mine && s.rise > 0 && <Meter p={mine} v={v} rise={s.rise} win={s.win} />}
+            {note && noted && <Note p={noted} v={v} text={note} under={b.flight === 'shot'} />}
           </g>
-          {trace.length > 0 && <Dots pts={trace} faint />}
-          <Shooter x={SPOTS[spot]} fill={fill} since={since} />
-        </ShotTable>
-      )}
-      <Status turn={live && !solo && state.turn} done={!!result && !shots.busy}>
-        {hint}
-      </Status>
+        )}
+      >
+        <Court />
+        {next >= 0 && <TargetMark data-next={next} at={s.p[next]} r={SIZE + 12} />}
+        {to >= 0 && mine && aiming && <TargetMark at={s.p[to]} from={mine} r={SIZE + 12} />}
+        {live && aiming && far > ARC && far < ARC + 70 && (
+          <path
+            d={`M${goal.x} ${MID - ARC}A${ARC} ${ARC} 0 0 ${side ? 1 : 0} ${goal.x} ${MID + ARC}`}
+            fill="none"
+            stroke="var(--z-ink)"
+            strokeOpacity={0.5}
+            strokeWidth={5}
+          />
+        )}
+        {b.flight === 'board' && (
+          <g data-land>
+            <circle cx={s.land.x} cy={s.land.y} r={36} fill="var(--z-hold)" fillOpacity={0.6} />
+            <CountdownRing at={s.land} left={1 - b.age / HANG} r={14} close={50} />
+          </g>
+        )}
+      </Playfield>
     </Board>
   );
 }
