@@ -29,6 +29,7 @@ import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { DISCOVERY } from '../discovery/service';
+import { entryTableSql } from '../matches/schema';
 import { MATCHES } from '../matches/service';
 import { body, namer, serializer } from '../matches/shared';
 import { LISTINGS, PUBLISHING, type StoredVersion } from '../publish/service';
@@ -63,6 +64,10 @@ CREATE TABLE review_held (
   game TEXT NOT NULL, day TEXT NOT NULL, content TEXT NOT NULL,
   PRIMARY KEY (game, day)
 );`;
+
+/** Keys held content by series entry. */
+const SERIES_SQL = entryTableSql('review_held', 'content TEXT NOT NULL', 'content');
+const HELD = "game = ? AND series = 'daily'";
 
 interface Row {
   id: string;
@@ -137,7 +142,7 @@ const tooMuch = () =>
 export default defineFeature({
   name: 'review',
   after: ['auth', 'matches', 'publish'],
-  migrations: [INVITES_SQL, SQL],
+  migrations: [INVITES_SQL, SQL, SERIES_SQL],
   setup(app) {
     const { store } = app;
     const people = app.services.get(PLAYERS);
@@ -275,7 +280,7 @@ export default defineFeature({
       const today = platformDay();
       return store
         .all<{ day: string; content: string }>(
-          'SELECT day, content FROM review_held WHERE game = ? AND day BETWEEN ? AND ? ORDER BY day',
+          `SELECT key AS day, content FROM review_held WHERE ${HELD} AND key BETWEEN ? AND ? ORDER BY key`,
           slug,
           from < today ? today : from,
           to,
@@ -284,10 +289,11 @@ export default defineFeature({
     };
     const hold = (slug: string, day: string, value: Json) =>
       store.run(
-        'INSERT OR REPLACE INTO review_held VALUES (?, ?, ?)',
+        'INSERT OR REPLACE INTO review_held (game, key, content, added) VALUES (?, ?, ?, ?)',
         slug,
         day,
         JSON.stringify(value),
+        Date.now(),
       );
     const release = (slug: string) => store.run('DELETE FROM review_held WHERE game = ?', slug);
 
@@ -308,7 +314,7 @@ export default defineFeature({
         if (game.ownerId === null || listings.listedAt(game.slug) === null) return false;
         if (can(actor, 'moderate')) {
           store.tx(() => {
-            store.run('DELETE FROM review_held WHERE game = ? AND day = ?', game.slug, day);
+            store.run(`DELETE FROM review_held WHERE ${HELD} AND key = ?`, game.slug, day);
             tend(game.slug);
           });
           return false;
@@ -326,7 +332,7 @@ export default defineFeature({
       drop: (slug, day) =>
         store.tx(() => {
           const { changes } = store.run(
-            'DELETE FROM review_held WHERE game = ? AND day = ?',
+            `DELETE FROM review_held WHERE ${HELD} AND key = ?`,
             slug,
             day,
           );
@@ -379,11 +385,11 @@ export default defineFeature({
     });
     app.every(3600_000, () => {
       const stale = store.all<{ game: string }>(
-        'SELECT DISTINCT game FROM review_held WHERE day < ?',
+        "SELECT DISTINCT game FROM review_held WHERE series = 'daily' AND key < ?",
         platformDay(),
       );
       store.tx(() => {
-        store.run('DELETE FROM review_held WHERE day < ?', platformDay());
+        store.run("DELETE FROM review_held WHERE series = 'daily' AND key < ?", platformDay());
         for (const { game } of stale) tend(game);
       });
     });

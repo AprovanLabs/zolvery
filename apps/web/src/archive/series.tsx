@@ -1,0 +1,244 @@
+// Lists of entries and the mode that plays them, for any kind of series.
+import { useState } from 'react';
+import {
+  type GameDetail,
+  offered,
+  type SeriesEntry,
+  type SeriesPage,
+  type StartReplay,
+  signInPath,
+} from 'zolvery/platform';
+import { useAction } from '../app/actions';
+import { ApiFailure, shared, useApi, useLoad, useSession } from '../app/api';
+import type { GameSlot } from '../app/features';
+import { Link, type Params } from '../app/router';
+import { type HostSource, Unavailable } from '../app/sources';
+import { Button, Icon, Load, Notice, Page, Problem, Row, Rows, Section, Strip } from '../app/ui';
+import { SignIn } from '../boards/Board';
+import { liveHost, liveOf, needsTerms, start } from '../boards/live';
+import { playPath } from '../play/model';
+import { entryStatus, groupBy, type SeriesView } from './entries';
+import './archive.css';
+
+const FEW = 5;
+const PAGE = 28;
+
+const offers = (view: SeriesView, game: GameDetail, actor: Parameters<HostSource['offers']>[1]) =>
+  view.exists(game) && offered(actor, 'game.rank', game);
+
+/** The mode that plays entries of a series. `opened` hears which entry each match plays. */
+function entrySource(view: SeriesView, opened: (match: string, key: string) => void): HostSource {
+  const { words } = view;
+  return {
+    id: view.id,
+    label: view.label,
+    exists: view.exists,
+    offers: (game, actor) => offers(view, game, actor),
+    linked: (game) => ({ to: view.page(game.slug), label: words.title, more: words.more }),
+    async open(game, { fresh, query, onError }) {
+      const key = query.get(view.param);
+      const missing = () => new Unavailable(...words.missing);
+      if (!key || !view.valid(key)) throw missing();
+      try {
+        const body: StartReplay = { fresh };
+        const m = await start(body, view.api(game.slug, key));
+        opened(m.id, key);
+        return { host: liveHost(m, onError, undefined, true), frame: m.frame, version: m.version };
+      } catch (e) {
+        if (e instanceof ApiFailure && e.code === 'terms') throw needsTerms(words.terms);
+        if (e instanceof ApiFailure && e.status === 404) throw missing();
+        if (e instanceof ApiFailure && e.status === 403) throw new Unavailable(...words.locked);
+        throw e;
+      }
+    },
+  };
+}
+
+interface Props {
+  view: SeriesView;
+  game: GameDetail;
+}
+
+function Entries({
+  view,
+  game,
+  entries,
+  grouped = false,
+}: Props & { entries: SeriesEntry[]; grouped?: boolean }) {
+  const { actor, signIn, day: today } = useSession();
+  const can = offers(view, game, actor);
+  return (
+    <Rows>
+      {entries.map((e) => {
+        const { detail, status, strong } = entryStatus(e, game.manifest, view.words.finished);
+        const to = view.play(game.slug, e.key);
+        const open = can ? to : !actor.hidden && signIn ? signInPath(to) : undefined;
+        return (
+          <Row
+            key={e.key}
+            to={e.locked ? undefined : open}
+            icon={view.tile(e.key)}
+            title={view.name(e.key, today, grouped)}
+            detail={detail}
+            status={
+              e.locked ? (
+                <span className="archive-locked">
+                  <Icon name="lock" size={13} />
+                  {status}
+                </span>
+              ) : (
+                status
+              )
+            }
+            strong={strong}
+          />
+        );
+      })}
+    </Rows>
+  );
+}
+
+const AccessNote = ({ note }: { note?: string }) =>
+  note ? <p className="hint archive-note">{note}</p> : null;
+
+function List({ view, game, first }: Props & { first: SeriesPage }) {
+  const [entries, setEntries] = useState(first.entries);
+  const [next, setNext] = useState(first.next);
+  const { busy, error, run } = useAction();
+  const { words, group } = view;
+  if (!entries.length) return <Notice title={words.empty[0]}>{words.empty[1]}</Notice>;
+  const more = () =>
+    run(async () => {
+      const page = await view.load(game.slug, PAGE, next!);
+      setEntries([...entries, ...page.entries]);
+      setNext(page.next);
+    });
+  return (
+    <>
+      <h2 className="heading">{words.title}</h2>
+      <p className="muted">{words.about}</p>
+      <SignIn label="Sign in">You need an account to play these.</SignIn>
+      <AccessNote note={first.note} />
+      {group ? (
+        groupBy(entries, (e) => group(e.key)).map((g) => (
+          <Section key={g.title} title={g.title}>
+            <Entries view={view} game={game} entries={g.items} grouped />
+          </Section>
+        ))
+      ) : (
+        <Entries view={view} game={game} entries={entries} />
+      )}
+      <Problem>{error}</Problem>
+      {next && (
+        <Button className="archive-more" disabled={busy} onClick={more}>
+          {words.next}
+        </Button>
+      )}
+    </>
+  );
+}
+
+function Loaded({ view, game }: Props) {
+  const { actor, day } = useSession();
+  const loaded = useLoad(`${view.page(game.slug)} ${actor.id} ${day}`, () =>
+    view.load(game.slug, PAGE),
+  );
+  return <Load of={loaded}>{(first) => <List view={view} game={game} first={first} />}</Load>;
+}
+
+/** Everything the web app shows for one kind of series. */
+export function seriesParts(view: SeriesView) {
+  // One match is on screen at a time.
+  let shown = { match: '', key: '' };
+  const source = entrySource(view, (match, key) => {
+    shown = { match, key };
+  });
+  const { words } = view;
+
+  // Both parts of the setup screen share one request.
+  const latest = shared<SeriesPage>((key) => view.load(key.split(' ')[0], FEW), 500);
+  function useLatest(game: GameDetail) {
+    const { actor, day } = useSession();
+    const key = `${game.slug} ${actor.id} ${day}`;
+    return useLoad(key, () => latest.get(key));
+  }
+
+  function Recent({ game }: { game: GameDetail }) {
+    const loaded = useLatest(game);
+    // A server without this series, or a game without entries, shows nothing here.
+    if (loaded.status !== 'ready' || !loaded.data.entries.length) return null;
+    const { entries, next, note } = loaded.data;
+    return (
+      <Section
+        title={words.title}
+        aside={
+          next && (
+            <Link className="text-link" to={view.page(game.slug)}>
+              See all
+            </Link>
+          )
+        }
+      >
+        <Entries view={view} game={game} entries={entries} />
+        <AccessNote note={note} />
+      </Section>
+    );
+  }
+
+  function Waiting({ game }: { game: GameDetail }) {
+    const loaded = useLatest(game);
+    const key = loaded.status === 'ready' ? loaded.data.unfinished : undefined;
+    if (!key) return null;
+    return (
+      <Section title={words.waiting}>
+        <Rows>
+          <Row
+            to={view.play(game.slug, key)}
+            icon={view.tile(key)}
+            title={words.resume(view.short(key))}
+            status="Continue"
+            strong
+          />
+        </Rows>
+      </Section>
+    );
+  }
+
+  const More = ({ game }: GameSlot) => (view.exists(game) ? <Recent game={game} /> : null);
+
+  function Resume({ game }: GameSlot) {
+    const { actor } = useSession();
+    return source.offers(game, actor) ? <Waiting game={game} /> : null;
+  }
+
+  function Banner({ host }: GameSlot) {
+    const live = liveOf(host);
+    if (!live?.archived || live.id !== shown.match) return null;
+    return <Strip end="Not ranked">{words.banner(view.short(shown.key))}</Strip>;
+  }
+
+  function SeriesList({ params }: { params: Params }) {
+    const game = useApi<GameDetail>(`/games/${encodeURIComponent(params.slug)}`);
+    const back = { to: playPath(params.slug), label: 'Back to game' };
+    if (game.status !== 'ready')
+      return (
+        <Page narrow back={back}>
+          <Load of={game}>{() => null}</Load>
+        </Page>
+      );
+    const g = game.data;
+    return (
+      <Page narrow title={g.manifest.name} icon={g.icon} back={back}>
+        {view.exists(g) ? (
+          <main className="column archive">
+            <Loaded view={view} game={g} />
+          </main>
+        ) : (
+          <Notice title={words.none[0]}>{words.none[1]}</Notice>
+        )}
+      </Page>
+    );
+  }
+
+  return { source, More, Resume, Banner, SeriesList };
+}

@@ -25,6 +25,7 @@ import {
   LOGGED_SQL,
   MATCHES_SQL,
   RULES_SQL,
+  SERIES_SQL,
 } from './schema';
 import { createMatches, MATCHES, type MatchRecord, type Player } from './service';
 import { body, gameFor, intParam, serializer } from './shared';
@@ -49,7 +50,15 @@ function seating(game: GameDetail, actor: Actor, o: Partial<StartMatch>): Player
 export default defineFeature({
   name: 'matches',
   after: ['auth', 'boards'],
-  migrations: [MATCHES_SQL, LOGGED_SQL, CONCEDED_SQL, RULES_SQL, CASUAL_SQL, BOTTING_SQL],
+  migrations: [
+    MATCHES_SQL,
+    LOGGED_SQL,
+    CONCEDED_SQL,
+    RULES_SQL,
+    CASUAL_SQL,
+    BOTTING_SQL,
+    SERIES_SQL,
+  ],
   setup(app) {
     const matches = createMatches(app);
     app.services.provide(MATCHES, matches);

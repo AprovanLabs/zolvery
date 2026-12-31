@@ -1,11 +1,13 @@
-import type {
-  Effort,
-  GameDetail,
-  GeneratedDay,
-  GeneratedGame,
-  GeneratedStatus,
-  GenerateStatus,
-  Generator,
+import {
+  CALENDAR,
+  dayRef,
+  type Effort,
+  type GameDetail,
+  type GeneratedDay,
+  type GeneratedGame,
+  type GeneratedStatus,
+  type GenerateStatus,
+  type Generator,
 } from 'zolvery/platform';
 import {
   addDays,
@@ -28,6 +30,8 @@ import { MICROS, type ModelProvider, type ModelRequest } from '../assist/provide
 import { type App, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
+import { entryTableSql } from '../matches/schema';
+import { direction, INFO, type InfoRow, infoOf } from '../matches/series';
 import { MATCHES } from '../matches/service';
 import { DEFAULTS, type GenerateConfig, generatorProblem } from './config';
 import { parseAnswer, reviewer, screen, solver, verdict, writer } from './prompt';
@@ -50,13 +54,37 @@ CREATE TABLE generate_days (
 CREATE INDEX generate_days_day ON generate_days (day);
 `;
 
+/** Keys generated content by series entry. */
+export const GENERATE_SERIES_SQL = `${entryTableSql(
+  'generate_days',
+  `status TEXT NOT NULL,
+  tries INTEGER NOT NULL DEFAULT 0,
+  error TEXT,
+  content TEXT,
+  version TEXT,
+  stale TEXT,
+  model TEXT,
+  next INTEGER NOT NULL DEFAULT 0,
+  at INTEGER NOT NULL`,
+  'status, tries, error, content, version, stale, model, next, at',
+  'at',
+)}
+CREATE INDEX generate_days_key ON generate_days (series, key);
+`;
+
+const ON_CALENDAR = `series = '${CALENDAR}'`;
+
 const L = BUDGET.generate;
 const REVIEW_OUTPUT = 3000;
 
 type Status = Exclude<GeneratedStatus, 'making' | 'replaced'>;
 interface Row {
   game: string;
-  day: string;
+  series: string;
+  key: string;
+  title: string | null;
+  added: number;
+  backfill: number;
   status: Status;
   tries: number;
   error: string | null;
@@ -83,7 +111,7 @@ export interface Generated {
 }
 
 export interface Generate {
-  /** The record of one day, past or future. Matches read the same content through `MATCHES.days`. */
+  /** The record of one day, past or future. Matches read the same content through `MATCHES.series`. */
   get(game: string, day: string): Generated | null;
   /** Rechecks upcoming content and fills missing days. Calls made meanwhile share the run. */
   run(): Promise<void>;
@@ -138,11 +166,19 @@ export function createGenerate(
   });
 
   const row = (game: string, day: string) =>
-    store.get<Row>('SELECT * FROM generate_days WHERE game = ? AND day = ?', game, day);
+    store.get<Row>(
+      `SELECT * FROM generate_days WHERE game = ? AND ${ON_CALENDAR} AND key = ?`,
+      game,
+      day,
+    );
   const update = (game: string, day: string, set: Partial<Row>) => {
     const r: Row = {
       game,
-      day,
+      series: CALENDAR,
+      key: day,
+      title: null,
+      added: Date.now(),
+      backfill: 0,
       status: 'waiting',
       tries: 0,
       error: null,
@@ -166,9 +202,9 @@ export function createGenerate(
   const keyOf = (slug: string, day: string) => `${slug} ${day}`;
 
   const statusOf = (r: Row): GeneratedStatus => {
-    if (making === keyOf(r.game, r.day)) return 'making';
+    if (making === keyOf(r.game, r.key)) return 'making';
     if (r.status !== 'stored') return r.status;
-    if (content.get(r.game, r.day) !== null) return 'replaced';
+    if (content.get(r.game, r.key) !== null) return 'replaced';
     return r.stale ? 'failed' : 'stored';
   };
 
@@ -239,8 +275,8 @@ export function createGenerate(
     const far = (d: string) => Math.abs(daysBetween(d, day));
     const made = store
       .all<{ day: string; content: string }>(
-        `SELECT day, content FROM generate_days
-         WHERE game = ? AND day BETWEEN ? AND ? AND status IN ('stored', 'held')`,
+        `SELECT key AS day, content FROM generate_days
+         WHERE game = ? AND ${ON_CALENDAR} AND key BETWEEN ? AND ? AND status IN ('stored', 'held')`,
         slug,
         from,
         to,
@@ -439,7 +475,7 @@ export function createGenerate(
     if (r.status !== 'stored' || r.stale === game.version) return Promise.resolve(null);
     const c = parse(r.content)!;
     if (r.version === game.version && !r.stale) return Promise.resolve(c);
-    const key = `${keyOf(r.game, r.day)} ${game.version}`;
+    const key = `${keyOf(r.game, r.key)} ${game.version}`;
     let work = checking.get(key);
     if (!work) {
       work = check(game, r, c).finally(() => checking.delete(key));
@@ -450,20 +486,20 @@ export function createGenerate(
 
   async function check(game: GameDetail, r: Row, c: Json): Promise<Json | null> {
     const same = () => {
-      const now = closed() ? undefined : row(r.game, r.day);
+      const now = closed() ? undefined : row(r.game, r.key);
       return now?.status === 'stored' && now.content === r.content;
     };
     try {
-      await playable(game, r.day, c, false);
+      await playable(game, r.key, c, false);
     } catch (e) {
       if (e instanceof Unavailable) throw new ExecError('busy', e.message);
       if (!(e instanceof BadAnswer)) throw e;
       if (!same()) return null;
-      console.error(`Set aside generated ${r.game} for ${r.day}: ${JSON.stringify(e.message)}`);
+      console.error(`Set aside generated ${r.game} for ${r.key}: ${JSON.stringify(e.message)}`);
       update(
         r.game,
-        r.day,
-        r.day > platformDay()
+        r.key,
+        r.key > platformDay()
           ? {
               status: 'waiting',
               tries: 0,
@@ -479,33 +515,36 @@ export function createGenerate(
     }
     if (!same()) return null;
     store.run(
-      'UPDATE generate_days SET version = ?, stale = NULL, error = NULL WHERE game = ? AND day = ?',
+      `UPDATE generate_days SET version = ?, stale = NULL, error = NULL WHERE game = ? AND ${ON_CALENDAR} AND key = ?`,
       game.version,
       r.game,
-      r.day,
+      r.key,
     );
     return c;
   }
 
   // Today's match and replays of past days both read here, after uploaded content.
-  matches.days.supply({
-    async get({ slug }, day) {
-      const r = row(slug, day);
+  matches.series.supply({
+    async get({ slug }, series, key) {
+      if (series !== CALENDAR) return null;
+      const r = row(slug, key);
       if (r?.status !== 'stored') return null;
       const game = await official(slug);
       return game?.manifest.daily?.generated ? usable(game, r) : null;
     },
-    days: ({ slug }, from, to, limit) =>
-      store
-        .all<{ day: string }>(
-          `SELECT day FROM generate_days WHERE game = ? AND day BETWEEN ? AND ?
-           AND status = 'stored' AND stale IS NULL ORDER BY day DESC LIMIT ?`,
-          slug,
-          from,
-          to,
-          limit,
-        )
-        .map((d) => d.day),
+    list: ({ slug }, series, from, to, limit, order) =>
+      series !== CALENDAR
+        ? []
+        : store
+            .all<InfoRow>(
+              `SELECT ${INFO} FROM generate_days WHERE game = ? AND ${ON_CALENDAR} AND key BETWEEN ? AND ?
+               AND status = 'stored' AND stale IS NULL ORDER BY key ${direction(order)} LIMIT ?`,
+              slug,
+              from,
+              to,
+              limit,
+            )
+            .map(infoOf),
   });
   matches.onGame((slug, change) => {
     if (change === 'dropped') store.run('DELETE FROM generate_days WHERE game = ?', slug);
@@ -514,7 +553,7 @@ export function createGenerate(
   /** Rechecks upcoming days early, so one that fails can be made again in time. */
   async function recheck() {
     const rows = store.all<Row>(
-      "SELECT * FROM generate_days WHERE day >= ? AND status = 'stored'",
+      `SELECT * FROM generate_days WHERE ${ON_CALENDAR} AND key >= ? AND status = 'stored'`,
       platformDay(),
     );
     for (const r of rows) {
@@ -569,7 +608,7 @@ export function createGenerate(
     const status = statusOf(r);
     const shown = status === 'held' || status === 'stored' ? parse(r.content) : null;
     return {
-      day: r.day,
+      day: r.key,
       status,
       tries: r.tries,
       error: r.error,
@@ -583,8 +622,9 @@ export function createGenerate(
     const today = platformDay(Date.now());
     // The past week stays in view, so a moderator can withdraw a day from the archive.
     const rows = store.all<Row>(
-      `SELECT * FROM generate_days WHERE day >= ? OR (day >= ? AND status IN ('stored', 'dropped'))
-       ORDER BY day LIMIT 500`,
+      `SELECT * FROM generate_days WHERE ${ON_CALENDAR}
+       AND (key >= ? OR (key >= ? AND status IN ('stored', 'dropped')))
+       ORDER BY key LIMIT 500`,
       today,
       addDays(today, -L.shownPast),
     );
@@ -593,7 +633,7 @@ export function createGenerate(
     for (const slug of slugs) {
       const a = active.get(slug);
       const game = await app.catalog.get(slug);
-      const days = new Map(rows.filter((r) => r.game === slug).map((r) => [r.day, view(r)]));
+      const days = new Map(rows.filter((r) => r.game === slug).map((r) => [r.key, view(r)]));
       for (let i = 1; a && i <= (a.g.ahead ?? DEFAULTS.ahead); i++) {
         const day = addDays(today, i);
         if (!days.has(day) && content.get(slug, day) === null)
@@ -653,7 +693,7 @@ export function createGenerate(
     /** Whether anything stored may need rechecking. */
     pending: () =>
       !!store.get(
-        "SELECT 1 FROM generate_days WHERE day >= ? AND status = 'stored' LIMIT 1",
+        `SELECT 1 FROM generate_days WHERE ${ON_CALENDAR} AND key >= ? AND status = 'stored' LIMIT 1`,
         platformDay(),
       ),
     close: () => stop.abort(),
@@ -664,7 +704,7 @@ export function createGenerate(
         throw new HttpError(400, `Choose a cap from $0 to $${config.budget}`);
       ledger.setCap(Math.min(micros(config.budget), Math.round(cap * 100) * (MICROS / 100)));
       store.run(
-        "UPDATE generate_days SET next = 0 WHERE status = 'waiting' AND day > ?",
+        `UPDATE generate_days SET next = 0 WHERE ${ON_CALENDAR} AND status = 'waiting' AND key > ?`,
         platformDay(Date.now()),
       );
       kick();
@@ -700,7 +740,7 @@ export function createGenerate(
       if (r.status === 'stored' && day <= platformDay() && day > matches.settled())
         throw new HttpError(409, 'That day is being played. Withdraw it once the day is over.');
       store.tx(() => {
-        if (statusOf(r) === 'stored') matches.discardArchived(slug, day);
+        if (statusOf(r) === 'stored') matches.discardArchived(dayRef(slug, day));
         update(slug, day, { status: 'dropped', content: null, stale: null, error: null });
       });
     },

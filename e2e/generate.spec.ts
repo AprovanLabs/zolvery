@@ -112,7 +112,7 @@ test.describe('with generation on', () => {
       .prepare("SELECT content FROM generate_days WHERE status = 'stored'")
       .get() as { content: string };
     const moveTo = (day: string) =>
-      db.prepare("UPDATE generate_days SET day = ? WHERE status = 'stored'").run(day);
+      db.prepare("UPDATE generate_days SET key = ? WHERE status = 'stored'").run(day);
     moveTo(platformDay());
     const puzzle = JSON.parse(content) as { grid: string[]; across: string[] };
     const rules = await (await page.request.get(`${url}/api/games/crossword`)).json();
