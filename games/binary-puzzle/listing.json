@@ -1,7 +1,6 @@
 {
   "category": "logic",
-  "tags": ["classic", "relaxing"],
+  "tags": ["grid-logic", "classic", "relaxing"],
   "length": "quick",
-  "aliases": ["binary sudoku", "0 1 puzzle", "zero one puzzle"],
-  "collections": ["Five-minute games"]
+  "aliases": ["binary sudoku", "0 1 puzzle", "zero one puzzle"]
 }

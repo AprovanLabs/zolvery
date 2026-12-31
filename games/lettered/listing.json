@@ -1,7 +1,7 @@
 {
   "category": "word",
+  "tags": ["word-guessing"],
   "length": "quick",
   "aliases": ["word guess", "five letter word"],
-  "featured": true,
-  "collections": ["Five-minute games"]
+  "featured": true
 }

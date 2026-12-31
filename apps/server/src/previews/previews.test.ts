@@ -341,3 +341,12 @@ it.each(slugs)('summarizes %s through a match', async (slug) => {
   await m.autoplay('easy', 3000);
   await check();
 });
+
+it('describes a category or tag', async () => {
+  const tag = await preview('/browse/solitaire');
+  expect(tag).toMatchObject({ kind: 'browse', title: 'Solitaire' });
+  expect(tag.url).toMatch(/\/browse\/solitaire$/);
+  expect((await preview('/browse/cards')).title).toBe('Cards');
+  expect((await preview('/browse/nothing')).kind).toBe('site');
+  expect((await preview('/browse/toString')).kind).toBe('site');
+});

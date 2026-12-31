@@ -15,8 +15,8 @@ import {
   SearchField,
   Section,
 } from '../app/ui';
-import { search } from '../home/shelves';
-import { players, playPath } from '../play/model';
+import { search } from '../home/search';
+import { playersOf, playPath } from '../play/model';
 import { setUnlisted } from './data';
 
 /** Asks before unlisting or relisting a game. */
@@ -84,7 +84,7 @@ const GameRow = ({
     to={playPath(g.slug)}
     icon={<GameIcon src={g.icon} name={g.manifest.name} size={40} />}
     title={g.manifest.name}
-    detail={`By ${g.author} · ${players(g.manifest)}`}
+    detail={`By ${g.author} · ${playersOf(g)}`}
     actions={
       <Button small disabled={disabled} aria-label={`${verb} ${g.manifest.name}`} onClick={onClick}>
         {verb}

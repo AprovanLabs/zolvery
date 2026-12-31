@@ -1,6 +1,6 @@
 {
   "category": "logic",
-  "tags": ["classic"],
+  "tags": ["grid-logic", "numbers", "classic"],
   "length": "quick",
   "aliases": ["sum sudoku", "sumdoku", "cage sudoku", "mini sudoku", "sudoku sums"]
 }

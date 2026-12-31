@@ -31,13 +31,73 @@ const emit = () => {
   settle();
   for (const l of listeners) l();
 };
-window.addEventListener('popstate', emit);
+
+/** What a history entry remembers. */
+interface Kept {
+  /** The page this one was opened from, and how many steps back it is. */
+  from?: { to: string; steps: number };
+  /** Where this entry was scrolled to when the player left it. */
+  y?: number;
+}
+const kept = (): Kept => history.state ?? {};
+
+let restoring = 0;
+/** Scrolls back once the page has loaded enough to reach `y`. */
+function restore(y: number) {
+  cancelAnimationFrame(restoring);
+  const until = performance.now() + 1500;
+  const stop = () => cancelAnimationFrame(restoring);
+  for (const e of ['wheel', 'touchstart', 'keydown'])
+    window.addEventListener(e, stop, { once: true, passive: true });
+  const step = () => {
+    window.scrollTo(0, y);
+    if (Math.abs(window.scrollY - y) > 2 && performance.now() < until)
+      restoring = requestAnimationFrame(step);
+  };
+  restoring = requestAnimationFrame(step);
+}
+
+let returning = false;
+window.addEventListener('popstate', () => {
+  emit();
+  const { y } = kept();
+  if (returning && y) restore(y);
+  returning = false;
+});
+
+const pathOf = (to: string) => to.split(/[?#]/)[0];
 
 /** `stay` keeps the scroll position, as when filters change in the address. */
 export function navigate(to: string, replace = false, stay = false) {
-  history[replace ? 'replaceState' : 'pushState'](null, '', to);
+  cancelAnimationFrame(restoring);
+  const { from } = kept();
+  if (replace) history.replaceState(from ? { from } : null, '', to);
+  else {
+    const here = location.pathname + location.search;
+    const same = pathOf(to) === location.pathname;
+    const next = same ? from && { ...from, steps: from.steps + 1 } : { to: here, steps: 1 };
+    history.replaceState({ ...(from ? { from } : {}), y: window.scrollY }, '');
+    history.pushState(next ? { from: next } : null, '', to);
+  }
   if (!stay) window.scrollTo(0, 0);
   emit();
+}
+
+/** Where the back arrow leads. `steps` returns through history, to the same scroll position. */
+export interface Back {
+  to: string;
+  label: string;
+  steps?: number;
+}
+
+/**
+ * The way back to the page this one was opened from, when `label` names it.
+ * Otherwise `fallback`.
+ */
+export function wayBack(fallback: Back, label: (path: string) => string | null): Back {
+  const { from } = kept();
+  const name = from && label(pathOf(from.to));
+  return from && name ? { to: from.to, label: name, steps: from.steps } : fallback;
 }
 
 const subscribe = (l: () => void) => {
@@ -66,7 +126,11 @@ export function match(pattern: string, path: string): Params | null {
   return params;
 }
 
-export function Link({ to, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) {
+export function Link({
+  to,
+  steps,
+  ...rest
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; steps?: number }) {
   return (
     <a
       href={to}
@@ -76,7 +140,10 @@ export function Link({ to, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & 
         if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
           return;
         e.preventDefault();
-        navigate(to);
+        if (steps) {
+          returning = true;
+          history.go(-steps);
+        } else navigate(to);
       }}
     />
   );

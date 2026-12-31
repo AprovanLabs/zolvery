@@ -68,12 +68,15 @@ test('filters a long catalog @phone', async ({ page, request }) => {
   await expect(page.locator('.rows .row')).toHaveCount(24);
   await page.goBack();
 
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await filter.getByRole('button', { name: 'Solo' }).click();
   await expect(page.getByRole('heading', { name: '6 games' })).toBeVisible();
   await expect(page.locator('.rows .row')).toHaveCount(6);
   await filter.getByRole('button', { name: 'Multiplayer' }).click();
   await expect(page.locator('.rows .row')).toHaveCount(18);
   await filter.getByRole('button', { name: 'All' }).click();
+  await expect(page.locator('.rows .row')).toHaveCount(24);
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.locator('.featured')).toBeVisible();
 });
 
