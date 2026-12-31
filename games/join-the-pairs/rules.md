@@ -1,9 +1,14 @@
 # Join the Pairs
 
-Join each pair of matching numbers with a path. Paths go up, down, left, and right, and they never cross. When every pair is joined, the paths must fill every square. Each puzzle has exactly one solution.
+Join each pair of matching numbers and fill the whole board.
 
-Drag from a number to draw its path, and drag back to shorten it. Drawing across another path cuts that path. You can also tap a number and then tap a square in line with it. To shorten a path, tap a square on it twice.
+1. Drag from a number to draw a path to its match. Drag back to shorten it.
+2. Paths go up, down, left, and right. Drawing across another path cuts it.
+3. You can also tap a number, then tap a square in line with it.
+4. To shorten a finished path, tap a square on it twice.
+5. You win when every pair is joined and the paths fill every square.
 
-Hint draws one correct path and removes any that are wrong. Everyone gets the same medium puzzle each day and one attempt at it. Today's board ranks solves without hints by time. In practice you can choose easy (5 by 5), medium (6 by 6), or hard (7 by 7).
+## Good to know
 
-With a keyboard, press a number to pick up its path, or move with the arrow keys and press Enter. Arrow keys then draw, Backspace steps back, and Enter or Escape lets go. U undoes.
+- Hint draws one correct path and clears unfinished or wrong ones. The daily leaderboard ranks the fastest solves without hints.
+- Keys: press a number, draw with the arrows, and press Escape to let go.

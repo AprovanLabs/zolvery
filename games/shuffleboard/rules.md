@@ -1,26 +1,18 @@
 # Shuffleboard
 
-Slide pucks down a long table and leave yours closest to the far end. People have played shuffleboard since the 1400s.
+Slide your pucks closer to the far end than your opponent's.
 
-## A round
+1. Each round, take turns sliding one puck until you've each used four.
+2. Tap or drag along the starting line to place your puck.
+3. Drag toward the far end and let go. Drag farther for a harder slide.
+4. After all eight pucks, only the player with the farthest puck scores.
+5. The first to reach the target score wins.
 
-Each player has four pucks. Take turns sliding one at a time from anywhere along the starting line. You can knock any puck, including your own.
+## Good to know
 
-A puck that falls off the table or stops short of the first line is out.
-
-## Scoring
-
-Only the player with the puck closest to the far end scores. Each of their pucks beyond the other player's best puck counts:
-
-- 1, 2, or 3 points for the zone it rests in. A puck must be fully past a line to count for the next zone.
-- 4 points for a puck hanging over the far edge.
-
-The player who scored slides first in the next round. The first to reach the target wins. After 20 rounds the higher score wins.
-
-## Controls
-
-Drag toward the far end anywhere on the table and let go. Drag farther for a harder slide, or return to where you started to cancel. Drag sideways or tap along the starting line to move your puck.
-
-You can also tap to aim, fine-tune with the ridged bar, and pull the power bar.
-
-On a keyboard, the left and right arrows aim, up and down set the power, and Enter slides. W, A, S, and D move the puck. Hold Shift for finer steps.
+- The scorer gets points for each of their pucks farther than the opponent's best.
+- Zones are worth 1, 2, or 3 points. A puck hanging over the far edge is worth 4.
+- A puck must be fully past a line to count for that zone.
+- You can knock any puck. Pucks that fall off or don't clear the first line are out.
+- Whoever scored slides first in the next round.
+- After 20 rounds the leader wins. A tie plays on for up to five more rounds.

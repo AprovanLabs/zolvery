@@ -1,25 +1,16 @@
 # Spades
 
-Four players in two teams. Your partner sits across from you. Spades are always trump.
+Team up with the partner across from you and outscore the other team.
 
-## Bidding
-
-Everyone gets 13 cards and bids once: how many tricks they expect to take. Partners add their bids together, and it doesn't matter which partner takes the tricks.
-
-A bid of nil is a promise to take no tricks at all. It scores 100 points for your team if you succeed and costs 100 if you fail. Tricks taken after a failed nil count only as bags.
-
-## Play
-
-Follow the suit led if you can. Otherwise play any card. The highest spade wins the trick, or the highest card of the suit led when no spade was played. You can't lead a spade until one has been played, unless you hold only spades.
+1. Bid how many of the 13 tricks you'll take. Your bid and your partner's add up.
+2. Follow the suit led if you can. Otherwise play any card.
+3. The highest spade wins the trick. With no spade, the highest card of the suit led wins.
+4. The winner leads next. You can't lead a spade until one is played, unless you hold only spades.
+5. The first team to reach the target wins. If both do, the higher score wins.
 
 ## Scoring
 
-- A team that makes its bid scores 10 points for each trick bid, plus 1 for each extra trick.
-- A team that falls short loses 10 points for each trick bid.
-- Each extra trick is a bag. Every 10 bags cost 100 points.
-
-## Winning
-
-The first team to reach the target wins. If both reach it in the same hand, the higher score wins. A game to 200 stops after 6 hands and a game to 350 after 10, and the higher score wins then.
-
-On a keyboard, 0 to 9 choose a bid and Enter confirms it.
+- Make your team's bid for 10 points per trick bid. Fall short and lose 10 per trick bid.
+- Each extra trick is a bag worth 1 point. Every 10 bags cost 100.
+- Nil promises no tricks: win 100 or lose 100. Tricks from a failed nil count only as bags.
+- A game to 200 stops after 6 hands, and a game to 350 after 10.

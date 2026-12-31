@@ -1,26 +1,17 @@
 # Ones and Fives
 
-Bank the most points over a fixed number of rounds. Everyone gets one turn each round.
+Bank the most points, with one turn each per round.
 
-## A turn
+1. Roll six dice and keep at least one scoring die. Each roll scores on its own.
+2. Bank this turn's points, or roll the dice you didn't keep.
+3. If a roll scores nothing, you bust and lose this turn's points.
+4. Once you've kept all six, you can roll all six again and carry your points. After 12 rolls, you must bank.
+5. The highest score after the last round wins.
 
-Roll all six dice and keep at least one that scores. Then bank the turn's points, or roll the dice you didn't keep. Each roll scores on its own.
+## Scoring
 
-A roll with nothing that scores is a bust. The turn ends and its points are lost.
-
-If you keep all six dice, you may roll all six again and carry the turn's points with you. After 12 rolls in one turn, you must bank.
-
-## What scores
-
-- Each 1 scores 100 and each 5 scores 50.
-- Three 1s score 1,000. Three of any other face score 100 times the face, so three 4s score 400.
-- Each matching die past three doubles that, so four 4s score 800.
-- Three pairs score 750.
-- A straight from 1 to 6 scores 1,500.
-- Two sets of three score 2,500.
-
-## Winning
-
-The highest score after the last round wins. Equal scores share the win. The daily game lasts 8 rounds, and everyone gets the same rolls in each round.
-
-On a keyboard, 1 to 6 pick dice, A picks every scoring die, R rolls, and B banks.
+- Each 1 scores 100. Each 5 scores 50.
+- Three 1s score 1,000. Three of another face score 100 times that face.
+- Each matching die past three doubles that.
+- Three pairs 750, a 1 to 6 straight 1,500, two sets of three 2,500.
+- Daily game (8 rounds): highest score wins, then fastest time.

@@ -1,11 +1,15 @@
 # Calcudoku
 
-Fill the grid with numbers so that no number repeats in any row or column. A 4 by 4 grid uses 1 to 4, a 5 by 5 grid uses 1 to 5, and a 6 by 6 grid uses 1 to 6.
+Fill the grid so every outlined group reaches its target.
 
-Each outlined group shows a target and an operation in its corner. The numbers in the group must reach that target. For subtraction and division, which always cover two cells, start with the larger number: 3− fits 5 and 2, and 2÷ fits 6 and 3. A number may repeat inside a group as long as the repeats sit in different rows and columns. A group of one cell comes filled in. Every puzzle has exactly one solution.
+1. Tap a cell, then a number. A 5 by 5 grid uses 1 to 5.
+2. Use each number once in every row and every column.
+3. Combine the numbers in each group with the sign in its corner to make its target.
+4. For subtraction and division, start from the larger number. A 2÷ group fits 6 and 3 in either order.
+5. You win when every number is right.
 
-Tap a cell, then a number. Turn on Notes to pencil in possibilities. Numbers that clash turn red. Check flags your mistakes and Hint fills in a cell, and each counts as a hint.
+## Good to know
 
-Everyone gets the same medium puzzle each day and one attempt at it. Today's board ranks solves without hints by time. In practice you can choose easy (4 by 4), medium (5 by 5), or hard (6 by 6).
-
-With a keyboard, arrow keys move, digits fill, and Backspace erases. N switches notes, Shift with a digit adds one note, and U undoes.
+- Numbers can repeat in a group if they're in different rows and columns.
+- Check and Hint each count as a hint. The daily leaderboard ranks the fastest solves without hints.
+- Keys: N switches Notes, Shift and a digit adds one note.

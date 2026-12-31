@@ -1,9 +1,14 @@
 # Star Battle
 
-Place one star in every row, every column, and every outlined region. Stars may never touch each other, not even at a corner. Every puzzle has exactly one solution.
+Place exactly one star in every row, column, and outlined region.
 
-Tap a cell once to cross it out and again to place a star. A third tap clears it. Drag across cells to cross out several at once, or right-click to place a star straight away. With "Cross out around stars" on, the cells a star rules out are crossed out for you, and one tap there places a star. Stars that break a rule turn red.
+1. Tap a cell twice to place a star. Right-clicking places one at once.
+2. Keep stars apart. They can't touch, even at a corner.
+3. Tap once or drag to cross out cells where no star can go.
+4. You win when every star is in the right place.
 
-Check flags your mistakes, and Hint places a star for you or fixes a mistake. Each counts as a hint. Everyone gets the same medium puzzle each day and one attempt at it. Today's board ranks solves without hints by time. In practice you can choose easy, medium, or hard. Easy boards are 6 by 6, medium 8 by 8, and hard 9 by 9.
+## Good to know
 
-With a keyboard, arrow keys move between cells and Enter or Space taps. X crosses out, S places a star, Backspace clears, and U undoes.
+- With "Cross out around stars" on, cells a star rules out are crossed out for you.
+- Check and Hint each count as a hint. The daily leaderboard ranks the fastest solves without hints.
+- Keys: X crosses out, S places a star, U undoes.

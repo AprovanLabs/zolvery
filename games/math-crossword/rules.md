@@ -1,11 +1,13 @@
 # Math Crossword
 
-Place every number tile into a gap so that each equation is true. Equations read left to right and top to bottom, and where two cross they share a number. Each tile is used once, and every puzzle has exactly one solution.
+Place every number tile so that each equation is true.
 
-Tap a tile to put it in the chosen gap, or drag it into any gap. To take a tile out, tap its gap twice or drag it back to the tray. Drag one placed tile onto another to swap them. Equations that come out false turn red.
+1. Tap a tile to put it in the chosen gap, or drag it into any gap.
+2. Read equations left to right and top to bottom. Crossing equations share a number.
+3. To take a tile out, tap it twice or drag it back to the tray.
+4. Drag one placed tile onto another to swap them.
+5. You win when every tile is placed and every equation is true.
 
-Check flags your mistakes and Hint places a tile for you, and each counts as a hint.
+## Good to know
 
-Everyone gets the same medium puzzle each day and one attempt at it. Today's board ranks solves without hints by time. In practice you can choose easy, medium, or hard. Harder puzzles have more equations and more gaps.
-
-With a keyboard, arrow keys move between gaps, typing a number places that tile, Backspace takes it out, and U undoes.
+- Check and Hint each count as a hint. The daily leaderboard ranks the fastest solves without hints.

@@ -1,33 +1,14 @@
 # One Leaky Can
 
-Your watering can has a hole in it. Carry it around the garden and score as many points from flowers as you can before it runs dry.
+Score points by watering flowers before your leaky can runs dry.
 
-## Walking
+1. Start at the water tap. Choose a marked square or drag from the can to walk up, down, left, or right.
+2. Every step drips one drop on the square you enter. Rocks block the way.
+3. You can't step straight back. Walk a loop to water a flower again.
+4. A flower blooms with exactly the drops it needs. One extra drop floods it, and it scores nothing.
+5. Press Finish when you're done, even with drops left. Until then you can undo freely.
 
-- Start at the tap. Each step goes one square up, down, left, or right and drips one drop there.
-- The can never steps straight back onto the square it just left. To water a flower again, walk a loop.
-- Rocks are in the way.
+## Good to know
 
-## Flowers
-
-Each flower shows the drops it needs and the points it is worth.
-
-| Drops | Points |
-| ----- | ------ |
-| 1     | 1      |
-| 2     | 3      |
-| 3     | 6      |
-
-A flower blooms when it has exactly the drops it needs. One drop more floods it, and a flooded flower scores nothing. There isn't enough water to reach every flower.
-
-## Planning
-
-Tap a marked square or drag from the can to walk. You can finish early, and undo and Start over are free until you finish. Afterward you can compare your walk with the best one.
-
-## Every day
-
-Everyone gets the same garden each day and one attempt. Today's board ranks points, and ties go to the faster player. Practice comes in three difficulties.
-
-## Keys
-
-Arrow keys or WASD walk. Backspace or U undoes. Enter finishes once the can is empty.
+- Flowers needing 1, 2, or 3 drops are worth 1, 3, or 6 points.
+- Daily leaderboard: highest score wins, then fastest time.

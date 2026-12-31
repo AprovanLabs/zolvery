@@ -1,11 +1,13 @@
 # Crossword
 
-Fill the grid with the answers to the clues. Across answers read left to right and down answers read top to bottom. Where two answers cross, they share a letter.
+Fill the grid with the answers to the clues.
 
-Pick a cell or a clue and type. The cursor moves to the next empty cell of the answer, and on to the next unfinished answer when this one is full. Tap the chosen cell again, or press Space, to switch between across and down. Arrow keys move around the grid, Enter goes to the next clue, and Backspace erases.
+1. Pick a cell or a clue and type your answer.
+2. Across answers read left to right and Down answers read top to bottom. Crossing answers share a letter.
+3. Tap the chosen cell again to switch between Across and Down.
+4. You win as soon as every letter is right.
 
-The puzzle ends as soon as every letter is right.
+## Good to know
 
-Check flags every wrong letter. Reveal letter fills in the chosen cell, or the next unsolved cell after it. Each counts as a hint.
-
-Everyone gets the same puzzle each day and one attempt at it. Today's board ranks solves without hints by time. Practice draws a puzzle at random.
+- Check and Reveal letter each count as a hint. The daily leaderboard ranks the fastest solves without hints.
+- Keys: Space switches direction, Enter goes to the next clue.
