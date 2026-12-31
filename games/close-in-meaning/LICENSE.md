@@ -1,0 +1,36 @@
+# Sources
+
+The rankings in `data/words` were computed for this game from two sets of word vectors.
+
+This data contains semantic vectors from ConceptNet Numberbatch 19.08, by Luminoso Technologies, Inc. You may redistribute or modify the data under the terms of the [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license. The rankings derived from it are shared under the same license. Robyn Speer, Joshua Chin, and Catherine Havasi (2017), "ConceptNet 5.5: An Open Multilingual Graph of General Knowledge."
+
+[GloVe](https://nlp.stanford.edu/projects/glove/) 6B vectors by Jeffrey Pennington, Richard Socher, and Christopher D. Manning are in the public domain under the Open Data Commons PDDL.
+
+## Word list
+
+`words.txt` and `forms.txt` hold common words and their irregular forms generated from the [English Speller Database](https://github.com/en-wl/wordlist) at commit 92f7c7b7943e0f51d29a267cb5f402d5ed78f28b, using American spellings from sizes up to 40. Names, function words, and offensive or grim entries were removed.
+
+Copyright 2000-2026 by Kevin Atkinson
+
+Permission to use, copy, modify, distribute, and sell any part of the English
+Speller Database (ESDB, previously known as SCOWLv2), or word lists
+created from it, is hereby granted without fee, provided that the above
+copyright notice appears in all copies and that both the above copyright
+notice and this notice appear in supporting documentation. Kevin Atkinson
+makes no representations about the suitability of this database for any
+purpose. It is provided "as is" without express or implied warranty.
+
+ESDB is derived from many sources, most of which are in the Public Domain.
+Data from the Corpus of Contemporary American English (COCA) was also used.
+
+All data from COCA comes from 3-gram data that is not freely available;
+however, the usage is within the rights given by the NDA that was signed when
+purchasing the data. Data from COCA is also used in such a way that a
+separate COCA license is not required as long as this notice is preserved.
+More information on COCA is available at https://www.english-corpora.org/.
+
+The primary source of words for ESDB comes from 12dicts and ENABLE2K. Both
+are in the Public Domain, but Alan Beale <biljir@pobox.com> deserves special
+credit as he is the author of 12dicts and a major contributor to ENABLE2K. In
+addition, he gave me an incredible amount of feedback and created a number of
+special lists in order to help improve the overall quality of ESDB.

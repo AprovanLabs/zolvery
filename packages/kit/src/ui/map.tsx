@@ -65,7 +65,7 @@ function along(line: Spot[]): Box[] {
 
 /** Puts each name on the side of its pin with the most room. */
 function place(
-  pins: (Spot & { name: string })[],
+  pins: (Spot & { name: string; gap: number })[],
   lines: Box[],
   W: number,
   H: number,
@@ -75,11 +75,12 @@ function place(
   return pins.map((p) => {
     const w = p.name.length * FONT * 0.58;
     const h = FONT;
+    const g = p.gap;
     const spots: Box[] = [
-      { x: p.x + 15, y: p.y - h / 2, w, h },
-      { x: p.x - 15 - w, y: p.y - h / 2, w, h },
-      { x: p.x - w / 2, y: p.y - 15 - h, w, h },
-      { x: p.x - w / 2, y: p.y + 15, w, h },
+      { x: p.x + g, y: p.y - h / 2, w, h },
+      { x: p.x - g - w, y: p.y - h / 2, w, h },
+      { x: p.x - w / 2, y: p.y - g - h, w, h },
+      { x: p.x - w / 2, y: p.y + g, w, h },
       { x: p.x + 10, y: p.y - 12 - h, w, h },
       { x: p.x - 10 - w, y: p.y - 12 - h, w, h },
       { x: p.x + 10, y: p.y + 12, w, h },
@@ -371,7 +372,12 @@ export function RegionMap({
     (q) => q.p.name && q.x >= -5 && q.x <= W + 5 && q.y >= -5 && q.y <= H + 5,
   );
   const names = place(
-    named.map((q) => ({ x: q.x, y: q.y, name: q.p.name! })),
+    named.map((q) => ({
+      x: q.x,
+      y: q.y,
+      name: q.p.name!,
+      gap: Math.max(15, (q.p.size ?? 0) + 7),
+    })),
     drawn.flatMap((l) => along(l.spots)),
     W,
     H,
