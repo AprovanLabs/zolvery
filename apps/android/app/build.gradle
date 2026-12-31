@@ -62,7 +62,7 @@ def twaManifest = [
 
 android {
     compileSdkVersion 36
-    namespace "com.aprovan.zolvery"
+    namespace "app.aprovan.zolvery"
     defaultConfig {
         applicationId twaManifest.applicationId
         minSdkVersion twa.minSdkVersion

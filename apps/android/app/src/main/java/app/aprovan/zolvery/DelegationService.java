@@ -1,4 +1,4 @@
-package com.aprovan.zolvery;
+package app.aprovan.zolvery;
 
 public class DelegationService extends
         com.google.androidbrowserhelper.trusted.DelegationService {
