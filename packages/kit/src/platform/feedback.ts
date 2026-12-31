@@ -1,4 +1,5 @@
 // Feedback players send about a game, read by moderators.
+import type { GameMeta } from './discovery';
 import type { Person } from './moderation';
 
 export const FEEDBACK = {
@@ -20,6 +21,18 @@ export interface Viewport {
   scale: number;
 }
 
+/**
+ * Whether players are invited to report mistakes in a game's answers: trivia
+ * games, and word games whose daily puzzles are written ahead.
+ */
+export const takesMistakes = (game: {
+  meta?: GameMeta;
+  data?: true;
+  manifest: { daily: unknown };
+}) =>
+  game.meta?.category === 'trivia' ||
+  (game.meta?.category === 'word' && !!game.data && !!game.manifest.daily);
+
 /** `POST /api/games/:slug/feedback`, allowed by `game.feedback`. */
 export interface NewFeedback {
   text: string;
@@ -28,6 +41,8 @@ export interface NewFeedback {
   viewport: Viewport;
   /** A JPEG in base64. */
   shot?: string;
+  /** Set when reporting a mistake in the game's content. `match` is the server match played. */
+  mistake?: { match?: string };
 }
 
 /** One piece of feedback as moderators see it. */
@@ -44,9 +59,11 @@ export interface Feedback {
   at: number;
   /** Address of the screenshot, for moderators only. */
   shot: string | null;
+  /** Set for a reported mistake, with the day of the puzzle when it had one. */
+  mistake?: { day: string | null };
 }
 
-/** `GET /api/feedback?before=<id>`, newest first. `POST /api/feedback/:id/delete` removes one. */
+/** `GET /api/feedback?before=<id>&mistakes=1`, newest first. `POST /api/feedback/:id/delete` removes one. */
 export interface FeedbackList {
   items: Feedback[];
   /** How many are kept in all. */

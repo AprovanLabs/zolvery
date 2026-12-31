@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import {
   type Actor,
+  CALENDAR,
   FEEDBACK,
   type Feedback,
   type FeedbackList,
@@ -15,6 +16,7 @@ import { BUDGET } from '../core/config';
 import { HttpError, Reply, requireCan } from '../core/http';
 import { gauge } from '../core/limit';
 import { openBlobs } from '../core/store';
+import { MATCHES } from '../matches/service';
 import { body, gameFor, intParam, serializer } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 import { jpegSize } from './jpeg';
@@ -39,6 +41,10 @@ CREATE INDEX feedback_at ON feedback (at);
 CREATE INDEX feedback_player ON feedback (player, at) WHERE player IS NOT NULL;
 CREATE INDEX feedback_shot ON feedback (shot) WHERE shot IS NOT NULL;`;
 
+const MISTAKE_SQL = `
+ALTER TABLE feedback ADD COLUMN mistake INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE feedback ADD COLUMN day TEXT;`;
+
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 const L = BUDGET.feedback;
@@ -55,6 +61,8 @@ interface Row {
   player: string | null;
   at: number;
   shot: string | null;
+  mistake: number;
+  day: string | null;
 }
 
 const side = (v: unknown): v is number =>
@@ -97,7 +105,7 @@ function readShot(v: unknown): Buffer | null {
 export default defineFeature({
   name: 'feedback',
   after: ['auth'],
-  migrations: [SQL],
+  migrations: [SQL, MISTAKE_SQL],
   setup(app) {
     const { store } = app;
     const people = app.services.get(PLAYERS);
@@ -186,6 +194,17 @@ export default defineFeature({
           const version = readVersion(game, o.version);
           const view = readViewport(o.viewport);
           const shot = readShot(o.shot);
+          const mistake = o.mistake === undefined ? null : body<{ match: string }>(o.mistake);
+          const played =
+            typeof mistake?.match === 'string' && actor.id
+              ? app.services.find(MATCHES)?.get(mistake.match)
+              : null;
+          const day =
+            played?.game === game.slug &&
+            played.entry?.series === CALENDAR &&
+            played.seats.some((p) => p.player === actor.id)
+              ? played.entry.key
+              : null;
           await alone(async () => {
             const hash = shot && (await shots.put(shot));
             try {
@@ -195,8 +214,8 @@ export default defineFeature({
               requireCan(now, 'game.feedback', game);
               allow(now);
               store.run(
-                `INSERT INTO feedback (game, title, version, width, height, scale, text, player, anonymous, at, shot, bytes)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                `INSERT INTO feedback (game, title, version, width, height, scale, text, player, anonymous, at, shot, bytes, mistake, day)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
                 game.slug,
                 game.manifest.name,
                 version,
@@ -209,6 +228,8 @@ export default defineFeature({
                 Date.now(),
                 hash,
                 shot?.length ?? 0,
+                mistake ? 1 : 0,
+                day,
               );
             } catch (e) {
               if (hash && !count('shot = ?', hash)) await shots.delete(hash);
@@ -233,8 +254,9 @@ export default defineFeature({
           Number.MAX_SAFE_INTEGER,
           Number.MAX_SAFE_INTEGER,
         );
+        const only = url.searchParams.has('mistakes') ? 'mistake = 1' : '1';
         const rows = store.all<Row>(
-          'SELECT * FROM feedback WHERE id < ? ORDER BY id DESC LIMIT ?',
+          `SELECT * FROM feedback WHERE id < ? AND ${only} ORDER BY id DESC LIMIT ?`,
           before,
           L.page + 1,
         );
@@ -256,11 +278,12 @@ export default defineFeature({
             by: p ? { id: r.player!, name: p.name } : null,
             at: r.at,
             shot: r.shot ? `/api/feedback/${r.id}/shot` : null,
+            ...(r.mistake ? { mistake: { day: r.day } } : {}),
           });
         }
         return {
           items,
-          total: count('1'),
+          total: count(only),
           more: rows.length > L.page ? items[items.length - 1].id : null,
         };
       },

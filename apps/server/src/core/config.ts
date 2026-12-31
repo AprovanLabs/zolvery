@@ -353,6 +353,30 @@ export const BUDGET = {
     budgetMost: 50,
     sweepMs: 3600_000,
   },
+  /** Batches of daily puzzles reviewed ahead of time. */
+  supply: {
+    /** Characters of one day's content. */
+    contentChars: 64 * 1024,
+    /** Bytes of one batch file shipped with the server. */
+    fileBytes: 4 * 1024 * 1024,
+    /** Items kept for one game, and characters of their content. */
+    items: 20_000,
+    keptChars: 48 * 1024 * 1024,
+    /** Days scheduled ahead for one game. */
+    ahead: 400,
+    /** Below this many scheduled days, moderators are warned. */
+    low: 14,
+    /** Approved items looked through to mix one day. */
+    pool: 60,
+    /** Wall-clock time for checking one import. */
+    checkMs: 10_000,
+    /** Pause between days scheduled in the background, so moves go first. */
+    pauseMs: 50,
+    everyMs: 15 * 60_000,
+    /** Items and scheduled days in one answer. */
+    page: 25,
+    days: 30,
+  },
   /** Generated daily content. One day of one game is made at a time. */
   generate: {
     /** How often the schedule looks for days to fill. */

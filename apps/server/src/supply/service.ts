@@ -1,0 +1,504 @@
+// Reviewed batches of daily puzzles. Items wait undated until a moderator
+// approves them, then fill the next free days through generated storage.
+import { createHash } from 'node:crypto';
+import {
+  batchProblem,
+  dayContent,
+  type GameDetail,
+  pickDay,
+  SUPPLY,
+  type SupplyBatch,
+  type SupplyDay,
+  type SupplyDays,
+  type SupplyDraft,
+  type SupplyGame,
+  type SupplyImported,
+  type SupplyItem,
+  type SupplyPage,
+  type SupplyState,
+  type SupplyStatus,
+} from 'zolvery/platform';
+import { addDays, platformDay } from 'zolvery/runtime';
+import { type App, serviceKey } from '../core/app';
+import { BUDGET } from '../core/config';
+import { HttpError } from '../core/http';
+import { GENERATE } from '../generate/service';
+import { MATCHES } from '../matches/service';
+import { serializer } from '../matches/shared';
+
+export const SUPPLY_SQL = `
+CREATE TABLE supply_batches (
+  id TEXT PRIMARY KEY,
+  game TEXT NOT NULL,
+  title TEXT NOT NULL,
+  per INTEGER NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX supply_batches_game ON supply_batches (game);
+CREATE TABLE supply_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  game TEXT NOT NULL,
+  batch TEXT NOT NULL,
+  fact TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'waiting',
+  grp TEXT,
+  level INTEGER,
+  shown TEXT NOT NULL,
+  content TEXT NOT NULL,
+  day TEXT,
+  error TEXT,
+  UNIQUE (game, fact),
+  UNIQUE (game, hash)
+);
+CREATE INDEX supply_items_state ON supply_items (game, state, day, id);
+CREATE INDEX supply_items_day ON supply_items (game, day) WHERE day IS NOT NULL;
+`;
+
+const L = BUDGET.supply;
+const STATES: SupplyState[] = ['waiting', 'approved', 'rejected'];
+const SHOWN = 'id, batch, state, grp, level, shown, day, error';
+
+interface Row {
+  id: number;
+  batch: string;
+  state: SupplyState;
+  grp: string | null;
+  level: number | null;
+  shown: string;
+  content: string;
+  day: string | null;
+  error: string | null;
+}
+
+export interface Supply {
+  /** Imports a batch of any size. */
+  load(batch: SupplyBatch): Promise<SupplyImported>;
+  /** Schedules approved items. */
+  run(): Promise<void>;
+}
+export const SUPPLIES = serviceKey<Supply>('supply');
+
+const hashOf = (json: string) => createHash('sha256').update(json).digest('hex').slice(0, 32);
+const pause = () => new Promise((ok) => setTimeout(ok, L.pauseMs).unref());
+
+export function createSupply(app: App, { manual = false } = {}) {
+  const { store } = app;
+  const days = app.services.get(GENERATE);
+  const matches = app.services.get(MATCHES);
+  const turn = serializer();
+  const stopped = new Map<string, string>();
+  let closed = false;
+
+  const official = async (slug: string) => {
+    const game = await app.catalog.get(slug);
+    if (!game || game.ownerId !== null) throw new HttpError(404, 'No such game');
+    return game;
+  };
+  const perOf = (slug: string) =>
+    store.get<{ per: number }>('SELECT per FROM supply_batches WHERE game = ? LIMIT 1', slug)?.per;
+  const known = (slug: string) => {
+    const per = perOf(slug);
+    if (!per) throw new HttpError(404, 'This game has no batches');
+    return per;
+  };
+  const slugs = () =>
+    store.all<{ game: string }>('SELECT DISTINCT game FROM supply_batches ORDER BY game');
+
+  const titles = (slug: string) =>
+    new Map(
+      store
+        .all<{ id: string; title: string }>(
+          'SELECT id, title FROM supply_batches WHERE game = ?',
+          slug,
+        )
+        .map((b) => [b.id, b.title]),
+    );
+  const view = (r: Row, names: Map<string, string>): SupplyItem => ({
+    ...JSON.parse(r.shown),
+    id: r.id,
+    batch: names.get(r.batch) ?? r.batch,
+    state: r.state,
+    ...(r.grp ? { group: r.grp } : {}),
+    ...(r.level ? { level: r.level } : {}),
+    ...(r.day ? { day: r.day } : {}),
+    ...(r.error ? { error: r.error } : {}),
+  });
+
+  const count = (slug: string, state: SupplyState) =>
+    store.get<{ n: number }>(
+      'SELECT count(*) AS n FROM supply_items WHERE game = ? AND state = ? AND day IS NULL',
+      slug,
+      state,
+    )!.n;
+
+  const summary = (game: GameDetail): SupplyGame => {
+    const { ahead, until } = days.supplied(game.slug);
+    const error = stopped.get(game.slug);
+    return {
+      game: game.slug,
+      name: game.manifest.name,
+      icon: game.icon,
+      per: perOf(game.slug) ?? 0,
+      waiting: count(game.slug, 'waiting'),
+      spare: count(game.slug, 'approved'),
+      rejected: count(game.slug, 'rejected'),
+      ahead,
+      until,
+      low: !!perOf(game.slug) && ahead < L.low,
+      ...(error ? { error } : {}),
+    };
+  };
+
+  async function load(b: SupplyBatch, limit = Infinity): Promise<SupplyImported> {
+    const bad = batchProblem(b);
+    if (bad) throw new HttpError(400, bad);
+    if (b.items.length > limit) throw new HttpError(413, `Send at most ${limit} items at a time`);
+    const game = await official(b.game);
+    return turn(game.slug, async () => {
+      const had = store.get<{ game: string }>('SELECT game FROM supply_batches WHERE id = ?', b.id);
+      if (had && had.game !== game.slug) throw new HttpError(409, 'Another game has that batch');
+      const per = perOf(game.slug) ?? b.per;
+      if (per !== b.per) throw new HttpError(409, `This game takes ${per} items a day`);
+
+      const seen = new Set<string>();
+      const fresh: { d: SupplyDraft; json: string; hash: string }[] = [];
+      for (const d of b.items) {
+        const json = JSON.stringify(d.content);
+        const hash = hashOf(json);
+        if (seen.has(`i${d.id}`) || seen.has(`h${hash}`)) continue;
+        seen.add(`i${d.id}`).add(`h${hash}`);
+        if (
+          store.get(
+            'SELECT 1 FROM supply_items WHERE game = ? AND (fact = ? OR hash = ?)',
+            game.slug,
+            d.id,
+            hash,
+          )
+        )
+          continue;
+        fresh.push({ d, json, hash });
+      }
+      const kept = store.get<{ n: number; chars: number }>(
+        'SELECT count(*) AS n, coalesce(sum(length(content)), 0) AS chars FROM supply_items WHERE game = ?',
+        game.slug,
+      )!;
+      const chars = fresh.reduce((n, f) => n + f.json.length, kept.chars);
+      if (kept.n + fresh.length > L.items || chars > L.keptChars)
+        throw new HttpError(413, 'This game has no room for more puzzles');
+
+      // Every new item is played once, so reviewers see only what the game accepts.
+      const pool = fresh.map((f) => f.d);
+      if (pool.length && pool.length < per) {
+        const more = store.all<{ content: string; shown: string; fact: string }>(
+          'SELECT content, shown, fact FROM supply_items WHERE game = ? LIMIT ?',
+          game.slug,
+          per,
+        );
+        for (const m of more)
+          pool.push({ ...JSON.parse(m.shown), id: m.fact, content: JSON.parse(m.content) });
+        if (pool.length < per) throw new HttpError(400, `Send at least ${per} items`);
+      }
+      const end = Date.now() + L.checkMs;
+      for (let i = 0; i < fresh.length; i += per) {
+        if (limit !== Infinity && Date.now() > end)
+          throw new HttpError(503, 'Checking took too long. Send fewer items at a time.');
+        const from = Math.min(i, pool.length - per);
+        const part = pool.slice(from, from + per);
+        try {
+          await days.check(
+            game,
+            dayContent(
+              per,
+              part.map((d) => d.content),
+            ),
+          );
+        } catch (e) {
+          if (e instanceof HttpError && e.status === 422)
+            throw new HttpError(422, `${part.map((d) => d.id).join(', ')}: ${e.message}`);
+          throw e;
+        }
+        if (limit === Infinity) await pause();
+        if (closed) throw new HttpError(503, 'The server is stopping');
+      }
+
+      store.tx(() => {
+        store.run(
+          'INSERT OR IGNORE INTO supply_batches (id, game, title, per, at) VALUES (?, ?, ?, ?, ?)',
+          b.id,
+          game.slug,
+          b.title.trim(),
+          per,
+          Date.now(),
+        );
+        for (const { d, json, hash } of fresh)
+          store.run(
+            'INSERT INTO supply_items (game, batch, fact, hash, grp, level, shown, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            game.slug,
+            b.id,
+            d.id,
+            hash,
+            d.group?.trim() ?? null,
+            d.level ?? null,
+            JSON.stringify({
+              ask: d.ask.trim(),
+              answer: d.answer.trim(),
+              ...(d.detail ? { detail: d.detail.trim() } : {}),
+              sources: d.sources.map(({ label, url }) => ({ label: label.trim(), url })),
+            }),
+            json,
+          );
+      });
+      return { added: fresh.length, skipped: b.items.length - fresh.length };
+    });
+  }
+
+  /** Items whose day was withdrawn some other way leave the supply. */
+  const reconcile = (slug: string) => {
+    for (const { day } of store.all<{ day: string }>(
+      'SELECT DISTINCT day FROM supply_items WHERE game = ? AND day > ?',
+      slug,
+      platformDay(),
+    ))
+      if (days.get(slug, day)?.status === 'dropped')
+        store.run(
+          "UPDATE supply_items SET state = 'rejected', day = NULL WHERE game = ? AND day = ?",
+          slug,
+          day,
+        );
+  };
+
+  async function fill(slug: string) {
+    const per = known(slug);
+    const game = await app.catalog.get(slug);
+    if (!game || game.ownerId !== null) return;
+    reconcile(slug);
+    let clashes = 0;
+    while (!closed && clashes < 5 && count(slug, 'approved') >= per) {
+      const pool = store
+        .all<Row>(
+          `SELECT id, grp, level, content FROM supply_items
+           WHERE game = ? AND state = 'approved' AND day IS NULL ORDER BY id LIMIT ?`,
+          slug,
+          per === 1 ? 1 : L.pool,
+        )
+        .map((r) => ({ ...r, group: r.grp }));
+      const picked = pickDay(pool, per);
+      const content = dayContent(
+        per,
+        picked.map((p) => JSON.parse(p.content)),
+      );
+      try {
+        const day = await days.schedule(game, content, (at) => {
+          for (const p of picked)
+            if (
+              !store.run(
+                "UPDATE supply_items SET day = ?, error = NULL WHERE id = ? AND state = 'approved' AND day IS NULL",
+                at,
+                p.id,
+              ).changes
+            )
+              throw new HttpError(409, 'An item changed meanwhile');
+        });
+        stopped.delete(slug);
+        if (!day) return;
+      } catch (e) {
+        if (!(e instanceof HttpError)) throw e;
+        if (e.status === 409) {
+          clashes++;
+          continue;
+        }
+        if (e.status !== 422) return;
+        if (per > 1) {
+          stopped.set(slug, e.message);
+          return;
+        }
+        store.run(
+          "UPDATE supply_items SET state = 'rejected', error = ? WHERE id = ?",
+          e.message.slice(0, 300),
+          picked[0].id,
+        );
+      }
+      if (!manual) await pause();
+    }
+  }
+
+  let running: Promise<void> | null = null;
+  let again = false;
+  const run = () => {
+    if (running) {
+      again = true;
+      return running;
+    }
+    running = (async () => {
+      do {
+        again = false;
+        for (const { game } of slugs()) if (!closed) await fill(game);
+      } while (again && !closed);
+    })().finally(() => {
+      running = null;
+    });
+    return running;
+  };
+  const kick = () => {
+    if (!manual) void run().catch((e) => console.error(e));
+  };
+
+  let warned = '';
+  /** Says once a day which games are running out. */
+  const warn = () => {
+    const today = platformDay();
+    if (warned === today) return;
+    warned = today;
+    for (const { game } of slugs()) {
+      const { ahead } = days.supplied(game);
+      if (ahead < L.low)
+        console.warn(
+          `Puzzle supply for ${game} is low: ${ahead} days scheduled, ${count(game, 'waiting')} items waiting for review`,
+        );
+    }
+  };
+
+  matches.onGame((slug, change) => {
+    if (change !== 'dropped') return;
+    store.run('DELETE FROM supply_items WHERE game = ?', slug);
+    store.run('DELETE FROM supply_batches WHERE game = ?', slug);
+  });
+
+  /** Takes an upcoming day off the calendar and returns its items to the pool. */
+  const release = (slug: string, day: string) => {
+    matches.fill.require(slug, day, { lead: 1 });
+    store.tx(() => {
+      if (days.get(slug, day)?.status !== 'dropped') days.drop(slug, day);
+      store.run('UPDATE supply_items SET day = NULL WHERE game = ? AND day = ?', slug, day);
+    });
+  };
+
+  return {
+    load: (b: SupplyBatch) => load(b),
+    import: (b: SupplyBatch) => load(b, SUPPLY.chunk),
+    has: (id: string) => !!store.get('SELECT 1 FROM supply_batches WHERE id = ?', id),
+    run,
+    kick,
+    warn,
+    official,
+    async close() {
+      closed = true;
+      await running?.catch(() => {});
+    },
+
+    async status(): Promise<SupplyStatus> {
+      const games: SupplyGame[] = [];
+      for (const { game: slug } of slugs()) {
+        const game = await app.catalog.get(slug);
+        if (game) games.push(summary(game));
+      }
+      return { games, low: L.low };
+    },
+
+    page(game: GameDetail, state: string, after: number): SupplyPage {
+      if (!STATES.includes(state as SupplyState)) throw new HttpError(400, 'Unknown state');
+      const names = titles(game.slug);
+      // The newest come first among rejected items.
+      const back = state === 'rejected';
+      const rows = store.all<Row>(
+        `SELECT ${SHOWN} FROM supply_items WHERE game = ? AND state = ? AND day IS NULL
+         AND id ${back ? '<' : '>'} ? ORDER BY id ${back ? 'DESC' : ''} LIMIT ?`,
+        game.slug,
+        state,
+        back && !after ? Number.MAX_SAFE_INTEGER : after,
+        L.page + 1,
+      );
+      return {
+        game: summary(game),
+        items: rows.slice(0, L.page).map((r) => view(r, names)),
+        after: rows.length > L.page ? rows[L.page - 1].id : null,
+      };
+    },
+
+    decide(game: GameDetail, ids: unknown, state: unknown): SupplyGame {
+      known(game.slug);
+      if (!STATES.includes(state as SupplyState)) throw new HttpError(400, 'Unknown state');
+      if (
+        !Array.isArray(ids) ||
+        !ids.length ||
+        ids.length > SUPPLY.decide ||
+        !ids.every((i) => Number.isSafeInteger(i))
+      )
+        throw new HttpError(400, `Choose 1 to ${SUPPLY.decide} items`);
+      store.tx(() => {
+        for (const id of ids as number[]) {
+          const r = store.get<Row>(
+            'SELECT state, day FROM supply_items WHERE id = ? AND game = ?',
+            id,
+            game.slug,
+          );
+          if (!r) throw new HttpError(404, 'No such item');
+          if (r.state === state) continue;
+          // Taking one item out of an upcoming day frees the others for another day.
+          if (r.day) release(game.slug, r.day);
+          store.run(
+            'UPDATE supply_items SET state = ?, error = NULL WHERE id = ?',
+            state as string,
+            id,
+          );
+        }
+      });
+      stopped.delete(game.slug);
+      kick();
+      return summary(game);
+    },
+
+    days(game: GameDetail, only?: string | null, after?: string | null): SupplyDays {
+      const names = titles(game.slug);
+      const from =
+        only ?? (after ? addDays(after, 1) : addDays(platformDay(), -BUDGET.generate.shownPast));
+      const list = store.all<{ day: string }>(
+        'SELECT DISTINCT day FROM supply_items WHERE game = ? AND day BETWEEN ? AND ? ORDER BY day LIMIT ?',
+        game.slug,
+        from,
+        only ?? '9999-12-31',
+        L.days + 1,
+      );
+      const out = list.slice(0, L.days).flatMap(({ day }): SupplyDay[] => {
+        const status = days.get(game.slug, day)?.status;
+        if (status !== 'stored' && status !== 'failed') return [];
+        const items = store
+          .all<Row>(
+            `SELECT ${SHOWN} FROM supply_items WHERE game = ? AND day = ? ORDER BY coalesce(level, 2), id`,
+            game.slug,
+            day,
+          )
+          .map((r) => view(r, names));
+        return [
+          {
+            day,
+            items,
+            ...(day <= platformDay() && day > matches.settled() ? { live: true as const } : {}),
+            ...(status === 'failed' ? { failed: true as const } : {}),
+          },
+        ];
+      });
+      return {
+        game: summary(game),
+        days: out,
+        ...(list.length > L.days ? { after: list[L.days - 1].day } : {}),
+      };
+    },
+
+    /** Withdraws a day. Its items count as rejected. */
+    drop(game: GameDetail, day: string) {
+      if (!store.get('SELECT 1 FROM supply_items WHERE game = ? AND day = ?', game.slug, day))
+        throw new HttpError(404, 'Nothing is scheduled for that day');
+      store.tx(() => {
+        days.drop(game.slug, day);
+        store.run(
+          "UPDATE supply_items SET state = 'rejected', day = NULL WHERE game = ? AND day = ?",
+          game.slug,
+          day,
+        );
+      });
+      kick();
+    },
+  };
+}

@@ -7,7 +7,13 @@ import { type Ctx, HttpError } from '../core/http';
 import { body } from '../matches/shared';
 import { BATCHES_SQL } from './batches';
 import { generateConfig } from './config';
-import { createGenerate, GENERATE, GENERATE_SERIES_SQL, GENERATE_SQL } from './service';
+import {
+  createGenerate,
+  GENERATE,
+  GENERATE_SERIES_SQL,
+  GENERATE_SQL,
+  SUPPLIED_SQL,
+} from './service';
 
 /** The bundle the build writes from every `games/<slug>.ts`. */
 export const GENERATORS_FILE = 'generators.mjs';
@@ -22,7 +28,7 @@ export function generateFeature(given?: Record<string, Generator>, { manual = fa
   return defineFeature({
     name: 'generate',
     after: ['matches'],
-    migrations: [GENERATE_SQL, GENERATE_SERIES_SQL, BATCHES_SQL],
+    migrations: [GENERATE_SQL, GENERATE_SERIES_SQL, BATCHES_SQL, SUPPLIED_SQL],
     async setup(app) {
       const { config } = app;
       const settings = generateConfig(config.env, config.dev);
