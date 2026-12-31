@@ -1,10 +1,10 @@
 # AI help
 
-People describe a game on **My games** and a model builds it. In the editor's **Design** pane they ask for changes. The server runs the publish checks on every answer. A new game goes straight into a draft of its own. A change is a proposal the maker plays before keeping or discarding it. AI help never publishes.
+People describe a game on **My games** and a model builds it. In the editor's **Design** pane they ask for changes. The server runs the publish checks on every answer. A new game goes straight into a draft of its own. A change is a proposal the maker plays before keeping or discarding it. Each new game gets an icon drawn in a step of its own, which the maker can redraw. AI help never publishes.
 
 ## Turn it on
 
-Set `OPENROUTER_API_KEY`. Without it the feature is off, the editor opens on the code, and moderators see a note on `/make`. The optional settings are described in [hosting](../../../../deploy/README.md#settings). In development, `ZOLVERY_AI_FAKE=1` uses a stand-in that builds a sample game and renames existing ones.
+Set `OPENROUTER_API_KEY`. Without it the feature is off, the editor opens on the code, and moderators see a note on `/make`. The optional settings are described in [hosting](../../../../deploy/README.md#settings). In development, `ZOLVERY_AI_FAKE=1` uses a stand-in that builds a sample game, renames existing ones, and draws simple icons.
 
 ## Who can use it
 
@@ -27,7 +27,7 @@ There are two tiers. `best` builds new games and handles long requests. `standar
 | `best`     | `anthropic/claude-sonnet-5.6` | about $0.11 | about $0.08  |
 | `standard` | `openai/gpt-6.1-terra`        | about $0.03 | about $0.025 |
 
-Setting `ZOLVERY_AI_MODEL` alone uses that one model for everything. `ZOLVERY_AI_STANDARD_MODEL` sets the other tier.
+Setting `ZOLVERY_AI_MODEL` alone uses that one model for everything. `ZOLVERY_AI_STANDARD_MODEL` sets the other tier and `ZOLVERY_AI_ICON_MODEL` the model for [icons](#icons).
 
 | Model                        | Cost of a new game                               | Tradeoff                                        |
 | ---------------------------- | ------------------------------------------------ | ----------------------------------------------- |
@@ -65,22 +65,34 @@ Moderators and invited makers share one budget per platform day, which starts at
 
 The model sees the request, the last four requests about that game, up to 96 KB of its source, and part of `dist/assist.md`. The build writes that file from the [maker's guide](../../../../packages/kit/src/maker/guide.md), an example game, the CSS tokens, and everything the kit exports, so a new export reaches the model with its doc comment. `packages/kit/src/maker/topics.ts` sorts specialized parts, such as cards or hidden roles, into topics. A request gets the core and the topics its words or the game's imports call for. A kit module in no topic goes to every request.
 
-An untouched starter is pointed out, and the model then writes a whole game with rules, an icon, and a test. It answers with edit blocks, and the server forgives slightly mistyped markers and forgotten kit imports. If the blocks can't be applied or fail the checks, it gets one chance to repair them, reserved separately.
+An untouched starter is pointed out, and the model then writes a whole game with rules and a test. It answers with edit blocks, and the server forgives slightly mistyped markers and forgotten kit imports. If the blocks can't be applied or fail the checks, it gets one chance to repair them, reserved separately.
 
-Requests run as jobs that the page polls, one per account and four at once. `jobs.ts` keeps each account's ten latest for 14 days. A follow-up sent with `from` builds on an open proposal and replaces it. `BUDGET.assist` holds the limits.
+Requests run as jobs that the page polls, one per account and four at once. `jobs.ts` keeps each account's ten latest about games, and ten about icons, for 14 days. A follow-up sent with `from` builds on an open proposal and replaces it. `BUDGET.assist` holds the limits.
 
 Makers can report an offensive suggestion through [moderation](../moderation/README.md), which reads it from the `SUGGESTIONS` service. The editor offers this through the `assist.suggestion` slot and discards the suggestion afterward.
 
+## Icons
+
+Once a new game passes its checks, a second call draws its icon as SVG. The model for games neither sees nor writes `icon.svg`. `icon.ts` holds the prompt, with six built-in icons as examples of the house style. It sends the game's name, its description, and one accent color chosen from the color of the game's board or, without one, from its name. If drawing fails, takes over 45 seconds, or is skipped, the game is kept without an icon. A restart during that step keeps the game too.
+
+`svg.ts` rebuilds every answer from a short list of SVG shapes and attributes, so scripts, links, styles, and text never reach a browser. Every color becomes black, white, or the one accent. An unusable answer gets one more try.
+
+Makers redraw an icon from the row at the top of the **Design** pane. That is an ordinary request with `icon: true`, so the budget, credits, refunds, reports, follow-ups, and keeping or discarding work as for any change. A prompt edits the current icon and keeps its accent unless it names a color. An empty prompt asks for a new icon. Icons aren't part of the rules, so these requests skip the publish checks and leave open proposals about the game alone. An uploaded `icon.png` or `icon.webp` can't be edited, so the maker is offered a new drawing that replaces it.
+
+A new game's icon is charged with the game, and the estimate for a new game includes it. If that step fails, only its own credits come back. Moderators see the drawn icon in a report.
+
+Icons are drawn at medium effort with at most 4,000 output tokens. Unless `ZOLVERY_AI_ICON_MODEL` names another, the `standard` model draws them. Its default, `openai/gpt-6.1-terra`, draws one in about 8 seconds for $0.004 to $0.006, or 1 to 2 credits. `openai/gpt-6.2-sol` (about $0.006 to $0.008) and `anthropic/claude-sonnet-5.6` (about $0.011) draw as well and a little faster.
+
 ## Another provider
 
-Implement `ModelProvider` in `provider.ts`. `quote` must bound what `complete` can cost. Throw `ModelError` only when the cost of a failure is known, with `retry` when a free refusal may pass. Tests pass one provider, or one for each tier, to `assistFeature`.
+Implement `ModelProvider` in `provider.ts`. `quote` must bound what `complete` can cost. Throw `ModelError` only when the cost of a failure is known, with `retry` when a free refusal may pass. Tests pass one provider, or one for each tier and for icons, to `assistFeature`.
 
 ## API
 
 Types are in `packages/kit/src/platform/assist.ts`.
 
 - `GET /api/assist`, `POST /api/assist/adult`
-- `POST /api/assist/games` builds a new game. `GET` and `POST /api/assist/games/:id` list and add requests about one.
+- `POST /api/assist/games` builds a new game. `GET` and `POST /api/assist/games/:id` list and add requests about one, or about its icon with `icon: true`.
 - `GET /api/assist/jobs/:job`, `POST /api/assist/jobs/:job/preview`, `/accept`, `/cancel`
 - `GET` and `POST /api/assist/budget` (moderators)
 

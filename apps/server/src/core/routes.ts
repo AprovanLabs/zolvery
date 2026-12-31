@@ -3,7 +3,7 @@ import { can, FRAME_CACHE, type Session } from 'zolvery/platform';
 import { dayOfKey, isDataKey, platformDay } from 'zolvery/runtime';
 import { blockedBy, defineFeature, seenBy, VISIBLE_FLAGS } from './app';
 import { isHash } from './catalog';
-import { HttpError, IMMUTABLE, Reply } from './http';
+import { HttpError, IMMUTABLE, iconReply, Reply } from './http';
 
 const found = <T>(v: T | null): T => {
   if (v === null) throw new HttpError(404, 'Not found');
@@ -74,12 +74,7 @@ export default defineFeature({
     app.route('GET /g/:version/icon', async ({ params }) => {
       const { id, open } = file(params.version);
       const icon = found(await app.catalog.icon(id));
-      return new Reply(icon.data, {
-        'content-type': icon.type,
-        'cache-control': caching(open),
-        'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
-        'x-content-type-options': 'nosniff',
-      });
+      return iconReply(icon, caching(open));
     });
     // The cache page runs outside a sandbox, so only a separate frame origin serves it.
     // Registered ahead of /f/:hash, which would match it too.

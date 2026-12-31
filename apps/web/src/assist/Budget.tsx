@@ -47,6 +47,7 @@ export function Spend<T extends AssistBudget>({
       {children}
       <Detail label="Renews in">{timeLeft(Math.max(0, b.renewsAt - Date.now()))}</Detail>
       {b.model && <Detail label="Model">{b.model}</Detail>}
+      {b.iconModel && <Detail label="Icon model">{b.iconModel}</Detail>}
       <form
         className="form ai-cap"
         noValidate

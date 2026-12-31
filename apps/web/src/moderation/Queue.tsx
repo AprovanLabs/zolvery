@@ -117,6 +117,15 @@ function About({ s }: { s: Subject }) {
               <b>Answered:</b> {s.suggestion.summary}
             </p>
           )}
+          {s.suggestion.icon && (
+            <img
+              className="mod-ai-icon"
+              src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(s.suggestion.icon)}`}
+              width={96}
+              height={96}
+              alt="The icon AI drew"
+            />
+          )}
           <details>
             <summary>Full answer</summary>
             <pre>{s.suggestion.answer}</pre>

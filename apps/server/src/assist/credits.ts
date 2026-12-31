@@ -49,6 +49,9 @@ export function periodOf(since: number, t: number) {
   return { start: monthsAfter(since, n), end: monthsAfter(since, n + 1) };
 }
 
+/** The ref of a later step of request `ref`, whose credits can come back on their own. */
+export const stepOf = (ref: string, step: string) => `${ref}/${step}`;
+
 /** Why credits for a request may come back. */
 export type Outcome = 'ok' | 'failed' | 'broken';
 
@@ -130,8 +133,8 @@ export function createCredits(
   const wallet: Wallet = {
     short,
     reserve(owner, most, typical = most, ref = '') {
-      // A repair belongs to a request already begun, so only the shared cap can stop it.
-      const begun = !!ref && sum("ref = ? AND kind = 'spend'", ref) < 0;
+      // A repair or a later step belongs to a request already begun, so only the shared cap can stop it.
+      const begun = !!ref && sum("ref = ? AND kind = 'spend'", ref.split('/')[0]) < 0;
       if (!begun && short(owner, most, typical)) return null;
       const id = ledger.reserve(owner, most);
       if (id !== null) holds.set(id, { owner, most, typical, ref });
@@ -206,5 +209,7 @@ export function createCredits(
         return toCredits(spentOn(ref));
       });
     },
+    /** Credits several refs cost together. */
+    cost: (...refs: string[]) => toCredits(refs.reduce((n, r) => n + spentOn(r), 0)),
   };
 }

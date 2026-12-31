@@ -183,3 +183,8 @@
   font-size: 12px;
   white-space: pre-wrap;
 }
+
+.mod-ai-icon {
+  display: block;
+  margin: 8px 0;
+}

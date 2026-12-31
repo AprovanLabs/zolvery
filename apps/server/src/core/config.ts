@@ -351,12 +351,19 @@ export const BUDGET = {
     /** Bytes of code a change typically sends. */
     typicalSource: 12_000,
     callMs: 150_000,
+    /** Most and typical output tokens of one icon, and how long drawing it may take. */
+    iconOutput: 4_000,
+    typicalIcon: 700,
+    iconMs: 45_000,
+    /** Bytes of a drawn icon, and of a maker's own icon shown to the model. */
+    iconBytes: 6 * 1024,
+    iconSource: 16 * 1024,
     /** Requests in progress at once, and how many of them paid credits may hold. */
     running: 4,
     runningPaid: 3,
     /** Bytes of a game's code one request may read. */
     sourceBytes: 96 * 1024,
-    /** Requests kept for each account, and for how long. */
+    /** Requests kept for each account about games, as many again about icons, and for how long. */
     kept: 10,
     keepMs: 14 * 86_400_000,
     /** Characters of an answer kept for a report. */

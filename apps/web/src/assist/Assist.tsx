@@ -1,33 +1,26 @@
 // The conversation beside a game, where its maker asks for changes.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  type AssistCreate,
-  type AssistHistory,
-  type AssistJob,
-  type AssistRequest,
-  type AssistStatus,
-  changesFit,
-  type FileChange,
-  withChanges,
-} from 'zolvery/platform';
-import { useAction, useMedia } from '../app/actions';
-import { api, useApi } from '../app/api';
+import type { AssistHistory, AssistJob, AssistStatus, FileChange } from 'zolvery/platform';
+import { useMedia } from '../app/actions';
+import { useApi } from '../app/api';
 import type { EditorHandle } from '../app/features';
 import { ago, plural } from '../app/format';
 import { navigate } from '../app/router';
 import { Button, Icon, Load, Problem, TextButton } from '../app/ui';
 import { ordered } from '../editor/Files';
 import { diff } from './diff';
+import { IconEditor } from './IconEditor';
 import {
   Balance,
   Composer,
   cancel,
   cost,
-  drop,
   Flag,
   running,
+  stopped,
   usePoll,
   useStatus,
+  useTalk,
   Why,
   Working,
 } from './parts';
@@ -36,7 +29,10 @@ const SIGN = { same: ' ', add: '+', del: '−' };
 const WORD = { same: '', add: 'Added: ', del: 'Removed: ' };
 
 function FileDiff({ change }: { change: FileChange }) {
-  const d = useMemo(() => diff(change.before, change.after), [change]);
+  const d = useMemo(
+    () => diff(typeof change.before === 'string' ? change.before : null, change.after),
+    [change],
+  );
   return (
     <section className="ai-file" aria-label={`Changes to ${change.path}`}>
       <header>
@@ -97,9 +93,6 @@ const IDEAS = [
   { label: 'Shorter games', text: 'Make games shorter so they finish in a few minutes.' },
 ];
 
-const isOpen = (j: AssistJob) => !!j.changes && !j.accepted && !j.discarded;
-const stopped = (j: AssistJob) => j.status === 'failed' && !!j.discarded;
-
 function outcome(j: AssistJob) {
   if (j.created) return 'Built';
   if (j.accepted) return 'Kept';
@@ -120,84 +113,26 @@ function Talk({
   update: (s: AssistStatus) => void;
   recheck: () => void;
 }) {
-  const { files, preview, showPreview } = handle;
-  const [jobs, setJobs] = useState(initial);
-  const [prompt, setPrompt] = useState('');
+  const { preview, showPreview } = handle;
   const narrow = useMedia('(max-width: 800px)');
-  const act = useAction();
-  const keep = useAction();
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
-
-  const put = (j: AssistJob) =>
-    setJobs((all) =>
-      all.some((x) => x.id === j.id) ? all.map((x) => (x.id === j.id ? j : x)) : [j, ...all],
-    );
-  const live = jobs.find(running) ?? null;
-  const open = jobs.find(isOpen) ?? null;
-  const fits = !!open && changesFit(files, open.changes!);
-  const lastKept = jobs.find((j) => j.accepted);
-
-  usePoll(
-    live?.id ?? null,
-    (j) => {
-      if (running(j)) return put(j);
-      recheck();
-      if (stopped(j)) {
-        put(j);
-        setPrompt((p) => p || j.prompt);
-        return;
-      }
-      if (j.changes) {
-        // A follow-up takes the place of the proposal it built on.
-        setJobs((all) =>
-          all.map((x) => (x.id === j.id ? j : isOpen(x) && fits ? { ...x, discarded: true } : x)),
-        );
-        if (narrow) showPreview?.();
-      } else {
-        put(j);
-        if (j.status === 'failed') setPrompt((p) => p || j.prompt);
-      }
-    },
-    (error) => {
-      setJobs((all) => all.filter((x) => x.id !== live?.id));
-      act.setError(error);
-    },
-  );
-
-  const send = (text: string, tier?: AssistCreate['tier']) =>
-    act.run(async () => {
-      keep.setError(null);
-      try {
-        const seq = await handle.save();
-        const body: AssistRequest = {
-          prompt: text,
-          seq,
-          tier,
-          ...(fits ? { from: open!.id } : {}),
-        };
-        put(await api<AssistJob>(`/assist/games/${handle.draft.id}`, body));
-        setPrompt('');
-      } catch (e) {
-        recheck();
-        throw e;
-      }
-    });
-
-  const accept = (j: AssistJob) =>
-    keep.run(async () => {
-      await handle.save();
-      const done = await api<AssistJob>(`/assist/jobs/${j.id}/accept`, {});
-      await handle.adopt?.('Kept the change');
-      setJobs((all) =>
-        all.map((x) => (x.id === done.id ? done : isOpen(x) ? { ...x, discarded: true } : x)),
-      );
-    });
-  const discard = (j: AssistJob) => {
-    drop(j.id);
-    keep.setError(null);
-    put({ ...j, discarded: true });
-  };
+  const talk = useTalk({
+    handle,
+    initial: initial.filter((j) => !j.icon),
+    recheck,
+    kept: 'Kept the change',
+    proposed: () => narrow && showPreview?.(),
+  });
+  const { jobs, put, prompt, setPrompt, act, keep, live, open, fits, waiting } = talk;
+  const { send, accept, discard } = talk;
+  const art = useTalk({
+    handle,
+    initial: initial.filter((j) => j.icon),
+    recheck,
+    kept: 'Kept the icon',
+    icon: true,
+  });
 
   const actions = useRef({ accept, discard });
   actions.current = { accept, discard };
@@ -225,10 +160,10 @@ function Talk({
   }, [mark]);
 
   const seen = jobs.filter((j) => !stopped(j)).reverse();
-  const waiting = act.busy || !!live;
 
   return (
     <div className="ai">
+      <IconEditor handle={handle} talk={art} status={status} update={update} elsewhere={waiting} />
       <div className="ai-talk" ref={end}>
         {!seen.length && !waiting && (
           <div className="ai-intro">
@@ -244,12 +179,7 @@ function Talk({
         )}
         {seen.map((j) => {
           const here = j.id === open?.id;
-          const undo =
-            j === lastKept &&
-            !open &&
-            !waiting &&
-            !!j.changes &&
-            changesFit(files, j.changes, true);
+          const undo = j === talk.undoable;
           const meta = [outcome(j), cost(j), ago(j.at)].filter(Boolean).join(' · ');
           return (
             <article key={j.id} className="ai-turn">
@@ -309,11 +239,7 @@ function Talk({
                   <p className="hint ai-meta">
                     <span>{meta}</span>
                     {undo && (
-                      <TextButton
-                        onClick={() =>
-                          handle.apply(withChanges(files, j.changes!, true), 'Took back the change')
-                        }
-                      >
+                      <TextButton onClick={() => talk.undo('Took back the change')}>
                         Take back
                       </TextButton>
                     )}
@@ -342,7 +268,7 @@ function Talk({
             value={prompt}
             set={setPrompt}
             send={send}
-            busy={act.busy || keep.busy}
+            busy={act.busy || keep.busy || art.waiting}
             label="Ask for a change"
             placeholder={fits ? 'Adjust this change…' : 'Ask for a change…'}
             action="Send"
