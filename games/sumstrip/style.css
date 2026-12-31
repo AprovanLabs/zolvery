@@ -1,0 +1,36 @@
+.sumstrip .z-cells[data-look="tiles"] .z-cell {
+  border-color: var(--z-faint);
+  font-size: calc(var(--z-c) * 0.46);
+}
+.sumstrip .z-cells[data-look="tiles"] .z-cell[data-dim] {
+  border-color: var(--z-rule);
+}
+.sumstrip .z-cells[data-look="tiles"] .strip {
+  border-color: var(--z-ink);
+}
+/* Joins the numbers of a strip across the gap between them. */
+.sumstrip .z-cells[data-look="tiles"] .strip-l {
+  border-left-color: transparent;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.sumstrip .z-cells[data-look="tiles"] .strip-r {
+  border-right-color: transparent;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.sumstrip .strip-r::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--z-line-thin));
+  bottom: calc(-1 * var(--z-line-thin));
+  right: calc(-1 * (var(--z-cell-gap) + 2 * var(--z-line-thin)));
+  width: calc(var(--z-cell-gap) + 2 * var(--z-line-thin));
+  box-sizing: border-box;
+  border-block: var(--z-line-thin) solid var(--z-ink);
+  background: inherit;
+  pointer-events: none;
+}
+.sumstrip .z-clue-side[data-side="right"] .z-clue {
+  min-width: 44px;
+}
