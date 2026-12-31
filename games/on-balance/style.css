@@ -74,6 +74,9 @@
   gap: 10px;
   min-width: 0;
 }
+.ob-route[data-end="safe"] {
+  --ob-fill: var(--z-good);
+}
 .ob-route[data-end="unsafe"] {
   --ob-fill: var(--z-bad);
 }
@@ -89,7 +92,6 @@
 }
 .ob-route[data-taken] .ob-head {
   border-color: var(--z-ink);
-  background: color-mix(in srgb, var(--ob-fill, var(--z-accent)) 22%, white);
 }
 .ob-route[data-end]:not([data-taken]) .ob-scene {
   opacity: 0.6;
@@ -145,11 +147,8 @@
   height: 30px;
   padding: 0 5px;
   border-radius: 9px;
-  background: var(--z-tint);
+  background: var(--z-soft);
   font: 800 17px / 1 var(--z-display);
-}
-.ob-route[data-end="unsafe"] .ob-weight {
-  background: color-mix(in srgb, var(--z-bad) 30%, white);
 }
 
 .ob-hand {
@@ -172,7 +171,7 @@
   height: 34px;
   font-size: 22px;
 }
-.ob-card[data-tone] .ob-weight {
+.ob-card:is([data-selected], [aria-pressed="true"]) .ob-weight {
   background: var(--z-paper);
 }
 
@@ -208,9 +207,6 @@
 }
 .ob-kept .ob-who {
   color: var(--z-hush);
-}
-.ob-kept .ob-weight {
-  background: var(--z-paper);
 }
 .ob-text {
   display: grid;

@@ -40,7 +40,6 @@ import {
   lean,
   type Report,
   ROLE_NAMES,
-  type Role,
   type Round,
   SHAPES,
   score,
@@ -83,7 +82,6 @@ export const game = defineGame({
   boards: { wins: SIDE_WINS },
 });
 
-const COLOR: Record<Role, string> = { driver: 'var(--z-accent)', wrecker: 'var(--z-bad)' };
 const SIDES = [0, 1];
 const nameOf = (r: Round, on: number) => ROUTES[r.routes[on]].name;
 const words = (r: Round, s: Report) => phrase(r.routes[s.on], s.value, s.text);
@@ -244,7 +242,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       return {
         id: known ?? undefined,
         art: known ? <Emblem of={known} /> : undefined,
-        color: known ? COLOR[known] : undefined,
+        color: known === 'wrecker' ? 'var(--z-bad)' : undefined,
         role: known ? ROLE_NAMES[known] : '',
         tone: known === 'wrecker' ? 'bad' : undefined,
         won: !!result?.winners.includes(i),
@@ -287,7 +285,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           <h3>{name}</h3>
           {ended && (
             <span className="ob-fate z-appear">
-              <Badge tone={safe ? 'accent' : 'bad'} figure={safe ? 'check' : 'cross'}>
+              <Badge tone={safe ? 'good' : 'bad'} figure={safe ? 'check' : 'cross'}>
                 {safe ? 'Safe' : 'Unsafe'}
               </Badge>
               {taken && <b>Taken</b>}
@@ -307,7 +305,6 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
                   <Tile
                     key={j}
                     className="ob-card"
-                    tone={chosen ? 'accent' : undefined}
                     selected={chosen}
                     label={`${name} +${s.value}: ${words(r, s)}`}
                     onClick={acting ? () => setPick(pick === j ? null : j) : undefined}
@@ -425,7 +422,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     label: `Crossing ${j + 1}: ${nameOf(x, 0)} or ${nameOf(x, 1)}. ${outcome(x)}`,
     cells: x.shown.map((_, i) => cell(x, i)),
     outcome: {
-      tone: crossed(x) ? 'accent' : 'bad',
+      tone: crossed(x) ? 'good' : 'bad',
       text: `${nameOf(x, x.taken!)}, ${crossed(x) ? 'safe' : 'wrecked'}`,
       art: <b>{crossed(x) ? '✓' : '✕'}</b>,
     },
@@ -456,7 +453,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const single = SHAPES.filter((s) => !s.lose.length);
 
   return (
-    <Board width={record ? 1040 : 720} accent="sea" className="on-balance">
+    <Board width={record ? 1040 : 720} accent="stone" className="on-balance">
       <Council
         side={side}
         head={
@@ -470,14 +467,14 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             goal={goal}
             role={role && ROLE_NAMES[role]}
             art={role ? <Emblem of={role} /> : undefined}
-            color={role ? COLOR[role] : undefined}
+            tone={role === 'wrecker' ? 'bad' : undefined}
             cover={cover}
           />
         }
       >
         {over && <Roster seat={seat} />}
         <div className="ob-score">
-          <Meter label="Drivers win: 3 safe" value={tally.good} max={GOAL} tone="accent" />
+          <Meter label="Drivers win: 3 safe" value={tally.good} max={GOAL} tone="good" />
           <Meter
             label={`${t.wreckers === 1 ? 'Wrecker wins' : 'Wreckers win'}: 3 wrecked`}
             value={tally.bad}
