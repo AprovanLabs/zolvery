@@ -6,16 +6,23 @@ import './privacy.css';
 
 type Contact = PrivacyContact['contact'];
 
-/** The site's private contact. The last one seen stands in offline. */
-export function useContact(): Contact | undefined {
+/** What this server adds to the privacy page. The last contact seen stands in offline. */
+export function usePrivacy(): { contact: Contact | undefined; plans: boolean } {
   const loaded = useLoad('privacy', async () => {
-    const { contact } = await api<PrivacyContact>('/privacy');
-    remember('privacy.contact', contact);
-    return contact;
+    const got = await api<PrivacyContact>('/privacy');
+    remember('privacy.contact', got.contact);
+    return got;
   });
-  if (loaded.status === 'ready') return loaded.data;
-  return recall<Contact>('privacy.contact') ?? (loaded.status === 'loading' ? undefined : null);
+  if (loaded.status === 'ready')
+    return { contact: loaded.data.contact, plans: !!loaded.data.plans };
+  return {
+    contact: recall<Contact>('privacy.contact') ?? (loaded.status === 'loading' ? undefined : null),
+    plans: false,
+  };
 }
+
+/** The site's private contact. */
+export const useContact = (): Contact | undefined => usePrivacy().contact;
 
 /** "email a@b.c" or "contact us at example.com". */
 export function Reach({ contact: c }: { contact: NonNullable<Contact> }) {

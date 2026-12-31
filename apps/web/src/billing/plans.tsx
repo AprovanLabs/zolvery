@@ -4,6 +4,7 @@ import {
   BILLING_TERMS,
   BILLING_TERMS_PATH,
   type BillingState,
+  billingOn,
   dollars,
   type Entitlement,
   FREE_ARCHIVE_DAYS,
@@ -66,10 +67,11 @@ const named = (plan: PaidPlan) => `Zolvery ${PLAN_NAMES[plan]}`;
 const lasts = (g: Gift) => (g.until ? `until ${fullDate(g.until)}` : 'with no end date');
 
 function Perks({ plan }: { plan: PaidPlan }) {
+  const { actor } = useSession();
   return (
     <ul className="perks">
       {(Object.keys(PERKS) as Entitlement[])
-        .filter((e) => planIncludes(plan, e))
+        .filter((e) => planIncludes(plan, e) && billingOn(actor, e))
         .map((e) => (
           <li key={e}>
             <Icon name={PERKS[e].icon} size={20} />
@@ -201,9 +203,11 @@ function Manage({
   sub,
   portal,
   next,
+  off,
   changed,
 }: {
   sub: Subscription;
+  off?: true;
   portal: boolean;
   next: string;
   changed: (s: BillingState) => void;
@@ -235,7 +239,9 @@ function Manage({
       </Detail>
       {!sub.renews && (
         <p className="muted plan-note">
-          You cancelled. You keep {name} until then and won't be charged again.
+          {off
+            ? "You cancelled and won't be charged again."
+            : `You cancelled. You keep ${name} until then and won't be charged again.`}
         </p>
       )}
       <Problem>{act.error}</Problem>
@@ -243,7 +249,9 @@ function Manage({
         <div className="card plan-ask">
           <h3>Cancel {named(sub.plan)}?</h3>
           <p className="muted">
-            You keep {name} until {day}. After that your account goes back to the free plan.
+            {off
+              ? `Your subscription ends on ${day} and you won't be charged again.`
+              : `You keep ${name} until ${day}. After that your account goes back to the free plan.`}
           </p>
           <div className="actions">
             <Button kind="primary" disabled={act.busy} onClick={() => renew(false)}>
@@ -309,7 +317,7 @@ function Shown({
   const check = useAction();
 
   useEffect(() => {
-    if (s.plan !== session.actor.plan) void session.refresh();
+    if (!s.off && s.plan !== session.actor.plan) void session.refresh();
   }, [s.plan]);
   useEffect(() => {
     if (!waiting) return;
@@ -351,6 +359,20 @@ function Shown({
         )}
         <Problem>{check.error}</Problem>
       </div>
+    );
+
+  if (s.off && s.subscription)
+    return (
+      <>
+        <div className="plan-head">
+          <h2 className="heading">Your {named(s.subscription.plan)} subscription</h2>
+          <p className="muted">
+            Paid plans are switched off for now, so everything is open to you. You can still manage
+            or cancel your subscription here.
+          </p>
+        </div>
+        <Manage sub={s.subscription} portal={s.portal} next={next} off changed={set} />
+      </>
     );
 
   if (paid)

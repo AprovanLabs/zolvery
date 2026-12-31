@@ -3,18 +3,21 @@ import { BILLING_TERMS, offerOf } from 'zolvery/platform';
 import { billing as billingOf, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { arena } from '../matches/testing';
-import { billingFeature, SUBSCRIPTIONS } from '.';
+import { billingFeature, SUBSCRIPTIONS, unready } from '.';
 import { type FakeProvider, fakeProvider } from './fake';
-import { type News, unavailable } from './provider';
-import { BILLING_ON } from './testing';
+import { type News, type PaymentProvider, unavailable } from './provider';
+import { BILLING_ON, billingSwitch, flags } from './testing';
 
 type Arena = Awaited<ReturnType<typeof arena>>;
 let a: Arena;
 let fake: FakeProvider;
 let open: Arena | undefined;
-const start = async () => {
-  const f = billingFeature((store) => (fake = fakeProvider(store)));
-  a = open = await arena({}, ['ann', 'bob'], [f], BILLING_ON);
+const start = async (f = flags, more: Partial<PaymentProvider> = {}, draft?: boolean) => {
+  const b = billingFeature((store) => {
+    fake = Object.assign(fakeProvider(store), more);
+    return fake;
+  }, draft);
+  a = open = await arena({}, ['ann', 'bob'], [f, b], BILLING_ON);
   await subs().reconcile();
 };
 afterEach(async () => {
@@ -232,4 +235,70 @@ it('lets a hidden player cancel but not buy', async () => {
   a.app.services.get(PLAYERS).setHidden(a.ids.ann, true);
   expect((await a.as('ann')('/billing/renew', { renews: false })).status).toBe(200);
   expect((await a.as('ann')('/billing/renew', { renews: true })).status).toBe(403);
+});
+
+it('looks after subscriptions while paid plans are off', async () => {
+  const s = billingSwitch();
+  await start(s.flags);
+  await s.on();
+  const id = await buy();
+  const other = await buy('bob');
+  await s.off();
+
+  expect((await a.as('ann')('/session')).body.actor).toMatchObject({ subscribed: true });
+  expect(plan()).toBe('free');
+  expect(billingOf(a.app).disclosed(a.app.services.get(PLAYERS).get(a.ids.mod)!)).toBe(true);
+  expect(await state()).toMatchObject({ off: true, offers: [], subscription: { plan: 'pro' } });
+  expect((await checkout()).status).toBe(404);
+  expect((await a.as('ann')('/billing/portal', {})).status).toBe(200);
+  expect((await a.as('ann')('/billing/confirm', {})).status).toBe(200);
+  const off = await a.as('ann')('/billing/renew', { renews: false });
+  expect(off.body.subscription.renews).toBe(false);
+  expect((await a.as('ann')('/billing/renew', { renews: true })).status).toBe(403);
+
+  a.app.store.run('DELETE FROM billing_grants');
+  await subs().reconcile();
+  expect(a.app.store.all('SELECT 1 FROM billing_grants')).toHaveLength(2);
+  await tell({ kind: 'reversed', charge: fake.charged(`cus_${a.ids.bob}`), why: 'refund' });
+  expect((await fake.get(other))!.status).toBe('ended');
+  expect((await a.as('bob')('/billing')).status).toBe(404);
+
+  await a.remove('ann');
+  await subs().pay();
+  expect((await fake.get(id))!.status).toBe('ended');
+  expect(billingOf(a.app).disclosed(a.app.services.get(PLAYERS).get(a.ids.mod)!)).toBe(false);
+});
+
+it('takes real money only once paid plans are on for everyone', async () => {
+  const s = billingSwitch();
+  await start(s.flags, { real: true }, false);
+  await s.only(a.ids.ann);
+  expect((await state()).offers).toEqual([]);
+  expect((await checkout()).status).toBe(503);
+  await s.on();
+  expect((await state()).offers).toHaveLength(2);
+  await buy();
+  expect(plan()).toBe('pro');
+});
+
+it('opens to everyone in production only with live payments and final terms', async () => {
+  const s = billingSwitch();
+  await s.on();
+  const b = billingFeature((store) => (fake = fakeProvider(store)), false);
+  const production = {
+    ...b,
+    setup: (app: typeof a.app) => b.setup({ ...app, config: { ...app.config, dev: false } }),
+  };
+  a = open = await arena({}, ['ann'], [s.flags, production]);
+  expect(billingOf(a.app).enabled).toBe(false);
+  expect((await a.as('mod')('/flags')).body.flags[0]).toMatchObject({
+    mode: 'off',
+    refused: expect.stringContaining('live Stripe'),
+  });
+  await s.only(a.ids.ann);
+  expect((await state()).offers).toHaveLength(2);
+
+  expect(unready(null, false)).toContain('live Stripe');
+  expect(unready({ ...fake, real: true }, true)).toContain('terms');
+  expect(unready({ ...fake, real: true }, false)).toBeNull();
 });

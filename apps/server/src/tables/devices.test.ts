@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import { type PeerEvent, type Table, TERMS_VERSION } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
-import { BILLING_ON, billing, subscribe } from '../billing/testing';
+import { BILLING_ON, billing, billingPreview, flags, subscribe } from '../billing/testing';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
@@ -36,7 +36,7 @@ beforeEach(async () => {
   a = await arena(
     { race, hidden, kept: { ...hidden, serverHosted: true }, duel: { ...race, seats: 2 } as any },
     ['ann', 'bob', 'cy', 'dee'],
-    [tables, moderation, billing],
+    [tables, moderation, flags, billing],
     BILLING_ON,
   );
 });
@@ -108,6 +108,16 @@ const win = { seq: 3, turn: [], mover: 0, result: { winners: [0] } };
 const sdp =
   'v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n';
 const offer = { link: 'link-0001', kind: 'offer', sdp };
+
+it('leaves tables alone while paid plans are on for only some', async () => {
+  await a.close();
+  a = await arena({ race }, ['ann'], [tables, moderation, billingPreview(), billing]);
+  expect((await a.as('mod')('/session')).body.actor).toMatchObject({ plan: 'free', preview: true });
+  const t = await open('mod', { direct: false });
+  expect(t).toMatchObject({ direct: false });
+  expect(t.allowance).toBeUndefined();
+  expect((await open('mod', { direct: true })).device).toBeUndefined();
+});
 
 it('keeps a record without state for a match devices run', async () => {
   const { t, ann, bob, id } = await started();

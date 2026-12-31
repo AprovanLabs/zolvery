@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import { type Archive, type BackfillStatus, type DailyContent, dayRef } from 'zolvery/platform';
 import { addDays, type Game, periodEnd, platformDay } from 'zolvery/runtime';
-import { BILLING_ON, billing } from '../billing/testing';
+import { BILLING_ON, billing, billingPreview, flags } from '../billing/testing';
 import { BUDGET } from '../core/config';
 import { everyDay } from '../matches/series';
 import { MATCH_LIMITS, MATCHES } from '../matches/service';
@@ -34,7 +34,7 @@ let a: Awaited<ReturnType<typeof arena>>;
 const matches = () => a.app.services.get(MATCHES);
 const past = (n: number) => addDays(platformDay(), -n);
 
-async function boot(env?: NodeJS.ProcessEnv) {
+async function boot(env?: NodeJS.ProcessEnv, f = flags) {
   a = await arena(
     {
       daily: game({ content: own }),
@@ -47,7 +47,7 @@ async function boot(env?: NodeJS.ProcessEnv) {
       plain: game(undefined as any),
     },
     ['ann'],
-    [archive, billing],
+    [archive, f, billing],
     env,
   );
   (await a.app.catalog.get('official'))!.ownerId = null;
@@ -207,9 +207,12 @@ it('lets moderators replace unplayed built-in days before billing opens', async 
   expect((await drop('mod', 'official', past(2))).status).toBe(404);
 });
 
-it('replaces nothing once billing is on', async () => {
+it.each([
+  ['everyone', () => boot(BILLING_ON)],
+  ['some', () => boot({}, billingPreview())],
+])('replaces nothing once billing is on for %s', async (_, again) => {
   await a.close();
-  await boot(BILLING_ON);
+  await again();
   expect((await status('official', 'mod')).replace).toBeUndefined();
   expect((await fill('official', { ...up('a'), replace: true }, 'mod')).status).toBe(403);
   expect(matches().fill.fillable('official', past(2), { backfill: true, replace: true })).toBe(

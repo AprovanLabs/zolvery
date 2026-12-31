@@ -93,8 +93,9 @@ Every variable in this file reaches the server.
 | `ZOLVERY_GENERATE_GAMES`    | all                             | Comma-separated slugs of the games to generate for, such as `crossword`.                                                                                                                                                                                                           |
 | `ZOLVERY_GENERATE_APPROVAL` | `0`                             | `1` holds every generated puzzle until a moderator approves it.                                                                                                                                                                                                                    |
 | `ZOLVERY_BACKFILL_BUDGET`   | `0`                             | Dollars that may ever be spent generating [past days](../apps/server/src/generate/README.md#past-days) for the archive, up to 25. Separate from the daily budget and needs it on.                                                                                                  |
-| `ZOLVERY_BILLING`           | `0`                             | `1` turns on [paid plans](../apps/server/src/billing/README.md). Leave it off until payments are ready.                                                                                                                                                                            |
-| `STRIPE_SECRET_KEY`         | none                            | Secret or restricted Stripe key for paid plans. Without it, plans can only be given by moderators. Only test keys work while the subscription terms are a draft.                                                                                                                   |
+| `POSTHOG_SECRET_KEY`        | none                            | PostHog project secret API key (`phs_`) with `feature_flag:read`, for [release flags](../apps/server/src/flags/README.md) such as `zolvery-billing`. Without it every flag is off.                                                                                                 |
+| `POSTHOG_HOST`              | `https://us.i.posthog.com`      | PostHog API host. `https://eu.i.posthog.com` is also accepted.                                                                                                                                                                                                                     |
+| `STRIPE_SECRET_KEY`         | none                            | Secret or restricted Stripe key for paid plans. Opening paid plans to everyone needs a live key. Only test keys work while the subscription terms are a draft.                                                                                                                     |
 | `STRIPE_WEBHOOK_SECRET`     | none                            | Signing secret of the Stripe webhook endpoint.                                                                                                                                                                                                                                     |
 | `STRIPE_PRICES`             | none                            | Stripe price for each offer, such as `pro-month=price_a,pro-year=price_b`.                                                                                                                                                                                                         |
 
@@ -119,7 +120,7 @@ Generated dailies spend separately, up to `ZOLVERY_GENERATE_BUDGET` a day. Witho
 | `MALLOC_ARENA_MAX`         | `2`               | Limits glibc arenas to save memory.                                 |
 | `GOMEMLIMIT`, `GOMAXPROCS` | `30MiB`, `1`      | Set by the server for the compiler. Leave them alone.               |
 
-`ZOLVERY_TOKEN` and `ZOLVERY_SERVER` belong to the [command line](../packages/cli/README.md) on a maker's machine. `API` is for `pnpm dev`. `ZOLVERY_AI_FAKE` set to `1` gives development a stand-in model and is ignored without `ZOLVERY_DEV`.
+`ZOLVERY_TOKEN` and `ZOLVERY_SERVER` belong to the [command line](../packages/cli/README.md) on a maker's machine. `API` is for `pnpm dev`. `ZOLVERY_AI_FAKE` set to `1` gives development a stand-in model and is ignored without `ZOLVERY_DEV`. So is `ZOLVERY_FLAGS`, a comma-separated list of [flags](../apps/server/src/flags/README.md) to turn on.
 
 ## Reverse proxy
 
@@ -175,7 +176,7 @@ The server takes its public scheme and host from `ORIGIN` and ignores `X-Forward
 
 ### Outbound access
 
-With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognito-idp.<region>.amazonaws.com`, and `issuer-cognito-idp.<region>.amazonaws.com`. With AI help on, it also needs `openrouter.ai`. With Stripe payments on, it needs `api.stripe.com`, and Stripe must reach `POST /api/billing/webhook`.
+With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognito-idp.<region>.amazonaws.com`, and `issuer-cognito-idp.<region>.amazonaws.com`. With AI help on, it also needs `openrouter.ai`. With release flags on, it needs `us.i.posthog.com`. With Stripe payments on, it needs `api.stripe.com`, and Stripe must reach `POST /api/billing/webhook`.
 
 [Turn notifications](../apps/server/src/notifications/README.md) need no settings. The server makes its own signing key and keeps it in the database. It posts over HTTPS to `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`, and gives those services `PRIVACY_CONTACT`, or `ORIGIN` when that is unset, as a contact.
 

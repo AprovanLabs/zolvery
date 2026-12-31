@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import {
+  type Actor,
   BILLING_TERMS_PATH,
   billingOn,
   can,
@@ -45,11 +46,11 @@ function Upgrade({ action, note }: Slots['upgrade']) {
 function AccountLink() {
   const { actor } = useSession();
   if (!can(actor, 'plan.manage')) return null;
-  if (!sells(SHELL) && !isPaidPlan(actor.plan)) return null;
+  if (!sells(SHELL) && !isPaidPlan(actor.plan) && !actor.subscribed) return null;
   return (
     <RowLink to={plansPath('/account')}>
       <span className="plan-link">
-        Plan <span className="muted">{PLAN_NAMES[actor.plan!]}</span>
+        Plan <span className="muted">{actor.plan ? PLAN_NAMES[actor.plan] : 'Subscription'}</span>
       </span>
     </RowLink>
   );
@@ -63,14 +64,14 @@ function Footer() {
 
 function Deleting() {
   const { actor } = useSession();
+  if (actor.subscribed) return <p className="muted">Your subscription ends right away.</p>;
   return isPaidPlan(actor.plan) ? (
     <p className="muted">Your {PLAN_NAMES[actor.plan]} plan ends right away.</p>
   ) : null;
 }
 
-function Privacy() {
-  const { actor } = useSession();
-  if (!billingOn(actor)) return null;
+function Privacy({ plans }: Slots['privacy.section']) {
+  if (!plans) return null;
   return (
     <>
       <h3>Paid plans</h3>
@@ -91,8 +92,14 @@ function Privacy() {
   );
 }
 
+/** Subscribers keep their pages while billing is off. */
+const kept = (a: Actor) => billingOn(a) || !!a.subscribed;
+
 /** A page that exists only while billing is on. */
-const page = (load: () => Promise<ComponentType<{ params: Params }>>) => {
+const page = (
+  load: () => Promise<ComponentType<{ params: Params }>>,
+  open: (a: Actor) => boolean = kept,
+) => {
   const C = later(load);
   return (props: { params: Params }) => {
     const { actor, offline } = useSession();
@@ -107,16 +114,13 @@ const page = (load: () => Promise<ComponentType<{ params: Params }>>) => {
           </Notice>
         </Page>
       );
-    return billingOn(actor) ? <C {...props} /> : <Missing />;
+    return open(actor) ? <C {...props} /> : <Missing />;
   };
 };
 
 const Gifts = later(() => import('./gifts').then((m) => m.AllGifts), null);
 const GiftFor = later(() => import('./gifts').then((m) => m.GiftFor), null);
-const useModerates = () => {
-  const { actor } = useSession();
-  return billingOn(actor) && can(actor, 'moderate');
-};
+const useModerates = () => can(useSession().actor, 'moderate');
 
 export default defineFeature({
   routes: [
@@ -127,7 +131,10 @@ export default defineFeature({
     },
     {
       path: `${PLANS_PATH}/test/:id`,
-      component: page(() => import('./plans').then((m) => m.Pretend)),
+      component: page(
+        () => import('./plans').then((m) => m.Pretend),
+        (a) => billingOn(a),
+      ),
     },
   ],
   slots: {

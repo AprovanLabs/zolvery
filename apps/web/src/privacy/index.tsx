@@ -12,11 +12,12 @@ import { Slot } from '../app/registry';
 import { Link } from '../app/router';
 import { Page, RowLink } from '../app/ui';
 import { BACK } from '../play/layout';
-import { Questions, Reach, useContact } from './policy';
+import { Questions, Reach, usePrivacy } from './policy';
 
 function Privacy() {
-  const contact = useContact();
-  const plans = billingOn(useSession().actor);
+  const { contact, plans: paid } = usePrivacy();
+  const { actor } = useSession();
+  const plans = billingOn(actor, 'table.private');
   return (
     <Page narrow title="Privacy" back={BACK}>
       <main className="column privacy prose">
@@ -314,7 +315,7 @@ function Privacy() {
           We keep them as long as other reports.
         </p>
 
-        <Slot name="privacy.section" props={{}} />
+        <Slot name="privacy.section" props={{ plans: paid || billingOn(actor) }} />
 
         <h3>On your device</h3>
         <p>

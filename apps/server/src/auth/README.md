@@ -58,7 +58,7 @@ export default defineFeature({
 });
 ```
 
-- `people.names(ids)` returns display names. `people.get(id)` returns current roles, which long-lived connections should recheck.
+- `people.names(ids)` returns display names. `people.get(id)` returns current roles, which long-lived connections should recheck. `people.named(name)` finds an id by display name.
 - While a moderator hides a player, `people.get(id)` has `hidden: true` and `people.names` leaves them out. `people.onHide(fn)` hears both changes. See [moderation](../moderation/README.md).
 - Deleting an account calls `forget(id)` on every registered ranking.
 - Hooks also run at startup, to delete again accounts that a restored backup brought back. A hook that fails then stops the server from starting.

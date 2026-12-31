@@ -12,9 +12,8 @@ import {
 } from 'zolvery/platform';
 import { billing as billingOf, defineFeature, PLAYERS } from '../core/app';
 import { arena } from '../matches/testing';
-import { billingEnabled } from '.';
 import { createGrants } from './grants';
-import { BILLING_ON, billing, subscribe } from './testing';
+import { BILLING_ON, billing, billingSwitch, flags, subscribe } from './testing';
 
 const all = Object.keys(ENTITLEMENTS) as Entitlement[];
 const ann: Actor = { id: 'a', name: 'Ann', maker: false, moderator: false };
@@ -28,8 +27,8 @@ const gated = defineFeature({
 type Arena = Awaited<ReturnType<typeof arena>>;
 let a: Arena;
 let open: Arena | undefined;
-const start = async (env?: NodeJS.ProcessEnv) => {
-  a = open = await arena({}, ['ann', 'bob'], [billing, gated], env);
+const start = async (env?: NodeJS.ProcessEnv, f = flags) => {
+  a = open = await arena({}, ['ann', 'bob'], [f, billing, gated], env);
   return billingOf(a.app);
 };
 afterEach(async () => {
@@ -50,7 +49,6 @@ it('holds nothing back while billing is off', async () => {
   expect(billingOn(actor)).toBe(false);
   expect((await a.as('ann')('/gated')).status).toBe(200);
   expect((await a.as('ann')('/dev/plan', { plan: 'pro' })).status).toBe(404);
-  expect(() => billingEnabled({ ZOLVERY_BILLING: 'yes' })).toThrow();
 });
 
 it('opens entitlements to accounts with a paid plan', () => {
@@ -119,10 +117,58 @@ it('lets development servers switch plans', async () => {
   expect((await a.as('bob')('/dev/plan', { plan: 'gold' })).status).toBe(400);
 });
 
+it('holds back shared things until paid plans are on for everyone', () => {
+  const early: Actor = { ...ann, plan: 'free', preview: true };
+  expect(can(early, 'archive.full')).toBe(false);
+  expect(can(early, 'table.private')).toBe(true);
+  expect(needsPlan(early, 'table.private')).toBe(false);
+  expect(allowance(early, 'tableMatches')).toBeNull();
+  expect(allowance(early, 'serverMatches')).not.toBeNull();
+});
+
+it('applies paid plans only to those they are on for', async () => {
+  const s = billingSwitch();
+  const b = await start({}, s.flags);
+  const grant = subscribe(a, a.ids.ann);
+  expect(b.plan(a.ids.ann)).toBe('free');
+  expect((await a.as(null)('/billing/checkout', {})).status).toBe(404);
+  expect((await a.as('mod')('/billing/gifts')).body.closed).toBe(true);
+  expect((await a.as('mod')(`/billing/gifts/${a.ids.ann}`, { plan: 'pro' })).status).toBe(404);
+
+  await s.only(a.ids.ann);
+  expect([b.enabled, b.anyone]).toEqual([false, true]);
+  expect(b.plan(a.ids.ann)).toBe('pro');
+  const early = (await a.as('ann')('/session')).body;
+  expect(early.actor).toMatchObject({ plan: 'pro', preview: true });
+  expect(early.flags).toBeUndefined();
+  for (const who of ['bob', null]) {
+    const seen = (await a.as(who)('/session')).body;
+    expect(seen.actor.plan).toBeUndefined();
+    expect((await a.as(who)('/billing')).status).toBe(404);
+    expect((await a.as(who)('/billing/checkout', {})).status).toBe(404);
+  }
+  const players = a.app.services.get(PLAYERS);
+  expect(b.disclosed(players.get(a.ids.ann)!)).toBe(true);
+  expect(b.disclosed(players.get(a.ids.bob)!)).toBe(false);
+  expect((await a.as('mod')('/billing/gifts')).body.closed).toBeUndefined();
+  expect((await a.as('mod')(`/billing/gifts/${a.ids.bob}`)).body.closed).toBe(true);
+  expect((await a.as('mod')(`/billing/gifts/${a.ids.bob}`, { plan: 'pro' })).status).toBe(409);
+  expect((await a.as('mod')(`/billing/gifts/${a.ids.ann}`, { plan: 'pro' })).status).toBe(200);
+
+  await s.on();
+  expect(b.enabled).toBe(true);
+  expect(players.get(a.ids.ann)!.preview).toBeUndefined();
+  expect(players.get(a.ids.bob)!.plan).toBe('free');
+
+  await s.off();
+  expect(players.get(a.ids.ann)!.plan).toBeUndefined();
+  expect(b.revoke(grant)).toBe(true);
+  expect((await a.as('mod')(`/billing/gifts/${a.ids.ann}`, { plan: null })).body.gifts).toEqual([]);
+});
+
 it('offers pretend checkout in development only with billing on', async () => {
   await start();
   expect((await a.as('ann')('/billing')).status).toBe(404);
-  expect((await a.as(null)('/billing/webhook', {})).status).toBe(404);
   await a.close();
   open = undefined;
   await start(BILLING_ON);

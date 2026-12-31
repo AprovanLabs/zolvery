@@ -189,6 +189,7 @@ export function stripe({ key, secret, prices, fetcher = fetch }: StripeConfig): 
 
   return {
     name: 'stripe',
+    ...(/^(sk|rk)_live_/.test(key) ? { real: true as const } : {}),
     sells: (o) => prices.has(o.id),
     async customer(player) {
       const c = await must(

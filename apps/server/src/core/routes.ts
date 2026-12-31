@@ -1,7 +1,7 @@
 import { frameCacheFiles, frameHeaders } from '@aprovan/patchwork/frame';
 import { can, FRAME_CACHE, type Session } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
-import { blockedBy, defineFeature, seenBy } from './app';
+import { blockedBy, defineFeature, seenBy, VISIBLE_FLAGS } from './app';
 import { isHash } from './catalog';
 import { HttpError, IMMUTABLE, Reply } from './http';
 
@@ -22,15 +22,16 @@ export default defineFeature({
     };
     const caching = (open: boolean) => (open ? IMMUTABLE : 'private, max-age=3600');
 
-    app.route(
-      'GET /api/session',
-      ({ actor }): Session => ({
+    app.route('GET /api/session', ({ actor }): Session => {
+      const on = app.services.find(VISIBLE_FLAGS)?.(actor) ?? [];
+      return {
         actor,
         day: platformDay(),
         frameOrigin: config.frameOrigin,
         signIn: app.issuer !== null,
-      }),
-    );
+        ...(on.length ? { flags: on } : {}),
+      };
+    });
     app.route('GET /api/games', async ({ actor }) => {
       const blocked = blockedBy(app, actor.id);
       return (await app.catalog.list()).filter(

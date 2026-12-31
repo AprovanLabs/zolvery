@@ -133,8 +133,7 @@ export function createSubscriptions({
 }: {
   store: Store;
   players: Players;
-  /** Null while billing is off. Then only owed cancellations run. */
-  grants: Grants | null;
+  grants: Grants;
   provider: PaymentProvider;
   origin: string;
   now?: () => number;
@@ -142,6 +141,16 @@ export function createSubscriptions({
   const source = provider.name;
   const one = serializer();
   let closed = false;
+  // Asked on every request while paid plans are off, so kept in memory.
+  const count = () =>
+    !!store.get(
+      `SELECT 1 FROM billing_subscriptions WHERE provider = ? AND player IS NOT NULL AND ${LIVE} LIMIT 1`,
+      source,
+    );
+  let any = count();
+  const recount = () => {
+    any = count();
+  };
 
   const customerOf = (player: string) =>
     store.get<Customer>(
@@ -169,7 +178,7 @@ export function createSubscriptions({
       why,
       id,
     );
-    grants?.end(source, id);
+    grants.end(source, id);
   }
 
   /** Records what the provider says about one subscription. */
@@ -246,9 +255,10 @@ export function createSubscriptions({
       }
       const until = s.renews || s.status === 'late' ? paid + BUDGET.billing.graceMs : paid;
       if (until > now())
-        grants?.service.grant({ player: c.player, plan: s.offer.plan, source, ref: s.id, until });
-      else grants?.end(source, s.id);
+        grants.service.grant({ player: c.player, plan: s.offer.plan, source, ref: s.id, until });
+      else grants.end(source, s.id);
     });
+    recount();
   }
 
   /** Reads a subscription afresh, so the order of events doesn't matter. */
@@ -257,7 +267,10 @@ export function createSubscriptions({
       const s = await provider.get(id);
       if (closed) return;
       if (s) apply(s);
-      else if (row(id)) store.tx(() => finish(id, 'missing'));
+      else if (row(id)) {
+        store.tx(() => finish(id, 'missing'));
+        recount();
+      }
     });
 
   async function settle({ kind, ref, why }: { kind: Owed; ref: string; why: string }) {
@@ -270,6 +283,7 @@ export function createSubscriptions({
       await one(`s:${ref}`, async () => {
         await provider.end(ref);
         store.tx(() => finish(ref, why));
+        recount();
       });
     }
     store.run('DELETE FROM billing_owed WHERE kind = ? AND ref = ?', kind, ref);
@@ -345,7 +359,7 @@ export function createSubscriptions({
         !!r.renews === s.renews &&
         r.plan === s.offer?.plan &&
         r.cents === s.offer?.cents &&
-        grants?.has(source, s.id);
+        grants.has(source, s.id);
       if (!same) await sync(s.id);
     }
     const unseen = store.all<{ id: string }>(
@@ -364,6 +378,11 @@ export function createSubscriptions({
     offers,
     sync,
     pay,
+    /** Whether anyone has a live subscription. */
+    any: () => any,
+    recount,
+    /** Whether this player has one. */
+    has: (player: string) => any && !!current(player),
     state(player: string | null): Omit<BillingState, 'plan' | 'gift'> {
       const r = player ? current(player) : undefined;
       return {

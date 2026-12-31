@@ -884,7 +884,7 @@ export function createTables(app: App, now = () => Date.now()) {
         let direct = directFor(game, o.direct, t.direct);
         // While plans are on, only a choice to play between devices is stored.
         const forced =
-          billingOn(actor) &&
+          billingOn(actor, 'table.private') &&
           !actor.guest &&
           allowsDirect(game.manifest) &&
           !can(actor, 'table.private');
@@ -1232,7 +1232,7 @@ export function createTables(app: App, now = () => Date.now()) {
       const casual = casualFor(game, want);
       let direct = directFor(game, peer, !actor.guest);
       let between = direct;
-      if (billingOn(actor) && !actor.guest && allowsDirect(game.manifest)) {
+      if (billingOn(actor, 'table.private') && !actor.guest && allowsDirect(game.manifest)) {
         const own = can(actor, 'table.private');
         if (casual && !unhurried && peer === false) requireCan(actor, 'table.private');
         // Stored as the choice of a holder, so a later plan takes effect here too.

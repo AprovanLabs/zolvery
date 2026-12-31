@@ -14,47 +14,62 @@ export async function billingServer(env: Record<string, string> = {}) {
   const { port } = probe.address() as AddressInfo;
   await new Promise((ok) => probe.close(ok));
   const url = `http://127.0.0.1:${port}`;
-  const server = spawn(process.execPath, ['dist/server.mjs'], {
-    stdio: ['ignore', 'ignore', 'inherit'],
-    env: {
-      PATH: process.env.PATH,
-      PORT: String(port),
-      HOST: '127.0.0.1',
-      ORIGIN: url,
-      DATA_DIR: dir,
-      ZOLVERY_DEV: '1',
-      ZOLVERY_MODERATOR: 'e2e-mod@example.test',
-      ZOLVERY_AI_FAKE: '1',
-      ZOLVERY_BILLING: '1',
-      ...env,
-    },
-  });
-  const close = async () => {
+  const launch = (more: Record<string, string>) =>
+    spawn(process.execPath, ['dist/server.mjs'], {
+      stdio: ['ignore', 'ignore', 'inherit'],
+      env: {
+        PATH: process.env.PATH,
+        PORT: String(port),
+        HOST: '127.0.0.1',
+        ORIGIN: url,
+        DATA_DIR: dir,
+        ZOLVERY_DEV: '1',
+        ZOLVERY_MODERATOR: 'e2e-mod@example.test',
+        ZOLVERY_AI_FAKE: '1',
+        ZOLVERY_FLAGS: 'zolvery-billing',
+        ...env,
+        ...more,
+      },
+    });
+  let server = launch({});
+  const stop = async () => {
     if (server.exitCode === null) {
       const gone = new Promise((ok) => server.once('exit', ok));
       server.kill();
       await gone;
     }
+  };
+  const close = async () => {
+    await stop();
     rmSync(dir, { recursive: true, force: true });
   };
-  try {
-    await expect
-      .poll(
-        () =>
-          fetch(`${url}/health`).then(
-            (r) => r.ok,
-            () => false,
-          ),
-        { timeout: 20_000 },
-      )
-      .toBe(true);
-  } catch (e) {
-    await close();
-    throw e;
-  }
+  const ready = async () => {
+    try {
+      await expect
+        .poll(
+          () =>
+            fetch(`${url}/health`).then(
+              (r) => r.ok,
+              () => false,
+            ),
+          { timeout: 20_000 },
+        )
+        .toBe(true);
+    } catch (e) {
+      await close();
+      throw e;
+    }
+  };
+  await ready();
   return {
     url,
     close,
+    /** Starts again on the same data with other settings. */
+    async restart(more: Record<string, string>) {
+      await stop();
+      server = launch(more);
+      await ready();
+    },
     /** Sets the plan of whoever `api` is signed in as. */
     async subscribe(api: APIRequestContext, plan: Plan = 'pro') {
       const r = await api.post(`${url}/api/dev/plan`, { data: { plan } });

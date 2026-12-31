@@ -5,7 +5,7 @@ import { addDays, periodEnd, platformDay } from 'zolvery/runtime';
 import archive, { ARCHIVE } from '../archive';
 import { billing as billingOf, PLAYERS } from '../core/app';
 import { arena } from '../matches/testing';
-import { BILLING_ON, billing, subscribe } from './testing';
+import { BILLING_ON, billing, flags, subscribe } from './testing';
 
 const game = defineGame({
   name: 'Daily',
@@ -23,7 +23,7 @@ let a: Awaited<ReturnType<typeof arena>>;
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(periodEnd('day')! - 3600_000);
-  a = await arena({ g: game }, ['ann'], [archive, billing], BILLING_ON);
+  a = await arena({ g: game }, ['ann'], [archive, flags, billing], BILLING_ON);
 });
 afterEach(async () => {
   vi.useRealTimers();

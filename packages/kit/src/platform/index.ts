@@ -13,6 +13,7 @@ export * from './discovery';
 export * from './editor';
 export * from './favorites';
 export * from './feedback';
+export * from './flags';
 export * from './generate';
 export * from './guests';
 export * from './matches';
@@ -82,6 +83,8 @@ export interface Session {
   frameOrigin: string | null;
   /** True when this server offers sign-in. */
   signIn?: boolean;
+  /** Flags on for this actor that the browser may know about. Absent when there are none. */
+  flags?: string[];
   /** True when the server is out of reach and the app runs from this device. */
   offline?: boolean;
 }

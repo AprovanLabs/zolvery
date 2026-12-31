@@ -50,7 +50,7 @@ List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` a
 
 ## Device-run matches
 
-While [paid plans](../billing/README.md) are on, direct matches run on devices alone (`Table.device`, `LiveMatch.device`). See [decision 0065](../../../../docs/decisions/0065-device-run-matches.md).
+While [paid plans](../billing/README.md) are on for everyone, direct matches run on devices alone (`Table.device`, `LiveMatch.device`). See [decision 0065](../../../../docs/decisions/0065-device-run-matches.md).
 
 - `direct: false` at a live casual table needs `table.private`. Holders get it by default; everyone else gets direct play. `tables.direct` keeps only a holder's choice, so a table opened before subscribing turns private. In a game with a `view`, a host without it can't switch a ranked table to casual once others are seated.
 - Each host starts at most `allowance(owner, 'tableMatches')` server-run matches a day, counted by `billing(app).spend`. `Table.allowance` tells the host what is left. Past it, opening, starting, and rematching answer 429, and whoever fills a waiting table stays seated.

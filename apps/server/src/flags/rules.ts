@@ -1,0 +1,348 @@
+// Holds the rules in force in memory and keeps a copy in the database.
+import { randomBytes } from 'node:crypto';
+import {
+  type Actor,
+  type FlagId,
+  type FlagStatus,
+  type FlagsStatus,
+  hasAccount,
+} from 'zolvery/platform';
+import type { Players } from '../core/app';
+import type { Store } from '../core/store';
+import {
+  ALL,
+  type FlagInfo,
+  type FlagName,
+  type Flags,
+  GROUPS,
+  isGroup,
+  OFF,
+  type Rule,
+  type Subject,
+  some,
+} from './contract';
+import type { FlagSource, Reading } from './source';
+
+export const FLAGS_SQL = `
+CREATE TABLE flag_rules (
+  name TEXT PRIMARY KEY,
+  rule TEXT NOT NULL
+);
+CREATE TABLE flag_ids (
+  player TEXT PRIMARY KEY REFERENCES players (id) ON DELETE CASCADE,
+  id TEXT NOT NULL UNIQUE
+);
+`;
+
+const NOBODY: Subject = { account: null, groups: [] };
+const DAY = 86_400_000;
+
+/** A rule in words, naming no account. */
+const describe = (r: Rule) =>
+  r.mode === 'some'
+    ? ['some', ...r.groups, ...(r.accounts.length ? [`accounts=${r.accounts.length}`] : [])].join(
+        ' ',
+      )
+    : r.mode;
+const same = (a: Rule, b: Rule) => JSON.stringify(a) === JSON.stringify(b);
+
+function parse(raw: string): Rule {
+  const r = JSON.parse(raw);
+  if (r?.mode === 'off') return OFF;
+  if (r?.mode === 'all') return ALL;
+  if (
+    r?.mode === 'some' &&
+    Array.isArray(r.accounts) &&
+    r.accounts.every((a: unknown) => typeof a === 'string') &&
+    Array.isArray(r.groups) &&
+    r.groups.every(isGroup)
+  )
+    return r;
+  throw new Error('Unreadable rule');
+}
+
+/** The random id of an account where flags are managed, made on first use. */
+export function flagId(store: Store, player: string): string {
+  const had = store.get<{ id: string }>('SELECT id FROM flag_ids WHERE player = ?', player);
+  if (had) return had.id;
+  const id = `zolvery-${randomBytes(12).toString('hex')}`;
+  store.run('INSERT INTO flag_ids (player, id) VALUES (?, ?)', player, id);
+  return id;
+}
+
+export function createFlags({
+  store,
+  players,
+  list,
+  source,
+  local,
+  now = () => Date.now(),
+}: {
+  store: Store;
+  players: Players;
+  list: Record<string, FlagInfo>;
+  source: FlagSource | null;
+  /** Rules set for development and tests, naming accounts by their own id. */
+  local?: Map<string, Rule>;
+  now?: () => number;
+}) {
+  const names = Object.keys(list);
+  /** Rules in force, naming accounts by their own id. */
+  const held = new Map<string, Rule>();
+  const refused = new Map<string, string>();
+  /** What was last asked for, while it stays refused. */
+  const waiting = new Map<string, Reading>();
+  const guards = new Map<string, (rule: Rule) => string | null>();
+  const watchers = new Set<(name: FlagName) => void>();
+  let tag: string | null = null;
+  let checked: number | null = null;
+  let failure: string | null = null;
+  let closed = false;
+
+  const rule = (name: string) => held.get(name) ?? OFF;
+
+  /** The rule with flag ids turned into account ids. Unknown ids are dropped. */
+  const inward = (r: Rule): Rule =>
+    r.mode !== 'some'
+      ? r
+      : some(
+          r.accounts.flatMap(
+            (id) =>
+              store.get<{ player: string }>('SELECT player FROM flag_ids WHERE id = ?', id)
+                ?.player ?? [],
+          ),
+          r.groups,
+        );
+  const outward = (r: Rule): Rule =>
+    r.mode !== 'some'
+      ? r
+      : some(
+          r.accounts.flatMap(
+            (p) =>
+              store.get<{ id: string }>('SELECT id FROM flag_ids WHERE player = ?', p)?.id ?? [],
+          ),
+          r.groups,
+        );
+  const save = (name: string, r: Rule) => {
+    if (source)
+      store.run(
+        `INSERT INTO flag_rules (name, rule) VALUES (?, ?)
+         ON CONFLICT (name) DO UPDATE SET rule = excluded.rule`,
+        name,
+        JSON.stringify(outward(r)),
+      );
+  };
+
+  for (const row of store.all<{ name: string; rule: string }>('SELECT * FROM flag_rules')) {
+    if (!source || !names.includes(row.name)) {
+      store.run('DELETE FROM flag_rules WHERE name = ?', row.name);
+      continue;
+    }
+    try {
+      held.set(row.name, inward(parse(row.rule)));
+    } catch {
+      console.error(`Flags: the saved rule for ${row.name} can't be read`);
+      refused.set(row.name, "The saved setting couldn't be read.");
+      store.run('DELETE FROM flag_rules WHERE name = ?', row.name);
+    }
+  }
+  for (const [name, r] of local ?? []) if (names.includes(name)) held.set(name, r);
+
+  function put(name: string, next: Rule) {
+    if (same(rule(name), next)) return;
+    save(name, next);
+    held.set(name, next);
+    console.log(`Flags: ${name} is now ${describe(next)}`);
+    for (const fn of watchers)
+      try {
+        fn(name as FlagName);
+      } catch (e) {
+        console.error(e);
+      }
+  }
+
+  const objection = (name: string, r: Rule) => {
+    try {
+      return guards.get(name)?.(r) ?? null;
+    } catch (e) {
+      console.error(e);
+      return "This rule couldn't be checked.";
+    }
+  };
+
+  function report(name: string, why: string) {
+    if (refused.get(name) !== why) console.warn(`Flags: ${name} keeps its rule. ${why}`);
+    refused.set(name, why);
+  }
+
+  function consider(name: string, asked: Reading) {
+    const next = 'rule' in asked ? inward(asked.rule) : OFF;
+    const why = 'refused' in asked ? asked.refused : objection(name, next);
+    if (why) {
+      waiting.set(name, asked);
+      report(name, why);
+      return;
+    }
+    put(name, next);
+    waiting.delete(name);
+    refused.delete(name);
+  }
+
+  async function fetchRules() {
+    if (!source || closed) return;
+    try {
+      const got = await source.read(names, tag);
+      if (closed) return;
+      if (got) {
+        tag = null;
+        for (const name of names) consider(name, got.rules.get(name) ?? { rule: OFF });
+        tag = got.tag;
+      } else for (const [name, asked] of [...waiting]) consider(name, asked);
+      checked = now();
+      if (failure) console.log(`Flags: ${source.name} answers again`);
+      failure = null;
+    } catch (e) {
+      if (closed) return;
+      // The rules in force stay until the source answers again.
+      const why = e instanceof Error ? e.message : 'Unknown error';
+      if (why !== failure) console.error(`Flags: couldn't read ${source.name}: ${why}`);
+      failure = why;
+    }
+  }
+  let reading: Promise<void> | null = null;
+  const refresh = () =>
+    (reading ??= fetchRules().finally(() => {
+      reading = null;
+    }));
+
+  players.onDelete((id) => {
+    store.run('DELETE FROM flag_ids WHERE player = ?', id);
+    const touched = [...held].flatMap(([name, r]) =>
+      r.mode === 'some' && r.accounts.includes(id)
+        ? [
+            [
+              name,
+              some(
+                r.accounts.filter((a) => a !== id),
+                r.groups,
+              ),
+            ] as const,
+          ]
+        : [],
+    );
+    for (const [name, r] of touched) save(name, r);
+    return () => {
+      for (const [name, r] of touched) put(name, r);
+    };
+  });
+
+  function subject(a: Actor): Subject {
+    if (!hasAccount(a)) return NOBODY;
+    // Tokens carry fewer roles than their account has.
+    const who = a.scope === undefined ? a : players.get(a.id!);
+    if (!who) return NOBODY;
+    return {
+      account: a.id,
+      groups: Object.entries(GROUPS).flatMap(([g, member]) => (member(who) ? [g] : [])),
+    };
+  }
+
+  function on(name: string, s: Subject): boolean {
+    const r = rule(name);
+    if (r.mode !== 'some') return r.mode === 'all';
+    if (s.account === null) return false;
+    return r.accounts.includes(s.account) || r.groups.some((g) => s.groups.includes(g));
+  }
+
+  const safely = <T>(fn: () => T, fallback: T): T => {
+    try {
+      return fn();
+    } catch (e) {
+      console.error(e);
+      return fallback;
+    }
+  };
+
+  const service: Flags = {
+    subject: (a) => safely(() => subject(a), NOBODY),
+    on: (name, s) => safely(() => on(name, s), false),
+    everyone: (name) => rule(name).mode === 'all',
+    anyone: (name) => rule(name).mode !== 'off',
+    onChange(fn) {
+      watchers.add(fn);
+      return () => void watchers.delete(fn);
+    },
+    guard(name, refuse) {
+      if (!names.includes(name)) throw new Error(`No flag ${name}`);
+      if (guards.has(name)) throw new Error(`Flag ${name} already has a guard`);
+      guards.set(name, refuse);
+      const why = objection(name, rule(name));
+      if (why) {
+        put(name, OFF);
+        report(name, why);
+      }
+    },
+  };
+
+  const person = (id: string) => ({ id, name: players.get(id)?.name ?? 'Former player' });
+  const status = (name: string): FlagStatus => {
+    const r = rule(name);
+    const { about, owner, review } = list[name];
+    const why = refused.get(name);
+    return {
+      name,
+      about,
+      owner,
+      review,
+      overdue: now() >= Date.parse(review) + DAY,
+      mode: r.mode,
+      groups: r.mode === 'some' ? r.groups : [],
+      accounts: r.mode === 'some' ? r.accounts.map(person) : [],
+      ...(why ? { refused: why } : {}),
+    };
+  };
+
+  return {
+    service,
+    refresh,
+    /** Sets a rule directly, for tests. */
+    set(name: string, next: Rule) {
+      const why = objection(name, next);
+      if (why) report(name, why);
+      else {
+        refused.delete(name);
+        put(name, next);
+      }
+    },
+    visible: (a: Actor) =>
+      safely(() => {
+        const shown = names.filter((n) => list[n].client);
+        if (!shown.length) return [];
+        const s = subject(a);
+        return shown.filter((n) => on(n, s));
+      }, []),
+    async close() {
+      closed = true;
+      await reading;
+    },
+    status: (): FlagsStatus => ({
+      source: source
+        ? { name: source.name, url: source.url }
+        : local
+          ? { name: 'Development settings', url: null }
+          : null,
+      checked,
+      failure,
+      groups: Object.keys(GROUPS),
+      flags: names.map(status),
+    }),
+    idOf: (who: Actor): FlagId => {
+      const s = subject(who);
+      return {
+        id: flagId(store, who.id!),
+        player: person(who.id!),
+        on: names.filter((n) => on(n, s)),
+      };
+    },
+  };
+}

@@ -1,13 +1,6 @@
 // The one record of who has which paid plan.
 import { randomUUID } from 'node:crypto';
-import {
-  type Actor,
-  hasAccount,
-  isPaidPlan,
-  type PaidPlan,
-  type Plan,
-  planRank,
-} from 'zolvery/platform';
+import { hasAccount, isPaidPlan, type PaidPlan, type Plan, planRank } from 'zolvery/platform';
 import type { Billing, Grant, Players } from '../core/app';
 import { HttpError } from '../core/http';
 import type { Store } from '../core/store';
@@ -63,11 +56,9 @@ export function createGrants(store: Store, players: Players, now = () => Date.no
       'free',
     );
 
-  const service: Billing = {
-    enabled: true,
+  const service: Pick<Billing, 'plan' | 'grant' | 'revoke' | 'spend' | 'left' | 'onChange'> = {
     ...createUsage(store, now),
     plan,
-    entitle: (a: Actor) => ({ ...a, plan: hasAccount(a) ? plan(a.id!) : 'free' }),
     grant({ player, plan, source = 'grant', ref, until = null }: Grant) {
       if (!isPaidPlan(plan)) throw new HttpError(400, 'Choose a paid plan');
       if (until !== null && !Number.isFinite(until)) throw new HttpError(400, 'Bad end date');

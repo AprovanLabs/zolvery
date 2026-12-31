@@ -92,6 +92,8 @@ export type Handler = (ctx: Ctx) => unknown | Promise<unknown>;
 export type Upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer, actor: Actor) => void;
 
 export interface RouteOptions {
+  /** False answers 404 before anything else is checked, as for a feature not released. */
+  shown?: (actor: Actor) => boolean;
   /** Checked before the handler runs. */
   allow?: Action;
   /** Admits API tokens. Their scope still limits `can()`. Other routes refuse them. */

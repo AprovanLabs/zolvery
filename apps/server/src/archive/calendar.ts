@@ -72,7 +72,7 @@ export function createCalendar(app: App) {
   }
 
   /** Whether offered built-in days nobody played may still be replaced. */
-  const replaceable = () => !billing(app).enabled;
+  const replaceable = () => !billing(app).anyone;
 
   matches.fill.setPast({
     accepts(game, day, how) {

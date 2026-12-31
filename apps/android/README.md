@@ -78,4 +78,4 @@ The first bundle is uploaded by hand in Play Console. A public listing also need
 
 ## Paid plans
 
-The app sells nothing. `LauncherActivity` adds `shell=android` to every address it opens, and the site then hides prices, purchase buttons, and upgrade links for that visit and for later windows the app opens from a notification. Subscribers who paid on the web keep their plan and can cancel it. Before turning on `ZOLVERY_BILLING`, release a build with this change and update the Play Console answers about purchases and data safety.
+The app sells nothing. `LauncherActivity` adds `shell=android` to every address it opens, and the site then hides prices, purchase buttons, and upgrade links for that visit and for later windows the app opens from a notification. Subscribers who paid on the web keep their plan and can cancel it. Before turning on the `zolvery-billing` flag, release a build with this change and update the Play Console answers about purchases and data safety.

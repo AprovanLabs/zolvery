@@ -48,6 +48,8 @@ export interface PaymentProvider {
   /** Names the grants it gives. */
   readonly name: string;
   readonly pretend?: true;
+  /** True when real money changes hands. */
+  readonly real?: true;
   /** Offers it has prices for. */
   sells(offer: Offer): boolean;
   customer(player: string): Promise<string>;

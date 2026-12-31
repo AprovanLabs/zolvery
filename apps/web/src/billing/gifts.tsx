@@ -53,6 +53,8 @@ export function GiftFor({ profile }: { profile: Profile }) {
   const { loaded, now, act, change } = useGifts(at(profile.id));
   const [days, setDays] = useState(30);
   const plan = SOLD[0];
+  const seen = now ?? (loaded.status === 'ready' ? loaded.data : undefined);
+  if (loaded.status === 'loading' || (seen?.closed && !seen.gifts.length)) return null;
   return (
     <Section title="Complimentary plan" aside="Only moderators see this">
       <Load of={loaded}>
@@ -92,6 +94,11 @@ export function GiftFor({ profile }: { profile: Profile }) {
 export function AllGifts() {
   const { loaded, act, change } = useGifts('/billing/gifts');
   const [gone, setGone] = useState<string[]>([]);
+  if (loaded.status === 'loading') return null;
+  if (loaded.status === 'ready') {
+    const { closed, subscribers, gifts } = loaded.data;
+    if (closed && !subscribers && !gifts.length) return null;
+  }
   return (
     <Section
       title="Paid plans"
@@ -126,7 +133,9 @@ export function AllGifts() {
             </Rows>
           ) : (
             <p className="muted">
-              No complimentary plans. Open a player's profile to give them one.
+              {d.closed
+                ? 'Paid plans are off. Subscribers can still manage and cancel their subscriptions.'
+                : "No complimentary plans. Open a player's profile to give them one."}
             </p>
           );
         }}

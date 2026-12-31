@@ -1,8 +1,11 @@
 import {
   type Actor,
   BILLING_TERMS,
+  BILLING_TERMS_DRAFT,
   type BillingRedirect,
   type BillingState,
+  billingOn,
+  can,
   GIFT_DAYS,
   type Gifts,
   hasAccount,
@@ -15,11 +18,12 @@ import {
   type SetRenewal,
   type StartCheckout,
 } from 'zolvery/platform';
-import { BILLING, defineFeature, NO_BILLING, PLAYERS, serviceKey } from '../core/app';
+import { BILLING, defineFeature, PLAYERS, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
-import { type Ctx, HttpError } from '../core/http';
+import { type Ctx, HttpError, type RouteOptions } from '../core/http';
 import { limiter } from '../core/limit';
 import type { Store } from '../core/store';
+import { FLAGS_SERVICE } from '../flags/contract';
 import { body } from '../matches/shared';
 import { FAKE_SQL, type FakeProvider, fakeProvider } from './fake';
 import { createGrants, GRANTS_SQL } from './grants';
@@ -33,11 +37,13 @@ import {
 } from './subscriptions';
 import { USAGE_SQL } from './usage';
 
-/** Whether `ZOLVERY_BILLING` turns paid plans on. */
-export function billingEnabled(env: NodeJS.ProcessEnv): boolean {
-  const raw = env.ZOLVERY_BILLING?.trim() ?? '';
-  if (!['', '0', '1'].includes(raw)) throw new Error('ZOLVERY_BILLING is 0 or 1');
-  return raw === '1';
+const FLAG = 'zolvery-billing';
+
+/** Why paid plans can't be on for everyone outside development, or null. */
+export function unready(provider: PaymentProvider | null, draft: boolean = BILLING_TERMS_DRAFT) {
+  if (draft) return 'Paid plans open to everyone once the subscription terms are final.';
+  if (!provider?.real) return 'Paid plans open to everyone only with live Stripe settings.';
+  return null;
 }
 
 /** Subscriptions bought through a payment provider. Other features ask `BILLING`. */
@@ -47,54 +53,95 @@ const GIFT = 'moderator';
 const DAY = 86_400_000;
 
 /** Builds the feature. Tests pass their own provider. */
-export const billingFeature = (given?: (store: Store) => PaymentProvider) =>
+export const billingFeature = (
+  given?: (store: Store) => PaymentProvider,
+  draft: boolean = BILLING_TERMS_DRAFT,
+) =>
   defineFeature({
     name: 'billing',
-    after: ['auth'],
+    after: ['auth', 'flags'],
     migrations: [GRANTS_SQL, SUBSCRIPTIONS_SQL, FAKE_SQL, USAGE_SQL],
     setup(app) {
       const { store, config } = app;
       const players = app.services.get(PLAYERS);
-      const on = billingEnabled(config.env);
-      const grants = on ? createGrants(store, players) : null;
+      const grants = createGrants(store, players);
       const real = given?.(store) ?? stripeFrom(config.env);
-      const fake: FakeProvider | null = !real && on && config.dev ? fakeProvider(store) : null;
+      const fake: FakeProvider | null = !real && config.dev ? fakeProvider(store) : null;
       const provider = real ?? fake;
       const subs =
         provider &&
         createSubscriptions({ store, players, grants, provider, origin: config.origin });
 
+      const release = app.services.get(FLAGS_SERVICE);
+      const blocked = config.dev ? null : unready(provider, draft);
+      release.guard(FLAG, (rule) => (rule.mode === 'all' ? blocked : null));
+      const everyone = () => release.everyone(FLAG);
+      const anyone = () => release.anyone(FLAG);
+      const on = (a: Actor) => everyone() || (anyone() && release.on(FLAG, release.subject(a)));
+      // Real money is taken only once paid plans are on for everyone.
+      const selling = () => !provider?.real || (!draft && everyone());
+
       players.onDelete((id) => {
         store.run('DELETE FROM billing_grants WHERE player = ?', id);
         store.run('DELETE FROM billing_usage WHERE player = ?', id);
         detach(store, id);
-        return () => void subs?.pay();
+        return () => {
+          subs?.recount();
+          void subs?.pay();
+        };
       });
+      // What was bought is looked after whether or not paid plans are on.
       if (subs) {
         app.services.provide(SUBSCRIPTIONS, subs);
         app.onClose(subs.close);
-        // Cancellations owed to deleted accounts go on even with billing off.
         app.every(BUDGET.billing.retryMs, subs.pay);
         app.onStart(() => {
-          (on ? subs.reconcile() : subs.pay()).catch((e) =>
-            console.error('Billing: reconciliation failed', e),
-          );
+          subs.reconcile().catch((e) => console.error('Billing: reconciliation failed', e));
         });
       }
-      if (!grants) return app.services.provide(BILLING, NO_BILLING);
-
-      app.services.provide(BILLING, grants.service);
       app.every(BUDGET.billing.retryMs, grants.sweep);
+
+      const plan = (player: string) => {
+        if (!anyone()) return 'free';
+        const best = grants.service.plan(player);
+        if (best === 'free' || everyone()) return best;
+        const who = players.get(player);
+        return who && billingOn(who) ? best : 'free';
+      };
+      app.services.provide(BILLING, {
+        ...grants.service,
+        get enabled() {
+          return everyone();
+        },
+        get anyone() {
+          return anyone();
+        },
+        disclosed: (a) => billingOn(a) || everyone() || !!subs?.any(),
+        plan,
+        entitle(a) {
+          const id = hasAccount(a) ? a.id : null;
+          if (on(a))
+            return {
+              ...a,
+              plan: id ? grants.service.plan(id) : 'free',
+              ...(everyone() ? {} : { preview: true as const }),
+            };
+          return id && subs?.has(id) ? { ...a, subscribed: true } : a;
+        },
+      });
 
       const state = (a: Actor): BillingState => {
         const id = hasAccount(a) ? a.id : null;
+        const bought = subs?.state(id) ?? { offers: [], subscription: null, portal: false };
+        if (!billingOn(a)) return { ...bought, plan: 'free', gift: null, offers: [], off: true };
         const gift = (id ? grants.of(id) : [])
           .filter((g) => g.source !== provider?.name)
           .sort((x, y) => planRank(y.plan) - planRank(x.plan))[0];
         return {
           plan: id ? grants.service.plan(id) : 'free',
           gift: gift ? { plan: gift.plan, until: gift.until } : null,
-          ...(subs?.state(id) ?? { offers: [], subscription: null, portal: false }),
+          ...bought,
+          ...(selling() ? {} : { offers: [] }),
         };
       };
       const pace = limiter(BUDGET.billing.perMinute, 60_000);
@@ -103,21 +150,25 @@ export const billingFeature = (given?: (store: Store) => PaymentProvider) =>
         pace(actor.id!);
         return { subs, id: actor.id! };
       };
-      const manage = { allow: 'plan.manage' } as const;
+      const released = (a: Actor) => billingOn(a);
+      // Whoever pays can always see and cancel their subscription.
+      const kept = (a: Actor) => billingOn(a) || !!a.subscribed;
+      const manage: RouteOptions = { shown: kept, allow: 'plan.manage' };
 
-      app.route('GET /api/billing', ({ actor }) => state(actor));
+      app.route('GET /api/billing', ({ actor }) => state(actor), { shown: kept });
       app.route(
         'POST /api/billing/checkout',
         async (ctx): Promise<BillingRedirect> => {
           const { offer: wanted, agree, next } = body<StartCheckout>(await ctx.body());
           const { subs, id } = buyer(ctx);
+          if (!selling()) throw unavailable();
           const offer = offerOf(wanted);
           if (!offer || !subs.offers().includes(offer)) throw new HttpError(400, 'Choose a plan');
           if (agree !== BILLING_TERMS)
             throw new HttpError(400, 'Agree to the subscription terms first');
           return { to: await subs.checkout(id, offer, next) };
         },
-        { allow: 'plan.buy' },
+        { shown: released, allow: 'plan.buy' },
       );
       app.route(
         'POST /api/billing/confirm',
@@ -144,6 +195,7 @@ export const billingFeature = (given?: (store: Store) => PaymentProvider) =>
           if (typeof renews !== 'boolean') throw new HttpError(400, 'Say whether to renew');
           if (renews) ctx.require('plan.buy');
           const { subs, id } = buyer(ctx);
+          if (renews && !selling()) throw unavailable();
           await subs.renew(id, renews);
           return state(ctx.actor);
         },
@@ -158,7 +210,13 @@ export const billingFeature = (given?: (store: Store) => PaymentProvider) =>
         app.every(BUDGET.billing.reconcileMs, subs.reconcile);
       }
 
+      const open = (only?: string) => {
+        if (!only) return anyone();
+        const who = players.get(only);
+        return !!who && billingOn(who);
+      };
       const gifts = (only?: string): Gifts => ({
+        ...(open(only) ? {} : { closed: true as const }),
         gifts: (only
           ? grants.of(only).filter((g) => g.source === GIFT)
           : grants.from(GIFT, BUDGET.billing.gifts)
@@ -175,12 +233,15 @@ export const billingFeature = (given?: (store: Store) => PaymentProvider) =>
       const moderate = { allow: 'moderate' } as const;
       app.route('GET /api/billing/gifts', () => gifts(), moderate);
       app.route('GET /api/billing/gifts/:player', ({ params }) => gifts(params.player), moderate);
+      // Moderators can take a gift back while paid plans are off.
       app.route(
         'POST /api/billing/gifts/:player',
         async ({ params: { player }, body: read }) => {
           const { plan, days = null } = body<SetGift>(await read());
           if (plan === null) grants.end(GIFT, player);
           else {
+            if (!anyone()) throw new HttpError(404, 'Not found');
+            if (!open(player)) throw new HttpError(409, "Paid plans aren't on for this player");
             if (!isPaidPlan(plan)) throw new HttpError(400, 'Choose a paid plan');
             if (days !== null && !(Number.isInteger(days) && days > 0 && days <= GIFT_DAYS))
               throw new HttpError(400, `Choose 1 to ${GIFT_DAYS} days`);
@@ -189,27 +250,32 @@ export const billingFeature = (given?: (store: Store) => PaymentProvider) =>
           }
           return gifts(player);
         },
-        moderate,
+        { shown: (a) => anyone() || can(a, 'moderate'), ...moderate },
       );
 
       // Lets tests and local development try a plan.
       if (config.dev)
-        app.route('POST /api/dev/plan', async ({ actor, body: read }) => {
-          if (!hasAccount(actor)) throw new HttpError(401, 'Sign in first');
-          const { plan } = body<{ plan: unknown }>(await read());
-          if (!isPlan(plan)) throw new HttpError(400, 'Choose free, pro, or max');
-          const player = actor.id!;
-          if (plan === 'free') grants.end('dev', player);
-          else grants.service.grant({ player, plan, source: 'dev', ref: player });
-          return { plan: grants.service.plan(player) };
-        });
+        app.route(
+          'POST /api/dev/plan',
+          async ({ actor, body: read }) => {
+            if (!hasAccount(actor)) throw new HttpError(401, 'Sign in first');
+            const { plan } = body<{ plan: unknown }>(await read());
+            if (!isPlan(plan)) throw new HttpError(400, 'Choose free, pro, or max');
+            const player = actor.id!;
+            if (plan === 'free') grants.end('dev', player);
+            else grants.service.grant({ player, plan, source: 'dev', ref: player });
+            return { plan: grants.service.plan(player) };
+          },
+          { shown: released },
+        );
       if (fake && subs) {
         const opened = ({ actor, params }: Ctx): PretendCheckout => {
           const c = fake.opened(params.id, actor.id!);
           if (!c) throw new HttpError(404, 'This checkout has closed');
           return c;
         };
-        app.route('GET /api/dev/checkout/:id', opened, manage);
+        const pretend: RouteOptions = { shown: released, allow: 'plan.manage' };
+        app.route('GET /api/dev/checkout/:id', opened, pretend);
         app.route(
           'POST /api/dev/checkout/:id',
           async (ctx): Promise<BillingRedirect> => {
@@ -219,7 +285,7 @@ export const billingFeature = (given?: (store: Store) => PaymentProvider) =>
             await subs.handle(fake.event(Buffer.from(raw), headers));
             return { to };
           },
-          manage,
+          pretend,
         );
       }
     },
