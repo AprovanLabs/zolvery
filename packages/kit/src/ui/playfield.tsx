@@ -44,15 +44,21 @@ export interface PlayfieldProps {
   /**
    * How a pointer plays. `point` sends the place pointed at, `stick` the
    * direction dragged, and `hold` holds the action while pressed anywhere.
+   * `steer` is a stick under a finger, while a mouse points and clicks to act.
    * Arrow keys and WASD always push, and Space and Enter act.
    */
-  controls?: 'point' | 'stick' | 'hold';
+  controls?: 'point' | 'stick' | 'steer' | 'hold';
   /** With `point`, whether pressing the field also acts. Defaults to false. */
   tap?: boolean;
   /** With `point`, pixels above a finger that the place pointed at lies. */
   lift?: number;
   /** Label of a large action button beside the field. */
   button?: string;
+  /**
+   * Label of a second action button beside `button`. Shift, E, K, and the
+   * right mouse button press it too. `readPad` reports it as `alt`.
+   */
+  altButton?: string;
   /** Receives each change of the controls. Usually `run.input`. */
   onInput?: (input: PadInput) => void;
   /** How to play, shown before the start. Give `touch` and `keys` to suit the device. */
@@ -85,6 +91,7 @@ const DIRS: Record<string, Point> = {
   s: [0, 1],
 };
 const ACTS = [' ', 'Enter', 'j', 'k'];
+const ALTS = ['Shift', 'e', 'k', 'x'];
 
 function list(names: string[]) {
   return names.length < 2
@@ -140,6 +147,7 @@ export function Playfield({
   tap = false,
   lift = 0,
   button,
+  altButton,
   onInput,
   hint,
   call,
@@ -159,7 +167,7 @@ export function Playfield({
     margin,
     turn,
     column: 0,
-    pad: button ? PAD_SIZE : 0,
+    pad: button || altButton ? PAD_SIZE : 0,
   });
   const turned = stance?.turned ?? turn === true;
   const f = framing(width, height, turned);
@@ -186,14 +194,17 @@ export function Playfield({
   const told =
     hint && typeof hint === 'object' && 'touch' in hint ? (touch ? hint.touch : hint.keys) : hint;
   const [down, setDown] = useState(false);
+  const [altDown, setAltDown] = useState(false);
   const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const c = useRef({
     x: 0,
     y: 0,
     pointing: false,
     taps: 0,
+    altTaps: 0,
     keys: new Set<string>(),
     acts: new Set<string | number>(),
+    alts: new Set<string | number>(),
     finger: -1,
     ox: 0,
     oy: 0,
@@ -201,8 +212,9 @@ export function Playfield({
     at: 0,
     timer: 0 as unknown as ReturnType<typeof setTimeout>,
   }).current;
-  const latest = useRef({ onInput, live, f, spin, spinDir, vw, vh, hold, run });
-  latest.current = { onInput, live, f, spin, spinDir, vw, vh, hold, run };
+  const two = !!altButton;
+  const latest = useRef({ onInput, live, f, spin, spinDir, vw, vh, hold, run, two });
+  latest.current = { onInput, live, f, spin, spinDir, vw, vh, hold, run, two };
 
   const send = (now = false) => {
     const l = latest.current;
@@ -219,6 +231,7 @@ export function Playfield({
       pointing: c.pointing,
       held: c.acts.size > 0,
       taps: c.taps,
+      altTaps: l.two ? c.altTaps : undefined,
     });
     const key = input.join();
     if (key === c.sent) return;
@@ -235,6 +248,15 @@ export function Playfield({
     setDown(c.acts.size > 0);
     send(true);
   };
+  const alt = (id: string | number, on: boolean) => {
+    if (on === c.alts.has(id)) return;
+    if (on) {
+      if (!c.alts.size) c.altTaps++;
+      c.alts.add(id);
+    } else c.alts.delete(id);
+    setAltDown(c.alts.size > 0);
+    send(true);
+  };
   const pushKeys = () => {
     let x = 0;
     let y = 0;
@@ -249,6 +271,8 @@ export function Playfield({
   const letGo = () => {
     c.keys.clear();
     c.acts.clear();
+    c.alts.clear();
+    setAltDown(false);
     c.finger = -1;
     if (!c.pointing) c.x = c.y = 0;
     setDown(false);
@@ -284,6 +308,9 @@ export function Playfield({
         c.keys.add(k);
         pushKeys();
         send(true);
+      } else if (l.two && ALTS.includes(k)) {
+        e.preventDefault();
+        if (!e.repeat) alt(k, true);
       } else if (ACTS.includes(k)) {
         if (el?.closest?.('button:not(.z-arena-pad)')) return;
         e.preventDefault();
@@ -295,7 +322,8 @@ export function Playfield({
       if (c.keys.delete(k)) {
         pushKeys();
         send(true);
-      } else if (ACTS.includes(k)) act(k, false);
+      } else if (c.alts.has(k)) alt(k, false);
+      else if (ACTS.includes(k)) act(k, false);
     };
     addEventListener('keydown', press);
     addEventListener('keyup', release);
@@ -336,17 +364,26 @@ export function Playfield({
     c.pointing = false;
   };
 
+  const sticks = (e: Press) =>
+    controls === 'stick' || (controls === 'steer' && e.pointerType !== 'mouse');
   const onDown = (e: Press) => {
-    if (!onInput || over || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!onInput || over) return;
+    const mouse = e.pointerType === 'mouse';
+    const second = mouse && e.button === 2 && two;
+    if (mouse && e.button !== 0 && !second) return;
     e.preventDefault();
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    if (second) {
+      if (!sticks(e) && controls !== 'hold') aim(e);
+      return alt(e.pointerId, true);
+    }
     if (controls === 'hold') return act(e.pointerId, true);
     if (c.finger !== -1) {
       // A second finger acts.
       return act(e.pointerId, true);
     }
     c.finger = e.pointerId;
-    if (controls === 'stick') {
+    if (sticks(e)) {
       c.ox = e.clientX;
       c.oy = e.clientY;
       lean(e);
@@ -354,16 +391,20 @@ export function Playfield({
       return send(true);
     }
     aim(e);
-    if (tap) act(e.pointerId, true);
+    if (tap || controls === 'steer') act(e.pointerId, true);
     send(true);
   };
   const onMove = (e: Press) => {
     if (!onInput || over || controls === 'hold') return;
     if (c.finger === e.pointerId) {
-      if (controls === 'stick') lean(e);
+      if (sticks(e)) lean(e);
       else aim(e);
       send();
-    } else if (controls === 'point' && e.pointerType === 'mouse' && !c.keys.size) {
+    } else if (
+      (controls === 'point' || controls === 'steer') &&
+      e.pointerType === 'mouse' &&
+      !c.keys.size
+    ) {
       aim(e);
       send();
     }
@@ -371,17 +412,51 @@ export function Playfield({
   const onUp = (e: Press) => {
     if (c.finger === e.pointerId) {
       c.finger = -1;
-      if (controls === 'stick') {
+      if (sticks(e)) {
         c.x = c.y = 0;
         setStick(null);
       }
     }
     act(e.pointerId, false);
+    alt(e.pointerId, false);
     send(true);
   };
 
   const filled = run?.many?.filled ?? [];
   const size = stance ? { width: stance.width, height: stance.height } : { width: '100%' };
+  const pad = (
+    text: string,
+    on: boolean,
+    press: (id: string | number, on: boolean) => void,
+    style?: { width?: number; height: number },
+    main?: boolean,
+  ) => (
+    <button
+      type="button"
+      className="z-arena-pad"
+      data-down={on || undefined}
+      data-main={main || undefined}
+      disabled={over || match?.me === null}
+      style={style}
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        press(e.pointerId, true);
+      }}
+      onPointerUp={(e) => press(e.pointerId, false)}
+      onPointerCancel={(e) => press(e.pointerId, false)}
+      onLostPointerCapture={(e) => press(e.pointerId, false)}
+      onClick={(e) => {
+        // Assistive technology clicks without a pointer.
+        if (e.detail !== 0) return;
+        press('click', true);
+        setTimeout(() => press('click', false), 150);
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {text}
+    </button>
+  );
   return (
     <div
       ref={box}
@@ -442,12 +517,9 @@ export function Playfield({
           </span>
         )}
       </div>
-      {button && (
-        <button
-          type="button"
-          className="z-arena-pad"
-          data-down={down || undefined}
-          disabled={over || match?.me === null}
+      {two ? (
+        <div
+          className="z-arena-pads"
           style={
             stance
               ? stance.beside
@@ -455,24 +527,22 @@ export function Playfield({
                 : { width: Math.min(stance.width, 520), height: PAD_SIZE }
               : { height: PAD_SIZE }
           }
-          onPointerDown={(e) => {
-            e.preventDefault();
-            e.currentTarget.setPointerCapture?.(e.pointerId);
-            act(e.pointerId, true);
-          }}
-          onPointerUp={(e) => act(e.pointerId, false)}
-          onPointerCancel={(e) => act(e.pointerId, false)}
-          onLostPointerCapture={(e) => act(e.pointerId, false)}
-          onClick={(e) => {
-            // Assistive technology clicks without a pointer.
-            if (e.detail !== 0) return;
-            act('click', true);
-            setTimeout(() => act('click', false), 150);
-          }}
-          onContextMenu={(e) => e.preventDefault()}
         >
-          {button}
-        </button>
+          {pad(altButton, altDown, alt)}
+          {button && pad(button, down, act, undefined, true)}
+        </div>
+      ) : (
+        button &&
+        pad(
+          button,
+          down,
+          act,
+          stance
+            ? stance.beside
+              ? { width: PAD_SIZE, height: stance.height }
+              : { width: Math.min(stance.width, 520), height: PAD_SIZE }
+            : { height: PAD_SIZE },
+        )
       )}
     </div>
   );

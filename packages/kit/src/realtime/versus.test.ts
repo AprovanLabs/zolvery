@@ -311,6 +311,11 @@ describe('helpers for real-time games', () => {
     });
     expect(readPad(p, taps, 0).pressed).toBe(false);
     expect(readPad('junk').x).toBe(0);
+    const alts = [0];
+    const q = toPad({ taps: 1, altTaps: 1 });
+    expect(readPad(q, taps, 0, alts)).toMatchObject({ pressed: false, alt: true });
+    expect(readPad(q, taps, 0, alts).alt).toBe(false);
+    expect(readPad(p, taps, 0, alts).alt).toBe(false);
     expect(steerBy(readPad(toPad({ x: 100, y: 0, pointing: true })), 0, 0, 10)).toEqual([10, 0]);
     expect(steerBy(readPad(toPad({ x: 1 })), 95, 0, 10, [0, 0, 100, 100])).toEqual([100, 0]);
     expect(leaders([2, 5, 5])).toEqual([1, 2]);
