@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Roomy Camp</title>
+  <path d="M66 140v66" fill="none"/>
+  <path d="M66 40c24 0 40 16 40 34 16 8 18 34 4 48-8 8-18 10-28 10H50c-10 0-20-2-26-10-12-14-10-40 4-48 0-18 14-34 38-34z" fill="#8fd694"/>
+  <path d="M162 92l74 114H88z" fill="#ff9a62"/>
+  <path d="M162 148l24 58h-48z"/>
+  <path d="M22 206h214" fill="none"/>
+</svg>
