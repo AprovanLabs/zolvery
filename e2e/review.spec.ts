@@ -82,7 +82,7 @@ test('submits a game and a reviewer lists it @phone', async ({ page, browser, ba
   await expect(button(page, 'Submit for review')).toBeDisabled();
   await tapOut(page);
   await expect(page.getByText('Recorded a match of 3 moves.')).toBeVisible();
-  await expect(page.getByText('All 7 checks passed')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('All 8 checks passed')).toBeVisible({ timeout: 20_000 });
   expect(await fits(page)).toBe(true);
   await page.getByLabel(/Note for the reviewer/).fill('My first game');
   await button(page, 'Submit for review').click();
@@ -98,7 +98,7 @@ test('submits a game and a reviewer lists it @phone', async ({ page, browser, ba
   await expect(mod.getByText('My first game')).toBeVisible();
   await expect(board(mod).getByText('Taps: 0')).toBeVisible();
   await expect(button(mod, 'Check layout again')).toBeVisible({ timeout: 20_000 });
-  await expect(mod.getByText(/All (\d{2,}|[89]) checks passed/)).toBeVisible();
+  await expect(mod.getByText(/All (\d{2,}|9) checks passed/)).toBeVisible();
   expect(await fits(mod)).toBe(true);
   if ((mod.viewportSize()?.width ?? 0) > 900) {
     const width = () => mod.locator('.game-frame iframe').evaluate((f) => f.clientWidth);

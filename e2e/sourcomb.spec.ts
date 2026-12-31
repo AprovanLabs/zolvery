@@ -187,7 +187,7 @@ test('plays a whole game of Sourcomb at an online table', async ({ page, browser
       await each('vote', () => ['vote', true]);
       await each('fill', () => ['fill', false]);
     }
-    await expect(views[0].getByText('The Sting')).toBeVisible();
+    await expect(views[0].getByText('The Sting', { exact: true })).toBeVisible();
     await expect(seat(0, stinger)).toHaveAttribute('data-role', 'stinger');
     if (stinger < 2) {
       await seat(stinger, scout).click();
