@@ -42,13 +42,25 @@ export interface ModelProvider {
   complete(request: ModelRequest, signal: AbortSignal): Promise<ModelReply>;
 }
 
+export interface ModelFailure {
+  /** The provider's own code for what went wrong, kept for logs. */
+  reason?: string;
+  /** Set when the same call may work later. `afterMs` is the least wait the provider asked for. */
+  retry?: { afterMs?: number };
+}
+
 /** A failed call whose cost is known. `message` is shown to the maker. */
 export class ModelError extends Error {
+  readonly reason?: string;
+  readonly retry?: ModelFailure['retry'];
   constructor(
     message: string,
     readonly cost: number | null = 0,
+    { reason, retry }: ModelFailure = {},
   ) {
     super(message);
+    this.reason = reason;
+    this.retry = retry;
   }
 }
 

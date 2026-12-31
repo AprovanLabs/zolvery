@@ -375,8 +375,7 @@ export function createGenerate(
     if (held === null) throw new Short("Today's budget is used up");
     let reply: Awaited<ReturnType<ModelProvider['complete']>>;
     try {
-      const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(L.callMs)]);
-      reply = await metered(ledger, provider, held, request, signal, closed);
+      reply = await metered(ledger, provider, held, request, stop.signal, closed, L.callMs);
     } catch (e) {
       stop.signal.throwIfAborted();
       throw new Unavailable(`The model didn't answer: ${message(e)}`);

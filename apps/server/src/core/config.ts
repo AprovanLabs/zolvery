@@ -331,6 +331,15 @@ export const BUDGET = {
     /** Failed deliveries in a row before a device is dropped. */
     failures: 20,
   },
+  /** Model calls the provider turned away for now, for AI help and generated dailies. */
+  modelRetry: {
+    /** Most further tries of one call. */
+    tries: 4,
+    /** The first wait, doubled each time. */
+    backoffMs: 2_000,
+    /** Most time one call waits in all. OpenRouter has asked for two minutes. */
+    waitMs: 150_000,
+  },
   /** AI help with games. */
   assist: {
     /** Most tokens one answer may use, and for a whole new game. */
