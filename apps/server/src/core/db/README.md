@@ -2,16 +2,16 @@
 
 The async store and the adapters under it. The server still uses the synchronous store in `core/store.ts`; this code runs beside it until callers move over. See [decision 0088](../../../../../docs/decisions/0088-async-store.md).
 
-| File                      | Holds                                                               |
-| ------------------------- | ------------------------------------------------------------------- |
-| `store.ts`                | `Store`, the engine over any `Adapter`, `insertRows`, `inBatches`   |
-| `sqlite.ts`               | The SQLite adapter                                                  |
-| `postgres.ts`             | The Postgres adapter, in a `dsql` flavor and a plain one for tests  |
-| `schema.ts`, `migrate.ts` | Deriving the Postgres schema from SQLite migrations and applying it |
-| `sql.ts`                  | Placeholders, list parameters, and the portability check            |
-| `dsql.ts`                 | Settings and connection tokens for Aurora DSQL                      |
-| `pending.ts`              | Folders exempt from the checks for now                              |
-| `suite.ts`, `testing.ts`  | Tests every adapter passes                                          |
+| File                      | Holds                                                                   |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `store.ts`                | `Store`, the engine over any `Adapter`, `insertRows`, `inBatches`       |
+| `sqlite.ts`               | The SQLite adapter                                                      |
+| `postgres.ts`             | The Postgres adapter, in a `dsql` flavor and a plain one for tests      |
+| `schema.ts`, `migrate.ts` | Deriving the Postgres schema from SQLite migrations and applying it     |
+| `sql.ts`                  | Placeholders, list parameters, and the portability check                |
+| `dsql.ts`                 | Settings and connection tokens for Aurora DSQL, signed in `core/aws.ts` |
+| `pending.ts`              | Folders exempt from the checks for now                                  |
+| `suite.ts`, `testing.ts`  | Tests every adapter passes                                              |
 
 ## Using the store
 

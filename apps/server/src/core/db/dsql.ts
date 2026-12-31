@@ -1,10 +1,4 @@
-import { createHash, createHmac } from 'node:crypto';
-
-export interface AwsCredentials {
-  keyId: string;
-  secret: string;
-  token?: string;
-}
+import { type AwsCredentials, awsCredentials, presign } from '../aws';
 
 export interface DsqlConfig {
   endpoint: string;
@@ -38,10 +32,8 @@ export function dbConfig(env: NodeJS.ProcessEnv): DbConfig {
   ])
     if (v && !/^[a-z_][a-z0-9_]{0,62}$/.test(v))
       throw new Error(`${name} must be a lowercase identifier`);
-  const keyId = env.AWS_ACCESS_KEY_ID?.trim();
-  const secret = env.AWS_SECRET_ACCESS_KEY?.trim();
-  const token = env.AWS_SESSION_TOKEN?.trim();
-  if (!keyId || !secret)
+  const credentials = awsCredentials(env);
+  if (!credentials)
     throw new Error('ZOLVERY_DB=dsql needs AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY');
   return {
     kind,
@@ -49,50 +41,8 @@ export function dbConfig(env: NodeJS.ProcessEnv): DbConfig {
     region,
     user: user || 'zolvery',
     schema: schema || 'zolvery',
-    credentials: { keyId, secret, ...(token ? { token } : {}) },
+    credentials,
   };
-}
-
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
-const hmac = (key: string | Buffer, s: string) => createHmac('sha256', key).update(s).digest();
-const encode = (s: string) =>
-  encodeURIComponent(s).replace(
-    /[!'()*]/g,
-    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
-
-/** A presigned GET as a query string, signature last. */
-export function presign(
-  host: string,
-  path: string,
-  query: Record<string, string>,
-  { keyId, secret, token }: AwsCredentials,
-  region: string,
-  service: string,
-  seconds: number,
-  now = new Date(),
-  payload = sha256(''),
-): string {
-  const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
-  const day = stamp.slice(0, 8);
-  const scope = `${day}/${region}/${service}/aws4_request`;
-  const all: Record<string, string> = {
-    ...query,
-    'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
-    'X-Amz-Credential': `${keyId}/${scope}`,
-    'X-Amz-Date': stamp,
-    'X-Amz-Expires': String(seconds),
-    ...(token ? { 'X-Amz-Security-Token': token } : {}),
-    'X-Amz-SignedHeaders': 'host',
-  };
-  const q = Object.keys(all)
-    .sort()
-    .map((k) => `${encode(k)}=${encode(all[k])}`)
-    .join('&');
-  const canonical = ['GET', path, q, `host:${host}\n`, 'host', payload].join('\n');
-  const key = [day, region, service, 'aws4_request'].reduce<string | Buffer>(hmac, `AWS4${secret}`);
-  const signature = hmac(key, ['AWS4-HMAC-SHA256', stamp, scope, sha256(canonical)].join('\n'));
-  return `${q}&X-Amz-Signature=${signature.toString('hex')}`;
 }
 
 /** The password for one new connection to DSQL, good for 15 minutes. */

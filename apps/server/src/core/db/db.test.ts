@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 import { afterAll, describe, expect, it } from 'vitest';
+import { presign } from '../aws';
 import { BUDGET } from '../config';
-import { dbConfig, dsqlToken, presign } from './dsql';
+import { dbConfig, dsqlToken } from './dsql';
 import { StoreError, type StoreErrorKind } from './errors';
 import { Migrator, migrateAll, type Runner } from './migrate';
 import { BASELINE, PENDING } from './pending';
@@ -302,8 +303,8 @@ describe('dsql', () => {
     );
     const c = dbConfig({ ...env, AWS_SESSION_TOKEN: 'a/b' });
     if (c.kind !== 'dsql') throw new Error();
-    expect(dsqlToken(c)).toMatch(
-      /^abc123\.dsql\.us-east-2\.on\.aws\/\?Action=DbConnect&.*X-Amz-Security-Token=a%2Fb&.*X-Amz-Signature=[0-9a-f]{64}$/,
+    expect(dsqlToken(c, new Date('2026-12-31T00:00:00Z'))).toBe(
+      'abc123.dsql.us-east-2.on.aws/?Action=DbConnect&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIDEXAMPLE%2F20261231%2Fus-east-2%2Fdsql%2Faws4_request&X-Amz-Date=20261231T000000Z&X-Amz-Expires=900&X-Amz-Security-Token=a%2Fb&X-Amz-SignedHeaders=host&X-Amz-Signature=aed2ed051ce29a5eface4706b98e0c64624c1e06fbf1356a3adf219256a7b806',
     );
   });
 
