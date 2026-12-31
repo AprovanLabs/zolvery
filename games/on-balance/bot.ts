@@ -4,7 +4,7 @@ import { deduce, type Random, type Strength, whim } from 'zolvery';
 import {
   current,
   favors,
-  GOAL,
+  GOALS,
   lean,
   type Report,
   type Round,
@@ -24,8 +24,8 @@ interface Level {
   noise: number;
 }
 const LEVELS: Record<Strength, Level> = {
-  easy: { read: 0.2, noise: 3 },
-  medium: { read: 0.5, noise: 1.6 },
+  easy: { read: 0.3, noise: 2 },
+  medium: { read: 0.65, noise: 1.1 },
   hard: { read: 0.9, noise: 0.6 },
 };
 
@@ -172,9 +172,10 @@ function reportFor(hand: Report[], route: number, random: Random) {
 /** How readily a wrecker pushes for the worse route now. */
 function urge(v: View, me: number, strength: Strength) {
   const { good, bad } = score(v.rounds);
-  if (good === GOAL - 1) return 1;
+  if (good === GOALS.driver - 1) return 1;
   if (strength === 'easy') return 0.9;
-  let u = PUSH + 0.15 * (good - bad) + (bad === GOAL - 1 ? 0.15 : 0);
+  // One wreck from winning, a wrecker can afford to wait and regain trust.
+  let u = PUSH + 0.15 * (good - bad) - (bad === GOALS.wrecker - 1 ? 0.3 : 0);
   // Two wreckers take turns leading the table astray.
   const mates = v.roles.flatMap((r, i) => (r === 'wrecker' ? [i] : []));
   if (mates.length > 1) u += mates[(v.lot + v.rounds.length) % 2] === me ? 0.2 : -0.35;
@@ -222,8 +223,8 @@ function ballot(v: View, me: number, strength: Strength, random: Random) {
   const edge = n % 2 === 0 ? (v.roles[r.leader] === 'wrecker' ? 0.5 : -0.5) : 0;
   const ahead = against + edge - n / 2;
 
-  if (mine === bad) return ahead < -1.3 && g < GOAL - 1 ? good : bad;
-  if (g === GOAL - 1 || l === GOAL - 1) return ahead > -1 ? bad : good;
+  if (mine === bad) return ahead < -1.3 && g < GOALS.driver - 1 ? good : bad;
+  if (g === GOALS.driver - 1 || l === GOALS.wrecker - 1) return ahead > -1 ? bad : good;
   // Having argued for the better route, switch only when it may decide things.
   return Math.abs(ahead) < 0.9 && whim(v.lot, me, v.rounds.length, 9) < urge(v, me, strength)
     ? bad

@@ -30,6 +30,7 @@ test('plays On Balance with bots @phone', async ({ page }) => {
   await expect(game.getByText('Crossing 1')).toBeVisible();
   await expect(game.getByRole('list', { name: 'Players' }).getByRole('listitem')).toHaveCount(4);
   await expect(game.getByRole('img', { name: 'Drivers win: 3 safe: 0 of 3' })).toBeVisible();
+  await expect(game.getByRole('img', { name: 'Wrecker wins: 2 wrecked: 0 of 2' })).toBeVisible();
   await expect(game.getByRole('region', { name: 'Past crossings' })).toHaveCount(0);
 
   // Covering the role hides the reports too.
