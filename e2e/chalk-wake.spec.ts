@@ -136,7 +136,7 @@ test('traces, undoes, and solves Chalk Wake @phone', async ({ page }) => {
 test('plays Chalk Wake by keyboard', async ({ page }) => {
   const { game, cells, night, path, clock, at, finish, errors } = await open(page);
   const early = night.thefts[night.thefts.length - 1];
-  await game.getByRole('button', { name: `Theft at hour ${early.hour}` }).focus();
+  await game.getByRole('button', { name: `Theft at hour ${early.hour}`, exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(clock(early.hour)).toBeVisible();
   await page.keyboard.press('Escape');

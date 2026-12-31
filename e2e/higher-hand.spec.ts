@@ -39,10 +39,12 @@ test('plays Higher Hand against bots @phone', async ({ page }) => {
 
   for (let i = 0; i < 4; i++) {
     await expect(mine(game)).toBeVisible({ timeout: 15_000 });
+    if (await game.getByRole('button', { name: /^Deal hand/ }).count()) break;
     const open = game.locator('.z-hand button:enabled');
     const before = await cards(game).count();
-    const pass = game.getByRole('button', { name: 'Pass' });
-    if ((await open.count()) && i !== 2) {
+    const pass = game.getByRole('button', { name: 'Pass', exact: true });
+    const leading = !(await pass.count());
+    if (leading || ((await open.count()) && i !== 2)) {
       await open.first().click(tap);
       await expect(play).toBeEnabled();
       await play.click();
