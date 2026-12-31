@@ -224,8 +224,7 @@ const PRIMER: { tiles: T[]; name: string; note: string }[] = [
 function Primer() {
   return (
     <div className="mj-primer">
-      <Heading>Collect four sets and a pair</Heading>
-      <p className="z-muted">Each set is a run or three alike.</p>
+      <Heading detail="Each set is a run or three alike.">Collect four sets and a pair</Heading>
       <div className="mj-examples">
         {PRIMER.map((e) => (
           <figure key={e.name}>
@@ -266,10 +265,10 @@ function Summary({ won, state }: { won: Won | null; state: Seen }) {
       <div className="mj-summary z-rise">
         <Heading
           kicker={state.length > 1 ? `Hand ${state.hand + 1} of ${state.length}` : undefined}
+          detail="The wall ran out of tiles."
         >
           Nobody won this hand
         </Heading>
-        <p className="z-muted">The wall ran out of tiles.</p>
       </div>
     );
   const flat = won.groups.flat();

@@ -233,10 +233,9 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
         <Stat label="Round" value={`${shown + 1}/${ROUNDS}`} />
         <Stat label="Score" value={total(s.done)} />
       </Stats>
-      <div className="e-head">
-        <Heading kicker={r.prompt}>{target}</Heading>
-        {!done && <p>{ask(r.unit)}</p>}
-      </div>
+      <Heading kicker={r.prompt} detail={done ? undefined : ask(r.unit)}>
+        {target}
+      </Heading>
       {done ? (
         <ol key={`d${shown}`} className="e-list z-grow" aria-label="Answers in order">
           {list.map((i, k) => {

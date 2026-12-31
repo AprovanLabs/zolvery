@@ -12,25 +12,39 @@ async function open(page: Page, mode = 'local') {
   await expect(canvas).toBeVisible();
   const overflow = await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  const lock = game.getByRole('button', { name: 'Put it together' });
+  const lock = game.getByRole('button', {
+    name: /Put the slices in|Pour it all in|Combine the dots|Lay the/,
+  });
   const next = game.getByRole('button', { name: 'Next round' });
+  // A spot on each picture where the player's piece is sized.
+  const spots: Record<string, [number, number]> = {
+    pie: [0.6, 0.7],
+    tank: [0.67, 0.7],
+    bridge: [0.5, 0.73],
+    trail: [0.5, 0.86],
+  };
   const finish = async () => {
     for (let i = 0; i < 4; i++) {
       await expect(lock).toBeDisabled();
-      if ((await canvas.getAttribute('data-task')) === 'flock') {
-        await game.getByRole('slider').fill('40');
-      } else {
+      await expect(game.locator('.z-heading > p')).toContainText(/your/i);
+      await expect(game.getByText(/4 points if off by/)).toBeVisible();
+      const spot = spots[(await canvas.getAttribute('data-task'))!];
+      if (spot) {
         const box = (await canvas.boundingBox())!;
-        await canvas.click({ position: { x: box.width * 0.62, y: box.height * 0.6 } });
+        await canvas.click({ position: { x: box.width * spot[0], y: box.height * spot[1] } });
+        await expect(lock).toBeEnabled();
+      } else {
+        await game.getByRole('slider').fill('40');
       }
-      await game.getByRole('button', { name: 'More' }).click();
+      await game.getByRole('button', { name: 'More', exact: true }).click();
       if (i === 0) {
+        await game.getByRole('button', { name: 'More room' }).click();
         await game
-          .getByRole('group', { name: 'Leeway for this round' })
+          .getByRole('group', { name: 'Room for error this round' })
           .getByRole('button')
           .nth(1)
           .click();
-        await expect(game.getByRole('status')).toContainText('Wider leeway');
+        await expect(game.getByRole('button', { name: '−1 point', exact: true })).toBeVisible();
       }
       await lock.click();
       await expect(game.getByRole('status')).toContainText(/\+\d/);
@@ -47,7 +61,7 @@ test('judges four rounds in Judge by Eye @phone', async ({ page }) => {
   const first = g.game.locator('.j-back button').first();
   await first.click();
   await expect(first).toHaveAttribute('aria-pressed', 'true');
-  await expect(g.game.getByText('1/4')).toBeVisible();
+  await expect(g.game.getByText('Round 1 of 4')).toBeVisible();
   expect(g.errors).toEqual([]);
 });
 

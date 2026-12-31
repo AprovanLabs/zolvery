@@ -5,17 +5,6 @@
   font-size: 40px;
   line-height: 1.1;
 }
-.e-head {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  text-align: center;
-}
-.e-head p {
-  margin: 0;
-  font: 500 15px / 1.35 var(--z-body);
-  text-wrap: balance;
-}
 .e-list {
   display: grid;
   align-content: start;
@@ -111,17 +100,6 @@ li.e-row:not([data-mine]) > .e-mark {
 .e-row b {
   font: 800 17px / 1.2 var(--z-display);
   white-space: nowrap;
-}
-ol.e-head {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  text-align: center;
-}
-.e-head p {
-  margin: 0;
-  font: 500 15px / 1.35 var(--z-body);
-  text-wrap: balance;
 }
 .e-list {
   gap: 6px;
