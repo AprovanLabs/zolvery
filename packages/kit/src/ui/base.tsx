@@ -68,6 +68,7 @@ export function Piece({
   'data-small'?: boolean;
   'data-face'?: boolean;
   'data-pyramid'?: boolean;
+  'data-stick'?: boolean;
   'data-spent'?: boolean;
 }) {
   const common = { ref, className: cx(base, className), 'aria-label': label, ...data, ...more };
@@ -100,18 +101,21 @@ function alternate(die: HTMLElement | null) {
 }
 
 /**
- * `pyramid` draws a die that shows 0 or 1. `spent` greys out a die already
- * played. A new `roll` tumbles the die, even onto the same face.
+ * `pyramid` and `stick` draw a die that shows 0 or 1, the stick with its flat
+ * side up for 1. `spent` greys out a die already played. A new `roll` tumbles
+ * the die, even onto the same face.
  */
 export function Die({
   value,
   pyramid,
+  stick,
   spent,
   roll,
   ...piece
 }: Piece & {
   value: number;
   pyramid?: boolean;
+  stick?: boolean;
   spent?: boolean;
   /** Names the throw, such as the number of rolls so far. Leave out for a kept die. */
   roll?: string | number | null;
@@ -126,6 +130,28 @@ export function Die({
     const all = [...(die.closest('.z-board') ?? document).querySelectorAll('.z-die')];
     return tumble(die, value, Math.max(0, all.indexOf(die)));
   }, [roll]);
+  if (stick) {
+    return (
+      <Piece
+        ref={ref}
+        base="z-die"
+        label={`Stick showing ${value}`}
+        data-stick
+        data-spent={spent || undefined}
+        {...piece}
+      >
+        <svg viewBox="0 0 22 60" aria-hidden="true">
+          <rect x="3" y="3" width="16" height="54" rx="8" />
+          <g data-tip data-off={value > 0 ? undefined : true}>
+            <rect x="3" y="3" width="16" height="54" rx="8" />
+            <circle cx="11" cy="17" r="3.2" />
+            <circle cx="11" cy="30" r="3.2" />
+            <circle cx="11" cy="43" r="3.2" />
+          </g>
+        </svg>
+      </Piece>
+    );
+  }
   if (pyramid) {
     return (
       <Piece

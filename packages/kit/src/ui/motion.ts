@@ -331,7 +331,7 @@ export const pipsOf = (value: number): string | undefined => PIPS[value];
 export function tumble(die: HTMLElement, value: number, order = 0, delay = 0) {
   const dir = order % 2 ? 1 : -1;
   const ms = 420;
-  const pyramid = die.hasAttribute('data-pyramid');
+  const pyramid = die.hasAttribute('data-pyramid') || die.hasAttribute('data-stick');
   const spin = pyramid ? 50 : 110;
   const wait = delay + Math.min(order, 5) * 45;
   const a = animate(

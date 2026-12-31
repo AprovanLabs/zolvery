@@ -1086,6 +1086,28 @@ button.z-score > b {
   }
 }
 
+/* Boards of points set freely. */
+.z-cells.z-cells[data-places] {
+  display: block;
+  overflow: visible;
+}
+.z-cells[data-places] > .z-cell,
+.z-cells[data-places] > .z-trail-tag {
+  --z-c: calc(100cqw / var(--z-span));
+}
+.z-cells[data-places] > .z-cell {
+  position: absolute;
+  width: var(--z-c);
+  height: var(--z-c);
+}
+.z-cells[data-places] > .z-cell:focus-visible {
+  z-index: 3;
+}
+/* Circles and curves drawn as `ground` keep an even line too. */
+.z-points > g * {
+  vector-effect: non-scaling-stroke;
+}
+
 /* Boards played on the lines between cells. */
 .z-edges {
   --z-c: calc(100cqw / var(--z-span));

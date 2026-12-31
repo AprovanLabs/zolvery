@@ -1,0 +1,133 @@
+.yut.yut .yn-board {
+  --z-points: var(--z-deep);
+  background: var(--z-paper);
+}
+.yn-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.yn-stop,
+.yn-big {
+  fill: var(--z-paper);
+  stroke: var(--z-deep);
+  stroke-width: 2px;
+}
+.yn-big {
+  fill: var(--z-soft);
+  stroke: var(--z-ink);
+  stroke-width: 2.5px;
+}
+.yn-arrow,
+.yn-way {
+  stroke: var(--z-ink);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.yn-way {
+  stroke: var(--z-faint);
+  stroke-dasharray: 4 6;
+}
+.yn-board.z-cells .z-cell > .z-token {
+  --z-t: calc(var(--z-c) * 0.8);
+}
+.yn-board.z-cells .z-cell .z-tower {
+  --z-s: calc(var(--z-c) * 0.8);
+}
+.yn-board.z-cells .z-cell:is([data-tone="hold"], [data-mark="ring"]) > .z-tower {
+  scale: 0.82;
+}
+.yn-none {
+  width: 56%;
+  opacity: 0.7;
+  aspect-ratio: 1;
+  border: var(--z-line-thin) dashed;
+  border-radius: 50%;
+}
+.yn-board.z-cells .z-cell.yn-exit::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border: var(--z-line-thin) dashed var(--z-faint);
+  border-radius: 50%;
+  background: var(--z-paper);
+}
+/* Where a move lands. */
+.yn-board.z-cells > .z-cell[data-mark="dot"][data-own]::before {
+  inset: 20%;
+  background: color-mix(in srgb, var(--z-c-own) 55%, white);
+}
+.yn-board.z-cells > .z-cell.yn-wide[data-mark="dot"][data-own]::before {
+  inset: 10%;
+}
+.yn-board.z-cells > .z-cell[data-mark="dot"]::after {
+  z-index: 2;
+  width: 22%;
+  background: var(--z-ink);
+  opacity: 1;
+}
+.yn-flag {
+  width: 52%;
+  fill: none;
+  stroke: var(--z-faint);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.yn-board.z-cells .yn-exit[data-mark]::before {
+  border: var(--z-line) solid var(--z-ink);
+  background: var(--z-good);
+}
+.yn-board.z-cells > .yn-exit[data-mark]::after {
+  content: none;
+}
+.yn-exit[data-mark] .yn-flag {
+  stroke: var(--z-ink);
+}
+
+.yut.yut {
+  gap: 10px;
+}
+.yut .z-dice {
+  flex-wrap: nowrap;
+  column-gap: 12px;
+}
+.yut .z-dice-foot {
+  flex: none;
+  min-width: 104px;
+}
+/* Wide screens set the sticks beside the board. */
+@media (min-width: 680px) {
+  .yut.yut {
+    display: grid;
+    grid-template:
+      "seats seats" auto "board dice" 1fr "board status" 1fr / minmax(0, 1fr)
+      calc(210px * var(--z-grow-cards, 1));
+    justify-items: center;
+    align-items: center;
+    gap: 16px 24px;
+  }
+  .yut > .z-seats {
+    grid-area: seats;
+  }
+  .yut > .yn-board {
+    grid-area: board;
+  }
+  .yut > .z-dice {
+    grid-area: dice;
+    align-self: end;
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+  .yut .z-dice-row[data-sticks] {
+    --z-die-size: 52px;
+  }
+  .yut .z-dice-foot {
+    flex: 0 0 100%;
+    min-height: 28px;
+  }
+  .yut > .z-status {
+    grid-area: status;
+    align-self: start;
+  }
+}

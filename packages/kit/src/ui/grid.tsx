@@ -25,10 +25,10 @@ import {
   TILE_MARGIN,
 } from './hex';
 import { useKeys } from './keys';
-import { type Link, Points } from './points';
+import { type Link, type Places, Points, placesLayout } from './points';
 import { type Trail, TrailLayer, trailShares } from './trail';
 
-export type { Trail };
+export type { Places, Trail };
 
 export interface Cell {
   content?: ReactNode;
@@ -66,7 +66,7 @@ export interface Cell {
 }
 
 interface GridProps extends Box {
-  /** Needed unless `hex` is given. */
+  /** Needed unless `hex` or `places` is given. */
   columns?: number;
   /** Draws this hex board in place of rows and columns. */
   hex?: HexShape;
@@ -79,6 +79,13 @@ interface GridProps extends Box {
    * `true` joins every neighbor. A list such as `[[0, 6], [0, 42]]` draws only those lines.
    */
   points?: boolean | readonly Link[];
+  /**
+   * Sets each cell wherever you choose on a board of points, in place of rows
+   * and columns. `points` joins them with lines. Create it once at the top of a file.
+   */
+  places?: Places;
+  /** SVG drawn beneath the cells of a `places` board, in its units, such as curved tracks. */
+  ground?: ReactNode;
   /** Hears the cell under the mouse or keyboard focus that can be pressed. */
   onAim?: (index: number | null) => void;
   gap?: number;
@@ -177,7 +184,7 @@ const MOVES: Record<string, [number, number]> = {
  */
 export function Grid(props: GridProps) {
   // Points replace tiles. Only `pegs` keeps its look.
-  if (props.cell && props.points && !props.hex)
+  if (props.cell && (props.points || props.places) && !props.hex)
     return (
       <Cells {...props} cell={props.cell} look={props.look === 'pegs' ? 'pegs' : 'plain'} gap={0} />
     );
@@ -212,6 +219,8 @@ function Cells({
   turn = 0,
   trail,
   points,
+  places,
+  ground,
   onAim,
   cell,
   onCell: press,
@@ -236,15 +245,16 @@ function Cells({
   className,
   style,
 }: GridProps & { cell: (index: number) => Cell | ReactNode }) {
-  const size = hex ? hex.size : rows * cols;
+  const free = hex ? undefined : places;
+  const size = hex ? hex.size : free ? free.at.length : rows * cols;
   const sixths = turn + (flip ? 3 : 0);
   const margin = look === 'pegs' ? PEG_MARGIN : look === 'framed' ? FRAME_MARGIN : TILE_MARGIN;
-  const plan = hex ? hexLayout(hex, sixths, margin) : null;
+  const plan = hex ? hexLayout(hex, sixths, margin) : free ? placesLayout(free, flip) : null;
   const told = useRef<number | null>(null);
   // Only rows and columns have room for these.
-  const coords = !hex && letters;
-  const clues = hex ? undefined : hints;
-  const regions = hex ? undefined : areas;
+  const coords = !plan && letters;
+  const clues = plan ? undefined : hints;
+  const regions = plan ? undefined : areas;
   const [focus, setFocus] = useState(-1);
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ from: number; to: number } | null>(null);
@@ -435,11 +445,11 @@ function Cells({
       return Array.from(boxes);
     },
     (_, i) => cells[i],
-    { paths, motion, shape: plan ? `hex:${sixths}` : `${cols}:${!!flip}` },
+    { paths, motion, shape: hex ? `hex:${sixths}` : `${cols}:${!!flip}` },
   );
   const line: ReactNode[] = [];
   const shade = (i: number) => (((hex!.row(i) - hex!.col(i)) % 3) + 3) % 3 === 0;
-  if (plan)
+  if (hex && plan)
     line.push(
       <HexGround
         key="ground"
@@ -450,9 +460,14 @@ function Cells({
         live={live}
       />,
     );
-  if (points && !plan)
+  if ((points || free) && !hex)
     line.push(
-      <Points key="points" {...{ points, rows, cols, flip }} shown={(i) => !cells[i].hidden} />,
+      <Points
+        key="points"
+        points={points || true}
+        {...{ rows, cols, flip, plan, ground }}
+        shown={(i) => !cells[i].hidden}
+      />,
     );
   // Boards with clear cells draw routes in one layer over their ground.
   const layered = !!plan || !!points;
@@ -487,7 +502,9 @@ function Cells({
     const row = Math.floor(i / cols);
     const col = i % cols;
     const dark = !plan && (rows - 1 - row + col) % 2 === 0;
-    const name = x.label ?? (hex ? hex.name(i) : `${String.fromCharCode(97 + col)}${rows - row}`);
+    const name =
+      x.label ??
+      (hex ? hex.name(i) : free ? `${i + 1}` : `${String.fromCharCode(97 + col)}${rows - row}`);
     const wall = (q: number) => !!regions && regions[i] !== regions[at(q)];
     const right = !plan && c < cols - 1 && ((blocks && (c + 1) % blocks[1] === 0) || wall(p + 1));
     const below =
@@ -582,7 +599,8 @@ function Cells({
       aria-label={label}
       className={cx('z-cells', wrapped ? undefined : className)}
       data-look={look}
-      data-hex={plan ? true : undefined}
+      data-hex={hex ? true : undefined}
+      data-places={free ? true : undefined}
       data-drag={drags || undefined}
       data-regions={regions ? true : undefined}
       style={{
