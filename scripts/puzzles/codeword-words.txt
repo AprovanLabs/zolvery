@@ -1,0 +1,57 @@
+# Words the Codeword generator leaves out of grids: rare, awkward, grim, or otherwise unsuitable.
+# They still count when checking that a grid has one solution.
+
+# Three letters
+ark cog
+
+# Four letters
+aced aide akin anew apex aria awed awry bale balm bang bard bash beta bide blot bode bore bray
+bran buck calk cant cede chap char chow cite clan crag cued curd curt dame daub dean deem deft
+dire doer dole dose dote dour drab earl eddy emit fend fete fled flit ford fore foul fowl fret
+gait gall gape garb gent gild gilt gist glen glib goad hale hang hart hash heir hewn hilt hone
+hove hunt idol iota jest kiln lain lard laud levy lieu lilt loam lobe loll loon lope lord lore
+lull lure lute lyre mace maid malt mart mate meek mien mire mite mope morn muse nape node norm
+numb oath odor omen oral oxen pact pang pant pare pate peal peat pelt pert pike pint plea plod
+ploy pram prey prim prod prow punt rant rapt rasp rave reap rear rend rife rile rite rote rout
+rued ruse sake sari sear sewn sham shoo shun silt sine skew slog smog smug snub spar spry stag
+stun swig tact talc tang teak teed teem toil tome trap vane veal vied vise wane ward wean welt
+whet whey whir wisp yoke
+
+# Five letters
+abate abide abode abyss acing acute adage adept aglow allot aloft aloha aloof amble amend anvil
+aping arced ashen avert awing baron baste bebop beret berth blade blast bleat borne brine butte
+cache caned caper cease clack cleat covet cramp creep crepe crude daunt deign delve deter dingy
+douse duvet edict elegy emcee endow ensue epoch ether ethic evoke exalt exude facet faith farce
+fauna feign feint fjord flier foray forte gable gamut gaunt gavel getup glade gland glean gloom
+gnash graft grits gruel guise haled halve haunt heath heave howdy hydra idler impel inept inert
+ingot inlay irate islet lance lapse larva latex lathe letup levee liken lingo lithe liven lucid
+macho manor mason matte modal naive nasal natty olden oldie omega onset optic overt parch parse
+penne pilaf pinto pleat preen prone ravel rayon redid remit repel resin revel revue riser roman
+roost rotor rouge rouse rupee saber salve saver scant scorn scour scram sepia serum sever shaft
+sheaf shear sheen shire shirk shoal shorn shuck sidle sieve sigma sinew singe skein skimp slake
+slink smelt snare snide spate spear spire spurn spurt staid stave stint stoke strew suave sword
+tamer taper tapir tenet tepid terse theta tibia tilde tinge tonic torso torte tract trill tripe
+trite trope uncut unlit unset upend vogue waive wrest yucca
+
+# Six letters
+allure amulet angler ardent astute avenge averse backer bridle cackle canter caster censor
+chives cipher clause clothe cornet dealer depict desist dilate dimmer drowse elapse endear
+enlist entail errant garish garnet genera genial gilded goblet grower halter hamper hasten
+hostel hunted hunter impose induce ingest instep kipper latent linker loader luster magpie
+manger memoir millet musing naught negate neural nuclei nougat onrush outcry palate paling
+parser patter pierce presto raster recant recoup regale repeal retina sander satire setter
+shaver shriek sierra solder sonnet strait strike stroke sublet sultan swathe tamper tenure
+tether tinder tinkle tirade trance trench tureen tussle unseat
+
+# Seven letters
+artisan astound breadth clamber crowbar crating equinox galleon goulash granule heather
+meander monarch mustang prattle ragtime scepter settler sorghum specter spectra stunted
+theorem trestle trounce wreathe
+
+# More found on review
+alto amid arcing arid aspen avid blare boar burden cameo cannon carp carting china cider
+darting dating dodo eater elude enact faring flora foster fungi gale gala haring intro joint
+laden lapsing laurel laying liner lunge meaty mince niche nova oaring octet orient pager plaice
+plying raving reload rind rumba serial shave slat slung snarl soling spore stark swab swat
+tasking titan toga troop trusty unreal utter verge warding weeds wring yelp
+user urge etch staking helm

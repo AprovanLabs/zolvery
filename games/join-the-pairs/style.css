@@ -1,0 +1,43 @@
+.join-pairs .z-cells {
+  border-radius: var(--z-radius);
+}
+.join-pairs .z-cells[data-look] .j-cell {
+  box-shadow: inset 0 0 0 0.5px var(--z-rule);
+}
+.join-pairs .z-cells[data-look] .j-cell[data-cursor] {
+  z-index: auto;
+  outline: none;
+}
+.join-pairs .z-cells[data-look] .j-cell[data-cursor]:focus-visible {
+  outline: 3px solid #3059d4;
+  outline-offset: -3px;
+}
+.j-end {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--z-c) * 0.7);
+  aspect-ratio: 1;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 26%;
+  background: var(--z-paper);
+  font: 800 calc(var(--z-c) * 0.4) / 1 var(--z-display);
+  transition: background var(--z-speed);
+}
+.j-end[data-is="held"] {
+  background: var(--z-hold);
+}
+.j-end[data-is="done"] {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.j-head::before {
+  content: "";
+  position: absolute;
+  inset: 30%;
+  z-index: 1;
+  border-radius: 50%;
+  background: var(--z-hold);
+  box-shadow: 0 0 0 var(--z-line) var(--z-ink);
+  pointer-events: none;
+}

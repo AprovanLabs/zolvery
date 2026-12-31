@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Killer Sudoku</title>
+  <rect x="24" y="24" width="208" height="208" rx="22"/>
+  <path d="M50 50h156v70h-86v86H50z" fill="#c3a6ff" stroke-width="10" stroke-dasharray="18 18"/>
+  <path d="M85 110v50M66 135h38" fill="none"/>
+  <path d="M164 162c4-12 30-12 30 4 0 12-30 18-30 32h31" fill="none"/>
+</svg>
