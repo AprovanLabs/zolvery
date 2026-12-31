@@ -808,6 +808,19 @@ a.row:active {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.row-text > .row-about {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  margin: 1px 0 2px;
+  color: var(--muted-strong);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .row small small {
   display: block;
 }
@@ -1084,7 +1097,8 @@ a.row:active {
   color: var(--muted-strong);
   font-weight: 500;
 }
-.chips button {
+.chips button,
+.chips a {
   height: 32px;
   padding: 0 12px;
   border: 0;
@@ -1096,7 +1110,8 @@ a.row:active {
   cursor: pointer;
   transition: background var(--speed);
 }
-.chips button:hover:not(:disabled, [aria-pressed="true"]) {
+.chips button:hover:not(:disabled, [aria-pressed="true"]),
+.chips a:hover {
   color: var(--ink);
 }
 .chips button[aria-pressed="true"] {
@@ -1106,6 +1121,23 @@ a.row:active {
 .chips button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+.chip-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 9px;
+  color: var(--ink);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.chip-links .icon,
+.chip-links small {
+  color: var(--muted);
+}
+.chip-links small {
+  margin: 0 3px 0 2px;
+  font-size: 12px;
 }
 .tabs[data-scroll] {
   padding: 4px;
@@ -1120,6 +1152,10 @@ a.row:active {
     #000 calc(100% - var(--fade-end, 0px)),
     transparent
   );
+}
+.tabs.chips {
+  flex-wrap: nowrap;
+  gap: 6px;
 }
 .tabs[data-before] {
   --fade-start: 28px;

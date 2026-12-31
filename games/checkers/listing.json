@@ -1,6 +1,6 @@
 {
   "category": "board",
-  "tags": ["classic", "strategy"],
+  "tags": ["capture", "classic", "strategy"],
   "length": "medium",
   "aliases": ["draughts"]
 }

@@ -1,6 +1,6 @@
 {
   "category": "logic",
-  "tags": ["classic"],
+  "tags": ["grid-logic", "numbers", "classic"],
   "length": "quick",
   "aliases": ["cross sums", "cross-sums", "number crossword", "sum puzzle"]
 }

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { GameMeta, GameSummary } from 'zolvery/platform';
-import { facts, fold, picks, roots, similar } from './model';
+import { facts, fold, offers, picks, roots, sharedTag, similar, tagCounts } from './model';
 
 const game = (slug: string, meta?: GameMeta, more: object = {}, seats = 4) =>
   ({
@@ -25,6 +25,8 @@ it('reads facts from the rules', () => {
     daily: false,
     computer: false,
     offline: false,
+    realtime: false,
+    shared: false,
   });
   const bot = { ...g, manifest: { ...g.manifest, hasBot: true } };
   expect(facts(bot)).toMatchObject({ computer: true, offline: true });
@@ -98,4 +100,32 @@ it('weighs favorites first and never suggests them', () => {
     ['go', 'chess', undefined],
   ]);
   expect(picks(list, [], undefined, 3, ['chess'])[0].game.slug).toBe('go');
+});
+
+it('counts a group around one device', () => {
+  const g = game('party', { group: { min: 2, max: 8 } }, {}, 1);
+  expect(facts(g)).toMatchObject({ solo: false, multiplayer: true });
+});
+
+it('offers a tag once enough games carry it', () => {
+  const list = [game('a', cards), game('b', cards), game('c', cards, from('a'))];
+  expect(offers(tagCounts(list), 'trick-taking')).toBe(false);
+  expect(offers(tagCounts([...list, game('d', cards)]), 'trick-taking')).toBe(true);
+});
+
+it('weighs a shared tag, the first above all, over a shared category', () => {
+  const keel = game('keel', {
+    category: 'cards',
+    tags: ['social-deduction', 'trick-taking'],
+    length: 'medium',
+  });
+  const list = [
+    keel,
+    game('rummy', { category: 'cards', tags: ['sets-and-runs'], length: 'medium' }),
+    game('mafia', { category: 'party', tags: ['social-deduction'], length: 'medium' }, {}, 5),
+    game('euchre', { category: 'cards', tags: ['trick-taking'], length: 'medium' }),
+  ];
+  expect(slugs(similar(keel, list))).toEqual(['mafia', 'euchre', 'rummy']);
+  expect(sharedTag(keel, list[2])).toBe('social-deduction');
+  expect(sharedTag(keel, list[1])).toBeUndefined();
 });

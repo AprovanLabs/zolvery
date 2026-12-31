@@ -1,10 +1,10 @@
 # Discovery
 
-Helps players find games. See [ADR 0039](../../../../docs/decisions/0039-game-discovery.md).
+Helps players find games. See [ADR 0039](../../../../docs/decisions/0039-game-discovery.md) and [ADR 0063](../../../../docs/decisions/0063-specific-tags.md).
 
 ## Details
 
-`GameMeta` in `packages/kit/src/platform/discovery.ts` holds one category, up to three tags from a fixed list, a typical length, and other names for search. Every field is optional. Player count, daily play, computer opponents, and offline play come from the manifest.
+`GameMeta` in `packages/kit/src/platform/discovery.ts` holds one category, up to three tags and three styles from the fixed list in `tags.ts`, a typical length, a group size for games shared on one device, and other names for search. Every field is optional. Player count, daily play, computer opponents, offline play, real-time play, and pass and play come from the manifest. [Tagging a game](../../../../docs/game-tags.md) explains how to choose.
 
 - First-party games keep details in an optional `games/<slug>/listing.json`, which may also set `featured`, `collections`, and `formerly`, the folder names the game had before. The build leaves that file out of the game's source, so editing it changes no version.
 - Maker games keep details in `discovery_games`, by draft id. Makers describe a game when they submit it for review, or in the editor. An edit is a proposal until a reviewer approves the game or a moderator confirms it. Approval confirms only the proposal the reviewer saw. Proposals for games already listed also wait at `/moderation/reviews`.
@@ -21,4 +21,6 @@ The catalog adds `meta`, `listedAt`, `featured`, `standalone`, `collections`, an
 
 ## In the browser
 
-`apps/web/src/home` filters, sorts, and shelves the catalog, keeping filters in the address. `apps/web/src/discovery` suggests similar games and picks games from the player's [favorites](../favorites/README.md) and those played on the device. Dismissed picks stay on the device. Both offer only games for which `isPublic` holds.
+`apps/web/src/home` filters, sorts, searches, and shelves the catalog, keeping filters in the address. Each category and tag has a page at `/browse/<id>`. `apps/web/src/discovery` links a game's tags, suggests similar games and picks games from the player's [favorites](../favorites/README.md) and those played on the device. Dismissed picks stay on the device. Both offer only games for which `isPublic` holds.
+
+Screens that lead from one game to others use `apps/web/src/discovery/related.tsx`: `useRelated(game, { most, fresh })` for the data, or `TagLinks` and `SimilarGames` to draw it.

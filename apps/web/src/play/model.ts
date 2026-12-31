@@ -1,5 +1,5 @@
 // Pure decisions behind the game page.
-import type { GameDetail } from 'zolvery/platform';
+import { type GameDetail, type GameSummary, playerRange } from 'zolvery/platform';
 import {
   counts,
   fits,
@@ -150,6 +150,10 @@ export function players({ seats: { min, max } }: Pick<Manifest, 'seats'>): strin
   if (min !== max) return `${min}–${max} players`;
   return min === 1 ? '1 player' : `${min} players`;
 }
+
+/** How many people play a game, counting a group around one device. */
+export const playersOf = (g: Pick<GameSummary, 'manifest' | 'meta'>) =>
+  players({ seats: playerRange(g) });
 
 /** The game page, optionally opened in one mode. */
 export const playPath = (slug: string, mode?: string, more?: Record<string, string>) =>

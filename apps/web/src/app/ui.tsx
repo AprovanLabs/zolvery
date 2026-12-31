@@ -19,7 +19,7 @@ import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
 import { usePicture } from './pictures';
 import { nav, Slot } from './registry';
-import { Link, usePath } from './router';
+import { type Back, Link, usePath } from './router';
 
 export { Icon, type IconName };
 
@@ -159,6 +159,7 @@ export function Row({
   to,
   icon,
   title,
+  about,
   detail,
   status,
   strong,
@@ -167,6 +168,8 @@ export function Row({
   to?: string;
   icon?: ReactNode;
   title: ReactNode;
+  /** A sentence or two under the title. */
+  about?: string;
   detail?: ReactNode;
   /** A short word at the end. */
   status?: ReactNode;
@@ -180,6 +183,7 @@ export function Row({
       {icon}
       <span className="row-text">
         <span>{title}</span>
+        {about && <span className="row-about">{about}</span>}
         {detail && <small>{detail}</small>}
       </span>
       {status && (
@@ -309,7 +313,7 @@ export function Page({
 }: {
   title?: string;
   icon?: string | null;
-  back?: { to: string; label: string };
+  back?: Back;
   actions?: ReactNode;
   /** Lines the top bar up with a single centered column. */
   narrow?: boolean;
@@ -322,7 +326,7 @@ export function Page({
     <div className="page" data-narrow={narrow || undefined}>
       <header className="topbar">
         {back ? (
-          <Link to={back.to} className="btn btn-quiet bar-btn back">
+          <Link to={back.to} steps={back.steps} className="btn btn-quiet bar-btn back">
             <Icon name="back" />
             <span className="bar-label">{back.label}</span>
           </Link>
@@ -650,6 +654,27 @@ export function Chips<T extends string>({
   );
 }
 
+/** Links shaped like chips, each leading to a list of its own. */
+export function ChipLinks({
+  label,
+  links,
+}: {
+  label: string;
+  links: readonly { to: string; label: string; count?: number }[];
+}) {
+  if (!links.length) return null;
+  return (
+    <nav className="chips chip-links" aria-label={label}>
+      {links.map((l) => (
+        <Link key={l.to} to={l.to}>
+          {l.label}
+          {l.count === undefined ? <Icon name="next" size={12} /> : <small>{l.count}</small>}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 /** The entries of a record of labels as options. */
 export const optionsOf = <T extends string>(names: Record<T, string>, only?: readonly T[]) =>
   (only ?? (Object.keys(names) as T[])).map((value) => ({ value, label: names[value] }));
@@ -742,6 +767,8 @@ interface TabsProps<T extends string> {
   onChange: (id: T) => void;
   /** Draws the tabs as one joined control. */
   segmented?: boolean;
+  /** Draws the tabs as separate chips. */
+  chips?: boolean;
 }
 
 function TabRow<T extends string>({
@@ -750,6 +777,7 @@ function TabRow<T extends string>({
   value,
   onChange,
   segmented,
+  chips,
   scroll,
 }: TabsProps<T> & { scroll?: boolean }) {
   const row = useRef<HTMLFieldSetElement>(null);
@@ -778,7 +806,7 @@ function TabRow<T extends string>({
   return (
     <fieldset
       ref={row}
-      className="tabs"
+      className={chips ? 'tabs chips' : 'tabs'}
       aria-label={label}
       data-scroll={scroll || undefined}
       data-segmented={segmented || undefined}

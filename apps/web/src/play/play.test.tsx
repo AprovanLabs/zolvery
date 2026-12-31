@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { GameSummary } from 'zolvery/platform';
 import { normalizeManifest, type Observation, RUNTIME_VERSION } from 'zolvery/runtime';
 import { timeLeft } from '../app/format';
-import { arrange, search } from '../home/shelves';
+import { search } from '../home/search';
+import { arrange } from '../home/shelves';
 import { Markdown } from './markdown';
 import {
   choicesFor,

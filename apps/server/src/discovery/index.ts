@@ -85,7 +85,7 @@ export default defineFeature({
           )
           .map((r) => [
             r.slug!,
-            { meta: JSON.parse(r.meta), curation: r.curation && JSON.parse(r.curation) },
+            { meta: tidyMeta(JSON.parse(r.meta)), curation: r.curation && JSON.parse(r.curation) },
           ]),
       );
     };
@@ -112,9 +112,10 @@ export default defineFeature({
         g.ownerId,
         g.slug,
       );
-    const metaOf = (r: Row | undefined): GameMeta => (r ? JSON.parse(r.meta) : {});
+    // Tidied again on reading, since the canonical order of tags has changed.
+    const metaOf = (r: Row | undefined): GameMeta => (r ? tidyMeta(JSON.parse(r.meta)) : {});
     const proposedOf = (r: Row | undefined): GameMeta | null =>
-      r?.proposed ? JSON.parse(r.proposed) : null;
+      r?.proposed ? tidyMeta(JSON.parse(r.proposed)) : null;
     const settle = (id: string, meta: GameMeta) => {
       store.run(
         'UPDATE discovery_games SET meta = ?, proposed = NULL, at = NULL WHERE id = ?',

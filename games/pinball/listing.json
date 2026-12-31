@@ -1,6 +1,6 @@
 {
   "category": "sports",
-  "tags": ["classic"],
+  "tags": ["arcade", "classic"],
   "length": "quick",
   "aliases": ["flipper", "arcade", "bagatelle", "high score", "bumper"]
 }
