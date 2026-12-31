@@ -5,18 +5,18 @@
     "answer": 44.5,
     "topic": "Earth",
     "steps": ["The equator is about 40,075 km.", "Divide by 900."],
-    "source": "Approximate figures after NASA"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "About how many large eggs weigh as much as a fully loaded Boeing 747?",
     "unit": "eggs",
-    "answer": 7020000,
+    "answer": 6960000,
     "topic": "Measure",
     "steps": [
-      "A fully loaded Boeing 747 weighs about 400 tonnes.",
+      "A fully loaded Boeing 747 weighs about 397 tonnes.",
       "One egg weighs about 57 grams."
     ],
-    "source": "Approximate figures after Boeing; USDA"
+    "source": "Wikipedia"
   },
   {
     "ask": "At three meals each, how many meals are eaten in Finland in a week?",
@@ -38,7 +38,7 @@
       "Chicago and Mexico City are about 2,720 km apart in a straight line.",
       "At 10 km/h you drift 240 km a day."
     ],
-    "source": "Great-circle distance between the cities"
+    "source": "Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "How many minutes does sunlight take to reach Mercury?",
@@ -49,6 +49,6 @@
       "Mercury is about 57.9 million km from the Sun.",
       "Light travels about 300,000 km per second."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   }
 ]

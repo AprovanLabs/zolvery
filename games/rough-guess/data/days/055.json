@@ -2,13 +2,13 @@
   {
     "ask": "How many times would a car wheel turn while covering the distance from Berlin to Istanbul?",
     "unit": "turns",
-    "answer": 870000,
+    "answer": 893000,
     "topic": "Travel",
     "steps": [
       "Berlin and Istanbul are about 1,740 km apart in a straight line.",
-      "A typical car tire rolls about 2 meters per turn."
+      "A typical car tire rolls about 1.95 meters per turn."
     ],
-    "source": "Great-circle distance between the cities; tire about 2 m around"
+    "source": "Wikidata; NASA planetary fact sheets; Wikipedia"
   },
   {
     "ask": "A container ship carrying 20,000 twenty-foot containers unloads them into one line. How many kilometers long is it?",
@@ -16,7 +16,7 @@
     "answer": 121,
     "topic": "Everyday",
     "steps": ["A twenty-foot container is about 6.06 m long.", "Multiply by 20,000."],
-    "source": "Approximate figures after ISO shipping container dimensions"
+    "source": "Wikipedia"
   },
   {
     "ask": "How many soccer pitches would cover Kansas?",
@@ -25,27 +25,27 @@
     "topic": "Measure",
     "steps": [
       "Kansas has about 212,000 square km of land.",
-      "A standard pitch is 105 × 68 m, about 140 per square km."
+      "A standard pitch is 7,140 square meters, about 140 per square km."
     ],
-    "source": "Approximate figures after US Census Bureau land area; FIFA pitch 105 × 68 m"
+    "source": "US Census Bureau; Wikipedia"
   },
   {
-    "ask": "How many bathtubs could the flow of the Danube fill in one minute?",
-    "unit": "bathtubs",
-    "answer": 2600000,
+    "ask": "How many baths' worth of water does the Danube carry in one minute?",
+    "unit": "baths",
+    "answer": 4840000,
     "topic": "Earth",
     "steps": [
-      "The Danube carries about 6,500 cubic meters a second, each 1,000 liters.",
-      "A bath takes about 150 liters."
+      "The Danube carries about 6,450 cubic meters a second, each 1,000 liters.",
+      "A bath takes about 80 liters."
     ],
-    "source": "Approximate figures after US Geological Survey and Britannica average flows; bathtub about 150 liters"
+    "source": "Wikipedia; Waterwise"
   },
   {
     "ask": "How many people could stand on a basketball court at four per square meter?",
     "unit": "people",
     "answer": 1680,
     "topic": "Sport",
-    "steps": ["An international court is 28 × 15 m, or 420 square meters.", "Multiply by 4."],
-    "source": "Approximate figures after FIBA court dimensions"
+    "steps": ["An international court covers 420 square meters.", "Multiply by 4."],
+    "source": "Wikipedia"
   }
 ]

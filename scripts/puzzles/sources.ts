@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { inflateRawSync } from 'node:zlib';
 import { checkData } from '../../packages/kit/src/compile/data';
 
 export const CACHE = resolve('node_modules/.cache/zolvery/sources');
@@ -19,6 +20,19 @@ export async function download(url: string, name: string): Promise<string> {
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   writeFileSync(file, Buffer.from(await res.arrayBuffer()));
   return file;
+}
+
+/** The first file of a zip archive. */
+export function unzip(zip: Buffer): string {
+  const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (end < 0) throw new Error('Not a zip file');
+  const dir = zip.readUInt32LE(end + 16);
+  const method = zip.readUInt16LE(dir + 10);
+  const size = zip.readUInt32LE(dir + 20);
+  const head = zip.readUInt32LE(dir + 42);
+  const start = head + 30 + zip.readUInt16LE(head + 26) + zip.readUInt16LE(head + 28);
+  const body = zip.subarray(start, start + size);
+  return (method === 8 ? inflateRawSync(body) : body).toString('utf8');
 }
 
 /** Asks a web API, politely and once. */

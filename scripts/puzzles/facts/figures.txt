@@ -1,0 +1,462 @@
+# Figures for Rough Guess, each with the evidence its source must show.
+# `checkFigures` in figures.ts fetches every source and writes the `figures` collection.
+#
+# @set <set> <topic>            starts a group
+# @from <source> | <by> | <url> names the page for the lines below
+# <id> | <value> | <unit> | <subject> | <evidence>
+#
+# Evidence is a regex the page text must match, or one of:
+#   wiki:<title> :: <regex>                 an English Wikipedia article
+#   pm:<pmid> <by> :: <regex>               an abstract on Europe PMC
+#   fdc:<id> :: <regex>                     a USDA FoodData Central record
+#   sum: :: <regex>                         the sum of the first group over the page
+#   wd:<item> <property> [*scale]           a Wikidata claim; places use unit lat,lon
+#   wb:<country> <indicator> <year> [*scale]
+#   owid:<chart> <code> <year> [*scale] <by>
+# A value read from a range or converted from other units says so in its subject.
+
+@set planet Space
+@from nasa | NASA planetary fact sheets | https://nssdc.gsfc.nasa.gov/planetary/factsheet/
+mercury-diameter | 4879 | km | Mercury diameter | Diameter \(km\) 4879\b
+venus-diameter | 12104 | km | Venus diameter | Diameter \(km\) 4879 12,104\b
+mars-diameter | 6792 | km | Mars diameter | Diameter \(km\) 4879 12,104 12,756 3475 6792\b
+jupiter-diameter | 142984 | km | Jupiter diameter | Diameter \(km\) 4879 12,104 12,756 3475 6792 142,984\b
+saturn-diameter | 120536 | km | Saturn diameter | Diameter \(km\) 4879 12,104 12,756 3475 6792 142,984 120,536\b
+uranus-diameter | 51118 | km | Uranus diameter | Diameter \(km\) 4879 12,104 12,756 3475 6792 142,984 120,536 51,118\b
+neptune-diameter | 49528 | km | Neptune diameter | Diameter \(km\) 4879 12,104 12,756 3475 6792 142,984 120,536 51,118 49,528\b
+mercury-distance | 57900000 | km | Mercury distance from the Sun | Distance from Sun \(10 6 km\) 57\.9\b
+venus-distance | 108200000 | km | Venus distance from the Sun | Distance from Sun \(10 6 km\) 57\.9 108\.2\b
+earth-distance | 149600000 | km | Earth distance from the Sun | Distance from Sun \(10 6 km\) 57\.9 108\.2 149\.6\b
+mars-distance | 228000000 | km | Mars distance from the Sun | Distance from Sun \(10 6 km\) 57\.9 108\.2 149\.6 0\.384\* 228\.0\b
+jupiter-distance | 778500000 | km | Jupiter distance from the Sun | Distance from Sun \(10 6 km\) 57\.9 108\.2 149\.6 0\.384\* 228\.0 778\.5\b
+saturn-distance | 1432000000 | km | Saturn distance from the Sun | Distance from Sun \(10 6 km\) 57\.9 108\.2 149\.6 0\.384\* 228\.0 778\.5 1432\.0\b
+uranus-distance | 2867000000 | km | Uranus distance from the Sun | Distance from Sun \(10 6 km\) 57\.9 108\.2 149\.6 0\.384\* 228\.0 778\.5 1432\.0 2867\.0\b
+neptune-distance | 4515000000 | km | Neptune distance from the Sun | Distance from Sun \(10 6 km\) 57\.9 108\.2 149\.6 0\.384\* 228\.0 778\.5 1432\.0 2867\.0 4515\.0\b
+mercury-year | 88 | days | Mercury orbital period | Orbital Period \(days\) 88\.0\b
+venus-year | 224.7 | days | Venus orbital period | Orbital Period \(days\) 88\.0 224\.7\b
+mars-year | 687 | days | Mars orbital period | Orbital Period \(days\) 88\.0 224\.7 365\.2 27\.3\* 687\.0\b
+jupiter-year | 4331 | days | Jupiter orbital period | Orbital Period \(days\) 88\.0 224\.7 365\.2 27\.3\* 687\.0 4331\b
+jupiter-day | 9.9 | hours | Jupiter length of day | Length of Day \(hours\) 4222\.6 2802\.0 24\.0 708\.7 24\.7 9\.9\b
+@from nasa | NASA planetary fact sheets | https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html
+jupiter-width | 10.973 | Earth widths | Jupiter mean radius relative to Earth | Volumetric mean radius \(km\) 69,911 6,371\.0 10\.973
+jupiter-volume | 1321.33 | Earth volumes | Jupiter volume relative to Earth | Volume \(10 10 km 3 \) 143,128 108\.321 1321\.33
+@from nasa | NASA planetary fact sheets | https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html
+saturn-width | 9.14 | Earth widths | Saturn mean radius relative to Earth | Volumetric mean radius \(km\) 58,232 6,371\.0 9\.140
+saturn-volume | 763.59 | Earth volumes | Saturn volume relative to Earth | Volume \(10 10 km 3 \) 82,713 108\.321 763\.59
+@from nasa | NASA planetary fact sheets | https://nssdc.gsfc.nasa.gov/planetary/factsheet/uranusfact.html
+uranus-width | 3.981 | Earth widths | Uranus mean radius relative to Earth | Volumetric mean radius \(km\) 25,362 6,371\.0 3\.981
+uranus-volume | 63.08 | Earth volumes | Uranus volume relative to Earth | Volume \(10 10 km 3 \) 6,833 108\.321 63\.08
+@from nasa | NASA planetary fact sheets | https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptunefact.html
+neptune-width | 3.865 | Earth widths | Neptune mean radius relative to Earth | Volumetric mean radius \(km\) 24,622 6,371\.0 3\.865
+neptune-volume | 57.74 | Earth volumes | Neptune volume relative to Earth | Volume \(10 10 km 3 \) 6,254 108\.321 57\.74
+@from nasa | NASA planetary fact sheets | https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html
+earth-radius | 6371 | km | Earth mean radius | Volumetric mean radius \(km\) 6371\.000
+earth-equator-radius | 6378.137 | km | Earth equatorial radius | Equatorial radius \(km\) 6378\.137
+earth-speed | 29.78 | km/s | Earth mean orbital speed | Mean orbital velocity \(km/s\) 29\.78
+@from nasa | NASA planetary fact sheets | https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html
+moon-distance | 384400 | km | Moon mean distance from Earth | Semimajor axis \(10 6 km\) 0\.3844
+moon-radius | 1737.4 | km | Moon mean radius | Volumetric mean radius \(km\) 1737\.4
+moon-equator-radius | 1738.1 | km | Moon equatorial radius | Equatorial radius \(km\) 1738\.1
+moon-orbit | 27.3217 | days | Moon orbital period | Revolution period \(days\) 27\.3217
+moon-month | 29.53 | days | Time between full moons | Synodic period \(days\) 29\.53
+moon-drift | 3.8 | cm/year | Moon recession from Earth | Recession rate from Earth \(cm/yr\) 3\.8
+@from nasa | NASA planetary fact sheets | https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html
+sun-radius | 695700 | km | Sun mean radius | Volumetric mean radius \(km\) 695,700
+sun-volume | 1304000 | Earth volumes | Sun volume relative to Earth | Volume \(10 12 km 3 \) 1,412,000\. 1\.083 1,304,000
+@from nasa | NASA planetary fact sheets | https://nssdc.gsfc.nasa.gov/planetary/factsheet/satringfact.html
+saturn-rings | 136780 | km | Outer radius of Saturn's A ring | A outer edge 136,780
+
+@set space Space
+iss-orbit | 93 | minutes | International Space Station orbital period | wiki:International Space Station :: roughly every 93 minutes around Earth
+iss-speed | 28200 | km/h | International Space Station speed | wiki:International Space Station :: Its orbit takes it at 28,200 km/h
+@from published | NASA | https://www.nasa.gov/international-space-station/space-station-facts-and-figures/
+iss-mass | 419725 | kg | International Space Station mass | Mass: 925,335 pounds \(419,725 kilograms\)
+@from published | NASA | https://science.nasa.gov/mission/voyager/where-are-voyager-1-and-voyager-2-now/
+voyager-distance | 25.902e9 | km | Voyager 1 distance from Earth, November 2026 | 16\.094 billion miles \(25\.902 billion kilometers\) away from Earth
+@from published | NASA | https://science.nasa.gov/exoplanets/other-stars-other-worlds/our-nearest-celestial-neighbor-an-exotic-3-star-system/
+proxima-distance | 4.25 | light-years | Proxima Centauri distance | 4\.25 light-years will bring you to our nearest neighboring star: Proxima Centauri
+@from published | GPS.gov | https://www.gps.gov/space-segment
+gps-height | 20200 | km | GPS satellite altitude | altitude of approximately 20,200 km
+gps-orbits | 2 | orbits/day | GPS satellite orbits per day | Each satellite circles the Earth twice a day
+@from published | NASA | https://www.nasa.gov/history/apollo-11-mission-overview/
+apollo-transit | 75.83 | hours | Apollo 11 time to lunar orbit (75 h 50 min) | At about 75 hours, 50 minutes into the flight
+@from published | NASA | https://science.nasa.gov/universe/galaxies/
+galaxy-width | 100000 | light-years | Milky Way disk width | disk of stars spanning more than 100,000 light-years
+@from published | NASA | https://science.nasa.gov/sun/facts/
+sun-age | 4.6e9 | years | Age of the Sun | The Sun formed about 4\.6 billion years ago
+galaxy-lap | 230e6 | years | Sun's orbit around the Milky Way | about 230 million years for the Sun to make one complete trip around the Milky Way
+@from published | NASA | https://science.nasa.gov/mission/hubble/overview/hubble-by-the-numbers/
+hubble-orbit | 95 | minutes | Hubble Space Telescope orbital period | one revolution around Earth every 95 minutes
+@from published | NASA | https://science.nasa.gov/universe/stars/
+galaxy-stars | 100e9 | stars | Stars in the Milky Way, lower bound | Our Milky Way alone contains more than 100 billion
+
+@set height Measure
+everest-height | 8849 | m | Mount Everest height | wd:Q513 P2044
+burj-height | 828 | m | Burj Khalifa height | wd:Q12495 P2048
+eiffel-height | 330 | m | Eiffel Tower height | wd:Q243 P2048
+empire-height | 443 | m | Empire State Building height to tip | wiki:Empire State Building :: Tip 1,454 ft \(443\.2 m\)
+kilimanjaro-height | 5895 | m | Mount Kilimanjaro height | wd:Q7296 P2044
+fuji-height | 3776 | m | Mount Fuji height | wiki:Mount Fuji :: 3,776 m \(12,388 ft\)
+cn-height | 553 | m | CN Tower height | wd:Q134883 P2048
+denali-height | 6190 | m | Denali height | wd:Q130018 P2044
+matterhorn-height | 4478 | m | Matterhorn height | wd:Q1374 P2044
+onewtc-height | 541 | m | One World Trade Center height | wd:Q11245 P2048
+arch-height | 192 | m | Gateway Arch height | wd:Q2027162 P2048 *0.3048
+giza-height | 139 | m | Great Pyramid of Giza height today | wiki:Great Pyramid of Giza :: Current: 138\.5 m
+skytree-height | 634 | m | Tokyo Skytree height | wd:Q57965 P2048
+nevis-height | 1345 | m | Ben Nevis height | wd:Q104674 P2044
+washington-height | 169 | m | Washington Monument height | wd:Q178114 P2048
+k2-height | 8611 | m | K2 height | wd:Q43512 P2044
+shanghai-tower-height | 632 | m | Shanghai Tower height | wd:Q18547 P2048
+@from published | US National Park Service | https://www.nps.gov/stli/learn/historyculture/statue-statistics.htm
+liberty-height | 93 | m | Statue of Liberty height from ground to torch | Ground to tip of torch 305'1" 92\.99m
+
+@set length Earth
+nile-length | 6650 | km | Nile length | wd:Q3392 P2043
+amazon-length | 6400 | km | Amazon River length | wd:Q3783 P2043
+mississippi-length | 3766 | km | Mississippi River length | wd:Q1497 P2043
+danube-length | 2850 | km | Danube length | wd:Q1653 P2043
+yangtze-length | 6300 | km | Yangtze length | wd:Q5413 P2043
+thames-length | 346 | km | River Thames length | wiki:River Thames :: Length 215 mi \(346 km\)
+appalachian-length | 3538 | km | Appalachian Trail length | wd:Q620648 P2043 *1.609344
+panama-length | 82 | km | Panama Canal length | wd:Q7350 P2043
+@from published | Suez Canal Authority | https://www.suezcanal.gov.eg/English/About/SuezCanal/Pages/CanalCharacteristics.aspx
+suez-length | 193 | km | Suez Canal length | Overall Length Km .{0,80}193\.30
+tunnel-length | 50.5 | km | Channel Tunnel length | wd:Q10257 P2043 *0.001
+route66-length | 3940 | km | Route 66 length | wd:Q79934 P2043 *1.609344
+siberian-length | 9289 | km | Trans-Siberian Railway length | wiki:Trans-Siberian Railway :: Line length 9,289 km
+erie-length | 565 | km | Erie Canal length today | wiki:Erie Canal :: Length 351 miles \(565 km\)
+mekong-length | 4909 | km | Mekong length | wiki:Mekong :: estimated length of 4,909 km
+pct-length | 4270 | km | Pacific Crest Trail length | wiki:Pacific Crest Trail :: Length 2,653 mi \(4,270 km\)
+rhine-length | 1230 | km | Rhine length | wiki:Rhine :: Length 1,230 km
+ganges-length | 2525 | km | Ganges length | wd:Q5089 P2043
+seine-length | 777 | km | Seine length | wd:Q1471 P2043
+wall-length | 21196 | km | Great Wall of China total length, 2012 survey | wiki:Great Wall of China :: In 2012, .{0,400}total length of 21,196\.18 km
+dover-width | 33.2 | km | Shortest crossing of the Strait of Dover | wiki:Strait of Dover :: shortest distance across the strait, at 20\.6 miles \(33\.2 km\)
+
+@set flow Earth
+@from published | US National Park Service | https://www.nps.gov/miss/riverfacts.htm
+amazon-flow | 209000 | m³/s | Amazon River flow | Amazon at an impressive 209,000 cubic meters
+mississippi-flow | 16800 | m³/s | Mississippi River flow | discharging 16,792 cubic meters .{0,30}per second
+congo-flow | 41800 | m³/s | Congo River flow | wd:Q3503 P2225
+nile-flow | 2830 | m³/s | Nile flow | wd:Q3392 P2225
+niagara-flow | 2400 | m³/s | Niagara Falls average flow | wiki:Niagara Falls :: average annual flow rate is 2,400 m ?3 ?/s
+danube-flow | 6450 | m³/s | Danube average flow at its delta | wiki:Danube :: Danube Delta • average \(Period: 1931–2020\) ?6,452 m
+thames-flow | 65.8 | m³/s | Thames flow at London | wd:Q19686 P2225
+rhine-flow | 2200 | m³/s | Rhine flow | wd:Q584 P2225
+niagara-river-flow | 5840 | m³/s | Niagara River flow near its mouth (middle of 5,796–5,885) | wiki:Niagara River :: Near mouth • average 5,796–5,885 m
+
+@set earth Earth
+@from published | US EPA | https://www.epa.gov/greatlakes/physical-features-great-lakes
+superior-volume | 12100 | km³ | Lake Superior volume | Lake Superior 12,100
+baikal-volume | 23600 | km³ | Lake Baikal volume | wd:Q5513 P2234
+@from published | NOAA | https://oceanservice.noaa.gov/facts/oceandepth.html
+deep-depth | 10935 | m | Challenger Deep depth | Challenger Deep is approximately 10,935 meters
+ocean-depth | 3682 | m | Average ocean depth | average ocean depth is 3,682 meters
+kola-depth | 12262 | m | Kola Superdeep Borehole depth | wd:Q19572 P4511
+@from published | US National Park Service | https://www.nps.gov/grca/learn/management/statistics.htm
+canyon-depth | 1600 | m | Grand Canyon average depth | Depth: Average, 1 mile \(1\.6 km\)
+antarctic-ice | 26.5e6 | km³ | Antarctic ice sheet volume | wiki:Antarctic ice sheet :: 26\.5 million cubic kilomet
+@from published | US National Snow and Ice Data Center | https://nsidc.org/learn/parts-cryosphere/ice-sheets/ice-sheet-quick-facts
+greenland-ice | 2.9e6 | km³ | Greenland ice sheet volume | about 2\.9 million cubic kilometers
+us48-area | 8.08e6 | km² | Contiguous United States area | wiki:Contiguous United States :: 8,080,464\.3 km
+manhattan-area | 58.7 | km² | Manhattan land area | wiki:Manhattan :: land area of 22\.66 square miles \(58\.69 km
+sahara-area | 9.2e6 | km² | Sahara area | wd:Q6583 P2046
+land-area | 149e6 | km² | Earth's land area | wiki:Earth :: land covers 29\.2%, or 149 million km
+@from published | US Geological Survey | https://pubs.usgs.gov/gip/dynamic/understanding.html
+plate-drift | 5 | cm/year | Pacific Plate motion along the San Andreas fault | for 10 million years, at an average rate of about 5 cm/yr
+hawaii-drift | 7 | cm/year | Drift of Hawaiian volcanoes (within 5–10) | wiki:Hawaiian hotspot :: drift northwest from the hotspot at a rate of about 5–10 centimeters
+lightning-rate | 44 | flashes/s | Lightning flashes worldwide | wiki:Lightning :: approximately 44 \(± 5\) times per second
+@from published | US Geological Survey | https://www.usgs.gov/faqs/why-ocean-salty
+sea-salt | 3.5 | % | Salt in seawater | about 3\.5% of the weight of seawater
+@from published | US Geological Survey | https://www.usgs.gov/special-topics/water-science-school/science/where-earths-water
+fresh-share | 2.5 | % | Share of Earth's water that is fresh | only 2\.5% of Earth's water is freshwater
+@from published | US Geological Survey | https://www.usgs.gov/special-topics/water-science-school/science/water-density
+water-density | 1000 | kg/m³ | Density of water (1 g/ml) | density of water is roughly 1 gram per milliliter
+@from published | NOAA | https://oceanservice.noaa.gov/education/tutorial_tides/tides05_lunarday.html
+tide-gap | 12.42 | hours | Time between high tides (12 h 25 min) | High tides occur 12 hours and 25 minutes apart
+@from published | NOAA National Severe Storms Laboratory | https://www.nssl.noaa.gov/education/svrwx101/winter/faq/
+snow-ratio | 13 | cm per cm of rain | Snow equal to one unit of rain | thirteen inches of snow equals one inch of rain
+sound-speed | 343 | m/s | Speed of sound in air at 20 °C | wiki:Speed of sound :: speed of sound in air is about 343 m/s
+air-density | 1.2 | kg/m³ | Density of air at 20 °C | wiki:Density of air :: At 20 °C and 101\.325 kPa, dry air has a density of 1\.2041 kg
+
+@set world People
+world-pop | 8.14e9 | people | World population | wb:WLD SP.POP.TOTL 2024
+world-pop-2022 | 7.99e9 | people | World population | wb:WLD SP.POP.TOTL 2022
+us-pop | 340e6 | people | United States population | wb:USA SP.POP.TOTL 2024
+world-air | 4.46e9 | passengers | Air passengers carried worldwide | wb:WLD IS.AIR.PSGR 2019
+world-births | 132e6 | births/year | Births worldwide | owid:number-of-births-per-year OWID_WRL 2023 UN World Population Prospects via Our World in Data
+@from published | Wembley Stadium | https://www.wembleystadium.com/about/stadium-facts-and-features
+wembley-seats | 90000 | seats | Wembley Stadium capacity | With 90,000 seats
+
+@set body Body
+@from published | OpenStax Anatomy and Physiology | https://openstax.org/books/anatomy-and-physiology-2e/pages/19-4-cardiac-physiology
+heart-rate | 75 | beats/min | Average resting heart rate | average resting HR would be approximately 75 bpm
+heart-output | 5.25 | L/min | Mean cardiac output | mean CO is 5\.25 L/min
+@from published | OpenStax Anatomy and Physiology | https://openstax.org/books/anatomy-and-physiology-2e/pages/22-3-the-process-of-breathing
+breath-volume | 0.5 | L | Air in one quiet breath | quiet breathing, which is about 500 milliliters
+breath-rate | 15 | breaths/min | Adult breathing rate (middle of 12–18) | adults, 12 to 18 breaths per minute
+@from published | OpenStax Anatomy and Physiology | https://openstax.org/books/anatomy-and-physiology-2e/pages/18-1-an-overview-of-blood
+blood-volume | 5 | L | Adult blood volume (middle of 4–6) | about 5 to 6 liters of blood\. Females average 4–5 liters
+@from published | OpenStax Anatomy and Physiology | https://openstax.org/books/anatomy-and-physiology-2e/pages/18-3-erythrocytes
+rbc-count | 5.1e12 | cells/L | Red blood cells (middle of 4.8 and 5.4 million per µL) | about 5\.4 million erythrocytes per microliter.{0,60}4\.8 million
+@from published | OpenStax Anatomy and Physiology | https://openstax.org/books/anatomy-and-physiology-2e/pages/7-1-divisions-of-the-skeletal-system
+bones | 206 | bones | Bones in an adult skeleton | For adults, there are 206 bones
+@from published | OpenStax Anatomy and Physiology | https://openstax.org/books/anatomy-and-physiology-2e/pages/23-3-the-mouth-pharynx-and-esophagus
+teeth | 32 | teeth | Permanent teeth | replaced by 32 permanent teeth
+saliva-rate | 1.25 | L/day | Saliva produced (middle of 1–1.5) | average of 1 to 1\.5 liters of saliva is secreted each day
+@from published | OpenStax Anatomy and Physiology | https://openstax.org/books/anatomy-and-physiology-2e/pages/5-2-accessory-structures-of-the-skin
+hair-growth | 0.3 | mm/day | Hair growth | Hair typically grows at the rate of 0\.3 mm per day
+@from published | MedlinePlus | https://medlineplus.gov/ency/article/003246.htm
+hair-count | 100000 | hairs | Hairs on a scalp | The scalp contains about 100,000 hairs
+@from published | MedlinePlus | https://medlineplus.gov/ency/patientinstructions/000871.htm
+sleep-need | 7.5 | hours/day | Sleep most adults need (middle of 7–8) | Most adults need 7 to 8 hours of sleep a night
+sleep-rec | 8 | hours/day | Recommended adult sleep (middle of 7–9) | wiki:Sleep :: Adults \(18–64 years\) 7 to 9 hours
+blink-rate | 17 | blinks/min | Blink rate at rest | pm:9399231 Bentivoglio et al. 1997 :: Mean BR at rest was 17 blinks/min
+nail-growth | 3.47 | mm/month | Fingernail growth | pm:19744178 Yaemsiri et al. 2010 :: 3\.47 vs\. 1\.62 mm/month
+words-spoken | 16000 | words/day | Words spoken per day | pm:17615349 Mehl et al. 2007, Science :: about 16,000 words per day
+@from published | UK NHS | https://www.nhs.uk/live-well/healthy-weight/managing-your-weight/understanding-calories/
+calories | 2200 | kcal/day | Adult energy need (within 2,000–2,500) | average man needs 2,500 ?kcal a day an average woman needs 2,000 ?kcal a day
+@from published | US CDC | https://www.cdc.gov/nchs/fastats/body-measurements.htm
+adult-height | 1.7 | m | Average US adult height (middle of 63.5 and 68.9 in, rounded) | Height in inches: 68\.9.{0,100}Height in inches: 63\.5
+adult-mass | 62 | kg | World average adult mass | wiki:Human body weight :: World 4,630 62\.0 kg
+walk-speed | 5 | km/h | Typical walking speed | wiki:Preferred walking speed :: typical walking speed of 1\.4 metres per second \(5\.0 km/h
+step-length | 0.75 | m | Length of a walking step | wiki:Pace (unit) :: one normal walking step \(approximately 0\.75 met
+bike-speed | 20 | km/h | Easy cycling speed (middle of 16–24) | wiki:Bicycle performance :: on a bicycle at 16–24 km/h
+
+@set animal Nature
+@from published | US National Park Service | https://www.nps.gov/articles/hummingbirds.htm
+humming-flaps | 50 | beats/s | Ruby-throated hummingbird wingbeats | ruby-throated hummingbird aims.{0,700}wings beating 50 times per second
+tern-flight | 70900 | km/year | Arctic tern yearly migration | wiki:Arctic tern :: round-trip lengths of about 70,900 km
+@from published | San Diego Zoo Wildlife Alliance | https://animals.sandiegozoo.org/animals/elephant
+elephant-food | 112 | kg/day | Elephant food intake (middle of 75–150) | about 165 to 330 pounds \(75 to 150 kilograms\) each day
+elephant-mass | 6000 | kg | Average mass of a fully grown male African elephant | wiki:African bush elephant :: weigh 6\.0 t \(6\.6 short tons\) on average
+@from published | Smithsonian National Zoo | https://nationalzoo.si.edu/animals/cheetah
+cheetah-speed | 100 | km/h | Cheetah top speed (within 96–112) | between 60 and 70 miles per hour \(96 and 112 kilomet
+giraffe-height | 5 | m | Adult giraffe height (middle of 4.3–5.7) | wiki:Giraffe :: Fully grown giraffes stand 4\.3–5\.7 m
+hippo-mass | 1400 | kg | Average hippopotamus mass (middle of 1.3 and 1.5 t) | wiki:Hippopotamus :: adults average 1\.5 t.{0,80}1\.3 t
+@from published | US National Park Service | https://www.nps.gov/inde/learn/historyculture/stories-libertybell.htm
+bell-mass | 943 | kg | Liberty Bell mass (2,080 lb) | The bell weighed 2,080 lbs
+cow-milk | 10680 | kg/year | Milk per US dairy animal | owid:milk-yields-per-animal USA 2024 FAO via Our World in Data
+cattle | 1.58e9 | cattle | Cattle worldwide | owid:cattle-livestock-count-heads OWID_WRL 2024 FAO via Our World in Data
+chickens | 26.5e9 | chickens | Chickens alive worldwide in 2023 | wiki:Chicken :: As of 2023, the global live population of chicken exceeded 26\.5 billion
+@from published | United Egg Producers | https://unitedegg.com/facts-stats/
+hen-eggs | 300 | eggs/year | Eggs per US laying hen in 2025 | each laying hen produced 300 eggs in 2025
+us-eggs | 90.1e9 | eggs/year | US table egg production in 2025 | table egg production totaled 90\.1 billion eggs in 2025
+@from published | NOAA Fisheries | https://www.fisheries.noaa.gov/species/blue-whale
+whale-mass | 150000 | kg | Largest blue whale mass (330,000 lb) | Weight Up to 330,000 pounds
+calf-gain | 90 | kg/day | Blue whale calf weight gain | wiki:Blue whale :: calf gains approximately 90 kg \(200 lb\) per day
+ants | 20e15 | ants | Ants on Earth | pm:36122199 Schultheiss et al. 2022, PNAS :: almost 20 × 10 15 individuals
+trees | 3.04e12 | trees | Trees on Earth | pm:26331545 Crowther et al. 2015, Nature :: approximately 3\.04 trillion
+@from published | Merck Veterinary Manual | https://www.merckvetmanual.com/management-and-nutrition/nutrition-small-animals/nutritional-requirements-of-small-animals
+dog-water | 60 | ml/kg/day | Water need of most mammals (within 44–66) | most mammalian species need ~44–66 mL/kg
+@from published | Merck Veterinary Manual | https://www.merckvetmanual.com/multimedia/table/resting-heart-rates
+mouse-heart | 600 | beats/min | Mouse resting heart rate (middle of 450–750) | Mouse 450–750
+godwit-flight | 13560 | km | Record nonstop bar-tailed godwit flight | wiki:Bar-tailed godwit :: 13,560 km \(8,430 mi\) in 11 days
+@from published | Guinness World Records | https://www.guinnessworldrecords.com/world-records/fastest-growing-plant
+bamboo-growth | 91 | cm/day | Fastest bamboo growth | grow at up to 91 cm \(35 in\) per day
+hyperion-height | 116 | m | Hyperion redwood height | wiki:Hyperion (tree) :: measured at 116\.22 met
+@from published | US National Park Service | https://www.nps.gov/seki/learn/nature/sherman.htm
+sherman-volume | 1487 | m³ | General Sherman tree volume | 1,486\.6 cubic meters
+
+@set money Money
+@from published | US Bureau of Engraving and Printing | https://www.bep.gov/currency/faqs
+bill-mass | 1 | g | Mass of a US banknote | weight of a note, regardless of denomination is one gram
+bill-thick | 0.11 | mm | Thickness of a US banknote | wiki:United States dollar :: 155\.96 mm × 66\.29 mm × 0\.11 mm
+bill-length | 156 | mm | Length of a US banknote | wiki:United States dollar :: 155\.96 mm × 66\.29 mm
+@from published | US Federal Reserve | https://www.federalreserve.gov/paymentsystems/coin_currcircvolume.htm
+notes | 55.4e9 | notes | Federal Reserve notes in circulation, end of 2024 | 2024 14\.9 1\.7 3\.7 2\.4 11\.1 2\.5 19\.2 0\.0004 55\.4
+penny-mass | 2.5 | g | Mass of a US cent | wiki:Penny (United States coin) :: issued since 1982 weighs 2\.5 grams
+quarter-thick | 1.75 | mm | Thickness of a US quarter | wiki:Quarter (United States coin) :: thickness of 0\.069 inch \(1\.75 mm\)
+@from published | US Code, 31 U.S.C. 5112 | https://www.law.cornell.edu/uscode/text/31/5112
+quarter-mass | 5.67 | g | Mass of a US quarter | 0\.955 inch in diameter and weighs 5\.67 grams
+dime-width | 17.91 | mm | Diameter of a US dime (0.705 in) | dime coin that is 0\.705 inch in diameter
+nickel-mass | 5 | g | Mass of a US nickel | 5-cent coin that is 0\.835 inch in diameter and weighs.{0,10}5 grams
+@from published | Royal Society of Chemistry | https://periodic-table.rsc.org/element/79/gold
+gold-density | 19300 | kg/m³ | Density of gold (19.3 g/cm³) | Density \(g cm −3 \) 19\.3
+@from published | World Gold Council | https://www.gold.org/goldhub/data/how-much-gold
+gold-mined | 222600 | tonnes | Gold mined throughout history | around 222,600 tonnes of gold has been mined
+
+@set history Time
+giza-built | 2600 | years BC | Building of the Great Pyramid | wiki:Great Pyramid of Giza :: built c\. 2600 BC
+caesar-died | 44 | years BC | Death of Julius Caesar | wiki:Julius Caesar :: Died 15 March 44 BC
+
+@set home Everyday
+@from published | US EPA WaterSense | https://www.epa.gov/watersense/fix-leak-week
+drip-waste | 11360 | L/year | Water lost by one drip a second (over 3,000 gal) | one drip per second can waste more than 3,000 gallons per year
+@from published | US EPA WaterSense | https://www.epa.gov/watersense/showerheads
+shower-flow | 9.5 | L/min | Standard US showerhead flow (2.5 gal/min) | standard showerheads use 2\.5 gallons of water per minute
+@from published | US EPA WaterSense | https://www.epa.gov/watersense/statistics-and-facts
+home-water | 310 | L/day | Water used at home per American (82 gal) | average of 82 gallons of water a day at home
+@from published | Waterwise | https://www.waterwise.org.uk/save-water/
+bath-volume | 80 | L | Water in a typical bath | A typical bath uses around 80 litres
+@from published | US EPA | https://www.epa.gov/facts-and-figures-about-materials-waste-and-recycling/national-overview-facts-and-figures-materials
+trash-rate | 2.22 | kg/day | US municipal waste per person in 2018 (4.9 lb) | 4\.9 pounds per person per day in 2018
+@from published | US Energy Information Administration | https://www.eia.gov/tools/faqs/faq.php?id=97&t=3
+home-power | 10791 | kWh/year | Electricity bought per US home in 2022 | In 2022, .{0,200}10,791 kilowatthours
+@from published | US Energy Information Administration | https://www.eia.gov/tools/faqs/faq.php?id=709&t=6
+oil-use | 103.11e6 | barrels/day | World oil consumption in 2024 | consumption in 2024.{0,400}World 103\.11
+@from published | US Federal Highway Administration | https://www.fhwa.dot.gov/ohim/onh00/bar8.htm
+drive-miles | 13476 | miles/year | Average miles per US driver | Average 16,550 10,142 13,476
+@from published | US EPA | https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle
+fuel-economy | 22.2 | miles/gallon | Average fuel economy of US gasoline vehicles on the road | fuel economy of about 22\.2 miles per gallon
+fuel-co2 | 2.35 | kg/L | CO2 from burning gasoline (8,887 g per gallon) | 8,887 grams CO 2 / gallon
+vehicles | 1.55e9 | vehicles | Motor vehicles in use worldwide in 2023 | wiki:Motor vehicle :: around 1\.55 billion by 2023
+tire-width | 0.62 | m | Diameter of a common 195/55R16 car tire | wiki:Tire code :: a total 620 mm tire diameter
+engine-rpm | 2400 | rpm | Cruising car engine speed (within 1600–2800) | wiki:Revolutions per minute :: 1600 rpm – 2800 rpm.{0,30}when cruising
+bus-length | 12 | m | Longest Blue Bird Vision school bus | wiki:Blue Bird Vision :: Length 289–471 in \(7\.3–12\.0 m\)
+decker-height | 4.4 | m | New Routemaster double-decker height | wiki:New Routemaster :: Height 4\.39 m
+container-long | 12.2 | m | Forty-foot shipping container length | wiki:Intermodal container :: 40 ft 12\.192 m
+container-length | 6.06 | m | Twenty-foot shipping container length | wiki:Intermodal container :: 6\.058 m 40 ft 12\.192 m
+parking-area | 15 | m² | US parking space (about 2.7 × 5.5 m) | wiki:Parking space :: 8\.5 to 9\.0 feet \(2\.6–2\.7 m\).{0,900}within 16 to 20 feet \(4\.9–6\.1 m\)
+@from published | US Access Board, ADA Standards | https://www.access-board.gov/ada/
+stair-rise | 0.18 | m | Tallest stair riser allowed | Risers shall be 4 inches \(100 mm\) high minimum and 7 inches \(180 mm\) high maximum
+storey-height | 3 | m | Typical storey height | wiki:Storey :: Generally this is around 3\.0 m
+brick-length | 0.225 | m | UK brick length with mortar | wiki:Brick :: unit size of 225 by 112\.5 by 75 milli
+brick-height | 0.075 | m | UK brick height with mortar | wiki:Brick :: unit size of 225 by 112\.5 by 75 milli
+paper-thick | 0.1 | mm | Office paper thickness (about 97–114 µm) | wiki:Grammage :: between roughly 97 and 114 μm
+paper-mass | 5 | g | Mass of an 80 gsm A4 sheet | wiki:Grammage :: Typical office paper has 80 g/m.{0,120}weighs 5 g
+a4-area | 0.0625 | m² | Area of an A4 sheet | wiki:ISO 216 :: 1 ⁄ 16 square metre \(0\.0625 m
+ream | 500 | sheets | Sheets in a ream | wiki:Paper :: ream \(bundle of 500 sheets\)
+tp-length | 0.094 | m | Length of a US toilet paper sheet | wiki:Toilet paper :: general sheet size of 3\.7 in \(94 mm\) long
+phone-battery | 13 | Wh | iPhone 15 battery | wiki:iPhone 15 :: 15: 12\.98 Wh
+keystrokes | 5 | keystrokes/word | Keystrokes per typed word | wiki:Words per minute :: five characters or keystrokes long in English, including spaces
+uhd-width | 3840 | pixels | 4K UHD screen width | wiki:4K resolution :: 3840 × 2160 for digital television
+uhd-height | 2160 | pixels | 4K UHD screen height | wiki:4K resolution :: 3840 × 2160 for digital television
+lp-speed | 33.333 | rpm | LP record speed | wiki:LP record :: speed of 33 ?\+? ?1 ?⁄ ?3 rpm
+@from published | US Postal Service | https://facts.usps.com/one-day/
+mail-rate | 361.1e6 | pieces/day | Mail processed by USPS in 2025 | average of 361\.1 million mailpieces daily in 2025
+@from published | US Transportation Security Administration | https://www.tsa.gov/travel/passenger-volumes/2024
+tsa-screened | 904e6 | people | People screened by TSA in 2024 | sum: :: \d+/\d+/2024 ([\d,]+)
+@from published | Library of Congress | https://www.loc.gov/about/general-information/
+loc-books | 25.77e6 | books | Cataloged books in the Library of Congress | more than 25\.77 million cataloged books
+wiki-articles | 7e6 | articles | English Wikipedia articles, passed in 2025 | wiki:English Wikipedia :: surpassed seven million articles
+wheat-yield | 3640 | kg/ha | World wheat yield | owid:wheat-yields OWID_WRL 2024 *1000 FAO via Our World in Data
+banana-energy | 105 | kcal | Energy in a medium banana (118 g at 89 kcal per 100 g) | fdc:173944 :: (?=.*"gramWeight":118\.0+,[^}]*"modifier":"medium)(?=.*"name":"kcal".{0,300}?"value":89\b)
+apple-mass | 0.182 | kg | Mass of a medium apple | fdc:171688 :: "gramWeight":182\.0+,[^}]*"modifier":"medium
+egg-mass | 0.057 | kg | Mass of a large US egg in its shell | wiki:Chicken egg sizes :: Large \(L\) 56\.8 g
+milk-density | 1.03 | kg/L | Density of whole milk (976 g per US quart) | fdc:171265 :: "gramWeight":976\.0+,[^}]*"modifier":"quart"
+
+@set mass Measure
+jumbo-mass | 397000 | kg | Boeing 747-400 maximum takeoff weight | wiki:Boeing 747-400 :: 875,000-pound \(397 t\) maximum takeoff weight
+eiffel-mass | 10.1e6 | kg | Eiffel Tower mass | wd:Q243 P2067 *1000
+@from published | Steinway & Sons | https://www.steinway.com/pianos/steinway/grand/model-d
+piano-mass | 483 | kg | Steinway Model D concert grand mass | Net Weight: 1,064 lbs \(483 kg\)
+tennis-mass | 0.058 | kg | Tennis ball mass (within 56–59.4 g) | wiki:Tennis ball :: masses in the range 56\.0–59\.4 g
+basketball-mass | 0.6 | kg | Men's basketball mass (middle of 580–620 g) | wiki:Basketball (ball) :: 7 Men 750–770 mm.{0,20}580–620 g
+@from published | IFAB Laws of the Game | https://www.theifab.com/laws/latest/the-ball/
+soccer-mass | 0.43 | kg | Soccer ball mass (middle of 410–450 g) | between 410 g \(14 oz\) and 450 g
+baseball-mass | 0.145 | kg | Baseball mass (middle of 142–149 g) | wiki:Baseball (ball) :: weight of 5 to 5\.25 ounces
+cricket-mass | 0.16 | kg | Cricket ball mass (middle of 156–163 g) | wiki:Cricket ball :: 5\.5 to 5\.75 oz \(156 to 163 g\)
+
+@set sport Sport
+marathon | 42.195 | km | Marathon distance | wiki:Marathon :: distance of 42\.195 kilomet
+pool-length | 50 | m | Olympic pool length | wiki:Olympic-size swimming pool :: Length 50 m
+pool-volume | 2500 | m³ | Olympic pool volume (50 × 25 × 2 m) | wiki:Olympic-size swimming pool :: Length 50 m.{0,30}Width 25 m.{0,30}Depth 2 m.{0,300}Volume 2,500,000 L
+pitch-area | 7140 | m² | FIFA recommended pitch (105 × 68 m) | wiki:Football pitch :: 105 met\w+ \(115 yards\) long and 68 met
+court-area | 420 | m² | FIBA basketball court (28 × 15 m) | wiki:Basketball court :: measuring 28 by 15 meters
+bolt-record | 9.58 | s | Usain Bolt's 100 m record | wiki:Usain Bolt :: 100 m world record of 9\.69 with 9\.58 seconds
+golf-width | 0.0427 | m | Golf ball diameter | wiki:Golf ball :: 1\.680 inches \(42\.67 mm\)
+baseball-width | 0.074 | m | Baseball diameter (middle of 73–75 mm) | wiki:Baseball (ball) :: 2\.86 to 2\.94 inches \(73 to 75 mm\) in diameter
+base-gap | 27.43 | m | Distance between bases (90 ft) | wiki:Baseball field :: bases are 90 feet apart
+pingpong-width | 0.04 | m | Table tennis ball diameter | wiki:Table tennis :: replaced by 40 mm
+packing | 0.6 | share | Share of space filled by loosely packed spheres | wiki:Random close pack :: Loose random packing.{0,80}0\.59 to 0\.60
+tour-hours | 83.65 | hours | Winning time of the 2024 Tour de France (83 h 39 min) | wiki:2024 Tour de France :: Winning time 83h 38' 56"
+cadence | 90 | rpm | Professional cycling cadence on flat stages | wiki:Cadence (cycling) :: professional cyclists during three-week races they cycle about 90 r/min
+soccer-run | 11 | km | Distance a top-class soccer player covers per match | pm:8059610 Bangsbo 1994 :: average distance of approximately 11 km during a match
+mlb-games | 162 | games | MLB games per team each season | wiki:Major League Baseball :: Each team plays 162 games per season
+over-balls | 6 | deliveries | Deliveries in a cricket over | wiki:Over (cricket) :: an over consists of six legal deliveries
+bike-wheel | 0.678 | m | Diameter of a 700×28C tire (622 + 2 × 28 mm) | wiki:ISO 5775 :: 28-622.{0,60}700 × 28 C
+
+@set state Measure
+@from census | US Census Bureau | https://www.census.gov/geographies/reference-files/2010/geo/state-area.html
+state-texas | 676587 | km² | Texas land area | Texas 268,596 695,662 261,232 676,587
+state-california | 403466 | km² | California land area | California 163,695 423,967 155,779 403,466
+state-florida | 138887 | km² | Florida land area | Florida 65,758 170,312 53,625 138,887
+state-alaska | 1477953 | km² | Alaska land area | Alaska 665,384 1,723,337 570,641 1,477,953
+state-rhode-island | 2678 | km² | Rhode Island land area | Rhode Island 1,545 4,001 1,034 2,678
+state-kansas | 211754 | km² | Kansas land area | Kansas 82,278 213,100 81,759 211,754
+state-ohio | 105829 | km² | Ohio land area | Ohio 44,826 116,098 40,861 105,829
+state-montana | 376962 | km² | Montana land area | Montana 147,040 380,831 145,546 376,962
+state-vermont | 23871 | km² | Vermont land area | Vermont 9,616 24,906 9,217 23,871
+state-arizona | 294207 | km² | Arizona land area | Arizona 113,990 295,234 113,594 294,207
+state-iowa | 144669 | km² | Iowa land area | Iowa 56,273 145,746 55,857 144,669
+state-delaware | 5047 | km² | Delaware land area | Delaware 2,489 6,446 1,949 5,047
+state-colorado | 268431 | km² | Colorado land area | Colorado 104,094 269,601 103,642 268,431
+state-maine | 79883 | km² | Maine land area | Maine 35,380 91,633 30,843 79,883
+state-hawaii | 16635 | km² | Hawaii land area | Hawaii 10,932 28,313 6,423 16,635
+state-illinois | 143793 | km² | Illinois land area | Illinois 57,914 149,995 55,519 143,793
+
+@set city Travel
+city-london | 51.51,-0.13 | lat,lon | London | wd:Q84 P625
+city-new-york | 40.71,-74.01 | lat,lon | New York | wd:Q60 P625
+city-paris | 48.86,2.35 | lat,lon | Paris | wd:Q90 P625
+city-tokyo | 35.68,139.69 | lat,lon | Tokyo | wd:Q1490 P625
+city-los-angeles | 34.05,-118.24 | lat,lon | Los Angeles | wd:Q65 P625
+city-sydney | -33.87,151.21 | lat,lon | Sydney | wd:Q3130 P625
+city-singapore | 1.35,103.82 | lat,lon | Singapore | wd:Q334 P625
+city-cairo | 30.04,31.24 | lat,lon | Cairo | wd:Q85 P625
+city-cape-town | -33.92,18.42 | lat,lon | Cape Town | wd:Q5465 P625
+city-madrid | 40.42,-3.7 | lat,lon | Madrid | wd:Q2807 P625
+city-moscow | 55.76,37.62 | lat,lon | Moscow | wd:Q649 P625
+city-san-francisco | 37.77,-122.42 | lat,lon | San Francisco | wd:Q62 P625
+city-honolulu | 21.31,-157.86 | lat,lon | Honolulu | wd:Q18094 P625
+city-mumbai | 19.08,72.88 | lat,lon | Mumbai | wd:Q1156 P625
+city-rome | 41.9,12.5 | lat,lon | Rome | wd:Q220 P625
+city-athens | 37.98,23.73 | lat,lon | Athens | wd:Q1524 P625
+city-chicago | 41.88,-87.63 | lat,lon | Chicago | wd:Q1297 P625
+city-mexico-city | 19.43,-99.13 | lat,lon | Mexico City | wd:Q1489 P625
+city-buenos-aires | -34.6,-58.38 | lat,lon | Buenos Aires | wd:Q1486 P625
+city-lima | -12.05,-77.04 | lat,lon | Lima | wd:Q2868 P625
+city-beijing | 39.9,116.41 | lat,lon | Beijing | wd:Q956 P625
+city-delhi | 28.61,77.21 | lat,lon | Delhi | wd:Q1353 P625
+city-toronto | 43.65,-79.38 | lat,lon | Toronto | wd:Q172 P625
+city-vancouver | 49.28,-123.12 | lat,lon | Vancouver | wd:Q24639 P625
+city-perth | -31.95,115.86 | lat,lon | Perth | wd:Q3183 P625
+city-nairobi | -1.29,36.82 | lat,lon | Nairobi | wd:Q3870 P625
+city-lagos | 6.52,3.38 | lat,lon | Lagos | wd:Q8673 P625
+city-berlin | 52.52,13.4 | lat,lon | Berlin | wd:Q64 P625
+city-istanbul | 41.01,28.98 | lat,lon | Istanbul | wd:Q406 P625
+city-anchorage | 61.22,-149.9 | lat,lon | Anchorage | wd:Q39450 P625
+city-miami | 25.76,-80.19 | lat,lon | Miami | wd:Q8652 P625
+city-rio-de-janeiro | -22.91,-43.17 | lat,lon | Rio de Janeiro | wd:Q8678 P625
+city-lisbon | 38.72,-9.14 | lat,lon | Lisbon | wd:Q597 P625
+city-seoul | 37.57,126.98 | lat,lon | Seoul | wd:Q8684 P625
+city-bangkok | 13.76,100.5 | lat,lon | Bangkok | wd:Q1861 P625
+city-dublin | 53.35,-6.26 | lat,lon | Dublin | wd:Q1761 P625
+city-boston | 42.36,-71.06 | lat,lon | Boston | wd:Q100 P625
+city-oslo | 59.91,10.75 | lat,lon | Oslo | wd:Q585 P625
+city-johannesburg | -26.2,28.05 | lat,lon | Johannesburg | wd:Q34647 P625
+city-dubai | 25.2,55.27 | lat,lon | Dubai | wd:Q612 P625
+city-auckland | -36.85,174.76 | lat,lon | Auckland | wd:Q37100 P625
+city-santiago | -33.45,-70.67 | lat,lon | Santiago | wd:Q2887 P625
+city-denver | 39.74,-104.99 | lat,lon | Denver | wd:Q16554 P625
+city-seattle | 47.61,-122.33 | lat,lon | Seattle | wd:Q5083 P625
+city-stockholm | 59.33,18.07 | lat,lon | Stockholm | wd:Q1754 P625
+city-warsaw | 52.23,21.01 | lat,lon | Warsaw | wd:Q270 P625
+city-accra | 5.6,-0.19 | lat,lon | Accra | wd:Q3761 P625
+city-dakar | 14.72,-17.47 | lat,lon | Dakar | wd:Q3718 P625
+city-bogota | 4.61,-74.08 | lat,lon | Bogotá | wd:Q2841 P625
+city-caracas | 10.48,-66.9 | lat,lon | Caracas | wd:Q1533 P625
+city-montreal | 45.5,-73.57 | lat,lon | Montreal | wd:Q340 P625
+city-houston | 29.76,-95.37 | lat,lon | Houston | wd:Q16555 P625
+city-melbourne | -37.81,144.96 | lat,lon | Melbourne | wd:Q3141 P625
+city-brisbane | -27.47,153.03 | lat,lon | Brisbane | wd:Q34932 P625
+city-jakarta | -6.21,106.85 | lat,lon | Jakarta | wd:Q3630 P625
+city-manila | 14.6,120.98 | lat,lon | Manila | wd:Q1461 P625
+city-shanghai | 31.23,121.47 | lat,lon | Shanghai | wd:Q8686 P625
+city-hong-kong | 22.32,114.17 | lat,lon | Hong Kong | wd:Q8646 P625
+city-karachi | 24.86,67.01 | lat,lon | Karachi | wd:Q8660 P625
+city-tehran | 35.69,51.39 | lat,lon | Tehran | wd:Q3616 P625
+city-helsinki | 60.17,24.94 | lat,lon | Helsinki | wd:Q1757 P625
+city-prague | 50.08,14.44 | lat,lon | Prague | wd:Q1085 P625
+city-edinburgh | 55.95,-3.19 | lat,lon | Edinburgh | wd:Q23436 P625
+city-barcelona | 41.39,2.17 | lat,lon | Barcelona | wd:Q1492 P625
+city-casablanca | 33.57,-7.59 | lat,lon | Casablanca | wd:Q7903 P625
+city-addis-ababa | 9.03,38.74 | lat,lon | Addis Ababa | wd:Q3624 P625
+city-hanoi | 21.03,105.85 | lat,lon | Hanoi | wd:Q1858 P625
+city-kolkata | 22.57,88.36 | lat,lon | Kolkata | wd:Q1348 P625
+city-dallas | 32.78,-96.8 | lat,lon | Dallas | wd:Q16557 P625
+city-calgary | 51.05,-114.07 | lat,lon | Calgary | wd:Q36312 P625
+city-sao-paulo | -23.55,-46.63 | lat,lon | São Paulo | wd:Q174 P625
+city-quito | -0.18,-78.47 | lat,lon | Quito | wd:Q2900 P625

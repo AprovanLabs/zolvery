@@ -8,7 +8,7 @@
       "The United States uses about 13,000 kilowatt-hours of electricity per person a year.",
       "One 10-watt bulb on for 8,760 hours uses about 88 kilowatt-hours."
     ],
-    "source": "World Bank, World Development Indicators 2022; 10-watt LED assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "Counting 25 years per generation, about how many generations separate you from Julius Caesar?",
@@ -16,7 +16,7 @@
     "answer": 82.8,
     "topic": "Time",
     "steps": ["Caesar died in 44 BC, about 2,070 years ago.", "Divide by 25."],
-    "source": "Standard 25-year generation"
+    "source": "Wikipedia"
   },
   {
     "ask": "How many minutes would a sound take to travel from Helsinki to Prague?",
@@ -27,18 +27,18 @@
       "Helsinki and Prague are about 1,300 km apart in a straight line.",
       "Sound covers about 20.6 km a minute in air."
     ],
-    "source": "Great-circle distance between the cities; speed of sound 343 m/s"
+    "source": "Wikipedia; Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "How many Manhattans would fit in Alaska?",
     "unit": "Manhattans",
-    "answer": 25000,
+    "answer": 25200,
     "topic": "Measure",
     "steps": [
       "Alaska has about 1.48 million square km of land.",
       "Manhattan has about 59 square km."
     ],
-    "source": "Approximate figures after US Census Bureau land area; Manhattan land area"
+    "source": "US Census Bureau; Wikipedia"
   },
   {
     "ask": "About how many times do you blink in a year?",
@@ -49,6 +49,6 @@
       "People blink around 17 times a minute.",
       "Count 16 waking hours a day for 365 days."
     ],
-    "source": "Approximate figures after Bentivoglio et al. 1997, blink rate study"
+    "source": "Bentivoglio et al. 1997"
   }
 ]

@@ -21,7 +21,7 @@
       "About 9.9 births per 1,000 people makes 58,400 a year.",
       "Divide by 25."
     ],
-    "source": "World Bank, World Development Indicators 2022; 25 pupils per class assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "A nurse walks 8 km per shift. How many kilometers is that over 200 shifts a year for 25 years?",
@@ -29,18 +29,18 @@
     "answer": 40000,
     "topic": "Body",
     "steps": ["That is 1,600 km a year.", "Multiply by 25 years."],
-    "source": "Arithmetic from the stated assumptions"
+    "source": "Arithmetic"
   },
   {
     "ask": "How many kilograms of wheat does one hectare of farmland yield in a typical year worldwide?",
     "unit": "kilograms",
-    "answer": 3600,
+    "answer": 3640,
     "topic": "Everyday",
     "steps": [
       "The world average yield is about 3.6 tonnes per hectare.",
       "A hectare is 100 m by 100 m."
     ],
-    "source": "Approximate figures after UN Food and Agriculture Organization"
+    "source": "FAO via Our World in Data"
   },
   {
     "ask": "How many giraffes stacked up would match the height of the tip of the Empire State Building?",
@@ -51,6 +51,6 @@
       "The tip of the Empire State Building is about 443 m tall.",
       "An adult giraffe stands about 5 m tall."
     ],
-    "source": "Approximate figures after Council on Tall Buildings and Urban Habitat; San Diego Zoo"
+    "source": "Wikipedia"
   }
 ]

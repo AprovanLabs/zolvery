@@ -5,15 +5,18 @@
     "answer": 257000000,
     "topic": "Space",
     "steps": ["At about 30 km/s, Earth covers 2.6 million km a day.", "Count that over 100 days."],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many liters of saliva does a person make in a decade?",
     "unit": "liters",
-    "answer": 3650,
+    "answer": 4570,
     "topic": "Body",
-    "steps": ["People produce around 1 liter of saliva a day.", "A decade is about 3,650 days."],
-    "source": "Approximate figures after Iorgulescu 2009, Journal of Medicine and Life"
+    "steps": [
+      "People produce around 1.25 liters of saliva a day.",
+      "A decade is about 3,650 days."
+    ],
+    "source": "OpenStax Anatomy and Physiology"
   },
   {
     "ask": "How many hours would sound take to travel once around the equator?",
@@ -21,7 +24,7 @@
     "answer": 32.5,
     "topic": "Earth",
     "steps": ["The equator is about 40,075 km.", "Sound travels about 1,235 km/h."],
-    "source": "Approximate figures after NASA"
+    "source": "NASA planetary fact sheets; Wikipedia"
   },
   {
     "ask": "How many babies are born in the United States on an average day?",
@@ -36,14 +39,14 @@
     "source": "World Bank, World Development Indicators 2022"
   },
   {
-    "ask": "How many liters of paint does it take to give two coats to 150 square meters of wall?",
-    "unit": "liters",
-    "answer": 30,
+    "ask": "How many hours could a 100-watt bulb run on the electricity an average US home uses in one day?",
+    "unit": "hours",
+    "answer": 296,
     "topic": "Everyday",
     "steps": [
-      "Two coats means covering 300 square meters.",
-      "A liter of paint covers about 10 square meters."
+      "An average US home uses about 29.6 kilowatt-hours a day.",
+      "A 100-watt bulb uses one kilowatt-hour every 10 hours."
     ],
-    "source": "Typical paint coverage"
+    "source": "US Energy Information Administration"
   }
 ]

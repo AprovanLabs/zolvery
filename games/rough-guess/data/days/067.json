@@ -2,22 +2,25 @@
   {
     "ask": "How many adult humans weigh as much as one large blue whale?",
     "unit": "people",
-    "answer": 2140,
+    "answer": 2420,
     "topic": "Nature",
-    "steps": ["A large blue whale weighs about 150 tonnes.", "An adult human weighs about 70 kg."],
-    "source": "Approximate figures after NOAA Fisheries"
+    "steps": [
+      "A large blue whale weighs about 150 tonnes.",
+      "An average adult human weighs about 62 kg."
+    ],
+    "source": "NOAA Fisheries; Wikipedia"
   },
   {
-    "ask": "If everyone in Norway stood shoulder to shoulder in one line, how many kilometers long would it be?",
+    "ask": "Giving each person half a meter, how many kilometers long would a line of everyone in Norway be?",
     "unit": "kilometers",
     "answer": 2730,
     "topic": "People",
     "steps": [
       "Norway has about 5.46 million people.",
-      "Allow about half a meter per person.",
+      "Each person takes half a meter.",
       "That puts 2,000 people in each kilometer."
     ],
-    "source": "World Bank, World Development Indicators 2022; shoulder width of about 0.5 m assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "Flying nonstop at 80 km/h like a racing pigeon, how many hours would the trip from Paris to Tokyo take?",
@@ -28,7 +31,7 @@
       "Paris and Tokyo are about 9,710 km apart in a straight line.",
       "Divide by 80 km each hour."
     ],
-    "source": "Great-circle distance between the cities"
+    "source": "Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "Driving nonstop at 100 km/h, how many days would one lap around the equator of Neptune take?",
@@ -40,17 +43,17 @@
       "Its equator is about 156,000 km around.",
       "At 100 km/h you cover 2,400 km a day."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many Olympic swimming pools could the flow of the Danube fill in one hour?",
     "unit": "pools",
-    "answer": 9360,
+    "answer": 9290,
     "topic": "Earth",
     "steps": [
-      "The Danube carries about 6,500 cubic meters of water a second.",
+      "The Danube carries about 6,450 cubic meters of water a second.",
       "An Olympic pool holds about 2,500 cubic meters."
     ],
-    "source": "Approximate figures after US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
+    "source": "Wikipedia"
   }
 ]

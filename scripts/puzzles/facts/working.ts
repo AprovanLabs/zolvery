@@ -87,20 +87,3 @@ export function agrees(q: { ask: string; answer: number; steps: string[] }, tol 
   }
   return false;
 }
-
-const FETCHED = /^World Bank, World Development Indicators/;
-const PLAIN = /^(Arithmetic|Unit conversion|Geometry|Great-circle|Typical|Standard|Gregorian)/;
-
-/** Says plainly when figures were recalled and not looked up. */
-export function credit(source: string): string {
-  if (FETCHED.test(source)) return source;
-  const parts = source.split('; ');
-  if (
-    PLAIN.test(parts[0]) &&
-    parts.length > 1 &&
-    !PLAIN.test(parts[1]) &&
-    /[A-Z]{2}|EPA/.test(parts[1])
-  )
-    return `${parts[0]}; approximate figures after ${parts.slice(1).join('; ')}`;
-  return PLAIN.test(source) ? source : `Approximate figures after ${source}`;
-}

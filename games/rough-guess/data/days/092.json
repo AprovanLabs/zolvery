@@ -8,18 +8,18 @@
       "Sydney and Singapore are about 6,310 km apart in a straight line.",
       "Divide by 80 km each hour."
     ],
-    "source": "Great-circle distance between the cities"
+    "source": "Wikidata; NASA planetary fact sheets"
   },
   {
-    "ask": "How many bathtubs could the flow of the Thames fill in one minute?",
-    "unit": "bathtubs",
-    "answer": 26000,
+    "ask": "How many baths' worth of water does the Thames carry in one minute?",
+    "unit": "baths",
+    "answer": 49400,
     "topic": "Earth",
     "steps": [
-      "The Thames carries about 65 cubic meters a second, each 1,000 liters.",
-      "A bath takes about 150 liters."
+      "The Thames carries about 65.8 cubic meters a second, each 1,000 liters.",
+      "A bath takes about 80 liters."
     ],
-    "source": "Approximate figures after US Geological Survey and Britannica average flows; bathtub about 150 liters"
+    "source": "Wikidata; Waterwise"
   },
   {
     "ask": "How many squares of any size are on a chessboard?",
@@ -37,8 +37,8 @@
     "unit": "days",
     "answer": 160,
     "topic": "Space",
-    "steps": ["The Moon is about 384,400 km away.", "At 100 km/h you cover 2,400 km a day."],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "steps": ["The Moon is about 384,000 km away.", "At 100 km/h you cover 2,400 km a day."],
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many teeth are there altogether among 1,000 adults with a full set, wisdom teeth included?",
@@ -46,6 +46,6 @@
     "answer": 32000,
     "topic": "Body",
     "steps": ["A full adult set has 32 teeth.", "Multiply by 1,000."],
-    "source": "Approximate figures after American Dental Association"
+    "source": "OpenStax Anatomy and Physiology"
   }
 ]

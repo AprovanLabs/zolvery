@@ -8,7 +8,7 @@
       "Oslo and Rome are about 2,010 km apart in a straight line.",
       "Sound covers about 20.6 km a minute in air."
     ],
-    "source": "Great-circle distance between the cities; speed of sound 343 m/s"
+    "source": "Wikipedia; Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "How many round trips from Earth to the Sun add up to one light-year?",
@@ -19,7 +19,7 @@
       "A light-year is about 9.46 trillion km.",
       "A round trip to the Sun is about 300 million km."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many giraffes stacked up would match the height of Mount Everest?",
@@ -27,7 +27,7 @@
     "answer": 1770,
     "topic": "Measure",
     "steps": ["Mount Everest is about 8,849 m tall.", "An adult giraffe stands about 5 m tall."],
-    "source": "Approximate figures after Nepal and China survey, 2020; San Diego Zoo"
+    "source": "Wikidata; Wikipedia"
   },
   {
     "ask": "Counting one person per second without stopping, how many days would it take to count everyone in South Africa?",
@@ -40,9 +40,9 @@
   {
     "ask": "Using 50 sheets a day, how many kilometers of toilet paper does one person use in 50 years?",
     "unit": "kilometers",
-    "answer": 91.3,
+    "answer": 85.8,
     "topic": "Everyday",
-    "steps": ["That is about 912,000 sheets.", "Each sheet is about 10 cm long."],
-    "source": "Standard sheet size of about 10 cm"
+    "steps": ["That is about 912,000 sheets.", "Each sheet is about 9.4 cm long."],
+    "source": "Wikipedia"
   }
 ]

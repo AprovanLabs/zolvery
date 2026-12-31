@@ -25,7 +25,7 @@
     "answer": 1240000,
     "topic": "People",
     "steps": ["Nigeria has about 223 million people.", "Divide by 180 seats per jet."],
-    "source": "World Bank, World Development Indicators 2022; 180-seat jet assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "Eating three meals a day, how many meals do you eat between ages 20 and 70?",
@@ -38,12 +38,12 @@
   {
     "ask": "How many liters of milk does a typical US dairy cow produce in a year?",
     "unit": "liters",
-    "answer": 10900,
+    "answer": 10400,
     "topic": "Nature",
     "steps": [
-      "The US average is about 24,000 pounds a year.",
-      "That is roughly 10,900 liters, or 30 a day."
+      "The US average is about 10,680 kg of milk a year.",
+      "That is roughly 10,400 liters, or 28 a day."
     ],
-    "source": "Approximate figures after USDA National Agricultural Statistics Service"
+    "source": "FAO via Our World in Data; USDA FoodData Central"
   }
 ]

@@ -20,7 +20,7 @@
       "Mars is about 228 million km from the Sun.",
       "Light travels about 300,000 km per second."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many times could light circle Earth in one second?",
@@ -28,28 +28,28 @@
     "answer": 7.48,
     "topic": "Earth",
     "steps": ["Light travels 299,792 km in a second.", "The equator is 40,075 km."],
-    "source": "Approximate figures after NASA"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many US paper bills are in circulation worldwide for each person living in the US?",
     "unit": "bills",
-    "answer": 164,
+    "answer": 163,
     "topic": "Money",
     "steps": [
-      "About 55 billion Federal Reserve notes were in circulation in 2024.",
-      "The US has about 335 million people."
+      "About 55.4 billion Federal Reserve notes were in circulation in 2024.",
+      "The US had about 340 million people."
     ],
-    "source": "Approximate figures after US Federal Reserve; US Census Bureau"
+    "source": "US Federal Reserve; World Bank, World Development Indicators 2024"
   },
   {
     "ask": "About how many basketballs weigh as much as the International Space Station?",
     "unit": "basketballs",
-    "answer": 677000,
+    "answer": 700000,
     "topic": "Measure",
     "steps": [
-      "The International Space Station weighs about 420 tonnes.",
-      "One ball weighs about 620 grams."
+      "The International Space Station weighs about 419.7 tonnes.",
+      "One ball weighs about 600 grams."
     ],
-    "source": "Approximate figures after NASA; FIBA"
+    "source": "NASA; Wikipedia"
   }
 ]

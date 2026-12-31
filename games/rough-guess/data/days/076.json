@@ -5,7 +5,7 @@
     "answer": 64300000,
     "topic": "Body",
     "steps": ["An adult eats roughly 2,200 calories a day.", "Count that over 29,220 days."],
-    "source": "Approximate figures after US Dietary Guidelines"
+    "source": "UK NHS"
   },
   {
     "ask": "How many days does it take for a million seconds to pass?",
@@ -18,21 +18,21 @@
   {
     "ask": "About how many chickens are alive in the world at any one time?",
     "unit": "chickens",
-    "answer": 26000000000,
+    "answer": 26500000000,
     "topic": "Nature",
-    "steps": ["There are about 3.25 chickens per person.", "Multiply by 8 billion people."],
-    "source": "Approximate figures after UN Food and Agriculture Organization, FAOSTAT"
+    "steps": ["There are about 3.26 chickens per person.", "Multiply by 8.1 billion people."],
+    "source": "Wikipedia; World Bank, World Development Indicators 2024"
   },
   {
     "ask": "How many liters of fuel would an average car use covering the distance from Rome to Athens?",
     "unit": "liters",
-    "answer": 94.5,
+    "answer": 111,
     "topic": "Travel",
     "steps": [
       "Rome and Athens are about 1,050 km apart in a straight line.",
-      "An average car uses about 9 liters per 100 km."
+      "An average US car uses about 10.6 liters per 100 km."
     ],
-    "source": "Great-circle distance between the cities; approximate figures after US EPA average fuel economy"
+    "source": "Wikidata; NASA planetary fact sheets; US EPA"
   },
   {
     "ask": "How many soccer pitches would cover Delaware?",
@@ -41,8 +41,8 @@
     "topic": "Measure",
     "steps": [
       "Delaware has about 5,047 square km of land.",
-      "A standard pitch is 105 × 68 m, about 140 per square km."
+      "A standard pitch is 7,140 square meters, about 140 per square km."
     ],
-    "source": "Approximate figures after US Census Bureau land area; FIFA pitch 105 × 68 m"
+    "source": "US Census Bureau; Wikipedia"
   }
 ]

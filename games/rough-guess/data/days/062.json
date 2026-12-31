@@ -5,7 +5,7 @@
     "answer": 166,
     "topic": "Measure",
     "steps": ["The Burj Khalifa is about 828 m tall.", "An adult giraffe stands about 5 m tall."],
-    "source": "Approximate figures after Council on Tall Buildings and Urban Habitat; San Diego Zoo"
+    "source": "Wikidata; Wikipedia"
   },
   {
     "ask": "How many 250-calorie candy bars hold the food energy an adult uses in a year?",
@@ -13,7 +13,7 @@
     "answer": 3210,
     "topic": "Everyday",
     "steps": ["About 2,200 calories a day is roughly 800,000 a year.", "Divide by 250."],
-    "source": "Approximate figures after US Dietary Guidelines"
+    "source": "UK NHS"
   },
   {
     "ask": "Counting one person per second without stopping, how many days would it take to count everyone in Kenya?",
@@ -28,8 +28,8 @@
     "unit": "kilograms",
     "answer": 1000,
     "topic": "Money",
-    "steps": ["A US bill weighs about 1 gram.", "A million grams is 1,000 kg."],
-    "source": "Approximate figures after US Bureau of Engraving and Printing"
+    "steps": ["A US bill weighs about 1 gram.", "A million of them weigh 1,000 kg."],
+    "source": "US Bureau of Engraving and Printing"
   },
   {
     "ask": "Climbing 10 floors a day, how many days would it take to climb the height of Everest?",
@@ -37,6 +37,6 @@
     "answer": 295,
     "topic": "Sport",
     "steps": ["Everest is 8,849 m tall.", "Ten floors is about 30 meters."],
-    "source": "Approximate figures after Nepal and China survey, 2020"
+    "source": "Wikidata; Wikipedia"
   }
 ]

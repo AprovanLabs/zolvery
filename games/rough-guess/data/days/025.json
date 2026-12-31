@@ -2,10 +2,13 @@
   {
     "ask": "How many pieces of mail does the US Postal Service handle on an average day?",
     "unit": "pieces",
-    "answer": 307000000,
+    "answer": 361000000,
     "topic": "Everyday",
-    "steps": ["USPS handled about 112 billion pieces in 2024.", "Divide by 365."],
-    "source": "Approximate figures after US Postal Service, fiscal year 2024"
+    "steps": [
+      "In 2025 USPS handled about 251,000 pieces every minute.",
+      "A day has 1,440 minutes."
+    ],
+    "source": "US Postal Service"
   },
   {
     "ask": "Drifting nonstop at 10 km/h in a balloon, how many days would the trip from Buenos Aires to Lima take?",
@@ -16,7 +19,7 @@
       "Buenos Aires and Lima are about 3,140 km apart in a straight line.",
       "At 10 km/h you drift 240 km a day."
     ],
-    "source": "Great-circle distance between the cities"
+    "source": "Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "How many Olympic swimming pools could the flow of the Mississippi River fill in one hour?",
@@ -27,7 +30,7 @@
       "The Mississippi River carries about 16,800 cubic meters of water a second.",
       "An Olympic pool holds about 2,500 cubic meters."
     ],
-    "source": "Approximate figures after US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
+    "source": "US National Park Service; Wikipedia"
   },
   {
     "ask": "How many kilograms does a blue whale calf gain in its first six months?",
@@ -35,7 +38,7 @@
     "answer": 16400,
     "topic": "Nature",
     "steps": ["A nursing calf gains about 90 kg a day.", "Six months is about 182 days."],
-    "source": "Approximate figures after Encyclopaedia Britannica"
+    "source": "Wikipedia"
   },
   {
     "ask": "About how many people in Thailand share your birthday?",

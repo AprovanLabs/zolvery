@@ -5,18 +5,18 @@
     "answer": 250,
     "topic": "Money",
     "steps": ["That is 100,000 pennies.", "A modern penny weighs 2.5 grams."],
-    "source": "Approximate figures after US Mint coin specifications"
+    "source": "Wikipedia"
   },
   {
     "ask": "At the speed of the International Space Station, how many minutes would it take to go from London to New York?",
     "unit": "minutes",
-    "answer": 12.1,
+    "answer": 11.9,
     "topic": "Space",
     "steps": [
       "London to New York is about 5,570 km.",
-      "The station moves at about 27,600 km/h, or 460 km a minute."
+      "The station moves at about 28,200 km/h, or 470 km a minute."
     ],
-    "source": "Approximate figures after NASA, International Space Station facts"
+    "source": "Wikidata; NASA planetary fact sheets; Wikipedia"
   },
   {
     "ask": "How many Eiffel Towers stacked up would reach from the deepest point of the ocean to the surface?",
@@ -24,7 +24,7 @@
     "answer": 33.1,
     "topic": "Earth",
     "steps": ["Challenger Deep is about 10,900 m down.", "The Eiffel Tower is 330 m tall."],
-    "source": "Approximate figures after NOAA"
+    "source": "NOAA; Wikidata"
   },
   {
     "ask": "How many babies are born in Australia on an average day?",
@@ -41,12 +41,12 @@
   {
     "ask": "How many liters of gasoline does an average US driver burn in a decade?",
     "unit": "liters",
-    "answer": 20400,
+    "answer": 23000,
     "topic": "Everyday",
     "steps": [
       "About 135,000 miles in ten years.",
-      "At 25 miles per gallon that is 5,400 gallons of 3.8 liters each."
+      "At 22.2 miles per gallon that is 6,070 gallons of 3.8 liters each."
     ],
-    "source": "Approximate figures after US FHWA and EPA averages"
+    "source": "US Federal Highway Administration; US EPA"
   }
 ]

@@ -9,7 +9,7 @@
       "A square that size is about 361 km on a side.",
       "Walking pace is about 5 km per hour."
     ],
-    "source": "World Bank, World Development Indicators 2022"
+    "source": "World Bank, World Development Indicators 2022; Wikipedia"
   },
   {
     "ask": "If the land of Denmark were shared equally, how many square meters would each person get?",
@@ -32,7 +32,7 @@
       "The pool holds 2,500 cubic meters, which is 2,500 tonnes.",
       "A large African elephant weighs about 6 tonnes."
     ],
-    "source": "Approximate figures after World Aquatics pool rules; San Diego Zoo"
+    "source": "Wikipedia; US Geological Survey"
   },
   {
     "ask": "About how many kilometers does Earth travel around the Sun in a 30-day month?",
@@ -40,7 +40,7 @@
     "answer": 77200000,
     "topic": "Space",
     "steps": ["At about 30 km/s, Earth covers 2.6 million km a day.", "Count that over 30 days."],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "Folding a 0.1 mm sheet of paper in half 20 times would, in theory, make it how many meters thick?",

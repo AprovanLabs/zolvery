@@ -9,7 +9,7 @@
       "A square that size is about 303 km on a side.",
       "Walking pace is about 5 km per hour."
     ],
-    "source": "World Bank, World Development Indicators 2022"
+    "source": "World Bank, World Development Indicators 2022; Wikipedia"
   },
   {
     "ask": "How many 50-seat buses would it take to carry everyone in New Zealand at once?",
@@ -17,7 +17,7 @@
     "answer": 102000,
     "topic": "People",
     "steps": ["New Zealand has about 5.08 million people.", "Divide by 50 seats per bus."],
-    "source": "World Bank, World Development Indicators 2022; 50-seat coach assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "How many minutes would a sound take to travel from Edinburgh to Barcelona?",
@@ -28,7 +28,7 @@
       "Edinburgh and Barcelona are about 1,660 km apart in a straight line.",
       "Sound covers about 20.6 km a minute in air."
     ],
-    "source": "Great-circle distance between the cities; speed of sound 343 m/s"
+    "source": "Wikipedia; Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "About how many centimeters farther from Earth does the Moon drift in a decade?",
@@ -36,14 +36,14 @@
     "answer": 38,
     "topic": "Space",
     "steps": ["The Moon recedes about 3.8 cm a year.", "Count that over 3,652 days."],
-    "source": "Approximate figures after NASA lunar laser ranging"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "About how many soccer balls weigh as much as a hippopotamus?",
     "unit": "soccer balls",
-    "answer": 3490,
+    "answer": 3260,
     "topic": "Measure",
-    "steps": ["A hippopotamus weighs about 1,500 kg.", "One ball weighs about 430 grams."],
-    "source": "Approximate figures after San Diego Zoo; IFAB Laws of the Game"
+    "steps": ["A hippopotamus weighs about 1,400 kg.", "One ball weighs about 430 grams."],
+    "source": "Wikipedia; IFAB Laws of the Game"
   }
 ]

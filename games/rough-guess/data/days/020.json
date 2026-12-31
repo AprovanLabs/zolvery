@@ -5,7 +5,7 @@
     "answer": 15100,
     "topic": "Everyday",
     "steps": ["About 132 million babies are born each year.", "Divide by 8,760 hours."],
-    "source": "Approximate figures after UN World Population Prospects"
+    "source": "UN World Population Prospects via Our World in Data"
   },
   {
     "ask": "If Antarctica's ice sheet were spread evenly over the contiguous United States, how many meters thick would it be?",
@@ -16,7 +16,7 @@
       "Antarctic ice totals about 26.5 million cubic km.",
       "The contiguous US covers about 8.1 million square km."
     ],
-    "source": "Approximate figures after British Antarctic Survey; US Census Bureau"
+    "source": "Wikipedia"
   },
   {
     "ask": "How many babies are born in South Korea on an average day?",
@@ -39,17 +39,14 @@
       "São Paulo and Quito are about 4,310 km apart in a straight line.",
       "At 20 km/h for 5 hours you cover 100 km a day."
     ],
-    "source": "Great-circle distance between the cities; cycling pace of 20 km/h"
+    "source": "Wikipedia; Wikidata; NASA planetary fact sheets"
   },
   {
-    "ask": "How many years would one riding mower, running nonstop, need to mow all of Arizona?",
-    "unit": "years",
-    "answer": 4200,
+    "ask": "How many Manhattans would fit in Arizona?",
+    "unit": "Manhattans",
+    "answer": 5010,
     "topic": "Measure",
-    "steps": [
-      "Arizona has about 294,000 square km of land.",
-      "A riding mower cuts roughly 8,000 square meters an hour, or 70 square km a year."
-    ],
-    "source": "Approximate figures after US Census Bureau land area; riding mower at about 8,000 m² an hour"
+    "steps": ["Arizona has about 294,000 square km of land.", "Manhattan has about 59 square km."],
+    "source": "US Census Bureau; Wikipedia"
   }
 ]

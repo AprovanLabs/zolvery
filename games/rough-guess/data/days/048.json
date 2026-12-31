@@ -6,9 +6,9 @@
     "topic": "Measure",
     "steps": [
       "Maine has about 79,883 square km of land.",
-      "A standard pitch is 105 × 68 m, about 140 per square km."
+      "A standard pitch is 7,140 square meters, about 140 per square km."
     ],
-    "source": "Approximate figures after US Census Bureau land area; FIFA pitch 105 × 68 m"
+    "source": "US Census Bureau; Wikipedia"
   },
   {
     "ask": "About how many steps would it take to walk the distance from Perth to Sydney?",
@@ -19,15 +19,15 @@
       "Perth and Sydney are about 3,290 km apart in a straight line.",
       "A step is about 0.75 m, so roughly 1,330 steps per km."
     ],
-    "source": "Great-circle distance between the cities; step length of 0.75 m"
+    "source": "Wikipedia; Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "How many Earths could you line up side by side between Earth and the Moon?",
     "unit": "Earths",
     "answer": 30.2,
     "topic": "Space",
-    "steps": ["The Moon is about 384,400 km away on average.", "Earth is about 12,740 km across."],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "steps": ["The Moon is about 384,000 km away on average.", "Earth is about 12,740 km across."],
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many 50-seat buses would it take to carry everyone in the Philippines at once?",
@@ -35,7 +35,7 @@
     "answer": 2280000,
     "topic": "People",
     "steps": ["The Philippines has about 114 million people.", "Divide by 50 seats per bus."],
-    "source": "World Bank, World Development Indicators 2022; 50-seat coach assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "How many kilograms of CO2 come from burning a full 50-liter tank of gasoline?",
@@ -46,6 +46,6 @@
       "Each liter of gasoline produces about 2.35 kg of CO2.",
       "It weighs more than the fuel because it takes oxygen from the air."
     ],
-    "source": "Approximate figures after US EPA greenhouse gas equivalencies"
+    "source": "US EPA"
   }
 ]

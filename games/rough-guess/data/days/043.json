@@ -8,7 +8,7 @@
       "South Korea uses about 11,900 kilowatt-hours of electricity per person a year.",
       "One 10-watt bulb on for 8,760 hours uses about 88 kilowatt-hours."
     ],
-    "source": "World Bank, World Development Indicators 2022; 10-watt LED assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "How many meters tall is a stack of one million one-dollar bills?",
@@ -16,7 +16,7 @@
     "answer": 110,
     "topic": "Money",
     "steps": ["A US bill is about 0.11 mm thick.", "Multiply by a million."],
-    "source": "Approximate figures after US Bureau of Engraving and Printing"
+    "source": "Wikipedia"
   },
   {
     "ask": "How many years would an airliner flying at 900 km/h need to travel from the Sun to Mercury?",
@@ -27,18 +27,18 @@
       "The distance is about 57.9 million km.",
       "At 900 km/h a plane covers about 7.9 million km a year."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
-    "ask": "How many bathtubs of water does an Olympic swimming pool hold?",
-    "unit": "bathtubs",
-    "answer": 16700,
+    "ask": "How many baths' worth of water does an Olympic swimming pool hold?",
+    "unit": "baths",
+    "answer": 31300,
     "topic": "Measure",
     "steps": [
-      "An Olympic pool is 50 × 25 × 2 m, or 2.5 million liters.",
-      "A bath takes about 150 liters."
+      "An Olympic pool holds about 2,500 cubic meters, or 2.5 million liters.",
+      "A bath takes about 80 liters."
     ],
-    "source": "Approximate figures after World Aquatics pool rules"
+    "source": "Wikipedia; Waterwise"
   },
   {
     "ask": "If the land of Brazil were shared equally, how many square meters would each person get?",

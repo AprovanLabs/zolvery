@@ -8,7 +8,7 @@
       "The canyon averages about 1,600 m deep.",
       "The Statue of Liberty is 93 m from ground to torch."
     ],
-    "source": "Approximate figures after US National Park Service"
+    "source": "US National Park Service"
   },
   {
     "ask": "How many 10-watt bulbs running all year match the electricity New Zealand uses per person?",
@@ -19,15 +19,15 @@
       "New Zealand uses about 8,210 kilowatt-hours of electricity per person a year.",
       "One 10-watt bulb on for 8,760 hours uses about 88 kilowatt-hours."
     ],
-    "source": "World Bank, World Development Indicators 2022; 10-watt LED assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "How many times does a GPS satellite circle Earth in a 30-day month?",
     "unit": "orbits",
     "answer": 60,
     "topic": "Space",
-    "steps": ["GPS satellites orbit about 20,200 km up.", "Each one circles Earth twice a day."],
-    "source": "Approximate figures after US Space Force, GPS.gov"
+    "steps": ["GPS satellites orbit about 20,200 km up.", "Each one makes 2 orbits a day."],
+    "source": "GPS.gov"
   },
   {
     "ask": "Walking 6 hours a day, how many days would it take to cover the distance from Montreal to Houston?",
@@ -38,7 +38,7 @@
       "Montreal and Houston are about 2,580 km apart in a straight line.",
       "At 5 km/h for 6 hours you cover 30 km a day."
     ],
-    "source": "Great-circle distance between the cities; walking pace of 5 km/h"
+    "source": "Wikidata; NASA planetary fact sheets; Wikipedia"
   },
   {
     "ask": "At three meals each, how many meals are eaten in Japan in a week?",

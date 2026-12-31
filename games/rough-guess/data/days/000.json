@@ -5,15 +5,15 @@
     "answer": 177000000,
     "topic": "Measure",
     "steps": ["The Eiffel Tower weighs about 10,100 tonnes.", "One egg weighs about 57 grams."],
-    "source": "Approximate figures after Eiffel Tower official site; USDA"
+    "source": "Wikidata; Wikipedia"
   },
   {
     "ask": "How many kilometers does a professional midfielder run over a 38-game season?",
     "unit": "kilometers",
     "answer": 418,
     "topic": "Sport",
-    "steps": ["Midfielders cover about 11 km a match.", "Multiply by 38."],
-    "source": "Typical top-league tracking data"
+    "steps": ["Top players cover about 11 km a match.", "Multiply by 38."],
+    "source": "Bangsbo 1994"
   },
   {
     "ask": "How many 10-watt bulbs running all year match the electricity Germany uses per person?",
@@ -24,7 +24,7 @@
       "Germany uses about 6,320 kilowatt-hours of electricity per person a year.",
       "One 10-watt bulb on for 8,760 hours uses about 88 kilowatt-hours."
     ],
-    "source": "World Bank, World Development Indicators 2022; 10-watt LED assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "How many square meters of cropland does Turkey have per person?",
@@ -41,9 +41,9 @@
   {
     "ask": "How many meters would one hair grow over 50 years if it never stopped?",
     "unit": "meters",
-    "answer": 7.5,
+    "answer": 5.47,
     "topic": "Body",
-    "steps": ["Hair grows about 1.25 cm a month, or 15 cm a year.", "Multiply by 50."],
-    "source": "Approximate figures after American Academy of Dermatology"
+    "steps": ["Hair grows about 0.3 mm a day, or 11 cm a year.", "Multiply by 50."],
+    "source": "OpenStax Anatomy and Physiology"
   }
 ]

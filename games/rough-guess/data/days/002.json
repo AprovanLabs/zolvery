@@ -8,18 +8,18 @@
       "Fingernails grow about 3.47 mm a month, or 0.114 mm a day.",
       "Count that over 3,652 days."
     ],
-    "source": "Approximate figures after Yaemsiri et al. 2010"
+    "source": "Yaemsiri et al. 2010"
   },
   {
     "ask": "About how many liters of milk weigh as much as a fully loaded Boeing 747?",
     "unit": "liters of milk",
-    "answer": 388000,
+    "answer": 385000,
     "topic": "Measure",
     "steps": [
-      "A fully loaded Boeing 747 weighs about 400 tonnes.",
+      "A fully loaded Boeing 747 weighs about 397 tonnes.",
       "One liter weighs about 1.03 kg."
     ],
-    "source": "Approximate figures after Boeing; USDA"
+    "source": "Wikipedia; USDA FoodData Central"
   },
   {
     "ask": "How many times does Mars orbit the Sun during an 80-year human life?",
@@ -30,7 +30,7 @@
       "80 Earth years is about 29,200 days.",
       "One year on Mars lasts about 687 Earth days."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many times would the people of Italy fill Wembley Stadium?",
@@ -41,17 +41,17 @@
       "Italy has about 59 million people.",
       "Wembley Stadium in London holds 90,000 people."
     ],
-    "source": "World Bank, World Development Indicators 2022; Wembley Stadium capacity"
+    "source": "World Bank, World Development Indicators 2022; Wembley Stadium"
   },
   {
-    "ask": "About how many letters are in a 300-page novel?",
-    "unit": "letters",
-    "answer": 423000,
+    "ask": "How many liters of water does an average American family of four use at home in a year?",
+    "unit": "liters",
+    "answer": 453000,
     "topic": "Everyday",
     "steps": [
-      "A page holds around 300 words, so 90,000 words.",
-      "English words average just under 5 letters."
+      "Each American uses about 310 liters a day at home.",
+      "Multiply by 4 people and 365 days."
     ],
-    "source": "Typical page count and English word length"
+    "source": "US EPA WaterSense"
   }
 ]

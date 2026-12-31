@@ -8,23 +8,23 @@
       "80 Earth years is about 29,200 days.",
       "One year on Jupiter lasts about 4,331 Earth days."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
-    "ask": "How many standard Lego bricks stacked up would reach 3 meters?",
-    "unit": "bricks",
-    "answer": 313,
-    "topic": "Everyday",
-    "steps": ["A standard Lego brick is 9.6 mm tall.", "About 104 bricks make a meter."],
-    "source": "Approximate figures after Lego brick dimensions"
+    "ask": "The fastest bamboo grows about 90 cm a day. How many days would it need to grow as tall as a 10-story building?",
+    "unit": "days",
+    "answer": 33,
+    "topic": "Nature",
+    "steps": ["Ten stories is about 30 m, or 3,000 cm.", "Divide by 90 cm a day."],
+    "source": "Guinness World Records; Wikipedia"
   },
   {
     "ask": "Moving nonstop at walking pace, how many hours would it take to cover the length of the Erie Canal?",
     "unit": "hours",
-    "answer": 117,
+    "answer": 113,
     "topic": "Travel",
-    "steps": ["The Erie Canal is about 584 km long.", "Walking pace is about 5 km/h."],
-    "source": "Approximate figures after New York State Canal Corporation"
+    "steps": ["The Erie Canal is about 565 km long.", "Walking pace is about 5 km/h."],
+    "source": "Wikipedia"
   },
   {
     "ask": "How many meters tall is a stack of $10,000 in US quarters?",
@@ -32,7 +32,7 @@
     "answer": 70,
     "topic": "Money",
     "steps": ["That is 40,000 quarters.", "Each is 1.75 mm thick."],
-    "source": "Approximate figures after US Mint coin specifications"
+    "source": "Wikipedia"
   },
   {
     "ask": "How many adults standing on each other's heads would reach the height of the CN Tower?",
@@ -40,6 +40,6 @@
     "answer": 325,
     "topic": "Measure",
     "steps": ["The CN Tower is about 553 m tall.", "An average adult is about 1.7 m tall."],
-    "source": "Approximate figures after CN Tower"
+    "source": "Wikidata; US CDC"
   }
 ]

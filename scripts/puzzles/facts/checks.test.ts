@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { find, type Prompt } from '../../../games/past-the-obvious/answers';
 import type { Question } from '../../../games/rough-guess/numbers';
+import { creditOf, factProblem, readCollection } from './bank';
 import { keepPlaces, readDealt } from './dealt';
+import { creditFor, readLedger, storedFigures } from './figures';
 import { listProblems, readLists } from './lists';
-import { agrees, credit } from './working';
+import { agrees } from './working';
 
 const text = readFileSync('scripts/puzzles/past-the-obvious.txt', 'utf8');
 
@@ -59,13 +61,40 @@ describe('working', () => {
     expect(agrees(q)).toBe(false);
     expect(agrees({ ...q, answer: 24e9 })).toBe(true);
   });
+});
 
-  it('labels recalled figures as approximate', () => {
-    expect(credit('NASA')).toBe('Approximate figures after NASA');
-    expect(credit('Arithmetic')).toBe('Arithmetic');
-    const bank = 'World Bank, World Development Indicators 2022';
-    expect(credit(bank)).toBe(bank);
-    expect(readFileSync('games/rough-guess/rules.md', 'utf8')).not.toMatch(/public sources/);
+describe('figures', () => {
+  const all = readCollection('figures');
+
+  it('are all checked against a named source', () => {
+    expect(all.length).toBeGreaterThan(0);
+    for (const f of all) {
+      expect(factProblem(f), f.id).toBeNull();
+      expect(f, f.id).toMatchObject({ review: 'checked', used: 'rough-guess' });
+      expect(f.url, f.id).toMatch(/^https:\/\//);
+      expect(f.by, f.id).toBeTruthy();
+      expect(['measure', 'place']).toContain(f.kind);
+    }
+    expect(new Set(all.map((f) => f.id)).size).toBe(all.length);
+  });
+
+  it('match the ledger', () => {
+    const stored = storedFigures();
+    const ledger = readLedger();
+    expect(stored.size).toBe(ledger.length);
+    for (const { fact } of ledger)
+      expect(stored.get(fact.id.replace('figure:', '')), fact.id).toEqual({
+        ...fact,
+        checked: expect.any(String),
+      });
+  });
+
+  it('credit every question', () => {
+    const known = new Set([...all, ...readCollection('countries-2022')].map(creditOf));
+    known.add('Arithmetic');
+    for (const q of readDealt<Question>('rough-guess').flat())
+      for (const c of q.source.split('; ')) expect(known.has(c), `${q.ask}: ${c}`).toBe(true);
+    expect(creditFor([all[0], all[0]])).toBe(creditOf(all[0]));
   });
 });
 
@@ -87,4 +116,7 @@ it('keeps dealt days in place', () => {
     ['a9', 'b2'],
   ]);
   expect(keepPlaces(before, ['a1'], (s) => s)).toBeNull();
+  const old = [['People of Peru in line', 'People of Chile in line']];
+  const reworded = ['A line of everyone in Chile', 'A line of everyone in Peru'];
+  expect(keepPlaces(old, reworded, (s) => s)).toEqual([[reworded[1], reworded[0]]]);
 });

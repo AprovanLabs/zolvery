@@ -13,10 +13,10 @@
   {
     "ask": "About how many heartbeats does an adult have in 100 days?",
     "unit": "beats",
-    "answer": 10100000,
+    "answer": 10800000,
     "topic": "Body",
-    "steps": ["About 70 beats a minute is roughly 100,000 a day.", "Count that over 100 days."],
-    "source": "Approximate figures after American Heart Association"
+    "steps": ["About 75 beats a minute is roughly 108,000 a day.", "Count that over 100 days."],
+    "source": "OpenStax Anatomy and Physiology"
   },
   {
     "ask": "How many tonnes of water fall on one square kilometer in a 25 mm downpour?",
@@ -25,9 +25,9 @@
     "topic": "Earth",
     "steps": [
       "25 mm over a square kilometer is 25,000 cubic meters.",
-      "Each cubic meter of water weighs a tonne."
+      "Each cubic meter of water weighs 1,000 kg."
     ],
-    "source": "Approximate figures after US Geological Survey"
+    "source": "US Geological Survey"
   },
   {
     "ask": "About how many Earths would fit inside Saturn by volume?",
@@ -38,7 +38,7 @@
       "Averaged in every direction, Saturn is about 9.14 times as wide as Earth.",
       "Volume grows with the cube of width."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "If every baby born in Jamaica in one year later joined a class of 25, how many classrooms would they need?",
@@ -50,6 +50,6 @@
       "About 11.9 births per 1,000 people makes 33,700 a year.",
       "Divide by 25."
     ],
-    "source": "World Bank, World Development Indicators 2022; 25 pupils per class assumed"
+    "source": "World Bank, World Development Indicators 2022"
   }
 ]

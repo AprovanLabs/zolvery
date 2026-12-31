@@ -43,6 +43,8 @@ export interface SupplyDraft {
   group?: string;
   /** 1 is easy and 3 is hard. A day mixes levels and starts with the easiest. */
   level?: number;
+  /** A second way to mix a day, from 0 to 19, such as an era. Reviewers don't see it. */
+  band?: number;
   sources: SupplySource[];
 }
 
@@ -162,6 +164,8 @@ export function draftProblem(d: any): string | null {
   if (!maybe(d.detail, SUPPLY.detail) || !maybe(d.group, SUPPLY.group))
     return `${d.id} has a detail or group that is empty or too long`;
   if (d.level !== undefined && ![1, 2, 3].includes(d.level)) return `${d.id}: level is 1, 2, or 3`;
+  if (d.band !== undefined && !(Number.isInteger(d.band) && d.band >= 0 && d.band < SUPPLY.per))
+    return `${d.id}: band is 0 to ${SUPPLY.per - 1}`;
   if (!Array.isArray(d.sources) || !d.sources.length || d.sources.length > SUPPLY.sources)
     return `${d.id} needs 1 to ${SUPPLY.sources} sources`;
   if (!d.sources.every(isSource)) return `${d.id}: each source needs a label and an https url`;
@@ -189,12 +193,11 @@ export const dayContent = (per: number, parts: Json[]): Json => (per === 1 ? par
 
 /**
  * Picks one day's items from a pool in order. The first is always taken, and
- * the rest prefer new groups and the mix of levels the pool has.
+ * the rest prefer new bands and groups and the mix of levels the pool has.
  */
-export function pickDay<T extends { group?: string | null; level?: number | null }>(
-  pool: readonly T[],
-  per: number,
-): T[] {
+export function pickDay<
+  T extends { group?: string | null; level?: number | null; band?: number | null },
+>(pool: readonly T[], per: number): T[] {
   if (pool.length < per) return [];
   const level = (t: T) => t.level ?? 2;
   const share = [0, 0, 0, 0];
@@ -207,7 +210,8 @@ export function pickDay<T extends { group?: string | null; level?: number | null
     for (const t of pool) {
       if (out.includes(t)) continue;
       const same = t.group ? out.filter((o) => o.group === t.group).length : 0;
-      const fit = share[level(t)] - same * 10;
+      const near = t.band == null ? 0 : out.filter((o) => o.band === t.band).length;
+      const fit = share[level(t)] - same * 10 - near * 20;
       if (fit > top + 1e-9) {
         top = fit;
         best = t;

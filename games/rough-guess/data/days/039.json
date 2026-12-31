@@ -4,8 +4,8 @@
     "unit": "steps",
     "answer": 3010,
     "topic": "Measure",
-    "steps": ["One World Trade Center is about 541 m tall.", "A typical stair rises about 18 cm."],
-    "source": "Approximate figures after Council on Tall Buildings and Urban Habitat; International Building Code stair height"
+    "steps": ["One World Trade Center is about 541 m tall.", "A stair rises about 18 cm at most."],
+    "source": "Wikidata; US Access Board, ADA Standards"
   },
   {
     "ask": "If the Sun were a ball 1 meter wide, how many meters away would Neptune be?",
@@ -13,15 +13,15 @@
     "answer": 3240,
     "topic": "Space",
     "steps": ["Neptune is about 4.5 billion km from the Sun.", "That is about 3,240 Sun-widths."],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many passengers pass through US airport security on an average day?",
     "unit": "passengers",
-    "answer": 2470000,
+    "answer": 2480000,
     "topic": "Everyday",
-    "steps": ["The TSA screened about 900 million people in 2024.", "Divide by 365."],
-    "source": "Approximate figures after US Transportation Security Administration"
+    "steps": ["The TSA screened about 904 million people in 2024.", "Divide by 365."],
+    "source": "US Transportation Security Administration"
   },
   {
     "ask": "How many times would the people of the Netherlands fill Wembley Stadium?",
@@ -32,7 +32,7 @@
       "The Netherlands has about 17.7 million people.",
       "Wembley Stadium in London holds 90,000 people."
     ],
-    "source": "World Bank, World Development Indicators 2022; Wembley Stadium capacity"
+    "source": "World Bank, World Development Indicators 2022; Wembley Stadium"
   },
   {
     "ask": "Of every 10,000 liters of water on Earth, about how many liters are fresh water?",
@@ -43,6 +43,6 @@
       "Only about 2.5% of Earth's water is fresh.",
       "Most of that is locked in ice and underground."
     ],
-    "source": "Approximate figures after US Geological Survey"
+    "source": "US Geological Survey"
   }
 ]

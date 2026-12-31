@@ -5,7 +5,7 @@
     "answer": 59800,
     "topic": "People",
     "steps": ["Portugal has about 10.8 million people.", "Divide by 180 seats per jet."],
-    "source": "World Bank, World Development Indicators 2022; 180-seat jet assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "How many years would light need to cross the Milky Way?",
@@ -16,7 +16,7 @@
       "The disk of the Milky Way is about 100,000 light-years across.",
       "Light covers one light-year each year."
     ],
-    "source": "Approximate figures after NASA"
+    "source": "NASA"
   },
   {
     "ask": "At 3 hours of phone use a day, how many full days a year is that?",
@@ -40,6 +40,6 @@
     "answer": 2220,
     "topic": "Measure",
     "steps": ["Mount Fuji is about 3,776 m tall.", "An average adult is about 1.7 m tall."],
-    "source": "Approximate figures after Geospatial Information Authority of Japan"
+    "source": "Wikipedia; US CDC"
   }
 ]

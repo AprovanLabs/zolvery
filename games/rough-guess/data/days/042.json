@@ -8,7 +8,7 @@
       "Vermont has about 23,871 square km of land.",
       "A parking space is about 15 square meters, with no room left for lanes."
     ],
-    "source": "Approximate figures after US Census Bureau land area; parking space of about 15 m²"
+    "source": "US Census Bureau; Wikipedia"
   },
   {
     "ask": "Counting one person per second without stopping, how many days would it take to count everyone in the United States?",
@@ -21,21 +21,18 @@
   {
     "ask": "A novelist types 500 words a day. About how many keystrokes is that in a year?",
     "unit": "keystrokes",
-    "answer": 1100000,
+    "answer": 913000,
     "topic": "Everyday",
-    "steps": [
-      "English averages about 6 keystrokes per word with the space.",
-      "That is 3,000 a day."
-    ],
-    "source": "Standard typing measure"
+    "steps": ["Typing speed counts 5 keystrokes per word, space included.", "That is 2,500 a day."],
+    "source": "Wikipedia"
   },
   {
     "ask": "How many meters of fingernail would one finger grow in 80 years?",
     "unit": "meters",
-    "answer": 3.36,
+    "answer": 3.33,
     "topic": "Body",
     "steps": ["Fingernails grow about 3.5 mm a month.", "80 years is 960 months."],
-    "source": "Approximate figures after Yaemsiri et al. 2010, nail growth study"
+    "source": "Yaemsiri et al. 2010"
   },
   {
     "ask": "Skipping a $5 coffee every day, how many dollars would you save in 30 years?",

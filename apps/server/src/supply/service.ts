@@ -55,6 +55,8 @@ CREATE INDEX supply_items_state ON supply_items (game, state, day, id);
 CREATE INDEX supply_items_day ON supply_items (game, day) WHERE day IS NOT NULL;
 `;
 
+export const BAND_SQL = 'ALTER TABLE supply_items ADD COLUMN band INTEGER;';
+
 const L = BUDGET.supply;
 const STATES: SupplyState[] = ['waiting', 'approved', 'rejected'];
 const SHOWN = 'id, batch, state, grp, level, shown, day, error';
@@ -65,6 +67,7 @@ interface Row {
   state: SupplyState;
   grp: string | null;
   level: number | null;
+  band: number | null;
   shown: string;
   content: string;
   day: string | null;
@@ -233,13 +236,14 @@ export function createSupply(app: App, { manual = false } = {}) {
         );
         for (const { d, json, hash } of fresh)
           store.run(
-            'INSERT INTO supply_items (game, batch, fact, hash, grp, level, shown, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO supply_items (game, batch, fact, hash, grp, level, band, shown, content) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
             game.slug,
             b.id,
             d.id,
             hash,
             d.group?.trim() ?? null,
             d.level ?? null,
+            d.band ?? null,
             JSON.stringify({
               ask: d.ask.trim(),
               answer: d.answer.trim(),
@@ -277,7 +281,7 @@ export function createSupply(app: App, { manual = false } = {}) {
     while (!closed && clashes < 5 && count(slug, 'approved') >= per) {
       const pool = store
         .all<Row>(
-          `SELECT id, grp, level, content FROM supply_items
+          `SELECT id, grp, level, band, content FROM supply_items
            WHERE game = ? AND state = 'approved' AND day IS NULL ORDER BY id LIMIT ?`,
           slug,
           per === 1 ? 1 : L.pool,

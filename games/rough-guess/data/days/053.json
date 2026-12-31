@@ -16,15 +16,15 @@
       "Seoul and Bangkok are about 3,720 km apart in a straight line.",
       "At 20 km/h for 5 hours you cover 100 km a day."
     ],
-    "source": "Great-circle distance between the cities; cycling pace of 20 km/h"
+    "source": "Wikipedia; Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "About how many heartbeats does an adult have in 80 years?",
     "unit": "beats",
-    "answer": 2950000000,
+    "answer": 3160000000,
     "topic": "Body",
-    "steps": ["About 70 beats a minute is roughly 100,000 a day.", "Count that over 29,220 days."],
-    "source": "Approximate figures after American Heart Association"
+    "steps": ["About 75 beats a minute is roughly 108,000 a day.", "Count that over 29,220 days."],
+    "source": "OpenStax Anatomy and Physiology"
   },
   {
     "ask": "How many square meters of cropland does India have per person?",
@@ -41,12 +41,12 @@
   {
     "ask": "Stacked flat, how many kilometers high would all US paper currency in circulation reach?",
     "unit": "kilometers",
-    "answer": 6050,
+    "answer": 6090,
     "topic": "Money",
     "steps": [
-      "About 55 billion notes were in circulation in 2024.",
+      "About 55.4 billion notes were in circulation in 2024.",
       "Each is about 0.11 mm thick."
     ],
-    "source": "Approximate figures after US Federal Reserve; US Bureau of Engraving and Printing"
+    "source": "US Federal Reserve; Wikipedia"
   }
 ]

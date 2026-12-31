@@ -33,10 +33,13 @@
   {
     "ask": "How many phone charges take as much energy as running a 2,000-watt kettle for one hour?",
     "unit": "charges",
-    "answer": 133,
+    "answer": 154,
     "topic": "Everyday",
-    "steps": ["The kettle uses 2,000 watt-hours.", "A phone battery holds about 15 watt-hours."],
-    "source": "Typical smartphone battery capacity"
+    "steps": [
+      "The kettle uses 2,000 watt-hours.",
+      "A typical phone battery holds about 13 watt-hours."
+    ],
+    "source": "Wikipedia"
   },
   {
     "ask": "About how many US quarters weigh as much as a blue whale?",
@@ -44,6 +47,6 @@
     "answer": 26500000,
     "topic": "Measure",
     "steps": ["A blue whale weighs about 150 tonnes.", "One quarter weighs about 5.67 grams."],
-    "source": "Approximate figures after NOAA; US Mint"
+    "source": "NOAA Fisheries; US Code, 31 U.S.C. 5112"
   }
 ]
