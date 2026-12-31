@@ -49,7 +49,7 @@ import './style.css';
 const FIRST = rosterLimits(LIMITS).start;
 
 export const game = defineGame({
-  name: 'Where It Lands',
+  name: 'Sliding Scale',
   description:
     'Give one clue that points to a hidden spot between two opposites, and see if your friends can find it.',
   setup: ({ random }): State => begin(random),

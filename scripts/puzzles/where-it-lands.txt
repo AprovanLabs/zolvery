@@ -1,4 +1,4 @@
-// Pairs for Where It Lands. `pnpm puzzles where-it-lands` checks them and writes the game's prompts.
+// Pairs for Sliding Scale. `pnpm puzzles where-it-lands` checks them and writes the game's prompts.
 // Each line is the two ends of one line. Favor pairs people argue about, with examples all along it.
 
 == food | Food and drink
