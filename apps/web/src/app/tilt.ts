@@ -64,6 +64,29 @@ async function allowTilt(): Promise<TiltStatus> {
   return known;
 }
 
+/** Longest the screen stays on for one request. */
+const AWAKE = 10 * 60_000;
+
+/** Keeps the screen on until the returned function is called. */
+function keepAwake(most = 0): () => void {
+  let lock: WakeLockSentinel | undefined;
+  let over = false;
+  navigator.wakeLock
+    ?.request('screen')
+    .then((l) => {
+      if (over) void l.release().catch(() => undefined);
+      else lock = l;
+    })
+    .catch(() => undefined);
+  const rest = () => {
+    over = true;
+    clearTimeout(timer);
+    void lock?.release().catch(() => undefined);
+  };
+  const timer = most ? setTimeout(rest, most) : undefined;
+  return rest;
+}
+
 /** One frame's use of the sensor. `prompt` opens or closes the question to the player. */
 export function tiltFor(
   tell: (what: TiltNews) => void,
@@ -72,6 +95,7 @@ export function tiltFor(
   let live = true;
   let on = false;
   let stop: (() => void) | null = null;
+  let rest: (() => void) | null = null;
   let asking = false;
   let closed = Number.NEGATIVE_INFINITY;
 
@@ -94,19 +118,10 @@ export function tiltFor(
       tell(g);
     };
     addEventListener('deviceorientation', hear);
-    let lock: WakeLockSentinel | undefined;
-    let over = false;
-    navigator.wakeLock
-      ?.request('screen')
-      .then((l) => {
-        if (over) void l.release().catch(() => undefined);
-        else lock = l;
-      })
-      .catch(() => undefined);
+    const rest = keepAwake();
     stop = () => {
-      over = true;
       removeEventListener('deviceorientation', hear);
-      void lock?.release().catch(() => undefined);
+      rest();
       stop = null;
     };
   };
@@ -126,6 +141,11 @@ export function tiltFor(
 
   return {
     async want(want: TiltWant): Promise<TiltStatus> {
+      if (want === 'awake' || want === 'rest') {
+        rest?.();
+        rest = live && want === 'awake' ? keepAwake(AWAKE) : null;
+        return known ?? 'none';
+      }
       if (want === 'on') on = true;
       if (want === 'off') {
         on = false;
@@ -143,6 +163,7 @@ export function tiltFor(
     stop() {
       live = false;
       stop?.();
+      rest?.();
       if (asking) prompt(null);
     },
   };

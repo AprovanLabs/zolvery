@@ -1,11 +1,9 @@
 import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import type { Seat } from '../api';
 import { useMatch } from '../view/context';
-import { type Box, cx, seatColor, vars } from './base';
+import { seatColor, vars } from './base';
 import type { Beats } from './beat';
-import { FillProvider, useGrowth } from './filling';
 import { bump, cheer, pending, pulse, still, useChange } from './motion';
-import type { Accent } from './pieces';
 import { useSteady } from './steady';
 
 export { type Ball, BallIcon, ShotTable, type ShotTableProps } from './aim';
@@ -15,15 +13,19 @@ export * from './beat';
 export { useBoardMotion } from './board';
 export * from './cards';
 export * from './council';
+export { type Cue, SoundSwitch, useCue } from './cues';
 export * from './dice';
 export * from './dominoes';
 export { type DragDrop, type DragOptions, useDragDrop } from './drag';
 export { type Edge, EdgeBoard, type EdgeCell } from './edges';
 export * from './field';
 export * from './figure';
+export { Board, Choice } from './frame';
 export * from './grid';
 export * from './mahjong';
 export * from './map';
+export * from './party';
+export * from './partyview';
 export * from './pieces';
 export * from './piles';
 export { type FieldView, Playfield, type PlayfieldProps } from './playfield';
@@ -44,41 +46,6 @@ export * from './table';
 export { type Chain, Tower, type TowerLayer, useChain } from './tower';
 export * from './turns';
 export * from './words';
-
-/**
- * The outer column of a game. Give a new game an `accent`, or `stone` where
- * seat colors fill the board. It colors the pieces inside, tightens the
- * spacing, animates what changes, and grows the board and cards to fill the
- * screen.
- */
-export function Board({
-  width,
-  accent,
-  fill = !!accent,
-  className,
-  style,
-  children,
-}: Box & {
-  /** Width in pixels. A board that fills grows wider from here. */
-  width?: number;
-  accent?: Accent;
-  /** Grows grids, cards, and dice to fill spare screen space. On by default with an `accent`. */
-  fill?: boolean;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const filler = useGrowth(ref, fill);
-  return (
-    <div
-      ref={ref}
-      className={cx('z-board', className)}
-      data-accent={accent}
-      data-fill={filler ? true : undefined}
-      style={{ ...vars({ '--z-width': width && `${width}px` }), ...style }}
-    >
-      <FillProvider filler={filler}>{children}</FillProvider>
-    </div>
-  );
-}
 
 /**
  * Every seat, with the active one filled. `scores` may hold any short mark.
@@ -157,38 +124,6 @@ export function Seats({
         </li>
       ))}
     </ul>
-  );
-}
-
-export function Choice<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  options: readonly (T | { value: T; label: ReactNode })[];
-  value: T | null;
-  onChange: (value: T) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <fieldset className="z-choice" aria-label={label} disabled={disabled}>
-      {options.map((o) => {
-        const opt = typeof o === 'object' ? o : { value: o, label: o };
-        return (
-          <button
-            key={opt.value}
-            type="button"
-            aria-pressed={opt.value === value}
-            onClick={() => onChange(opt.value)}
-          >
-            {opt.label}
-          </button>
-        );
-      })}
-    </fieldset>
   );
 }
 

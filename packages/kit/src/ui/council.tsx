@@ -31,16 +31,26 @@ export interface Cover {
   open: boolean;
   toggle(): void;
   show(): void;
+  hide(): void;
 }
 
 /**
  * Whether this player's role and secrets are showing. Pass it to
  * `<RoleHeader cover>` and draw private marks only while `cover.open`.
+ * A new `key` puts the cover back as it started.
  */
-export function useCover(startOpen = true): Cover {
+export function useCover(startOpen = true, key: string | number = ''): Cover {
   const over = !!useContext(MatchContext)?.result;
-  const [shown, set] = useState(startOpen);
-  return { open: shown || over, toggle: () => set((s) => !s), show: () => set(true) };
+  const [held, set] = useState({ key, shown: startOpen });
+  const shown = held.key === key ? held.shown : startOpen;
+  const put = (to: boolean | null) =>
+    set((h) => ({ key, shown: to ?? !(h.key === key ? h.shown : startOpen) }));
+  return {
+    open: shown || over,
+    toggle: () => put(null),
+    show: () => put(true),
+    hide: () => put(false),
+  };
 }
 
 const Lock = () => (
@@ -324,7 +334,8 @@ const Mark = ({ yes }: { yes: boolean }) => (
  * height as notes come and go, and a `beat` marks who acted and whom it hit.
  */
 export function Roster({
-  seat,
+  names,
+  seat = () => ({}),
   onPick,
   canPick,
   picked,
@@ -336,7 +347,9 @@ export function Roster({
   label = 'Players',
   className,
 }: {
-  seat: (seat: Seat) => RosterSeat;
+  /** Players kept inside one game, such as `roster.names`, in place of the match's seats. */
+  names?: readonly string[];
+  seat?: (seat: Seat) => RosterSeat;
   onPick?: (seat: Seat) => void;
   canPick?: (seat: Seat) => boolean;
   picked?: Seat | readonly Seat[] | null;
@@ -353,7 +366,8 @@ export function Roster({
   label?: string;
   className?: string;
 }) {
-  const { seats } = useMatch();
+  const match = useMatch();
+  const seats = names ? names.map((name, i) => ({ seat: i, name })) : match.seats;
   const table = useTable();
   const ref = useRef<HTMLUListElement>(null);
   const told = beat?.now ?? null;
@@ -468,7 +482,7 @@ export function Roster({
             </span>
             <span className="z-roster-who">
               <b>
-                {realNames ? name : table.name(i)}
+                {realNames || names ? name : table.name(i)}
                 {r.done && (
                   <span className="z-roster-done" role="img" aria-label={` ${r.done}`}>
                     ✓

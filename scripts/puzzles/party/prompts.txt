@@ -1,0 +1,194 @@
+// Everyday prompts for in-person party games, tagged by how they can be played.
+// Read with scripts/puzzles/party/source.ts.
+//
+// == id | name | figure
+// --- tags level      applies to the prompts below. Tags: act, draw. Every prompt can be described.
+// level is 1 (easy), 2 (medium), or 3 (hard). Prompts are split by ";".
+// A prompt comes from the checked decks in scripts/puzzles/above-your-eyes.txt,
+// or starts with "+" when it was written and checked by hand for this list.
+
+== animals | Animals | cat
+--- act draw 1
+Lion; Dog; Elephant; Giraffe; Zebra; Gorilla; Monkey; Rabbit; Mouse; Bat; Camel; Horse; Cow; Pig; Sheep; Kangaroo; Owl; Penguin; Flamingo; Duck; Chicken; Frog; Snake; Turtle; Crocodile; Shark; Octopus; Crab; Snail; Butterfly; Caterpillar; Spider; +Cat; +Bear; +Bird; +Fish; +Whale
+--- act draw 2
+Tiger; Wolf; Fox; Rhinoceros; Hippopotamus; Sloth; Polar bear; Giant panda; Skunk; Beaver; Hedgehog; Squirrel; Hamster; Deer; Moose; Goat; Donkey; Llama; Koala; Eagle; Seagull; Pigeon; Ostrich; Peacock; Swan; Turkey; Parrot; Woodpecker; Chameleon; Cobra; Dolphin; Seal; Walrus; Jellyfish; Lobster; Earthworm; Ant; Grasshopper; Mosquito; Scorpion; Centipede; Tyrannosaurus rex
+--- act 3
+Cheetah; Hyena; Meerkat; Anteater; Armadillo; Raccoon; Porcupine; Prairie dog; Vulture; Pelican; Hummingbird; Roadrunner; Komodo dragon; Rattlesnake; Sea lion; Praying mantis; Cockroach; Firefly
+--- draw 2
+Leopard; Bison; Otter; Reindeer; Toucan; Stork; Dodo; Iguana; Hammerhead shark; Orca; Narwhal; Squid; Starfish; Seahorse; Stingray; Pufferfish; Swordfish; Goldfish; Clam; Ladybug; Dragonfly; Beetle; Honey bee; Triceratops; Stegosaurus; Brachiosaurus; Woolly mammoth
+--- draw 3
+Platypus; Capybara; Axolotl; Manta ray; Anglerfish; Electric eel; Sea urchin; Manatee; Stick insect; Saber-toothed cat; Puffin; Kiwi
+--- 1
+Rat; Alligator; Lizard; Toad; Goose; Moth; Wasp; Shrimp; Salmon; Tuna; Tarantula; Great white shark; Blue whale
+--- 2
+Jaguar; Coyote; Chimpanzee; Orangutan; Lemur; Badger; Weasel; Ferret; Mole; Chipmunk; Groundhog; Guinea pig; Pony; Mule; Alpaca; Hawk; Falcon; Crow; Raven; Robin; Emu; Heron; Gecko; Tortoise; Python; Anaconda; Eel; Piranha; Oyster; Slug; Housefly; Flea; Velociraptor
+--- 3
+Wildebeest; Warthog; Aardvark; Yak; Wombat; Albatross; Cockatoo; Beluga whale; Barracuda; Cicada; Termite; Sardine
+
+== food | Food | mushroom
+--- draw 1
+Pizza; Hamburger; Hot dog; Sandwich; Taco; Spaghetti; Pancake; Waffle; Fried egg; Bacon; Sausage; Toast; French fries; Popcorn; Pretzel; Apple; Banana; Lemon; Strawberry; Grape; Watermelon; Pineapple; Pear; Cherry; Carrot; Broccoli; Corn; Mushroom; Pumpkin; +Cheese; +Bread; +Egg
+--- draw 2
+Burrito; Nachos; Meatballs; Sushi; Ramen; Dumplings; Kebab; Croissant; Baguette; Fondue; Cereal; Bagel; Muffin; Cinnamon roll; Onion rings; Soup; Steak; Fried chicken; Corn dog; Peanut butter; Honey; Butter; Ketchup; Pickle; Coconut; Avocado; Kiwifruit; Potato; Tomato; Onion; Garlic; Celery; Eggplant; Peas; Asparagus; Peanut; Radish; Jalapeño
+--- act 1
++Eating a slice of pizza; +Cracking a walnut
+--- act 2
++Peeling an orange; +Spitting out watermelon seeds; +Eating a messy taco; +Squeezing a lemon
+--- 1
+Grilled cheese; Quesadilla; Guacamole; Salsa; Lasagna; Macaroni and cheese; Omelette; French toast; Oatmeal; Scrambled eggs; Potato chips; Mashed potatoes; Baked potato; Chicken nugget; Mustard; Mayonnaise; Jam; Maple syrup; Yogurt; Orange; Lime; Blueberry; Raspberry; Mango; Peach; Plum; Raisin; Olive; Lettuce; Spinach; Cucumber; Rice; Almond
+--- 2
+Ravioli; Risotto; Pesto; Fried rice; Spring roll; Tofu; Kimchi; Curry; Naan; Falafel; Hummus; Gyro; Pita; Fish and chips; Escargot; Crêpe; Granola; Caesar salad; Coleslaw; Meatloaf; Barbecue ribs; Gravy; Stuffing; Trail mix; Beef jerky; Soy sauce; Hot sauce; Olive oil; Vinegar; Blue cheese; Parmesan; Sour cream; Grapefruit; Pomegranate; Fig; Cauliflower; Cabbage; Kale; Zucchini; Bell pepper; Artichoke; Brussels sprout; Ginger; Cinnamon; Walnut; Cashew; Pistachio
+--- 3
+Gnocchi; Tamale; Empanada; Bruschetta; Tempura; Bibimbap; Pho; Biryani; Paella; Gazpacho; Quiche; Ratatouille; Sauerkraut; Borscht; Haggis; Eggs Benedict; Gumbo; Poutine; Clam chowder
+
+== treats | Sweets and drinks | fruit
+--- draw 1
+Ice cream; Milkshake; Popsicle; Chocolate; Cookie; Cake; Cupcake; Birthday cake; Doughnut; Pie; Candy; Candy cane; Lollipop; Marshmallow; Coffee; Tea; Milk
+--- draw 2
+Sundae; Banana split; Snow cone; Gingerbread; Wedding cake; Churro; Cotton candy; Gummy bear; Jelly bean; S'more; Bubble gum; Caramel apple; Fortune cookie; Bubble tea; Lemonade; Orange juice; Chocolate fountain; Swiss roll; Root beer float
+--- act 1
++Blowing a bubble with gum; +Sipping a milkshake
+--- act 2
++Dunking a cookie in milk; +Opening a fortune cookie; +Scooping ice cream; +Making a s'more
+--- 1
+Hot chocolate; Brownie; Chocolate chip cookie; Cheesecake; Apple pie; Pumpkin pie; Pudding; Caramel; Sprinkles; Whipped cream; Icing; Apple juice; Smoothie; Chocolate milk
+--- 2
+Gelato; Sorbet; Fudge; Macaron; Tiramisu; Éclair; Baklava; Scone; Crème brûlée; Toffee; Licorice; Funnel cake; Espresso; Cappuccino; Latte; Eggnog; Root beer; Fruitcake; Mochi; Soufflé; Meringue; Fruit salad; Slushie; Banana bread
+--- 3
+Cannoli; Strudel; Beignet; Pavlova; Marzipan; Nougat; Kombucha; Baked Alaska; Affogato; Parfait; Stroopwafel; Horchata
+
+== jobs | Jobs | key
+--- act draw 1
+Doctor; Firefighter; Police officer; Chef; Farmer; Cowboy; Pirate; Astronaut; Pilot; Clown; Magician; Ballerina; +King; +Queen
+--- act draw 2
+Nurse; Dentist; Detective; Lifeguard; Teacher; Librarian; Referee; Cheerleader; Baker; Waiter; Fisherman; Lumberjack; Gardener; Beekeeper; Plumber; Carpenter; Mechanic; Painter; Construction worker; Mail carrier; Bus driver; Judge; Scientist; Singer; Conductor; Juggler; Mime; Photographer; Barber; Knight
+--- act 1
+Dancer; Actor; +Drummer; +Boxer
+--- act 2
+Surgeon; Veterinarian; Spy; Bodyguard; Security guard; Crossing guard; Coach; Personal trainer; Barista; Shepherd; Dog walker; Electrician; Blacksmith; Chimney sweep; Garbage collector; Window cleaner; Flight attendant; Air traffic controller; Taxi driver; Train conductor; Ship captain; Tour guide; Bellhop; Cashier; Ventriloquist; Puppeteer; Film director; Disc jockey; News anchor; Model; Tailor; Hairdresser; Massage therapist; Sculptor; Auctioneer; Potter; Butler; Fortune teller; Jockey; Ringmaster; Food critic; Paparazzi
+--- act 3
+Optometrist; Chiropractor; Stockbroker; Real estate agent; Archaeologist; Astronomer; Meteorologist; Glassblower; Watchmaker; Stunt performer; Interpreter; Caddie; Locksmith; Welder; Exterminator; Miner
+--- 1
+Soldier; Sailor; Principal; Lawyer; President; Musician; Artist; Writer; Babysitter; Comedian; Zookeeper; Inventor; Engineer
+--- 2
+Pharmacist; Therapist; Professor; Butcher; Florist; Architect; Biologist; Programmer; Journalist; Fashion designer; Poet; Accountant; Mayor; Diplomat; Park ranger; Composer; Acrobat; Illustrator; Nanny
+--- 3
+Sommelier; Concierge; Paralegal; Economist; Cartographer; Paleontologist; Cinematographer; Curator; Choreographer; Anthropologist; Linguist; Surveyor
+
+== home | Around the house | house
+--- draw 1
+Sofa; Television; Lamp; Candle; Mirror; Clock; Key; Light bulb; Ladder; Hammer; Knife; Fork; Spoon; Plate; Bowl; Mug; Bed; Pillow; Broom; Toilet; Toothbrush; Scissors; Pencil; Umbrella; Bathtub; Fence; Envelope; Glasses
+--- draw 2
+Bookshelf; Remote control; Chandelier; Ceiling fan; Fireplace; Vase; Cuckoo clock; Alarm clock; Doorbell; Flashlight; Battery; Screwdriver; Saw; Refrigerator; Toaster; Blender; Kettle; Frying pan; Chopsticks; Rolling pin; Whisk; Oven mitt; Apron; Teapot; Salt shaker; Bunk bed; Clothes hanger; Iron; Washing machine; Vacuum cleaner; Bucket; Plunger; Shower; Toilet paper; Comb; Hair dryer; Thermometer; Laptop; Stapler; Paper clip; Globe; Telephone; Headphones; Lawn mower; Rake; Shovel; Watering can; Birdhouse; Hammock; Mailbox; Rocking chair; Piggy bank; Snow globe; Fish tank
+--- act 2
+Remote control; Doorbell; Flashlight; Tape measure; Blender; Toaster; Corkscrew; Can opener; Rolling pin; Whisk; Iron; Vacuum cleaner; Plunger; Hair dryer; Tweezers; Nail clipper; Dental floss; Stapler; Garden hose; Sprinkler; Hammock; Recliner; Bean bag chair; Rocking chair; Record player; Doorknob; Smoke detector; Fire extinguisher; Grandfather clock
+--- act 1
+Umbrella; Telephone; Toothbrush; Broom; Scissors; Hammer; Pillow; Blanket; Shower
+--- draw 3
+Thermostat; Radiator; Colander; Grater; Lava lamp; Sewing machine; Ironing board; Smoke detector; Fire extinguisher; Measuring cup; Ice cube tray; Feather duster
+--- 1
+Armchair; Rug; Curtain; Blanket; Light switch; Drill; Nail; Oven; Stove; Microwave oven; Dishwasher; Sink; Faucet; Spatula; Straw; Napkin; Sponge; Trash can; Mattress; Closet; Towel; Toothpaste; Soap; Shampoo; Hairbrush; Bandage; Desk; Computer; Keyboard; Computer mouse; Printer; Pen; Eraser; Ruler; Glue; Calendar; Notebook; Calculator
+--- 2
+Window blinds; Air conditioner; Doormat; Extension cord; Toolbox; Wrench; Screw; Duct tape; Coffee maker; Wok; Cutting board; Ladle; Tongs; Peeler; Pitcher; Thermos; Aluminum foil; Plastic wrap; Cookie jar; Air fryer; Crib; Dresser; Laundry basket; Mop; Dustpan; Bathrobe; Razor; Cotton swab; Sticky note; Charger; Speaker; Barbecue grill; Chimney; Balcony; Coat rack
+--- 3
+Garbage disposal; Pressure cooker; Loofah; Router; Bird feeder
+
+== clothes | Clothes | gem
+--- draw 1
+T-shirt; Dress; Skirt; Shorts; Socks; Hat; Crown; Tie; Bow tie; Sunglasses; Glasses; Ring; Necklace; Backpack; Top hat; Mittens
+--- draw 2
+Sweater; Hoodie; Jeans; Overalls; Tutu; Tuxedo; Cape; Sneakers; Cowboy boots; Flip-flops; High heels; Baseball cap; Cowboy hat; Earmuffs; Scarf; Gloves; Belt; Suspenders; Handbag; Wallet; Briefcase; Watch; Earrings; Lipstick; Zipper; Button; Safety pin; Eye patch; Wedding dress; Hard hat; Helmet
+--- act 1
++Putting on a hat; +Tying a scarf; +Putting on sunglasses
+--- act 2
++Trying on tight jeans; +Walking in high heels; +Pulling on a sweater; +Putting in earrings; +Taking off muddy boots; +Adjusting a crown
+--- 1
+Shirt; Jacket; Coat; Raincoat; Pajamas; Slippers; Swimsuit; Boots; Sandals; Bracelet; Makeup; Perfume; Sunscreen; Mask; Pocket; Shoelaces
+--- 2
+Cardigan; Turtleneck; Kilt; Toga; Kimono; Poncho; Wetsuit; Spacesuit; Armor; Clogs; Beanie; Beret; Fedora; Tiara; Bandana; Wig; Monocle; Goggles; Contact lens; Pocket watch; Locket; Mascara; Fanny pack; Scrunchie
+--- 3
+Trench coat; Parka; Leotard; Moccasins; Bowler hat; Cufflinks; Brooch; Mortarboard; Shawl; Fez
+
+== sports | Sports | disc
+--- act draw 1
+Soccer; Basketball; Baseball; Tennis; Golf; Bowling; Boxing; Swimming; Skiing; Ice skating; Surfing; Fishing; Yoga; Archery; Weightlifting
+--- act draw 2
+American football; Ice hockey; Table tennis; Badminton; Volleyball; Darts; Tug of war; Sumo; Karate; Fencing; Arm wrestling; Diving; Rowing; Sailing; Scuba diving; Hurdling; High jump; Pole vault; Javelin throw; Cycling; Skateboarding; Roller skating; Snowboarding; Figure skating; Gymnastics; Rock climbing; Skydiving; Bungee jumping; Horse racing
+--- act 1
+Running; Sprinting; Wrestling; Cheerleading; Hiking; Sledding
+--- act 2
+Rugby; Lacrosse; Water polo; Polo; Dodgeball; Kickball; Billiards; Miniature golf; Croquet; Horseshoes; Synchronized swimming; Water skiing; Kayaking; Snorkeling; Marathon; Relay race; Long jump; Shot put; Discus throw; Racewalking; Parkour; Rodeo; Bull riding; Ski jumping; Curling; Bodybuilding; Hang gliding; Slam dunk; Home run; Touchdown; Goalkeeper
+--- act 3
+Cricket; Ultimate frisbee; Disc golf; Cornhole; Shuffleboard; Windsurfing; Paddleboarding; Triple jump; Hammer throw; Dressage; Bobsleigh; Luge; Rhythmic gymnastics; Paintball; Hole in one; Penalty kick
+--- draw 1
+Trophy; Gold medal; Dumbbell; Baseball bat
+--- draw 2
+Stadium; Treadmill; Shuttlecock; Puck; Scoreboard
+--- 2
+Softball; Pickleball; Judo; Triathlon; Mountaineering; Quarterback; Olympic Games
+--- 3
+Decathlon; Biathlon; Orienteering; Hat-trick; Kabaddi; Esports
+
+== toys | Games and toys | pawn
+--- draw 1
+Kite; Yo-yo; Teddy bear; Tic-tac-toe; Swing; Slide; Paper airplane; Crayon; Maze; Dominoes; Seesaw
+--- draw 2
+Chess; Jigsaw puzzle; Sudoku; Crossword; Hopscotch; Jack-in-the-box; Spinning top; Dollhouse; Rocking horse; Tricycle; Pogo stick; Wagon; Sled; Merry-go-round; Trampoline; Water balloon; Piñata; Balloon animal; Boomerang; Rubber duck; Pinwheel; Sock puppet; Claw machine; Pinball; Building blocks
+--- act 1
+Hide-and-seek; Tag; Musical chairs; Hopscotch; Leapfrog; Rock paper scissors; Limbo; Patty-cake; Thumb war; Charades
+--- act 2
+Sack race; Three-legged race; Egg-and-spoon race; Duck, duck, goose; Simon says; Marco Polo; Red light, green light; Marbles; Pogo stick; Jack-in-the-box; Puppet; Yo-yo; Laser tag; Bingo; Pinball; Claw machine; Seesaw; Merry-go-round; Origami; Remote-control car
+--- 1
+Checkers; Doll; Sandbox; Coloring book; Riddle; I spy; Twenty questions; Scavenger hunt; Capture the flag
+--- 2
+Backgammon; Solitaire; Go Fish; Slapjack; Word search; Escape room; Kaleidoscope; Action figure; Model train; Bouncy castle; Whoopee cushion; Fidget spinner; Stress ball
+--- 3
+Mahjong; Mancala; Chinese checkers; Jacks; Hacky sack
+
+== actions | Actions | face
+--- act 1
+Brushing your teeth; Taking a shower; Washing dishes; Sweeping the floor; Driving a car; Riding a bicycle; Riding a horse; Walking a dog; Catching a fish; Climbing a ladder; Jumping rope; Doing jumping jacks; Doing push-ups; Lifting weights; Playing the piano; Playing the guitar; Playing the drums; Juggling; Snoring; Yawning; Sneezing; Laughing; Crying; Hugging; Shaking hands; Giving a high five; Waving goodbye; Taking a selfie; Talking on the phone; Typing; Reading a book; Tying your shoes; Combing your hair; Swinging on a swing; Kicking a soccer ball; Shooting a basketball; Swinging a bat; Blowing out candles; Blowing bubbles; Opening a present; Flexing your muscles; Tiptoeing; Saluting; Bowing
+--- act draw 2
+Building a snowman; Having a snowball fight; Making a snow angel; Flying a kite; Building a sandcastle; Walking a tightrope; Slipping on a banana peel; Balancing a book on your head; Pulling a rabbit out of a hat; Roasting a marshmallow; Riding a roller coaster; Walking the plank; Floating in space; Giving a piggyback ride; Flipping a pancake; Doing a cartwheel
+--- act 2
+Doing laundry; Ironing a shirt; Making the bed; Vacuuming; Washing a window; Taking out the trash; Mowing the lawn; Raking leaves; Watering plants; Planting a tree; Digging a hole; Shoveling snow; Painting a wall; Hammering a nail; Sawing wood; Changing a light bulb; Fixing a flat tire; Washing a car; Pumping gas; Riding a motorcycle; Milking a cow; Petting a cat; Feeding ducks; Swatting a mosquito; Chasing a butterfly; Stepping on a toy brick; Stubbing your toe; Walking on hot sand; Walking on ice; Opening an umbrella; Getting caught in the rain; Sledding down a hill; Shivering; Sunbathing; Putting on sunscreen; Swimming in cold water; Doing a cannonball; Surfing a wave; Rowing a boat; Climbing a tree; Climbing a mountain; Hula hooping; Doing sit-ups; Running a marathon; Stretching; Standing on one leg; Moonwalking; Doing the robot; Dancing ballet; Tap dancing; Line dancing; Doing the limbo; Hula dancing; Breakdancing; Slow dancing; Conducting an orchestra; Playing the violin; Playing the trumpet; Playing the flute; Singing opera; Trapped in a box; Walking against the wind; Being a statue; Sleepwalking; Hiccuping; Coughing; Whispering a secret; Proposing marriage; Blowing a kiss; Posing for a photo; Texting; Writing a letter; Taking a test; Giving a speech; Raising your hand; Falling asleep in class; Checking your watch; Waiting in line; Hailing a taxi; Missing the bus; Riding an elevator; Reading a map; Packing a suitcase; Pitching a tent; Starting a campfire; Trick-or-treating; Carving a pumpkin; Wrapping a present; Popping a balloon; Blowing up a balloon; Eating spaghetti; Eating a lemon; Eating spicy food; Eating an ice cream cone; Getting brain freeze; Chewing gum; Drinking hot coffee; Peeling a banana; Cracking an egg; Kneading dough; Chopping onions; Tossing a pizza; Grilling burgers; Setting the table; Shopping for groceries; Trying on shoes; Putting on makeup; Shaving; Getting a haircut; Painting your nails; Putting on a tie; Zipping up a jacket; Putting on socks; Looking for your keys; Spying with binoculars; Looking through a telescope; Meditating; Counting money; Bowling a strike; Putting a golf ball; Serving a tennis ball; Throwing a football; Fencing with swords; Shooting an arrow; Throwing darts; Playing pool; Dealing cards; Rolling dice; Playing video games; Building with blocks; Knitting; Sewing on a button; Folding paper airplanes; Rocking a baby; Burping a baby; Pushing a stroller; Going down a slide; Bouncing on a trampoline; Riding a skateboard; Walking like a penguin; Hopping like a frog; Slithering like a snake; Flapping like a bird; Galloping like a horse; Moving like a zombie; Flying like a superhero; Casting a spell; Mixing a potion; Digging for treasure; Lassoing a cow; Directing traffic; Putting out a fire; Giving a shot; Checking a heartbeat; Measuring someone's height; Looking in the mirror; Blowing your nose; Scratching an itch; Cracking your knuckles; Biting your nails; Crossing your fingers; Shrugging; Facepalming; Rolling your eyes; Winking
+--- act 3
+Parallel parking; Rapping; Beatboxing; Whistling; Yodeling; Arguing; Apologizing; Going through airport security; Being stuck in traffic; Asking for directions; Telling a ghost story; Ordering at a restaurant; Paying the bill; Hiding from someone; Eavesdropping; Landing on the Moon
+
+== outdoors | Nature | tree
+--- draw 1
+Rainbow; Lightning; Snowflake; Cloud; Volcano; Sun; Moon; Wave; Waterfall; Mountain; Island; Palm tree; Cactus; Sunflower; Rose; Leaf; Spider web; Feather; Shell; Nest; Tornado
+--- draw 2
+Icicle; Sunset; Shooting star; Comet; Constellation; Saturn; Earth; Whirlpool; River; Iceberg; Desert; Oasis; Cave; Cliff; Beach; Forest; Diamond; Bamboo; Venus flytrap; Tulip; Dandelion; Daisy; Four-leaf clover; Acorn; Pine cone; Tumbleweed; Puddle; Hive; Honeycomb; Antler; Fossil; Shadow; Solar System
+--- draw 3
+Geyser; Lunar eclipse; Black hole; Galaxy; Canyon; Swamp; Glacier; Quicksand; Stalactite; Bonsai; Mistletoe; Cocoon; Peninsula; Camouflage; Erosion; Hibernation
+--- act 2
+Tornado; Lightning; Wind; Volcano; Wave; Quicksand; Shadow; Echo; Camouflage; Hibernation; Blizzard; Sunrise
+--- act 3
+Gravity; Photosynthesis; Tide; Mirage; Drought; Heat wave; Pollen
+--- 1
+Thunderstorm; Hurricane; Hail; Snow; Rain; Fog; Lava; Full moon; Mars; Jupiter; Ocean; Lake; Pond; Jungle; Rainforest; Gold; Silver; Mud; Spring; Summer; Autumn; Winter; Seed; Root
+--- 2
+Dew; Frost; Sandstorm; Hot spring; Milky Way; Asteroid; Pluto; Orbit; Atmosphere; Valley; Sand dune; Reef; Meadow; Crystal; Coal; Boulder; Redwood; Seaweed; Moss; Orchid; Lavender; Holly; Poison ivy; Thorn; Vine; Horizon; Continent; Sinkhole; Claw; Beak; Tentacle; Whiskers; Hoof; Tusk
+--- 3
+Monsoon; Twilight; Supernova; Tundra; Plateau; Archipelago; Fjord; Savanna; Obsidian; Amber; Solstice; Humidity; Magma; Driftwood
+
+== vehicles | Vehicles | boat
+--- draw 1
+Car; Bus; Train; Bicycle; Airplane; Helicopter; Hot air balloon; Rocket; Sailboat; Boat; Traffic light; Stop sign; Anchor; UFO; Tractor
+--- draw 2
+Double-decker bus; Taxi; Limousine; Ambulance; Fire engine; Police car; School bus; Monster truck; Motorcycle; Scooter; Tandem bicycle; Unicycle; Shopping cart; Sleigh; Roller coaster; Ferris wheel; Escalator; Elevator; Parachute; Flying carpet; Satellite; Submarine; Canoe; Cruise ship; Wheelbarrow; Steering wheel; Cable car; Bulldozer; Cement mixer; Jet pack; Blimp; Drone
+--- draw 3
+Traffic jam; Car wash; Airport; Space station; Hovercraft; Gondola; Periscope; Zip line; Forklift; Snowplow; Road trip; Passport; Dog sled; Moving walkway
+--- act 1
+Bicycle; Motorcycle; Unicycle; Rowboat; Canoe; Parachute; +Skateboard
+--- act 2
+Hot air balloon; Helicopter; Rocket; Elevator; Escalator; Shopping cart; Stroller; Wheelbarrow; Submarine; Golf cart; Go-kart; Bumper cars; Jet ski; Flying carpet; Jet pack; Zip line; Kayak; Chariot; Steam locomotive; Tow truck; Traffic jam; Car wash; Seat belt
+--- act 3
+Tandem bicycle; Cable car; Chairlift; Rickshaw; Ice cream van; Garbage truck; Excavator; Moving walkway; Dog sled; Periscope
+--- 1
+Truck; Van; Convertible; Sports car; Race car; Subway; Ship; Yacht; Hotel; Gas station; Postcard; Souvenir; Life jacket; Sail; Oar
+--- 2
+Pickup truck; Food truck; Dump truck; Carriage; Stagecoach; Snowmobile; Bullet train; Tram; Glider; Ferry; Raft; Speedboat; Tugboat; Houseboat; Steamboat; Lifeboat; Runway; Safari; Speedometer; License plate; Propeller; Cockpit
+--- 3
+Monorail; Biplane; Seaplane; Catamaran; Galleon; Icebreaker; Steamroller; Mars rover
