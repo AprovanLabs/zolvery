@@ -82,17 +82,32 @@ test('reports a guest joining and a missing table', async ({ page, baseURL }) =>
   await ada.dispose();
 });
 
-test('opens tables from the chat lobby on the server', async ({ page, baseURL }) => {
+test('opens invitations from the chat lobby on the server', async ({ page, baseURL }) => {
   const { heard, find } = await host(page, baseURL!);
   await signIn(page.request, unique('cy'));
   await page.goto('/play/four-in-a-row?mode=online');
-  await page.getByRole('button', { name: 'Open a table' }).click();
-  await find((h) => h.type === 'table' && h.action === 'open');
+  await page.getByRole('button', { name: 'Invite a friend' }).click();
+  await find((h) => h.type === 'table' && h.action === 'open' && h.table.ahead);
   const { id } = heard.find((h) => h.action === 'open')!.table;
   const t = await (await page.request.get(`/api/tables/${id}`)).json();
-  expect(t).toMatchObject({ casual: true, direct: false });
-  await expect(page.getByRole('heading', { name: 'Waiting for players' })).toBeVisible();
-  await expect(page.getByLabel('Invite link')).toBeHidden();
+  expect(t).toMatchObject({ casual: true, direct: false, pace: 'unhurried' });
+
+  // The app sends the invitation and later moves itself.
+  await cell(page, 4).click();
+  await find((h) => h.type === 'moved');
+  await expect(page.getByRole('region', { name: 'Invite' })).toHaveCount(0);
+  const bo = await request.newContext({ baseURL });
+  await signIn(bo, unique('bo'));
+  await bo.post(`/api/tables/${id}/join`, { data: {} });
+  await find((h) => h.type === 'table' && h.table.players.length === 2 && !h.table.ahead);
+  await expect(page.getByRole('button', { name: 'Forfeit' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send your move' })).toHaveCount(0);
+  await bo.dispose();
+
+  await page.goto('/play/hearts?mode=online');
+  await page.getByRole('button', { name: 'Invite friends', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Invite your friends' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /invite$/ })).toHaveCount(1);
 });
 
 test('stays silent on any other origin', async ({ page }) => {

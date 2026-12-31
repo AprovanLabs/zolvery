@@ -923,6 +923,40 @@ a.row:active {
   min-width: 36px;
   height: 32px;
 }
+.tabs[data-segmented] button:has(> .icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.pills {
+  display: grid;
+  gap: 8px;
+}
+.pills > .tabs {
+  min-width: 0;
+  border-radius: 999px;
+}
+.pills .tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+.pills .tabs button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+}
+.pills > .hint {
+  text-align: center;
+  text-wrap: balance;
+}
+.options > .pills {
+  padding: 8px 0 12px;
+}
 .kv > .switch-text {
   flex: 1;
   max-width: none;

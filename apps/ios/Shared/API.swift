@@ -82,8 +82,11 @@ final class API {
     try await get(ServerTable.self, "/api/tables/\(id)").state
   }
 
+  /// Opens an invitation for two. Where the game allows, the host moves before sending it.
   func open(_ game: String) async throws -> TableState {
-    let body: [String: Any] = ["game": game, "casual": true, "direct": false, "pace": "unhurried"]
+    let body: [String: Any] = [
+      "game": game, "casual": true, "direct": false, "pace": "unhurried", "players": 2,
+    ]
     return try await get(ServerTable.self, "/api/tables", body: body).state
   }
 

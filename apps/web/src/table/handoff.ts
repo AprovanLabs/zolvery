@@ -1,5 +1,5 @@
 // Passing a turn along in a chat.
-import { type GameDetail, type Table, turnPath } from 'zolvery/platform';
+import { type GameDetail, type Table, tablePath, turnPath } from 'zolvery/platform';
 import { names } from '../app/format';
 import type { Shared } from '../app/host';
 
@@ -76,5 +76,28 @@ export function handoff(
         ? `Your turn in ${title}`
         : `${names(waiting)}, it's your turn in ${title}`,
     ),
+  };
+}
+
+/** The invitation to a table. Once the host has moved, it shows that moment. */
+export function invitation(
+  t: Table,
+  game: Pick<GameDetail, 'manifest' | 'private'>,
+  origin: string,
+): Shared {
+  const title = game.manifest.name;
+  const m = t.invitation?.open ? t.match : null;
+  const seq = m?.observation.seq ?? 0;
+  const group = (t.invitation?.players ?? 2) > 2;
+  return {
+    url: origin + (m && seq ? turnPath(t.id, m.id, seq) : tablePath(t.id)),
+    title: `Play ${title} with me`,
+    text:
+      m && seq
+        ? `I made the first move in ${title}. Your turn!`
+        : group
+          ? `Join our ${title} game on Zolvery`
+          : `Play ${title} with me on Zolvery`,
+    table: m && seq ? { id: t.id, match: m.id, seq } : { id: t.id },
   };
 }

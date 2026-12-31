@@ -36,6 +36,14 @@ export const UNHURRIED_DAYS = 3;
 /** Days an unhurried table and its invitations wait. */
 export const UNHURRIED_KEEP_DAYS = 7;
 
+/**
+ * Whether the host of an invitation may move before anyone accepts. Ranked
+ * games wait, so nobody can pick their deal, and larger groups wait so the
+ * host can still change how many play.
+ */
+export const movesAhead = (players: number, casual: boolean, isPrivate?: boolean) =>
+  players === 2 && casual && !isPrivate;
+
 export interface TablePlayer {
   id: string;
   name: string;
@@ -105,6 +113,18 @@ export interface Table {
    * `left` is how many more they may start today.
    */
   allowance?: { left: number; most: number };
+  /**
+   * Present at a table opened as an invitation. Its first match starts by
+   * itself once `players` people have joined.
+   */
+  invitation?: {
+    players: number;
+    /**
+     * Seats of `match` still waiting for someone to accept. Present only
+     * while the host plays ahead of them.
+     */
+    open?: number[];
+  };
 }
 
 /**
@@ -122,15 +142,18 @@ export interface TableBrief {
   host: Person;
   /** People at the table, in seating order. */
   players: (Person & { ready: boolean })[];
-  /** Seats free for someone new. */
+  /** Seats free for someone new. Above zero while playing only for an invitation. */
   free: number;
   /** The current or latest match, unless it ended without a result. */
   match: {
     id: string;
     /** Moves made so far. */
     seq: number;
-    /** `player` is null for a bot or a deleted account. */
-    seats: { player: string | null; name: string; bot: boolean }[];
+    /**
+     * `player` is null for a bot, a deleted account, or an `open` seat that
+     * waits for someone to accept an invitation.
+     */
+    seats: { player: string | null; name: string; bot: boolean; open?: true }[];
     /** Seats that may move now. */
     turn: number[];
     /** The seat of the last person to move, or null before anyone has. */
@@ -166,6 +189,12 @@ export interface OpenTable {
   casual?: boolean;
   /** Defaults to true. False keeps a casual table's matches on the server, as a `serverHosted` game always does. */
   direct?: boolean;
+  /**
+   * At an unhurried table, how many people, the host included, the first
+   * match is for. It starts by itself when that many have joined. Where
+   * `movesAhead` holds and the host has the first turn, the match begins at once.
+   */
+  players?: number;
 }
 
 /** `GET /api/tables/:id/partners`. Someone the player has played with. */
@@ -188,7 +217,7 @@ export interface TableInvite {
 
 /**
  * `POST /api/tables/:id/<action>`. Each answers with the `Table`, or null
- * after `leave`. `settings` takes `{ settings }`, `setup` takes `{ casual?, direct?, bots?, pace? }`,
+ * after `leave`. `settings` takes `{ settings }`, `setup` takes `{ casual?, direct?, bots?, pace?, players? }`,
  * `invite` takes `{ player }`, `rematch` takes `{ ready }`,
  * `remove` takes `{ player }`, and `forfeit` and `claim` take `{ match }`. Players may also ask for a
  * `rematch` during a match with `reset`, which replaces it once all agree.

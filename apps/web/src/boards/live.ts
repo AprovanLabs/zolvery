@@ -70,6 +70,8 @@ export function liveHost(
       next.status === live.status &&
       next.ranked === live.ranked &&
       next.botting === live.botting &&
+      // Someone may take a seat held open for them.
+      next.observation.seats.every((s, i) => s.name === live.observation.seats[i]?.name) &&
       !always
     )
       return;

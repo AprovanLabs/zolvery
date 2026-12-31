@@ -57,7 +57,7 @@ export function wordsFor(n: News, t: TableBrief): { title: string; body: string 
   const me = t.players.find((p) => p.id === n.to);
   const who = nameOf(t, n.by);
   if (n.kind === 'invited') {
-    if (me || !who || t.status === 'playing' || t.free <= 0) return null;
+    if (me || !who || t.free <= 0) return null;
     return said(
       `${who} invited you to play ${t.title}`,
       t.pace === 'unhurried' ? 'Join whenever it suits you.' : 'Join now to play together.',
@@ -78,6 +78,13 @@ export function wordsFor(n: News, t: TableBrief): { title: string; body: string 
     case 'started': {
       if (t.status !== 'playing') return null;
       const next = seated(m, m.turn);
+      if (who && m.mover !== null && m.seats[m.mover]?.player !== n.by) {
+        const now = mine ? "It's your turn" : next.length ? `It's ${names(next)}'s turn` : '';
+        return said(
+          `${who} joined your ${t.title} game`,
+          [now, lineup(m)].filter(Boolean).join(' · '),
+        );
+      }
       const turn = mine
         ? "It's your turn"
         : next.length === 1

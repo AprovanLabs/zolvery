@@ -35,6 +35,7 @@ export function headline(t: TableBrief): string {
       ? `${t.host.name} invited you to play ${t.title}`
       : `${t.title} is about to start`;
   if (!m) return `${t.title} on Zolvery`;
+  if (t.free > 0 && t.status === 'playing') return `${t.host.name} invited you to play ${t.title}`;
   if (m.winners) {
     const said = outcome(m);
     return said.endsWith(' won') ? `${said} at ${t.title}` : `${t.title} ended in a draw`;
@@ -54,6 +55,10 @@ export function details(t: TableBrief): string {
     return [who, pace || 'Join the table on Zolvery.'].filter(Boolean).join(' ');
   }
   if (!m) return 'This game has ended.';
+  if (t.free > 0 && t.status === 'playing')
+    return m.mover === null
+      ? `Accept to start playing. ${pace}`.trim()
+      : `${m.seats[m.mover].name} made the first move. Accept to play yours.`;
   if (m.winners)
     return m.forfeit !== undefined
       ? `${lineup(m)} · ${m.seats[m.forfeit].name} forfeited`

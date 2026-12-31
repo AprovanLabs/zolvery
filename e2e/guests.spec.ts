@@ -17,10 +17,10 @@ async function host(browser: Browser, like: Page, baseURL: string, game: string,
   return { page, name, link, id: t.id as string, close: () => context.close() };
 }
 
-async function join(page: Page, link: string, name: string) {
+async function join(page: Page, link: string, name: string, label = 'Join table') {
   await page.goto(link);
   await page.getByLabel('Your name').fill(name);
-  await button(page, 'Join table').click();
+  await button(page, label).click();
 }
 
 async function createAccount(page: Page, code: string) {
@@ -131,7 +131,7 @@ test('deletes guest data @phone', async ({ page, browser, baseURL }) => {
   await page.goto('/play/yacht-dice?mode=online');
   await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible();
   await expect(page.getByRole('link', { name: new RegExp(`With ${ada.name}`) })).toBeVisible();
-  await expect(button(page, 'Open a table')).toBeVisible();
+  await expect(button(page, 'Invite a friend')).toBeVisible();
   expect(await fits(page)).toBe(true);
 
   await page.goto('/');
@@ -190,27 +190,29 @@ test('hosts a table as a guest and plays another guest @phone', async ({
 }) => {
   const name = unique('ivy');
   await page.goto('/play/tic-tac-toe?mode=online');
-  await expect(page.getByText('Up to 3 days a turn')).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'Take your time' })).toHaveCount(0);
+  await expect(page.getByText('Turn-based · 3 days a move')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Pace' })).toHaveCount(0);
   expect(await fits(page)).toBe(true);
-  await button(page, 'Open a table').click();
+  await button(page, 'Invite a friend').click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText(/By opening a table/)).toBeVisible();
+  await expect(dialog.getByText(/By continuing/)).toBeVisible();
   await dialog.getByLabel('Your name').fill(name);
-  await dialog.getByRole('button', { name: 'Open table' }).click();
-  await expect(page.getByRole('heading', { name: 'Waiting for players' })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Players' })).toContainText('Guest · Host');
-  await expect(button(page, 'Close table')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Make the first move')).toBeVisible();
+  await expect(button(page, 'Cancel invite')).toBeVisible();
+  await cell(page, 1, 1).click();
+  await expect(page.getByText('Now invite a friend')).toBeVisible();
 
   const context = await browser.newContext({ baseURL, viewport: page.viewportSize() });
   const other = await context.newPage();
-  await join(other, await page.getByLabel('Invite link').inputValue(), unique('jo'));
-  await cell(page, 1, 1).click();
+  await join(other, page.url(), unique('jo'), 'Accept invite');
   await cell(other, 2, 2).click();
   await expect(cell(page, 2, 2)).toHaveAccessibleName(/O$/);
 
   await page.goto('/play/hearts?mode=online');
-  await button(page, 'Open a table').click();
+  await page.getByRole('button', { name: 'Invite friends', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Players 1 of 4' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Players' })).toContainText('Guest · Host');
+  await expect(button(page, 'Cancel invite')).toBeVisible();
   await context.close();
 });

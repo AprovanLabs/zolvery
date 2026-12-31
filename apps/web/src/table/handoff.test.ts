@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { GameDetail, Table } from 'zolvery/platform';
-import { handoff, passesTurns } from './handoff';
+import { handoff, invitation, passesTurns } from './handoff';
 
 const game = { manifest: { name: 'Rally' } } as GameDetail;
 const seats = [
@@ -69,4 +69,21 @@ it('keeps room for passing turns at unhurried tables with others', () => {
   expect(passesTurns(table({ pace: undefined }), 'a')).toBe(false);
   expect(passesTurns(table({ players: [{ id: 'a' }] }), 'a')).toBe(false);
   expect(passesTurns(table(), 'c')).toBe(false);
+});
+
+it('links an invitation to the first move once it is made', () => {
+  const ahead = { invitation: { players: 2, open: [1] } };
+  expect(invitation(table(ahead, { seq: 1 }), game, 'https://z.test')).toEqual({
+    url: 'https://z.test/table/t1?turn=abcdefgh.1',
+    title: 'Play Rally with me',
+    text: 'I made the first move in Rally. Your turn!',
+    table: { id: 't1', match: 'abcdefghij', seq: 1 },
+  });
+  expect(invitation(table(ahead, { seq: 0 }), game, 'https://z.test')).toMatchObject({
+    url: 'https://z.test/table/t1',
+    text: 'Play Rally with me on Zolvery',
+    table: { id: 't1' },
+  });
+  const group = table({ status: 'waiting', match: null, invitation: { players: 4 } });
+  expect(invitation(group, game, 'https://z.test').text).toBe('Join our Rally game on Zolvery');
 });

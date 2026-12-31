@@ -10,6 +10,7 @@ import {
   type GameDetail,
   isPace,
   type LiveMatch,
+  movesAhead,
   nameKey,
   type OpenTable,
   type Partner,
@@ -43,7 +44,7 @@ import { BUDGET } from '../core/config';
 import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import type { LiveSocket } from '../core/socket';
-import { MATCHES, type MatchRecord, type Player } from '../matches/service';
+import { MATCHES, type MatchRecord, type Player, vacantSeats } from '../matches/service';
 import { gameFor, namer, serializer } from '../matches/shared';
 import { type Happening, type TableEvent, type Tables, upNow } from './events';
 import { createInvites, INVITE_LIMITS } from './invites';
@@ -118,6 +119,11 @@ ALTER TABLE tables ADD COLUMN guest_host INTEGER NOT NULL DEFAULT 0;
 CREATE INDEX tables_guest_host ON tables (guest_host) WHERE guest_host = 1;
 `;
 
+/** How many people an invitation's first match waits for. Null at other tables. */
+export const INVITATION_SQL = `
+ALTER TABLE tables ADD COLUMN size INTEGER;
+`;
+
 const clampSeats = (m: Manifest, n: number) => Math.min(m.seats.max, Math.max(2, m.seats.min, n));
 
 interface Row {
@@ -134,6 +140,9 @@ interface Row {
   unhurried: boolean;
   /** What the host chose for `direct`, which unhurried tables set aside. */
   wired: boolean;
+  size: number | null;
+  /** Seats of the match in progress that wait for someone to accept. */
+  vacant: number[];
   players: { id: string; ready: boolean }[];
   record: MatchRecord | null;
   status: Table['status'];
@@ -180,12 +189,19 @@ export function createTables(app: App, now = () => Date.now()) {
   function get(id: string): Row | null {
     const row = store.get<any>('SELECT * FROM tables WHERE id = ?', id);
     if (!row) return null;
-    const record = row.match ? matches.get(row.match) : null;
-    const status = !row.match ? 'waiting' : record?.status === 'open' ? 'playing' : 'over';
+    let record = row.match ? matches.get(row.match) : null;
     const last = Math.max(row.touched, record?.endedAt ?? record?.touchedAt ?? 0);
+    const vacant = record && row.size ? vacantSeats(record) : [];
+    // An invitation nobody accepted before its match closed waits again.
+    const lapsed = vacant.length > 0 && record!.status !== 'open';
+    if (lapsed) record = null;
+    const match = lapsed ? null : row.match;
+    const status = !match ? 'waiting' : record?.status === 'open' ? 'playing' : 'over';
     if (status !== 'playing' && last < now() - paceOf(!!row.unhurried).idleMs) return null;
     return {
       ...row,
+      match,
+      vacant: record ? vacant : [],
       settings: JSON.parse(row.settings),
       casual: !!row.casual,
       direct: !!row.direct && !row.unhurried,
@@ -197,7 +213,8 @@ export function createTables(app: App, now = () => Date.now()) {
           'SELECT player, ready FROM table_players WHERE tbl = ? ORDER BY pos',
           id,
         )
-        .map((p) => ({ id: p.player, ready: !!p.ready })),
+        // Players of a lapsed match are ready for the next.
+        .map((p) => ({ id: p.player, ready: lapsed || !!p.ready })),
       record,
       status,
     };
@@ -284,6 +301,25 @@ export function createTables(app: App, now = () => Date.now()) {
     return { strength: given.strength, seats };
   };
 
+  /** How many people an invitation's first match waits for, or null. */
+  const sizeOf = (t: Row, game: GameDetail) =>
+    t.size && t.unhurried ? clampSeats(game.manifest, t.size) : null;
+  const checkedSize = ({ manifest: m }: GameDetail, given: unknown, unhurried: boolean) => {
+    if (given === undefined || given === null) return null;
+    if (!unhurried) throw new HttpError(400, 'Only turn-based games wait for a number of players');
+    if (typeof given !== 'number' || !Number.isInteger(given) || given !== clampSeats(m, given))
+      throw new HttpError(400, 'Wrong number of players');
+    return given;
+  };
+  const setSize = (id: string, size: number | null) =>
+    store.run('UPDATE tables SET size = ? WHERE id = ?', size, id);
+  /** Seats free for someone new. */
+  function freeAt(t: Row, game: GameDetail) {
+    if (t.status === 'playing') return t.vacant.length;
+    const most = (t.status === 'waiting' && sizeOf(t, game)) || game.manifest.seats.max;
+    return Math.max(0, most - t.players.length);
+  }
+
   const touch = (id: string) => store.run('UPDATE tables SET touched = ? WHERE id = ?', now(), id);
 
   function seat(id: string, players: Row['players']) {
@@ -365,7 +401,7 @@ export function createTables(app: App, now = () => Date.now()) {
     drop(id, player);
     if (match && matches.get(match)?.status === 'open') {
       store.run('UPDATE table_players SET ready = 0 WHERE tbl = ?', id);
-      if (forfeits) matches.concede(match, player);
+      if (forfeits && !vacantSeats(matches.get(match)!).length) matches.concede(match, player);
       else matches.close(match);
     }
   }
@@ -421,7 +457,7 @@ export function createTables(app: App, now = () => Date.now()) {
     }
     const here = new Set([...(rooms.get(t.id)?.watchers ?? [])].map((w) => w.actor.id));
     const gone = (t.record?.seats ?? []).filter(
-      (s) => !s.bot && !t.players.some((p) => p.id === s.player),
+      (s, i) => !s.bot && !t.vacant.includes(i) && !t.players.some((p) => p.id === s.player),
     );
     const name = namer(app, [
       ...t.players.map((p) => p.id),
@@ -464,6 +500,10 @@ export function createTables(app: App, now = () => Date.now()) {
     }
     const mover = match && t.record ? matches.mover(t.record.id) : null;
     if (mover !== null) table.mover = mover;
+    const size = sizeOf(t, game);
+    if (t.vacant.length)
+      table.invitation = { players: t.players.length + t.vacant.length, open: t.vacant };
+    else if (size && t.status === 'waiting') table.invitation = { players: size };
     const direct = peers.of(t.record, viewer);
     if (direct) table.peers = direct;
     if (viewer && !t.players.some((p) => p.id === viewer)) {
@@ -565,14 +605,15 @@ export function createTables(app: App, now = () => Date.now()) {
       status: t.status,
       host: { id: t.host, name: name(t.host) },
       players: t.players.map((p) => ({ ...p, name: name(p.id) })),
-      free: t.status === 'playing' ? 0 : Math.max(0, game.manifest.seats.max - t.players.length),
+      free: freeAt(t, game),
       match: r && {
         id: r.id,
         seq: r.match?.seq ?? 0,
-        seats: r.seats.map((s) => ({
+        seats: r.seats.map((s, i) => ({
           player: s.player,
           name: s.player ? name(s.player) : s.name,
           bot: !!s.bot,
+          ...(t.vacant.includes(i) ? { open: true as const } : {}),
         })),
         turn: r.status === 'open' ? [...(r.match?.turn ?? [])] : [],
         mover: matches.mover(r.id),
@@ -618,25 +659,28 @@ export function createTables(app: App, now = () => Date.now()) {
     if (players.length) happened(id, { kind: 'turn', players });
   });
 
-  async function begin(t: Row, game: GameDetail, players: Row['players']) {
+  /** Throws when a guest has played enough for now. True for a guest. */
+  function guestMay(t: Row, id: string) {
+    if (!isGuest(id)) return false;
+    if (!t.casual) throw new HttpError(409, 'Ranked games need everyone here to have an account');
+    const n = matches.count(id, now() - 60 * MINUTE);
+    if (n.all >= G.matches || n.recent >= G.matchesPerHour)
+      throw new HttpError(
+        429,
+        `${accounts.get(id)!.name} has played a lot as a guest. Create an account to keep playing.`,
+      );
+    return true;
+  }
+
+  /** Starts a match. `ahead` holds that many more seats for people yet to accept. */
+  async function begin(t: Row, game: GameDetail, players: Row['players'], ahead = 0) {
     if (!hasTables(game.manifest)) throw new HttpError(400, "This game can't be played online");
     const bots = botsOf(t, game);
     const min = peopleNeeded(game.manifest, bots);
-    if (players.length < min) throw new HttpError(409, `This game needs ${min} players`);
+    if (players.length + ahead < min) throw new HttpError(409, `This game needs ${min} players`);
     if (players.length > game.manifest.seats.max)
       throw new HttpError(409, 'There are too many players for this game');
-    let guests = 0;
-    for (const p of players) {
-      if (!isGuest(p.id)) continue;
-      guests++;
-      if (!t.casual) throw new HttpError(409, 'Ranked games need everyone here to have an account');
-      const n = matches.count(p.id, now() - 60 * MINUTE);
-      if (n.all >= G.matches || n.recent >= G.matchesPerHour)
-        throw new HttpError(
-          429,
-          `${accounts.get(p.id)!.name} has played a lot as a guest. Create an account to keep playing.`,
-        );
-    }
+    const guests = players.filter((p) => guestMay(t, p.id)).length;
     if (guests === players.length) {
       try {
         guestMatches('all');
@@ -656,6 +700,7 @@ export function createTables(app: App, now = () => Date.now()) {
     const settings = settingsFor(game, t.settings);
     const extra = botsFor(order.length, bots);
     const seats: Player[] = order.map((p) => ({ player: p.id, name: name(p.id) }));
+    for (let i = 0; i < ahead; i++) seats.push({ player: null, name: 'Opponent', vacant: true });
     for (let i = 1; i <= extra; i++)
       seats.push({ player: null, name: botName(i, extra), bot: bots!.strength });
     const direct = planned() ? directAt(t, game) : t.direct;
@@ -697,11 +742,27 @@ export function createTables(app: App, now = () => Date.now()) {
         JSON.stringify(settings),
         t.id,
       );
+      // An invitation is for its first match only.
+      if (t.size && !ahead) setSize(t.id, null);
     });
     if (t.record) matches.close(t.record.id);
     // Nobody may be connected, and a match no device takes up still has to close.
     if (device) peers.settle(t.id, made);
-    happened(t.id, { kind: 'started', by: acting.get(t.id) ?? null });
+    if (!ahead) happened(t.id, { kind: 'started', by: acting.get(t.id) ?? null });
+  }
+
+  /** Lets the lone host of an invitation move first, where that works. */
+  async function beginAhead(id: string, game: GameDetail) {
+    const t = get(id);
+    if (t?.status !== 'waiting' || t.players.length !== 1 || botsOf(t, game)) return;
+    const size = sizeOf(t, game);
+    if (!size || !movesAhead(size, t.casual, game.private)) return;
+    try {
+      await begin(t, game, t.players, size - 1);
+    } catch (e) {
+      // The invitation still works, and the match starts once someone accepts.
+      if (!(e instanceof HttpError || e instanceof ExecError)) console.error(e);
+    }
   }
 
   /** Starts by itself when a waiting table fills or everyone wants a rematch. */
@@ -711,7 +772,7 @@ export function createTables(app: App, now = () => Date.now()) {
     const n = t.players.length;
     const go =
       t.status === 'waiting'
-        ? n === game.manifest.seats.max
+        ? n === game.manifest.seats.max || n >= (sizeOf(t, game) ?? Infinity)
         : n >= peopleNeeded(game.manifest, botsOf(t, game)) && t.players.every((p) => p.ready);
     if (!go) return;
     // Whoever joins stays seated when the host has no games left today.
@@ -745,8 +806,9 @@ export function createTables(app: App, now = () => Date.now()) {
 
   /** Throws unless someone new may sit down. */
   function open(t: Row, game: GameDetail) {
+    if (freeAt(t, game) > 0) return;
     if (t.status === 'playing') throw new HttpError(409, 'This game has already started');
-    if (t.players.length >= game.manifest.seats.max) throw new HttpError(409, 'This table is full');
+    throw new HttpError(409, 'This table is full');
   }
   function welcome(t: Row) {
     if (!t.casual) throw new HttpError(403, 'Ranked tables need an account');
@@ -770,6 +832,19 @@ export function createTables(app: App, now = () => Date.now()) {
           throw new HttpError(409, 'Someone at this table has that name');
       }
       room(me, t.unhurried);
+      if (t.vacant.length && t.record) {
+        guestMay(t, me);
+        const r = t.record;
+        store.tx(() => {
+          matches.take(r.id, me, namer(app, [me])(me));
+          seat(t.id, [...t.players, { id: me, ready: false }]);
+          if (t.vacant.length === 1) setSize(t.id, null);
+        });
+        invites.close(t.id, me);
+        happened(t.id, { kind: 'joined', player: me });
+        if (t.vacant.length === 1) happened(t.id, { kind: 'started', by: me });
+        return;
+      }
       seat(t.id, [...t.players, { id: me, ready: true }]);
       invites.close(t.id, me);
       happened(t.id, { kind: 'joined', player: me });
@@ -786,6 +861,7 @@ export function createTables(app: App, now = () => Date.now()) {
     };
     switch (action) {
       case 'leave':
+        if (t.vacant.length) return evict(t.id, me);
         if (t.status === 'playing') throw new HttpError(409, 'Forfeit the game before you leave');
         drop(t.id, me);
         if (t.status === 'over') await maybeBegin(t.id, game);
@@ -832,7 +908,7 @@ export function createTables(app: App, now = () => Date.now()) {
         }
         const unhurried = unhurriedFor(o.pace, t.unhurried);
         if (unhurried) {
-          if (o.direct) throw new HttpError(409, 'Unhurried games always run on Zolvery');
+          if (o.direct) throw new HttpError(409, 'Turn-based games always run on Zolvery');
           // The choice for live play waits until the table is live again.
           direct = directFor(game, undefined, t.wired);
         } else if (t.unhurried) {
@@ -850,8 +926,16 @@ export function createTables(app: App, now = () => Date.now()) {
           if (o.bots) throw new HttpError(400, "Computer players can't join ranked games");
           bots = null;
         }
+        const size = !unhurried
+          ? checkedSize(game, o.players, false)
+          : o.players === undefined
+            ? t.size
+            : checkedSize(game, o.players, true);
+        if (o.players != null && size! < t.players.length)
+          throw new HttpError(409, `${t.players.length} players are already here`);
         store.tx(() => {
           store.run('UPDATE tables SET unhurried = ? WHERE id = ?', +unhurried, t.id);
+          if (size !== t.size) setSize(t.id, size);
           store.run(
             'UPDATE tables SET casual = ?, direct = ?, bots = ?, touched = ? WHERE id = ?',
             +casual,
@@ -868,13 +952,16 @@ export function createTables(app: App, now = () => Date.now()) {
           if (moved && t.status === 'over')
             store.run('UPDATE table_players SET ready = 0 WHERE tbl = ?', t.id);
         });
+        if (size && t.status === 'waiting') {
+          await maybeBegin(t.id, game);
+          if (o.players != null && t.size === null) await beginAhead(t.id, game);
+        }
         return;
       }
       case 'invite': {
-        idle();
+        if (!t.vacant.length) idle();
         requireCan(actor, 'table.invite', game);
-        if (t.players.length >= game.manifest.seats.max)
-          throw new HttpError(409, 'This table is full');
+        if (freeAt(t, game) <= 0) throw new HttpError(409, 'This table is full');
         const who = o.player;
         if (typeof who !== 'string' || !partnersOf(t, game, me).includes(who))
           throw new HttpError(404, "You can't invite that player");
@@ -933,6 +1020,12 @@ export function createTables(app: App, now = () => Date.now()) {
           happened(t.id, { kind: 'rematch', player: me });
         return;
       case 'forfeit':
+        if (t.vacant.length) {
+          // Nobody has accepted, so there is no one to lose to.
+          matches.close(live().id);
+          touch(t.id);
+          return;
+        }
         await matches.forfeit(live().id, me);
         touch(t.id);
         return;
@@ -1114,6 +1207,7 @@ export function createTables(app: App, now = () => Date.now()) {
       playable(game);
       guestKind(o.casual, o.direct, o.pace);
       checked(game, o.settings);
+      checkedSize(game, o.players, true);
       hostRoom();
     },
 
@@ -1124,6 +1218,7 @@ export function createTables(app: App, now = () => Date.now()) {
       want?: unknown,
       peer?: unknown,
       pace?: unknown,
+      players?: unknown,
     ): Promise<Table> {
       const game = await gameFor(app, actor, slug, actor.guest ? 'game.view' : 'table.open');
       if (actor.guest) {
@@ -1144,6 +1239,18 @@ export function createTables(app: App, now = () => Date.now()) {
         direct = own && peer === true;
         between = direct || !own;
       }
+      const size = checkedSize(game, players, unhurried);
+      // An invitation nobody has accepted yet is offered again.
+      const begun =
+        size && casual
+          ? active(me).find(
+              (t) =>
+                t.game === game.slug &&
+                t.vacant.length === size - 1 &&
+                JSON.stringify(t.settings) === JSON.stringify(chosen),
+            )
+          : undefined;
+      if (begun) return look(begun, game, me);
       if ((unhurried || !casual || !between) && left(me)?.left === 0) throw spent(me, me);
       // Opening twice returns the same empty table.
       const same = active(me).find(
@@ -1156,8 +1263,10 @@ export function createTables(app: App, now = () => Date.now()) {
         guestOpens(me);
       }
       store.tx(() => {
-        const setPace = () =>
+        const setPace = () => {
           store.run('UPDATE tables SET unhurried = ? WHERE id = ?', +unhurried, id);
+          setSize(id, size);
+        };
         if (same) {
           setPace();
           store.run(
@@ -1185,6 +1294,7 @@ export function createTables(app: App, now = () => Date.now()) {
         if (actor.guest) markHost(id, true);
         seat(id, [{ id: me, ready: true }]);
       });
+      if (size) await serial(id, () => beginAhead(id, game));
       changed(id);
       return look(need(id), game, me);
     },
@@ -1263,10 +1373,10 @@ export function createTables(app: App, now = () => Date.now()) {
       const out: TableInvite[] = [];
       for (const i of invites.waiting(me)) {
         const t = get(i.tbl);
-        if (!t || t.status === 'playing' || barred(t, me)) continue;
+        if (!t || (t.status === 'playing' && !t.vacant.length) || barred(t, me)) continue;
         if (actor.guest && !takesGuests(t)) continue;
         const game = await app.catalog.get(t.game);
-        if (!game || game.hidden || t.players.length >= game.manifest.seats.max) continue;
+        if (!game || game.hidden || freeAt(t, game) <= 0) continue;
         if (!can(actor, 'game.view', seenBy(app, actor, game))) continue;
         out.push({
           table: t.id,
@@ -1413,7 +1523,7 @@ export function createTables(app: App, now = () => Date.now()) {
       [...(rooms.get(id)?.watchers ?? [])].some((w) => w.actor.id === player && !w.away),
     list: tables.list,
     open: (actor, o: Partial<OpenTable>) =>
-      tables.open(actor, o.game, o.settings, o.casual, o.direct, o.pace),
+      tables.open(actor, o.game, o.settings, o.casual, o.direct, o.pace, o.players),
   };
   return { ...tables, service };
 }

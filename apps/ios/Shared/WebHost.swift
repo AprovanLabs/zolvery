@@ -192,8 +192,8 @@ final class WebHost: NSObject, ObservableObject, WKNavigationDelegate, WKScriptM
       }
       path = p
     case .table(let t, _):
-      // Waiting for players isn't loading time.
-      if t.match == nil { timed = true }
+      // Waiting for players or to accept an invitation isn't loading time.
+      if t.match == nil || (t.isAhead && t.match?.me == nil) { timed = true }
     case .ready:
       if !timed {
         timed = true

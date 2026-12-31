@@ -1,6 +1,7 @@
 // The one place the app asks its surroundings to act for it. Browsers and the
 // Android app use the share sheet or the clipboard, and web push. A native
-// host, such as an iMessage app, takes over with `setHost`.
+// host, such as an iMessage app, takes over with `setHost` or announces itself
+// in `window.__zolveryHost`.
 import { webAlerts } from '../../pwa/alerts';
 
 export interface Shared {
@@ -50,6 +51,13 @@ export interface Host {
   share(s: Shared): Promise<ShareOutcome>;
   /** Null where the host offers no notifications. */
   alerts: Alerts | null;
+  /**
+   * True inside a conversation whose app sends invitations and moves itself.
+   * Tables opened there are turn-based, and the page leaves sending to the app.
+   */
+  chat?: boolean;
+  /** An address that opens the device's messaging app with this, where one is known to exist. */
+  message?(s: Shared): string | null;
 }
 
 /** What goes on the clipboard. */
@@ -79,9 +87,36 @@ const browser: Host = {
     }
   },
   alerts: webAlerts,
+  message(s) {
+    // Every Mac has Messages. Other desktops may have nothing for this.
+    if (typeof navigator === 'undefined' || !/Macintosh/.test(navigator.userAgent ?? ''))
+      return null;
+    return `sms:&body=${encodeURIComponent(s.text ? `${s.text}\n${s.url}` : s.url)}`;
+  },
 };
 
-let current = browser;
+/** The iOS prototype announces itself before the page loads. */
+function embedded(): Host {
+  const given = (globalThis as { __zolveryHost?: { origin?: string; chat?: boolean } })
+    .__zolveryHost;
+  if (!given?.chat || typeof location === 'undefined' || given.origin !== location.origin)
+    return browser;
+  return {
+    chat: true,
+    sheet: () => true,
+    alerts: null,
+    async share(s) {
+      try {
+        await navigator.share({ url: s.url });
+        return 'sent';
+      } catch {
+        return 'failed';
+      }
+    },
+  };
+}
+
+let current = embedded();
 
 export const host: Host = {
   sheet: () => current.sheet(),
@@ -89,6 +124,10 @@ export const host: Host = {
   get alerts() {
     return current.alerts;
   },
+  get chat() {
+    return !!current.chat;
+  },
+  message: (s) => current.message?.(s) ?? null,
 };
 
 /** Replaces parts of the browser's behavior. Null restores it. */
