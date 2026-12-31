@@ -75,7 +75,6 @@ describe('hockey', () => {
     put(s, 3, 650, 180);
     s.p[3].cool = 0;
     s.seats[1].on = 3;
-    s.seats[1].lock = 99;
     run(s, 1, toPad({ x: 650, y: 80, pointing: true, altTaps: 1 }));
     until(s, () => s.ball.has >= 0);
     expect(s.ball.has).toBe(3);
@@ -130,6 +129,8 @@ describe('hockey', () => {
     put(s, 3, 200, 100);
     put(s, 4, 300, 400);
     put(s, 5, 800, MID);
+    run(s, 120);
+    expect(t.on).toBe(3);
     const swap = (pick?: number) =>
       step(s, [null, toPad({ swapTaps: s.seats[1].swaps + 1, pick })], random);
     swap();

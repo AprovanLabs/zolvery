@@ -136,6 +136,27 @@ describe('teamSport', () => {
     }
   });
 
+  it('switches a defender only when asked', () => {
+    const sport = teamSport({ court: field, size: 3, net: 70, ready: 0, steal: false });
+    const r = random();
+    const s = sport.start({}, r);
+    const t = s.seats[1];
+    const still = { help: () => true };
+    Object.assign(s.p[0], { x: 700, y: 300 });
+    Object.assign(s.p[3], { x: 150, y: 100 });
+    Object.assign(s.p[4], { x: 200, y: 500 });
+    Object.assign(s.p[5], { x: 800, y: 300 });
+    for (let i = 0; i < 120; i++) sport.tick(s, [], r, still);
+    expect(t.on).toBe(3);
+    const bot = sport.bot();
+    sport.tick(s, [null, bot(s, 1, 'medium')], r, still);
+    expect(t.on).toBe(5);
+    sport.tick(s, [null, toPad({ altTaps: 1 })], r, still);
+    expect(t.on).toBe(3);
+    sport.tick(s, [null, toPad({ altTaps: 1, swapTaps: 1, pick: 4 })], r, still);
+    expect(t.on).toBe(4);
+  });
+
   it('handles several balls, players out, and stuns', () => {
     const sport = teamSport({
       court: { ...field, halves: true },

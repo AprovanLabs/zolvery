@@ -58,7 +58,7 @@ export interface SportSeat {
   to: number;
   /** A press made early, to act on when the ball arrives. */
   queued: boolean;
-  /** Steps before control may switch by itself. */
+  /** Steps before a computer seat switches again. */
   lock: number;
   /** Steps left in a run of quick switches. */
   cycle: number;
@@ -161,12 +161,12 @@ export interface TeamSportOptions extends SportFlowOptions {
   /** Seconds a new holder is safe after a catch, a steal, and a restart. */
   safe?: { take?: number; steal?: number; start?: number };
   /**
-   * Switching control. `auto: false` switches only by hand, `margin` is how
-   * much nearer another runner must be to take over, and `hold` is how long a
-   * switch by hand sticks. `claim: false` leaves control where it is when a
-   * teammate gets the ball, for games with several balls. `false` never switches.
+   * Switching control. People switch only by hand. Computer seats switch to a
+   * runner `margin` nearer the ball, unless `auto` is false. `claim: false`
+   * leaves control where it is when a teammate gets the ball, for games with
+   * several balls. `false` never switches.
    */
-  switching?: false | { auto?: boolean; margin?: number; hold?: number; claim?: boolean };
+  switching?: false | { auto?: boolean; margin?: number; claim?: boolean };
   /**
    * Half the width of a plain net on each goal line. Shots go at it and score
    * when they cross. Leave it out to shoot and score in `hooks`.
@@ -352,7 +352,7 @@ export interface TeamSport<S extends SportState = SportState> {
   next(s: S, seat: Seat, at?: SportSpot): number;
   /** Runners `seat` could switch to. */
   free(s: S, seat: Seat): number[];
-  /** Switches by hand when `manual` (by default a `swap` press), or by itself. True when control changed. */
+  /** Switches when `manual` (by default a `swap` press), to the runner picked or the one nearest `at`. True when control changed. */
   switchFor(s: S, seat: Seat, pad: Pad, at?: SportSpot, manual?: boolean): boolean;
   /** Makes sure some seat of runner `i`'s side steers it. */
   claim(s: S, i: number, prefer?: Seat, pad?: Pad): void;
@@ -522,7 +522,6 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
   const auto = !!sw && sw.auto !== false;
   const claims = !!sw && sw.claim !== false;
   const margin = sw?.margin ?? 110 * u;
-  const holdFor = steps(sw?.hold ?? 2.5);
   const lockFor = steps(40 / 60);
   const cycleFor = steps(100 / 60);
   const net = o.net ?? 0;
@@ -757,38 +756,32 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     return i >= 0 && i < s.p.length && sideOf(i) === s.seats[seat].side && open1(s, i) ? i : -1;
   };
   const switchFor = (s: S, seat: Seat, pad: Pad, at: SportSpot = s.ball, manual = !!pad.swap) => {
-    if (!sw) return false;
+    if (!sw || !manual) return false;
+    const t = s.seats[seat];
+    const i = picked(s, seat, pad);
+    const to = i >= 0 ? i : (pad.pick ?? -1) < 0 ? next(s, seat, at) : -1;
+    if (to < 0) return false;
+    control(s, seat, to, pad);
+    t.cycle = cycleFor;
+    return true;
+  };
+  /** The runner a computer seat would rather steer, or -1. */
+  const better = (s: S, seat: Seat) => {
     const t = s.seats[seat];
     const p = s.p[t.on];
-    if (manual) {
-      const i = picked(s, seat, pad);
-      const to = i >= 0 ? i : (pad.pick ?? -1) < 0 ? next(s, seat, at) : -1;
-      if (to >= 0) {
-        control(s, seat, to, pad);
-        t.lock = holdFor;
-        t.cycle = cycleFor;
-        return true;
-      }
+    const b = s.ball;
+    if (!auto || t.lock > 0 || p.dash || attacking(s, t.side)) return -1;
+    const n = nearest(s, t.side, b, (i) => i === t.on || seatOf(s, i) < 0);
+    if (n < 0 || n === t.on || dist(s.p[n], b) + margin >= dist(p, b)) return -1;
+    // With several seats on a side, only the one nearest that runner takes it.
+    const e = dist(p, s.p[n]);
+    for (let k = 0; k < s.seats.length; k++) {
+      const q = s.seats[k];
+      if (k === seat || q.side !== t.side) continue;
+      const d = dist(s.p[q.on], s.p[n]);
+      if (d < e || (d === e && k < seat)) return -1;
     }
-    if (auto && t.lock === 0 && !p.dash) {
-      const n = nearest(s, t.side, at, (i) => i === t.on || seatOf(s, i) < 0);
-      if (n < 0 || n === t.on) return false;
-      const mine = dist(p, at);
-      // With several seats on a side, only the one nearest that runner takes it.
-      for (let k = 0; k < s.seats.length; k++) {
-        const q = s.seats[k];
-        if (k !== seat && q.side === t.side) {
-          const d = dist(s.p[q.on], s.p[n]);
-          const e = dist(p, s.p[n]);
-          if (d < e || (d === e && k < seat)) return false;
-        }
-      }
-      if (dist(s.p[n], at) + margin < mine) {
-        control(s, seat, n);
-        return true;
-      }
-    }
-    return false;
+    return n;
   };
   const claim = (s: S, i: number, prefer = -1, pad?: Pad) => {
     if (!sw || i < 0 || seatOf(s, i) >= 0) return;
@@ -1399,6 +1392,8 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
         every: (sec) => b.age % Math.max(1, steps(sec)) === 0,
       };
       if (s.phase !== 'play' || p.out) return h.stay();
+      const pick = better(s, seat);
+      if (pick >= 0) return toPad({ ...taps(), swapTaps: t.swaps + 1, pick });
       const own = c.first?.(s, h);
       if (own) return own;
       const g = f.goal(side);

@@ -15,12 +15,14 @@ The kit holds these pieces in two layers.
 - `teamSport` builds two sides of runners on them. `tick` runs a whole carry, pass, and shoot game, and hooks replace single parts. Its movement, control, possession, and team play methods can also be called from a game's own `tick`.
 - Options take seconds and state stores steps, so one set of options works at any rate.
 - Possession lives on the ball, so a game can keep several. Control lives on the seat, so several seats can share a side.
+- Without the ball, a person switches runners only by pressing Switch or picking one. Control moves by itself only to follow the ball on their own side. Computer seats press Switch like anyone else.
 - Drawing pieces are separate SVG components for `Playfield`. `Seats` takes `sides` to show one entry per side.
 
 ## Alternatives
 
 - One configurable game generator: it would fit Hockey and little else.
 - A set of loose helpers only: every game would wire the same loop again.
+- Switching defenders to the nearest runner by itself: the jump was disorienting.
 
 ## Consequences
 
