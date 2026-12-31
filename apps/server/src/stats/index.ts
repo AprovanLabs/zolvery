@@ -63,7 +63,7 @@ export default defineFeature({
     const bump = (game: string, col: 'plays' | 'finished' | 'errors') =>
       store.run(
         `INSERT INTO stats_days (game, day, ${col}) VALUES (?, ?, 1)
-         ON CONFLICT DO UPDATE SET ${col} = ${col} + 1`,
+         ON CONFLICT (game, day) DO UPDATE SET ${col} = stats_days.${col} + 1`,
         game,
         platformDay(),
       );
@@ -74,8 +74,9 @@ export default defineFeature({
       store.tx(() => {
         bump(game, 'errors');
         store.run(
-          `INSERT INTO stats_errors VALUES (?, ?, ?, 1, ?, ?)
-           ON CONFLICT DO UPDATE SET count = count + 1, last = excluded.last, version = excluded.version`,
+          `INSERT INTO stats_errors (game, source, message, count, last, version) VALUES (?, ?, ?, 1, ?, ?)
+           ON CONFLICT (game, source, message) DO UPDATE SET count = stats_errors.count + 1,
+           last = excluded.last, version = excluded.version`,
           game,
           source,
           tidy(raw),
@@ -83,8 +84,11 @@ export default defineFeature({
           release.number,
         );
         store.run(
-          `DELETE FROM stats_errors WHERE game = ?1 AND rowid NOT IN
-           (SELECT rowid FROM stats_errors WHERE game = ?1 ORDER BY last DESC LIMIT ?2)`,
+          `DELETE FROM stats_errors WHERE game = ? AND NOT EXISTS (
+           SELECT 1 FROM (SELECT source, message FROM stats_errors WHERE game = ?
+           ORDER BY last DESC, source, message LIMIT ?) kept
+           WHERE kept.source = stats_errors.source AND kept.message = stats_errors.message)`,
+          game,
           game,
           KEPT_ERRORS,
         );
@@ -163,11 +167,19 @@ export default defineFeature({
           },
           practice: { plays: t.local.plays, finished: Math.min(t.local.finished, t.local.plays) },
           days: [...days.values()],
-          recent: store.all<GameError>(
-            `SELECT message, source, count, last AS lastAt, version FROM stats_errors
-             WHERE game = ? ORDER BY last DESC`,
-            g.slug,
-          ),
+          recent: store
+            .all<Omit<GameError, 'lastAt'> & { last: number }>(
+              `SELECT message, source, count, last, version FROM stats_errors
+               WHERE game = ? ORDER BY last DESC`,
+              g.slug,
+            )
+            .map(({ message, source, count, last, version }) => ({
+              message,
+              source,
+              count,
+              lastAt: last,
+              version,
+            })),
         };
       },
       maker,

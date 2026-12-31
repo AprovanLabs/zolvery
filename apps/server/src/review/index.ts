@@ -71,6 +71,9 @@ CREATE TABLE review_held (
 
 /** Keys held content by series entry. */
 const SERIES_SQL = entryTableSql('review_held', 'content TEXT NOT NULL', 'content');
+// Orders a game's submissions made within the same millisecond.
+const SEQ_SQL = 'ALTER TABLE review_submissions ADD COLUMN seq INTEGER NOT NULL DEFAULT 0;';
+const NEWEST = 'submitted DESC, seq DESC, id DESC';
 const HELD = "game = ? AND series = 'daily'";
 
 interface Row {
@@ -138,15 +141,16 @@ function readLayout(v: unknown): CheckResult[] | null {
   return out.size ? [...out.values()] : null;
 }
 
-const size = (days: DailyContent[]) =>
-  days.reduce((n, d) => n + JSON.stringify(d.content).length, 0);
+const oversize = (days: DailyContent[]) =>
+  days.reduce((n, d) => n + JSON.stringify(d.content).length, 0) > REVIEW_LIMITS.contentChars ||
+  Buffer.byteLength(JSON.stringify(days)) > BUDGET.review.contentBytes;
 const tooMuch = () =>
   new HttpError(413, 'That is too much daily content for one review. Upload fewer days at a time.');
 
 export default defineFeature({
   name: 'review',
   after: ['auth', 'matches', 'publish'],
-  migrations: [INVITES_SQL, SQL, SERIES_SQL],
+  migrations: [INVITES_SQL, SQL, SERIES_SQL, SEQ_SQL],
   setup(app) {
     const { store } = app;
     const people = app.services.get(PLAYERS);
@@ -168,13 +172,14 @@ export default defineFeature({
     const latestOf = (game: string) =>
       store.get<Row>(
         `SELECT ${COLS} FROM review_submissions WHERE game = ? AND status != 'withdrawn'
-         ORDER BY status = 'open' DESC, COALESCE(decided, submitted) DESC, rowid DESC LIMIT 1`,
+         ORDER BY CASE WHEN status = 'open' THEN 1 ELSE 0 END DESC, COALESCE(decided, submitted) DESC,
+         seq DESC, id DESC LIMIT 1`,
         game,
       );
     const lastPlay = (game: string): Playthrough | null => {
       const r = store.get<{ playthrough: string }>(
         `SELECT playthrough FROM review_submissions WHERE game = ? AND playthrough IS NOT NULL
-         ORDER BY submitted DESC, rowid DESC LIMIT 1`,
+         ORDER BY ${NEWEST} LIMIT 1`,
         game,
       );
       return r ? JSON.parse(r.playthrough) : null;
@@ -208,7 +213,7 @@ export default defineFeature({
       store.run(
         `DELETE FROM review_submissions WHERE game = ? AND status != 'open' AND id NOT IN
          (SELECT id FROM review_submissions WHERE game = ? AND status != 'open'
-          ORDER BY submitted DESC, rowid DESC LIMIT ?)`,
+          ORDER BY ${NEWEST} LIMIT ?)`,
         game,
         game,
         BUDGET.review.kept,
@@ -217,7 +222,7 @@ export default defineFeature({
       store.run(
         `UPDATE review_submissions SET playthrough = NULL WHERE game = ? AND status != 'open'
          AND playthrough IS NOT NULL AND id != (SELECT id FROM review_submissions
-         WHERE game = ? AND playthrough IS NOT NULL ORDER BY submitted DESC, rowid DESC LIMIT 1)`,
+         WHERE game = ? AND playthrough IS NOT NULL ORDER BY ${NEWEST} LIMIT 1)`,
         game,
         game,
       );
@@ -243,8 +248,9 @@ export default defineFeature({
       const status = o.status ?? 'open';
       store.run(
         `INSERT INTO review_submissions (id, game, slug, owner, number, name, kind, is_update, status,
-         note, reply, reset, checks, layout, content, playthrough, submitted, decided)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         note, reply, reset, checks, layout, content, playthrough, submitted, decided, seq)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+         (SELECT COALESCE(MAX(seq), 0) + 1 FROM review_submissions WHERE game = ?))`,
         id,
         v.game,
         v.detail.slug,
@@ -263,6 +269,7 @@ export default defineFeature({
         o.playthrough ? JSON.stringify(o.playthrough) : null,
         now,
         status === 'open' ? null : now,
+        v.game,
       );
       prune(v.game);
       return id;
@@ -294,8 +301,10 @@ export default defineFeature({
         .filter((d) => waits(slug, d));
     const hold = (slug: string, day: string, value: Json, info: EntryInfo = {}) =>
       store.run(
-        `INSERT OR REPLACE INTO review_held (game, key, content, added, title, backfill)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO review_held (game, key, content, added, title, backfill)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (game, series, key) DO UPDATE SET content = excluded.content,
+         added = excluded.added, title = excluded.title, backfill = excluded.backfill`,
         slug,
         day,
         JSON.stringify(value),
@@ -340,8 +349,7 @@ export default defineFeature({
         store.tx(() => {
           hold(game.slug, day, value, info);
           const all = held(game.slug);
-          if (all.length > REVIEW_LIMITS.days || size(all) > REVIEW_LIMITS.contentChars)
-            throw tooMuch();
+          if (all.length > REVIEW_LIMITS.days || oversize(all)) throw tooMuch();
           tend(game.slug);
         });
         return true;
@@ -516,7 +524,7 @@ export default defineFeature({
           scans(g.ownerId);
 
           const days = g.listed ? held(g.slug!) : upcoming(g.slug);
-          if (size(days) > REVIEW_LIMITS.contentChars) throw tooMuch();
+          if (oversize(days)) throw tooMuch();
           // An update may be checked against content already approved.
           const sample = sampleOf(days).length ? sampleOf(days) : sampleOf(upcoming(g.slug));
           const play = given ?? lastPlay(g.id);
@@ -534,6 +542,8 @@ export default defineFeature({
 
           const kept =
             played?.status === 'pass' ? readPlaythrough(play, version.detail.manifest) : null;
+          if (kept && Buffer.byteLength(JSON.stringify(kept)) > BUDGET.review.playthroughBytes)
+            throw new HttpError(413, 'That playthrough is too large. Record a shorter one.');
           const id = store.tx(() => {
             const now = owned(ctx, 'game.submit');
             room(now);
@@ -613,7 +623,7 @@ export default defineFeature({
         recent: show(
           store.all<Row>(
             `SELECT ${COLS} FROM review_submissions WHERE status NOT IN ('open', 'withdrawn')
-             ORDER BY decided DESC LIMIT ?`,
+             ORDER BY decided DESC NULLS LAST LIMIT ?`,
             BUDGET.review.queue,
           ),
         ),
@@ -648,7 +658,7 @@ export default defineFeature({
           earlier: show(
             store.all<Row>(
               `SELECT ${COLS} FROM review_submissions WHERE game = ? AND id != ?
-               AND status NOT IN ('open', 'withdrawn') ORDER BY decided DESC LIMIT 10`,
+               AND status NOT IN ('open', 'withdrawn') ORDER BY decided DESC NULLS LAST LIMIT 10`,
               r.game,
               r.id,
             ),

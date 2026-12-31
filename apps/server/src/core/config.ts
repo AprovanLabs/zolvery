@@ -283,6 +283,9 @@ export const BUDGET = {
     queue: 50,
     /** Decided submissions kept for each game. */
     kept: 20,
+    /** UTF-8 bytes of content and of a playthrough one submission stores. */
+    contentBytes: 960 * 1024,
+    playthroughBytes: 512 * 1024,
   },
   discovery: {
     /** Changes to listing details one account may send a minute. */

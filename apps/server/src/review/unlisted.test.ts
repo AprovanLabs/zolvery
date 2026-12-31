@@ -320,6 +320,16 @@ describe('unlisting a first-party game', () => {
     await unlist('taps', false);
     expect(await status(ann, '/games/taps')).toBe(200);
   });
+
+  it('keeps one entry when both names of a renamed game were unlisted', async () => {
+    s.app.store.run("INSERT INTO unlisted_games (slug, at) VALUES ('tap', 1), ('taps', 2)");
+    await s.close();
+    await build({ tap: 'taps' });
+    await boot();
+    expect(s.app.store.all('SELECT slug, at FROM unlisted_games')).toEqual([
+      { slug: 'taps', at: 2 },
+    ]);
+  });
 });
 
 describe('unlisting a maker game', () => {

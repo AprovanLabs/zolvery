@@ -69,6 +69,35 @@ it('counts plays and errors for the maker', async () => {
   expect(s.app.store.all('SELECT 1 FROM stats_errors')).toEqual([]);
 });
 
+it('counts a repeated error and keeps the 20 most recent', async () => {
+  const pub = fakePublishing();
+  s = await arena({ boom: game }, [], [pub.feature, stats]);
+  const { version } = (await s.app.catalog.get('boom'))!;
+  pub.add('d1', s.ids.maker, { slug: 'boom' });
+  pub.releases.set(version, { slug: 'boom', number: 1 });
+  for (let i = 0; i < 20; i++)
+    s.app.store.run(
+      "INSERT INTO stats_errors (game, source, message, count, last, version) VALUES ('boom', ?, ?, 1, ?, 1)",
+      i % 2 ? 'rules' : 'view',
+      `old ${i >> 1}`,
+      i,
+    );
+  const send = () =>
+    s.as(null)('/games/boom/activity', { kind: 'error', source: 'view', message: 'new', version });
+  await send();
+  await send();
+  const { recent } = (await s.as('maker')('/stats/d1')).body;
+  expect(recent).toHaveLength(20);
+  expect(recent[0]).toEqual({
+    message: 'new',
+    source: 'view',
+    count: 2,
+    lastAt: expect.any(Number),
+    version: 1,
+  });
+  expect(recent[19]).toMatchObject({ message: 'old 0', source: 'rules', lastAt: 1 });
+});
+
 it('limits errors from one address', async () => {
   const pub = fakePublishing();
   s = await arena({ boom: game }, [], [pub.feature, stats], undefined, true);
