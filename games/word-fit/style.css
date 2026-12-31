@@ -99,7 +99,7 @@
 @media (hover: hover) {
   .f-word:not(:disabled, [data-used], [aria-pressed="true"]):hover {
     border-color: var(--z-ink);
-    background: var(--z-tint);
+    background: var(--z-soft);
     color: var(--z-ink);
   }
 }

@@ -311,7 +311,7 @@ export default function View({ state, me, result, move, seq }: ViewProps<typeof 
   const draws = stock - 2;
 
   return (
-    <Board accent="sea" className="gin">
+    <Board accent="stone" className="gin">
       <Seats
         scores={target ? shownScores : undefined}
         turn={busy ? (pace.next !== null ? [pace.next] : []) : undefined}

@@ -54,7 +54,7 @@ The app is nearly colorless. `brand` marks keyboard focus, the logo, and the sig
 
 Inside a game, color carries meaning and everything else is ink, paper, and grey. Each seat keeps one color, from `seatColor(seat)`. `game-hold` marks a held or selected piece, `game-good` and `game-bad` mark outcomes, and `game-used` marks something spent. `game-soft` is a neutral grey for card tables, hovers, and quiet highlights. Text on these fills is always `game-ink`. `game-faint` is only for spent or inactive items.
 
-A new game gives its `Board` one `accent`: `sky`, `leaf`, `sand`, `rose`, `lilac`, `sea`, `clay`, or `stone`. Choose `stone`, the neutral one, when seat colors or other meaningful colors already fill the board. The accent sets `--z-accent` for pieces, `--z-tint` for a highlighted surface, and `--z-deep` for lines and text. Pieces take a `tone` (`accent`, `good`, `hold`, `bad`, `soft`) or a `seat` in place of raw colors, and only when that color tells the player something. Panels, stats, badges, and controls stay neutral by default.
+A new game gives its `Board` one `accent`: `sky`, `leaf`, `sand`, `rose`, `lilac`, `sea`, `clay`, or `stone`. Choose `stone`, the neutral one, when seat colors or other meaningful colors already fill the board. The accent sets `--z-accent` for pieces, `--z-tint` for a highlighted surface, and `--z-deep` for lines and text. Pieces take a `tone` (`accent`, `good`, `hold`, `bad`, `soft`) or a `seat` in place of raw colors, and only when that color tells the player something. Panels, stats, badges, controls, and the ground of a real-time `Playfield` stay neutral by default.
 
 ## Typography
 

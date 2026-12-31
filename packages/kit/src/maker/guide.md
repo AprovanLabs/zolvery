@@ -152,7 +152,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 
 ### Real-time games
 
-- A real-time game declares `realtime` with one seat, or two to six seats and `realtime.bot`, `moves: {}`, and no view, bot, or turn. Keep everything `tick()` needs in state, avoid `Intl`, locale methods, and browser globals in rules, and keep view-only code in functions the rules don't call. The view calls `useRealtime<typeof game>()`. With several seats, `inputs[seat]` is what that seat holds, state stays under 4,000 characters, and there are no boards or daily matches. Draw with `<Playfield onInput={run.input}>`, read inputs with `readPad`, answer from `realtime.bot` with `toPad`, move bodies with `arena().fly()`, and smooth motion with `useRealtime({ glide })`.
+- A real-time game declares `realtime` with one seat, or two to six seats and `realtime.bot`, `moves: {}`, and no view, bot, or turn. Keep everything `tick()` needs in state, avoid `Intl`, locale methods, and browser globals in rules, and keep view-only code in functions the rules don't call. The view calls `useRealtime<typeof game>()`. With several seats, `inputs[seat]` is what that seat holds, state stays under 4,000 characters, and there are no boards or daily matches. Draw with `<Playfield onInput={run.input}>`, read inputs with `readPad`, answer from `realtime.bot` with `toPad`, move bodies with `arena().fly()`, and smooth motion with `useRealtime({ glide })`. The field is neutral grey, so draw players in `seatColor(seat)`. Since nobody takes turns, give `<Seats>` `turn={[]}` while play goes on, so no wide score panel stays filled, and name a role such as the server in `notes`.
 
 ### Community voting
 

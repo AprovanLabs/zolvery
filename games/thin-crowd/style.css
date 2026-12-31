@@ -142,7 +142,7 @@
 }
 @media (hover: hover) {
   .t-word:not(:disabled, [aria-pressed="true"], [data-miss], [data-off]):hover {
-    background: var(--z-tint);
+    background: var(--z-soft);
   }
 }
 .t-clue:disabled,

@@ -243,7 +243,7 @@ export default function View({ state, move, myTurn, result, daily, seq }: ViewPr
   const shown = last && last !== cask && !won ? [last] : [];
 
   return (
-    <Board accent="sand" width={480} className="long-crossing">
+    <Board accent="sky" width={480} className="long-crossing">
       <CardTable className="lc-table" label="Desert">
         <div className="lc-progress">
           <Meter label="Crossed" value={done} max={LENGTH} bar />
@@ -330,7 +330,7 @@ export default function View({ state, move, myTurn, result, daily, seq }: ViewPr
                         : 'Start'
               }
             >
-              <Figure name="flag" />
+              <Figure name="flag" color="var(--z-paper)" />
             </Pile>
             <div
               className="lc-water"

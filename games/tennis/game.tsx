@@ -195,13 +195,19 @@ export default function View({ me, result }: ViewProps<typeof game>) {
             ? 'Into the net'
             : table.say(s.last, 'win the point', 'wins the point');
 
+  const counted = s.need > 1 && !done;
+  const note = (i: number) =>
+    [counted && games(s.games[i]), !done && s.server === i && 'Serving']
+      .filter(Boolean)
+      .join(' · ');
+
   return (
     <Board accent="leaf" width={960}>
       <Seats
         label={!s.need ? 'Tiebreak to 7' : s.need === 1 ? 'One game' : `First to ${games(s.need)}`}
         scores={shown}
-        notes={s.need > 1 && !done ? s.games.map(games) : undefined}
-        turn={result ? undefined : paused ? [s.last] : [s.server]}
+        notes={done ? undefined : [0, 1].map((i) => note(i) || '\u00a0')}
+        turn={result ? undefined : []}
       />
       <Playfield
         width={W}
