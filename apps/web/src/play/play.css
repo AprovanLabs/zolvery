@@ -308,6 +308,12 @@
 }
 
 @media (min-width: 900px) {
+  /* A game that fills the window stays centered in it beside a longer panel. */
+  .play:not([data-setup]) > .play-main:has(.game-frame[data-fill]) {
+    align-self: start;
+    box-sizing: border-box;
+    min-height: calc(100dvh - 64px);
+  }
   .panel-inner {
     position: sticky;
     top: 0;

@@ -5,7 +5,6 @@ import {
   type ReactNode,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -22,6 +21,7 @@ import { cx, seatColor, vars } from './base';
 import { useKeys } from './keys';
 import { still } from './motion';
 import { spotsAt } from './replay';
+import { COLUMN, useStance, WIDE_COLUMN } from './stance';
 
 /** How one body looks. */
 export interface Ball {
@@ -88,12 +88,9 @@ export interface ShotTableProps {
   onSkip?: () => void;
   /** Space drawn around the table, in table units. */
   margin?: number;
-  /** Turns the table a quarter so its left side is at the bottom: `auto` does on narrow screens. */
+  /** Turns the table a quarter so its left side is at the bottom: `auto` stands a wide table upright on portrait screens. */
   turn?: 'auto' | boolean;
-  /**
-   * Tallest the table is drawn before it grows into spare space, in pixels.
-   * Defaults to 480, or up to 540 on narrow screens.
-   */
+  /** Tallest the table is drawn, in pixels. By default it fills the height the screen has. */
   tall?: number;
   /** SVG drawn beneath the bodies, in table units. */
   children?: ReactNode;
@@ -126,6 +123,7 @@ export function framing(w: number, h: number, turned: boolean) {
         toView: (p: Point): Point => [p[1], w - p[0]],
         toTable: (p: Point): Point => [w - p[1], p[0]],
         dirToTable: (p: Point): Point => [-p[1], p[0]],
+        dirToView: (p: Point): Point => [p[1], -p[0]],
       }
     : {
         w,
@@ -134,7 +132,20 @@ export function framing(w: number, h: number, turned: boolean) {
         toView: (p: Point) => p,
         toTable: (p: Point) => p,
         dirToTable: (p: Point) => p,
+        dirToView: (p: Point) => p,
       };
+}
+
+/** How a picture `vw` by `vh` sits centered in a box on screen. */
+export function lens(
+  r: { left: number; top: number; width: number; height: number },
+  vw: number,
+  vh: number,
+) {
+  const k = Math.min(r.width / vw, r.height / vh) || 1;
+  const x = r.left + (r.width - vw * k) / 2;
+  const y = r.top + (r.height - vh * k) / 2;
+  return { k, at: (cx: number, cy: number): Point => [(cx - x) / k, (cy - y) / k] };
 }
 
 /**
@@ -319,17 +330,10 @@ export function ShotTable({
   const m = margin ?? R * 2;
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
-  const [room, setRoom] = useState(0);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const read = () => setRoom(el.clientWidth);
-    read();
-    const watch = new ResizeObserver(read);
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, []);
-  const turned = turn === 'auto' ? room > 0 && room < 560 && arena.width > arena.height : turn;
+  const column = tools ? WIDE_COLUMN : COLUMN;
+  const stance = useStance(box, { w: arena.width, h: arena.height, margin: m, turn, tall, column });
+  const turned = stance?.turned ?? turn === true;
+  const beside = !!stance?.beside;
   const f = framing(arena.width, arena.height, turned);
   const vw = f.w + 2 * m;
   const vh = f.h + 2 * m;
@@ -376,6 +380,10 @@ export function ShotTable({
       setPull(null);
     }
   }, [live]);
+  useEffect(() => {
+    drag.current = null;
+    setPull(null);
+  }, [turned, beside]);
 
   // A placed body stays put while its shot is on the way.
   const placed = home && (place || !live) ? draft.at : null;
@@ -395,11 +403,11 @@ export function ShotTable({
   };
 
   // Screen pixels to table units.
-  const scale = () => (svg.current ? svg.current.getBoundingClientRect().width / vw : 1) || 1;
+  const view = () => lens(svg.current!.getBoundingClientRect(), vw, vh);
+  const scale = () => (svg.current ? view().k : 1);
   const toTable = (e: { clientX: number; clientY: number }): Point => {
-    const r = svg.current!.getBoundingClientRect();
-    const k = r.width / vw;
-    return f.toTable([(e.clientX - r.left) / k - m, (e.clientY - r.top) / k - m]);
+    const p = view().at(e.clientX, e.clientY);
+    return f.toTable([p[0] - m, p[1] - m]);
   };
 
   const aimAt = (p: Point) => {
@@ -640,11 +648,7 @@ export function ShotTable({
   const shown = roll ? spotsAt(roll, t) : now;
   const look = (i: number): Ball => ball?.(i) ?? {};
   const reachGuide = sight ?? long * 0.22;
-  // Frames grow with their content, so only the screen says how tall a phone is.
-  const most =
-    tall ?? (room < 560 ? clamp((globalThis.screen?.height || 900) - 330, 360, 540) : 480);
-  const width = (most * vw) / vh;
-  const px = room ? Math.min(width, room - 52) / vw : 1;
+  const px = stance ? stance.width / vw : 1;
   const stroke = Math.max(R * 0.16, 1.6 / px);
 
   let aimLayer: ReactNode = null;
@@ -926,9 +930,8 @@ export function ShotTable({
   let aiming = '';
   if (live) {
     const c = arena.cast(now, body, dir[0], dir[1]);
-    const deg =
-      Math.round(((wrap(draft.angle - (turned ? 0 : -Math.PI / 2)) * 180) / Math.PI + 360) % 360) %
-      360;
+    const v = f.dirToView(dir);
+    const deg = Math.round((Math.atan2(v[0], -v[1]) * 180) / Math.PI + 360) % 360;
     const what =
       c.body >= 0
         ? (look(c.body).name ?? 'a ball')
@@ -952,104 +955,105 @@ export function ShotTable({
     });
 
   return (
-    <div ref={box} className={cx('z-shots', className)} data-live={live || undefined}>
-      <div className="z-shots-row">
-        <svg
-          ref={svg}
-          className="z-shots-table"
-          viewBox={`${-m} ${-m} ${vw} ${vh}`}
-          style={{
-            maxWidth: `calc(${Math.round(width)}px * var(--z-grow, 1))`,
-            aspectRatio: `${vw} / ${vh}`,
-          }}
-          role="application"
-          aria-label={label}
-          aria-roledescription="aiming table"
-          tabIndex={live ? 0 : -1}
-          data-live={live || undefined}
-          data-rolling={roll ? true : undefined}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={(e) => up(e)}
-          onPointerCancel={(e) => up(e, true)}
-          onLostPointerCapture={(e) => up(e, true)}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          <g transform={f.transform}>
-            {children ?? <Ground arena={arena} margin={m} />}
-            {aimLayer}
-          </g>
-          {pinned(true)}
-          {ghosts?.map((g, i) => {
-            const v = f.toView(g.at);
-            return (
-              <g key={`g${i}`} transform={`translate(${v[0]} ${v[1]})`} opacity={0.45}>
-                <BallFace ball={g.ball} r={R} />
-              </g>
-            );
-          })}
-          {falling}
-          {shown.map((p, i) => {
-            if (!p) return null;
-            const v = f.toView(p);
-            const b = look(i);
-            const held = live && !!place && !pushes && i === body;
-            return (
-              <g key={i} transform={`translate(${v[0]} ${v[1]})`} data-ball={i}>
-                {held && (
-                  <circle
-                    r={R * 1.9}
-                    fill="var(--z-paper)"
-                    fillOpacity={0.25}
-                    stroke="var(--z-paper)"
-                    strokeWidth={stroke * 1.3}
-                    strokeDasharray={`${stroke * 3} ${stroke * 3}`}
-                  />
-                )}
-                {live && b.target && (
-                  <circle
-                    r={R * 1.4}
-                    fill="none"
-                    stroke="var(--z-hold)"
-                    strokeWidth={stroke * 1.5}
-                  />
-                )}
-                <BallFace ball={b} r={R} />
-              </g>
-            );
-          })}
-          <g transform={f.transform} pointerEvents="none">
-            {cueLayer}
-            {over}
-          </g>
-          {pinned(false)}
-        </svg>
-        <PowerBar
-          live={live}
-          power={power}
-          pulling={pull !== null}
-          shown={pull !== null || keyed}
-          verb={verb}
-          onPull={(p) => {
-            setKeyed(false);
-            setPull(p);
-          }}
-          onRelease={(p) => {
-            if (p !== null && p >= LEAST_PULL) {
-              edit({ power: p });
-              fire(p);
-            } else setPull(null);
-          }}
-          onStep={strengthen}
-          onFire={() => fire(latest.current.power)}
-        />
-      </div>
+    <div
+      ref={box}
+      className={cx('z-shots', className)}
+      data-live={live || undefined}
+      data-turned={turned || undefined}
+      data-beside={beside || undefined}
+      style={vars({ '--z-column': `${column}px` })}
+    >
+      <svg
+        ref={svg}
+        className="z-shots-table"
+        viewBox={`${-m} ${-m} ${vw} ${vh}`}
+        style={{
+          width: stance?.width ?? '100%',
+          maxWidth: stance ? undefined : ((tall ?? 480) * vw) / vh,
+          aspectRatio: `${vw} / ${vh}`,
+        }}
+        role="application"
+        aria-label={label}
+        aria-roledescription="aiming table"
+        tabIndex={live ? 0 : -1}
+        data-live={live || undefined}
+        data-rolling={roll ? true : undefined}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={(e) => up(e)}
+        onPointerCancel={(e) => up(e, true)}
+        onLostPointerCapture={(e) => up(e, true)}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <g transform={f.transform}>
+          {children ?? <Ground arena={arena} margin={m} />}
+          {aimLayer}
+        </g>
+        {pinned(true)}
+        {ghosts?.map((g, i) => {
+          const v = f.toView(g.at);
+          return (
+            <g key={`g${i}`} transform={`translate(${v[0]} ${v[1]})`} opacity={0.45}>
+              <BallFace ball={g.ball} r={R} />
+            </g>
+          );
+        })}
+        {falling}
+        {shown.map((p, i) => {
+          if (!p) return null;
+          const v = f.toView(p);
+          const b = look(i);
+          const held = live && !!place && !pushes && i === body;
+          return (
+            <g key={i} transform={`translate(${v[0]} ${v[1]})`} data-ball={i}>
+              {held && (
+                <circle
+                  r={R * 1.9}
+                  fill="var(--z-paper)"
+                  fillOpacity={0.25}
+                  stroke="var(--z-paper)"
+                  strokeWidth={stroke * 1.3}
+                  strokeDasharray={`${stroke * 3} ${stroke * 3}`}
+                />
+              )}
+              {live && b.target && (
+                <circle r={R * 1.4} fill="none" stroke="var(--z-hold)" strokeWidth={stroke * 1.5} />
+              )}
+              <BallFace ball={b} r={R} />
+            </g>
+          );
+        })}
+        <g transform={f.transform} pointerEvents="none">
+          {cueLayer}
+          {over}
+        </g>
+        {pinned(false)}
+      </svg>
+      <PowerBar
+        live={live}
+        power={power}
+        pulling={pull !== null}
+        shown={pull !== null || keyed}
+        verb={verb}
+        onPull={(p) => {
+          setKeyed(false);
+          setPull(p);
+        }}
+        onRelease={(p) => {
+          if (p !== null && p >= LEAST_PULL) {
+            edit({ power: p });
+            fire(p);
+          } else setPull(null);
+        }}
+        onStep={strengthen}
+        onFire={() => fire(latest.current.power)}
+      />
       <p className="z-hidden" aria-live="polite">
         {aiming}
       </p>
       <p className="z-hidden">{roll ? '' : described}</p>
       <div className="z-shots-tools">
-        <Roller live={live} angle={draft.angle} onTurn={nudge} />
+        <Roller live={live} angle={draft.angle} upright={beside} onTurn={nudge} />
         {spins && <SpinPick live={live} spin={draft.spin} onSpin={(s) => edit({ spin: s })} />}
         {tools}
       </div>
@@ -1191,10 +1195,12 @@ function PowerBar({
 function Roller({
   live,
   angle,
+  upright,
   onTurn,
 }: {
   live: boolean;
   angle: number;
+  upright: boolean;
   onTurn: (by: number) => void;
 }) {
   const held = useRef<{ id: number; x: number } | null>(null);
@@ -1203,6 +1209,7 @@ function Roller({
   const drop = () => {
     held.current = null;
   };
+  const along = (e: PointerEvent) => (upright ? e.clientY : e.clientX);
   const deg = Math.round((((angle * 180) / Math.PI) % 360) + 360) % 360;
   return (
     <div
@@ -1210,6 +1217,7 @@ function Roller({
       role="slider"
       tabIndex={live ? 0 : -1}
       aria-label="Fine aim"
+      aria-orientation={upright ? 'vertical' : 'horizontal'}
       aria-valuemin={0}
       aria-valuemax={360}
       aria-valuenow={deg}
@@ -1218,16 +1226,17 @@ function Roller({
         if (!live || e.button !== 0) return;
         e.preventDefault();
         e.currentTarget.setPointerCapture?.(e.pointerId);
-        held.current = { id: e.pointerId, x: e.clientX };
+        held.current = { id: e.pointerId, x: along(e) };
       }}
       onPointerMove={(e) => {
         const h = held.current;
         if (!h || h.id !== e.pointerId) return;
-        const dx = e.clientX - h.x;
-        h.x = e.clientX;
+        const dx = along(e) - h.x;
+        h.x = along(e);
         setShift((s) => s + dx);
-        // About a twentieth of a degree per pixel.
-        onTurn(dx * 0.0009);
+        // About a twentieth of a degree per pixel. An upright wheel stands left
+        // of the table, so rolling it up turns the aim clockwise.
+        onTurn((upright ? -dx : dx) * 0.0009);
       }}
       onPointerUp={drop}
       onPointerCancel={drop}
@@ -1245,12 +1254,19 @@ function Roller({
         <defs>
           <pattern
             id={id}
-            width="12"
-            height="40"
+            width={upright ? 100 : 12}
+            height={upright ? 12 : 40}
             patternUnits="userSpaceOnUse"
-            patternTransform={`translate(${shift % 12} 0)`}
+            patternTransform={upright ? `translate(0 ${shift % 12})` : `translate(${shift % 12} 0)`}
           >
-            <rect x="5" y="9" width="2.5" height="17" rx="1.25" fill="var(--z-faint)" />
+            <rect
+              x={upright ? 0 : 5}
+              y={upright ? 5 : 9}
+              width={upright ? 100 : 2.5}
+              height={upright ? 2.5 : 17}
+              rx="1.25"
+              fill="var(--z-faint)"
+            />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill={`url(#${id})`} />

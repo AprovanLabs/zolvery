@@ -22,6 +22,6 @@ export {
 export * from './peer';
 export { preferBridge, preferencesOf, withPreferences } from './prefer';
 export * from './protocol';
-export { roomBridge, roomNotice } from './room';
+export { roomBridge, roomNotice, shapeNotice } from './room';
 export * from './rules';
 export * from './seed';

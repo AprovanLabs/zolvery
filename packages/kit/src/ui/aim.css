@@ -1,35 +1,38 @@
-/* Tables for aiming and shooting. */
+/* Tables for aiming and shooting. Sizes of the controls repeat those in stance.ts. */
 
 .z-board:has(.z-shots) {
-  gap: 10px;
+  gap: 8px;
+  padding-block: 6px;
 }
 @media (max-width: 480px) {
   .z-board:has(.z-shots) {
-    padding-inline: 4px;
+    gap: 6px;
+    padding: 2px 4px 4px;
+  }
+  .z-board:has(.z-shots) .z-seats:not([data-compact]) {
+    gap: 6px;
+  }
+  .z-board:has(.z-shots) .z-seats:not([data-compact]) .z-seat {
+    padding: 4px 10px;
   }
 }
 
 .z-shots {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
+  display: grid;
+  grid-template: "table power" auto "tools tools" auto / auto 44px;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.z-shots-row {
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
-  gap: 8px;
-  width: 100%;
+.z-shots[data-beside] {
+  grid-template: "tools table power" auto / var(--z-column) auto 44px;
 }
 .z-shots-table {
+  grid-area: table;
   display: block;
-  flex: 0 1 auto;
-  width: 100%;
   min-width: 0;
   height: auto;
   overflow: hidden;
@@ -51,9 +54,8 @@
 }
 
 .z-power {
+  grid-area: power;
   position: relative;
-  flex: none;
-  width: 44px;
   overflow: hidden;
   border: var(--z-line) solid var(--z-ink);
   border-radius: var(--z-radius);
@@ -105,14 +107,19 @@
 }
 
 .z-shots-tools {
+  grid-area: tools;
   display: flex;
   align-items: center;
   justify-content: center;
+  justify-self: center;
   gap: 8px;
   width: 100%;
+  min-width: 0;
   max-width: 460px;
+  contain: inline-size;
 }
 .z-roller {
+  box-sizing: border-box;
   position: relative;
   flex: 1;
   min-width: 80px;
@@ -140,6 +147,7 @@
   background: var(--z-deep);
 }
 .z-spin {
+  box-sizing: border-box;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -178,6 +186,51 @@
   outline: 3px solid var(--z-deep);
   outline-offset: 2px;
 }
-.z-board:has(.z-shots) .z-status {
+/* Beside the table, the fine aim stands upright over the other controls. */
+.z-shots[data-beside] .z-shots-tools {
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 0;
+  contain: size;
+}
+.z-shots[data-beside] .z-roller {
+  min-width: 0;
+  height: auto;
+  min-height: 60px;
+  max-height: 360px;
+  cursor: ns-resize;
+}
+.z-shots[data-beside] .z-roller svg {
+  inset: 0 22%;
+  width: 56%;
+}
+.z-shots[data-beside] .z-roller::after {
+  inset: calc(50% - 2px) 0 auto;
+  width: auto;
+  height: 4px;
+}
+.z-shots[data-beside] .z-spin {
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  height: 56px;
+  padding: 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.z-shots[data-beside] .z-shots-tools > :not(.z-roller, .z-spin) {
+  min-width: 0;
+  height: auto;
   min-height: 44px;
+  padding-inline: 2px;
+}
+
+.z-board:has(.z-shots) .z-status {
+  min-height: 36px;
+}
+@media (max-width: 480px) {
+  .z-board:has(.z-shots) .z-status {
+    min-height: 46px;
+    font-size: 14px;
+  }
 }

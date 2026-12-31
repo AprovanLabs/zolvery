@@ -35,3 +35,10 @@
 .golf-hole b {
   font: 800 14px / 1.2 var(--z-display);
 }
+.z-shots[data-beside] .golf-hole {
+  white-space: normal;
+  text-align: center;
+}
+.z-shots[data-beside] .golf-hole b {
+  font-size: 13px;
+}

@@ -38,9 +38,19 @@ export function roomAround(frame: HTMLElement): number {
   return Math.max(0, Math.floor(tall - used) - 1);
 }
 
-/** Calls `tell` with the room around `frame`, and again when it changes. */
-export function watchRoom(frame: HTMLElement, tell: (room: number) => void) {
+const upright = () => window.innerHeight > window.innerWidth;
+
+/**
+ * Calls `tell` with the room around `frame`, and again when it changes.
+ * `turned` hears when the window changes between taller and wider.
+ */
+export function watchRoom(
+  frame: HTMLElement,
+  tell: (room: number) => void,
+  turned?: (portrait: boolean) => void,
+) {
   let last = 0;
+  let portrait = upright();
   let wide = window.innerWidth;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -59,6 +69,10 @@ export function watchRoom(frame: HTMLElement, tell: (room: number) => void) {
     clearTimeout(timer);
     timer = setTimeout(() => {
       const now = read();
+      if (upright() !== portrait) {
+        portrait = !portrait;
+        turned?.(portrait);
+      }
       if (now && now !== told) {
         told = now;
         tell(now);
@@ -81,6 +95,10 @@ export function watchRoom(frame: HTMLElement, tell: (room: number) => void) {
   if (box) changes.observe(box, { childList: true });
   addEventListener('resize', check);
   return {
+    portrait: () => {
+      portrait = upright();
+      return portrait;
+    },
     now: () => {
       told = read();
       return told;

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BRIDGE_NAMESPACE } from '../runtime/bridge';
-import { BRIDGE_ROOM, readRoom, roomBridge, roomNotice } from '../runtime/room';
+import {
+  BRIDGE_ROOM,
+  readRoom,
+  readShape,
+  roomBridge,
+  roomNotice,
+  shapeNotice,
+} from '../runtime/room';
 import { chooseGrowth, columnWidth, MOST, scaled, share } from './grow';
 import { grownWidth, rack, rackFor, rackRows, stripFor } from './layout';
 
@@ -139,6 +146,20 @@ describe('room', () => {
     expect(readRoom(call(BRIDGE_NAMESPACE, BRIDGE_ROOM, {}))).toBe(640);
     expect(call(BRIDGE_NAMESPACE, 'move', {})).toBe('next');
     expect(readRoom(roomNotice(512))).toBe(512);
+  });
+
+  it('tells the shape of the window apart from the height', () => {
+    const call = roomBridge(
+      () => 'next',
+      () => 640,
+      () => true,
+    );
+    const answer = call(BRIDGE_NAMESPACE, BRIDGE_ROOM, {});
+    expect([readRoom(answer), readShape(answer)]).toEqual([640, true]);
+    expect(readShape(shapeNotice(false))).toBe(false);
+    expect(readRoom(shapeNotice(true))).toBe(0);
+    expect(readShape(roomNotice(512))).toBe(null);
+    expect(readShape({ height: 512 })).toBe(null);
   });
 
   it('ignores anything else', () => {
