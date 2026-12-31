@@ -113,7 +113,9 @@
     padding-inline: 6px;
   }
   .mc-title {
-  margin: 0;
-  font: 800 20px / 1.15 var(--z-display);
-  text-align: center;
+    font-size: 18px;
+  }
+  .mc-name {
+    font-size: 25px;
+  }
 }
