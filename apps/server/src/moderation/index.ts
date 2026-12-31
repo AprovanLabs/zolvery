@@ -77,6 +77,25 @@ export const MOD_LIMITS = {
 /** A copy of what was reported, for targets that live only briefly. */
 const COPY_SQL = 'ALTER TABLE mod_targets ADD COLUMN copy TEXT;';
 
+/** Gives each report a key of its own. */
+const KEYED_SQL = `
+CREATE TABLE mod_reports_next (
+  id INTEGER PRIMARY KEY,
+  target TEXT NOT NULL REFERENCES mod_targets (key) ON DELETE CASCADE,
+  reporter TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  reason TEXT NOT NULL,
+  note TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  closed INTEGER
+);
+INSERT INTO mod_reports_next (target, reporter, reason, note, at, closed)
+  SELECT target, reporter, reason, note, at, closed FROM mod_reports ORDER BY at;
+DROP TABLE mod_reports;
+ALTER TABLE mod_reports_next RENAME TO mod_reports;
+CREATE UNIQUE INDEX mod_reports_once ON mod_reports (target, reporter) WHERE closed IS NULL;
+CREATE INDEX mod_reports_reporter ON mod_reports (reporter, at);
+CREATE INDEX mod_reports_open ON mod_reports (at) WHERE closed IS NULL;`;
+
 interface Row {
   key: string;
   kind: TargetKind;
@@ -100,7 +119,7 @@ const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 
 export default defineFeature({
   name: 'moderation',
   after: ['auth', 'boards'],
-  migrations: [SQL, COPY_SQL],
+  migrations: [SQL, COPY_SQL, KEYED_SQL],
   setup(app) {
     const { store } = app;
     const players = app.services.get(PLAYERS);
@@ -133,13 +152,17 @@ export default defineFeature({
     });
 
     // Reports outlive a guest who signs in to an existing account. Blocks stay
-    // behind, since moving them could forfeit that account's matches.
+    // behind, since moving them could forfeit that account's matches. An open
+    // report stays behind too when the account has one about the same target.
     app.services.find(GUEST_PLAYERS)?.onMerge((guest, account) => {
       store.run(
-        `UPDATE OR IGNORE mod_reports SET reporter = ? WHERE reporter = ?
-         AND target IN (SELECT key FROM mod_targets WHERE player IS NOT ?)`,
+        `UPDATE mod_reports SET reporter = ? WHERE reporter = ?
+         AND target IN (SELECT key FROM mod_targets WHERE player IS DISTINCT FROM ?)
+         AND (closed IS NOT NULL OR NOT EXISTS (SELECT 1 FROM mod_reports held
+           WHERE held.target = mod_reports.target AND held.reporter = ? AND held.closed IS NULL))`,
         account,
         guest,
+        account,
         account,
       );
     });
@@ -149,7 +172,7 @@ export default defineFeature({
       store.run(
         `INSERT INTO mod_targets (key, kind, game, player, example, board, day, period, title, copy)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT DO UPDATE SET title = excluded.title, board = excluded.board`,
+         ON CONFLICT (key) DO UPDATE SET title = excluded.title, board = excluded.board`,
         r.key,
         r.kind,
         r.game,
@@ -423,7 +446,7 @@ export default defineFeature({
         if (n >= (players.get(viewer)?.guest ? G.blocks : MOD_LIMITS.blocks))
           throw new HttpError(409, 'You have blocked too many players');
         const { changes } = store.run(
-          'INSERT OR IGNORE INTO mod_blocks VALUES (?, ?, ?)',
+          'INSERT INTO mod_blocks (viewer, player, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
           viewer,
           player,
           Date.now(),
@@ -485,7 +508,7 @@ export default defineFeature({
           save(r);
           // Reporting the same thing twice keeps the first report.
           store.run(
-            'INSERT OR IGNORE INTO mod_reports VALUES (?, ?, ?, ?, ?, NULL)',
+            'INSERT INTO mod_reports (target, reporter, reason, note, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING',
             r.key,
             actor.id,
             o.reason!,
@@ -548,7 +571,7 @@ export default defineFeature({
           const reports = store
             .all<Omit<Report, 'by'> & { reporter: string }>(
               `SELECT reason, note, reporter, at FROM mod_reports
-               WHERE target = ? AND closed IS NULL ORDER BY at DESC LIMIT ?`,
+               WHERE target = ? AND closed IS NULL ORDER BY at DESC, id DESC LIMIT ?`,
               r.key,
               MOD_LIMITS.shown,
             )
