@@ -65,15 +65,23 @@ export function verdict(v: any) {
 const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
 const LINK = /\b(?:https?:\/\/|www\.)\S|\S@\S+\.[a-z]{2,}/i;
 
-/** Checks every generated day's content, whatever the game. Returns a detached copy. */
-export function screen(content: unknown): Json {
+/** Long text without spaces is packed data, which can look like an address by chance. */
+const packed = (v: string) => v.length > 200 && !/\s/.test(v);
+
+/**
+ * Checks every generated day's content, whatever the game. Returns a detached
+ * copy. `supplied` content comes from a batch a moderator reviews.
+ */
+export function screen(content: unknown, supplied = false): Json {
   const json = content === null || content === undefined ? undefined : JSON.stringify(content);
   if (json === undefined) throw new BadAnswer('There was no content');
-  if (json.length > BUDGET.generate.contentChars) throw new BadAnswer('The content is too large');
+  if (json.length > (supplied ? BUDGET.supply.contentChars : BUDGET.generate.contentChars))
+    throw new BadAnswer('The content is too large');
   const walk = (v: Json) => {
     if (typeof v === 'string') {
       if (HIDDEN.test(v)) throw new BadAnswer('The content has hidden characters');
-      if (LINK.test(v)) throw new BadAnswer('The content has a link or an email address');
+      if (LINK.test(v) && !(supplied && packed(v)))
+        throw new BadAnswer('The content has a link or an email address');
     } else if (Array.isArray(v)) v.forEach(walk);
     else if (v && typeof v === 'object')
       for (const [k, x] of Object.entries(v)) {

@@ -118,6 +118,18 @@
   width: 100%;
   padding: 0 12px 20px;
 }
+.play-report {
+  padding-top: 8px;
+  font-size: 13px;
+  text-align: center;
+}
+.play-report > .text-link {
+  color: var(--muted-strong);
+}
+.play-report .dialog {
+  font-size: initial;
+  text-align: start;
+}
 .play-extra:empty {
   display: none;
 }

@@ -22,21 +22,25 @@ import {
 import { checkGame, encodeSource, localCrossCheck, TEST_TICKS } from 'zolvery/maker';
 import { buildReference, buildTypes } from 'zolvery/maker/types';
 import {
+  batchProblem,
+  dayContent,
   type Generator,
   hasMeta,
   LISTING_FILE,
   readListing,
   sourceProblem,
 } from 'zolvery/platform';
-import type { DataFiles } from 'zolvery/runtime';
+import { type DataFiles, resolveSettings } from 'zolvery/runtime';
 import type { BuiltGame } from '../apps/server/src/core/catalog';
 import { BUDGET } from '../apps/server/src/core/config';
 import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
 import type { WorkerData } from '../apps/server/src/core/worker';
 import { GENERATORS_FILE } from '../apps/server/src/generate';
 import { generatorProblem } from '../apps/server/src/generate/config';
+import { screen } from '../apps/server/src/generate/prompt';
 import { gameCard, gameIcon, siteCard } from '../apps/server/src/previews/build';
 import { GAME_CARD, GAME_ICON, SITE_CARD } from '../apps/server/src/previews/files';
+import { BATCHES_DIR, batchFiles, readBatch } from '../apps/server/src/supply';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
 
 const dist = resolve('dist');
@@ -132,6 +136,57 @@ async function buildGenerators(games: BuiltGame[]) {
   for (const { g, made } of await buildPerGame<Generator>(games, 'generate', GENERATORS_FILE)) {
     const bad = generatorProblem(made, g.manifest);
     if (bad) throw new Error(`generate/games/${g.slug}.ts: ${bad}`);
+  }
+}
+
+/** Copies batches of puzzles for review, after checking that each game can play them. */
+async function buildBatches(games: BuiltGame[]) {
+  const from = join(server, 'supply', 'batches');
+  const to = join(dist, BATCHES_DIR);
+  await rm(to, { recursive: true, force: true });
+  const files = await batchFiles(from);
+  if (!files.length) return;
+  await mkdir(to, { recursive: true });
+  const rules = checker();
+  try {
+    for (const f of files) {
+      const fail = (why: string): never => {
+        throw new Error(`supply/batches/${f}: ${why}`);
+      };
+      const b = await readBatch(join(from, f));
+      const bad = batchProblem(b);
+      if (bad) fail(bad);
+      if (f !== `${b.id}.json`) fail('name the file after the batch id');
+      const g = games.find((x) => x.slug === b.game) ?? fail('no such game');
+      if (b.items.length < b.per) fail(`needs at least ${b.per} items`);
+      const play = rules.rules(await readFile(join(dist, 'games', g.version, 'rules.js'), 'utf8'));
+      for (let i = 0; i < b.items.length; i += b.per) {
+        const at = Math.min(i, b.items.length - b.per);
+        const part = b.items.slice(at, at + b.per);
+        const content = dayContent(
+          b.per,
+          part.map((d) => d.content),
+        );
+        try {
+          await play.call('start', {
+            seed: '00'.repeat(32),
+            day: '2027-01-01',
+            daily: true,
+            settings: resolveSettings(g.manifest.settings, {}),
+            content: screen(content, true),
+            seats: Array.from({ length: g.manifest.seats.min }, (_, n) => ({
+              name: `P${n + 1}`,
+              bot: n > 0 && g.manifest.hasBot ? 'medium' : null,
+            })),
+          });
+        } catch (e) {
+          fail(`${part.map((d) => d.id).join(', ')}: ${(e as Error).message}`);
+        }
+      }
+      await writeFile(join(to, f), JSON.stringify(b));
+    }
+  } finally {
+    rules.close();
   }
 }
 
@@ -267,6 +322,7 @@ async function buildGames() {
       taken.add(old);
     }
   await buildGenerators(index);
+  await buildBatches(index);
   await writeFile(join(out, SITE_CARD), await siteCard());
   await writeFile(join(out, 'index.json'), JSON.stringify(index));
 }

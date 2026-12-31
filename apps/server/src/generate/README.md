@@ -1,6 +1,6 @@
 # Generated dailies
 
-A model writes daily content for official games ahead of time. The server checks it and stores it privately as a source of [daily content](../matches/README.md). On any day without generated content, players get the game's built-in content.
+A model writes daily content for official games ahead of time. The server checks it and stores it privately as a source of [daily content](../matches/README.md). On any day without generated content, players get the game's built-in content. [Puzzle supply](../supply/README.md) uses the same storage for batches reviewed by moderators.
 
 ## Turn it on
 

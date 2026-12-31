@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import { type Actor, can, FEEDBACK, type FeedbackList, GUEST } from 'zolvery/platform';
+import { platformDay } from 'zolvery/runtime';
 import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { arena } from '../matches/testing';
@@ -176,4 +177,27 @@ it('deletes feedback with its sender or its game', async () => {
   pub.retire('own');
   expect((await list()).total).toBe(0);
   await expect.poll(() => files().length).toBe(0);
+});
+
+it('records reported mistakes with the day played', async () => {
+  const { send, list } = await start();
+  const daily = defineGame({
+    name: 'Daily',
+    daily: { content: () => 'x' },
+    setup: () => ({}),
+    moves: { go() {} },
+  } as any);
+  const g = await s.publish('daily', daily);
+  g.ownerId = null;
+  const m = await s.play('ann', 'daily');
+  await send('ann');
+  const report = (who: string | null) =>
+    send(who, { version: g.version, mistake: { match: m.id } }, 'daily');
+  expect((await report('ann')).status).toBe(200);
+  expect((await report('mod')).status).toBe(200);
+  expect((await send('ann', { mistake: 'yes' })).status).toBe(400);
+  const only = await list('?mistakes=1');
+  expect(only.total).toBe(2);
+  expect(only.items.map((i) => i.mistake)).toEqual([{ day: null }, { day: platformDay() }]);
+  expect((await list()).items[2].mistake).toBeUndefined();
 });

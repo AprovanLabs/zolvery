@@ -5,7 +5,9 @@ import { api, useApi } from '../app/api';
 import { ago } from '../app/format';
 import { Link } from '../app/router';
 import { Button, Load, Problem, Section, TextButton } from '../app/ui';
+import { shortDay } from '../boards/format';
 import { playPath } from '../play/model';
+import { supplyPath } from '../supply/path';
 import './feedback.css';
 
 /** Shown before a moderator asks for the rest. */
@@ -30,6 +32,18 @@ function Item({ f, removed }: { f: Feedback; removed: () => void }) {
           · {ago(f.at)}
         </p>
       </div>
+      {f.mistake && (
+        <p className="feedback-kind">
+          <span className="tag">Mistake</span>
+          {f.mistake.day && !f.game.gone ? (
+            <Link className="text-link" to={supplyPath(f.game.slug, f.mistake.day)}>
+              Puzzle for {shortDay(f.mistake.day)}
+            </Link>
+          ) : (
+            <span className="hint">Practice</span>
+          )}
+        </p>
+      )}
       <p className="feedback-text">{f.text}</p>
       {f.shot && (
         <a className="feedback-shot" href={f.shot} target="_blank" rel="noreferrer">
@@ -77,7 +91,12 @@ function Item({ f, removed }: { f: Feedback; removed: () => void }) {
   );
 }
 
-function List({ first }: { first: FeedbackList }) {
+const pathOf = (mistakes: boolean, before?: number | null) => {
+  const q = [before && `before=${before}`, mistakes && 'mistakes=1'].filter(Boolean).join('&');
+  return q ? `/feedback?${q}` : '/feedback';
+};
+
+function List({ first, mistakes }: { first: FeedbackList; mistakes: boolean }) {
   const [list, setList] = useState(first);
   const [all, setAll] = useState(false);
   const act = useAction();
@@ -85,12 +104,15 @@ function List({ first }: { first: FeedbackList }) {
   const older = () => {
     if (!all) return setAll(true);
     act.run(async () => {
-      const next = await api<FeedbackList>(`/feedback?before=${list.more}`);
+      const next = await api<FeedbackList>(pathOf(mistakes, list.more ?? undefined));
       setList((l) => ({ ...next, items: [...l.items, ...next.items] }));
     });
   };
   return (
-    <Section title="Feedback" aside={list.total ? String(list.total) : undefined}>
+    <Section
+      title={mistakes ? 'Reported mistakes' : 'Feedback'}
+      aside={list.total ? String(list.total) : undefined}
+    >
       {shown.length ? (
         <ul className="feedback-list">
           {shown.map((f) => (
@@ -111,7 +133,9 @@ function List({ first }: { first: FeedbackList }) {
         <p className="muted">
           {list.more
             ? 'Older feedback is still here.'
-            : `No feedback yet. Players can send it from a game page, and it stays here for ${FEEDBACK.keepDays} days.`}
+            : mistakes
+              ? 'No mistakes reported. Players can report one under the result of a trivia or daily word game.'
+              : `No feedback yet. Players can send it from a game page, and it stays here for ${FEEDBACK.keepDays} days.`}
         </p>
       )}
       <Problem>{act.error}</Problem>
@@ -126,11 +150,11 @@ function List({ first }: { first: FeedbackList }) {
   );
 }
 
-export function Inbox() {
-  const loaded = useApi<FeedbackList>('/feedback');
+export function Inbox({ mistakes = false }: { mistakes?: boolean }) {
+  const loaded = useApi<FeedbackList>(pathOf(mistakes));
   return (
     <Load of={loaded} loading={null}>
-      {(first) => <List first={first} />}
+      {(first) => <List first={first} mistakes={mistakes} />}
     </Load>
   );
 }

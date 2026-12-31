@@ -6,6 +6,23 @@ import { Button, Dialog, Problem, Spinner, TextButton } from '../app/ui';
 import type { Moment } from './index';
 import './feedback.css';
 
+const WORDS = {
+  feedback: {
+    title: 'Feedback',
+    label: 'Your feedback',
+    hint: 'What went wrong, or what would you change?',
+    send: 'Send feedback',
+    thanks: 'Thanks for the feedback',
+  },
+  mistake: {
+    title: 'Report a mistake',
+    label: "What's wrong?",
+    hint: 'Which question was it, and what should the answer be?',
+    send: 'Send report',
+    thanks: 'Thanks for the report',
+  },
+};
+
 export function FeedbackForm({
   moment,
   draft,
@@ -18,6 +35,7 @@ export function FeedbackForm({
   onClose: () => void;
 }) {
   const { actor } = useSession();
+  const words = WORDS[moment.mistake ? 'mistake' : 'feedback'];
   const [text, setText] = useState(draft);
   // Undefined while the picture is being taken.
   const [shot, setShot] = useState<string | null>();
@@ -53,6 +71,7 @@ export function FeedbackForm({
         text,
         version: moment.version,
         viewport: moment.viewport,
+        ...(moment.mistake ? { mistake: moment.mistake } : {}),
         ...(picture ? { shot: picture.slice(picture.indexOf(',') + 1) } : {}),
       };
       await api(`/games/${encodeURIComponent(moment.slug)}/feedback`, body);
@@ -63,8 +82,12 @@ export function FeedbackForm({
 
   if (sent)
     return (
-      <Dialog title="Thanks for the feedback" onClose={onClose}>
-        <p className="muted">We'll read it and use it to make {moment.name} better.</p>
+      <Dialog title={words.thanks} onClose={onClose}>
+        <p className="muted">
+          {moment.mistake
+            ? "We'll check it and fix anything we got wrong."
+            : `We'll read it and use it to make ${moment.name} better.`}
+        </p>
         <div className="actions">
           <Button kind="primary" onClick={onClose}>
             Done
@@ -75,7 +98,7 @@ export function FeedbackForm({
 
   const { width, height } = moment.viewport;
   return (
-    <Dialog title="Feedback" onClose={onClose}>
+    <Dialog title={words.title} onClose={onClose}>
       <form
         className="form feedback-form"
         onSubmit={(e) => {
@@ -123,12 +146,12 @@ export function FeedbackForm({
           </p>
         )}
         <label className="field">
-          Your feedback
+          {words.label}
           <textarea
             ref={field}
             rows={4}
             maxLength={FEEDBACK.textMax}
-            placeholder="What went wrong, or what would you change?"
+            placeholder={words.hint}
             value={text}
             onChange={(e) => write(e.target.value)}
             onKeyDown={(e) => {
@@ -137,7 +160,9 @@ export function FeedbackForm({
           />
         </label>
         <p className="hint">
-          Only moderators see this. We include the game's version and your screen size
+          Only moderators see this. We include{' '}
+          {moment.mistake?.match ? 'the day of this puzzle, ' : ''}
+          the game's version and your screen size
           {actor.id ? ', along with your name.' : '.'}{' '}
           <a className="text-link" href="/privacy" target="_blank" rel="noreferrer">
             Privacy
@@ -146,7 +171,7 @@ export function FeedbackForm({
         <Problem>{act.error}</Problem>
         <div className="actions">
           <Button type="submit" kind="primary" disabled={!text.trim() || act.busy}>
-            {act.busy ? 'Sending…' : 'Send feedback'}
+            {act.busy ? 'Sending…' : words.send}
           </Button>
           <Button kind="quiet" onClick={onClose}>
             Cancel

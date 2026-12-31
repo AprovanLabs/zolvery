@@ -26,6 +26,7 @@ export * from './replay';
 export * from './review';
 export * from './series';
 export * from './stats';
+export * from './supply';
 export * from './tables';
 export * from './terms';
 export * from './tokens';

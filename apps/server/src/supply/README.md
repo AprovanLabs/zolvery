@@ -1,0 +1,60 @@
+# Puzzle supply
+
+Batches of daily puzzles for official games, made ahead of time and reviewed by a moderator before anyone plays them. Approved puzzles fill the coming days through the storage of [generated dailies](../generate/README.md), with or without a model. On any day without one, players get the game's built-in content.
+
+## Import
+
+A batch is one JSON file in the shape of `SupplyBatch` in `packages/kit/src/platform/supply.ts`:
+
+```json
+{
+  "id": "2027-q1-name-the-year",
+  "game": "name-the-year",
+  "title": "First quarter of 2027",
+  "per": 5,
+  "items": [
+    {
+      "id": "Q43653",
+      "content": {
+        "event": "People first walk on the Moon",
+        "year": 1969,
+        "topic": "Space",
+        "note": "Apollo 11 landed in July."
+      },
+      "ask": "People first walk on the Moon",
+      "answer": "1969",
+      "detail": "Apollo 11 landed in July.",
+      "group": "Space",
+      "level": 1,
+      "sources": [{ "label": "Wikidata", "url": "https://www.wikidata.org/wiki/Q43653" }]
+    }
+  ]
+}
+```
+
+`per` is how many items make one day. With 1, an item's `content` is the whole day. Otherwise a day is a list of them. `ask`, `answer`, and `detail` are what the reviewer reads, so put everything players will see there. `group` and `level` (1 to 3) are optional.
+
+There are two ways in, and both leave every item waiting for review:
+
+- Upload files at `/moderation/puzzles`. The browser sends a large file in parts.
+- Commit `batches/<id>.json` in this folder. The build checks it and the server loads it once after the next deploy. This repository is public, so anyone can read those answers.
+
+A game takes each item `id` and each `content` once, and importing a file again skips what is already there. Before storing anything, the server screens the content and starts a match with it in the sandbox. One refused item refuses that part of the import.
+
+## Review
+
+Moderators find **Puzzle supply** at `/moderation`. Each game shows 25 items at a time with their sources. Mark the wrong ones with **Reject**, then approve the rest in one step. Rejected items can come back with **Review again**.
+
+## Schedule
+
+Items have no date until they are approved. The server then fills the next free days, starting tomorrow, and skips days that have content. Each day mixes groups and levels and starts with the easiest item. Leftover items wait as spares until a whole day is approved. At most 400 days are scheduled ahead.
+
+Removing one item from an upcoming day frees that day and returns its other items to the spares. Withdrawing a whole day rejects all its items. A day under way can't change, and withdrawing a past day clears its replays.
+
+When a new version of a game refuses a scheduled day, players get built-in content that day and the day is marked **Can't be played**.
+
+## Warnings and reports
+
+Below 14 scheduled days, the moderation page warns that a game is running low, and the server logs a warning once a day.
+
+Players can choose **Report a mistake** under the result of a trivia game or a daily word game with data files. Reports are feedback marked as mistakes, with the day of the puzzle. `/moderation/puzzles` lists them and links to that day.

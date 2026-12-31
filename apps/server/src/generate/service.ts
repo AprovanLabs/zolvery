@@ -25,6 +25,7 @@ import {
   platformDay,
   playBots,
   RulesError,
+  takesContent,
 } from 'zolvery/runtime';
 import { ARCHIVE, type Archives } from '../archive';
 import { createLedger, type Ledger, ledgerSql, metered } from '../assist/ledger';
@@ -77,6 +78,10 @@ export const GENERATE_SERIES_SQL = `${entryTableSql(
 CREATE INDEX generate_days_key ON generate_days (series, key);
 `;
 
+/** Marks days filled from reviewed batches, which no model made. */
+export const SUPPLIED_SQL =
+  'ALTER TABLE generate_days ADD COLUMN supplied INTEGER NOT NULL DEFAULT 0;';
+
 const ON_CALENDAR = `series = '${CALENDAR}'`;
 
 const L = BUDGET.generate;
@@ -107,6 +112,7 @@ interface Row {
   at: number;
   batch: number | null;
   hash: string | null;
+  supplied: number;
 }
 
 /** One day of generated content. Holds the solution, so never send it to players. */
@@ -126,6 +132,17 @@ export interface Generate {
   get(game: string, day: string): Generated | null;
   /** Rechecks upcoming content and fills missing days. Calls made meanwhile share the run. */
   run(): Promise<void>;
+  /** Checks content from a reviewed batch as generated content is checked. Throws a 422. */
+  check(game: GameDetail, content: unknown): Promise<Json>;
+  /**
+   * Stores checked content on the game's next free day and returns that day.
+   * `then` runs in the same transaction. Null when no day is free.
+   */
+  schedule(game: GameDetail, content: Json, then: (day: string) => void): Promise<string | null>;
+  /** Days after today filled by `schedule`. */
+  supplied(game: string): { ahead: number; until: string | null };
+  /** Withdraws a day's content. */
+  drop(game: string, day: string): void;
 }
 
 export const GENERATE = serviceKey<Generate>('generate');
@@ -209,6 +226,7 @@ export function createGenerate(
       next: 0,
       batch: null,
       hash: null,
+      supplied: 0,
       ...row(game, day),
       ...set,
       at: Date.now(),
@@ -558,7 +576,7 @@ export function createGenerate(
       update(
         r.game,
         r.key,
-        rule.fillable(r.game, r.key, AHEAD)
+        !r.supplied && rule.fillable(r.game, r.key, AHEAD)
           ? {
               status: 'waiting',
               tries: 0,
@@ -617,14 +635,16 @@ export function createGenerate(
 
   /** Rechecks upcoming days early, so one that fails can be made again in time. */
   async function recheck() {
-    const rows = store.all<Row>(
-      `SELECT * FROM generate_days WHERE ${ON_CALENDAR} AND key >= ? AND status = 'stored'`,
+    const rows = store.all<Pick<Row, 'game' | 'key' | 'version' | 'stale'>>(
+      `SELECT game, key, version, stale FROM generate_days WHERE ${ON_CALENDAR} AND key >= ? AND status = 'stored'`,
       platformDay(),
     );
-    for (const r of rows) {
-      const game = await official(r.game);
+    for (const { game: slug, key, version, stale } of rows) {
+      const game = await official(slug);
       if (closed()) return;
-      if (game) await usable(game, r).catch(() => null);
+      if (!game || (version === game.version && !stale)) continue;
+      const r = row(slug, key);
+      if (r) await usable(game, r).catch(() => null);
     }
   }
 
@@ -783,7 +803,7 @@ export function createGenerate(
     const today = platformDay(Date.now());
     // The past week stays in view, so a moderator can withdraw a day from the archive.
     const rows = store.all<Row>(
-      `SELECT * FROM generate_days WHERE ${ON_CALENDAR} AND backfill = 0
+      `SELECT * FROM generate_days WHERE ${ON_CALENDAR} AND backfill = 0 AND supplied = 0
        AND (key >= ? OR (key >= ? AND status IN ('stored', 'dropped')))
        ORDER BY key LIMIT 500`,
       today,
@@ -901,13 +921,28 @@ export function createGenerate(
       if (row(slug, day)?.status !== 'held') throw new Taken('That day changed meanwhile');
       keep(game, day, c, 'stored', how);
     } catch (e) {
-      if (e instanceof Taken) throw new HttpError(409, e.message);
-      if (e instanceof BadAnswer) throw new HttpError(422, e.message);
-      if (e instanceof Unavailable)
-        throw new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
-      throw e;
+      throw refusal(e);
     }
   }
+  const refusal = (e: unknown) => {
+    if (e instanceof Taken) return new HttpError(409, e.message);
+    if (e instanceof BadAnswer) return new HttpError(422, e.message);
+    if (e instanceof Unavailable)
+      return new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
+    return e;
+  };
+
+  const free = (slug: string) => {
+    const today = platformDay();
+    for (let i = 1; i <= BUDGET.supply.ahead; i++) {
+      const day = addDays(today, i);
+      const r = row(slug, day);
+      if (r && r.status !== 'dropped' && !(r.status === 'waiting' && !r.tries)) continue;
+      if (making === keyOf(slug, day) || content.get(slug, day) !== null) continue;
+      if (rule.fillable(slug, day, AHEAD)) return day;
+    }
+    return null;
+  };
 
   return {
     get(game: string, day: string): Generated | null {
@@ -925,6 +960,53 @@ export function createGenerate(
     },
     run,
     kick,
+
+    async check(game: GameDetail, c: unknown) {
+      const { manifest } = game;
+      if (game.ownerId !== null) throw new HttpError(404, 'No such game');
+      if (!takesContent(manifest) || !manifest.daily?.generated || manifest.realtime)
+        throw new HttpError(400, "This game can't take scheduled puzzles");
+      try {
+        const clean = screen(c, true);
+        await playable(game, addDays(platformDay(), 1), clean, false);
+        return clean;
+      } catch (e) {
+        throw refusal(e);
+      }
+    },
+
+    async schedule(game: GameDetail, c: Json, then: (day: string) => void) {
+      const day = free(game.slug);
+      if (!day) return null;
+      try {
+        await playable(game, day, c, false);
+        store.tx(() => {
+          const r = row(game.slug, day);
+          if (r?.status === 'stored' || r?.status === 'held' || making === keyOf(game.slug, day))
+            throw new Taken('That day changed meanwhile');
+          keep(game, day, c, 'stored', AHEAD, {
+            supplied: 1,
+            model: null,
+            tries: 0,
+            batch: null,
+            added: Date.now(),
+          });
+          then(day);
+        });
+        return day;
+      } catch (e) {
+        throw refusal(e);
+      }
+    },
+
+    supplied: (game: string) =>
+      store.get<{ ahead: number; until: string | null }>(
+        `SELECT count(*) AS ahead, max(key) AS until FROM generate_days
+         WHERE game = ? AND ${ON_CALENDAR} AND key > ? AND supplied = 1 AND status = 'stored' AND stale IS NULL`,
+        game,
+        platformDay(),
+      )!,
+
     status,
     /** Whether anything stored may need rechecking. */
     pending: () =>
@@ -1020,6 +1102,7 @@ export function createGenerate(
         throw new HttpError(409, 'That day has content a moderator added');
       update(slug, day, {
         status: 'waiting',
+        supplied: 0,
         tries: 0,
         error: null,
         content: null,
