@@ -1,0 +1,96 @@
+// AI requests and their results, kept so leaving the page or a restart loses nothing.
+import type { AssistJob, Suggestion } from 'zolvery/platform';
+import type { Store } from '../core/store';
+
+export const JOBS_SQL = `
+CREATE TABLE assist_jobs (
+  id TEXT PRIMARY KEY,
+  player TEXT NOT NULL REFERENCES players (id) ON DELETE CASCADE,
+  game TEXT NOT NULL,
+  title TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  open INTEGER NOT NULL,
+  paid INTEGER NOT NULL,
+  view TEXT NOT NULL,
+  suggestion TEXT NOT NULL
+);
+CREATE INDEX assist_jobs_player ON assist_jobs (player, at);
+CREATE INDEX assist_jobs_at ON assist_jobs (at);
+`;
+
+export interface StoredJob {
+  owner: string;
+  /** The game's name when the request began. */
+  title: string;
+  paid: boolean;
+  view: AssistJob;
+  suggestion: Suggestion;
+}
+
+interface Row {
+  player: string;
+  title: string;
+  paid: number;
+  view: string;
+  suggestion: string;
+}
+
+const read = (r: Row): StoredJob => ({
+  owner: r.player,
+  title: r.title,
+  paid: !!r.paid,
+  view: JSON.parse(r.view),
+  suggestion: JSON.parse(r.suggestion),
+});
+
+export const isRunning = (j: AssistJob) => j.status === 'thinking' || j.status === 'checking';
+
+export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
+  return {
+    put({ owner, title, paid, view, suggestion }: StoredJob) {
+      if (!store.get('SELECT 1 FROM players WHERE id = ?', owner)) return;
+      store.run(
+        `INSERT INTO assist_jobs (id, player, game, title, at, open, paid, view, suggestion)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET open = excluded.open, view = excluded.view,
+           suggestion = excluded.suggestion`,
+        view.id,
+        owner,
+        view.game,
+        title,
+        view.at,
+        isRunning(view) ? 1 : 0,
+        paid ? 1 : 0,
+        JSON.stringify(view),
+        JSON.stringify(suggestion),
+      );
+    },
+    get(owner: string, id: string): StoredJob | null {
+      const r = store.get<Row>('SELECT * FROM assist_jobs WHERE id = ? AND player = ?', id, owner);
+      return r ? read(r) : null;
+    },
+    /** Newest first. */
+    of: (owner: string, game: string): AssistJob[] =>
+      store
+        .all<{ view: string }>(
+          'SELECT view FROM assist_jobs WHERE player = ? AND game = ? ORDER BY at DESC, rowid DESC LIMIT ?',
+          owner,
+          game,
+          o.kept,
+        )
+        .map((r) => JSON.parse(r.view)),
+    /** Requests a restart cut off. */
+    interrupted: () => store.all<Row>('SELECT * FROM assist_jobs WHERE open = 1').map(read),
+    trim(owner: string) {
+      store.run(
+        `DELETE FROM assist_jobs WHERE player = ? AND open = 0 AND id NOT IN
+         (SELECT id FROM assist_jobs WHERE player = ? ORDER BY at DESC, rowid DESC LIMIT ?)`,
+        owner,
+        owner,
+        o.kept,
+      );
+    },
+    sweep: () =>
+      void store.run('DELETE FROM assist_jobs WHERE at < ? AND open = 0', Date.now() - o.keepMs),
+  };
+}

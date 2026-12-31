@@ -33,9 +33,10 @@ export default defineConfig({
       ZOLVERY_DEV: '1',
       PRIVACY_CONTACT: 'privacy@example.test',
       ZOLVERY_MODERATOR: 'e2e-mod@example.test',
-      // Tests never spend money on a real model.
-      ZOLVERY_AI_FAKE: '1',
+      // Tests never spend money on a real model. e2e/assist.spec.ts starts its own server with AI help.
+      ZOLVERY_AI_FAKE: '',
       OPENROUTER_API_KEY: '',
+      ZOLVERY_AI_PAID_KEY: '',
       ZOLVERY_GENERATE_BUDGET: '',
       // e2e/billing-server.ts starts its own server with paid plans.
       ZOLVERY_FLAGS: '',

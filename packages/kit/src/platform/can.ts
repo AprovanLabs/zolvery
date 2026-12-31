@@ -50,6 +50,8 @@ export type Action =
   | 'game.move'
   | 'game.rank'
   | 'game.create'
+  | 'draft.create'
+  | 'draft.edit'
   | 'game.edit'
   | 'game.publish'
   | 'game.delete'
@@ -93,6 +95,16 @@ const reports = (a: Actor, r: Resource) => active(a) && !owns(a, r);
 const weighs = (a: Actor, r: Resource) => hasAccount(a) && active(a) && !owns(a, r) && !r.hidden;
 const plays = (a: Actor, r: Resource) => !r.hidden || owns(a, r);
 const edits = (a: Actor, r: Resource) => a.maker && owns(a, r) && !a.hidden;
+/** Whether the actor's paid plan comes with AI credits. Never while billing is off. */
+export const paysForAi = (a: Actor) =>
+  billingOn(a, 'ai.credits') &&
+  hasAccount(a) &&
+  !a.hidden &&
+  a.scope === undefined &&
+  planIncludes(a.plan!, 'ai.credits');
+/** Who may keep drafts of their own: invited makers, moderators, and those paying for AI. */
+const drafts = (a: Actor) =>
+  active(a) && (a.maker || (a.moderator && a.scope === undefined) || paysForAi(a));
 const publishes = (a: Actor, r: Resource) => edits(a, r) && !r.hidden;
 const joins = (a: Actor, r: Resource) => active(a) && !r.hidden;
 /** Games players may send feedback about. Only first-party games for now. */
@@ -108,13 +120,16 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'game.move': plays,
   'game.rank': (a, r) => active(a) && !r.hidden,
   'game.create': (a) => active(a) && a.maker,
+  // Working on a draft only its owner sees. Publishing and sharing stay with invited makers.
+  'draft.create': drafts,
+  'draft.edit': (a, r) => drafts(a) && owns(a, r),
   'game.edit': edits,
   'game.publish': publishes,
   // Deleting takes a game down, so it needs the right to publish.
   'game.delete': publishes,
   // Daily content. First-party games have no owner, so moderators supply theirs.
   'game.author': (a, r) => (r.ownerId === null ? signedIn(a) && a.moderator : edits(a, r)),
-  'game.remix': (a, r) => active(a) && a.maker && !r.hidden && !r.private,
+  'game.remix': (a, r) => drafts(a) && !r.hidden && !r.private,
   'game.report': reports,
   'game.invite': publishes,
   // Accepting an invitation to a private game. The server checks the invitation itself.
@@ -139,7 +154,7 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'game.feedback': (a, r) => takesFeedback(r) && !a.hidden && !r.hidden,
   // Keeping a public game among one's private favorites. Nobody else sees them.
   'game.favorite': (a, r) => hasAccount(a) && !r.hidden && !r.private,
-  'ai.use': (a) => active(a) && a.maker,
+  'ai.use': drafts,
   // Only the maker who received a suggestion can report it.
   'ai.report': (a, r) => active(a) && owns(a, r),
   'account.edit': owns,
@@ -153,7 +168,14 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   moderate: (a) => signedIn(a) && a.moderator,
 };
 
-const DRAFTS: readonly Action[] = ['game.view', 'game.create', 'game.edit', 'game.remix'];
+const DRAFTS: readonly Action[] = [
+  'game.view',
+  'game.create',
+  'game.edit',
+  'draft.create',
+  'draft.edit',
+  'game.remix',
+];
 
 /** Everything an API token of each scope may do. */
 export const SCOPES = {

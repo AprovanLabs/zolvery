@@ -5,6 +5,7 @@ import { beforeAll, expect, it } from 'vitest';
 import { buildKit } from '../compile';
 import * as kit from '../index';
 import { checkGame } from './index';
+import { readReference, TOPICS } from './topics';
 import { buildReference, buildTypes } from './types';
 
 const src = fileURLToPath(new URL('..', import.meta.url));
@@ -23,6 +24,28 @@ it('describes everything a game can import', () => {
     expect(api).not.toContain(hidden);
   expect(api).toContain("'flower'");
   expect(api).not.toMatch(/Move>/);
+});
+
+it('sends only the parts a request needs', () => {
+  const r = readReference(reference);
+  const core = r.pick('', '');
+  expect(r.all).not.toContain('<!--');
+  expect(core).not.toContain('<!--');
+  expect(core.length).toBeLessThan(r.all.length * 0.6);
+  for (const t of TOPICS) {
+    expect(r.all, t.id).toContain(`### ${t.title}`);
+    expect(core, t.id).not.toContain(`### ${t.title}`);
+  }
+  const cards = r.pick('A quick card game', '');
+  expect(cards).toContain('### Card games');
+  expect(cards).toContain('<Hand>');
+  expect(cards).not.toContain('### Aiming games');
+  expect(r.pick('Make it harder', "import { deck, type Card } from 'zolvery';")).toContain(
+    '<Hand>',
+  );
+  expect(r.pick('dominoes', '')).toContain('### Card games');
+  expect(r.pick('A game where one player is secretly a traitor', '')).toContain('hiddenRoles');
+  expect(r.pick('mini golf', '')).toContain('### Aiming games');
 });
 
 it('lists each token once', () => {

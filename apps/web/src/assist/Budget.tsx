@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { AI_DAILY_CAP, AI_MAKER_SHARE, type AssistBudget } from 'zolvery/platform';
+import { AI_MAKER_SHARE, type AssistBudget } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useApi } from '../app/api';
 import { timeLeft } from '../app/format';
@@ -103,16 +103,26 @@ function AssistSpend({ initial }: { initial: AssistBudget }) {
   return (
     <>
       {!b.enabled && (
-        <p className="muted ai-budget-off">AI help is off because this server has no model key.</p>
+        <p className="muted ai-budget-off">
+          AI help is off. Set <code>OPENROUTER_API_KEY</code> on the server to turn it on.
+        </p>
       )}
       <Spend
         budget={b}
-        max={AI_DAILY_CAP}
+        max={b.max}
         path="/assist/budget"
         saved={setB}
-        hint={`Shared by all makers, up to $${AI_DAILY_CAP}. Each maker gets up to half, or one call when half is too little. Set 0 to pause AI help.`}
+        hint={`Shared by invited makers and moderators, up to $${b.max}. Each maker gets up to half, or one call when half is too little. Moderators may use all of it. Set 0 to pause AI help.`}
       >
         <Detail label="Most per maker">{usd(b.cap * AI_MAKER_SHARE)}</Detail>
+        {b.paid && (
+          <>
+            <Detail label="Subscribers spent today">
+              {usd(b.paid.spent)} of {usd(b.paid.cap)}
+            </Detail>
+            <Detail label="Subscribers with credits">{b.paid.accounts}</Detail>
+          </>
+        )}
       </Spend>
     </>
   );

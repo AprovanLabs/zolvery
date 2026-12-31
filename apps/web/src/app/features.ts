@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type {
   Actor,
   BackfillBatch,
@@ -177,7 +177,9 @@ export interface Slots {
   };
   /** A section on the page where a maker submits a game for review. */
   'review.submit': { draft: Draft };
-  /** Below the code in the editor, for help that proposes changes. */
+  /** Above a maker's list of games, for another way to start one. */
+  'maker.start': Record<string, never>;
+  /** The pane beside the preview in the editor, for help that proposes changes. */
   'editor.assist': EditorHandle;
   /** A small control on a suggestion from AI help. */
   'assist.suggestion': {
@@ -212,6 +214,23 @@ export interface EditorHandle {
   save(): Promise<number>;
   /** Reads the draft's state from the server again. */
   refresh?(): Promise<void>;
+  /** Takes in a change the server made to the draft. With `label`, the maker can undo it. */
+  adopt?(label?: string): Promise<void>;
+  /**
+   * Shows another build in place of the draft's, fetched from the API `path`.
+   * Null shows the draft again.
+   */
+  preview?(other: OtherBuild | null): void;
+  /** Brings the preview into view on a narrow screen. */
+  showPreview?(): void;
+}
+
+/** A build the editor shows in place of the draft's. */
+export interface OtherBuild {
+  path: string;
+  label: string;
+  /** Choices offered beside it on a narrow screen, where the pane that asked is out of view. */
+  actions?: { label: string; primary?: boolean; run: () => void }[];
 }
 
 export type SlotEntry<K extends keyof Slots> = {
@@ -243,6 +262,10 @@ export interface Feature {
   slots?: { [K in keyof Slots]?: SlotEntry<K>[] };
   sources?: (HostSource | LobbySource)[];
   nav?: NavItem[];
+  /** Whether this feature fills `editor.assist` and `maker.start` for the actor now. */
+  assists?: (actor: Actor) => Promise<boolean>;
+  /** Offers a way to make games to a player who can't yet, or shows `otherwise`. */
+  locked?: ComponentType<{ otherwise: ReactNode }>;
   /** Games outside the catalog that this player can reach, such as private ones. */
   unlisted?: (player: string) => Promise<GameSummary[]>;
   /**

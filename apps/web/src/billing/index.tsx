@@ -23,6 +23,7 @@ import './upgrade.css';
 const NOTES: Record<Entitlement, string> = {
   'archive.full': 'Earlier days come with Zolvery Pro.',
   'table.private': 'Private tables come with Zolvery Pro.',
+  'ai.credits': 'Making games with AI comes with Zolvery Max.',
 };
 
 function Upgrade({ action, note }: Slots['upgrade']) {
@@ -34,7 +35,10 @@ function Upgrade({ action, note }: Slots['upgrade']) {
       {sells(SHELL) && !offline && (
         <>
           {' '}
-          <Link className="text-link" to={plansPath(location.pathname + location.search)}>
+          <Link
+            className="text-link"
+            to={plansPath(location.pathname + location.search, { plan: ENTITLEMENTS[action] })}
+          >
             See {PLAN_NAMES[ENTITLEMENTS[action]]}
           </Link>
         </>
@@ -87,6 +91,10 @@ function Privacy({ plans }: Slots['privacy.section']) {
         Deleting your account ends your subscription. We keep the record of that subscription
         without your account's identifier, for as long as tax and accounting rules require, and
         Stripe keeps its own payment records.
+      </p>
+      <p>
+        With Zolvery Max, we also store the AI credits you received and spent, and when you
+        confirmed that you are 18 or older. We delete these with your account.
       </p>
     </>
   );

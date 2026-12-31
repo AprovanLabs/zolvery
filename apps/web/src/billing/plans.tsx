@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  AI_CREDITS,
   ALLOWANCES,
   BILLING_TERMS,
   BILLING_TERMS_PATH,
@@ -10,16 +11,19 @@ import {
   FREE_ARCHIVE_DAYS,
   type Gift,
   hasAccount,
+  isPaidPlan,
   type Offer,
   offered,
   type PaidPlan,
   PLAN_NAMES,
+  PLANS,
   type PretendCheckout,
   planIncludes,
   planRank,
   plansPath,
   REFUND_DAYS,
   type SetRenewal,
+  SOLD,
   type StartCheckout,
   type Subscription,
   signInPath,
@@ -33,6 +37,7 @@ import {
   Button,
   ButtonLink,
   Cards,
+  ChoiceRow,
   Detail,
   Icon,
   type IconName,
@@ -50,6 +55,11 @@ import { sells } from './shell';
 import './billing.css';
 
 const PERKS: Record<Entitlement, { icon: IconName; title: string; about: string }> = {
+  'ai.credits': {
+    icon: 'spark',
+    title: 'Make games with AI',
+    about: `Describe a game and AI builds it for you to play and change. You get ${AI_CREDITS.month} credits a month and can use up to ${AI_CREDITS.day} a day. For now your games are private to you. Adults only.`,
+  },
   'archive.full': {
     icon: 'clock',
     title: 'The full archive',
@@ -60,6 +70,11 @@ const PERKS: Record<Entitlement, { icon: IconName; title: string; about: string 
     title: 'Private tables',
     about: `Casual tables you open run on Zolvery's server, so other players don't see anyone's IP address. At someone else's table, you can hide your own. Start up to ${ALLOWANCES.tableMatches.paid} server-run table matches a day. Free accounts get ${ALLOWANCES.tableMatches.free}.`,
   },
+};
+
+const PITCH: Record<PaidPlan, string> = {
+  pro: 'More to play, and support for games without ads.',
+  max: 'Turn your ideas into games you can play.',
 };
 
 const price = (o: { cents: number; interval: string }) => `${dollars(o.cents)} a ${o.interval}`;
@@ -150,7 +165,9 @@ function Buy({ offers, next, pretend }: { offers: Offer[]; next: string; pretend
       )}
       {!hasAccount(actor) ? (
         signIn ? (
-          <ButtonLink to={signInPath(plansPath(next))}>
+          <ButtonLink
+            to={signInPath(plansPath(next, SOLD.includes(o.plan) ? {} : { plan: o.plan }))}
+          >
             Sign in to get {PLAN_NAMES[o.plan]}
           </ButtonLink>
         ) : (
@@ -172,8 +189,10 @@ function Buy({ offers, next, pretend }: { offers: Offer[]; next: string; pretend
               act.setError(null);
             }}
           >
-            I agree to automatic renewal and the <TermsLink aside />. I'm 18 or older, or have a
-            parent's permission.
+            I agree to automatic renewal and the <TermsLink aside />.{' '}
+            {planIncludes(o.plan, 'ai.credits')
+              ? "I'm 18 or older."
+              : "I'm 18 or older, or have a parent's permission."}
           </Agree>
           <Problem>{act.error}</Problem>
           <Button kind="primary" disabled={act.busy || gone} onClick={buy}>
@@ -315,6 +334,10 @@ function Shown({
   const [waited, setWaited] = useState(false);
   const waiting = returned && !s.subscription;
   const check = useAction();
+  const [chosen, choose] = useState<PaidPlan | null>(() => {
+    const p = query('plan');
+    return isPaidPlan(p) ? p : null;
+  });
 
   useEffect(() => {
     if (!s.off && s.plan !== session.actor.plan) void session.refresh();
@@ -395,11 +418,27 @@ function Shown({
           )}
         </div>
         <Perks plan={paid} />
-        {onward && (
+        {planIncludes(paid, 'ai.credits') && (!onward || next.startsWith('/make')) ? (
           <div className="plan-buy">
-            <ButtonLink to={next}>Back to your game</ButtonLink>
+            <ButtonLink to={onward ? next : '/make'}>Make a game</ButtonLink>
           </div>
+        ) : (
+          onward && (
+            <div className="plan-buy">
+              <ButtonLink to={next}>Back to your game</ButtonLink>
+            </div>
+          )
         )}
+        {chosen &&
+          sells(SHELL) &&
+          s.subscription &&
+          planRank(chosen) > planRank(paid) &&
+          s.offers.some((o) => o.plan === chosen) && (
+            <p className="muted plan-note">
+              To switch to {named(chosen)}, cancel {PLAN_NAMES[paid]} and choose{' '}
+              {PLAN_NAMES[chosen]} once it ends.
+            </p>
+          )}
         {s.subscription && (
           <Manage sub={s.subscription} portal={s.portal} next={next} changed={set} />
         )}
@@ -415,10 +454,8 @@ function Shown({
       </>
     );
 
-  const plan = s.offers.reduce<PaidPlan | null>(
-    (low, o) => (!low || planRank(o.plan) < planRank(low) ? o.plan : low),
-    null,
-  );
+  const plans = PLANS.filter(isPaidPlan).filter((p) => s.offers.some((o) => o.plan === p));
+  const plan = chosen && plans.includes(chosen) ? chosen : plans[0];
   if (!sells(SHELL) || !plan)
     return (
       <>
@@ -438,12 +475,26 @@ function Shown({
 
   return (
     <>
+      {plans.length > 1 && (
+        <ChoiceRow
+          label="Plan"
+          value={plan}
+          onChange={choose}
+          options={plans.map((p) => ({ value: p, label: PLAN_NAMES[p] }))}
+          hint={PITCH[plan]}
+        />
+      )}
       <div className="plan-head">
         <h2 className="heading">{named(plan)}</h2>
-        <p className="muted">More to play, and support for games without ads.</p>
+        {plans.length === 1 && <p className="muted">{PITCH[plan]}</p>}
       </div>
       <Perks plan={plan} />
-      <Buy offers={s.offers.filter((o) => o.plan === plan)} next={next} pretend={s.pretend} />
+      <Buy
+        key={plan}
+        offers={s.offers.filter((o) => o.plan === plan)}
+        next={next}
+        pretend={s.pretend}
+      />
     </>
   );
 }

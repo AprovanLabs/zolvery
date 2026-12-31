@@ -1,24 +1,36 @@
+// The conversation beside a game, where its maker asks for changes.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  type AssistCreate,
+  type AssistHistory,
   type AssistJob,
   type AssistRequest,
   type AssistStatus,
+  changesFit,
   type FileChange,
-  PROMPT_MAX,
+  withChanges,
 } from 'zolvery/platform';
-import { ApiFailure, api, unreachable, useApi } from '../app/api';
+import { useAction, useMedia } from '../app/actions';
+import { api, useApi } from '../app/api';
 import type { EditorHandle } from '../app/features';
-import { plural, timeLeft } from '../app/format';
-import { Slot } from '../app/registry';
-import { Button, Icon } from '../app/ui';
+import { ago, plural } from '../app/format';
+import { navigate } from '../app/router';
+import { Button, Icon, Load, Problem, TextButton } from '../app/ui';
 import { ordered } from '../editor/Files';
-import { Report } from '../editor/Panels';
-import { applied, diff } from './diff';
-import './assist.css';
-
-const POLL_MS = 1000;
-const running = (j: AssistJob | null) => j?.status === 'thinking' || j?.status === 'checking';
-const drop = (id: string) => void api(`/assist/jobs/${id}/cancel`, {}).catch(() => {});
+import { diff } from './diff';
+import {
+  Balance,
+  Composer,
+  cancel,
+  cost,
+  drop,
+  Flag,
+  running,
+  usePoll,
+  useStatus,
+  Why,
+  Working,
+} from './parts';
 
 const SIGN = { same: ' ', add: '+', del: '−' };
 const WORD = { same: '', add: 'Added: ', del: 'Removed: ' };
@@ -58,264 +70,347 @@ function FileDiff({ change }: { change: FileChange }) {
   );
 }
 
-const Flag = ({ job, drop }: { job: AssistJob; drop: () => void }) =>
-  job.reportable ? <Slot name="assist.suggestion" props={{ job: job.id, reported: drop }} /> : null;
-
-function Proposal({
-  job,
-  changes,
-  handle,
-  onAccept,
-  onDiscard,
-}: {
-  job: AssistJob;
-  changes: FileChange[];
-  handle: EditorHandle;
-  onAccept: () => void;
-  onDiscard: () => void;
-}) {
+function Code({ changes }: { changes: FileChange[] }) {
+  const [open, setOpen] = useState(false);
   const sorted = useMemo(() => {
     const order = ordered(Object.fromEntries(changes.map((c) => [c.path, ''])));
     return order.map((p) => changes.find((c) => c.path === p)!);
   }, [changes]);
-  const next = applied(handle.files, changes);
-  const passed = job.report?.checks.filter((c) => c.status === 'pass').length ?? 0;
   return (
-    <section className="ai-proposal" aria-label="Proposed change">
-      <div className="ai-head">
-        <Icon name="spark" />
-        <p>{job.summary || 'Here is a proposed change.'}</p>
-        <Flag job={job} drop={onDiscard} />
-      </div>
-      <div className="ai-diff">
-        {sorted.map((c) => (
-          <FileDiff key={c.path} change={c} />
-        ))}
-      </div>
-      <div className="ai-foot">
-        {next ? (
-          <span className="ai-passed">
-            <Icon name="check" size={14} />
-            Passed {plural(passed, 'check')}
-          </span>
-        ) : (
-          <span className="mk-error" role="alert">
-            You edited these files since asking. Discard this and ask again.
-          </span>
+    <details className="ai-more" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>See the code</summary>
+      {open && (
+        <div className="ai-diff">
+          {sorted.map((c) => (
+            <FileDiff key={c.path} change={c} />
+          ))}
+        </div>
+      )}
+    </details>
+  );
+}
+
+const IDEAS = [
+  { label: 'Make it look nicer', text: 'Make this look nicer and more polished.' },
+  { label: 'Make it harder', text: 'Make this game harder.' },
+  { label: 'Add a twist', text: 'Add one small, surprising twist to the rules.' },
+  { label: 'Shorter games', text: 'Make games shorter so they finish in a few minutes.' },
+];
+
+const isOpen = (j: AssistJob) => !!j.changes && !j.accepted && !j.discarded;
+const stopped = (j: AssistJob) => j.status === 'failed' && !!j.discarded;
+
+function outcome(j: AssistJob) {
+  if (j.created) return 'Built';
+  if (j.accepted) return 'Kept';
+  if (j.discarded) return 'Discarded';
+  return null;
+}
+
+function Talk({
+  handle,
+  initial,
+  status,
+  update,
+  recheck,
+}: {
+  handle: EditorHandle;
+  initial: AssistHistory;
+  status: AssistStatus;
+  update: (s: AssistStatus) => void;
+  recheck: () => void;
+}) {
+  const { files, preview, showPreview } = handle;
+  const [jobs, setJobs] = useState(initial);
+  const [prompt, setPrompt] = useState('');
+  const narrow = useMedia('(max-width: 800px)');
+  const act = useAction();
+  const keep = useAction();
+  const box = useRef<HTMLTextAreaElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+
+  const put = (j: AssistJob) =>
+    setJobs((all) =>
+      all.some((x) => x.id === j.id) ? all.map((x) => (x.id === j.id ? j : x)) : [j, ...all],
+    );
+  const live = jobs.find(running) ?? null;
+  const open = jobs.find(isOpen) ?? null;
+  const fits = !!open && changesFit(files, open.changes!);
+  const lastKept = jobs.find((j) => j.accepted);
+
+  usePoll(
+    live?.id ?? null,
+    (j) => {
+      if (running(j)) return put(j);
+      recheck();
+      if (stopped(j)) {
+        put(j);
+        setPrompt((p) => p || j.prompt);
+        return;
+      }
+      if (j.changes) {
+        // A follow-up takes the place of the proposal it built on.
+        setJobs((all) =>
+          all.map((x) => (x.id === j.id ? j : isOpen(x) && fits ? { ...x, discarded: true } : x)),
+        );
+        if (narrow) showPreview?.();
+      } else {
+        put(j);
+        if (j.status === 'failed') setPrompt((p) => p || j.prompt);
+      }
+    },
+    (error) => {
+      setJobs((all) => all.filter((x) => x.id !== live?.id));
+      act.setError(error);
+    },
+  );
+
+  const send = (text: string, tier?: AssistCreate['tier']) =>
+    act.run(async () => {
+      keep.setError(null);
+      try {
+        const seq = await handle.save();
+        const body: AssistRequest = {
+          prompt: text,
+          seq,
+          tier,
+          ...(fits ? { from: open!.id } : {}),
+        };
+        put(await api<AssistJob>(`/assist/games/${handle.draft.id}`, body));
+        setPrompt('');
+      } catch (e) {
+        recheck();
+        throw e;
+      }
+    });
+
+  const accept = (j: AssistJob) =>
+    keep.run(async () => {
+      await handle.save();
+      const done = await api<AssistJob>(`/assist/jobs/${j.id}/accept`, {});
+      await handle.adopt?.('Kept the change');
+      setJobs((all) =>
+        all.map((x) => (x.id === done.id ? done : isOpen(x) ? { ...x, discarded: true } : x)),
+      );
+    });
+  const discard = (j: AssistJob) => {
+    drop(j.id);
+    keep.setError(null);
+    put({ ...j, discarded: true });
+  };
+
+  const actions = useRef({ accept, discard });
+  actions.current = { accept, discard };
+  const shown = fits ? open : null;
+  useEffect(() => {
+    if (!preview) return;
+    preview(
+      shown && {
+        path: `/assist/jobs/${shown.id}/preview`,
+        label: 'Previewing this change',
+        actions: [
+          { label: 'Discard', run: () => actions.current.discard(shown) },
+          { label: 'Keep', primary: true, run: () => void actions.current.accept(shown) },
+        ],
+      },
+    );
+  }, [preview, shown]);
+  useEffect(() => () => preview?.(null), [preview]);
+
+  const newest = jobs[0];
+  const mark = `${newest?.id}:${newest?.status}:${act.busy}`;
+  useEffect(() => {
+    const el = end.current;
+    if (el && mark) el.scrollTop = el.scrollHeight;
+  }, [mark]);
+
+  const seen = jobs.filter((j) => !stopped(j)).reverse();
+  const waiting = act.busy || !!live;
+
+  return (
+    <div className="ai">
+      <div className="ai-talk" ref={end}>
+        {!seen.length && !waiting && (
+          <div className="ai-intro">
+            <span className="ai-badge">
+              <Icon name="spark" size={20} />
+            </span>
+            <h2>What would you change?</h2>
+            <p className="muted">
+              Ask for new rules, a different look, or a whole new game. You can try each change
+              before you keep it.
+            </p>
+          </div>
         )}
-        <Button kind="quiet" onClick={onDiscard}>
-          Discard
-        </Button>
-        <Button
-          kind="primary"
-          disabled={!next}
-          onClick={() => {
-            if (!next) return;
-            handle.apply(next, 'Applied the AI change');
-            onAccept();
-          }}
-        >
-          Accept
-        </Button>
+        {seen.map((j) => {
+          const here = j.id === open?.id;
+          const undo =
+            j === lastKept &&
+            !open &&
+            !waiting &&
+            !!j.changes &&
+            changesFit(files, j.changes, true);
+          const meta = [outcome(j), cost(j), ago(j.at)].filter(Boolean).join(' · ');
+          return (
+            <article key={j.id} className="ai-turn">
+              <p className="ai-asked">{j.prompt}</p>
+              {running(j) ? (
+                <Working job={j} onStop={() => void cancel(j.id).catch(() => {})} />
+              ) : here ? (
+                <section className="ai-proposal" aria-label="Proposed change">
+                  <div className="ai-said">
+                    <p>{j.summary || 'Here is a proposed change.'}</p>
+                    <Flag job={j} drop={() => discard(j)} />
+                  </div>
+                  {fits ? (
+                    <p className="ai-passed">
+                      <Icon name="check" size={14} /> Tested and ready to try
+                      {j.credits ? <span> · {cost(j)}</span> : null}
+                    </p>
+                  ) : (
+                    <p className="mk-error" role="alert">
+                      The game changed since you asked. Discard this and ask again.
+                    </p>
+                  )}
+                  <Code changes={j.changes!} />
+                  <Problem>{keep.error}</Problem>
+                  <div className="ai-foot">
+                    {narrow && fits && (
+                      <Button kind="quiet" onClick={showPreview}>
+                        Try it
+                      </Button>
+                    )}
+                    <span />
+                    <Button kind="quiet" disabled={keep.busy || waiting} onClick={() => discard(j)}>
+                      Discard
+                    </Button>
+                    <Button
+                      kind="primary"
+                      disabled={!fits || keep.busy || waiting}
+                      onClick={() => accept(j)}
+                    >
+                      Keep
+                    </Button>
+                  </div>
+                </section>
+              ) : (
+                <div className="ai-reply">
+                  <div className="ai-said">
+                    {j.status === 'failed' ? (
+                      <p className="mk-error" role={j === newest ? 'alert' : undefined}>
+                        {j.error ?? 'Something went wrong.'}
+                      </p>
+                    ) : (
+                      <p>{j.summary || 'Nothing to change.'}</p>
+                    )}
+                    <Flag job={j} drop={() => put({ ...j, reportable: undefined })} />
+                  </div>
+                  <Why job={j} />
+                  <p className="hint ai-meta">
+                    <span>{meta}</span>
+                    {undo && (
+                      <TextButton
+                        onClick={() =>
+                          handle.apply(withChanges(files, j.changes!, true), 'Took back the change')
+                        }
+                      >
+                        Take back
+                      </TextButton>
+                    )}
+                    {j.created && narrow && j === newest && (
+                      <TextButton onClick={showPreview}>Play it</TextButton>
+                    )}
+                  </p>
+                </div>
+              )}
+            </article>
+          );
+        })}
+        {act.busy && !live && (
+          <article className="ai-turn">
+            <p className="ai-asked">{prompt}</p>
+            <Working job={null} onStop={() => {}} />
+          </article>
+        )}
       </div>
-    </section>
+      <div className="ai-dock">
+        <Problem>{act.error}</Problem>
+        {!waiting && (
+          <Composer
+            status={status}
+            update={update}
+            value={prompt}
+            set={setPrompt}
+            send={send}
+            busy={act.busy || keep.busy}
+            label="Ask for a change"
+            placeholder={fits ? 'Adjust this change…' : 'Ask for a change…'}
+            action="Send"
+            ideas={seen.length && !seen.every((j) => j.created) ? undefined : IDEAS}
+            box={box}
+          />
+        )}
+        {status.credits && <Balance credits={status.credits} />}
+      </div>
+    </div>
   );
 }
 
 export function Assist(handle: EditorHandle) {
-  const status = useApi<AssistStatus>('/assist');
-  const [latest, setLatest] = useState<AssistStatus>();
-  const [prompt, setPrompt] = useState('');
-  const [starting, setStarting] = useState(false);
-  const [job, setJob] = useState<AssistJob | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const current = useRef<AssistJob | null>(null);
-  const mounted = useRef(true);
-  const box = useRef<HTMLTextAreaElement>(null);
-
-  const show = (j: AssistJob | null) => {
-    current.current = j;
-    setJob(j);
-  };
-  const recheck = () =>
-    void api<AssistStatus>('/assist').then(
-      (s) => mounted.current && setLatest(s),
-      () => {},
-    );
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      // Strict mode remounts at once, so only a real exit drops the job.
-      queueMicrotask(() => {
-        if (!mounted.current && current.current) drop(current.current.id);
-      });
-    };
-  }, []);
-
-  const id = running(job) ? job!.id : null;
-  useEffect(() => {
-    if (!id) return;
-    let live = true;
-    let misses = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = async () => {
-      try {
-        const j = await api<AssistJob>(`/assist/jobs/${id}`);
-        if (!live) return;
-        misses = 0;
-        current.current = j;
-        setJob(j);
-        if (!running(j)) return recheck();
-      } catch (e) {
-        if (!live) return;
-        const passing = unreachable(e) || (e instanceof ApiFailure && e.status === 503);
-        if (!passing || ++misses > 5) {
-          current.current = null;
-          setJob(null);
-          setError((e as Error).message);
-          return;
-        }
-      }
-      timer = setTimeout(poll, POLL_MS);
-    };
-    timer = setTimeout(poll, POLL_MS / 2);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [id]);
-
-  const s = latest ?? (status.status === 'ready' ? status.data : null);
-  if (!s?.enabled) return null;
-
-  const start = async () => {
-    const text = prompt.trim();
-    if (!text || starting || running(job)) return;
-    if (job) drop(job.id);
-    show(null);
-    setError(null);
-    setStarting(true);
-    try {
-      const seq = await handle.save();
-      const body: AssistRequest = { prompt: text, seq };
-      const j = await api<AssistJob>(`/assist/games/${handle.draft.id}`, body);
-      if (mounted.current) show(j);
-      else drop(j.id);
-    } catch (e) {
-      setError((e as Error).message);
-      recheck();
-    } finally {
-      setStarting(false);
-    }
-  };
-  const clear = (keep: boolean) => {
-    if (current.current) drop(current.current.id);
-    show(null);
-    setError(null);
-    if (!keep) setPrompt('');
-    requestAnimationFrame(() => box.current?.focus());
-  };
-
-  if (job?.status === 'done' && job.changes?.length)
-    return (
-      <Proposal
-        job={job}
-        changes={job.changes}
-        handle={handle}
-        onAccept={() => clear(false)}
-        onDiscard={() => clear(true)}
-      />
-    );
-
-  if (starting || running(job))
-    return (
-      <div className="ai-bar">
-        <span className="loading" aria-hidden="true" />
-        <span className="ai-grow" role="status">
-          {job?.status === 'checking' ? 'Testing the change…' : 'Working on a change…'}
-        </span>
-        <Button kind="quiet" disabled={!job} onClick={() => clear(true)}>
-          Stop
-        </Button>
-      </div>
-    );
-
-  const failure =
-    error ?? (job?.status === 'failed' ? (job.error ?? 'Something went wrong.') : null);
-  const note = job?.status === 'done' ? job.summary || 'Nothing to change.' : null;
+  const { status, loaded, update, recheck } = useStatus();
+  const history = useApi<AssistHistory>(`/assist/games/${handle.draft.id}`);
+  // A game still being built opens here before it exists.
+  const building = history.status === 'ready' && history.data.some((j) => j.created && running(j));
   return (
-    <div className="ai">
-      {(failure || note) && (
-        <div className="ai-note">
-          <div className="ai-bar">
-            <span
-              className={failure ? 'ai-grow mk-error' : 'ai-grow'}
-              role={failure ? 'alert' : 'status'}
-            >
-              {failure ?? note}
-            </span>
-            {job && <Flag job={job} drop={() => clear(true)} />}
-            <Button kind="quiet" onClick={() => clear(!!failure)}>
-              Dismiss
-            </Button>
-          </div>
-          {job?.report && (
-            <details className="ai-why">
-              <summary>What went wrong</summary>
-              <Report report={job.report} />
-            </details>
-          )}
-        </div>
-      )}
-      {s.spent ? (
-        <div className="ai-bar ai-off">
-          <Icon name="spark" />
-          <span>
-            {s.share
-              ? "You've used your share of today's AI budget."
-              : "Today's AI budget is used up."}{' '}
-            It renews in {timeLeft(Math.max(0, s.renewsAt - Date.now()))}.
-          </span>
-        </div>
-      ) : (
-        <form
-          className="ai-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void start();
-          }}
-        >
-          <div className="ai-box">
-            <Icon name="spark" />
-            <textarea
-              ref={box}
-              rows={1}
-              aria-label="Ask AI for a change"
-              placeholder="Ask AI for a change…"
-              maxLength={PROMPT_MAX}
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  void start();
-                }
-              }}
-            />
-            <Button type="submit" disabled={!prompt.trim()}>
-              Propose
-            </Button>
-          </div>
-          <p className="ai-fine">
-            Sends this game's code to an AI service.{' '}
-            <a href="/privacy" target="_blank" rel="noopener">
-              Privacy
-            </a>
-          </p>
-        </form>
-      )}
+    <Load of={loaded}>
+      {() =>
+        status?.enabled && (
+          <Load of={history}>
+            {(h) =>
+              building ? (
+                <Arriving job={h.find(running)!} handle={handle} done={history.retry} />
+              ) : (
+                <Talk
+                  handle={handle}
+                  initial={h}
+                  status={status}
+                  update={update}
+                  recheck={recheck}
+                />
+              )
+            }
+          </Load>
+        )
+      }
+    </Load>
+  );
+}
+
+function Arriving({
+  job,
+  handle,
+  done,
+}: {
+  job: AssistJob;
+  handle: EditorHandle;
+  done: () => void;
+}) {
+  const [now, setNow] = useState(job);
+  usePoll(
+    job.id,
+    (j) => {
+      if (running(j)) return setNow(j);
+      if (!j.accepted) return navigate('/make', true);
+      void handle.adopt?.().finally(done);
+    },
+    done,
+  );
+  return (
+    <div className="ai-talk">
+      <article className="ai-turn">
+        <p className="ai-asked">{job.prompt}</p>
+        <Working job={now} fresh onStop={() => void cancel(job.id).catch(() => {})} />
+      </article>
     </div>
   );
 }

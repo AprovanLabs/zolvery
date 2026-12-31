@@ -47,6 +47,16 @@ export function fakePublishing() {
           },
           games: (o) => [...games.values()].filter((g) => g.ownerId === o).map(info),
           draft: (id) => games.get(id) ?? null,
+          create: (actor, files, name = 'New') =>
+            state.add(`d${games.size}`, actor.id!, { files, name, slug: null, live: null }),
+          save(id, seq, files) {
+            const g = games.get(id);
+            if (!g || g.seq !== seq) return null;
+            g.files = files;
+            return ++g.seq;
+          },
+          remove: (id) => void games.delete(id),
+          preview: async () => ({ ok: false, problems: [] }),
           check: (_, files) => state.check(files),
           addCheck() {},
           onPublish() {},

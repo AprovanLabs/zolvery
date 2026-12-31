@@ -30,6 +30,21 @@ export interface DraftState {
 
 const SAVE_MS = 700;
 
+/** Asks the server for a preview build, waiting a little when it is busy. */
+export async function fetchBuild(path: string, over: () => boolean): Promise<PreviewResult> {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await api<PreviewResult>(path, {});
+    } catch (e) {
+      if (e instanceof ApiFailure && e.status === 503 && tries < 3 && !over()) {
+        await new Promise((ok) => setTimeout(ok, 1000 * (tries + 1)));
+        continue;
+      }
+      return { ok: false, problems: [{ message: (e as Error).message }] };
+    }
+  }
+}
+
 export class DraftStore {
   private state: DraftState;
   private listeners = new Set<() => void>();
@@ -161,6 +176,17 @@ export class DraftStore {
     void this.rebuild();
   }
 
+  /** Takes in a change the server made. With `label`, the maker can undo it. */
+  adopt = async (label?: string) => {
+    const before = this.state.files;
+    const draft = await api<Draft>(this.path);
+    if (draft.seq === this.state.draft.seq) return;
+    if (this.unsaved)
+      return this.set({ save: 'conflict', saveError: 'This draft changed somewhere else.' });
+    this.set({ draft, files: draft.files, undo: label ? { label, files: before } : null });
+    void this.rebuild();
+  };
+
   /** Keeps local edits over a newer stored draft. */
   async overwrite() {
     const draft = await api<Draft>(this.path);
@@ -202,20 +228,7 @@ export class DraftStore {
   private async run(): Promise<void> {
     this.set({ building: true });
     try {
-      let r: PreviewResult;
-      for (let tries = 0; ; tries++) {
-        try {
-          r = await api<PreviewResult>(`${this.path}/preview`, {});
-          break;
-        } catch (e) {
-          if (e instanceof ApiFailure && e.status === 503 && tries < 3 && !this.closed) {
-            await new Promise((ok) => setTimeout(ok, 1000 * (tries + 1)));
-            continue;
-          }
-          r = { ok: false, problems: [{ message: (e as Error).message }] };
-          break;
-        }
-      }
+      const r = await fetchBuild(`${this.path}/preview`, () => this.closed);
       if (!this.again) {
         if (r.ok) {
           this.builtAt = Date.now();

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import type TS from 'typescript';
+import { inTopic, TOPICS, topicOf } from './topics';
 import type { TypeFiles } from './types';
 
 const ROOT = '/node_modules/zolvery/';
@@ -38,7 +39,13 @@ const PLAIN: [RegExp, string][] = [
   [/\w+\?: never;\s*/g, ''],
   [/className\?: string;?\s*/g, ''],
 ];
-const HIDDEN_MEMBERS = new Set(['TestMatch.manifest', 'TestMatch.match', 'Observation.run']);
+const HIDDEN_MEMBERS = new Set([
+  'TestMatch.manifest',
+  'TestMatch.match',
+  'Observation.run',
+  'Result.forfeit',
+  'ScoreBoard.ranking',
+]);
 const hiddenMember = (d: Decl, member: string) => HIDDEN_MEMBERS.has(`${d.name}.${member}`);
 /** Folders whose internals stay out of the reference. */
 const INTERNAL = /^(runtime|realtime\/(tape|run|sim|trace|rehearse|link|net|wire))\b/;
@@ -47,7 +54,7 @@ const SECTIONS: [title: string, test: (file: string) => boolean][] = [
   ['The game contract', (f) => f === 'api' || f === 'core'],
   ['View components and hooks', (f) => f.startsWith('ui/') || f.startsWith('view/')],
   ['Rules and bot helpers', (f) => f.startsWith('play/')],
-  ['Real time', () => true],
+  ['More helpers', () => true],
 ];
 /** Shown first within their section. Anything new follows. */
 const FIRST = [
@@ -200,7 +207,7 @@ function print(ts: typeof TS, d: Decl): string {
         cuts.push({ from: node.getFullStart(), to: node.getEnd(), put: '' });
         return;
       }
-      const note = brief(lead(node), 110);
+      const note = brief(lead(node), 90);
       cuts.push({ from: node.getFullStart(), to: node.getStart(d.source), put: '\n' });
       if (note) cuts.push({ from: node.getEnd(), to: node.getEnd(), put: ` /* ${note} */` });
     }
@@ -265,10 +272,11 @@ function print(ts: typeof TS, d: Decl): string {
     .replace(/^(export )?(declare )?/, '')
     .replace(/import\("react"\)\./g, '')
     .replace(/\s*\n\s*/g, ' ')
-    .replace(/; \}/g, ' }');
+    .replace(/; \}/g, ' }')
+    .replace(/\breadonly (?=[\w(])/g, '');
   for (const [from, to] of PLAIN) out = out.replace(from, to);
   out = out.replace(/; \}/g, ' }');
-  const note = brief(lead(d.node), 240);
+  const note = brief(lead(d.node), 200);
   return `${note ? `// ${note}\n` : ''}${out}`;
 }
 
@@ -311,14 +319,35 @@ function reachable(ts: typeof TS, types: TypeFiles, entry: string, skip = new Se
 export async function buildReference(src: string, types: TypeFiles): Promise<string> {
   const ts = (await import('typescript')).default;
   const kit = reachable(ts, types, 'index');
-  const left = new Map(kit.files);
+  const left = new Map<string, Decl[]>();
+  const topics = new Map<string, Decl[][]>();
+  for (const [file, list] of kit.files) {
+    const core = list.filter((d) => !topicOf(file, d.name));
+    if (core.length) left.set(file, core);
+    for (const t of TOPICS) {
+      const mine = list.filter((d) => topicOf(file, d.name) === t.id);
+      if (mine.length) topics.set(t.id, [...(topics.get(t.id) ?? []), mine]);
+    }
+  }
   const body = (files: Iterable<Decl[]>) =>
     [...files].map((list) => list.map((d) => print(ts, d)).join('\n')).join('\n\n');
-  const sections = SECTIONS.map(([title, test]) => {
+  const sections = SECTIONS.flatMap(([title, test]) => {
     const mine = [...left].filter(([f]) => test(f));
     for (const [f] of mine) left.delete(f);
-    return `## ${title}\n\n${body(mine.map(([, l]) => l))}`;
+    return mine.length ? [`## ${title}\n\n${body(mine.map(([, l]) => l))}`] : [];
   });
+  for (const t of TOPICS) {
+    const mine = topics.get(t.id);
+    if (mine) sections.push(inTopic(t.id, `## ${t.title}\n\n${body(mine)}`));
+  }
+  const guide = readFileSync(join(src, 'maker/guide.md'), 'utf8')
+    .trim()
+    .split(/\n\n(?=#{2,3} )/)
+    .map((part) => {
+      const t = TOPICS.find((t) => part.startsWith(`### ${t.title}\n`));
+      return t ? inTopic(t.id, part.trim()) : part.trim();
+    })
+    .join('\n\n');
   const test = reachable(ts, types, 'test', kit.keys);
   const matchers = [
     ...new Set(types['/node_modules/vitest/index.d.ts'].match(/\bto[A-Z]\w+/g) ?? []),
@@ -330,7 +359,7 @@ export async function buildReference(src: string, types: TypeFiles): Promise<str
     // These follow the board's accent.
     .map((t) => t.replace(/^(--z-(?:accent|tint|deep)):.*;/, '$1;'));
   return [
-    readFileSync(join(src, 'maker/guide.md'), 'utf8').trim(),
+    guide,
     `## Example\n\n\`\`\`tsx\n${readFileSync(join(src, 'maker/example/game.tsx'), 'utf8').trim()}\n\`\`\``,
     `# CSS tokens\n\nUse as var(--z-name). Fonts are var(--z-display) and var(--z-body).\n${tokens.join(' ')}`,
     "# API reference\n\nImport from 'zolvery'. `<Name> { props }` is a component, and most also take `className`.",

@@ -211,6 +211,10 @@ export interface Billing {
   left(actor: Actor, kind: Allowance): { left: number; most: number } | null;
   /** Hears that a player's grants changed. */
   onChange(fn: (player: string) => void): () => void;
+  /** Puts a plan on sale that waits for the feature it pays for. Call in `onStart`. */
+  sell(plan: PaidPlan): void;
+  /** How many accounts hold `plan` now. */
+  holders(plan: PaidPlan): number;
 }
 export const BILLING = serviceKey<Billing>('billing');
 
@@ -227,6 +231,8 @@ export const NO_BILLING: Billing = {
   spend: (_, __, work) => work(),
   left: () => null,
   onChange: () => () => {},
+  sell() {},
+  holders: () => 0,
 };
 /** Paid plans, or a stand-in that is off. Look this up at request time or in `onStart`. */
 export const billing = (app: App): Billing => app.services.find(BILLING) ?? NO_BILLING;

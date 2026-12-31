@@ -1,3 +1,4 @@
+import type { Actor } from 'zolvery/platform';
 import type { Feature, SlotEntry, Slots } from './features';
 
 const found = import.meta.glob<{ default: Feature }>(['../*/index.tsx', '../../pwa/index.tsx'], {
@@ -20,6 +21,10 @@ export const sources = features.flatMap((f) => f.sources ?? []);
 /** Games outside the catalog that `player` can reach. */
 export const unlisted = async (player: string) =>
   (await Promise.all(features.map((f) => f.unlisted?.(player) ?? []))).flat();
+/** Whether any feature offers help in the editor. */
+export const assists = async (actor: Actor) =>
+  (await Promise.all(features.map((f) => f.assists?.(actor) ?? false))).some(Boolean);
+export const Locked = features.find((f) => f.locked)?.locked;
 export const watchers = features.flatMap((f) => (f.watch ? [f.watch] : []));
 
 const entries = <K extends keyof Slots>(name: K) =>

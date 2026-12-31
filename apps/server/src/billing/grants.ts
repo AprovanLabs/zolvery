@@ -104,6 +104,12 @@ export function createGrants(store: Store, players: Players, now = () => Date.no
   return {
     service,
     of,
+    holders: (p: PaidPlan) =>
+      store.get<{ n: number }>(
+        'SELECT count(DISTINCT player) AS n FROM billing_grants WHERE plan = ? AND (until IS NULL OR until > ?)',
+        p,
+        now(),
+      )!.n,
     has: (source: string, ref: string) =>
       !!store.get('SELECT 1 FROM billing_grants WHERE source = ? AND ref = ?', source, ref),
     /** The newest grants one source gave. */

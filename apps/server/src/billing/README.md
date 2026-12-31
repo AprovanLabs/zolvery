@@ -13,11 +13,12 @@ Paid plans. The [flag](../flags/README.md) `zolvery-billing` turns them on. For 
 - While billing is on for an actor, it carries `plan`: in routes, upgrades, `PLAYERS.get`, and `GUEST_PLAYERS.admit`. `billingOn(actor, what?)` tells whether it is on, or whether one entitlement or allowance applies.
 - Ask `can(actor, 'archive.full')` or `ctx.require(...)`. With billing off these are true for everyone. With it on they need an account in good standing whose plan includes the entitlement. Makers also have `archive.full` for their own games. A refusal is a 403 with `code: 'plan'`, and `needsPlan()` tells the UI to offer an upgrade.
 - `allowance(actor, kind)` is a daily limit, or null while billing is off. `billing(app).spend(actor, kind, work, refusal)` counts against it and refuses with a 429 and `code: 'limit'`. `serverMatches` covers ranked solo matches and replays. `billing(app).left(actor, kind)` says what remains. [Tables](../tables/README.md#device-run-matches) count `tableMatches`.
+- `ai.credits` costs money to use, so ask `paysForAi(actor)`, which is false while billing is off. [AI help](../assist/README.md#credits) keeps the credits.
 - Read an actor again with `PLAYERS.get` before relying on one held for a while.
 
 ## Grants
 
-`billing(app)` from `core/app.ts` returns the `Billing` service, or a stand-in that is off when this feature isn't loaded. Look it up at request time or in `onStart`, and read `enabled` (on for everyone) and `anyone` each time. `grant` gives an account a plan, optionally until a time, and replaces any grant with the same `source` and `ref`. The best grant in force decides the plan. `onChange` hears changes, including grants that ran out.
+`billing(app)` from `core/app.ts` returns the `Billing` service, or a stand-in that is off when this feature isn't loaded. Look it up at request time or in `onStart`, and read `enabled` (on for everyone) and `anyone` each time. `grant` gives an account a plan, optionally until a time, and replaces any grant with the same `source` and `ref`. The best grant in force decides the plan. `onChange` hears changes, including grants that ran out. `holders(plan)` counts accounts. `sell(plan)` puts a plan outside `SOLD` on sale, as AI help does for Max.
 
 ## Payments
 
@@ -34,7 +35,7 @@ Paid plans. The [flag](../flags/README.md) `zolvery-billing` turns them on. For 
 ### Setting up Stripe
 
 1. Activate Managed Payments and create a product with an eligible tax code.
-2. Add USD prices matching `OFFERS` in `packages/kit/src/platform/billing.ts`. Checkout refuses a price that differs.
+2. Add USD prices matching `OFFERS` in `packages/kit/src/platform/billing.ts`, and list `max-month` and `max-year` in `STRIPE_PRICES` to sell Max. Checkout refuses a price that differs.
 3. Turn on the customer portal with payment methods, invoices, and cancellation at period end.
 4. Add a webhook endpoint at `/api/billing/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, and `charge.dispute.created`.
 5. Turn on emails for upcoming renewals and failed payments.

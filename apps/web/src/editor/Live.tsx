@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
+  addDays,
   createLocalHost,
   deriveSeed,
   isDay,
@@ -129,12 +130,15 @@ export function Preview({
   stale,
   renew,
   onLog,
+  simple,
 }: {
   build: Build;
   stale: boolean;
   /** Makes sure the server still has the frame. */
   renew: () => Promise<void>;
   onLog: (lines: LogLine[]) => void;
+  /** Leaves out the controls only a developer needs. */
+  simple?: boolean;
 }) {
   const { day } = useSession();
   const { manifest } = build;
@@ -222,18 +226,18 @@ export function Preview({
     <div className="ed-preview">
       <div className="ed-toolbar">
         {manifest.daily?.optional && (
-          <Control label="Match">
+          <Control label={simple ? 'Mode' : 'Match'}>
             <select
               value={a.daily ? 'daily' : 'free'}
               onChange={(e) => set({ daily: e.target.value === 'daily' })}
             >
               <option value="daily">Daily</option>
-              <option value="free">Ordinary</option>
+              <option value="free">{simple ? 'Practice' : 'Ordinary'}</option>
             </select>
           </Control>
         )}
         {counts.length > 1 && (
-          <Control label="Seats">
+          <Control label={simple ? 'Players' : 'Seats'}>
             <select
               value={a.count}
               onChange={(e) => set({ choices: { ...a.choices, count: Number(e.target.value) } })}
@@ -245,7 +249,7 @@ export function Preview({
           </Control>
         )}
         {(opponents.length > 0 || manifest.hasBot) && (
-          <Control label="Players">
+          <Control label={simple ? 'Play' : 'Players'}>
             <select
               value={a.watch ? 'watch' : a.count > 1 ? a.choices.opponent : 'you'}
               onChange={(e) => {
@@ -262,35 +266,66 @@ export function Preview({
               {a.count > 1 ? (
                 opponents.map((o) => (
                   <option key={o} value={o}>
-                    {o === 'person' ? 'Same device' : `${levelName(o)} bot`}
+                    {o === 'person'
+                      ? simple
+                        ? 'Pass and play'
+                        : 'Same device'
+                      : `${levelName(o)} ${simple ? 'computer' : 'bot'}`}
                   </option>
                 ))
               ) : (
                 <option value="you">You</option>
               )}
-              {manifest.hasBot && <option value="watch">Watch bots</option>}
+              {manifest.hasBot && (
+                <option value="watch">{simple ? 'Watch the computer' : 'Watch bots'}</option>
+              )}
             </select>
           </Control>
         )}
-        <span className="ed-seed">
-          <Control label="Seed">
-            <Later value={setup.seed} set={(seed) => set({ seed })} />
-          </Control>
-          <BarButton
-            icon="shuffle"
-            label="New seed"
-            compact
-            onClick={() => set({ seed: randomSeed() })}
-          />
-        </span>
-        <Control label="Day">
-          <input
-            type="date"
-            value={setup.day}
-            onChange={(e) => isDay(e.target.value) && set({ day: e.target.value })}
-          />
-        </Control>
-        {settings && (
+        {settings && simple && (
+          <Button kind="quiet" aria-expanded={more} onClick={() => setMore(!more)}>
+            Settings
+          </Button>
+        )}
+        {simple ? (
+          <span className="ed-push">
+            {a.daily ? (
+              <BarButton
+                icon="shuffle"
+                label="Another day"
+                onClick={() => set({ day: addDays(setup.day, 1) })}
+              />
+            ) : (
+              <BarButton
+                icon="restart"
+                label="Restart"
+                onClick={() => set({ seed: randomSeed() })}
+              />
+            )}
+          </span>
+        ) : (
+          <>
+            <span className="ed-seed">
+              <Control label="Seed">
+                <Later value={setup.seed} set={(seed) => set({ seed })} />
+              </Control>
+              <BarButton
+                icon="shuffle"
+                label="New seed"
+                compact
+                onClick={() => set({ seed: randomSeed() })}
+              />
+            </span>
+            <Control label="Day">
+              <input
+                type="date"
+                value={setup.day}
+                onChange={(e) => isDay(e.target.value) && set({ day: e.target.value })}
+              />
+            </Control>
+          </>
+        )}
+        {settings && !simple && (
           <Button kind="quiet" aria-expanded={more} onClick={() => setMore(!more)}>
             Settings
           </Button>
@@ -320,7 +355,11 @@ export function Preview({
       <div className="ed-stage" data-room data-stale={stale || undefined}>
         {stale && <p className="ed-stale">Showing the last version that built</p>}
         {blocked ? (
-          <Notice title={blocked.title}>Add a bot to preview this game here.</Notice>
+          <Notice title={blocked.title}>
+            {simple
+              ? 'Ask for computer players to preview this game here.'
+              : 'Add a bot to preview this game here.'}
+          </Notice>
         ) : missing ? (
           <Notice title="Add sample content">
             Enter one day's content above to preview this game.
@@ -340,7 +379,7 @@ export function Preview({
           />
         )}
       </div>
-      {live && !idle && <Steps host={live.host} restart={restart} />}
+      {live && !idle && !simple && <Steps host={live.host} restart={restart} />}
     </div>
   );
 }

@@ -10,9 +10,9 @@ import {
 } from 'zolvery/platform';
 import { TEMPLATES } from 'zolvery/templates';
 import { useAction } from '../app/actions';
-import { api, useApi, useSession } from '../app/api';
+import { api, useApi, useLoad, useSession } from '../app/api';
 import { ago } from '../app/format';
-import { Slot } from '../app/registry';
+import { assists, Slot } from '../app/registry';
 import { navigate } from '../app/router';
 import {
   BarButton,
@@ -27,6 +27,7 @@ import {
   Row,
   Rows,
   Section,
+  Spinner,
 } from '../app/ui';
 import { playPath } from '../play/model';
 import { MakersOnly } from './common';
@@ -119,8 +120,12 @@ function GameRow({ game: g, onGone }: { game: MakerGame; onGone: () => void }) {
 }
 
 function List({ adding, onClose }: { adding: boolean; onClose: () => void }) {
+  const { actor } = useSession();
   const games = useApi<MakerGame[]>('/maker/games');
+  const help = useLoad(`assist:${actor.id}`, () => assists(actor).catch(() => false));
   const [gone, setGone] = useState<string[]>([]);
+  const invited = can(actor, 'game.create');
+  const assisted = help.status === 'ready' && help.data;
   return (
     <>
       {adding && (
@@ -128,27 +133,39 @@ function List({ adding, onClose }: { adding: boolean; onClose: () => void }) {
           <Templates />
         </Dialog>
       )}
-      <Load of={games}>
-        {(all) => {
-          const list = all.filter((g) => !gone.includes(g.id));
-          if (!list.length)
+      <Slot name="maker.start" props={{}} />
+      {help.status === 'loading' ? (
+        <Spinner />
+      ) : (
+        <Load of={games}>
+          {(all) => {
+            const list = all.filter((g) => !gone.includes(g.id));
+            if (!list.length && assisted)
+              return (
+                <p className="mk-muted mk-none">
+                  Your games will show here. You can also remix any game from its page.
+                </p>
+              );
+            if (!list.length)
+              return (
+                <Section title="Start your first game">
+                  <p className="mk-lead">Pick a starting point, or remix any game from its page.</p>
+                  <Templates />
+                </Section>
+              );
             return (
-              <Section title="Start your first game">
-                <p className="mk-lead">Pick a starting point, or remix any game from its page.</p>
-                <Templates />
+              <Section title="Your games" aside={list.length}>
+                {!invited && <p className="mk-lead">Only you can see and play these games.</p>}
+                <Rows>
+                  {list.map((g) => (
+                    <GameRow key={g.id} game={g} onGone={() => setGone((x) => [...x, g.id])} />
+                  ))}
+                </Rows>
               </Section>
             );
-          return (
-            <Section title="Your games" aside={list.length}>
-              <Rows>
-                {list.map((g) => (
-                  <GameRow key={g.id} game={g} onGone={() => setGone((x) => [...x, g.id])} />
-                ))}
-              </Rows>
-            </Section>
-          );
-        }}
-      </Load>
+          }}
+        </Load>
+      )}
     </>
   );
 }
@@ -160,7 +177,7 @@ export function GamesPage() {
     <Page
       narrow
       actions={
-        can(actor, 'game.create') && (
+        can(actor, 'draft.create') && (
           <BarButton icon="plus" label="New game" onClick={() => setAdding(true)} />
         )
       }
@@ -169,15 +186,17 @@ export function GamesPage() {
         <main className="column mk">
           <h1 className="sr-only">My games</h1>
           <List adding={adding} onClose={() => setAdding(false)} />
-          <Section title="Work on your computer">
-            <p className="mk-lead">
-              Use your own editor or coding agent with <code>zolvery dev</code>,{' '}
-              <code>zolvery test</code>, and <code>zolvery push</code>.
-            </p>
-            <ButtonLink kind="secondary" to="/make/tokens">
-              Manage CLI tokens
-            </ButtonLink>
-          </Section>
+          {can(actor, 'game.create') && (
+            <Section title="Work on your computer">
+              <p className="mk-lead">
+                Use your own editor or coding agent with <code>zolvery dev</code>,{' '}
+                <code>zolvery test</code>, and <code>zolvery push</code>.
+              </p>
+              <ButtonLink kind="secondary" to="/make/tokens">
+                Manage CLI tokens
+              </ButtonLink>
+            </Section>
+          )}
         </main>
       </MakersOnly>
     </Page>
@@ -290,7 +309,7 @@ function Tokens() {
 export function TokensPage() {
   return (
     <Page narrow title="CLI tokens" back={{ to: '/make', label: 'My games' }}>
-      <MakersOnly>
+      <MakersOnly invited>
         <main className="column mk">
           <p className="mk-lead">
             A token lets the command line reach your games for 30 days. It can't change your
