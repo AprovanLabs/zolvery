@@ -1,0 +1,157 @@
+.cryptogram {
+  --u: calc(var(--z-grow, 1) * 1px);
+  gap: 10px;
+  padding-block: 8px;
+}
+.cryptogram .z-keys {
+  max-width: 600px;
+}
+.k-stage {
+  max-width: 680px;
+  padding-block: calc(6 * var(--u));
+}
+.k-text {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(12 * var(--u)) calc(18 * var(--u));
+}
+.k-word {
+  display: flex;
+  gap: calc(3 * var(--u));
+}
+.k-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(3 * var(--u));
+  width: calc(30 * var(--u));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--z-ink);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.k-cell > * {
+  pointer-events: none;
+}
+.k-cell:disabled {
+  cursor: default;
+}
+.k-cell b {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(38 * var(--u));
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 7px;
+  background: var(--z-paper);
+  font: 800 calc(21 * var(--u)) / 1 var(--z-display);
+  transition: background var(--z-speed);
+}
+.k-cell small {
+  color: var(--z-muted);
+  font: 700 calc(13 * var(--u)) / 1.2 var(--z-body);
+}
+.k-cell[data-fixed] b {
+  border-color: var(--z-used);
+  background: var(--z-used);
+}
+.k-cell[data-same] b {
+  background: var(--z-tint);
+}
+.k-cell[data-same] small,
+.k-cell[data-on] small {
+  color: var(--z-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.k-cell[data-wrong] b {
+  background: var(--z-bad);
+}
+.k-cell[data-on] b {
+  background: var(--z-accent);
+  box-shadow: var(--z-shadow-sm);
+}
+.k-cell[data-on][data-wrong] b {
+  background: var(--z-bad);
+  outline: 2px solid var(--z-ink);
+  outline-offset: 1px;
+}
+.k-mark {
+  display: flex;
+  align-items: flex-end;
+  height: calc(38 * var(--u));
+  font: 800 calc(21 * var(--u)) / 1.2 var(--z-display);
+}
+.k-mark[data-high] {
+  align-items: flex-start;
+}
+.k-plain {
+  margin: 0;
+  padding: calc(24 * var(--u)) calc(12 * var(--u));
+  font: 800 calc(28 * var(--u)) / 1.3 var(--z-display);
+  text-align: center;
+  text-wrap: balance;
+}
+.cryptogram .k-used {
+  background: #f1f1f3;
+  color: var(--z-muted);
+}
+.cryptogram .k-used::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: calc(50% - 2.5px);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--z-muted);
+}
+@media (max-width: 599px) {
+  .cryptogram {
+    --u: 1px;
+    gap: 8px;
+    padding-block: 4px;
+  }
+  .k-stage {
+    padding-block: 4px;
+  }
+  .k-text {
+    gap: 8px 12px;
+  }
+  .k-word {
+    gap: 2px;
+  }
+  .k-cell {
+    width: 24px;
+    gap: 1px;
+  }
+  .k-cell b {
+    height: 31px;
+    border-radius: 6px;
+    font-size: 18px;
+  }
+  .k-cell small {
+    font-size: 12px;
+  }
+  .k-mark {
+    height: 31px;
+    font-size: 18px;
+  }
+  .k-plain {
+    font-size: 26px;
+  }
+  .cryptogram .z-keys {
+    gap: 6px;
+  }
+  .cryptogram .z-key {
+    height: 44px;
+  }
+}
