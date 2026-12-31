@@ -118,14 +118,10 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
         motion={false}
         blocks={block && !result ? [block, block] : undefined}
         cell={cell}
-        clues={
-          result
-            ? undefined
-            : {
-                top: s.cols.map((_, k) => clue(size + k)),
-                left: s.rows.map((_, k) => clue(k)),
-              }
-        }
+        clues={{
+          top: s.cols.map((_, k) => clue(size + k)),
+          left: s.rows.map((_, k) => clue(k)),
+        }}
         {...(live
           ? {
               onCell: (i: number) => toggle(i, tool),
