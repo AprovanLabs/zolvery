@@ -423,6 +423,7 @@ function Table({
           src={t.frame}
           offline={offline && (!!away || !seen.current)}
           title={manifest.name}
+          teams={manifest.teams}
           host={host}
           failed={t.failed}
           onFail={t.fail}
@@ -482,6 +483,7 @@ function Embedded({ game }: { game: GameDetail }) {
         <Stage
           src={src.href}
           title={game.manifest.name}
+          teams={game.manifest.teams}
           host={t.slot.host}
           failed={t.failed}
           onFail={t.fail}

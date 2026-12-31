@@ -19,6 +19,7 @@ const keep = (p: Preferences) => {
   } catch {}
 };
 
+export { colorByTeam } from '../ui/base';
 /** The `Math` real-time games run with. */
 export { fixedMath };
 

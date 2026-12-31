@@ -47,9 +47,11 @@ import {
   type Seat,
   type Settings,
   type Summary,
+  seatsFit,
   splitSummary,
   startOf,
   type Tape,
+  victors,
 } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { type App, PLAYERS, serviceKey } from '../core/app';
@@ -764,12 +766,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         r.id,
       )?.ranked;
       if (!ranked && r.daily) refund(r.id);
-      if (m.result.winners.length === 1)
-        store.run(
-          'UPDATE match_seats SET won = 1 WHERE match = ? AND seat = ?',
-          r.id,
-          m.result.winners[0],
-        );
+      for (const seat of victors(m.result.winners, r.seats.length, r.manifest.teams))
+        store.run('UPDATE match_seats SET won = 1 WHERE match = ? AND seat = ?', r.id, seat);
       const scored = entries.flatMap((e) => {
         const s = r.seats[e.seat];
         return s?.player ? [{ ...e, player: s.player, name: s.name }] : [];
@@ -869,7 +867,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
   /** Works out a forfeit's outcome and scores. */
   async function forfeited(r: MatchRecord, before: Match, seat: Seat) {
-    const after = forfeit(before, seat);
+    const after = forfeit(before, seat, r.manifest.teams);
     const scored = r.manifest.boards.some((b) => b.kind === 'score' && b.forfeits);
     const entries = r.ranked && scored ? await entriesFor(await rulesFor(r.version), r, after) : [];
     return { after, entries };
@@ -918,7 +916,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           return;
         }
         // The forfeit stands even when it can't be scored.
-        end = { after: forfeit(r.match, seat), entries: [] };
+        end = { after: forfeit(r.match, seat, r.manifest.teams), entries: [] };
       }
       if (stopped || get(id)?.status !== 'open') return;
       save(r, r.match.seq, end.after, [], end.entries, true);
@@ -1075,8 +1073,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if (ahead) direct = false;
       if (seats.some((s) => !s.vacant && !s.player === !s.bot))
         throw new HttpError(400, 'Each seat is a player or a bot');
-      if (seats.length < manifest.seats.min || seats.length > manifest.seats.max)
-        throw new HttpError(400, 'Wrong number of seats');
+      if (!seatsFit(manifest, seats.length)) throw new HttpError(400, 'Wrong number of seats');
       if (seats.some((s) => s.bot) && !manifest.hasBot)
         throw new HttpError(400, 'This game has no bots');
       let chosen: Settings;

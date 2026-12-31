@@ -111,7 +111,7 @@ export const SIDE_WINS: ScoreBoard<any> = {
   title: 'Most wins',
   period: 'week',
   keep: 'sum',
-  // A whole side wins together, so `won` is rarely true.
+  // A whole hidden side wins together, so `won` is rarely true.
   when: (_, f) => f.humans >= 2 && f.result.winners.includes(f.seat),
   score: () => 1,
 };

@@ -21,6 +21,9 @@ export {
   normalizeManifest,
   rankBy,
   ranks,
+  seatCounts,
+  seatsFit,
+  seatsFor,
   tableMinimum,
   takesContent,
 } from './manifest';
@@ -42,4 +45,5 @@ export { roomBridge, roomNotice, shapeNotice } from './room';
 export * from './rules';
 export * from './seed';
 export * from './summary';
+export * from './teams';
 export * from './tilt';

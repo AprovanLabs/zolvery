@@ -115,7 +115,9 @@ function Outcome({
   restartLabel,
   action,
   extra,
+  teams,
 }: {
+  teams?: string[];
   host: MatchHost;
   onRestart?: () => void;
   restartLabel: string;
@@ -127,7 +129,7 @@ function Outcome({
   return (
     <div className="play-result">
       <div className="play-status" role="status">
-        <strong>{verdict(seen)}</strong>
+        <strong>{verdict(seen, teams)}</strong>
         {onRestart && (
           <Button kind="primary" onClick={onRestart}>
             {restartLabel}
@@ -157,7 +159,10 @@ export function Stage({
   hold,
   onLog,
   offline,
+  teams,
 }: {
+  /** The game's teams, whose shared win is no tie. */
+  teams?: string[];
   src: string;
   title: string;
   /** Null while the match starts. */
@@ -231,6 +236,7 @@ export function Stage({
             restartLabel={restartLabel}
             action={action}
             extra={extra}
+            teams={teams}
           />
         </>
       ) : (

@@ -130,6 +130,13 @@ export interface Forward {
   /** A piece from `splitMessage`, or `FORWARD_OPEN` or `FORWARD_CLOSE`. */
   part: string;
 }
+/**
+ * Messages a second each end of a forwarded link of a real-time match may
+ * send. Larger matches get more in all, up to about twice as many.
+ */
+export const relayPace = (links: number) =>
+  links <= 1 ? 14 : Math.max(6, Math.min(10, Math.floor(60 / (2 * links))));
+
 /** A player asks to open a link, and the host agrees with the same. */
 export const FORWARD_OPEN = 'open';
 export const FORWARD_CLOSE = 'close';

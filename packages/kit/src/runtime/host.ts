@@ -6,6 +6,7 @@ import { isVersus } from './manifest';
 import { type BotDelay, botWait } from './prefer';
 import type { LoggedMove, Manifest, Match, MatchConfig } from './protocol';
 import type { Rules } from './rules';
+import { teamOf } from './teams';
 
 /**
  * One match as a device sees it. Local play, live matches, and tables all
@@ -102,9 +103,11 @@ export async function observe(
   };
 }
 
-/** Ends a match because `seat` gave up. The other seats win. */
-export function forfeit(match: Match, seat: Seat): Match {
-  const winners = match.seats.flatMap((_, i) => (i === seat ? [] : [i]));
+/** Ends a match because `seat` gave up. The other seats win, or the other teams. */
+export function forfeit(match: Match, seat: Seat, teams?: readonly string[]): Match {
+  const n = teams?.length;
+  const lost = (i: Seat) => (n ? teamOf(i, n) === teamOf(seat, n) : i === seat);
+  const winners = match.seats.flatMap((_, i) => (lost(i) ? [] : [i]));
   return { ...match, turn: [], result: { winners, forfeit: seat }, seq: match.seq + 1 };
 }
 

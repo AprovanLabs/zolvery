@@ -12,6 +12,7 @@ import {
   type PeerAction,
   type PeerClaim,
   type PeerEvent,
+  relayPace,
   type Signal,
   type TablePeers,
 } from 'zolvery/platform';
@@ -56,7 +57,7 @@ import { speed } from '../app/prefer';
 import { type LiveHost, liveHost } from '../boards/live';
 import { type Connection, path } from './connection';
 import { keep, keptOf, reporter, settle, unkeep } from './device';
-import { LIVE, liveCopy, liveLink, liveSeq, relayPace } from './realtime';
+import { LIVE, liveCopy, liveLink, liveSeq } from './realtime';
 
 const CONNECT_MS = 8000;
 const REPLY_MS = 10_000;

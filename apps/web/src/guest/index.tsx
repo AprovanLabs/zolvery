@@ -11,6 +11,7 @@ import {
   type Table,
   TERMS_VERSION,
 } from 'zolvery/platform';
+import { victors } from 'zolvery/runtime';
 import { date, NameForm } from '../account/parts';
 import { ApiFailure, api, useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
@@ -178,13 +179,13 @@ function GuestMenu() {
 const QUIET_MS = 24 * 3600_000;
 
 /** An offer to keep playing under an account, after a game. */
-function AfterGame({ host }: Slots['game.result']) {
+function AfterGame({ host, game }: Slots['game.result']) {
   const { actor, signIn } = useSession();
   const o = useObservation(host);
   const [quiet, setQuiet] = useState(() => (recall<number>('guest.quiet') ?? 0) > Date.now());
   if (!actor.guest || actor.hidden || !signIn || quiet) return null;
   if (!liveOf(host) || o.me === null || !o.result) return null;
-  const won = o.result.winners.length === 1 && o.result.winners[0] === o.me;
+  const won = victors(o.result.winners, o.seats.length, game.manifest.teams).includes(o.me);
   return (
     <aside className="guest-cta" aria-label="Create an account">
       <div>

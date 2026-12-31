@@ -14,18 +14,12 @@ import type {
 export const LIVE = {
   /** Messages a second one device sends over a direct connection. */
   direct: 20,
-  /** Messages a second all devices of one match send through the server. */
-  relayed: 28,
   /** Least time between two copies kept on this device, and two told to the server. */
   keepMs: 1000,
   tellMs: 10_000,
   /** Messages a device accepts in ten seconds. */
   flood: 800,
 } as const;
-
-/** Messages a second each end of a relayed link may send. */
-export const relayPace = (links: number) =>
-  Math.max(3, Math.min(15, Math.floor(LIVE.relayed / (2 * Math.max(1, links)))));
 
 /** Numbers a kept copy so that the furthest one wins. */
 export const liveSeq = (step: number) => Math.min(4998, Math.floor(step / 4));

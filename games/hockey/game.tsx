@@ -17,7 +17,7 @@ import {
   seatColor,
   TargetMark,
   useRealtime,
-  useTable,
+  useSportNames,
   type ViewProps,
 } from 'zolvery';
 import { choose } from './bot';
@@ -45,7 +45,8 @@ import {
 export const game = defineGame({
   name: 'Hockey',
   description: 'Skate three on three, pass across the ice, and beat the goalie.',
-  seats: 2,
+  seats: [2, 6],
+  teams: 2,
   settings: {
     goal: {
       type: 'choice',
@@ -58,7 +59,7 @@ export const game = defineGame({
       ],
     },
   },
-  setup: ({ settings, random }) => start(Number(settings.goal) || 5, random),
+  setup: ({ settings, random, seats }) => start(Number(settings.goal) || 5, random, seats),
   moves: {},
   realtime: {
     rate: RATE,
@@ -74,6 +75,12 @@ const HINT = {
   touch:
     'Drag to skate. Pass, then shoot right away for a one-timer. On defense, Switch takes the player nearest the puck.',
   keys: 'Skate with the arrow keys or mouse. E or right-click passes. Space or click shoots. On defense, Q or E switches players.',
+};
+
+const CROWDED = {
+  touch:
+    'Drag to skate. Call asks a teammate for the puck. Shoot right after a pass for a one-timer.',
+  keys: 'Skate with the arrow keys or mouse. E or right-click passes or calls for the puck. Space or click shoots.',
 };
 
 const ZONE = 360;
@@ -156,7 +163,9 @@ function Player({
   i,
   v,
   ring,
+  tag,
 }: {
+  tag?: string;
   p: Runner;
   i: number;
   v: FieldView;
@@ -170,6 +179,7 @@ function Player({
       side={side}
       r={SIZE}
       ring={ring}
+      tag={tag}
       dim={p.cool > 20}
       held={STICK}
       swing={p.hit < 16 ? -50 * Math.sin((p.hit / 16) * Math.PI) : 0}
@@ -206,21 +216,30 @@ function Goalie({ k, seat, v }: { k: Keeper; seat: number; v: FieldView }) {
 }
 
 export default function View({ me, result }: ViewProps<typeof game>) {
-  const table = useTable();
   const run = useRealtime<typeof game>({ glide: GLIDE, holdMs: 1000 });
   const s = run.state;
   const b = s.ball;
   const look = lookAtSport(sport, s, me, { done: !!result, held: !!run.hold });
   const { attacking, quick, next, to } = look;
   const side = look.side ?? 0;
-  const scorer = s.seats.findIndex((t) => t.side === s.last);
+  const names = useSportNames(sport, s, me);
+  const scored = names.say(s.last, 'score', 'scores');
+  const second = look.supporting
+    ? 'Call'
+    : look.crowded
+      ? look.carrying
+        ? 'Pass'
+        : 'Dash'
+      : attacking
+        ? 'Pass'
+        : 'Switch';
 
   const call = result
     ? null
     : s.call === 'goal'
-      ? `${table.say(scorer, 'score', 'scores')}!`
+      ? `${scored}!`
       : s.call === 'quick'
-        ? `${table.say(scorer, 'score', 'scores')} on a one-timer!`
+        ? `${scored} on a one-timer!`
         : s.call === 'extra'
           ? 'Overtime. Next goal wins'
           : s.over
@@ -240,16 +259,16 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         width={W}
         height={H}
         margin={10}
-        label={`Hockey rink. ${table.name(0)} ${s.scores[0]}, ${table.name(1)} ${s.scores[1]}`}
+        label={`Hockey rink. ${names.name(0)} ${s.scores[0]}, ${names.name(1)} ${s.scores[1]}`}
         flip={look.flip}
         controls="steer"
         button={attacking ? 'Shoot' : 'Check'}
-        altButton={attacking ? 'Pass' : 'Switch'}
-        swapButton={!attacking}
+        altButton={second}
+        swapButton={second === 'Switch'}
         showKeys
         picks={look.picks}
         onInput={run.input}
-        hint={HINT}
+        hint={look.crowded ? CROWDED : HINT}
         call={call}
         callSeat={s.last >= 0 && s.call ? s.last : null}
         overlay={(v) => (
@@ -265,7 +284,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
               <Goalie key={i} k={k} seat={i} v={v} />
             ))}
             <RunnerLayer view={v} runners={s.p}>
-              {(p, i) => <Player p={p} i={i} v={v} ring={look.ring(i)} />}
+              {(p, i) => <Player p={p} i={i} v={v} ring={look.ring(i)} tag={names.tag(i)} />}
             </RunnerLayer>
             <SportBallMark
               view={v}

@@ -64,6 +64,8 @@ export interface SportSeat {
   cycle: number;
   /** Where a mouse pointed at a switch, ignored until it moves. */
   stale: Point | null;
+  /** Steps left of asking a teammate steered by another seat for the ball. */
+  ask?: number;
   taps: number;
   alts: number;
   swaps: number;
@@ -352,6 +354,8 @@ export interface TeamSport<S extends SportState = SportState> {
   next(s: S, seat: Seat, at?: SportSpot): number;
   /** Runners `seat` could switch to. */
   free(s: S, seat: Seat): number[];
+  /** Whether every runner of `side` has a seat of its own, so nobody switches. */
+  crowded(s: S, side: SportSide): boolean;
   /** Switches when `manual` (by default a `swap` press), to the runner picked or the one nearest `at`. True when control changed. */
   switchFor(s: S, seat: Seat, pad: Pad, at?: SportSpot, manual?: boolean): boolean;
   /** Makes sure some seat of runner `i`'s side steers it. */
@@ -671,6 +675,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     for (const t of s.seats) {
       if (t.lock > 0) t.lock--;
       if (t.cycle > 0) t.cycle--;
+      if (t.ask && --t.ask <= 0) delete t.ask;
     }
   };
   const dash = (p: Runner, dx: number, dy: number) => {
@@ -751,9 +756,16 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     }
     return nearest(s, t.side, at, (i) => seatOf(s, i) < 0);
   };
-  const picked = (s: S, seat: Seat, pad: Pad) => {
+  const picked = (s: S, seat: Seat, pad: Pad, toPass = false) => {
     const i = pad.pick ?? -1;
-    return i >= 0 && i < s.p.length && sideOf(i) === s.seats[seat].side && open1(s, i) ? i : -1;
+    const t = s.seats[seat];
+    if (i < 0 || i >= s.p.length || sideOf(i) !== t.side) return -1;
+    return (toPass ? i !== t.on && !s.p[i].out : open1(s, i)) ? i : -1;
+  };
+  const crowded = (s: S, side: SportSide) => {
+    let n = 0;
+    for (const t of s.seats) if (t.side === side) n++;
+    return n > 1 && n >= size;
   };
   const switchFor = (s: S, seat: Seat, pad: Pad, at: SportSpot = s.ball, manual = !!pad.swap) => {
     if (!sw || !manual) return false;
@@ -838,6 +850,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     s.luck = drawLuck(random);
     s.press[0] = s.press[1] = 0;
     for (const t of s.seats) {
+      if (t.ask) delete t.ask;
       if (t.side === side) t.cycle = 0;
       else {
         t.queued = false;
@@ -933,7 +946,8 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
           (clear < 36 * u ? 250 * u : 0) +
           Math.min(160 * u, space(s, side, q)) * 0.6 +
           (q.x - p.x) * f.way(side) * 0.35 -
-          Math.max(0, d - farPass) * 0.5
+          Math.max(0, d - farPass) * 0.5 +
+          (s.seats.length > 2 && s.seats[seatOf(s, i)]?.ask ? 400 * u : 0)
         );
       },
     });
@@ -1183,8 +1197,13 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
         });
       }
     const used = [0, 0];
+    const played = s.scores[0] + s.scores[1];
     for (const t of s.seats) {
-      const n = used[t.side]++;
+      const k = used[t.side]++;
+      // Seats sharing a side take turns starting with the ball.
+      const shared = s.seats.length > 2 ? s.seats.filter((q) => q.side === t.side).length : 1;
+      const n = shared > 1 ? (k + shared - (played % shared)) % shared : k;
+      if (t.ask) delete t.ask;
       t.on = t.side * size + (n % size);
       t.to = size > 1 ? t.side * size + ((n + 1) % size) : -1;
       t.queued = false;
@@ -1242,7 +1261,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
         if (h.pass?.(s, seat, pad, random) === true) return;
         if (t.to >= 0) return pass(s, t.to, pad);
       }
-      const i = pad.swap ? picked(s, seat, pad) : -1;
+      const i = pad.swap ? picked(s, seat, pad, true) : -1;
       if (i >= 0) {
         t.to = i;
         return pass(s, i, pad);
@@ -1266,7 +1285,17 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
       claim(s, b.recv);
       if (t.on === b.recv) return;
     }
-    const own = !!pad.alt && h.alt?.(s, seat, pad, dir) === true;
+    let own = !!pad.alt && h.alt?.(s, seat, pad, dir) === true;
+    if (pad.alt && !own && s.seats.length > 2) {
+      // With another seat on the ball, the second button asks for it.
+      if (b.has >= 0 && sideOf(b.has) === t.side && seatOf(s, b.has) >= 0) {
+        t.ask = steps(1.2);
+        own = true;
+      } else if (crowded(s, t.side)) {
+        dash(p, dx, dy);
+        own = true;
+      }
+    }
     if (switchFor(s, seat, pad, b, !!pad.swap || (!!pad.alt && !own))) return;
 
     if (pad.pressed && h.defend?.(s, seat, pad, dir) !== true && dashO && p.rest === 0) {
@@ -1424,6 +1453,10 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
           }
         }
         const ready = b.age >= k.think;
+        if (s.seats.length > 2 && b.age >= k.think / 2)
+          for (const q of s.seats)
+            if (q.ask && q.side === side && lane(s, side, p, s.p[q.on]) > 25 * u)
+              return h.aim(s.p[q.on].x, s.p[q.on].y, 'alt');
         if (ready && can(false) && (lane(s, side, p, g) > 30 * u || !h.smart || b.age > steps(2.5)))
           return fire();
         if (ready && mate >= 0 && h.every(1 / 6)) {
@@ -1602,6 +1635,7 @@ export function teamSport<S extends SportState = SportState>(o: TeamSportOptions
     next,
     free,
     switchFor,
+    crowded,
     claim,
     bench(s, i) {
       s.p[i].out = true;

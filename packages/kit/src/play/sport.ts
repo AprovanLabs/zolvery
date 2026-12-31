@@ -1,6 +1,8 @@
 // Pieces for real-time team sports: match flow, a field with two ends, and
 // flights through the air. `teamSport` in team.ts builds on them. No Date, no DOM.
+
 import type { Random, Result, Seat } from '../api';
+import { teamOf } from '../runtime/teams';
 import { clampTo, leaders, roundTo } from './pad';
 import {
   type Arena,
@@ -40,7 +42,7 @@ export function gapToLine(p: SportSpot, a: SportSpot, b: SportSpot): number {
 
 /** The side of each of `seats` seats, taking turns: 0, 1, 0, 1 and so on. */
 export const alternateSides = (seats: number, count = 2): SportSide[] =>
-  Array.from({ length: seats }, (_, i) => i % count);
+  Array.from({ length: seats }, (_, i) => teamOf(i, count));
 
 /** The seats playing for the side or sides with the highest score. `sides` gives each seat's side. */
 export function sideWinners(scores: readonly number[], sides: readonly SportSide[]): Seat[] {

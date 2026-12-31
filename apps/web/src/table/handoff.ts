@@ -1,5 +1,6 @@
 // Passing a turn along in a chat.
 import { type GameDetail, sharePath, type Table } from 'zolvery/platform';
+import { victors } from 'zolvery/runtime';
 import { names } from '../app/format';
 import type { Shared } from '../app/host';
 
@@ -53,8 +54,8 @@ export function handoff(
     const text =
       !winners.length || winners.length === o.seats.length
         ? `Draw in ${title}`
-        : winners.length === 1 && winners[0] === o.me
-          ? `I won at ${title}`
+        : o.me !== null && victors(winners, o.seats.length, game.manifest.teams).includes(o.me)
+          ? `${winners.length > 1 ? 'We' : 'I'} won at ${title}`
           : `${names(winners.map((s) => o.seats[s].name))} won at ${title}`;
     return { over: true, label: 'Share result', urgent: false, shared: shared(text) };
   }

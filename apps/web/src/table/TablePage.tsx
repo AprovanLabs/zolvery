@@ -18,6 +18,7 @@ import {
   isVersus,
   type Manifest,
   ranks,
+  seatsFit,
   tableMinimum,
 } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
@@ -79,6 +80,7 @@ import {
 } from './parts';
 import { heir, hostsTable, seatingOf, takesBots } from './seating';
 import { BotOptions, PlayerList, Seating } from './seats';
+import { TeamSwitcher } from './teams';
 import { PassAlong } from './turns';
 
 interface Props {
@@ -580,14 +582,16 @@ function Waiting(props: Props & { error: string | null }) {
   const { manifest } = game;
   const seated = table.players.some((p) => p.id === me);
   const host = hostsTable(actor, table);
-  const { people, most, free, need, bots, gathers, fixed } = seatingOf(manifest, table);
+  const { people, most, free, need, bots, lone, gathers, fixed } = seatingOf(manifest, table);
   const size = table.invitation?.players;
   const invited = !seated && free > 0;
   const guest = joinsAsGuest(actor, table);
   const moved = !!table.invitation?.open && table.mover !== undefined;
   const icon = <GameIcon src={game.icon} name={manifest.name} size={56} />;
   const setBots = (next: TableBots | null) => act('setup', { bots: next });
-  const list = (
+  const list = manifest.teams ? (
+    <TeamSwitcher table={table} manifest={manifest} me={me} changed={props.refresh} />
+  ) : (
     <Seating
       table={table}
       manifest={manifest}
@@ -752,6 +756,9 @@ function Waiting(props: Props & { error: string | null }) {
           ? 'Start now with computer players, or wait for friends to take their seats.'
           : 'Start now, or wait for more players.'
         : `${hostName(table)} will start the game.`;
+    if (host && lone) note = 'Send the link to the people you want to play with.';
+    else if (host && manifest.teams && free <= 0)
+      note = 'Everyone is here. Pick teams, then start.';
   }
 
   const spent = table.allowance?.left === 0;
@@ -817,7 +824,7 @@ function Waiting(props: Props & { error: string | null }) {
 function Next(props: Props) {
   const { table, game, me, busy, act } = props;
   const mine = table.players.find((p) => p.id === me);
-  const min = peopleNeeded(game.manifest, table.bots);
+  const min = peopleNeeded(game.manifest, table.bots, table.players.length);
   const fresh = (
     <ButtonLink to={playPath(game.slug, ONLINE)} kind="secondary">
       Open a new table
@@ -839,7 +846,7 @@ function Next(props: Props) {
   return (
     <>
       <span className="table-wait">Waiting for {names(rest)}</span>
-      {ready.length >= min && (
+      {ready.length >= peopleNeeded(game.manifest, table.bots, ready.length) && (
         <Button kind="primary" disabled={busy} onClick={() => act('start')}>
           Start without {rest.length === 1 ? rest[0] : 'them'}
         </Button>
@@ -856,7 +863,7 @@ function afterword({ table, game, me }: Props): string | null {
   const uncounted = table.reset ? "Leaderboards were reset, so this game didn't count." : null;
   if (!mine) return uncounted;
   const gone = table.left;
-  if (table.players.length < peopleNeeded(game.manifest, table.bots))
+  if (table.players.length < peopleNeeded(game.manifest, table.bots, table.players.length))
     return gone.length
       ? `${names(gone)} left the table.`
       : "There aren't enough players for another game.";
@@ -929,8 +936,9 @@ function Banner({
     else if (claimable && slow)
       strip = (
         <Strip
-          end={button(o.seats.length === 2 ? 'Claim win' : 'End game', () =>
-            act('claim', { match: id }),
+          end={button(
+            o.seats.length === 2 || game.manifest.teams?.length === 2 ? 'Claim win' : 'End game',
+            () => act('claim', { match: id }),
           )}
         >
           {slow.name}{' '}
@@ -944,7 +952,7 @@ function Banner({
     else if (table.reset) {
       const m = game.manifest;
       const n = table.players.length;
-      const again = hasTables(m) && ranks(m, 'online') && n >= tableMinimum(m) && n <= m.seats.max;
+      const again = hasTables(m) && ranks(m, 'online') && n >= tableMinimum(m) && seatsFit(m, n);
       const ready = table.players.some((p) => p.id === me && p.ready);
       const others = table.players.filter((p) => p.id !== me);
       const keen = others.filter((p) => p.ready).map((p) => p.name);
@@ -1141,7 +1149,16 @@ function Room({
                       : seats(game.manifest)
               }
             >
-              <PlayerList table={table} me={me} changed={conn.refresh} />
+              {game.manifest.teams ? (
+                <TeamSwitcher
+                  table={table}
+                  manifest={game.manifest}
+                  me={me}
+                  changed={conn.refresh}
+                />
+              ) : (
+                <PlayerList table={table} me={me} changed={conn.refresh} />
+              )}
               {ahead && <Invite table={table} game={game} primary={false} people />}
               <Setup {...props} />
               <Settings {...props} />
@@ -1206,7 +1223,11 @@ function Room({
       ) : host && match && alone && (!wire || (!ready && table.status === 'over')) ? (
         <div className="table-room">
           <header>
-            <h2>{table.status === 'over' ? verdict(host.get()) : 'This game is in progress'}</h2>
+            <h2>
+              {table.status === 'over'
+                ? verdict(host.get(), game.manifest.teams)
+                : 'This game is in progress'}
+            </h2>
             <p role="status">
               {note ??
                 (table.status === 'over'
@@ -1227,6 +1248,7 @@ function Room({
           <Stage
             src={match.frame}
             title={game.manifest.name}
+            teams={game.manifest.teams}
             host={ready ? host : null}
             failed={failed}
             onFail={(reason) => {
@@ -1298,7 +1320,9 @@ function Room({
         >
           {two
             ? `${match.observation.seats.find((s) => !s.local)?.name} wins and the game ends now.`
-            : 'The game ends now for everyone at the table.'}
+            : game.manifest.teams?.length === 2
+              ? 'The other team wins and the game ends now for everyone.'
+              : 'The game ends now for everyone at the table.'}
         </Ask>
       )}
     </GameLayout>

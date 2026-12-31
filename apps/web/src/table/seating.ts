@@ -3,6 +3,7 @@ import {
   type Actor,
   botsFor,
   can,
+  lineup,
   peopleNeeded,
   type Table,
   type TableBots,
@@ -25,25 +26,34 @@ export interface Seating {
   need: number;
   /** Computer players who will play. */
   bots: number;
+  /** True for a host alone where computer players came with the teams. */
+  lone: boolean;
   /** True while gathering people matters more than starting. */
   gathers: boolean;
   /** True when the game starts by itself as the last person sits down. */
   fixed: boolean;
 }
 
+/** How the teams of a table's next match are filled. */
+export const teamsAt = (m: Manifest, t: Seated & Pick<Table, 'status'>, bots = t.bots) =>
+  lineup(m, t.players, bots, t.status === 'waiting' ? (t.invitation?.players ?? 0) : 0);
+
 export function seatingOf(m: Manifest, t: Seated): Seating {
   const people = t.players.length;
   const most = t.invitation?.players ?? m.seats.max;
-  const need = peopleNeeded(m, t.bots) - people;
+  const need = peopleNeeded(m, t.bots, people) - people;
   const bots = botsFor(people, t.bots);
+  const lone = !!m.teams && !!t.bots && people === 1;
   return {
     people,
     most,
     free: most - people,
     need,
     bots,
-    gathers: need > 0 || (!!t.invitation && !bots && most > people),
-    fixed: !t.bots && tableMinimum(m) === most,
+    lone,
+    gathers: need > 0 || lone || (!!t.invitation && !bots && most > people),
+    // Teams are chosen here, so a full table waits for its host.
+    fixed: !t.bots && !m.teams && tableMinimum(m) === most,
   };
 }
 

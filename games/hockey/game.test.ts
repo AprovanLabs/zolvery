@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Json, type Random, toPad } from 'zolvery';
 import { play } from 'zolvery/test';
+import { choose } from './bot';
 import { game } from './game';
 import { at, H, LINE, MID, MOUTH, type State, sport, start, step, target, teamOf } from './rink';
 
@@ -178,6 +179,49 @@ describe('hockey', () => {
     t.clock = 1;
     run(t, 3);
     expect(t.over).toBe(true);
+  });
+
+  it('seats several players on each team', async () => {
+    const s = start(3, random, 6);
+    until(s, () => s.phase === 'play');
+    expect(sport.crowded(s, 0)).toBe(true);
+    expect(s.ball.has).toBe(s.seats[0].on);
+    // Calling for the puck gets a pass from a computer teammate.
+    step(s, [null, null, toPad({ altTaps: 1 })], random);
+    expect(s.seats[2].ask).toBeGreaterThan(0);
+    for (let i = 0; i < 60 && s.ball.has === 0; i++) step(s, [choose(s, 0, 'medium')], random);
+    expect(s.ball.recv).toBe(s.seats[2].on);
+    until(s, () => s.ball.has === s.seats[2].on);
+    // Tapping a teammate someone else steers passes to them.
+    const inputs: unknown[] = [];
+    inputs[2] = toPad({ swapTaps: 1, pick: s.seats[4].on });
+    step(s, inputs, random);
+    expect(s.ball.recv).toBe(s.seats[4].on);
+    expect(s.seats[2].on).toBe(1);
+    // The next faceoff goes to another teammate.
+    s.scores = [0, 1];
+    sport.restart(s, 0, random);
+    expect(s.ball.has).toBe(s.seats[2].on);
+    expect(JSON.stringify(s).length).toBeLessThan(3000);
+
+    s.scores = [2, 0];
+    s.phase = 'play';
+    s.ball.has = -1;
+    s.k[1] = { x: at(1, LINE + 30), y: MID - 50, lag: 99 };
+    s.ball.flight = 'shot';
+    Object.assign(s.ball, { x: target(0) - 100, y: MID + 40, vx: 900, vy: 0 });
+    const m = await play<typeof game>({ ...game, setup: () => s }, { seats: 6 });
+    await m.advance(Array.from({ length: 20 }, () => []));
+    expect(m.result?.winners).toEqual([0, 2, 4]);
+  });
+
+  it('plays out with two to a team', async () => {
+    const m = await play(game, {
+      seats: ['hard', 'easy', 'hard', 'easy'],
+      settings: { goal: '3' },
+    });
+    await m.autoplay();
+    expect(m.result?.winners).toEqual([0, 2]);
   });
 
   it('plays out between computers', async () => {

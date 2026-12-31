@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Manifest, Setting, Settings, SettingValue, Speed, Strength } from 'zolvery/runtime';
 import { prefer, SPEED_OPTIONS, useSpeed } from '../app/prefer';
 import { ChoiceRow, More, SelectRow, SwitchRow } from '../app/ui';
-import { type Choices, countsFor, LEVELS, opponentsFor } from './model';
+import { type Choices, countsFor, LEVELS, opponentsFor, sidesOf } from './model';
 
 function NumberRow({
   def,
@@ -138,7 +138,10 @@ export function SetupForm({
         <ChoiceRow
           label="Players"
           value={value.count}
-          options={counts.map((n) => ({ value: n, label: n === 1 ? 'Solo' : String(n) }))}
+          options={counts.map((n) => ({
+            value: n,
+            label: n === 1 ? 'Solo' : sidesOf(manifest, n),
+          }))}
           onChange={(count) => onChange({ ...value, count })}
         />
       )}

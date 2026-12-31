@@ -8,17 +8,17 @@ import {
   type TableBots,
   type TablePlayer,
 } from 'zolvery/platform';
-import { type Manifest, type Strength, tableMinimum } from 'zolvery/runtime';
+import { type Manifest, type Strength, seatCounts, tableMinimum } from 'zolvery/runtime';
 import { api, useSession } from '../app/api';
 import { plural } from '../app/format';
 import { recall, remember } from '../app/memory';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
 import { Avatar, Button, ChoiceRow, Icon, RowButton, SelectRow } from '../app/ui';
-import { LEVELS, levelName } from '../play/model';
+import { LEVELS, levelName, sidesOf } from '../play/model';
 import { paced, SpeedRow } from '../play/setup';
 import { path } from './connection';
-import { addBot, dropBot, hostsTable, openSeats, seatingOf, takesBots } from './seating';
+import { addBot, dropBot, hostsTable, openSeats, seatingOf, takesBots, teamsAt } from './seating';
 
 /** One seat: a face, a name with a word about it beneath, and controls at the end. */
 export function Seat({
@@ -288,20 +288,31 @@ export function BotOptions({
   const low = Math.max(tableMinimum(m), Math.min(m.seats.max, table.players.length + 1));
   const high = m.seats.max;
   const first = addBot(m, table);
+  // Computer players always fill a team table's empty seats.
+  const least = m.teams && bots ? teamsAt(m, table, { ...bots, seats: 0 }).seats : 0;
+  const sizes = m.teams ? seatCounts(m).filter((v) => v >= least) : [];
   if (!bots && !first) return null;
   const rows = (
     <>
       <ChoiceRow<Strength | 'off'>
         label="Computer players"
         value={bots?.strength ?? 'off'}
-        options={seated ? LEVELS : [{ value: 'off', label: 'Off' }, ...LEVELS]}
+        options={seated || m.teams ? LEVELS : [{ value: 'off', label: 'Off' }, ...LEVELS]}
         onChange={(s) => {
           if (s === 'off') return set(null);
           remember(LEVEL, s);
           set(bots ? { ...bots, strength: s } : addBot(m, table, s));
         }}
       />
-      {bots && high > low && (!seated || high - low > 2) && (
+      {bots && sizes.length > 1 && (
+        <ChoiceRow
+          label="Team size"
+          value={teamsAt(m, table).seats}
+          options={sizes.map((v) => ({ value: v, label: sidesOf(m, v) }))}
+          onChange={(n) => set({ ...bots, seats: n })}
+        />
+      )}
+      {bots && !m.teams && high > low && (!seated || high - low > 2) && (
         <SelectRow
           label="Players in total"
           value={Math.max(low, bots.seats)}

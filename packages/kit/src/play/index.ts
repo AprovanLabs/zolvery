@@ -1,4 +1,6 @@
 // Helpers that run in both rules and views. No Date, no DOM.
+
+export { TEAM_NAMES, type TeamSplit, teamOf, teamSeats, teamWins } from '../runtime/teams';
 export * from './cards';
 export * from './dice';
 export * from './dominoes';

@@ -26,7 +26,7 @@ import {
   resolveSettings,
 } from './check';
 import { choices, choose, type Wanted } from './data';
-import { isDaily, isVersus, normalizeManifest } from './manifest';
+import { isDaily, isVersus, normalizeManifest, seatsFit } from './manifest';
 import {
   type BoardEntry,
   type Guest,
@@ -40,6 +40,7 @@ import {
   type Step,
 } from './protocol';
 import { reach } from './reach';
+import { TEAM_NAMES, victors } from './teams';
 
 const STRENGTHS = ['easy', 'medium', 'hard'] as const;
 const isFn = (v: unknown) => typeof v === 'function';
@@ -88,6 +89,7 @@ function describe(game: Game): Manifest {
     shared: game.shared ?? (!game.view && !game.onlineOnly),
     onlineOnly: game.onlineOnly,
     serverHosted: game.serverHosted,
+    teams: isInt(game.teams, 2, TEAM_NAMES.length) ? TEAM_NAMES.slice(0, game.teams) : game.teams,
     settings: game.settings,
     daily: game.daily && {
       attempts: game.daily.attempts,
@@ -182,6 +184,7 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
         Array.isArray(config.seats) && isInt(config.seats.length, seats.min, seats.max),
         `This game needs ${seats.min === seats.max ? seats.min : `${seats.min} to ${seats.max}`} seats`,
       );
+      check(seatsFit(info(), config.seats.length), 'Every team needs the same number of seats');
       const daily = isDaily(info(), config);
       let content: Json = null;
       const made = game.daily?.content;
@@ -290,13 +293,14 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
       check(result, 'The game is not over');
       const humans = match.seats.filter((s) => !s.bot).length;
       const out: BoardEntry[] = [];
+      const winners = victors(result.winners, match.seats.length, info().teams);
       for (const b of info().boards) {
         const def = game.boards![b.id];
         if (result.forfeit !== undefined && (b.kind !== 'score' || !b.forfeits)) continue;
         const first = out.length;
         match.seats.forEach((s, seat) => {
           if (s.bot || seat === result.forfeit) return;
-          const won = result.winners.length === 1 && result.winners[0] === seat;
+          const won = winners.includes(seat);
           const finish: Finish = { ...context(match), seat, result, won, humans };
           if (def.when && !def.when(match.state, finish)) return;
           const at = { board: b.id, seat };
