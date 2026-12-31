@@ -12,7 +12,7 @@ async function open(page: Page, mode = 'local') {
   await expect(canvas).toBeVisible();
   const overflow = await game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  const lock = game.getByRole('button', { name: 'Lock it in' });
+  const lock = game.getByRole('button', { name: 'Put it together' });
   const next = game.getByRole('button', { name: 'Next round' });
   const finish = async () => {
     for (let i = 0; i < 4; i++) {
@@ -24,6 +24,14 @@ async function open(page: Page, mode = 'local') {
         await canvas.click({ position: { x: box.width * 0.62, y: box.height * 0.6 } });
       }
       await game.getByRole('button', { name: 'More' }).click();
+      if (i === 0) {
+        await game
+          .getByRole('group', { name: 'Leeway for this round' })
+          .getByRole('button')
+          .nth(1)
+          .click();
+        await expect(game.getByRole('status')).toContainText('Wider leeway');
+      }
       await lock.click();
       await expect(game.getByRole('status')).toContainText(/\+\d/);
       if (i < 3) await next.click();
@@ -58,5 +66,5 @@ test('ranks a daily Judge by Eye', async ({ page }) => {
   await signIn(page.request, unique('jbe'));
   const g = await open(page, 'daily');
   await g.finish();
-  await expect(page.getByRole('link', { name: /#\d+ of \d+.*sharpest eyes/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /#\d+ of \d+.*best fits/ })).toBeVisible();
 });

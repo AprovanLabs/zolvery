@@ -2,6 +2,7 @@ import { type PointerEvent, useRef, useState } from 'react';
 import {
   Board,
   Button,
+  Choice,
   Controls,
   defineGame,
   Heading,
@@ -15,12 +16,24 @@ import {
   useSend,
   type ViewProps,
 } from 'zolvery';
-import { ASK, Drawing, guessAt } from './draw';
-import { filled, makeRounds, miss, points, ROUNDS, type Round, TOP } from './tasks';
+import { ASK, Drawing, guessAt, room } from './draw';
+import {
+  FIT,
+  LEEWAY,
+  MAX,
+  MOST,
+  makeRounds,
+  missing,
+  off,
+  points,
+  ROUNDS,
+  type Round,
+} from './tasks';
 import './style.css';
 
 interface Done {
   guess: number;
+  leeway: number;
   points: number;
 }
 interface State {
@@ -34,23 +47,28 @@ interface Seen {
   done: (Done & { round: Round })[];
 }
 
-const total = (done: Done[]) => done.reduce((n, d) => n + d.points, 0);
-const MAX = ROUNDS * TOP;
+const left = (done: Done[]) => done.reduce((n, d) => n - d.leeway, LEEWAY);
+const earned = (done: Done[]) => done.reduce((n, d) => n + d.points, 0);
+const total = (done: Done[]) => earned(done) + left(done);
 
 export const game = defineGame({
   name: 'Judge by Eye',
-  description: 'Match angles, halves, and counts by eye over four quick rounds.',
+  description:
+    'Size the missing piece by eye: the last slice of a pie, the water a tank still needs. Spend your spare leeway wisely.',
   daily: { optional: true, attempts: 1, distinct: 365 },
   setup: ({ random }): State => ({ rounds: makeRounds(random), at: 0, done: [] }),
   moves: {
-    guess(s, g: number) {
+    fit(s, arg: [guess: number, leeway: number]) {
       if (s.done.length > s.at) refuse('This round is over');
       const r = s.rounds[s.at];
-      if (!Number.isInteger(g) || g < r.min || g > r.max) refuse('Make a guess first');
-      s.done.push({ guess: g, points: points(r, g) });
+      const [g, l] = Array.isArray(arg) ? arg : [Number.NaN, Number.NaN];
+      if (!Number.isInteger(g) || g < r.min || g > r.max) refuse('Size your piece first');
+      if (!Number.isInteger(l) || l < 0 || l > Math.min(MOST, left(s.done)))
+        refuse('Not enough leeway');
+      s.done.push({ guess: g, leeway: l, points: points(r, g, l) });
     },
     next(s) {
-      if (s.done.length <= s.at) refuse('Make a guess first');
+      if (s.done.length <= s.at) refuse('Size your piece first');
       if (s.at >= ROUNDS - 1) refuse('That was the last round');
       s.at++;
     },
@@ -64,19 +82,22 @@ export const game = defineGame({
     s.done.length >= ROUNDS
       ? {
           winners: [0],
-          label: `${total(s.done)} of ${MAX} (${s.done.map((d) => d.points).join(' · ')})`,
+          label: `${total(s.done)} of ${MAX} (${s.done.map((d) => d.points).join(' · ')}${left(s.done) ? ` + ${left(s.done)} spare` : ''})`,
         }
       : null,
   bot(v, { random, strength }) {
     if (v.done.length > v.at) return ['next'];
     const r = v.round;
-    const spread = strength === 'hard' ? 0.02 : strength === 'medium' ? 0.06 : 0.12;
+    const spread = strength === 'hard' ? 0.03 : strength === 'medium' ? 0.08 : 0.15;
     const g = Math.round(r.answer + (random.next() * 2 - 1) * spread * (r.max - r.min));
-    return ['guess', Math.max(r.min, Math.min(r.max, g))];
+    return [
+      'fit',
+      [Math.max(r.min, Math.min(r.max, g)), strength === 'hard' ? 0 : Math.min(1, left(v.done))],
+    ];
   },
   boards: {
     today: {
-      title: "Today's sharpest eyes",
+      title: "Today's best fits",
       period: 'day',
       keep: 'first',
       tiebreak: 'time',
@@ -86,25 +107,21 @@ export const game = defineGame({
   },
 });
 
-const pct = (n: number) => `${Math.max(1, Math.round(n))}%`;
-
 function verdict(r: Round, g: number): string {
-  const d = g - r.answer;
-  const m = miss(r, g);
-  if (d === 0 || (r.task !== 'hinge' && r.task !== 'flock' && m < 0.5)) return 'Spot on!';
+  const d = off(r, g);
+  const pct = (base: number) => Math.round((Math.abs(d) / base) * 100);
+  if (d === 0 || (r.task !== 'pie' && r.task !== 'flock' && pct(missing(r)) === 0)) return 'Exact!';
+  const more = d > 0;
   switch (r.task) {
-    case 'hinge':
-      return `${Math.abs(d)}° too ${d > 0 ? 'wide' : 'narrow'}.`;
-    case 'pour':
-      return `You filled ${Math.round(filled(r.pts, g) * 100)}% of the jug.`;
+    case 'pie':
+      return `${Math.abs(d)}° too ${more ? 'big' : 'small'}.`;
+    case 'tank':
+      return `${Math.max(1, pct(r.whole))}% ${more ? 'over' : 'under'} the line.`;
     case 'flock':
-      return `There were ${r.answer}. You had ${g}.`;
-    case 'rope':
-      return `${pct(m)} too ${d > 0 ? 'long' : 'short'}.`;
-    case 'size':
-      return `${pct(m)} too ${d > 0 ? 'big' : 'small'}.`;
-    case 'balance':
-      return `Too far ${d > 0 ? 'right' : 'left'}.`;
+      return `${Math.abs(d)} too ${more ? 'many' : 'few'}.`;
+    case 'bridge':
+    case 'trail':
+      return `${Math.max(1, pct(r.whole))}% too ${more ? 'long' : 'short'}.`;
   }
 }
 
@@ -113,11 +130,15 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
   const live = myTurn && !result;
   const [back, setBack] = useState<number | null>(null);
   const [draft, setDraft] = useDraft<number | null>(null);
+  const [spend, setSpend] = useDraft(0);
   const shownAt = result && back !== null ? back : s.at;
   const done = s.done[shownAt];
   const r = done?.round ?? s.round;
   const choosing = live && !done;
   const guess = done ? done.guess : (draft ?? r.start);
+  const spare = left(s.done);
+  const most = Math.min(MOST, spare);
+  const leeway = done ? done.leeway : spend;
   const held = useRef(false);
   const latest = useRef(guess);
   latest.current = guess;
@@ -127,11 +148,8 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
     latest.current = g;
     setDraft(g);
   };
-  // Up means more, which for water is a smaller y.
-  const sign = r.task === 'pour' ? -1 : 1;
-  const level = sign > 0 ? guess - r.min : r.max - guess;
-  const nudge = (k: number) => set(latest.current + k * r.step * sign);
-  const lock = () => choosing && draft !== null && send(() => move('guess', draft));
+  const nudge = (k: number) => set(latest.current + k);
+  const fit = () => choosing && draft !== null && send(() => move('fit', [draft, spend]));
   const next = () => send(() => move('next'));
 
   useKeepFocus(live && seq);
@@ -140,7 +158,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
       ? (k, e) => {
           if (k === 'Enter') {
             if (!choosing) next();
-            else if (draft !== null) lock();
+            else if (draft !== null) fit();
             else return;
             return true;
           }
@@ -148,6 +166,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
           const by = e.shiftKey ? 10 : 1;
           if (k === 'ArrowRight' || k === 'ArrowUp') nudge(by);
           else if (k === 'ArrowLeft' || k === 'ArrowDown') nudge(-by);
+          else if (k === 'l' || k === 'L') setSpend(spend >= most ? 0 : spend + 1);
           else return;
           return true;
         }
@@ -165,12 +184,15 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
   };
   const direct = choosing && r.task !== 'flock';
   const info = ASK[r.task];
+  const big = r.task === 'flock' ? 1 : 2;
+  const over = s.done.length >= ROUNDS;
 
   return (
-    <Board accent="lilac" width={440} className="judge">
+    <Board accent="sky" width={440} className="judge">
       <Stats>
         <Stat label="Round" value={`${shownAt + 1}/${ROUNDS}`} />
-        <Stat label="Score" value={`${total(s.done)}/${MAX}`} />
+        <Stat label="Leeway" value={choosing ? spare - spend : spare} />
+        <Stat label="Score" value={`${over ? total(s.done) : earned(s.done)}/${MAX}`} />
       </Stats>
       <Heading kicker={info.name}>{info.ask}</Heading>
       <svg
@@ -195,45 +217,79 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
           held.current = false;
         }}
       >
-        <Drawing r={r} guess={guess} shown={!!done} />
+        <Drawing r={r} guess={guess} leeway={leeway} shown={!!done} />
       </svg>
       {choosing && (
-        <div className="j-adjust">
-          <Button aria-label="Less" onClick={() => nudge(r.task === 'flock' ? -1 : -2)}>
-            −
-          </Button>
-          <input
-            type="range"
-            aria-label={info.ask}
-            aria-valuetext={`${Math.round((level / (r.max - r.min)) * 100)}%`}
-            min={0}
-            max={r.max - r.min}
-            value={level}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              set(sign > 0 ? r.min + v : r.max - v);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && draft !== null) lock();
-            }}
-          />
-          <Button aria-label="More" onClick={() => nudge(r.task === 'flock' ? 1 : 2)}>
-            +
-          </Button>
-        </div>
+        <>
+          <div className="j-adjust">
+            <Button aria-label="Less" onClick={() => nudge(-big)}>
+              −
+            </Button>
+            <input
+              type="range"
+              aria-label={info.ask}
+              aria-valuetext={`${Math.round(((guess - r.min) / (r.max - r.min)) * 100)}%`}
+              min={r.min}
+              max={r.max}
+              value={guess}
+              onChange={(e) => set(Number(e.target.value))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && draft !== null) fit();
+              }}
+            />
+            <Button aria-label="More" onClick={() => nudge(big)}>
+              +
+            </Button>
+          </div>
+          <div className="j-leeway">
+            <span>
+              <i /> Leeway
+            </span>
+            <Choice
+              label="Leeway for this round"
+              value={spend}
+              onChange={setSpend}
+              options={Array.from({ length: most + 1 }, (_, l) => ({
+                value: l,
+                label: (
+                  <>
+                    {room(r, l)}
+                    <small>{l ? `costs ${l}` : 'free'}</small>
+                  </>
+                ),
+              }))}
+            />
+          </div>
+        </>
       )}
-      {done && r.task !== 'flock' && (
+      {done && (
         <p className="j-key">
-          <i /> The right answer
+          <span>
+            <i className="j-k-room" /> {room(r, done.leeway)}
+          </span>
+          <span>
+            <i className="j-k-short" /> Short
+          </span>
+          <span>
+            <i className="j-k-over" /> Over
+          </span>
         </p>
       )}
       <Controls
-        status={done ? `${verdict(r, done.guess)} +${done.points}` : choosing ? info.how : ''}
-        tone={done ? (done.points >= 4 ? 'good' : done.points <= 1 ? 'bad' : undefined) : undefined}
+        status={
+          done
+            ? `${verdict(r, done.guess)} +${done.points}`
+            : choosing
+              ? spend
+                ? 'Wider leeway costs points. Each one you keep is worth 1.'
+                : info.how
+              : ''
+        }
+        tone={done ? (done.points === FIT ? 'good' : done.points ? undefined : 'bad') : undefined}
       >
         {choosing && (
-          <Button primary disabled={draft === null} onClick={lock}>
-            Lock it in
+          <Button primary disabled={draft === null} onClick={fit}>
+            Put it together
           </Button>
         )}
         {live && done && (
@@ -243,19 +299,22 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
         )}
       </Controls>
       {result && (
-        <div className="j-back">
-          {s.done.map((d, k) => (
-            <Tile
-              key={k}
-              caption={ASK[d.round.task].name}
-              label={`${ASK[d.round.task].name}, ${d.points} points`}
-              selected={k === shownAt}
-              onClick={() => setBack(k)}
-            >
-              {d.points}
-            </Tile>
-          ))}
-        </div>
+        <>
+          <div className="j-back">
+            {s.done.map((d, k) => (
+              <Tile
+                key={k}
+                caption={ASK[d.round.task].name}
+                label={`${ASK[d.round.task].name}, ${d.points} points`}
+                selected={k === shownAt}
+                onClick={() => setBack(k)}
+              >
+                {d.points}
+              </Tile>
+            ))}
+          </div>
+          {spare > 0 && <p className="j-key">+{spare} for leeway kept</p>}
+        </>
       )}
     </Board>
   );

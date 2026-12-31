@@ -1,260 +1,434 @@
-import { BEAM, BEAM_LEFT, below, type Pt, type Round, scatter, type Task } from './tasks';
+import {
+  area,
+  below,
+  FIT,
+  FLOOR,
+  guessFor,
+  levelFor,
+  margin,
+  measure,
+  type Pt,
+  points,
+  type Round,
+  scatter,
+  stretch,
+  sum,
+  type Task,
+} from './tasks';
 
 export const ASK: Record<Task, { name: string; ask: string; how: string }> = {
-  hinge: {
-    name: 'Hinge',
-    ask: 'Open your hinge just as wide',
-    how: 'Drag the lower hinge until it matches the upper one.',
+  pie: {
+    name: 'Pie',
+    ask: 'Cut the last slice',
+    how: 'The loose slices go in too. Size yours to fill the tin.',
   },
-  pour: {
-    name: 'Half full',
-    ask: 'Fill the jug exactly halfway',
-    how: 'Drag the waterline. Half means half of what the jug holds.',
+  tank: {
+    name: 'Tank',
+    ask: 'Leave room for more water',
+    how: 'The water on the left gets poured in. Make it all end on the dashed line.',
   },
   flock: {
     name: 'Flock',
-    ask: 'Match the size of the flock',
-    how: 'Slide until the lower box holds as many dots as the upper.',
+    ask: 'Even out the two pens',
+    how: 'The dots on the left join yours. Add enough to match the top pen.',
   },
-  rope: {
-    name: 'Rope',
-    ask: 'How long is this rope pulled straight?',
-    how: 'Drag the end of the straight rope to match.',
+  bridge: {
+    name: 'Bridge',
+    ask: 'Cut the last plank',
+    how: 'The loose planks go in too. Size yours to close the gap.',
   },
-  size: {
-    name: 'Same size',
-    ask: 'Make the circle cover the same area',
-    how: 'Drag the edge of the circle to resize it.',
-  },
-  balance: {
-    name: 'Balance',
-    ask: 'Where would this beam balance?',
-    how: 'Each block weighs the same. The beam weighs nothing.',
+  trail: {
+    name: 'Trail',
+    ask: 'Finish covering the trail',
+    how: 'The loose ribbon covers the start. Size yours to reach the flag.',
   },
 };
 
+/** The margin in words. */
+export function room(r: Round, leeway: number): string {
+  const m = margin(r, leeway);
+  if (r.task === 'pie') return `±${m}°`;
+  if (r.task === 'flock') return `±${m}`;
+  return `±${Math.round((m / r.whole) * 100)}%`;
+}
+
 const rad = (d: number) => (d * Math.PI) / 180;
-const poly = (pts: Pt[]) => pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-const along = (c: Pt, deg: number, len: number): Pt => [
+const f = (n: number) => n.toFixed(1);
+const poly = (pts: Pt[]) => pts.map((p) => `${f(p[0])},${f(p[1])}`).join(' ');
+const at = (c: Pt, deg: number, len: number): Pt => [
   c[0] + Math.cos(rad(deg)) * len,
   c[1] + Math.sin(rad(deg)) * len,
 ];
 
-const ARM = 80;
-
-/** Where to put a hinge's pivot so the wedge sits in the middle of a box. */
-function pivot(base: number, way: number, open: number, mid: Pt, len: number): Pt {
-  let [x0, y0, x1, y1] = [0, 0, 0, 0];
-  for (let i = 0; i <= 12; i++) {
-    const [x, y] = along([0, 0], base + (way * open * i) / 12, len);
-    x0 = Math.min(x0, x);
-    x1 = Math.max(x1, x);
-    y0 = Math.min(y0, y);
-    y1 = Math.max(y1, y);
-  }
-  return [mid[0] - (x0 + x1) / 2, mid[1] - (y0 + y1) / 2];
+function wedge(c: Pt, from: number, sweep: number, r: number, inner = 0): string {
+  const s = Math.max(0.01, Math.min(359.9, sweep));
+  const big = s > 180 ? 1 : 0;
+  const a = at(c, from, r);
+  const b = at(c, from + s, r);
+  const outer = `M${f(a[0])} ${f(a[1])}A${r} ${r} 0 ${big} 1 ${f(b[0])} ${f(b[1])}`;
+  if (!inner) return `${outer}L${f(c[0])} ${f(c[1])}z`;
+  const d = at(c, from + s, inner);
+  const e = at(c, from, inner);
+  return `${outer}L${f(d[0])} ${f(d[1])}A${inner} ${inner} 0 ${big} 0 ${f(e[0])} ${f(e[1])}z`;
 }
 
-// The copy's pivot stays put while it is dragged, centered for a wide opening.
-const copyPivot = (r: Round) => pivot(r.more[1], r.more[3], 175, [160, 230], ARM);
+/** The tip of a loose slice whose outline is centered on `mid`. */
+function tipFor(mid: Pt, from: number, sweep: number, r: number): Pt {
+  const pts: Pt[] = [[0, 0]];
+  for (let i = 0; i <= 16; i++) pts.push(at([0, 0], from + (sweep * i) / 16, r));
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return [
+    mid[0] - (Math.min(...xs) + Math.max(...xs)) / 2,
+    mid[1] - (Math.min(...ys) + Math.max(...ys)) / 2,
+  ];
+}
 
-const CIRCLE: Pt = [160, 240];
-const ROPE_Y = 262;
-const BEAM_Y = 170;
+const TIN: Pt = [160, 222];
+const PIE_R = 70;
+// The player's slice ends where the seated slice begins.
+const pieEnd = (r: Round) => r.more[0] + 360;
 
-export const FLOCK_TOP = { x: 20, y: 18, w: 280, h: 130 };
-export const FLOCK_LOW = { x: 20, y: 172, w: 280, h: 130 };
+const DECK = 236;
+const gapLeft = (r: Round) => 160 - r.whole / 2;
+
+const RIBBON = 262;
+const ribbon = (cls: string, pts: Pt[]) =>
+  pts.length > 1 && (
+    <>
+      <polyline className="j-ribbon-edge" points={poly(pts)} />
+      <polyline className={`j-ribbon ${cls}`} points={poly(pts)} />
+    </>
+  );
+
+const given = (i: number) => `j-given j-g${i % 3}`;
 
 /** The guess a pointer at (x, y) on the canvas means, or null when the canvas takes no input. */
 export function guessAt(r: Round, x: number, y: number): number | null {
   switch (r.task) {
-    case 'hinge': {
-      const [cx, cy] = copyPivot(r);
-      const deg = (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
-      let open = ((((deg - r.more[1]) * r.more[3]) % 360) + 360) % 360;
-      if (open > 270) open = 0;
-      return open;
+    case 'pie': {
+      const deg = (Math.atan2(y - TIN[1], x - TIN[0]) * 180) / Math.PI;
+      const open = (((pieEnd(r) - deg) % 360) + 360) % 360;
+      return open > (r.max + 360) / 2 ? 0 : open;
     }
-    case 'pour':
-      return y;
-    case 'rope':
+    case 'tank':
+      return FLOOR - y;
+    case 'bridge':
+      return x - gapLeft(r);
+    case 'trail':
       return x - 20;
-    case 'size':
-      return Math.hypot(x - CIRCLE[0], y - CIRCLE[1]);
-    case 'balance':
-      return x;
     case 'flock':
       return null;
   }
 }
 
-function Wedge({
-  c,
-  base,
-  way,
-  open,
-  len,
-  kind,
-}: {
-  c: Pt;
-  base: number;
-  way: number;
-  open: number;
-  len: number;
-  kind: 'given' | 'mine' | 'true';
-}) {
-  const a = along(c, base, len);
-  const b = along(c, base + way * open, len);
-  if (kind === 'true') return <line className="j-true" x1={c[0]} y1={c[1]} x2={b[0]} y2={b[1]} />;
-  const p = along(c, base, len * 0.42);
-  const q = along(c, base + way * open, len * 0.42);
-  return (
-    <g className={`j-${kind}`}>
-      <path
-        className="j-fill"
-        d={`M${c[0]} ${c[1]}L${p[0]} ${p[1]}A${len * 0.42} ${len * 0.42} 0 0 ${way > 0 ? 1 : 0} ${q[0]} ${q[1]}z`}
-      />
-      <polyline className="j-arm" points={poly([a, c, b])} />
-      <circle className="j-pin" cx={c[0]} cy={c[1]} r="5" />
-      {kind === 'mine' && <circle className="j-knob" cx={b[0]} cy={b[1]} r="10" />}
-    </g>
-  );
+/** The part of an outline between two waterlines. */
+function between(pts: Pt[], upper: number, lower: number): Pt[] {
+  const flip = (q: Pt[]) => q.map(([x, y]): Pt => [x, -y]);
+  return flip(below(flip(below(pts, upper)), -lower));
 }
 
-export function Drawing({ r, guess, shown }: { r: Round; guess: number; shown: boolean }) {
+const Arrow = ({ d }: { d: string }) => <path className="j-arrow" d={d} />;
+
+export function Drawing({
+  r,
+  guess,
+  leeway,
+  shown,
+}: {
+  r: Round;
+  guess: number;
+  leeway: number;
+  shown: boolean;
+}) {
+  const m = measure(r, guess);
+  const tol = margin(r, leeway);
+  const lo = Math.max(0, guessFor(r, m - tol));
+  const hi = guessFor(r, m + tol);
+  const p = points(r, guess, leeway);
+  const verdict = (y: number) => (
+    <text className="j-verdict" x="160" y={y} textAnchor="middle">
+      {p === FIT ? 'It fits!' : p ? 'So close' : 'Missed'}
+    </text>
+  );
+
   switch (r.task) {
-    case 'hinge': {
-      const [base, turn, way, way2] = r.more;
-      const c = copyPivot(r);
+    case 'pie': {
+      const end = pieEnd(r);
+      const meet = end - r.answer;
+      const knob = at(TIN, end - guess, PIE_R - 4);
+      let run = r.more[0] + r.parts[0];
       return (
         <>
-          <Wedge
-            c={pivot(base, way, r.answer, [160, 72], 80)}
-            base={base}
-            way={way}
-            open={r.answer}
-            len={80}
-            kind="given"
-          />
-          <line className="j-rule" x1="20" y1="140" x2="300" y2="140" />
-          <Wedge c={c} base={turn} way={way2} open={guess} len={ARM} kind="mine" />
-          {shown && <Wedge c={c} base={turn} way={way2} open={r.answer} len={ARM} kind="true" />}
-        </>
-      );
-    }
-    case 'pour': {
-      const water = below(r.pts, guess);
-      return (
-        <>
-          <polygon className="j-jug" points={poly(r.pts)} />
-          {water.length > 2 && <polygon className="j-water" points={poly(water)} />}
-          <polygon className="j-outline" points={poly(r.pts)} />
-          <line className="j-level" x1="14" y1={guess} x2="306" y2={guess} />
-          <circle className="j-knob" cx="300" cy={guess} r="10" />
-          {shown && <line className="j-true" x1="14" y1={r.answer} x2="306" y2={r.answer} />}
-        </>
-      );
-    }
-    case 'flock': {
-      const box = (b: typeof FLOCK_TOP, n: number, seed: number, kind: string) => (
-        <g className={kind}>
-          <rect
-            className="j-box"
-            x={b.x - 8}
-            y={b.y - 6}
-            width={b.w + 16}
-            height={b.h + 12}
-            rx="14"
-          />
-          {scatter(n, seed, b.w, b.h, 14).map(([x, y], i) => (
-            <circle key={i} className="j-dot" cx={b.x + x} cy={b.y + y} r="4.6" />
-          ))}
-        </g>
-      );
-      return (
-        <>
-          {box(FLOCK_TOP, r.more[2], r.more[0], 'j-given')}
-          {box(FLOCK_LOW, guess, r.more[1], 'j-mine')}
-        </>
-      );
-    }
-    case 'rope':
-      return (
-        <>
-          <polyline className="j-rope" points={poly(r.pts)} />
-          <polyline className="j-rope-in" points={poly(r.pts)} />
-          <line className="j-rule" x1="20" y1="222" x2="300" y2="222" />
-          <line className="j-rope" x1="20" y1={ROPE_Y} x2={20 + guess} y2={ROPE_Y} />
-          <line className="j-rope-in j-own" x1="20" y1={ROPE_Y} x2={20 + guess} y2={ROPE_Y} />
-          <circle className="j-knob" cx={20 + guess} cy={ROPE_Y} r="10" />
-          {shown && (
+          <circle className="j-hole" cx={TIN[0]} cy={TIN[1]} r={PIE_R} />
+          <path className={given(0)} d={wedge(TIN, r.more[0], r.parts[0], PIE_R)} />
+          {r.parts.slice(1).map((part, i) => {
+            if (!shown) {
+              const turn = r.more[i + 1];
+              const tip = tipFor([i ? 236 : 84, 68], turn, part, PIE_R);
+              return <path key={i} className={given(i + 1)} d={wedge(tip, turn, part, PIE_R)} />;
+            }
+            run += part;
+            return (
+              <path
+                key={i}
+                className={`${given(i + 1)} j-in`}
+                d={wedge(TIN, run - part, part, PIE_R)}
+              />
+            );
+          })}
+          {shown && guess < r.answer && (
+            <path className="j-short" d={wedge(TIN, meet, r.answer - guess, PIE_R)} />
+          )}
+          <path className="j-mine" d={wedge(TIN, end - guess, guess, PIE_R)} />
+          {shown ? (
             <>
-              <line
-                className="j-true"
-                x1="20"
-                y1={ROPE_Y + 30}
-                x2={20 + r.answer}
-                y2={ROPE_Y + 30}
+              {guess > r.answer && (
+                <path className="j-over" d={wedge(TIN, end - guess, guess - r.answer, PIE_R)} />
+              )}
+              <path
+                className="j-room"
+                d={wedge(TIN, meet - tol, tol * 2, PIE_R + 20, PIE_R + 12)}
               />
-              <line
-                className="j-true"
-                x1={20 + r.answer}
-                y1={ROPE_Y - 16}
-                x2={20 + r.answer}
-                y2={ROPE_Y + 36}
-              />
+              {verdict(84)}
+            </>
+          ) : (
+            <>
+              <path className="j-room" d={wedge(TIN, end - hi, hi - lo, PIE_R + 20, PIE_R + 12)} />
+              <circle className="j-knob" cx={knob[0]} cy={knob[1]} r="10" />
             </>
           )}
         </>
       );
-    case 'size':
-      return (
-        <>
-          <polygon className="j-shape" points={poly(r.pts)} />
-          <circle className="j-water j-edge" cx={CIRCLE[0]} cy={CIRCLE[1]} r={guess} />
-          <circle className="j-knob" cx={CIRCLE[0] + guess} cy={CIRCLE[1]} r="9" />
-          {shown && <circle className="j-true" cx={CIRCLE[0]} cy={CIRCLE[1]} r={r.answer} />}
-        </>
+    }
+    case 'tank': {
+      const [body, ...cups] = r.shapes;
+      const line = r.more[0];
+      const top = body[0][1];
+      const y = FLOOR - guess;
+      const xs = body.map((q) => q[0]);
+      const left = Math.min(...xs);
+      const right = Math.max(...xs);
+      const cap = area(body);
+      const lv = (a: number) => (a >= cap ? top : a <= 0 ? FLOOR : levelFor(body, a));
+      const gauge = (a: number, b: number) => (
+        <rect
+          className="j-room"
+          x={right + 12}
+          width="9"
+          y={a}
+          height={Math.max(2, b - a)}
+          rx="3"
+        />
       );
-    case 'balance': {
-      const off = guess - r.answer;
-      const tilt = shown && Math.abs(off) > 4 ? Math.max(-9, Math.min(9, -off / 4)) : 0;
+      let run = m;
+      const total = m + sum(r.parts);
+      const surface = lv(total);
       return (
         <>
-          <g transform={`rotate(${tilt} ${guess} ${BEAM_Y})`}>
-            {r.pts.map(([x, w]) =>
-              Array.from({ length: w }, (_, k) => (
-                <rect
-                  key={`${x}-${k}`}
-                  className="j-shape"
-                  x={x - 13}
-                  y={BEAM_Y - 34 - k * 24}
-                  width="26"
-                  height="24"
-                  rx="4"
+          {cups.map((c, i) => (
+            <polygon key={i} className={shown ? 'j-hole' : `j-given j-w${i}`} points={poly(c)} />
+          ))}
+          {!shown && <Arrow d="M64 52C70 18 190 14 210 66m-11-8l11 8 5-12" />}
+          <polygon className="j-hole" points={poly(body)} />
+          {guess > 0 && <polygon className="j-water" points={poly(below(body, y))} />}
+          {shown &&
+            r.parts.map((part, i) => {
+              const a = lv(run);
+              run += part;
+              const b = lv(run);
+              return a - b > 0.5 ? (
+                <polygon
+                  key={i}
+                  className={`j-given j-w${i} j-in`}
+                  points={poly(between(body, b, a))}
                 />
-              )),
-            )}
-            <rect
-              className="j-beam"
-              x={BEAM_LEFT}
-              y={BEAM_Y - 10}
-              width={BEAM}
-              height="10"
-              rx="3"
-            />
-          </g>
-          <path className="j-water j-edge" d={`M${guess} ${BEAM_Y}l18 40h-36z`} />
-          <circle className="j-knob" cx={guess} cy={BEAM_Y + 62} r="10" />
-          {shown && (
-            <line
-              className="j-true"
-              x1={r.answer}
-              y1={BEAM_Y - 20}
-              x2={r.answer}
-              y2={BEAM_Y + 110}
+              ) : null;
+            })}
+          {shown && surface < line - 0.5 && (
+            <polygon className="j-over" points={poly(between(body, surface, line))} />
+          )}
+          {shown && surface > line + 0.5 && (
+            <polygon className="j-short" points={poly(between(body, line, surface))} />
+          )}
+          {shown && total > cap && (
+            <path
+              className="j-spill"
+              d={`M${body[0][0]} ${top}q-12 2-12 34M${body[1][0]} ${top}q12 2 12 34`}
             />
           )}
+          <polyline className="j-outline" points={poly([...body.slice(1), body[0]])} />
+          <line className="j-goal" x1={left - 6} y1={line} x2={right + 8} y2={line} />
+          {shown ? (
+            <>
+              {gauge(lv(r.whole + tol), lv(r.whole - tol))}
+              {verdict(50)}
+            </>
+          ) : (
+            <>
+              {gauge(FLOOR - hi, FLOOR - lo)}
+              <line className="j-level" x1={left - 6} y1={y} x2={right + 8} y2={y} />
+              <circle className="j-knob" cx="214" cy={y} r="10" />
+            </>
+          )}
+        </>
+      );
+    }
+    case 'flock': {
+      const k = r.parts[0];
+      const dots = (pts: Pt[], x: number, y: number, kind: (i: number) => string) =>
+        pts.map(([px, py], i) => (
+          <circle key={i} className={kind(i)} cx={x + px} cy={y + py} r="4.2" />
+        ));
+      return (
+        <>
+          <rect className="j-pen" x="12" y="12" width="296" height="124" rx="14" />
+          {dots(scatter(r.whole, r.more[0], 280, 112, 14), 20, 18, () => 'j-dot')}
+          {shown ? (
+            <>
+              <rect className="j-pen j-own" x="12" y="160" width="296" height="148" rx="14" />
+              {dots(scatter(Math.max(k + guess, r.whole), r.more[2], 280, 140, 14), 20, 164, (i) =>
+                i >= k + guess
+                  ? 'j-dot-short'
+                  : i >= r.whole
+                    ? 'j-dot-over'
+                    : i < k
+                      ? 'j-dot-given'
+                      : 'j-dot-mine',
+              )}
+            </>
+          ) : (
+            <>
+              <rect className="j-pen" x="12" y="176" width="84" height="116" rx="14" />
+              {dots(scatter(k, r.more[1], 78, 104, 13), 15, 182, () => 'j-dot-given')}
+              <Arrow d="M102 234h18m-7-7l7 7-7 7" />
+              <rect className="j-pen j-own" x="126" y="160" width="182" height="148" rx="14" />
+              {dots(scatter(guess, r.more[2], 168, 140, 14), 133, 164, () => 'j-dot-mine')}
+            </>
+          )}
+        </>
+      );
+    }
+    case 'bridge': {
+      const x0 = gapLeft(r);
+      const x1 = x0 + r.whole;
+      const meet = x0 + r.answer;
+      const n = r.parts.length;
+      let run = x1;
+      const plank = (cls: string, a: number, w: number, key?: number) => (
+        <rect key={key} className={cls} x={a} y={DECK} width={w} height="18" rx="3" />
+      );
+      const gauge = (a: number, z: number) => (
+        <rect className="j-room" x={a} y={DECK + 28} width={z - a} height="9" rx="3" />
+      );
+      return (
+        <>
+          <path
+            className="j-cliff"
+            d={`M-5 ${DECK}H${x0}l-8 100H-5zM325 ${DECK}H${x1}l8 100H325z`}
+          />
+          <rect className="j-hole" x={x0} y={DECK} width={r.whole} height="18" />
+          {r.parts.map((part, i) => {
+            if (!shown) {
+              const cx = (320 / n) * (i + 0.5);
+              const cy = i % 2 ? 112 : 84;
+              return (
+                <rect
+                  key={i}
+                  className={given(i)}
+                  x={cx - part / 2}
+                  y={cy - 9}
+                  width={part}
+                  height="18"
+                  rx="3"
+                  transform={`rotate(${r.more[i]} ${cx} ${cy})`}
+                />
+              );
+            }
+            run -= part;
+            return plank(`${given(i)} j-in`, run, part, i);
+          })}
+          {shown && guess < r.answer && plank('j-short', x0 + guess, r.answer - guess)}
+          {plank('j-mine', x0, guess)}
+          {shown ? (
+            <>
+              {guess > r.answer && plank('j-over', meet, guess - r.answer)}
+              {gauge(meet - tol, meet + tol)}
+              {verdict(120)}
+            </>
+          ) : (
+            <>
+              <Arrow d="M160 180v30m-8-8l8 8 8-8" />
+              {gauge(x0 + lo, x0 + hi)}
+              <circle className="j-knob" cx={x0 + guess} cy={DECK + 9} r="10" />
+            </>
+          )}
+        </>
+      );
+    }
+    case 'trail': {
+      const path = r.shapes[0];
+      const part = r.parts[0];
+      const [sx, sy] = path[0];
+      const [ex, ey] = path[path.length - 1];
+      const reach = part + guess;
+      // Carry the last leg on past the flag, so the margin shows on both sides.
+      const [px, py] = path[path.length - 2];
+      const k = 60 / Math.hypot(ex - px, ey - py);
+      const long: Pt[] = [...path, [ex + (ex - px) * k, ey + (ey - py) * k]];
+      return (
+        <>
+          {shown && (
+            <polyline
+              className="j-r-room"
+              points={poly(stretch(long, r.whole - tol, r.whole + tol))}
+            />
+          )}
+          <polyline className="j-trail" points={poly(path)} />
+          {shown ? (
+            <>
+              {ribbon('j-r-given', stretch(path, 0, part))}
+              {reach < r.whole && (
+                <polyline className="j-r-short" points={poly(stretch(path, reach, r.whole))} />
+              )}
+              {ribbon('j-r-mine', stretch(path, part, reach))}
+              {verdict(reach > r.whole + 0.5 ? 232 : RIBBON)}
+              {reach > r.whole + 0.5 && (
+                <>
+                  <text className="j-note" x="20" y="262">
+                    Left over
+                  </text>
+                  {ribbon('j-r-over', [
+                    [20, 284],
+                    [20 + Math.min(280, reach - r.whole), 284],
+                  ])}
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              {ribbon('j-r-given', [
+                [20, 206],
+                [20 + part, 206],
+              ])}
+              <Arrow d={`M${sx} 192V${sy + 16}m-7 8l7-8 7 8`} />
+              {ribbon('j-r-mine', [
+                [20, RIBBON],
+                [20 + guess, RIBBON],
+              ])}
+              <rect
+                className="j-room"
+                x={20 + lo}
+                y={RIBBON + 18}
+                width={Math.min(318, 20 + hi) - 20 - lo}
+                height="9"
+                rx="3"
+              />
+              <circle className="j-knob" cx={20 + guess} cy={RIBBON} r="10" />
+            </>
+          )}
+          <circle className="j-post" cx={sx} cy={sy} r="7" />
+          <path className="j-flag" d={`M${ex} ${ey}v-30l20 8-20 8`} />
         </>
       );
     }
