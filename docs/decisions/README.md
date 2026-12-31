@@ -99,3 +99,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0094](0094-described-settings.md)                | Settings that explain themselves                                      | accepted |
 | [0095](0095-after-a-match.md)                     | The end of a match                                                    | accepted |
 | [0096](0096-top-five-places.md)                   | Celebrating and sharing a top five place                              | accepted |
+| [0097](0097-table-lobby.md)                       | A lobby built around seats                                            | accepted |

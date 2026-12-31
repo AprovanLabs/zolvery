@@ -1466,12 +1466,46 @@ a.row:active {
   font-size: 16px;
 }
 
+/* A link to pass on: the address and its button in one piece. */
+.copy-field[data-link] > div {
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--muted);
+}
+.copy-field[data-link] > div:has(input:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.field.copy-field[data-link] input:not([type="checkbox"]) {
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  color: var(--muted-strong);
+  font-size: 14px;
+}
+.copy-field[data-link] .btn {
+  flex: none;
+  min-width: 122px;
+  height: 40px;
+}
+.copy-field[data-link] .btn-secondary:hover:not(:disabled) {
+  background: var(--line);
+}
+
 .share-field {
   display: grid;
   gap: 10px;
 }
 .share-field > .btn {
   justify-self: stretch;
+  height: 46px;
 }
 .share-preview {
   display: grid;

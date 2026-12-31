@@ -227,9 +227,29 @@ export async function toSetup(page: Page) {
   await expect(page.locator('.entry')).toBeVisible();
 }
 
+const addComputer = (page: Page) => page.getByRole('button', { name: /^Add (\d+ )?computers?$/ });
+
+/** Seats `total` players in all at a table by adding computer players one at a time. */
+async function fillSeats(page: Page, total: number) {
+  const count = page.getByRole('heading', { name: /^Players \d+ of/ });
+  for (let n = Number((await count.locator('span').innerText()).split(' ')[0]); n < total; n++) {
+    await addComputer(page).click();
+    await expect(count).toContainText(`${n + 1} of`);
+  }
+}
+
 /** Picks one option on the setup screen, whether shown as buttons or a menu. */
 export async function choose(page: Page, label: string, value: string) {
   const control = page.locator('.options').getByLabel(label, { exact: true });
+  if (label === 'Computer players') {
+    // A table shows this choice once a computer player sits down.
+    await control.or(addComputer(page)).first().waitFor();
+    if (!(await control.count())) await addComputer(page).click();
+  }
+  if (label === 'Players in total') {
+    await page.getByRole('button', { name: /^Start with/ }).waitFor();
+    if (!(await control.count())) return fillSeats(page, Number(value));
+  }
   await control.waitFor();
   if ((await control.evaluate((el) => el.tagName)) === 'SELECT') await control.selectOption(value);
   else await control.locator(`[data-value="${value}"]`).click();
