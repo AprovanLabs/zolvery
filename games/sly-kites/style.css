@@ -387,6 +387,13 @@ button.sk-flyer[aria-pressed="true"] {
 /* The move on the table */
 .sk-stage {
   --sk-stage: 236px;
+  justify-content: flex-start;
+}
+.sk-stage > .sk-scene:not([data-small]) {
+  margin-block: auto;
+}
+.sk-stage > .sk-scene[data-small] + .z-controls {
+  margin-top: auto;
 }
 .sk-stage > .z-controls:empty {
   display: none;
@@ -587,6 +594,7 @@ button.sk-flyer[aria-pressed="true"] {
 }
 .sk-secret {
   flex: 1;
+  min-height: 4.05em;
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.35;
@@ -752,11 +760,15 @@ button.sk-flyer[aria-pressed="true"] {
   }
   .sk-stage {
     --sk-stage: 226px;
-    justify-content: flex-start;
   }
-  .sk-stage > .sk-scene:only-child,
-  .sk-stage > .sk-scene:has(+ .z-controls:empty) {
-    margin-top: 16px;
+  .sk-stage > .sk-scene:not([data-small]) {
+    margin-block: 16px 0;
+  }
+  .sk-stage > .sk-scene[data-small] + .z-controls {
+    margin-top: 0;
+  }
+  .sly-kites .z-rolehead-text[data-ask] {
+    min-height: 141px;
   }
   .sk-scene {
     gap: 8px;

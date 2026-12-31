@@ -583,8 +583,8 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             {SIDES.map(column)}
           </div>
 
-          {(reviewing || covered || (acting && arguing)) && (
-            <Controls>
+          {(reviewing || covered || (arguing && !over && me !== null)) && (
+            <Controls height={50}>
               {reviewing && !beat.busy && (
                 <Button primary onClick={() => setSeen({ lot: v.lot, k: now })}>
                   Next crossing

@@ -17,14 +17,31 @@ export function keepHeight(kept: number, natural: number, most = Number.POSITIVE
   return Math.max(kept, Math.min(natural, most));
 }
 
+/** Elements held after a match ends, while its header still tells the last moves. */
+const lingering = new Set<() => void>();
+
+/** Lets go of every height held past the end of a match. */
+export function releaseHeld() {
+  for (const go of [...lingering]) go();
+}
+
 /**
  * Holds an element at the tallest it has been in this match, so what lies
  * below stays put. `most` caps the height held outside a `Council`. Gives the space back when
  * the match ends, the screen changes, or a player folds something inside.
+ * With `rows`, each row of a grid keeps its own height.
  */
-export function useSteady(ref: RefObject<HTMLElement | null>, on = true, most?: number) {
+export function useSteady(
+  ref: RefObject<HTMLElement | null>,
+  on = true,
+  most?: number,
+  rows = false,
+) {
   const match = useContext(MatchContext);
-  const live = on && !!match && !match.result && !match.run;
+  const live = on && !!match && !match.run;
+  const over = !!match?.result;
+  const ended = useRef(over);
+  ended.current = over;
   const fit = useRef<(() => void) | null>(null);
 
   useLayoutEffect(() => {
@@ -33,6 +50,7 @@ export function useSteady(ref: RefObject<HTMLElement | null>, on = true, most?: 
     // The place around it already holds its height.
     if (el.parentElement?.closest('.z-steady')) return;
     let kept = 0;
+    let lines: number[] = [];
     const cap = el.closest('.z-council') ? undefined : most;
     let key = layoutOf(el);
     let held = false;
@@ -41,15 +59,40 @@ export function useSteady(ref: RefObject<HTMLElement | null>, on = true, most?: 
       if (!held) return;
       held = false;
       el.style.minHeight = was;
+      if (rows) el.style.gridTemplateRows = '';
       el.removeAttribute('data-steady');
     };
+    const stop = () => {
+      lingering.delete(stop);
+      kept = 0;
+      lines = [];
+      free();
+    };
     const measure = () => {
+      if (ended.current) {
+        if (el.closest('.z-board')?.querySelector('.z-rolehead-text[data-ask]'))
+          lingering.add(stop);
+        else stop();
+        return;
+      }
+      lingering.delete(stop);
       const now = layoutOf(el);
       if (now !== key) {
         key = now;
         kept = 0;
+        lines = [];
       }
       free();
+      if (rows) {
+        const at = getComputedStyle(el).gridTemplateRows.split(' ').map(px);
+        lines = at.map((h, i) => keepHeight(lines[i] ?? 0, h));
+        if (lines.some((h, i) => h > (at[i] ?? 0) + 1)) {
+          el.style.gridTemplateRows = lines.map((h) => `minmax(${h}px, auto)`).join(' ');
+          el.setAttribute('data-steady', '');
+          held = true;
+        }
+        return;
+      }
       const natural = el.offsetHeight;
       kept = keepHeight(kept, natural, cap);
       if (kept <= natural + 1) return;
@@ -64,6 +107,7 @@ export function useSteady(ref: RefObject<HTMLElement | null>, on = true, most?: 
     };
     const again = () => {
       kept = 0;
+      lines = [];
       measure();
     };
     // Content that changes while the box is held leaves its size alone.
@@ -83,6 +127,7 @@ export function useSteady(ref: RefObject<HTMLElement | null>, on = true, most?: 
     measure();
     return () => {
       fit.current = null;
+      lingering.delete(stop);
       cancelAnimationFrame(frame);
       sizes.disconnect();
       changes.disconnect();
@@ -90,7 +135,7 @@ export function useSteady(ref: RefObject<HTMLElement | null>, on = true, most?: 
       el.removeEventListener('z-unsteady', again);
       free();
     };
-  }, [ref, live, most]);
+  }, [ref, live, most, rows]);
 
   useLayoutEffect(() => fit.current?.());
 }

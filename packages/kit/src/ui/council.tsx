@@ -1,6 +1,13 @@
 // Pieces for games of hidden roles: a coverable role, a table of players,
 // statements, secret choices, reveals, and a record of votes.
-import { type KeyboardEvent, type ReactNode, useContext, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { Seat } from '../api';
 import type { Stance } from '../play/roles';
 import { MatchContext, useMatch } from '../view/context';
@@ -10,7 +17,7 @@ import { Figure, type FigureName } from './figure';
 import { Token } from './grid';
 import { bump, cheer, flip, land, pulse, rise, shake, useChange } from './motion';
 import type { Tone } from './pieces';
-import { unsteady, useSteady } from './steady';
+import { releaseHeld, unsteady, useSteady } from './steady';
 import { useTable } from './table';
 
 const art = (a: FigureName | ReactNode, size?: number) =>
@@ -152,6 +159,9 @@ export function RoleHeader({
       : news;
   const mine = yours && !telling;
   useSteady(box, asking);
+  useLayoutEffect(() => {
+    if (over) releaseHeld();
+  }, [over]);
   useSteady(side);
   useChange(typeof said === 'string' ? said : '', () => rise(line.current, 0, 4));
   useChange(telling?.id ?? -1, () => telling && pulse(box.current));
@@ -357,7 +367,7 @@ export function Roster({
   });
   const marked = useRef(false);
   if (marks || beat || all.some((r) => r.mark)) marked.current = true;
-  useSteady(ref);
+  useSteady(ref, true, undefined, true);
   const each = (
     test: (r: RosterSeat, i: number) => boolean,
     go: (el: Element, k: number) => void,

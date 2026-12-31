@@ -204,6 +204,9 @@
 .z-rolecard {
   justify-content: center;
 }
+.z-rolecard[data-steady] {
+  justify-content: flex-start;
+}
 .z-rolecard[data-down] {
   border-color: var(--z-faint);
   background: var(--z-paper);
@@ -793,7 +796,7 @@ button.z-roster-seat[aria-pressed="true"] {
     font-size: 25px;
   }
   .z-rolehead-text[data-ask] {
-    min-height: 118px;
+    min-height: 122px;
     padding: 10px 14px 12px;
   }
   .z-rolehead-text[data-ask]:not(:has(.z-rolehead-news)) {
