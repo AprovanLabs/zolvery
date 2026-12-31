@@ -41,7 +41,7 @@ const PLAIN: [RegExp, string][] = [
 const HIDDEN_MEMBERS = new Set(['TestMatch.manifest', 'TestMatch.match', 'Observation.run']);
 const hiddenMember = (d: Decl, member: string) => HIDDEN_MEMBERS.has(`${d.name}.${member}`);
 /** Folders whose internals stay out of the reference. */
-const INTERNAL = /^(runtime|realtime\/(tape|run|sim|trace|rehearse))\b/;
+const INTERNAL = /^(runtime|realtime\/(tape|run|sim|trace|rehearse|link|net|wire))\b/;
 
 const SECTIONS: [title: string, test: (file: string) => boolean][] = [
   ['The game contract', (f) => f === 'api' || f === 'core'],

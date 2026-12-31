@@ -1,0 +1,252 @@
+// Controls and movement for real-time games. No Date, no DOM.
+import type { Seat } from '../api';
+import type { Point } from './physics';
+
+/**
+ * What one player's controls say, as `Playfield` sends it and `tick()`
+ * receives it. Read it with `readPad` and make one for a bot with `toPad`.
+ */
+export type PadInput = [x: number, y: number, flags: number, taps: number];
+
+/** A player's controls, read from an input. */
+export interface Pad {
+  /**
+   * With `pointing`, the place on the field the player points at. Otherwise
+   * the direction they push, each from -1 to 1.
+   */
+  x: number;
+  y: number;
+  pointing: boolean;
+  /** Whether the action button is down. */
+  held: boolean;
+  /** True on the one step after the action button was pressed. */
+  pressed: boolean;
+}
+
+const PAD_POINT = 1;
+const PAD_HELD = 2;
+const PAD_FAR = 100_000;
+const PAD_TAPS = 1_000_000;
+
+const padNum = (v: unknown, far: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? (v < -far ? -far : v > far ? far : v) : 0;
+
+/** Holds `v` between `lo` and `hi`. */
+export const clampTo = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** Moves `v` toward `to` by at most `by`. */
+export const approach = (v: number, to: number, by: number) =>
+  v < to ? Math.min(to, v + by) : Math.max(to, v - by);
+
+/** Rounds a number so state stays short. Keeps two decimals unless told otherwise. */
+export const roundTo = (v: number, places = 2) => {
+  let k = 1;
+  for (let i = 0; i < places; i++) k *= 10;
+  return Math.round(v * k) / k + 0;
+};
+
+/** The seats with the highest score, for `end()`. Several share a tie. */
+export function leaders(scores: readonly number[]): Seat[] {
+  const top = Math.max(...scores);
+  return scores.flatMap((s, i) => (s === top ? [i] : []));
+}
+
+/** Makes a controls input. Raise `taps` by one for each press. */
+export function toPad(p: {
+  x?: number;
+  y?: number;
+  pointing?: boolean;
+  held?: boolean;
+  taps?: number;
+}): PadInput {
+  const k = p.pointing ? 10 : 100;
+  const far = p.pointing ? PAD_FAR : 1;
+  return [
+    Math.round(padNum(p.x, far) * k) / k + 0,
+    Math.round(padNum(p.y, far) * k) / k + 0,
+    (p.pointing ? PAD_POINT : 0) | (p.held ? PAD_HELD : 0),
+    Math.floor(clampTo(p.taps ?? 0, 0, PAD_TAPS)),
+  ];
+}
+
+/**
+ * Reads a seat's input, treating anything malformed as no input. Keep `taps`
+ * in state, one number per seat starting at 0, to hear presses.
+ */
+export function readPad(input: unknown, taps?: number[], seat = 0): Pad {
+  if (!Array.isArray(input)) return { x: 0, y: 0, pointing: false, held: false, pressed: false };
+  const flags = Number.isInteger(input[2]) ? (input[2] as number) : 0;
+  const pointing = (flags & PAD_POINT) !== 0;
+  const far = pointing ? PAD_FAR : 1;
+  let pressed = false;
+  if (taps && Number.isInteger(input[3])) {
+    const n = clampTo(input[3], 0, PAD_TAPS);
+    pressed = n !== (taps[seat] ?? 0) && n !== 0;
+    taps[seat] = n;
+  }
+  return {
+    x: padNum(input[0], far),
+    y: padNum(input[1], far),
+    pointing,
+    held: (flags & PAD_HELD) !== 0,
+    pressed,
+  };
+}
+
+/** How far the controls push one axis of something at `at`, from -1 to 1. */
+export function padPush(pad: Pad, axis: 'x' | 'y', at: number, most: number): number {
+  const v = pad[axis];
+  if (!pad.pointing) return v;
+  return most > 0 ? clampTo((v - at) / most, -1, 1) : 0;
+}
+
+/**
+ * Where something at (x, y) goes in one step of at most `most` units, following
+ * the controls. `box` keeps it inside [left, top, right, bottom].
+ */
+export function steerBy(
+  pad: Pad,
+  x: number,
+  y: number,
+  most: number,
+  box?: readonly [number, number, number, number],
+): Point {
+  let dx = pad.pointing ? pad.x - x : pad.x * most;
+  let dy = pad.pointing ? pad.y - y : pad.y * most;
+  const d = Math.sqrt(dx * dx + dy * dy);
+  if (d > most) {
+    dx *= most / d;
+    dy *= most / d;
+  }
+  const nx = x + dx;
+  const ny = y + dy;
+  return box
+    ? [roundTo(clampTo(nx, box[0], box[2])), roundTo(clampTo(ny, box[1], box[3]))]
+    : [roundTo(nx), roundTo(ny)];
+}
+
+/** A place along a `RaceTrack`. */
+export interface TrackSpot {
+  x: number;
+  y: number;
+  /** Unit direction of travel. */
+  dx: number;
+  dy: number;
+  /** How sharply the track bends here: 1 over the radius, positive turning right. */
+  bend: number;
+}
+
+/** A closed loop to race around, made by `raceTrack()`. */
+export interface RaceTrack {
+  readonly length: number;
+  /** The spot `d` along the loop, `aside` units to the right of its middle. */
+  at(d: number, aside?: number): TrackSpot;
+  /** The sharpest bend, unsigned, in the next `ahead` units from `d`. */
+  bendAhead(d: number, ahead: number): number;
+  /** Points around the loop, for drawing. */
+  points(aside?: number): Point[];
+}
+
+/**
+ * A smooth closed loop through `corners`. Create it once at the top of a file.
+ */
+export function raceTrack(corners: readonly Point[], samples = 240): RaceTrack {
+  const n = corners.length;
+  const raw: Point[] = [];
+  const per = Math.max(4, Math.ceil(samples / n));
+  for (let i = 0; i < n; i++) {
+    const a = corners[(i + n - 1) % n];
+    const b = corners[i];
+    const c = corners[(i + 1) % n];
+    const e = corners[(i + 2) % n];
+    for (let j = 0; j < per; j++) {
+      const t = j / per;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const f = (k: 0 | 1) =>
+        0.5 *
+        (2 * b[k] +
+          (c[k] - a[k]) * t +
+          (2 * a[k] - 5 * b[k] + 4 * c[k] - e[k]) * t2 +
+          (3 * b[k] - a[k] - 3 * c[k] + e[k]) * t3);
+      raw.push([f(0), f(1)]);
+    }
+  }
+  const m = raw.length;
+  const sums = [0];
+  for (let i = 0; i < m; i++) {
+    const p = raw[i];
+    const q = raw[(i + 1) % m];
+    const ex = q[0] - p[0];
+    const ey = q[1] - p[1];
+    sums.push(sums[i] + Math.sqrt(ex * ex + ey * ey));
+  }
+  const length = sums[m];
+  const gap = length / samples;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  let k = 0;
+  for (let i = 0; i < samples; i++) {
+    const d = i * gap;
+    while (sums[k + 1] < d) k++;
+    const f = (d - sums[k]) / (sums[k + 1] - sums[k] || 1);
+    const p = raw[k];
+    const q = raw[(k + 1) % m];
+    xs.push(p[0] + (q[0] - p[0]) * f);
+    ys.push(p[1] + (q[1] - p[1]) * f);
+  }
+  const wrapI = (i: number) => ((i % samples) + samples) % samples;
+  const dxs: number[] = [];
+  const dys: number[] = [];
+  for (let i = 0; i < samples; i++) {
+    const a = wrapI(i - 1);
+    const b = wrapI(i + 1);
+    const dx = xs[b] - xs[a];
+    const dy = ys[b] - ys[a];
+    const l = Math.sqrt(dx * dx + dy * dy) || 1;
+    dxs.push(dx / l);
+    dys.push(dy / l);
+  }
+  const span = 3;
+  const bends = dxs.map((_, i) => {
+    const a = wrapI(i - span);
+    const b = wrapI(i + span);
+    return (dxs[a] * dys[b] - dys[a] * dxs[b]) / (2 * span * gap);
+  });
+  const index = (d: number) => {
+    const w = ((d % length) + length) % length;
+    return w / gap;
+  };
+  const at = (d: number, aside = 0): TrackSpot => {
+    const u = index(d);
+    const i = wrapI(Math.floor(u));
+    const j = wrapI(i + 1);
+    const f = u - Math.floor(u);
+    let dx = dxs[i] + (dxs[j] - dxs[i]) * f;
+    let dy = dys[i] + (dys[j] - dys[i]) * f;
+    const l = Math.sqrt(dx * dx + dy * dy) || 1;
+    dx /= l;
+    dy /= l;
+    return {
+      x: xs[i] + (xs[j] - xs[i]) * f - dy * aside,
+      y: ys[i] + (ys[j] - ys[i]) * f + dx * aside,
+      dx,
+      dy,
+      bend: bends[i] + (bends[j] - bends[i]) * f,
+    };
+  };
+  return {
+    length,
+    at,
+    bendAhead(d, ahead) {
+      const from = Math.floor(index(d));
+      const count = Math.min(samples, Math.ceil(ahead / gap));
+      let most = 0;
+      for (let i = 0; i <= count; i++) most = Math.max(most, Math.abs(bends[wrapI(from + i)]));
+      return most;
+    },
+    points(aside = 0) {
+      return xs.map((_, i): Point => [xs[i] - dys[i] * aside, ys[i] + dxs[i] * aside]);
+    },
+  };
+}

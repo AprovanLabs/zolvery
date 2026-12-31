@@ -29,11 +29,34 @@ export default function View() {
 ```
 
 - `useRealtime` takes `running`, `onStep`, `onFrame(state, alpha)` for canvas drawing, and `holdMs`. It returns `state`, `step`, `phase`, `over`, and `input`. `useLoop` is a plain fixed-rate loop.
-- A game has one seat and no `moves`, `view`, `bot`, or `turn`. Reaching `maxSteps` ends the run.
+- A game has one seat, or [several](#several-players), and no `moves`, `view`, `bot`, or `turn`. Reaching `maxSteps` ends the run.
 - The player can read all state, daily content, and future chance. Don't hide secrets there.
 - Keep everything `tick` needs in `state` as plain data. State is copied every 600 steps.
 - `Math` and `**` give the same results everywhere. `Math.random`, `Date`, `Intl`, locale methods, and browser globals are refused in rules, so keep view-only code in functions the rules don't call.
 - `sample` plays the game for the publish check and for `autoplay()` in tests.
+
+## Several players
+
+With two to six seats, everyone plays at once. [`games/paddle-rally`](../../../../games/paddle-rally) is a complete example, and [decision 0069](../../../../docs/decisions/0069-realtime-multiplayer.md) explains the design.
+
+```tsx
+realtime: {
+  rate: 60,
+  maxSteps: 7200,
+  tick: (s, inputs: (PadInput | null)[]) => {
+    s.x.forEach((x, i) => { s.x[i] = roundTo(x + padPush(readPad(inputs[i]), 'x', x, 5) * 5); });
+  },
+  bot: (s, { seat, strength }) => toPad({ x: s.x[seat] < 400 ? 1 : -1 }),
+},
+```
+
+- `inputs[seat]` is the input that seat holds, or null before the first. `realtime.bot` is required and runs every step.
+- Matches are casual, so these games have no `boards` or `daily`. The server never replays them.
+- `VERSUS` in `packages/kit/src/realtime/link.ts` allows 4,000 characters of state and 96 in an input. Round moving numbers with `roundTo`.
+- `<Playfield>` draws the field, takes controls, and shows the start and countdown. `readPad`, `toPad`, `steerBy`, `arena().fly()`, `raceTrack`, and `leaders` cover common rules.
+- `useRealtime({ glide: { paths: ['ball.x', 'cars.*.d'] } })` smooths motion. It also returns `hold`, `start`, and `online`.
+- Online, one device runs the match and the others predict it (`net.ts`). `apps/web/src/table/realtime.ts` connects views over the peer link.
+- The publish check lets bots play every seat for 1,200 steps. Forty forwarded matches at once added about 4 MB and 3% of one CPU.
 
 ## Limits
 

@@ -25,6 +25,8 @@ export interface LiveMatch {
    * reported by a device.
    */
   device?: true;
+  /** Present in a real-time match that devices run alone. */
+  realtime?: true;
   /** Present while the server is still playing out a long run of bot moves. */
   botting?: true;
   /** The player's attempts today, for games with a daily match. */

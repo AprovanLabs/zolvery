@@ -3,8 +3,10 @@ export type * from './api';
 export { defineGame, refuse } from './core';
 export * from './play';
 export {
+  type Glide,
   type RealtimeOptions,
   type RealtimeRun,
+  type RunHold,
   type RunPhase,
   useLoop,
   useRealtime,

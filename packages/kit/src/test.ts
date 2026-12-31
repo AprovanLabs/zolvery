@@ -1,6 +1,7 @@
 // A harness for testing a game's rules without a browser.
 import type { Game, Json, MoveOf, Seat, Settings, Strength } from './api';
-import { REPLAY, replayTape } from './realtime/tape';
+import { VERSUS } from './realtime/link';
+import { REPLAY, replayBots, replayTape } from './realtime/tape';
 import type { BoardEntry, Manifest, Match } from './runtime/protocol';
 import { directRules, type Rules } from './runtime/rules';
 import { deriveSeed } from './runtime/seed';
@@ -33,9 +34,16 @@ export interface TestMatch<G extends Game> {
   refused(move: MoveOf<MovesOf<G>> | [string, any?], seat?: Seat): Promise<string>;
   view(seat: Seat | null): Promise<ViewOf<G>>;
   bot(seat?: Seat, strength?: Strength): Promise<MoveOf<MovesOf<G>> | null>;
-  /** Lets bots, or `realtime.sample`, play until the game ends. */
+  /**
+   * Lets bots, or `realtime.sample`, play until the game ends. In a real-time
+   * game for several seats, seats given a strength keep it.
+   */
   autoplay(strength?: Strength, maxMoves?: number): Promise<void>;
   entries(): Promise<BoardEntry[]>;
+  /**
+   * Advances a real-time game. With several seats, each entry holds one input
+   * per seat, and an input lasts until another replaces it in the same call.
+   */
   advance(inputs: Json[][]): Promise<void>;
 }
 
@@ -90,6 +98,10 @@ export async function play<G extends Game>(
     view: (seat) => rules.call('view', { match, seat }) as Promise<ViewOf<G>>,
     bot: bot as TestMatch<G>['bot'],
     async autoplay(strength = 'medium', maxMoves = 1000) {
+      if (manifest.realtime && match.seats.length > 1) {
+        const bots = match.seats.map((s) => s.bot ?? strength);
+        match = await replayBots(rules, match, manifest.realtime.maxSteps, bots, VERSUS.chunk);
+      }
       while (manifest.realtime && !match.result) {
         const tape = await rules.call('sample', { match, steps: REPLAY.chunk });
         match = await replayTape(rules, match, tape);

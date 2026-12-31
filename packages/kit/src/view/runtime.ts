@@ -5,6 +5,7 @@ import * as ReactDOM from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { answerCaptures } from '../capture/frame';
 import * as kit from '../index';
+import { hearLive } from '../realtime/wire';
 import * as view from './index';
 import { hearRoom } from './room';
 
@@ -17,5 +18,7 @@ import { hearRoom } from './room';
     'zolvery/view': view,
   },
   createRoot,
-  onReveal: hearRoom,
+  onReveal: (id: string) => {
+    if (!hearLive(id)) hearRoom(id);
+  },
 });

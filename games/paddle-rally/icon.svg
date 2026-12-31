@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Paddle Rally</title>
+  <rect x="24" y="44" width="36" height="104" rx="18" fill="#7aa2ff"/>
+  <rect x="196" y="108" width="36" height="104" rx="18"/>
+  <path d="M84 92l30 22" fill="none" stroke-width="10"/>
+  <circle cx="140" cy="134" r="26" fill="#111"/>
+</svg>

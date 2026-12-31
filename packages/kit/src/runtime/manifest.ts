@@ -1,4 +1,5 @@
 import type { Setting } from '../api';
+import { VERSUS } from '../realtime/link';
 import { check, checkPeriod, checkSetting, isId, isInt, isObject, isText, oneOf } from './check';
 import {
   type BoardEntry,
@@ -124,6 +125,18 @@ export function normalizeManifest(m: any): Manifest {
       'A server-hosted game needs a view and online tables for two or more seats',
     );
 
+  if (m.realtime && max > 1) {
+    check(
+      min >= 2 && max <= VERSUS.seats,
+      `A real-time game has one seat, or 2 to ${VERSUS.seats}`,
+    );
+    check(m.hasBot === true, 'A real-time game for several players needs realtime.bot');
+    check(
+      !m.daily && !boards.length && m.hasView !== true,
+      'A real-time game for several players is casual and has no daily match or boards',
+    );
+  }
+
   check(Array.isArray(m.moves) && m.moves.length <= LIMITS.moves, 'Invalid moves');
   check(m.moves.every(isId), 'Move names must be short identifiers');
 
@@ -132,7 +145,7 @@ export function normalizeManifest(m: any): Manifest {
     name: m.name,
     description,
     seats: { min, max },
-    shared: m.shared === true,
+    shared: m.shared === true && !(m.realtime && max > 1),
     ...(m.onlineOnly ? { onlineOnly: true as const } : {}),
     ...(m.serverHosted ? { serverHosted: true as const } : {}),
     settings,
@@ -173,14 +186,21 @@ export function isDaily(m: Manifest, config: Pick<MatchConfig, 'seats' | 'daily'
 }
 
 /** The kinds of ranked match a game has. */
-export function matchKinds({ daily, seats, hasBot, realtime, onlineOnly }: Manifest): MatchKind[] {
+export function matchKinds({ daily, seats, hasBot, onlineOnly }: Manifest): MatchKind[] {
   if (onlineOnly) return ['online'];
   const kinds: MatchKind[] = daily ? ['daily'] : [];
   if (daily && !daily.optional) return kinds;
   if (seats.min === 1 || hasBot) kinds.push('solo');
-  if (seats.max > 1 && !realtime) kinds.push('online');
+  if (seats.max > 1) kinds.push('online');
   return kinds;
 }
+
+/**
+ * Whether this is a real-time game for several players. Its matches are
+ * casual and always run live on players' devices.
+ */
+export const isVersus = (m: Pick<Manifest, 'realtime' | 'seats'>) =>
+  !!m.realtime && m.seats.max > 1;
 
 /** Whether several people can meet online to play this game. */
 export const hasTables = (m: Manifest) => matchKinds(m).includes('online');

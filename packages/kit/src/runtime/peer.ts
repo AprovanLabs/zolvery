@@ -3,6 +3,7 @@
 // move and alone decides how the match ends. Without a referee (`alone`) the
 // device starts and ends the match itself; see `device.ts`.
 import type { Json, Move, Observation, Outcome, Result, Seat } from '../api';
+import { checkLive, movedTo, type RunPoint } from '../realtime/link';
 import { isSeed, type Seed } from './chance';
 import { check, checkMove, checkResult, checkSeats, copy, isInt, isObject, isText } from './check';
 import { BOT_MOVES, botsAlone, botsOwe, lateMove, playBots, RULES_FAILED } from './host';
@@ -46,9 +47,15 @@ export interface PeerMoves {
   digest: string | null;
 }
 
+/** Traffic of a real-time match, which the views on either end read. */
+export interface PeerLive {
+  t: 'live';
+  m: Record<string, Json>;
+}
+
 /** What a guest sends the device running the match. */
 export type ToHost =
-  { t: 'move'; id: number; seq: number; move: Move } | { t: 'ping' } | { t: 'pong' };
+  { t: 'move'; id: number; seq: number; move: Move } | PeerLive | { t: 'ping' } | { t: 'pong' };
 
 /**
  * What the device running the match sends a guest. `start`, `moves`, and
@@ -62,6 +69,7 @@ export type ToGuest =
   | ({ t: 'end'; result: Result } & PeerView)
   | { t: 'reply'; id: number; ok: true }
   | { t: 'reply'; id: number; ok: false; reason: string }
+  | PeerLive
   | { t: 'ping' }
   | { t: 'pong' };
 
@@ -74,8 +82,12 @@ function parse(text: string): Record<string, any> {
   return m;
 }
 
-const beat = (m: Record<string, any>) =>
-  m.t === 'ping' || m.t === 'pong' ? ({ t: m.t } as { t: 'ping' | 'pong' }) : null;
+const beat = (m: Record<string, any>): PeerLive | { t: 'ping' | 'pong' } | null =>
+  m.t === 'live'
+    ? { t: 'live', m: checkLive(m.m) }
+    : m.t === 'ping' || m.t === 'pong'
+      ? ({ t: m.t } as { t: 'ping' | 'pong' })
+      : null;
 
 /** Reads a guest's message, or throws. */
 export function readToHost(text: string): ToHost {
@@ -375,6 +387,18 @@ export function createPeerHost(o: PeerHostOptions) {
           recent = [...recent, ...played.map(entry)].slice(-keep);
           record(now, played);
           await unfold(steps, true);
+        } catch (e) {
+          fail(e);
+        }
+      }),
+    /** Without a referee, ends a real-time match where this device played it to. */
+    finish: (at: RunPoint, seq = match.seq) =>
+      serial(async () => {
+        if (!alone || closed || match.result || !at.result) return;
+        try {
+          match = movedTo({ ...match, seq }, at);
+          record(match, []);
+          await reveal(match);
         } catch (e) {
           fail(e);
         }

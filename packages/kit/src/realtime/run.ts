@@ -1,6 +1,7 @@
 // One real-time run inside a view: records inputs and hands them to the host.
-import type { Game, Json, Observation, Outcome } from '../api';
+import type { Game, Json, Observation, Outcome, Result, Seat } from '../api';
 import { BRIDGE_NAMESPACE, BRIDGE_RUN, sendTape } from '../runtime/bridge';
+import { createVersus, type RunHold } from './net';
 import { rehearse } from './rehearse';
 import { contextOf, type Recorder, record } from './sim';
 
@@ -18,7 +19,33 @@ const callHost: RunCall = (args) =>
     BRIDGE_RUN
   ](args);
 
+/** What a run for several seats adds. */
+export interface ManyRun {
+  /** Whether the match is played across devices. */
+  readonly linked: boolean;
+  readonly hold: RunHold | null;
+  /** Seats of absent players that bots play for now. */
+  readonly filled: readonly Seat[];
+  /** Grows whenever the host corrects this device's prediction. */
+  readonly fixed: number;
+  /** Round trip to the host in milliseconds, or -1. */
+  readonly rtt: number;
+  attach(): () => void;
+  /** Starts a match on this device. */
+  go(): void;
+  /** Keeps time and talks to other devices. Called often. */
+  pump(): void;
+  /** The page left sight. */
+  hide(): void;
+  /** How fast to run against the usual rate. */
+  pace(): number;
+  delay(ms: number): void;
+  /** The platform ended the match. */
+  stop(result: Result, state: unknown): void;
+}
+
 export interface Run {
+  readonly many?: ManyRun;
   readonly rate: number;
   readonly maxSteps: number;
   readonly phase: RunPhase;
@@ -37,6 +64,7 @@ export interface Run {
 export function createRun(game: Game, seen: Observation, call: RunCall = callHost): Run {
   const rt = game.realtime;
   if (!rt) throw new Error('useRealtime needs a game with realtime');
+  if (seen.seats.length > 1) return createVersus(game, seen, call);
   const rec: Recorder | null =
     seen.run && !seen.result && seen.me !== null
       ? record(game, contextOf(seen, seen.run.content), seen.run, seen.state)

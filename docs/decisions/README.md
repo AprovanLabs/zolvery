@@ -69,3 +69,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0066](0066-chat-invitations.md)                  | Invitations that start the game                                       | accepted |
 | [0067](0067-android-test-builds.md)               | Signed Android test builds from CI                                    | accepted |
 | [0068](0068-release-flags.md)                     | Release flags managed in PostHog                                      | accepted |
+| [0069](0069-realtime-multiplayer.md)              | Real-time matches for several players                                 | accepted |

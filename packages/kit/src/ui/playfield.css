@@ -1,0 +1,167 @@
+/* The field of a real-time game. */
+.z-arena {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.z-arena[data-beside] {
+  flex-direction: row;
+}
+.z-arena-box {
+  position: relative;
+  flex: none;
+  max-width: 100%;
+}
+.z-arena-svg {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+}
+.z-arena[data-on] .z-arena-svg {
+  touch-action: none;
+}
+.z-arena[data-live] .z-arena-svg {
+  cursor: crosshair;
+}
+.z-arena-over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--z-radius);
+  pointer-events: none;
+  text-align: center;
+}
+.z-arena-over[data-dim] {
+  background: rgb(255 255 255 / 45%);
+  pointer-events: auto;
+}
+.z-arena-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 300px;
+  padding: 18px 22px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
+  box-shadow: var(--z-shadow);
+  font-weight: 500;
+  line-height: 1.4;
+}
+.z-arena-card p {
+  margin: 0;
+}
+.z-arena-count {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  box-shadow: var(--z-shadow);
+  font: 800 var(--z-text-hero) / 1 var(--z-display);
+  animation: z-arena-pop 260ms var(--z-spring);
+}
+.z-arena-call {
+  padding: 8px 20px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-call, var(--z-paper));
+  box-shadow: var(--z-shadow-sm);
+  font: var(--z-font-number);
+  animation: z-arena-pop 220ms var(--z-spring);
+}
+.z-arena-hint,
+.z-arena-note {
+  max-width: 280px;
+  padding: 4px 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  font: var(--z-font-label);
+}
+.z-arena-note {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 90%;
+  pointer-events: none;
+}
+.z-arena-stick {
+  position: absolute;
+  width: 88px;
+  height: 88px;
+  margin: -44px 0 0 -44px;
+  display: grid;
+  place-items: center;
+  border: var(--z-line) solid rgb(22 22 22 / 40%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.z-arena-stick i {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(22 22 22 / 45%);
+}
+.z-arena-pad {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 76px;
+  padding: 4px 8px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-accent);
+  color: var(--z-ink);
+  box-shadow: inset 0 -5px 0 rgb(22 22 22 / 25%);
+  font: var(--z-font-number);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 60ms;
+}
+.z-arena-pad[data-down] {
+  transform: scale(0.97);
+  box-shadow: inset 0 0 0 100px rgb(22 22 22 / 14%);
+}
+.z-arena-pad:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.z-arena-pad:focus-visible {
+  outline: 3px solid var(--z-deep);
+  outline-offset: 2px;
+}
+@keyframes z-arena-pop {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .z-arena-count,
+  .z-arena-call {
+    animation: none;
+  }
+}

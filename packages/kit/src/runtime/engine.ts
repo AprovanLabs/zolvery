@@ -3,8 +3,9 @@
 // native replay, and tests.
 import type { BoardDef, Context, Finish, Game, Json, Seat } from '../api';
 import { isRefusal } from '../core';
+import { VERSUS } from '../realtime/link';
 import { rehearse } from '../realtime/rehearse';
-import { hide, simulate } from '../realtime/sim';
+import { checkHeld, hide, simulate, versus } from '../realtime/sim';
 import { REPLAY, startOf } from '../realtime/tape';
 import { chance, isSeed, Stream } from './chance';
 import {
@@ -24,7 +25,7 @@ import {
   own,
   resolveSettings,
 } from './check';
-import { isDaily, normalizeManifest } from './manifest';
+import { isDaily, isVersus, normalizeManifest } from './manifest';
 import {
   type BoardEntry,
   type Guest,
@@ -62,7 +63,7 @@ function describe(game: Game): Manifest {
   if (rt) {
     check(isFn(rt.tick), 'realtime needs tick()');
     check(rt.sample === undefined || isFn(rt.sample), 'realtime.sample must be a function');
-    check(min === 1 && max === 1, 'A real-time game has one seat');
+    check(rt.bot === undefined || isFn(rt.bot), 'realtime.bot must be a function');
     check(
       !Object.keys(game.moves).length && !game.view && !game.bot && !game.turn,
       'A real-time game takes inputs in tick() and has no moves, view, bot, or turn',
@@ -124,7 +125,7 @@ function describe(game: Game): Manifest {
       };
     }),
     moves: Object.keys(game.moves),
-    hasBot: isFn(game.bot),
+    hasBot: isFn(game.bot) || (!!rt && max > 1 && isFn(rt.bot)),
     hasView: isFn(game.view),
   });
 }
@@ -145,11 +146,13 @@ export function createGuest(game: Game): Guest {
     const n = m.seats.length;
     const result = checkResult(game.end?.(state) ?? (game.realtime ? m.result : null), n);
     let turn: Seat[] = [];
-    if (!result) {
+    const many = !!game.realtime && n > 1;
+    // Nobody waits for a turn in a real-time match.
+    if (!result && !many) {
       const t = game.turn ? game.turn(state) : m.seats.map((_, i) => i);
       turn = checkSeats(Array.isArray(t) ? t : [t], n, 'turn');
     }
-    const max = game.realtime ? REPLAY.stateChars : LIMITS.stateBytes;
+    const max = many ? VERSUS.stateChars : game.realtime ? REPLAY.stateChars : LIMITS.stateBytes;
     return { ...m, state: copy(state, 'State', max), cursor: random.cursor, turn, result };
   };
 
@@ -185,7 +188,7 @@ export function createGuest(game: Game): Guest {
         seats: config.seats.map((s) => {
           check(isObject(s) && isText(s.name, 40), 'Each seat needs a short name');
           const bot = s.bot == null ? null : oneOf(s.bot, STRENGTHS, 'medium', 'strength');
-          check(!bot || game.bot, 'This game has no bot');
+          check(!bot || info().hasBot, 'This game has no bot');
           return { name: s.name, bot };
         }),
         settings: resolveSettings(settings, config.settings),
@@ -230,7 +233,7 @@ export function createGuest(game: Game): Guest {
     },
 
     bot({ match, seat, strength }) {
-      info();
+      if (isVersus(info())) return null;
       check(game.bot, 'This game has no bot');
       if (match.result || !match.turn.includes(seat)) return null;
       const random = hide(chance(match.seed, 0, Stream.bot, match.seq * LIMITS.seats + seat));
@@ -298,11 +301,31 @@ export function createGuest(game: Game): Guest {
       return out;
     },
 
-    advance({ match, inputs }) {
+    advance({ match, inputs, bots }) {
       const { realtime } = info();
       check(realtime && game.realtime, 'This game is not real time');
       check(Array.isArray(inputs), 'inputs must be a list');
       if (match.result) return match;
+      if (isVersus(info())) {
+        const v = versus(
+          game,
+          context(match),
+          startOf(match),
+          match.state,
+          match.seats.map((s, i) => {
+            const b = Array.isArray(bots) ? bots[i] : s.bot;
+            return b == null ? null : oneOf(b, STRENGTHS, 'medium', 'strength');
+          }),
+        );
+        for (const batch of inputs) {
+          if (v.sim.result) break;
+          check(Array.isArray(batch), 'Each step needs a list of inputs');
+          for (let i = 0; i < v.held.length; i++)
+            if (batch[i] != null) v.held[i] = checkHeld(batch[i]);
+          v.tick();
+        }
+        return settle({ ...match, step: v.sim.step, result: v.sim.result }, v.sim.state, v.sim);
+      }
       const sim = simulate(game, context(match), startOf(match), match.state);
       for (const batch of inputs) {
         if (sim.result || sim.step >= realtime.maxSteps) break;

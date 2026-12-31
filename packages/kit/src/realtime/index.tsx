@@ -1,18 +1,25 @@
 import { createContext, useContext, useEffect, useReducer, useRef } from 'react';
 import type { Game, Json } from '../api';
 import { Button } from '../ui';
+import { type Glide, glider } from './glide';
+import type { RunHold } from './net';
 import type { Run, RunPhase } from './run';
 
-export type { RunPhase };
+export type { Glide, RunHold, RunPhase };
 
 /** Calls `step` for each whole interval in the time passed. Returns the leftover fraction. */
-function clock(rate: number, step: () => void, frame?: (alpha: number) => void) {
+function clock(
+  rate: number,
+  step: () => void,
+  frame?: (alpha: number) => void,
+  pace?: () => number,
+) {
   const interval = 1000 / rate;
   let last = performance.now();
   let owed = 0;
   let id = requestAnimationFrame(function tick(now) {
     id = requestAnimationFrame(tick);
-    owed = Math.min(owed + Math.max(0, now - last), 250);
+    owed = Math.min(owed + Math.max(0, now - last) * (pace ? pace() : 1), 250);
     last = now;
     while (owed >= interval) {
       owed -= interval;
@@ -47,7 +54,10 @@ type InputOf<G> = G extends Game
   : Json;
 
 export interface RealtimeOptions<S> {
-  /** The simulation advances while true. The first step starts the run. Defaults to true. */
+  /**
+   * The simulation advances while true. The first step starts the run.
+   * Defaults to true. Matches across devices ignore it.
+   */
   running?: boolean;
   /** Called after every step with the new state. Don't change it. */
   onStep?: (state: S, step: number) => void;
@@ -61,6 +71,11 @@ export interface RealtimeOptions<S> {
   render?: boolean;
   /** Milliseconds to wait after the last step before handing in the run. */
   holdMs?: number;
+  /**
+   * Draws these numbers smoothly between steps and across corrections from
+   * other devices. `state` is then a copy made for drawing every frame.
+   */
+  glide?: Glide;
 }
 
 export interface RealtimeRun<S, I> {
@@ -73,6 +88,12 @@ export interface RealtimeRun<S, I> {
   over: boolean;
   /** Records an input for the next step. Inputs are small JSON values. */
   input: (input: I) => boolean;
+  /** What holds up a match for several seats. `Playfield` shows it. */
+  hold: RunHold | null;
+  /** Starts a match for several seats on this device. */
+  start: () => void;
+  /** Whether a match for several seats is played across devices. */
+  online: boolean;
 }
 
 /** Runs this game's `realtime` simulation on the device and hands in the inputs at the end. */
@@ -84,20 +105,38 @@ export function useRealtime<G extends Game>(
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const latest = useRef(options);
   latest.current = options;
-  const { running = true } = options;
+  const many = run.many;
+  const running = (options.running ?? true) || !!many?.linked;
   const live = run.phase === 'ready' || run.phase === 'playing';
+  const smooth = useRef<ReturnType<typeof glider> | null>(null);
+  const drawn = useRef<any>(null);
+  if (options.glide && !smooth.current) smooth.current = glider(options.glide);
+  many?.delay(options.holdMs ?? 0);
 
   useEffect(() => run.subscribe(refresh), [run]);
   useEffect(() => {
     if (!running || !live) return;
     let moved = false;
+    let fixed = many?.fixed ?? 0;
+    const g = smooth.current;
+    g?.reset();
+    g?.step(run.state);
+    const settle = () => {
+      if (!many || many.fixed === fixed) return;
+      fixed = many.fixed;
+      g?.correct(run.state);
+      moved = true;
+    };
     return clock(
       run.rate,
       () => {
+        many?.pump();
+        settle();
         if (!run.tick()) return;
+        g?.step(run.state);
         moved = true;
         latest.current.onStep?.(run.state, run.step);
-        if (run.phase === 'saving') {
+        if (run.phase === 'saving' && !many) {
           const hold = latest.current.holdMs ?? 0;
           if (hold > 0) setTimeout(() => void run.save(), Math.min(hold, 3000));
           else void run.save();
@@ -105,21 +144,38 @@ export function useRealtime<G extends Game>(
       },
       (alpha) => {
         const { onFrame, render = !onFrame } = latest.current;
-        onFrame?.(run.state, alpha);
+        settle();
+        const going = !many?.hold && (run.phase === 'playing' || run.phase === 'ready');
+        if (g) {
+          if (going && run.phase === 'playing') {
+            drawn.current = g.draw(run.state, alpha, performance.now());
+            moved = true;
+          } else {
+            if (drawn.current) moved = true;
+            drawn.current = null;
+            g.reset();
+            g.step(run.state);
+          }
+        }
+        onFrame?.(drawn.current ?? run.state, alpha);
         if (moved && render) refresh();
         moved = false;
       },
+      many ? () => many.pace() : undefined,
     );
   }, [run, running, live]);
 
   const { phase } = run;
   return {
-    state: run.state,
+    state: (live && drawn.current) || run.state,
     step: run.step,
     rate: run.rate,
     phase,
     over: !live,
     input: (input) => run.input(input as Json),
+    hold: many?.hold ?? null,
+    start: () => many?.go(),
+    online: !!many?.linked,
   };
 }
 
@@ -127,6 +183,20 @@ export function useRealtime<G extends Game>(
 export function RunStatus({ run }: { run: Run }) {
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   useEffect(() => run.subscribe(refresh), [run]);
+  useEffect(() => {
+    const many = run.many;
+    if (!many) return;
+    const off = many.attach();
+    // Frames stop in a hidden tab, and a game may pause its own loop.
+    const timer = setInterval(() => many.pump(), 100);
+    const sight = () => document.hidden && many.hide();
+    document.addEventListener('visibilitychange', sight);
+    return () => {
+      off();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', sight);
+    };
+  }, [run]);
   if (run.phase === 'failed')
     return (
       <div className="z-run" role="alert">

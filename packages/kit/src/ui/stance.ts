@@ -47,6 +47,8 @@ export interface Shape {
   tall?: number;
   /** Width of the controls when they stand beside the table. */
   column: number;
+  /** Height of the only controls, which go beneath or beside. Replaces a shot table's. */
+  pad?: number;
 }
 
 /** Whether a table turns a quarter to lie along a portrait window. */
@@ -61,6 +63,17 @@ export function stance(shape: Shape, space: Space, beside?: boolean): Stance {
   const vh = (turned ? shape.w : shape.h) + 2 * shape.margin;
   const most = shape.tall ? shape.tall / vh : Infinity;
   const fit = (w: number, h: number) => Math.max(0, Math.min(w / vw, h / vh, most));
+  if (shape.pad !== undefined) {
+    const room = shape.pad ? shape.pad + GAP : 0;
+    const below = fit(space.width, space.height - room);
+    const by = fit(space.width - room, space.height);
+    const aside = room > 0 && by > below * 1.05;
+    const k = Math.min(
+      (space.width - (aside ? room : 0)) / vw,
+      Math.max(aside ? by : below, Math.min(most, LEAST / Math.max(vw, vh))),
+    );
+    return { turned, beside: aside, width: Math.floor(vw * k), height: Math.floor(vh * k) };
+  }
   const under = fit(space.width - BAR - GAP, space.height - ROW - GAP);
   const side = fit(space.width - BAR - shape.column - 2 * GAP, space.height);
   // Controls stay beneath unless moving them aside makes the table clearly
@@ -95,11 +108,11 @@ export function useStance(ref: RefObject<HTMLElement | null>, shape: Shape): Sta
   const [now, setNow] = useState<Stance | null>(null);
   const over = useRef(false);
   over.current = !!useContext(MatchContext)?.result;
-  const { w, h, margin, turn, tall, column } = shape;
+  const { w, h, margin, turn, tall, column, pad } = shape;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const form = { w, h, margin, turn, tall, column };
+    const form = { w, h, margin, turn, tall, column, pad };
     let key = '';
     let since = 0;
     let held: Stance | null = null;
@@ -147,6 +160,6 @@ export function useStance(ref: RefObject<HTMLElement | null>, shape: Shape): Sta
       watch.disconnect();
       cancelAnimationFrame(later);
     };
-  }, [ref, w, h, margin, turn, tall, column]);
+  }, [ref, w, h, margin, turn, tall, column, pad]);
   return now;
 }

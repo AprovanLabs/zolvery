@@ -1,7 +1,18 @@
 // The fixed-step loop. The sandbox and the view both run this code.
-import type { Context, Game, Json, Random, Result, SetupContext } from '../api';
-import { type ChanceStream, chance } from '../runtime/chance';
+import type {
+  Context,
+  Game,
+  Json,
+  Random,
+  Result,
+  Seat,
+  SetupContext,
+  Strength,
+  TickBotContext,
+} from '../api';
+import { type ChanceStream, chance, Stream } from '../runtime/chance';
 import { check, checkResult, copy } from '../runtime/check';
+import { VERSUS } from './link';
 import { checkInput, REPLAY, type RunStart, type Tape } from './tape';
 
 // Rules get the stream without its cursor.
@@ -63,7 +74,7 @@ export function simulate(game: Game, base: Context, start: RunStart, state: unkn
       else if (sim.step >= rt.maxSteps) sim.result = { winners: [], label: "Time's up" };
     },
     settle() {
-      sim.state = copy(sim.state, 'State', REPLAY.stateChars);
+      sim.state = copy(sim.state, 'State', base.seats > 1 ? VERSUS.stateChars : REPLAY.stateChars);
       Object.assign(ctx, copy(base, 'Context'));
     },
   };
@@ -112,4 +123,72 @@ export function record(game: Game, base: Context, start: RunStart, state: unknow
     },
     tape: () => ({ steps: sim.step - start.step, inputs: inputs.slice() }),
   };
+}
+
+/** Validates an input one seat of several holds. */
+export const checkHeld = (input: unknown): Json =>
+  copy(input ?? null, 'An input', VERSUS.inputChars);
+
+export interface Versus {
+  readonly sim: Sim;
+  /** The input each seat holds. */
+  held: Json[];
+  /** The strength of each seat a bot plays now. */
+  bots: (Strength | null)[];
+  /** Advances one step, letting bots choose first. */
+  tick(): void;
+}
+
+/**
+ * A match several seats play at once. A bot's chance depends only on the step
+ * and the seat, so a device that predicts the match predicts its bots too.
+ */
+export function versus(
+  game: Game,
+  base: Context,
+  start: RunStart,
+  state: unknown,
+  bots: (Strength | null)[] = start.bots ?? [],
+): Versus {
+  const sim = simulate(game, base, start, state);
+  const think = game.realtime!.bot;
+  const n = base.seats;
+  let random: Random | null = null;
+  let at: Seat = 0;
+  const draw = () => (random ??= hide(chance(start.seed, 0, Stream.bot, sim.step * 16 + at)));
+  const ctx: TickBotContext = {
+    ...base,
+    step: 0,
+    seat: 0,
+    strength: 'medium',
+    random: {
+      next: () => draw().next(),
+      int: (a, b) => draw().int(a, b),
+      die: (s) => draw().die(s),
+      pick: (items) => draw().pick(items),
+      shuffle: (items) => draw().shuffle(items),
+    },
+  };
+  const v: Versus = {
+    sim,
+    held: Array.from({ length: n }, () => null),
+    bots: Array.from({ length: n }, (_, i) => bots[i] ?? null),
+    tick() {
+      if (sim.result) return;
+      if (think)
+        for (let i = 0; i < n; i++) {
+          const strength = v.bots[i];
+          if (!strength) continue;
+          random = null;
+          at = i;
+          ctx.step = sim.step;
+          ctx.seat = i;
+          ctx.strength = strength;
+          const input = think(sim.state, ctx);
+          if (input != null) v.held[i] = checkHeld(input);
+        }
+      sim.tick(v.held.slice());
+    },
+  };
+  return v;
 }

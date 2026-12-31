@@ -169,6 +169,18 @@ function Privacy() {
           </>
         )}
 
+        <h3>Real-time games online</h3>
+        <p>
+          Online matches of real-time games always run on the players' devices, which connect
+          directly as described above. When devices can't connect, or you choose to play through our
+          server, it passes the game's messages along without storing them. We store who played, how
+          far the match has gone, and the result the running device reported, which we don't check.
+          While a match is on, we also keep which player runs it and one recent copy of it, and we
+          delete that copy when the match ends. Your browser keeps a copy of your latest few such
+          matches. Spectators can't watch them.
+          {plans ? ' These games always run on devices, even at tables a subscriber opens.' : ''}
+        </p>
+
         <h3>Invitations</h3>
         <p>
           People who have played an online match with you can invite you to their table, and you can

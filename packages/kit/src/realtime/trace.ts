@@ -58,7 +58,10 @@ export function sampleConfig(m: Manifest): MatchConfig | null {
   return {
     seed: '5a17c3e9'.repeat(8),
     day: '2026-01-01',
-    seats: [{ name: 'Player', bot: null }],
+    seats: Array.from({ length: m.seats.max }, (_, i) => ({
+      name: i ? `Player ${i + 1}` : 'Player',
+      bot: null,
+    })),
     daily: !!m.daily?.generated,
   };
 }
@@ -72,7 +75,7 @@ export async function sampleHost(rules: Rules, config: MatchConfig) {
   const seen = {
     state: m.state,
     me: 0,
-    seats: [{ seat: 0, name: m.seats[0].name, bot: false, local: true }],
+    seats: m.seats.map((s, seat) => ({ seat, name: s.name, bot: false, local: seat === 0 })),
     turn: m.turn,
     result: m.result,
     settings: m.settings,

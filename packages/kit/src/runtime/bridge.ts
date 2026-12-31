@@ -1,5 +1,6 @@
 // The only calls a game view may make to its host.
 import type { Json, Move, Outcome } from '../api';
+import { checkLive, checkPoint, type RunPoint } from '../realtime/link';
 import { checkTape, REPLAY, type Tape } from '../realtime/tape';
 import { checkMarks } from '../realtime/trace';
 import type { MatchHost } from './host';
@@ -39,9 +40,37 @@ export const sendTape = (call: (args: object) => Promise<unknown>, tape: Tape) =
 function runFor(host: MatchHost) {
   let text = '';
   let busy = false;
-  return async ({ begin, at, part, last, failed }: Record<string, unknown>): Promise<Outcome> => {
+  return async ({
+    begin,
+    at,
+    part,
+    last,
+    failed,
+    end,
+    live,
+    term,
+  }: Record<string, unknown>): Promise<Outcome> => {
     const run = host.run;
     if (!run) return { ok: false, reason: 'This game takes no inputs' };
+    if (live !== undefined) {
+      if (!run.link || typeof term !== 'number') return { ok: false, reason: 'Not connected' };
+      try {
+        run.link.send(term, checkLive(live));
+        return { ok: true };
+      } catch {
+        return { ok: false, reason: 'Invalid message' };
+      }
+    }
+    if (end !== undefined) {
+      if (!run.end) return { ok: false, reason: 'This game takes no result' };
+      let point: RunPoint;
+      try {
+        point = checkPoint(end, host.get().seats.length);
+      } catch (e) {
+        return { ok: false, reason: (e as Error).message };
+      }
+      return run.end(point);
+    }
     if (run.fail && typeof failed === 'string') {
       run.fail(failed.slice(0, 300));
       return { ok: true };

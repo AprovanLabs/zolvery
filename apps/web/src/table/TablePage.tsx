@@ -15,6 +15,7 @@ import {
 import {
   allowsDirect,
   hasTables,
+  isVersus,
   type Manifest,
   ranks,
   type Strength,
@@ -194,7 +195,8 @@ function PlannedWiring({
       <p className="hint">{runsNote(m, false, false)}</p>
     ) : null;
   const hosts = hostsTable(actor, table);
-  const edits = hosts && table.status !== 'playing';
+  const live = isVersus(m);
+  const edits = hosts && table.status !== 'playing' && !live;
   const may = privy(actor);
   const summary = !table.direct
     ? runsNote(m, false, false)
@@ -203,7 +205,9 @@ function PlannedWiring({
     return (
       <div className="table-settings table-link">
         <p className="hint">{summary}</p>
-        {table.direct && needsPlan(actor, 'table.private') && <Upgrade note={offer(hosts)} />}
+        {table.direct && needsPlan(actor, 'table.private') && (
+          <Upgrade note={offer(hosts && !live)} />
+        )}
       </div>
     );
   const own = table.direct && canConnect();
@@ -287,7 +291,8 @@ function OpenWiring({
   const [open, setOpen] = useState(false);
   const m = game.manifest;
   const seated = table.players.some((p) => p.id === me);
-  const edits = allowsDirect(m) && table.status !== 'playing' && hostsTable(actor, table);
+  const edits =
+    allowsDirect(m) && !isVersus(m) && table.status !== 'playing' && hostsTable(actor, table);
   if (!table.casual) return null;
   if (table.pace) return null;
   if (!table.direct && !edits)
@@ -377,7 +382,7 @@ function Setup({ table, game, me, act }: Props) {
     table.players.length > 1;
   return (
     <div className="table-settings options">
-      {table.pace && (table.players.length > 1 || actor.guest || inChat()) ? (
+      {isVersus(m) ? null : table.pace && (table.players.length > 1 || actor.guest || inChat()) ? (
         pace
       ) : (
         <PaceRow
@@ -1182,6 +1187,8 @@ const Removed = () => (
 );
 
 interface Wired {
+  /** Asks to take part in matches devices run even with direct connections off. */
+  need: (on: boolean) => void;
   conn: Connection;
   direct: boolean;
   choose: (on: boolean) => void;
@@ -1191,6 +1198,9 @@ function WithGame(props: Wired & { table: Table; link: Link }) {
   const { game: slug, version } = props.table;
   const path = `/games/${encodeURIComponent(slug)}`;
   const game = useLoad(`${path}@${version}`, () => api<GameDetail>(path), { keep: true });
+  const { need } = props;
+  const live = game.status === 'ready' && isVersus(game.data.manifest);
+  useEffect(() => need(live), [need, live]);
   if (game.status === 'error' && game.error instanceof ApiFailure && game.error.status === 404)
     return (
       <Page back={BACK}>
@@ -1253,8 +1263,22 @@ export function TablePage({ params }: { params: Params }) {
   const able = !!actor.id && !actor.terms;
   // Under plans every device takes part, through Zolvery when it can't or won't connect directly.
   const shield = planned(actor) && privy(actor) && !direct;
-  const peer = planned(actor) ? able && (direct || shield) : direct && able && canConnect();
-  const via = shield ? 'shield' : planned(actor) && !canConnect() ? 'relay' : undefined;
+  // Real-time tables run between devices even without plans.
+  const [always, setAlways] = useState(false);
+  const peer = planned(actor)
+    ? able && (direct || shield)
+    : always
+      ? able
+      : direct && able && canConnect();
+  const via = shield
+    ? 'shield'
+    : planned(actor)
+      ? canConnect()
+        ? undefined
+        : 'relay'
+      : always && !(direct && canConnect())
+        ? 'relay'
+        : undefined;
   useEffect(() => {
     const c = connect(params.id, peer ? newPeerId() : undefined, via);
     setConn(c);
@@ -1268,6 +1292,7 @@ export function TablePage({ params }: { params: Params }) {
     <Connected
       conn={conn}
       direct={direct}
+      need={setAlways}
       choose={(on) => {
         setDirect(on);
         choose({ standing, on });

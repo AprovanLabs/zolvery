@@ -1,18 +1,18 @@
 /* Tables for aiming and shooting. Sizes of the controls repeat those in stance.ts. */
 
-.z-board:has(.z-shots) {
+.z-board:has(.z-shots, .z-arena) {
   gap: 8px;
   padding-block: 6px;
 }
 @media (max-width: 480px) {
-  .z-board:has(.z-shots) {
+  .z-board:has(.z-shots, .z-arena) {
     gap: 6px;
     padding: 2px 4px 4px;
   }
-  .z-board:has(.z-shots) .z-seats:not([data-compact]) {
+  .z-board:has(.z-shots, .z-arena) .z-seats:not([data-compact]) {
     gap: 6px;
   }
-  .z-board:has(.z-shots) .z-seats:not([data-compact]) .z-seat {
+  .z-board:has(.z-shots, .z-arena) .z-seats:not([data-compact]) .z-seat {
     padding: 4px 10px;
   }
 }
@@ -225,11 +225,11 @@
   padding-inline: 2px;
 }
 
-.z-board:has(.z-shots) .z-status {
+.z-board:has(.z-shots, .z-arena) .z-status {
   min-height: 36px;
 }
 @media (max-width: 480px) {
-  .z-board:has(.z-shots) .z-status {
+  .z-board:has(.z-shots, .z-arena) .z-status {
     min-height: 46px;
     font-size: 14px;
   }

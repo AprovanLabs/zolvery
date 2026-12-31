@@ -7,6 +7,7 @@ import {
   DEBUG_NAMESPACE,
   debugBridge,
   type LogLine,
+  liveNotice,
   type MatchHost,
   preferBridge,
   preferencesOf,
@@ -66,6 +67,7 @@ export function GameFrame({
     const cache = away.current && !debug && !src.includes('?') ? frameCache(frameOrigin) : null;
     let frame: Frame;
     let forget = () => {};
+    let unhear = () => {};
     let space: ReturnType<typeof watchRoom> | undefined;
     let settle: ReturnType<typeof setTimeout> | undefined;
     let show: (() => void) | undefined;
@@ -113,6 +115,7 @@ export function GameFrame({
       made.ready.then(
         () => {
           if (!live) return;
+          if (host.run?.link) unhear = host.run.link.listen((d) => made.reveal(liveNotice(d)));
           if (space) {
             // A view that fills is shown once it has grown.
             show = () => {
@@ -151,6 +154,7 @@ export function GameFrame({
     return () => {
       live = false;
       off();
+      unhear();
       forget();
       space?.stop();
       clearTimeout(settle);

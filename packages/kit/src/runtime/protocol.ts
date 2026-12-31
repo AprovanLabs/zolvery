@@ -151,8 +151,14 @@ export interface Operations {
   bot: { in: { match: Match; seat: Seat; strength?: Strength }; out: Move | null };
   view: { in: { match: Match; seat: Seat | null }; out: Json };
   entries: { in: { match: Match }; out: BoardEntry[] };
-  /** Advances a real-time match. `inputs[i]` holds the inputs for step i of this batch. */
-  advance: { in: { match: Match; inputs: Json[][] }; out: Match };
+  /**
+   * Advances a real-time match. `inputs[i]` holds the inputs for step i of this
+   * batch. With several seats, `bots` lets computer players fill those seats.
+   */
+  advance: {
+    in: { match: Match; inputs: Json[][]; bots?: (Strength | null)[] };
+    out: Match;
+  };
   /** Records up to `steps` steps played by `realtime.sample`. */
   sample: { in: { match: Match; steps: number }; out: Trace };
 }
