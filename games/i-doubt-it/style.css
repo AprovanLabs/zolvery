@@ -1,0 +1,48 @@
+.doubt {
+  gap: 10px;
+}
+.doubt .d-table {
+  min-height: 230px;
+}
+.doubt .z-status {
+  min-height: 44px;
+}
+.d-center {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.d-who {
+  font-weight: 600;
+}
+.d-ahead {
+  display: inline-flex;
+  gap: 4px;
+}
+.d-ahead b {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--z-soft);
+  color: var(--z-muted);
+  font: 800 14px / 1 var(--z-display);
+}
+.d-ahead b[data-now] {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.d-news {
+  margin: 0;
+  color: var(--z-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.d-acts .z-button {
+  min-width: 130px;
+  padding-inline: 16px;
+}

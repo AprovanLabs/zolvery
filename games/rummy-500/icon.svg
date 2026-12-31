@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Rummy 500</title>
+  <rect x="20" y="76" width="104" height="150" rx="16"/>
+  <rect x="76" y="52" width="104" height="150" rx="16"/>
+  <rect x="132" y="28" width="104" height="150" rx="16" fill="#d42a2a"/>
+  <path d="M184 70l26 33-26 33-26-33z" stroke-width="10"/>
+  <circle cx="48" cy="108" r="9" fill="#111" stroke="none"/>
+  <circle cx="104" cy="84" r="9" fill="#111" stroke="none"/>
+  <circle cx="104" cy="116" r="9" fill="#111" stroke="none"/>
+</svg>

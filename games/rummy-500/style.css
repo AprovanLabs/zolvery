@@ -1,0 +1,79 @@
+.rummy {
+  gap: 10px;
+}
+.rummy .r-table {
+  min-height: 260px;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.rummy .z-status {
+  min-height: 40px;
+}
+.r-sort {
+  padding: 2px 10px;
+  border: 1.5px solid var(--z-rule);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: var(--z-font-label);
+  cursor: pointer;
+}
+.r-piles {
+  --z-card-w: 48px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+}
+.r-piles > .z-pile {
+  --z-card-w: calc(52px * var(--z-grow-cards, 1));
+  flex: none;
+}
+.r-discards {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  row-gap: 12px;
+  min-width: 0;
+  min-height: 70px;
+  margin: 0;
+  padding: 0 calc(26px * var(--z-grow-cards, 1)) 0 0;
+  border: 0;
+}
+.r-discards > .z-card[data-face] {
+  --z-w: calc(52px * var(--z-grow-cards, 1));
+  --z-lift: 3px;
+  flex: none;
+  margin-right: calc(var(--z-w) * -0.46);
+  border-width: var(--z-line-thin);
+}
+.r-discards > .z-card:not(:last-child) .z-card-pip {
+  visibility: hidden;
+}
+.r-discards > .r-off {
+  background: var(--z-soft);
+}
+.r-discards > .r-can:not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--z-good) 45%, white);
+}
+.r-melds .z-cardgroup > .z-card + .z-card {
+  margin-left: calc(var(--z-w) * -0.55);
+}
+.r-acts .z-button {
+  min-width: 130px;
+  padding-inline: 16px;
+}
+.r-recap {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 440px;
+}
+.r-recap .z-scorecard {
+  padding: 8px 14px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Liar's Dice</title>
+  <g transform="rotate(14 176 178)">
+    <rect x="128" y="130" width="96" height="96" rx="18"/>
+    <circle cx="156" cy="158" r="11" fill="#111" stroke="none"/><circle cx="196" cy="198" r="11" fill="#111" stroke="none"/>
+  </g>
+  <g transform="rotate(-14 100 120)">
+    <path d="M62 34h76l30 160H32z" fill="#ff9a62"/>
+    <path d="M40 156h120" fill="none"/>
+  </g>
+</svg>
