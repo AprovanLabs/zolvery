@@ -1,32 +1,18 @@
-.flags,
-.flag-lookup {
+.flags {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: 20px;
 }
-.flag-lookup {
-  margin-top: 8px;
-}
-.flag-source,
-.flag header {
+.flag-source {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
 }
-.flag-source button,
-.flag .tag {
+.flag-source button {
   flex: none;
 }
-.flag {
-  gap: 8px;
-  overflow-wrap: anywhere;
-}
-.flag .tag[data-on] {
-  background: var(--ink);
-  color: var(--paper);
-}
-.flag .hint strong {
+.flags .hint strong {
   color: var(--ink);
   font-weight: 600;
 }

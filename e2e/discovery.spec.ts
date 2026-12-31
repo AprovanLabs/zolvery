@@ -118,7 +118,7 @@ test('lists a game without details and confirms what its maker proposes', async 
   const other = await (await browser.newContext({ baseURL })).newPage();
   await other.context().addCookies((await mod.storageState()).cookies);
   await mod.dispose();
-  await other.goto('/moderation');
+  await other.goto('/moderation/reviews');
   const card = other.getByRole('article', { name: `Listing: ${name}` });
   await expect(card).toContainText('Relaxing');
   await card.getByRole('button', { name: 'Confirm details' }).click();

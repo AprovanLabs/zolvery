@@ -15,6 +15,7 @@ import { useMedia } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
 import { ago, plural } from '../app/format';
 import { localRules } from '../app/local';
+import { moderationPath } from '../app/moderation';
 import { Slot } from '../app/registry';
 import { Link, type Params } from '../app/router';
 import {
@@ -31,7 +32,6 @@ import {
   SelectRow,
   Tabs,
 } from '../app/ui';
-
 import { shortDay } from '../boards/format';
 import { showContent } from '../boards/text';
 import { Asset, ordered } from '../editor/Files';
@@ -43,7 +43,7 @@ import { DESKTOP, PHONE } from './layout';
 import { needsContent, STATUS, subject } from './model';
 import { Findings, LayoutCheck, Trial } from './Trial';
 
-const BACK = { to: '/review', label: 'Reviews' };
+const BACK = { to: moderationPath('reviews'), label: 'Reviews' };
 
 function Source({ files }: { files: SourceFiles }) {
   const names = useMemo(() => ordered(files), [files]);

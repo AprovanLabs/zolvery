@@ -347,7 +347,7 @@ test.describe('with AI building on', () => {
     await page.goto('/make');
     await expect(page.getByLabel('Describe your game')).toBeVisible();
     await expect(page.getByText('credits')).toHaveCount(0);
-    await page.goto('/moderation');
+    await page.goto('/moderation/settings');
     const cap = page.getByLabel('Daily cap in dollars');
     await expect(cap).toHaveValue('2.00');
     await cap.fill('5');

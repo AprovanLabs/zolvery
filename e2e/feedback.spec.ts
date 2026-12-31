@@ -65,7 +65,7 @@ test('sends feedback with a screenshot to moderators @phone', async ({ page }) =
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
 
   await signIn(page.request, 'e2e-mod');
-  await page.goto('/moderation');
+  await page.goto('/moderation/feedback');
   const item = page.getByRole('listitem').filter({ hasText: text });
   await expect(item).toContainText(game.version.slice(0, 8));
   await expect(item).toContainText(`${body.viewport.width} × ${body.viewport.height}`);

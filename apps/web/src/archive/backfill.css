@@ -1,21 +1,11 @@
-.fill,
 .fill-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
-.fill .field {
-  margin: 0;
-}
-.fill b {
+.fill-form b,
+.fill-batch b {
   font-weight: 550;
-}
-.fill summary {
-  color: var(--muted-strong);
-  cursor: pointer;
-}
-.fill details[open] > summary {
-  margin-bottom: 10px;
 }
 .fill-pair {
   display: grid;
@@ -37,6 +27,25 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.fill-added .tag {
+.fill-day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.fill-day b {
+  flex: none;
+  min-width: 64px;
+  font-weight: 550;
+}
+.fill-day > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fill-day .tag {
   flex: none;
 }

@@ -27,6 +27,7 @@ import {
   optionsOf,
   Page,
   RowButton,
+  SearchField,
   Section,
   SwitchRow,
   Tabs,
@@ -555,23 +556,16 @@ function Home() {
       <main className="column home">
         <h1 className="sr-only">Zolvery games</h1>
         {shown && (
-          <div className="search">
-            <Icon name="search" />
-            <input
-              type="search"
-              // biome-ignore lint/a11y/noAutofocus: opened by the search button.
-              autoFocus
-              aria-label="Search games"
-              placeholder="Search games"
-              maxLength={80}
-              value={b.q ?? ''}
-              onChange={(e) => {
-                setOpen(true);
-                go({ ...b, q: e.target.value || undefined });
-              }}
-              onKeyDown={(e) => e.key === 'Escape' && clear()}
-            />
-          </div>
+          <SearchField
+            autoFocus
+            label="Search games"
+            value={b.q ?? ''}
+            onChange={(q) => {
+              setOpen(true);
+              go({ ...b, q: q || undefined });
+            }}
+            onKeyDown={(e) => e.key === 'Escape' && clear()}
+          />
         )}
         <Load of={games} loading={<Skeleton />}>
           {(list) => <Catalog games={list.data} offline={list.offline} b={b} clear={clear} />}

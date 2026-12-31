@@ -34,6 +34,6 @@ Types are in `packages/kit/src/platform/moderation.ts`.
 
 ## Web
 
-`apps/web/src/moderation` fills `game.about`, `board.entry`, `table.player`, `assist.suggestion`, `profile.actions`, `profile.section`, `account.links`, and `account.section`. Its dialog lives in `app.overlay`, so it survives the row it was opened from. Features add settings to the moderation page through `moderation.section` and work to do through `moderation.queue`.
+`apps/web/src/moderation` fills `game.about`, `board.entry`, `table.player`, `assist.suggestion`, `profile.actions`, `profile.section`, `account.links`, and `account.section`. Its dialog lives in `app.overlay`, so it survives the row it was opened from. The moderation page has one area for each kind of work: reports at `/moderation`, then `/moderation/reviews`, `/moderation/puzzles`, `/moderation/feedback`, `/moderation/catalog`, and `/moderation/settings`. Features add a section to an area through `Feature.moderation`, and `waiting` there counts what needs a moderator. Sections are built from `apps/web/src/app/manage.tsx`. See [decision 0083](../../../../docs/decisions/0083-moderation-areas.md).
 
 The privacy page is `apps/web/src/privacy`. Update it when a feature keeps or shares new data.

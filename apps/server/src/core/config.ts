@@ -415,7 +415,7 @@ export const BUDGET = {
     /** Pause between days scheduled in the background, so moves go first. */
     pauseMs: 50,
     everyMs: 15 * 60_000,
-    /** Items and scheduled days in one answer. */
+    /** Items in one answer unless it asks for up to `SUPPLY.decide`, and scheduled days. */
     page: 25,
     days: 30,
   },

@@ -162,6 +162,12 @@ textarea {
   color: var(--ink);
 }
 
+.btn.btn-small {
+  height: 34px;
+  padding: 0 13px;
+  font-size: 13.5px;
+}
+
 .game-icon {
   flex: none;
   object-fit: contain;
@@ -570,7 +576,8 @@ html:has(.dialog[open]) {
 .toast > span {
   flex: 1;
 }
-.toast .btn-primary {
+.toast .btn-primary,
+.toast .btn-secondary {
   height: 34px;
   padding: 0 14px;
 }
@@ -691,6 +698,10 @@ html:has(.dialog[open]) {
   font-size: 12px;
   font-weight: 550;
   line-height: 18px;
+}
+.tag[data-strong] {
+  background: var(--ink);
+  color: var(--paper);
 }
 .text-link {
   padding: 0;
@@ -1280,6 +1291,32 @@ a.row:active {
   font-family: ui-monospace, monospace;
   font-size: 12.5px;
   resize: none;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+.search:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 16px;
 }
 
 .share-field {

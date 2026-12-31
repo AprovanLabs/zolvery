@@ -18,6 +18,7 @@ export const routes = features
 
 export const aliases = features.flatMap((f) => (f.alias ? [f.alias] : []));
 export const nav = ordered(features.flatMap((f) => f.nav ?? []));
+export const moderation = ordered(features.flatMap((f) => f.moderation ?? []));
 export const sources = features.flatMap((f) => f.sources ?? []);
 /** Games outside the catalog that `player` can reach. */
 export const unlisted = async (player: string) =>

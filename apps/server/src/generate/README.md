@@ -14,7 +14,7 @@ A rejected try is repeated at once, telling the model why. When the model servic
 
 ## Budget
 
-Spending has its own ledger, separate from AI help, with the same reservation before each call. `ZOLVERY_GENERATE_BUDGET` caps all games at up to $10 a day, and each generator's `budget` caps its game. When a call doesn't fit, that game waits for the next day. Moderators can lower the cap at `/moderation`, and $0 pauses generation.
+Spending has its own ledger, separate from AI help, with the same reservation before each call. `ZOLVERY_GENERATE_BUDGET` caps all games at up to $10 a day, and each generator's `budget` caps its game. When a call doesn't fit, that game waits for the next day. Moderators can lower the cap at `/moderation/puzzles`, and $0 pauses generation.
 
 ## Checks
 
@@ -31,7 +31,7 @@ With `approval` on the generator or `ZOLVERY_GENERATE_APPROVAL=1`, content then 
 
 ## Moderation
 
-`/moderation` shows spending, each upcoming day, and the past week. Moderators can read, approve, withdraw, or regenerate an upcoming day. Content uploaded on a game's Daily content page takes the place of the generated content for that day, and removing the upload brings the generated content back.
+`/moderation/puzzles` shows spending, each upcoming day, and the past week. Moderators can read, approve, withdraw, or regenerate an upcoming day. Content uploaded on a game's Daily content page takes the place of the generated content for that day, and removing the upload brings the generated content back.
 
 A day under way keeps its content, so every player gets the same puzzle. Once the day has settled, a moderator can withdraw it from replays. That removes replays of the day already started, so the next one has built-in content.
 

@@ -6,6 +6,8 @@ export interface Route {
   /** Such as `/play/:slug`. */
   path: string;
   component: ComponentType<{ params: Params }>;
+  /** Routes with the same `keep` share one mounted page as the address moves between them. */
+  keep?: string;
 }
 
 /** Another address for a page, such as a short link. Returns where it leads, or null. */

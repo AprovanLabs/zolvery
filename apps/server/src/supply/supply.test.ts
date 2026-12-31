@@ -134,6 +134,18 @@ it('imports in parts, skips repeats, and holds everything for review', async () 
   expect(await t.served(on(1))).toBeNull();
 });
 
+it('pages through as many items as one decision covers', async () => {
+  const t = await start();
+  await t.add(batch(6));
+  const first = (await t.mod('/supply/quiz?limit=4')).body as SupplyPage;
+  expect(first.items).toHaveLength(4);
+  const rest = (await t.mod(`/supply/quiz?limit=200&after=${first.after}`)).body as SupplyPage;
+  expect(rest).toMatchObject({ after: null });
+  expect(rest.items).toHaveLength(2);
+  for (const bad of ['0', '201', 'many'])
+    expect((await t.mod(`/supply/quiz?limit=${bad}`)).status).toBe(400);
+});
+
 it('schedules approved items from tomorrow and serves them', async () => {
   const t = await start();
   await t.add(batch(6));

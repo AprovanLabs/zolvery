@@ -161,10 +161,6 @@ export interface Slots {
   'content.more': { game: GameDetail };
   /** The days one batch of generated past days made, with ways to review them. */
   'content.batch': { batch: BackfillBatch; changed: () => void };
-  /** A section at the top of the moderation page. */
-  'moderation.queue': Record<string, never>;
-  /** A section of the moderation page. */
-  'moderation.section': Record<string, never>;
   /** A section beside a submitted game, for reviewers. */
   'review.panel': {
     game: GameDetail;
@@ -247,6 +243,19 @@ export interface NavItem {
   show?: (actor: Actor) => boolean;
 }
 
+/** The parts of the moderation page. Each has an address under `/moderation`. */
+export type ModerationArea =
+  'reports' | 'reviews' | 'puzzles' | 'feedback' | 'catalog' | 'settings';
+
+/** A section moderators find in one area of the moderation page. */
+export interface ModerationPart {
+  area: ModerationArea;
+  order?: number;
+  component: ComponentType;
+  /** How many things in it wait for a moderator. The area shows the total. */
+  waiting?: () => Promise<number>;
+}
+
 /** Hears about one match on the game page, embeds included. */
 export interface MatchWatch {
   /** The match opened. Returns a function called when it closes. */
@@ -263,6 +272,7 @@ export interface Feature {
   slots?: { [K in keyof Slots]?: SlotEntry<K>[] };
   sources?: (HostSource | LobbySource)[];
   nav?: NavItem[];
+  moderation?: ModerationPart[];
   /** Whether this feature fills `editor.assist` and `maker.start` for the actor now. */
   assists?: (actor: Actor) => Promise<boolean>;
   /** Offers a way to make games to a player who can't yet, or shows `otherwise`. */

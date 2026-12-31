@@ -2,6 +2,7 @@
 import {
   type ButtonHTMLAttributes,
   type ComponentType,
+  type InputHTMLAttributes,
   lazy,
   type ReactNode,
   Suspense,
@@ -26,23 +27,32 @@ type Kind = 'primary' | 'secondary' | 'quiet';
 
 export function Button({
   kind = 'secondary',
+  small,
   className,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: Kind }) {
-  return <button type="button" className={`btn btn-${kind} ${className ?? ''}`} {...rest} />;
+}: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: Kind; small?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={`btn btn-${kind} ${small ? 'btn-small ' : ''}${className ?? ''}`}
+      {...rest}
+    />
+  );
 }
 
 export function ButtonLink({
   to,
   kind = 'primary',
+  small,
   children,
 }: {
   to: string;
   kind?: Kind;
+  small?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Link to={to} className={`btn btn-${kind}`}>
+    <Link to={to} className={`btn btn-${kind}${small ? ' btn-small' : ''}`}>
       {children}
     </Link>
   );
@@ -221,6 +231,7 @@ export function Toast({
   children,
   action,
   close = 'Dismiss',
+  lasts,
   onClose,
 }: {
   icon?: IconName;
@@ -228,8 +239,17 @@ export function Toast({
   children: ReactNode;
   action?: ReactNode;
   close?: string;
+  /** Milliseconds before it closes by itself. */
+  lasts?: number;
   onClose: () => void;
 }) {
+  const done = useRef(onClose);
+  done.current = onClose;
+  useEffect(() => {
+    if (!lasts) return;
+    const t = setTimeout(() => done.current(), lasts);
+    return () => clearTimeout(t);
+  }, [lasts]);
   return (
     <div className="toast" role={alert ? 'alert' : 'status'}>
       {icon && <Icon name={icon} />}
@@ -716,6 +736,8 @@ interface TabsProps<T extends string> {
   tabs: readonly { id: T; label: string }[];
   value: T;
   onChange: (id: T) => void;
+  /** Draws the tabs as one joined control. */
+  segmented?: boolean;
 }
 
 function TabRow<T extends string>({
@@ -723,6 +745,7 @@ function TabRow<T extends string>({
   tabs,
   value,
   onChange,
+  segmented,
   scroll,
 }: TabsProps<T> & { scroll?: boolean }) {
   const row = useRef<HTMLFieldSetElement>(null);
@@ -754,6 +777,7 @@ function TabRow<T extends string>({
       className="tabs"
       aria-label={label}
       data-scroll={scroll || undefined}
+      data-segmented={segmented || undefined}
       onScroll={scroll ? edge : undefined}
     >
       {tabs.map((t) => (
@@ -950,6 +974,33 @@ export function Dialog({
       </div>
       {footer && <div className="dialog-foot">{footer}</div>}
     </dialog>
+  );
+}
+
+/** A field that narrows a list as the person types. */
+export function SearchField({
+  label,
+  value,
+  onChange,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="search">
+      <Icon name="search" />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        maxLength={80}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        {...rest}
+      />
+    </div>
   );
 }
 

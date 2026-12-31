@@ -40,7 +40,7 @@ Setting `ZOLVERY_AI_MODEL` alone uses that one model for everything. `ZOLVERY_AI
 
 ## Budget
 
-Moderators and invited makers share one budget per platform day, which starts at midnight UTC+9. It is $2 (`AI_DAILY_CAP`) unless `ZOLVERY_AI_BUDGET` sets up to $50. Moderators see today's spending at `/moderation` and can lower the cap. A cap of $0 pauses this budget. One maker may spend up to half of that day's cap (`AI_MAKER_SHARE`). A maker who has spent nothing that day may make one call even when it alone passes their share.
+Moderators and invited makers share one budget per platform day, which starts at midnight UTC+9. It is $2 (`AI_DAILY_CAP`) unless `ZOLVERY_AI_BUDGET` sets up to $50. Moderators see today's spending at `/moderation/settings` and can lower the cap. A cap of $0 pauses this budget. One maker may spend up to half of that day's cap (`AI_MAKER_SHARE`). A maker who has spent nothing that day may make one call even when it alone passes their share.
 
 - Before each call, `ledger.ts` reserves an upper bound on that call's cost in SQLite, in one transaction. A call that doesn't fit the cap or the maker's share is refused.
 - Afterward the reported cost replaces the reservation. A call that was stopped, timed out, was cut off by a restart, or reported no cost is charged in full.
@@ -96,4 +96,4 @@ Types are in `packages/kit/src/platform/assist.ts`.
 - `GET /api/assist/jobs/:job`, `POST /api/assist/jobs/:job/preview`, `/accept`, `/cancel`
 - `GET` and `POST /api/assist/budget` (moderators)
 
-`apps/web/src/assist` fills the `maker.start`, `editor.assist`, and `moderation.section` slots, and provides `Feature.assists` and `Feature.locked`.
+`apps/web/src/assist` fills the `maker.start` and `editor.assist` slots, and provides `Feature.moderation`, `Feature.assists`, and `Feature.locked`.

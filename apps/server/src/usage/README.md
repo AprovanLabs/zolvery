@@ -24,4 +24,4 @@ Players who finished a game may rate it. The prompt appears once per game, at mo
 - `GET /api/usage/ratings/:id` (maker or moderator)
 - `GET /api/usage/review`, `POST /api/usage/release/:slug`, `GET` and `POST /api/usage/exclude/:id` (moderators)
 
-`apps/web/src/usage` fills `game.result`, `game.about`, `stats.more`, `moderation.section`, and `profile.section`.
+`apps/web/src/usage` fills `game.result`, `game.about`, `stats.more`, and `profile.section`, and adds a section to `/moderation/catalog`.

@@ -37,4 +37,4 @@ Types are in `packages/kit/src/platform/series.ts`.
 
 ## Web
 
-`apps/web/src/archive` lists recent days on a game's setup screen and every day at `/archive/:slug`. `/play/:slug?mode=archive&day=YYYY-MM-DD` opens a replay, with that day's leaderboard beside it. `series.tsx` there draws any kind of series, and `model.ts` holds the calendar's dates and addresses. `Backfill.tsx` fills the `content.more` slot on `/boards/:slug/content` and a section of `/moderation`. Replays of added days show no leaderboard.
+`apps/web/src/archive` lists recent days on a game's setup screen and every day at `/archive/:slug`. `/play/:slug?mode=archive&day=YYYY-MM-DD` opens a replay, with that day's leaderboard beside it. `series.tsx` there draws any kind of series, and `model.ts` holds the calendar's dates and addresses. `Backfill.tsx` fills the `content.more` slot on `/boards/:slug/content` and a section of `/moderation/puzzles`. Replays of added days show no leaderboard.

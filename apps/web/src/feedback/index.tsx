@@ -25,7 +25,8 @@ export interface Moment {
 }
 
 const Form = later(() => import('./Form').then((m) => m.FeedbackForm), null);
-const Inbox = later(() => import('./Inbox').then((m) => m.Inbox), null);
+const Inbox = later(() => import('./Inbox').then((m) => m.Inbox));
+const Mistakes = later(() => import('./Inbox').then((m) => m.Mistakes), null);
 
 const side = (n: number) => Math.min(20_000, Math.max(1, Math.round(n)));
 
@@ -92,9 +93,12 @@ function Mistake({ game, host }: Slots['game.result']) {
 }
 
 export default defineFeature({
+  moderation: [
+    { area: 'feedback', component: Inbox },
+    { area: 'puzzles', order: 5, component: Mistakes },
+  ],
   slots: {
     'game.bar': [{ component: Ask }],
     'game.result': [{ order: 200, component: Mistake }],
-    'moderation.section': [{ order: -30, component: Inbox }],
   },
 });

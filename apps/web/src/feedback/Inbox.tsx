@@ -2,49 +2,61 @@ import { useState } from 'react';
 import { FEEDBACK, type Feedback, type FeedbackList, profilePath } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useApi } from '../app/api';
-import { ago } from '../app/format';
+import { ago, number } from '../app/format';
+import { Confirm, Empty, Facts, Glyph, Item, Items, Quote, Tag, Toolbar } from '../app/manage';
 import { Link } from '../app/router';
-import { Button, Load, Problem, Section, TextButton } from '../app/ui';
+import { Avatar, Button, ButtonLink, Load, Problem, Section, Tabs } from '../app/ui';
 import { shortDay } from '../boards/format';
 import { playPath } from '../play/model';
 import { supplyPath } from '../supply/path';
 import './feedback.css';
 
-/** Shown before a moderator asks for the rest. */
+/** Mistakes shown among other sections before a moderator asks for the rest. */
 const FIRST = 5;
 
-function Item({ f, removed }: { f: Feedback; removed: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const act = useAction();
+function Message({ f, removed }: { f: Feedback; removed: () => void }) {
   const { width, height, scale } = f.viewport;
+  const day = f.mistake?.day && !f.game.gone ? f.mistake.day : null;
   return (
-    <li className="card feedback-item" aria-label={`Feedback on ${f.game.name}`}>
-      <div className="feedback-head">
-        <h3>{f.game.gone ? f.game.name : <Link to={playPath(f.game.slug)}>{f.game.name}</Link>}</h3>
-        <p>
-          {f.by ? (
-            <Link className="text-link" to={profilePath(f.by.id)}>
-              {f.by.name}
-            </Link>
-          ) : (
-            'Not signed in'
-          )}{' '}
-          · {ago(f.at)}
-        </p>
-      </div>
-      {f.mistake && (
-        <p className="feedback-kind">
-          <span className="tag">Mistake</span>
-          {f.mistake.day && !f.game.gone ? (
-            <Link className="text-link" to={supplyPath(f.game.slug, f.mistake.day)}>
-              Puzzle for {shortDay(f.mistake.day)}
-            </Link>
-          ) : (
-            <span className="hint">Practice</span>
-          )}
-        </p>
-      )}
-      <p className="feedback-text">{f.text}</p>
+    <Item
+      label={`Feedback on ${f.game.name}`}
+      icon={f.by ? <Avatar name={f.by.name} player={f.by.id} /> : <Glyph name="person" />}
+      title={f.game.name}
+      to={f.game.gone ? null : playPath(f.game.slug)}
+      facts={[
+        f.by ? (
+          <Link className="text-link" to={profilePath(f.by.id)}>
+            {f.by.name}
+          </Link>
+        ) : (
+          'Not signed in'
+        ),
+        ago(f.at),
+        f.mistake && !day && 'Practice',
+      ]}
+      end={f.mistake && <Tag strong>Mistake</Tag>}
+      actions={
+        <Confirm
+          kind="quiet"
+          icon="trash"
+          label="Delete"
+          confirm="Confirm delete"
+          note="This message and its screenshot are deleted for good."
+          run={async () => {
+            await api(`/feedback/${f.id}/delete`, {});
+            removed();
+          }}
+          before={
+            day && (
+              <ButtonLink small kind="secondary" to={supplyPath(f.game.slug, day)}>
+                Puzzle for {shortDay(day)}
+              </ButtonLink>
+            )
+          }
+        />
+      }
+    >
+      <Quote>{f.text}</Quote>
       {f.shot && (
         <a className="feedback-shot" href={f.shot} target="_blank" rel="noreferrer">
           <img
@@ -55,39 +67,17 @@ function Item({ f, removed }: { f: Feedback; removed: () => void }) {
         </a>
       )}
       <p className="hint">
-        {width} × {height}
-        {scale !== 1 && ` at ${scale}x`} ·{' '}
-        <span title={f.version}>
-          Version {f.version.slice(0, 8)}
-          {f.game.gone ? ' (game removed)' : f.current ? ' (current)' : ' (older)'}
-        </span>
+        <Facts
+          of={[
+            `${width} × ${height}${scale !== 1 ? ` at ${scale}x` : ''}`,
+            <span title={f.version}>
+              Version {f.version.slice(0, 8)}
+              {f.game.gone ? ' (game removed)' : f.current ? ' (current)' : ' (older)'}
+            </span>,
+          ]}
+        />
       </p>
-      <Problem>{act.error}</Problem>
-      <div className="actions">
-        {asking ? (
-          <>
-            <Button
-              disabled={act.busy}
-              onClick={() =>
-                act.run(async () => {
-                  await api(`/feedback/${f.id}/delete`, {});
-                  removed();
-                })
-              }
-            >
-              Confirm delete
-            </Button>
-            <Button kind="quiet" onClick={() => setAsking(false)}>
-              Cancel
-            </Button>
-          </>
-        ) : (
-          <Button kind="quiet" onClick={() => setAsking(true)}>
-            Delete
-          </Button>
-        )}
-      </div>
-    </li>
+    </Item>
   );
 }
 
@@ -96,27 +86,25 @@ const pathOf = (mistakes: boolean, before?: number | null) => {
   return q ? `/feedback?${q}` : '/feedback';
 };
 
-function List({ first, mistakes }: { first: FeedbackList; mistakes: boolean }) {
+function List({ first, mistakes, few }: { first: FeedbackList; mistakes: boolean; few?: boolean }) {
   const [list, setList] = useState(first);
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(!few);
   const act = useAction();
   const shown = all ? list.items : list.items.slice(0, FIRST);
   const older = () => {
-    if (!all) return setAll(true);
+    if (!all && shown.length < list.items.length) return setAll(true);
     act.run(async () => {
       const next = await api<FeedbackList>(pathOf(mistakes, list.more ?? undefined));
+      setAll(true);
       setList((l) => ({ ...next, items: [...l.items, ...next.items] }));
     });
   };
-  return (
-    <Section
-      title={mistakes ? 'Reported mistakes' : 'Feedback'}
-      aside={list.total ? String(list.total) : undefined}
-    >
+  const body = (
+    <>
       {shown.length ? (
-        <ul className="feedback-list">
+        <Items>
           {shown.map((f) => (
-            <Item
+            <Message
               key={f.id}
               f={f}
               removed={() =>
@@ -128,33 +116,73 @@ function List({ first, mistakes }: { first: FeedbackList; mistakes: boolean }) {
               }
             />
           ))}
-        </ul>
+        </Items>
+      ) : list.more ? (
+        <p className="muted">Older feedback is still here.</p>
+      ) : mistakes ? (
+        <Empty title="No mistakes reported.">
+          Players can report one under the result of a trivia or daily word game.
+        </Empty>
       ) : (
-        <p className="muted">
-          {list.more
-            ? 'Older feedback is still here.'
-            : mistakes
-              ? 'No mistakes reported. Players can report one under the result of a trivia or daily word game.'
-              : `No feedback yet. Players can send it from a game page, and it stays here for ${FEEDBACK.keepDays} days.`}
-        </p>
+        <Empty icon="chat" title="No feedback yet.">
+          Players can send it from a game page, and it stays here for {FEEDBACK.keepDays} days.
+        </Empty>
       )}
       <Problem>{act.error}</Problem>
       {(shown.length < list.items.length || list.more) && (
-        <p className="feedback-more">
-          <TextButton disabled={act.busy} onClick={older}>
+        <div className="feedback-more">
+          <Button small disabled={act.busy} onClick={older}>
             Show older feedback
-          </TextButton>
-        </p>
+          </Button>
+        </div>
       )}
+    </>
+  );
+  return few ? (
+    <Section title="Reported mistakes" aside={list.total ? number.format(list.total) : undefined}>
+      {body}
     </Section>
+  ) : (
+    <section className="section" aria-label="Messages">
+      {body}
+    </section>
   );
 }
 
-export function Inbox({ mistakes = false }: { mistakes?: boolean }) {
-  const loaded = useApi<FeedbackList>(pathOf(mistakes));
+/** Reported mistakes, among the puzzles. */
+export function Mistakes() {
+  const loaded = useApi<FeedbackList>(pathOf(true));
   return (
     <Load of={loaded} loading={null}>
-      {(first) => <List first={first} mistakes={mistakes} />}
+      {(first) => <List first={first} mistakes few />}
     </Load>
+  );
+}
+
+export function Inbox() {
+  const [tab, setTab] = useState<'all' | 'mistakes'>('all');
+  const mistakes = tab === 'mistakes';
+  const loaded = useApi<FeedbackList>(pathOf(mistakes));
+  return (
+    <>
+      <Toolbar>
+        <Tabs
+          segmented
+          label="Feedback"
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { id: 'all', label: 'All' },
+            { id: 'mistakes', label: 'Mistakes' },
+          ]}
+        />
+        <span className="hint">
+          {loaded.status === 'ready' && loaded.data.total > 0
+            ? `${number.format(loaded.data.total)} kept for ${FEEDBACK.keepDays} days`
+            : ''}
+        </span>
+      </Toolbar>
+      <Load of={loaded}>{(first) => <List key={tab} first={first} mistakes={mistakes} />}</Load>
+    </>
   );
 }

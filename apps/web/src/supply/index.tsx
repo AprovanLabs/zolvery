@@ -1,14 +1,21 @@
+import type { SupplyStatus } from 'zolvery/platform';
+import { api } from '../app/api';
 import { defineFeature } from '../app/features';
 import { later } from '../app/ui';
 
 const Overview = later(() => import('./Supply').then((m) => m.Overview));
+const Import = later(() => import('./Supply').then((m) => m.Import), null);
 const Review = later(() => import('./Supply').then((m) => m.Review));
-const Summary = later(() => import('./Supply').then((m) => m.Summary), null);
 
 export default defineFeature({
-  routes: [
-    { path: '/moderation/puzzles', component: Overview },
-    { path: '/moderation/puzzles/:slug', component: Review },
+  routes: [{ path: '/moderation/puzzles/:slug', component: Review }],
+  moderation: [
+    {
+      area: 'puzzles',
+      component: Overview,
+      waiting: async () =>
+        (await api<SupplyStatus>('/supply')).games.reduce((n, g) => n + g.waiting, 0),
+    },
+    { area: 'puzzles', order: 30, component: Import },
   ],
-  slots: { 'moderation.queue': [{ order: 10, component: Summary }] },
 });

@@ -3,8 +3,8 @@ import { AI_MAKER_SHARE, type AssistBudget } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useApi } from '../app/api';
 import { timeLeft } from '../app/format';
-import { Button, Detail, Load, Meter, Problem, Section } from '../app/ui';
-import './budget.css';
+import { InlineForm, Stack } from '../app/manage';
+import { Detail, Load, Meter, Section } from '../app/ui';
 
 export const usd = (n: number) => (n > 0 && n < 0.01 ? '<$0.01' : `$${n.toFixed(2)}`);
 
@@ -32,26 +32,41 @@ export function Spend<T extends AssistBudget>({
   const [done, setDone] = useState(false);
   const act = useAction();
   const value = cap.trim() === '' ? Number.NaN : Number(cap);
-  const id = `${path.replaceAll('/', '-')}-hint`;
   return (
-    <>
-      <div className="ai-meter">
+    <Stack>
+      <div>
+        <Detail label="Spent today">
+          {usd(b.spent)} of {usd(b.cap)}
+        </Detail>
         <Meter value={b.spent + b.reserved} max={b.cap} />
       </div>
-      <Detail label="Spent today">
-        {usd(b.spent)} of {usd(b.cap)}
-      </Detail>
-      {b.reserved > 0 && <Detail label="Held for calls in progress">{usd(b.reserved)}</Detail>}
-      <Detail label="Calls today">{b.calls}</Detail>
-      {children}
-      <Detail label="Renews in">{timeLeft(Math.max(0, b.renewsAt - Date.now()))}</Detail>
-      {b.model && <Detail label="Model">{b.model}</Detail>}
-      {b.iconModel && <Detail label="Icon model">{b.iconModel}</Detail>}
-      <form
-        className="form ai-cap"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
+      <div>
+        {b.reserved > 0 && <Detail label="Held for calls in progress">{usd(b.reserved)}</Detail>}
+        <Detail label="Calls today">{b.calls}</Detail>
+        {children}
+        <Detail label="Renews in">{timeLeft(Math.max(0, b.renewsAt - Date.now()))}</Detail>
+        {b.model && <Detail label="Model">{b.model}</Detail>}
+        {b.iconModel && <Detail label="Icon model">{b.iconModel}</Detail>}
+      </div>
+      <InlineForm
+        label={label}
+        action={action}
+        hint={hint}
+        error={act.error}
+        said={done && 'Cap updated'}
+        disabled={act.busy || value === b.cap}
+        type="number"
+        inputMode="decimal"
+        min={0}
+        max={max}
+        step={0.01}
+        value={cap}
+        onChange={(e) => {
+          setCap(e.target.value);
+          setDone(false);
+          act.setError(null);
+        }}
+        onSubmit={() => {
           setDone(false);
           if (!(value >= 0 && value <= max)) return act.setError(`Choose a cap from $0 to $${max}`);
           act.run(async () => {
@@ -61,40 +76,8 @@ export function Spend<T extends AssistBudget>({
             setDone(true);
           });
         }}
-      >
-        <label className="field">
-          {label}
-          <input
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={max}
-            step={0.01}
-            value={cap}
-            aria-describedby={id}
-            onChange={(e) => {
-              setCap(e.target.value);
-              setDone(false);
-              act.setError(null);
-            }}
-          />
-        </label>
-        <p className="hint" id={id}>
-          {hint}
-        </p>
-        <Problem>{act.error}</Problem>
-        <div className="actions">
-          <Button type="submit" disabled={act.busy || value === b.cap}>
-            {action}
-          </Button>
-          {done && (
-            <span className="hint" role="status">
-              Cap updated
-            </span>
-          )}
-        </div>
-      </form>
-    </>
+      />
+    </Stack>
   );
 }
 
@@ -103,7 +86,7 @@ function AssistSpend({ initial }: { initial: AssistBudget }) {
   return (
     <>
       {!b.enabled && (
-        <p className="muted ai-budget-off">
+        <p className="muted">
           AI help is off. Set <code>OPENROUTER_API_KEY</code> on the server to turn it on.
         </p>
       )}

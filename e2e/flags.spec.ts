@@ -14,7 +14,7 @@ test('moderators see flags and get a flag id @phone', async ({ page, baseURL }) 
   await other.dispose();
 
   await signIn(page.request, 'e2e-mod');
-  await page.goto('/moderation');
+  await page.goto('/moderation/settings');
   const s = section(page);
   await expect(s.getByText('No flag service is connected')).toBeVisible();
   await expect(s.getByRole('article', { name: 'Flag zolvery-billing' })).toContainText('Off');
@@ -61,7 +61,7 @@ test('shows who has a flag and what went wrong @phone', async ({ page }) => {
     ],
   };
   await page.route('**/api/flags', (r) => r.fulfill({ status: 500, json: { error: 'Down' } }));
-  await page.goto('/moderation');
+  await page.goto('/moderation/settings');
   const s = section(page);
   await expect(s.getByText('Down')).toBeVisible();
   await page.route('**/api/flags', (r) => r.fulfill({ json: status }));

@@ -79,7 +79,3 @@
 .kv + .chips {
   padding: 8px 0 4px;
 }
-.usage-review {
-  display: grid;
-  gap: 16px;
-}

@@ -69,13 +69,13 @@ const Backfill = later(() => import('./Backfill').then((m) => m.Backfill));
 const ModerateBackfill = later(() => import('./Backfill').then((m) => m.ModerateBackfill), null);
 
 export default defineFeature({
+  moderation: [{ area: 'puzzles', order: 20, component: ModerateBackfill }],
   routes: [{ path: '/archive/:slug', component: calendar.SeriesList }],
   slots: {
     'setup.waiting': [{ component: calendar.Resume, order: 10 }],
     'setup.more': [{ component: calendar.More }],
     'game.banner': [{ component: calendar.Banner }],
     'content.more': [{ component: Backfill }],
-    'moderation.section': [{ order: 20, component: ModerateBackfill }],
   },
   sources: [calendar.source],
 });

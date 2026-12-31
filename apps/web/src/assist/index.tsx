@@ -27,11 +27,11 @@ function Locked({ otherwise }: { otherwise: ReactNode }) {
 }
 
 export default defineFeature({
+  moderation: [{ area: 'settings', component: Budget }],
   assists: async (actor) => mayAsk(actor) && (await assistStatus(actor)).enabled,
   locked: Locked,
   slots: {
     'maker.start': [{ component: StartGate }],
     'editor.assist': [{ component: Gate }],
-    'moderation.section': [{ component: Budget }],
   },
 });

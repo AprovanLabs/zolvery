@@ -11,8 +11,9 @@ import {
 import { useAction } from '../app/actions';
 import { api, useApi } from '../app/api';
 import { ago, fullDate, names } from '../app/format';
+import { Empty, InlineForm, Item, Items, Stack, Tag } from '../app/manage';
 import { Link } from '../app/router';
-import { Button, CopyField, Load, Problem, Section, TextButton } from '../app/ui';
+import { CopyField, Load, Problem, Section, TextButton } from '../app/ui';
 import './flags.css';
 
 const MODES: Record<FlagMode, string> = {
@@ -33,14 +34,13 @@ function Flag({ f }: { f: FlagStatus }) {
     )),
   ];
   return (
-    <article className="card flag" aria-label={`Flag ${f.name}`}>
-      <header>
-        <h3>{f.name}</h3>
-        <span className="tag" data-on={f.mode !== 'off' || undefined}>
-          {MODES[f.mode]}
-        </span>
-      </header>
-      <p className="muted">{f.about}</p>
+    <Item
+      article
+      label={`Flag ${f.name}`}
+      title={f.name}
+      facts={[f.about]}
+      end={<Tag strong={f.mode !== 'off'}>{MODES[f.mode]}</Tag>}
+    >
       {who.length > 0 && (
         <p>
           {who.map((w, i) => (
@@ -64,7 +64,7 @@ function Flag({ f }: { f: FlagStatus }) {
           `Review by ${day(f.review)}.`
         )}
       </p>
-    </article>
+    </Item>
   );
 }
 
@@ -73,49 +73,40 @@ function Lookup({ groups, where }: { groups: string[]; where: string }) {
   const [found, setFound] = useState<FlagId>();
   const act = useAction();
   return (
-    <div className="flag-lookup">
-      <form
-        className="form"
-        onSubmit={(e) => {
-          e.preventDefault();
+    <Stack>
+      <InlineForm
+        label="Player name or profile link"
+        action="Get flag id"
+        error={act.error}
+        disabled={act.busy || !player.trim()}
+        value={player}
+        maxLength={300}
+        autoComplete="off"
+        onChange={(e) => {
+          setPlayer(e.target.value);
+          act.setError(null);
+        }}
+        onSubmit={() => {
           setFound(undefined);
           act.run(async () =>
             setFound(await api<FlagId>('/flags/id', { player } satisfies AskFlagId)),
           );
         }}
-      >
-        <label className="field">
-          Player name or profile link
-          <input
-            value={player}
-            maxLength={300}
-            autoComplete="off"
-            aria-describedby="flag-hint"
-            onChange={(e) => {
-              setPlayer(e.target.value);
-              act.setError(null);
-            }}
-          />
-        </label>
-        <p className="hint" id="flag-hint">
-          To turn a flag on for one player, add a condition in {where} where{' '}
-          <code>flag_account</code> equals their flag id. For a group, use <code>flag_group</code>{' '}
-          with{' '}
-          {groups.map((g, i) => (
-            <Fragment key={g}>
-              {i > 0 && ' or '}
-              <code>{g}</code>
-            </Fragment>
-          ))}
-          .
-        </p>
-        <Problem>{act.error}</Problem>
-        <div className="actions">
-          <Button type="submit" disabled={act.busy || !player.trim()}>
-            Get flag id
-          </Button>
-        </div>
-      </form>
+        hint={
+          <>
+            To turn a flag on for one player, add a condition in {where} where{' '}
+            <code>flag_account</code> equals their flag id. For a group, use <code>flag_group</code>{' '}
+            with{' '}
+            {groups.map((g, i) => (
+              <Fragment key={g}>
+                {i > 0 && ' or '}
+                <code>{g}</code>
+              </Fragment>
+            ))}
+            .
+          </>
+        }
+      />
       {found && (
         <div className="card">
           <CopyField key={found.id} label={`Flag id for ${found.player.name}`} value={found.id} />
@@ -126,7 +117,7 @@ function Lookup({ groups, where }: { groups: string[]; where: string }) {
           </p>
         </div>
       )}
-    </div>
+    </Stack>
   );
 }
 
@@ -169,9 +160,13 @@ function Shown({ first }: { first: FlagsStatus }) {
         </p>
       )}
       {s.flags.length ? (
-        s.flags.map((f) => <Flag key={f.name} f={f} />)
+        <Items>
+          {s.flags.map((f) => (
+            <Flag key={f.name} f={f} />
+          ))}
+        </Items>
       ) : (
-        <p className="muted">There are no feature flags.</p>
+        <Empty icon="flag" title="There are no feature flags." />
       )}
       <Lookup groups={s.groups} where={source?.url ? source.name : 'PostHog'} />
     </div>

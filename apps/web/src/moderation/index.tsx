@@ -1,7 +1,13 @@
 import { type ReactNode, useEffect, useSyncExternalStore } from 'react';
-import { can, type Person, REPORT_ACTION, type Target } from 'zolvery/platform';
+import {
+  can,
+  type ModerationQueue,
+  type Person,
+  REPORT_ACTION,
+  type Target,
+} from 'zolvery/platform';
 import { useAction } from '../app/actions';
-import { useSession } from '../app/api';
+import { api, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { usePath } from '../app/router';
 import { BarButton, Detail, Icon, later, Strip, TextButton } from '../app/ui';
@@ -225,11 +231,23 @@ function SuggestionAction({ job, reported }: Slots['assist.suggestion']) {
   );
 }
 
+const DeskPage = later(() => import('./Desk').then((m) => m.DeskPage));
+
 export default defineFeature({
   routes: [
+    { path: '/moderation', component: DeskPage, keep: 'moderation' },
+    { path: '/moderation/:area', component: DeskPage, keep: 'moderation' },
+  ],
+  moderation: [
     {
-      path: '/moderation',
-      component: later(() => import('./Queue').then((m) => m.QueuePage)),
+      area: 'reports',
+      component: later(() => import('./Queue').then((m) => m.Reports)),
+      waiting: async () => (await api<ModerationQueue>('/moderation')).cases.length,
+    },
+    {
+      area: 'settings',
+      order: -10,
+      component: later(() => import('./Queue').then((m) => m.Makers), null),
     },
   ],
   nav: [

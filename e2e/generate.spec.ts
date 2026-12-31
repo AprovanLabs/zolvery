@@ -11,9 +11,9 @@ import { fits, signIn, unique } from './people';
 test('stays hidden while generation is off', async ({ page }) => {
   await signIn(page.request, 'e2e-mod');
   const asked = page.waitForResponse('**/api/generate');
-  await page.goto('/moderation');
+  await page.goto('/moderation/puzzles');
   expect((await (await asked).json()).enabled).toBe(false);
-  await expect(page.getByRole('heading', { name: 'AI budget' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Puzzle supply' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Generated dailies' })).toHaveCount(0);
 });
 
@@ -75,7 +75,7 @@ test.describe('with generation on', () => {
     page,
   }) => {
     await enter(page, 'e2e-mod');
-    await page.goto(`${url}/moderation`);
+    await page.goto(`${url}/moderation/puzzles`);
     const section = page.locator('section', {
       has: page.getByRole('heading', { name: 'Generated dailies' }),
     });
@@ -95,6 +95,7 @@ test.describe('with generation on', () => {
     await days.nth(1).getByRole('button', { name: 'Generate again' }).click();
     await expect(days.nth(1)).toContainText('Needs approval', { timeout: 15_000 });
 
+    await section.getByText(/^Budget:/).click();
     const cap = section.getByLabel('Generation cap in dollars');
     await cap.fill('5');
     await section.getByRole('button', { name: 'Set generation cap' }).click();
@@ -140,7 +141,7 @@ test.describe('with generation on', () => {
     await expect(await replay()).toHaveText(puzzle.across[0]);
 
     await enter(page, 'e2e-mod');
-    await page.goto(`${url}/moderation`);
+    await page.goto(`${url}/moderation/puzzles`);
     await section.getByText('Past days').click();
     const old = days.filter({ hasText: 'In the archive' });
     await old.getByRole('button', { name: 'Withdraw' }).click();

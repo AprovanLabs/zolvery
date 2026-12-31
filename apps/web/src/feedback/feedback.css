@@ -76,41 +76,9 @@ button.feedback-shot {
   margin-top: 4px;
 }
 
-.feedback-list {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.feedback-item {
-  overflow-wrap: anywhere;
-}
-.feedback-item .feedback-shot {
+.item-body > .feedback-shot {
   justify-self: start;
 }
-.feedback-item .btn {
-  height: 36px;
-  padding: 0 14px;
-}
-.feedback-head a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.feedback-head p {
-  color: var(--muted);
-  font-size: 12.5px;
-}
-.feedback-text {
-  white-space: pre-line;
-}
 .feedback-more {
-  padding-top: 12px;
-}
-.feedback-kind {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  padding-top: 16px;
 }
