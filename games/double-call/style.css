@@ -1,0 +1,320 @@
+.double-call {
+  gap: 12px;
+}
+
+/* Cards */
+.d-card.z-card[data-face] {
+  overflow: hidden;
+}
+.d-card .d-face {
+  height: 100%;
+}
+.d-card.z-card[data-face]:has(.d-face[data-side="high"]) {
+  background: var(--z-ink);
+}
+.d-face text {
+  fill: var(--z-ink);
+  font: 800 38px / 1 var(--z-display);
+}
+.d-face path,
+.d-arrow path {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.d-face[data-side="high"] text {
+  fill: var(--z-paper);
+}
+.d-face[data-side="high"] path {
+  stroke: var(--z-accent);
+}
+.d-card.z-card[data-face][aria-pressed="true"],
+.d-card.z-card[data-face][aria-pressed="true"]:has(.d-face) {
+  background: var(--z-hold);
+}
+.d-card[aria-pressed="true"] .d-face text {
+  fill: var(--z-ink);
+}
+.d-card[aria-pressed="true"] .d-face path {
+  stroke: var(--z-ink);
+}
+.d-hand button.d-card.z-card[data-face]:disabled:not([aria-pressed="true"]) {
+  border-color: var(--z-ink);
+  background: var(--z-paper);
+  box-shadow: 0 var(--z-lift) 0 var(--z-ink);
+  transform: none;
+  opacity: 0.55;
+}
+.d-hand
+  button.d-card.z-card[data-face]:disabled:not([aria-pressed="true"]):has([data-side="high"]) {
+  background: var(--z-ink);
+}
+.d-hand button.d-card.z-card[data-face]:disabled:not([aria-pressed="true"]):has([data-spent]) {
+  border-color: var(--z-used);
+  background: var(--z-paper);
+  box-shadow: none;
+  transform: translateY(var(--z-lift));
+  opacity: 1;
+}
+.d-face[data-spent] {
+  opacity: 0.25;
+}
+.d-face[data-spent] text {
+  fill: var(--z-ink);
+}
+.d-face[data-spent] path {
+  stroke: var(--z-ink);
+}
+
+.d-arrow {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+.d-arrow path {
+  stroke: currentColor;
+  stroke-width: 3;
+}
+.d-called {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* Table */
+.d-table.z-table {
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 12px 16px 14px;
+}
+.d-places {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-block: auto;
+}
+.d-place {
+  --z-card-w: calc(84px * var(--z-grow-cards, 1));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.d-spot {
+  position: relative;
+  flex: none;
+  width: var(--z-card-w);
+  height: calc(var(--z-card-w) * 1.4 + 4px);
+}
+.d-spot > * {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.d-spot .d-card.z-card[data-face] {
+  --z-w: var(--z-card-w);
+  --z-lift: 4px;
+  border-width: var(--z-line);
+}
+.d-spot .d-card.z-card[data-slot] {
+  border: var(--z-line-thin) dashed var(--z-muted);
+}
+.d-about {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 56px;
+}
+.d-who {
+  max-width: 100%;
+  overflow: hidden;
+  font: 700 14px / 1.3 var(--z-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.d-who::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--seat);
+}
+.d-guess {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 20px;
+  font: 600 14px / 1.3 var(--z-body);
+  white-space: nowrap;
+}
+.d-guess > span:not(.d-called) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.d-guess .d-called {
+  gap: 2px;
+  font-weight: 700;
+}
+.d-gain {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--seat);
+  font: 700 var(--z-text-sm) / 1.2 var(--z-body);
+}
+.d-gain b {
+  font: 800 17px / 1 var(--z-display);
+}
+.d-gain > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.d-gain[data-open] {
+  border: var(--z-line-thin) dashed var(--z-muted);
+  background: none;
+}
+
+/* Hand and calls */
+.d-label {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  text-align: center;
+}
+.d-hand {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+}
+.d-half,
+.d-calls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+}
+.d-calls {
+  gap: 8px;
+}
+.d-calls .d-call.z-tile {
+  min-height: 64px;
+  padding-block: 8px;
+}
+.d-call.z-tile:disabled[aria-pressed="true"] {
+  border-color: var(--z-ink);
+  color: var(--z-ink);
+}
+.d-left {
+  display: inline-flex;
+  gap: 4px;
+}
+.d-left i,
+.d-mini {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 26px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: 6px;
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 800 14px / 1 var(--z-display);
+}
+.d-mini[data-side="high"] {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.d-left i[data-gone] {
+  border: 1.5px dashed var(--z-faint);
+  background: none;
+  color: var(--z-faint);
+  text-decoration: line-through;
+}
+.d-hint.z-status {
+  min-height: 40px;
+}
+
+/* Record */
+.double-call.d-over .d-place {
+  --z-card-w: 64px;
+}
+.double-call .d-record .z-score {
+  grid-template-columns: 48px repeat(2, minmax(0, 1fr));
+  min-height: 34px;
+  padding-block: 3px;
+}
+.d-record .z-score > b {
+  justify-self: center;
+  max-width: 100%;
+  padding-inline: 0;
+}
+.d-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.d-cell .d-called {
+  width: 58px;
+  justify-content: flex-start;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.d-cell em {
+  width: 28px;
+  font-style: normal;
+  text-align: right;
+}
+.d-cell em[data-none] {
+  color: var(--z-faint);
+}
+
+@media (max-width: 460px) {
+  .double-call {
+    gap: 10px;
+  }
+  .d-table.z-table {
+    padding: 10px 8px 12px;
+  }
+  .d-table .z-bar {
+    padding-inline: 4px;
+  }
+  .d-places {
+    gap: 6px;
+  }
+  .d-place {
+    --z-card-w: calc(72px * var(--z-grow-cards, 1));
+  }
+  .d-guess {
+    font-size: 13px;
+  }
+  .d-hand {
+    gap: 10px;
+  }
+  .d-cell {
+    gap: 6px;
+  }
+  .d-cell .d-called {
+    width: 50px;
+  }
+  .d-cell em {
+    width: 24px;
+  }
+}

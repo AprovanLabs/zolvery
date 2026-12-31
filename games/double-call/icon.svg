@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Double Call</title>
+  <rect x="20" y="64" width="98" height="160" rx="18"/>
+  <rect x="138" y="32" width="98" height="160" rx="18" fill="#6fd3e0"/>
+  <path d="M45 150l24 26 24-26" fill="none" stroke-width="16"/>
+  <path d="M163 106l24-26 24 26" fill="none" stroke-width="16"/>
+</svg>
