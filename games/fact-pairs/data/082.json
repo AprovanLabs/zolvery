@@ -1,35 +1,35 @@
 [
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Sisyphus", "Pushed a boulder uphill forever"],
-      ["Hanuman", "Monkey hero of the Ramayana"],
-      ["Atlas", "Held up the sky"],
-      ["Robin Hood", "Robbed the rich to give to the poor"],
-      ["Loki", "Norse trickster"]
+      ["Pennsylvania", "Harrisburg"],
+      ["Kansas", "Topeka"],
+      ["New York", "Albany"],
+      ["Nevada", "Carson City"],
+      ["Missouri", "Jefferson City"]
     ]
   },
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Compass", "Direction"],
-      ["Audiometer", "Hearing"],
-      ["Geiger counter", "Radiation"],
-      ["Calipers", "Thickness of small objects"],
-      ["Speedometer", "Speed"]
+      ["First iPhone released", "2007"],
+      ["Black Death reaches Europe", "1347"],
+      ["United Nations founded", "1945"],
+      ["US Civil War begins", "1861"],
+      ["Haiti declares independence", "1804"]
     ]
   },
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
     "pairs": [
-      ["Denali", "United States"],
-      ["Toubkal", "Morocco"],
-      ["Mayon", "Philippines"],
-      ["Mount Aragats", "Armenia"],
-      ["Mount Damavand", "Iran"]
+      ["Moonlight Sonata", "Ludwig van Beethoven"],
+      ["Take the \"A\" Train", "Billy Strayhorn"],
+      ["Hungarian Rhapsodies", "Franz Liszt"],
+      ["Clair de lune", "Claude Debussy"],
+      ["Water Music", "George Frideric Handel"]
     ]
   }
 ]

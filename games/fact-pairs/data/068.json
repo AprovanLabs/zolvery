@@ -1,35 +1,35 @@
 [
   {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Cliffs of Moher", "Ireland"],
+      ["Teotihuacan", "Mexico"],
+      ["Mount Fuji", "Japan"],
+      ["AlUla", "Saudi Arabia"],
+      ["Forbidden City", "China"]
+    ]
+  },
+  {
     "title": "Music and its composers",
     "sides": ["Piece", "Composer"],
     "pairs": [
-      ["The Stars and Stripes Forever", "John Philip Sousa"],
-      ["Swan Lake", "Pyotr Ilyich Tchaikovsky"],
-      ["The Carnival of the Animals", "Camille Saint-Saëns"],
-      ["The Four Seasons", "Antonio Vivaldi"],
-      ["La traviata", "Giuseppe Verdi"]
+      ["Messiah", "George Frideric Handel"],
+      ["The Entertainer", "Scott Joplin"],
+      ["Symphonie fantastique", "Hector Berlioz"],
+      ["Brandenburg Concertos", "Johann Sebastian Bach"],
+      ["An American in Paris", "George Gershwin"]
     ]
   },
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
     "pairs": [
-      ["Wallace Carothers", "Nylon"],
-      ["Ada Lovelace", "First computer algorithm"],
-      ["Igor Sikorsky", "Practical helicopter"],
-      ["Mary Anderson", "Windshield wiper"],
-      ["Joseph Lister", "Antiseptic surgery"]
-    ]
-  },
-  {
-    "title": "Capitals of the Americas",
-    "sides": ["Country", "Capital"],
-    "pairs": [
-      ["Haiti", "Port-au-Prince"],
-      ["Bahamas", "Nassau"],
-      ["Paraguay", "Asunción"],
-      ["Costa Rica", "San José"],
-      ["Nicaragua", "Managua"]
+      ["Nike", "Victory"],
+      ["Helios", "The sun"],
+      ["Dionysus", "Wine and festivity"],
+      ["Iris", "The rainbow"],
+      ["Selene", "The moon"]
     ]
   }
 ]

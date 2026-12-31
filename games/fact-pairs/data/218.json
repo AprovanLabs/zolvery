@@ -1,35 +1,35 @@
 [
   {
-    "title": "Foods and what they are made from",
-    "sides": ["Food", "Made from"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Gnocchi", "Potatoes"],
-      ["Hummus", "Chickpeas"],
-      ["Pesto", "Basil and pine nuts"],
-      ["Tzatziki", "Yogurt and cucumber"],
-      ["Saffron", "Crocus flowers"]
+      ["Charlotte's Web", "E. B. White"],
+      ["The Hunger Games", "Suzanne Collins"],
+      ["The Giving Tree", "Shel Silverstein"],
+      ["Bridge to Terabithia", "Katherine Paterson"],
+      ["Madeline", "Ludwig Bemelmans"]
     ]
   },
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["The Fellowship of the Ring", "Peter Jackson"],
-      ["Titanic", "James Cameron"],
-      ["E.T. the Extra-Terrestrial", "Steven Spielberg"],
-      ["Modern Times", "Charlie Chaplin"],
-      ["Crouching Tiger, Hidden Dragon", "Ang Lee"]
+      ["Washington, D.C.", "Potomac"],
+      ["Montreal", "St. Lawrence"],
+      ["Turin", "Po"],
+      ["Budapest", "Danube"],
+      ["Patna", "Ganges"]
     ]
   },
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Smørrebrød", "Denmark"],
-      ["Rendang", "Indonesia"],
-      ["Koshari", "Egypt"],
-      ["Biryani", "India"],
-      ["Pierogi", "Poland"]
+      ["Epistemology", "Knowledge"],
+      ["Oncology", "Cancer"],
+      ["Lexicography", "Dictionaries"],
+      ["Acoustics", "Sound"],
+      ["Geometry", "Shapes and space"]
     ]
   }
 ]

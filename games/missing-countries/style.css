@@ -1,13 +1,27 @@
 .missing.z-board {
   gap: 10px;
 }
-.missing .z-heading h2 {
-  font-size: 22px;
+.missing .z-stat {
+  min-width: 0;
+  padding-inline: 6px;
+}
+.missing .z-pips {
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+.missing .z-pips > i {
+  width: 13px;
+  height: 13px;
+}
+.mc-title {
+  margin: 0;
+  font: 800 20px / 1.15 var(--z-display);
+  text-align: center;
 }
 .mc-map {
   --sea: #d5e6f5;
   width: 100%;
-  max-width: calc(440px * var(--z-grow, 1));
+  max-width: calc(400px * var(--z-grow, 1));
   aspect-ratio: 600 / 520;
   overflow: hidden;
   border: var(--z-line) solid var(--z-ink);
@@ -33,9 +47,9 @@
 }
 .mc-map path[data-is="gone"] {
   fill: var(--sea);
-  stroke: #8fa9c4;
-  stroke-width: 1.2;
-  stroke-dasharray: 4 4;
+  stroke: #6f8fb3;
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
 }
 .mc-map path[data-is="hint"] {
   fill: var(--z-hold);
@@ -98,10 +112,8 @@
     gap: 8px;
     padding-inline: 6px;
   }
-  .missing .z-heading h2 {
-    font-size: 19px;
-  }
-  .mc-name {
-    font-size: 25px;
-  }
+  .mc-title {
+  margin: 0;
+  font: 800 20px / 1.15 var(--z-display);
+  text-align: center;
 }

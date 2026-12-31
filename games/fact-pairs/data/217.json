@@ -1,35 +1,35 @@
 [
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["The Night Watch", "Rembrandt"],
-      ["Christina's World", "Andrew Wyeth"],
-      ["Guernica", "Pablo Picasso"],
-      ["The Starry Night", "Vincent van Gogh"],
-      ["The Ballet Class", "Edgar Degas"]
+      ["Illinois", "Springfield"],
+      ["New Jersey", "Trenton"],
+      ["North Dakota", "Bismarck"],
+      ["Florida", "Tallahassee"],
+      ["Kentucky", "Frankfort"]
     ]
   },
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["Mandela becomes president", "1994"],
-      ["Everest first climbed", "1953"],
-      ["Battle of Waterloo", "1815"],
-      ["Eiffel Tower completed", "1889"],
-      ["German reunification", "1990"]
+      ["Carl Linnaeus", "Two-part species names"],
+      ["Dmitri Mendeleev", "Periodic table"],
+      ["William Harvey", "Circulation of blood"],
+      ["Claude Shannon", "Information theory"],
+      ["Antonie van Leeuwenhoek", "Microorganisms"]
     ]
   },
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Shekel", "Israel"],
-      ["Taka", "Bangladesh"],
-      ["Birr", "Ethiopia"],
-      ["Lira", "Turkey"],
-      ["Sol", "Peru"]
+      ["Avatar", "Sanskrit"],
+      ["Emoji", "Japanese"],
+      ["Schadenfreude", "German"],
+      ["Robot", "Czech"],
+      ["Patio", "Spanish"]
     ]
   }
 ]

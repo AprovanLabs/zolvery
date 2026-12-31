@@ -1,35 +1,35 @@
 [
   {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Hestia", "Vesta"],
+      ["Aphrodite", "Venus"],
+      ["Dionysus", "Bacchus"],
+      ["Demeter", "Ceres"],
+      ["Hermes", "Mercury"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Nasi lemak", "Malaysia"],
+      ["Paella", "Spain"],
+      ["Tagine", "Morocco"],
+      ["Clam chowder", "United States"],
+      ["Egusi soup", "Nigeria"]
+    ]
+  },
+  {
     "title": "Artworks and their artists",
     "sides": ["Artwork", "Artist"],
     "pairs": [
+      ["The Sleeping Gypsy", "Henri Rousseau"],
+      ["The Great Wave off Kanagawa", "Hokusai"],
       ["The Ecstasy of Saint Teresa", "Gian Lorenzo Bernini"],
-      ["The Death of Marat", "Jacques-Louis David"],
-      ["Golconda", "René Magritte"],
-      ["The Milkmaid", "Johannes Vermeer"],
-      ["The Hay Wain", "John Constable"]
-    ]
-  },
-  {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
-    "pairs": [
-      ["Copán", "Honduras"],
-      ["Little Mermaid statue", "Denmark"],
-      ["Marina Bay Sands", "Singapore"],
-      ["Kinkaku-ji", "Japan"],
-      ["Arenal Volcano", "Costa Rica"]
-    ]
-  },
-  {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
-    "pairs": [
-      ["Pachacuti", "Inca Empire"],
-      ["William the Conqueror", "England"],
-      ["Augustus", "Rome"],
-      ["Mehmed II", "Ottoman Empire"],
-      ["Cleopatra", "Egypt"]
+      ["The Hay Wain", "John Constable"],
+      ["The Raft of the Medusa", "Théodore Géricault"]
     ]
   }
 ]

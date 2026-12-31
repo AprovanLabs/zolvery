@@ -1,35 +1,35 @@
 [
   {
-    "title": "Languages and where they are spoken",
-    "sides": ["Language", "Country"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["Māori", "New Zealand"],
-      ["Zulu", "South Africa"],
-      ["Hindi", "India"],
-      ["Farsi", "Iran"],
-      ["Basque", "Spain"]
+      ["Henri Becquerel", "Radioactivity"],
+      ["Ibn al-Haytham", "Optics and vision"],
+      ["Alexander von Humboldt", "Climate zones by altitude"],
+      ["Svante Arrhenius", "Greenhouse warming by carbon dioxide"],
+      ["Vera Rubin", "Evidence for dark matter"]
     ]
   },
   {
-    "title": "Animals and their young",
-    "sides": ["Animal", "Young"],
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Goat", "Kid"],
-      ["Hare", "Leveret"],
-      ["Deer", "Fawn"],
-      ["Goose", "Gosling"],
-      ["Frog", "Tadpole"]
+      ["Iraq", "Baghdad"],
+      ["Philippines", "Manila"],
+      ["Oman", "Muscat"],
+      ["United Arab Emirates", "Abu Dhabi"],
+      ["Pakistan", "Islamabad"]
     ]
   },
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Danse macabre", "Camille Saint-Saëns"],
-      ["Carmen", "Georges Bizet"],
-      ["Adagio for Strings", "Samuel Barber"],
-      ["An American in Paris", "George Gershwin"],
-      ["Toccata and Fugue in D minor", "Johann Sebastian Bach"]
+      ["Invisible Man", "Ralph Ellison"],
+      ["Kindred", "Octavia Butler"],
+      ["Les Misérables", "Victor Hugo"],
+      ["The Little Prince", "Antoine de Saint-Exupéry"],
+      ["The Handmaid's Tale", "Margaret Atwood"]
     ]
   }
 ]

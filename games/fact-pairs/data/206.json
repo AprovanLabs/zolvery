@@ -1,35 +1,35 @@
 [
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
     "pairs": [
-      ["Oximeter", "Blood oxygen"],
-      ["Thermometer", "Temperature"],
-      ["Sextant", "Height of stars above the horizon"],
-      ["Odometer", "Distance traveled"],
-      ["Pedometer", "Steps"]
+      ["La traviata", "Giuseppe Verdi"],
+      ["The Rite of Spring", "Igor Stravinsky"],
+      ["Eine kleine Nachtmusik", "Wolfgang Amadeus Mozart"],
+      ["The Blue Danube", "Johann Strauss II"],
+      ["Pictures at an Exhibition", "Modest Mussorgsky"]
     ]
   },
   {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
     "pairs": [
-      ["Montana", "Helena"],
-      ["Illinois", "Springfield"],
-      ["Alabama", "Montgomery"],
-      ["Ohio", "Columbus"],
-      ["Maine", "Augusta"]
+      ["Plutonium", "Pu"],
+      ["Radon", "Rn"],
+      ["Magnesium", "Mg"],
+      ["Silver", "Ag"],
+      ["Strontium", "Sr"]
     ]
   },
   {
-    "title": "Animals and their group names",
-    "sides": ["Animal", "Group"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["Hippo", "Bloat"],
-      ["Jellyfish", "Smack"],
-      ["Crow", "Murder"],
-      ["Owl", "Parliament"],
-      ["Fish", "School"]
+      ["Haggis", "United Kingdom"],
+      ["Poutine", "Canada"],
+      ["Chicken adobo", "Philippines"],
+      ["Stamppot", "Netherlands"],
+      ["Banh mi", "Vietnam"]
     ]
   }
 ]

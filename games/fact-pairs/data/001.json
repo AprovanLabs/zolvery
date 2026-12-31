@@ -1,35 +1,35 @@
 [
   {
-    "title": "Elements and their symbols",
-    "sides": ["Element", "Symbol"],
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
     "pairs": [
-      ["Palladium", "Pd"],
-      ["Sodium", "Na"],
-      ["Tungsten", "W"],
-      ["Zinc", "Zn"],
-      ["Potassium", "K"]
+      ["Agoraphobia", "Fear of open or crowded places"],
+      ["Anglophile", "Lover of England"],
+      ["Logophile", "Lover of words"],
+      ["Audiophile", "Lover of high-quality sound"],
+      ["Glossophobia", "Fear of public speaking"]
     ]
   },
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Jaws", "Steven Spielberg"],
-      ["Parasite", "Bong Joon Ho"],
-      ["Edward Scissorhands", "Tim Burton"],
-      ["The Iron Giant", "Brad Bird"],
-      ["Taxi Driver", "Martin Scorsese"]
+      ["Thomas Edison", "Phonograph"],
+      ["Charles Babbage", "Analytical Engine"],
+      ["Johannes Gutenberg", "Movable-type printing press"],
+      ["Dennis Ritchie", "C language"],
+      ["Percy Spencer", "Microwave oven"]
     ]
   },
   {
-    "title": "Animals and where they live wild",
-    "sides": ["Animal", "Home"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Chinchilla", "Andes"],
-      ["Ring-tailed lemur", "Madagascar"],
-      ["Kea", "New Zealand"],
-      ["Gila monster", "North America"],
-      ["Three-toed sloth", "Amazon rainforest"]
+      ["Palenque", "Mexico"],
+      ["Belém Tower", "Portugal"],
+      ["Kinkaku-ji", "Japan"],
+      ["Machu Picchu", "Peru"],
+      ["Copán", "Honduras"]
     ]
   }
 ]

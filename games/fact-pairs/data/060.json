@@ -1,35 +1,35 @@
 [
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
     "pairs": [
-      ["Vermont", "Green Mountain State"],
-      ["Wisconsin", "Badger State"],
-      ["Rhode Island", "Ocean State"],
-      ["North Dakota", "Peace Garden State"],
-      ["Minnesota", "Land of 10,000 Lakes"]
-    ]
-  },
-  {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
-    "pairs": [
-      ["Levi Strauss", "Riveted jeans"],
-      ["George Stephenson", "Rocket locomotive"],
-      ["Ruth Wakefield", "Chocolate chip cookie"],
-      ["Josephine Cochrane", "Dishwasher"],
-      ["Clarence Birdseye", "Quick-frozen food"]
+      ["Thalassophobia", "Fear of deep water"],
+      ["Acrophobia", "Fear of heights"],
+      ["Japanophile", "Lover of Japan"],
+      ["Sinophile", "Lover of China"],
+      ["Nomophobia", "Fear of being without a phone"]
     ]
   },
   {
     "title": "Greek and Roman names",
     "sides": ["Greek", "Roman"],
     "pairs": [
-      ["Heracles", "Hercules"],
-      ["Hades", "Pluto"],
-      ["Ares", "Mars"],
-      ["Odysseus", "Ulysses"],
+      ["Athena", "Minerva"],
+      ["Cronus", "Saturn"],
+      ["Artemis", "Diana"],
+      ["Poseidon", "Neptune"],
       ["Hera", "Juno"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Porto", "Douro"],
+      ["Lisbon", "Tagus"],
+      ["Ahmedabad", "Sabarmati"],
+      ["Seoul", "Han"],
+      ["Guangzhou", "Pearl River"]
     ]
   }
 ]

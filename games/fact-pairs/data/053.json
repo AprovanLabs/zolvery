@@ -1,35 +1,35 @@
 [
   {
-    "title": "Asian capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Georgia", "Tbilisi"],
-      ["Kazakhstan", "Astana"],
-      ["Laos", "Vientiane"],
-      ["Nepal", "Kathmandu"],
-      ["Qatar", "Doha"]
+      ["Emma", "Jane Austen"],
+      ["Midnight's Children", "Salman Rushdie"],
+      ["The House of the Spirits", "Isabel Allende"],
+      ["The Joy Luck Club", "Amy Tan"],
+      ["Middlemarch", "George Eliot"]
     ]
   },
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
     "pairs": [
-      ["Amaterasu", "Japanese sun goddess"],
-      ["Quetzalcoatl", "Feathered serpent"],
-      ["Theseus", "Slew the Minotaur"],
-      ["Aeneas", "Fled Troy for Italy"],
-      ["Perseus", "Slew Medusa"]
+      ["Tibetan", "China"],
+      ["Igbo", "Nigeria"],
+      ["Khmer", "Cambodia"],
+      ["Navajo", "United States"],
+      ["Telugu", "India"]
     ]
   },
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["Sonar", "Underwater distance by sound"],
-      ["Tuning fork", "Standard pitch"],
-      ["Protractor", "Angles"],
-      ["Sphygmomanometer", "Blood pressure"],
-      ["Accelerometer", "Acceleration"]
+      ["Junko Tabei", "First woman to climb Everest"],
+      ["Marco Polo", "Venice to the court of Kublai Khan"],
+      ["Yang Liwei", "First Chinese astronaut in space"],
+      ["Amelia Earhart", "First woman to fly the Atlantic solo"],
+      ["Neil Armstrong", "First steps on the Moon"]
     ]
   }
 ]

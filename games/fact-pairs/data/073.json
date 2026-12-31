@@ -1,35 +1,35 @@
 [
   {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Pennsylvania", "Harrisburg"],
-      ["Colorado", "Denver"],
-      ["West Virginia", "Charleston"],
-      ["Alaska", "Juneau"],
-      ["Maryland", "Annapolis"]
+      ["Kazakhstan", "Astana"],
+      ["Thailand", "Bangkok"],
+      ["India", "New Delhi"],
+      ["China", "Beijing"],
+      ["Japan", "Tokyo"]
     ]
   },
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Logic", "Reasoning"],
-      ["Virology", "Viruses"],
-      ["Genealogy", "Family history"],
-      ["Volcanology", "Volcanoes"],
-      ["Ergonomics", "Fitting tools to people"]
+      ["L. L. Zamenhof", "Esperanto"],
+      ["Nikola Tesla", "AC induction motor"],
+      ["Willis Carrier", "Modern air conditioning"],
+      ["King Camp Gillette", "Disposable razor blade"],
+      ["John Logie Baird", "Television"]
     ]
   },
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
     "pairs": [
-      ["It's a Wonderful Life", "Frank Capra"],
-      ["Bicycle Thieves", "Vittorio De Sica"],
-      ["Interstellar", "Christopher Nolan"],
-      ["2001: A Space Odyssey", "Stanley Kubrick"],
-      ["The Grand Budapest Hotel", "Wes Anderson"]
+      ["Emperor penguin", "Antarctica"],
+      ["Platypus", "Australia"],
+      ["Vicuña", "Andes"],
+      ["Giant panda", "China"],
+      ["Kea", "New Zealand"]
     ]
   }
 ]

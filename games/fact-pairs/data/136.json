@@ -1,35 +1,35 @@
 [
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["Scapula", "Shoulder blade"],
-      ["Patella", "Kneecap"],
-      ["Neurons", "Carry nerve signals"],
-      ["Platelets", "Help blood clot"],
-      ["Spleen", "Filters old blood cells"]
+      ["Matoke", "Uganda"],
+      ["Couscous", "Morocco"],
+      ["Sushi", "Japan"],
+      ["Feijoada", "Brazil"],
+      ["Bacalhau", "Portugal"]
     ]
   },
   {
-    "title": "Words for fears and loves",
-    "sides": ["Word", "Meaning"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["Acrophobia", "Fear of heights"],
-      ["Glossophobia", "Fear of public speaking"],
-      ["Nomophobia", "Fear of being without a phone"],
-      ["Claustrophobia", "Fear of tight spaces"],
-      ["Cinephile", "Lover of films"]
+      ["Dohyo", "Sumo"],
+      ["Bouldering", "Climbing"],
+      ["Kickflip", "Skateboarding"],
+      ["Icing", "Ice hockey"],
+      ["Alley-oop", "Basketball"]
     ]
   },
   {
-    "title": "European capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Poland", "Warsaw"],
-      ["Ireland", "Dublin"],
-      ["Russia", "Moscow"],
-      ["Norway", "Oslo"],
-      ["Croatia", "Zagreb"]
+      ["Modern Times", "Charlie Chaplin"],
+      ["Citizen Kane", "Orson Welles"],
+      ["My Neighbor Totoro", "Hayao Miyazaki"],
+      ["Casablanca", "Michael Curtiz"],
+      ["Inception", "Christopher Nolan"]
     ]
   }
 ]

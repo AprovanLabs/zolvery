@@ -1,35 +1,35 @@
 [
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["A Passage to India", "E. M. Forster"],
-      ["Robinson Crusoe", "Daniel Defoe"],
-      ["The Hitchhiker's Guide to the Galaxy", "Douglas Adams"],
-      ["The Secret Garden", "Frances Hodgson Burnett"],
-      ["I Know Why the Caged Bird Sings", "Maya Angelou"]
+      ["Uppercut", "Boxing"],
+      ["Wicket", "Cricket"],
+      ["Scull", "Rowing"],
+      ["Baton pass", "Relay race"],
+      ["Corner kick", "Soccer"]
     ]
   },
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Cartography", "Mapmaking"],
-      ["Numismatics", "Coins"],
-      ["Cryptography", "Secret codes"],
-      ["Agronomy", "Crops and soil"],
-      ["Lexicography", "Dictionaries"]
+      ["Virginia", "Richmond"],
+      ["South Carolina", "Columbia"],
+      ["Georgia", "Atlanta"],
+      ["North Carolina", "Raleigh"],
+      ["Iowa", "Des Moines"]
     ]
   },
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Mount Rainier", "United States"],
-      ["Mount Kinabalu", "Malaysia"],
-      ["Blue Mountain Peak", "Jamaica"],
-      ["Popocatépetl", "Mexico"],
-      ["Triglav", "Slovenia"]
+      ["Russian Revolution", "1917"],
+      ["Ghana gains independence", "1957"],
+      ["California Gold Rush begins", "1848"],
+      ["Louisiana Purchase", "1803"],
+      ["Hong Kong returns to China", "1997"]
     ]
   }
 ]

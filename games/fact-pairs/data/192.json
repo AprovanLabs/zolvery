@@ -1,35 +1,35 @@
 [
   {
-    "title": "Elements and their symbols",
-    "sides": ["Element", "Symbol"],
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
     "pairs": [
-      ["Arsenic", "As"],
-      ["Copper", "Cu"],
-      ["Chlorine", "Cl"],
-      ["Plutonium", "Pu"],
-      ["Mercury", "Hg"]
+      ["Hermes", "Mercury"],
+      ["Demeter", "Ceres"],
+      ["Aphrodite", "Venus"],
+      ["Hestia", "Vesta"],
+      ["Dionysus", "Bacchus"]
     ]
   },
   {
     "title": "Countries and their capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Finland", "Helsinki"],
-      ["Ireland", "Dublin"],
-      ["Portugal", "Lisbon"],
-      ["Cuba", "Havana"],
-      ["Madagascar", "Antananarivo"]
+      ["Thailand", "Bangkok"],
+      ["Philippines", "Manila"],
+      ["Greece", "Athens"],
+      ["Poland", "Warsaw"],
+      ["China", "Beijing"]
     ]
   },
   {
-    "title": "Animals and their young",
-    "sides": ["Animal", "Young"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Pigeon", "Squab"],
-      ["Platypus", "Puggle"],
-      ["Peafowl", "Peachick"],
-      ["Swan", "Cygnet"],
-      ["Kangaroo", "Joey"]
+      ["Sabbath", "Hebrew"],
+      ["Hurricane", "Taíno"],
+      ["Tomato", "Nahuatl"],
+      ["Kangaroo", "Guugu Yimithirr (Australia)"],
+      ["Piano", "Italian"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Explorers and their journeys",
-    "sides": ["Explorer", "Journey"],
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
     "pairs": [
-      ["Marco Polo", "Venice to the court of Kublai Khan"],
-      ["Mae Jemison", "First Black woman in space"],
-      ["Bessie Coleman", "Pioneering Black aviator"],
-      ["Yang Liwei", "First Chinese astronaut in space"],
-      ["Amelia Earhart", "First woman to fly the Atlantic solo"]
+      ["The Moldau", "Bedřich Smetana"],
+      ["Pictures at an Exhibition", "Modest Mussorgsky"],
+      ["The Blue Danube", "Johann Strauss II"],
+      ["La bohème", "Giacomo Puccini"],
+      ["Flight of the Bumblebee", "Nikolai Rimsky-Korsakov"]
     ]
   },
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Thermodynamics", "Heat and energy"],
-      ["Neurology", "Nerves and the brain"],
-      ["Geriatrics", "Health in old age"],
-      ["Horology", "Clocks"],
-      ["Pediatrics", "Children's health"]
+      ["Lebanon", "Beirut"],
+      ["Turkey", "Ankara"],
+      ["Georgia", "Tbilisi"],
+      ["Afghanistan", "Kabul"],
+      ["Uzbekistan", "Tashkent"]
     ]
   },
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
     "pairs": [
-      ["Coq au vin", "France"],
-      ["Bobotie", "South Africa"],
-      ["Fish amok", "Cambodia"],
-      ["Matoke", "Uganda"],
-      ["Khachapuri", "Georgia"]
+      ["Chlorine", "Cl"],
+      ["Zinc", "Zn"],
+      ["Manganese", "Mn"],
+      ["Plutonium", "Pu"],
+      ["Sodium", "Na"]
     ]
   }
 ]

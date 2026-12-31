@@ -1,35 +1,35 @@
 [
   {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Wisconsin", "Madison"],
-      ["California", "Sacramento"],
-      ["Georgia", "Atlanta"],
-      ["Utah", "Salt Lake City"],
-      ["Nevada", "Carson City"]
+      ["Karaoke", "Japanese"],
+      ["Bagel", "Yiddish"],
+      ["Fjord", "Norwegian"],
+      ["Mosquito", "Spanish"],
+      ["Skipper", "Dutch"]
     ]
   },
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Elizabeth Bennet", "Pride and Prejudice"],
-      ["Atticus Finch", "To Kill a Mockingbird"],
-      ["Jonas", "The Giver"],
-      ["Scarlett O'Hara", "Gone with the Wind"],
-      ["Mary Lennox", "The Secret Garden"]
+      ["Iran", "Tehran"],
+      ["North Korea", "Pyongyang"],
+      ["Syria", "Damascus"],
+      ["South Korea", "Seoul"],
+      ["Myanmar", "Naypyidaw"]
     ]
   },
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Julius Caesar", "Rome"],
-      ["Vercingetorix", "Gauls"],
-      ["Sejong the Great", "Korea"],
-      ["Philip II", "Spain"],
-      ["Louis XIV", "France"]
+      ["The Night Watch", "Rembrandt"],
+      ["Impression, Sunrise", "Claude Monet"],
+      ["The Son of Man", "René Magritte"],
+      ["Cloud Gate", "Anish Kapoor"],
+      ["The Ballet Class", "Edgar Degas"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
     "pairs": [
-      ["Black Death reaches Europe", "1347"],
-      ["Fall of the Berlin Wall", "1989"],
-      ["German unification", "1871"],
-      ["Great Fire of London", "1666"],
-      ["Aztec capital falls to Cortés", "1521"]
+      ["Atahualpa", "Inca Empire"],
+      ["Xerxes", "Persian Empire"],
+      ["Nero", "Rome"],
+      ["Tokugawa Ieyasu", "Japan"],
+      ["Charlemagne", "Frankish Empire"]
     ]
   },
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Beaufort scale", "Wind force"],
-      ["Richter scale", "Earthquake strength"],
-      ["Decibel", "Loudness"],
-      ["Byte", "Digital data"],
-      ["Horsepower", "Power"]
+      ["Trigonometry", "Triangles"],
+      ["Orthodontics", "Straightening teeth"],
+      ["Geology", "Rocks and the Earth"],
+      ["Oceanography", "Oceans"],
+      ["Glaciology", "Glaciers"]
     ]
   },
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Antwerp", "Scheldt"],
-      ["Cork", "Lee"],
-      ["Varanasi", "Ganges"],
-      ["Prague", "Vltava"],
-      ["Kansas City", "Missouri"]
+      ["Antelope Canyon", "United States"],
+      ["Charles Bridge", "Czechia"],
+      ["Wawel Castle", "Poland"],
+      ["Twelve Apostles", "Australia"],
+      ["Château Frontenac", "Canada"]
     ]
   }
 ]

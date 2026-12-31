@@ -1,35 +1,35 @@
 [
   {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Cambodia", "Phnom Penh"],
+      ["Azerbaijan", "Baku"],
+      ["Myanmar", "Naypyidaw"],
+      ["Uzbekistan", "Tashkent"],
+      ["Jordan", "Amman"]
+    ]
+  },
+  {
     "title": "Inventors and their inventions",
     "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Igor Sikorsky", "Practical helicopter"],
-      ["Joseph Lister", "Antiseptic surgery"],
-      ["Guido van Rossum", "Python language"],
-      ["Stephanie Kwolek", "Kevlar"],
-      ["Alexander Graham Bell", "Telephone"]
+      ["John Logie Baird", "Television"],
+      ["Willis Carrier", "Modern air conditioning"],
+      ["Nikola Tesla", "AC induction motor"],
+      ["King Camp Gillette", "Disposable razor blade"],
+      ["L. L. Zamenhof", "Esperanto"]
     ]
   },
   {
-    "title": "Languages and where they are spoken",
-    "sides": ["Language", "Country"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Telugu", "India"],
-      ["Khmer", "Cambodia"],
-      ["Twi", "Ghana"],
-      ["Kinyarwanda", "Rwanda"],
-      ["Suomi", "Finland"]
-    ]
-  },
-  {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
-    "pairs": [
-      ["Hong Kong returns to China", "1997"],
-      ["Luther posts his Ninety-five Theses", "1517"],
-      ["Columbus reaches the Americas", "1492"],
-      ["US Civil War begins", "1861"],
-      ["Titanic sinks", "1912"]
+      ["Fargo", "Joel and Ethan Coen"],
+      ["The Great Dictator", "Charlie Chaplin"],
+      ["The Shape of Water", "Guillermo del Toro"],
+      ["Parasite", "Bong Joon Ho"],
+      ["Apocalypse Now", "Francis Ford Coppola"]
     ]
   }
 ]

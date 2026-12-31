@@ -1,35 +1,35 @@
 [
   {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
     "pairs": [
-      ["Graffiti", "Italian"],
-      ["Kindergarten", "German"],
-      ["Avocado", "Nahuatl"],
-      ["Origami", "Japanese"],
-      ["Sofa", "Arabic"]
+      ["Appalachian Spring", "Aaron Copland"],
+      ["The Surprise Symphony", "Joseph Haydn"],
+      ["Swan Lake", "Pyotr Ilyich Tchaikovsky"],
+      ["The Mikado", "Arthur Sullivan"],
+      ["West Side Story", "Leonard Bernstein"]
     ]
   },
   {
-    "title": "Animals and their group names",
-    "sides": ["Animal", "Group"],
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Hippo", "Bloat"],
-      ["Crow", "Murder"],
-      ["Dolphin", "Pod"],
-      ["Rhino", "Crash"],
-      ["Jellyfish", "Smack"]
+      ["Libya", "Tripoli"],
+      ["Ethiopia", "Addis Ababa"],
+      ["Sudan", "Khartoum"],
+      ["DR Congo", "Kinshasa"],
+      ["Zimbabwe", "Harare"]
     ]
   },
   {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
     "pairs": [
-      ["Arkansas", "Little Rock"],
-      ["New Mexico", "Santa Fe"],
-      ["South Carolina", "Columbia"],
-      ["California", "Sacramento"],
-      ["Wisconsin", "Madison"]
+      ["Crab Nebula", "Remains of a supernova seen in 1054"],
+      ["Pluto", "Dwarf planet since 2006"],
+      ["Halley's Comet", "Returns about every 76 years"],
+      ["Betelgeuse", "Red supergiant in Orion"],
+      ["Sirius", "Brightest star in the night sky"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
     "pairs": [
-      ["Washington", "Olympia"],
-      ["New Hampshire", "Concord"],
-      ["Connecticut", "Hartford"],
-      ["Pennsylvania", "Harrisburg"],
-      ["Maryland", "Annapolis"]
+      ["Private Lives", "Noël Coward"],
+      ["Oedipus Rex", "Sophocles"],
+      ["The Mousetrap", "Agatha Christie"],
+      ["Who's Afraid of Virginia Woolf?", "Edward Albee"],
+      ["Medea", "Euripides"]
     ]
   },
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Glucometer", "Blood sugar"],
-      ["Geiger counter", "Radiation"],
-      ["Compass", "Direction"],
-      ["Speedometer", "Speed"],
-      ["Audiometer", "Hearing"]
+      ["Iraq", "Baghdad"],
+      ["Oman", "Muscat"],
+      ["Philippines", "Manila"],
+      ["Saudi Arabia", "Riyadh"],
+      ["Bhutan", "Thimphu"]
     ]
   },
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
     "pairs": [
-      ["Louisiana Purchase", "1803"],
-      ["Krakatoa erupts", "1883"],
-      ["Wall Street Crash", "1929"],
-      ["Battle of Hastings", "1066"],
-      ["Euro notes and coins arrive", "2002"]
+      ["Flamingo", "Flamboyance"],
+      ["Wolf", "Pack"],
+      ["Cattle", "Herd"],
+      ["Giraffe", "Tower"],
+      ["Crow", "Murder"]
     ]
   }
 ]

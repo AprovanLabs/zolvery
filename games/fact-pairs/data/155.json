@@ -1,35 +1,35 @@
 [
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["Nanga Parbat", "Pakistan"],
-      ["Stromboli", "Italy"],
-      ["Torres del Paine", "Chile"],
-      ["Chimborazo", "Ecuador"],
-      ["Mount Fuji", "Japan"]
+      ["Becky Sharp", "Vanity Fair"],
+      ["Jean Valjean", "Les Misérables"],
+      ["Jonas", "The Giver"],
+      ["Offred", "The Handmaid's Tale"],
+      ["Paul Atreides", "Dune"]
     ]
   },
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Justinian", "Byzantine Empire"],
-      ["Cosimo de' Medici", "Florence"],
-      ["Mansa Musa", "Mali Empire"],
-      ["Akbar", "Mughal Empire"],
-      ["Kublai Khan", "Yuan dynasty"]
+      ["Toxicology", "Poisons"],
+      ["Ecology", "Living things and their habitats"],
+      ["Aesthetics", "Beauty"],
+      ["Apiculture", "Beekeeping"],
+      ["Economics", "Production and trade"]
     ]
   },
   {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Our Town", "Thornton Wilder"],
-      ["Macbeth", "William Shakespeare"],
-      ["Who's Afraid of Virginia Woolf?", "Edward Albee"],
-      ["Mother Courage and Her Children", "Bertolt Brecht"],
-      ["Angels in America", "Tony Kushner"]
+      ["Petra", "Jordan"],
+      ["Angel Falls", "Venezuela"],
+      ["Table Mountain", "South Africa"],
+      ["Göbekli Tepe", "Turkey"],
+      ["Sheikh Zayed Grand Mosque", "United Arab Emirates"]
     ]
   }
 ]

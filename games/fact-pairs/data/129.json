@@ -1,35 +1,35 @@
 [
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["Goodfellas", "Martin Scorsese"],
-      ["Pulp Fiction", "Quentin Tarantino"],
-      ["Breathless", "Jean-Luc Godard"],
-      ["Forrest Gump", "Robert Zemeckis"],
-      ["The Great Dictator", "Charlie Chaplin"]
+      ["Pythagoras", "Right-triangle theorem"],
+      ["Stephen Hawking", "Radiation from black holes"],
+      ["Antoine Lavoisier", "Role of oxygen in burning"],
+      ["Ivan Pavlov", "Conditioned reflexes"],
+      ["Enrico Fermi", "First nuclear reactor"]
     ]
   },
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["Robert Fulton", "Commercial steamboat"],
-      ["King Camp Gillette", "Disposable razor blade"],
-      ["Nils Bohlin", "Three-point seat belt"],
-      ["Christopher Sholes", "QWERTY keyboard"],
-      ["John Deere", "Steel plow"]
+      ["Vienna", "Danube"],
+      ["Saint Petersburg", "Neva"],
+      ["Huế", "Perfume"],
+      ["Kyiv", "Dnieper"],
+      ["Pyongyang", "Taedong"]
     ]
   },
   {
-    "title": "European capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Lithuania", "Vilnius"],
-      ["Finland", "Helsinki"],
-      ["Switzerland", "Bern"],
-      ["Latvia", "Riga"],
-      ["France", "Paris"]
+      ["Water Lilies", "Claude Monet"],
+      ["The Persistence of Memory", "Salvador Dalí"],
+      ["At the Moulin Rouge", "Henri de Toulouse-Lautrec"],
+      ["The Third of May 1808", "Francisco Goya"],
+      ["Las Meninas", "Diego Velázquez"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Asian capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Afghanistan", "Kabul"],
-      ["Oman", "Muscat"],
-      ["Iran", "Tehran"],
-      ["Mongolia", "Ulaanbaatar"],
-      ["United Arab Emirates", "Abu Dhabi"]
+      ["Brendan Eich", "JavaScript"],
+      ["Guglielmo Marconi", "Long-distance radio"],
+      ["Clarence Birdseye", "Quick-frozen food"],
+      ["Igor Sikorsky", "Practical helicopter"],
+      ["John Boyd Dunlop", "Pneumatic tire"]
     ]
   },
   {
-    "title": "Sports terms and their sports",
-    "sides": ["Term", "Sport"],
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
     "pairs": [
-      ["En passant", "Chess"],
-      ["Slalom", "Skiing"],
-      ["Backstroke", "Swimming"],
-      ["Pit stop", "Auto racing"],
-      ["Fosbury flop", "High jump"]
+      ["Real", "Brazil"],
+      ["Ruble", "Russia"],
+      ["Lari", "Georgia"],
+      ["Rupiah", "Indonesia"],
+      ["Yen", "Japan"]
     ]
   },
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Parasite", "Bong Joon Ho"],
-      ["The Wizard of Oz", "Victor Fleming"],
-      ["Mary Poppins", "Robert Stevenson"],
-      ["Inside Out", "Pete Docter"],
-      ["La Dolce Vita", "Federico Fellini"]
+      ["1984", "George Orwell"],
+      ["I Know Why the Caged Bird Sings", "Maya Angelou"],
+      ["Madame Bovary", "Gustave Flaubert"],
+      ["20,000 Leagues Under the Sea", "Jules Verne"],
+      ["Wuthering Heights", "Emily Brontë"]
     ]
   }
 ]

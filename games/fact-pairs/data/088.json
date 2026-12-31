@@ -1,35 +1,35 @@
 [
   {
-    "title": "African capitals",
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Gyroscope", "Orientation"],
+      ["Hygrometer", "Humidity"],
+      ["Compass", "Direction"],
+      ["Oximeter", "Blood oxygen"],
+      ["Anemometer", "Wind speed"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Goose", "Gosling"],
+      ["Cow", "Calf"],
+      ["Platypus", "Puggle"],
+      ["Hare", "Leveret"],
+      ["Deer", "Fawn"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Sudan", "Khartoum"],
-      ["DR Congo", "Kinshasa"],
-      ["Zambia", "Lusaka"],
-      ["Rwanda", "Kigali"],
-      ["Ethiopia", "Addis Ababa"]
-    ]
-  },
-  {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
-    "pairs": [
-      ["Battle of Waterloo", "1815"],
-      ["Eiffel Tower completed", "1889"],
-      ["Everest first climbed", "1953"],
-      ["German reunification", "1990"],
-      ["Hong Kong returns to China", "1997"]
-    ]
-  },
-  {
-    "title": "Animals and where they live wild",
-    "sides": ["Animal", "Home"],
-    "pairs": [
-      ["Zebra", "African savanna"],
-      ["Narwhal", "Arctic"],
-      ["Axolotl", "Mexico"],
-      ["Bactrian camel", "Gobi Desert"],
-      ["Kangaroo", "Australia"]
+      ["Brazil", "Brasília"],
+      ["Paraguay", "Asunción"],
+      ["Bahamas", "Nassau"],
+      ["Uruguay", "Montevideo"],
+      ["United States", "Washington, D.C."]
     ]
   }
 ]

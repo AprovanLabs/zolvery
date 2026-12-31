@@ -1,35 +1,35 @@
 [
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
     "pairs": [
-      ["Peace of Westphalia", "1648"],
-      ["Magna Carta sealed", "1215"],
-      ["Russian Revolution", "1917"],
-      ["Attack on Pearl Harbor", "1941"],
-      ["US Declaration of Independence", "1776"]
+      ["Spectacled bear", "Andes"],
+      ["Okapi", "Congo rainforest"],
+      ["Kangaroo", "Australia"],
+      ["Bactrian camel", "Gobi Desert"],
+      ["Aye-aye", "Madagascar"]
     ]
   },
   {
-    "title": "Asian capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["Qatar", "Doha"],
-      ["Laos", "Vientiane"],
-      ["Kazakhstan", "Astana"],
-      ["Vietnam", "Hanoi"],
-      ["Myanmar", "Naypyidaw"]
+      ["Berlin", "Spree"],
+      ["Florence", "Arno"],
+      ["Cardiff", "Taff"],
+      ["Dresden", "Elbe"],
+      ["Melbourne", "Yarra"]
     ]
   },
   {
-    "title": "Space objects and their claims to fame",
-    "sides": ["Object", "Known for"],
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["Jupiter", "Largest planet"],
-      ["Great Red Spot", "Centuries-old storm on Jupiter"],
-      ["Sagittarius A*", "Black hole at our galaxy's center"],
-      ["Halley's Comet", "Returns about every 76 years"],
-      ["Crab Nebula", "Remains of a supernova seen in 1054"]
+      ["Lewis and Clark", "Crossed to the Pacific Northwest"],
+      ["Bessie Coleman", "Pioneering Black aviator"],
+      ["Zheng He", "Ming treasure fleets"],
+      ["Thor Heyerdahl", "Kon-Tiki raft voyage"],
+      ["Mary Kingsley", "Travels in West Africa"]
     ]
   }
 ]

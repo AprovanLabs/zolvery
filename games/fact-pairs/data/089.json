@@ -1,35 +1,35 @@
 [
   {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Colorado", "Centennial State"],
+      ["Mississippi", "Magnolia State"],
+      ["Virginia", "Old Dominion"],
+      ["South Carolina", "Palmetto State"],
+      ["Tennessee", "Volunteer State"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Quasimodo", "The Hunchback of Notre-Dame"],
+      ["Wilbur", "Charlotte's Web"],
+      ["Frodo Baggins", "The Lord of the Rings"],
+      ["Jo March", "Little Women"],
+      ["Aslan", "The Lion, the Witch and the Wardrobe"]
+    ]
+  },
+  {
     "title": "Leaders and the realms they ruled",
     "sides": ["Leader", "Realm"],
     "pairs": [
-      ["Menelik II", "Ethiopia"],
-      ["Pericles", "Athens"],
-      ["Hannibal", "Carthage"],
-      ["Cyrus the Great", "Persian Empire"],
-      ["Pedro II", "Brazil"]
-    ]
-  },
-  {
-    "title": "Asian capitals",
-    "sides": ["Country", "Capital"],
-    "pairs": [
-      ["Afghanistan", "Kabul"],
-      ["Iran", "Tehran"],
-      ["Azerbaijan", "Baku"],
-      ["Bhutan", "Thimphu"],
-      ["Oman", "Muscat"]
-    ]
-  },
-  {
-    "title": "Foods and what they are made from",
-    "sides": ["Food", "Made from"],
-    "pairs": [
-      ["Molasses", "Sugarcane"],
-      ["Vanilla", "Orchid pods"],
-      ["Ketchup", "Tomatoes"],
-      ["Tofu", "Soybeans"],
-      ["Marzipan", "Almonds"]
+      ["Peter the Great", "Russia"],
+      ["Sundiata Keita", "Mali Empire"],
+      ["Frederick the Great", "Prussia"],
+      ["Ashoka", "Maurya Empire"],
+      ["Cleopatra", "Egypt"]
     ]
   }
 ]

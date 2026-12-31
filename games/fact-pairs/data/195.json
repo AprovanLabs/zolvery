@@ -1,35 +1,35 @@
 [
   {
-    "title": "Greek gods and their domains",
-    "sides": ["God or goddess", "Domain"],
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
     "pairs": [
-      ["Hades", "The underworld"],
-      ["Hermes", "Messengers and travelers"],
-      ["Helios", "The sun"],
-      ["Hephaestus", "The forge"],
-      ["Tyche", "Fortune"]
+      ["New Hampshire", "Granite State"],
+      ["Wisconsin", "Badger State"],
+      ["Nebraska", "Cornhusker State"],
+      ["Oklahoma", "Sooner State"],
+      ["Nevada", "Silver State"]
     ]
   },
   {
-    "title": "Words for fears and loves",
-    "sides": ["Word", "Meaning"],
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
     "pairs": [
-      ["Bibliophile", "Lover of books"],
-      ["Anglophile", "Lover of England"],
-      ["Trypophobia", "Fear of clusters of holes"],
-      ["Agoraphobia", "Fear of open or crowded places"],
-      ["Coulrophobia", "Fear of clowns"]
+      ["Hippo", "Bloat"],
+      ["Lion", "Pride"],
+      ["Owl", "Parliament"],
+      ["Bee", "Swarm"],
+      ["Jellyfish", "Smack"]
     ]
   },
   {
-    "title": "Asian capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["Philippines", "Manila"],
-      ["North Korea", "Pyongyang"],
-      ["Japan", "Tokyo"],
-      ["Syria", "Damascus"],
-      ["Uzbekistan", "Tashkent"]
+      ["Cecilia Payne-Gaposchkin", "Stars are mostly hydrogen"],
+      ["René Descartes", "Coordinate geometry"],
+      ["Georg Ohm", "Law of electrical resistance"],
+      ["Charles Richter", "Earthquake magnitude scale"],
+      ["Henrietta Swan Leavitt", "Measuring distances to stars"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Douglas Engelbart", "Computer mouse"],
-      ["Ernő Rubik", "Rubik's Cube"],
-      ["Alessandro Volta", "Electric battery"],
-      ["Nikola Tesla", "AC induction motor"],
-      ["Leo Baekeland", "Bakelite"]
+      ["Paraguay", "Asunción"],
+      ["Brazil", "Brasília"],
+      ["Bahamas", "Nassau"],
+      ["Argentina", "Buenos Aires"],
+      ["Uruguay", "Montevideo"]
     ]
   },
   {
-    "title": "Foods and what they are made from",
-    "sides": ["Food", "Made from"],
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
     "pairs": [
-      ["Molasses", "Sugarcane"],
-      ["Marzipan", "Almonds"],
-      ["Vanilla", "Orchid pods"],
-      ["Tofu", "Soybeans"],
-      ["Ketchup", "Tomatoes"]
+      ["Kangaroo", "Mob"],
+      ["Goose", "Gaggle"],
+      ["Bee", "Swarm"],
+      ["Zebra", "Dazzle"],
+      ["Jellyfish", "Smack"]
     ]
   },
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["The Last Supper", "Leonardo da Vinci"],
-      ["The Treachery of Images", "René Magritte"],
-      ["The Raft of the Medusa", "Théodore Géricault"],
-      ["Nighthawks", "Edward Hopper"],
-      ["Impression, Sunrise", "Claude Monet"]
+      ["The Hunger Games", "Suzanne Collins"],
+      ["The Adventures of Pinocchio", "Carlo Collodi"],
+      ["Black Beauty", "Anna Sewell"],
+      ["Bridge to Terabithia", "Katherine Paterson"],
+      ["Charlotte's Web", "E. B. White"]
     ]
   }
 ]

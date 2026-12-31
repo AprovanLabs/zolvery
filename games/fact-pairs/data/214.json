@@ -1,35 +1,35 @@
 [
   {
-    "title": "Animals and where they live wild",
-    "sides": ["Animal", "Home"],
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Bonobo", "Congo rainforest"],
-      ["Emperor penguin", "Antarctica"],
-      ["Vicuña", "Andes"],
-      ["Quokka", "Australia"],
-      ["Giant panda", "China"]
+      ["Louis Daguerre", "Early practical photography"],
+      ["Chester Carlson", "Photocopier"],
+      ["Elisha Otis", "Safety elevator"],
+      ["Christopher Sholes", "QWERTY keyboard"],
+      ["Frank Whittle", "Turbojet engine"]
     ]
   },
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
     "pairs": [
-      ["Brandenburg Gate", "Germany"],
-      ["Edinburgh Castle", "United Kingdom"],
-      ["Lalibela rock churches", "Ethiopia"],
-      ["Chichén Itzá", "Mexico"],
-      ["Pyramids of Meroë", "Sudan"]
+      ["Magyar", "Hungary"],
+      ["Javanese", "Indonesia"],
+      ["Hebrew", "Israel"],
+      ["Shona", "Zimbabwe"],
+      ["Xhosa", "South Africa"]
     ]
   },
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Dracula", "Bram Stoker"],
-      ["The Sound and the Fury", "William Faulkner"],
-      ["Atonement", "Ian McEwan"],
-      ["The Road", "Cormac McCarthy"],
-      ["The Great Gatsby", "F. Scott Fitzgerald"]
+      ["The Dance", "Henri Matisse"],
+      ["A Sunday on La Grande Jatte", "Georges Seurat"],
+      ["The Card Players", "Paul Cézanne"],
+      ["Luncheon of the Boating Party", "Pierre-Auguste Renoir"],
+      ["Composition with Red, Blue and Yellow", "Piet Mondrian"]
     ]
   }
 ]

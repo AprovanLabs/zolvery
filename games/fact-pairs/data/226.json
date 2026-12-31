@@ -1,35 +1,35 @@
 [
   {
-    "title": "African capitals",
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Archaeology", "Ancient remains"],
+      ["Botany", "Plants"],
+      ["Seismology", "Earthquakes"],
+      ["Cryptography", "Secret codes"],
+      ["Virology", "Viruses"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Madagascar", "Antananarivo"],
-      ["Senegal", "Dakar"],
-      ["Kenya", "Nairobi"],
-      ["Sudan", "Khartoum"],
-      ["Ethiopia", "Addis Ababa"]
+      ["Bahamas", "Nassau"],
+      ["Argentina", "Buenos Aires"],
+      ["Costa Rica", "San José"],
+      ["Cuba", "Havana"],
+      ["Uruguay", "Montevideo"]
     ]
   },
   {
-    "title": "Space objects and their claims to fame",
-    "sides": ["Object", "Known for"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["'Oumuamua", "First known interstellar visitor"],
-      ["Olympus Mons", "Tallest volcano in the solar system"],
-      ["Venus", "Hottest planet"],
-      ["Andromeda", "Nearest large galaxy"],
-      ["Saturn", "Brightest rings"]
-    ]
-  },
-  {
-    "title": "Animals and their young",
-    "sides": ["Animal", "Young"],
-    "pairs": [
-      ["Frog", "Tadpole"],
-      ["Goose", "Gosling"],
-      ["Goat", "Kid"],
-      ["Deer", "Fawn"],
-      ["Hare", "Leveret"]
+      ["Chicane", "Auto racing"],
+      ["Belay", "Climbing"],
+      ["Shuttlecock", "Badminton"],
+      ["Jibe", "Sailing"],
+      ["Touchdown", "American football"]
     ]
   }
 ]

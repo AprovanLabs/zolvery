@@ -1,35 +1,35 @@
 [
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
-    "pairs": [
-      ["Midnight's Children", "Salman Rushdie"],
-      ["The Old Man and the Sea", "Ernest Hemingway"],
-      ["War and Peace", "Leo Tolstoy"],
-      ["20,000 Leagues Under the Sea", "Jules Verne"],
-      ["One Hundred Years of Solitude", "Gabriel García Márquez"]
-    ]
-  },
-  {
-    "title": "Capitals of the Americas",
-    "sides": ["Country", "Capital"],
-    "pairs": [
-      ["Chile", "Santiago"],
-      ["Venezuela", "Caracas"],
-      ["United States", "Washington, D.C."],
-      ["Cuba", "Havana"],
-      ["Nicaragua", "Managua"]
-    ]
-  },
-  {
     "title": "Inventors and their inventions",
     "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Edwin Land", "Instant camera"],
-      ["Willis Carrier", "Modern air conditioning"],
-      ["Joseph Marie Jacquard", "Punched-card loom"],
-      ["René Laennec", "Stethoscope"],
-      ["Lonnie Johnson", "Super Soaker"]
+      ["Elias Howe", "Lockstitch sewing machine"],
+      ["Eli Whitney", "Cotton gin"],
+      ["Robert Fulton", "Commercial steamboat"],
+      ["George de Mestral", "Velcro"],
+      ["James Hargreaves", "Spinning jenny"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Tom Joad", "The Grapes of Wrath"],
+      ["Captain Ahab", "Moby-Dick"],
+      ["Willy Wonka", "Charlie and the Chocolate Factory"],
+      ["Odysseus", "The Odyssey"],
+      ["Meg Murry", "A Wrinkle in Time"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Cameroon", "Yaoundé"],
+      ["Senegal", "Dakar"],
+      ["Uganda", "Kampala"],
+      ["Somalia", "Mogadishu"],
+      ["Mali", "Bamako"]
     ]
   }
 ]

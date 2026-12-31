@@ -1,35 +1,35 @@
 [
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Krona", "Sweden"],
-      ["Lira", "Turkey"],
-      ["Naira", "Nigeria"],
-      ["Sol", "Peru"],
-      ["Koruna", "Czechia"]
+      ["Ergonomics", "Fitting tools to people"],
+      ["Ichthyology", "Fish"],
+      ["Demography", "Populations"],
+      ["Ornithology", "Birds"],
+      ["Linguistics", "Language"]
     ]
   },
   {
-    "title": "Foods and what they are made from",
-    "sides": ["Food", "Made from"],
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
     "pairs": [
-      ["Saffron", "Crocus flowers"],
-      ["Pesto", "Basil and pine nuts"],
-      ["Gnocchi", "Potatoes"],
-      ["Tzatziki", "Yogurt and cucumber"],
-      ["Hummus", "Chickpeas"]
+      ["Cronus", "Saturn"],
+      ["Athena", "Minerva"],
+      ["Poseidon", "Neptune"],
+      ["Artemis", "Diana"],
+      ["Hera", "Juno"]
     ]
   },
   {
-    "title": "Greek gods and their domains",
-    "sides": ["God or goddess", "Domain"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Hestia", "The hearth"],
-      ["Gaia", "The Earth"],
-      ["Hebe", "Youth"],
-      ["Poseidon", "The sea"],
-      ["Nemesis", "Retribution"]
+      ["Massachusetts", "Boston"],
+      ["Rhode Island", "Providence"],
+      ["Arizona", "Phoenix"],
+      ["Connecticut", "Hartford"],
+      ["Alaska", "Juneau"]
     ]
   }
 ]

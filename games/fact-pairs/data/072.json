@@ -1,35 +1,35 @@
 [
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
     "pairs": [
-      ["Kyoto", "Kamo"],
-      ["Budapest", "Danube"],
-      ["Dresden", "Elbe"],
-      ["Kinshasa", "Congo"],
-      ["Verona", "Adige"]
+      ["Iron", "Fe"],
+      ["Tungsten", "W"],
+      ["Lead", "Pb"],
+      ["Arsenic", "As"],
+      ["Strontium", "Sr"]
     ]
   },
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
     "pairs": [
-      ["Hester Prynne", "The Scarlet Letter"],
-      ["Long John Silver", "Treasure Island"],
-      ["Pip", "Great Expectations"],
-      ["Sancho Panza", "Don Quixote"],
-      ["Bilbo Baggins", "The Hobbit"]
+      ["Yuan", "China"],
+      ["Ringgit", "Malaysia"],
+      ["Pound sterling", "United Kingdom"],
+      ["Quetzal", "Guatemala"],
+      ["Rand", "South Africa"]
     ]
   },
   {
-    "title": "Space objects and their claims to fame",
-    "sides": ["Object", "Known for"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Oort cloud", "Distant shell of icy bodies"],
-      ["Phobos", "Larger moon of Mars"],
-      ["Europa", "Icy moon with a hidden ocean"],
-      ["Kuiper belt", "Icy region beyond Neptune"],
-      ["Sirius", "Brightest star in the night sky"]
+      ["Do the Right Thing", "Spike Lee"],
+      ["Mad Max: Fury Road", "George Miller"],
+      ["WALL-E", "Andrew Stanton"],
+      ["Interstellar", "Christopher Nolan"],
+      ["The 400 Blows", "François Truffaut"]
     ]
   }
 ]

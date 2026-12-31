@@ -1,35 +1,35 @@
 [
   {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Leif Erikson", "Norse voyage to North America"],
+      ["Alexei Leonov", "First spacewalk"],
+      ["Xuanzang", "Pilgrimage from China to India"],
+      ["Alexander von Humboldt", "Scientific travels in South America"],
+      ["James Cook", "Mapped eastern Australia"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Guido van Rossum", "Python language"],
+      ["James Naismith", "Basketball"],
+      ["Ruth Wakefield", "Chocolate chip cookie"],
+      ["John Deere", "Steel plow"],
+      ["Benjamin Franklin", "Lightning rod"]
+    ]
+  },
+  {
     "title": "Landmarks and their countries",
     "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Amphitheatre of El Jem", "Tunisia"],
       ["Geirangerfjord", "Norway"],
+      ["Leaning Tower of Pisa", "Italy"],
+      ["Robben Island", "South Africa"],
       ["Hagia Sophia", "Turkey"],
-      ["AlUla", "Saudi Arabia"],
-      ["Machu Picchu", "Peru"]
-    ]
-  },
-  {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
-    "pairs": [
-      ["Gladiator", "Ridley Scott"],
-      ["Lost in Translation", "Sofia Coppola"],
-      ["Barbie", "Greta Gerwig"],
-      ["Arrival", "Denis Villeneuve"],
-      ["Casablanca", "Michael Curtiz"]
-    ]
-  },
-  {
-    "title": "Greek and Roman names",
-    "sides": ["Greek", "Roman"],
-    "pairs": [
-      ["Aphrodite", "Venus"],
-      ["Eos", "Aurora"],
-      ["Cronus", "Saturn"],
-      ["Persephone", "Proserpina"],
-      ["Athena", "Minerva"]
+      ["Komodo Island", "Indonesia"]
     ]
   }
 ]

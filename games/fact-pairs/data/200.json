@@ -1,35 +1,35 @@
 [
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["New World Symphony", "Antonín Dvořák"],
-      ["The Phantom of the Opera", "Andrew Lloyd Webber"],
-      ["Pomp and Circumstance", "Edward Elgar"],
-      ["The Sound of Music", "Richard Rodgers"],
-      ["The Entertainer", "Scott Joplin"]
+      ["Jamaica", "Kingston"],
+      ["Ghana", "Accra"],
+      ["France", "Paris"],
+      ["Argentina", "Buenos Aires"],
+      ["Finland", "Helsinki"]
     ]
   },
   {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Taboo", "Tongan"],
-      ["Boss", "Dutch"],
-      ["Hurricane", "Taíno"],
-      ["Tycoon", "Japanese"],
-      ["Corgi", "Welsh"]
+      ["Ghana gains independence", "1957"],
+      ["Soviet Union dissolves", "1991"],
+      ["D-Day landings", "1944"],
+      ["Storming of the Bastille", "1789"],
+      ["Suez Canal opens", "1869"]
     ]
   },
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
     "pairs": [
-      ["Acropolis", "Greece"],
-      ["Dubrovnik city walls", "Croatia"],
-      ["Tikal", "Guatemala"],
-      ["Viñales Valley", "Cuba"],
-      ["Prambanan", "Indonesia"]
+      ["Faust", "Johann Wolfgang von Goethe"],
+      ["Glengarry Glen Ross", "David Mamet"],
+      ["Long Day's Journey into Night", "Eugene O'Neill"],
+      ["Antigone", "Sophocles"],
+      ["Hamlet", "William Shakespeare"]
     ]
   }
 ]

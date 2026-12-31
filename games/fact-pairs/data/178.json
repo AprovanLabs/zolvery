@@ -1,35 +1,35 @@
 [
   {
-    "title": "Foods and what they are made from",
-    "sides": ["Food", "Made from"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Molasses", "Sugarcane"],
-      ["Vanilla", "Orchid pods"],
-      ["Tofu", "Soybeans"],
-      ["Marzipan", "Almonds"],
-      ["Ketchup", "Tomatoes"]
+      ["Louisiana", "Baton Rouge"],
+      ["Arkansas", "Little Rock"],
+      ["Alabama", "Montgomery"],
+      ["South Carolina", "Columbia"],
+      ["Iowa", "Des Moines"]
     ]
   },
   {
-    "title": "European capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Iceland", "Reykjavík"],
-      ["Slovakia", "Bratislava"],
-      ["Hungary", "Budapest"],
-      ["Albania", "Tirana"],
-      ["Sweden", "Stockholm"]
+      ["Ariadne", "Gave a thread to escape the maze"],
+      ["Sun Wukong", "Monkey King of China"],
+      ["Anubis", "Jackal-headed guardian of the dead"],
+      ["Odysseus", "Took ten years to sail home"],
+      ["Odin", "Gave an eye for wisdom"]
     ]
   },
   {
-    "title": "Space objects and their claims to fame",
-    "sides": ["Object", "Known for"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Ceres", "Largest body in the asteroid belt"],
-      ["Uranus", "Spins on its side"],
-      ["Enceladus", "Moon spraying geysers of ice"],
-      ["Europa", "Icy moon with a hidden ocean"],
-      ["Sirius", "Brightest star in the night sky"]
+      ["Chutzpah", "Yiddish"],
+      ["Karma", "Sanskrit"],
+      ["Wiki", "Hawaiian"],
+      ["Yacht", "Dutch"],
+      ["Condor", "Quechua"]
     ]
   }
 ]

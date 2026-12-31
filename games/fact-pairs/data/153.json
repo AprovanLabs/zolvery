@@ -1,35 +1,35 @@
 [
   {
-    "title": "Animals and their young",
-    "sides": ["Animal", "Young"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Goat", "Kid"],
-      ["Hare", "Leveret"],
-      ["Deer", "Fawn"],
-      ["Goose", "Gosling"],
-      ["Frog", "Tadpole"]
+      ["The Story of Babar", "Jean de Brunhoff"],
+      ["The Ugly Duckling", "Hans Christian Andersen"],
+      ["The Snowy Day", "Ezra Jack Keats"],
+      ["The Cat in the Hat", "Dr. Seuss"],
+      ["Hatchet", "Gary Paulsen"]
     ]
   },
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
     "pairs": [
-      ["Avatar", "James Cameron"],
-      ["Up", "Pete Docter"],
-      ["Sunset Boulevard", "Billy Wilder"],
-      ["The Sixth Sense", "M. Night Shyamalan"],
-      ["Pan's Labyrinth", "Guillermo del Toro"]
+      ["Hydrometer", "Density of liquids"],
+      ["Accelerometer", "Acceleration"],
+      ["Metronome", "Musical tempo"],
+      ["Glucometer", "Blood sugar"],
+      ["Altimeter", "Altitude"]
     ]
   },
   {
-    "title": "European capitals",
+    "title": "Countries and their capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Denmark", "Copenhagen"],
-      ["Romania", "Bucharest"],
-      ["Slovenia", "Ljubljana"],
-      ["Portugal", "Lisbon"],
-      ["Estonia", "Tallinn"]
+      ["Venezuela", "Caracas"],
+      ["Egypt", "Cairo"],
+      ["Spain", "Madrid"],
+      ["Hungary", "Budapest"],
+      ["Italy", "Rome"]
     ]
   }
 ]

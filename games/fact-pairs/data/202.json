@@ -1,35 +1,35 @@
 [
   {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
     "pairs": [
-      ["Long Day's Journey into Night", "Eugene O'Neill"],
-      ["Cyrano de Bergerac", "Edmond Rostand"],
-      ["Faust", "Johann Wolfgang von Goethe"],
-      ["The Crucible", "Arthur Miller"],
-      ["Blood Wedding", "Federico García Lorca"]
+      ["Guaraní", "Paraguay"],
+      ["Krona", "Sweden"],
+      ["Cedi", "Ghana"],
+      ["Koruna", "Czechia"],
+      ["Shekel", "Israel"]
     ]
   },
   {
-    "title": "Languages and where they are spoken",
-    "sides": ["Language", "Country"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["Basque", "Spain"],
-      ["Hindi", "India"],
-      ["Māori", "New Zealand"],
-      ["Zulu", "South Africa"],
-      ["Farsi", "Iran"]
+      ["Phileas Fogg", "Around the World in Eighty Days"],
+      ["Jo March", "Little Women"],
+      ["Quasimodo", "The Hunchback of Notre-Dame"],
+      ["Wilbur", "Charlotte's Web"],
+      ["Aslan", "The Lion, the Witch and the Wardrobe"]
     ]
   },
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["Dermatology", "Skin"],
-      ["Radiology", "Medical imaging"],
-      ["Paleontology", "Fossils"],
-      ["Geriatrics", "Health in old age"],
-      ["Thermodynamics", "Heat and energy"]
+      ["Fridtjof Nansen", "Crossed Greenland on skis"],
+      ["Xuanzang", "Pilgrimage from China to India"],
+      ["Leif Erikson", "Norse voyage to North America"],
+      ["Alexander von Humboldt", "Scientific travels in South America"],
+      ["Alexei Leonov", "First spacewalk"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
-    "pairs": [
-      ["Henri Becquerel", "Radioactivity"],
-      ["Jennifer Doudna", "CRISPR gene editing"],
-      ["Tu Youyou", "Artemisinin for malaria"],
-      ["Dmitri Mendeleev", "Periodic table"],
-      ["Ivan Pavlov", "Conditioned reflexes"]
-    ]
-  },
-  {
     "title": "Languages and where they are spoken",
     "sides": ["Language", "Country"],
     "pairs": [
-      ["Telugu", "India"],
-      ["Kinyarwanda", "Rwanda"],
-      ["Khmer", "Cambodia"],
-      ["Suomi", "Finland"],
-      ["Twi", "Ghana"]
+      ["Swahili", "Kenya"],
+      ["Sinhala", "Sri Lanka"],
+      ["Romansh", "Switzerland"],
+      ["Māori", "New Zealand"],
+      ["Burmese", "Myanmar"]
     ]
   },
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["The Rite of Spring", "Igor Stravinsky"],
-      ["Clair de lune", "Claude Debussy"],
-      ["Carmina Burana", "Carl Orff"],
-      ["In the Hall of the Mountain King", "Edvard Grieg"],
-      ["Symphonie fantastique", "Hector Berlioz"]
+      ["Hans Christian Ørsted", "Electricity makes magnetism"],
+      ["Galileo Galilei", "Moons of Jupiter"],
+      ["Edwin Hubble", "Expanding universe"],
+      ["Al-Khwarizmi", "Foundations of algebra"],
+      ["Robert Koch", "Tuberculosis bacterium"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Hestia", "The hearth"],
+      ["Apollo", "Music and prophecy"],
+      ["Asclepius", "Medicine"],
+      ["Hephaestus", "The forge"],
+      ["Artemis", "The hunt"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Elements and their symbols",
-    "sides": ["Element", "Symbol"],
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Silver", "Ag"],
-      ["Strontium", "Sr"],
-      ["Californium", "Cf"],
-      ["Magnesium", "Mg"],
-      ["Palladium", "Pd"]
+      ["Portugal", "Lisbon"],
+      ["Ukraine", "Kyiv"],
+      ["Germany", "Berlin"],
+      ["Belarus", "Minsk"],
+      ["Hungary", "Budapest"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Haiti declares independence", "1804"],
+      ["Brazil declares independence", "1822"],
+      ["Sputnik launched", "1957"],
+      ["Everest first climbed", "1953"],
+      ["German unification", "1871"]
     ]
   },
   {
     "title": "Words for fears and loves",
     "sides": ["Word", "Meaning"],
     "pairs": [
-      ["Aerophobia", "Fear of flying"],
-      ["Japanophile", "Lover of Japan"],
-      ["Audiophile", "Lover of high-quality sound"],
-      ["Arachnophobia", "Fear of spiders"],
-      ["Francophile", "Lover of France"]
-    ]
-  },
-  {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
-    "pairs": [
-      ["Massachusetts", "Boston"],
-      ["Virginia", "Richmond"],
-      ["Iowa", "Des Moines"],
-      ["Kansas", "Topeka"],
-      ["Minnesota", "Saint Paul"]
+      ["Agoraphobia", "Fear of open or crowded places"],
+      ["Logophile", "Lover of words"],
+      ["Glossophobia", "Fear of public speaking"],
+      ["Anglophile", "Lover of England"],
+      ["Audiophile", "Lover of high-quality sound"]
     ]
   }
 ]

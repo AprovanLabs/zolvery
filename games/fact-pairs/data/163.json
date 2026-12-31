@@ -1,35 +1,35 @@
 [
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Accelerometer", "Acceleration"],
-      ["Voltmeter", "Voltage"],
-      ["Sundial", "Time by shadow"],
-      ["Radar", "Distance by radio waves"],
-      ["Metronome", "Musical tempo"]
+      ["United States", "Washington, D.C."],
+      ["Paraguay", "Asunción"],
+      ["Brazil", "Brasília"],
+      ["Uruguay", "Montevideo"],
+      ["Barbados", "Bridgetown"]
     ]
   },
   {
-    "title": "Animals and where they live wild",
-    "sides": ["Animal", "Home"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Kookaburra", "Australia"],
-      ["Giraffe", "African savanna"],
-      ["Polar bear", "Arctic"],
-      ["Three-toed sloth", "Amazon rainforest"],
-      ["Gila monster", "North America"]
+      ["Things Fall Apart", "Chinua Achebe"],
+      ["The Stranger", "Albert Camus"],
+      ["The Grapes of Wrath", "John Steinbeck"],
+      ["Moby-Dick", "Herman Melville"],
+      ["The Call of the Wild", "Jack London"]
     ]
   },
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Tennessee", "Volunteer State"],
-      ["Connecticut", "Constitution State"],
-      ["Louisiana", "Pelican State"],
-      ["Michigan", "Great Lakes State"],
-      ["Nebraska", "Cornhusker State"]
+      ["Quinoa", "Quechua"],
+      ["Yogurt", "Turkish"],
+      ["Kayak", "Inuktitut"],
+      ["Canyon", "Spanish"],
+      ["Taboo", "Tongan"]
     ]
   }
 ]

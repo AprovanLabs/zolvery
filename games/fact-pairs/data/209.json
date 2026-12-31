@@ -1,35 +1,35 @@
 [
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
-    "pairs": [
-      ["Ray Tomlinson", "Networked email"],
-      ["Karl Benz", "Gasoline automobile"],
-      ["Josephine Cochrane", "Dishwasher"],
-      ["Ruth Wakefield", "Chocolate chip cookie"],
-      ["Levi Strauss", "Riveted jeans"]
-    ]
-  },
-  {
-    "title": "European capitals",
-    "sides": ["Country", "Capital"],
-    "pairs": [
-      ["Bulgaria", "Sofia"],
-      ["Serbia", "Belgrade"],
-      ["Belgium", "Brussels"],
-      ["Germany", "Berlin"],
-      ["Bosnia and Herzegovina", "Sarajevo"]
-    ]
-  },
-  {
     "title": "Greek and Roman names",
     "sides": ["Greek", "Roman"],
     "pairs": [
-      ["Hades", "Pluto"],
-      ["Hera", "Juno"],
-      ["Ares", "Mars"],
-      ["Odysseus", "Ulysses"],
-      ["Heracles", "Hercules"]
+      ["Athena", "Minerva"],
+      ["Cronus", "Saturn"],
+      ["Artemis", "Diana"],
+      ["Poseidon", "Neptune"],
+      ["Hera", "Juno"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Kilimanjaro", "Tanzania"],
+      ["Mount Fuji", "Japan"],
+      ["Torres del Paine", "Chile"],
+      ["Teide", "Spain"],
+      ["Popocatépetl", "Mexico"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Enceladus", "Moon spraying geysers of ice"],
+      ["Neptune", "Windiest planet"],
+      ["Mars", "The Red Planet"],
+      ["Jupiter", "Largest planet"],
+      ["Mercury", "Closest planet to the Sun"]
     ]
   }
 ]

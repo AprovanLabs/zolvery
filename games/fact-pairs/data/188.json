@@ -1,35 +1,35 @@
 [
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Speleology", "Caves"],
-      ["Egyptology", "Ancient Egypt"],
-      ["Ophthalmology", "Eyes"],
-      ["Oncology", "Cancer"],
-      ["Ethics", "Right and wrong"]
+      ["Magna Carta sealed", "1215"],
+      ["Louisiana Purchase", "1803"],
+      ["California Gold Rush begins", "1848"],
+      ["Hong Kong returns to China", "1997"],
+      ["Russian Revolution", "1917"]
     ]
   },
   {
-    "title": "Greek and Roman names",
-    "sides": ["Greek", "Roman"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["Zeus", "Jupiter"],
-      ["Nike", "Victoria"],
-      ["Poseidon", "Neptune"],
-      ["Hermes", "Mercury"],
-      ["Hestia", "Vesta"]
+      ["Borscht", "Ukraine"],
+      ["Mapo tofu", "China"],
+      ["Doubles", "Trinidad and Tobago"],
+      ["Mole poblano", "Mexico"],
+      ["Bibimbap", "South Korea"]
     ]
   },
   {
-    "title": "Languages and where they are spoken",
-    "sides": ["Language", "Country"],
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
     "pairs": [
-      ["Marathi", "India"],
-      ["Urdu", "Pakistan"],
-      ["Bambara", "Mali"],
-      ["Amharic", "Ethiopia"],
-      ["Nahuatl", "Mexico"]
+      ["Aerophobia", "Fear of flying"],
+      ["Francophile", "Lover of France"],
+      ["Triskaidekaphobia", "Fear of the number 13"],
+      ["Cinephile", "Lover of films"],
+      ["Coulrophobia", "Fear of clowns"]
     ]
   }
 ]

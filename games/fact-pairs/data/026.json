@@ -1,35 +1,35 @@
 [
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
     "pairs": [
-      ["Riel", "Cambodia"],
-      ["Krona", "Sweden"],
-      ["Naira", "Nigeria"],
-      ["Lira", "Turkey"],
-      ["Shekel", "Israel"]
+      ["Pedometer", "Steps"],
+      ["Barometer", "Air pressure"],
+      ["Spectrometer", "Spectrum of light"],
+      ["Thermometer", "Temperature"],
+      ["Protractor", "Angles"]
     ]
   },
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
     "pairs": [
-      ["Seven Samurai", "Akira Kurosawa"],
-      ["WALL-E", "Andrew Stanton"],
-      ["Roma", "Alfonso Cuarón"],
-      ["Jurassic Park", "Steven Spielberg"],
-      ["Metropolis", "Fritz Lang"]
+      ["Nyctophobia", "Fear of the dark"],
+      ["Arachnophobia", "Fear of spiders"],
+      ["Bibliophile", "Lover of books"],
+      ["Claustrophobia", "Fear of tight spaces"],
+      ["Trypophobia", "Fear of clusters of holes"]
     ]
   },
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
     "pairs": [
-      ["Seismology", "Earthquakes"],
-      ["Acoustics", "Sound"],
-      ["Pedagogy", "Teaching"],
-      ["Audiology", "Hearing"],
-      ["Obstetrics", "Childbirth"]
+      ["Mount Meru", "Tanzania"],
+      ["Chimborazo", "Ecuador"],
+      ["Mount Cook", "New Zealand"],
+      ["Mount Bromo", "Indonesia"],
+      ["Mount Damavand", "Iran"]
     ]
   }
 ]

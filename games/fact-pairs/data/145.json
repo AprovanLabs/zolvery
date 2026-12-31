@@ -1,35 +1,35 @@
 [
   {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Ukulele", "Hawaiian"],
+      ["Wanderlust", "German"],
+      ["Cookie", "Dutch"],
+      ["Caravan", "Persian"],
+      ["Rendezvous", "French"]
+    ]
+  },
+  {
     "title": "Landmarks and their countries",
     "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Burj Khalifa", "United Arab Emirates"],
-      ["Plitvice Lakes", "Croatia"],
-      ["Bagan", "Myanmar"],
-      ["Göbekli Tepe", "Turkey"],
-      ["Matterhorn", "Switzerland"]
+      ["Gyeongbokgung Palace", "South Korea"],
+      ["Hermitage Museum", "Russia"],
+      ["Banff", "Canada"],
+      ["Dubrovnik city walls", "Croatia"],
+      ["Sagrada Família", "Spain"]
     ]
   },
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
     "pairs": [
-      ["Scoville scale", "Chili heat"],
-      ["Volt", "Voltage"],
-      ["Cubit", "Elbow-to-fingertip length"],
-      ["Light-year", "Distance in space"],
-      ["Knot", "Speed at sea"]
-    ]
-  },
-  {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
-    "pairs": [
-      ["Thoth", "Ibis-headed god of writing"],
-      ["Narcissus", "Fell in love with his reflection"],
-      ["Ganesha", "Elephant-headed remover of obstacles"],
-      ["Thor", "Wielded the hammer Mjölnir"],
-      ["Gilgamesh", "King of Uruk"]
+      ["Swan", "Cygnet"],
+      ["Seal", "Pup"],
+      ["Deer", "Fawn"],
+      ["Cow", "Calf"],
+      ["Hare", "Leveret"]
     ]
   }
 ]

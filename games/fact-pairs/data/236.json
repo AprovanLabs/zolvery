@@ -3,33 +3,33 @@
     "title": "Explorers and their journeys",
     "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["Fridtjof Nansen", "Crossed Greenland on skis"],
-      ["Zheng He", "Ming treasure fleets"],
-      ["Jacques Piccard", "First dive to the Mariana Trench"],
-      ["Jacques Cartier", "Explored the St. Lawrence"],
-      ["Yuri Gagarin", "First human in space"]
+      ["Howard Carter", "Found Tutankhamun's tomb"],
+      ["Ferdinand Magellan", "First voyage around the world"],
+      ["Ernest Shackleton", "Survival after the Endurance sank"],
+      ["Valentina Tereshkova", "First woman in space"],
+      ["Jacques Cartier", "Explored the St. Lawrence"]
     ]
   },
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Massachusetts", "Bay State"],
-      ["Arizona", "Grand Canyon State"],
-      ["New York", "Empire State"],
-      ["South Carolina", "Palmetto State"],
-      ["Virginia", "Old Dominion"]
+      ["Machu Picchu", "Peru"],
+      ["Copán", "Honduras"],
+      ["Palenque", "Mexico"],
+      ["Little Mermaid statue", "Denmark"],
+      ["Ha Long Bay", "Vietnam"]
     ]
   },
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Hygrometer", "Humidity"],
-      ["Protractor", "Angles"],
-      ["Ammeter", "Electric current"],
-      ["Tuning fork", "Standard pitch"],
-      ["Sonar", "Underwater distance by sound"]
+      ["Anne of Green Gables", "L. M. Montgomery"],
+      ["Brave New World", "Aldous Huxley"],
+      ["Lord of the Flies", "William Golding"],
+      ["The Canterbury Tales", "Geoffrey Chaucer"],
+      ["The Road", "Cormac McCarthy"]
     ]
   }
 ]

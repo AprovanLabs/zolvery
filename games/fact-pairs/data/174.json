@@ -1,35 +1,35 @@
 [
   {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Ares", "Mars"],
+      ["Hades", "Pluto"],
+      ["Hephaestus", "Vulcan"],
+      ["Persephone", "Proserpina"],
+      ["Nike", "Victoria"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Potassium", "K"],
+      ["Cesium", "Cs"],
+      ["Palladium", "Pd"],
+      ["Copper", "Cu"],
+      ["Platinum", "Pt"]
+    ]
+  },
+  {
     "title": "Landmarks and their countries",
     "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Sheikh Zayed Grand Mosque", "United Arab Emirates"],
-      ["Chocolate Hills", "Philippines"],
-      ["Forbidden City", "China"],
-      ["Luang Prabang", "Laos"],
-      ["Badshahi Mosque", "Pakistan"]
-    ]
-  },
-  {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
-    "pairs": [
-      ["The Mousetrap", "Agatha Christie"],
-      ["Hamlet", "William Shakespeare"],
-      ["Pygmalion", "George Bernard Shaw"],
-      ["Lysistrata", "Aristophanes"],
-      ["Oedipus Rex", "Sophocles"]
-    ]
-  },
-  {
-    "title": "Words for fears and loves",
-    "sides": ["Word", "Meaning"],
-    "pairs": [
-      ["Sinophile", "Lover of China"],
-      ["Logophile", "Lover of words"],
-      ["Thalassophobia", "Fear of deep water"],
-      ["Triskaidekaphobia", "Fear of the number 13"],
-      ["Nyctophobia", "Fear of the dark"]
+      ["Rila Monastery", "Bulgaria"],
+      ["Milford Sound", "New Zealand"],
+      ["Registan", "Uzbekistan"],
+      ["Lalibela rock churches", "Ethiopia"],
+      ["Wadi Rum", "Jordan"]
     ]
   }
 ]

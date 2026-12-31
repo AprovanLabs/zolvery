@@ -1,35 +1,35 @@
 [
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Cecilia Payne-Gaposchkin", "Stars are mostly hydrogen"],
-      ["Georg Ohm", "Law of electrical resistance"],
-      ["Robert Koch", "Tuberculosis bacterium"],
-      ["Leonhard Euler", "Seven bridges of Königsberg"],
-      ["Claude Shannon", "Information theory"]
+      ["Doppelgänger", "German"],
+      ["Tungsten", "Swedish"],
+      ["Bungalow", "Hindi"],
+      ["Slalom", "Norwegian"],
+      ["Bazaar", "Persian"]
     ]
   },
   {
-    "title": "Words for fears and loves",
-    "sides": ["Word", "Meaning"],
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Coulrophobia", "Fear of clowns"],
-      ["Anglophile", "Lover of England"],
-      ["Agoraphobia", "Fear of open or crowded places"],
-      ["Bibliophile", "Lover of books"],
-      ["Trypophobia", "Fear of clusters of holes"]
+      ["Ukraine", "Kyiv"],
+      ["Germany", "Berlin"],
+      ["Portugal", "Lisbon"],
+      ["Belarus", "Minsk"],
+      ["Hungary", "Budapest"]
     ]
   },
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Huế", "Perfume"],
-      ["Delhi", "Yamuna"],
-      ["Newcastle", "Tyne"],
-      ["Cairo", "Nile"],
-      ["Ahmedabad", "Sabarmati"]
+      ["Fall of the Berlin Wall", "1989"],
+      ["Krakatoa erupts", "1883"],
+      ["Attack on Pearl Harbor", "1941"],
+      ["Spanish Armada defeated", "1588"],
+      ["Great Fire of London", "1666"]
     ]
   }
 ]

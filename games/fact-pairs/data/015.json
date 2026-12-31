@@ -1,35 +1,35 @@
 [
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Composition with Red, Blue and Yellow", "Piet Mondrian"],
-      ["The Tower of Babel", "Pieter Bruegel the Elder"],
-      ["Primavera", "Sandro Botticelli"],
-      ["Whistler's Mother", "James McNeill Whistler"],
-      ["Wanderer above the Sea of Fog", "Caspar David Friedrich"]
+      ["India gains independence", "1947"],
+      ["US Declaration of Independence", "1776"],
+      ["Fall of Constantinople", "1453"],
+      ["Euro notes and coins arrive", "2002"],
+      ["Aztec capital falls to Cortés", "1521"]
     ]
   },
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Chile", "Santiago"],
-      ["Jamaica", "Kingston"],
-      ["Germany", "Berlin"],
-      ["Saudi Arabia", "Riyadh"],
-      ["Czechia", "Prague"]
+      ["Hematology", "Blood"],
+      ["Etymology", "Word origins"],
+      ["Pedagogy", "Teaching"],
+      ["Obstetrics", "Childbirth"],
+      ["Choreography", "Dance"]
     ]
   },
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["Odysseus", "Took ten years to sail home"],
-      ["Orpheus", "Charmed the underworld with music"],
-      ["Anansi", "Spider trickster of West Africa"],
-      ["Heracles", "Performed twelve labors"],
-      ["Oedipus", "Solved the riddle of the Sphinx"]
+      ["Dublin", "Liffey"],
+      ["Zurich", "Limmat"],
+      ["Rosario", "Paraná"],
+      ["London", "Thames"],
+      ["Albany", "Hudson"]
     ]
   }
 ]

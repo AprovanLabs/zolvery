@@ -3,33 +3,33 @@
     "title": "US states and their nicknames",
     "sides": ["State", "Nickname"],
     "pairs": [
-      ["Kansas", "Sunflower State"],
-      ["Idaho", "Gem State"],
-      ["Mississippi", "Magnolia State"],
-      ["New Hampshire", "Granite State"],
-      ["Kentucky", "Bluegrass State"]
+      ["North Dakota", "Peace Garden State"],
+      ["Washington", "Evergreen State"],
+      ["Louisiana", "Pelican State"],
+      ["New York", "Empire State"],
+      ["Michigan", "Great Lakes State"]
     ]
   },
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["Osiris", "Egyptian ruler of the afterlife"],
-      ["Achilles", "Had one vulnerable heel"],
-      ["Arachne", "Was turned into a spider"],
-      ["Quetzalcoatl", "Feathered serpent"],
-      ["Aeneas", "Fled Troy for Italy"]
+      ["Newton", "Force"],
+      ["Ampere", "Electric current"],
+      ["Hertz", "Frequency"],
+      ["Pascal", "Pressure"],
+      ["pH scale", "Acidity"]
     ]
   },
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
     "pairs": [
-      ["Oliver Twist", "Charles Dickens"],
-      ["Gulliver's Travels", "Jonathan Swift"],
-      ["The Handmaid's Tale", "Margaret Atwood"],
-      ["Crime and Punishment", "Fyodor Dostoevsky"],
-      ["Mrs Dalloway", "Virginia Woolf"]
+      ["A Raisin in the Sun", "Lorraine Hansberry"],
+      ["Cyrano de Bergerac", "Edmond Rostand"],
+      ["Macbeth", "William Shakespeare"],
+      ["Look Back in Anger", "John Osborne"],
+      ["Pygmalion", "George Bernard Shaw"]
     ]
   }
 ]

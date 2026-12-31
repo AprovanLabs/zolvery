@@ -1,35 +1,35 @@
 [
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
     "pairs": [
-      ["Yuri Gagarin orbits Earth", "1961"],
-      ["Mandela becomes president", "1994"],
-      ["First modern Olympics", "1896"],
-      ["Moon landing", "1969"],
-      ["Meiji Restoration", "1868"]
+      ["Annapurna", "Nepal"],
+      ["Snowdon", "United Kingdom"],
+      ["Adam's Peak", "Sri Lanka"],
+      ["Mount Ararat", "Turkey"],
+      ["Mauna Kea", "United States"]
     ]
   },
   {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Waiting for Godot", "Samuel Beckett"],
-      ["A Streetcar Named Desire", "Tennessee Williams"],
-      ["Tartuffe", "Molière"],
-      ["An Inspector Calls", "J. B. Priestley"],
-      ["Oedipus Rex", "Sophocles"]
+      ["Corgi", "Welsh"],
+      ["Hammock", "Taíno"],
+      ["Origami", "Japanese"],
+      ["Ombudsman", "Swedish"],
+      ["Sputnik", "Russian"]
     ]
   },
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
     "pairs": [
-      ["Bunny chow", "South Africa"],
-      ["Haggis", "United Kingdom"],
-      ["Gazpacho", "Spain"],
-      ["Moussaka", "Greece"],
-      ["Okonomiyaki", "Japan"]
+      ["Eos", "Aurora"],
+      ["Heracles", "Hercules"],
+      ["Odysseus", "Ulysses"],
+      ["Zeus", "Jupiter"],
+      ["Asclepius", "Aesculapius"]
     ]
   }
 ]

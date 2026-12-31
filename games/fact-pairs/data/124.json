@@ -1,35 +1,35 @@
 [
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
     "pairs": [
-      ["Lindbergh flies the Atlantic", "1927"],
-      ["Charlemagne crowned emperor", "800"],
-      ["Soviet Union dissolves", "1991"],
-      ["Suez Canal opens", "1869"],
-      ["First iPhone released", "2007"]
+      ["Doctor Faustus", "Christopher Marlowe"],
+      ["The Cherry Orchard", "Anton Chekhov"],
+      ["Waiting for Godot", "Samuel Beckett"],
+      ["Our Town", "Thornton Wilder"],
+      ["Lysistrata", "Aristophanes"]
     ]
   },
   {
-    "title": "African capitals",
-    "sides": ["Country", "Capital"],
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
     "pairs": [
-      ["Morocco", "Rabat"],
-      ["Nigeria", "Abuja"],
-      ["Zimbabwe", "Harare"],
-      ["Egypt", "Cairo"],
-      ["Ghana", "Accra"]
+      ["Oregon", "Beaver State"],
+      ["Arizona", "Grand Canyon State"],
+      ["South Dakota", "Mount Rushmore State"],
+      ["Georgia", "Peach State"],
+      ["Alaska", "Last Frontier"]
     ]
   },
   {
-    "title": "Space objects and their claims to fame",
-    "sides": ["Object", "Known for"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Charon", "Pluto's largest moon"],
-      ["Mars", "The Red Planet"],
-      ["Triton", "Neptune's backward-orbiting moon"],
-      ["Andromeda", "Nearest large galaxy"],
-      ["Saturn", "Brightest rings"]
+      ["Neurology", "Nerves and the brain"],
+      ["Nephrology", "Kidneys"],
+      ["Osteology", "Bones"],
+      ["Psychology", "Mind and behavior"],
+      ["Dermatology", "Skin"]
     ]
   }
 ]

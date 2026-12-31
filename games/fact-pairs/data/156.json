@@ -1,35 +1,35 @@
 [
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
     "pairs": [
-      ["Janie Crawford", "Their Eyes Were Watching God"],
-      ["Raskolnikov", "Crime and Punishment"],
-      ["Edmond Dantès", "The Count of Monte Cristo"],
-      ["Celie", "The Color Purple"],
-      ["Meg Murry", "A Wrinkle in Time"]
+      ["Asclepius", "Aesculapius"],
+      ["Zeus", "Jupiter"],
+      ["Heracles", "Hercules"],
+      ["Odysseus", "Ulysses"],
+      ["Eos", "Aurora"]
     ]
   },
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Sternum", "Breastbone"],
-      ["Small intestine", "Absorbs most nutrients"],
-      ["Retina", "Senses light"],
-      ["Achilles tendon", "Joins calf to heel"],
-      ["Diaphragm", "Muscle that drives breathing"]
+      ["Life of Pi", "Yann Martel"],
+      ["The Jungle Book", "Rudyard Kipling"],
+      ["A Wizard of Earthsea", "Ursula K. Le Guin"],
+      ["The Alchemist", "Paulo Coelho"],
+      ["The Scarlet Letter", "Nathaniel Hawthorne"]
     ]
   },
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Ringgit", "Malaysia"],
-      ["Pula", "Botswana"],
-      ["Won", "South Korea"],
-      ["Peso", "Mexico"],
-      ["Dong", "Vietnam"]
+      ["Norway", "Oslo"],
+      ["Bulgaria", "Sofia"],
+      ["United Kingdom", "London"],
+      ["Spain", "Madrid"],
+      ["Finland", "Helsinki"]
     ]
   }
 ]

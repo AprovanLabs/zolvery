@@ -1,35 +1,35 @@
 [
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
     "pairs": [
-      ["Knot", "Speed at sea"],
-      ["Lumen", "Light output"],
-      ["Hand", "Height of horses"],
-      ["Cubit", "Elbow-to-fingertip length"],
-      ["Light-year", "Distance in space"]
+      ["Mount Fuji", "Japan"],
+      ["Denali", "United States"],
+      ["Teide", "Spain"],
+      ["Kilimanjaro", "Tanzania"],
+      ["Torres del Paine", "Chile"]
     ]
   },
   {
-    "title": "European capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Portugal", "Lisbon"],
-      ["Denmark", "Copenhagen"],
-      ["Romania", "Bucharest"],
-      ["Slovenia", "Ljubljana"],
-      ["Estonia", "Tallinn"]
+      ["The Hurt Locker", "Kathryn Bigelow"],
+      ["In the Mood for Love", "Wong Kar-wai"],
+      ["Fargo", "Joel and Ethan Coen"],
+      ["Gravity", "Alfonso Cuarón"],
+      ["Mary Poppins", "Robert Stevenson"]
     ]
   },
   {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["Mother Courage and Her Children", "Bertolt Brecht"],
-      ["Fences", "August Wilson"],
-      ["Our Town", "Thornton Wilder"],
-      ["Macbeth", "William Shakespeare"],
-      ["Who's Afraid of Virginia Woolf?", "Edward Albee"]
+      ["Jibe", "Sailing"],
+      ["Touchdown", "American football"],
+      ["Pole position", "Auto racing"],
+      ["Scrum", "Rugby"],
+      ["Bicycle kick", "Soccer"]
     ]
   }
 ]

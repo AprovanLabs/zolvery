@@ -1,35 +1,35 @@
 [
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
-    "pairs": [
-      ["Austria", "Vienna"],
-      ["Poland", "Warsaw"],
-      ["Japan", "Tokyo"],
-      ["Vietnam", "Hanoi"],
-      ["Peru", "Lima"]
-    ]
-  },
-  {
     "title": "Fields of study and their subjects",
     "sides": ["Field", "Subject"],
     "pairs": [
-      ["Epistemology", "Knowledge"],
-      ["Archaeology", "Ancient remains"],
-      ["Cinematography", "Filming"],
-      ["Calligraphy", "Beautiful handwriting"],
-      ["Mycology", "Fungi"]
+      ["Radiology", "Medical imaging"],
+      ["Immunology", "Body defenses"],
+      ["Optics", "Light"],
+      ["Metallurgy", "Metals"],
+      ["Audiology", "Hearing"]
     ]
   },
   {
-    "title": "Children's books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
     "pairs": [
-      ["The Giving Tree", "Shel Silverstein"],
-      ["Where the Wild Things Are", "Maurice Sendak"],
-      ["Little House on the Prairie", "Laura Ingalls Wilder"],
-      ["Peter Pan", "J. M. Barrie"],
-      ["The Lightning Thief", "Rick Riordan"]
+      ["Emu", "Australia"],
+      ["Polar bear", "Arctic"],
+      ["Three-toed sloth", "Amazon rainforest"],
+      ["Gila monster", "North America"],
+      ["Komodo dragon", "Indonesia"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Real", "Brazil"],
+      ["Lari", "Georgia"],
+      ["Forint", "Hungary"],
+      ["Ruble", "Russia"],
+      ["Franc", "Switzerland"]
     ]
   }
 ]

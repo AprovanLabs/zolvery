@@ -1,35 +1,35 @@
 [
   {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
-    "pairs": [
-      ["Llama", "Quechua"],
-      ["Nosh", "Yiddish"],
-      ["Wanderlust", "German"],
-      ["Yoga", "Sanskrit"],
-      ["Safari", "Swahili"]
-    ]
-  },
-  {
     "title": "Leaders and the realms they ruled",
     "sides": ["Leader", "Realm"],
     "pairs": [
-      ["Skanderbeg", "Albania"],
-      ["Genghis Khan", "Mongol Empire"],
-      ["Hammurabi", "Babylon"],
-      ["Xerxes", "Persian Empire"],
-      ["Nero", "Rome"]
+      ["Catherine the Great", "Russia"],
+      ["Justinian", "Byzantine Empire"],
+      ["Cyrus the Great", "Persian Empire"],
+      ["Hannibal", "Carthage"],
+      ["Moctezuma II", "Aztec Empire"]
     ]
   },
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["Risotto", "Italy"],
-      ["Fondue", "Switzerland"],
-      ["Koshari", "Egypt"],
-      ["Pierogi", "Poland"],
-      ["Biryani", "India"]
+      ["Calorie", "Energy in food"],
+      ["Cubit", "Elbow-to-fingertip length"],
+      ["Richter scale", "Earthquake strength"],
+      ["Knot", "Speed at sea"],
+      ["Hand", "Height of horses"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Egypt", "Cairo"],
+      ["Kenya", "Nairobi"],
+      ["Angola", "Luanda"],
+      ["Morocco", "Rabat"],
+      ["Rwanda", "Kigali"]
     ]
   }
 ]

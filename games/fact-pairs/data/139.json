@@ -1,35 +1,35 @@
 [
   {
-    "title": "Explorers and their journeys",
-    "sides": ["Explorer", "Journey"],
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
     "pairs": [
-      ["Leif Erikson", "Norse voyage to North America"],
-      ["Charles Lindbergh", "First solo nonstop Atlantic flight"],
-      ["Edmund Hillary", "First ascent of Everest"],
-      ["Sally Ride", "First American woman in space"],
-      ["Xuanzang", "Pilgrimage from China to India"]
+      ["Julius Caesar", "Rome"],
+      ["Vercingetorix", "Gauls"],
+      ["Suleiman the Magnificent", "Ottoman Empire"],
+      ["Shah Jahan", "Mughal Empire"],
+      ["Tipu Sultan", "Mysore"]
     ]
   },
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
     "pairs": [
-      ["West Virginia", "Mountain State"],
-      ["New Mexico", "Land of Enchantment"],
-      ["Georgia", "Peach State"],
-      ["Illinois", "Prairie State"],
-      ["Florida", "Sunshine State"]
+      ["Kinyarwanda", "Rwanda"],
+      ["Zulu", "South Africa"],
+      ["Bambara", "Mali"],
+      ["Tagalog", "Philippines"],
+      ["Yoruba", "Nigeria"]
     ]
   },
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Do the Right Thing", "Spike Lee"],
-      ["Psycho", "Alfred Hitchcock"],
-      ["The Good, the Bad and the Ugly", "Sergio Leone"],
-      ["Nomadland", "Chloé Zhao"],
-      ["In the Mood for Love", "Wong Kar-wai"]
+      ["Charles Goodyear", "Vulcanized rubber"],
+      ["Karl von Drais", "Early bicycle"],
+      ["James Watt", "Improved steam engine"],
+      ["George Stephenson", "Pioneering steam locomotive"],
+      ["Wright brothers", "Powered airplane"]
     ]
   }
 ]

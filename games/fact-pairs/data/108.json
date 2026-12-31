@@ -1,35 +1,35 @@
 [
   {
-    "title": "Space objects and their claims to fame",
-    "sides": ["Object", "Known for"],
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
     "pairs": [
-      ["Ganymede", "Largest moon in the solar system"],
-      ["Olympus Mons", "Tallest volcano in the solar system"],
-      ["'Oumuamua", "First known interstellar visitor"],
-      ["Venus", "Hottest planet"],
-      ["Titan", "Moon with lakes of methane"]
+      ["A Streetcar Named Desire", "Tennessee Williams"],
+      ["The Crucible", "Arthur Miller"],
+      ["No Exit", "Jean-Paul Sartre"],
+      ["Angels in America", "Tony Kushner"],
+      ["Hamlet", "William Shakespeare"]
     ]
   },
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
     "pairs": [
-      ["The Godfather", "Francis Ford Coppola"],
-      ["Gravity", "Alfonso Cuarón"],
-      ["The Piano", "Jane Campion"],
-      ["Star Wars", "George Lucas"],
-      ["Ratatouille", "Brad Bird"]
+      ["Tuning fork", "Standard pitch"],
+      ["Sundial", "Time by shadow"],
+      ["Geiger counter", "Radiation"],
+      ["Barometer", "Air pressure"],
+      ["Spectrometer", "Spectrum of light"]
     ]
   },
   {
     "title": "Countries and their capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["North Korea", "Pyongyang"],
-      ["Switzerland", "Bern"],
-      ["Morocco", "Rabat"],
-      ["Nigeria", "Abuja"],
-      ["Norway", "Oslo"]
+      ["Colombia", "Bogotá"],
+      ["Ethiopia", "Addis Ababa"],
+      ["Chile", "Santiago"],
+      ["Ukraine", "Kyiv"],
+      ["Sweden", "Stockholm"]
     ]
   }
 ]

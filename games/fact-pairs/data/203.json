@@ -1,35 +1,35 @@
 [
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["Kindred", "Octavia Butler"],
-      ["The Grapes of Wrath", "John Steinbeck"],
-      ["Don Quixote", "Miguel de Cervantes"],
-      ["The Hunchback of Notre-Dame", "Victor Hugo"],
-      ["Paradise Lost", "John Milton"]
+      ["Mole", "Amount of substance"],
+      ["Ohm", "Electrical resistance"],
+      ["Radian", "Angle"],
+      ["Volt", "Voltage"],
+      ["Joule", "Energy"]
     ]
   },
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
-    "pairs": [
-      ["Vercingetorix", "Gauls"],
-      ["Philip II", "Spain"],
-      ["Sejong the Great", "Korea"],
-      ["Julius Caesar", "Rome"],
-      ["Louis XIV", "France"]
-    ]
-  },
-  {
-    "title": "Capitals of the Americas",
+    "title": "Asian capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Brazil", "Brasília"],
-      ["Argentina", "Buenos Aires"],
-      ["Nicaragua", "Managua"],
-      ["Ecuador", "Quito"],
-      ["Haiti", "Port-au-Prince"]
+      ["Maldives", "Malé"],
+      ["Laos", "Vientiane"],
+      ["Armenia", "Yerevan"],
+      ["Nepal", "Kathmandu"],
+      ["Qatar", "Doha"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Goat", "Kid"],
+      ["Butterfly", "Caterpillar"],
+      ["Swan", "Cygnet"],
+      ["Cow", "Calf"],
+      ["Deer", "Fawn"]
     ]
   }
 ]

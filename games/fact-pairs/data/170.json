@@ -1,35 +1,35 @@
 [
   {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Igloo", "Inuktitut"],
-      ["Caravan", "Persian"],
-      ["Bungalow", "Hindi"],
-      ["Patio", "Spanish"],
-      ["Quinoa", "Quechua"]
+      ["Sunset Boulevard", "Billy Wilder"],
+      ["The Piano", "Jane Campion"],
+      ["Goodfellas", "Martin Scorsese"],
+      ["Spirited Away", "Hayao Miyazaki"],
+      ["Crouching Tiger, Hidden Dragon", "Ang Lee"]
     ]
   },
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Forint", "Hungary"],
-      ["Yuan", "China"],
-      ["Yen", "Japan"],
-      ["Lari", "Georgia"],
-      ["Hryvnia", "Ukraine"]
+      ["Iris", "Controls pupil size"],
+      ["Heart", "Pumps blood"],
+      ["Gallbladder", "Stores bile"],
+      ["Patella", "Kneecap"],
+      ["Sternum", "Breastbone"]
     ]
   },
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Hungarian Rhapsodies", "Franz Liszt"],
-      ["Candide", "Leonard Bernstein"],
-      ["4'33\"", "John Cage"],
-      ["Maple Leaf Rag", "Scott Joplin"],
-      ["Oklahoma!", "Richard Rodgers"]
+      ["Cameroon", "Yaoundé"],
+      ["Egypt", "Cairo"],
+      ["Uganda", "Kampala"],
+      ["Senegal", "Dakar"],
+      ["Angola", "Luanda"]
     ]
   }
 ]

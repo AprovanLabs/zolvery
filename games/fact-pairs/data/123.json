@@ -1,35 +1,35 @@
 [
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Rila Monastery", "Bulgaria"],
-      ["Hawa Mahal", "India"],
-      ["Angel Falls", "Venezuela"],
-      ["Leaning Tower of Pisa", "Italy"],
-      ["Boudhanath Stupa", "Nepal"]
+      ["Anansi", "Spider trickster of West Africa"],
+      ["Orpheus", "Charmed the underworld with music"],
+      ["Romulus", "Founded Rome"],
+      ["Gilgamesh", "King of Uruk"],
+      ["Achilles", "Had one vulnerable heel"]
     ]
   },
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
     "pairs": [
-      ["Heidi", "Johanna Spyri"],
-      ["The Color Purple", "Alice Walker"],
-      ["Middlemarch", "George Eliot"],
-      ["Brave New World", "Aldous Huxley"],
-      ["Heart of Darkness", "Joseph Conrad"]
+      ["Peso", "Mexico"],
+      ["Hryvnia", "Ukraine"],
+      ["Sol", "Peru"],
+      ["Dong", "Vietnam"],
+      ["Lira", "Turkey"]
     ]
   },
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
     "pairs": [
-      ["Gallbladder", "Stores bile"],
-      ["Larynx", "Holds the vocal cords"],
-      ["Lungs", "Take in oxygen"],
-      ["Bone marrow", "Makes blood cells"],
-      ["Adrenal glands", "Release adrenaline"]
+      ["Californium", "Cf"],
+      ["Magnesium", "Mg"],
+      ["Radon", "Rn"],
+      ["Silver", "Ag"],
+      ["Plutonium", "Pu"]
     ]
   }
 ]

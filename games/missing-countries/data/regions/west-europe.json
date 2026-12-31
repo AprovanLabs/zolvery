@@ -15,7 +15,6 @@
     },
     { "id": "DNK", "name": "Denmark", "level": 3, "near": ["DEU"] },
     { "id": "ESP", "name": "Spain", "level": 3, "near": ["FRA", "PRT"] },
-    { "id": "FIN", "name": "Finland", "level": 3, "near": ["NOR", "SWE"] },
     {
       "id": "FRA",
       "name": "France",
@@ -32,9 +31,9 @@
     { "id": "ITA", "name": "Italy", "level": 3, "near": ["AUT", "CHE", "FRA", "SVN"] },
     { "id": "LUX", "name": "Luxembourg", "level": 0, "near": ["BEL", "DEU", "FRA"] },
     { "id": "NLD", "name": "Netherlands|Holland", "level": 3, "near": ["BEL", "DEU"] },
-    { "id": "NOR", "name": "Norway", "level": 3, "near": ["FIN", "SWE"] },
+    { "id": "NOR", "name": "Norway", "level": 0, "near": ["SWE"] },
     { "id": "PRT", "name": "Portugal", "level": 3, "near": ["ESP"] },
     { "id": "SVN", "name": "Slovenia", "level": 2, "near": ["AUT", "ITA"] },
-    { "id": "SWE", "name": "Sweden", "level": 3, "near": ["FIN", "NOR"] }
+    { "id": "SWE", "name": "Sweden", "level": 0, "near": ["NOR"] }
   ]
 }

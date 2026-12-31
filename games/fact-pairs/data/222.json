@@ -1,35 +1,35 @@
 [
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["Romulus", "Founded Rome"],
-      ["Scheherazade", "Told stories for 1,001 nights"],
-      ["Sun Wukong", "Monkey King of China"],
-      ["Pandora", "Opened a forbidden jar"],
-      ["Oedipus", "Solved the riddle of the Sphinx"]
+      ["Okonkwo", "Things Fall Apart"],
+      ["Heathcliff", "Wuthering Heights"],
+      ["Atticus Finch", "To Kill a Mockingbird"],
+      ["Jay Gatsby", "The Great Gatsby"],
+      ["Sancho Panza", "Don Quixote"]
     ]
   },
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Minneapolis", "Mississippi"],
-      ["Cologne", "Rhine"],
-      ["Calgary", "Bow"],
-      ["Dublin", "Liffey"],
-      ["Liverpool", "Mersey"]
+      ["Saudi Arabia", "Riyadh"],
+      ["United States", "Washington, D.C."],
+      ["Iraq", "Baghdad"],
+      ["Nigeria", "Abuja"],
+      ["United Kingdom", "London"]
     ]
   },
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["Anemometer", "Wind speed"],
-      ["Spectrometer", "Spectrum of light"],
-      ["Barometer", "Air pressure"],
-      ["Gyroscope", "Orientation"],
-      ["Altimeter", "Altitude"]
+      ["James Cook", "Mapped eastern Australia"],
+      ["Louis Leakey", "Fossils at Olduvai Gorge"],
+      ["Yuri Gagarin", "First human in space"],
+      ["Bartolomeu Dias", "Rounded the Cape of Good Hope"],
+      ["Charles Lindbergh", "First solo nonstop Atlantic flight"]
     ]
   }
 ]

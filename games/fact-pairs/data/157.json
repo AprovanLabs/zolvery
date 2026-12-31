@@ -1,35 +1,35 @@
 [
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Chile", "Santiago"],
-      ["South Korea", "Seoul"],
-      ["Italy", "Rome"],
-      ["Sweden", "Stockholm"],
-      ["Thailand", "Bangkok"]
+      ["Alien", "Ridley Scott"],
+      ["The Good, the Bad and the Ugly", "Sergio Leone"],
+      ["Lady Bird", "Greta Gerwig"],
+      ["Back to the Future", "Robert Zemeckis"],
+      ["2001: A Space Odyssey", "Stanley Kubrick"]
     ]
   },
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Composition with Red, Blue and Yellow", "Piet Mondrian"],
-      ["The Tower of Babel", "Pieter Bruegel the Elder"],
-      ["The Sleeping Gypsy", "Henri Rousseau"],
-      ["The Persistence of Memory", "Salvador Dalí"],
-      ["The Fighting Temeraire", "J. M. W. Turner"]
+      ["Dennis Ritchie", "C language"],
+      ["Charles Babbage", "Analytical Engine"],
+      ["Thomas Edison", "Phonograph"],
+      ["Johannes Gutenberg", "Movable-type printing press"],
+      ["Percy Spencer", "Microwave oven"]
     ]
   },
   {
-    "title": "Elements and their symbols",
-    "sides": ["Element", "Symbol"],
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
     "pairs": [
-      ["Tin", "Sn"],
-      ["Tungsten", "W"],
-      ["Radon", "Rn"],
-      ["Lead", "Pb"],
-      ["Palladium", "Pd"]
+      ["Welsh", "United Kingdom"],
+      ["Bengali", "Bangladesh"],
+      ["Cherokee", "United States"],
+      ["Mandarin", "China"],
+      ["Breton", "France"]
     ]
   }
 ]

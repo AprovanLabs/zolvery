@@ -139,7 +139,7 @@ export default function View({ state: s, move, myTurn, result }: ViewProps<typeo
     status =
       s.found === all
         ? 'You filled the whole list!'
-        : `${s.misses >= MISSES ? 'Three misses. ' : ''}You named ${s.found} of ${all}.`;
+        : `${s.misses >= MISSES ? 'Three misses. ' : ''}Here is the rest of the list.`;
     if (s.found === all) tone = 'good';
   } else if (asking) {
     status = 'Stop and see the rest of the list?';

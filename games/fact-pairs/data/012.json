@@ -1,35 +1,35 @@
 [
   {
-    "title": "African capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["DR Congo", "Kinshasa"],
-      ["Rwanda", "Kigali"],
-      ["Kenya", "Nairobi"],
-      ["Sudan", "Khartoum"],
-      ["Zambia", "Lusaka"]
+      ["Little Mermaid statue", "Denmark"],
+      ["Ha Long Bay", "Vietnam"],
+      ["Schönbrunn Palace", "Austria"],
+      ["Moai statues", "Chile"],
+      ["Bran Castle", "Romania"]
     ]
   },
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Jo March", "Little Women"],
-      ["Jay Gatsby", "The Great Gatsby"],
-      ["Captain Nemo", "20,000 Leagues Under the Sea"],
-      ["Odysseus", "The Odyssey"],
-      ["Dorothy Gale", "The Wonderful Wizard of Oz"]
+      ["At the Moulin Rouge", "Henri de Toulouse-Lautrec"],
+      ["Nighthawks", "Edward Hopper"],
+      ["The School of Athens", "Raphael"],
+      ["Las Meninas", "Diego Velázquez"],
+      ["The Third of May 1808", "Francisco Goya"]
     ]
   },
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
     "pairs": [
-      ["Glorious Revolution", "1688"],
-      ["Peace of Westphalia", "1648"],
-      ["Haiti declares independence", "1804"],
-      ["People's Republic of China founded", "1949"],
-      ["Fall of Constantinople", "1453"]
+      ["Odysseus", "Ulysses"],
+      ["Zeus", "Jupiter"],
+      ["Eos", "Aurora"],
+      ["Asclepius", "Aesculapius"],
+      ["Heracles", "Hercules"]
     ]
   }
 ]

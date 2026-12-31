@@ -1,35 +1,35 @@
 [
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
     "pairs": [
-      ["Liberty Leading the People", "Eugène Delacroix"],
-      ["The Great Wave off Kanagawa", "Hokusai"],
-      ["Washington Crossing the Delaware", "Emanuel Leutze"],
-      ["The Thinker", "Auguste Rodin"],
-      ["Water Lilies", "Claude Monet"]
+      ["Kamehameha I", "Hawaii"],
+      ["Nebuchadnezzar II", "Babylon"],
+      ["Pedro II", "Brazil"],
+      ["Henry VIII", "England"],
+      ["Haile Selassie", "Ethiopia"]
     ]
   },
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
     "pairs": [
-      ["Calipers", "Thickness of small objects"],
-      ["Seismograph", "Earthquakes"],
-      ["Hydrometer", "Density of liquids"],
-      ["Rain gauge", "Rainfall"],
-      ["Tachometer", "Engine revolutions"]
+      ["Mount Etna", "Italy"],
+      ["Huangshan", "China"],
+      ["Mount Taranaki", "New Zealand"],
+      ["Ben Nevis", "United Kingdom"],
+      ["Denali", "United States"]
     ]
   },
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
     "pairs": [
-      ["New Jersey", "Garden State"],
-      ["Nevada", "Silver State"],
-      ["Oklahoma", "Sooner State"],
-      ["Pennsylvania", "Keystone State"],
-      ["Washington", "Evergreen State"]
+      ["Paneer", "Milk"],
+      ["Hummus", "Chickpeas"],
+      ["Tahini", "Sesame seeds"],
+      ["Polenta", "Cornmeal"],
+      ["Nori", "Seaweed"]
     ]
   }
 ]

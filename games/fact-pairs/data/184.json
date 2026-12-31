@@ -1,35 +1,35 @@
 [
   {
-    "title": "Capitals of the Americas",
+    "title": "African capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Colombia", "Bogotá"],
-      ["Canada", "Ottawa"],
-      ["Honduras", "Tegucigalpa"],
-      ["Uruguay", "Montevideo"],
-      ["Peru", "Lima"]
+      ["Morocco", "Rabat"],
+      ["Kenya", "Nairobi"],
+      ["Rwanda", "Kigali"],
+      ["Ghana", "Accra"],
+      ["Zimbabwe", "Harare"]
     ]
   },
   {
-    "title": "Animals and their group names",
-    "sides": ["Animal", "Group"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Zebra", "Dazzle"],
-      ["Bee", "Swarm"],
-      ["Wolf", "Pack"],
-      ["Rhino", "Crash"],
-      ["Dolphin", "Pod"]
+      ["Amélie", "Jean-Pierre Jeunet"],
+      ["Taxi Driver", "Martin Scorsese"],
+      ["Rear Window", "Alfred Hitchcock"],
+      ["Raiders of the Lost Ark", "Steven Spielberg"],
+      ["The Sixth Sense", "M. Night Shyamalan"]
     ]
   },
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["Ulysses", "James Joyce"],
-      ["The Scarlet Letter", "Nathaniel Hawthorne"],
-      ["The Old Man and the Sea", "Ernest Hemingway"],
-      ["War and Peace", "Leo Tolstoy"],
-      ["20,000 Leagues Under the Sea", "Jules Verne"]
+      ["Karat", "Purity of gold"],
+      ["Light-year", "Distance in space"],
+      ["Kelvin", "Temperature"],
+      ["Watt", "Power"],
+      ["Carat", "Mass of gems"]
     ]
   }
 ]

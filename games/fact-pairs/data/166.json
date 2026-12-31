@@ -1,35 +1,35 @@
 [
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
-    "pairs": [
-      ["Chernobyl disaster", "1986"],
-      ["World War II begins", "1939"],
-      ["Mayflower lands in America", "1620"],
-      ["Sputnik launched", "1957"],
-      ["Storming of the Bastille", "1789"]
-    ]
-  },
-  {
-    "title": "Capitals of the Americas",
-    "sides": ["Country", "Capital"],
-    "pairs": [
-      ["Venezuela", "Caracas"],
-      ["United States", "Washington, D.C."],
-      ["Chile", "Santiago"],
-      ["Jamaica", "Kingston"],
-      ["Barbados", "Bridgetown"]
-    ]
-  },
-  {
     "title": "Fields of study and their subjects",
     "sides": ["Field", "Subject"],
     "pairs": [
-      ["Entomology", "Insects"],
-      ["Podiatry", "Feet"],
-      ["Linguistics", "Language"],
-      ["Obstetrics", "Childbirth"],
-      ["Audiology", "Hearing"]
+      ["Numismatics", "Coins"],
+      ["Volcanology", "Volcanoes"],
+      ["Philately", "Stamps"],
+      ["Etymology", "Word origins"],
+      ["Pedagogy", "Teaching"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Wind in the Willows", "Kenneth Grahame"],
+      ["Goodnight Moon", "Margaret Wise Brown"],
+      ["The Very Hungry Caterpillar", "Eric Carle"],
+      ["The Lightning Thief", "Rick Riordan"],
+      ["Little House on the Prairie", "Laura Ingalls Wilder"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Ireland", "Dublin"],
+      ["Poland", "Warsaw"],
+      ["Cyprus", "Nicosia"],
+      ["Romania", "Bucharest"],
+      ["Serbia", "Belgrade"]
     ]
   }
 ]

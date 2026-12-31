@@ -1,35 +1,35 @@
 [
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
     "pairs": [
-      ["Baalbek", "Lebanon"],
-      ["Okavango Delta", "Botswana"],
-      ["Borobudur", "Indonesia"],
-      ["Giant's Causeway", "United Kingdom"],
-      ["Sossusvlei", "Namibia"]
+      ["Hypnos", "Sleep"],
+      ["Gaia", "The Earth"],
+      ["Iris", "The rainbow"],
+      ["Hera", "Marriage"],
+      ["Dionysus", "Wine and festivity"]
     ]
   },
   {
-    "title": "Sports terms and their sports",
-    "sides": ["Term", "Sport"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Butterfly", "Swimming"],
-      ["Pole position", "Auto racing"],
-      ["Uneven bars", "Gymnastics"],
-      ["Bicycle kick", "Soccer"],
-      ["Bogey", "Golf"]
+      ["Nebraska", "Lincoln"],
+      ["Utah", "Salt Lake City"],
+      ["Washington", "Olympia"],
+      ["Rhode Island", "Providence"],
+      ["Arizona", "Phoenix"]
     ]
   },
   {
-    "title": "Children's books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
     "pairs": [
-      ["Pippi Longstocking", "Astrid Lindgren"],
-      ["The Tale of Peter Rabbit", "Beatrix Potter"],
-      ["The Wind in the Willows", "Kenneth Grahame"],
-      ["Coraline", "Neil Gaiman"],
-      ["Matilda", "Roald Dahl"]
+      ["An American in Paris", "George Gershwin"],
+      ["Messiah", "George Frideric Handel"],
+      ["Brandenburg Concertos", "Johann Sebastian Bach"],
+      ["Clair de lune", "Claude Debussy"],
+      ["Take the \"A\" Train", "Billy Strayhorn"]
     ]
   }
 ]

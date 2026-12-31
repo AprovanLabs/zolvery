@@ -1,35 +1,35 @@
 [
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Victor Emmanuel II", "Italy"],
-      ["Elizabeth I", "England"],
-      ["Tipu Sultan", "Mysore"],
-      ["Otto the Great", "Holy Roman Empire"],
-      ["Suleiman the Magnificent", "Ottoman Empire"]
+      ["John Pemberton", "Coca-Cola"],
+      ["Mary Anderson", "Windshield wiper"],
+      ["Josephine Cochrane", "Dishwasher"],
+      ["William G. Morgan", "Volleyball"],
+      ["Christiaan Huygens", "Pendulum clock"]
     ]
   },
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Mona Lisa", "Leonardo da Vinci"],
-      ["The Two Fridas", "Frida Kahlo"],
-      ["The Raft of the Medusa", "Théodore Géricault"],
-      ["Nighthawks", "Edward Hopper"],
-      ["Impression, Sunrise", "Claude Monet"]
+      ["The Shining", "Stanley Kubrick"],
+      ["The Iron Giant", "Brad Bird"],
+      ["The Grand Budapest Hotel", "Wes Anderson"],
+      ["The Godfather", "Francis Ford Coppola"],
+      ["Up", "Pete Docter"]
     ]
   },
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Butter chicken", "India"],
-      ["Yassa", "Senegal"],
-      ["Injera", "Ethiopia"],
-      ["Chicken adobo", "Philippines"],
-      ["Butter tarts", "Canada"]
+      ["Chile", "Santiago"],
+      ["Honduras", "Tegucigalpa"],
+      ["Nicaragua", "Managua"],
+      ["Colombia", "Bogotá"],
+      ["Ecuador", "Quito"]
     ]
   }
 ]

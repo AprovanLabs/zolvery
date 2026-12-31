@@ -1,35 +1,35 @@
 [
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Louisville", "Ohio"],
-      ["Madrid", "Manzanares"],
-      ["Seville", "Guadalquivir"],
-      ["Paris", "Seine"],
-      ["Bordeaux", "Garonne"]
+      ["Trachea", "Carries air to the lungs"],
+      ["Phalanges", "Finger and toe bones"],
+      ["Esophagus", "Carries food to the stomach"],
+      ["Tendons", "Join muscle to bone"],
+      ["Pancreas", "Makes insulin"]
     ]
   },
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
     "pairs": [
-      ["Ohm", "Electrical resistance"],
-      ["Mach number", "Speed relative to sound"],
-      ["Cubit", "Elbow-to-fingertip length"],
-      ["Scoville scale", "Chili heat"],
-      ["Volt", "Voltage"]
+      ["Illinois", "Prairie State"],
+      ["Ohio", "Buckeye State"],
+      ["North Carolina", "Tar Heel State"],
+      ["Minnesota", "Land of 10,000 Lakes"],
+      ["Idaho", "Gem State"]
     ]
   },
   {
-    "title": "Books and their authors",
+    "title": "Children's books and their authors",
     "sides": ["Book", "Author"],
     "pairs": [
-      ["Of Mice and Men", "John Steinbeck"],
-      ["Frankenstein", "Mary Shelley"],
-      ["A Passage to India", "E. M. Forster"],
-      ["I Know Why the Caged Bird Sings", "Maya Angelou"],
-      ["The Hitchhiker's Guide to the Galaxy", "Douglas Adams"]
+      ["Coraline", "Neil Gaiman"],
+      ["Watership Down", "Richard Adams"],
+      ["Peter Pan", "J. M. Barrie"],
+      ["The Giver", "Lois Lowry"],
+      ["Winnie-the-Pooh", "A. A. Milne"]
     ]
   }
 ]

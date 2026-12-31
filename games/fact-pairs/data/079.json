@@ -1,35 +1,35 @@
 [
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
     "pairs": [
-      ["Dhaka", "Buriganga"],
-      ["Omaha", "Missouri"],
-      ["Zurich", "Limmat"],
-      ["London", "Thames"],
-      ["St. Louis", "Mississippi"]
+      ["Agoraphobia", "Fear of open or crowded places"],
+      ["Anglophile", "Lover of England"],
+      ["Audiophile", "Lover of high-quality sound"],
+      ["Glossophobia", "Fear of public speaking"],
+      ["Logophile", "Lover of words"]
     ]
   },
   {
-    "title": "Sports terms and their sports",
-    "sides": ["Term", "Sport"],
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
     "pairs": [
-      ["Lutz", "Figure skating"],
-      ["Lineout", "Rugby"],
-      ["Home run", "Baseball"],
-      ["Maiden over", "Cricket"],
-      ["Jibe", "Sailing"]
+      ["Gnocchi", "Potatoes"],
+      ["Baba ganoush", "Eggplant"],
+      ["Marzipan", "Almonds"],
+      ["Sauerkraut", "Cabbage"],
+      ["Miso", "Soybeans"]
     ]
   },
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
     "pairs": [
-      ["Mohs scale", "Mineral hardness"],
-      ["Calorie", "Energy in food"],
-      ["Kelvin", "Temperature"],
-      ["Fathom", "Depth of water"],
-      ["Acre", "Area of land"]
+      ["New Hampshire", "Granite State"],
+      ["Nevada", "Silver State"],
+      ["Nebraska", "Cornhusker State"],
+      ["Wisconsin", "Badger State"],
+      ["Oklahoma", "Sooner State"]
     ]
   }
 ]

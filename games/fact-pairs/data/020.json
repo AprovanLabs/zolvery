@@ -1,35 +1,35 @@
 [
   {
-    "title": "Animals and their young",
-    "sides": ["Animal", "Young"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Eagle", "Eaglet"],
-      ["Bear", "Cub"],
-      ["Llama", "Cria"],
-      ["Seal", "Pup"],
-      ["Butterfly", "Caterpillar"]
+      ["The Giver", "Lois Lowry"],
+      ["Watership Down", "Richard Adams"],
+      ["Peter Pan", "J. M. Barrie"],
+      ["Coraline", "Neil Gaiman"],
+      ["The Giving Tree", "Shel Silverstein"]
     ]
   },
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Berlin", "Spree"],
-      ["Memphis", "Mississippi"],
-      ["Vienna", "Danube"],
-      ["Agra", "Yamuna"],
-      ["Guangzhou", "Pearl River"]
+      ["Michigan", "Lansing"],
+      ["California", "Sacramento"],
+      ["Vermont", "Montpelier"],
+      ["Connecticut", "Hartford"],
+      ["Alaska", "Juneau"]
     ]
   },
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Decibel", "Loudness"],
-      ["Horsepower", "Power"],
-      ["Ohm", "Electrical resistance"],
-      ["Byte", "Digital data"],
-      ["Mach number", "Speed relative to sound"]
+      ["Joseph Lister", "Antiseptic surgery"],
+      ["Douglas Engelbart", "Computer mouse"],
+      ["Edwin Land", "Instant camera"],
+      ["Lonnie Johnson", "Super Soaker"],
+      ["Joseph Marie Jacquard", "Punched-card loom"]
     ]
   }
 ]

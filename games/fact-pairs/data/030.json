@@ -1,35 +1,35 @@
 [
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Chernobyl disaster", "1986"],
-      ["US Declaration of Independence", "1776"],
-      ["Magna Carta sealed", "1215"],
-      ["Attack on Pearl Harbor", "1941"],
-      ["Russian Revolution", "1917"]
+      ["Texas", "Austin"],
+      ["Wyoming", "Cheyenne"],
+      ["Idaho", "Boise"],
+      ["Wisconsin", "Madison"],
+      ["Mississippi", "Jackson"]
     ]
   },
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
     "pairs": [
-      ["The Sleeping Gypsy", "Henri Rousseau"],
-      ["The Creation of Adam", "Michelangelo"],
-      ["I and the Village", "Marc Chagall"],
-      ["The Persistence of Memory", "Salvador Dalí"],
-      ["The Fighting Temeraire", "J. M. W. Turner"]
+      ["Pesto", "Basil and pine nuts"],
+      ["Guacamole", "Avocado"],
+      ["Couscous", "Semolina wheat"],
+      ["Cinnamon", "Tree bark"],
+      ["Capers", "Pickled flower buds"]
     ]
   },
   {
-    "title": "Capitals of the Americas",
-    "sides": ["Country", "Capital"],
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
     "pairs": [
-      ["Honduras", "Tegucigalpa"],
-      ["Canada", "Ottawa"],
-      ["Jamaica", "Kingston"],
-      ["Uruguay", "Montevideo"],
-      ["Barbados", "Bridgetown"]
+      ["The Nutcracker", "Pyotr Ilyich Tchaikovsky"],
+      ["Boléro", "Maurice Ravel"],
+      ["William Tell Overture", "Gioachino Rossini"],
+      ["Maple Leaf Rag", "Scott Joplin"],
+      ["The Stars and Stripes Forever", "John Philip Sousa"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
     "pairs": [
-      ["Wall Street Crash", "1929"],
-      ["Krakatoa erupts", "1883"],
-      ["Battle of Hastings", "1066"],
-      ["Spanish Armada defeated", "1588"],
-      ["Euro notes and coins arrive", "2002"]
+      ["Hypnos", "Sleep"],
+      ["Nemesis", "Retribution"],
+      ["Gaia", "The Earth"],
+      ["Aphrodite", "Love and beauty"],
+      ["Tyche", "Fortune"]
     ]
   },
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Mount Apo", "Philippines"],
-      ["Mount Olympus", "Greece"],
-      ["Huangshan", "China"],
-      ["Mount Taranaki", "New Zealand"],
-      ["Snowdon", "United Kingdom"]
+      ["New Zealand", "Wellington"],
+      ["Brazil", "Brasília"],
+      ["Afghanistan", "Kabul"],
+      ["Thailand", "Bangkok"],
+      ["Kenya", "Nairobi"]
     ]
   },
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
     "pairs": [
-      ["Crouching Tiger, Hidden Dragon", "Ang Lee"],
-      ["Titanic", "James Cameron"],
-      ["Rocky", "John G. Avildsen"],
-      ["Modern Times", "Charlie Chaplin"],
-      ["E.T. the Extra-Terrestrial", "Steven Spielberg"]
+      ["Turkey", "Poult"],
+      ["Butterfly", "Caterpillar"],
+      ["Horse", "Foal"],
+      ["Bear", "Cub"],
+      ["Goat", "Kid"]
     ]
   }
 ]

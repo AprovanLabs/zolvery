@@ -1,35 +1,35 @@
 [
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["Guido van Rossum", "Python language"],
-      ["James Hargreaves", "Spinning jenny"],
-      ["Stephanie Kwolek", "Kevlar"],
-      ["Frank Whittle", "Turbojet engine"],
-      ["Alexander Graham Bell", "Telephone"]
+      ["Phileas Fogg", "Around the World in Eighty Days"],
+      ["Long John Silver", "Treasure Island"],
+      ["Hester Prynne", "The Scarlet Letter"],
+      ["Scarlett O'Hara", "Gone with the Wind"],
+      ["Natasha Rostova", "War and Peace"]
     ]
   },
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["The Jungle Book", "Rudyard Kipling"],
-      ["To Kill a Mockingbird", "Harper Lee"],
-      ["Catch-22", "Joseph Heller"],
-      ["Emma", "Jane Austen"],
-      ["Their Eyes Were Watching God", "Zora Neale Hurston"]
+      ["Ole Rømer", "Speed of light"],
+      ["Louis Pasteur", "Germ theory of disease"],
+      ["Anders Celsius", "Hundred-degree temperature scale"],
+      ["Niels Bohr", "Model of the atom"],
+      ["Alan Turing", "Universal computing machine"]
     ]
   },
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Palenque", "Mexico"],
-      ["Nazca Lines", "Peru"],
-      ["Christ the Redeemer", "Brazil"],
-      ["Colosseum", "Italy"],
-      ["Robben Island", "South Africa"]
+      ["France", "Paris"],
+      ["Ghana", "Accra"],
+      ["Finland", "Helsinki"],
+      ["Argentina", "Buenos Aires"],
+      ["Mongolia", "Ulaanbaatar"]
     ]
   }
 ]

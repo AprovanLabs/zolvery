@@ -1,35 +1,35 @@
 [
   {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
-    "pairs": [
-      ["No Exit", "Jean-Paul Sartre"],
-      ["Death of a Salesman", "Arthur Miller"],
-      ["The Cherry Orchard", "Anton Chekhov"],
-      ["Antigone", "Sophocles"],
-      ["Doctor Faustus", "Christopher Marlowe"]
-    ]
-  },
-  {
     "title": "Figures of myth and legend",
     "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Paul Bunyan", "Giant lumberjack"],
-      ["Bellerophon", "Rode Pegasus"],
-      ["Odysseus", "Took ten years to sail home"],
-      ["Anansi", "Spider trickster of West Africa"],
-      ["Heracles", "Performed twelve labors"]
+      ["Orpheus", "Charmed the underworld with music"],
+      ["Gilgamesh", "King of Uruk"],
+      ["Achilles", "Had one vulnerable heel"],
+      ["Romulus", "Founded Rome"],
+      ["Anansi", "Spider trickster of West Africa"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Psychiatry", "Mental illness"],
+      ["Mineralogy", "Minerals"],
+      ["Mycology", "Fungi"],
+      ["Immunology", "Body defenses"],
+      ["Optics", "Light"]
     ]
   },
   {
     "title": "Dishes and where they come from",
     "sides": ["Dish", "Country"],
     "pairs": [
-      ["Risotto", "Italy"],
-      ["Fondue", "Switzerland"],
-      ["Pastel de nata", "Portugal"],
-      ["Tortilla española", "Spain"],
-      ["Ratatouille", "France"]
+      ["Doro wat", "Ethiopia"],
+      ["Kimchi", "South Korea"],
+      ["Khao soi", "Thailand"],
+      ["Suya", "Nigeria"],
+      ["Bouillabaisse", "France"]
     ]
   }
 ]

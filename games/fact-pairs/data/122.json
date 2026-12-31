@@ -1,35 +1,35 @@
 [
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
     "pairs": [
-      ["Ukraine", "Kyiv"],
-      ["Egypt", "Cairo"],
-      ["Ethiopia", "Addis Ababa"],
-      ["Kenya", "Nairobi"],
-      ["India", "New Delhi"]
+      ["Goat", "Kid"],
+      ["Butterfly", "Caterpillar"],
+      ["Llama", "Cria"],
+      ["Sheep", "Lamb"],
+      ["Kangaroo", "Joey"]
     ]
   },
   {
-    "title": "Explorers and their journeys",
-    "sides": ["Explorer", "Journey"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["Jacques Cartier", "Explored the St. Lawrence"],
-      ["Zheng He", "Ming treasure fleets"],
-      ["Yuri Gagarin", "First human in space"],
-      ["Jacques Piccard", "First dive to the Mariana Trench"],
-      ["Ernest Shackleton", "Survival after the Endurance sank"]
+      ["Belgrade", "Danube"],
+      ["Bordeaux", "Garonne"],
+      ["Kinshasa", "Congo"],
+      ["Liverpool", "Mersey"],
+      ["Manila", "Pasig"]
     ]
   },
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Dendrology", "Trees"],
-      ["Anatomy", "Body structure"],
-      ["Herpetology", "Reptiles and amphibians"],
-      ["Aesthetics", "Beauty"],
-      ["Toxicology", "Poisons"]
+      ["Catch-22", "Joseph Heller"],
+      ["Crime and Punishment", "Fyodor Dostoevsky"],
+      ["The Odyssey", "Homer"],
+      ["The Master and Margarita", "Mikhail Bulgakov"],
+      ["The Bell Jar", "Sylvia Plath"]
     ]
   }
 ]

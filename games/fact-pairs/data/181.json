@@ -1,34 +1,34 @@
 [
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
     "pairs": [
-      ["Tiger's Nest Monastery", "Bhutan"],
-      ["Teotihuacan", "Mexico"],
-      ["Great Pyramid of Giza", "Egypt"],
-      ["Registan", "Uzbekistan"],
-      ["Sugarloaf Mountain", "Brazil"]
+      ["Mount Cook", "New Zealand"],
+      ["Mount Meru", "Tanzania"],
+      ["Mount Damavand", "Iran"],
+      ["Chimborazo", "Ecuador"],
+      ["Mount Kosciuszko", "Australia"]
     ]
   },
   {
     "title": "Characters and their books",
     "sides": ["Character", "Book"],
     "pairs": [
-      ["Captain Ahab", "Moby-Dick"],
-      ["Sancho Panza", "Don Quixote"],
-      ["Long John Silver", "Treasure Island"],
-      ["Pip", "Great Expectations"],
-      ["Bilbo Baggins", "The Hobbit"]
+      ["Miss Havisham", "Great Expectations"],
+      ["Sethe", "Beloved"],
+      ["Mary Lennox", "The Secret Garden"],
+      ["Dorothy Gale", "The Wonderful Wizard of Oz"],
+      ["Mr. Rochester", "Jane Eyre"]
     ]
   },
   {
     "title": "Animals and their young",
     "sides": ["Animal", "Young"],
     "pairs": [
-      ["Seal", "Pup"],
-      ["Bear", "Cub"],
-      ["Butterfly", "Caterpillar"],
-      ["Eagle", "Eaglet"],
+      ["Pigeon", "Squab"],
+      ["Frog", "Tadpole"],
+      ["Kangaroo", "Joey"],
+      ["Sheep", "Lamb"],
       ["Llama", "Cria"]
     ]
   }

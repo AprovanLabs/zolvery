@@ -1,35 +1,35 @@
 [
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
     "pairs": [
-      ["Lonnie Johnson", "Super Soaker"],
-      ["Edwin Land", "Instant camera"],
-      ["Bartolomeo Cristofori", "Piano"],
-      ["Louis Pasteur", "Heat treatment for milk"],
-      ["L. L. Zamenhof", "Esperanto"]
+      ["Darius the Great", "Persian Empire"],
+      ["Liliʻuokalani", "Hawaii"],
+      ["Cosimo de' Medici", "Florence"],
+      ["Otto the Great", "Holy Roman Empire"],
+      ["Ramesses II", "Egypt"]
     ]
   },
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Eyjafjallajökull", "Iceland"],
-      ["Villarrica", "Chile"],
-      ["Scafell Pike", "United Kingdom"],
-      ["Krakatoa", "Indonesia"],
-      ["Mount Ararat", "Turkey"]
+      ["Peru", "Lima"],
+      ["Haiti", "Port-au-Prince"],
+      ["Canada", "Ottawa"],
+      ["Venezuela", "Caracas"],
+      ["Ecuador", "Quito"]
     ]
   },
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["The Birth of Venus", "Sandro Botticelli"],
-      ["American Gothic", "Grant Wood"],
-      ["The Calling of Saint Matthew", "Caravaggio"],
-      ["Sunflowers", "Vincent van Gogh"],
-      ["The Dance", "Henri Matisse"]
+      ["Pippi Longstocking", "Astrid Lindgren"],
+      ["The Book Thief", "Markus Zusak"],
+      ["The Wonderful Wizard of Oz", "L. Frank Baum"],
+      ["Curious George", "H. A. Rey"],
+      ["Mary Poppins", "P. L. Travers"]
     ]
   }
 ]

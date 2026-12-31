@@ -1,35 +1,35 @@
 [
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["Maryland", "Old Line State"],
-      ["California", "Golden State"],
-      ["Delaware", "First State"],
-      ["Alaska", "Last Frontier"],
-      ["Iowa", "Hawkeye State"]
+      ["Frodo Baggins", "The Lord of the Rings"],
+      ["Guy Montag", "Fahrenheit 451"],
+      ["Katniss Everdeen", "The Hunger Games"],
+      ["Yossarian", "Catch-22"],
+      ["Elizabeth Bennet", "Pride and Prejudice"]
     ]
   },
   {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Luau", "Hawaiian"],
-      ["Schadenfreude", "German"],
-      ["Orangutan", "Malay"],
-      ["Karma", "Sanskrit"],
-      ["Emoji", "Japanese"]
+      ["World War I begins", "1914"],
+      ["US Civil War begins", "1861"],
+      ["United Nations founded", "1945"],
+      ["Black Death reaches Europe", "1347"],
+      ["First iPhone released", "2007"]
     ]
   },
   {
-    "title": "Greek gods and their domains",
-    "sides": ["God or goddess", "Domain"],
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
     "pairs": [
-      ["Ares", "War"],
-      ["Nyx", "The night"],
-      ["Asclepius", "Medicine"],
-      ["Hestia", "The hearth"],
-      ["Hebe", "Youth"]
+      ["Naira", "Nigeria"],
+      ["Złoty", "Poland"],
+      ["Dram", "Armenia"],
+      ["Peso", "Mexico"],
+      ["Hryvnia", "Ukraine"]
     ]
   }
 ]

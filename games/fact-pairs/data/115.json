@@ -1,35 +1,35 @@
 [
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
     "pairs": [
-      ["Wiener schnitzel", "Austria"],
-      ["Doro wat", "Ethiopia"],
-      ["Tagine", "Morocco"],
-      ["Borscht", "Ukraine"],
-      ["Bulgogi", "South Korea"]
+      ["Cinephile", "Lover of films"],
+      ["Aerophobia", "Fear of flying"],
+      ["Francophile", "Lover of France"],
+      ["Coulrophobia", "Fear of clowns"],
+      ["Triskaidekaphobia", "Fear of the number 13"]
     ]
   },
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
     "pairs": [
-      ["Anemometer", "Wind speed"],
-      ["Sextant", "Height of stars above the horizon"],
-      ["Odometer", "Distance traveled"],
-      ["Thermometer", "Temperature"],
-      ["Pedometer", "Steps"]
+      ["Koruna", "Czechia"],
+      ["Naira", "Nigeria"],
+      ["Złoty", "Poland"],
+      ["Dram", "Armenia"],
+      ["Shekel", "Israel"]
     ]
   },
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
     "pairs": [
-      ["Gregor Samsa", "The Metamorphosis"],
-      ["Dorothy Gale", "The Wonderful Wizard of Oz"],
-      ["Jo March", "Little Women"],
-      ["Captain Nemo", "20,000 Leagues Under the Sea"],
-      ["Jay Gatsby", "The Great Gatsby"]
+      ["Couscous", "Semolina wheat"],
+      ["Cinnamon", "Tree bark"],
+      ["Guacamole", "Avocado"],
+      ["Capers", "Pickled flower buds"],
+      ["Pesto", "Basil and pine nuts"]
     ]
   }
 ]

@@ -1,8 +1,8 @@
 {
   "kind": "element",
   "title": "Chemical elements",
-  "rows": ["Nonmetal", "Gas at room temperature", "9 letters or more"],
-  "cols": ["Atomic number over 50", "Has the letter G", "One-letter symbol"],
+  "rows": ["Halogen", "Has the letter G", "One-letter symbol"],
+  "cols": ["Gas at room temperature", "Atomic number under 20", "Doesn't end in -ium"],
   "answers": [
     "Hydrogen",
     "Helium",
@@ -124,18 +124,15 @@
     "Oganesson"
   ],
   "cells": [
-    [24, 42, 48],
+    [6, 14],
+    [6, 14],
+    [6, 14, 24, 38, 90],
     [0, 4, 5, 33],
-    [0, 3, 4, 5, 6, 12, 13, 24],
-    [42, 48],
-    [0, 4, 5, 33],
+    [0, 4, 5, 9, 33],
+    [0, 4, 5, 26, 33, 35, 45, 117],
     [0, 4, 5, 6],
-    [
-      30, 50, 51, 68, 69, 71, 72, 73, 76, 78, 82, 94, 95, 96, 98, 100, 102, 103, 105, 108, 109, 110,
-      111, 113, 114, 115, 116, 117
-    ],
-    [9, 35, 55, 76, 105, 110, 117],
-    [12, 15]
+    [0, 3, 4, 5, 6, 12, 13, 15, 32],
+    [0, 3, 4, 5, 6, 12, 13, 24, 32, 45]
   ],
-  "also": [[67, 68, 90], [55], [32], [117], [117], [], [], [], []]
+  "also": [[], [], [116], [117], [], [], [], [], []]
 }

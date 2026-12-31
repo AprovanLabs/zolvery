@@ -1,6 +1,6 @@
 # Reviewed pairs for Fact Pairs. Each topic starts with
 # "# id | category | title | left heading | right heading" and, for topics
-# checked against Wikidata, "| property". Then one "left = right" per line.
+# checked against Wikidata, a property id. Then one "left = right" per line.
 # A third field "= group" keeps pairs of one group out of the same round.
 # Capitals, chemical symbols, and state facts come from facts.json.
 
@@ -352,7 +352,7 @@ Jaws = Steven Spielberg
 E.T. the Extra-Terrestrial = Steven Spielberg
 Jurassic Park = Steven Spielberg
 Titanic = James Cameron
-Avatar = James Cameron
+Avatar = James Cameron = skt
 Star Wars = George Lucas
 Psycho = Alfred Hitchcock
 Rear Window = Alfred Hitchcock
@@ -438,7 +438,6 @@ Guglielmo Marconi = Long-distance radio = comm
 Rudolf Diesel = Compression-ignition engine = eng
 Karl Benz = Gasoline automobile = eng
 Bartolomeo Cristofori = Piano
-Adolphe Sax = Saxophone
 John Logie Baird = Television
 Douglas Engelbart = Computer mouse
 Stephanie Kwolek = Kevlar
@@ -460,7 +459,6 @@ Bjarne Stroustrup = C++ language
 Brendan Eich = JavaScript
 Martin Cooper = Handheld mobile phone
 Steve Wozniak = Apple I computer
-Ernő Rubik = Rubik's Cube
 James Naismith = Basketball
 William G. Morgan = Volleyball
 L. L. Zamenhof = Esperanto
@@ -469,7 +467,7 @@ Benjamin Franklin = Lightning rod
 Evangelista Torricelli = Mercury barometer
 Christiaan Huygens = Pendulum clock
 Robert Fulton = Commercial steamboat
-George Stephenson = Rocket locomotive
+George Stephenson = Pioneering steam locomotive
 Igor Sikorsky = Practical helicopter = air
 Frank Whittle = Turbojet engine = air
 Thomas Edison = Phonograph = snd
@@ -522,7 +520,7 @@ Cecilia Payne-Gaposchkin = Stars are mostly hydrogen
 Henrietta Swan Leavitt = Measuring distances to stars
 Vera Rubin = Evidence for dark matter
 Subrahmanyan Chandrasekhar = Mass limit of white dwarfs
-Clyde Tombaugh = Pluto = pluto
+Clyde Tombaugh = Pluto = ice
 William Herschel = Uranus
 Edmond Halley = Return of a comet
 Eratosthenes = Circumference of the Earth
@@ -1068,7 +1066,7 @@ Hermes = Mercury
 Hephaestus = Vulcan
 Demeter = Ceres
 Dionysus = Bacchus
-Hades = Pluto = pluto
+Hades = Pluto = ice
 Hestia = Vesta
 Persephone = Proserpina
 Cronus = Saturn
@@ -1087,18 +1085,18 @@ Pandora = Opened a forbidden jar
 Narcissus = Fell in love with his reflection
 Arachne = Was turned into a spider
 Orpheus = Charmed the underworld with music
-Perseus = Slew Medusa
-Theseus = Slew the Minotaur
+Perseus = Slew Medusa = peg
+Theseus = Slew the Minotaur = maze
 Jason = Sought the Golden Fleece
 Achilles = Had one vulnerable heel
 Odysseus = Took ten years to sail home
 Cassandra = Prophesied but was never believed
 Atlas = Held up the sky
-Bellerophon = Rode Pegasus
+Bellerophon = Rode Pegasus = peg
 Oedipus = Solved the riddle of the Sphinx
 Heracles = Performed twelve labors
 Atalanta = Lost a race to golden apples
-Ariadne = Gave a thread to escape the maze
+Ariadne = Gave a thread to escape the maze = maze
 Thor = Wielded the hammer Mjölnir
 Odin = Gave an eye for wisdom
 Loki = Norse trickster
@@ -1106,10 +1104,7 @@ Anubis = Jackal-headed guardian of the dead
 Ra = Egyptian sun god
 Thoth = Ibis-headed god of writing
 Osiris = Egyptian ruler of the afterlife
-Ganesha = Elephant-headed remover of obstacles
-Hanuman = Monkey hero of the Ramayana
 Sun Wukong = Monkey King of China
-Amaterasu = Japanese sun goddess
 Quetzalcoatl = Feathered serpent
 Gilgamesh = King of Uruk
 King Arthur = Drew the sword from the stone
@@ -1301,21 +1296,18 @@ Louis Leakey = Fossils at Olduvai Gorge
 Kangaroo = Joey
 Swan = Cygnet
 Goose = Gosling
-Eagle = Eaglet
 Frog = Tadpole
 Deer = Fawn
 Horse = Foal
 Cow = Calf
+Sheep = Lamb
+Turkey = Poult
 Goat = Kid
-Pig = Piglet
 Bear = Cub
 Hare = Leveret
-Owl = Owlet
-Duck = Duckling
 Pigeon = Squab
 Butterfly = Caterpillar
 Llama = Cria
-Peafowl = Peachick
 Platypus = Puggle
 Seal = Pup
 
@@ -1332,10 +1324,10 @@ Cattle = Herd
 Jellyfish = Smack
 Flamingo = Flamboyance
 Rhino = Crash
-Giraffe = Tower = afr
+Giraffe = Tower
 Hippo = Bloat
 Kangaroo = Mob
-Zebra = Dazzle = afr
+Zebra = Dazzle
 Starling = Murmuration
 Baboon = Troop
 
@@ -1351,9 +1343,9 @@ Meteorology = Weather
 Astronomy = Stars and planets
 Geology = Rocks and the Earth = geo
 Paleontology = Fossils = geo
-Archaeology = Ancient remains
-Linguistics = Language
-Etymology = Word origins
+Archaeology = Ancient remains = arch
+Linguistics = Language = ling
+Etymology = Word origins = ling
 Cardiology = The heart
 Dermatology = Skin
 Neurology = Nerves and the brain
@@ -1365,7 +1357,7 @@ Ecology = Living things and their habitats
 Cartography = Mapmaking
 Demography = Populations
 Economics = Production and trade
-Psychology = Mind and behavior
+Psychology = Mind and behavior = mind
 Volcanology = Volcanoes
 Oceanography = Oceans
 Glaciology = Glaciers
@@ -1400,12 +1392,12 @@ Apiculture = Beekeeping
 Viticulture = Growing grapes
 Metallurgy = Metals
 Mineralogy = Minerals = geo
-Egyptology = Ancient Egypt
-Lexicography = Dictionaries
-Phonetics = Speech sounds
+Egyptology = Ancient Egypt = arch
+Lexicography = Dictionaries = ling
+Phonetics = Speech sounds = ling
 Statistics = Data
-Geometry = Shapes and space
-Trigonometry = Triangles
+Geometry = Shapes and space = math
+Trigonometry = Triangles = math
 Anatomy = Body structure
 Embryology = Development before birth
 Immunology = Body defenses
@@ -1414,7 +1406,7 @@ Audiology = Hearing
 Podiatry = Feet
 Orthodontics = Straightening teeth
 Obstetrics = Childbirth
-Psychiatry = Mental illness
+Psychiatry = Mental illness = mind
 Criminology = Crime
 Heraldry = Coats of arms
 Ergonomics = Fitting tools to people
@@ -1490,7 +1482,6 @@ Neurons = Carry nerve signals
 Hippocampus = Forms memories = brain
 Epiglottis = Guards the windpipe when swallowing = air
 Enamel = Hardest substance in the body
-Achilles tendon = Joins calf to heel
 Patella = Kneecap
 Clavicle = Collarbone
 Scapula = Shoulder blade
@@ -1506,19 +1497,14 @@ Jupiter = Largest planet
 Saturn = Brightest rings
 Uranus = Spins on its side
 Neptune = Windiest planet
-Pluto = Dwarf planet since 2006 = pluto
+Pluto = Dwarf planet since 2006 = ice
 Ceres = Largest body in the asteroid belt
 Olympus Mons = Tallest volcano in the solar system = mars
-Valles Marineris = Giant canyon on Mars = mars
-Great Red Spot = Centuries-old storm on Jupiter
-Io = Most volcanic world = jup
-Europa = Icy moon with a hidden ocean = jup
-Ganymede = Largest moon in the solar system = jup
-Titan = Moon with lakes of methane = sat
-Enceladus = Moon spraying geysers of ice = sat
-Triton = Neptune's backward-orbiting moon
-Phobos = Larger moon of Mars = mars
-Charon = Pluto's largest moon = pluto
+Io = Most volcanic world = moon
+Europa = Icy moon with a hidden ocean = moon
+Ganymede = Largest moon in the solar system = moon
+Titan = Moon with lakes of methane = moon
+Enceladus = Moon spraying geysers of ice = moon
 Sirius = Brightest star in the night sky
 Polaris = The North Star
 Proxima Centauri = Nearest star after the Sun
@@ -1526,30 +1512,26 @@ Betelgeuse = Red supergiant in Orion
 Andromeda = Nearest large galaxy
 Sagittarius A* = Black hole at our galaxy's center
 Halley's Comet = Returns about every 76 years
-Oort cloud = Distant shell of icy bodies
-Kuiper belt = Icy region beyond Neptune = pluto
+Oort cloud = Distant shell of icy bodies = ice
+Kuiper belt = Icy region beyond Neptune = ice
 Pleiades = The Seven Sisters star cluster
 Crab Nebula = Remains of a supernova seen in 1054
-Iapetus = Two-toned moon of Saturn = sat
 'Oumuamua = First known interstellar visitor
 
 # tools | science | Instruments and what they measure | Instrument | Measures
 Thermometer = Temperature
-Barometer = Air pressure
+Barometer = Air pressure = bp
 Anemometer = Wind speed
 Hygrometer = Humidity
 Seismograph = Earthquakes
 Odometer = Distance traveled
-Speedometer = Speed
 Altimeter = Altitude
 Ammeter = Electric current
-Voltmeter = Voltage
-Sphygmomanometer = Blood pressure
+Sphygmomanometer = Blood pressure = bp
 Glucometer = Blood sugar
 Pedometer = Steps
 Geiger counter = Radiation
 Spectrometer = Spectrum of light
-Rain gauge = Rainfall
 Sundial = Time by shadow
 Sextant = Height of stars above the horizon = nav
 Compass = Direction
@@ -1559,8 +1541,8 @@ Hydrometer = Density of liquids
 Tachometer = Engine revolutions
 Sonar = Underwater distance by sound
 Radar = Distance by radio waves
-Metronome = Musical tempo
-Tuning fork = Standard pitch
+Metronome = Musical tempo = music
+Tuning fork = Standard pitch = music
 Audiometer = Hearing
 Oximeter = Blood oxygen
 Accelerometer = Acceleration = nav2
@@ -1641,7 +1623,6 @@ Karaoke = Japanese
 Tycoon = Japanese
 Emoji = Japanese
 Origami = Japanese
-Ballet = French
 Rendezvous = French
 Entrepreneur = French
 Souvenir = French
@@ -1659,8 +1640,8 @@ Skipper = Dutch
 Landscape = Dutch
 Algebra = Arabic
 Sofa = Arabic
-Shampoo = Hindi
-Bungalow = Hindi
+Shampoo = Hindi = skt
+Bungalow = Hindi = skt
 Bazaar = Persian
 Caravan = Persian
 Yogurt = Turkish
@@ -1676,11 +1657,9 @@ Sputnik = Russian
 Slogan = Scottish Gaelic
 Clan = Scottish Gaelic
 Corgi = Welsh
-Ketchup = Chinese
 Kowtow = Chinese
 Orangutan = Malay
 Kangaroo = Guugu Yimithirr (Australia)
-Kiwi = Māori
 Ukulele = Hawaiian
 Wiki = Hawaiian
 Luau = Hawaiian
@@ -1699,18 +1678,18 @@ Kayak = Inuktitut
 Igloo = Inuktitut
 Safari = Swahili
 Trek = Afrikaans
-Kibbutz = Hebrew
-Sabbath = Hebrew
-Bagel = Yiddish
-Nosh = Yiddish
-Chutzpah = Yiddish
+Kibbutz = Hebrew = yid
+Sabbath = Hebrew = yid
+Bagel = Yiddish = yid
+Nosh = Yiddish = yid
+Chutzpah = Yiddish = yid
 Tattoo = Tahitian
 Taboo = Tongan
-Guru = Sanskrit
-Karma = Sanskrit
-Avatar = Sanskrit
-Nirvana = Sanskrit
-Yoga = Sanskrit
+Guru = Sanskrit = skt
+Karma = Sanskrit = skt
+Avatar = Sanskrit = skt
+Nirvana = Sanskrit = skt
+Yoga = Sanskrit = skt
 Democracy = Greek
 Chaos = Greek
 
@@ -1796,13 +1775,13 @@ Prunes = Plums
 Polenta = Cornmeal
 Couscous = Semolina wheat = wheat
 Pesto = Basil and pine nuts
-Tzatziki = Yogurt and cucumber
+Tzatziki = Yogurt and cucumber = milk
 Baba ganoush = Eggplant
-Saffron = Crocus flowers
-Vanilla = Orchid pods
+Saffron = Crocus flowers = flw
+Vanilla = Orchid pods = flw
 Cinnamon = Tree bark
-Capers = Pickled flower buds
-Paneer = Milk
+Capers = Pickled flower buds = flw
+Paneer = Milk = milk
 Miso = Soybeans
 Falafel = Chickpeas
 Nori = Seaweed = sea

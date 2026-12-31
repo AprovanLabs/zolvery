@@ -1,35 +1,35 @@
 [
   {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["The Mousetrap", "Agatha Christie"],
-      ["Lysistrata", "Aristophanes"],
-      ["Angels in America", "Tony Kushner"],
-      ["Hamlet", "William Shakespeare"],
-      ["Pygmalion", "George Bernard Shaw"]
+      ["Wilhelm Röntgen", "X-rays"],
+      ["Christian Doppler", "Shift in wave frequency"],
+      ["Edward Jenner", "Vaccination"],
+      ["James Chadwick", "Neutron"],
+      ["Rachel Carson", "Dangers of pesticides"]
     ]
   },
   {
-    "title": "Greek gods and their domains",
-    "sides": ["God or goddess", "Domain"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Hera", "Marriage"],
-      ["Zeus", "Sky and thunder"],
-      ["Artemis", "The hunt"],
-      ["Eos", "The dawn"],
-      ["Athena", "Wisdom"]
+      ["Pippi Longstocking", "Astrid Lindgren"],
+      ["Little House on the Prairie", "Laura Ingalls Wilder"],
+      ["The Wonderful Wizard of Oz", "L. Frank Baum"],
+      ["Curious George", "H. A. Rey"],
+      ["The Book Thief", "Markus Zusak"]
     ]
   },
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["Great Wall", "China"],
-      ["Hassan II Mosque", "Morocco"],
-      ["Abu Simbel", "Egypt"],
-      ["Cartagena old town", "Colombia"],
-      ["Moai statues", "Chile"]
+      ["Koshari", "Egypt"],
+      ["Tourtière", "Canada"],
+      ["Sinigang", "Philippines"],
+      ["Black Forest cake", "Germany"],
+      ["Yassa", "Senegal"]
     ]
   }
 ]

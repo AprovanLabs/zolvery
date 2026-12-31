@@ -1,35 +1,35 @@
 [
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Koruna", "Czechia"],
-      ["Pound sterling", "United Kingdom"],
-      ["Sol", "Peru"],
-      ["Dram", "Armenia"],
-      ["Guaraní", "Paraguay"]
+      ["Blue Lagoon", "Iceland"],
+      ["Sigiriya", "Sri Lanka"],
+      ["Great Wall", "China"],
+      ["Galápagos Islands", "Ecuador"],
+      ["Burj Khalifa", "United Arab Emirates"]
     ]
   },
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["The Birth of Venus", "Sandro Botticelli"],
-      ["American Gothic", "Grant Wood"],
-      ["Cloud Gate", "Anish Kapoor"],
-      ["Campbell's Soup Cans", "Andy Warhol"],
-      ["The Third of May 1808", "Francisco Goya"]
+      ["The Brothers Karamazov", "Fyodor Dostoevsky"],
+      ["The Remains of the Day", "Kazuo Ishiguro"],
+      ["Slaughterhouse-Five", "Kurt Vonnegut"],
+      ["The Adventures of Tom Sawyer", "Mark Twain"],
+      ["To Kill a Mockingbird", "Harper Lee"]
     ]
   },
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
     "pairs": [
-      ["Sputnik launched", "1957"],
-      ["Storming of the Bastille", "1789"],
-      ["Mayflower lands in America", "1620"],
-      ["Louisiana Purchase", "1803"],
-      ["World War II begins", "1939"]
+      ["Coulrophobia", "Fear of clowns"],
+      ["Cinephile", "Lover of films"],
+      ["Triskaidekaphobia", "Fear of the number 13"],
+      ["Aerophobia", "Fear of flying"],
+      ["Francophile", "Lover of France"]
     ]
   }
 ]

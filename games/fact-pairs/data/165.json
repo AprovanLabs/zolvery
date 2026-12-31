@@ -1,35 +1,35 @@
 [
   {
-    "title": "African capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["Zambia", "Lusaka"],
-      ["DR Congo", "Kinshasa"],
-      ["Ethiopia", "Addis Ababa"],
-      ["Rwanda", "Kigali"],
-      ["Uganda", "Kampala"]
+      ["Celie", "The Color Purple"],
+      ["Winston Smith", "1984"],
+      ["Edmond Dantès", "The Count of Monte Cristo"],
+      ["Raskolnikov", "Crime and Punishment"],
+      ["Bilbo Baggins", "The Hobbit"]
     ]
   },
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
     "pairs": [
-      ["Theseus", "Slew the Minotaur"],
-      ["Perseus", "Slew Medusa"],
-      ["Amaterasu", "Japanese sun goddess"],
-      ["Odin", "Gave an eye for wisdom"],
-      ["Merlin", "Wizard of Camelot"]
+      ["Goose", "Gaggle"],
+      ["Starling", "Murmuration"],
+      ["Baboon", "Troop"],
+      ["Rhino", "Crash"],
+      ["Fish", "School"]
     ]
   },
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
     "pairs": [
-      ["Robert Boyle", "Gas pressure and volume law"],
-      ["Antoine Lavoisier", "Role of oxygen in burning"],
-      ["Lise Meitner", "Nuclear fission"],
-      ["Subrahmanyan Chandrasekhar", "Mass limit of white dwarfs"],
-      ["Galileo Galilei", "Moons of Jupiter"]
+      ["Telugu", "India"],
+      ["Tibetan", "China"],
+      ["Igbo", "Nigeria"],
+      ["Navajo", "United States"],
+      ["Khmer", "Cambodia"]
     ]
   }
 ]

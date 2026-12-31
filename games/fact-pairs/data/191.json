@@ -1,35 +1,35 @@
 [
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Hester Prynne", "The Scarlet Letter"],
-      ["Phileas Fogg", "Around the World in Eighty Days"],
-      ["Heathcliff", "Wuthering Heights"],
-      ["Tom Joad", "The Grapes of Wrath"],
-      ["Ebenezer Scrooge", "A Christmas Carol"]
+      ["The Tale of Peter Rabbit", "Beatrix Potter"],
+      ["The Lion, the Witch and the Wardrobe", "C. S. Lewis"],
+      ["Alice's Adventures in Wonderland", "Lewis Carroll"],
+      ["Matilda", "Roald Dahl"],
+      ["Black Beauty", "Anna Sewell"]
     ]
   },
   {
-    "title": "Explorers and their journeys",
-    "sides": ["Explorer", "Journey"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Yang Liwei", "First Chinese astronaut in space"],
-      ["Jacques Cousteau", "Undersea exploration"],
-      ["John Glenn", "First American to orbit Earth"],
-      ["Ibn Battuta", "Travels across Africa and Asia"],
-      ["Alexander von Humboldt", "Scientific travels in South America"]
+      ["Herpetology", "Reptiles and amphibians"],
+      ["Statistics", "Data"],
+      ["Astronomy", "Stars and planets"],
+      ["Pediatrics", "Children's health"],
+      ["Logic", "Reasoning"]
     ]
   },
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Guangzhou", "Pearl River"],
-      ["Vienna", "Danube"],
-      ["Agra", "Yamuna"],
-      ["Memphis", "Mississippi"],
-      ["Berlin", "Spree"]
+      ["North Carolina", "Raleigh"],
+      ["Georgia", "Atlanta"],
+      ["Virginia", "Richmond"],
+      ["Nevada", "Carson City"],
+      ["Missouri", "Jefferson City"]
     ]
   }
 ]

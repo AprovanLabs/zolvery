@@ -1,35 +1,35 @@
 [
   {
-    "title": "Explorers and their journeys",
-    "sides": ["Explorer", "Journey"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["Yuri Gagarin", "First human in space"],
-      ["Leif Erikson", "Norse voyage to North America"],
-      ["Jacques Piccard", "First dive to the Mariana Trench"],
-      ["Zheng He", "Ming treasure fleets"],
-      ["Ernest Shackleton", "Survival after the Endurance sank"]
+      ["Fathom", "Depth of water"],
+      ["Carat", "Mass of gems"],
+      ["Kelvin", "Temperature"],
+      ["Diopter", "Lens strength"],
+      ["Mole", "Amount of substance"]
     ]
   },
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
     "pairs": [
-      ["Belgrade", "Danube"],
-      ["Kraków", "Vistula"],
-      ["Adelaide", "Torrens"],
-      ["Limerick", "Shannon"],
-      ["Khartoum", "Nile"]
+      ["Llama", "Cria"],
+      ["Goose", "Gosling"],
+      ["Seal", "Pup"],
+      ["Sheep", "Lamb"],
+      ["Cow", "Calf"]
     ]
   },
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Entomology", "Insects"],
-      ["Heraldry", "Coats of arms"],
-      ["Phonetics", "Speech sounds"],
-      ["Linguistics", "Language"],
-      ["Podiatry", "Feet"]
+      ["Madame Bovary", "Gustave Flaubert"],
+      ["20,000 Leagues Under the Sea", "Jules Verne"],
+      ["The Time Machine", "H. G. Wells"],
+      ["Gulliver's Travels", "Jonathan Swift"],
+      ["Wuthering Heights", "Emily Brontë"]
     ]
   }
 ]

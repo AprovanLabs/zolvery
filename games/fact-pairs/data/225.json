@@ -1,35 +1,35 @@
 [
   {
-    "title": "Animals and their group names",
-    "sides": ["Animal", "Group"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["Starling", "Murmuration"],
-      ["Giraffe", "Tower"],
-      ["Goose", "Gaggle"],
-      ["Baboon", "Troop"],
-      ["Lion", "Pride"]
+      ["Ernest Rutherford", "Atomic nucleus"],
+      ["Rosalind Franklin", "X-ray image of DNA"],
+      ["Katherine Johnson", "Orbital calculations for NASA"],
+      ["Jonas Salk", "Polio vaccine"],
+      ["Max Planck", "Quantum theory"]
     ]
   },
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
     "pairs": [
-      ["Harun al-Rashid", "Abbasid Caliphate"],
-      ["Catherine the Great", "Russia"],
-      ["Liliʻuokalani", "Hawaii"],
-      ["Wilhelm I", "German Empire"],
-      ["Tokugawa Ieyasu", "Japan"]
+      ["Connecticut", "Constitution State"],
+      ["California", "Golden State"],
+      ["Delaware", "First State"],
+      ["Hawaii", "Aloha State"],
+      ["Vermont", "Green Mountain State"]
     ]
   },
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
     "pairs": [
-      ["Bran Castle", "Romania"],
-      ["Saint Basil's Cathedral", "Russia"],
-      ["Angkor Wat", "Cambodia"],
-      ["Kinderdijk windmills", "Netherlands"],
-      ["Sigiriya", "Sri Lanka"]
+      ["Odysseus", "Ulysses"],
+      ["Heracles", "Hercules"],
+      ["Asclepius", "Aesculapius"],
+      ["Zeus", "Jupiter"],
+      ["Eos", "Aurora"]
     ]
   }
 ]

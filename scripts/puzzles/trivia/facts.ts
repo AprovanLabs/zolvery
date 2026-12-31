@@ -111,24 +111,24 @@ TLS TON TTO TUV UGA GBR ZMB ZWE`);
 const LANG: Record<string, [string, string]> = {
   spanish: [
     'ARG BOL CHL COL CRI CUB DOM ECU SLV GNQ GTM HND MEX NIC PAN PRY PER ESP URY VEN',
-    'AND BLZ USA',
+    'AND BLZ USA PHL',
   ],
   french: [
     'BEL BEN BDI CMR CAN CAF TCD COM COD COG DJI GNQ FRA GAB GIN HTI CIV LUX MDG MCO RWA SEN SYC CHE TGO VUT',
-    'BFA MLI NER MRT MUS DZA MAR TUN LBN',
+    'BFA MLI NER MRT MUS DZA MAR TUN LBN AND',
   ],
   english: [
     `ATG AUS BHS BRB BLZ BWA BDI CMR CAN DMA SWZ FJI GMB GHA GRD GUY IND IRL JAM KEN KIR LSO LBR MWI MLT
     MHL FSM NAM NRU NZL NGA PAK PLW PNG PHL RWA KNA LCA VCT WSM SYC SLE SGP SLB ZAF SDS SDN TZA TON TTO
     TUV UGA GBR USA VUT ZMB ZWE`,
-    'MUS ERI BRN MYS LKA',
+    'MUS ERI BRN MYS LKA NLD SWE NOR DNK ISR CYP ETH ARE',
   ],
   arabic: [
     'DZA BHR COM TCD DJI EGY IRQ JOR KWT LBN LBY MRT MAR OMN QAT SAU SOM SDN SYR TUN ARE YEM',
     'ERI ISR MLI',
   ],
   portuguese: ['AGO BRA CPV GNB GNQ MOZ PRT STP TLS', ''],
-  german: ['AUT BEL DEU LIE LUX CHE', 'NAM'],
+  german: ['AUT BEL DEU LIE LUX CHE', 'NAM ITA'],
 };
 const GROUPS: Record<string, [string, string]> = {
   equator: ['ECU COL BRA STP GAB COG COD UGA KEN SOM IDN KIR', 'MDV GNQ NRU'],
@@ -233,6 +233,7 @@ const NEAR_MAYBE = [
   ['SRB', 'ALB'],
   ['MAR', 'MRT'],
   ['NGA', 'TCD'],
+  ['IND', 'AFG'],
 ];
 
 export const countries: Country[] = raw.countries.map((c: any): Country => {
@@ -443,7 +444,10 @@ const EL: Record<string, [number[], number[]]> = {
     ],
     [12, 25, 30, 49, 66, 69, 4, 114],
   ],
-  sky: [[2, 34, 46, 52, 58, 80, 92, 93, 94], [15]],
+  sky: [
+    [34, 52, 80, 92, 93, 94],
+    [2, 46, 58],
+  ],
   myth: [
     [22, 23, 41, 61, 73, 90],
     [27, 28, 77, 80, 46, 2, 92, 93, 94, 58],

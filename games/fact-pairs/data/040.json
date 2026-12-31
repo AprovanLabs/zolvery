@@ -1,35 +1,35 @@
 [
   {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
     "pairs": [
-      ["No Exit", "Jean-Paul Sartre"],
-      ["Doctor Faustus", "Christopher Marlowe"],
-      ["The Importance of Being Earnest", "Oscar Wilde"],
-      ["A Raisin in the Sun", "Lorraine Hansberry"],
-      ["Rosencrantz and Guildenstern Are Dead", "Tom Stoppard"]
+      ["Shivaji", "Maratha Empire"],
+      ["Attila", "Huns"],
+      ["Victor Emmanuel II", "Italy"],
+      ["Charles V", "Holy Roman Empire"],
+      ["Babur", "Mughal Empire"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Quokka", "Australia"],
+      ["Chinchilla", "Andes"],
+      ["Asiatic lion", "India"],
+      ["Zebra", "African savanna"],
+      ["Marine iguana", "Galápagos Islands"]
     ]
   },
   {
     "title": "Languages and where they are spoken",
     "sides": ["Language", "Country"],
     "pairs": [
-      ["Shona", "Zimbabwe"],
-      ["Tibetan", "China"],
+      ["Welsh", "United Kingdom"],
+      ["Mandarin", "China"],
       ["Cherokee", "United States"],
-      ["Tok Pisin", "Papua New Guinea"],
-      ["Igbo", "Nigeria"]
-    ]
-  },
-  {
-    "title": "Elements and their symbols",
-    "sides": ["Element", "Symbol"],
-    "pairs": [
-      ["Platinum", "Pt"],
-      ["Copper", "Cu"],
-      ["Chromium", "Cr"],
-      ["Manganese", "Mn"],
-      ["Mercury", "Hg"]
+      ["Breton", "France"],
+      ["Bengali", "Bangladesh"]
     ]
   }
 ]

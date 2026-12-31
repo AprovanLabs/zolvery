@@ -1,35 +1,35 @@
 [
   {
-    "title": "Animals and their young",
-    "sides": ["Animal", "Young"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Swan", "Cygnet"],
-      ["Peafowl", "Peachick"],
-      ["Platypus", "Puggle"],
-      ["Pigeon", "Squab"],
-      ["Kangaroo", "Joey"]
-    ]
-  },
-  {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
-    "pairs": [
-      ["Martin Cooper", "Handheld mobile phone"],
-      ["Chester Carlson", "Photocopier"],
-      ["Samuel Morse", "Telegraph code"],
-      ["James Naismith", "Basketball"],
-      ["Elias Howe", "Lockstitch sewing machine"]
+      ["New Hampshire", "Concord"],
+      ["Utah", "Salt Lake City"],
+      ["Montana", "Helena"],
+      ["Nebraska", "Lincoln"],
+      ["Washington", "Olympia"]
     ]
   },
   {
     "title": "Films and their directors",
     "sides": ["Film", "Director"],
     "pairs": [
-      ["The Shining", "Stanley Kubrick"],
-      ["Blade Runner", "Ridley Scott"],
-      ["Rear Window", "Alfred Hitchcock"],
+      ["The Wizard of Oz", "Victor Fleming"],
       ["Some Like It Hot", "Billy Wilder"],
-      ["My Neighbor Totoro", "Hayao Miyazaki"]
+      ["Get Out", "Jordan Peele"],
+      ["Roma", "Alfonso Cuarón"],
+      ["Moonlight", "Barry Jenkins"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Lise Meitner", "Nuclear fission"],
+      ["Karl Landsteiner", "Blood groups"],
+      ["Jocelyn Bell Burnell", "Pulsars"],
+      ["William Herschel", "Uranus"],
+      ["James Clerk Maxwell", "Equations of electromagnetism"]
     ]
   }
 ]

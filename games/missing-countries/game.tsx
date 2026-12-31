@@ -5,7 +5,6 @@ import {
   dayNumber,
   defineGame,
   entryName,
-  Heading,
   Meter,
   matchTyped,
   refuse,
@@ -283,7 +282,7 @@ export default function View({ state: s, move, myTurn, result }: ViewProps<typeo
     status =
       found === GONE
         ? `The map is whole again! ${s.score} of ${MOST} points.`
-        : `You found ${found} of ${GONE}. The rest are shown in grey.`;
+        : 'The places you missed are shown in grey.';
     if (found === GONE) tone = 'good';
   } else if (asking) {
     status = 'Give up and see what was missing?';
@@ -308,7 +307,7 @@ export default function View({ state: s, move, myTurn, result }: ViewProps<typeo
         />
         <Stat label="Score" value={s.score} />
       </Stats>
-      <Heading>{s.title}</Heading>
+      <h2 className="mc-title">{s.title}</h2>
       <MapView s={s} />
       {live && (
         <TypedAnswer
@@ -337,13 +336,18 @@ export default function View({ state: s, move, myTurn, result }: ViewProps<typeo
             </>
           ))}
       </Controls>
-      <ul className="mc-list" aria-label={`Missing ${many}`}>
-        {s.gaps.map((g) => (
-          <li key={g.id} data-is={g.found ? 'found' : s.done ? 'missed' : g.hint ? 'hint' : 'gone'}>
-            {g.name || (g.hint ? `${g.hint}…` : '?')}
-          </li>
-        ))}
-      </ul>
+      {s.done && (
+        <ul className="mc-list" aria-label={`Missing ${many}`}>
+          {s.gaps.map((g) => (
+            <li
+              key={g.id}
+              data-is={g.found ? 'found' : s.done ? 'missed' : g.hint ? 'hint' : 'gone'}
+            >
+              {g.name || (g.hint ? `${g.hint}…` : '?')}
+            </li>
+          ))}
+        </ul>
+      )}
     </Board>
   );
 }

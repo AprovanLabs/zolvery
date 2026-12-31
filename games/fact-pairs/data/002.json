@@ -1,35 +1,35 @@
 [
   {
-    "title": "Asian capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
     "pairs": [
-      ["Uzbekistan", "Tashkent"],
-      ["Cambodia", "Phnom Penh"],
-      ["United Arab Emirates", "Abu Dhabi"],
-      ["Bangladesh", "Dhaka"],
-      ["Japan", "Tokyo"]
+      ["Ceres", "Largest body in the asteroid belt"],
+      ["Jupiter", "Largest planet"],
+      ["Uranus", "Spins on its side"],
+      ["Proxima Centauri", "Nearest star after the Sun"],
+      ["Mars", "The Red Planet"]
     ]
   },
   {
-    "title": "Children's books and their authors",
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Arizona", "Grand Canyon State"],
+      ["Georgia", "Peach State"],
+      ["Alaska", "Last Frontier"],
+      ["Oregon", "Beaver State"],
+      ["South Dakota", "Mount Rushmore State"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
     "sides": ["Book", "Author"],
     "pairs": [
-      ["The Very Hungry Caterpillar", "Eric Carle"],
-      ["Curious George", "H. A. Rey"],
-      ["The Adventures of Pinocchio", "Carlo Collodi"],
-      ["Bridge to Terabithia", "Katherine Paterson"],
-      ["The Cat in the Hat", "Dr. Seuss"]
-    ]
-  },
-  {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
-    "pairs": [
-      ["Landscape", "Dutch"],
-      ["Entrepreneur", "French"],
-      ["Canoe", "Taíno"],
-      ["Condor", "Quechua"],
-      ["Robot", "Czech"]
+      ["1984", "George Orwell"],
+      ["Siddhartha", "Hermann Hesse"],
+      ["I Know Why the Caged Bird Sings", "Maya Angelou"],
+      ["The Count of Monte Cristo", "Alexandre Dumas"],
+      ["Rebecca", "Daphne du Maurier"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
-    "pairs": [
-      ["Mach number", "Speed relative to sound"],
-      ["Ohm", "Electrical resistance"],
-      ["Hertz", "Frequency"],
-      ["Pascal", "Pressure"],
-      ["Carat", "Mass of gems"]
-    ]
-  },
-  {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
-    "pairs": [
-      ["Death of a Salesman", "Arthur Miller"],
-      ["Antigone", "Sophocles"],
-      ["The Cherry Orchard", "Anton Chekhov"],
-      ["A Doll's House", "Henrik Ibsen"],
-      ["No Exit", "Jean-Paul Sartre"]
-    ]
-  },
-  {
     "title": "Asian capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Maldives", "Malé"],
-      ["China", "Beijing"],
-      ["Armenia", "Yerevan"],
-      ["Iraq", "Baghdad"],
-      ["Saudi Arabia", "Riyadh"]
+      ["North Korea", "Pyongyang"],
+      ["Myanmar", "Naypyidaw"],
+      ["Syria", "Damascus"],
+      ["Cambodia", "Phnom Penh"],
+      ["Azerbaijan", "Baku"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Giver", "Lois Lowry"],
+      ["Coraline", "Neil Gaiman"],
+      ["Watership Down", "Richard Adams"],
+      ["Peter Pan", "J. M. Barrie"],
+      ["Madeline", "Ludwig Bemelmans"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Proboscis monkey", "Borneo"],
+      ["Yak", "Himalayas"],
+      ["Wildebeest", "African savanna"],
+      ["Ring-tailed lemur", "Madagascar"],
+      ["Wombat", "Australia"]
     ]
   }
 ]

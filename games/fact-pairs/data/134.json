@@ -1,35 +1,35 @@
 [
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
     "pairs": [
-      ["Pulmonology", "Lungs"],
-      ["Optics", "Light"],
-      ["Etymology", "Word origins"],
-      ["Geology", "Rocks and the Earth"],
-      ["Cardiology", "The heart"]
+      ["Sinophile", "Lover of China"],
+      ["Nomophobia", "Fear of being without a phone"],
+      ["Thalassophobia", "Fear of deep water"],
+      ["Japanophile", "Lover of Japan"],
+      ["Acrophobia", "Fear of heights"]
     ]
   },
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
     "pairs": [
-      ["India gains independence", "1947"],
-      ["Brazil declares independence", "1822"],
-      ["World War I begins", "1914"],
-      ["Lisbon earthquake", "1755"],
-      ["Cuban Missile Crisis", "1962"]
+      ["Zebra", "Dazzle"],
+      ["Dolphin", "Pod"],
+      ["Kangaroo", "Mob"],
+      ["Bee", "Swarm"],
+      ["Jellyfish", "Smack"]
     ]
   },
   {
-    "title": "Languages and where they are spoken",
-    "sides": ["Language", "Country"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Guaraní", "Paraguay"],
-      ["Navajo", "United States"],
-      ["Scottish Gaelic", "United Kingdom"],
-      ["Hebrew", "Israel"],
-      ["Javanese", "Indonesia"]
+      ["Amphitheatre of El Jem", "Tunisia"],
+      ["Flame Towers", "Azerbaijan"],
+      ["Wat Arun", "Thailand"],
+      ["Ephesus", "Turkey"],
+      ["Terracotta Army", "China"]
     ]
   }
 ]

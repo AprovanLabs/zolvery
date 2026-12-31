@@ -1,35 +1,35 @@
 [
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
     "pairs": [
-      ["Missouri", "Show-Me State"],
-      ["Montana", "Treasure State"],
-      ["Utah", "Beehive State"],
-      ["South Dakota", "Mount Rushmore State"],
-      ["Colorado", "Centennial State"]
-    ]
-  },
-  {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
-    "pairs": [
-      ["Glengarry Glen Ross", "David Mamet"],
-      ["Medea", "Euripides"],
-      ["Look Back in Anger", "John Osborne"],
-      ["The Glass Menagerie", "Tennessee Williams"],
-      ["A Doll's House", "Henrik Ibsen"]
+      ["Odometer", "Distance traveled"],
+      ["Radar", "Distance by radio waves"],
+      ["Thermometer", "Temperature"],
+      ["Ammeter", "Electric current"],
+      ["Tachometer", "Engine revolutions"]
     ]
   },
   {
     "title": "Animals and where they live wild",
     "sides": ["Animal", "Home"],
     "pairs": [
-      ["Komodo dragon", "Indonesia"],
-      ["Spectacled bear", "Andes"],
-      ["Capybara", "South American wetlands"],
-      ["Asiatic lion", "India"],
-      ["Koala", "Australia"]
+      ["Quokka", "Australia"],
+      ["Zebra", "African savanna"],
+      ["Marine iguana", "Galápagos Islands"],
+      ["Kea", "New Zealand"],
+      ["Vicuña", "Andes"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Lira", "Turkey"],
+      ["Sol", "Peru"],
+      ["Dong", "Vietnam"],
+      ["Riel", "Cambodia"],
+      ["Won", "South Korea"]
     ]
   }
 ]

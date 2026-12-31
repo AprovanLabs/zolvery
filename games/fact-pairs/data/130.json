@@ -1,35 +1,35 @@
 [
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["Take the \"A\" Train", "Billy Strayhorn"],
-      ["The Moldau", "Bedřich Smetana"],
-      ["Fanfare for the Common Man", "Aaron Copland"],
-      ["O mio babbino caro", "Giacomo Puccini"],
-      ["Gymnopédies", "Erik Satie"]
+      ["Holden Caulfield", "The Catcher in the Rye"],
+      ["Captain Ahab", "Moby-Dick"],
+      ["Meg Murry", "A Wrinkle in Time"],
+      ["Willy Wonka", "Charlie and the Chocolate Factory"],
+      ["Odysseus", "The Odyssey"]
     ]
   },
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["Nepal", "Kathmandu"],
-      ["Afghanistan", "Kabul"],
-      ["Mongolia", "Ulaanbaatar"],
-      ["Pakistan", "Islamabad"],
-      ["Argentina", "Buenos Aires"]
+      ["Sauerbraten", "Germany"],
+      ["Butter tarts", "Canada"],
+      ["Bandeja paisa", "Colombia"],
+      ["Pho", "Vietnam"],
+      ["Jollof rice", "Nigeria"]
     ]
   },
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Anansi", "Spider trickster of West Africa"],
-      ["Heracles", "Performed twelve labors"],
-      ["Orpheus", "Charmed the underworld with music"],
-      ["Maui", "Fished up islands"],
-      ["Midas", "Turned all he touched to gold"]
+      ["Mexico wins independence", "1821"],
+      ["Lindbergh flies the Atlantic", "1927"],
+      ["Columbus reaches the Americas", "1492"],
+      ["Wright brothers' first flight", "1903"],
+      ["Cuban Missile Crisis", "1962"]
     ]
   }
 ]

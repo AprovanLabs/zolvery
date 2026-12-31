@@ -1,35 +1,35 @@
 [
   {
-    "title": "Animals and their young",
-    "sides": ["Animal", "Young"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["Owl", "Owlet"],
-      ["Cow", "Calf"],
-      ["Duck", "Duckling"],
-      ["Pig", "Piglet"],
-      ["Horse", "Foal"]
+      ["Eagle", "Golf"],
+      ["Slam dunk", "Basketball"],
+      ["Breaststroke", "Swimming"],
+      ["Fosbury flop", "High jump"],
+      ["Lutz", "Figure skating"]
     ]
   },
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
     "pairs": [
-      ["Rosario", "Paraná"],
-      ["Hanoi", "Red River"],
-      ["Baghdad", "Tigris"],
-      ["Hobart", "Derwent"],
-      ["Cardiff", "Taff"]
+      ["Mississippi", "Magnolia State"],
+      ["South Carolina", "Palmetto State"],
+      ["Colorado", "Centennial State"],
+      ["Virginia", "Old Dominion"],
+      ["Tennessee", "Volunteer State"]
     ]
   },
   {
-    "title": "Space objects and their claims to fame",
-    "sides": ["Object", "Known for"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Pluto", "Dwarf planet since 2006"],
-      ["Valles Marineris", "Giant canyon on Mars"],
-      ["Pleiades", "The Seven Sisters star cluster"],
-      ["Ganymede", "Largest moon in the solar system"],
-      ["Titan", "Moon with lakes of methane"]
+      ["Liver", "Makes bile"],
+      ["Mandible", "Lower jaw"],
+      ["Red blood cells", "Carry oxygen"],
+      ["Hippocampus", "Forms memories"],
+      ["Large intestine", "Absorbs water from waste"]
     ]
   }
 ]

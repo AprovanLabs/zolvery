@@ -1,35 +1,35 @@
 [
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["Philately", "Stamps"],
-      ["Pharmacology", "Medicines"],
-      ["Glaciology", "Glaciers"],
-      ["Ornithology", "Birds"],
-      ["Ichthyology", "Fish"]
+      ["Glasgow", "Clyde"],
+      ["Ho Chi Minh City", "Saigon"],
+      ["Cologne", "Rhine"],
+      ["Kraków", "Vistula"],
+      ["Agra", "Yamuna"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Georges Lemaître", "Big Bang theory"],
+      ["Jennifer Doudna", "CRISPR gene editing"],
+      ["Heinrich Hertz", "Radio waves"],
+      ["Mary Anning", "Ichthyosaur fossils"],
+      ["Charles Darwin", "Evolution by natural selection"]
     ]
   },
   {
     "title": "Films and their directors",
     "sides": ["Film", "Director"],
     "pairs": [
-      ["Apocalypse Now", "Francis Ford Coppola"],
-      ["Lady Bird", "Greta Gerwig"],
-      ["Dune", "Denis Villeneuve"],
-      ["Fargo", "Joel and Ethan Coen"],
+      ["The Seventh Seal", "Ingmar Bergman"],
+      ["Psycho", "Alfred Hitchcock"],
+      ["Avatar", "James Cameron"],
+      ["Jaws", "Steven Spielberg"],
       ["The Truman Show", "Peter Weir"]
-    ]
-  },
-  {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
-    "pairs": [
-      ["Maine", "Augusta"],
-      ["Ohio", "Columbus"],
-      ["Wyoming", "Cheyenne"],
-      ["Michigan", "Lansing"],
-      ["Texas", "Austin"]
     ]
   }
 ]

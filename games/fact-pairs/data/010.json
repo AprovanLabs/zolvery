@@ -1,35 +1,35 @@
 [
   {
-    "title": "Space objects and their claims to fame",
-    "sides": ["Object", "Known for"],
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Titan", "Moon with lakes of methane"],
-      ["Triton", "Neptune's backward-orbiting moon"],
-      ["Charon", "Pluto's largest moon"],
-      ["Mars", "The Red Planet"],
-      ["Venus", "Hottest planet"]
+      ["Germany", "Berlin"],
+      ["Morocco", "Rabat"],
+      ["India", "New Delhi"],
+      ["Norway", "Oslo"],
+      ["North Korea", "Pyongyang"]
     ]
   },
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Ohio", "Buckeye State"],
-      ["Alabama", "Yellowhammer State"],
-      ["Oregon", "Beaver State"],
-      ["Maine", "Pine Tree State"],
-      ["Texas", "Lone Star State"]
+      ["Crouching Tiger, Hidden Dragon", "Ang Lee"],
+      ["Spirited Away", "Hayao Miyazaki"],
+      ["Goodfellas", "Martin Scorsese"],
+      ["Amélie", "Jean-Pierre Jeunet"],
+      ["The Piano", "Jane Campion"]
     ]
   },
   {
-    "title": "Animals and their young",
-    "sides": ["Animal", "Young"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Deer", "Fawn"],
-      ["Goose", "Gosling"],
-      ["Frog", "Tadpole"],
-      ["Goat", "Kid"],
-      ["Hare", "Leveret"]
+      ["Small intestine", "Absorbs most nutrients"],
+      ["Cerebellum", "Balance and coordination"],
+      ["Spleen", "Filters old blood cells"],
+      ["White blood cells", "Fight infection"],
+      ["Eardrum", "Vibrates with sound"]
     ]
   }
 ]

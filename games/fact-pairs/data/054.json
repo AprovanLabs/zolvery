@@ -1,35 +1,35 @@
 [
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Pula", "Botswana"],
-      ["Won", "South Korea"],
-      ["Real", "Brazil"],
-      ["Ringgit", "Malaysia"],
-      ["Quetzal", "Guatemala"]
+      ["Anatomy", "Body structure"],
+      ["Viticulture", "Growing grapes"],
+      ["Epistemology", "Knowledge"],
+      ["Lexicography", "Dictionaries"],
+      ["Oncology", "Cancer"]
     ]
   },
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["The War of the Worlds", "H. G. Wells"],
-      ["Frankenstein", "Mary Shelley"],
-      ["The Hobbit", "J. R. R. Tolkien"],
-      ["The Name of the Rose", "Umberto Eco"],
-      ["Of Mice and Men", "John Steinbeck"]
+      ["Mona Lisa", "Leonardo da Vinci"],
+      ["Christina's World", "Andrew Wyeth"],
+      ["The Garden of Earthly Delights", "Hieronymus Bosch"],
+      ["Sunflowers", "Vincent van Gogh"],
+      ["Liberty Leading the People", "Eugène Delacroix"]
     ]
   },
   {
-    "title": "Elements and their symbols",
-    "sides": ["Element", "Symbol"],
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Magnesium", "Mg"],
-      ["Gold", "Au"],
-      ["Strontium", "Sr"],
-      ["Silver", "Ag"],
-      ["Iron", "Fe"]
+      ["Libya", "Tripoli"],
+      ["Ghana", "Accra"],
+      ["Ethiopia", "Addis Ababa"],
+      ["Sudan", "Khartoum"],
+      ["DR Congo", "Kinshasa"]
     ]
   }
 ]

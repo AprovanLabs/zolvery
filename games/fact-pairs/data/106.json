@@ -1,35 +1,35 @@
 [
   {
-    "title": "Capitals of the Americas",
-    "sides": ["Country", "Capital"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Honduras", "Tegucigalpa"],
-      ["Barbados", "Bridgetown"],
-      ["Canada", "Ottawa"],
-      ["Uruguay", "Montevideo"],
-      ["Colombia", "Bogotá"]
+      ["Osiris", "Egyptian ruler of the afterlife"],
+      ["Atlas", "Held up the sky"],
+      ["Ra", "Egyptian sun god"],
+      ["Narcissus", "Fell in love with his reflection"],
+      ["Cassandra", "Prophesied but was never believed"]
     ]
   },
   {
-    "title": "Foods and what they are made from",
-    "sides": ["Food", "Made from"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Raisins", "Grapes"],
-      ["Sauerkraut", "Cabbage"],
-      ["Guacamole", "Avocado"],
-      ["Cider", "Apples"],
-      ["Baba ganoush", "Eggplant"]
+      ["Maryland", "Annapolis"],
+      ["Oregon", "Salem"],
+      ["West Virginia", "Charleston"],
+      ["Florida", "Tallahassee"],
+      ["Kentucky", "Frankfort"]
     ]
   },
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["Jean Valjean", "Les Misérables"],
-      ["Becky Sharp", "Vanity Fair"],
-      ["Holden Caulfield", "The Catcher in the Rye"],
-      ["Mr. Rochester", "Jane Eyre"],
-      ["Miss Havisham", "Great Expectations"]
+      ["Uneven bars", "Gymnastics"],
+      ["Épée", "Fencing"],
+      ["Deuce", "Tennis"],
+      ["Yokozuna", "Sumo"],
+      ["Home run", "Baseball"]
     ]
   }
 ]

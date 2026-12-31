@@ -1,35 +1,35 @@
 [
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
     "pairs": [
-      ["Mad Max: Fury Road", "George Miller"],
-      ["Life of Pi", "Ang Lee"],
-      ["The Fellowship of the Ring", "Peter Jackson"],
-      ["Citizen Kane", "Orson Welles"],
-      ["Spirited Away", "Hayao Miyazaki"]
+      ["Pan", "Shepherds and wild places"],
+      ["Poseidon", "The sea"],
+      ["Hephaestus", "The forge"],
+      ["Artemis", "The hunt"],
+      ["Hermes", "Messengers and travelers"]
     ]
   },
   {
     "title": "Inventors and their inventions",
     "sides": ["Inventor", "Invention"],
     "pairs": [
+      ["Igor Sikorsky", "Practical helicopter"],
       ["John Boyd Dunlop", "Pneumatic tire"],
-      ["John Logie Baird", "Television"],
-      ["Percy Spencer", "Microwave oven"],
-      ["Louis Daguerre", "Early practical photography"],
-      ["James Watt", "Improved steam engine"]
+      ["Clarence Birdseye", "Quick-frozen food"],
+      ["Brendan Eich", "JavaScript"],
+      ["Guglielmo Marconi", "Long-distance radio"]
     ]
   },
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Mount Ararat", "Turkey"],
-      ["Mount Meru", "Tanzania"],
-      ["Zugspitze", "Germany"],
-      ["Huascarán", "Peru"],
-      ["Mount Whitney", "United States"]
+      ["Italy", "Rome"],
+      ["Denmark", "Copenhagen"],
+      ["Russia", "Moscow"],
+      ["Greece", "Athens"],
+      ["Czechia", "Prague"]
     ]
   }
 ]

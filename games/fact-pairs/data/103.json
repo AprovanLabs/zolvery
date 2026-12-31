@@ -1,35 +1,35 @@
 [
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["The Adventures of Tom Sawyer", "Mark Twain"],
-      ["Invisible Man", "Ralph Ellison"],
-      ["The Time Machine", "H. G. Wells"],
-      ["The Alchemist", "Paulo Coelho"],
-      ["Dune", "Frank Herbert"]
+      ["Masala dosa", "India"],
+      ["Bulgogi", "South Korea"],
+      ["Fondue", "Switzerland"],
+      ["Pupusas", "El Salvador"],
+      ["Rendang", "Indonesia"]
     ]
   },
   {
-    "title": "Explorers and their journeys",
-    "sides": ["Explorer", "Journey"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["Valentina Tereshkova", "First woman in space"],
-      ["Howard Carter", "Found Tutankhamun's tomb"],
-      ["Bertrand Piccard", "Ballooned nonstop around the world"],
-      ["Fridtjof Nansen", "Crossed Greenland on skis"],
-      ["Bartolomeu Dias", "Rounded the Cape of Good Hope"]
+      ["Yossarian", "Catch-22"],
+      ["Elizabeth Bennet", "Pride and Prejudice"],
+      ["Katniss Everdeen", "The Hunger Games"],
+      ["Guy Montag", "Fahrenheit 451"],
+      ["Okonkwo", "Things Fall Apart"]
     ]
   },
   {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Virginia", "Richmond"],
-      ["Iowa", "Des Moines"],
-      ["New Jersey", "Trenton"],
-      ["Mississippi", "Jackson"],
-      ["Massachusetts", "Boston"]
+      ["Ophthalmology", "Eyes"],
+      ["Egyptology", "Ancient Egypt"],
+      ["Ethics", "Right and wrong"],
+      ["Entomology", "Insects"],
+      ["Thermodynamics", "Heat and energy"]
     ]
   }
 ]

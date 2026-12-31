@@ -21,13 +21,14 @@ interface Spec {
 
 const SPECS: Record<string, Spec> = {
   'west-europe': {
-    at: [7, 51],
-    span: 30,
-    ids: 'PRT ESP FRA GBR IRL BEL NLD LUX CHE ITA DEU AUT DNK NOR SWE FIN CZE SVN',
+    at: [5, 49.5],
+    span: 33,
+    ids: 'PRT ESP FRA GBR IRL BEL NLD LUX CHE ITA DEU AUT DNK NOR SWE CZE SVN',
+    stay: 'NOR SWE',
   },
   'east-europe': {
-    at: [23, 49.5],
-    span: 27,
+    at: [23, 48.5],
+    span: 31,
     ids: 'POL CZE SVK HUN AUT SVN HRV BIH SRB MNE ALB MKD GRC BGR ROU MDA UKR BLR LTU LVA EST ITA DEU',
   },
   'north-africa': {
@@ -41,20 +42,21 @@ const SPECS: Record<string, Spec> = {
     ids: 'KEN UGA COD COG GAB RWA BDI TZA AGO ZMB MWI MOZ ZWE BWA NAM ZAF SWZ LSO MDG',
   },
   'middle-east': {
-    at: [51, 31],
-    span: 48,
+    at: [51, 30.5],
+    span: 50,
     ids: 'TUR SYR LBN ISR JOR IRQ IRN SAU KWT QAT ARE OMN YEM EGY GEO ARM AZE TKM UZB KAZ AFG PAK TJK KGZ CYP',
-    stay: 'ISR',
+    stay: 'ISR KAZ EGY',
   },
   'east-asia': {
-    at: [107, 21],
-    span: 80,
+    at: [106, 22],
+    span: 84,
     ids: 'IND PAK NPL BTN BGD LKA CHN MNG PRK KOR JPN MMR THA LAO KHM VNM MYS IDN PHL BRN TLS',
   },
   'central-america': {
-    at: [-82, 16.5],
-    span: 30,
+    at: [-81, 16],
+    span: 29,
     ids: 'MEX GTM BLZ SLV HND NIC CRI PAN CUB JAM HTI DOM',
+    stay: 'MEX',
   },
   'south-america': {
     at: [-60, -21],
@@ -62,8 +64,8 @@ const SPECS: Record<string, Spec> = {
     ids: 'COL VEN GUY SUR ECU PER BOL BRA PRY CHL ARG URY',
   },
   'us-west': {
-    at: [-108, 39],
-    span: 33,
+    at: [-110, 38],
+    span: 34,
     us: true,
     keep: (id, [x]) => x < -94 && id !== 'AK' && id !== 'HI',
   },

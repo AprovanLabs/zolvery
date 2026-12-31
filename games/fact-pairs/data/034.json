@@ -1,35 +1,35 @@
 [
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Midas", "Turned all he touched to gold"],
-      ["Narcissus", "Fell in love with his reflection"],
-      ["Ganesha", "Elephant-headed remover of obstacles"],
-      ["Maui", "Fished up islands"],
-      ["Thoth", "Ibis-headed god of writing"]
+      ["Bone marrow", "Makes blood cells"],
+      ["Ligaments", "Join bone to bone"],
+      ["Iris", "Controls pupil size"],
+      ["Heart", "Pumps blood"],
+      ["Femur", "Longest bone"]
     ]
   },
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
     "pairs": [
-      ["Speleology", "Caves"],
-      ["Ophthalmology", "Eyes"],
-      ["Nephrology", "Kidneys"],
-      ["Typography", "Printed letters"],
-      ["Egyptology", "Ancient Egypt"]
+      ["The Glass Menagerie", "Tennessee Williams"],
+      ["Fences", "August Wilson"],
+      ["An Inspector Calls", "J. B. Priestley"],
+      ["Lysistrata", "Aristophanes"],
+      ["Mother Courage and Her Children", "Bertolt Brecht"]
     ]
   },
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Idaho", "Gem State"],
-      ["Mississippi", "Magnolia State"],
-      ["Kentucky", "Bluegrass State"],
-      ["Kansas", "Sunflower State"],
-      ["New Hampshire", "Granite State"]
+      ["Clan", "Scottish Gaelic"],
+      ["Kibbutz", "Hebrew"],
+      ["Guru", "Sanskrit"],
+      ["Paprika", "Hungarian"],
+      ["Sauna", "Finnish"]
     ]
   }
 ]

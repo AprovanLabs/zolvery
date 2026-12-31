@@ -1,35 +1,35 @@
 [
   {
-    "title": "Sports terms and their sports",
-    "sides": ["Term", "Sport"],
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
     "pairs": [
-      ["Chicane", "Auto racing"],
-      ["Cue", "Billiards"],
-      ["Yellow jersey", "Cycling"],
-      ["Uppercut", "Boxing"],
-      ["Coxswain", "Rowing"]
+      ["Sejong the Great", "Korea"],
+      ["Hatshepsut", "Egypt"],
+      ["Qin Shi Huang", "Qin dynasty"],
+      ["Kublai Khan", "Yuan dynasty"],
+      ["Robert the Bruce", "Scotland"]
     ]
   },
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Mount Kilimanjaro", "Tanzania"],
-      ["Neuschwanstein Castle", "Germany"],
-      ["Blue Lagoon", "Iceland"],
-      ["Schönbrunn Palace", "Austria"],
-      ["Mount Fuji", "Japan"]
+      ["Austria", "Vienna"],
+      ["Ireland", "Dublin"],
+      ["Switzerland", "Bern"],
+      ["Turkey", "Ankara"],
+      ["Venezuela", "Caracas"]
     ]
   },
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Oklahoma!", "Richard Rodgers"],
-      ["West Side Story", "Leonard Bernstein"],
-      ["Maple Leaf Rag", "Scott Joplin"],
-      ["William Tell Overture", "Gioachino Rossini"],
-      ["The Surprise Symphony", "Joseph Haydn"]
+      ["Raiders of the Lost Ark", "Steven Spielberg"],
+      ["Rear Window", "Alfred Hitchcock"],
+      ["Taxi Driver", "Martin Scorsese"],
+      ["The Fellowship of the Ring", "Peter Jackson"],
+      ["The Sixth Sense", "M. Night Shyamalan"]
     ]
   }
 ]

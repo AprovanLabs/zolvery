@@ -1,35 +1,35 @@
 [
   {
-    "title": "Explorers and their journeys",
-    "sides": ["Explorer", "Journey"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Ibn Battuta", "Travels across Africa and Asia"],
-      ["Jacques Cousteau", "Undersea exploration"],
-      ["Alexander von Humboldt", "Scientific travels in South America"],
-      ["Junko Tabei", "First woman to climb Everest"],
-      ["John Glenn", "First American to orbit Earth"]
+      ["Sun Wukong", "Monkey King of China"],
+      ["Anubis", "Jackal-headed guardian of the dead"],
+      ["Odin", "Gave an eye for wisdom"],
+      ["Odysseus", "Took ten years to sail home"],
+      ["Ariadne", "Gave a thread to escape the maze"]
     ]
   },
   {
-    "title": "European capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Slovakia", "Bratislava"],
-      ["Hungary", "Budapest"],
-      ["Sweden", "Stockholm"],
-      ["Albania", "Tirana"],
-      ["Iceland", "Reykjavík"]
+      ["Matterhorn", "Switzerland"],
+      ["Sossusvlei", "Namibia"],
+      ["Marina Bay Sands", "Singapore"],
+      ["Boudhanath Stupa", "Nepal"],
+      ["Borobudur", "Indonesia"]
     ]
   },
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Christina's World", "Andrew Wyeth"],
-      ["The Scream", "Edvard Munch"],
-      ["A Sunday on La Grande Jatte", "Georges Seurat"],
-      ["The Night Watch", "Rembrandt"],
-      ["The Son of Man", "René Magritte"]
+      ["Psychiatry", "Mental illness"],
+      ["Mycology", "Fungi"],
+      ["Mineralogy", "Minerals"],
+      ["Cryptography", "Secret codes"],
+      ["Virology", "Viruses"]
     ]
   }
 ]

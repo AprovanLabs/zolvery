@@ -1,35 +1,35 @@
 [
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Spanish Armada defeated", "1588"],
-      ["California Gold Rush begins", "1848"],
-      ["United Nations founded", "1945"],
-      ["Korean War begins", "1950"],
-      ["Mexico wins independence", "1821"]
-    ]
-  },
-  {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
-    "pairs": [
-      ["Clyde Tombaugh", "Pluto"],
-      ["Marie Curie", "Radium"],
-      ["Georges Lemaître", "Big Bang theory"],
-      ["Charles Richter", "Earthquake magnitude scale"],
-      ["Enrico Fermi", "First nuclear reactor"]
+      ["The Time Machine", "H. G. Wells"],
+      ["Gulliver's Travels", "Jonathan Swift"],
+      ["The Metamorphosis", "Franz Kafka"],
+      ["Little Women", "Louisa May Alcott"],
+      ["Beloved", "Toni Morrison"]
     ]
   },
   {
     "title": "European capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Italy", "Rome"],
-      ["Ukraine", "Kyiv"],
-      ["Austria", "Vienna"],
-      ["Cyprus", "Nicosia"],
-      ["Czechia", "Prague"]
+      ["Albania", "Tirana"],
+      ["Switzerland", "Bern"],
+      ["Slovakia", "Bratislava"],
+      ["Iceland", "Reykjavík"],
+      ["Lithuania", "Vilnius"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Thoth", "Ibis-headed god of writing"],
+      ["Sisyphus", "Pushed a boulder uphill forever"],
+      ["Midas", "Turned all he touched to gold"],
+      ["Paul Bunyan", "Giant lumberjack"],
+      ["Thor", "Wielded the hammer Mjölnir"]
     ]
   }
 ]

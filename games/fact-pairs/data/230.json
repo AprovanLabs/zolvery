@@ -1,35 +1,35 @@
 [
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["René Descartes", "Coordinate geometry"],
-      ["Niels Bohr", "Model of the atom"],
-      ["Wilhelm Röntgen", "X-rays"],
-      ["Max Planck", "Quantum theory"],
-      ["Christian Doppler", "Shift in wave frequency"]
+      ["Emma", "Jane Austen"],
+      ["Middlemarch", "George Eliot"],
+      ["The Hobbit", "J. R. R. Tolkien"],
+      ["On the Road", "Jack Kerouac"],
+      ["The Divine Comedy", "Dante Alighieri"]
     ]
   },
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Las Meninas", "Diego Velázquez"],
-      ["The School of Athens", "Raphael"],
-      ["At the Moulin Rouge", "Henri de Toulouse-Lautrec"],
-      ["Luncheon of the Boating Party", "Pierre-Auguste Renoir"],
-      ["Girl with a Pearl Earring", "Johannes Vermeer"]
+      ["Mount Kilimanjaro", "Tanzania"],
+      ["Mohenjo-daro", "Pakistan"],
+      ["Uluru", "Australia"],
+      ["Belém Tower", "Portugal"],
+      ["Kinkaku-ji", "Japan"]
     ]
   },
   {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
     "pairs": [
-      ["Clan", "Scottish Gaelic"],
-      ["Robot", "Czech"],
-      ["Landscape", "Dutch"],
-      ["Entrepreneur", "French"],
-      ["Canoe", "Taíno"]
+      ["Chlorine", "Cl"],
+      ["Zinc", "Zn"],
+      ["Manganese", "Mn"],
+      ["Sodium", "Na"],
+      ["Iron", "Fe"]
     ]
   }
 ]

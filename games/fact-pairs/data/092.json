@@ -1,35 +1,35 @@
 [
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
     "pairs": [
-      ["pH scale", "Acidity"],
-      ["Ampere", "Electric current"],
-      ["Diopter", "Lens strength"],
-      ["Mole", "Amount of substance"],
-      ["Radian", "Angle"]
+      ["New World Symphony", "Antonín Dvořák"],
+      ["Für Elise", "Ludwig van Beethoven"],
+      ["Aida", "Giuseppe Verdi"],
+      ["The Phantom of the Opera", "Andrew Lloyd Webber"],
+      ["Orpheus in the Underworld", "Jacques Offenbach"]
     ]
   },
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["The School of Athens", "Raphael"],
-      ["The Ballet Class", "Edgar Degas"],
-      ["Guernica", "Pablo Picasso"],
-      ["The Starry Night", "Vincent van Gogh"],
-      ["Las Meninas", "Diego Velázquez"]
+      ["Lithuania", "Vilnius"],
+      ["Albania", "Tirana"],
+      ["Switzerland", "Bern"],
+      ["Iceland", "Reykjavík"],
+      ["Slovakia", "Bratislava"]
     ]
   },
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Delaware", "First State"],
-      ["Alaska", "Last Frontier"],
-      ["Maryland", "Old Line State"],
-      ["Iowa", "Hawkeye State"],
-      ["California", "Golden State"]
+      ["Hippocampus", "Forms memories"],
+      ["Large intestine", "Absorbs water from waste"],
+      ["Red blood cells", "Carry oxygen"],
+      ["Trachea", "Carries air to the lungs"],
+      ["Phalanges", "Finger and toe bones"]
     ]
   }
 ]

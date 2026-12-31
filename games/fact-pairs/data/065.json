@@ -1,35 +1,35 @@
 [
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
     "pairs": [
-      ["Watt", "Power"],
-      ["Joule", "Energy"],
-      ["Newton", "Force"],
-      ["Tesla", "Magnetic field"],
-      ["Karat", "Purity of gold"]
+      ["Owl", "Parliament"],
+      ["Lion", "Pride"],
+      ["Dolphin", "Pod"],
+      ["Zebra", "Dazzle"],
+      ["Kangaroo", "Mob"]
     ]
   },
   {
-    "title": "Countries and their capitals",
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Seismology", "Earthquakes"],
+      ["Botany", "Plants"],
+      ["Acoustics", "Sound"],
+      ["Archaeology", "Ancient remains"],
+      ["Geometry", "Shapes and space"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Ireland", "Dublin"],
-      ["Madagascar", "Antananarivo"],
-      ["Australia", "Canberra"],
-      ["Portugal", "Lisbon"],
-      ["Cuba", "Havana"]
-    ]
-  },
-  {
-    "title": "Words for fears and loves",
-    "sides": ["Word", "Meaning"],
-    "pairs": [
-      ["Acrophobia", "Fear of heights"],
-      ["Nomophobia", "Fear of being without a phone"],
-      ["Cinephile", "Lover of films"],
-      ["Glossophobia", "Fear of public speaking"],
-      ["Claustrophobia", "Fear of tight spaces"]
+      ["Costa Rica", "San José"],
+      ["Jamaica", "Kingston"],
+      ["Cuba", "Havana"],
+      ["Ecuador", "Quito"],
+      ["Argentina", "Buenos Aires"]
     ]
   }
 ]

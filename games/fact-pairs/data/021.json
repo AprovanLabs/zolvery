@@ -1,35 +1,35 @@
 [
   {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Gold", "Au"],
+      ["Tin", "Sn"],
+      ["Cesium", "Cs"],
+      ["Mercury", "Hg"],
+      ["Einsteinium", "Es"]
+    ]
+  },
+  {
     "title": "Languages and where they are spoken",
     "sides": ["Language", "Country"],
     "pairs": [
-      ["Mandarin", "China"],
-      ["Magyar", "Hungary"],
+      ["Zulu", "South Africa"],
+      ["Kinyarwanda", "Rwanda"],
       ["Yoruba", "Nigeria"],
-      ["Breton", "France"],
-      ["Xhosa", "South Africa"]
+      ["Bambara", "Mali"],
+      ["Tagalog", "Philippines"]
     ]
   },
   {
-    "title": "Foods and what they are made from",
-    "sides": ["Food", "Made from"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Cider", "Apples"],
-      ["Sauerkraut", "Cabbage"],
-      ["Baba ganoush", "Eggplant"],
-      ["Raisins", "Grapes"],
-      ["Guacamole", "Avocado"]
-    ]
-  },
-  {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
-    "pairs": [
-      ["Thermometer", "Temperature"],
-      ["Odometer", "Distance traveled"],
-      ["Sextant", "Height of stars above the horizon"],
-      ["Spectrometer", "Spectrum of light"],
-      ["Pedometer", "Steps"]
+      ["Beloved", "Toni Morrison"],
+      ["The Metamorphosis", "Franz Kafka"],
+      ["Treasure Island", "Robert Louis Stevenson"],
+      ["The Three Musketeers", "Alexandre Dumas"],
+      ["Little Women", "Louisa May Alcott"]
     ]
   }
 ]

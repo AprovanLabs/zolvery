@@ -11,7 +11,7 @@
     { "id": "HND", "name": "Honduras", "level": 2, "near": ["GTM", "NIC", "SLV"] },
     { "id": "HTI", "name": "Haiti", "level": 2, "near": ["DOM"] },
     { "id": "JAM", "name": "Jamaica", "level": 3, "near": [] },
-    { "id": "MEX", "name": "Mexico", "level": 3, "near": ["BLZ", "GTM"] },
+    { "id": "MEX", "name": "Mexico", "level": 0, "near": ["BLZ", "GTM"] },
     { "id": "NIC", "name": "Nicaragua", "level": 2, "near": ["CRI", "HND"] },
     { "id": "PAN", "name": "Panama", "level": 2, "near": ["CRI"] },
     { "id": "SLV", "name": "El Salvador", "level": 2, "near": ["GTM", "HND"] }

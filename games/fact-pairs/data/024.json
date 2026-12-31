@@ -1,35 +1,35 @@
 [
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
     "pairs": [
-      ["Retina", "Senses light"],
-      ["Sternum", "Breastbone"],
-      ["Spleen", "Filters old blood cells"],
-      ["Small intestine", "Absorbs most nutrients"],
-      ["Platelets", "Help blood clot"]
+      ["Hare", "Leveret"],
+      ["Pigeon", "Squab"],
+      ["Frog", "Tadpole"],
+      ["Deer", "Fawn"],
+      ["Platypus", "Puggle"]
     ]
   },
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
     "pairs": [
-      ["Krakatoa", "Indonesia"],
-      ["Scafell Pike", "United Kingdom"],
-      ["Kilimanjaro", "Tanzania"],
-      ["Villarrica", "Chile"],
-      ["Eyjafjallajökull", "Iceland"]
+      ["Our Town", "Thornton Wilder"],
+      ["The Cherry Orchard", "Anton Chekhov"],
+      ["Waiting for Godot", "Samuel Beckett"],
+      ["Doctor Faustus", "Christopher Marlowe"],
+      ["Hamlet", "William Shakespeare"]
     ]
   },
   {
     "title": "Explorers and their journeys",
     "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["Charles Lindbergh", "First solo nonstop Atlantic flight"],
-      ["Edmund Hillary", "First ascent of Everest"],
-      ["Sally Ride", "First American woman in space"],
       ["Lewis and Clark", "Crossed to the Pacific Northwest"],
-      ["Xuanzang", "Pilgrimage from China to India"]
+      ["Roald Amundsen", "First to reach the South Pole"],
+      ["Edmund Hillary", "First ascent of Everest"],
+      ["Ibn Battuta", "Travels across Africa and Asia"],
+      ["Nellie Bly", "Around the world in 72 days"]
     ]
   }
 ]

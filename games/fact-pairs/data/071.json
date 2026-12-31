@@ -1,35 +1,35 @@
 [
   {
-    "title": "Animals and where they live wild",
-    "sides": ["Animal", "Home"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["Roadrunner", "North America"],
-      ["Asiatic lion", "India"],
-      ["Koala", "Australia"],
-      ["Proboscis monkey", "Borneo"],
-      ["Llama", "Andes"]
+      ["St. Louis", "Mississippi"],
+      ["Zagreb", "Sava"],
+      ["Kyoto", "Kamo"],
+      ["Madrid", "Manzanares"],
+      ["Dhaka", "Buriganga"]
     ]
   },
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["Washington", "Evergreen State"],
-      ["Pennsylvania", "Keystone State"],
-      ["Oklahoma", "Sooner State"],
-      ["Nevada", "Silver State"],
-      ["New Jersey", "Garden State"]
+      ["Byte", "Digital data"],
+      ["Mohs scale", "Mineral hardness"],
+      ["pH scale", "Acidity"],
+      ["Hertz", "Frequency"],
+      ["Pascal", "Pressure"]
     ]
   },
   {
-    "title": "Children's books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Madeline", "Ludwig Bemelmans"],
-      ["The Hunger Games", "Suzanne Collins"],
-      ["Harold and the Purple Crayon", "Crockett Johnson"],
-      ["Harriet the Spy", "Louise Fitzhugh"],
-      ["Mary Poppins", "P. L. Travers"]
+      ["Washington Crossing the Delaware", "Emanuel Leutze"],
+      ["The Starry Night", "Vincent van Gogh"],
+      ["The Two Fridas", "Frida Kahlo"],
+      ["Guernica", "Pablo Picasso"],
+      ["Whistler's Mother", "James McNeill Whistler"]
     ]
   }
 ]

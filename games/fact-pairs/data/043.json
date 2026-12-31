@@ -1,35 +1,35 @@
 [
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Great Expectations", "Charles Dickens"],
-      ["The Great Gatsby", "F. Scott Fitzgerald"],
-      ["The Divine Comedy", "Dante Alighieri"],
-      ["Atonement", "Ian McEwan"],
-      ["The Road", "Cormac McCarthy"]
+      ["Aeneas", "Fled Troy for Italy"],
+      ["Loki", "Norse trickster"],
+      ["Bellerophon", "Rode Pegasus"],
+      ["Jason", "Sought the Golden Fleece"],
+      ["Quetzalcoatl", "Feathered serpent"]
     ]
   },
   {
-    "title": "European capitals",
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Jonas", "The Giver"],
+      ["Offred", "The Handmaid's Tale"],
+      ["Celie", "The Color Purple"],
+      ["Jean Valjean", "Les Misérables"],
+      ["Paul Atreides", "Dune"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Ireland", "Dublin"],
-      ["Norway", "Oslo"],
-      ["Croatia", "Zagreb"],
-      ["Poland", "Warsaw"],
-      ["Russia", "Moscow"]
-    ]
-  },
-  {
-    "title": "Words for fears and loves",
-    "sides": ["Word", "Meaning"],
-    "pairs": [
-      ["Coulrophobia", "Fear of clowns"],
-      ["Anglophile", "Lover of England"],
-      ["Bibliophile", "Lover of books"],
-      ["Agoraphobia", "Fear of open or crowded places"],
-      ["Trypophobia", "Fear of clusters of holes"]
+      ["Denmark", "Copenhagen"],
+      ["Pakistan", "Islamabad"],
+      ["Vietnam", "Hanoi"],
+      ["Belgium", "Brussels"],
+      ["Japan", "Tokyo"]
     ]
   }
 ]

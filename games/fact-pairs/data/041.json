@@ -1,35 +1,35 @@
 [
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
-    "pairs": [
-      ["Pascal", "Pressure"],
-      ["Carat", "Mass of gems"],
-      ["Scoville scale", "Chili heat"],
-      ["Volt", "Voltage"],
-      ["Hertz", "Frequency"]
-    ]
-  },
-  {
-    "title": "Countries and their capitals",
+    "title": "Asian capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Greece", "Athens"],
-      ["Iraq", "Baghdad"],
-      ["Canada", "Ottawa"],
-      ["Venezuela", "Caracas"],
-      ["United States", "Washington, D.C."]
+      ["Bangladesh", "Dhaka"],
+      ["Mongolia", "Ulaanbaatar"],
+      ["Cambodia", "Phnom Penh"],
+      ["Azerbaijan", "Baku"],
+      ["Jordan", "Amman"]
     ]
   },
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["The Blue Danube", "Johann Strauss II"],
-      ["The Entertainer", "Scott Joplin"],
-      ["Aida", "Giuseppe Verdi"],
-      ["The Sound of Music", "Richard Rodgers"],
-      ["The Magic Flute", "Wolfgang Amadeus Mozart"]
+      ["Glorious Revolution", "1688"],
+      ["Lisbon earthquake", "1755"],
+      ["Peace of Westphalia", "1648"],
+      ["First modern Olympics", "1896"],
+      ["World War II begins", "1939"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Cider", "Apples"],
+      ["Saffron", "Crocus flowers"],
+      ["Tofu", "Soybeans"],
+      ["Tzatziki", "Yogurt and cucumber"],
+      ["Falafel", "Chickpeas"]
     ]
   }
 ]

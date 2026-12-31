@@ -1,35 +1,35 @@
 [
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
     "pairs": [
-      ["Pakistan", "Islamabad"],
-      ["Afghanistan", "Kabul"],
-      ["Mongolia", "Ulaanbaatar"],
-      ["Russia", "Moscow"],
-      ["Argentina", "Buenos Aires"]
+      ["Quechua", "Peru"],
+      ["Inuktitut", "Canada"],
+      ["Nahuatl", "Mexico"],
+      ["Amharic", "Ethiopia"],
+      ["Urdu", "Pakistan"]
     ]
   },
   {
-    "title": "Words for fears and loves",
-    "sides": ["Word", "Meaning"],
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
     "pairs": [
-      ["Aerophobia", "Fear of flying"],
-      ["Japanophile", "Lover of Japan"],
-      ["Audiophile", "Lover of high-quality sound"],
-      ["Francophile", "Lover of France"],
-      ["Arachnophobia", "Fear of spiders"]
+      ["Bactrian camel", "Gobi Desert"],
+      ["Capybara", "South American wetlands"],
+      ["Red panda", "Himalayas"],
+      ["Bird-of-paradise", "New Guinea"],
+      ["Aye-aye", "Madagascar"]
     ]
   },
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Neurons", "Carry nerve signals"],
-      ["Patella", "Kneecap"],
-      ["Scapula", "Shoulder blade"],
-      ["Bone marrow", "Makes blood cells"],
-      ["Adrenal glands", "Release adrenaline"]
+      ["Canoe", "Taíno"],
+      ["Patio", "Spanish"],
+      ["Souvenir", "French"],
+      ["Boss", "Dutch"],
+      ["Robot", "Czech"]
     ]
   }
 ]

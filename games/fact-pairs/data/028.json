@@ -1,35 +1,35 @@
 [
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
     "pairs": [
-      ["La bohème", "Giacomo Puccini"],
-      ["The Nutcracker", "Pyotr Ilyich Tchaikovsky"],
-      ["The Phantom of the Opera", "Andrew Lloyd Webber"],
-      ["Pomp and Circumstance", "Edward Elgar"],
-      ["New World Symphony", "Antonín Dvořák"]
+      ["Baboon", "Troop"],
+      ["Cattle", "Herd"],
+      ["Flamingo", "Flamboyance"],
+      ["Starling", "Murmuration"],
+      ["Fish", "School"]
     ]
   },
   {
-    "title": "African capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["Libya", "Tripoli"],
-      ["Ethiopia", "Addis Ababa"],
-      ["Angola", "Luanda"],
-      ["Somalia", "Mogadishu"],
-      ["Cameroon", "Yaoundé"]
+      ["Kimchi", "South Korea"],
+      ["Rogan josh", "India"],
+      ["Risotto", "Italy"],
+      ["Doro wat", "Ethiopia"],
+      ["Moules-frites", "Belgium"]
     ]
   },
   {
-    "title": "Animals and where they live wild",
-    "sides": ["Animal", "Home"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Emperor penguin", "Antarctica"],
-      ["Red panda", "Himalayas"],
-      ["Vicuña", "Andes"],
-      ["Bonobo", "Congo rainforest"],
-      ["Emu", "Australia"]
+      ["Candide", "Voltaire"],
+      ["Great Expectations", "Charles Dickens"],
+      ["The Great Gatsby", "F. Scott Fitzgerald"],
+      ["Heart of Darkness", "Joseph Conrad"],
+      ["Robinson Crusoe", "Daniel Defoe"]
     ]
   }
 ]

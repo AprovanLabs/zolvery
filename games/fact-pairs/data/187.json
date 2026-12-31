@@ -1,35 +1,35 @@
 [
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["Elisha Otis", "Safety elevator"],
-      ["Steve Wozniak", "Apple I computer"],
-      ["John Logie Baird", "Television"],
-      ["James Watt", "Improved steam engine"],
-      ["Percy Spencer", "Microwave oven"]
+      ["Junko Tabei", "First woman to climb Everest"],
+      ["Bertrand Piccard", "Ballooned nonstop around the world"],
+      ["John Glenn", "First American to orbit Earth"],
+      ["Jacques Piccard", "First dive to the Mariana Trench"],
+      ["Vasco da Gama", "Sea route from Europe to India"]
     ]
   },
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
     "pairs": [
-      ["Rupiah", "Indonesia"],
-      ["Tenge", "Kazakhstan"],
-      ["Złoty", "Poland"],
-      ["Rupee", "India"],
-      ["Ruble", "Russia"]
+      ["Kentucky", "Bluegrass State"],
+      ["Iowa", "Hawkeye State"],
+      ["Florida", "Sunshine State"],
+      ["Wyoming", "Equality State"],
+      ["New Mexico", "Land of Enchantment"]
     ]
   },
   {
-    "title": "Animals and where they live wild",
-    "sides": ["Animal", "Home"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Chinchilla", "Andes"],
-      ["Ring-tailed lemur", "Madagascar"],
-      ["Kea", "New Zealand"],
-      ["Emu", "Australia"],
-      ["Red panda", "Himalayas"]
+      ["Larynx", "Holds the vocal cords"],
+      ["Cartilage", "Cushions joints"],
+      ["Pituitary gland", "Master hormone gland"],
+      ["Adrenal glands", "Release adrenaline"],
+      ["Kidneys", "Filter blood into urine"]
     ]
   }
 ]

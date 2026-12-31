@@ -1,35 +1,35 @@
 [
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
     "pairs": [
-      ["Leo Baekeland", "Bakelite"],
-      ["Alessandro Volta", "Electric battery"],
-      ["René Laennec", "Stethoscope"],
-      ["Joseph Marie Jacquard", "Punched-card loom"],
-      ["Willis Carrier", "Modern air conditioning"]
+      ["Oort cloud", "Distant shell of icy bodies"],
+      ["Io", "Most volcanic world"],
+      ["'Oumuamua", "First known interstellar visitor"],
+      ["Saturn", "Brightest rings"],
+      ["Venus", "Hottest planet"]
     ]
   },
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
-    "pairs": [
-      ["Beloved", "Toni Morrison"],
-      ["Norwegian Wood", "Haruki Murakami"],
-      ["The Call of the Wild", "Jack London"],
-      ["The Bell Jar", "Sylvia Plath"],
-      ["Gone with the Wind", "Margaret Mitchell"]
-    ]
-  },
-  {
-    "title": "Countries and their capitals",
+    "title": "Asian capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Philippines", "Manila"],
-      ["Venezuela", "Caracas"],
-      ["Greece", "Athens"],
-      ["United States", "Washington, D.C."],
-      ["Canada", "Ottawa"]
+      ["Japan", "Tokyo"],
+      ["China", "Beijing"],
+      ["Thailand", "Bangkok"],
+      ["Pakistan", "Islamabad"],
+      ["United Arab Emirates", "Abu Dhabi"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Peter and the Wolf", "Sergei Prokofiev"],
+      ["The Magic Flute", "Wolfgang Amadeus Mozart"],
+      ["The Four Seasons", "Antonio Vivaldi"],
+      ["Pomp and Circumstance", "Edward Elgar"],
+      ["In the Hall of the Mountain King", "Edvard Grieg"]
     ]
   }
 ]

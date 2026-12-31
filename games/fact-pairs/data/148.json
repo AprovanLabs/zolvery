@@ -1,35 +1,35 @@
 [
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["Brendan Eich", "JavaScript"],
-      ["Humphry Davy", "Miner's safety lamp"],
-      ["Louis Braille", "Raised-dot reading system"],
-      ["Thomas Edison", "Phonograph"],
-      ["Benjamin Franklin", "Lightning rod"]
+      ["Touché", "Fencing"],
+      ["Peloton", "Cycling"],
+      ["Slap shot", "Ice hockey"],
+      ["Bogey", "Golf"],
+      ["Hang ten", "Surfing"]
     ]
   },
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Madama Butterfly", "Giacomo Puccini"],
-      ["Messiah", "George Frideric Handel"],
-      ["The Firebird", "Igor Stravinsky"],
-      ["1812 Overture", "Pyotr Ilyich Tchaikovsky"],
-      ["Brandenburg Concertos", "Johann Sebastian Bach"]
+      ["Animal Farm", "George Orwell"],
+      ["Pride and Prejudice", "Jane Austen"],
+      ["A Passage to India", "E. M. Forster"],
+      ["Oliver Twist", "Charles Dickens"],
+      ["Jane Eyre", "Charlotte Brontë"]
     ]
   },
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["Russia", "Moscow"],
-      ["Jamaica", "Kingston"],
-      ["Czechia", "Prague"],
-      ["Germany", "Berlin"],
-      ["Saudi Arabia", "Riyadh"]
+      ["Moussaka", "Greece"],
+      ["Injera", "Ethiopia"],
+      ["Tabbouleh", "Lebanon"],
+      ["Köttbullar", "Sweden"],
+      ["Chiles en nogales", "Mexico"]
     ]
   }
 ]

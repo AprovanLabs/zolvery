@@ -1,35 +1,35 @@
 [
   {
-    "title": "Sports terms and their sports",
-    "sides": ["Term", "Sport"],
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
     "pairs": [
-      ["Breaststroke", "Swimming"],
-      ["Hang ten", "Surfing"],
-      ["Baton pass", "Relay race"],
-      ["Bouldering", "Climbing"],
-      ["Albatross", "Golf"]
+      ["Huascarán", "Peru"],
+      ["Hallasan", "South Korea"],
+      ["Mount Olympus", "Greece"],
+      ["Mount Aragats", "Armenia"],
+      ["Krakatoa", "Indonesia"]
     ]
   },
   {
-    "title": "Asian capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["Bangladesh", "Dhaka"],
-      ["Uzbekistan", "Tashkent"],
-      ["Cambodia", "Phnom Penh"],
-      ["Syria", "Damascus"],
-      ["Jordan", "Amman"]
+      ["Fathom", "Depth of water"],
+      ["Diopter", "Lens strength"],
+      ["Joule", "Energy"],
+      ["Volt", "Voltage"],
+      ["Radian", "Angle"]
     ]
   },
   {
-    "title": "Elements and their symbols",
-    "sides": ["Element", "Symbol"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Plutonium", "Pu"],
-      ["Chlorine", "Cl"],
-      ["Arsenic", "As"],
-      ["Einsteinium", "Es"],
-      ["Copper", "Cu"]
+      ["The Hunger Games", "Suzanne Collins"],
+      ["Bridge to Terabithia", "Katherine Paterson"],
+      ["Charlotte's Web", "E. B. White"],
+      ["The Adventures of Pinocchio", "Carlo Collodi"],
+      ["The Giving Tree", "Shel Silverstein"]
     ]
   }
 ]

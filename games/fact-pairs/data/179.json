@@ -1,35 +1,35 @@
 [
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["Acoustics", "Sound"],
-      ["Pedagogy", "Teaching"],
-      ["Seismology", "Earthquakes"],
-      ["Typography", "Printed letters"],
-      ["Nephrology", "Kidneys"]
+      ["Gutter ball", "Bowling"],
+      ["Axel", "Figure skating"],
+      ["Pit stop", "Auto racing"],
+      ["Backstroke", "Swimming"],
+      ["Bunt", "Baseball"]
     ]
   },
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Adelaide", "Torrens"],
-      ["Limerick", "Shannon"],
-      ["Belgrade", "Danube"],
-      ["Khartoum", "Nile"],
-      ["Kraków", "Vistula"]
+      ["Belgium", "Brussels"],
+      ["Bosnia and Herzegovina", "Sarajevo"],
+      ["Latvia", "Riga"],
+      ["Malta", "Valletta"],
+      ["Estonia", "Tallinn"]
     ]
   },
   {
-    "title": "Children's books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Madeline", "Ludwig Bemelmans"],
-      ["Harriet the Spy", "Louise Fitzhugh"],
-      ["Mary Poppins", "P. L. Travers"],
-      ["Harold and the Purple Crayon", "Crockett Johnson"],
-      ["The Lightning Thief", "Rick Riordan"]
+      ["The Fighting Temeraire", "J. M. W. Turner"],
+      ["Girl with a Pearl Earring", "Johannes Vermeer"],
+      ["Sunflowers", "Vincent van Gogh"],
+      ["Christina's World", "Andrew Wyeth"],
+      ["Mona Lisa", "Leonardo da Vinci"]
     ]
   }
 ]

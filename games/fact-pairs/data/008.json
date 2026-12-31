@@ -1,35 +1,35 @@
 [
   {
-    "title": "Greek and Roman names",
-    "sides": ["Greek", "Roman"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["Cronus", "Saturn"],
-      ["Aphrodite", "Venus"],
-      ["Athena", "Minerva"],
-      ["Eos", "Aurora"],
-      ["Persephone", "Proserpina"]
+      ["Bunt", "Baseball"],
+      ["Pit stop", "Auto racing"],
+      ["Yellow jersey", "Cycling"],
+      ["Love", "Tennis"],
+      ["Backstroke", "Swimming"]
     ]
   },
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Diopter", "Lens strength"],
-      ["Richter scale", "Earthquake strength"],
-      ["Mole", "Amount of substance"],
-      ["Beaufort scale", "Wind force"],
-      ["Radian", "Angle"]
+      ["Massachusetts", "Boston"],
+      ["Nebraska", "Lincoln"],
+      ["Washington", "Olympia"],
+      ["Arizona", "Phoenix"],
+      ["Rhode Island", "Providence"]
     ]
   },
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
     "pairs": [
-      ["Banaue Rice Terraces", "Philippines"],
-      ["Cliffs of Moher", "Ireland"],
-      ["Giant's Causeway", "United Kingdom"],
-      ["Galápagos Islands", "Ecuador"],
-      ["Sossusvlei", "Namibia"]
+      ["Copper", "Cu"],
+      ["Strontium", "Sr"],
+      ["Potassium", "K"],
+      ["Palladium", "Pd"],
+      ["Chromium", "Cr"]
     ]
   }
 ]

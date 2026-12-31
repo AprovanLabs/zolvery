@@ -1,35 +1,35 @@
 [
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Seville", "Guadalquivir"],
-      ["Paris", "Seine"],
-      ["Madrid", "Manzanares"],
-      ["Louisville", "Ohio"],
-      ["Bordeaux", "Garonne"]
+      ["King Arthur", "Drew the sword from the stone"],
+      ["Scheherazade", "Told stories for 1,001 nights"],
+      ["Prometheus", "Stole fire for humans"],
+      ["Oedipus", "Solved the riddle of the Sphinx"],
+      ["Beowulf", "Fought the monster Grendel"]
     ]
   },
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Wilhelm Röntgen", "X-rays"],
-      ["Carl Linnaeus", "Two-part species names"],
-      ["Max Planck", "Quantum theory"],
-      ["Christian Doppler", "Shift in wave frequency"],
-      ["Katherine Johnson", "Orbital calculations for NASA"]
+      ["Edinburgh Castle", "United Kingdom"],
+      ["Kinderdijk windmills", "Netherlands"],
+      ["Alhambra", "Spain"],
+      ["Taj Mahal", "India"],
+      ["Serengeti", "Tanzania"]
     ]
   },
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
     "pairs": [
-      ["Sethe", "Beloved"],
-      ["Captain Ahab", "Moby-Dick"],
-      ["Arthur Dent", "The Hitchhiker's Guide to the Galaxy"],
-      ["Aslan", "The Lion, the Witch and the Wardrobe"],
-      ["Willy Wonka", "Charlie and the Chocolate Factory"]
+      ["Accelerometer", "Acceleration"],
+      ["Metronome", "Musical tempo"],
+      ["Ammeter", "Electric current"],
+      ["Hydrometer", "Density of liquids"],
+      ["Sextant", "Height of stars above the horizon"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Cedi", "Ghana"],
-      ["Rupee", "India"],
-      ["Ruble", "Russia"],
-      ["Franc", "Switzerland"],
-      ["Rand", "South Africa"]
+      ["Atalanta", "Lost a race to golden apples"],
+      ["Maui", "Fished up islands"],
+      ["Perseus", "Slew Medusa"],
+      ["Heracles", "Performed twelve labors"],
+      ["Pandora", "Opened a forbidden jar"]
     ]
   },
   {
-    "title": "Words for fears and loves",
-    "sides": ["Word", "Meaning"],
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
     "pairs": [
-      ["Sinophile", "Lover of China"],
-      ["Triskaidekaphobia", "Fear of the number 13"],
-      ["Thalassophobia", "Fear of deep water"],
-      ["Nyctophobia", "Fear of the dark"],
-      ["Logophile", "Lover of words"]
+      ["Xhosa", "South Africa"],
+      ["Hebrew", "Israel"],
+      ["Magyar", "Hungary"],
+      ["Shona", "Zimbabwe"],
+      ["Javanese", "Indonesia"]
     ]
   },
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
     "pairs": [
-      ["Hydrometer", "Density of liquids"],
-      ["Tachometer", "Engine revolutions"],
-      ["Rain gauge", "Rainfall"],
-      ["Seismograph", "Earthquakes"],
-      ["Oximeter", "Blood oxygen"]
+      ["Medea", "Euripides"],
+      ["Glengarry Glen Ross", "David Mamet"],
+      ["Faust", "Johann Wolfgang von Goethe"],
+      ["Antigone", "Sophocles"],
+      ["Long Day's Journey into Night", "Eugene O'Neill"]
     ]
   }
 ]

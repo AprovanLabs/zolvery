@@ -1,35 +1,35 @@
 [
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
     "pairs": [
-      ["A Wizard of Earthsea", "Ursula K. Le Guin"],
-      ["The Scarlet Letter", "Nathaniel Hawthorne"],
-      ["Ulysses", "James Joyce"],
-      ["Animal Farm", "George Orwell"],
-      ["The Remains of the Day", "Kazuo Ishiguro"]
+      ["Mount Apo", "Philippines"],
+      ["Mount Sinai", "Egypt"],
+      ["Mount Ruapehu", "New Zealand"],
+      ["Mount Tai", "China"],
+      ["Nanga Parbat", "Pakistan"]
     ]
   },
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
     "pairs": [
-      ["Leonidas", "Sparta"],
-      ["Nebuchadnezzar II", "Babylon"],
-      ["Croesus", "Lydia"],
-      ["Charlemagne", "Frankish Empire"],
-      ["Ashoka", "Maurya Empire"]
+      ["Polenta", "Cornmeal"],
+      ["Hummus", "Chickpeas"],
+      ["Paneer", "Milk"],
+      ["Nori", "Seaweed"],
+      ["Tahini", "Sesame seeds"]
     ]
   },
   {
-    "title": "European capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
     "pairs": [
-      ["Germany", "Berlin"],
-      ["Bulgaria", "Sofia"],
-      ["Serbia", "Belgrade"],
-      ["Bosnia and Herzegovina", "Sarajevo"],
-      ["Belgium", "Brussels"]
+      ["Angels in America", "Tony Kushner"],
+      ["Long Day's Journey into Night", "Eugene O'Neill"],
+      ["A Streetcar Named Desire", "Tennessee Williams"],
+      ["The Crucible", "Arthur Miller"],
+      ["No Exit", "Jean-Paul Sartre"]
     ]
   }
 ]

@@ -1,13 +1,13 @@
 [
   {
-    "title": "African capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Angola", "Luanda"],
-      ["Cameroon", "Yaoundé"],
-      ["Somalia", "Mogadishu"],
-      ["Libya", "Tripoli"],
-      ["Nigeria", "Abuja"]
+      ["The Garden of Earthly Delights", "Hieronymus Bosch"],
+      ["Liberty Leading the People", "Eugène Delacroix"],
+      ["Guernica", "Pablo Picasso"],
+      ["Whistler's Mother", "James McNeill Whistler"],
+      ["The Two Fridas", "Frida Kahlo"]
     ]
   },
   {
@@ -15,21 +15,21 @@
     "sides": ["Scientist", "Discovery"],
     "pairs": [
       ["Marie Tharp", "Mid-Atlantic rift valley"],
-      ["Michael Faraday", "Electromagnetic induction"],
-      ["Kurt Gödel", "Incompleteness theorems"],
-      ["Paul Dirac", "Prediction of antimatter"],
-      ["Alexander von Humboldt", "Climate zones by altitude"]
+      ["Euclid", "Elements of geometry"],
+      ["Tu Youyou", "Artemisinin for malaria"],
+      ["Robert Hooke", "Cells in cork"],
+      ["Eratosthenes", "Circumference of the Earth"]
     ]
   },
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
     "pairs": [
-      ["King Arthur", "Drew the sword from the stone"],
-      ["Beowulf", "Fought the monster Grendel"],
-      ["Jason", "Sought the Golden Fleece"],
-      ["Loki", "Norse trickster"],
-      ["Hanuman", "Monkey hero of the Ramayana"]
+      ["Tok Pisin", "Papua New Guinea"],
+      ["Hindi", "India"],
+      ["Suomi", "Finland"],
+      ["Farsi", "Iran"],
+      ["Basque", "Spain"]
     ]
   }
 ]

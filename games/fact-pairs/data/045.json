@@ -1,35 +1,35 @@
 [
   {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
     "pairs": [
-      ["Sauna", "Finnish"],
-      ["Canyon", "Spanish"],
-      ["Trek", "Afrikaans"],
-      ["Souvenir", "French"],
-      ["Ketchup", "Chinese"]
+      ["Canon in D", "Johann Pachelbel"],
+      ["La traviata", "Giuseppe Verdi"],
+      ["The Rite of Spring", "Igor Stravinsky"],
+      ["Eine kleine Nachtmusik", "Wolfgang Amadeus Mozart"],
+      ["Sweeney Todd", "Stephen Sondheim"]
     ]
   },
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["Poutine", "Canada"],
-      ["Ackee and saltfish", "Jamaica"],
-      ["Tortilla española", "Spain"],
-      ["Pastel de nata", "Portugal"],
-      ["Ratatouille", "France"]
+      ["William Harvey", "Circulation of blood"],
+      ["Antonie van Leeuwenhoek", "Microorganisms"],
+      ["Ernest Rutherford", "Atomic nucleus"],
+      ["Rosalind Franklin", "X-ray image of DNA"],
+      ["Claude Shannon", "Information theory"]
     ]
   },
   {
-    "title": "Greek and Roman names",
-    "sides": ["Greek", "Roman"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Nike", "Victoria"],
-      ["Hermes", "Mercury"],
-      ["Hestia", "Vesta"],
-      ["Zeus", "Jupiter"],
-      ["Poseidon", "Neptune"]
+      ["Abu Simbel", "Egypt"],
+      ["Nazca Lines", "Peru"],
+      ["Giant's Causeway", "United Kingdom"],
+      ["Petronas Towers", "Malaysia"],
+      ["Eiffel Tower", "France"]
     ]
   }
 ]

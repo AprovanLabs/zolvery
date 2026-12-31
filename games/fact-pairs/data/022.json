@@ -1,35 +1,35 @@
 [
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["The Stranger", "Albert Camus"],
-      ["Wuthering Heights", "Emily Brontë"],
-      ["Kindred", "Octavia Butler"],
-      ["The Master and Margarita", "Mikhail Bulgakov"],
-      ["The Grapes of Wrath", "John Steinbeck"]
+      ["Anansi", "Spider trickster of West Africa"],
+      ["Orpheus", "Charmed the underworld with music"],
+      ["Gilgamesh", "King of Uruk"],
+      ["Romulus", "Founded Rome"],
+      ["Achilles", "Had one vulnerable heel"]
     ]
   },
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["New Mexico", "Land of Enchantment"],
-      ["West Virginia", "Mountain State"],
-      ["Georgia", "Peach State"],
-      ["Florida", "Sunshine State"],
-      ["Illinois", "Prairie State"]
+      ["Tesla", "Magnetic field"],
+      ["Radian", "Angle"],
+      ["Decibel", "Loudness"],
+      ["Volt", "Voltage"],
+      ["Joule", "Energy"]
     ]
   },
   {
-    "title": "Space objects and their claims to fame",
-    "sides": ["Object", "Known for"],
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
     "pairs": [
-      ["Andromeda", "Nearest large galaxy"],
-      ["Neptune", "Windiest planet"],
-      ["Betelgeuse", "Red supergiant in Orion"],
-      ["Proxima Centauri", "Nearest star after the Sun"],
-      ["Saturn", "Brightest rings"]
+      ["Dram", "Armenia"],
+      ["Hryvnia", "Ukraine"],
+      ["Shekel", "Israel"],
+      ["Sol", "Peru"],
+      ["Peso", "Mexico"]
     ]
   }
 ]

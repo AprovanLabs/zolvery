@@ -3,33 +3,33 @@
     "title": "Instruments and what they measure",
     "sides": ["Instrument", "Measures"],
     "pairs": [
-      ["Ammeter", "Electric current"],
-      ["Hygrometer", "Humidity"],
-      ["Barometer", "Air pressure"],
-      ["Gyroscope", "Orientation"],
-      ["Altimeter", "Altitude"]
+      ["Sphygmomanometer", "Blood pressure"],
+      ["Seismograph", "Earthquakes"],
+      ["Tachometer", "Engine revolutions"],
+      ["Odometer", "Distance traveled"],
+      ["Radar", "Distance by radio waves"]
     ]
   },
   {
-    "title": "Foods and what they are made from",
-    "sides": ["Food", "Made from"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["Tzatziki", "Yogurt and cucumber"],
-      ["Saffron", "Crocus flowers"],
-      ["Hummus", "Chickpeas"],
-      ["Pesto", "Basil and pine nuts"],
-      ["Gnocchi", "Potatoes"]
+      ["Omaha", "Missouri"],
+      ["Hamburg", "Elbe"],
+      ["New Orleans", "Mississippi"],
+      ["São Paulo", "Tietê"],
+      ["Bern", "Aare"]
     ]
   },
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["Terracotta Army", "China"],
-      ["Itsukushima Shrine", "Japan"],
-      ["Perito Moreno Glacier", "Argentina"],
-      ["Banff", "Canada"],
-      ["Flame Towers", "Azerbaijan"]
+      ["Fosbury flop", "High jump"],
+      ["Belay", "Climbing"],
+      ["Shuttlecock", "Badminton"],
+      ["Lutz", "Figure skating"],
+      ["Chicane", "Auto racing"]
     ]
   }
 ]

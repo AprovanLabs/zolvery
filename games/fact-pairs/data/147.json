@@ -1,35 +1,35 @@
 [
   {
-    "title": "African capitals",
+    "title": "Countries and their capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Madagascar", "Antananarivo"],
-      ["Mali", "Bamako"],
-      ["Senegal", "Dakar"],
-      ["Kenya", "Nairobi"],
-      ["Sudan", "Khartoum"]
+      ["North Korea", "Pyongyang"],
+      ["Turkey", "Ankara"],
+      ["Switzerland", "Bern"],
+      ["Austria", "Vienna"],
+      ["Ireland", "Dublin"]
     ]
   },
   {
-    "title": "Foods and what they are made from",
-    "sides": ["Food", "Made from"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Prunes", "Plums"],
-      ["Tahini", "Sesame seeds"],
-      ["Polenta", "Cornmeal"],
-      ["Falafel", "Chickpeas"],
-      ["Couscous", "Semolina wheat"]
+      ["Horology", "Clocks"],
+      ["Phonetics", "Speech sounds"],
+      ["Criminology", "Crime"],
+      ["Cartography", "Mapmaking"],
+      ["Agronomy", "Crops and soil"]
     ]
   },
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["D-Day landings", "1944"],
-      ["Glorious Revolution", "1688"],
-      ["Haiti declares independence", "1804"],
-      ["People's Republic of China founded", "1949"],
-      ["Fall of Constantinople", "1453"]
+      ["Cloud Gate", "Anish Kapoor"],
+      ["The Son of Man", "René Magritte"],
+      ["The Milkmaid", "Johannes Vermeer"],
+      ["The Last Supper", "Leonardo da Vinci"],
+      ["The Birth of Venus", "Sandro Botticelli"]
     ]
   }
 ]

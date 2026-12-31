@@ -10,7 +10,7 @@ A wrong answer is a miss. The game ends after four misses, when the grid is full
 
 ## Close calls
 
-Some facts are arguable, such as whether Russia is in Asia or a country whose population sits right on the line. In those cases the answer counts either way.
+Some facts are arguable, such as whether Russia is in Asia or a country whose population sits right on the line. In those cases the answer counts either way. Letter counts include every word in a name, and language clues follow each country's main or official languages.
 
 ## Daily game
 

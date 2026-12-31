@@ -1,35 +1,35 @@
 [
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Bern", "Aare"],
-      ["Lima", "Rímac"],
-      ["Basel", "Rhine"],
-      ["Zagreb", "Sava"],
-      ["Saint Petersburg", "Neva"]
+      ["Colombia", "Bogotá"],
+      ["Nicaragua", "Managua"],
+      ["Chile", "Santiago"],
+      ["Honduras", "Tegucigalpa"],
+      ["Jamaica", "Kingston"]
     ]
   },
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["Skin", "Largest organ"],
-      ["Ligaments", "Join bone to bone"],
-      ["Heart", "Pumps blood"],
-      ["Cornea", "Clear front window of the eye"],
-      ["Kidneys", "Filter blood into urine"]
+      ["Spare", "Bowling"],
+      ["Yellow jersey", "Cycling"],
+      ["Love", "Tennis"],
+      ["Cue", "Billiards"],
+      ["Ippon", "Judo"]
     ]
   },
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Back to the Future", "Robert Zemeckis"],
-      ["Roma", "Alfonso Cuarón"],
-      ["Metropolis", "Fritz Lang"],
-      ["WALL-E", "Andrew Stanton"],
-      ["Seven Samurai", "Akira Kurosawa"]
+      ["Martin Cooper", "Handheld mobile phone"],
+      ["Linus Torvalds", "Linux kernel"],
+      ["René Laennec", "Stethoscope"],
+      ["Humphry Davy", "Miner's safety lamp"],
+      ["Cyrus McCormick", "Mechanical reaper"]
     ]
   }
 ]

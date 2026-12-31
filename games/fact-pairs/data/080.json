@@ -1,35 +1,35 @@
 [
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["Ebenezer Scrooge", "A Christmas Carol"],
-      ["Tom Joad", "The Grapes of Wrath"],
-      ["Heathcliff", "Wuthering Heights"],
-      ["Phileas Fogg", "Around the World in Eighty Days"],
-      ["Yossarian", "Catch-22"]
+      ["Bobotie", "South Africa"],
+      ["Hāngī", "New Zealand"],
+      ["Wiener schnitzel", "Austria"],
+      ["Khachapuri", "Georgia"],
+      ["Tom yum", "Thailand"]
     ]
   },
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Hryvnia", "Ukraine"],
-      ["Rupiah", "Indonesia"],
-      ["Złoty", "Poland"],
-      ["Tenge", "Kazakhstan"],
-      ["Lari", "Georgia"]
+      ["Mandible", "Lower jaw"],
+      ["Retina", "Senses light"],
+      ["Liver", "Makes bile"],
+      ["Cochlea", "Senses sound vibrations"],
+      ["Platelets", "Help blood clot"]
     ]
   },
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["Henry VIII", "England"],
-      ["Frederick Barbarossa", "Holy Roman Empire"],
-      ["Kamehameha I", "Hawaii"],
-      ["Emperor Meiji", "Japan"],
-      ["Frederick the Great", "Prussia"]
+      ["Slalom", "Skiing"],
+      ["En passant", "Chess"],
+      ["Maiden over", "Cricket"],
+      ["Tacking", "Sailing"],
+      ["Lineout", "Rugby"]
     ]
   }
 ]

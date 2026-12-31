@@ -1,35 +1,35 @@
 [
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Nasi lemak", "Malaysia"],
-      ["Couscous", "Morocco"],
-      ["Ceviche", "Peru"],
-      ["Kimchi", "South Korea"],
-      ["Mapo tofu", "China"]
+      ["Mississippi", "Jackson"],
+      ["Texas", "Austin"],
+      ["Wyoming", "Cheyenne"],
+      ["Minnesota", "Saint Paul"],
+      ["New Mexico", "Santa Fe"]
     ]
   },
   {
-    "title": "Sports terms and their sports",
-    "sides": ["Term", "Sport"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["Jab", "Boxing"],
-      ["Ruck", "Rugby"],
-      ["Kickflip", "Skateboarding"],
-      ["Triple toe loop", "Figure skating"],
-      ["Bunt", "Baseball"]
+      ["Annie Jump Cannon", "Classification of stars"],
+      ["Paul Dirac", "Prediction of antimatter"],
+      ["J. J. Thomson", "Electron"],
+      ["Archimedes", "Buoyancy"],
+      ["Subrahmanyan Chandrasekhar", "Mass limit of white dwarfs"]
     ]
   },
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
     "pairs": [
-      ["Geometry", "Shapes and space"],
-      ["Trigonometry", "Triangles"],
-      ["Choreography", "Dance"],
-      ["Ecology", "Living things and their habitats"],
-      ["Immunology", "Body defenses"]
+      ["Nemesis", "Retribution"],
+      ["Gaia", "The Earth"],
+      ["Hypnos", "Sleep"],
+      ["Iris", "The rainbow"],
+      ["Nike", "Victory"]
     ]
   }
 ]

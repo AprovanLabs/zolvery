@@ -1,35 +1,35 @@
 [
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["Ammeter", "Electric current"],
-      ["Protractor", "Angles"],
-      ["Sphygmomanometer", "Blood pressure"],
-      ["Sonar", "Underwater distance by sound"],
-      ["Tuning fork", "Standard pitch"]
+      ["Newcastle", "Tyne"],
+      ["Lahore", "Ravi"],
+      ["Basel", "Rhine"],
+      ["Verona", "Adige"],
+      ["Hyderabad", "Musi"]
     ]
   },
   {
-    "title": "Books and their authors",
+    "title": "Children's books and their authors",
     "sides": ["Book", "Author"],
     "pairs": [
-      ["The Picture of Dorian Gray", "Oscar Wilde"],
-      ["The Joy Luck Club", "Amy Tan"],
-      ["Things Fall Apart", "Chinua Achebe"],
-      ["Little Women", "Louisa May Alcott"],
-      ["1984", "George Orwell"]
+      ["A Wrinkle in Time", "Madeleine L'Engle"],
+      ["Charlie and the Chocolate Factory", "Roald Dahl"],
+      ["The Phantom Tollbooth", "Norton Juster"],
+      ["Holes", "Louis Sachar"],
+      ["Winnie-the-Pooh", "A. A. Milne"]
     ]
   },
   {
-    "title": "Asian capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["India", "New Delhi"],
-      ["Pakistan", "Islamabad"],
-      ["Turkey", "Ankara"],
-      ["Nepal", "Kathmandu"],
-      ["Georgia", "Tbilisi"]
+      ["Knot", "Speed at sea"],
+      ["Richter scale", "Earthquake strength"],
+      ["Scoville scale", "Chili heat"],
+      ["Horsepower", "Power"],
+      ["Lumen", "Light output"]
     ]
   }
 ]

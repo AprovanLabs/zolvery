@@ -1,35 +1,35 @@
 [
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["Adam's Peak", "Sri Lanka"],
-      ["Mount Etna", "Italy"],
-      ["Aconcagua", "Argentina"],
-      ["Mount Ruapehu", "New Zealand"],
-      ["Kilimanjaro", "Tanzania"]
+      ["Blaise Pascal", "Pressure in fluids"],
+      ["Michael Faraday", "Electromagnetic induction"],
+      ["Johannes Kepler", "Laws of planetary motion"],
+      ["Leonhard Euler", "Seven bridges of Königsberg"],
+      ["Erwin Schrödinger", "Wave equation"]
     ]
   },
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
     "pairs": [
-      ["Tim Berners-Lee", "World Wide Web"],
-      ["George de Mestral", "Velcro"],
-      ["Douglas Engelbart", "Computer mouse"],
-      ["Nikola Tesla", "AC induction motor"],
-      ["Ernő Rubik", "Rubik's Cube"]
+      ["Goose", "Gosling"],
+      ["Platypus", "Puggle"],
+      ["Horse", "Foal"],
+      ["Turkey", "Poult"],
+      ["Bear", "Cub"]
     ]
   },
   {
-    "title": "Foods and what they are made from",
-    "sides": ["Food", "Made from"],
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
     "pairs": [
-      ["Miso", "Soybeans"],
-      ["Nori", "Seaweed"],
-      ["Paneer", "Milk"],
-      ["Capers", "Pickled flower buds"],
-      ["Cinnamon", "Tree bark"]
+      ["Maryland", "Old Line State"],
+      ["New Jersey", "Garden State"],
+      ["Utah", "Beehive State"],
+      ["Rhode Island", "Ocean State"],
+      ["Montana", "Treasure State"]
     ]
   }
 ]

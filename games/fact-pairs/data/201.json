@@ -1,35 +1,35 @@
 [
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["The Card Players", "Paul Cézanne"],
-      ["The Garden of Earthly Delights", "Hieronymus Bosch"],
-      ["The Son of Man", "René Magritte"],
-      ["The Scream", "Edvard Munch"],
-      ["A Sunday on La Grande Jatte", "Georges Seurat"]
+      ["Gregor Mendel", "Laws of inheritance"],
+      ["Alfred Wegener", "Continental drift"],
+      ["Andreas Vesalius", "Modern human anatomy"],
+      ["Albert Einstein", "Theory of relativity"],
+      ["Frederick Banting", "Insulin"]
     ]
   },
   {
-    "title": "Explorers and their journeys",
-    "sides": ["Explorer", "Journey"],
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
     "pairs": [
-      ["Junko Tabei", "First woman to climb Everest"],
-      ["Mary Kingsley", "Travels in West Africa"],
-      ["Louis Leakey", "Fossils at Olduvai Gorge"],
-      ["Alexei Leonov", "First spacewalk"],
-      ["Vasco da Gama", "Sea route from Europe to India"]
+      ["Marathi", "India"],
+      ["Twi", "Ghana"],
+      ["Malagasy", "Madagascar"],
+      ["Guaraní", "Paraguay"],
+      ["Scottish Gaelic", "United Kingdom"]
     ]
   },
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Indiana", "Hoosier State"],
-      ["North Carolina", "Tar Heel State"],
-      ["Arkansas", "Natural State"],
-      ["Hawaii", "Aloha State"],
-      ["Wyoming", "Equality State"]
+      ["The Three Musketeers", "Alexandre Dumas"],
+      ["Treasure Island", "Robert Louis Stevenson"],
+      ["Robinson Crusoe", "Daniel Defoe"],
+      ["Candide", "Voltaire"],
+      ["Great Expectations", "Charles Dickens"]
     ]
   }
 ]

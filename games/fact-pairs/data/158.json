@@ -1,35 +1,35 @@
 [
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
-    "pairs": [
-      ["Washington, D.C.", "Potomac"],
-      ["Hyderabad", "Musi"],
-      ["Lisbon", "Tagus"],
-      ["Turin", "Po"],
-      ["Montreal", "St. Lawrence"]
-    ]
-  },
-  {
     "title": "Music and its composers",
     "sides": ["Piece", "Composer"],
     "pairs": [
-      ["Boléro", "Maurice Ravel"],
-      ["Rhapsody in Blue", "George Gershwin"],
-      ["Appalachian Spring", "Aaron Copland"],
-      ["Moonlight Sonata", "Ludwig van Beethoven"],
-      ["Water Music", "George Frideric Handel"]
+      ["Ride of the Valkyries", "Richard Wagner"],
+      ["Gymnopédies", "Erik Satie"],
+      ["The Carnival of the Animals", "Camille Saint-Saëns"],
+      ["Carmen", "Georges Bizet"],
+      ["Oklahoma!", "Richard Rodgers"]
     ]
   },
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Mineralogy", "Minerals"],
-      ["Demography", "Populations"],
-      ["Economics", "Production and trade"],
-      ["Heraldry", "Coats of arms"],
-      ["Phonetics", "Speech sounds"]
+      ["Aztec capital falls to Cortés", "1521"],
+      ["German reunification", "1990"],
+      ["Charlemagne crowned emperor", "800"],
+      ["Chernobyl disaster", "1986"],
+      ["Mayflower lands in America", "1620"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Turkey", "Ankara"],
+      ["Afghanistan", "Kabul"],
+      ["Lebanon", "Beirut"],
+      ["Kazakhstan", "Astana"],
+      ["India", "New Delhi"]
     ]
   }
 ]

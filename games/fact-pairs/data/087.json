@@ -1,35 +1,35 @@
 [
   {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
     "pairs": [
-      ["Kowtow", "Chinese"],
-      ["Fjord", "Norwegian"],
-      ["Tungsten", "Swedish"],
-      ["Chocolate", "Nahuatl"],
-      ["Slogan", "Scottish Gaelic"]
+      ["Zeus", "Sky and thunder"],
+      ["Boreas", "The north wind"],
+      ["Eos", "The dawn"],
+      ["Hera", "Marriage"],
+      ["Nyx", "The night"]
     ]
   },
   {
-    "title": "Capitals of the Americas",
+    "title": "African capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["United States", "Washington, D.C."],
-      ["Cuba", "Havana"],
-      ["Venezuela", "Caracas"],
-      ["Chile", "Santiago"],
-      ["Jamaica", "Kingston"]
+      ["Cameroon", "Yaoundé"],
+      ["Senegal", "Dakar"],
+      ["Uganda", "Kampala"],
+      ["Somalia", "Mogadishu"],
+      ["Egypt", "Cairo"]
     ]
   },
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Karl Landsteiner", "Blood groups"],
-      ["Anders Celsius", "Hundred-degree temperature scale"],
-      ["Eratosthenes", "Circumference of the Earth"],
-      ["Alan Turing", "Universal computing machine"],
-      ["Jonas Salk", "Polio vaccine"]
+      ["Matilda", "Roald Dahl"],
+      ["Alice's Adventures in Wonderland", "Lewis Carroll"],
+      ["Mary Poppins", "P. L. Travers"],
+      ["The Tale of Peter Rabbit", "Beatrix Potter"],
+      ["The Lion, the Witch and the Wardrobe", "C. S. Lewis"]
     ]
   }
 ]

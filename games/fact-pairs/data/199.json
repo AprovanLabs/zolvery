@@ -1,35 +1,35 @@
 [
   {
-    "title": "Sports terms and their sports",
-    "sides": ["Term", "Sport"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Icing", "Ice hockey"],
-      ["Spare", "Bowling"],
-      ["Eagle", "Golf"],
-      ["Yellow jersey", "Cycling"],
-      ["Coxswain", "Rowing"]
+      ["CN Tower", "Canada"],
+      ["Mont-Saint-Michel", "France"],
+      ["Tiger's Nest Monastery", "Bhutan"],
+      ["Luang Prabang", "Laos"],
+      ["Meteora", "Greece"]
     ]
   },
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Sisyphus", "Pushed a boulder uphill forever"],
-      ["Robin Hood", "Robbed the rich to give to the poor"],
-      ["Atlas", "Held up the sky"],
-      ["Anubis", "Jackal-headed guardian of the dead"],
-      ["Cassandra", "Prophesied but was never believed"]
+      ["Scapula", "Shoulder blade"],
+      ["Lungs", "Take in oxygen"],
+      ["Cochlea", "Senses sound vibrations"],
+      ["Platelets", "Help blood clot"],
+      ["Retina", "Senses light"]
     ]
   },
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Australia", "Canberra"],
-      ["China", "Beijing"],
-      ["Brazil", "Brasília"],
-      ["Ghana", "Accra"],
-      ["Hungary", "Budapest"]
+      ["Washington Crossing the Delaware", "Emanuel Leutze"],
+      ["The Starry Night", "Vincent van Gogh"],
+      ["Campbell's Soup Cans", "Andy Warhol"],
+      ["The Thinker", "Auguste Rodin"],
+      ["Arnolfini Portrait", "Jan van Eyck"]
     ]
   }
 ]

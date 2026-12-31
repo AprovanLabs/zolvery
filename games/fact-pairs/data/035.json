@@ -1,35 +1,35 @@
 [
   {
-    "title": "Explorers and their journeys",
-    "sides": ["Explorer", "Journey"],
-    "pairs": [
-      ["Nellie Bly", "Around the world in 72 days"],
-      ["Ferdinand Magellan", "First voyage around the world"],
-      ["James Cook", "Mapped eastern Australia"],
-      ["Neil Armstrong", "First steps on the Moon"],
-      ["Thor Heyerdahl", "Kon-Tiki raft voyage"]
-    ]
-  },
-  {
     "title": "Scientists and their discoveries",
     "sides": ["Scientist", "Discovery"],
     "pairs": [
+      ["Dmitri Mendeleev", "Periodic table"],
       ["Frederick Banting", "Insulin"],
-      ["Nicolaus Copernicus", "Sun-centered solar system"],
-      ["Blaise Pascal", "Pressure in fluids"],
-      ["William Herschel", "Uranus"],
-      ["Robert Hooke", "Cells in cork"]
+      ["Albert Einstein", "Theory of relativity"],
+      ["Andreas Vesalius", "Modern human anatomy"],
+      ["Carl Linnaeus", "Two-part species names"]
     ]
   },
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Hanoi", "Red River"],
-      ["Hobart", "Derwent"],
-      ["Rosario", "Paraná"],
-      ["Baghdad", "Tigris"],
-      ["Cardiff", "Taff"]
+      ["The Phantom Tollbooth", "Norton Juster"],
+      ["Madeline", "Ludwig Bemelmans"],
+      ["Holes", "Louis Sachar"],
+      ["A Wrinkle in Time", "Madeleine L'Engle"],
+      ["Charlie and the Chocolate Factory", "Roald Dahl"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mount Kosciuszko", "Australia"],
+      ["Mount Etna", "Italy"],
+      ["Ben Nevis", "United Kingdom"],
+      ["Huangshan", "China"],
+      ["Mount Taranaki", "New Zealand"]
     ]
   }
 ]

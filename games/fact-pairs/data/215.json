@@ -1,35 +1,35 @@
 [
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Guy Montag", "Fahrenheit 451"],
-      ["Holden Caulfield", "The Catcher in the Rye"],
-      ["Becky Sharp", "Vanity Fair"],
-      ["Mr. Rochester", "Jane Eyre"],
-      ["Miss Havisham", "Great Expectations"]
+      ["South Korea", "Seoul"],
+      ["Vietnam", "Hanoi"],
+      ["Iran", "Tehran"],
+      ["Syria", "Damascus"],
+      ["North Korea", "Pyongyang"]
     ]
   },
   {
-    "title": "Sports terms and their sports",
-    "sides": ["Term", "Sport"],
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
     "pairs": [
-      ["Cue", "Billiards"],
-      ["Chicane", "Auto racing"],
-      ["Uppercut", "Boxing"],
-      ["Slam dunk", "Basketball"],
-      ["Scull", "Rowing"]
+      ["The Crucible", "Arthur Miller"],
+      ["Angels in America", "Tony Kushner"],
+      ["No Exit", "Jean-Paul Sartre"],
+      ["A Streetcar Named Desire", "Tennessee Williams"],
+      ["Waiting for Godot", "Samuel Beckett"]
     ]
   },
   {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
     "pairs": [
-      ["Texas", "Austin"],
-      ["Wyoming", "Cheyenne"],
-      ["Michigan", "Lansing"],
-      ["New Jersey", "Trenton"],
-      ["Mississippi", "Jackson"]
+      ["Catherine the Great", "Russia"],
+      ["Justinian", "Byzantine Empire"],
+      ["Hannibal", "Carthage"],
+      ["Moctezuma II", "Aztec Empire"],
+      ["Cyrus the Great", "Persian Empire"]
     ]
   }
 ]

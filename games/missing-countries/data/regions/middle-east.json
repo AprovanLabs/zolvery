@@ -13,7 +13,7 @@
     { "id": "ARM", "name": "Armenia", "level": 2, "near": ["AZE", "GEO", "IRN", "TUR"] },
     { "id": "AZE", "name": "Azerbaijan", "level": 2, "near": ["ARM", "GEO", "IRN", "TUR"] },
     { "id": "CYP", "name": "Cyprus", "level": 0, "near": [] },
-    { "id": "EGY", "name": "Egypt", "level": 3, "near": ["ISR"] },
+    { "id": "EGY", "name": "Egypt", "level": 0, "near": ["ISR"] },
     { "id": "GEO", "name": "Georgia", "level": 2, "near": ["ARM", "AZE", "TUR"] },
     {
       "id": "IRN",
@@ -24,7 +24,7 @@
     { "id": "IRQ", "name": "Iraq", "level": 3, "near": ["IRN", "JOR", "KWT", "SAU", "SYR", "TUR"] },
     { "id": "ISR", "name": "Israel", "level": 0, "near": ["EGY", "JOR", "LBN", "SYR"] },
     { "id": "JOR", "name": "Jordan", "level": 2, "near": ["IRQ", "ISR", "SAU", "SYR"] },
-    { "id": "KAZ", "name": "Kazakhstan", "level": 2, "near": ["KGZ", "TKM", "UZB"] },
+    { "id": "KAZ", "name": "Kazakhstan", "level": 0, "near": ["KGZ", "TKM", "UZB"] },
     { "id": "KGZ", "name": "Kyrgyzstan|Kirghizia", "level": 1, "near": ["KAZ", "TJK", "UZB"] },
     { "id": "KWT", "name": "Kuwait", "level": 2, "near": ["IRQ", "SAU"] },
     { "id": "LBN", "name": "Lebanon", "level": 0, "near": ["ISR", "SYR"] },

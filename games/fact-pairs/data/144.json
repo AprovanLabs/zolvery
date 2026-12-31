@@ -1,35 +1,35 @@
 [
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
     "pairs": [
-      ["J. J. Thomson", "Electron"],
-      ["Heinrich Hertz", "Radio waves"],
-      ["Jocelyn Bell Burnell", "Pulsars"],
-      ["Edmond Halley", "Return of a comet"],
-      ["Ibn al-Haytham", "Optics and vision"]
+      ["An Inspector Calls", "J. B. Priestley"],
+      ["The Glass Menagerie", "Tennessee Williams"],
+      ["Fences", "August Wilson"],
+      ["Mother Courage and Her Children", "Bertolt Brecht"],
+      ["Death of a Salesman", "Arthur Miller"]
     ]
   },
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["The Treachery of Images", "René Magritte"],
-      ["The Last Supper", "Leonardo da Vinci"],
-      ["Wanderer above the Sea of Fog", "Caspar David Friedrich"],
-      ["Primavera", "Sandro Botticelli"],
-      ["Whistler's Mother", "James McNeill Whistler"]
+      ["Jamaica", "Kingston"],
+      ["Cuba", "Havana"],
+      ["Argentina", "Buenos Aires"],
+      ["Costa Rica", "San José"],
+      ["Bahamas", "Nassau"]
     ]
   },
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
     "pairs": [
-      ["Guaraní", "Paraguay"],
-      ["Pound sterling", "United Kingdom"],
-      ["Dram", "Armenia"],
-      ["Quetzal", "Guatemala"],
-      ["Real", "Brazil"]
+      ["Meerkat", "Kalahari"],
+      ["Jaguar", "Amazon rainforest"],
+      ["Koala", "Australia"],
+      ["Llama", "Andes"],
+      ["Musk ox", "Arctic"]
     ]
   }
 ]

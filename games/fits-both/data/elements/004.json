@@ -1,7 +1,7 @@
 {
   "kind": "element",
   "title": "Chemical elements",
-  "rows": ["In row 4 of the table", "Transition metal", "Symbol starts differently"],
+  "rows": ["In row 4 of the table", "Transition metal", "Symbol's first letter differs"],
   "cols": ["Solid at room temperature", "Doesn't end in -ium", "5 letters or fewer"],
   "answers": [
     "Hydrogen",

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Children's books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["The Very Hungry Caterpillar", "Eric Carle"],
-      ["Holes", "Louis Sachar"],
-      ["Black Beauty", "Anna Sewell"],
-      ["Charlotte's Web", "E. B. White"],
-      ["Goodnight Moon", "Margaret Wise Brown"]
+      ["Croatia", "Zagreb"],
+      ["Sweden", "Stockholm"],
+      ["Austria", "Vienna"],
+      ["Slovenia", "Ljubljana"],
+      ["France", "Paris"]
     ]
   },
   {
     "title": "Figures of myth and legend",
     "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Prometheus", "Stole fire for humans"],
       ["Atalanta", "Lost a race to golden apples"],
-      ["Icarus", "Flew too close to the sun"],
-      ["Ra", "Egyptian sun god"],
-      ["Ariadne", "Gave a thread to escape the maze"]
+      ["Heracles", "Performed twelve labors"],
+      ["Perseus", "Slew Medusa"],
+      ["Pandora", "Opened a forbidden jar"],
+      ["Maui", "Fished up islands"]
     ]
   },
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Denmark", "Copenhagen"],
-      ["Japan", "Tokyo"],
-      ["Poland", "Warsaw"],
-      ["Vietnam", "Hanoi"],
-      ["Austria", "Vienna"]
+      ["Typography", "Printed letters"],
+      ["Cardiology", "The heart"],
+      ["Embryology", "Development before birth"],
+      ["Viticulture", "Growing grapes"],
+      ["Anatomy", "Body structure"]
     ]
   }
 ]

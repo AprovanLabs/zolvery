@@ -1,35 +1,35 @@
 [
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
-    "pairs": [
-      ["Isaac Newton", "Laws of motion"],
-      ["Werner Heisenberg", "Uncertainty principle"],
-      ["Gregor Mendel", "Laws of inheritance"],
-      ["Antonie van Leeuwenhoek", "Microorganisms"],
-      ["Al-Khwarizmi", "Foundations of algebra"]
-    ]
-  },
-  {
     "title": "US states and their nicknames",
     "sides": ["State", "Nickname"],
     "pairs": [
-      ["Wisconsin", "Badger State"],
-      ["Rhode Island", "Ocean State"],
-      ["Vermont", "Green Mountain State"],
-      ["Minnesota", "Land of 10,000 Lakes"],
-      ["North Dakota", "Peace Garden State"]
+      ["Massachusetts", "Bay State"],
+      ["West Virginia", "Mountain State"],
+      ["Maine", "Pine Tree State"],
+      ["Indiana", "Hoosier State"],
+      ["Arkansas", "Natural State"]
     ]
   },
   {
-    "title": "Explorers and their journeys",
-    "sides": ["Explorer", "Journey"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["James Cook", "Mapped eastern Australia"],
-      ["Mae Jemison", "First Black woman in space"],
-      ["Amelia Earhart", "First woman to fly the Atlantic solo"],
-      ["Bessie Coleman", "Pioneering Black aviator"],
-      ["Marco Polo", "Venice to the court of Kublai Khan"]
+      ["Hematology", "Blood"],
+      ["Choreography", "Dance"],
+      ["Obstetrics", "Childbirth"],
+      ["Pharmacology", "Medicines"],
+      ["Calligraphy", "Beautiful handwriting"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Boreas", "The north wind"],
+      ["Nyx", "The night"],
+      ["Eos", "The dawn"],
+      ["Hades", "The underworld"],
+      ["Demeter", "The harvest"]
     ]
   }
 ]

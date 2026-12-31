@@ -1,35 +1,35 @@
 [
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Hammurabi", "Babylon"],
-      ["Nero", "Rome"],
-      ["Genghis Khan", "Mongol Empire"],
-      ["Skanderbeg", "Albania"],
-      ["Xerxes", "Persian Empire"]
+      ["Narcissus", "Fell in love with his reflection"],
+      ["Cassandra", "Prophesied but was never believed"],
+      ["Atlas", "Held up the sky"],
+      ["Osiris", "Egyptian ruler of the afterlife"],
+      ["Ra", "Egyptian sun god"]
     ]
   },
   {
-    "title": "Languages and where they are spoken",
-    "sides": ["Language", "Country"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["Burmese", "Myanmar"],
-      ["Quechua", "Peru"],
-      ["Tagalog", "Philippines"],
-      ["Sinhala", "Sri Lanka"],
-      ["Malagasy", "Madagascar"]
+      ["Ramen", "Japan"],
+      ["Ackee and saltfish", "Jamaica"],
+      ["Moules-frites", "Belgium"],
+      ["Rogan josh", "India"],
+      ["Risotto", "Italy"]
     ]
   },
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Blaise Pascal", "Pressure in fluids"],
-      ["Robert Hooke", "Cells in cork"],
-      ["Svante Arrhenius", "Greenhouse warming by carbon dioxide"],
-      ["James Chadwick", "Neutron"],
-      ["Louis Pasteur", "Germ theory of disease"]
+      ["Edward Scissorhands", "Tim Burton"],
+      ["Mary Poppins", "Robert Stevenson"],
+      ["In the Mood for Love", "Wong Kar-wai"],
+      ["Gravity", "Alfonso Cuarón"],
+      ["The Hurt Locker", "Kathryn Bigelow"]
     ]
   }
 ]

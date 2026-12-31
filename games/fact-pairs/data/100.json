@@ -1,35 +1,35 @@
 [
   {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
     "pairs": [
-      ["Sputnik", "Russian"],
-      ["Chutzpah", "Yiddish"],
-      ["Cookie", "Dutch"],
-      ["Ukulele", "Hawaiian"],
-      ["Chaos", "Greek"]
+      ["Paneer", "Milk"],
+      ["Nori", "Seaweed"],
+      ["Tahini", "Sesame seeds"],
+      ["Hummus", "Chickpeas"],
+      ["Polenta", "Cornmeal"]
     ]
   },
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Tom yum", "Thailand"],
-      ["Hákarl", "Iceland"],
-      ["Banh mi", "Vietnam"],
-      ["Fish and chips", "United Kingdom"],
-      ["Tourtière", "Canada"]
+      ["Brazil declares independence", "1822"],
+      ["Sputnik launched", "1957"],
+      ["German unification", "1871"],
+      ["Everest first climbed", "1953"],
+      ["Luther posts his Ninety-five Theses", "1517"]
     ]
   },
   {
-    "title": "Animals and their young",
-    "sides": ["Animal", "Young"],
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Butterfly", "Caterpillar"],
-      ["Eagle", "Eaglet"],
-      ["Bear", "Cub"],
-      ["Seal", "Pup"],
-      ["Llama", "Cria"]
+      ["Laos", "Vientiane"],
+      ["Bhutan", "Thimphu"],
+      ["Maldives", "Malé"],
+      ["Armenia", "Yerevan"],
+      ["Saudi Arabia", "Riyadh"]
     ]
   }
 ]

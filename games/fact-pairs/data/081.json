@@ -1,35 +1,35 @@
 [
   {
-    "title": "Greek gods and their domains",
-    "sides": ["God or goddess", "Domain"],
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
     "pairs": [
-      ["Dionysus", "Wine and festivity"],
-      ["Nike", "Victory"],
-      ["Selene", "The moon"],
-      ["Demeter", "The harvest"],
-      ["Iris", "The rainbow"]
+      ["Saturn", "Brightest rings"],
+      ["Ganymede", "Largest moon in the solar system"],
+      ["Venus", "Hottest planet"],
+      ["'Oumuamua", "First known interstellar visitor"],
+      ["Andromeda", "Nearest large galaxy"]
     ]
   },
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
     "pairs": [
-      ["Edwin Hubble", "Expanding universe"],
-      ["Albert Einstein", "Theory of relativity"],
-      ["Mary Anning", "Ichthyosaur fossils"],
-      ["Rachel Carson", "Dangers of pesticides"],
-      ["Hans Christian Ørsted", "Electricity makes magnetism"]
+      ["Scottish Gaelic", "United Kingdom"],
+      ["Marathi", "India"],
+      ["Malagasy", "Madagascar"],
+      ["Twi", "Ghana"],
+      ["Guaraní", "Paraguay"]
     ]
   },
   {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Tennessee", "Nashville"],
-      ["Alabama", "Montgomery"],
-      ["Montana", "Helena"],
-      ["Idaho", "Boise"],
-      ["Illinois", "Springfield"]
+      ["A Sunday on La Grande Jatte", "Georges Seurat"],
+      ["Campbell's Soup Cans", "Andy Warhol"],
+      ["The Thinker", "Auguste Rodin"],
+      ["Arnolfini Portrait", "Jan van Eyck"],
+      ["The Dance", "Henri Matisse"]
     ]
   }
 ]

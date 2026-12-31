@@ -1,35 +1,35 @@
 [
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
-    "pairs": [
-      ["Clam chowder", "United States"],
-      ["Khao soi", "Thailand"],
-      ["Ropa vieja", "Cuba"],
-      ["Rogan josh", "India"],
-      ["Bandeja paisa", "Colombia"]
-    ]
-  },
-  {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
-    "pairs": [
-      ["Guy Montag", "Fahrenheit 451"],
-      ["Paul Atreides", "Dune"],
-      ["Okonkwo", "Things Fall Apart"],
-      ["Quasimodo", "The Hunchback of Notre-Dame"],
-      ["Katniss Everdeen", "The Hunger Games"]
-    ]
-  },
-  {
     "title": "Elements and their symbols",
     "sides": ["Element", "Symbol"],
     "pairs": [
-      ["Palladium", "Pd"],
-      ["Zinc", "Zn"],
-      ["Sodium", "Na"],
+      ["Copper", "Cu"],
       ["Potassium", "K"],
+      ["Palladium", "Pd"],
+      ["Chromium", "Cr"],
       ["Cesium", "Cs"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Saudi Arabia", "Riyadh"],
+      ["Russia", "Moscow"],
+      ["Nepal", "Kathmandu"],
+      ["Czechia", "Prague"],
+      ["Iran", "Tehran"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Luncheon of the Boating Party", "Pierre-Auguste Renoir"],
+      ["Wanderer above the Sea of Fog", "Caspar David Friedrich"],
+      ["Composition with Red, Blue and Yellow", "Piet Mondrian"],
+      ["The Card Players", "Paul Cézanne"],
+      ["I and the Village", "Marc Chagall"]
     ]
   }
 ]

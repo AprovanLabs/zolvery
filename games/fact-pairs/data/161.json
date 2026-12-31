@@ -1,35 +1,35 @@
 [
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Alien", "Ridley Scott"],
-      ["Everything Everywhere All at Once", "The Daniels"],
-      ["The 400 Blows", "François Truffaut"],
-      ["Amélie", "Jean-Pierre Jeunet"],
-      ["The Hurt Locker", "Kathryn Bigelow"]
+      ["Beowulf", "Fought the monster Grendel"],
+      ["King Arthur", "Drew the sword from the stone"],
+      ["Scheherazade", "Told stories for 1,001 nights"],
+      ["Oedipus", "Solved the riddle of the Sphinx"],
+      ["Prometheus", "Stole fire for humans"]
     ]
   },
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Thieboudienne", "Senegal"],
-      ["Peking duck", "China"],
-      ["Ramen", "Japan"],
-      ["Khinkali", "Georgia"],
-      ["Pho", "Vietnam"]
+      ["Salar de Uyuni", "Bolivia"],
+      ["Lake Bled", "Slovenia"],
+      ["Golden Temple", "India"],
+      ["Colosseum", "Italy"],
+      ["Atomium", "Belgium"]
     ]
   },
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
     "pairs": [
-      ["Hand", "Height of horses"],
-      ["Lumen", "Light output"],
-      ["Newton", "Force"],
-      ["Joule", "Energy"],
-      ["Tesla", "Magnetic field"]
+      ["Kuiper belt", "Icy region beyond Neptune"],
+      ["Titan", "Moon with lakes of methane"],
+      ["Olympus Mons", "Tallest volcano in the solar system"],
+      ["Polaris", "The North Star"],
+      ["Pleiades", "The Seven Sisters star cluster"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Portugal", "Lisbon"],
+      ["Germany", "Berlin"],
+      ["India", "New Delhi"],
+      ["Morocco", "Rabat"],
+      ["Norway", "Oslo"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Poseidon", "The sea"],
+      ["Pan", "Shepherds and wild places"],
+      ["Hermes", "Messengers and travelers"],
+      ["Tyche", "Fortune"],
+      ["Aphrodite", "Love and beauty"]
+    ]
+  },
+  {
     "title": "Books and their authors",
     "sides": ["Book", "Author"],
     "pairs": [
-      ["On the Road", "Jack Kerouac"],
-      ["Foundation", "Isaac Asimov"],
-      ["The Kite Runner", "Khaled Hosseini"],
-      ["The Left Hand of Darkness", "Ursula K. Le Guin"],
-      ["Candide", "Voltaire"]
-    ]
-  },
-  {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
-    "pairs": [
-      ["Sydney Opera House", "Australia"],
-      ["Wadi Rum", "Jordan"],
-      ["Wat Arun", "Thailand"],
-      ["Eiffel Tower", "France"],
-      ["Mostar Bridge", "Bosnia and Herzegovina"]
-    ]
-  },
-  {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
-    "pairs": [
-      ["Vera Rubin", "Evidence for dark matter"],
-      ["Barbara McClintock", "Jumping genes"],
-      ["Edward Jenner", "Vaccination"],
-      ["James Clerk Maxwell", "Equations of electromagnetism"],
-      ["Andreas Vesalius", "Modern human anatomy"]
+      ["Norwegian Wood", "Haruki Murakami"],
+      ["Mrs Dalloway", "Virginia Woolf"],
+      ["War and Peace", "Leo Tolstoy"],
+      ["The Tale of Genji", "Murasaki Shikibu"],
+      ["Heidi", "Johanna Spyri"]
     ]
   }
 ]

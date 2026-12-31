@@ -1,35 +1,35 @@
 [
   {
-    "title": "US states and their nicknames",
-    "sides": ["State", "Nickname"],
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
     "pairs": [
-      ["New York", "Empire State"],
-      ["Massachusetts", "Bay State"],
-      ["Virginia", "Old Dominion"],
-      ["South Carolina", "Palmetto State"],
-      ["Arizona", "Grand Canyon State"]
+      ["Hippo", "Bloat"],
+      ["Crow", "Murder"],
+      ["Giraffe", "Tower"],
+      ["Lion", "Pride"],
+      ["Owl", "Parliament"]
     ]
   },
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
     "pairs": [
-      ["Peter and the Wolf", "Sergei Prokofiev"],
-      ["The Planets", "Gustav Holst"],
-      ["Pictures at an Exhibition", "Modest Mussorgsky"],
-      ["The Mikado", "Arthur Sullivan"],
-      ["Flight of the Bumblebee", "Nikolai Rimsky-Korsakov"]
+      ["Pico de Orizaba", "Mexico"],
+      ["Eyjafjallajökull", "Iceland"],
+      ["K2", "Pakistan"],
+      ["Mount Kinabalu", "Malaysia"],
+      ["Scafell Pike", "United Kingdom"]
     ]
   },
   {
-    "title": "Greek gods and their domains",
-    "sides": ["God or goddess", "Domain"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["Asclepius", "Medicine"],
-      ["Ares", "War"],
-      ["Hephaestus", "The forge"],
-      ["Tyche", "Fortune"],
-      ["Nyx", "The night"]
+      ["Janie Crawford", "Their Eyes Were Watching God"],
+      ["Jay Gatsby", "The Great Gatsby"],
+      ["Sancho Panza", "Don Quixote"],
+      ["Heathcliff", "Wuthering Heights"],
+      ["Atticus Finch", "To Kill a Mockingbird"]
     ]
   }
 ]

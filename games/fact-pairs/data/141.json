@@ -1,35 +1,35 @@
 [
   {
-    "title": "Languages and where they are spoken",
-    "sides": ["Language", "Country"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Yoruba", "Nigeria"],
-      ["Xhosa", "South Africa"],
-      ["Breton", "France"],
-      ["Mandarin", "China"],
-      ["Magyar", "Hungary"]
+      ["The School of Athens", "Raphael"],
+      ["Nighthawks", "Edward Hopper"],
+      ["The Night Watch", "Rembrandt"],
+      ["The Ballet Class", "Edgar Degas"],
+      ["Impression, Sunrise", "Claude Monet"]
     ]
   },
   {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Karaoke", "Japanese"],
-      ["Jerky", "Quechua"],
-      ["Kiwi", "Māori"],
-      ["Rendezvous", "French"],
-      ["Sabbath", "Hebrew"]
+      ["Eardrum", "Vibrates with sound"],
+      ["Cerebellum", "Balance and coordination"],
+      ["Thyroid", "Sets the pace of metabolism"],
+      ["Diaphragm", "Muscle that drives breathing"],
+      ["Clavicle", "Collarbone"]
     ]
   },
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Darius the Great", "Persian Empire"],
-      ["Babur", "Mughal Empire"],
-      ["Haile Selassie", "Ethiopia"],
-      ["Atahualpa", "Inca Empire"],
-      ["Marcus Aurelius", "Rome"]
+      ["Bangladesh", "Dhaka"],
+      ["Mongolia", "Ulaanbaatar"],
+      ["Jordan", "Amman"],
+      ["Georgia", "Tbilisi"],
+      ["Uzbekistan", "Tashkent"]
     ]
   }
 ]

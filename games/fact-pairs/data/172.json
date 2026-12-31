@@ -1,35 +1,35 @@
 [
   {
-    "title": "Greek gods and their domains",
-    "sides": ["God or goddess", "Domain"],
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["Nike", "Victory"],
-      ["Iris", "The rainbow"],
-      ["Demeter", "The harvest"],
-      ["Aphrodite", "Love and beauty"],
-      ["Boreas", "The north wind"]
+      ["Mae Jemison", "First Black woman in space"],
+      ["Neil Armstrong", "First steps on the Moon"],
+      ["Marco Polo", "Venice to the court of Kublai Khan"],
+      ["Amelia Earhart", "First woman to fly the Atlantic solo"],
+      ["Yang Liwei", "First Chinese astronaut in space"]
     ]
   },
   {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
     "pairs": [
-      ["The Seventh Seal", "Ingmar Bergman"],
-      ["Edward Scissorhands", "Tim Burton"],
-      ["Jaws", "Steven Spielberg"],
-      ["The Iron Giant", "Brad Bird"],
-      ["Taxi Driver", "Martin Scorsese"]
+      ["Pound sterling", "United Kingdom"],
+      ["Yuan", "China"],
+      ["Quetzal", "Guatemala"],
+      ["Franc", "Switzerland"],
+      ["Forint", "Hungary"]
     ]
   },
   {
-    "title": "European capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["Belarus", "Minsk"],
-      ["Greece", "Athens"],
-      ["Malta", "Valletta"],
-      ["Spain", "Madrid"],
-      ["United Kingdom", "London"]
+      ["Mohs scale", "Mineral hardness"],
+      ["Byte", "Digital data"],
+      ["Mach number", "Speed relative to sound"],
+      ["Acre", "Area of land"],
+      ["Beaufort scale", "Wind force"]
     ]
   }
 ]

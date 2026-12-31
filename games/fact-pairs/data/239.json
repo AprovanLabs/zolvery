@@ -3,33 +3,33 @@
     "title": "Borrowed words and their languages",
     "sides": ["Word", "Language"],
     "pairs": [
-      ["Condor", "Quechua"],
-      ["Kangaroo", "Guugu Yimithirr (Australia)"],
-      ["Slalom", "Norwegian"],
-      ["Hammock", "Taíno"],
-      ["Nirvana", "Sanskrit"]
+      ["Canoe", "Taíno"],
+      ["Boss", "Dutch"],
+      ["Souvenir", "French"],
+      ["Karaoke", "Japanese"],
+      ["Bagel", "Yiddish"]
     ]
   },
   {
-    "title": "Greek gods and their domains",
-    "sides": ["God or goddess", "Domain"],
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Athena", "Wisdom"],
-      ["Pan", "Shepherds and wild places"],
-      ["Hypnos", "Sleep"],
-      ["Eos", "The dawn"],
-      ["Artemis", "The hunt"]
+      ["Italy", "Rome"],
+      ["Czechia", "Prague"],
+      ["Denmark", "Copenhagen"],
+      ["Greece", "Athens"],
+      ["Russia", "Moscow"]
     ]
   },
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
     "pairs": [
-      ["Denali", "United States"],
-      ["Mount Damavand", "Iran"],
-      ["Mayon", "Philippines"],
-      ["Toubkal", "Morocco"],
-      ["Mont Ventoux", "France"]
+      ["Tungsten", "W"],
+      ["Lead", "Pb"],
+      ["Arsenic", "As"],
+      ["Chromium", "Cr"],
+      ["Palladium", "Pd"]
     ]
   }
 ]

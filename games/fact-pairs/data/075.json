@@ -1,35 +1,35 @@
 [
   {
-    "title": "Elements and their symbols",
-    "sides": ["Element", "Symbol"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Tin", "Sn"],
-      ["Californium", "Cf"],
-      ["Radon", "Rn"],
-      ["Lead", "Pb"],
-      ["Tungsten", "W"]
+      ["Storming of the Bastille", "1789"],
+      ["D-Day landings", "1944"],
+      ["Soviet Union dissolves", "1991"],
+      ["Suez Canal opens", "1869"],
+      ["World War I begins", "1914"]
     ]
   },
   {
-    "title": "Countries and their capitals",
+    "title": "European capitals",
     "sides": ["Country", "Capital"],
     "pairs": [
-      ["Hungary", "Budapest"],
-      ["China", "Beijing"],
-      ["Ghana", "Accra"],
-      ["Denmark", "Copenhagen"],
-      ["Brazil", "Brasília"]
+      ["Estonia", "Tallinn"],
+      ["Latvia", "Riga"],
+      ["Bosnia and Herzegovina", "Sarajevo"],
+      ["Malta", "Valletta"],
+      ["Belgium", "Brussels"]
     ]
   },
   {
-    "title": "Words for fears and loves",
-    "sides": ["Word", "Meaning"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Audiophile", "Lover of high-quality sound"],
-      ["Aerophobia", "Fear of flying"],
-      ["Arachnophobia", "Fear of spiders"],
-      ["Japanophile", "Lover of Japan"],
-      ["Francophile", "Lover of France"]
+      ["A Farewell to Arms", "Ernest Hemingway"],
+      ["Their Eyes Were Watching God", "Zora Neale Hurston"],
+      ["Fahrenheit 451", "Ray Bradbury"],
+      ["Around the World in Eighty Days", "Jules Verne"],
+      ["Foundation", "Isaac Asimov"]
     ]
   }
 ]

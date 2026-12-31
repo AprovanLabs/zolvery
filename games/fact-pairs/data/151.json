@@ -1,35 +1,35 @@
 [
   {
-    "title": "Greek and Roman names",
-    "sides": ["Greek", "Roman"],
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
     "pairs": [
-      ["Aphrodite", "Venus"],
-      ["Athena", "Minerva"],
-      ["Eos", "Aurora"],
-      ["Persephone", "Proserpina"],
-      ["Cronus", "Saturn"]
+      ["Mount Rainier", "United States"],
+      ["Blue Mountain Peak", "Jamaica"],
+      ["Triglav", "Slovenia"],
+      ["Mayon", "Philippines"],
+      ["Mount Ruapehu", "New Zealand"]
     ]
   },
   {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
     "pairs": [
-      ["South Dakota", "Pierre"],
-      ["Nebraska", "Lincoln"],
-      ["Oregon", "Salem"],
-      ["Kentucky", "Frankfort"],
-      ["Missouri", "Jefferson City"]
+      ["Glossophobia", "Fear of public speaking"],
+      ["Audiophile", "Lover of high-quality sound"],
+      ["Agoraphobia", "Fear of open or crowded places"],
+      ["Anglophile", "Lover of England"],
+      ["Logophile", "Lover of words"]
     ]
   },
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
     "pairs": [
-      ["Erwin Schrödinger", "Wave equation"],
-      ["Johannes Kepler", "Laws of planetary motion"],
-      ["Ole Rømer", "Speed of light"],
-      ["Pythagoras", "Right-triangle theorem"],
-      ["Archimedes", "Buoyancy"]
+      ["Leonidas", "Sparta"],
+      ["Abbas the Great", "Safavid Persia"],
+      ["William the Conqueror", "England"],
+      ["Kangxi", "Qing dynasty"],
+      ["Napoleon Bonaparte", "France"]
     ]
   }
 ]

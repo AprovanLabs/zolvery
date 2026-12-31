@@ -1,35 +1,35 @@
 [
   {
-    "title": "Languages and where they are spoken",
-    "sides": ["Language", "Country"],
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
     "pairs": [
-      ["Javanese", "Indonesia"],
-      ["Navajo", "United States"],
-      ["Scottish Gaelic", "United Kingdom"],
-      ["Guaraní", "Paraguay"],
-      ["Hebrew", "Israel"]
+      ["Nyx", "The night"],
+      ["Hera", "Marriage"],
+      ["Athena", "Wisdom"],
+      ["Hades", "The underworld"],
+      ["Demeter", "The harvest"]
     ]
   },
   {
     "title": "Music and its composers",
     "sides": ["Piece", "Composer"],
     "pairs": [
-      ["Moonlight Sonata", "Ludwig van Beethoven"],
-      ["Hungarian Rhapsodies", "Franz Liszt"],
-      ["Candide", "Leonard Bernstein"],
-      ["Water Music", "George Frideric Handel"],
-      ["4'33\"", "John Cage"]
+      ["Peter and the Wolf", "Sergei Prokofiev"],
+      ["Oklahoma!", "Richard Rodgers"],
+      ["The Magic Flute", "Wolfgang Amadeus Mozart"],
+      ["Carmen", "Georges Bizet"],
+      ["The Four Seasons", "Antonio Vivaldi"]
     ]
   },
   {
-    "title": "Greek gods and their domains",
-    "sides": ["God or goddess", "Domain"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["Hades", "The underworld"],
-      ["Iris", "The rainbow"],
-      ["Demeter", "The harvest"],
-      ["Hermes", "Messengers and travelers"],
-      ["Aphrodite", "Love and beauty"]
+      ["Philadelphia", "Delaware"],
+      ["Seville", "Guadalquivir"],
+      ["Delhi", "Yamuna"],
+      ["Cairo", "Nile"],
+      ["Cork", "Lee"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["Paradise Lost", "John Milton"],
-      ["Don Quixote", "Miguel de Cervantes"],
-      ["The Hunchback of Notre-Dame", "Victor Hugo"],
-      ["The Sound and the Fury", "William Faulkner"],
-      ["Dracula", "Bram Stoker"]
+      ["Mary Kingsley", "Travels in West Africa"],
+      ["Thor Heyerdahl", "Kon-Tiki raft voyage"],
+      ["Mae Jemison", "First Black woman in space"],
+      ["Bessie Coleman", "Pioneering Black aviator"],
+      ["Zheng He", "Ming treasure fleets"]
     ]
   },
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Epiglottis", "Guards the windpipe when swallowing"],
-      ["Iris", "Controls pupil size"],
-      ["Diaphragm", "Muscle that drives breathing"],
-      ["Red blood cells", "Carry oxygen"],
-      ["Achilles tendon", "Joins calf to heel"]
+      ["The Last Supper", "Leonardo da Vinci"],
+      ["Golconda", "René Magritte"],
+      ["The Milkmaid", "Johannes Vermeer"],
+      ["The Calling of Saint Matthew", "Caravaggio"],
+      ["The Birth of Venus", "Sandro Botticelli"]
     ]
   },
   {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Rhode Island", "Providence"],
-      ["Nebraska", "Lincoln"],
-      ["South Dakota", "Pierre"],
-      ["Vermont", "Montpelier"],
-      ["Oregon", "Salem"]
+      ["Canada", "Ottawa"],
+      ["Spain", "Madrid"],
+      ["Egypt", "Cairo"],
+      ["Italy", "Rome"],
+      ["Hungary", "Budapest"]
     ]
   }
 ]

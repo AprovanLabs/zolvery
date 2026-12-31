@@ -1,35 +1,35 @@
 [
   {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Pomp and Circumstance", "Edward Elgar"],
+      ["Rhapsody in Blue", "George Gershwin"],
+      ["Adagio for Strings", "Samuel Barber"],
+      ["In the Hall of the Mountain King", "Edvard Grieg"],
+      ["4'33\"", "John Cage"]
+    ]
+  },
+  {
     "title": "Dishes and where they come from",
     "sides": ["Dish", "Country"],
     "pairs": [
-      ["Bibimbap", "South Korea"],
-      ["Sushi", "Japan"],
-      ["Rendang", "Indonesia"],
-      ["Smørrebrød", "Denmark"],
-      ["Sinigang", "Philippines"]
+      ["Chicken adobo", "Philippines"],
+      ["Ackee and saltfish", "Jamaica"],
+      ["Ramen", "Japan"],
+      ["Banh mi", "Vietnam"],
+      ["Stamppot", "Netherlands"]
     ]
   },
   {
     "title": "Scientists and their discoveries",
     "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["Alexander von Humboldt", "Climate zones by altitude"],
-      ["Marie Curie", "Radium"],
-      ["Kurt Gödel", "Incompleteness theorems"],
-      ["Paul Dirac", "Prediction of antimatter"],
-      ["Clyde Tombaugh", "Pluto"]
-    ]
-  },
-  {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
-    "pairs": [
-      ["La Dolce Vita", "Federico Fellini"],
-      ["Back to the Future", "Robert Zemeckis"],
-      ["The Wizard of Oz", "Victor Fleming"],
-      ["Inside Out", "Pete Docter"],
-      ["Mary Poppins", "Robert Stevenson"]
+      ["Cecilia Payne-Gaposchkin", "Stars are mostly hydrogen"],
+      ["Eratosthenes", "Circumference of the Earth"],
+      ["Tu Youyou", "Artemisinin for malaria"],
+      ["Robert Hooke", "Cells in cork"],
+      ["René Descartes", "Coordinate geometry"]
     ]
   }
 ]

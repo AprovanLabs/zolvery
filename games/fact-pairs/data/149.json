@@ -3,33 +3,33 @@
     "title": "Cities and their rivers",
     "sides": ["City", "River"],
     "pairs": [
-      ["Melbourne", "Yarra"],
-      ["New Orleans", "Mississippi"],
-      ["Porto", "Douro"],
+      ["Wuhan", "Yangtze"],
       ["Boston", "Charles"],
-      ["Innsbruck", "Inn"]
+      ["Memphis", "Mississippi"],
+      ["Tokyo", "Sumida"],
+      ["Baghdad", "Tigris"]
     ]
   },
   {
-    "title": "Words for fears and loves",
-    "sides": ["Word", "Meaning"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Japanophile", "Lover of Japan"],
-      ["Francophile", "Lover of France"],
-      ["Audiophile", "Lover of high-quality sound"],
-      ["Arachnophobia", "Fear of spiders"],
-      ["Aerophobia", "Fear of flying"]
+      ["Forrest Gump", "Robert Zemeckis"],
+      ["Blade Runner", "Ridley Scott"],
+      ["Barbie", "Greta Gerwig"],
+      ["Seven Samurai", "Akira Kurosawa"],
+      ["Ratatouille", "Brad Bird"]
     ]
   },
   {
-    "title": "Greek gods and their domains",
-    "sides": ["God or goddess", "Domain"],
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
     "pairs": [
-      ["Apollo", "Music and prophecy"],
-      ["Hypnos", "Sleep"],
-      ["Pan", "Shepherds and wild places"],
-      ["Zeus", "Sky and thunder"],
-      ["Athena", "Wisdom"]
+      ["Molasses", "Sugarcane"],
+      ["Prunes", "Plums"],
+      ["Ketchup", "Tomatoes"],
+      ["Vanilla", "Orchid pods"],
+      ["Raisins", "Grapes"]
     ]
   }
 ]

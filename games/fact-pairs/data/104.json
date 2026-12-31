@@ -1,35 +1,35 @@
 [
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
     "pairs": [
-      ["Alhambra", "Spain"],
-      ["Valley of the Kings", "Egypt"],
-      ["Serengeti", "Tanzania"],
-      ["Twelve Apostles", "Australia"],
-      ["Golden Temple", "India"]
+      ["Fanfare for the Common Man", "Aaron Copland"],
+      ["Also sprach Zarathustra", "Richard Strauss"],
+      ["Danse macabre", "Camille Saint-Saëns"],
+      ["The Sound of Music", "Richard Rodgers"],
+      ["1812 Overture", "Pyotr Ilyich Tchaikovsky"]
     ]
   },
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Arnolfini Portrait", "Jan van Eyck"],
-      ["At the Moulin Rouge", "Henri de Toulouse-Lautrec"],
-      ["Girl with a Pearl Earring", "Johannes Vermeer"],
-      ["The Kiss", "Gustav Klimt"],
-      ["Luncheon of the Boating Party", "Pierre-Auguste Renoir"]
+      ["Canada", "Ottawa"],
+      ["Barbados", "Bridgetown"],
+      ["Peru", "Lima"],
+      ["Haiti", "Port-au-Prince"],
+      ["Venezuela", "Caracas"]
     ]
   },
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
     "pairs": [
-      ["Ivan the Terrible", "Russia"],
-      ["Attila", "Huns"],
-      ["Alexander the Great", "Macedonia"],
-      ["Napoleon Bonaparte", "France"],
-      ["Abbas the Great", "Safavid Persia"]
+      ["Giraffe", "African savanna"],
+      ["Narwhal", "Arctic"],
+      ["Kiwi", "New Zealand"],
+      ["Snow leopard", "Himalayas"],
+      ["Kookaburra", "Australia"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
     "pairs": [
-      ["Jane Goodall", "Tool use by chimpanzees"],
-      ["Henrietta Swan Leavitt", "Measuring distances to stars"],
-      ["Stephen Hawking", "Radiation from black holes"],
-      ["Ernest Rutherford", "Atomic nucleus"],
-      ["Rosalind Franklin", "X-ray image of DNA"]
+      ["Trypophobia", "Fear of clusters of holes"],
+      ["Claustrophobia", "Fear of tight spaces"],
+      ["Arachnophobia", "Fear of spiders"],
+      ["Bibliophile", "Lover of books"],
+      ["Nyctophobia", "Fear of the dark"]
     ]
   },
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Icarus", "Flew too close to the sun"],
-      ["Cassandra", "Prophesied but was never believed"],
-      ["Prometheus", "Stole fire for humans"],
-      ["Atalanta", "Lost a race to golden apples"],
-      ["Anubis", "Jackal-headed guardian of the dead"]
+      ["Where the Wild Things Are", "Maurice Sendak"],
+      ["Harriet the Spy", "Louise Fitzhugh"],
+      ["Harold and the Purple Crayon", "Crockett Johnson"],
+      ["Wonder", "R. J. Palacio"],
+      ["Black Beauty", "Anna Sewell"]
     ]
   },
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
     "pairs": [
-      ["Toulouse", "Garonne"],
-      ["Florence", "Arno"],
-      ["São Paulo", "Tietê"],
-      ["Belfast", "Lagan"],
-      ["Albany", "Hudson"]
+      ["Yen", "Japan"],
+      ["Cedi", "Ghana"],
+      ["Rupiah", "Indonesia"],
+      ["Krona", "Sweden"],
+      ["Guaraní", "Paraguay"]
     ]
   }
 ]

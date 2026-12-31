@@ -1,35 +1,35 @@
 [
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
     "pairs": [
-      ["South Korea", "Seoul"],
-      ["Italy", "Rome"],
-      ["Sweden", "Stockholm"],
-      ["Philippines", "Manila"],
-      ["Thailand", "Bangkok"]
+      ["New York", "Empire State"],
+      ["North Dakota", "Peace Garden State"],
+      ["Louisiana", "Pelican State"],
+      ["Michigan", "Great Lakes State"],
+      ["Washington", "Evergreen State"]
     ]
   },
   {
-    "title": "Children's books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["The Book Thief", "Markus Zusak"],
-      ["Coraline", "Neil Gaiman"],
-      ["The Giver", "Lois Lowry"],
-      ["Matilda", "Roald Dahl"],
-      ["Hatchet", "Gary Paulsen"]
+      ["Captain Nemo", "20,000 Leagues Under the Sea"],
+      ["Arthur Dent", "The Hitchhiker's Guide to the Galaxy"],
+      ["Ebenezer Scrooge", "A Christmas Carol"],
+      ["Pip", "Great Expectations"],
+      ["Becky Sharp", "Vanity Fair"]
     ]
   },
   {
-    "title": "Sports terms and their sports",
-    "sides": ["Term", "Sport"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Scull", "Rowing"],
-      ["Butterfly", "Swimming"],
-      ["Slam dunk", "Basketball"],
-      ["Uneven bars", "Gymnastics"],
-      ["Pole position", "Auto racing"]
+      ["Merlin", "Wizard of Camelot"],
+      ["Robin Hood", "Robbed the rich to give to the poor"],
+      ["Arachne", "Was turned into a spider"],
+      ["Icarus", "Flew too close to the sun"],
+      ["Theseus", "Slew the Minotaur"]
     ]
   }
 ]

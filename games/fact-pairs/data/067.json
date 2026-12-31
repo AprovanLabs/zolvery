@@ -1,35 +1,35 @@
 [
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Merlin", "Wizard of Camelot"],
-      ["King Arthur", "Drew the sword from the stone"],
-      ["Jason", "Sought the Golden Fleece"],
-      ["Beowulf", "Fought the monster Grendel"],
-      ["Odin", "Gave an eye for wisdom"]
+      ["Adrenal glands", "Release adrenaline"],
+      ["Pituitary gland", "Master hormone gland"],
+      ["Kidneys", "Filter blood into urine"],
+      ["Scapula", "Shoulder blade"],
+      ["Lungs", "Take in oxygen"]
     ]
   },
   {
     "title": "Languages and where they are spoken",
     "sides": ["Language", "Country"],
     "pairs": [
-      ["Marathi", "India"],
-      ["Nahuatl", "Mexico"],
-      ["Urdu", "Pakistan"],
-      ["Amharic", "Ethiopia"],
-      ["Bambara", "Mali"]
+      ["Farsi", "Iran"],
+      ["Hindi", "India"],
+      ["Suomi", "Finland"],
+      ["Tok Pisin", "Papua New Guinea"],
+      ["Basque", "Spain"]
     ]
   },
   {
-    "title": "Animals and their group names",
-    "sides": ["Animal", "Group"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Owl", "Parliament"],
-      ["Goose", "Gaggle"],
-      ["Fish", "School"],
-      ["Rhino", "Crash"],
-      ["Jellyfish", "Smack"]
+      ["Anna Karenina", "Leo Tolstoy"],
+      ["Don Quixote", "Miguel de Cervantes"],
+      ["The Canterbury Tales", "Geoffrey Chaucer"],
+      ["Lord of the Flies", "William Golding"],
+      ["The Road", "Cormac McCarthy"]
     ]
   }
 ]

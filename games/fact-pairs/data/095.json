@@ -1,35 +1,35 @@
 [
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Charles Goodyear", "Vulcanized rubber"],
-      ["Guglielmo Marconi", "Long-distance radio"],
-      ["Earle Dickson", "Adhesive bandage"],
-      ["László Bíró", "Ballpoint pen"],
-      ["Adolphe Sax", "Saxophone"]
+      ["Okavango Delta", "Botswana"],
+      ["Chichén Itzá", "Mexico"],
+      ["Itsukushima Shrine", "Japan"],
+      ["Waitomo Caves", "New Zealand"],
+      ["Viñales Valley", "Cuba"]
     ]
   },
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Habanera", "Georges Bizet"],
-      ["Eine kleine Nachtmusik", "Wolfgang Amadeus Mozart"],
-      ["Ride of the Valkyries", "Richard Wagner"],
-      ["Für Elise", "Ludwig van Beethoven"],
-      ["Canon in D", "Johann Pachelbel"]
+      ["Coyote", "Nahuatl"],
+      ["Tattoo", "Tahitian"],
+      ["Tsunami", "Japanese"],
+      ["Igloo", "Inuktitut"],
+      ["Shampoo", "Hindi"]
     ]
   },
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
     "pairs": [
-      ["Grossglockner", "Austria"],
-      ["Mount Cook", "New Zealand"],
-      ["Mount Robson", "Canada"],
-      ["Mont Ventoux", "France"],
-      ["Ben Nevis", "United Kingdom"]
+      ["Neptune", "Windiest planet"],
+      ["Enceladus", "Moon spraying geysers of ice"],
+      ["Uranus", "Spins on its side"],
+      ["Proxima Centauri", "Nearest star after the Sun"],
+      ["Ceres", "Largest body in the asteroid belt"]
     ]
   }
 ]

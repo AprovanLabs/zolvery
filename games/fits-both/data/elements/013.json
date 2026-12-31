@@ -1,7 +1,7 @@
 {
   "kind": "element",
   "title": "Chemical elements",
-  "rows": ["Metalloid", "Symbol starts differently", "Known since ancient times"],
+  "rows": ["Metalloid", "Symbol's first letter differs", "Known since ancient times"],
   "cols": ["Atomic number under 20", "Doesn't end in -ium", "Solid at room temperature"],
   "answers": [
     "Hydrogen",

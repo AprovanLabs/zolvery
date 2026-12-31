@@ -1,35 +1,35 @@
 [
   {
-    "title": "Children's books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["Hatchet", "Gary Paulsen"],
-      ["The Giver", "Lois Lowry"],
-      ["The Book Thief", "Markus Zusak"],
-      ["Matilda", "Roald Dahl"],
-      ["The Snowy Day", "Ezra Jack Keats"]
+      ["Tom Joad", "The Grapes of Wrath"],
+      ["Pip", "Great Expectations"],
+      ["Arthur Dent", "The Hitchhiker's Guide to the Galaxy"],
+      ["Captain Nemo", "20,000 Leagues Under the Sea"],
+      ["Ebenezer Scrooge", "A Christmas Carol"]
     ]
   },
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["K2", "Pakistan"],
-      ["Mount Kosciuszko", "Australia"],
-      ["Annapurna", "Nepal"],
-      ["Mount Tai", "China"],
-      ["Pico de Orizaba", "Mexico"]
+      ["Denmark", "Copenhagen"],
+      ["Italy", "Rome"],
+      ["Czechia", "Prague"],
+      ["Greece", "Athens"],
+      ["Russia", "Moscow"]
     ]
   },
   {
-    "title": "Elements and their symbols",
-    "sides": ["Element", "Symbol"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["Magnesium", "Mg"],
-      ["Strontium", "Sr"],
-      ["Silver", "Ag"],
-      ["Iron", "Fe"],
-      ["Californium", "Cf"]
+      ["Barbara McClintock", "Jumping genes"],
+      ["Nicolaus Copernicus", "Sun-centered solar system"],
+      ["Marie Curie", "Radium"],
+      ["Andrew Wiles", "Proof of Fermat's last theorem"],
+      ["Edmond Halley", "Return of a comet"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Children's books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
     "pairs": [
-      ["The Giving Tree", "Shel Silverstein"],
-      ["Little House on the Prairie", "Laura Ingalls Wilder"],
-      ["Peter Pan", "J. M. Barrie"],
-      ["Where the Wild Things Are", "Maurice Sendak"],
-      ["The Lion, the Witch and the Wardrobe", "C. S. Lewis"]
+      ["Hygrometer", "Humidity"],
+      ["Gyroscope", "Orientation"],
+      ["Anemometer", "Wind speed"],
+      ["Sundial", "Time by shadow"],
+      ["Geiger counter", "Radiation"]
     ]
   },
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
     "pairs": [
-      ["Fathom", "Depth of water"],
-      ["Kelvin", "Temperature"],
-      ["Ampere", "Electric current"],
-      ["Diopter", "Lens strength"],
-      ["Radian", "Angle"]
+      ["Athena", "Wisdom"],
+      ["Ares", "War"],
+      ["Hebe", "Youth"],
+      ["Asclepius", "Medicine"],
+      ["Hestia", "The hearth"]
     ]
   },
   {
     "title": "Landmarks and their countries",
     "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Taj Mahal", "India"],
-      ["Château Frontenac", "Canada"],
-      ["Sagrada Família", "Spain"],
-      ["Uluru", "Australia"],
-      ["Petronas Towers", "Malaysia"]
+      ["Great Mosque of Djenné", "Mali"],
+      ["Shwedagon Pagoda", "Myanmar"],
+      ["Great Pyramid of Giza", "Egypt"],
+      ["Neuschwanstein Castle", "Germany"],
+      ["Chocolate Hills", "Philippines"]
     ]
   }
 ]

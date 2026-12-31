@@ -1,35 +1,35 @@
 [
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["John Dalton", "Atomic theory"],
-      ["Euclid", "Elements of geometry"],
-      ["Andrew Wiles", "Proof of Fermat's last theorem"],
-      ["Charles Darwin", "Evolution by natural selection"],
-      ["Alfred Wegener", "Continental drift"]
+      ["Vasco da Gama", "Sea route from Europe to India"],
+      ["Bertrand Piccard", "Ballooned nonstop around the world"],
+      ["Jacques Piccard", "First dive to the Mariana Trench"],
+      ["John Glenn", "First American to orbit Earth"],
+      ["Fridtjof Nansen", "Crossed Greenland on skis"]
     ]
   },
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Mansaf", "Jordan"],
-      ["Hāngī", "New Zealand"],
-      ["Colcannon", "Ireland"],
-      ["Moules-frites", "Belgium"],
-      ["Tabbouleh", "Lebanon"]
+      ["Nigeria", "Abuja"],
+      ["Zambia", "Lusaka"],
+      ["Zimbabwe", "Harare"],
+      ["Madagascar", "Antananarivo"],
+      ["Mali", "Bamako"]
     ]
   },
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
     "pairs": [
-      ["Slaughterhouse-Five", "Kurt Vonnegut"],
-      ["Anne of Green Gables", "L. M. Montgomery"],
-      ["Life of Pi", "Yann Martel"],
-      ["Siddhartha", "Hermann Hesse"],
-      ["Rebecca", "Daphne du Maurier"]
+      ["Altimeter", "Altitude"],
+      ["Sonar", "Underwater distance by sound"],
+      ["Calipers", "Thickness of small objects"],
+      ["Glucometer", "Blood sugar"],
+      ["Audiometer", "Hearing"]
     ]
   }
 ]

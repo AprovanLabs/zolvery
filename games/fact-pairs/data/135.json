@@ -1,35 +1,35 @@
 [
   {
-    "title": "Sports terms and their sports",
-    "sides": ["Term", "Sport"],
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
     "pairs": [
-      ["Belay", "Climbing"],
-      ["Tacking", "Sailing"],
-      ["Ollie", "Skateboarding"],
-      ["Alley-oop", "Basketball"],
-      ["Wicket", "Cricket"]
+      ["Alabama", "Yellowhammer State"],
+      ["Kansas", "Sunflower State"],
+      ["Pennsylvania", "Keystone State"],
+      ["Texas", "Lone Star State"],
+      ["Missouri", "Show-Me State"]
     ]
   },
   {
-    "title": "Cities and their rivers",
-    "sides": ["City", "River"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Manila", "Pasig"],
-      ["Rome", "Tiber"],
-      ["Bratislava", "Danube"],
-      ["Glasgow", "Clyde"],
-      ["Riga", "Daugava"]
+      ["Algebra", "Arabic"],
+      ["Kindergarten", "German"],
+      ["Yoga", "Sanskrit"],
+      ["Democracy", "Greek"],
+      ["Graffiti", "Italian"]
     ]
   },
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["Rudolf Diesel", "Compression-ignition engine"],
-      ["John Pemberton", "Coca-Cola"],
-      ["Johannes Gutenberg", "Movable-type printing press"],
-      ["Linus Torvalds", "Linux kernel"],
-      ["Ralph Baer", "Home video game console"]
+      ["Sally Ride", "First American woman in space"],
+      ["Ibn Battuta", "Travels across Africa and Asia"],
+      ["Edmund Hillary", "First ascent of Everest"],
+      ["Roald Amundsen", "First to reach the South Pole"],
+      ["Nellie Bly", "Around the world in 72 days"]
     ]
   }
 ]

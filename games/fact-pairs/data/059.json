@@ -1,35 +1,35 @@
 [
   {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["On the Road", "Jack Kerouac"],
+      ["The Divine Comedy", "Dante Alighieri"],
+      ["The Hobbit", "J. R. R. Tolkien"],
+      ["Brave New World", "Aldous Huxley"],
+      ["Anne of Green Gables", "L. M. Montgomery"]
+    ]
+  },
+  {
     "title": "Space objects and their claims to fame",
     "sides": ["Object", "Known for"],
     "pairs": [
-      ["Enceladus", "Moon spraying geysers of ice"],
-      ["Ceres", "Largest body in the asteroid belt"],
-      ["Uranus", "Spins on its side"],
-      ["Crab Nebula", "Remains of a supernova seen in 1054"],
-      ["Halley's Comet", "Returns about every 76 years"]
+      ["Polaris", "The North Star"],
+      ["Oort cloud", "Distant shell of icy bodies"],
+      ["Pleiades", "The Seven Sisters star cluster"],
+      ["Io", "Most volcanic world"],
+      ["Olympus Mons", "Tallest volcano in the solar system"]
     ]
   },
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["Spain", "Madrid"],
-      ["France", "Paris"],
-      ["Finland", "Helsinki"],
-      ["Iceland", "Reykjavík"],
-      ["New Zealand", "Wellington"]
-    ]
-  },
-  {
-    "title": "Films and their directors",
-    "sides": ["Film", "Director"],
-    "pairs": [
-      ["The Shape of Water", "Guillermo del Toro"],
-      ["Inception", "Christopher Nolan"],
-      ["Moonlight", "Barry Jenkins"],
-      ["Get Out", "Jordan Peele"],
-      ["Raiders of the Lost Ark", "Steven Spielberg"]
+      ["Colcannon", "Ireland"],
+      ["Butter chicken", "India"],
+      ["Pastel de nata", "Portugal"],
+      ["Lamington", "Australia"],
+      ["Gumbo", "United States"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
     "pairs": [
-      ["Ashoka", "Maurya Empire"],
-      ["Croesus", "Lydia"],
-      ["Leonidas", "Sparta"],
-      ["Nebuchadnezzar II", "Babylon"],
-      ["Charlemagne", "Frankish Empire"]
+      ["Ganymede", "Largest moon in the solar system"],
+      ["Andromeda", "Nearest large galaxy"],
+      ["Proxima Centauri", "Nearest star after the Sun"],
+      ["Uranus", "Spins on its side"],
+      ["Ceres", "Largest body in the asteroid belt"]
     ]
   },
   {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["A Streetcar Named Desire", "Tennessee Williams"],
-      ["Waiting for Godot", "Samuel Beckett"],
-      ["Tartuffe", "Molière"],
-      ["An Inspector Calls", "J. B. Priestley"],
-      ["Private Lives", "Noël Coward"]
+      ["Gregor Samsa", "The Metamorphosis"],
+      ["Natasha Rostova", "War and Peace"],
+      ["Hester Prynne", "The Scarlet Letter"],
+      ["Long John Silver", "Treasure Island"],
+      ["Scarlett O'Hara", "Gone with the Wind"]
     ]
   },
   {
-    "title": "US states and their capitals",
-    "sides": ["State", "Capital"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["West Virginia", "Charleston"],
-      ["Alaska", "Juneau"],
-      ["Colorado", "Denver"],
-      ["Tennessee", "Nashville"],
-      ["Idaho", "Boise"]
+      ["Rosario", "Paraná"],
+      ["Zurich", "Limmat"],
+      ["Albany", "Hudson"],
+      ["Dublin", "Liffey"],
+      ["London", "Thames"]
     ]
   }
 ]

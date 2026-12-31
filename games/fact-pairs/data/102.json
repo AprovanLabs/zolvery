@@ -1,35 +1,35 @@
 [
   {
-    "title": "Fields of study and their subjects",
-    "sides": ["Field", "Subject"],
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
     "pairs": [
-      ["Metallurgy", "Metals"],
-      ["Oceanography", "Oceans"],
-      ["Viticulture", "Growing grapes"],
-      ["Psychiatry", "Mental illness"],
-      ["Orthodontics", "Straightening teeth"]
+      ["The Treachery of Images", "René Magritte"],
+      ["The Tower of Babel", "Pieter Bruegel the Elder"],
+      ["The Scream", "Edvard Munch"],
+      ["American Gothic", "Grant Wood"],
+      ["Primavera", "Sandro Botticelli"]
     ]
   },
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
     "pairs": [
-      ["Turkey", "Ankara"],
-      ["Belgium", "Brussels"],
-      ["United Kingdom", "London"],
-      ["Colombia", "Bogotá"],
-      ["Iran", "Tehran"]
+      ["Flamingo", "Flamboyance"],
+      ["Cattle", "Herd"],
+      ["Fish", "School"],
+      ["Rhino", "Crash"],
+      ["Wolf", "Pack"]
     ]
   },
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Ghana gains independence", "1957"],
-      ["Columbus reaches the Americas", "1492"],
-      ["US Civil War begins", "1861"],
-      ["Luther posts his Ninety-five Theses", "1517"],
-      ["Titanic sinks", "1912"]
+      ["Baalbek", "Lebanon"],
+      ["Acropolis", "Greece"],
+      ["Stonehenge", "United Kingdom"],
+      ["Old Havana", "Cuba"],
+      ["Cartagena old town", "Colombia"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Words for fears and loves",
-    "sides": ["Word", "Meaning"],
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
     "pairs": [
-      ["Sinophile", "Lover of China"],
-      ["Nyctophobia", "Fear of the dark"],
-      ["Thalassophobia", "Fear of deep water"],
-      ["Triskaidekaphobia", "Fear of the number 13"],
-      ["Logophile", "Lover of words"]
+      ["Gregor Mendel", "Laws of inheritance"],
+      ["Henrietta Swan Leavitt", "Measuring distances to stars"],
+      ["Charles Richter", "Earthquake magnitude scale"],
+      ["Alfred Wegener", "Continental drift"],
+      ["Georg Ohm", "Law of electrical resistance"]
     ]
   },
   {
-    "title": "Inventors and their inventions",
-    "sides": ["Inventor", "Invention"],
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Elisha Otis", "Safety elevator"],
-      ["Bartolomeo Cristofori", "Piano"],
-      ["Steve Wozniak", "Apple I computer"],
-      ["L. L. Zamenhof", "Esperanto"],
-      ["Louis Pasteur", "Heat treatment for milk"]
+      ["Barbados", "Bridgetown"],
+      ["Canada", "Ottawa"],
+      ["Haiti", "Port-au-Prince"],
+      ["Peru", "Lima"],
+      ["United States", "Washington, D.C."]
     ]
   },
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Mohenjo-daro", "Pakistan"],
-      ["Atomium", "Belgium"],
-      ["Komodo Island", "Indonesia"],
-      ["Wawel Castle", "Poland"],
-      ["Pompeii", "Italy"]
+      ["Nomadland", "Chloé Zhao"],
+      ["It's a Wonderful Life", "Frank Capra"],
+      ["Pulp Fiction", "Quentin Tarantino"],
+      ["Metropolis", "Fritz Lang"],
+      ["Life of Pi", "Ang Lee"]
     ]
   }
 ]

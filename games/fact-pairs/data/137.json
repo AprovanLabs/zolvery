@@ -1,35 +1,35 @@
 [
   {
-    "title": "Greek and Roman names",
-    "sides": ["Greek", "Roman"],
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
     "pairs": [
-      ["Heracles", "Hercules"],
-      ["Odysseus", "Ulysses"],
-      ["Hades", "Pluto"],
-      ["Ares", "Mars"],
-      ["Hera", "Juno"]
+      ["Mount Elbrus", "Russia"],
+      ["Mount Vesuvius", "Italy"],
+      ["Mount Whitney", "United States"],
+      ["Mount Robson", "Canada"],
+      ["Villarrica", "Chile"]
     ]
   },
   {
-    "title": "Dishes and where they come from",
-    "sides": ["Dish", "Country"],
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
     "pairs": [
-      ["Köttbullar", "Sweden"],
-      ["Kabsa", "Saudi Arabia"],
-      ["Egusi soup", "Nigeria"],
-      ["Xiaolongbao", "China"],
-      ["Feijoada", "Brazil"]
+      ["Merlin", "Wizard of Camelot"],
+      ["Icarus", "Flew too close to the sun"],
+      ["Theseus", "Slew the Minotaur"],
+      ["Robin Hood", "Robbed the rich to give to the poor"],
+      ["Arachne", "Was turned into a spider"]
     ]
   },
   {
-    "title": "Animals and their young",
-    "sides": ["Animal", "Young"],
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
     "pairs": [
-      ["Pig", "Piglet"],
-      ["Duck", "Duckling"],
-      ["Owl", "Owlet"],
-      ["Horse", "Foal"],
-      ["Cow", "Calf"]
+      ["Saffron", "Crocus flowers"],
+      ["Tofu", "Soybeans"],
+      ["Falafel", "Chickpeas"],
+      ["Tzatziki", "Yogurt and cucumber"],
+      ["Cider", "Apples"]
     ]
   }
 ]

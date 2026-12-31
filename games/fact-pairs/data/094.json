@@ -1,35 +1,35 @@
 [
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Thyroid", "Sets the pace of metabolism"],
-      ["Mandible", "Lower jaw"],
-      ["Eardrum", "Vibrates with sound"],
-      ["Femur", "Longest bone"],
-      ["Trachea", "Carries air to the lungs"]
-    ]
-  },
-  {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
-    "pairs": [
-      ["Old Havana", "Cuba"],
-      ["Ephesus", "Turkey"],
-      ["Potala Palace", "China"],
-      ["Waitomo Caves", "New Zealand"],
-      ["Persepolis", "Iran"]
+      ["New Jersey", "Trenton"],
+      ["Illinois", "Springfield"],
+      ["Colorado", "Denver"],
+      ["Tennessee", "Nashville"],
+      ["North Dakota", "Bismarck"]
     ]
   },
   {
     "title": "Books and their authors",
     "sides": ["Book", "Author"],
     "pairs": [
-      ["The Three Musketeers", "Alexandre Dumas"],
-      ["The Catcher in the Rye", "J. D. Salinger"],
-      ["The House of the Spirits", "Isabel Allende"],
-      ["The God of Small Things", "Arundhati Roy"],
-      ["Les Misérables", "Victor Hugo"]
+      ["The Name of the Rose", "Umberto Eco"],
+      ["Dracula", "Bram Stoker"],
+      ["The Hitchhiker's Guide to the Galaxy", "Douglas Adams"],
+      ["The Secret Garden", "Frances Hodgson Burnett"],
+      ["Gone with the Wind", "Margaret Mitchell"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Heraldry", "Coats of arms"],
+      ["Cinematography", "Filming"],
+      ["Paleontology", "Fossils"],
+      ["Pulmonology", "Lungs"],
+      ["Meteorology", "Weather"]
     ]
   }
 ]

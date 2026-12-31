@@ -1,35 +1,35 @@
 [
   {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Pyramids of Meroë", "Sudan"],
+      ["Pompeii", "Italy"],
+      ["Prambanan", "Indonesia"],
+      ["Saint Basil's Cathedral", "Russia"],
+      ["Hassan II Mosque", "Morocco"]
+    ]
+  },
+  {
     "title": "Sports terms and their sports",
     "sides": ["Term", "Sport"],
     "pairs": [
-      ["Gutter ball", "Bowling"],
-      ["Castling", "Chess"],
-      ["Épée", "Fencing"],
-      ["Ippon", "Judo"],
-      ["Free throw", "Basketball"]
+      ["Coxswain", "Rowing"],
+      ["Birdie", "Golf"],
+      ["Jab", "Boxing"],
+      ["Pommel horse", "Gymnastics"],
+      ["Ruck", "Rugby"]
     ]
   },
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
     "pairs": [
-      ["Spectrometer", "Spectrum of light"],
-      ["Altimeter", "Altitude"],
-      ["Hygrometer", "Humidity"],
-      ["Barometer", "Air pressure"],
-      ["Gyroscope", "Orientation"]
-    ]
-  },
-  {
-    "title": "Capitals of the Americas",
-    "sides": ["Country", "Capital"],
-    "pairs": [
-      ["Peru", "Lima"],
-      ["Brazil", "Brasília"],
-      ["Ecuador", "Quito"],
-      ["Argentina", "Buenos Aires"],
-      ["Nicaragua", "Managua"]
+      ["Stomach", "Churns food with acid"],
+      ["Neurons", "Carry nerve signals"],
+      ["Spleen", "Filters old blood cells"],
+      ["Small intestine", "Absorbs most nutrients"],
+      ["White blood cells", "Fight infection"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Stomach", "Churns food with acid"],
-      ["Liver", "Makes bile"],
-      ["Tendons", "Join muscle to bone"],
-      ["Hippocampus", "Forms memories"],
-      ["White blood cells", "Fight infection"]
+      ["Nicaragua", "Managua"],
+      ["Honduras", "Tegucigalpa"],
+      ["Chile", "Santiago"],
+      ["Venezuela", "Caracas"],
+      ["Colombia", "Bogotá"]
     ]
   },
   {
-    "title": "Landmarks and their countries",
-    "sides": ["Landmark", "Country"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["Gyeongbokgung Palace", "South Korea"],
-      ["Petra", "Jordan"],
-      ["Salar de Uyuni", "Bolivia"],
-      ["Stonehenge", "United Kingdom"],
-      ["Ha Long Bay", "Vietnam"]
+      ["The Snowy Day", "Ezra Jack Keats"],
+      ["Winnie-the-Pooh", "A. A. Milne"],
+      ["The Story of Babar", "Jean de Brunhoff"],
+      ["The Cat in the Hat", "Dr. Seuss"],
+      ["The Ugly Duckling", "Hans Christian Andersen"]
     ]
   },
   {
-    "title": "Animals and where they live wild",
-    "sides": ["Animal", "Home"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["Komodo dragon", "Indonesia"],
-      ["Giant panda", "China"],
-      ["Capybara", "South American wetlands"],
-      ["Spectacled bear", "Andes"],
-      ["Quokka", "Australia"]
+      ["Scoville scale", "Chili heat"],
+      ["Lumen", "Light output"],
+      ["Horsepower", "Power"],
+      ["Ampere", "Electric current"],
+      ["Newton", "Force"]
     ]
   }
 ]

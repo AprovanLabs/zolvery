@@ -1,35 +1,35 @@
 [
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["Pancreas", "Makes insulin"],
-      ["Cartilage", "Cushions joints"],
-      ["Phalanges", "Finger and toe bones"],
-      ["Thyroid", "Sets the pace of metabolism"],
-      ["Eardrum", "Vibrates with sound"]
+      ["Fathom", "Depth of water"],
+      ["Diopter", "Lens strength"],
+      ["Decibel", "Loudness"],
+      ["Tesla", "Magnetic field"],
+      ["Calorie", "Energy in food"]
     ]
   },
   {
-    "title": "Asian capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
     "pairs": [
-      ["Jordan", "Amman"],
-      ["Bangladesh", "Dhaka"],
-      ["Cambodia", "Phnom Penh"],
-      ["Armenia", "Yerevan"],
-      ["Maldives", "Malé"]
+      ["São Paulo", "Tietê"],
+      ["Omaha", "Missouri"],
+      ["New Orleans", "Mississippi"],
+      ["Bern", "Aare"],
+      ["Hamburg", "Elbe"]
     ]
   },
   {
-    "title": "Music and its composers",
-    "sides": ["Piece", "Composer"],
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["The Magic Flute", "Wolfgang Amadeus Mozart"],
-      ["The Blue Danube", "Johann Strauss II"],
-      ["Aida", "Giuseppe Verdi"],
-      ["Sweeney Todd", "Stephen Sondheim"],
-      ["Orpheus in the Underworld", "Jacques Offenbach"]
+      ["The Great Gatsby", "F. Scott Fitzgerald"],
+      ["Heart of Darkness", "Joseph Conrad"],
+      ["The Brothers Karamazov", "Fyodor Dostoevsky"],
+      ["The Adventures of Tom Sawyer", "Mark Twain"],
+      ["The Remains of the Day", "Kazuo Ishiguro"]
     ]
   }
 ]

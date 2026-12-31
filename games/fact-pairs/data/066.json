@@ -1,35 +1,35 @@
 [
   {
-    "title": "Artworks and their artists",
-    "sides": ["Artwork", "Artist"],
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
     "pairs": [
-      ["Washington Crossing the Delaware", "Emanuel Leutze"],
-      ["The Card Players", "Paul Cézanne"],
-      ["Water Lilies", "Claude Monet"],
-      ["The Thinker", "Auguste Rodin"],
-      ["The Garden of Earthly Delights", "Hieronymus Bosch"]
+      ["Sethe", "Beloved"],
+      ["Gregor Samsa", "The Metamorphosis"],
+      ["Mr. Rochester", "Jane Eyre"],
+      ["Dorothy Gale", "The Wonderful Wizard of Oz"],
+      ["Mary Lennox", "The Secret Garden"]
     ]
   },
   {
-    "title": "African capitals",
-    "sides": ["Country", "Capital"],
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
     "pairs": [
-      ["Senegal", "Dakar"],
-      ["Ghana", "Accra"],
-      ["Mali", "Bamako"],
-      ["Madagascar", "Antananarivo"],
-      ["Kenya", "Nairobi"]
+      ["Kentucky", "Bluegrass State"],
+      ["New Mexico", "Land of Enchantment"],
+      ["Florida", "Sunshine State"],
+      ["Iowa", "Hawkeye State"],
+      ["Wyoming", "Equality State"]
     ]
   },
   {
-    "title": "Instruments and what they measure",
-    "sides": ["Instrument", "Measures"],
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Sundial", "Time by shadow"],
-      ["Voltmeter", "Voltage"],
-      ["Glucometer", "Blood sugar"],
-      ["Metronome", "Musical tempo"],
-      ["Radar", "Distance by radio waves"]
+      ["Stephanie Kwolek", "Kevlar"],
+      ["Alexander Graham Bell", "Telephone"],
+      ["Lumière brothers", "Cinématographe projector"],
+      ["Tim Berners-Lee", "World Wide Web"],
+      ["Nils Bohlin", "Three-point seat belt"]
     ]
   }
 ]

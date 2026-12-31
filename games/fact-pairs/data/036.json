@@ -1,35 +1,35 @@
 [
   {
-    "title": "Asian capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["India", "New Delhi"],
-      ["Iraq", "Baghdad"],
-      ["Saudi Arabia", "Riyadh"],
-      ["Turkey", "Ankara"],
-      ["Pakistan", "Islamabad"]
+      ["Star Wars", "George Lucas"],
+      ["La Dolce Vita", "Federico Fellini"],
+      ["Edward Scissorhands", "Tim Burton"],
+      ["Arrival", "Denis Villeneuve"],
+      ["Inside Out", "Pete Docter"]
     ]
   },
   {
-    "title": "Greek gods and their domains",
-    "sides": ["God or goddess", "Domain"],
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
     "pairs": [
-      ["Tyche", "Fortune"],
-      ["Nyx", "The night"],
-      ["Hebe", "Youth"],
-      ["Gaia", "The Earth"],
-      ["Hestia", "The hearth"]
+      ["Dong", "Vietnam"],
+      ["Taka", "Bangladesh"],
+      ["Lira", "Turkey"],
+      ["Rupee", "India"],
+      ["Riel", "Cambodia"]
     ]
   },
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
     "pairs": [
-      ["Meg Murry", "A Wrinkle in Time"],
-      ["Celie", "The Color Purple"],
-      ["Offred", "The Handmaid's Tale"],
-      ["Edmond Dantès", "The Count of Monte Cristo"],
-      ["Raskolnikov", "Crime and Punishment"]
+      ["Podiatry", "Feet"],
+      ["Astronomy", "Stars and planets"],
+      ["Statistics", "Data"],
+      ["Geriatrics", "Health in old age"],
+      ["Herpetology", "Reptiles and amphibians"]
     ]
   }
 ]

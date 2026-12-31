@@ -1,35 +1,35 @@
 [
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
     "pairs": [
-      ["Stomach", "Churns food with acid"],
-      ["Tendons", "Join muscle to bone"],
-      ["Hippocampus", "Forms memories"],
-      ["Large intestine", "Absorbs water from waste"],
-      ["Enamel", "Hardest substance in the body"]
+      ["Peace of Westphalia", "1648"],
+      ["Meiji Restoration", "1868"],
+      ["Moon landing", "1969"],
+      ["Battle of Waterloo", "1815"],
+      ["Eiffel Tower completed", "1889"]
     ]
   },
   {
-    "title": "Countries and their capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
     "pairs": [
-      ["Iraq", "Baghdad"],
-      ["New Zealand", "Wellington"],
-      ["Spain", "Madrid"],
-      ["Iceland", "Reykjavík"],
-      ["France", "Paris"]
+      ["Brandenburg Gate", "Germany"],
+      ["Angkor Wat", "Cambodia"],
+      ["Mostar Bridge", "Bosnia and Herzegovina"],
+      ["Banaue Rice Terraces", "Philippines"],
+      ["Tikal", "Guatemala"]
     ]
   },
   {
-    "title": "Leaders and the realms they ruled",
-    "sides": ["Leader", "Realm"],
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
     "pairs": [
-      ["Aurangzeb", "Mughal Empire"],
-      ["Theodora", "Byzantine Empire"],
-      ["Ranjit Singh", "Sikh Empire"],
-      ["Shivaji", "Maratha Empire"],
-      ["Chulalongkorn", "Siam"]
+      ["Red panda", "Himalayas"],
+      ["Bird-of-paradise", "New Guinea"],
+      ["Capybara", "South American wetlands"],
+      ["Axolotl", "Mexico"],
+      ["Walrus", "Arctic"]
     ]
   }
 ]

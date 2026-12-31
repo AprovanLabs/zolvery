@@ -1,35 +1,35 @@
 [
   {
-    "title": "Children's books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["The Adventures of Pinocchio", "Carlo Collodi"],
-      ["The Cat in the Hat", "Dr. Seuss"],
-      ["Curious George", "H. A. Rey"],
-      ["Bridge to Terabithia", "Katherine Paterson"],
-      ["Goodnight Moon", "Margaret Wise Brown"]
+      ["Gladiator", "Ridley Scott"],
+      ["Jurassic Park", "Steven Spielberg"],
+      ["Everything Everywhere All at Once", "The Daniels"],
+      ["Titanic", "James Cameron"],
+      ["Breathless", "Jean-Luc Godard"]
     ]
   },
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Taka", "Bangladesh"],
-      ["Baht", "Thailand"],
-      ["Birr", "Ethiopia"],
-      ["Shekel", "Israel"],
-      ["Riel", "Cambodia"]
+      ["Croatia", "Zagreb"],
+      ["Slovenia", "Ljubljana"],
+      ["France", "Paris"],
+      ["Sweden", "Stockholm"],
+      ["Austria", "Vienna"]
     ]
   },
   {
-    "title": "Body parts and their jobs",
-    "sides": ["Body part", "Job"],
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
     "pairs": [
-      ["Esophagus", "Carries food to the stomach"],
-      ["Clavicle", "Collarbone"],
-      ["Cochlea", "Senses sound vibrations"],
-      ["Cerebellum", "Balance and coordination"],
-      ["Pituitary gland", "Master hormone gland"]
+      ["Levi Strauss", "Riveted jeans"],
+      ["Karl Benz", "Gasoline automobile"],
+      ["Bartolomeo Cristofori", "Piano"],
+      ["Evangelista Torricelli", "Mercury barometer"],
+      ["James Gosling", "Java language"]
     ]
   }
 ]

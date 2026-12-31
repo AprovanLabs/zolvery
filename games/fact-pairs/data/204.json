@@ -1,35 +1,35 @@
 [
   {
-    "title": "Characters and their books",
-    "sides": ["Character", "Book"],
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
     "pairs": [
-      ["Yossarian", "Catch-22"],
-      ["Quasimodo", "The Hunchback of Notre-Dame"],
-      ["Paul Atreides", "Dune"],
-      ["Okonkwo", "Things Fall Apart"],
-      ["Katniss Everdeen", "The Hunger Games"]
+      ["Pennsylvania", "Harrisburg"],
+      ["Kansas", "Topeka"],
+      ["New York", "Albany"],
+      ["Tennessee", "Nashville"],
+      ["Colorado", "Denver"]
     ]
   },
   {
-    "title": "African capitals",
-    "sides": ["Country", "Capital"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Ghana", "Accra"],
-      ["Zimbabwe", "Harare"],
-      ["Morocco", "Rabat"],
-      ["Egypt", "Cairo"],
-      ["Mali", "Bamako"]
+      ["Smorgasbord", "Swedish"],
+      ["Chocolate", "Nahuatl"],
+      ["Ski", "Norwegian"],
+      ["Llama", "Quechua"],
+      ["Cobra", "Portuguese"]
     ]
   },
   {
-    "title": "Units and what they measure",
-    "sides": ["Unit", "Measures"],
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
     "pairs": [
-      ["pH scale", "Acidity"],
-      ["Mole", "Amount of substance"],
-      ["Horsepower", "Power"],
-      ["Decibel", "Loudness"],
-      ["Richter scale", "Earthquake strength"]
+      ["Where the Wild Things Are", "Maurice Sendak"],
+      ["Harriet the Spy", "Louise Fitzhugh"],
+      ["Harold and the Purple Crayon", "Crockett Johnson"],
+      ["Wonder", "R. J. Palacio"],
+      ["The Adventures of Pinocchio", "Carlo Collodi"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
-    "title": "Books and their authors",
-    "sides": ["Book", "Author"],
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
     "pairs": [
-      ["Moby-Dick", "Herman Melville"],
-      ["Anna Karenina", "Leo Tolstoy"],
-      ["Jane Eyre", "Charlotte Brontë"],
-      ["The Count of Monte Cristo", "Alexandre Dumas"],
-      ["The Little Prince", "Antoine de Saint-Exupéry"]
+      ["Selene", "The moon"],
+      ["Dionysus", "Wine and festivity"],
+      ["Helios", "The sun"],
+      ["Hera", "Marriage"],
+      ["Zeus", "Sky and thunder"]
     ]
   },
   {
-    "title": "Explorers and their journeys",
-    "sides": ["Explorer", "Journey"],
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
     "pairs": [
-      ["Lewis and Clark", "Crossed to the Pacific Northwest"],
-      ["Thor Heyerdahl", "Kon-Tiki raft voyage"],
-      ["Neil Armstrong", "First steps on the Moon"],
-      ["Ferdinand Magellan", "First voyage around the world"],
-      ["Nellie Bly", "Around the world in 72 days"]
+      ["Lead", "Pb"],
+      ["Iron", "Fe"],
+      ["Tungsten", "W"],
+      ["Arsenic", "As"],
+      ["Chromium", "Cr"]
     ]
   },
   {
-    "title": "Languages and where they are spoken",
-    "sides": ["Language", "Country"],
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
     "pairs": [
-      ["Tok Pisin", "Papua New Guinea"],
-      ["Shona", "Zimbabwe"],
-      ["Cherokee", "United States"],
-      ["Igbo", "Nigeria"],
-      ["Tibetan", "China"]
+      ["Khinkali", "Georgia"],
+      ["Tortilla española", "Spain"],
+      ["Peking duck", "China"],
+      ["Smørrebrød", "Denmark"],
+      ["Carbonara", "Italy"]
     ]
   }
 ]

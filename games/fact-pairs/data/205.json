@@ -1,35 +1,35 @@
 [
   {
-    "title": "Events and their years",
-    "sides": ["Event", "Year"],
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Wright brothers' first flight", "1903"],
-      ["Moon landing", "1969"],
-      ["Yuri Gagarin orbits Earth", "1961"],
-      ["Meiji Restoration", "1868"],
-      ["First modern Olympics", "1896"]
+      ["Ethiopia", "Addis Ababa"],
+      ["Sudan", "Khartoum"],
+      ["DR Congo", "Kinshasa"],
+      ["Libya", "Tripoli"],
+      ["Somalia", "Mogadishu"]
     ]
   },
   {
-    "title": "Currencies and their countries",
-    "sides": ["Currency", "Country"],
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
     "pairs": [
-      ["Rand", "South Africa"],
-      ["Cedi", "Ghana"],
-      ["Franc", "Switzerland"],
-      ["Riel", "Cambodia"],
-      ["Baht", "Thailand"]
+      ["Nomadland", "Chloé Zhao"],
+      ["Arrival", "Denis Villeneuve"],
+      ["Star Wars", "George Lucas"],
+      ["La Dolce Vita", "Federico Fellini"],
+      ["Inside Out", "Pete Docter"]
     ]
   },
   {
-    "title": "Scientists and their discoveries",
-    "sides": ["Scientist", "Discovery"],
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
     "pairs": [
-      ["William Harvey", "Circulation of blood"],
-      ["Annie Jump Cannon", "Classification of stars"],
-      ["Frederick Banting", "Insulin"],
-      ["Nicolaus Copernicus", "Sun-centered solar system"],
-      ["William Herschel", "Uranus"]
+      ["Apollo", "Music and prophecy"],
+      ["Hephaestus", "The forge"],
+      ["Artemis", "The hunt"],
+      ["Pan", "Shepherds and wild places"],
+      ["Aphrodite", "Love and beauty"]
     ]
   }
 ]

@@ -1,35 +1,35 @@
 [
   {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Pennsylvania", "Keystone State"],
+      ["Missouri", "Show-Me State"],
+      ["Kansas", "Sunflower State"],
+      ["Texas", "Lone Star State"],
+      ["Alabama", "Yellowhammer State"]
+    ]
+  },
+  {
     "title": "Greek gods and their domains",
     "sides": ["God or goddess", "Domain"],
     "pairs": [
+      ["Hebe", "Youth"],
       ["Asclepius", "Medicine"],
-      ["Hephaestus", "The forge"],
-      ["Helios", "The sun"],
-      ["Boreas", "The north wind"],
-      ["Ares", "War"]
+      ["Hestia", "The hearth"],
+      ["Ares", "War"],
+      ["Apollo", "Music and prophecy"]
     ]
   },
   {
-    "title": "Borrowed words and their languages",
-    "sides": ["Word", "Language"],
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
     "pairs": [
-      ["Kangaroo", "Guugu Yimithirr (Australia)"],
-      ["Kibbutz", "Hebrew"],
-      ["Hammock", "Taíno"],
-      ["Nirvana", "Sanskrit"],
-      ["Slalom", "Norwegian"]
-    ]
-  },
-  {
-    "title": "Children's books and their authors",
-    "sides": ["Book", "Author"],
-    "pairs": [
-      ["The Ugly Duckling", "Hans Christian Andersen"],
-      ["The Tale of Peter Rabbit", "Beatrix Potter"],
-      ["Goodnight Moon", "Margaret Wise Brown"],
-      ["The Wind in the Willows", "Kenneth Grahame"],
-      ["Pippi Longstocking", "Astrid Lindgren"]
+      ["Ippon", "Judo"],
+      ["Slam dunk", "Basketball"],
+      ["Eagle", "Golf"],
+      ["Cue", "Billiards"],
+      ["Breaststroke", "Swimming"]
     ]
   }
 ]

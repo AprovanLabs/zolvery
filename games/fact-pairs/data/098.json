@@ -1,35 +1,35 @@
 [
   {
-    "title": "Greek and Roman names",
-    "sides": ["Greek", "Roman"],
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
     "pairs": [
-      ["Dionysus", "Bacchus"],
-      ["Demeter", "Ceres"],
-      ["Artemis", "Diana"],
-      ["Hephaestus", "Vulcan"],
-      ["Asclepius", "Aesculapius"]
+      ["Ohm", "Electrical resistance"],
+      ["Watt", "Power"],
+      ["Kelvin", "Temperature"],
+      ["Mole", "Amount of substance"],
+      ["Carat", "Mass of gems"]
     ]
   },
   {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
     "pairs": [
-      ["Faust", "Johann Wolfgang von Goethe"],
-      ["The Crucible", "Arthur Miller"],
-      ["Long Day's Journey into Night", "Eugene O'Neill"],
-      ["Private Lives", "Noël Coward"],
-      ["Cyrano de Bergerac", "Edmond Rostand"]
+      ["Stromboli", "Italy"],
+      ["Puncak Jaya", "Indonesia"],
+      ["Mont Ventoux", "France"],
+      ["Aconcagua", "Argentina"],
+      ["Toubkal", "Morocco"]
     ]
   },
   {
-    "title": "Languages and where they are spoken",
-    "sides": ["Language", "Country"],
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
     "pairs": [
-      ["Sinhala", "Sri Lanka"],
-      ["Malagasy", "Madagascar"],
-      ["Burmese", "Myanmar"],
-      ["Quechua", "Peru"],
-      ["Tagalog", "Philippines"]
+      ["Athena", "Wisdom"],
+      ["Hades", "The underworld"],
+      ["Demeter", "The harvest"],
+      ["Ares", "War"],
+      ["Hebe", "Youth"]
     ]
   }
 ]

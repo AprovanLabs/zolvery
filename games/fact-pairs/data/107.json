@@ -1,35 +1,35 @@
 [
   {
-    "title": "Plays and playwrights",
-    "sides": ["Play", "Playwright"],
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
     "pairs": [
-      ["Blood Wedding", "Federico García Lorca"],
-      ["Glengarry Glen Ross", "David Mamet"],
-      ["The Glass Menagerie", "Tennessee Williams"],
-      ["Medea", "Euripides"],
-      ["Look Back in Anger", "John Osborne"]
+      ["Landscape", "Dutch"],
+      ["Nirvana", "Sanskrit"],
+      ["Kowtow", "Chinese"],
+      ["Tycoon", "Japanese"],
+      ["Entrepreneur", "French"]
     ]
   },
   {
-    "title": "Figures of myth and legend",
-    "sides": ["Figure", "Known for"],
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
     "pairs": [
-      ["Scheherazade", "Told stories for 1,001 nights"],
-      ["Romulus", "Founded Rome"],
-      ["Ra", "Egyptian sun god"],
-      ["Sun Wukong", "Monkey King of China"],
-      ["Ariadne", "Gave a thread to escape the maze"]
+      ["Bartolomeu Dias", "Rounded the Cape of Good Hope"],
+      ["Howard Carter", "Found Tutankhamun's tomb"],
+      ["Louis Leakey", "Fossils at Olduvai Gorge"],
+      ["Charles Lindbergh", "First solo nonstop Atlantic flight"],
+      ["Yuri Gagarin", "First human in space"]
     ]
   },
   {
-    "title": "Mountains and where they rise",
-    "sides": ["Mountain", "Country"],
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
     "pairs": [
-      ["Puncak Jaya", "Indonesia"],
-      ["Cotopaxi", "Ecuador"],
-      ["Mount Vesuvius", "Italy"],
-      ["Teide", "Spain"],
-      ["Mauna Kea", "United States"]
+      ["Angola", "Luanda"],
+      ["Rwanda", "Kigali"],
+      ["Morocco", "Rabat"],
+      ["Kenya", "Nairobi"],
+      ["Ghana", "Accra"]
     ]
   }
 ]
