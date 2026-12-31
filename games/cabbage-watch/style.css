@@ -1,0 +1,134 @@
+.cabbage {
+  --cb-leaf: var(--z-accent);
+  --cb-heart: #d4f0d6;
+  --cb-calm: #8a8a93;
+  --cb-track: var(--z-soft);
+  --cb-coat: var(--z-ink);
+  --cb-hat: var(--z-used);
+}
+.cabbage .z-cells {
+  border-radius: var(--z-radius);
+  box-shadow: var(--z-shadow-lg);
+  margin-bottom: 5px;
+}
+.cabbage .z-cells[data-look] .z-cell {
+  box-shadow: inset 0 0 0 0.5px var(--z-rule);
+}
+.cabbage .z-cells[data-look] .z-cell[data-tone="bad"] {
+  background: color-mix(in srgb, var(--z-bad) 55%, white);
+}
+.cabbage .z-cells[data-look] .cb-open {
+  background: var(--z-soft);
+}
+.cabbage .cb-open[data-mark="dot"]::after {
+  width: 16%;
+  opacity: 0.3;
+}
+.cabbage .z-cells[data-look] .cb-can {
+  background: color-mix(in srgb, var(--z-hold) 45%, white);
+}
+.cabbage .z-toolbar .z-button[data-primary] {
+  min-width: 76px;
+}
+
+.cb-piece,
+.cb-ghost {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c) * 0.9);
+  height: calc(var(--z-c) * 0.9);
+  pointer-events: none;
+}
+.cabbage .cb-piece .z-figure,
+.cabbage .cb-ghost .z-figure {
+  --z-fig: calc(var(--z-c) * 0.86);
+}
+.cabbage .cb-patch .z-figure {
+  --z-fig: calc(var(--z-c) * 0.74);
+}
+.cb-goat text {
+  font-family: var(--z-display);
+  font-weight: 800;
+}
+.cb-piece[data-spent] {
+  --cb-coat: var(--z-faint);
+  --cb-hat: var(--z-paper);
+}
+.cb-piece[data-spent] .z-figure {
+  stroke: var(--z-muted);
+}
+.cb-piece[data-away] > .z-figure {
+  opacity: 0.25;
+}
+.cb-ghost {
+  opacity: 0.75;
+}
+.cb-ghost::before {
+  content: "";
+  position: absolute;
+  inset: 2%;
+  border: 2px dashed var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+}
+.cb-ghost .z-figure {
+  position: relative;
+}
+
+.cb-tag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: max(17px, calc(var(--z-c) * 0.32));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--z-red);
+  color: var(--z-paper);
+  font: 800 max(11px, calc(var(--z-c) * 0.21)) / 1 var(--z-display);
+}
+.cb-stop {
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c) * 0.5);
+  aspect-ratio: 1;
+  border: 2px dashed var(--cb-calm);
+  border-radius: 50%;
+  background: var(--z-paper);
+  color: var(--z-muted);
+  font: 800 max(12px, calc(var(--z-c) * 0.25)) / 1 var(--z-display);
+  pointer-events: none;
+}
+.cb-open .cb-stop {
+  background: var(--z-soft);
+}
+
+/* A chevron entering the square a nudged goat would land on. */
+.cb-push {
+  position: absolute;
+  inset: 0;
+  rotate: var(--cb-turn, 0deg);
+  pointer-events: none;
+}
+.cb-push[data-nudge="1"] {
+  --cb-turn: 90deg;
+}
+.cb-push[data-nudge="2"] {
+  --cb-turn: 180deg;
+}
+.cb-push[data-nudge="3"] {
+  --cb-turn: 270deg;
+}
+.cb-push::after {
+  content: "";
+  position: absolute;
+  bottom: 4%;
+  left: 50%;
+  width: 36%;
+  height: 18%;
+  translate: -50% 0;
+  background: var(--z-ink);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
