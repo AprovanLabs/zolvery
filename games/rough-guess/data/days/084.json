@@ -1,0 +1,52 @@
+[
+  {
+    "ask": "If everyone in Austria stood shoulder to shoulder in one line, how many kilometers long would it be?",
+    "unit": "kilometers",
+    "answer": 4520,
+    "topic": "People",
+    "steps": [
+      "Austria has about 9.04 million people.",
+      "Allow about half a meter per person.",
+      "That puts 2,000 people in each kilometer."
+    ],
+    "source": "World Bank, World Development Indicators 2022; shoulder width of about 0.5 m assumed"
+  },
+  {
+    "ask": "How many years would an airliner flying at 900 km/h need to travel from the Sun to Saturn?",
+    "unit": "years",
+    "answer": 182,
+    "topic": "Space",
+    "steps": [
+      "The distance is about 1.43 billion km.",
+      "At 900 km/h a plane covers about 7.9 million km a year."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many bananas would supply an adult's food energy for one day?",
+    "unit": "bananas",
+    "answer": 19,
+    "topic": "Everyday",
+    "steps": [
+      "An adult needs about 2,000 calories a day.",
+      "A medium banana has about 105 calories."
+    ],
+    "source": "USDA FoodData Central"
+  },
+  {
+    "ask": "How many baseballs laid side by side would span the 27.4 meters between bases?",
+    "unit": "baseballs",
+    "answer": 371,
+    "topic": "Sport",
+    "steps": ["A baseball is about 7.4 cm across.", "The bases are 90 feet, or 27.4 m, apart."],
+    "source": "Official Baseball Rules"
+  },
+  {
+    "ask": "How many leap days does the Gregorian calendar have in 400 years?",
+    "unit": "leap days",
+    "answer": 97,
+    "topic": "Time",
+    "steps": ["Every fourth year gives 100.", "Three century years out of four are skipped."],
+    "source": "US Naval Observatory"
+  }
+]

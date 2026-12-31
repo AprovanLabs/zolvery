@@ -1,0 +1,53 @@
+[
+  {
+    "ask": "Walking 8 hours a day at 5 km/h, how many years would it take to walk the distance to the Moon?",
+    "unit": "years",
+    "answer": 26.3,
+    "topic": "Space",
+    "steps": ["The Moon is about 384,400 km away.", "You cover 40 km a day, or 14,600 km a year."],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "If the land of France were shared equally, how many square meters would each person get?",
+    "unit": "square meters",
+    "answer": 7900,
+    "topic": "People",
+    "steps": [
+      "France has about 539,000 square kilometers of land.",
+      "Each square kilometer is a million square meters.",
+      "France has about 68.3 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many ordinary stair steps would it take to climb the height of Tokyo Skytree?",
+    "unit": "steps",
+    "answer": 3520,
+    "topic": "Measure",
+    "steps": ["Tokyo Skytree is about 634 m tall.", "A typical stair rises about 18 cm."],
+    "source": "Tokyo Skytree; International Building Code stair height"
+  },
+  {
+    "ask": "If Indonesia were reshaped into a square, how many hours would it take to walk along one side?",
+    "unit": "hours",
+    "answer": 275,
+    "topic": "Earth",
+    "steps": [
+      "Indonesia covers about 1.89 million square kilometers.",
+      "A square that size is about 1,380 km on a side.",
+      "Walking pace is about 5 km per hour."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "In 2022, how many passengers did airlines based in Canada carry on an average day?",
+    "unit": "passengers",
+    "answer": 183000,
+    "topic": "Travel",
+    "steps": [
+      "Carriers registered in Canada flew about 66.9 million passengers in 2022.",
+      "Divide by 365 days."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  }
+]

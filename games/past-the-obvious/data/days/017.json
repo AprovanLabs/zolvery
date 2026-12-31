@@ -1,0 +1,116 @@
+[
+  {
+    "ask": "Name a letter of the Greek alphabet",
+    "scope": "The 24 letters of the Greek alphabet",
+    "topic": "Language",
+    "answers": [
+      "Alpha",
+      "Omega",
+      "Delta",
+      "Beta",
+      "Pi",
+      "Phi",
+      "Sigma",
+      "Lambda",
+      "Epsilon",
+      "Theta",
+      "Gamma",
+      "Mu",
+      "Tau",
+      "Chi",
+      "Zeta",
+      "Rho",
+      "Xi",
+      "Eta",
+      "Psi",
+      "Upsilon",
+      "Nu",
+      "Kappa",
+      "Omicron",
+      "Iota"
+    ]
+  },
+  {
+    "ask": "Name a studio album by Pink Floyd",
+    "scope": "Studio albums by Pink Floyd",
+    "topic": "Music",
+    "answers": [
+      "The Dark Side of the Moon",
+      "The Wall",
+      "Wish You Were Here",
+      "Animals",
+      "The Piper at the Gates of Dawn",
+      "Meddle",
+      "The Division Bell",
+      "A Momentary Lapse of Reason|momentary lapse of reason",
+      "A Saucerful of Secrets|saucerful of secrets",
+      "Atom Heart Mother",
+      "Ummagumma",
+      "The Final Cut",
+      "Obscured by Clouds",
+      "The Endless River",
+      "More"
+    ]
+  },
+  {
+    "ask": "Name a country whose name ends in \"-land\"",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Ireland|eire|republic of ireland",
+      "New Zealand|aotearoa|nz",
+      "Poland",
+      "Switzerland",
+      "Finland",
+      "Thailand|siam",
+      "Iceland"
+    ],
+    "others": "United States=usa=us|United Kingdom=uk=britain|India|China=prc|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Italy|Russia|Israel|Iran=persia|Netherlands=holland|Pakistan|Vietnam|Ukraine|North Korea=dprk|Czech Republic=czechia|Norway|Nigeria|Denmark|Greece|Romania|Croatia|Cuba|Chile|Tanzania|Lebanon|Nepal|Haiti|Iraq|Somalia|Peru|Libya|Uganda|Ecuador|Panama|Georgia|United Arab Emirates=uae|Serbia|Sri Lanka=ceylon|Democratic Republic of the Congo=drc=zaire|Algeria|Monaco|Lithuania|Bosnia and Herzegovina=bosnia|Syria|Estonia|Latvia|Andorra|Slovenia|Dominican Republic=dr|Jordan|Sudan|Yemen|Fiji|Liberia|Rwanda|Angola|Bahrain|East Timor=timor|Oman|Senegal|Cameroon|Mali|Trinidad and Tobago=trinidad|Gambia|Niger|Chad|Zambia|Burundi|Central African Republic=car|Palau|Grenada|Samoa|Guinea|Saint Lucia|Dominica|Malawi|Tonga|São Tomé and Príncipe=sao tome|Antigua and Barbuda=antigua|Albania|Armenia|Myanmar=burma|Malta|Belarus|Eritrea|Maldives|North Macedonia=macedonia|Papua New Guinea=png|Brunei|Moldova|Laos=lao|Belize|Suriname|Eswatini=swaziland|Benin|Gabon"
+  },
+  {
+    "ask": "Name a book of the New Testament",
+    "scope": "Books of the Protestant Bible",
+    "topic": "Books",
+    "answers": [
+      "Revelation|revelations|apocalypse",
+      "Matthew",
+      "John",
+      "Luke",
+      "Mark",
+      "Acts|acts of the apostles",
+      "Corinthians|1 corinthians|2 corinthians|first corinthians|second corinthians|i corinthians|ii corinthians",
+      "Romans",
+      "James",
+      "Galatians",
+      "Hebrews",
+      "Jude",
+      "Ephesians",
+      "Thessalonians|1 thessalonians|2 thessalonians|first thessalonians|second thessalonians|i thessalonians|ii thessalonians",
+      "Philippians",
+      "Philemon",
+      "Peter|1 peter|2 peter|first peter|second peter|i peter|ii peter",
+      "Colossians",
+      "Timothy|1 timothy|2 timothy|first timothy|second timothy|i timothy|ii timothy",
+      "Titus"
+    ],
+    "others": "Genesis|Exodus|Psalms=psalm|Jonah|Job|Ecclesiastes|Leviticus|Song of Songs=canticles|Daniel|Deuteronomy|Isaiah|Numbers|Esther|Joshua|Judges|Ruth|Lamentations|Samuel=1 samuel=2 samuel|Kings|Ezra|Joel|Nehemiah|Hosea|Amos|Micah|Chronicles=i chronicles=ii chronicles|Nahum|Zephaniah",
+    "strip": "book of gospel the epistle to letter"
+  },
+  {
+    "ask": "Name a US state that starts with O, W, or V",
+    "scope": "From the 50 US states",
+    "topic": "Geography",
+    "answers": [
+      "Ohio",
+      "Oregon",
+      "Washington",
+      "Virginia",
+      "Wisconsin",
+      "Wyoming",
+      "Oklahoma",
+      "Vermont",
+      "West Virginia"
+    ],
+    "others": "California|Hawaii|Texas|Florida|Alaska|New York|Arizona|Colorado|Louisiana|Nevada|Pennsylvania|Georgia|Michigan|Minnesota|Utah|Montana|Iowa|Idaho"
+  }
+]

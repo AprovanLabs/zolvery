@@ -1,0 +1,49 @@
+[
+  {
+    "ask": "About how many centimeters farther from Earth does the Moon drift in 80 years?",
+    "unit": "centimeters",
+    "answer": 304,
+    "topic": "Space",
+    "steps": ["The Moon recedes about 3.8 cm a year.", "Count that over 29,220 days."],
+    "source": "NASA lunar laser ranging"
+  },
+  {
+    "ask": "How many eggs does a commercial laying hen produce in a year?",
+    "unit": "eggs",
+    "answer": 300,
+    "topic": "Nature",
+    "steps": ["Modern hens lay about 5 or 6 eggs a week.", "Multiply by 52 weeks."],
+    "source": "USDA National Agricultural Statistics Service"
+  },
+  {
+    "ask": "How many liters does a faucet waste in a year if it drips once a second?",
+    "unit": "liters",
+    "answer": 7880,
+    "topic": "Everyday",
+    "steps": [
+      "That is about 31.5 million drips a year.",
+      "Four drips make roughly one milliliter."
+    ],
+    "source": "US Geological Survey Water Science School"
+  },
+  {
+    "ask": "How many square meters of forest does Poland have per person?",
+    "unit": "square meters",
+    "answer": 2570,
+    "topic": "Earth",
+    "steps": [
+      "Poland has about 94,800 square kilometers of forest.",
+      "Each square kilometer is a million square meters.",
+      "Poland has about 36.8 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many 180-seat jets would it take to seat everyone in Cuba at once?",
+    "unit": "jets",
+    "answer": 61400,
+    "topic": "People",
+    "steps": ["Cuba has about 11.1 million people.", "Divide by 180 seats per jet."],
+    "source": "World Bank, World Development Indicators 2022; 180-seat jet assumed"
+  }
+]

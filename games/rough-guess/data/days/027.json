@@ -1,0 +1,56 @@
+[
+  {
+    "ask": "How many square meters of cropland does Spain have per person?",
+    "unit": "square meters",
+    "answer": 2450,
+    "topic": "Earth",
+    "steps": [
+      "About 23.4% of Spain's 500,000 square kilometers is arable cropland.",
+      "Spain has about 47.8 million people.",
+      "Each square kilometer is a million square meters."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "If every baby born in Denmark in one year later joined a class of 25, how many classrooms would they need?",
+    "unit": "classrooms",
+    "answer": 2340,
+    "topic": "People",
+    "steps": [
+      "Denmark has about 5.9 million people.",
+      "About 9.9 births per 1,000 people makes 58,400 a year.",
+      "Divide by 25."
+    ],
+    "source": "World Bank, World Development Indicators 2022; 25 pupils per class assumed"
+  },
+  {
+    "ask": "A nurse walks 8 km per shift. How many kilometers is that over 200 shifts a year for 25 years?",
+    "unit": "kilometers",
+    "answer": 40000,
+    "topic": "Body",
+    "steps": ["That is 1,600 km a year.", "Multiply by 25 years."],
+    "source": "Arithmetic from the stated assumptions"
+  },
+  {
+    "ask": "How many kilograms of wheat does one hectare of farmland yield in a typical year worldwide?",
+    "unit": "kilograms",
+    "answer": 3600,
+    "topic": "Everyday",
+    "steps": [
+      "The world average yield is about 3.6 tonnes per hectare.",
+      "A hectare is 100 m by 100 m."
+    ],
+    "source": "UN Food and Agriculture Organization"
+  },
+  {
+    "ask": "How many giraffes stacked up would match the height of the tip of the Empire State Building?",
+    "unit": "giraffes",
+    "answer": 88.6,
+    "topic": "Measure",
+    "steps": [
+      "The tip of the Empire State Building is about 443 m tall.",
+      "An adult giraffe stands about 5 m tall."
+    ],
+    "source": "Council on Tall Buildings and Urban Habitat; San Diego Zoo"
+  }
+]

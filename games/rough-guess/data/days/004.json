@@ -1,0 +1,48 @@
+[
+  {
+    "ask": "How many 180-seat jets would it take to seat everyone in Brazil at once?",
+    "unit": "jets",
+    "answer": 1170000,
+    "topic": "People",
+    "steps": ["Brazil has about 210 million people.", "Divide by 180 seats per jet."],
+    "source": "World Bank, World Development Indicators 2022; 180-seat jet assumed"
+  },
+  {
+    "ask": "How many Empire State Buildings stacked up would fill the depth of the deepest hole ever drilled?",
+    "unit": "buildings",
+    "answer": 27.7,
+    "topic": "Earth",
+    "steps": [
+      "The Kola Superdeep Borehole in Russia reached about 12,260 m.",
+      "The Empire State Building is 443 m to its tip."
+    ],
+    "source": "Encyclopaedia Britannica; CTBUH"
+  },
+  {
+    "ask": "About how many medium apples weigh as much as a blue whale?",
+    "unit": "apples",
+    "answer": 833000,
+    "topic": "Measure",
+    "steps": ["A blue whale weighs about 150 tonnes.", "One apple weighs about 180 grams."],
+    "source": "NOAA; USDA"
+  },
+  {
+    "ask": "In 2022, how many passengers did airlines based in Thailand carry on an average day?",
+    "unit": "passengers",
+    "answer": 94200,
+    "topic": "Travel",
+    "steps": [
+      "Carriers registered in Thailand flew about 34.4 million passengers in 2022.",
+      "Divide by 365 days."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many liters of blood does your heart pump in a day?",
+    "unit": "liters",
+    "answer": 7200,
+    "topic": "Body",
+    "steps": ["At rest the heart pumps about 5 liters a minute.", "A day has 1,440 minutes."],
+    "source": "OpenStax Anatomy and Physiology, cardiac output"
+  }
+]

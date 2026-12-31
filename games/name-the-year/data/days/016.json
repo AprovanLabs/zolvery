@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The English East India Company is founded",
+    "year": 1600,
+    "topic": "World history",
+    "note": "Elizabeth I granted its charter."
+  },
+  {
+    "event": "Usain Bolt wins his first Olympic sprint titles in Beijing",
+    "year": 2008,
+    "topic": "Sport and play",
+    "note": "He won the 100 meters in a world record 9.69 seconds."
+  },
+  {
+    "event": "Dr. No, the first James Bond film, is released",
+    "year": 1962,
+    "topic": "Screen and music",
+    "note": "Sean Connery played Bond."
+  },
+  {
+    "event": "Swan Lake premieres in Moscow",
+    "year": 1877,
+    "topic": "Arts",
+    "note": "The first production was poorly received."
+  },
+  {
+    "event": "Marie and Pierre Curie discover radium",
+    "year": 1898,
+    "topic": "Science",
+    "note": "They later processed tons of pitchblende residue to isolate it."
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first official world chess championship is played",
+    "year": 1886,
+    "topic": "Sport and play",
+    "note": "Wilhelm Steinitz won."
+  },
+  {
+    "event": "Mary Poppins is released",
+    "year": 1964,
+    "topic": "Screen and music",
+    "note": "Julie Andrews won an Oscar for the role."
+  },
+  {
+    "event": "The Apple I computer goes on sale",
+    "year": 1976,
+    "topic": "Technology",
+    "note": "Steve Wozniak designed it."
+  },
+  {
+    "event": "Puccini's La bohème premieres",
+    "year": 1896,
+    "topic": "Arts",
+    "note": "Toscanini conducted the first performance."
+  },
+  {
+    "event": "The Mongols sack Baghdad",
+    "year": 1258,
+    "topic": "World history",
+    "note": "The fall of the city ended the Abbasid caliphate there."
+  }
+]

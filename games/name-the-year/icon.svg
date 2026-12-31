@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Name the Year</title>
+  <rect x="28" y="48" width="200" height="176" rx="26"/>
+  <path d="M28 104V74a26 26 0 0 1 26-26h148a26 26 0 0 1 26 26v30z" fill="#ffd84d"/>
+  <path d="M84 28v40M172 28v40" fill="none"/>
+  <path d="M106 146c0-30 44-30 44-2 0 18-22 18-22 34" fill="none"/>
+  <circle cx="128" cy="202" r="3" fill="#111"/>
+</svg>

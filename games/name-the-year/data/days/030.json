@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Animal Farm is published",
+    "year": 1945,
+    "topic": "Arts",
+    "note": "Several publishers turned it down."
+  },
+  {
+    "event": "The first iPhone is released",
+    "year": 2007,
+    "topic": "Technology",
+    "note": "Steve Jobs unveiled it in January."
+  },
+  {
+    "event": "The Johnstown Flood devastates a Pennsylvania town",
+    "year": 1889,
+    "topic": "Disasters",
+    "note": "A neglected dam upstream gave way."
+  },
+  {
+    "event": "Peter the Great founds Saint Petersburg",
+    "year": 1703,
+    "topic": "World history",
+    "note": "The city rose on marshy islands at the mouth of the Neva."
+  },
+  {
+    "event": "Darwin publishes On the Origin of Species",
+    "year": 1859,
+    "topic": "Science",
+    "note": "Booksellers took up the whole first printing at once."
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "King Sejong creates the Korean alphabet, Hangul",
+    "year": 1443,
+    "topic": "World history",
+    "note": "It was designed so ordinary people could learn to read easily."
+  },
+  {
+    "event": "The IBM PC is released",
+    "year": 1981,
+    "topic": "Technology",
+    "note": "Its design became the standard for personal computers."
+  },
+  {
+    "event": "Andy Warhol exhibits his Campbell's Soup Cans",
+    "year": 1962,
+    "topic": "Arts",
+    "note": "There were 32 canvases, one for each flavor."
+  },
+  {
+    "event": "The first Tour de France is held",
+    "year": 1903,
+    "topic": "Sport and play",
+    "note": "Maurice Garin won."
+  },
+  {
+    "event": "Mount Tambora erupts in Indonesia",
+    "year": 1815,
+    "topic": "Disasters",
+    "note": "It caused the following \"year without a summer.\""
+  }
+]

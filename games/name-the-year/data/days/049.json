@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first Pokémon games are released",
+    "year": 1996,
+    "topic": "Sport and play",
+    "note": "They came out in Japan for the Game Boy."
+  },
+  {
+    "event": "Thomas Edison invents the phonograph",
+    "year": 1877,
+    "topic": "Science",
+    "note": "Edison later said he recited \"Mary Had a Little Lamb\" into it."
+  },
+  {
+    "event": "Shackleton's ship Endurance sinks in Antarctic ice",
+    "year": 1915,
+    "topic": "Exploration",
+    "note": "Every member of the Endurance crew survived."
+  },
+  {
+    "event": "William of Normandy wins the Battle of Hastings",
+    "year": 1066,
+    "topic": "World history",
+    "note": "King Harold II of England died in the fighting."
+  },
+  {
+    "event": "Things Fall Apart is published",
+    "year": 1958,
+    "topic": "Arts",
+    "note": "Chinua Achebe took the title from a poem by Yeats."
+  }
+]

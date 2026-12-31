@@ -1,0 +1,54 @@
+[
+  {
+    "ask": "Flying nonstop at 900 km/h, how many hours would a lap of the equator take?",
+    "unit": "hours",
+    "answer": 44.5,
+    "topic": "Earth",
+    "steps": ["The equator is about 40,075 km.", "Divide by 900."],
+    "source": "NASA"
+  },
+  {
+    "ask": "About how many large eggs weigh as much as a fully loaded Boeing 747?",
+    "unit": "eggs",
+    "answer": 7020000,
+    "topic": "Measure",
+    "steps": [
+      "A fully loaded Boeing 747 weighs about 400 tonnes.",
+      "One egg weighs about 57 grams."
+    ],
+    "source": "Boeing; USDA"
+  },
+  {
+    "ask": "At three meals each, how many meals are eaten in Finland in a week?",
+    "unit": "meals",
+    "answer": 117000000,
+    "topic": "People",
+    "steps": [
+      "Finland has about 5.56 million people.",
+      "Three meals a day is 21 a week per person."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "Drifting nonstop at 10 km/h in a balloon, how many days would the trip from Chicago to Mexico City take?",
+    "unit": "days",
+    "answer": 11.3,
+    "topic": "Travel",
+    "steps": [
+      "Chicago and Mexico City are about 2,720 km apart in a straight line.",
+      "At 10 km/h you drift 240 km a day."
+    ],
+    "source": "Great-circle distance between the cities"
+  },
+  {
+    "ask": "How many minutes does sunlight take to reach Mercury?",
+    "unit": "minutes",
+    "answer": 3.22,
+    "topic": "Space",
+    "steps": [
+      "Mercury is about 57.9 million km from the Sun.",
+      "Light travels about 300,000 km per second."
+    ],
+    "source": "NASA planetary fact sheets"
+  }
+]

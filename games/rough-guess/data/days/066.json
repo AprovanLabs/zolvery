@@ -1,0 +1,52 @@
+[
+  {
+    "ask": "Walking 6 hours a day, how many days would it take to cover the distance from Karachi to Tehran?",
+    "unit": "days",
+    "answer": 64,
+    "topic": "Travel",
+    "steps": [
+      "Karachi and Tehran are about 1,920 km apart in a straight line.",
+      "At 5 km/h for 6 hours you cover 30 km a day."
+    ],
+    "source": "Great-circle distance between the cities; walking pace of 5 km/h"
+  },
+  {
+    "ask": "How many years would a car at 100 km/h take to reach Proxima Centauri, the nearest star after the Sun?",
+    "unit": "years",
+    "answer": 45800000,
+    "topic": "Space",
+    "steps": [
+      "Proxima Centauri is about 4.24 light-years, or 40 trillion km, away.",
+      "A car at 100 km/h covers about 877,000 km a year."
+    ],
+    "source": "NASA"
+  },
+  {
+    "ask": "About how many babies are born worldwide in a 30-day month?",
+    "unit": "babies",
+    "answer": 10800000,
+    "topic": "People",
+    "steps": ["About 360,000 babies are born each day.", "Count that over 30 days."],
+    "source": "UN World Population Prospects"
+  },
+  {
+    "ask": "How many square meters of cropland does Greece have per person?",
+    "unit": "square meters",
+    "answer": 1780,
+    "topic": "Earth",
+    "steps": [
+      "About 14.4% of Greece's 129,000 square kilometers is arable cropland.",
+      "Greece has about 10.4 million people.",
+      "Each square kilometer is a million square meters."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many kilograms does the air in a 5 × 4 × 2.5 meter room weigh?",
+    "unit": "kilograms",
+    "answer": 60,
+    "topic": "Everyday",
+    "steps": ["The room holds 50 cubic meters.", "Air weighs about 1.2 kg per cubic meter."],
+    "source": "International Standard Atmosphere"
+  }
+]

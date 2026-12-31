@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Kingdom of Italy is proclaimed",
+    "year": 1861,
+    "topic": "World history",
+    "note": "Victor Emmanuel II took the title King of Italy."
+  },
+  {
+    "event": "The Carnation Revolution ends dictatorship in Portugal",
+    "year": 1974,
+    "topic": "World history",
+    "note": "Crowds tucked carnations into soldiers' rifles."
+  },
+  {
+    "event": "Bartolomeu Dias rounds the Cape of Good Hope",
+    "year": 1488,
+    "topic": "Exploration",
+    "note": "He was the first known European to sail around Africa's southern tip."
+  },
+  {
+    "event": "YouTube is launched",
+    "year": 2005,
+    "topic": "Technology",
+    "note": "Its first video was filmed at the San Diego Zoo."
+  },
+  {
+    "event": "The first Davis Cup is played",
+    "year": 1900,
+    "topic": "Sport and play",
+    "note": "The United States beat the British Isles in Boston."
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first FIFA Women's World Cup is held",
+    "year": 1991,
+    "topic": "Sport and play",
+    "note": "The United States won in China."
+  },
+  {
+    "event": "Dutch sailors make the first recorded European landing in Australia",
+    "year": 1606,
+    "topic": "Exploration",
+    "note": "Willem Janszoon commanded the Duyfken."
+  },
+  {
+    "event": "The Organisation of African Unity is founded",
+    "year": 1963,
+    "topic": "World history",
+    "note": "It was founded in Addis Ababa."
+  },
+  {
+    "event": "Russia emancipates its serfs",
+    "year": 1861,
+    "topic": "World history",
+    "note": "Alexander II's reform freed more than 20 million serfs."
+  },
+  {
+    "event": "The Young Turk Revolution restores the Ottoman constitution",
+    "year": 1908,
+    "topic": "World history",
+    "note": "The revolt began in Macedonia."
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Verdi's La traviata premieres",
+    "year": 1853,
+    "topic": "Arts",
+    "note": "The first performance in Venice was a failure."
+  },
+  {
+    "event": "The Maastricht Treaty creating the European Union is signed",
+    "year": 1992,
+    "topic": "World history",
+    "note": "It paved the way for the euro."
+  },
+  {
+    "event": "Indonesia proclaims independence",
+    "year": 1945,
+    "topic": "World history",
+    "note": "Sukarno and Mohammad Hatta read the proclamation in Jakarta."
+  },
+  {
+    "event": "The Spanish Civil War begins",
+    "year": 1936,
+    "topic": "World history",
+    "note": "Francisco Franco's Nationalists won nearly three years later."
+  },
+  {
+    "event": "The East India Company wins the Battle of Plassey",
+    "year": 1757,
+    "topic": "World history",
+    "note": "Robert Clive's victory began the Company's rule in Bengal."
+  }
+]

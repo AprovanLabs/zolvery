@@ -1,0 +1,45 @@
+[
+  {
+    "ask": "How many 180-seat jets would it take to seat everyone in Portugal at once?",
+    "unit": "jets",
+    "answer": 59800,
+    "topic": "People",
+    "steps": ["Portugal has about 10.8 million people.", "Divide by 180 seats per jet."],
+    "source": "World Bank, World Development Indicators 2022; 180-seat jet assumed"
+  },
+  {
+    "ask": "How many years would light need to cross the Milky Way?",
+    "unit": "years",
+    "answer": 100000,
+    "topic": "Space",
+    "steps": [
+      "The disk of the Milky Way is about 100,000 light-years across.",
+      "Light covers one light-year each year."
+    ],
+    "source": "NASA"
+  },
+  {
+    "ask": "At 3 hours of phone use a day, how many full days a year is that?",
+    "unit": "days",
+    "answer": 45.6,
+    "topic": "Everyday",
+    "steps": ["That is 1,095 hours a year.", "Divide by 24."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many hours are in an 80-year lifetime?",
+    "unit": "hours",
+    "answer": 701000,
+    "topic": "Time",
+    "steps": ["A year has about 8,766 hours.", "Multiply by 80."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many adults standing on each other's heads would reach the height of Mount Fuji?",
+    "unit": "people",
+    "answer": 2220,
+    "topic": "Measure",
+    "steps": ["Mount Fuji is about 3,776 m tall.", "An average adult is about 1.7 m tall."],
+    "source": "Geospatial Information Authority of Japan"
+  }
+]

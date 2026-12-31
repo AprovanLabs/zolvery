@@ -1,0 +1,49 @@
+[
+  {
+    "ask": "If Portugal were reshaped into a square, how many hours would it take to walk along one side?",
+    "unit": "hours",
+    "answer": 60.5,
+    "topic": "Earth",
+    "steps": [
+      "Portugal covers about 91,600 square kilometers.",
+      "A square that size is about 303 km on a side.",
+      "Walking pace is about 5 km per hour."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many 50-seat buses would it take to carry everyone in New Zealand at once?",
+    "unit": "buses",
+    "answer": 102000,
+    "topic": "People",
+    "steps": ["New Zealand has about 5.08 million people.", "Divide by 50 seats per bus."],
+    "source": "World Bank, World Development Indicators 2022; 50-seat coach assumed"
+  },
+  {
+    "ask": "How many minutes would a sound take to travel from Edinburgh to Barcelona?",
+    "unit": "minutes",
+    "answer": 80.7,
+    "topic": "Travel",
+    "steps": [
+      "Edinburgh and Barcelona are about 1,660 km apart in a straight line.",
+      "Sound covers about 20.6 km a minute in air."
+    ],
+    "source": "Great-circle distance between the cities; speed of sound 343 m/s"
+  },
+  {
+    "ask": "About how many centimeters farther from Earth does the Moon drift in a decade?",
+    "unit": "centimeters",
+    "answer": 38,
+    "topic": "Space",
+    "steps": ["The Moon recedes about 3.8 cm a year.", "Count that over 3,652 days."],
+    "source": "NASA lunar laser ranging"
+  },
+  {
+    "ask": "About how many soccer balls weigh as much as a hippopotamus?",
+    "unit": "soccer balls",
+    "answer": 3490,
+    "topic": "Measure",
+    "steps": ["A hippopotamus weighs about 1,500 kg.", "One ball weighs about 430 grams."],
+    "source": "San Diego Zoo; IFAB Laws of the Game"
+  }
+]

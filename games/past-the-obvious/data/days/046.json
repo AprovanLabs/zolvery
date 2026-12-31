@@ -1,0 +1,108 @@
+[
+  {
+    "ask": "Name an element whose name ends in \"-ine\" or \"-on\"",
+    "scope": "From the periodic table",
+    "topic": "Science",
+    "answers": [
+      "Iron",
+      "Carbon",
+      "Neon",
+      "Silicon",
+      "Chlorine",
+      "Boron",
+      "Iodine",
+      "Fluorine",
+      "Argon",
+      "Radon",
+      "Xenon",
+      "Bromine",
+      "Krypton",
+      "Astatine",
+      "Oganesson",
+      "Tennessine"
+    ],
+    "others": "Gold|Hydrogen|Copper|Silver|Oxygen|Mercury|Helium|Lead|Nitrogen|Lithium|Uranium|Tin|Sodium|Zinc|Tungsten|Cobalt|Titanium|Arsenic|Chromium|Nickel|Radium|Manganese|Selenium|Polonium|Rhodium|Francium|Thorium|Tantalum|Niobium|Barium|Rhenium|Indium|Cerium|Europium|Erbium|Terbium|Fermium|Nobelium|Flerovium|Dubnium|Bohrium"
+  },
+  {
+    "ask": "Name a European capital that starts with A, C, H, or P",
+    "scope": "Capital cities of UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Paris",
+      "Athens",
+      "Prague",
+      "Helsinki",
+      "Copenhagen",
+      "Chișinău|kishinev",
+      "Podgorica",
+      "Andorra la Vella|andorra"
+    ],
+    "also": ["Ankara", "Astana"],
+    "others": "London|Washington, D.C.|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Madrid|Cairo|Ottawa|Canberra|Moscow|Vienna|Warsaw|New Delhi|Tehran|Hanoi|Nairobi|Lima|Havana|Dhaka|Santiago|Manila|Singapore|Riyadh|Sofia|Vilnius|Tashkent|Riga|Beirut|Zagreb|Kampala|Accra|Nicosia|Amman|Dakar|Caracas|Harare|Bishkek|Rabat|Ashgabat|Nassau|Muscat|Tunis|Windhoek|Panama City=panama|Asmara|Dushanbe|Asunción|Bamako|San José|Maputo|Manama|Conakry|Yaoundé|Lusaka|Bangui|Suva|Niamey|Managua|Apia|Praia|Maseru|São Tomé|Majuro|Kinshasa|St. John's|Bissau|Honiara|Tirana|Minsk|Algiers|Roseau|Palikir|Luanda|Tarawa"
+  },
+  {
+    "ask": "Name a US state that starts with A, C, or I",
+    "scope": "From the 50 US states",
+    "topic": "Geography",
+    "answers": [
+      "California",
+      "Alaska",
+      "Arizona",
+      "Colorado",
+      "Alabama",
+      "Illinois",
+      "Connecticut",
+      "Iowa",
+      "Indiana",
+      "Arkansas",
+      "Idaho"
+    ],
+    "others": "Hawaii|Texas|Florida|New York|Ohio|Louisiana|Oregon|Nevada|Pennsylvania|Georgia|Massachusetts|New Jersey|Utah|Montana|Maine|Kansas|Nebraska"
+  },
+  {
+    "ask": "Name a country whose name ends in \"an\"",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Japan",
+      "Iran|persia",
+      "Pakistan",
+      "Kazakhstan",
+      "Afghanistan",
+      "Uzbekistan",
+      "Jordan",
+      "Sudan",
+      "Oman",
+      "South Sudan",
+      "Azerbaijan",
+      "Kyrgyzstan|kirghizia",
+      "Bhutan",
+      "Turkmenistan",
+      "Tajikistan"
+    ],
+    "others": "United States=usa=us|United Kingdom=britain|India|China=prc|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Italy|Ireland=eire|Russia|Israel|Singapore|New Zealand=nz|Netherlands=holland|Poland|Ukraine|North Korea=dprk|Thailand=siam|Norway|Sweden|Nigeria|Austria|Denmark|Romania|Cuba|Hungary|Tanzania|Nepal|Haiti|Iraq|Ghana|Kenya|Peru|Libya|Uganda|Ecuador|Panama|Georgia|United Arab Emirates=uae=emirates|Serbia|Sri Lanka|Cyprus|Democratic Republic of the Congo=drc=dr congo|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Syria|Estonia|Andorra|Slovakia|Dominican Republic=dr|Qatar|Yemen|Fiji|Liberia|Rwanda|Tunisia|Angola|Bahrain|East Timor=timor|Kuwait|Nauru|Mali|Vanuatu|Niger|Chad|Central African Republic=car|Honduras|Palau|Grenada|Samoa|Guinea|Republic of the Congo=congo|Tonga|Tuvalu|Togo|Antigua and Barbuda=antigua|Armenia|Myanmar=burma|Malta|Belarus|Guyana|Eritrea|Papua New Guinea=png|Brunei|Laos=lao|Suriname|Eswatini|Kiribati|Botswana|Benin|Gabon"
+  },
+  {
+    "ask": "Name a US president who took office before 1861",
+    "scope": "Presidents of the United States through 2025",
+    "topic": "History",
+    "answers": [
+      "George Washington|washington",
+      "Thomas Jefferson|jefferson|t jefferson|president jefferson",
+      "John Adams|adams|j adams",
+      "Andrew Jackson|jackson|a jackson",
+      "John Quincy Adams|quincy adams|adams|j adams|j q adams|john q adams",
+      "James Madison|madison|james madison jr|president madison|president james madison",
+      "Martin Van Buren|van buren|buren|m van buren|president van buren",
+      "William Henry Harrison|william harrison|harrison|henry harrison|w h harrison|president harrison|william h harrison",
+      "James Buchanan|buchanan|president buchanan|j buchanan|james buchanan jr|j buchanan jr",
+      "James K. Polk|james polk|polk|j polk|j k polk|president polk|james knox polk",
+      "John Tyler|tyler|j tyler|john tyler jr|president tyler",
+      "Zachary Taylor|taylor|z taylor|president taylor|president zachary taylor",
+      "James Monroe|monroe|j monroe|president monroe",
+      "Franklin Pierce|pierce|f pierce|president pierce",
+      "Millard Fillmore|fillmore|president fillmore|m fillmore"
+    ],
+    "others": "Donald Trump=trump=president trump|Barack Obama=obama|Ronald Reagan=reagan|John F. Kennedy=jfk|Abraham Lincoln=abe|Richard Nixon=r m nixon|Theodore Roosevelt|Joe Biden=biden|George W. Bush=dubya=bush|Franklin D. Roosevelt|Dwight D. Eisenhower=ike=eisenhower|Bill Clinton|George H. W. Bush=bush=bush i|Lyndon B. Johnson=lbj=johnson|Jimmy Carter=carter|Harry S. Truman=truman=president truman|Gerald Ford=ford|Ulysses S. Grant=grant=president grant|James A. Garfield=garfield=president garfield|Woodrow Wilson=wilson=t wilson|Herbert Hoover=hoover=h hoover|Warren G. Harding=harding=w harding|Andrew Johnson=johnson=a johnson|Chester A. Arthur=arthur=president arthur|Benjamin Harrison=b harrison|Rutherford B. Hayes=hayes=president hayes"
+  }
+]

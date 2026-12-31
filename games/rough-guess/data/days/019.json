@@ -1,0 +1,55 @@
+[
+  {
+    "ask": "If everyone in Peru stood shoulder to shoulder in one line, how many kilometers long would it be?",
+    "unit": "kilometers",
+    "answer": 16700,
+    "topic": "People",
+    "steps": [
+      "Peru has about 33.5 million people.",
+      "Allow about half a meter per person.",
+      "That puts 2,000 people in each kilometer."
+    ],
+    "source": "World Bank, World Development Indicators 2022; shoulder width of about 0.5 m assumed"
+  },
+  {
+    "ask": "Cycling 5 hours a day at a steady pace, how many days would the distance from Stockholm to Warsaw take?",
+    "unit": "days",
+    "answer": 8.1,
+    "topic": "Travel",
+    "steps": [
+      "Stockholm and Warsaw are about 810 km apart in a straight line.",
+      "At 20 km/h for 5 hours you cover 100 km a day."
+    ],
+    "source": "Great-circle distance between the cities; cycling pace of 20 km/h"
+  },
+  {
+    "ask": "Reading one article every 10 minutes around the clock, how many years would all of English Wikipedia take?",
+    "unit": "years",
+    "answer": 133,
+    "topic": "Everyday",
+    "steps": [
+      "English Wikipedia has about 7 million articles.",
+      "You would read 144 a day, about 52,600 a year."
+    ],
+    "source": "Wikipedia size statistics"
+  },
+  {
+    "ask": "Counting one star per second, how many years would it take to count 100 billion stars in the Milky Way?",
+    "unit": "years",
+    "answer": 3170,
+    "topic": "Space",
+    "steps": [
+      "A year has about 31.6 million seconds.",
+      "A billion seconds is about 32 years, so multiply by 100."
+    ],
+    "source": "NASA"
+  },
+  {
+    "ask": "At a cheetah's top speed, how many seconds would a 100-meter dash take?",
+    "unit": "seconds",
+    "answer": 3.6,
+    "topic": "Nature",
+    "steps": ["A cheetah can reach about 100 km/h.", "That is about 28 meters per second."],
+    "source": "Smithsonian National Zoo"
+  }
+]

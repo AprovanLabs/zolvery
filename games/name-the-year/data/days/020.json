@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Friedrich Wöhler makes urea in the laboratory",
+    "year": 1828,
+    "topic": "Science",
+    "note": "It showed that a substance from living things could be made artificially."
+  },
+  {
+    "event": "The Edict of Milan grants tolerance to Christians in the Roman Empire",
+    "year": 313,
+    "topic": "World history",
+    "note": "Constantine and Licinius agreed on it."
+  },
+  {
+    "event": "The Channel Tunnel opens",
+    "year": 1994,
+    "topic": "Landmarks",
+    "note": "It runs about 50 kilometers between England and France."
+  },
+  {
+    "event": "The Rite of Spring premieres in Paris",
+    "year": 1913,
+    "topic": "Arts",
+    "note": "The audience famously broke into an uproar."
+  },
+  {
+    "event": "Citizen Kane is released",
+    "year": 1941,
+    "topic": "Screen and music",
+    "note": "Orson Welles was 25 when he made it."
+  }
+]

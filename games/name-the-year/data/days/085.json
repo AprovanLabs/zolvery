@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Dante completes the Divine Comedy",
+    "year": 1320,
+    "topic": "Arts",
+    "note": "He died the following year."
+  },
+  {
+    "event": "Japan attacks Pearl Harbor",
+    "year": 1941,
+    "topic": "World history",
+    "note": "Congress declared war on Japan the following day."
+  },
+  {
+    "event": "Iron Man is released",
+    "year": 2008,
+    "topic": "Screen and music",
+    "note": "It launched the Marvel Cinematic Universe."
+  },
+  {
+    "event": "The British Crown takes over the government of India",
+    "year": 1858,
+    "topic": "World history",
+    "note": "The East India Company's rule ended."
+  },
+  {
+    "event": "The Bolsheviks seize power in Russia",
+    "year": 1917,
+    "topic": "World history",
+    "note": "By the old Russian calendar it was October, which gave the revolution its name."
+  }
+]

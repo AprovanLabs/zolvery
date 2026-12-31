@@ -1,0 +1,53 @@
+[
+  {
+    "ask": "If Japan were reshaped into a square, how many hours would it take to walk along one side?",
+    "unit": "hours",
+    "answer": 121,
+    "topic": "Earth",
+    "steps": [
+      "Japan covers about 365,000 square kilometers.",
+      "A square that size is about 604 km on a side.",
+      "Walking pace is about 5 km per hour."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many babies are born in New Zealand on an average day?",
+    "unit": "babies",
+    "answer": 161,
+    "topic": "People",
+    "steps": [
+      "New Zealand has about 5.08 million people.",
+      "About 11.6 babies are born each year per 1,000 people.",
+      "Divide the yearly total by 365."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many kilometers does Earth travel around the Sun while you sleep for 8 hours?",
+    "unit": "kilometers",
+    "answer": 858000,
+    "topic": "Space",
+    "steps": ["Earth orbits the Sun at about 30 km per second.", "Eight hours is 28,800 seconds."],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many parking spaces would cover Texas?",
+    "unit": "spaces",
+    "answer": 45100000000,
+    "topic": "Measure",
+    "steps": [
+      "Texas has about 677,000 square km of land.",
+      "A parking space is about 15 square meters, with no room left for lanes."
+    ],
+    "source": "US Census Bureau land area; parking space of about 15 m²"
+  },
+  {
+    "ask": "How many tonnes of food does an African elephant eat in a year?",
+    "unit": "tonnes",
+    "answer": 54.8,
+    "topic": "Nature",
+    "steps": ["An adult eats around 150 kg of plants a day.", "Multiply by 365."],
+    "source": "Smithsonian National Zoo"
+  }
+]

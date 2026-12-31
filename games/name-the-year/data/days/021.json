@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Britain abolishes the slave trade",
+    "year": 1807,
+    "topic": "World history",
+    "note": "William Wilberforce had campaigned for it for years."
+  },
+  {
+    "event": "John Milton publishes Paradise Lost",
+    "year": 1667,
+    "topic": "Arts",
+    "note": "Milton was blind and dictated the poem."
+  },
+  {
+    "event": "ENIAC, an early general-purpose electronic computer, is completed",
+    "year": 1945,
+    "topic": "Technology",
+    "note": "It filled a room and weighed nearly 30 tons."
+  },
+  {
+    "event": "The first Masters golf tournament is held",
+    "year": 1934,
+    "topic": "Sport and play",
+    "note": "It is played at Augusta National every year."
+  },
+  {
+    "event": "The Matrix is released",
+    "year": 1999,
+    "topic": "Screen and music",
+    "note": "It made the \"bullet time\" camera effect famous."
+  }
+]

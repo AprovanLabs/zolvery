@@ -1,0 +1,55 @@
+[
+  {
+    "ask": "If the land of Japan were shared equally, how many square meters would each person get?",
+    "unit": "square meters",
+    "answer": 2910,
+    "topic": "People",
+    "steps": [
+      "Japan has about 365,000 square kilometers of land.",
+      "Each square kilometer is a million square meters.",
+      "Japan has about 125 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "If you had saved $10,000 every day since the year 1 AD, about how many dollars would you have now?",
+    "unit": "dollars",
+    "answer": 7400000000,
+    "topic": "Money",
+    "steps": ["That is about 740,000 days.", "Multiply by $10,000."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many kilometers long would a bumper-to-bumper line of all the motor vehicles in the world be?",
+    "unit": "kilometers",
+    "answer": 6750000,
+    "topic": "Everyday",
+    "steps": [
+      "There are roughly 1.5 billion motor vehicles in the world.",
+      "Allow about 4.5 meters each."
+    ],
+    "source": "Hedges & Company and OICA fleet estimates"
+  },
+  {
+    "ask": "About how many high tides does Boston Harbor get in 100 days?",
+    "unit": "high tides",
+    "answer": 193,
+    "topic": "Earth",
+    "steps": [
+      "High tides there come about every 12.4 hours, just under two a day.",
+      "Count that over 100 days."
+    ],
+    "source": "NOAA"
+  },
+  {
+    "ask": "How many liters of fuel would an average car use covering the distance from Beijing to Delhi?",
+    "unit": "liters",
+    "answer": 340,
+    "topic": "Travel",
+    "steps": [
+      "Beijing and Delhi are about 3,780 km apart in a straight line.",
+      "An average car uses about 9 liters per 100 km."
+    ],
+    "source": "Great-circle distance between the cities; US EPA average fuel economy"
+  }
+]

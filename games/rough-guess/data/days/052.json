@@ -1,0 +1,55 @@
+[
+  {
+    "ask": "Drifting nonstop at 10 km/h in a balloon, how many days would the trip from Toronto to Vancouver take?",
+    "unit": "days",
+    "answer": 14,
+    "topic": "Travel",
+    "steps": [
+      "Toronto and Vancouver are about 3,360 km apart in a straight line.",
+      "At 10 km/h you drift 240 km a day."
+    ],
+    "source": "Great-circle distance between the cities"
+  },
+  {
+    "ask": "How many times would the people of Poland fill Wembley Stadium?",
+    "unit": "times",
+    "answer": 409,
+    "topic": "People",
+    "steps": [
+      "Poland has about 36.8 million people.",
+      "Wembley Stadium in London holds 90,000 people."
+    ],
+    "source": "World Bank, World Development Indicators 2022; Wembley Stadium capacity"
+  },
+  {
+    "ask": "If all the land on Earth were divided equally, how many soccer pitches would each person get?",
+    "unit": "pitches",
+    "answer": 2.58,
+    "topic": "Earth",
+    "steps": [
+      "Earth has about 149 million square km of land.",
+      "Shared by 8.1 billion people, that is about 18,400 square meters each.",
+      "A pitch is about 7,140 square meters."
+    ],
+    "source": "NASA; UN; FIFA"
+  },
+  {
+    "ask": "How many giraffes stacked up would match the height of Mount Kilimanjaro?",
+    "unit": "giraffes",
+    "answer": 1180,
+    "topic": "Measure",
+    "steps": [
+      "Mount Kilimanjaro is about 5,895 m tall.",
+      "An adult giraffe stands about 5 m tall."
+    ],
+    "source": "Tanzania National Parks; San Diego Zoo"
+  },
+  {
+    "ask": "About how many airline passengers fly worldwide on an average day?",
+    "unit": "passengers",
+    "answer": 12100000,
+    "topic": "Everyday",
+    "steps": ["Airlines carried about 4.4 billion passengers in 2019.", "Divide by 365."],
+    "source": "International Civil Aviation Organization"
+  }
+]

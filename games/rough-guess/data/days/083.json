@@ -1,0 +1,56 @@
+[
+  {
+    "ask": "If Earth were shrunk to a 1.3 cm marble, how many meters away would the Sun be?",
+    "unit": "meters",
+    "answer": 153,
+    "topic": "Space",
+    "steps": ["The Sun is about 11,700 Earth-widths away.", "Multiply by 1.3 cm."],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "In 2022, how many passengers did airlines based in France carry on an average day?",
+    "unit": "passengers",
+    "answer": 163000,
+    "topic": "Travel",
+    "steps": [
+      "Carriers registered in France flew about 59.3 million passengers in 2022.",
+      "Divide by 365 days."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "If everyone in Ghana stood shoulder to shoulder in one line, how many kilometers long would it be?",
+    "unit": "kilometers",
+    "answer": 16600,
+    "topic": "People",
+    "steps": [
+      "Ghana has about 33.1 million people.",
+      "Allow about half a meter per person.",
+      "That puts 2,000 people in each kilometer."
+    ],
+    "source": "World Bank, World Development Indicators 2022; shoulder width of about 0.5 m assumed"
+  },
+  {
+    "ask": "How many square meters of cropland does Kenya have per person?",
+    "unit": "square meters",
+    "answer": 1230,
+    "topic": "Earth",
+    "steps": [
+      "About 11.5% of Kenya's 581,000 square kilometers is arable cropland.",
+      "Kenya has about 54.3 million people.",
+      "Each square kilometer is a million square meters."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many sheets of printer paper stacked up would reach the top of the Gateway Arch?",
+    "unit": "sheets",
+    "answer": 1920000,
+    "topic": "Measure",
+    "steps": [
+      "The Gateway Arch is about 192 m tall.",
+      "A sheet is about 0.1 mm thick, so 10,000 sheets make a meter."
+    ],
+    "source": "US National Park Service"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Elizabeth II is crowned",
+    "year": 1953,
+    "topic": "World history",
+    "note": "It was the first coronation to be televised."
+  },
+  {
+    "event": "The Cry of Dolores starts Mexico's war of independence",
+    "year": 1810,
+    "topic": "World history",
+    "note": "Miguel Hidalgo rang his church bell to call people to rise."
+  },
+  {
+    "event": "The Good Friday Agreement is signed in Northern Ireland",
+    "year": 1998,
+    "topic": "World history",
+    "note": "Voters in both parts of Ireland approved it."
+  },
+  {
+    "event": "The Song dynasty is founded in China",
+    "year": 960,
+    "topic": "World history",
+    "note": "Paper money and movable type spread under the Song."
+  },
+  {
+    "event": "The Treaty of Versailles is signed",
+    "year": 1919,
+    "topic": "World history",
+    "note": "Germany and the Allies signed it in the Hall of Mirrors."
+  }
+]

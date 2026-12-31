@@ -1,0 +1,32 @@
+[
+  {
+    "event": "An earthquake and tsunami devastate Lisbon",
+    "year": 1755,
+    "topic": "World history",
+    "note": "It struck on the morning of All Saints' Day."
+  },
+  {
+    "event": "Jurassic Park is released",
+    "year": 1993,
+    "topic": "Screen and music",
+    "note": "Sound designers built the dinosaur roars from real animal sounds."
+  },
+  {
+    "event": "The Statue of Liberty is dedicated",
+    "year": 1886,
+    "topic": "Landmarks",
+    "note": "It was a gift from the people of France."
+  },
+  {
+    "event": "Van Gogh paints The Starry Night",
+    "year": 1889,
+    "topic": "Arts",
+    "note": "He painted it from the view at an asylum in Saint-Rémy."
+  },
+  {
+    "event": "Pong is released",
+    "year": 1972,
+    "topic": "Sport and play",
+    "note": "Atari's arcade game was one of the first video game hits."
+  }
+]

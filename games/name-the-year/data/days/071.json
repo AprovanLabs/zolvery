@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Friends first airs",
+    "year": 1994,
+    "topic": "Screen and music",
+    "note": "It ran for ten seasons."
+  },
+  {
+    "event": "The Louvre opens as a public museum",
+    "year": 1793,
+    "topic": "Landmarks",
+    "note": "The palace had been a royal residence."
+  },
+  {
+    "event": "Granada surrenders, ending Muslim rule in Spain",
+    "year": 1492,
+    "topic": "World history",
+    "note": "Muhammad XII surrendered the city to Isabella and Ferdinand."
+  },
+  {
+    "event": "The strongest earthquake ever recorded strikes Chile",
+    "year": 1960,
+    "topic": "Disasters",
+    "note": "It measured about magnitude 9.5."
+  },
+  {
+    "event": "Winnie-the-Pooh is published",
+    "year": 1926,
+    "topic": "Arts",
+    "note": "A. A. Milne based the stories on his son's toys."
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Mexican Revolution begins",
+    "year": 1910,
+    "topic": "World history",
+    "note": "Francisco Madero called for a revolt against Porfirio Díaz."
+  },
+  {
+    "event": "Frankenstein is published",
+    "year": 1818,
+    "topic": "Arts",
+    "note": "Mary Shelley began the story when she was eighteen."
+  },
+  {
+    "event": "The Peasants' Revolt sweeps England",
+    "year": 1381,
+    "topic": "World history",
+    "note": "Rebels led by Wat Tyler marched on London."
+  },
+  {
+    "event": "The US Supreme Court rules school segregation unconstitutional",
+    "year": 1954,
+    "topic": "World history",
+    "note": "The decision in Brown v. Board of Education was unanimous."
+  },
+  {
+    "event": "The United Kingdom votes to leave the European Union",
+    "year": 2016,
+    "topic": "World history",
+    "note": "About 52 percent voted to leave."
+  }
+]

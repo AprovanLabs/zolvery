@@ -1,0 +1,55 @@
+[
+  {
+    "ask": "About how many babies are born worldwide every hour?",
+    "unit": "babies",
+    "answer": 15100,
+    "topic": "Everyday",
+    "steps": ["About 132 million babies are born each year.", "Divide by 8,760 hours."],
+    "source": "UN World Population Prospects"
+  },
+  {
+    "ask": "If Antarctica's ice sheet were spread evenly over the contiguous United States, how many meters thick would it be?",
+    "unit": "meters",
+    "answer": 3280,
+    "topic": "Earth",
+    "steps": [
+      "Antarctic ice totals about 26.5 million cubic km.",
+      "The contiguous US covers about 8.1 million square km."
+    ],
+    "source": "British Antarctic Survey; US Census Bureau"
+  },
+  {
+    "ask": "How many babies are born in South Korea on an average day?",
+    "unit": "babies",
+    "answer": 694,
+    "topic": "People",
+    "steps": [
+      "South Korea has about 51.7 million people.",
+      "About 4.9 babies are born each year per 1,000 people.",
+      "Divide the yearly total by 365."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "Cycling 5 hours a day at a steady pace, how many days would the distance from São Paulo to Quito take?",
+    "unit": "days",
+    "answer": 43.1,
+    "topic": "Travel",
+    "steps": [
+      "São Paulo and Quito are about 4,310 km apart in a straight line.",
+      "At 20 km/h for 5 hours you cover 100 km a day."
+    ],
+    "source": "Great-circle distance between the cities; cycling pace of 20 km/h"
+  },
+  {
+    "ask": "How many years would one riding mower, running nonstop, need to mow all of Arizona?",
+    "unit": "years",
+    "answer": 4200,
+    "topic": "Measure",
+    "steps": [
+      "Arizona has about 294,000 square km of land.",
+      "A riding mower cuts roughly 8,000 square meters an hour, or 70 square km a year."
+    ],
+    "source": "US Census Bureau land area; riding mower at about 8,000 m² an hour"
+  }
+]

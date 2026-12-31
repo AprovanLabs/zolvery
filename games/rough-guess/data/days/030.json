@@ -1,0 +1,50 @@
+[
+  {
+    "ask": "If everyone in Argentina stood shoulder to shoulder in one line, how many kilometers long would it be?",
+    "unit": "kilometers",
+    "answer": 22700,
+    "topic": "People",
+    "steps": [
+      "Argentina has about 45.4 million people.",
+      "Allow about half a meter per person.",
+      "That puts 2,000 people in each kilometer."
+    ],
+    "source": "World Bank, World Development Indicators 2022; shoulder width of about 0.5 m assumed"
+  },
+  {
+    "ask": "Moving nonstop at walking pace, how many hours would it take to cover the length of the Rhine?",
+    "unit": "hours",
+    "answer": 246,
+    "topic": "Travel",
+    "steps": ["The Rhine is about 1,230 km long.", "Walking pace is about 5 km/h."],
+    "source": "International Commission for the Hydrology of the Rhine"
+  },
+  {
+    "ask": "Apollo 11 took about three days to reach the Moon. What was its average speed in km/h?",
+    "unit": "km/h",
+    "answer": 5060,
+    "topic": "Space",
+    "steps": ["The Moon is about 384,400 km away.", "The trip to lunar orbit took about 76 hours."],
+    "source": "NASA Apollo 11 mission log"
+  },
+  {
+    "ask": "If Finland were reshaped into a square, how many hours would it take to walk along one side?",
+    "unit": "hours",
+    "answer": 110,
+    "topic": "Earth",
+    "steps": [
+      "Finland covers about 304,000 square kilometers.",
+      "A square that size is about 551 km on a side.",
+      "Walking pace is about 5 km per hour."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "About how many barrels of oil does the world consume in 100 days?",
+    "unit": "barrels",
+    "answer": 10000000000,
+    "topic": "Everyday",
+    "steps": ["The world uses about 100 million barrels a day.", "Count that over 100 days."],
+    "source": "US Energy Information Administration"
+  }
+]

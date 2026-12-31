@@ -1,0 +1,55 @@
+[
+  {
+    "ask": "How many times does Jupiter spin during one Earth week?",
+    "unit": "turns",
+    "answer": 17,
+    "topic": "Space",
+    "steps": ["A day on Jupiter lasts just under 10 hours.", "A week has 168 hours."],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "Walking 6 hours a day, how many days would it take to cover the distance from Paris to Dakar?",
+    "unit": "days",
+    "answer": 140,
+    "topic": "Travel",
+    "steps": [
+      "Paris and Dakar are about 4,210 km apart in a straight line.",
+      "At 5 km/h for 6 hours you cover 30 km a day."
+    ],
+    "source": "Great-circle distance between the cities; walking pace of 5 km/h"
+  },
+  {
+    "ask": "How many babies are born in Egypt on an average day?",
+    "unit": "babies",
+    "answer": 6510,
+    "topic": "People",
+    "steps": [
+      "Egypt has about 113 million people.",
+      "About 21.1 babies are born each year per 1,000 people.",
+      "Divide the yearly total by 365."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many liters of air do you breathe in a day?",
+    "unit": "liters",
+    "answer": 10100,
+    "topic": "Body",
+    "steps": [
+      "Each breath is about half a liter, around 14 times a minute.",
+      "That is 7 liters a minute for 1,440 minutes."
+    ],
+    "source": "US EPA Exposure Factors Handbook"
+  },
+  {
+    "ask": "How many soccer pitches would cover Colorado?",
+    "unit": "pitches",
+    "answer": 37600000,
+    "topic": "Measure",
+    "steps": [
+      "Colorado has about 268,000 square km of land.",
+      "A standard pitch is 105 × 68 m, about 140 per square km."
+    ],
+    "source": "US Census Bureau land area; FIFA pitch 105 × 68 m"
+  }
+]

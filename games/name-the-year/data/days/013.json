@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Nuclear fission is discovered",
+    "year": 1938,
+    "topic": "Science",
+    "note": "Otto Hahn and Fritz Strassmann found it, and Lise Meitner explained it."
+  },
+  {
+    "event": "Charlemagne is crowned emperor in Rome",
+    "year": 800,
+    "topic": "World history",
+    "note": "Pope Leo III crowned him on Christmas Day."
+  },
+  {
+    "event": "The Suez Canal opens",
+    "year": 1869,
+    "topic": "Landmarks",
+    "note": "It links the Mediterranean and the Red Sea."
+  },
+  {
+    "event": "Casablanca is released",
+    "year": 1942,
+    "topic": "Screen and music",
+    "note": "Humphrey Bogart and Ingrid Bergman starred."
+  },
+  {
+    "event": "The Hunger Games is published",
+    "year": 2008,
+    "topic": "Arts",
+    "note": "Suzanne Collins was inspired partly by the myth of Theseus."
+  }
+]

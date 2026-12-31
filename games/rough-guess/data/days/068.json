@@ -1,0 +1,51 @@
+[
+  {
+    "ask": "Walking 6 hours a day, how many days would it take to cover the distance from Hanoi to Kolkata?",
+    "unit": "days",
+    "answer": 60.3,
+    "topic": "Travel",
+    "steps": [
+      "Hanoi and Kolkata are about 1,810 km apart in a straight line.",
+      "At 5 km/h for 6 hours you cover 30 km a day."
+    ],
+    "source": "Great-circle distance between the cities; walking pace of 5 km/h"
+  },
+  {
+    "ask": "How many Olympic swimming pools could the flow of the Congo River fill in one hour?",
+    "unit": "pools",
+    "answer": 59000,
+    "topic": "Earth",
+    "steps": [
+      "The Congo River carries about 41,000 cubic meters of water a second.",
+      "An Olympic pool holds about 2,500 cubic meters."
+    ],
+    "source": "US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
+  },
+  {
+    "ask": "A house mouse's heart beats about 600 times a minute. How many beats is that in a two-year life?",
+    "unit": "beats",
+    "answer": 631000000,
+    "topic": "Nature",
+    "steps": ["Two years is about 1.05 million minutes.", "Multiply by 600."],
+    "source": "Merck Veterinary Manual"
+  },
+  {
+    "ask": "If Usain Bolt could hold his 100 m record pace for a whole marathon, how many minutes would it take?",
+    "unit": "minutes",
+    "answer": 67.4,
+    "topic": "Sport",
+    "steps": ["His record is 9.58 seconds per 100 m.", "A marathon is about 422 of those."],
+    "source": "World Athletics"
+  },
+  {
+    "ask": "About how many times do all the hearts in Switzerland beat in one minute?",
+    "unit": "beats",
+    "answer": 658000000,
+    "topic": "People",
+    "steps": [
+      "Switzerland has about 8.78 million people.",
+      "A typical resting heart beats about 75 times a minute."
+    ],
+    "source": "World Bank, World Development Indicators 2022; American Heart Association resting heart rate"
+  }
+]

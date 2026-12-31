@@ -1,0 +1,54 @@
+[
+  {
+    "ask": "Cycling 5 hours a day at a steady pace, how many days would the distance from Jakarta to Manila take?",
+    "unit": "days",
+    "answer": 27.9,
+    "topic": "Travel",
+    "steps": [
+      "Jakarta and Manila are about 2,790 km apart in a straight line.",
+      "At 20 km/h for 5 hours you cover 100 km a day."
+    ],
+    "source": "Great-circle distance between the cities; cycling pace of 20 km/h"
+  },
+  {
+    "ask": "How many 10-watt bulbs running all year match the electricity Australia uses per person?",
+    "unit": "bulbs",
+    "answer": 113,
+    "topic": "Everyday",
+    "steps": [
+      "Australia uses about 9,920 kilowatt-hours of electricity per person a year.",
+      "One 10-watt bulb on for 8,760 hours uses about 88 kilowatt-hours."
+    ],
+    "source": "World Bank, World Development Indicators 2022; 10-watt LED assumed"
+  },
+  {
+    "ask": "About how many bathtubs of water would match the volume of wood in the trunk of General Sherman, the largest tree?",
+    "unit": "bathtubs",
+    "answer": 9910,
+    "topic": "Nature",
+    "steps": [
+      "Its trunk holds about 1,487 cubic meters.",
+      "A bathtub holds about 0.15 cubic meters."
+    ],
+    "source": "US National Park Service"
+  },
+  {
+    "ask": "Chewing 20 times per bite and taking 100 bites a day, how many chews is that in 50 years?",
+    "unit": "chews",
+    "answer": 36500000,
+    "topic": "Body",
+    "steps": ["That is 2,000 chews a day.", "50 years is about 18,250 days."],
+    "source": "Arithmetic from the stated assumptions"
+  },
+  {
+    "ask": "About how many people in the United Kingdom share your birthday?",
+    "unit": "people",
+    "answer": 185000,
+    "topic": "People",
+    "steps": [
+      "The United Kingdom has about 67.6 million people.",
+      "Spread evenly over the year, about 1 in 365 has any given birthday."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Thomas More publishes Utopia",
+    "year": 1516,
+    "topic": "Arts",
+    "note": "He coined the word from Greek for \"no place.\""
+  },
+  {
+    "event": "An armistice ends fighting in the First World War",
+    "year": 1918,
+    "topic": "World history",
+    "note": "The guns fell silent at 11 a.m. on November 11."
+  },
+  {
+    "event": "The Suez Crisis erupts",
+    "year": 1956,
+    "topic": "World history",
+    "note": "It followed Egypt's nationalization of the canal."
+  },
+  {
+    "event": "Brazil abolishes slavery",
+    "year": 1888,
+    "topic": "World history",
+    "note": "It was the last country in the Americas to do so."
+  },
+  {
+    "event": "Margaret Thatcher becomes Britain's first woman prime minister",
+    "year": 1979,
+    "topic": "World history",
+    "note": "She held office for eleven years."
+  }
+]

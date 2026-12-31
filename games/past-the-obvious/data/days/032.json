@@ -1,0 +1,94 @@
+[
+  {
+    "ask": "Name a US state with no ocean coastline",
+    "scope": "From the 50 US states",
+    "topic": "Geography",
+    "answers": [
+      "Arizona",
+      "Colorado",
+      "Nevada",
+      "Missouri",
+      "New Mexico",
+      "Tennessee",
+      "Utah",
+      "Wyoming",
+      "Montana",
+      "Oklahoma",
+      "Iowa",
+      "Kentucky",
+      "Arkansas",
+      "Vermont",
+      "Kansas",
+      "West Virginia",
+      "Nebraska",
+      "Idaho",
+      "North Dakota",
+      "South Dakota"
+    ],
+    "also": ["Ohio", "Pennsylvania", "Minnesota", "Illinois", "Wisconsin", "Indiana"],
+    "others": "California|Hawaii|Texas|Florida|Alaska|New York|Louisiana|Oregon|Georgia|Massachusetts|New Jersey|Washington|Maine"
+  },
+  {
+    "ask": "Name a country whose name ends in \"-stan\"",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Pakistan",
+      "Kazakhstan",
+      "Afghanistan",
+      "Uzbekistan",
+      "Kyrgyzstan|kirghizia",
+      "Turkmenistan",
+      "Tajikistan"
+    ],
+    "others": "United States|United Kingdom|India|China|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Thailand|Austria|Tanzania|Sri Lanka|Estonia|Slovakia|Tunisia|Antigua and Barbuda=antigua|Eswatini|Kiribati|Botswana"
+  },
+  {
+    "ask": "Name a noble gas",
+    "scope": "From the periodic table",
+    "topic": "Science",
+    "answers": ["Helium", "Neon", "Argon", "Radon", "Xenon", "Krypton"],
+    "also": ["Oganesson"],
+    "others": "Gold|Hydrogen|Copper|Iron|Silver|Oxygen|Mercury|Carbon|Lead|Nitrogen|Lithium|Uranium|Tin|Sodium|Zinc|Calcium|Bismuth|Boron|Iodine|Nickel|Radium|Manganese|Selenium|Osmium|Gallium|Cesium=caesium|Thallium|Rhodium|Thorium|Barium|Rhenium|Indium|Hafnium|Cerium|Lutetium|Holmium|Erbium|Terbium|Thulium|Curium|Fermium|Nobelium|Hassium|Bohrium"
+  },
+  {
+    "ask": "Name a US president who took office between 1929 and 1980",
+    "scope": "Presidents of the United States through 2025",
+    "topic": "History",
+    "answers": [
+      "John F. Kennedy|jfk|jack kennedy|john kennedy|kennedy|president kennedy|john fitzgerald jack kennedy|jf kennedy",
+      "Richard Nixon|nixon|r m nixon|richard milhous nixon|president richard nixon|president nixon|dick nixon",
+      "Franklin D. Roosevelt|fdr|franklin roosevelt|roosevelt|president roosevelt|f d roosevelt",
+      "Dwight D. Eisenhower|ike|eisenhower|dwight eisenhower|dwight david ike eisenhower|president eisenhower|ike eisenhower|d eisenhower",
+      "Lyndon B. Johnson|lbj|lyndon johnson|johnson|president johnson|l b johnson|lyndon baines johnson|president lyndon johnson",
+      "Jimmy Carter|james carter|carter|james e carter jr|james earl carter|james earl carter jr",
+      "Harry S. Truman|harry truman|truman|president truman|h truman|h s truman",
+      "Gerald Ford|ford|gerald r ford|gerald r ford jr|gerald ford jr|gerald rudolph ford jr",
+      "Herbert Hoover|hoover|h hoover|herbert clark hoover|h c hoover|herbert c hoover|president hoover"
+    ],
+    "others": "Donald Trump=trump=don trump|Barack Obama|Ronald Reagan=reagan|George Washington|Abraham Lincoln=abe=lincoln|Theodore Roosevelt=t roosevelt jr=t roosevelt|Thomas Jefferson|Joe Biden=biden=joseph biden|George W. Bush=bush|Bill Clinton=clinton|George H. W. Bush=bush senior=bush|Grover Cleveland|Ulysses S. Grant=grant=president grant|Andrew Jackson=jackson|James A. Garfield=garfield=j garfield|Woodrow Wilson=wilson=president wilson|William Howard Taft=taft|James Madison=madison|Warren G. Harding=harding|Andrew Johnson=a johnson|Chester A. Arthur=arthur=president arthur|Martin Van Buren=buren|William Henry Harrison=harrison=w h harrison|James K. Polk=polk=j polk|John Tyler=tyler=j tyler|Zachary Taylor=taylor=president taylor|James Monroe=monroe=j monroe|Franklin Pierce=pierce|Benjamin Harrison=harrison"
+  },
+  {
+    "ask": "Name a European capital that starts with B, L, or M",
+    "scope": "Capital cities of UN member states",
+    "topic": "Geography",
+    "answers": [
+      "London",
+      "Berlin",
+      "Madrid",
+      "Budapest",
+      "Lisbon",
+      "Brussels",
+      "Belgrade",
+      "Bratislava",
+      "Bucharest",
+      "Monaco",
+      "Bern|berne",
+      "Minsk",
+      "Ljubljana",
+      "Luxembourg|luxembourg city"
+    ],
+    "also": ["Moscow", "Baku"],
+    "others": "Washington, D.C.|Paris|Tokyo|Rome|Beijing=peking|Mexico City=mexico|Athens|Cairo|Ottawa|Canberra|Vienna|Prague|Seoul|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Dhaka|Bogotá|Manila|Ulaanbaatar=ulan bator|Brasília|Riyadh|Sofia|Vilnius|Riga|Beirut|Yerevan|Islamabad|Zagreb|Abuja|Nicosia|Amman|Dakar|Rabat|Muscat|Tunis|Panama City=panama|Asmara|Monrovia|Dushanbe|Malé|Vaduz|Bamako|Gaborone|Kuwait City=kuwait|Maputo|Manama|Conakry|Lusaka|Bangui|Juba|Banjul|Suva|Niamey|Apia|Lomé|Praia|Tbilisi|Maseru|São Tomé|Majuro|Bissau|Moroni|Tirana|Castries|Algiers|Doha|Luanda"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Britain's National Health Service begins",
+    "year": 1948,
+    "topic": "World history",
+    "note": "Health minister Aneurin Bevan led its creation."
+  },
+  {
+    "event": "The Rosetta Stone is found in Egypt",
+    "year": 1799,
+    "topic": "World history",
+    "note": "Its three scripts helped scholars read hieroglyphs."
+  },
+  {
+    "event": "Poland regains independence",
+    "year": 1918,
+    "topic": "World history",
+    "note": "Poland had been absent from the map for 123 years."
+  },
+  {
+    "event": "The Montgolfier brothers' hot-air balloon carries the first people aloft",
+    "year": 1783,
+    "topic": "Technology",
+    "note": "The flight took place over Paris."
+  },
+  {
+    "event": "Egypt and Israel sign the Camp David Accords",
+    "year": 1978,
+    "topic": "World history",
+    "note": "US president Jimmy Carter hosted the talks."
+  }
+]

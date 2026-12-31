@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Handel's Messiah premieres in Dublin",
+    "year": 1742,
+    "topic": "Arts",
+    "note": "Handel composed it in about 24 days."
+  },
+  {
+    "event": "Argentina declares independence",
+    "year": 1816,
+    "topic": "World history",
+    "note": "The declaration was made in Tucumán."
+  },
+  {
+    "event": "The Sound of Music film is released",
+    "year": 1965,
+    "topic": "Screen and music",
+    "note": "It was filmed around Salzburg, Austria."
+  },
+  {
+    "event": "The first modern World Series is played",
+    "year": 1903,
+    "topic": "Sport and play",
+    "note": "Boston beat Pittsburgh."
+  },
+  {
+    "event": "The James Webb Space Telescope is launched",
+    "year": 2021,
+    "topic": "Science",
+    "note": "It lifted off on Christmas Day."
+  }
+]

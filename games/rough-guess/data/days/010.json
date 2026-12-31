@@ -1,0 +1,58 @@
+[
+  {
+    "ask": "Melted into one cube, how many meters wide would all the gold ever mined be?",
+    "unit": "meters",
+    "answer": 22.4,
+    "topic": "Money",
+    "steps": [
+      "About 216,000 tonnes of gold have been mined.",
+      "At 19.3 tonnes per cubic meter that is about 11,200 cubic meters."
+    ],
+    "source": "World Gold Council"
+  },
+  {
+    "ask": "About how many pedal revolutions does a rider make over a whole Tour de France?",
+    "unit": "revolutions",
+    "answer": 434000,
+    "topic": "Sport",
+    "steps": [
+      "The race is about 3,400 km at around 40 km/h, or 85 hours.",
+      "Riders turn the pedals about 85 times a minute."
+    ],
+    "source": "Tour de France averages"
+  },
+  {
+    "ask": "How many babies are born in Turkey on an average day?",
+    "unit": "babies",
+    "answer": 2840,
+    "topic": "People",
+    "steps": [
+      "Turkey has about 85 million people.",
+      "About 12.2 babies are born each year per 1,000 people.",
+      "Divide the yearly total by 365."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many cubic kilometers of water does the Amazon River pour into the sea in a day?",
+    "unit": "cubic kilometers",
+    "answer": 18.1,
+    "topic": "Earth",
+    "steps": [
+      "The Amazon carries about 209,000 cubic meters a second.",
+      "A cubic kilometer is a billion cubic meters."
+    ],
+    "source": "Encyclopaedia Britannica"
+  },
+  {
+    "ask": "An Arctic tern migrates about 70,000 km a year. How many trips to the Moon and back is that over 30 years?",
+    "unit": "round trips",
+    "answer": 2.73,
+    "topic": "Nature",
+    "steps": [
+      "Thirty years of migration is 2.1 million km.",
+      "A round trip to the Moon is about 769,000 km."
+    ],
+    "source": "Egevang et al. 2010, PNAS"
+  }
+]

@@ -1,0 +1,110 @@
+[
+  {
+    "ask": "Name a James Bond film",
+    "scope": "The official James Bond films made by Eon",
+    "topic": "Screen",
+    "answers": [
+      "Casino Royale",
+      "Skyfall",
+      "GoldenEye",
+      "Goldfinger",
+      "No Time to Die",
+      "Spectre",
+      "Quantum of Solace",
+      "Dr. No|doctor no",
+      "Die Another Day",
+      "The World Is Not Enough",
+      "On Her Majesty's Secret Service",
+      "Tomorrow Never Dies",
+      "From Russia with Love",
+      "Licence to Kill|license to kill",
+      "Thunderball",
+      "Live and Let Die|live n let die",
+      "Diamonds Are Forever",
+      "Octopussy",
+      "You Only Live Twice",
+      "The Spy Who Loved Me",
+      "A View to a Kill|view to a kill",
+      "The Living Daylights",
+      "The Man with the Golden Gun",
+      "For Your Eyes Only",
+      "Moonraker"
+    ],
+    "also": ["Never Say Never Again"]
+  },
+  {
+    "ask": "Name a national capital city that starts with T",
+    "scope": "Capital cities of UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Tokyo",
+      "Tehran",
+      "Tashkent",
+      "Tripoli",
+      "Tunis",
+      "Thimphu",
+      "Tegucigalpa",
+      "Tallinn",
+      "Tbilisi",
+      "Tirana",
+      "Tarawa|south tarawa"
+    ],
+    "others": "London|Washington, D.C.|Paris|Berlin|Rome|Beijing|Mexico City|Madrid|Athens|Cairo|Ottawa|Canberra|Vienna|Prague|Seoul|Warsaw|Lisbon|Dublin|Kyiv|Oslo|Hanoi|Nairobi|Havana|Helsinki|Bogotá|Santiago|Manila|Ankara|Brasília|Riyadh|Sofia|Vilnius|Riga|Beirut|Yerevan|Zagreb|Bern=berne|Accra|Chișinău=kishinev|Amman|Dakar|Caracas|Harare|Quito|Rabat|Nassau|Muscat|Panama City=panama|Asmara|Dushanbe|Kuwait City=kuwait|Maputo|Andorra la Vella=andorra|Manama|Bangui|Port Louis|Suva|Niamey|Apia|Praia|Victoria|Maseru|Port Vila|Kinshasa|Bissau|Astana|Moroni|Honiara|Minsk|Roseau|Palikir|Luanda"
+  },
+  {
+    "ask": "Name an animal of the Chinese zodiac",
+    "scope": "The 12 animals of the Chinese zodiac",
+    "topic": "Culture",
+    "answers": [
+      "Rat",
+      "Dragon",
+      "Tiger",
+      "Horse",
+      "Rooster|chicken",
+      "Rabbit|hare|bunny",
+      "Pig|boar",
+      "Snake",
+      "Monkey",
+      "Ox|cow|bull|buffalo",
+      "Dog",
+      "Goat|sheep|ram"
+    ]
+  },
+  {
+    "ask": "Name a country that borders Russia",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "China|peoples republic of china|prc",
+      "Poland",
+      "Ukraine",
+      "North Korea|dprk",
+      "Finland",
+      "Norway",
+      "Mongolia",
+      "Kazakhstan",
+      "Georgia",
+      "Lithuania",
+      "Estonia",
+      "Latvia",
+      "Azerbaijan",
+      "Belarus|byelorussia"
+    ],
+    "others": "United States=usa=us|United Kingdom=uk=britain|India|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Italy|Ireland=eire|Russia|Israel|Turkey=turkiye|Singapore|Indonesia|Iran=persia|New Zealand=nz|Netherlands=holland|Pakistan|Vietnam|Czech Republic=czechia|South Korea|Thailand=siam|Nigeria|Austria|Belgium|Ethiopia|Denmark|Romania|Colombia=columbia|Croatia|Cuba|Iceland|Chile|Hungary|Lebanon|Nepal|Haiti|Iraq|Ghana|Somalia|Kenya|Peru|Libya|Uganda|Ecuador|Panama|United Arab Emirates=uae=emirates|Serbia|Sri Lanka=ceylon|Cyprus|Democratic Republic of the Congo=drc=zaire|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Bulgaria|Syria|Andorra|Slovenia|Slovakia|Dominican Republic=dr|Jordan|Qatar|Sudan|Liberia|Mauritania|Rwanda|Tunisia|Angola|Bahrain|Bolivia|East Timor|Oman|Senegal|Kuwait|Nauru|Cameroon|Mali|Vanuatu|Gambia|Niger|Chad|Zambia|Burundi|Central African Republic=car|Lesotho|Palau|Grenada|Guinea|Saint Lucia|Dominica|Malawi|Republic of the Congo=congo|Tonga|Tuvalu|São Tomé and Príncipe=sao tome|Antigua and Barbuda=antigua|Solomon Islands=solomons|Albania|Armenia|Myanmar=burma|Malta|Guyana|Eritrea|Bhutan|Papua New Guinea=png|Brunei|Moldova|Laos=lao|Suriname|Eswatini|Botswana|Benin|Gabon"
+  },
+  {
+    "ask": "Name a chemical element that starts with A",
+    "scope": "From the periodic table",
+    "topic": "Science",
+    "answers": [
+      "Aluminum|aluminium",
+      "Arsenic",
+      "Antimony",
+      "Argon",
+      "Astatine",
+      "Actinium",
+      "Americium"
+    ],
+    "others": "Gold|Hydrogen|Copper|Iron|Silver|Oxygen|Mercury|Carbon|Helium|Lead|Nitrogen|Lithium|Uranium|Platinum|Neon|Calcium|Tungsten|Silicon|Chlorine|Titanium|Magnesium|Boron|Chromium|Nickel|Plutonium|Radon|Selenium|Xenon|Bromine|Gallium|Polonium|Cesium=caesium|Vanadium|Cadmium|Thallium|Francium|Germanium|Tantalum|Zirconium|Niobium|Rhenium|Scandium|Indium|Gadolinium|Hafnium|Cerium|Samarium|Lutetium|Holmium|Thulium|Fermium|Lawrencium|Nobelium|Nihonium|Meitnerium|Dubnium"
+  }
+]

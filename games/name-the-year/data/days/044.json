@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first FIFA World Cup is held",
+    "year": 1930,
+    "topic": "Sport and play",
+    "note": "Uruguay hosted and won."
+  },
+  {
+    "event": "Vasco da Gama reaches India by sea",
+    "year": 1498,
+    "topic": "Exploration",
+    "note": "He landed near Calicut."
+  },
+  {
+    "event": "Valentina Tereshkova becomes the first woman in space",
+    "year": 1963,
+    "topic": "Science",
+    "note": "She orbited Earth 48 times."
+  },
+  {
+    "event": "The Handmaid's Tale is published",
+    "year": 1985,
+    "topic": "Arts",
+    "note": "Margaret Atwood began writing it in West Berlin."
+  },
+  {
+    "event": "The Great Exhibition opens in London's Crystal Palace",
+    "year": 1851,
+    "topic": "World history",
+    "note": "It drew about six million visits."
+  }
+]

@@ -1,0 +1,110 @@
+[
+  {
+    "ask": "Name a Studio Ghibli film",
+    "scope": "Feature films produced by Studio Ghibli",
+    "topic": "Screen",
+    "answers": [
+      "Spirited Away",
+      "My Neighbor Totoro|my neighbour totoro|totoro",
+      "Howl's Moving Castle",
+      "Princess Mononoke",
+      "Grave of the Fireflies",
+      "The Boy and the Heron|boy n the heron",
+      "Ponyo",
+      "Kiki's Delivery Service",
+      "Castle in the Sky|laputa",
+      "The Wind Rises",
+      "Porco Rosso",
+      "Arrietty|secret world of arrietty|borrower arrietty",
+      "Whisper of the Heart",
+      "The Cat Returns",
+      "The Tale of the Princess Kaguya|princess kaguya",
+      "Tales from Earthsea",
+      "When Marnie Was There",
+      "Only Yesterday",
+      "From Up on Poppy Hill",
+      "Pom Poko",
+      "The Red Turtle",
+      "My Neighbors the Yamadas",
+      "Earwig and the Witch|earwig n the witch"
+    ],
+    "also": ["Nausicaä of the Valley of the Wind|nausicaa"]
+  },
+  {
+    "ask": "Name a chancellor of Germany since 1949",
+    "scope": "Chancellors of Germany since 1949, through 2025",
+    "topic": "History",
+    "answers": [
+      "Angela Merkel|merkel|angela dorothea merkel",
+      "Friedrich Merz|merz",
+      "Konrad Adenauer|adenauer|conrad hermann joseph adenauer|konrad hermann joseph adenauer|konrad hermann josef adenauer",
+      "Willy Brandt|brandt|brandt willy",
+      "Olaf Scholz|scholz|chancellor scholz",
+      "Helmut Kohl|kohl|helmut josef michael kohl|dr helmut kohl",
+      "Gerhard Schröder|schroder|gerhard fritz kurt schroder",
+      "Helmut Schmidt|schmidt|helmut heinrich waldemar schmidt|schmidt helmut heinrich waldemar|h schmidt",
+      "Ludwig Erhard|erhard|ludwig wilhelm erhard",
+      "Kurt Georg Kiesinger|kurt kiesinger|kiesinger|georg kiesinger|k g kiesinger|kurt g kiesinger|kiesinger kurt georg"
+    ]
+  },
+  {
+    "ask": "Name a country where Portuguese is an official language",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Brazil",
+      "Portugal",
+      "Angola",
+      "East Timor|timor leste|timor",
+      "Mozambique",
+      "Equatorial Guinea",
+      "São Tomé and Príncipe|sao tome|sao tome n principe",
+      "Guinea-Bissau",
+      "Cape Verde|cabo verde"
+    ],
+    "others": "United States|United Kingdom=britain|India|China|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Italy|Ireland=eire|Russia|Israel|Singapore|Iran=persia|New Zealand=aotearoa|Netherlands=holland|Poland|Vietnam|Thailand=siam|Norway|Romania|Croatia|Mongolia|Lebanon|Nepal|Haiti|Iraq|Ghana|Somalia|Libya|Uganda|Costa Rica|Ecuador|Panama|United Arab Emirates=emirates|Serbia|Sri Lanka=ceylon|Democratic Republic of the Congo=zaire=congo|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Bulgaria|Syria|Estonia|Latvia|Andorra|Jordan|Qatar|Liberia|Rwanda|Bahrain|Bolivia|Oman|San Marino|Senegal|Cameroon|Mali|Gambia|Niger|Zambia|Lesotho|Paraguay|Palau|Grenada|Samoa|Guinea|Malawi|Republic of the Congo=congo|Tonga|Comoros|Togo|Antigua and Barbuda=antigua|Micronesia|Albania|Mauritius|Myanmar=burma|Malta|Belarus|Guyana|Brunei|Moldova|Laos=lao|Belize|Suriname|Gabon"
+  },
+  {
+    "ask": "Name a capital city in Central America",
+    "scope": "Capital cities of UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Panama City|panama",
+      "San Salvador",
+      "Guatemala City|guatemala",
+      "San José",
+      "Tegucigalpa",
+      "Managua",
+      "Belmopan"
+    ],
+    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City|Madrid|Athens|Cairo|Ottawa|Havana|Manila|Ankara|Kathmandu=katmandu|Kampala|Monaco|Skopje|Nicosia|Amman|Nassau|Asmara|Bamako|Gaborone|Maputo|Manama|Yaoundé|Bangui|Niamey|Apia|Praia|São Tomé|Sarajevo|St. John's|Astana|Tirana|Roseau|Luanda|Tarawa"
+  },
+  {
+    "ask": "Name one of the first 20 elements",
+    "scope": "From the periodic table",
+    "topic": "Science",
+    "answers": [
+      "Hydrogen",
+      "Oxygen",
+      "Carbon",
+      "Helium",
+      "Nitrogen",
+      "Lithium",
+      "Sodium",
+      "Neon",
+      "Calcium",
+      "Aluminum|aluminium",
+      "Sulfur|sulphur",
+      "Silicon",
+      "Potassium",
+      "Phosphorus",
+      "Chlorine",
+      "Magnesium",
+      "Boron",
+      "Beryllium",
+      "Fluorine",
+      "Argon"
+    ],
+    "others": "Gold|Copper|Iron|Silver|Mercury|Lead|Uranium|Tin|Platinum|Zinc|Tungsten|Cobalt|Titanium|Arsenic|Antimony|Bismuth|Chromium|Iodine|Nickel|Plutonium|Radium|Manganese|Radon|Selenium|Xenon|Osmium|Iridium|Bromine|Gallium|Polonium|Cesium=caesium|Vanadium|Cadmium|Thallium|Rhodium|Francium|Thorium|Germanium|Tantalum|Niobium|Yttrium|Strontium|Tellurium|Barium|Rhenium|Scandium|Neodymium|Indium|Gadolinium|Hafnium|Cerium|Samarium|Ytterbium|Lutetium|Actinium|Europium|Dysprosium|Holmium|Erbium|Terbium|Thulium|Americium|Curium|Fermium|Berkelium|Nobelium|Nihonium|Flerovium|Roentgenium|Seaborgium|Hassium|Dubnium|Bohrium"
+  }
+]

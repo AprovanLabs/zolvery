@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Alexander Fleming discovers penicillin",
+    "year": 1928,
+    "topic": "Science",
+    "note": "Mold had killed the bacteria on one of his dishes."
+  },
+  {
+    "event": "Brasília becomes the capital of Brazil",
+    "year": 1960,
+    "topic": "Landmarks",
+    "note": "The city was built from scratch in under four years."
+  },
+  {
+    "event": "Saturday Night Fever is released",
+    "year": 1977,
+    "topic": "Screen and music",
+    "note": "The Bee Gees supplied much of its soundtrack."
+  },
+  {
+    "event": "Uncle Tom's Cabin is published as a book",
+    "year": 1852,
+    "topic": "Arts",
+    "note": "It was one of the best-selling novels of the century."
+  },
+  {
+    "event": "The First Crusade sets out from Europe",
+    "year": 1096,
+    "topic": "World history",
+    "note": "Its armies captured Jerusalem three years later."
+  }
+]

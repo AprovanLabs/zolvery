@@ -1,0 +1,32 @@
+[
+  {
+    "event": "James Hargreaves invents the spinning jenny",
+    "year": 1764,
+    "topic": "World history",
+    "note": "It let one worker spin many threads at once."
+  },
+  {
+    "event": "Grease is released",
+    "year": 1978,
+    "topic": "Screen and music",
+    "note": "John Travolta and Olivia Newton-John starred."
+  },
+  {
+    "event": "New Zealand becomes the first self-governing country to give all women the vote",
+    "year": 1893,
+    "topic": "World history",
+    "note": "Kate Sheppard was a leader of the campaign."
+  },
+  {
+    "event": "The Six-Day War is fought",
+    "year": 1967,
+    "topic": "World history",
+    "note": "Israel captured the Sinai, Gaza, the West Bank, and the Golan Heights."
+  },
+  {
+    "event": "Krakatoa erupts",
+    "year": 1883,
+    "topic": "Disasters",
+    "note": "The blast was heard nearly 5,000 kilometers away."
+  }
+]

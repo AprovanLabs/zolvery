@@ -1,0 +1,50 @@
+[
+  {
+    "ask": "How many three-minute songs could you play back to back in a year?",
+    "unit": "songs",
+    "answer": 175000,
+    "topic": "Everyday",
+    "steps": ["A year has about 526,000 minutes.", "Divide by 3."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many days does a 17-year periodical cicada spend underground?",
+    "unit": "days",
+    "answer": 6210,
+    "topic": "Nature",
+    "steps": ["Each year has about 365 days.", "Multiply by 17."],
+    "source": "Smithsonian Institution"
+  },
+  {
+    "ask": "If the land of Cuba were shared equally, how many square meters would each person get?",
+    "unit": "square meters",
+    "answer": 9390,
+    "topic": "People",
+    "steps": [
+      "Cuba has about 104,000 square kilometers of land.",
+      "Each square kilometer is a million square meters.",
+      "Cuba has about 11.1 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "If Nigeria were reshaped into a square, how many hours would it take to walk along one side?",
+    "unit": "hours",
+    "answer": 191,
+    "topic": "Earth",
+    "steps": [
+      "Nigeria covers about 911,000 square kilometers.",
+      "A square that size is about 954 km on a side.",
+      "Walking pace is about 5 km per hour."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many US dimes laid edge to edge would stretch one kilometer?",
+    "unit": "dimes",
+    "answer": 55800,
+    "topic": "Money",
+    "steps": ["A dime is 17.91 mm across.", "About 56 dimes fit in a meter."],
+    "source": "US Mint coin specifications"
+  }
+]

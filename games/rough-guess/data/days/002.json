@@ -1,0 +1,54 @@
+[
+  {
+    "ask": "About how many millimeters do fingernails grow in a decade?",
+    "unit": "millimeters",
+    "answer": 417,
+    "topic": "Body",
+    "steps": ["Fingernails grow about 3.5 mm a month.", "Count that over 3,652 days."],
+    "source": "Yaemsiri et al. 2010"
+  },
+  {
+    "ask": "About how many liters of milk weigh as much as a fully loaded Boeing 747?",
+    "unit": "liters of milk",
+    "answer": 388000,
+    "topic": "Measure",
+    "steps": [
+      "A fully loaded Boeing 747 weighs about 400 tonnes.",
+      "One liter weighs about 1.03 kg."
+    ],
+    "source": "Boeing; USDA"
+  },
+  {
+    "ask": "How many times does Mars orbit the Sun during an 80-year human life?",
+    "unit": "orbits",
+    "answer": 42.5,
+    "topic": "Space",
+    "steps": [
+      "80 Earth years is about 29,200 days.",
+      "One year on Mars lasts about 687 Earth days."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many times would the people of Italy fill Wembley Stadium?",
+    "unit": "times",
+    "answer": 656,
+    "topic": "People",
+    "steps": [
+      "Italy has about 59 million people.",
+      "Wembley Stadium in London holds 90,000 people."
+    ],
+    "source": "World Bank, World Development Indicators 2022; Wembley Stadium capacity"
+  },
+  {
+    "ask": "About how many letters are in a 300-page novel?",
+    "unit": "letters",
+    "answer": 423000,
+    "topic": "Everyday",
+    "steps": [
+      "A page holds around 300 words, so 90,000 words.",
+      "English words average just under 5 letters."
+    ],
+    "source": "Typical page count and English word length"
+  }
+]

@@ -1,0 +1,48 @@
+[
+  {
+    "ask": "How many minutes does sunlight take to reach Jupiter?",
+    "unit": "minutes",
+    "answer": 43.3,
+    "topic": "Space",
+    "steps": [
+      "Jupiter is about 779 million km from the Sun.",
+      "Light travels about 300,000 km per second."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "About how many trees are there on Earth for every person?",
+    "unit": "trees",
+    "answer": 380,
+    "topic": "Nature",
+    "steps": ["A 2015 study counted about 3 trillion trees.", "Divide by about 8 billion people."],
+    "source": "Crowther et al. 2015, Nature"
+  },
+  {
+    "ask": "How many marathons would equal the length of the Yangtze?",
+    "unit": "marathons",
+    "answer": 149,
+    "topic": "Earth",
+    "steps": ["The Yangtze is about 6,300 km long.", "A marathon is 42.195 km."],
+    "source": "Encyclopaedia Britannica"
+  },
+  {
+    "ask": "Counting one person per second without stopping, how many days would it take to count everyone in Greece?",
+    "unit": "days",
+    "answer": 121,
+    "topic": "People",
+    "steps": ["Greece has about 10.4 million people.", "A day has 86,400 seconds."],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "If 100 people at a party each shake hands once with everyone else, how many handshakes happen?",
+    "unit": "handshakes",
+    "answer": 4950,
+    "topic": "Everyday",
+    "steps": [
+      "Each of 100 people shakes 99 hands.",
+      "Halve 9,900 so no handshake is counted twice."
+    ],
+    "source": "Arithmetic"
+  }
+]

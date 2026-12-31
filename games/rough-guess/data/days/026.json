@@ -1,0 +1,54 @@
+[
+  {
+    "ask": "How many 10-watt bulbs running all year match the electricity Switzerland uses per person?",
+    "unit": "bulbs",
+    "answer": 84.7,
+    "topic": "Everyday",
+    "steps": [
+      "Switzerland uses about 7,420 kilowatt-hours of electricity per person a year.",
+      "One 10-watt bulb on for 8,760 hours uses about 88 kilowatt-hours."
+    ],
+    "source": "World Bank, World Development Indicators 2022; 10-watt LED assumed"
+  },
+  {
+    "ask": "Standing four to a square meter, how many people could fit on the land of Hawaii?",
+    "unit": "people",
+    "answer": 66500000000,
+    "topic": "Measure",
+    "steps": [
+      "Hawaii has about 16,635 square km of land.",
+      "That is 4 million people per square km."
+    ],
+    "source": "US Census Bureau land area; 4 people per square meter"
+  },
+  {
+    "ask": "How many Olympic swimming pools could the flow of Niagara Falls fill in one hour?",
+    "unit": "pools",
+    "answer": 3460,
+    "topic": "Earth",
+    "steps": [
+      "Niagara Falls carries about 2,400 cubic meters of water a second.",
+      "An Olympic pool holds about 2,500 cubic meters."
+    ],
+    "source": "US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
+  },
+  {
+    "ask": "Drifting nonstop at 10 km/h in a balloon, how many days would the trip from Anchorage to Miami take?",
+    "unit": "days",
+    "answer": 26.8,
+    "topic": "Travel",
+    "steps": [
+      "Anchorage and Miami are about 6,440 km apart in a straight line.",
+      "At 10 km/h you drift 240 km a day."
+    ],
+    "source": "Great-circle distance between the cities"
+  },
+  {
+    "ask": "How many 50-seat buses would it take to carry everyone in Australia at once?",
+    "unit": "buses",
+    "answer": 520000,
+    "topic": "People",
+    "steps": ["Australia has about 26 million people.", "Divide by 50 seats per bus."],
+    "source": "World Bank, World Development Indicators 2022; 50-seat coach assumed"
+  }
+]

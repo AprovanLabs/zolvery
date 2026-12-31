@@ -1,0 +1,48 @@
+[
+  {
+    "ask": "About how many lightning flashes happen on Earth in a day?",
+    "unit": "flashes",
+    "answer": 3800000,
+    "topic": "Earth",
+    "steps": ["Satellites count about 44 flashes a second worldwide.", "A day has 86,400 seconds."],
+    "source": "NASA lightning observations, Christian et al. 2003"
+  },
+  {
+    "ask": "Counting one person per second without stopping, how many days would it take to count everyone in India?",
+    "unit": "days",
+    "answer": 16500,
+    "topic": "People",
+    "steps": ["India has about 1.43 billion people.", "A day has 86,400 seconds."],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many minutes does sunlight take to reach Venus?",
+    "unit": "minutes",
+    "answer": 6.02,
+    "topic": "Space",
+    "steps": [
+      "Venus is about 108 million km from the Sun.",
+      "Light travels about 300,000 km per second."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many 10-watt bulbs running all year match the electricity Saudi Arabia uses per person?",
+    "unit": "bulbs",
+    "answer": 135,
+    "topic": "Everyday",
+    "steps": [
+      "Saudi Arabia uses about 11,800 kilowatt-hours of electricity per person a year.",
+      "One 10-watt bulb on for 8,760 hours uses about 88 kilowatt-hours."
+    ],
+    "source": "World Bank, World Development Indicators 2022; 10-watt LED assumed"
+  },
+  {
+    "ask": "How many kilograms would a billion dollars weigh in $100 bills?",
+    "unit": "kilograms",
+    "answer": 10000,
+    "topic": "Money",
+    "steps": ["That is 10 million bills.", "Each weighs about 1 gram."],
+    "source": "US Bureau of Engraving and Printing"
+  }
+]

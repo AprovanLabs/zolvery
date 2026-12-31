@@ -1,0 +1,52 @@
+[
+  {
+    "ask": "How many full years of an 80-year life fall on Saturdays and Sundays?",
+    "unit": "years",
+    "answer": 22.9,
+    "topic": "Time",
+    "steps": ["Weekends are two days in every seven.", "Two sevenths of 80."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "Cycling 5 hours a day at a steady pace, how many days would the distance from Seoul to Bangkok take?",
+    "unit": "days",
+    "answer": 37.2,
+    "topic": "Travel",
+    "steps": [
+      "Seoul and Bangkok are about 3,720 km apart in a straight line.",
+      "At 20 km/h for 5 hours you cover 100 km a day."
+    ],
+    "source": "Great-circle distance between the cities; cycling pace of 20 km/h"
+  },
+  {
+    "ask": "About how many heartbeats does an adult have in 80 years?",
+    "unit": "beats",
+    "answer": 2950000000,
+    "topic": "Body",
+    "steps": ["About 70 beats a minute is roughly 100,000 a day.", "Count that over 29,220 days."],
+    "source": "American Heart Association"
+  },
+  {
+    "ask": "How many square meters of cropland does India have per person?",
+    "unit": "square meters",
+    "answer": 1080,
+    "topic": "Earth",
+    "steps": [
+      "About 51.9% of India's 2.97 million square kilometers is arable cropland.",
+      "India has about 1.43 billion people.",
+      "Each square kilometer is a million square meters."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "Stacked flat, how many kilometers high would all US paper currency in circulation reach?",
+    "unit": "kilometers",
+    "answer": 6050,
+    "topic": "Money",
+    "steps": [
+      "About 55 billion notes were in circulation in 2024.",
+      "Each is about 0.11 mm thick."
+    ],
+    "source": "US Federal Reserve; US Bureau of Engraving and Printing"
+  }
+]

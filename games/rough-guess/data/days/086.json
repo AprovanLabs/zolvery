@@ -1,0 +1,48 @@
+[
+  {
+    "ask": "How many liters of fuel would an average car use covering the distance from Dublin to Boston?",
+    "unit": "liters",
+    "answer": 433,
+    "topic": "Travel",
+    "steps": [
+      "Dublin and Boston are about 4,810 km apart in a straight line.",
+      "An average car uses about 9 liters per 100 km."
+    ],
+    "source": "Great-circle distance between the cities; US EPA average fuel economy"
+  },
+  {
+    "ask": "How many years would an airliner flying at 900 km/h need to travel from the Sun to Neptune?",
+    "unit": "years",
+    "answer": 572,
+    "topic": "Space",
+    "steps": [
+      "The distance is about 4.52 billion km.",
+      "At 900 km/h a plane covers about 7.9 million km a year."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "Counting one bill per second for 8 hours a day, how many years would it take to count a billion bills?",
+    "unit": "years",
+    "answer": 95.1,
+    "topic": "Money",
+    "steps": ["You count 28,800 bills a day.", "That is about 10.5 million a year."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "At three meals each, how many meals are eaten in Peru in a week?",
+    "unit": "meals",
+    "answer": 703000000,
+    "topic": "People",
+    "steps": ["Peru has about 33.5 million people.", "Three meals a day is 21 a week per person."],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many adults standing on each other's heads would reach the height of the Eiffel Tower?",
+    "unit": "people",
+    "answer": 194,
+    "topic": "Measure",
+    "steps": ["The Eiffel Tower is about 330 m tall.", "An average adult is about 1.7 m tall."],
+    "source": "Eiffel Tower official site"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Sputnik 1 becomes the first artificial satellite",
+    "year": 1957,
+    "topic": "Science",
+    "note": "It was about the size of a beach ball."
+  },
+  {
+    "event": "Abbasid and Tang armies clash at the Battle of Talas",
+    "year": 751,
+    "topic": "World history",
+    "note": "The battle checked Tang expansion into Central Asia."
+  },
+  {
+    "event": "Parasite is released",
+    "year": 2019,
+    "topic": "Screen and music",
+    "note": "It was the first non-English-language film to win Best Picture."
+  },
+  {
+    "event": "The Three Musketeers is published",
+    "year": 1844,
+    "topic": "Arts",
+    "note": "Alexandre Dumas wrote it with Auguste Maquet."
+  },
+  {
+    "event": "An earthquake and fire devastate San Francisco",
+    "year": 1906,
+    "topic": "Disasters",
+    "note": "Fires caused most of the damage."
+  }
+]

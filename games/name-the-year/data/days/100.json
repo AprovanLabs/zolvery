@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The People's Republic of China is proclaimed",
+    "year": 1949,
+    "topic": "World history",
+    "note": "Mao Zedong proclaimed it at Tiananmen on October 1."
+  },
+  {
+    "event": "Britain and Argentina fight the Falklands War",
+    "year": 1982,
+    "topic": "World history",
+    "note": "The fighting in the South Atlantic lasted ten weeks."
+  },
+  {
+    "event": "The Wall Street crash sets off the Great Depression",
+    "year": 1929,
+    "topic": "World history",
+    "note": "The panic of Black Tuesday struck on October 29."
+  },
+  {
+    "event": "Greece is recognized as an independent kingdom",
+    "year": 1832,
+    "topic": "World history",
+    "note": "Otto of Bavaria became its first king."
+  },
+  {
+    "event": "A Polish-led relief army breaks the Ottoman siege of Vienna",
+    "year": 1683,
+    "topic": "World history",
+    "note": "Poland's King John III Sobieski led the decisive cavalry charge."
+  }
+]

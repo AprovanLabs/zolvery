@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" stroke="#111" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Rough Guess</title>
+  <rect x="44" y="104" width="168" height="64" rx="14" fill="#7aa2ff"/>
+  <path d="M64 72H32v128h32M192 72h32v128h-32"/>
+  <path d="M140 40v192"/>
+  <circle cx="140" cy="40" r="16" fill="#111"/>
+</svg>

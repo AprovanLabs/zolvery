@@ -1,0 +1,45 @@
+[
+  {
+    "ask": "About how many cans of soda weigh as much as a concert grand piano?",
+    "unit": "cans of soda",
+    "answer": 1300,
+    "topic": "Measure",
+    "steps": ["A concert grand piano weighs about 480 kg.", "One can weighs about 370 grams."],
+    "source": "Steinway Model D specifications; 355 ml can"
+  },
+  {
+    "ask": "How many times does a car tire turn during its 80,000 km life?",
+    "unit": "turns",
+    "answer": 40000000,
+    "topic": "Everyday",
+    "steps": ["A typical tire rolls about 2 meters per turn.", "Divide 80 million meters by 2."],
+    "source": "Typical passenger tire size"
+  },
+  {
+    "ask": "How many kilometers does the tip of a 10 cm second hand travel in a year?",
+    "unit": "kilometers",
+    "answer": 330,
+    "topic": "Time",
+    "steps": [
+      "Each minute it traces a circle of about 63 cm.",
+      "A year has about 526,000 minutes."
+    ],
+    "source": "Geometry"
+  },
+  {
+    "ask": "Counting one person per second without stopping, how many days would it take to count everyone in Turkey?",
+    "unit": "days",
+    "answer": 984,
+    "topic": "People",
+    "steps": ["Turkey has about 85 million people.", "A day has 86,400 seconds."],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "Earning $20 an hour for 40 hours every week, how many years would it take to earn a million dollars?",
+    "unit": "years",
+    "answer": 24,
+    "topic": "Money",
+    "steps": ["That is $800 a week, or $41,600 a year.", "Divide a million by that."],
+    "source": "Arithmetic"
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "ask": "How many school buses parked end to end would span the length of the Pacific Crest Trail?",
+    "unit": "buses",
+    "answer": 356000,
+    "topic": "Travel",
+    "steps": [
+      "The Pacific Crest Trail is about 4,270 km long.",
+      "A full-size school bus is about 12 m long."
+    ],
+    "source": "Pacific Crest Trail Association"
+  },
+  {
+    "ask": "About how many days are in 1,000 years?",
+    "unit": "days",
+    "answer": 365000,
+    "topic": "Time",
+    "steps": ["A calendar year averages about 365.24 days.", "Multiply by 1,000."],
+    "source": "Gregorian calendar average"
+  },
+  {
+    "ask": "How many square meters of cropland does Vietnam have per person?",
+    "unit": "square meters",
+    "answer": 677,
+    "topic": "Earth",
+    "steps": [
+      "About 21.5% of Vietnam's 313,000 square kilometers is arable cropland.",
+      "Vietnam has about 99.7 million people.",
+      "Each square kilometer is a million square meters."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "About how many barrels of oil does the world consume in a year?",
+    "unit": "barrels",
+    "answer": 36500000000,
+    "topic": "Everyday",
+    "steps": ["The world uses about 100 million barrels a day.", "Count that over 365 days."],
+    "source": "US Energy Information Administration"
+  },
+  {
+    "ask": "At three meals each, how many meals are eaten in Austria in a week?",
+    "unit": "meals",
+    "answer": 190000000,
+    "topic": "People",
+    "steps": [
+      "Austria has about 9.04 million people.",
+      "Three meals a day is 21 a week per person."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  }
+]

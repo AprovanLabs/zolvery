@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The First World War begins",
+    "year": 1914,
+    "topic": "World history",
+    "note": "Austria-Hungary declared war on Serbia a month after Franz Ferdinand was killed."
+  },
+  {
+    "event": "The first Wimbledon tennis championship is played",
+    "year": 1877,
+    "topic": "Sport and play",
+    "note": "Twenty-two men entered."
+  },
+  {
+    "event": "Richard Nixon resigns the US presidency",
+    "year": 1974,
+    "topic": "World history",
+    "note": "The Watergate scandal forced him out."
+  },
+  {
+    "event": "East Timor becomes independent",
+    "year": 2002,
+    "topic": "World history",
+    "note": "Also called Timor-Leste, it had been occupied by Indonesia."
+  },
+  {
+    "event": "The Tang dynasty is founded in China",
+    "year": 618,
+    "topic": "World history",
+    "note": "Its era is remembered as a golden age of Chinese poetry."
+  }
+]

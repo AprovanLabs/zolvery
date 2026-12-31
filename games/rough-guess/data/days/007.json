@@ -1,0 +1,52 @@
+[
+  {
+    "ask": "How many lengths of an Olympic pool equal a swim across the English Channel?",
+    "unit": "lengths",
+    "answer": 680,
+    "topic": "Sport",
+    "steps": ["The shortest crossing is about 34 km.", "Each length is 50 m."],
+    "source": "Channel Swimming Association"
+  },
+  {
+    "ask": "How many school buses parked end to end would span the length of the Suez Canal?",
+    "unit": "buses",
+    "answer": 16100,
+    "topic": "Travel",
+    "steps": ["The Suez Canal is about 193 km long.", "A full-size school bus is about 12 m long."],
+    "source": "Suez Canal Authority"
+  },
+  {
+    "ask": "Brushing your teeth for two minutes twice a day, how many full days do you spend brushing in 60 years?",
+    "unit": "days",
+    "answer": 60.9,
+    "topic": "Body",
+    "steps": [
+      "Four minutes a day is about 1,460 minutes a year.",
+      "Over 60 years that is about 87,700 minutes."
+    ],
+    "source": "American Dental Association guidance"
+  },
+  {
+    "ask": "How many babies are born in Germany on an average day?",
+    "unit": "babies",
+    "answer": 2030,
+    "topic": "People",
+    "steps": [
+      "Germany has about 83.2 million people.",
+      "About 8.9 babies are born each year per 1,000 people.",
+      "Divide the yearly total by 365."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many Olympic swimming pools could the flow of the Nile fill in one hour?",
+    "unit": "pools",
+    "answer": 4080,
+    "topic": "Earth",
+    "steps": [
+      "The Nile carries about 2,830 cubic meters of water a second.",
+      "An Olympic pool holds about 2,500 cubic meters."
+    ],
+    "source": "US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Soviet Union invades Afghanistan",
+    "year": 1979,
+    "topic": "World history",
+    "note": "The occupation lasted more than nine years."
+  },
+  {
+    "event": "The Berlin Wall goes up",
+    "year": 1961,
+    "topic": "World history",
+    "note": "It began as a barbed-wire barrier raised in August."
+  },
+  {
+    "event": "American women win the constitutional right to vote",
+    "year": 1920,
+    "topic": "World history",
+    "note": "Tennessee became the 36th state to ratify the Nineteenth Amendment."
+  },
+  {
+    "event": "Voltaire publishes Candide",
+    "year": 1759,
+    "topic": "Arts",
+    "note": "It mocks the idea that all is for the best."
+  },
+  {
+    "event": "The Indian National Congress is founded",
+    "year": 1885,
+    "topic": "World history",
+    "note": "Its first session was held in Bombay."
+  }
+]

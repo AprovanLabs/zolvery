@@ -1,0 +1,48 @@
+[
+  {
+    "ask": "How many full years does a person spend asleep over an 80-year life?",
+    "unit": "years",
+    "answer": 26.7,
+    "topic": "Body",
+    "steps": ["Eight hours of sleep is a third of each day.", "A third of 80 years."],
+    "source": "US CDC sleep recommendations"
+  },
+  {
+    "ask": "How many minutes are in a four-week vacation?",
+    "unit": "minutes",
+    "answer": 40300,
+    "topic": "Time",
+    "steps": ["A day has 1,440 minutes.", "Multiply by 28."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many years of flow from the Niagara River would it take to fill Lake Baikal?",
+    "unit": "years",
+    "answer": 129,
+    "topic": "Earth",
+    "steps": [
+      "Lake Baikal holds about 23,600 cubic km.",
+      "The Niagara River carries about 5,800 cubic meters a second."
+    ],
+    "source": "Encyclopaedia Britannica; International Joint Commission"
+  },
+  {
+    "ask": "How many pixels are on a 4K television screen?",
+    "unit": "pixels",
+    "answer": 8290000,
+    "topic": "Everyday",
+    "steps": ["A 4K UHD screen is 3,840 pixels wide and 2,160 tall.", "Multiply the two."],
+    "source": "ITU UHD standard"
+  },
+  {
+    "ask": "In 2022, how many passengers did airlines based in China carry on an average day?",
+    "unit": "passengers",
+    "answer": 687000,
+    "topic": "Travel",
+    "steps": [
+      "Carriers registered in China flew about 251 million passengers in 2022.",
+      "Divide by 365 days."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  }
+]

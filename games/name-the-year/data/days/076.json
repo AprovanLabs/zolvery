@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Eiffel Tower is completed",
+    "year": 1889,
+    "topic": "Landmarks",
+    "note": "It was built for the World's Fair and meant to stand for 20 years."
+  },
+  {
+    "event": "English settlers found Jamestown",
+    "year": 1607,
+    "topic": "Exploration",
+    "note": "It became the first permanent English settlement in the Americas."
+  },
+  {
+    "event": "The American Civil War begins",
+    "year": 1861,
+    "topic": "World history",
+    "note": "Confederate guns opened fire on Fort Sumter in April."
+  },
+  {
+    "event": "The first men's Cricket World Cup is held",
+    "year": 1975,
+    "topic": "Sport and play",
+    "note": "The West Indies won."
+  },
+  {
+    "event": "The Berlin Airlift begins",
+    "year": 1948,
+    "topic": "World history",
+    "note": "Allied planes kept West Berlin supplied for almost a year."
+  }
+]

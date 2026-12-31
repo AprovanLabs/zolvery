@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Sherlock Holmes appears in his first story",
+    "year": 1887,
+    "topic": "Arts",
+    "note": "That story was A Study in Scarlet."
+  },
+  {
+    "event": "A tsunami strikes coasts around the Indian Ocean",
+    "year": 2004,
+    "topic": "Disasters",
+    "note": "Waves reached as far as the coast of East Africa."
+  },
+  {
+    "event": "The fossil skeleton Lucy is found in Ethiopia",
+    "year": 1974,
+    "topic": "Science",
+    "note": "She lived about 3.2 million years ago."
+  },
+  {
+    "event": "John Logie Baird gives the first public demonstration of television",
+    "year": 1926,
+    "topic": "Technology",
+    "note": "The picture had only 30 lines."
+  },
+  {
+    "event": "The Great Fire of London destroys much of the city",
+    "year": 1666,
+    "topic": "World history",
+    "note": "It began in a bakery on Pudding Lane."
+  }
+]

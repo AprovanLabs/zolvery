@@ -1,0 +1,113 @@
+[
+  {
+    "ask": "Name a county of Ireland",
+    "scope": "The 32 traditional counties of Ireland",
+    "topic": "Geography",
+    "answers": [
+      "Dublin",
+      "Donegal",
+      "Cork",
+      "Mayo",
+      "Tipperary",
+      "Kerry",
+      "Down",
+      "Louth",
+      "Meath",
+      "Galway",
+      "Antrim",
+      "Clare",
+      "Roscommon",
+      "Tyrone",
+      "Wicklow",
+      "Sligo",
+      "Wexford",
+      "Cavan",
+      "Kildare",
+      "Londonderry|derry",
+      "Fermanagh",
+      "Offaly",
+      "Limerick",
+      "Armagh",
+      "Monaghan",
+      "Laois",
+      "Leitrim",
+      "Longford",
+      "Westmeath",
+      "Carlow",
+      "Waterford",
+      "Kilkenny"
+    ],
+    "strip": "county co"
+  },
+  {
+    "ask": "Name a US state in the Northeast",
+    "scope": "From the 50 US states",
+    "topic": "Geography",
+    "answers": [
+      "New York",
+      "Pennsylvania",
+      "Massachusetts",
+      "New Jersey",
+      "Connecticut",
+      "Maine",
+      "Rhode Island",
+      "Vermont",
+      "New Hampshire"
+    ],
+    "also": ["Maryland", "Delaware"],
+    "others": "California|Hawaii|Texas|Florida|Alaska|Ohio|Arizona|Colorado|Louisiana|Oregon|Nevada|Georgia|Wyoming|Montana|Iowa|Idaho"
+  },
+  {
+    "ask": "Name a country that starts with T",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Turkey|turkiye",
+      "Thailand|siam",
+      "Tanzania",
+      "Tunisia",
+      "Trinidad and Tobago|trinidad|trinidad n tobago",
+      "Tonga",
+      "Tuvalu",
+      "Togo",
+      "Turkmenistan",
+      "Tajikistan"
+    ],
+    "others": "United States=usa=us|United Kingdom=britain|India|China|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Italy|Ireland=eire|Russia|Israel|Iran=persia|Netherlands=holland|Pakistan|Poland|Vietnam|Ukraine|Finland|Argentina|Norway|Nigeria|Austria|Cuba|Iceland|Nepal|Haiti|Iraq|Ghana|Somalia|Kenya|Peru|Libya|Uganda|United Arab Emirates=uae|Serbia|Sri Lanka|Cyprus|Democratic Republic of the Congo=zaire=congo|Monaco|Lithuania|Bosnia and Herzegovina=bosnia|Syria|Estonia|Latvia|Jordan|Qatar|Sudan|Fiji|Angola|Bahrain|East Timor=timor|Oman|Kuwait|Nauru|Mali|Vanuatu|Gambia|Niger|Chad|Zambia|Central African Republic=car|Palau|Samoa|Guinea|Saint Lucia|Dominica|Malawi|Republic of the Congo=congo|Antigua and Barbuda=antigua|Albania|Mauritius|Myanmar=burma|Malta|Guyana|Eritrea|Bhutan|Papua New Guinea=png|Brunei|Laos=lao|Namibia|Suriname|Eswatini=swaziland|Kiribati|Gabon"
+  },
+  {
+    "ask": "Name a UK prime minister who took office in 1964 or later",
+    "scope": "Prime ministers of the United Kingdom from 1900 through 2025",
+    "topic": "History",
+    "answers": [
+      "Margaret Thatcher|thatcher|margaret hilda thatcher|baroness thatcher of kesteven|lady thatcher of kesteven|maggie thatcher",
+      "Rishi Sunak|sunak",
+      "Boris Johnson|johnson",
+      "Keir Starmer|starmer|keir rodney starmer|sir keir rodney starmer|sir keir starmer|rt hon sir keir starmer",
+      "Tony Blair|blair|anthony charles lynton blair|sir tony blair|rt hon tony blair|anthony blair",
+      "David Cameron|cameron|david william donald cameron|baron cameron of chipping norton|lord cameron of chipping norton",
+      "Liz Truss|truss|mary elizabeth truss",
+      "Theresa May|may|prime minister theresa may|prime minister may|prime minister theresa mary may|pm theresa may|pm theresa mary may",
+      "John Major|major|rt hon sir john major|john roy major|sir john major",
+      "Harold Wilson|wilson|james harold wilson",
+      "Gordon Brown|brown|james gordon brown",
+      "James Callaghan|jim callaghan|callaghan|lord callaghan|lord callaghan of cardiff|james callaghan baron callaghan|james baron callaghan|leonard james callaghan",
+      "Edward Heath|ted heath|heath|sir edward richard george heath"
+    ],
+    "others": "Winston Churchill|Neville Chamberlain|Anthony Eden|Clement Attlee=attlee|Harold Macmillan=macmillan|David Lloyd George|H. H. Asquith|Alec Douglas-Home=alec home=home|Stanley Baldwin=baldwin=lord baldwin|Ramsay MacDonald|Arthur Balfour=balfour|Bonar Law=law"
+  },
+  {
+    "ask": "Name one of the Chronicles of Narnia",
+    "scope": "The seven Chronicles of Narnia",
+    "topic": "Books",
+    "answers": [
+      "The Lion, the Witch and the Wardrobe|lion witch and wardrobe|lion the witch n the wardrobe",
+      "The Magician's Nephew",
+      "The Last Battle",
+      "The Silver Chair",
+      "Prince Caspian",
+      "The Horse and His Boy|horse n his boy",
+      "The Voyage of the Dawn Treader|dawn treader"
+    ]
+  }
+]

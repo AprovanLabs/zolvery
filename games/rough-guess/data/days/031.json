@@ -1,0 +1,55 @@
+[
+  {
+    "ask": "About how many times does a hummingbird flap its wings in 10 minutes of hovering?",
+    "unit": "flaps",
+    "answer": 30000,
+    "topic": "Nature",
+    "steps": [
+      "A ruby-throated hummingbird flaps about 50 times a second.",
+      "Ten minutes is 600 seconds."
+    ],
+    "source": "Cornell Lab of Ornithology"
+  },
+  {
+    "ask": "If the land of Portugal were shared equally, how many square meters would each person get?",
+    "unit": "square meters",
+    "answer": 8510,
+    "topic": "People",
+    "steps": [
+      "Portugal has about 91,600 square kilometers of land.",
+      "Each square kilometer is a million square meters.",
+      "Portugal has about 10.8 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many years would an airliner flying at 900 km/h need to travel from the Sun to Mars?",
+    "unit": "years",
+    "answer": 28.9,
+    "topic": "Space",
+    "steps": [
+      "The distance is about 228 million km.",
+      "At 900 km/h a plane covers about 7.9 million km a year."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many 10-watt bulbs running all year match the electricity Colombia uses per person?",
+    "unit": "bulbs",
+    "answer": 17.1,
+    "topic": "Everyday",
+    "steps": [
+      "Colombia uses about 1,500 kilowatt-hours of electricity per person a year.",
+      "One 10-watt bulb on for 8,760 hours uses about 88 kilowatt-hours."
+    ],
+    "source": "World Bank, World Development Indicators 2022; 10-watt LED assumed"
+  },
+  {
+    "ask": "Dropping at 10 km/h, how many days would it take to reach the center of Earth?",
+    "unit": "days",
+    "answer": 26.5,
+    "topic": "Earth",
+    "steps": ["Earth's center is about 6,371 km down.", "At 10 km/h you cover 240 km a day."],
+    "source": "NASA"
+  }
+]

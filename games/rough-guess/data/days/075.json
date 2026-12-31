@@ -1,0 +1,46 @@
+[
+  {
+    "ask": "About how many bricks weigh as much as the Eiffel Tower?",
+    "unit": "bricks",
+    "answer": 4390000,
+    "topic": "Measure",
+    "steps": ["The Eiffel Tower weighs about 10,100 tonnes.", "One brick weighs about 2.3 kg."],
+    "source": "Eiffel Tower official site; typical clay brick"
+  },
+  {
+    "ask": "If every baby born in Mongolia in one year later joined a class of 25, how many classrooms would they need?",
+    "unit": "classrooms",
+    "answer": 2690,
+    "topic": "People",
+    "steps": [
+      "Mongolia has about 3.44 million people.",
+      "About 19.5 births per 1,000 people makes 67,100 a year.",
+      "Divide by 25."
+    ],
+    "source": "World Bank, World Development Indicators 2022; 25 pupils per class assumed"
+  },
+  {
+    "ask": "The Pacific Plate carries Hawaii about 7 cm a year. How many kilometers is that in 5 million years?",
+    "unit": "kilometers",
+    "answer": 350,
+    "topic": "Earth",
+    "steps": ["7 cm a year is 70 km every million years.", "Multiply by 5."],
+    "source": "US Geological Survey"
+  },
+  {
+    "ask": "If you took 10 phone photos a day for 50 years, how many gigabytes would they fill?",
+    "unit": "gigabytes",
+    "answer": 548,
+    "topic": "Everyday",
+    "steps": ["That is about 183,000 photos.", "Allow about 3 megabytes each."],
+    "source": "Typical phone photo size"
+  },
+  {
+    "ask": "How many 80-year lifetimes, end to end, reach back to the building of the Great Pyramid?",
+    "unit": "lifetimes",
+    "answer": 57.3,
+    "topic": "Time",
+    "steps": ["The Great Pyramid was built around 2560 BC.", "That is about 4,580 years ago."],
+    "source": "Encyclopaedia Britannica"
+  }
+]

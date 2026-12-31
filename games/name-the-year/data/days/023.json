@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Louis Pasteur gives the first rabies vaccine",
+    "year": 1885,
+    "topic": "Science",
+    "note": "The patient was a nine-year-old boy, Joseph Meister."
+  },
+  {
+    "event": "The Diamond Sutra, the oldest dated printed book, is made in China",
+    "year": 868,
+    "topic": "World history",
+    "note": "It is a scroll about five meters long."
+  },
+  {
+    "event": "\"Bohemian Rhapsody\" is released",
+    "year": 1975,
+    "topic": "Screen and music",
+    "note": "The song runs nearly six minutes."
+  },
+  {
+    "event": "The Chrysler Building is completed",
+    "year": 1930,
+    "topic": "Landmarks",
+    "note": "Its spire was put together secretly inside the crown."
+  },
+  {
+    "event": "The Lion, the Witch and the Wardrobe is published",
+    "year": 1950,
+    "topic": "Arts",
+    "note": "C. S. Lewis dedicated it to his goddaughter Lucy."
+  }
+]

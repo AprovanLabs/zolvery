@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first module of the International Space Station is launched",
+    "year": 1998,
+    "topic": "Science",
+    "note": "The Russian-built module was named Zarya."
+  },
+  {
+    "event": "The first jet aircraft flies",
+    "year": 1939,
+    "topic": "Technology",
+    "note": "The Heinkel He 178 flew in Germany."
+  },
+  {
+    "event": "The Beatles release Sgt. Pepper's Lonely Hearts Club Band",
+    "year": 1967,
+    "topic": "Screen and music",
+    "note": "Its cover shows the band in front of a crowd of famous figures."
+  },
+  {
+    "event": "Louis XVI is executed",
+    "year": 1793,
+    "topic": "World history",
+    "note": "He was guillotined in Paris."
+  },
+  {
+    "event": "Samuel Johnson publishes his dictionary",
+    "year": 1755,
+    "topic": "Arts",
+    "note": "It defined more than 40,000 words."
+  }
+]

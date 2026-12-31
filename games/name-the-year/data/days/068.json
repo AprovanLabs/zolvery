@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Samuel de Champlain founds Quebec City",
+    "year": 1608,
+    "topic": "Exploration",
+    "note": "The name comes from an Algonquin word meaning where the river narrows."
+  },
+  {
+    "event": "The Little Prince is published",
+    "year": 1943,
+    "topic": "Arts",
+    "note": "Antoine de Saint-Exupéry was a pilot."
+  },
+  {
+    "event": "Home Alone is released",
+    "year": 1990,
+    "topic": "Screen and music",
+    "note": "Chris Columbus directed it from a script by John Hughes."
+  },
+  {
+    "event": "London's Metropolitan Police is founded",
+    "year": 1829,
+    "topic": "World history",
+    "note": "Its officers came to be called bobbies after Sir Robert Peel."
+  },
+  {
+    "event": "Christ the Redeemer is completed in Rio de Janeiro",
+    "year": 1931,
+    "topic": "Landmarks",
+    "note": "The statue stands 30 meters tall."
+  }
+]

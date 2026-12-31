@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Brave New World is published",
+    "year": 1932,
+    "topic": "Arts",
+    "note": "Aldous Huxley took the title from Shakespeare's The Tempest."
+  },
+  {
+    "event": "The Glorious Revolution brings William and Mary to England's throne",
+    "year": 1688,
+    "topic": "World history",
+    "note": "James II fled to France."
+  },
+  {
+    "event": "Toy Story is released",
+    "year": 1995,
+    "topic": "Screen and music",
+    "note": "It was the first fully computer-animated feature film."
+  },
+  {
+    "event": "John Adams becomes the first president to live in the White House",
+    "year": 1800,
+    "topic": "Landmarks",
+    "note": "The house was still unfinished."
+  },
+  {
+    "event": "Allied forces land in Normandy on D-Day",
+    "year": 1944,
+    "topic": "World history",
+    "note": "Troops came ashore on five beaches on June 6."
+  }
+]

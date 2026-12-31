@@ -1,0 +1,55 @@
+[
+  {
+    "ask": "How many times would the people of Vietnam fill Wembley Stadium?",
+    "unit": "times",
+    "answer": 1110,
+    "topic": "People",
+    "steps": [
+      "Vietnam has about 99.7 million people.",
+      "Wembley Stadium in London holds 90,000 people."
+    ],
+    "source": "World Bank, World Development Indicators 2022; Wembley Stadium capacity"
+  },
+  {
+    "ask": "Swimming 40 lengths of a 25 m pool three times a week, how many kilometers do you swim in a year?",
+    "unit": "kilometers",
+    "answer": 156,
+    "topic": "Sport",
+    "steps": ["Each swim is 1 km.", "Three a week for 52 weeks."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many tonnes of trash does an average American throw out over 80 years?",
+    "unit": "tonnes",
+    "answer": 64.3,
+    "topic": "Everyday",
+    "steps": [
+      "The US average is about 2.2 kg (4.9 pounds) per person a day.",
+      "That is about 0.8 tonnes a year."
+    ],
+    "source": "US EPA municipal solid waste facts"
+  },
+  {
+    "ask": "Flying nonstop at 80 km/h like a racing pigeon, how many hours would the trip from Cairo to Cape Town take?",
+    "unit": "hours",
+    "answer": 90.5,
+    "topic": "Travel",
+    "steps": [
+      "Cairo and Cape Town are about 7,240 km apart in a straight line.",
+      "Divide by 80 km each hour."
+    ],
+    "source": "Great-circle distance between the cities"
+  },
+  {
+    "ask": "Driving nonstop at 100 km/h, how many days would one lap around the equator of Jupiter take?",
+    "unit": "days",
+    "answer": 187,
+    "topic": "Space",
+    "steps": [
+      "Jupiter is about 143,000 km across.",
+      "Its equator is about 449,000 km around.",
+      "At 100 km/h you cover 2,400 km a day."
+    ],
+    "source": "NASA planetary fact sheets"
+  }
+]

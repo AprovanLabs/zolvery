@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Dr Jekyll and Mr Hyde is published",
+    "year": 1886,
+    "topic": "Arts",
+    "note": "Robert Louis Stevenson is said to have dreamed part of the plot."
+  },
+  {
+    "event": "The Øresund Bridge links Denmark and Sweden",
+    "year": 2000,
+    "topic": "Landmarks",
+    "note": "Part of the crossing runs through a tunnel."
+  },
+  {
+    "event": "Muhammad and his followers migrate from Mecca to Medina",
+    "year": 622,
+    "topic": "World history",
+    "note": "The Islamic calendar counts its years from this journey, the Hijrah."
+  },
+  {
+    "event": "The Godfather is released",
+    "year": 1972,
+    "topic": "Screen and music",
+    "note": "Marlon Brando played Vito Corleone."
+  },
+  {
+    "event": "The first modern Olympic Games are held in Athens",
+    "year": 1896,
+    "topic": "Sport and play",
+    "note": "Fourteen nations took part."
+  }
+]

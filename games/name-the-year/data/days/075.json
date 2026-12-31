@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first Indianapolis 500 is run",
+    "year": 1911,
+    "topic": "Sport and play",
+    "note": "Ray Harroun won with a rear-view mirror on his car."
+  },
+  {
+    "event": "The Bank of England is founded",
+    "year": 1694,
+    "topic": "World history",
+    "note": "It was set up to lend the government money for war against France."
+  },
+  {
+    "event": "Gravitational waves are detected for the first time",
+    "year": 2015,
+    "topic": "Science",
+    "note": "They came from two black holes merging over a billion years ago."
+  },
+  {
+    "event": "The Arc de Triomphe is completed",
+    "year": 1836,
+    "topic": "Landmarks",
+    "note": "Napoleon had commissioned it thirty years earlier."
+  },
+  {
+    "event": "Nineteen Eighty-Four is published",
+    "year": 1949,
+    "topic": "Arts",
+    "note": "George Orwell wrote much of it on the Scottish island of Jura."
+  }
+]

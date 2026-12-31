@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Titanic sinks",
+    "year": 1912,
+    "topic": "Disasters",
+    "note": "More than 1,500 people died on its maiden voyage."
+  },
+  {
+    "event": "Mozart's The Marriage of Figaro premieres",
+    "year": 1786,
+    "topic": "Arts",
+    "note": "It opened in Vienna."
+  },
+  {
+    "event": "Alien is released",
+    "year": 1979,
+    "topic": "Screen and music",
+    "note": "H. R. Giger designed the creature."
+  },
+  {
+    "event": "Watson and Crick publish the double-helix structure of DNA",
+    "year": 1953,
+    "topic": "Science",
+    "note": "Rosalind Franklin's X-ray image was crucial evidence."
+  },
+  {
+    "event": "Kublai Khan proclaims the Yuan dynasty in China",
+    "year": 1271,
+    "topic": "World history",
+    "note": "His capital, Dadu, stood on the site of modern Beijing."
+  }
+]

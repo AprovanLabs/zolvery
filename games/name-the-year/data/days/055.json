@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Beethoven's Ninth Symphony premieres",
+    "year": 1824,
+    "topic": "Arts",
+    "note": "Beethoven was almost completely deaf by then."
+  },
+  {
+    "event": "The Tunguska explosion flattens a Siberian forest",
+    "year": 1908,
+    "topic": "Disasters",
+    "note": "It was probably caused by an asteroid or comet bursting in the air."
+  },
+  {
+    "event": "Edmund Hillary and Tenzing Norgay reach the summit of Everest",
+    "year": 1953,
+    "topic": "Exploration",
+    "note": "The news was published in London on the day Elizabeth II was crowned."
+  },
+  {
+    "event": "The Space Shuttle flies for the first time",
+    "year": 1981,
+    "topic": "Science",
+    "note": "Columbia carried a crew of two."
+  },
+  {
+    "event": "Frederick the Great becomes king of Prussia",
+    "year": 1740,
+    "topic": "World history",
+    "note": "He soon seized Silesia from Austria."
+  }
+]

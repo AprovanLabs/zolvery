@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Martin Luther King Jr. gives his \"I Have a Dream\" speech",
+    "year": 1963,
+    "topic": "World history",
+    "note": "Around 250,000 people attended the march."
+  },
+  {
+    "event": "Copernicus publishes his theory that Earth orbits the Sun",
+    "year": 1543,
+    "topic": "Science",
+    "note": "Copernicus died in the year it was published."
+  },
+  {
+    "event": "The daguerreotype photographic process is announced",
+    "year": 1839,
+    "topic": "World history",
+    "note": "France acquired the rights and opened the process to the world."
+  },
+  {
+    "event": "The Second Boer War begins in South Africa",
+    "year": 1899,
+    "topic": "World history",
+    "note": "Britain fought the Transvaal and the Orange Free State."
+  },
+  {
+    "event": "East and West Germany reunite",
+    "year": 1990,
+    "topic": "World history",
+    "note": "The date, October 3, is now the Day of German Unity."
+  }
+]

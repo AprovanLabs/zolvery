@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Dracula is published",
+    "year": 1897,
+    "topic": "Arts",
+    "note": "Bram Stoker never visited Transylvania."
+  },
+  {
+    "event": "The Sydney Opera House opens",
+    "year": 1973,
+    "topic": "Landmarks",
+    "note": "Danish architect Jørn Utzon designed it."
+  },
+  {
+    "event": "Finding Nemo is released",
+    "year": 2003,
+    "topic": "Screen and music",
+    "note": "Marlin crosses the ocean to find his son in Sydney."
+  },
+  {
+    "event": "Magellan's expedition sets sail around the world",
+    "year": 1519,
+    "topic": "Exploration",
+    "note": "Only one ship, the Victoria, completed the voyage."
+  },
+  {
+    "event": "Mexico wins independence from Spain",
+    "year": 1821,
+    "topic": "World history",
+    "note": "The war had begun with the Cry of Dolores."
+  }
+]

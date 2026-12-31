@@ -1,0 +1,32 @@
+[
+  {
+    "event": "India becomes a republic",
+    "year": 1950,
+    "topic": "World history",
+    "note": "January 26 is celebrated as Republic Day."
+  },
+  {
+    "event": "Finland declares independence from Russia",
+    "year": 1917,
+    "topic": "World history",
+    "note": "The declaration came weeks after the Bolshevik revolution."
+  },
+  {
+    "event": "Alice's Adventures in Wonderland is published",
+    "year": 1865,
+    "topic": "Arts",
+    "note": "Lewis Carroll first told the story on a boating trip near Oxford."
+  },
+  {
+    "event": "Israel and the PLO sign the first Oslo Accord",
+    "year": 1993,
+    "topic": "World history",
+    "note": "It was signed on the White House lawn."
+  },
+  {
+    "event": "The Holy League defeats the Ottoman fleet at Lepanto",
+    "year": 1571,
+    "topic": "World history",
+    "note": "Cervantes was wounded in the battle."
+  }
+]

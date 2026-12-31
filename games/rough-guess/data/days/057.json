@@ -1,0 +1,55 @@
+[
+  {
+    "ask": "About how many people in Mongolia share your birthday?",
+    "unit": "people",
+    "answer": 9430,
+    "topic": "People",
+    "steps": [
+      "Mongolia has about 3.44 million people.",
+      "Spread evenly over the year, about 1 in 365 has any given birthday."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "Commuting 30 minutes each way, 230 days a year, how many full days do you spend commuting over 40 years?",
+    "unit": "days",
+    "answer": 383,
+    "topic": "Everyday",
+    "steps": [
+      "An hour a day for 230 days is 230 hours a year.",
+      "Over 40 years that is 9,200 hours."
+    ],
+    "source": "US Census Bureau average commute"
+  },
+  {
+    "ask": "Driving nonstop at 100 km/h, how many days would one lap around the equator of Saturn take?",
+    "unit": "days",
+    "answer": 158,
+    "topic": "Space",
+    "steps": [
+      "Saturn is about 121,000 km across.",
+      "Its equator is about 379,000 km around.",
+      "At 100 km/h you cover 2,400 km a day."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many times would a car wheel turn while covering the distance from London to New York?",
+    "unit": "turns",
+    "answer": 2790000,
+    "topic": "Travel",
+    "steps": [
+      "London and New York are about 5,570 km apart in a straight line.",
+      "A typical car tire rolls about 2 meters per turn."
+    ],
+    "source": "Great-circle distance between the cities; tire about 2 m around"
+  },
+  {
+    "ask": "How many legal deliveries are bowled in a full one-day international with 50 overs per side?",
+    "unit": "deliveries",
+    "answer": 600,
+    "topic": "Sport",
+    "steps": ["An over has 6 deliveries.", "Two innings of 50 overs make 100 overs."],
+    "source": "ICC playing conditions"
+  }
+]

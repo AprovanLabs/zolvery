@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Gregor Mendel presents his laws of heredity",
+    "year": 1865,
+    "topic": "Science",
+    "note": "He worked them out by breeding pea plants."
+  },
+  {
+    "event": "The first recorded enslaved Africans arrive in Virginia",
+    "year": 1619,
+    "topic": "World history",
+    "note": "An English privateer brought them to Point Comfort."
+  },
+  {
+    "event": "The Wizard of Oz film is released",
+    "year": 1939,
+    "topic": "Screen and music",
+    "note": "The film shifts from sepia to Technicolor."
+  },
+  {
+    "event": "Fahrenheit 451 is published",
+    "year": 1953,
+    "topic": "Arts",
+    "note": "Ray Bradbury wrote an early version on a rented typewriter in a library."
+  },
+  {
+    "event": "Bitcoin is launched",
+    "year": 2009,
+    "topic": "Technology",
+    "note": "Its creator used the name Satoshi Nakamoto."
+  }
+]

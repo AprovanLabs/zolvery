@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The World Health Assembly declares smallpox eradicated",
+    "year": 1980,
+    "topic": "Science",
+    "note": "It was the first infectious disease of humans to be eradicated."
+  },
+  {
+    "event": "Harvard University is founded",
+    "year": 1636,
+    "topic": "World history",
+    "note": "It is the oldest institution of higher learning in the United States."
+  },
+  {
+    "event": "Charlie and the Chocolate Factory is published",
+    "year": 1964,
+    "topic": "Arts",
+    "note": "Roald Dahl had been a chocolate taster as a schoolboy."
+  },
+  {
+    "event": "Stephenson's Rocket wins the Rainhill Trials",
+    "year": 1829,
+    "topic": "Technology",
+    "note": "Its design set the pattern for steam locomotives."
+  },
+  {
+    "event": "Tower Bridge opens in London",
+    "year": 1894,
+    "topic": "Landmarks",
+    "note": "Its two halves lift to let tall ships pass."
+  }
+]

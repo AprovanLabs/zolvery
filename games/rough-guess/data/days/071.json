@@ -1,0 +1,54 @@
+[
+  {
+    "ask": "If everything an average person said in a year were printed, about how many 80,000-word books would it fill?",
+    "unit": "books",
+    "answer": 73,
+    "topic": "Body",
+    "steps": [
+      "Adults speak roughly 16,000 words a day.",
+      "That is about 5.8 million words a year."
+    ],
+    "source": "Mehl et al. 2007, Science"
+  },
+  {
+    "ask": "How many Olympic pools could the Greenland ice sheet fill?",
+    "unit": "pools",
+    "answer": 1160000000000,
+    "topic": "Earth",
+    "steps": [
+      "Greenland holds about 2.9 million cubic km of ice.",
+      "A cubic km equals 400,000 Olympic pools."
+    ],
+    "source": "US National Snow and Ice Data Center"
+  },
+  {
+    "ask": "How many liters of water does one person use showering for 8 minutes a day for a year?",
+    "unit": "liters",
+    "answer": 27700,
+    "topic": "Everyday",
+    "steps": [
+      "A standard US shower head flows at about 9.5 liters a minute.",
+      "That is 76 liters a day for 365 days."
+    ],
+    "source": "US EPA WaterSense"
+  },
+  {
+    "ask": "How many times does Venus orbit the Sun during an 80-year human life?",
+    "unit": "orbits",
+    "answer": 130,
+    "topic": "Space",
+    "steps": [
+      "80 Earth years is about 29,200 days.",
+      "One year on Venus lasts about 224.7 Earth days."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many adults standing on each other's heads would reach the height of Ben Nevis?",
+    "unit": "people",
+    "answer": 791,
+    "topic": "Measure",
+    "steps": ["Ben Nevis is about 1,345 m tall.", "An average adult is about 1.7 m tall."],
+    "source": "Ordnance Survey"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Napoleon invades Russia",
+    "year": 1812,
+    "topic": "World history",
+    "note": "His army took Moscow but was shattered in the retreat."
+  },
+  {
+    "event": "William Herschel discovers Uranus",
+    "year": 1781,
+    "topic": "Science",
+    "note": "It was the first planet found with a telescope."
+  },
+  {
+    "event": "The US Federal Reserve is created",
+    "year": 1913,
+    "topic": "World history",
+    "note": "Woodrow Wilson signed the act."
+  },
+  {
+    "event": "The United Kingdom formally leaves the European Union",
+    "year": 2020,
+    "topic": "World history",
+    "note": "Brexit took effect at the end of January."
+  },
+  {
+    "event": "The United Arab Emirates is formed",
+    "year": 1971,
+    "topic": "World history",
+    "note": "Six emirates joined at first and a seventh followed weeks later."
+  }
+]

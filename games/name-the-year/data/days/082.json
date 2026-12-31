@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first PlayStation is released",
+    "year": 1994,
+    "topic": "Sport and play",
+    "note": "It launched in Japan in December."
+  },
+  {
+    "event": "The Peace of Westphalia ends the Thirty Years' War",
+    "year": 1648,
+    "topic": "World history",
+    "note": "The treaties were signed in Münster and Osnabrück."
+  },
+  {
+    "event": "Yellowstone becomes the first national park",
+    "year": 1872,
+    "topic": "Landmarks",
+    "note": "President Ulysses S. Grant signed it into law."
+  },
+  {
+    "event": "Vietnamese forces defeat the French at Dien Bien Phu",
+    "year": 1954,
+    "topic": "World history",
+    "note": "The defeat ended French rule in Indochina."
+  },
+  {
+    "event": "Japan annexes Korea",
+    "year": 1910,
+    "topic": "World history",
+    "note": "Japanese rule lasted 35 years."
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The complete War and Peace is published",
+    "year": 1869,
+    "topic": "Arts",
+    "note": "Tolstoy's wife Sophia copied out his drafts many times."
+  },
+  {
+    "event": "The first Godzilla film is released",
+    "year": 1954,
+    "topic": "Screen and music",
+    "note": "Haruo Nakajima played the monster inside a heavy rubber suit."
+  },
+  {
+    "event": "The Hubble Space Telescope is launched",
+    "year": 1990,
+    "topic": "Science",
+    "note": "A flaw in its mirror had to be corrected by astronauts."
+  },
+  {
+    "event": "The Golden Gate Bridge opens",
+    "year": 1937,
+    "topic": "Landmarks",
+    "note": "Its color is called international orange."
+  },
+  {
+    "event": "The United States declares independence",
+    "year": 1776,
+    "topic": "World history",
+    "note": "Thomas Jefferson wrote the first draft."
+  }
+]

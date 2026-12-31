@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first Harry Potter book is published",
+    "year": 1997,
+    "topic": "Arts",
+    "note": "Bloomsbury printed only 500 hardback copies at first."
+  },
+  {
+    "event": "Robert Fulton's steamboat begins service on the Hudson",
+    "year": 1807,
+    "topic": "Technology",
+    "note": "It ran between New York and Albany."
+  },
+  {
+    "event": "Yuri Gagarin becomes the first person in space",
+    "year": 1961,
+    "topic": "Science",
+    "note": "He orbited Earth once in 108 minutes."
+  },
+  {
+    "event": "Joan of Arc is executed in Rouen",
+    "year": 1431,
+    "topic": "World history",
+    "note": "She was about nineteen."
+  },
+  {
+    "event": "The airship Hindenburg catches fire in New Jersey",
+    "year": 1937,
+    "topic": "Disasters",
+    "note": "The disaster ended the age of passenger airships."
+  }
+]

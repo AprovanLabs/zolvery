@@ -1,0 +1,58 @@
+[
+  {
+    "ask": "Driving nonstop at 100 km/h, how many days would one lap around the equator of Uranus take?",
+    "unit": "days",
+    "answer": 66.9,
+    "topic": "Space",
+    "steps": [
+      "Uranus is about 51,118 km across.",
+      "Its equator is about 161,000 km around.",
+      "At 100 km/h you cover 2,400 km a day."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many school buses parked end to end would span the length of the River Thames?",
+    "unit": "buses",
+    "answer": 28800,
+    "topic": "Travel",
+    "steps": [
+      "The River Thames is about 346 km long.",
+      "A full-size school bus is about 12 m long."
+    ],
+    "source": "UK Environment Agency"
+  },
+  {
+    "ask": "How many liters of oil does the world use every second?",
+    "unit": "liters",
+    "answer": 184000,
+    "topic": "Everyday",
+    "steps": [
+      "The world uses about 100 million barrels a day.",
+      "A barrel is 159 liters, and a day is 86,400 seconds."
+    ],
+    "source": "US Energy Information Administration"
+  },
+  {
+    "ask": "How many times would the people of Nepal fill Wembley Stadium?",
+    "unit": "times",
+    "answer": 330,
+    "topic": "People",
+    "steps": [
+      "Nepal has about 29.7 million people.",
+      "Wembley Stadium in London holds 90,000 people."
+    ],
+    "source": "World Bank, World Development Indicators 2022; Wembley Stadium capacity"
+  },
+  {
+    "ask": "How many bathtubs could the flow of Niagara Falls fill in one minute?",
+    "unit": "bathtubs",
+    "answer": 960000,
+    "topic": "Earth",
+    "steps": [
+      "Niagara Falls carries about 2,400 cubic meters a second, each 1,000 liters.",
+      "A bath takes about 150 liters."
+    ],
+    "source": "US Geological Survey and Britannica average flows; bathtub about 150 liters"
+  }
+]

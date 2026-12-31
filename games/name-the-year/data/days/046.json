@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Hundred Years' War begins",
+    "year": 1337,
+    "topic": "World history",
+    "note": "It actually lasted 116 years."
+  },
+  {
+    "event": "Amelia Earhart becomes the first woman to fly solo across the Atlantic",
+    "year": 1932,
+    "topic": "Exploration",
+    "note": "She landed in a pasture in Northern Ireland."
+  },
+  {
+    "event": "2001: A Space Odyssey is released",
+    "year": 1968,
+    "topic": "Screen and music",
+    "note": "Stanley Kubrick wrote it with Arthur C. Clarke."
+  },
+  {
+    "event": "The Human Genome Project is declared complete",
+    "year": 2003,
+    "topic": "Science",
+    "note": "The effort took thirteen years."
+  },
+  {
+    "event": "A Christmas Carol is published",
+    "year": 1843,
+    "topic": "Arts",
+    "note": "Dickens wrote it in about six weeks."
+  }
+]

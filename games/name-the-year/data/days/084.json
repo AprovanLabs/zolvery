@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Construction of Notre-Dame de Paris begins",
+    "year": 1163,
+    "topic": "Landmarks",
+    "note": "Building went on for nearly two centuries."
+  },
+  {
+    "event": "India and Pakistan become independent",
+    "year": 1947,
+    "topic": "World history",
+    "note": "The partition drove millions of people from their homes."
+  },
+  {
+    "event": "Allied troops are evacuated from Dunkirk",
+    "year": 1940,
+    "topic": "World history",
+    "note": "More than 330,000 troops were rescued, some by small civilian boats."
+  },
+  {
+    "event": "Napoleon is crowned emperor of the French",
+    "year": 1804,
+    "topic": "World history",
+    "note": "He crowned himself in Notre-Dame de Paris."
+  },
+  {
+    "event": "AlphaGo beats Go champion Lee Sedol",
+    "year": 2016,
+    "topic": "Technology",
+    "note": "The program won four games to one."
+  }
+]

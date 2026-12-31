@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Korean War begins",
+    "year": 1950,
+    "topic": "World history",
+    "note": "North Korean forces crossed the 38th parallel in June."
+  },
+  {
+    "event": "Revolution breaks out in China and topples the Qing dynasty",
+    "year": 1911,
+    "topic": "World history",
+    "note": "It started with the Wuchang Uprising in October."
+  },
+  {
+    "event": "The Edict of Nantes grants rights to French Protestants",
+    "year": 1598,
+    "topic": "World history",
+    "note": "Henry IV issued it."
+  },
+  {
+    "event": "The Berlin Conference on the colonization of Africa opens",
+    "year": 1884,
+    "topic": "World history",
+    "note": "No African representatives were invited."
+  },
+  {
+    "event": "The Berlin Wall falls",
+    "year": 1989,
+    "topic": "World history",
+    "note": "Crowds gathered at the crossings after a muddled announcement on television."
+  }
+]

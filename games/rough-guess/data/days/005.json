@@ -1,0 +1,52 @@
+[
+  {
+    "ask": "How many minutes does sunlight take to reach Neptune?",
+    "unit": "minutes",
+    "answer": 251,
+    "topic": "Space",
+    "steps": [
+      "Neptune is about 4.52 billion km from the Sun.",
+      "Light travels about 300,000 km per second."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "If everyone in Finland stood shoulder to shoulder in one line, how many kilometers long would it be?",
+    "unit": "kilometers",
+    "answer": 2780,
+    "topic": "People",
+    "steps": [
+      "Finland has about 5.56 million people.",
+      "Allow about half a meter per person.",
+      "That puts 2,000 people in each kilometer."
+    ],
+    "source": "World Bank, World Development Indicators 2022; shoulder width of about 0.5 m assumed"
+  },
+  {
+    "ask": "About how many tennis balls weigh as much as an African elephant?",
+    "unit": "tennis balls",
+    "answer": 103000,
+    "topic": "Measure",
+    "steps": ["An African elephant weighs about 6,000 kg.", "One ball weighs about 58 grams."],
+    "source": "San Diego Zoo; ITF"
+  },
+  {
+    "ask": "How many kilograms do 100,000 sheets of standard A4 office paper weigh?",
+    "unit": "kilograms",
+    "answer": 500,
+    "topic": "Everyday",
+    "steps": [
+      "A4 is one sixteenth of a square meter.",
+      "At 80 grams per square meter, each sheet weighs 5 grams."
+    ],
+    "source": "ISO 216 paper sizes"
+  },
+  {
+    "ask": "Spending 6 hours in class for 180 days a year, how many hours of class is 12 years of school?",
+    "unit": "hours",
+    "answer": 13000,
+    "topic": "Time",
+    "steps": ["That is 1,080 hours a year.", "Multiply by 12."],
+    "source": "Typical US school calendar"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Pedro Álvares Cabral reaches Brazil",
+    "year": 1500,
+    "topic": "Exploration",
+    "note": "He claimed the land for Portugal."
+  },
+  {
+    "event": "Picasso paints Les Demoiselles d'Avignon",
+    "year": 1907,
+    "topic": "Arts",
+    "note": "It helped launch Cubism."
+  },
+  {
+    "event": "Nirvana release Nevermind",
+    "year": 1991,
+    "topic": "Screen and music",
+    "note": "The cover shows a baby swimming after a dollar bill."
+  },
+  {
+    "event": "The first public railway to use steam locomotives opens in England",
+    "year": 1825,
+    "topic": "Technology",
+    "note": "George Stephenson's Locomotion No. 1 pulled the train."
+  },
+  {
+    "event": "Fidel Castro's revolution takes power in Cuba",
+    "year": 1959,
+    "topic": "World history",
+    "note": "President Fulgencio Batista fled Cuba in the first hours of the year."
+  }
+]

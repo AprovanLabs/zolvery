@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Lord of the Flies is published",
+    "year": 1954,
+    "topic": "Arts",
+    "note": "William Golding was a schoolteacher."
+  },
+  {
+    "event": "The University of Bologna is founded",
+    "year": 1088,
+    "topic": "World history",
+    "note": "That is the traditional date for what is often called the oldest university in the West."
+  },
+  {
+    "event": "Hiram Bingham brings Machu Picchu to world attention",
+    "year": 1911,
+    "topic": "Exploration",
+    "note": "A local farmer's son guided him to the Inca citadel."
+  },
+  {
+    "event": "The Brandenburg Gate in Berlin is completed",
+    "year": 1791,
+    "topic": "Landmarks",
+    "note": "Its design was inspired by the gateway to the Acropolis."
+  },
+  {
+    "event": "Back to the Future is released",
+    "year": 1985,
+    "topic": "Screen and music",
+    "note": "The time machine was a DeLorean."
+  }
+]

@@ -1,0 +1,53 @@
+[
+  {
+    "ask": "A bar-tailed godwit flew about 13,500 km nonstop in 11 days. What was its average speed in km/h?",
+    "unit": "km/h",
+    "answer": 51.4,
+    "topic": "Nature",
+    "steps": ["Eleven days is 264 hours.", "Divide 13,560 km by 264."],
+    "source": "US Geological Survey, 2022 tracking record"
+  },
+  {
+    "ask": "How many square meters of forest does Chile have per person?",
+    "unit": "square meters",
+    "answer": 9300,
+    "topic": "Earth",
+    "steps": [
+      "Chile has about 182,000 square kilometers of forest.",
+      "Each square kilometer is a million square meters.",
+      "Chile has about 19.6 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many Manhattans would fit in Florida?",
+    "unit": "Manhattans",
+    "answer": 2350,
+    "topic": "Measure",
+    "steps": ["Florida has about 139,000 square km of land.", "Manhattan has about 59 square km."],
+    "source": "US Census Bureau land area; Manhattan land area"
+  },
+  {
+    "ask": "How many times would a car wheel turn while covering the distance from San Francisco to Honolulu?",
+    "unit": "turns",
+    "answer": 1930000,
+    "topic": "Travel",
+    "steps": [
+      "San Francisco and Honolulu are about 3,850 km apart in a straight line.",
+      "A typical car tire rolls about 2 meters per turn."
+    ],
+    "source": "Great-circle distance between the cities; tire about 2 m around"
+  },
+  {
+    "ask": "If every baby born in France in one year later joined a class of 25, how many classrooms would they need?",
+    "unit": "classrooms",
+    "answer": 29200,
+    "topic": "People",
+    "steps": [
+      "France has about 68.3 million people.",
+      "About 10.7 births per 1,000 people makes 730,000 a year.",
+      "Divide by 25."
+    ],
+    "source": "World Bank, World Development Indicators 2022; 25 pupils per class assumed"
+  }
+]

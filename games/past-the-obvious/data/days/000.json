@@ -1,0 +1,86 @@
+[
+  {
+    "ask": "Name an English or British monarch named George, William, or Charles",
+    "scope": "Kings and queens of England and Britain since 1066",
+    "topic": "History",
+    "answers": [
+      "Charles III|charles|king charles 3|queen charles 3",
+      "George VI|george|king george 6|queen george 6",
+      "George V|george|king george 5|queen george 5",
+      "George III|george|king george 3|queen george 3",
+      "Charles I|charles 1|king charles i|queen charles i",
+      "William the Conqueror|william i|william 1|king william the conqueror|queen william the conqueror",
+      "Charles II|charles|king charles 2|queen charles 2",
+      "William IV|william|king william 4|queen william 4",
+      "George IV|george|king george 4|queen george 4",
+      "George I|george 1|king george i|queen george i",
+      "George II|george|king george 2|queen george 2",
+      "William III|william of orange|william|king william 3|queen william 3",
+      "William II|william rufus|william|king william 2|queen william 2"
+    ],
+    "others": "Elizabeth II|Queen Victoria|Elizabeth I|Henry VIII|Richard the Lionheart=richard i=richard 1|Edward VII|Mary I|James I|Queen Anne|Henry VII|Edward VI|Richard II=richard=king richard 2|Richard III=richard=king richard 3|Empress Matilda=matilda"
+  },
+  {
+    "ask": "Name a capital city in South America",
+    "scope": "Capital cities of UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Lima",
+      "Buenos Aires",
+      "Bogotá",
+      "Santiago",
+      "Brasília",
+      "Montevideo",
+      "Caracas",
+      "Quito",
+      "Georgetown",
+      "Asunción",
+      "Paramaribo"
+    ],
+    "others": "London|Washington, D.C.=washington|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City|Madrid|Athens|Cairo|Ottawa|Bangkok|Seoul|Warsaw|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Nairobi|Kabul|Manila|Singapore|Bratislava|Ankara|Sofia|Riga|Beirut|Islamabad|Zagreb|Monaco|Accra|Nicosia|Chișinău|Amman|Rabat|Ashgabat|Tunis|Kingston|Asmara|Malé|Kigali|Bamako|Gaborone|Kuwait City=kuwait|Maputo|Freetown|Bangui|Juba|Dili|Suva|Niamey|Apia|Lomé|Baku|Bridgetown|Praia|Tbilisi|São Tomé|Kinshasa|Astana|Honiara|Tirana|Minsk|St. George's|Algiers|Doha|Palikir|Kingstown|Tarawa|San Marino"
+  },
+  {
+    "ask": "Name a country in Central America",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Costa Rica",
+      "Panama",
+      "El Salvador",
+      "Guatemala",
+      "Nicaragua",
+      "Honduras",
+      "Belize"
+    ],
+    "others": "United States|United Kingdom|India|China|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Ireland=eire|Israel|South Africa|Netherlands=holland|Poland|Argentina|Austria|Belgium|Romania|Croatia|Chile|Hungary|Nepal|Ghana|Libya|Jamaica|Uganda|Ecuador|Serbia|Democratic Republic of the Congo=zaire|Monaco|Bulgaria|Andorra|Jordan|Bahamas|Sudan|Liberia|Mauritania|Rwanda|Angola|East Timor|Oman|San Marino|Barbados|Ivory Coast|South Sudan|Gambia|Zambia|Paraguay|Palau|Samoa|Malawi|Antigua and Barbuda=antigua|Albania|Armenia|Myanmar|Malta|Guyana|Brunei|Namibia|Suriname|Benin"
+  },
+  {
+    "ask": "Name a novel by one of the Brontë sisters",
+    "scope": "The seven novels by the Brontë sisters",
+    "topic": "Books",
+    "answers": [
+      "Wuthering Heights",
+      "Jane Eyre",
+      "The Tenant of Wildfell Hall",
+      "Agnes Grey",
+      "Villette",
+      "Shirley",
+      "The Professor"
+    ]
+  },
+  {
+    "ask": "Name a chemical element that starts with M",
+    "scope": "From the periodic table",
+    "topic": "Science",
+    "answers": [
+      "Mercury",
+      "Magnesium",
+      "Manganese",
+      "Molybdenum",
+      "Mendelevium",
+      "Moscovium",
+      "Meitnerium"
+    ],
+    "others": "Gold|Hydrogen|Copper|Iron|Silver|Oxygen|Carbon|Helium|Lead|Nitrogen|Lithium|Uranium|Aluminum=aluminium|Chromium|Selenium|Osmium|Cesium=caesium|Technetium|Germanium|Yttrium|Rhenium|Scandium|Neodymium|Ruthenium|Promethium|Cerium|Samarium|Erbium|Terbium|Americium|Einsteinium|Curium|Fermium|Nobelium|Oganesson|Roentgenium|Seaborgium"
+  }
+]

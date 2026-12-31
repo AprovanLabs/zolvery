@@ -1,0 +1,99 @@
+[
+  {
+    "ask": "Name a bone of the skull or ear",
+    "scope": "Bones of the adult human skeleton",
+    "topic": "Science",
+    "answers": [
+      "Mandible|jaw|jawbone|lower jaw",
+      "Maxilla|upper jaw",
+      "Zygomatic bone|zygomatic|cheekbone",
+      "Occipital bone|occipital",
+      "Sphenoid bone|sphenoid",
+      "Stapes|stirrup",
+      "Temporal bone|temporal",
+      "Parietal bone|parietal",
+      "Nasal bone|nasal",
+      "Ethmoid bone|ethmoid",
+      "Vomer",
+      "Frontal bone|frontal",
+      "Malleus|hammer",
+      "Palatine bone|palatine",
+      "Lacrimal bone|lacrimal",
+      "Incus|anvil",
+      "Inferior nasal concha|nasal concha"
+    ],
+    "also": ["Skull|cranium", "Hyoid bone|hyoid"],
+    "others": "Femur=thigh bone=thighbone|Tibia=shinbone=shin bone|Humerus|Rib=ribs|Clavicle=collarbone=collar bone|Sternum|Scapula|Vertebra=atlas=axis|Sacrum|Coccyx=tailbone|Patella|Phalanx=phalanges=phalange|Carpal=carpals|Ulna|Radius|Hip bone=pelvis=ilium|Talus|Metacarpal|Calcaneus=heel bone|Tarsal=tarsals|Fibula|Scaphoid|Navicular|Hamate|Lunate|Trapezium|Cuboid|Capitate|Trapezoid|Cuneiform"
+  },
+  {
+    "ask": "Name a US state with ten or more letters",
+    "scope": "From the 50 US states",
+    "topic": "Geography",
+    "answers": [
+      "California",
+      "Pennsylvania",
+      "Massachusetts",
+      "Washington",
+      "North Carolina",
+      "Connecticut",
+      "Mississippi",
+      "Rhode Island",
+      "West Virginia",
+      "New Hampshire",
+      "South Carolina",
+      "North Dakota",
+      "South Dakota"
+    ],
+    "others": "Hawaii|Texas|Florida|Alaska|New York|Ohio|Arizona|Colorado|Louisiana|Oregon|Nevada|Georgia|Minnesota"
+  },
+  {
+    "ask": "Name a novel by Jane Austen",
+    "scope": "Novels by Jane Austen",
+    "topic": "Books",
+    "answers": [
+      "Pride and Prejudice|pride n prejudice",
+      "Sense and Sensibility|sense n sensibility",
+      "Persuasion",
+      "Emma",
+      "Mansfield Park",
+      "Northanger Abbey"
+    ],
+    "also": ["Lady Susan", "Sanditon", "The Watsons"]
+  },
+  {
+    "ask": "Name a US president who took office between 1901 and 1960",
+    "scope": "Presidents of the United States through 2025",
+    "topic": "History",
+    "answers": [
+      "Theodore Roosevelt|teddy roosevelt|roosevelt|t roosevelt jr|t roosevelt|theodore roosevelt jr",
+      "Franklin D. Roosevelt|fdr|franklin roosevelt|roosevelt|president roosevelt|f d roosevelt",
+      "Dwight D. Eisenhower|ike|eisenhower|dwight eisenhower|dwight david ike eisenhower|president eisenhower|ike eisenhower|d eisenhower",
+      "Harry S. Truman|harry truman|truman|president truman|h truman|h s truman",
+      "Woodrow Wilson|wilson|t woodrow wilson|t wilson|president wilson|thomas woodrow wilson|t w wilson|thomas w wilson",
+      "Herbert Hoover|hoover|h hoover|herbert clark hoover|h c hoover|herbert c hoover|president hoover",
+      "William Howard Taft|william taft|taft|howard taft|william h taft|w taft|president taft|w h taft",
+      "Calvin Coolidge|coolidge|j c coolidge|silent cal coolidge|john calvin coolidge|john calvin coolidge jr|president coolidge",
+      "Warren G. Harding|warren harding|harding|warren gamaliel harding|w g harding|president warren harding|w harding|president harding"
+    ],
+    "others": "Donald Trump=trump=don trump|Barack Obama|Ronald Reagan=reagan=r w reagan|John F. Kennedy=jfk|George Washington|Abraham Lincoln=abe=lincoln|Richard Nixon=nixon=president nixon|Thomas Jefferson|Joe Biden=biden=joseph biden|George W. Bush|Bill Clinton=clinton|George H. W. Bush=bush senior|Lyndon B. Johnson=lbj|Jimmy Carter=carter|Gerald Ford=ford|Ulysses S. Grant=grant=president grant|James A. Garfield=garfield=president garfield|James Madison=madison=president madison|Chester A. Arthur=arthur=president arthur|Martin Van Buren=buren|William Henry Harrison=harrison=w h harrison|James K. Polk=polk|Zachary Taylor=taylor=president taylor|James Monroe=monroe=j monroe|Benjamin Harrison=harrison=president harrison"
+  },
+  {
+    "ask": "Name a country with a \"w\" in its name",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "New Zealand|aotearoa|nz",
+      "Switzerland",
+      "Norway",
+      "Sweden",
+      "Zimbabwe",
+      "Rwanda",
+      "Kuwait",
+      "Malawi",
+      "Papua New Guinea|png",
+      "Eswatini|swaziland",
+      "Botswana"
+    ],
+    "others": "United States=usa=us|United Kingdom=uk=britain|India|China=prc|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Italy|Ireland|Russia|Israel|Turkey=turkiye|Indonesia|Iran|Netherlands|Pakistan|Poland|Vietnam|Ukraine|North Korea=dprk|Malaysia|Thailand=siam|Nigeria|Austria|Ethiopia|Denmark|Romania|Croatia|Hungary|Nepal|Haiti|Ghana|Somalia|Kenya|Peru|Libya|Jamaica|Uganda|Panama|United Arab Emirates=uae=emirates|Sri Lanka=ceylon|Democratic Republic of the Congo=drc=congo|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Syria|Estonia|Latvia|Andorra|Slovenia|Dominican Republic=dr|Jordan|Qatar|Sudan|Yemen|Tunisia|Angola|Bahrain|Oman|Senegal|Barbados|Nauru|Cameroon|Mali|Trinidad and Tobago=trinidad|Gambia|Niger|Zambia|Central African Republic=car|Palau|Grenada|Samoa|Guinea|Saint Lucia|Republic of the Congo=congo|Tonga|Tuvalu|São Tomé and Príncipe=sao tome|Togo|Antigua and Barbuda=antigua|Albania|Armenia|Myanmar|Malta|Guyana|Bhutan|Laos=lao|Namibia|Suriname|Gabon"
+  }
+]

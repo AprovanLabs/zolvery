@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Velvet Revolution ends communist rule in Czechoslovakia",
+    "year": 1989,
+    "topic": "World history",
+    "note": "Playwright Václav Havel became president."
+  },
+  {
+    "event": "The Qing take Beijing",
+    "year": 1644,
+    "topic": "World history",
+    "note": "The Qing became China's last imperial dynasty."
+  },
+  {
+    "event": "Israel declares independence",
+    "year": 1948,
+    "topic": "World history",
+    "note": "David Ben-Gurion proclaimed the state in Tel Aviv."
+  },
+  {
+    "event": "The Thirteenth Amendment abolishes slavery in the United States",
+    "year": 1865,
+    "topic": "World history",
+    "note": "It was ratified in December."
+  },
+  {
+    "event": "The Kingdom of Saudi Arabia is proclaimed",
+    "year": 1932,
+    "topic": "World history",
+    "note": "Ibn Saud united his realms under the new name."
+  }
+]
