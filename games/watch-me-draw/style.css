@@ -1,0 +1,133 @@
+.w-face {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.w-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+}
+.w-what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: var(--z-font-label);
+  color: var(--z-muted);
+}
+.w-what b {
+  font: 800 16px / 1.15 var(--z-display);
+  color: var(--z-ink);
+}
+.w-bar .w-peek {
+  flex: none;
+  width: 76px;
+  min-height: 38px;
+  padding: 0;
+}
+.w-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 16px;
+  background: var(--z-paper);
+  text-align: center;
+}
+.w-cover b {
+  font: var(--z-font-title);
+  text-wrap: balance;
+}
+.w-cover p {
+  max-width: 26ch;
+  margin: 0;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.w-cover .w-secret {
+  box-sizing: border-box;
+  max-width: 320px;
+  padding-bottom: 16px;
+}
+
+/* A phone held sideways: controls move beside the paper. */
+.w-face[data-low] {
+  flex-direction: row;
+}
+.w-face[data-low] .w-bar {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  width: 96px;
+  height: auto;
+}
+.w-face[data-low] .w-what {
+  flex: 0 1 auto;
+  -webkit-line-clamp: 5;
+}
+.w-face[data-low] .w-peek {
+  width: auto;
+}
+.w-face[data-low] .w-cover {
+  gap: 6px;
+  padding: 6px;
+}
+.w-face[data-low] .w-cover b {
+  font-size: 20px;
+}
+
+.w-gallery {
+  width: 100%;
+}
+.w-gallery h3 {
+  margin: 8px 0 10px 10px;
+  font: var(--z-font-number);
+}
+.w-gallery > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-auto-flow: dense;
+  gap: 10px;
+}
+.w-gallery button,
+.w-gallery figure {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  box-shadow: none;
+  color: var(--z-ink);
+  font: var(--z-font-label);
+  text-align: center;
+}
+.w-gallery button {
+  cursor: pointer;
+}
+.w-gallery .z-drawing {
+  height: 120px;
+}
+.w-gallery figure .z-drawing {
+  height: 240px;
+}
+.w-gallery button[aria-pressed="true"] {
+  grid-column: 1 / -1;
+  border-color: var(--z-ink);
+}
+.w-gallery button[aria-pressed="true"] .z-drawing {
+  height: 320px;
+}
