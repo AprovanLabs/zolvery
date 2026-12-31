@@ -200,7 +200,7 @@ export default function View({ state: v, move, result, turn }: ViewProps<typeof 
       arrow: true,
       dashed: late,
       width: strong ? 0.12 : 0.09,
-      color: strong ? 'var(--z-ink)' : '#6f6f78',
+      color: strong ? 'var(--z-ink)' : 'var(--z-muted)',
       inset: 0.1,
     });
   };
@@ -263,8 +263,6 @@ export default function View({ state: v, move, result, turn }: ViewProps<typeof 
       className: [
         'lo-cell',
         !lit && 'lo-fog',
-        ground === WOODS && 'lo-wood',
-        ground === HILL && 'lo-high',
         flag >= 0 && 'lo-flag',
         chosen >= 0 && steps(i, reachFrom) <= REACH && 'lo-reach',
         p >= 0 && 'lo-full',
@@ -350,7 +348,7 @@ export default function View({ state: v, move, result, turn }: ViewProps<typeof 
           : '';
 
   return (
-    <Board accent="leaf" width={480} className="late-orders">
+    <Board accent="stone" width={480} className="late-orders">
       <Seats
         scores={scores.map((n, s) => (
           <span key={s} className="lo-score" role="img" aria-label={plural(n, 'flag')}>

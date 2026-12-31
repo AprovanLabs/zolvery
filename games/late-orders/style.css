@@ -7,21 +7,9 @@
 .late-orders .z-cells[data-look] .lo-cell:not([data-tone], [data-selected], [data-own]) {
   background: var(--lo-ground);
 }
-.late-orders .z-cells[data-look] .lo-wood {
-  --lo-ground: #dcefdc;
-}
-.late-orders .z-cells[data-look] .lo-high {
-  --lo-ground: #f1e6d6;
-}
 .late-orders .z-cells[data-look] .lo-fog {
-  --lo-ground: #d5d8de;
-  border-color: #c3c7cf;
-}
-.late-orders .z-cells[data-look] .lo-fog.lo-wood {
-  --lo-ground: #c4d3c8;
-}
-.late-orders .z-cells[data-look] .lo-fog.lo-high {
-  --lo-ground: #d3ccc3;
+  --lo-ground: #cfd1d8;
+  border-color: #b9bcc6;
 }
 .late-orders .z-cells[data-look] .lo-reach {
   border-color: var(--z-ink);
@@ -57,21 +45,20 @@
   z-index: auto;
 }
 .lo-woods {
-  fill: #5fae6c;
-  stroke: #2c6b3c;
+  fill: var(--z-deep);
+  stroke: var(--z-deep);
   stroke-width: 2;
 }
 .lo-hill {
-  fill: var(--z-wood);
-  stroke: #8a5c33;
-  stroke-width: 2.2;
+  fill: var(--z-used);
+  stroke: var(--z-deep);
+  stroke-width: 2.6;
 }
 .lo-hill .lo-ridge {
   fill: none;
 }
 .lo-fog .lo-ground {
-  opacity: 0.6;
-  filter: saturate(0.5);
+  opacity: 0.55;
 }
 .lo-full > .lo-ground,
 .lo-end > .lo-ground {
