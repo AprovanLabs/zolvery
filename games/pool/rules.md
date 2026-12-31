@@ -22,7 +22,7 @@ Balls go in any pocket without being called. A game still undecided after 160 sh
 
 ## Controls
 
-Tap a ball to aim at it, and drag around the table to turn your aim. Slide the ridged bar under the table for small adjustments. Pull the power bar down and let go to shoot, or slide it back up to cancel.
+Tap a ball to aim at it, and drag around the table to turn your aim. Slide the ridged bar beside or under the table for small adjustments. Pull the power bar down and let go to shoot, or slide it back up to cancel.
 
 Choose Follow to carry the cue ball on after contact, or Draw to bring it back. When the cue ball has a dashed ring, drag it to a new spot.
 

@@ -13,7 +13,7 @@ Pool, and games like it such as mini golf and shuffleboard, are played in turns.
 
 The simulation uses only addition, subtraction, multiplication, division, and `Math.sqrt`, which IEEE 754 rounds identically everywhere. Rules keep the latest shots and the places they started from in `Replays`. A view runs the same simulation with `record` and draws it, so no positions in flight travel over the network.
 
-`useReplay()` shows new plays one after another, including the several a computer opponent makes in a row. `useShots()` does that for an arena. `<ShotTable>` draws the table and takes aim by touch, mouse, or keyboard, with a power bar and a fine adjustment. Wide tables turn a quarter on narrow screens.
+`useReplay()` shows new plays one after another, including the several a computer opponent makes in a row. `useShots()` does that for an arena. `<ShotTable>` draws the table and takes aim by touch, mouse, or keyboard, with a power bar and a fine adjustment. On portrait screens a wide table turns a quarter to stand upright. The host says whether its window is portrait, since a side panel can leave a tall space in a wide window. The table is sized to the height the host reports, and its controls move beside it when that makes it larger.
 
 The catalog gains a Sports category for these games.
 

@@ -12,6 +12,7 @@ import {
   preferencesOf,
   roomBridge,
   roomNotice,
+  shapeNotice,
   withPreferences,
 } from 'zolvery/runtime';
 import { useSession } from './api';
@@ -74,13 +75,18 @@ export function GameFrame({
       if (!live) return 0;
       if (!space) {
         box.setAttribute('data-fill', '');
-        space = watchRoom(box, (h) => frame.reveal(roomNotice(h)));
+        space = watchRoom(
+          box,
+          (h) => frame.reveal(roomNotice(h)),
+          (p) => frame.reveal(shapeNotice(p)),
+        );
       }
       return space.now();
     };
     const bridge = roomBridge(
       preferBridge(bridgeFor(host), (p) => remember('prefer', p)),
       room,
+      () => space?.portrait() ?? window.innerHeight > window.innerWidth,
     );
     const mount = (from: FrameCache | null) => {
       const shots = captureBridge(bridge, (text) => made.reveal(text));
@@ -207,6 +213,7 @@ export async function offscreen<T>(
                     // Whoever measures decides which moves are played.
                     () => ({ ok: false, reason: 'Not now' }),
                     () => measured.height ?? 0,
+                    () => (measured.height ?? 0) > measured.width,
                   )(namespace, operation, args)
           : bridgeFor(host),
         onResize: measured
