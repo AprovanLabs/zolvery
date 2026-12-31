@@ -1,0 +1,732 @@
+# history|past|History|Year it happened|year|20
+Charlemagne crowned emperor|800
+Battle of Hastings|1066
+First Crusade sets out|1096
+Magna Carta sealed|1215
+Yuan dynasty founded|1271
+Black Death reaches Europe|1347
+Ming dynasty begins|1368
+Joan of Arc executed|1431
+Fall of Constantinople|1453
+Columbus reaches the Americas|1492
+Vasco da Gama reaches India|1498
+Luther's Ninety-five Theses|1517
+Spanish Armada defeated|1588
+Tokugawa shogunate begins|1603
+Mayflower reaches America|1620
+Peace of Westphalia|1648
+Great Fire of London|1666
+St Petersburg founded|1703
+England and Scotland unite|1707
+Lisbon earthquake|1755
+US Declaration of Independence|1776
+Storming of the Bastille|1789
+Louisiana Purchase|1803
+Battle of Waterloo|1815
+Britain abolishes slavery|1833
+California Gold Rush begins|1848
+Perry reaches Japan|1853
+US Civil War begins|1861
+Meiji Restoration|1868
+Suez Canal opens|1869
+German Empire proclaimed|1871
+First modern Olympics|1896
+Titanic sinks|1912
+First World War begins|1914
+Russian Revolution|1917
+Treaty of Versailles|1919
+Wall Street crash|1929
+Second World War begins|1939
+D-Day landings in Normandy|1944
+United Nations founded|1945
+Korean War begins|1950
+Cuban Missile Crisis|1962
+OPEC oil embargo|1973
+Chernobyl disaster|1986
+Berlin Wall falls|1989
+Soviet Union dissolves|1991
+Hong Kong returns to China|1997
+Euro coins arrive|2002
+Indian Ocean tsunami|2004
+Britain votes to leave the EU|2016
+
+# firsts|past|Inventions|Year of each breakthrough|year|15
+Galileo sees Jupiter's moons|1610
+Newton publishes the Principia|1687
+First hot-air balloon flight|1783
+Jenner tests a smallpox vaccine|1796
+Volta announces his battery|1800
+Daguerre's photographs announced|1839
+Darwin's On the Origin of Species|1859
+Bell patents the telephone|1876
+Benz patents his motor car|1886
+Röntgen discovers X-rays|1895
+Wright brothers' first flight|1903
+Einstein's special relativity|1905
+Amundsen reaches the South Pole|1911
+Lindbergh flies the Atlantic|1927
+Fleming discovers penicillin|1928
+First ascent of Everest|1953
+DNA double helix described|1953
+Salk's polio vaccine announced|1955
+First heart transplant|1967
+Concorde's first flight|1969
+First test-tube baby born|1978
+Smallpox declared eradicated|1980
+Dolly the sheep born|1996
+Deep Blue beats Kasparov|1997
+Human Genome Project completed|2003
+Higgs boson announced|2012
+AlphaGo beats Lee Sedol|2016
+
+# space|past|Space|Year of each space milestone|year|4
+Sputnik 1 launched|1957
+NASA founded|1958
+Yuri Gagarin orbits Earth|1961
+Valentina Tereshkova in space|1963
+First spacewalk|1965
+Apollo 11 lands on the Moon|1969
+Last Apollo Moon landing|1972
+Viking 1 lands on Mars|1976
+Voyager 1 and 2 launched|1977
+First Space Shuttle flight|1981
+Sally Ride flies to space|1983
+Challenger disaster|1986
+Hubble telescope launched|1990
+Pathfinder lands on Mars|1997
+First crew aboard the ISS|2000
+Columbia disaster|2003
+China's first crewed flight|2003
+Cassini arrives at Saturn|2004
+New Horizons launched|2006
+Last Space Shuttle flight|2011
+Curiosity lands on Mars|2012
+Philae lands on a comet|2014
+New Horizons flies past Pluto|2015
+James Webb telescope launched|2021
+Chandrayaan-3 lands on the Moon|2023
+
+# states|past|US states|Year each state joined the Union|year|8
+Delaware|1787
+Massachusetts|1788
+North Carolina|1789
+Rhode Island|1790
+Vermont|1791
+Kentucky|1792
+Tennessee|1796
+Ohio|1803
+Louisiana|1812
+Indiana|1816
+Illinois|1818
+Alabama|1819
+Maine|1820
+Missouri|1821
+Arkansas|1836
+Michigan|1837
+Florida|1845
+Texas|1845
+Iowa|1846
+Wisconsin|1848
+California|1850
+Minnesota|1858
+Oregon|1859
+Kansas|1861
+West Virginia|1863
+Nevada|1864
+Nebraska|1867
+Colorado|1876
+Montana|1889
+Washington|1889
+Idaho|1890
+Wyoming|1890
+Utah|1896
+Oklahoma|1907
+Arizona|1912
+New Mexico|1912
+Alaska|1959
+Hawaii|1959
+
+# nations|past|Independence|Year of independence|year|8
+United States|1776
+Haiti|1804
+Argentina|1816
+Brazil|1822
+Bolivia|1825
+Belgium|1830
+Liberia|1847
+Norway|1905
+Bulgaria|1908
+Finland|1917
+Iceland|1944
+India|1947
+Pakistan|1947
+Israel|1948
+Ghana|1957
+Malaysia|1957
+Nigeria|1960
+Senegal|1960
+Kuwait|1961
+Algeria|1962
+Jamaica|1962
+Kenya|1963
+Singapore|1965
+Barbados|1966
+Bangladesh|1971
+United Arab Emirates|1971
+Bahamas|1973
+Angola|1975
+Papua New Guinea|1975
+Zimbabwe|1980
+Belize|1981
+Namibia|1990
+Ukraine|1991
+Eritrea|1993
+East Timor|2002
+Montenegro|2006
+South Sudan|2011
+
+# landmarks|past|Landmarks|Year each landmark was completed|year|12
+Hagia Sophia|537
+St Paul's Cathedral, London|1710
+Brandenburg Gate|1791
+Arc de Triomphe|1836
+Big Ben's clock tower|1859
+Brooklyn Bridge|1883
+Washington Monument|1884
+Statue of Liberty|1886
+Eiffel Tower|1889
+Tower Bridge|1894
+Flatiron Building|1902
+Lincoln Memorial|1922
+Chrysler Building|1930
+Empire State Building|1931
+Christ the Redeemer|1931
+Golden Gate Bridge|1937
+Gateway Arch|1965
+Sydney Opera House|1973
+CN Tower|1976
+Louvre Pyramid|1989
+Guggenheim Bilbao|1997
+Petronas Towers|1998
+Taipei 101|2004
+Burj Khalifa|2010
+The Shard|2012
+One World Trade Center|2014
+
+# films|culture|Films|Year each film was released|year|6
+Metropolis|1927
+Snow White|1937
+The Wizard of Oz|1939
+Gone with the Wind|1939
+It's a Wonderful Life|1946
+Singin' in the Rain|1952
+Seven Samurai|1954
+Ben-Hur|1959
+Psycho|1960
+West Side Story|1961
+Mary Poppins|1964
+The Sound of Music|1965
+2001: A Space Odyssey|1968
+The Godfather|1972
+Jaws|1975
+Rocky|1976
+Star Wars|1977
+Grease|1978
+Alien|1979
+Raiders of the Lost Ark|1981
+E.T. the Extra-Terrestrial|1982
+Ghostbusters|1984
+Back to the Future|1985
+Top Gun|1986
+Die Hard|1988
+Home Alone|1990
+Jurassic Park|1993
+The Lion King|1994
+Forrest Gump|1994
+Toy Story|1995
+Titanic|1997
+The Matrix|1999
+Gladiator|2000
+Shrek|2001
+Spirited Away|2001
+Finding Nemo|2003
+Ratatouille|2007
+The Dark Knight|2008
+Avatar|2009
+Inception|2010
+Frozen|2013
+Mad Max: Fury Road|2015
+Coco|2017
+Black Panther|2018
+Parasite|2019
+Barbie|2023
+Oppenheimer|2023
+
+# books|culture|Books|Year each book was published|year|15
+Don Quixote|1605
+Paradise Lost|1667
+Robinson Crusoe|1719
+Gulliver's Travels|1726
+Candide|1759
+Pride and Prejudice|1813
+Frankenstein|1818
+A Christmas Carol|1843
+Jane Eyre|1847
+Wuthering Heights|1847
+Moby-Dick|1851
+Madame Bovary|1857
+A Tale of Two Cities|1859
+Les Misérables|1862
+Alice in Wonderland|1865
+Little Women|1868
+War and Peace|1869
+Treasure Island|1883
+Huckleberry Finn|1884
+The Jungle Book|1894
+The Time Machine|1895
+Dracula|1897
+The Wonderful Wizard of Oz|1900
+The Call of the Wild|1903
+Anne of Green Gables|1908
+The Great Gatsby|1925
+Winnie-the-Pooh|1926
+Brave New World|1932
+The Hobbit|1937
+The Grapes of Wrath|1939
+The Little Prince|1943
+Animal Farm|1945
+Nineteen Eighty-Four|1949
+The Catcher in the Rye|1951
+Charlotte's Web|1952
+Fahrenheit 451|1953
+The Fellowship of the Ring|1954
+The Cat in the Hat|1957
+Things Fall Apart|1958
+To Kill a Mockingbird|1960
+Charlie and the Chocolate Factory|1964
+Dune|1965
+One Hundred Years of Solitude|1967
+The Very Hungry Caterpillar|1969
+Hitchhiker's Guide to the Galaxy|1979
+Matilda|1988
+The first Harry Potter book|1997
+The Hunger Games|2008
+
+# born|past|Famous births|Year each person was born|year|25
+Dante Alighieri|1265
+Leonardo da Vinci|1452
+Nicolaus Copernicus|1473
+Michelangelo|1475
+Galileo Galilei|1564
+William Shakespeare|1564
+Rembrandt|1606
+Johann Sebastian Bach|1685
+Benjamin Franklin|1706
+George Washington|1732
+Wolfgang Amadeus Mozart|1756
+Napoleon Bonaparte|1769
+Ludwig van Beethoven|1770
+Jane Austen|1775
+Charles Darwin|1809
+Abraham Lincoln|1809
+Charles Dickens|1812
+Florence Nightingale|1820
+Claude Monet|1840
+Thomas Edison|1847
+Vincent van Gogh|1853
+Nikola Tesla|1856
+Marie Curie|1867
+Mahatma Gandhi|1869
+Albert Einstein|1879
+Pablo Picasso|1881
+Charlie Chaplin|1889
+Frida Kahlo|1907
+Alan Turing|1912
+Nelson Mandela|1918
+Martin Luther King Jr.|1929
+Elvis Presley|1935
+Pelé|1940
+Muhammad Ali|1942
+Stephen Hawking|1942
+Serena Williams|1981
+Lionel Messi|1987
+Malala Yousafzai|1997
+
+# tech|culture|Technology|Year each one arrived|year|6
+Atari 2600|1977
+Sony Walkman|1979
+Post-it Notes|1980
+IBM PC|1981
+Apple Macintosh|1984
+Microsoft Windows|1985
+Nintendo Game Boy|1989
+PlayStation|1994
+Google founded|1998
+Wikipedia|2001
+iPod|2001
+Xbox|2001
+Skype|2003
+Gmail|2004
+Facebook launched|2004
+YouTube|2005
+Nintendo Wii|2006
+iPhone|2007
+Kindle|2007
+Bitcoin|2009
+WhatsApp|2009
+iPad|2010
+Instagram|2010
+Snapchat|2011
+Apple Watch|2015
+Nintendo Switch|2017
+ChatGPT|2022
+
+# olympics|culture|Olympics|Year of each Summer Olympics|year|8
+Athens, first time|1896
+St Louis|1904
+Stockholm|1912
+Antwerp|1920
+Amsterdam|1928
+Berlin|1936
+Helsinki|1952
+Melbourne|1956
+Rome|1960
+Tokyo, first time|1964
+Mexico City|1968
+Munich|1972
+Montreal|1976
+Moscow|1980
+Los Angeles, second time|1984
+Seoul|1988
+Barcelona|1992
+Atlanta|1996
+Sydney|2000
+Athens, second time|2004
+Beijing|2008
+London, third time|2012
+Rio de Janeiro|2016
+
+# peaks|world|Mountains|Height of each mountain|m|12%
+Scafell Pike|978
+Table Mountain|1085
+Mount Vesuvius|1281
+Ben Nevis|1345
+Mount Washington|1917
+Mount Kosciuszko|2228
+Mount Sinai|2285
+Mount Olympus|2917
+Mount Teide|3715
+Mount Cook|3724
+Mount Fuji|3776
+Mount Cameroon|4040
+Mount Kinabalu|4095
+Mount Toubkal|4167
+Pikes Peak|4302
+Mount Whitney|4421
+Matterhorn|4478
+Mont Blanc|4806
+Puncak Jaya|4884
+Mount Vinson|4892
+Mount Stanley|5109
+Mount Ararat|5137
+Mount Kenya|5199
+Pico de Orizaba|5636
+Mount Elbrus|5642
+Kilimanjaro|5895
+Cotopaxi|5897
+Mount Logan|5959
+Denali|6190
+Aconcagua|6961
+K2|8611
+Mount Everest|8849
+
+# towers|world|Tall structures|Height of each structure|m|15%
+Brandenburg Gate|26
+Colosseum|48
+Arc de Triomphe|50
+Leaning Tower of Pisa|56
+Sydney Opera House|65
+Big Ben|96
+Great Pyramid of Giza|139
+Washington Monument|169
+Space Needle|184
+Gateway Arch|192
+The Shard|310
+Chrysler Building|319
+Eiffel Tower|330
+Empire State Building|381
+Willis Tower|442
+Taipei 101|508
+Ostankino Tower|540
+One World Trade Center|541
+CN Tower|553
+Lotte World Tower|555
+Shanghai Tower|632
+Tokyo Skytree|634
+Burj Khalifa|828
+
+# elements|world|Elements|Atomic number of each element|n|4
+Hydrogen|1
+Helium|2
+Lithium|3
+Carbon|6
+Nitrogen|7
+Oxygen|8
+Fluorine|9
+Neon|10
+Sodium|11
+Magnesium|12
+Aluminum|13
+Silicon|14
+Phosphorus|15
+Sulfur|16
+Chlorine|17
+Argon|18
+Potassium|19
+Calcium|20
+Titanium|22
+Chromium|24
+Iron|26
+Cobalt|27
+Nickel|28
+Copper|29
+Zinc|30
+Arsenic|33
+Krypton|36
+Silver|47
+Tin|50
+Iodine|53
+Xenon|54
+Tungsten|74
+Platinum|78
+Gold|79
+Mercury|80
+Lead|82
+Radon|86
+Radium|88
+Uranium|92
+Plutonium|94
+
+# area|world|Country size|Area of each country|kkm|30%
+Lebanon|10
+Jamaica|11
+Belgium|31
+Switzerland|41
+Sri Lanka|66
+Ireland|70
+Austria|84
+Portugal|92
+South Korea|100
+Iceland|103
+Cuba|110
+Greece|132
+United Kingdom|244
+New Zealand|268
+Italy|302
+Poland|313
+Vietnam|331
+Germany|358
+Japan|378
+Spain|506
+Thailand|513
+Kenya|580
+Madagascar|587
+Chile|756
+Turkey|784
+Nigeria|924
+Egypt|1000
+Colombia|1140
+South Africa|1220
+Peru|1280
+Mongolia|1560
+Iran|1650
+Libya|1760
+Indonesia|1900
+Mexico|1960
+Algeria|2380
+Kazakhstan|2720
+Argentina|2780
+India|3290
+Australia|7690
+Brazil|8520
+United States|9830
+Canada|9980
+Russia|17100
+
+# people|world|Population|Population of each country|mil|40%
+Jamaica|2.8
+Uruguay|3.4
+Mongolia|3.5
+New Zealand|5.3
+Ireland|5.4
+Norway|5.6
+Finland|5.6
+Denmark|6
+Switzerland|9
+Austria|9
+Greece|10
+Portugal|10
+Sweden|11
+Cuba|11
+Belgium|12
+Netherlands|18
+Chile|20
+Australia|27
+Peru|34
+Ghana|34
+Poland|37
+Canada|41
+Argentina|46
+Spain|48
+South Korea|52
+Colombia|53
+Kenya|56
+Italy|59
+South Africa|64
+France|68
+United Kingdom|69
+Thailand|72
+Germany|84
+Turkey|87
+Iran|92
+Vietnam|101
+Philippines|116
+Egypt|117
+Japan|124
+Mexico|131
+Ethiopia|132
+Russia|144
+Bangladesh|174
+Brazil|210.0
+Nigeria|230.0
+Pakistan|250.0
+Indonesia|280.0
+United States|340.0
+India|1450.0
+
+# statearea|world|State size|Area of each US state|kkm|25%
+Delaware|6.5
+Connecticut|14
+New Jersey|23
+Vermont|25
+Massachusetts|27
+Maryland|32
+West Virginia|63
+South Carolina|83
+Maine|92
+Indiana|94
+Kentucky|105
+Tennessee|109
+Virginia|111
+Ohio|116
+Pennsylvania|119
+Alabama|136
+New York|141
+Iowa|146
+Illinois|150
+Georgia|154
+Wisconsin|170
+Florida|170
+Missouri|181
+Oklahoma|181
+Washington|185
+Nebraska|201
+Kansas|213
+Idaho|217
+Utah|220
+Minnesota|225
+Oregon|255
+Colorado|270
+Nevada|286
+Arizona|295
+New Mexico|315
+Montana|381
+California|424
+Texas|696
+Alaska|1718
+
+# latitude|world|Latitude|Latitude of each city|lat|6
+Melbourne|-38
+Auckland|-37
+Buenos Aires|-35
+Sydney|-34
+Cape Town|-34
+Santiago|-33
+Perth|-32
+Brisbane|-27
+Johannesburg|-26
+São Paulo|-24
+Rio de Janeiro|-23
+Lima|-12
+Jakarta|-6
+Nairobi|-1
+Singapore|1
+Lagos|6
+Caracas|11
+Bangkok|14
+Manila|15
+Dakar|15
+Mexico City|19
+Mumbai|19
+Honolulu|21
+Hong Kong|22
+Havana|23
+Dubai|25
+Miami|26
+New Delhi|29
+Cairo|30
+Houston|30
+Baghdad|33
+Los Angeles|34
+Tokyo|36
+Tehran|36
+Athens|38
+Seoul|38
+Lisbon|39
+Madrid|40
+Beijing|40
+Denver|40
+New York|41
+Istanbul|41
+Rome|42
+Chicago|42
+Montreal|45
+Venice|45
+Minneapolis|45
+Seattle|48
+Vienna|48
+Paris|49
+Vancouver|49
+Amsterdam|52
+London|52
+Dublin|53
+Berlin|53
+Moscow|56
+Edinburgh|56
+Stockholm|59
+Helsinki|60
+Oslo|60
+Anchorage|61
+Reykjavík|64
+
+# cups|culture|World Cup|Year of each men's World Cup win|year|8
+Uruguay wins the first|1930
+Italy wins at home|1934
+Uruguay wins in Brazil|1950
+West Germany wins in Switzerland|1954
+Brazil wins in Sweden|1958
+England wins at home|1966
+Brazil wins in Mexico|1970
+West Germany wins at home|1974
+Argentina wins at home|1978
+Italy wins in Spain|1982
+Argentina wins in Mexico|1986
+West Germany wins in Italy|1990
+Brazil wins in the US|1994
+France wins at home|1998
+Brazil wins in Korea and Japan|2002
+Italy wins in Germany|2006
+Spain wins in South Africa|2010
+Germany wins in Brazil|2014
+France wins in Russia|2018
+Argentina wins in Qatar|2022
