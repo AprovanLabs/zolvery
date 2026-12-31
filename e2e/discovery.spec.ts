@@ -44,7 +44,8 @@ test('browses by category, filters, sorts, and keeps it in the address @phone', 
   await page.goBack();
   await expect(page.locator('.featured')).toBeVisible();
 
-  await page.goto('/?category=dice&players=5');
+  // No game belongs to this collection, whatever the catalog holds.
+  await page.goto('/?category=dice&players=5&collection=nothing-here');
   await expect(page.getByText('No games found')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
   await expect(page.locator('.featured')).toBeVisible();
