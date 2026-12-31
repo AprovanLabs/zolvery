@@ -4,7 +4,6 @@
 
 - `game.tsx`: the rules and the view. Give the game a `name` and a one-sentence `description`.
 - `rules.md`: a few short steps that teach a new player the game, written as "Rules for players" describes. Players see it before their first match, and the Rules button brings it back.
-- `icon.svg`: one bold, simple drawing with `xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"`. Two to five shapes in black and white with one accent color. No text, no background.
 - `game.test.ts`: exactly one short test, shaped like this with the game's own move: `it('starts and refuses a bad move', async () => { const m = await play(game); expect(m.result).toBeNull(); await m.refused(['pick', -1]); });`. It imports `expect, it` from 'vitest', `play` from 'zolvery/test', and `{ game }` from './game'. Leave out `refused` when no move takes an argument. The publish checks already play whole games.
 - `style.css`, only for what the kit doesn't draw. Import it with `import './style.css'` only when you write it.
 

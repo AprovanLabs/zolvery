@@ -89,6 +89,15 @@ export class Reply {
   ) {}
 }
 
+/** A game's icon. An SVG opened on its own runs nothing. */
+export const iconReply = (icon: { type: string; data: Body }, cache: string) =>
+  new Reply(icon.data, {
+    'content-type': icon.type,
+    'cache-control': cache,
+    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    'x-content-type-options': 'nosniff',
+  });
+
 export type Handler = (ctx: Ctx) => unknown | Promise<unknown>;
 export type Upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer, actor: Actor) => void;
 

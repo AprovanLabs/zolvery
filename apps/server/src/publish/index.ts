@@ -24,6 +24,7 @@ import {
   type Draft,
   formerSlugs,
   guessName,
+  iconOf,
   type MadeLive,
   type MakerGame,
   type PreviewResult,
@@ -42,16 +43,18 @@ import type { Executor, Manifest } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { type App, defineFeature, PLAYERS, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
-import { type Ctx, fileBody, type Handler, HttpError, Reply } from '../core/http';
+import { type Ctx, fileBody, type Handler, HttpError, iconReply, Reply } from '../core/http';
 import { limiter } from '../core/limit';
 import { openBlobs, PREVIEW_DIR } from '../core/store';
 import { MATCHES } from '../matches/service';
 import { makerCatalog, openPreviews } from './catalog';
 import { createCompiler, createGate } from './compiler';
 import {
+  draftIcon,
   type GameRow,
   MIGRATIONS,
   makerDb,
+  makerIcon,
   newId,
   serialize,
   sha,
@@ -195,7 +198,7 @@ export default defineFeature({
       const out = toMakerGame(g);
       if (!gated) return out;
       const urls = g.live_version && catalog.files?.urls(g.live_version);
-      return { ...out, listed: g.listed !== null, icon: urls ? urls.icon : out.icon };
+      return { ...out, listed: g.listed !== null, icon: urls ? makerIcon(g, urls.icon) : out.icon };
     };
     const info = (v: VersionRow, live: number | null): VersionInfo =>
       gated ? { ...toVersion(v, live), approved: !!v.approved } : toVersion(v, live);
@@ -221,8 +224,8 @@ export default defineFeature({
         const most = actor.maker ? MAX_GAMES : BUDGET.compile.drafts;
         if (n >= most) throw new HttpError(409, `You can keep at most ${most} games`);
         store.run(
-          `INSERT INTO maker_games (id, owner, name, parent, parent_slug, files, digest, created, updated)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO maker_games (id, owner, name, parent, parent_slug, files, digest, draft_icon, created, updated)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           id,
           actor.id,
           name || guessName(files) || 'Untitled game',
@@ -230,6 +233,7 @@ export default defineFeature({
           parent?.slug ?? null,
           json,
           sha(json),
+          iconOf(files) ? 1 : 0,
           now,
           now,
         );
@@ -325,10 +329,11 @@ export default defineFeature({
       const digest = sha(json);
       const now = Date.now();
       store.run(
-        `UPDATE maker_games SET files = ?, digest = ?, seq = seq + 1, updated = ?, name = ?
+        `UPDATE maker_games SET files = ?, digest = ?, draft_icon = ?, seq = seq + 1, updated = ?, name = ?
          WHERE id = ?`,
         json,
         digest,
+        iconOf(files) ? 1 : 0,
         now,
         guessName(files) ?? g.name,
         g.id,
@@ -461,6 +466,14 @@ export default defineFeature({
       source,
     );
     route('GET /api/maker/games/:id', (ctx) => draftOf(owned(ctx)));
+    route('GET /api/maker/games/:id/icon', (ctx) => {
+      const g = owned(ctx);
+      const icon = g.draft_icon ? draftIcon(JSON.parse(db.files(g.id))) : null;
+      if (!icon) throw new HttpError(404, 'That game has no icon');
+      // Each save gets an address of its own.
+      const exact = ctx.url.searchParams.get('v') === String(g.seq);
+      return iconReply(icon, exact ? 'private, max-age=86400' : 'no-store');
+    });
     route(
       'POST /api/maker/games/:id',
       async (ctx): Promise<Saved> => {

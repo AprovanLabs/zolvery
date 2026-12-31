@@ -8,15 +8,17 @@ import { buildKit, compileGame, compileTest, packGame, readGame } from 'zolvery/
 import { templateFor } from 'zolvery/maker';
 import { type Actor, GUEST, isTestFile } from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
+import { MIGRATIONS as AUTH } from '../auth/players';
 import { auth, cookieFrom, signIn, visit } from '../auth/testing';
 import boards from '../boards';
 import { BUDGET } from '../core/config';
-import { openBlobs } from '../core/store';
+import { openBlobs, openStore } from '../core/store';
 import { testServer } from '../core/testing';
 import matches from '../matches';
 import { MATCHES } from '../matches/service';
 import { openPreviews } from './catalog';
 import { compilerMemory, createCompiler, createGate } from './compiler';
+import { MIGRATIONS } from './db';
 import publish, { slugify } from './index';
 import { PUBLISHING, type Published } from './service';
 
@@ -133,6 +135,57 @@ describe('drafts', () => {
       if (r.body.id) service.remove(r.body.id);
     }
     expect(codes).toContain(429);
+  });
+
+  it('show their own icon to their maker', async () => {
+    await start();
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+    const d = await make({ ...files(), 'icon.svg': svg });
+    const listed = async () => (await s.call('/api/maker/games')).body[0].icon;
+    expect(d.icon).toBe(at(d, '/icon?v=1'));
+    expect(await listed()).toBe(d.icon);
+    const res = await fetch(s.url + d.icon);
+    expect(await res.text()).toBe(svg);
+    expect(res.headers.get('content-type')).toBe('image/svg+xml');
+    expect(res.headers.get('content-security-policy')).toContain('sandbox');
+    expect(res.headers.get('cache-control')).toContain('private');
+    who = bob;
+    expect((await fetch(s.url + d.icon)).status).toBe(404);
+    who = ada;
+
+    // Drafts from before icons were tracked get theirs.
+    const old = openStore(':memory:');
+    old.migrate('auth', AUTH);
+    old.migrate('publish', MIGRATIONS.slice(0, 4));
+    old.run(
+      `INSERT INTO players (id, subject, email, name, name_key, created) VALUES ('p', 'p', '', 'p', 'p', 0)`,
+    );
+    for (const [id, f] of [
+      ['a', { ...files(), 'icon.png': { base64: 'AAAA' } }],
+      ['b', { ...files(), 'art/icon.svg': svg }],
+    ] as const)
+      old.run(
+        `INSERT INTO maker_games (id, owner, name, files, digest, created, updated)
+         VALUES (?, 'p', 'n', ?, 'd', 0, 0)`,
+        id,
+        JSON.stringify(f),
+      );
+    old.migrate('publish', MIGRATIONS);
+    expect(old.all('SELECT id, draft_icon FROM maker_games ORDER BY id')).toEqual([
+      { id: 'a', draft_icon: 1 },
+      { id: 'b', draft_icon: 0 },
+    ]);
+    old.close();
+
+    const one = (await s.call(at(d, '/publish'), { seq: 1 })).body;
+    expect(await listed()).toBe(`/g/${one.version.version}/icon`);
+    await s.call(at(d), { seq: 1, files: { ...files(), 'icon.png': { base64: 'AAAA' } } });
+    const next = await fetch(s.url + (await listed()));
+    expect(next.headers.get('content-type')).toBe('image/png');
+    expect((await next.arrayBuffer()).byteLength).toBe(3);
+    await s.call(at(d), { seq: 2, files: files() });
+    expect(await listed()).toBeNull();
+    expect((await fetch(s.url + at(d, '/icon'))).status).toBe(404);
   });
 
   it('preview without publishing', async () => {

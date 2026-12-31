@@ -80,3 +80,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0077](0077-reviewed-puzzle-supply.md)            | Reviewed batches of daily puzzles                                     | accepted |
 | [0078](0078-steady-layouts-and-paced-turns.md)    | Steady layouts and paced turns                                        | accepted |
 | [0079](0079-shared-fact-bank.md)                  | A shared fact bank for trivia                                         | accepted |
+| [0080](0080-icons-in-their-own-step.md)           | Game icons drawn in their own step                                    | accepted |

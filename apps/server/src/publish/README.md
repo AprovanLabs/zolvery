@@ -32,7 +32,7 @@ Files in `DATA_DIR/published` that no version uses are removed after each deleti
 Types are in `packages/kit/src/platform/editor.ts`.
 
 - `GET /api/maker/me`, `GET` and `POST /api/maker/games`
-- `GET` and `POST /api/maker/games/:id`, then `POST .../preview`, `/check`, `/publish`, `/delete`
+- `GET` and `POST /api/maker/games/:id`, `GET .../icon` for the draft's icon, then `POST .../preview`, `/check`, `/publish`, `/delete`
 - `GET .../versions[/:number]`, `POST .../versions/:number/live`
 - `GET` and `POST /api/remix/:slug`, `GET /api/maker/types`
 

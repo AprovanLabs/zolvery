@@ -36,6 +36,8 @@ test.describe('with AI building on', () => {
     await expect(page.getByRole('heading', { name: 'What would you change?' })).toBeVisible();
     return d;
   }
+  const loaded = (img: ReturnType<Page['locator']>) =>
+    img.evaluate((i: HTMLImageElement) => i.naturalWidth > 0);
   const ask = async (text: string) => {
     await box().fill(text);
     await button('Send').click();
@@ -57,9 +59,9 @@ test.describe('with AI building on', () => {
     await page.getByRole('checkbox', { name: "I'm 18 or older" }).check();
     await button('Continue').click();
     await expect(page.getByText('500 credits left')).toBeVisible();
-    await expect(page.getByText('about 12 credits')).toBeVisible();
+    await expect(page.getByText('about 14 credits')).toBeVisible();
     await page.getByLabel('Quality').selectOption('standard');
-    await expect(page.getByText('about 5 credits')).toBeVisible();
+    await expect(page.getByText('about 7 credits')).toBeVisible();
     await page.getByLabel('Quality').selectOption('best');
     expect(await fits(page)).toBe(true);
 
@@ -78,12 +80,14 @@ test.describe('with AI building on', () => {
     expect(await fits(page)).toBe(true);
     if (isMobile) await button('Design').click();
     await expect(page.getByText('Made Lucky Dice.')).toBeVisible();
-    await expect(page.getByText('488 credits left')).toBeVisible();
+    await expect(page.getByText('486 credits left')).toBeVisible();
     await ask('Luckier Dice');
     await button('Keep').click({ timeout: 20_000 });
     await expect(page.getByText('Kept the change')).toBeVisible();
     await page.getByRole('link', { name: 'My games' }).first().click();
-    await expect(page.getByRole('link', { name: /Luckier Dice/ })).toBeVisible();
+    const row = page.getByRole('link', { name: /Luckier Dice/ });
+    await expect(row).toBeVisible();
+    await expect.poll(() => loaded(row.locator('img'))).toBe(true);
     await expect(page.getByText('Work on your computer')).toHaveCount(0);
   });
 
@@ -132,6 +136,98 @@ test.describe('with AI building on', () => {
     await button('Keep').click();
     await button('Take back').click();
     await expect.poll(() => nameOf(d.id)).toBe('Before');
+  });
+
+  test('draws, changes, and keeps an icon @phone', async ({ browser, isMobile }) => {
+    const d = await open();
+    const iconOf = async () =>
+      (await (await page.request.get(`/api/maker/games/${d.id}`)).json()).files['icon.svg'] ?? '';
+    await expect(page.getByText('No icon yet')).toBeVisible();
+    await button('Add icon').click();
+    const dialog = page.getByRole('dialog', { name: 'Game icon' });
+    const describe = dialog.getByLabel('Describe the icon');
+    const drawn = dialog.getByRole('region', { name: 'Proposed icon' });
+
+    await describe.fill('fail');
+    await button('Draw icon').click();
+    await expect(dialog.getByRole('alert')).toContainText("The AI service couldn't answer.");
+    await describe.fill('');
+    await button('Draw an icon').click();
+    await expect(drawn).toContainText('Here is a new icon.');
+    await describe.fill('Make it pink');
+    await describe.press('Enter');
+    await expect(drawn).toContainText('Here is your icon with that change.');
+    expect(await fits(page)).toBe(true);
+    expect(await iconOf()).toBe('');
+
+    // A proposal waits while the dialog is closed.
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByText('A new icon is ready to review')).toBeVisible();
+    await button('View icon').click();
+    await button('Keep icon').click();
+    await expect(page.getByText('Kept the icon')).toBeVisible();
+    expect(await iconOf()).toContain('#ff9ec4');
+    await expect.poll(() => loaded(page.locator('img.game-icon').first())).toBe(true);
+
+    await button('Edit icon').click();
+    await describe.fill('Make it green');
+    await button('Redraw').click();
+    await expect(drawn).toContainText('Here is your icon with that change.');
+    expect(await fits(page)).toBe(true);
+    if (isMobile) {
+      await button('Discard').click();
+      await button('Remove this icon').click();
+      await expect.poll(iconOf).toBe('');
+      return;
+    }
+    await drawn.getByRole('button', { name: 'Report suggestion' }).click();
+    const report = page.getByRole('dialog').filter({ hasText: 'Moderators will see' });
+    await report.getByLabel('Offensive or hateful').check();
+    await report.getByRole('button', { name: 'Send report' }).click();
+    await button('Done').click();
+    await expect(drawn).toHaveCount(0);
+    await page.goto('/make');
+    await expect
+      .poll(() => loaded(page.getByRole('link', { name: /Before/ }).locator('img')))
+      .toBe(true);
+
+    const mod = await moderator(s.url);
+    const other = await browser.newContext({
+      baseURL: s.url,
+      storageState: await mod.storageState(),
+    });
+    await mod.dispose();
+    const review = await other.newPage();
+    await review.goto('/moderation');
+    const item = review
+      .getByRole('listitem', { name: 'AI suggestion: Before' })
+      .filter({ hasText: 'Make it green' });
+    await expect.poll(() => loaded(item.getByAltText('The icon AI drew'))).toBe(true);
+    await item.getByRole('button', { name: 'Mark reviewed' }).click();
+    await expect(item).toHaveCount(0);
+    await other.close();
+  });
+
+  test('replaces an uploaded picture with a drawn icon', async () => {
+    await maker(page, s.url);
+    const png = {
+      base64:
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    };
+    const files = { 'game.tsx': source('Pictured'), 'icon.png': png };
+    const d = await (await page.request.post('/api/maker/games', { data: { files } })).json();
+    const saved = async () =>
+      (await (await page.request.get(`/api/maker/games/${d.id}`)).json()).files;
+    await page.goto(`/make/${d.id}`);
+    await button('Replace icon').click();
+    await expect(page.getByText('This icon is an uploaded picture.')).toBeVisible();
+    await button('Draw an icon').click();
+    await button('Keep icon').click();
+    await expect(page.getByText('Kept the icon')).toBeVisible();
+    expect(Object.keys(await saved()).sort()).toEqual(['game.tsx', 'icon.svg']);
+    await button('Edit icon').click();
+    await button('Go back to the previous one').click();
+    await expect.poll(saved).toEqual(files);
   });
 
   test('reports an offensive suggestion to moderators', async ({ browser }) => {

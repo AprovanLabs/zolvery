@@ -1,11 +1,15 @@
 // AI help with making games. Money is in US dollars.
-import type { CheckReport, SourceFiles } from './editor';
+import type { CheckReport, SourceFile, SourceFiles } from './editor';
 
 /** The most AI help may spend in one platform day, across all makers, unless the server sets more. */
 export const AI_DAILY_CAP = 2;
 /** The part of the daily cap one maker may spend. Moderators may spend all of it. */
 export const AI_MAKER_SHARE = 0.5;
 export const PROMPT_MAX = 2000;
+
+/** What an empty request about an icon asks for. */
+export const NEW_ICON = 'Draw an icon for this game.';
+export const OTHER_ICON = 'Draw a different icon for this game.';
 
 /** `best` suits new games and large changes. `standard` is quicker and cheaper for small ones. */
 export type AssistTier = 'best' | 'standard';
@@ -17,7 +21,7 @@ export const defaultTier = (prompt: string, fresh: boolean): AssistTier =>
 /** What a request of one tier typically costs, in credits. */
 export interface TierOffer {
   tier: AssistTier;
-  /** A whole new game. */
+  /** A whole new game, with its icon. */
   create: number;
   /** A change to a game. */
   change: number;
@@ -53,6 +57,8 @@ export interface AssistStatus {
   credits?: Credits;
   /** Present when there is a choice of tier. */
   tiers?: TierOffer[];
+  /** What drawing or changing an icon typically costs, in credits. */
+  icon?: number;
   /** True until the caller confirms they are an adult with `POST /api/assist/adult`. */
   confirm?: true;
   /** True when a paid plan would open AI help to the caller. */
@@ -73,14 +79,23 @@ export interface AssistRequest extends AssistCreate {
   seq: number;
   /** An earlier proposal to build on before accepting it. */
   from?: string;
+  /** Draws or changes only the game's icon. An empty `prompt` asks for a new one. */
+  icon?: true;
 }
 
-/** One file a proposal changes. Null means the file doesn't exist on that side. */
+/**
+ * One file a proposal changes. Null means the file doesn't exist on that side.
+ * Only a drawn icon replaces a binary file, the picture it took the place of.
+ */
 export interface FileChange {
   path: string;
-  before: string | null;
+  before: SourceFile | null;
   after: string | null;
 }
+
+const sameFile = (a: SourceFile | null, b: SourceFile | null) =>
+  a === b ||
+  (typeof a === 'object' && typeof b === 'object' && !!a && !!b && a.base64 === b.base64);
 
 /** `files` with `changes` applied, or taken back with `undo`. */
 export function withChanges(files: SourceFiles, changes: FileChange[], undo = false): SourceFiles {
@@ -95,8 +110,8 @@ export function withChanges(files: SourceFiles, changes: FileChange[], undo = fa
 
 /** Whether `files` still hold the side of `changes` that applying, or undoing, them expects. */
 export const changesFit = (files: SourceFiles, changes: FileChange[], undo = false) =>
-  changes.every(
-    (c) => (Object.hasOwn(files, c.path) ? files[c.path] : null) === (undo ? c.after : c.before),
+  changes.every((c) =>
+    sameFile(Object.hasOwn(files, c.path) ? files[c.path] : null, undo ? c.after : c.before),
   );
 
 /**
@@ -113,12 +128,15 @@ export interface AssistJob {
   at: number;
   /** The draft's `seq` the proposal applies to. */
   seq: number;
-  status: 'thinking' | 'checking' | 'done' | 'failed';
+  /** `drawing` while a finished new game gets its icon. Stopping then keeps the game. */
+  status: 'thinking' | 'checking' | 'drawing' | 'done' | 'failed';
   /** True for a new game started from a description. */
   created?: true;
+  /** True when the request is only about the game's icon. */
+  icon?: true;
   /** What the proposal does, or why there is none. */
   summary?: string;
-  /** Present only when the proposal passed the publish checks. */
+  /** Present only when the proposal passed the publish checks, or is a usable icon. */
   changes?: FileChange[];
   /** True once the changes are in the draft. */
   accepted?: true;
@@ -131,6 +149,9 @@ export interface AssistJob {
   /** True when the model wrote something the maker can report. */
   reportable?: true;
 }
+
+export const isRunning = (j: AssistJob | null | undefined) =>
+  j?.status === 'thinking' || j?.status === 'checking' || j?.status === 'drawing';
 
 /**
  * `GET /api/assist/games/:id`: recent requests about one game, newest first.
@@ -146,6 +167,8 @@ export interface Suggestion {
   /** The model's own words, shortened when long. */
   answer: string;
   model: string;
+  /** The icon it drew, as SVG. */
+  icon?: string;
 }
 
 /** One day's spending. */
@@ -161,6 +184,8 @@ export interface DaySpend {
 export interface AssistBudget extends DaySpend {
   enabled: boolean;
   model: string | null;
+  /** The model that draws icons. */
+  iconModel?: string;
   /** The most `cap` may be. */
   max: number;
   renewsAt: number;

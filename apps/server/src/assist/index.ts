@@ -19,13 +19,20 @@ import {
   type DaySpend,
   defaultTier,
   ENTITLEMENTS,
+  guessName,
   hasAccount,
+  iconOf,
+  iconType,
+  isRunning,
   isTier,
+  NEW_ICON,
   needsPlan,
+  OTHER_ICON,
   PROMPT_MAX,
   type PreviewResult,
   paysForAi,
   type SourceFiles,
+  sourceProblem,
   type TierOffer,
   withChanges,
 } from 'zolvery/platform';
@@ -37,9 +44,10 @@ import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { body } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
-import { CREDIT, CREDITS_SQL, createCredits, type Outcome, toCredits } from './credits';
-import { fakeProvider } from './fake';
-import { createJobs, isRunning, JOBS_SQL, type StoredJob } from './jobs';
+import { CREDIT, CREDITS_SQL, createCredits, type Outcome, stepOf, toCredits } from './credits';
+import { fakeDrawer, fakeProvider } from './fake';
+import { aboutGame, askIcon, ICON_PROMPT, readIcon } from './icon';
+import { createJobs, JOBS_SQL, type StoredJob } from './jobs';
 import {
   assistPlan,
   createLedger,
@@ -101,6 +109,18 @@ interface Job extends StoredJob {
   outcome: Outcome;
   /** The earlier proposal this one builds on. */
   from?: string;
+  /** How drawing a new game's icon went. */
+  drawn?: Outcome;
+  /** True once the game is finished, so stopping only skips its icon. */
+  finished?: boolean;
+}
+
+/** What one request will ask of which model. */
+interface Plan {
+  provider: ModelProvider;
+  request: ModelRequest;
+  typical: number;
+  run(job: Job, held: number): Promise<Partial<AssistJob>>;
 }
 
 /** A failure to tell the maker about. `outcome` says whether credits come back. */
@@ -130,6 +150,29 @@ const limitsOf = (p: ModelProvider, fresh: boolean) => {
 const typicalOf = (p: ModelProvider, r: ModelRequest, fresh: boolean) =>
   estimate(p, r, fresh ? L.typicalNew : L.typicalChange);
 
+const drawerOf = (m: Models) => m.icon ?? m.standard ?? m.best;
+const typicalIcon = (p: ModelProvider, r: ModelRequest) => estimate(p, r, L.typicalIcon);
+const iconRequest = (text: string): ModelRequest => ({
+  system: ICON_PROMPT,
+  turns: [{ role: 'user', text }],
+  effort: 'medium',
+  maxOutput: L.iconOutput,
+});
+/** One request to draw an icon, and the accent color it must use. */
+interface Drawing {
+  request: ModelRequest;
+  accent: string;
+}
+const drawing = ({ text, accent }: { text: string; accent: string }): Drawing => ({
+  request: iconRequest(text),
+  accent,
+});
+/** The maker's current icon, when the model can read it. */
+const currentIcon = (files: SourceFiles) => {
+  const f = files['icon.svg'];
+  return typeof f === 'string' && f.trim() && Buffer.byteLength(f) <= L.iconSource ? f : null;
+};
+
 const outcomeOf = (j: AssistJob): string =>
   j.accepted
     ? `accepted: ${j.summary}`
@@ -154,7 +197,11 @@ export function assistFeature(given?: ModelProvider | Models) {
           ? { best: given }
           : given
         : fake
-          ? { best: fakeProvider(), standard: fakeProvider('fake-standard', 0.4) }
+          ? {
+              best: fakeProvider(),
+              standard: fakeProvider('fake-standard', 0.4),
+              icon: fakeDrawer(),
+            }
           : openRouterFrom(env);
       // Paid use has a key and a budget of its own.
       const paidKey = env.ZOLVERY_AI_PAID_KEY?.trim();
@@ -218,10 +265,31 @@ export function assistFeature(given?: ModelProvider | Models) {
       });
 
       const blank = templateFor('blank')!.files;
+      /** Ends a request's charges, with those for drawing a new game's icon. */
+      const charge = (owner: string, id: string, outcome: Outcome, drawn: Outcome) => {
+        const step = stepOf(id, 'icon');
+        credits.finish(owner, id, outcome);
+        credits.finish(owner, step, outcome === 'ok' ? drawn : outcome);
+        return credits.cost(id, step);
+      };
       for (const j of kept.interrupted()) {
+        // A game finished before the restart is kept without its icon.
+        if (j.view.status === 'drawing' && j.view.changes) {
+          const view: AssistJob = { ...j.view, status: 'done', reportable: true };
+          const seq = view.created
+            ? publishing.save(view.game, view.seq, withChanges(blank, view.changes!))
+            : view.seq;
+          if (seq) {
+            if (view.created) Object.assign(view, { seq, accepted: true });
+            if (j.paid) view.credits = charge(j.owner, view.id, 'ok', 'broken');
+            kept.put({ ...j, view });
+            continue;
+          }
+        }
         const error = 'The server restarted before this finished. Try again.';
-        const view: AssistJob = { ...j.view, status: 'failed', error };
-        if (j.paid) view.credits = credits.finish(j.owner, view.id, 'broken');
+        const { changes: _, report: __, ...rest } = j.view;
+        const view: AssistJob = { ...rest, status: 'failed', error };
+        if (j.paid) view.credits = charge(j.owner, view.id, 'broken', 'broken');
         if (view.created) publishing.remove(view.game);
         kept.put({ ...j, view });
       }
@@ -248,25 +316,23 @@ export function assistFeature(given?: ModelProvider | Models) {
         for (const j of jobs.values()) if (j.owner === id) j.stop.abort();
       });
 
-      const call = async (held: number, r: ModelRequest, job: Job): Promise<ModelReply> => {
+      const call = async (
+        held: number,
+        r: ModelRequest,
+        job: Job,
+        provider = job.provider,
+        ms = L.callMs,
+      ): Promise<ModelReply> => {
         try {
           const stop = job.stop.signal;
-          return await metered(
-            job.payer.wallet,
-            job.provider,
-            held,
-            r,
-            stop,
-            () => closed,
-            L.callMs,
-          );
+          return await metered(job.payer.wallet, provider, held, r, stop, () => closed, ms);
         } catch (e) {
           if (e instanceof ModelError) throw new Refusal(e.message);
           const err = e as Error & { cause?: { code?: string; message?: string } };
           if (!job.stop.signal.aborted) {
             const cause = err?.cause?.code ?? err?.cause?.message;
             console.error(
-              `AI help (${job.provider.model}) failed:`,
+              `AI help (${provider.model}) failed:`,
               err?.message ?? e,
               ...(cause ? [cause] : []),
             );
@@ -292,6 +358,123 @@ export function assistFeature(given?: ModelProvider | Models) {
         }
       };
 
+      const remember = (job: Job, text: string) => {
+        const said = job.suggestion;
+        said.answer = (said.answer ? `${said.answer}\n\n${text}` : text).slice(0, L.keptAnswer);
+      };
+      const hold = (
+        job: Job,
+        p: ModelProvider,
+        r: ModelRequest,
+        typical: number,
+        ref = job.view.id,
+      ) => job.payer.wallet.reserve(job.owner, p.quote(r), typical, ref);
+
+      /** Asks for an icon, with one more try when the first can't be used. */
+      async function draw(
+        job: Job,
+        p: ModelProvider,
+        { request: first, accent }: Drawing,
+        held: number,
+        ref: string,
+      ): Promise<ReturnType<typeof readIcon>> {
+        let request = first;
+        for (let attempt = 0; ; attempt++) {
+          const reply = await call(held, request, job, p, L.iconMs);
+          job.stop.signal.throwIfAborted();
+          remember(job, reply.text);
+          let problem = 'The answer was too long. Draw something simpler.';
+          if (!reply.truncated) {
+            try {
+              return readIcon(reply.text, L.iconBytes, accent);
+            } catch (e) {
+              if (!(e instanceof BadAnswer)) throw e;
+              problem = e.message;
+            }
+          }
+          const failed = new Refusal("That icon couldn't be used. Try again.", 'failed');
+          if (attempt > 0) throw failed;
+          request = {
+            ...first,
+            turns: [
+              ...first.turns,
+              { role: 'assistant', text: reply.text.slice(0, L.iconSource) || '(nothing)' },
+              {
+                role: 'user',
+                text: `That icon can't be used: ${problem}\nAnswer again with the whole icon, fixed.`,
+              },
+            ],
+          };
+          const again = hold(job, p, request, typicalIcon(p, request), ref);
+          if (again === null) throw failed;
+          held = again;
+        }
+      }
+
+      /** A request about the icon alone. Icons stay out of the rules, so nothing needs checking. */
+      async function redraw(
+        job: Job,
+        draft: SourceFiles,
+        files: SourceFiles,
+        d: Drawing,
+        edits: boolean,
+        held: number,
+      ): Promise<Partial<AssistJob>> {
+        const got = await draw(job, job.provider, d, held, job.view.id);
+        const none = (summary: string): Partial<AssistJob> => {
+          job.suggestion.summary = summary;
+          job.outcome = 'failed';
+          return { status: 'done', summary };
+        };
+        if ('declined' in got) return none(got.declined);
+        // The drawing takes the place of an uploaded picture.
+        const next: SourceFiles = { 'icon.svg': got.svg };
+        for (const [path, f] of Object.entries(files)) if (!iconType(path)) next[path] = f;
+        if (!changesBetween(files, next).length) return none('That icon came out the same.');
+        const bad = sourceProblem(next);
+        if (bad) throw new Refusal(bad, 'failed');
+        const summary = edits ? 'Here is your icon with that change.' : 'Here is a new icon.';
+        job.suggestion.summary = summary;
+        job.suggestion.icon = got.svg;
+        return { status: 'done', summary, changes: changesBetween(draft, next) };
+      }
+
+      /** Draws an icon for a new game that passed its checks. Without one the game still stands. */
+      async function illustrate(
+        job: Job,
+        draft: SourceFiles,
+        out: Partial<AssistJob>,
+      ): Promise<Partial<AssistJob>> {
+        const files = withChanges(draft, out.changes!);
+        if (iconOf(files)) return out;
+        const p = drawerOf(job.payer.models);
+        const d = drawing(askIcon(aboutGame(files, job.title, job.view.prompt), null));
+        const ref = stepOf(job.view.id, 'icon');
+        const held = hold(job, p, d.request, typicalIcon(p, d.request), ref);
+        if (held === null) return out;
+        job.finished = true;
+        job.drawn = 'broken';
+        job.view = { ...job.view, status: 'drawing' };
+        kept.put({ ...job, view: { ...job.view, ...out, status: 'drawing' } });
+        try {
+          const got = await draw(job, p, d, held, ref);
+          const next = 'svg' in got ? { ...files, 'icon.svg': got.svg } : null;
+          if (!next || !('svg' in got) || sourceProblem(next)) {
+            job.drawn = 'failed';
+            return out;
+          }
+          job.drawn = 'ok';
+          job.suggestion.icon = got.svg;
+          if (p.model !== job.provider.model) job.suggestion.model += `, ${p.model}`;
+          return { ...out, changes: changesBetween(draft, next) };
+        } catch (e) {
+          if (job.stop.signal.aborted) job.drawn = 'ok';
+          else if (e instanceof Refusal) job.drawn = e.outcome;
+          else console.error(e);
+          return out;
+        }
+      }
+
       async function work(
         job: Job,
         draft: SourceFiles,
@@ -309,10 +492,7 @@ export function assistFeature(given?: ModelProvider | Models) {
           const reply = await call(held, request, job);
           job.stop.signal.throwIfAborted();
           const said = job.suggestion;
-          said.answer = (said.answer ? `${said.answer}\n\n${reply.text}` : reply.text).slice(
-            0,
-            L.keptAnswer,
-          );
+          remember(job, reply.text);
           if (reply.truncated)
             throw new Refusal(
               'That was too much for one request. Try asking for something smaller.',
@@ -366,12 +546,7 @@ export function assistFeature(given?: ModelProvider | Models) {
               },
             ],
           };
-          const again = job.payer.wallet.reserve(
-            job.owner,
-            job.provider.quote(request),
-            typicalOf(job.provider, request, false),
-            job.view.id,
-          );
+          const again = hold(job, job.provider, request, typicalOf(job.provider, request, false));
           if (again === null) return failed;
           job.outcome = 'ok';
           held = again;
@@ -403,15 +578,23 @@ export function assistFeature(given?: ModelProvider | Models) {
         turns: fresh ? [] : [{ role: 'user', text: ' '.repeat(L.typicalSource) }],
         ...limitsOf(p, fresh),
       });
-      const offers = (m: Models): TierOffer[] | undefined =>
-        m.standard &&
-        (['best', 'standard'] as const).map((tier) => {
-          const p = m[tier]!;
-          const cost = (fresh: boolean) =>
-            Math.max(1, toCredits(typicalOf(p, probe(p, fresh), fresh)));
-          return { tier, create: cost(true), change: cost(false) };
-        });
-      const offered = new Map<Payer, TierOffer[] | undefined>();
+      const iconCost = (m: Models) => {
+        const p = drawerOf(m);
+        return typicalIcon(p, iconRequest(' '.repeat(600)));
+      };
+      const inCredits = (micros: number) => Math.max(1, toCredits(micros));
+      const offers = (m: Models): Pick<AssistStatus, 'tiers' | 'icon'> => {
+        const icon = iconCost(m);
+        const tiers =
+          m.standard &&
+          (['best', 'standard'] as const).map((tier): TierOffer => {
+            const p = m[tier]!;
+            const cost = (fresh: boolean) => typicalOf(p, probe(p, fresh), fresh);
+            return { tier, create: inCredits(cost(true) + icon), change: inCredits(cost(false)) };
+          });
+        return { ...(tiers ? { tiers } : {}), icon: inCredits(icon) };
+      };
+      const offered = new Map<Payer, ReturnType<typeof offers>>();
       for (const p of [free, paid]) if (p) offered.set(p, offers(p.models));
 
       const status = (actor: Actor): AssistStatus => {
@@ -429,14 +612,13 @@ export function assistFeature(given?: ModelProvider | Models) {
         const p = payer.models.standard ?? payer.models.best;
         const r = probe(p, false);
         const short = payer.wallet.short(actor.id!, p.quote(r), typicalOf(p, r, false));
-        const tiers = offered.get(payer);
         const creating = [...jobs.values()].find((j) => j.owner === actor.id && j.view.created);
         return {
           enabled: true,
           spent: !!short,
           ...(short === 'share' ? { share: true as const } : {}),
           renewsAt: renewsAt(),
-          ...(tiers ? { tiers } : {}),
+          ...offered.get(payer),
           ...(creating ? { creating: creating.view } : {}),
           ...(payer.paid ? { credits: credits.credits(actor.id!) } : {}),
           ...(payer.paid && !credits.adult(actor.id!) ? { confirm: true as const } : {}),
@@ -465,9 +647,9 @@ export function assistFeature(given?: ModelProvider | Models) {
           throw new HttpError(403, 'Confirm that you are 18 or older first');
         return { now, payer };
       };
-      const readAsk = (b: Partial<AssistCreate>) => {
+      const readAsk = (b: Partial<AssistRequest>) => {
         const { prompt, tier } = b;
-        if (typeof prompt !== 'string' || !prompt.trim())
+        if (typeof prompt !== 'string' || (!prompt.trim() && b.icon !== true))
           throw new HttpError(400, 'Describe what you want');
         if (prompt.length > PROMPT_MAX)
           throw new HttpError(400, `Use ${PROMPT_MAX} characters or fewer`);
@@ -498,31 +680,17 @@ export function assistFeature(given?: ModelProvider | Models) {
         prompt: string;
         tier?: AssistTier;
         draft: SourceFiles;
-        files: SourceFiles;
-        shown: Shown;
-        earlier: Earlier[];
+        plan: Plan;
         created?: true;
+        icon?: true;
         from?: string;
         /** Finds or makes the draft once the request is affordable. */
         game: () => { id: string; name: string; seq: number };
       }): AssistJob {
-        const { owner, payer, prompt, shown } = o;
-        const fresh = shown.starter === 'blank';
-        const tier = o.tier ?? defaultTier(prompt, !!shown.starter);
-        const provider = payer.models[tier] ?? payer.models.best;
-        const request: ModelRequest = {
-          system: systemPrompt(
-            guide.pick(
-              [prompt, ...o.earlier.map((e) => e.prompt)].join('\n'),
-              fresh ? '' : shown.text,
-            ),
-          ),
-          turns: [{ role: 'user', text: ask(shown, prompt, o.earlier) }],
-          ...limitsOf(provider, fresh),
-        };
+        const { owner, payer, prompt } = o;
+        const { provider, request, typical } = o.plan;
         const id = randomBytes(9).toString('base64url');
         const cost = provider.quote(request);
-        const typical = typicalOf(provider, request, fresh);
         const refuse = () =>
           new HttpError(
             429,
@@ -552,6 +720,7 @@ export function assistFeature(given?: ModelProvider | Models) {
             seq: game.seq,
             status: 'thinking',
             ...(o.created ? { created: true } : {}),
+            ...(o.icon ? { icon: true } : {}),
           },
           stop: new AbortController(),
           suggestion: { prompt, summary: '', answer: '', model: provider.model },
@@ -559,7 +728,8 @@ export function assistFeature(given?: ModelProvider | Models) {
         kept.put(job);
         kept.trim(owner);
         jobs.set(id, job);
-        work(job, o.draft, o.files, shown.editable, request, held)
+        o.plan
+          .run(job, held)
           .catch((e): Partial<AssistJob> => {
             job.outcome = e instanceof Refusal ? e.outcome : 'broken';
             if (e instanceof Refusal) return { status: 'failed', error: e.message };
@@ -570,7 +740,7 @@ export function assistFeature(given?: ModelProvider | Models) {
             jobs.delete(id);
             // Left open, so the next start refunds it.
             if (closed) return;
-            const stopped = job.stop.signal.aborted;
+            const stopped = job.stop.signal.aborted && !job.finished;
             // The maker saw the model's words in a proposal, or in the checks it failed.
             const seen = !stopped && (out.status === 'done' || !!out.report);
             const view: AssistJob = {
@@ -599,27 +769,74 @@ export function assistFeature(given?: ModelProvider | Models) {
               if (prior && !prior.view.accepted)
                 kept.put({ ...prior, view: { ...prior.view, discarded: true } });
             }
-            if (job.paid) view.credits = credits.finish(owner, id, outcome);
+            if (job.paid) view.credits = charge(owner, id, outcome, job.drawn ?? 'ok');
             kept.put({ ...job, view });
           })
           .catch((e) => console.error(e));
         return job.view;
       }
 
+      /** A request to build or change a game. */
+      function build(o: {
+        payer: Payer;
+        prompt: string;
+        tier?: AssistTier;
+        draft: SourceFiles;
+        files: SourceFiles;
+        shown: Shown;
+        earlier: Earlier[];
+      }): Plan {
+        const { payer, prompt, shown, draft, files } = o;
+        const fresh = shown.starter === 'blank';
+        const tier = o.tier ?? defaultTier(prompt, !!shown.starter);
+        const provider = payer.models[tier] ?? payer.models.best;
+        const request: ModelRequest = {
+          system: systemPrompt(
+            guide.pick(
+              [prompt, ...o.earlier.map((e) => e.prompt)].join('\n'),
+              fresh ? '' : shown.text,
+            ),
+          ),
+          turns: [{ role: 'user', text: ask(shown, prompt, o.earlier) }],
+          ...limitsOf(provider, fresh),
+        };
+        return {
+          provider,
+          request,
+          // A new game's icon is paid for with it.
+          typical: typicalOf(provider, request, fresh) + (fresh ? iconCost(payer.models) : 0),
+          async run(job, held) {
+            const out = await work(job, draft, files, shown.editable, request, held);
+            if (!out.changes || !shown.starter) return out;
+            // A sample game counts as replaced once it has another name.
+            const replaced =
+              fresh || guessName(withChanges(draft, out.changes)) !== guessName(files);
+            return replaced ? illustrate(job, draft, out) : out;
+          },
+        };
+      }
+
       app.route(
         'POST /api/assist/games',
         async ({ actor, body: read }): Promise<AssistJob> => {
-          const asked = readAsk(body<AssistCreate>(await read()));
+          const { prompt, tier } = body<AssistCreate>(await read());
+          const asked = readAsk({ prompt, tier });
           const { now, payer } = payerFor(actor);
           admit(now.id!, payer);
-          return start({
+          const plan = build({
             ...asked,
-            owner: now.id!,
             payer,
             draft: blank,
             files: blank,
             shown: showFiles(blank)!,
             earlier: [],
+          });
+          return start({
+            ...asked,
+            owner: now.id!,
+            payer,
+            draft: blank,
+            plan,
             created: true,
             game: () => publishing.create(now, blank),
           });
@@ -632,6 +849,9 @@ export function assistFeature(given?: ModelProvider | Models) {
         async ({ actor, params, body: read }): Promise<AssistJob> => {
           if (!models && !paidModels) throw new HttpError(503, "AI help isn't available here");
           const b = body<AssistRequest>(await read());
+          if (b.icon !== undefined && b.icon !== true)
+            throw new HttpError(400, 'Describe what you want');
+          const icon = b.icon === true;
           const asked = readAsk(b);
           const game = owned(players.get(actor.id!), params.id);
           const { now, payer } = payerFor(actor);
@@ -643,32 +863,49 @@ export function assistFeature(given?: ModelProvider | Models) {
           let files = draft.files;
           if (b.from !== undefined) {
             const prior = typeof b.from === 'string' ? kept.get(owner, b.from)?.view : undefined;
-            if (!prior?.changes || prior.game !== game.id || !changesFit(files, prior.changes))
+            if (
+              !prior?.changes ||
+              prior.game !== game.id ||
+              !!prior.icon !== icon ||
+              !changesFit(files, prior.changes)
+            )
               throw new HttpError(409, 'That proposal no longer fits this game.');
             files = withChanges(files, prior.changes);
           }
+          const past = kept.of(owner, game.id);
+          const common = { owner, payer, draft: draft.files, from: b.from, game: () => draft };
+          if (icon) {
+            const prompt = asked.prompt || (iconOf(files) ? OTHER_ICON : NEW_ICON);
+            const provider = drawerOf(payer.models);
+            const idea = past.find((j) => j.created)?.prompt;
+            const current = currentIcon(files);
+            const d = drawing(askIcon(aboutGame(files, draft.name, idea), current, asked.prompt));
+            const edits = !!current && !!asked.prompt;
+            const base = files;
+            return start({
+              ...common,
+              prompt,
+              icon: true,
+              plan: {
+                provider,
+                request: d.request,
+                typical: typicalIcon(provider, d.request),
+                run: (job, held) => redraw(job, draft.files, base, d, edits, held),
+              },
+            });
+          }
           const shown = showFiles(files, L.sourceBytes);
           if (!shown) throw new HttpError(422, "This game's code is too large for AI help");
-          const earlier = kept
-            .of(owner, game.id)
-            .filter((j) => j.status === 'done' || j.reportable)
+          const earlier = past
+            .filter((j) => !j.icon && (j.status === 'done' || j.reportable))
             .slice(0, L.earlier)
             .reverse()
             .map((j) => ({
               prompt: j.prompt.slice(0, 400),
               outcome: j.id === b.from ? `applied here: ${j.summary}` : outcomeOf(j),
             }));
-          return start({
-            ...asked,
-            owner,
-            payer,
-            draft: draft.files,
-            files,
-            shown,
-            earlier,
-            from: b.from,
-            game: () => draft,
-          });
+          const plan = build({ ...asked, payer, draft: draft.files, files, shown, earlier });
+          return start({ ...common, ...asked, plan });
         },
         asking,
       );
@@ -720,9 +957,15 @@ export function assistFeature(given?: ModelProvider | Models) {
             const { discarded: _, ...view } = j.view;
             const next: AssistJob = { ...view, seq, accepted: true };
             kept.put({ ...j, view: next });
-            // Other open proposals for this game were built on the same draft.
+            // Other open proposals of the same kind were built on the same draft.
             for (const other of kept.of(j.owner, draft.id))
-              if (other.id !== next.id && other.changes && !other.accepted && !other.discarded) {
+              if (
+                other.id !== next.id &&
+                other.icon === next.icon &&
+                other.changes &&
+                !other.accepted &&
+                !other.discarded
+              ) {
                 const o = kept.get(j.owner, other.id)!;
                 kept.put({ ...o, view: { ...o.view, discarded: true } });
               }
@@ -748,6 +991,7 @@ export function assistFeature(given?: ModelProvider | Models) {
       const budget = (): AssistBudget => ({
         enabled: !!models,
         model: models?.best.model ?? null,
+        ...(models ? { iconModel: drawerOf(models).model } : {}),
         max: budgetMost,
         ...shownSpend(ledger.spend()),
         renewsAt: renewsAt(),

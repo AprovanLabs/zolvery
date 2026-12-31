@@ -230,7 +230,7 @@ function Editor({ initial, assisted }: { initial: Draft; assisted: boolean }) {
   };
 
   const iconFile = iconOf(files);
-  const icon = iconFile ? dataUrl(iconFile, files[iconFile]) : draft.icon;
+  const icon = iconFile ? dataUrl(iconFile, files[iconFile]) : null;
   const status =
     state.save === 'pending' || state.save === 'saving'
       ? 'Saving…'

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { AssistJob } from 'zolvery/platform';
+import { type AssistJob, isRunning } from 'zolvery/platform';
 import { templateFor } from 'zolvery/templates';
 import { MIGRATIONS } from '../auth/players';
 import { openStore } from '../core/store';
@@ -184,12 +184,22 @@ const v = <><Row /><Tile /><Stat label="x" /></>;`;
       '',
       edit('zzz', 'y'),
       edit('b', 'y'),
-      '<<<WRITE icon.png\nx\n>>>END',
+      '<<<WRITE art.png\nx\n>>>END',
       '<<<WRITE ../x.ts\nx\n>>>END',
       '<<<WRITE x.exe\nx\n>>>END',
       '<<<WRITE x.ts\nx',
     ])
       expect(() => apply(bad), bad).toThrow();
+  });
+
+  it('leaves the icon to the model that draws it', () => {
+    const f = { 'game.tsx': 'a\n', 'icon.svg': '<svg/>' };
+    const s = showFiles(f)!;
+    expect(s.text).not.toContain('icon.svg');
+    expect(shown.text).not.toContain('icon.png');
+    const answer = `SUMMARY: Drew.\n<<<WRITE icon.svg\n<x/>\n>>>END\n${edit('<svg/>', 'y', 'icon.svg')}\n<<<DELETE icon.svg>>>`;
+    expect(applyAnswer(answer, f, s.editable).files).toEqual(f);
+    expect(apply(answer).files).toEqual(files);
   });
 
   it('leaves out large data and refuses large code', () => {
@@ -238,6 +248,16 @@ describe('openrouter', () => {
     expect(() => openRouterFrom({ ...k, ZOLVERY_AI_STANDARD_MODEL: 'x/y' })).toThrow(
       'STANDARD_PRICE',
     );
+    expect(both.icon).toBeUndefined();
+    expect(openRouterFrom({ ...k, ZOLVERY_AI_ICON_MODEL: DEFAULT_MODEL })!.icon?.model).toBe(
+      DEFAULT_MODEL,
+    );
+    const drawn = openRouterFrom({ ...k, ZOLVERY_AI_ICON_MODEL: 'anthropic/claude-haiku-5.5' })!;
+    expect([drawn.best.model, drawn.icon?.model]).toEqual([
+      DEFAULT_MODEL,
+      'anthropic/claude-haiku-5.5',
+    ]);
+    expect(() => openRouterFrom({ ...k, ZOLVERY_AI_ICON_MODEL: 'x/y' })).toThrow('ICON_PRICE');
     expect(openRouterFrom({}, 'paid')).not.toBeNull();
     expect(dollarsFrom(undefined, 'X', 50)).toBeNull();
     expect(dollarsFrom('7.5', 'X', 50)).toBe(7.5);
@@ -312,7 +332,7 @@ describe('assist routes', () => {
     const finish = async (id: string): Promise<AssistJob> =>
       vi.waitFor(async () => {
         const j = (await maker(`/assist/jobs/${id}`)).body;
-        if (j.status === 'thinking' || j.status === 'checking') throw new Error('running');
+        if (isRunning(j)) throw new Error('running');
         return j;
       });
     const budget = async () => (await s.as('mod')('/assist/budget')).body;

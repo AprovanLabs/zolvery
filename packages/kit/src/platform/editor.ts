@@ -140,6 +140,7 @@ export interface MakerGame {
   ownerId: string;
   /** Set by the first publish. */
   slug: string | null;
+  /** The draft's icon. Only its maker can load it while it differs from the live version's. */
   icon: string | null;
   hidden: boolean;
   updatedAt: number;

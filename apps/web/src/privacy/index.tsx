@@ -320,13 +320,14 @@ function Privacy() {
         <h3>AI help</h3>
         <p>
           If you make or change a game with AI, we send your request, your recent requests about
-          that game, and its code to OpenRouter, which passes them to an AI model provider. We ask
-          for providers that don't collect that data. Your name and email aren't included. We keep
-          your 10 latest requests and their results for up to 14 days, so you can come back to them,
-          and delete them with your account. We keep the cost and time of each request for about 90
-          days to enforce a daily budget. If you report a suggestion, moderators see your request
-          and the AI's answer, which may quote some of that game's code. We keep them as long as
-          other reports.
+          that game, and its code to OpenRouter, which passes them to an AI model provider. To draw
+          an icon we also send the game's name, description, and current icon. We ask for providers
+          that don't collect that data. Your name and email aren't included. We keep your 10 latest
+          requests about games and 10 about icons, with their results, for up to 14 days, so you can
+          come back to them, and delete them with your account. We keep the cost and time of each
+          request for about 90 days to enforce a daily budget. If you report a suggestion,
+          moderators see your request and the AI's answer, which may quote some of that game's code.
+          We keep them as long as other reports.
         </p>
 
         <Slot name="privacy.section" props={{ plans: paid || billingOn(actor) }} />

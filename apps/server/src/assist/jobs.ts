@@ -1,5 +1,5 @@
 // AI requests and their results, kept so leaving the page or a restart loses nothing.
-import type { AssistJob, Suggestion } from 'zolvery/platform';
+import { type AssistJob, isRunning, type Suggestion } from 'zolvery/platform';
 import type { Store } from '../core/store';
 
 export const JOBS_SQL = `
@@ -43,8 +43,6 @@ const read = (r: Row): StoredJob => ({
   suggestion: JSON.parse(r.suggestion),
 });
 
-export const isRunning = (j: AssistJob) => j.status === 'thinking' || j.status === 'checking';
-
 export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
   return {
     put({ owner, title, paid, view, suggestion }: StoredJob) {
@@ -76,15 +74,18 @@ export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
           'SELECT view FROM assist_jobs WHERE player = ? AND game = ? ORDER BY at DESC, rowid DESC LIMIT ?',
           owner,
           game,
-          o.kept,
+          o.kept * 2,
         )
         .map((r) => JSON.parse(r.view)),
     /** Requests a restart cut off. */
     interrupted: () => store.all<Row>('SELECT * FROM assist_jobs WHERE open = 1').map(read),
+    /** Keeps as many requests about icons as about games, so neither crowds out the other. */
     trim(owner: string) {
       store.run(
-        `DELETE FROM assist_jobs WHERE player = ? AND open = 0 AND id NOT IN
-         (SELECT id FROM assist_jobs WHERE player = ? ORDER BY at DESC, rowid DESC LIMIT ?)`,
+        `DELETE FROM assist_jobs WHERE player = ? AND open = 0 AND id IN (
+           SELECT id FROM (SELECT id, row_number() OVER (
+             PARTITION BY json_extract(view, '$.icon') IS NOT NULL ORDER BY at DESC, rowid DESC
+           ) AS n FROM assist_jobs WHERE player = ?) WHERE n > ?)`,
         owner,
         owner,
         o.kept,

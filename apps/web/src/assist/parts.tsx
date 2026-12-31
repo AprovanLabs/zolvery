@@ -2,15 +2,22 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import {
   type AssistJob,
+  type AssistRequest,
   type AssistStatus,
   type AssistTier,
   type Credits,
   can,
+  changesFit,
   defaultTier,
+  isRunning,
+  NEW_ICON,
+  OTHER_ICON,
   PROMPT_MAX,
+  withChanges,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { ApiFailure, api, explain, unreachable, useLoad, useSession } from '../app/api';
+import type { EditorHandle } from '../app/features';
 import { fullDate, number, plural, timeLeft } from '../app/format';
 import { Slot } from '../app/registry';
 import { Button, Chips, Icon, Pick, Problem } from '../app/ui';
@@ -20,8 +27,7 @@ import { assistStatus, forgetStatus } from './status';
 import './assist.css';
 
 const POLL_MS = 1000;
-export const running = (j: AssistJob | null | undefined) =>
-  j?.status === 'thinking' || j?.status === 'checking';
+export const running = isRunning;
 export const cancel = (id: string) => api(`/assist/jobs/${id}/cancel`, {});
 export const drop = (id: string) => void cancel(id).catch(() => {});
 
@@ -76,6 +82,137 @@ export function usePoll(
   }, [id]);
 }
 
+const isOpen = (j: AssistJob) => !!j.changes && !j.accepted && !j.discarded;
+export const stopped = (j: AssistJob) => j.status === 'failed' && !!j.discarded;
+
+/**
+ * One conversation about a draft: asking, following the answer, and keeping,
+ * discarding, or taking back what it proposes.
+ */
+export function useTalk({
+  handle,
+  initial,
+  recheck,
+  kept,
+  icon,
+  proposed,
+}: {
+  handle: EditorHandle;
+  initial: AssistJob[];
+  recheck: () => void;
+  /** What the editor says once a proposal is kept. */
+  kept: string;
+  icon?: true;
+  proposed?: () => void;
+}) {
+  const { files } = handle;
+  const [jobs, setJobs] = useState(initial);
+  const [prompt, setPrompt] = useState('');
+  const act = useAction();
+  const keep = useAction();
+
+  const put = (j: AssistJob) =>
+    setJobs((all) =>
+      all.some((x) => x.id === j.id) ? all.map((x) => (x.id === j.id ? j : x)) : [j, ...all],
+    );
+  const live = jobs.find(running) ?? null;
+  const open = jobs.find(isOpen) ?? null;
+  const fits = !!open && changesFit(files, open.changes!);
+  const lastKept = jobs.find((j) => j.accepted);
+  const waiting = act.busy || !!live;
+  const restore = (j: AssistJob) => {
+    if (icon && (j.prompt === NEW_ICON || j.prompt === OTHER_ICON)) return;
+    setPrompt((p) => p || j.prompt);
+  };
+
+  usePoll(
+    live?.id ?? null,
+    (j) => {
+      if (running(j)) return put(j);
+      recheck();
+      if (stopped(j)) {
+        put(j);
+        restore(j);
+        return;
+      }
+      if (j.changes) {
+        // A follow-up takes the place of the proposal it built on.
+        setJobs((all) =>
+          all.map((x) => (x.id === j.id ? j : isOpen(x) && fits ? { ...x, discarded: true } : x)),
+        );
+        proposed?.();
+      } else {
+        put(j);
+        if (j.status === 'failed') restore(j);
+      }
+    },
+    (error) => {
+      setJobs((all) => all.filter((x) => x.id !== live?.id));
+      act.setError(error);
+    },
+  );
+
+  const send = (text: string, tier?: AssistTier) =>
+    act.run(async () => {
+      keep.setError(null);
+      try {
+        const seq = await handle.save();
+        const body: AssistRequest = {
+          prompt: text,
+          seq,
+          tier,
+          ...(fits ? { from: open!.id } : {}),
+          ...(icon ? { icon } : {}),
+        };
+        put(await api<AssistJob>(`/assist/games/${handle.draft.id}`, body));
+        setPrompt('');
+      } catch (e) {
+        recheck();
+        throw e;
+      }
+    });
+
+  const accept = (j: AssistJob) =>
+    keep.run(async () => {
+      await handle.save();
+      const done = await api<AssistJob>(`/assist/jobs/${j.id}/accept`, {});
+      await handle.adopt?.(kept);
+      setJobs((all) =>
+        all.map((x) => (x.id === done.id ? done : isOpen(x) ? { ...x, discarded: true } : x)),
+      );
+    });
+  const discard = (j: AssistJob) => {
+    drop(j.id);
+    keep.setError(null);
+    put({ ...j, discarded: true });
+  };
+  /** The latest kept change, while it can be taken back. */
+  const undoable =
+    lastKept && !open && !waiting && lastKept.changes && changesFit(files, lastKept.changes, true)
+      ? lastKept
+      : null;
+  const undo = (label: string) =>
+    undoable && handle.apply(withChanges(files, undoable.changes!, true), label);
+
+  return {
+    jobs,
+    put,
+    prompt,
+    setPrompt,
+    act,
+    keep,
+    live,
+    open,
+    fits,
+    waiting,
+    send,
+    accept,
+    discard,
+    undoable,
+    undo,
+  };
+}
+
 export const Flag = ({ job, drop }: { job: AssistJob; drop: () => void }) =>
   job.reportable ? <Slot name="assist.suggestion" props={{ job: job.id, reported: drop }} /> : null;
 
@@ -98,10 +235,12 @@ export const cost = (j: AssistJob) =>
 export function Working({
   job,
   fresh,
+  icon,
   onStop,
 }: {
   job: AssistJob | null;
   fresh?: boolean;
+  icon?: boolean;
   onStop: () => void;
 }) {
   const [now, setNow] = useState(Date.now);
@@ -111,11 +250,13 @@ export function Working({
     return () => clearInterval(t);
   }, []);
   const secs = job ? Math.max(0, Math.floor((now - job.at) / 1000)) : 0;
-  const checking = job?.status === 'checking';
-  const steps = fresh
-    ? ['Designing your game', 'Testing that it plays', 'Ready to play']
-    : ['Making the change', 'Testing that it plays'];
-  const at = checking ? 1 : 0;
+  const drawing = job?.status === 'drawing';
+  const steps = icon
+    ? ['Drawing your icon']
+    : fresh
+      ? ['Designing your game', 'Testing that it plays', 'Drawing its icon', 'Ready to play']
+      : ['Making the change', 'Testing that it plays', ...(drawing ? ['Drawing its icon'] : [])];
+  const at = drawing ? 2 : job?.status === 'checking' ? 1 : 0;
   return (
     <div className="ai-working">
       <ol aria-label="Progress">
@@ -137,8 +278,10 @@ export function Working({
       </span>
       <div className="ai-working-foot">
         <span className="hint">
-          {secs}s · {fresh ? 'Usually under a minute.' : 'Usually about 15 seconds.'} You can leave
-          this page.
+          {secs}s ·{' '}
+          {icon
+            ? 'Usually about 10 seconds.'
+            : `${fresh ? 'Usually under a minute.' : 'Usually about 15 seconds.'} You can leave this page.`}
         </span>
         <Button
           kind="quiet"
@@ -148,7 +291,7 @@ export function Working({
             onStop();
           }}
         >
-          {stopping ? 'Stopping…' : 'Stop'}
+          {stopping ? 'Stopping…' : drawing ? 'Skip icon' : 'Stop'}
         </Button>
       </div>
     </div>
@@ -213,6 +356,7 @@ export function Composer({
   send,
   busy,
   fresh,
+  icon,
   label,
   placeholder,
   action,
@@ -226,6 +370,8 @@ export function Composer({
   send: (prompt: string, tier?: AssistTier) => void;
   busy: boolean;
   fresh?: boolean;
+  /** Asks about the icon. An empty request asks for a new one, which `blank` names. */
+  icon?: { blank: string; quiet?: boolean };
   label: string;
   placeholder: string;
   action: string;
@@ -246,10 +392,12 @@ export function Composer({
     const o = status.tiers?.find((x) => x.tier === t);
     return o ? (fresh ? o.create : o.change) : 0;
   };
+  const tiers = icon ? undefined : status.tiers;
+  const about = icon ? status.icon : tiers && price(tier);
+  const ready = !!value.trim() || !!icon;
   const go = () => {
-    const text = value.trim();
-    if (!text || busy) return;
-    send(text, status.tiers ? tier : undefined);
+    if (!ready || busy) return;
+    send(value.trim(), tiers ? tier : undefined);
     choose(null);
   };
   return (
@@ -289,24 +437,33 @@ export function Composer({
           }}
         />
         <div className="ai-box-foot">
-          {status.tiers && (
+          {tiers && (
             <Pick
               label="Quality"
               value={tier}
               onChange={choose}
-              options={status.tiers.map((t) => ({ value: t.tier, label: TIERS[t.tier] }))}
+              options={tiers.map((t) => ({ value: t.tier, label: TIERS[t.tier] }))}
             />
           )}
-          {status.credits && status.tiers && (
-            <span className="hint ai-price">about {plural(price(tier), 'credit')}</span>
+          {status.credits && !!about && (
+            <span className="hint ai-price">about {plural(about, 'credit')}</span>
           )}
-          <Button type="submit" kind="primary" disabled={!value.trim() || busy}>
-            {action}
+          <Button
+            type="submit"
+            kind={icon?.quiet && !value.trim() ? 'secondary' : 'primary'}
+            disabled={!ready || busy}
+          >
+            {icon && !value.trim() ? icon.blank : action}
           </Button>
         </div>
       </div>
       <p className="ai-fine">
-        {fresh ? 'Sends your description' : "Sends this game's code"} to an AI service.{' '}
+        {fresh
+          ? 'Sends your description'
+          : icon
+            ? "Sends this game's name, description, and icon"
+            : "Sends this game's code"}{' '}
+        to an AI service.{' '}
         <a href="/privacy" target="_blank" rel="noopener">
           Privacy
         </a>

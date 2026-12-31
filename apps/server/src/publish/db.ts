@@ -1,5 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { Credit, MakerGame, SourceFiles, VersionInfo } from 'zolvery/platform';
+import {
+  type Credit,
+  iconOf,
+  iconType,
+  type MakerGame,
+  type SourceFiles,
+  type VersionInfo,
+} from 'zolvery/platform';
 import type { Manifest, ManifestBoard } from 'zolvery/runtime';
 import type { Store } from '../core/store';
 
@@ -60,6 +67,10 @@ export const MIGRATIONS = [
   INSERT INTO maker_key VALUES (lower(hex(randomblob(32))));`,
   // Games of any kind a moderator keeps out of the catalog. Their listing stays as it was.
   `CREATE TABLE unlisted_games (slug TEXT PRIMARY KEY, at INTEGER NOT NULL);`,
+  // Whether a draft has an icon, so listing drafts needn't read their files.
+  `ALTER TABLE maker_games ADD COLUMN draft_icon INTEGER NOT NULL DEFAULT 0;
+  UPDATE maker_games SET draft_icon = 1 WHERE EXISTS (
+    SELECT 1 FROM json_each(maker_games.files) WHERE key IN ('icon.svg', 'icon.png', 'icon.webp'));`,
 ];
 
 export const newId = () => randomBytes(9).toString('base64url');
@@ -78,6 +89,17 @@ export const serialize = (files: SourceFiles) =>
     ),
   );
 
+/** The icon among a draft's files. */
+export function draftIcon(files: SourceFiles): { type: string; data: string | Buffer } | null {
+  const path = iconOf(files);
+  if (!path) return null;
+  const f = files[path];
+  return {
+    type: iconType(path),
+    data: typeof f === 'string' ? f : Buffer.from(f.base64, 'base64'),
+  };
+}
+
 export interface GameRow {
   id: string;
   owner: string;
@@ -90,6 +112,7 @@ export interface GameRow {
   seq: number;
   digest: string;
   updated: number;
+  draft_icon: number;
   live_version: string | null;
   live_digest: string | null;
   live_icon: string | null;
@@ -121,7 +144,7 @@ export interface VersionRow {
 // A maker's credit follows their current name. First-party credits keep the stored one.
 // A hidden maker's games are hidden with them.
 const GAMES = `SELECT g.id, g.owner, g.name, g.slug, g.live, (g.hidden OR o.hidden) AS hidden,
-  g.parent, CASE WHEN pp.hidden THEN 'a former maker' ELSE pp.name END AS parent_author, g.seq, g.digest, g.updated, g.listed, v.version AS live_version, v.digest AS live_digest,
+  g.parent, CASE WHEN pp.hidden THEN 'a former maker' ELSE pp.name END AS parent_author, g.seq, g.digest, g.updated, g.draft_icon, g.listed, v.version AS live_version, v.digest AS live_digest,
   v.icon AS live_icon, v.manifest AS live_manifest,
   u.slug IS NOT NULL AS unlisted, pu.slug IS NOT NULL AS parent_unlisted
   FROM maker_games g JOIN players o ON o.id = g.owner LEFT JOIN maker_versions v ON v.game = g.id AND v.number = g.live
@@ -140,12 +163,18 @@ export const creditOf = (g: GameRow): Credit | null => {
   return g.parent_author ? { ...c, author: g.parent_author } : c;
 };
 
+/** The draft's icon, for its maker. An unchanged draft shares the live version's. */
+export const makerIcon = (g: GameRow, live: string | null) => {
+  if (g.live_version && g.live_digest === g.digest) return live;
+  return g.draft_icon ? `/api/maker/games/${g.id}/icon?v=${g.seq}` : null;
+};
+
 export const toMakerGame = (g: GameRow): MakerGame => ({
   id: g.id,
   name: g.name,
   ownerId: g.owner,
   slug: g.slug,
-  icon: g.live_version ? iconUrl(g.live_version, g.live_icon) : null,
+  icon: makerIcon(g, g.live_version ? iconUrl(g.live_version, g.live_icon) : null),
   hidden: !!g.hidden,
   updatedAt: g.updated,
   live: g.live,

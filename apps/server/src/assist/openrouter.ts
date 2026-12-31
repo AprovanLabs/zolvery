@@ -21,6 +21,7 @@ const KNOWN: Record<string, Price> = {
   'anthropic/claude-sonnet-5.6': { input: 2, output: 10 },
   'anthropic/claude-sonnet-5.5': { input: 2, output: 10 },
   'anthropic/claude-haiku-5.5': { input: 0.1, output: 0.5 },
+  'openai/gpt-6.2-sol': { input: 2, output: 10 },
   'openai/gpt-6.1-terra': { input: 1, output: 5 },
   'openai/gpt-6-luna': { input: 0.1, output: 0.5 },
   'google/gemini-helium': { input: 1.5, output: 7.5 },
@@ -154,14 +155,18 @@ export function priceOf(model: string, given: string | undefined, setting: strin
   throw new Error(`Set ${setting} to the price of ${model}, such as "2,10"`);
 }
 
-export type Models = Partial<Record<AssistTier, ModelProvider>> & { best: ModelProvider };
+/** `icon` draws game icons. Without it, `standard` or `best` does. */
+export type Models = Partial<Record<AssistTier | 'icon', ModelProvider>> & {
+  best: ModelProvider;
+};
 
 /** Bytes of prompt counted to a token when reserving. Measured prompts run near 2.5 or more. */
 const PER_TOKEN = 1.8;
 
 /**
- * Reads `ZOLVERY_AI_MODEL`, `ZOLVERY_AI_STANDARD_MODEL`, and their prices, or
- * returns null without a key. Choosing only the first uses that model for everything.
+ * Reads `ZOLVERY_AI_MODEL`, `ZOLVERY_AI_STANDARD_MODEL`, `ZOLVERY_AI_ICON_MODEL`,
+ * and their prices, or returns null without a key. Choosing only the first uses
+ * that model for everything. Icons use the standard model unless given their own.
  */
 export function openRouterFrom(
   env: NodeJS.ProcessEnv,
@@ -174,9 +179,19 @@ export function openRouterFrom(
   const model = chosen || DEFAULT_MODEL;
   const best = make(model, priceOf(model, env.ZOLVERY_AI_PRICE, 'ZOLVERY_AI_PRICE'));
   const other = env.ZOLVERY_AI_STANDARD_MODEL?.trim() || (chosen ? model : STANDARD_MODEL);
-  if (other === model) return { best };
-  const price = priceOf(other, env.ZOLVERY_AI_STANDARD_PRICE, 'ZOLVERY_AI_STANDARD_PRICE');
-  return { best, standard: make(other, price) };
+  const models: Models = { best };
+  if (other !== model)
+    models.standard = make(
+      other,
+      priceOf(other, env.ZOLVERY_AI_STANDARD_PRICE, 'ZOLVERY_AI_STANDARD_PRICE'),
+    );
+  const icon = env.ZOLVERY_AI_ICON_MODEL?.trim();
+  if (icon)
+    models.icon =
+      icon === model
+        ? best
+        : make(icon, priceOf(icon, env.ZOLVERY_AI_ICON_PRICE, 'ZOLVERY_AI_ICON_PRICE'));
+  return models;
 }
 
 /** Reads a setting in dollars a day. */

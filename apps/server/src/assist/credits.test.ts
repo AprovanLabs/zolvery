@@ -1,7 +1,14 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Actor, AI_CREDITS, type AssistJob, can, paysForAi } from 'zolvery/platform';
+import {
+  type Actor,
+  AI_CREDITS,
+  type AssistJob,
+  can,
+  isRunning,
+  paysForAi,
+} from 'zolvery/platform';
 import { MIGRATIONS } from '../auth/players';
 import { BILLING_ON, billing, billingSwitch, flags, subscribe } from '../billing/testing';
 import { openStore } from '../core/store';
@@ -150,7 +157,13 @@ describe('building games', () => {
         return { text: a, cost: cost * CREDIT, truncated: false };
       },
     });
-    const models = { best: model('best', 20), standard: model('standard', 5) };
+    // Icons cost nothing here. `icon.test.ts` covers them.
+    const icon: ModelProvider = {
+      model: 'icon',
+      quote: () => 0,
+      complete: async () => ({ text: 'SUMMARY: No icon.', cost: 0, truncated: false }),
+    };
+    const models = { best: model('best', 20), standard: model('standard', 5), icon };
     s = await arena(
       {},
       ['ann'],
@@ -160,7 +173,7 @@ describe('building games', () => {
     const finish = (who: string, id: string): Promise<AssistJob> =>
       vi.waitFor(async () => {
         const j = (await s.as(who)(`/assist/jobs/${id}`)).body;
-        if (j.status === 'thinking' || j.status === 'checking') throw new Error('running');
+        if (isRunning(j)) throw new Error('running');
         return j;
       });
     const run = async (who: string, path: string, body: object) => {
@@ -247,7 +260,7 @@ describe('building games', () => {
     expect((await ann('/assist')).body.credits).toMatchObject({ left: 480, today: 130 });
     const budget = (await s.as('mod')('/assist/budget')).body;
     expect(budget.spent).toBe(0);
-    expect(budget.paid).toMatchObject({ accounts: 1, calls: 2, spent: 0.125 });
+    expect(budget.paid).toMatchObject({ accounts: 1, calls: 3, spent: 0.125 });
 
     s.app.store.run(
       `INSERT INTO assist_credits (player, period, day, kind, amount, at)
