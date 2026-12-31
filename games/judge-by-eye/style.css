@@ -1,0 +1,141 @@
+.judge {
+  gap: 12px;
+}
+.j-canvas {
+  display: block;
+  width: 100%;
+  max-width: calc(340px * var(--z-grow, 1));
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.j-canvas[data-live] {
+  touch-action: none;
+  cursor: crosshair;
+}
+.j-canvas :is(path, polyline, polygon, line, circle, rect) {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.j-fill {
+  fill: var(--z-used);
+}
+.j-mine .j-fill,
+.j-water {
+  fill: var(--z-accent);
+}
+.j-arm {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 5;
+}
+.j-pin,
+.j-beam,
+.j-dot {
+  fill: var(--z-ink);
+}
+.j-knob {
+  fill: var(--z-hold);
+  stroke: var(--z-ink);
+  stroke-width: 3;
+}
+.j-canvas:not([data-live]) .j-knob {
+  display: none;
+}
+.j-rule {
+  stroke: var(--z-rule);
+  stroke-width: 2;
+  stroke-dasharray: 4 6;
+}
+.j-true {
+  fill: none;
+  stroke: var(--z-deep);
+  stroke-width: 4;
+  stroke-dasharray: 8 7;
+}
+.j-jug {
+  fill: var(--z-soft);
+}
+.j-outline {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 3.5;
+}
+.j-level {
+  stroke: var(--z-ink);
+  stroke-width: 2.5;
+}
+.j-edge {
+  stroke: var(--z-ink);
+  stroke-width: 3;
+}
+.j-shape {
+  fill: var(--z-used);
+  stroke: var(--z-ink);
+  stroke-width: 3;
+}
+.j-box {
+  fill: var(--z-soft);
+}
+.j-mine .j-box {
+  fill: var(--z-tint);
+}
+.j-rope {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 10;
+}
+.j-rope-in {
+  fill: none;
+  stroke: var(--z-used);
+  stroke-width: 5;
+}
+.j-rope-in.j-own {
+  stroke: var(--z-accent);
+}
+.j-adjust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  max-width: calc(340px * var(--z-grow, 1));
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.j-adjust .z-button {
+  min-width: 52px;
+  padding-inline: 0;
+  font-size: 22px;
+}
+.j-adjust input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  accent-color: var(--z-ink);
+}
+.j-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.j-key i {
+  width: 28px;
+  border-top: 4px dashed var(--z-deep);
+}
+.j-back {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.j-back .z-tile {
+  min-width: 0;
+  padding-inline: 2px;
+}

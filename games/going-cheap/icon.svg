@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Going Cheap</title>
+  <path d="M128 24l84 84v112a12 12 0 0 1-12 12H56a12 12 0 0 1-12-12V108z" fill="#ff9a62"/>
+  <circle cx="128" cy="84" r="14"/>
+  <path d="M128 126v70M96 166l32 32 32-32" fill="none" stroke-width="18"/>
+</svg>
