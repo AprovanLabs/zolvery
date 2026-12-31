@@ -101,7 +101,7 @@ Invited makers open **My games** to start from a template, or choose **Remix** o
 
 The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](https://github.com/AprovanLabs/aprovan/tree/main/packages/rules-sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only things it can send are moves and the inputs of a real-time run.
 
-The site installs as an app and [plays saved games offline](apps/web/pwa/README.md). [`apps/android`](apps/android/README.md) wraps it for Android. [`apps/ios`](apps/ios/README.md) is a prototype for playing inside iMessage.
+The site installs as an app and [plays saved games offline](apps/web/pwa/README.md). [`apps/android`](apps/android/README.md) wraps it for Android, and every push to `main` builds a [test APK](apps/android/README.md#install-a-test-build). [`apps/ios`](apps/ios/README.md) is a prototype for playing inside iMessage.
 
 ## Serve it
 

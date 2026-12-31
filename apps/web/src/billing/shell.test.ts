@@ -27,7 +27,7 @@ it('sells only on the open web', () => {
   expect(at('/', { referrer: 'android-app://com.slack/' })).toBe('web');
   expect(at('/?shell=android')).toBe('store');
   expect(at('/play/x?shell=web&shell=android')).toBe('store');
-  expect(at('/', { referrer: 'android-app://com.aprovan.zolvery/' })).toBe('store');
+  expect(at('/', { referrer: 'android-app://app.aprovan.zolvery/' })).toBe('store');
   expect(at('/', { agent: 'Mozilla/5.0 Mobile/15E148 ZolveryApp/1' })).toBe('store');
   expect(at('/plans', { was: true })).toBe('store');
   expect(at('/t/x', { app: true, known: true })).toBe('store');

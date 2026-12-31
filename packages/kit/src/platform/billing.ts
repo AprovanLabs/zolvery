@@ -102,7 +102,8 @@ export const SHELL_PARAM = 'shell';
 export const ANDROID_SHELL = 'android';
 /** Part of the user agent of the iOS app's web view. */
 export const IOS_AGENT = 'ZolveryApp/';
-export const ANDROID_PACKAGE = 'com.aprovan.zolvery';
+/** Application id of the Android app, as in `apps/android/twa-manifest.json`. */
+export const ANDROID_PACKAGE = 'app.aprovan.zolvery';
 
 export interface Subscription {
   plan: PaidPlan;
