@@ -5,6 +5,7 @@ import { ExecError, RulesError } from 'zolvery/runtime';
 import { fakeIssuer, type Identify, type Issuer } from './auth';
 import { builtCatalog, type Catalog } from './catalog';
 import { BUDGET, type Config } from './config';
+import type { Step } from './db/store';
 import {
   type Ctx,
   compileRoute,
@@ -280,7 +281,7 @@ export interface Feature {
   /** Features that must be set up first. */
   after?: string[];
   /** Append-only SQL steps. */
-  migrations?: string[];
+  migrations?: Step[];
   setup(app: App): void | Promise<void>;
 }
 

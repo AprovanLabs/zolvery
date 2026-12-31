@@ -1,9 +1,22 @@
 import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
-import { BUDGET } from './config';
+import { join } from 'node:path';
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { bind } from './db/sql';
+import { openSqlite } from './db/sqlite';
+import type { Step } from './db/store';
 
-type Param = SQLInputValue;
+export { isStoreError, StoreError, type StoreErrorKind } from './db/errors';
+export type { Value } from './db/sql';
+export {
+  type DsqlStatement,
+  inBatches,
+  insertRows,
+  type Step,
+  type Store as AsyncStore,
+  stepSql,
+} from './db/store';
+
+type Param = SQLInputValue | readonly (string | number)[];
 
 /** The database inside `DATA_DIR`. */
 export const DB_FILE = 'zolvery.db';
@@ -56,38 +69,27 @@ export interface Store {
   /** Runs `work` atomically. Nested calls join the outer transaction. */
   tx<T>(work: () => T): T;
   /** Applies the steps of `scope` not yet applied. Steps are append-only. */
-  migrate(scope: string, steps: readonly string[]): void;
+  migrate(scope: string, steps: readonly Step[]): void;
   close(): void;
 }
 
 export function openStore(file: string): Store {
-  if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
-  const db = new DatabaseSync(file);
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA synchronous = NORMAL;
-    PRAGMA foreign_keys = ON;
-    PRAGMA busy_timeout = 3000;
-    PRAGMA cache_size = -${BUDGET.sqliteCacheKb};
-    PRAGMA mmap_size = 0;
-    CREATE TABLE IF NOT EXISTS migrations (scope TEXT PRIMARY KEY, applied INTEGER NOT NULL);
-  `);
-  const cache = new Map<string, StatementSync>();
-  const prep = (sql: string) => {
-    let s = cache.get(sql);
-    if (!s) {
-      if (cache.size > 200) cache.clear();
-      s = db.prepare(sql);
-      cache.set(sql, s);
-    }
-    return s;
-  };
+  const { db, prep, migrate } = openSqlite(file);
   let depth = 0;
 
   const store: Store = {
-    get: <T>(sql: string, ...p: Param[]) => prep(sql).get(...p) as T | undefined,
-    all: <T>(sql: string, ...p: Param[]) => prep(sql).all(...p) as T[],
-    run: (sql, ...p) => ({ changes: Number(prep(sql).run(...p).changes) }),
+    get: <T>(sql: string, ...p: Param[]) => {
+      const b = bind<SQLInputValue>(sql, p);
+      return prep(b.sql).get(...b.params) as T | undefined;
+    },
+    all: <T>(sql: string, ...p: Param[]) => {
+      const b = bind<SQLInputValue>(sql, p);
+      return prep(b.sql).all(...b.params) as T[];
+    },
+    run: (sql, ...p) => {
+      const b = bind<SQLInputValue>(sql, p);
+      return { changes: Number(prep(b.sql).run(...b.params).changes) };
+    },
     tx(work) {
       if (depth) return work();
       db.exec('BEGIN IMMEDIATE');
@@ -104,20 +106,7 @@ export function openStore(file: string): Store {
         depth--;
       }
     },
-    migrate(scope, steps) {
-      store.tx(() => {
-        const done =
-          store.get<{ applied: number }>('SELECT applied FROM migrations WHERE scope = ?', scope)
-            ?.applied ?? 0;
-        if (done > steps.length) throw new Error(`Database is newer than this build (${scope})`);
-        for (const step of steps.slice(done)) db.exec(step);
-        store.run(
-          'INSERT INTO migrations VALUES (?, ?) ON CONFLICT(scope) DO UPDATE SET applied = excluded.applied',
-          scope,
-          steps.length,
-        );
-      });
-    },
+    migrate: (scope, steps) => store.tx(() => migrate(scope, steps)),
     close: () => db.close(),
   };
   return store;

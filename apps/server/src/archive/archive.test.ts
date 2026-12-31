@@ -4,7 +4,7 @@ import { type Archive, CALENDAR, dayRef, hasArchive } from 'zolvery/platform';
 import { addDays, deriveSeed, type Game, periodEnd, platformDay } from 'zolvery/runtime';
 import { PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { openStore } from '../core/store';
+import { openStore, type Step, stepSql } from '../core/store';
 import generate from '../generate';
 import matchesFeature from '../matches';
 import { everyDay } from '../matches/series';
@@ -225,15 +225,15 @@ it('keeps the seed each day had before series', async () => {
 
 it('carries stored days and matches over as calendar entries', () => {
   const db = openStore(':memory:');
-  const before = (f: { name: string; migrations?: string[] }) =>
+  const before = (f: { name: string; migrations?: Step[] }) =>
     db.migrate(
       f.name,
       f.migrations!.slice(
         0,
-        f.migrations!.findIndex((m) => m.includes('_next (')),
+        f.migrations!.findIndex((m) => stepSql(m).includes('_next (')),
       ),
     );
-  const after = (f: { name: string; migrations?: string[] }) => db.migrate(f.name, f.migrations!);
+  const after = (f: { name: string; migrations?: Step[] }) => db.migrate(f.name, f.migrations!);
   before(matchesFeature);
   before(generate);
   before(review);

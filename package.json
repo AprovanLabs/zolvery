@@ -19,6 +19,8 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:s3": "ZOLVERY_TEST_S3=1 vitest run apps/server/src/core/storage/live.test.ts --reporter=verbose",
+    "test:pg": "node scripts/test-db.mjs postgres",
+    "test:dsql": "node scripts/test-db.mjs dsql",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "e2e": "playwright test"
   },
@@ -29,6 +31,7 @@
     "@playwright/test": "^1.66.1",
     "@resvg/resvg-wasm": "^2.6.2",
     "@types/node": "24",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",

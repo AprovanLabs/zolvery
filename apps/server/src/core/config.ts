@@ -10,6 +10,39 @@ export const BUDGET = {
   bodyBytes: 256 * 1024,
   requestMs: 15_000,
   sqliteCacheKb: 8 * 1024,
+  /** The async store. Limits follow Aurora DSQL. */
+  db: {
+    /** Rows and bytes one batch of a bulk write aims for. */
+    batchRows: 500,
+    batchBytes: 2 * 1024 * 1024,
+    /** Parameters in one statement. */
+    params: 10_000,
+    /** What one transaction may change, cascades included. */
+    txRows: 3000,
+    txBytes: 10 * 1024 * 1024,
+    /** Largest single value, row, and indexed key. */
+    valueBytes: 1024 * 1024,
+    rowBytes: 2 * 1024 * 1024,
+    keyBytes: 1024,
+    /** Connections to a remote database, and callers waiting for one. */
+    connections: 6,
+    waiting: 500,
+    connectMs: 10_000,
+    /** A statement unanswered for this long drops its connection. */
+    queryMs: 30_000,
+    /** How long a transaction waits for its turn. */
+    queueMs: 30_000,
+    /** Connections are replaced before DSQL ends them at 60 minutes. */
+    connectionLifeMs: 50 * 60_000,
+    idleMs: 5 * 60_000,
+    /** Retries after a conflict, and the first pause. */
+    retries: 5,
+    retryMs: 20,
+    /** Prepared statements kept per connection. */
+    statements: 200,
+    /** How long a migration waits for one index build. */
+    buildMs: 30 * 60_000,
+  },
   /** Shared copies of immutable files being served. */
   fileCacheBytes: 8 * 1024 * 1024,
   /** Stored files in S3. */
