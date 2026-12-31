@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Regift Parade</title>
+  <path d="M128 84C100 30 56 50 76 84zM128 84c28-54 72-34 52 0z"/>
+  <rect x="52" y="124" width="152" height="96" rx="8" fill="#ff9ec4"/>
+  <rect x="36" y="84" width="184" height="44" rx="8" fill="#ff9ec4"/>
+  <path d="M128 84v136" fill="none"/>
+</svg>
