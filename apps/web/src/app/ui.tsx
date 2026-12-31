@@ -13,8 +13,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { picturePath } from 'zolvery/platform';
-import { explain, type Loaded, SessionContext } from './api';
+import { type LinkPreview, PREVIEW_SIZE, picturePath } from 'zolvery/platform';
+import { api, explain, type Loaded, SessionContext, useLoad } from './api';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
 import { usePicture } from './pictures';
@@ -468,17 +468,71 @@ export const Meter = ({ value, max }: { value: number; max: number }) => (
   </span>
 );
 
+/** Shows what a link will look like in a chat, with ways to copy the link and keep its picture. */
+function SharePreview({
+  of,
+  kind,
+  file,
+  onClose,
+}: {
+  of: Shared;
+  kind: LinkPreview['kind'];
+  file: string;
+  onClose: () => void;
+}) {
+  const { pathname, search } = new URL(of.url);
+  const loaded = useLoad(of.url, () =>
+    api<LinkPreview>(`/preview?path=${encodeURIComponent(pathname + search)}`),
+  );
+  const [broken, setBroken] = useState(false);
+  const p = loaded.status === 'ready' && loaded.data.kind === kind ? loaded.data : null;
+  const src = p && !broken ? new URL(p.image.url).pathname : null;
+  return (
+    <Dialog title="Share" onClose={onClose}>
+      {(loaded.status === 'loading' || src) && (
+        <div className="share-preview">
+          {src ? (
+            <img src={src} alt={p!.image.alt} {...PREVIEW_SIZE} onError={() => setBroken(true)} />
+          ) : (
+            <Spinner />
+          )}
+        </div>
+      )}
+      <CopyField
+        label="Link"
+        value={of.url}
+        primary
+        share={{ label: 'Share link', title: of.title, text: of.text, bare: of.bare }}
+      />
+      {src && (
+        <a className="btn btn-quiet share-save" href={src} download={`${file}.png`}>
+          <Icon name="download" />
+          Save image
+        </a>
+      )}
+    </Dialog>
+  );
+}
+
 /** Shares through the host, or copies where there is no share sheet. */
 export function ShareButton({
   of,
   kind,
+  small,
   icon = 'share',
+  preview,
   onSent,
   children,
 }: {
   of: Shared;
   kind?: Kind;
+  small?: boolean;
   icon?: IconName;
+  /**
+   * Where there is no share sheet, shows the link's preview in a dialog
+   * when it is of this kind. `file` names the saved picture.
+   */
+  preview?: { kind: LinkPreview['kind']; file: string };
   /** Called once it was sent or copied. */
   onSent?: (how: 'sent' | 'copied') => void;
   children: ReactNode;
@@ -489,12 +543,16 @@ export function ShareButton({
     const t = setTimeout(() => setState(null), 2000);
     return () => clearTimeout(t);
   }, [state]);
+  const [shown, setShown] = useState(false);
   const copied = state === 'copied';
   return (
     <>
       <Button
         kind={kind}
+        small={small}
+        aria-haspopup={preview && !host.sheet() ? 'dialog' : undefined}
         onClick={async () => {
+          if (preview && !host.sheet()) return setShown(true);
           const how = await host.share(of);
           if (how === 'cancelled') return;
           setState(how);
@@ -504,6 +562,7 @@ export function ShareButton({
         <Icon name={copied ? 'check' : icon} />
         <span aria-live="polite">{copied ? 'Copied' : children}</span>
       </Button>
+      {shown && preview && <SharePreview of={of} {...preview} onClose={() => setShown(false)} />}
       {state === 'failed' && (
         <Dialog title="Share" onClose={() => setState(null)}>
           <CopyField

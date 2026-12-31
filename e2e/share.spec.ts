@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
-import { fits, player } from './people';
+import { fits, listen, player } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -9,25 +9,6 @@ test.beforeAll(async () => {
 test.afterAll(() => s?.close());
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true });
-
-/** Records what reaches the clipboard, or the share sheet of a touch screen. */
-async function listen(p: Page, sheet: boolean) {
-  await p.addInitScript((sheet) => {
-    const got: unknown[] = [];
-    Object.assign(window, { got });
-    Object.defineProperty(navigator, 'clipboard', {
-      value: { writeText: async (t: string) => void got.push(t) },
-    });
-    Object.defineProperty(navigator, 'share', {
-      value: sheet ? async (d: unknown) => void got.push(d) : undefined,
-    });
-    if (!sheet) return;
-    const real = window.matchMedia.bind(window);
-    window.matchMedia = (q) =>
-      q === '(pointer: coarse)' ? ({ matches: true } as MediaQueryList) : real(q);
-  }, sheet);
-  return () => p.evaluate(() => (window as unknown as { got: any[] }).got);
-}
 
 test('sends each move with a link of its own @phone', async ({ page, browser }) => {
   const slug = await s.real('tic-tac-toe');
@@ -166,7 +147,7 @@ test('starts a group game once everyone invited accepts @phone', async ({ page, 
 
 test('shares a daily result @phone', async ({ page, context }) => {
   const slug = s.add('dice');
-  await s.score(slug, 'today', 'rival', 500);
+  for (let i = 0; i < 5; i++) await s.score(slug, 'today', `rival${i}`, 500);
   await s.moves(slug, 'dee', [['bank'], ['bank'], ['bank']]);
   await context.addCookies([await s.cookie('dee')]);
   const copied = await listen(page, false);
@@ -175,6 +156,6 @@ test('shares a daily result @phone', async ({ page, context }) => {
   await expect(button(page, 'Copied')).toBeVisible();
   expect(await fits(page)).toBe(true);
   const [text] = await copied();
-  expect(text).toMatch(/^Lucky Five · .+\nBanked \d+ · #2 of 2\n/);
+  expect(text).toMatch(/^Lucky Five · .+\nBanked \d+ · #6 of 6\n/);
   expect(text.endsWith(`${s.url}/play/${slug}?mode=daily`)).toBe(true);
 });

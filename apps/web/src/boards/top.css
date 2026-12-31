@@ -1,0 +1,190 @@
+/* A place near the top of a leaderboard. Gold marks the achievement and nothing else. */
+.top-medal,
+.board-row[data-honored] .board-rank {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1;
+}
+.top-medal {
+  width: 52px;
+  height: 52px;
+  box-shadow:
+    inset 0 0 0 3px var(--gold),
+    inset 0 0 0 4.5px rgba(255, 255, 255, 0.75);
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+.top-medal[data-small] {
+  width: 24px;
+  height: 24px;
+  margin: 0 -2px;
+  box-shadow: none;
+  fill: var(--ink);
+}
+.board-row[data-honored] .board-rank {
+  width: 24px;
+  height: 24px;
+  margin: 0 -2px;
+  font-size: 13px;
+}
+
+.top-place {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 440px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  text-align: left;
+  transition: background var(--speed);
+}
+.top-place:hover {
+  background: color-mix(in srgb, var(--soft) 60%, var(--paper));
+}
+.top-burst {
+  position: relative;
+  display: grid;
+  flex: none;
+}
+.top-words {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted-strong);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.top-words strong {
+  margin-bottom: 2px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.top-words b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.top-steps {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 3px;
+  height: 60px;
+}
+.top-steps i {
+  position: relative;
+  width: 10px;
+  height: calc(42px - var(--i) * 7px);
+  border-radius: 3px 3px 1px 1px;
+  background: var(--line-strong);
+  transform-origin: bottom;
+}
+.top-steps i[data-on] {
+  background: var(--gold);
+}
+.top-steps svg {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  margin-left: -8px;
+  fill: var(--gold);
+}
+@media (max-width: 380px) {
+  .top-place {
+    gap: 12px;
+    padding: 14px 12px;
+  }
+  .top-steps {
+    display: none;
+  }
+}
+
+.top-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  margin: -2px 0 -4px;
+  color: var(--muted-strong);
+}
+.top-line > span:not(.top-medal) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.top-line b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.top-burst > i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0;
+}
+.top-burst > i:nth-child(even) {
+  background: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .top-place[data-fresh] {
+    animation: top-in 360ms cubic-bezier(0.4, 0.1, 0.2, 1) both;
+  }
+  .top-place[data-fresh] .top-medal {
+    animation: top-pop 520ms 120ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+  .top-place[data-fresh] .top-burst > i {
+    animation: top-spark 640ms calc(260ms + var(--i) * 20ms) ease-out both;
+  }
+  .top-place[data-fresh] .top-steps i {
+    animation: top-grow 420ms calc(160ms + (4 - var(--i)) * 60ms) cubic-bezier(0.4, 0.1, 0.2, 1)
+      both;
+  }
+  .top-place[data-fresh] .top-steps svg {
+    animation: top-pop 420ms 640ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+}
+@keyframes top-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes top-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-20deg);
+  }
+}
+@keyframes top-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes top-spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(22px);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(40px) scale(0.4);
+  }
+}

@@ -1,6 +1,13 @@
 // What matches and leaderboards add to the home and game pages.
 import { useEffect, useRef, useState } from 'react';
-import { type BoardOverview, can, hasAccount, type Progress, type Today } from 'zolvery/platform';
+import {
+  type BoardOverview,
+  can,
+  hasAccount,
+  isPublic,
+  type Progress,
+  type Today,
+} from 'zolvery/platform';
 import { counts, type ManifestBoard, type MatchHost, type MatchKind, ranks } from 'zolvery/runtime';
 import { api, shared, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
@@ -12,8 +19,9 @@ import { DayLeft } from '../play/layout';
 import { boardsPage, contentPage, playPath, SETUP } from '../play/model';
 import { Boards, boardsPath, SignIn } from './Board';
 import { addsPastDays, suppliesContent } from './Content';
-import { boardsFor, duration, formatValue, sharedResult } from './format';
-import { DAILY, liveModes, liveOf, RANKED } from './live';
+import { boardsFor, earned, placeLine, sharedResult, standingLine } from './format';
+import { DAILY, type LiveHost, liveModes, liveOf, RANKED } from './live';
+import { SharePlace, TopPlace } from './TopPlace';
 import { useChanges, Voting } from './Voting';
 
 /** Counts up whenever a match opens or ends. */
@@ -136,6 +144,7 @@ export function Banner({ game, host, mode, modes }: GameSlot) {
 
 function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
   const live = liveOf(host)!;
+  const { day: today } = useSession();
   const { boards } = game.manifest;
   const path = boardsPath(game.slug);
   const loaded = useLoad(
@@ -153,6 +162,14 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
   if (loaded.status === 'loading') return null;
   const seen = loaded.status === 'ready' ? loaded.data : [];
   const placed = order.map((b) => seen.find((o) => o.board.id === b.id)).find((o) => o?.me);
+  const top =
+    placed &&
+    live.status === 'finished' &&
+    live.ranked &&
+    isPublic(game) &&
+    earned(placed, kind, live.observation, today)
+      ? placed
+      : undefined;
   const done =
     live.daily && live.today?.match?.id === live.id && live.today.used >= live.today.attempts;
   const other = done
@@ -168,32 +185,42 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
     result.forfeit === undefined &&
     !game.private &&
     !game.hidden;
-  const share = shareable && (
-    <ShareButton
-      kind={ballot || !done ? 'secondary' : 'primary'}
-      of={{
-        url: location.origin + playPath(game.slug, DAILY),
-        title: game.manifest.name,
-        text: sharedResult(game.manifest, { day, result }, placed, live.today?.attempts === 1),
-      }}
-    >
-      Share result
-    </ShareButton>
+  const shareKind = ballot || !done ? 'secondary' : 'primary';
+  const share = top ? (
+    <SharePlace game={game} of={top} day={day} kind={shareKind}>
+      {shareable ? 'Share result' : 'Share your place'}
+    </SharePlace>
+  ) : (
+    shareable && (
+      <ShareButton
+        kind={shareKind}
+        of={{
+          url: location.origin + playPath(game.slug, DAILY),
+          title: game.manifest.name,
+          text: sharedResult(game.manifest, { day, result }, placed, live.today?.attempts === 1),
+        }}
+      >
+        Share result
+      </ShareButton>
+    )
   );
 
   if (!placed && !ballot && !other && !share) return null;
   return (
     <div className="board-outcome">
-      {placed?.me && (
-        <Link className="board-place" to={boardsPage(game.slug, placed.board.id)}>
-          <b>
-            #{placed.me.rank} of {placed.total.toLocaleString()}
-          </b>
-          <span>
-            {placed.board.title} · {formatValue(placed.board, placed.me.value)}
-            {placed.me.time !== undefined && ` in ${duration(placed.me.time)}`}
-          </span>
-        </Link>
+      {top ? (
+        <TopPlace
+          of={top}
+          to={boardsPage(game.slug, top.board.id)}
+          fresh={!!(host as LiveHost).watched}
+        />
+      ) : (
+        placed?.me && (
+          <Link className="board-place" to={boardsPage(game.slug, placed.board.id)}>
+            <b>{placeLine(placed.me.rank, placed.total)}</b>
+            <span>{standingLine(placed.board, placed.me)}</span>
+          </Link>
+        )
       )}
       {ballot && share}
       {ballot && (

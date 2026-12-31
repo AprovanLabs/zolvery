@@ -31,6 +31,7 @@ colors:
   line-strong: "#e7e7ea"
   brand: "#3059d4"
   brand-soft: "#e6ecfb"
+  gold: "#ffd84d"
   game-ink: "#161616"
   game-paper: "#ffffff"
   game-muted: "#5c5c63"
@@ -50,7 +51,7 @@ colors:
   game-seat-5: "#6fd3e0"
 ```
 
-The app is nearly colorless. `brand` marks keyboard focus, the logo, and the signed-in player.
+The app is nearly colorless. `brand` marks keyboard focus, the logo, and the signed-in player. `gold` marks a place in the top five of a public leaderboard and nothing else.
 
 Inside a game, color carries meaning and everything else is ink, paper, and grey. Each seat keeps one color, from `seatColor(seat)`. `game-hold` marks a held or selected piece, `game-good` and `game-bad` mark outcomes, and `game-used` marks something spent. `game-soft` is a neutral grey for card tables, hovers, and quiet highlights. Text on these fills is always `game-ink`. `game-faint` is only for spent or inactive items.
 
@@ -276,6 +277,8 @@ components:
 
 App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`, `SelectRow`, `NumberRow`, `ChoiceRow`, `Cards`, `SwitchRow`, `Chips`, `More`, `Rows`, `Row`, `RowButton`, `RowLink`, `Strip`, `Toast`, `Button`, `ButtonLink`, `BarButton`, `TextButton`, `Tabs`, `SearchField`, `CopyField`, `Dialog`, `Menu`, `Icon`, `Avatar`, `GameIcon`, `Notice`, `Problem`, and `Load`. Pages in the 560px column use `<Page narrow>`, which lines the top bar up with the content in `<main className="column">`. Features add to the home and game pages through the slots in `apps/web/src/app/features.ts`. Secondary buttons, inputs, and cards have a 1px `line-strong` border. Games in a list are plain rows with a 44px icon. A quiet heart marks a favorite and fills with ink when on. A leaderboard shows the top entries as flat rows divided by hairlines, each with the player's `Avatar`, and marks the viewer's own row with a flat band of `surface-soft` that runs to the edges of its dialog. An empty leaderboard shows a small podium above one line and at most one action.
 
+A place in the top five of a public leaderboard is celebrated by the pieces in `apps/web/src/boards/TopPlace.tsx`. Under the result, a white card holds a gold medal with the place, one line of congratulations, and five small steps with the player's own in gold. It animates once, briefly, when the match has just ended. Above a leaderboard the same news takes one plain line with a small gold star and a **Share** button, and that player's rank sits on gold.
+
 Pages where moderators review and manage things add the pieces in `apps/web/src/app/manage.tsx`: `Items`, `Item`, `Quote`, `Excerpt`, `Fold`, `Tag`, `Glyph`, `Facts`, `Figures`, `Toolbar`, `Dock`, `Stack`, `Confirm`, `InlineForm`, `Empty`, and `useSaid`. Each kind of work has its own area in a sidebar, which becomes a row of pills on phones, with a count of what waits there. Items are rows divided by hairlines, with the content set apart on `surface-soft` and small buttons beneath. A `Tag` turns to ink when it needs attention. Long lists keep their main action in a `Dock` at the foot of the screen, and actions that can be reversed offer **Undo** in place of a question.
 
 Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Dice`, `Card`, `Hand`, `Trick`, `CardTable`, `TableBar`, `Piles`, `Pile`, `Spread`, `MahjongFace`, `CardChip`, `SeatTag`, `SuitMark`, `Token`, `Choice`, `Field`, `Keypad`, `Status`, `Controls`, `ToolButton`, `HintButton`, `Heading`, `Stats`, `Stat`, `Meter`, `Badge`, `Row`, `Panel`, `Tile`, `Scorecard`, `Figure`, `ShotTable`, `BallIcon`, `RegionMap`, `SketchPad`, `DrawingView`, `Playfield`, `Council`, `RoleHeader`, `Roster`, `Talk`, `VoteButtons`, `Reveal`, `Private`, `GameRecord`, `Reference`, `Steady`, `Text`, `Column`, `EntryField`, `EntryList`, and `VoteHistory` from `zolvery`. `game-red` is only for hearts and diamonds. A dot on a board marks a legal move and a ring marks a capture. A card that wins a trick keeps its face and takes a ring in the winner's seat color, and a dashed place marks who plays next. Mahjong tiles lead with a large numeral over one emblem per suit, and each suit differs in shape as well as color. A wide `ShotTable` stands upright on portrait screens and fits its controls on screen without scrolling. Its guide is a white line, a red mark warns of a foul, and each seat's ball carries its own mark. A `Playfield` for a real-time game fills the screen and turns the same way. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
@@ -284,7 +287,7 @@ A view reads from top to bottom: scores in `Seats` or `Stats`, the play area, on
 
 Game icons are simple, bold, blocky drawings in black and white with one accent color, readable at 30px. Icons that AI draws for makers follow the same style, with one accent from a fixed palette.
 
-Link preview pictures follow the same rules on white. Seat colors mark players and whose turn it is, gold marks a win or the last move, and boards and open seats stay neutral.
+Link preview pictures follow the same rules on white. Seat colors mark players and whose turn it is, gold marks a win, a top place, or the last move, and boards and open seats stay neutral.
 
 ## Do's and Don'ts
 

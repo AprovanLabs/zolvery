@@ -256,3 +256,22 @@ export async function readRules(page: Page) {
   await rulesOf(page).getByRole('button', { name: 'Start playing' }).click();
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
 }
+
+/** Records what reaches the clipboard, or the share sheet of a touch screen. */
+export async function listen(p: Page, sheet: boolean) {
+  await p.addInitScript((sheet) => {
+    const got: unknown[] = [];
+    Object.assign(window, { got });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (t: string) => void got.push(t) },
+    });
+    Object.defineProperty(navigator, 'share', {
+      value: sheet ? async (d: unknown) => void got.push(d) : undefined,
+    });
+    if (!sheet) return;
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q) =>
+      q === '(pointer: coarse)' ? ({ matches: true } as MediaQueryList) : real(q);
+  }, sheet);
+  return () => p.evaluate(() => (window as unknown as { got: any[] }).got);
+}
