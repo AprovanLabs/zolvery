@@ -1,4 +1,4 @@
-# Judge by Eye
+# Keen Eye
 
 Size the missing blue piece by eye so everything fits together.
 

@@ -19,7 +19,7 @@ import {
   type Task,
 } from './tasks';
 
-describe('judge by eye', () => {
+describe('keen eye', () => {
   it('deals a pie, a tank, a flock, and one more', async () => {
     const seen = new Set<Task>();
     for (let i = 0; i < 40; i++) {

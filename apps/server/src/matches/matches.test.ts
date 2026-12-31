@@ -217,6 +217,13 @@ describe('matches', () => {
 });
 
 describe('rebuilt games', () => {
+  it('shows a renamed game by its current name in history', async () => {
+    await a.play('ann', 'score', ['stop']);
+    await a.publish('score', variant({ name: 'Tally' }));
+    const h = (await a.as('ann')(`/players/${a.ids.ann}/matches`)).body;
+    expect(h.matches[0]).toMatchObject({ game: 'score', title: 'Tally' });
+  });
+
   it('carries matches over only while the rules are the same', async () => {
     const ann = a.as('ann');
     const old = await a.play('ann', 'daily', ['add', 1]);
