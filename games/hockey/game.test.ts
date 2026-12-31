@@ -76,7 +76,7 @@ describe('hockey', () => {
     s.p[3].cool = 0;
     s.team[1].on = 3;
     s.team[1].lock = 99;
-    pass(s, 0, -1);
+    run(s, 1, toPad({ x: 650, y: 80, pointing: true, altTaps: 1 }));
     until(s, () => s.has >= 0);
     expect(s.has).toBe(3);
   });

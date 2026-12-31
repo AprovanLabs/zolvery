@@ -365,13 +365,15 @@ export function pickMate(s: State, seat: Seat, dx: number, dy: number, point?: P
     if (i === s.has) continue;
     const q = s.p[i];
     const d = dist(p.x, p.y, q.x, q.y) || 1;
+    const clear = lane(s, seat, p.x, p.y, q.x, q.y);
     let v =
-      Math.min(120, lane(s, seat, p.x, p.y, q.x, q.y)) * 1.6 +
+      Math.min(120, clear) * 1.6 -
+      (clear < 36 ? 250 : 0) +
       Math.min(160, space(s, seat, q.x, q.y)) * 0.6 +
       (q.x - p.x) * way(seat) * 0.35 -
       Math.max(0, d - 380) * 0.5;
     if (point) v -= dist(point[0], point[1], q.x, q.y) * 1.5;
-    else if (dx || dy) v += (((q.x - p.x) * dx + (q.y - p.y) * dy) / d) * 260;
+    else if (dx || dy) v += (((q.x - p.x) * dx + (q.y - p.y) * dy) / d) * 180;
     if (i === s.team[seat].to) v += 30;
     if (v > top) {
       top = v;
