@@ -19,7 +19,7 @@ const live = (game: FrameLocator) => game.locator('.g-ring[data-live]');
 
 test('takes and gives against the bot in Sidegift @phone', async ({ page, isMobile }) => {
   const { game, errors, status } = await open(page);
-  await expect(status).toHaveText('Your turn. Take any card. The next one clockwise goes to Bot.');
+  await expect(status).toHaveText('Your turn. Take any card. The next one clockwise goes to them.');
   await expect(cards(game)).toHaveCount(16);
   const card = cards(game).nth(3);
   if (isMobile) await card.tap();
@@ -55,7 +55,7 @@ test('finishes Sidegift by keyboard between two people', async ({ page }) => {
     }
   };
   await round();
-  await expect(status).toContainText('Player 2 starts the next round.');
+  await expect(status).toContainText(/starts the next round/);
   const next = game.getByRole('button', { name: 'Next round' });
   await expect(next).toBeFocused();
   await page.keyboard.press('Enter');
@@ -70,7 +70,7 @@ test('finishes Sidegift by keyboard between two people', async ({ page }) => {
 
 test('plays Sidegift at an online table', async ({ page, browser, baseURL }) => {
   const t = await seatTwo(page, browser, baseURL!, 'sidegift');
-  await expect(t.away.getByRole('status')).toHaveText(`${t.ada} is playing…`);
+  await expect(t.away.getByRole('status')).toHaveText('Waiting…');
   await cards(t.away).first().click();
   await expect(cards(t.away)).toHaveCount(16);
   await cards(t.host).first().click();

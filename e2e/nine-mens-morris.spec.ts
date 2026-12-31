@@ -100,7 +100,7 @@ test("plays Nine Men's Morris by keyboard", async ({ page }) => {
 
 test("plays Nine Men's Morris at an online table", async ({ page, browser, baseURL }) => {
   const { ada, bo, guest, close } = await seatTwo(page, browser, baseURL!, 'nine-mens-morris');
-  await expect(status(guest)).toHaveText(`${ada} is playing…`);
+  await expect(status(guest)).toHaveText('Waiting…');
   await sq(page, 'd2').click();
   await expect(sq(guest, 'd2')).toHaveAccessibleName(`d2, ${ada}'s piece`);
   await sq(guest, 'b4').click();

@@ -35,13 +35,6 @@
   background: var(--z-ink);
   color: var(--z-paper);
 }
-.d-news {
-  margin: 0;
-  color: var(--z-muted);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
-}
 .d-acts .z-button {
   min-width: 130px;
   padding-inline: 16px;

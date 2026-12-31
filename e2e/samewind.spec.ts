@@ -67,7 +67,7 @@ test('finishes Samewind by keyboard between two people', async ({ page }) => {
 
 test('plays Samewind at an online table', async ({ page, browser, baseURL }) => {
   const t = await seatTwo(page, browser, baseURL!, 'samewind');
-  await expect(t.away.getByRole('status')).toHaveText(`${t.ada} is playing…`);
+  await expect(t.away.getByRole('status')).toHaveText('Waiting…');
   await courses(t.host).first().click();
   await expect(t.away.getByRole('status')).toContainText(`${t.ada} caught`);
   await courses(t.away).first().click();

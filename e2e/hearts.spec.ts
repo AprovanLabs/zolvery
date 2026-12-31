@@ -166,7 +166,7 @@ test('plays Hearts at an online table', async ({ page, browser }) => {
   await playOut();
   await expect(game.getByRole('table', { name: 'Hand 1 scores' })).toBeVisible();
   await game.getByRole('button', { name: 'Deal hand 2' }).click();
-  await expect(status).toHaveText('Waiting for Bo, Cy and Di…');
+  await expect(status).toHaveText('Waiting for the others…');
   const { seq } = await look(0);
   await Promise.all([1, 2, 3].map((i) => send(i, ['next'], seq)));
   await expect(status).toHaveText('Choose three cards to pass right.');

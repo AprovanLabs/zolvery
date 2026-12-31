@@ -42,6 +42,8 @@ export function useTable() {
   const you = (seat: Seat) => !shared && !!seats[seat]?.local;
   const name = (seat: Seat) => (you(seat) ? 'You' : (seats[seat]?.name ?? ''));
   const active = !result && me !== null && turn.includes(me);
+  // With one opponent, "them" is as clear as a name.
+  const rival = (seat: Seat) => seats.length === 2 && local.length === 1 && !you(seat);
   return {
     /** True when several people share this device. */
     shared,
@@ -53,9 +55,13 @@ export function useTable() {
     whose: (seat: Seat) => (you(seat) ? 'Your' : `${name(seat)}'s`),
     /** `You have` or `Ada has`. */
     say: (seat: Seat, plain: string, third: string) => `${name(seat)} ${you(seat) ? plain : third}`,
+    /** Mid-sentence: `you`, `them` for a lone opponent, else `Ada`. */
+    them: (seat: Seat) => (you(seat) ? 'you' : rival(seat) ? 'them' : name(seat)),
+    /** Mid-sentence: `your`, `their` for a lone opponent, else `Ada's`. */
+    their: (seat: Seat) => (you(seat) ? 'your' : rival(seat) ? 'their' : `${name(seat)}'s`),
     /** `Your turn.` or `Ada's turn.` */
     turnOf: (seat: Seat) => `${you(seat) ? 'Your' : `${name(seat)}'s`} turn.`,
-    /** What to say while another seat plays. */
+    /** What to say while another seat plays. `Status` drops the name where `Seats` shows it. */
     waiting: turn.length ? `${name(turn[0])} is playing…` : '',
   };
 }

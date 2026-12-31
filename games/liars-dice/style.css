@@ -56,16 +56,9 @@
 .l-reveal li {
   --z-die-size: 32px;
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) 20px;
+  grid-template-columns: auto minmax(0, 1fr) 20px;
   align-items: center;
   gap: 8px;
-}
-.l-reveal .z-tag {
-  justify-self: start;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .l-reveal .l-row {
   flex-wrap: nowrap;

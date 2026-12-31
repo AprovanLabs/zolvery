@@ -214,7 +214,6 @@ export default function View({
             <span>
               Round {s.round} of {s.rounds}
             </span>
-            <span>{table.turnOf(s.turn).slice(0, -1)}</span>
           </TableBar>
         </>
       )}

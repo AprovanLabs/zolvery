@@ -375,7 +375,7 @@ export default function View({ state, me, result, move, seq }: ViewProps<typeof 
           size={width > 18 ? 36 : width > 12 ? 42 : 52}
           onPick={own ? tapSet : undefined}
           label={`${table.whose(seat)} sets`}
-          empty={over ? 'No sets' : `${table.whose(seat)} sets go here`}
+          empty={over ? 'No sets' : seat === me ? 'Your sets go here' : 'Their sets go here'}
         />
       </div>
     );

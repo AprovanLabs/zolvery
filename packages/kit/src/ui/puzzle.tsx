@@ -20,6 +20,7 @@ import type { Beats } from './beat';
 import { EditQueue } from './edits';
 import { useKeys } from './keys';
 import { animate, rise, settle, shake, useChange } from './motion';
+import { useSpared } from './named';
 import { useSteady } from './steady';
 
 export { useKeepFocus, useKeys, useTouch } from './keys';
@@ -176,7 +177,9 @@ const MARKS = {
 
 /**
  * The one line of guidance under a board. `turn` fills it with a seat's
- * color. It keeps its height when the words wrap.
+ * color. It keeps its height when the words wrap. Where `Seats` shows whose
+ * turn it is, "Ada is playing…" reads "Waiting…", and a name said twice in a
+ * row is said once.
  */
 export function Status({
   error,
@@ -198,7 +201,10 @@ export function Status({
   children?: ReactNode;
 }) {
   const told = error || done ? null : (beat?.now ?? null);
-  const children = told ? [told.text, told.detail].filter(Boolean).join(' ') : words;
+  const children = useSpared(
+    told ? [told.text, told.detail].filter(Boolean).join(' ') : words,
+    !error,
+  );
   const tone = told ? told.tone : given;
   const turn = told ? (told.by ?? null) : whose;
   const box = useRef<HTMLParagraphElement>(null);

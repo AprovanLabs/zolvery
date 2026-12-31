@@ -64,7 +64,7 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Offer choices as `<Tile>`s in a `<Row>`, with a `figure` and a `caption`. A game without a board still needs a play area: build it from large `<Tile>`s, `<Meter>`s, and one `<Panel>`. Group related things in a `<Panel>`, left untinted unless the tint means something. List scores in a `<Scorecard>`. Use `<Heading>` for a prompt or a round, with a `detail` sentence when players need to know what to do or what counts as a good answer, and never repeat the game's name.
 - Set any other words with `<Text>` in place of a bare `<p>` or styled `<span>`: `look="quiet"` for an aside, `"label"` for a few words over a group, `"title"` for a short name, `"number"` for a figure. Give it a `tone` only for an outcome. Stack a label over its group with `<Column gap="tight">`. Plain headings, paragraphs, and lists in a `Board` already take the house type and no margins, so don't restyle them. Keep text at 12px or more and let long words wrap.
 - Keep one `<Button primary>` at most. Name what a button does and its value, such as "Bank 15".
-- Use `useTable()` for names and turn wording, and `const send = useSend(); send(() => move('go', 1))` to send moves. `<Status turn={me}>` highlights the player's turn.
+- Use `useTable()` for turn wording, and `const send = useSend(); send(() => move('go', 1))` to send moves. `<Status turn={me}>` highlights the player's turn.
 - Don't show a disabled primary button for most of the game.
 - Show what just happened: `last` on the cell, a `<Badge>`, or the status line. Don't add event logs, move histories, or paragraphs of rules.
 - Everything must fit a 360px-wide phone. Avoid fixed widths over 320px.
@@ -81,6 +81,16 @@ Nothing should jump when a turn passes or a player chooses. The board, the playe
 - Put buttons that come and go below the play area, inside `Controls`. Where something sits below them, give `Controls` a `height` in pixels, such as `height={56}`, to hold their room from the start.
 - Wrap parts that replace each other between phases, such as choices that give way to a summary and its verdict, in one `<Steady height={120}>`. It keeps the height of its tallest content. A `Board` holds up to 200px of empty room by itself and treats a larger change as a new phase.
 - Keep guidance to one short sentence. Give changing text a fixed number of lines with `<Text lines={2}>`. Numbers already keep an even width. In custom CSS, mark selection with `box-shadow` or `outline` so that borders keep their width, and move things with `transform`, which shifts no layout.
+
+## Player names
+
+Name each player once, in `<Seats>`. The rest of the view points to players by their mark, their place, or a pronoun.
+
+- While another seat plays, show `table.waiting` in `<Status>`. `Seats` lights that seat, so `Status` leaves the name out by itself. Don't add a second "Ada's turn" label elsewhere.
+- To show whose cards, pile, side, or column something is, use `<SeatTag seat={s} />`, which draws the same mark `Seats` shows. Add a word only when needed: `<SeatTag seat={s}>+8</SeatTag>`. `<Trick>` and the `columns` of `<Scorecard>` do this by themselves. Never write `{table.name(s)}` as a label.
+- Mention a name in at most one sentence on screen, to tell what someone did: "Ada took 8 and won 4." After that, or where the mark already shows who, leave the name out: "Nobody beat that."
+- With one opponent, use `table.them(s)` and `table.their(s)` mid-sentence: "Pass it to them", "Call their card".
+- Keep full names in `label` and `aria-label` for screen readers. Hidden-role games, where talk is about who did what, may name players more freely.
 
 ## Motion
 

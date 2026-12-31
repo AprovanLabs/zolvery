@@ -266,7 +266,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
                 data-won={won ? true : undefined}
                 style={won ? tint(won.winner) : undefined}
               >
-                <span>{won ? `${table.name(won.winner)} took` : 'Prize'}</span>
+                <span>{won ? 'Taken' : 'Prize'}</span>
                 <b key={`${done.length}${!!won}`}>{won ? `+${won.points}` : stake}</b>
               </div>
             </Trick>

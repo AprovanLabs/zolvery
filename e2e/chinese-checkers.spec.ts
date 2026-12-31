@@ -117,7 +117,7 @@ test('plays Chinese Checkers at an online table', async ({ page, browser, baseUR
   await guest.getByRole('button', { name: 'Join table' }).click();
   await page.getByRole('button', { name: 'Start with 2 players' }).click();
 
-  await expect(status(guest)).toHaveText(`${ada} is playing…`);
+  await expect(status(guest)).toHaveText('Waiting…');
   // Each player sees their own side at the bottom.
   const low = (await hole(guest, 8, -4).boundingBox())!;
   const high = (await hole(guest, -8, 4).boundingBox())!;

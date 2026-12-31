@@ -86,8 +86,8 @@ test('scores a round in a shared game', async ({ page }) => {
 });
 
 test('plays Shuffleboard at an online table', async ({ page, browser, baseURL }) => {
-  const { ada, close, guest } = await seatTwo(page, browser, baseURL!, 'shuffleboard');
-  await expect(status(guest)).toHaveText(`${ada} is playing…`);
+  const { close, guest } = await seatTwo(page, browser, baseURL!, 'shuffleboard');
+  await expect(status(guest)).toHaveText('Waiting…');
   await slide(page);
   await expect(table(guest)).toHaveAttribute('data-live', 'true', { timeout: 10000 });
   await expect(puck(guest, 0)).toHaveText('2');

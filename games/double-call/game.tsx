@@ -138,7 +138,7 @@ function Place({
   const table = useTable();
   return (
     <div className="d-place" style={tint(seat)}>
-      <span className="d-who">{table.name(seat)}</span>
+      <SeatTag seat={seat} />
       <div className="d-spot">
         {card === undefined && <Card slot small className="d-card" />}
         <Spread
@@ -162,11 +162,10 @@ function Called({ call, children }: { call: Call; children?: ReactNode }) {
 }
 
 function Gain({ to, points }: { to: Seat; points: number }) {
-  const table = useTable();
   return (
     <span className="d-gain z-appear" style={tint(to)}>
+      <SeatTag seat={to} />
       <b>+{points}</b>
-      <span>{table.name(to)}</span>
     </span>
   );
 }
@@ -210,11 +209,7 @@ function Record({ rounds }: { rounds: Round[] }) {
     <GameRecord>
       <Scorecard
         className="d-record"
-        columns={[0, 1].map((s) => (
-          <SeatTag key={s} seat={s}>
-            {table.name(s)}
-          </SeatTag>
-        ))}
+        columns={[0, 1].map((s) => <SeatTag key={s} seat={s} />)}
         rows={[
           ...rounds.map((r, i) => ({
             label: i + 1,
@@ -285,7 +280,8 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
       return (
         <Place key={s} seat={s} card={last[s].card}>
           <span className="d-guess">
-            <span>{table.name(caller)}</span>called
+            <SeatTag seat={caller} />
+            called
             <Called call={last[caller].call}>{last[caller].call}</Called>
           </span>
           <Gain {...settle(last, s)} />
@@ -302,9 +298,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
       const c = mine?.card ?? card;
       return (
         <Place key={s} seat={s} card={c ?? undefined}>
-          <Stake points={c ?? 'You get its value'}>
-            If <span>{table.name(rival)}</span> misses
-          </Stake>
+          <Stake points={c ?? 'You get its value'}>If they miss</Stake>
         </Place>
       );
     }
@@ -350,7 +344,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
       : 'Both players are choosing…';
   } else if (!choosing) hint = `You called ${mine?.call}. Waiting for ${table.name(rival)}…`;
   else if (nudge) hint = nudge;
-  else if (card !== null) hint = `Now call ${table.whose(rival)} card.`;
+  else if (card !== null) hint = `Now call ${table.their(rival)} card.`;
   else if (showing) {
     const got = scores([last]);
     hint = turned
@@ -386,7 +380,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
             ))}
           </div>
           <div className="d-calls">
-            <span className="d-label">Cards {table.name(rival)} has left</span>
+            <span className="d-label">Cards they have left</span>
             <Row columns={2}>
               {CALLS.map((side) => {
                 const open = cardsOn(side).filter((c) => theirs.includes(c));

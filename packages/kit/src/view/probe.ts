@@ -1,6 +1,7 @@
 // Measures a rendered game for the layout checks. Only scan frames carry it.
 // It runs after the kit's runtime and before the game's code.
 
+import { judgeNames } from '../ui/names';
 import { judgeShifts, judgeWords, type Part, type Words } from './shift';
 
 type Finding = [id: string, detail: string];
@@ -237,6 +238,18 @@ function measure(): Finding[] {
   const sets = [...looks.values()];
   if (sets.some((a, i) => sets.some((b, j) => j > i && [...a].every((l) => b.has(l)))))
     out.push(['pieces', "Different players' pieces look the same"]);
+
+  // Names the seats already show.
+  const seated = all('.z-seats .z-seat-name').map((el) => el.textContent ?? '');
+  if (seated.length > 1 && !document.querySelector('.z-council, .z-roster')) {
+    const said: string[] = [];
+    for (const el of painted) {
+      if (el.closest('.z-seats, .z-hidden, svg, button, select, option, details')) continue;
+      for (const n of el.childNodes) if (n.nodeType === 3) said.push(n.textContent ?? '');
+    }
+    const often = judgeNames(said.join('\n'), seated);
+    if (often) out.push(['names', often]);
+  }
 
   if (errors.length) out.push(['errors', errors[0]]);
   return out;
