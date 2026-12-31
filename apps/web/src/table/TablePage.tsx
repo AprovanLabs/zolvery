@@ -389,6 +389,7 @@ function Waiting(props: Props & { error: string | null }) {
         <Setup {...props} />
         <Settings {...props} />
         <Wiring {...props} />
+        {seated && <Slot name="table.settings" props={{ table }} />}
       </div>
       <Problem>{error}</Problem>
       <div className="actions table-buttons">
@@ -707,6 +708,11 @@ function Room({
               <Setup {...props} />
               <Settings {...props} />
               <Wiring {...props} status={playing && direct ? status : undefined} />
+              {seated && (
+                <div className="table-settings">
+                  <Slot name="table.settings" props={{ table }} />
+                </div>
+              )}
               {table.status === 'over' && seated && (
                 <>
                   {table.players.length < game.manifest.seats.max && (
@@ -753,7 +759,12 @@ function Room({
             }}
             retryLabel="Try again"
             action={<Next {...props} />}
-            below={passing}
+            below={
+              <>
+                {passing}
+                {playing && seated && <Slot name="table.below" props={{ table }} />}
+              </>
+            }
             hold={passesTurns(table, me)}
             extra={
               <div className="table-after">

@@ -1,0 +1,281 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { defineGame } from 'zolvery/guest';
+import { type Table, TERMS_VERSION, turnPath } from 'zolvery/platform';
+import { cookieFrom, signIn, signInFrom } from '../auth/testing';
+import { defineFeature, PLAYERS } from '../core/app';
+import { BUDGET } from '../core/config';
+import { arena } from '../matches/testing';
+import moderation from '../moderation';
+import { PREVIEWS } from '../previews';
+import tables from '../tables';
+import { TABLES } from '../tables/events';
+import { atTable, rally } from '../tables/testing';
+import { notificationsFeature } from '.';
+import { type Alert, type Delivery, NOTIFICATIONS, type Transport } from './service';
+
+let a: Awaited<ReturnType<typeof arena>>;
+let t: ReturnType<typeof atTable>;
+let got: (Alert & { to: string })[];
+let answer: Delivery;
+const L = BUDGET.notifications;
+const limits = { ...L };
+const fake: Transport = {
+  accept: (o) => ({ endpoint: String(o.endpoint), keys: '' }),
+  send: async (d, alert) => {
+    got.push({ ...alert, to: d.endpoint });
+    return answer;
+  },
+};
+const pictures = defineFeature({
+  name: 'pictures',
+  setup: (app) =>
+    app.services.provide(PREVIEWS, {
+      of: async (url) =>
+        ({
+          kind: 'table',
+          image: { url: `${url.origin}/preview${url.pathname}/x.png` },
+        }) as any,
+    }),
+});
+
+beforeEach(async () => {
+  got = [];
+  answer = 'sent';
+  Object.assign(L, { waitMs: 20, holdMs: 400, retryMs: 20 });
+  const trio = defineGame({ ...rally, seats: [2, 3] } as any);
+  a = await arena(
+    { rally, trio },
+    ['ann', 'bob', 'cy'],
+    [tables, moderation, pictures, notificationsFeature(fake)],
+  );
+  t = atTable(a);
+});
+afterEach(async () => {
+  Object.assign(L, limits);
+  vi.useRealTimers();
+  await a.close();
+});
+
+const on = (who: string, endpoint = who) => a.as(who)('/notifications', { endpoint });
+const state = async (who: string) => (await a.as(who)('/notifications')).body;
+const rows = () =>
+  a.app.store.all<{ player: string; endpoint: string }>('SELECT * FROM push_devices');
+async function heard() {
+  await new Promise((r) => setTimeout(r, 15));
+  await a.app.services.get(NOTIFICATIONS).idle();
+  return got.splice(0);
+}
+const titles = async () => (await heard()).map((g) => `${g.to}: ${g.title}`);
+async function guest(name = 'gus'): Promise<Table> {
+  const res = await fetch(`${a.url}/api/tables/guest`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ game: 'rally', name, terms: TERMS_VERSION }),
+  });
+  a.cookies[name] = cookieFrom(res, 'session')!;
+  a.ids[name] = (await a.as(name)('/session')).body.actor.id;
+  return res.json();
+}
+
+it('follows a match from start to rematch', async () => {
+  expect((await a.as(null)('/notifications')).status).toBe(401);
+  const before = await state('ann');
+  expect(before).toMatchObject({ on: false, transports: ['web'] });
+  expect((await on('ann')).body).toEqual({ ...before, on: true });
+  await on('bob');
+
+  const x = await t.started();
+  const [start] = await heard();
+  expect(start).toMatchObject({
+    to: 'ann',
+    kind: 'started',
+    title: 'Rally has started',
+    body: "It's your turn · Ann vs Bob",
+    badge: 1,
+    tag: `table-${x.id}`,
+  });
+  expect(start.url.endsWith(turnPath(x.id, x.match!.id, 0))).toBe(true);
+  expect(start.image).toContain(`/preview/table/${x.id}/`);
+
+  await t.move('ann', x, 'again');
+  expect(await heard()).toEqual([]);
+  await t.move('ann', x);
+  const [turn] = await heard();
+  expect(turn).toMatchObject({ to: 'bob', title: 'Your turn in Rally', body: 'Ann moved' });
+  expect(JSON.stringify(turn)).not.toContain('hidden-hand');
+
+  await t.act('bob', x, 'forfeit', { match: x.match!.id });
+  expect(await heard()).toMatchObject([
+    { to: 'ann', title: 'You won at Rally', body: 'Ann vs Bob · Bob forfeited', badge: 0 },
+  ]);
+  await t.act('bob', x, 'rematch');
+  expect(await titles()).toEqual(['ann: Bob wants a rematch']);
+
+  const y = await t.open('ann', { game: 'trio', pace: 'live' });
+  await t.act('ann', y, 'invite', { player: a.ids.bob });
+  expect(await heard()).toMatchObject([
+    { to: 'bob', title: 'Ann invited you to play Rally', ttl: 1800 },
+  ]);
+  await t.act('bob', y, 'join');
+  await t.act('ann', y, 'start');
+  await t.move('ann', y);
+  expect(await heard()).toEqual([]);
+
+  expect((await a.as('ann')('/notifications/off', {})).body.on).toBe(false);
+  expect(rows()).toHaveLength(1);
+});
+
+it('tells a waiting host who joined', async () => {
+  await on('ann');
+  await t.act('bob', await t.open('ann', { game: 'trio' }), 'join');
+  expect(await titles()).toEqual(['ann: Bob joined your Rally table']);
+});
+
+it('drops news that no longer holds', async () => {
+  await on('bob');
+  const x = await t.started();
+  L.waitMs = 150;
+  await t.move('ann', x);
+  await t.move('bob', x);
+  expect(await heard()).toEqual([]);
+});
+
+it('stays quiet while the player looks at the table', async () => {
+  await on('bob');
+  const x = await t.started();
+  const ws = new WebSocket(`${a.url.replace('http', 'ws')}/api/live?table=${x.id}`, {
+    headers: { cookie: a.cookies.bob },
+  } as any);
+  await new Promise((r) => {
+    ws.onmessage = r;
+  });
+  const service = a.app.services.get(TABLES);
+  await t.move('ann', x);
+  expect(await heard()).toEqual([]);
+  await t.move('bob', x);
+  ws.send('away');
+  await vi.waitFor(() => expect(service.here(x.id, a.ids.bob)).toBe(false));
+  await t.move('ann', x);
+  expect(await titles()).toEqual(['bob: Your turn in Rally']);
+  ws.send('back');
+  await vi.waitFor(() => expect(service.here(x.id, a.ids.bob)).toBe(true));
+  ws.close();
+});
+
+it('holds news a chat app may pass along', async () => {
+  await on('bob');
+  const x = await t.started();
+  const call = (what: string, o: object = {}) =>
+    a.as('ann')(`/notifications/${what}`, { table: x.id, ...o });
+  expect((await a.as('cy')('/notifications/hold', { table: x.id })).status).toBe(404);
+
+  await call('hold');
+  await t.move('ann', x);
+  await new Promise((r) => setTimeout(r, 80));
+  expect(got).toEqual([]);
+  await call('sent');
+  expect(await heard()).toEqual([]);
+
+  await t.move('bob', x);
+  await call('hold');
+  await t.move('ann', x);
+  await call('sent', { players: [a.ids.cy] });
+  expect(await titles()).toEqual(['bob: Your turn in Rally']);
+
+  await t.move('bob', x);
+  await call('hold');
+  await t.act('ann', x, 'forfeit', { match: x.match!.id });
+  expect(await titles()).toEqual(['bob: You won at Rally']);
+});
+
+it('ends with the session and the account', async () => {
+  await on('ann');
+  await a.as('ann')('/auth/signout', {});
+  expect(rows()).toEqual([]);
+
+  await on('bob');
+  await a.remove('bob');
+  expect(rows()).toEqual([]);
+
+  await on('cy');
+  a.app.services.get(PLAYERS).setHidden(a.ids.cy, true);
+  expect(rows()).toEqual([]);
+  expect((await on('cy')).status).toBe(403);
+  a.app.services.get(PLAYERS).setHidden(a.ids.cy, false);
+
+  await on('cy');
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 31 * 86_400_000 });
+  a.cookies.ann = (await signIn(a, 'ann', { terms: false })).cookie;
+  L.total = 1;
+  expect((await on('ann')).status).toBe(200);
+  expect(rows().map((r) => r.endpoint)).toEqual(['ann']);
+});
+
+it('follows a guest into an account', async () => {
+  const x = await guest();
+  expect((await on('gus')).status).toBe(200);
+  await t.act('bob', x, 'join');
+  expect(await titles()).toEqual(['gus: Rally has started']);
+  a.cookies.gus = (await signInFrom(a, 'gus', a.cookies.gus)).cookie;
+  expect((await state('gus')).on).toBe(true);
+
+  await guest('hal');
+  await on('hal');
+  a.cookies.cy = (await signInFrom(a, 'cy', a.cookies.hal)).cookie;
+  expect((await state('cy')).on).toBe(true);
+  expect(rows().find((r) => r.endpoint === 'hal')!.player).toBe(a.ids.cy);
+});
+
+it('bounds devices and drops dead ones', async () => {
+  L.perPlayer = 2;
+  const first = a.cookies.bob;
+  await on('bob', 'one');
+  for (const e of ['two', 'three']) {
+    a.cookies.bob = (await signIn(a, 'bob', { terms: false })).cookie;
+    await on('bob', e);
+  }
+  expect(
+    rows()
+      .map((r) => r.endpoint)
+      .sort(),
+  ).toEqual(['three', 'two']);
+  a.cookies.old = first;
+  expect((await state('old')).on).toBe(false);
+
+  // The same device moves to whoever uses it now.
+  await on('cy', 'two');
+  expect(rows().find((r) => r.endpoint === 'two')!.player).toBe(a.ids.cy);
+
+  L.guestsBelow = 2;
+  await guest();
+  expect((await on('gus')).status).toBe(503);
+
+  const x = await t.started();
+  answer = 'retry';
+  L.failures = 2;
+  await t.move('ann', x);
+  expect(await heard()).toHaveLength(2);
+  expect(rows()).toHaveLength(2);
+  await t.move('bob', x);
+  await t.move('ann', x);
+  await heard();
+  expect(rows().map((r) => r.endpoint)).toEqual(['two']);
+
+  await on('bob');
+  answer = 'gone';
+  await t.act('ann', x, 'forfeit', { match: x.match!.id });
+  await heard();
+  expect((await state('bob')).on).toBe(false);
+});
+
+it('delivers through other transports', async () => {
+  expect((await a.as('bob')('/notifications', { transport: 'native', endpoint: 'n' })).status).toBe(
+    400,
+  );
+  a.app.services.get(NOTIFICATIONS).carry('native', fake);
+  await a.as('bob')('/notifications', { transport: 'native', endpoint: 'n' });
+  expect((await state('bob')).transports).toEqual(['web', 'native']);
+  const x = await t.started();
+  await t.move('ann', x);
+  expect(await titles()).toEqual(['n: Your turn in Rally']);
+});

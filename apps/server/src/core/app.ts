@@ -109,6 +109,25 @@ export interface Guests {
 }
 export const GUEST_PLAYERS = serviceKey<Guests>('guests');
 
+/**
+ * Signed-in sessions, offered by the accounts feature, for what belongs to one
+ * device. A session's id is opaque and useless for signing in.
+ */
+export interface Sessions {
+  /** The session behind a request, or null. */
+  of(req: IncomingMessage): string | null;
+  /** The player a session belongs to, or null once it has ended. */
+  player(id: string): string | null;
+  /** Runs when a player signs out. Sessions that expire or are pushed out end silently. */
+  onEnd(hook: (id: string) => void): void;
+  /**
+   * Runs inside the transaction in which a guest signs in and the session `to`
+   * of `player` takes the place of `from`.
+   */
+  onReplace(hook: (from: string, to: string, player: string) => void): void;
+}
+export const SESSIONS = serviceKey<Sessions>('sessions');
+
 /** Who was invited to private games, offered by the review feature. */
 export interface Access {
   invited(slug: string, player: string): boolean;

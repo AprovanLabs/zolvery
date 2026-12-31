@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import { type AuthRedirect, can, GUEST, safeNext } from 'zolvery/platform';
-import { billing, defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
+import { billing, defineFeature, GUEST_PLAYERS, PLAYERS, SESSIONS } from '../core/app';
 import { FAKE_PREFIX, fakeIssuer, type Identity, type Issuer } from '../core/auth';
 import { BUDGET, checkDev, isLoopback } from '../core/config';
 import { type Ctx, type Handler, HttpError, Reply } from '../core/http';
@@ -91,6 +91,10 @@ export default defineFeature({
       const p = players.session(jar.get(req, 'session'));
       return p && p.subject.startsWith(FAKE_PREFIX) === dev ? p : undefined;
     };
+    app.services.provide(SESSIONS, {
+      ...players.sessions,
+      of: (req) => (!bearer(req) && current(req) ? hash(jar.get(req, 'session')!) : null),
+    });
     const G = BUDGET.guests;
     const HOUR = 3600_000;
     const guestsHourly = app.clientLimit(G.perClientHour, HOUR);

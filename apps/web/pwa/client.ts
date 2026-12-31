@@ -6,6 +6,7 @@ import {
   type Ask,
   type FrameStored,
   frameOriginOf,
+  type Opened,
   type Reach,
   type SavedGame,
   type StoreFrame,
@@ -149,6 +150,39 @@ export function onReach(fn: (offline: boolean) => void) {
   return () => void reachers.delete(fn);
 }
 
+const openers = new Set<(path: string) => void>();
+/** Calls `fn` when a tapped notification leads this page elsewhere. */
+export function onOpened(fn: (path: string) => void) {
+  openers.add(fn);
+  return () => void openers.delete(fn);
+}
+
+/** Whether this page uses a service worker. */
+export const serving = () => started;
+
+/**
+ * The worker's registration, or null when none starts. `fresh` first replaces
+ * a worker from before notifications.
+ */
+export async function workerFor(fresh: boolean): Promise<ServiceWorkerRegistration | null> {
+  if (!started) return null;
+  const r = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<null>((done) => setTimeout(done, 10_000, null)),
+  ]);
+  if (!r?.active) return null;
+  registration ??= r;
+  if (fresh) {
+    let a = await ask(r.active, { type: 'build' });
+    if (a.ok && !a.push) {
+      await current(r.active);
+      if (r.active) a = await ask(r.active, { type: 'build' });
+    }
+    if (!a.ok || !a.push) return null;
+  }
+  return r;
+}
+
 /** Changes the offline library. Throws with words for the player. */
 export async function library(m: Ask) {
   const worker = registration?.active;
@@ -216,8 +250,9 @@ async function controlled() {
 
 async function register() {
   const sw = navigator.serviceWorker;
-  sw.addEventListener('message', (e: MessageEvent<Reach>) => {
+  sw.addEventListener('message', (e: MessageEvent<Reach | Opened>) => {
     if (e.data?.type === 'reach') for (const fn of reachers) fn(e.data.offline);
+    if (e.data?.type === 'open') for (const fn of openers) fn(e.data.path);
   });
   sw.addEventListener('controllerchange', () => void controlled());
   const r = await sw.register('/sw.js', { updateViaCache: 'none' });

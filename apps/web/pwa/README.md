@@ -38,6 +38,10 @@ Only `/api/session`, `/api/games`, and `/api/games/:slug` have offline answers. 
 
 Pages load from the network, so a fresh visit gets the current build. A new worker waits. If the open page already runs that build, the worker takes over quietly. Otherwise the page offers **Update**, and applies it on its own when the player goes back home. The previous build's files stay for tabs still using them.
 
+## Notifications
+
+The worker shows pushed [notifications](../../server/src/notifications/README.md) in browsers that don't show declarative web push themselves, sets the badge on the app's icon, and opens the table on a tap. `alerts.ts` turns them on and off. Turning them on first replaces a worker too old to show them.
+
 ## For other features
 
 - `useSession().offline` is true while the server is out of reach. `apiOrStored()` says whether one answer came from this device.

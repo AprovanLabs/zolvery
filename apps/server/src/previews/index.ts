@@ -20,7 +20,7 @@ import { type Body, fileBody, HttpError, IMMUTABLE, Reply } from '../core/http';
 import { limiter } from '../core/limit';
 import { MATCHES, type MatchRecord } from '../matches/service';
 import { TABLES } from '../tables/events';
-import { details, headline } from '../tables/words';
+import { clip, details, headline } from '../tables/words';
 import { drawable, drawSketch } from './draw';
 import { GAME_CARD, SITE_CARD, SKETCHES_FILE } from './files';
 
@@ -38,10 +38,6 @@ const escapeHtml = (s: string) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
   );
-const clip = (s: string, max: number) => {
-  const one = s.replace(/\s+/g, ' ').trim();
-  return one.length > max ? `${one.slice(0, max - 1).trimEnd()}…` : one;
-};
 
 /** Puts a preview's tags at the top of the page's head, where every crawler looks. */
 export function withTags(html: string, p: LinkPreview, asked?: URL): string {

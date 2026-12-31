@@ -24,6 +24,9 @@ import generate from '../apps/server/src/generate';
 import matches from '../apps/server/src/matches';
 import { MATCHES } from '../apps/server/src/matches/service';
 import moderation from '../apps/server/src/moderation';
+import { notificationsFeature } from '../apps/server/src/notifications';
+import type { Alert } from '../apps/server/src/notifications/service';
+import { message } from '../apps/server/src/notifications/webpush';
 import publish from '../apps/server/src/publish';
 import replay from '../apps/server/src/replay';
 import stats from '../apps/server/src/stats';
@@ -175,6 +178,14 @@ export async function boardsServer({ split = false, billing = false } = {}) {
     },
     dist,
   );
+  const alerts: (Alert & { to: string })[] = [];
+  const notifications = notificationsFeature({
+    accept: (o) => ({ endpoint: String(o.endpoint), keys: '' }),
+    send: async (d, a) => {
+      alerts.push({ ...a, to: d.endpoint });
+      return 'sent';
+    },
+  });
   const made = await createApp(
     config,
     [
@@ -193,6 +204,7 @@ export async function boardsServer({ split = false, billing = false } = {}) {
       discovery,
       billingFeature,
       favorites,
+      notifications,
     ],
     {
       store: openStore(':memory:'),
@@ -253,6 +265,8 @@ export async function boardsServer({ split = false, billing = false } = {}) {
   return {
     url,
     billing: billingOf(app),
+    /** Notifications sent to a device, as a browser receives them. */
+    alerts: (to: string) => alerts.filter((a) => a.to === to).map((a) => message(a, url)),
     ...network,
     moves,
     add,

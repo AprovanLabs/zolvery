@@ -47,7 +47,7 @@ function SignedOut() {
           </ol>
           <p>
             This permanently removes your profile, email, matches, results, votes, ratings,
-            favorites, reports, feedback, blocks, and the games you made.{' '}
+            favorites, reports, feedback, blocks, notification settings, and the games you made.{' '}
             <Link to="/privacy">Privacy</Link> explains what remains.
           </p>
           <p>
