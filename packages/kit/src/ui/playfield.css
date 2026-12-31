@@ -34,6 +34,13 @@
 .z-arena[data-live] .z-arena-svg {
   cursor: crosshair;
 }
+.z-arena-hud {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--z-radius);
+  pointer-events: none;
+}
 .z-arena-over {
   position: absolute;
   inset: 0;
