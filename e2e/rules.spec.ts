@@ -103,9 +103,9 @@ test('resumes a match without the rules', async ({ page }) => {
   await startGame(page);
 });
 
-test('starts no daily or real-time match while the rules are open @phone', async ({ page }) => {
+test('starts no daily or timed match while the rules are open @phone', async ({ page }) => {
   await signIn(page.request, unique('ada'));
-  for (const slug of ['lettered', 'hop']) {
+  for (const slug of ['lettered', 'sudoku']) {
     const started: string[] = [];
     const watch = (r: { method(): string; url(): string }) => {
       if (r.method() === 'POST' && r.url().includes('/api/matches')) started.push(r.url());
