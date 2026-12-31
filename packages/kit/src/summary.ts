@@ -17,7 +17,7 @@ export interface SketchPiece {
 
 export interface SketchCell {
   piece?: SketchPiece;
-  /** Shades the cell in the board's accent, or in a seat's color. */
+  /** Shades the cell in the board's accent, or in a seat's color. Use it only where shading means something. */
   tint?: 'accent' | Seat;
   /** Marks where the last move landed. */
   last?: boolean;
@@ -38,6 +38,7 @@ export interface Sketch {
   rows: number;
   cols: number;
   look?: 'tiles' | 'framed' | 'checkered' | 'holes';
+  /** The color of cells tinted `accent`. Defaults to `stone`, a neutral grey. */
   accent?: Accent;
   /** Row by row from the top left. */
   cells: (SketchCell | null)[];

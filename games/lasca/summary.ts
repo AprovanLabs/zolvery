@@ -8,7 +8,6 @@ export default defineSummary<State>((s) => ({
     rows: G.rows,
     cols: G.cols,
     look: 'checkered',
-    accent: 'stone',
     cells: s.board.map((col, i) => ({
       piece: col.length ? { seat: side(col), crowned: isOfficer(top(col)) } : undefined,
       last: s.last.length > 0 && s.last[s.last.length - 1] === i,

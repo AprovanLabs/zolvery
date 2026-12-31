@@ -8,7 +8,6 @@ export default defineSummary<State>((s, { result }) => ({
   board: {
     rows: s.size,
     cols: s.size,
-    accent: 'stone',
     cells: s.boxes.map((b) => (b ? { tint: b - 1, piece: { seat: b - 1 } } : null)),
   },
 }));

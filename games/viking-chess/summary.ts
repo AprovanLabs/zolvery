@@ -7,7 +7,6 @@ export default defineSummary<State>((s) => ({
     rows: N,
     cols: N,
     look: 'framed',
-    accent: 'stone',
     cells: s.cells.map((p, i) => {
       const side = sideOf(p);
       const seat = side === ATTACK ? s.attacker : 1 - s.attacker;

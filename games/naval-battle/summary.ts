@@ -11,7 +11,7 @@ export default defineSummary<{ waters: Waters[]; last: { by: number; at: number 
           const i = r * SIZE + c;
           const m = seen[side][i];
           cells.push({
-            tint: side,
+            tint: side ? 'accent' : undefined,
             piece:
               m === HIT || m === SUNK
                 ? { seat: 1 - side, shape: 'cross' }
@@ -25,7 +25,7 @@ export default defineSummary<{ waters: Waters[]; last: { by: number; at: number 
       scores: [v.waters[1].hits.length, v.waters[0].hits.length],
       unit: 'hits',
       note: !result && !v.waters.every((w) => w.ready) ? 'Placing fleets' : undefined,
-      board: { rows: SIZE, cols: SIZE * 2, look: 'framed', accent: 'sea', cells },
+      board: { rows: SIZE, cols: SIZE * 2, look: 'framed', cells },
     };
   },
 );

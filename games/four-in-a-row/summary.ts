@@ -6,7 +6,6 @@ export default defineSummary<State>((s) => ({
     rows: G.rows,
     cols: G.cols,
     look: 'holes',
-    accent: 'sand',
     cells: s.cells.map((p, i) => ({
       piece: p === EMPTY ? undefined : { seat: p },
       last: i === s.last,

@@ -161,5 +161,5 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 ### Link previews
 
 - An optional `summary.ts` adds scores and a simple board to the picture shown when someone shares a table. Export `defineSummary((view, ctx) => ({ scores: view.scores, unit: 'points', note: 'Round ' + view.round }))` as its default. `view` is what `view(state, null)` returns, and `ctx` holds `seats`, `settings`, `turn`, `result`, and `seq`. Zolvery adds names, whose turn it is, and who won.
-- `board: { rows, cols, look, accent, cells }` sketches a board of up to 20 cells each way, one cell per place from the top left. A cell is `null` or `{ piece: { seat, shape, label, crowned }, tint, last, won, off }`. Leave the board out to show the scores large.
+- `board: { rows, cols, look, cells }` sketches a board of up to 20 cells each way, one cell per place from the top left. A cell is `null` or `{ piece: { seat, shape, label, crowned }, tint, last, won, off }`. Boards are neutral, so give a `tint` only where it means something, such as a seat's territory or `'accent'` for special squares. Leave the board out to show the scores large.
 - Test it with `await m.summary(summary)`. The publish checks run it at the start, during, and at the end of a match.

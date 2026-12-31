@@ -8,7 +8,6 @@ export default defineSummary<State>((s, { result }) => ({
   board: {
     rows: HEIGHT,
     cols: STACKS,
-    accent: 'leaf',
     cells: Array.from({ length: HEIGHT * STACKS }, (_, i) => {
       const at = i % STACKS;
       const up = HEIGHT - 1 - Math.floor(i / STACKS);

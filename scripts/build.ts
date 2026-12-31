@@ -179,8 +179,8 @@ async function buildGames() {
     await writeFile(join(dir, 'frame.html'), g.frame.html);
     if (g.icon) {
       await writeFile(join(dir, 'icon'), g.icon.data);
-      await writeFile(join(dir, GAME_CARD), await gameCard(slug, g.icon).catch(fail));
-      await writeFile(join(dir, GAME_ICON), await gameIcon(slug, g.icon).catch(fail));
+      await writeFile(join(dir, GAME_CARD), await gameCard(g.icon).catch(fail));
+      await writeFile(join(dir, GAME_ICON), await gameIcon(g.icon).catch(fail));
     }
     // Kept so makers can remix first-party games.
     await writeFile(join(dir, 'source.json'), packed);
