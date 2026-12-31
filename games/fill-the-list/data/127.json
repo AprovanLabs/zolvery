@@ -1,0 +1,28 @@
+{
+  "title": "The eight smallest US states by area",
+  "topic": "US states",
+  "note": "By total area",
+  "ranked": true,
+  "items": [
+    "Rhode Island",
+    "Delaware",
+    "Connecticut",
+    "New Jersey",
+    "New Hampshire",
+    "Vermont",
+    "Massachusetts",
+    "Hawaii"
+  ],
+  "facts": [
+    "3,000 km²",
+    "6,000 km²",
+    "14,000 km²",
+    "23,000 km²",
+    "24,000 km²",
+    "25,000 km²",
+    "27,000 km²",
+    "28,000 km²"
+  ],
+  "close": ["Maryland", "West Virginia", "South Carolina"],
+  "others": "Alaska;Alabama;Arkansas;Arizona;California;Colorado;Florida;Georgia;Iowa;Idaho;Illinois;Indiana;Kansas;Kentucky;Louisiana;Maine;Michigan;Minnesota;Missouri;Mississippi;Montana;North Carolina;North Dakota;Nebraska;New Mexico;Nevada;New York;Ohio;Oklahoma;Oregon;Pennsylvania;South Dakota;Tennessee;Texas;Utah;Virginia;Washington|Washington State;Wisconsin;Wyoming"
+}

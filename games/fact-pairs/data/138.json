@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Tom Joad", "The Grapes of Wrath"],
+      ["Pip", "Great Expectations"],
+      ["Arthur Dent", "The Hitchhiker's Guide to the Galaxy"],
+      ["Captain Nemo", "20,000 Leagues Under the Sea"],
+      ["Ebenezer Scrooge", "A Christmas Carol"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Denmark", "Copenhagen"],
+      ["Italy", "Rome"],
+      ["Czechia", "Prague"],
+      ["Greece", "Athens"],
+      ["Russia", "Moscow"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Barbara McClintock", "Jumping genes"],
+      ["Nicolaus Copernicus", "Sun-centered solar system"],
+      ["Marie Curie", "Radium"],
+      ["Andrew Wiles", "Proof of Fermat's last theorem"],
+      ["Edmond Halley", "Return of a comet"]
+    ]
+  }
+]

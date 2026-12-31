@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Cyrano de Bergerac", "Edmond Rostand"],
+      ["Macbeth", "William Shakespeare"],
+      ["A Raisin in the Sun", "Lorraine Hansberry"],
+      ["Look Back in Anger", "John Osborne"],
+      ["Death of a Salesman", "Arthur Miller"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Norway", "Oslo"],
+      ["Spain", "Madrid"],
+      ["Finland", "Helsinki"],
+      ["United Kingdom", "London"],
+      ["Bulgaria", "Sofia"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Harun al-Rashid", "Abbasid Caliphate"],
+      ["Alexander the Great", "Macedonia"],
+      ["Akbar", "Mughal Empire"],
+      ["Hadrian", "Rome"],
+      ["Genghis Khan", "Mongol Empire"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Landscape", "Dutch"],
+      ["Nirvana", "Sanskrit"],
+      ["Kowtow", "Chinese"],
+      ["Tycoon", "Japanese"],
+      ["Entrepreneur", "French"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Bartolomeu Dias", "Rounded the Cape of Good Hope"],
+      ["Howard Carter", "Found Tutankhamun's tomb"],
+      ["Louis Leakey", "Fossils at Olduvai Gorge"],
+      ["Charles Lindbergh", "First solo nonstop Atlantic flight"],
+      ["Yuri Gagarin", "First human in space"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Angola", "Luanda"],
+      ["Rwanda", "Kigali"],
+      ["Morocco", "Rabat"],
+      ["Kenya", "Nairobi"],
+      ["Ghana", "Accra"]
+    ]
+  }
+]

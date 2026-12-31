@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Cambodia", "Phnom Penh"],
+      ["Azerbaijan", "Baku"],
+      ["Myanmar", "Naypyidaw"],
+      ["Uzbekistan", "Tashkent"],
+      ["Jordan", "Amman"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["John Logie Baird", "Television"],
+      ["Willis Carrier", "Modern air conditioning"],
+      ["Nikola Tesla", "AC induction motor"],
+      ["King Camp Gillette", "Disposable razor blade"],
+      ["L. L. Zamenhof", "Esperanto"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Fargo", "Joel and Ethan Coen"],
+      ["The Great Dictator", "Charlie Chaplin"],
+      ["The Shape of Water", "Guillermo del Toro"],
+      ["Parasite", "Bong Joon Ho"],
+      ["Apocalypse Now", "Francis Ford Coppola"]
+    ]
+  }
+]

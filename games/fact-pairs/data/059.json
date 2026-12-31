@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["On the Road", "Jack Kerouac"],
+      ["The Divine Comedy", "Dante Alighieri"],
+      ["The Hobbit", "J. R. R. Tolkien"],
+      ["Brave New World", "Aldous Huxley"],
+      ["Anne of Green Gables", "L. M. Montgomery"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Polaris", "The North Star"],
+      ["Oort cloud", "Distant shell of icy bodies"],
+      ["Pleiades", "The Seven Sisters star cluster"],
+      ["Io", "Most volcanic world"],
+      ["Olympus Mons", "Tallest volcano in the solar system"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Colcannon", "Ireland"],
+      ["Butter chicken", "India"],
+      ["Pastel de nata", "Portugal"],
+      ["Lamington", "Australia"],
+      ["Gumbo", "United States"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Louis Daguerre", "Early practical photography"],
+      ["Frank Whittle", "Turbojet engine"],
+      ["Christopher Sholes", "QWERTY keyboard"],
+      ["Elisha Otis", "Safety elevator"],
+      ["Chester Carlson", "Photocopier"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Louisiana", "Baton Rouge"],
+      ["Arkansas", "Little Rock"],
+      ["Alabama", "Montgomery"],
+      ["Hawaii", "Honolulu"],
+      ["Delaware", "Dover"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Hatchet", "Gary Paulsen"],
+      ["The Very Hungry Caterpillar", "Eric Carle"],
+      ["Goodnight Moon", "Margaret Wise Brown"],
+      ["The Lightning Thief", "Rick Riordan"],
+      ["The Wind in the Willows", "Kenneth Grahame"]
+    ]
+  }
+]

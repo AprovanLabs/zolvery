@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["North Dakota", "Peace Garden State"],
+      ["Washington", "Evergreen State"],
+      ["Louisiana", "Pelican State"],
+      ["New York", "Empire State"],
+      ["Michigan", "Great Lakes State"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Newton", "Force"],
+      ["Ampere", "Electric current"],
+      ["Hertz", "Frequency"],
+      ["Pascal", "Pressure"],
+      ["pH scale", "Acidity"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["A Raisin in the Sun", "Lorraine Hansberry"],
+      ["Cyrano de Bergerac", "Edmond Rostand"],
+      ["Macbeth", "William Shakespeare"],
+      ["Look Back in Anger", "John Osborne"],
+      ["Pygmalion", "George Bernard Shaw"]
+    ]
+  }
+]

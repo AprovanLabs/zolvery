@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Kamehameha I", "Hawaii"],
+      ["Nebuchadnezzar II", "Babylon"],
+      ["Pedro II", "Brazil"],
+      ["Henry VIII", "England"],
+      ["Haile Selassie", "Ethiopia"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mount Etna", "Italy"],
+      ["Huangshan", "China"],
+      ["Mount Taranaki", "New Zealand"],
+      ["Ben Nevis", "United Kingdom"],
+      ["Denali", "United States"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Paneer", "Milk"],
+      ["Hummus", "Chickpeas"],
+      ["Tahini", "Sesame seeds"],
+      ["Polenta", "Cornmeal"],
+      ["Nori", "Seaweed"]
+    ]
+  }
+]

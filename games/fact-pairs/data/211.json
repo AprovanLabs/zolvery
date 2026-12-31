@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Eagle", "Golf"],
+      ["Slam dunk", "Basketball"],
+      ["Breaststroke", "Swimming"],
+      ["Fosbury flop", "High jump"],
+      ["Lutz", "Figure skating"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Mississippi", "Magnolia State"],
+      ["South Carolina", "Palmetto State"],
+      ["Colorado", "Centennial State"],
+      ["Virginia", "Old Dominion"],
+      ["Tennessee", "Volunteer State"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Liver", "Makes bile"],
+      ["Mandible", "Lower jaw"],
+      ["Red blood cells", "Carry oxygen"],
+      ["Hippocampus", "Forms memories"],
+      ["Large intestine", "Absorbs water from waste"]
+    ]
+  }
+]

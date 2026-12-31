@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Pyramids of Meroë", "Sudan"],
+      ["Pompeii", "Italy"],
+      ["Prambanan", "Indonesia"],
+      ["Saint Basil's Cathedral", "Russia"],
+      ["Hassan II Mosque", "Morocco"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Coxswain", "Rowing"],
+      ["Birdie", "Golf"],
+      ["Jab", "Boxing"],
+      ["Pommel horse", "Gymnastics"],
+      ["Ruck", "Rugby"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Stomach", "Churns food with acid"],
+      ["Neurons", "Carry nerve signals"],
+      ["Spleen", "Filters old blood cells"],
+      ["Small intestine", "Absorbs most nutrients"],
+      ["White blood cells", "Fight infection"]
+    ]
+  }
+]

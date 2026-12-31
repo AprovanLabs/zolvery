@@ -1,0 +1,24 @@
+{
+  "id": "us-west",
+  "title": "Western US",
+  "kind": "state",
+  "places": [
+    { "id": "AZ", "name": "Arizona", "level": 3, "near": ["CA", "NM", "NV", "UT"] },
+    { "id": "CA", "name": "California", "level": 3, "near": ["AZ", "NV", "OR"] },
+    { "id": "CO", "name": "Colorado", "level": 3, "near": ["KS", "NE", "NM", "OK", "UT", "WY"] },
+    { "id": "ID", "name": "Idaho", "level": 2, "near": ["MT", "NV", "OR", "UT", "WA", "WY"] },
+    { "id": "KS", "name": "Kansas", "level": 2, "near": ["CO", "NE", "OK"] },
+    { "id": "MT", "name": "Montana", "level": 2, "near": ["ID", "ND", "SD", "WY"] },
+    { "id": "ND", "name": "North Dakota", "level": 1, "near": ["MT", "SD"] },
+    { "id": "NE", "name": "Nebraska", "level": 1, "near": ["CO", "KS", "SD", "WY"] },
+    { "id": "NM", "name": "New Mexico", "level": 2, "near": ["AZ", "CO", "OK", "TX"] },
+    { "id": "NV", "name": "Nevada", "level": 3, "near": ["AZ", "CA", "ID", "OR", "UT"] },
+    { "id": "OK", "name": "Oklahoma", "level": 2, "near": ["CO", "KS", "NM", "TX"] },
+    { "id": "OR", "name": "Oregon", "level": 3, "near": ["CA", "ID", "NV", "WA"] },
+    { "id": "SD", "name": "South Dakota", "level": 1, "near": ["MT", "ND", "NE", "WY"] },
+    { "id": "TX", "name": "Texas", "level": 3, "near": ["NM", "OK"] },
+    { "id": "UT", "name": "Utah", "level": 2, "near": ["AZ", "CO", "ID", "NV", "WY"] },
+    { "id": "WA", "name": "Washington|Washington State", "level": 3, "near": ["ID", "OR"] },
+    { "id": "WY", "name": "Wyoming", "level": 1, "near": ["CO", "ID", "MT", "NE", "SD", "UT"] }
+  ]
+}

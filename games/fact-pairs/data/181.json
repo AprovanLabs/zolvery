@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mount Cook", "New Zealand"],
+      ["Mount Meru", "Tanzania"],
+      ["Mount Damavand", "Iran"],
+      ["Chimborazo", "Ecuador"],
+      ["Mount Kosciuszko", "Australia"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Miss Havisham", "Great Expectations"],
+      ["Sethe", "Beloved"],
+      ["Mary Lennox", "The Secret Garden"],
+      ["Dorothy Gale", "The Wonderful Wizard of Oz"],
+      ["Mr. Rochester", "Jane Eyre"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Pigeon", "Squab"],
+      ["Frog", "Tadpole"],
+      ["Kangaroo", "Joey"],
+      ["Sheep", "Lamb"],
+      ["Llama", "Cria"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Fanfare for the Common Man", "Aaron Copland"],
+      ["Also sprach Zarathustra", "Richard Strauss"],
+      ["Danse macabre", "Camille Saint-Saëns"],
+      ["The Sound of Music", "Richard Rodgers"],
+      ["1812 Overture", "Pyotr Ilyich Tchaikovsky"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Canada", "Ottawa"],
+      ["Barbados", "Bridgetown"],
+      ["Peru", "Lima"],
+      ["Haiti", "Port-au-Prince"],
+      ["Venezuela", "Caracas"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Giraffe", "African savanna"],
+      ["Narwhal", "Arctic"],
+      ["Kiwi", "New Zealand"],
+      ["Snow leopard", "Himalayas"],
+      ["Kookaburra", "Australia"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Bangkok", "Chao Phraya"],
+      ["Warsaw", "Vistula"],
+      ["Belfast", "Lagan"],
+      ["Prague", "Vltava"],
+      ["Innsbruck", "Inn"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Korean War begins", "1950"],
+      ["Wall Street Crash", "1929"],
+      ["Mandela becomes president", "1994"],
+      ["Titanic sinks", "1912"],
+      ["Yuri Gagarin orbits Earth", "1961"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Esophagus", "Carries food to the stomach"],
+      ["Pancreas", "Makes insulin"],
+      ["Tendons", "Join muscle to bone"],
+      ["Epiglottis", "Guards the windpipe when swallowing"],
+      ["Enamel", "Hardest substance in the body"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Cinnamon", "Tree bark"],
+      ["Couscous", "Semolina wheat"],
+      ["Guacamole", "Avocado"],
+      ["Capers", "Pickled flower buds"],
+      ["Pesto", "Basil and pine nuts"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Elmina Castle", "Ghana"],
+      ["Plitvice Lakes", "Croatia"],
+      ["Christ the Redeemer", "Brazil"],
+      ["Arenal Volcano", "Costa Rica"],
+      ["Hawa Mahal", "India"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Sinophile", "Lover of China"],
+      ["Thalassophobia", "Fear of deep water"],
+      ["Nomophobia", "Fear of being without a phone"],
+      ["Acrophobia", "Fear of heights"],
+      ["Japanophile", "Lover of Japan"]
+    ]
+  }
+]

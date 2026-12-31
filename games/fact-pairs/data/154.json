@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Cornea", "Clear front window of the eye"],
+      ["Skin", "Largest organ"],
+      ["Femur", "Longest bone"],
+      ["Ligaments", "Join bone to bone"],
+      ["Bone marrow", "Makes blood cells"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Tenge", "Kazakhstan"],
+      ["Birr", "Ethiopia"],
+      ["Baht", "Thailand"],
+      ["Ringgit", "Malaysia"],
+      ["Rand", "South Africa"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Loki", "Norse trickster"],
+      ["Quetzalcoatl", "Feathered serpent"],
+      ["Aeneas", "Fled Troy for Italy"],
+      ["Jason", "Sought the Golden Fleece"],
+      ["Bellerophon", "Rode Pegasus"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Nicaragua", "Managua"],
+      ["Honduras", "Tegucigalpa"],
+      ["Chile", "Santiago"],
+      ["Venezuela", "Caracas"],
+      ["Colombia", "Bogotá"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Snowy Day", "Ezra Jack Keats"],
+      ["Winnie-the-Pooh", "A. A. Milne"],
+      ["The Story of Babar", "Jean de Brunhoff"],
+      ["The Cat in the Hat", "Dr. Seuss"],
+      ["The Ugly Duckling", "Hans Christian Andersen"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Scoville scale", "Chili heat"],
+      ["Lumen", "Light output"],
+      ["Horsepower", "Power"],
+      ["Ampere", "Electric current"],
+      ["Newton", "Force"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Charlotte's Web", "E. B. White"],
+      ["The Hunger Games", "Suzanne Collins"],
+      ["The Giving Tree", "Shel Silverstein"],
+      ["Bridge to Terabithia", "Katherine Paterson"],
+      ["Madeline", "Ludwig Bemelmans"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Washington, D.C.", "Potomac"],
+      ["Montreal", "St. Lawrence"],
+      ["Turin", "Po"],
+      ["Budapest", "Danube"],
+      ["Patna", "Ganges"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Epistemology", "Knowledge"],
+      ["Oncology", "Cancer"],
+      ["Lexicography", "Dictionaries"],
+      ["Acoustics", "Sound"],
+      ["Geometry", "Shapes and space"]
+    ]
+  }
+]

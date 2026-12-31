@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Magnesium", "Mg"],
+      ["Platinum", "Pt"],
+      ["Radon", "Rn"],
+      ["Silver", "Ag"],
+      ["Californium", "Cf"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Hermes", "Mercury"],
+      ["Hestia", "Vesta"],
+      ["Aphrodite", "Venus"],
+      ["Demeter", "Ceres"],
+      ["Dionysus", "Bacchus"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Suya", "Nigeria"],
+      ["Okonomiyaki", "Japan"],
+      ["Khao soi", "Thailand"],
+      ["Kabsa", "Saudi Arabia"],
+      ["Bouillabaisse", "France"]
+    ]
+  }
+]

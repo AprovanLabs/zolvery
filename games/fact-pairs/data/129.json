@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Pythagoras", "Right-triangle theorem"],
+      ["Stephen Hawking", "Radiation from black holes"],
+      ["Antoine Lavoisier", "Role of oxygen in burning"],
+      ["Ivan Pavlov", "Conditioned reflexes"],
+      ["Enrico Fermi", "First nuclear reactor"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Vienna", "Danube"],
+      ["Saint Petersburg", "Neva"],
+      ["Huế", "Perfume"],
+      ["Kyiv", "Dnieper"],
+      ["Pyongyang", "Taedong"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Water Lilies", "Claude Monet"],
+      ["The Persistence of Memory", "Salvador Dalí"],
+      ["At the Moulin Rouge", "Henri de Toulouse-Lautrec"],
+      ["The Third of May 1808", "Francisco Goya"],
+      ["Las Meninas", "Diego Velázquez"]
+    ]
+  }
+]

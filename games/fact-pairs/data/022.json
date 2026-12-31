@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Anansi", "Spider trickster of West Africa"],
+      ["Orpheus", "Charmed the underworld with music"],
+      ["Gilgamesh", "King of Uruk"],
+      ["Romulus", "Founded Rome"],
+      ["Achilles", "Had one vulnerable heel"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Tesla", "Magnetic field"],
+      ["Radian", "Angle"],
+      ["Decibel", "Loudness"],
+      ["Volt", "Voltage"],
+      ["Joule", "Energy"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Dram", "Armenia"],
+      ["Hryvnia", "Ukraine"],
+      ["Shekel", "Israel"],
+      ["Sol", "Peru"],
+      ["Peso", "Mexico"]
+    ]
+  }
+]

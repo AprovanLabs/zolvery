@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Karaoke", "Japanese"],
+      ["Bagel", "Yiddish"],
+      ["Fjord", "Norwegian"],
+      ["Mosquito", "Spanish"],
+      ["Skipper", "Dutch"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Iran", "Tehran"],
+      ["North Korea", "Pyongyang"],
+      ["Syria", "Damascus"],
+      ["South Korea", "Seoul"],
+      ["Myanmar", "Naypyidaw"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Night Watch", "Rembrandt"],
+      ["Impression, Sunrise", "Claude Monet"],
+      ["The Son of Man", "René Magritte"],
+      ["Cloud Gate", "Anish Kapoor"],
+      ["The Ballet Class", "Edgar Degas"]
+    ]
+  }
+]

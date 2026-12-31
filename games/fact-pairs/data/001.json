@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Agoraphobia", "Fear of open or crowded places"],
+      ["Anglophile", "Lover of England"],
+      ["Logophile", "Lover of words"],
+      ["Audiophile", "Lover of high-quality sound"],
+      ["Glossophobia", "Fear of public speaking"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Thomas Edison", "Phonograph"],
+      ["Charles Babbage", "Analytical Engine"],
+      ["Johannes Gutenberg", "Movable-type printing press"],
+      ["Dennis Ritchie", "C language"],
+      ["Percy Spencer", "Microwave oven"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Palenque", "Mexico"],
+      ["Belém Tower", "Portugal"],
+      ["Kinkaku-ji", "Japan"],
+      ["Machu Picchu", "Peru"],
+      ["Copán", "Honduras"]
+    ]
+  }
+]

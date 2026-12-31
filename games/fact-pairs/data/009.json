@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Nyx", "The night"],
+      ["Hera", "Marriage"],
+      ["Athena", "Wisdom"],
+      ["Hades", "The underworld"],
+      ["Demeter", "The harvest"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Peter and the Wolf", "Sergei Prokofiev"],
+      ["Oklahoma!", "Richard Rodgers"],
+      ["The Magic Flute", "Wolfgang Amadeus Mozart"],
+      ["Carmen", "Georges Bizet"],
+      ["The Four Seasons", "Antonio Vivaldi"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Philadelphia", "Delaware"],
+      ["Seville", "Guadalquivir"],
+      ["Delhi", "Yamuna"],
+      ["Cairo", "Nile"],
+      ["Cork", "Lee"]
+    ]
+  }
+]

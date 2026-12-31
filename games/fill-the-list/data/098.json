@@ -1,0 +1,32 @@
+{
+  "title": "The ten longest rivers in the world",
+  "topic": "Geography",
+  "note": "Counting main tributaries. Sources differ, so near misses are free.",
+  "ranked": true,
+  "items": [
+    "Nile",
+    "Amazon",
+    "Yangtze|Chang Jiang",
+    "Mississippi–Missouri|Mississippi|Missouri|Mississippi Missouri",
+    "Yenisei–Angara|Yenisei|Yenisey|Angara",
+    "Yellow River|Yellow|Huang He",
+    "Ob–Irtysh|Ob|Irtysh",
+    "Paraná|Rio de la Plata",
+    "Congo",
+    "Amur–Argun|Amur|Argun"
+  ],
+  "facts": [
+    "6,650 km",
+    "6,400 km",
+    "6,300 km",
+    "6,275 km",
+    "5,539 km",
+    "5,464 km",
+    "5,410 km",
+    "4,880 km",
+    "4,700 km",
+    "4,444 km"
+  ],
+  "close": ["Lena", "Mekong", "Mackenzie", "Niger", "Brahmaputra", "Murray|Darling", "Volga"],
+  "others": "Danube;Ganges;Indus;Rhine;Zambezi;Euphrates;Tigris;Colorado;Columbia;Yukon;Orinoco;Thames;Seine"
+}

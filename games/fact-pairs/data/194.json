@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Time Machine", "H. G. Wells"],
+      ["Gulliver's Travels", "Jonathan Swift"],
+      ["The Metamorphosis", "Franz Kafka"],
+      ["Little Women", "Louisa May Alcott"],
+      ["Beloved", "Toni Morrison"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Albania", "Tirana"],
+      ["Switzerland", "Bern"],
+      ["Slovakia", "Bratislava"],
+      ["Iceland", "Reykjavík"],
+      ["Lithuania", "Vilnius"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Thoth", "Ibis-headed god of writing"],
+      ["Sisyphus", "Pushed a boulder uphill forever"],
+      ["Midas", "Turned all he touched to gold"],
+      ["Paul Bunyan", "Giant lumberjack"],
+      ["Thor", "Wielded the hammer Mjölnir"]
+    ]
+  }
+]

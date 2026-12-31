@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Holden Caulfield", "The Catcher in the Rye"],
+      ["Captain Ahab", "Moby-Dick"],
+      ["Meg Murry", "A Wrinkle in Time"],
+      ["Willy Wonka", "Charlie and the Chocolate Factory"],
+      ["Odysseus", "The Odyssey"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Sauerbraten", "Germany"],
+      ["Butter tarts", "Canada"],
+      ["Bandeja paisa", "Colombia"],
+      ["Pho", "Vietnam"],
+      ["Jollof rice", "Nigeria"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Mexico wins independence", "1821"],
+      ["Lindbergh flies the Atlantic", "1927"],
+      ["Columbus reaches the Americas", "1492"],
+      ["Wright brothers' first flight", "1903"],
+      ["Cuban Missile Crisis", "1962"]
+    ]
+  }
+]

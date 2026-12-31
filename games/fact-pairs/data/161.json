@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Beowulf", "Fought the monster Grendel"],
+      ["King Arthur", "Drew the sword from the stone"],
+      ["Scheherazade", "Told stories for 1,001 nights"],
+      ["Oedipus", "Solved the riddle of the Sphinx"],
+      ["Prometheus", "Stole fire for humans"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Salar de Uyuni", "Bolivia"],
+      ["Lake Bled", "Slovenia"],
+      ["Golden Temple", "India"],
+      ["Colosseum", "Italy"],
+      ["Atomium", "Belgium"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Kuiper belt", "Icy region beyond Neptune"],
+      ["Titan", "Moon with lakes of methane"],
+      ["Olympus Mons", "Tallest volcano in the solar system"],
+      ["Polaris", "The North Star"],
+      ["Pleiades", "The Seven Sisters star cluster"]
+    ]
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "title": "The thirteen states of the West",
+  "topic": "US states",
+  "note": "As the Census Bureau defines it",
+  "items": [
+    "Alaska",
+    "Arizona",
+    "California",
+    "Colorado",
+    "Hawaii",
+    "Idaho",
+    "Montana",
+    "Nevada",
+    "New Mexico",
+    "Oregon",
+    "Utah",
+    "Washington|Washington State",
+    "Wyoming"
+  ],
+  "close": ["Oklahoma", "Texas"],
+  "others": "Alabama;Arkansas;Connecticut;Delaware;Florida;Georgia;Iowa;Illinois;Indiana;Kansas;Kentucky;Louisiana;Massachusetts;Maryland;Maine;Michigan;Minnesota;Missouri;Mississippi;North Carolina;North Dakota;Nebraska;New Hampshire;New Jersey;New York;Ohio;Pennsylvania;Rhode Island;South Carolina;South Dakota;Tennessee;Virginia;Vermont;Wisconsin;West Virginia"
+}

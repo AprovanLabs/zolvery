@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Cinephile", "Lover of films"],
+      ["Aerophobia", "Fear of flying"],
+      ["Francophile", "Lover of France"],
+      ["Coulrophobia", "Fear of clowns"],
+      ["Triskaidekaphobia", "Fear of the number 13"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Koruna", "Czechia"],
+      ["Naira", "Nigeria"],
+      ["Złoty", "Poland"],
+      ["Dram", "Armenia"],
+      ["Shekel", "Israel"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Couscous", "Semolina wheat"],
+      ["Cinnamon", "Tree bark"],
+      ["Guacamole", "Avocado"],
+      ["Capers", "Pickled flower buds"],
+      ["Pesto", "Basil and pine nuts"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Doctor Faustus", "Christopher Marlowe"],
+      ["The Cherry Orchard", "Anton Chekhov"],
+      ["Waiting for Godot", "Samuel Beckett"],
+      ["Our Town", "Thornton Wilder"],
+      ["Lysistrata", "Aristophanes"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Oregon", "Beaver State"],
+      ["Arizona", "Grand Canyon State"],
+      ["South Dakota", "Mount Rushmore State"],
+      ["Georgia", "Peach State"],
+      ["Alaska", "Last Frontier"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Neurology", "Nerves and the brain"],
+      ["Nephrology", "Kidneys"],
+      ["Osteology", "Bones"],
+      ["Psychology", "Mind and behavior"],
+      ["Dermatology", "Skin"]
+    ]
+  }
+]

@@ -1,0 +1,32 @@
+{
+  "title": "The ten largest US states by area",
+  "topic": "US states",
+  "note": "By total area",
+  "ranked": true,
+  "items": [
+    "Alaska",
+    "Texas",
+    "California",
+    "Montana",
+    "New Mexico",
+    "Arizona",
+    "Nevada",
+    "Colorado",
+    "Oregon",
+    "Wyoming"
+  ],
+  "facts": [
+    "1.72 million km²",
+    "696,000 km²",
+    "424,000 km²",
+    "381,000 km²",
+    "315,000 km²",
+    "295,000 km²",
+    "286,000 km²",
+    "270,000 km²",
+    "255,000 km²",
+    "253,000 km²"
+  ],
+  "close": ["Michigan", "Minnesota", "Utah"],
+  "others": "Alabama;Arkansas;Connecticut;Delaware;Florida;Georgia;Hawaii;Iowa;Idaho;Illinois;Indiana;Kansas;Kentucky;Louisiana;Massachusetts;Maryland;Maine;Missouri;Mississippi;North Carolina;North Dakota;Nebraska;New Hampshire;New Jersey;New York;Ohio;Oklahoma;Pennsylvania;Rhode Island;South Carolina;South Dakota;Tennessee;Virginia;Vermont;Washington|Washington State;Wisconsin;West Virginia"
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Hermes", "Mercury"],
+      ["Demeter", "Ceres"],
+      ["Aphrodite", "Venus"],
+      ["Hestia", "Vesta"],
+      ["Dionysus", "Bacchus"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Thailand", "Bangkok"],
+      ["Philippines", "Manila"],
+      ["Greece", "Athens"],
+      ["Poland", "Warsaw"],
+      ["China", "Beijing"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Sabbath", "Hebrew"],
+      ["Hurricane", "Taíno"],
+      ["Tomato", "Nahuatl"],
+      ["Kangaroo", "Guugu Yimithirr (Australia)"],
+      ["Piano", "Italian"]
+    ]
+  }
+]

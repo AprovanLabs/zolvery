@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Magna Carta sealed", "1215"],
+      ["Louisiana Purchase", "1803"],
+      ["California Gold Rush begins", "1848"],
+      ["Hong Kong returns to China", "1997"],
+      ["Russian Revolution", "1917"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Borscht", "Ukraine"],
+      ["Mapo tofu", "China"],
+      ["Doubles", "Trinidad and Tobago"],
+      ["Mole poblano", "Mexico"],
+      ["Bibimbap", "South Korea"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Aerophobia", "Fear of flying"],
+      ["Francophile", "Lover of France"],
+      ["Triskaidekaphobia", "Fear of the number 13"],
+      ["Cinephile", "Lover of films"],
+      ["Coulrophobia", "Fear of clowns"]
+    ]
+  }
+]

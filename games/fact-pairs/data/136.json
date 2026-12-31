@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Matoke", "Uganda"],
+      ["Couscous", "Morocco"],
+      ["Sushi", "Japan"],
+      ["Feijoada", "Brazil"],
+      ["Bacalhau", "Portugal"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Dohyo", "Sumo"],
+      ["Bouldering", "Climbing"],
+      ["Kickflip", "Skateboarding"],
+      ["Icing", "Ice hockey"],
+      ["Alley-oop", "Basketball"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Modern Times", "Charlie Chaplin"],
+      ["Citizen Kane", "Orson Welles"],
+      ["My Neighbor Totoro", "Hayao Miyazaki"],
+      ["Casablanca", "Michael Curtiz"],
+      ["Inception", "Christopher Nolan"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Montreal", "St. Lawrence"],
+      ["Budapest", "Danube"],
+      ["Washington, D.C.", "Potomac"],
+      ["Patna", "Ganges"],
+      ["Turin", "Po"]
+    ]
+  },
+  {
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
+    "pairs": [
+      ["Hippo", "Bloat"],
+      ["Giraffe", "Tower"],
+      ["Wolf", "Pack"],
+      ["Crow", "Murder"],
+      ["Rhino", "Crash"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Patella", "Kneecap"],
+      ["Larynx", "Holds the vocal cords"],
+      ["Cartilage", "Cushions joints"],
+      ["Gallbladder", "Stores bile"],
+      ["Sternum", "Breastbone"]
+    ]
+  }
+]

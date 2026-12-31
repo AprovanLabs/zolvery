@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Junko Tabei", "First woman to climb Everest"],
+      ["Bertrand Piccard", "Ballooned nonstop around the world"],
+      ["John Glenn", "First American to orbit Earth"],
+      ["Jacques Piccard", "First dive to the Mariana Trench"],
+      ["Vasco da Gama", "Sea route from Europe to India"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Kentucky", "Bluegrass State"],
+      ["Iowa", "Hawkeye State"],
+      ["Florida", "Sunshine State"],
+      ["Wyoming", "Equality State"],
+      ["New Mexico", "Land of Enchantment"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Larynx", "Holds the vocal cords"],
+      ["Cartilage", "Cushions joints"],
+      ["Pituitary gland", "Master hormone gland"],
+      ["Adrenal glands", "Release adrenaline"],
+      ["Kidneys", "Filter blood into urine"]
+    ]
+  }
+]

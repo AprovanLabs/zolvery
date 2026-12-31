@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Bunt", "Baseball"],
+      ["Pit stop", "Auto racing"],
+      ["Yellow jersey", "Cycling"],
+      ["Love", "Tennis"],
+      ["Backstroke", "Swimming"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Massachusetts", "Boston"],
+      ["Nebraska", "Lincoln"],
+      ["Washington", "Olympia"],
+      ["Arizona", "Phoenix"],
+      ["Rhode Island", "Providence"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Copper", "Cu"],
+      ["Strontium", "Sr"],
+      ["Potassium", "K"],
+      ["Palladium", "Pd"],
+      ["Chromium", "Cr"]
+    ]
+  }
+]

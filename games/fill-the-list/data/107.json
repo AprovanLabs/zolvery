@@ -1,0 +1,32 @@
+{
+  "title": "The ten largest countries in Africa",
+  "topic": "Geography",
+  "note": "By total area. The next few cost no miss.",
+  "ranked": true,
+  "items": [
+    "Algeria",
+    "DR Congo|DRC|Democratic Republic of the Congo|Democratic Republic of Congo|Congo Kinshasa|Congo DRC|Zaire|Congo",
+    "Sudan",
+    "Libya",
+    "Chad",
+    "Niger",
+    "Angola",
+    "Mali",
+    "South Africa|RSA",
+    "Ethiopia"
+  ],
+  "facts": [
+    "2.38 million km²",
+    "2.35 million km²",
+    "1.88 million km²",
+    "1.76 million km²",
+    "1.28 million km²",
+    "1.27 million km²",
+    "1.25 million km²",
+    "1.24 million km²",
+    "1.22 million km²",
+    "1.10 million km²"
+  ],
+  "close": ["Mauritania", "Egypt", "Tanzania", "Nigeria"],
+  "others": "Afghanistan;Albania;Andorra;United Arab Emirates|UAE|Emirates;Argentina;Armenia;Antigua and Barbuda|Antigua;Australia;Austria;Azerbaijan;Burundi;Belgium;Benin;Burkina Faso|Burkina;Bangladesh;Bulgaria;Bahrain;Bahamas|The Bahamas;Bosnia and Herzegovina|Bosnia|Herzegovina;Belarus|Byelorussia;Belize;Bolivia;Brazil;Barbados;Brunei|Brunei Darussalam;Bhutan;Botswana;Central African Republic|CAR|Central Africa;Canada;Switzerland;Chile;China|PRC|Peoples Republic of China;Ivory Coast|Cote d'Ivoire;Cameroon;Republic of the Congo|Republic of Congo|Congo Brazzaville|Congo Republic;Colombia;Comoros|Comoro Islands;Cape Verde|Cabo Verde;Costa Rica;Cuba;Cyprus;Czechia|Czech Republic;Germany;Djibouti;Dominica;Denmark;Dominican Republic|Dominican Rep;Ecuador;Eritrea;Spain;Estonia;Finland;Fiji;France;Micronesia|Federated States of Micronesia;Gabon;United Kingdom|UK|Britain|Great Britain|England;Georgia;Ghana;Guinea;Gambia|The Gambia;Guinea-Bissau;Equatorial Guinea|Eq Guinea;Greece;Grenada;Guatemala;Guyana;Honduras;Croatia;Haiti;Hungary;Indonesia;India;Ireland;Iran|Persia;Iraq;Iceland;Israel;Italy;Jamaica;Jordan;Japan;Kazakhstan;Kenya;Kyrgyzstan|Kirghizia;Cambodia;Kiribati;Saint Kitts and Nevis|Saint Kitts;South Korea|Republic of Korea;Kuwait;Laos|Lao;Lebanon;Liberia;Saint Lucia;Liechtenstein;Sri Lanka|Ceylon;Lesotho;Lithuania;Luxembourg;Latvia;Morocco;Monaco;Moldova|Moldavia;Madagascar;Maldives;Mexico;Marshall Islands|Marshalls;North Macedonia|Macedonia;Malta;Myanmar|Burma;Montenegro;Mongolia;Mozambique;Mauritius;Malawi;Malaysia;Namibia;Nicaragua;Netherlands|Holland;Norway;Nepal;Nauru;New Zealand|NZ;Oman;Pakistan;Panama;Peru;Philippines;Palau;Papua New Guinea|PNG;Poland;North Korea|DPRK;Portugal;Paraguay;Qatar;Romania;Russia|Russian Federation;Rwanda;Saudi Arabia|Saudi|KSA;South Sudan;Senegal;Singapore;Solomon Islands|Solomons;Sierra Leone;El Salvador;San Marino;Somalia;Serbia;São Tomé and Príncipe|Sao Tome;Suriname;Slovakia;Slovenia;Sweden;Eswatini|Swaziland;Seychelles;Syria;Togo;Thailand|Siam;Tajikistan;Turkmenistan;Timor-Leste|East Timor;Tonga;Trinidad and Tobago|Trinidad;Tunisia;Turkey|Turkiye;Tuvalu;Uganda;Ukraine;Uruguay;United States|USA|US|United States of America|America;Uzbekistan;Vatican City|Vatican|Holy See;Saint Vincent and the Grenadines|Saint Vincent;Venezuela;Vietnam|Viet Nam;Vanuatu;Samoa;Yemen;Zambia;Zimbabwe"
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Star Wars", "George Lucas"],
+      ["La Dolce Vita", "Federico Fellini"],
+      ["Edward Scissorhands", "Tim Burton"],
+      ["Arrival", "Denis Villeneuve"],
+      ["Inside Out", "Pete Docter"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Dong", "Vietnam"],
+      ["Taka", "Bangladesh"],
+      ["Lira", "Turkey"],
+      ["Rupee", "India"],
+      ["Riel", "Cambodia"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Podiatry", "Feet"],
+      ["Astronomy", "Stars and planets"],
+      ["Statistics", "Data"],
+      ["Geriatrics", "Health in old age"],
+      ["Herpetology", "Reptiles and amphibians"]
+    ]
+  }
+]

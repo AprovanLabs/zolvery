@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Numismatics", "Coins"],
+      ["Volcanology", "Volcanoes"],
+      ["Philately", "Stamps"],
+      ["Etymology", "Word origins"],
+      ["Pedagogy", "Teaching"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Wind in the Willows", "Kenneth Grahame"],
+      ["Goodnight Moon", "Margaret Wise Brown"],
+      ["The Very Hungry Caterpillar", "Eric Carle"],
+      ["The Lightning Thief", "Rick Riordan"],
+      ["Little House on the Prairie", "Laura Ingalls Wilder"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Ireland", "Dublin"],
+      ["Poland", "Warsaw"],
+      ["Cyprus", "Nicosia"],
+      ["Romania", "Bucharest"],
+      ["Serbia", "Belgrade"]
+    ]
+  }
+]

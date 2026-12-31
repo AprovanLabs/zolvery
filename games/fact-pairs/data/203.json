@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Mole", "Amount of substance"],
+      ["Ohm", "Electrical resistance"],
+      ["Radian", "Angle"],
+      ["Volt", "Voltage"],
+      ["Joule", "Energy"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Maldives", "Malé"],
+      ["Laos", "Vientiane"],
+      ["Armenia", "Yerevan"],
+      ["Nepal", "Kathmandu"],
+      ["Qatar", "Doha"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Goat", "Kid"],
+      ["Butterfly", "Caterpillar"],
+      ["Swan", "Cygnet"],
+      ["Cow", "Calf"],
+      ["Deer", "Fawn"]
+    ]
+  }
+]

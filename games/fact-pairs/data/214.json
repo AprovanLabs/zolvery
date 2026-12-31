@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Louis Daguerre", "Early practical photography"],
+      ["Chester Carlson", "Photocopier"],
+      ["Elisha Otis", "Safety elevator"],
+      ["Christopher Sholes", "QWERTY keyboard"],
+      ["Frank Whittle", "Turbojet engine"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Magyar", "Hungary"],
+      ["Javanese", "Indonesia"],
+      ["Hebrew", "Israel"],
+      ["Shona", "Zimbabwe"],
+      ["Xhosa", "South Africa"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Dance", "Henri Matisse"],
+      ["A Sunday on La Grande Jatte", "Georges Seurat"],
+      ["The Card Players", "Paul Cézanne"],
+      ["Luncheon of the Boating Party", "Pierre-Auguste Renoir"],
+      ["Composition with Red, Blue and Yellow", "Piet Mondrian"]
+    ]
+  }
+]

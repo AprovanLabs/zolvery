@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["King Arthur", "Drew the sword from the stone"],
+      ["Scheherazade", "Told stories for 1,001 nights"],
+      ["Prometheus", "Stole fire for humans"],
+      ["Oedipus", "Solved the riddle of the Sphinx"],
+      ["Beowulf", "Fought the monster Grendel"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Edinburgh Castle", "United Kingdom"],
+      ["Kinderdijk windmills", "Netherlands"],
+      ["Alhambra", "Spain"],
+      ["Taj Mahal", "India"],
+      ["Serengeti", "Tanzania"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Accelerometer", "Acceleration"],
+      ["Metronome", "Musical tempo"],
+      ["Ammeter", "Electric current"],
+      ["Hydrometer", "Density of liquids"],
+      ["Sextant", "Height of stars above the horizon"]
+    ]
+  }
+]

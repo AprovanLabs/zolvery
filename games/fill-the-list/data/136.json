@@ -1,0 +1,17 @@
+{
+  "title": "The six most populous island countries",
+  "topic": "Geography",
+  "note": "World Bank, 2025. The next few cost no miss.",
+  "ranked": true,
+  "items": [
+    "Indonesia",
+    "Japan",
+    "Philippines",
+    "United Kingdom|UK|Britain|Great Britain|England",
+    "Madagascar",
+    "Sri Lanka|Ceylon"
+  ],
+  "facts": ["286 million", "123 million", "117 million", "70 million", "33 million", "22 million"],
+  "close": ["Haiti", "Dominican Republic|Dominican Rep", "Cuba", "Papua New Guinea|PNG"],
+  "others": "Afghanistan;Angola;Albania;Andorra;United Arab Emirates|UAE|Emirates;Argentina;Armenia;Antigua and Barbuda|Antigua;Australia;Austria;Azerbaijan;Burundi;Belgium;Benin;Burkina Faso|Burkina;Bangladesh;Bulgaria;Bahrain;Bahamas|The Bahamas;Bosnia and Herzegovina|Bosnia|Herzegovina;Belarus|Byelorussia;Belize;Bolivia;Brazil;Barbados;Brunei|Brunei Darussalam;Bhutan;Botswana;Central African Republic|CAR|Central Africa;Canada;Switzerland;Chile;China|PRC|Peoples Republic of China;Ivory Coast|Cote d'Ivoire;Cameroon;DR Congo|DRC|Democratic Republic of the Congo|Democratic Republic of Congo|Congo Kinshasa|Congo DRC|Zaire;Republic of the Congo|Republic of Congo|Congo Brazzaville|Congo Republic;Colombia;Comoros|Comoro Islands;Cape Verde|Cabo Verde;Costa Rica;Cyprus;Czechia|Czech Republic;Germany;Djibouti;Dominica;Denmark;Algeria;Ecuador;Egypt;Eritrea;Spain;Estonia;Ethiopia;Finland;Fiji;France;Micronesia|Federated States of Micronesia;Gabon;Georgia;Ghana;Guinea;Gambia|The Gambia;Guinea-Bissau;Equatorial Guinea|Eq Guinea;Greece;Grenada;Guatemala;Guyana;Honduras;Croatia;Hungary;India;Ireland;Iran|Persia;Iraq;Iceland;Israel;Italy;Jamaica;Jordan;Kazakhstan;Kenya;Kyrgyzstan|Kirghizia;Cambodia;Kiribati;Saint Kitts and Nevis|Saint Kitts;South Korea|Republic of Korea;Kuwait;Laos|Lao;Lebanon;Liberia;Libya;Saint Lucia;Liechtenstein;Lesotho;Lithuania;Luxembourg;Latvia;Morocco;Monaco;Moldova|Moldavia;Maldives;Mexico;Marshall Islands|Marshalls;North Macedonia|Macedonia;Mali;Malta;Myanmar|Burma;Montenegro;Mongolia;Mozambique;Mauritania;Mauritius;Malawi;Malaysia;Namibia;Niger;Nigeria;Nicaragua;Netherlands|Holland;Norway;Nepal;Nauru;New Zealand|NZ;Oman;Pakistan;Panama;Peru;Palau;Poland;North Korea|DPRK;Portugal;Paraguay;Qatar;Romania;Russia|Russian Federation;Rwanda;Saudi Arabia|Saudi|KSA;Sudan;South Sudan;Senegal;Singapore;Solomon Islands|Solomons;Sierra Leone;El Salvador;San Marino;Somalia;Serbia;São Tomé and Príncipe|Sao Tome;Suriname;Slovakia;Slovenia;Sweden;Eswatini|Swaziland;Seychelles;Syria;Chad;Togo;Thailand|Siam;Tajikistan;Turkmenistan;Timor-Leste|East Timor;Tonga;Trinidad and Tobago|Trinidad;Tunisia;Turkey|Turkiye;Tuvalu;Tanzania;Uganda;Ukraine;Uruguay;United States|USA|US|United States of America|America;Uzbekistan;Vatican City|Vatican|Holy See;Saint Vincent and the Grenadines|Saint Vincent;Venezuela;Vietnam|Viet Nam;Vanuatu;Samoa;Yemen;South Africa|RSA;Zambia;Zimbabwe"
+}

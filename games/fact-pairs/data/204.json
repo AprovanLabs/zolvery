@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Pennsylvania", "Harrisburg"],
+      ["Kansas", "Topeka"],
+      ["New York", "Albany"],
+      ["Tennessee", "Nashville"],
+      ["Colorado", "Denver"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Smorgasbord", "Swedish"],
+      ["Chocolate", "Nahuatl"],
+      ["Ski", "Norwegian"],
+      ["Llama", "Quechua"],
+      ["Cobra", "Portuguese"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Where the Wild Things Are", "Maurice Sendak"],
+      ["Harriet the Spy", "Louise Fitzhugh"],
+      ["Harold and the Purple Crayon", "Crockett Johnson"],
+      ["Wonder", "R. J. Palacio"],
+      ["The Adventures of Pinocchio", "Carlo Collodi"]
+    ]
+  }
+]

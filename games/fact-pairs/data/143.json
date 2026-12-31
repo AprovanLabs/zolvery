@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Seismograph", "Earthquakes"],
+      ["Sphygmomanometer", "Blood pressure"],
+      ["Tachometer", "Engine revolutions"],
+      ["Ammeter", "Electric current"],
+      ["Sextant", "Height of stars above the horizon"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Candide", "Leonard Bernstein"],
+      ["Toccata and Fugue in D minor", "Johann Sebastian Bach"],
+      ["Carmina Burana", "Carl Orff"],
+      ["The Barber of Seville", "Gioachino Rossini"],
+      ["O mio babbino caro", "Giacomo Puccini"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["California", "Sacramento"],
+      ["Vermont", "Montpelier"],
+      ["Michigan", "Lansing"],
+      ["Wisconsin", "Madison"],
+      ["Idaho", "Boise"]
+    ]
+  }
+]

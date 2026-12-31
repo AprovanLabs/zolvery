@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["West Virginia", "Charleston"],
+      ["Oregon", "Salem"],
+      ["Maryland", "Annapolis"],
+      ["Montana", "Helena"],
+      ["New Hampshire", "Concord"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Hare", "Leveret"],
+      ["Seal", "Pup"],
+      ["Platypus", "Puggle"],
+      ["Goose", "Gosling"],
+      ["Bear", "Cub"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Wanderer above the Sea of Fog", "Caspar David Friedrich"],
+      ["I and the Village", "Marc Chagall"],
+      ["American Gothic", "Grant Wood"],
+      ["The Treachery of Images", "René Magritte"],
+      ["Primavera", "Sandro Botticelli"]
+    ]
+  }
+]

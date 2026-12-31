@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Pan", "Shepherds and wild places"],
+      ["Poseidon", "The sea"],
+      ["Hephaestus", "The forge"],
+      ["Artemis", "The hunt"],
+      ["Hermes", "Messengers and travelers"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Igor Sikorsky", "Practical helicopter"],
+      ["John Boyd Dunlop", "Pneumatic tire"],
+      ["Clarence Birdseye", "Quick-frozen food"],
+      ["Brendan Eich", "JavaScript"],
+      ["Guglielmo Marconi", "Long-distance radio"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Italy", "Rome"],
+      ["Denmark", "Copenhagen"],
+      ["Russia", "Moscow"],
+      ["Greece", "Athens"],
+      ["Czechia", "Prague"]
+    ]
+  }
+]

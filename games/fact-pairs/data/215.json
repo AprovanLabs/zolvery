@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["South Korea", "Seoul"],
+      ["Vietnam", "Hanoi"],
+      ["Iran", "Tehran"],
+      ["Syria", "Damascus"],
+      ["North Korea", "Pyongyang"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["The Crucible", "Arthur Miller"],
+      ["Angels in America", "Tony Kushner"],
+      ["No Exit", "Jean-Paul Sartre"],
+      ["A Streetcar Named Desire", "Tennessee Williams"],
+      ["Waiting for Godot", "Samuel Beckett"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Catherine the Great", "Russia"],
+      ["Justinian", "Byzantine Empire"],
+      ["Hannibal", "Carthage"],
+      ["Moctezuma II", "Aztec Empire"],
+      ["Cyrus the Great", "Persian Empire"]
+    ]
+  }
+]

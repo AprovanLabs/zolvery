@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Vasco da Gama", "Sea route from Europe to India"],
+      ["Bertrand Piccard", "Ballooned nonstop around the world"],
+      ["Jacques Piccard", "First dive to the Mariana Trench"],
+      ["John Glenn", "First American to orbit Earth"],
+      ["Fridtjof Nansen", "Crossed Greenland on skis"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Nigeria", "Abuja"],
+      ["Zambia", "Lusaka"],
+      ["Zimbabwe", "Harare"],
+      ["Madagascar", "Antananarivo"],
+      ["Mali", "Bamako"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Altimeter", "Altitude"],
+      ["Sonar", "Underwater distance by sound"],
+      ["Calipers", "Thickness of small objects"],
+      ["Glucometer", "Blood sugar"],
+      ["Audiometer", "Hearing"]
+    ]
+  }
+]

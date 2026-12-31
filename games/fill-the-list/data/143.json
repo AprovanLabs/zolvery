@@ -1,0 +1,9 @@
+{
+  "title": "The five highest mountains on Earth",
+  "topic": "Geography",
+  "note": "By height above sea level",
+  "ranked": true,
+  "items": ["Everest|Mount Everest", "K2", "Kangchenjunga|Kanchenjunga", "Lhotse", "Makalu"],
+  "facts": ["8,849 m", "8,611 m", "8,586 m", "8,516 m", "8,485 m"],
+  "close": ["Cho Oyu", "Dhaulagiri", "Manaslu", "Nanga Parbat", "Annapurna"]
+}

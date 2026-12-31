@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Jamaica", "Kingston"],
+      ["Ghana", "Accra"],
+      ["France", "Paris"],
+      ["Argentina", "Buenos Aires"],
+      ["Finland", "Helsinki"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Ghana gains independence", "1957"],
+      ["Soviet Union dissolves", "1991"],
+      ["D-Day landings", "1944"],
+      ["Storming of the Bastille", "1789"],
+      ["Suez Canal opens", "1869"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Faust", "Johann Wolfgang von Goethe"],
+      ["Glengarry Glen Ross", "David Mamet"],
+      ["Long Day's Journey into Night", "Eugene O'Neill"],
+      ["Antigone", "Sophocles"],
+      ["Hamlet", "William Shakespeare"]
+    ]
+  }
+]

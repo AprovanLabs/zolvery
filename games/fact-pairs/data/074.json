@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Sun Wukong", "Monkey King of China"],
+      ["Anubis", "Jackal-headed guardian of the dead"],
+      ["Odin", "Gave an eye for wisdom"],
+      ["Odysseus", "Took ten years to sail home"],
+      ["Ariadne", "Gave a thread to escape the maze"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Matterhorn", "Switzerland"],
+      ["Sossusvlei", "Namibia"],
+      ["Marina Bay Sands", "Singapore"],
+      ["Boudhanath Stupa", "Nepal"],
+      ["Borobudur", "Indonesia"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Psychiatry", "Mental illness"],
+      ["Mycology", "Fungi"],
+      ["Mineralogy", "Minerals"],
+      ["Cryptography", "Secret codes"],
+      ["Virology", "Viruses"]
+    ]
+  }
+]

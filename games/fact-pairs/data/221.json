@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Charles V", "Holy Roman Empire"],
+      ["Shivaji", "Maratha Empire"],
+      ["Victor Emmanuel II", "Italy"],
+      ["Babur", "Mughal Empire"],
+      ["Attila", "Huns"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Lumière brothers", "Cinématographe projector"],
+      ["Nils Bohlin", "Three-point seat belt"],
+      ["Stephanie Kwolek", "Kevlar"],
+      ["Alexander Graham Bell", "Telephone"],
+      ["Tim Berners-Lee", "World Wide Web"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Zambia", "Lusaka"],
+      ["Madagascar", "Antananarivo"],
+      ["Nigeria", "Abuja"],
+      ["Mali", "Bamako"],
+      ["Cameroon", "Yaoundé"]
+    ]
+  }
+]

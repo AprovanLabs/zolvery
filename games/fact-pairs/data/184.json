@@ -1,0 +1,35 @@
+[
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Morocco", "Rabat"],
+      ["Kenya", "Nairobi"],
+      ["Rwanda", "Kigali"],
+      ["Ghana", "Accra"],
+      ["Zimbabwe", "Harare"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Amélie", "Jean-Pierre Jeunet"],
+      ["Taxi Driver", "Martin Scorsese"],
+      ["Rear Window", "Alfred Hitchcock"],
+      ["Raiders of the Lost Ark", "Steven Spielberg"],
+      ["The Sixth Sense", "M. Night Shyamalan"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Karat", "Purity of gold"],
+      ["Light-year", "Distance in space"],
+      ["Kelvin", "Temperature"],
+      ["Watt", "Power"],
+      ["Carat", "Mass of gems"]
+    ]
+  }
+]

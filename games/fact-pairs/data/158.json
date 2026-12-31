@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Ride of the Valkyries", "Richard Wagner"],
+      ["Gymnopédies", "Erik Satie"],
+      ["The Carnival of the Animals", "Camille Saint-Saëns"],
+      ["Carmen", "Georges Bizet"],
+      ["Oklahoma!", "Richard Rodgers"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Aztec capital falls to Cortés", "1521"],
+      ["German reunification", "1990"],
+      ["Charlemagne crowned emperor", "800"],
+      ["Chernobyl disaster", "1986"],
+      ["Mayflower lands in America", "1620"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Turkey", "Ankara"],
+      ["Afghanistan", "Kabul"],
+      ["Lebanon", "Beirut"],
+      ["Kazakhstan", "Astana"],
+      ["India", "New Delhi"]
+    ]
+  }
+]

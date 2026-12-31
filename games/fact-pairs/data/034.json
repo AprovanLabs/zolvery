@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Bone marrow", "Makes blood cells"],
+      ["Ligaments", "Join bone to bone"],
+      ["Iris", "Controls pupil size"],
+      ["Heart", "Pumps blood"],
+      ["Femur", "Longest bone"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["The Glass Menagerie", "Tennessee Williams"],
+      ["Fences", "August Wilson"],
+      ["An Inspector Calls", "J. B. Priestley"],
+      ["Lysistrata", "Aristophanes"],
+      ["Mother Courage and Her Children", "Bertolt Brecht"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Clan", "Scottish Gaelic"],
+      ["Kibbutz", "Hebrew"],
+      ["Guru", "Sanskrit"],
+      ["Paprika", "Hungarian"],
+      ["Sauna", "Finnish"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Okonkwo", "Things Fall Apart"],
+      ["Heathcliff", "Wuthering Heights"],
+      ["Atticus Finch", "To Kill a Mockingbird"],
+      ["Jay Gatsby", "The Great Gatsby"],
+      ["Sancho Panza", "Don Quixote"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Saudi Arabia", "Riyadh"],
+      ["United States", "Washington, D.C."],
+      ["Iraq", "Baghdad"],
+      ["Nigeria", "Abuja"],
+      ["United Kingdom", "London"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["James Cook", "Mapped eastern Australia"],
+      ["Louis Leakey", "Fossils at Olduvai Gorge"],
+      ["Yuri Gagarin", "First human in space"],
+      ["Bartolomeu Dias", "Rounded the Cape of Good Hope"],
+      ["Charles Lindbergh", "First solo nonstop Atlantic flight"]
+    ]
+  }
+]

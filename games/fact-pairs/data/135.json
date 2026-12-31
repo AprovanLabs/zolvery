@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Alabama", "Yellowhammer State"],
+      ["Kansas", "Sunflower State"],
+      ["Pennsylvania", "Keystone State"],
+      ["Texas", "Lone Star State"],
+      ["Missouri", "Show-Me State"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Algebra", "Arabic"],
+      ["Kindergarten", "German"],
+      ["Yoga", "Sanskrit"],
+      ["Democracy", "Greek"],
+      ["Graffiti", "Italian"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Sally Ride", "First American woman in space"],
+      ["Ibn Battuta", "Travels across Africa and Asia"],
+      ["Edmund Hillary", "First ascent of Everest"],
+      ["Roald Amundsen", "First to reach the South Pole"],
+      ["Nellie Bly", "Around the world in 72 days"]
+    ]
+  }
+]

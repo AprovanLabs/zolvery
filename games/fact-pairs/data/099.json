@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Atalanta", "Lost a race to golden apples"],
+      ["Maui", "Fished up islands"],
+      ["Perseus", "Slew Medusa"],
+      ["Heracles", "Performed twelve labors"],
+      ["Pandora", "Opened a forbidden jar"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Xhosa", "South Africa"],
+      ["Hebrew", "Israel"],
+      ["Magyar", "Hungary"],
+      ["Shona", "Zimbabwe"],
+      ["Javanese", "Indonesia"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Medea", "Euripides"],
+      ["Glengarry Glen Ross", "David Mamet"],
+      ["Faust", "Johann Wolfgang von Goethe"],
+      ["Antigone", "Sophocles"],
+      ["Long Day's Journey into Night", "Eugene O'Neill"]
+    ]
+  }
+]

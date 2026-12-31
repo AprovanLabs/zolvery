@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Fathom", "Depth of water"],
+      ["Carat", "Mass of gems"],
+      ["Kelvin", "Temperature"],
+      ["Diopter", "Lens strength"],
+      ["Mole", "Amount of substance"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Llama", "Cria"],
+      ["Goose", "Gosling"],
+      ["Seal", "Pup"],
+      ["Sheep", "Lamb"],
+      ["Cow", "Calf"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Madame Bovary", "Gustave Flaubert"],
+      ["20,000 Leagues Under the Sea", "Jules Verne"],
+      ["The Time Machine", "H. G. Wells"],
+      ["Gulliver's Travels", "Jonathan Swift"],
+      ["Wuthering Heights", "Emily Brontë"]
+    ]
+  }
+]

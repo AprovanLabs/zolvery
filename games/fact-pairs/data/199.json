@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["CN Tower", "Canada"],
+      ["Mont-Saint-Michel", "France"],
+      ["Tiger's Nest Monastery", "Bhutan"],
+      ["Luang Prabang", "Laos"],
+      ["Meteora", "Greece"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Scapula", "Shoulder blade"],
+      ["Lungs", "Take in oxygen"],
+      ["Cochlea", "Senses sound vibrations"],
+      ["Platelets", "Help blood clot"],
+      ["Retina", "Senses light"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Washington Crossing the Delaware", "Emanuel Leutze"],
+      ["The Starry Night", "Vincent van Gogh"],
+      ["Campbell's Soup Cans", "Andy Warhol"],
+      ["The Thinker", "Auguste Rodin"],
+      ["Arnolfini Portrait", "Jan van Eyck"]
+    ]
+  }
+]

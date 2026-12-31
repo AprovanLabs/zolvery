@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Wuhan", "Yangtze"],
+      ["Boston", "Charles"],
+      ["Memphis", "Mississippi"],
+      ["Tokyo", "Sumida"],
+      ["Baghdad", "Tigris"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Forrest Gump", "Robert Zemeckis"],
+      ["Blade Runner", "Ridley Scott"],
+      ["Barbie", "Greta Gerwig"],
+      ["Seven Samurai", "Akira Kurosawa"],
+      ["Ratatouille", "Brad Bird"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Molasses", "Sugarcane"],
+      ["Prunes", "Plums"],
+      ["Ketchup", "Tomatoes"],
+      ["Vanilla", "Orchid pods"],
+      ["Raisins", "Grapes"]
+    ]
+  }
+]

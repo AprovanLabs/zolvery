@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Lysistrata", "Aristophanes"],
+      ["The Cherry Orchard", "Anton Chekhov"],
+      ["Doctor Faustus", "Christopher Marlowe"],
+      ["Our Town", "Thornton Wilder"],
+      ["The Glass Menagerie", "Tennessee Williams"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Cubit", "Elbow-to-fingertip length"],
+      ["Hand", "Height of horses"],
+      ["Lumen", "Light output"],
+      ["Horsepower", "Power"],
+      ["Richter scale", "Earthquake strength"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Ahmedabad", "Sabarmati"],
+      ["Lisbon", "Tagus"],
+      ["Seoul", "Han"],
+      ["Porto", "Douro"],
+      ["Guangzhou", "Pearl River"]
+    ]
+  }
+]

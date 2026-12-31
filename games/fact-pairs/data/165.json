@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Celie", "The Color Purple"],
+      ["Winston Smith", "1984"],
+      ["Edmond Dantès", "The Count of Monte Cristo"],
+      ["Raskolnikov", "Crime and Punishment"],
+      ["Bilbo Baggins", "The Hobbit"]
+    ]
+  },
+  {
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
+    "pairs": [
+      ["Goose", "Gaggle"],
+      ["Starling", "Murmuration"],
+      ["Baboon", "Troop"],
+      ["Rhino", "Crash"],
+      ["Fish", "School"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Telugu", "India"],
+      ["Tibetan", "China"],
+      ["Igbo", "Nigeria"],
+      ["Navajo", "United States"],
+      ["Khmer", "Cambodia"]
+    ]
+  }
+]

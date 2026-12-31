@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Geiger counter", "Radiation"],
+      ["Anemometer", "Wind speed"],
+      ["Oximeter", "Blood oxygen"],
+      ["Sundial", "Time by shadow"],
+      ["Tuning fork", "Standard pitch"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Koruna", "Czechia"],
+      ["Naira", "Nigeria"],
+      ["Guaraní", "Paraguay"],
+      ["Złoty", "Poland"],
+      ["Krona", "Sweden"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Narcissus", "Fell in love with his reflection"],
+      ["Ra", "Egyptian sun god"],
+      ["Osiris", "Egyptian ruler of the afterlife"],
+      ["Cassandra", "Prophesied but was never believed"],
+      ["Atlas", "Held up the sky"]
+    ]
+  }
+]

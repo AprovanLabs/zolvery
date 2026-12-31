@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Becky Sharp", "Vanity Fair"],
+      ["Jean Valjean", "Les Misérables"],
+      ["Jonas", "The Giver"],
+      ["Offred", "The Handmaid's Tale"],
+      ["Paul Atreides", "Dune"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Toxicology", "Poisons"],
+      ["Ecology", "Living things and their habitats"],
+      ["Aesthetics", "Beauty"],
+      ["Apiculture", "Beekeeping"],
+      ["Economics", "Production and trade"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Petra", "Jordan"],
+      ["Angel Falls", "Venezuela"],
+      ["Table Mountain", "South Africa"],
+      ["Göbekli Tepe", "Turkey"],
+      ["Sheikh Zayed Grand Mosque", "United Arab Emirates"]
+    ]
+  }
+]

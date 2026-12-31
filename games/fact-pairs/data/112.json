@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Swahili", "Kenya"],
+      ["Sinhala", "Sri Lanka"],
+      ["Romansh", "Switzerland"],
+      ["Māori", "New Zealand"],
+      ["Burmese", "Myanmar"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Hans Christian Ørsted", "Electricity makes magnetism"],
+      ["Galileo Galilei", "Moons of Jupiter"],
+      ["Edwin Hubble", "Expanding universe"],
+      ["Al-Khwarizmi", "Foundations of algebra"],
+      ["Robert Koch", "Tuberculosis bacterium"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Hestia", "The hearth"],
+      ["Apollo", "Music and prophecy"],
+      ["Asclepius", "Medicine"],
+      ["Hephaestus", "The forge"],
+      ["Artemis", "The hunt"]
+    ]
+  }
+]

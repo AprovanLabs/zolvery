@@ -1,0 +1,7 @@
+{
+  "title": "The eight planets, from the Sun outward",
+  "topic": "Space",
+  "ranked": true,
+  "items": ["Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"],
+  "close": ["Pluto", "Ceres", "Eris"]
+}

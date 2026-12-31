@@ -1,0 +1,35 @@
+{
+  "title": "Host cities of the Summer Olympics since 1980",
+  "topic": "Sports",
+  "clues": true,
+  "items": [
+    "Moscow",
+    "Los Angeles|LA",
+    "Seoul",
+    "Barcelona",
+    "Atlanta",
+    "Sydney",
+    "Athens",
+    "Beijing",
+    "London",
+    "Rio de Janeiro|Rio",
+    "Tokyo",
+    "Paris"
+  ],
+  "facts": [
+    "1980",
+    "1984",
+    "1988",
+    "1992",
+    "1996",
+    "2000",
+    "2004",
+    "2008",
+    "2012",
+    "2016",
+    "2020",
+    "2024"
+  ],
+  "close": ["Montreal", "Munich", "Brisbane"],
+  "others": "Rome;Berlin;Mexico City;Melbourne;Madrid;Chicago;Istanbul;Toronto"
+}

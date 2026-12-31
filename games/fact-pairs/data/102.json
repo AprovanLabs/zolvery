@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Treachery of Images", "René Magritte"],
+      ["The Tower of Babel", "Pieter Bruegel the Elder"],
+      ["The Scream", "Edvard Munch"],
+      ["American Gothic", "Grant Wood"],
+      ["Primavera", "Sandro Botticelli"]
+    ]
+  },
+  {
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
+    "pairs": [
+      ["Flamingo", "Flamboyance"],
+      ["Cattle", "Herd"],
+      ["Fish", "School"],
+      ["Rhino", "Crash"],
+      ["Wolf", "Pack"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Baalbek", "Lebanon"],
+      ["Acropolis", "Greece"],
+      ["Stonehenge", "United Kingdom"],
+      ["Old Havana", "Cuba"],
+      ["Cartagena old town", "Colombia"]
+    ]
+  }
+]

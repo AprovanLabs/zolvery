@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Saturn", "Brightest rings"],
+      ["Ganymede", "Largest moon in the solar system"],
+      ["Venus", "Hottest planet"],
+      ["'Oumuamua", "First known interstellar visitor"],
+      ["Andromeda", "Nearest large galaxy"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Scottish Gaelic", "United Kingdom"],
+      ["Marathi", "India"],
+      ["Malagasy", "Madagascar"],
+      ["Twi", "Ghana"],
+      ["Guaraní", "Paraguay"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["A Sunday on La Grande Jatte", "Georges Seurat"],
+      ["Campbell's Soup Cans", "Andy Warhol"],
+      ["The Thinker", "Auguste Rodin"],
+      ["Arnolfini Portrait", "Jan van Eyck"],
+      ["The Dance", "Henri Matisse"]
+    ]
+  }
+]

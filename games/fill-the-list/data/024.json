@@ -1,0 +1,14 @@
+{
+  "title": "The seven SI base units",
+  "topic": "Science",
+  "items": [
+    "Meter|Metre",
+    "Kilogram|Kilogramme",
+    "Second",
+    "Ampere|Amp",
+    "Kelvin",
+    "Mole|Mol",
+    "Candela"
+  ],
+  "close": ["Gram", "Liter|Litre", "Celsius", "Newton", "Joule", "Watt", "Volt"]
+}

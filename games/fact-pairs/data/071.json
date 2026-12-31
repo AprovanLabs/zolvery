@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["St. Louis", "Mississippi"],
+      ["Zagreb", "Sava"],
+      ["Kyoto", "Kamo"],
+      ["Madrid", "Manzanares"],
+      ["Dhaka", "Buriganga"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Byte", "Digital data"],
+      ["Mohs scale", "Mineral hardness"],
+      ["pH scale", "Acidity"],
+      ["Hertz", "Frequency"],
+      ["Pascal", "Pressure"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Washington Crossing the Delaware", "Emanuel Leutze"],
+      ["The Starry Night", "Vincent van Gogh"],
+      ["The Two Fridas", "Frida Kahlo"],
+      ["Guernica", "Pablo Picasso"],
+      ["Whistler's Mother", "James McNeill Whistler"]
+    ]
+  }
+]

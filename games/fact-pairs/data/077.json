@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Cincinnati", "Ohio"],
+      ["Lima", "Rímac"],
+      ["Adelaide", "Torrens"],
+      ["Toulouse", "Garonne"],
+      ["Khartoum", "Nile"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Who's Afraid of Virginia Woolf?", "Edward Albee"],
+      ["The Mousetrap", "Agatha Christie"],
+      ["Blood Wedding", "Federico García Lorca"],
+      ["Oedipus Rex", "Sophocles"],
+      ["Private Lives", "Noël Coward"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Pachacuti", "Inca Empire"],
+      ["Elizabeth I", "England"],
+      ["Croesus", "Lydia"],
+      ["Frederick Barbarossa", "Holy Roman Empire"],
+      ["Pericles", "Athens"]
+    ]
+  }
+]

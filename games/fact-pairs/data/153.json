@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Story of Babar", "Jean de Brunhoff"],
+      ["The Ugly Duckling", "Hans Christian Andersen"],
+      ["The Snowy Day", "Ezra Jack Keats"],
+      ["The Cat in the Hat", "Dr. Seuss"],
+      ["Hatchet", "Gary Paulsen"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Hydrometer", "Density of liquids"],
+      ["Accelerometer", "Acceleration"],
+      ["Metronome", "Musical tempo"],
+      ["Glucometer", "Blood sugar"],
+      ["Altimeter", "Altitude"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Venezuela", "Caracas"],
+      ["Egypt", "Cairo"],
+      ["Spain", "Madrid"],
+      ["Hungary", "Budapest"],
+      ["Italy", "Rome"]
+    ]
+  }
+]

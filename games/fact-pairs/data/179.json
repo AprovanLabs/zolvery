@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Gutter ball", "Bowling"],
+      ["Axel", "Figure skating"],
+      ["Pit stop", "Auto racing"],
+      ["Backstroke", "Swimming"],
+      ["Bunt", "Baseball"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Belgium", "Brussels"],
+      ["Bosnia and Herzegovina", "Sarajevo"],
+      ["Latvia", "Riga"],
+      ["Malta", "Valletta"],
+      ["Estonia", "Tallinn"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Fighting Temeraire", "J. M. W. Turner"],
+      ["Girl with a Pearl Earring", "Johannes Vermeer"],
+      ["Sunflowers", "Vincent van Gogh"],
+      ["Christina's World", "Andrew Wyeth"],
+      ["Mona Lisa", "Leonardo da Vinci"]
+    ]
+  }
+]

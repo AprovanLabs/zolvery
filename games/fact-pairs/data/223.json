@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Odometer", "Distance traveled"],
+      ["Radar", "Distance by radio waves"],
+      ["Thermometer", "Temperature"],
+      ["Ammeter", "Electric current"],
+      ["Tachometer", "Engine revolutions"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Quokka", "Australia"],
+      ["Zebra", "African savanna"],
+      ["Marine iguana", "Galápagos Islands"],
+      ["Kea", "New Zealand"],
+      ["Vicuña", "Andes"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Lira", "Turkey"],
+      ["Sol", "Peru"],
+      ["Dong", "Vietnam"],
+      ["Riel", "Cambodia"],
+      ["Won", "South Korea"]
+    ]
+  }
+]

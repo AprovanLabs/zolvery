@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Colombia", "Bogotá"],
+      ["Nicaragua", "Managua"],
+      ["Chile", "Santiago"],
+      ["Honduras", "Tegucigalpa"],
+      ["Jamaica", "Kingston"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Spare", "Bowling"],
+      ["Yellow jersey", "Cycling"],
+      ["Love", "Tennis"],
+      ["Cue", "Billiards"],
+      ["Ippon", "Judo"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Martin Cooper", "Handheld mobile phone"],
+      ["Linus Torvalds", "Linux kernel"],
+      ["René Laennec", "Stethoscope"],
+      ["Humphry Davy", "Miner's safety lamp"],
+      ["Cyrus McCormick", "Mechanical reaper"]
+    ]
+  }
+]

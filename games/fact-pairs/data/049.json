@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Hypnos", "Sleep"],
+      ["Nemesis", "Retribution"],
+      ["Gaia", "The Earth"],
+      ["Aphrodite", "Love and beauty"],
+      ["Tyche", "Fortune"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["New Zealand", "Wellington"],
+      ["Brazil", "Brasília"],
+      ["Afghanistan", "Kabul"],
+      ["Thailand", "Bangkok"],
+      ["Kenya", "Nairobi"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Turkey", "Poult"],
+      ["Butterfly", "Caterpillar"],
+      ["Horse", "Foal"],
+      ["Bear", "Cub"],
+      ["Goat", "Kid"]
+    ]
+  }
+]

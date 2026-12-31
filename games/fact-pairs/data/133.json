@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Ergonomics", "Fitting tools to people"],
+      ["Ichthyology", "Fish"],
+      ["Demography", "Populations"],
+      ["Ornithology", "Birds"],
+      ["Linguistics", "Language"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Cronus", "Saturn"],
+      ["Athena", "Minerva"],
+      ["Poseidon", "Neptune"],
+      ["Artemis", "Diana"],
+      ["Hera", "Juno"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Massachusetts", "Boston"],
+      ["Rhode Island", "Providence"],
+      ["Arizona", "Phoenix"],
+      ["Connecticut", "Hartford"],
+      ["Alaska", "Juneau"]
+    ]
+  }
+]

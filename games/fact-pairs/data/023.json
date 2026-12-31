@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Fennec fox", "Sahara"],
+      ["Walrus", "Arctic"],
+      ["Bonobo", "Congo rainforest"],
+      ["Axolotl", "Mexico"],
+      ["Roadrunner", "North America"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Portugal", "Lisbon"],
+      ["Belarus", "Minsk"],
+      ["Hungary", "Budapest"],
+      ["Germany", "Berlin"],
+      ["Ukraine", "Kyiv"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Clavicle", "Collarbone"],
+      ["Diaphragm", "Muscle that drives breathing"],
+      ["Cornea", "Clear front window of the eye"],
+      ["Thyroid", "Sets the pace of metabolism"],
+      ["Skin", "Largest organ"]
+    ]
+  }
+]

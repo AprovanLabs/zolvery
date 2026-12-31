@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Newcastle", "Tyne"],
+      ["Lahore", "Ravi"],
+      ["Basel", "Rhine"],
+      ["Verona", "Adige"],
+      ["Hyderabad", "Musi"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["A Wrinkle in Time", "Madeleine L'Engle"],
+      ["Charlie and the Chocolate Factory", "Roald Dahl"],
+      ["The Phantom Tollbooth", "Norton Juster"],
+      ["Holes", "Louis Sachar"],
+      ["Winnie-the-Pooh", "A. A. Milne"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Knot", "Speed at sea"],
+      ["Richter scale", "Earthquake strength"],
+      ["Scoville scale", "Chili heat"],
+      ["Horsepower", "Power"],
+      ["Lumen", "Light output"]
+    ]
+  }
+]

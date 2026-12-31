@@ -1,0 +1,1790 @@
+# Reviewed pairs for Fact Pairs. Each topic starts with
+# "# id | category | title | left heading | right heading" and, for topics
+# checked against Wikidata, a property id. Then one "left = right" per line.
+# A third field "= group" keeps pairs of one group out of the same round.
+# Capitals, chemical symbols, and state facts come from facts.json.
+
+# books | arts | Books and their authors | Book | Author | P50
+Pride and Prejudice = Jane Austen
+Moby-Dick = Herman Melville
+The Great Gatsby = F. Scott Fitzgerald
+Frankenstein = Mary Shelley
+Dracula = Bram Stoker
+Don Quixote = Miguel de Cervantes
+War and Peace = Leo Tolstoy
+Crime and Punishment = Fyodor Dostoevsky
+Les Misérables = Victor Hugo
+The Odyssey = Homer
+The Divine Comedy = Dante Alighieri
+1984 = George Orwell
+Brave New World = Aldous Huxley
+Fahrenheit 451 = Ray Bradbury
+The Hobbit = J. R. R. Tolkien
+Jane Eyre = Charlotte Brontë
+Wuthering Heights = Emily Brontë
+Great Expectations = Charles Dickens
+The Adventures of Tom Sawyer = Mark Twain
+The Old Man and the Sea = Ernest Hemingway
+The Grapes of Wrath = John Steinbeck
+To Kill a Mockingbird = Harper Lee
+The Catcher in the Rye = J. D. Salinger
+One Hundred Years of Solitude = Gabriel García Márquez
+Things Fall Apart = Chinua Achebe
+The Little Prince = Antoine de Saint-Exupéry
+The Metamorphosis = Franz Kafka
+Ulysses = James Joyce
+Mrs Dalloway = Virginia Woolf
+Beloved = Toni Morrison
+The Handmaid's Tale = Margaret Atwood
+Lord of the Flies = William Golding
+Dune = Frank Herbert
+The Tale of Genji = Murasaki Shikibu
+The Count of Monte Cristo = Alexandre Dumas
+20,000 Leagues Under the Sea = Jules Verne
+The Time Machine = H. G. Wells
+Gulliver's Travels = Jonathan Swift
+Robinson Crusoe = Daniel Defoe
+The Picture of Dorian Gray = Oscar Wilde
+Little Women = Louisa May Alcott
+The Scarlet Letter = Nathaniel Hawthorne
+Madame Bovary = Gustave Flaubert
+Candide = Voltaire
+The Canterbury Tales = Geoffrey Chaucer
+Paradise Lost = John Milton
+Middlemarch = George Eliot
+The Stranger = Albert Camus
+Slaughterhouse-Five = Kurt Vonnegut
+Catch-22 = Joseph Heller
+The Color Purple = Alice Walker
+Invisible Man = Ralph Ellison
+Their Eyes Were Watching God = Zora Neale Hurston
+The Alchemist = Paulo Coelho
+Midnight's Children = Salman Rushdie
+The Kite Runner = Khaled Hosseini
+Life of Pi = Yann Martel
+The Name of the Rose = Umberto Eco
+The Master and Margarita = Mikhail Bulgakov
+Siddhartha = Hermann Hesse
+Norwegian Wood = Haruki Murakami
+The House of the Spirits = Isabel Allende
+Foundation = Isaac Asimov
+The Hitchhiker's Guide to the Galaxy = Douglas Adams
+Treasure Island = Robert Louis Stevenson
+Heart of Darkness = Joseph Conrad
+The Jungle Book = Rudyard Kipling
+A Passage to India = E. M. Forster
+Rebecca = Daphne du Maurier
+Gone with the Wind = Margaret Mitchell
+The Sound and the Fury = William Faulkner
+On the Road = Jack Kerouac
+The Bell Jar = Sylvia Plath
+I Know Why the Caged Bird Sings = Maya Angelou
+The Joy Luck Club = Amy Tan
+The God of Small Things = Arundhati Roy
+The Remains of the Day = Kazuo Ishiguro
+Atonement = Ian McEwan
+The Road = Cormac McCarthy
+Kindred = Octavia Butler
+A Wizard of Earthsea = Ursula K. Le Guin
+The Left Hand of Darkness = Ursula K. Le Guin
+Anne of Green Gables = L. M. Montgomery
+The Secret Garden = Frances Hodgson Burnett
+Heidi = Johanna Spyri
+The Call of the Wild = Jack London
+Emma = Jane Austen
+Anna Karenina = Leo Tolstoy
+Oliver Twist = Charles Dickens
+Animal Farm = George Orwell
+Of Mice and Men = John Steinbeck
+The Three Musketeers = Alexandre Dumas
+Around the World in Eighty Days = Jules Verne
+The War of the Worlds = H. G. Wells
+A Farewell to Arms = Ernest Hemingway
+The Brothers Karamazov = Fyodor Dostoevsky
+The Hunchback of Notre-Dame = Victor Hugo
+
+# kids | arts | Children's books and their authors | Book | Author | P50
+Charlotte's Web = E. B. White
+Matilda = Roald Dahl
+Charlie and the Chocolate Factory = Roald Dahl
+The Cat in the Hat = Dr. Seuss
+Where the Wild Things Are = Maurice Sendak
+The Very Hungry Caterpillar = Eric Carle
+Goodnight Moon = Margaret Wise Brown
+The Giving Tree = Shel Silverstein
+Winnie-the-Pooh = A. A. Milne
+Peter Pan = J. M. Barrie
+The Tale of Peter Rabbit = Beatrix Potter
+Alice's Adventures in Wonderland = Lewis Carroll
+The Lion, the Witch and the Wardrobe = C. S. Lewis
+The Wonderful Wizard of Oz = L. Frank Baum
+Mary Poppins = P. L. Travers
+Pippi Longstocking = Astrid Lindgren
+A Wrinkle in Time = Madeleine L'Engle
+The Giver = Lois Lowry
+Holes = Louis Sachar
+Bridge to Terabithia = Katherine Paterson
+The Phantom Tollbooth = Norton Juster
+Harriet the Spy = Louise Fitzhugh
+Little House on the Prairie = Laura Ingalls Wilder
+The Wind in the Willows = Kenneth Grahame
+Black Beauty = Anna Sewell
+The Adventures of Pinocchio = Carlo Collodi
+The Ugly Duckling = Hans Christian Andersen
+Coraline = Neil Gaiman
+The Lightning Thief = Rick Riordan
+The Hunger Games = Suzanne Collins
+Hatchet = Gary Paulsen
+The Snowy Day = Ezra Jack Keats
+Harold and the Purple Crayon = Crockett Johnson
+Madeline = Ludwig Bemelmans
+Curious George = H. A. Rey
+The Story of Babar = Jean de Brunhoff
+Watership Down = Richard Adams
+The Book Thief = Markus Zusak
+Wonder = R. J. Palacio
+
+# characters | arts | Characters and their books | Character | Book
+Elizabeth Bennet = Pride and Prejudice
+Atticus Finch = To Kill a Mockingbird
+Holden Caulfield = The Catcher in the Rye
+Captain Ahab = Moby-Dick
+Jay Gatsby = The Great Gatsby
+Ebenezer Scrooge = A Christmas Carol
+Jean Valjean = Les Misérables
+Sancho Panza = Don Quixote
+Heathcliff = Wuthering Heights
+Mr. Rochester = Jane Eyre
+Jo March = Little Women
+Hester Prynne = The Scarlet Letter
+Winston Smith = 1984
+Bilbo Baggins = The Hobbit
+Frodo Baggins = The Lord of the Rings
+Edmond Dantès = The Count of Monte Cristo
+Captain Nemo = 20,000 Leagues Under the Sea
+Long John Silver = Treasure Island
+Raskolnikov = Crime and Punishment
+Gregor Samsa = The Metamorphosis
+Okonkwo = Things Fall Apart
+Paul Atreides = Dune
+Guy Montag = Fahrenheit 451
+Yossarian = Catch-22
+Tom Joad = The Grapes of Wrath
+Offred = The Handmaid's Tale
+Pip = Great Expectations
+Becky Sharp = Vanity Fair
+Phileas Fogg = Around the World in Eighty Days
+Quasimodo = The Hunchback of Notre-Dame
+Aslan = The Lion, the Witch and the Wardrobe
+Willy Wonka = Charlie and the Chocolate Factory
+Meg Murry = A Wrinkle in Time
+Katniss Everdeen = The Hunger Games
+Sethe = Beloved
+Janie Crawford = Their Eyes Were Watching God
+Scarlett O'Hara = Gone with the Wind
+Natasha Rostova = War and Peace
+Odysseus = The Odyssey
+Dorothy Gale = The Wonderful Wizard of Oz
+Mary Lennox = The Secret Garden
+Wilbur = Charlotte's Web
+Miss Havisham = Great Expectations
+Arthur Dent = The Hitchhiker's Guide to the Galaxy
+Jonas = The Giver
+Celie = The Color Purple
+
+# plays | arts | Plays and playwrights | Play | Playwright | P50
+Hamlet = William Shakespeare
+Macbeth = William Shakespeare
+A Streetcar Named Desire = Tennessee Williams
+The Glass Menagerie = Tennessee Williams
+Death of a Salesman = Arthur Miller
+The Crucible = Arthur Miller
+Waiting for Godot = Samuel Beckett
+A Doll's House = Henrik Ibsen
+The Cherry Orchard = Anton Chekhov
+The Importance of Being Earnest = Oscar Wilde
+Pygmalion = George Bernard Shaw
+Long Day's Journey into Night = Eugene O'Neill
+Who's Afraid of Virginia Woolf? = Edward Albee
+A Raisin in the Sun = Lorraine Hansberry
+Our Town = Thornton Wilder
+Fences = August Wilson
+Angels in America = Tony Kushner
+Tartuffe = Molière
+Antigone = Sophocles
+Oedipus Rex = Sophocles
+Medea = Euripides
+Lysistrata = Aristophanes
+Faust = Johann Wolfgang von Goethe
+Mother Courage and Her Children = Bertolt Brecht
+No Exit = Jean-Paul Sartre
+Rosencrantz and Guildenstern Are Dead = Tom Stoppard
+Glengarry Glen Ross = David Mamet
+The Mousetrap = Agatha Christie
+Cyrano de Bergerac = Edmond Rostand
+Blood Wedding = Federico García Lorca
+Doctor Faustus = Christopher Marlowe
+Look Back in Anger = John Osborne
+Private Lives = Noël Coward
+An Inspector Calls = J. B. Priestley
+
+# art | arts | Artworks and their artists | Artwork | Artist | P170
+Mona Lisa = Leonardo da Vinci
+The Last Supper = Leonardo da Vinci
+The Starry Night = Vincent van Gogh
+Sunflowers = Vincent van Gogh
+The Scream = Edvard Munch
+Guernica = Pablo Picasso
+The Persistence of Memory = Salvador Dalí
+Girl with a Pearl Earring = Johannes Vermeer
+The Milkmaid = Johannes Vermeer
+The Night Watch = Rembrandt
+The Birth of Venus = Sandro Botticelli
+Primavera = Sandro Botticelli
+The Creation of Adam = Michelangelo
+The School of Athens = Raphael
+Las Meninas = Diego Velázquez
+The Kiss = Gustav Klimt
+Water Lilies = Claude Monet
+Impression, Sunrise = Claude Monet
+American Gothic = Grant Wood
+Nighthawks = Edward Hopper
+Christina's World = Andrew Wyeth
+The Son of Man = René Magritte
+The Treachery of Images = René Magritte
+Liberty Leading the People = Eugène Delacroix
+The Raft of the Medusa = Théodore Géricault
+The Third of May 1808 = Francisco Goya
+The Garden of Earthly Delights = Hieronymus Bosch
+Arnolfini Portrait = Jan van Eyck
+Wanderer above the Sea of Fog = Caspar David Friedrich
+The Great Wave off Kanagawa = Hokusai
+A Sunday on La Grande Jatte = Georges Seurat
+Luncheon of the Boating Party = Pierre-Auguste Renoir
+The Card Players = Paul Cézanne
+The Dance = Henri Matisse
+The Two Fridas = Frida Kahlo
+Whistler's Mother = James McNeill Whistler
+Campbell's Soup Cans = Andy Warhol
+Composition with Red, Blue and Yellow = Piet Mondrian
+The Thinker = Auguste Rodin
+The Hay Wain = John Constable
+The Fighting Temeraire = J. M. W. Turner
+The Death of Marat = Jacques-Louis David
+The Calling of Saint Matthew = Caravaggio
+The Tower of Babel = Pieter Bruegel the Elder
+Washington Crossing the Delaware = Emanuel Leutze
+At the Moulin Rouge = Henri de Toulouse-Lautrec
+The Ballet Class = Edgar Degas
+Golconda = René Magritte
+The Sleeping Gypsy = Henri Rousseau
+I and the Village = Marc Chagall
+Cloud Gate = Anish Kapoor
+The Ecstasy of Saint Teresa = Gian Lorenzo Bernini
+
+# music | arts | Music and its composers | Piece | Composer | P86
+The Four Seasons = Antonio Vivaldi
+Brandenburg Concertos = Johann Sebastian Bach
+Toccata and Fugue in D minor = Johann Sebastian Bach
+Messiah = George Frideric Handel
+Water Music = George Frideric Handel
+Eine kleine Nachtmusik = Wolfgang Amadeus Mozart
+The Magic Flute = Wolfgang Amadeus Mozart
+Für Elise = Ludwig van Beethoven
+Moonlight Sonata = Ludwig van Beethoven
+The Surprise Symphony = Joseph Haydn
+Swan Lake = Pyotr Ilyich Tchaikovsky
+The Nutcracker = Pyotr Ilyich Tchaikovsky
+1812 Overture = Pyotr Ilyich Tchaikovsky
+The Blue Danube = Johann Strauss II = strauss
+Ride of the Valkyries = Richard Wagner
+Boléro = Maurice Ravel = fr
+Clair de lune = Claude Debussy = fr
+The Rite of Spring = Igor Stravinsky
+The Firebird = Igor Stravinsky
+Rhapsody in Blue = George Gershwin
+An American in Paris = George Gershwin
+The Planets = Gustav Holst
+Peter and the Wolf = Sergei Prokofiev
+In the Hall of the Mountain King = Edvard Grieg
+Canon in D = Johann Pachelbel
+Carmen = Georges Bizet
+The Barber of Seville = Gioachino Rossini
+William Tell Overture = Gioachino Rossini
+La traviata = Giuseppe Verdi
+Aida = Giuseppe Verdi
+Madama Butterfly = Giacomo Puccini
+La bohème = Giacomo Puccini
+New World Symphony = Antonín Dvořák
+Finlandia = Jean Sibelius
+The Carnival of the Animals = Camille Saint-Saëns
+Pictures at an Exhibition = Modest Mussorgsky
+Flight of the Bumblebee = Nikolai Rimsky-Korsakov
+Hungarian Rhapsodies = Franz Liszt
+Symphonie fantastique = Hector Berlioz
+Appalachian Spring = Aaron Copland
+Fanfare for the Common Man = Aaron Copland
+Carmina Burana = Carl Orff
+Pomp and Circumstance = Edward Elgar
+Gymnopédies = Erik Satie = fr
+The Entertainer = Scott Joplin
+The Stars and Stripes Forever = John Philip Sousa
+Adagio for Strings = Samuel Barber
+4'33" = John Cage
+Also sprach Zarathustra = Richard Strauss = strauss
+Danse macabre = Camille Saint-Saëns
+Orpheus in the Underworld = Jacques Offenbach
+The Moldau = Bedřich Smetana
+Habanera = Georges Bizet
+O mio babbino caro = Giacomo Puccini
+Take the "A" Train = Billy Strayhorn
+Maple Leaf Rag = Scott Joplin
+The Mikado = Arthur Sullivan
+West Side Story = Leonard Bernstein
+Candide = Leonard Bernstein
+Sweeney Todd = Stephen Sondheim
+Oklahoma! = Richard Rodgers
+The Sound of Music = Richard Rodgers
+The Phantom of the Opera = Andrew Lloyd Webber
+
+# films | arts | Films and their directors | Film | Director | P57
+Jaws = Steven Spielberg
+E.T. the Extra-Terrestrial = Steven Spielberg
+Jurassic Park = Steven Spielberg
+Titanic = James Cameron
+Avatar = James Cameron = skt
+Star Wars = George Lucas
+Psycho = Alfred Hitchcock
+Rear Window = Alfred Hitchcock
+2001: A Space Odyssey = Stanley Kubrick
+The Shining = Stanley Kubrick
+Citizen Kane = Orson Welles
+Casablanca = Michael Curtiz
+The Godfather = Francis Ford Coppola
+Apocalypse Now = Francis Ford Coppola
+Goodfellas = Martin Scorsese
+Taxi Driver = Martin Scorsese
+Pulp Fiction = Quentin Tarantino
+Inception = Christopher Nolan
+Interstellar = Christopher Nolan
+The Fellowship of the Ring = Peter Jackson
+Seven Samurai = Akira Kurosawa
+Spirited Away = Hayao Miyazaki
+My Neighbor Totoro = Hayao Miyazaki
+Parasite = Bong Joon Ho
+Pan's Labyrinth = Guillermo del Toro
+The Shape of Water = Guillermo del Toro
+Alien = Ridley Scott
+Blade Runner = Ridley Scott
+Gladiator = Ridley Scott
+Back to the Future = Robert Zemeckis
+Forrest Gump = Robert Zemeckis
+Modern Times = Charlie Chaplin
+The Great Dictator = Charlie Chaplin
+Metropolis = Fritz Lang
+It's a Wonderful Life = Frank Capra
+Some Like It Hot = Billy Wilder
+Sunset Boulevard = Billy Wilder
+The Seventh Seal = Ingmar Bergman
+La Dolce Vita = Federico Fellini
+Bicycle Thieves = Vittorio De Sica
+Breathless = Jean-Luc Godard
+The 400 Blows = François Truffaut
+The Good, the Bad and the Ugly = Sergio Leone
+Do the Right Thing = Spike Lee
+Fargo = Joel and Ethan Coen
+Edward Scissorhands = Tim Burton
+The Sixth Sense = M. Night Shyamalan
+Get Out = Jordan Peele
+Moonlight = Barry Jenkins
+Roma = Alfonso Cuarón
+Gravity = Alfonso Cuarón
+Crouching Tiger, Hidden Dragon = Ang Lee
+Life of Pi = Ang Lee
+In the Mood for Love = Wong Kar-wai
+Amélie = Jean-Pierre Jeunet
+Mad Max: Fury Road = George Miller
+Lady Bird = Greta Gerwig
+Barbie = Greta Gerwig
+The Piano = Jane Campion
+Lost in Translation = Sofia Coppola
+The Hurt Locker = Kathryn Bigelow
+Nomadland = Chloé Zhao
+The Grand Budapest Hotel = Wes Anderson
+The Truman Show = Peter Weir
+Rocky = John G. Avildsen
+The Wizard of Oz = Victor Fleming
+Mary Poppins = Robert Stevenson
+WALL-E = Andrew Stanton
+Up = Pete Docter
+Inside Out = Pete Docter
+The Iron Giant = Brad Bird
+Ratatouille = Brad Bird
+Raiders of the Lost Ark = Steven Spielberg
+Dune = Denis Villeneuve
+Arrival = Denis Villeneuve
+Everything Everywhere All at Once = The Daniels
+
+# inventors | science | Inventors and their inventions | Inventor | Invention
+Alexander Graham Bell = Telephone
+Johannes Gutenberg = Movable-type printing press
+Tim Berners-Lee = World Wide Web = net
+Wright brothers = Powered airplane = air
+James Watt = Improved steam engine = eng
+Eli Whitney = Cotton gin
+Louis Braille = Raised-dot reading system
+Samuel Morse = Telegraph code = comm
+Guglielmo Marconi = Long-distance radio = comm
+Rudolf Diesel = Compression-ignition engine = eng
+Karl Benz = Gasoline automobile = eng
+Bartolomeo Cristofori = Piano
+John Logie Baird = Television
+Douglas Engelbart = Computer mouse
+Stephanie Kwolek = Kevlar
+Percy Spencer = Microwave oven
+László Bíró = Ballpoint pen
+John Pemberton = Coca-Cola
+Willis Carrier = Modern air conditioning
+Elisha Otis = Safety elevator
+Charles Goodyear = Vulcanized rubber
+Louis Daguerre = Early practical photography = photo
+Charles Babbage = Analytical Engine = comp
+Ada Lovelace = First computer algorithm = comp
+Ray Tomlinson = Networked email = net
+Linus Torvalds = Linux kernel
+Guido van Rossum = Python language
+James Gosling = Java language
+Dennis Ritchie = C language
+Bjarne Stroustrup = C++ language
+Brendan Eich = JavaScript
+Martin Cooper = Handheld mobile phone
+Steve Wozniak = Apple I computer
+James Naismith = Basketball
+William G. Morgan = Volleyball
+L. L. Zamenhof = Esperanto
+Alessandro Volta = Electric battery
+Benjamin Franklin = Lightning rod
+Evangelista Torricelli = Mercury barometer
+Christiaan Huygens = Pendulum clock
+Robert Fulton = Commercial steamboat
+George Stephenson = Pioneering steam locomotive
+Igor Sikorsky = Practical helicopter = air
+Frank Whittle = Turbojet engine = air
+Thomas Edison = Phonograph = snd
+Nikola Tesla = AC induction motor
+Humphry Davy = Miner's safety lamp
+Leo Baekeland = Bakelite
+Wallace Carothers = Nylon
+Josephine Cochrane = Dishwasher
+Lonnie Johnson = Super Soaker
+Mary Anderson = Windshield wiper
+King Camp Gillette = Disposable razor blade
+Levi Strauss = Riveted jeans
+Clarence Birdseye = Quick-frozen food
+Ruth Wakefield = Chocolate chip cookie
+René Laennec = Stethoscope
+Louis Pasteur = Heat treatment for milk
+Joseph Lister = Antiseptic surgery
+John Deere = Steel plow
+Cyrus McCormick = Mechanical reaper
+James Hargreaves = Spinning jenny = tex
+Joseph Marie Jacquard = Punched-card loom = tex
+Elias Howe = Lockstitch sewing machine
+Christopher Sholes = QWERTY keyboard
+Chester Carlson = Photocopier
+Edwin Land = Instant camera = photo
+George Eastman = Roll film camera = photo
+Lumière brothers = Cinématographe projector
+Karl von Drais = Early bicycle
+John Boyd Dunlop = Pneumatic tire
+Nils Bohlin = Three-point seat belt
+Earle Dickson = Adhesive bandage
+George de Mestral = Velcro
+Ralph Baer = Home video game console
+
+# science | science | Scientists and their discoveries | Scientist | Discovery
+Isaac Newton = Laws of motion
+Albert Einstein = Theory of relativity
+Charles Darwin = Evolution by natural selection
+Marie Curie = Radium = rad
+Gregor Mendel = Laws of inheritance
+Dmitri Mendeleev = Periodic table
+Nicolaus Copernicus = Sun-centered solar system = helio
+Johannes Kepler = Laws of planetary motion = helio
+Galileo Galilei = Moons of Jupiter = helio
+Edwin Hubble = Expanding universe = cosmos
+Georges Lemaître = Big Bang theory = cosmos
+Stephen Hawking = Radiation from black holes
+Jocelyn Bell Burnell = Pulsars
+Cecilia Payne-Gaposchkin = Stars are mostly hydrogen
+Henrietta Swan Leavitt = Measuring distances to stars
+Vera Rubin = Evidence for dark matter
+Subrahmanyan Chandrasekhar = Mass limit of white dwarfs
+Clyde Tombaugh = Pluto = ice
+William Herschel = Uranus
+Edmond Halley = Return of a comet
+Eratosthenes = Circumference of the Earth
+Archimedes = Buoyancy = fluid
+Pythagoras = Right-triangle theorem = geom
+Euclid = Elements of geometry = geom
+Michael Faraday = Electromagnetic induction = em
+James Clerk Maxwell = Equations of electromagnetism = em
+J. J. Thomson = Electron
+Ernest Rutherford = Atomic nucleus = atom
+James Chadwick = Neutron
+Niels Bohr = Model of the atom = atom
+Max Planck = Quantum theory = q
+Werner Heisenberg = Uncertainty principle = q
+Erwin Schrödinger = Wave equation = q
+Paul Dirac = Prediction of antimatter = q
+Enrico Fermi = First nuclear reactor = nuc
+Lise Meitner = Nuclear fission = nuc
+Rosalind Franklin = X-ray image of DNA
+Barbara McClintock = Jumping genes
+Louis Pasteur = Germ theory of disease = germs
+Robert Koch = Tuberculosis bacterium = germs
+William Harvey = Circulation of blood
+Andreas Vesalius = Modern human anatomy
+Antonie van Leeuwenhoek = Microorganisms = micro
+Robert Hooke = Cells in cork = micro
+Carl Linnaeus = Two-part species names
+Alfred Wegener = Continental drift = geo
+Marie Tharp = Mid-Atlantic rift valley = geo
+Ivan Pavlov = Conditioned reflexes
+Antoine Lavoisier = Role of oxygen in burning
+John Dalton = Atomic theory = atom
+Rachel Carson = Dangers of pesticides
+Jane Goodall = Tool use by chimpanzees
+Alan Turing = Universal computing machine = info
+Claude Shannon = Information theory = info
+Kurt Gödel = Incompleteness theorems
+Andrew Wiles = Proof of Fermat's last theorem
+Katherine Johnson = Orbital calculations for NASA
+Tu Youyou = Artemisinin for malaria
+Hans Christian Ørsted = Electricity makes magnetism = em
+Heinrich Hertz = Radio waves = em
+Ole Rømer = Speed of light
+Jennifer Doudna = CRISPR gene editing
+Frederick Banting = Insulin
+Karl Landsteiner = Blood groups
+Jonas Salk = Polio vaccine = vac
+Edward Jenner = Vaccination = vac
+Wilhelm Röntgen = X-rays
+Henri Becquerel = Radioactivity = rad
+Charles Richter = Earthquake magnitude scale
+Anders Celsius = Hundred-degree temperature scale
+Blaise Pascal = Pressure in fluids = fluid
+Robert Boyle = Gas pressure and volume law
+Georg Ohm = Law of electrical resistance
+Christian Doppler = Shift in wave frequency
+Leonhard Euler = Seven bridges of Königsberg
+René Descartes = Coordinate geometry
+Al-Khwarizmi = Foundations of algebra
+Ibn al-Haytham = Optics and vision
+Annie Jump Cannon = Classification of stars
+Alexander von Humboldt = Climate zones by altitude
+Mary Anning = Ichthyosaur fossils
+Svante Arrhenius = Greenhouse warming by carbon dioxide
+
+# landmarks | world | Landmarks and their countries | Landmark | Country | P17
+Machu Picchu = Peru
+Taj Mahal = India
+Angkor Wat = Cambodia
+Petra = Jordan
+Chichén Itzá = Mexico
+Great Pyramid of Giza = Egypt
+Colosseum = Italy
+Acropolis = Greece
+Stonehenge = United Kingdom
+Eiffel Tower = France
+Sagrada Família = Spain
+Christ the Redeemer = Brazil
+Moai statues = Chile
+Great Wall = China
+Forbidden City = China
+Terracotta Army = China
+Mount Fuji = Japan
+Hagia Sophia = Turkey
+Cappadocia = Turkey
+Borobudur = Indonesia
+Ha Long Bay = Vietnam
+Shwedagon Pagoda = Myanmar
+Bagan = Myanmar
+Wat Arun = Thailand
+Petronas Towers = Malaysia
+Burj Khalifa = United Arab Emirates
+Persepolis = Iran
+Great Mosque of Djenné = Mali
+Lalibela rock churches = Ethiopia
+Great Zimbabwe = Zimbabwe
+Mount Kilimanjaro = Tanzania
+Serengeti = Tanzania
+Uluru = Australia
+Table Mountain = South Africa
+Sydney Opera House = Australia
+Milford Sound = New Zealand
+Neuschwanstein Castle = Germany
+Brandenburg Gate = Germany
+Matterhorn = Switzerland
+Charles Bridge = Czechia
+Saint Basil's Cathedral = Russia
+Hermitage Museum = Russia
+Atomium = Belgium
+Kinderdijk windmills = Netherlands
+Little Mermaid statue = Denmark
+Cliffs of Moher = Ireland
+Blue Lagoon = Iceland
+Geirangerfjord = Norway
+Plitvice Lakes = Croatia
+Wawel Castle = Poland
+Schönbrunn Palace = Austria
+Belém Tower = Portugal
+Alhambra = Spain
+CN Tower = Canada
+Statue of Liberty = United States
+Tikal = Guatemala
+Galápagos Islands = Ecuador
+Salar de Uyuni = Bolivia
+Perito Moreno Glacier = Argentina
+Sigiriya = Sri Lanka
+Boudhanath Stupa = Nepal
+Tiger's Nest Monastery = Bhutan
+Registan = Uzbekistan
+Gyeongbokgung Palace = South Korea
+Chocolate Hills = Philippines
+Baalbek = Lebanon
+Hassan II Mosque = Morocco
+Amphitheatre of El Jem = Tunisia
+Abu Simbel = Egypt
+Valley of the Kings = Egypt
+Bran Castle = Romania
+Rila Monastery = Bulgaria
+Mostar Bridge = Bosnia and Herzegovina
+Lake Bled = Slovenia
+Dubrovnik city walls = Croatia
+Meteora = Greece
+Leaning Tower of Pisa = Italy
+Pompeii = Italy
+Mont-Saint-Michel = France
+Giant's Causeway = United Kingdom
+Edinburgh Castle = United Kingdom
+Badshahi Mosque = Pakistan
+Mohenjo-daro = Pakistan
+Golden Temple = India
+Hawa Mahal = India
+Potala Palace = China
+Itsukushima Shrine = Japan
+Cartagena old town = Colombia
+Nazca Lines = Peru
+Angel Falls = Venezuela
+Copán = Honduras
+Old Havana = Cuba
+Robben Island = South Africa
+Pyramids of Meroë = Sudan
+Ngorongoro Crater = Tanzania
+Okavango Delta = Botswana
+Sossusvlei = Namibia
+Elmina Castle = Ghana
+Kinkaku-ji = Japan
+Göbekli Tepe = Turkey
+Ephesus = Turkey
+Wadi Rum = Jordan
+AlUla = Saudi Arabia
+Sheikh Zayed Grand Mosque = United Arab Emirates
+Flame Towers = Azerbaijan
+Luang Prabang = Laos
+Prambanan = Indonesia
+Komodo Island = Indonesia
+Banaue Rice Terraces = Philippines
+Marina Bay Sands = Singapore
+Waitomo Caves = New Zealand
+Twelve Apostles = Australia
+Banff = Canada
+Château Frontenac = Canada
+Teotihuacan = Mexico
+Palenque = Mexico
+Arenal Volcano = Costa Rica
+Viñales Valley = Cuba
+Antelope Canyon = United States
+Sugarloaf Mountain = Brazil
+
+# cities | world | Cities and their rivers | City | River | P206
+London = Thames
+Paris = Seine
+Rome = Tiber
+Cairo = Nile
+Baghdad = Tigris
+Vienna = Danube = danube
+Budapest = Danube = danube
+Prague = Vltava
+Warsaw = Vistula
+Berlin = Spree
+Hamburg = Elbe = elbe
+Dresden = Elbe = elbe
+Cologne = Rhine = rhine
+Basel = Rhine = rhine
+Florence = Arno
+Turin = Po
+Seville = Guadalquivir
+Lisbon = Tagus
+Porto = Douro
+Dublin = Liffey
+Glasgow = Clyde
+Saint Petersburg = Neva
+Kyiv = Dnieper
+Volgograd = Volga
+Washington, D.C. = Potomac
+New Orleans = Mississippi = miss
+St. Louis = Mississippi = miss
+Montreal = St. Lawrence
+Wuhan = Yangtze
+Varanasi = Ganges
+Delhi = Yamuna
+Seoul = Han
+Bangkok = Chao Phraya
+Dhaka = Buriganga
+Lahore = Ravi
+Kinshasa = Congo
+Khartoum = Nile
+Melbourne = Yarra
+Zurich = Limmat
+Bern = Aare
+Munich = Isar
+Bordeaux = Garonne
+Toulouse = Garonne
+Madrid = Manzanares
+Kraków = Vistula
+Belgrade = Danube = danube
+Bratislava = Danube = danube
+Guangzhou = Pearl River
+Hanoi = Red River
+Ahmedabad = Sabarmati
+Kolkata = Hooghly
+Hyderabad = Musi
+Riga = Daugava
+Liverpool = Mersey
+Newcastle = Tyne
+Cardiff = Taff
+Belfast = Lagan
+Cork = Lee
+Limerick = Shannon
+Antwerp = Scheldt
+Verona = Adige
+Salzburg = Salzach
+Innsbruck = Inn
+Ljubljana = Ljubljanica
+Zagreb = Sava
+Philadelphia = Delaware
+Boston = Charles
+Minneapolis = Mississippi = miss
+Memphis = Mississippi = miss
+Cincinnati = Ohio
+Louisville = Ohio
+Omaha = Missouri
+Kansas City = Missouri
+Albany = Hudson
+Calgary = Bow
+Lima = Rímac
+Guayaquil = Guayas
+Rosario = Paraná
+São Paulo = Tietê
+Pyongyang = Taedong
+Kyoto = Kamo
+Tokyo = Sumida
+Manila = Pasig
+Ho Chi Minh City = Saigon
+Huế = Perfume
+Agra = Yamuna
+Patna = Ganges
+Adelaide = Torrens
+Hobart = Derwent
+
+# mountains | world | Mountains and where they rise | Mountain | Country | P17
+Kilimanjaro = Tanzania
+Mount Fuji = Japan
+Denali = United States
+Aconcagua = Argentina
+Mount Elbrus = Russia
+Mount Kosciuszko = Australia
+Ben Nevis = United Kingdom
+Mount Olympus = Greece
+Mount Etna = Italy
+Mount Vesuvius = Italy
+Mount Cook = New Zealand
+Mount Logan = Canada
+Zugspitze = Germany
+Teide = Spain
+Hallasan = South Korea
+Mount Kinabalu = Malaysia
+Mount Apo = Philippines
+Mayon = Philippines
+Mount Bromo = Indonesia
+Krakatoa = Indonesia
+Popocatépetl = Mexico
+Pico de Orizaba = Mexico
+Cotopaxi = Ecuador
+Chimborazo = Ecuador
+Huascarán = Peru
+Toubkal = Morocco
+Mount Ararat = Turkey
+Mount Damavand = Iran
+K2 = Pakistan
+Nanga Parbat = Pakistan
+Annapurna = Nepal
+Grossglockner = Austria
+Triglav = Slovenia
+Eyjafjallajökull = Iceland
+Snowdon = United Kingdom
+Puncak Jaya = Indonesia
+Mount Sinai = Egypt
+Mount Cameroon = Cameroon
+Mount Meru = Tanzania
+Mount Whitney = United States
+Mount Rainier = United States
+Mauna Kea = United States
+Mount Robson = Canada
+Mount Taranaki = New Zealand
+Mount Ruapehu = New Zealand
+Scafell Pike = United Kingdom
+Mont Ventoux = France
+Stromboli = Italy
+Mount Aragats = Armenia
+Adam's Peak = Sri Lanka
+Mount Tai = China
+Huangshan = China
+Blue Mountain Peak = Jamaica
+Torres del Paine = Chile
+Villarrica = Chile
+
+# currency | world | Currencies and their countries | Currency | Country
+Yen = Japan
+Rupee = India
+Peso = Mexico
+Ruble = Russia
+Lira = Turkey
+Won = South Korea
+Franc = Switzerland
+Krona = Sweden
+Baht = Thailand
+Dong = Vietnam
+Ringgit = Malaysia
+Rupiah = Indonesia
+Taka = Bangladesh
+Yuan = China
+Złoty = Poland
+Forint = Hungary
+Koruna = Czechia
+Hryvnia = Ukraine
+Shekel = Israel
+Pound sterling = United Kingdom
+Real = Brazil
+Sol = Peru
+Boliviano = Bolivia
+Guaraní = Paraguay
+Quetzal = Guatemala
+Rand = South Africa
+Naira = Nigeria
+Cedi = Ghana
+Birr = Ethiopia
+Pula = Botswana
+Afghani = Afghanistan
+Tenge = Kazakhstan
+Dram = Armenia
+Lari = Georgia
+Riel = Cambodia
+Leone = Sierra Leone
+
+# language | world | Languages and where they are spoken | Language | Country
+Amharic = Ethiopia
+Hindi = India
+Bengali = Bangladesh
+Urdu = Pakistan
+Swahili = Kenya
+Quechua = Peru
+Basque = Spain
+Mandarin = China
+Tibetan = China
+Yoruba = Nigeria
+Zulu = South Africa
+Malagasy = Madagascar
+Tagalog = Philippines
+Khmer = Cambodia
+Burmese = Myanmar
+Sinhala = Sri Lanka
+Farsi = Iran
+Hebrew = Israel
+Magyar = Hungary
+Suomi = Finland
+Welsh = United Kingdom
+Māori = New Zealand
+Guaraní = Paraguay
+Nahuatl = Mexico
+Haitian Creole = Haiti
+Tok Pisin = Papua New Guinea
+Romansh = Switzerland
+Kinyarwanda = Rwanda
+Shona = Zimbabwe
+Igbo = Nigeria
+Twi = Ghana
+Bambara = Mali
+Afrikaans = South Africa
+Xhosa = South Africa
+Inuktitut = Canada
+Navajo = United States
+Cherokee = United States
+Breton = France
+Scottish Gaelic = United Kingdom
+Telugu = India
+Marathi = India
+Javanese = Indonesia
+
+# food | world | Dishes and where they come from | Dish | Country
+Paella = Spain
+Ceviche = Peru
+Fondue = Switzerland
+Borscht = Ukraine
+Wiener schnitzel = Austria
+Arepas = Venezuela
+Jollof rice = Nigeria
+Couscous = Morocco
+Rendang = Indonesia
+Stamppot = Netherlands
+Sushi = Japan
+Kimchi = South Korea
+Pho = Vietnam
+Pad thai = Thailand
+Pierogi = Poland
+Moussaka = Greece
+Feijoada = Brazil
+Haggis = United Kingdom
+Poutine = Canada
+Smørrebrød = Denmark
+Khachapuri = Georgia
+Tagine = Morocco
+Injera = Ethiopia
+Bunny chow = South Africa
+Koshari = Egypt
+Mansaf = Jordan
+Tabbouleh = Lebanon
+Biryani = India
+Chicken adobo = Philippines
+Peking duck = China
+Fish amok = Cambodia
+Pastel de nata = Portugal
+Bacalhau = Portugal
+Carbonara = Italy
+Risotto = Italy
+Ratatouille = France
+Bouillabaisse = France
+Coq au vin = France
+Moules-frites = Belgium
+Sauerbraten = Germany
+Black Forest cake = Germany
+Köttbullar = Sweden
+Hákarl = Iceland
+Colcannon = Ireland
+Fish and chips = United Kingdom
+Gazpacho = Spain
+Tortilla española = Spain
+Chiles en nogales = Mexico
+Mole poblano = Mexico
+Pupusas = El Salvador
+Ropa vieja = Cuba
+Ackee and saltfish = Jamaica
+Doubles = Trinidad and Tobago
+Bandeja paisa = Colombia
+Sopa paraguaya = Paraguay
+Gumbo = United States
+Clam chowder = United States
+Butter tarts = Canada
+Tourtière = Canada
+Lamington = Australia
+Hāngī = New Zealand
+Bobotie = South Africa
+Matoke = Uganda
+Thieboudienne = Senegal
+Yassa = Senegal
+Egusi soup = Nigeria
+Suya = Nigeria
+Doro wat = Ethiopia
+Kabsa = Saudi Arabia
+Khinkali = Georgia
+Tom yum = Thailand
+Banh mi = Vietnam
+Bibimbap = South Korea
+Bulgogi = South Korea
+Okonomiyaki = Japan
+Ramen = Japan
+Mapo tofu = China
+Xiaolongbao = China
+Masala dosa = India
+Rogan josh = India
+Butter chicken = India
+Nasi lemak = Malaysia
+Sinigang = Philippines
+Khao soi = Thailand
+
+# myth | history | Greek gods and their domains | God or goddess | Domain
+Zeus = Sky and thunder
+Poseidon = The sea
+Hades = The underworld
+Athena = Wisdom
+Ares = War
+Aphrodite = Love and beauty
+Apollo = Music and prophecy
+Artemis = The hunt
+Hermes = Messengers and travelers
+Hephaestus = The forge
+Demeter = The harvest
+Dionysus = Wine and festivity
+Hera = Marriage
+Hestia = The hearth
+Nike = Victory
+Nemesis = Retribution
+Hypnos = Sleep
+Iris = The rainbow = eye
+Eos = The dawn
+Helios = The sun
+Selene = The moon
+Nyx = The night
+Asclepius = Medicine
+Pan = Shepherds and wild places
+Boreas = The north wind
+Tyche = Fortune
+Hebe = Youth
+Gaia = The Earth
+
+# roman | history | Greek and Roman names | Greek | Roman
+Zeus = Jupiter
+Hera = Juno
+Poseidon = Neptune
+Athena = Minerva
+Ares = Mars = mars
+Aphrodite = Venus
+Artemis = Diana
+Hermes = Mercury
+Hephaestus = Vulcan
+Demeter = Ceres
+Dionysus = Bacchus
+Hades = Pluto = ice
+Hestia = Vesta
+Persephone = Proserpina
+Cronus = Saturn
+Heracles = Hercules
+Odysseus = Ulysses
+Nike = Victoria
+Eos = Aurora
+Asclepius = Aesculapius
+
+# legends | history | Figures of myth and legend | Figure | Known for
+Icarus = Flew too close to the sun
+Midas = Turned all he touched to gold
+Sisyphus = Pushed a boulder uphill forever
+Prometheus = Stole fire for humans
+Pandora = Opened a forbidden jar
+Narcissus = Fell in love with his reflection
+Arachne = Was turned into a spider
+Orpheus = Charmed the underworld with music
+Perseus = Slew Medusa = peg
+Theseus = Slew the Minotaur = maze
+Jason = Sought the Golden Fleece
+Achilles = Had one vulnerable heel
+Odysseus = Took ten years to sail home
+Cassandra = Prophesied but was never believed
+Atlas = Held up the sky
+Bellerophon = Rode Pegasus = peg
+Oedipus = Solved the riddle of the Sphinx
+Heracles = Performed twelve labors
+Atalanta = Lost a race to golden apples
+Ariadne = Gave a thread to escape the maze = maze
+Thor = Wielded the hammer Mjölnir
+Odin = Gave an eye for wisdom
+Loki = Norse trickster
+Anubis = Jackal-headed guardian of the dead
+Ra = Egyptian sun god
+Thoth = Ibis-headed god of writing
+Osiris = Egyptian ruler of the afterlife
+Sun Wukong = Monkey King of China
+Quetzalcoatl = Feathered serpent
+Gilgamesh = King of Uruk
+King Arthur = Drew the sword from the stone
+Merlin = Wizard of Camelot
+Robin Hood = Robbed the rich to give to the poor
+Scheherazade = Told stories for 1,001 nights
+Paul Bunyan = Giant lumberjack
+Anansi = Spider trickster of West Africa
+Maui = Fished up islands
+Beowulf = Fought the monster Grendel
+Romulus = Founded Rome
+Aeneas = Fled Troy for Italy
+
+# leaders | history | Leaders and the realms they ruled | Leader | Realm
+Cleopatra = Egypt
+Tutankhamun = Egypt
+Ramesses II = Egypt
+Hatshepsut = Egypt
+Julius Caesar = Rome = rome
+Augustus = Rome = rome
+Nero = Rome = rome
+Marcus Aurelius = Rome = rome
+Hadrian = Rome = rome
+Genghis Khan = Mongol Empire
+Kublai Khan = Yuan dynasty
+Qin Shi Huang = Qin dynasty
+Suleiman the Magnificent = Ottoman Empire
+Mehmed II = Ottoman Empire
+Cyrus the Great = Persian Empire
+Darius the Great = Persian Empire
+Xerxes = Persian Empire
+Ashoka = Maurya Empire
+Akbar = Mughal Empire
+Shah Jahan = Mughal Empire
+Mansa Musa = Mali Empire
+Sundiata Keita = Mali Empire
+Shaka = Zulu Kingdom
+Hammurabi = Babylon
+Nebuchadnezzar II = Babylon
+Alexander the Great = Macedonia
+Pericles = Athens
+Leonidas = Sparta
+Hannibal = Carthage
+Moctezuma II = Aztec Empire
+Atahualpa = Inca Empire
+Pachacuti = Inca Empire
+Charlemagne = Frankish Empire = hre
+Justinian = Byzantine Empire = rome
+Theodora = Byzantine Empire = rome
+Peter the Great = Russia
+Catherine the Great = Russia
+Ivan the Terrible = Russia
+Napoleon Bonaparte = France
+Louis XIV = France
+Elizabeth I = England
+Henry VIII = England
+Frederick the Great = Prussia = ger
+Tokugawa Ieyasu = Japan
+Sejong the Great = Korea
+Attila = Huns
+Menelik II = Ethiopia
+Haile Selassie = Ethiopia
+Boudica = Iceni
+Vercingetorix = Gauls
+Kamehameha I = Hawaii
+Liliʻuokalani = Hawaii
+Chandragupta Maurya = Maurya Empire
+Shivaji = Maratha Empire
+Ranjit Singh = Sikh Empire
+Tipu Sultan = Mysore
+Abbas the Great = Safavid Persia = persia
+Harun al-Rashid = Abbasid Caliphate
+Croesus = Lydia
+Pedro II = Brazil
+Chulalongkorn = Siam
+Emperor Meiji = Japan
+Kangxi = Qing dynasty
+Babur = Mughal Empire
+Aurangzeb = Mughal Empire
+Otto the Great = Holy Roman Empire = hre
+Frederick Barbarossa = Holy Roman Empire = hre
+Charles V = Holy Roman Empire = hre
+Philip II = Spain
+William the Conqueror = England
+Robert the Bruce = Scotland
+Margaret I = Kalmar Union
+Skanderbeg = Albania
+Cosimo de' Medici = Florence
+Victor Emmanuel II = Italy
+Wilhelm I = German Empire = ger
+
+# events | history | Events and their years | Event | Year
+Battle of Hastings = 1066
+Magna Carta sealed = 1215
+Fall of Constantinople = 1453
+Columbus reaches the Americas = 1492
+Luther posts his Ninety-five Theses = 1517
+Spanish Armada defeated = 1588
+Mayflower lands in America = 1620
+Great Fire of London = 1666
+US Declaration of Independence = 1776
+Storming of the Bastille = 1789
+Haiti declares independence = 1804
+Battle of Waterloo = 1815
+US Civil War begins = 1861
+Meiji Restoration = 1868
+Eiffel Tower completed = 1889
+First modern Olympics = 1896
+Wright brothers' first flight = 1903
+Titanic sinks = 1912
+World War I begins = 1914
+Russian Revolution = 1917
+Wall Street Crash = 1929
+World War II begins = 1939 = ww2
+Attack on Pearl Harbor = 1941 = ww2
+D-Day landings = 1944 = ww2
+United Nations founded = 1945 = ww2
+India gains independence = 1947
+People's Republic of China founded = 1949
+Korean War begins = 1950
+Everest first climbed = 1953
+Sputnik launched = 1957
+Yuri Gagarin orbits Earth = 1961
+Moon landing = 1969
+Fall of the Berlin Wall = 1989 = w89
+Soviet Union dissolves = 1991 = w89
+Mandela becomes president = 1994
+Euro notes and coins arrive = 2002
+Charlemagne crowned emperor = 800
+Black Death reaches Europe = 1347
+Aztec capital falls to Cortés = 1521
+Peace of Westphalia = 1648
+Glorious Revolution = 1688
+Lisbon earthquake = 1755
+Louisiana Purchase = 1803
+Mexico wins independence = 1821
+Brazil declares independence = 1822
+California Gold Rush begins = 1848
+Suez Canal opens = 1869
+German unification = 1871
+Krakatoa erupts = 1883
+Lindbergh flies the Atlantic = 1927
+Ghana gains independence = 1957
+Cuban Missile Crisis = 1962
+Chernobyl disaster = 1986
+German reunification = 1990 = w89
+Hong Kong returns to China = 1997
+First iPhone released = 2007
+
+# explorers | history | Explorers and their journeys | Explorer | Journey
+Ferdinand Magellan = First voyage around the world
+Vasco da Gama = Sea route from Europe to India = ind
+Marco Polo = Venice to the court of Kublai Khan = asia
+Ibn Battuta = Travels across Africa and Asia = asia
+Zheng He = Ming treasure fleets = asia
+Roald Amundsen = First to reach the South Pole = pole
+Ernest Shackleton = Survival after the Endurance sank = pole
+Edmund Hillary = First ascent of Everest
+Neil Armstrong = First steps on the Moon
+Yuri Gagarin = First human in space = sp
+Valentina Tereshkova = First woman in space = sp
+Amelia Earhart = First woman to fly the Atlantic solo = fly
+Charles Lindbergh = First solo nonstop Atlantic flight = fly
+James Cook = Mapped eastern Australia
+Leif Erikson = Norse voyage to North America
+Lewis and Clark = Crossed to the Pacific Northwest
+Jacques Piccard = First dive to the Mariana Trench
+Nellie Bly = Around the world in 72 days
+Xuanzang = Pilgrimage from China to India = asia
+Bartolomeu Dias = Rounded the Cape of Good Hope = ind
+Jacques Cartier = Explored the St. Lawrence
+John Glenn = First American to orbit Earth = sp
+Alexei Leonov = First spacewalk
+Sally Ride = First American woman in space = sp
+Mae Jemison = First Black woman in space = sp
+Yang Liwei = First Chinese astronaut in space
+Junko Tabei = First woman to climb Everest
+Mary Kingsley = Travels in West Africa
+Alexander von Humboldt = Scientific travels in South America
+Fridtjof Nansen = Crossed Greenland on skis = pole
+Thor Heyerdahl = Kon-Tiki raft voyage
+Jacques Cousteau = Undersea exploration
+Bertrand Piccard = Ballooned nonstop around the world
+Bessie Coleman = Pioneering Black aviator
+Howard Carter = Found Tutankhamun's tomb
+Louis Leakey = Fossils at Olduvai Gorge
+
+# young | nature | Animals and their young | Animal | Young
+Kangaroo = Joey
+Swan = Cygnet
+Goose = Gosling
+Frog = Tadpole
+Deer = Fawn
+Horse = Foal
+Cow = Calf
+Sheep = Lamb
+Turkey = Poult
+Goat = Kid
+Bear = Cub
+Hare = Leveret
+Pigeon = Squab
+Butterfly = Caterpillar
+Llama = Cria
+Platypus = Puggle
+Seal = Pup
+
+# groups | nature | Animals and their group names | Animal | Group
+Lion = Pride
+Wolf = Pack
+Crow = Murder
+Owl = Parliament
+Goose = Gaggle
+Fish = School
+Dolphin = Pod
+Bee = Swarm
+Cattle = Herd
+Jellyfish = Smack
+Flamingo = Flamboyance
+Rhino = Crash
+Giraffe = Tower
+Hippo = Bloat
+Kangaroo = Mob
+Zebra = Dazzle
+Starling = Murmuration
+Baboon = Troop
+
+# study | science | Fields of study and their subjects | Field | Subject
+Ornithology = Birds
+Entomology = Insects = ins
+Ichthyology = Fish
+Herpetology = Reptiles and amphibians
+Botany = Plants = tree
+Mycology = Fungi
+Seismology = Earthquakes
+Meteorology = Weather
+Astronomy = Stars and planets
+Geology = Rocks and the Earth = geo
+Paleontology = Fossils = geo
+Archaeology = Ancient remains = arch
+Linguistics = Language = ling
+Etymology = Word origins = ling
+Cardiology = The heart
+Dermatology = Skin
+Neurology = Nerves and the brain
+Ophthalmology = Eyes
+Oncology = Cancer
+Pediatrics = Children's health
+Geriatrics = Health in old age
+Ecology = Living things and their habitats
+Cartography = Mapmaking
+Demography = Populations
+Economics = Production and trade
+Psychology = Mind and behavior = mind
+Volcanology = Volcanoes
+Oceanography = Oceans
+Glaciology = Glaciers
+Speleology = Caves
+Cryptography = Secret codes
+Numismatics = Coins
+Philately = Stamps
+Genealogy = Family history
+Pharmacology = Medicines
+Toxicology = Poisons
+Acoustics = Sound
+Optics = Light
+Thermodynamics = Heat and energy
+Hematology = Blood
+Nephrology = Kidneys
+Pulmonology = Lungs
+Osteology = Bones
+Virology = Viruses
+Dendrology = Trees = tree
+Horology = Clocks
+Typography = Printed letters
+Calligraphy = Beautiful handwriting
+Choreography = Dance
+Cinematography = Filming
+Epistemology = Knowledge
+Ethics = Right and wrong
+Aesthetics = Beauty
+Logic = Reasoning
+Pedagogy = Teaching
+Agronomy = Crops and soil = tree
+Apiculture = Beekeeping
+Viticulture = Growing grapes
+Metallurgy = Metals
+Mineralogy = Minerals = geo
+Egyptology = Ancient Egypt = arch
+Lexicography = Dictionaries = ling
+Phonetics = Speech sounds = ling
+Statistics = Data
+Geometry = Shapes and space = math
+Trigonometry = Triangles = math
+Anatomy = Body structure
+Embryology = Development before birth
+Immunology = Body defenses
+Radiology = Medical imaging
+Audiology = Hearing
+Podiatry = Feet
+Orthodontics = Straightening teeth
+Obstetrics = Childbirth
+Psychiatry = Mental illness = mind
+Criminology = Crime
+Heraldry = Coats of arms
+Ergonomics = Fitting tools to people
+
+# units | science | Units and what they measure | Unit | Measures
+Newton = Force
+Joule = Energy = en
+Watt = Power = pw
+Horsepower = Power = pw
+Pascal = Pressure
+Hertz = Frequency
+Volt = Voltage
+Ampere = Electric current
+Ohm = Electrical resistance
+Tesla = Magnetic field
+Kelvin = Temperature
+Decibel = Loudness
+Lumen = Light output = light
+Mole = Amount of substance
+Light-year = Distance in space
+Knot = Speed at sea
+Fathom = Depth of water
+Carat = Mass of gems
+Karat = Purity of gold
+Acre = Area of land
+Calorie = Energy in food = en
+Richter scale = Earthquake strength
+Beaufort scale = Wind force
+Mohs scale = Mineral hardness
+Scoville scale = Chili heat
+pH scale = Acidity
+Diopter = Lens strength
+Mach number = Speed relative to sound
+Byte = Digital data
+Radian = Angle
+Hand = Height of horses
+Cubit = Elbow-to-fingertip length
+
+# body | science | Body parts and their jobs | Body part | Job
+Heart = Pumps blood
+Lungs = Take in oxygen
+Kidneys = Filter blood into urine
+Liver = Makes bile = bile
+Gallbladder = Stores bile = bile
+Pancreas = Makes insulin
+Stomach = Churns food with acid
+Small intestine = Absorbs most nutrients = gut
+Large intestine = Absorbs water from waste = gut
+Esophagus = Carries food to the stomach
+Trachea = Carries air to the lungs = air
+Larynx = Holds the vocal cords = air
+Diaphragm = Muscle that drives breathing
+Skin = Largest organ
+Femur = Longest bone
+Cerebellum = Balance and coordination = brain
+Retina = Senses light = eye
+Iris = Controls pupil size = eye
+Cornea = Clear front window of the eye = eye
+Cochlea = Senses sound vibrations = ear
+Eardrum = Vibrates with sound = ear
+Red blood cells = Carry oxygen = blood
+White blood cells = Fight infection
+Platelets = Help blood clot
+Bone marrow = Makes blood cells = blood
+Spleen = Filters old blood cells = blood
+Thyroid = Sets the pace of metabolism = horm
+Pituitary gland = Master hormone gland = horm
+Adrenal glands = Release adrenaline
+Tendons = Join muscle to bone
+Ligaments = Join bone to bone
+Cartilage = Cushions joints
+Neurons = Carry nerve signals
+Hippocampus = Forms memories = brain
+Epiglottis = Guards the windpipe when swallowing = air
+Enamel = Hardest substance in the body
+Patella = Kneecap
+Clavicle = Collarbone
+Scapula = Shoulder blade
+Sternum = Breastbone
+Mandible = Lower jaw
+Phalanges = Finger and toe bones
+
+# space | science | Space objects and their claims to fame | Object | Known for
+Mercury = Closest planet to the Sun
+Venus = Hottest planet
+Mars = The Red Planet = mars
+Jupiter = Largest planet
+Saturn = Brightest rings
+Uranus = Spins on its side
+Neptune = Windiest planet
+Pluto = Dwarf planet since 2006 = ice
+Ceres = Largest body in the asteroid belt
+Olympus Mons = Tallest volcano in the solar system = mars
+Io = Most volcanic world = moon
+Europa = Icy moon with a hidden ocean = moon
+Ganymede = Largest moon in the solar system = moon
+Titan = Moon with lakes of methane = moon
+Enceladus = Moon spraying geysers of ice = moon
+Sirius = Brightest star in the night sky
+Polaris = The North Star
+Proxima Centauri = Nearest star after the Sun
+Betelgeuse = Red supergiant in Orion
+Andromeda = Nearest large galaxy
+Sagittarius A* = Black hole at our galaxy's center
+Halley's Comet = Returns about every 76 years
+Oort cloud = Distant shell of icy bodies = ice
+Kuiper belt = Icy region beyond Neptune = ice
+Pleiades = The Seven Sisters star cluster
+Crab Nebula = Remains of a supernova seen in 1054
+'Oumuamua = First known interstellar visitor
+
+# tools | science | Instruments and what they measure | Instrument | Measures
+Thermometer = Temperature
+Barometer = Air pressure = bp
+Anemometer = Wind speed
+Hygrometer = Humidity
+Seismograph = Earthquakes
+Odometer = Distance traveled
+Altimeter = Altitude
+Ammeter = Electric current
+Sphygmomanometer = Blood pressure = bp
+Glucometer = Blood sugar
+Pedometer = Steps
+Geiger counter = Radiation
+Spectrometer = Spectrum of light
+Sundial = Time by shadow
+Sextant = Height of stars above the horizon = nav
+Compass = Direction
+Protractor = Angles = nav
+Calipers = Thickness of small objects
+Hydrometer = Density of liquids
+Tachometer = Engine revolutions
+Sonar = Underwater distance by sound
+Radar = Distance by radio waves
+Metronome = Musical tempo = music
+Tuning fork = Standard pitch = music
+Audiometer = Hearing
+Oximeter = Blood oxygen
+Accelerometer = Acceleration = nav2
+Gyroscope = Orientation = nav2
+
+# sport | life | Sports terms and their sports | Term | Sport
+Love = Tennis
+Deuce = Tennis
+Birdie = Golf
+Eagle = Golf
+Bogey = Golf
+Albatross = Golf
+Castling = Chess
+En passant = Chess
+Home run = Baseball
+Bunt = Baseball
+Slam dunk = Basketball
+Free throw = Basketball
+Alley-oop = Basketball
+Touchdown = American football
+Scrum = Rugby
+Try = Rugby
+Lineout = Rugby
+Wicket = Cricket
+Maiden over = Cricket
+Spare = Bowling
+Gutter ball = Bowling
+Slap shot = Ice hockey
+Icing = Ice hockey
+Corner kick = Soccer
+Bicycle kick = Soccer
+Uppercut = Boxing
+Jab = Boxing
+Ippon = Judo
+Chicane = Auto racing
+Pit stop = Auto racing
+Pole position = Auto racing
+Peloton = Cycling
+Yellow jersey = Cycling
+Pommel horse = Gymnastics
+Uneven bars = Gymnastics
+Butterfly = Swimming
+Backstroke = Swimming
+Breaststroke = Swimming
+Fosbury flop = High jump
+Baton pass = Relay race
+Spike = Volleyball
+En garde = Fencing
+Touché = Fencing
+Épée = Fencing
+Shuttlecock = Badminton
+Cue = Billiards
+Ruck = Rugby
+Slalom = Skiing
+Mogul = Skiing
+Axel = Figure skating
+Lutz = Figure skating
+Triple toe loop = Figure skating
+Ollie = Skateboarding
+Kickflip = Skateboarding
+Hang ten = Surfing
+Coxswain = Rowing
+Scull = Rowing
+Tacking = Sailing
+Jibe = Sailing
+Belay = Climbing
+Bouldering = Climbing
+Dohyo = Sumo
+Yokozuna = Sumo
+
+# words | life | Borrowed words and their languages | Word | Language
+Kindergarten = German
+Wanderlust = German
+Doppelgänger = German
+Schadenfreude = German
+Tsunami = Japanese
+Karaoke = Japanese
+Tycoon = Japanese
+Emoji = Japanese
+Origami = Japanese
+Rendezvous = French
+Entrepreneur = French
+Souvenir = French
+Piano = Italian
+Graffiti = Italian
+Paprika = Hungarian
+Patio = Spanish
+Mosquito = Spanish
+Canyon = Spanish
+Cobra = Portuguese
+Yacht = Dutch
+Cookie = Dutch
+Boss = Dutch
+Skipper = Dutch
+Landscape = Dutch
+Algebra = Arabic
+Sofa = Arabic
+Shampoo = Hindi = skt
+Bungalow = Hindi = skt
+Bazaar = Persian
+Caravan = Persian
+Yogurt = Turkish
+Robot = Czech
+Sauna = Finnish
+Ski = Norwegian
+Slalom = Norwegian
+Fjord = Norwegian
+Ombudsman = Swedish
+Smorgasbord = Swedish
+Tungsten = Swedish
+Sputnik = Russian
+Slogan = Scottish Gaelic
+Clan = Scottish Gaelic
+Corgi = Welsh
+Kowtow = Chinese
+Orangutan = Malay
+Kangaroo = Guugu Yimithirr (Australia)
+Ukulele = Hawaiian
+Wiki = Hawaiian
+Luau = Hawaiian
+Chocolate = Nahuatl
+Tomato = Nahuatl
+Avocado = Nahuatl
+Coyote = Nahuatl
+Hammock = Taíno
+Hurricane = Taíno
+Canoe = Taíno
+Llama = Quechua
+Condor = Quechua
+Jerky = Quechua
+Quinoa = Quechua
+Kayak = Inuktitut
+Igloo = Inuktitut
+Safari = Swahili
+Trek = Afrikaans
+Kibbutz = Hebrew = yid
+Sabbath = Hebrew = yid
+Bagel = Yiddish = yid
+Nosh = Yiddish = yid
+Chutzpah = Yiddish = yid
+Tattoo = Tahitian
+Taboo = Tongan
+Guru = Sanskrit = skt
+Karma = Sanskrit = skt
+Avatar = Sanskrit = skt
+Nirvana = Sanskrit = skt
+Yoga = Sanskrit = skt
+Democracy = Greek
+Chaos = Greek
+
+# phobias | life | Words for fears and loves | Word | Meaning
+Arachnophobia = Fear of spiders
+Claustrophobia = Fear of tight spaces
+Acrophobia = Fear of heights
+Agoraphobia = Fear of open or crowded places
+Bibliophile = Lover of books
+Francophile = Lover of France
+Anglophile = Lover of England
+Cinephile = Lover of films
+Audiophile = Lover of high-quality sound
+Nyctophobia = Fear of the dark
+Trypophobia = Fear of clusters of holes
+Coulrophobia = Fear of clowns
+Glossophobia = Fear of public speaking
+Aerophobia = Fear of flying
+Triskaidekaphobia = Fear of the number 13
+Thalassophobia = Fear of deep water
+Nomophobia = Fear of being without a phone
+Logophile = Lover of words
+Japanophile = Lover of Japan
+Sinophile = Lover of China
+
+# habitat | nature | Animals and where they live wild | Animal | Home
+Kangaroo = Australia = aus
+Koala = Australia = aus
+Platypus = Australia = aus
+Wombat = Australia = aus
+Emu = Australia = aus
+Kookaburra = Australia = aus
+Quokka = Australia = aus
+Kiwi = New Zealand
+Kea = New Zealand
+Giant panda = China
+Komodo dragon = Indonesia = indo
+Ring-tailed lemur = Madagascar
+Aye-aye = Madagascar
+Axolotl = Mexico
+Marine iguana = Galápagos Islands
+Emperor penguin = Antarctica
+Snow leopard = Himalayas
+Yak = Himalayas
+Red panda = Himalayas
+Okapi = Congo rainforest = afr
+Bonobo = Congo rainforest = afr
+Vicuña = Andes
+Spectacled bear = Andes
+Chinchilla = Andes
+Llama = Andes
+Bactrian camel = Gobi Desert
+Fennec fox = Sahara
+Narwhal = Arctic
+Polar bear = Arctic
+Walrus = Arctic
+Musk ox = Arctic
+Gila monster = North America
+Roadrunner = North America
+American bison = North America
+Giraffe = African savanna = afr
+Zebra = African savanna = afr
+Wildebeest = African savanna = afr
+Meerkat = Kalahari = afr
+Asiatic lion = India
+Baikal seal = Lake Baikal
+Bird-of-paradise = New Guinea = aus
+Proboscis monkey = Borneo = indo
+Capybara = South American wetlands = sam
+Jaguar = Amazon rainforest = sam
+Three-toed sloth = Amazon rainforest = sam
+
+# sources | nature | Foods and what they are made from | Food | Made from
+Tofu = Soybeans
+Hummus = Chickpeas
+Guacamole = Avocado
+Marzipan = Almonds
+Tahini = Sesame seeds
+Sauerkraut = Cabbage
+Cider = Apples
+Raisins = Grapes
+Prunes = Plums
+Polenta = Cornmeal
+Couscous = Semolina wheat = wheat
+Pesto = Basil and pine nuts
+Tzatziki = Yogurt and cucumber = milk
+Baba ganoush = Eggplant
+Saffron = Crocus flowers = flw
+Vanilla = Orchid pods = flw
+Cinnamon = Tree bark
+Capers = Pickled flower buds = flw
+Paneer = Milk = milk
+Miso = Soybeans
+Falafel = Chickpeas
+Nori = Seaweed = sea
+Molasses = Sugarcane
+Ketchup = Tomatoes
+Gnocchi = Potatoes

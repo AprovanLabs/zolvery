@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Guaraní", "Paraguay"],
+      ["Krona", "Sweden"],
+      ["Cedi", "Ghana"],
+      ["Koruna", "Czechia"],
+      ["Shekel", "Israel"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Phileas Fogg", "Around the World in Eighty Days"],
+      ["Jo March", "Little Women"],
+      ["Quasimodo", "The Hunchback of Notre-Dame"],
+      ["Wilbur", "Charlotte's Web"],
+      ["Aslan", "The Lion, the Witch and the Wardrobe"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Fridtjof Nansen", "Crossed Greenland on skis"],
+      ["Xuanzang", "Pilgrimage from China to India"],
+      ["Leif Erikson", "Norse voyage to North America"],
+      ["Alexander von Humboldt", "Scientific travels in South America"],
+      ["Alexei Leonov", "First spacewalk"]
+    ]
+  }
+]

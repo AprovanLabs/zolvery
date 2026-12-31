@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Tale of Peter Rabbit", "Beatrix Potter"],
+      ["The Lion, the Witch and the Wardrobe", "C. S. Lewis"],
+      ["Alice's Adventures in Wonderland", "Lewis Carroll"],
+      ["Matilda", "Roald Dahl"],
+      ["Black Beauty", "Anna Sewell"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Herpetology", "Reptiles and amphibians"],
+      ["Statistics", "Data"],
+      ["Astronomy", "Stars and planets"],
+      ["Pediatrics", "Children's health"],
+      ["Logic", "Reasoning"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["North Carolina", "Raleigh"],
+      ["Georgia", "Atlanta"],
+      ["Virginia", "Richmond"],
+      ["Nevada", "Carson City"],
+      ["Missouri", "Jefferson City"]
+    ]
+  }
+]

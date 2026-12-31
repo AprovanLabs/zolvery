@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Saffron", "Crocus flowers"],
+      ["Tzatziki", "Yogurt and cucumber"],
+      ["Cider", "Apples"],
+      ["Tofu", "Soybeans"],
+      ["Falafel", "Chickpeas"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Burmese", "Myanmar"],
+      ["Romansh", "Switzerland"],
+      ["Swahili", "Kenya"],
+      ["Māori", "New Zealand"],
+      ["Sinhala", "Sri Lanka"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Europa", "Icy moon with a hidden ocean"],
+      ["Sagittarius A*", "Black hole at our galaxy's center"],
+      ["Betelgeuse", "Red supergiant in Orion"],
+      ["Pluto", "Dwarf planet since 2006"],
+      ["Halley's Comet", "Returns about every 76 years"]
+    ]
+  }
+]

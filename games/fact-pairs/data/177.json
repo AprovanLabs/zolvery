@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Darius the Great", "Persian Empire"],
+      ["Liliʻuokalani", "Hawaii"],
+      ["Cosimo de' Medici", "Florence"],
+      ["Otto the Great", "Holy Roman Empire"],
+      ["Ramesses II", "Egypt"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Peru", "Lima"],
+      ["Haiti", "Port-au-Prince"],
+      ["Canada", "Ottawa"],
+      ["Venezuela", "Caracas"],
+      ["Ecuador", "Quito"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Pippi Longstocking", "Astrid Lindgren"],
+      ["The Book Thief", "Markus Zusak"],
+      ["The Wonderful Wizard of Oz", "L. Frank Baum"],
+      ["Curious George", "H. A. Rey"],
+      ["Mary Poppins", "P. L. Travers"]
+    ]
+  }
+]

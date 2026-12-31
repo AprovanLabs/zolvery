@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Doppelgänger", "German"],
+      ["Tungsten", "Swedish"],
+      ["Bungalow", "Hindi"],
+      ["Slalom", "Norwegian"],
+      ["Bazaar", "Persian"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Ukraine", "Kyiv"],
+      ["Germany", "Berlin"],
+      ["Portugal", "Lisbon"],
+      ["Belarus", "Minsk"],
+      ["Hungary", "Budapest"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Fall of the Berlin Wall", "1989"],
+      ["Krakatoa erupts", "1883"],
+      ["Attack on Pearl Harbor", "1941"],
+      ["Spanish Armada defeated", "1588"],
+      ["Great Fire of London", "1666"]
+    ]
+  }
+]

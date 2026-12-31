@@ -1,0 +1,14 @@
+{
+  "title": "The seven continents",
+  "topic": "Geography",
+  "items": [
+    "Africa",
+    "Antarctica",
+    "Asia",
+    "Australia|Oceania|Australasia",
+    "Europe",
+    "North America",
+    "South America"
+  ],
+  "close": ["Eurasia", "America|Americas", "Zealandia"]
+}

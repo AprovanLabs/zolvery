@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Henri Becquerel", "Radioactivity"],
+      ["Ibn al-Haytham", "Optics and vision"],
+      ["Alexander von Humboldt", "Climate zones by altitude"],
+      ["Svante Arrhenius", "Greenhouse warming by carbon dioxide"],
+      ["Vera Rubin", "Evidence for dark matter"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Iraq", "Baghdad"],
+      ["Philippines", "Manila"],
+      ["Oman", "Muscat"],
+      ["United Arab Emirates", "Abu Dhabi"],
+      ["Pakistan", "Islamabad"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Invisible Man", "Ralph Ellison"],
+      ["Kindred", "Octavia Butler"],
+      ["Les Misérables", "Victor Hugo"],
+      ["The Little Prince", "Antoine de Saint-Exupéry"],
+      ["The Handmaid's Tale", "Margaret Atwood"]
+    ]
+  }
+]

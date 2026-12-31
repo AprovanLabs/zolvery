@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Elias Howe", "Lockstitch sewing machine"],
+      ["Eli Whitney", "Cotton gin"],
+      ["Robert Fulton", "Commercial steamboat"],
+      ["George de Mestral", "Velcro"],
+      ["James Hargreaves", "Spinning jenny"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Tom Joad", "The Grapes of Wrath"],
+      ["Captain Ahab", "Moby-Dick"],
+      ["Willy Wonka", "Charlie and the Chocolate Factory"],
+      ["Odysseus", "The Odyssey"],
+      ["Meg Murry", "A Wrinkle in Time"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Cameroon", "Yaoundé"],
+      ["Senegal", "Dakar"],
+      ["Uganda", "Kampala"],
+      ["Somalia", "Mogadishu"],
+      ["Mali", "Bamako"]
+    ]
+  }
+]

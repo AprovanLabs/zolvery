@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Sinophile", "Lover of China"],
+      ["Nomophobia", "Fear of being without a phone"],
+      ["Thalassophobia", "Fear of deep water"],
+      ["Japanophile", "Lover of Japan"],
+      ["Acrophobia", "Fear of heights"]
+    ]
+  },
+  {
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
+    "pairs": [
+      ["Zebra", "Dazzle"],
+      ["Dolphin", "Pod"],
+      ["Kangaroo", "Mob"],
+      ["Bee", "Swarm"],
+      ["Jellyfish", "Smack"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Amphitheatre of El Jem", "Tunisia"],
+      ["Flame Towers", "Azerbaijan"],
+      ["Wat Arun", "Thailand"],
+      ["Ephesus", "Turkey"],
+      ["Terracotta Army", "China"]
+    ]
+  }
+]

@@ -1,0 +1,124 @@
+.filllist.z-board {
+  --u: calc(var(--z-grow, 1) * 1px);
+  gap: 12px;
+}
+.fl-top {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  text-align: center;
+}
+.filllist .z-heading h2 {
+  font-size: 24px;
+}
+.fl-note {
+  margin: 0;
+  color: var(--z-muted);
+  font-size: 14px;
+}
+.fl-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fl-list[data-two] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fl-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: calc(42 * var(--u));
+  padding: 4px 10px 4px 6px;
+  border: var(--z-line-thin) dashed var(--z-used);
+  border-radius: var(--z-radius-sm);
+  line-height: 1.2;
+}
+.fl-list li > i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--z-soft);
+  color: var(--z-muted);
+  font: 800 13px var(--z-display);
+}
+.fl-list li > span {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+  min-width: 0;
+}
+.fl-list[data-two] li > span {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.fl-list b {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.fl-list small {
+  font-size: 13px;
+  color: var(--z-muted);
+}
+.fl-list li[data-state="open"] small {
+  font-size: 14px;
+  font-weight: 600;
+}
+.fl-list li[data-state="found"] {
+  border-style: solid;
+  border-color: var(--z-ink);
+  background: var(--z-good);
+}
+.fl-list li[data-state="found"] > i {
+  background: var(--z-paper);
+  color: var(--z-ink);
+}
+.fl-list li[data-state="found"] small {
+  color: var(--z-ink);
+}
+.fl-list li[data-state="missed"] {
+  border-style: solid;
+  border-color: var(--z-rule);
+  background: var(--z-soft);
+  color: var(--z-muted);
+}
+.fl-list li[data-state="missed"] b {
+  font-weight: 500;
+}
+.fl-blank {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-width: 460px) {
+  .filllist.z-board {
+    --u: 1px;
+    gap: 10px;
+    padding-inline: 8px;
+  }
+  .filllist .z-heading h2 {
+    font-size: 21px;
+  }
+  .fl-list[data-two] li {
+    gap: 6px;
+    padding: 3px 6px 3px 4px;
+    font-size: 14px;
+  }
+  .fl-list[data-two] li > i {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+}

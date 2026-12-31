@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Fill the List</title>
+  <rect x="40" y="24" width="176" height="208" rx="24"/>
+  <rect x="66" y="56" width="36" height="36" rx="8" fill="#8fd694"/>
+  <rect x="66" y="110" width="36" height="36" rx="8" fill="#8fd694"/>
+  <rect x="66" y="164" width="36" height="36" rx="8"/>
+  <path d="M128 74h60M128 128h60" fill="none"/>
+  <path d="M128 182h8M160 182h8" fill="none"/>
+</svg>

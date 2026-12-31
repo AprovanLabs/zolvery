@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Ukulele", "Hawaiian"],
+      ["Wanderlust", "German"],
+      ["Cookie", "Dutch"],
+      ["Caravan", "Persian"],
+      ["Rendezvous", "French"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Gyeongbokgung Palace", "South Korea"],
+      ["Hermitage Museum", "Russia"],
+      ["Banff", "Canada"],
+      ["Dubrovnik city walls", "Croatia"],
+      ["Sagrada Família", "Spain"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Swan", "Cygnet"],
+      ["Seal", "Pup"],
+      ["Deer", "Fawn"],
+      ["Cow", "Calf"],
+      ["Hare", "Leveret"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Magna Carta sealed", "1215"],
+      ["Meiji Restoration", "1868"],
+      ["Battle of Waterloo", "1815"],
+      ["Moon landing", "1969"],
+      ["Eiffel Tower completed", "1889"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Cyrus McCormick", "Mechanical reaper"],
+      ["Martin Cooper", "Handheld mobile phone"],
+      ["René Laennec", "Stethoscope"],
+      ["Humphry Davy", "Miner's safety lamp"],
+      ["Linus Torvalds", "Linux kernel"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Rhode Island", "Ocean State"],
+      ["Montana", "Treasure State"],
+      ["Maryland", "Old Line State"],
+      ["Utah", "Beehive State"],
+      ["New Jersey", "Garden State"]
+    ]
+  }
+]

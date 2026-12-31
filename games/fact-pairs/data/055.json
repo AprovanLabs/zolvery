@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["The Moldau", "Bedřich Smetana"],
+      ["Pictures at an Exhibition", "Modest Mussorgsky"],
+      ["The Blue Danube", "Johann Strauss II"],
+      ["La bohème", "Giacomo Puccini"],
+      ["Flight of the Bumblebee", "Nikolai Rimsky-Korsakov"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Lebanon", "Beirut"],
+      ["Turkey", "Ankara"],
+      ["Georgia", "Tbilisi"],
+      ["Afghanistan", "Kabul"],
+      ["Uzbekistan", "Tashkent"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Chlorine", "Cl"],
+      ["Zinc", "Zn"],
+      ["Manganese", "Mn"],
+      ["Plutonium", "Pu"],
+      ["Sodium", "Na"]
+    ]
+  }
+]

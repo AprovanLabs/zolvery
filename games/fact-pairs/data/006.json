@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Atticus Finch", "To Kill a Mockingbird"],
+      ["Jay Gatsby", "The Great Gatsby"],
+      ["Sancho Panza", "Don Quixote"],
+      ["Holden Caulfield", "The Catcher in the Rye"],
+      ["Heathcliff", "Wuthering Heights"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Armenia", "Yerevan"],
+      ["Qatar", "Doha"],
+      ["Saudi Arabia", "Riyadh"],
+      ["Nepal", "Kathmandu"],
+      ["Vietnam", "Hanoi"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Nebuchadnezzar II", "Babylon"],
+      ["Kamehameha I", "Hawaii"],
+      ["Haile Selassie", "Ethiopia"],
+      ["Pedro II", "Brazil"],
+      ["Henry VIII", "England"]
+    ]
+  }
+]

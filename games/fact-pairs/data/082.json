@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Pennsylvania", "Harrisburg"],
+      ["Kansas", "Topeka"],
+      ["New York", "Albany"],
+      ["Nevada", "Carson City"],
+      ["Missouri", "Jefferson City"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["First iPhone released", "2007"],
+      ["Black Death reaches Europe", "1347"],
+      ["United Nations founded", "1945"],
+      ["US Civil War begins", "1861"],
+      ["Haiti declares independence", "1804"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Moonlight Sonata", "Ludwig van Beethoven"],
+      ["Take the \"A\" Train", "Billy Strayhorn"],
+      ["Hungarian Rhapsodies", "Franz Liszt"],
+      ["Clair de lune", "Claude Debussy"],
+      ["Water Music", "George Frideric Handel"]
+    ]
+  }
+]

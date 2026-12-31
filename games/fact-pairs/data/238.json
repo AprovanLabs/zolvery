@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Lost in Translation", "Sofia Coppola"],
+      ["Mad Max: Fury Road", "George Miller"],
+      ["The 400 Blows", "François Truffaut"],
+      ["Do the Right Thing", "Spike Lee"],
+      ["WALL-E", "Andrew Stanton"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mauna Kea", "United States"],
+      ["Mount Ararat", "Turkey"],
+      ["Snowdon", "United Kingdom"],
+      ["Annapurna", "Nepal"],
+      ["Toubkal", "Morocco"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Luther posts his Ninety-five Theses", "1517"],
+      ["Wall Street Crash", "1929"],
+      ["Titanic sinks", "1912"],
+      ["Korean War begins", "1950"],
+      ["Yuri Gagarin orbits Earth", "1961"]
+    ]
+  }
+]

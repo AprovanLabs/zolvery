@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Try", "Rugby"],
+      ["Butterfly", "Swimming"],
+      ["Ollie", "Skateboarding"],
+      ["Triple toe loop", "Figure skating"],
+      ["En garde", "Fencing"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Miso", "Soybeans"],
+      ["Marzipan", "Almonds"],
+      ["Gnocchi", "Potatoes"],
+      ["Baba ganoush", "Eggplant"],
+      ["Sauerkraut", "Cabbage"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mount Tai", "China"],
+      ["Nanga Parbat", "Pakistan"],
+      ["Mount Apo", "Philippines"],
+      ["Mount Sinai", "Egypt"],
+      ["Mount Bromo", "Indonesia"]
+    ]
+  }
+]

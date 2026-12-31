@@ -1,0 +1,30 @@
+{
+  "title": "The capitals of the ten most populous states",
+  "topic": "Capitals",
+  "items": [
+    "Sacramento",
+    "Austin",
+    "Tallahassee",
+    "Albany",
+    "Harrisburg",
+    "Springfield",
+    "Columbus",
+    "Atlanta",
+    "Raleigh",
+    "Lansing"
+  ],
+  "facts": [
+    "California",
+    "Texas",
+    "Florida",
+    "New York",
+    "Pennsylvania",
+    "Illinois",
+    "Ohio",
+    "Georgia",
+    "North Carolina",
+    "Michigan"
+  ],
+  "clues": true,
+  "others": "Juneau;Montgomery;Little Rock;Phoenix;Denver;Hartford;Dover;Honolulu;Des Moines;Boise;Indianapolis;Topeka;Frankfort;Baton Rouge;Boston;Annapolis;Augusta;Saint Paul;Jefferson City;Jackson;Helena;Bismarck;Lincoln;Concord;Trenton;Santa Fe;Carson City;Oklahoma City;Salem;Providence;Columbia;Pierre;Nashville;Salt Lake City;Richmond;Montpelier;Olympia;Madison;Charleston;Cheyenne"
+}

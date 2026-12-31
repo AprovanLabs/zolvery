@@ -1,0 +1,35 @@
+[
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Ethiopia", "Addis Ababa"],
+      ["Sudan", "Khartoum"],
+      ["DR Congo", "Kinshasa"],
+      ["Libya", "Tripoli"],
+      ["Somalia", "Mogadishu"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Nomadland", "Chloé Zhao"],
+      ["Arrival", "Denis Villeneuve"],
+      ["Star Wars", "George Lucas"],
+      ["La Dolce Vita", "Federico Fellini"],
+      ["Inside Out", "Pete Docter"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Apollo", "Music and prophecy"],
+      ["Hephaestus", "The forge"],
+      ["Artemis", "The hunt"],
+      ["Pan", "Shepherds and wild places"],
+      ["Aphrodite", "Love and beauty"]
+    ]
+  }
+]

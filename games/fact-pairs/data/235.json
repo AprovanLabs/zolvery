@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Hypnos", "Sleep"],
+      ["Gaia", "The Earth"],
+      ["Iris", "The rainbow"],
+      ["Hera", "Marriage"],
+      ["Dionysus", "Wine and festivity"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Nebraska", "Lincoln"],
+      ["Utah", "Salt Lake City"],
+      ["Washington", "Olympia"],
+      ["Rhode Island", "Providence"],
+      ["Arizona", "Phoenix"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["An American in Paris", "George Gershwin"],
+      ["Messiah", "George Frideric Handel"],
+      ["Brandenburg Concertos", "Johann Sebastian Bach"],
+      ["Clair de lune", "Claude Debussy"],
+      ["Take the \"A\" Train", "Billy Strayhorn"]
+    ]
+  }
+]

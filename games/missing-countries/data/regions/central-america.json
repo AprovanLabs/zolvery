@@ -1,0 +1,19 @@
+{
+  "id": "central-america",
+  "title": "Central America and Caribbean",
+  "kind": "country",
+  "places": [
+    { "id": "BLZ", "name": "Belize", "level": 1, "near": ["GTM", "MEX"] },
+    { "id": "CRI", "name": "Costa Rica", "level": 2, "near": ["NIC", "PAN"] },
+    { "id": "CUB", "name": "Cuba", "level": 3, "near": [] },
+    { "id": "DOM", "name": "Dominican Republic|Dominican Rep", "level": 2, "near": ["HTI"] },
+    { "id": "GTM", "name": "Guatemala", "level": 2, "near": ["BLZ", "HND", "MEX", "SLV"] },
+    { "id": "HND", "name": "Honduras", "level": 2, "near": ["GTM", "NIC", "SLV"] },
+    { "id": "HTI", "name": "Haiti", "level": 2, "near": ["DOM"] },
+    { "id": "JAM", "name": "Jamaica", "level": 3, "near": [] },
+    { "id": "MEX", "name": "Mexico", "level": 0, "near": ["BLZ", "GTM"] },
+    { "id": "NIC", "name": "Nicaragua", "level": 2, "near": ["CRI", "HND"] },
+    { "id": "PAN", "name": "Panama", "level": 2, "near": ["CRI"] },
+    { "id": "SLV", "name": "El Salvador", "level": 2, "near": ["GTM", "HND"] }
+  ]
+}

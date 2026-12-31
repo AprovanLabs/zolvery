@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Julius Caesar", "Rome"],
+      ["Vercingetorix", "Gauls"],
+      ["Suleiman the Magnificent", "Ottoman Empire"],
+      ["Shah Jahan", "Mughal Empire"],
+      ["Tipu Sultan", "Mysore"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Kinyarwanda", "Rwanda"],
+      ["Zulu", "South Africa"],
+      ["Bambara", "Mali"],
+      ["Tagalog", "Philippines"],
+      ["Yoruba", "Nigeria"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Charles Goodyear", "Vulcanized rubber"],
+      ["Karl von Drais", "Early bicycle"],
+      ["James Watt", "Improved steam engine"],
+      ["George Stephenson", "Pioneering steam locomotive"],
+      ["Wright brothers", "Powered airplane"]
+    ]
+  }
+]

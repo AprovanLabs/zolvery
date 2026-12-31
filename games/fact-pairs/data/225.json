@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Ernest Rutherford", "Atomic nucleus"],
+      ["Rosalind Franklin", "X-ray image of DNA"],
+      ["Katherine Johnson", "Orbital calculations for NASA"],
+      ["Jonas Salk", "Polio vaccine"],
+      ["Max Planck", "Quantum theory"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Connecticut", "Constitution State"],
+      ["California", "Golden State"],
+      ["Delaware", "First State"],
+      ["Hawaii", "Aloha State"],
+      ["Vermont", "Green Mountain State"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Odysseus", "Ulysses"],
+      ["Heracles", "Hercules"],
+      ["Asclepius", "Aesculapius"],
+      ["Zeus", "Jupiter"],
+      ["Eos", "Aurora"]
+    ]
+  }
+]

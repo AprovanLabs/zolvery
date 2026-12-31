@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Sunset Boulevard", "Billy Wilder"],
+      ["The Piano", "Jane Campion"],
+      ["Goodfellas", "Martin Scorsese"],
+      ["Spirited Away", "Hayao Miyazaki"],
+      ["Crouching Tiger, Hidden Dragon", "Ang Lee"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Iris", "Controls pupil size"],
+      ["Heart", "Pumps blood"],
+      ["Gallbladder", "Stores bile"],
+      ["Patella", "Kneecap"],
+      ["Sternum", "Breastbone"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Cameroon", "Yaoundé"],
+      ["Egypt", "Cairo"],
+      ["Uganda", "Kampala"],
+      ["Senegal", "Dakar"],
+      ["Angola", "Luanda"]
+    ]
+  }
+]

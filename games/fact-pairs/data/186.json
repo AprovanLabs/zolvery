@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Brendan Eich", "JavaScript"],
+      ["Guglielmo Marconi", "Long-distance radio"],
+      ["Clarence Birdseye", "Quick-frozen food"],
+      ["Igor Sikorsky", "Practical helicopter"],
+      ["John Boyd Dunlop", "Pneumatic tire"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Real", "Brazil"],
+      ["Ruble", "Russia"],
+      ["Lari", "Georgia"],
+      ["Rupiah", "Indonesia"],
+      ["Yen", "Japan"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["1984", "George Orwell"],
+      ["I Know Why the Caged Bird Sings", "Maya Angelou"],
+      ["Madame Bovary", "Gustave Flaubert"],
+      ["20,000 Leagues Under the Sea", "Jules Verne"],
+      ["Wuthering Heights", "Emily Brontë"]
+    ]
+  }
+]

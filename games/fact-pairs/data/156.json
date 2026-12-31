@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Asclepius", "Aesculapius"],
+      ["Zeus", "Jupiter"],
+      ["Heracles", "Hercules"],
+      ["Odysseus", "Ulysses"],
+      ["Eos", "Aurora"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Life of Pi", "Yann Martel"],
+      ["The Jungle Book", "Rudyard Kipling"],
+      ["A Wizard of Earthsea", "Ursula K. Le Guin"],
+      ["The Alchemist", "Paulo Coelho"],
+      ["The Scarlet Letter", "Nathaniel Hawthorne"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Norway", "Oslo"],
+      ["Bulgaria", "Sofia"],
+      ["United Kingdom", "London"],
+      ["Spain", "Madrid"],
+      ["Finland", "Helsinki"]
+    ]
+  }
+]

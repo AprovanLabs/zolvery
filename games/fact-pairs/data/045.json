@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Canon in D", "Johann Pachelbel"],
+      ["La traviata", "Giuseppe Verdi"],
+      ["The Rite of Spring", "Igor Stravinsky"],
+      ["Eine kleine Nachtmusik", "Wolfgang Amadeus Mozart"],
+      ["Sweeney Todd", "Stephen Sondheim"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["William Harvey", "Circulation of blood"],
+      ["Antonie van Leeuwenhoek", "Microorganisms"],
+      ["Ernest Rutherford", "Atomic nucleus"],
+      ["Rosalind Franklin", "X-ray image of DNA"],
+      ["Claude Shannon", "Information theory"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Abu Simbel", "Egypt"],
+      ["Nazca Lines", "Peru"],
+      ["Giant's Causeway", "United Kingdom"],
+      ["Petronas Towers", "Malaysia"],
+      ["Eiffel Tower", "France"]
+    ]
+  }
+]

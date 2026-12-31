@@ -1,0 +1,8 @@
+{
+  "title": "The capitals of the New England states",
+  "topic": "Capitals",
+  "items": ["Hartford", "Augusta", "Boston", "Concord", "Providence", "Montpelier"],
+  "facts": ["Connecticut", "Maine", "Massachusetts", "New Hampshire", "Rhode Island", "Vermont"],
+  "clues": true,
+  "others": "Juneau;Montgomery;Little Rock;Phoenix;Sacramento;Denver;Dover;Tallahassee;Atlanta;Honolulu;Des Moines;Boise;Springfield;Indianapolis;Topeka;Frankfort;Baton Rouge;Annapolis;Lansing;Saint Paul;Jefferson City;Jackson;Helena;Raleigh;Bismarck;Lincoln;Trenton;Santa Fe;Carson City;Albany;Columbus;Oklahoma City;Salem;Harrisburg;Columbia;Pierre;Nashville;Austin;Salt Lake City;Richmond;Olympia;Madison;Charleston;Cheyenne"
+}

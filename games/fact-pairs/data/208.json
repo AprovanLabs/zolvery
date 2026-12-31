@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Roadrunner", "North America"],
+      ["Bonobo", "Congo rainforest"],
+      ["Fennec fox", "Sahara"],
+      ["Asiatic lion", "India"],
+      ["Chinchilla", "Andes"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Mongolia", "Ulaanbaatar"],
+      ["Czechia", "Prague"],
+      ["Russia", "Moscow"],
+      ["Iran", "Tehran"],
+      ["Nepal", "Kathmandu"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Spectrometer", "Spectrum of light"],
+      ["Barometer", "Air pressure"],
+      ["Tuning fork", "Standard pitch"],
+      ["Protractor", "Angles"],
+      ["Pedometer", "Steps"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Jane Goodall", "Tool use by chimpanzees"],
+      ["Isaac Newton", "Laws of motion"],
+      ["Wilhelm Röntgen", "X-rays"],
+      ["Rachel Carson", "Dangers of pesticides"],
+      ["James Chadwick", "Neutron"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Alexander the Great", "Macedonia"],
+      ["Akbar", "Mughal Empire"],
+      ["Harun al-Rashid", "Abbasid Caliphate"],
+      ["Hadrian", "Rome"],
+      ["Genghis Khan", "Mongol Empire"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["South Korea", "Seoul"],
+      ["Sweden", "Stockholm"],
+      ["Chile", "Santiago"],
+      ["Ukraine", "Kyiv"],
+      ["Ethiopia", "Addis Ababa"]
+    ]
+  }
+]

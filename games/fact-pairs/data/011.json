@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Ferdinand Magellan", "First voyage around the world"],
+      ["Jacques Cousteau", "Undersea exploration"],
+      ["Jacques Cartier", "Explored the St. Lawrence"],
+      ["Sally Ride", "First American woman in space"],
+      ["Ernest Shackleton", "Survival after the Endurance sank"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Robert Boyle", "Gas pressure and volume law"],
+      ["Marie Tharp", "Mid-Atlantic rift valley"],
+      ["John Dalton", "Atomic theory"],
+      ["Clyde Tombaugh", "Pluto"],
+      ["Euclid", "Elements of geometry"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Poutine", "Canada"],
+      ["Gazpacho", "Spain"],
+      ["Fish amok", "Cambodia"],
+      ["Ratatouille", "France"],
+      ["Haggis", "United Kingdom"]
+    ]
+  }
+]

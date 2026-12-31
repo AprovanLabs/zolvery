@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Sphygmomanometer", "Blood pressure"],
+      ["Seismograph", "Earthquakes"],
+      ["Tachometer", "Engine revolutions"],
+      ["Odometer", "Distance traveled"],
+      ["Radar", "Distance by radio waves"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Omaha", "Missouri"],
+      ["Hamburg", "Elbe"],
+      ["New Orleans", "Mississippi"],
+      ["São Paulo", "Tietê"],
+      ["Bern", "Aare"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Fosbury flop", "High jump"],
+      ["Belay", "Climbing"],
+      ["Shuttlecock", "Badminton"],
+      ["Lutz", "Figure skating"],
+      ["Chicane", "Auto racing"]
+    ]
+  }
+]

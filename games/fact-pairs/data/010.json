@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Germany", "Berlin"],
+      ["Morocco", "Rabat"],
+      ["India", "New Delhi"],
+      ["Norway", "Oslo"],
+      ["North Korea", "Pyongyang"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Crouching Tiger, Hidden Dragon", "Ang Lee"],
+      ["Spirited Away", "Hayao Miyazaki"],
+      ["Goodfellas", "Martin Scorsese"],
+      ["Amélie", "Jean-Pierre Jeunet"],
+      ["The Piano", "Jane Campion"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Small intestine", "Absorbs most nutrients"],
+      ["Cerebellum", "Balance and coordination"],
+      ["Spleen", "Filters old blood cells"],
+      ["White blood cells", "Fight infection"],
+      ["Eardrum", "Vibrates with sound"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Trypophobia", "Fear of clusters of holes"],
+      ["Bibliophile", "Lover of books"],
+      ["Nyctophobia", "Fear of the dark"],
+      ["Claustrophobia", "Fear of tight spaces"],
+      ["Arachnophobia", "Fear of spiders"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["James Hargreaves", "Spinning jenny"],
+      ["Eli Whitney", "Cotton gin"],
+      ["George de Mestral", "Velcro"],
+      ["Elias Howe", "Lockstitch sewing machine"],
+      ["Robert Fulton", "Commercial steamboat"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Ohio", "Columbus"],
+      ["Maine", "Augusta"],
+      ["South Dakota", "Pierre"],
+      ["Hawaii", "Honolulu"],
+      ["Delaware", "Dover"]
+    ]
+  }
+]

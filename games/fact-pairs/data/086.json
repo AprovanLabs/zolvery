@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Radiology", "Medical imaging"],
+      ["Immunology", "Body defenses"],
+      ["Optics", "Light"],
+      ["Metallurgy", "Metals"],
+      ["Audiology", "Hearing"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Emu", "Australia"],
+      ["Polar bear", "Arctic"],
+      ["Three-toed sloth", "Amazon rainforest"],
+      ["Gila monster", "North America"],
+      ["Komodo dragon", "Indonesia"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Real", "Brazil"],
+      ["Lari", "Georgia"],
+      ["Forint", "Hungary"],
+      ["Ruble", "Russia"],
+      ["Franc", "Switzerland"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Alien", "Ridley Scott"],
+      ["The Good, the Bad and the Ugly", "Sergio Leone"],
+      ["Lady Bird", "Greta Gerwig"],
+      ["Back to the Future", "Robert Zemeckis"],
+      ["2001: A Space Odyssey", "Stanley Kubrick"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Dennis Ritchie", "C language"],
+      ["Charles Babbage", "Analytical Engine"],
+      ["Thomas Edison", "Phonograph"],
+      ["Johannes Gutenberg", "Movable-type printing press"],
+      ["Percy Spencer", "Microwave oven"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Welsh", "United Kingdom"],
+      ["Bengali", "Bangladesh"],
+      ["Cherokee", "United States"],
+      ["Mandarin", "China"],
+      ["Breton", "France"]
+    ]
+  }
+]

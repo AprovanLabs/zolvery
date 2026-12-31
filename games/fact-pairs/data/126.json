@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Decibel", "Loudness"],
+      ["Tesla", "Magnetic field"],
+      ["Hand", "Height of horses"],
+      ["Cubit", "Elbow-to-fingertip length"],
+      ["Calorie", "Energy in food"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Mansa Musa", "Mali Empire"],
+      ["Menelik II", "Ethiopia"],
+      ["Aurangzeb", "Mughal Empire"],
+      ["Louis XIV", "France"],
+      ["Marcus Aurelius", "Rome"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Inuktitut", "Canada"],
+      ["Amharic", "Ethiopia"],
+      ["Urdu", "Pakistan"],
+      ["Quechua", "Peru"],
+      ["Nahuatl", "Mexico"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Nahuatl", "Mexico"],
+      ["Amharic", "Ethiopia"],
+      ["Urdu", "Pakistan"],
+      ["Quechua", "Peru"],
+      ["Inuktitut", "Canada"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Janie Crawford", "Their Eyes Were Watching God"],
+      ["Odysseus", "The Odyssey"],
+      ["Meg Murry", "A Wrinkle in Time"],
+      ["Willy Wonka", "Charlie and the Chocolate Factory"],
+      ["Captain Ahab", "Moby-Dick"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["John Deere", "Steel plow"],
+      ["Ruth Wakefield", "Chocolate chip cookie"],
+      ["Guido van Rossum", "Python language"],
+      ["Benjamin Franklin", "Lightning rod"],
+      ["James Naismith", "Basketball"]
+    ]
+  }
+]

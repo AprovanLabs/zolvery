@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Selene", "The moon"],
+      ["Dionysus", "Wine and festivity"],
+      ["Helios", "The sun"],
+      ["Hera", "Marriage"],
+      ["Zeus", "Sky and thunder"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Lead", "Pb"],
+      ["Iron", "Fe"],
+      ["Tungsten", "W"],
+      ["Arsenic", "As"],
+      ["Chromium", "Cr"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Khinkali", "Georgia"],
+      ["Tortilla española", "Spain"],
+      ["Peking duck", "China"],
+      ["Smørrebrød", "Denmark"],
+      ["Carbonara", "Italy"]
+    ]
+  }
+]

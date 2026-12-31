@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Calling of Saint Matthew", "Caravaggio"],
+      ["Golconda", "René Magritte"],
+      ["The Death of Marat", "Jacques-Louis David"],
+      ["The Kiss", "Gustav Klimt"],
+      ["The Creation of Adam", "Michelangelo"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Ranjit Singh", "Sikh Empire"],
+      ["Ivan the Terrible", "Russia"],
+      ["Mehmed II", "Ottoman Empire"],
+      ["Philip II", "Spain"],
+      ["Boudica", "Iceni"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Canada", "Ottawa"],
+      ["Pakistan", "Islamabad"],
+      ["Denmark", "Copenhagen"],
+      ["Japan", "Tokyo"],
+      ["Vietnam", "Hanoi"]
+    ]
+  }
+]

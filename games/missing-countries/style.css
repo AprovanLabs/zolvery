@@ -1,0 +1,70 @@
+.missing.z-board {
+  gap: 10px;
+}
+.missing .z-stat {
+  min-width: 0;
+  padding-inline: 6px;
+}
+.missing .z-pips {
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+.missing .z-pips > i {
+  width: 13px;
+  height: 13px;
+}
+.mc-title {
+  margin: 0;
+  font: 800 20px / 1.15 var(--z-display);
+  text-align: center;
+}
+.missing .mc-map {
+  width: 100%;
+  max-width: calc(400px * var(--z-grow, 1));
+}
+.mc-map .z-map-land {
+  fill: #cfd5dd;
+  stroke: #b3bac4;
+  stroke-width: 1;
+}
+.mc-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-list li {
+  min-width: 44px;
+  padding: 3px 12px;
+  border: var(--z-line-thin) dashed var(--z-faint);
+  border-radius: var(--z-pill);
+  color: var(--z-muted);
+  font-weight: 700;
+  text-align: center;
+}
+.mc-list li:not([data-is="gone"]) {
+  border-style: solid;
+  border-color: var(--z-ink);
+  color: var(--z-ink);
+}
+.mc-list li[data-is="found"] {
+  background: var(--z-good);
+}
+.mc-list li[data-is="hint"] {
+  background: var(--z-hold);
+}
+.mc-list li[data-is="missed"] {
+  background: var(--z-used);
+}
+@media (max-width: 460px) {
+  .missing.z-board {
+    gap: 8px;
+    padding-inline: 6px;
+  }
+  .mc-title {
+    font-size: 18px;
+  }
+}

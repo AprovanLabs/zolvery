@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Edwin Land", "Instant camera"],
+      ["Douglas Engelbart", "Computer mouse"],
+      ["Lonnie Johnson", "Super Soaker"],
+      ["Joseph Lister", "Antiseptic surgery"],
+      ["Joseph Marie Jacquard", "Punched-card loom"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Kite Runner", "Khaled Hosseini"],
+      ["Ulysses", "James Joyce"],
+      ["Siddhartha", "Hermann Hesse"],
+      ["The Count of Monte Cristo", "Alexandre Dumas"],
+      ["Rebecca", "Daphne du Maurier"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Belgium", "Brussels"],
+      ["Kenya", "Nairobi"],
+      ["Afghanistan", "Kabul"],
+      ["Brazil", "Brasília"],
+      ["New Zealand", "Wellington"]
+    ]
+  }
+]

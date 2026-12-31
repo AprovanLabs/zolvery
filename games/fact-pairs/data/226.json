@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Archaeology", "Ancient remains"],
+      ["Botany", "Plants"],
+      ["Seismology", "Earthquakes"],
+      ["Cryptography", "Secret codes"],
+      ["Virology", "Viruses"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Bahamas", "Nassau"],
+      ["Argentina", "Buenos Aires"],
+      ["Costa Rica", "San José"],
+      ["Cuba", "Havana"],
+      ["Uruguay", "Montevideo"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Chicane", "Auto racing"],
+      ["Belay", "Climbing"],
+      ["Shuttlecock", "Badminton"],
+      ["Jibe", "Sailing"],
+      ["Touchdown", "American football"]
+    ]
+  }
+]

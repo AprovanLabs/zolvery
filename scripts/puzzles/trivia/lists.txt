@@ -1,0 +1,254 @@
+# Reviewed lists for Fill the List.
+# Each list opens with a heading line: topic, title, and an optional note, split by bars. A "*" before the title marks a ranking and a "?" shows facts as clues.
+# Items follow, split by ";". "Name/alias" accepts other names and "Name=fact" adds a detail.
+# "~" starts near misses that cost nothing. "!" starts other real answers.
+
+# Space | *The eight planets, from the Sun outward
+Mercury; Venus; Earth; Mars; Jupiter; Saturn; Uranus; Neptune
+~ Pluto; Ceres; Eris
+
+# Space | The five dwarf planets recognized by astronomers | Recognized by the International Astronomical Union
+Ceres; Pluto; Haumea; Makemake; Eris
+~ Sedna; Quaoar; Orcus; Gonggong
+
+# Space | The twelve signs of the zodiac
+Aries; Taurus; Gemini; Cancer; Leo; Virgo; Libra; Scorpio; Sagittarius; Capricorn; Aquarius; Pisces
+~ Ophiuchus
+
+# Culture | The twelve animals of the Chinese zodiac
+Rat/Mouse; Ox/Cow/Bull/Buffalo; Tiger; Rabbit/Hare; Dragon; Snake/Serpent; Horse; Goat/Sheep/Ram; Monkey; Rooster/Chicken; Dog; Pig/Boar
+~ Cat
+
+# Space | The twelve men who walked on the Moon
+Neil Armstrong/Armstrong; Buzz Aldrin/Aldrin/Edwin Aldrin; Pete Conrad/Conrad/Charles Conrad; Alan Bean/Bean; Alan Shepard/Shepard; Edgar Mitchell/Mitchell/Ed Mitchell; David Scott/Scott/Dave Scott; James Irwin/Irwin/Jim Irwin; John Young/Young; Charles Duke/Duke/Charlie Duke; Gene Cernan/Cernan/Eugene Cernan; Harrison Schmitt/Schmitt/Jack Schmitt
+~ Michael Collins/Collins; Jim Lovell/Lovell; Frank Borman/Borman
+
+# Space | The five NASA space shuttles that flew in space
+Columbia; Challenger; Discovery; Atlantis; Endeavour/Endeavor
+~ Enterprise; Buran; Pathfinder
+
+# Space | The seven largest moons in the solar system
+Ganymede; Titan; Callisto; Io; The Moon/Moon/Luna; Europa; Triton
+~ Titania; Rhea; Oberon; Iapetus
+! Charon; Umbriel; Ariel; Dione; Tethys; Enceladus; Miranda; Mimas; Phobos; Deimos
+
+# Science | The seven colors of the rainbow
+Red; Orange; Yellow; Green; Blue; Indigo; Violet/Purple
+~ Cyan; Magenta; Pink
+
+# History | The Seven Wonders of the Ancient World
+Great Pyramid of Giza/Great Pyramid/Pyramid of Giza/Pyramids of Giza/Giza/Pyramid/Pyramids; Hanging Gardens of Babylon/Hanging Gardens/Babylon; Statue of Zeus/Statue of Zeus at Olympia/Zeus; Temple of Artemis/Artemis/Temple of Artemis at Ephesus; Mausoleum at Halicarnassus/Mausoleum/Halicarnassus/Mausoleum of Halicarnassus; Colossus of Rhodes/Colossus/Rhodes; Lighthouse of Alexandria/Lighthouse/Pharos/Alexandria
+
+# Geography | The New Seven Wonders of the World | Chosen by a global poll in 2007
+Great Wall of China/Great Wall; Petra; Christ the Redeemer/Christ Redeemer; Machu Picchu; Chichen Itza; Colosseum/Coliseum/Roman Colosseum; Taj Mahal
+~ Great Pyramid of Giza/Pyramids of Giza/Great Pyramid/Pyramids; Eiffel Tower; Acropolis; Stonehenge; Angkor Wat; Statue of Liberty; Alhambra
+
+# Geography | The seven continents
+Africa; Antarctica; Asia; Australia/Oceania/Australasia; Europe; North America; South America
+~ Eurasia; America/Americas; Zealandia
+
+# Geography | The five Great Lakes
+Superior/Lake Superior; Michigan/Lake Michigan; Huron/Lake Huron; Erie/Lake Erie; Ontario/Lake Ontario
+! Champlain; St Clair
+
+# Geography | ?The Seven Summits | The highest peak on each continent. Either Oceania peak counts.
+Everest/Mount Everest=Asia; Aconcagua=South America; Denali/Mount McKinley/McKinley=North America; Kilimanjaro/Mount Kilimanjaro=Africa; Elbrus/Mount Elbrus=Europe; Vinson/Mount Vinson/Vinson Massif=Antarctica; Puncak Jaya/Carstensz Pyramid/Carstensz/Kosciuszko/Mount Kosciuszko=Oceania
+~ Mont Blanc; K2
+
+# Geography | *The five highest mountains on Earth | By height above sea level
+Everest/Mount Everest=8,849 m; K2=8,611 m; Kangchenjunga/Kanchenjunga=8,586 m; Lhotse=8,516 m; Makalu=8,485 m
+~ Cho Oyu; Dhaulagiri; Manaslu; Nanga Parbat; Annapurna
+
+# Geography | *The ten longest rivers in the world | Counting main tributaries. Sources differ, so near misses are free.
+Nile=6,650 km; Amazon=6,400 km; Yangtze/Chang Jiang=6,300 km; Mississippi–Missouri/Mississippi/Missouri/Mississippi Missouri=6,275 km; Yenisei–Angara/Yenisei/Yenisey/Angara=5,539 km; Yellow River/Yellow/Huang He=5,464 km; Ob–Irtysh/Ob/Irtysh=5,410 km; Paraná/Rio de la Plata=4,880 km; Congo=4,700 km; Amur–Argun/Amur/Argun=4,444 km
+~ Lena; Mekong; Mackenzie; Niger; Brahmaputra; Murray/Darling; Volga
+! Danube; Ganges; Indus; Rhine; Zambezi; Euphrates; Tigris; Colorado; Columbia; Yukon; Orinoco; Thames; Seine
+
+# Nature | The five big cats of the genus Panthera
+Lion; Tiger; Jaguar; Leopard; Snow leopard
+~ Cheetah; Cougar/Puma/Mountain lion; Clouded leopard; Black panther/Panther
+
+# Nature | Africa's Big Five game animals
+Lion; Leopard; Rhinoceros/Rhino/Black rhino/White rhino; Elephant/African elephant; Cape buffalo/Buffalo/African buffalo/Water buffalo
+! Cheetah; Hippopotamus/Hippo; Giraffe; Zebra
+
+# Nature | The eight living species of bear
+Brown bear/Grizzly/Grizzly bear/Kodiak bear; Polar bear; American black bear/Black bear; Asian black bear/Asiatic black bear/Moon bear/Black bear; Giant panda/Panda; Sloth bear; Sun bear; Spectacled bear/Andean bear
+~ Koala/Koala bear
+
+# Geography | The ten provinces of Canada
+Alberta; British Columbia/BC; Manitoba; New Brunswick; Newfoundland and Labrador/Newfoundland; Nova Scotia; Ontario; Prince Edward Island/PEI; Quebec; Saskatchewan
+~ Yukon; Nunavut; Northwest Territories
+
+# Geography | The six states and two mainland territories of Australia
+New South Wales/NSW; Victoria; Queensland; Western Australia; South Australia; Tasmania; Northern Territory; Australian Capital Territory/ACT/Canberra
+
+# Geography | The eight state and territory capitals of Australia
+Sydney; Melbourne; Brisbane; Perth; Adelaide; Hobart; Darwin; Canberra
+
+# US states | The six New England states
+Maine; New Hampshire; Vermont; Massachusetts; Rhode Island; Connecticut
+! New York; New Jersey; Pennsylvania
+
+# Geography | *The five largest islands in the world | Australia counts as a continent
+Greenland; New Guinea; Borneo; Madagascar; Baffin Island/Baffin
+~ Sumatra; Honshu; Victoria Island; Great Britain/Britain; Ellesmere Island/Ellesmere
+! Java; Cuba; Iceland; Ireland; Sulawesi; Luzon; Newfoundland; Tasmania; Sri Lanka
+
+# Geography | The five boroughs of New York City
+Manhattan; Brooklyn; Queens; The Bronx/Bronx; Staten Island
+! Harlem; Long Island; Jersey City
+
+# Geography | *The ten largest US cities | By population in the 2020 census
+New York/New York City/NYC; Los Angeles/LA; Chicago; Houston; Phoenix; Philadelphia/Philly; San Antonio; San Diego; Dallas; San Jose
+~ Austin; Jacksonville; Fort Worth; Columbus; Charlotte; Indianapolis; San Francisco
+! Seattle; Denver; Boston; Miami; Atlanta; Detroit; Washington/Washington DC; Las Vegas; Baltimore; Nashville; Portland; Memphis
+
+# Geography | *The eight largest cities in Canada | By city population, 2021 census
+Toronto; Montreal; Calgary; Ottawa; Edmonton; Winnipeg; Mississauga; Vancouver
+~ Brampton; Hamilton; Surrey; Quebec City/Quebec; Halifax; Laval
+! Victoria; Saskatoon; Regina; London
+
+# History | *The first ten US presidents
+George Washington/Washington; John Adams/Adams; Thomas Jefferson/Jefferson; James Madison/Madison; James Monroe/Monroe; John Quincy Adams/Quincy Adams/Adams/JQA; Andrew Jackson/Jackson; Martin Van Buren/Van Buren; William Henry Harrison/Harrison/William Harrison; John Tyler/Tyler
+~ James K. Polk/Polk/James Polk; Zachary Taylor/Taylor
+! Abraham Lincoln/Lincoln; Benjamin Franklin/Franklin; Alexander Hamilton/Hamilton; Ulysses S. Grant/Grant
+
+# History | US presidents from 1945 to 2001
+Harry Truman/Truman/Harry S. Truman; Dwight Eisenhower/Eisenhower/Ike; John F. Kennedy/Kennedy/JFK/John Kennedy; Lyndon Johnson/Johnson/LBJ/Lyndon B. Johnson; Richard Nixon/Nixon; Gerald Ford/Ford; Jimmy Carter/Carter; Ronald Reagan/Reagan; George H. W. Bush/Bush/George Bush/Bush Sr; Bill Clinton/Clinton
+~ Franklin Roosevelt/Roosevelt/FDR/Franklin D. Roosevelt; George W. Bush/Bush Jr
+! Herbert Hoover/Hoover; Barack Obama/Obama
+
+# History | The six wives of Henry VIII
+Catherine of Aragon/Aragon/Katherine of Aragon; Anne Boleyn/Boleyn; Jane Seymour/Seymour; Anne of Cleves/Cleves; Catherine Howard/Howard/Kathryn Howard/Katherine Howard; Catherine Parr/Parr/Katherine Parr/Kateryn Parr
+
+# History | The five permanent members of the UN Security Council
+China; France; Russia/Soviet Union/USSR; United Kingdom/UK/Britain/Great Britain/England; United States/USA/US/America/United States of America
+! Germany; Japan; India; Italy; Canada; Brazil; Spain
+
+# History | The twelve founding members of NATO | 1949
+Belgium; Canada; Denmark; France; Iceland; Italy; Luxembourg; Netherlands/Holland; Norway; Portugal; United Kingdom/UK/Britain/Great Britain; United States/USA/US/America
+~ Greece; Turkey; West Germany/Germany
+! Spain; Sweden; Finland; Ireland; Switzerland; Poland; Austria
+
+# History | The monarchs of Britain since 1714 | From George I to Charles III
+George I/George 1/George the First; George II/George 2/George the Second; George III/George 3/George the Third; George IV/George 4/George the Fourth; William IV/William 4/William the Fourth; Victoria/Queen Victoria; Edward VII/Edward 7/Edward the Seventh; George V/George 5/George the Fifth; Edward VIII/Edward 8/Edward the Eighth; George VI/George 6/George the Sixth; Elizabeth II/Elizabeth 2/Elizabeth the Second/Queen Elizabeth/Elizabeth; Charles III/Charles 3/Charles the Third/King Charles/Charles
+~ Anne/Queen Anne
+
+# Space | The eight phases of the Moon
+New moon/New; Waxing crescent; First quarter; Waxing gibbous; Full moon/Full; Waning gibbous; Third quarter/Last quarter; Waning crescent
+~ Crescent; Gibbous; Half moon; Blue moon; Blood moon
+
+# Science | The seven SI base units
+Meter/Metre; Kilogram/Kilogramme; Second; Ampere/Amp; Kelvin; Mole/Mol; Candela
+~ Gram; Liter/Litre; Celsius; Newton; Joule; Watt; Volt
+
+# Science | The eight metric prefixes from kilo to yotta | In order of size
+Kilo; Mega; Giga; Tera; Peta; Exa; Zetta; Yotta
+~ Hecto; Deca/Deka; Ronna; Quetta
+
+# Science | The five kingdoms of life in the classic scheme | Whittaker's five kingdoms
+Animalia/Animals/Animal; Plantae/Plants/Plant; Fungi/Fungus; Protista/Protists/Protoctista/Protist; Monera/Bacteria/Prokaryotae/Prokaryotes
+~ Archaea
+
+# Science | The eight main ranks of biological classification
+Domain; Kingdom; Phylum/Phyla; Class; Order; Family; Genus; Species
+~ Tribe; Subspecies; Variety; Clade
+
+# Science | The six classes of nutrients
+Carbohydrates/Carbs/Carbohydrate; Proteins/Protein; Fats/Lipids/Fat; Vitamins/Vitamin; Minerals/Mineral; Water
+~ Fiber/Fibre
+
+# Science | The five layers of Earth's atmosphere
+Troposphere; Stratosphere; Mesosphere; Thermosphere; Exosphere
+~ Ionosphere; Ozone layer/Ozone; Magnetosphere
+
+# Science | The six noble gases found in nature
+Helium; Neon; Argon; Krypton; Xenon; Radon
+~ Oganesson
+! Nitrogen; Oxygen; Hydrogen
+
+# Science | The six alkali metals
+Lithium; Sodium; Potassium; Rubidium; Cesium/Caesium; Francium
+~ Hydrogen
+! Calcium; Magnesium; Barium
+
+# Science | The six alkaline earth metals
+Beryllium; Magnesium; Calcium; Strontium; Barium; Radium
+! Lithium; Sodium; Potassium; Aluminum
+
+# Science | The eleven organ systems of the human body
+Circulatory/Cardiovascular; Respiratory; Digestive; Nervous; Endocrine; Muscular; Skeletal; Integumentary/Skin; Lymphatic/Immune; Urinary/Excretory/Renal; Reproductive
+
+# Culture | The twelve Olympian gods | Dionysus or Hestia takes the twelfth seat
+Zeus; Hera; Poseidon; Demeter; Athena; Apollo; Artemis; Ares; Aphrodite; Hephaestus; Hermes; Dionysus/Hestia
+~ Hades; Persephone; Heracles/Hercules
+! Jupiter; Juno; Neptune; Mars; Venus; Mercury; Pan; Eros
+
+# Culture | The seven deadly sins
+Pride; Greed/Avarice; Lust; Envy; Gluttony; Wrath/Anger; Sloth
+~ Vanity
+
+# Culture | Santa's reindeer, including Rudolph
+Dasher; Dancer; Prancer; Vixen; Comet; Cupid; Donner/Donder/Dunder; Blitzen/Blixem; Rudolph
+~ Olive
+
+# Culture | The ten poker hands, from high card to royal flush
+High card; One pair/Pair; Two pair/Two pairs; Three of a kind/Trips/Set; Straight; Flush; Full house/Boat; Four of a kind/Quads; Straight flush; Royal flush
+~ Five of a kind
+
+# Culture | The first twelve letters of the Greek alphabet
+Alpha; Beta; Gamma; Delta; Epsilon; Zeta; Eta; Theta; Iota; Kappa; Lambda; Mu
+~ Nu; Xi; Omicron
+! Pi; Rho; Sigma; Tau; Omega; Phi; Chi; Psi; Upsilon
+
+# Culture | The NATO alphabet from A to L
+Alfa/Alpha; Bravo; Charlie; Delta; Echo; Foxtrot; Golf; Hotel; India; Juliet/Juliett; Kilo; Lima
+~ Mike; November
+
+# Arts | The seven Chronicles of Narnia
+The Lion, the Witch and the Wardrobe/Lion Witch and the Wardrobe/Lion Witch Wardrobe; Prince Caspian; The Voyage of the Dawn Treader/Dawn Treader; The Silver Chair; The Horse and His Boy; The Magician's Nephew; The Last Battle
+
+# Arts | The nine members of the Fellowship of the Ring
+Frodo/Frodo Baggins; Sam/Samwise/Sam Gamgee/Samwise Gamgee; Merry/Meriadoc; Pippin/Peregrin; Gandalf; Aragorn/Strider; Legolas; Gimli; Boromir
+~ Faramir; Gollum; Bilbo; Elrond; Arwen
+
+# Sports | The ten events of the decathlon
+100 meters/100m/100 m/100; Long jump; Shot put; High jump; 400 meters/400m/400 m/400; 110 meter hurdles/110m hurdles/Hurdles/110 hurdles; Discus/Discus throw; Pole vault; Javelin/Javelin throw; 1500 meters/1500m/1500 m/1500
+~ 200 meters/200m; 800 meters/800m; Hammer throw/Hammer; Triple jump; Steeplechase
+
+# Sports | The seven events of the women's heptathlon
+100 meter hurdles/100m hurdles/Hurdles; High jump; Shot put; 200 meters/200m/200 m/200; Long jump; Javelin/Javelin throw; 800 meters/800m/800 m/800
+~ 100 meters/100m; 400 meters/400m; 1500 meters/1500m
+! Discus; Pole vault; Triple jump; Hammer throw
+
+# Sports | The eight countries that have won the men's World Cup | Through 2026
+Brazil; Germany/West Germany; Italy; Argentina; France; Uruguay; England; Spain
+~ Netherlands/Holland; Croatia; Hungary; Portugal
+! United States/USA; Mexico; Belgium; Sweden; Chile
+
+# Sports | ?Host cities of the Summer Olympics since 1980
+Moscow=1980; Los Angeles/LA=1984; Seoul=1988; Barcelona=1992; Atlanta=1996; Sydney=2000; Athens=2004; Beijing=2008; London=2012; Rio de Janeiro/Rio=2016; Tokyo=2020; Paris=2024
+~ Montreal; Munich; Brisbane
+! Rome; Berlin; Mexico City; Melbourne; Madrid; Chicago; Istanbul; Toronto
+
+# Sports | ?Host cities of the Winter Olympics since 1980
+Lake Placid=1980; Sarajevo=1984; Calgary=1988; Albertville=1992; Lillehammer=1994; Nagano=1998; Salt Lake City=2002; Turin/Torino=2006; Vancouver=2010; Sochi=2014; Pyeongchang/PyeongChang=2018; Beijing=2022; Milan-Cortina/Milan/Cortina/Milano Cortina/Cortina d'Ampezzo=2026
+~ Innsbruck; Grenoble; Sapporo
+! Oslo; Denver; Montreal; Stockholm
+
+# Sports | The six nations of rugby's Six Nations
+England; France; Ireland; Italy; Scotland; Wales
+! South Africa; New Zealand; Australia; Spain; Georgia; Argentina
+
+# Sports | The nine fielding positions in baseball
+Pitcher; Catcher; First base/First baseman/1B; Second base/Second baseman/2B; Third base/Third baseman/3B; Shortstop/SS; Left field/Left fielder/LF; Center field/Center fielder/Centre field/CF; Right field/Right fielder/RF
+~ Designated hitter/DH; Outfield/Outfielder
+
+# Culture | The numbers one to ten in French
+Un; Deux; Trois; Quatre; Cinq; Six; Sept; Huit; Neuf; Dix
+~ Onze; Zéro
+
+# Culture | The numbers one to ten in German
+Eins/Ein; Zwei; Drei; Vier; Fünf/Fuenf; Sechs; Sieben; Acht; Neun; Zehn
+~ Elf; Null

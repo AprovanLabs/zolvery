@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Iron", "Fe"],
+      ["Tungsten", "W"],
+      ["Lead", "Pb"],
+      ["Arsenic", "As"],
+      ["Strontium", "Sr"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Yuan", "China"],
+      ["Ringgit", "Malaysia"],
+      ["Pound sterling", "United Kingdom"],
+      ["Quetzal", "Guatemala"],
+      ["Rand", "South Africa"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Do the Right Thing", "Spike Lee"],
+      ["Mad Max: Fury Road", "George Miller"],
+      ["WALL-E", "Andrew Stanton"],
+      ["Interstellar", "Christopher Nolan"],
+      ["The 400 Blows", "François Truffaut"]
+    ]
+  }
+]

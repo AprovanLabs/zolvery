@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Ropa vieja", "Cuba"],
+      ["Ceviche", "Peru"],
+      ["Bunny chow", "South Africa"],
+      ["Arepas", "Venezuela"],
+      ["Fish and chips", "United Kingdom"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Werner Heisenberg", "Uncertainty principle"],
+      ["Kurt Gödel", "Incompleteness theorems"],
+      ["John Dalton", "Atomic theory"],
+      ["Robert Boyle", "Gas pressure and volume law"],
+      ["Clyde Tombaugh", "Pluto"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["People's Republic of China founded", "1949"],
+      ["World War II begins", "1939"],
+      ["Lisbon earthquake", "1755"],
+      ["First modern Olympics", "1896"],
+      ["Glorious Revolution", "1688"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Spectacled bear", "Andes"],
+      ["Okapi", "Congo rainforest"],
+      ["Kangaroo", "Australia"],
+      ["Bactrian camel", "Gobi Desert"],
+      ["Aye-aye", "Madagascar"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Berlin", "Spree"],
+      ["Florence", "Arno"],
+      ["Cardiff", "Taff"],
+      ["Dresden", "Elbe"],
+      ["Melbourne", "Yarra"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Lewis and Clark", "Crossed to the Pacific Northwest"],
+      ["Bessie Coleman", "Pioneering Black aviator"],
+      ["Zheng He", "Ming treasure fleets"],
+      ["Thor Heyerdahl", "Kon-Tiki raft voyage"],
+      ["Mary Kingsley", "Travels in West Africa"]
+    ]
+  }
+]

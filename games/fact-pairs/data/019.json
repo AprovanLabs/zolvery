@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Pennsylvania", "Keystone State"],
+      ["Missouri", "Show-Me State"],
+      ["Kansas", "Sunflower State"],
+      ["Texas", "Lone Star State"],
+      ["Alabama", "Yellowhammer State"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Hebe", "Youth"],
+      ["Asclepius", "Medicine"],
+      ["Hestia", "The hearth"],
+      ["Ares", "War"],
+      ["Apollo", "Music and prophecy"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Ippon", "Judo"],
+      ["Slam dunk", "Basketball"],
+      ["Eagle", "Golf"],
+      ["Cue", "Billiards"],
+      ["Breaststroke", "Swimming"]
+    ]
+  }
+]

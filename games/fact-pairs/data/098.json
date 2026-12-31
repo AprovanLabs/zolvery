@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Ohm", "Electrical resistance"],
+      ["Watt", "Power"],
+      ["Kelvin", "Temperature"],
+      ["Mole", "Amount of substance"],
+      ["Carat", "Mass of gems"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Stromboli", "Italy"],
+      ["Puncak Jaya", "Indonesia"],
+      ["Mont Ventoux", "France"],
+      ["Aconcagua", "Argentina"],
+      ["Toubkal", "Morocco"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Athena", "Wisdom"],
+      ["Hades", "The underworld"],
+      ["Demeter", "The harvest"],
+      ["Ares", "War"],
+      ["Hebe", "Youth"]
+    ]
+  }
+]

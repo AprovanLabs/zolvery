@@ -1,0 +1,24 @@
+{
+  "id": "south-america",
+  "title": "South America",
+  "kind": "country",
+  "places": [
+    { "id": "ARG", "name": "Argentina", "level": 3, "near": ["BOL", "BRA", "CHL", "PRY", "URY"] },
+    { "id": "BOL", "name": "Bolivia", "level": 2, "near": ["ARG", "BRA", "CHL", "PER", "PRY"] },
+    {
+      "id": "BRA",
+      "name": "Brazil",
+      "level": 3,
+      "near": ["ARG", "BOL", "COL", "GUY", "PER", "PRY", "SUR", "URY", "VEN"]
+    },
+    { "id": "CHL", "name": "Chile", "level": 3, "near": ["ARG", "BOL", "PER"] },
+    { "id": "COL", "name": "Colombia", "level": 3, "near": ["BRA", "ECU", "PER", "VEN"] },
+    { "id": "ECU", "name": "Ecuador", "level": 2, "near": ["COL", "PER"] },
+    { "id": "GUY", "name": "Guyana", "level": 1, "near": ["BRA", "SUR", "VEN"] },
+    { "id": "PER", "name": "Peru", "level": 3, "near": ["BOL", "BRA", "CHL", "COL", "ECU"] },
+    { "id": "PRY", "name": "Paraguay", "level": 2, "near": ["ARG", "BOL", "BRA"] },
+    { "id": "SUR", "name": "Suriname", "level": 1, "near": ["BRA", "GUY"] },
+    { "id": "URY", "name": "Uruguay", "level": 2, "near": ["ARG", "BRA"] },
+    { "id": "VEN", "name": "Venezuela", "level": 3, "near": ["BRA", "COL", "GUY"] }
+  ]
+}

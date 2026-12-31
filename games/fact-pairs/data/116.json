@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Hestia", "Vesta"],
+      ["Aphrodite", "Venus"],
+      ["Dionysus", "Bacchus"],
+      ["Demeter", "Ceres"],
+      ["Hermes", "Mercury"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Nasi lemak", "Malaysia"],
+      ["Paella", "Spain"],
+      ["Tagine", "Morocco"],
+      ["Clam chowder", "United States"],
+      ["Egusi soup", "Nigeria"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Sleeping Gypsy", "Henri Rousseau"],
+      ["The Great Wave off Kanagawa", "Hokusai"],
+      ["The Ecstasy of Saint Teresa", "Gian Lorenzo Bernini"],
+      ["The Hay Wain", "John Constable"],
+      ["The Raft of the Medusa", "Théodore Géricault"]
+    ]
+  }
+]

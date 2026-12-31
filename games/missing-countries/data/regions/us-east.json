@@ -1,0 +1,53 @@
+{
+  "id": "us-east",
+  "title": "Eastern US",
+  "kind": "state",
+  "places": [
+    { "id": "AL", "name": "Alabama", "level": 2, "near": ["FL", "GA", "MS", "TN"] },
+    { "id": "AR", "name": "Arkansas", "level": 1, "near": ["LA", "MO", "MS", "TN"] },
+    { "id": "CT", "name": "Connecticut", "level": 2, "near": ["MA", "NY", "RI"] },
+    { "id": "DE", "name": "Delaware", "level": 1, "near": ["MD", "PA"] },
+    { "id": "FL", "name": "Florida", "level": 3, "near": ["AL", "GA"] },
+    { "id": "GA", "name": "Georgia", "level": 3, "near": ["AL", "FL", "NC", "SC", "TN"] },
+    { "id": "IA", "name": "Iowa", "level": 2, "near": ["IL", "MN", "MO", "WI"] },
+    { "id": "IL", "name": "Illinois", "level": 3, "near": ["IA", "IN", "KY", "MO", "WI"] },
+    { "id": "IN", "name": "Indiana", "level": 2, "near": ["IL", "KY", "MI", "OH"] },
+    {
+      "id": "KY",
+      "name": "Kentucky",
+      "level": 2,
+      "near": ["IL", "IN", "MO", "OH", "TN", "VA", "WV"]
+    },
+    { "id": "LA", "name": "Louisiana", "level": 3, "near": ["AR", "MS"] },
+    { "id": "MA", "name": "Massachusetts", "level": 3, "near": ["CT", "NH", "NY", "RI", "VT"] },
+    { "id": "MD", "name": "Maryland", "level": 2, "near": ["DE", "PA", "VA", "WV"] },
+    { "id": "ME", "name": "Maine", "level": 2, "near": ["NH"] },
+    { "id": "MI", "name": "Michigan", "level": 3, "near": ["IN", "OH", "WI"] },
+    { "id": "MN", "name": "Minnesota", "level": 2, "near": ["IA", "WI"] },
+    { "id": "MO", "name": "Missouri", "level": 2, "near": ["AR", "IA", "IL", "KY", "TN"] },
+    { "id": "MS", "name": "Mississippi", "level": 1, "near": ["AL", "AR", "LA", "TN"] },
+    { "id": "NC", "name": "North Carolina", "level": 2, "near": ["GA", "SC", "TN", "VA"] },
+    { "id": "NH", "name": "New Hampshire", "level": 1, "near": ["MA", "ME", "VT"] },
+    { "id": "NJ", "name": "New Jersey", "level": 3, "near": ["NY", "PA"] },
+    { "id": "NY", "name": "New York", "level": 3, "near": ["CT", "MA", "NJ", "PA", "VT"] },
+    { "id": "OH", "name": "Ohio", "level": 3, "near": ["IN", "KY", "MI", "PA", "WV"] },
+    {
+      "id": "PA",
+      "name": "Pennsylvania",
+      "level": 3,
+      "near": ["DE", "MD", "NJ", "NY", "OH", "WV"]
+    },
+    { "id": "RI", "name": "Rhode Island", "level": 0, "near": ["CT", "MA"] },
+    { "id": "SC", "name": "South Carolina", "level": 2, "near": ["GA", "NC"] },
+    {
+      "id": "TN",
+      "name": "Tennessee",
+      "level": 3,
+      "near": ["AL", "AR", "GA", "KY", "MO", "MS", "NC", "VA"]
+    },
+    { "id": "VA", "name": "Virginia", "level": 2, "near": ["KY", "MD", "NC", "TN", "WV"] },
+    { "id": "VT", "name": "Vermont", "level": 1, "near": ["MA", "NH", "NY"] },
+    { "id": "WI", "name": "Wisconsin", "level": 2, "near": ["IA", "IL", "MI", "MN"] },
+    { "id": "WV", "name": "West Virginia", "level": 1, "near": ["KY", "MD", "OH", "PA", "VA"] }
+  ]
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Sweden", "Stockholm"],
+      ["Austria", "Vienna"],
+      ["Croatia", "Zagreb"],
+      ["Slovenia", "Ljubljana"],
+      ["France", "Paris"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Apiculture", "Beekeeping"],
+      ["Economics", "Production and trade"],
+      ["Volcanology", "Volcanoes"],
+      ["Numismatics", "Coins"],
+      ["Philately", "Stamps"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Cuban Missile Crisis", "1962"],
+      ["Wright brothers' first flight", "1903"],
+      ["Columbus reaches the Americas", "1492"],
+      ["Battle of Hastings", "1066"],
+      ["Lindbergh flies the Atlantic", "1927"]
+    ]
+  }
+]

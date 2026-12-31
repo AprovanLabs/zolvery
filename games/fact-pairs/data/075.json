@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Storming of the Bastille", "1789"],
+      ["D-Day landings", "1944"],
+      ["Soviet Union dissolves", "1991"],
+      ["Suez Canal opens", "1869"],
+      ["World War I begins", "1914"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Estonia", "Tallinn"],
+      ["Latvia", "Riga"],
+      ["Bosnia and Herzegovina", "Sarajevo"],
+      ["Malta", "Valletta"],
+      ["Belgium", "Brussels"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["A Farewell to Arms", "Ernest Hemingway"],
+      ["Their Eyes Were Watching God", "Zora Neale Hurston"],
+      ["Fahrenheit 451", "Ray Bradbury"],
+      ["Around the World in Eighty Days", "Jules Verne"],
+      ["Foundation", "Isaac Asimov"]
+    ]
+  }
+]

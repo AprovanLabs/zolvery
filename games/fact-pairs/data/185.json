@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Garden of Earthly Delights", "Hieronymus Bosch"],
+      ["Liberty Leading the People", "Eugène Delacroix"],
+      ["Guernica", "Pablo Picasso"],
+      ["Whistler's Mother", "James McNeill Whistler"],
+      ["The Two Fridas", "Frida Kahlo"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Marie Tharp", "Mid-Atlantic rift valley"],
+      ["Euclid", "Elements of geometry"],
+      ["Tu Youyou", "Artemisinin for malaria"],
+      ["Robert Hooke", "Cells in cork"],
+      ["Eratosthenes", "Circumference of the Earth"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Tok Pisin", "Papua New Guinea"],
+      ["Hindi", "India"],
+      ["Suomi", "Finland"],
+      ["Farsi", "Iran"],
+      ["Basque", "Spain"]
+    ]
+  }
+]

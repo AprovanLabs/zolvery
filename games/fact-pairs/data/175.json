@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Massachusetts", "Bay State"],
+      ["West Virginia", "Mountain State"],
+      ["Maine", "Pine Tree State"],
+      ["Indiana", "Hoosier State"],
+      ["Arkansas", "Natural State"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Hematology", "Blood"],
+      ["Choreography", "Dance"],
+      ["Obstetrics", "Childbirth"],
+      ["Pharmacology", "Medicines"],
+      ["Calligraphy", "Beautiful handwriting"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Boreas", "The north wind"],
+      ["Nyx", "The night"],
+      ["Eos", "The dawn"],
+      ["Hades", "The underworld"],
+      ["Demeter", "The harvest"]
+    ]
+  }
+]

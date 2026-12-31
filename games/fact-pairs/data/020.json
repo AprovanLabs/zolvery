@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Giver", "Lois Lowry"],
+      ["Watership Down", "Richard Adams"],
+      ["Peter Pan", "J. M. Barrie"],
+      ["Coraline", "Neil Gaiman"],
+      ["The Giving Tree", "Shel Silverstein"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Michigan", "Lansing"],
+      ["California", "Sacramento"],
+      ["Vermont", "Montpelier"],
+      ["Connecticut", "Hartford"],
+      ["Alaska", "Juneau"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Joseph Lister", "Antiseptic surgery"],
+      ["Douglas Engelbart", "Computer mouse"],
+      ["Edwin Land", "Instant camera"],
+      ["Lonnie Johnson", "Super Soaker"],
+      ["Joseph Marie Jacquard", "Punched-card loom"]
+    ]
+  }
+]

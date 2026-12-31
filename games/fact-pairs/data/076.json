@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Phileas Fogg", "Around the World in Eighty Days"],
+      ["Long John Silver", "Treasure Island"],
+      ["Hester Prynne", "The Scarlet Letter"],
+      ["Scarlett O'Hara", "Gone with the Wind"],
+      ["Natasha Rostova", "War and Peace"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Ole Rømer", "Speed of light"],
+      ["Louis Pasteur", "Germ theory of disease"],
+      ["Anders Celsius", "Hundred-degree temperature scale"],
+      ["Niels Bohr", "Model of the atom"],
+      ["Alan Turing", "Universal computing machine"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["France", "Paris"],
+      ["Ghana", "Accra"],
+      ["Finland", "Helsinki"],
+      ["Argentina", "Buenos Aires"],
+      ["Mongolia", "Ulaanbaatar"]
+    ]
+  }
+]

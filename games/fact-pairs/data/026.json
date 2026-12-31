@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Pedometer", "Steps"],
+      ["Barometer", "Air pressure"],
+      ["Spectrometer", "Spectrum of light"],
+      ["Thermometer", "Temperature"],
+      ["Protractor", "Angles"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Nyctophobia", "Fear of the dark"],
+      ["Arachnophobia", "Fear of spiders"],
+      ["Bibliophile", "Lover of books"],
+      ["Claustrophobia", "Fear of tight spaces"],
+      ["Trypophobia", "Fear of clusters of holes"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mount Meru", "Tanzania"],
+      ["Chimborazo", "Ecuador"],
+      ["Mount Cook", "New Zealand"],
+      ["Mount Bromo", "Indonesia"],
+      ["Mount Damavand", "Iran"]
+    ]
+  }
+]

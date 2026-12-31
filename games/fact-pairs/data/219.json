@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Tyche", "Fortune"],
+      ["Hermes", "Messengers and travelers"],
+      ["Poseidon", "The sea"],
+      ["Nike", "Victory"],
+      ["Nemesis", "Retribution"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["To Kill a Mockingbird", "Harper Lee"],
+      ["Slaughterhouse-Five", "Kurt Vonnegut"],
+      ["Midnight's Children", "Salman Rushdie"],
+      ["The House of the Spirits", "Isabel Allende"],
+      ["The Joy Luck Club", "Amy Tan"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Sugarloaf Mountain", "Brazil"],
+      ["Badshahi Mosque", "Pakistan"],
+      ["Perito Moreno Glacier", "Argentina"],
+      ["Persepolis", "Iran"],
+      ["Potala Palace", "China"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Frodo Baggins", "The Lord of the Rings"],
+      ["Guy Montag", "Fahrenheit 451"],
+      ["Katniss Everdeen", "The Hunger Games"],
+      ["Yossarian", "Catch-22"],
+      ["Elizabeth Bennet", "Pride and Prejudice"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["World War I begins", "1914"],
+      ["US Civil War begins", "1861"],
+      ["United Nations founded", "1945"],
+      ["Black Death reaches Europe", "1347"],
+      ["First iPhone released", "2007"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Naira", "Nigeria"],
+      ["Złoty", "Poland"],
+      ["Dram", "Armenia"],
+      ["Peso", "Mexico"],
+      ["Hryvnia", "Ukraine"]
+    ]
+  }
+]

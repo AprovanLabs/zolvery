@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Calgary", "Bow"],
+      ["Munich", "Isar"],
+      ["Paris", "Seine"],
+      ["Hobart", "Derwent"],
+      ["Minneapolis", "Mississippi"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["German reunification", "1990"],
+      ["People's Republic of China founded", "1949"],
+      ["Chernobyl disaster", "1986"],
+      ["Charlemagne crowned emperor", "800"],
+      ["Mayflower lands in America", "1620"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Calligraphy", "Beautiful handwriting"],
+      ["Pharmacology", "Medicines"],
+      ["Speleology", "Caves"],
+      ["Genealogy", "Family history"],
+      ["Dendrology", "Trees"]
+    ]
+  }
+]

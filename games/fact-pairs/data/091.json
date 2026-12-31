@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Copper", "Cu"],
+      ["Potassium", "K"],
+      ["Palladium", "Pd"],
+      ["Chromium", "Cr"],
+      ["Cesium", "Cs"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Saudi Arabia", "Riyadh"],
+      ["Russia", "Moscow"],
+      ["Nepal", "Kathmandu"],
+      ["Czechia", "Prague"],
+      ["Iran", "Tehran"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Luncheon of the Boating Party", "Pierre-Auguste Renoir"],
+      ["Wanderer above the Sea of Fog", "Caspar David Friedrich"],
+      ["Composition with Red, Blue and Yellow", "Piet Mondrian"],
+      ["The Card Players", "Paul Cézanne"],
+      ["I and the Village", "Marc Chagall"]
+    ]
+  }
+]

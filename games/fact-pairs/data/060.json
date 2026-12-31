@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Thalassophobia", "Fear of deep water"],
+      ["Acrophobia", "Fear of heights"],
+      ["Japanophile", "Lover of Japan"],
+      ["Sinophile", "Lover of China"],
+      ["Nomophobia", "Fear of being without a phone"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Athena", "Minerva"],
+      ["Cronus", "Saturn"],
+      ["Artemis", "Diana"],
+      ["Poseidon", "Neptune"],
+      ["Hera", "Juno"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Porto", "Douro"],
+      ["Lisbon", "Tagus"],
+      ["Ahmedabad", "Sabarmati"],
+      ["Seoul", "Han"],
+      ["Guangzhou", "Pearl River"]
+    ]
+  }
+]

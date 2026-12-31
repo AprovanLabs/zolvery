@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Canoe", "Taíno"],
+      ["Boss", "Dutch"],
+      ["Souvenir", "French"],
+      ["Karaoke", "Japanese"],
+      ["Bagel", "Yiddish"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Italy", "Rome"],
+      ["Czechia", "Prague"],
+      ["Denmark", "Copenhagen"],
+      ["Greece", "Athens"],
+      ["Russia", "Moscow"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Tungsten", "W"],
+      ["Lead", "Pb"],
+      ["Arsenic", "As"],
+      ["Chromium", "Cr"],
+      ["Palladium", "Pd"]
+    ]
+  }
+]

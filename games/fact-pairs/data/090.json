@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Antwerp", "Scheldt"],
+      ["Rome", "Tiber"],
+      ["Kolkata", "Hooghly"],
+      ["Louisville", "Ohio"],
+      ["Kansas City", "Missouri"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Spike", "Volleyball"],
+      ["Castling", "Chess"],
+      ["Free throw", "Basketball"],
+      ["Mogul", "Skiing"],
+      ["Albatross", "Golf"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Paul Bunyan", "Giant lumberjack"],
+      ["Midas", "Turned all he touched to gold"],
+      ["Thoth", "Ibis-headed god of writing"],
+      ["Sisyphus", "Pushed a boulder uphill forever"],
+      ["Thor", "Wielded the hammer Mjölnir"]
+    ]
+  }
+]

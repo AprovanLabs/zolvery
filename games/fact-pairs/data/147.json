@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["North Korea", "Pyongyang"],
+      ["Turkey", "Ankara"],
+      ["Switzerland", "Bern"],
+      ["Austria", "Vienna"],
+      ["Ireland", "Dublin"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Horology", "Clocks"],
+      ["Phonetics", "Speech sounds"],
+      ["Criminology", "Crime"],
+      ["Cartography", "Mapmaking"],
+      ["Agronomy", "Crops and soil"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Cloud Gate", "Anish Kapoor"],
+      ["The Son of Man", "René Magritte"],
+      ["The Milkmaid", "Johannes Vermeer"],
+      ["The Last Supper", "Leonardo da Vinci"],
+      ["The Birth of Venus", "Sandro Botticelli"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Quechua", "Peru"],
+      ["Inuktitut", "Canada"],
+      ["Nahuatl", "Mexico"],
+      ["Amharic", "Ethiopia"],
+      ["Urdu", "Pakistan"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Bactrian camel", "Gobi Desert"],
+      ["Capybara", "South American wetlands"],
+      ["Red panda", "Himalayas"],
+      ["Bird-of-paradise", "New Guinea"],
+      ["Aye-aye", "Madagascar"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Canoe", "Taíno"],
+      ["Patio", "Spanish"],
+      ["Souvenir", "French"],
+      ["Boss", "Dutch"],
+      ["Robot", "Czech"]
+    ]
+  }
+]

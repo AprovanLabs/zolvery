@@ -1,0 +1,28 @@
+{
+  "title": "The ten largest US cities",
+  "topic": "Geography",
+  "note": "By population in the 2020 census",
+  "ranked": true,
+  "items": [
+    "New York|New York City|NYC",
+    "Los Angeles|LA",
+    "Chicago",
+    "Houston",
+    "Phoenix",
+    "Philadelphia|Philly",
+    "San Antonio",
+    "San Diego",
+    "Dallas",
+    "San Jose"
+  ],
+  "close": [
+    "Austin",
+    "Jacksonville",
+    "Fort Worth",
+    "Columbus",
+    "Charlotte",
+    "Indianapolis",
+    "San Francisco"
+  ],
+  "others": "Seattle;Denver;Boston;Miami;Atlanta;Detroit;Washington|Washington DC;Las Vegas;Baltimore;Nashville;Portland;Memphis"
+}

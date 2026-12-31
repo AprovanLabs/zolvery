@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Emma", "Jane Austen"],
+      ["Middlemarch", "George Eliot"],
+      ["The Hobbit", "J. R. R. Tolkien"],
+      ["On the Road", "Jack Kerouac"],
+      ["The Divine Comedy", "Dante Alighieri"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Mount Kilimanjaro", "Tanzania"],
+      ["Mohenjo-daro", "Pakistan"],
+      ["Uluru", "Australia"],
+      ["Belém Tower", "Portugal"],
+      ["Kinkaku-ji", "Japan"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Chlorine", "Cl"],
+      ["Zinc", "Zn"],
+      ["Manganese", "Mn"],
+      ["Sodium", "Na"],
+      ["Iron", "Fe"]
+    ]
+  }
+]

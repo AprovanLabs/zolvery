@@ -1,0 +1,20 @@
+{
+  "title": "The first twelve letters of the Greek alphabet",
+  "topic": "Culture",
+  "items": [
+    "Alpha",
+    "Beta",
+    "Gamma",
+    "Delta",
+    "Epsilon",
+    "Zeta",
+    "Eta",
+    "Theta",
+    "Iota",
+    "Kappa",
+    "Lambda",
+    "Mu"
+  ],
+  "close": ["Nu", "Xi", "Omicron"],
+  "others": "Pi;Rho;Sigma;Tau;Omega;Phi;Chi;Psi;Upsilon"
+}

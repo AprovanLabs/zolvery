@@ -304,6 +304,30 @@ button.z-die[aria-pressed="true"]:active:not(:disabled) {
   font-size: 16px;
   font-weight: 500;
 }
+.z-typed {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding-bottom: var(--z-lift);
+}
+.z-typed input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 500 16px var(--z-body);
+}
+.z-typed ::placeholder {
+  color: var(--z-muted);
+}
+.z-typed .z-button {
+  flex: none;
+  padding-inline: 18px;
+}
 .z-field textarea {
   resize: vertical;
   line-height: 1.45;

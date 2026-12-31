@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Fact Pairs</title>
+  <path d="M96 76 160 180M96 180l64-104" fill="none"/>
+  <rect x="24" y="44" width="72" height="64" rx="14" fill="#ffd84d"/>
+  <rect x="160" y="148" width="72" height="64" rx="14" fill="#ffd84d"/>
+  <rect x="24" y="148" width="72" height="64" rx="14"/>
+  <rect x="160" y="44" width="72" height="64" rx="14"/>
+</svg>

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Bangladesh", "Dhaka"],
+      ["Mongolia", "Ulaanbaatar"],
+      ["Cambodia", "Phnom Penh"],
+      ["Azerbaijan", "Baku"],
+      ["Jordan", "Amman"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Glorious Revolution", "1688"],
+      ["Lisbon earthquake", "1755"],
+      ["Peace of Westphalia", "1648"],
+      ["First modern Olympics", "1896"],
+      ["World War II begins", "1939"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Cider", "Apples"],
+      ["Saffron", "Crocus flowers"],
+      ["Tofu", "Soybeans"],
+      ["Tzatziki", "Yogurt and cucumber"],
+      ["Falafel", "Chickpeas"]
+    ]
+  }
+]

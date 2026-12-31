@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Leif Erikson", "Norse voyage to North America"],
+      ["Alexei Leonov", "First spacewalk"],
+      ["Xuanzang", "Pilgrimage from China to India"],
+      ["Alexander von Humboldt", "Scientific travels in South America"],
+      ["James Cook", "Mapped eastern Australia"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Guido van Rossum", "Python language"],
+      ["James Naismith", "Basketball"],
+      ["Ruth Wakefield", "Chocolate chip cookie"],
+      ["John Deere", "Steel plow"],
+      ["Benjamin Franklin", "Lightning rod"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Geirangerfjord", "Norway"],
+      ["Leaning Tower of Pisa", "Italy"],
+      ["Robben Island", "South Africa"],
+      ["Hagia Sophia", "Turkey"],
+      ["Komodo Island", "Indonesia"]
+    ]
+  }
+]

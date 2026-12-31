@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["The Stars and Stripes Forever", "John Philip Sousa"],
+      ["Boléro", "Maurice Ravel"],
+      ["Maple Leaf Rag", "Scott Joplin"],
+      ["Canon in D", "Johann Pachelbel"],
+      ["Sweeney Todd", "Stephen Sondheim"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Kublai Khan", "Yuan dynasty"],
+      ["Robert the Bruce", "Scotland"],
+      ["Qin Shi Huang", "Qin dynasty"],
+      ["Sejong the Great", "Korea"],
+      ["Hatshepsut", "Egypt"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Munich", "Isar"],
+      ["Calgary", "Bow"],
+      ["Paris", "Seine"],
+      ["Minneapolis", "Mississippi"],
+      ["Hobart", "Derwent"]
+    ]
+  }
+]

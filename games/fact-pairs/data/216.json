@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Narcissus", "Fell in love with his reflection"],
+      ["Cassandra", "Prophesied but was never believed"],
+      ["Atlas", "Held up the sky"],
+      ["Osiris", "Egyptian ruler of the afterlife"],
+      ["Ra", "Egyptian sun god"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Ramen", "Japan"],
+      ["Ackee and saltfish", "Jamaica"],
+      ["Moules-frites", "Belgium"],
+      ["Rogan josh", "India"],
+      ["Risotto", "Italy"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Edward Scissorhands", "Tim Burton"],
+      ["Mary Poppins", "Robert Stevenson"],
+      ["In the Mood for Love", "Wong Kar-wai"],
+      ["Gravity", "Alfonso Cuarón"],
+      ["The Hurt Locker", "Kathryn Bigelow"]
+    ]
+  }
+]

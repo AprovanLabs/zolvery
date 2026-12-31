@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Catcher in the Rye", "J. D. Salinger"],
+      ["The Color Purple", "Alice Walker"],
+      ["The Sound and the Fury", "William Faulkner"],
+      ["The Old Man and the Sea", "Ernest Hemingway"],
+      ["Frankenstein", "Mary Shelley"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Frog", "Tadpole"],
+      ["Pigeon", "Squab"],
+      ["Horse", "Foal"],
+      ["Bear", "Cub"],
+      ["Turkey", "Poult"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Iraq", "Baghdad"],
+      ["South Korea", "Seoul"],
+      ["United Kingdom", "London"],
+      ["Nigeria", "Abuja"],
+      ["United States", "Washington, D.C."]
+    ]
+  }
+]

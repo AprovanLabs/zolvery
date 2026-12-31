@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Trypophobia", "Fear of clusters of holes"],
+      ["Claustrophobia", "Fear of tight spaces"],
+      ["Arachnophobia", "Fear of spiders"],
+      ["Bibliophile", "Lover of books"],
+      ["Nyctophobia", "Fear of the dark"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Where the Wild Things Are", "Maurice Sendak"],
+      ["Harriet the Spy", "Louise Fitzhugh"],
+      ["Harold and the Purple Crayon", "Crockett Johnson"],
+      ["Wonder", "R. J. Palacio"],
+      ["Black Beauty", "Anna Sewell"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Yen", "Japan"],
+      ["Cedi", "Ghana"],
+      ["Rupiah", "Indonesia"],
+      ["Krona", "Sweden"],
+      ["Guaraní", "Paraguay"]
+    ]
+  }
+]

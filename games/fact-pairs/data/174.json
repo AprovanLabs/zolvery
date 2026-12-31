@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Ares", "Mars"],
+      ["Hades", "Pluto"],
+      ["Hephaestus", "Vulcan"],
+      ["Persephone", "Proserpina"],
+      ["Nike", "Victoria"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Potassium", "K"],
+      ["Cesium", "Cs"],
+      ["Palladium", "Pd"],
+      ["Copper", "Cu"],
+      ["Platinum", "Pt"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Rila Monastery", "Bulgaria"],
+      ["Milford Sound", "New Zealand"],
+      ["Registan", "Uzbekistan"],
+      ["Lalibela rock churches", "Ethiopia"],
+      ["Wadi Rum", "Jordan"]
+    ]
+  }
+]

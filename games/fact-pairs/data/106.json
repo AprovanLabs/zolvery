@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Osiris", "Egyptian ruler of the afterlife"],
+      ["Atlas", "Held up the sky"],
+      ["Ra", "Egyptian sun god"],
+      ["Narcissus", "Fell in love with his reflection"],
+      ["Cassandra", "Prophesied but was never believed"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Maryland", "Annapolis"],
+      ["Oregon", "Salem"],
+      ["West Virginia", "Charleston"],
+      ["Florida", "Tallahassee"],
+      ["Kentucky", "Frankfort"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Uneven bars", "Gymnastics"],
+      ["Épée", "Fencing"],
+      ["Deuce", "Tennis"],
+      ["Yokozuna", "Sumo"],
+      ["Home run", "Baseball"]
+    ]
+  }
+]

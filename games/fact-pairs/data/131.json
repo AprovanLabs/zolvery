@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Appalachian Spring", "Aaron Copland"],
+      ["The Surprise Symphony", "Joseph Haydn"],
+      ["Swan Lake", "Pyotr Ilyich Tchaikovsky"],
+      ["The Mikado", "Arthur Sullivan"],
+      ["West Side Story", "Leonard Bernstein"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Libya", "Tripoli"],
+      ["Ethiopia", "Addis Ababa"],
+      ["Sudan", "Khartoum"],
+      ["DR Congo", "Kinshasa"],
+      ["Zimbabwe", "Harare"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Crab Nebula", "Remains of a supernova seen in 1054"],
+      ["Pluto", "Dwarf planet since 2006"],
+      ["Halley's Comet", "Returns about every 76 years"],
+      ["Betelgeuse", "Red supergiant in Orion"],
+      ["Sirius", "Brightest star in the night sky"]
+    ]
+  }
+]

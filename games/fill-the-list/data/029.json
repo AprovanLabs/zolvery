@@ -1,0 +1,28 @@
+{
+  "title": "The eight least populous US states",
+  "topic": "US states",
+  "note": "2020 census",
+  "ranked": true,
+  "items": [
+    "Wyoming",
+    "Vermont",
+    "Alaska",
+    "North Dakota",
+    "South Dakota",
+    "Delaware",
+    "Montana",
+    "Rhode Island"
+  ],
+  "facts": [
+    "577,000",
+    "643,000",
+    "733,000",
+    "779,000",
+    "887,000",
+    "990,000",
+    "1.1 million",
+    "1.1 million"
+  ],
+  "close": ["Maine", "New Hampshire", "Hawaii"],
+  "others": "Alabama;Arkansas;Arizona;California;Colorado;Connecticut;Florida;Georgia;Iowa;Idaho;Illinois;Indiana;Kansas;Kentucky;Louisiana;Massachusetts;Maryland;Michigan;Minnesota;Missouri;Mississippi;North Carolina;Nebraska;New Jersey;New Mexico;Nevada;New York;Ohio;Oklahoma;Oregon;Pennsylvania;South Carolina;Tennessee;Texas;Utah;Virginia;Washington|Washington State;Wisconsin;West Virginia"
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Peace of Westphalia", "1648"],
+      ["Meiji Restoration", "1868"],
+      ["Moon landing", "1969"],
+      ["Battle of Waterloo", "1815"],
+      ["Eiffel Tower completed", "1889"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Brandenburg Gate", "Germany"],
+      ["Angkor Wat", "Cambodia"],
+      ["Mostar Bridge", "Bosnia and Herzegovina"],
+      ["Banaue Rice Terraces", "Philippines"],
+      ["Tikal", "Guatemala"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Red panda", "Himalayas"],
+      ["Bird-of-paradise", "New Guinea"],
+      ["Capybara", "South American wetlands"],
+      ["Axolotl", "Mexico"],
+      ["Walrus", "Arctic"]
+    ]
+  }
+]

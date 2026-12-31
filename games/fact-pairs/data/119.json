@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["New Hampshire", "Concord"],
+      ["Utah", "Salt Lake City"],
+      ["Montana", "Helena"],
+      ["Nebraska", "Lincoln"],
+      ["Washington", "Olympia"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["The Wizard of Oz", "Victor Fleming"],
+      ["Some Like It Hot", "Billy Wilder"],
+      ["Get Out", "Jordan Peele"],
+      ["Roma", "Alfonso Cuarón"],
+      ["Moonlight", "Barry Jenkins"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Lise Meitner", "Nuclear fission"],
+      ["Karl Landsteiner", "Blood groups"],
+      ["Jocelyn Bell Burnell", "Pulsars"],
+      ["William Herschel", "Uranus"],
+      ["James Clerk Maxwell", "Equations of electromagnetism"]
+    ]
+  }
+]

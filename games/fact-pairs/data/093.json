@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Pierogi", "Poland"],
+      ["Mansaf", "Jordan"],
+      ["Coq au vin", "France"],
+      ["Hákarl", "Iceland"],
+      ["Thieboudienne", "Senegal"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Hades", "Pluto"],
+      ["Hephaestus", "Vulcan"],
+      ["Ares", "Mars"],
+      ["Persephone", "Proserpina"],
+      ["Nike", "Victoria"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Rudolf Diesel", "Compression-ignition engine"],
+      ["Samuel Morse", "Telegraph code"],
+      ["George Eastman", "Roll film camera"],
+      ["Ray Tomlinson", "Networked email"],
+      ["Alessandro Volta", "Electric battery"]
+    ]
+  }
+]

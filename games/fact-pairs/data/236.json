@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Howard Carter", "Found Tutankhamun's tomb"],
+      ["Ferdinand Magellan", "First voyage around the world"],
+      ["Ernest Shackleton", "Survival after the Endurance sank"],
+      ["Valentina Tereshkova", "First woman in space"],
+      ["Jacques Cartier", "Explored the St. Lawrence"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Machu Picchu", "Peru"],
+      ["Copán", "Honduras"],
+      ["Palenque", "Mexico"],
+      ["Little Mermaid statue", "Denmark"],
+      ["Ha Long Bay", "Vietnam"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Anne of Green Gables", "L. M. Montgomery"],
+      ["Brave New World", "Aldous Huxley"],
+      ["Lord of the Flies", "William Golding"],
+      ["The Canterbury Tales", "Geoffrey Chaucer"],
+      ["The Road", "Cormac McCarthy"]
+    ]
+  }
+]

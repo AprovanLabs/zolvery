@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Texas", "Austin"],
+      ["Wyoming", "Cheyenne"],
+      ["Idaho", "Boise"],
+      ["Wisconsin", "Madison"],
+      ["Mississippi", "Jackson"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Pesto", "Basil and pine nuts"],
+      ["Guacamole", "Avocado"],
+      ["Couscous", "Semolina wheat"],
+      ["Cinnamon", "Tree bark"],
+      ["Capers", "Pickled flower buds"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["The Nutcracker", "Pyotr Ilyich Tchaikovsky"],
+      ["Boléro", "Maurice Ravel"],
+      ["William Tell Overture", "Gioachino Rossini"],
+      ["Maple Leaf Rag", "Scott Joplin"],
+      ["The Stars and Stripes Forever", "John Philip Sousa"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Aeneas", "Fled Troy for Italy"],
+      ["Loki", "Norse trickster"],
+      ["Bellerophon", "Rode Pegasus"],
+      ["Jason", "Sought the Golden Fleece"],
+      ["Quetzalcoatl", "Feathered serpent"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Jonas", "The Giver"],
+      ["Offred", "The Handmaid's Tale"],
+      ["Celie", "The Color Purple"],
+      ["Jean Valjean", "Les Misérables"],
+      ["Paul Atreides", "Dune"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Denmark", "Copenhagen"],
+      ["Pakistan", "Islamabad"],
+      ["Vietnam", "Hanoi"],
+      ["Belgium", "Brussels"],
+      ["Japan", "Tokyo"]
+    ]
+  }
+]

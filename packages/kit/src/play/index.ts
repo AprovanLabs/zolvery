@@ -76,4 +76,5 @@ export {
 } from './sheet';
 export * from './sums';
 export * from './tiles';
+export * from './typed';
 export * from './words';

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Uppercut", "Boxing"],
+      ["Wicket", "Cricket"],
+      ["Scull", "Rowing"],
+      ["Baton pass", "Relay race"],
+      ["Corner kick", "Soccer"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Virginia", "Richmond"],
+      ["South Carolina", "Columbia"],
+      ["Georgia", "Atlanta"],
+      ["North Carolina", "Raleigh"],
+      ["Iowa", "Des Moines"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Russian Revolution", "1917"],
+      ["Ghana gains independence", "1957"],
+      ["California Gold Rush begins", "1848"],
+      ["Louisiana Purchase", "1803"],
+      ["Hong Kong returns to China", "1997"]
+    ]
+  }
+]

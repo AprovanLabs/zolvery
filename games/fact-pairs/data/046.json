@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Baht", "Thailand"],
+      ["Birr", "Ethiopia"],
+      ["Won", "South Korea"],
+      ["Tenge", "Kazakhstan"],
+      ["Pula", "Botswana"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Typography", "Printed letters"],
+      ["Pediatrics", "Children's health"],
+      ["Cardiology", "The heart"],
+      ["Embryology", "Development before birth"],
+      ["Logic", "Reasoning"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Safari", "Swahili"],
+      ["Sofa", "Arabic"],
+      ["Jerky", "Quechua"],
+      ["Slogan", "Scottish Gaelic"],
+      ["Orangutan", "Malay"]
+    ]
+  }
+]

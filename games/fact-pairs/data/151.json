@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mount Rainier", "United States"],
+      ["Blue Mountain Peak", "Jamaica"],
+      ["Triglav", "Slovenia"],
+      ["Mayon", "Philippines"],
+      ["Mount Ruapehu", "New Zealand"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Glossophobia", "Fear of public speaking"],
+      ["Audiophile", "Lover of high-quality sound"],
+      ["Agoraphobia", "Fear of open or crowded places"],
+      ["Anglophile", "Lover of England"],
+      ["Logophile", "Lover of words"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Leonidas", "Sparta"],
+      ["Abbas the Great", "Safavid Persia"],
+      ["William the Conqueror", "England"],
+      ["Kangxi", "Qing dynasty"],
+      ["Napoleon Bonaparte", "France"]
+    ]
+  }
+]

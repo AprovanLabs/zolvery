@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Jane Goodall", "Tool use by chimpanzees"],
+      ["Max Planck", "Quantum theory"],
+      ["Katherine Johnson", "Orbital calculations for NASA"],
+      ["Jonas Salk", "Polio vaccine"],
+      ["Isaac Newton", "Laws of motion"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Edmond Dantès", "The Count of Monte Cristo"],
+      ["Winston Smith", "1984"],
+      ["Raskolnikov", "Crime and Punishment"],
+      ["Miss Havisham", "Great Expectations"],
+      ["Bilbo Baggins", "The Hobbit"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Maine", "Pine Tree State"],
+      ["West Virginia", "Mountain State"],
+      ["Arkansas", "Natural State"],
+      ["Indiana", "Hoosier State"],
+      ["Massachusetts", "Bay State"]
+    ]
+  }
+]

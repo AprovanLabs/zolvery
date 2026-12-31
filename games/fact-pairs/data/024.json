@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Hare", "Leveret"],
+      ["Pigeon", "Squab"],
+      ["Frog", "Tadpole"],
+      ["Deer", "Fawn"],
+      ["Platypus", "Puggle"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Our Town", "Thornton Wilder"],
+      ["The Cherry Orchard", "Anton Chekhov"],
+      ["Waiting for Godot", "Samuel Beckett"],
+      ["Doctor Faustus", "Christopher Marlowe"],
+      ["Hamlet", "William Shakespeare"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Lewis and Clark", "Crossed to the Pacific Northwest"],
+      ["Roald Amundsen", "First to reach the South Pole"],
+      ["Edmund Hillary", "First ascent of Everest"],
+      ["Ibn Battuta", "Travels across Africa and Asia"],
+      ["Nellie Bly", "Around the world in 72 days"]
+    ]
+  }
+]

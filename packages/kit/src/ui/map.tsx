@@ -26,6 +26,18 @@ export interface MapLine {
   className?: string;
 }
 
+/** One country or state drawn over the land, to color on its own. */
+export interface MapArea {
+  id: string;
+  /** An SVG path in chart units. */
+  d: string;
+  tone?: Tone;
+  /** Leaves the area empty inside a dashed outline. */
+  empty?: boolean;
+  /** Names the area for styles, as `data-kind`. */
+  kind?: string;
+}
+
 type Spot = { x: number; y: number };
 interface Box extends Spot {
   w: number;
@@ -183,7 +195,7 @@ const ARROWS: Record<string, [number, number]> = {
 };
 
 /**
- * A flat map with pins and lines. The first pin lies on top and places its
+ * A flat map with pins, lines, and `areas` such as countries. The first pin lies on top and places its
  * name first. `zoom` lets players zoom in that many times with buttons, a
  * pinch, or the wheel, and drag to look around. `onPick` hears the place
  * tapped, and arrow keys move `cursor`. `frame` zooms to show those places.
@@ -193,6 +205,7 @@ const ARROWS: Record<string, [number, number]> = {
 export function RegionMap({
   chart,
   label,
+  areas,
   pins = [],
   lines = [],
   zoom = 1,
@@ -205,6 +218,7 @@ export function RegionMap({
 }: {
   chart: MapChart | null;
   label: string;
+  areas?: readonly MapArea[];
   pins?: readonly MapPin[];
   lines?: readonly MapLine[];
   zoom?: number;
@@ -408,6 +422,17 @@ export function RegionMap({
       >
         <g transform={zooms ? `scale(${lens.z}) translate(${-lens.x} ${-lens.y})` : undefined}>
           <Ground chart={chart} />
+          {areas?.map((a) => (
+            <path
+              key={a.id}
+              className="z-map-area"
+              d={a.d}
+              fillRule="evenodd"
+              data-tone={a.tone}
+              data-empty={a.empty || undefined}
+              data-kind={a.kind}
+            />
+          ))}
         </g>
         {drawn.map(
           (l, i) =>

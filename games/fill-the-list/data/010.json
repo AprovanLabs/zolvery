@@ -1,0 +1,17 @@
+{
+  "title": "The Seven Summits",
+  "topic": "Geography",
+  "note": "The highest peak on each continent. Either Oceania peak counts.",
+  "clues": true,
+  "items": [
+    "Everest|Mount Everest",
+    "Aconcagua",
+    "Denali|Mount McKinley|McKinley",
+    "Kilimanjaro|Mount Kilimanjaro",
+    "Elbrus|Mount Elbrus",
+    "Vinson|Mount Vinson|Vinson Massif",
+    "Puncak Jaya|Carstensz Pyramid|Carstensz|Kosciuszko|Mount Kosciuszko"
+  ],
+  "facts": ["Asia", "South America", "North America", "Africa", "Europe", "Antarctica", "Oceania"],
+  "close": ["Mont Blanc", "K2"]
+}

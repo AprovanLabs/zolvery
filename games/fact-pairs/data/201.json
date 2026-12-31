@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Gregor Mendel", "Laws of inheritance"],
+      ["Alfred Wegener", "Continental drift"],
+      ["Andreas Vesalius", "Modern human anatomy"],
+      ["Albert Einstein", "Theory of relativity"],
+      ["Frederick Banting", "Insulin"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Marathi", "India"],
+      ["Twi", "Ghana"],
+      ["Malagasy", "Madagascar"],
+      ["Guaraní", "Paraguay"],
+      ["Scottish Gaelic", "United Kingdom"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Three Musketeers", "Alexandre Dumas"],
+      ["Treasure Island", "Robert Louis Stevenson"],
+      ["Robinson Crusoe", "Daniel Defoe"],
+      ["Candide", "Voltaire"],
+      ["Great Expectations", "Charles Dickens"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Sethe", "Beloved"],
+      ["Gregor Samsa", "The Metamorphosis"],
+      ["Mr. Rochester", "Jane Eyre"],
+      ["Dorothy Gale", "The Wonderful Wizard of Oz"],
+      ["Mary Lennox", "The Secret Garden"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Kentucky", "Bluegrass State"],
+      ["New Mexico", "Land of Enchantment"],
+      ["Florida", "Sunshine State"],
+      ["Iowa", "Hawkeye State"],
+      ["Wyoming", "Equality State"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Stephanie Kwolek", "Kevlar"],
+      ["Alexander Graham Bell", "Telephone"],
+      ["Lumière brothers", "Cinématographe projector"],
+      ["Tim Berners-Lee", "World Wide Web"],
+      ["Nils Bohlin", "Three-point seat belt"]
+    ]
+  }
+]

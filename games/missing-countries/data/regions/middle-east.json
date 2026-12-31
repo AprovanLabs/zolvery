@@ -1,0 +1,52 @@
+{
+  "id": "middle-east",
+  "title": "Middle East and Central Asia",
+  "kind": "country",
+  "places": [
+    { "id": "AFG", "name": "Afghanistan", "level": 3, "near": ["IRN", "PAK", "TJK", "TKM", "UZB"] },
+    {
+      "id": "ARE",
+      "name": "United Arab Emirates|UAE|Emirates",
+      "level": 2,
+      "near": ["OMN", "SAU"]
+    },
+    { "id": "ARM", "name": "Armenia", "level": 2, "near": ["AZE", "GEO", "IRN", "TUR"] },
+    { "id": "AZE", "name": "Azerbaijan", "level": 2, "near": ["ARM", "GEO", "IRN", "TUR"] },
+    { "id": "CYP", "name": "Cyprus", "level": 0, "near": [] },
+    { "id": "EGY", "name": "Egypt", "level": 0, "near": ["ISR"] },
+    { "id": "GEO", "name": "Georgia", "level": 2, "near": ["ARM", "AZE", "TUR"] },
+    {
+      "id": "IRN",
+      "name": "Iran|Persia",
+      "level": 3,
+      "near": ["AFG", "ARM", "AZE", "IRQ", "PAK", "TKM", "TUR"]
+    },
+    { "id": "IRQ", "name": "Iraq", "level": 3, "near": ["IRN", "JOR", "KWT", "SAU", "SYR", "TUR"] },
+    { "id": "ISR", "name": "Israel", "level": 0, "near": ["EGY", "JOR", "LBN", "SYR"] },
+    { "id": "JOR", "name": "Jordan", "level": 2, "near": ["IRQ", "ISR", "SAU", "SYR"] },
+    { "id": "KAZ", "name": "Kazakhstan", "level": 0, "near": ["KGZ", "TKM", "UZB"] },
+    { "id": "KGZ", "name": "Kyrgyzstan|Kirghizia", "level": 1, "near": ["KAZ", "TJK", "UZB"] },
+    { "id": "KWT", "name": "Kuwait", "level": 2, "near": ["IRQ", "SAU"] },
+    { "id": "LBN", "name": "Lebanon", "level": 0, "near": ["ISR", "SYR"] },
+    { "id": "OMN", "name": "Oman", "level": 2, "near": ["ARE", "SAU", "YEM"] },
+    { "id": "PAK", "name": "Pakistan", "level": 3, "near": ["AFG", "IRN"] },
+    { "id": "QAT", "name": "Qatar", "level": 0, "near": ["SAU"] },
+    {
+      "id": "SAU",
+      "name": "Saudi Arabia|Saudi|KSA",
+      "level": 3,
+      "near": ["ARE", "IRQ", "JOR", "KWT", "OMN", "QAT", "YEM"]
+    },
+    { "id": "SYR", "name": "Syria", "level": 2, "near": ["IRQ", "ISR", "JOR", "LBN", "TUR"] },
+    { "id": "TJK", "name": "Tajikistan", "level": 1, "near": ["AFG", "KGZ", "UZB"] },
+    { "id": "TKM", "name": "Turkmenistan", "level": 1, "near": ["AFG", "IRN", "KAZ", "UZB"] },
+    {
+      "id": "TUR",
+      "name": "Turkey|Turkiye",
+      "level": 3,
+      "near": ["ARM", "AZE", "GEO", "IRN", "IRQ", "SYR"]
+    },
+    { "id": "UZB", "name": "Uzbekistan", "level": 2, "near": ["AFG", "KAZ", "KGZ", "TJK", "TKM"] },
+    { "id": "YEM", "name": "Yemen", "level": 2, "near": ["OMN", "SAU"] }
+  ]
+}

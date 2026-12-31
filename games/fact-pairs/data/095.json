@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Okavango Delta", "Botswana"],
+      ["Chichén Itzá", "Mexico"],
+      ["Itsukushima Shrine", "Japan"],
+      ["Waitomo Caves", "New Zealand"],
+      ["Viñales Valley", "Cuba"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Coyote", "Nahuatl"],
+      ["Tattoo", "Tahitian"],
+      ["Tsunami", "Japanese"],
+      ["Igloo", "Inuktitut"],
+      ["Shampoo", "Hindi"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Neptune", "Windiest planet"],
+      ["Enceladus", "Moon spraying geysers of ice"],
+      ["Uranus", "Spins on its side"],
+      ["Proxima Centauri", "Nearest star after the Sun"],
+      ["Ceres", "Largest body in the asteroid belt"]
+    ]
+  }
+]

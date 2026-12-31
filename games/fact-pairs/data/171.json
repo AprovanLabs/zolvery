@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Sonar", "Underwater distance by sound"],
+      ["Calipers", "Thickness of small objects"],
+      ["Audiometer", "Hearing"],
+      ["Oximeter", "Blood oxygen"],
+      ["Compass", "Direction"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Bratislava", "Danube"],
+      ["Varanasi", "Ganges"],
+      ["Hanoi", "Red River"],
+      ["Riga", "Daugava"],
+      ["Limerick", "Shannon"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Tartuffe", "Molière"],
+      ["A Doll's House", "Henrik Ibsen"],
+      ["Rosencrantz and Guildenstern Are Dead", "Tom Stoppard"],
+      ["The Importance of Being Earnest", "Oscar Wilde"],
+      ["Blood Wedding", "Federico García Lorca"]
+    ]
+  }
+]

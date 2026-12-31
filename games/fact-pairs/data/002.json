@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Ceres", "Largest body in the asteroid belt"],
+      ["Jupiter", "Largest planet"],
+      ["Uranus", "Spins on its side"],
+      ["Proxima Centauri", "Nearest star after the Sun"],
+      ["Mars", "The Red Planet"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Arizona", "Grand Canyon State"],
+      ["Georgia", "Peach State"],
+      ["Alaska", "Last Frontier"],
+      ["Oregon", "Beaver State"],
+      ["South Dakota", "Mount Rushmore State"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["1984", "George Orwell"],
+      ["Siddhartha", "Hermann Hesse"],
+      ["I Know Why the Caged Bird Sings", "Maya Angelou"],
+      ["The Count of Monte Cristo", "Alexandre Dumas"],
+      ["Rebecca", "Daphne du Maurier"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Jamaica", "Kingston"],
+      ["China", "Beijing"],
+      ["Greece", "Athens"],
+      ["Poland", "Warsaw"],
+      ["Philippines", "Manila"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Raisins", "Grapes"],
+      ["Molasses", "Sugarcane"],
+      ["Vanilla", "Orchid pods"],
+      ["Ketchup", "Tomatoes"],
+      ["Prunes", "Plums"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Rosencrantz and Guildenstern Are Dead", "Tom Stoppard"],
+      ["Tartuffe", "Molière"],
+      ["A Doll's House", "Henrik Ibsen"],
+      ["The Importance of Being Earnest", "Oscar Wilde"],
+      ["Pygmalion", "George Bernard Shaw"]
+    ]
+  }
+]

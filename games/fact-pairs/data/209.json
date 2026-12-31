@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Athena", "Minerva"],
+      ["Cronus", "Saturn"],
+      ["Artemis", "Diana"],
+      ["Poseidon", "Neptune"],
+      ["Hera", "Juno"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Kilimanjaro", "Tanzania"],
+      ["Mount Fuji", "Japan"],
+      ["Torres del Paine", "Chile"],
+      ["Teide", "Spain"],
+      ["Popocatépetl", "Mexico"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Enceladus", "Moon spraying geysers of ice"],
+      ["Neptune", "Windiest planet"],
+      ["Mars", "The Red Planet"],
+      ["Jupiter", "Largest planet"],
+      ["Mercury", "Closest planet to the Sun"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Goat", "Kid"],
+      ["Butterfly", "Caterpillar"],
+      ["Llama", "Cria"],
+      ["Sheep", "Lamb"],
+      ["Kangaroo", "Joey"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Belgrade", "Danube"],
+      ["Bordeaux", "Garonne"],
+      ["Kinshasa", "Congo"],
+      ["Liverpool", "Mersey"],
+      ["Manila", "Pasig"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Catch-22", "Joseph Heller"],
+      ["Crime and Punishment", "Fyodor Dostoevsky"],
+      ["The Odyssey", "Homer"],
+      ["The Master and Margarita", "Mikhail Bulgakov"],
+      ["The Bell Jar", "Sylvia Plath"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Battle of Hastings", "1066"],
+      ["US Declaration of Independence", "1776"],
+      ["Euro notes and coins arrive", "2002"],
+      ["Fall of Constantinople", "1453"],
+      ["India gains independence", "1947"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Zambia", "Lusaka"],
+      ["Madagascar", "Antananarivo"],
+      ["Mali", "Bamako"],
+      ["Nigeria", "Abuja"],
+      ["Somalia", "Mogadishu"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Steve Wozniak", "Apple I computer"],
+      ["Earle Dickson", "Adhesive bandage"],
+      ["Ada Lovelace", "First computer algorithm"],
+      ["Bjarne Stroustrup", "C++ language"],
+      ["László Bíró", "Ballpoint pen"]
+    ]
+  }
+]

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Fits Both</title>
+  <path d="M100 28h56v56h-56zM28 100h56v56H28z" fill="#111"/>
+  <rect x="100" y="100" width="56" height="56" rx="10" fill="#6fd3e0"/>
+  <rect x="172" y="100" width="56" height="56" rx="10"/>
+  <rect x="100" y="172" width="56" height="56" rx="10"/>
+  <rect x="172" y="172" width="56" height="56" rx="10"/>
+</svg>

@@ -1,0 +1,13 @@
+{
+  "title": "The five kingdoms of life in the classic scheme",
+  "topic": "Science",
+  "note": "Whittaker's five kingdoms",
+  "items": [
+    "Animalia|Animals|Animal",
+    "Plantae|Plants|Plant",
+    "Fungi|Fungus",
+    "Protista|Protists|Protoctista|Protist",
+    "Monera|Bacteria|Prokaryotae|Prokaryotes"
+  ],
+  "close": ["Archaea"]
+}

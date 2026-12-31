@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Anatomy", "Body structure"],
+      ["Viticulture", "Growing grapes"],
+      ["Epistemology", "Knowledge"],
+      ["Lexicography", "Dictionaries"],
+      ["Oncology", "Cancer"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Mona Lisa", "Leonardo da Vinci"],
+      ["Christina's World", "Andrew Wyeth"],
+      ["The Garden of Earthly Delights", "Hieronymus Bosch"],
+      ["Sunflowers", "Vincent van Gogh"],
+      ["Liberty Leading the People", "Eugène Delacroix"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Libya", "Tripoli"],
+      ["Ghana", "Accra"],
+      ["Ethiopia", "Addis Ababa"],
+      ["Sudan", "Khartoum"],
+      ["DR Congo", "Kinshasa"]
+    ]
+  }
+]

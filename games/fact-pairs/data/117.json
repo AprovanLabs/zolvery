@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Wallace Carothers", "Nylon"],
+      ["Ralph Baer", "Home video game console"],
+      ["Louis Pasteur", "Heat treatment for milk"],
+      ["Leo Baekeland", "Bakelite"],
+      ["Louis Braille", "Raised-dot reading system"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Finlandia", "Jean Sibelius"],
+      ["Habanera", "Georges Bizet"],
+      ["The Planets", "Gustav Holst"],
+      ["The Firebird", "Igor Stravinsky"],
+      ["Madama Butterfly", "Giacomo Puccini"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Minnesota", "Land of 10,000 Lakes"],
+      ["Idaho", "Gem State"],
+      ["Ohio", "Buckeye State"],
+      ["North Carolina", "Tar Heel State"],
+      ["Illinois", "Prairie State"]
+    ]
+  }
+]

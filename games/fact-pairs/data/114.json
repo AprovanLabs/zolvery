@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Atahualpa", "Inca Empire"],
+      ["Xerxes", "Persian Empire"],
+      ["Nero", "Rome"],
+      ["Tokugawa Ieyasu", "Japan"],
+      ["Charlemagne", "Frankish Empire"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Trigonometry", "Triangles"],
+      ["Orthodontics", "Straightening teeth"],
+      ["Geology", "Rocks and the Earth"],
+      ["Oceanography", "Oceans"],
+      ["Glaciology", "Glaciers"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Antelope Canyon", "United States"],
+      ["Charles Bridge", "Czechia"],
+      ["Wawel Castle", "Poland"],
+      ["Twelve Apostles", "Australia"],
+      ["Château Frontenac", "Canada"]
+    ]
+  }
+]

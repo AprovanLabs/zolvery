@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Anansi", "Spider trickster of West Africa"],
+      ["Orpheus", "Charmed the underworld with music"],
+      ["Romulus", "Founded Rome"],
+      ["Gilgamesh", "King of Uruk"],
+      ["Achilles", "Had one vulnerable heel"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Peso", "Mexico"],
+      ["Hryvnia", "Ukraine"],
+      ["Sol", "Peru"],
+      ["Dong", "Vietnam"],
+      ["Lira", "Turkey"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Californium", "Cf"],
+      ["Magnesium", "Mg"],
+      ["Radon", "Rn"],
+      ["Silver", "Ag"],
+      ["Plutonium", "Pu"]
+    ]
+  }
+]

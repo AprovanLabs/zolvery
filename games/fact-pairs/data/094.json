@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["New Jersey", "Trenton"],
+      ["Illinois", "Springfield"],
+      ["Colorado", "Denver"],
+      ["Tennessee", "Nashville"],
+      ["North Dakota", "Bismarck"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Name of the Rose", "Umberto Eco"],
+      ["Dracula", "Bram Stoker"],
+      ["The Hitchhiker's Guide to the Galaxy", "Douglas Adams"],
+      ["The Secret Garden", "Frances Hodgson Burnett"],
+      ["Gone with the Wind", "Margaret Mitchell"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Heraldry", "Coats of arms"],
+      ["Cinematography", "Filming"],
+      ["Paleontology", "Fossils"],
+      ["Pulmonology", "Lungs"],
+      ["Meteorology", "Weather"]
+    ]
+  }
+]

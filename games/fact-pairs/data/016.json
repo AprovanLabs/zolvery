@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Sejong the Great", "Korea"],
+      ["Hatshepsut", "Egypt"],
+      ["Qin Shi Huang", "Qin dynasty"],
+      ["Kublai Khan", "Yuan dynasty"],
+      ["Robert the Bruce", "Scotland"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Austria", "Vienna"],
+      ["Ireland", "Dublin"],
+      ["Switzerland", "Bern"],
+      ["Turkey", "Ankara"],
+      ["Venezuela", "Caracas"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Raiders of the Lost Ark", "Steven Spielberg"],
+      ["Rear Window", "Alfred Hitchcock"],
+      ["Taxi Driver", "Martin Scorsese"],
+      ["The Fellowship of the Ring", "Peter Jackson"],
+      ["The Sixth Sense", "M. Night Shyamalan"]
+    ]
+  }
+]

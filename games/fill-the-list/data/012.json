@@ -1,0 +1,19 @@
+{
+  "title": "The twelve animals of the Chinese zodiac",
+  "topic": "Culture",
+  "items": [
+    "Rat|Mouse",
+    "Ox|Cow|Bull|Buffalo",
+    "Tiger",
+    "Rabbit|Hare",
+    "Dragon",
+    "Snake|Serpent",
+    "Horse",
+    "Goat|Sheep|Ram",
+    "Monkey",
+    "Rooster|Chicken",
+    "Dog",
+    "Pig|Boar"
+  ],
+  "close": ["Cat"]
+}

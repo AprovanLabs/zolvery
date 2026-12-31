@@ -1,0 +1,8 @@
+{
+  "title": "The five halogens",
+  "topic": "Science",
+  "items": ["Fluorine", "Chlorine", "Bromine", "Iodine", "Astatine"],
+  "facts": ["F · 9", "Cl · 17", "Br · 35", "I · 53", "At · 85"],
+  "close": ["Tennessine"],
+  "others": "Hydrogen;Helium;Lithium;Beryllium;Boron;Carbon;Nitrogen;Oxygen;Neon;Sodium;Magnesium;Aluminum|Aluminium;Silicon;Phosphorus;Sulfur|Sulphur;Argon;Potassium;Calcium;Scandium;Titanium;Vanadium;Chromium;Manganese;Iron;Cobalt;Nickel;Copper;Zinc;Gallium;Germanium;Arsenic;Selenium;Krypton;Rubidium;Strontium;Yttrium;Zirconium;Niobium;Molybdenum;Technetium;Ruthenium;Rhodium;Palladium;Silver;Cadmium;Indium;Tin;Antimony;Tellurium;Xenon;Cesium|Caesium;Barium;Lanthanum;Cerium;Praseodymium;Neodymium;Promethium;Samarium;Europium;Gadolinium;Terbium;Dysprosium;Holmium;Erbium;Thulium;Ytterbium;Lutetium;Hafnium;Tantalum;Tungsten;Rhenium;Osmium;Iridium;Platinum;Gold;Mercury;Thallium;Lead;Bismuth;Polonium;Radon;Francium;Radium;Actinium;Thorium;Protactinium;Uranium;Neptunium;Plutonium;Americium;Curium;Berkelium;Californium;Einsteinium;Fermium;Mendelevium;Nobelium;Lawrencium;Rutherfordium;Dubnium;Seaborgium;Bohrium;Hassium;Meitnerium;Darmstadtium;Roentgenium;Copernicium;Nihonium;Flerovium;Moscovium;Livermorium;Oganesson"
+}

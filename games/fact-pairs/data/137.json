@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mount Elbrus", "Russia"],
+      ["Mount Vesuvius", "Italy"],
+      ["Mount Whitney", "United States"],
+      ["Mount Robson", "Canada"],
+      ["Villarrica", "Chile"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Merlin", "Wizard of Camelot"],
+      ["Icarus", "Flew too close to the sun"],
+      ["Theseus", "Slew the Minotaur"],
+      ["Robin Hood", "Robbed the rich to give to the poor"],
+      ["Arachne", "Was turned into a spider"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Saffron", "Crocus flowers"],
+      ["Tofu", "Soybeans"],
+      ["Falafel", "Chickpeas"],
+      ["Tzatziki", "Yogurt and cucumber"],
+      ["Cider", "Apples"]
+    ]
+  }
+]

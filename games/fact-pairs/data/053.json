@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Emma", "Jane Austen"],
+      ["Midnight's Children", "Salman Rushdie"],
+      ["The House of the Spirits", "Isabel Allende"],
+      ["The Joy Luck Club", "Amy Tan"],
+      ["Middlemarch", "George Eliot"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Tibetan", "China"],
+      ["Igbo", "Nigeria"],
+      ["Khmer", "Cambodia"],
+      ["Navajo", "United States"],
+      ["Telugu", "India"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Junko Tabei", "First woman to climb Everest"],
+      ["Marco Polo", "Venice to the court of Kublai Khan"],
+      ["Yang Liwei", "First Chinese astronaut in space"],
+      ["Amelia Earhart", "First woman to fly the Atlantic solo"],
+      ["Neil Armstrong", "First steps on the Moon"]
+    ]
+  }
+]

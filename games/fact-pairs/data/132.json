@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Portugal", "Lisbon"],
+      ["Germany", "Berlin"],
+      ["India", "New Delhi"],
+      ["Morocco", "Rabat"],
+      ["Norway", "Oslo"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Poseidon", "The sea"],
+      ["Pan", "Shepherds and wild places"],
+      ["Hermes", "Messengers and travelers"],
+      ["Tyche", "Fortune"],
+      ["Aphrodite", "Love and beauty"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Norwegian Wood", "Haruki Murakami"],
+      ["Mrs Dalloway", "Virginia Woolf"],
+      ["War and Peace", "Leo Tolstoy"],
+      ["The Tale of Genji", "Murasaki Shikibu"],
+      ["Heidi", "Johanna Spyri"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Orpheus", "Charmed the underworld with music"],
+      ["Gilgamesh", "King of Uruk"],
+      ["Achilles", "Had one vulnerable heel"],
+      ["Romulus", "Founded Rome"],
+      ["Anansi", "Spider trickster of West Africa"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Psychiatry", "Mental illness"],
+      ["Mineralogy", "Minerals"],
+      ["Mycology", "Fungi"],
+      ["Immunology", "Body defenses"],
+      ["Optics", "Light"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Doro wat", "Ethiopia"],
+      ["Kimchi", "South Korea"],
+      ["Khao soi", "Thailand"],
+      ["Suya", "Nigeria"],
+      ["Bouillabaisse", "France"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Mary Kingsley", "Travels in West Africa"],
+      ["Thor Heyerdahl", "Kon-Tiki raft voyage"],
+      ["Mae Jemison", "First Black woman in space"],
+      ["Bessie Coleman", "Pioneering Black aviator"],
+      ["Zheng He", "Ming treasure fleets"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Last Supper", "Leonardo da Vinci"],
+      ["Golconda", "René Magritte"],
+      ["The Milkmaid", "Johannes Vermeer"],
+      ["The Calling of Saint Matthew", "Caravaggio"],
+      ["The Birth of Venus", "Sandro Botticelli"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Canada", "Ottawa"],
+      ["Spain", "Madrid"],
+      ["Egypt", "Cairo"],
+      ["Italy", "Rome"],
+      ["Hungary", "Budapest"]
+    ]
+  }
+]

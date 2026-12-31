@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Louisiana", "Baton Rouge"],
+      ["Arkansas", "Little Rock"],
+      ["Alabama", "Montgomery"],
+      ["South Carolina", "Columbia"],
+      ["Iowa", "Des Moines"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Ariadne", "Gave a thread to escape the maze"],
+      ["Sun Wukong", "Monkey King of China"],
+      ["Anubis", "Jackal-headed guardian of the dead"],
+      ["Odysseus", "Took ten years to sail home"],
+      ["Odin", "Gave an eye for wisdom"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Chutzpah", "Yiddish"],
+      ["Karma", "Sanskrit"],
+      ["Wiki", "Hawaiian"],
+      ["Yacht", "Dutch"],
+      ["Condor", "Quechua"]
+    ]
+  }
+]

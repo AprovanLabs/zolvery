@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Taka", "Bangladesh"],
+      ["Rupee", "India"],
+      ["Riel", "Cambodia"],
+      ["Pula", "Botswana"],
+      ["Won", "South Korea"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Of Mice and Men", "John Steinbeck"],
+      ["The War of the Worlds", "H. G. Wells"],
+      ["One Hundred Years of Solitude", "Gabriel García Márquez"],
+      ["The Left Hand of Darkness", "Ursula K. Le Guin"],
+      ["Atonement", "Ian McEwan"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Manganese", "Mn"],
+      ["Sodium", "Na"],
+      ["Chlorine", "Cl"],
+      ["Zinc", "Zn"],
+      ["Strontium", "Sr"]
+    ]
+  }
+]

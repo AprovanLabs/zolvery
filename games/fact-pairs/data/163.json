@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["United States", "Washington, D.C."],
+      ["Paraguay", "Asunción"],
+      ["Brazil", "Brasília"],
+      ["Uruguay", "Montevideo"],
+      ["Barbados", "Bridgetown"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Things Fall Apart", "Chinua Achebe"],
+      ["The Stranger", "Albert Camus"],
+      ["The Grapes of Wrath", "John Steinbeck"],
+      ["Moby-Dick", "Herman Melville"],
+      ["The Call of the Wild", "Jack London"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Quinoa", "Quechua"],
+      ["Yogurt", "Turkish"],
+      ["Kayak", "Inuktitut"],
+      ["Canyon", "Spanish"],
+      ["Taboo", "Tongan"]
+    ]
+  }
+]

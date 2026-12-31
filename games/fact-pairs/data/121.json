@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Pedometer", "Steps"],
+      ["Protractor", "Angles"],
+      ["Thermometer", "Temperature"],
+      ["Radar", "Distance by radio waves"],
+      ["Odometer", "Distance traveled"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Valentina Tereshkova", "First woman in space"],
+      ["Jacques Cousteau", "Undersea exploration"],
+      ["Ernest Shackleton", "Survival after the Endurance sank"],
+      ["Ferdinand Magellan", "First voyage around the world"],
+      ["Jacques Cartier", "Explored the St. Lawrence"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Cuba", "Havana"],
+      ["Peru", "Lima"],
+      ["Iceland", "Reykjavík"],
+      ["Madagascar", "Antananarivo"],
+      ["Australia", "Canberra"]
+    ]
+  }
+]

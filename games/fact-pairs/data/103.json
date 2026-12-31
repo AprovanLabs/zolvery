@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Masala dosa", "India"],
+      ["Bulgogi", "South Korea"],
+      ["Fondue", "Switzerland"],
+      ["Pupusas", "El Salvador"],
+      ["Rendang", "Indonesia"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Yossarian", "Catch-22"],
+      ["Elizabeth Bennet", "Pride and Prejudice"],
+      ["Katniss Everdeen", "The Hunger Games"],
+      ["Guy Montag", "Fahrenheit 451"],
+      ["Okonkwo", "Things Fall Apart"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Ophthalmology", "Eyes"],
+      ["Egyptology", "Ancient Egypt"],
+      ["Ethics", "Right and wrong"],
+      ["Entomology", "Insects"],
+      ["Thermodynamics", "Heat and energy"]
+    ]
+  }
+]

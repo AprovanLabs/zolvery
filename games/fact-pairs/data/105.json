@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Connecticut", "Constitution State"],
+      ["California", "Golden State"],
+      ["Hawaii", "Aloha State"],
+      ["Delaware", "First State"],
+      ["Vermont", "Green Mountain State"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Theodora", "Byzantine Empire"],
+      ["Skanderbeg", "Albania"],
+      ["Emperor Meiji", "Japan"],
+      ["Tutankhamun", "Egypt"],
+      ["Wilhelm I", "German Empire"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Tin", "Sn"],
+      ["Mercury", "Hg"],
+      ["Einsteinium", "Es"],
+      ["Gold", "Au"],
+      ["Platinum", "Pt"]
+    ]
+  }
+]

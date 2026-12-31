@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Vietnam", "Hanoi"],
+      ["Nepal", "Kathmandu"],
+      ["Qatar", "Doha"],
+      ["Iran", "Tehran"],
+      ["South Korea", "Seoul"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Jupiter", "Largest planet"],
+      ["Mars", "The Red Planet"],
+      ["Mercury", "Closest planet to the Sun"],
+      ["Sagittarius A*", "Black hole at our galaxy's center"],
+      ["Europa", "Icy moon with a hidden ocean"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Paradise Lost", "John Milton"],
+      ["The God of Small Things", "Arundhati Roy"],
+      ["The Picture of Dorian Gray", "Oscar Wilde"],
+      ["The Hunchback of Notre-Dame", "Victor Hugo"],
+      ["Dune", "Frank Herbert"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The School of Athens", "Raphael"],
+      ["Nighthawks", "Edward Hopper"],
+      ["The Night Watch", "Rembrandt"],
+      ["The Ballet Class", "Edgar Degas"],
+      ["Impression, Sunrise", "Claude Monet"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Eardrum", "Vibrates with sound"],
+      ["Cerebellum", "Balance and coordination"],
+      ["Thyroid", "Sets the pace of metabolism"],
+      ["Diaphragm", "Muscle that drives breathing"],
+      ["Clavicle", "Collarbone"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Bangladesh", "Dhaka"],
+      ["Mongolia", "Ulaanbaatar"],
+      ["Jordan", "Amman"],
+      ["Georgia", "Tbilisi"],
+      ["Uzbekistan", "Tashkent"]
+    ]
+  }
+]

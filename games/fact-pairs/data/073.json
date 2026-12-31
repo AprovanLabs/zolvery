@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Kazakhstan", "Astana"],
+      ["Thailand", "Bangkok"],
+      ["India", "New Delhi"],
+      ["China", "Beijing"],
+      ["Japan", "Tokyo"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["L. L. Zamenhof", "Esperanto"],
+      ["Nikola Tesla", "AC induction motor"],
+      ["Willis Carrier", "Modern air conditioning"],
+      ["King Camp Gillette", "Disposable razor blade"],
+      ["John Logie Baird", "Television"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Emperor penguin", "Antarctica"],
+      ["Platypus", "Australia"],
+      ["Vicuña", "Andes"],
+      ["Giant panda", "China"],
+      ["Kea", "New Zealand"]
+    ]
+  }
+]

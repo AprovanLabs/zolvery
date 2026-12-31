@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Hygrometer", "Humidity"],
+      ["Gyroscope", "Orientation"],
+      ["Anemometer", "Wind speed"],
+      ["Sundial", "Time by shadow"],
+      ["Geiger counter", "Radiation"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Athena", "Wisdom"],
+      ["Ares", "War"],
+      ["Hebe", "Youth"],
+      ["Asclepius", "Medicine"],
+      ["Hestia", "The hearth"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Great Mosque of Djenné", "Mali"],
+      ["Shwedagon Pagoda", "Myanmar"],
+      ["Great Pyramid of Giza", "Egypt"],
+      ["Neuschwanstein Castle", "Germany"],
+      ["Chocolate Hills", "Philippines"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Bagan", "Myanmar"],
+      ["Sydney Opera House", "Australia"],
+      ["Valley of the Kings", "Egypt"],
+      ["Cappadocia", "Turkey"],
+      ["Ngorongoro Crater", "Tanzania"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Europa", "Icy moon with a hidden ocean"],
+      ["Mercury", "Closest planet to the Sun"],
+      ["Pluto", "Dwarf planet since 2006"],
+      ["Crab Nebula", "Remains of a supernova seen in 1054"],
+      ["Sagittarius A*", "Black hole at our galaxy's center"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Hephaestus", "Vulcan"],
+      ["Persephone", "Proserpina"],
+      ["Ares", "Mars"],
+      ["Hades", "Pluto"],
+      ["Nike", "Victoria"]
+    ]
+  }
+]

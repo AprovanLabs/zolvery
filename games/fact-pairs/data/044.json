@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Sirius", "Brightest star in the night sky"],
+      ["Betelgeuse", "Red supergiant in Orion"],
+      ["Titan", "Moon with lakes of methane"],
+      ["Halley's Comet", "Returns about every 76 years"],
+      ["Kuiper belt", "Icy region beyond Neptune"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Kiss", "Gustav Klimt"],
+      ["The Death of Marat", "Jacques-Louis David"],
+      ["Girl with a Pearl Earring", "Johannes Vermeer"],
+      ["The Creation of Adam", "Michelangelo"],
+      ["The Fighting Temeraire", "J. M. W. Turner"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Minnesota", "Saint Paul"],
+      ["New Mexico", "Santa Fe"],
+      ["Maine", "Augusta"],
+      ["South Dakota", "Pierre"],
+      ["Ohio", "Columbus"]
+    ]
+  }
+]

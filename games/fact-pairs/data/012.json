@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Little Mermaid statue", "Denmark"],
+      ["Ha Long Bay", "Vietnam"],
+      ["Schönbrunn Palace", "Austria"],
+      ["Moai statues", "Chile"],
+      ["Bran Castle", "Romania"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["At the Moulin Rouge", "Henri de Toulouse-Lautrec"],
+      ["Nighthawks", "Edward Hopper"],
+      ["The School of Athens", "Raphael"],
+      ["Las Meninas", "Diego Velázquez"],
+      ["The Third of May 1808", "Francisco Goya"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Odysseus", "Ulysses"],
+      ["Zeus", "Jupiter"],
+      ["Eos", "Aurora"],
+      ["Asclepius", "Aesculapius"],
+      ["Heracles", "Hercules"]
+    ]
+  }
+]

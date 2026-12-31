@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Gladiator", "Ridley Scott"],
+      ["Jurassic Park", "Steven Spielberg"],
+      ["Everything Everywhere All at Once", "The Daniels"],
+      ["Titanic", "James Cameron"],
+      ["Breathless", "Jean-Luc Godard"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Croatia", "Zagreb"],
+      ["Slovenia", "Ljubljana"],
+      ["France", "Paris"],
+      ["Sweden", "Stockholm"],
+      ["Austria", "Vienna"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Levi Strauss", "Riveted jeans"],
+      ["Karl Benz", "Gasoline automobile"],
+      ["Bartolomeo Cristofori", "Piano"],
+      ["Evangelista Torricelli", "Mercury barometer"],
+      ["James Gosling", "Java language"]
+    ]
+  }
+]

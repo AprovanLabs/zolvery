@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Mae Jemison", "First Black woman in space"],
+      ["Neil Armstrong", "First steps on the Moon"],
+      ["Marco Polo", "Venice to the court of Kublai Khan"],
+      ["Amelia Earhart", "First woman to fly the Atlantic solo"],
+      ["Yang Liwei", "First Chinese astronaut in space"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Pound sterling", "United Kingdom"],
+      ["Yuan", "China"],
+      ["Quetzal", "Guatemala"],
+      ["Franc", "Switzerland"],
+      ["Forint", "Hungary"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Mohs scale", "Mineral hardness"],
+      ["Byte", "Digital data"],
+      ["Mach number", "Speed relative to sound"],
+      ["Acre", "Area of land"],
+      ["Beaufort scale", "Wind force"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Swan", "Cygnet"],
+      ["Kangaroo", "Joey"],
+      ["Sheep", "Lamb"],
+      ["Llama", "Cria"],
+      ["Seal", "Pup"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Serbia", "Belgrade"],
+      ["Romania", "Bucharest"],
+      ["Ireland", "Dublin"],
+      ["Cyprus", "Nicosia"],
+      ["Poland", "Warsaw"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Luau", "Hawaiian"],
+      ["Trek", "Afrikaans"],
+      ["Nosh", "Yiddish"],
+      ["Avocado", "Nahuatl"],
+      ["Chaos", "Greek"]
+    ]
+  }
+]

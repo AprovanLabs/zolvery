@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Shivaji", "Maratha Empire"],
+      ["Attila", "Huns"],
+      ["Victor Emmanuel II", "Italy"],
+      ["Charles V", "Holy Roman Empire"],
+      ["Babur", "Mughal Empire"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Quokka", "Australia"],
+      ["Chinchilla", "Andes"],
+      ["Asiatic lion", "India"],
+      ["Zebra", "African savanna"],
+      ["Marine iguana", "Galápagos Islands"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Welsh", "United Kingdom"],
+      ["Mandarin", "China"],
+      ["Cherokee", "United States"],
+      ["Breton", "France"],
+      ["Bengali", "Bangladesh"]
+    ]
+  }
+]

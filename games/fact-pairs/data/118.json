@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
+    "pairs": [
+      ["Hippo", "Bloat"],
+      ["Crow", "Murder"],
+      ["Giraffe", "Tower"],
+      ["Lion", "Pride"],
+      ["Owl", "Parliament"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Pico de Orizaba", "Mexico"],
+      ["Eyjafjallajökull", "Iceland"],
+      ["K2", "Pakistan"],
+      ["Mount Kinabalu", "Malaysia"],
+      ["Scafell Pike", "United Kingdom"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Janie Crawford", "Their Eyes Were Watching God"],
+      ["Jay Gatsby", "The Great Gatsby"],
+      ["Sancho Panza", "Don Quixote"],
+      ["Heathcliff", "Wuthering Heights"],
+      ["Atticus Finch", "To Kill a Mockingbird"]
+    ]
+  }
+]

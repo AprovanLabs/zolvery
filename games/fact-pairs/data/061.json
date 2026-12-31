@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mount Logan", "Canada"],
+      ["Popocatépetl", "Mexico"],
+      ["Grossglockner", "Austria"],
+      ["Zugspitze", "Germany"],
+      ["Cotopaxi", "Ecuador"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Augustus", "Rome"],
+      ["Shaka", "Zulu Kingdom"],
+      ["Hammurabi", "Babylon"],
+      ["Chulalongkorn", "Siam"],
+      ["Margaret I", "Kalmar Union"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Parasite", "Bong Joon Ho"],
+      ["Lost in Translation", "Sofia Coppola"],
+      ["The Shape of Water", "Guillermo del Toro"],
+      ["The Great Dictator", "Charlie Chaplin"],
+      ["Apocalypse Now", "Francis Ford Coppola"]
+    ]
+  }
+]

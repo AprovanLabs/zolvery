@@ -1,0 +1,8 @@
+{
+  "title": "The seven metals known since ancient times",
+  "topic": "Science",
+  "items": ["Iron", "Copper", "Silver", "Tin", "Gold", "Mercury", "Lead"],
+  "facts": ["Fe · 26", "Cu · 29", "Ag · 47", "Sn · 50", "Au · 79", "Hg · 80", "Pb · 82"],
+  "close": ["Zinc", "Arsenic", "Antimony", "Platinum", "Bismuth"],
+  "others": "Hydrogen;Helium;Lithium;Beryllium;Boron;Carbon;Nitrogen;Oxygen;Fluorine;Neon;Sodium;Magnesium;Aluminum|Aluminium;Silicon;Phosphorus;Sulfur|Sulphur;Chlorine;Argon;Potassium;Calcium;Scandium;Titanium;Vanadium;Chromium;Manganese;Cobalt;Nickel;Gallium;Germanium;Selenium;Bromine;Krypton;Rubidium;Strontium;Yttrium;Zirconium;Niobium;Molybdenum;Technetium;Ruthenium;Rhodium;Palladium;Cadmium;Indium;Tellurium;Iodine;Xenon;Cesium|Caesium;Barium;Lanthanum;Cerium;Praseodymium;Neodymium;Promethium;Samarium;Europium;Gadolinium;Terbium;Dysprosium;Holmium;Erbium;Thulium;Ytterbium;Lutetium;Hafnium;Tantalum;Tungsten;Rhenium;Osmium;Iridium;Thallium;Polonium;Astatine;Radon;Francium;Radium;Actinium;Thorium;Protactinium;Uranium;Neptunium;Plutonium;Americium;Curium;Berkelium;Californium;Einsteinium;Fermium;Mendelevium;Nobelium;Lawrencium;Rutherfordium;Dubnium;Seaborgium;Bohrium;Hassium;Meitnerium;Darmstadtium;Roentgenium;Copernicium;Nihonium;Flerovium;Moscovium;Livermorium;Tennessine;Oganesson"
+}

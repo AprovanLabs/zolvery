@@ -1,0 +1,43 @@
+{
+  "id": "east-asia",
+  "title": "South and East Asia",
+  "kind": "country",
+  "places": [
+    { "id": "BGD", "name": "Bangladesh", "level": 2, "near": ["IND", "MMR"] },
+    { "id": "BRN", "name": "Brunei|Brunei Darussalam", "level": 0, "near": ["MYS"] },
+    { "id": "BTN", "name": "Bhutan", "level": 0, "near": ["CHN", "IND"] },
+    {
+      "id": "CHN",
+      "name": "China|PRC|Peoples Republic of China",
+      "level": 3,
+      "near": ["BTN", "IND", "LAO", "MMR", "MNG", "NPL", "PAK", "PRK", "VNM"]
+    },
+    { "id": "IDN", "name": "Indonesia", "level": 3, "near": ["MYS", "TLS"] },
+    {
+      "id": "IND",
+      "name": "India",
+      "level": 3,
+      "near": ["BGD", "BTN", "CHN", "MMR", "NPL", "PAK"]
+    },
+    { "id": "JPN", "name": "Japan", "level": 3, "near": [] },
+    { "id": "KHM", "name": "Cambodia", "level": 2, "near": ["LAO", "THA", "VNM"] },
+    { "id": "KOR", "name": "South Korea|Republic of Korea", "level": 3, "near": ["PRK"] },
+    { "id": "LAO", "name": "Laos|Lao", "level": 2, "near": ["CHN", "KHM", "MMR", "THA", "VNM"] },
+    { "id": "LKA", "name": "Sri Lanka|Ceylon", "level": 2, "near": [] },
+    {
+      "id": "MMR",
+      "name": "Myanmar|Burma",
+      "level": 2,
+      "near": ["BGD", "CHN", "IND", "LAO", "THA"]
+    },
+    { "id": "MNG", "name": "Mongolia", "level": 3, "near": ["CHN"] },
+    { "id": "MYS", "name": "Malaysia", "level": 2, "near": ["BRN", "IDN", "THA"] },
+    { "id": "NPL", "name": "Nepal", "level": 3, "near": ["CHN", "IND"] },
+    { "id": "PAK", "name": "Pakistan", "level": 3, "near": ["CHN", "IND"] },
+    { "id": "PHL", "name": "Philippines", "level": 3, "near": [] },
+    { "id": "PRK", "name": "North Korea|DPRK", "level": 3, "near": ["CHN", "KOR"] },
+    { "id": "THA", "name": "Thailand|Siam", "level": 3, "near": ["KHM", "LAO", "MMR", "MYS"] },
+    { "id": "TLS", "name": "Timor-Leste|East Timor", "level": 0, "near": ["IDN"] },
+    { "id": "VNM", "name": "Vietnam|Viet Nam", "level": 3, "near": ["CHN", "KHM", "LAO"] }
+  ]
+}

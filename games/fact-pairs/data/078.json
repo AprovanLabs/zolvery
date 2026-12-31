@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Annapurna", "Nepal"],
+      ["Snowdon", "United Kingdom"],
+      ["Adam's Peak", "Sri Lanka"],
+      ["Mount Ararat", "Turkey"],
+      ["Mauna Kea", "United States"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Corgi", "Welsh"],
+      ["Hammock", "Taíno"],
+      ["Origami", "Japanese"],
+      ["Ombudsman", "Swedish"],
+      ["Sputnik", "Russian"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Eos", "Aurora"],
+      ["Heracles", "Hercules"],
+      ["Odysseus", "Ulysses"],
+      ["Zeus", "Jupiter"],
+      ["Asclepius", "Aesculapius"]
+    ]
+  }
+]

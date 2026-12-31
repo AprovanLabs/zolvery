@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Agoraphobia", "Fear of open or crowded places"],
+      ["Anglophile", "Lover of England"],
+      ["Audiophile", "Lover of high-quality sound"],
+      ["Glossophobia", "Fear of public speaking"],
+      ["Logophile", "Lover of words"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Gnocchi", "Potatoes"],
+      ["Baba ganoush", "Eggplant"],
+      ["Marzipan", "Almonds"],
+      ["Sauerkraut", "Cabbage"],
+      ["Miso", "Soybeans"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["New Hampshire", "Granite State"],
+      ["Nevada", "Silver State"],
+      ["Nebraska", "Cornhusker State"],
+      ["Wisconsin", "Badger State"],
+      ["Oklahoma", "Sooner State"]
+    ]
+  }
+]

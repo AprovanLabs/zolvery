@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Gyroscope", "Orientation"],
+      ["Hygrometer", "Humidity"],
+      ["Compass", "Direction"],
+      ["Oximeter", "Blood oxygen"],
+      ["Anemometer", "Wind speed"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Goose", "Gosling"],
+      ["Cow", "Calf"],
+      ["Platypus", "Puggle"],
+      ["Hare", "Leveret"],
+      ["Deer", "Fawn"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Brazil", "Brasília"],
+      ["Paraguay", "Asunción"],
+      ["Bahamas", "Nassau"],
+      ["Uruguay", "Montevideo"],
+      ["United States", "Washington, D.C."]
+    ]
+  }
+]
