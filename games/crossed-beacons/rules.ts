@@ -1,4 +1,4 @@
-// The rules of Quiet Guide, shared by the engine, the bots, and the view.
+// The rules of Crossed Beacons, shared by the engine, the bots, and the view.
 import {
   awaitingVotes,
   type Ballot,
@@ -23,35 +23,31 @@ import {
 export const SIZE = 7;
 export const field = grid(SIZE);
 export const BEACONS = 4;
-/** Lines 0-6 are rows from the top, 7-13 columns from the left. */
-export const LINES = Array.from({ length: SIZE * 2 }, (_, i) => i);
+/** Searches the whole table shares. */
+export const SEARCHES = 14;
+/** The search after which the table votes on who the jammer is. */
+export const CHECK = 8;
+/** Searches gained by catching the jammer. */
+export const BONUS = 2;
 
-export type Role = 'guide' | 'seeker';
+export type Role = 'jammer' | 'seeker';
 export type Phase = 'search' | 'talk' | 'vote' | 'over';
-export type Ending = 'lost' | 'caught' | 'escaped';
-/** 0 found a beacon, 1 hot, 2 warm, 3 cold. */
+export type Ending = 'found' | 'lost';
+/** 0 found a beacon, otherwise the distance to the nearest, up to 3. */
 export type Reading = 0 | 1 | 2 | 3;
 export const FOUND = 0;
-export const HOT = 1;
-export const WARM = 2;
-export const COLD = 3;
+export const NEAR = 1;
+export const MID = 2;
+export const FAR = 3;
+export const MISSES: Reading[] = [NEAR, MID, FAR];
 
-export const cast = hiddenRoles<Role, Role>({ sides: { guide: 'guide', seeker: 'seeker' } });
+export const cast = hiddenRoles<Role, Role>({ sides: { jammer: 'jammer', seeker: 'seeker' } });
 
-/** Searches the whole table shares. */
-export const SEARCHES = 10;
+export const reading = (a: number, b: number) => Math.min(FAR, field.distance(a, b)) as Reading;
 
-export const reading = (a: number, b: number) => Math.min(3, field.distance(a, b)) as Reading;
-export const isRow = (line: number) => line < SIZE;
-export const linesOf = (cell: number) => [field.row(cell), SIZE + field.col(cell)];
-export const inLine = (line: number, cell: number) =>
-  line < SIZE ? field.row(cell) === line : SIZE + field.col(cell) === line;
-export const isLine = (x: unknown): x is number =>
-  Number.isInteger(x) && (x as number) >= 0 && (x as number) < LINES.length;
-
-/** The reading a search of `cell` gets from the beacons still hidden. */
+/** The true reading of `cell` from the beacons still hidden. */
 export function sense(cell: number, hidden: readonly number[]): Reading {
-  let best = 3;
+  let best = FAR;
   for (const b of hidden) best = Math.min(best, reading(cell, b));
   return best as Reading;
 }
@@ -59,38 +55,33 @@ export function sense(cell: number, hidden: readonly number[]): Reading {
 export interface Search {
   seat: number;
   cell: number;
+  /** What the map shows. */
   reading: Reading;
-}
-export interface Hint {
-  seat: number;
-  line: number;
-  /** How many searches had been made. */
-  at: number;
+  /** The false reading that stood here until the jammer was caught. */
+  was?: Reading;
 }
 export interface Turn {
   cell: number;
-  hint?: number | null;
+  /** The reading the jammer reports. Seekers always report the truth. */
+  fake?: number | null;
 }
 export interface Statement {
   stance?: Stance | null;
-  hint?: number | null;
 }
 
 export interface State {
   roles: Role[];
   beacons: number[];
-  /** The line each seeker was told. Null for the guide. */
-  clues: (number | null)[];
   first: number;
   budget: number;
   talk: boolean;
   phase: Phase;
   searches: Search[];
-  hints: Hint[];
   /** Seats still to speak. */
   queue: number[];
   stances: (Stance | null)[];
   ballots: Ballot<number>[];
+  /** Empty until the vote is over. */
   votes: (number | null)[];
   accused: number | null;
   ending: Ending | null;
@@ -98,14 +89,12 @@ export interface State {
 
 export interface View {
   roles: (Role | null)[];
-  /** Beacons this seat knows of: those found, and for the guide all of them. */
+  /** Beacons this seat knows of: those found, and for the jammer all of them. */
   beacons: number[];
-  clues: (number | null)[];
   first: number;
   budget: number;
   phase: Phase;
   searches: Search[];
-  hints: Hint[];
   speaker: number | null;
   /** Whether each seat has spoken or voted in this phase. */
   done: boolean[];
@@ -127,24 +116,16 @@ export function hide(random: Random): number[] {
   return [0, 6, 42, 48];
 }
 
-/** One line for each seeker, each chosen on its own, so two seekers may share one. */
-export function dealClues(roles: Role[], beacons: number[], random: Random) {
-  return roles.map((r) => (r === 'guide' ? null : random.pick(linesOf(random.pick(beacons)))));
-}
-
 export function setup(seats: number, settings: Settings, random: Random): State {
-  const roles = cast.deal(seats, ['guide'], 'seeker', random);
-  const beacons = hide(random);
+  const roles = cast.deal(seats, ['jammer'], 'seeker', random);
   return {
     roles,
-    beacons,
-    clues: dealClues(roles, beacons, random),
+    beacons: hide(random),
     first: random.int(0, seats - 1),
     budget: SEARCHES,
     talk: settings.talk !== 'aloud',
     phase: 'search',
     searches: [],
-    hints: [],
     queue: [],
     stances: roles.map(() => null),
     ballots: [],
@@ -154,14 +135,29 @@ export function setup(seats: number, settings: Settings, random: Random): State 
   };
 }
 
+type Table = Pick<View, 'roles' | 'accused'>;
+
 export const searcher = (s: { first: number; searches: unknown[]; roles: unknown[] }) =>
   (s.first + s.searches.length) % s.roles.length;
+
+/** The jammer's seat once the vote has caught them. */
+export const caught = (s: Table) =>
+  s.accused !== null && s.roles[s.accused] === 'jammer' ? s.accused : null;
+
+export const canFake = (s: Table, seat: number) => s.roles[seat] === 'jammer' && caught(s) === null;
 
 export const foundIn = (searches: readonly Search[]) =>
   searches.filter((x) => x.reading === FOUND).map((x) => x.cell);
 
-export const hintOf = (hints: readonly Hint[], seat: number) =>
-  hints.find((h) => h.seat === seat) ?? null;
+/** What each search would truly have read, given every beacon. */
+export function truths(searches: readonly Search[], beacons: readonly number[]): Reading[] {
+  let hidden = beacons;
+  return searches.map((x) => {
+    const r = sense(x.cell, hidden);
+    if (x.reading === FOUND) hidden = hidden.filter((b) => b !== x.cell);
+    return r;
+  });
+}
 
 export function turn(s: State): number[] {
   if (s.phase === 'search') return [searcher(s)];
@@ -170,43 +166,42 @@ export function turn(s: State): number[] {
   return [];
 }
 
-function giveHint(s: State, seat: number, line: unknown) {
-  if (line == null) return;
-  if (!isLine(line)) refuse('Choose a row or column');
-  if (hintOf(s.hints, seat)) refuse('You have already given your hint');
-  s.hints.push({ seat, line, at: s.searches.length });
-}
-
 export function search(s: State, seat: number, args: unknown) {
-  if (s.phase !== 'search') refuse('The search is over');
-  const { cell, hint } = (typeof args === 'object' && args !== null ? args : {}) as Partial<Turn>;
+  if (s.phase !== 'search') refuse('It is not time to search');
+  const { cell, fake } = (typeof args === 'object' && args !== null ? args : {}) as Partial<Turn>;
   if (!field.isCell(cell)) refuse('Choose a square on the map');
   if (s.searches.some((x) => x.cell === cell)) refuse('That square has been searched');
-  giveHint(s, seat, hint);
+  if (fake != null) {
+    if (s.roles[seat] !== 'jammer') refuse('Only the jammer can fake a reading');
+    if (!canFake(s, seat)) refuse('You were caught and can no longer fake readings');
+    if (!MISSES.includes(fake as Reading)) refuse('Choose 1, 2, or 3+');
+  }
   const found = foundIn(s.searches);
-  const r = sense(
+  const truth = sense(
     cell,
     s.beacons.filter((b) => !found.includes(b)),
   );
+  const r = truth !== FOUND && fake != null ? (fake as Reading) : truth;
   s.searches.push({ seat, cell, reading: r });
   const missing = BEACONS - found.length - (r === FOUND ? 1 : 0);
   if (missing === 0) {
+    s.phase = 'over';
+    s.ending = 'found';
+  } else if (s.budget - s.searches.length < missing) {
+    s.phase = 'over';
+    s.ending = 'lost';
+  } else if (s.searches.length === CHECK) {
     if (s.talk) {
       s.phase = 'talk';
       s.queue = seatOrder(s.roles.length, seat + 1);
     } else s.phase = 'vote';
-  } else if (s.budget - s.searches.length < missing) {
-    s.phase = 'over';
-    s.ending = 'lost';
   }
 }
 
 export function speak(s: State, seat: number, args: unknown) {
   if (s.phase !== 'talk') refuse('It is not time to talk');
-  const said = readStatement(args);
-  const stance = readStance(said.stance, s.roles.length);
+  const stance = readStance(readStatement(args).stance, s.roles.length);
   if (stance && stance.target === seat) refuse('Choose another player');
-  giveHint(s, seat, said.hint);
   s.stances[seat] = stance;
   s.queue.shift();
   if (!s.queue.length) s.phase = 'vote';
@@ -220,22 +215,26 @@ export function vote(s: State, seat: number, target: unknown) {
   s.votes = votesBySeat(s.ballots, s.roles.length);
   s.ballots = [];
   s.accused = mostVotes(s.votes);
-  s.ending = s.accused !== null && s.roles[s.accused] === 'guide' ? 'caught' : 'escaped';
-  s.phase = 'over';
+  if (caught(s) !== null) {
+    s.budget += BONUS;
+    const real = truths(s.searches, s.beacons);
+    s.searches = s.searches.map((x, i) =>
+      x.reading === real[i] ? x : { ...x, reading: real[i], was: x.reading },
+    );
+  }
+  s.phase = 'search';
 }
 
 export function view(s: State, me: number | null): View {
   const over = s.phase === 'over';
-  const guide = me !== null && s.roles[me] === 'guide';
+  const jammer = me !== null && s.roles[me] === 'jammer';
   return {
-    roles: cast.see(s.roles, me, over),
-    beacons: over || guide ? s.beacons : foundIn(s.searches),
-    clues: s.clues.map((c, i) => (over || i === me ? c : null)),
+    roles: cast.see(s.roles, me, (i) => over || i === s.accused),
+    beacons: over || jammer ? s.beacons : foundIn(s.searches),
     first: s.first,
     budget: s.budget,
     phase: s.phase,
     searches: s.searches,
-    hints: s.hints,
     speaker: s.phase === 'talk' ? s.queue[0] : null,
     done: s.roles.map((_, i) =>
       s.phase === 'talk' ? !s.queue.includes(i) : s.phase === 'vote' && hasVoted(s.ballots, i),
@@ -250,7 +249,6 @@ export function view(s: State, me: number | null): View {
 
 export function end(s: State): Result | null {
   if (!s.ending) return null;
-  if (s.ending === 'lost') return { winners: [], label: 'The beacons stayed hidden' };
-  if (s.ending === 'caught') return cast.win(s.roles, 'seeker', 'The seekers caught the guide');
-  return cast.win(s.roles, 'guide', 'The guide slipped away');
+  if (s.ending === 'found') return cast.win(s.roles, 'seeker', 'The seekers found every beacon');
+  return cast.win(s.roles, 'jammer', 'The jammer kept the beacons hidden');
 }
