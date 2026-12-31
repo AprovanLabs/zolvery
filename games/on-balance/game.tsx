@@ -35,7 +35,7 @@ import {
   cast,
   crossed,
   favors,
-  GOAL,
+  GOALS,
   kept,
   lean,
   type Report,
@@ -87,6 +87,7 @@ const nameOf = (r: Round, on: number) => ROUTES[r.routes[on]].name;
 const words = (r: Round, s: Report) => phrase(r.routes[s.on], s.value, s.text);
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const WORDS = ['no', 'one', 'two', 'three'];
+const cap = (w: string) => w[0].toUpperCase() + w.slice(1);
 
 /** How many players may be led astray, in words. */
 function astrayWords(n: number) {
@@ -96,7 +97,7 @@ function astrayWords(n: number) {
   const usual = [1, 2, 3].find((c) => all.filter((x) => x === c).length > all.length * 0.6);
   if (usual && hi - lo > 1)
     return `Usually ${WORDS[usual]} players get reports that favor the unsafe route, sometimes ${WORDS[lo]} or ${WORDS[hi]}.`;
-  return `${WORDS[lo][0].toUpperCase()}${WORDS[lo].slice(1)} or ${WORDS[hi]} players get reports that favor the unsafe route.`;
+  return `${cap(WORDS[lo])} or ${WORDS[hi]} players get reports that favor the unsafe route.`;
 }
 
 const Weight = ({ value }: { value: number }) => (
@@ -168,11 +169,13 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     else
       news =
         v.winner === 'driver'
-          ? 'Three safe crossings. The Drivers win.'
-          : `Three wrecked crossings. ${t.wreckers === 1 ? 'The Wrecker wins' : 'The Wreckers win'}.`;
+          ? `${cap(WORDS[GOALS.driver])} safe crossings. The Drivers win.`
+          : `${cap(WORDS[GOALS.wrecker])} wrecked crossings. ${t.wreckers === 1 ? 'The Wrecker wins' : 'The Wreckers win'}.`;
   } else if (reviewing) {
     prompt = outcome(r);
     news = verdict(r);
+    if (!crossed(r) && tally.bad === GOALS.wrecker - 1)
+      news += ` One more wreck and ${t.wreckers === 1 ? 'the Wrecker wins' : 'the Wreckers win'}.`;
   } else if (arguing) {
     news =
       k === 0
@@ -219,8 +222,8 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   }
   const goal =
     role === 'wrecker'
-      ? `Wreck three crossings.${mate >= 0 ? ` ${table.name(mate)} is with you.` : ''}`
-      : 'Make three safe crossings.';
+      ? `Wreck ${WORDS[GOALS.wrecker]} crossings.${mate >= 0 ? ` ${table.name(mate)} is with you.` : ''}`
+      : `Make ${WORDS[GOALS.driver]} safe crossings.`;
 
   const title = !over
     ? `Crossing ${k + 1}`
@@ -474,11 +477,16 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       >
         {over && <Roster seat={seat} />}
         <div className="ob-score">
-          <Meter label="Drivers win: 3 safe" value={tally.good} max={GOAL} tone="good" />
           <Meter
-            label={`${t.wreckers === 1 ? 'Wrecker wins' : 'Wreckers win'}: 3 wrecked`}
+            label={`Drivers win: ${GOALS.driver} safe`}
+            value={tally.good}
+            max={GOALS.driver}
+            tone="good"
+          />
+          <Meter
+            label={`${t.wreckers === 1 ? 'Wrecker wins' : 'Wreckers win'}: ${GOALS.wrecker} wrecked`}
             value={tally.bad}
-            max={GOAL}
+            max={GOALS.wrecker}
             tone="bad"
           />
         </div>

@@ -26,8 +26,8 @@ export const cast = hiddenRoles<Role, Role>({
 
 export const ROLE_NAMES: Record<Role, string> = { driver: 'Driver', wrecker: 'Wrecker' };
 
-/** Safe crossings, or wrecked ones, that win the game. */
-export const GOAL = 3;
+/** Safe crossings that win for the Drivers, and wrecked ones that win for the Wreckers. */
+export const GOALS: Record<Role, number> = { driver: 3, wrecker: 2 };
 /** Reports each player holds. */
 export const HAND = 2;
 
@@ -41,7 +41,7 @@ export const TABLES: Record<number, Table> = {
   4: { wreckers: 1, astray: [1, 1, 2] },
   5: { wreckers: 1, astray: [1, 2, 2, 2, 2, 3] },
   6: { wreckers: 2, astray: [1, 2, 2, 2, 2, 2, 3] },
-  7: { wreckers: 2, astray: [2, 2, 3, 3, 3] },
+  7: { wreckers: 2, astray: [2, 2, 3, 3, 3, 3] },
 };
 export const tableFor = (n: number) => forTable(TABLES, n);
 
@@ -277,8 +277,8 @@ export function vote(s: State, seat: number, route: unknown, random: Random) {
   r.taken = decide(r.votes, r.leader);
   s.ballots = [];
   const { good, bad } = score(s.rounds);
-  if (good >= GOAL) s.winner = 'driver';
-  else if (bad >= GOAL) s.winner = 'wrecker';
+  if (good >= GOALS.driver) s.winner = 'driver';
+  else if (bad >= GOALS.wrecker) s.winner = 'wrecker';
   else open(s, (r.leader + 1) % n, random);
 }
 

@@ -2,7 +2,7 @@
 
 A relief convoy has to cross a flooded valley. Most players are Drivers, who want the convoy through. Hidden among them are Wreckers, who want it stopped. Wreckers know each other.
 
-Drivers win after three safe crossings. Wreckers win after three wrecked crossings.
+Drivers win after three safe crossings. Wreckers win after two wrecked crossings, so the convoy can survive only one wreck.
 
 - **4 players:** 1 Wrecker. One or two players are led astray each crossing.
 - **5 players:** 1 Wrecker. Usually two players are led astray, sometimes one or three.
@@ -38,7 +38,7 @@ While you play, you see the current crossing. The full record appears at the end
 - Count the players who argued for the unsafe route. If there are more of them than could have been led astray, one is likely a Wrecker.
 - Nobody holds anything stronger than a +3, so a +3 for the unsafe route was an honest mistake. A +1 or +2 may hide something stronger for the other route.
 - Someone who votes against their own report deserves a second look.
-- Wreckers do well to play honestly now and then, and to strike when the table is split.
+- Wreckers do well to play honestly now and then, and to strike when the table is split. After the first wreck, waiting a crossing can win back trust.
 
 ## Playing
 
