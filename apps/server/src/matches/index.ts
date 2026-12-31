@@ -19,6 +19,7 @@ import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import {
+  ARRIVAL_SQL,
   BOTTING_SQL,
   CASUAL_SQL,
   CONCEDED_SQL,
@@ -60,6 +61,7 @@ export default defineFeature({
     BOTTING_SQL,
     SERIES_SQL,
     PLAYED_SQL,
+    ARRIVAL_SQL,
   ],
   setup(app) {
     const matches = createMatches(app);

@@ -1,0 +1,241 @@
+.sf.z-board {
+  gap: 10px;
+}
+
+.sf-art {
+  display: block;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.sf-art .sf-ink {
+  fill: var(--z-ink);
+  stroke: none;
+}
+.sf-art .sf-pale {
+  stroke: var(--z-paper);
+}
+.sf-art .sf-thin {
+  stroke-width: 2;
+}
+
+.sf-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+}
+.sf-note .sf-emblem {
+  width: 16px;
+  height: 16px;
+}
+
+.sf-course {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  max-width: 440px;
+}
+.sf-race {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.sf-track,
+.sf-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.sf-path path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sf-road {
+  stroke: var(--z-soft);
+  stroke-width: 5;
+}
+.sf-trail {
+  stroke: var(--z-faint);
+  stroke-width: 0.5;
+  stroke-dasharray: 0.1 2.4;
+}
+.sf-ahead {
+  fill: none;
+  stroke: var(--z-hold);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sf-path > circle {
+  fill: var(--z-faint);
+}
+.sf-path > circle[data-last] {
+  fill: var(--z-ink);
+}
+.sf-path > circle[data-aim] {
+  fill: var(--z-hold);
+  stroke: var(--z-ink);
+  stroke-width: 0.7;
+}
+.sf-tier circle {
+  fill: var(--z-paper);
+  stroke: var(--z-rule);
+  stroke-width: 0.6;
+}
+.sf-tier text {
+  fill: var(--z-muted);
+  font: 800 4.6px var(--z-display);
+  text-anchor: middle;
+}
+.sf-tier[data-now] circle {
+  fill: var(--z-ink);
+  stroke: var(--z-ink);
+}
+.sf-tier[data-now] text {
+  fill: var(--z-paper);
+}
+.sf-flag {
+  position: absolute;
+  --z-fig: 100%;
+}
+.sf-spot {
+  position: absolute;
+  pointer-events: none;
+}
+.sf-piece,
+.sf-snail {
+  width: 100%;
+  height: 100%;
+}
+.sf-piece[data-left] .sf-snail {
+  scale: -1 1;
+}
+.sf-piece[data-going] {
+  opacity: 0.3;
+}
+.sf-ghost {
+  opacity: 0.8;
+}
+
+.sf .sf-status {
+  min-height: 32px;
+}
+
+.sf-desk {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+}
+.sf-desk .z-row {
+  gap: 8px;
+}
+.sf-desk .z-tile {
+  gap: 2px;
+  min-height: 0;
+  padding: 5px 2px;
+}
+.sf-desk span.sf-call {
+  border-color: var(--z-rule);
+}
+.sf-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 700 14px / 1.2 var(--z-display);
+}
+.sf-name .sf-emblem {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.sf-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 18px;
+  white-space: nowrap;
+}
+.sf-sub .z-token {
+  flex: none;
+}
+.sf-lower.z-steady {
+  gap: 4px;
+}
+.sf-move {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  margin: 0 0 var(--z-lift);
+  padding: 0;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  box-shadow: var(--z-shadow);
+  color: var(--z-ink);
+  font: var(--z-font-number);
+  cursor: pointer;
+  transition:
+    transform var(--z-speed),
+    box-shadow var(--z-speed);
+}
+.sf-move:active:not(:disabled) {
+  transform: translateY(var(--z-lift));
+  box-shadow: 0 0 0 var(--z-ink);
+}
+.sf-move[data-held] {
+  background: var(--z-hold);
+}
+.sf-move:disabled {
+  border-color: var(--z-used);
+  box-shadow: none;
+  color: var(--z-muted);
+  cursor: default;
+  transform: translateY(var(--z-lift));
+}
+.sf-move[data-none] {
+  border: var(--z-line-thin) dashed var(--z-rule);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  button.sf-move:hover:not(:disabled) {
+    background: var(--z-hold);
+  }
+}
+.sf-next {
+  width: 100%;
+  color: var(--z-muted);
+  font: 500 var(--z-text-sm) / 20px var(--z-body);
+  text-align: center;
+  white-space: nowrap;
+}
+.sf-next b {
+  color: var(--z-ink);
+  font-weight: 700;
+}
+
+@media (max-width: 400px) {
+  .sf-desk .z-row {
+    gap: 6px;
+  }
+  .sf-name {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 13px;
+  }
+  .sf-name .sf-emblem {
+    width: 18px;
+    height: 18px;
+  }
+  .sf .sf-status {
+    min-height: 46px;
+  }
+}

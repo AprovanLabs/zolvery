@@ -38,7 +38,8 @@ const play = (daily: boolean, fresh = false) =>
 const used = () => a.app.store.get<{ used: number }>('SELECT used FROM billing_usage')?.used ?? 0;
 const use = (n: number) =>
   a.app.store.run(
-    'INSERT OR REPLACE INTO billing_usage VALUES (?, ?, ?, ?)',
+    `INSERT INTO billing_usage (player, kind, day, used) VALUES (?, ?, ?, ?)
+     ON CONFLICT (player, kind) DO UPDATE SET day = excluded.day, used = excluded.used`,
     a.ids.ann,
     'serverMatches',
     platformDay(),

@@ -234,7 +234,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     hidePlayer(player, hidden) {
       store.run(
         hidden
-          ? 'INSERT OR IGNORE INTO board_hidden VALUES (?)'
+          ? 'INSERT INTO board_hidden (player) VALUES (?) ON CONFLICT DO NOTHING'
           : 'DELETE FROM board_hidden WHERE player = ?',
         player,
       );
@@ -248,7 +248,8 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
 
     reset(game, board) {
       store.run(
-        `INSERT INTO board_epochs VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET epoch = epoch + 1`,
+        `INSERT INTO board_epochs (game, board, epoch) VALUES (?, ?, 1)
+         ON CONFLICT (game, board) DO UPDATE SET epoch = board_epochs.epoch + 1`,
         game,
         board,
       );
