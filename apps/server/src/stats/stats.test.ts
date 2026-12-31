@@ -62,11 +62,11 @@ it('counts plays and errors for the maker', async () => {
   );
 
   expect((await s.as('ann')('/stats/d1')).status).toBe(403);
-  s.app.store.run('UPDATE players SET maker = 1 WHERE id = ?', s.ids.ann);
+  await s.app.store.run('UPDATE players SET maker = 1 WHERE id = ?', s.ids.ann);
   expect((await s.as('ann')('/stats/d1')).status).toBe(404);
 
-  pub.retire('boom');
-  expect(s.app.store.all('SELECT 1 FROM stats_errors')).toEqual([]);
+  await pub.retire('boom');
+  expect(await s.app.store.all('SELECT 1 FROM stats_errors')).toEqual([]);
 });
 
 it('limits errors from one address', async () => {

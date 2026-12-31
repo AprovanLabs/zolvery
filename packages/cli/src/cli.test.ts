@@ -273,7 +273,7 @@ export default function View({ move }) {
 
     const [g] = (await s.call('/api/maker/games', undefined, me.headers)).body;
     await s.call(`/api/maker/games/${g.id}/withdraw`, {}, me.headers);
-    s.app.services.get(LISTINGS).approve(g.id, 2);
+    await s.app.services.get(LISTINGS).approve(g.id, 2);
     expect(await cli('push g --submit --yes')).toBe(0);
     expect(log).toContain('already listed');
     await write("bot: () => ['tap'],", 'Tapper Two');

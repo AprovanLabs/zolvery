@@ -24,6 +24,7 @@ import {
 } from './store';
 import { adapterSuite } from './suite';
 import { featureScopes, sqliteBackend } from './testing';
+import { testStore } from './teststore';
 
 const dir = mkdtempSync(join(tmpdir(), 'db-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -129,6 +130,24 @@ describe('engine', () => {
       db.run('INSERT INTO c (v) VALUES (?)', 'x'.repeat(BUDGET.db.valueBytes + 1)),
     ).rejects.toMatchObject({ kind: 'limit' });
     await expect(db.all('SELECT rowid FROM c')).rejects.toThrow(/portable/);
+  });
+
+  it('holds ported features to the rules and exempts pending ones', async () => {
+    const db = await testStore(':memory:', { strict: true, pending: ['old'] });
+    await db.migrate('new', ['CREATE TABLE fresh (id INTEGER PRIMARY KEY)']);
+    await db.migrate('old', ['CREATE TABLE stale (id INTEGER PRIMARY KEY)']);
+    const tries = async (table: string) => {
+      let n = 0;
+      await db.tx(async () => {
+        n++;
+        await db.run(`INSERT INTO ${table} (id) VALUES (1)`);
+      });
+      return n;
+    };
+    expect(await tries('fresh')).toBe(2);
+    expect(await tries('stale')).toBe(1);
+    await expect(db.run('INSERT INTO fresh VALUES (2)')).rejects.toThrow(/portable/);
+    await db.close();
   });
 });
 

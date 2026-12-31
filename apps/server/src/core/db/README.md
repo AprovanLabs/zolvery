@@ -1,6 +1,6 @@
 # Database
 
-The async store and the adapters under it. The server still uses the synchronous store in `core/store.ts`; this code runs beside it until callers move over. See [decision 0088](../../../../../docs/decisions/0088-async-store.md).
+The async store behind `app.store` and the adapters under it. Features import it from `core/store.ts`. See [decision 0088](../../../../../docs/decisions/0088-async-store.md).
 
 | File                      | Holds                                                               |
 | ------------------------- | ------------------------------------------------------------------- |
@@ -12,6 +12,7 @@ The async store and the adapters under it. The server still uses the synchronous
 | `dsql.ts`                 | Settings and connection tokens for Aurora DSQL                      |
 | `pending.ts`              | Folders exempt from the checks for now                              |
 | `suite.ts`, `testing.ts`  | Tests every adapter passes                                          |
+| `teststore.ts`            | The store under `testServer()`                                      |
 
 ## Using the store
 
@@ -21,7 +22,10 @@ The async store and the adapters under it. The server still uses the synchronous
 - Call `guard(key)` in transactions that read a total and then insert, so overlapping ones conflict.
 - `IN (?)` and `NOT IN (?)` take an array.
 - `insertRows` writes many rows in few statements. `inBatches` repeats a bounded write, each batch in its own transaction, until the callback reports fewer rows than its limit. Return the number of rows handled.
-- `StoreError.kind` is `conflict`, `limit`, `unavailable`, `unknown`, or `constraint`. Limits are in `BUDGET.db`.
+- `StoreError.kind` is `conflict`, `limit`, `unavailable`, `unknown`, or `constraint`. Limits are in `BUDGET.db`. A route that fails with `conflict` or `unavailable` answers 503.
+- Other requests run between two awaited calls. Read and write together inside one `tx`, or use `serializer()` from `core/shared.ts`.
+- `core/shared.ts` also has `listeners()` for telling other features and `cache()` for bounded memory. `core/seq.ts` has async forms of the array methods, which run one callback at a time.
+- `Players.onDelete` takes a `drain` for rows too many for one transaction.
 
 ## Portable SQL
 
@@ -47,7 +51,7 @@ Write SQL that SQLite and Postgres both accept.
 | `INSERT INTO t VALUES`                       | Name the columns                                                                |
 | `ORDER BY nullable`                          | Add `NULLS FIRST` or `NULLS LAST`                                               |
 
-`LIKE` is case-sensitive in Postgres, integer columns refuse fractions, and columns beside `GROUP BY` must be grouped or aggregated. Removing a folder from `PENDING` turns on the check for it.
+`LIKE` is case-sensitive in Postgres, integer columns refuse fractions, and columns beside `GROUP BY` must be grouped or aggregated. Removing a folder from `PENDING` turns on the check for it. Its tests then also enforce DSQL's limits, run every transaction twice, and join `pnpm test:pg`. Tables of folders still pending stay exempt. Tests that open their own store call `testStore()` from `teststore.ts` to get the same. `testServer(features, { db: { onQuery } })` counts statements.
 
 ## Migrations
 
@@ -64,7 +68,7 @@ A step that changes rows gives its DSQL form, which runs after the derived chang
 }
 ```
 
-A `batch` statement takes one limit and repeats until it changes nothing. Statements may run twice after an interruption. To rebuild or rename a table, set `whole: true` and list every statement in `dsql`. Write `CREATE INDEX` without `ASYNC`.
+A `batch` statement takes one limit and repeats until it changes nothing. Statements may run twice after an interruption. To rebuild or rename a table, set `whole: true` and list every statement in `dsql`. Write `CREATE INDEX` without `ASYNC`. Until DSQL holds live data, raising the scope's count in `BASELINE` in `pending.ts` does instead.
 
 Give every table a primary key, use at most 8 columns in a key, and keep indexed text under 1 KiB. Columns that readers of backups rely on are pinned in `db.test.ts`.
 

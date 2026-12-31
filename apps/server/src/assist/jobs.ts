@@ -45,9 +45,9 @@ const read = (r: Row): StoredJob => ({
 
 export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
   return {
-    put({ owner, title, paid, view, suggestion }: StoredJob) {
-      if (!store.get('SELECT 1 FROM players WHERE id = ?', owner)) return;
-      store.run(
+    async put({ owner, title, paid, view, suggestion }: StoredJob) {
+      if (!(await store.get('SELECT 1 FROM players WHERE id = ?', owner))) return;
+      await store.run(
         `INSERT INTO assist_jobs (id, player, game, title, at, open, paid, view, suggestion)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (id) DO UPDATE SET open = excluded.open, view = excluded.view,
@@ -63,25 +63,30 @@ export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
         JSON.stringify(suggestion),
       );
     },
-    get(owner: string, id: string): StoredJob | null {
-      const r = store.get<Row>('SELECT * FROM assist_jobs WHERE id = ? AND player = ?', id, owner);
+    async get(owner: string, id: string): Promise<StoredJob | null> {
+      const r = await store.get<Row>(
+        'SELECT * FROM assist_jobs WHERE id = ? AND player = ?',
+        id,
+        owner,
+      );
       return r ? read(r) : null;
     },
     /** Newest first. */
-    of: (owner: string, game: string): AssistJob[] =>
-      store
-        .all<{ view: string }>(
+    of: async (owner: string, game: string): Promise<AssistJob[]> =>
+      (
+        await store.all<{ view: string }>(
           'SELECT view FROM assist_jobs WHERE player = ? AND game = ? ORDER BY at DESC, rowid DESC LIMIT ?',
           owner,
           game,
           o.kept * 2,
         )
-        .map((r) => JSON.parse(r.view)),
+      ).map((r) => JSON.parse(r.view)),
     /** Requests a restart cut off. */
-    interrupted: () => store.all<Row>('SELECT * FROM assist_jobs WHERE open = 1').map(read),
+    interrupted: async () =>
+      (await store.all<Row>('SELECT * FROM assist_jobs WHERE open = 1')).map(read),
     /** Keeps as many requests about icons as about games, so neither crowds out the other. */
-    trim(owner: string) {
-      store.run(
+    async trim(owner: string) {
+      await store.run(
         `DELETE FROM assist_jobs WHERE player = ? AND open = 0 AND id IN (
            SELECT id FROM (SELECT id, row_number() OVER (
              PARTITION BY json_extract(view, '$.icon') IS NOT NULL ORDER BY at DESC, rowid DESC
@@ -91,7 +96,8 @@ export function createJobs(store: Store, o: { kept: number; keepMs: number }) {
         o.kept,
       );
     },
-    sweep: () =>
-      void store.run('DELETE FROM assist_jobs WHERE at < ? AND open = 0', Date.now() - o.keepMs),
+    sweep: async () => {
+      await store.run('DELETE FROM assist_jobs WHERE at < ? AND open = 0', Date.now() - o.keepMs);
+    },
   };
 }

@@ -1,22 +1,18 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { bind } from './db/sql';
-import { openSqlite } from './db/sqlite';
-import type { Step } from './db/store';
+import { DatabaseSync } from 'node:sqlite';
 
 export { isStoreError, StoreError, type StoreErrorKind } from './db/errors';
-export type { Value } from './db/sql';
+export type { Param, Value } from './db/sql';
+export { openSqliteStore as openStore } from './db/sqlite';
 export {
   type DsqlStatement,
   inBatches,
   insertRows,
   type Step,
-  type Store as AsyncStore,
+  type Store,
   stepSql,
 } from './db/store';
-
-type Param = SQLInputValue | readonly (string | number)[];
 
 /** The database inside `DATA_DIR`. */
 export const DB_FILE = 'zolvery.db';
@@ -59,57 +55,4 @@ export function claimData(dataDir: string): () => void {
     throw new Error(`A restore of ${dataDir} was interrupted. Run the restore again.`);
   }
   return release;
-}
-
-/** All database access goes through this. */
-export interface Store {
-  get<T = Record<string, unknown>>(sql: string, ...params: Param[]): T | undefined;
-  all<T = Record<string, unknown>>(sql: string, ...params: Param[]): T[];
-  run(sql: string, ...params: Param[]): { changes: number };
-  /** Runs `work` atomically. Nested calls join the outer transaction. */
-  tx<T>(work: () => T): T;
-  /** Applies the steps of `scope` not yet applied. Steps are append-only. */
-  migrate(scope: string, steps: readonly Step[]): void;
-  afterCommit(fn: () => unknown): void;
-  close(): void;
-}
-
-export function openStore(file: string): Store {
-  const { db, prep, migrate } = openSqlite(file);
-  let depth = 0;
-
-  const store: Store = {
-    get: <T>(sql: string, ...p: Param[]) => {
-      const b = bind<SQLInputValue>(sql, p);
-      return prep(b.sql).get(...b.params) as T | undefined;
-    },
-    all: <T>(sql: string, ...p: Param[]) => {
-      const b = bind<SQLInputValue>(sql, p);
-      return prep(b.sql).all(...b.params) as T[];
-    },
-    run: (sql, ...p) => {
-      const b = bind<SQLInputValue>(sql, p);
-      return { changes: Number(prep(b.sql).run(...b.params).changes) };
-    },
-    tx(work) {
-      if (depth) return work();
-      db.exec('BEGIN IMMEDIATE');
-      depth++;
-      try {
-        const out = work();
-        if (out instanceof Promise) throw new Error('Transactions must be synchronous');
-        db.exec('COMMIT');
-        return out;
-      } catch (e) {
-        db.exec('ROLLBACK');
-        throw e;
-      } finally {
-        depth--;
-      }
-    },
-    migrate: (scope, steps) => store.tx(() => migrate(scope, steps)),
-    afterCommit: (fn) => void fn(),
-    close: () => db.close(),
-  };
-  return store;
 }

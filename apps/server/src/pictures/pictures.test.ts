@@ -87,7 +87,7 @@ it('strips metadata and trailing bytes', async () => {
   const { body } = await put('ann', dirty.toString('base64'));
   const stored = Buffer.from(await (await get(body.picture)).arrayBuffer());
   expect(stored).toEqual(clean);
-  const { pixels } = s.app.store.get<{ pixels: string }>('SELECT pixels FROM pictures')!;
+  const { pixels } = (await s.app.store.get<{ pixels: string }>('SELECT pixels FROM pictures'))!;
   expect(inflateSync(readFileSync(fileOf(pixels))).includes('secret')).toBe(false);
 });
 
@@ -119,7 +119,7 @@ it('needs an account and the terms to add, but not to remove', async () => {
   expect((await put('gus')).status).toBe(403);
 
   await add('ann');
-  s.app.store.run('UPDATE players SET terms = -1 WHERE id = ?', s.ids.ann);
+  await s.app.store.run('UPDATE players SET terms = -1 WHERE id = ?', s.ids.ann);
   expect((await put('ann')).body.code).toBe('terms');
   expect((await s.as('ann')('/account/picture/remove', {})).status).toBe(200);
 });
@@ -143,13 +143,13 @@ it('deletes the picture with the account', async () => {
 
 it('gives other features the public picture and its pixels', async () => {
   const svc = s.app.services.get(PICTURES);
-  expect(svc.of(s.ids.ann)).toBeNull();
+  expect(await svc.of(s.ids.ann)).toBeNull();
   const id = await add('ann');
-  expect(svc.of(s.ids.ann)).toBe(id);
+  expect(await svc.of(s.ids.ann)).toBe(id);
   // Read from the copy stored at upload, without the PNG.
-  const { blob, bytes } = s.app.store.get<{ blob: string; bytes: number }>(
+  const { blob, bytes } = (await s.app.store.get<{ blob: string; bytes: number }>(
     'SELECT blob, bytes FROM pictures',
-  )!;
+  ))!;
   expect(bytes).toBeGreaterThan(readFileSync(fileOf(blob)).length);
   rmSync(fileOf(blob));
   expect(await svc.pixels(id)).toEqual(small(PIXELS_SIDE));
@@ -157,8 +157,8 @@ it('gives other features the public picture and its pixels', async () => {
 
   const next = await add('ann', 90);
   expect(await svc.pixels(id)).toBeNull();
-  s.app.services.get(PLAYERS).setHidden(s.ids.ann, true);
-  expect(svc.of(s.ids.ann)).toBeNull();
+  await s.app.services.get(PLAYERS).setHidden(s.ids.ann, true);
+  expect(await svc.of(s.ids.ann)).toBeNull();
   expect(await svc.pixels(next)).toBeNull();
   expect(await seen('bob')).toEqual({});
   expect((await get(next)).status).toBe(404);

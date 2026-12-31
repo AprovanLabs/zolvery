@@ -198,7 +198,7 @@ describe('private games', () => {
     const g = await release();
     const token = await link(g.slug);
     for (let i = 0; i < REVIEW_LIMITS.players; i++)
-      s.app.store.run(
+      await s.app.store.run(
         'INSERT INTO review_players (game, player, owner, at) VALUES (?, ?, ?, 0)',
         g.slug,
         `p${i}`,
@@ -258,7 +258,9 @@ describe('review', () => {
   it('lists the exact version approved and clears test results', async () => {
     const changes: [string, boolean][] = [];
     const listings = s.app.services.get(LISTINGS);
-    listings.onChange((slug, listed) => changes.push([slug, listed]));
+    listings.onChange(async (slug, listed) => {
+      changes.push([slug, listed]);
+    });
 
     const g = await release();
     await finish(ada, g.slug);
@@ -291,7 +293,7 @@ describe('review', () => {
     expect(await status(mod, `/review/${sub.id}`, { decision: 'declined' })).toBe(400);
     await decide(sub.id);
     expect(changes).toEqual([[g.slug, true]]);
-    expect(listings.listedAt(g.slug)).toBeGreaterThan(0);
+    expect(await listings.listedAt(g.slug)).toBeGreaterThan(0);
     expect(await ok(undefined, '/games')).toMatchObject([{ slug: g.slug, version: g.version }]);
     expect((await ok(undefined, `/games/${g.slug}/boards/best`)).rows).toEqual([]);
     expect((await fetch(`${s.url}/f/${g.version}`)).status).toBe(200);
@@ -375,15 +377,15 @@ describe('review', () => {
     const g = await release(game('Daily', daily));
     const today = platformDay();
     const [d1, d2, d3] = [1, 2, 3].map((n) => addDays(today, n));
-    const live = (day: string) => s.app.services.get(MATCHES).content.get(g.slug, day);
+    const live = async (day: string) => s.app.services.get(MATCHES).content.get(g.slug, day);
     await put(g.slug, today, 'one');
     await finish(ada, g.slug);
 
     const sub = await submit(g);
     await put(g.slug, d1, 'later');
     await decide(sub.id);
-    expect(live(today)).toBe('one');
-    expect(live(d1)).toBe(null);
+    expect(await live(today)).toBe('one');
+    expect(await live(d1)).toBe(null);
 
     const [held] = (await ok(mod, '/review')).open;
     expect(held).toMatchObject({ kind: 'content', slug: g.slug });
@@ -398,16 +400,16 @@ describe('review', () => {
       409,
     );
     await decide(held.id);
-    expect(live(d2)).toBe('two');
+    expect(await live(d2)).toBe('two');
 
     await put(g.slug, d3, 'three');
     await decide((await ok(mod, '/review')).open[0].id, 'declined', 'No');
-    expect(live(d3)).toBe(null);
+    expect(await live(d3)).toBe(null);
     expect((await ok(ada, at(g, '/review'))).held).toBe(0);
 
     await put(g.slug, d3, 'three');
     await ok(ada, at(g, '/unlist'), {});
-    expect(live(d3)).toBe('three');
+    expect(await live(d3)).toBe('three');
     expect((await ok(mod, '/review')).open).toEqual([]);
   });
 
@@ -432,14 +434,14 @@ describe('review', () => {
     ]);
     const [three] = (await fill('three')).keys;
     await decide(sub.id);
-    expect(content.get(g.slug, one)).toBe('one');
-    expect(content.get(g.slug, three)).toBe(null);
+    expect(await content.get(g.slug, one)).toBe('one');
+    expect(await content.get(g.slug, three)).toBe(null);
 
     const r = await fill('four', 'five');
     expect(r).toMatchObject({ held: true });
     expect(r.keys).toEqual([addDays(three, -1), addDays(three, -2)]);
     // A held day that has passed goes; backfilled days stay.
-    s.app.store.run(
+    await s.app.store.run(
       "INSERT INTO review_held (game, key, content) VALUES (?, ?, '1')",
       g.slug,
       addDays(platformDay(), -1),
@@ -448,8 +450,8 @@ describe('review', () => {
     expect(queue).toHaveLength(1);
     expect((await ok(mod, `/review/${queue[0].id}`)).content).toHaveLength(3);
     await decide(queue[0].id);
-    expect(content.get(g.slug, three)).toBe('three');
-    expect(content.get(g.slug, r.keys[1])).toBe('five');
+    expect(await content.get(g.slug, three)).toBe('three');
+    expect(await content.get(g.slug, r.keys[1])).toBe('five');
     expect((await ok(ada, `/games/${g.slug}/backfill`)).first).toBe(r.keys[1]);
     const page = await ok(bob, `/games/${g.slug}/archive?before=${addDays(one, 1)}`);
     expect(page.days[0]).toEqual({ day: one, title: 'ONE', backfill: true });
@@ -468,7 +470,7 @@ describe('catalog listings', () => {
     await finish(bob, g.slug);
     await ok(bob, `/games/${g.slug}/rating`, { up: true });
     const usage = s.app.services.get(USAGE);
-    expect(usage.ratings(g.slug)).toMatchObject({ up: 0, testing: { up: 1 } });
+    expect(await usage.ratings(g.slug)).toMatchObject({ up: 0, testing: { up: 1 } });
 
     const sub = await submit(g);
     const d = await ok(mod, `/review/${sub.id}`);

@@ -63,7 +63,7 @@ async function boot(
     env?: NodeJS.ProcessEnv;
   } = {},
 ) {
-  let live!: ReturnType<typeof createFlags>;
+  let live!: Awaited<ReturnType<typeof createFlags>>;
   const f = o.source
     ? flagsFeature({
         source: o.source,
@@ -87,8 +87,8 @@ async function boot(
     flags: service,
     on: (a: Actor) => service.on(F, service.subject(a)),
     poll: () => live.refresh(),
-    status: () => live.status(),
-    idOf: (a: Actor) => live.idOf(a).id,
+    status: async () => live.status(),
+    idOf: async (a: Actor) => (await live.idOf(a)).id,
   };
 }
 
@@ -126,7 +126,7 @@ it('follows rules for some and for everyone', async () => {
   const maker = await signIn(s, 'maker', { maker: true });
   const guest: Actor = { ...ann.actor, guest: { until: 1 } };
 
-  const id = s.idOf(ann.actor);
+  const id = await s.idOf(ann.actor);
   expect(id).toMatch(/^zolvery-[0-9a-f]{16,}$/);
   r.rules.set(F, { rule: some([id, 'zolvery-0000000000000000', bob.id], [MODS]) });
   await s.poll();
@@ -170,13 +170,13 @@ it('follows rules for some and for everyone', async () => {
   await s.poll();
   await s.poll();
   expect(s.flags.everyone(F)).toBe(true);
-  expect(s.status().flags[0].refused).toBe('Nope.');
+  expect((await s.status()).flags[0].refused).toBe('Nope.');
   expect(logged.filter((l) => l.includes('Nope.'))).toHaveLength(1);
 
   r.rules.delete(F);
   await s.poll();
   expect(s.flags.anyone(F)).toBe(false);
-  expect(s.status().flags[0].refused).toBeUndefined();
+  expect((await s.status()).flags[0].refused).toBeUndefined();
 });
 
 it('lets the owner refuse a rule and reconsiders it on every poll', async () => {
@@ -190,13 +190,13 @@ it('lets the owner refuse a rule and reconsiders it on every poll', async () => 
   r.tag = '2';
   r.rules.set(F, { rule: ALL });
   await s.poll();
-  expect(s.status().flags[0]).toMatchObject({ mode: 'some', refused: 'Not yet.' });
+  expect((await s.status()).flags[0]).toMatchObject({ mode: 'some', refused: 'Not yet.' });
   await s.poll();
   expect(s.flags.everyone(F)).toBe(false);
   why = null;
   await s.poll();
   expect(s.flags.everyone(F)).toBe(true);
-  expect(s.status().flags[0].refused).toBeUndefined();
+  expect((await s.status()).flags[0].refused).toBeUndefined();
 });
 
 it('keeps saved rules through restarts and outages', async () => {
@@ -205,7 +205,7 @@ it('keeps saved rules through restarts and outages', async () => {
   const r = remote();
   let s = await boot({ source: r.source, dataDir });
   const ann = await signIn(s, 'ann');
-  r.rules.set(F, { rule: some([s.idOf(ann.actor)], []) });
+  r.rules.set(F, { rule: some([await s.idOf(ann.actor)], []) });
   await s.poll();
   await s.close();
 
@@ -213,9 +213,9 @@ it('keeps saved rules through restarts and outages', async () => {
   s = await boot({ source: r.source, dataDir });
   expect(s.on(ann.actor)).toBe(true);
   await s.poll();
-  expect(s.status()).toMatchObject({ checked: null, failure: 'down' });
+  expect(await s.status()).toMatchObject({ checked: null, failure: 'down' });
   expect(logged.filter((l) => l.includes('down'))).toHaveLength(1);
-  s.app.store.run("UPDATE flag_rules SET rule = 'broken'");
+  await s.app.store.run("UPDATE flag_rules SET rule = 'broken'");
   await s.close();
 
   s = await boot({ source: r.source, dataDir });
@@ -223,7 +223,7 @@ it('keeps saved rules through restarts and outages', async () => {
   r.down = false;
   await s.poll();
   expect(s.on(ann.actor)).toBe(true);
-  expect(s.status().failure).toBeNull();
+  expect((await s.status()).failure).toBeNull();
   s.flags.guard(F, (rule) => (rule.mode === 'off' ? null : 'No longer.'));
   expect(s.flags.anyone(F)).toBe(false);
   await s.close();
@@ -233,12 +233,12 @@ it('keeps saved rules through restarts and outages', async () => {
   await s.close();
   s = await boot({ dataDir });
   expect(s.flags.anyone(F)).toBe(false);
-  expect(s.app.store.all('SELECT * FROM flag_rules')).toEqual([]);
+  expect(await s.app.store.all('SELECT * FROM flag_rules')).toEqual([]);
 });
 
 it('forgets deleted accounts', async () => {
   const r = remote();
-  let live!: ReturnType<typeof createFlags>;
+  let live!: Awaited<ReturnType<typeof createFlags>>;
   const f = flagsFeature({
     source: r.source,
     onReady: (x) => {
@@ -254,8 +254,8 @@ it('forgets deleted accounts', async () => {
   expect(service.anyone(F)).toBe(true);
   await a.remove('ann');
   expect(service.anyone(F)).toBe(false);
-  expect(a.app.store.all('SELECT * FROM flag_ids')).toEqual([]);
-  expect(JSON.stringify(a.app.store.all('SELECT * FROM flag_rules'))).not.toContain(id);
+  expect(await a.app.store.all('SELECT * FROM flag_ids')).toEqual([]);
+  expect(JSON.stringify(await a.app.store.all('SELECT * FROM flag_rules'))).not.toContain(id);
   await live.refresh();
   expect(service.anyone(F)).toBe(false);
 });
@@ -268,7 +268,7 @@ it('tells the browser about flags meant for it and marks overdue reviews', async
     list: { [F]: { ...FLAGS[F], client: true, review: '2020-01-01' } },
   });
   expect((await s.call('/api/session')).body.flags).toEqual([F]);
-  expect(s.status().flags[0]).toMatchObject({ overdue: true, mode: 'all' });
+  expect((await s.status()).flags[0]).toMatchObject({ overdue: true, mode: 'all' });
   expect(s.flags.on('zolvery-unknown' as FlagName, s.flags.subject(GUEST))).toBe(false);
   expect(s.flags.subject(null as unknown as Actor).account).toBeNull();
 });

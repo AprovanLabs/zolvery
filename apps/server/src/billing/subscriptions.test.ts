@@ -27,7 +27,7 @@ afterEach(async () => {
 });
 
 const subs = () => a.app.services.get(SUBSCRIPTIONS);
-const plan = (who = 'ann') => billingOf(a.app).plan(a.ids[who]);
+const plan = async (who = 'ann') => billingOf(a.app).plan(a.ids[who]);
 const state = async (who = 'ann') => (await a.as(who)('/billing')).body;
 const checkout = (who = 'ann', offer = 'pro-month') =>
   a.as(who)('/billing/checkout', { offer, agree: BILLING_TERMS, next: '/play/x' });
@@ -37,7 +37,7 @@ const post = async ({ raw, headers }: { raw: string; headers: Record<string, str
 const tell = (news: News, event?: string) => post(fake.webhook(news, event));
 const changed = (id: string, event?: string) => tell({ kind: 'subscription', id }, event);
 const buy = async (who = 'ann') => {
-  const { id } = fake.pay(await opened(who));
+  const { id } = await fake.pay(await opened(who));
   expect(await changed(id)).toBe(200);
   return id;
 };
@@ -56,72 +56,72 @@ it('sells a plan and lets the buyer cancel and resume', async () => {
 
   const stale = await opened();
   const id = await buy();
-  expect(fake.opened(stale, a.ids.ann)).toBeNull();
-  expect(plan()).toBe('pro');
+  expect(await fake.opened(stale, a.ids.ann)).toBeNull();
+  expect(await plan()).toBe('pro');
   expect((await state()).subscription).toMatchObject({ plan: 'pro', cents: 500, renews: true });
   expect((await checkout()).status).toBe(409);
 
   const off = await a.as('ann')('/billing/renew', { renews: false });
   expect(off.body.subscription.renews).toBe(false);
-  expect(plan()).toBe('pro');
+  expect(await plan()).toBe('pro');
   const on = await a.as('ann')('/billing/renew', { renews: true });
   expect(on.body.subscription.renews).toBe(true);
   expect((await a.as('ann')('/billing/portal', {})).body.to).toBe('/plans?back=1');
   expect((await a.as('bob')('/billing/renew', { renews: false })).status).toBe(404);
 
-  fake.change(id, { status: 'ended' });
+  await fake.change(id, { status: 'ended' });
   await changed(id);
-  expect(plan()).toBe('free');
+  expect(await plan()).toBe('free');
   expect((await state()).subscription).toBeNull();
 });
 
 it('takes in a payment when the buyer returns before the webhook', async () => {
   await start();
-  fake.pay(await opened());
+  await fake.pay(await opened());
   expect((await a.as('ann')('/billing/confirm', {})).body.plan).toBe('pro');
-  fake.pay(await opened('bob'));
+  await fake.pay(await opened('bob'));
   expect((await checkout('bob')).status).toBe(409);
-  expect(plan('bob')).toBe('pro');
+  expect(await plan('bob')).toBe('pro');
 });
 
 it('refuses forged events, handles each once, and ignores their order', async () => {
   await start();
-  const { id } = fake.pay(await opened());
+  const { id } = await fake.pay(await opened());
   const e = fake.webhook({ kind: 'subscription', id }, 'evt_1');
   expect(await post({ ...e, raw: `${e.raw} ` })).toBe(400);
   expect(await post({ raw: e.raw, headers: {} })).toBe(400);
-  expect(plan()).toBe('free');
+  expect(await plan()).toBe('free');
 
   const get = vi.spyOn(fake, 'get');
   expect(await post(e)).toBe(200);
   expect(await post(e)).toBe(200);
   expect(get).toHaveBeenCalledTimes(1);
-  expect(plan()).toBe('pro');
+  expect(await plan()).toBe('pro');
 
   const early = fake.webhook({ kind: 'subscription', id });
-  fake.change(id, { status: 'ended' });
+  await fake.change(id, { status: 'ended' });
   await changed(id);
   await post(early);
-  expect(plan()).toBe('free');
+  expect(await plan()).toBe('free');
 });
 
 it('retries an event that failed', async () => {
   await start();
-  const { id } = fake.pay(await opened());
+  const { id } = await fake.pay(await opened());
   vi.spyOn(fake, 'get').mockRejectedValueOnce(unavailable());
   expect(await changed(id, 'evt_2')).toBe(503);
   expect(await changed(id, 'evt_2')).toBe(200);
-  expect(plan()).toBe('pro');
+  expect(await plan()).toBe('pro');
 });
 
 it('keeps a late renewal only through the grace period', async () => {
   await start();
   const id = await buy();
   const { until } = (await fake.get(id))!;
-  fake.change(id, { status: 'late', from: until, until: until + 30 * 86_400_000 });
+  await fake.change(id, { status: 'late', from: until, until: until + 30 * 86_400_000 });
   await changed(id);
   expect((await state()).subscription).toMatchObject({ status: 'late', until });
-  expect(a.app.store.get('SELECT until FROM billing_grants')).toEqual({
+  expect(await a.app.store.get('SELECT until FROM billing_grants')).toEqual({
     until: until + BUDGET.billing.graceMs,
   });
 });
@@ -132,18 +132,18 @@ it('ends a subscription that was refunded or disputed', async () => {
   const customer = `cus_${a.ids.ann}`;
   await tell({
     kind: 'reversed',
-    charge: fake.charged(customer, Date.now() - 86_400_000),
+    charge: await fake.charged(customer, Date.now() - 86_400_000),
     why: 'refund',
   });
-  expect(plan()).toBe('pro');
-  await tell({ kind: 'reversed', charge: fake.charged(customer), why: 'refund' });
-  expect(plan()).toBe('free');
+  expect(await plan()).toBe('pro');
+  await tell({ kind: 'reversed', charge: await fake.charged(customer), why: 'refund' });
+  expect(await plan()).toBe('free');
   expect((await fake.get(id))!.status).toBe('ended');
 
   await buy('bob');
-  await tell({ kind: 'reversed', charge: fake.charged(`cus_${a.ids.bob}`), why: 'dispute' });
-  expect(plan('bob')).toBe('free');
-  expect(a.app.store.all('SELECT why FROM billing_subscriptions ORDER BY why')).toEqual([
+  await tell({ kind: 'reversed', charge: await fake.charged(`cus_${a.ids.bob}`), why: 'dispute' });
+  expect(await plan('bob')).toBe('free');
+  expect(await a.app.store.all('SELECT why FROM billing_subscriptions ORDER BY why')).toEqual([
     { why: 'dispute' },
     { why: 'refund' },
   ]);
@@ -161,34 +161,34 @@ it('ends a duplicate subscription', async () => {
     back: 'http://x/',
     expires: Date.now() + 1000,
   });
-  const { id } = fake.pay(second);
-  fake.change(id, { created: Date.now() + 1000 });
+  const { id } = await fake.pay(second);
+  await fake.change(id, { created: Date.now() + 1000 });
   await changed(id);
   expect((await fake.get(id))!.status).toBe('ended');
   expect((await fake.get(first))!.status).toBe('active');
-  expect(plan()).toBe('pro');
+  expect(await plan()).toBe('pro');
 });
 
 it('reconciles after lost events and a restored backup', async () => {
   await start();
-  const { id } = fake.pay(await opened());
-  a.app.store.run('DELETE FROM billing_customers');
+  const { id } = await fake.pay(await opened());
+  await a.app.store.run('DELETE FROM billing_customers');
   await subs().reconcile();
-  expect(plan()).toBe('pro');
-  a.app.store.run('DELETE FROM billing_grants');
+  expect(await plan()).toBe('pro');
+  await a.app.store.run('DELETE FROM billing_grants');
   await subs().reconcile();
-  expect(plan()).toBe('pro');
-  fake.change(id, { status: 'ended' });
+  expect(await plan()).toBe('pro');
+  await fake.change(id, { status: 'ended' });
   await subs().reconcile();
-  expect(plan()).toBe('free');
+  expect(await plan()).toBe('free');
 });
 
 it('leaves subscriptions of unknown accounts alone', async () => {
   await start();
   quiet();
   const id = await buy();
-  fake.change(id, { customer: 'cus_other', player: 'nobody' });
-  a.app.store.run('DELETE FROM billing_subscriptions');
+  await fake.change(id, { customer: 'cus_other', player: 'nobody' });
+  await a.app.store.run('DELETE FROM billing_subscriptions');
   await subs().reconcile();
   expect((await fake.get(id))!.status).toBe('active');
 });
@@ -202,15 +202,15 @@ it('cancels when the account is deleted and retries until it works', async () =>
   await subs().pay();
   await subs().pay();
   expect((await fake.get(id))!.status).toBe('ended');
-  expect(a.app.store.get('SELECT player, why, terms FROM billing_subscriptions')).toEqual({
+  expect(await a.app.store.get('SELECT player, why, terms FROM billing_subscriptions')).toEqual({
     player: null,
     why: 'deleted',
     terms: BILLING_TERMS,
   });
-  expect(a.app.store.all('SELECT * FROM billing_owed')).toEqual([]);
+  expect(await a.app.store.all('SELECT * FROM billing_owed')).toEqual([]);
 
   // Paid just as the account went away.
-  const { id: late } = fake.pay(await opened('bob'));
+  const { id: late } = await fake.pay(await opened('bob'));
   await a.remove('bob');
   await changed(late);
   await subs().pay();
@@ -226,13 +226,13 @@ it('lets moderators give and take back plans', async () => {
   expect((await state()).gift.plan).toBe('pro');
   expect((await a.as('mod')('/billing/gifts')).body.gifts[0].name).toBe('Ann');
   await a.as('mod')(at, { plan: null });
-  expect(plan()).toBe('free');
+  expect(await plan()).toBe('free');
 });
 
 it('lets a hidden player cancel but not buy', async () => {
   await start();
   await buy();
-  a.app.services.get(PLAYERS).setHidden(a.ids.ann, true);
+  await a.app.services.get(PLAYERS).setHidden(a.ids.ann, true);
   expect((await a.as('ann')('/billing/renew', { renews: false })).status).toBe(200);
   expect((await a.as('ann')('/billing/renew', { renews: true })).status).toBe(403);
 });
@@ -246,8 +246,10 @@ it('looks after subscriptions while paid plans are off', async () => {
   await s.off();
 
   expect((await a.as('ann')('/session')).body.actor).toMatchObject({ subscribed: true });
-  expect(plan()).toBe('free');
-  expect(billingOf(a.app).disclosed(a.app.services.get(PLAYERS).get(a.ids.mod)!)).toBe(true);
+  expect(await plan()).toBe('free');
+  expect(billingOf(a.app).disclosed((await a.app.services.get(PLAYERS).get(a.ids.mod))!)).toBe(
+    true,
+  );
   expect(await state()).toMatchObject({ off: true, offers: [], subscription: { plan: 'pro' } });
   expect((await checkout()).status).toBe(404);
   expect((await a.as('ann')('/billing/portal', {})).status).toBe(200);
@@ -256,17 +258,19 @@ it('looks after subscriptions while paid plans are off', async () => {
   expect(off.body.subscription.renews).toBe(false);
   expect((await a.as('ann')('/billing/renew', { renews: true })).status).toBe(403);
 
-  a.app.store.run('DELETE FROM billing_grants');
+  await a.app.store.run('DELETE FROM billing_grants');
   await subs().reconcile();
-  expect(a.app.store.all('SELECT 1 FROM billing_grants')).toHaveLength(2);
-  await tell({ kind: 'reversed', charge: fake.charged(`cus_${a.ids.bob}`), why: 'refund' });
+  expect(await a.app.store.all('SELECT 1 FROM billing_grants')).toHaveLength(2);
+  await tell({ kind: 'reversed', charge: await fake.charged(`cus_${a.ids.bob}`), why: 'refund' });
   expect((await fake.get(other))!.status).toBe('ended');
   expect((await a.as('bob')('/billing')).status).toBe(404);
 
   await a.remove('ann');
   await subs().pay();
   expect((await fake.get(id))!.status).toBe('ended');
-  expect(billingOf(a.app).disclosed(a.app.services.get(PLAYERS).get(a.ids.mod)!)).toBe(false);
+  expect(billingOf(a.app).disclosed((await a.app.services.get(PLAYERS).get(a.ids.mod))!)).toBe(
+    false,
+  );
 });
 
 it('takes real money only once paid plans are on for everyone', async () => {
@@ -278,7 +282,7 @@ it('takes real money only once paid plans are on for everyone', async () => {
   await s.on();
   expect((await state()).offers).toHaveLength(2);
   await buy();
-  expect(plan()).toBe('pro');
+  expect(await plan()).toBe('pro');
 });
 
 it('opens to everyone in production only with live payments and final terms', async () => {

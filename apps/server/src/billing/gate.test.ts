@@ -35,8 +35,9 @@ const list = async (): Promise<Archive> => (await a.as('ann')('/games/g/archive'
 const replay = (n: number, fresh = false) => a.as('ann')(`/games/g/archive/${past(n)}`, { fresh });
 const play = (daily: boolean, fresh = false) =>
   a.as('ann')('/matches', { game: 'g', daily, fresh });
-const used = () => a.app.store.get<{ used: number }>('SELECT used FROM billing_usage')?.used ?? 0;
-const use = (n: number) =>
+const used = async () =>
+  (await a.app.store.get<{ used: number }>('SELECT used FROM billing_usage'))?.used ?? 0;
+const use = async (n: number) =>
   a.app.store.run(
     `INSERT INTO billing_usage (player, kind, day, used) VALUES (?, ?, ?, ?)
      ON CONFLICT (player, kind) DO UPDATE SET day = excluded.day, used = excluded.used`,
@@ -64,11 +65,11 @@ it('opens the latest days to everyone and the rest with a plan', async () => {
 
   // Nothing is offered when no older days exist.
   const archives = a.app.services.get(ARCHIVE);
-  archives.startOn('g', past(FREE_ARCHIVE_DAYS));
+  await archives.startOn('g', past(FREE_ARCHIVE_DAYS));
   expect((await list()).note).toBeUndefined();
-  archives.startOn('g', past(30));
+  await archives.startOn('g', past(30));
 
-  subscribe(a, a.ids.ann);
+  await subscribe(a, a.ids.ann);
   const paid = await list();
   expect(paid.unlock).toBeUndefined();
   expect(paid.days.some((d) => d.locked)).toBe(false);
@@ -77,35 +78,35 @@ it('opens the latest days to everyone and the rest with a plan', async () => {
 
 it('limits the matches one player starts in a day', async () => {
   await play(true);
-  expect(used()).toBe(0);
+  expect(await used()).toBe(0);
   await play(false);
   await play(false);
   await replay(2);
   await replay(2);
   await replay(2, true);
-  expect(used()).toBe(3);
+  expect(await used()).toBe(3);
 
-  use(ALLOWANCES.serverMatches.free);
+  await use(ALLOWANCES.serverMatches.free);
   expect(await play(false, true)).toMatchObject({ status: 429, body: { code: 'limit' } });
   expect((await replay(3)).status).toBe(429);
   expect((await play(false)).status).toBe(200);
   expect((await replay(2)).status).toBe(200);
   expect((await play(true)).status).toBe(200);
 
-  subscribe(a, a.ids.ann);
+  await subscribe(a, a.ids.ann);
   expect((await play(false, true)).status).toBe(200);
-  use(ALLOWANCES.serverMatches.paid);
+  await use(ALLOWANCES.serverMatches.paid);
   expect((await replay(3)).status).toBe(429);
   vi.setSystemTime(periodEnd('day')! + 3600_000);
   expect((await replay(3, true)).status).toBe(200);
-  expect(used()).toBe(1);
+  expect(await used()).toBe(1);
 });
 
 it("doesn't count work that failed", async () => {
-  const ann = a.app.services.get(PLAYERS).get(a.ids.ann)!;
+  const ann = (await a.app.services.get(PLAYERS).get(a.ids.ann))!;
   const b = billingOf(a.app);
   await expect(
     b.spend(ann, 'serverMatches', () => Promise.reject(new Error('no')), 'x'),
   ).rejects.toThrow('no');
-  expect(used()).toBe(0);
+  expect(await used()).toBe(0);
 });

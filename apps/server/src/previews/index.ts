@@ -125,11 +125,12 @@ export default defineFeature({
     const perClient = app.clientLimit(L.perClientMinute, 60_000);
     const asked = limiter(L.summariesPerMinute, 60_000);
 
-    const builtIn = (version: string) => isHash(version) && !app.catalog.files?.urls(version);
-    const cardOf = (version: string) =>
-      builtIn(version) ? fileBody(join(dir, version, GAME_CARD)) : Promise.resolve(null);
+    const builtIn = async (version: string) =>
+      isHash(version) && !(await app.catalog.files?.urls(version));
+    const cardOf = async (version: string) =>
+      (await builtIn(version)) ? fileBody(join(dir, version, GAME_CARD)) : Promise.resolve(null);
     async function iconOf(version: string): Promise<Uint8Array | null> {
-      if (!builtIn(version)) return null;
+      if (!(await builtIn(version))) return null;
       const file = await readFile(join(dir, version, GAME_ICON)).catch(() => null);
       return file && unpackPixels(file, ICON_SIDE);
     }

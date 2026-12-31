@@ -63,10 +63,10 @@ export default defineFeature({
     DEVICES_SQL,
     INVITATION_SQL,
   ],
-  setup(app) {
-    const tables = createTables(app);
+  async setup(app) {
+    const tables = await createTables(app);
     app.services.provide(TABLES, tables.service);
-    app.services.get(PLAYERS).onDelete((id) => tables.forget(id));
+    app.services.get(PLAYERS).onDelete(async (id) => tables.forget(id));
     const opens = limiter(20, 60_000);
     const acts = limiter(90, 60_000);
     const connects = limiter(40, 60_000);
@@ -78,13 +78,13 @@ export default defineFeature({
     const guestActs = app.clientLimit(BUDGET.guests.actionsPerClient, 60_000);
     const guestSignals = app.clientLimit(BUDGET.guests.movesPerClient, 60_000);
 
-    tables.sweep();
-    app.every(3600_000, () => tables.sweep());
-    app.onClose(() => {
-      tables.close();
+    await tables.sweep();
+    app.every(3600_000, async () => tables.sweep());
+    app.onClose(async () => {
+      await tables.close();
     });
 
-    app.route('GET /api/tables', ({ actor }) => tables.list(actor));
+    app.route('GET /api/tables', async ({ actor }) => tables.list(actor));
     const guestOpens = app.clientLimit(BUDGET.guests.opensPerClientHour, 3600_000);
     app.route('POST /api/tables', async (ctx) => {
       // The service checks the kind of table asked for.
@@ -144,10 +144,10 @@ export default defineFeature({
       tables.partners(actor, params.id),
     );
     app.route('GET /api/table-invites', ({ actor }) => tables.invited(actor));
-    app.route('POST /api/table-invites/:id/decline', (ctx) => {
+    app.route('POST /api/table-invites/:id/decline', async (ctx) => {
       ctx.require('table.leave');
       acts(ctx.actor.id!);
-      tables.decline(ctx.actor, ctx.params.id);
+      await tables.decline(ctx.actor, ctx.params.id);
       return { ok: true };
     });
     for (const action of PEER_ACTIONS) {
@@ -163,20 +163,20 @@ export default defineFeature({
       );
     }
 
-    app.upgrade('/api/live', (req, raw, head, actor) => {
+    app.upgrade('/api/live', async (req, raw, head, actor) => {
       const q = new URL(req.url ?? '/', app.config.origin).searchParams;
       const id = q.get('table') ?? '';
       const peer = q.get('peer');
       if (raw.destroyed) return;
       if (actor.id) connects(actor.id);
       if (!actor.id || actor.guest) guestConnects(req);
-      if (!tables.admits(actor, id)) return void raw.destroy();
+      if (!(await tables.admits(actor, id))) return void raw.destroy();
       if (!actor.id || actor.guest) {
         const release = guestHold(req);
         if (!release) return void raw.destroy();
         raw.once('close', release);
       }
-      let stop: (() => void) | undefined;
+      let stop: (() => Promise<void>) | undefined;
       // Devices running a match alone may pass messages through the server.
       // Without plans, only real-time games have such matches.
       const plans = billing(app).enabled;
@@ -192,7 +192,7 @@ export default defineFeature({
           // And say when their page leaves sight or returns.
           else if (socket && (m === 'away' || m === 'back')) tables.look(id, socket, m === 'back');
         },
-        closed: () => stop?.(),
+        closed: async () => stop?.(),
       });
       const valid = actor.id ? async () => (await app.identify(req)).id === actor.id : undefined;
       if (socket)

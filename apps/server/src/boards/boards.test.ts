@@ -48,7 +48,7 @@ const def = async (id: string) =>
   (await a.app.catalog.get('slam'))!.manifest.boards.find((b) => b.id === id)!;
 async function record(player: string, value: number, durationMs = 1000, day = platformDay()) {
   const { manifest } = (await a.app.catalog.get('slam'))!;
-  boards().record({
+  await boards().record({
     game: 'slam',
     match: 'm',
     manifest,
@@ -62,9 +62,7 @@ async function record(player: string, value: number, durationMs = 1000, day = pl
   });
 }
 const ranks = async (id: string) =>
-  boards()
-    .list('slam', await def(id))
-    .rows.map((r) => [r.player, r.rank]);
+  (await boards().list('slam', await def(id))).rows.map((r) => [r.player, r.rank]);
 
 describe('points', () => {
   it('combines results', () => {
@@ -93,22 +91,22 @@ describe('points', () => {
       ['b', 2],
       ['a', 3],
     ]);
-    expect(boards().standing('slam', await def('few'), 'a')?.time).toBe(900);
-    expect(boards().standing('slam', await def('best'), 'a')?.time).toBeUndefined();
+    expect((await boards().standing('slam', await def('few'), 'a'))?.time).toBe(900);
+    expect((await boards().standing('slam', await def('best'), 'a'))?.time).toBeUndefined();
     expect((await ranks('fast'))[0]).toEqual(['b', 1]);
   });
 
   it('adds the neighborhood of a player below the top', async () => {
     for (let i = 0; i < 20; i++)
       await record(`p${String(i).padStart(2, '0')}`, i < 12 ? 100 - i : 50);
-    const l = boards().list('slam', await def('best'), { limit: 5, viewer: 'p15' });
+    const l = await boards().list('slam', await def('best'), { limit: 5, viewer: 'p15' });
     expect(l.total).toBe(20);
     expect(l.rows.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5, 13, 13, 13, 13, 13]);
     expect(l.me).toMatchObject({ rank: 13, player: 'p15' });
   });
 
   it('handles seasons, moderation, and resets', async () => {
-    expect(boards().list('slam', await def('past')).period).toBeNull();
+    expect((await boards().list('slam', await def('past'))).period).toBeNull();
     await record('a', 5);
     await record('b', 3);
     const path = '/games/slam/boards/best';
@@ -122,7 +120,7 @@ describe('points', () => {
     expect(await ranks('best')).toEqual([]);
     await record('a', 7);
     expect(await ranks('best')).toEqual([['a', 1]]);
-    boards().reset('slam', 'best');
+    await boards().reset('slam', 'best');
     expect(await ranks('best')).toEqual([]);
     expect((await a.as(null)(`${path}?day=nope`)).status).toBe(400);
     expect((await a.as(null)('/games/slam/boards/none')).status).toBe(404);
@@ -138,14 +136,15 @@ describe('votes', () => {
     const r = a.app.rankings.get('votes')!;
     if (!isVoteRanking(r)) throw new Error('No votes');
     const ref = { game: 'slam', board: await def('crowd'), period: platformDay() };
-    const seen = (skip?: string[]) =>
-      r
-        .ballot(ref, a.ids.val, 10, false, skip && new Set(skip.map((p) => a.ids[p])))
-        .entries.map((e) => e.entry)
+    const seen = async (skip?: string[]) =>
+      (
+        await r.ballot(ref, a.ids.val, 10, false, skip && new Set(skip.map((p) => a.ids[p])))
+      ).entries
+        .map((e) => e.entry)
         .sort();
-    expect(seen()).toEqual(['ann', 'bob', 'cyd']);
-    expect(seen([])).toEqual(['ann', 'bob', 'cyd']);
-    expect(seen(['ann', 'cyd'])).toEqual(['bob']);
+    expect(await seen()).toEqual(['ann', 'bob', 'cyd']);
+    expect(await seen([])).toEqual(['ann', 'bob', 'cyd']);
+    expect(await seen(['ann', 'cyd'])).toEqual(['bob']);
   });
 
   const path = '/games/slam/boards/crowd';

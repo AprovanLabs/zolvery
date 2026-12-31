@@ -12,6 +12,7 @@ import { MIGRATIONS as AUTH } from '../auth/players';
 import { auth, cookieFrom, signIn, visit } from '../auth/testing';
 import boards from '../boards';
 import { BUDGET } from '../core/config';
+import * as sequential from '../core/seq';
 import { diskStorage } from '../core/storage';
 import { all } from '../core/storage/testing';
 import { openStore } from '../core/store';
@@ -111,20 +112,20 @@ describe('drafts', () => {
     expect((await s.call(at(d), { seq: 1, files: files('Mine') })).body.seq).toBe(2);
     expect((await s.call(at(d, '/publish'), { seq: 2 })).status).toBe(403);
 
-    expect(service.save(d.id, 1, files('Stale'))).toBeNull();
-    expect(service.save(d.id, 2, files('Saved'))).toBe(3);
+    expect(await service.save(d.id, 1, files('Stale'))).toBeNull();
+    expect(await service.save(d.id, 2, files('Saved'))).toBe(3);
     expect(await service.preview(d.id, files('Tried'))).toMatchObject({
       ok: true,
       manifest: { name: 'Tried' },
     });
-    expect(service.draft(d.id)!.name).toBe('Saved');
+    expect((await service.draft(d.id))!.name).toBe('Saved');
 
-    const more = Array.from({ length: BUDGET.compile.drafts - 1 }, () =>
+    const more = await sequential.from({ length: BUDGET.compile.drafts - 1 }, async () =>
       service.create(who, files()),
     );
-    expect(() => service.create(who, files())).toThrow(/at most/);
-    service.remove(more[0].id);
-    expect(service.draft(more[0].id)).toBeNull();
+    await expect(service.create(who, files())).rejects.toThrow(/at most/);
+    await service.remove(more[0].id);
+    expect(await service.draft(more[0].id)).toBeNull();
     expect((await s.call(at(d, '/delete'), {})).status).toBe(200);
 
     who = { ...ada, maker: false, moderator: true };
@@ -134,7 +135,7 @@ describe('drafts', () => {
     for (let i = 0; i <= BUDGET.compile.draftBuilds; i++) {
       const r = await s.call('/api/maker/games', { files: files() });
       codes.push(r.status);
-      if (r.body.id) service.remove(r.body.id);
+      if (r.body.id) await service.remove(r.body.id);
     }
     expect(codes).toContain(429);
   });
@@ -157,27 +158,27 @@ describe('drafts', () => {
 
     // Drafts from before icons were tracked get theirs.
     const old = openStore(':memory:');
-    old.migrate('auth', AUTH);
-    old.migrate('publish', MIGRATIONS.slice(0, 4));
-    old.run(
+    await old.migrate('auth', AUTH);
+    await old.migrate('publish', MIGRATIONS.slice(0, 4));
+    await old.run(
       `INSERT INTO players (id, subject, email, name, name_key, created) VALUES ('p', 'p', '', 'p', 'p', 0)`,
     );
     for (const [id, f] of [
       ['a', { ...files(), 'icon.png': { base64: 'AAAA' } }],
       ['b', { ...files(), 'art/icon.svg': svg }],
     ] as const)
-      old.run(
+      await old.run(
         `INSERT INTO maker_games (id, owner, name, files, digest, created, updated)
          VALUES (?, 'p', 'n', ?, 'd', 0, 0)`,
         id,
         JSON.stringify(f),
       );
-    old.migrate('publish', MIGRATIONS);
-    expect(old.all('SELECT id, draft_icon FROM maker_games ORDER BY id')).toEqual([
+    await old.migrate('publish', MIGRATIONS);
+    expect(await old.all('SELECT id, draft_icon FROM maker_games ORDER BY id')).toEqual([
       { id: 'a', draft_icon: 1 },
       { id: 'b', draft_icon: 0 },
     ]);
-    old.close();
+    await old.close();
 
     const one = (await s.call(at(d, '/publish'), { seq: 1 })).body;
     expect(await listed()).toBe(`/g/${one.version.version}/icon`);
@@ -211,7 +212,9 @@ describe('publishing', () => {
     await start();
     const events: Published[] = [];
     const service = s.app.services.get(PUBLISHING);
-    service.onPublish((e) => events.push(e));
+    service.onPublish(async (e) => {
+      events.push(e);
+    });
 
     const d = await make({ ...files(), 'rules.md': 'Tap.', 'icon.svg': '<svg/>' });
     expect((await s.call(at(d, '/check'), {})).body.ok).toBe(true);
@@ -329,8 +332,8 @@ describe('publishing', () => {
     // Deleting the game closes its matches and drops its content.
     who = ada;
     await s.call(at(d, '/delete'), {});
-    expect(service.get(second.id)?.status).toBe('closed');
-    expect(service.content.get('tapper', platformDay())).toBeNull();
+    expect((await service.get(second.id))?.status).toBe('closed');
+    expect(await service.content.get('tapper', platformDay())).toBeNull();
   });
 
   it('starts a board over when its order changes', async () => {
@@ -418,7 +421,7 @@ describe('publishing', () => {
     const d = await make();
     await s.call(at(d, '/publish'), { seq: 1 });
     expect((await s.call('/api/remix/tapper')).body.mine).toBe(d.id);
-    expect(service.setHidden('tapper', true)).toBe(true);
+    expect(await service.setHidden('tapper', true)).toBe(true);
     await s.call(at(d), { seq: 1, files: files('Other') });
     expect((await s.call(at(d, '/publish'), { seq: 2 })).status).toBe(403);
     expect((await s.call(at(d, '/delete'), {})).status).toBe(403);
@@ -426,9 +429,9 @@ describe('publishing', () => {
     expect((await s.call('/api/games')).body).toEqual([]);
     expect((await s.call('/api/remix/tapper', {})).status).toBe(403);
     who = ada;
-    service.setHidden('tapper', false);
+    await service.setHidden('tapper', false);
     expect((await s.call(at(d, '/delete'), {})).status).toBe(200);
-    expect(service.game('tapper')).toBeNull();
+    expect(await service.game('tapper')).toBeNull();
     expect((await s.call('/api/games/tapper')).status).toBe(404);
     // The slug stays retired.
     const again = await make();
@@ -440,7 +443,9 @@ describe('publishing', () => {
     const d = await make();
     await s.call(at(d, '/publish'), { seq: 1 });
     await make(files('Draft'));
-    const { source } = s.app.store.get<{ source: string }>('SELECT source FROM maker_versions')!;
+    const { source } = (await s.app.store.get<{ source: string }>(
+      'SELECT source FROM maker_versions',
+    ))!;
     const blobs = s.app.blobs('published');
     expect(await blobs.get(source)).not.toBeNull();
     who = bob;
@@ -450,9 +455,9 @@ describe('publishing', () => {
 
     await deleteAda();
 
-    const left = s.app.store.all('SELECT id FROM maker_games');
+    const left = await s.app.store.all('SELECT id FROM maker_games');
     expect(left).toEqual([{ id: r.id }]);
-    expect(s.app.store.all('SELECT 1 FROM maker_versions')).toHaveLength(1);
+    expect(await s.app.store.all('SELECT 1 FROM maker_versions')).toHaveLength(1);
     expect((await s.call('/api/games/copy')).body.parent).toMatchObject({
       name: 'a removed game',
       author: 'a former maker',
@@ -527,15 +532,15 @@ describe('leftovers', () => {
       await s.call(at(gone, '/publish'), { seq: 1 });
       await s.call(at(kept, '/publish'), { seq: 1 });
       const blobs = diskStorage(dir).folder('published');
-      const row = (id: string) =>
-        s.app.store.get<Record<string, string>>(
+      const row = async (id: string) =>
+        (await s.app.store.get<Record<string, string>>(
           'SELECT source, rules, frame, icon FROM maker_versions WHERE game = ?',
           id,
-        )!;
-      const lost = row(gone.id).source;
-      const live = Object.values(row(kept.id));
+        ))!;
+      const lost = (await row(gone.id)).source;
+      const live = Object.values(await row(kept.id));
       // As if the server stopped between dropping the rows and removing the files.
-      s.app.store.run('DELETE FROM maker_games WHERE id = ?', gone.id);
+      await s.app.store.run('DELETE FROM maker_games WHERE id = ?', gone.id);
       const part = join(dir, 'published', lost.slice(0, 2), `${lost}.12.abc`);
       await writeFile(part, 'half');
       await s.close();
@@ -631,10 +636,10 @@ describe('API tokens', () => {
     expect((await s.call('/api/maker/me', undefined, bearer(t))).status).toBe(401);
 
     const u = await issue('drafts');
-    s.app.store.run('UPDATE players SET maker = 0 WHERE id = ?', ada.id);
+    await s.app.store.run('UPDATE players SET maker = 0 WHERE id = ?', ada.id);
     expect((await s.call('/api/maker/me', undefined, bearer(u))).status).toBe(403);
     expect((await s.call('/api/tokens', { scope: 'drafts' }, cookie)).status).toBe(403);
-    s.app.store.run('UPDATE players SET maker = 1 WHERE id = ?', ada.id);
+    await s.app.store.run('UPDATE players SET maker = 1 WHERE id = ?', ada.id);
     const m = await signIn(s, 'mod');
     await s.call(`/api/makers/${ada.id}/remove`, {}, m.headers);
     expect((await s.call('/api/maker/me', undefined, bearer(u))).status).toBe(401);

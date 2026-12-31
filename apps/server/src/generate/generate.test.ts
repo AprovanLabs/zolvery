@@ -90,9 +90,9 @@ async function start(gens: Record<string, Generator>, env: NodeJS.ProcessEnv = O
 }
 
 /** A service whose model answers from `answer`. */
-function custom(g: Generator, answer: (r: ModelRequest) => string | Error, quote = 100_000) {
+async function custom(g: Generator, answer: (r: ModelRequest) => string | Error, quote = 100_000) {
   const asked: ModelRequest[] = [];
-  const svc = createGenerate(
+  const svc = await createGenerate(
     s.app,
     {
       budget: 1,
@@ -185,7 +185,7 @@ describe('generation', () => {
     expect(seen[0].builtIn).toBe('built in');
     expect(seen[1].recent).toEqual([`riddle ${d1}`]);
     expect(await t.served(on(0))).toBeNull();
-    expect(t.content.get('riddle', d1)).toBeNull();
+    expect(await t.content.get('riddle', d1)).toBeNull();
     const st = await t.status();
     expect(st).toMatchObject({ enabled: true, cap: 2, max: 2, calls: 4, spent: 0.02 });
     expect(st.games[0]).toMatchObject({ spent: 0.02, budget: 1, active: true });
@@ -198,12 +198,12 @@ describe('generation', () => {
     const m = await s.as('ann')('/matches', { game: 'riddle' });
     expect(m.status).toBe(200);
     expect(JSON.stringify(m.body)).not.toContain('riddle 2');
-    expect(s.app.services.get(MATCHES).get(m.body.id)!.match!.content).toBe(`riddle ${d1}`);
+    expect((await s.app.services.get(MATCHES).get(m.body.id))!.match!.content).toBe(`riddle ${d1}`);
 
     vi.setSystemTime(Date.now() + 200 * DAY);
-    s.app.services.get(MATCHES).sweep();
+    await s.app.services.get(MATCHES).sweep();
     expect(await t.served(d1)).toBe(`riddle ${d1}`);
-    expect(t.g.get('riddle', d1)).toMatchObject({
+    expect(await t.g.get('riddle', d1)).toMatchObject({
       status: 'stored',
       model: 'fake',
       content: `riddle ${d1}`,
@@ -220,7 +220,7 @@ describe('generation', () => {
         if (c === 'dull') throw new Error('Too dull');
       },
     });
-    const { svc, asked } = custom(g, () => JSON.stringify(answers.shift()));
+    const { svc, asked } = await custom(g, () => JSON.stringify(answers.shift()));
     await svc.run();
     expect(asked).toHaveLength(2);
     expect(asked[1].turns[0].text).toContain('Needs a riddle');
@@ -253,7 +253,7 @@ describe('generation', () => {
         },
       }),
     });
-    const { svc } = custom(g, (r) =>
+    const { svc } = await custom(g, (r) =>
       r.turns[0].text === 'rude'
         ? '{"ok":false,"reason":"Rude"}'
         : r.sample === '{"ok":true}'
@@ -266,7 +266,7 @@ describe('generation', () => {
 
   it('waits after the model fails', async () => {
     await start({ riddle: gen() });
-    const { svc, asked } = custom(gen(), () => new ModelError('Down'));
+    const { svc, asked } = await custom(gen(), () => new ModelError('Down'));
     await svc.run();
     expect(asked).toHaveLength(1);
     expect((await svc.status()).games[0].days[0]).toMatchObject({ status: 'waiting', tries: 1 });
@@ -317,16 +317,16 @@ describe('generation', () => {
     await t.content.set(game, on(1), 'by hand');
     await t.g.run();
     expect(await t.served(on(1))).toBe('by hand');
-    expect(t.g.get('riddle', on(1))).toBeNull();
+    expect(await t.g.get('riddle', on(1))).toBeNull();
     await t.act(on(2), 'drop');
     await t.content.set(game, on(3), 'edited');
     await t.g.run();
     expect(await t.served(on(2))).toBeNull();
-    expect(t.g.get('riddle', on(2))!.status).toBe('dropped');
-    expect(t.g.get('riddle', on(3))).toMatchObject({ status: 'replaced', content: null });
+    expect((await t.g.get('riddle', on(2)))!.status).toBe('dropped');
+    expect(await t.g.get('riddle', on(3))).toMatchObject({ status: 'replaced', content: null });
     expect(await t.served(on(3))).toBe('edited');
     expect((await t.act(on(3), 'retry')).status).toBe(409);
-    t.content.remove('riddle', on(3));
+    await t.content.remove('riddle', on(3));
     expect(await t.served(on(3))).toBe(`riddle ${on(3)}`);
     await t.content.set(game, on(3), 'edited');
     await t.act(on(3), 'drop');
@@ -336,7 +336,7 @@ describe('generation', () => {
   it('never overwrites content added while it worked', async () => {
     const t = await start({ riddle: gen() });
     const game = (await s.app.catalog.get('riddle'))!;
-    const { svc } = custom(
+    const { svc } = await custom(
       gen({
         ahead: 1,
         make: async ({ day }) => {
@@ -348,7 +348,7 @@ describe('generation', () => {
     );
     await svc.run();
     expect(await t.served(on(1))).toBe('by hand');
-    expect(svc.get('riddle', on(1))!.status).toBe('dropped');
+    expect((await svc.get('riddle', on(1)))!.status).toBe('dropped');
   });
 
   const picky = puzzle({
@@ -364,14 +364,14 @@ describe('generation', () => {
   it('drops upcoming content a new version cannot play, even when off', async () => {
     const t = await start({ riddle: gen({ ahead: 1 }) });
     await t.g.run();
-    const off = createGenerate(s.app, null, {});
+    const off = await createGenerate(s.app, null, {});
     await republish(puzzle({ description: 'Same' }));
     await off.run();
     expect(await t.served(on(1))).not.toBeNull();
     await republish(picky);
     await off.run();
     expect(await t.served(on(1))).toBeNull();
-    expect(off.get('riddle', on(1))!.status).toBe('waiting');
+    expect((await off.get('riddle', on(1)))!.status).toBe('waiting');
   });
 
   it('serves the same content in replays of past days', async () => {
@@ -384,14 +384,14 @@ describe('generation', () => {
       const r = await s.as('ann')(`/games/riddle/archive/${day}`, { fresh: true });
       expect(r.status).toBe(200);
       expect(JSON.stringify(r.body)).not.toContain('riddle 2');
-      return matches.get(r.body.id)!.match!.content;
+      return (await matches.get(r.body.id))!.match!.content;
     };
 
     vi.setSystemTime(Date.now() + DAY);
     expect((await t.act(d1, 'drop')).status).toBe(409);
     expect((await t.act(d1, 'retry')).status).toBe(400);
     const m = await s.as('ann')('/matches', { game: 'riddle' });
-    expect(matches.get(m.body.id)!.match!.content).toBe(`riddle ${d1}`);
+    expect((await matches.get(m.body.id))!.match!.content).toBe(`riddle ${d1}`);
 
     vi.setSystemTime(Date.now() + 4 * DAY);
     const listed = (await s.as('ann')('/games/riddle/archive')).body.days;
@@ -403,21 +403,21 @@ describe('generation', () => {
     // A version that can't play old content falls back, and a later fix restores it.
     await republish(picky);
     expect(await replay(d1)).toBe('built in');
-    expect(t.g.get('riddle', d1)).toMatchObject({ status: 'failed', content: null });
+    expect(await t.g.get('riddle', d1)).toMatchObject({ status: 'failed', content: null });
     await republish(puzzle({ description: 'Fixed' }));
     expect(await replay(d1)).toBe(`riddle ${d1}`);
-    expect(t.g.get('riddle', d1)!.status).toBe('stored');
+    expect((await t.g.get('riddle', d1))!.status).toBe('stored');
 
     expect((await t.status()).games[0].days.map((d) => d.day)).toContain(d2);
-    const kept = () => matches.archived('riddle', CALENDAR, s.ids.ann, d2);
-    expect(kept()).not.toBeNull();
+    const kept = async () => matches.archived('riddle', CALENDAR, s.ids.ann, d2);
+    expect(await kept()).not.toBeNull();
     expect((await t.act(d2, 'drop')).status).toBe(200);
-    expect(kept()).toBeNull();
-    expect(matches.archived('riddle', CALENDAR, s.ids.ann, d1)).not.toBeNull();
+    expect(await kept()).toBeNull();
+    expect(await matches.archived('riddle', CALENDAR, s.ids.ann, d1)).not.toBeNull();
     expect(await replay(d2)).toBe('built in');
 
-    matches.drop('riddle');
-    expect(t.g.get('riddle', d1)).toBeNull();
+    await matches.drop('riddle');
+    expect(await t.g.get('riddle', d1)).toBeNull();
   });
 
   it('generates only for official games', async () => {

@@ -11,13 +11,13 @@ const TOKEN = /^([0-9a-f]{32})([0-9a-f]{8})([0-9a-f]{32})$/;
  * stay the same within one period, so open frames don't reload. `built` gives
  * the icon of a first-party version that is unlisted, or undefined for any other.
  */
-export function fileGate(
+export async function fileGate(
   db: MakerDb,
   frameOrigin: string | null,
   built: (version: string) => { icon: string | null } | undefined = () => undefined,
   now = () => Date.now(),
-): FileGate & { sign(version: string, icon: string | null): FileUrls } {
-  const key = db.key();
+): Promise<FileGate & { sign(version: string, icon: string | null): FileUrls }> {
+  const key = await db.key();
   const period = BUDGET.review.fileMs;
   const mac = (body: string) => createHmac('sha256', key).update(body).digest('hex').slice(0, 32);
   const sign = (version: string, icon: string | null): FileUrls => {
@@ -32,10 +32,10 @@ export function fileGate(
   };
   return {
     sign,
-    urls(version) {
+    async urls(version) {
       const b = built(version);
       if (b) return sign(version, b.icon);
-      const v = db.exposure(version);
+      const v = await db.exposure(version);
       return v && (v.unlisted || !(v.approved && v.listed !== null)) ? sign(version, v.icon) : null;
     },
     open(token) {

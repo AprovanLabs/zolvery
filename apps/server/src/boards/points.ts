@@ -54,12 +54,12 @@ export function points(store: Store, now = () => Date.now()): Ranking {
           : {}),
       }),
     }),
-    apply(r) {
+    async apply(r) {
       const b = r.board;
       if (b.kind !== 'score') return;
       for (const e of r.entries) {
         if (e.kind === 'votes') continue;
-        const old = store.get<Pair>(
+        const old = await store.get<Pair>(
           `SELECT value, tiebreak FROM board_points WHERE ${WHERE} AND player = ?`,
           ...key(r),
           e.player,
@@ -67,7 +67,7 @@ export function points(store: Store, now = () => Date.now()): Ranking {
         const out = combine(b, old, rankBy(b, e, r.durationMs));
         if (!out) continue;
         const s = sign(b);
-        store.run(
+        await store.run(
           `INSERT INTO board_points (game, board, period, player, name, value, tiebreak, score, tie, at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
            ON CONFLICT (game, board, period, player) DO UPDATE SET name = excluded.name, value = excluded.value,
@@ -83,6 +83,8 @@ export function points(store: Store, now = () => Date.now()): Ranking {
         );
       }
     },
-    forget: (player) => void store.run('DELETE FROM board_points WHERE player = ?', player),
+    forget: async (player) => {
+      await store.run('DELETE FROM board_points WHERE player = ?', player);
+    },
   };
 }

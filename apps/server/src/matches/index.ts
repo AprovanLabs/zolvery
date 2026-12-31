@@ -63,23 +63,23 @@ export default defineFeature({
     PLAYED_SQL,
     ARRIVAL_SQL,
   ],
-  setup(app) {
-    const matches = createMatches(app);
+  async setup(app) {
+    const matches = await createMatches(app);
     app.services.provide(MATCHES, matches);
     const players = app.services.get(PLAYERS);
-    players.onDelete((id) => matches.forget(id));
+    players.onDelete(async (id) => matches.forget(id));
     const guests = app.services.find(GUEST_PLAYERS);
-    guests?.onMerge((guest, account) => matches.transfer(guest, account));
+    guests?.onMerge(async (guest, account) => matches.transfer(guest, account));
     if (guests)
-      matches.onMove((after, before) => {
+      matches.onMove(async (after, before) => {
         if (
           after.casual &&
           after.result?.forfeit === undefined &&
           after.match?.seq !== before.match?.seq
         ) {
-          const seat = matches.mover(after.id);
+          const seat = await matches.mover(after.id);
           const who = seat === null ? null : after.seats[seat]?.player;
-          if (who) guests.played(who);
+          if (who) await guests.played(who);
         }
       });
     const guestMoves = app.clientLimit(BUDGET.guests.movesPerClient, 60_000);
@@ -89,18 +89,18 @@ export default defineFeature({
     // Once every feature has set up the catalog, and before conceded matches settle.
     app.onStart(async () => {
       await matches.carryOver().catch((e) => console.error(e));
-      matches.sweep();
+      await matches.sweep();
     });
-    app.every(3600_000, () => matches.sweep());
+    app.every(3600_000, async () => matches.sweep());
 
     const view = async (r: MatchRecord, game: GameDetail, player: string): Promise<LiveMatch> => ({
       ...(await matches.view(r, player)),
-      today: game.manifest.daily ? matches.today(game, player) : null,
+      today: game.manifest.daily ? await matches.today(game, player) : null,
     });
 
     const mine = async ({ actor, params }: Ctx) => {
       if (!actor.id) throw new HttpError(401, 'Sign in first');
-      const r = matches.get(params.id);
+      const r = await matches.get(params.id);
       if (!r?.seats.some((s) => s.player === actor.id))
         throw new HttpError(404, "We couldn't find that game");
       return { r, game: await gameFor(app, actor, r.game), player: actor.id };
@@ -136,23 +136,23 @@ export default defineFeature({
           throw new HttpError(400, (e as Error).message);
         }
       }
-      let current = matches.current(game.slug, player, daily);
+      let current = await matches.current(game.slug, player, daily);
       // Solo matches start ranked, so an unranked one outlived a reset of the boards.
       if (current && (!current.ranked || (await gone(current, game)))) {
-        matches.abandon(current.id);
+        await matches.abandon(current.id);
         current = null;
       }
       // A real-time run that began can't be resumed.
       let fresh = o.fresh;
       if (current?.mode === 'replay' && current.match?.seq) {
-        matches.close(current.id);
+        await matches.close(current.id);
         current = null;
         fresh = true;
       }
       if (daily) {
         if (current) return current;
-        const today = matches.today(game, player);
-        const last = today.match && matches.get(today.match.id);
+        const today = await matches.today(game, player);
+        const last = today.match && (await matches.get(today.match.id));
         // Show the last match when the player returns or has no attempts left.
         if (last?.match && (!fresh || today.used >= today.attempts) && !(await gone(last, game)))
           return last;
@@ -167,7 +167,7 @@ export default defineFeature({
       starts(player);
       const create = () => matches.create({ game, seats, settings, daily, solo: true });
       const made = await (daily ? create() : withinAllowance(app, actor, create));
-      if (current) matches.close(current.id);
+      if (current) await matches.close(current.id);
       return made;
     }
 
@@ -204,7 +204,7 @@ export default defineFeature({
 
     app.route('GET /api/games/:slug/unfinished', async ({ actor, params }) => {
       const game = await gameFor(app, actor, params.slug);
-      const r = actor.id ? matches.current(game.slug, actor.id, false) : null;
+      const r = actor.id ? await matches.current(game.slug, actor.id, false) : null;
       // Only matches `start` would resume, and only once someone has moved.
       if (!r?.ranked || !r.match?.seq || r.mode === 'replay' || (await gone(r, game))) return null;
       const found: Unfinished = {
@@ -223,13 +223,13 @@ export default defineFeature({
     app.route('GET /api/today', async ({ actor }): Promise<Progress> => {
       const player = actor.id;
       if (!player) return {};
-      const played = matches.playedToday(player);
+      const played = await matches.playedToday(player);
       const boards = app.services.get(BOARDS);
       const out: Progress = {};
       for (const g of await app.catalog.list()) {
         if (!can(actor, 'game.view', g)) continue;
         const daily = g.manifest.boards.find((b) => b.period === 'day');
-        const rank = daily ? (boards.standing(g.slug, daily, player)?.rank ?? null) : null;
+        const rank = daily ? ((await boards.standing(g.slug, daily, player))?.rank ?? null) : null;
         const status = played.get(g.slug) ?? (rank === null ? null : 'finished');
         if (status) out[g.slug] = { status, rank };
       }
@@ -238,7 +238,7 @@ export default defineFeature({
 
     // Profiles are public, so their results are too.
     app.route('GET /api/players/:id/matches', async ({ actor, params, url, require }) => {
-      const p = players.get(params.id);
+      const p = await players.get(params.id);
       if (!p || !can(actor, 'player.view', { ownerId: p.id, hidden: p.hidden }))
         throw new HttpError(404, "That player doesn't exist");
       const casual = url.searchParams.get('casual') === '1';
@@ -251,7 +251,7 @@ export default defineFeature({
       );
       const q = url.searchParams;
       const before = Number(q.get('before')) || undefined;
-      const h = matches.history(params.id, {
+      const h = await matches.history(params.id, {
         only: [...seen.keys()],
         game: q.get('game') ?? undefined,
         limit: intParam(q.get('limit'), 20, 50),
@@ -277,8 +277,10 @@ export default defineFeature({
       const from = ctx.url.searchParams.get('from') ?? platformDay();
       const to = ctx.url.searchParams.get('to') ?? '9999-12-31';
       if (!isDay(from) || !isDay(to)) throw new HttpError(400, 'Use days like 2026-01-31');
-      const days = new Map(matches.content.list(game.slug, from, to).map((d) => [d.day, d]));
-      for (const d of matches.content.held?.list(game.slug, from, to) ?? [])
+      const days = new Map(
+        (await matches.content.list(game.slug, from, to)).map((d) => [d.day, d]),
+      );
+      for (const d of (await matches.content.held?.list(game.slug, from, to)) ?? [])
         days.set(d.day, { ...d, held: true });
       return [...days.values()].sort((a, b) => (a.day < b.day ? -1 : 1));
     });
@@ -290,8 +292,8 @@ export default defineFeature({
       const hold = matches.content.held;
       if (hold) {
         const checked = await matches.content.check(game, day, content);
-        if (hold.keep(ctx.actor, game, day, checked)) return { day, content, held: true };
-        if (!matches.content.put(game.slug, day, checked))
+        if (await hold.keep(ctx.actor, game, day, checked)) return { day, content, held: true };
+        if (!(await matches.content.put(game.slug, day, checked)))
           throw new HttpError(409, 'Players have already started that day');
         return { day, content };
       }
@@ -301,8 +303,8 @@ export default defineFeature({
     app.route(`DELETE ${base}/:day`, async (ctx) => {
       const game = await authored(ctx);
       // Removing what waits leaves the approved content in place.
-      if (matches.content.held?.drop(game.slug, ctx.params.day)) return { ok: true };
-      matches.content.remove(game.slug, ctx.params.day);
+      if (await matches.content.held?.drop(game.slug, ctx.params.day)) return { ok: true };
+      await matches.content.remove(game.slug, ctx.params.day);
       return { ok: true };
     });
   },

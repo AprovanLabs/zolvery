@@ -58,7 +58,7 @@ const local = async (who: string | null, slug = 'one') => {
   await s!.as(who)(`/games/${slug}/activity`, { kind: 'start' });
   await s!.as(who)(`/games/${slug}/activity`, { kind: 'finish' });
 };
-const days = () =>
+const days = async () =>
   s!.app.store.all<{ game: string; player: string; served: number; testing: number }>(
     'SELECT game, player, served, testing FROM usage_days ORDER BY game, player',
   );
@@ -70,7 +70,7 @@ it('counts one day per account and game, leaving out makers, guests, and forfeit
   await local('maker');
   await local(null);
   await s.as('bo')('/games/one/activity', { kind: 'finish' });
-  expect(days()).toEqual([{ game: 'one', player: s.ids.ann, served: 0, testing: 0 }]);
+  expect(await days()).toEqual([{ game: 'one', player: s.ids.ann, served: 0, testing: 0 }]);
 
   await s.play('ann', 'one', ['win']);
   await s.play('maker', 'one', ['win']);
@@ -84,7 +84,7 @@ it('counts one day per account and game, leaving out makers, guests, and forfeit
   });
   await matches.forfeit(m.id, s.ids.bo);
   await s.as('ann')('/games/one/rating');
-  expect(days()).toEqual([{ game: 'one', player: s.ids.ann, served: 1, testing: 0 }]);
+  expect(await days()).toEqual([{ game: 'one', player: s.ids.ann, served: 1, testing: 0 }]);
 });
 
 it('neither counts nor asks guests who joined with a name', async () => {
@@ -103,10 +103,10 @@ it('neither counts nor asks guests who joined with a name', async () => {
   expect((await ann(`/matches/${match.id}/moves`, { move: ['win'], seq: 0 })).body.ok).toBe(true);
   await local('gus');
   expect((await ann('/games/duel/rating/ask', {})).body).toEqual({ ask: true });
-  expect(days().map((d) => d.player)).toEqual([s.ids.ann]);
+  expect((await days()).map((d) => d.player)).toEqual([s.ids.ann]);
   expect((await gus('/games/duel/rating/ask', {})).status).toBe(403);
   expect((await gus('/games/duel/rating', { up: true })).status).toBe(403);
-  expect(s.app.services.get(PLAYERS).joined([id]).size).toBe(0);
+  expect((await s.app.services.get(PLAYERS).joined([id])).size).toBe(0);
 });
 
 it('leaves out matches that are too short', async () => {
@@ -144,32 +144,32 @@ it('asks once per game and once a day, and keeps one changeable rating', async (
   });
   expect((await ann('/usage/ratings/d1')).status).toBe(404);
 
-  s.app.store.run('UPDATE usage_asked SET at = at - ?', 2 * DAY);
+  await s.app.store.run('UPDATE usage_asked SET at = at - ?', 2 * DAY);
   expect((await ann('/games/two/rating/ask', {})).body).toEqual({ ask: true });
   await ann('/games/two/rating/dismiss', {});
   await local('ann', 'duel');
-  s.app.store.run('UPDATE usage_asked SET at = at - ?', 2 * DAY);
+  await s.app.store.run('UPDATE usage_asked SET at = at - ?', 2 * DAY);
   expect((await ann('/games/duel/rating/ask', {})).body).toEqual({ ask: false });
-  s.app.store.run('UPDATE usage_asked SET dismissed = dismissed - ?', QUIET_MS);
+  await s.app.store.run('UPDATE usage_asked SET dismissed = dismissed - ?', QUIET_MS);
   expect((await ann('/games/duel/rating/ask', {})).body).toEqual({ ask: true });
 
   await s.remove('ann');
-  expect(s.app.store.all('SELECT 1 FROM usage_ratings')).toEqual([]);
-  expect(s.app.store.all('SELECT 1 FROM usage_asked')).toEqual([]);
-  expect(days()).toEqual([]);
-  pub.retire('one');
+  expect(await s.app.store.all('SELECT 1 FROM usage_ratings')).toEqual([]);
+  expect(await s.app.store.all('SELECT 1 FROM usage_asked')).toEqual([]);
+  expect(await days()).toEqual([]);
+  await pub.retire('one');
 });
 
 it('shows the share who liked a game from 20 ratings', async () => {
   const { s, svc } = await start();
-  const add = (i: number, up: number) =>
+  const add = async (i: number, up: number) =>
     s.app.store.run(
       "INSERT INTO usage_ratings (game, player, up, at) VALUES ('one', ?, ?, ?)",
       `p${i}`,
       up,
       Date.now(),
     );
-  for (let i = 0; i < 19; i++) add(i, i < 15 ? 1 : 0);
+  for (let i = 0; i < 19; i++) await add(i, i < 15 ? 1 : 0);
   await svc.recompute();
   expect((await s.as(null)('/games/one')).body.liked).toBeUndefined();
   await local('ann');
@@ -178,16 +178,16 @@ it('shows the share who liked a game from 20 ratings', async () => {
   const list = (await s.as(null)('/games')).body;
   expect(list.find((g: any) => g.slug === 'one').liked).toBe(80);
 
-  s.app.services.get(PLAYERS).setHidden(s.ids.ann, true);
+  await s.app.services.get(PLAYERS).setHidden(s.ids.ann, true);
   await svc.recompute();
   expect((await s.as(null)('/games/one')).body.liked).toBeUndefined();
 });
 
 it('orders by play, holds a spike, and lets moderators exclude accounts', async () => {
   const { s, svc } = await start();
-  s.app.store.run('UPDATE players SET created = created - ?', 30 * DAY);
+  await s.app.store.run('UPDATE players SET created = created - ?', 30 * DAY);
   const today = platformDay();
-  const put = (slug: string, player: string, day = today) =>
+  const put = async (slug: string, player: string, day = today) =>
     s.app.store.run(
       'INSERT INTO usage_days VALUES (?, ?, ?, 1, 0, ?)',
       slug,
@@ -195,11 +195,11 @@ it('orders by play, holds a spike, and lets moderators exclude accounts', async 
       day,
       Date.now(),
     );
-  put('two', s.ids.ann);
-  put('two', s.ids.bo, addDays(today, -100));
+  await put('two', s.ids.ann);
+  await put('two', s.ids.bo, addDays(today, -100));
   await svc.recompute();
   expect((await s.as(null)('/games')).body[0].slug).toBe('two');
-  expect(days()).toHaveLength(1);
+  expect(await days()).toHaveLength(1);
 
   const mod = s.as('mod');
   expect((await s.as('ann')('/usage/review')).status).toBe(403);
@@ -209,14 +209,14 @@ it('orders by play, holds a spike, and lets moderators exclude accounts', async 
   await mod(`/usage/exclude/${s.ids.ann}`, { excluded: false });
 
   for (let i = 0; i < 30; i++) {
-    s.app.store.run(
+    await s.app.store.run(
       "INSERT INTO players (id, subject, email, name, name_key, created) VALUES (?, ?, '', ?, ?, 0)",
       `x${i}`,
       `x${i}`,
       `x${i}`,
       `x${i}`,
     );
-    put('duel', `x${i}`);
+    await put('duel', `x${i}`);
   }
   await svc.recompute();
   const review = (await mod('/usage/review')).body;
@@ -229,24 +229,24 @@ it('orders by play, holds a spike, and lets moderators exclude accounts', async 
 
 it('keeps play and ratings from private testing out of the public score', async () => {
   let at: number | null = null;
-  const listings = fakeListings((slug) => (slug === 'one' ? at : 1));
+  const listings = fakeListings(async (slug) => (slug === 'one' ? at : 1));
   const { s, svc } = await start([listings.feature]);
   const g = await s.publish('one', game);
   g.private = true;
   await local('ann');
   await s.play('bo', 'one', ['win']);
   await s.as('ann')('/games/one/rating', { up: true });
-  expect(days().map((d) => d.testing)).toEqual([1, 1]);
-  expect(svc.ratings('one')).toMatchObject({ up: 0, testing: { up: 1 } });
+  expect((await days()).map((d) => d.testing)).toEqual([1, 1]);
+  expect(await svc.ratings('one')).toMatchObject({ up: 0, testing: { up: 1 } });
 
   delete g.private;
   at = Date.now();
-  listings.change('one', true);
+  await listings.change('one', true);
   expect((await s.as('ann')('/games/one/rating')).body).toEqual({ can: false, rating: null });
   await local('ann');
   await s.as('ann')('/games/one/rating', { up: false });
-  expect(svc.ratings('one')).toMatchObject({ up: 0, down: 1, testing: { up: 1 } });
-  expect(svc.since('one')).toBe(at);
+  expect(await svc.ratings('one')).toMatchObject({ up: 0, down: 1, testing: { up: 1 } });
+  expect(await svc.since('one')).toBe(at);
 });
 
 const now = Date.parse('2026-12-30T00:00:00Z');

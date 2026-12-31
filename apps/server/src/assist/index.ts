@@ -187,7 +187,7 @@ export function assistFeature(given?: ModelProvider | Models) {
     name: 'assist',
     after: ['auth', 'publish'],
     migrations: [LEDGER_SQL, CREDITS_SQL + JOBS_SQL],
-    setup(app) {
+    async setup(app) {
       const { config, store } = app;
       const { env } = config;
       const fake = !given && config.dev && env.ZOLVERY_AI_FAKE === '1';
@@ -210,28 +210,30 @@ export function assistFeature(given?: ModelProvider | Models) {
       const players = app.services.get(PLAYERS);
       const most = dollarsFrom(env.ZOLVERY_AI_BUDGET, 'ZOLVERY_AI_BUDGET', L.budgetMost);
       const budgetMost = most ?? AI_DAILY_CAP;
-      const ledger = createLedger(
+      const ledger = await createLedger(
         store,
         Date.now,
-        assistPlan(Math.round(budgetMost * MICROS), (id) => {
-          const who = players.get(id);
+        assistPlan(Math.round(budgetMost * MICROS), async (id) => {
+          const who = await players.get(id);
           return !!who && can(who, 'moderate');
         }),
       );
       const plan = ENTITLEMENTS['ai.credits'];
       const fixed = dollarsFrom(env.ZOLVERY_AI_PAID_BUDGET, 'ZOLVERY_AI_PAID_BUDGET', 1000);
       // Twice what every subscriber would spend using all their credits evenly.
-      const paidCap = () =>
+      const paidCap = async () =>
         fixed !== null
           ? Math.round(fixed * MICROS)
           : Math.min(
               L.paidCeiling * MICROS,
               Math.max(
                 L.paidFloor * MICROS,
-                Math.ceil((billing(app).holders(plan) * AI_CREDITS.month * CREDIT * 2) / 30),
+                Math.ceil(
+                  ((await billing(app).holders(plan)) * AI_CREDITS.month * CREDIT * 2) / 30,
+                ),
               ),
             );
-      const credits = createCredits(store, { cap: paidCap, refunds: L.refunds });
+      const credits = await createCredits(store, { cap: paidCap, refunds: L.refunds });
       if (paidModels) app.onStart(() => billing(app).sell(plan));
 
       const free: Payer | null = models && {
@@ -265,34 +267,34 @@ export function assistFeature(given?: ModelProvider | Models) {
 
       const blank = templateFor('blank')!.files;
       /** Ends a request's charges, with those for drawing a new game's icon. */
-      const charge = (owner: string, id: string, outcome: Outcome, drawn: Outcome) => {
+      const charge = async (owner: string, id: string, outcome: Outcome, drawn: Outcome) => {
         const step = stepOf(id, 'icon');
-        credits.finish(owner, id, outcome);
-        credits.finish(owner, step, outcome === 'ok' ? drawn : outcome);
+        await credits.finish(owner, id, outcome);
+        await credits.finish(owner, step, outcome === 'ok' ? drawn : outcome);
         return credits.cost(id, step);
       };
-      for (const j of kept.interrupted()) {
+      for (const j of await kept.interrupted()) {
         // A game finished before the restart is kept without its icon.
         if (j.view.status === 'drawing' && j.view.changes) {
           const view: AssistJob = { ...j.view, status: 'done', reportable: true };
           const seq = view.created
-            ? publishing.save(view.game, view.seq, withChanges(blank, view.changes!))
+            ? await publishing.save(view.game, view.seq, withChanges(blank, view.changes!))
             : view.seq;
           if (seq) {
             if (view.created) Object.assign(view, { seq, accepted: true });
-            if (j.paid) view.credits = charge(j.owner, view.id, 'ok', 'broken');
-            kept.put({ ...j, view });
+            if (j.paid) view.credits = await charge(j.owner, view.id, 'ok', 'broken');
+            await kept.put({ ...j, view });
             continue;
           }
         }
         const error = 'The server restarted before this finished. Try again.';
         const { changes: _, report: __, ...rest } = j.view;
         const view: AssistJob = { ...rest, status: 'failed', error };
-        if (j.paid) view.credits = charge(j.owner, view.id, 'broken', 'broken');
-        if (view.created) publishing.remove(view.game);
-        kept.put({ ...j, view });
+        if (j.paid) view.credits = await charge(j.owner, view.id, 'broken', 'broken');
+        if (view.created) await publishing.remove(view.game);
+        await kept.put({ ...j, view });
       }
-      kept.sweep();
+      await kept.sweep();
       app.every(L.sweepMs, kept.sweep);
 
       let guide = readReference('');
@@ -310,8 +312,8 @@ export function assistFeature(given?: ModelProvider | Models) {
         names = kitNames(guide.all);
       }
 
-      players.onDelete((id) => {
-        credits.forget(id);
+      players.onDelete(async (id) => {
+        await credits.forget(id);
         for (const j of jobs.values()) if (j.owner === id) j.stop.abort();
       });
 
@@ -361,7 +363,7 @@ export function assistFeature(given?: ModelProvider | Models) {
         const said = job.suggestion;
         said.answer = (said.answer ? `${said.answer}\n\n${text}` : text).slice(0, L.keptAnswer);
       };
-      const hold = (
+      const hold = async (
         job: Job,
         p: ModelProvider,
         r: ModelRequest,
@@ -404,7 +406,7 @@ export function assistFeature(given?: ModelProvider | Models) {
               },
             ],
           };
-          const again = hold(job, p, request, typicalIcon(p, request), ref);
+          const again = await hold(job, p, request, typicalIcon(p, request), ref);
           if (again === null) throw failed;
           held = again;
         }
@@ -449,12 +451,12 @@ export function assistFeature(given?: ModelProvider | Models) {
         const p = drawerOf(job.payer.models);
         const d = drawing(askIcon(aboutGame(files, job.title, job.view.prompt), null));
         const ref = stepOf(job.view.id, 'icon');
-        const held = hold(job, p, d.request, typicalIcon(p, d.request), ref);
+        const held = await hold(job, p, d.request, typicalIcon(p, d.request), ref);
         if (held === null) return out;
         job.finished = true;
         job.drawn = 'broken';
         job.view = { ...job.view, status: 'drawing' };
-        kept.put({ ...job, view: { ...job.view, ...out, status: 'drawing' } });
+        await kept.put({ ...job, view: { ...job.view, ...out, status: 'drawing' } });
         try {
           const got = await draw(job, p, d, held, ref);
           const next = 'svg' in got ? { ...files, 'icon.svg': got.svg } : null;
@@ -545,26 +547,31 @@ export function assistFeature(given?: ModelProvider | Models) {
               },
             ],
           };
-          const again = hold(job, job.provider, request, typicalOf(job.provider, request, false));
+          const again = await hold(
+            job,
+            job.provider,
+            request,
+            typicalOf(job.provider, request, false),
+          );
           if (again === null) return failed;
           job.outcome = 'ok';
           held = again;
         }
       }
 
-      const find = (owner: string, id: string): StoredJob | null => {
+      const find = async (owner: string, id: string): Promise<StoredJob | null> => {
         const j = jobs.get(id);
-        return j ? (j.owner === owner ? j : null) : kept.get(owner, id);
+        return j ? (j.owner === owner ? j : null) : await kept.get(owner, id);
       };
       app.services.provide(SUGGESTIONS, {
-        get(owner, id) {
-          const j = find(owner, id);
+        async get(owner, id) {
+          const j = await find(owner, id);
           return j?.view.reportable ? { game: j.title, suggestion: j.suggestion } : null;
         },
       });
 
-      const mine = ({ actor, params }: Ctx) => {
-        const j = find(actor.id!, params.job);
+      const mine = async ({ actor, params }: Ctx) => {
+        const j = await find(actor.id!, params.job);
         if (!j) throw new HttpError(404, 'That proposal has expired');
         return j;
       };
@@ -579,7 +586,7 @@ export function assistFeature(given?: ModelProvider | Models) {
       });
       const iconCost = (m: Models) => typicalIcon(drawerOf(m), iconRequest(' '.repeat(600)));
 
-      const status = (actor: Actor): AssistStatus => {
+      const status = async (actor: Actor): Promise<AssistStatus> => {
         const payer = payerOf(actor);
         if (!payer)
           return {
@@ -593,7 +600,7 @@ export function assistFeature(given?: ModelProvider | Models) {
           };
         const p = payer.models.standard ?? payer.models.best;
         const r = probe(p);
-        const short = payer.wallet.short(actor.id!, p.quote(r), typicalOf(p, r, false));
+        const short = await payer.wallet.short(actor.id!, p.quote(r), typicalOf(p, r, false));
         const creating = [...jobs.values()].find((j) => j.owner === actor.id && j.view.created);
         return {
           enabled: true,
@@ -602,30 +609,30 @@ export function assistFeature(given?: ModelProvider | Models) {
           renewsAt: renewsAt(),
           ...(payer.models.standard ? { tiers: ['best', 'standard'] as AssistTier[] } : {}),
           ...(creating ? { creating: creating.view } : {}),
-          ...(payer.paid ? { credits: credits.credits(actor.id!) } : {}),
-          ...(payer.paid && !credits.adult(actor.id!) ? { confirm: true as const } : {}),
+          ...(payer.paid ? { credits: await credits.credits(actor.id!) } : {}),
+          ...(payer.paid && !(await credits.adult(actor.id!)) ? { confirm: true as const } : {}),
         };
       };
-      app.route('GET /api/assist', ({ actor, require }): AssistStatus => {
+      app.route('GET /api/assist', async ({ actor, require }): Promise<AssistStatus> => {
         // Others hear only whether a plan would open it.
         if (!hasAccount(actor) || actor.plan === undefined) require('ai.use');
         return status(actor);
       });
       app.route(
         'POST /api/assist/adult',
-        ({ actor }) => {
-          credits.confirm(actor.id!);
+        async ({ actor }) => {
+          await credits.confirm(actor.id!);
           return status(actor);
         },
         asking,
       );
 
-      const payerFor = (actor: Actor) => {
+      const payerFor = async (actor: Actor) => {
         if (!models && !paidModels) throw new HttpError(503, "AI help isn't available here");
-        const now = players.get(actor.id!);
+        const now = await players.get(actor.id!);
         const payer = now && payerOf(now);
         if (!now || !payer) throw new HttpError(503, "AI help isn't available here");
-        if (payer.paid && !credits.adult(now.id!))
+        if (payer.paid && !(await credits.adult(now.id!)))
           throw new HttpError(403, 'Confirm that you are 18 or older first');
         return { now, payer };
       };
@@ -638,8 +645,8 @@ export function assistFeature(given?: ModelProvider | Models) {
         if (tier !== undefined && !isTier(tier)) throw new HttpError(400, 'Unknown quality');
         return { prompt: prompt.trim(), tier };
       };
-      const owned = (actor: Actor | null, id: string) => {
-        const game = publishing.game(id);
+      const owned = async (actor: Actor | null, id: string) => {
+        const game = await publishing.game(id);
         if (!game || game.id !== id || !actor || !can(actor, 'draft.edit', game))
           throw new HttpError(404, 'That game was not found');
         return game;
@@ -656,7 +663,7 @@ export function assistFeature(given?: ModelProvider | Models) {
         limit(owner);
       };
 
-      function start(o: {
+      async function start(o: {
         owner: string;
         payer: Payer;
         prompt: string;
@@ -667,24 +674,24 @@ export function assistFeature(given?: ModelProvider | Models) {
         icon?: true;
         from?: string;
         /** Finds or makes the draft once the request is affordable. */
-        game: () => { id: string; name: string; seq: number };
-      }): AssistJob {
+        game: () => Promise<{ id: string; name: string; seq: number }>;
+      }): Promise<AssistJob> {
         const { owner, payer, prompt } = o;
         const { provider, request, typical } = o.plan;
         const id = randomBytes(9).toString('base64url');
         const cost = provider.quote(request);
-        const refuse = () =>
+        const refuse = async () =>
           new HttpError(
             429,
-            payer.refusal[payer.wallet.short(owner, cost, typical) ?? 'all'],
+            payer.refusal[(await payer.wallet.short(owner, cost, typical)) ?? 'all'],
             payer.paid ? 'limit' : undefined,
           );
-        if (payer.wallet.short(owner, cost, typical)) throw refuse();
-        const game = o.game();
-        const held = payer.wallet.reserve(owner, cost, typical, id);
+        if (await payer.wallet.short(owner, cost, typical)) throw await refuse();
+        const game = await o.game();
+        const held = await payer.wallet.reserve(owner, cost, typical, id);
         if (held === null) {
-          if (o.created) publishing.remove(game.id);
-          throw refuse();
+          if (o.created) await publishing.remove(game.id);
+          throw await refuse();
         }
         const job: Job = {
           owner,
@@ -707,8 +714,8 @@ export function assistFeature(given?: ModelProvider | Models) {
           stop: new AbortController(),
           suggestion: { prompt, summary: '', answer: '', model: provider.model },
         };
-        kept.put(job);
-        kept.trim(owner);
+        await kept.put(job);
+        await kept.trim(owner);
         jobs.set(id, job);
         o.plan
           .run(job, held)
@@ -718,7 +725,7 @@ export function assistFeature(given?: ModelProvider | Models) {
             if (!job.stop.signal.aborted) console.error(e);
             return { status: 'failed', error: 'Something went wrong. Try again.' };
           })
-          .then((out) => {
+          .then(async (out) => {
             jobs.delete(id);
             // Left open, so the next start refunds it.
             if (closed) return;
@@ -735,10 +742,10 @@ export function assistFeature(given?: ModelProvider | Models) {
               // A new game goes straight into its draft, even when nobody is watching.
               const seq =
                 view.changes &&
-                publishing.save(game.id, game.seq, withChanges(o.draft, view.changes));
+                (await publishing.save(game.id, game.seq, withChanges(o.draft, view.changes)));
               if (seq) Object.assign(view, { seq, accepted: true });
               else {
-                publishing.remove(game.id);
+                await publishing.remove(game.id);
                 if (view.changes) {
                   delete view.changes;
                   Object.assign(view, { status: 'failed', error: 'That game changed meanwhile.' });
@@ -747,12 +754,12 @@ export function assistFeature(given?: ModelProvider | Models) {
               }
             }
             if (job.from && view.changes) {
-              const prior = kept.get(owner, job.from);
+              const prior = await kept.get(owner, job.from);
               if (prior && !prior.view.accepted)
-                kept.put({ ...prior, view: { ...prior.view, discarded: true } });
+                await kept.put({ ...prior, view: { ...prior.view, discarded: true } });
             }
-            if (job.paid) view.credits = charge(owner, id, outcome, job.drawn ?? 'ok');
-            kept.put({ ...job, view });
+            if (job.paid) view.credits = await charge(owner, id, outcome, job.drawn ?? 'ok');
+            await kept.put({ ...job, view });
           })
           .catch((e) => console.error(e));
         return job.view;
@@ -803,7 +810,7 @@ export function assistFeature(given?: ModelProvider | Models) {
         async ({ actor, body: read }): Promise<AssistJob> => {
           const { prompt, tier } = body<AssistCreate>(await read());
           const asked = readAsk({ prompt, tier });
-          const { now, payer } = payerFor(actor);
+          const { now, payer } = await payerFor(actor);
           admit(now.id!, payer);
           const plan = build({
             ...asked,
@@ -820,7 +827,7 @@ export function assistFeature(given?: ModelProvider | Models) {
             draft: blank,
             plan,
             created: true,
-            game: () => publishing.create(now, blank),
+            game: async () => publishing.create(now, blank),
           });
         },
         asking,
@@ -835,16 +842,17 @@ export function assistFeature(given?: ModelProvider | Models) {
             throw new HttpError(400, 'Describe what you want');
           const icon = b.icon === true;
           const asked = readAsk(b);
-          const game = owned(players.get(actor.id!), params.id);
-          const { now, payer } = payerFor(actor);
+          const game = await owned(await players.get(actor.id!), params.id);
+          const { now, payer } = await payerFor(actor);
           const owner = now.id!;
           admit(owner, payer);
-          const draft = publishing.draft(game.id)!;
+          const draft = (await publishing.draft(game.id))!;
           if (b.seq !== draft.seq)
             throw new HttpError(409, 'This draft changed somewhere else. Reload to see it.');
           let files = draft.files;
           if (b.from !== undefined) {
-            const prior = typeof b.from === 'string' ? kept.get(owner, b.from)?.view : undefined;
+            const prior =
+              typeof b.from === 'string' ? (await kept.get(owner, b.from))?.view : undefined;
             if (
               !prior?.changes ||
               prior.game !== game.id ||
@@ -854,8 +862,14 @@ export function assistFeature(given?: ModelProvider | Models) {
               throw new HttpError(409, 'That proposal no longer fits this game.');
             files = withChanges(files, prior.changes);
           }
-          const past = kept.of(owner, game.id);
-          const common = { owner, payer, draft: draft.files, from: b.from, game: () => draft };
+          const past = await kept.of(owner, game.id);
+          const common = {
+            owner,
+            payer,
+            draft: draft.files,
+            from: b.from,
+            game: async () => draft,
+          };
           if (icon) {
             const prompt = asked.prompt || (iconOf(files) ? OTHER_ICON : NEW_ICON);
             const provider = drawerOf(payer.models);
@@ -894,8 +908,8 @@ export function assistFeature(given?: ModelProvider | Models) {
 
       app.route(
         'GET /api/assist/games/:id',
-        ({ actor, params }): AssistHistory =>
-          kept.of(actor.id!, owned(actor, params.id).id).map((j, i) => {
+        async ({ actor, params }): Promise<AssistHistory> =>
+          (await kept.of(actor.id!, (await owned(actor, params.id)).id)).map((j, i) => {
             const live = jobs.get(j.id)?.view;
             if (live || (j.changes && !j.accepted && !j.discarded)) return live ?? j;
             const { report, changes, ...rest } = j;
@@ -908,39 +922,39 @@ export function assistFeature(given?: ModelProvider | Models) {
           }),
         maker,
       );
-      app.route('GET /api/assist/jobs/:job', (ctx) => mine(ctx).view, maker);
+      app.route('GET /api/assist/jobs/:job', async (ctx) => (await mine(ctx)).view, maker);
 
       /** The finished proposal and the draft it still fits. */
-      const fitting = (ctx: Ctx) => {
-        const j = mine(ctx);
+      const fitting = async (ctx: Ctx) => {
+        const j = await mine(ctx);
         const { changes } = j.view;
         if (!changes || j.view.accepted) throw new HttpError(409, 'There is nothing to apply');
-        const draft = publishing.draft(owned(ctx.actor, j.view.game).id)!;
+        const draft = (await publishing.draft((await owned(ctx.actor, j.view.game)).id))!;
         if (!changesFit(draft.files, changes))
           throw new HttpError(409, 'This game changed since. Ask again to get a fresh version.');
         return { j, draft, files: withChanges(draft.files, changes) };
       };
       app.route(
         'POST /api/assist/jobs/:job/preview',
-        (ctx): Promise<PreviewResult> => {
-          const { draft, files } = fitting(ctx);
+        async (ctx): Promise<PreviewResult> => {
+          const { draft, files } = await fitting(ctx);
           return publishing.preview(draft.id, files);
         },
         maker,
       );
       app.route(
         'POST /api/assist/jobs/:job/accept',
-        (ctx): AssistJob => {
-          const { j, draft, files } = fitting(ctx);
-          return store.tx(() => {
-            const seq = publishing.save(draft.id, draft.seq, files);
+        async (ctx): Promise<AssistJob> => {
+          const { j, draft, files } = await fitting(ctx);
+          return store.tx(async () => {
+            const seq = await publishing.save(draft.id, draft.seq, files);
             if (seq === null)
               throw new HttpError(409, 'This draft changed somewhere else. Reload to see it.');
             const { discarded: _, ...view } = j.view;
             const next: AssistJob = { ...view, seq, accepted: true };
-            kept.put({ ...j, view: next });
+            await kept.put({ ...j, view: next });
             // Other open proposals of the same kind were built on the same draft.
-            for (const other of kept.of(j.owner, draft.id))
+            for (const other of await kept.of(j.owner, draft.id))
               if (
                 other.id !== next.id &&
                 other.icon === next.icon &&
@@ -948,8 +962,8 @@ export function assistFeature(given?: ModelProvider | Models) {
                 !other.accepted &&
                 !other.discarded
               ) {
-                const o = kept.get(j.owner, other.id)!;
-                kept.put({ ...o, view: { ...o.view, discarded: true } });
+                const o = (await kept.get(j.owner, other.id))!;
+                await kept.put({ ...o, view: { ...o.view, discarded: true } });
               }
             return next;
           });
@@ -958,27 +972,32 @@ export function assistFeature(given?: ModelProvider | Models) {
       );
       app.route(
         'POST /api/assist/jobs/:job/cancel',
-        (ctx) => {
-          const j = mine(ctx);
+        async (ctx) => {
+          const j = await mine(ctx);
           const live = jobs.get(j.view.id);
           // A running job keeps its place until the call ends.
           if (live) live.stop.abort();
           else if (!isRunning(j.view) && !j.view.accepted)
-            kept.put({ ...j, view: { ...j.view, discarded: true } });
+            await kept.put({ ...j, view: { ...j.view, discarded: true } });
           return { ok: true };
         },
         maker,
       );
 
-      const budget = (): AssistBudget => ({
+      const budget = async (): Promise<AssistBudget> => ({
         enabled: !!models,
         model: models?.best.model ?? null,
         ...(models ? { iconModel: drawerOf(models).model } : {}),
         max: budgetMost,
-        ...shownSpend(ledger.spend()),
+        ...shownSpend(await ledger.spend()),
         renewsAt: renewsAt(),
         ...(paidModels && billing(app).anyone
-          ? { paid: { ...shownSpend(credits.spend()), accounts: billing(app).holders(plan) } }
+          ? {
+              paid: {
+                ...shownSpend(await credits.spend()),
+                accounts: await billing(app).holders(plan),
+              },
+            }
           : {}),
       });
       const mod = { allow: 'moderate' as const, bodyBytes: 1024 };
@@ -989,7 +1008,7 @@ export function assistFeature(given?: ModelProvider | Models) {
           const { cap } = body<{ cap: number }>(await ctx.body());
           if (typeof cap !== 'number' || !(cap >= 0 && cap <= budgetMost))
             throw new HttpError(400, `Choose a cap from $0 to $${budgetMost}`);
-          ledger.setCap(Math.round(cap * 100) * (MICROS / 100));
+          await ledger.setCap(Math.round(cap * 100) * (MICROS / 100));
           return budget();
         },
         mod,

@@ -37,7 +37,7 @@ export interface FileUrls {
  */
 export interface FileGate {
   /** Addresses to hand out for a version that isn't public, or null when it is. */
-  urls(version: string): FileUrls | null;
+  urls(version: string): Promise<FileUrls | null>;
   /** The version behind an address `urls` gave, or null once it has expired. */
   open(token: string): string | null;
 }

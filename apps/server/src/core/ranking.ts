@@ -42,18 +42,18 @@ export interface RankQuery extends BoardRef {
 
 /** A way to combine results across players, registered by name. */
 export interface Ranking {
-  apply(result: Finished): void;
-  list(query: RankQuery): Ranked[];
+  apply(result: Finished): Promise<void>;
+  list(query: RankQuery): Promise<Ranked[]>;
   /** How many players are ranked. */
-  count?(ref: BoardRef): number;
+  count?(ref: BoardRef): Promise<number>;
   /** One player's place, or null when unranked. */
-  standing?(ref: BoardRef, player: string): Ranked | null;
+  standing?(ref: BoardRef, player: string): Promise<Ranked | null>;
   /** Hides or restores a player's result. False when there is none. */
-  hide?(ref: BoardRef, player: string, hidden: boolean): boolean;
+  hide?(ref: BoardRef, player: string, hidden: boolean): Promise<boolean>;
   /** One player's result, ranked or not and hidden or not. */
-  find?(ref: BoardRef, player: string): Held | null;
+  find?(ref: BoardRef, player: string): Promise<Held | null>;
   /** Removes everything held for a player. */
-  forget?(player: string): void;
+  forget?(player: string): Promise<void>;
 }
 
 /** A stored result as moderators see it. */
@@ -99,11 +99,11 @@ export interface VoteRanking extends Ranking {
     limit: number,
     review?: boolean,
     skip?: ReadonlySet<string>,
-  ): Ballot;
+  ): Promise<Ballot>;
   /** The player behind an entry, for moderation. */
-  owner?(ref: BoardRef, entry: string): string | null;
+  owner?(ref: BoardRef, entry: string): Promise<string | null>;
   /** Casts or changes a vote. Throws an `HttpError` when refused. */
-  vote(ref: BoardRef, voter: string, entry: string, value: number): void;
+  vote(ref: BoardRef, voter: string, entry: string, value: number): Promise<void>;
 }
 
 export const isVoteRanking = (r: Ranking): r is VoteRanking => 'vote' in r;

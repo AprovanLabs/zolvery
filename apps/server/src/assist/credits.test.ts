@@ -25,12 +25,12 @@ const edit = (from: string, to: string) =>
   `SUMMARY: Now ${to}.\n<<<EDIT game.tsx\n'${from}'\n=======\n'${to}'\n>>>END`;
 const whole = "SUMMARY: Made it.\n<<<WRITE game.tsx\nexport const game = { name: 'Made' };\n>>>END";
 
-function store() {
+async function store() {
   const s = openStore(':memory:');
-  s.migrate('auth', MIGRATIONS);
-  s.migrate('assist', [LEDGER_SQL, CREDITS_SQL + JOBS_SQL]);
+  await s.migrate('auth', MIGRATIONS);
+  await s.migrate('assist', [LEDGER_SQL, CREDITS_SQL + JOBS_SQL]);
   for (const id of ['x', 'y'])
-    s.run(
+    await s.run(
       `INSERT INTO players (id, subject, email, name, name_key, created) VALUES (?, ?, '', ?, ?, 0)`,
       id,
       id,
@@ -41,13 +41,13 @@ function store() {
 }
 
 describe('credits', () => {
-  const open = (cap = 100 * MICROS) => {
-    const db = store();
+  const open = async (cap = 100 * MICROS) => {
+    const db = await store();
     const clock = { now: Date.parse('2026-12-01T03:00:00Z') };
-    const c = createCredits(db, { cap: () => cap, refunds: 1, now: () => clock.now });
-    const spend = (n: number, ref = 'r', who = 'x') => {
-      const id = c.reserve(who, 100 * CREDIT, 10 * CREDIT, ref);
-      if (id !== null) c.settle(id, n * CREDIT);
+    const c = await createCredits(db, { cap: async () => cap, refunds: 1, now: () => clock.now });
+    const spend = async (n: number, ref = 'r', who = 'x') => {
+      const id = await c.reserve(who, 100 * CREDIT, 10 * CREDIT, ref);
+      if (id !== null) await c.settle(id, n * CREDIT);
       return id;
     };
     return { db, clock, c, spend };
@@ -61,65 +61,65 @@ describe('credits', () => {
     expect([iso(next.start), iso(next.end)]).toEqual(['2027-02-28', '2027-03-31']);
   });
 
-  it('grants monthly, limits each day, and expires what is left', () => {
-    const { db, clock, c, spend } = open();
-    expect(c.credits('x')).toMatchObject({ left: 500, month: 500, today: 150, day: 150 });
-    spend(100, 'a');
-    spend(80, 'b');
+  it('grants monthly, limits each day, and expires what is left', async () => {
+    const { db, clock, c, spend } = await open();
+    expect(await c.credits('x')).toMatchObject({ left: 500, month: 500, today: 150, day: 150 });
+    await spend(100, 'a');
+    await spend(80, 'b');
     // Never charged past the day's limit.
-    expect(c.credits('x')).toMatchObject({ left: 350, today: 0 });
-    expect(c.short('x', 1, 10 * CREDIT)).toBe('share');
-    expect(spend(10, 'c')).toBeNull();
-    expect(c.credits('y').left).toBe(500);
+    expect(await c.credits('x')).toMatchObject({ left: 350, today: 0 });
+    expect(await c.short('x', 1, 10 * CREDIT)).toBe('share');
+    expect(await spend(10, 'c')).toBeNull();
+    expect((await c.credits('y')).left).toBe(500);
     // A repair of a request already begun still runs.
-    expect(spend(10, 'b')).not.toBeNull();
-    expect(c.finish('x', 'b', 'ok')).toBe(50);
+    expect(await spend(10, 'b')).not.toBeNull();
+    expect(await c.finish('x', 'b', 'ok')).toBe(50);
     for (const ref of ['d', 'e', 'f']) {
       clock.now += DAY;
-      spend(150, ref);
+      await spend(150, ref);
     }
     clock.now += DAY;
-    expect(c.credits('x').left).toBe(0);
-    expect(c.short('x', 1, 10 * CREDIT)).toBe('balance');
+    expect((await c.credits('x')).left).toBe(0);
+    expect(await c.short('x', 1, 10 * CREDIT)).toBe('balance');
     clock.now += 30 * DAY;
-    expect(c.credits('x').left).toBe(500);
-    spend(20, 'g');
+    expect((await c.credits('x')).left).toBe(500);
+    await spend(20, 'g');
     clock.now += 31 * DAY;
-    expect(c.credits('x').left).toBe(500);
-    expect(db.get("SELECT amount FROM assist_credits WHERE kind = 'expire'")).toEqual({
+    expect((await c.credits('x')).left).toBe(500);
+    expect(await db.get("SELECT amount FROM assist_credits WHERE kind = 'expire'")).toEqual({
       amount: -480 * CREDIT,
     });
   });
 
-  it('refunds failures and respects the shared cap', () => {
-    const { c, spend } = open(200 * CREDIT);
-    spend(20, 'a');
-    expect(c.finish('x', 'a', 'failed')).toBe(0);
-    spend(20, 'b');
-    expect(c.finish('x', 'b', 'failed')).toBe(20);
-    spend(20, 'c');
-    expect(c.finish('x', 'c', 'broken')).toBe(0);
-    expect(c.finish('x', 'c', 'broken')).toBe(0);
-    expect(c.credits('x').left).toBe(480);
-    spend(60, 'd');
-    expect(c.short('y', 100 * CREDIT, 10 * CREDIT)).toBe('all');
-    c.forget('x');
-    expect(c.spend().spent).toBe(120 * CREDIT);
+  it('refunds failures and respects the shared cap', async () => {
+    const { c, spend } = await open(200 * CREDIT);
+    await spend(20, 'a');
+    expect(await c.finish('x', 'a', 'failed')).toBe(0);
+    await spend(20, 'b');
+    expect(await c.finish('x', 'b', 'failed')).toBe(20);
+    await spend(20, 'c');
+    expect(await c.finish('x', 'c', 'broken')).toBe(0);
+    expect(await c.finish('x', 'c', 'broken')).toBe(0);
+    expect((await c.credits('x')).left).toBe(480);
+    await spend(60, 'd');
+    expect(await c.short('y', 100 * CREDIT, 10 * CREDIT)).toBe('all');
+    await c.forget('x');
+    expect((await c.spend()).spent).toBe(120 * CREDIT);
   });
 
-  it('keeps a bounded history', () => {
-    const jobs = createJobs(store(), { kept: 2, keepMs: DAY });
+  it('keeps a bounded history', async () => {
+    const jobs = createJobs(await store(), { kept: 2, keepMs: DAY });
     for (let i = 0; i < 4; i++)
-      jobs.put({
+      await jobs.put({
         owner: 'x',
         title: 't',
         paid: false,
         view: { id: `j${i}`, game: 'g', prompt: 'p', at: Date.now() + i, seq: 1, status: 'done' },
         suggestion: { prompt: 'p', summary: '', answer: '', model: 'm' },
       });
-    jobs.trim('x');
-    expect(jobs.of('x', 'g').map((j) => j.id)).toEqual(['j3', 'j2']);
-    expect(jobs.get('y', 'j3')).toBeNull();
+    await jobs.trim('x');
+    expect((await jobs.of('x', 'g')).map((j) => j.id)).toEqual(['j3', 'j2']);
+    expect(await jobs.get('y', 'j3')).toBeNull();
   });
 });
 
@@ -234,7 +234,7 @@ describe('building games', () => {
     expect(j.status).toBe('failed');
     const declined = await t.run('maker', '/assist/games', { prompt: 'y' });
     expect(declined).toMatchObject({ status: 'failed', error: 'Nothing.' });
-    expect(s.app.store.all('SELECT * FROM assist_jobs')).toHaveLength(2);
+    expect(await s.app.store.all('SELECT * FROM assist_jobs')).toHaveLength(2);
     expect((await s.as('maker')(`/assist/games/${j.game}`)).status).toBe(404);
   });
 
@@ -244,7 +244,7 @@ describe('building games', () => {
     expect((await ann('/assist')).body).toMatchObject({ enabled: false, offer: true });
     expect((await s.as('mod')('/billing/gifts')).body.plans).toContain('max');
     expect((await ann('/assist/games', { prompt: 'x' })).status).toBe(403);
-    subscribe(s, s.ids.ann, 'max');
+    await subscribe(s, s.ids.ann, 'max');
     const status = (await ann('/assist')).body;
     expect(status).toMatchObject({ enabled: true, confirm: true, credits: { left: 500 } });
     expect(status.tiers).toEqual(['best', 'standard']);
@@ -262,7 +262,7 @@ describe('building games', () => {
     expect(budget.spent).toBe(0);
     expect(budget.paid).toMatchObject({ accounts: 1, calls: 3, spent: 0.125 });
 
-    s.app.store.run(
+    await s.app.store.run(
       `INSERT INTO assist_credits (player, period, day, kind, amount, at)
        SELECT player, period, day, 'spend', ?, at FROM assist_credits LIMIT 1`,
       -AI_CREDITS.day * CREDIT,
@@ -275,15 +275,15 @@ describe('building games', () => {
 
     await s.remove('ann');
     for (const table of ['assist_credits', 'assist_accounts', 'assist_jobs'])
-      expect(s.app.store.all(`SELECT * FROM ${table}`)).toEqual([]);
-    expect(s.app.store.all("SELECT * FROM assistpaid_spend WHERE account != ''")).toEqual([]);
+      expect(await s.app.store.all(`SELECT * FROM ${table}`)).toEqual([]);
+    expect(await s.app.store.all("SELECT * FROM assistpaid_spend WHERE account != ''")).toEqual([]);
   });
 
   it('lets moderators build without paying, and customers only while billing is on', async () => {
     const sw = billingSwitch();
     const t = await start({ flags: sw.flags, env: {} });
-    subscribe(s, s.ids.ann, 'max');
-    subscribe(s, s.ids.mod, 'max');
+    await subscribe(s, s.ids.ann, 'max');
+    await subscribe(s, s.ids.mod, 'max');
     expect((await s.as('ann')('/assist')).status).toBe(403);
     t.answers.push(whole);
     expect((await t.run('mod', '/assist/games', { prompt: 'x' })).accepted).toBe(true);
@@ -312,13 +312,13 @@ describe('building games', () => {
     expect((await s.as('mod')('/assist/budget')).body).toMatchObject({ cap: 10, max: 10 });
     expect((await s.as('mod')('/billing/gifts')).body.plans).toEqual(['pro']);
     expect((await s.as('ann')('/assist')).body.offer).toBeUndefined();
-    subscribe(s, s.ids.ann, 'max');
+    await subscribe(s, s.ids.ann, 'max');
     expect((await s.as('ann')('/assist')).body.enabled).toBe(false);
     await s.close();
 
     s = await arena({}, ['ann'], features, { ...env, ZOLVERY_AI_PAID_KEY: 'p' });
     expect((await s.as('mod')('/billing/gifts')).body.plans).toContain('max');
-    subscribe(s, s.ids.ann, 'max');
+    await subscribe(s, s.ids.ann, 'max');
     expect((await s.as('ann')('/assist')).body.credits.left).toBe(500);
     await s.close();
 

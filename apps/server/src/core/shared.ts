@@ -1,6 +1,8 @@
 import { type Action, type Actor, can, type GameDetail } from 'zolvery/platform';
 import { type App, billing, PLAYERS, seenBy } from './app';
+import { inTransaction } from './db/store';
 import { HttpError, requireCan } from './http';
+import type { Store } from './store';
 
 /** Loads a game the actor may act on. */
 export async function gameFor(
@@ -10,15 +12,15 @@ export async function gameFor(
   action: Action = 'game.view',
 ): Promise<GameDetail> {
   const found = typeof slug === 'string' ? await app.catalog.get(slug) : null;
-  const game = found && seenBy(app, actor, found);
+  const game = found && (await seenBy(app, actor, found));
   if (!game || !can(actor, 'game.view', game)) throw new HttpError(404, 'Not found');
   requireCan(actor, action, game);
   return game;
 }
 
 /** Resolves current display names. */
-export function namer(app: App, ids: readonly string[]) {
-  const known = app.services.get(PLAYERS).names([...new Set(ids)]);
+export async function namer(app: App, ids: readonly string[]) {
+  const known = await app.services.get(PLAYERS).names([...new Set(ids)]);
   return (id: string) => known.get(id) ?? 'Former player';
 }
 
@@ -56,10 +58,22 @@ export const withinAllowance = <T>(app: App, actor: Actor, work: () => Promise<T
 
 /**
  * A list of listeners. `tell` calls each in turn and waits for it. Failures are
- * logged, unless `strict`, when the first one stops the rest and is thrown.
+ * logged, unless `strict`, when the first one stops the rest and is thrown. With
+ * `after`, a call inside a transaction of that store waits for its commit.
  */
-export function listeners<A extends unknown[]>(o: { strict?: boolean } = {}) {
+export function listeners<A extends unknown[]>(o: { strict?: boolean; after?: Store } = {}) {
   const fns = new Set<(...args: A) => unknown>();
+  const now = async (args: A) => {
+    for (const fn of [...fns]) {
+      if (o.strict) await fn(...args);
+      else
+        try {
+          await fn(...args);
+        } catch (e) {
+          console.error(e);
+        }
+    }
+  };
   return {
     add(fn: (...args: A) => unknown): () => void {
       fns.add(fn);
@@ -69,15 +83,9 @@ export function listeners<A extends unknown[]>(o: { strict?: boolean } = {}) {
       return fns.size;
     },
     async tell(...args: A): Promise<void> {
-      for (const fn of [...fns]) {
-        if (o.strict) await fn(...args);
-        else
-          try {
-            await fn(...args);
-          } catch (e) {
-            console.error(e);
-          }
-      }
+      if (!fns.size) return;
+      if (o.after && inTransaction(o.after)) o.after.afterCommit(() => now(args));
+      else await now(args);
     },
   };
 }

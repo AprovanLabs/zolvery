@@ -49,7 +49,7 @@ beforeEach(async () => {
 afterEach(() => s.close());
 
 /** Makes it look as though the player accepted an earlier version. */
-const outdate = (who: string) =>
+const outdate = async (who: string) =>
   s.app.store.run('UPDATE players SET terms = -1 WHERE id = ?', s.ids[who]);
 const refused = { status: 403, body: { code: 'terms' } };
 const accept = (who: string, version: unknown = TERMS_VERSION) =>
@@ -107,8 +107,8 @@ it('refuses every way of sharing until changed terms are accepted', async () => 
   const move = () => s.as('ann')(`/matches/${match.id}/moves`, { move: ['enter', 'hi'], seq: 0 });
   const table = (await s.as('ann')('/tables', { game: 'race' })).body;
 
-  outdate('ann');
-  outdate('maker');
+  await outdate('ann');
+  await outdate('maker');
   expect((await s.as('ann')('/session')).body.actor.terms).toEqual({
     version: TERMS_VERSION,
     again: true,
@@ -135,6 +135,6 @@ it('refuses every way of sharing until changed terms are accepted', async () => 
 });
 
 it('lets a player delete their account without accepting', async () => {
-  outdate('ann');
+  await outdate('ann');
   await s.remove('ann');
 });

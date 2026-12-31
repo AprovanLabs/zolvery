@@ -179,8 +179,11 @@ it('records forfeits and counts them only where a board asks', async () => {
   expect(await board('wins')).toMatchObject([{ name: 'Bob', value: 1 }]);
   expect(await board('best')).toEqual([]);
   const matches = a.app.services.get(MATCHES);
-  expect(matches.history(a.ids.ann).matches[0]).toMatchObject({ won: false, forfeited: true });
-  expect(matches.history(a.ids.bob).matches[0].forfeited).toBeUndefined();
+  expect((await matches.history(a.ids.ann)).matches[0]).toMatchObject({
+    won: false,
+    forfeited: true,
+  });
+  expect((await matches.history(a.ids.bob)).matches[0].forfeited).toBeUndefined();
 });
 
 it('lets waiting players claim after a while', async () => {
@@ -231,7 +234,7 @@ it('forgets deleted players', async () => {
   const left = await ann.until((x) => x.players.length === 1);
   expect(left).toMatchObject({ status: 'over', match: null });
   await a.remove('ann');
-  expect(a.app.store.all('SELECT * FROM tables')).toEqual([]);
+  expect(await a.app.store.all('SELECT * FROM tables')).toEqual([]);
 });
 
 it('expires idle tables and caps how many one player opens', async () => {
@@ -252,7 +255,7 @@ it('tells players when the leaderboards start over mid-game', async () => {
   const ann = watch('ann', t.id);
   await ann.until((x) => x.ranked && !x.reset);
   const next = await a.publish('duel', duel);
-  a.app.store.tx(() => a.app.services.get(MATCHES).unrank('duel'));
+  await a.app.store.tx(async () => a.app.services.get(MATCHES).unrank('duel'));
   const told = await ann.until((x) => x.reset);
   expect(told).toMatchObject({
     status: 'playing',
@@ -265,9 +268,9 @@ it('tells players when the leaderboards start over mid-game', async () => {
   expect(asked.match!.id).toBe(o.match);
   const fresh = (await act('ann', t, 'rematch')).body as Table;
   expect(fresh).toMatchObject({ ranked: true, reset: false, match: { version: next.version } });
-  expect(a.app.services.get(MATCHES).get(o.match)!.status).toBe('closed');
+  expect((await a.app.services.get(MATCHES).get(o.match))!.status).toBe('closed');
 
-  a.app.services.get(MATCHES).unrank('duel');
+  await a.app.services.get(MATCHES).unrank('duel');
   await act('ann', t, 'rematch');
   const over = (await act('ann', t, 'forfeit', { match: fresh.match!.id })).body as Table;
   expect(over).toMatchObject({ status: 'over', reset: true });
@@ -280,13 +283,13 @@ it('closes every table of a deleted game', async () => {
   const kept = await open('cy', 'race');
   const watchers = [watch('ann', on.id), watch('cy', idle.id)];
   for (const w of watchers) await w.until(() => true);
-  a.app.store.tx(() => {
-    a.app.services.get(MATCHES).drop('duel');
+  await a.app.store.tx(async () => {
+    await a.app.services.get(MATCHES).drop('duel');
     a.unpublish('duel');
   });
   for (const w of watchers) expect(await w.closed).toBe(GAME_GONE);
-  expect(a.app.services.get(MATCHES).get(on.match!.id)!.status).toBe('closed');
-  expect(a.app.store.all('SELECT id FROM tables')).toEqual([{ id: kept.id }]);
+  expect((await a.app.services.get(MATCHES).get(on.match!.id))!.status).toBe('closed');
+  expect(await a.app.store.all('SELECT id FROM tables')).toEqual([{ id: kept.id }]);
   expect((await a.as('ann')('/tables')).body).toEqual([]);
 });
 
@@ -314,7 +317,7 @@ it('takes hidden players off every table', async () => {
     left: ['Former player'],
     players: [{ name: 'Ann' }],
   });
-  expect(a.app.services.get(MATCHES).get(on.match!.id)!.status).toBe('closed');
+  expect((await a.app.services.get(MATCHES).get(on.match!.id))!.status).toBe('closed');
   expect(await see('cy', idle)).toMatchObject({ host: a.ids.cy, players: [{ ready: true }] });
   expect((await peek('bob', idle)).status).toBe(403);
   expect((await act('bob', idle, 'join')).status).toBe(403);
@@ -363,7 +366,10 @@ it('counts blocking during a shared match as the blocker forfeiting', async () =
     left: ['Ann'],
   });
   const matches = a.app.services.get(MATCHES);
-  expect(matches.history(a.ids.ann).matches[0]).toMatchObject({ won: false, forfeited: true });
+  expect((await matches.history(a.ids.ann)).matches[0]).toMatchObject({
+    won: false,
+    forfeited: true,
+  });
   expect((await a.as(null)('/games/duel/boards/wins')).body.rows).toMatchObject([
     { name: 'Bob', value: 1 },
   ]);
@@ -374,32 +380,32 @@ it('keeps a conceded forfeit through busy rules and restarts', async () => {
   const matches = a.app.services.get(MATCHES);
   const on = await started();
   const id = on.match!.id;
-  const rules = await matches.rules(matches.get(id)!.version);
+  const rules = await matches.rules((await matches.get(id))!.version);
   const was = MATCH_LIMITS.retryMs;
   MATCH_LIMITS.retryMs = 20;
   try {
     // A move already under way loses to the forfeit.
     const call = rules.call.bind(rules);
-    const spy = vi.spyOn(rules, 'call').mockImplementationOnce((op, input) => {
-      matches.concede(id, a.ids.ann);
-      matches.concede(id, a.ids.bob);
+    const spy = vi.spyOn(rules, 'call').mockImplementationOnce(async (op, input) => {
+      await matches.concede(id, a.ids.ann);
+      await matches.concede(id, a.ids.bob);
       return call(op, input);
     });
     spy.mockRejectedValueOnce(new ExecError('busy', 'The server is busy'));
     const moving = matches.move(id, a.ids.ann, ['go']);
     expect((await moving).ok).toBe(false);
     await expect(matches.forfeit(id, a.ids.bob)).rejects.toThrow('over');
-    await vi.waitFor(() => expect(matches.get(id)!.status).toBe('finished'));
-    expect(matches.get(id)!.result).toEqual({ winners: [1], forfeit: 0 });
+    await vi.waitFor(async () => expect((await matches.get(id))!.status).toBe('finished'));
+    expect((await matches.get(id))!.result).toEqual({ winners: [1], forfeit: 0 });
     expect((await a.as(null)('/games/duel/boards/wins')).body.rows).toHaveLength(1);
 
     // Left over from before a restart, and never scorable.
     const next = (await started()).match!.id;
-    a.app.store.run('UPDATE matches SET conceded = 1 WHERE id = ?', next);
+    await a.app.store.run('UPDATE matches SET conceded = 1 WHERE id = ?', next);
     spy.mockRejectedValue(new ExecError('busy', 'The server is busy'));
-    matches.sweep();
-    await vi.waitFor(() => expect(matches.get(next)!.status).toBe('finished'));
-    expect(matches.get(next)!.result).toEqual({ winners: [0], forfeit: 1 });
+    await matches.sweep();
+    await vi.waitFor(async () => expect((await matches.get(next))!.status).toBe('finished'));
+    expect((await matches.get(next))!.result).toEqual({ winners: [0], forfeit: 1 });
     spy.mockRestore();
   } finally {
     MATCH_LIMITS.retryMs = was;

@@ -56,7 +56,8 @@ import { type App, PLAYERS, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
-import { namer, serializer } from '../core/shared';
+import * as sequential from '../core/seq';
+import { listeners, namer, serializer } from '../core/shared';
 import { type Content, createContent, type Trial } from './content';
 import { marks, UNLIMITED, wholeAtLeast } from './db';
 import { createFill, type Fill } from './fill';
@@ -202,9 +203,9 @@ export interface MatchError {
 
 export interface Matches {
   create(o: NewMatch): Promise<MatchRecord>;
-  get(id: string): MatchRecord | null;
+  get(id: string): Promise<MatchRecord | null>;
   /** The player's latest open solo match of a game, optionally only daily or ordinary ones. */
-  current(game: string, player: string, daily?: boolean): MatchRecord | null;
+  current(game: string, player: string, daily?: boolean): Promise<MatchRecord | null>;
   /** The rules of a match's version, for features that run them themselves. */
   rules(version: string): Promise<Rules>;
   /**
@@ -213,19 +214,21 @@ export interface Matches {
    */
   carryOver(): Promise<void>;
   /** Closes a match whose version is gone and returns any daily attempt it used. */
-  abandon(id: string): void;
+  abandon(id: string): Promise<void>;
   /**
    * Keeps a game's open matches off its boards once those start over. They
    * can still finish, and any daily attempt they used comes back.
    */
-  unrank(game: string): void;
+  unrank(game: string): Promise<void>;
   /** Closes the open matches of a deleted game and removes its daily content. */
-  drop(game: string): void;
+  drop(game: string): Promise<void>;
   /**
    * Hears `unrank` and `drop`. Runs inside the caller's transaction; a
    * function it returns runs once that transaction is over.
    */
-  onGame(fn: (game: string, change: GameChange) => void | (() => void)): () => void;
+  onGame(
+    fn: (game: string, change: GameChange) => Promise<void | (() => void | Promise<void>)>,
+  ): () => void;
   /** What `player` may see. Null or a non-player sees the spectator view. */
   observe(record: MatchRecord, player: string | null): Promise<Observation>;
   /**
@@ -246,19 +249,19 @@ export interface Matches {
    * Records where the device running a `device` match says it stands. A
    * result ends the match. Callers check who may report.
    */
-  report(id: string, report: DeviceReport): MatchRecord;
+  report(id: string, report: DeviceReport): Promise<MatchRecord>;
   /** Players who shared recent matches with `player`, latest first. */
-  partners(player: string, limit?: number): string[];
+  partners(player: string, limit?: number): Promise<string[]>;
   /** How many matches `player` has a seat in, and how many of those started since `since`. */
-  count(player: string, since: number): { all: number; recent: number };
+  count(player: string, since: number): Promise<{ all: number; recent: number }>;
   /**
    * Gives `from`'s seats in casual matches to `into`, skipping matches `into`
    * played in. With `only`, moves just that match, even while open. Otherwise
    * moves finished ones.
    */
-  transfer(from: string, into: string, only?: string): void;
+  transfer(from: string, into: string, only?: string): Promise<void>;
   /** Seats `player` in the first vacant seat of an open match and returns that seat. */
-  take(id: string, player: string, name: string): Seat;
+  take(id: string, player: string, name: string): Promise<Seat>;
   /**
    * Advances a replay match. `step` guards against applying a batch twice.
    * A tape is a whole run: it must finish the match, is kept in the log, and
@@ -282,23 +285,23 @@ export interface Matches {
    * match takes no more moves and ends shortly after, even across a restart.
    * Does nothing when `player` can't forfeit it.
    */
-  concede(id: string, player: string): void;
+  concede(id: string, player: string): Promise<void>;
   /** Ends a match without a result. */
-  close(id: string): void;
-  log(id: string): LoggedMove[];
+  close(id: string): Promise<void>;
+  log(id: string): Promise<LoggedMove[]>;
   /** The seat of the last move a person made in a match, or null. */
-  mover(id: string): Seat | null;
+  mover(id: string): Promise<Seat | null>;
   /** Hears every move saved to a match, with the match as it was before. */
-  onMove(fn: (after: MatchRecord, before: MatchRecord) => void): () => void;
+  onMove(fn: (after: MatchRecord, before: MatchRecord) => Promise<void>): () => void;
   /** Hears every change to one match. */
-  subscribe(id: string, fn: (record: MatchRecord) => void): () => void;
+  subscribe(id: string, fn: (record: MatchRecord) => Promise<void>): () => void;
   /** Hears every finished match, after boards are updated. */
-  onFinish(fn: (record: MatchRecord) => void): () => void;
+  onFinish(fn: (record: MatchRecord) => Promise<void>): () => void;
   /** Hears every failure in a game's rules. */
-  onError(fn: (error: MatchError) => void): () => void;
-  today(game: Pick<GameDetail, 'slug' | 'manifest'>, player: string | null): Today;
+  onError(fn: (error: MatchError) => Promise<void>): () => void;
+  today(game: Pick<GameDetail, 'slug' | 'manifest'>, player: string | null): Promise<Today>;
   /** The latest daily match of each game the player started today. */
-  playedToday(player: string): Map<string, MatchStatus>;
+  playedToday(player: string): Promise<Map<string, MatchStatus>>;
   /**
    * Finished matches, newest first. `only` limits them to these games. Casual
    * matches stay out, since a player's device may have run them. `casual`
@@ -307,10 +310,10 @@ export interface Matches {
   history(
     player: string,
     o?: { game?: string; only?: string[]; limit?: number; before?: number; casual?: boolean },
-  ): PlayerHistory;
-  stats(game: string, since?: number): GameStats;
+  ): Promise<PlayerHistory>;
+  stats(game: string, since?: number): Promise<GameStats>;
   /** The same counts for each day from `day` on. */
-  daily(game: string, day: string): { day: string; started: number; finished: number }[];
+  daily(game: string, day: string): Promise<{ day: string; started: number; finished: number }[]>;
   content: Content;
   /** What each series entry, today's daily match included, is made of. */
   series: Entries;
@@ -323,25 +326,25 @@ export interface Matches {
   /** The latest day whose daily matches can no longer finish, so it may be replayed. */
   settled(): string;
   /** The first day anyone started a daily match of the game. */
-  firstDaily(game: string): string | null;
+  firstDaily(game: string): Promise<string | null>;
   /** The player's latest replay of `key`, or their latest unfinished replay in the series. */
-  archived(game: string, series: string, player: string, key?: string): MatchRecord | null;
+  archived(game: string, series: string, player: string, key?: string): Promise<MatchRecord | null>;
   /** Removes every player's replay of an entry, as when its content is withdrawn. */
-  discardArchived(ref: EntryRef): void;
+  discardArchived(ref: EntryRef): Promise<void>;
   /** The player's finished live matches and replays of these entries, oldest first. */
   progress(
     game: string,
     series: string,
     player: string,
     keys: readonly string[],
-  ): { key: string; archived: boolean; status: MatchStatus; result: Result | null }[];
+  ): Promise<{ key: string; archived: boolean; status: MatchStatus; result: Result | null }[]>;
   /**
    * Removes a player's history and attempts. Runs when an account is deleted.
    * Returns a function that tells watchers of matches it closed.
    */
-  forget(player: string): () => void;
+  forget(player: string): Promise<() => Promise<void>>;
   /** Closes expired matches, drops old logs, ends conceded matches, and resumes bots. Runs hourly. */
-  sweep(): void;
+  sweep(): Promise<void>;
 }
 
 export const MATCHES = serviceKey<Matches>('matches');
@@ -376,18 +379,19 @@ const ADD_RULES = 'INSERT INTO match_rules (version, digest) VALUES (?, ?) ON CO
 
 const parse = <T>(s: string | null): T | null => (s === null ? null : JSON.parse(s));
 
-export function createMatches(app: App, now = () => Date.now()): Matches {
+export async function createMatches(app: App, now = () => Date.now()): Promise<Matches> {
   const { store } = app;
   const L = MATCH_LIMITS;
 
-  store.run(
+  await store.run(
     'INSERT INTO match_secrets (name, value) VALUES (?, ?) ON CONFLICT DO NOTHING',
     'seed',
     newSeed(),
   );
   const secret =
     app.config.env.SEED_SECRET ||
-    store.get<{ value: string }>("SELECT value FROM match_secrets WHERE name = 'seed'")!.value;
+    (await store.get<{ value: string }>("SELECT value FROM match_secrets WHERE name = 'seed'"))!
+      .value;
 
   // Rules programs, bounded by size.
   const cache = new Map<string, { rules: Rules; size: number; digest: string }>();
@@ -419,19 +423,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   // One change at a time per key.
   const locked = serializer();
 
-  const watchers = new Map<string, Set<(r: MatchRecord) => void>>();
-  const finishers = new Set<(r: MatchRecord) => void>();
-  const movers = new Set<(after: MatchRecord, before: MatchRecord) => void>();
-  const faults = new Set<(e: MatchError) => void>();
-  const tell = <T>(fns: Iterable<(r: T) => void> | undefined, r: T) => {
-    for (const fn of fns ?? []) {
-      try {
-        fn(r);
-      } catch (e) {
-        console.error(e);
-      }
-    }
-  };
+  const watchers = new Map<string, ReturnType<typeof listeners<[MatchRecord]>>>();
+  const finishers = listeners<[MatchRecord]>({ after: store });
+  const movers = listeners<[after: MatchRecord, before: MatchRecord]>({ after: store });
+  const faults = listeners<[MatchError]>();
 
   const loggable = limiter(5, MINUTE, now);
   /** Reports failures of the rules and rethrows them without their details. */
@@ -441,12 +436,12 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     work: Promise<T>,
     passing?: () => void,
   ): Promise<T> =>
-    work.catch((e) => {
+    work.catch(async (e) => {
       if (!(e instanceof RulesError || e instanceof ExecError)) throw e;
       if (e instanceof ExecError && e.kind === 'busy') throw e;
       if (e instanceof ExecError && e.kind === 'engine') passing?.();
       if (!(e instanceof ExecError && e.kind === 'engine'))
-        tell(faults, { game, version, message: e.message });
+        await faults.tell({ game, version, message: e.message });
       try {
         loggable(game);
         console.error(`Rules failed for ${game}: ${JSON.stringify(e.message)}`);
@@ -493,9 +488,13 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
   const settled = () => platformDay(now() - L.graceMs - DAY);
   const { fill, past, mark } = createFill(store, now, settled);
-  const series = createEntries(store, now, (game, day) => past()?.describe(game, day) ?? {});
-  const discardArchived: Matches['discardArchived'] = ({ game, series, key }) => {
-    store.run(
+  const series = createEntries(
+    store,
+    now,
+    async (game, day) => (await past()?.describe(game, day)) ?? {},
+  );
+  const discardArchived: Matches['discardArchived'] = async ({ game, series, key }) => {
+    await store.run(
       `DELETE FROM matches AS m WHERE m.game = ? AND m.series = ? AND m.entry = ? AND ${ARCHIVED}`,
       game,
       series,
@@ -534,9 +533,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     past,
     () => platformDay(now()),
     refill,
-    (game, day) => {
-      discardArchived(dayRef(game, day));
-      store.run(
+    async (game, day) => {
+      await discardArchived(dayRef(game, day));
+      await store.run(
         "DELETE FROM played_entries WHERE game = ? AND series = 'daily' AND key = ?",
         game,
         day,
@@ -544,15 +543,15 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     },
   );
 
-  const framePath = (game: { version: string; frame: string }) =>
-    app.catalog.files?.urls(game.version)
+  const framePath = async (game: { version: string; frame: string }) =>
+    (await app.catalog.files?.urls(game.version))
       ? `/f/${game.version}`
       : new URL(game.frame, 'http://x').pathname;
   const expiry = (daily: boolean, day: string) =>
     daily ? periodEnd('day', Date.parse(`${day}T00:00:00Z`))! + L.graceMs : now() + L.idleMs;
 
-  function get(id: string): MatchRecord | null {
-    const row = store.get<any>(
+  async function get(id: string): Promise<MatchRecord | null> {
+    const row = await store.get<any>(
       'SELECT m.*, v.manifest, v.frame FROM matches m JOIN match_versions v USING (version) WHERE m.id = ?',
       id,
     );
@@ -577,7 +576,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       entry: row.series === null ? null : { game: row.game, series: row.series, key: row.entry },
       botting: row.botting !== null && row.status === 'open' && !expired,
       daily: !!row.daily,
-      seats: store.all<any>(
+      seats: await store.all<any>(
         'SELECT player, name, bot FROM match_seats WHERE match = ? ORDER BY seat',
         id,
       ),
@@ -588,8 +587,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       endedAt: row.ended,
     };
   }
-  const need = (id: string) => {
-    const r = get(id);
+  const need = async (id: string) => {
+    const r = await get(id);
     if (!r) throw new HttpError(404, "We couldn't find that game");
     return r;
   };
@@ -676,7 +675,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if (e instanceof ExecError && (e.kind === 'busy' || e.kind === 'engine')) throw e;
       // A broken scoring rule shouldn't trap the player in the match.
       console.error(`Scoring failed for ${r.game}: ${(e as Error).message}`);
-      tell(faults, {
+      await faults.tell({
         game: r.game,
         version: r.version,
         message: `Scoring: ${(e as Error).message}`,
@@ -685,22 +684,22 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     }
   }
 
-  const refund = (id: string) => {
-    store.run('DELETE FROM daily_attempts WHERE match = ? AND used <= 1', id);
-    store.run('UPDATE daily_attempts SET used = used - 1 WHERE match = ?', id);
+  const refund = async (id: string) => {
+    await store.run('DELETE FROM daily_attempts WHERE match = ? AND used <= 1', id);
+    await store.run('UPDATE daily_attempts SET used = used - 1 WHERE match = ?', id);
   };
   // The last reset of each game's boards, for matches that were starting then.
   let resets = 0;
   const lastReset = new Map<string, number>();
   const gameWatchers = new Set<Parameters<Matches['onGame']>[0]>();
-  const gameChanged = (game: string, change: GameChange) => {
+  const gameChanged = async (game: string, change: GameChange) => {
     for (const fn of gameWatchers) {
-      const after = fn(game, change);
+      const after = await fn(game, change);
       if (after) store.afterCommit(after);
     }
   };
 
-  function save(
+  async function save(
     r: MatchRecord,
     before: number,
     m: Match,
@@ -709,15 +708,15 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     conceded = false,
     botting: number | null = null,
   ) {
-    const next = write(r, before, m, played, entries, conceded, botting);
-    tell(watchers.get(r.id), next);
-    for (const fn of movers) tell([() => fn(next, r)], next);
-    if (next.result) tell(finishers, next);
+    const next = await write(r, before, m, played, entries, conceded, botting);
+    await watchers.get(r.id)?.tell(next);
+    await movers.tell(next, r);
+    if (next.result) await finishers.tell(next);
     if (next.botting) carryOn(r.id);
     return next;
   }
 
-  function write(
+  async function write(
     r: MatchRecord,
     before: number,
     m: Match,
@@ -728,8 +727,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   ) {
     const t = now();
     const moves = played.map((p) => JSON.stringify(p.move));
-    store.tx(() => {
-      const { changes } = store.run(
+    await store.tx(async () => {
+      const { changes } = await store.run(
         `UPDATE matches SET state = ?, seq = ?, touched = ?, expires = ?, status = ?, result = ?, ended = ?,
          logged = logged + ?, botting = ?
          WHERE id = ? AND seq = ? AND status = 'open'${conceded ? '' : ' AND conceded IS NULL'}`,
@@ -746,8 +745,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         before,
       );
       if (!changes) throw new HttpError(409, 'The game moved on. Try again.');
-      played.forEach((p, i) => {
-        store.run(
+      await sequential.forEach(played, async (p, i) => {
+        await store.run(
           'INSERT INTO match_moves (match, seq, seat, move, at) VALUES (?, ?, ?, ?, ?)',
           r.id,
           before + i,
@@ -758,13 +757,12 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       });
       if (!m.result) return;
       // Read again, since `unrank` may have run while the rules did.
-      const ranked = !!store.get<{ ranked: number }>(
-        'SELECT ranked FROM matches WHERE id = ?',
-        r.id,
+      const ranked = !!(
+        await store.get<{ ranked: number }>('SELECT ranked FROM matches WHERE id = ?', r.id)
       )?.ranked;
-      if (!ranked && r.daily) refund(r.id);
+      if (!ranked && r.daily) await refund(r.id);
       if (m.result.winners.length === 1)
-        store.run(
+        await store.run(
           'UPDATE match_seats SET won = 1 WHERE match = ? AND seat = ?',
           r.id,
           m.result.winners[0],
@@ -774,7 +772,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         return s?.player ? [{ ...e, player: s.player, name: s.name }] : [];
       });
       if (scored.length && ranked)
-        app.services.get(BOARDS).record({
+        await app.services.get(BOARDS).record({
           game: r.game,
           match: r.id,
           manifest: r.manifest,
@@ -784,12 +782,12 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
             : Math.max(0, t - r.startedAt),
           entries: scored,
         });
-      for (const s of r.seats) if (s.player) trim(s.player);
+      for (const s of r.seats) if (s.player) await trim(s.player);
     });
     return need(r.id);
   }
 
-  const attempts = (game: string, player: string, day: string) =>
+  const attempts = async (game: string, player: string, day: string) =>
     store.get<{ used: number; match: string }>(
       'SELECT used, match FROM daily_attempts WHERE game = ? AND player = ? AND day = ?',
       game,
@@ -797,10 +795,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       day,
     );
 
-  function spend(game: string, player: string, day: string, max: number, id: string) {
-    if ((attempts(game, player, day)?.used ?? 0) >= max)
+  async function spend(game: string, player: string, day: string, max: number, id: string) {
+    if (((await attempts(game, player, day))?.used ?? 0) >= max)
       throw new HttpError(409, "You've used today's attempts");
-    store.run(
+    await store.run(
       `INSERT INTO daily_attempts (game, player, day, used, match) VALUES (?, ?, ?, 1, ?)
        ON CONFLICT (game, player, day) DO UPDATE SET used = daily_attempts.used + 1, match = excluded.match`,
       game,
@@ -811,24 +809,24 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   }
 
   /** Drops the state and moves of these matches. Results stay. */
-  function strip(ids: string, ...args: (string | number)[]) {
-    store.run(`DELETE FROM match_moves WHERE match IN (${ids})`, ...args);
-    store.run(`UPDATE matches SET state = NULL, logged = 0 WHERE id IN (${ids})`, ...args);
+  async function strip(ids: string, ...args: (string | number)[]) {
+    await store.run(`DELETE FROM match_moves WHERE match IN (${ids})`, ...args);
+    await store.run(`UPDATE matches SET state = NULL, logged = 0 WHERE id IN (${ids})`, ...args);
   }
 
   /** Keeps one player's ended matches within `keptChars`, newest first. */
-  function trim(player: string) {
+  async function trim(player: string) {
     const from = `FROM match_seats s JOIN matches m ON m.id = s.match
       WHERE s.player = ? AND m.status != 'open' AND m.state IS NOT NULL`;
     const held = 'm.logged + octet_length(m.state)';
     const size = `CASE WHEN ${held} > ${KEPT_FLOOR} THEN ${held} ELSE ${KEPT_FLOOR} END`;
-    const { n } = store.get<{ n: number }>(
+    const { n } = (await store.get<{ n: number }>(
       `SELECT coalesce(sum(${size}), 0) AS n ${from}`,
       player,
-    )!;
+    ))!;
     if (n <= L.keptChars) return;
     // Today's daily matches are shown again to whoever returns.
-    const rows = store.all<{ id: string; size: number; today: number }>(
+    const rows = await store.all<{ id: string; size: number; today: number }>(
       `SELECT m.id, ${size} AS size, CASE WHEN EXISTS (SELECT 1 FROM daily_attempts a
          WHERE a.game = m.game AND a.player = s.player AND a.day = m.day AND a.match = m.id AND a.day >= ?) THEN 1 ELSE 0 END AS today
        ${from} ORDER BY m.ended DESC NULLS LAST, m.arrival DESC, m.id DESC`,
@@ -841,23 +839,23 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       used += r.size;
       if (used > L.keptChars && !r.today && r !== rows[0]) old.push(r.id);
     }
-    if (old.length) strip(marks(old), ...old);
+    if (old.length) await strip(marks(old), ...old);
   }
 
-  function close(id: string) {
+  async function close(id: string) {
     const t = now();
-    const { changes } = store.run(
+    const { changes } = await store.run(
       "UPDATE matches SET status = 'closed', ended = ? WHERE id = ? AND status = 'open'",
       t,
       id,
     );
     if (!changes) return;
-    for (const s of store.all<{ player: string }>(
+    for (const s of await store.all<{ player: string }>(
       'SELECT player FROM match_seats WHERE match = ? AND player IS NOT NULL',
       id,
     ))
-      trim(s.player);
-    if (watchers.has(id)) tell(watchers.get(id), need(id));
+      await trim(s.player);
+    if (watchers.has(id)) await watchers.get(id)?.tell(await need(id));
   }
 
   const open = (r: MatchRecord, mode: MatchRecord['mode']): Match => {
@@ -874,8 +872,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     return { after, entries };
   }
 
-  const concededBy = (id: string): Seat | null =>
-    store.get<{ conceded: Seat | null }>('SELECT conceded FROM matches WHERE id = ?', id)
+  const concededBy = async (id: string): Promise<Seat | null> =>
+    (await store.get<{ conceded: Seat | null }>('SELECT conceded FROM matches WHERE id = ?', id))
       ?.conceded ?? null;
 
   // Conceded matches being ended. Each is an open match in the store.
@@ -895,8 +893,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     let again = false;
     locked(id, async () => {
       if (stopped) return;
-      const r = get(id);
-      const seat = concededBy(id);
+      const r = await get(id);
+      const seat = await concededBy(id);
       if (r?.status !== 'open' || !r.match || seat === null) return;
       let end: { after: Match; entries: BoardEntry[] };
       try {
@@ -919,8 +917,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         // The forfeit stands even when it can't be scored.
         end = { after: forfeit(r.match, seat), entries: [] };
       }
-      if (stopped || get(id)?.status !== 'open') return;
-      save(r, r.match.seq, end.after, [], end.entries, true);
+      if (stopped || (await get(id))?.status !== 'open') return;
+      await save(r, r.match.seq, end.after, [], end.entries, true);
     })
       .catch((e) => console.error(e))
       .finally(() => again || settling.delete(id));
@@ -942,35 +940,42 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       else lanes--;
     }
   }
-  const loggedBy = (id: string) =>
-    store.get<{ logged: number }>('SELECT logged FROM matches WHERE id = ?', id)?.logged ?? 0;
+  const loggedBy = async (id: string) =>
+    (await store.get<{ logged: number }>('SELECT logged FROM matches WHERE id = ?', id))?.logged ??
+    0;
 
   /** Plays one more run of bot moves. Answers whether more are owed. */
   async function carry(id: string, passing: () => void): Promise<boolean> {
     if (stopped) return false;
-    const r = get(id);
-    if (!r?.botting || !r.match || concededBy(id) !== null) return false;
+    const r = await get(id);
+    if (!r?.botting || !r.match || (await concededBy(id)) !== null) return false;
     const before = r.match;
     const ran =
-      store.get<{ botting: number }>('SELECT botting FROM matches WHERE id = ?', id)?.botting ?? 0;
-    const endless = () => {
-      tell(faults, { game: r.game, version: r.version, message: 'Bots played on without end' });
-      close(id);
+      (await store.get<{ botting: number }>('SELECT botting FROM matches WHERE id = ?', id))
+        ?.botting ?? 0;
+    const endless = async () => {
+      await faults.tell({
+        game: r.game,
+        version: r.version,
+        message: 'Bots played on without end',
+      });
+      await close(id);
       return false;
     };
     const most = Math.min(BOT_MOVES, L.botRun - ran, L.moves - before.seq);
-    const logged = loggedBy(id);
+    const logged = await loggedBy(id);
     if (most <= 0 || logged >= L.logChars) return endless();
     const rules = await rulesFor(r.version);
     const played: LoggedMove[] = [];
     const after = await watched(r.game, r.version, bots(rules, before, played, most), passing);
     const entries = await entriesFor(rules, r, after);
-    if (stopped || get(id)?.status !== 'open' || concededBy(id) !== null) return false;
+    if (stopped || (await get(id))?.status !== 'open' || (await concededBy(id)) !== null)
+      return false;
     const owes = botsOwe(after, played.length, most);
     const size = logged + played.reduce((n, p) => n + JSON.stringify(p.move).length, 0);
     if (owes && (ran + played.length >= L.botRun || after.seq >= L.moves || size >= L.logChars))
       return endless();
-    save(r, before.seq, after, played, entries, false, owes ? ran + played.length : null);
+    await save(r, before.seq, after, played, entries, false, owes ? ran + played.length : null);
     return owes;
   }
 
@@ -999,10 +1004,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
               }
               if (!(e instanceof ExecError || e instanceof MatchFault)) console.error(e);
             }
-            if (concededBy(id) === null)
-              store.tx(() => {
-                close(id);
-                if (gone) refund(id);
+            if ((await concededBy(id)) === null)
+              await store.tx(async () => {
+                await close(id);
+                if (gone) await refund(id);
               });
           }
         }),
@@ -1017,15 +1022,15 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
   }
 
   /** Keeps one replay per entry and bounds how many one player keeps. */
-  function makeRoom({ game, series, key }: EntryRef, player: string) {
-    store.run(
+  async function makeRoom({ game, series, key }: EntryRef, player: string) {
+    await store.run(
       `DELETE FROM matches WHERE id IN (SELECT m.id ${MINE} AND m.game = ? AND m.series = ? AND m.entry = ? AND ${ARCHIVED})`,
       player,
       game,
       series,
       key,
     );
-    store.run(
+    await store.run(
       `DELETE FROM matches WHERE id IN (SELECT m.id ${MINE} AND ${ARCHIVED}
        ORDER BY m.touched DESC, m.arrival DESC, m.id DESC LIMIT ${UNLIMITED} OFFSET ?)`,
       player,
@@ -1049,7 +1054,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     }) {
       const { manifest, slug, version } = game;
       const archived = entry !== undefined;
-      const begins = archived ? series.start(game, entry) : null;
+      const begins = archived ? await series.start(game, entry) : null;
       if (archived) {
         if (!manifest.daily) throw new HttpError(400, 'This is not a daily game');
         if (seats.filter((s) => s.player).length !== 1)
@@ -1110,7 +1115,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if (limited && !ranked) throw new HttpError(400, 'Daily matches are always ranked');
       if (limited)
         for (const p of people)
-          if ((attempts(slug, p, day)?.used ?? 0) >= limited.attempts)
+          if (((await attempts(slug, p, day))?.used ?? 0) >= limited.attempts)
             throw new HttpError(409, "You've used today's attempts");
 
       let extra: Json | undefined;
@@ -1175,17 +1180,18 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       const owes = botsOwe(match, played.length);
       const id = randomUUID();
       const t = now();
-      const made = store.tx(() => {
+      const made = await store.tx(async () => {
         const players = app.services.get(PLAYERS);
-        if (people.some((p) => !players.get(p))) throw new HttpError(404, 'That player is gone');
-        if (limited) for (const p of people) spend(slug, p, day, limited.attempts, id);
+        if (await sequential.some(people, async (p) => !(await players.get(p))))
+          throw new HttpError(404, 'That player is gone');
+        if (limited) for (const p of people) await spend(slug, p, day, limited.attempts, id);
         if (entry && (refilled.get(nameOf(entry)) ?? 0) > filled)
           throw new HttpError(409, 'That day just changed. Try again.');
-        if (entry) makeRoom(entry, people[0]);
-        if (ref) mark(ref);
-        store.run(ADD_VERSION, version, JSON.stringify(manifest), framePath(game));
-        if (digest) store.run(ADD_RULES, version, digest);
-        store.run(
+        if (entry) await makeRoom(entry, people[0]);
+        if (ref) await mark(ref);
+        await store.run(ADD_VERSION, version, JSON.stringify(manifest), await framePath(game));
+        if (digest) await store.run(ADD_RULES, version, digest);
+        await store.run(
           `INSERT INTO matches (id, game, version, mode, day, status, ranked, solo, daily, seq, state, started, touched, expires, casual, direct, series, entry, arrival)
            VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?,
              (SELECT coalesce(max(arrival), 0) + 1 FROM matches))`,
@@ -1206,8 +1212,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           ref?.series ?? null,
           ref?.key ?? null,
         );
-        list.forEach((s, i) => {
-          store.run(
+        await sequential.forEach(list, async (s, i) => {
+          await store.run(
             'INSERT INTO match_seats (match, seat, player, name, bot) VALUES (?, ?, ?, ?, ?)',
             id,
             i,
@@ -1217,11 +1223,19 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           );
         });
         return played.length || match.result
-          ? write(need(id), 0, match, played, entries, false, owes ? played.length : null)
-          : need(id);
+          ? await write(
+              await need(id),
+              0,
+              match,
+              played,
+              entries,
+              false,
+              owes ? played.length : null,
+            )
+          : await need(id);
       });
       if (played.length && !owes) keepRun(id, passed, match);
-      if (made.result) tell(finishers, made);
+      if (made.result) await finishers.tell(made);
       if (made.botting) carryOn(id);
       return made;
     },
@@ -1230,38 +1244,38 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
     rules: rulesFor,
 
-    abandon(id) {
-      store.tx(() => {
-        const r = get(id);
+    async abandon(id) {
+      await store.tx(async () => {
+        const r = await get(id);
         if (r?.status !== 'open') return;
-        close(id);
-        refund(id);
+        await close(id);
+        await refund(id);
       });
     },
 
-    unrank(game) {
+    async unrank(game) {
       lastReset.delete(game);
       lastReset.set(game, ++resets);
       if (lastReset.size > 100) lastReset.delete(lastReset.keys().next().value!);
-      store.run("UPDATE matches SET ranked = 0 WHERE game = ? AND status = 'open'", game);
-      gameChanged(game, 'unranked');
+      await store.run("UPDATE matches SET ranked = 0 WHERE game = ? AND status = 'open'", game);
+      await gameChanged(game, 'unranked');
     },
 
-    drop(game) {
-      store.tx(() => {
-        store.run(
+    async drop(game) {
+      await store.tx(async () => {
+        await store.run(
           "UPDATE matches SET status = 'closed', ended = ? WHERE game = ? AND status = 'open'",
           now(),
           game,
         );
-        store.run('DELETE FROM daily_content WHERE game = ?', game);
-        store.run('DELETE FROM played_entries WHERE game = ?', game);
-        gameChanged(game, 'dropped');
+        await store.run('DELETE FROM daily_content WHERE game = ?', game);
+        await store.run('DELETE FROM played_entries WHERE game = ?', game);
+        await gameChanged(game, 'dropped');
       });
     },
 
-    current(game, player, daily) {
-      const row = store.get<{ id: string }>(
+    async current(game, player, daily) {
+      const row = await store.get<{ id: string }>(
         `SELECT m.id FROM match_seats s JOIN matches m ON m.id = s.match
          WHERE s.player = ? AND m.game = ? AND m.solo = 1 AND m.casual = 0 ${daily === undefined ? '' : 'AND m.daily = ? '}AND m.status = 'open' AND m.expires > ?
          ORDER BY m.started DESC LIMIT 1`,
@@ -1270,14 +1284,16 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         ...(daily === undefined ? [] : [Number(daily)]),
         now(),
       );
-      return row ? get(row.id) : null;
+      return row ? await get(row.id) : null;
     },
 
     async view(r, player) {
-      const gated = app.catalog.files?.urls(r.version);
+      const gated = await app.catalog.files?.urls(r.version);
       const info =
         r.archived && r.entry
-          ? describeOnly(series.describe({ slug: r.game, manifest: r.manifest }, r.entry) ?? {})
+          ? describeOnly(
+              (await series.describe({ slug: r.game, manifest: r.manifest }, r.entry)) ?? {},
+            )
           : {};
       const observation = await this.observe(r, player);
       const steps = await stepsFor(r, observation.me);
@@ -1299,18 +1315,18 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         ...(r.botting && { botting: true as const }),
         today:
           r.manifest.daily && player
-            ? this.today({ slug: r.game, manifest: r.manifest }, player)
+            ? await this.today({ slug: r.game, manifest: r.manifest }, player)
             : null,
       };
     },
 
     forfeit: (id, player, seq) =>
       locked(id, async () => {
-        const r = need(id);
+        const r = await need(id);
         const seat = r.seats.findIndex((s) => s.player === player);
         if (seat < 0) throw new HttpError(403, "You're not in this game");
         const before = open(r, 'live');
-        if (concededBy(id) !== null) throw new HttpError(409, 'This game is over');
+        if ((await concededBy(id)) !== null) throw new HttpError(409, 'This game is over');
         if (before.seats.length < 2) throw new HttpError(400, 'There is no one to forfeit to');
         if (seq !== undefined && seq !== before.seq)
           throw new HttpError(409, 'The game moved on. Try again.');
@@ -1318,12 +1334,16 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         return save(r, before.seq, after, [], entries);
       }),
 
-    concede(id, player) {
-      const r = get(id);
+    async concede(id, player) {
+      const r = await get(id);
       if (r?.status !== 'open' || r.mode !== 'live' || r.seats.length < 2) return;
       const seat = r.seats.findIndex((s) => s.player === player);
       if (seat < 0) return;
-      store.run('UPDATE matches SET conceded = ? WHERE id = ? AND conceded IS NULL', seat, id);
+      await store.run(
+        'UPDATE matches SET conceded = ? WHERE id = ? AND conceded IS NULL',
+        seat,
+        id,
+      );
       // Concessions may happen inside a transaction.
       store.afterCommit(() => settle(id));
     },
@@ -1351,7 +1371,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           r.device ? null : stateFor(rules, r, r.match, me),
         ),
       );
-      const name = namer(
+      const name = await namer(
         app,
         r.seats.flatMap((s) => (s.player ? [s.player] : [])),
       );
@@ -1376,7 +1396,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
     move: (id, player, raw, seq) =>
       locked(id, async (): Promise<Moved> => {
-        const r = need(id);
+        const r = await need(id);
         const seat = r.seats.findIndex((s) => s.player === player);
         if (seat < 0) throw new HttpError(403, "You're not in this game");
         if (r.device) return { ok: false, reason: "This game runs on players' devices", record: r };
@@ -1392,7 +1412,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           const now = r.match!;
           const since =
             now.seq > seq!
-              ? store.all<{ seat: number; move: string }>(
+              ? await store.all<{ seat: number; move: string }>(
                   'SELECT seat, move FROM match_moves WHERE match = ? AND seq >= ? ORDER BY seq LIMIT ?',
                   id,
                   seq!,
@@ -1405,14 +1425,14 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
             verdict === 'stale' ||
             r.mode !== 'live' ||
             r.status !== 'open' ||
-            concededBy(id) !== null
+            (await concededBy(id)) !== null
           )
             return stale;
         }
-        if ((r.status !== 'open' || concededBy(id) !== null) && r.mode === 'live')
+        if ((r.status !== 'open' || (await concededBy(id)) !== null) && r.mode === 'live')
           return { ok: false, reason: 'This game is over', record: r };
         const before = open(r, 'live');
-        const logged = loggedBy(id);
+        const logged = await loggedBy(id);
         if (before.seq >= L.moves || logged + JSON.stringify(move).length > L.logChars)
           return { ok: false, reason: 'This game has gone on too long', record: r };
         const rules = await rulesFor(r.version);
@@ -1429,18 +1449,19 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           r.version,
           bots(rules, step.match, played, BOT_MOVES, passed),
         );
-        if (after.result && vacantSeats(r).length && vacantSeats(need(id)).length)
+        if (after.result && vacantSeats(r).length && vacantSeats(await need(id)).length)
           return { ok: false, reason: 'Wait for someone to join first', record: r };
         const entries = await entriesFor(rules, r, after);
-        if (concededBy(id) !== null) return { ok: false, reason: 'This game is over', record: r };
+        if ((await concededBy(id)) !== null)
+          return { ok: false, reason: 'This game is over', record: r };
         const ran = played.length - 1;
         const owes = botsOwe(after, ran) ? ran : null;
         if (ran && !owes) keepRun(r.id, passed, after);
-        return { ok: true, record: save(r, before.seq, after, played, entries, false, owes) };
+        return { ok: true, record: await save(r, before.seq, after, played, entries, false, owes) };
       }),
 
     async submit(id, player, raw, seq) {
-      const r = delegate ? get(id) : null;
+      const r = delegate ? await get(id) : null;
       if (delegate && r?.direct && !r.device && r.status === 'open' && r.match) {
         const seat = r.seats.findIndex((s) => s.player === player);
         // A move slightly behind may still apply, so the delegate judges it too.
@@ -1459,50 +1480,50 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     delegate(fn) {
       delegate = fn;
     },
-    report(id, { seq, turn, mover, result }) {
-      const r = need(id);
+    async report(id, { seq, turn, mover, result }) {
+      const r = await need(id);
       if (!r.device) throw new HttpError(400, 'This match is played another way');
       const before = open(r, 'live');
-      if (concededBy(id) !== null) throw new HttpError(409, 'This game is over');
+      if ((await concededBy(id)) !== null) throw new HttpError(409, 'This game is over');
       if (mover !== null && !r.seats[mover]?.player) mover = null;
       const after: Match = { ...before, seq, turn: result ? [] : turn, result };
       const moved = seq !== before.seq || !!result;
       if (!moved && JSON.stringify(turn) === JSON.stringify(before.turn)) return r;
       if (!moved) {
         // A first report says whose turn it is without counting as a move.
-        store.run('UPDATE matches SET state = ? WHERE id = ?', JSON.stringify(after), id);
-        const next = need(id);
-        tell(watchers.get(id), next);
+        await store.run('UPDATE matches SET state = ? WHERE id = ?', JSON.stringify(after), id);
+        const next = await need(id);
+        await watchers.get(id)?.tell(next);
         return next;
       }
       // Only who moved last is kept, for `mover`.
-      const last = mover ?? this.mover(id);
-      store.run('DELETE FROM match_moves WHERE match = ?', id);
-      store.run('UPDATE matches SET logged = 0 WHERE id = ?', id);
-      const next = write(
+      const last = mover ?? (await this.mover(id));
+      await store.run('DELETE FROM match_moves WHERE match = ?', id);
+      await store.run('UPDATE matches SET logged = 0 WHERE id = ?', id);
+      const next = await write(
         r,
         before.seq,
         after,
         last === null ? [] : [{ seat: last, move: ['reported'] }],
         [],
       );
-      tell(watchers.get(id), next);
-      for (const fn of movers) tell([() => fn(next, r)], next);
-      if (next.result) tell(finishers, next);
+      await watchers.get(id)?.tell(next);
+      await movers.tell(next, r);
+      if (next.result) await finishers.tell(next);
       return next;
     },
 
-    count: (player, since) =>
-      store.get<{ all: number; recent: number }>(
+    count: async (player, since) =>
+      (await store.get<{ all: number; recent: number }>(
         `SELECT count(*) AS "all", coalesce(sum(CASE WHEN m.started >= ? THEN 1 ELSE 0 END), 0) AS recent
          FROM match_seats s JOIN matches m ON m.id = s.match WHERE s.player = ?`,
         since,
         player,
-      )!,
+      ))!,
 
-    transfer(from, into, only) {
-      store.tx(() => {
-        store.run(
+    async transfer(from, into, only) {
+      await store.tx(async () => {
+        await store.run(
           `UPDATE match_seats SET player = ? WHERE player = ?
            AND EXISTS (SELECT 1 FROM matches m WHERE m.id = match_seats.match AND m.casual = 1 AND m.daily = 0 AND ${only ? 'm.id = ?' : "m.status = 'finished'"})
            AND NOT EXISTS (SELECT 1 FROM match_seats o WHERE o.match = match_seats.match AND o.player = ?)`,
@@ -1511,21 +1532,22 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           ...(only ? [only] : []),
           into,
         );
-        if (!only) trim(into);
+        if (!only) await trim(into);
       });
     },
 
-    take(id, player, name) {
-      const r = need(id);
+    async take(id, player, name) {
+      const r = await need(id);
       open(r, 'live');
       const [seat] = vacantSeats(r);
-      if (seat === undefined || concededBy(id) !== null)
+      if (seat === undefined || (await concededBy(id)) !== null)
         throw new HttpError(409, 'This game has already started');
       if (r.seats.some((s) => s.player === player))
         throw new HttpError(409, "You're already in this game");
-      if (!app.services.get(PLAYERS).get(player)) throw new HttpError(404, 'That player is gone');
-      store.tx(() => {
-        store.run(
+      if (!(await app.services.get(PLAYERS).get(player)))
+        throw new HttpError(404, 'That player is gone');
+      await store.tx(async () => {
+        await store.run(
           'UPDATE match_seats SET player = ?, name = ? WHERE match = ? AND seat = ?',
           player,
           name.slice(0, 40) || 'Player',
@@ -1534,14 +1556,19 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         );
         // Time to answer counts from now.
         const t = now();
-        store.run('UPDATE matches SET touched = ?, expires = ? WHERE id = ?', t, t + L.idleMs, id);
+        await store.run(
+          'UPDATE matches SET touched = ?, expires = ? WHERE id = ?',
+          t,
+          t + L.idleMs,
+          id,
+        );
       });
       return seat;
     },
 
-    partners: (player, limit = 30) =>
-      store
-        .all<{ player: string }>(
+    partners: async (player, limit = 30) =>
+      (
+        await store.all<{ player: string }>(
           `SELECT o.player FROM (
              SELECT m.id, m.started FROM match_seats s JOIN matches m ON m.id = s.match
              WHERE s.player = ? AND m.solo = 0 ORDER BY m.started DESC LIMIT 200
@@ -1552,15 +1579,15 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           player,
           limit,
         )
-        .map((r) => r.player),
+      ).map((r) => r.player),
 
     advance: (id, inputs, step, between) =>
       locked(id, async () => {
-        const r = need(id);
+        const r = await need(id);
         const whole = !Array.isArray(inputs);
         const played: LoggedMove[] = whole ? [{ seat: 0, move: ['replay', inputs] }] : [];
         if (whole && r.status === 'finished' && r.mode === 'replay') {
-          const prior = store.get<{ move: string }>(
+          const prior = await store.get<{ move: string }>(
             'SELECT move FROM match_moves WHERE match = ? ORDER BY seq DESC LIMIT 1',
             id,
           );
@@ -1585,32 +1612,32 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
     close,
 
-    log: (id) =>
-      store.get('SELECT 1 FROM matches WHERE id = ? AND direct = ?', id, DEVICE)
+    log: async (id) =>
+      (await store.get('SELECT 1 FROM matches WHERE id = ? AND direct = ?', id, DEVICE))
         ? []
-        : store
-            .all<{ seat: number; move: string }>(
+        : (
+            await store.all<{ seat: number; move: string }>(
               'SELECT seat, move FROM match_moves WHERE match = ? ORDER BY seq',
               id,
             )
-            .map((m) => ({ seat: m.seat, move: JSON.parse(m.move) })),
+          ).map((m) => ({ seat: m.seat, move: JSON.parse(m.move) })),
 
-    mover: (id) =>
-      store.get<{ seat: number }>(
-        `SELECT m.seat FROM match_moves m JOIN match_seats s ON s.match = m.match AND s.seat = m.seat
+    mover: async (id) =>
+      (
+        await store.get<{ seat: number }>(
+          `SELECT m.seat FROM match_moves m JOIN match_seats s ON s.match = m.match AND s.seat = m.seat
          WHERE m.match = ? AND s.bot IS NULL ORDER BY m.seq DESC LIMIT 1`,
-        id,
+          id,
+        )
       )?.seat ?? null,
-    onMove(fn) {
-      movers.add(fn);
-      return () => void movers.delete(fn);
-    },
+    onMove: movers.add,
 
     subscribe(id, fn) {
-      const set = watchers.get(id) ?? new Set();
-      watchers.set(id, set.add(fn));
+      const set = watchers.get(id) ?? listeners<[MatchRecord]>({ after: store });
+      watchers.set(id, set);
+      const stop = set.add(fn);
       return () => {
-        set.delete(fn);
+        stop();
         if (!set.size && watchers.get(id) === set) watchers.delete(id);
       };
     },
@@ -1618,52 +1645,46 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       gameWatchers.add(fn);
       return () => void gameWatchers.delete(fn);
     },
-    onError(fn) {
-      faults.add(fn);
-      return () => void faults.delete(fn);
-    },
-    onFinish(fn) {
-      finishers.add(fn);
-      return () => void finishers.delete(fn);
-    },
+    onError: faults.add,
+    onFinish: finishers.add,
 
-    today(game, player) {
+    async today(game, player) {
       const t = now();
       const day = platformDay(t);
       const daily = game.manifest.daily;
       if (!daily) throw new HttpError(404, 'This is not a daily game');
-      const a = player ? attempts(game.slug, player, day) : undefined;
-      const r = a ? get(a.match) : null;
+      const a = player ? await attempts(game.slug, player, day) : undefined;
+      const r = a ? await get(a.match) : null;
       return {
         day,
         attempts: daily.attempts,
         used: a?.used ?? 0,
-        available: series.has(game, dayRef(game.slug, day)),
+        available: await series.has(game, dayRef(game.slug, day)),
         match: r && { id: r.id, status: r.status, result: r.result },
         endsAt: periodEnd('day', t)!,
       };
     },
 
-    playedToday: (player) =>
+    playedToday: async (player) =>
       new Map(
-        store
-          .all<{ game: string; status: MatchStatus }>(
+        (
+          await store.all<{ game: string; status: MatchStatus }>(
             `SELECT a.game, m.status FROM daily_attempts a JOIN matches m ON m.id = a.match
              WHERE a.player = ? AND a.day = ?`,
             player,
             platformDay(now()),
           )
-          .map((r) => [r.game, r.status]),
+        ).map((r) => [r.game, r.status]),
       ),
 
-    history(
+    async history(
       player,
       { game, only, limit = 20, before = Number.MAX_SAFE_INTEGER, casual = false } = {},
     ) {
       const from = `FROM match_seats s JOIN matches m ON m.id = s.match
         WHERE s.player = ? AND m.status = 'finished' AND ${casual ? 'm.casual = 1 AND m.daily = 0' : 'm.casual = 0'}${game == null ? '' : ' AND m.game = ?'}${only ? ` AND m.game IN (${marks(only)})` : ''}`;
       const args = [player, ...(game == null ? [] : [game]), ...(only ?? [])];
-      const rows = store.all<any>(
+      const rows = await store.all<any>(
         `SELECT m.id, m.game, m.day, m.status, m.ranked, m.daily, m.direct, m.result, m.ended, m.version, s.won, s.seat
          ${from} AND m.ended < ? ORDER BY m.ended DESC LIMIT ?`,
         ...args,
@@ -1673,19 +1694,19 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       const versions = [...new Set<string>(rows.map((m) => m.version))];
       const titles = new Map<string, string>(
         versions.length
-          ? store
-              .all<{ version: string; manifest: string }>(
+          ? (
+              await store.all<{ version: string; manifest: string }>(
                 `SELECT version, manifest FROM match_versions WHERE version IN (${marks(versions)})`,
                 ...versions,
               )
-              .map((v) => [v.version, (JSON.parse(v.manifest) as Manifest).name])
+            ).map((v) => [v.version, (JSON.parse(v.manifest) as Manifest).name])
           : [],
       );
-      const sum = store.get<{ played: number; won: number }>(
+      const sum = (await store.get<{ played: number; won: number }>(
         `SELECT count(*) AS played, coalesce(sum(s.won), 0) AS won ${from}`,
         ...args,
-      )!;
-      const days = store.all<{ day: string }>(
+      ))!;
+      const days = await store.all<{ day: string }>(
         `SELECT DISTINCT m.day ${from} ORDER BY m.day DESC LIMIT 1000`,
         ...args,
       );
@@ -1699,7 +1720,12 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       }
       const others =
         casual && rows.length
-          ? store.all<{ match: string; player: string | null; name: string; bot: string | null }>(
+          ? await store.all<{
+              match: string;
+              player: string | null;
+              name: string;
+              bot: string | null;
+            }>(
               `SELECT match, player, name, bot FROM match_seats
              WHERE match IN (${marks(rows)}) AND player IS DISTINCT FROM ? ORDER BY seat`,
               ...rows.map((m) => m.id),
@@ -1707,7 +1733,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
             )
           : [];
       const name = casual
-        ? namer(
+        ? await namer(
             app,
             others.flatMap((o) => (o.player ? [o.player] : [])),
           )
@@ -1738,17 +1764,17 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       return { matches, played: sum.played, won: sum.won, streak };
     },
 
-    stats: (game, since = 0) =>
-      store.get<GameStats>(
+    stats: async (game, since = 0) =>
+      (await store.get<GameStats>(
         `SELECT count(DISTINCT m.id) AS started,
            count(DISTINCT CASE WHEN m.status = 'finished' THEN m.id END) AS finished,
            count(DISTINCT s.player) AS players
          FROM matches m JOIN match_seats s ON s.match = m.id WHERE m.game = ? AND m.started >= ? AND NOT ${ARCHIVED}`,
         game,
         since,
-      )!,
+      ))!,
 
-    daily: (game, day) =>
+    daily: async (game, day) =>
       store.all(
         `SELECT day, count(*) AS started, sum(CASE WHEN status = 'finished' THEN 1 ELSE 0 END) AS finished
          FROM matches m WHERE game = ? AND day >= ? AND NOT ${ARCHIVED} GROUP BY day ORDER BY day`,
@@ -1764,14 +1790,16 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
     settled,
 
-    firstDaily: (game) =>
-      store.get<{ day: string | null }>(
-        'SELECT min(day) AS day FROM matches WHERE game = ? AND daily = 1 AND casual = 0',
-        game,
+    firstDaily: async (game) =>
+      (
+        await store.get<{ day: string | null }>(
+          'SELECT min(day) AS day FROM matches WHERE game = ? AND daily = 1 AND casual = 0',
+          game,
+        )
       )?.day ?? null,
 
-    archived(game, series, player, key) {
-      const row = store.get<{ id: string }>(
+    async archived(game, series, player, key) {
+      const row = await store.get<{ id: string }>(
         key === undefined
           ? `SELECT m.id ${MINE} AND m.game = ? AND m.series = ? AND ${ARCHIVED} AND m.status = 'open' AND m.expires > ?
              ORDER BY m.touched DESC LIMIT 1`
@@ -1782,14 +1810,14 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         series,
         key ?? now(),
       );
-      return row ? get(row.id) : null;
+      return row ? await get(row.id) : null;
     },
 
     discardArchived,
 
-    progress: (game, series, player, keys) =>
-      store
-        .all<any>(
+    progress: async (game, series, player, keys) =>
+      (
+        await store.all<any>(
           `SELECT m.entry, m.casual, m.status, m.result, m.expires ${MINE} AND m.game = ?
            AND m.series = ? AND m.entry IN (${marks(keys)})
            AND (m.casual = 1 OR m.status = 'finished')
@@ -1799,67 +1827,72 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           series,
           ...keys,
         )
-        .map((r) => ({
-          key: r.entry,
-          archived: !!r.casual,
-          status: r.status === 'open' && r.expires <= now() ? 'closed' : r.status,
-          result: parse<Result>(r.result),
-        })),
+      ).map((r) => ({
+        key: r.entry,
+        archived: !!r.casual,
+        status: r.status === 'open' && r.expires <= now() ? 'closed' : r.status,
+        result: parse<Result>(r.result),
+      })),
 
-    forget(player) {
+    async forget(player) {
       const mine = 'SELECT match FROM match_seats WHERE player = ?';
-      const open = store.all<{ id: string }>(
+      const open = await store.all<{ id: string }>(
         `SELECT id FROM matches WHERE status = 'open' AND id IN (${mine})`,
         player,
       );
-      store.tx(() => {
-        store.run(
+      await store.tx(async () => {
+        await store.run(
           `DELETE FROM matches WHERE id IN (${mine}) AND NOT EXISTS
            (SELECT 1 FROM match_seats o WHERE o.match = matches.id AND o.player IS NOT NULL AND o.player != ?)`,
           player,
           player,
         );
-        store.run(
+        await store.run(
           `UPDATE matches SET status = 'closed', ended = ? WHERE status = 'open' AND id IN (${mine})`,
           now(),
           player,
         );
         // Shared matches keep their result but lose the state that names the player.
-        store.run(`DELETE FROM match_moves WHERE match IN (${mine})`, player);
-        store.run(`UPDATE matches SET state = NULL WHERE id IN (${mine})`, player);
-        store.run(
+        await store.run(`DELETE FROM match_moves WHERE match IN (${mine})`, player);
+        await store.run(`UPDATE matches SET state = NULL WHERE id IN (${mine})`, player);
+        await store.run(
           "UPDATE match_seats SET player = NULL, name = 'Former player' WHERE player = ?",
           player,
         );
-        store.run('DELETE FROM daily_attempts WHERE player = ?', player);
+        await store.run('DELETE FROM daily_attempts WHERE player = ?', player);
       });
-      return () => {
+      return async () => {
         for (const { id } of open) {
-          const r = watchers.has(id) ? get(id) : null;
-          if (r) tell(watchers.get(id), r);
+          const r = watchers.has(id) ? await get(id) : null;
+          if (r) await watchers.get(id)?.tell(r);
         }
       };
     },
 
     async carryOver() {
-      const used = store.all<{ game: string; version: string; digest: string | null }>(
+      const used = await store.all<{ game: string; version: string; digest: string | null }>(
         `SELECT DISTINCT m.game, m.version, r.digest FROM matches m
          LEFT JOIN match_rules r USING (version) WHERE m.state IS NOT NULL`,
       );
       for (const { game: slug, version, digest } of used) {
         const program = await app.catalog.rules(version);
         if (program !== null) {
-          if (!digest) store.run(ADD_RULES, version, digestOf(program));
+          if (!digest) await store.run(ADD_RULES, version, digestOf(program));
           continue;
         }
         const game = digest && (await app.catalog.get(slug));
         if (!game) continue;
         const next = await app.catalog.rules(game.version);
         if (next === null || digestOf(next) !== digest) continue;
-        store.tx(() => {
-          store.run(ADD_VERSION, game.version, JSON.stringify(game.manifest), framePath(game));
-          store.run(ADD_RULES, game.version, digest);
-          store.run(
+        await store.tx(async () => {
+          await store.run(
+            ADD_VERSION,
+            game.version,
+            JSON.stringify(game.manifest),
+            await framePath(game),
+          );
+          await store.run(ADD_RULES, game.version, digest);
+          await store.run(
             'UPDATE matches SET version = ? WHERE game = ? AND version = ?',
             game.version,
             slug,
@@ -1869,33 +1902,33 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       }
     },
 
-    sweep() {
+    async sweep() {
       const t = now();
-      store.tx(() => {
-        const idle = store.all<{ player: string }>(
+      await store.tx(async () => {
+        const idle = await store.all<{ player: string }>(
           `SELECT DISTINCT s.player FROM matches m JOIN match_seats s ON s.match = m.id
            WHERE m.status = 'open' AND m.expires <= ? AND s.player IS NOT NULL`,
           t,
         );
-        store.run(
+        await store.run(
           "UPDATE matches SET status = 'closed', ended = expires WHERE status = 'open' AND expires <= ?",
           t,
         );
-        for (const s of idle) trim(s.player);
-        strip(
+        for (const s of idle) await trim(s.player);
+        await strip(
           "SELECT id FROM matches WHERE status != 'open' AND state IS NOT NULL AND ended < ?",
           t - L.keepMs,
         );
-        store.run('DELETE FROM daily_attempts WHERE day < ?', platformDay(t - L.keepMs));
+        await store.run('DELETE FROM daily_attempts WHERE day < ?', platformDay(t - L.keepMs));
       });
-      for (const { id } of store.all<{ id: string }>(
+      for (const { id } of await store.all<{ id: string }>(
         "SELECT id FROM matches WHERE conceded IS NOT NULL AND status = 'open'",
       ))
         settle(id);
-      for (const { id } of store.all<{ id: string }>(
+      for (const { id } of await store.all<{ id: string }>(
         "SELECT id FROM matches WHERE botting IS NOT NULL AND status = 'open'",
       ))
         carryOn(id);
     },
-  };
+  } satisfies Matches;
 }

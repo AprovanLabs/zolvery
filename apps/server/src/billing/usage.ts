@@ -16,10 +16,10 @@ CREATE TABLE billing_usage (
 
 export function createUsage(store: Store, now = () => Date.now()) {
   return {
-    left(actor: Actor, kind: Allowance) {
+    async left(actor: Actor, kind: Allowance) {
       const most = allowance(actor, kind);
       if (most === null || !actor.id) return null;
-      const row = store.get<{ used: number }>(
+      const row = await store.get<{ used: number }>(
         'SELECT used FROM billing_usage WHERE player = ? AND kind = ? AND day = ?',
         actor.id,
         kind,
@@ -31,7 +31,7 @@ export function createUsage(store: Store, now = () => Date.now()) {
       const max = allowance(actor, kind);
       if (max === null || !actor.id) return work();
       const day = platformDay(now());
-      const { changes } = store.run(
+      const { changes } = await store.run(
         `INSERT INTO billing_usage (player, kind, day, used) VALUES (?, ?, ?, 1)
          ON CONFLICT (player, kind) DO UPDATE SET
            used = CASE WHEN billing_usage.day = excluded.day THEN billing_usage.used + 1 ELSE 1 END,
@@ -46,7 +46,7 @@ export function createUsage(store: Store, now = () => Date.now()) {
       try {
         return await work();
       } catch (e) {
-        store.run(
+        await store.run(
           'UPDATE billing_usage SET used = used - 1 WHERE player = ? AND kind = ? AND day = ? AND used > 0',
           actor.id,
           kind,

@@ -121,7 +121,7 @@ it('leaves tables alone while paid plans are on for only some', async () => {
 
 it('keeps a record without state for a match devices run', async () => {
   const { t, ann, bob, id } = await started();
-  const r = matches().get(id)!;
+  const r = (await matches().get(id))!;
   expect(r).toMatchObject({ device: true, direct: true, ranked: false });
   expect(r.match).toMatchObject({ seed: '', state: null });
   const on = await see('bob', t);
@@ -140,7 +140,7 @@ it('keeps a record without state for a match devices run', async () => {
     200,
   );
   await bob.until((x) => x.match?.observation.seq === 1);
-  expect(matches().mover(id)).toBe(0);
+  expect(await matches().mover(id)).toBe(0);
   expect((await a.as('bob')('/tables')).body[0].myTurn).toBe(true);
   expect((await see('ann', t)).claim?.player).toBe(a.ids.bob);
   expect((await ann.call('report', { seq: 0, turn: [0], result: null })).status).toBe(409);
@@ -152,13 +152,13 @@ it('keeps a record without state for a match devices run', async () => {
   await bob.call('confirm', win);
   const over = await bob.until((x) => x.status === 'over');
   expect(over.match!.observation.result).toEqual({ winners: [0] });
-  expect(matches().history(a.ids.ann, { casual: true }).matches[0]).toMatchObject({
+  expect((await matches().history(a.ids.ann, { casual: true })).matches[0]).toMatchObject({
     won: true,
     unverified: true,
   });
-  expect(matches().history(a.ids.ann).played).toBe(0);
-  expect(matches().log(id)).toEqual([]);
-  expect(a.app.store.all('SELECT * FROM table_leases')).toEqual([]);
+  expect((await matches().history(a.ids.ann)).played).toBe(0);
+  expect(await matches().log(id)).toEqual([]);
+  expect(await a.app.store.all('SELECT * FROM table_leases')).toEqual([]);
 
   await act('ann', t, 'rematch');
   const again = (await act('bob', t, 'rematch')).body as Table;
@@ -203,10 +203,12 @@ it('hands a saved copy to the next host and closes abandoned matches', async () 
   expect((await ann.call('save', { seq: 1, save: 'copy' })).status).toBe(200);
   expect((await ann.call('save', { seq: 2, save: 'copy' })).status).toBe(429);
   expect((await ann.call('save', { seq: 2, save: 'x'.repeat(170_000) })).status).toBe(400);
-  expect(a.app.store.get('SELECT host, saved FROM table_leases WHERE match = ?', id)).toEqual({
-    host: a.ids.ann,
-    saved: 1,
-  });
+  expect(await a.app.store.get('SELECT host, saved FROM table_leases WHERE match = ?', id)).toEqual(
+    {
+      host: a.ids.ann,
+      saved: 1,
+    },
+  );
   ann.ws.close();
   await bob.until((x) => x.peers?.host === null);
   const took = await bob.until((x) => x.peers?.host === a.ids.bob);
@@ -221,7 +223,7 @@ it('hands a saved copy to the next host and closes abandoned matches', async () 
   await vi.waitFor(async () => expect((await see('ann', t)).status).toBe('over'), {
     timeout: 5000,
   });
-  expect(matches().get(id)!.status).toBe('closed');
+  expect((await matches().get(id))!.status).toBe('closed');
 });
 
 it('forwards messages between the host and players', async () => {
@@ -253,13 +255,13 @@ it('keeps server hosting and hidden addresses for subscribers', async () => {
   expect((await free.bob.call('signal', { to: a.ids.ann, signal: offer })).status).toBe(200);
   await act('ann', free.t, 'forfeit', { match: free.id });
 
-  subscribe(a, a.ids.cy, 'pro');
+  await subscribe(a, a.ids.cy, 'pro');
   const own = await open('cy');
   expect(own).toMatchObject({ direct: false, allowance: { left: 100, most: 100 } });
   expect(own.device).toBeUndefined();
   expect((await act('cy', own, 'setup', { direct: true })).body.device).toBe(true);
 
-  subscribe(a, a.ids.bob, 'pro');
+  await subscribe(a, a.ids.bob, 'pro');
   const hid = await started('race', '&shield=1');
   expect((await see('ann', hid.t)).peers!.device!.relayed).toEqual([a.ids.bob]);
   expect((await hid.bob.call('signal', { to: a.ids.ann, signal: offer })).status).toBe(403);
@@ -269,7 +271,7 @@ it('makes tables a host already opened private once they subscribe', async () =>
   const t = await open('ann', { game: 'hidden', direct: true });
   await act('bob', t, 'join');
   expect((await act('ann', t, 'setup', { bots: null })).body.direct).toBe(true);
-  subscribe(a, a.ids.ann, 'pro');
+  await subscribe(a, a.ids.ann, 'pro');
   const now = await see('ann', t);
   expect(now).toMatchObject({ direct: false, allowance: { left: 100, most: 100 } });
   expect(now.device).toBeUndefined();
@@ -283,10 +285,10 @@ it('keeps hidden-role, unhurried, and ranked tables on the server', async () => 
     expect(t.allowance).toEqual({ left: 20, most: 20 });
     await act('bob', t, 'join');
     const on = (await act('ann', t, 'start')).body as Table;
-    expect(matches().get(on.match!.id)).toMatchObject({ device: false });
+    expect(await matches().get(on.match!.id)).toMatchObject({ device: false });
     expect(on.match!.observation.state).not.toBeNull();
     await act('ann', t, 'forfeit', { match: on.match!.id });
-    a.app.store.run('DELETE FROM billing_usage');
+    await a.app.store.run('DELETE FROM billing_usage');
   }
   // Others who sat down for a ranked game with secrets can't be moved to devices.
   const t = await open('ann', { game: 'hidden', casual: false });
@@ -296,7 +298,7 @@ it('keeps hidden-role, unhurried, and ranked tables on the server', async () => 
 
 it('limits the server-run matches one owner starts in a day', async () => {
   const t = await open('ann', { game: 'duel', casual: false });
-  a.app.store.run(
+  await a.app.store.run(
     "INSERT INTO billing_usage VALUES (?, 'tableMatches', ?, 19)",
     a.ids.ann,
     platformDay(),
@@ -328,17 +330,17 @@ it('keeps who hosts and the saved copy across a restart', async () => {
     peer: `again-${n}`,
     socket: { send() {}, close() {} },
   }));
-  const again = createPeers(a.app, { present: () => here, changed() {} });
-  again.restore();
-  const r = matches().get(id)!;
-  again.settle(t.id, r);
-  const p = again.of(r, a.ids.ann)!;
+  const again = createPeers(a.app, { present: async () => here, changed() {} });
+  await again.restore();
+  const r = (await matches().get(id))!;
+  await again.settle(t.id, r);
+  const p = (await again.of(r, a.ids.ann))!;
   expect(p).toMatchObject({ host: a.ids.ann, device: { floor: 2 } });
   expect(p.term).toBeGreaterThan(term);
   const call = { match: id, term: p.term, peer: 'again-ann' };
   expect(await again.call(t.id, r, a.ids.ann, 'claim', call)).toEqual({ save: 'copy' });
-  again.close();
-  expect(a.app.store.get('SELECT host FROM table_leases WHERE match = ?', id)).toEqual({
+  await again.close();
+  expect(await a.app.store.get('SELECT host FROM table_leases WHERE match = ?', id)).toEqual({
     host: a.ids.ann,
   });
 });
@@ -354,7 +356,7 @@ it('keeps tables guests host on the server within the free allowance', async () 
   const on = await see('ann', t);
   expect(on.status).toBe('playing');
   expect(on.match?.device).toBeUndefined();
-  expect(a.app.store.get('SELECT used FROM billing_usage WHERE player = ?', t.host)).toEqual({
+  expect(await a.app.store.get('SELECT used FROM billing_usage WHERE player = ?', t.host)).toEqual({
     used: 1,
   });
 });
@@ -363,7 +365,7 @@ it('counts an early invitation once against the allowance', async () => {
   const ask = { pace: 'unhurried', players: 2 };
   const later = await open('ann', { ...ask, game: 'race', players: 3 });
   expect(later.allowance).toEqual({ left: 20, most: 20 });
-  a.app.store.run(
+  await a.app.store.run(
     "INSERT INTO billing_usage VALUES (?, 'tableMatches', ?, 19)",
     a.ids.ann,
     platformDay(),
@@ -398,7 +400,7 @@ it.each([false, true])('runs real-time tables on devices (plans: %s)', async (pl
     plans ? [tables, moderation, flags, billing] : [tables, moderation],
     plans ? BILLING_ON : undefined,
   );
-  if (plans) subscribe(a, a.ids.ann, 'pro');
+  if (plans) await subscribe(a, a.ids.ann, 'pro');
   const ask = (o: object) => a.as('ann')('/tables', { game: 'live', ...o });
   expect((await ask({ direct: false })).status).toBe(409);
   expect((await ask({ pace: 'unhurried' })).status).toBe(409);
@@ -412,8 +414,8 @@ it.each([false, true])('runs real-time tables on devices (plans: %s)', async (pl
   const seen = await see('bob', on);
   expect(seen.match).toMatchObject({ device: true, realtime: true });
   expect(seen.peers!.device).toMatchObject({ checked: false, relayed: [a.ids.bob] });
-  expect(matches().get(id)).toMatchObject({ mode: 'live', ranked: false });
-  expect(matches().get(id)!.match!.seed).toBe('');
+  expect(await matches().get(id)).toMatchObject({ mode: 'live', ranked: false });
+  expect((await matches().get(id))!.match!.seed).toBe('');
 
   await ann.call('claim');
   bob.forward('ann', 'open');

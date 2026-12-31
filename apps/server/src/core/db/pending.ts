@@ -9,7 +9,6 @@ export const PENDING: readonly string[] = [
   'auth',
   'billing',
   'boards',
-  'core',
   'discovery',
   'favorites',
   'feedback',
@@ -31,8 +30,8 @@ export const PENDING: readonly string[] = [
 
 /**
  * Steps written before DSQL support, by scope. A new database builds these in one go,
- * so they need no `dsql` form. The counts include steps that were in review when
- * DSQL support arrived. Don't raise these numbers.
+ * so they need no `dsql` form. Until DSQL holds live data, a step that rebuilds a
+ * table may be counted here in place of a `dsql` form. After that, never raise them.
  */
 export const BASELINE: Readonly<Record<string, number>> = {
   archive: 2,

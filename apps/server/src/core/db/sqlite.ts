@@ -64,6 +64,8 @@ function classify(e: unknown): unknown {
 export interface SqliteOptions {
   /** Refuses what Aurora DSQL would refuse as too large. For tests. */
   limits?: boolean;
+  /** Statements left out of `limits`. */
+  exempt?: (sql: string) => boolean;
 }
 
 export function sqliteAdapter(file: string, o: SqliteOptions = {}): Adapter {
@@ -79,7 +81,7 @@ export function sqliteAdapter(file: string, o: SqliteOptions = {}): Adapter {
   };
 
   const limited = (sql: string, params: Value[], rows: boolean): Result => {
-    if (isRead(sql)) return exec(sql, params, rows);
+    if (isRead(sql) || o.exempt?.(sql)) return exec(sql, params, rows);
     for (const p of params) {
       const b = bytes(p);
       if (b > BUDGET.db.valueBytes)

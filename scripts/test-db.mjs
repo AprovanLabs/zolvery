@@ -20,8 +20,7 @@ const { PENDING } = await run(`${src}/core/db/pending.ts`);
 const paths = [`${src}/core/db/`];
 if (kind === 'postgres')
   for (const d of readdirSync(src, { withFileTypes: true }))
-    if (d.isDirectory() && d.name !== 'core' && !PENDING.includes(d.name))
-      paths.push(`${src}/${d.name}/`);
+    if (d.isDirectory() && !PENDING.includes(d.name)) paths.push(`${src}/${d.name}/`);
 // DSQL tests share one schema.
 const serial = kind === 'dsql' ? ['--no-file-parallelism', '--reporter=verbose'] : [];
 const r = spawnSync('pnpm', ['exec', 'vitest', 'run', ...serial, ...(rest.length ? rest : paths)], {

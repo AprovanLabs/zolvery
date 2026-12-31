@@ -76,8 +76,10 @@ const upgrade = async (key: string, code: string) => {
   return r.to;
 };
 const casual = (key: string) => a.as(key)(`/players/${a.ids[key]}/matches?casual=1`);
-const guests = () =>
-  a.app.store.get<{ n: number }>('SELECT count(*) AS n FROM players WHERE guest IS NOT NULL')!.n;
+const guests = async () =>
+  (await a.app.store.get<{ n: number }>(
+    'SELECT count(*) AS n FROM players WHERE guest IS NOT NULL',
+  ))!.n;
 
 it('lets guests do only what the allowlist names', () => {
   const g: Actor = { id: 'g', name: 'G', maker: false, moderator: false, guest: { until: 1 } };
@@ -103,7 +105,7 @@ it('seats a guest who gives a name and accepts the terms', async () => {
   expect((await ask(t, 'Gus', 0)).status).toBe(409);
   expect((await ask(t, 'Gus', null)).status).toBe(400);
   expect((await ask(t, 'ann')).status).toBe(409);
-  expect(guests()).toBe(0);
+  expect(await guests()).toBe(0);
 
   const seated = await guest(t);
   expect(seated.players[1]).toMatchObject({ id: a.ids.Gus, name: 'Gus', guest: true });
@@ -184,12 +186,14 @@ it('moves seats and results into an existing account where they fit', async () =
   for (const k of ['ann', 'bob'])
     await a.as('Gus')('/reports', { target: { kind: 'player', player: a.ids[k] }, reason: 'spam' });
   await upgrade('Gus', 'bob');
-  expect(a.app.services.get(PLAYERS).get(id)).toBeNull();
+  expect(await a.app.services.get(PLAYERS).get(id)).toBeNull();
   const now = await see('bob', t);
   expect(now.status).toBe('playing');
   expect(now.match!.observation.me).not.toBeNull();
   expect((await casual('bob')).body.played).toBe(1);
-  expect(a.app.store.all('SELECT reporter FROM mod_reports')).toEqual([{ reporter: a.ids.bob }]);
+  expect(await a.app.store.all('SELECT reporter FROM mod_reports')).toEqual([
+    { reporter: a.ids.bob },
+  ]);
   expect((await see('bob', shared)).players.map((p) => p.id)).toEqual([a.ids.bob]);
 });
 
@@ -198,14 +202,14 @@ it('deletes a guest at once, and when they expire', async () => {
   await guest(t);
   await guest(t, 'Hal');
   expect((await a.as('Gus')('/account/delete', {})).body.to).toBe('/signin?done=guest');
-  expect(a.app.services.get(PLAYERS).get(a.ids.Gus)).toBeNull();
+  expect(await a.app.services.get(PLAYERS).get(a.ids.Gus)).toBeNull();
   expect((await see('ann', t)).players.map((p) => p.name)).toEqual(['Ann', 'Hal']);
 
   vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + GUEST_MS + 1000 });
   expect((await a.as('Hal')('/session')).body.actor.id).toBeNull();
   await guest(await open(), 'Ivy');
-  expect(a.app.services.get(PLAYERS).get(a.ids.Hal)).toBeNull();
-  expect(guests()).toBe(1);
+  expect(await a.app.services.get(PLAYERS).get(a.ids.Hal)).toBeNull();
+  expect(await guests()).toBe(1);
 });
 
 it('limits how many guests join and how much they play', async () => {
@@ -284,7 +288,7 @@ it('passes hosting to accounts and closes a table only guests remain at', async 
   expect((await see('bob', t)).host).toBe(a.ids.bob);
   await act('bob', t, 'leave');
   expect((await a.as('Gus')(`/tables/${t.id}`)).status).toBe(404);
-  expect(a.app.services.get(MATCHES).count(a.ids.Gus, 0).all).toBe(1);
+  expect((await a.app.services.get(MATCHES).count(a.ids.Gus, 0)).all).toBe(1);
 });
 
 it('never has a guest’s device run a match', async () => {
@@ -330,7 +334,7 @@ async function host(name = 'Gus', game = 'duel'): Promise<Table> {
   a.ids[name] = body.host;
   return body;
 }
-const until = (k: string) => a.app.services.get(PLAYERS).get(a.ids[k])!.guest!.until;
+const until = async (k: string) => (await a.app.services.get(PLAYERS).get(a.ids[k]))!.guest!.until;
 
 it('lets a new guest host a casual unhurried table', async () => {
   expect((await start({ game: 'nope' })).status).toBe(404);
@@ -338,7 +342,7 @@ it('lets a new guest host a casual unhurried table', async () => {
   expect((await start({ pace: 'live' })).status).toBe(403);
   expect((await start({ direct: true })).status).toBe(403);
   expect((await start({ terms: 0 })).status).toBe(409);
-  expect(guests()).toBe(0);
+  expect(await guests()).toBe(0);
 
   const t = await host('Gus', 'race');
   expect(t).toMatchObject({ pace: 'unhurried', casual: true, direct: false, guests: true });
@@ -364,12 +368,12 @@ it('keeps a guest who plays for longer, up to a limit', async () => {
   const on = await guest(t, 'Hal');
   const born = Date.now();
   await a.as('Gus')(`/matches/${on.match!.id}/moves`, { move: ['go'], seq: 0 });
-  expect(until('Gus')).toBeGreaterThanOrEqual(born + 30 * DAY);
-  expect(until('Hal')).toBeLessThan(born + 8 * DAY);
+  expect(await until('Gus')).toBeGreaterThanOrEqual(born + 30 * DAY);
+  expect(await until('Hal')).toBeLessThan(born + 8 * DAY);
 
-  a.app.store.run('UPDATE players SET created = ? WHERE id = ?', born - 80 * DAY, a.ids.Hal);
-  a.app.services.get(GUEST_PLAYERS).played(a.ids.Hal);
-  expect(until('Hal')).toBe(born + 10 * DAY);
+  await a.app.store.run('UPDATE players SET created = ? WHERE id = ?', born - 80 * DAY, a.ids.Hal);
+  await a.app.services.get(GUEST_PLAYERS).played(a.ids.Hal);
+  expect(await until('Hal')).toBe(born + 10 * DAY);
 
   vi.useFakeTimers({ toFake: ['Date'], now: born + 20 * DAY });
   const res = await fetch(`${a.url}/api/session`, { headers: { cookie: a.cookies.Gus } });
@@ -396,7 +400,7 @@ it('limits the tables guests host and the games only guests play', async () => {
   BUDGET.guests.hosted = 1;
   expect((await a.as('Gus')('/tables', { game: 'race' })).status).toBe(503);
   await guest(t, 'Hal');
-  expect(guests()).toBe(2);
+  expect(await guests()).toBe(2);
 
   await a.close();
   Object.assign(BUDGET.guests, limits, { onlyMatchesPerHour: 1, opensPerHour: 1 });

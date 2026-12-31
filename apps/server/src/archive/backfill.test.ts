@@ -123,7 +123,7 @@ it('refuses days the game cannot start', async () => {
 });
 
 it('assigns uploads to empty days, newest first, with titles', async () => {
-  matches().series.store(dayRef('authored', past(2)), { content: 'live' });
+  await matches().series.store(dayRef('authored', past(2)), { content: 'live' });
   const r = await fill('authored', {
     source: 'upload',
     entries: [{ content: 'a', title: ' Warm-up ' }, { content: 'b' }],
@@ -170,22 +170,22 @@ it('bounds uploads and stores all or none', async () => {
   expect((await fill('authored', titled('see www.example.com'))).status).toBe(400);
   expect((await fill('seeded', up('a'))).status).toBe(400);
   for (let i = 0; i < L.uploads - 1; i++)
-    matches().series.store(dayRef('authored', past(i + 1)), { content: 'x', backfill: true });
+    await matches().series.store(dayRef('authored', past(i + 1)), { content: 'x', backfill: true });
   expect((await fill('authored', up('a', 'b'))).body.error).toMatch(/room for 1/);
   expect((await fill('authored', up('a'))).status).toBe(200);
   expect((await fill('authored', up('a'))).status).toBe(409);
 });
 
-it('never fills today, the grace period, or an offered day', () => {
+it('never fills today, the grace period, or an offered day', async () => {
   const { fill } = matches();
   const how = { backfill: true };
-  expect(fill.fillable('authored', platformDay(), how)).toBe(false);
-  expect(fill.fillable('authored', past(1), how)).toBe(true);
-  expect(fill.fillable('authored', past(1))).toBe(false);
-  expect(fill.fillable('authored', platformDay())).toBe(true);
-  expect(fill.fillable('authored', platformDay(), { lead: 1 })).toBe(false);
+  expect(await fill.fillable('authored', platformDay(), how)).toBe(false);
+  expect(await fill.fillable('authored', past(1), how)).toBe(true);
+  expect(await fill.fillable('authored', past(1))).toBe(false);
+  expect(await fill.fillable('authored', platformDay())).toBe(true);
+  expect(await fill.fillable('authored', platformDay(), { lead: 1 })).toBe(false);
   vi.setSystemTime(periodEnd('day')! + MATCH_LIMITS.graceMs - 1000);
-  expect(fill.fillable('authored', past(1), how)).toBe(false);
+  expect(await fill.fillable('authored', past(1), how)).toBe(false);
 });
 
 it('lets moderators replace unplayed built-in days before billing opens', async () => {
@@ -193,11 +193,11 @@ it('lets moderators replace unplayed built-in days before billing opens', async 
   await replay('official', past(1));
   // The record outlives the replay.
   await a.remove('ann');
-  expect(matches().fill.fillable('official', past(2), { backfill: true })).toBe(false);
+  expect(await matches().fill.fillable('official', past(2), { backfill: true })).toBe(false);
   expect((await status('official', 'mod')).replace).toBe(true);
   const r = await fill('official', { ...up('a', 'b'), replace: true }, 'mod');
   expect(r.body.keys).toEqual(everyDay(past(3), past(2), 2));
-  expect(matches().content.get('official', past(1))).toBeNull();
+  expect(await matches().content.get('official', past(1))).toBeNull();
 
   const drop = (who: string, g: string, d: string) =>
     a.as(who)(`/games/${g}/backfill/${d}`, {}, 'DELETE');
@@ -215,35 +215,35 @@ it.each([
   await again();
   expect((await status('official', 'mod')).replace).toBeUndefined();
   expect((await fill('official', { ...up('a'), replace: true }, 'mod')).status).toBe(403);
-  expect(matches().fill.fillable('official', past(2), { backfill: true, replace: true })).toBe(
-    false,
-  );
+  expect(
+    await matches().fill.fillable('official', past(2), { backfill: true, replace: true }),
+  ).toBe(false);
 });
 
 it('skips days waiting for review and carries days through a first listing', async () => {
   const { content } = matches();
   const held = new Map<string, DailyContent>();
   content.hold({
-    keep(_, __, day, c, info) {
+    async keep(_, __, day, c, info) {
       held.set(day, { day, content: c, ...info });
       return true;
     },
-    list: () => [...held.values()],
-    drop: (_, day) => held.delete(day),
+    list: async () => [...held.values()],
+    drop: async (_, day) => held.delete(day),
   });
-  matches().fill.claim({ waiting: true, has: (_, day) => held.has(day) });
+  matches().fill.claim({ waiting: true, has: async (_, day) => held.has(day) });
   expect((await fill('daily', up('a'))).body.held).toBe(true);
   expect((await fill('daily', up('b'))).body.keys).toEqual([past(START + 2)]);
   expect((await fill('daily', { source: 'builtin', count: 1 })).status).toBe(409);
   // Released oldest first, the newer day can still follow.
   for (const d of [...held.values()].reverse())
-    expect(content.put('daily', d.day, d.content, d)).toBe(true);
+    expect(await content.put('daily', d.day, d.content, d)).toBe(true);
   held.clear();
 
   await replay('daily', past(START + 1));
-  const [one, two] = content.pending('daily');
-  expect(content.replace('daily', [one])).toEqual([two]);
+  const [one, two] = await content.pending('daily');
+  expect(await content.replace('daily', [one])).toEqual([two]);
   expect((await status('daily')).first).toBe(one.day);
-  expect(content.put('daily', two.day, two.content, two)).toBe(true);
+  expect(await content.put('daily', two.day, two.content, two)).toBe(true);
   expect((await status('daily')).first).toBe(two.day);
 });

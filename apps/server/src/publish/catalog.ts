@@ -112,19 +112,19 @@ const LISTED = 200;
  * whether unlisted games are kept private. `built` holds the first-party games
  * and `unlisted` says which of them a moderator keeps out of the catalog.
  */
-export function makerCatalog(
+export async function makerCatalog(
   base: Catalog,
   db: MakerDb,
   blobs: Blobs,
   previews: Previews,
   frameOrigin: string | null,
-  names: (ids: string[]) => Map<string, string>,
+  names: (ids: string[]) => Promise<Map<string, string>>,
   gated: () => boolean = () => false,
   built: readonly GameSummary[] = [],
   unlisted: (slug: string) => boolean = () => false,
-): Catalog & { detail(g: GameRow, v: VersionRow): GameDetail } {
+): Promise<Catalog & { detail(g: GameRow, v: VersionRow): Promise<GameDetail> }> {
   const byVersion = new Map(built.map((g) => [g.version, g]));
-  const gate = fileGate(db, frameOrigin, (v) => {
+  const gate = await fileGate(db, frameOrigin, (v) => {
     const g = byVersion.get(v);
     return g && unlisted(g.slug) ? g : undefined;
   });
@@ -147,14 +147,14 @@ export function makerCatalog(
       ...(parent ? { parent } : {}),
     };
   };
-  const detail = (g: GameRow, v: VersionRow): GameDetail => {
-    const urls = (gated() && gate.urls(v.version)) || {
+  const detail = async (g: GameRow, v: VersionRow): Promise<GameDetail> => {
+    const urls = (gated() && (await gate.urls(v.version))) || {
       frame: `${frameOrigin ?? ''}/f/${v.version}`,
       rules: `/g/${v.version}/rules.js`,
       icon: iconUrl(v.version, v.icon),
     };
     return {
-      ...summary(g, names([g.owner])),
+      ...summary(g, await names([g.owner])),
       version: v.version,
       manifest: JSON.parse(v.manifest),
       ...urls,
@@ -168,12 +168,12 @@ export function makerCatalog(
     detail,
     // A plain value, since features that wrap the catalog spread it during setup.
     files: {
-      urls: (v) => (gated() ? gate.urls(v) : null),
+      urls: async (v) => (gated() ? await gate.urls(v) : null),
       open: (t) => (gated() ? gate.open(t) : null),
     },
     async list() {
-      const rows = db.published(LISTED, gated());
-      const known = rows.length ? names([...new Set(rows.map((r) => r.owner))]) : undefined;
+      const rows = await db.published(LISTED, gated());
+      const known = rows.length ? await names([...new Set(rows.map((r) => r.owner))]) : undefined;
       const first = (await base.list()).filter((g) => !unlisted(g.slug));
       return [...first, ...rows.map((r) => summary(r, known))];
     },
@@ -182,23 +182,23 @@ export function makerCatalog(
       if (first && unlisted(first.slug))
         return { ...first, ...gate.sign(first.version, first.icon), private: true, unlisted: true };
       if (first) return first;
-      const g = db.bySlug(slug);
+      const g = await db.bySlug(slug);
       if (!g?.live) return null;
-      return detail(g, db.version(g.id, g.live)!);
+      return detail(g, (await db.version(g.id, g.live))!);
     },
     async rules(version) {
-      const row = stored(version);
+      const row = await stored(version);
       if (!row) return base.rules(version);
       return (await blobs.get(row.rules))?.toString() ?? null;
     },
     async frame(hash) {
-      const row = stored(hash);
+      const row = await stored(hash);
       if (!row) return (await previews.get(hash)) ?? base.frame(hash);
       const html = await blobs.file(row.frame);
       return html ? { html, headers: JSON.parse(row.headers) } : null;
     },
     async icon(version) {
-      const row = stored(version);
+      const row = await stored(version);
       if (!row) return base.icon(version);
       const data = row.icon && (await blobs.file(row.icon));
       return data && row.icon_type ? { type: row.icon_type, data } : null;

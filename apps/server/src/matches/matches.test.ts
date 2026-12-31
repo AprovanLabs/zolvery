@@ -132,7 +132,7 @@ describe('matches', () => {
     const ann = a.as('ann');
     const { body: m } = await ann('/matches', { game: 'score' });
     expect(m.observation.state).toEqual({ n: 0 });
-    expect(JSON.stringify(m)).not.toContain(matches().get(m.id)!.match!.seed);
+    expect(JSON.stringify(m)).not.toContain((await matches().get(m.id))!.match!.seed);
     expect((await a.as('bob')(`/matches/${m.id}`)).status).toBe(404);
     expect((await a.as('bob')(`/matches/${m.id}/moves`, { move: ['stop'], seq: 0 })).status).toBe(
       404,
@@ -162,7 +162,7 @@ describe('matches', () => {
     await send(['stop'], 1);
     expect((await send(['stop'], 1)).body.ok).toBe(true);
     expect((await send(['stop'], 2)).body.ok).toBe(false);
-    expect(matches().log(m.id)).toHaveLength(2);
+    expect(await matches().log(m.id)).toHaveLength(2);
   });
 
   it('resumes an open match unless asked for another', async () => {
@@ -172,7 +172,7 @@ describe('matches', () => {
     expect(x.id).toBe(y.id);
     const z = await open({ fresh: true });
     expect(z.id).not.toBe(x.id);
-    expect(matches().get(x.id)!.status).toBe('closed');
+    expect((await matches().get(x.id))!.status).toBe('closed');
     const w = await open({ settings: { hard: true } });
     expect(w.observation.settings).toEqual({ hard: true });
     expect((await ann('/matches', { game: 'score', settings: { no: 1 } })).status).toBe(400);
@@ -198,7 +198,7 @@ describe('matches', () => {
     expect(m.steps).toEqual([{ seq: 0, turn: [1], state: { mine: 0 } }]);
     const r = await ann(`/matches/${m.id}/moves`, { move: ['hit'], seq: 1 });
     expect(r.body.match.steps).toEqual([{ seq: 2, turn: [1], state: { mine: 1 } }]);
-    expect(JSON.stringify(r.body)).not.toContain(matches().get(m.id)!.match!.seed);
+    expect(JSON.stringify(r.body)).not.toContain((await matches().get(m.id))!.match!.seed);
   });
 
   it('survives republishing and replaces matches whose version is gone', async () => {
@@ -354,7 +354,9 @@ describe('daily matches', () => {
     const free = (await ann('/matches', { game: 'both', daily: false })).body;
     expect(free).toMatchObject({ daily: false, observation: { state: { n: 0 } } });
     expect(free.today.used).toBe(1);
-    expect(matches().get(free.id)!.match!.seed).not.toBe(matches().get(d.id)!.match!.seed);
+    expect((await matches().get(free.id))!.match!.seed).not.toBe(
+      (await matches().get(d.id))!.match!.seed,
+    );
     expect((await ann('/matches', { game: 'both', daily: true })).body.id).toBe(d.id);
     expect((await ann('/matches', { game: 'both', daily: true, seats: 2 })).status).toBe(400);
     await ann(`/matches/${free.id}/moves`, { move: ['stop'], seq: 0 });
@@ -384,8 +386,12 @@ describe('services', () => {
     const m = await matches().create({ game: await game('duel'), seats: pair() });
     const seen: number[] = [];
     const done: string[] = [];
-    const off = matches().subscribe(m.id, (r) => seen.push(r.match!.seq));
-    matches().onFinish((r) => done.push(r.id));
+    const off = matches().subscribe(m.id, async (r) => {
+      seen.push(r.match!.seq);
+    });
+    matches().onFinish(async (r) => {
+      done.push(r.id);
+    });
     expect((await matches().move(m.id, a.ids.ann, ['hit'])).ok).toBe(false);
     await expect(matches().move(m.id, 'eve', ['hit'])).rejects.toThrow();
     expect((await matches().observe(m, null)).me).toBeNull();
@@ -393,12 +399,15 @@ describe('services', () => {
     off();
     expect(seen).toEqual([1, 2, 3, 4]);
     expect(done).toEqual([m.id]);
-    expect(matches().current('duel', a.ids.ann)).toBeNull();
-    expect(matches().stats('duel')).toEqual({ started: 1, finished: 1, players: 2 });
+    expect(await matches().current('duel', a.ids.ann)).toBeNull();
+    expect(await matches().stats('duel')).toEqual({ started: 1, finished: 1, players: 2 });
 
     await a.remove('ann');
-    expect(matches().get(m.id)!.seats[0]).toMatchObject({ player: null, name: 'Former player' });
-    expect(matches().history(a.ids.bob).played).toBe(1);
+    expect((await matches().get(m.id))!.seats[0]).toMatchObject({
+      player: null,
+      name: 'Former player',
+    });
+    expect((await matches().history(a.ids.bob)).played).toBe(1);
     expect((await board('duel', 'wins')).rows.map((r: any) => r.player)).toEqual([a.ids.bob]);
   });
 
@@ -415,8 +424,8 @@ describe('services', () => {
     expect((await send('bob', ['pick', 3], 2)).ok).toBe(false);
     expect((await send('bob', ['lead'], 9)).ok).toBe(false);
     expect((await send('bob', ['pick', 3], 3)).reason).toMatch(/moved on/);
-    expect(matches().get(m.id)!.match!.state).toMatchObject({ picked: [1, 2, 1] });
-    expect(matches().log(m.id)).toHaveLength(4);
+    expect((await matches().get(m.id))!.match!.state).toMatchObject({ picked: [1, 2, 1] });
+    expect(await matches().log(m.id)).toHaveLength(4);
   });
 
   it('lets a bot lead after moving beside others', async () => {
@@ -489,8 +498,8 @@ describe('services', () => {
         ],
       });
     const rested = (id: string) =>
-      vi.waitFor(() => {
-        const r = matches().get(id)!;
+      vi.waitFor(async () => {
+        const r = (await matches().get(id))!;
         expect(r.botting).toBe(false);
         return r;
       });
@@ -498,14 +507,16 @@ describe('services', () => {
     it('plays on in the background and scores the end', async () => {
       const m = await start();
       const seen: number[] = [];
-      matches().subscribe(m.id, (r) => seen.push(r.match!.seq));
+      matches().subscribe(m.id, async (r) => {
+        seen.push(r.match!.seq);
+      });
       const out = (await a.as('ann')(`/matches/${m.id}/moves`, { move: ['open'], seq: 0 })).body;
       expect(out).toMatchObject({ ok: true, match: { botting: true, status: 'open' } });
       expect(out.match.observation.seq).toBe(51);
       const end = await rested(m.id);
       expect(end).toMatchObject({ status: 'finished', match: { seq: 131 } });
       expect(seen).toEqual([51, 101, 131]);
-      expect(matches().log(m.id)).toHaveLength(131);
+      expect(await matches().log(m.id)).toHaveLength(131);
       expect((await board('marathon', 'best')).rows[0].value).toBe(130);
       expect((await a.as('ann')(`/matches/${m.id}`)).body.botting).toBeUndefined();
     });
@@ -516,14 +527,16 @@ describe('services', () => {
       expect(m).toMatchObject({ botting: true, match: { seq: 50 } });
       MATCH_LIMITS.botPauseMs = 5;
       // A second service over the same store stands in for a restart.
-      const again = createMatches(a.app);
-      again.sweep();
+      const again = await createMatches(a.app);
+      await again.sweep();
       expect((await rested(m.id)).match).toMatchObject({ seq: 130, turn: [0] });
     });
 
     it('closes matches whose bots never stop or fail', async () => {
       const errors: string[] = [];
-      matches().onError((e) => errors.push(e.message));
+      matches().onError(async (e) => {
+        errors.push(e.message);
+      });
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const endless = await start({ first: true, length: 5000 });
       expect((await rested(endless.id)).status).toBe('closed');
@@ -539,7 +552,7 @@ describe('services', () => {
       const m = await start({ first: true });
       await matches().forfeit(m.id, a.ids.ann);
       await new Promise((r) => setTimeout(r, 80));
-      expect(matches().get(m.id)).toMatchObject({
+      expect(await matches().get(m.id)).toMatchObject({
         status: 'finished',
         botting: false,
         result: { forfeit: 0 },
@@ -575,43 +588,43 @@ describe('services', () => {
     expect(h.matches[0]).toMatchObject({ title: 'Score', day: platformDay(t), won: true });
     expect((await a.as(null)(`/players/${a.ids.ann}/matches`)).body.played).toBe(3);
     expect((await a.as(null)('/players/nobody/matches')).status).toBe(404);
-    expect(matches().history(a.ids.ann, { only: ['duel'] }).played).toBe(0);
+    expect((await matches().history(a.ids.ann, { only: ['duel'] })).played).toBe(0);
     const idle = await a.play('ann', 'score');
     vi.setSystemTime(t + MATCH_LIMITS.keepMs + 86400_000);
-    matches().sweep();
-    expect(matches().get(idle.id)!.status).toBe('closed');
-    expect(matches().get(h.matches[0].id)).toMatchObject({ match: null, status: 'finished' });
-    expect(matches().log(h.matches[0].id)).toEqual([]);
-    expect(matches().history(a.ids.ann).played).toBe(3);
+    await matches().sweep();
+    expect((await matches().get(idle.id))!.status).toBe('closed');
+    expect(await matches().get(h.matches[0].id)).toMatchObject({ match: null, status: 'finished' });
+    expect(await matches().log(h.matches[0].id)).toEqual([]);
+    expect((await matches().history(a.ids.ann)).played).toBe(3);
   });
 
   it('filters history and counts matches', async () => {
     const m = await a.play('ann', 'score', ['stop']);
     const open = await a.play('ann', 'score');
-    expect(matches().current('score', a.ids.ann)?.id).toBe(open.id);
-    expect(matches().current('score', a.ids.ann, false)?.id).toBe(open.id);
-    expect(matches().current('score', a.ids.ann, true)).toBeNull();
-    expect(matches().count(a.ids.ann, 0)).toEqual({ all: 2, recent: 2 });
-    expect(matches().count(a.ids.ann, Date.now() + 60_000)).toEqual({ all: 2, recent: 0 });
+    expect((await matches().current('score', a.ids.ann))?.id).toBe(open.id);
+    expect((await matches().current('score', a.ids.ann, false))?.id).toBe(open.id);
+    expect(await matches().current('score', a.ids.ann, true)).toBeNull();
+    expect(await matches().count(a.ids.ann, 0)).toEqual({ all: 2, recent: 2 });
+    expect(await matches().count(a.ids.ann, Date.now() + 60_000)).toEqual({ all: 2, recent: 0 });
 
-    const h = (o: Parameters<ReturnType<typeof matches>['history']>[1]) =>
+    const h = async (o: Parameters<ReturnType<typeof matches>['history']>[1]) =>
       matches().history(a.ids.ann, o);
-    expect(h({ game: 'score', only: ['duel', 'score'] }).played).toBe(1);
-    expect(h({ game: 'duel' }).played).toBe(0);
-    expect(h({ only: [] })).toMatchObject({ played: 0, matches: [] });
-    const [{ endedAt }] = h({}).matches;
-    expect(h({ before: endedAt! }).matches).toHaveLength(0);
-    expect(h({ before: endedAt! + 0.5 }).matches[0].id).toBe(m.id);
+    expect((await h({ game: 'score', only: ['duel', 'score'] })).played).toBe(1);
+    expect((await h({ game: 'duel' })).played).toBe(0);
+    expect(await h({ only: [] })).toMatchObject({ played: 0, matches: [] });
+    const [{ endedAt }] = (await h({})).matches;
+    expect((await h({ before: endedAt! })).matches).toHaveLength(0);
+    expect((await h({ before: endedAt! + 0.5 })).matches[0].id).toBe(m.id);
     const path = `/players/${a.ids.ann}/matches?before=`;
     expect((await a.as(null)(`${path}1e300`)).body.matches).toHaveLength(1);
     expect((await a.as(null)(`${path}-Infinity`)).body.matches).toHaveLength(0);
 
-    expect(h({ casual: true }).matches).toEqual([]);
+    expect((await h({ casual: true })).matches).toEqual([]);
     const c = await matches().create({ game: await game('duel'), seats: pair(), casual: true });
     await matches().forfeit(c.id, a.ids.bob);
-    expect(h({ casual: true }).matches[0].with).toEqual(['Bob']);
+    expect((await h({ casual: true })).matches[0].with).toEqual(['Bob']);
     await a.remove('bob');
-    expect(h({ casual: true }).matches[0].with).toEqual(['Former player']);
+    expect((await h({ casual: true })).matches[0].with).toEqual(['Former player']);
   });
 
   it('orders matches made in the same millisecond by when they were made', async () => {
@@ -626,20 +639,18 @@ describe('services', () => {
     }
     // Two replays of one entry can't coexist through `create`, so make them by hand.
     const { store } = a.app;
-    store.run('UPDATE matches SET casual = 1 WHERE id IN (?, ?)', ...ids);
-    store.run("UPDATE matches SET status = 'closed' WHERE id = ?", ids[0]);
-    const order = (...keys: string[]) =>
-      matches()
-        .progress('daily', CALENDAR, a.ids.ann, keys)
-        .map((r) => r.status);
-    const latest = () => matches().archived('daily', CALENDAR, a.ids.ann, day)?.id;
-    expect(order(day, addDays(day, -1))).toEqual(['closed', 'finished']);
-    expect(latest()).toBe(ids[1]);
+    await store.run('UPDATE matches SET casual = 1 WHERE id IN (?, ?)', ...ids);
+    await store.run("UPDATE matches SET status = 'closed' WHERE id = ?", ids[0]);
+    const order = async (...keys: string[]) =>
+      (await matches().progress('daily', CALENDAR, a.ids.ann, keys)).map((r) => r.status);
+    const latest = async () => (await matches().archived('daily', CALENDAR, a.ids.ann, day))?.id;
+    expect(await order(day, addDays(day, -1))).toEqual(['closed', 'finished']);
+    expect(await latest()).toBe(ids[1]);
     // Swapping the order of arrival swaps both answers, whatever the ids are.
-    store.run('UPDATE matches SET arrival = arrival + 10 WHERE id = ?', ids[0]);
-    expect(order(day)).toEqual(['finished', 'closed']);
-    expect(latest()).toBe(ids[0]);
-    expect(order()).toEqual([]);
+    await store.run('UPDATE matches SET arrival = arrival + 10 WHERE id = ?', ids[0]);
+    expect(await order(day)).toEqual(['finished', 'closed']);
+    expect(await latest()).toBe(ids[0]);
+    expect(await order()).toEqual([]);
   });
 
   it('prefers current names', async () => {
@@ -648,7 +659,7 @@ describe('services', () => {
     expect((await board('score', 'best')).rows[0].name).toBe('Annie');
     await a.remove('ann');
     expect(
-      a.app.services.get(BOARDS).overview('score', (await game('score')).manifest)[0].total,
+      (await a.app.services.get(BOARDS).overview('score', (await game('score')).manifest))[0].total,
     ).toBe(0);
   });
 });
@@ -660,7 +671,9 @@ describe('guards', () => {
   it('keeps the details of rule failures from players', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const heard: string[] = [];
-    matches().onError((e) => heard.push(e.message));
+    matches().onError(async (e) => {
+      heard.push(e.message);
+    });
     await a.publish(
       'leaky',
       variant({
@@ -747,7 +760,9 @@ describe('guards', () => {
     let out = await matches().move(m.id, a.ids.ann, pad);
     for (let i = 0; i < 20 && out.ok; i++) out = await matches().move(m.id, a.ids.ann, pad);
     expect(out).toMatchObject({ ok: false, reason: 'This game has gone on too long' });
-    expect(JSON.stringify(matches().log(m.id)).length).toBeLessThan(MATCH_LIMITS.logChars + 2000);
+    expect(JSON.stringify(await matches().log(m.id)).length).toBeLessThan(
+      MATCH_LIMITS.logChars + 2000,
+    );
   });
 
   it('drops the oldest state once a player keeps too much', async () => {
@@ -763,20 +778,20 @@ describe('guards', () => {
       const first = await a.play('ann', 'big', ['stop']);
       const second = await a.play('ann', 'big');
       const third = await a.play('ann', 'big', ['stop']);
-      const kept = (m: { id: string }) => !!matches().get(m.id)!.match;
-      expect(matches().get(first.id)).toMatchObject({ status: 'finished' });
-      expect(kept(first)).toBe(false);
-      expect(matches().log(first.id)).toEqual([]);
-      expect(kept(second)).toBe(true);
+      const kept = async (m: { id: string }) => !!(await matches().get(m.id))!.match;
+      expect(await matches().get(first.id)).toMatchObject({ status: 'finished' });
+      expect(await kept(first)).toBe(false);
+      expect(await matches().log(first.id)).toEqual([]);
+      expect(await kept(second)).toBe(true);
       const fourth = await a.play('ann', 'big');
       const fifth = await a.play('ann', 'big');
       const sixth = await a.play('ann', 'big');
       // Matches that expire idle are trimmed too.
-      a.app.store.run("UPDATE matches SET expires = ? WHERE status = 'open'", Date.now());
-      matches().sweep();
-      for (const m of [second, third, fourth]) expect(kept(m)).toBe(false);
-      for (const m of [today, theirs, fifth, sixth]) expect(kept(m)).toBe(true);
-      expect(matches().history(a.ids.ann).played).toBe(3);
+      await a.app.store.run("UPDATE matches SET expires = ? WHERE status = 'open'", Date.now());
+      await matches().sweep();
+      for (const m of [second, third, fourth]) expect(await kept(m)).toBe(false);
+      for (const m of [today, theirs, fifth, sixth]) expect(await kept(m)).toBe(true);
+      expect((await matches().history(a.ids.ann)).played).toBe(3);
     } finally {
       MATCH_LIMITS.keptChars = was;
     }

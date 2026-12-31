@@ -39,61 +39,71 @@ export function createInvites(store: Store, now: () => number) {
   // Each table's pace decides how long its invitations wait.
   const fresh = `at > (CASE WHEN (SELECT unhurried FROM tables WHERE id = tbl) THEN ? ELSE ? END)`;
   const since = () => [now() - INVITE_LIMITS.unhurriedKeepMs, now() - INVITE_LIMITS.keepMs];
-  const count = (sql: string, ...args: (string | number)[]) =>
-    store.get<{ n: number }>(`SELECT count(*) AS n FROM table_invites WHERE ${sql}`, ...args)!.n;
+  const count = async (sql: string, ...args: (string | number)[]) =>
+    (await store.get<{ n: number }>(
+      `SELECT count(*) AS n FROM table_invites WHERE ${sql}`,
+      ...args,
+    ))!.n;
   return {
     /** Everyone invited to a table, including those who declined. */
-    sent: (tbl: string) =>
+    sent: async (tbl: string) =>
       new Set(
-        store
-          .all<{ player: string }>('SELECT player FROM table_invites WHERE tbl = ?', tbl)
-          .map((r) => r.player),
+        (
+          await store.all<{ player: string }>('SELECT player FROM table_invites WHERE tbl = ?', tbl)
+        ).map((r) => r.player),
       ),
-    waiting: (player: string) =>
+    waiting: async (player: string) =>
       store.all<InviteRow>(
         `SELECT tbl, player, sender, at FROM table_invites WHERE player = ? AND declined = 0 AND ${fresh} ORDER BY at DESC LIMIT ?`,
         player,
         ...since(),
         INVITE_LIMITS.perPlayer,
       ),
-    from: (tbl: string, player: string) =>
-      store.get<{ sender: string }>(
-        `SELECT sender FROM table_invites WHERE tbl = ? AND player = ? AND declined = 0 AND ${fresh}`,
-        tbl,
-        player,
-        ...since(),
+    from: async (tbl: string, player: string) =>
+      (
+        await store.get<{ sender: string }>(
+          `SELECT sender FROM table_invites WHERE tbl = ? AND player = ? AND declined = 0 AND ${fresh}`,
+          tbl,
+          player,
+          ...since(),
+        )
       )?.sender ?? null,
-    full: (tbl: string, player: string) =>
-      count('tbl = ?', tbl) >= INVITE_LIMITS.perTable ||
-      count(`player = ? AND declined = 0 AND ${fresh}`, player, ...since()) >=
+    full: async (tbl: string, player: string) =>
+      (await count('tbl = ?', tbl)) >= INVITE_LIMITS.perTable ||
+      (await count(`player = ? AND declined = 0 AND ${fresh}`, player, ...since())) >=
         INVITE_LIMITS.perPlayer,
-    add: (tbl: string, player: string, sender: string) =>
-      void store.run(
+    add: async (tbl: string, player: string, sender: string) => {
+      await store.run(
         'INSERT OR IGNORE INTO table_invites (tbl, player, sender, at) VALUES (?, ?, ?, ?)',
         tbl,
         player,
         sender,
         now(),
-      ),
+      );
+    },
     /** Closes an invitation. The row stays, so it isn't sent twice. */
-    close: (tbl: string, player: string) =>
-      void store.run(
+    close: async (tbl: string, player: string) => {
+      await store.run(
         'UPDATE table_invites SET declined = 1 WHERE tbl = ? AND player = ?',
         tbl,
         player,
-      ),
+      );
+    },
     /** Withdraws what a player sent from a table. */
-    withdraw: (tbl: string, sender: string) =>
-      void store.run('DELETE FROM table_invites WHERE tbl = ? AND sender = ?', tbl, sender),
-    between: (a: string, b: string) =>
-      void store.run(
+    withdraw: async (tbl: string, sender: string) => {
+      await store.run('DELETE FROM table_invites WHERE tbl = ? AND sender = ?', tbl, sender);
+    },
+    between: async (a: string, b: string) => {
+      await store.run(
         'DELETE FROM table_invites WHERE (player = ? AND sender = ?) OR (player = ? AND sender = ?)',
         a,
         b,
         b,
         a,
-      ),
-    forget: (player: string) =>
-      void store.run('DELETE FROM table_invites WHERE player = ? OR sender = ?', player, player),
+      );
+    },
+    forget: async (player: string) => {
+      await store.run('DELETE FROM table_invites WHERE player = ? OR sender = ?', player, player);
+    },
   };
 }

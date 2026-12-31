@@ -3,7 +3,7 @@ import { GUEST, nameProblem, safeNext, TERMS_VERSION } from 'zolvery/platform';
 import { createApp, defineFeature, PLAYERS, type Players } from '../core/app';
 import { BUDGET, loadConfig } from '../core/config';
 import { HttpError } from '../core/http';
-import { openStore } from '../core/store';
+import { openStore, StoreError } from '../core/store';
 import { testServer } from '../core/testing';
 import { MIGRATIONS } from './players';
 import { auth, cookieFrom, signIn, visit } from './testing';
@@ -33,7 +33,7 @@ describe('sign-in', () => {
     const set = res.headers.getSetCookie().find((c) => c.startsWith('zolvery_session'))!;
     expect(set).toMatch(/HttpOnly; SameSite=Lax/);
     const cookie = cookieFrom(res, 'session')!;
-    const stored = s.app.store.get<{ hash: string }>('SELECT hash FROM sessions')!.hash;
+    const stored = (await s.app.store.get<{ hash: string }>('SELECT hash FROM sessions'))!.hash;
     expect(cookie).not.toContain(stored);
 
     const me = (await s.call('/api/account', undefined, { cookie })).body;
@@ -60,14 +60,16 @@ describe('sign-in', () => {
     );
     expect(await where(finish(f, 'error=access_denied'))).toBe('/signin?error=cancelled');
     expect(await where(finish(f, 'code=NOPE'))).toBe('/signin?error=failed');
-    expect(s.app.store.all('SELECT * FROM players')).toEqual([]);
+    expect(await s.app.store.all('SELECT * FROM players')).toEqual([]);
   });
 
   it('expires and caps sessions', async () => {
     s = await testServer([auth]);
     const a = await signIn(s, 'ada');
     for (let i = 0; i < BUDGET.auth.sessionsPerPlayer; i++) await finish(await start());
-    expect(s.app.store.all('SELECT * FROM sessions')).toHaveLength(BUDGET.auth.sessionsPerPlayer);
+    expect(await s.app.store.all('SELECT * FROM sessions')).toHaveLength(
+      BUDGET.auth.sessionsPerPlayer,
+    );
     expect((await s.call('/api/account', undefined, a.headers)).status).toBe(401);
     // A session opened in the same millisecond as the rest is kept.
     vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] });
@@ -80,7 +82,7 @@ describe('sign-in', () => {
       vi.useRealTimers();
     }
     const b = await signIn(s, 'bob');
-    s.app.store.run('UPDATE sessions SET expires = 0');
+    await s.app.store.run('UPDATE sessions SET expires = 0');
     expect((await s.call('/api/account', undefined, b.headers)).status).toBe(401);
   });
 
@@ -116,8 +118,8 @@ describe('fake issuer guard', () => {
     await expect(
       createApp({ ...config, origin: 'https://zolvery.com' }, [auth], over),
     ).rejects.toThrow(/ORIGIN/);
-    over.store.migrate('auth', MIGRATIONS);
-    over.store.run(
+    await over.store.migrate('auth', MIGRATIONS);
+    await over.store.run(
       "INSERT INTO players (id, subject, email, name, name_key, created) VALUES ('1', 'pool:1', 'a@b.c', 'Al', 'al', 0)",
     );
     await expect(createApp(config, [auth], over)).rejects.toThrow(/real accounts/);
@@ -162,7 +164,10 @@ describe('profiles', () => {
     expect((await s.call('/api/players/nobody')).status).toBe(404);
     expect((await s.call('/api/account/name', { name: 'Eve' })).status).toBe(401);
     const svc = s.app.services.get(PLAYERS);
-    expect([...svc.names([a.id, b.id, 'nobody']).values()].sort()).toEqual(['ada', 'zoë q']);
+    expect([...(await svc.names([a.id, b.id, 'nobody'])).values()].sort()).toEqual([
+      'ada',
+      'zoë q',
+    ]);
   });
 });
 
@@ -216,7 +221,7 @@ describe('makers', () => {
     expect((await s.call('/api/invites/check', { token: second.token })).status).toBe(404);
 
     const third = (await s.call('/api/invites', {}, mod.headers)).body;
-    s.app.store.run('UPDATE invites SET expires = 0');
+    await s.app.store.run('UPDATE invites SET expires = 0');
     expect((await s.call('/api/invites/accept', { token: third.token }, b.headers)).status).toBe(
       404,
     );
@@ -261,15 +266,17 @@ describe('deletion', () => {
     const a = await signIn(s, 'ada');
     const b = await signIn(s, 'bob');
     for (const id of [a.id, b.id]) {
-      s.app.store.run('INSERT INTO scores (player) VALUES (?)', id);
-      s.app.store.run('INSERT INTO linked (player) VALUES (?)', id);
+      await s.app.store.run('INSERT INTO scores (player) VALUES (?)', id);
+      await s.app.store.run('INSERT INTO linked (player) VALUES (?)', id);
     }
     const seen: unknown[] = [];
     const forget = vi.fn();
-    s.app.rankings.set('points', { apply() {}, list: () => [], forget });
-    svc.onDelete((id) => {
-      s.app.store.run('DELETE FROM scores WHERE player = ?', id);
-      return () => seen.push(svc.get(id));
+    s.app.rankings.set('points', { async apply() {}, list: async () => [], forget });
+    svc.onDelete(async (id) => {
+      await s.app.store.run('DELETE FROM scores WHERE player = ?', id);
+      return async () => {
+        seen.push(await svc.get(id));
+      };
     });
     const f = await begin(a.cookie);
     expect((await finish(f, 'code=bob', a.cookie)).headers.get('location')).toBe(
@@ -278,35 +285,60 @@ describe('deletion', () => {
     expect((await finish(f, 'code=ada', b.cookie)).headers.get('location')).toBe(
       '/signin?error=expired',
     );
-    expect(svc.get(a.id)).not.toBeNull();
+    expect(await svc.get(a.id)).not.toBeNull();
 
     const res = await visit(s, f.to, `${f.flow}; ${a.cookie}`);
     expect(res.headers.get('location')).toBe('/signin?done=deleted');
     expect(seen).toEqual([null]);
     expect(forget).toHaveBeenCalledExactlyOnceWith(a.id);
     for (const t of ['scores', 'linked', 'sessions'])
-      expect(s.app.store.all(`SELECT player FROM ${t}`)).toEqual([{ player: b.id }]);
+      expect(await s.app.store.all(`SELECT player FROM ${t}`)).toEqual([{ player: b.id }]);
+  });
+
+  it('deletes in stages when one transaction is too large', async () => {
+    const svc = await setup();
+    const a = await signIn(s, 'ada');
+    await s.app.store.run('INSERT INTO scores (player) VALUES (?)', a.id);
+    const drained: string[] = [];
+    svc.onDelete(
+      async (id) => {
+        if (await s.app.store.get('SELECT player FROM scores WHERE player = ?', id))
+          throw new StoreError('limit', 'Too many rows');
+      },
+      {
+        drain: async (id) => {
+          drained.push(id);
+          expect(await s.app.store.all('SELECT player FROM sessions')).toEqual([]);
+          await s.app.store.run('DELETE FROM scores WHERE player = ?', id);
+        },
+      },
+    );
+    const f = await begin(a.cookie);
+    const res = await visit(s, f.to, `${f.flow}; ${a.cookie}`);
+    expect(res.headers.get('location')).toBe('/signin?done=deleted');
+    expect(drained).toEqual([a.id]);
+    expect(await svc.get(a.id)).toBeNull();
   });
 
   it('keeps everything when a hook fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const svc = await setup();
     const a = await signIn(s, 'ada');
-    s.app.store.run('INSERT INTO scores (player) VALUES (?)', a.id);
+    await s.app.store.run('INSERT INTO scores (player) VALUES (?)', a.id);
     const after = vi.fn();
-    svc.onDelete(() => {
-      s.app.store.run('DELETE FROM scores');
+    svc.onDelete(async () => {
+      await s.app.store.run('DELETE FROM scores');
       return after;
     });
-    svc.onDelete(() => {
+    svc.onDelete(async () => {
       throw new HttpError(409, 'Busy');
     });
     const f = await begin(a.cookie);
     const res = await visit(s, f.to, `${f.flow}; ${a.cookie}`);
     expect(res.headers.get('location')).toBe('/account?error=undeleted');
     expect(after).not.toHaveBeenCalled();
-    expect(s.app.store.all('SELECT * FROM scores')).toHaveLength(1);
-    expect(svc.get(a.id)).not.toBeNull();
+    expect(await s.app.store.all('SELECT * FROM scores')).toHaveLength(1);
+    expect(await svc.get(a.id)).not.toBeNull();
   });
 });
 

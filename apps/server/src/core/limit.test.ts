@@ -118,7 +118,7 @@ describe('per-address limits', () => {
         defineFeature({
           name: 'ws',
           setup: (app) =>
-            app.upgrade('/ws', (req, sock, head) => void acceptSocket(req, sock, head)),
+            app.upgrade('/ws', async (req, sock, head) => void acceptSocket(req, sock, head)),
         }),
       ],
       { env: proxied },

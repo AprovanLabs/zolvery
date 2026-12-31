@@ -32,6 +32,8 @@ import { type App, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import * as sequential from '../core/seq';
+import { serializer } from '../core/shared';
 import type { LiveSocket } from '../core/socket';
 import { MATCHES, type MatchRecord, type Moved } from '../matches/service';
 import { keptLeases, meter } from './devices';
@@ -147,7 +149,7 @@ export function createPeers(
   app: App,
   o: {
     /** Devices of the players at a table, the preferred host first. */
-    present(table: string): Endpoint[];
+    present(table: string): Promise<Endpoint[]>;
     changed(table: string): void;
   },
 ) {
@@ -156,6 +158,17 @@ export function createPeers(
   const accounts = app.services.get(PLAYERS);
   const ice = stunServers(app.config.env, app.config.dev);
   const leases = new Map<string, Lease>();
+  // One change at a time to the leases of a table.
+  const turn = serializer();
+  const later = (l: Lease, ms: number, fn: () => Promise<unknown>) =>
+    setTimeout(
+      sequential.background(() =>
+        turn(l.table, async () => {
+          if (leases.get(l.match) === l) await fn();
+        }),
+      ),
+      ms,
+    ).unref();
   let terms = Date.now();
   let relayIds = 0;
   let relaying = 0;
@@ -163,35 +176,34 @@ export function createPeers(
   const kept = keptLeases(app.store);
   const reports = limiter(D.reportsPerMinute, 60_000);
   const overall = meter(Infinity, D.forwardAllChars);
-  const shielded = (e: Endpoint) => {
+  const shielded = async (e: Endpoint) => {
     if (!e.shield) return false;
-    const a = accounts.get(e.player);
+    const a = await accounts.get(e.player);
     return !!a && can(a, 'table.private');
   };
 
   /** Whether a device connects only through the server. Others aren't told why. */
-  const relayed = (e: Endpoint) => !!e.relayOnly || shielded(e);
-  const able = (player: string) => {
-    const a = accounts.get(player);
+  const relayed = async (e: Endpoint) => !!e.relayOnly || (await shielded(e));
+  const able = async (player: string) => {
+    const a = await accounts.get(player);
     return !!a && can(a, 'table.join', { casual: true });
   };
   /** Only account holders' devices run a match and hold its full state. */
-  const hosts = (l: Lease, e: Endpoint) => {
+  const hosts = async (l: Lease, e: Endpoint) => {
     if (l.benched.has(e.player)) return false;
-    const a = accounts.get(e.player);
+    const a = await accounts.get(e.player);
     return !!a && can(a, 'table.direct');
   };
   const send = (e: Endpoint, peer: PeerEvent) => e.socket.send(JSON.stringify({ peer }));
   const seated = (r: MatchRecord, player: string) => r.seats.some((s) => s.player === player);
-  const endpoints = (l: Lease, r: MatchRecord) =>
-    o
-      .present(l.table)
-      .filter(
-        (e) =>
-          seated(r, e.player) &&
-          able(e.player) &&
-          (l.alone || e.unplanned || !(e.shield || e.relayOnly)),
-      );
+  const endpoints = async (l: Lease, r: MatchRecord) =>
+    await sequential.filter(
+      await o.present(l.table),
+      async (e) =>
+        seated(r, e.player) &&
+        (await able(e.player)) &&
+        (l.alone || e.unplanned || !(e.shield || e.relayOnly)),
+    );
 
   function release(l: Lease) {
     clearTimeout(l.timer);
@@ -207,57 +219,66 @@ export function createPeers(
   function orphan(l: Lease) {
     const a = l.alone!;
     if (a.orphan || a.ending) return;
-    a.orphan = setTimeout(() => {
-      matches.close(l.match);
+    a.orphan = later(l, T.orphanMs, async () => {
+      await matches.close(l.match);
       o.changed(l.table);
-    }, T.orphanMs).unref();
+    });
   }
 
-  function grant(l: Lease, host: Endpoint | null) {
+  async function grant(l: Lease, host: Endpoint | null) {
     release(l);
     l.term = ++terms;
     l.host = host;
     l.claimed = false;
-    if (host) l.timer = setTimeout(() => bench(l), T.claimMs).unref();
+    if (host) {
+      const term = l.term;
+      l.timer = later(l, T.claimMs, async () => {
+        if (l.term === term && !l.claimed) await bench(l);
+      });
+    }
     const a = l.alone;
     if (!a) return;
     a.reported = a.saved = false;
     a.ends.clear();
     if (!host) return;
-    a.floor = kept.get(l.match)?.saved ?? 0;
-    kept.hold(l.match, l.term, host.player, a.floor);
+    a.floor = (await kept.get(l.match))?.saved ?? 0;
+    await kept.hold(l.match, l.term, host.player, a.floor);
   }
 
   /** The device to run the match next. One that connects directly comes first. */
-  function pick(l: Lease, here: Endpoint[]) {
-    const able = here.filter((e) => hosts(l, e));
-    return (l.alone && able.find((e) => !relayed(e))) || able[0] || null;
+  async function pick(l: Lease, here: Endpoint[]) {
+    const able = await sequential.filter(here, async (e) => hosts(l, e));
+    return (
+      (l.alone && (await sequential.find(able, async (e) => !(await relayed(e))))) ||
+      able[0] ||
+      null
+    );
   }
 
-  function elect(l: Lease) {
-    const r = matches.get(l.match);
+  async function elect(l: Lease) {
+    const r = await matches.get(l.match);
     if (!r) return;
     // The server plays out long runs of bot moves itself.
-    grant(l, r.botting ? null : pick(l, endpoints(l, r)));
+    await grant(l, r.botting ? null : await pick(l, await endpoints(l, r)));
   }
 
-  function bench(l: Lease) {
+  async function bench(l: Lease) {
     if (l.host) l.benched.add(l.host.player);
     const a = l.alone;
     // With no server to fall back on, failed hosts get another chance later.
     if (a && !a.unbench)
-      a.unbench = setTimeout(() => {
+      a.unbench = later(l, T.benchMs, async () => {
         a.unbench = undefined;
         l.benched.clear();
         if (l.host || a.ending) return;
-        elect(l);
+        await elect(l);
         o.changed(l.table);
-      }, T.benchMs).unref();
-    elect(l);
+      });
+    await elect(l);
     o.changed(l.table);
   }
 
-  function end(l: Lease, keep = false) {
+  async function end(l: Lease, keep = false) {
     release(l);
     l.stop();
     leases.delete(l.match);
@@ -265,24 +286,24 @@ export function createPeers(
     clearTimeout(l.alone.orphan);
     clearTimeout(l.alone.unbench);
     clearTimeout(l.alone.ending?.timer);
-    if (!keep && !kept.disputed(l.match)) kept.drop(l.match);
+    if (!keep && !(await kept.disputed(l.match))) await kept.drop(l.match);
   }
 
-  function dispute(l: Lease) {
-    kept.dispute(l.match);
-    matches.close(l.match);
+  async function dispute(l: Lease) {
+    await kept.dispute(l.match);
+    await matches.close(l.match);
     o.changed(l.table);
   }
 
-  function finish(l: Lease, report: DeviceReport) {
+  async function finish(l: Lease, report: DeviceReport) {
     try {
-      matches.report(l.match, report);
+      await matches.report(l.match, report);
     } catch (e) {
       if (!(e instanceof HttpError)) console.error(e);
     }
   }
 
-  function report(l: Lease, a: Alone, r: MatchRecord, here: Endpoint[], body: any) {
+  async function report(l: Lease, a: Alone, r: MatchRecord, here: Endpoint[], body: any) {
     const rep = checked(() => checkReport(body, r.seats.length));
     if (a.ending) return { ok: true };
     if (a.reported && rep.seq < r.match!.seq)
@@ -291,32 +312,32 @@ export function createPeers(
     a.reported = true;
     const others = here.filter((e) => e.player !== l.host!.player);
     if (!rep.result || !a.checked || !others.length) {
-      matches.report(r.id, rep);
+      await matches.report(r.id, rep);
       return { ok: true };
     }
     const agrees = (e: DeviceEnd) => e.seq === rep.seq && sameResult(e.result, rep.result);
     const ends = [...a.ends.values()];
     if (ends.some((e) => !agrees(e))) {
-      dispute(l);
+      await dispute(l);
       return { ok: true };
     }
     if (ends.length) {
-      matches.report(r.id, rep);
+      await matches.report(r.id, rep);
       return { ok: true };
     }
     // The copy behind the end waits in the store, beside every other.
     const proved = isSave(body.save);
-    if (proved) kept.keep(r.id, rep.seq, body.save, Date.now());
+    if (proved) await kept.keep(r.id, rep.seq, body.save, Date.now());
     a.ending = {
       report: rep,
       proved,
-      timer: setTimeout(() => finish(l, rep), T.confirmMs).unref(),
+      timer: later(l, T.confirmMs, () => finish(l, rep)),
     };
     o.changed(l.table);
     return { ok: true };
   }
 
-  function confirm(l: Lease, a: Alone, r: MatchRecord, player: string, body: any) {
+  async function confirm(l: Lease, a: Alone, r: MatchRecord, player: string, body: any) {
     const { seq, result } = checked(() => checkReport(body, r.seats.length));
     if (!result) throw new HttpError(400, 'Invalid report');
     if (!a.ending) {
@@ -324,12 +345,12 @@ export function createPeers(
       return { ok: true };
     }
     const held = a.ending.report;
-    if (held.seq === seq && sameResult(held.result, result)) finish(l, held);
-    else dispute(l);
+    if (held.seq === seq && sameResult(held.result, result)) await finish(l, held);
+    else await dispute(l);
     return { ok: true };
   }
 
-  function make(table: string, r: MatchRecord): Lease {
+  async function make(table: string, r: MatchRecord): Promise<Lease> {
     const made: Lease = {
       table,
       match: r.id,
@@ -341,14 +362,14 @@ export function createPeers(
       relays: new Map(),
       stop: () => {},
     };
-    made.stop = matches.subscribe(r.id, (now) => {
-      if (now.status !== 'open') end(made);
-      else if (now.botting && made.host) grant(made, null);
+    made.stop = matches.subscribe(r.id, async (now) => {
+      if (now.status !== 'open') await end(made);
+      else if (now.botting && made.host) await grant(made, null);
     });
     leases.set(r.id, made);
     if (r.device) {
-      kept.add(r.id, table, made.term);
-      const was = kept.get(r.id)!;
+      await kept.add(r.id, table, made.term);
+      const was = (await kept.get(r.id))!;
       terms = Math.max(terms, was.term);
       made.term = ++terms;
       made.alone = {
@@ -376,39 +397,42 @@ export function createPeers(
     release(l);
     l.away = true;
     l.claimed = false;
-    l.timer = setTimeout(
-      () => {
-        elect(l);
-        o.changed(l.table);
-      },
+    const term = l.term;
+    l.timer = later(
+      l,
       // Every device keeps a copy of a real-time match, and players are waiting.
       l.alone && !l.alone.live ? T.aloneGraceMs : T.graceMs,
-    ).unref();
+      async () => {
+        if (l.term !== term || !l.away) return;
+        await elect(l);
+        o.changed(l.table);
+      },
+    );
   }
 
   /** Brings the lease of a table's match in line with who is here. */
-  function settle(table: string, r: MatchRecord | null) {
+  async function settle(table: string, r: MatchRecord | null) {
     if (!r?.direct || r.status !== 'open' || !r.match) return;
-    const l = leases.get(r.id) ?? make(table, r);
+    const l = leases.get(r.id) ?? (await make(table, r));
     if (r.botting || l.alone?.ending) return;
-    const here = endpoints(l, r);
+    const here = await endpoints(l, r);
     const reach = () => {
       if (l.alone && l.host && !l.away) l.alone.reach = new Map(here.map((e) => [e.player, e]));
     };
     if (!l.host) {
-      const next = pick(l, here);
-      if (next) grant(l, next);
+      const next = await pick(l, here);
+      if (next) await grant(l, next);
       return reach();
     }
     const host = l.host;
     if (here.some((e) => e.socket === host.socket)) return reach();
     const back = here.find((e) => e.player === host.player);
     if (back) {
-      grant(l, back);
+      await grant(l, back);
       return reach();
     }
-    if (!able(host.player)) {
-      elect(l);
+    if (!(await able(host.player))) {
+      await elect(l);
       return reach();
     }
     if (l.away) return;
@@ -425,10 +449,19 @@ export function createPeers(
     const id = ++relayIds;
     relaying++;
     return new Promise<Moved | null>((resolve) => {
-      const timer = setTimeout(() => {
-        if (leases.get(l.match) === l) bench(l);
-        done(null);
-      }, T.relayMs).unref();
+      const term = l.term;
+      const timer = setTimeout(
+        sequential.background(async () => {
+          try {
+            await turn(l.table, async () => {
+              if (l.relays.has(id) && leases.get(l.match) === l && l.term === term) await bench(l);
+            });
+          } finally {
+            done(null);
+          }
+        }),
+        T.relayMs,
+      ).unref();
       const done = (out: Moved | null) => {
         if (!l.relays.delete(id)) return;
         clearTimeout(timer);
@@ -440,11 +473,119 @@ export function createPeers(
     });
   });
 
+  async function call(
+    table: string,
+    r: MatchRecord | null,
+    player: string,
+    action: PeerAction,
+    body: any,
+  ) {
+    const c = checked(() => checkPeerCall(body));
+    const l = leases.get(c.match);
+    if (!r || r.id !== c.match || !l || l.table !== table || l.term !== c.term) throw stale();
+    if (r.status !== 'open' || !r.match || !l.host || l.away) throw stale();
+    const here = await endpoints(l, r);
+    const me = here.find((e) => e.player === player && e.peer === c.peer);
+    if (!me) throw new HttpError(403, 'This device is not connected to the match');
+    const hosting = me.socket === l.host.socket;
+
+    const a = l.alone;
+    if (action === 'confirm' || action === 'dispute' || action === 'proof') {
+      if (!a?.checked) throw new HttpError(400, 'This match is played another way');
+      if (hosting) throw new HttpError(403, 'Another device checks this match');
+      if (action === 'proof') return { save: a.ending?.proved ? await kept.save(r.id) : null };
+      if (action === 'confirm') return confirm(l, a, r, player, body);
+      await dispute(l);
+      return { ok: true };
+    }
+
+    if (action === 'signal') {
+      const signal = checked(() => checkSignal(body.signal));
+      const to = here.find((e) => e.player === body.to);
+      if (!to || to === me) throw new HttpError(409, 'That player is away');
+      if (a && ((await relayed(me)) || (await relayed(to))))
+        throw new HttpError(403, 'This connection goes through Zolvery');
+      const fromHost = hosting;
+      if (!fromHost && to.socket !== l.host.socket)
+        throw new HttpError(403, 'Players connect only to the host');
+      // Guests offer and the host answers.
+      if (signal.kind === (fromHost ? 'offer' : 'answer'))
+        throw new HttpError(400, 'Unexpected signal');
+      send(to, { kind: 'signal', term: l.term, from: player, signal });
+      return { ok: true };
+    }
+
+    if (!hosting) throw new HttpError(403, 'Another device runs this match');
+    if (a) {
+      if (action === 'claim') {
+        clearTimeout(l.timer);
+        clearTimeout(a.orphan);
+        a.orphan = undefined;
+        l.claimed = true;
+        return { save: await kept.save(r.id) } satisfies DeviceClaim;
+      }
+      if (action === 'drop') {
+        if (!a.ending) await bench(l);
+        return { ok: true };
+      }
+      if (!l.claimed) throw stale();
+      if (action === 'report') return report(l, a, r, here, body);
+      if (action !== 'save') throw new HttpError(400, 'This match is played another way');
+      if (!isSave(body.save)) throw new HttpError(400, 'Invalid save');
+      if (!Number.isInteger(body.seq) || body.seq < 0 || body.seq > PEER_LIMITS.moves)
+        throw new HttpError(400, 'Invalid save');
+      const t = Date.now();
+      if (a.saved && t - ((await kept.get(r.id))?.saved_at ?? 0) < T.saveMs)
+        throw new HttpError(429, 'Slow down a little and try again');
+      a.saved = true;
+      await kept.keep(r.id, body.seq, body.save, t);
+      return { ok: true };
+    }
+    switch (action) {
+      case 'claim':
+        clearTimeout(l.timer);
+        l.claimed = true;
+        return { match: r.match, recent: (await matches.log(r.id)).slice(-(r.seats.length + 1)) };
+      case 'drop':
+        await bench(l);
+        return { ok: true };
+      case 'answer': {
+        const { relay, reason } = checked(() => checkAnswer(body));
+        // Without a reason the server looks the move up itself.
+        l.relays.get(relay)?.done(reason ? { ok: false, reason, record: r } : null);
+        return { ok: true };
+      }
+      case 'commit': {
+        if (!l.claimed) throw stale();
+        const m = checked(() => checkCommit(body, r.seats.length));
+        const who = r.seats[m.seat].player;
+        if (!who) throw new HttpError(400, 'Bots move by themselves');
+        if (!(await able(who))) throw new HttpError(403, "That player can't move now");
+        const relay = m.relay === undefined ? undefined : l.relays.get(m.relay);
+        if (relay && (relay.seat !== m.seat || relay.move !== JSON.stringify(m.move)))
+          throw new HttpError(400, 'That is not the move sent');
+        let out: Moved;
+        try {
+          out = await matches.move(r.id, who, m.move, m.seq);
+        } catch (e) {
+          if (leases.get(l.match) === l && l.term === c.term) await bench(l);
+          throw e;
+        }
+        if (!out.ok) {
+          if (leases.get(l.match) === l && l.term === c.term) await bench(l);
+          throw new HttpError(409, out.reason ?? 'Not allowed');
+        }
+        relay?.done(out);
+        return { seq: out.record.match?.seq ?? m.seq + 1 };
+      }
+    }
+  }
+
   return {
-    settle,
+    settle: (table: string, r: MatchRecord | null) => turn(table, () => settle(table, r)),
 
     /** What a player of this match is told. */
-    of(r: MatchRecord | null, viewer: string | null): TablePeers | undefined {
+    async of(r: MatchRecord | null, viewer: string | null): Promise<TablePeers | undefined> {
       if (!r?.direct || r.status !== 'open' || !viewer || !seated(r, viewer)) return undefined;
       const l = leases.get(r.id);
       return {
@@ -458,7 +599,9 @@ export function createPeers(
                 setup: setupOf(r),
                 checked: checksMoves(r.manifest),
                 floor: l?.alone?.floor ?? 0,
-                relayed: [...(l?.alone?.reach.values() ?? [])].filter(relayed).map((e) => e.player),
+                relayed: (
+                  await sequential.filter([...(l?.alone?.reach.values() ?? [])], relayed)
+                ).map((e) => e.player),
                 ...(l?.alone?.ending
                   ? {
                       ending: {
@@ -480,11 +623,11 @@ export function createPeers(
     full: () => [...leases.values()].filter((l) => l.alone).length >= D.open,
 
     /** Picks up device-run matches from before a restart. */
-    restore() {
-      for (const k of kept.all()) {
-        const r = matches.get(k.match);
-        if (r?.device && r.status === 'open' && r.match) make(k.tbl, r);
-        else kept.drop(k.match);
+    async restore() {
+      for (const k of await kept.all()) {
+        const r = await matches.get(k.match);
+        if (r?.device && r.status === 'open' && r.match) await make(k.tbl, r);
+        else await kept.drop(k.match);
       }
     },
 
@@ -514,130 +657,31 @@ export function createPeers(
     },
 
     /** A device left. */
-    left(table: string) {
-      for (const l of leases.values()) {
-        if (l.table !== table) continue;
-        const r = matches.get(l.match);
-        if (r?.status !== 'open') end(l);
-        else settle(table, r);
-      }
+    left: (table: string) =>
+      turn(table, async () => {
+        for (const l of [...leases.values()]) {
+          if (l.table !== table) continue;
+          const r = await matches.get(l.match);
+          if (r?.status !== 'open') await end(l);
+          else await settle(table, r);
+        }
+      }),
+
+    call(table: string, r: MatchRecord | null, player: string, action: PeerAction, body: any) {
+      return turn(table, () => call(table, r, player, action, body));
     },
 
-    async call(
-      table: string,
-      r: MatchRecord | null,
-      player: string,
-      action: PeerAction,
-      body: any,
-    ) {
-      const c = checked(() => checkPeerCall(body));
-      const l = leases.get(c.match);
-      if (!r || r.id !== c.match || !l || l.table !== table || l.term !== c.term) throw stale();
-      if (r.status !== 'open' || !r.match || !l.host || l.away) throw stale();
-      const here = endpoints(l, r);
-      const me = here.find((e) => e.player === player && e.peer === c.peer);
-      if (!me) throw new HttpError(403, 'This device is not connected to the match');
-      const hosting = me.socket === l.host.socket;
-
-      const a = l.alone;
-      if (action === 'confirm' || action === 'dispute' || action === 'proof') {
-        if (!a?.checked) throw new HttpError(400, 'This match is played another way');
-        if (hosting) throw new HttpError(403, 'Another device checks this match');
-        if (action === 'proof') return { save: a.ending?.proved ? kept.save(r.id) : null };
-        if (action === 'confirm') return confirm(l, a, r, player, body);
-        dispute(l);
-        return { ok: true };
-      }
-
-      if (action === 'signal') {
-        const signal = checked(() => checkSignal(body.signal));
-        const to = here.find((e) => e.player === body.to);
-        if (!to || to === me) throw new HttpError(409, 'That player is away');
-        if (a && (relayed(me) || relayed(to)))
-          throw new HttpError(403, 'This connection goes through Zolvery');
-        const fromHost = hosting;
-        if (!fromHost && to.socket !== l.host.socket)
-          throw new HttpError(403, 'Players connect only to the host');
-        // Guests offer and the host answers.
-        if (signal.kind === (fromHost ? 'offer' : 'answer'))
-          throw new HttpError(400, 'Unexpected signal');
-        send(to, { kind: 'signal', term: l.term, from: player, signal });
-        return { ok: true };
-      }
-
-      if (!hosting) throw new HttpError(403, 'Another device runs this match');
-      if (a) {
-        if (action === 'claim') {
-          clearTimeout(l.timer);
-          clearTimeout(a.orphan);
-          a.orphan = undefined;
-          l.claimed = true;
-          return { save: kept.save(r.id) } satisfies DeviceClaim;
-        }
-        if (action === 'drop') {
-          if (!a.ending) bench(l);
-          return { ok: true };
-        }
-        if (!l.claimed) throw stale();
-        if (action === 'report') return report(l, a, r, here, body);
-        if (action !== 'save') throw new HttpError(400, 'This match is played another way');
-        if (!isSave(body.save)) throw new HttpError(400, 'Invalid save');
-        if (!Number.isInteger(body.seq) || body.seq < 0 || body.seq > PEER_LIMITS.moves)
-          throw new HttpError(400, 'Invalid save');
-        const t = Date.now();
-        if (a.saved && t - (kept.get(r.id)?.saved_at ?? 0) < T.saveMs)
-          throw new HttpError(429, 'Slow down a little and try again');
-        a.saved = true;
-        kept.keep(r.id, body.seq, body.save, t);
-        return { ok: true };
-      }
-      switch (action) {
-        case 'claim':
-          clearTimeout(l.timer);
-          l.claimed = true;
-          return { match: r.match, recent: matches.log(r.id).slice(-(r.seats.length + 1)) };
-        case 'drop':
-          bench(l);
-          return { ok: true };
-        case 'answer': {
-          const { relay, reason } = checked(() => checkAnswer(body));
-          // Without a reason the server looks the move up itself.
-          l.relays.get(relay)?.done(reason ? { ok: false, reason, record: r } : null);
-          return { ok: true };
-        }
-        case 'commit': {
-          if (!l.claimed) throw stale();
-          const m = checked(() => checkCommit(body, r.seats.length));
-          const who = r.seats[m.seat].player;
-          if (!who) throw new HttpError(400, 'Bots move by themselves');
-          if (!able(who)) throw new HttpError(403, "That player can't move now");
-          const relay = m.relay === undefined ? undefined : l.relays.get(m.relay);
-          if (relay && (relay.seat !== m.seat || relay.move !== JSON.stringify(m.move)))
-            throw new HttpError(400, 'That is not the move sent');
-          let out: Moved;
-          try {
-            out = await matches.move(r.id, who, m.move, m.seq);
-          } catch (e) {
-            if (leases.get(l.match) === l && l.term === c.term) bench(l);
-            throw e;
-          }
-          if (!out.ok) {
-            if (leases.get(l.match) === l && l.term === c.term) bench(l);
-            throw new HttpError(409, out.reason ?? 'Not allowed');
-          }
-          relay?.done(out);
-          return { seq: out.record.match?.seq ?? m.seq + 1 };
-        }
-      }
+    async sweep() {
+      for (const l of [...leases.values()])
+        await turn(l.table, async () => {
+          if ((await matches.get(l.match))?.status !== 'open' && leases.get(l.match) === l)
+            await end(l);
+        });
+      await kept.tidy();
     },
 
-    sweep() {
-      for (const l of [...leases.values()]) if (matches.get(l.match)?.status !== 'open') end(l);
-      kept.tidy();
-    },
-
-    close() {
-      for (const l of [...leases.values()]) end(l, true);
+    async close() {
+      for (const l of [...leases.values()]) await end(l, true);
     },
   };
 }
