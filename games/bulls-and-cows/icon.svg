@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Bulls and Cows</title>
+  <path d="M76 92C44 92 28 70 30 40c16 16 34 20 58 20zM180 92c32 0 48-22 46-52-16 16-34 20-58 20z"/>
+  <path d="M72 64h112v92c0 36-24 64-56 64s-56-28-56-64z" fill="#ff9a62"/>
+  <ellipse cx="128" cy="176" rx="44" ry="32"/>
+  <path d="M112 176v2M144 176v2M104 116v4M152 116v4" fill="none"/>
+</svg>

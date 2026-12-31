@@ -1,0 +1,65 @@
+.calcudoku {
+  gap: 12px;
+}
+.calcudoku .z-cells[data-regions] .z-cell {
+  --z-wall: 1.75px;
+}
+/* The cursor's outline would hide the walls, so the cursor keeps them. */
+.calcudoku .z-cells[data-regions] .z-cell[data-cursor][data-tone="bad"] {
+  background: color-mix(in srgb, var(--z-bad) 60%, var(--z-hold));
+  box-shadow:
+    inset calc(-1 * var(--z-wall-r)) 0 0 var(--z-ink),
+    inset 0 calc(-1 * var(--z-wall-b)) 0 var(--z-ink),
+    inset var(--z-wall-l) 0 0 var(--z-ink),
+    inset 0 var(--z-wall-t) 0 var(--z-ink);
+}
+.c-clue {
+  position: absolute;
+  top: 7%;
+  left: 9%;
+  color: var(--z-ink);
+  font: 700 max(11px, calc(var(--z-c) * 0.2)) / 1 var(--z-body);
+}
+.c-digit {
+  padding-top: 16%;
+  color: var(--z-deep);
+  font-size: calc(var(--z-c) * 0.46);
+}
+.c-fixed .c-digit {
+  padding-top: 0;
+  color: var(--z-ink);
+  font-weight: 800;
+}
+.c-cell[data-tone] .c-digit {
+  color: var(--z-ink);
+}
+.c-same .c-digit {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+/* A corner flag backs up the red of a mistake. */
+.c-bad::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: calc(var(--z-c) * 0.1) solid transparent;
+  border-top-color: var(--z-ink);
+  border-right-color: var(--z-ink);
+}
+.c-notes {
+  position: absolute;
+  inset: 30% 10% 8%;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  place-items: center;
+  color: var(--z-muted);
+  font: 600 max(10px, calc(var(--z-c) * 0.19)) / 1 var(--z-body);
+}
+.c-notes i {
+  font-style: normal;
+}
+.c-pad .z-key:not(:has(svg)) {
+  font: 700 22px / 1 var(--z-display);
+}

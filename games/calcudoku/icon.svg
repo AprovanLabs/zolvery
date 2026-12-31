@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Calcudoku</title>
+  <rect x="24" y="24" width="208" height="208" rx="22" fill="#7aa2ff"/>
+  <path d="M128 24h82a22 22 0 0 1 22 22v82H128z"/>
+  <path d="M76 56v40M56 76h40M164 60l32 32M196 60l-32 32M160 180h40" fill="none"/>
+  <path d="M128 140v80" fill="none" stroke-width="8" stroke-dasharray="8 18"/>
+</svg>
