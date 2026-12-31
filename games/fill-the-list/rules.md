@@ -1,17 +1,15 @@
 # Fill the List
 
-Name as many items on the list as you can, in any order, before you miss three times.
+Name as many items on the list as you can.
 
-## Playing
+1. Type your answers in any order. A correct one drops into its place.
+2. Ranked lists are numbered, and some lists give a clue for each row.
+3. The game ends when you fill the list or after three misses. You can also give up to see the rest.
 
-Type an answer and press Enter. A correct answer drops into its place. Ranked lists are numbered, and some lists give a clue for each row.
+## Good to know
 
-A wrong answer is a miss. On ranked lists, an answer that only just missed the cutoff costs nothing, and neither does an answer that some sources would include. Common short names and small typos are accepted. You can give up at any time to see the rest of the list.
+- Common short names and small typos count.
+- Some near misses cost nothing, such as an answer just past the cutoff of a ranked list.
+- Daily leaderboard: most items named wins, then fastest time.
 
-## Daily game
-
-Everyone gets the same list each day and one ranked attempt. The most items named leads the day's board, and the faster finish wins a tie.
-
-## Sources
-
-Borders come from Natural Earth. Areas, capitals, and elements come from Wikidata, and country populations from the World Bank (CC BY 4.0). US figures are from the 2020 census.
+Borders come from Natural Earth. Areas, capitals, and elements come from Wikidata, country populations from the World Bank (CC BY 4.0), and US populations from the 2020 census.
