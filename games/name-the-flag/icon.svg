@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Name the Flag</title>
+  <path d="M52 232V28" fill="none"/>
+  <path d="M52 40h168v120H52z"/>
+  <path d="M52 40h168v60H52z" fill="#ff9a62"/>
+  <path d="M52 40l70 60-70 60z" fill="#111"/>
+</svg>

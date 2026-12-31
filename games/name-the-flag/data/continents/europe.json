@@ -1,0 +1,426 @@
+[
+  {
+    "code": "ax",
+    "name": "Åland Islands",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "658f5ae102"
+  },
+  {
+    "code": "al",
+    "name": "Albania",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "86e2edcba0"
+  },
+  {
+    "code": "ad",
+    "name": "Andorra",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "247b4de7a8"
+  },
+  {
+    "code": "at",
+    "name": "Austria",
+    "region": "Western Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "424897e6d7"
+  },
+  {
+    "code": "by",
+    "name": "Belarus",
+    "region": "Eastern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "17356eccc2"
+  },
+  {
+    "code": "be",
+    "name": "Belgium",
+    "region": "Western Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "affbd628d1"
+  },
+  {
+    "code": "ba",
+    "name": "Bosnia and Herzegovina",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "fe237c3d54"
+  },
+  {
+    "code": "bg",
+    "name": "Bulgaria",
+    "region": "Eastern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "5f65729dac"
+  },
+  {
+    "code": "hr",
+    "name": "Croatia",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "6f8239b9c1"
+  },
+  {
+    "code": "cy",
+    "name": "Cyprus",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "2b5516bcfd"
+  },
+  {
+    "code": "cz",
+    "name": "Czechia",
+    "region": "Eastern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "06eca53e47"
+  },
+  {
+    "code": "dk",
+    "name": "Denmark",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "fddcdc3cdf"
+  },
+  {
+    "code": "gb-eng",
+    "name": "England",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "5c3102dff7"
+  },
+  {
+    "code": "ee",
+    "name": "Estonia",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "9e1859d1de"
+  },
+  {
+    "code": "fo",
+    "name": "Faroe Islands",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "cab280d57f"
+  },
+  {
+    "code": "fi",
+    "name": "Finland",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "d164f6c122"
+  },
+  {
+    "code": "fr",
+    "name": "France",
+    "region": "Western Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "69dd6c2171"
+  },
+  {
+    "code": "de",
+    "name": "Germany",
+    "region": "Western Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "360968bd32"
+  },
+  {
+    "code": "gi",
+    "name": "Gibraltar",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "06ffe3a715"
+  },
+  {
+    "code": "gr",
+    "name": "Greece",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "286e360e86"
+  },
+  {
+    "code": "gg",
+    "name": "Guernsey",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "f9502002bf"
+  },
+  {
+    "code": "va",
+    "name": "Vatican City",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "cb663f540f"
+  },
+  {
+    "code": "hu",
+    "name": "Hungary",
+    "region": "Eastern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "16cf9a9400"
+  },
+  {
+    "code": "is",
+    "name": "Iceland",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "1bc62e6753"
+  },
+  {
+    "code": "ie",
+    "name": "Ireland",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "1393850ecc"
+  },
+  {
+    "code": "im",
+    "name": "Isle of Man",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "2764d33493"
+  },
+  {
+    "code": "it",
+    "name": "Italy",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "33f5b29db4"
+  },
+  {
+    "code": "je",
+    "name": "Jersey",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "d1c8b88ce0"
+  },
+  {
+    "code": "lv",
+    "name": "Latvia",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "5e08e3d492"
+  },
+  {
+    "code": "li",
+    "name": "Liechtenstein",
+    "region": "Western Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "4f97f5825e"
+  },
+  {
+    "code": "lt",
+    "name": "Lithuania",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "e293e39b00"
+  },
+  {
+    "code": "lu",
+    "name": "Luxembourg",
+    "region": "Western Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "036a3d7278"
+  },
+  {
+    "code": "mt",
+    "name": "Malta",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "94200bbba6"
+  },
+  {
+    "code": "md",
+    "name": "Moldova",
+    "region": "Eastern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "ab4793de24"
+  },
+  {
+    "code": "me",
+    "name": "Montenegro",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "0580820d27"
+  },
+  {
+    "code": "nl",
+    "name": "Netherlands",
+    "region": "Western Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "dae38ece4f"
+  },
+  {
+    "code": "mk",
+    "name": "North Macedonia",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "b96d17da10"
+  },
+  {
+    "code": "no",
+    "name": "Norway",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "4cae091c8f"
+  },
+  {
+    "code": "pl",
+    "name": "Poland",
+    "region": "Eastern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "79425ec89f"
+  },
+  {
+    "code": "pt",
+    "name": "Portugal",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "17efe8a9af"
+  },
+  {
+    "code": "ro",
+    "name": "Romania",
+    "region": "Eastern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "7f2a7b53c4"
+  },
+  {
+    "code": "ru",
+    "name": "Russia",
+    "region": "Eastern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "c2a7fde29e"
+  },
+  {
+    "code": "sm",
+    "name": "San Marino",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "d218ab8059"
+  },
+  {
+    "code": "gb-sct",
+    "name": "Scotland",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "bc8afb1628"
+  },
+  {
+    "code": "rs",
+    "name": "Serbia",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "dae31bd213"
+  },
+  {
+    "code": "sk",
+    "name": "Slovakia",
+    "region": "Eastern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "e75661ae40"
+  },
+  {
+    "code": "si",
+    "name": "Slovenia",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 3,
+    "art": "1060b1978f"
+  },
+  {
+    "code": "es",
+    "name": "Spain",
+    "region": "Southern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "2b3991437d"
+  },
+  {
+    "code": "se",
+    "name": "Sweden",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "919422fea3"
+  },
+  {
+    "code": "ch",
+    "name": "Switzerland",
+    "region": "Western Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "56819d6c52"
+  },
+  {
+    "code": "ua",
+    "name": "Ukraine",
+    "region": "Eastern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "7172d3104d"
+  },
+  {
+    "code": "gb",
+    "name": "United Kingdom",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 1,
+    "art": "95dbc8a618"
+  },
+  {
+    "code": "gb-wls",
+    "name": "Wales",
+    "region": "Northern Europe",
+    "continent": "europe",
+    "level": 2,
+    "art": "533bba50c6"
+  }
+]

@@ -1,0 +1,386 @@
+[
+  {
+    "code": "am",
+    "name": "Armenia",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "2f47536cfc"
+  },
+  {
+    "code": "az",
+    "name": "Azerbaijan",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "d8455a212e"
+  },
+  {
+    "code": "bh",
+    "name": "Bahrain",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "a38fc2b1cf"
+  },
+  {
+    "code": "bd",
+    "name": "Bangladesh",
+    "region": "South Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "4dcc5882a2"
+  },
+  {
+    "code": "bt",
+    "name": "Bhutan",
+    "region": "South Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "a1fc7b47bd"
+  },
+  {
+    "code": "bn",
+    "name": "Brunei",
+    "region": "Southeast Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "8156f63bdc"
+  },
+  {
+    "code": "kh",
+    "name": "Cambodia",
+    "region": "Southeast Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "83bc30d9a5"
+  },
+  {
+    "code": "cn",
+    "name": "China",
+    "region": "East Asia",
+    "continent": "asia",
+    "level": 1,
+    "art": "fc63aa28d3"
+  },
+  {
+    "code": "ge",
+    "name": "Georgia",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "e8e175007c"
+  },
+  {
+    "code": "hk",
+    "name": "Hong Kong",
+    "region": "East Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "3e86f138c0"
+  },
+  {
+    "code": "in",
+    "name": "India",
+    "region": "South Asia",
+    "continent": "asia",
+    "level": 1,
+    "art": "fb6f5f79df"
+  },
+  {
+    "code": "id",
+    "name": "Indonesia",
+    "region": "Southeast Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "b58e7847dd"
+  },
+  {
+    "code": "ir",
+    "name": "Iran",
+    "region": "South Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "fd7ed00e23"
+  },
+  {
+    "code": "iq",
+    "name": "Iraq",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "3c7e9a4049"
+  },
+  {
+    "code": "il",
+    "name": "Israel",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 1,
+    "art": "34f7a2ec2d"
+  },
+  {
+    "code": "jp",
+    "name": "Japan",
+    "region": "East Asia",
+    "continent": "asia",
+    "level": 1,
+    "art": "56fd42a5ff"
+  },
+  {
+    "code": "jo",
+    "name": "Jordan",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "1359805b03"
+  },
+  {
+    "code": "kz",
+    "name": "Kazakhstan",
+    "region": "Central Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "d6624557a6"
+  },
+  {
+    "code": "kw",
+    "name": "Kuwait",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "bc50256e7b"
+  },
+  {
+    "code": "kg",
+    "name": "Kyrgyzstan",
+    "region": "Central Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "21d71cc9e5"
+  },
+  {
+    "code": "la",
+    "name": "Laos",
+    "region": "Southeast Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "528bf005e7"
+  },
+  {
+    "code": "lb",
+    "name": "Lebanon",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "cfbbfb4655"
+  },
+  {
+    "code": "mo",
+    "name": "Macau",
+    "region": "East Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "629bf0ecd3"
+  },
+  {
+    "code": "my",
+    "name": "Malaysia",
+    "region": "Southeast Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "30f71794b2"
+  },
+  {
+    "code": "mv",
+    "name": "Maldives",
+    "region": "South Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "1496752e0e"
+  },
+  {
+    "code": "mn",
+    "name": "Mongolia",
+    "region": "East Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "af78ac1fc9"
+  },
+  {
+    "code": "mm",
+    "name": "Myanmar",
+    "region": "Southeast Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "d9774888d8"
+  },
+  {
+    "code": "np",
+    "name": "Nepal",
+    "region": "South Asia",
+    "continent": "asia",
+    "level": 1,
+    "art": "14195dc4cb"
+  },
+  {
+    "code": "kp",
+    "name": "North Korea",
+    "region": "East Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "a4abfe2151"
+  },
+  {
+    "code": "om",
+    "name": "Oman",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "cd45efa1d7"
+  },
+  {
+    "code": "pk",
+    "name": "Pakistan",
+    "region": "South Asia",
+    "continent": "asia",
+    "level": 1,
+    "art": "d245230067"
+  },
+  {
+    "code": "ph",
+    "name": "Philippines",
+    "region": "Southeast Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "6613cb0db6"
+  },
+  {
+    "code": "qa",
+    "name": "Qatar",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "dcfc098fc5"
+  },
+  {
+    "code": "sa",
+    "name": "Saudi Arabia",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 1,
+    "art": "a3e45ce3af"
+  },
+  {
+    "code": "sg",
+    "name": "Singapore",
+    "region": "Southeast Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "ee77bd0ab0"
+  },
+  {
+    "code": "kr",
+    "name": "South Korea",
+    "region": "East Asia",
+    "continent": "asia",
+    "level": 1,
+    "art": "0b571e6cdb"
+  },
+  {
+    "code": "lk",
+    "name": "Sri Lanka",
+    "region": "South Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "d8c02f8e57"
+  },
+  {
+    "code": "sy",
+    "name": "Syria",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "a93f46d301"
+  },
+  {
+    "code": "tw",
+    "name": "Taiwan",
+    "region": "East Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "cadb4cbb54"
+  },
+  {
+    "code": "tj",
+    "name": "Tajikistan",
+    "region": "Central Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "9d70deb6f9"
+  },
+  {
+    "code": "th",
+    "name": "Thailand",
+    "region": "Southeast Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "10f0ccd94d"
+  },
+  {
+    "code": "tl",
+    "name": "Timor-Leste",
+    "region": "Southeast Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "c621a268e0"
+  },
+  {
+    "code": "tm",
+    "name": "Turkmenistan",
+    "region": "Central Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "800a444c27"
+  },
+  {
+    "code": "tr",
+    "name": "Turkey",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 1,
+    "art": "74a9132ad6"
+  },
+  {
+    "code": "ae",
+    "name": "United Arab Emirates",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 2,
+    "art": "24babcc430"
+  },
+  {
+    "code": "uz",
+    "name": "Uzbekistan",
+    "region": "Central Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "75b8e3f7b0"
+  },
+  {
+    "code": "vn",
+    "name": "Vietnam",
+    "region": "Southeast Asia",
+    "continent": "asia",
+    "level": 1,
+    "art": "d52a238c37"
+  },
+  {
+    "code": "ye",
+    "name": "Yemen",
+    "region": "Western Asia",
+    "continent": "asia",
+    "level": 3,
+    "art": "64ec1e75e5"
+  }
+]

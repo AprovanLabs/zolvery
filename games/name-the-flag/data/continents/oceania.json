@@ -1,0 +1,170 @@
+[
+  {
+    "code": "as",
+    "name": "American Samoa",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "1fa1a9158f"
+  },
+  {
+    "code": "au",
+    "name": "Australia",
+    "region": "Australia and New Zealand",
+    "continent": "oceania",
+    "level": 1,
+    "art": "07048fe69a"
+  },
+  {
+    "code": "ck",
+    "name": "Cook Islands",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "5f6de740dc"
+  },
+  {
+    "code": "fm",
+    "name": "Micronesia",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "037bbf78c3"
+  },
+  {
+    "code": "fj",
+    "name": "Fiji",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "44336a9e56"
+  },
+  {
+    "code": "pf",
+    "name": "French Polynesia",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "1cbe3622e6"
+  },
+  {
+    "code": "gu",
+    "name": "Guam",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "27323902e5"
+  },
+  {
+    "code": "ki",
+    "name": "Kiribati",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "d32cb3810e"
+  },
+  {
+    "code": "mh",
+    "name": "Marshall Islands",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "f83e68a8cc"
+  },
+  {
+    "code": "nr",
+    "name": "Nauru",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "3d8f6aa37f"
+  },
+  {
+    "code": "nz",
+    "name": "New Zealand",
+    "region": "Australia and New Zealand",
+    "continent": "oceania",
+    "level": 1,
+    "art": "e4b81eee02"
+  },
+  {
+    "code": "nu",
+    "name": "Niue",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "d0ce6edadf"
+  },
+  {
+    "code": "nf",
+    "name": "Norfolk Island",
+    "region": "Australia and New Zealand",
+    "continent": "oceania",
+    "level": 3,
+    "art": "e300acccb5"
+  },
+  {
+    "code": "mp",
+    "name": "Northern Mariana Islands",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "6254944ae2"
+  },
+  {
+    "code": "pw",
+    "name": "Palau",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "30126ba6bc"
+  },
+  {
+    "code": "pg",
+    "name": "Papua New Guinea",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "7858a87d53"
+  },
+  {
+    "code": "ws",
+    "name": "Samoa",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "dfd30b969c"
+  },
+  {
+    "code": "sb",
+    "name": "Solomon Islands",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "a4195dfae2"
+  },
+  {
+    "code": "to",
+    "name": "Tonga",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "3eafac472c"
+  },
+  {
+    "code": "tv",
+    "name": "Tuvalu",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "5a2622fab8"
+  },
+  {
+    "code": "vu",
+    "name": "Vanuatu",
+    "region": "Pacific Islands",
+    "continent": "oceania",
+    "level": 3,
+    "art": "46e958a120"
+  }
+]

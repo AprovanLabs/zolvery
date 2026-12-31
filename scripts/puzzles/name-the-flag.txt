@@ -1,0 +1,86 @@
+# Flags for Name the Flag, by flag-icons code.
+# [1] easy, [2] medium, [3] hard. Every other sovereign country is hard.
+# Lines with = rename a flag or add other accepted names: code=Name|alias|alias
+# Lines with + add a territory or nation: +code|region
+# Lines with - leave a flag out.
+
+[1]
+us ca mx br ar gb fr de it es pt ie ch se no dk fi gr nl ru ua tr jp cn kr in au nz za jm il sa ng ke cu pk vn eg pl at be np
+[2]
+cl co pe ve uy is cz hu ro hr rs bg sk lb ir iq kp th my ph id sg bd kz lk ma dz tn et gh cm tz sn lr so ug zw bs pa cr pr gb-sct gb-wls gb-eng cy ge al ba lt ee lv by mn kh ae qa jo sy cd zw bt hk tw va
+
+# Near twins of another flag, or contested.
+-td
+-mc
+-af
+-xk
+-ps
+-eh
+
+us=United States|USA|US|United States of America|America
+gb=United Kingdom|UK|Britain|Great Britain
+ae=United Arab Emirates|UAE|Emirates
+kr=South Korea|Korea|Republic of Korea
+kp=North Korea
+cz=Czechia|Czech Republic
+tr=Turkey|Turkiye
+ci=Ivory Coast|Cote d'Ivoire
+cd=DR Congo|Democratic Republic of the Congo|DRC|Congo-Kinshasa|Congo
+cg=Republic of the Congo|Congo|Congo-Brazzaville
+cv=Cape Verde|Cabo Verde
+bn=Brunei|Brunei Darussalam
+fm=Micronesia|Federated States of Micronesia
+va=Vatican City|Vatican|Holy See
+tl=Timor-Leste|East Timor
+mm=Myanmar|Burma
+sz=Eswatini|Swaziland
+nl=Netherlands|Holland|The Netherlands
+mk=North Macedonia|Macedonia
+ba=Bosnia and Herzegovina|Bosnia
+st=São Tomé and Príncipe
+gm=Gambia|The Gambia
+bs=Bahamas|The Bahamas
+cf=Central African Republic|CAR
+do=Dominican Republic|DR
+pg=Papua New Guinea|PNG
+tt=Trinidad and Tobago|Trinidad
+ag=Antigua and Barbuda|Antigua
+kn=Saint Kitts and Nevis|St Kitts
+vc=Saint Vincent and the Grenadines|St Vincent
+lc=Saint Lucia|St Lucia
+ru=Russia|Russian Federation
+kg=Kyrgyzstan|Kirgizstan
+la=Laos|Lao
+
++pr|Caribbean
++gl|North America
++hk|East Asia
++mo|East Asia
++gb-eng|Northern Europe
++gb-sct|Northern Europe
++gb-wls|Northern Europe
++gi|Southern Europe
++fo|Northern Europe
++im|Northern Europe
++je|Northern Europe
++gg|Northern Europe
++ax|Northern Europe
++bm|North America
++aw|Caribbean
++cw|Caribbean
++ky|Caribbean
++vg|Caribbean
++vi|Caribbean
++tc|Caribbean
++ai|Caribbean
++ms|Caribbean
++gu|Pacific Islands
++as|Pacific Islands
++pf|Pacific Islands
++ck|Pacific Islands
++nu|Pacific Islands
++mp|Pacific Islands
++nf|Australia and New Zealand
+vg=British Virgin Islands
+vi=US Virgin Islands|United States Virgin Islands
+ax=Åland Islands
