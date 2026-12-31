@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
 import { unpair } from '../games/close-in-meaning/codec';
 import { signIn, unique } from './people';
+import { expect, test } from './test';
 
 const dir = 'games/close-in-meaning';
 const WORDS = readFileSync(`${dir}/words.txt`, 'utf8')
