@@ -328,6 +328,18 @@ select:not(.pick select) {
   width: 18px;
   height: 18px;
 }
+.btn.bar-prominent {
+  margin-right: 4px;
+  padding: 0 14px 0 11px;
+  border-color: var(--line-strong);
+  border-radius: 9999px;
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.btn.bar-prominent:hover:not(:disabled) {
+  background: var(--line-strong);
+}
 .bar-compact .bar-label {
   position: absolute;
   width: 1px;
@@ -475,6 +487,56 @@ select:not(.pick select) {
 .dialog-head .bar-btn {
   width: 34px;
   padding: 0;
+}
+.dialog-long {
+  --pad: 24px;
+  width: min(540px, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 48px));
+  overflow: hidden;
+}
+.dialog-long:focus {
+  outline: none;
+}
+.dialog-long[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dialog-long .dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  padding: 0;
+}
+.dialog-long .dialog-head {
+  flex: none;
+  margin: 0;
+  padding: 16px calc(var(--pad) - 8px) 14px var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+.dialog-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 20px var(--pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.dialog-scroll:focus-visible {
+  outline-offset: -2px;
+}
+.dialog-foot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 16px;
+  padding: 14px var(--pad) 16px;
+  border-top: 1px solid var(--line);
+}
+html:has(.dialog-long[open]) {
+  overflow: hidden;
 }
 
 .strip {
@@ -1283,6 +1345,24 @@ a.row:active {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  .topbar .btn.bar-prominent {
+    width: auto;
+    height: 34px;
+    margin-inline: 4px 2px;
+    padding: 0 11px 0 9px;
+    gap: 5px;
+  }
+  .topbar .bar-prominent .icon {
+    width: 16px;
+    height: 16px;
+  }
+  .topbar .bar-prominent .bar-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
   .page[data-narrow] > .topbar {
     height: 64px;
     padding: 4px 14px 0 16px;
@@ -1346,5 +1426,28 @@ a.row:active {
   }
   .dialog-body {
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .dialog-long {
+    --pad: 20px;
+    max-height: calc(100dvh - 40px);
+  }
+  .dialog-foot {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .dialog-foot .btn {
+    flex: 1 1 100%;
+    height: 46px;
+  }
+}
+@media (max-width: 400px) {
+  /* Narrow phones give the game's name the room its icon and spacing took. */
+  .topbar:has(.bar-prominent) {
+    padding: 0 4px;
+  }
+  .topbar:has(.bar-prominent) .topbar-title > .game-icon {
+    display: none;
+  }
+  .topbar:has(.bar-prominent) .bar-btn:not(.bar-prominent) {
+    width: 36px;
   }
 }

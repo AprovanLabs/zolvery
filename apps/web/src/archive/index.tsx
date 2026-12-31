@@ -1,5 +1,5 @@
 import { type Archive, hasArchive } from 'zolvery/platform';
-import { isDay } from 'zolvery/runtime';
+import { addDays, isDay } from 'zolvery/runtime';
 import { api } from '../app/api';
 import { defineFeature } from '../app/features';
 import { later } from '../app/ui';
@@ -30,6 +30,7 @@ const calendar = seriesParts({
   valid: isDay,
   api: (slug, day) => `${archiveApi(slug)}/${day}`,
   load: async (slug, limit, before) => toPage(await api<Archive>(pageApi(slug, limit, before))),
+  from: (day) => addDays(day, 1),
   tile: (day) => (
     <span className="archive-date" aria-hidden="true">
       <small>{monthShort(day)}</small>

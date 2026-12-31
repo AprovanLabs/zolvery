@@ -1,14 +1,15 @@
 // The game page's frame: top bar, centered game, and a side panel that can close.
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type GameDetail, profilePath } from 'zolvery/platform';
 import { msLeftInDay } from 'zolvery/runtime';
 import { useMedia } from '../app/actions';
 import { timeLeft } from '../app/format';
 import { filled, Slot } from '../app/registry';
 import { Link } from '../app/router';
-import { BarButton, Button, Detail, Icon, Page, Section } from '../app/ui';
-import { Markdown } from './markdown';
-import { players, rankedNote } from './model';
+import { BarButton, Detail, Page, Section } from '../app/ui';
+import { hasRules, learn } from './known';
+import { players } from './model';
+import { type Intro, RulesDialog } from './rules';
 import { ShareDialog } from './share';
 import './play.css';
 
@@ -63,8 +64,6 @@ export function About({
   );
 }
 
-type View = 'details' | 'rules' | null;
-
 /** Wraps a game in the standard page. Reuse it for tables. */
 export function GameLayout({
   game,
@@ -75,6 +74,7 @@ export function GameLayout({
   primary,
   panel,
   scores,
+  intro,
   children,
 }: {
   game: GameDetail;
@@ -91,20 +91,36 @@ export function GameLayout({
   panel: ReactNode;
   /** True when the panel leads with leaderboards. */
   scores?: boolean;
+  /** Shows the rules now, to someone about to play for the first time. */
+  intro?: Intro | null;
   children: ReactNode;
 }) {
   const wide = useMedia('(min-width: 900px)');
-  const [view, setView] = useState<View>(() => (wide ? 'details' : null));
+  const [open, setOpen] = useState(wide);
+  const [reading, setReading] = useState(false);
   const [sharing, setSharing] = useState(false);
   const aside = useRef<HTMLElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const toggle = (v: Exclude<View, null>) => setView(view === v ? null : v);
+  const rules = useMemo(() => hasRules(game), [game.guide]);
 
   useEffect(() => {
-    if (!view) return;
+    if (!open) return;
     if (inner.current) inner.current.scrollTop = 0;
     if (!wide) aside.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [view]);
+  }, [open]);
+
+  const read = () => {
+    learn(game);
+    setReading(false);
+    intro?.done();
+    // Keys go back to the game. The dialog has returned focus by the next frame.
+    if (window === window.top)
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>('.play-main .game-frame[data-ready] iframe')
+          ?.focus({ preventScroll: true }),
+      );
+  };
 
   // A narrow top bar has room for one more control while nothing else claims it.
   const extra = <Slot name="game.tools" props={{ game }} off={offline} />;
@@ -112,14 +128,6 @@ export function GameLayout({
   const tools = (
     <>
       {!spare && extra}
-      {game.guide && (
-        <BarButton
-          icon="rules"
-          label="Rules"
-          aria-expanded={view === 'rules'}
-          onClick={() => toggle('rules')}
-        />
-      )}
       {game.private ? (
         <Slot name="game.share" props={{ game }} />
       ) : (
@@ -135,6 +143,15 @@ export function GameLayout({
       back={back}
       actions={
         <>
+          {rules && (
+            <BarButton
+              prominent
+              icon="rules"
+              label="Rules"
+              aria-haspopup="dialog"
+              onClick={() => setReading(true)}
+            />
+          )}
           {spare && extra}
           <Slot name="game.bar" props={{ game, version }} off={offline} />
           {primary}
@@ -142,14 +159,14 @@ export function GameLayout({
           <BarButton
             icon={scores ? 'trophy' : 'panel'}
             label={scores ? 'Scores' : 'Details'}
-            aria-expanded={wide ? view === 'details' : view !== null}
+            aria-expanded={open}
             aria-controls="game-panel"
-            onClick={() => (wide ? toggle('details') : setView(view ? null : 'details'))}
+            onClick={() => setOpen(!open)}
           />
         </>
       }
     >
-      <div className="play" data-open={view ? true : undefined} data-setup={setup || undefined}>
+      <div className="play" data-open={open || undefined} data-setup={setup || undefined}>
         <main className="play-main" data-room>
           {filled('game.notice') && (
             <div className="play-notice">
@@ -163,31 +180,15 @@ export function GameLayout({
           id="game-panel"
           className="play-panel"
           aria-label="Game details"
-          hidden={!view}
+          hidden={!open}
         >
           <div ref={inner} className="panel-inner">
             {!wide && <div className="actions panel-tools">{tools}</div>}
-            {view === 'rules' && game.guide && (
-              <Section
-                title="Rules"
-                aside={
-                  wide && (
-                    <Button kind="quiet" className="panel-link" onClick={() => setView('details')}>
-                      <Icon name="back" size={14} />
-                      Back
-                    </Button>
-                  )
-                }
-              >
-                <Markdown source={`${game.guide}\n\n${rankedNote(game.manifest)}`} />
-              </Section>
-            )}
-            <div className="panel-body" hidden={view === 'rules'}>
-              {panel}
-            </div>
+            <div className="panel-body">{panel}</div>
           </div>
         </aside>
       </div>
+      {rules && (reading || intro) && <RulesDialog game={game} intro={intro} onClose={read} />}
       {sharing && <ShareDialog game={game} onClose={() => setSharing(false)} />}
     </Page>
   );

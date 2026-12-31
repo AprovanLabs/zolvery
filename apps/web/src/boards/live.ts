@@ -4,6 +4,7 @@ import {
   type MoveReply,
   offered,
   type StartMatch,
+  type Today,
   type Unfinished,
 } from 'zolvery/platform';
 import {
@@ -221,6 +222,9 @@ export function liveModes({ manifest: m, hidden }: GameSummary): string[] {
   return modes;
 }
 
+const unfinishedAt = (slug: string) =>
+  api<Unfinished | null>(`/games/${encodeURIComponent(slug)}/unfinished`);
+
 function source(daily: boolean): HostSource {
   const id = daily ? DAILY : RANKED;
   return {
@@ -232,9 +236,7 @@ function source(daily: boolean): HostSource {
       ? { exists: (game) => liveModes(game).includes(id) }
       : {
           async unfinished(game) {
-            const u = await api<Unfinished | null>(
-              `/games/${encodeURIComponent(game.slug)}/unfinished`,
-            );
+            const u = await unfinishedAt(game.slug);
             if (!u) return null;
             const seats = Array.from({ length: u.seats }, (_, i) => ({
               name: i ? 'Bot' : 'You',
@@ -243,6 +245,12 @@ function source(daily: boolean): HostSource {
             return { setup: { seats, settings: u.settings }, at: u.at };
           },
         }),
+    async ahead({ slug }) {
+      if (!daily) return (await unfinishedAt(slug)) ? 'begun' : 'new';
+      const today = await api<Today>(`/games/${encodeURIComponent(slug)}/today`);
+      if (today.match || today.used) return 'begun';
+      return today.available ? 'new' : 'closed';
+    },
     async open(game, { seats, settings, fresh, onError }) {
       const bot = seats.find((s) => s.bot)?.bot ?? undefined;
       const o: StartMatch = daily

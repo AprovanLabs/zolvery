@@ -10,7 +10,17 @@ import { played, recall } from '../app/memory';
 import { filled, Slot, sources, watchers } from '../app/registry';
 import { navigate, type Params, useSearch } from '../app/router';
 import { type HostSource, type Opened, Unavailable } from '../app/sources';
-import { BarButton, Button, ButtonLink, Load, Notice, Page, Strip, TextButton } from '../app/ui';
+import {
+  BarButton,
+  Button,
+  ButtonLink,
+  Icon,
+  Load,
+  Notice,
+  Page,
+  Strip,
+  TextButton,
+} from '../app/ui';
 import {
   Entry,
   entered,
@@ -21,9 +31,11 @@ import {
   usable,
   wantsFresh,
 } from './entry';
+import { hasRules, isNewcomer, needsRules } from './known';
 import { About, BACK, GameLayout } from './layout';
 import { drop, LOCAL, localSource } from './local';
 import { type Choices, choicesFor, localBlock, playPath, SETUP, setupFor } from './model';
+import { RulesDialog } from './rules';
 import { hasChoices } from './setup';
 import { Stage } from './stage';
 
@@ -75,6 +87,8 @@ function useTable(
   const [opened, setOpened] = useState<Opened | null>(null);
   const [closed, setClosed] = useState<Unavailable | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // Starts the match that waits while a newcomer reads the rules.
+  const [held, setHeld] = useState<{ start: () => void } | null>(null);
   const watching = useRef<(from: 'rules' | 'view', error: Error) => void>(() => {});
 
   useEffect(() => {
@@ -95,6 +109,7 @@ function useTable(
     setFailed(null);
     setClosed(null);
     setOpened(null);
+    setHeld(null);
     if (!source) {
       next.current = null;
       entered();
@@ -105,25 +120,42 @@ function useTable(
     // Kept until the answer arrives, so a repeated effect asks the same.
     next.current = fresh;
     entered();
-    source.open(game, { ...setup, fresh, query, onError: fail }).then(
-      (o) => {
-        if (!live) return o.host.close();
-        next.current = null;
-        made = o.host;
-        for (const w of seen) {
-          const off = w.open?.(o.host);
-          if (off) offs.push(off);
-        }
-        setOpened(o);
-      },
-      async (e) => {
+    const begin = () =>
+      source.open(game, { ...setup, fresh, query, onError: fail }).then(
+        (o) => {
+          if (!live) return o.host.close();
+          next.current = null;
+          made = o.host;
+          for (const w of seen) {
+            const off = w.open?.(o.host);
+            if (off) offs.push(off);
+          }
+          setOpened(o);
+        },
+        async (e) => {
+          if (!live) return;
+          next.current = null;
+          if (e instanceof Unavailable) return setClosed(e);
+          if (source !== local && lost.current && unreachable(e) && (await lost.current())) return;
+          fail(e);
+        },
+      );
+    // No match, and so no clock, starts until a newcomer has read the rules.
+    if (embed || !isNewcomer(game)) void begin();
+    else
+      void needsRules(source, game, { fresh, query }).then((needed) => {
         if (!live) return;
-        next.current = null;
-        if (e instanceof Unavailable) return setClosed(e);
-        if (source !== local && lost.current && unreachable(e) && (await lost.current())) return;
-        fail(e);
-      },
-    );
+        if (!needed) return void begin();
+        let waiting = true;
+        setHeld({
+          start() {
+            if (!live || !waiting) return;
+            waiting = false;
+            setHeld(null);
+            void begin();
+          },
+        });
+      });
     return () => {
       live = false;
       for (const off of offs) off();
@@ -162,6 +194,7 @@ function useTable(
     version: opened?.version ?? game.version,
     failed,
     closed,
+    start: held?.start,
     none: !open.length,
     editable: entry && !!source && !source.card && !source.linked && hasChoices(manifest, online),
     again: opened && opened.again !== false ? restart : undefined,
@@ -285,6 +318,7 @@ function Table({
       version={t.version}
       offline={offline}
       scores={boards && !offline}
+      intro={t.start ? { action: 'Start playing', done: t.start } : null}
       primary={
         t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
       }
@@ -376,7 +410,7 @@ function Table({
             </>
           )}
         </Notice>
-      ) : (
+      ) : t.start ? null : (
         <Stage
           src={t.frame}
           offline={offline && (!!away || !seen.current)}
@@ -416,6 +450,7 @@ const NONE: HostSource[] = [];
 function Embedded({ game }: { game: GameDetail }) {
   const t = useTable(game, NONE, { embed: true });
   const full = playPath(game.slug);
+  const [reading, setReading] = useState(false);
   if (t.none) {
     const why = blockedBy(game);
     return (
@@ -447,11 +482,18 @@ function Embedded({ game }: { game: GameDetail }) {
         />
       </main>
       <footer className="embed-foot" data-room-below>
+        {hasRules(game) && (
+          <button type="button" aria-haspopup="dialog" onClick={() => setReading(true)}>
+            <Icon name="rules" size={14} />
+            Rules
+          </button>
+        )}
         <a href={full} target="_blank" rel="noopener">
           <img src="/logo.png" width={18} height={18} alt="" />
           Open on Zolvery
         </a>
       </footer>
+      {reading && <RulesDialog game={game} onClose={() => setReading(false)} />}
     </>
   );
 }

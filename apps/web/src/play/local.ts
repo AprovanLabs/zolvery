@@ -73,6 +73,7 @@ export function localSource(day: () => string, keeps = true): HostSource {
       if (!k) return null;
       return { setup: { seats: k.config.seats, settings: k.config.settings ?? {} }, at: k.at };
     },
+    ahead: async (game) => (keeps && kept(game) ? 'begun' : 'new'),
     async open(game, { seats, settings, fresh, onError }) {
       rules ??= fetchRules(game.rules).catch(() => {
         rules = undefined;

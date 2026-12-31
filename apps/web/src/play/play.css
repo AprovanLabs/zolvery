@@ -177,8 +177,7 @@
   max-width: 520px;
   padding: 0 0 20px;
 }
-.play-panel[hidden],
-.panel-body[hidden] {
+.play-panel[hidden] {
   display: none;
 }
 .panel-lead {
@@ -192,12 +191,18 @@
   padding: 0 10px;
   font-size: 13px;
 }
-.panel-link {
-  gap: 5px;
-  height: 26px;
-  margin: -4px -8px -4px 0;
-  padding: 0 8px;
-  font-size: 12.5px;
+.dialog-scroll .prose {
+  font-size: 15px;
+}
+.dialog-scroll .prose h3 {
+  font-size: 15px;
+}
+.dialog-scroll .prose > :last-child {
+  margin-bottom: 0;
+}
+.rules-hint {
+  flex: 1;
+  font-size: 13px;
 }
 
 /* The setup screen names the game in its own header. */
@@ -319,9 +324,14 @@
 .embed-foot {
   display: flex;
   justify-content: center;
+  gap: 4px;
   padding: 4px 12px 14px;
 }
-.embed-foot a {
+.embed-foot a,
+.embed-foot button {
+  border: 0;
+  background: none;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -332,7 +342,8 @@
   font-weight: 500;
   transition: background var(--speed);
 }
-.embed-foot a:hover {
+.embed-foot a:hover,
+.embed-foot button:hover {
   background: var(--soft);
   color: var(--ink);
 }
@@ -366,6 +377,10 @@
   }
   .play-main .notice {
     margin: 16vh auto 0;
+  }
+  .rules-hint {
+    flex-basis: 100%;
+    text-align: center;
   }
   .play-panel {
     border-left: 0;

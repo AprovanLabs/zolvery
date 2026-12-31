@@ -21,6 +21,8 @@ export interface SeriesView {
   /** Where `POST` starts an entry. */
   api(slug: string, key: string): string;
   load(slug: string, limit: number, cursor?: string): Promise<SeriesPage>;
+  /** The cursor of a page that starts at `key`. */
+  from(key: string): string;
   tile(key: string): ReactNode;
   /** An entry's name in a list. `grouped` when it sits under a group heading. */
   name(key: string, today: string, grouped: boolean): ReactNode;

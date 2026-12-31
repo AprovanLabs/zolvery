@@ -51,11 +51,12 @@ import { type LiveHost, liveHost } from '../boards/live';
 import { GuestJoin, joinsAsGuest } from '../guest';
 import { About, BACK, GameLayout } from '../play/layout';
 import { LEVELS, playPath, verdict } from '../play/model';
+import { useIntro } from '../play/rules';
 import { SettingsForm } from '../play/setup';
 import { Stage } from '../play/stage';
 import { type Connection, connect, type Link } from './connection';
 import { canConnect, type Direct, type DirectHost, directHost, newPeerId } from './direct';
-import { handoff, passesTurns } from './handoff';
+import { beforePlay, handoff, passesTurns } from './handoff';
 import { Invite, inChat, SendAhead } from './invites';
 import {
   AGAIN,
@@ -895,7 +896,7 @@ function Room({
   direct: boolean;
   choose: (on: boolean) => void;
 }) {
-  const { actor } = useSession();
+  const { actor, signIn } = useSession();
   const me = actor.id;
   const { busy, error, run } = useAction();
   const [quitting, setQuitting] = useState<false | 'cancel' | 'forfeit'>(false);
@@ -939,6 +940,16 @@ function Room({
   }, [match?.id]);
 
   const seated = table.players.some((p) => p.id === me);
+  const mayJoin =
+    joinsAsGuest(actor, table) ||
+    offered(actor, 'table.join', { ...game, casual: !!table.guests }) ||
+    (!actor.hidden && !hasAccount(actor) && !!signIn);
+  // Read before this table counts as played.
+  const intro = useIntro(game, {
+    ready: beforePlay(table, game, me, mayJoin),
+    begun: seated && !!match && table.mover !== undefined,
+    action: 'Got it',
+  });
   useEffect(() => {
     if (seated) played(game.slug);
   }, [seated]);
@@ -985,6 +996,7 @@ function Room({
       game={game}
       version={!lobby ? match?.version : undefined}
       scores={boards && !lobby}
+      intro={intro}
       primary={
         playing && (
           <BarButton
