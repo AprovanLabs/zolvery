@@ -20,4 +20,6 @@ it('offers notifications after the first move, while waiting', () => {
   expect(offers(table('m1', { mover: 1 }), 'a')).toBe(true);
   expect(offers(table('m2', {}, { result: { winners: [0] } }), 'a')).toBe(false);
   expect(offers(table('m3', { players: [{ id: 'a' }] }), 'a')).toBe(false);
+  const ahead = { players: [{ id: 'a' }], invitation: { players: 2, open: [1] } };
+  expect(offers(table('m4', ahead), 'a')).toBe(true);
 });

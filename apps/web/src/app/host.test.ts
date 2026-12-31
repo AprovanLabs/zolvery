@@ -60,3 +60,27 @@ it('lets a native host take over', async () => {
   setHost(null);
   expect(host.sheet()).toBe(false);
 });
+
+it('offers Messages on a Mac', () => {
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' });
+  expect(host.message?.(link)).toBe('sms:&body=Your%20turn%0Ahttps%3A%2F%2Fz.test%2Ft');
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Windows NT 10.0)' });
+  expect(host.message?.(link)).toBeNull();
+});
+
+it('leaves sending to a chat app that announces itself', async () => {
+  const share = vi.fn(async () => {});
+  device(false, share);
+  vi.stubGlobal('location', { origin: 'https://z.test' });
+  vi.stubGlobal('__zolveryHost', { origin: 'https://z.test', chat: true });
+  vi.resetModules();
+  const { host: inside } = await import('./host');
+  expect(inside.chat).toBe(true);
+  expect(inside.alerts).toBeNull();
+  expect(await inside.share(link)).toBe('sent');
+  expect(share).toHaveBeenCalledWith({ url: link.url });
+
+  vi.stubGlobal('__zolveryHost', { origin: 'https://other.test', chat: true });
+  vi.resetModules();
+  expect((await import('./host')).host.chat).toBe(false);
+});

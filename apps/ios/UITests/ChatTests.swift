@@ -67,20 +67,23 @@ final class ChatTests: XCTestCase {
     app.buttons["game-four-in-a-row"].tap()
 
     wait(app.buttons["send"])
-    wait(app.staticTexts["Waiting for players"])
+    wait(app.staticTexts["Make the first move"])
+    wait(find(app, "Column 4, row 6,"))
     await pause()
     shot("invite")
-    app.buttons["send"].tap()
+    // The first move sends the invitation.
+    await drop(app, 4)
     wait(app.buttons["bubble"])
     XCTAssertTrue(app.buttons["bubble"].label.contains("Robin invited you"))
 
     let mine = try await ada.tables()
     let id = try XCTUnwrap(mine.first?["id"] as? String)
     try await sam.post("/api/tables/\(id)/join")
+    try await sam.drop(id, 3)
     app.buttons["bubble"].tap()
 
-    // A few exchanges, so the board has something on it.
-    for (mine, theirs) in [(3, 3), (2, 4), (4, 2)] {
+    // A few more exchanges, so the board has something on it.
+    for (mine, theirs) in [(2, 4), (4, 2)] {
       await drop(app, mine + 1)
       wait(app.buttons["Open board"])
       XCTAssertTrue(app.buttons["bubble"].label.contains("Sam's move"))
@@ -122,14 +125,15 @@ final class ChatTests: XCTestCase {
 
   func testGuestSessionReachesTheApp() async throws {
     let a = try await Player.signedIn("Max")
-    let id = try await a.open()
+    let id = try await a.open(invite: true)
+    try await a.drop(id, 3)
     let app = launch(nil, ["ZOLVERY_TABLE": id])
     let field = app.webViews.textFields.firstMatch
     wait(field)
     shot("guest")
     field.tap()
     field.typeText("Jo\n")
-    let join = app.webViews.buttons["Join table"]
+    let join = app.webViews.buttons["Accept invite"]
     await pause(2)
     if join.exists && join.isHittable { join.tap() }
     wait(find(app, "Column 4, row 6,"))
@@ -152,7 +156,7 @@ final class ChatTests: XCTestCase {
     app.buttons["game-reversi"].tap()
     let signIn = find(app, "Sign in to play online")
     // Where guests may host, a name is enough.
-    let open = app.webViews.buttons["Open a table"].firstMatch
+    let open = app.webViews.buttons["Invite a friend"].firstMatch
     for _ in 0..<60 where !signIn.exists && !open.exists { await pause(0.5) }
     await pause()
     shot("lobby")

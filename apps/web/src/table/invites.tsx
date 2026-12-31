@@ -1,5 +1,5 @@
 // Inviting people to a table, and answering invitations.
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   type GameDetail,
   type GameSummary,
@@ -11,6 +11,8 @@ import {
 import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
 import { ago } from '../app/format';
+import { host } from '../app/host';
+import { recall, remember } from '../app/memory';
 import { Slot } from '../app/registry';
 import { navigate, usePath } from '../app/router';
 import {
@@ -23,9 +25,11 @@ import {
   Row,
   Rows,
   Section,
+  ShareButton,
   TextButton,
 } from '../app/ui';
 import { path } from './connection';
+import { invitation } from './handoff';
 import { polled } from './polled';
 
 const FEW = 4;
@@ -177,21 +181,181 @@ function Partners({ table, title }: { table: Table; title: string }) {
   );
 }
 
+type Delivery = 'sent' | 'copied';
+const SENT = 'table.sent';
+/** Invitations sent from this device lately, newest last. */
+const delivered = (): [string, Delivery][] => {
+  const all = recall<[string, Delivery][]>(SENT);
+  return Array.isArray(all) ? all : [];
+};
+function useDelivery(id: string): [Delivery | null, (how: Delivery) => void] {
+  const [how, set] = useState<Delivery | null>(
+    () => delivered().find(([t]) => t === id)?.[1] ?? null,
+  );
+  return [
+    how,
+    (next) => {
+      remember(SENT, [...delivered().filter(([t]) => t !== id), [id, next]].slice(-20));
+      set(next);
+    },
+  ];
+}
+
+/** The one action that sends an invitation to a chat. */
+function SendInvite({
+  table,
+  game,
+  primary,
+  again,
+  label = 'Send invite',
+  onSent,
+}: {
+  table: Table;
+  game: GameDetail;
+  primary: boolean;
+  again: boolean;
+  label?: string;
+  onSent: (how: Delivery) => void;
+}) {
+  const sheet = host.sheet();
+  return (
+    <ShareButton
+      of={invitation(table, game, location.origin)}
+      kind={primary && !again ? 'primary' : 'secondary'}
+      icon={sheet ? 'chat' : 'copy'}
+      onSent={onSent}
+    >
+      {sheet ? (again ? 'Send again' : label) : again ? 'Copy again' : 'Copy invite'}
+    </ShareButton>
+  );
+}
+
+/** Opens Messages on desktops that have it. */
+function InMessages({
+  table,
+  game,
+  onSent,
+}: {
+  table: Table;
+  game: GameDetail;
+  onSent: () => void;
+}) {
+  const to = host.sheet() ? null : host.message?.(invitation(table, game, location.origin));
+  if (!to) return null;
+  return (
+    <a className="btn btn-secondary" href={to} onClick={onSent}>
+      <Icon name="chat" />
+      Messages
+    </a>
+  );
+}
+
+const said = (how: Delivery) =>
+  how === 'copied' ? 'Invite copied. Paste it in any chat.' : 'Invite sent.';
+
+/** Whether the app around this page sends invitations and moves itself. */
+export const inChat = () => !!host.chat;
+
+/** Under the board while the host plays ahead of whoever they invite. */
+export function SendAhead({ table, game }: { table: Table; game: GameDetail }) {
+  const [how, deliver] = useDelivery(table.id);
+  const o = table.match?.observation;
+  if (!o || o.me === null || host.chat) return null;
+  const mine = o.turn.includes(o.me);
+  const moved = o.seq > 0;
+  const together = o.turn.length > 1;
+  const title = how
+    ? how === 'copied'
+      ? 'Invite copied'
+      : 'Invite sent'
+    : mine
+      ? moved && !together
+        ? 'Finish your turn'
+        : 'Make the first move'
+      : 'Now invite a friend';
+  const note = how
+    ? how === 'copied'
+      ? 'Paste it in any chat.'
+      : 'They join as soon as they accept.'
+    : mine
+      ? 'Then send it to a friend.'
+      : 'They play from here once they accept.';
+  return (
+    <section className="table-ahead" aria-label="Invite">
+      <p role="status">
+        <b>{title}</b>
+        <span>{note}</span>
+      </p>
+      <div>
+        <SendInvite
+          table={table}
+          game={game}
+          primary={!mine}
+          again={!!how}
+          label={mine ? 'Invite now' : 'Send invite'}
+          onSent={deliver}
+        />
+        <InMessages table={table} game={game} onSent={() => deliver('sent')} />
+      </div>
+    </section>
+  );
+}
+
+/** Sends an invitation to a table that starts by itself. */
+function Send({
+  table,
+  game,
+  primary,
+  more,
+}: {
+  table: Table;
+  game: GameDetail;
+  primary: boolean;
+  more?: ReactNode;
+}) {
+  const [how, deliver] = useDelivery(table.id);
+  if (host.chat) return more ? <div className="table-send">{more}</div> : null;
+  return (
+    <div className="table-send">
+      {!primary && more}
+      <SendInvite table={table} game={game} primary={primary} again={!!how} onSent={deliver} />
+      <InMessages table={table} game={game} onSent={() => deliver('sent')} />
+      {how && (
+        <p className="hint" role="status">
+          <Icon name="check" size={14} /> {said(how)}
+        </p>
+      )}
+      {primary && more}
+    </div>
+  );
+}
+
 /** Ways to bring someone to this table. */
 export function Invite({
   table,
   game,
   primary,
+  people,
+  more,
 }: {
   table: Table;
   game: GameDetail;
   primary: boolean;
+  /** Lists only people to invite, where the link is sent elsewhere. */
+  people?: boolean;
+  /** Another action beside sending an invitation. */
+  more?: ReactNode;
 }) {
   const { name } = game.manifest;
   return (
     <div className="table-invite">
-      {game.private ? (
-        <Slot name="game.share" props={{ game, table: table.id, primary }} />
+      {people ? null : game.private ? (
+        <>
+          <Slot name="game.share" props={{ game, table: table.id, primary }} />
+          {more && <div className="table-send">{more}</div>}
+        </>
+      ) : table.invitation ? (
+        <Send table={table} game={game} primary={primary} more={more} />
       ) : (
         <CopyField
           label="Invite link"
@@ -205,10 +369,12 @@ export function Invite({
           }}
         />
       )}
-      <Partners
-        table={table}
-        title={game.private ? 'People you can invite' : "People you've played with"}
-      />
+      {!(host.chat && table.invitation) && (
+        <Partners
+          table={table}
+          title={game.private ? 'People you can invite' : "People you've played with"}
+        />
+      )}
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   createTables,
   GUEST_HOSTS_SQL,
   GUEST_TABLES_SQL,
+  INVITATION_SQL,
   PACE_SQL,
   TABLE_LIMITS,
   TABLES_SQL,
@@ -60,6 +61,7 @@ export default defineFeature({
     PACE_SQL,
     GUEST_HOSTS_SQL,
     DEVICES_SQL,
+    INVITATION_SQL,
   ],
   setup(app) {
     const tables = createTables(app);
@@ -90,7 +92,7 @@ export default defineFeature({
       const o = body<OpenTable>(await ctx.body());
       opens(ctx.actor.id!);
       if (ctx.actor.guest) guestOpens(ctx.req);
-      return tables.open(ctx.actor, o.game, o.settings, o.casual, o.direct, o.pace);
+      return tables.open(ctx.actor, o.game, o.settings, o.casual, o.direct, o.pace, o.players);
     });
     app.route(
       'POST /api/tables/guest',
@@ -102,7 +104,7 @@ export default defineFeature({
           ctx,
           o.name,
           o.terms,
-          (guest) => tables.open(guest, o.game, o.settings, o.casual, o.direct, o.pace),
+          (guest) => tables.open(guest, o.game, o.settings, o.casual, o.direct, o.pace, o.players),
           true,
         );
       },

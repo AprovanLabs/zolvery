@@ -167,7 +167,7 @@ test('brings guests back to the table and explains closed ones @phone', async ({
 }) => {
   const slug = await s.real('yacht-dice');
   await page.goto(`${s.url}/play/${slug}?mode=online`);
-  await expect(button(page, 'Open a table')).toBeVisible();
+  await expect(button(page, 'Invite a friend')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sign in to compete' })).toHaveCount(0);
 
   const ada = await player(browser, page, 'Ada');
@@ -280,26 +280,36 @@ test('plays at an unhurried table @phone', async ({ page, browser }) => {
   const slug = await s.real('tic-tac-toe');
   const ada = await player(browser, page, 'Ada');
   const bo = await player(browser, page, 'Bo');
-  const slow = (p: Page) => p.getByRole('switch', { name: 'Take your time' });
+  const pace = (name: string) =>
+    ada.page.getByRole('group', { name: 'Pace' }).getByRole('button', { name, exact: true });
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
   await expect(ada.page.getByText(/IP address/)).toBeVisible();
-  await slow(ada.page).check();
+  await expect(pace('Live')).toHaveAttribute('aria-pressed', 'true');
+  await pace('Turn-based').click();
   await expect(ada.page.getByText(/IP address/)).toHaveCount(0);
+  expect(await fits(ada.page)).toBe(true);
+  await pace('Live').click();
   await button(ada.page, 'Open a table').click();
-  await expect(ada.page.getByText(/You can leave now/)).toBeVisible();
-  await expect(button(ada.page, 'Connection settings')).toHaveCount(0);
-  await slow(ada.page).click();
   await expect(button(ada.page, 'Connection settings')).toBeVisible();
-  await slow(ada.page).click();
+  // Ranked invitations wait for the other player.
+  const rank = ada.page.getByRole('switch', { name: 'Ranked' });
+  await rank.click();
+  await expect(rank).toBeChecked();
+  await pace('Turn-based').click();
+  await expect(ada.page.getByText(/starts as soon as they accept/)).toBeVisible();
   await expect(button(ada.page, 'Connection settings')).toHaveCount(0);
-  const link = await ada.page.getByLabel('Invite link').inputValue();
+  await pace('Live').click();
+  await expect(ada.page.getByLabel('Invite link')).toBeVisible();
+  await pace('Turn-based').click();
+  await expect(button(ada.page, 'Copy invite')).toBeVisible();
+  const link = ada.page.url();
   expect(await fits(ada.page)).toBe(true);
 
   await ada.page.goto(s.url);
   await bo.page.goto(link);
-  await expect(bo.page.getByText('Up to 3 days a turn')).toBeVisible();
+  await expect(bo.page.getByText('Turn-based · 3 days a move')).toBeVisible();
   await expect(bo.page.getByText('Away')).toHaveCount(0);
-  await button(bo.page, 'Join table').click();
+  await button(bo.page, 'Accept invite').click();
   await expect(game(bo.page).getByRole('button', { name: /Row 1, column 1/ })).toBeVisible();
   // Coming back to the page brings the list up to date.
   await ada.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

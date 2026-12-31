@@ -24,6 +24,14 @@ A table is a private room, reached by link, where players play a series of match
 
 `pace: 'unhurried'`, when opening or in `setup`, suits players who take turns over hours or days. A forfeit can be claimed after three days without a move, idle tables and invitations last seven days, and matches always run on the server. The host's choice of `direct` waits for live play. The host may slow a table down between matches, and return to `live` only while alone. See [decision 0050](../../../../docs/decisions/0050-unhurried-tables.md).
 
+Players know this pace as **Turn-based**.
+
+### Invitations
+
+`players`, when opening an unhurried table or in `setup`, makes it an invitation for that many people. Its first match starts by itself when they have joined, and `Table.invitation` describes it until then. The host may change the number or `start` early. See [decision 0066](../../../../docs/decisions/0066-chat-invitations.md).
+
+Where `movesAhead` holds and the host has the first turn, the match begins at once with a vacant seat. `invitation.open` lists that seat, `TableBrief.free` counts it, and `join` fills it with `Matches.take` and announces `started`. `leave` cancels the invitation. Opening the same invitation again returns the pending one.
+
 ## Other features
 
 List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, and `rematch`. `here` says whether a player has the table in sight. `words.ts` puts a brief into words.
@@ -58,7 +66,7 @@ Ranked tables take an account and accepted terms. Visitors who open a link to on
 
 At a casual table with `guests` set, a visitor joins with `POST /api/tables/:id/guest` and `{ name, terms }`. See [guests](../auth/README.md#guests) and [decision 0036](../../../../docs/decisions/0036-guests-at-casual-tables.md). Guests play and ask for rematches but can't invite.
 
-Guests host casual, unhurried tables. A visitor opens one with `POST /api/tables/guest` and `{ name, terms, game, settings }`, and an existing guest with `POST /api/tables`, where `pace` defaults to `unhurried` for them. `BUDGET.guests` caps the tables guests host, how often they open them, and the matches that start with only guests. When the host leaves, the next account holder takes over. At a casual unhurried table without one the next guest does, and other tables close. See [decision 0052](../../../../docs/decisions/0052-guests-host-tables.md).
+Guests host casual, unhurried tables. A visitor opens one with `POST /api/tables/guest` and `{ name, terms, game, settings, players }`, and an existing guest with `POST /api/tables`, where `pace` defaults to `unhurried` for them. `BUDGET.guests` caps the tables guests host, how often they open them, and the matches that start with only guests. When the host leaves, the next account holder takes over. At a casual unhurried table without one the next guest does, and other tables close. See [decision 0052](../../../../docs/decisions/0052-guests-host-tables.md).
 The host may `remove` a guest, which ends a match in progress. That, hiding a guest, or blocking one at a shared table closes the table to further guests.
 
 `GET /api/tables/:id/partners` lists people the player shared recent online matches with, and `invite` sends one an invitation. Invitations wait two hours, or seven days at unhurried tables, in `GET /api/table-invites`. Each person is invited once per table, and a declined invitation stays declined. Leaving the table, blocking, hiding, and deleting an account remove them. `INVITE_LIMITS` in `invites.ts` caps them.
@@ -102,6 +110,6 @@ Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 
 `apps/web/src/table` adds the Multiplayer choice to a game's setup screen (`/play/:slug?mode=online`), the page `/table/:id`, and lists of your invitations and tables on the home page. `direct.ts` wraps `liveHost` with direct play, and `polled.ts` checks for invitations and your tables every 20 seconds and whenever the page comes back into view. The choice is a `LobbySource`, which shows its own content on the setup screen. The `setup.waiting` slot lists invitations and tables for that game. The `table.player` slot adds a control beside each other player, with `remove` when the viewer hosts that guest.
 
-`handoff.ts` decides when a player waiting on others is offered **Send your move**, which shares a per-turn link (`turnPath`). `Table.mover` is the seat of the last person to move. All sharing goes through `apps/web/src/app/host.ts`. See [decision 0053](../../../../docs/decisions/0053-sharing-through-a-host.md).
+`handoff.ts` decides when a player waiting on others is offered **Send your move**, which shares a per-turn link (`turnPath`). `Table.mover` is the seat of the last person to move. All sharing goes through `apps/web/src/app/host.ts`, which also recognizes the iMessage prototype's `window.__zolveryHost`. See [decision 0053](../../../../docs/decisions/0053-sharing-through-a-host.md).
 
 The `table.below` and `table.settings` slots let other features add to a seated player's view, as [notifications](../notifications/README.md) do.

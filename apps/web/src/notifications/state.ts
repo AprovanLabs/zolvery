@@ -76,7 +76,7 @@ export function mayOffer(t: Table, me: string | null): boolean {
     !!o &&
     o.me !== null &&
     !o.result &&
-    t.players.some((p) => p.id !== me)
+    (!!t.invitation?.open || t.players.some((p) => p.id !== me))
   );
 }
 

@@ -102,6 +102,11 @@ struct Turns {
     guard let t = table else { return "" }
     if t.status == "waiting" { return seated ? "Invite someone to play" : "Join to play" }
     guard let m = t.match else { return "Game over" }
+    if t.isAhead {
+      if m.me == nil { return "Accept to play" }
+      if !m.myTurn { return "Waiting for them to join" }
+      return m.seq == 0 ? "Make the first move" : "Your turn"
+    }
     if askedRematch { return "Rematch requested" }
     if let w = m.winners {
       if w.count != 1 { return "It's a draw" }
@@ -113,7 +118,7 @@ struct Turns {
 
   var sendLabel: String {
     guard let t = table else { return "Send" }
-    if t.status == "waiting" { return "Send invite" }
+    if t.status == "waiting" || t.isAhead { return "Send invite" }
     if askedRematch { return "Send rematch" }
     return t.status == "over" ? "Send result" : "Send move"
   }
@@ -130,7 +135,11 @@ struct Turns {
     guard let t = table else { return nil }
     var sub = "\(myName) invited you"
     var summary = "\(myName) invited you to play \(game)"
-    if t.status != "waiting", let m = t.match {
+    var moment = t.status == "waiting" ? nil : t.match
+    if t.isAhead, let m = t.match {
+      // Nobody has taken the other seat yet, so there is no one to name.
+      if m.seq == 0 { moment = nil } else { summary = "\(myName) invited you to play \(game) and made the first move" }
+    } else if t.status != "waiting", let m = t.match {
       if askedRematch {
         sub = "\(myName) wants a rematch"
         summary = "\(myName) asked for a rematch"
@@ -144,7 +153,7 @@ struct Turns {
       }
     }
     return Bubble(
-      table: t.id, path: Site.path(table: t.id, match: t.status == "waiting" ? nil : t.match),
+      table: t.id, path: Site.path(table: t.id, match: moment),
       caption: game, subcaption: sub, summary: summary)
   }
 }

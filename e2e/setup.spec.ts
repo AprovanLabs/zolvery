@@ -132,14 +132,16 @@ export default function View({ move }) {
 }`);
   await page.goto(`${s.url}/play/${slug}`);
   await expect(page.getByRole('heading', { name: 'Multiplayer' })).toBeVisible();
-  await expect(page.getByText('4–6 players, each on their own device.')).toBeVisible();
-  await expect(page.getByText('Computer players can fill empty seats.')).toBeVisible();
+  await expect(page.getByText(/starts as soon as 3 friends accept/)).toBeVisible();
+  await expect(page.getByText(/fill seats with computer players/)).toBeVisible();
   await expect(page.getByRole('group', { name: 'How to play' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Open a table' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Invite friends', exact: true })).toBeVisible();
   expect(await fits(page)).toBe(true);
 
   await page.context().addCookies([await s.cookie('dee')]);
   await page.goto(`${s.url}/play/${slug}?mode=local`);
+  await expect(page.getByText('4–6 players, each on their own device.')).toBeVisible();
+  await expect(page.getByText('Computer players can fill empty seats.')).toBeVisible();
   await page.getByRole('switch', { name: 'Long game' }).check();
   await page.getByRole('button', { name: 'Open a table' }).click();
   await expect(page).toHaveURL(/\/table\//);

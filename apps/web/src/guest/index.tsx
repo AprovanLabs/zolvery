@@ -17,7 +17,7 @@ import { defineFeature, type Slots } from '../app/features';
 import { useObservation } from '../app/GameFrame';
 import { recall, remember } from '../app/memory';
 import { Link } from '../app/router';
-import { Avatar, Button, Dialog, Icon, Menu } from '../app/ui';
+import { Avatar, Button, Dialog, Icon, type IconName, Menu } from '../app/ui';
 import { liveOf } from '../boards/live';
 import { TermsOnPress } from '../terms';
 import './guest.css';
@@ -106,14 +106,21 @@ export function GuestJoin({
   compact,
   confirm = 'Join',
   kind = 'primary',
+  icon,
   ...form
-}: JoinProps & { compact?: boolean; confirm?: string; kind?: 'primary' | 'secondary' }) {
+}: JoinProps & {
+  compact?: boolean;
+  confirm?: string;
+  kind?: 'primary' | 'secondary';
+  icon?: IconName;
+}) {
   const [open, setOpen] = useState(false);
   const { action } = form;
   if (!compact) return <JoinForm {...form} />;
   return (
     <>
       <Button kind={kind} onClick={() => setOpen(true)}>
+        {icon && <Icon name={icon} />}
         {action}
       </Button>
       {open && (

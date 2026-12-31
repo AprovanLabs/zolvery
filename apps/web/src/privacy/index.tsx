@@ -102,7 +102,7 @@ function Privacy() {
           and match state 90 days after a match ends, or sooner when an account has stored a great
           deal. Results stay until you delete your account. Results from casual tables appear only
           on your own account page. An online table, with its players and settings, is deleted about
-          a day after it goes quiet, or about a week when its host chose Take your time.
+          a day after it goes quiet, or about a week when its host chose Turn-based.
         </p>
 
         {plans ? (
@@ -134,10 +134,10 @@ function Privacy() {
             </p>
             <p>
               Subscribers can have our server run the casual tables they open, for everyone there,
-              and can hide their own IP address at other tables. Ranked tables, tables set to Take
-              your time, and games built around hidden roles always run on our server. We count how
-              many matches our server starts each day at tables you host. We keep only the latest
-              day's count and delete it with your account.
+              and can hide their own IP address at other tables. Ranked tables, turn-based tables,
+              and games built around hidden roles always run on our server. We count how many
+              matches our server starts each day at tables you host. We keep only the latest day's
+              count and delete it with your account.
             </p>
           </>
         ) : (
@@ -163,8 +163,7 @@ function Privacy() {
               moves through our server only. Your browser remembers that choice, though another
               player's device may still run the match. Whoever hosts the table can turn off Play
               between devices there, and then no player's device connects to another or holds the
-              full state. Ranked tables and tables set to Take your time always go through our
-              server.
+              full state. Ranked tables and turn-based tables always go through our server.
             </p>
           </>
         )}
@@ -174,8 +173,8 @@ function Privacy() {
           People who have played an online match with you can invite you to their table, and you can
           invite them. Guests can receive invitations to casual tables but can't send them. An
           invitation shows your display name and the game. It expires after two hours, or seven days
-          at a table set to Take your time, and is deleted with the table. Blocking someone stops
-          invitations both ways.
+          at a turn-based table, and is deleted with the table. Blocking someone stops invitations
+          both ways.
         </p>
 
         <h3>Notifications</h3>
@@ -183,7 +182,7 @@ function Privacy() {
           Notifications are off until you turn them on. When you do, we store an address and keys
           from your browser that let us send notifications to that device, linked to your sign-in
           there and to when you turned them on. We use them only to tell you about invitations and
-          about what happens at tables set to Take your time, such as when it's your turn.
+          about what happens at turn-based tables, such as when it's your turn.
         </p>
         <p>
           A notification can include the game's name, players' names, the result, a link to the

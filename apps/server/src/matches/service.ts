@@ -91,7 +91,16 @@ export interface Player {
   player: string | null;
   name: string;
   bot?: MatchSeat['bot'];
+  /**
+   * Holds this seat of a casual match for someone `Matches.take` seats later.
+   * `create` refuses with `NotAhead` unless a seated player may move first.
+   */
+  vacant?: true;
 }
+
+/** Seats of a match held for players yet to come. Deleting an account closes its open matches. */
+export const vacantSeats = (r: Pick<MatchRecord, 'seats' | 'solo' | 'casual'>): Seat[] =>
+  r.casual && !r.solo ? r.seats.flatMap((s, i) => (!s.player && !s.bot ? [i] : [])) : [];
 
 export interface NewMatch {
   game: GameDetail;
@@ -237,6 +246,8 @@ export interface Matches {
    * moves finished ones.
    */
   transfer(from: string, into: string, only?: string): void;
+  /** Seats `player` in the first vacant seat of an open match and returns that seat. */
+  take(id: string, player: string, name: string): Seat;
   /**
    * Advances a replay match. `step` guards against applying a batch twice.
    * A tape is a whole run: it must finish the match, is kept in the log, and
@@ -328,6 +339,13 @@ export const MATCHES = serviceKey<Matches>('matches');
 export class MatchFault extends HttpError {
   constructor() {
     super(422, RULES_FAILED);
+  }
+}
+
+/** A match with vacant seats whose first move isn't a seated player's. */
+export class NotAhead extends HttpError {
+  constructor() {
+    super(409, 'This game starts once someone joins');
   }
 }
 
@@ -970,7 +988,11 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       const people = seats.flatMap((s) => (s.player ? [s.player] : []));
       if (!people.length || new Set(people).size !== people.length)
         throw new HttpError(400, 'A match needs distinct players');
-      if (seats.some((s) => !s.player === !s.bot))
+      const ahead = seats.some((s) => s.vacant);
+      if (ahead && (!casual || archived || seats.some((s) => s.bot || (s.vacant && s.player))))
+        throw new HttpError(400, 'Only casual matches hold seats open');
+      if (ahead) direct = false;
+      if (seats.some((s) => !s.vacant && !s.player === !s.bot))
         throw new HttpError(400, 'Each seat is a player or a bot');
       if (seats.length < manifest.seats.min || seats.length > manifest.seats.max)
         throw new HttpError(400, 'Wrong number of seats');
@@ -1058,6 +1080,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
               ...(extra === undefined ? {} : { content: extra }),
             }),
           );
+      if (ahead && (mode !== 'live' || match.result || !match.turn.some((s) => seats[s].player)))
+        throw new NotAhead();
       const played: LoggedMove[] = [];
       if (mode === 'live' && !device)
         match = await watched(slug, version, bots(rules, match, played));
@@ -1309,6 +1333,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         if (!step.ok) return late ? stale : { ok: false, reason: step.reason, record: r };
         const played = [{ seat, move }];
         const after = await watched(r.game, r.version, bots(rules, step.match, played));
+        if (after.result && vacantSeats(r).length && vacantSeats(need(id)).length)
+          return { ok: false, reason: 'Wait for someone to join first', record: r };
         const entries = await entriesFor(rules, r, after);
         if (concededBy(id) !== null) return { ok: false, reason: 'This game is over', record: r };
         const ran = played.length - 1;
@@ -1390,6 +1416,30 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         );
         if (!only) trim(into);
       });
+    },
+
+    take(id, player, name) {
+      const r = need(id);
+      open(r, 'live');
+      const [seat] = vacantSeats(r);
+      if (seat === undefined || concededBy(id) !== null)
+        throw new HttpError(409, 'This game has already started');
+      if (r.seats.some((s) => s.player === player))
+        throw new HttpError(409, "You're already in this game");
+      if (!app.services.get(PLAYERS).get(player)) throw new HttpError(404, 'That player is gone');
+      store.tx(() => {
+        store.run(
+          'UPDATE match_seats SET player = ?, name = ? WHERE match = ? AND seat = ?',
+          player,
+          name.slice(0, 40) || 'Player',
+          id,
+          seat,
+        );
+        // Time to answer counts from now.
+        const t = now();
+        store.run('UPDATE matches SET touched = ?, expires = ? WHERE id = ?', t, t + L.idleMs, id);
+      });
+      return seat;
     },
 
     partners: (player, limit = 30) =>

@@ -1,6 +1,7 @@
 // Runs in the main frame of the iOS app's web view, before the site's own code.
 // It watches the traffic the site already sends and tells the app where a table
-// stands, so the prototype needs no change to the site. Game state stays here.
+// stands. Game state stays here. The site reads `window.__zolveryHost` too and,
+// in a chat, opens turn-based invitations and leaves sending to the app.
 (() => {
   const config = window.__zolveryHost;
   const handler = window.webkit?.messageHandlers?.zolvery;
@@ -37,6 +38,7 @@
         status: t.status,
         players: t.players.map((p) => ({ id: p.id, name: p.name, ready: !!p.ready })),
         match: brief(t.match),
+        ahead: !!t.invitation?.open?.length,
       },
     });
   };

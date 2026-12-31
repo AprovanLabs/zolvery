@@ -15,7 +15,7 @@ import './notifications.css';
 
 const QUIET = 'alerts.quiet';
 const QUIET_MS = 30 * 86_400_000;
-const HINT = "Hear on this device when it's your turn at Take your time tables.";
+const HINT = "Hear on this device when it's your turn in turn-based games.";
 
 function InstallHelp({ onClose }: { onClose: () => void }) {
   const { actor } = useSession();

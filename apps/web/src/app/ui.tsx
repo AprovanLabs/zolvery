@@ -398,13 +398,15 @@ export function Detail({ label, children }: { label: string; children: ReactNode
 export function ShareButton({
   of,
   kind,
+  icon = 'share',
   onSent,
   children,
 }: {
   of: Shared;
   kind?: Kind;
+  icon?: IconName;
   /** Called once it was sent or copied. */
-  onSent?: () => void;
+  onSent?: (how: 'sent' | 'copied') => void;
   children: ReactNode;
 }) {
   const [state, setState] = useState<ShareOutcome | null>(null);
@@ -422,10 +424,10 @@ export function ShareButton({
           const how = await host.share(of);
           if (how === 'cancelled') return;
           setState(how);
-          if (how !== 'failed') onSent?.();
+          if (how !== 'failed') onSent?.(how);
         }}
       >
-        <Icon name={copied ? 'check' : 'share'} />
+        <Icon name={copied ? 'check' : icon} />
         <span aria-live="polite">{copied ? 'Copied' : children}</span>
       </Button>
       {state === 'failed' && (
@@ -508,31 +510,58 @@ export function SelectRow<T extends string | number>(props: {
 const roomy = (options: readonly Option<unknown>[]) =>
   options.length <= 6 && options.reduce((n, o) => n + Math.max(o.label.length, 2) + 3, 0) <= 40;
 
-/** A labelled choice that shows a few short options side by side and folds others into a menu. */
-export function ChoiceRow<T extends string | number>(props: {
+/**
+ * A labelled choice that shows a few short options side by side and folds
+ * others into a menu. With `hint`, the options fill the width as pills that
+ * speak for themselves, and the hint under them explains the current one.
+ */
+export function ChoiceRow<T extends string | number>({
+  hint,
+  ...props
+}: {
   label: string;
   value: T;
-  options: readonly Option<T>[];
+  options: readonly (Option<T> & { icon?: IconName })[];
   onChange: (value: T) => void;
+  hint?: string;
 }) {
   const { label, value, options, onChange } = props;
-  if (!roomy(options)) return <SelectRow {...props} />;
+  const id = useId();
+  if (!hint && !roomy(options)) return <SelectRow {...props} />;
+  const tabs = (
+    <fieldset
+      className="tabs"
+      aria-label={label}
+      aria-describedby={hint ? id : undefined}
+      data-segmented
+    >
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          data-value={o.value}
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+        >
+          {o.icon && <Icon name={o.icon} />}
+          {o.label}
+        </button>
+      ))}
+    </fieldset>
+  );
+  if (hint)
+    return (
+      <div className="pills">
+        {tabs}
+        <p id={id} className="hint">
+          {hint}
+        </p>
+      </div>
+    );
   return (
     <div className="kv choice-row">
       <span aria-hidden="true">{label}</span>
-      <fieldset className="tabs" aria-label={label} data-segmented>
-        {options.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            data-value={o.value}
-            aria-pressed={o.value === value}
-            onClick={() => onChange(o.value)}
-          >
-            {o.label}
-          </button>
-        ))}
-      </fieldset>
+      {tabs}
     </div>
   );
 }

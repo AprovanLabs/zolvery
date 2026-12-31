@@ -70,6 +70,9 @@ final class BridgeTests: XCTestCase {
     let t = try JSONDecoder().decode(ServerTable.self, from: Data(json.utf8)).state
     XCTAssertEqual(t.match?.winners, [0])
     XCTAssertNil(t.match?.me)
+    XCTAssertFalse(t.isAhead)
+    let early = #"{"id":"abc","game":"chess","rev":5,"status":"playing","players":[{"id":"p","ready":false,"name":"Ada"}],"invitation":{"players":2,"open":[1]},"match":{"id":"m","observation":{"me":0,"seats":[{"name":"Ada","bot":false},{"name":"Opponent","bot":false}],"turn":[0],"result":null,"seq":0}}}"#
+    XCTAssertTrue(try JSONDecoder().decode(ServerTable.self, from: Data(early.utf8)).state.isAhead)
   }
 
   func testActor() throws {
@@ -150,6 +153,31 @@ final class TurnsTests: XCTestCase {
     XCTAssertEqual(t.bubble(game: "Chess")?.subcaption, "Ada won")
     XCTAssertTrue(t.take(table(5, match(4, turn: [], winners: [0]), ready: true), action: "rematch"))
     XCTAssertEqual(t.bubble(game: "Chess")?.subcaption, "Ada wants a rematch")
+  }
+
+  func testFirstMoveInvites() {
+    var early = table(1, match(0, turn: [0]))
+    early.players.removeLast()
+    early.ahead = true
+    var t = Turns(table: early, me: "a")
+    XCTAssertEqual(t.status, "Make the first move")
+    XCTAssertEqual(t.sendLabel, "Send invite")
+    XCTAssertTrue(t.canSend)
+    XCTAssertEqual(t.bubble(game: "Chess")?.path, "/table/t1")
+    XCTAssertTrue(t.moved(match(1, turn: [1])))
+    XCTAssertEqual(t.status, "Waiting for them to join")
+    XCTAssertEqual(t.bubble(game: "Chess")?.subcaption, "Ada invited you")
+    XCTAssertEqual(t.bubble(game: "Chess")?.path, "/table/t1?turn=match123.1")
+
+    var seen = early
+    seen.match?.me = nil
+    let guest = Turns(table: seen, me: "b")
+    XCTAssertEqual(guest.status, "Accept to play")
+    XCTAssertFalse(guest.canSend)
+
+    XCTAssertFalse(t.take(table(2, match(2, turn: [0])), action: nil))
+    XCTAssertEqual(t.status, "Your turn")
+    XCTAssertEqual(t.sendLabel, "Send move")
   }
 
   func testEveryGameHasAnIcon() {

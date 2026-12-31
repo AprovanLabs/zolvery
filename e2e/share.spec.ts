@@ -84,6 +84,88 @@ test('sends each move with a link of its own @phone', async ({ page, browser }) 
   await expect(button(ada.page, 'Rematch')).toBeVisible();
 });
 
+const pace = (p: Page) =>
+  p.getByRole('group', { name: 'Pace' }).getByRole('button', {
+    name: 'Turn-based',
+  });
+
+test('invites a friend with the first move @phone', async ({ page, browser }) => {
+  const slug = await s.real('tic-tac-toe');
+  const ada = await player(s, browser, page, 'Ada');
+  const bo = await player(s, browser, page, 'Bo');
+  const sent = await listen(ada.page, true);
+  const cell = (p: Page, r: number, c: number) =>
+    p.frameLocator('iframe').getByRole('button', { name: new RegExp(`Row ${r}, column ${c}`) });
+  await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
+  await pace(ada.page).click();
+  await button(ada.page, 'Invite a friend').click();
+  const invite = ada.page.getByRole('region', { name: 'Invite' });
+  await expect(invite).toContainText('Make the first move');
+  await expect(button(ada.page, 'Invite now')).toBeInViewport({ ratio: 1 });
+  await cell(ada.page, 1, 1).click();
+  await expect(invite).toContainText('Now invite a friend');
+  expect(await fits(ada.page)).toBe(true);
+  await button(ada.page, 'Send invite').click();
+  await expect(invite).toContainText('Invite sent');
+  const [{ url, text }] = await sent();
+  expect(text).toBe('I made the first move in Tic Tac Toe. Your turn!');
+  expect(url).toMatch(/\?turn=\w{8}\.1$/);
+
+  await bo.page.goto(url);
+  await expect(
+    bo.page.getByRole('heading', { name: `${ada.name} invited you to play Tic Tac Toe` }),
+  ).toBeVisible();
+  await expect(bo.page.getByText(`${ada.name} made the first move.`)).toBeVisible();
+  expect(await fits(bo.page)).toBe(true);
+  await button(bo.page, 'Accept invite').click();
+  await expect(cell(bo.page, 1, 1)).toHaveAccessibleName(/X$/);
+  await expect(invite).toHaveCount(0);
+  await expect(ada.page.frameLocator('iframe').getByText(bo.name).first()).toBeVisible();
+  await cell(bo.page, 2, 2).click();
+  await expect(cell(ada.page, 2, 2)).toHaveAccessibleName(/O$/);
+});
+
+test('cancels an invitation nobody accepted', async ({ page, browser }) => {
+  const slug = await s.real('tic-tac-toe');
+  const ada = await player(s, browser, page, 'Ada');
+  await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
+  await pace(ada.page).click();
+  await button(ada.page, 'Invite a friend').click();
+  await button(ada.page, 'Cancel invite').click();
+  const link = ada.page.url();
+  await ada.page.getByRole('dialog').getByRole('button', { name: 'Cancel invite' }).click();
+  await expect(ada.page).toHaveURL(new RegExp(`/play/${slug}`));
+  await ada.page.goto(link);
+  await expect(ada.page.getByText('This table has closed')).toBeVisible();
+});
+
+test('starts a group game once everyone invited accepts @phone', async ({ page, browser }) => {
+  const slug = await s.real('yacht-dice');
+  const [ada, bo, cy] = await Promise.all(
+    ['Ada', 'Bo', 'Cy'].map((n) => player(s, browser, page, n)),
+  );
+  const copied = await listen(ada.page, false);
+  await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
+  await pace(ada.page).click();
+  await ada.page.getByRole('group', { name: 'Players' }).getByRole('button', { name: '3' }).click();
+  await expect(ada.page.getByText(/as soon as 2 friends accept/)).toBeVisible();
+  await button(ada.page, 'Invite friends').click();
+  await expect(ada.page.getByRole('heading', { name: 'Invite your friends' })).toBeVisible();
+  await button(ada.page, 'Copy invite').click();
+  await expect(ada.page.getByText('Invite copied. Paste it in any chat.')).toBeVisible();
+  expect(await fits(ada.page)).toBe(true);
+  const link = (await copied())[0].split('\n').pop();
+
+  await bo.page.goto(link);
+  await button(bo.page, 'Accept invite').click();
+  await expect(ada.page.getByRole('heading', { name: 'Waiting for 1 more' })).toBeVisible();
+  await expect(button(ada.page, 'Start now with 2')).toBeVisible();
+  await cy.page.goto(link);
+  await button(cy.page, 'Accept invite').click();
+  for (const p of [ada, bo, cy])
+    await expect(p.page.locator('.game-frame[data-ready]')).toBeVisible();
+});
+
 test('shares a daily result @phone', async ({ page, context }) => {
   const slug = s.add('dice');
   await s.score(slug, 'today', 'rival', 500);

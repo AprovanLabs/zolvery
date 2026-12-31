@@ -41,6 +41,10 @@ struct TableState: Decodable, Equatable {
   var status: String
   var players: [Player]
   var match: MatchState?
+  /// True while the host plays before anyone has accepted the invitation.
+  var ahead: Bool? = nil
+
+  var isAhead: Bool { ahead == true && status == "playing" && match != nil }
 
   var isValid: Bool {
     Site.validID(id) && Site.validID(game) && ["waiting", "playing", "over"].contains(status)
@@ -63,6 +67,7 @@ struct ServerTable: Decodable {
     var botting: Bool?
     var observation: Observation
   }
+  struct Invitation: Decodable { var open: [Int]? }
 
   var id: String
   var game: String
@@ -70,6 +75,7 @@ struct ServerTable: Decodable {
   var status: String
   var players: [TableState.Player]
   var match: Match?
+  var invitation: Invitation?
 
   var state: TableState {
     TableState(
@@ -79,7 +85,8 @@ struct ServerTable: Decodable {
         return MatchState(
           id: m.id, seq: o.seq, me: o.me, turn: o.turn, seats: o.seats,
           winners: o.result.map { $0.winners ?? [] }, botting: m.botting ?? false)
-      })
+      },
+      ahead: !(invitation?.open ?? []).isEmpty)
   }
 }
 
@@ -110,7 +117,8 @@ struct TableSummary: Decodable, Identifiable, Equatable {
   var line: String {
     let who = others.isEmpty ? "" : " with \(others.joined(separator: ", "))"
     if myTurn { return "Your turn\(who)" }
-    return status == "waiting" ? "Waiting for players" : "In progress\(who)"
+    if status == "waiting" { return "Waiting for players" }
+    return others.isEmpty ? "Waiting for someone to join" : "In progress\(who)"
   }
 }
 

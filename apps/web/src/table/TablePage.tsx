@@ -55,7 +55,7 @@ import { Stage } from '../play/stage';
 import { type Connection, connect, type Link } from './connection';
 import { canConnect, type Direct, type DirectHost, directHost, newPeerId } from './direct';
 import { handoff, passesTurns } from './handoff';
-import { Invite } from './invites';
+import { Invite, inChat, SendAhead } from './invites';
 import {
   AGAIN,
   connects,
@@ -65,14 +65,15 @@ import {
   MORE_GAMES,
   ONLINE,
   offer,
+  PaceDetail,
   PaceRow,
   PlayerList,
   planned,
   privy,
   rankedHint,
+  SizeRow,
   seats,
   setDirect,
-  UNHURRIED,
   Upgrade,
 } from './parts';
 import { PassAlong } from './turns';
@@ -352,9 +353,9 @@ function Setup({ table, game, me, act }: Props) {
   const seated = table.players.some((p) => p.id === me);
   const low = Math.max(2, m.seats.min);
   const bots = table.bots;
-  const pace = table.pace && <Detail label="Pace">{UNHURRIED}</Detail>;
+  const pace = table.pace && <PaceDetail />;
   if (!edits) {
-    const kind = ranked && table.status === 'waiting';
+    const kind = ranked && (table.status === 'waiting' || !!table.invitation?.open);
     if (!kind && !pace) return null;
     return (
       <div className="table-settings">
@@ -376,12 +377,32 @@ function Setup({ table, game, me, act }: Props) {
     table.players.length > 1;
   return (
     <div className="table-settings options">
-      {table.pace && (table.players.length > 1 || actor.guest) ? (
+      {table.pace && (table.players.length > 1 || actor.guest || inChat()) ? (
         pace
       ) : (
         <PaceRow
           on={!!table.pace}
-          onChange={(on) => act('setup', { pace: on ? 'unhurried' : 'live' })}
+          onChange={(on) =>
+            act(
+              'setup',
+              !on
+                ? { pace: 'live' }
+                : table.status === 'waiting'
+                  ? {
+                      pace: 'unhurried',
+                      players: Math.max(tableMinimum(m), table.players.length),
+                    }
+                  : { pace: 'unhurried' },
+            )
+          }
+        />
+      )}
+      {table.invitation && (
+        <SizeRow
+          manifest={m}
+          value={table.invitation.players}
+          least={table.players.length > 1 ? table.players.length + 1 : 0}
+          onChange={(players) => act('setup', { players })}
         />
       )}
       {ranked && !actor.guest && (
@@ -416,7 +437,10 @@ function Setup({ table, game, me, act }: Props) {
                       strength: s,
                       seats:
                         bots?.seats ??
-                        Math.min(m.seats.max, Math.max(low, table.players.length + 1)),
+                        Math.min(
+                          m.seats.max,
+                          Math.max(low, table.players.length + 1, table.invitation?.players ?? 0),
+                        ),
                     },
             })
           }
@@ -481,18 +505,56 @@ function Waiting(props: Props & { error: string | null }) {
   const seated = table.players.some((p) => p.id === me);
   const host = hostsTable(actor, table);
   const need = peopleNeeded(manifest, table.bots) - table.players.length;
-  const free = manifest.seats.max - table.players.length;
+  const size = table.invitation?.players;
+  const most = size ?? manifest.seats.max;
+  const free = most - table.players.length;
   const bots = botsFor(table.players.length, table.bots);
-  const fixed = !table.bots && tableMinimum(manifest) === manifest.seats.max;
+  const fixed = !table.bots && tableMinimum(manifest) === most;
   const invited = !seated && free > 0;
+  const moved = !!table.invitation?.open && table.mover !== undefined;
 
   let title = `${inviter(table)} invited you`;
   let note = `Take a seat to play ${manifest.name}.`;
+  if (size) {
+    title = `${inviter(table)} invited you to play ${manifest.name}`;
+    note = moved
+      ? `${hostName(table)} made the first move. Accept to take your turn.`
+      : free === 1
+        ? 'The game starts as soon as you accept.'
+        : `The game starts once ${most} players are in.`;
+  }
   if (joinsAsGuest(actor, table))
-    note = `Choose a name to play ${manifest.name}. No account needed.`;
+    note = size
+      ? `${note} Just choose a name, no account needed.`
+      : `Choose a name to play ${manifest.name}. No account needed.`;
   else if (!actor.id && signIn)
     note = `Sign in or create a free account to play ${manifest.name}. You'll come right back here.`;
-  if (seated) {
+  if (seated && size) {
+    const alone = table.players.length === 1;
+    title =
+      free <= 0
+        ? 'Ready to play'
+        : !alone
+          ? `Waiting for ${free} more`
+          : size > 2
+            ? 'Invite your friends'
+            : 'Invite a friend';
+    const how = inChat()
+      ? 'Send the invite below.'
+      : size > 2
+        ? 'Send one invite to a group chat.'
+        : 'Send the invite in any chat.';
+    note =
+      free <= 0
+        ? host
+          ? 'Everyone is in.'
+          : `${hostName(table)} will start the game.`
+        : host && need <= 0 && bots
+          ? 'Start now with computer players, or wait for friends to accept.'
+          : size > 2
+            ? `${how} The game starts by itself once ${size} players are in.`
+            : `${how} The game starts as soon as they accept.`;
+  } else if (seated) {
     title = need > 0 ? 'Waiting for players' : 'Ready to play';
     if (need > 0)
       note = table.pace
@@ -513,6 +575,39 @@ function Waiting(props: Props & { error: string | null }) {
     note = table.device ? 'Every seat is taken.' : 'You can watch once the game starts.';
   }
 
+  const empty = bots
+    ? invited
+      ? 1
+      : 0
+    : Math.max(0, size ? Math.min(free, 5) : Math.min(free, Math.max(need, 1)));
+  const early = host && !fixed && !!size && need <= 0 && (
+    <Button
+      kind={bots ? 'primary' : 'secondary'}
+      disabled={busy || table.allowance?.left === 0}
+      onClick={() => act('start')}
+    >
+      {bots
+        ? `Start with ${plural(bots, 'computer player')}`
+        : `Start now with ${table.players.length}`}
+    </Button>
+  );
+  const send = seated && free > 0 && (
+    <Invite
+      table={table}
+      game={game}
+      primary={size ? !(early && bots) : need > 0 || !host}
+      more={early}
+    />
+  );
+  const accept = size && invited && (
+    <>
+      <Problem>{error}</Problem>
+      <div className="actions table-buttons">
+        <Join {...props} label="Accept invite" />
+      </div>
+    </>
+  );
+
   return (
     <div className="table-room" data-invited={invited || undefined}>
       <header>
@@ -520,56 +615,67 @@ function Waiting(props: Props & { error: string | null }) {
         <h2>{title}</h2>
         <p role="status">{note}</p>
       </header>
+      {size && send}
+      {accept}
       <section>
         <h3 className="section-title">
           Players
           <span>
-            {table.players.length} of {manifest.seats.max}
+            {table.players.length} of {most}
           </span>
         </h3>
         <PlayerList table={table} me={me} changed={props.refresh} />
-        {Array.from(
-          { length: bots ? (invited ? 1 : 0) : Math.max(0, Math.min(free, Math.max(need, 1))) },
-          (_, i) => (
-            <div key={i} className="table-empty">
-              <span />
-              Open seat
-            </div>
-          ),
-        )}
+        {Array.from({ length: empty }, (_, i) => (
+          <div key={i} className="table-empty">
+            <span />
+            {size && invited && i === 0 ? 'Your seat' : 'Open seat'}
+          </div>
+        ))}
+        {size && !bots && free > empty && <p className="hint">And {free - empty} more seats</p>}
       </section>
-      {seated && free > 0 && <Invite table={table} game={game} primary={need > 0 || !host} />}
+      {!size && send}
       <div className="table-options">
         <Setup {...props} />
         <Settings {...props} />
         <Wiring {...props} />
         {seated && <Slot name="table.settings" props={{ table }} />}
       </div>
-      <Problem>{error}</Problem>
-      <div className="actions table-buttons">
-        {seated ? (
-          <>
-            {host && (!fixed || (planned(actor) && need <= 0)) && (
-              <Button
-                kind="primary"
-                disabled={busy || need > 0 || table.allowance?.left === 0}
-                onClick={() => act('start')}
-              >
-                {need > 0
-                  ? `Need ${need} more`
-                  : bots
-                    ? `Start with ${plural(bots, 'computer player')}`
-                    : `Start with ${table.players.length} players`}
+      {!accept && <Problem>{error}</Problem>}
+      {!accept && (
+        <div className="actions table-buttons">
+          {seated ? (
+            <>
+              {host && size && free <= 0 && (
+                <Button
+                  kind="primary"
+                  disabled={busy || table.allowance?.left === 0}
+                  onClick={() => act('start')}
+                >
+                  Start game
+                </Button>
+              )}
+              {host && !size && (!fixed || (planned(actor) && need <= 0)) && (
+                <Button
+                  kind="primary"
+                  disabled={busy || need > 0 || table.allowance?.left === 0}
+                  onClick={() => act('start')}
+                >
+                  {need > 0
+                    ? `Need ${need} more`
+                    : bots
+                      ? `Start with ${plural(bots, 'computer player')}`
+                      : `Start with ${table.players.length} players`}
+                </Button>
+              )}
+              <Button kind="quiet" disabled={busy} onClick={() => act('leave')}>
+                {table.players.length > 1 ? 'Leave table' : size ? 'Cancel invite' : 'Close table'}
               </Button>
-            )}
-            <Button kind="quiet" disabled={busy} onClick={() => act('leave')}>
-              {table.players.length > 1 ? 'Leave table' : 'Close table'}
-            </Button>
-          </>
-        ) : (
-          free > 0 && <Join {...props} />
-        )}
-      </div>
+            </>
+          ) : (
+            free > 0 && <Join {...props} />
+          )}
+        </div>
+      )}
       {invited && table.direct && !joinsAsGuest(actor, table) && (
         <DirectNote
           manifest={manifest}
@@ -699,7 +805,7 @@ function Banner({
     );
   else if (link === 'elsewhere')
     strip = <Strip end={button('Play here', resume)}>You have too many tables open.</Strip>;
-  else if (table.status === 'playing' && table.match) {
+  else if (table.status === 'playing' && table.match && !table.invitation?.open) {
     const { observation: o, id } = table.match;
     const slow = table.players.find((p) => p.id === table.claim?.player);
     if (o.me === null)
@@ -787,7 +893,7 @@ function Room({
   const { actor } = useSession();
   const me = actor.id;
   const { busy, error, run } = useAction();
-  const [quitting, setQuitting] = useState(false);
+  const [quitting, setQuitting] = useState<false | 'cancel' | 'forfeit'>(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const { match } = table;
@@ -857,25 +963,35 @@ function Room({
     setMode: (id) => navigate(playPath(game.slug, id)),
   };
   const playing = table.status === 'playing' && !!match && match.observation.me !== null;
+  const ahead = !!table.invitation?.open;
+  // Whoever is invited to a game begun ahead of them answers first.
+  const lobby = table.status === 'waiting' || (ahead && !seated);
   const boards = game.manifest.boards.length > 0;
   const note = table.status === 'over' ? afterword(props) : null;
   const two = match?.observation.seats.length === 2;
   const pass = handoff(table, game, me, location.origin);
   // At live tables, wait out a moment's absence.
   const settled = useSettled(!!pass);
-  const passing = pass && (table.pace || settled) ? <PassAlong handoff={pass} /> : null;
+  const passing =
+    pass && !inChat() && (table.pace || settled) ? <PassAlong handoff={pass} /> : null;
 
   return (
     <GameLayout
       game={game}
-      version={table.status !== 'waiting' ? match?.version : undefined}
-      scores={boards && table.status !== 'waiting'}
+      version={!lobby ? match?.version : undefined}
+      scores={boards && !lobby}
       primary={
-        playing && <BarButton icon="flag" label="Forfeit" onClick={() => setQuitting(true)} />
+        playing && (
+          <BarButton
+            icon={ahead ? 'close' : 'flag'}
+            label={ahead ? 'Cancel invite' : 'Forfeit'}
+            onClick={() => setQuitting(ahead ? 'cancel' : 'forfeit')}
+          />
+        )
       }
       panel={
         <>
-          {table.status !== 'waiting' && (
+          {!lobby && (
             <Section
               title="This table"
               aside={
@@ -889,6 +1005,7 @@ function Room({
               }
             >
               <PlayerList table={table} me={me} changed={conn.refresh} />
+              {ahead && <Invite table={table} game={game} primary={false} people />}
               <Setup {...props} />
               <Settings {...props} />
               <Wiring {...props} status={playing && direct ? status : undefined} />
@@ -924,7 +1041,7 @@ function Room({
         resume={conn.resume}
         status={playing ? status : undefined}
       />
-      {table.status === 'waiting' ? (
+      {lobby ? (
         <Waiting {...props} error={error} />
       ) : again && playing ? (
         <div className="table-room">
@@ -937,7 +1054,7 @@ function Room({
             <Button kind="primary" onClick={() => choose(true)}>
               Connect directly
             </Button>
-            <Button kind="quiet" onClick={() => setQuitting(true)}>
+            <Button kind="quiet" onClick={() => setQuitting('forfeit')}>
               Forfeit
             </Button>
           </div>
@@ -980,11 +1097,12 @@ function Room({
             action={<Next {...props} />}
             below={
               <>
+                {ahead && <SendAhead table={table} game={game} />}
                 {passing}
                 {playing && seated && <Slot name="table.below" props={{ table }} />}
               </>
             }
-            hold={passesTurns(table, me)}
+            hold={(ahead || passesTurns(table, me)) && !inChat()}
             extra={
               <div className="table-after">
                 {note && <p>{note}</p>}
@@ -1015,7 +1133,24 @@ function Room({
           </div>
         </div>
       )}
-      {quitting && playing && (
+      {quitting === 'cancel' && playing && ahead && (
+        <Dialog title="Cancel this invite?" onClose={() => setQuitting(false)}>
+          <p className="table-note">The link stops working and this game is discarded.</p>
+          <div className="actions table-confirm">
+            <Button onClick={() => setQuitting(false)}>Keep it</Button>
+            <Button
+              kind="primary"
+              onClick={() => {
+                setQuitting(false);
+                act('leave');
+              }}
+            >
+              Cancel invite
+            </Button>
+          </div>
+        </Dialog>
+      )}
+      {quitting === 'forfeit' && playing && !ahead && (
         <Dialog title="Forfeit this game?" onClose={() => setQuitting(false)}>
           <p className="table-note">
             {two

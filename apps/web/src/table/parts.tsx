@@ -11,11 +11,13 @@ import {
   hasAccount,
   needsPlan,
   type OpenAsGuest,
+  type OpenTable,
   offered,
   PLAN_NAMES,
   profilePath,
   signInPath,
   type Table,
+  type TablePace,
   type TableSummary,
   tablePath,
   UNHURRIED_DAYS,
@@ -25,6 +27,7 @@ import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
 import { names } from '../app/format';
+import { host } from '../app/host';
 import { recall, remember } from '../app/memory';
 import { Slot, unlisted } from '../app/registry';
 import { Link, navigate } from '../app/router';
@@ -32,8 +35,10 @@ import type { LobbyProps, LobbySource } from '../app/sources';
 import {
   Avatar,
   Button,
+  ChoiceRow,
   Detail,
   GameIcon,
+  Icon,
   Problem,
   Row,
   Rows,
@@ -57,25 +62,63 @@ export const rankedHint = (m: Manifest, casual: boolean) =>
     ? `Just for fun${m.hasBot ? ', with computer players if you like' : ''}.`
     : 'Results count on the leaderboard.';
 
-/** How long a turn may wait at an unhurried table. */
-export const UNHURRIED = `Up to ${UNHURRIED_DAYS} days a turn`;
+const TURNS = `Take turns over chat, with up to ${UNHURRIED_DAYS} days for each move.`;
 
-/** Chooses between playing now and playing over days. */
+/** Says that a table is turn-based where that can't be changed. */
+export const PaceDetail = () => (
+  <Detail label="Pace">
+    <span className="table-pace">
+      <Icon name="hourglass" size={14} />
+      Turn-based · {UNHURRIED_DAYS} days a move
+    </span>
+  </Detail>
+);
+
+/** Chooses between playing now and taking turns over days. */
 export const PaceRow = ({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) => (
-  <SwitchRow
-    label="Take your time"
-    hint={
-      on
-        ? `Play whenever it suits you, with up to ${UNHURRIED_DAYS} days for each turn.`
-        : 'Everyone plays together right now.'
-    }
-    on={on}
+  <ChoiceRow<TablePace>
+    label="Pace"
+    value={on ? 'unhurried' : 'live'}
+    options={[
+      { value: 'live', label: 'Live', icon: 'bolt' },
+      { value: 'unhurried', label: 'Turn-based', icon: 'hourglass' },
+    ]}
+    hint={on ? TURNS : 'Everyone plays together right now.'}
     onChange={(v) => {
-      remember('table.unhurried', v);
-      onChange(v);
+      if ((v === 'unhurried') === on) return;
+      remember('table.unhurried', v === 'unhurried');
+      onChange(v === 'unhurried');
     }}
   />
 );
+
+/** How many people an invitation is for. */
+export function SizeRow({
+  manifest,
+  value,
+  least = 0,
+  onChange,
+}: {
+  manifest: Manifest;
+  value: number;
+  least?: number;
+  onChange: (n: number) => void;
+}) {
+  const low = Math.max(tableMinimum(manifest), least);
+  const high = manifest.seats.max;
+  if (tableMinimum(manifest) >= high || low >= high) return null;
+  return (
+    <ChoiceRow
+      label="Players"
+      value={value}
+      options={Array.from({ length: high - low + 1 }, (_, i) => ({
+        value: low + i,
+        label: String(low + i),
+      }))}
+      onChange={onChange}
+    />
+  );
+}
 
 /** Whether the actor runs this table. */
 export const hostsTable = (actor: Actor, t: Table) =>
@@ -165,7 +208,7 @@ function TableRows({
         const g = games.find((x) => x.slug === t.game);
         if (!g) return null;
         const who = t.others.length ? `With ${names(t.others)}` : 'No one else yet';
-        const waiting = t.pace && t.others.length ? 'Their turn' : 'In progress';
+        const waiting = !t.pace ? 'In progress' : t.others.length ? 'Their turn' : 'Waiting';
         return (
           <Row
             key={t.id}
@@ -307,9 +350,29 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
   );
   // Without an account, only casual tables where turns take days.
   const guest = !hasAccount(actor);
-  const casual = guest || !ranked || kind === 'casual';
+  const casual = guest || !!host.chat || !ranked || kind === 'casual';
   const [slow, setUnhurried] = useState(() => recall<boolean>('table.unhurried') === true);
-  const unhurried = guest || slow;
+  const unhurried = guest || slow || !!host.chat;
+  const [size, setSize] = useState(() => tableMinimum(game.manifest));
+  const invite = unhurried ? { players: size } : {};
+  const label = !unhurried ? (
+    'Open a table'
+  ) : (
+    <>
+      <Icon name="chat" />
+      {size > 2 ? 'Invite friends' : 'Invite a friend'}
+    </>
+  );
+  const starts =
+    size > 2
+      ? `The game starts as soon as ${size - 1} friends accept.${
+          casual && game.manifest.hasBot && !canPractice(game)
+            ? ' You can also fill seats with computer players.'
+            : ''
+        }`
+      : 'The game starts as soon as your friend accepts.';
+  const sizing = unhurried && <SizeRow manifest={game.manifest} value={size} onChange={setSize} />;
+  const promise = unhurried && !host.chat && <p className="hint table-promise">{starts}</p>;
   const can = offered(actor, 'table.open', { ...game, casual, unhurried });
   const back = playPath(game.slug, ONLINE);
   const button = primary ? 'primary' : 'secondary';
@@ -327,41 +390,54 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
         settings: setup.settings,
         casual,
         pace: unhurried ? 'unhurried' : 'live',
-      });
+        ...invite,
+      } satisfies OpenTable);
       navigate(tablePath(t.id));
     });
   return (
     <>
-      <p className="muted">
-        {seats(game.manifest)}, each on their own device. Open a table and send the link.
-        {casual && game.manifest.hasBot && !canPractice(game)
-          ? ' Computer players can fill empty seats.'
-          : ''}
-      </p>
+      {can && !guest && !host.chat && <PaceRow on={unhurried} onChange={setUnhurried} />}
+      {!unhurried && (
+        <p className="muted">
+          {seats(game.manifest)}, each on their own device. Open a table and send the link.
+          {casual && game.manifest.hasBot && !canPractice(game)
+            ? ' Computer players can fill empty seats.'
+            : ''}
+        </p>
+      )}
       {guest && !actor.hidden && (!actor.id || can) ? (
         <>
           <div className="options">
+            {!host.chat && <PaceDetail />}
+            {sizing}
             {settings}
-            <Detail label="Pace">{UNHURRIED}</Detail>
           </div>
           {can ? (
             <Button kind={button} disabled={busy} onClick={open}>
-              Open a table
+              {label}
             </Button>
           ) : (
             <GuestJoin
               compact
+              icon="chat"
               kind={button}
               path="/tables/guest"
               back={back}
-              action="Open a table"
-              confirm="Open table"
-              doing="opening a table"
-              more={{ game: game.slug, settings: setup.settings } satisfies Partial<OpenAsGuest>}
+              action={size > 2 ? 'Invite friends' : 'Invite a friend'}
+              confirm="Continue"
+              doing="continuing"
+              more={
+                {
+                  game: game.slug,
+                  settings: setup.settings,
+                  players: size,
+                } satisfies Partial<OpenAsGuest>
+              }
               then={(t: Table) => navigate(tablePath(t.id))}
             />
           )}
-          {signIn && (
+          {promise}
+          {signIn && !host.chat && (
             <p className="hint table-guest">
               <Link className="text-link" to={signInPath(back)}>
                 {actor.guest ? 'Create an account' : 'Sign in'}
@@ -373,9 +449,9 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
       ) : can ? (
         <>
           <div className="options">
+            {sizing}
             {settings}
-            <PaceRow on={unhurried} onChange={setUnhurried} />
-            {ranked && (
+            {ranked && !host.chat && (
               <SwitchRow
                 label="Ranked"
                 hint={rankedHint(game.manifest, casual)}
@@ -390,8 +466,9 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
           </div>
           {between && again && <p className="hint">{AGAIN}</p>}
           <Button kind={button} disabled={busy} onClick={open}>
-            {between && again ? 'Open a table and connect directly' : 'Open a table'}
+            {between && again ? 'Open a table and connect directly' : label}
           </Button>
+          {promise}
         </>
       ) : actor.hidden ? (
         <p>Online tables are off while your account is hidden.</p>

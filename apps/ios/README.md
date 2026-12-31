@@ -12,7 +12,9 @@ Both load the live site. A bubble holds only a table link such as `https://zolve
 | `Shared/`            | The web view, the shared session, the API client, and `bridge.js`   |
 | `Tests/`, `UITests/` | Unit tests and simulator tests                                      |
 
-`Shared/bridge.js` runs only in the site's main frame. It reports where a table stands and never passes on game state. `e2e/ios-bridge.spec.ts` checks it against the site.
+`Shared/bridge.js` runs only in the site's main frame. It reports where a table stands and never passes on game state. `e2e/ios-bridge.spec.ts` checks it against the site. The site also reads `window.__zolveryHost` in `apps/web/src/app/host.ts`. Inside a chat it opens only casual turn-based invitations and hides its own send buttons and notification offers.
+
+Choosing a game opens an [invitation](../../docs/decisions/0066-chat-invitations.md) for two. Where the host has the first turn, the board opens at once and the first move sends the invitation. The other player taps **Accept invite** and plays from there.
 
 After a move passes the turn, the extension sends the bubble. If Messages refuses, the **Send move** button does it. In the iOS 26 and 27 simulators, Messages accepts that send but holds the bubble in the compose field until the player sends it. Bubbles use the server's link preview when there is one. Otherwise games with nothing hidden show a snapshot of the board, and the rest show their icon.
 

@@ -348,3 +348,25 @@ it('keeps tables guests host on the server within the free allowance', async () 
     used: 1,
   });
 });
+
+it('counts an early invitation once against the allowance', async () => {
+  const ask = { pace: 'unhurried', players: 2 };
+  const later = await open('ann', { ...ask, game: 'race', players: 3 });
+  expect(later.allowance).toEqual({ left: 20, most: 20 });
+  a.app.store.run(
+    "INSERT INTO billing_usage VALUES (?, 'tableMatches', ?, 19)",
+    a.ids.ann,
+    platformDay(),
+  );
+  const t = await open('ann', { ...ask, game: 'duel' });
+  expect(t).toMatchObject({ invitation: { open: [1] }, allowance: { left: 0 } });
+  expect(t.device).toBeUndefined();
+  expect((await open('ann', { ...ask, game: 'duel' })).id).toBe(t.id);
+  const on = (await act('bob', t, 'join')).body as Table;
+  expect(on.match!.observation.me).toBe(1);
+
+  await act('bob', later, 'join');
+  const full = (await act('cy', later, 'join')).body as Table;
+  expect(full).toMatchObject({ status: 'waiting', invitation: { players: 3 } });
+  expect(full.players).toHaveLength(3);
+});
