@@ -43,7 +43,9 @@ A game takes each item `id` and each `content` once, and importing a file again 
 
 ## Review
 
-Moderators find **Puzzle supply** at `/moderation`. Each game shows 25 items at a time with their sources. Mark the wrong ones with **Reject**, then approve the rest in one step. Rejected items can come back with **Review again**.
+Moderators find **Puzzle supply** at `/moderation/puzzles`. Each game shows 50 items at a time with their sources, or 25 to 200 by choice. Mark the wrong ones with **Reject**, then approve the rest in one step. **Undo** takes back the last decision until the moderator leaves the list. Rejected items can come back with **Review again**, one at a time or several at once.
+
+For long queues, the page loads up to 4,000 items in the background, 200 per request through `GET /api/supply/:slug?limit=200`. Search and filters for topic, difficulty, and batch cover all of them. Shift-click marks a range, and **Mark to reject** marks every match on the page. **Decide all** decides every matching item across pages after asking. Keyboard shortcuts are listed under `?`: `J` and `K` move, `X` marks, `A` approves the page, `N` and `P` turn pages, and `U` undoes.
 
 ## Schedule
 
@@ -55,6 +57,6 @@ When a new version of a game refuses a scheduled day, players get built-in conte
 
 ## Warnings and reports
 
-Below 14 scheduled days, the moderation page warns that a game is running low, and the server logs a warning once a day.
+Below 14 scheduled days, `/moderation/puzzles` warns that a game is running low, and the server logs a warning once a day.
 
 Players can choose **Report a mistake** under the result of a trivia game or a daily word game with data files. Reports are feedback marked as mistakes, with the day of the puzzle. `/moderation/puzzles` lists them and links to that day.

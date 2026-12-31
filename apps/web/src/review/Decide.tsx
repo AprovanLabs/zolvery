@@ -17,6 +17,7 @@ import {
 import { useAction } from '../app/actions';
 import { ApiFailure, api, useApi, useSession } from '../app/api';
 import { ago } from '../app/format';
+import { Empty, Toolbar } from '../app/manage';
 import {
   Button,
   ButtonLink,
@@ -24,12 +25,9 @@ import {
   GameIcon,
   Load,
   Notice,
-  Page,
   Problem,
   Row,
-  RowLink,
   Rows,
-  Section,
   Tabs,
 } from '../app/ui';
 import { STATUS, subject } from './model';
@@ -59,28 +57,6 @@ function List({ list }: { list: Submission[] }) {
   );
 }
 
-const Empty = () => <p className="muted">No games are waiting for review.</p>;
-
-/** Open submissions at the top of the moderation page. */
-export function Queue() {
-  const q = useApi<ReviewQueue>('/review');
-  return (
-    <Section
-      title="Games to review"
-      aside={q.status === 'ready' && q.data.open.length ? q.data.open.length : undefined}
-    >
-      <Load of={q}>
-        {(d) => (
-          <>
-            {d.open.length ? <List list={d.open} /> : <Empty />}
-            {d.recent.length > 0 && <RowLink to="/review">All reviews</RowLink>}
-          </>
-        )}
-      </Load>
-    </Section>
-  );
-}
-
 export function ReviewersOnly({ children }: { children: ReactNode }) {
   const { actor } = useSession();
   if (can(actor, 'moderate')) return children;
@@ -91,45 +67,40 @@ export function ReviewersOnly({ children }: { children: ReactNode }) {
   );
 }
 
-export function QueuePage() {
-  return (
-    <Page narrow back={{ to: '/moderation', label: 'Moderation' }}>
-      <main className="column">
-        <ReviewersOnly>
-          <h1 className="heading">Reviews</h1>
-          <All />
-        </ReviewersOnly>
-      </main>
-    </Page>
-  );
-}
-
-function All() {
+/** Submissions waiting for a reviewer, and those decided lately. */
+export function Queue() {
   const q = useApi<ReviewQueue>('/review');
   const [tab, setTab] = useState<'open' | 'recent'>('open');
   return (
-    <Load of={q}>
-      {(d) => (
-        <>
-          <Tabs
-            label="Reviews"
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { id: 'open', label: `Waiting (${d.open.length})` },
-              { id: 'recent', label: 'Decided' },
-            ]}
-          />
-          {d[tab].length ? (
-            <List list={d[tab]} />
-          ) : tab === 'open' ? (
-            <Empty />
-          ) : (
-            <p className="muted">Nothing decided yet.</p>
-          )}
-        </>
-      )}
-    </Load>
+    <section className="section" aria-label="Games to review">
+      <Load of={q}>
+        {(d) => (
+          <>
+            <Toolbar>
+              <Tabs
+                segmented
+                label="Reviews"
+                value={tab}
+                onChange={setTab}
+                tabs={[
+                  { id: 'open', label: `Waiting (${d.open.length})` },
+                  { id: 'recent', label: 'Decided' },
+                ]}
+              />
+            </Toolbar>
+            {d[tab].length ? (
+              <List list={d[tab]} />
+            ) : tab === 'open' ? (
+              <Empty title="No games are waiting for review.">
+                New games and updates from makers show up here.
+              </Empty>
+            ) : (
+              <Empty icon="clock" title="Nothing decided yet." />
+            )}
+          </>
+        )}
+      </Load>
+    </section>
   );
 }
 

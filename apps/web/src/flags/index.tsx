@@ -18,8 +18,8 @@ const Privacy = () => (
 );
 
 export default defineFeature({
+  moderation: [{ area: 'settings', order: 30, component: Status }],
   slots: {
-    'moderation.section': [{ order: 30, component: Status }],
     'privacy.section': [{ order: 10, component: Privacy }],
   },
 });

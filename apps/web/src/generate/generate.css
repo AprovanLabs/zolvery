@@ -1,62 +1,15 @@
 .gen-game {
-  margin-top: 16px;
-}
-.gen-batch {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-}
-.gen-batch ul,
-.gen-game ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  margin-top: 8px;
 }
 .gen-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
 }
-.gen-day {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
-}
-.gen-day b {
-  font-weight: 550;
-}
-.gen-day .btn {
-  height: 36px;
-  padding: 0 14px;
-}
-.gen-game summary {
-  color: var(--muted-strong);
-  cursor: pointer;
-}
-.gen-text {
-  overflow-wrap: anywhere;
-}
-.gen-preview {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--soft);
-  font-size: 12.5px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.gen-batch summary {
-  color: var(--muted-strong);
-  cursor: pointer;
-}
-details .gen-preview {
-  margin-top: 8px;
-}
 .gen-link {
   justify-self: start;
+  color: var(--muted-strong);
+  font-size: 13px;
 }

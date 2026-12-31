@@ -25,7 +25,7 @@ To retire a flag, delete it and its checks, add its name to `RETIRED`, deploy, a
 
 ## Changing a flag
 
-Flags are changed in PostHog. `/moderation` shows their state and gives out flag ids.
+Flags are changed in PostHog. `/moderation/settings` shows their state and gives out flag ids.
 
 | For           | Condition set in PostHog, at 100%                            |
 | ------------- | ------------------------------------------------------------ |
@@ -39,7 +39,7 @@ Put one filter in each set. Sets at 0% are ignored. Visitors and guests get a fl
 
 `source.ts` is what flags need from wherever they are managed. `posthog.ts` reads `GET /flags/definitions` at start and every minute, using `POSTHOG_SECRET_KEY`. Without that key every flag is off. The server sends PostHog nothing about players, and browsers never contact it.
 
-Accepted rules are saved in SQLite and survive restarts and outages. A definition Zolvery can't follow is refused: the last accepted rule stays and `/moderation` shows why.
+Accepted rules are saved in SQLite and survive restarts and outages. A definition Zolvery can't follow is refused: the last accepted rule stays and `/moderation/settings` shows why.
 
 A flag id is `zolvery-` and 24 random hex characters, made the first time a moderator asks. Deleting the account deletes it.
 

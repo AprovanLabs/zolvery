@@ -10,6 +10,8 @@ import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
 import type { Slots } from '../app/features';
 import { plural } from '../app/format';
+import { Excerpt, Fold, Item, Items, Stack, Tag } from '../app/manage';
+import { recount } from '../app/moderation';
 import { Link } from '../app/router';
 import { Button, Load, Problem, Section } from '../app/ui';
 import { Spend, usd } from '../assist/Budget';
@@ -56,45 +58,46 @@ function Day({
         ? 'Live'
         : 'In the archive'
       : LABEL[d.status];
+  const acts =
+    approve || drop || (again && d.status !== 'making' && (d.status !== 'waiting' || d.error));
   return (
-    <li className="gen-day" aria-label={`${g.name} ${shortDay(d.day)}`}>
-      <div className="gen-head">
-        <b>{shortDay(d.day)}</b>
-        <span className="tag">{label}</span>
-      </div>
-      {d.error && <p className="hint gen-text">{d.error}</p>}
+    <Item
+      label={`${g.name} ${shortDay(d.day)}`}
+      title={shortDay(d.day)}
+      end={<Tag strong={d.status === 'held' || d.status === 'failed'}>{label}</Tag>}
+      actions={
+        acts && (
+          <div className="actions">
+            {approve && (
+              <Button small kind="primary" disabled={run.busy} onClick={() => go('approve')}>
+                Approve
+              </Button>
+            )}
+            {again && (
+              <Button small disabled={run.busy} onClick={() => go('retry')}>
+                Generate again
+              </Button>
+            )}
+            {drop && (
+              <Button kind="quiet" disabled={run.busy} onClick={() => go('drop')}>
+                Withdraw
+              </Button>
+            )}
+          </div>
+        )
+      }
+    >
+      {d.error && <p className="hint">{d.error}</p>}
       {d.preview &&
         (d.status === 'held' ? (
-          <pre className="gen-preview">{d.preview}</pre>
+          <Excerpt>{d.preview}</Excerpt>
         ) : (
-          <details>
-            <summary>Show puzzle</summary>
-            <pre className="gen-preview">{d.preview}</pre>
-          </details>
+          <Fold label="Show puzzle">
+            <Excerpt>{d.preview}</Excerpt>
+          </Fold>
         ))}
       <Problem>{run.error}</Problem>
-      {(approve ||
-        drop ||
-        (again && d.status !== 'making' && (d.status !== 'waiting' || d.error))) && (
-        <div className="actions">
-          {approve && (
-            <Button kind="primary" disabled={run.busy} onClick={() => go('approve')}>
-              Approve
-            </Button>
-          )}
-          {again && (
-            <Button disabled={run.busy} onClick={() => go('retry')}>
-              Generate again
-            </Button>
-          )}
-          {drop && (
-            <Button kind="quiet" disabled={run.busy} onClick={() => go('drop')}>
-              Withdraw
-            </Button>
-          )}
-        </div>
-      )}
-    </li>
+    </Item>
   );
 }
 
@@ -122,6 +125,7 @@ function Panel({ initial }: { initial: GenerateStatus }) {
   const update = (next: GenerateStatus) => {
     setSt(next);
     setPolls(0);
+    recount();
   };
   const act: Act = async (game, day, what) =>
     update(
@@ -129,17 +133,19 @@ function Panel({ initial }: { initial: GenerateStatus }) {
     );
 
   return (
-    <>
+    <Stack>
       {st.enabled ? (
-        <Spend
-          budget={st}
-          max={st.max}
-          path="/generate/budget"
-          saved={update}
-          label="Generation cap in dollars"
-          action="Set generation cap"
-          hint={`Separate from AI help, up to $${st.max}. Days without a generated puzzle use the game's built-in one. Set 0 to pause.`}
-        />
+        <Fold label={`Budget: ${usd(st.spent)} of ${usd(st.cap)} spent today`}>
+          <Spend
+            budget={st}
+            max={st.max}
+            path="/generate/budget"
+            saved={update}
+            label="Generation cap in dollars"
+            action="Set generation cap"
+            hint={`Separate from AI help, up to $${st.max}. Days without a generated puzzle use the game's built-in one. Set 0 to pause.`}
+          />
+        </Fold>
       ) : (
         <p className="muted">Generation is off. Puzzles made earlier still run.</p>
       )}
@@ -154,38 +160,37 @@ function Panel({ initial }: { initial: GenerateStatus }) {
             )}
           </div>
           {g.days.some((d) => d.day >= today) ? (
-            <ul>
+            <Items>
               {g.days
                 .filter((d) => d.day >= today)
                 .map((d) => (
                   <Day key={d.day} g={g} d={d} today={today} act={act} />
                 ))}
-            </ul>
+            </Items>
           ) : (
             g.active && <p className="hint">Every upcoming day already has content.</p>
           )}
           {g.days.some((d) => d.day < today) && (
-            <details>
-              <summary>Past days</summary>
+            <Fold label="Past days">
               <p className="hint">
                 Withdrawing a past day clears its replays. New ones use the built-in puzzle.
               </p>
-              <ul>
+              <Items>
                 {g.days
                   .filter((d) => d.day < today)
                   .reverse()
                   .map((d) => (
                     <Day key={d.day} g={g} d={d} today={today} act={act} />
                   ))}
-              </ul>
-            </details>
+              </Items>
+            </Fold>
           )}
           <Link className="text-link gen-link" to={contentPage(g.game)}>
             Upload your own content
           </Link>
         </div>
       ))}
-    </>
+    </Stack>
   );
 }
 
@@ -195,8 +200,7 @@ export function Generated() {
   if (loaded.status === 'error')
     return (
       <Section title="Generated dailies">
-        <Problem>{loaded.error.message}</Problem>
-        <Button onClick={loaded.retry}>Try again</Button>
+        <Load of={loaded}>{() => null}</Load>
       </Section>
     );
   if (!loaded.data.enabled && !loaded.data.games.length) return null;
@@ -243,16 +247,16 @@ export function GeneratedDays({ batch, changed }: Slots['content.batch']) {
     refresh();
   };
   return (
-    <div className="gen-batch">
+    <Stack>
       <Problem>{run.error}</Problem>
       <div className="actions">
         {batch.held > 0 && (
-          <Button kind="primary" disabled={run.busy} onClick={() => whole('approve')}>
+          <Button small kind="primary" disabled={run.busy} onClick={() => whole('approve')}>
             Approve {batch.held === 1 ? '1 day' : `all ${plural(batch.held, 'day')}`}
           </Button>
         )}
         {batch.status === 'running' && (
-          <Button disabled={run.busy} onClick={() => whole('stop')}>
+          <Button small disabled={run.busy} onClick={() => whole('stop')}>
             Stop generating
           </Button>
         )}
@@ -261,7 +265,7 @@ export function GeneratedDays({ batch, changed }: Slots['content.batch']) {
         <Load of={loaded}>
           {(b) => (
             <>
-              <ul>
+              <Items>
                 {b.days.map((d) => (
                   <Day
                     key={d.day}
@@ -272,12 +276,16 @@ export function GeneratedDays({ batch, changed }: Slots['content.batch']) {
                     added
                   />
                 ))}
-              </ul>
-              {b.before && <Button onClick={() => setPages(pages + 1)}>Show earlier days</Button>}
+              </Items>
+              {b.before && (
+                <Button small onClick={() => setPages(pages + 1)}>
+                  Show earlier days
+                </Button>
+              )}
             </>
           )}
         </Load>
       )}
-    </div>
+    </Stack>
   );
 }

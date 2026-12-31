@@ -1,28 +1,26 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   batchProblem,
-  can,
   type SupplyBatch,
   type SupplyDay,
   type SupplyDays,
   type SupplyGame,
   type SupplyImported,
-  type SupplyItem,
-  type SupplyPage,
   type SupplyState,
   type SupplyStatus,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
-import { names, plural } from '../app/format';
+import { names, number, plural } from '../app/format';
+import { Confirm, Empty, Facts, Figures, Glyph, Tag, Toolbar } from '../app/manage';
+import { recount } from '../app/moderation';
 import { Link, type Params, useSearch } from '../app/router';
 import {
   Button,
   ButtonLink,
   GameIcon,
+  Icon,
   Load,
-  Notice,
-  Page,
   Problem,
   Row,
   Rows,
@@ -31,13 +29,16 @@ import {
   Tabs,
 } from '../app/ui';
 import { shortDay } from '../boards/format';
-import { Inbox } from '../feedback/Inbox';
+import { Desk, DeskHead } from '../moderation/Desk';
 import { contentPage } from '../play/model';
-import { about, left, parts } from './model';
+import { decide, supplyPage } from './held';
+import { left, parts } from './model';
 import { supplyPath } from './path';
+import { Entry, Queue } from './Queue';
 import './supply.css';
 
-const LEVEL = ['', 'Easy', 'Medium', 'Hard'];
+const n = (v: number) => number.format(v);
+const imported = new Set<() => void>();
 
 function Warning({ st }: { st: SupplyStatus }) {
   const low = st.games.filter((g) => g.low);
@@ -53,67 +54,71 @@ function Warning({ st }: { st: SupplyStatus }) {
   );
 }
 
-function Games({ st }: { st: SupplyStatus }) {
+/** Each game's supply, with the way into its review. */
+export function Overview() {
+  const loaded = useLoad('supply', () => api<SupplyStatus>('/supply'), { keep: true });
+  const { retry } = loaded;
+  useEffect(() => {
+    imported.add(retry);
+    return () => void imported.delete(retry);
+  }, [retry]);
   return (
-    <Rows>
-      {st.games.map((g) => (
-        <Row
-          key={g.game}
-          to={supplyPath(g.game)}
-          icon={<GameIcon src={g.icon} name={g.name} size={36} />}
-          title={g.name}
-          detail={about(g)}
-          status={g.low ? 'Low' : undefined}
-          strong={g.low}
-        />
-      ))}
-    </Rows>
-  );
-}
-
-/** The section on the moderation page. */
-export function Summary() {
-  const loaded = useApi<SupplyStatus>('/supply');
-  if (loaded.status !== 'ready') return null;
-  const st = loaded.data;
-  const waiting = st.games.reduce((n, g) => n + g.waiting, 0);
-  return (
-    <Section
-      title="Puzzle supply"
-      aside={waiting ? `${waiting.toLocaleString()} to review` : undefined}
-    >
-      <div className="supply-stack">
-        <Warning st={st} />
-        {st.games.length > 0 && <Games st={st} />}
-        <Link className="text-link supply-link" to={supplyPath()}>
-          {st.games.length ? 'Import puzzles and see reported mistakes' : 'Import puzzles'}
-        </Link>
-      </div>
+    <Section title="Puzzle supply">
+      <Load of={loaded}>
+        {(st) => {
+          if (!st.games.length)
+            return (
+              <Empty icon="grid" title="No batches yet.">
+                Every game serves its built-in puzzles. Import a batch below to add more.
+              </Empty>
+            );
+          const sum = (of: (g: SupplyGame) => number) => st.games.reduce((t, g) => t + of(g), 0);
+          const games = [...st.games].sort((a, b) => Number(!a.waiting) - Number(!b.waiting));
+          return (
+            <div className="supply-overview">
+              <Figures
+                of={[
+                  { label: 'To review', value: n(sum((g) => g.waiting)) },
+                  { label: 'Days scheduled', value: n(sum((g) => g.ahead)) },
+                  { label: 'Running low', value: n(sum((g) => (g.low ? 1 : 0))) },
+                ]}
+              />
+              <Warning st={st} />
+              <Rows>
+                {games.map((g) => (
+                  <Row
+                    key={g.game}
+                    to={supplyPath(g.game)}
+                    icon={<GameIcon src={g.icon} name={g.name} size={40} />}
+                    title={g.name}
+                    detail={
+                      g.error
+                        ? 'Scheduling stopped'
+                        : `${left(g)}${g.until ? `, through ${shortDay(g.until)}` : ''}`
+                    }
+                    status={
+                      <span className="supply-status">
+                        {(g.low || g.error) && <Tag strong>{g.error ? 'Stopped' : 'Low'}</Tag>}
+                        {g.waiting ? <b>{n(g.waiting)} to review</b> : 'Reviewed'}
+                      </span>
+                    }
+                  />
+                ))}
+              </Rows>
+            </div>
+          );
+        }}
+      </Load>
     </Section>
   );
 }
 
-function Shell({ back, children }: { back: { to: string; label: string }; children: ReactNode }) {
-  const { actor } = useSession();
-  return (
-    <Page back={back}>
-      <main className="column supply">
-        {can(actor, 'moderate') ? (
-          children
-        ) : (
-          <Notice title="Moderators only" action={<ButtonLink to="/">See all games</ButtonLink>}>
-            Only moderators can review puzzles.
-          </Notice>
-        )}
-      </main>
-    </Page>
-  );
-}
-
-function Import({ done }: { done: () => void }) {
+/** Adds batches from files, chosen or dropped. */
+export function Import() {
   const input = useRef<HTMLInputElement>(null);
   const act = useAction();
   const [said, setSaid] = useState('');
+  const [over, setOver] = useState(false);
   const send = (files: File[]) =>
     act.run(async () => {
       setSaid('');
@@ -145,15 +150,42 @@ function Import({ done }: { done: () => void }) {
         setSaid(added ? `Added ${plural(added, 'item')} before stopping.` : '');
         throw e;
       } finally {
-        if (added) done();
+        if (added) {
+          for (const l of imported) l();
+          recount();
+        }
       }
     });
   return (
     <Section title="Import">
-      <div className="supply-stack">
-        <p className="muted">
-          Choose batch files made by the puzzle scripts. Everything waits for review.
-        </p>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: dropping files is an extra; the button does the same. */}
+      <div
+        className="supply-drop"
+        data-over={over || undefined}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setOver(true);
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          const files = [...e.dataTransfer.files];
+          if (files.length) void send(files);
+        }}
+      >
+        <Glyph name="upload" />
+        <div>
+          <b>Add a batch of puzzles</b>
+          <p className="hint">
+            Choose or drop batch files made by the puzzle scripts. Everything waits for review.
+          </p>
+          {said && (
+            <p className="said" role="status">
+              {said}
+            </p>
+          )}
+        </div>
         <input
           ref={input}
           type="file"
@@ -167,195 +199,16 @@ function Import({ done }: { done: () => void }) {
             if (files.length) void send(files);
           }}
         />
-        <div className="actions">
-          <Button disabled={act.busy} onClick={() => input.current?.click()}>
-            {act.busy ? 'Importing…' : 'Choose batch files'}
-          </Button>
-        </div>
-        {said && (
-          <p className="hint" role="status">
-            {said}
-          </p>
-        )}
-        <Problem>{act.error}</Problem>
+        <Button small disabled={act.busy} onClick={() => input.current?.click()}>
+          {act.busy ? 'Importing…' : 'Choose batch files'}
+        </Button>
       </div>
+      <Problem>{act.error}</Problem>
     </Section>
   );
 }
 
-export function Overview() {
-  const loaded = useLoad('supply', () => api<SupplyStatus>('/supply'), { keep: true });
-  return (
-    <Shell back={{ to: '/moderation', label: 'Moderation' }}>
-      <h1 className="heading">Puzzle supply</h1>
-      <Load of={loaded}>
-        {(st) => (
-          <>
-            <Warning st={st} />
-            <Section title="Games">
-              {st.games.length ? (
-                <Games st={st} />
-              ) : (
-                <p className="muted">No batches yet. Every game serves its built-in puzzles.</p>
-              )}
-            </Section>
-          </>
-        )}
-      </Load>
-      <Import done={loaded.retry} />
-      <Inbox mistakes />
-    </Shell>
-  );
-}
-
-function Item({ item, out, action }: { item: SupplyItem; out?: boolean; action?: ReactNode }) {
-  const meta = [item.group, item.level && LEVEL[item.level]].filter(Boolean).join(' · ');
-  return (
-    <li className="supply-item" data-out={out || undefined}>
-      <div className="supply-text">
-        <p className="supply-ask">{item.ask}</p>
-        <p className="supply-answer">{item.answer}</p>
-        {item.detail && <p className="supply-detail">{item.detail}</p>}
-        {item.error && <p className="hint">{item.error}</p>}
-        <p className="supply-meta">
-          {item.sources.map((s) => (
-            <a key={s.url} className="text-link" href={s.url} target="_blank" rel="noreferrer">
-              {s.label}
-            </a>
-          ))}
-          {meta && <span className="hint">{meta}</span>}
-        </p>
-      </div>
-      {action && <div className="supply-act">{action}</div>}
-    </li>
-  );
-}
-
-const decide = (slug: string, ids: number[], state: SupplyState) =>
-  ids.length
-    ? api<SupplyGame>(`/supply/${encodeURIComponent(slug)}/decide`, { ids, state })
-    : Promise.resolve(null);
-
-function Queue({
-  first,
-  state,
-  changed,
-}: {
-  first: SupplyPage;
-  state: SupplyState;
-  changed: (g: SupplyGame) => void;
-}) {
-  const [page, setPage] = useState(first);
-  const [out, setOut] = useState<ReadonlySet<number>>(new Set());
-  const act = useAction();
-  const slug = first.game.game;
-  const next = async () => {
-    const p = await api<SupplyPage>(`/supply/${encodeURIComponent(slug)}?state=${state}`);
-    setPage(p);
-    setOut(new Set());
-    changed(p.game);
-  };
-  const ids = page.items.map((i) => i.id);
-  const kept = ids.filter((i) => !out.has(i));
-  const finish = () =>
-    act.run(async () => {
-      await decide(slug, [...out], 'rejected');
-      await decide(slug, kept, 'approved');
-      await next();
-      scrollTo({ top: 0 });
-    });
-  const more = () =>
-    act.run(async () => {
-      const p = await api<SupplyPage>(
-        `/supply/${encodeURIComponent(slug)}?state=${state}&after=${page.after}`,
-      );
-      setPage({ ...p, items: [...page.items, ...p.items] });
-    });
-  const one = (id: number, to: SupplyState) =>
-    act.run(async () => {
-      await decide(slug, [id], to);
-      await next();
-    });
-  const toggle = (id: number) => {
-    const s = new Set(out);
-    if (!s.delete(id)) s.add(id);
-    setOut(s);
-  };
-
-  if (!ids.length)
-    return (
-      <p className="muted supply-empty">
-        {state === 'waiting'
-          ? 'All caught up. Approved puzzles fill the next open days.'
-          : state === 'approved'
-            ? 'No approved items are waiting for a day.'
-            : 'Nothing rejected.'}
-      </p>
-    );
-  const batches = [...new Set(page.items.map((i) => i.batch))].join(', ');
-  return (
-    <>
-      <p className="hint supply-note">
-        {state === 'waiting'
-          ? `${batches}. Reject anything wrong, then approve the rest.`
-          : state === 'approved'
-            ? `These join a day once ${page.game.per} are approved.`
-            : batches}
-      </p>
-      <ul className="supply-list">
-        {page.items.map((i) => (
-          <Item
-            key={i.id}
-            item={i}
-            out={out.has(i.id)}
-            action={
-              state === 'waiting' ? (
-                <Button
-                  kind={out.has(i.id) ? 'secondary' : 'quiet'}
-                  aria-pressed={out.has(i.id)}
-                  disabled={act.busy}
-                  onClick={() => toggle(i.id)}
-                >
-                  {out.has(i.id) ? 'Undo' : 'Reject'}
-                </Button>
-              ) : state === 'approved' ? (
-                <Button kind="quiet" disabled={act.busy} onClick={() => one(i.id, 'rejected')}>
-                  Reject
-                </Button>
-              ) : (
-                <Button kind="quiet" disabled={act.busy} onClick={() => one(i.id, 'waiting')}>
-                  Review again
-                </Button>
-              )
-            }
-          />
-        ))}
-      </ul>
-      {state !== 'waiting' && <Problem>{act.error}</Problem>}
-      {state !== 'waiting' && page.after && (
-        <div className="actions">
-          <Button kind="quiet" disabled={act.busy} onClick={more}>
-            Show more
-          </Button>
-        </div>
-      )}
-      {state === 'waiting' && (
-        <div className="supply-bar">
-          <Problem>{act.error}</Problem>
-          <div className="actions">
-            <Button kind="primary" disabled={act.busy} onClick={finish}>
-              {kept.length ? `Approve ${kept.length}` : `Reject ${out.size}`}
-              {kept.length > 0 && out.size > 0 && `, reject ${out.size}`}
-            </Button>
-            <span className="hint">
-              {ids.length} of {page.game.waiting.toLocaleString()} shown
-            </span>
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
+const daysOf = (slug: string) => `/supply/${encodeURIComponent(slug)}/days`;
 
 function Day({
   d,
@@ -369,7 +222,6 @@ function Day({
   changed: (days: SupplyDays) => void;
 }) {
   const { day: today } = useSession();
-  const [asking, setAsking] = useState(false);
   const act = useAction();
   const future = d.day > today;
   const label = d.failed
@@ -383,12 +235,15 @@ function Day({
     <details className="supply-day" open={open}>
       <summary>
         <b>{shortDay(d.day)}</b>
-        <span className="supply-peek">{d.items[0]?.ask}</span>
-        {label && <span className="tag">{label}</span>}
+        <span className="supply-peek">
+          {d.items.length === 1 ? `${d.items[0].ask}: ${d.items[0].answer}` : d.items[0]?.ask}
+        </span>
+        {label && <Tag strong={d.failed || d.day === today}>{label}</Tag>}
+        <Icon name="down" size={14} />
       </summary>
       <ul className="supply-list">
         {d.items.map((i) => (
-          <Item
+          <Entry
             key={i.id}
             item={i}
             action={
@@ -400,7 +255,7 @@ function Day({
                   onClick={() =>
                     act.run(async () => {
                       await decide(slug, [i.id], 'rejected');
-                      changed(await api<SupplyDays>(`/supply/${encodeURIComponent(slug)}/days`));
+                      changed(await api<SupplyDays>(daysOf(slug)));
                     })
                   }
                 >
@@ -411,39 +266,23 @@ function Day({
           />
         ))}
       </ul>
-      <Problem>{act.error}</Problem>
       {d.live ? (
         <p className="hint">This day is being played. You can withdraw it once it's over.</p>
       ) : (
-        <div className="actions">
-          {asking ? (
-            <>
-              <Button
-                disabled={act.busy}
-                onClick={() =>
-                  act.run(async () =>
-                    changed(
-                      await api<SupplyDays>(
-                        `/supply/${encodeURIComponent(slug)}/days/${d.day}/drop`,
-                        {},
-                      ),
-                    ),
-                  )
-                }
-              >
-                Confirm withdraw
-              </Button>
-              <Button kind="quiet" onClick={() => setAsking(false)}>
-                Cancel
-              </Button>
-              {!future && <span className="hint">Replays of this day are cleared.</span>}
-            </>
-          ) : (
-            <Button kind="quiet" disabled={act.busy} onClick={() => setAsking(true)}>
-              Withdraw day
-            </Button>
-          )}
-        </div>
+        <Confirm
+          kind="quiet"
+          icon="trash"
+          label="Withdraw day"
+          confirm="Confirm withdraw"
+          note={
+            future
+              ? 'This day leaves the calendar and its items move to Rejected.'
+              : 'Replays of this day are cleared.'
+          }
+          disabled={act.busy}
+          error={act.error}
+          run={async () => changed(await api<SupplyDays>(`${daysOf(slug)}/${d.day}/drop`, {}))}
+        />
       )}
     </details>
   );
@@ -459,7 +298,7 @@ function Days({
   changed: (g: SupplyGame) => void;
 }) {
   const loaded = useApi<SupplyDays>(
-    `/supply/${encodeURIComponent(slug)}/days${only ? `?day=${encodeURIComponent(only)}` : ''}`,
+    `${daysOf(slug)}${only ? `?day=${encodeURIComponent(only)}` : ''}`,
   );
   const [now, setNow] = useState<SupplyDays>();
   const act = useAction();
@@ -470,27 +309,23 @@ function Days({
         const days = (now ?? first).days.filter((d) => !only || d.day === only);
         const more = () =>
           act.run(async () => {
-            const next = await api<SupplyDays>(
-              `/supply/${encodeURIComponent(slug)}/days?after=${after}`,
-            );
+            const next = await api<SupplyDays>(`${daysOf(slug)}?after=${after}`);
             setNow({ ...next, days: [...days, ...next.days] });
           });
         if (!days.length)
-          return (
-            <p className="muted supply-empty">
-              {only ? (
-                <>
-                  {shortDay(only)} used a built-in or uploaded puzzle. Fix built-in puzzles in the
-                  game's source, or see{' '}
-                  <Link className="text-link" to={contentPage(slug)}>
-                    Daily content
-                  </Link>
-                  .
-                </>
-              ) : (
-                'Nothing scheduled yet.'
-              )}
-            </p>
+          return only ? (
+            <Empty icon="grid" title={`No supplied puzzle for ${shortDay(only)}.`}>
+              {shortDay(only)} used a built-in or uploaded puzzle. Fix built-in puzzles in the
+              game's source, or see{' '}
+              <Link className="text-link" to={contentPage(slug)}>
+                Daily content
+              </Link>
+              .
+            </Empty>
+          ) : (
+            <Empty icon="clock" title="Nothing scheduled yet.">
+              Approve items and they fill the next open days.
+            </Empty>
           );
         return (
           <div className="supply-days">
@@ -522,17 +357,19 @@ function Days({
 }
 
 type Tab = SupplyState | 'days';
+const BACK = { to: supplyPath(), label: 'Puzzles' };
 
 function Body({ slug, only }: { slug: string; only: string | null }) {
   const [tab, setTab] = useState<Tab>(only ? 'days' : 'waiting');
   const [game, setGame] = useState<SupplyGame>();
   const state = tab === 'days' ? 'waiting' : tab;
   const loaded = useLoad(`${slug} ${tab}`, () =>
-    api<SupplyPage>(`/supply/${encodeURIComponent(slug)}?state=${state}`),
+    supplyPage(slug, state, 0, tab === 'days' ? 1 : undefined),
   );
   const g = game ?? (loaded.status === 'ready' ? loaded.data.game : undefined);
+  if (!game && g) setGame(g);
 
-  // Scheduling runs in the background, so follow it briefly.
+  // Scheduling runs in the background, so follow it while it makes progress.
   const busy = !!g && !g.error && g.spare >= g.per;
   const [polls, setPolls] = useState(0);
   useEffect(() => {
@@ -541,53 +378,66 @@ function Body({ slug, only }: { slug: string; only: string | null }) {
       const st = await api<SupplyStatus>('/supply').catch(() => null);
       const now = st?.games.find((x) => x.game === slug);
       if (now) setGame(now);
-      setPolls((n) => n + 1);
+      setPolls((p) => (now && now.spare < (g?.spare ?? 0) ? 0 : p + 1));
     }, 1500);
     return () => clearTimeout(t);
-  }, [busy, polls, slug]);
+  }, [busy, polls, slug, g?.spare]);
   const changed = (next: SupplyGame) => {
+    if (next.waiting !== g?.waiting) recount();
     setGame(next);
     setPolls(0);
   };
 
   return (
     <>
-      {g && (
+      {g ? (
         <>
-          <h1 className="heading">{g.name}</h1>
-          {g.per > 0 && (
-            <p className="muted">
-              {left(g)}
-              {g.until && `, through ${shortDay(g.until)}`}
-              {g.low && '. Running low.'}
-            </p>
-          )}
-          {g.error && <Problem>Scheduling stopped. {g.error}</Problem>}
-          {only ? (
-            <p className="supply-note">
-              {g.per > 0 && (
-                <Link className="text-link" to={supplyPath(slug)}>
+          <DeskHead
+            back={BACK}
+            title={g.name}
+            icon={<GameIcon src={g.icon} name={g.name} size={44} />}
+            actions={
+              only &&
+              g.per > 0 && (
+                <ButtonLink small kind="secondary" to={supplyPath(slug)}>
                   See all of {g.name}
-                </Link>
-              )}
-            </p>
-          ) : (
-            <Tabs<Tab>
-              label="Puzzles"
-              scroll
-              value={tab}
-              onChange={setTab}
-              tabs={[
-                { id: 'waiting', label: `To review ${g.waiting}` },
-                { id: 'days', label: `Scheduled ${g.ahead}` },
-                ...(g.spare || tab === 'approved'
-                  ? [{ id: 'approved' as const, label: `Spare ${g.spare}` }]
-                  : []),
-                { id: 'rejected', label: `Rejected ${g.rejected}` },
-              ]}
-            />
+                </ButtonLink>
+              )
+            }
+          >
+            {g.per > 0 && (
+              <Facts
+                of={[
+                  left(g) + (g.until ? `, through ${shortDay(g.until)}` : ''),
+                  g.low && 'Running low',
+                  busy && 'Scheduling…',
+                ]}
+              />
+            )}
+          </DeskHead>
+          {g.error && <Problem>Scheduling stopped. {g.error}</Problem>}
+          {!only && (
+            <Toolbar>
+              <Tabs<Tab>
+                label="Puzzles"
+                segmented
+                scroll
+                value={tab}
+                onChange={setTab}
+                tabs={[
+                  { id: 'waiting', label: `To review ${n(g.waiting)}` },
+                  { id: 'days', label: `Scheduled ${n(g.ahead)}` },
+                  ...(g.spare || tab === 'approved'
+                    ? [{ id: 'approved' as const, label: `Spare ${n(g.spare)}` }]
+                    : []),
+                  { id: 'rejected', label: `Rejected ${n(g.rejected)}` },
+                ]}
+              />
+            </Toolbar>
           )}
         </>
+      ) : (
+        <DeskHead back={BACK} title="Puzzles" />
       )}
       {tab === 'days' ? (
         <Days slug={slug} only={only} changed={changed} />
@@ -603,8 +453,8 @@ function Body({ slug, only }: { slug: string; only: string | null }) {
 export function Review({ params }: { params: Params }) {
   const only = new URLSearchParams(useSearch()).get('day');
   return (
-    <Shell back={{ to: supplyPath(), label: 'Puzzle supply' }}>
+    <Desk area="puzzles" wide>
       <Body key={`${params.slug} ${only}`} slug={params.slug} only={only} />
-    </Shell>
+    </Desk>
   );
 }

@@ -131,6 +131,9 @@ const GiftFor = later(() => import('./gifts').then((m) => m.GiftFor), null);
 const useModerates = () => can(useSession().actor, 'moderate');
 
 export default defineFeature({
+  moderation: [
+    { area: 'settings', order: 20, component: () => (useModerates() ? <Gifts /> : null) },
+  ],
   routes: [
     { path: PLANS_PATH, component: page(() => import('./plans').then((m) => m.Plans)) },
     {
@@ -151,7 +154,6 @@ export default defineFeature({
     'account.delete': [{ component: Deleting }],
     'home.footer': [{ order: 90, component: Footer }],
     'privacy.section': [{ component: Privacy }],
-    'moderation.section': [{ order: 20, component: () => (useModerates() ? <Gifts /> : null) }],
     'profile.section': [
       {
         order: 90,

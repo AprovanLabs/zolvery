@@ -1,8 +1,9 @@
 // Private games, invitations to them, and review before they are listed.
 import { type ComponentType, useState } from 'react';
-import { can, type GameSummary, offered } from 'zolvery/platform';
-import { useLoad, useSession } from '../app/api';
+import { can, type GameSummary, offered, type ReviewQueue } from 'zolvery/platform';
+import { api, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
+import { moderationPath } from '../app/moderation';
 import {
   BarButton,
   Dialog,
@@ -26,9 +27,9 @@ const Invites = later(() => import('./share').then((m) => m.Invites));
 const TableLink = quietLater(() => import('./share').then((m) => m.TableLink));
 const Leave = quietLater(() => import('./share').then((m) => m.Leave));
 const Delist = quietLater(() => import('./Decide').then((m) => m.DelistDialog));
-const Queue = quietLater(() => import('./Decide').then((m) => m.Queue));
+const Queue = later(() => import('./Decide').then((m) => m.Queue));
 const Unlisting = quietLater(() => import('./Unlisting').then((m) => m.UnlistDialog));
-const UnlistedGames = quietLater(() => import('./Unlisting').then((m) => m.UnlistedGames));
+const UnlistedGames = later(() => import('./Unlisting').then((m) => m.UnlistedGames));
 const Panel = later(() => import('./Panel').then((m) => m.Panel));
 
 const FEW = 5;
@@ -201,14 +202,22 @@ function Status({ game }: Slots['maker.game']) {
 export default defineFeature({
   routes: [
     { path: '/join/:token', component: later(() => import('./share').then((m) => m.JoinPage)) },
-    { path: '/review', component: later(() => import('./Decide').then((m) => m.QueuePage)) },
     {
       path: '/review/submit/:id',
       component: later(() => import('./Submit').then((m) => m.SubmitPage)),
     },
     { path: '/review/:id', component: later(() => import('./Review').then((m) => m.ReviewPage)) },
   ],
+  alias: (path) => (path === '/review' ? moderationPath('reviews') : null),
   unlisted: (who) => sharedGames.get(who),
+  moderation: [
+    {
+      area: 'reviews',
+      component: Queue,
+      waiting: async () => (await api<ReviewQueue>('/review')).open.length,
+    },
+    { area: 'catalog', component: UnlistedGames },
+  ],
   slots: {
     'home.sections': [{ order: -5, component: SharedGames }],
     'game.notice': [{ component: PrivateNotice }],
@@ -226,7 +235,5 @@ export default defineFeature({
     'editor.publish': [
       { component: (h) => h.draft.listed !== undefined && !h.draft.local && <Panel {...h} /> },
     ],
-    'moderation.queue': [{ component: Queue }],
-    'moderation.section': [{ order: -25, component: UnlistedGames }],
   },
 });

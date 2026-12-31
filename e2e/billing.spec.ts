@@ -113,7 +113,7 @@ test.describe('with billing on', () => {
     await m.getByRole('button', { name: 'Give Pro' }).click();
     await expect(m.getByRole('button', { name: 'Take back' })).toBeVisible();
     expect(await plan()).toBe('pro');
-    await m.goto('/moderation');
+    await m.goto('/moderation/settings');
     await expect(m.getByRole('article', { name: 'Flag zolvery-billing' })).toContainText(
       'On for everyone',
     );

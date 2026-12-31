@@ -12,8 +12,9 @@ import {
 import { useAction } from '../app/actions';
 import { api, useApi } from '../app/api';
 import { plural } from '../app/format';
-import { Link } from '../app/router';
-import { Button, Detail, Problem, Row, Rows, Section, SwitchRow } from '../app/ui';
+import { Glyph, Item, Items, Stack, Tag } from '../app/manage';
+import { recount } from '../app/moderation';
+import { Avatar, Button, Detail, Problem, Row, Rows, Section, SwitchRow } from '../app/ui';
 import { shortDay } from '../boards/format';
 import { playPath } from '../play/model';
 
@@ -112,53 +113,69 @@ export function Review() {
       setNext(await api<UsageReview>('/usage/review'));
     });
   return (
-    <Section title="Game ranking">
+    <Section title="Game ranking" aside={r.held.length || undefined}>
       <Problem>{error}</Problem>
-      <div className="usage-review">
-        {r.held.map((h) => (
-          <div key={h.slug} className="card">
-            <h3>
-              <Link to={playPath(h.slug)}>{h.name}</Link>
-            </h3>
-            <p className="muted">
-              {plural(h.players, 'player')} on {shortDay(h.day)}, up from about {h.usual} a day. Its
-              place in the list is on hold.
-            </p>
-            {h.sample.length > 0 && (
-              <>
-                <p className="hint">Newest accounts that played</p>
-                <Rows>
-                  {h.sample.map((p) => (
-                    <Row
-                      key={p.id}
-                      to={profilePath(p.id)}
-                      title={p.name}
-                      actions={
-                        <Button kind="quiet" disabled={busy} onClick={() => exclude(p.id, true)}>
-                          Exclude
-                        </Button>
+      <Stack>
+        {r.held.length > 0 && (
+          <Items>
+            {r.held.map((h) => (
+              <Item
+                key={h.slug}
+                label={`Ranking: ${h.name}`}
+                icon={<Glyph name="chart" />}
+                title={h.name}
+                to={playPath(h.slug)}
+                facts={[`${plural(h.players, 'player')} on ${shortDay(h.day)}`]}
+                end={<Tag strong>On hold</Tag>}
+                actions={
+                  <div className="actions">
+                    <Button
+                      small
+                      disabled={busy}
+                      onClick={() =>
+                        run(async () => {
+                          setNext(
+                            await api<UsageReview>(
+                              `/usage/release/${encodeURIComponent(h.slug)}`,
+                              {},
+                            ),
+                          );
+                          recount();
+                        })
                       }
-                    />
-                  ))}
-                </Rows>
-              </>
-            )}
-            <div className="actions">
-              <Button
-                disabled={busy}
-                onClick={() =>
-                  run(async () =>
-                    setNext(
-                      await api<UsageReview>(`/usage/release/${encodeURIComponent(h.slug)}`, {}),
-                    ),
-                  )
+                    >
+                      Release hold
+                    </Button>
+                  </div>
                 }
               >
-                Release hold
-              </Button>
-            </div>
-          </div>
-        ))}
+                <p className="muted">
+                  Usually about {h.usual} a day play it. Its place in the list is on hold.
+                </p>
+                {h.sample.length > 0 && (
+                  <div>
+                    <p className="hint">Newest accounts that played</p>
+                    <Rows>
+                      {h.sample.map((p) => (
+                        <Row
+                          key={p.id}
+                          to={profilePath(p.id)}
+                          icon={<Avatar name={p.name} player={p.id} />}
+                          title={p.name}
+                          actions={
+                            <Button small disabled={busy} onClick={() => exclude(p.id, true)}>
+                              Exclude
+                            </Button>
+                          }
+                        />
+                      ))}
+                    </Rows>
+                  </div>
+                )}
+              </Item>
+            ))}
+          </Items>
+        )}
         {r.excluded.length > 0 && (
           <div>
             <p className="hint">These accounts don't count toward ranking or ratings.</p>
@@ -167,9 +184,10 @@ export function Review() {
                 <Row
                   key={p.id}
                   to={profilePath(p.id)}
+                  icon={<Avatar name={p.name} player={p.id} />}
                   title={p.name}
                   actions={
-                    <Button kind="quiet" disabled={busy} onClick={() => exclude(p.id, false)}>
+                    <Button small disabled={busy} onClick={() => exclude(p.id, false)}>
                       Include
                     </Button>
                   }
@@ -178,7 +196,7 @@ export function Review() {
             </Rows>
           </div>
         )}
-      </div>
+      </Stack>
     </Section>
   );
 }

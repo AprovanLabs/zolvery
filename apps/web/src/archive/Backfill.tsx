@@ -13,9 +13,18 @@ import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
 import type { Slots } from '../app/features';
 import { plural } from '../app/format';
+import { Fold, Stack, Tag } from '../app/manage';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
-import { Button, ChoiceRow, Load, optionsOf, Problem, Section, SwitchRow } from '../app/ui';
+import {
+  Button,
+  ChoiceRow,
+  Load,
+  optionsOf,
+  Problem,
+  Section,
+  SelectRow,
+  SwitchRow,, Meter } from '../app/ui';
 import { usd } from '../assist/Budget';
 import { showContent } from '../boards/text';
 import { readBatch, type Upload } from './batch';
@@ -48,8 +57,9 @@ function Batch({ batch, changed }: { batch: BackfillBatch; changed: () => void }
         <b>
           {batch.made} of {plural(batch.count, 'day')} generated
         </b>
-        <span className="tag">{batch.resting ? 'Waiting to retry' : STATE[batch.status]}</span>
+        <Tag>{batch.resting ? 'Waiting to retry' : STATE[batch.status]}</Tag>
       </div>
+      {batch.status === 'running' && <Meter value={batch.made} max={batch.count} />}
       <p className="hint">
         {usd(batch.spent)} of {usd(batch.ceiling)} spent
         {batch.held > 0 && ` · ${batch.held} waiting for approval`}
@@ -60,7 +70,9 @@ function Batch({ batch, changed }: { batch: BackfillBatch; changed: () => void }
       ) : (
         batch.made > 0 && (
           <div className="actions">
-            <Button onClick={() => setOpen(true)}>Show days</Button>
+            <Button small onClick={() => setOpen(true)}>
+              Show days
+            </Button>
           </div>
         )
       )}
@@ -215,28 +227,25 @@ function Form({
                 />
               </label>
               {list.length > 0 && list.length <= room.batch && (
-                <details className="fill-titles">
-                  <summary>Add titles (optional)</summary>
-                  <div className="form">
-                    {list.map((e, i) => (
-                      <label className="field" key={i}>
-                        <span className="fill-clip">
-                          {i + 1}. {showContent(e.content)}
-                        </span>
-                        <input
-                          aria-label={`Title for puzzle ${i + 1}`}
-                          maxLength={st.upload!.title}
-                          value={titles[i] ?? e.title ?? ''}
-                          onChange={(ev) => {
-                            const next = list.map((_, j) => titles[j] ?? list[j].title ?? '');
-                            next[i] = ev.target.value;
-                            edit(setTitles)(next);
-                          }}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </details>
+                <Fold label="Add titles (optional)">
+                  {list.map((e, i) => (
+                    <label className="field" key={i}>
+                      <span className="fill-clip">
+                        {i + 1}. {showContent(e.content)}
+                      </span>
+                      <input
+                        aria-label={`Title for puzzle ${i + 1}`}
+                        maxLength={st.upload!.title}
+                        value={titles[i] ?? e.title ?? ''}
+                        onChange={(ev) => {
+                          const next = list.map((_, j) => titles[j] ?? list[j].title ?? '');
+                          next[i] = ev.target.value;
+                          edit(setTitles)(next);
+                        }}
+                      />
+                    </label>
+                  ))}
+                </Fold>
               )}
             </>
           ) : (
@@ -335,7 +344,7 @@ function Panel({ slug }: { slug: string }) {
   return (
     <Load of={loaded}>
       {(st) => (
-        <div className="fill">
+        <Stack>
           <p className="muted">
             {st.first ? (
               <>
@@ -367,41 +376,42 @@ function Panel({ slug }: { slug: string }) {
             <Batch key={b.id} batch={b} changed={reload} />
           ))}
           {st.entries.length > 0 && (
-            <details className="fill-added">
-              <summary>Uploaded past days ({st.upload?.used ?? st.entries.length})</summary>
-              {can(actor, 'moderate') && st.entries.some((e) => !e.held) && (
-                <p className="hint">Withdrawing a day also clears its replays.</p>
-              )}
-              <Problem>{drop.error}</Problem>
-              {st.entries.map((e) => (
-                <div className="board-day" key={e.key}>
-                  <b>{shortDay(e.key)}</b>
-                  {e.held && <small className="tag">In review</small>}
-                  <span>
-                    {e.title && `${e.title} · `}
-                    {showContent(e.content)}
-                  </span>
-                  {(e.held || can(actor, 'moderate')) && (
-                    <Button
-                      kind="quiet"
-                      disabled={drop.busy}
-                      aria-label={`Withdraw ${shortDay(e.key)}`}
-                      onClick={() =>
-                        drop.run(async () => {
-                          await api(`${path}/${e.key}`, {}, 'DELETE');
-                          setNote(`Withdrew ${shortDay(e.key)}.`);
-                          reload();
-                        })
-                      }
-                    >
-                      Withdraw
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </details>
+            <Fold label={`Uploaded past days (${st.upload?.used ?? st.entries.length})`}>
+              <div className="fill-added">
+                {can(actor, 'moderate') && st.entries.some((e) => !e.held) && (
+                  <p className="hint">Withdrawing a day also clears its replays.</p>
+                )}
+                <Problem>{drop.error}</Problem>
+                {st.entries.map((e) => (
+                  <div className="fill-day" key={e.key}>
+                    <b>{shortDay(e.key)}</b>
+                    {e.held && <small className="tag">In review</small>}
+                    <span>
+                      {e.title && `${e.title} · `}
+                      {showContent(e.content)}
+                    </span>
+                    {(e.held || can(actor, 'moderate')) && (
+                      <Button
+                        kind="quiet"
+                        disabled={drop.busy}
+                        aria-label={`Withdraw ${shortDay(e.key)}`}
+                        onClick={() =>
+                          drop.run(async () => {
+                            await api(`${path}/${e.key}`, {}, 'DELETE');
+                            setNote(`Withdrew ${shortDay(e.key)}.`);
+                            reload();
+                          })
+                        }
+                      >
+                        Withdraw
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </Fold>
           )}
-        </div>
+        </Stack>
       )}
     </Load>
   );
@@ -423,26 +433,25 @@ export function ModerateBackfill() {
     <Section title={TITLE}>
       <Load of={games}>
         {(all) => (
-          <div className="fill">
-            <label className="field">
-              <span>Game</span>
-              <select value={slug} onChange={(e) => setSlug(e.target.value)}>
-                <option value="">Choose a game</option>
-                {all
+          <Stack>
+            {!slug && <p className="muted">Fill in earlier dates in a game's archive.</p>}
+            <SelectRow
+              label="Game"
+              value={slug}
+              onChange={setSlug}
+              options={[
+                { value: '', label: 'Choose a game' },
+                ...all
                   .filter(
                     (g) =>
                       g.ownerId === null && hasArchive(g.manifest) && can(actor, 'game.author', g),
                   )
                   .sort((a, b) => a.manifest.name.localeCompare(b.manifest.name))
-                  .map((g) => (
-                    <option key={g.slug} value={g.slug}>
-                      {g.manifest.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
+                  .map((g) => ({ value: g.slug, label: g.manifest.name })),
+              ]}
+            />
             {slug && <Panel key={slug} slug={slug} />}
-          </div>
+          </Stack>
         )}
       </Load>
     </Section>

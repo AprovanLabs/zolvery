@@ -13,17 +13,7 @@ import {
 import { useAction } from '../app/actions';
 import { api, useApi, useSession } from '../app/api';
 import { fullDate, plural } from '../app/format';
-import {
-  Avatar,
-  Button,
-  Load,
-  Problem,
-  Row,
-  Rows,
-  Section,
-  SelectRow,
-  TextButton,
-} from '../app/ui';
+import { Avatar, Button, Load, Problem, Row, Rows, Section, SelectRow } from '../app/ui';
 
 const SPANS = [
   { value: 30, label: '30 days' },
@@ -127,7 +117,8 @@ export function AllGifts() {
                   title={g.name}
                   detail={`Complimentary ${describe(g)}`}
                   actions={
-                    <TextButton
+                    <Button
+                      small
                       disabled={act.busy}
                       aria-label={`Take back ${g.name}'s plan`}
                       onClick={() =>
@@ -135,7 +126,7 @@ export function AllGifts() {
                       }
                     >
                       Take back
-                    </TextButton>
+                    </Button>
                   }
                 />
               ))}

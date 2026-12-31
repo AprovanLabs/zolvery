@@ -26,9 +26,6 @@
     opacity: 1;
   }
 }
-.mod-case > .text-link {
-  justify-self: start;
-}
 .mod-text {
   overflow-wrap: anywhere;
 }
@@ -97,91 +94,11 @@
   accent-color: var(--ink);
 }
 
-.mod-cases,
-.mod-reports {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mod-cases {
-  display: grid;
-  gap: 12px;
-}
-.mod-case {
-  overflow-wrap: anywhere;
-}
-.mod-case .btn {
-  height: 36px;
-  padding: 0 14px;
-}
-.mod-subject h3 {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 15px;
-  font-weight: 600;
-}
-.mod-subject h3 a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.mod-subject > p {
-  color: var(--muted);
-  font-size: 12.5px;
-}
-.mod-entry {
-  margin: 10px 0 0;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  background: var(--soft);
-}
-.mod-why {
-  color: var(--muted-strong);
-}
-.mod-why b {
-  color: var(--ink);
-  font-weight: 600;
-}
-.mod-reports {
-  display: grid;
-  gap: 8px;
-}
-.mod-reports p {
-  white-space: pre-line;
-}
-.mod-reports small {
-  color: var(--muted);
-  font-size: 12.5px;
-}
-.mod-empty {
-  padding: 12px 0;
-}
 /* Keeps the viewer's own score in line with the others. */
 .board-rows:has(.mod-more) .board-line:not(:has(.mod-more))::after {
   content: "";
   flex: none;
   width: 18px;
-}
-
-.mod-ai {
-  display: grid;
-  gap: 6px;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-.mod-ai b {
-  font-weight: 600;
-}
-.mod-ai summary {
-  color: var(--muted-strong);
-  cursor: pointer;
-}
-.mod-ai pre {
-  max-height: 320px;
-  margin-top: 6px;
-  overflow: auto;
-  font-size: 12px;
-  white-space: pre-wrap;
 }
 
 .mod-ai-icon {
@@ -193,7 +110,6 @@
   display: block;
   width: 160px;
   height: 160px;
-  margin-top: 10px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--soft);
@@ -202,5 +118,4 @@
 .mod-form > .mod-picture {
   width: 112px;
   height: 112px;
-  margin: 0;
 }

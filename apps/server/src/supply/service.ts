@@ -400,8 +400,10 @@ export function createSupply(app: App, { manual = false } = {}) {
       return { games, low: L.low };
     },
 
-    page(game: GameDetail, state: string, after: number): SupplyPage {
+    page(game: GameDetail, state: string, after: number, limit = L.page): SupplyPage {
       if (!STATES.includes(state as SupplyState)) throw new HttpError(400, 'Unknown state');
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > SUPPLY.decide)
+        throw new HttpError(400, `Ask for 1 to ${SUPPLY.decide} items`);
       const names = titles(game.slug);
       // The newest come first among rejected items.
       const back = state === 'rejected';
@@ -411,12 +413,12 @@ export function createSupply(app: App, { manual = false } = {}) {
         game.slug,
         state,
         back && !after ? Number.MAX_SAFE_INTEGER : after,
-        L.page + 1,
+        limit + 1,
       );
       return {
         game: summary(game),
-        items: rows.slice(0, L.page).map((r) => view(r, names)),
-        after: rows.length > L.page ? rows[L.page - 1].id : null,
+        items: rows.slice(0, limit).map((r) => view(r, names)),
+        after: rows.length > limit ? rows[limit - 1].id : null,
       };
     },
 

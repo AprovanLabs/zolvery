@@ -6,6 +6,7 @@ import {
   hasAccount,
   type Rating,
   type RatingAsk,
+  type UsageReview,
 } from 'zolvery/platform';
 import type { MatchHost } from 'zolvery/runtime';
 import { api, useSession } from '../app/api';
@@ -164,12 +165,19 @@ function ExcludeAction({ profile }: Slots['profile.section']) {
 }
 
 export default defineFeature({
+  moderation: [
+    {
+      area: 'catalog',
+      order: -10,
+      component: Review,
+      waiting: async () => (await api<UsageReview>('/usage/review')).held.length,
+    },
+  ],
   slots: {
     'game.result': [{ order: 90, component: AfterGame }],
     'game.about': [{ order: 10, component: Mine }],
     'review.panel': [{ order: 10, component: ({ game }) => <ForReview id={game.slug} /> }],
     'stats.more': [{ component: Totals }],
-    'moderation.section': [{ order: -10, component: Review }],
     'profile.section': [{ order: 100, component: ExcludeAction }],
   },
 });

@@ -85,6 +85,7 @@ export function supplyFeature({ manual = false } = {}) {
             await gameOf(ctx),
             q.get('state') ?? 'waiting',
             Number.isSafeInteger(after) ? after : 0,
+            Number(q.get('limit') ?? BUDGET.supply.page),
           );
         },
         mod,

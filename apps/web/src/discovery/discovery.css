@@ -6,8 +6,7 @@
 .listing-form .field {
   margin: 0;
 }
-.listing-settle,
-.listing-list {
+.listing-settle {
   display: grid;
   gap: 12px;
 }

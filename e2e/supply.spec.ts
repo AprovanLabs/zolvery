@@ -68,7 +68,10 @@ test('a moderator imports, reviews, and withdraws puzzles @phone', async ({ page
   await clear(page.request, slug);
 
   await page.goto('/moderation');
-  await page.getByRole('link', { name: /^Import puzzles/ }).click();
+  await page
+    .getByRole('navigation', { name: 'Moderation areas' })
+    .getByRole('link', { name: /^Puzzles/ })
+    .click();
   await expect(page.getByRole('heading', { name: 'Puzzle supply' })).toBeVisible();
   const file = page.getByLabel('Batch files');
   await file.setInputFiles({
@@ -114,6 +117,101 @@ test('a moderator imports, reviews, and withdraws puzzles @phone', async ({ page
   await day.getByRole('button', { name: 'Withdraw day' }).click();
   await day.getByRole('button', { name: 'Confirm withdraw' }).click();
   await expect(page.getByText('Nothing scheduled yet.')).toBeVisible();
+});
+
+test('a moderator reviews a long queue in bulk @phone', async ({ page }, info) => {
+  const phone = info.project.name === 'phone';
+  const { slug, per, content } = GAMES[phone ? 'phone' : 'desktop'];
+  const id = unique('bulk');
+  await signIn(page.request, 'e2e-mod');
+  await clear(page.request, slug);
+  const batch: SupplyBatch = {
+    id,
+    game: slug,
+    title: 'Long quarter',
+    per,
+    items: Array.from({ length: 60 }, (_, i) => {
+      const ask = `Bulk ${i} of ${id}`;
+      return {
+        id: `${id}-${i}`,
+        ask,
+        answer: '1969',
+        detail: 'A note shown after the guess.',
+        group: i < 30 ? 'Odd' : 'Even',
+        level: 1,
+        sources: [{ label: 'Wikidata', url: 'https://www.wikidata.org/wiki/Q43653' }],
+        content: content(ask),
+      };
+    }),
+  };
+  expect((await page.request.post('/api/supply/import', { data: batch })).ok()).toBe(true);
+
+  await page.goto(`/moderation/puzzles/${slug}`);
+  const items = page.locator('.supply-item');
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
+  await expect(items).toHaveCount(50);
+  await page.getByLabel('Items per page').selectOption('25');
+  await expect(items).toHaveCount(25);
+  await expect(page.getByText('1–25 of 60')).toBeVisible();
+  expect(await fits(page)).toBe(true);
+
+  await button('Next page').click();
+  await expect(page.getByText('26–50 of 60')).toBeVisible();
+  await button('Previous page').click();
+  await button('Hide details').click();
+  await expect(items.first()).not.toContainText('A note shown');
+
+  await items.nth(0).getByRole('button', { name: 'Reject' }).click();
+  await items
+    .nth(2)
+    .getByRole('button', { name: 'Reject' })
+    .click({ modifiers: ['Shift'] });
+  await expect(button('Approve 22, reject 3')).toBeVisible();
+  await button('Clear marks').click();
+  if (!phone) {
+    await page.keyboard.press('j');
+    await page.keyboard.press('x');
+    await expect(button('Approve 24, reject 1')).toBeVisible();
+    await page.keyboard.press('k');
+    await page.keyboard.press('x');
+  }
+
+  await page.getByLabel('Topic').selectOption('Odd');
+  await button('Mark 25 to reject').click();
+  await button('Decide all 30').click();
+  await page.route('**/decide', (r) => r.fulfill({ status: 500, json: { error: 'Busy now' } }));
+  await page.getByRole('dialog').getByRole('button', { name: 'Approve 5, reject 25' }).click();
+  await expect(page.getByRole('alert')).toContainText('Busy now');
+  await expect(items).toHaveCount(25);
+  await page.unroute('**/decide');
+
+  await button('Reject 25').click();
+  await expect(page.getByRole('status')).toHaveText('Rejected 25');
+  await expect(items).toHaveCount(5);
+  await button('Undo').click();
+  await expect(items).toHaveCount(25);
+  await button('Clear filters').click();
+  await button('Clear marks').click();
+
+  await page.getByLabel('Search items').fill('no such thing');
+  await expect(page.getByText('Nothing matches.')).toBeVisible();
+  await page.getByLabel('Search items').fill('even');
+  await button('Decide all 30').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Approve 30' }).click();
+  await expect(page.getByText('Approved 30.')).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await button('Undo').click();
+  await expect(page.getByText('60 to review')).toBeVisible();
+
+  await button('Mark 25 to reject').click();
+  await button('Reject 25').click();
+  await expect(items).toHaveCount(5);
+  await page.getByRole('button', { name: /^Rejected/ }).click();
+  await page.getByLabel('Search items').fill(id);
+  await page.getByLabel('Select page').check();
+  await button('Review again (25)').click();
+  await expect(page.getByText('Sent 25 back for review.')).toBeVisible();
+  await clear(page.request, slug);
 });
 
 test('a player reports a mistake in a daily puzzle', async ({ page, baseURL }) => {

@@ -7,8 +7,9 @@ import {
   isLength,
   isPublic,
   LENGTHS,
+  type Proposal,
 } from 'zolvery/platform';
-import { useSession } from '../app/api';
+import { api, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { Link } from '../app/router';
 import { BarButton, Detail, Dialog, later, Section } from '../app/ui';
@@ -102,6 +103,14 @@ function CurateAction({ game }: GameSlot) {
 }
 
 export default defineFeature({
+  moderation: [
+    {
+      area: 'reviews',
+      order: 10,
+      component: Proposals,
+      waiting: async () => (await api<Proposal[]>('/discovery/proposals')).length,
+    },
+  ],
   slots: {
     'setup.more': [
       { order: 100, component: ({ game }) => isPublic(game) && <Related game={game} /> },
@@ -122,6 +131,5 @@ export default defineFeature({
     ],
     'review.submit': [{ component: ({ draft }) => <Mine key={draft.id} draft={draft} /> }],
     'review.panel': [{ component: (p: Slots['review.panel']) => p.listing && <Review {...p} /> }],
-    'moderation.section': [{ order: -20, component: Proposals }],
   },
 });

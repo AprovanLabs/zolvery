@@ -38,7 +38,7 @@ function Current() {
     const params = match(r.path, path);
     if (params)
       return (
-        <Boundary key={path}>
+        <Boundary key={r.keep ?? path}>
           <r.component params={params} />
         </Boundary>
       );

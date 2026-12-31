@@ -93,7 +93,7 @@ test('submits a game and a reviewer lists it @phone', async ({ page, browser, ba
   const context = await browser.newContext({ baseURL, viewport: page.viewportSize() });
   const mod = await context.newPage();
   await signIn(mod.request, 'e2e-mod');
-  await mod.goto('/moderation');
+  await mod.goto('/moderation/reviews');
   await mod.getByRole('link', { name: new RegExp(name) }).click();
   await expect(mod.getByText('My first game')).toBeVisible();
   await expect(board(mod).getByText('Taps: 0')).toBeVisible();

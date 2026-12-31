@@ -107,7 +107,7 @@ test('shows makers rating totals', async ({ page, baseURL, browser }) => {
   const toggle = page.getByRole('switch', { name: 'Count toward game ranking' });
   await toggle.click();
   await expect(toggle).not.toBeChecked();
-  await page.goto('/moderation');
+  await page.goto('/moderation/catalog');
   await page.getByRole('button', { name: 'Include' }).click();
   await expect(page.getByRole('button', { name: 'Include' })).toHaveCount(0);
 });

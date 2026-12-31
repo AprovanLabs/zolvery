@@ -74,7 +74,7 @@ test('a moderator unlists and relists a game @phone', async ({ page, browser, ba
   await expect(row(player).first()).toBeVisible();
 
   await mod.request.post(`/api/games/${slug}/unlisted`, { data: { on: true } });
-  await mod.goto('/moderation');
+  await mod.goto('/moderation/catalog');
   expect(await fits(mod)).toBe(true);
   await button(mod, `Relist ${name}`).click();
   await expect(button(mod, `Relist ${name}`)).toHaveCount(0);

@@ -20,7 +20,9 @@ import {
 import { useAction } from '../app/actions';
 import { ApiFailure, api, useApi, useSession } from '../app/api';
 import type { Slots } from '../app/features';
-import { Link } from '../app/router';
+import { ago } from '../app/format';
+import { Glyph, Item, Items } from '../app/manage';
+import { recount } from '../app/moderation';
 import {
   Button,
   Chips,
@@ -332,11 +334,12 @@ function Settle({
       <Problem>{error}</Problem>
       <div className="actions">
         {info.proposed && !approving && (
-          <Button disabled={busy} onClick={() => act({ meta: info.proposed! })}>
+          <Button small disabled={busy} onClick={() => act({ meta: info.proposed! })}>
             Confirm details
           </Button>
         )}
         <Button
+          small
           kind={info.proposed && !approving ? 'quiet' : 'secondary'}
           disabled={busy}
           onClick={() => setOpen(true)}
@@ -385,17 +388,27 @@ export function Proposals() {
   if (!left.length) return null;
   return (
     <Section title="Listing changes" aside={left.length}>
-      <div className="listing-list">
+      <Items>
         {left.map((p) => (
-          <article key={p.id} className="card" aria-label={`Listing: ${p.name}`}>
-            <div>
-              <h3>{p.slug ? <Link to={playPath(p.slug)}>{p.name}</Link> : p.name}</h3>
-              <p className="hint">by {p.author}</p>
-            </div>
-            <Settle info={p} done={() => setSettled((s) => [...s, p.id])} />
-          </article>
+          <Item
+            key={p.id}
+            article
+            label={`Listing: ${p.name}`}
+            icon={<Glyph name="edit" />}
+            title={p.name}
+            to={p.slug ? playPath(p.slug) : null}
+            facts={[`by ${p.author}`, ago(p.at)]}
+          >
+            <Settle
+              info={p}
+              done={() => {
+                setSettled((s) => [...s, p.id]);
+                recount();
+              }}
+            />
+          </Item>
         ))}
-      </div>
+      </Items>
     </Section>
   );
 }

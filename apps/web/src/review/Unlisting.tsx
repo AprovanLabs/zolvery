@@ -1,9 +1,21 @@
 // Moderators take games out of the catalog and put them back.
 import { useState } from 'react';
-import type { GameDetail, GameSummary } from 'zolvery/platform';
+import type { GameSummary } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
-import { Button, Dialog, GameIcon, Load, Problem, Row, Rows, Section } from '../app/ui';
+import { Empty, Stack, useSaid } from '../app/manage';
+import {
+  Button,
+  Dialog,
+  GameIcon,
+  Load,
+  Problem,
+  Row,
+  Rows,
+  SearchField,
+  Section,
+} from '../app/ui';
+import { search } from '../home/shelves';
 import { players, playPath } from '../play/model';
 import { setUnlisted } from './data';
 
@@ -13,33 +25,132 @@ export function UnlistDialog({
   onClose,
   done,
 }: {
-  game: GameDetail;
+  game: GameSummary;
   onClose: () => void;
   done: () => void;
 }) {
   const { busy, error, run } = useAction();
   const on = !game.unlisted;
   return (
-    <Dialog title={`${on ? 'Unlist' : 'Relist'} this game?`} onClose={onClose}>
+    <Dialog
+      title={`${on ? 'Unlist' : 'Relist'} this game?`}
+      onClose={onClose}
+      footer={
+        <>
+          <Button kind="quiet" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            kind="primary"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await setUnlisted(game.slug, on);
+                done();
+              })
+            }
+          >
+            {on ? 'Unlist game' : 'Relist game'}
+          </Button>
+        </>
+      }
+    >
+      <div className="featured-head">
+        <GameIcon src={game.icon} name={game.manifest.name} />
+        <b>{game.manifest.name}</b>
+      </div>
       <p className="muted">
         {on
           ? `Only moderators${game.ownerId ? ` and ${game.author}` : ''} will be able to find or play it. Leaderboards, favorites, and games in progress are kept, and come back when you relist it.`
           : 'Everyone will be able to find and play it again, with its leaderboards and games in progress as they were.'}
       </p>
       <Problem>{error}</Problem>
-      <Button
-        kind="primary"
-        disabled={busy}
-        onClick={() =>
-          run(async () => {
-            await setUnlisted(game.slug, on);
-            done();
-          })
-        }
-      >
-        {on ? 'Unlist game' : 'Relist game'}
-      </Button>
     </Dialog>
+  );
+}
+
+const GameRow = ({
+  g,
+  verb,
+  disabled,
+  onClick,
+}: {
+  g: GameSummary;
+  verb: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) => (
+  <Row
+    to={playPath(g.slug)}
+    icon={<GameIcon src={g.icon} name={g.manifest.name} size={40} />}
+    title={g.manifest.name}
+    detail={`By ${g.author} · ${players(g.manifest)}`}
+    actions={
+      <Button small disabled={disabled} aria-label={`${verb} ${g.manifest.name}`} onClick={onClick}>
+        {verb}
+      </Button>
+    }
+  />
+);
+
+/** Most matches shown while looking for a game to unlist. */
+const MATCHES = 6;
+
+function Finder({ away, done }: { away: ReadonlySet<string>; done: (g: GameSummary) => void }) {
+  const [q, setQ] = useState('');
+  const [asked, setAsked] = useState(false);
+  const [pick, setPick] = useState<GameSummary | null>(null);
+  const games = useLoad(asked ? 'games' : '', () =>
+    asked ? api<GameSummary[]>('/games') : Promise.resolve([]),
+  );
+  return (
+    <Section title="Unlist a game">
+      <Stack>
+        <SearchField
+          label="Find a game to unlist"
+          value={q}
+          onFocus={() => setAsked(true)}
+          onChange={(v) => {
+            setAsked(true);
+            setQ(v);
+          }}
+        />
+        {q.trim() ? (
+          <Load of={games}>
+            {(all) => {
+              const found = search(
+                all.filter((g) => !g.unlisted && !g.private && !away.has(g.slug)),
+                q,
+              ).slice(0, MATCHES);
+              return found.length ? (
+                <Rows>
+                  {found.map((g) => (
+                    <GameRow key={g.slug} g={g} verb="Unlist" onClick={() => setPick(g)} />
+                  ))}
+                </Rows>
+              ) : (
+                <p className="muted">No listed games match.</p>
+              );
+            }}
+          </Load>
+        ) : (
+          <p className="hint">
+            An unlisted game leaves the catalog until you relist it. Its leaderboards are kept.
+          </p>
+        )}
+      </Stack>
+      {pick && (
+        <UnlistDialog
+          game={pick}
+          onClose={() => setPick(null)}
+          done={() => {
+            setPick(null);
+            setQ('');
+            done(pick);
+          }}
+        />
+      )}
+    </Section>
   );
 }
 
@@ -49,47 +160,58 @@ export function UnlistedGames() {
   const loaded = useLoad(actor.id ?? '', () => api<GameSummary[]>('/shared'), { keep: true });
   const [back, setBack] = useState<string[]>([]);
   const { busy, error, run } = useAction();
+  const { say, toast } = useSaid();
   const left = (all: GameSummary[]) => all.filter((g) => g.unlisted && !back.includes(g.slug));
-  const count = loaded.status === 'ready' ? left(loaded.data).length : 0;
+  const list = loaded.status === 'ready' ? left(loaded.data) : [];
+  const again = (g: GameSummary) => {
+    setBack((b) => b.filter((s) => s !== g.slug));
+    loaded.retry();
+  };
   return (
-    <Section title="Unlisted games" aside={count || undefined}>
-      <Load of={loaded}>
-        {(all) =>
-          count ? (
-            <Rows>
-              {left(all).map((g) => (
-                <Row
-                  key={g.slug}
-                  to={playPath(g.slug)}
-                  icon={<GameIcon src={g.icon} name={g.manifest.name} />}
-                  title={g.manifest.name}
-                  detail={`By ${g.author} · ${players(g.manifest)}`}
-                  actions={
-                    <Button
-                      kind="quiet"
-                      disabled={busy}
-                      aria-label={`Relist ${g.manifest.name}`}
-                      onClick={() =>
-                        run(async () => {
-                          await setUnlisted(g.slug, false);
-                          setBack((b) => [...b, g.slug]);
-                        })
-                      }
-                    >
-                      Relist
-                    </Button>
-                  }
-                />
-              ))}
-            </Rows>
-          ) : (
-            <p className="muted">
-              No games are unlisted. To unlist one, open it and look under About.
-            </p>
-          )
-        }
-      </Load>
-      <Problem>{error}</Problem>
-    </Section>
+    <>
+      <Section title="Unlisted games" aside={list.length || undefined}>
+        <Load of={loaded}>
+          {() =>
+            list.length ? (
+              <Rows>
+                {list.map((g) => (
+                  <GameRow
+                    key={g.slug}
+                    g={g}
+                    verb="Relist"
+                    disabled={busy}
+                    onClick={() =>
+                      run(async () => {
+                        await setUnlisted(g.slug, false);
+                        setBack((b) => [...b, g.slug]);
+                        say(`${g.manifest.name} is back in the catalog`, () =>
+                          run(async () => {
+                            await setUnlisted(g.slug, true);
+                            again(g);
+                          }),
+                        );
+                      })
+                    }
+                  />
+                ))}
+              </Rows>
+            ) : (
+              <Empty icon="hidden" title="No games are unlisted.">
+                Every approved game is in the catalog.
+              </Empty>
+            )
+          }
+        </Load>
+        <Problem>{error}</Problem>
+      </Section>
+      <Finder
+        away={new Set(list.map((g) => g.slug))}
+        done={(g) => {
+          again(g);
+          say(`${g.manifest.name} is unlisted`);
+        }}
+      />
+      {toast}
+    </>
   );
 }

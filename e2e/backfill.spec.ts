@@ -100,7 +100,7 @@ test.describe('built-in and uploaded days', () => {
   test('uploads titled days from the moderation page @phone', async ({ page }) => {
     const slug = await s.custom(WORDS);
     await signIn(page, 'mod');
-    await page.goto(`${s.url}/moderation`);
+    await page.goto(`${s.url}/moderation/puzzles`);
     await page.route('**/backfill', (r) => r.fulfill({ status: 500, json: { error: 'Busy now' } }));
     await panel(page).getByLabel('Game').selectOption(slug);
     await expect(panel(page).getByText('Busy now')).toBeVisible();
