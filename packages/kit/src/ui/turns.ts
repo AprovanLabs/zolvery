@@ -175,6 +175,8 @@ export function usePick(cards: readonly PlayingCard[], max: number, key: string 
     full,
     has,
     toggle,
+    /** Replaces the choice, as when one press picks a whole group. */
+    set: (next: readonly PlayingCard[]) => setDraft({ key, cards: next.slice(0, max) }),
     clear: () => setDraft({ key, cards: [] }),
     hand: {
       onPlay: toggle,
