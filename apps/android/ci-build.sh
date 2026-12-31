@@ -3,7 +3,7 @@
 #   ci-build.sh apk      Signed APK to install directly. BUILD numbers it.
 #   ci-build.sh release  Signed bundle for Google Play.
 #   ci-build.sh debug    APK signed with a throwaway debug key.
-# Writes FILE, PACKAGE, VERSION, and FINGERPRINT to $GITHUB_ENV when set.
+# Writes FILE, VERSION, and FINGERPRINT to $GITHUB_ENV when set.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -79,5 +79,5 @@ fi
 echo "Built out/$file ($package, version $name, code $code)"
 echo "Certificate SHA-256: $fp"
 if [ -n "${GITHUB_ENV:-}" ]; then
-  printf 'FILE=%s\nPACKAGE=%s\nVERSION=%s (%s)\nFINGERPRINT=%s\n' "$file" "$package" "$name" "$code" "$fp" >>"$GITHUB_ENV"
+  printf 'FILE=%s\nVERSION=%s (%s)\nFINGERPRINT=%s\n' "$file" "$name" "$code" "$fp" >>"$GITHUB_ENV"
 fi

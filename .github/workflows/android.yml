@@ -79,7 +79,6 @@ jobs:
           {
             echo "### [Download $FILE]($URL)"
             echo
-            echo "- Application id: \`$PACKAGE\`"
             echo "- Version: $VERSION"
             echo "- Certificate SHA-256: \`$FINGERPRINT\`"
             if [ "$BUILD_TYPE" != debug ]; then
