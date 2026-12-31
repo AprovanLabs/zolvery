@@ -20,7 +20,7 @@ export const SIZE = 700;
 export const MID = SIZE / 2;
 export const R = 23;
 /** How far each pocket's center sits from the edges, and its reach. */
-export const INSET = 33;
+export const INSET = 38;
 export const MOUTH = 28;
 /** Distance of each baseline from its edge. */
 export const DEPTH = 120;

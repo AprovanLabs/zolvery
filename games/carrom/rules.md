@@ -10,7 +10,7 @@ Pocket one of your own discs and you flick again. Otherwise the turn passes. If 
 
 ## The queen
 
-Either player may take the queen, marked Q. Pocket it and you flick again. To keep it, cover it by pocketing one of your own discs on the same flick or the next one. If you miss, the queen goes back to the center.
+Either player may take the queen, the black disc with a crown. Pocket it and you flick again. To keep it, cover it by pocketing one of your own discs on the same flick or the next one. If you miss, the queen goes back to the center.
 
 Nobody can finish while the queen is uncovered. A last disc pocketed too early goes back to the center.
 

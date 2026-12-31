@@ -69,7 +69,7 @@ test('plays by keyboard and fouls in a shared game', async ({ page }) => {
   // Aim at the bottom left pocket and flick the striker in.
   const t = (await board(page).boundingBox())!;
   const k = t.width / 756;
-  await page.mouse.click(t.x + 61 * k, t.y + (28 + 667) * k);
+  await page.mouse.click(t.x + 66 * k, t.y + (28 + 662) * k);
   await expect(aim(page)).toContainText('toward a hole');
   await power(page).focus();
   await page.keyboard.press('Enter');

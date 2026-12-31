@@ -25,13 +25,11 @@ import {
   first,
   flick,
   HI,
-  INSET,
   LO,
   left,
   lineY,
   MID,
   MOST,
-  MOUTH,
   nearest,
   owner,
   type Play,
@@ -93,7 +91,24 @@ export const game = defineGame({
 const FRAME = 28;
 const RANGE: [number, number] = [0.15, 1];
 const STRIKER: Ball = { name: 'Striker', puck: true, mark: 'diamond' };
-const CROWN: Ball = { name: 'Queen', color: 'var(--z-ink)', label: 'Q' };
+// The crown is painted into the queen's fill, so it travels and drops with her.
+const CROWN: Ball = { name: 'Queen', color: 'url(#flick-queen)' };
+const CROWN_PATH = 'M-12 9L-14 -8L-6 -1L0 -11L6 -1L14 -8L12 9Z';
+
+function Crown() {
+  return (
+    <g>
+      <circle r={R} fill="var(--z-ink)" />
+      <path
+        d={CROWN_PATH}
+        fill="var(--z-gold)"
+        stroke="var(--z-gold)"
+        strokeWidth={3}
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
 const HELPER: Ball = { name: 'Orange disc', seat: 1, puck: true };
 const BLOCKER: Ball = { name: 'Blocker', color: 'var(--z-faint)', puck: true, mark: 'bar' };
 
@@ -154,9 +169,14 @@ function Baseline({ y, seat, on }: { y: number; seat: number; on: boolean }) {
 }
 
 function Surface({ lines }: { lines: { y: number; seat: number; on: boolean }[] }) {
-  const edge = INSET + MOUTH + 6;
   return (
     <g>
+      <defs>
+        <pattern id="flick-queen" width={1} height={1} viewBox={`${-R} ${-R} ${2 * R} ${2 * R}`}>
+          <rect x={-R} y={-R} width={2 * R} height={2 * R} fill="var(--z-ink)" />
+          <Crown />
+        </pattern>
+      </defs>
       <rect
         x={-FRAME + 2}
         y={-FRAME + 2}
@@ -167,8 +187,14 @@ function Surface({ lines }: { lines: { y: number; seat: number; on: boolean }[] 
         stroke="var(--z-ink)"
         strokeWidth={4}
       />
-      <rect width={SIZE} height={SIZE} fill="var(--z-ink)" />
-      <rect width={SIZE} height={SIZE} rx={edge} fill="#cfd6e2" />
+      <rect
+        width={SIZE}
+        height={SIZE}
+        rx={8}
+        fill="#cfd6e2"
+        stroke="var(--z-ink)"
+        strokeWidth={4}
+      />
       <g fill="none" stroke="var(--z-deep)" strokeOpacity={0.28} strokeWidth={3}>
         <circle cx={MID} cy={MID} r={160} />
         <circle cx={MID} cy={MID} r={R + 6} />
@@ -177,16 +203,8 @@ function Surface({ lines }: { lines: { y: number; seat: number; on: boolean }[] 
         <Baseline key={l.seat} {...l} />
       ))}
       {POCKETS.map((h) => (
-        <circle key={h.at.join()} cx={h.at[0]} cy={h.at[1]} r={MOUTH + 6} fill="var(--z-ink)" />
+        <circle key={h.at.join()} cx={h.at[0]} cy={h.at[1]} r={h.r + 2} fill="var(--z-ink)" />
       ))}
-      <rect
-        width={SIZE}
-        height={SIZE}
-        fill="none"
-        stroke="var(--z-ink)"
-        strokeWidth={4}
-        strokeLinejoin="round"
-      />
     </g>
   );
 }
@@ -352,7 +370,18 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
           <span className="flick-score" title={`${n} of ${EACH} discs pocketed`}>
             <span className="flick-chips">
               <BallIcon seat={i} puck size={16} />
-              {held === i && <BallIcon {...CROWN} size={16} />}
+              {held === i && (
+                <svg
+                  className="z-ball-icon"
+                  viewBox={`${-R} ${-R} ${2 * R} ${2 * R}`}
+                  width={16}
+                  height={16}
+                  role="img"
+                  aria-label="Queen"
+                >
+                  <Crown />
+                </svg>
+              )}
             </span>
             <b>
               {n}

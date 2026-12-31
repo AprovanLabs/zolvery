@@ -14,7 +14,11 @@ export default defineSummary<State>((s, { result }) => {
   s.spots.forEach((p, i) => {
     if (!p) return;
     cells[cell(p[1]) * n + cell(p[0])].piece =
-      i === 0 ? { tone: 'light' } : i === QUEEN ? { tone: 'dark', label: 'Q' } : { seat: owner(i) };
+      i === 0
+        ? { tone: 'light' }
+        : i === QUEEN
+          ? { tone: 'dark', crowned: true }
+          : { seat: owner(i) };
   });
   return {
     scores: [sunk(s.spots, 0), sunk(s.spots, 1)],

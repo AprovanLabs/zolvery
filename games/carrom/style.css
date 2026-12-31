@@ -11,9 +11,6 @@
   stroke: var(--z-ink);
   stroke-opacity: 0.6;
 }
-.flick [data-ball="1"] .z-ball-text {
-  font-size: 25px;
-}
 .flick-chips {
   display: inline-flex;
   gap: 2px;
