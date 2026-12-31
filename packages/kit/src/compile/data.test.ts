@@ -20,7 +20,7 @@ const make = (more: Partial<GameDef<any, any>> = {}) =>
     name: 'T',
     daily: { optional: true },
     data: true,
-    setup: ({ content }) => ({ n: content.n }),
+    setup: ({ content }: any) => ({ n: content.n }),
     moves: {
       add(s: any, _: unknown, { content }: any) {
         s.n += content.n;
@@ -70,7 +70,7 @@ describe('data in rules', () => {
   it('finds the files attached for tests', async () => {
     const game = attachData(make(), () => DATA);
     expect(gameData(game)['daily/2027-01-05']).toEqual({ n: 9 });
-    expect((await play(game, { day: '2027-01-05' })).state.n).toBe(9);
+    expect((await play(game, { day: '2027-01-05' })).match.state).toEqual({ n: 9 });
   });
 });
 
@@ -112,7 +112,7 @@ ${head}
 export const game = defineGame({ name: 'T', ${body} });
 export default function View() { return <p>{useData('a')?.n}</p>; }`,
   });
-  const RULES = `daily: { optional: true }, data: true, setup: ({ content }) => ({ n: content.n }),
+  const RULES = `daily: { optional: true }, data: true, setup: ({ content }: any) => ({ n: content.n }),
     moves: { inc(s) { s.n++; } }, end: (s) => (s.n >= 12 ? { winners: [0] } : null), bot: () => ['inc']`;
 
   it('limits the size of each bundle', async () => {
@@ -171,7 +171,7 @@ it('loads', async () => {
   });
 
   it('replays a real-time game with its data', async () => {
-    const rt = source(`data: true, setup: ({ content }) => ({ n: content.n }), moves: {},
+    const rt = source(`data: true, setup: ({ content }: any) => ({ n: content.n }), moves: {},
       end: (s) => (s.n >= 20 ? { winners: [0] } : null),
       realtime: { rate: 10, maxSteps: 100, tick(s, _, { content }) { s.n += content.n; }, sample: () => null }`);
     const r = await checkGame(rt, kit, box, { data: DATA, extra: [localCrossCheck(box)] });
