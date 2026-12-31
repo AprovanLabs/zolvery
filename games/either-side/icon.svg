@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Either Side</title>
+  <rect x="28" y="30" width="200" height="64" rx="18" fill="#6fd3e0"/>
+  <rect x="28" y="162" width="200" height="64" rx="18" fill="#6fd3e0"/>
+  <path d="M20 128h74M162 128h74" fill="none"/>
+  <circle cx="128" cy="128" r="18" fill="#111"/>
+  <path d="M62 62h84M62 194h112" fill="none"/>
+</svg>
