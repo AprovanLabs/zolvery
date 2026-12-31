@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Eightfold</title>
+  <rect x="28" y="28" width="200" height="200" rx="28"/>
+  <path d="M95 28h66v200H95zM28 95h200v66H28z" fill="#7aa2ff" stroke="none"/>
+  <path d="M95 28v200M161 28v200M28 95h200M28 161h200" fill="none" stroke-width="10"/>
+  <rect x="28" y="28" width="200" height="200" rx="28" fill="none"/>
+  <path d="M48 128h22m-10-10 10 10-10 10M128 48v22m-10-10 10 10 10-10" fill="none" stroke-width="9"/>
+  <circle cx="128" cy="128" r="11" fill="#111" stroke="none"/>
+</svg>
