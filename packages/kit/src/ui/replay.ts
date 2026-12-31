@@ -3,6 +3,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import type { Seat } from '../api';
 import type { Arena, Point, Replays, Roll, Shot, ShotPlay, Spots } from '../play/physics';
 import { MatchContext } from '../view/context';
+import { useHold } from '../view/ending';
 import { still } from './motion';
 
 /** Something that unfolds over `time` seconds, such as a `Roll`. */
@@ -89,6 +90,7 @@ export function useReplay<T extends { seat: Seat }, C extends Clip>(
   const [at, setAt] = useState({ n: replays.count, t: -Infinity });
   const n = resume(at.n, replays);
   const busy = n < replays.count;
+  useHold(busy);
   const play = busy ? replays.recent[indexOf(replays, n)] : null;
 
   const cache = useRef<{ n: number; clip: C } | null>(null);

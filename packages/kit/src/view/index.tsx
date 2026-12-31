@@ -8,6 +8,7 @@ import { BRIDGE_MOVE, BRIDGE_NAMESPACE, encodeMove } from '../runtime/bridge';
 import { PREFER, type Preferences } from '../runtime/prefer';
 import { MatchContext } from './context';
 import { DataStatus } from './data';
+import { useEnding } from './ending';
 import { receive } from './prefer';
 
 type Tools = Record<string, Record<string, (args: object) => Promise<unknown>>>;
@@ -36,6 +37,7 @@ export function withMatch(View: ComponentType<any>, game?: Game) {
     const props = rest as Observation;
     receive(preferred, keep);
     const [run] = useState(() => (game?.realtime ? createRun(game, props) : null));
+    useEnding(props);
     const result = props.result;
     useEffect(() => {
       if (result) run?.many?.stop(result, props.state);

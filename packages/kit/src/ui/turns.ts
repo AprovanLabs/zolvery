@@ -3,6 +3,7 @@ import type { Seat } from '../api';
 import { type Play, type PlayingCard, type TrickRules, trickWinner } from '../play/cards';
 import { SPEEDS } from '../runtime/prefer';
 import { MatchContext } from '../view/context';
+import { useHold } from '../view/ending';
 import { useSpeed } from '../view/prefer';
 import { still } from './motion';
 import {
@@ -71,6 +72,7 @@ export function useTrick<T extends Taken>(
   latest.current = table;
 
   const busy = waiting(pace);
+  useHold(busy);
   const stretch = useStretch();
   const rest = Math.min(Math.max(hold, 2600), hold * stretch.scale);
   const gap = stretch.step(step);
@@ -122,12 +124,14 @@ export function useTrick<T extends Taken>(
 /**
  * Counts up to `count` one step at a time, to reveal cards in turn. A new
  * `key` starts again from `from`. What is there at first shows at once.
+ * The result of a match waits until the count is reached.
  */
 export function useReveal(count: number, key: string | number = 0, ms = 380, from = 0) {
   const { scale } = useStretch();
   const [at, setAt] = useState({ key, n: count });
   const n = Math.min(at.key === key ? at.n : from, count);
   if (at.key !== key || n !== at.n) setAt({ key, n });
+  useHold(n < count && ms > 0);
   useEffect(() => {
     if (at.n >= count) return;
     const t = setTimeout(() => setAt({ key: at.key, n: at.n + 1 }), ms * scale);
@@ -160,6 +164,8 @@ export function usePace(
       : settled(key, count)
     : enqueue(at, key, count, (i) => !!match?.seats[plays[i].seat]?.local);
   if (now !== at) setAt(now);
+  const busy = now.n < count || now.hold;
+  useHold(busy);
   const latest = useRef(count);
   latest.current = count;
   const gap = useStretch().step(ms);
@@ -172,7 +178,7 @@ export function usePace(
   return {
     /** How many plays show. */
     shown: now.n,
-    busy: now.n < count || now.hold,
+    busy,
     /** The seat about to play while `busy`. */
     next: (now.n < count ? plays[now.n].seat : null) as Seat | null,
     skip: () => setAt(settled(key, count)),

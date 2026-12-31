@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { LogLine, MatchHost } from 'zolvery/runtime';
+import { type Ending, endingFor, type LogLine, type MatchHost } from 'zolvery/runtime';
 import { GameFrame, useObservation } from '../app/GameFrame';
 import { Button, Notice, Spinner } from '../app/ui';
 import { verdict } from './model';
@@ -61,11 +61,13 @@ function Below({ host, hold, children }: { host: MatchHost; hold?: boolean; chil
 
 function Refusal({
   host,
+  ending,
   below,
   hold,
   children,
 }: {
   host: MatchHost;
+  ending: Ending;
   below?: ReactNode;
   hold?: boolean;
   children: (h: MatchHost) => ReactNode;
@@ -91,7 +93,7 @@ function Refusal({
     const t = setTimeout(() => setRefusal(null), 3500);
     return () => clearTimeout(t);
   }, [refusal]);
-  const seen = useObservation(host);
+  const seen = useObservation(ending.host);
   return (
     <>
       {children(watched)}
@@ -182,6 +184,7 @@ export function Stage({
   /** Shows the copy of the game saved on this device. */
   offline?: boolean;
 }) {
+  const ending = useMemo(() => host && endingFor(host), [host]);
   // Hold the last height while the next match loads, so the page doesn't jump.
   const box = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(0);
@@ -211,9 +214,9 @@ export function Stage({
       className="play-stage"
       style={{ '--stage': height ? `${height}px` : undefined } as CSSProperties}
     >
-      {host ? (
+      {host && ending ? (
         <>
-          <Refusal host={host} below={below} hold={hold}>
+          <Refusal host={host} ending={ending} below={below} hold={hold}>
             {(h) => (
               <GameFrame
                 src={src}
@@ -222,11 +225,12 @@ export function Stage({
                 onFail={onFail}
                 onLog={onLog}
                 offline={offline}
+                ending={ending}
               />
             )}
           </Refusal>
           <Outcome
-            host={host}
+            host={ending.host}
             onRestart={onRestart}
             restartLabel={restartLabel}
             action={action}
