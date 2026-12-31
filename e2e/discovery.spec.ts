@@ -1,3 +1,4 @@
+import { expect, type Page, test } from '@playwright/test';
 import {
   cleanUp,
   finish,
@@ -13,7 +14,6 @@ import {
   source,
   unique,
 } from './people';
-import { expect, type Page, test } from './test';
 
 const shelf = (page: Page, name: string) =>
   page.locator('section.section', { has: page.getByRole('heading', { name, exact: true }) });

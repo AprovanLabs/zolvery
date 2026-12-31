@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { type FrameDocument, frameDocument, manifestFor } from '@aprovan/patchwork/frame';
+import { expect, type Page, test } from '@playwright/test';
 import { build } from 'esbuild';
 import { compileGame, type KitBuild } from 'zolvery/compile';
-import { expect, type Page, test } from './test';
 
 const listen = (s: Server) =>
   new Promise<string>((r) =>

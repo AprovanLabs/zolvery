@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import { readList } from '../games/hidden-phrase/phrase';
 import { signIn, unique } from './people';
-import { expect, type Page, test } from './test';
 
 const all = readList(readFileSync('games/hidden-phrase/phrases.txt', 'utf8'));
 const shape = (t: string) => t.replace(/[a-z]/g, '_');

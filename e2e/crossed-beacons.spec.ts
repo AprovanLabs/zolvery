@@ -1,6 +1,6 @@
+import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import type { View } from '../games/crossed-beacons/rules';
 import { signIn, unique } from './people';
-import { type APIRequestContext, expect, request, test } from './test';
 
 test('searches for beacons with bots @phone', async ({ page }) => {
   const errors: string[] = [];

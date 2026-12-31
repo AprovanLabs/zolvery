@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import { signIn, unique } from './people';
-import { expect, type Page, test } from './test';
 
 const dir = 'games/name-the-flag/data';
 const read = (path: string) => JSON.parse(readFileSync(`${dir}/${path}`, 'utf8'));

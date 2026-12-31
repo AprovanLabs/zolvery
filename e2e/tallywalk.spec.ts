@@ -1,7 +1,7 @@
+import { expect, type Page, test } from '@playwright/test';
 import { picked, search } from '../games/tallywalk/trail';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
-import { expect, type Page, test } from './test';
 
 const NAMES: Record<string, string> = {
   start: 'S',

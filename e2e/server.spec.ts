@@ -2,9 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { expect, test } from '@playwright/test';
 import { createRulesQueue } from '../apps/server/src/core/queue';
 import { spawnWorker } from '../apps/server/src/core/worker';
-import { expect, test } from './test';
 
 test('the built rules worker runs a built game', async () => {
   const [game] = JSON.parse(readFileSync('dist/games/index.json', 'utf8'));

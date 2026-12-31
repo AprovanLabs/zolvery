@@ -1,7 +1,7 @@
+import { expect, type Page, test } from '@playwright/test';
 import { options, read, search } from '../games/unslide/ice';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
-import { expect, type Page, test } from './test';
 
 async function open(page: Page, mode = 'local') {
   await page.emulateMedia({ reducedMotion: 'reduce' });

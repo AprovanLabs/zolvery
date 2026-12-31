@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
-import { expect, type Page, test } from './test';
 
 const CODE = '0123456789abcdefghijklmnopqrstuvwxyz';
 const bank = readFileSync('games/gemcount/puzzles.txt', 'utf8')

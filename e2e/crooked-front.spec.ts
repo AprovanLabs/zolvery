@@ -1,3 +1,4 @@
+import { type APIRequestContext, expect, type FrameLocator, request, test } from '@playwright/test';
 import {
   cutOff,
   FORTS,
@@ -8,7 +9,6 @@ import {
   WILDS,
 } from '../games/crooked-front/rules';
 import { signIn, unique } from './people';
-import { type APIRequestContext, expect, type FrameLocator, request, test } from './test';
 
 const fight = (game: FrameLocator) => game.getByRole('button', { name: 'Fight', exact: true });
 const betray = (game: FrameLocator) => game.getByRole('button', { name: 'Betray', exact: true });

@@ -1,6 +1,6 @@
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { billingServer } from './billing-server';
 import { signIn, unique } from './people';
-import { type BrowserContext, expect, type Page, test } from './test';
 
 test('paid plans are off by default', async ({ page, request }) => {
   expect((await (await request.get('/api/session')).json()).actor.plan).toBeUndefined();

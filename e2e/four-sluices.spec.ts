@@ -1,6 +1,6 @@
+import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import { NAMES, type View } from '../games/four-sluices/rules';
 import { signIn, unique } from './people';
-import { type APIRequestContext, expect, request, test } from './test';
 
 test('plays a round of Four Sluices with bots @phone', async ({ page }) => {
   test.setTimeout(45_000);

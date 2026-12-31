@@ -1,6 +1,6 @@
+import { expect, test } from '@playwright/test';
 import { cleanUp, maker, publish, unique } from './people';
 import { openSheet } from './sheet';
-import { expect, test } from './test';
 
 const fixture = (name: string) => `
 import { AutoSwitch, Board, defineGame, Grid, onlySolution, SheetControls, SheetHeader, sheetPuzzle, solutions, useSheet } from 'zolvery';

@@ -1,8 +1,8 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { expect, test } from '@playwright/test';
 import { createServer } from 'vite';
-import { expect, test } from './test';
 
 test('plays a game served by the dev server', async ({ page, baseURL }) => {
   test.setTimeout(60_000);

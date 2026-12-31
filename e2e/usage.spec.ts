@@ -1,3 +1,4 @@
+import { expect, type Page, test } from '@playwright/test';
 import {
   choose,
   cleanUp,
@@ -13,7 +14,6 @@ import {
   startGame,
   unique,
 } from './people';
-import { expect, type Page, test } from './test';
 
 /** Plays a game of tic-tac-toe that the first player wins. */
 async function moves(first: Page, second = first) {

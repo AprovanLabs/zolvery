@@ -1,10 +1,3 @@
-import { cardName, type Observation, type Random } from 'zolvery';
-import type { LiveMatch, MoveReply, Table } from 'zolvery/platform';
-import { tableOf } from '../games/cards-and-marbles/board';
-import { choose } from '../games/cards-and-marbles/bot';
-import { aimed, choice, NONE, take } from '../games/cards-and-marbles/pick';
-import { playableCards, rescue, type View } from '../games/cards-and-marbles/rules';
-import { choose as pick, signIn, unique } from './people';
 import {
   type APIRequestContext,
   expect,
@@ -12,7 +5,14 @@ import {
   type Locator,
   request,
   test,
-} from './test';
+} from '@playwright/test';
+import { cardName, type Observation, type Random } from 'zolvery';
+import type { LiveMatch, MoveReply, Table } from 'zolvery/platform';
+import { tableOf } from '../games/cards-and-marbles/board';
+import { choose } from '../games/cards-and-marbles/bot';
+import { aimed, choice, NONE, take } from '../games/cards-and-marbles/pick';
+import { playableCards, rescue, type View } from '../games/cards-and-marbles/rules';
+import { choose as pick, signIn, unique } from './people';
 
 const cleanup: (() => unknown)[] = [];
 test.afterEach(async () => {

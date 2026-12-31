@@ -1,7 +1,7 @@
+import { expect, type Page, test } from '@playwright/test';
 import { DIGITS, read, routeOf, routes, search } from '../games/parcel-miles/post';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
-import { expect, type Page, test } from './test';
 
 const WAYS = ['up', 'right', 'down', 'left'];
 

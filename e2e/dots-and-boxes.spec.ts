@@ -1,5 +1,5 @@
+import { expect, type Page, test } from '@playwright/test';
 import { choose, reconfigure, signIn, startGame, toSetup, unique } from './people';
-import { expect, type Page, test } from './test';
 
 const frame = (page: Page) => page.frameLocator('iframe');
 const line = (page: Page, name: string) =>

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import {
   cleanUp,
   draft,
@@ -11,7 +12,6 @@ import {
   source,
   unique,
 } from './people';
-import { expect, type Page, test } from './test';
 
 test.afterEach(({ page }) => cleanUp(page));
 

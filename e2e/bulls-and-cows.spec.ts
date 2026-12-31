@@ -1,6 +1,6 @@
+import { expect, type Page, test } from '@playwright/test';
 import { type Guess, score } from '../games/bulls-and-cows/code';
 import { signIn, unique } from './people';
-import { expect, type Page, test } from './test';
 
 const CODES: string[] = [];
 for (let n = 0; n < 10000; n++) {

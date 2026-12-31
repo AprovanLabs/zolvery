@@ -1,4 +1,4 @@
-import { expect, type Page, test } from './test';
+import { expect, type Page, test } from '@playwright/test';
 
 async function open(page: Page) {
   const errors: string[] = [];

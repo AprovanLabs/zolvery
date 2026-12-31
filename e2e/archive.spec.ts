@@ -1,7 +1,7 @@
+import { expect, type Page, test } from '@playwright/test';
 import { addDays, platformDay } from 'zolvery/runtime';
 import { boardsServer } from './boards-server';
 import { fits, openPanel } from './people';
-import { expect, type Page, test } from './test';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import { type Place, promptOf } from '../games/mark-the-map/places';
 import { reconfigure, signIn, unique } from './people';
-import { expect, type Page, test } from './test';
 
 const read = (path: string) => JSON.parse(readFileSync(`games/mark-the-map/data/${path}`, 'utf8'));
 const PLACES: Place[] = readdirSync('games/mark-the-map/data/regions').flatMap((f) =>

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import { signIn, unique } from './people';
-import { expect, type Page, test } from './test';
 
 const key = (w: string) => [...w.toLowerCase()].sort().join('');
 const bank = readdirSync('games/all-nine-letters/data')

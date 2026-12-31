@@ -1,6 +1,6 @@
+import { expect, type FrameLocator, test } from '@playwright/test';
 import type { Order, View } from '../games/late-orders/rules';
 import { seatTwo } from './people';
-import { expect, type FrameLocator, test } from './test';
 
 const cell = (game: FrameLocator, i: number) => game.locator(`[data-cell="${i}"]`);
 const blocks = (game: FrameLocator) => game.locator('.z-cell > [data-piece]');

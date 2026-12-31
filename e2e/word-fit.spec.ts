@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
-import { expect, type Page, test } from './test';
 
 interface Slot {
   word: string;

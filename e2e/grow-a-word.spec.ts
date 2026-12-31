@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import { signIn, unique } from './people';
-import { expect, type Page, test } from './test';
 
 const bank = readdirSync('games/grow-a-word/data')
   .map((f): string => JSON.parse(readFileSync(`games/grow-a-word/data/${f}`, 'utf8')))

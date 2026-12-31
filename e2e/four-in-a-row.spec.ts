@@ -1,5 +1,5 @@
+import { expect, type Page, test } from '@playwright/test';
 import { reconfigure, signIn, unique } from './people';
-import { expect, type Page, test } from './test';
 
 const frame = (page: Page) => page.frameLocator('iframe');
 const cell = (page: Page, col: number, row: number) =>

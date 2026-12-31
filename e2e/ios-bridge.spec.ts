@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { expect, type Page, request, test } from '@playwright/test';
 import { signIn, unique } from './people';
-import { expect, type Page, request, test } from './test';
 
 // The script the iOS app injects (apps/ios/Shared/bridge.js) depends on how the
 // site talks to the server. This keeps the two in step.

@@ -1,6 +1,6 @@
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { billingServer } from './billing-server';
 import { draft, fits, maker, moderator, signIn, source, unique, write } from './people';
-import { type BrowserContext, expect, type Page, test } from './test';
 
 test('tells moderators how to turn AI building on', async ({ page }) => {
   await signIn(page.request, 'e2e-mod');

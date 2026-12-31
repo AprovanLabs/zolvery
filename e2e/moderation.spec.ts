@@ -1,3 +1,4 @@
+import { type Browser, expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
 import {
   cleanUp,
@@ -12,7 +13,6 @@ import {
   source,
   unique,
 } from './people';
-import { type Browser, expect, type Page, test } from './test';
 
 const ranked = (name: string) => ({
   'game.tsx': source(name).replace(

@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { expect, type Page, test } from '@playwright/test';
 import { choose, fits, maker, signIn, startGame, toSetup, unique } from './people';
-import { expect, type Page, test } from './test';
 
 const GAME = '/play/tic-tac-toe?mode=local';
 const panel = (page: Page) => page.getByRole('button', { name: /^(Details|Scores)$/ });

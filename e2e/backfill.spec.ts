@@ -1,8 +1,8 @@
+import { expect, type Page, request, test } from '@playwright/test';
 import { addDays, platformDay } from 'zolvery/runtime';
 import { billingServer } from './billing-server';
 import { boardsServer } from './boards-server';
 import { fits, openPanel, signIn as signInAs } from './people';
-import { expect, type Page, request, test } from './test';
 
 const WORDS = `
 import { Board, Button, defineGame } from 'zolvery';

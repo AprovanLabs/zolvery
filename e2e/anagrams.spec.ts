@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { expect, type FrameLocator, type Page, test } from '@playwright/test';
 import { reconfigure, seatTwo } from './people';
-import { expect, type FrameLocator, type Page, test } from './test';
 
 const SETS = readFileSync('games/anagrams/sets.txt', 'utf8')
   .trim()

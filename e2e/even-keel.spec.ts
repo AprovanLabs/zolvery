@@ -1,7 +1,7 @@
+import { expect, type FrameLocator, type Page, test } from '@playwright/test';
 import { bestOf, type PlayingCard, rankValue } from 'zolvery';
 import { legal, total, type View } from '../games/even-keel/rules';
 import { signIn, unique } from './people';
-import { expect, type FrameLocator, type Page, test } from './test';
 
 /** Checks the layout once animations, such as the winners' cheer, have settled. */
 const fits = (game: FrameLocator) =>

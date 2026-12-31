@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
+import { returningPlayers } from './e2e/returning';
 
 const port = 3799;
+
+// Workers load this file too, before they launch a browser.
+returningPlayers();
 
 export default defineConfig({
   testDir: 'e2e',

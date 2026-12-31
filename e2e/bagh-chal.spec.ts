@@ -1,5 +1,5 @@
+import { expect, type Page, test } from '@playwright/test';
 import { reconfigure, seatTwo } from './people';
-import { expect, type Page, test } from './test';
 
 const frame = (page: Page) => page.frameLocator('iframe');
 const sq = (page: Page, name: string) =>

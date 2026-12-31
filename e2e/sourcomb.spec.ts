@@ -1,3 +1,4 @@
+import { type APIRequestContext, expect, type FrameLocator, request, test } from '@playwright/test';
 import {
   combNow,
   crewSizes,
@@ -8,7 +9,6 @@ import {
 } from '../games/sourcomb/rules';
 import { boardsServer } from './boards-server';
 import { choose, reconfigure, signIn, startGame, toSetup, unique } from './people';
-import { type APIRequestContext, expect, type FrameLocator, request, test } from './test';
 
 const overflow = (game: FrameLocator) =>
   game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);

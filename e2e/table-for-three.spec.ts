@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import { reconfigure, signIn, unique } from './people';
-import { expect, type Page, test } from './test';
 
 const guestOf = (host: string, p: string) => {
   const parts = p.split(' ');

@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import { answers, type Case, finder, read } from '../games/who-found-biscuit/case';
 import { ground } from '../games/who-found-biscuit/parks';
 import { nameOf, placeName, spoken } from '../games/who-found-biscuit/words';
 import { signIn, unique } from './people';
 import { drag, ranked } from './sheet';
-import { expect, type Page, test } from './test';
 
 const bank = new Map<string, Case>();
 for (const line of readFileSync('games/who-found-biscuit/puzzles.txt', 'utf8')

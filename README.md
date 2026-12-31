@@ -14,7 +14,7 @@ pnpm install
 pnpm dev          # http://localhost:5173
 ```
 
-`pnpm check` runs lint, types, tests, and the build. `pnpm start` serves the build on port 3700, and `pnpm e2e` runs the browser tests against it. Those tests import `test` from `e2e/test.ts`, which starts each player as one who knows every game's rules.
+`pnpm check` runs lint, types, tests, and the build. `pnpm start` serves the build on port 3700, and `pnpm e2e` runs the browser tests against it. Those tests start each player as one who knows every game's rules; `newcomers()` in `e2e/returning.ts` turns that off.
 
 ## Write a game
 

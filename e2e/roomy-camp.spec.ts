@@ -1,7 +1,7 @@
+import { expect, type Page, test } from '@playwright/test';
 import { search, shapeOf, tentsOf } from '../games/roomy-camp/camp';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
-import { expect, type Page, test } from './test';
 
 async function open(page: Page, mode = 'local') {
   const o = await openSheet(page, 'roomy-camp', 'Campsite', mode);

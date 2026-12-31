@@ -1,6 +1,6 @@
+import { expect, type Page, test } from '@playwright/test';
 import { G } from '../games/chinese-checkers/board';
 import { choose, reconfigure, signIn, startGame, unique } from './people';
-import { expect, type Page, test } from './test';
 
 const frame = (page: Page) => page.frameLocator('iframe');
 const hole = (page: Page, r: number, c: number) =>

@@ -1,6 +1,6 @@
+import { expect, type FrameLocator, test } from '@playwright/test';
 import type { View } from '../games/lattaque/rules';
 import { seatTwo } from './people';
-import { expect, type FrameLocator, test } from './test';
 
 const cell = (game: FrameLocator, i: number) => game.locator(`[data-cell="${i}"]`);
 const where = async (game: FrameLocator, name: RegExp) =>

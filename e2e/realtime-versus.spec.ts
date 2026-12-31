@@ -1,6 +1,6 @@
+import { expect, test } from '@playwright/test';
 import { cleanUp, draft, maker } from './people';
 import { begin, frameOf } from './realtime';
-import { expect, test } from './test';
 
 const DUEL = `
 import { Board, defineGame, leaders, Playfield, readPad, toPad, useRealtime } from 'zolvery';

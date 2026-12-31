@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { expect, request, test } from '@playwright/test';
 import {
   cleanUp,
   draft,
@@ -15,7 +16,6 @@ import {
   unique,
   write,
 } from './people';
-import { expect, request, test } from './test';
 
 test.afterEach(({ page }) => cleanUp(page));
 

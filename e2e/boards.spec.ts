@@ -1,8 +1,8 @@
+import { expect, type Page, test } from '@playwright/test';
 import { platformDay } from 'zolvery/runtime';
 import { CATEGORIES } from '../games/yacht-dice/sheet';
 import { boardsServer } from './boards-server';
 import { agree, startGame, toSetup } from './people';
-import { expect, type Page, test } from './test';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {

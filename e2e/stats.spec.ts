@@ -1,5 +1,5 @@
+import { expect, test } from '@playwright/test';
 import { cleanUp, finish, fits, maker, publish, signIn, source, unique } from './people';
-import { expect, test } from './test';
 
 test.afterEach(({ page }) => cleanUp(page));
 

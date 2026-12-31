@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import { homesOf, judge, read, type Street, search } from '../games/who-lives-where/street';
 import { themeOf } from '../games/who-lives-where/themes';
 import { cap, sentence } from '../games/who-lives-where/words';
 import { reconfigure, signIn, unique } from './people';
 import { drag, ranked } from './sheet';
-import { expect, type Page, test } from './test';
 
 const keyOf = (cast: string[], clues: string[]) => `${cast.join()}|${clues.join()}`;
 const bank = new Map<string, Street>();

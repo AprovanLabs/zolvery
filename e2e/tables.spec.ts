@@ -1,7 +1,7 @@
+import { type Browser, expect, type Page, test, type WebSocketRoute } from '@playwright/test';
 import { CATEGORIES } from '../games/yacht-dice/sheet';
 import { boardsServer } from './boards-server';
 import { agree, fits, player as someone } from './people';
-import { type Browser, expect, type Page, test, type WebSocketRoute } from './test';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {

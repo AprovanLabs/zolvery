@@ -1,6 +1,6 @@
+import { expect, type Page, test } from '@playwright/test';
 import { fromOf, legal, type Pegs, solve, toOf } from '../games/wider-tower/tower';
 import { signIn, unique } from './people';
-import { expect, type Page, test } from './test';
 
 async function open(page: Page, mode = 'local') {
   const errors: string[] = [];

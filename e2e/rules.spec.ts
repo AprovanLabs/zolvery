@@ -1,3 +1,4 @@
+import { expect, type Page, request, test } from '@playwright/test';
 import {
   choose,
   cleanUp,
@@ -16,9 +17,9 @@ import {
   toSetup,
   unique,
 } from './people';
-import { expect, type Page, request, test } from './test';
+import { newcomers } from './returning';
 
-test.use({ newcomer: true });
+test.beforeEach(({ context }) => newcomers(context));
 
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true });
 const bar = (p: Page) => p.locator('.topbar').getByRole('button', { name: 'Rules' });
@@ -140,6 +141,7 @@ test('shows the rules at a table before play begins @phone', async ({ page, brow
   await expect(page.getByLabel('Invite link')).toBeVisible();
 
   const other = await browser.newContext({ baseURL, viewport: page.viewportSize() });
+  await newcomers(other);
   const guest = await other.newPage();
   await guest.goto(`/table/${id}`);
   await button(guest, 'Got it').click();

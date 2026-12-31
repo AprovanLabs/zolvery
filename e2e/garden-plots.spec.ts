@@ -1,7 +1,7 @@
+import { expect, type Page, test } from '@playwright/test';
 import { fault, options, search, spotsOf, squaresOf } from '../games/garden-plots/plots';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
-import { expect, type Page, test } from './test';
 
 async function open(page: Page, mode = 'local') {
   const o = await openSheet(page, 'garden-plots', 'Field', mode);

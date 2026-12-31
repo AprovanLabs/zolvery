@@ -1,7 +1,7 @@
+import { expect, type Page, test } from '@playwright/test';
 import { across, clash, fitting, type Square, search } from '../games/eightfold/square';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
-import { expect, type Page, test } from './test';
 
 const LINES = [0, 1, 2, 3, 4, 5, 6, 7];
 const nameOf = (l: number) => `${l < 4 ? 'Row' : 'Column'} ${(l % 4) + 1}`;

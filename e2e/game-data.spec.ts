@@ -1,5 +1,5 @@
+import { expect, test } from '@playwright/test';
 import { reconfigure } from './people';
-import { expect, test } from './test';
 
 test('loads only the data a match needs', async ({ page }) => {
   const loaded: string[] = [];

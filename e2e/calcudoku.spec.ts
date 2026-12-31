@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
+import { expect, type Page, test } from '@playwright/test';
 import { clue, read, regions, search, turn } from '../games/calcudoku/cages';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
-import { expect, type Page, test } from './test';
 
 const BANK = readFileSync('games/calcudoku/puzzles.txt', 'utf8').trim().split(/\n+/);
 

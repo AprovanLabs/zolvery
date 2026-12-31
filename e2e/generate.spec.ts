@@ -4,9 +4,9 @@ import { type AddressInfo, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { expect, type Page, request, test } from '@playwright/test';
 import { addDays, platformDay } from 'zolvery/runtime';
 import { fits, signIn, unique } from './people';
-import { expect, type Page, request, test } from './test';
 
 test('stays hidden while generation is off', async ({ page }) => {
   await signIn(page.request, 'e2e-mod');

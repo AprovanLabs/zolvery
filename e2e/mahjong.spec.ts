@@ -1,3 +1,4 @@
+import { type APIRequestContext, expect, type Page, request, test } from '@playwright/test';
 import type { Observation } from 'zolvery';
 import type { MoveReply, Table } from 'zolvery/platform';
 import { chance } from 'zolvery/runtime';
@@ -5,7 +6,6 @@ import { decide } from '../games/mahjong/bot';
 import type { View as Seen } from '../games/mahjong/rules';
 import { boardsServer } from './boards-server';
 import { reconfigure } from './people';
-import { type APIRequestContext, expect, type Page, request, test } from './test';
 
 async function open(page: Page) {
   const errors: string[] = [];

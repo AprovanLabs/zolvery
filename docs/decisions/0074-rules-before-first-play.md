@@ -26,5 +26,5 @@ At an online table the dialog opens while the player waits in the lobby or consi
 ## Consequences
 
 - A player on a new device sees the rules again, unless they resume a match there.
-- Browser tests import `test` from `e2e/test.ts`, which marks every game known. `test.use({ newcomer: true })` turns that off.
+- The Playwright config marks every game known in every browser context, so specs written alongside this change keep passing. `newcomers()` in `e2e/returning.ts` turns that off.
 - A new match source that resumes matches should implement `ahead`.

@@ -1,5 +1,5 @@
+import { expect, test } from '@playwright/test';
 import { reconfigure, startGame, toSetup } from './people';
-import { expect, test } from './test';
 
 test('plays tic-tac-toe from the home page @phone', async ({ page }) => {
   const errors: string[] = [];
