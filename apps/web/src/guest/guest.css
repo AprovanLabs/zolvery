@@ -42,12 +42,8 @@
   cursor: pointer;
   transition: background var(--speed);
 }
-.guest-me:hover,
-.guest-me[aria-expanded="true"] {
+.guest-me:hover {
   background: var(--soft);
-}
-.guest-me .icon {
-  color: var(--muted);
 }
 .guest-me-name {
   max-width: 120px;
@@ -56,10 +52,6 @@
   white-space: nowrap;
 }
 
-.guest-menu {
-  display: grid;
-  gap: 14px;
-}
 .guest-who {
   display: grid;
   gap: 2px;
@@ -150,8 +142,7 @@
     width: 40px;
     padding: 0;
   }
-  .guest-me-name,
-  .guest-me .icon {
+  .guest-me-name {
     display: none;
   }
 }

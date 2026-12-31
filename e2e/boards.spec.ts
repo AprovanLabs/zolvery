@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { platformDay } from 'zolvery/runtime';
 import { CATEGORIES } from '../games/yacht-dice/sheet';
 import { boardsServer } from './boards-server';
-import { agree, startGame, toSetup } from './people';
+import { agree, closePanel, openPanel, startGame, toSetup } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -12,14 +12,6 @@ test.afterAll(() => s?.close());
 
 const signIn = async (page: Page, name: string) =>
   page.context().addCookies([await s.cookie(name)]);
-const details = async (page: Page) => {
-  const b = page.getByRole('button', { name: 'Scores' });
-  if ((await b.getAttribute('aria-expanded')) !== 'false') return;
-  await b.click();
-  // On phones the page scrolls down to the panel.
-  await expect(page.locator('#game-panel')).toBeInViewport({ ratio: 0.5 });
-  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-};
 const today = (page: Page) => page.getByRole('button', { name: "Play today's game" }).click();
 async function bank(page: Page, rounds = 3) {
   const game = page.frameLocator('iframe');
@@ -41,7 +33,6 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
   await page.reload();
   await expect(page.frameLocator('iframe').getByText('Round 2 of 3')).toBeVisible();
   await expect(page.getByText('One attempt a day')).toBeVisible();
-  await details(page);
   await expect(page.getByRole('button', { name: 'Restart' })).toHaveCount(0);
 
   await bank(page, 2);
@@ -49,20 +40,26 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
   await expect(page.getByRole('button', { name: 'Play again' })).toHaveCount(0);
   await expect(page.getByText('Next game in')).toBeVisible();
   await expect(page.getByRole('link', { name: /#10 of 10/ })).toBeVisible();
+  await openPanel(page);
   const rows = page.getByRole('list', { name: 'Today' }).getByRole('listitem');
   await expect(rows).toHaveCount(7);
   await expect(rows.last()).toContainText('10You');
 
+  await closePanel(page);
   await page.getByRole('button', { name: 'Play another ranked game' }).click();
   await expect(page).toHaveURL(/mode=ranked/);
+  await openPanel(page);
   await expect(page.getByRole('button', { name: 'All time' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   await page.getByRole('button', { name: 'Total' }).click();
   await expect(page.getByText('No results yet.')).toBeVisible();
+  await closePanel(page);
   await bank(page);
+  await openPanel(page);
   await expect(page.getByRole('list', { name: 'Total' })).toContainText('You');
+  await closePanel(page);
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(page.frameLocator('iframe').getByText('Round 1 of 3')).toBeVisible();
 
@@ -106,8 +103,8 @@ test('shows guests the board and pages through earlier days @phone', async ({ pa
   await page.goto(`${s.url}/play/${slug}`);
   const invite = page.getByRole('link', { name: 'Sign in to compete' });
   await expect(invite).toHaveAttribute('href', `/signin?next=%2Fplay%2F${slug}%3Fmode%3Ddaily`);
-  await details(page);
   await expect(invite).toHaveCount(1);
+  await openPanel(page);
   await expect(page.getByText('mira')).toBeVisible();
   await page.getByRole('link', { name: 'Full leaderboard' }).click();
   await expect(page.getByText('1 player')).toBeVisible();
@@ -134,7 +131,7 @@ test('signs in from the game page and switches modes @phone', async ({ page }) =
   await toSetup(page);
   await page.getByRole('switch', { name: 'Ranked' }).uncheck();
   await startGame(page);
-  await details(page);
+  await openPanel(page);
   await page.getByRole('button', { name: "Play today's game" }).click();
   await expect(page.getByText('One attempt a day')).toBeVisible();
 });
@@ -164,7 +161,7 @@ test('schedules content, enters, votes, and moderates @phone', async ({ page }) 
 
   await signIn(page, 'mod');
   await page.reload();
-  await details(page);
+  await openPanel(page);
   await page.getByRole('link', { name: 'Daily content' }).click();
   await page.getByLabel('Content').fill('{"a":1}');
   await page.getByRole('button', { name: 'Save content' }).click();
@@ -180,16 +177,19 @@ test('schedules content, enters, votes, and moderates @phone', async ({ page }) 
   await game.getByLabel('Your line').fill('Wet socks again');
   await game.getByRole('button', { name: 'Enter' }).click();
   await expect(page.getByText('Entered')).toBeVisible();
-  await details(page);
+  await openPanel(page);
   await expect(page.getByText('Your entry · No votes yet')).toBeVisible();
   await expect(page.getByRole('group', { name: 'Voting' })).toHaveCount(0);
+  await closePanel(page);
   const four = page.getByRole('group', { name: 'Rate entry 1' }).getByRole('button', { name: '4' });
   await four.click();
   await expect(four).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('4 votes left')).toBeVisible();
-  // The panel beside the game follows votes cast under it.
+  // Scores show the votes cast under the game.
+  await openPanel(page);
   const list = page.getByRole('list', { name: 'Crowd favorite' });
   await expect(list).toContainText('Drops on the roof');
+  await closePanel(page);
   await page.getByRole('link', { name: 'See standings' }).click();
   await expect(list).toContainText('Drops on the roof');
   await page.getByRole('button', { name: 'Vote', exact: true }).click();
@@ -232,12 +232,13 @@ test('ranks Lettered with its time tiebreak and practices apart @phone', async (
     ).toHaveCount(5);
   }
   await expect(page.getByRole('link', { name: /#2 of 2.*Fewest guesses · 2 in \d/ })).toBeVisible();
-  await details(page);
+  await openPanel(page);
   await expect(page.getByText('Lowest wins. Ties go to the faster player.')).toBeVisible();
   const rows = page.getByRole('list', { name: 'Fewest guesses' }).getByRole('listitem');
   await expect(rows).toHaveText([/1mira.*\d+\.\ds2/, /2You.*\d+\.\ds2/]);
   await expect(page.getByRole('link', { name: 'Daily content' })).toBeVisible();
 
+  await closePanel(page);
   await page.getByRole('button', { name: 'Keep practicing' }).click();
   await expect(game.getByText('Find the secret five-letter word.')).toBeVisible();
   await expect(page.getByText('Next game in')).toHaveCount(0);
@@ -262,16 +263,17 @@ test('plays ranked Yacht Dice in both modes @phone', async ({ page }) => {
   await game.getByRole('button', { name: /^Chance/ }).click();
   await game.getByRole('button', { name: /^Score/ }).click();
   await expect(page.getByRole('link', { name: /#1 of 1.*Today's dice/ })).toBeVisible();
-  await details(page);
+  await openPanel(page);
   await expect(page.getByRole('list', { name: "Today's dice" })).toContainText('You');
   await expect(page.getByRole('link', { name: 'Daily content' })).toHaveCount(0);
-
+  await closePanel(page);
   await page.getByRole('button', { name: 'Play another ranked game' }).click();
   await expect(game.locator('.z-seat')).toHaveCount(2);
   await game.getByRole('button', { name: /Roll/ }).click();
   await game.getByRole('button', { name: /^Chance/ }).click();
   await game.getByRole('button', { name: /^Score/ }).click();
   await expect(game.getByRole('status')).toContainText(/Bot scored \d+ in/, { timeout: 10_000 });
+  await openPanel(page);
   await expect(page.getByRole('list', { name: 'Best score' })).toContainText('You');
 
   await page.goto(`${s.url}/boards/${slug}/content`);

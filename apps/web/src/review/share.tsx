@@ -264,7 +264,7 @@ export function Leave({ game }: { game: GameDetail }) {
     <>
       <BarButton icon="close" label="Leave game" onClick={() => setOpen(true)} />
       {open && (
-        <Dialog title={`Leave ${game.manifest.name}?`} onClose={() => setOpen(false)}>
+        <Dialog title="Leave this game?" onClose={() => setOpen(false)}>
           <p className="muted">
             It disappears from your home page. You'll need an invitation from {game.author} to play
             again.

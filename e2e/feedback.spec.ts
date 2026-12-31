@@ -50,7 +50,7 @@ test('sends feedback with a screenshot to moderators @phone', async ({ page }) =
   await open(page);
   const game = await (await page.request.get('/api/games/chess')).json();
   await page.getByRole('button', { name: 'Feedback' }).click();
-  const form = page.getByRole('dialog', { name: `Feedback on ${game.manifest.name}` });
+  const form = page.getByRole('dialog', { name: 'Feedback', exact: true });
   await expect(form.getByAltText('Screenshot of your screen')).toBeVisible();
   expect(await inked(page)).toBeGreaterThan(0.05);
   expect(await fits(page)).toBe(true);
@@ -123,7 +123,7 @@ test('offers no feedback on maker games', async ({ page, baseURL }) => {
   await maker(page, baseURL!);
   const { slug } = await release(page, { 'game.tsx': source('Mine') });
   await page.goto(`/play/${slug}`);
-  await expect(page.locator('[aria-controls="game-panel"]')).toBeVisible();
+  await expect(page.locator('[data-details]')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Feedback' })).toHaveCount(0);
   await cleanUp(page);
 });

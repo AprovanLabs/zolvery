@@ -377,7 +377,7 @@ function Manage({ id, version }: { id: string; version?: number }) {
                 <div className="rv-group">
                   <p className="muted">Make this game private again.</p>
                   <div className="actions rv-quiet">
-                    <Unlist id={id} name={draft.name} done={loaded.retry} />
+                    <Unlist id={id} done={loaded.retry} />
                   </div>
                 </div>
               </Section>

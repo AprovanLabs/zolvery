@@ -289,6 +289,10 @@ function One({
   );
 }
 
+type Picked = { slug: string; from?: string | null; id?: string | null };
+/** The board last picked on a game page, kept while its dialog is closed. */
+let kept: Picked | null = null;
+
 /**
  * Every leaderboard of a game. Raise `version` to reload. Changing `first`
  * selects that board.
@@ -315,7 +319,14 @@ export function Boards({
   children?: (board: ManifestBoard) => ReactNode;
 }) {
   const { boards } = game.manifest;
-  const [picked, setPicked] = useState({ from: first, id: first });
+  const [picked, setPicked] = useState<Picked>(() =>
+    compact && kept?.slug === game.slug ? kept : { slug: game.slug, from: first, id: first },
+  );
+  const pick = (id: string) => {
+    const next = { slug: game.slug, from: first, id };
+    if (compact) kept = next;
+    setPicked(next);
+  };
   const id = picked.from === first ? picked.id : first;
   const board = boards.find((b) => b.id === id) ?? boards[0];
   if (!board) return null;
@@ -327,7 +338,7 @@ export function Boards({
           label="Leaderboards"
           tabs={boards.map((b) => ({ id: b.id, label: b.title }))}
           value={board.id}
-          onChange={(id) => setPicked({ from: first, id })}
+          onChange={pick}
         />
       ) : null}
       <One

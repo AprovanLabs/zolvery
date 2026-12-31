@@ -40,7 +40,7 @@ function Ask({ game, version }: Slots['game.bar']) {
     });
   return (
     <>
-      <BarButton icon="chat" label="Feedback" onClick={open} />
+      <BarButton aria-haspopup="dialog" icon="chat" label="Feedback" onClick={open} />
       {moment && (
         <Form
           moment={moment}

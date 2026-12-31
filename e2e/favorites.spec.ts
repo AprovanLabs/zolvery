@@ -5,7 +5,6 @@ import {
   idOf,
   list,
   maker,
-  openPanel,
   publish,
   release,
   signIn,
@@ -53,9 +52,8 @@ test('keeps favorites on the device and carries them into a new account @phone',
   expect(await fits(page)).toBe(true);
   await page.reload();
   await expect(barHeart(page)).toHaveAttribute('aria-pressed', 'true');
-  // During a match on a phone it waits beside Share.
+  // It stays in the top bar during a match.
   await startGame(page);
-  await openPanel(page);
   await expect(page.getByRole('button', { name: 'Favorite', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -152,7 +150,7 @@ test('follows a maker game through a rename and lets go when it is deleted', asy
   const { id, slug } = await publish(by, { 'game.tsx': source(unique('Kept')) });
   const hidden = await release(by, { 'game.tsx': source(unique('Hush')) });
   await by.goto(`/play/${hidden.slug}`);
-  await expect(by.locator('[aria-controls="game-panel"]')).toBeVisible();
+  await expect(by.locator('[data-details]')).toBeVisible();
   await expect(barHeart(by)).toHaveCount(0);
 
   await signIn(page.request, unique('fan'));

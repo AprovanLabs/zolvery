@@ -309,7 +309,6 @@ function Loaded({ r, reload }: { r: ReviewDetail; reload: () => void }) {
       {delisting && (
         <DelistDialog
           slug={r.slug}
-          name={r.name}
           onClose={() => setDelisting(false)}
           done={() => {
             setDelisting(false);

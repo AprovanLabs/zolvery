@@ -46,16 +46,12 @@ export function ButtonLink({
   );
 }
 
-/**
- * An action in the top bar. On phones, or when `compact`, only the icon shows.
- * One `prominent` action in a bar stands out and keeps its label on phones.
- */
+/** An action in the top bar. On phones, or when `compact`, only the icon shows. */
 export function BarButton({
   icon,
   label,
   to,
   compact,
-  prominent,
   filled,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -63,10 +59,9 @@ export function BarButton({
   label: string;
   to?: string;
   compact?: boolean;
-  prominent?: boolean;
   filled?: boolean;
 }) {
-  const className = `btn-quiet bar-btn${compact ? ' bar-compact' : ''}${prominent ? ' bar-prominent' : ''}${filled ? ' bar-filled' : ''}`;
+  const className = `btn-quiet bar-btn${compact ? ' bar-compact' : ''}${filled ? ' bar-filled' : ''}`;
   const inner = (
     <>
       <Icon name={icon} filled={filled} />
@@ -436,7 +431,7 @@ export function ShareButton({
         <span aria-live="polite">{copied ? 'Copied' : children}</span>
       </Button>
       {state === 'failed' && (
-        <Dialog title={of.title} onClose={() => setState(null)}>
+        <Dialog title="Share" onClose={() => setState(null)}>
           <CopyField
             label="Copy this"
             value={shareText(of)}
@@ -879,129 +874,58 @@ export function CopyField({
   );
 }
 
-/** A modal layer. Mount it to open it. */
+/**
+ * The one modal layer, a sheet from the bottom on phones. Mount it to open it.
+ * The title stays in view while long content scrolls.
+ */
 export function Dialog({
   title,
   onClose,
   footer,
   children,
 }: {
+  /** What the dialog is for, without repeating the name of the page beneath. */
   title: string;
   onClose: () => void;
-  /** Actions kept in view while long content scrolls. */
+  /** Actions kept in view below the content. */
   footer?: ReactNode;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => {
     const d = ref.current!;
     d.showModal();
-    // Long text is read from the top, so the dialog itself takes focus.
-    if (d.classList.contains('dialog-long')) d.focus({ preventScroll: true });
+    // Content is read from the top, and keys scroll it from here.
+    body.current!.focus({ preventScroll: true });
     return () => d.close();
   }, []);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes a modal dialog natively.
     <dialog
       ref={ref}
-      className={footer ? 'dialog dialog-long' : 'dialog'}
+      className="dialog"
       aria-labelledby={id}
-      tabIndex={footer ? -1 : undefined}
       onCancel={(e) => {
         e.preventDefault();
+        // A dialog opened from inside another closes alone.
+        e.stopPropagation();
         onClose();
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="dialog-body">
-        <div className="dialog-head">
-          <h2 id={id}>{title}</h2>
-          <Button kind="quiet" className="bar-btn" aria-label="Close" onClick={onClose}>
-            <Icon name="close" />
-          </Button>
-        </div>
-        {footer ? (
-          <>
-            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users scroll this region. */}
-            <section className="dialog-scroll" aria-labelledby={id} tabIndex={0}>
-              {children}
-            </section>
-            <div className="dialog-foot">{footer}</div>
-          </>
-        ) : (
-          children
-        )}
+      <div className="dialog-head">
+        <h2 id={id}>{title}</h2>
+        <Button kind="quiet" className="bar-btn" aria-label="Close" onClick={onClose}>
+          <Icon name="close" />
+        </Button>
       </div>
+      <div ref={body} className="dialog-body" tabIndex={-1}>
+        {children}
+      </div>
+      {footer && <div className="dialog-foot">{footer}</div>}
     </dialog>
-  );
-}
-
-/**
- * A button that opens a floating panel beneath it. Escape, a press outside,
- * or `close` shuts it.
- */
-export function Menu({
-  label,
-  trigger,
-  className,
-  children,
-}: {
-  label: string;
-  trigger: ReactNode;
-  className?: string;
-  children: (close: () => void) => ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLElement>(null);
-  const id = useId();
-  const path = usePath();
-  useEffect(() => setOpen(false), [path]);
-  useEffect(() => {
-    if (!open) return;
-    panel.current?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
-    const away = (e: Event) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    // Presses inside a game's frame only show up as the window losing focus.
-    const blur = () => setOpen(false);
-    document.addEventListener('pointerdown', away);
-    document.addEventListener('focusin', away);
-    document.addEventListener('keydown', key);
-    addEventListener('blur', blur);
-    return () => {
-      document.removeEventListener('pointerdown', away);
-      document.removeEventListener('focusin', away);
-      document.removeEventListener('keydown', key);
-      removeEventListener('blur', blur);
-    };
-  }, [open]);
-  return (
-    <div className="menu" ref={box}>
-      <button
-        ref={button}
-        type="button"
-        className={className}
-        aria-label={label}
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => setOpen(!open)}
-      >
-        {trigger}
-      </button>
-      {open && (
-        <section id={id} ref={panel} className="menu-panel" aria-label={label}>
-          {children(() => setOpen(false))}
-        </section>
-      )}
-    </div>
   );
 }
 

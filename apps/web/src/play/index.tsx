@@ -322,7 +322,7 @@ function Table({
       primary={
         t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
       }
-      panel={
+      details={
         <>
           {boards && <Slot name="game.boards" props={slot} off={offline} />}
           <About

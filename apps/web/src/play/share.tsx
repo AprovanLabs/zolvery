@@ -9,7 +9,7 @@ export function ShareDialog({ game, onClose }: { game: GameSummary; onClose: () 
   const [embed, setEmbed] = useState(false);
   const { name } = game.manifest;
   return (
-    <Dialog title={`Share ${name}`} onClose={onClose}>
+    <Dialog title="Share" onClose={onClose}>
       <CopyField
         label="Link"
         value={location.origin + playPath(game.slug)}

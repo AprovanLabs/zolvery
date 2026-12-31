@@ -26,7 +26,7 @@ function Confirm({ game, onClose }: { game: GameDetail; onClose: () => void }) {
       navigate(`/make/${d.id}`);
     });
   return (
-    <Dialog title={`Remix ${game.manifest.name}`} onClose={onClose}>
+    <Dialog title="Remix this game" onClose={onClose}>
       <p className="muted">
         This copies the game into a new draft of yours.{' '}
         {can(actor, 'game.create')

@@ -156,10 +156,23 @@ export async function cleanUp(page: Page) {
     await page.request.post(`/api/maker/games/${g.id}/delete`, { data: {} });
 }
 
-/** Opens the game page's side panel when it is closed. */
+/** The game page's Scores or Details dialog, while it is open. */
+export const detailsOf = (page: Page) =>
+  page.getByRole('dialog').filter({ has: page.locator('.game-details') });
+
+/** Opens the game page's Scores or Details dialog unless it is open. */
 export async function openPanel(page: Page) {
-  const b = page.locator('[aria-controls="game-panel"]');
-  if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+  const d = detailsOf(page);
+  if (!(await d.isVisible())) await page.locator('.topbar [data-details]').click();
+  await expect(d).toBeVisible();
+  return d;
+}
+
+/** Closes the game page's Scores or Details dialog. */
+export async function closePanel(page: Page) {
+  const d = detailsOf(page);
+  await d.locator('.dialog-head').first().getByRole('button', { name: 'Close' }).click();
+  await expect(d).toHaveCount(0);
 }
 
 let people = 0;
@@ -236,7 +249,7 @@ export async function reconfigure(page: Page, label: string, value: string) {
 }
 
 /** The rules of the game on the page, while they are open. */
-export const rulesOf = (page: Page) => page.getByRole('dialog', { name: /^How to play/ });
+export const rulesOf = (page: Page) => page.getByRole('dialog', { name: 'How to play' });
 
 /** Closes the rules a newcomer sees and waits for the match that follows. */
 export async function readRules(page: Page) {

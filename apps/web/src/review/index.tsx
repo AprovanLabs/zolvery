@@ -86,7 +86,7 @@ function SharedGames() {
 
 function InviteDialog({ game, onClose }: { game: GameSlot['game']; onClose: () => void }) {
   return (
-    <Dialog title={`Invite to ${game.manifest.name}`} onClose={onClose}>
+    <Dialog title="Invite players" onClose={onClose}>
       <Invites slug={game.slug} name={game.manifest.name} />
     </Dialog>
   );
@@ -143,7 +143,12 @@ function Share({ game, table, primary }: Slots['game.share']) {
   if (!offered(actor, 'game.invite', game)) return null;
   return (
     <>
-      <BarButton icon="people" label="Invite" onClick={() => setOpen(true)} />
+      <BarButton
+        aria-haspopup="dialog"
+        icon="people"
+        label="Invite"
+        onClick={() => setOpen(true)}
+      />
       {open && <InviteDialog game={game} onClose={() => setOpen(false)} />}
     </>
   );
@@ -174,12 +179,7 @@ function Actions({ game }: GameSlot) {
     <>
       <BarButton icon="lock" label="Delist" onClick={() => setOpen(true)} />
       {open && (
-        <Delist
-          slug={game.slug}
-          name={game.manifest.name}
-          onClose={() => setOpen(false)}
-          done={() => location.reload()}
-        />
+        <Delist slug={game.slug} onClose={() => setOpen(false)} done={() => location.reload()} />
       )}
     </>
   );

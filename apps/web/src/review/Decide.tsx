@@ -226,19 +226,17 @@ export function Decide({
 
 export function DelistDialog({
   slug,
-  name,
   onClose,
   done,
 }: {
   slug: string;
-  name: string;
   onClose: () => void;
   done: () => void;
 }) {
   const [reply, setReply] = useState('');
   const { busy, error, run } = useAction();
   return (
-    <Dialog title={`Delist ${name}?`} onClose={onClose}>
+    <Dialog title="Delist this game?" onClose={onClose}>
       <p className="muted">
         The game leaves the public catalog and becomes private to its maker and invited players.
         Every version needs review again. To stop abuse, hide it instead.
