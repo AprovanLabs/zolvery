@@ -1,0 +1,51 @@
+.mines .z-cells {
+  margin-bottom: 5px;
+  box-shadow: var(--z-shadow);
+}
+.mines .z-cells[data-look] .z-cell.m-cover {
+  background: var(--z-accent);
+  box-shadow:
+    inset 0 -3px 0 rgb(22 22 22 / 0.18),
+    inset 0 0 0 1px rgb(22 22 22 / 0.35);
+}
+@media (hover: hover) {
+  .mines .z-cells[data-look] button.z-cell.m-cover:hover {
+    background: color-mix(in srgb, var(--z-accent) 70%, white);
+  }
+}
+.mines .z-cells[data-look] .z-cell.m-open {
+  box-shadow: inset 0 0 0 0.5px var(--z-rule);
+}
+.mines .z-cells[data-look] button.z-cell.m-open:hover:not([data-tone], [data-last]) {
+  background: var(--z-paper);
+}
+.mines .z-cell .z-figure {
+  --z-fig: calc(var(--z-c) * 0.72);
+}
+.m-n {
+  font: 800 calc(var(--z-c) * 0.56) / 1 var(--z-display);
+}
+.m-n1 {
+  color: #2f5fd0;
+  font-weight: 600;
+}
+.m-n2 {
+  color: #1d7a45;
+}
+.m-n3 {
+  color: #c2362b;
+}
+.m-n4 {
+  color: #6b35b8;
+}
+.mines .z-choice {
+  border-width: var(--z-line-thin);
+}
+.mines .z-cells {
+  --z-last: var(--z-tint);
+}
+@media (max-width: 400px) {
+  .mines .z-choice button {
+    padding: 0 11px;
+  }
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Knights and Knaves</title>
+  <path d="M92 28l64 22v52c0 44-28 70-64 84-36-14-64-40-64-84V50z" fill="#7aa2ff"/>
+  <path d="M92 64v84M62 96h60" fill="none"/>
+  <path d="M104 150c30-14 52-6 64 6 12-12 34-20 64-6 4 44-16 66-38 66-12 0-20-10-26-18-6 8-14 18-26 18-22 0-42-22-38-66z"/>
+  <path d="M134 178h10M192 178h10" fill="none"/>
+</svg>

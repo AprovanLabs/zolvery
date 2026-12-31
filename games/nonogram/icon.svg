@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Nonogram</title>
+  <path d="M100 30h36M164 30h36M30 100v36M30 164v36" fill="none"/>
+  <rect x="72" y="72" width="156" height="156" rx="16"/>
+  <path d="M124 72h52v52h52v52h-52v52h-52v-52H72v-52h52z" fill="#c3a6ff"/>
+</svg>

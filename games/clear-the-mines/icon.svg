@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Clear the Mines</title>
+  <path d="M96 226V30" fill="none"/>
+  <path d="M96 40h120l-30 48 30 48H96z" fill="#ff7b72"/>
+  <path d="M44 226h120" fill="none"/>
+  <circle cx="196" cy="204" r="22" fill="#111"/>
+</svg>

@@ -1,0 +1,12 @@
+.garden .z-cells {
+  margin-bottom: 5px;
+  box-shadow: var(--z-shadow);
+}
+.garden .z-cell.g-clue {
+  font-weight: 800;
+  font-size: calc(var(--z-c) * 0.5);
+}
+.garden .g-crop {
+  --z-fig: calc(var(--z-c) * 0.56);
+  opacity: 0.75;
+}

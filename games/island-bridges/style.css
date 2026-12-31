@@ -1,0 +1,47 @@
+.isles {
+  --i-maybe: color-mix(in srgb, var(--z-deep) 55%, white);
+  --i-bad: #d23b30;
+}
+.isles .z-cells.z-cells:has(> .z-points) {
+  margin-bottom: 5px;
+  border: 0;
+  overflow: visible;
+  background: var(--z-tint);
+  box-shadow:
+    0 0 0 6px var(--z-tint),
+    0 0 0 8.5px var(--z-ink),
+    0 5px 0 8.5px var(--z-ink);
+  border-radius: 8px;
+}
+.i-sea {
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 9px 12px;
+}
+.i-isle {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--z-c) * 0.9);
+  aspect-ratio: 1;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  font: 800 max(13px, calc(var(--z-c) * 0.46)) / 1 var(--z-display);
+  transition:
+    background var(--z-speed),
+    scale var(--z-speed);
+}
+.z-cell:is([data-tone], [data-selected]) > .i-isle {
+  scale: 0.8;
+}
+.i-isle[data-is="done"] {
+  background: var(--z-deep);
+  color: var(--z-paper);
+}
+.i-isle[data-is="bad"] {
+  background: var(--z-bad);
+  border-style: dashed;
+}
