@@ -227,7 +227,8 @@ export function offered(actor: Actor, action: Action, resource: Resource = {}): 
       !actor.hidden &&
       actor.scope === undefined &&
       reaches(actor, resource) &&
-      planIncludes(actor.plan, action)
+      // Makers may play every past day of their own games.
+      (planIncludes(actor.plan, action) || (action === 'archive.full' && edits(actor, resource)))
     );
   }
   if (actor.scope !== undefined && !(isScope(actor.scope) && SCOPES[actor.scope].includes(action)))

@@ -11,6 +11,7 @@ import {
 import type { Billing, Grant, Players } from '../core/app';
 import { HttpError } from '../core/http';
 import type { Store } from '../core/store';
+import { createUsage } from './usage';
 
 export const GRANTS_SQL = `
 CREATE TABLE billing_grants (
@@ -64,6 +65,7 @@ export function createGrants(store: Store, players: Players, now = () => Date.no
 
   const service: Billing = {
     enabled: true,
+    spend: createUsage(store, now).spend,
     plan,
     entitle: (a: Actor) => ({ ...a, plan: hasAccount(a) ? plan(a.id!) : 'free' }),
     grant({ player, plan, source = 'grant', ref, until = null }: Grant) {

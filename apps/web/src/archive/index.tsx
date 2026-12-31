@@ -26,6 +26,7 @@ const calendar = seriesParts({
   page: archivePage,
   play: replayPath,
   param: 'day',
+  unlock: 'archive.full',
   valid: isDay,
   api: (slug, day) => `${archiveApi(slug)}/${day}`,
   load: async (slug, limit, before) => toPage(await api<Archive>(pageApi(slug, limit, before))),

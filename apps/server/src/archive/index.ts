@@ -1,7 +1,6 @@
 import {
   type Actor,
   type Archive,
-  type ArchivePolicy,
   CALENDAR,
   type GameDetail,
   type LiveMatch,
@@ -20,8 +19,6 @@ export type { Backfill, BatchMaker } from './backfill';
 export type { SeriesKind };
 
 export interface Archives extends Backfill {
-  /** Replaces the rule for who may play which days. */
-  setPolicy(policy: ArchivePolicy): void;
   /** Moves the first day of a game's archive. */
   startOn(game: string, day: string): void;
   /** Adds another kind of series. `find` answers for the series that kind owns. */
@@ -64,7 +61,6 @@ export default defineFeature({
 
     app.services.provide(ARCHIVE, {
       ...backfill,
-      setPolicy: calendar.setPolicy,
       startOn: calendar.startOn,
       addKind: series.add,
       page: series.page,

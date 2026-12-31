@@ -11,9 +11,11 @@ Zolvery is to stay free and without ads, with optional subscriptions paying for 
 
 `ZOLVERY_BILLING=1` turns paid plans on. It is off by default, and while off nothing is held back or sold.
 
-There are two paid plans: Pro at $5 a month or $50 a year, and Max at $10 a month or $100 a year. Only Pro is sold at first. It includes every past day of the archive, where free accounts get the latest 7, and tables run on Zolvery's server with players' IP addresses kept private. Max waits for the AI features it pays for, and paid game making waits for quotas and screening. There is no free trial. Buyers may ask for a full refund within 14 days of their first payment.
+There are two paid plans: Pro at $5 a month or $50 a year, and Max at $10 a month or $100 a year. Only Pro is sold at first. It includes every past day of the archive, where free accounts get the latest 7, and tables run on Zolvery's server with players' IP addresses kept private. Max waits for the AI features it pays for, and paid game making waits for quotas and screening. A daily limit on ranked solo matches and replays, 100 for free accounts and 300 for subscribers, guards against abuse. Today's dailies don't count. There is no free trial. Buyers may ask for a full refund within 14 days of their first payment.
 
 One table of grants records who has which plan, whether bought or given by a moderator. Every actor carries their plan, and `can()` decides each entitlement like any other permission. An actor without a plan means billing is off.
+
+`archive.full` replaces the placeholder access policy of [0030](0030-archive-of-daily-games.md). The free days are counted back from the latest settled day, so seven stay open in the minutes after midnight. Makers keep full access to their own games. One counter per player holds today's use of each allowance, because old replays are deleted.
 
 Payments go through a small provider interface. The real provider is Stripe Managed Payments, where Stripe is the merchant of record and handles sales tax. Checkout and payment settings are pages Stripe hosts, which the browser navigates to, so the content security policy stays unchanged. Development servers use a pretend provider.
 

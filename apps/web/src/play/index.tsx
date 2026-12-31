@@ -371,7 +371,7 @@ function Table({
           {t.closed.message}
           {t.closed.upgrade && (
             <>
-              {' '}
+              {t.closed.message && ' '}
               <Slot name="upgrade" props={{ action: t.closed.upgrade }} off={offline} />
             </>
           )}

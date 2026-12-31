@@ -1,10 +1,12 @@
 // The calendar: each game's past daily matches, keyed by day.
 import {
   type Actor,
-  ARCHIVE_POLICY,
-  type ArchivePolicy,
+  can,
+  FREE_ARCHIVE_DAYS,
+  type GameDetail,
   type GameSummary,
   hasArchive,
+  needsPlan,
 } from 'zolvery/platform';
 import { addDays, daysBetween, isDay, platformDay } from 'zolvery/runtime';
 import { type App, billing } from '../core/app';
@@ -28,11 +30,12 @@ interface Start {
   built: number;
 }
 
+/** Whether this player may play every day, however old. Everyone may while billing is off. */
+const full = (actor: Actor, game: GameDetail) => can(actor, 'archive.full', game);
+
 export function createCalendar(app: App) {
   const { store } = app;
   const matches = app.services.get(MATCHES);
-  let policy = ARCHIVE_POLICY;
-
   const known = (game: string) =>
     store.get<Start>(
       'SELECT day, coalesce(origin, day) AS origin, built FROM archive_starts WHERE game = ?',
@@ -116,9 +119,16 @@ export function createCalendar(app: App) {
     for (const g of await app.catalog.list()) if (hasArchive(g.manifest)) first(g);
   });
 
-  /** The latest days open to this player, or null when all are. */
-  const reachOf = (actor: Actor, game: string) =>
-    policy.freeDays === null || policy.full?.(actor, game) ? null : Math.max(0, policy.freeDays);
+  /** Whether the game has days kept from this player. */
+  const keeps = (actor: Actor, game: GameDetail, series: string) =>
+    !full(actor, game) &&
+    matches.series.list(
+      game,
+      series,
+      first(game),
+      addDays(matches.settled(), -FREE_ARCHIVE_DAYS),
+      1,
+    ).length > 0;
 
   const kind: SeriesKind = {
     ...calendarRules(),
@@ -136,19 +146,12 @@ export function createCalendar(app: App) {
       const to = before !== null && before <= latest ? addDays(before, -1) : latest;
       return matches.series.list(game, series, first(game), to, limit, 'desc');
     },
-    allows(actor, game, _, { key }) {
-      const reach = reachOf(actor, game.slug);
-      // Yesterday is one day back.
-      return reach === null || daysBetween(key, platformDay()) <= reach;
-    },
-    note(actor, game) {
-      const reach = reachOf(actor, game.slug);
-      if (reach === null) return null;
-      if (!reach) return 'Past days are locked for now.';
-      return reach === 1
-        ? 'The last 1 day is open to you.'
-        : `The last ${reach.toLocaleString('en')} days are open to you.`;
-    },
+    // The latest settled day is the first of the free ones.
+    allows: (actor, game, _, { key }) =>
+      full(actor, game) || daysBetween(key, matches.settled()) < FREE_ARCHIVE_DAYS,
+    unlock: (actor, game) => (needsPlan(actor, 'archive.full', game) ? 'archive.full' : null),
+    note: (actor, game, series) =>
+      keeps(actor, game, series) ? `The last ${FREE_ARCHIVE_DAYS} days are free to play.` : null,
   };
 
   return {
@@ -170,8 +173,5 @@ export function createCalendar(app: App) {
     },
     filled: (game: string, day: string) => earlier(game, day),
     extend: (game: string, days: string[]) => earlier(game, days[days.length - 1], days.length),
-    setPolicy(next: ArchivePolicy) {
-      policy = next;
-    },
   };
 }

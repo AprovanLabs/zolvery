@@ -108,4 +108,4 @@ export interface ApiError {
   code?: ErrorCode;
 }
 
-export type ErrorCode = 'terms' | 'plan';
+export type ErrorCode = 'terms' | 'plan' | 'limit';

@@ -31,6 +31,7 @@ import {
   SUBSCRIPTIONS_SQL,
   type Subscriptions,
 } from './subscriptions';
+import { USAGE_SQL } from './usage';
 
 /** Whether `ZOLVERY_BILLING` turns paid plans on. */
 export function billingEnabled(env: NodeJS.ProcessEnv): boolean {
@@ -50,7 +51,7 @@ export const billingFeature = (given?: (store: Store) => PaymentProvider) =>
   defineFeature({
     name: 'billing',
     after: ['auth'],
-    migrations: [GRANTS_SQL, SUBSCRIPTIONS_SQL, FAKE_SQL],
+    migrations: [GRANTS_SQL, SUBSCRIPTIONS_SQL, FAKE_SQL, USAGE_SQL],
     setup(app) {
       const { store, config } = app;
       const players = app.services.get(PLAYERS);
@@ -65,6 +66,7 @@ export const billingFeature = (given?: (store: Store) => PaymentProvider) =>
 
       players.onDelete((id) => {
         store.run('DELETE FROM billing_grants WHERE player = ?', id);
+        store.run('DELETE FROM billing_usage WHERE player = ?', id);
         detach(store, id);
         return () => void subs?.pay();
       });

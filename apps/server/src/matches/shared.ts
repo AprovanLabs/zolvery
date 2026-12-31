@@ -1,5 +1,5 @@
 import { type Action, type Actor, can, type GameDetail } from 'zolvery/platform';
-import { type App, PLAYERS, seenBy } from '../core/app';
+import { type App, billing, PLAYERS, seenBy } from '../core/app';
 import { HttpError, requireCan } from '../core/http';
 
 /** Loads a game the actor may act on. */
@@ -44,3 +44,12 @@ export function serializer() {
     return run;
   };
 }
+
+/** Starts a match the player chose, within their daily allowance. */
+export const withinAllowance = <T>(app: App, actor: Actor, work: () => Promise<T>) =>
+  billing(app).spend(
+    actor,
+    'serverMatches',
+    work,
+    "You've started as many games as you can today. Come back tomorrow.",
+  );
