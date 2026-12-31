@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Six Tricks</title>
+  <rect x="22" y="70" width="92" height="124" rx="16" transform="rotate(-14 68 132)"/>
+  <rect x="142" y="70" width="92" height="124" rx="16" transform="rotate(14 188 132)"/>
+  <rect x="74" y="40" width="108" height="176" rx="18" fill="#6fd3e0"/>
+  <path d="M128 70c14 18 30 28 30 46a15 15 0 0 1-26 10l6 22h-20l6-22a15 15 0 0 1-26-10c0-18 16-28 30-46z" fill="#111" stroke-width="6"/>
+  <path d="M104 182h48" fill="none" stroke-width="12"/>
+</svg>

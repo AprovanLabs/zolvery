@@ -7,6 +7,15 @@ export interface Taken {
   winner: Seat;
 }
 
+/** A place at the table when places differ from the match's seats, as in a solo card puzzle. */
+export interface TrickHand {
+  name: string;
+  /** True for a hand the viewer plays, whose cards land at once. */
+  mine?: boolean;
+  /** A CSS color in place of the seat color. */
+  color?: string;
+}
+
 type Id = string | number | null;
 
 export interface Table<T extends Taken = Taken> {
