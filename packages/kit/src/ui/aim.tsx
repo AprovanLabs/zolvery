@@ -40,6 +40,8 @@ export interface Ball {
   puck?: boolean;
   /** Rings the body as one to aim for. */
   target?: boolean;
+  /** SVG drawn in place of the usual ball, centered on the origin. */
+  art?: ReactNode;
 }
 
 /** Props of `<ShotTable>`. */
@@ -76,6 +78,14 @@ export interface ShotTableProps {
   guide?: 'hit' | 'path' | 'line' | 'none';
   /** How far the guide reaches, in table units. */
   sight?: number;
+  /**
+   * Draws the aim in place of the guide and the pull band, such as the arc of
+   * a thrown ball. `held` is true while the player is setting the power.
+   * `power` runs from 0 to 1 across `range`.
+   */
+  preview?: (shot: Shot, aim: { from: Point; power: number; held: boolean }) => ReactNode;
+  /** Hears a tap on the table. Return true to keep the aim as it was. */
+  onTap?: (at: Point) => boolean | void;
   /** Whether hitting this body first is a foul, which the guide marks. */
   foul?: (i: number) => boolean;
   /** A recorded roll to draw in place of `spots`. */
@@ -181,6 +191,7 @@ const MARKS = ['dot', 'ring', 'bar', 'diamond'] as const;
 
 /** One ball or puck, centered on the origin. */
 function BallFace({ ball, r }: { ball: Ball; r: number }) {
+  if (ball.art) return <g className="z-ball">{ball.art}</g>;
   const mark =
     ball.mark ??
     (ball.seat !== undefined && ball.label === undefined ? MARKS[ball.seat % 4] : undefined);
@@ -308,6 +319,8 @@ export function ShotTable({
   spin: spins,
   guide = 'hit',
   sight,
+  preview,
+  onTap,
   foul,
   roll,
   t = 0,
@@ -570,6 +583,7 @@ export function ShotTable({
     if (d.kind === 'place') return;
     if (!d.moved) {
       if (cancelled) return;
+      if (onTap?.(toTable(e))) return;
       if (d.kind === 'pull' && d.grip) {
         const q = place?.(d.grip);
         if (q) put(q);
@@ -700,7 +714,13 @@ export function ShotTable({
     );
   };
 
-  if (live) {
+  if (live && preview) {
+    aimLayer = preview(toShot(dir[0], dir[1], real(power), draft.spin), {
+      from,
+      power,
+      held: pull !== null || keyed,
+    });
+  } else if (live) {
     const c = arena.cast(now, body, dir[0], dir[1]);
     const bad = c.body >= 0 && !!foul?.(c.body);
     const ink = bad ? 'var(--z-bad)' : 'var(--z-paper)';
@@ -885,7 +905,7 @@ export function ShotTable({
           strokeDasharray={`${stroke * 2.5} ${stroke * 3}`}
         />
       );
-  } else if (roll && coming && t < 0.08) {
+  } else if (roll && coming && t < 0.08 && !preview) {
     const o = shown[coming.body];
     if (o && t < 0) {
       const l = Math.hypot(coming.shot.x, coming.shot.y) || 1;
@@ -940,7 +960,9 @@ export function ShotTable({
           : arena.options.edges === 'open'
             ? 'open table'
             : 'the side';
-    aiming = `Aiming ${deg} degrees, toward ${what}. Power ${Math.round(power * 100)}%.`;
+    aiming = preview
+      ? `Aiming ${deg} degrees. Power ${Math.round(power * 100)}%.`
+      : `Aiming ${deg} degrees, toward ${what}. Power ${Math.round(power * 100)}%.`;
   }
 
   const pinned = (under: boolean) =>
