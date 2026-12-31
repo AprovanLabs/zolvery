@@ -1,5 +1,6 @@
 // Helpers that run in both rules and views. No Date, no DOM.
 export * from './cards';
+export * from './decklist';
 export * from './dice';
 export * from './dominoes';
 export {
@@ -16,6 +17,7 @@ export {
   readDrawing,
 } from './drawing';
 export * from './edges';
+export * from './effects';
 export * from './flood';
 export * from './geo';
 export * from './grid';

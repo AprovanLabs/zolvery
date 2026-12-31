@@ -43,6 +43,22 @@ export const TOPICS: Topic[] = [
     with: ['cards'],
   },
   {
+    id: 'battle',
+    title: 'Card battles and deck building',
+    parts: [
+      'play/decklist',
+      'play/effects',
+      'play/search:planTurn',
+      'play/search:PlanOptions',
+      'play/search:TurnPlanResult',
+      'ui/battle',
+    ],
+    words: w(
+      'tcg\\b|ccg\\b|(trading|collectible|collectable|battle|battling|duel(l)?ing|fantasy|strategy) card|card (battl|duel|fighter)|battler|auto.?battl|deck.?build|build(ing)? (a |an |your |their |my )?(own )?decks?|custom decks?|lanes?\\b|summon|creatures?\\b|minions?\\b|factions?\\b|card (abilit|effect|power)',
+    ),
+    with: ['cards'],
+  },
+  {
     id: 'dice',
     title: 'Dice games',
     parts: ['play/dice', 'ui/dice', 'ui/autoplay:useRoll', 'ui/autoplay:RollOptions'],

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Gate and Gorge</title>
+  <rect x="34" y="44" width="112" height="160" rx="30" transform="rotate(-12 90 124)"/>
+  <path d="M96 222V96c0-40 28-68 64-68s64 28 64 68v126z" fill="#7aa2ff"/>
+  <path d="M132 222v-92a28 28 0 0 1 56 0v92z"/>
+  <path d="M160 104v118" fill="none"/>
+</svg>

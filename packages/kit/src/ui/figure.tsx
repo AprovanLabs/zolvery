@@ -234,10 +234,12 @@ const PAINT: Record<string, string> = {
 
 /**
  * A drawn piece in the house style, such as `<Figure name="flower" seat={1} />`.
- * It fills a grid cell and is 32px elsewhere. Prefer it to emoji.
+ * It fills a grid cell and is 32px elsewhere. Prefer it to emoji. Give
+ * `layers` in place of `name` to draw your own in the same style.
  */
 export function Figure({
   name,
+  layers: own,
   seat,
   color,
   size,
@@ -245,7 +247,13 @@ export function Figure({
   label,
   className,
 }: {
-  name: FigureName;
+  name?: FigureName;
+  /**
+   * Your own drawing on a 48 by 48 canvas, as SVG paths drawn in order. The
+   * first letter of each picks the paint: `b` body, `p` paper, `k` ink,
+   * `s` line, `f` faint line, `l` leaf, `g` gold, `w` wood.
+   */
+  layers?: readonly string[];
   /** Fills the body with this seat's color. */
   seat?: Seat;
   /** Any CSS color. Defaults to the thing's usual color or the board's accent. */
@@ -258,7 +266,7 @@ export function Figure({
   label?: string;
   className?: string;
 }) {
-  const layers: string[] = FIGURES[name] ?? FIGURES.question;
+  const layers: readonly string[] = own ?? (name && FIGURES[name]) ?? FIGURES.question;
   const fill = color ?? (seat === undefined ? undefined : seatColor(seat));
   return (
     <svg
@@ -271,15 +279,15 @@ export function Figure({
       style={{
         ...vars({
           '--z-fill': fill,
-          '--z-natural': NATURAL[name],
+          '--z-natural': name && NATURAL[name],
           '--z-fig': size === undefined ? undefined : `${size}px`,
         }),
         rotate: turn ? `${turn}deg` : undefined,
       }}
     >
-      {layers.map((layer) => (
+      {layers.map((layer, i) => (
         <path
-          key={layer}
+          key={own ? i : layer}
           d={layer.slice(1)}
           fill={PAINT[layer[0]] ?? 'none'}
           fillRule={name === 'ring' ? 'evenodd' : undefined}
