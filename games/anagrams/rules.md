@@ -1,29 +1,17 @@
 # Anagrams
 
-Two players share seven letters and take turns claiming the words hidden in them. Making words from a jumble of letters is a word game that goes back centuries.
+Outscore your opponent by claiming words hidden in seven shared letters.
 
-## A turn
-
-On your turn, spell one word of three to seven letters. Use each letter only once in a word. The letters stay the same for the whole round, but each word can be claimed only once, so grab the long ones before your opponent does.
-
-If a word isn't in the word list, try another. If you're stuck, pass and score nothing for that turn.
+1. Take turns spelling one word of three to seven letters, using each letter once.
+2. The letters stay the same all round, but each word can be claimed only once.
+3. If you're stuck, pass for no points.
+4. A round ends after four turns each, or when both players pass in a row. The next round brings new letters.
+5. The higher total after the last round wins.
 
 ## Scoring
 
-- 3 letters: 1 point
-- 4 letters: 2 points
-- 5 letters: 4 points
-- 6 letters: 7 points
-- 7 letters: 12 points
+| Letters | 3   | 4   | 5   | 6   | 7   |
+| ------- | --- | --- | --- | --- | --- |
+| Points  | 1   | 2   | 4   | 7   | 12  |
 
 Every set of letters hides at least one seven-letter word.
-
-## Rounds
-
-Each player gets four turns in a round. A round ends early if both players pass in a row. Then you see some of the words that were left behind, and a new set of letters comes out. Players take turns going first.
-
-The higher total after the last round wins. Equal totals are a draw.
-
-## Controls
-
-Tap letters or type them, then press Play or Enter. Tap a letter in your word, or press Backspace, to take it back. Escape clears the word. You can get your next word ready while your opponent thinks.

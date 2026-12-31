@@ -3,10 +3,20 @@
 ## Files of a new game
 
 - `game.tsx`: the rules and the view. Give the game a `name` and a one-sentence `description`.
-- `rules.md`: a few short paragraphs or bullets that teach a new player the goal, a turn, and how to win. Players see it before their first match, and the Rules button brings it back.
+- `rules.md`: a few short steps that teach a new player the game, written as "Rules for players" describes. Players see it before their first match, and the Rules button brings it back.
 - `icon.svg`: one bold, simple drawing with `xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"`. Two to five shapes in black and white with one accent color. No text, no background.
 - `game.test.ts`: exactly one short test, shaped like this with the game's own move: `it('starts and refuses a bad move', async () => { const m = await play(game); expect(m.result).toBeNull(); await m.refused(['pick', -1]); });`. It imports `expect, it` from 'vitest', `play` from 'zolvery/test', and `{ game }` from './game'. Leave out `refused` when no move takes an argument. The publish checks already play whole games.
 - `style.css`, only for what the kit doesn't draw. Import it with `import './style.css'` only when you write it.
+
+## Rules for players
+
+Write `rules.md` for someone about to play for the first time, who should be ready in under a minute.
+
+- Open with one short sentence that states the goal. In a game with sides, say how each side wins.
+- Follow with three to five numbered steps that cover how a turn works and how the game ends. Keep each step to one or two short sentences, in plain words that speak to "you". Say "player" and "computer", and use the names shown on screen.
+- Stop there for a simple game, usually under 100 words. For a deeper game, keep the essentials first and add only the details players need in a brief bulleted section headed `## Good to know`, or up to three short sections such as `## Scoring`.
+- Leave out how computer players think, history, strategy tips, rare edge cases, obvious controls, and what an illegal move does. Sum up a daily leaderboard in one line, and mention only settings that change how the game plays.
+- Check every number and rule against the code. Use flat lists, `##` headings, bold, and small tables. Nested lists and HTML don't render.
 
 ## Design
 

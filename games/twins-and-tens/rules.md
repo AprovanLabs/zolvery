@@ -1,11 +1,14 @@
 # Twins and Tens
 
-Clear the whole grid by removing numbers in pairs. Two numbers pair up when they are equal, like 4 and 4, or when they add up to 10, like 4 and 6.
+Clear the whole grid by removing numbers in pairs.
 
-The two numbers must lie in a straight line across, down, or diagonally, with nothing between them. Cleared spaces don't block the way, so removing one pair can open up others.
+1. Pair two equal numbers, like 4 and 4, or two that add up to 10, like 4 and 6.
+2. The pair must sit in a straight line across, down, or diagonally, with no numbers between them.
+3. Tap one number and then its partner, or drag from one to the other.
+4. Pairs can reach across cleared spaces, so removing one pair can open up others.
+5. You win when the grid is empty.
 
-Tap one number and then its partner, or drag from one to the other. No new numbers are added. Every board can be cleared, but the wrong order can leave you stuck, so use Undo freely. On easy boards, the partners of the number you choose light up.
+## Good to know
 
-Hint clears a pair for you, and first takes back any pairs that led to a dead end. Everyone gets the same medium puzzle each day and one attempt at it. Today's board ranks solves without hints by time. In practice you can choose easy, medium, or hard.
-
-With a keyboard, arrow keys move, Enter or Space picks a number, and U or Backspace undoes.
+- No new numbers are added. If you get stuck, undo and try a different order.
+- The daily leaderboard ranks the fastest solves without hints.

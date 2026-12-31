@@ -1,46 +1,31 @@
 # Cassino
 
-A card game for two from the 1790s. Capture cards from the table by matching them or adding them together.
+Capture cards from the table to score more points than your opponent.
 
-## The deal
-
-Each player gets four cards, and four more go face up on the table. When both hands are empty, each player gets four more. This goes on until the deck runs out.
-
-Aces count 1 and number cards count their number. Jacks, queens, and kings have no number.
-
-## Your turn
-
-Play one card from your hand in one of three ways.
-
-- **Take.** Capture a card of the same rank, or several cards that add up to yours. You may take more than one group at once: an 8 can take an 8 together with a 5 and a 3. Face cards take only their own rank.
-- **Build.** Put your card on table cards and name their total, up to 10. You must keep a card of that total in your hand, so you can take the build on a later turn.
-- **Lay down.** Add your card to the table.
+1. Pick one card from your hand and choose what to do with it.
+2. Take cards matching your rank or adding up to it. An 8 can take an 8 plus a 5 and 3.
+3. Or build: combine your card with table cards into a total up to 10 that matches another card in your hand.
+4. Or lay your card down on the table.
+5. You each get four new cards whenever hands run out. When the deck is done, leftover cards go to whoever captured last.
 
 ## Builds
 
-Anyone holding the right card can take a build. A build is always taken whole.
-
-- **Raise.** If your opponent made a build from a single group, you may add one card from your hand to raise its total, as long as you keep a card of the new total. The build is then yours.
-- **Double.** Add another group of the same total to a build, or make a build from several groups at once. A doubled build can't be raised.
-
-While you have a build on the table you can't lay a card down, and you must keep a card that can take it.
+- Aces count 1. Face cards only take their own rank and can't be built.
+- Either player can later take the whole build with one card matching its total.
+- While you have a build, you can't lay a card down and must keep a card to take it.
+- Add one card to raise your opponent's single-group build.
+- A doubled build has several groups of the same total and can't be raised.
+- Raising or doubling your opponent's build makes it yours.
 
 ## Scoring
 
-Clearing the table is a sweep, worth 1 point, unless it happens with the very last card. Cards left on the table at the end go to whoever captured last.
+| For                                                        | Points |
+| ---------------------------------------------------------- | ------ |
+| Most cards                                                 | 3      |
+| 10 of diamonds                                             | 2      |
+| Most spades                                                | 1      |
+| 2 of spades                                                | 1      |
+| Each ace                                                   | 1      |
+| Each sweep (clearing the table, except with the last card) | 1      |
 
-- Most cards: 3 points
-- Most spades: 1 point
-- Ten of diamonds, the Big Cassino: 2 points
-- Two of spades, the Little Cassino: 1 point
-- Each ace: 1 point
-
-A tie for most cards or most spades scores nothing. Play a single deal, or keep dealing until someone reaches 11 or 21 points. A match stops after eight deals.
-
-## Controls
-
-Pick a card in your hand and the game highlights what it can do. Press the highlighted play to make it, or press another play to see it first. Tap cards on the table to change which ones you use. You can also start by tapping a card on the table.
-
-## Opponents
-
-Play a person online or the computer. The computer sees only its own hand and the cards that have been played.
+A tie for most cards or spades scores nothing. The most points wins. With "To 11 points" or "To 21 points", deals continue until a leader reaches that score, for up to eight deals.

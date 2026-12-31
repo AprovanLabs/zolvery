@@ -1,13 +1,14 @@
 # Codeword
 
-Decode a grid of crossing words. Each number stands for one letter, and every word in the grid is an everyday word. A few letters are filled in to start you off, and each grid has one solution.
+Decode a grid of crossing words where each number stands for one letter.
 
-Tap a square, then choose the letter you think its number hides. Your guess fills every square with that number, and the cursor moves to the next empty square. Tap the chosen square again to switch between across and down.
+1. A few letters are filled in to start you off.
+2. Tap a square and choose the letter you think its number hides. It fills every square with that number.
+3. Each letter belongs to one number. Reusing a letter you guessed moves it.
+4. You win when every letter is right.
 
-Each letter belongs to one number. Guessing a letter you already used moves it. The keyboard shows the number each used letter is on.
+## Good to know
 
-Undo takes back a guess and Clear removes them all. Check marks wrong letters. A hint fixes a mistake or reveals a letter in the word nearest to done. Each check or hint counts as one.
-
-Everyone gets the same medium grid each day and one attempt at it. Today's board ranks solves without hints by time. In practice, easy grids are smaller and give four letters, medium grids give three, and hard grids are larger and give two.
-
-With a keyboard, type letters and move with the arrow keys. Space switches direction, Enter goes to the next unfinished word, and Backspace erases.
+- Tap the chosen square again to switch between across and down.
+- Check and Hint each count as a hint. The daily leaderboard ranks the fastest solves without hints.
+- Keys: Space switches direction, Enter goes to the next unfinished word.

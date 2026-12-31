@@ -1,11 +1,15 @@
 # Kakuro
 
-Fill every white cell with a digit from 1 to 9. Each run of white cells, across or down, must add up to the clue in the dark cell before it. A digit can't appear twice in the same run. Every puzzle has exactly one solution.
+Fill every empty cell so each run of digits adds up to its clue.
 
-The number above the diagonal line belongs to the run going across, and the number below it belongs to the run going down. Some clues fit only one set of digits: 3 in two cells is always 1 and 2, and 17 in two cells is always 8 and 9.
+1. Tap a cell, then a digit from 1 to 9.
+2. Make each run, across or down, add up to the clue just before it.
+3. The clue above the diagonal line is for the run across. The clue below is for the run down.
+4. Never use the same digit twice in one run.
+5. You win when every digit is right.
 
-Tap a cell, then a digit. Turn on Notes to pencil in possibilities. Runs that can't work turn red. Check flags your mistakes and Hint fills in a cell, and each counts as a hint.
+## Good to know
 
-Everyone gets the same medium puzzle each day and one attempt at it. Today's board ranks solves without hints by time. In practice you can choose easy, medium, or hard. Easy puzzles also list the sets of digits that fit the chosen runs.
-
-With a keyboard, arrow keys move, digits fill, and Backspace erases. N switches notes, Shift with a digit adds one note, and U undoes.
+- Some clues fit only one set: 3 in two cells is always 1 and 2.
+- Check and Hint each count as a hint. The daily leaderboard ranks the fastest solves without hints.
+- Keys: N switches Notes, Shift and a digit adds one note.

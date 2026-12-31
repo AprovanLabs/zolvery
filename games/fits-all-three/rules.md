@@ -1,23 +1,14 @@
 # Fits All Three
 
-A solo word puzzle in five rounds. In each round, find the one word that pairs with all three clues.
+Find the one word that pairs with all three clues.
 
-## Clues
+1. The answer makes a familiar word or phrase with each clue. For LIGHT, WALK, and FULL, it's MOON: moonlight, moonwalk, full moon.
+2. The dashed box shows which side the answer goes on. The empty tiles show its length.
+3. You have three tries per round, worth 3, 2, or 1 point.
+4. Each wrong guess or Hint costs a try and reveals the next letter.
+5. Play five rounds for up to 15 points.
 
-Each clue makes a familiar word or phrase with the answer. The dashed box shows which side the answer goes on. For LIGHT, WALK, and FULL, the answer is MOON: moonlight, moonwalk, full moon. The empty tiles show how long the answer is.
+## Good to know
 
-Puzzles like this, where one word links three others, have been used to study creative thinking since the 1960s.
-
-## Tries and points
-
-You have three tries in each round. Solving it on the first scores 3 points, on the second 2, and on the third 1.
-
-A wrong guess costs a try and gives you the next letter of the answer. A hint does the same without a guess. You can skip a round for no points.
-
-## Daily game
-
-Everyone gets the same five rounds each day and one ranked attempt. The highest score out of 15 leads the day's board, and the faster finish wins a tie. Practice games are unlimited and unranked.
-
-## Keys
-
-Type your answer and press Enter. Backspace erases and Escape clears. Enter moves on to the next round.
+- Skip ends a round for no points.
+- Daily leaderboard: highest score wins, then fastest time.

@@ -1,31 +1,14 @@
 # Regift Parade
 
-Your guests are far too polite to turn down a present. Hand out every present so the whole row ends up as happy as possible.
+Hand out every present so your guests end up with as much cheer as possible.
 
-## Giving
+1. Presents come in the order shown at the top. Tap a guest to preview giving them the next one.
+2. Tap that guest again or press Give to hand it over.
+3. The guest passes their old present to the guest below, and each guest further down does the same.
+4. A present pushed past the last guest goes in the spare box and scores nothing.
+5. Only the presents guests hold at the end count. You can undo freely until you press Finish.
 
-- Presents come in the order shown at the top. You choose who gets the next one.
-- That guest takes it and passes the present they were holding to the guest below. Each guest down the row does the same.
-- A present passed on by the last guest lands in the spare box and scores nothing.
+## Good to know
 
-## Cheer
-
-Every guest loves one kind of present (♥) and likes another (♡). A guest's taste is outlined when it matches the next present. Only the present a guest holds at the end counts.
-
-- Loves it: 5 cheer
-- Likes it: 3 cheer
-- Anything else: 1 cheer
-
-Giving a present straight to the guest who loves it can backfire when a later present pushes it along.
-
-## Planning
-
-Tap a guest to preview where everything would go. Tap again or press Give. Undo and Start over are free until you finish. Afterward you can compare with the best party.
-
-## Every day
-
-Everyone hosts the same party each day and has one attempt. Today's board ranks cheer, and ties go to the faster player. In your result, ♥ is a guest who loves their present, ♡ one who likes it, and · one who shrugged. Practice comes in three difficulties.
-
-## Keys
-
-Number keys choose a guest, and pressing the same number again gives. Enter gives or finishes, Escape lets go, and Backspace or U undoes.
+- A guest scores 5 cheer for a present they love, 3 for one they like, and 1 for anything else.
+- Daily leaderboard: most cheer wins, then fastest time.

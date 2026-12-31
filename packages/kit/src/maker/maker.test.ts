@@ -36,6 +36,15 @@ it('lets only published frames be cached', async () => {
   expect(draft.frame.headers['cache-control']).toBe('no-store');
 });
 
+it('keeps the version and compiled rules when only rules.md changes', async () => {
+  const files = { 'game.tsx': game() };
+  const before = await packGame({ ...files, 'rules.md': 'Tap until you win.' }, kit, box);
+  const after = await packGame({ ...files, 'rules.md': '1. Tap.' }, kit, box);
+  expect(after.guide).toBe('1. Tap.');
+  expect(after.rules).toBe(before.rules);
+  expect(after.version).toBe(before.version);
+});
+
 it('passes every template', async () => {
   for (const t of TEMPLATES) {
     const r = await run(decodeSource(t.files));
