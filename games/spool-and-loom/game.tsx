@@ -286,7 +286,7 @@ export default function View({ state: v, me, seats, result, move }: ViewProps<ty
           faces={FACES}
           layout="rack"
           size={84}
-          deal={done}
+          deal={round}
           group={kindOf}
           confirm={choosing}
           onLift={(c) => setLifted(c)}

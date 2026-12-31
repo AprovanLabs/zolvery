@@ -149,7 +149,7 @@ export function Hand<T extends string = PlayingCard>({
   size?: number;
   /** Empty places shown after the cards. */
   slots?: number;
-  /** A new value deals every card in again. */
+  /** A new value deals every card in again. Until then the hand keeps its size, even when every card is replaced. */
   deal?: string | number;
   label?: string;
   empty?: ReactNode;
@@ -177,7 +177,9 @@ export function Hand<T extends string = PlayingCard>({
     at: new Map(),
   });
   const kept = memo.current;
-  const renewed = kept.deal !== deal || (n > 0 && !ids.some((id) => kept.at.has(id)));
+  const fresh = kept.deal !== deal || (n > 0 && !ids.some((id) => kept.at.has(id)));
+  // Cards passed along within one deal keep the size of the fullest hand.
+  const renewed = fresh && (deal === undefined || kept.deal !== deal);
   const peak = renewed ? total : Math.max(kept.n, total);
   const racked = layout === 'rack';
   const ratio = faces?.ratio ?? 1.4;
@@ -225,10 +227,7 @@ export function Hand<T extends string = PlayingCard>({
     ? rackRows(total, plain.at, plain.w, live, breaks)
     : live === 1
       ? Array<number>(total).fill(0)
-      : (!renewed &&
-          kept.rows === live &&
-          total === n &&
-          keepRows(ids, kept.at, breaks, width, w)) ||
+      : (!fresh && kept.rows === live && total === n && keepRows(ids, kept.at, breaks, width, w)) ||
         splitRows(total, width, w, live, breaks);
   // A crowded single row gives its few playable cards more room.
   const open = cards.map((_, i) => can(i));
@@ -737,7 +736,7 @@ export function Trick({
   );
 }
 
-/** The surface cards are played on. */
+/** The surface cards are played on. It keeps its height between turns. */
 export function CardTable({
   label = 'Table',
   steady,

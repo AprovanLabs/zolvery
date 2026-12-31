@@ -54,6 +54,64 @@ export function Heading({
   );
 }
 
+/**
+ * A line or two of words in the house type, for text that `Heading`, `Status`,
+ * and `Stat` don't cover. Use it in place of a bare `<p>`.
+ * `<Text look="quiet" lines={2}>Three cards left in the deck.</Text>`
+ */
+export function Text({
+  look = 'body',
+  tone,
+  lines,
+  align,
+  className,
+  children,
+}: {
+  /** `body` for a sentence, `quiet` for an aside, `label` for a few words over a group, `title` for a short name, `number` for a figure. */
+  look?: 'body' | 'quiet' | 'label' | 'title' | 'number';
+  /** Colors the words when they carry that meaning. */
+  tone?: Exclude<Tone, 'soft'>;
+  /** Holds room for this many lines and cuts off the rest, so changing words move nothing. */
+  lines?: number;
+  /** `start` lines the words up on the left. Centered by default. */
+  align?: 'start';
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <p
+      className={cx('z-text', className)}
+      data-look={look}
+      data-tone={tone}
+      data-align={align}
+      data-lines={lines ? true : undefined}
+      style={lines ? vars({ '--z-lines': lines }) : undefined}
+    >
+      {children}
+    </p>
+  );
+}
+
+/** Stacks children top to bottom with even spacing, such as a label over a group inside a `Row`. */
+export function Column({
+  gap,
+  align,
+  className,
+  children,
+}: {
+  gap?: 'tight' | 'loose';
+  /** `start` lines children up on the left and `stretch` makes each as wide as the column. Centered by default. */
+  align?: 'start' | 'stretch';
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={cx('z-column', className)} data-gap={gap} data-align={align}>
+      {children}
+    </div>
+  );
+}
+
 /** A row of `Stat`s above the board. Two to four fit on a phone. */
 export function Stats({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cx('z-stats', className)}>{children}</div>;

@@ -1,4 +1,4 @@
-/* Shared pieces for new games. Nothing here touches a view that does not ask for it. */
+/* Shared pieces for games. */
 
 .z-board[data-accent] {
   --z-tint: color-mix(in srgb, var(--z-accent) 24%, white);
@@ -35,20 +35,6 @@
 .z-board[data-accent="stone"] {
   --z-accent: #c9cfdc;
   --z-deep: #4d5568;
-}
-:where(.z-board[data-accent] :is(p, h1, h2, h3, h4, ul, ol, dl, dd, figure)) {
-  margin: 0;
-}
-:where(.z-board[data-accent] :is(ul, ol)) {
-  padding: 0;
-  list-style: none;
-}
-:where(.z-board[data-accent] :is(h1, h2, h3)) {
-  font: 800 var(--z-text-lg) / 1.2 var(--z-display);
-  text-wrap: balance;
-}
-:where(.z-board[data-accent] p) {
-  text-wrap: pretty;
 }
 .z-seat-note:has(.z-meter, .z-badge) {
   white-space: normal;
@@ -870,6 +856,99 @@ button.z-score > b {
     opacity: 0;
     translate: 0 10px;
   }
+}
+
+/* Text and stacks */
+.z-text {
+  max-width: min(100%, 46ch);
+  margin: 0;
+  color: var(--z-ink);
+  font: var(--z-font-body);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.z-text[data-look="quiet"] {
+  color: var(--z-muted);
+  font-size: 14px;
+}
+.z-text[data-look="label"] {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.z-text[data-look="title"] {
+  font: 800 var(--z-text-lg) / 1.2 var(--z-display);
+}
+.z-text[data-look="number"] {
+  font: var(--z-font-number);
+}
+.z-text[data-tone="accent"] {
+  color: var(--z-deep);
+}
+.z-text[data-tone="good"] {
+  color: #1d7a4a;
+  font-weight: 700;
+}
+.z-text[data-tone="bad"] {
+  color: #b3141b;
+  font-weight: 700;
+}
+.z-text[data-tone="hold"] {
+  color: #8a5d00;
+  font-weight: 700;
+}
+.z-text:is([data-look="title"], [data-look="number"])[data-tone] {
+  font-weight: 800;
+}
+:is(.z-panel, .z-tile):is([data-tone], [data-own])
+  .z-text:is([data-look="quiet"], [data-look="label"]):not([data-tone]) {
+  color: inherit;
+}
+.z-text[data-align="start"] {
+  align-self: stretch;
+  max-width: 100%;
+  text-align: start;
+  text-wrap: pretty;
+}
+.z-text[data-lines] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--z-lines);
+  line-clamp: var(--z-lines);
+  overflow: hidden;
+  min-height: calc(var(--z-lines) * 1lh);
+}
+.z-row > .z-text[data-align="start"] {
+  flex: 1;
+  align-self: center;
+}
+
+.z-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--z-gap);
+  width: 100%;
+  min-width: 0;
+}
+.z-column[data-gap="tight"] {
+  gap: var(--z-gap-sm);
+}
+.z-column[data-gap="loose"] {
+  gap: var(--z-gap-lg);
+}
+.z-column[data-align="start"] {
+  align-items: flex-start;
+  text-align: start;
+}
+.z-column[data-align="start"] > .z-text {
+  text-align: start;
+}
+.z-column[data-align="stretch"] {
+  align-items: stretch;
+}
+.z-row[data-columns] > .z-column {
+  justify-content: center;
 }
 
 /* Small helpers for custom markup. */
