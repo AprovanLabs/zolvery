@@ -14,7 +14,7 @@ const PUZZLES: { word: string; near: string }[] = readdirSync(`${dir}/data/words
 const solve = (start: string, away: number) =>
   PUZZLES.find((p) => WORDS[unpair(p.near, away - 1)] === start)!;
 
-test('guesses, takes a hint, and gives up in Close in Meaning @phone', async ({ page }) => {
+test('guesses, takes a hint, and gives up in Homing In @phone', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/play/close-in-meaning?mode=local');
@@ -42,7 +42,7 @@ test('guesses, takes a hint, and gives up in Close in Meaning @phone', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('ranks a daily Close in Meaning', async ({ page }) => {
+test('ranks a daily Homing In', async ({ page }) => {
   await signIn(page.request, unique('cm'));
   await page.goto('/play/close-in-meaning?mode=daily');
   const game = page.frameLocator('iframe');

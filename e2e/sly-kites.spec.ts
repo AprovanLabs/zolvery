@@ -13,7 +13,7 @@ function plain(v: View, me: number) {
   return ['act', cut ? { act: 'cut', target: cut.target } : { act: 'crane' }];
 }
 
-test('plays Sly Kites with bots @phone', async ({ page }) => {
+test('plays Kite Bluff with bots @phone', async ({ page }) => {
   test.setTimeout(60_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -79,7 +79,7 @@ test('plays Sly Kites with bots @phone', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('plays Sly Kites at an online table', async ({ page }) => {
+test('plays Kite Bluff at an online table', async ({ page }) => {
   test.setTimeout(90_000);
   const s = await boardsServer();
   const guests: APIRequestContext[] = [];
@@ -183,7 +183,7 @@ test('plays Sly Kites at an online table', async ({ page }) => {
   }
 });
 
-test('finishes Sly Kites online with bots', async ({ page }) => {
+test('finishes Kite Bluff online with bots', async ({ page }) => {
   test.setTimeout(90_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

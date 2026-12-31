@@ -1,4 +1,4 @@
-// Rounds of Fits All Three. A round is written "moon: moonlight, moonwalk, full moon",
+// Rounds of Triple Duty. A round is written "moon: moonlight, moonwalk, full moon",
 // and a game joins five rounds with ";".
 
 export const ROUNDS = 5;

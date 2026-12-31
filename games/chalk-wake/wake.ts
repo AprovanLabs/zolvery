@@ -1,4 +1,4 @@
-// Rules and solver for Chalk Wake. A night is written in chess-style squares:
+// Rules and solver for Harbor Thief. A night is written in chess-style squares:
 // `10@d4` the skiff was caught on d4 at hour 10, `b2@3` a theft from the barge
 // on b2 at hour 3, `c6` a barge left alone, and `f1f2g2g1` a lantern's loop,
 // starting where it was at hour 0 and going forward in time.

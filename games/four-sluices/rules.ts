@@ -1,4 +1,4 @@
-// The rules of Four Sluices, shared by the engine, the computer players, and the view.
+// The rules of Canal Pirate, shared by the engine, the computer players, and the view.
 import {
   awaitingVotes,
   type Ballot,

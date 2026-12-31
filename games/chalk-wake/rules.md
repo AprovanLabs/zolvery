@@ -1,4 +1,4 @@
-# Chalk Wake
+# Harbor Thief
 
 Trace the thief's skiff back through the night to where it came in.
 

@@ -22,7 +22,7 @@ async function open(page: Page, mode = 'local') {
   return { game, draft, seed, words, score, key, errors, status: game.getByRole('status') };
 }
 
-test('grows four words in Grow a Word @phone', async ({ page, isMobile }) => {
+test('grows four words in Long-Winded @phone', async ({ page, isMobile }) => {
   const { game, draft, seed, words, score, key, errors, status } = await open(page);
   const enter = async (w: string) => {
     if (isMobile) {
@@ -47,7 +47,7 @@ test('grows four words in Grow a Word @phone', async ({ page, isMobile }) => {
   expect(errors).toEqual([]);
 });
 
-test('ranks a daily Grow a Word finished early', async ({ page }) => {
+test('ranks a daily Long-Winded finished early', async ({ page }) => {
   await signIn(page.request, unique('gw'));
   const { game, words, key } = await open(page, 'daily');
   await page.keyboard.type(words[0]);
