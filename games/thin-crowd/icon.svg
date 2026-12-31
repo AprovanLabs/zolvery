@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Thin Crowd</title>
+  <rect x="24" y="32" width="92" height="52" rx="12"/>
+  <rect x="140" y="32" width="92" height="52" rx="12"/>
+  <rect x="24" y="102" width="92" height="52" rx="12" fill="#6fd3e0"/>
+  <rect x="140" y="102" width="92" height="52" rx="12"/>
+  <rect x="24" y="172" width="92" height="52" rx="12"/>
+  <rect x="140" y="172" width="92" height="52" rx="12"/>
+  <path d="M48 58h44M164 198h44M164 128h44" fill="none"/>
+  <circle cx="70" cy="128" r="10" fill="#111" stroke="none"/>
+</svg>
