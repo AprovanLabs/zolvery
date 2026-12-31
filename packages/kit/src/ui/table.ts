@@ -63,11 +63,12 @@ export function useTable() {
 /**
  * Guards a costly press on touch screens, as on a crowded board. A finger's
  * first tap holds the choice in `held` for a preview and a second tap on it
- * acts. A mouse or keyboard acts at once. Escape lets go.
+ * acts. A mouse or keyboard acts at once. Escape lets go. With `key`, the
+ * choice lasts until `key` changes, as when others move at the same time.
  */
-export function useConfirm<T>(act: (choice: T) => void) {
+export function useConfirm<T>(act: (choice: T) => void, key?: string | number) {
   const touch = useTouch();
-  const [held, setHeld] = useDraft<T | null>(null);
+  const [held, setHeld] = useDraft<T | null>(null, key);
   const clear = () => setHeld(null);
   const confirm = (choice: T | null = held) => {
     if (choice === null) return;
