@@ -20,11 +20,13 @@ import {
   Button,
   ChoiceRow,
   Load,
+  Meter,
   optionsOf,
   Problem,
   Section,
   SelectRow,
-  SwitchRow,, Meter } from '../app/ui';
+  SwitchRow,
+} from '../app/ui';
 import { usd } from '../assist/Budget';
 import { showContent } from '../boards/text';
 import { readBatch, type Upload } from './batch';

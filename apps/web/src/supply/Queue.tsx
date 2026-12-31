@@ -19,11 +19,13 @@ import {
   Detail,
   Dialog,
   Icon,
+  Meter,
   Pick,
   Problem,
   SearchField,
   Spinner,
-  TextButton,, Meter } from '../app/ui';
+  TextButton,
+} from '../app/ui';
 import { decide, useHeld } from './held';
 import {
   ANY,
