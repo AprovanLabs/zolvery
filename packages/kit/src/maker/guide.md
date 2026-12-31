@@ -192,6 +192,13 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - `distanceKm(a, b)` measures between `{ lat, lon }` places, `isLatLon` checks one from a move, and `withCommas` writes 12,345.
 - `<RegionMap chart label pins lines />` draws a flat map from a `MapChart` of SVG paths. Add `zoom={4}` for zooming and `onPick` with `cursor` to let players tap a place or move there with the arrow keys.
 
+### Drawing games
+
+- In the view, call `const pad = useSketchPad({ key: state.round })` and render `<SketchPad pad={pad} hint="Draw here" locked={!myTurn} />`. It brings a thin and a thick pen, undo, and clear, and works by touch, pen, mouse, and keyboard. The drawing lasts until `key` changes, so other players' moves don't wipe it.
+- Send `pad.take()` in a move and check it there with `readDrawing(args)`. A `Drawing` is one short string of at most 4000 characters. Show a finished one with `<DrawingView drawing label />`, adding `crop` for thumbnails.
+- Match state holds about 250,000 characters in all. When a match keeps many drawings, declare `const LIMITS = { size: 2500 }` and pass it to both `useSketchPad` and `readDrawing`. `strokes: 1` allows a single line. Keep unrevealed drawings out of other seats' views and set `serverHosted: true`.
+- Paper is square. `aspect` changes its shape, and `aspect: 'fill'` fills a sized parent when drawings stay on one device. Bots and tests make drawings with `encodeDrawing({ width: 320, height: 320, strokes: [{ points: [80, 80, 240, 240] }] })`.
+
 ### Community voting
 
 - A board with `entry` and `votes` collects what players made and lets others rate it. The host draws the voting.
