@@ -90,7 +90,7 @@ type Owed = 'subscription' | 'customer' | 'checkout';
 
 export const owe = (store: Store, provider: string, kind: Owed, ref: string, why: string) =>
   void store.run(
-    'INSERT OR IGNORE INTO billing_owed VALUES (?, ?, ?, ?)',
+    'INSERT INTO billing_owed (kind, ref, provider, why) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING',
     kind,
     ref,
     provider,
@@ -241,12 +241,15 @@ export function createSubscriptions({
         c.agreed,
         c.terms,
       );
-      const extra = store.all<{ id: string }>(
-        `SELECT id FROM billing_subscriptions WHERE player = ? AND provider = ? AND ${LIVE}
-         ORDER BY created, id LIMIT -1 OFFSET 1`,
-        c.player,
-        source,
-      );
+      // The oldest subscription stays.
+      const extra = store
+        .all<{ id: string }>(
+          `SELECT id FROM billing_subscriptions WHERE player = ? AND provider = ? AND ${LIVE}
+           ORDER BY created, id`,
+          c.player,
+          source,
+        )
+        .slice(1);
       for (const { id } of extra) {
         console.error(`Billing: ending duplicate subscription ${id}. Refund its payment.`);
         owe(store, source, 'subscription', id, 'duplicate');
@@ -476,7 +479,11 @@ export function createSubscriptions({
             if (s.offer && s.created <= charge.at + 60_000)
               owe(store, source, 'subscription', s.id, news.why);
       }
-      store.run('INSERT OR IGNORE INTO billing_events VALUES (?, ?)', id, now());
+      store.run(
+        'INSERT INTO billing_events (id, at) VALUES (?, ?) ON CONFLICT DO NOTHING',
+        id,
+        now(),
+      );
       await pay();
     },
 

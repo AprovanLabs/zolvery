@@ -35,7 +35,11 @@ export function fakeProvider(store: Store, now = () => Date.now()) {
     return r ? JSON.parse(r.data) : null;
   };
   const write = (key: string, data: unknown) =>
-    void store.run('INSERT OR REPLACE INTO billing_fake VALUES (?, ?)', key, JSON.stringify(data));
+    void store.run(
+      'INSERT INTO billing_fake (id, data) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET data = excluded.data',
+      key,
+      JSON.stringify(data),
+    );
   const change = (key: string, more: Partial<Remote>) => {
     const s = { ...read<Remote>(key)!, ...more };
     write(key, s);
@@ -61,7 +65,7 @@ export function fakeProvider(store: Store, now = () => Date.now()) {
     get: async (key) => (key.startsWith('sub_') ? read<Remote>(key) : null),
     async *live(customer) {
       const rows = store.all<{ data: string }>(
-        "SELECT data FROM billing_fake WHERE id LIKE 'sub_%'",
+        "SELECT data FROM billing_fake WHERE substr(id, 1, 4) = 'sub_'",
       );
       for (const r of rows) {
         const s: Remote = JSON.parse(r.data);
