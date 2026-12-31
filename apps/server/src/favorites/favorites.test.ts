@@ -180,9 +180,17 @@ it('moves favorites to the new slug of a renamed first-party game', async () => 
   try {
     const { id, headers } = await signIn(t, 'ann');
     await t.call('/api/favorites/before', { account: id, on: true }, headers);
+    // Another account already keeps the game under its new slug.
+    const bob = await signIn(t, 'bob');
+    for (const slug of ['before', 'after'])
+      t.app.store.run('INSERT INTO favorites (player, game) VALUES (?, ?)', bob.id, slug);
     await t.close();
     t = await serve({ slug: 'after', formerly: ['before'] });
     expect((await t.call('/api/favorites', undefined, headers)).body.games).toEqual(['after']);
+    expect(t.app.store.all('SELECT game FROM favorites')).toEqual([
+      { game: 'after' },
+      { game: 'after' },
+    ]);
     const off = await t.call('/api/favorites/before', { account: id, on: false }, headers);
     expect(off.body.games).toEqual([]);
     const again = await t.call('/api/favorites', { account: id, games: ['before'] }, headers);

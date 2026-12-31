@@ -133,7 +133,7 @@ export default defineFeature({
              SELECT id FROM (
                SELECT id, row_number() OVER w AS n, sum(bytes) OVER w AS total FROM feedback
                WINDOW w AS (ORDER BY id DESC)
-             ) WHERE n > ? OR total > ?
+             ) AS ranked WHERE n > ? OR total > ?
            )`,
           L.kept,
           L.keptBytes,
@@ -241,7 +241,7 @@ export default defineFeature({
           Number.MAX_SAFE_INTEGER,
           Number.MAX_SAFE_INTEGER,
         );
-        const only = url.searchParams.has('mistakes') ? 'mistake = 1' : '1';
+        const only = url.searchParams.has('mistakes') ? 'mistake = 1' : '1 = 1';
         const rows = store.all<Row>(
           `SELECT * FROM feedback WHERE id < ? AND ${only} ORDER BY id DESC LIMIT ?`,
           before,

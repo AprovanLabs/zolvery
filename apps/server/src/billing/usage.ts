@@ -32,10 +32,11 @@ export function createUsage(store: Store, now = () => Date.now()) {
       if (max === null || !actor.id) return work();
       const day = platformDay(now());
       const { changes } = store.run(
-        `INSERT INTO billing_usage VALUES (?, ?, ?, 1)
+        `INSERT INTO billing_usage (player, kind, day, used) VALUES (?, ?, ?, 1)
          ON CONFLICT (player, kind) DO UPDATE SET
-           used = CASE WHEN day = excluded.day THEN used + 1 ELSE 1 END, day = excluded.day
-         WHERE day != excluded.day OR used < ?`,
+           used = CASE WHEN billing_usage.day = excluded.day THEN billing_usage.used + 1 ELSE 1 END,
+           day = excluded.day
+         WHERE billing_usage.day != excluded.day OR billing_usage.used < ?`,
         actor.id,
         kind,
         day,
