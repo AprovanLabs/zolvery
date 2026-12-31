@@ -25,6 +25,8 @@ When the rules fail, callers get a `MatchFault` (422) with a generic message, be
 
 Deleting an account removes its matches, attempts, results, and votes.
 
+Queries in `matches/` and `boards/` use only SQL that both SQLite and Postgres accept: name the columns of an insert, name the key in `ON CONFLICT ... DO UPDATE`, write conditions used as values with `CASE WHEN`, build optional filters in TypeScript, and read JSON there. `matches.arrival` records the order matches were made in, which breaks ties between equal times.
+
 ## API
 
 Types are in `packages/kit/src/platform/matches.ts` and `boards.ts`.

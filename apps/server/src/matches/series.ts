@@ -209,8 +209,10 @@ export function createEntries(
       )!.n,
     store({ game, series, key }, { content, title, backfill }) {
       store.run(
-        `INSERT OR REPLACE INTO daily_content (game, series, key, title, added, backfill, content)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO daily_content (game, series, key, title, added, backfill, content)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (game, series, key) DO UPDATE SET title = excluded.title,
+         added = excluded.added, backfill = excluded.backfill, content = excluded.content`,
         game,
         series,
         key,
