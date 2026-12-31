@@ -179,6 +179,7 @@ function Round({ s, onDone }: { s: State; onDone: (marks: string) => Promise<Out
     <div
       className="t-round"
       data-wide={wide || undefined}
+      data-short={tall < 520 || undefined}
       style={{ height: tall, '--t-team': seatColor(at) } as CSSProperties}
     >
       <div className="t-card" data-tone={tone}>
@@ -381,9 +382,7 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
         </button>
         {last.prompts.length > 0 && (
           <>
-            <h3 className="t-sub">
-              Guessed: {names[0]} {got[0]}, {names[1]} {got[1]}
-            </h3>
+            <h3 className="t-sub">{countOf(got[0] + got[1], 'word')} guessed</h3>
             <TurnRecap turn={{ ...last, open: -1 }} text={bank.text} words={WORDS} />
           </>
         )}

@@ -201,10 +201,10 @@
   padding: 10px 14px;
   gap: 6px;
 }
-.t-round[data-wide] .t-off ul {
+.t-round[data-short] .t-off ul {
   grid-template-columns: 1fr 1fr;
 }
-.t-round[data-wide] .t-off li {
+.t-round[data-short] .t-off li {
   padding: 4px;
   font-size: 18px;
   border: 0;
@@ -212,5 +212,11 @@
 .t-round[data-wide] .t-buttons {
   flex-direction: column-reverse;
   width: 130px;
+  height: auto;
+}
+.t-round[data-short] .t-buttons {
+  height: 60px;
+}
+.t-round[data-wide] .t-buttons {
   height: auto;
 }
