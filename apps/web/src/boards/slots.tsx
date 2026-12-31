@@ -209,7 +209,7 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
         />
       )}
       {(other || (share && !ballot)) && (
-        <div className="actions board-next">
+        <div className="actions-even">
           {!ballot && share}
           {other && (
             <Button

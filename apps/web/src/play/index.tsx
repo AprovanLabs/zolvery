@@ -430,21 +430,22 @@ function Table({
           onRetry={t.recover}
           action={
             t.back ? (
-              <ButtonLink kind="quiet" to={t.back.to}>
+              <ButtonLink kind="secondary" to={t.back.to}>
                 {t.back.more}
               </ButtonLink>
             ) : (
               t.editable &&
-              !copy && (
-                <Button kind="quiet" onClick={() => navigate(home.to)}>
-                  Change settings
-                </Button>
-              )
+              !copy && <Button onClick={() => navigate(home.to)}>Change settings</Button>
             )
           }
           extra={
             host && !offline && filled('game.result') ? (
               <Slot name="game.result" props={{ ...slot, host }} />
+            ) : undefined
+          }
+          next={
+            host && !offline && !cutOff && filled('game.next') ? (
+              <Slot name="game.next" props={slot} />
             ) : undefined
           }
         />

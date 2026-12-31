@@ -721,21 +721,31 @@ export function Chips<T extends string>({
   );
 }
 
-/** Links shaped like chips, each leading to a list of its own. */
+/** Links shaped like chips, each leading to a list of its own. `quiet` draws them as plain text. */
 export function ChipLinks({
   label,
   links,
+  quiet,
+  lead,
 }: {
   label: string;
   links: readonly { to: string; label: string; count?: number }[];
+  quiet?: boolean;
+  /** A few words before the links. */
+  lead?: string;
 }) {
   if (!links.length) return null;
   return (
-    <nav className="chips chip-links" aria-label={label}>
+    <nav className={quiet ? 'links' : 'chips chip-links'} aria-label={label}>
+      {lead && <span aria-hidden="true">{lead}</span>}
       {links.map((l) => (
-        <Link key={l.to} to={l.to}>
+        <Link key={l.to} to={l.to} className={quiet ? 'text-link' : undefined}>
           {l.label}
-          {l.count === undefined ? <Icon name="next" size={12} /> : <small>{l.count}</small>}
+          {l.count !== undefined ? (
+            <small>{l.count}</small>
+          ) : (
+            !quiet && <Icon name="next" size={12} />
+          )}
         </Link>
       ))}
     </nav>
