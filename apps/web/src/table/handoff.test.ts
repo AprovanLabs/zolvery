@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { GameDetail, Table } from 'zolvery/platform';
-import { handoff, invitation, passesTurns } from './handoff';
+import { beforePlay, handoff, invitation, passesTurns } from './handoff';
 
 const game = { manifest: { name: 'Rally' } } as GameDetail;
 const seats = [
@@ -86,4 +86,19 @@ it('links an invitation to the first move once it is made', () => {
   });
   const group = table({ status: 'waiting', match: null, invitation: { players: 4 } });
   expect(invitation(group, game, 'https://z.test').text).toBe('Join us for Rally?');
+});
+
+it('leaves time to read the rules only before play begins', () => {
+  const g = { manifest: { seats: { max: 2 } } } as GameDetail;
+  const waiting = table({ status: 'waiting', players: [{ id: 'a' }], mover: undefined });
+  expect(beforePlay(waiting, g, 'a', false)).toBe(true);
+  expect(beforePlay(waiting, g, null, true)).toBe(true);
+  expect(beforePlay(waiting, g, 'b', false)).toBe(false);
+  expect(beforePlay({ ...waiting, players: table().players }, g, 'c', true)).toBe(false);
+  expect(beforePlay(table(), g, 'a', true)).toBe(false);
+  expect(beforePlay(table(), g, 'c', true)).toBe(false);
+  const early = { invitation: { open: true, players: 2 }, players: [{ id: 'a' }] };
+  expect(beforePlay(table({ ...early, mover: undefined }), g, 'a', true)).toBe(true);
+  expect(beforePlay(table(early), g, 'a', true)).toBe(false);
+  expect(beforePlay(table(early), g, 'b', true)).toBe(true);
 });

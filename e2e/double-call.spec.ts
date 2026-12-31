@@ -1,5 +1,5 @@
-import { expect, type FrameLocator, type Page, test } from '@playwright/test';
 import { seatTwo } from './people';
+import { expect, type FrameLocator, type Page, test } from './test';
 
 const card = (game: FrameLocator, n: number) =>
   game

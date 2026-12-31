@@ -1,7 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
 import { find } from '../games/binary-puzzle/binary';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
+import { expect, type Page, test } from './test';
 
 const NAMES = ['empty', 'circle', 'square'];
 

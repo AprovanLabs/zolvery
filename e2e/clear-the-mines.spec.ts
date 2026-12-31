@@ -1,7 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
 import { COVERED, deduce, MINE, sure } from '../games/clear-the-mines/field';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
+import { expect, type Page, test } from './test';
 
 async function open(page: Page, mode = 'local') {
   const o = await openSheet(page, 'clear-the-mines', 'Field', mode);

@@ -3,7 +3,6 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { auth, signIn } from '../apps/server/src/auth/testing';
 import boards from '../apps/server/src/boards';
 import { createApp } from '../apps/server/src/core/app';
@@ -18,6 +17,7 @@ import mobile from '../apps/server/src/mobile';
 import { boardsServer } from './boards-server';
 import { splitOrigins } from './origins';
 import { outage } from './outage';
+import { type BrowserContext, expect, type Page, test } from './test';
 
 test.use({ serviceWorkers: 'allow' });
 

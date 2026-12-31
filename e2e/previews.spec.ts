@@ -1,6 +1,6 @@
-import { expect, request, test } from '@playwright/test';
 import { sharePath, turnPath } from 'zolvery/platform';
 import { cleanUp, maker, release, signIn, source, unique } from './people';
+import { expect, request, test } from './test';
 
 const tag = (html: string, key: string) =>
   new RegExp(`property="${key}" content="([^"]*)"`).exec(html)?.[1] ?? '';

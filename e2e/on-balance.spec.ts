@@ -1,8 +1,8 @@
-import { type APIRequestContext, expect, type FrameLocator, request, test } from '@playwright/test';
 import { current, favors, sumOf, type View } from '../games/on-balance/rules';
 import { ROUTES } from '../games/on-balance/valley';
 import { boardsServer } from './boards-server';
 import { choose, signIn, unique } from './people';
+import { type APIRequestContext, expect, type FrameLocator, request, test } from './test';
 
 type Seen = { state: View; me: number; seq: number; turn: number[]; result: unknown };
 

@@ -1,5 +1,5 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
 import { cleanUp, maker, publish, unique } from './people';
+import { expect, type Locator, type Page, test } from './test';
 
 const fixture = (name: string) => `
 import { useState } from 'react';

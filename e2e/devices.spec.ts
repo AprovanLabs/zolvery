@@ -1,7 +1,7 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
 import { PEER_TIMING } from '../apps/server/src/tables/peers';
 import { boardsServer } from './boards-server';
 import { choose, fits, openPanel, player as someone } from './people';
+import { type Browser, expect, type Page, test } from './test';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 const timing = { ...PEER_TIMING };

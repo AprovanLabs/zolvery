@@ -1,4 +1,3 @@
-import { expect, type Page, test } from '@playwright/test';
 import type { FeedbackList, NewFeedback } from 'zolvery/platform';
 import {
   cleanUp,
@@ -11,6 +10,7 @@ import {
   source,
   unique,
 } from './people';
+import { expect, type Page, test } from './test';
 
 async function open(page: Page, slug = 'chess') {
   await page.goto(`/play/${slug}?mode=local`);

@@ -1,6 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
 import { choose, startGame } from './people';
 import { begin, field, frameOf, press, seatLive, spot, watchErrors } from './realtime';
+import { expect, type Page, test } from './test';
 
 const car = (page: Page, seat: number) => frameOf(page).locator(`[data-car="${seat}"]`);
 const gone = async (page: Page, seat: number) =>

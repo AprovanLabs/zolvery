@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { signInOnPage as signIn, unique } from './people';
+import { expect, test } from './test';
 
 test('signs in, edits a profile, signs out, and deletes @phone', async ({ page }) => {
   const code = unique('ada');

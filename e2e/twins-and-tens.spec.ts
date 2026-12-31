@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
 import { match, parse, reach } from '../games/twins-and-tens/pairs';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
+import { expect, type Page, test } from './test';
 
 const BANK = readFileSync('games/twins-and-tens/puzzles.txt', 'utf8').trim().split(/\n+/);
 

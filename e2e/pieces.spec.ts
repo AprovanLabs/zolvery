@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { cleanUp, maker, publish, unique } from './people';
+import { expect, test } from './test';
 
 const fixture = (name: string) => `
 import { Badge, Board, defineGame, Figure, Grid, Heading, Meter, Panel, Row, Scorecard, Stat, Stats, Tile, Token } from 'zolvery';

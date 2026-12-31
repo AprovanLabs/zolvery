@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
 import {
   type Act,
   charge,
@@ -14,6 +13,7 @@ import {
 } from '../games/cabbage-watch/garden';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
+import { expect, type Page, test } from './test';
 
 const key = (p: Garden) =>
   JSON.stringify([p.goats, p.faces, ...[p.cabbages, p.gardeners].map((l) => [...l].sort())]);

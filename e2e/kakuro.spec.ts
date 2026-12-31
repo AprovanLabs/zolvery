@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
 import { flip, parse } from '../games/kakuro/runs';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
+import { expect, type Page, test } from './test';
 
 const BANK = readFileSync('games/kakuro/puzzles.txt', 'utf8').trim().split(/\n+/);
 

@@ -1,4 +1,3 @@
-import { expect, type Page, test } from '@playwright/test';
 import { choose, startGame } from './people';
 import {
   begin,
@@ -11,6 +10,7 @@ import {
   spot,
   watchErrors,
 } from './realtime';
+import { expect, type Page, test } from './test';
 
 const player = (page: Page, seat: number) => frameOf(page).locator(`[data-player="${seat}"]`);
 const ball = (page: Page) => frameOf(page).locator('[data-ball]');

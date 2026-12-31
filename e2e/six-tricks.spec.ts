@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Locator, type Page, test } from '@playwright/test';
 import type { PlayingCard } from 'zolvery';
 import {
   beaten,
@@ -18,6 +17,7 @@ import {
   tableOf,
 } from '../games/six-tricks/rules';
 import { reconfigure, signIn, unique } from './people';
+import { expect, type Locator, type Page, test } from './test';
 
 const keyOf = (hands: string[][]) => hands.map((h) => h.slice().sort().join()).join('|');
 const bank = new Map<string, Deal>(

@@ -46,12 +46,16 @@ export function ButtonLink({
   );
 }
 
-/** An action in the top bar. On phones, or when `compact`, only the icon shows. */
+/**
+ * An action in the top bar. On phones, or when `compact`, only the icon shows.
+ * One `prominent` action in a bar stands out and keeps its label on phones.
+ */
 export function BarButton({
   icon,
   label,
   to,
   compact,
+  prominent,
   filled,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -59,9 +63,10 @@ export function BarButton({
   label: string;
   to?: string;
   compact?: boolean;
+  prominent?: boolean;
   filled?: boolean;
 }) {
-  const className = `btn-quiet bar-btn${compact ? ' bar-compact' : ''}${filled ? ' bar-filled' : ''}`;
+  const className = `btn-quiet bar-btn${compact ? ' bar-compact' : ''}${prominent ? ' bar-prominent' : ''}${filled ? ' bar-filled' : ''}`;
   const inner = (
     <>
       <Icon name={icon} filled={filled} />
@@ -878,10 +883,13 @@ export function CopyField({
 export function Dialog({
   title,
   onClose,
+  footer,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** Actions kept in view while long content scrolls. */
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -889,14 +897,17 @@ export function Dialog({
   useEffect(() => {
     const d = ref.current!;
     d.showModal();
+    // Long text is read from the top, so the dialog itself takes focus.
+    if (d.classList.contains('dialog-long')) d.focus({ preventScroll: true });
     return () => d.close();
   }, []);
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes a modal dialog natively.
     <dialog
       ref={ref}
-      className="dialog"
+      className={footer ? 'dialog dialog-long' : 'dialog'}
       aria-labelledby={id}
+      tabIndex={footer ? -1 : undefined}
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -910,7 +921,17 @@ export function Dialog({
             <Icon name="close" />
           </Button>
         </div>
-        {children}
+        {footer ? (
+          <>
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users scroll this region. */}
+            <section className="dialog-scroll" aria-labelledby={id} tabIndex={0}>
+              {children}
+            </section>
+            <div className="dialog-foot">{footer}</div>
+          </>
+        ) : (
+          children
+        )}
       </div>
     </dialog>
   );

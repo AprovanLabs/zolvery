@@ -1,5 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
 import { reconfigure } from './people';
+import { expect, type Page, test } from './test';
 
 async function open(page: Page, seats: string) {
   const errors: string[] = [];

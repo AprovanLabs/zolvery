@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
 import { agree, cleanUp, draft, fits, moderator, signIn, source, unique } from './people';
+import { expect, test } from './test';
 
 test('anyone can read the terms @phone', async ({ page }) => {
   await page.goto('/');

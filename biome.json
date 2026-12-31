@@ -12,5 +12,24 @@
       },
       "style": { "noNonNullAssertion": "off", "noDescendingSpecificity": "off" }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["e2e/*.spec.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@playwright/test": "Import from './test', which starts players past the first-play rules."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

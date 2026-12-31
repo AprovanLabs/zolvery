@@ -79,7 +79,7 @@ export interface Slots {
    */
   'game.bar': { game: GameDetail; version: string };
   /**
-   * One `BarButton` beside Rules and Share while online. It stays in the top
+   * One `BarButton` beside Share while online. It stays in the top
    * bar, except on a narrow screen whose bar already holds a match control.
    */
   'game.tools': { game: GameDetail };

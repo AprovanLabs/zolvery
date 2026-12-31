@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { cleanUp, maker, publish, unique } from './people';
+import { expect, test } from './test';
 
 const fixture = (name: string) => `
 import { useState } from 'react';

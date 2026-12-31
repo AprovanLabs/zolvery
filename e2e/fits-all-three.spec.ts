@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, type FrameLocator, type Page, test } from '@playwright/test';
 import { parseRound } from '../games/fits-all-three/rounds';
 import { signIn, unique } from './people';
+import { expect, type FrameLocator, type Page, test } from './test';
 
 const rounds = readFileSync('games/fits-all-three/puzzles.txt', 'utf8')
   .trim()

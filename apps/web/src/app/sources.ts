@@ -48,6 +48,12 @@ interface Source {
   exists?(game: GameDetail): boolean;
 }
 
+/**
+ * What opening a match would do. `begun` means the player already has a match
+ * of the game here, and `closed` that none can open now.
+ */
+export type Ahead = 'new' | 'begun' | 'closed';
+
 /** What a source's own card on the setup screen receives. */
 export interface EntryProps {
   game: GameDetail;
@@ -82,6 +88,11 @@ export interface HostSource extends Source {
    */
   linked?: (game: GameDetail) => { to: string; label: string; more: string };
   unfinished?(game: GameDetail): Promise<Unfinished | null>;
+  /**
+   * Says what `open` would do without starting a match. Asked before a newcomer
+   * reads the rules, while no match or clock may run. Without it, `open` starts a new match.
+   */
+  ahead?(game: GameDetail, request: Pick<OpenRequest, 'fresh' | 'query'>): Promise<Ahead>;
   open(game: GameDetail, request: OpenRequest): Promise<Opened>;
 }
 

@@ -1,6 +1,6 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
 import { choose, fits, openPanel, player as someone } from './people';
+import { type Browser, expect, type Page, test } from './test';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {

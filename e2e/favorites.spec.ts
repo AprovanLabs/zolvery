@@ -1,4 +1,3 @@
-import { expect, type Page, test } from '@playwright/test';
 import {
   cleanUp,
   fits,
@@ -14,6 +13,7 @@ import {
   startGame,
   unique,
 } from './people';
+import { expect, type Page, test } from './test';
 
 const shelf = (page: Page, name: string) =>
   page.locator('section.section', { has: page.getByRole('heading', { name, exact: true }) });
@@ -53,7 +53,7 @@ test('keeps favorites on the device and carries them into a new account @phone',
   expect(await fits(page)).toBe(true);
   await page.reload();
   await expect(barHeart(page)).toHaveAttribute('aria-pressed', 'true');
-  // During a match on a phone it waits beside Rules and Share.
+  // During a match on a phone it waits beside Share.
   await startGame(page);
   await openPanel(page);
   await expect(page.getByRole('button', { name: 'Favorite', exact: true })).toHaveAttribute(

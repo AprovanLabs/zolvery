@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
 import { reconfigure, signIn, unique } from './people';
 import { ranked } from './sheet';
+import { expect, type Page, test } from './test';
 
 const bank = readFileSync('games/cryptogram/puzzles.txt', 'utf8').trim().split('\n');
 const letters = (t: string) => t.toUpperCase().replace(/[^A-Z]/g, '');

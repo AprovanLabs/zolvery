@@ -1,5 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
 import { reconfigure, seatTwo } from './people';
+import { expect, type Page, test } from './test';
 
 const frame = (page: Page) => page.frameLocator('iframe');
 const status = (page: Page) => frame(page).getByRole('status');

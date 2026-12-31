@@ -1,5 +1,5 @@
-import { expect, type FrameLocator, type Page, test } from '@playwright/test';
 import { reconfigure, seatTwo } from './people';
+import { expect, type FrameLocator, type Page, test } from './test';
 
 const TURN = 'Your turn. Pick a piece.';
 const point = (game: FrameLocator, name: string) =>

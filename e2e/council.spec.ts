@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
+import { expect, test } from './test';
 
 const SOURCE = `
 import { useState } from 'react';

@@ -1,6 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
 import { maker } from './people';
+import { expect, type Page, test } from './test';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {

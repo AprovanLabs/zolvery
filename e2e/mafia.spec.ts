@@ -1,7 +1,7 @@
-import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import { canPick, type View } from '../games/mafia/rules';
 import { boardsServer } from './boards-server';
 import { choose, reconfigure, signIn, unique } from './people';
+import { type APIRequestContext, expect, request, test } from './test';
 
 test('plays a day of Mafia with bots @phone', async ({ page }) => {
   const errors: string[] = [];

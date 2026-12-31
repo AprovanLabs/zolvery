@@ -37,6 +37,14 @@ function entrySource(view: SeriesView, opened: (match: string, key: string) => v
     exists: view.exists,
     offers: (game, actor) => offers(view, game, actor),
     linked: (game) => ({ to: view.page(game.slug), label: words.title, more: words.more }),
+    async ahead(game, { query }) {
+      const key = query.get(view.param);
+      if (!key || !view.valid(key)) return 'closed';
+      const { entries } = await view.load(game.slug, 1, view.from(key));
+      const entry = entries.find((e) => e.key === key);
+      if (entry?.played || entry?.replay) return 'begun';
+      return entry && !entry.locked ? 'new' : 'closed';
+    },
     async open(game, { fresh, query, onError }) {
       const key = query.get(view.param);
       const missing = () => new Unavailable(...words.missing);

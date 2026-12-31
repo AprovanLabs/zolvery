@@ -1,7 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
 import { chart, type Sea, search } from '../games/island-bridges/islands';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
+import { expect, type Page, test } from './test';
 
 async function open(page: Page, mode = 'local') {
   const o = await openSheet(page, 'island-bridges', 'Sea', mode);

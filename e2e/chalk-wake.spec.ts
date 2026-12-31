@@ -1,4 +1,3 @@
-import { expect, type Page, test } from '@playwright/test';
 import {
   headOf,
   lanternAt,
@@ -10,6 +9,7 @@ import {
 } from '../games/chalk-wake/wake';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
+import { expect, type Page, test } from './test';
 
 /** Rebuilds the night from what the board says at the start. */
 function readNight(labels: string[]): Night {

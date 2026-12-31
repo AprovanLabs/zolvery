@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, type FrameLocator, type Page, test } from '@playwright/test';
 import { readTopics } from '../games/either-side/rounds';
 import { signIn, unique } from './people';
+import { expect, type FrameLocator, type Page, test } from './test';
 
 const TOPICS = readTopics(readFileSync('games/either-side/facts.txt', 'utf8'));
 

@@ -1,6 +1,6 @@
-import { expect, type Page, request, test } from '@playwright/test';
 import type { FlagsStatus } from 'zolvery/platform';
 import { idOf, signIn, unique } from './people';
+import { expect, type Page, request, test } from './test';
 
 const section = (page: Page) =>
   page.locator('section', { has: page.getByRole('heading', { name: 'Feature flags' }) });

@@ -1,5 +1,5 @@
-import { expect, type FrameLocator, type Page, test } from '@playwright/test';
 import { reconfigure, seatTwo } from './people';
+import { expect, type FrameLocator, type Page, test } from './test';
 
 const cards = (game: FrameLocator) =>
   game.getByRole('group', { name: 'Your hand' }).locator('.z-card');

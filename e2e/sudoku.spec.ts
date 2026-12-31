@@ -1,6 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
 import { unique as solve } from '../games/sudoku/sudoku';
 import { reconfigure, signIn, unique } from './people';
+import { expect, type Page, test } from './test';
 
 async function open(page: Page, mode = 'local') {
   await page.goto(`/play/sudoku?mode=${mode}`);

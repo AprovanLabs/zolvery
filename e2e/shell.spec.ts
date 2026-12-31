@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { expect, type Page, test } from '@playwright/test';
 import { choose, fits, maker, signIn, startGame, toSetup, unique } from './people';
+import { expect, type Page, test } from './test';
 
 const GAME = '/play/tic-tac-toe?mode=local';
 const panel = (page: Page) => page.getByRole('button', { name: /^(Details|Scores)$/ });
@@ -100,14 +100,14 @@ test('reads rules, shares, and remembers setup @phone', async ({ page, context, 
   await choose(page, 'Difficulty', 'hard');
   await startGame(page);
   await expect(cell(page)).toBeVisible();
-  await openPanel(page);
-
   await page.getByRole('button', { name: 'Rules' }).click();
   await expect(page.locator('.prose strong').first()).toHaveText('The match ends');
   await expect(page.locator('.prose')).toContainText('Online matches count only at ranked tables.');
   await expect(page.locator('.prose li').last()).toHaveText(
     'Wins this week starts over each week and counts forfeits.',
   );
+  await page.getByRole('button', { name: 'Done' }).click();
+  await openPanel(page);
 
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   const dialog = page.getByRole('dialog');

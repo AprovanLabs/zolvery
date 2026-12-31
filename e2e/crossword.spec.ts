@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
 import { layout, spell } from '../games/crossword/crossword';
 import { signIn, unique } from './people';
+import { expect, type Page, test } from './test';
 
 const lines = (f: string) => readFileSync(`games/crossword/${f}`, 'utf8').trim().split('\n');
 const clues = new Map(lines('clues.txt').map((l) => l.split('=') as [string, string]));

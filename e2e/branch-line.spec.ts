@@ -1,7 +1,7 @@
-import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import { canLay, costOf, netOf, spots, type View } from '../games/branch-line/rules';
 import { boardsServer } from './boards-server';
 import { choose, signIn, unique } from './people';
+import { type APIRequestContext, expect, request, test } from './test';
 
 test('plays Branch Line with computer players @phone', async ({ page }) => {
   const errors: string[] = [];

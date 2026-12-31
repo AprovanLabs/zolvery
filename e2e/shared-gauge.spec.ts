@@ -1,4 +1,3 @@
-import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import {
   canAsk,
   current,
@@ -10,6 +9,7 @@ import {
 } from '../games/shared-gauge/rules';
 import { boardsServer } from './boards-server';
 import { choose, signIn, unique } from './people';
+import { type APIRequestContext, expect, request, test } from './test';
 
 type Seen = { state: View; me: number; seq: number; turn: number[]; result: unknown };
 const left = (v: View, i: number) => remaining(current(v).hands[i]!, given(current(v), i))!;

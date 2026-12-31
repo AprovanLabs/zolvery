@@ -1,6 +1,6 @@
-import { type BrowserContext, expect, type Page, request, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
 import { fits, openPanel } from './people';
+import { type BrowserContext, expect, type Page, request, test } from './test';
 
 test.use({ serviceWorkers: 'allow' });
 

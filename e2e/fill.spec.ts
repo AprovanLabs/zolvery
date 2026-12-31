@@ -1,5 +1,5 @@
-import { expect, type Locator, test } from '@playwright/test';
 import { cleanUp, maker, release, unique } from './people';
+import { expect, type Locator, test } from './test';
 
 const fixture = (name: string, board: string) => `
 import { Board, Button, defineGame, Grid, Hand, refuse, Status } from 'zolvery';

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
 import { answers, bit, read, say } from '../games/knights-and-knaves/claims';
 import { reconfigure, signIn, unique } from './people';
+import { expect, type Page, test } from './test';
 
 const bank = readFileSync('games/knights-and-knaves/puzzles.txt', 'utf8')
   .trim()

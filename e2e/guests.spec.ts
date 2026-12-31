@@ -1,5 +1,5 @@
-import { type Browser, expect, type Page, test } from '@playwright/test';
 import { fits, idOf, openPanel, signIn, unique } from './people';
+import { type Browser, expect, type Page, test } from './test';
 
 const button = (p: Page, name: string | RegExp) => p.getByRole('button', { name });
 const cell = (p: Page, r: number, c: number) =>

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
 import { signIn, unique } from './people';
+import { expect, type Page, test } from './test';
 
 const POINTS = [0, 0, 0, 2, 4, 7, 11, 16];
 

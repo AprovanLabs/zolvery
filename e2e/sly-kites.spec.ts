@@ -1,7 +1,7 @@
-import { type APIRequestContext, expect, request, test } from '@playwright/test';
 import { legal, NAMES, type View } from '../games/sly-kites/rules';
 import { boardsServer } from './boards-server';
 import { choose, signIn, unique } from './people';
+import { type APIRequestContext, expect, request, test } from './test';
 
 type Seen = { state: View; me: number; seq: number; turn: number[]; result: unknown };
 

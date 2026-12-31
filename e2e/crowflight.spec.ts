@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
 import { atlas, best, type City, REGIONS } from '../games/crowflight/trip';
 import { reconfigure, signIn, unique } from './people';
+import { expect, type Page, test } from './test';
 
 const ALL = atlas(readFileSync('games/crowflight/cities.txt', 'utf8'));
 

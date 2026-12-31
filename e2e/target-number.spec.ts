@@ -1,7 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
 import { calc, type Op, ROUNDS, type Step, solve } from '../games/target-number/sums';
 import { signIn, unique } from './people';
 import { openSheet, ranked } from './sheet';
+import { expect, type Page, test } from './test';
 
 const NAMES: Record<Op, string> = { '+': 'Add', '-': 'Subtract', '*': 'Multiply', '/': 'Divide' };
 

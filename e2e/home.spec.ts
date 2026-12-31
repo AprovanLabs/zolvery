@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { fits } from './people';
+import { expect, test } from './test';
 
 test('features a turn-based daily game and labels daily games @phone', async ({ page }) => {
   await page.goto('/');

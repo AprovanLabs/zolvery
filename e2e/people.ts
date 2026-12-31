@@ -234,3 +234,12 @@ export async function reconfigure(page: Page, label: string, value: string) {
   await choose(page, label, value);
   await startGame(page);
 }
+
+/** The rules of the game on the page, while they are open. */
+export const rulesOf = (page: Page) => page.getByRole('dialog', { name: /^How to play/ });
+
+/** Closes the rules a newcomer sees and waits for the match that follows. */
+export async function readRules(page: Page) {
+  await rulesOf(page).getByRole('button', { name: 'Start playing' }).click();
+  await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+}

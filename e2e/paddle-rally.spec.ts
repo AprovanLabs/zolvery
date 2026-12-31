@@ -1,4 +1,3 @@
-import { expect, type Page, test } from '@playwright/test';
 import { choose, startGame } from './people';
 import {
   begin,
@@ -11,6 +10,7 @@ import {
   spot,
   watchErrors,
 } from './realtime';
+import { expect, type Page, test } from './test';
 
 const paddle = (page: Page, seat: number) => frameOf(page).locator(`[data-paddle="${seat}"]`);
 const ball = (page: Page) => frameOf(page).locator('[data-ball]');

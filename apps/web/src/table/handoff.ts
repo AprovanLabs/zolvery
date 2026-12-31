@@ -96,3 +96,16 @@ export function invitation(
     table: m && seq ? { id: t.id, match: m.id, seq } : { id: t.id },
   };
 }
+
+/**
+ * Whether the viewer is at the table before play begins for them, with time to
+ * read the rules: seated and waiting, invited to a free seat, or hosting an
+ * invitation before the first move. `mayJoin` says whether a seat is open to them.
+ */
+export function beforePlay(t: Table, g: GameDetail, me: string | null, mayJoin: boolean) {
+  const seated = t.players.some((p) => p.id === me);
+  const ahead = !!t.invitation?.open;
+  if (seated) return t.status === 'waiting' || (ahead && t.mover === undefined);
+  if (!mayJoin || (t.status !== 'waiting' && !ahead)) return false;
+  return t.players.length < (t.invitation?.players ?? g.manifest.seats.max);
+}

@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { fits, signIn, unique } from './people';
+import { expect, test } from './test';
 
 test('links to the privacy page @phone', async ({ page }) => {
   const heading = page.getByRole('heading', { name: 'Privacy at Zolvery' });

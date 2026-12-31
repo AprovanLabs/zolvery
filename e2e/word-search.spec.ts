@@ -1,6 +1,6 @@
-import { expect, type Page, test } from '@playwright/test';
 import { locate } from '../games/word-search/search';
 import { reconfigure, signIn, unique } from './people';
+import { expect, type Page, test } from './test';
 
 async function open(page: Page, mode = 'local', size = 10) {
   await page.goto(`/play/word-search?mode=${mode}`);

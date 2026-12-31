@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from './test';
 
 async function open(page: Page, slug: string) {
   await page.goto(`/play/${slug}?mode=local`);

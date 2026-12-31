@@ -22,7 +22,7 @@ function Privacy() {
     <Page narrow title="Privacy" back={BACK}>
       <main className="column privacy prose">
         <h2>Privacy at Zolvery</h2>
-        <p className="privacy-date">Updated December 30, 2026</p>
+        <p className="privacy-date">Updated December 31, 2026</p>
         <p>
           Zolvery is a place to play and make small games, run by Aprovan Labs. This page explains
           what we keep, who sees it, and how to remove it.
@@ -333,13 +333,14 @@ function Privacy() {
 
         <h3>On your device</h3>
         <p>
-          Your browser remembers recently played games, favorites you marked without an account,
-          your game settings, suggestions you dismissed, whether you turned on notifications, and
-          whether you dismissed an offer to create an account or turn them on. It uses your
-          favorites, recent games, and dismissed suggestions to suggest games to you. Recent games
-          and dismissed suggestions aren't sent to us. It also stores copies of games so you can
-          play offline. Manage those in <Link to="/offline">Offline games</Link>, or clear this
-          site's data in your browser. Zolvery uses no advertising or third-party tracking.
+          Your browser remembers recently played games, games whose rules you have seen, favorites
+          you marked without an account, your game settings, suggestions you dismissed, whether you
+          turned on notifications, and whether you dismissed an offer to create an account or turn
+          them on. It uses your favorites, recent games, and dismissed suggestions to suggest games
+          to you. Recent games, the games whose rules you have seen, and dismissed suggestions
+          aren't sent to us. It also stores copies of games so you can play offline. Manage those in{' '}
+          <Link to="/offline">Offline games</Link>, or clear this site's data in your browser.
+          Zolvery uses no advertising or third-party tracking.
         </p>
 
         <h3>Deleting your account</h3>

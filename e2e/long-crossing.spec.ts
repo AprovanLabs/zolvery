@@ -1,5 +1,5 @@
-import { expect, type FrameLocator, type Page, test } from '@playwright/test';
 import { reconfigure, signIn, unique } from './people';
+import { expect, type FrameLocator, type Page, test } from './test';
 
 async function open(page: Page, mode = 'local') {
   const errors: string[] = [];
