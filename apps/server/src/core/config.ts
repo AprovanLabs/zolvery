@@ -206,6 +206,13 @@ export const BUDGET = {
     /** Largest built frame. */
     frameBytes: 1536 * 1024,
   },
+  previews: {
+    /** Board pictures kept in memory. The oldest go first. */
+    cacheBytes: 4 * 1024 * 1024,
+    /** Board pictures drawn a minute, in all and for one client address. */
+    perMinute: 120,
+    perClientMinute: 30,
+  },
   /** Generated daily content. One day of one game is made at a time. */
   generate: {
     /** How often the schedule looks for days to fill. */

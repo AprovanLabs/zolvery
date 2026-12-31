@@ -13,13 +13,23 @@ import { build as viteBuild } from 'vite';
 import { buildKit, type GameSource, type KitBuild, packGame, readGame } from 'zolvery/compile';
 import { checkGame, encodeSource, localCrossCheck, TEST_TICKS } from 'zolvery/maker';
 import { buildReference, buildTypes } from 'zolvery/maker/types';
-import { hasMeta, LISTING_FILE, readListing, sourceProblem } from 'zolvery/platform';
+import {
+  type Generator,
+  hasMeta,
+  LISTING_FILE,
+  readListing,
+  type Sketcher,
+  sourceProblem,
+} from 'zolvery/platform';
+import { hasTables } from 'zolvery/runtime';
 import type { BuiltGame } from '../apps/server/src/core/catalog';
 import { BUDGET } from '../apps/server/src/core/config';
 import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
 import type { WorkerData } from '../apps/server/src/core/worker';
 import { GENERATORS_FILE } from '../apps/server/src/generate';
 import { generatorProblem } from '../apps/server/src/generate/config';
+import { gameCard, siteCard } from '../apps/server/src/previews/build';
+import { GAME_CARD, SITE_CARD, SKETCHES_FILE } from '../apps/server/src/previews/files';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
 
 const dist = resolve('dist');
@@ -62,18 +72,21 @@ async function checkRules(rules: RulesQueue, kit: KitBuild, source: GameSource) 
     );
 }
 
-/** Bundles `generate/games/<slug>.ts` for the server, which loads it only when generation is on. */
-async function buildGenerators(games: BuiltGame[]) {
-  const dir = join(server, 'generate/games');
+/**
+ * Bundles `<feature>/games/<slug>.ts` into one module for the server. These
+ * files sit outside the games, so changing them leaves matches alone.
+ */
+async function buildPerGame<T>(games: BuiltGame[], feature: string, file: string) {
+  const dir = join(server, feature, 'games');
   const slugs = (await readdir(dir))
     .filter((f) => /^[^.]+\.ts$/.test(f))
     .map((f) => f.slice(0, -3));
   const made = slugs.sort().map((slug) => {
     const g = games.find((x) => x.slug === slug);
-    if (!g) throw new Error(`generate/games/${slug}.ts names no game`);
+    if (!g) throw new Error(`${feature}/games/${slug}.ts names no game`);
     return g;
   });
-  const outfile = join(dist, GENERATORS_FILE);
+  const outfile = join(dist, file);
   await build({
     stdin: {
       contents: `${made.map((g, i) => `import g${i} from ${JSON.stringify(join(dir, `${g.slug}.ts`))};`).join('\n')}
@@ -99,11 +112,22 @@ export default {${made.map((g, i) => `${JSON.stringify(g.slug)}: g${i}`).join(',
     ],
     logLevel: 'warning',
   });
-  const { default: all } = await import(pathToFileURL(outfile).href);
-  for (const g of made) {
-    const bad = generatorProblem(all[g.slug], g.manifest);
+  const all: Record<string, T> = (await import(pathToFileURL(outfile).href)).default;
+  return made.map((g) => ({ g, made: all[g.slug] }));
+}
+
+/** The server loads generators only when generation is on. */
+async function buildGenerators(games: BuiltGame[]) {
+  for (const { g, made } of await buildPerGame<Generator>(games, 'generate', GENERATORS_FILE)) {
+    const bad = generatorProblem(made, g.manifest);
     if (bad) throw new Error(`generate/games/${g.slug}.ts: ${bad}`);
   }
+}
+
+async function buildPreviews(games: BuiltGame[]) {
+  for (const { g } of await buildPerGame<Sketcher>(games, 'previews', SKETCHES_FILE))
+    if (!hasTables(g.manifest)) throw new Error(`previews/games/${g.slug}.ts: no online tables`);
+  await writeFile(join(dist, 'games', SITE_CARD), await siteCard());
 }
 
 async function buildGames() {
@@ -161,7 +185,10 @@ async function buildGames() {
     await mkdir(dir);
     await writeFile(join(dir, 'rules.js'), g.rules);
     await writeFile(join(dir, 'frame.html'), g.frame.html);
-    if (g.icon) await writeFile(join(dir, 'icon'), g.icon.data);
+    if (g.icon) {
+      await writeFile(join(dir, 'icon'), g.icon.data);
+      await writeFile(join(dir, GAME_CARD), await gameCard(slug, g.icon).catch(fail));
+    }
     // Kept so makers can remix first-party games.
     await writeFile(join(dir, 'source.json'), packed);
     return {
@@ -209,6 +236,7 @@ async function buildGames() {
   }
   await save(passed);
   await buildGenerators(index);
+  await buildPreviews(index);
   await writeFile(join(out, 'index.json'), JSON.stringify(index));
 }
 

@@ -67,6 +67,8 @@ const steps = {
     const home = await call('/');
     assert.equal(home.status, 200);
     assert.match(home.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+    assert.match(home.text, /og:image/);
+    assert.equal((await call('/preview/site.png')).headers.get('content-type'), 'image/png');
     const [game] = await ok('/api/games');
     const embed = await call(`/embed/${game.slug}`);
     assert.match(embed.headers.get('content-security-policy'), /frame-ancestors \*/);

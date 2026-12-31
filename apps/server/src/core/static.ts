@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import { extname, join, sep } from 'node:path';
 import type { Config } from './config';
-import { fileBody, HttpError, IMMUTABLE, Reply } from './http';
+import { type Body, fileBody, HttpError, IMMUTABLE, Reply } from './http';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -34,7 +35,10 @@ export function appPolicy(config: Config, path: string): string {
   ].join('; ');
 }
 
-export async function serveStatic(config: Config, path: string): Promise<Reply> {
+/** Rewrites the app's page for one address. */
+export type Dress = (html: string) => Promise<{ html: string; headers?: Record<string, string> }>;
+
+export async function serveStatic(config: Config, path: string, dress?: Dress): Promise<Reply> {
   const root = join(config.distDir, 'web');
   let file: string;
   try {
@@ -44,14 +48,17 @@ export async function serveStatic(config: Config, path: string): Promise<Reply> 
   }
   if (file !== root && !file.startsWith(root + sep)) throw new HttpError(404, 'Not found');
   const immutable = path.startsWith('/assets/');
-  let body = await fileBody(file, immutable);
+  let body: Body | null = await fileBody(file, immutable);
+  let more: Record<string, string> | undefined;
   if (!body) {
     if (immutable || extname(path)) throw new HttpError(404, 'Not found');
     file = join(root, 'index.html');
     body = await fileBody(file, false);
     if (!body) throw new HttpError(404, 'Not found');
+    if (dress) ({ html: body, headers: more } = await dress(await readFile(file, 'utf8')));
   }
   return new Reply(body, {
+    ...more,
     'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
     'cache-control': immutable ? IMMUTABLE : 'no-cache',
     'content-security-policy': appPolicy(config, path),
