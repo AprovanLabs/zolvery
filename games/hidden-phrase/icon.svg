@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Hidden Phrase</title>
+  <rect x="22" y="70" width="60" height="84" rx="12"/>
+  <rect x="98" y="70" width="60" height="84" rx="12" fill="#f5cf6b"/>
+  <rect x="174" y="70" width="60" height="84" rx="12"/>
+  <path d="M118 100a11 11 0 1 1 14 11q-4 2-4 8M128 134v1" fill="none" stroke-width="10"/>
+  <path d="M30 190h44M106 190h44M182 190h44" fill="none"/>
+</svg>

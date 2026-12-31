@@ -1,0 +1,98 @@
+.grow.z-board {
+  --u: calc(var(--z-grow, 1) * 1px);
+  gap: 12px;
+}
+.g-rows {
+  container-type: inline-size;
+  display: grid;
+  gap: 6px;
+}
+.g-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  height: calc(40 * var(--u));
+  padding: 0 10px 0 6px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+}
+.g-rows li[data-open] {
+  justify-content: center;
+  border-style: dashed;
+  border-color: var(--z-used);
+}
+.g-rows li[data-open] .z-figure {
+  --z-natural: var(--z-used);
+  --z-fig: 22px;
+  opacity: 0.35;
+}
+.g-rows li[data-now] {
+  border-color: var(--z-deep);
+}
+.g-rows li[data-now] .z-figure {
+  --z-natural: var(--z-accent);
+  opacity: 1;
+}
+.g-rows strong {
+  font: var(--z-font-number);
+}
+.g-tiles {
+  --w: min(calc(26 * var(--u)), calc((100cqi - 60px) / 14 - 2px));
+  display: flex;
+  gap: 2px;
+}
+.g-tiles b {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--w);
+  height: calc(var(--w) * 1.15);
+  border-radius: 5px;
+  background: var(--z-soft);
+  font: 800 calc(var(--w) * 0.62) / 1 var(--z-display);
+}
+.g-tiles b[data-seed] {
+  background: var(--z-accent);
+  box-shadow: inset 0 -3px 0 var(--z-deep);
+}
+.g-draft {
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: calc(58 * var(--u));
+  border-bottom: var(--z-line) solid var(--z-rule);
+}
+.g-draft .g-tiles {
+  --w: min(calc(40 * var(--u)), calc(100cqi / var(--n) - 3px));
+  gap: 3px;
+}
+.g-draft .g-tiles b {
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 8px;
+  background: var(--z-paper);
+}
+.g-draft .g-tiles b[data-seed] {
+  background: var(--z-accent);
+}
+.g-draft[data-error] .g-tiles b {
+  background: var(--z-bad);
+}
+.g-samples {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.g-samples small {
+  color: var(--z-muted);
+}
+@media (max-width: 460px) {
+  .grow.z-board {
+    --u: 1px;
+    gap: 10px;
+    padding-inline: 6px;
+  }
+}
