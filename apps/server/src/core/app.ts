@@ -197,6 +197,8 @@ export interface Billing {
    * `refusal` once it is used up. Work that fails isn't counted.
    */
   spend<T>(actor: Actor, kind: Allowance, work: () => Promise<T>, refusal: string): Promise<T>;
+  /** What is left of that allowance today, or null without a limit. */
+  left(actor: Actor, kind: Allowance): { left: number; most: number } | null;
   /** Hears that a player's grants changed. */
   onChange(fn: (player: string) => void): () => void;
 }
@@ -211,6 +213,7 @@ export const NO_BILLING: Billing = {
   },
   revoke: () => false,
   spend: (_, __, work) => work(),
+  left: () => null,
   onChange: () => () => {},
 };
 /** Paid plans, or a stand-in that is off. Look this up at request time or in `onStart`. */

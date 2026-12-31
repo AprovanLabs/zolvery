@@ -32,7 +32,10 @@ export type TableEvent = Happening & { table: TableBrief };
 export interface Tables {
   /** Where a table stands, as `actor` may see it. Null when it is gone or closed to them. */
   brief(actor: Actor, id: string): Promise<TableBrief | null>;
-  /** The same with the game and the match record, which holds secrets. */
+  /**
+   * The same with the game and the match record, which holds secrets. A
+   * match devices run alone comes without `match`.
+   */
   read(
     actor: Actor,
     id: string,

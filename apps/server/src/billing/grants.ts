@@ -65,7 +65,7 @@ export function createGrants(store: Store, players: Players, now = () => Date.no
 
   const service: Billing = {
     enabled: true,
-    spend: createUsage(store, now).spend,
+    ...createUsage(store, now),
     plan,
     entitle: (a: Actor) => ({ ...a, plan: hasAccount(a) ? plan(a.id!) : 'free' }),
     grant({ player, plan, source = 'grant', ref, until = null }: Grant) {

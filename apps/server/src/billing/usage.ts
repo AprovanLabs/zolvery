@@ -16,6 +16,17 @@ CREATE TABLE billing_usage (
 
 export function createUsage(store: Store, now = () => Date.now()) {
   return {
+    left(actor: Actor, kind: Allowance) {
+      const most = allowance(actor, kind);
+      if (most === null || !actor.id) return null;
+      const row = store.get<{ used: number }>(
+        'SELECT used FROM billing_usage WHERE player = ? AND kind = ? AND day = ?',
+        actor.id,
+        kind,
+        platformDay(now()),
+      );
+      return { left: Math.max(0, most - (row?.used ?? 0)), most };
+    },
     async spend<T>(actor: Actor, kind: Allowance, work: () => Promise<T>, refusal: string) {
       const max = allowance(actor, kind);
       if (max === null || !actor.id) return work();

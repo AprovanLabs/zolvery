@@ -1,6 +1,7 @@
 // Direct connections between the players of a casual match.
-import type { Move, Seat } from '../api';
+import type { Move, Result, Seat } from '../api';
 import { check, checkMove, isInt, isObject, isText } from '../runtime/check';
+import type { DeviceReport, DeviceSetup } from '../runtime/device';
 import type { LoggedMove, Match } from '../runtime/protocol';
 
 /** Who runs a casual match. Sent only to its players. */
@@ -13,6 +14,26 @@ export interface TablePeers {
   seats: (string | null)[];
   /** STUN servers that help devices find each other. */
   ice: string[];
+  /** Present in a match devices run alone. */
+  device?: DevicePeers;
+}
+
+export interface DevicePeers {
+  /** What the match starts from. */
+  setup: DeviceSetup;
+  /** Whether every device checks the moves. */
+  checked: boolean;
+  /** Moves in the save the current host was handed. */
+  floor: number;
+  /** Players who connect only through the server. */
+  relayed: string[];
+  /** The end the host reported, while the server waits for another device to check it. */
+  ending?: DeviceEnd;
+}
+
+export interface DeviceEnd {
+  seq: number;
+  result: Result;
 }
 
 export const SIGNAL_LIMITS = { sdp: 12_000, candidate: 600, reason: 200 } as const;
@@ -63,8 +84,66 @@ export interface PeerCall {
  * - `commit`: `{ seat, move, seq, relay? }` hands the server a move the host applied.
  * - `answer`: `{ relay, reason? }` turns down a relayed move, or without a reason says it was already made.
  * - `drop`: the host gives the match up.
+ *
+ * In a match devices run alone, `claim` answers `DeviceClaim`, and:
+ * - `report`: `DeviceReport` says where the match stands, and how it ended. A
+ *   checked match's end comes with `save`, the copy that proves it.
+ * - `save`: `{ seq, save }` leaves an opaque copy for another host.
+ * - `proof`: another player fetches the copy behind a reported end. Answers `{ save }`.
+ * - `confirm`: `DeviceEnd` from another player agrees with the reported end.
+ * - `dispute`: another player found that the host's moves don't hold up.
  */
-export type PeerAction = 'claim' | 'signal' | 'commit' | 'answer' | 'drop';
+export type PeerAction =
+  | 'claim'
+  | 'signal'
+  | 'commit'
+  | 'answer'
+  | 'drop'
+  | 'report'
+  | 'save'
+  | 'proof'
+  | 'confirm'
+  | 'dispute';
+
+export interface DeviceClaim {
+  /** The latest copy a host left, unread by the server. */
+  save: string | null;
+}
+
+export type PeerReport = PeerCall & DeviceReport;
+
+/** Characters of one saved copy. */
+export const SAVE_CHARS = 160 * 1024;
+/** Bytes of one saved copy as it travels inside a request. */
+export const SAVE_BYTES = 240 * 1024;
+/** Least time between two saved copies of one match. */
+export const SAVE_MS = 10_000;
+
+/**
+ * A piece of a message the server forwards between two devices that can't
+ * connect. Clients send it as JSON on `/api/live`.
+ */
+export interface Forward {
+  term: number;
+  to: string;
+  link: string;
+  /** A piece from `splitMessage`, or `FORWARD_OPEN` or `FORWARD_CLOSE`. */
+  part: string;
+}
+/** A player asks to open a link, and the host agrees with the same. */
+export const FORWARD_OPEN = 'open';
+export const FORWARD_CLOSE = 'close';
+/** Characters in one forwarded piece. */
+export const FORWARD_PART = 6000;
+
+export function checkForward(v: unknown): Forward {
+  check(isObject(v) && isInt(v.term, 0, Number.MAX_SAFE_INTEGER), 'Invalid message');
+  check(
+    isText(v.to, 64) && isPeerId(v.link) && isText(v.part, FORWARD_PART + 1),
+    'Invalid message',
+  );
+  return { term: v.term, to: v.to, link: v.link, part: v.part };
+}
 
 export interface PeerClaim {
   match: Match;
@@ -83,7 +162,9 @@ export interface PeerCommit extends PeerCall {
 export type PeerEvent =
   | { kind: 'signal'; term: number; from: string; signal: Signal }
   /** A move that reached the server, for the host to apply. */
-  | { kind: 'relay'; term: number; id: number; seat: Seat; move: Move; seq: number };
+  | { kind: 'relay'; term: number; id: number; seat: Seat; move: Move; seq: number }
+  /** A piece of a message another device sent through the server. */
+  | { kind: 'forward'; term: number; from: string; link: string; part: string };
 
 /** Reads the fields every `PeerCall` has, or throws. */
 export function checkPeerCall(v: unknown): PeerCall {

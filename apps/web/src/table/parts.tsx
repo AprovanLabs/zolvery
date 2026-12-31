@@ -1,13 +1,18 @@
 import { useState } from 'react';
 import {
   type Actor,
+  ALLOWANCES,
+  billingOn,
   botName,
   botsFor,
   can,
+  ENTITLEMENTS,
   type GameSummary,
   hasAccount,
+  needsPlan,
   type OpenAsGuest,
   offered,
+  PLAN_NAMES,
   profilePath,
   signInPath,
   type Table,
@@ -211,6 +216,36 @@ export function HomeTables({ games }: Slots['home.sections']) {
 export const wantsDirect = () => recall<boolean>('table.direct') !== false;
 export const setDirect = (on: boolean) => remember('table.direct', on);
 
+/** Whether plans decide who may keep casual play on Zolvery. */
+export const planned = (actor: Actor) => billingOn(actor);
+/** Whether this player may keep their connection and tables on Zolvery. */
+export const privy = (actor: Actor) => can(actor, 'table.private');
+/** Whether a player who turned direct play off must agree again before it is used. */
+export const asksAgain = (actor: Actor) => planned(actor) && !privy(actor) && !wantsDirect();
+/** Whether this device connects directly, given the player's plan. */
+export const connects = (actor: Actor) =>
+  !planned(actor)
+    ? wantsDirect()
+    : privy(actor)
+      ? recall<boolean>('table.direct') === true
+      : wantsDirect();
+
+const PRO = `Zolvery ${PLAN_NAMES[ENTITLEMENTS['table.private']]}`;
+/** What a plan offers someone hosting or joining a table between devices. */
+export const offer = (hosting: boolean) =>
+  hosting ? `Private tables come with ${PRO}.` : `With ${PRO}, you can hide your IP address.`;
+export const MORE_GAMES = `With ${PRO}, you can start ${ALLOWANCES.tableMatches.paid} a day.`;
+
+/** Offers the plan that keeps casual play on Zolvery. */
+export const Upgrade = ({ note }: { note: string }) => (
+  <p className="hint table-privacy table-upgrade">
+    <Slot name="upgrade" props={{ action: 'table.private', note }} />
+  </p>
+);
+
+export const AGAIN =
+  'You turned direct connections off earlier. This game is played between devices, so other players at the table can see your IP address.';
+
 export const HELD =
   "One player's device runs the game and holds everything hidden in it, such as cards or roles, so play with people you trust.";
 
@@ -219,23 +254,33 @@ export function DirectNote({
   manifest,
   connects = true,
   hosting = false,
+  alone = false,
 }: {
   manifest: Manifest;
   /** Whether this device will connect directly. */
   connects?: boolean;
   /** Whether the reader is about to open the table. */
   hosting?: boolean;
+  /** Whether devices run the game alone, as free tables do under plans. */
+  alone?: boolean;
 }) {
+  const { actor } = useSession();
   if (!allowsDirect(manifest) || (!connects && !manifest.hasView)) return null;
   const parts = [
     connects &&
       "This game connects players' devices directly, so other players at the table can see your IP address.",
     manifest.hasView && HELD,
-    hosting && 'You can turn this off at the table.',
+    hosting && !alone && 'You can turn this off at the table.',
   ];
   return (
     <p className="hint table-privacy">
-      {parts.filter(Boolean).join(' ')} <Link to="/privacy">Learn more</Link>
+      {parts.filter(Boolean).join(' ')}{' '}
+      {alone && needsPlan(actor, 'table.private') && (
+        <>
+          <Slot name="upgrade" props={{ action: 'table.private', note: offer(hosting) }} />{' '}
+        </>
+      )}
+      <Link to="/privacy">Learn more</Link>
     </p>
   );
 }
@@ -268,8 +313,15 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
   const can = offered(actor, 'table.open', { ...game, casual, unhurried });
   const back = playPath(game.slug, ONLINE);
   const button = primary ? 'primary' : 'secondary';
+  const free = planned(actor) && !privy(actor);
+  const between = free && casual && !unhurried && allowsDirect(game.manifest);
+  const [again, setAgain] = useState(() => asksAgain(actor));
   const open = () =>
     run(async () => {
+      if (between && again) {
+        setDirect(true);
+        setAgain(false);
+      }
       const t = await api<Table>('/tables', {
         game: game.slug,
         settings: setup.settings,
@@ -336,8 +388,9 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
               />
             )}
           </div>
+          {between && again && <p className="hint">{AGAIN}</p>}
           <Button kind={button} disabled={busy} onClick={open}>
-            Open a table
+            {between && again ? 'Open a table and connect directly' : 'Open a table'}
           </Button>
         </>
       ) : actor.hidden ? (
@@ -346,9 +399,14 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
         <p>Sign-in isn't available right now.</p>
       )}
       <Problem>{error}</Problem>
-      {can && casual && !unhurried && (
-        <DirectNote manifest={game.manifest} connects={wantsDirect()} hosting />
-      )}
+      {can &&
+        casual &&
+        !unhurried &&
+        (planned(actor) ? (
+          free && <DirectNote manifest={game.manifest} hosting alone />
+        ) : (
+          <DirectNote manifest={game.manifest} connects={wantsDirect()} hosting />
+        ))}
     </>
   );
 }

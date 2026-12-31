@@ -1,9 +1,11 @@
 // A shared match run on one player's device. Other players send it moves and
 // receive only their own view. A referee, such as the server, replays each
-// move and alone decides how the match ends.
-import type { Json, Move, Observation, Outcome, Seat } from '../api';
-import { check, checkMove, checkSeats, copy, isInt, isObject, isText } from './check';
-import { lateMove, playBots, RULES_FAILED } from './host';
+// move and alone decides how the match ends. Without a referee (`alone`) the
+// device starts and ends the match itself; see `device.ts`.
+import type { Json, Move, Observation, Outcome, Result, Seat } from '../api';
+import { isSeed, type Seed } from './chance';
+import { check, checkMove, checkResult, checkSeats, copy, isInt, isObject, isText } from './check';
+import { BOT_MOVES, botsAlone, botsOwe, lateMove, playBots, RULES_FAILED } from './host';
 import { LIMITS, type LoggedMove, type Match } from './protocol';
 import type { Rules } from './rules';
 
@@ -17,6 +19,15 @@ export const PEER_LIMITS = {
   /** Moves a device may have waiting. */
   waiting: 8,
   reason: 200,
+  /** Moves in one batch sent to devices that check them. */
+  batch: 100,
+  /** Characters of moves in one such batch. */
+  batchChars: 64 * 1024,
+  /** Moves, and characters of them, in one match run without a referee. */
+  moves: 5000,
+  logChars: 80 * 1024,
+  /** Bot moves in a row before such a match is given up as endless. */
+  botRun: 1000,
 } as const;
 
 /** The part of an observation that changes as a match goes on. */
@@ -24,15 +35,31 @@ export interface PeerView {
   seq: number;
   turn: Seat[];
   state: Json;
+  /** Present on the last view of a match run without a referee. */
+  result?: Result;
+}
+
+/** Moves from `from` on, with a digest of the match after them when the host has one. */
+export interface PeerMoves {
+  from: number;
+  moves: LoggedMove[];
+  digest: string | null;
 }
 
 /** What a guest sends the device running the match. */
 export type ToHost =
   { t: 'move'; id: number; seq: number; move: Move } | { t: 'ping' } | { t: 'pong' };
 
-/** What the device running the match sends a guest. */
+/**
+ * What the device running the match sends a guest. `start`, `moves`, and
+ * `end` belong to matches run without a referee.
+ */
 export type ToGuest =
   | ({ t: 'view' } & PeerView)
+  /** Opens a link. `at` is where the match stands, and `seed` lets the guest check it. */
+  | { t: 'start'; at: number; seed?: Seed }
+  | ({ t: 'moves' } & PeerMoves)
+  | ({ t: 'end'; result: Result } & PeerView)
   | { t: 'reply'; id: number; ok: true }
   | { t: 'reply'; id: number; ok: false; reason: string }
   | { t: 'ping' }
@@ -60,19 +87,42 @@ export function readToHost(text: string): ToHost {
   return { t: 'move', id: m.id, seq: m.seq, move: checkMove(m.move) };
 }
 
+/** Reads a list of logged moves, or throws. */
+export function checkLog(v: unknown, seats: number, most: number): LoggedMove[] {
+  check(Array.isArray(v) && v.length <= most, 'Invalid moves');
+  return (v as unknown[]).map((p) => {
+    check(isObject(p) && isInt(p.seat, 0, seats - 1), 'Invalid moves');
+    return { seat: p.seat as Seat, move: checkMove(p.move) };
+  });
+}
+
 /** Reads the host's message, or throws. */
 export function readToGuest(text: string, seats: number): ToGuest {
   const m = parse(text);
   const b = beat(m);
   if (b) return b;
-  if (m.t === 'view') {
+  if (m.t === 'start') {
+    check(isInt(m.at, 0, PEER_LIMITS.moves), 'Invalid seq');
+    check(m.seed === undefined || isSeed(m.seed), 'Invalid seed');
+    return m.seed === undefined ? { t: 'start', at: m.at } : { t: 'start', at: m.at, seed: m.seed };
+  }
+  if (m.t === 'moves') {
+    const moves = checkLog(m.moves, seats, PEER_LIMITS.batch);
+    check(moves.length > 0 && isInt(m.from, 0, PEER_LIMITS.moves - moves.length), 'Invalid seq');
+    check(m.digest === null || isText(m.digest, 64), 'Invalid digest');
+    return { t: 'moves', from: m.from, moves, digest: m.digest };
+  }
+  if (m.t === 'view' || m.t === 'end') {
     check(isCount(m.seq), 'Invalid seq');
-    return {
-      t: 'view',
+    const v: PeerView = {
       seq: m.seq,
       turn: checkSeats(m.turn, seats, 'turn'),
       state: copy(m.state, 'The view'),
     };
+    if (m.t === 'view') return { t: 'view', ...v };
+    const result = checkResult(m.result, seats);
+    check(result, 'Invalid result');
+    return { t: 'end', ...v, turn: [], result };
   }
   check(m.t === 'reply' && isCount(m.id), 'Unknown message');
   if (m.ok === true) return { t: 'reply', id: m.id, ok: true };
@@ -81,10 +131,10 @@ export function readToGuest(text: string, seats: number): ToGuest {
 }
 
 /** Splits a message into pieces a data channel carries. */
-export function splitMessage(text: string): string[] {
+export function splitMessage(text: string, size: number = PEER_LIMITS.part): string[] {
   const out: string[] = [];
   for (let at = 0; at < text.length; ) {
-    let end = Math.min(text.length, at + PEER_LIMITS.part);
+    let end = Math.min(text.length, at + size);
     // Keep both halves of a character together.
     const c = text.charCodeAt(end - 1);
     if (end < text.length && c >= 0xd800 && c < 0xdc00) end--;
@@ -128,13 +178,21 @@ export interface PeerHostOptions {
   /** Hands a move to the referee. Rejects when the referee disagrees or is out of reach. */
   commit(seat: Seat, move: Move, seq: number, tag?: number): Promise<void>;
   /** Shows a seat its view. */
-  show(seat: Seat, view: PeerView): void;
+  show(seat: Seat, view: PeerView, match: Match): void;
   /** Seats to show views to. */
   audience(): Seat[];
   /** The match can't go on here. */
   fail(error: Error): void;
   /** Pause before each bot move is shown. */
   botDelayMs?: number | (() => number);
+  /**
+   * Present when no referee follows the match. This device then plays every
+   * bot move, shows the end, and tells `moved` each change before showing it.
+   */
+  alone?: {
+    moved(match: Match, played: LoggedMove[]): void /** Whether every move is kept. */;
+    logs?: boolean;
+  };
 }
 
 /** Runs a shared match on this device for every seat. */
@@ -165,14 +223,55 @@ export function createPeerHost(o: PeerHostOptions) {
     seq: m.seq,
     turn: m.turn,
     state: await o.rules.call('view', { match: m, seat }),
+    ...(o.alone && m.result ? { result: m.result } : {}),
   });
+  const alone = o.alone;
+  const size = (list: readonly LoggedMove[]) =>
+    list.reduce((n, p) => n + JSON.stringify(p).length, 0);
+  let logged = alone ? size(o.recent ?? []) : 0;
+
+  /** Plays the bot moves owed, keeping each step. */
+  async function follow(from: Match, steps: Match[], played: LoggedMove[]) {
+    const each = (m: Match, p: LoggedMove) => {
+      steps.push(m);
+      played.push(p);
+    };
+    let ran = 0;
+    let now = from;
+    for (;;) {
+      const before = played.length;
+      now = await playBots(o.rules, now, each);
+      const n = played.length - before;
+      ran += n;
+      if (!alone || !botsOwe(now, n, BOT_MOVES)) return now;
+      if (ran >= PEER_LIMITS.botRun || now.seq >= PEER_LIMITS.moves)
+        throw new Error('Bots played on without end');
+    }
+  }
+  const record = (now: Match, played: LoggedMove[]) => {
+    if (!alone) return;
+    logged += size(played);
+    alone.moved(now, played);
+  };
+  /** Shows steps one after another. A long run without a referee skips some. */
+  async function unfold(all: Match[], wait: boolean) {
+    const every = alone ? Math.ceil(all.length / BOT_MOVES) : 1;
+    const steps = every > 1 ? all.filter((_, i) => (all.length - 1 - i) % every === 0) : all;
+    const delay = typeof o.botDelayMs === 'function' ? o.botDelayMs() : (o.botDelayMs ?? 450);
+    const gap = Math.min(delay, 3000 / steps.length);
+    for (const [i, m] of steps.entries()) {
+      if ((wait || i > 0) && gap > 0) await new Promise((r) => setTimeout(r, gap));
+      if (closed) break;
+      if (alone || !m.result) await reveal(m);
+    }
+  }
   const reveal = async (m: Match) => {
     const seats = o.audience();
     const views = await Promise.all(seats.map((s) => viewFor(m, s)));
     if (closed) return;
     shown = m;
     seats.forEach((s, i) => {
-      o.show(s, views[i]);
+      o.show(s, views[i], m);
     });
   };
   const commit = (seat: Seat, move: Move, seq: number, tag?: number) => {
@@ -209,27 +308,26 @@ export function createPeerHost(o: PeerHostOptions) {
     }
     if (match.result) return { ok: false, reason: 'This game is over' };
     if (unsent >= PEER_LIMITS.waiting) return { ok: false, reason: 'Slow down a little' };
+    if (
+      alone &&
+      (at >= PEER_LIMITS.moves - PEER_LIMITS.botRun - BOT_MOVES ||
+        (alone.logs && logged > PEER_LIMITS.logChars))
+    )
+      return { ok: false, reason: 'This game has gone on too long' };
     try {
       const step = await o.rules.call('move', { match, seat, move });
       if (!step.ok) return { ok: false, reason: late ? MOVED_ON : step.reason || 'Not allowed' };
       const steps = [step.match];
-      const played = [entry({ seat, move })];
-      match = await playBots(o.rules, step.match, (m, p) => {
-        steps.push(m);
-        played.push(entry(p));
-      });
-      recent = [...recent, ...played].slice(-keep);
+      const played: LoggedMove[] = [{ seat, move }];
+      match = await follow(step.match, steps, played);
+      if (alone && closed) return { ok: false, reason: MOVED_ON };
+      recent = [...recent, ...played.map(entry)].slice(-keep);
+      record(match, played);
       // The referee announces the end, so the last move waits for it.
-      const last = !!match.result;
+      const last = !!match.result && !alone;
       let done = last ? null : commit(seat, move, at, tag);
       done?.catch(() => {});
-      const delay = typeof o.botDelayMs === 'function' ? o.botDelayMs() : (o.botDelayMs ?? 450);
-      const gap = Math.min(delay, 3000 / steps.length);
-      for (const [i, m] of steps.entries()) {
-        if (i > 0 && gap > 0) await new Promise((r) => setTimeout(r, gap));
-        if (closed) break;
-        if (!m.result) await reveal(m);
-      }
+      await unfold(steps, false);
       if (last) {
         done = commit(seat, move, at, tag);
         await done;
@@ -263,8 +361,29 @@ export function createPeerHost(o: PeerHostOptions) {
         return { ok: false, reason: MOVED_ON };
       }
     },
+    /** Without a referee, plays the bot moves owed at the start or after taking over. */
+    open: () =>
+      serial(async () => {
+        if (!alone || closed) return;
+        try {
+          const steps: Match[] = [];
+          const played: LoggedMove[] = [];
+          const owed = match.seq === 0 || botsAlone(match);
+          const now = owed ? await follow(match, steps, played) : match;
+          if (closed) return;
+          match = now;
+          recent = [...recent, ...played.map(entry)].slice(-keep);
+          record(now, played);
+          await unfold(steps, true);
+        } catch (e) {
+          fail(e);
+        }
+      }),
     /** Sends one seat the current view. */
-    sync: (seat: Seat) => viewFor(shown, seat).then((v) => !closed && o.show(seat, v), fail),
+    sync: (seat: Seat) => {
+      const m = shown;
+      return viewFor(m, seat).then((v) => !closed && o.show(seat, v, m), fail);
+    },
     close() {
       closed = true;
     },

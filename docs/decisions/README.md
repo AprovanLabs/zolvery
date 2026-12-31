@@ -65,4 +65,5 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0060](0060-paid-plans.md)                        | Paid plans behind a flag                                              | accepted |
 | [0061](0061-archive-series.md)                    | The archive as a series of entries                                    | accepted |
 | [0062](0062-archive-backfill.md)                  | Adding past days to the archive                                       | accepted |
+| [0065](0065-device-run-matches.md)                | Casual matches run on players' devices                                | accepted |
 | [0066](0066-google-sign-in.md)                    | Google sign-in linked to existing accounts                            | accepted |

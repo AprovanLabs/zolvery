@@ -15,6 +15,7 @@ import {
   type BoardEntry,
   botsOwe,
   checkMove,
+  type DeviceReport,
   deriveSeed,
   ExecError,
   forfeit,
@@ -109,6 +110,11 @@ export interface NewMatch {
   /** Whether a player's device may run a casual match. Defaults to true where the game allows it. */
   direct?: boolean;
   /**
+   * Leaves a direct match to players' devices alone. The server runs no
+   * rules for it and keeps only what `report` tells it.
+   */
+  device?: boolean;
+  /**
    * Plays this entry of a series, such as a past day's daily match. The rules
    * see the entry's day, seed, and content; the match is never ranked and
    * stays out of history and stats. Callers decide who may play which entry.
@@ -136,6 +142,8 @@ export interface MatchRecord {
   entry: EntryRef | null;
   /** True when a player's device may run this casual match. */
   direct: boolean;
+  /** True when devices run this match alone. `match` then has no seed and a null state. */
+  device: boolean;
   /** True while the server still owes this match bot moves. */
   botting: boolean;
   seats: (Player & { bot: MatchSeat['bot'] })[];
@@ -214,6 +222,11 @@ export interface Matches {
   /** The same for moves players send the server, which a delegate may take. */
   submit(id: string, player: string, move: unknown, seq: number): Promise<Moved>;
   delegate(fn: Delegate): void;
+  /**
+   * Records where the device running a `device` match says it stands. A
+   * result ends the match. Callers check who may report.
+   */
+  report(id: string, report: DeviceReport): MatchRecord;
   /** Players who shared recent matches with `player`, latest first. */
   partners(player: string, limit?: number): string[];
   /** How many matches `player` has a seat in, and how many of those started since `since`. */
@@ -317,6 +330,9 @@ export class MatchFault extends HttpError {
     super(422, RULES_FAILED);
   }
 }
+
+/** The value of `matches.direct` for matches devices run alone. */
+const DEVICE = 2;
 
 /** Least that one kept match counts against `keptChars`. */
 const KEPT_FLOOR = 2048;
@@ -514,6 +530,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       solo: !!row.solo,
       casual: !!row.casual,
       direct: !!row.casual && !!row.direct && allowsDirect(manifest),
+      device: !!row.casual && row.direct === DEVICE,
       archived: !!row.casual && !!row.daily,
       entry: row.series === null ? null : { game: row.game, series: row.series, key: row.entry },
       botting: row.botting !== null && row.status === 'open' && !expired,
@@ -929,6 +946,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       solo = false,
       casual = false,
       direct = true,
+      device = false,
       entry,
     }) {
       const { manifest, slug, version } = game;
@@ -967,6 +985,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       mode ??= manifest.realtime ? 'replay' : 'live';
       if ((mode === 'replay') !== !!manifest.realtime)
         throw new HttpError(400, 'Wrong mode for this game');
+      if (device && !(casual && direct && !solo && mode === 'live'))
+        throw new HttpError(400, "Devices can't run this match alone");
 
       const day = begins?.day ?? platformDay(now());
       let shared: boolean;
@@ -1008,20 +1028,39 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         name: s.name.slice(0, 40) || 'Player',
         bot: s.bot ?? null,
       }));
-      let match = await watched(
-        slug,
-        version,
-        rules.call('start', {
-          seed: daily ? await deriveSeed(secret, ...(begins?.seedParts ?? [slug, day])) : newSeed(),
-          day,
-          seats: list.map(({ name, bot }) => ({ name, bot })),
-          settings: chosen,
-          daily: shared,
-          ...(extra === undefined ? {} : { content: extra }),
-        }),
-      );
+      const lineup = list.map(({ name, bot }) => ({ name, bot }));
+      let match: Match = device
+        ? {
+            seed: '',
+            cursor: 0,
+            day,
+            seats: lineup,
+            settings: chosen,
+            daily: false,
+            content: null,
+            state: null,
+            turn: [],
+            result: null,
+            seq: 0,
+            step: 0,
+          }
+        : await watched(
+            slug,
+            version,
+            rules.call('start', {
+              seed: daily
+                ? await deriveSeed(secret, ...(begins?.seedParts ?? [slug, day]))
+                : newSeed(),
+              day,
+              seats: lineup,
+              settings: chosen,
+              daily: shared,
+              ...(extra === undefined ? {} : { content: extra }),
+            }),
+          );
       const played: LoggedMove[] = [];
-      if (mode === 'live') match = await watched(slug, version, bots(rules, match, played));
+      if (mode === 'live' && !device)
+        match = await watched(slug, version, bots(rules, match, played));
       match = { ...match, daily: shared };
       const entries = await entriesFor(rules, { ranked, manifest, game: slug, version }, match);
 
@@ -1059,7 +1098,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           t,
           expiry(shared && !archived, day),
           casual ? 1 : 0,
-          casual && direct ? 1 : 0,
+          device ? DEVICE : casual && direct ? 1 : 0,
           ref?.series ?? null,
           ref?.key ?? null,
         );
@@ -1149,6 +1188,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         ...(Object.keys(info).length > 0 && { info }),
         status: r.status,
         observation: await this.observe(r, player),
+        ...(r.device && { device: true as const }),
         ...(r.botting && { botting: true as const }),
         today:
           r.manifest.daily && player
@@ -1188,7 +1228,13 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       const seen = await watched(
         r.game,
         r.version,
-        observe(rules, r.match, me, me === null ? [] : [me], stateFor(rules, r, r.match, me)),
+        observe(
+          rules,
+          r.match,
+          me,
+          me === null ? [] : [me],
+          r.device ? null : stateFor(rules, r, r.match, me),
+        ),
       );
       const name = namer(
         app,
@@ -1218,6 +1264,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         const r = need(id);
         const seat = r.seats.findIndex((s) => s.player === player);
         if (seat < 0) throw new HttpError(403, "You're not in this game");
+        if (r.device) return { ok: false, reason: "This game runs on players' devices", record: r };
         let move: Move;
         try {
           move = checkMove(raw);
@@ -1271,7 +1318,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
     async submit(id, player, raw, seq) {
       const r = delegate ? get(id) : null;
-      if (delegate && r?.direct && r.status === 'open' && r.match) {
+      if (delegate && r?.direct && !r.device && r.status === 'open' && r.match) {
         const seat = r.seats.findIndex((s) => s.player === player);
         // A move slightly behind may still apply, so the delegate judges it too.
         if (seat >= 0 && seq >= r.match.seq - r.seats.length) {
@@ -1288,6 +1335,38 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
     delegate(fn) {
       delegate = fn;
+    },
+    report(id, { seq, turn, mover, result }) {
+      const r = need(id);
+      if (!r.device) throw new HttpError(400, 'This match is played another way');
+      const before = open(r, 'live');
+      if (concededBy(id) !== null) throw new HttpError(409, 'This game is over');
+      if (mover !== null && !r.seats[mover]?.player) mover = null;
+      const after: Match = { ...before, seq, turn: result ? [] : turn, result };
+      const moved = seq !== before.seq || !!result;
+      if (!moved && JSON.stringify(turn) === JSON.stringify(before.turn)) return r;
+      if (!moved) {
+        // A first report says whose turn it is without counting as a move.
+        store.run('UPDATE matches SET state = ? WHERE id = ?', JSON.stringify(after), id);
+        const next = need(id);
+        tell(watchers.get(id), next);
+        return next;
+      }
+      // Only who moved last is kept, for `mover`.
+      const last = mover ?? this.mover(id);
+      store.run('DELETE FROM match_moves WHERE match = ?', id);
+      store.run('UPDATE matches SET logged = 0 WHERE id = ?', id);
+      const next = write(
+        r,
+        before.seq,
+        after,
+        last === null ? [] : [{ seat: last, move: ['reported'] }],
+        [],
+      );
+      tell(watchers.get(id), next);
+      for (const fn of movers) tell([() => fn(next, r)], next);
+      if (next.result) tell(finishers, next);
+      return next;
     },
 
     count: (player, since) =>
@@ -1360,12 +1439,14 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     close,
 
     log: (id) =>
-      store
-        .all<{ seat: number; move: string }>(
-          'SELECT seat, move FROM match_moves WHERE match = ? ORDER BY seq',
-          id,
-        )
-        .map((m) => ({ seat: m.seat, move: JSON.parse(m.move) })),
+      store.get('SELECT 1 FROM matches WHERE id = ? AND direct = ?', id, DEVICE)
+        ? []
+        : store
+            .all<{ seat: number; move: string }>(
+              'SELECT seat, move FROM match_moves WHERE match = ? ORDER BY seq',
+              id,
+            )
+            .map((m) => ({ seat: m.seat, move: JSON.parse(m.move) })),
 
     mover: (id) =>
       store.get<{ seat: number }>(
@@ -1438,7 +1519,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       const some = only ? JSON.stringify(only) : null;
       const args = [player, game ?? null, game ?? null, some, some];
       const rows = store.all<any>(
-        `SELECT m.id, m.game, m.day, m.status, m.ranked, m.daily, m.result, m.ended, s.won, s.seat,
+        `SELECT m.id, m.game, m.day, m.status, m.ranked, m.daily, m.direct, m.result, m.ended, s.won, s.seat,
            (SELECT json_extract(manifest, '$.name') FROM match_versions v WHERE v.version = m.version) AS title
          ${from} AND m.ended < ? ORDER BY m.ended DESC LIMIT ?`,
         ...args,
@@ -1484,6 +1565,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
             }
           : {}),
         ...(parse<Result>(m.result)?.forfeit === m.seat ? { forfeited: true as const } : {}),
+        ...(m.direct === DEVICE && parse<Result>(m.result)?.forfeit === undefined
+          ? { unverified: true as const }
+          : {}),
         id: m.id,
         game: m.game,
         title: m.title,

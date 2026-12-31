@@ -36,7 +36,13 @@ function List({ url, first, casual }: { url: string; first: PlayerHistory; casua
       title={casual ? 'Unranked games' : 'Recent games'}
       aside={`${plural(first.played, 'game')} played${!casual && first.streak > 1 ? ` · ${first.streak}-day streak` : ''}`}
     >
-      {casual && <p className="hint">Only you see these.</p>}
+      {casual && (
+        <p className="hint">
+          Only you see these.
+          {all.some((m) => m.unverified) &&
+            " Results from games played between devices are as a player's device reported them."}
+        </p>
+      )}
       <Rows>
         {all.map((m) => (
           <Row
