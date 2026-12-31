@@ -419,8 +419,8 @@ function asTool(c: ReactNode): ReactNode {
  * In one-player games, or given `hints`, `ToolButton`s, or `HintButton`s, it
  * becomes a puzzle toolbar. There a plain `Button` named after a tool, such
  * as Undo, looks like that tool, and an `AutoSwitch` sits quietly beneath.
- * Elsewhere it keeps its height between turns, so leave it in place while
- * others play and put only the buttons behind a condition.
+ * It keeps its height between turns, so leave it in place while others play
+ * and put only the buttons behind a condition.
  */
 export function Controls({
   status,
@@ -469,7 +469,14 @@ export function Controls({
   const given = flatten(children);
   const tools = !!ask || hints !== undefined || match.seats.length === 1 || given.some(isTool);
   const box = useRef<HTMLDivElement>(null);
-  useSteady(box, !tools, 130);
+  useSteady(box, true, 130);
+  const room = {
+    ref: box,
+    'data-room': (height && !over) || undefined,
+    style: height
+      ? vars({ '--z-steady': typeof height === 'number' ? `${height}px` : height })
+      : undefined,
+  };
   const cancel = () => {
     if (ask?.focus) back.current = ask.from;
     setAsking(null);
@@ -483,16 +490,7 @@ export function Controls({
 
   if (!tools) {
     return (
-      <div
-        ref={box}
-        className={cx('z-controls', className)}
-        data-room={(height && !match.result) || undefined}
-        style={
-          height
-            ? vars({ '--z-steady': typeof height === 'number' ? `${height}px` : height })
-            : undefined
-        }
-      >
+      <div {...room} className={cx('z-controls', className)}>
         {line || beat?.now ? (
           <Status error={!!error} tone={tone} beat={beat}>
             {line}
@@ -514,7 +512,7 @@ export function Controls({
   const left = below ? edit : [...edit, ...drop];
   const count = left.length + aid.length;
   return (
-    <div className={cx('z-controls z-tools', className)}>
+    <div {...room} className={cx('z-controls z-tools', className)}>
       {line ? (
         <Status error={!ask && !!error} tone={ask ? 'hold' : tone}>
           {line}

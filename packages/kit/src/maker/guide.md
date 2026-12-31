@@ -57,11 +57,12 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Always give a new game's `Board` an `accent`. It colors the pieces, tightens spacing, and grows the play area to fill the screen. Use `stone` when seat colors or other meaningful colors fill the board, as in most games for several players. Otherwise pick the one that suits the theme.
 - Use few colors. Keep to that one accent, seat colors, `hold` for selection, and `good` and `bad` for outcomes. Give a `tone` or color only when it tells the player something, and leave `<Panel>`, `<Stat>`, `<Badge>`, `<Meter>`, and most `<Tile>`s plain. Leave most surfaces white. Don't tint backgrounds for decoration, color categories that a shape or label already tells apart, or borrow `--z-seat-*` colors for anything but players.
 - Prefer to use the screen. With an `accent`, `Grid`, cards, dice, and tiles grow by themselves into spare space, so keep `width`, `maxCell`, and card sizes modest and don't add fixed heights, `vh` units, or measuring code. For a play area you draw yourself, give its outer element `className="z-grow"`, an `aspect-ratio`, and a `max-width`, or multiply its sizes by `var(--z-grow, 1)`, which is between 1 and 1.5.
-- Show numbers as `<Stat>`, small counts and progress as `<Meter>`, and categories as `<Badge>`. Never write scores or counts as sentences, and never leave a bare `<p>`. Put a second fact about each player in `Seats` `notes`, as short text or a `<Meter>`.
+- Show numbers as `<Stat>`, small counts and progress as `<Meter>`, and categories as `<Badge>`. Never write scores or counts as sentences. Put a second fact about each player in `Seats` `notes`, as short text or a `<Meter>`.
 - Show only what helps the player decide. Leave out filler stats, badges that restate the rules, and anything shown twice.
 - Draw pieces with `<Figure name seat>`. Use `<Token seat marked>` for abstract pieces. Avoid emoji and Unicode symbols. When no figure truly fits the theme, such as a frog or an island, draw the main piece yourself as a small inline SVG component on a 48 by 48 viewBox with `stroke="var(--z-ink)" strokeWidth={2.8} strokeLinejoin="round" strokeLinecap="round"` and flat fills from `var(--z-accent)` or `seatColor(seat)`. One or two well-drawn custom pieces give a game its character.
 - Each player keeps `seatColor(seat)`. Where two players' pieces would otherwise look alike, give each its own shape or figure.
 - Offer choices as `<Tile>`s in a `<Row>`, with a `figure` and a `caption`. A game without a board still needs a play area: build it from large `<Tile>`s, `<Meter>`s, and one `<Panel>`. Group related things in a `<Panel>`, left untinted unless the tint means something. List scores in a `<Scorecard>`. Use `<Heading>` for a prompt or a round, with a `detail` sentence when players need to know what to do or what counts as a good answer, and never repeat the game's name.
+- Set any other words with `<Text>` in place of a bare `<p>` or styled `<span>`: `look="quiet"` for an aside, `"label"` for a few words over a group, `"title"` for a short name, `"number"` for a figure. Give it a `tone` only for an outcome. Stack a label over its group with `<Column gap="tight">`. Plain headings, paragraphs, and lists in a `Board` already take the house type and no margins, so don't restyle them. Keep text at 12px or more and let long words wrap.
 - Keep one `<Button primary>` at most. Name what a button does and its value, such as "Bank 15".
 - Use `useTable()` for names and turn wording, and `const send = useSend(); send(() => move('go', 1))` to send moves. `<Status turn={me}>` highlights the player's turn.
 - Don't show a disabled primary button for most of the game.
@@ -69,17 +70,17 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Everything must fit a 360px-wide phone. Avoid fixed widths over 320px.
 - The host draws setup, restart, the result, and leaderboards. Don't draw those, or a timer for a timed leaderboard.
 - Label cells and pieces for screen readers.
-- Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. `z-muted` styles a quiet line and `z-hidden` hides text visually.
+- Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `var(--z-font-body)` for sentences, `var(--z-font-label)` for labels, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. `z-hidden` hides text visually.
 
 ## Steady layout
 
 Nothing should jump when a turn passes or a player chooses. The board, the players, and the buttons stay where they were.
 
-- `Heading`, `Status`, `Seats`, and `Controls` keep their height by themselves as words and buttons change. Leave them mounted in every phase and put only their contents behind a condition: `<Controls status={hint}>{myTurn && <Button primary>Bank</Button>}</Controls>`.
-- Keep one arrangement for the whole match. Return the same tree in every phase, with the same `Board` width, and keep the same number of `<Stat>`s and lines of `notes`.
-- Put buttons that come and go below the play area. Where something sits below them, give `Controls` a `height` in pixels, such as `height={56}`, to hold their room from the start.
-- Wrap anything else that changes between phases, such as choices that replace a summary, in one `<Steady height={120}>`. It keeps the height of its tallest content.
-- Keep guidance to one short sentence. In custom CSS, hold changing text to a fixed number of lines, use `font-variant-numeric: tabular-nums` for numbers, and mark selection with `box-shadow` or `outline` so that borders keep their width. Move things with `transform`, which shifts no layout.
+- `Board` holds the height of what sits directly inside it: tables, panels, rows, and parts you draw yourself. `Heading`, `Status`, `Seats`, and `Controls` keep their height as words and buttons change. Put these parts straight inside `Board`, leave them mounted in every phase, and put only their contents behind a condition: `<Controls status={hint}>{myTurn && <Button primary>Bank</Button>}</Controls>`.
+- Keep one arrangement for the whole match. Return the same tree in every phase, with the same `Board` width, and keep the same number of `<Stat>`s and lines of `notes`. Don't add or remove whole parts above the play area.
+- Put buttons that come and go below the play area, inside `Controls`. Where something sits below them, give `Controls` a `height` in pixels, such as `height={56}`, to hold their room from the start.
+- Wrap parts that replace each other between phases, such as choices that give way to a summary and its verdict, in one `<Steady height={120}>`. It keeps the height of its tallest content. A `Board` holds up to 200px of empty room by itself and treats a larger change as a new phase.
+- Keep guidance to one short sentence. Give changing text a fixed number of lines with `<Text lines={2}>`. Numbers already keep an even width. In custom CSS, mark selection with `box-shadow` or `outline` so that borders keep their width, and move things with `transform`, which shifts no layout.
 
 ## Motion
 

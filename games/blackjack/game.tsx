@@ -9,6 +9,7 @@ import {
   Status,
   seatColor,
   TableBar,
+  Text,
   useKeepFocus,
   useKeys,
   useReveal,
@@ -339,7 +340,7 @@ export default function View({
           )}
         </div>
       )}
-      <p className="b-fine">Play points only. They have no value outside this game.</p>
+      <Text look="label">Play points only. They have no value outside this game.</Text>
     </Board>
   );
 }

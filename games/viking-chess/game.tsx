@@ -5,6 +5,7 @@ import {
   Grid,
   refuse,
   Seats,
+  Status,
   Token,
   useMove,
   useSend,
@@ -249,9 +250,7 @@ export default function View({ state, seats, result, move }: ViewProps<typeof ga
           };
         }}
       />
-      <p className="v-hint" role="status">
-        {hint}
-      </p>
+      <Status>{hint}</Status>
     </Board>
   );
 }

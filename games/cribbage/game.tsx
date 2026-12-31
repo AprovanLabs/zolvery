@@ -6,12 +6,12 @@ import {
   Card,
   CardChip,
   CardTable,
+  Controls,
   defineGame,
   Hand,
   Heading,
   type PlayingCard,
   Reference,
-  Row,
   Scorecard,
   type Seat,
   Seats,
@@ -448,16 +448,18 @@ export default function View({ state, me, result, move, settings, seq }: ViewPro
         />
       )}
 
-      {laying && (
-        <Row>
-          <Button
-            primary
-            disabled={!pick.full}
-            onClick={() => send(() => move('lay', pick.picked))}
-          >
-            Put in crib
-          </Button>
-        </Row>
+      {me !== null && !showing && (
+        <Controls>
+          {laying && (
+            <Button
+              primary
+              disabled={!pick.full}
+              onClick={() => send(() => move('lay', pick.picked))}
+            >
+              Put in crib
+            </Button>
+          )}
+        </Controls>
       )}
 
       {!over && !showing && (
