@@ -74,6 +74,14 @@ button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.z-seat-name[data-many] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: normal;
+}
 /* A name beside a score needs more room before seats wrap. */
 .z-seat:has(.z-seat-score) {
   flex-basis: 120px;

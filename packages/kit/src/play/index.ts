@@ -88,7 +88,9 @@ export {
   turnBoard,
   turnOfDay,
 } from './sheet';
+export * from './sport';
 export * from './submissions';
 export * from './sums';
+export * from './team';
 export * from './tiles';
 export * from './words';
