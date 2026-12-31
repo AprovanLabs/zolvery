@@ -57,6 +57,7 @@ export {
   type Zone,
 } from './physics';
 export * from './puzzle';
+export * from './relay';
 export * from './roles';
 export * from './search';
 export * from './sets';

@@ -328,7 +328,7 @@ it.each(slugs)('summarizes %s through a match', async (slug) => {
     for (const w of [s!.unit, s!.note, ...labels]) if (w) expect(drawableText(w)).toBe(w);
     return s!;
   };
-  for (let i = 0; i < 10 && !m.result; i++) {
+  for (let i = 0; i < 10 && manifest.hasBot && !m.result; i++) {
     await check();
     const move = await m.bot(undefined, 'easy');
     if (!move) break;
@@ -338,6 +338,7 @@ it.each(slugs)('summarizes %s through a match', async (slug) => {
   const shown = table(m.match.seats.length, { game: m.manifest.name, unit: s.unit, note: s.note });
   shown.players = shown.players.map((p, i) => ({ ...p, score: s.scores?.[i] }));
   expect(drawSummary(shown, s.board ?? null, null).length).toBeLessThan(300_000);
+  if (!manifest.hasBot) return;
   await m.autoplay('easy', 3000);
   await check();
 });
