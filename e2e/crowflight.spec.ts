@@ -5,6 +5,8 @@ import { reconfigure, signIn, unique } from './people';
 
 const ALL = atlas(readFileSync('games/crowflight/cities.txt', 'utf8'));
 
+const AFTER = [/Two stops left/, /One stop left/, /\+\d+$/];
+
 async function open(page: Page, mode = 'local') {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -24,19 +26,28 @@ async function open(page: Page, mode = 'local') {
     return { region, from, to, offer: names.map(find) };
   };
   const city = (c: City) => offer.getByRole('button', { name: c.name, exact: true });
+  const status = game.getByRole('status');
+  // Each stop has to land before the next one is taken.
+  const fly = async (t: Awaited<ReturnType<typeof read>>, stops: number[]) => {
+    for (const [n, i] of stops.entries()) {
+      await city(t.offer[i]).click();
+      await expect(status).toContainText(AFTER[n]);
+    }
+  };
   return {
     game,
     offer,
     read,
     city,
+    fly,
     errors,
-    status: game.getByRole('status'),
+    status,
     next: game.getByRole('button', { name: 'Next trip' }),
   };
 }
 
 test('flies three trips in Crowflight @phone', async ({ page }) => {
-  const { game, offer, read, city, errors, status, next } = await open(page);
+  const { game, offer, read, city, fly, errors, status, next } = await open(page);
   await expect(status).toContainText('Choose 3 stops');
   await expect(game.locator('.c-pin')).toHaveCount(2);
 
@@ -49,6 +60,7 @@ test('flies three trips in Crowflight @phone', async ({ page }) => {
   await expect(game.locator('.c-pin')).toHaveCount(3);
   await expect(status).toContainText('Two stops left');
   await city(t.offer[wrong[1]]).click();
+  await expect(status).toContainText(AFTER[1]);
   await city(t.offer[wrong[2]]).click();
   await expect(status).toContainText('too far');
   await expect(game.locator('.c-ideal')).toBeVisible();
@@ -58,7 +70,7 @@ test('flies three trips in Crowflight @phone', async ({ page }) => {
     await next.click();
     await expect(status).toContainText('Choose 3 stops');
     const u = await read();
-    for (const i of best(u).stops) await city(u.offer[i]).click();
+    await fly(u, best(u).stops);
     await expect(status).toContainText('The shortest way');
   }
   await expect(page.getByText(/^Scored \d+ points$/)).toBeVisible();
