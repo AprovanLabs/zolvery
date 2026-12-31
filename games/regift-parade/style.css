@@ -1,0 +1,221 @@
+.regift {
+  gap: 10px;
+}
+.r-art {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.r-art .f {
+  fill: var(--z-accent);
+}
+.r-art .w {
+  fill: var(--z-paper);
+}
+.r-art .k {
+  fill: var(--z-ink);
+}
+.r-queue {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 52px;
+}
+.r-queue li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  flex: 0 1 32px;
+}
+.r-queue li .r-art {
+  width: 100%;
+  max-width: 26px;
+  height: 26px;
+}
+.r-queue li .f {
+  fill: var(--z-used);
+}
+.r-queue li[data-now] {
+  flex: none;
+  gap: 8px;
+  margin-right: 6px;
+  padding: 6px 14px 6px 10px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-tint);
+  font: var(--z-font-number);
+}
+.r-queue li[data-now] .r-art {
+  width: 34px;
+  max-width: none;
+  height: 34px;
+}
+.r-queue li[data-now] .f {
+  fill: var(--z-accent);
+}
+.r-queue li.r-empty {
+  flex: 1;
+  color: var(--z-muted);
+}
+.r-row {
+  display: grid;
+  gap: 9px;
+  width: 100%;
+}
+.r-guest {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 8px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: inherit;
+  text-align: left;
+}
+button.r-guest {
+  border-width: var(--z-line);
+  box-shadow: var(--z-shadow-sm);
+  cursor: pointer;
+}
+button.r-guest:active {
+  translate: 0 3px;
+  box-shadow: none;
+}
+.r-guest[aria-pressed="true"] {
+  background: var(--z-hold);
+}
+.r-face {
+  width: calc(40px * var(--z-grow, 1));
+  height: calc(40px * var(--z-grow, 1));
+}
+.r-who {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.r-who > b {
+  font: 700 15px / 1.1 var(--z-body);
+}
+.r-taste {
+  display: flex;
+  gap: 6px;
+  margin-left: -4px;
+}
+.r-taste span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 3px;
+  border-radius: 8px;
+  font: 700 14px / 1 var(--z-body);
+}
+.r-taste .r-art {
+  width: 26px;
+  height: 26px;
+}
+.r-taste [data-feel="like"] .f,
+.r-held:not([data-feel="love"]) .f {
+  fill: var(--z-used);
+}
+.r-held {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 78px;
+  height: calc(42px * var(--z-grow, 1));
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  font: var(--z-font-number);
+}
+.r-held[data-feel="none"] {
+  border-style: dashed;
+  border-color: var(--z-faint);
+  background: none;
+}
+.r-held[data-feel="love"] {
+  background: var(--z-good);
+}
+.r-held[data-feel="love"] .f {
+  fill: var(--z-paper);
+}
+.r-held[data-feel="like"] {
+  background: color-mix(in srgb, var(--z-good) 35%, white);
+}
+.r-held[data-feel="meh"] {
+  background: var(--z-soft);
+}
+.r-held[data-moved] {
+  border-style: dashed;
+  outline: 2px solid var(--z-ink);
+  outline-offset: 0;
+}
+.r-spare {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 12px;
+  border: var(--z-line-thin) dashed var(--z-faint);
+  border-radius: var(--z-radius);
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.r-spare small {
+  font-weight: 500;
+  font-size: 13px;
+}
+.r-spare .r-art {
+  width: 24px;
+  height: 24px;
+}
+.r-spare .f {
+  fill: var(--z-used);
+}
+.r-falling {
+  display: flex;
+  opacity: 0.5;
+}
+.r-row li {
+  position: relative;
+}
+.r-row li[data-pass]::after {
+  content: "↓";
+  position: absolute;
+  top: -14px;
+  right: 41px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font: 800 14px / 1 var(--z-body);
+  pointer-events: none;
+}
+.r-taste i {
+  font-style: normal;
+}
+.r-taste [data-match] {
+  background: var(--z-tint);
+  box-shadow: 0 0 0 1.5px var(--z-deep);
+}
+.r-spare > span:first-child {
+  white-space: nowrap;
+}

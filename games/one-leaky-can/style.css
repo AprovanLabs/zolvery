@@ -1,0 +1,117 @@
+.can {
+  gap: 12px;
+}
+.c-bed.z-cells {
+  border-radius: var(--z-radius);
+}
+.c-bed .z-cell {
+  box-shadow: inset 0 0 0 0.5px var(--z-rule);
+}
+.c-bed .z-cell.c-stone {
+  background: var(--z-soft);
+}
+.c-bed .z-cell.bloom {
+  background: color-mix(in srgb, var(--z-good) 35%, white);
+}
+.c-bed .z-cell.sunk {
+  background: color-mix(in srgb, var(--z-bad) 30%, white);
+}
+.c-bed .z-cell.c-open {
+  cursor: pointer;
+}
+.c-bed .z-cell.c-open::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: 1;
+  border: var(--z-line-thin) dashed var(--z-deep);
+  border-radius: 8px;
+  pointer-events: none;
+}
+.c-rock {
+  --z-fig: calc(var(--z-c) * 0.62);
+}
+.c-spot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.c-plant {
+  --z-fig: calc(var(--z-c) * 0.52);
+  translate: 0 -10%;
+}
+.c-spot[data-here] .c-plant {
+  opacity: 0;
+}
+.c-pips {
+  position: absolute;
+  bottom: 12%;
+  display: flex;
+  gap: 3px;
+}
+.c-pips i {
+  width: max(8px, calc(var(--z-c) * 0.13));
+  aspect-ratio: 1;
+  border: 2px solid var(--z-ink);
+  border-radius: 0 50% 50% 50%;
+  rotate: 45deg;
+  background: var(--z-paper);
+}
+.c-pips i[data-on] {
+  background: var(--z-deep);
+}
+.c-worth {
+  position: absolute;
+  top: 11%;
+  left: 13%;
+  font: 800 max(12px, calc(var(--z-c) * 0.22)) / 1 var(--z-display);
+}
+.sunk .c-worth {
+  color: var(--z-muted);
+  text-decoration: line-through;
+}
+.c-can,
+.c-tap {
+  position: absolute;
+  width: 66%;
+  height: 66%;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.c-can .body {
+  fill: var(--z-accent);
+}
+.c-can .drop {
+  fill: var(--z-deep);
+  stroke-width: 2.4;
+}
+.c-tap {
+  width: 50%;
+  height: 50%;
+}
+.c-tap .body {
+  fill: var(--z-used);
+}
+:is(.dry, .bloom, .sunk) .c-can {
+  width: 52%;
+  height: 52%;
+  translate: 8% -14%;
+}
+.c-go {
+  width: 16%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--z-deep);
+  opacity: 0.6;
+}
+:is(.dry, .bloom, .sunk) .c-go {
+  display: none;
+}
+.c-bed :is(.z-trail, .z-trail-layer) {
+  opacity: 0.75;
+}
