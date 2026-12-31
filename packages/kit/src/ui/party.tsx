@@ -597,10 +597,14 @@ export function RosterSetup({
   return <div className="z-roster-setup">{rows}</div>;
 }
 
-/** Tiles for a bank's decks. Decks with fewer than `fewest` unseen prompts are used up. */
+/**
+ * Tiles for a bank's decks. Decks with fewer than `fewest` unseen prompts are
+ * used up. `where` counts only the prompts it accepts.
+ */
 export function DeckPicker({
   bank,
   seen,
+  where,
   fewest = 1,
   mix = bank.decks.length > 1,
   noun = 'prompt',
@@ -609,13 +613,14 @@ export function DeckPicker({
 }: {
   bank: PromptBank;
   seen?: ReadonlySet<number> | readonly number[];
+  where?: (prompt: number) => boolean;
   fewest?: number;
   mix?: boolean;
   noun?: string;
   disabled?: boolean;
   onPick: (deck: string) => void;
 }): JSX.Element {
-  const left = useMemo(() => bank.left(seen), [bank, seen]);
+  const left = useMemo(() => bank.left(seen, where), [bank, seen, where]);
   const used = !!seen && (Array.isArray(seen) ? seen.length : (seen as Set<number>).size) > 0;
   const tile = (d: PromptShelf) => {
     const k = left[d.id];

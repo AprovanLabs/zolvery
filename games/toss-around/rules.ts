@@ -36,8 +36,9 @@ export function offLimits(p: number): string[] {
   const f = bank.fields(p)[1];
   return f ? f.split(',') : [];
 }
-const fits = (mode: Mode) =>
-  mode === 'sidestep' ? (p: number) => offLimits(p).length > 0 : undefined;
+const isCard = (p: number) => offLimits(p).length > 0;
+/** Which prompts a mode deals. */
+export const fits = (mode: Mode) => (mode === 'sidestep' ? isCard : undefined);
 
 export interface Round extends PartyTurn {
   /** The team that scored. */
@@ -90,13 +91,6 @@ export function used(first: number, marks: string): number[] {
     if (m === '1') at = other(at);
     else out[at]++;
   }
-  return out;
-}
-
-/** How many words each team got. */
-export function gotBy(first: number, marks: string): number[] {
-  const out = [0, 0];
-  for (let i = 0; i < countMarks(marks); i++) out[(first + i) % 2]++;
   return out;
 }
 

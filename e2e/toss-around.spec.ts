@@ -57,6 +57,10 @@ test('passes the screen around in Toss Around @phone', async ({ page }) => {
 test('shows off-limits words in Sidestep @phone', async ({ page }) => {
   const g = await open(page);
   await g.button('Sidestep').click();
+  await g.button(/Change/).click();
+  // Only cards with off-limits words are counted, fewer than the full supply.
+  await expect(g.game.locator('.z-deck-mix')).toContainText(/(^|\D)\d{3} words/);
+  await g.game.locator('.z-deck-mix').click();
   await g.start();
   await expect(g.game.getByRole('list', { name: 'Off-limits words' }).locator('li')).toHaveCount(4);
   await g.fits();

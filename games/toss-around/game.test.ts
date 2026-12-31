@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { play } from 'zolvery/test';
 import { game } from './game';
-import { bank, FEWEST, FUSE, gotBy, holder, offLimits, used } from './rules';
+import { bank, FEWEST, FUSE, holder, offLimits, used } from './rules';
 
 describe('toss around', () => {
   it('has plenty of words and sidestep cards', () => {
@@ -24,7 +24,6 @@ describe('toss around', () => {
   it('follows the screen around', () => {
     expect(holder(0, '101')).toBe(0);
     expect(used(0, '0100')).toEqual([1, 2]);
-    expect(gotBy(1, '111')).toEqual([1, 2]);
   });
 
   it('scores for the team not holding the screen', async () => {

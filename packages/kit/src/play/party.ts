@@ -82,7 +82,10 @@ export interface PromptBank {
   /** How many prompts of a deck could be drawn. */
   count(deck: string, options?: PromptDraw): number;
   /** How many unseen prompts each deck holds, the mix included. */
-  left(seen?: ReadonlySet<number> | readonly number[]): Record<string, number>;
+  left(
+    seen?: ReadonlySet<number> | readonly number[],
+    where?: (prompt: number) => boolean,
+  ): Record<string, number>;
   /** Up to `count` distinct prompts. The mix takes a few from many decks. */
   draw(deck: string, count: number, random: Random, options?: PromptDraw): number[];
 }
@@ -275,12 +278,12 @@ export function promptBank(
       for (const p of d.ids) if (ok(p)) n++;
       return n;
     },
-    left(seen) {
-      const s = asSet(seen);
+    left(seen, where) {
+      const ok = seen || where ? filter({ seen, where }) : null;
       const out: Record<string, number> = {};
       for (const d of [...get().decks, get().mix]) {
-        let n = s ? 0 : d.ids.length;
-        if (s) for (const p of d.ids) if (!s.has(p)) n++;
+        let n = ok ? 0 : d.ids.length;
+        if (ok) for (const p of d.ids) if (ok(p)) n++;
         out[d.id] = n;
       }
       return out;

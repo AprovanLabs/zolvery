@@ -3,6 +3,7 @@ import {
   BigText,
   Board,
   Button,
+  countMarks,
   countOf,
   DeckPicker,
   defineGame,
@@ -14,9 +15,7 @@ import {
   PartyChoice,
   PartyOptions,
   PartyScores,
-  type PromptBank,
   partyResult,
-  promptBank,
   type RosterChoice,
   RosterSetup,
   Row,
@@ -39,7 +38,7 @@ import {
   FEWEST,
   finish,
   finished,
-  gotBy,
+  fits,
   holder,
   LIMITS,
   leftIn,
@@ -81,23 +80,6 @@ const HOW: Record<Mode, string> = {
   sidestep: 'Describe the word without saying it or any of the four words under it.',
 };
 const WORDS = { got: 'Guessed', pass: 'Skipped', foul: 'Slipped' };
-
-let sideBank: PromptBank | null = null;
-/** The cards with off-limits words, for choosing a deck. */
-function bankFor(mode: Mode): PromptBank {
-  if (mode === 'classic') return bank;
-  sideBank ??= promptBank(
-    bank.decks.map((d) => ({
-      id: d.id,
-      name: d.name,
-      hint: d.hint,
-      figure: d.figure,
-      prompts: d.ids.filter((p) => offLimits(p).length).map((p) => bank.text(p)),
-    })),
-    { mix: { figure: 'flame' } },
-  );
-  return sideBank;
-}
 
 /** How long the hand-over shows between teams. */
 const HANDOVER = 900;
@@ -279,7 +261,6 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
           ? 'recap'
           : 'setup';
   useKeepFocus(myTurn && screen !== 'play' && `${screen}${seq}`);
-  const shown = bankFor(mode);
   const d = bank.deck(deck)!;
 
   const start = (arg: Start) => {
@@ -325,7 +306,8 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
       <>
         <Heading>Pick a deck</Heading>
         <DeckPicker
-          bank={shown}
+          bank={bank}
+          where={fits(mode)}
           fewest={FEWEST}
           noun="word"
           onPick={(id) => {
@@ -340,7 +322,6 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
   if (screen === 'recap') {
     const names = s.roster.names;
     const done = finished(s);
-    const got = gotBy(last.who, last.marks);
     const caught = names[other(last.winner)];
     const more = leftIn(s, s.deck) >= FEWEST;
     return frame(
@@ -382,7 +363,7 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
         </button>
         {last.prompts.length > 0 && (
           <>
-            <h3 className="t-sub">{countOf(got[0] + got[1], 'word')} guessed</h3>
+            <h3 className="t-sub">{countOf(countMarks(last.marks), 'word')} guessed</h3>
             <TurnRecap turn={{ ...last, open: -1 }} text={bank.text} words={WORDS} />
           </>
         )}
