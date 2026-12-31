@@ -192,8 +192,7 @@ function truths(c: Case, at: number[], level: Level, random: Random): Statement[
       if (args === '') add();
       else if (args === 'd') {
         if (g.far[x][c.dog] <= 3) add(g.far[x][c.dog]);
-      }
-      else if (args === 'p') {
+      } else if (args === 'p') {
         const pool = (says === 'beside' ? all.filter((p) => p !== c.dog) : spots).filter((p) =>
           fits(c, { by, says, of: [p] }, at),
         );
@@ -349,7 +348,8 @@ function make(name: Strength, random: Random): string | null {
     let top = 0;
     for (const s of pool.length > 60 ? random.shuffle(pool).slice(0, 60) : pool) {
       const f = family(s.says);
-      if ((used[f] ?? 0) >= (f === 'compass' || (f === 'next' && name !== 'easy') ? 2 : 1)) continue;
+      if ((used[f] ?? 0) >= (f === 'compass' || (f === 'next' && name !== 'easy') ? 2 : 1))
+        continue;
       if (spoke[s.by] >= 2) continue;
       const who = people(s);
       if (who.length > 1 && pairs.has(key(s))) continue;
