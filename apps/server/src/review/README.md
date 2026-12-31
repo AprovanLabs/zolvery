@@ -20,7 +20,7 @@ This feature calls `LISTINGS.gate()` from [publishing](../publish/README.md). A 
 
 ## Daily content
 
-`MATCHES.content.hold` keeps uploads for listed games aside and opens a content review. A first submission freezes the content uploaded so far. Approval lists the game with only that content, and anything added since waits for review.
+`MATCHES.content.hold` keeps uploads for listed games aside and opens a content review. A first submission freezes the content uploaded so far. Approval lists the game with only that content, and anything added since waits for review. [Days added to the archive](../archive/README.md#adding-past-days) go through the same review and stay waiting after their date, since it has already passed.
 
 ## Catalog listing
 

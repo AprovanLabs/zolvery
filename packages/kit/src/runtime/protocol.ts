@@ -73,8 +73,15 @@ export interface Manifest {
   /**
    * With `optional`, hosts may also start ordinary matches. See `isDaily`.
    * `generated` games need no uploaded content; `seeded` ones use none at all.
+   * `distinct` is about how many different puzzles the game makes.
    */
-  daily: { attempts: number; generated: boolean; seeded?: true; optional?: true } | null;
+  daily: {
+    attempts: number;
+    generated: boolean;
+    seeded?: true;
+    optional?: true;
+    distinct?: number;
+  } | null;
   boards: ManifestBoard[];
   realtime: { rate: number; maxSteps: number } | null;
   moves: string[];

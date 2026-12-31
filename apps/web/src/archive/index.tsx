@@ -2,6 +2,7 @@ import { type Archive, hasArchive } from 'zolvery/platform';
 import { isDay } from 'zolvery/runtime';
 import { api } from '../app/api';
 import { defineFeature } from '../app/features';
+import { later } from '../app/ui';
 import {
   ARCHIVE,
   archiveApi,
@@ -62,12 +63,17 @@ const calendar = seriesParts({
   },
 });
 
+const Backfill = later(() => import('./Backfill').then((m) => m.Backfill));
+const ModerateBackfill = later(() => import('./Backfill').then((m) => m.ModerateBackfill), null);
+
 export default defineFeature({
   routes: [{ path: '/archive/:slug', component: calendar.SeriesList }],
   slots: {
     'setup.waiting': [{ component: calendar.Resume, order: 10 }],
     'setup.more': [{ component: calendar.More }],
     'game.banner': [{ component: calendar.Banner }],
+    'content.more': [{ component: Backfill }],
+    'moderation.section': [{ order: 20, component: ModerateBackfill }],
   },
   sources: [calendar.source],
 });

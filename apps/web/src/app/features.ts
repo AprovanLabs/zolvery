@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type {
   Actor,
+  BackfillBatch,
   Draft,
   Entitlement,
   GameDetail,
@@ -134,6 +135,10 @@ export interface Slots {
   'signin.footer': Record<string, never>;
   /** A section of the account page. */
   'account.section': Record<string, never>;
+  /** A `Section` on the page where a game's author supplies daily content. */
+  'content.more': { game: GameDetail };
+  /** The days one batch of generated past days made, with ways to review them. */
+  'content.batch': { batch: BackfillBatch; changed: () => void };
   /** A section at the top of the moderation page. */
   'moderation.queue': Record<string, never>;
   /** A section of the moderation page. */

@@ -106,6 +106,11 @@ export interface Daily<C = any> {
    * `daily` in a board's `when` to count only one kind.
    */
   optional?: boolean;
+  /**
+   * About how many different daily puzzles the game makes before they repeat.
+   * It limits how many earlier days the archive may add. Defaults to 30.
+   */
+  distinct?: number;
 }
 
 // Leaderboards

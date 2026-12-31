@@ -479,7 +479,7 @@
 }
 .board-day b {
   flex: none;
-  width: 56px;
+  min-width: 56px;
   font-weight: 550;
 }
 .board-day span {

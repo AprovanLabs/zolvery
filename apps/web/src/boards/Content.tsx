@@ -1,45 +1,28 @@
 import { useState } from 'react';
-import { type Actor, can, type DailyContent, type GameDetail } from 'zolvery/platform';
-import { type Json, takesContent } from 'zolvery/runtime';
+import { type Actor, can, type DailyContent, type GameDetail, hasArchive } from 'zolvery/platform';
+import { takesContent } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { api, useApi, useLoad, useSession } from '../app/api';
+import { filled, Slot } from '../app/registry';
 import type { Params } from '../app/router';
 import { Button, Load, Notice, Page, Problem, Section } from '../app/ui';
 import { playPath } from '../play/model';
 import { shortDay } from './format';
+import { readContent, showContent } from './text';
 
 export const suppliesContent = (actor: Actor, game: GameDetail) =>
   takesContent(game.manifest) &&
   (game.ownerId === null ? can(actor, 'moderate') : can(actor, 'game.edit', game));
 
-export const showContent = (c: Json) => {
-  if (typeof c === 'string') {
-    try {
-      if (read(c) === c) return c;
-    } catch {}
-  }
-  return JSON.stringify(c, null, 2);
-};
-
-/** Plain text stays text; anything that looks like JSON must parse. */
-function read(text: string): Json {
-  const t = text.trim();
-  if (/^[[{"]/.test(t)) {
-    try {
-      return JSON.parse(t);
-    } catch {
-      throw new Error("That JSON isn't valid");
-    }
-  }
-  try {
-    return JSON.parse(t);
-  } catch {
-    return t;
-  }
-}
+/** Whether the author may add past days to the game's archive. */
+export const addsPastDays = (actor: Actor, game: GameDetail) =>
+  filled('content.more') &&
+  !game.hidden &&
+  hasArchive(game.manifest) &&
+  can(actor, 'game.author', game);
 
 function Editor({ game }: { game: GameDetail }) {
-  const { day: today } = useSession();
+  const { day: today, actor } = useSession();
   const path = `/games/${encodeURIComponent(game.slug)}/content`;
   const list = useLoad(path, () => api<DailyContent[]>(path), { keep: true });
   const [day, setDay] = useState(today);
@@ -65,7 +48,7 @@ function Editor({ game }: { game: GameDetail }) {
           onSubmit={(e) => {
             e.preventDefault();
             run(
-              async () => api(`${path}/${day}`, { content: read(text) }, 'PUT'),
+              async () => api(`${path}/${day}`, { content: readContent(text) }, 'PUT'),
               (d: DailyContent) =>
                 d.held
                   ? `Sent ${shortDay(day)} for review. Players get it once it's approved.`
@@ -151,6 +134,7 @@ function Editor({ game }: { game: GameDetail }) {
           }
         </Load>
       </Section>
+      {addsPastDays(actor, game) && <Slot name="content.more" props={{ game }} />}
     </main>
   );
 }
@@ -166,6 +150,10 @@ export function ContentPage({ params }: { params: Params }) {
         {(g) =>
           suppliesContent(actor, g) ? (
             <Editor game={g} />
+          ) : addsPastDays(actor, g) ? (
+            <main className="column">
+              <Slot name="content.more" props={{ game: g }} />
+            </main>
           ) : !takesContent(g.manifest) ? (
             <Notice title="No daily content">This game doesn't use daily content.</Notice>
           ) : (

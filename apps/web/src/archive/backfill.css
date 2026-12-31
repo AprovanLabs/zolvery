@@ -1,0 +1,42 @@
+.fill,
+.fill-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.fill .field {
+  margin: 0;
+}
+.fill b {
+  font-weight: 550;
+}
+.fill summary {
+  color: var(--muted-strong);
+  cursor: pointer;
+}
+.fill details[open] > summary {
+  margin-bottom: 10px;
+}
+.fill-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+.fill-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fill-text {
+  overflow-wrap: anywhere;
+}
+.fill-clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fill-added .tag {
+  flex: none;
+}

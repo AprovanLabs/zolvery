@@ -96,6 +96,44 @@ export const BUDGET = {
     /** Replays one player may start a minute. */
     startsPerMinute: 20,
   },
+  /** Days added to an archive after they passed. Money is in US dollars. */
+  backfill: {
+    /** Built-in days one game may add, and how many when it declares no `daily.distinct`. */
+    builtin: 365,
+    builtinDefault: 30,
+    /** Built-in days started as a trial before they open. */
+    trials: 8,
+    /** Uploaded days in one batch and in all for one game. */
+    uploadBatch: 60,
+    uploads: 365,
+    /** Characters of one uploaded day, of one batch, and of a title. */
+    chars: 16 * 1024,
+    batchChars: 512 * 1024,
+    title: 60,
+    bodyBytes: 640 * 1024,
+    /** Wall-clock time for checking one batch. */
+    checkMs: 10_000,
+    /** Batches and previews one account may send a minute. */
+    perMinute: 20,
+    /** Days looked through for empty ones. */
+    scan: 2000,
+    /** Recently filled days remembered, to catch replays starting meanwhile. */
+    refills: 1000,
+    /** Uploaded days listed for their author. */
+    shown: 60,
+    /** Generated days in one batch and in all for one game. */
+    generateBatch: 30,
+    generated: 90,
+    /** Most spent generating one batch, one game, and every game, once. */
+    batchDollars: 2,
+    gameDollars: 5,
+    totalDollars: 25,
+    /** Failed days in a row that stop a batch. */
+    failures: 3,
+    /** Batches listed for one game, and generated days in one page. */
+    batches: 10,
+    page: 10,
+  },
   usage: {
     /** Games one account can be counted for in a day. */
     gamesPerDay: 40,

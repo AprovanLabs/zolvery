@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import type {
+  GeneratedBatch,
   GeneratedDay,
   GeneratedGame,
   GeneratedStatus,
   GenerateStatus,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
-import { api, useApi, useSession } from '../app/api';
+import { api, useApi, useLoad, useSession } from '../app/api';
+import type { Slots } from '../app/features';
+import { plural } from '../app/format';
 import { Link } from '../app/router';
-import { Button, Problem, Section } from '../app/ui';
+import { Button, Load, Problem, Section } from '../app/ui';
 import { Spend, usd } from '../assist/Budget';
 import { shortDay } from '../boards/format';
 import { contentPage } from '../play/model';
@@ -26,12 +29,25 @@ const LABEL: Record<GeneratedStatus, string> = {
 
 type Act = (game: string, day: string, what: 'approve' | 'drop' | 'retry') => Promise<void>;
 
-function Day({ g, d, today, act }: { g: GeneratedGame; d: GeneratedDay; today: string; act: Act }) {
+function Day({
+  g,
+  d,
+  today,
+  act,
+  added = false,
+}: {
+  g: Pick<GeneratedGame, 'game' | 'name' | 'active'>;
+  d: GeneratedDay;
+  today: string;
+  act: Act;
+  /** Made after its day had passed, so it may still be approved. */
+  added?: boolean;
+}) {
   const run = useAction();
   const go = (what: 'approve' | 'drop' | 'retry') => run.run(() => act(g.game, d.day, what));
   const future = d.day > today;
   const again = g.active && future && d.status !== 'replaced';
-  const approve = future && d.status === 'held';
+  const approve = (future || added) && d.status === 'held';
   // A day under way keeps its puzzle, so everyone plays the same one.
   const drop = d.status === 'held' || (d.status === 'stored' && d.day !== today);
   const label =
@@ -188,5 +204,80 @@ export function Generated() {
     <Section title="Generated dailies">
       <Panel initial={loaded.data} />
     </Section>
+  );
+}
+
+/** The days of one batch of past days. */
+export function GeneratedDays({ batch, changed }: Slots['content.batch']) {
+  const { day: today } = useSession();
+  const path = `/generate/batches/${batch.id}`;
+  const [pages, setPages] = useState(1);
+  const loaded = useLoad(
+    `${path} ${pages} ${batch.made} ${batch.held}`,
+    async () => {
+      let page = await api<GeneratedBatch>(path);
+      const days = [...page.days];
+      for (let i = 1; i < pages && page.before; i++) {
+        page = await api<GeneratedBatch>(`${path}?before=${page.before}`);
+        days.push(...page.days);
+      }
+      return { ...page, days };
+    },
+    { keep: true },
+  );
+  const run = useAction();
+  const refresh = () => {
+    loaded.retry();
+    changed();
+  };
+  const whole = (what: 'approve' | 'stop') =>
+    run.run(async () => {
+      try {
+        await api(`${path}/${what}`, {});
+      } finally {
+        refresh();
+      }
+    });
+  const act: Act = async (game, day, what) => {
+    await api(`/generate/games/${encodeURIComponent(game)}/${day}/${what}`, {});
+    refresh();
+  };
+  return (
+    <div className="gen-batch">
+      <Problem>{run.error}</Problem>
+      <div className="actions">
+        {batch.held > 0 && (
+          <Button kind="primary" disabled={run.busy} onClick={() => whole('approve')}>
+            Approve {batch.held === 1 ? '1 day' : `all ${plural(batch.held, 'day')}`}
+          </Button>
+        )}
+        {batch.status === 'running' && (
+          <Button disabled={run.busy} onClick={() => whole('stop')}>
+            Stop generating
+          </Button>
+        )}
+      </div>
+      {batch.made > 0 && (
+        <Load of={loaded}>
+          {(b) => (
+            <>
+              <ul>
+                {b.days.map((d) => (
+                  <Day
+                    key={d.day}
+                    g={{ game: b.game, name: b.name, active: false }}
+                    d={d}
+                    today={today}
+                    act={act}
+                    added
+                  />
+                ))}
+              </ul>
+              {b.before && <Button onClick={() => setPages(pages + 1)}>Show earlier days</Button>}
+            </>
+          )}
+        </Load>
+      )}
+    </div>
   );
 }

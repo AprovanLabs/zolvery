@@ -4,6 +4,7 @@ import type { Random } from '../api';
 export type { Random };
 
 import type { AssistBudget } from './assist';
+import type { BackfillBatch } from './series';
 
 /** The most generated dailies may spend in one platform day, across all games. */
 export const GENERATE_DAILY_CAP = 10;
@@ -114,4 +115,13 @@ export interface GeneratedGame {
 export interface GenerateStatus extends AssistBudget {
   max: number;
   games: GeneratedGame[];
+}
+
+/** `GET /api/generate/batches/:id?before=YYYY-MM-DD`. Days of one batch of past days, newest first. */
+export interface GeneratedBatch {
+  batch: BackfillBatch;
+  game: string;
+  name: string;
+  days: GeneratedDay[];
+  before: string | null;
 }

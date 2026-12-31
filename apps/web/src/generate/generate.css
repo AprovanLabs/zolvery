@@ -1,6 +1,12 @@
 .gen-game {
   margin-top: 16px;
 }
+.gen-batch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.gen-batch ul,
 .gen-game ul {
   margin: 0;
   padding: 0;
@@ -43,6 +49,10 @@
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.gen-batch summary {
+  color: var(--muted-strong);
+  cursor: pointer;
 }
 details .gen-preview {
   margin-top: 8px;

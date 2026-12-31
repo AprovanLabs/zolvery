@@ -57,3 +57,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0055](0055-games-fill-the-screen.md)             | Games fill the screen                                                 | accepted |
 | [0056](0056-simpler-hidden-role-views.md)         | One prompt and a private panel in hidden-role views                   | accepted |
 | [0061](0061-archive-series.md)                    | The archive as a series of entries                                    | accepted |
+| [0062](0062-archive-backfill.md)                  | Adding past days to the archive                                       | accepted |

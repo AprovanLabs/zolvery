@@ -21,7 +21,7 @@ Spending has its own ledger, separate from AI help, with the same reservation be
 Each try must pass, in order:
 
 1. The generator's own reading of the answer.
-2. Size, no links or email addresses, no hidden characters, and no exact repeat of built-in or recent content.
+2. Size, no links or email addresses, no hidden characters, and no exact repeat of built-in content or of any other day of the game.
 3. The generator's `check`.
 4. The rules start a match in the sandbox, someone can move, and every view works. With `solve`, the bot must win.
 5. A separate model call reviews the content against the terms of use and the generator's `criteria`.
@@ -34,6 +34,14 @@ With `approval` on the generator or `ZOLVERY_GENERATE_APPROVAL=1`, content then 
 `/moderation` shows spending, each upcoming day, and the past week. Moderators can read, approve, withdraw, or regenerate an upcoming day. Content uploaded on a game's Daily content page takes the place of the generated content for that day, and removing the upload brings the generated content back.
 
 A day under way keeps its content, so every player gets the same puzzle. Once the day has settled, a moderator can withdraw it from replays. That removes replays of the day already started, so the next one has built-in content.
+
+## Past days
+
+`ZOLVERY_BACKFILL_BUDGET` sets the dollars that may ever be spent generating days for the [archive](../archive/README.md#adding-past-days), up to $25. It needs generation on and is off by default. Moderators start a batch of up to 30 days under Add past days. A game may have 90 generated past days and one running batch.
+
+Batches draw on a ledger of their own that never renews, through the same reservation before each call. A batch stops at its ceiling, $2 at most, and a game at $5. What was finished stays.
+
+Upcoming days go first, and then one past day is made at a time with the same checks. A day is assigned only when its content passes, so failures leave no gaps. Three failed days in a row stop the batch. Moderators can stop a batch, page through its days, and approve them one by one or all at once.
 
 ## Storage
 
@@ -53,3 +61,4 @@ Moderators only.
 
 - `GET /api/generate`, `POST /api/generate/budget` with `{ cap }`
 - `POST /api/generate/games/:slug/:day/approve`, `.../drop`, `.../retry`
+- `GET /api/generate/batches/:id?before=YYYY-MM-DD`, `POST .../approve`, `.../stop`. `POST /api/games/:slug/backfill` starts a batch.

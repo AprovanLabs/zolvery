@@ -78,7 +78,15 @@ export interface Entries {
   stored(ref: EntryRef): StoredEntry | null;
   /** Stores checked content for an entry, replacing what was there. */
   store(ref: EntryRef, entry: Omit<StoredEntry, 'key'>): void;
+  /** How many uploaded entries of the series were backfilled. */
+  backfilled(game: string, series: string): number;
 }
+
+/** What describes an entry, without its key. */
+export const describeOnly = ({ title, backfill }: EntryInfo): EntryInfo => ({
+  ...(title ? { title } : {}),
+  ...(backfill ? { backfill: true as const } : {}),
+});
 
 /** Every day from `from` through `to`, up to `limit`, newest first unless asked. */
 export function everyDay(from: string, to: string, limit: number, order: Order = 'desc') {
@@ -97,8 +105,7 @@ export interface InfoRow {
 }
 export const infoOf = (r: InfoRow): Entry => ({
   key: r.key,
-  ...(r.title ? { title: r.title } : {}),
-  ...(r.backfill ? { backfill: true as const } : {}),
+  ...describeOnly({ title: r.title ?? undefined, backfill: r.backfill ? true : undefined }),
 });
 export const direction = (order: Order) => (order === 'asc' ? 'ASC' : 'DESC');
 
@@ -112,7 +119,12 @@ export const calendarRules = (now: () => number = Date.now): SeriesRules => ({
   builtIn: (game) => !!game.manifest.daily?.generated,
 });
 
-export function createEntries(store: Store, now: () => number): Entries {
+export function createEntries(
+  store: Store,
+  now: () => number,
+  /** Describes a day the game fills itself. */
+  own: (game: string, day: string) => EntryInfo = () => ({}),
+): Entries {
   const stored: Entries['stored'] = ({ game, series, key }) => {
     const row = store.get<InfoRow & { content: string }>(
       `SELECT ${INFO}, content FROM daily_content WHERE game = ? AND series = ? AND key = ?`,
@@ -153,7 +165,9 @@ export function createEntries(store: Store, now: () => number): Entries {
       for (const e of s.list(game, series, from, to, limit, order))
         if (e.key >= from && e.key <= to && !found.has(e.key)) found.set(e.key, e);
     if (series === CALENDAR && rules.builtIn?.(game, series))
-      return everyDay(from, to, limit, order).map((key) => found.get(key) ?? { key });
+      return everyDay(from, to, limit, order).map(
+        (key) => found.get(key) ?? { key, ...own(game.slug, key) },
+      );
     const keys = [...found.keys()].sort();
     if (order === 'desc') keys.reverse();
     return keys.slice(0, limit).map((k) => found.get(k)!);
@@ -187,6 +201,12 @@ export function createEntries(store: Store, now: () => number): Entries {
     list,
     describe,
     stored,
+    backfilled: (game, series) =>
+      store.get<{ n: number }>(
+        'SELECT count(*) AS n FROM daily_content WHERE game = ? AND series = ? AND backfill = 1',
+        game,
+        series,
+      )!.n,
     store({ game, series, key }, { content, title, backfill }) {
       store.run(
         `INSERT OR REPLACE INTO daily_content (game, series, key, title, added, backfill, content)

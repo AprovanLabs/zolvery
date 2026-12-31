@@ -142,6 +142,9 @@ export function normalizeManifest(m: any): Manifest {
           generated: m.daily.generated === true || m.daily.seeded === true,
           ...(m.daily.seeded === true ? { seeded: true as const } : {}),
           ...(optional ? { optional: true as const } : {}),
+          ...(m.daily.distinct === undefined
+            ? {}
+            : { distinct: int(m.daily.distinct, 1, 1_000_000, 'distinct') }),
         }
       : null,
     boards,

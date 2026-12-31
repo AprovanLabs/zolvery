@@ -24,6 +24,7 @@ import {
   CONCEDED_SQL,
   LOGGED_SQL,
   MATCHES_SQL,
+  PLAYED_SQL,
   RULES_SQL,
   SERIES_SQL,
 } from './schema';
@@ -58,6 +59,7 @@ export default defineFeature({
     CASUAL_SQL,
     BOTTING_SQL,
     SERIES_SQL,
+    PLAYED_SQL,
   ],
   setup(app) {
     const matches = createMatches(app);

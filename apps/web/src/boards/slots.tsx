@@ -11,7 +11,7 @@ import { BarButton, Button, ButtonLink, Strip, TextButton } from '../app/ui';
 import { DayLeft } from '../play/layout';
 import { boardsPage, contentPage, playPath, SETUP } from '../play/model';
 import { Boards, boardsPath, SignIn } from './Board';
-import { suppliesContent } from './Content';
+import { addsPastDays, suppliesContent } from './Content';
 import { boardsFor, duration, formatValue } from './format';
 import { DAILY, liveModes, liveOf, RANKED } from './live';
 import { useChanges, Voting } from './Voting';
@@ -53,6 +53,8 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
     (live[0] === DAILY ? 'daily' : 'solo');
   const order = boardsFor(game.manifest, kind);
   const settled = match?.ranked && match.status === 'finished';
+  // A day added after it passed was never live, so it has no results.
+  if (past && match?.info?.backfill) return null;
   return (
     <Boards
       game={game}
@@ -214,8 +216,11 @@ export function Outcome(props: Slots['game.result']) {
 
 export function ContentAction({ game }: GameSlot) {
   const { actor } = useSession();
-  if (!suppliesContent(actor, game)) return null;
-  return <BarButton icon="edit" label="Daily content" to={contentPage(game.slug)} />;
+  if (suppliesContent(actor, game))
+    return <BarButton icon="edit" label="Daily content" to={contentPage(game.slug)} />;
+  if (addsPastDays(actor, game))
+    return <BarButton icon="clock" label="Add past days" to={contentPage(game.slug)} />;
+  return null;
 }
 
 // Every row on the home page shares one request.

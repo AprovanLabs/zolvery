@@ -9,6 +9,7 @@ import {
   type DailyContent,
   type Decision,
   type Delist,
+  type EntryInfo,
   LAYOUT_CHECKS,
   type MakerGame,
   type Playthrough,
@@ -23,13 +24,15 @@ import {
   type SubmitRequest,
   type SubmitResult,
 } from 'zolvery/platform';
-import { type Json, platformDay, takesContent } from 'zolvery/runtime';
+import { type Json, takesContent } from 'zolvery/runtime';
 import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { DISCOVERY } from '../discovery/service';
+import { dailyOf, fillingOf } from '../matches/content';
 import { entryTableSql } from '../matches/schema';
+import { INFO, type InfoRow } from '../matches/series';
 import { MATCHES } from '../matches/service';
 import { body, namer, serializer } from '../matches/shared';
 import { LISTINGS, PUBLISHING, type StoredVersion } from '../publish/service';
@@ -148,7 +151,7 @@ export default defineFeature({
     const people = app.services.get(PLAYERS);
     const publishing = app.services.get(PUBLISHING);
     const listings = app.services.get(LISTINGS);
-    const { content } = app.services.get(MATCHES);
+    const { content, fill } = app.services.get(MATCHES);
     listings.gate();
     const invites = createInvites(app);
     const scans = limiter(BUDGET.review.perHour, 3600_000);
@@ -276,25 +279,34 @@ export default defineFeature({
 
     // Daily content
 
-    const held = (slug: string, from = '', to = FOREVER): DailyContent[] => {
-      const today = platformDay();
-      return store
-        .all<{ day: string; content: string }>(
-          `SELECT key AS day, content FROM review_held WHERE ${HELD} AND key BETWEEN ? AND ? ORDER BY key`,
+    const waits = (slug: string, d: DailyContent) =>
+      fill.fillable(slug, d.day, fillingOf(d, { any: true, held: true }));
+    const held = (slug: string, from = '', to = FOREVER): DailyContent[] =>
+      store
+        .all<InfoRow & { content: string }>(
+          `SELECT ${INFO}, content FROM review_held WHERE ${HELD} AND key BETWEEN ? AND ? ORDER BY key`,
           slug,
-          from < today ? today : from,
+          from,
           to,
         )
-        .map((r) => ({ day: r.day, content: JSON.parse(r.content) }));
-    };
-    const hold = (slug: string, day: string, value: Json) =>
+        .map(dailyOf)
+        .filter((d) => waits(slug, d));
+    const hold = (slug: string, day: string, value: Json, info: EntryInfo = {}) =>
       store.run(
-        'INSERT OR REPLACE INTO review_held (game, key, content, added) VALUES (?, ?, ?, ?)',
+        `INSERT OR REPLACE INTO review_held (game, key, content, added, title, backfill)
+         VALUES (?, ?, ?, ?, ?, ?)`,
         slug,
         day,
         JSON.stringify(value),
         Date.now(),
+        info.title ?? null,
+        info.backfill ? 1 : 0,
       );
+    // Newest first, so each backfilled day joins the one after it.
+    const putAll = (slug: string, days: DailyContent[]) => {
+      for (const d of [...days].reverse()) content.put(slug, d.day, d.content, d);
+      release(slug);
+    };
     const release = (slug: string) => store.run('DELETE FROM review_held WHERE game = ?', slug);
 
     /** Keeps one review open exactly while content waits. */
@@ -309,8 +321,13 @@ export default defineFeature({
       } else if (!waiting && open?.kind === 'content') close(open.id, 'withdrawn');
     }
 
+    fill.claim({
+      waiting: true,
+      has: (slug, day) =>
+        !!store.get(`SELECT 1 FROM review_held WHERE ${HELD} AND key = ?`, slug, day),
+    });
     content.hold({
-      keep(actor, game, day, value) {
+      keep(actor, game, day, value, info) {
         if (game.ownerId === null || listings.listedAt(game.slug) === null) return false;
         if (can(actor, 'moderate')) {
           store.tx(() => {
@@ -320,7 +337,7 @@ export default defineFeature({
           return false;
         }
         store.tx(() => {
-          hold(game.slug, day, value);
+          hold(game.slug, day, value, info);
           const all = held(game.slug);
           if (all.length > REVIEW_LIMITS.days || size(all) > REVIEW_LIMITS.contentChars)
             throw tooMuch();
@@ -345,10 +362,11 @@ export default defineFeature({
     function covered(r: Full): DailyContent[] {
       if (r.status !== 'open') return [];
       if (r.is_update) return held(r.slug);
-      const today = platformDay();
       // Days the maker removed since stay removed.
       return (JSON.parse(r.content) as DailyContent[]).filter(
-        (d) => d.day >= today && content.get(r.slug, d.day) !== null,
+        (d) =>
+          fill.fillable(r.slug, d.day, fillingOf(d, { any: true, fresh: true })) &&
+          content.get(r.slug, d.day) !== null,
       );
     }
 
@@ -358,17 +376,13 @@ export default defineFeature({
       const first = listings.listedAt(slug) === null;
       listings.approve(v.game, v.number, reset);
       if (first) {
-        for (const d of content.replace(slug, days)) hold(slug, d.day, d.content);
-      } else {
-        for (const d of days) content.put(slug, d.day, d.content);
-        release(slug);
-      }
+        for (const d of content.replace(slug, days)) hold(slug, d.day, d.content, d);
+      } else putAll(slug, days);
     }
 
     listings.onChange((slug, listed) => {
       if (listed) return;
-      for (const d of held(slug)) content.put(slug, d.day, d.content);
-      release(slug);
+      putAll(slug, held(slug));
       store.run(
         `UPDATE review_submissions SET status = 'withdrawn', decided = ?, content = '[]'
          WHERE slug = ? AND status = 'open'`,
@@ -384,13 +398,17 @@ export default defineFeature({
       store.run('DELETE FROM review_submissions WHERE owner = ?', id);
     });
     app.every(3600_000, () => {
-      const stale = store.all<{ game: string }>(
-        "SELECT DISTINCT game FROM review_held WHERE series = 'daily' AND key < ?",
-        platformDay(),
-      );
+      const stale = new Set<string>();
       store.tx(() => {
-        store.run("DELETE FROM review_held WHERE series = 'daily' AND key < ?", platformDay());
-        for (const { game } of stale) tend(game);
+        for (const r of store.all<{ game: string; key: string; backfill: number }>(
+          "SELECT game, key, backfill FROM review_held WHERE series = 'daily'",
+        )) {
+          const how = fillingOf(r.backfill ? { backfill: true } : {}, { any: true, held: true });
+          if (fill.fillable(r.game, r.key, how)) continue;
+          store.run(`DELETE FROM review_held WHERE ${HELD} AND key = ?`, r.game, r.key);
+          stale.add(r.game);
+        }
+        for (const game of stale) tend(game);
       });
     });
 
@@ -404,8 +422,9 @@ export default defineFeature({
       ctx.require(action, g);
       return g;
     };
-    const upcoming = (slug: string | null) =>
-      slug ? content.list(slug, platformDay(), FOREVER) : [];
+    const upcoming = (slug: string | null) => (slug ? content.pending(slug) : []);
+    // The scan asks for content that will be live.
+    const sampleOf = (days: DailyContent[]) => days.filter((d) => !d.backfill);
 
     async function scanBuild(game: string, n?: number): Promise<ScanBuild> {
       const built = await listings.scanFrame(game, n);
@@ -497,7 +516,7 @@ export default defineFeature({
           const days = g.listed ? held(g.slug!) : upcoming(g.slug);
           if (size(days) > REVIEW_LIMITS.contentChars) throw tooMuch();
           // An update may be checked against content already approved.
-          const sample = days.length ? days : upcoming(g.slug);
+          const sample = sampleOf(days).length ? sampleOf(days) : sampleOf(upcoming(g.slug));
           const play = given ?? lastPlay(g.id);
           const reset = o.reset === true && !!g.listed;
           const { report, version } = await listings.prepare(g.id, {
@@ -674,8 +693,7 @@ export default defineFeature({
             } else {
               if (v.detail.hidden) throw new HttpError(409, 'Restore this game first');
               close(r.id, decision, reply);
-              for (const d of days) content.put(r.slug, d.day, d.content);
-              release(r.slug);
+              putAll(r.slug, days);
             }
           } else {
             close(r.id, decision, reply);

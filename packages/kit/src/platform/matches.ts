@@ -1,4 +1,5 @@
 import type { Json, Move, Observation, Result, Settings, Strength } from '../api';
+import type { EntryInfo } from './series';
 
 /** A server-run match as one player sees it. `GET /api/matches/:id` */
 export interface LiveMatch {
@@ -14,6 +15,8 @@ export interface LiveMatch {
   daily: boolean;
   /** Present in a replay of a past daily match, which never counts. */
   archived?: true;
+  /** What describes the entry a replay plays, when there is anything to say. */
+  info?: EntryInfo;
   status: MatchStatus;
   observation: Observation;
   /** Present while the server is still playing out a long run of bot moves. */
@@ -110,7 +113,7 @@ export interface PlayerHistory {
 }
 
 /** `GET /api/games/:slug/content`. `PUT` `{ content }` to `.../content/:day`. */
-export interface DailyContent {
+export interface DailyContent extends EntryInfo {
   day: string;
   content: Json;
   /** True while this content waits for a reviewer. */
