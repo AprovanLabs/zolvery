@@ -71,6 +71,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - `motion="drop"` suits falling pieces. `motion="place"` suits boards where pieces appear and vanish but never travel.
 - Set `won` on the cells of a winning line, and show the outcome in `<Status done>`.
 - On a board you draw yourself, call `useBoardMotion(ref, paths)` and mark places and pieces with `data-place` and `data-piece`. Elsewhere the classes `z-appear`, `z-bump`, `z-shake`, and `z-rise` animate an element once; change its `key` to replay. Use them sparingly.
+- To drag your own pieces onto targets, call `useDragDrop(ref, (piece, target) => ...)` and mark them with `data-grab` and `data-drop`. Keep an `onClick` so tapping and keyboards work too.
 
 ## Recipes
 

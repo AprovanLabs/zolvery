@@ -30,7 +30,7 @@ export async function openSheet(page: Page, slug: string, board: string, mode = 
 }
 
 /** Drags with a finger on touch screens and with the mouse elsewhere. */
-async function drag(page: Page, stops: Locator[]) {
+export async function drag(page: Page, stops: Locator[]) {
   // The mouse can't reach cells outside the window.
   await stops[0].locator('..').scrollIntoViewIfNeeded();
   const points: { x: number; y: number }[] = [];
