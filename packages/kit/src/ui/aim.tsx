@@ -76,9 +76,19 @@ export interface ShotTableProps {
   place?: (p: Point) => Point | null;
   /** Offers follow and draw. */
   spin?: boolean;
-  /** `hit` shows where bodies go after contact, `path` the way ahead, `line` a straight stretch, `none` only a stub. */
-  guide?: 'hit' | 'path' | 'line' | 'none';
-  /** How far the guide reaches, in table units. */
+  /**
+   * `hit` shows where bodies go after contact, `path` the way ahead, `line` a
+   * straight stretch, `half` the first half of the way this power carries,
+   * leaving the rest to the player's judgment, `none` only a stub.
+   */
+  guide?: 'hit' | 'path' | 'line' | 'half' | 'none';
+  /**
+   * Leaves aiming wholly to the player's hand. Every drag only turns the aim,
+   * taps don't aim, and moving the body carries the aim along without holding
+   * on to a target.
+   */
+  freehand?: boolean;
+  /** How far the guide reaches, in table units. With `half`, how far a faint line carries on. */
   sight?: number;
   /**
    * Draws the aim in place of the guide and the pull band, such as the arc of
@@ -345,6 +355,7 @@ export function ShotTable({
   place,
   spin: spins,
   guide = 'hit',
+  freehand,
   sight,
   preview,
   onTap,
@@ -403,6 +414,12 @@ export function ShotTable({
   const real = (p: number) => lo + (hi - lo) * p;
   /** The point an aim holds on to while the body moves. */
   const markOf = (list: readonly (Point | null)[], u: Point): Point => {
+    const o = list[body];
+    if (freehand && o) {
+      const l = Math.hypot(u[0], u[1]) || 1;
+      const d = Math.hypot(arena.width / 2 - o[0], arena.height / 2 - o[1]);
+      return [o[0] + (u[0] / l) * d, o[1] + (u[1] / l) * d];
+    }
     const c = arena.cast(list, body, u[0], u[1]);
     if (!flicks) return c.at;
     if (c.body >= 0) return list[c.body]!;
@@ -468,6 +485,7 @@ export function ShotTable({
   };
 
   const aimAt = (p: Point) => {
+    if (freehand) return;
     // A press near a body aims at its center.
     let best = p;
     let near = Math.max(R * 1.6, 22 / scale());
@@ -571,7 +589,7 @@ export function ShotTable({
         start: at,
         last: p,
         moved: false,
-        touch: e.pointerType !== 'mouse',
+        touch: !!freehand || e.pointerType !== 'mouse',
       };
     }
   };
@@ -655,6 +673,7 @@ export function ShotTable({
 
   /** Aims at the next body around, for keyboard players. */
   const nextTarget = (by: number) => {
+    if (freehand) return false;
     const list = spots
       .map((q, i) => ({ q, i }))
       .filter((o) => o.q && o.i !== body && !foul?.(o.i))
@@ -849,6 +868,34 @@ export function ShotTable({
           {guideLine(from, along(from, dir, Math.min(c.distance, reachGuide)), ink, true)}
         </g>
       );
+    } else if (guide === 'half') {
+      const half = arena.distanceFor(Math.round(real(power) * 1000)) / 2;
+      const blocked = c.hole < 0 && c.distance < half;
+      const end = along(from, dir, blocked ? c.distance : half);
+      const side: Point = [-dir[1], dir[0]];
+      // A faint stretch beyond helps with direction and tells nothing of distance.
+      const far = sight === undefined ? 0 : c.hole < 0 ? Math.min(sight, c.distance) : sight;
+      aimLayer = (
+        <g className="z-guide">
+          {far > half && (
+            <Line
+              a={end}
+              b={along(from, dir, far)}
+              stroke="var(--z-ink)"
+              strokeOpacity={0.55}
+              strokeWidth={stroke * 1.3}
+              strokeLinecap="round"
+              strokeDasharray={`${stroke * 0.5} ${stroke * 3.5}`}
+            />
+          )}
+          <g className="z-guide-reach">{guideLine(from, end)}</g>
+          {!blocked && (
+            <g className="z-guide-half">
+              {guideLine(along(end, side, -R * 0.7), along(end, side, R * 0.7))}
+            </g>
+          )}
+        </g>
+      );
     } else if (guide === 'path') {
       const s = toShot(dir[0], dir[1], Math.max(real(power), 0.02), draft.spin);
       const trial = arena.roll(now, body, s, { record: true, until: 3 });
@@ -1010,9 +1057,10 @@ export function ShotTable({
           : arena.options.edges === 'open'
             ? 'open table'
             : 'the side';
-    aiming = preview
-      ? `Aiming ${deg} degrees. Power ${Math.round(power * 100)}%.`
-      : `Aiming ${deg} degrees, toward ${what}. Power ${Math.round(power * 100)}%.`;
+    aiming =
+      preview || freehand
+        ? `Aiming ${deg} degrees. Power ${Math.round(power * 100)}%.`
+        : `Aiming ${deg} degrees, toward ${what}. Power ${Math.round(power * 100)}%.`;
   }
 
   const pinned = (under: boolean) =>

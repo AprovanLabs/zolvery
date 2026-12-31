@@ -13,12 +13,13 @@ import {
   atNear,
   BOARD,
   C,
+  dealt,
   dist,
   type Flick,
   foes,
   fromMid,
   fromQuarter,
-  INNER,
+  INTO,
   type Judged,
   judge,
   LINE,
@@ -26,6 +27,8 @@ import {
   nextDisc,
   POST,
   POSTS,
+  paceOf,
+  pullFor,
   R,
   SPAN,
   type State,
@@ -39,6 +42,8 @@ import {
 
 interface Level {
   aim: number;
+  /** How far the aim strays on an open board. */
+  open: number;
   power: number;
   /** Most plans tried. */
   tries: number;
@@ -50,13 +55,11 @@ interface Level {
 }
 
 const LEVEL: Record<Strength, Level> = {
-  easy: { aim: 0.12, power: 0.32, tries: 6, checks: 0, work: 12000, hide: false },
-  medium: { aim: 0.085, power: 0.25, tries: 14, checks: 3, work: 30000, hide: true },
-  hard: { aim: 0.045, power: 0.16, tries: 20, checks: 4, work: 40000, hide: true },
+  easy: { aim: 0.12, open: 0.22, power: 0.32, tries: 6, checks: 0, work: 12000, hide: false },
+  medium: { aim: 0.085, open: 0.15, power: 0.25, tries: 14, checks: 3, work: 30000, hide: true },
+  hard: { aim: 0.045, open: 0.11, power: 0.16, tries: 20, checks: 4, work: 40000, hide: true },
 };
 
-/** How far past the center a shot for twenty would run. */
-const INTO = 55;
 const STARTS = [-100, -85, -70, -55, -40, -25, -10, 5, 20, 35, 50, 65, 80, 95];
 const WATCH = [-95, -48, 0, 48, 95];
 
@@ -67,8 +70,8 @@ interface Plan {
   d: number;
 }
 
-const shotOf = (p: Plan, k = 1, turn = 0): Shot =>
-  toShot(p.dx - p.dy * turn, p.dy + p.dx * turn, BOARD.powerFor(p.d * k) / 1000);
+const shotOf = (p: Plan, k = 1, turn = 0, pace = 100): Shot =>
+  toShot(p.dx - p.dy * turn, p.dy + p.dx * turn, pullFor(p.d * k, pace) / 1000);
 
 /** How readily `quarter` can knock disc `i` away, from 0 to 1. */
 function exposure(spots: Spots, i: number, quarter: number) {
@@ -304,7 +307,8 @@ function plan(s: State, L: Level, random: Random): Flick {
   let best = scored[0].p;
   // Prefer a plan that survives a shaky hand.
   let top = -Infinity;
-  const turn = L.aim * 0.4;
+  const aim = enemies.length ? L.aim : L.open;
+  const turn = aim * 0.4;
   const k = L.power * 0.4;
   for (const c of scored.slice(0, L.checks)) {
     if (work.spent > L.work * 1.6 && top > -Infinity) break;
@@ -319,19 +323,35 @@ function plan(s: State, L: Level, random: Random): Flick {
       best = c.p;
     }
   }
-  return { ...wobble(shotOf(best), random, L.aim, L.power), at: best.at };
+  return { ...wobble(shotOf(best, 1, 0, paceOf(s)), random, aim, L.power), at: best.at };
 }
 
-/** Where a player would likely start and aim. */
+/**
+ * Where a player would likely start and aim. On an open board the aim starts
+ * beside the center and `d` is the pull's plain reach, whatever the pace.
+ */
 export function opening(s: State): { at: number; to: Point; d: number } {
   const quarter = s.quarter;
   const enemies = foes(s.spots, sideAt(s.seats, quarter));
   const starts = [0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100];
   if (!enemies.length) {
-    // Stop just inside the inner ring, short of the hole.
-    const d = LINE - INNER + 80;
-    for (const at of starts) if (sees(s.spots, spotAt(quarter, at), MID)) return { at, to: MID, d };
-    return { at: 0, to: MID, d };
+    const d = LINE - 30;
+    const deal = dealt(s);
+    const beside = (at: number, off: number): Point => {
+      const o = spotAt(quarter, at);
+      const ux = (C - o[0]) / LINE;
+      const uy = (C - o[1]) / LINE;
+      return [C - uy * off, C + ux * off];
+    };
+    for (const at of [deal.at, 0, 95, -95, ...starts]) {
+      const o = spotAt(quarter, at);
+      if (!sees(s.spots, o, MID)) continue;
+      for (const off of [deal.off, -deal.off, deal.off * 0.75, -deal.off * 0.75]) {
+        const to = beside(at, off);
+        if (sees(s.spots, o, to)) return { at, to, d };
+      }
+    }
+    return { at: deal.at, to: beside(deal.at, deal.off), d };
   }
   const targets = enemies.slice().sort((a, b) => fromMid(s.spots[a]!) - fromMid(s.spots[b]!));
   for (const i of targets) {

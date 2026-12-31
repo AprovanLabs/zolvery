@@ -3,16 +3,22 @@ import { type Point, toShot } from 'zolvery';
 import { play } from 'zolvery/test';
 import {
   atNear,
-  BOARD,
   C,
+  dealt,
   dist,
+  FAST,
   flick,
   INNER,
+  INTO,
   LINE,
   MID,
   MIDDLE,
   MOST_ROUNDS,
+  paceOf,
+  pullFor,
   R,
+  reachOf,
+  SLOW,
   type State,
   spotAt,
   start,
@@ -25,10 +31,12 @@ import summary from './summary';
 
 const from = (s: State) => play<typeof game>({ ...game, setup: () => s }, { seats: s.seats });
 /** A flick from `at` on `quarter` toward `to` that would run `d` on open board. */
-const shot = (quarter: number, to: Point, d: number, at = 0) => {
+const shot = (quarter: number, to: Point, d: number, at = 0, pace = 100) => {
   const o = spotAt(quarter, at);
-  return { ...toShot(to[0] - o[0], to[1] - o[1], BOARD.powerFor(d) / 1000), at };
+  return { ...toShot(to[0] - o[0], to[1] - o[1], pullFor(d, pace) / 1000), at };
 };
+/** The same from the middle of the line of whoever shoots next, allowing for the pace. */
+const next = (s: State, d: number) => shot(s.quarter, MID, d, 0, paceOf(s));
 const SHORT = shot(0, MID, 100);
 const last = (s: State) => s.replays.recent[s.replays.recent.length - 1];
 
@@ -54,9 +62,9 @@ describe('crokinole', () => {
     expect(last(m.state).foul).toBe('short');
     expect(m.state.spots[0]).toBeNull();
     expect(m.turn).toEqual([1]);
-    await m.move(['flick', shot(2, MID, LINE + 55)]);
+    await m.move(['flick', next(m.state, LINE + INTO)]);
     expect(m.state.sunk).toEqual([0, 1]);
-    await m.move(['flick', shot(0, MID, 360)]);
+    await m.move(['flick', next(m.state, 360)]);
     expect(worth(m.state.spots[2]!)).toBe(15);
   });
 
@@ -126,7 +134,7 @@ describe('crokinole', () => {
     expect(m.state.left).toEqual([4, 4, 4, 4]);
     for (const seat of [0, 1, 2, 3, 0]) {
       expect(m.turn).toEqual([seat]);
-      await m.move(['flick', shot(seat, MID, LINE + 55)]);
+      await m.move(['flick', next(m.state, LINE + INTO)]);
     }
     expect(m.state.sunk).toEqual([3, 2]);
     expect(m.state.left).toEqual([2, 3, 3, 3]);
@@ -148,6 +156,60 @@ describe('crokinole', () => {
     for (const seat of [0, 1, 0, 2, 0]) {
       expect(m.turn).toEqual([seat]);
       await m.move(['flick', shot(m.state.quarter, MID, 100)]);
+    }
+  });
+
+  it('deals both sides the same varied discs', async () => {
+    const m = await play(game);
+    const deal = m.state.deal;
+    expect(deal).toHaveLength(6);
+    for (const d of deal) {
+      expect(d.pace).toBeGreaterThanOrEqual(SLOW);
+      expect(d.pace).toBeLessThanOrEqual(FAST);
+    }
+    const paces = deal.map((d) => d.pace);
+    expect(Math.max(...paces) - Math.min(...paces)).toBeGreaterThan(35);
+    expect(dealt(m.state)).toEqual(deal[0]);
+    await m.move(['flick', SHORT]);
+    expect(dealt(m.state)).toEqual(deal[0]);
+    await m.move(['flick', shot(2, MID, 100)]);
+    expect(dealt(m.state)).toEqual(deal[1]);
+  });
+
+  it('sinks every disc at its own pull and no single pull sinks them all', () => {
+    const sinks = (pace: number, pull: number) => {
+      const s = start(30);
+      s.deal[0].pace = pace;
+      flick(s, { x: 0, y: -1000, power: pull });
+      return s.sunk[0] === 1;
+    };
+    for (let pace = SLOW; pace <= FAST; pace += 5) {
+      const pull = pullFor(LINE + INTO, pace);
+      expect(sinks(pace, pull)).toBe(true);
+      expect(Math.abs(reachOf(pull, pace) - LINE - INTO)).toBeLessThan(3);
+    }
+    for (let pull = 300; pull <= 560; pull += 10)
+      expect(sinks(SLOW, pull) && sinks(FAST, pull)).toBe(false);
+    // Shots at an opposing disc keep one pace.
+    const s = start(30);
+    s.deal[0].pace = FAST;
+    s.spots[1] = [C + 200, C];
+    expect(paceOf(s)).toBe(100);
+  });
+
+  it('starts an open aim beside the hole', async () => {
+    for (let g = 0; g < 5; g++) {
+      const m = await play(game);
+      for (const d of m.state.deal) {
+        const s = start(30);
+        s.deal[0] = d;
+        const o = opening(s);
+        expect(o.at).toBe(d.at);
+        expect(dist(o.to, MID)).toBeGreaterThan(30);
+        flick(s, shot(0, o.to, LINE + INTO, o.at, d.pace));
+        expect(last(s).twenties).toEqual([]);
+        expect(last(s).foul).toBeUndefined();
+      }
     }
   });
 

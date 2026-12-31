@@ -38,7 +38,9 @@ import {
   type Play,
   POST,
   POSTS,
+  paceOf,
   R,
+  reachOf,
   SPAN,
   seatAt,
   share,
@@ -71,11 +73,11 @@ export const game = defineGame({
       ],
     },
   },
-  setup: ({ settings, seats }) => start(Number(settings.goal) || 50, seats),
+  setup: ({ settings, seats, random }) => start(Number(settings.goal) || 50, seats, random),
   turn: turnOf,
   moves: {
-    flick(s, shot: Flick) {
-      flick(s, shot);
+    flick(s, shot: Flick, { random }) {
+      flick(s, shot, random);
     },
   },
   end: outcome,
@@ -85,6 +87,8 @@ export const game = defineGame({
 
 const MARGIN = 16;
 const RANGE: [number, number] = [0.16, 0.84];
+/** A narrower span for the care an open shot takes. */
+const OPEN_RANGE: [number, number] = [0.2, 0.7];
 const WOOD = '#f8e6c8';
 const GRAIN = '#8a5a3c';
 
@@ -293,17 +297,13 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
     const held = state.spots.some((p) => p && fromMid(p) - R <= INNER);
     let next = enemies.length
       ? 'Hit an opposing disc.'
-      : held
-        ? 'The board is open. Shoot anywhere.'
-        : 'Reach the inner ring.';
+      : `${held ? 'Shoot anywhere.' : 'Reach the inner ring.'} The guide shows halfway.`;
     if (state.replays.count === 0)
       next =
         alone && n > 2
-          ? `${n === 4 ? 'Your partner sits opposite.' : 'You play alone against two.'} Pull the power bar to flick.`
-          : 'Pull the power bar down to flick.';
+          ? `${n === 4 ? 'Your partner sits opposite.' : 'You play alone against two.'} Drag to aim. The guide shows halfway.`
+          : 'Drag to aim, then pull the bar. The guide shows halfway.';
     else if (state.left.reduce((x, y) => x + y, 0) === 1) next = `Last disc. ${next}`;
-    else if (state.replays.count < 2 * n && !enemies.length && !held && !before)
-      next = `${next} Drag your disc along the line.`;
     hint = before ? `${before} ${who}${next}` : `${who}${next}`;
   }
 
@@ -331,6 +331,9 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
   const sides = state.left.map((_, i) => teamOf(n, i));
   const toward: Point | undefined =
     plan && origin ? [plan.to[0] - origin[0], plan.to[1] - origin[1]] : undefined;
+
+  const free = !enemies.length;
+  const pace = state.over ? 100 : paceOf(state);
 
   const spare = (i: number) => (
     <span className="crok-left" title={`${left[i]} left`} key={i}>
@@ -384,15 +387,17 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
         {...shots.table}
         round={`${shots.table.round}:${plan ? 1 : 0}`}
         roll={clip && resting ? { ...clip, spots: resting } : clip}
-        arena={SEEN}
+        arena={free ? { ...SEEN, distanceFor: (p) => reachOf(p, pace) } : SEEN}
         spots={spots}
         body={body}
         gesture="flick"
         turn={home}
-        range={RANGE}
+        range={free ? OPEN_RANGE : RANGE}
+        guide={free ? 'half' : 'hit'}
+        freehand={free}
         toward={toward}
         power={plan ? BOARD.powerFor(plan.d) / 1000 : 0.5}
-        sight={200}
+        sight={free ? 380 : 200}
         margin={MARGIN}
         verb="Flick"
         label="Crokinole board"

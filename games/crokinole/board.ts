@@ -5,6 +5,7 @@ import {
   checkShot,
   type Point,
   type Post,
+  type Random,
   type Replays,
   type Result,
   type Roll,
@@ -14,6 +15,7 @@ import {
   type Shot,
   type ShotPlay,
   type Spots,
+  toShot,
   type Zone,
 } from 'zolvery';
 
@@ -27,7 +29,7 @@ export const MIDDLE = 300;
 export const LINE = 440;
 export const EDGE = 480;
 /** How near the center a disc must pass to drop in. */
-export const HOLE = 9;
+export const HOLE = 16;
 export const POST = 9;
 /** Discs each side shoots in a round, alone and in doubles. */
 export const EACH = 6;
@@ -100,9 +102,25 @@ export const BOARD = arena({
   bounce: 0.9,
   edges: 'none',
   posts: POSTS.map((at): Post => ({ at, r: POST, bounce: 0.7 })),
-  holes: [{ at: MID, r: HOLE, limit: 0.15 }],
+  holes: [{ at: MID, r: HOLE, limit: 0.13 }],
   zones: ditch(),
 });
+
+/** How far past the center a shot for twenty would run. */
+export const INTO = 50;
+/** The slowest and fastest pace of a disc, in percent. */
+export const SLOW = 75;
+export const FAST = 130;
+
+/** What one disc of a round brings. Both sides get the same discs in the same order. */
+export interface Deal {
+  /** How far the disc slides for a given pull, in percent. */
+  pace: number;
+  /** Where along the line the disc is offered, well inside the gap between posts. */
+  at: number;
+  /** How far to one side of the center the aim starts. */
+  off: number;
+}
 
 export type Foul = 'miss' | 'short';
 
@@ -142,6 +160,8 @@ export interface State {
   sunk: number[];
   /** The quarter shooting now. */
   quarter: number;
+  /** This round's discs, in the order each side shoots them. */
+  deal: Deal[];
   round: number;
   goal: number;
   over: boolean;
@@ -231,7 +251,45 @@ export function atNear(quarter: number, p: Point): number {
   return Math.max(-SPAN, Math.min(SPAN, Math.round((x / Math.max(1, y) / WIDEST) * SPAN)));
 }
 
-export function start(goal: number, seats = 2): State {
+/** Discs for a round, spread over the whole span of paces. Without chance every disc is plain. */
+function deal(seats: number, random?: Random): Deal[] {
+  const n = perSide(seats);
+  if (!random) return Array.from({ length: n }, () => ({ pace: 100, at: 0, off: 0 }));
+  const width = (FAST - SLOW) / n;
+  const left = random.shuffle(Array.from({ length: n }, (_, i) => i));
+  const out: Deal[] = [];
+  let prev = -9;
+  while (left.length) {
+    // Neighboring discs differ enough to need a fresh look.
+    const i = Math.max(
+      0,
+      left.findIndex((k) => Math.abs(k - prev) > 1),
+    );
+    prev = left.splice(i, 1)[0];
+    out.push({
+      pace: Math.round(SLOW + width * (prev + 0.15 + 0.7 * random.next())),
+      at: random.int(-6, 6),
+      off: (random.next() < 0.5 ? -1 : 1) * random.int(32, 40),
+    });
+  }
+  return out;
+}
+
+/** The disc to be shot now. */
+export const dealt = (s: State): Deal => s.deal[nextDisc(s) >> 1];
+/** The pace of the next shot. It varies only while no opposing disc is on the board. */
+export const paceOf = (s: State) =>
+  foes(s.spots, sideAt(s.seats, s.quarter)).length ? 100 : dealt(s).pace;
+
+/** The pull, from 1 to 1000, that carries a disc of this pace `d`. */
+export const pullFor = (d: number, pace: number) => BOARD.powerFor((d * 100) / pace);
+/** How far a disc of this pace slides for a pull. */
+export const reachOf = (power: number, pace: number) => (BOARD.distanceFor(power) * pace) / 100;
+/** The shot as the board plays it. */
+export const paced = (shot: Shot, pace: number): Shot =>
+  pace === 100 ? shot : toShot(shot.x, shot.y, BOARD.powerFor(reachOf(shot.power, pace)) / 1000);
+
+export function start(goal: number, seats = 2, random?: Random): State {
   return {
     seats,
     spots: Array(perSide(seats) * 2).fill(null),
@@ -239,6 +297,7 @@ export function start(goal: number, seats = 2): State {
     left: fresh(seats),
     sunk: [0, 0],
     quarter: 0,
+    deal: deal(seats, random),
     round: 1,
     goal,
     over: false,
@@ -314,13 +373,13 @@ export function judge(from: readonly (Point | null)[], body: number, r: Roll): J
   return out;
 }
 
-export function flick(s: State, args: unknown) {
+export function flick(s: State, args: unknown, random?: Random) {
   const { x, y, power } = checkShot(args);
   const at = (args as Flick).at ?? 0;
   if (!Number.isInteger(at) || at < -SPAN || at > SPAN) refuse('Start on your line');
-  const shot = { x, y, power };
   const seat = turnOf(s);
   const body = nextDisc(s);
+  const shot = paced({ x, y, power }, paceOf(s));
   const from = s.spots.slice();
   from[body] = spotAt(s.quarter, at);
   const j = judge(from, body, BOARD.roll(from, body, shot));
@@ -354,6 +413,7 @@ export function flick(s: State, args: unknown) {
       s.round++;
       s.spots = s.spots.map(() => null);
       s.left = fresh(s.seats);
+      s.deal = deal(s.seats, random);
       s.sunk = [0, 0];
     }
   }
