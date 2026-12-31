@@ -103,10 +103,17 @@ export function useDragDrop(
     };
 
     root.setAttribute('data-drags', '');
+    // A touch drag ends without a click, so the next press anywhere must count.
+    addEventListener(
+      'pointerdown',
+      () => {
+        dropped = false;
+      },
+      { signal, capture: true },
+    );
     root.addEventListener(
       'pointerdown',
       (e) => {
-        dropped = false;
         const from = (e.target as Element).closest<HTMLElement>('[data-grab]');
         if (!from || e.button !== 0 || drag) return;
         drag = {

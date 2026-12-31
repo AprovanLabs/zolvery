@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Kakuro</title>
+  <rect x="24" y="24" width="208" height="208" rx="22" fill="#c3a6ff"/>
+  <path d="M46 24h82v104H24V46a22 22 0 0 1 22-22z" fill="#111"/>
+  <path d="M40 40l80 80" fill="none" stroke="#fff" stroke-width="10"/>
+  <path d="M128 128v104M128 128h104M24 128h104" fill="none"/>
+  <path d="M170 64l12-10v44M66 168l12-10v44" fill="none" stroke-width="12"/>
+</svg>

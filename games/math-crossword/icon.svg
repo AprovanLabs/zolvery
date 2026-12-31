@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Math Crossword</title>
+  <rect x="16" y="136" width="96" height="96" rx="20"/>
+  <rect x="144" y="136" width="96" height="96" rx="20" fill="#6fd3e0"/>
+  <rect x="144" y="16" width="96" height="96" rx="20"/>
+  <path d="M64 164v40M44 184h40M174 174h36M174 194h36M176 48l32 32M208 48l-32 32" fill="none" stroke-width="13"/>
+</svg>

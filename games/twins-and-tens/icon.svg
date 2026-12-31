@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Twins and Tens</title>
+  <rect x="20" y="64" width="96" height="128" rx="20" fill="#ff9ec4"/>
+  <rect x="140" y="64" width="96" height="128" rx="20" fill="#ff9ec4"/>
+  <path d="M58 108l14-12v64M178 108l14-12v64" fill="none"/>
+</svg>

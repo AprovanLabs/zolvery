@@ -1,0 +1,24 @@
+.twins .z-cells[data-look="raised"] .z-cell.t-gone {
+  border-color: transparent;
+  background: var(--z-soft);
+}
+.twins .z-cells[data-look="raised"] .z-cell.t-last {
+  background: var(--z-tint);
+}
+.twins .z-cells[data-look="raised"] .z-cell.t-last::after {
+  content: "";
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--z-accent);
+}
+.t-clear {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 48px 0;
+  font: var(--z-font-title);
+}
+.t-clear .z-figure {
+  --z-fig: 88px;
+}
