@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSandbox, type Executor } from '@aprovan/rules-sandbox';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildKit } from 'zolvery/compile';
 import { templateFor } from 'zolvery/maker';
 import { CHECKLIST, REVIEW_LIMITS, TERMS_VERSION } from 'zolvery/platform';
@@ -337,6 +337,20 @@ describe('review', () => {
     expect(await status(bob, `/games/${slug}`)).toBe(404);
   });
 
+  it('orders submissions made in the same millisecond', async () => {
+    const sub = await submit(await make());
+    await decide(sub.id);
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+    try {
+      s.app.store.run('UPDATE review_submissions SET submitted = ?, decided = ?', now, now);
+      const gone = await ok(mod, `/games/${sub.slug}/delist`, { reply: 'Broken' });
+      expect((await ok(ada, '/maker/reviews'))[sub.game].id).toBe(gone.id);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it('limits open submissions and lets makers withdraw', async () => {
     const [a, b, c] = [await make(game('One')), await make(game('Two')), await make(game('Three'))];
     await submit(a);
@@ -409,6 +423,22 @@ describe('review', () => {
     await ok(ada, at(g, '/unlist'), {});
     expect(live(d3)).toBe('three');
     expect((await ok(mod, '/review')).open).toEqual([]);
+  });
+
+  it('limits daily content in bytes as well as characters', async () => {
+    const g = await release(game('Daily', "bot: () => ['tap'], daily: { content: 'authored' },"));
+    const { content } = s.app.services.get(MATCHES);
+    // 360,000 characters, which take over 1 MB in UTF-8.
+    const wide = '界'.repeat(60_000);
+    const days = [1, 2, 3, 4, 5, 6].map((n) => addDays(platformDay(), n));
+    for (const day of days) content.put(g.slug, day, wide);
+    expect(await status(ada, at(g, '/submit'), { seq: g.seq })).toBe(413);
+
+    for (const day of days) content.remove(g.slug, day);
+    s.app.services.get(LISTINGS).approve(g.id, 1);
+    for (const day of days.slice(0, 5))
+      expect(await put(g.slug, day, wide)).toMatchObject({ held: true });
+    expect(JSON.stringify(await put(g.slug, days[5], wide))).toContain('too much daily content');
   });
 
   it('reviews backfilled days together and keeps them through a first listing', async () => {

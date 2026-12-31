@@ -330,7 +330,7 @@ export default defineFeature({
           if (made) ensure(made);
           else
             store.run(
-              'INSERT OR IGNORE INTO discovery_games (id, slug) VALUES (?, ?)',
+              'INSERT INTO discovery_games (id, slug) VALUES (?, ?) ON CONFLICT DO NOTHING',
               id,
               house!.slug,
             );

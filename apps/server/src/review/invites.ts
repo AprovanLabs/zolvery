@@ -81,7 +81,8 @@ export function createInvites(app: App) {
     !listings.withheld(game) && invited(game, player);
   const add = (game: string, owner: string, player: string) =>
     store.run(
-      'INSERT OR REPLACE INTO review_players (game, player, owner, at) VALUES (?, ?, ?, ?)',
+      `INSERT INTO review_players (game, player, owner, at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (game, player) DO UPDATE SET owner = excluded.owner, at = excluded.at, removed = 0`,
       game,
       player,
       owner,
@@ -226,7 +227,8 @@ export function createInvites(app: App) {
     store.tx(() => {
       if (on) {
         store.run(
-          'INSERT OR REPLACE INTO review_links VALUES (?, ?)',
+          `INSERT INTO review_links (game, token) VALUES (?, ?)
+           ON CONFLICT (game) DO UPDATE SET token = excluded.token`,
           g.slug,
           randomBytes(18).toString('base64url'),
         );
