@@ -170,12 +170,8 @@ const BLOCK = /<!-- topic (\w+) -->\n([\s\S]*?)\n<!-- \/topic -->\n*/g;
 /** Marks text in the reference as belonging to one topic. */
 export const inTopic = (id: string, text: string) => `${OPEN}${id} -->\n${text}\n${CLOSE}`;
 
-/** Declarations in a topic's module that any game may use. */
-const SHARED = new Set(['SeatTag']);
-
 /** The topic a kit declaration belongs to, or null for the shared core. */
 export function topicOf(file: string, name: string): string | null {
-  if (SHARED.has(name)) return null;
   for (const t of TOPICS)
     if (
       t.parts.some(

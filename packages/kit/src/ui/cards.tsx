@@ -32,8 +32,10 @@ import {
   widthFor,
 } from './layout';
 import { animate, keysOf, shake, slide, travel, useCardMotion } from './motion';
+import { Emblem, useMarks } from './named';
 import type { TrickHand } from './pace';
 
+export { SeatTag } from './named';
 export type { TrickHand };
 export { type CardFaces, SuitMark };
 
@@ -44,16 +46,6 @@ export function CardChip({ card, label }: { card: PlayingCard; label?: string })
       <span data-red={isRed(card) || undefined}>{rankLabel(card)}</span>
       <SuitMark suit={suitOf(card)} />
     </b>
-  );
-}
-
-/** A seat's name on its color. */
-export function SeatTag({ seat, children }: { seat: Seat; children?: ReactNode }) {
-  const match = useContext(MatchContext);
-  return (
-    <span className="z-tag" style={vars({ '--z-seat': seatColor(seat) })}>
-      {children ?? match?.seats[seat]?.name ?? `Player ${seat + 1}`}
-    </span>
   );
 }
 
@@ -623,6 +615,7 @@ export function Trick({
   const side = (s: Seat) => sides?.[(s - me + count) % count];
   const name = (s: Seat) => (hands ?? match?.seats)?.[s]?.name ?? `Player ${s + 1}`;
   const color = (s: Seat) => hands?.[s]?.color ?? seatColor(s);
+  const marked = !!useMarks(!hands && !!sides);
   const ids = plays.map((p) => p.card as string);
   const [first] = useState(() => (winner != null ? ids.join() : ''));
 
@@ -712,9 +705,18 @@ export function Trick({
               label={`${name(p.seat)}: ${cardName(p.card)}${won ? ', wins' : leads ? ', winning' : ''}`}
               more={{ 'data-card': p.card }}
             />
-            <span className="z-play-name" aria-hidden="true">
-              {won ? '★ ' : ''}
-              {name(p.seat)}
+            <span className="z-play-name" aria-hidden="true" data-marked={marked || undefined}>
+              {marked ? (
+                <>
+                  <Emblem seat={p.seat} />
+                  {won ? '★' : ''}
+                </>
+              ) : (
+                <>
+                  {won ? '★ ' : ''}
+                  {name(p.seat)}
+                </>
+              )}
             </span>
           </div>
         );
@@ -729,7 +731,9 @@ export function Trick({
           style={vars({ '--z-seat': color(s) })}
         >
           <Face slot />
-          <span className="z-play-name">{name(s)}</span>
+          <span className="z-play-name" data-marked={marked || undefined}>
+            {marked ? <Emblem seat={s} /> : name(s)}
+          </span>
         </div>
       ))}
     </div>

@@ -861,6 +861,59 @@ button.z-card[data-face]:focus-visible {
   max-width: calc(var(--z-card-w) + 40px);
   box-shadow: 0 3px 0 var(--z-ink);
 }
+/* A seat's mark stands for its name. */
+.z-mark,
+.z-tag[data-marked],
+.z-play-name[data-marked] {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  overflow: visible;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 999px;
+  background: var(--z-seat);
+}
+.z-mark,
+.z-tag[data-marked="only"],
+.z-play-name[data-marked] {
+  min-width: 22px;
+  height: 22px;
+  padding: 0;
+}
+.z-mark {
+  width: 22px;
+}
+.z-seats[data-marked]:not([data-compact]) .z-seat::before {
+  display: none;
+}
+.z-seat[aria-current="true"] > .z-mark {
+  background: var(--z-paper);
+}
+.z-tag[data-marked="more"] {
+  padding: 1px 9px 1px 4px;
+}
+.z-play[data-won] .z-play-name[data-marked] {
+  padding: 0 5px 0 2px;
+  gap: 0;
+}
+:is(.z-mark, .z-tag, .z-play-name, .z-seat-name) > .z-emblem {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.z-seat-name > .z-emblem {
+  width: 15px;
+  height: 15px;
+  margin-right: 2px;
+  vertical-align: -3px;
+}
+.z-seats[data-compact] .z-seat:not([aria-current="true"]) .z-seat-name > .z-emblem {
+  fill: var(--z-seat);
+  stroke-width: 2.6;
+}
 @keyframes z-wait {
   to {
     opacity: 0.45;

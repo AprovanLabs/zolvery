@@ -25,6 +25,7 @@ import {
   TILE_MARGIN,
 } from './hex';
 import { useKeys } from './keys';
+import { Emblem } from './named';
 import { type Link, Points } from './points';
 import { type Trail, TrailLayer, trailShares } from './trail';
 
@@ -747,15 +748,6 @@ export function useMove<M extends Step>(
   };
 }
 
-const EMBLEMS = [
-  'M12 6a6 6 0 1 0 .01 0z',
-  'M12 5l7 13H5z',
-  'M6.5 6.5h11v11h-11z',
-  'M12 4l7 8-7 8-7-8z',
-  'M10 5h4v5h5v4h-5v5h-4v-5H5v-4h5z',
-  'M12 4l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L12 16.4 7 19.2l1.2-5.6L4 9.8l5.6-.6z',
-];
-
 /** A simple piece that fills its cell. */
 export function Token({
   seat,
@@ -799,13 +791,7 @@ export function Token({
       {...(label ? { role: 'img', 'aria-label': label } : {})}
       style={vars({ '--z-fill': fill, '--z-t': size === undefined ? undefined : `${size}px` })}
     >
-      {children ??
-        count ??
-        (marked && seat !== undefined ? (
-          <svg className="z-emblem" viewBox="0 0 24 24" aria-hidden="true">
-            <path d={EMBLEMS[seat % EMBLEMS.length]} />
-          </svg>
-        ) : null)}
+      {children ?? count ?? (marked && seat !== undefined ? <Emblem seat={seat} /> : null)}
     </span>
   );
 }

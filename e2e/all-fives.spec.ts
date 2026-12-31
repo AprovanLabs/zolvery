@@ -100,7 +100,7 @@ test('plays All Fives at an online table', async ({ page, browser, baseURL }) =>
   );
   await expect(hand(host)).toHaveCount(7);
   await expect(hand(away)).toHaveCount(7);
-  await expect(host.getByRole('status')).toContainText(/You start|is playing/);
+  await expect(host.getByRole('status')).toContainText(/You start|Waiting…/);
   const sides = [
     { game: host, name: ada },
     { game: away, name: bo },
@@ -108,7 +108,8 @@ test('plays All Fives at an online table', async ({ page, browser, baseURL }) =>
   if (!(await can(host).count())) sides.reverse();
   for (const i of [0, 1]) {
     const [now, other] = [sides[i], sides[1 - i]];
-    await expect(other.game.getByRole('status')).toContainText(now.name);
+    await expect(other.game.getByRole('status')).toContainText('Waiting…');
+    await expect(other.game.locator('.z-seat[aria-current="true"]')).toContainText(now.name);
     await turn(now.game);
     await expect(laid(other.game)).toHaveCount(i + 1);
   }

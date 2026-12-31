@@ -93,3 +93,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0088](0088-async-store.md)                       | An async store over SQLite and Aurora DSQL                            | accepted |
 | [0089](0089-team-sports-kit.md)                   | Shared pieces for real-time team sports                               | accepted |
 | [0090](0090-layout-defaults.md)                   | Layout and type defaults for every board                              | accepted |
+| [0091](0091-names-once.md)                        | Player names shown once                                               | accepted |

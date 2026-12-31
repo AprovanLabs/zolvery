@@ -82,7 +82,7 @@ test('plays Yacht Dice across two browsers @phone', async ({ page, browser }) =>
   await button(ada.page, 'Start with 2 players').click();
 
   await expect(hint(ada.page)).toHaveText('Your turn. Roll the dice.');
-  await expect(hint(bo.page)).toHaveText(`${ada.name} is playing…`);
+  await expect(hint(bo.page)).toHaveText('Waiting…');
   await turn(ada.page, 'Ones');
   await expect(hint(bo.page)).toContainText(`${ada.name} scored`);
   await turn(bo.page, 'Ones');

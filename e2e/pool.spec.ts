@@ -209,7 +209,7 @@ test('plays nine-ball', async ({ page }) => {
 
 test('plays Pool at an online table', async ({ page, browser, baseURL }) => {
   const { ada, close, guest } = await seatTwo(page, browser, baseURL!, 'pool');
-  await expect(status(guest)).toHaveText(`${ada} is playing…`);
+  await expect(status(guest)).toHaveText('Waiting…');
   await foul(page);
   await expect(status(guest)).toHaveText(`${ada} missed every ball. Drag the cue ball anywhere.`, {
     timeout: 10000,

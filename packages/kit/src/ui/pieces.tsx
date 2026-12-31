@@ -4,6 +4,7 @@ import { cx, Piece, seatColor, vars } from './base';
 import type { Beats } from './beat';
 import { Figure, type FigureName } from './figure';
 import { rise, useChange } from './motion';
+import { SeatTag, useOnce, useSeatNamed, useSpared } from './named';
 import { useSteady } from './steady';
 
 /** The one color a game is built around. `stone` is neutral. */
@@ -40,15 +41,17 @@ export function Heading({
   useSteady(ref, true, 160);
   const told = beat?.now ?? null;
   useChange(told?.id ?? -1, () => told && rise(line.current, 0, 4));
-  const below = told?.detail || detail;
+  const below = useOnce(told?.detail || detail);
+  const above = useOnce(kicker);
+  const title = useSpared(told ? told.text : children);
   return (
     <div
       ref={ref}
       className={cx('z-heading', className)}
       data-beat={told ? (told.tone ?? 'plain') : undefined}
     >
-      {kicker != null && <span>{kicker}</span>}
-      <h2 ref={line}>{told ? told.text : children}</h2>
+      {kicker != null && <span>{above}</span>}
+      <h2 ref={line}>{title}</h2>
       {below != null && below !== false && below !== '' && <p>{below}</p>}
     </div>
   );
@@ -78,6 +81,7 @@ export function Text({
   className?: string;
   children?: ReactNode;
 }) {
+  const words = useOnce(children);
   return (
     <p
       className={cx('z-text', className)}
@@ -87,7 +91,7 @@ export function Text({
       data-lines={lines ? true : undefined}
       style={lines ? vars({ '--z-lines': lines }) : undefined}
     >
-      {children}
+      {words}
     </p>
   );
 }
@@ -373,7 +377,7 @@ export function Scorecard({
   className,
 }: {
   rows: ScoreRow[];
-  /** Headings for the value columns. */
+  /** Headings for the value columns. A player's name shows as their mark where `Seats` is shown. */
   columns?: ReactNode[];
   className?: string;
 }) {
@@ -382,6 +386,7 @@ export function Scorecard({
     columns?.length ?? 0,
     ...rows.map((r) => (Array.isArray(r.value) ? r.value.length : 1)),
   );
+  const named = useSeatNamed();
   const cells = (value: ScoreRow['value']) =>
     (Array.isArray(value) ? value : [value]).map((v, i) => <b key={i}>{v}</b>);
   return (
@@ -393,9 +398,10 @@ export function Scorecard({
       {columns && (
         <div className="z-score" data-head>
           <span />
-          {columns.map((c, i) => (
-            <b key={i}>{c}</b>
-          ))}
+          {columns.map((c, i) => {
+            const seat = named(c);
+            return <b key={i}>{seat === null ? c : <SeatTag seat={seat} />}</b>;
+          })}
         </div>
       )}
       {rows.map((r, i) => {

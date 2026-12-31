@@ -86,7 +86,7 @@ test('rolls and banks in Ones and Fives @phone', async ({ page }) => {
   const dice = game.locator('.f-dice button:enabled');
   for (let i = 0; i < 4; i++) {
     await roll.click({ timeout: 15_000 });
-    await expect(status).toHaveText(/Keep dice|keep them|busted|rolling/);
+    await expect(status).toHaveText(/Keep dice|keep them|busted|Rolling/);
     if (await dice.count()) break;
   }
   await dice.first().click();

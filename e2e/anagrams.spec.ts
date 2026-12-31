@@ -102,7 +102,7 @@ test('plays a shared game of Anagrams by keyboard', async ({ page }) => {
 
 test('plays Anagrams at an online table', async ({ page, browser, baseURL }) => {
   const { ada, host, away, close } = await seatTwo(page, browser, baseURL!, 'anagrams');
-  await expect(away.getByRole('status')).toHaveText(`${ada} is thinking…`);
+  await expect(away.getByRole('status')).toHaveText('Thinking…');
   const [best, second] = await words(host);
   await tap(away, second);
   await tap(host, best);

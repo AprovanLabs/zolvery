@@ -85,7 +85,7 @@ test('plays Unseat by keyboard and offers longer matches', async ({ page }) => {
 
 test('plays Unseat at an online table', async ({ page, browser, baseURL }) => {
   const { ada, host, away, close } = await seatTwo(page, browser, baseURL!, 'unseat');
-  await expect(away.getByRole('status')).toHaveText(`${ada} is playing…`);
+  await expect(away.getByRole('status')).toHaveText('Waiting…');
   const mine = host.getByRole('group', { name: 'Your hand' }).locator('.z-card');
   const theirs = away.getByRole('group', { name: 'Your hand' }).locator('.z-card');
   await expect(theirs).toHaveCount(8);

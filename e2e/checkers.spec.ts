@@ -95,7 +95,7 @@ test('plays Checkers at an online table', async ({ page, browser, baseURL }) => 
   await guest.goto(await page.getByLabel('Invite link').inputValue());
   await guest.getByRole('button', { name: 'Join table' }).click();
 
-  await expect(status(guest)).toHaveText(`${ada} is playing…`);
+  await expect(status(guest)).toHaveText('Waiting…');
   // Each player sees their own side at the bottom.
   const a1 = (await sq(guest, 'a1').boundingBox())!;
   const h8 = (await sq(guest, 'h8').boundingBox())!;

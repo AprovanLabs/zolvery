@@ -101,7 +101,7 @@ test("captures the flag in L'Attaque online", async ({ page, browser, baseURL })
 
   // Seat 0's 6 faces seat 1's flag down the left column, with a 3 in between.
   await send(first, ['deploy', [6, 5, 4, 3, 2, 1, 7, 7, 0, 0, 0, 8]]);
-  await expect(frames[first].getByRole('status')).toHaveText(/Waiting for/);
+  await expect(frames[first].getByRole('status')).toHaveText('Waiting…');
   await expect(frames[second].getByRole('button', { name: /hidden piece/ })).toHaveCount(0);
   await send(second, ['deploy', [6, 5, 4, 2, 1, 3, 7, 7, 0, 0, 0, 8]]);
 
