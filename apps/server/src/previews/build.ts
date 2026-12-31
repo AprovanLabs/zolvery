@@ -1,9 +1,9 @@
 // Draws each built-in game's link preview picture at build time.
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { deflateSync } from 'node:zlib';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { PREVIEW_SIZE } from 'zolvery/platform';
+import { packPixels } from '../core/png';
 import { ICON_SIDE } from './files';
 
 const { width: W, height: H } = PREVIEW_SIZE;
@@ -95,7 +95,7 @@ export async function gameIcon(icon: Icon) {
   );
   const out = Buffer.alloc(n * n * 3);
   for (let i = 0; i < n * n; i++) out.set(px.subarray(i * 4, i * 4 + 3), i * 3);
-  return deflateSync(out);
+  return packPixels(out);
 }
 
 /** Zolvery's own picture, with the logo drawn in the middle. */

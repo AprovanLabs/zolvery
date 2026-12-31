@@ -133,7 +133,7 @@ export function Invites({ slug, name }: { slug: string; name: string }) {
             {now.players.map((p) => (
               <Row
                 key={p.id}
-                icon={<Avatar name={p.name} />}
+                icon={<Avatar name={p.name} player={p.id} />}
                 title={p.name}
                 detail={`${p.guest ? 'Guest · ' : ''}Joined ${ago(p.at)}`}
                 actions={
@@ -158,7 +158,7 @@ export function Invites({ slug, name }: { slug: string; name: string }) {
             {(all ? now.partners : now.partners.slice(0, FEW)).map((p) => (
               <Row
                 key={p.id}
-                icon={<Avatar name={p.name} />}
+                icon={<Avatar name={p.name} player={p.id} />}
                 title={p.name}
                 actions={
                   <Button

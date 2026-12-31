@@ -12,9 +12,11 @@ import {
   useRef,
   useState,
 } from 'react';
+import { picturePath } from 'zolvery/platform';
 import { explain, type Loaded, SessionContext } from './api';
 import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
+import { usePicture } from './pictures';
 import { nav, Slot } from './registry';
 import { Link, usePath } from './router';
 
@@ -115,11 +117,26 @@ export function GameIcon({
   );
 }
 
-/** A player's initial. */
-export function Avatar({ name, large }: { name: string; large?: boolean }) {
+/** A player's profile picture, or their initial when there is none to show. */
+export function Avatar({
+  name,
+  player,
+  large,
+}: {
+  name: string;
+  /** The player's id. Leave it out for computer players and guests. */
+  player?: string | null;
+  large?: boolean;
+}) {
+  const picture = usePicture(player);
+  const [broken, setBroken] = useState<string | null>(null);
   return (
     <span className={large ? 'avatar avatar-large' : 'avatar'} aria-hidden="true">
-      {initial(name)}
+      {picture && picture !== broken ? (
+        <img src={picturePath(picture)} alt="" onError={() => setBroken(picture)} />
+      ) : (
+        initial(name)
+      )}
     </span>
   );
 }

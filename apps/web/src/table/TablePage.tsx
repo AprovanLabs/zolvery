@@ -96,6 +96,9 @@ interface Props {
 const hostName = (t: Table) => t.players.find((p) => p.id === t.host)?.name ?? 'The host';
 
 const inviter = (t: Table) => t.invitedBy ?? hostName(t);
+// Display names are unique, so the name finds who invited among those seated.
+const inviterId = (t: Table) =>
+  t.invitedBy ? t.players.find((p) => p.name === t.invitedBy)?.id : t.host;
 
 function Join({
   direct,
@@ -618,7 +621,7 @@ function Waiting(props: Props & { error: string | null }) {
   return (
     <div className="table-room" data-invited={invited || undefined}>
       <header>
-        {invited && <Avatar name={inviter(table)} large />}
+        {invited && <Avatar name={inviter(table)} player={inviterId(table)} large />}
         <h2>{title}</h2>
         <p role="status">{note}</p>
       </header>

@@ -23,7 +23,7 @@ export function BlockedList() {
               <Row
                 key={b.id}
                 to={profilePath(b.id)}
-                icon={<Avatar name={b.name} />}
+                icon={<Avatar name={b.name} player={b.id} />}
                 title={b.name}
                 detail={`Blocked ${ago(b.at)}`}
                 actions={

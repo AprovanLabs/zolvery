@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FEEDBACK, type NewFeedback } from 'zolvery/platform';
+import { base64Of, FEEDBACK, type NewFeedback } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useSession } from '../app/api';
 import { Button, Dialog, Problem, Spinner, TextButton } from '../app/ui';
@@ -72,7 +72,7 @@ export function FeedbackForm({
         version: moment.version,
         viewport: moment.viewport,
         ...(moment.mistake ? { mistake: moment.mistake } : {}),
-        ...(picture ? { shot: picture.slice(picture.indexOf(',') + 1) } : {}),
+        ...(picture ? { shot: base64Of(picture) } : {}),
       };
       await api(`/games/${encodeURIComponent(moment.slug)}/feedback`, body);
       onDraft('');

@@ -4,16 +4,18 @@ import type { ManifestBoard } from '../runtime/protocol';
 import type { Suggestion } from './assist';
 import type { Action } from './can';
 
-export type TargetKind = 'game' | 'entry' | 'player' | 'ai';
+export type TargetKind = 'game' | 'entry' | 'player' | 'picture' | 'ai';
 
 /**
  * Something players can report and moderators can hide. An entry is one
  * player's result on a board, named by `player`, or by `entry` on a ballot.
+ * `picture` is one upload of a profile picture, named by its id.
  * `ai` is a suggestion from AI help, named by its `AssistJob`.
  */
 export type Target =
   | { kind: 'game'; game: string }
   | { kind: 'player'; player: string }
+  | { kind: 'picture'; picture: string }
   | { kind: 'ai'; job: string }
   | { kind: 'entry'; game: string; board: string; day?: string; player?: string; entry?: string };
 
@@ -22,6 +24,8 @@ export const REPORT_ACTION: Record<TargetKind, Action> = {
   game: 'game.report',
   entry: 'entry.report',
   player: 'player.report',
+  // Whoever may report a player may report their picture.
+  picture: 'player.report',
   ai: 'ai.report',
 };
 
@@ -69,6 +73,8 @@ export interface Subject {
   value?: number;
   entry?: Json;
   suggestion?: Suggestion;
+  /** The id of a profile picture, for `picturePath()`. Absent once its owner deleted it. */
+  picture?: string;
   hidden: boolean;
   /** False when it can't be hidden, such as a first-party game. */
   hideable: boolean;

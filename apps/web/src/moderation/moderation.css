@@ -188,3 +188,19 @@
   display: block;
   margin: 8px 0;
 }
+
+.mod-picture {
+  display: block;
+  width: 160px;
+  height: 160px;
+  margin-top: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+.dialog-body > .mod-picture,
+.mod-form > .mod-picture {
+  width: 112px;
+  height: 112px;
+  margin: 0;
+}

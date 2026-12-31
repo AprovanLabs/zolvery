@@ -250,6 +250,22 @@ export const BUDGET = {
     /** Largest request, enough for a full list carried over from a device. */
     bodyBytes: 24 * 1024,
   },
+  pictures: {
+    /** Largest request, with its picture in base64. */
+    bodyBytes: 328 * 1024,
+    /** Uploads being read at once. */
+    inFlight: 4,
+    /** Uploads by one account in an hour and in a day. */
+    perHour: 6,
+    perDay: 15,
+    /** Uploads an hour from one client address, and a minute from everyone. */
+    perClientHour: 30,
+    perMinute: 60,
+    /** Removals a minute by one account. */
+    removalsPerMinute: 20,
+    /** Bytes of all stored pictures. Past this, only replacements are taken. */
+    keptBytes: 256 * 1024 * 1024,
+  },
   feedback: {
     /** Largest request, with its screenshot in base64. */
     bodyBytes: 352 * 1024,

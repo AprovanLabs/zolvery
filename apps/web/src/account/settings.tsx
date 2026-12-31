@@ -46,9 +46,9 @@ function SignedOut() {
             </li>
           </ol>
           <p>
-            This permanently removes your profile, email, matches, results, votes, ratings,
-            favorites, reports, feedback, blocks, notification settings, and the games you made.{' '}
-            <Link to="/privacy">Privacy</Link> explains what remains.
+            This permanently removes your profile and profile picture, email, matches, results,
+            votes, ratings, favorites, reports, feedback, blocks, notification settings, and the
+            games you made. <Link to="/privacy">Privacy</Link> explains what remains.
           </p>
           <p>
             Playing as a guest? Open the menu under your initial and choose Your games and data.
@@ -88,7 +88,7 @@ function Details({ account }: { account: Account }) {
   return (
     <>
       <Problem>{returned}</Problem>
-      <Identity name={actor.name}>
+      <Identity name={actor.name} player={guest ? undefined : account.id}>
         {guest
           ? `Guest until ${date(guest.until, true)}`
           : [...roles, `Joined ${date(account.joined)}`].join(' · ')}
@@ -119,6 +119,7 @@ function Details({ account }: { account: Account }) {
 
       {!guest && (
         <Section title="Profile">
+          <Slot name="account.profile" props={{}} />
           {actor.hidden ? (
             <p className="problem">
               A moderator hid your account. Other players can't see your profile or results, and
@@ -163,7 +164,7 @@ function Details({ account }: { account: Account }) {
             <p className="muted">
               {guest
                 ? 'This permanently removes your name and results and ends any game you have in progress.'
-                : 'This permanently removes your profile and results. You may be asked to sign in once more to confirm.'}
+                : 'This permanently removes your profile, profile picture, and results. You may be asked to sign in once more to confirm.'}
             </p>
             {!guest && <Slot name="account.delete" props={{}} />}
             <Problem>{del.error}</Problem>
