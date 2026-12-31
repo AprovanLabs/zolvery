@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#161616" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Yacht Dice</title>
+  <g transform="rotate(6 128 72)">
+    <rect x="76" y="20" width="104" height="104" rx="20.8" fill="#fff"/>
+    <g fill="#161616" stroke="none"><circle cx="104" cy="48" r="10"/><circle cx="152" cy="96" r="10"/><circle cx="152" cy="48" r="10"/><circle cx="104" cy="96" r="10"/><circle cx="128" cy="72" r="10"/></g>
+  </g>
+  <g transform="rotate(-8 76 178)">
+    <rect x="24" y="126" width="104" height="104" rx="20.8" fill="#c3a6ff"/>
+    <g fill="#161616" stroke="none"><circle cx="52" cy="154" r="10"/><circle cx="100" cy="202" r="10"/><circle cx="100" cy="154" r="10"/><circle cx="52" cy="202" r="10"/><circle cx="76" cy="178" r="10"/></g>
+  </g>
+  <g transform="rotate(8 182 180)">
+    <rect x="130" y="128" width="104" height="104" rx="20.8" fill="#c3a6ff"/>
+    <g fill="#161616" stroke="none"><circle cx="158" cy="156" r="10"/><circle cx="206" cy="204" r="10"/><circle cx="206" cy="156" r="10"/><circle cx="158" cy="204" r="10"/><circle cx="182" cy="180" r="10"/></g>
+  </g>
+</svg>

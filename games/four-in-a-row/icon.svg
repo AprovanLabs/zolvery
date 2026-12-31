@@ -1,27 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#161616" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
   <title>Four in a Row</title>
-  <path d="M70 210v26M186 210v26M46 238h48M162 238h48" fill="none"/>
-  <rect x="28" y="16" width="200" height="200" rx="24" fill="#111"/>
-  <g fill="none" stroke="#fff" stroke-width="6">
-    <circle cx="62" cy="50" r="12"/>
-    <circle cx="106" cy="50" r="12"/>
-    <circle cx="150" cy="50" r="12"/>
-    <circle cx="62" cy="94" r="12"/>
-    <circle cx="106" cy="94" r="12"/>
-    <circle cx="62" cy="138" r="12"/>
-  </g>
-  <g stroke="none">
-    <circle cx="194" cy="94" r="18"/>
-    <circle cx="150" cy="138" r="18"/>
-    <circle cx="194" cy="138" r="18"/>
-    <circle cx="106" cy="182" r="18"/>
-    <circle cx="150" cy="182" r="18"/>
-    <circle cx="194" cy="182" r="18"/>
-  </g>
-  <g fill="#ffd84d" stroke="none">
-    <circle cx="194" cy="50" r="18"/>
-    <circle cx="150" cy="94" r="18"/>
-    <circle cx="106" cy="138" r="18"/>
-    <circle cx="62" cy="182" r="18"/>
+  <path d="M70 204v26M186 204v26M44 230h52M160 230h52" fill="none"/>
+  <rect x="16" y="24" width="224" height="180" rx="24"/>
+  <g stroke-width="11">
+    <circle cx="53" cy="66" r="17" fill="#fff"/>
+    <circle cx="103" cy="66" r="17" fill="#161616"/>
+    <circle cx="153" cy="66" r="17" fill="#fff"/>
+    <circle cx="203" cy="66" r="17" fill="#fff"/>
+    <circle cx="53" cy="114" r="17" fill="#161616"/>
+    <circle cx="103" cy="114" r="17" fill="#fff"/>
+    <circle cx="153" cy="114" r="17" fill="#161616"/>
+    <circle cx="203" cy="114" r="17" fill="#161616"/>
+    <circle cx="53" cy="162" r="17" fill="#ffd84d"/>
+    <circle cx="103" cy="162" r="17" fill="#ffd84d"/>
+    <circle cx="153" cy="162" r="17" fill="#ffd84d"/>
+    <circle cx="203" cy="162" r="17" fill="#ffd84d"/>
   </g>
 </svg>

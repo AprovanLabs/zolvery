@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#161616" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Poetry Slam</title>
+  <path d="M56 26h124a16 16 0 0 1 16 16v172H72a16 16 0 0 1-16-16z"/>
+  <path d="M72 26H38a16 16 0 0 0-16 16v28h34z" fill="#6fd3e0"/>
+  <path d="M56 194h160v14a22 22 0 0 1-22 22H78a22 22 0 0 1-22-22z" fill="#6fd3e0"/>
+  <path d="M88 68h56M88 108h44M88 148h16" fill="none"/>
+  <g transform="rotate(40 166 112)">
+    <path d="M144 34a10 10 0 0 1 10-10h24a10 10 0 0 1 10 10v124l-22 42-22-42z" fill="#6fd3e0"/>
+    <path d="M144 158h44l-22 42z"/>
+    <path d="M144 58h44" fill="none"/>
+  </g>
+</svg>
