@@ -22,12 +22,12 @@ const make = (more: Partial<GameDef<any, any>> = {}) =>
     data: true,
     setup: ({ content }) => ({ n: content.n }),
     moves: {
-      add(s, _, { content }) {
+      add(s: any, _: unknown, { content }: any) {
         s.n += content.n;
       },
     },
     ...more,
-  } as GameDef<any, any>);
+  } as any);
 
 describe('data in rules', () => {
   it("loads the day's file, or another at random", async () => {
