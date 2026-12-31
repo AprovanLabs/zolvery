@@ -131,7 +131,7 @@
   padding: 4px 8px;
   border: var(--z-line) solid var(--z-ink);
   border-radius: var(--z-radius);
-  background: var(--z-accent);
+  background: var(--z-paper);
   color: var(--z-ink);
   box-shadow: inset 0 -5px 0 rgb(22 22 22 / 25%);
   font: var(--z-font-number);

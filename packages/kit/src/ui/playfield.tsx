@@ -39,7 +39,7 @@ export interface PlayfieldProps {
   flip?: boolean;
   /** Whether a long field stands upright on a tall screen. Defaults to `auto`. */
   turn?: 'auto' | boolean;
-  /** Fill behind the field. */
+  /** Fill behind the field. Defaults to a neutral grey. */
   background?: string;
   /**
    * How a pointer plays. `point` sends the place pointed at, `stick` the
@@ -135,7 +135,7 @@ export function Playfield({
   label,
   flip = false,
   turn = 'auto',
-  background = 'var(--z-tint)',
+  background = 'var(--z-soft)',
   controls = 'point',
   tap = false,
   lift = 0,

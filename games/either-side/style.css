@@ -59,7 +59,7 @@ button.e-row:active:not(:disabled) {
 }
 @media (hover: hover) {
   button.e-row:hover:not(:disabled, [aria-pressed="true"]) {
-    background: var(--z-tint);
+    background: var(--z-soft);
   }
 }
 button.e-row[aria-pressed="true"],

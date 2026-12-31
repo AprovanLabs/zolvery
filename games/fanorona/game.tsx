@@ -193,7 +193,7 @@ export default function View({ state, move, result, seq }: ViewProps<typeof game
   const label = (m: Play) => `${m.take === 'a' ? 'Ahead' : 'Behind'}: take ${m.taken.length}`;
 
   return (
-    <Board accent="sand" width={cols > 5 ? 760 : 500} className="fanorona">
+    <Board accent="stone" width={cols > 5 ? 760 : 500} className="fanorona">
       <Seats
         scores={count.map((n, s) => (
           <span key={s} className="fn-count">

@@ -67,9 +67,6 @@ button.lc-lane:active .z-stack > .z-card[data-face]:last-child {
     transform: translateY(-3px);
   }
 }
-.long-crossing .z-card[data-slot] {
-  border-color: color-mix(in srgb, var(--z-deep) 45%, white);
-}
 .long-crossing .z-card[data-slot] .z-figure {
   --z-fig: calc(var(--z-card-w) * 0.45);
 }
@@ -139,22 +136,19 @@ button.lc-lane:active .z-stack > .z-card[data-face]:last-child {
   flex: none;
   width: 17px;
   height: 17px;
-  fill: var(--z-accent);
+  fill: var(--z-paper);
   stroke: var(--z-ink);
   stroke-width: 2.4;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 .lc-glyph[data-kind="well"] {
-  fill: var(--z-seat-0);
-}
-.lc-glyph[data-kind="cask"] {
-  fill: var(--z-wood);
+  fill: var(--z-accent);
 }
 .long-crossing .z-card .lc-glyph {
   width: 45%;
   fill: none;
-  stroke: color-mix(in srgb, var(--z-deep) 45%, white);
+  stroke: var(--z-faint);
 }
 
 .lc-camp {
@@ -166,7 +160,7 @@ button.lc-lane:active .z-stack > .z-card[data-face]:last-child {
   gap: var(--z-pile-gap);
   width: 100%;
   padding-top: 14px;
-  border-top: var(--z-line-thin) dashed color-mix(in srgb, var(--z-deep) 35%, transparent);
+  border-top: var(--z-line-thin) dashed var(--z-faint);
 }
 .long-crossing .lc-camp .z-pile {
   --z-card-w: min(60px, var(--lc-room));
@@ -218,7 +212,7 @@ button.lc-lane:active .z-stack > .z-card[data-face]:last-child {
 .lc-jar i {
   position: absolute;
   inset: auto 0 0;
-  background: var(--z-seat-0);
+  background: var(--z-accent);
   transition: height calc(var(--z-speed) * 2.5) ease-out;
 }
 .lc-water[data-low] .lc-jar i {

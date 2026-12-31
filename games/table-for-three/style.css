@@ -176,7 +176,7 @@
 @media (hover: hover) {
   .s-guest:not(:disabled):hover,
   .s-host:not(:disabled, [aria-pressed="true"]):hover {
-    background: var(--z-tint);
+    background: var(--z-soft);
   }
 }
 @media (max-width: 640px) {

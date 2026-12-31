@@ -47,7 +47,7 @@
   font-size: 14px;
 }
 .gr-count[data-ready] {
-  background: var(--z-accent);
+  background: var(--z-good);
 }
 .gr-count b,
 .gr-dead b {
