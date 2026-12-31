@@ -1,0 +1,211 @@
+.sp-bar {
+  padding: 0 4px;
+}
+.sp-bar > b {
+  color: var(--z-ink);
+  font: var(--z-font-number);
+}
+.sp-bar > :is(b, span) {
+  flex: none;
+}
+.sp-bar .z-meter {
+  display: flex;
+  flex: 0 1 190px;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.sp-bar .z-track {
+  flex: 1;
+  min-width: 40px;
+  height: 12px;
+}
+.spider .sp-table {
+  justify-content: flex-start;
+  padding: 12px 10px 14px;
+}
+.sp-cards {
+  width: 100%;
+  --sp-d: 0.14;
+  --sp-room: 3.8;
+  --sp-most: 0.48;
+  --sp-least: 0.38;
+  --sp-tight: 0.3;
+}
+.sp-cards .z-piles {
+  --z-pile-gap: clamp(2px, 0.9vw, 8px);
+  row-gap: 14px;
+}
+.sp-cards .z-pile {
+  --z-card-w: min(64px, calc((100cqw - 9 * var(--z-pile-gap)) / 10));
+}
+.sp-cards .sp-top .z-pile {
+  --z-card-w: 46px;
+}
+.sp-top {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+.sp-stock {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sp-cards .sp-home {
+  --z-fan-room: 55cqw;
+  --z-step: calc(var(--z-card-w) * 0.45);
+}
+.sp-col {
+  width: 100%;
+}
+/* Long columns close up, most of all above the run that can move. */
+.sp-col .z-pile {
+  --sp-left: calc(var(--sp-room) - var(--sp-down) * var(--sp-d));
+  --sp-fit: calc(var(--sp-left) / max(1, var(--sp-mid) + var(--sp-up)));
+  --sp-u: clamp(var(--sp-least), var(--sp-fit), var(--sp-most));
+  --sp-m: clamp(
+    var(--sp-tight),
+    (var(--sp-left) - var(--sp-up) * var(--sp-u)) /
+    max(1, var(--sp-mid)),
+    var(--sp-most)
+  );
+  width: 100%;
+  min-height: calc(var(--z-card-w) * 3.8);
+  align-content: start;
+}
+.sp-col .z-pile[data-spread="down"] .z-stack {
+  height: calc(
+    var(--z-card-w) *
+    (1.4 + var(--sp-down) * var(--sp-d) + var(--sp-mid) * var(--sp-m) + var(--sp-up) * var(--sp-u))
+  );
+}
+.sp-col .z-stack > .z-card[data-face] {
+  top: calc(
+    var(--z-card-w) *
+    (
+      min(var(--i), var(--sp-down)) *
+      var(--sp-d) +
+      clamp(0, var(--i) - var(--sp-down), var(--sp-mid)) *
+      var(--sp-m) +
+      max(0, var(--i) - var(--sp-down) - var(--sp-mid)) *
+      var(--sp-u)
+    )
+  );
+}
+.z-ghost > .z-card[data-hint] {
+  outline: 0;
+}
+.sp-col .z-card[data-down]::after {
+  content: none;
+}
+.sp-col .z-stack > .z-card:not(:last-child) .z-card-pip {
+  visibility: hidden;
+}
+.sp-cards .z-card[data-slot] {
+  border-color: color-mix(in srgb, var(--z-deep) 40%, white);
+  color: color-mix(in srgb, var(--z-deep) 60%, white);
+}
+.sp-cards .z-pile[data-target] .z-card[data-slot] {
+  border-color: var(--z-deep);
+  background: var(--z-tint);
+}
+.sp-cards .z-pile[data-target] .z-card:last-child:not([data-slot]) {
+  outline-color: var(--z-deep);
+}
+.sp-cards .z-card[data-slot] .sp-suit {
+  width: 46%;
+  opacity: 0.35;
+}
+.sp-cards .z-stack > .z-card[data-hint] {
+  outline: 3px solid var(--z-ink);
+  outline-offset: 1px;
+  background: var(--z-accent);
+}
+.sp-cards .z-stack > .z-card[data-hint][data-red] {
+  color: #a3121a;
+}
+.sp-col .z-card[data-across] .z-card-corner {
+  top: calc(var(--z-w) * 0.02);
+  font-size: calc(var(--z-w) * 0.34);
+}
+.sp-col .z-card[data-across] .z-card-corner .z-suit {
+  width: calc(var(--z-w) * 0.3);
+}
+
+/* Narrow columns give the rank the full width, with the suit beneath it. */
+@media (max-width: 560px) {
+  .z-board.spider {
+    padding-inline: 4px;
+  }
+  .spider .sp-bar,
+  .spider .z-controls {
+    padding-inline: 6px;
+  }
+  .spider .sp-table {
+    padding: 10px 3px 12px;
+  }
+  .sp-cards {
+    --sp-d: 0.2;
+    --sp-room: 9;
+    --sp-most: 0.98;
+    --sp-least: 0.86;
+    --sp-tight: 0.6;
+  }
+  .sp-cards[data-suits="1"] {
+    --sp-most: 0.72;
+    --sp-least: 0.62;
+    --sp-tight: 0.52;
+  }
+  .sp-cards .z-piles {
+    --z-pile-gap: 2px;
+    row-gap: 12px;
+  }
+  .sp-cards .sp-top {
+    padding-inline: 6px;
+  }
+  .sp-cards .sp-top .z-pile {
+    --z-card-w: min(40px, 12cqw);
+  }
+  .sp-col .z-pile {
+    min-height: calc(var(--z-card-w) * 8);
+  }
+  :is(.sp-col, .z-ghost) .z-card[data-across] .z-card-corner {
+    top: calc(var(--z-w) * 0.04);
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 0;
+    font-size: calc(var(--z-w) * 0.54);
+    line-height: 0.95;
+  }
+  :is(.sp-col, .z-ghost) .z-card[data-across] .z-card-corner b[data-ten] {
+    transform-origin: center;
+    transform: scaleX(0.78);
+    margin-right: 0;
+  }
+  :is(.sp-col, .z-ghost) .z-card[data-across] .z-card-corner .z-suit {
+    width: calc(var(--z-w) * 0.3);
+  }
+  .sp-col .z-stack > .z-card:last-child .z-card-corner .z-suit {
+    display: none;
+  }
+  .sp-cards[data-suits="1"] .sp-col .z-card-corner .z-suit,
+  body:has(.sp-cards[data-suits="1"]) .z-ghost .z-card-corner .z-suit {
+    display: none;
+  }
+  :is(.sp-col, .z-ghost) .z-card[data-across] .z-card-pip {
+    width: calc(var(--z-w) * 0.52);
+  }
+  .sp-cards .z-stack > .z-card[data-hint] {
+    outline-width: 2px;
+    outline-offset: 0;
+  }
+  .sp-cards .z-pile[data-target] .z-card:last-child:not([data-slot]) {
+    outline-offset: 0;
+  }
+  .sp-col .z-pile:focus-visible {
+    outline-offset: 0;
+  }
+}

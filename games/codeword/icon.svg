@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Codeword</title>
+  <rect x="24" y="24" width="96" height="96" rx="16" fill="#6fd3e0"/>
+  <rect x="136" y="24" width="96" height="96" rx="16"/>
+  <rect x="136" y="136" width="96" height="96" rx="16" fill="#6fd3e0"/>
+  <path d="M54 98l18-52 18 52M61 82h22M166 210l18-52 18 52M173 194h22" fill="none" stroke-width="12"/>
+  <path d="M170 60a14 14 0 1 1 20 13l-20 19h30" fill="none" stroke-width="12"/>
+</svg>

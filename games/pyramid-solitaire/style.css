@@ -1,0 +1,143 @@
+.py-bar {
+  padding: 0 4px;
+}
+.py-bar > b {
+  color: var(--z-ink);
+  font: var(--z-font-number);
+}
+.py-bar > :is(b, span) {
+  flex: none;
+}
+.py-bar .z-meter {
+  display: flex;
+  flex: 0 1 190px;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.py-bar .z-track {
+  flex: 1;
+  min-width: 40px;
+  height: 12px;
+}
+.pyramid .py-table {
+  padding: 16px 10px 12px;
+}
+.py-table .py-piles {
+  --py-g: 1.08;
+  --py-r: 0.56;
+  --py-w: min(calc(60px * var(--z-grow-cards, 1)), calc(100cqw / (6 * var(--py-g) + 1)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.py-cards {
+  position: relative;
+  width: calc(var(--py-w) * (6 * var(--py-g) + 1));
+  height: calc(var(--py-w) * (1.4 + 6 * var(--py-r)));
+}
+.py-spot {
+  position: absolute;
+  left: calc(var(--py-w) * var(--py-g) * var(--x) / 2);
+  top: calc(var(--py-w) * var(--py-r) * var(--row));
+}
+.py-spot:has(:focus-visible, [aria-pressed="true"]) {
+  z-index: 1;
+}
+.py-spot .z-pile {
+  --z-card-w: var(--py-w);
+}
+/* Only the top edge of a covered card shows, so its index runs across it. */
+.py-piles .z-card-corner {
+  top: calc(var(--z-w) * 0.05);
+  right: calc(var(--z-w) * 0.06);
+  left: calc(var(--z-w) * 0.06);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: auto;
+  font-size: calc(var(--z-w) * 0.4);
+}
+.py-piles .z-card-corner b[data-ten] {
+  transform-origin: left;
+  margin-right: -0.3em;
+}
+.py-piles .z-card-corner .z-suit {
+  width: calc(var(--z-w) * 0.32);
+}
+.py-piles .z-card-pip {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+}
+.py-piles .z-crown {
+  display: none;
+}
+.py-piles .z-card-pip[data-court] .z-suit {
+  width: 100%;
+}
+.py-spot[data-covered] .z-card[data-face] {
+  background: #e2e2e6;
+  border-color: #77777e;
+  color: #4a4a52;
+  box-shadow: none;
+}
+.py-spot[data-covered] .z-card-pip {
+  visibility: hidden;
+}
+.py-spot[data-covered] .z-card[data-face][data-red] {
+  color: #a33a40;
+}
+.py-foot {
+  display: flex;
+  align-items: start;
+  --py-f: min(calc(var(--py-w) * 1.15), calc(68px * var(--z-grow-cards, 1)));
+  gap: 18px;
+}
+.py-foot > div {
+  display: grid;
+  width: calc(var(--py-f) + 8px);
+  justify-items: center;
+  gap: 8px;
+}
+.py-foot .z-pile {
+  --z-card-w: var(--py-f);
+}
+.py-foot .z-card[data-slot] .py-recycle {
+  width: 50%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.py-foot [data-call] .z-card[data-face] {
+  outline: 3px solid var(--z-deep);
+  outline-offset: 2px;
+}
+.py-piles [data-hint] .z-card[data-face] {
+  outline: 3px solid var(--z-ink);
+  outline-offset: 2px;
+  background: var(--z-accent);
+}
+.py-piles [data-hint] .z-card[data-face][data-red] {
+  color: #a3121a;
+}
+@media (hover: hover) {
+  .py-spot button.z-pile:hover .z-card[data-face] {
+    transform: translateY(-4px);
+  }
+}
+@media (max-width: 460px) {
+  .pyramid .py-table {
+    padding: 14px 6px 10px;
+  }
+  .py-table .py-piles {
+    --py-g: 1.04;
+    --py-r: 0.62;
+  }
+  .py-foot {
+    --py-f: min(calc(var(--py-w) * 1.3), 64px);
+    gap: 14px;
+  }
+}

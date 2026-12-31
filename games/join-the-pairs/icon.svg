@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Join the Pairs</title>
+  <path d="M64 64h128v64H64v64h128" fill="none" stroke-width="20"/>
+  <rect x="28" y="28" width="72" height="72" rx="18" fill="#6fd3e0"/>
+  <rect x="156" y="156" width="72" height="72" rx="18" fill="#6fd3e0"/>
+  <path d="M58 56l8-8v32M186 184l8-8v32" fill="none" stroke-width="10"/>
+</svg>

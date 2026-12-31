@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Spider Solitaire</title>
+  <rect x="40" y="18" width="176" height="220" rx="24" fill="#c3a6ff"/>
+  <path d="M128 18v80M108 124l-30-24-8-22M108 140H76l-12-10M108 156H76l-12 12M110 170l-28 20-6 20M148 124l30-24 8-22M148 140h32l12-10M148 156h32l12 12M146 170l28 20 6 20" fill="none" stroke-width="11"/>
+  <circle cx="128" cy="148" r="30" fill="#111"/>
+</svg>
