@@ -52,7 +52,7 @@ import {
 } from 'zolvery/runtime';
 import { ApiFailure, api, unreachable } from '../app/api';
 import { fetchRules } from '../app/local';
-import { speed } from '../app/prefer';
+import { hurry, speed } from '../app/prefer';
 import { type LiveHost, liveHost } from '../boards/live';
 import { type Connection, path } from './connection';
 import { keep, keptOf, reporter, settle, unkeep } from './device';
@@ -505,7 +505,7 @@ export function directHost(
       const shared = {
         fail: giveUp,
         // Hidden tabs slow timers down, so don't pace bots there.
-        botDelayMs: { speed: () => (document.hidden ? null : speed()) },
+        botDelayMs: { speed: () => (document.hidden ? null : speed()), hurry: () => hurry() },
         audience: () => [
           seat,
           ...[...links.values()].filter((l) => l.open).map((l) => seatOf(l.who)),

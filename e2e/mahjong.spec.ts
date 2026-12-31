@@ -139,6 +139,7 @@ test('plays Mahjong at an online table', async ({ page, browser }) => {
   await expect(game.getByRole('region', { name: "Bo's side" })).toBeVisible();
 
   // Everyone else passes until someone may discard.
+  await expect.poll(async () => (await look(0)).state.discards.length).toBe(1);
   let o = await look(0);
   while (o.state.phase === 'claim')
     o = await send(o.turn[0], ['claim', { at: o.state.discards.length, take: 'pass' }], o.seq);
