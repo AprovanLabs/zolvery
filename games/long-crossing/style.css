@@ -1,0 +1,250 @@
+.long-crossing .lc-table {
+  gap: 12px;
+  padding: 12px 10px 14px;
+}
+.lc-progress {
+  width: 100%;
+  max-width: calc(400px * var(--z-grow-cards, 1));
+  padding-inline: 6px;
+}
+.lc-progress .z-meter {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+}
+.lc-progress .z-meter-label {
+  color: var(--z-ink);
+  white-space: nowrap;
+}
+.lc-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.lc-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.lc-key .z-suit:last-of-type {
+  margin-right: 3px;
+}
+
+.long-crossing .lc-piles {
+  --z-pile-gap: clamp(8px, 3vw, 20px);
+  --lc-room: calc((100cqw - 2 * var(--z-pile-gap)) / 3 - 8px);
+  row-gap: 12px;
+}
+.long-crossing .lc-lane {
+  --z-card-w: min(92px, var(--lc-room));
+  --z-step: calc(var(--z-card-w) * 0.52);
+  gap: 11px;
+}
+/* The front card stays put when a lane runs short. */
+.long-crossing .lc-lane .z-stack {
+  height: calc(var(--z-card-w) * 1.4 + var(--z-step));
+}
+.long-crossing .lc-lane .z-stack > .z-card[data-face] {
+  top: auto;
+  bottom: 0;
+}
+.long-crossing .lc-lane .z-stack > .z-card[data-face]:not(:last-child) {
+  bottom: var(--z-step);
+  box-shadow: none;
+}
+.long-crossing .lc-lane .z-stack > .z-card[data-face]:last-child:not([data-slot]) {
+  --z-lift: 4px;
+}
+button.lc-lane:active .z-stack > .z-card[data-face]:last-child {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--z-ink);
+}
+@media (hover: hover) {
+  button.lc-lane:hover:not(:active) .z-stack > .z-card[data-face]:last-child {
+    transform: translateY(-3px);
+  }
+}
+.long-crossing .z-card[data-slot] {
+  border-color: color-mix(in srgb, var(--z-deep) 45%, white);
+}
+.long-crossing .z-card[data-slot] .z-figure {
+  --z-fig: calc(var(--z-card-w) * 0.45);
+}
+.long-crossing .lc-lane[data-target] .z-card:last-child {
+  outline-color: var(--z-deep);
+}
+.long-crossing .lc-off .z-stack {
+  opacity: 0.4;
+}
+.long-crossing .lc-hint .z-stack > .z-card[data-face]:last-child {
+  background: var(--z-hold);
+  outline: 3px solid var(--z-ink);
+  outline-offset: 2px;
+}
+.long-crossing .lc-hint:not(.lc-sure) .z-card[data-red]:last-child {
+  color: #b3141b;
+}
+.long-crossing .lc-sure .z-stack > .z-card[data-face]:last-child {
+  background: var(--z-paper);
+  outline: 3px solid var(--z-red);
+  outline-offset: 2px;
+}
+
+.lc-effect {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-height: 48px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.lc-effect b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 62px;
+  height: 28px;
+  padding: 0 10px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 800 17px / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+}
+.lc-effect[data-tone="stride"] b {
+  background: var(--z-accent);
+}
+.lc-effect[data-tone="stride"],
+.lc-effect[data-tone="pour"],
+.lc-effect[data-tone="dry"] {
+  color: var(--z-ink);
+}
+.lc-effect[data-tone="pour"] b {
+  background: var(--z-hold);
+}
+.lc-effect[data-tone="dry"] b {
+  background: var(--z-bad);
+}
+.lc-effect[data-tone="none"] b {
+  border-color: var(--z-faint);
+  color: var(--z-muted);
+}
+
+.lc-glyph {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  fill: var(--z-accent);
+  stroke: var(--z-ink);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lc-glyph[data-kind="well"] {
+  fill: var(--z-seat-0);
+}
+.lc-glyph[data-kind="cask"] {
+  fill: var(--z-wood);
+}
+.long-crossing .z-card .lc-glyph {
+  width: 45%;
+  fill: none;
+  stroke: color-mix(in srgb, var(--z-deep) 45%, white);
+}
+
+.lc-camp {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: center;
+  align-items: end;
+  gap: var(--z-pile-gap);
+  width: 100%;
+  padding-top: 14px;
+  border-top: var(--z-line-thin) dashed color-mix(in srgb, var(--z-deep) 35%, transparent);
+}
+.long-crossing .lc-camp .z-pile {
+  --z-card-w: min(60px, var(--lc-room));
+}
+.long-crossing .lc-last .z-card[data-face] {
+  box-shadow: none;
+}
+.long-crossing .lc-camp .z-pile-note,
+.lc-water small {
+  display: block;
+  padding: 0 9px;
+  border: var(--z-line-thin) solid transparent;
+  border-radius: var(--z-pill);
+  line-height: 18px;
+}
+.long-crossing button.lc-cask .z-pile-note {
+  border-color: var(--z-ink);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font-weight: 700;
+}
+.long-crossing button.lc-cask[aria-pressed="true"] .z-pile-note {
+  background: var(--z-hold);
+}
+
+.lc-water {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.lc-water small {
+  color: var(--z-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.lc-jar {
+  --lc-w: min(calc(60px * var(--z-grow-cards, 1)), var(--lc-room));
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--lc-w) * 1.15);
+  height: calc(var(--lc-w) * 1.4);
+  overflow: hidden;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: calc(var(--lc-w) * 0.3) calc(var(--lc-w) * 0.3) calc(var(--lc-w) * 0.2)
+    calc(var(--lc-w) * 0.2);
+  background: var(--z-paper);
+}
+.lc-jar i {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--z-seat-0);
+  transition: height calc(var(--z-speed) * 2.5) ease-out;
+}
+.lc-water[data-low] .lc-jar i {
+  background: var(--z-bad);
+}
+.lc-jar b {
+  position: relative;
+  font: 800 calc(var(--lc-w) * 0.52) / 1 var(--z-display);
+}
+
+.lc-trail {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(8, auto);
+  justify-content: center;
+  gap: 10px 6px;
+  padding-block: 8px;
+}
+.lc-trail .z-chip {
+  justify-content: center;
+  min-width: 100%;
+  box-sizing: border-box;
+  font-size: calc(14px * var(--z-grow-cards, 1));
+}
+@media (max-width: 400px) {
+  .lc-trail {
+    gap: 8px 3px;
+  }
+}
