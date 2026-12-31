@@ -192,6 +192,30 @@ test('brings guests back to the table and explains closed ones @phone', async ({
   await expect(page.getByRole('heading', { name: 'This table has closed' })).toBeVisible();
 });
 
+test('manages seats and hands over hosting @phone', async ({ page, browser }) => {
+  const slug = await s.real('yacht-dice');
+  const ada = await player(browser, page, 'Ada');
+  const bo = await player(browser, page, 'Bo');
+  await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
+  await button(ada.page, 'Open a table').click();
+  const link = await ada.page.getByLabel('Invite link').inputValue();
+  const seats = ada.page.getByRole('list', { name: 'Players' });
+  await button(ada.page, 'Add computer').click();
+  await expect(seats).toContainText('Medium computer');
+  await button(ada.page, 'Remove Bot').click();
+  await expect(button(ada.page, 'Need 1 more')).toBeDisabled();
+
+  await join(bo.page, link);
+  await expect(seats).toContainText(bo.name);
+  expect(await fits(ada.page)).toBe(true);
+  await button(ada.page, 'Leave table').click();
+  const ask = ada.page.getByRole('dialog');
+  await expect(ask).toContainText(`${bo.name} becomes the host.`);
+  await ask.getByRole('button', { name: 'Leave table' }).click();
+  await expect(ada.page).toHaveURL(/mode=online/);
+  await expect(bo.page.getByRole('list', { name: 'Players' })).toContainText('Host');
+});
+
 test('shows why a table could not open', async ({ page, browser }) => {
   const ada = await player(browser, page, 'Ada');
   await ada.page.route('**/api/tables', (r) =>

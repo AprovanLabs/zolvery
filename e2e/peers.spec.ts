@@ -189,7 +189,11 @@ test('invites people played with before @phone', async ({ page, browser }) => {
   expect(await fits(ada.page)).toBe(true);
 
   await cy.page.goto(s.url);
-  await button(cy.page, `Decline ${ada.name}'s invitation`).click();
+  await expect(button(cy.page, `Decline ${ada.name}'s invitation`)).toBeVisible();
+  await cy.page.goto(link);
+  await button(cy.page, 'Decline').click();
+  await expect(cy.page).toHaveURL(`${s.url}/`);
+  expect(await get(cy.page, '/table-invites')).toEqual([]);
   await expect(cy.page.getByText(`${ada.name} invited you`)).toHaveCount(0);
 
   await bo.page.goto(`${s.url}/privacy`);

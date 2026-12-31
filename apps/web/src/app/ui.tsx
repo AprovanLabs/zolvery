@@ -867,7 +867,10 @@ export function CopyField({
   value: string;
   multiline?: boolean;
   primary?: boolean;
-  /** On touch screens, also offers the system's share sheet for this link. */
+  /**
+   * Makes this a link to pass on, joined to its button and named only for
+   * screen readers. On touch screens, the system's share sheet comes first.
+   */
   share?: Omit<Shared, 'url'> & { label: string };
 }) {
   const native = !!share && host.sheet();
@@ -895,13 +898,18 @@ export function CopyField({
     onFocus: (e: { target: HTMLInputElement | HTMLTextAreaElement }) => e.target.select(),
   };
   const field = (
-    <div className="field copy-field" data-multiline={multiline || undefined}>
-      <span>{label}</span>
+    <div
+      className="field copy-field"
+      data-multiline={multiline || undefined}
+      data-link={share ? true : undefined}
+    >
+      {!share && <span>{label}</span>}
       <div>
+        {share && <Icon name="link" />}
         {multiline ? <textarea rows={4} {...props} /> : <input {...props} />}
         <Button kind={primary && !native ? 'primary' : 'secondary'} onClick={copy}>
           <Icon name={copied ? 'check' : 'copy'} />
-          <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+          <span aria-live="polite">{copied ? 'Copied' : share ? 'Copy link' : 'Copy'}</span>
         </Button>
       </div>
     </div>
@@ -909,7 +917,6 @@ export function CopyField({
   if (!native) return field;
   return (
     <div className="share-field">
-      {field}
       <Button
         kind={primary ? 'primary' : 'secondary'}
         onClick={async () => {
@@ -922,6 +929,7 @@ export function CopyField({
         <Icon name="share" />
         {share.label}
       </Button>
+      {field}
     </div>
   );
 }
