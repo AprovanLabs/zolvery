@@ -1,6 +1,6 @@
 // Entry of /sw.js. The build fills in BUILD.
 import { pathOf, shown, windowFor } from './push';
-import type { Build, FrameStored, Opened, Reach, StoreFrame } from './shared';
+import type { Build, FrameStored, Opened, Reach, Stale, StoreFrame } from './shared';
 import { createWorker } from './worker';
 
 declare const BUILD: Build;
@@ -42,17 +42,19 @@ const sw = self as unknown as {
   ): void;
 };
 
+async function tell(m: Reach | Stale) {
+  for (const c of await sw.clients.matchAll({ type: 'window', includeUncontrolled: false }))
+    c.postMessage(m);
+}
+
 const worker = createWorker({
   build: BUILD,
   origin: sw.location.origin,
   caches,
   fetch: (input, init) => fetch(input, init),
   activate: () => sw.skipWaiting(),
-  async reach(offline) {
-    const m: Reach = { type: 'reach', offline };
-    for (const c of await sw.clients.matchAll({ type: 'window', includeUncontrolled: false }))
-      c.postMessage(m);
-  },
+  reach: (offline) => tell({ type: 'reach', offline }),
+  stale: (slug) => tell({ type: 'stale', slug }),
 });
 
 sw.addEventListener('install', (e) => e.waitUntil(worker.install()));

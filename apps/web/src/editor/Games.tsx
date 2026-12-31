@@ -56,7 +56,14 @@ function Templates() {
 function statusOf(g: MakerGame) {
   if (g.hidden) return 'Hidden by a moderator';
   if (!g.live) return 'Draft';
-  const where = g.listed === undefined ? '' : g.listed ? 'Listed · ' : 'Private · ';
+  const where =
+    g.listed === undefined
+      ? ''
+      : g.unlisted
+        ? 'Unlisted by a moderator · '
+        : g.listed
+          ? 'Listed · '
+          : 'Private · ';
   return `${where}Version ${g.live}${g.changed ? ', unpublished changes' : ' live'}`;
 }
 

@@ -169,7 +169,7 @@ export default defineFeature({
       const meta = g.ownerId === null ? (built ?? {}) : (e?.meta ?? {});
       const c = e?.curation ?? builtIn(g);
       const since = usage.since(g.slug);
-      const also = together.get(g.slug)?.filter((s) => !live || live.has(s));
+      const also = together.get(g.slug)?.filter((s) => (live ? live.has(s) : !listed.withheld(s)));
       return {
         ...rest,
         ...(hasMeta(meta) ? { meta } : {}),

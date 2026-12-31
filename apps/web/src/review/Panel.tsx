@@ -185,7 +185,13 @@ export function Panel({ draft, files, save, refresh }: EditorHandle) {
               </Section>
             )}
             <Section title={state.listed ? 'Public catalog' : 'List publicly'}>
-              {state.listed && (
+              {state.unlisted && (
+                <p className="muted">
+                  A moderator unlisted this game. Only you and moderators can play it until a
+                  moderator relists it. Its leaderboards are kept, and updates still need review.
+                </p>
+              )}
+              {state.listed && !state.unlisted && (
                 <p className="muted">
                   Version {draft.live} is in the public catalog. Updates go live once a reviewer
                   approves them.{same && !waiting && ' Edit the game to submit one.'}
@@ -221,7 +227,7 @@ export function Panel({ draft, files, save, refresh }: EditorHandle) {
                     Daily content
                   </ButtonLink>
                 )}
-                {state.listed && offered(actor, 'game.delete', draft) && (
+                {state.listed && !state.unlisted && offered(actor, 'game.delete', draft) && (
                   <Unlist id={draft.id} name={draft.name} done={changed} />
                 )}
               </div>

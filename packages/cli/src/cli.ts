@@ -245,7 +245,14 @@ async function run(argv: string[], io: Io): Promise<number> {
       else if (!games.length) out('No games yet.');
       else
         for (const g of games) {
-          const where = g.listed === undefined ? '' : g.listed ? ' listed' : ' private';
+          const where =
+            g.listed === undefined
+              ? ''
+              : g.unlisted
+                ? ' unlisted'
+                : g.listed
+                  ? ' listed'
+                  : ' private';
           out(`${g.id}  ${g.name}  ${g.live ? `v${g.live}${where} /play/${g.slug}` : 'draft'}`);
         }
       return 0;

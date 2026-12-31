@@ -214,6 +214,9 @@ export function Decide({
           Decline
         </Button>
       </div>
+      {r.detail.unlisted && (
+        <p className="hint">This game is unlisted and stays so until a moderator relists it.</p>
+      )}
       {game && !r.listed && (
         <p className="hint">Listing clears leaderboards from private testing.</p>
       )}

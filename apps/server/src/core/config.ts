@@ -217,6 +217,8 @@ export const BUDGET = {
     invitesPerMinute: 60,
     /** Private games listed for one player. */
     shared: 100,
+    /** Games moderators may keep unlisted at once. */
+    unlisted: 400,
     /** Submissions in each list of the queue. */
     queue: 50,
     /** Decided submissions kept for each game. */

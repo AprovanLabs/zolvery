@@ -16,7 +16,7 @@ import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { body, gameFor } from '../matches/shared';
-import { PUBLISHING } from '../publish/service';
+import { LISTINGS, PUBLISHING } from '../publish/service';
 
 // `seq` orders favorites, newest highest.
 const SQL = `
@@ -48,7 +48,12 @@ export default defineFeature({
       app.services.find(PUBLISHING)?.onRetire((slug) => {
         store.run('DELETE FROM favorites WHERE game = ?', slug);
       });
-      former = formerSlugs(await app.catalog.list());
+      const games = [...(await app.catalog.list())];
+      for (const slug of app.services.find(LISTINGS)?.unlisted() ?? []) {
+        const g = await app.catalog.get(slug);
+        if (g) games.push(g);
+      }
+      former = formerSlugs(games);
       store.tx(() => {
         for (const [old, slug] of former) {
           store.run('UPDATE OR IGNORE favorites SET game = ? WHERE game = ?', slug, old);

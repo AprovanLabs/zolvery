@@ -60,11 +60,13 @@ function LinkField({
   to,
   primary = true,
   table,
+  text = `Try my private game ${name}`,
 }: {
   name: string;
   to: string;
   primary?: boolean;
   table?: string;
+  text?: string;
 }) {
   return (
     <CopyField
@@ -74,7 +76,7 @@ function LinkField({
       share={{
         label: 'Share invite',
         title: name,
-        text: `Try my private game ${name}`,
+        text,
         ...(table ? { table: { id: table } } : {}),
       }}
     />
@@ -230,6 +232,22 @@ export function TableLink({
   const { actor } = useSession();
   if (offered(actor, 'game.invite', game))
     return <MakerLink game={game} table={table} primary={primary} />;
+  if (game.unlisted)
+    return (
+      <div className="rv-group">
+        <LinkField
+          name={game.manifest.name}
+          to={sharePath(table)}
+          table={table}
+          primary={primary}
+          text={`Join my game of ${game.manifest.name}`}
+        />
+        <p className="hint">
+          Only moderators{game.ownerId ? ` and ${game.author}` : ''} can join while this game is
+          unlisted.
+        </p>
+      </div>
+    );
   return (
     <div className="rv-group">
       <LinkField name={game.manifest.name} to={sharePath(table)} table={table} primary={primary} />

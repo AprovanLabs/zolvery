@@ -166,6 +166,19 @@ export default defineFeature({
       );
 
     let gated = false;
+    const built = await base.list();
+    const house = new Set(built.map((g) => g.slug));
+    // A renamed first-party game stays unlisted.
+    store.tx(() => {
+      for (const [old, slug] of formerSlugs(built)) {
+        store.run('UPDATE OR IGNORE unlisted_games SET slug = ? WHERE slug = ?', slug, old);
+        store.run('DELETE FROM unlisted_games WHERE slug = ?', old);
+        store.run('UPDATE maker_games SET parent_slug = ? WHERE parent_slug = ?', slug, old);
+      }
+    });
+    // Bounded by `BUDGET.review.unlisted`.
+    let away = new Set(db.unlisted());
+    const isAway = (slug: string) => gated && away.has(slug);
     const catalog = makerCatalog(
       base,
       db,
@@ -174,6 +187,8 @@ export default defineFeature({
       config.frameOrigin,
       (ids) => people.names(ids),
       () => gated,
+      built,
+      isAway,
     );
     app.catalog = catalog;
     const mine = (g: GameRow): MakerGame => {
@@ -288,6 +303,8 @@ export default defineFeature({
         key,
       );
       for (const { slug } of gone) {
+        store.run('DELETE FROM unlisted_games WHERE slug = ?', slug);
+        away.delete(slug);
         matches.drop(slug);
         for (const r of retirers) r(slug);
       }
@@ -626,6 +643,15 @@ export default defineFeature({
       };
     };
     const watchers: ((slug: string, listed: boolean) => void)[] = [];
+    const unlisters: ((slug: string, on: boolean) => void)[] = [];
+    /** Names of games a moderator unlisted, which stay taken. */
+    const awayNames = () =>
+      [...away].flatMap((slug) => {
+        const b = built.find((g) => g.slug === slug);
+        if (b) return [{ slug, manifest: b.manifest }];
+        const m = db.bySlug(slug)?.live_manifest;
+        return m ? [{ slug, manifest: JSON.parse(m) as Manifest }] : [];
+      });
     app.services.provide(LISTINGS, {
       listedAt: (slug) =>
         store.get<{ listed: number | null }>('SELECT listed FROM maker_games WHERE slug = ?', slug)
@@ -649,7 +675,9 @@ export default defineFeature({
       },
       async prepare(id, { seq, number, note = '', reset = false, scan }) {
         const g = need(id);
-        const others = (await app.catalog.list()).filter((x) => x.slug !== g.slug);
+        const others = [...(await app.catalog.list()), ...awayNames()].filter(
+          (x) => x.slug !== g.slug,
+        );
         const full: ScanOptions = {
           taken: others.map((x) => x.manifest.name),
           remix: !!g.parent,
@@ -723,9 +751,49 @@ export default defineFeature({
           if (!g || g.listed === null) throw new HttpError(409, "This game isn't listed");
           store.run('UPDATE maker_games SET listed = NULL WHERE id = ?', g.id);
           if (revoke) store.run('UPDATE maker_versions SET approved = 0 WHERE game = ?', g.id);
+          // The game is private now, and only another review lists it.
+          store.run('DELETE FROM unlisted_games WHERE slug = ?', slug);
+          away.delete(slug);
           for (const w of watchers) w(slug, false);
         });
       },
+      withheld(slug) {
+        if (!isAway(slug)) return null;
+        const g = house.has(slug) ? null : db.bySlug(slug);
+        return {
+          ownerId: g?.owner ?? null,
+          hidden: !!g?.hidden,
+          private: true,
+          unlisted: true,
+        };
+      },
+      unlisted: () => (gated ? db.unlisted() : []),
+      setUnlisted(slug, on) {
+        if (!gated) throw new HttpError(409, "Games can't be unlisted here");
+        store.tx(() => {
+          if (away.has(slug) === on) return;
+          if (on) {
+            if (!house.has(slug)) {
+              const g = db.bySlug(slug);
+              if (!g?.live) throw new HttpError(404, 'That game was not found');
+              if (g.listed === null) throw new HttpError(409, "This game isn't listed");
+            }
+            const most = BUDGET.review.unlisted;
+            if (away.size >= most)
+              throw new HttpError(409, `At most ${most} games can be unlisted. Relist one first.`);
+            store.run('INSERT OR IGNORE INTO unlisted_games VALUES (?, ?)', slug, Date.now());
+          } else store.run('DELETE FROM unlisted_games WHERE slug = ?', slug);
+          away = new Set(db.unlisted());
+          try {
+            for (const u of unlisters) u(slug, on);
+          } catch (e) {
+            if (on) away.delete(slug);
+            else away.add(slug);
+            throw e;
+          }
+        });
+      },
+      onUnlist: (fn) => void unlisters.push(fn),
     });
 
     route('GET /api/maker/games/:id/versions', (ctx) => {

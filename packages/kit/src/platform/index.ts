@@ -43,6 +43,8 @@ export interface GameSummary {
   private?: true;
   /** Set when the viewer was invited to this private game. */
   invited?: true;
+  /** Set with `private` while a moderator keeps the game out of the catalog. */
+  unlisted?: true;
   icon: string | null;
   manifest: Manifest;
   /** The game this one was remixed from. */

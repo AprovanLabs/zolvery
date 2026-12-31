@@ -12,6 +12,10 @@ This feature calls `LISTINGS.gate()` from [publishing](../publish/README.md). A 
 
 `REVIEW_LIMITS` in `packages/kit/src/platform/review.ts` caps players per game (25), open submissions per maker (2), and the size of notes, playthroughs, and content. `BUDGET.review` holds the rest.
 
+## Unlisted games
+
+Moderators unlist and relist any listed game from **About** on its page, and find unlisted games on the home page and at `/moderation`. See [decision 0075](../../../../docs/decisions/0075-unlisting-games.md). An unlisted game is `private` and `unlisted`, `ACCESS` admits no invited players to it, and `GET /api/shared` returns it to moderators and its maker.
+
 ## Checks
 
 `scanGame` in `packages/kit/src/maker/scan.ts` is the stricter tier of `checkGame`, turned on with `scan`. Throw `warn()` from a check to advise without blocking. `known: false` suits a dry run that can't see uploads or playthroughs.
@@ -33,7 +37,7 @@ Types are in `packages/kit/src/platform/review.ts`.
 - Invitations: `GET` and `POST /api/games/:slug/invites`, `POST .../link`, `POST .../:player/remove`
 - Joining: `GET` and `POST /api/join/:token`, `POST .../guest`, `GET /api/shared`, `POST /api/shared/:slug/leave`
 - Makers: `GET /api/maker/reviews`, `GET /api/maker/games/:id/review`, `POST .../scan`, `/submit`, `/withdraw`, `/unlist`
-- Reviewers: `GET /api/review[/:id]`, `POST /api/review/:id[/scan]`, `POST /api/games/:slug/delist`
+- Reviewers: `GET /api/review[/:id]`, `POST /api/review/:id[/scan]`, `POST /api/games/:slug/delist`, `POST /api/games/:slug/unlisted`
 
 With `ZOLVERY_DEV=1`, `POST /api/dev/list/:slug` lists a game without review. `publish()` in `e2e/people.ts` uses it, and `release()` leaves a game private.
 

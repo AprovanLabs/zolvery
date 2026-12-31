@@ -58,6 +58,8 @@ export const MIGRATIONS = [
   UPDATE maker_versions SET approved = 1;
   CREATE TABLE maker_key (key TEXT NOT NULL);
   INSERT INTO maker_key VALUES (lower(hex(randomblob(32))));`,
+  // Games of any kind a moderator keeps out of the catalog. Their listing stays as it was.
+  `CREATE TABLE unlisted_games (slug TEXT PRIMARY KEY, at INTEGER NOT NULL);`,
 ];
 
 export const newId = () => randomBytes(9).toString('base64url');
@@ -93,6 +95,8 @@ export interface GameRow {
   live_icon: string | null;
   live_manifest: string | null;
   listed: number | null;
+  unlisted: number;
+  parent_unlisted: number;
 }
 
 export interface VersionRow {
@@ -118,16 +122,20 @@ export interface VersionRow {
 // A hidden maker's games are hidden with them.
 const GAMES = `SELECT g.id, g.owner, g.name, g.slug, g.live, (g.hidden OR o.hidden) AS hidden,
   g.parent, CASE WHEN pp.hidden THEN 'a former maker' ELSE pp.name END AS parent_author, g.seq, g.digest, g.updated, g.listed, v.version AS live_version, v.digest AS live_digest,
-  v.icon AS live_icon, v.manifest AS live_manifest
+  v.icon AS live_icon, v.manifest AS live_manifest,
+  u.slug IS NOT NULL AS unlisted, pu.slug IS NOT NULL AS parent_unlisted
   FROM maker_games g JOIN players o ON o.id = g.owner LEFT JOIN maker_versions v ON v.game = g.id AND v.number = g.live
   LEFT JOIN maker_games pg ON pg.slug = g.parent_slug
-  LEFT JOIN players pp ON pp.id = pg.owner`;
+  LEFT JOIN players pp ON pp.id = pg.owner
+  LEFT JOIN unlisted_games u ON u.slug = g.slug
+  LEFT JOIN unlisted_games pu ON pu.slug = g.parent_slug`;
 
 export const iconUrl = (version: string, icon: string | null) =>
   icon ? `/g/${version}/icon` : null;
 
 export const creditOf = (g: GameRow): Credit | null => {
   if (!g.parent) return null;
+  if (g.parent_unlisted) return { slug: '', name: 'an unavailable game', author: '' };
   const c: Credit = JSON.parse(g.parent);
   return g.parent_author ? { ...c, author: g.parent_author } : c;
 };
@@ -142,6 +150,7 @@ export const toMakerGame = (g: GameRow): MakerGame => ({
   updatedAt: g.updated,
   live: g.live,
   changed: g.live_digest !== g.digest,
+  ...(g.unlisted ? { unlisted: true as const } : {}),
   parent: creditOf(g),
 });
 
@@ -163,17 +172,29 @@ export function makerDb(db: Store) {
       db.all<GameRow>(`${GAMES} WHERE g.owner = ? ORDER BY g.updated DESC`, owner),
     published: (limit: number, listedOnly = false) =>
       db.all<GameRow>(
-        `${GAMES} WHERE g.live IS NOT NULL ${listedOnly ? 'AND g.listed IS NOT NULL' : ''} ORDER BY v.published DESC LIMIT ?`,
+        `${GAMES} WHERE g.live IS NOT NULL AND u.slug IS NULL ${listedOnly ? 'AND g.listed IS NOT NULL' : ''} ORDER BY v.published DESC LIMIT ?`,
         limit,
       ),
     key: () => db.get<{ key: string }>('SELECT key FROM maker_key')!.key,
     /** What decides whether a version's files are public. */
     exposure: (v: string) =>
-      db.get<{ approved: number; listed: number | null; icon: string | null }>(
-        `SELECT v.approved, v.icon, g.listed FROM maker_versions v JOIN maker_games g ON g.id = v.game
+      db.get<{
+        approved: number;
+        listed: number | null;
+        icon: string | null;
+        unlisted: number;
+      }>(
+        `SELECT v.approved, v.icon, g.listed, u.slug IS NOT NULL AS unlisted
+         FROM maker_versions v JOIN maker_games g ON g.id = v.game
+         LEFT JOIN unlisted_games u ON u.slug = g.slug
          WHERE v.version = ?`,
         v,
       ),
+    /** Games a moderator unlisted, newest first. */
+    unlisted: () =>
+      db
+        .all<{ slug: string }>('SELECT slug FROM unlisted_games ORDER BY at DESC, rowid DESC')
+        .map((r) => r.slug),
     files: (id: string) =>
       db.get<{ files: string }>('SELECT files FROM maker_games WHERE id = ?', id)?.files ?? '{}',
     version: (game: string, n: number) =>

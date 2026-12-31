@@ -16,5 +16,7 @@ export function listing(app: App) {
       g.ownerId === null ? null : (find()?.listedAt(g.slug) ?? null),
     /** Call from `app.onStart`, once every feature is set up. */
     onChange: (fn: (slug: string, listed: boolean) => void) => find()?.onChange(fn),
+    /** Whether a moderator keeps the game out of the catalog for now. */
+    withheld: (slug: string) => !!find()?.withheld(slug),
   };
 }

@@ -1,6 +1,6 @@
 # Moderation
 
-Signed-in players report games, leaderboard entries, and other players. Moderators review reports at `/moderation` and hide or restore what they concern.
+Signed-in players report games, leaderboard entries, and other players. Moderators review reports at `/moderation` and hide or restore what they concern. They can also [unlist any game](../review/README.md#unlisted-games) for a while.
 
 ## Reports and hiding
 

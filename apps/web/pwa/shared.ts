@@ -76,6 +76,13 @@ export interface Opened {
   path: string;
 }
 
+/** Sent by the worker when a stored game may have been withdrawn. */
+export interface Stale {
+  type: 'stale';
+  /** The one game the server refused, when that is what gave it away. */
+  slug?: string;
+}
+
 /** Sent by the worker when it starts or stops answering from this device. */
 export interface Reach {
   type: 'reach';

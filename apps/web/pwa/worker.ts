@@ -1,5 +1,11 @@
 // Caching rules of the service worker. See README.md.
-import { GUEST, gatewayDown, OFFLINE_HEADER, type Session } from 'zolvery/platform';
+import {
+  type GameSummary,
+  GUEST,
+  gatewayDown,
+  OFFLINE_HEADER,
+  type Session,
+} from 'zolvery/platform';
 import { platformDay } from 'zolvery/runtime';
 import { createLibrary, isGameFile, LIBRARY, LibraryError, type StoreFrames } from './library';
 import { type Answer, type Ask, type Build, ONLINE_ONLY } from './shared';
@@ -53,6 +59,8 @@ export interface Env {
   fetch: (input: Request | string, init?: RequestInit) => Promise<Response>;
   /** Tells open pages that the connection changed. */
   reach: (offline: boolean) => void;
+  /** Tells open pages that a stored game may have been withdrawn. */
+  stale?: (slug?: string) => void;
   activate: () => Promise<void>;
   waitMs?: number;
 }
@@ -133,13 +141,37 @@ export function createWorker(env: Env) {
     return shell;
   }
 
+  const slugOf = (path: string) => {
+    try {
+      return decodeURIComponent(GAME.exec(path)![1]);
+    } catch {
+      return '';
+    }
+  };
+
+  /** Has pages check stored games that an answer suggests are gone. Nothing of it is kept. */
+  async function watch(path: string, res: Response) {
+    const saved = (await library.list()).map((g) => g.game.slug);
+    if (!saved.length) return;
+    if (path === '/api/games') {
+      if (!res.ok) return;
+      const live = new Set(((await res.json()) as GameSummary[]).map((g) => g.slug));
+      if (saved.some((s) => !live.has(s))) env.stale?.();
+      return;
+    }
+    const slug = slugOf(path);
+    if (!saved.includes(slug)) return;
+    // Only moderators and makers still receive an unlisted game.
+    const gone =
+      [401, 403, 404].includes(res.status) ||
+      (res.ok && !!((await res.json()) as GameSummary).private);
+    if (gone) env.stale?.(slug);
+  }
+
   async function fallback(path: string): Promise<Response> {
     if (path === '/api/session') return offlineJson(offlineSession(await library.frameOrigin()));
     if (path === '/api/games') return offlineJson(await library.catalog());
-    let slug = '';
-    try {
-      slug = decodeURIComponent(GAME.exec(path)![1]);
-    } catch {}
+    const slug = slugOf(path);
     const game = await library.game(slug);
     if (!game && (await library.onlineOnly(slug)))
       return offlineJson({ error: 'This game needs a connection.' }, ONLINE_ONLY);
@@ -155,6 +187,7 @@ export function createWorker(env: Env) {
     const res = await network(req);
     if (res && !gatewayDown(res)) {
       setOffline(false);
+      if (!probe && env.stale) watch(path, res.clone()).catch(() => {});
       return res;
     }
     setOffline(true);

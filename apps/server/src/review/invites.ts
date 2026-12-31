@@ -76,6 +76,9 @@ export function createInvites(app: App) {
       game,
     )!.n;
   const invited = (game: string, player: string) => row(game, player)?.removed === 0;
+  /** Invitations wait while a moderator keeps the game unlisted. */
+  const admitted = (game: string, player: string) =>
+    !listings.withheld(game) && invited(game, player);
   const add = (game: string, owner: string, player: string) =>
     store.run(
       'INSERT OR REPLACE INTO review_players (game, player, owner, at) VALUES (?, ?, ?, ?)',
@@ -126,8 +129,8 @@ export function createInvites(app: App) {
   };
 
   app.services.provide(ACCESS, {
-    invited,
-    players: (slug) => rows(slug).map((r) => r.player),
+    invited: admitted,
+    players: (slug) => (listings.withheld(slug) ? [] : rows(slug).map((r) => r.player)),
     canGrant: grantable,
     grant: (slug, by, player) =>
       store.tx(() => {
@@ -275,7 +278,7 @@ export function createInvites(app: App) {
       ctx.params.token,
     )?.game;
     const g = slug ? await app.catalog.get(slug) : null;
-    if (!g?.ownerId || g.hidden) throw gone();
+    if (!g?.ownerId || g.hidden || g.unlisted) throw gone();
     const me = ctx.actor.id;
     if (me && (apart(g.ownerId, me) || row(g.slug, me)?.removed)) throw gone();
     return g;
@@ -285,7 +288,7 @@ export function createInvites(app: App) {
 
   function accept(a: Actor, g: GameDetail, token: string): Joined {
     store.tx(() => {
-      if (linkOf(g.slug) !== token) throw gone();
+      if (linkOf(g.slug) !== token || listings.withheld(g.slug)) throw gone();
       if (inside(a, g)) return;
       requireCan(a, 'game.join', offer(g));
       if (apart(g.ownerId!, a.id!) || row(g.slug, a.id!)?.removed) throw gone();
@@ -339,9 +342,14 @@ export function createInvites(app: App) {
         BUDGET.review.shared,
       )
       .map((r) => r.game);
+    const away = can(actor, 'moderate')
+      ? listings.unlisted()
+      : actor.maker
+        ? publishing.games(actor.id).flatMap((g) => (g.slug && g.unlisted ? [g.slug] : []))
+        : [];
     const out: GameSummary[] = [];
-    for (const slug of [...theirs, ...own].slice(0, BUDGET.review.shared)) {
-      if (listings.listedAt(slug) !== null) continue;
+    const shared = [...theirs, ...own].slice(0, BUDGET.review.shared);
+    for (const slug of [...away, ...shared.filter((s) => listings.listedAt(s) === null)]) {
       const g = await app.catalog.get(slug);
       if (!g?.private) continue;
       const { frame: _, rules: __, guide: ___, ...seen } = seenBy(app, actor, g);
@@ -352,7 +360,7 @@ export function createInvites(app: App) {
   app.route('POST /api/shared/:slug/leave', ({ actor, params }) => {
     if (!actor.id) throw new HttpError(401, 'Sign in first');
     store.tx(() => {
-      if (invited(params.slug, actor.id!)) drop(params.slug, actor.id!);
+      if (admitted(params.slug, actor.id!)) drop(params.slug, actor.id!);
     });
     return { ok: true };
   });

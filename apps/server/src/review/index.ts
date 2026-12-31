@@ -20,6 +20,7 @@ import {
   type ReviewState,
   type ReviewStatus,
   type ScanBuild,
+  type SetUnlisted,
   type Submission,
   type SubmitRequest,
   type SubmitResult,
@@ -457,6 +458,7 @@ export default defineFeature({
         const latest = latestOf(g.id);
         return {
           listed: !!g.listed,
+          ...(g.unlisted ? { unlisted: true as const } : {}),
           latest: latest ? show([latest])[0] : null,
           players: g.slug ? invites.count(g.slug) : 0,
           number,
@@ -579,6 +581,11 @@ export default defineFeature({
         const g = owned(ctx);
         ctx.require('game.delete', g);
         if (!g.slug || !g.listed) throw new HttpError(409, "This game isn't listed");
+        if (g.unlisted)
+          throw new HttpError(
+            409,
+            'A moderator unlisted this game, so only a moderator can move it',
+          );
         listings.unlist(g.slug);
         return publishing.game(g.id);
       },
@@ -721,6 +728,17 @@ export default defineFeature({
         });
       },
       reviewer,
+    );
+
+    app.route(
+      'POST /api/games/:slug/unlisted',
+      async ({ params, body: read }) => {
+        const { on } = body<SetUnlisted>(await read());
+        if (typeof on !== 'boolean') throw new HttpError(400, 'Say whether to unlist the game');
+        listings.setUnlisted(params.slug, on);
+        return { ok: true };
+      },
+      { ...reviewer, bodyBytes: 1024 },
     );
 
     // Lets tests and local development skip review.

@@ -91,6 +91,9 @@ describe('data files', () => {
     expect(dataBase(`/g/${v}/rules.js`)).toBe(`/g/${v}`);
     expect(dataBase(`https://f.test/f/${v}?embed=1`)).toBe(`/g/${v}`);
     expect(dataBase(`/f/${v}${v}`)).toBeNull();
+    const signed = v + 'b'.repeat(40);
+    expect(dataBase(`/g/${signed}/rules.js`)).toBe(`/g/${signed}`);
+    expect(dataBase(`https://f.test/f/${signed}`)).toBe(`/g/${signed}`);
     const call = dataBridge(() => 'next', loaderOf(DATA));
     expect(await call('match', 'data', { key: 'a' })).toEqual({ ok: true, data: { n: 1 } });
     expect(await call('match', 'data', { key: '../a' })).toMatchObject({ ok: false });
