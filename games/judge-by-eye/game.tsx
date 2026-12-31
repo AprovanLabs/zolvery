@@ -58,7 +58,8 @@ export const game = defineGame({
   daily: { optional: true, attempts: 1, distinct: 365 },
   setup: ({ random }): State => ({ rounds: makeRounds(random), at: 0, done: [] }),
   moves: {
-    fit(s, arg: [guess: number, leeway: number]) {
+    // Takes the guess and the leeway spent on it.
+    fit(s, arg: number[]) {
       if (s.done.length > s.at) refuse('This round is over');
       const r = s.rounds[s.at];
       const [g, l] = Array.isArray(arg) ? arg : [Number.NaN, Number.NaN];
