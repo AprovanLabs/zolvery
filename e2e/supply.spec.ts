@@ -42,6 +42,9 @@ async function clear(api: APIRequestContext, slug: string) {
   }
 }
 
+// Both tests use the same game.
+test.describe.configure({ mode: 'serial' });
+
 test('a moderator imports, reviews, and withdraws puzzles @phone', async ({ page }, info) => {
   const { slug, name, per, content } = GAMES[info.project.name === 'phone' ? 'phone' : 'desktop'];
   const id = unique('batch');
