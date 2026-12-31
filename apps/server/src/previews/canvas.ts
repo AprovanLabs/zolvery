@@ -1,4 +1,4 @@
-// A small rasterizer for flat shapes, and a PNG encoder. No fonts and no native code.
+// A small rasterizer for flat shapes, and a PNG encoder. No native code.
 import { crc32, deflateSync } from 'node:zlib';
 
 export type Rgb = readonly [number, number, number];
@@ -174,6 +174,29 @@ export class Canvas {
         }
       }
     }
+  }
+
+  /** Paints through a mask of coverage from 0 to 1, `w` wide, with its corner at `x0`, `y0`. */
+  mask(cover: ArrayLike<number>, w: number, h: number, x0: number, y0: number, [r, g, b]: Rgb) {
+    const d = this.data;
+    for (let y = Math.max(0, -y0); y < h && y0 + y < this.height; y++) {
+      const row = (y0 + y) * this.stride + 1;
+      for (let x = Math.max(0, -x0); x < w && x0 + x < this.width; x++) {
+        const a = Math.min(1, Math.abs(cover[y * w + x]));
+        if (a <= 0.004) continue;
+        const i = row + (x0 + x) * 3;
+        d[i] += (r - d[i]) * a;
+        d[i + 1] += (g - d[i + 1]) * a;
+        d[i + 2] += (b - d[i + 2]) * a;
+      }
+    }
+  }
+
+  /** Lays square RGB pixels at `x0`, `y0`. */
+  paste(px: Uint8Array, side: number, x0: number, y0: number) {
+    const src = Buffer.from(px.buffer, px.byteOffset, px.byteLength);
+    for (let y = 0; y < side; y++)
+      src.copy(this.data, (y0 + y) * this.stride + 1 + x0 * 3, y * side * 3, (y + 1) * side * 3);
   }
 
   /** A shape with an ink outline and, when `drop` is set, a hard shadow. */

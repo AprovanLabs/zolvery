@@ -8,8 +8,25 @@ export interface Route {
   component: ComponentType<{ params: Params }>;
 }
 
+/** Another address for a page, such as a short link. Returns where it leads, or null. */
+export type Alias = (path: string) => string | null;
+
+let aliases: Alias[] = [];
+const settle = () => {
+  for (const alias of aliases) {
+    const to = alias(location.pathname);
+    if (to) return history.replaceState(history.state, '', to + location.search + location.hash);
+  }
+};
+/** Moves the address to the page it stands for, now and whenever it changes. */
+export function follow(all: Alias[]) {
+  aliases = all;
+  settle();
+}
+
 const listeners = new Set<() => void>();
 const emit = () => {
+  settle();
   for (const l of listeners) l();
 };
 window.addEventListener('popstate', emit);

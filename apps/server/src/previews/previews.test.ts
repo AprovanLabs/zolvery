@@ -1,17 +1,28 @@
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
-import { type LinkPreview, type Sketch, type Sketcher, turnPath } from 'zolvery/platform';
+import {
+  type LinkPreview,
+  type MatchSummary,
+  type Sketch,
+  type Summarizer,
+  sharePath,
+  turnPath,
+} from 'zolvery/platform';
 import { play } from 'zolvery/test';
 import { defineFeature } from '../core/app';
+import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import tables from '../tables';
 import { atTable, rally } from '../tables/testing';
-import { previewsFeature, withTags } from '.';
-import { gameCard, siteCard } from './build';
-import { drawable, drawSketch } from './draw';
+import previews, { withTags } from '.';
+import { gameCard, gameIcon, siteCard } from './build';
+import { drawSummary } from './draw';
+import { GAME_ICON, ICON_SIDE } from './files';
+import { aside, wording } from './summary';
+import { drawableText } from './text';
 
 const shell = defineFeature({
   name: 'shell',
@@ -26,26 +37,31 @@ const shell = defineFeature({
 let a: Awaited<ReturnType<typeof arena>>;
 let t: ReturnType<typeof atTable>;
 let seen: unknown[];
-const sketch: Sketcher = (v) => {
+let version: string;
+const summary: Summarizer = (v, { seq }) => {
   seen.push(v);
   return {
-    rows: 1,
-    cols: 2,
-    cells: v.n.map((n: number, seat: number) => ({ piece: n ? { seat } : undefined })),
+    scores: v.n,
+    unit: 'points',
+    note: `${seq} played`,
+    board: {
+      rows: 1,
+      cols: 2,
+      cells: v.n.map((n: number, seat: number) => ({ piece: n ? { seat } : undefined })),
+    },
   };
 };
 beforeEach(async () => {
   seen = [];
   const odd = defineGame({ ...rally, name: 'Odd "$&" <b>' } as any);
-  a = await arena(
-    { rally, odd },
-    ['ann', 'bob'],
-    [shell, tables, moderation, previewsFeature({ rally: sketch })],
-  );
+  a = await arena({ odd }, ['ann', 'bob'], [shell, tables, moderation, previews]);
+  version = (await a.publish('rally', rally, summary)).version;
   t = atTable(a);
-  (await a.app.catalog.get('rally'))!.ownerId = null;
 });
-afterEach(() => a.close());
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await a.close();
+});
 
 const preview = async (path: string, who: string | null = null): Promise<LinkPreview> =>
   (await a.as(who)(`/preview?path=${encodeURIComponent(path)}`)).body;
@@ -54,6 +70,13 @@ const fetchPath = (url: string, init?: RequestInit) => {
   return fetch(a.url + u.pathname + u.search, init);
 };
 const size = (png: Buffer) => [png.readUInt32BE(16), png.readUInt32BE(20)];
+const picture = async (url: string, init?: RequestInit) => {
+  const res = await fetchPath(url, init);
+  expect(res.headers.get('content-type')).toBe('image/png');
+  const png = Buffer.from(await res.arrayBuffer());
+  expect(size(png)).toEqual([1200, 630]);
+  return png;
+};
 
 it('describes games and escapes what they say', async () => {
   expect(await preview('/play/rally')).toMatchObject({
@@ -73,33 +96,59 @@ it('describes games and escapes what they say', async () => {
 
 it('follows a table turn by turn and draws only what spectators see', async () => {
   const x = await t.open('ann', { pace: 'live' });
-  expect(await preview(`/table/${x.id}`)).toMatchObject({
+  expect(x.id).toMatch(/^[0-9A-Za-z]{10}$/);
+  const waiting = await preview(`/t/${x.id}`);
+  expect(waiting).toMatchObject({
     kind: 'table',
-    title: 'Ann invited you to play Rally',
+    title: 'Play Rally with Ann',
+    description: 'Tap to join',
+    summary: { phase: 'invite', host: 'Ann', players: [{ name: 'Ann' }] },
   });
+  await picture(waiting.image.url);
+
   const on = (await t.act('bob', x, 'join')).body;
   await t.move('ann', on);
-  const path = turnPath(x.id, on.match.id, 1);
+  const path = sharePath(x.id, on.match.id, 1);
   const p = await preview(path, 'bob');
   expect(p).toMatchObject({
-    title: "Bob's turn in Rally",
-    description: 'Ann vs Bob · Ann just moved',
+    title: "Bob's turn · Rally",
+    description: 'Ann 1–0 Bob · 1 played',
+    summary: {
+      game: 'Rally',
+      phase: 'playing',
+      players: [
+        { name: 'Ann', score: 1 },
+        { name: 'Bob', score: 0, turn: true },
+      ],
+      moves: 1,
+      unit: 'points',
+    },
   });
   expect(p.url.endsWith(path)).toBe(true);
   expect(JSON.stringify(p)).not.toContain('hidden-hand');
 
-  const res = await fetchPath(p.image.url, { headers: { cookie: a.cookies.ann } });
-  expect(res.headers.get('content-type')).toBe('image/png');
-  expect(size(Buffer.from(await res.arrayBuffer()))).toEqual([1200, 630]);
+  const long = turnPath(x.id, on.match.id, 1);
+  expect(await preview(long)).toEqual({ ...p, url: new URL(long, p.url).href });
+
+  await picture(p.image.url, { headers: { cookie: a.cookies.ann } });
+  expect((await fetchPath(p.image.url)).headers.get('cache-control')).toContain('max-age');
   expect(seen).toEqual([{ n: [1, 0], mine: null }]);
 
-  const page = await fetchPath(path);
-  expect(page.headers.get('x-robots-tag')).toBe('noindex');
-  expect(await page.text()).toContain('Bob&#39;s turn in Rally');
+  for (const at of [path, long]) {
+    const page = await fetchPath(at);
+    expect(page.headers.get('x-robots-tag')).toBe('noindex');
+    const html = await page.text();
+    expect(html).toContain('<title>Bob&#39;s turn · Rally</title>');
+    expect(html).toContain(`content="${new URL(at, p.url).href}"`);
+  }
 
   await t.act('bob', on, 'forfeit', { match: on.match.id });
   const end = await preview(path);
-  expect(end.title).toBe('Ann won at Rally');
+  expect(end).toMatchObject({
+    title: 'Ann won · Rally',
+    description: 'Ann 1–0 Bob · Bob forfeited',
+    summary: { phase: 'over', result: { winners: [0], forfeit: 1 } },
+  });
   expect(end.image.url).not.toBe(p.image.url);
   expect((await fetchPath(p.image.url)).headers.get('cache-control')).toBe('no-cache');
 });
@@ -112,47 +161,161 @@ it('shows nothing particular for private, hidden, and missing games', async () =
     g.ownerId = a.ids.ann;
     expect((await preview('/play/rally', 'ann')).kind).toBe('site');
     expect((await preview(`/table/${x.id}`, 'ann')).kind).toBe('site');
+    expect((await preview(`/t/${x.id}`, 'ann')).kind).toBe('site');
     expect((await fetchPath(`/preview/table/${x.id}/a.png`)).status).toBe(404);
     delete g[flag];
   }
+  expect(seen).toEqual([]);
   expect((await preview('/table/nope')).kind).toBe('site');
+  expect((await preview('/t/nope')).kind).toBe('site');
   expect((await preview('/play/nope')).kind).toBe('site');
   expect((await fetchPath(`/preview/game/${'0'.repeat(32)}.png`)).status).toBe(404);
 });
 
-it('falls back to the usual picture without a sketch', async () => {
-  // A maker's game never borrows a built-in game's sketch.
-  (await a.app.catalog.get('rally'))!.ownerId = a.ids.maker;
+it('draws every table, with or without a summary from its game', async () => {
+  const x = await t.started({ game: 'odd' });
+  const dir = join(a.app.config.distDir, 'games', (await a.app.catalog.get('odd'))!.version);
+  mkdirSync(dir);
+  writeFileSync(join(dir, GAME_ICON), await gameIcon('odd', icon));
+  const p = await preview(`/t/${x.id}`);
+  expect(p).toMatchObject({ title: `Ann's turn · Odd "$&" <b>`, description: 'Ann vs Bob' });
+  await picture(p.image.url);
+
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+  await a.publish('rally', rally, () => ({ scores: [1] }));
+  const y = await t.started();
+  const broken = await preview(`/t/${y.id}`);
+  expect(broken.description).toBe('Ann vs Bob');
+  await picture(broken.image.url);
+  expect(logged).toHaveBeenCalledOnce();
+});
+
+it('keeps open matches when only the summary changes', async () => {
   const x = await t.started();
-  expect((await preview(`/table/${x.id}`)).image.url).toMatch(/\/preview\/site\.png$/);
-  expect(await (await fetchPath(`/preview/table/${x.id}/a.png`)).text()).toBe('site');
+  const next = await a.publish('rally', rally, () => ({ scores: [7, 8] }));
+  const rules = a.app.catalog.rules;
+  const matches = a.app.services.get(MATCHES);
+  await matches.carryOver();
+  a.app.catalog.rules = async (v) =>
+    v === version ? null : v === next.version ? (await rules(v))!.replace(v, version) : rules(v);
+  await matches.carryOver();
+  expect((await t.see('ann', x)).match).toMatchObject({ id: x.match!.id, version: next.version });
+  expect((await preview(`/t/${x.id}`)).description).toBe('Ann 7–8 Bob');
 });
 
 it('leaves pages without a title alone', async () => {
   expect(withTags('app', await preview('/'))).toBe('app');
 });
 
+const icon = {
+  type: 'image/svg+xml',
+  data: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#e33"/></svg>',
+};
+
 it('draws cards small enough for messengers', async () => {
-  const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#e33"/></svg>';
-  for (const png of [await siteCard(), await gameCard('x', { type: 'image/svg+xml', data: svg })]) {
+  for (const png of [await siteCard(), await gameCard('x', icon)]) {
     expect(size(png)).toEqual([1200, 630]);
     expect(png.length).toBeLessThan(300_000);
   }
-  expect(drawable({ rows: 99, cols: 1, cells: [] })).toBe(false);
 });
 
-const slugs = readdirSync(join(import.meta.dirname, 'games')).map((f) => f.replace('.ts', ''));
-it.each(slugs)('sketches %s through a match', async (slug) => {
-  const { default: make } = await import(`./games/${slug}.ts`);
-  const { game } = await import(`../../../../games/${slug}/game.tsx`);
-  const m = await play(game, { daily: false });
-  for (let i = 0; i < 12 && !m.result; i++) {
-    expect(drawable(make(await m.view(null)))).toBe(true);
-    await m.move((await m.bot(undefined, 'easy'))!);
+const table = (n: number, o: Partial<MatchSummary> = {}, scores = true): MatchSummary => ({
+  game: 'A Rather Long Name for a Game',
+  host: 'Ada',
+  phase: 'playing',
+  moves: 12,
+  unit: 'points',
+  players: Array.from({ length: n }, (_, i) => ({
+    name: ['Ada', 'Bartholomew Featherstonehaugh', '李雷', 'Zoë 🎲'][i % 4],
+    ...(scores ? { score: i * 1234.5 - 10 } : {}),
+    ...(i === 1 ? { turn: true as const } : {}),
+  })),
+  ...o,
+});
+const over = (n: number, winners: number[], label?: string, scores = true): MatchSummary => {
+  const s = table(n, { phase: 'over', result: { winners, label } }, scores);
+  s.players = s.players.map(({ turn: _, ...p }, i) =>
+    winners.includes(i) ? { ...p, won: true } : p,
+  );
+  return s;
+};
+const grid = (rows: number, cols: number, look?: Sketch['look']): Sketch => ({
+  rows,
+  cols,
+  look,
+  cells: Array.from({ length: rows * cols }, (_, i) =>
+    i % 4 ? null : { piece: { seat: (i / 4) % 2, label: i % 3 ? '10' : undefined } },
+  ),
+});
+
+it('draws every layout', () => {
+  const art = { color: [200, 50, 50] as const, icon: new Uint8Array(ICON_SIDE ** 2 * 3) };
+  const cases: [MatchSummary, Sketch | null][] = [
+    [table(1, { phase: 'invite', moves: 0 }), null],
+    [table(0, { phase: 'ended' }), null],
+    [table(2), null],
+    [table(2, {}, false), null],
+    [over(2, [0]), null],
+    [over(2, [0], undefined, false), null],
+    [table(4), null],
+    [over(8, [1, 2], 'The town wins'), null],
+    [table(2), grid(20, 20, 'framed')],
+    [over(5, []), grid(6, 6, 'checkered')],
+    [over(4, [1]), grid(2, 8, 'holes')],
+    [table(2, {}, false), grid(3, 3)],
+  ];
+  for (const [s, b] of cases) {
+    const png = drawSummary(s, b, art);
+    expect(size(png)).toEqual([1200, 630]);
+    expect(png.length).toBeLessThan(300_000);
   }
-  const s: Sketch = make(await m.view(null));
-  expect(drawSketch(s).length).toBeLessThan(300_000);
-  await m.autoplay('easy', 2000);
-  expect(drawable(make(await m.view(null)))).toBe(true);
+});
+
+it('says little and repeats nothing', () => {
+  const s = table(2, {
+    players: [
+      { name: 'Ada', score: 3 },
+      { name: 'Bo', score: 5, turn: true },
+    ],
+  });
+  expect(wording(s)).toEqual({
+    title: "Bo's turn · A Rather Long Name for a Game",
+    description: 'Ada 3–5 Bo',
+  });
+  expect(aside(over(2, [0], '12 to 9'))).toBeNull();
+  expect(aside(over(2, [], 'Tied at 9'))).toBeNull();
+  expect(aside(over(2, [0], 'Checkmate'))).toBe('Checkmate');
+  expect(wording({ ...over(4, [0, 1], 'The town wins', false), game: 'Mafia' }).title).toBe(
+    'The town wins · Mafia',
+  );
+  expect(drawableText('Zoë 🎲')).toBe('Zoë');
+  expect(drawableText('李雷')).toBeNull();
+});
+
+const games = join(import.meta.dirname, '../../../../games');
+const slugs = readdirSync(games).filter((d) => existsSync(join(games, d, 'summary.ts')));
+it.each(slugs)('summarizes %s through a match', async (slug) => {
+  const { default: make } = await import(join(games, slug, 'summary.ts'));
+  const { game } = await import(join(games, slug, 'game.tsx'));
+  const { manifest } = await play(game, { daily: false });
+  const m = await play(game, { daily: false, seats: Math.max(2, manifest.seats.min) });
+  const check = async () => {
+    const s = await m.summary(make);
+    expect(s).not.toBeNull();
+    const labels = s!.board?.cells.map((c) => c?.piece?.label) ?? [];
+    for (const w of [s!.unit, s!.note, ...labels]) if (w) expect(drawableText(w)).toBe(w);
+    return s!;
+  };
+  for (let i = 0; i < 10 && !m.result; i++) {
+    await check();
+    const move = await m.bot(undefined, 'easy');
+    if (!move) break;
+    await m.move(move);
+  }
+  const s = await check();
+  const shown = table(m.match.seats.length, { game: m.manifest.name, unit: s.unit, note: s.note });
+  shown.players = shown.players.map((p, i) => ({ ...p, score: s.scores?.[i] }));
+  expect(drawSummary(shown, s.board ?? null, null).length).toBeLessThan(300_000);
+  await m.autoplay('easy', 3000);
+  await check();
 });

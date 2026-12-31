@@ -4,7 +4,7 @@ Players who turn notifications on hear about their tables while away. See [decis
 
 - At unhurried tables: someone joined, a match started, it's your turn, the match ended, someone wants a rematch. At any table: an invitation.
 - News waits three seconds, so that several events become one notification. It is then checked against the table as the recipient may see it, and dropped when it no longer holds or the recipient has the table in sight.
-- Words come only from a `TableBrief`. The picture is the board that [link previews](../previews/README.md) draw. A newer notification about a table replaces the older one, and the badge counts the turns waiting.
+- Words come only from a `TableBrief`. The picture is the one [link previews](../previews/README.md) draw. A newer notification about a table replaces the older one, and the badge counts the turns waiting.
 - One device per session. Signing out, expiry, hiding, and deletion remove it. A guest's device follows them into an account.
 - `BUDGET.notifications` holds the limits. Waiting news lives in memory, so a restart drops a few seconds of it.
 

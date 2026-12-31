@@ -6,10 +6,10 @@ import { MATCH_LIMITS } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import { wordsFor } from '../notifications/alerts';
+import { summarize, wording } from '../previews/summary';
 import tables from '.';
 import { TABLES, type TableEvent } from './events';
 import { atTable, rally } from './testing';
-import { details, headline } from './words';
 
 const group = defineGame({ ...rally, seats: [2, 4] } as any);
 const second = defineGame({ ...rally, setup: () => ({ n: [0, 0], turn: 1, secret: 's' }) } as any);
@@ -47,8 +47,10 @@ it('lets the host move first and seats whoever accepts', async () => {
   const b = await brief(x);
   expect(b).toMatchObject({ status: 'playing', free: 1 });
   expect(b.match!.seats[1]).toMatchObject({ player: null, open: true });
-  expect(headline(b)).toBe('Ann invited you to play Rally');
-  expect(details(b)).toBe('Ann made the first move. Accept to play yours.');
+  expect(wording(summarize(b))).toEqual({
+    title: 'Play Rally with Ann',
+    description: 'Ann moved first',
+  });
 
   const seen = await t.see('bob', x);
   expect(seen.match!.observation.me).toBeNull();

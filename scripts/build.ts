@@ -18,18 +18,16 @@ import {
   hasMeta,
   LISTING_FILE,
   readListing,
-  type Sketcher,
   sourceProblem,
 } from 'zolvery/platform';
-import { hasTables } from 'zolvery/runtime';
 import type { BuiltGame } from '../apps/server/src/core/catalog';
 import { BUDGET } from '../apps/server/src/core/config';
 import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
 import type { WorkerData } from '../apps/server/src/core/worker';
 import { GENERATORS_FILE } from '../apps/server/src/generate';
 import { generatorProblem } from '../apps/server/src/generate/config';
-import { gameCard, siteCard } from '../apps/server/src/previews/build';
-import { GAME_CARD, SITE_CARD, SKETCHES_FILE } from '../apps/server/src/previews/files';
+import { gameCard, gameIcon, siteCard } from '../apps/server/src/previews/build';
+import { GAME_CARD, GAME_ICON, SITE_CARD } from '../apps/server/src/previews/files';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
 
 const dist = resolve('dist');
@@ -124,12 +122,6 @@ async function buildGenerators(games: BuiltGame[]) {
   }
 }
 
-async function buildPreviews(games: BuiltGame[]) {
-  for (const { g } of await buildPerGame<Sketcher>(games, 'previews', SKETCHES_FILE))
-    if (!hasTables(g.manifest)) throw new Error(`previews/games/${g.slug}.ts: no online tables`);
-  await writeFile(join(dist, 'games', SITE_CARD), await siteCard());
-}
-
 async function buildGames() {
   const kit = await buildKit(resolve('packages/kit/src'));
   const out = join(dist, 'games');
@@ -188,6 +180,7 @@ async function buildGames() {
     if (g.icon) {
       await writeFile(join(dir, 'icon'), g.icon.data);
       await writeFile(join(dir, GAME_CARD), await gameCard(slug, g.icon).catch(fail));
+      await writeFile(join(dir, GAME_ICON), await gameIcon(slug, g.icon).catch(fail));
     }
     // Kept so makers can remix first-party games.
     await writeFile(join(dir, 'source.json'), packed);
@@ -243,7 +236,7 @@ async function buildGames() {
       taken.add(old);
     }
   await buildGenerators(index);
-  await buildPreviews(index);
+  await writeFile(join(out, SITE_CARD), await siteCard());
   await writeFile(join(out, 'index.json'), JSON.stringify(index));
 }
 

@@ -4,6 +4,7 @@ import {
   type GameDetail,
   type GameSummary,
   type Partner,
+  sharePath,
   type Table,
   type TableInvite,
   tablePath,
@@ -359,12 +360,12 @@ export function Invite({
       ) : (
         <CopyField
           label="Invite link"
-          value={location.origin + tablePath(table.id)}
+          value={location.origin + sharePath(table.id)}
           primary={primary}
           share={{
             label: 'Share invite',
-            title: `Play ${name} with me`,
-            text: `Join my ${name} table on Zolvery`,
+            title: name,
+            text: `Play ${name}?`,
             table: { id: table.id },
           }}
         />

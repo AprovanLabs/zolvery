@@ -32,7 +32,7 @@ it('offers to send a move that passed the turn', () => {
     label: 'Send your move',
     urgent: true,
     shared: {
-      url: 'https://z.test/table/t1?turn=abcdefgh.5',
+      url: 'https://z.test/t/t1/abc5',
       title: 'Rally',
       text: 'Your turn in Rally',
       bare: true,
@@ -59,9 +59,9 @@ it('stays out of the way', () => {
 it('shares how the game ended', () => {
   const over = (winners: number[]) =>
     of(table({ status: 'over' }, { turn: [], result: { winners } }))?.shared.text;
-  expect(over([0])).toBe('I won our Rally game');
-  expect(over([1])).toBe('Bo won our Rally game');
-  expect(over([])).toBe('Our Rally game ended in a draw');
+  expect(over([0])).toBe('I won at Rally');
+  expect(over([1])).toBe('Bo won at Rally');
+  expect(over([])).toBe('Draw in Rally');
 });
 
 it('keeps room for passing turns at unhurried tables with others', () => {
@@ -74,16 +74,16 @@ it('keeps room for passing turns at unhurried tables with others', () => {
 it('links an invitation to the first move once it is made', () => {
   const ahead = { invitation: { players: 2, open: [1] } };
   expect(invitation(table(ahead, { seq: 1 }), game, 'https://z.test')).toEqual({
-    url: 'https://z.test/table/t1?turn=abcdefgh.1',
-    title: 'Play Rally with me',
-    text: 'I made the first move in Rally. Your turn!',
+    url: 'https://z.test/t/t1/abc1',
+    title: 'Rally',
+    text: 'Rally? Your move!',
     table: { id: 't1', match: 'abcdefghij', seq: 1 },
   });
   expect(invitation(table(ahead, { seq: 0 }), game, 'https://z.test')).toMatchObject({
-    url: 'https://z.test/table/t1',
-    text: 'Play Rally with me on Zolvery',
+    url: 'https://z.test/t/t1',
+    text: 'Play Rally?',
     table: { id: 't1' },
   });
   const group = table({ status: 'waiting', match: null, invitation: { players: 4 } });
-  expect(invitation(group, game, 'https://z.test').text).toBe('Join our Rally game on Zolvery');
+  expect(invitation(group, game, 'https://z.test').text).toBe('Join us for Rally?');
 });

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import {
   type Actor,
   BOT_STRENGTHS,
@@ -52,6 +52,9 @@ import { createInvites, INVITE_LIMITS } from './invites';
 import { createPeers, type Endpoint } from './peers';
 
 const MINUTE = 60_000;
+const ID_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+/** About 60 random bits, in letters and digits that every messenger links whole. */
+const newId = () => Array.from({ length: 10 }, () => ID_CHARS[randomInt(ID_CHARS.length)]).join('');
 export const TABLE_LIMITS = {
   /** How long a player may hold up a match before the others can claim a forfeit. */
   claimMs: 3 * MINUTE,
@@ -1281,7 +1284,7 @@ export function createTables(app: App, now = () => Date.now()) {
       const same = active(me).find(
         (t) => t.game === game.slug && t.status === 'waiting' && t.players.length === 1,
       );
-      const id = same?.id ?? randomBytes(9).toString('base64url');
+      const id = same?.id ?? newId();
       if (!same || same.unhurried !== unhurried) room(me, unhurried);
       if (actor.guest) {
         if (!same) hostRoom();

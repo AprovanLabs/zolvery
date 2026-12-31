@@ -2,6 +2,7 @@
 // Android app use the share sheet or the clipboard, and web push. A native
 // host, such as an iMessage app, takes over with `setHost` or announces itself
 // in `window.__zolveryHost`.
+import { tablePath, turnPath } from 'zolvery/platform';
 import { webAlerts } from '../../pwa/alerts';
 
 export interface Shared {
@@ -107,7 +108,13 @@ function embedded(): Host {
     alerts: null,
     async share(s) {
       try {
-        await navigator.share({ url: s.url });
+        // Installed apps know only the long form of a table's link.
+        const t = s.table;
+        const url = t
+          ? location.origin +
+            (t.match === undefined ? tablePath(t.id) : turnPath(t.id, t.match, t.seq ?? 0))
+          : s.url;
+        await navigator.share({ url });
         return 'sent';
       } catch {
         return 'failed';

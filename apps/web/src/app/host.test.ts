@@ -79,6 +79,11 @@ it('leaves sending to a chat app that announces itself', async () => {
   expect(inside.alerts).toBeNull();
   expect(await inside.share(link)).toBe('sent');
   expect(share).toHaveBeenCalledWith({ url: link.url });
+  // Installed apps read only the long form.
+  await inside.share({ ...link, url: 'https://z.test/t/x', table: { id: 'x' } });
+  expect(share).toHaveBeenLastCalledWith({ url: 'https://z.test/table/x' });
+  await inside.share({ ...link, table: { id: 'x', match: 'm', seq: 3 } });
+  expect(share).toHaveBeenLastCalledWith({ url: 'https://z.test/table/x?turn=m.3' });
 
   vi.stubGlobal('__zolveryHost', { origin: 'https://other.test', chat: true });
   vi.resetModules();

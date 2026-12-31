@@ -196,7 +196,7 @@ test('invites people played with before @phone', async ({ page, browser }) => {
   await expect(notice).toContainText(`${ada.name} invited you to play Yacht Dice`);
   expect(await fits(bo.page)).toBe(true);
   await notice.getByRole('button', { name: 'View' }).click();
-  await expect(bo.page).toHaveURL(link);
+  await expect(bo.page).toHaveURL(`${s.url}/table/${idOf(link)}`);
   await button(bo.page, 'Join table').click();
   await expect(ada.page.getByRole('list', { name: 'Players' })).toContainText(bo.name);
   await expect(ada.page.getByRole('list', { name: "People you've played with" })).not.toContainText(

@@ -1,6 +1,7 @@
 // Console output for the editor preview. Published games stay silent.
 import type { BridgeCall } from './bridge';
 import { type Executor, type Rules, sandboxRules } from './rules';
+import { splitSummary } from './summary';
 
 export type LogLevel = 'log' | 'info' | 'warn' | 'error';
 
@@ -72,7 +73,7 @@ export function previewRules(
   program: string,
   onLog: (lines: LogLine[]) => void,
 ): Rules {
-  const wrapped = `globalThis.__logs = [];\n${program}\n;(function (run) {
+  const wrapped = `globalThis.__logs = [];\n${splitSummary(program).rules}\n;(function (run) {
   return function (op, input) { return { reply: run(op, input), logs: globalThis.__logs }; };
 })(globalThis.__run);`;
   return sandboxRules(

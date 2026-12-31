@@ -11,5 +11,14 @@ export {
   useLoop,
   useRealtime,
 } from './realtime';
+export {
+  defineSummary,
+  type Sketch,
+  type SketchCell,
+  type SketchPiece,
+  type Summarizer,
+  type Summary,
+  type SummaryContext,
+} from './summary';
 export * from './ui';
 export { useMatch } from './view/context';

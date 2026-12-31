@@ -18,7 +18,7 @@ import type {
 } from 'zolvery/platform';
 import type { ManifestBoard, MatchHost, MatchKind, MatchSeat, Settings } from 'zolvery/runtime';
 import type { IconName } from './icons';
-import type { Route } from './router';
+import type { Alias, Route } from './router';
 import type { HostSource, LobbySource } from './sources';
 
 /** One way to play a game: a source, or local play with the id `local`. */
@@ -259,6 +259,8 @@ export interface MatchWatch {
 /** The default export of `src/<feature>/index.tsx`. */
 export interface Feature {
   routes?: Route[];
+  /** Short or former addresses of this feature's pages. */
+  alias?: Alias;
   slots?: { [K in keyof Slots]?: SlotEntry<K>[] };
   sources?: (HostSource | LobbySource)[];
   nav?: NavItem[];

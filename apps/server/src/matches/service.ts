@@ -44,6 +44,8 @@ import {
   runMs,
   type Seat,
   type Settings,
+  type Summary,
+  splitSummary,
   startOf,
   type Tape,
 } from 'zolvery/runtime';
@@ -224,6 +226,11 @@ export interface Matches {
   /** What `player` may see. Null or a non-player sees the spectator view. */
   observe(record: MatchRecord, player: string | null): Promise<Observation>;
   /**
+   * What the game says of a match to everyone, made from the spectator's
+   * view. Null when it says nothing or the server holds no state.
+   */
+  summarize(record: MatchRecord): Promise<Summary | null>;
+  /**
    * Applies `player`'s move and any bot replies. With `seq`, a repeated
    * request succeeds without applying twice. A move sent while other seats
    * were moving at the same time still applies if this seat may act.
@@ -373,7 +380,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
 
   // Rules programs, bounded by size.
   const cache = new Map<string, { rules: Rules; size: number; digest: string }>();
-  const digestOf = (program: string) => createHash('sha256').update(program).digest('hex');
+  // A game's summary plays no part in its rules.
+  const digestOf = (program: string) =>
+    createHash('sha256').update(splitSummary(program).rules).digest('hex');
   let cached = 0;
   async function rulesFor(version: string): Promise<Rules> {
     const hit = cache.get(version);
@@ -1247,6 +1256,13 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if (seat < 0) return;
       store.run('UPDATE matches SET conceded = ? WHERE id = ? AND conceded IS NULL', seat, id);
       settle(id);
+    },
+
+    async summarize(r) {
+      if (!r.match || r.device) return null;
+      const rules = await rulesFor(r.version);
+      if (!rules.summarize) return null;
+      return rules.summarize(r.match, await stateFor(rules, r, r.match, null));
     },
 
     async observe(r, player) {

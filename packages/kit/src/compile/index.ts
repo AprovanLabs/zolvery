@@ -6,6 +6,7 @@ import type { Loader, Message, Plugin } from 'esbuild';
 import type { Problem } from '../platform/editor';
 import { looksRealtime } from '../realtime/scan';
 import { CONSOLE } from '../runtime/debug';
+import { SUMMARY_LIMITS, withSummary } from '../runtime/summary';
 
 // esbuild is loaded on the first compile, so an idle server doesn't carry it.
 const esbuild = async (): Promise<typeof import('esbuild')> => {
@@ -93,6 +94,7 @@ const ASSETS: Record<string, Loader> = {
 
 const MAX_SOURCE = 2 * 1024 * 1024;
 const ENTRIES = ['game.tsx', 'game.ts', 'game.jsx', 'game.js'];
+const SUMMARIES = ['summary.ts', 'summary.js'];
 const TRY = ['', '.ts', '.tsx', '.js', '.jsx', '.json', '/index.ts', '/index.tsx', '/index.js'];
 
 const problem = (message: string): never => {
@@ -107,7 +109,7 @@ const stub = (names: string[], from: string) =>
   `function __no(n) { return function () { throw new Error(n + " from ${from} can't be used in rules"); }; }\n` +
   names.map((n) => `export const ${n} = /* @__PURE__ */ __no(${JSON.stringify(n)});`).join('\n');
 
-type Target = 'rules' | 'view' | 'test';
+type Target = 'rules' | 'summary' | 'view' | 'test';
 const TEST_IMPORTS: Record<string, 'vitest' | 'test' | 'runtime'> = {
   vitest: 'vitest',
   'zolvery/test': 'test',
@@ -117,6 +119,8 @@ const TEST_IMPORTS: Record<string, 'vitest' | 'test' | 'runtime'> = {
 function entryCode(entry: string, target: Target, realtime: boolean) {
   if (target === 'test')
     return `import { runTests } from "vitest"; import "./${entry}"; globalThis.__run = runTests;`;
+  if (target === 'summary')
+    return `${CONSOLE}import summary from "./${entry}"; import { createSummary } from "zolvery"; globalThis.__sum = createSummary(summary);`;
   if (realtime)
     return target === 'rules'
       ? `${CONSOLE}import "zolvery/fixed"; import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = createGuest(game);`
@@ -307,8 +311,20 @@ export async function compileGame(files: GameSource, kit: KitBuild): Promise<Com
   }
   const view = await bundle(files, entry, 'view', kit);
   rules = await bundle(files, entry, 'rules', kit);
+  let program = `${rules.js};globalThis.__run;`;
+  // Only a file that defines a summary is one, so older games keep theirs as it was.
+  const side = SUMMARIES.find((f) => Object.hasOwn(files, f));
+  const body = side && files[side];
+  if (side && typeof body === 'string' && body.includes('defineSummary')) {
+    const { js } = await bundle(files, side, 'summary', kit);
+    if (js.length > SUMMARY_LIMITS.program)
+      throw new CompileError([
+        { file: side, message: 'This summary pulls in too much code. Import only what it needs.' },
+      ]);
+    program = withSummary(program, `${js};globalThis.__sum;`);
+  }
   return {
-    rules: `${rules.js};globalThis.__run;`,
+    rules: program,
     view: view.js,
     css: view.css,
   };

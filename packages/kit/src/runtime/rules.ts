@@ -1,5 +1,6 @@
 import type { Game, Json } from '../api';
 import { checkTrace } from '../realtime/trace';
+import type { Summarizer, Summary } from '../summary';
 import {
   check,
   checkExamples,
@@ -22,12 +23,18 @@ import {
   type Operations,
   type Step,
 } from './protocol';
+import { checkSummary, createSummary, splitSummary, summaryInput } from './summary';
 
 /** The host's handle on one game's rules. */
 export interface Rules {
   call<K extends Operation>(op: K, input: Operations[K]['in']): Promise<Operations[K]['out']>;
   /** Plays several moves in one run, when these rules can. See `replayMoves`. */
   replay?(match: Match, moves: readonly LoggedMove[], before?: () => void): Promise<Replayed>;
+  /**
+   * The game's own summary of a match, when it has one. `view` is what a
+   * spectator sees of `match`, and is all of its state the summary reads.
+   */
+  summarize?(match: Match, view: Json): Promise<Summary | null>;
 }
 
 /** How far a replay got. */
@@ -143,25 +150,41 @@ const guards: { [K in Operation]: Guard<K> } = {
   sample: (out, { steps }) => checkTrace(out, steps),
 };
 
-function rules(send: (op: Operation, input: unknown) => unknown): Rules {
-  return {
+function answer<T>(reply: unknown, guard: (value: any) => T): T {
+  if (!isObject(reply)) throw new RulesError('The rules gave no answer');
+  if (reply.ok !== true)
+    throw new RulesError(String(reply.error ?? 'The rules failed').slice(0, 300));
+  try {
+    return guard(reply.value);
+  } catch (e) {
+    throw new RulesError((e as Error).message);
+  }
+}
+
+function rules(
+  send: (op: Operation, input: unknown) => unknown,
+  summarize?: (input: unknown) => unknown,
+): Rules {
+  const out: Rules = {
     async call(op, input) {
-      const reply = await send(op, input);
-      if (!isObject(reply)) throw new RulesError('The rules gave no answer');
-      if (reply.ok !== true)
-        throw new RulesError(String(reply.error ?? 'The rules failed').slice(0, 300));
-      try {
-        return (guards[op] as Guard<typeof op>)(reply.value, input);
-      } catch (e) {
-        throw new RulesError((e as Error).message);
-      }
+      return answer(await send(op, input), (v) => (guards[op] as Guard<typeof op>)(v, input));
     },
   };
+  if (summarize)
+    out.summarize = async (match, view) =>
+      answer(await summarize(summaryInput(match, view)), (v) =>
+        checkSummary(v, match.seats.length),
+      );
+  return out;
 }
 
 /** Runs a compiled rules bundle in an executor. */
-export function sandboxRules(executor: Executor, program: string): Rules {
-  const one = rules((op, input) => executor.run(program, [op, input]));
+export function sandboxRules(executor: Executor, whole: string): Rules {
+  const { rules: program, summary } = splitSummary(whole);
+  const one = rules(
+    (op, input) => executor.run(program, [op, input]),
+    summary === null ? undefined : (input) => executor.run(summary, [input]),
+  );
   // Only programs the compiler made expose the entry that batches wrap.
   if (!program.endsWith(';globalThis.__run;')) return one;
   let batch: string | undefined;
@@ -241,10 +264,14 @@ export async function replayMoves(
 }
 
 /** Runs trusted rules in this realm, with the same JSON boundary as the sandbox. */
-export function directRules(game: Game): Rules {
+export function directRules(game: Game, summary?: Summarizer): Rules {
   const guest = createGuest(game);
   const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
-  return rules((op, input) => clone(guest(op, clone(input))));
+  const sum = summary && createSummary(summary);
+  return rules(
+    (op, input) => clone(guest(op, clone(input))),
+    sum && ((input) => clone(sum(clone(input)))),
+  );
 }
 
 /** Checks a match that a sandbox run advanced by `moves` moves at once. */

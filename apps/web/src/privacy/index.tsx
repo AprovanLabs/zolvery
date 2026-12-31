@@ -85,9 +85,9 @@ function Privacy() {
             Anyone with the link to an online table can watch it, unless the game is private. They
             see the players' names, whether each player has the table open, and what spectators may
             see of the game. When someone shares that link in a chat, the messaging app can show a
-            preview with the players' names, whose turn it is, who won, and in some games a picture
-            of the board as spectators see it. The messaging app may keep that preview after the
-            table is gone.
+            preview with the players' names, whose turn it is, who won, and in some games the scores
+            or a picture of the board as spectators see them. The messaging app may keep that
+            preview after the table is gone.
             {plans && ' At tables played between devices they see the players and the result only.'}
           </li>
           <li>
@@ -199,8 +199,8 @@ function Privacy() {
         </p>
         <p>
           A notification can include the game's name, players' names, the result, a link to the
-          table, and a picture of the board as spectators see it. It travels encrypted through the
-          push service of your browser's maker, such as Google, Apple, Mozilla, or Microsoft. That
+          table, and the same picture a link preview shows. It travels encrypted through the push
+          service of your browser's maker, such as Google, Apple, Mozilla, or Microsoft. That
           service can't read it, though it sees when we send one to your device. Anyone who can see
           your screen may read it. To show the picture, your device fetches it from our server.
         </p>

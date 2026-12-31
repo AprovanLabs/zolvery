@@ -7,14 +7,14 @@ import { canPractice, embedCode, playPath } from './model';
 export function ShareDialog({ game, onClose }: { game: GameSummary; onClose: () => void }) {
   const { actor } = useSession();
   const [embed, setEmbed] = useState(false);
-  const { name, description } = game.manifest;
+  const { name } = game.manifest;
   return (
     <Dialog title={`Share ${name}`} onClose={onClose}>
       <CopyField
         label="Link"
         value={location.origin + playPath(game.slug)}
         primary
-        share={{ label: 'Share link', title: name, text: description }}
+        share={{ label: 'Share link', title: name, text: `Try ${name}` }}
       />
       {embed ? (
         <>
