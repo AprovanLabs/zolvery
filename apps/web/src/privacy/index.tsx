@@ -79,11 +79,11 @@ function Privacy() {
           count recent changes in memory for up to a day.
         </p>
         <p>
-          Replacing or removing your picture on <Link to="/account">your account page</Link> deletes
-          the old one, and deleting your account deletes it too. Browsers that showed it may keep a
-          copy for up to 10 minutes, and other people may have saved their own. If a moderator
-          removes your picture, we keep it out of public view so a moderator can review or restore
-          it, and you can't add another until then.
+          Replacing or removing your picture in your account settings deletes the old one, and
+          deleting your account deletes it too. Browsers that showed it may keep a copy for up to 10
+          minutes, and other people may have saved their own. If a moderator removes your picture,
+          we keep it out of public view so a moderator can review or restore it, and you can't add
+          another until then.
         </p>
 
         <h3>What other people see</h3>
