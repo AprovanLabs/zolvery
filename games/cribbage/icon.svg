@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Cribbage</title>
+  <rect x="22" y="128" width="212" height="92" rx="22" fill="#f5cf6b"/>
+  <path d="M60 162h0M94 162h0M128 162h0M162 162h0M196 162h0M60 190h0M94 190h0M128 190h0M162 190h0M196 190h0"/>
+  <path d="M94 162V92M162 190V110" fill="none"/>
+  <circle cx="94" cy="70" r="24"/>
+  <circle cx="162" cy="92" r="24"/>
+</svg>
