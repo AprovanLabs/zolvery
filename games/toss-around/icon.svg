@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Toss Around</title>
+  <path d="M48 70h160a20 20 0 0 1 20 20v76a20 20 0 0 1-20 20h-84l-44 38v-38H48a20 20 0 0 1-20-20V90a20 20 0 0 1 20-20z" fill="#ffd84d"/>
+  <path d="M84 128h88M140 98l32 30-32 30" fill="none"/>
+  <path d="M70 36h116" fill="none" stroke-dasharray="4 26"/>
+</svg>

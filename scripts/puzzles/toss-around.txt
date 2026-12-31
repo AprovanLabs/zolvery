@@ -1,0 +1,572 @@
+// Hand-written cards for Toss Around: the answer, then four words the clue-giver
+// may not say in Sidestep. Read by scripts/puzzles/toss-around.ts.
+
+== animals | Animals | | cat
+Elephant|Trunk, Tusk, Big, Gray
+Giraffe|Neck, Tall, Spots, Africa
+Penguin|Bird, Ice, Tuxedo, Waddle
+Kangaroo|Pouch, Hop, Australia, Joey
+Zebra|Stripes, Horse, Black, White
+Lion|King, Mane, Roar, Jungle
+Owl|Night, Hoot, Wise, Bird
+Dolphin|Ocean, Smart, Flipper, Swim
+Octopus|Eight, Tentacles, Ink, Sea
+Shark|Fin, Teeth, Jaws, Ocean
+Butterfly|Wings, Caterpillar, Cocoon, Insect
+Spider|Web, Eight, Legs, Arachnid
+Snail|Shell, Slow, Slime, Trail
+Frog|Hop, Ribbit, Pond, Green
+Camel|Hump, Desert, Water, Sand
+Sloth|Slow, Tree, Hang, Sleep
+Skunk|Smell, Stink, Spray, Stripe
+Beaver|Dam, Wood, Teeth, Tail
+Squirrel|Nut, Acorn, Tree, Tail
+Bat|Night, Cave, Fly, Vampire
+Peacock|Feathers, Tail, Bird, Colorful
+Flamingo|Pink, Leg, Bird, Stand
+Crocodile|Teeth, Reptile, Swamp, Alligator
+Chameleon|Color, Change, Lizard, Blend
+Porcupine|Quills, Spikes, Sharp, Prickly
+Cheetah|Fast, Spots, Run, Cat
+Panda|Bamboo, China, Bear, Black
+Koala|Australia, Eucalyptus, Tree, Bear
+Hedgehog|Spikes, Quills, Small, Ball
+Jellyfish|Sting, Ocean, Tentacles, Sea
+Lobster|Claw, Red, Shell, Seafood
+Mosquito|Bite, Itch, Buzz, Blood
+Honeybee|Hive, Sting, Buzz, Pollen
+Woodpecker|Tree, Beak, Hole, Bird
+Parrot|Talk, Pirate, Bird, Repeat
+Hamster|Wheel, Pet, Cage, Cheeks
+Goldfish|Bowl, Pet, Orange, Tank
+Cow|Milk, Moo, Farm, Beef
+Pig|Oink, Mud, Farm, Bacon
+Sheep|Wool, Baa, Lamb, Flock
+Horse|Ride, Saddle, Gallop, Stable
+Rabbit|Bunny, Carrot, Ears, Hop
+Wolf|Howl, Pack, Moon, Dog
+Polar bear|Arctic, White, Ice, Cold
+Gorilla|Ape, Monkey, Chest, Jungle
+Turtle|Shell, Slow, Reptile, Tortoise
+Snake|Hiss, Slither, Venom, Reptile
+Eagle|Bird, Bald, Soar, Prey
+Whale|Ocean, Big, Blowhole, Blue
+Raccoon|Mask, Trash, Bandit, Night
+Ant|Picnic, Colony, Hill, Insect
+Ladybug|Red, Spots, Insect, Beetle
+Firefly|Glow, Light, Bug, Night
+Dinosaur|Extinct, Fossil, Jurassic, Reptile
+
+== food | Food | | mushroom
+Pizza|Cheese, Slice, Pepperoni, Crust
+Spaghetti|Pasta, Noodles, Meatballs, Sauce
+Pancake|Syrup, Breakfast, Flip, Stack
+Popcorn|Movie, Butter, Kernel, Snack
+Taco|Shell, Tortilla, Salsa, Mexican
+Sushi|Rice, Fish, Roll, Japan
+Hamburger|Bun, Patty, Beef, Grill
+Hot dog|Bun, Mustard, Ketchup, Sausage
+Cereal|Milk, Bowl, Breakfast, Box
+Toast|Bread, Butter, Jam, Breakfast
+Sandwich|Bread, Lunch, Ham, Slices
+Soup|Bowl, Spoon, Broth, Hot
+Salad|Lettuce, Dressing, Vegetables, Bowl
+French fries|Potato, Ketchup, Crispy, Salt
+Omelet|Eggs, Breakfast, Cheese, Fold
+Bacon|Pig, Breakfast, Crispy, Strips
+Peanut butter|Jelly, Spread, Sandwich, Jar
+Ketchup|Tomato, Red, Fries, Sauce
+Pickle|Cucumber, Sour, Dill, Jar
+Honey|Bee, Sweet, Sticky, Hive
+Cheese|Milk, Cheddar, Mouse, Dairy
+Butter|Bread, Spread, Toast, Dairy
+Yogurt|Dairy, Cup, Greek, Fruit
+Banana|Yellow, Peel, Monkey, Fruit
+Watermelon|Seeds, Summer, Green, Fruit
+Pineapple|Tropical, Spiky, Yellow, Fruit
+Lemon|Sour, Yellow, Citrus, Juice
+Coconut|Palm, Tropical, Milk, Shell
+Avocado|Guacamole, Green, Pit, Toast
+Strawberry|Red, Seeds, Fruit, Jam
+Pumpkin|Halloween, Orange, Pie, Carve
+Carrot|Orange, Rabbit, Vegetable, Eyes
+Broccoli|Green, Vegetable, Tree, Florets
+Onion|Cry, Layers, Chop, Vegetable
+Garlic|Vampire, Smell, Clove, Bread
+Potato|Mashed, Fries, Baked, Chips
+Corn|Cob, Yellow, Kernel, Field
+Mushroom|Fungus, Cap, Pizza, Toadstool
+Pretzel|Twist, Salt, Snack, Knot
+Nachos|Chips, Cheese, Salsa, Jalapeño
+Burrito|Wrap, Tortilla, Beans, Rice
+Lasagna|Layers, Pasta, Cheese, Italian
+Dumpling|Dough, Filling, Steamed, Wrapper
+Bagel|Cream cheese, Hole, Bread, Round
+Waffle|Syrup, Squares, Breakfast, Iron
+Croissant|French, Pastry, Butter, Flaky
+Ramen|Noodles, Soup, Instant, Bowl
+Fondue|Cheese, Melted, Dip, Pot
+Meatloaf|Beef, Ketchup, Dinner, Ground
+Barbecue|Grill, Ribs, Sauce, Smoke
+Trail mix|Nuts, Raisins, Hiking, Snack
+Maple syrup|Pancakes, Tree, Canada, Sweet
+Hot sauce|Spicy, Pepper, Burn, Bottle
+Olive oil|Cooking, Italy, Salad, Bottle
+
+== treats | Sweets and drinks | | fruit
+Ice cream|Cone, Scoop, Cold, Vanilla
+Birthday cake|Candles, Frosting, Party, Wish
+Doughnut|Hole, Glaze, Sprinkles, Fried
+Cookie|Chocolate chip, Bake, Milk, Jar
+Cupcake|Frosting, Sprinkles, Muffin, Small
+Lollipop|Stick, Candy, Lick, Swirl
+Cotton candy|Pink, Fair, Fluffy, Sugar
+Bubble gum|Chew, Blow, Pop, Pink
+Marshmallow|Campfire, Roast, Fluffy, White
+S'more|Graham, Chocolate, Marshmallow, Campfire
+Candy cane|Christmas, Peppermint, Striped, Mint
+Gingerbread|Cookie, House, Man, Spice
+Brownie|Chocolate, Square, Fudge, Bake
+Milkshake|Straw, Ice cream, Blend, Thick
+Popsicle|Stick, Frozen, Ice, Summer
+Lemonade|Stand, Sour, Sugar, Summer
+Hot chocolate|Cocoa, Marshmallows, Warm, Mug
+Coffee|Caffeine, Morning, Beans, Cup
+Tea|Bag, Kettle, Cup, Leaves
+Smoothie|Blend, Fruit, Drink, Straw
+Fortune cookie|Message, Chinese, Paper, Crack
+Jelly bean|Candy, Easter, Flavor, Chewy
+Gummy bear|Chewy, Candy, Gelatin, Colorful
+Sprinkles|Topping, Colorful, Ice cream, Tiny
+Whipped cream|Topping, Can, Fluffy, Pie
+Apple pie|Crust, Cinnamon, Dessert, Slice
+Cheesecake|New York, Graham, Dessert, Slice
+Sundae|Ice cream, Cherry, Fudge, Topping
+Caramel apple|Stick, Fall, Candy, Sticky
+Licorice|Red, Black, Candy, Twists
+Espresso|Coffee, Shot, Strong, Small
+Bubble tea|Boba, Pearls, Straw, Tapioca
+Root beer float|Ice cream, Soda, Vanilla, Foam
+Slushie|Ice, Frozen, Drink, Brain freeze
+Churro|Cinnamon, Sugar, Fried, Dough
+Wedding cake|Tiers, Bride, Groom, Slice
+Chocolate|Cocoa, Candy, Bar, Sweet
+Pudding|Custard, Spoon, Dessert, Cup
+Muffin|Blueberry, Breakfast, Bakery, Top
+Cinnamon roll|Swirl, Icing, Sweet, Bun
+
+== home | Around the house | | house
+Refrigerator|Cold, Food, Kitchen, Fridge
+Toaster|Bread, Pop, Slots, Breakfast
+Microwave|Heat, Oven, Popcorn, Beep
+Vacuum cleaner|Suck, Carpet, Dust, Floor
+Washing machine|Laundry, Clothes, Spin, Dryer
+Dishwasher|Plates, Clean, Kitchen, Load
+Umbrella|Rain, Wet, Open, Canopy
+Pillow|Bed, Head, Sleep, Soft
+Blanket|Warm, Cover, Bed, Cozy
+Mirror|Reflection, Glass, Look, Face
+Alarm clock|Wake, Snooze, Ring, Morning
+Doorbell|Ring, Ding dong, Press, Visitor
+Flashlight|Beam, Dark, Battery, Torch
+Candle|Wax, Flame, Wick, Light
+Light bulb|Lamp, Bright, Idea, Screw
+Hammer|Nail, Tool, Hit, Pound
+Ladder|Climb, Rungs, Steps, High
+Broom|Sweep, Witch, Floor, Bristles
+Mop|Floor, Bucket, Wet, Clean
+Toothbrush|Teeth, Bristles, Paste, Mouth
+Scissors|Cut, Paper, Blades, Sharp
+Stapler|Paper, Office, Clip, Fasten
+Remote control|TV, Channel, Buttons, Change
+Sofa|Couch, Sit, Living room, Cushion
+Bathtub|Faucet, Water, Soak, Bubbles
+Shower|Water, Wash, Bathroom, Curtain
+Towel|Dry, Bath, Beach, Cloth
+Fireplace|Chimney, Wood, Logs, Mantel
+Chimney|Santa, Smoke, Roof, Fireplace
+Curtains|Window, Drapes, Close, Blinds
+Key|Lock, Door, Open, Ring
+Envelope|Letter, Mail, Stamp, Seal
+Calendar|Month, Days, Year, Date
+Thermometer|Temperature, Fever, Sick, Degrees
+Plunger|Toilet, Clog, Suction, Plumber
+Iron|Wrinkles, Clothes, Press, Board
+Clothes hanger|Closet, Shirt, Hook, Wire
+Blender|Smoothie, Mix, Puree, Blades
+Kettle|Tea, Boil, Whistle, Water
+Frying pan|Skillet, Cook, Eggs, Stove
+Rolling pin|Dough, Bake, Flatten, Pastry
+Oven mitt|Hot, Hand, Glove, Bake
+Chopsticks|Pair, Asian, Eat, Sushi
+Straw|Drink, Sip, Suck, Tube
+Smoke detector|Alarm, Fire, Beep, Ceiling
+Rocking chair|Sway, Porch, Grandma, Sit
+Bunk bed|Top, Bottom, Ladder, Sleep
+Doormat|Welcome, Wipe, Feet, Entrance
+Garden hose|Water, Spray, Lawn, Yard
+Lawn mower|Grass, Cut, Yard, Push
+Battery|Power, Charge, Energy, AA
+Hair dryer|Blow, Wet, Hot, Salon
+Tweezers|Pluck, Eyebrows, Splinter, Pinch
+Piggy bank|Coins, Save, Money, Slot
+Mailbox|Letters, Post, Delivery, Flag
+Attic|Roof, Upstairs, Storage, Dusty
+Basement|Downstairs, Cellar, Underground, Below
+Bookshelf|Novels, Library, Stack, Read
+Duct tape|Sticky, Fix, Silver, Roll
+Tape measure|Length, Inches, Feet, Ruler
+
+== clothes | Clothes | | gem
+Sunglasses|Shades, Eyes, Bright, Dark
+Scarf|Neck, Warm, Winter, Wrap
+Mittens|Gloves, Hands, Winter, Thumb
+Necktie|Suit, Knot, Collar, Shirt
+Bow tie|Neck, Tuxedo, Fancy, Collar
+Backpack|Bag, School, Straps, Carry
+Pajamas|Sleep, Bed, Night, Wear
+Raincoat|Storm, Wet, Jacket, Hood
+High heels|Shoes, Tall, Women, Stilettos
+Flip-flops|Sandals, Beach, Summer, Toes
+Sneakers|Shoes, Run, Laces, Athletic
+Cowboy boots|Western, Leather, Hat, Spurs
+Hoodie|Sweatshirt, Drawstring, Pocket, Warm
+Overalls|Farmer, Straps, Denim, Bib
+Tuxedo|Suit, Formal, Wedding, Black
+Wedding dress|Bride, White, Gown, Veil
+Crown|King, Queen, Royal, Head
+Top hat|Magician, Tall, Rabbit, Fancy
+Baseball cap|Hat, Brim, Visor, Team
+Earmuffs|Ears, Cold, Winter, Warm
+Belt|Waist, Buckle, Pants, Loop
+Wallet|Money, Cash, Cards, Pocket
+Wristwatch|Time, Clock, Arm, Wear
+Necklace|Chain, Throat, Jewelry, Pendant
+Earrings|Ears, Jewelry, Pierced, Hoops
+Zipper|Zip, Jacket, Stuck, Teeth
+Shoelaces|Tie, Shoes, Knot, Bow
+Apron|Cook, Kitchen, Chef, Wear
+Swimsuit|Pool, Beach, Trunks, Bathing
+Slippers|Feet, House, Cozy, Shoes
+Wig|Hair, Fake, Head, Costume
+Helmet|Head, Bike, Protect, Safety
+Cape|Superhero, Back, Cloak, Fly
+Tutu|Ballet, Skirt, Dancer, Ballerina
+Spacesuit|Astronaut, Helmet, Moon, NASA
+Armor|Knight, Metal, Protect, Shield
+Goggles|Swim, Eyes, Protect, Ski
+Bathrobe|Towel, Shower, Fluffy, Morning
+Jeans|Denim, Pants, Blue, Pockets
+Suspenders|Pants, Straps, Shoulders, Hold
+
+== jobs | Jobs | | key
+Doctor|Hospital, Patient, Sick, Medicine
+Firefighter|Flames, Truck, Hose, Rescue
+Teacher|School, Class, Students, Learn
+Chef|Cook, Kitchen, Restaurant, Food
+Pilot|Plane, Fly, Captain, Cockpit
+Astronaut|Space, Moon, Rocket, NASA
+Farmer|Crops, Tractor, Barn, Field
+Dentist|Teeth, Cavity, Drill, Mouth
+Librarian|Books, Quiet, Shush, Read
+Mail carrier|Letters, Post, Deliver, Package
+Plumber|Pipes, Toilet, Leak, Sink
+Mechanic|Car, Fix, Engine, Garage
+Carpenter|Wood, Build, Hammer, Saw
+Electrician|Wires, Power, Lights, Outlet
+Barber|Hair, Cut, Shave, Beard
+Lifeguard|Pool, Beach, Save, Whistle
+Referee|Whistle, Foul, Game, Umpire
+Magician|Trick, Rabbit, Hat, Wand
+Clown|Circus, Nose, Funny, Makeup
+Detective|Clues, Mystery, Solve, Investigate
+Judge|Court, Gavel, Law, Robe
+Lawyer|Court, Attorney, Law, Case
+Veterinarian|Animals, Pets, Doctor, Vet
+Baker|Bread, Oven, Cake, Pastry
+Waiter|Restaurant, Serve, Order, Tip
+Photographer|Camera, Pictures, Lens, Shoot
+Scientist|Lab, Experiment, Research, Chemistry
+Architect|Buildings, Design, Plans, Draw
+Zookeeper|Animals, Zoo, Feed, Care
+Beekeeper|Honey, Hive, Sting, Suit
+Lumberjack|Trees, Axe, Chop, Wood
+Fisherman|Boat, Net, Rod, Catch
+Cowboy|Horse, Hat, Ranch, Lasso
+Pirate|Ship, Treasure, Parrot, Eyepatch
+Knight|Armor, Sword, Castle, Horse
+Spy|Secret, Agent, Undercover, Mission
+Cashier|Register, Pay, Checkout, Money
+Bus driver|School, Route, Stop, Passengers
+Flight attendant|Plane, Airline, Passengers, Serve
+Surgeon|Operate, Doctor, Hospital, Scalpel
+Babysitter|Kids, Children, Watch, Nanny
+Janitor|Clean, Mop, School, Custodian
+Journalist|News, Reporter, Write, Article
+Author|Book, Write, Novel, Story
+Painter|Art, Brush, Canvas, Color
+Sculptor|Statue, Clay, Marble, Carve
+Conductor|Orchestra, Baton, Music, Lead
+Juggler|Balls, Toss, Catch, Circus
+Mime|Silent, Invisible, Face, Pretend
+Auctioneer|Bid, Sell, Sold, Fast
+Weather forecaster|Rain, Predict, News, Sunny
+Tour guide|Show, Group, Museum, Lead
+Blacksmith|Metal, Anvil, Iron, Horseshoe
+Tailor|Sew, Clothes, Suit, Fit
+Gardener|Plants, Flowers, Grow, Yard
+Coach|Team, Train, Sports, Players
+Actor|Movie, Stage, Role, Play
+Interpreter|Translate, Language, Speak, Sign
+Archaeologist|Dig, Ancient, Ruins, Artifacts
+Astronomer|Stars, Telescope, Space, Planets
+
+== sports | Sports and games | | disc
+Soccer|Goal, Kick, Ball, Football
+Basketball|Hoop, Dribble, Dunk, Court
+Baseball|Bat, Pitcher, Home run, Diamond
+Tennis|Racket, Net, Serve, Court
+Golf|Club, Hole, Putt, Tee
+Bowling|Pins, Strike, Ball, Alley
+Swimming|Pool, Water, Stroke, Laps
+Skiing|Snow, Mountain, Poles, Slope
+Surfing|Wave, Board, Ocean, Beach
+Ice skating|Rink, Blades, Frozen, Glide
+Hockey|Puck, Stick, Ice, Goal
+Volleyball|Net, Spike, Serve, Beach
+Boxing|Gloves, Punch, Ring, Fight
+Gymnastics|Flip, Beam, Tumble, Vault
+Archery|Bow, Arrow, Target, Shoot
+Karate|Kick, Belt, Martial arts, Chop
+Marathon|Run, Race, 26 miles, Long
+Skateboarding|Deck, Wheels, Tricks, Ramp
+Rowing|Boat, Oars, Paddle, Crew
+Fencing|Sword, Mask, Duel, Lunge
+Darts|Board, Throw, Bullseye, Target
+Chess|King, Queen, Checkmate, Board
+Hide-and-seek|Find, Count, Closet, Ready or not
+Tug of war|Rope, Pull, Team, Strength
+Musical chairs|Song, Sit, Seats, Stop
+Hopscotch|Chalk, Jump, Squares, Hop
+Jump rope|Skip, Swing, Handles, Hop
+Jigsaw puzzle|Pieces, Fit, Picture, Put together
+Crossword|Clues, Puzzle, Across, Down
+Dominoes|Tiles, Dots, Fall, Chain
+Yo-yo|String, Up, Down, Toy
+Kite|Fly, Wind, String, Sky
+Trampoline|Jump, Bounce, Springs, Backyard
+Tag|Chase, It, Run, Touch
+Dodgeball|Throw, Hit, Duck, Gym
+Rock paper scissors|Hand, Shoot, Game, Throw
+Checkers|Board, King, Jump, Pieces
+Bingo|Numbers, Card, Call, Win
+Charades|Act, Guess, Silent, Mime
+Trophy|Win, Award, Cup, Prize
+Gold medal|Olympics, First, Win, Neck
+Scoreboard|Points, Tally, Game, Display
+Cheerleader|Pom-poms, Cheer, Team, Yell
+Goalkeeper|Net, Save, Block, Soccer
+Home run|Baseball, Hit, Fence, Bat
+Slam dunk|Basketball, Hoop, Jam, Jump
+Hole in one|Golf, Shot, Ace, Swing
+Rock climbing|Wall, Rope, Mountain, Harness
+Skydiving|Parachute, Plane, Jump, Fall
+Scuba diving|Underwater, Tank, Ocean, Mask
+Snowboarding|Winter, Goggles, Mountain, Slope
+Table tennis|Ping-pong, Paddle, Net, Ball
+Badminton|Shuttlecock, Birdie, Racket, Net
+Sumo wrestling|Japan, Ring, Push, Heavy
+Relay race|Baton, Team, Run, Pass
+Hurdles|Jump, Track, Race, Barriers
+Yoga|Stretch, Pose, Mat, Breathe
+Sledding|Snow, Hill, Slide, Toboggan
+Fishing|Rod, Bait, Hook, Catch
+Piñata|Candy, Hit, Stick, Blindfold
+
+== outdoors | Nature and weather | | tree
+Rainbow|Colors, Storm, Arc, Sky
+Volcano|Lava, Erupt, Mountain, Ash
+Tornado|Twister, Wind, Funnel, Storm
+Lightning|Thunder, Storm, Bolt, Flash
+Thunder|Lightning, Storm, Loud, Boom
+Snowflake|Crystal, Winter, Unique, Cold
+Waterfall|Cascade, Cliff, Plunge, River
+Desert|Sand, Dry, Hot, Cactus
+Island|Water, Ocean, Beach, Surrounded
+Cave|Dark, Bats, Underground, Hole
+Mountain|Climb, Peak, Tall, Summit
+Earthquake|Shake, Ground, Tremor, Fault
+Hurricane|Storm, Wind, Ocean, Eye
+Blizzard|Snow, Storm, Winter, Wind
+Fog|Mist, Haze, See, Cloud
+Sunset|Evening, Dusk, West, Horizon
+Sunrise|Morning, Dawn, Wake, East
+Full moon|Night, Round, Werewolf, Sky
+Shooting star|Wish, Meteor, Sky, Night
+Eclipse|Sun, Moon, Shadow, Dark
+Cactus|Desert, Spikes, Prickly, Plant
+Sunflower|Yellow, Tall, Seeds, Petals
+Rose|Flower, Red, Thorns, Romantic
+Dandelion|Weed, Wish, Blow, Yellow
+Four-leaf clover|Lucky, Irish, Shamrock, Green
+Acorn|Oak, Squirrel, Nut, Tree
+Pine cone|Tree, Seeds, Forest, Evergreen
+Icicle|Frozen, Hang, Drip, Roof
+Iceberg|Titanic, Frozen, Float, Ocean
+Quicksand|Sink, Desert, Stuck, Trap
+Avalanche|Snow, Mountain, Slide, Fall
+Jungle|Rainforest, Trees, Vines, Tropical
+Swamp|Marsh, Mud, Wet, Alligator
+Oasis|Desert, Water, Palm, Mirage
+Glacier|Ice, Frozen, Melt, Slow
+Geyser|Water, Erupt, Hot, Spray
+Puddle|Water, Rain, Splash, Jump
+Autumn|Fall, Leaves, Season, Harvest
+Winter|Cold, Snow, Season, December
+Summer|Hot, Season, Vacation, Sun
+Spring|Flowers, Season, Bloom, Rain
+Campfire|Flames, Wood, Marshmallows, Logs
+Tent|Camping, Sleep, Poles, Outdoors
+Seashell|Beach, Ocean, Sand, Collect
+Nest|Bird, Eggs, Twigs, Tree
+Spider web|Arachnid, Silk, Sticky, Trap
+Fossil|Dinosaur, Bones, Rock, Ancient
+Diamond|Gem, Ring, Sparkle, Expensive
+Saturn|Rings, Planet, Space, Gas
+Black hole|Space, Gravity, Suck, Light
+Comet|Tail, Space, Ice, Halley
+Constellation|Stars, Pattern, Dipper, Sky
+Palm tree|Beach, Coconut, Tropical, Leaves
+Venus flytrap|Plant, Eat, Bugs, Snap
+Tumbleweed|Desert, Roll, Wind, Western
+Tide|Ocean, High, Low, Moon
+Hail|Ice, Rain, Storm, Pellets
+Mud|Dirt, Wet, Pigs, Brown
+Forest|Trees, Woods, Hike, Pines
+River|Water, Flow, Stream, Bank
+
+== travel | Travel and places | | boat
+Airplane|Fly, Pilot, Airport, Wings
+Helicopter|Blades, Fly, Chopper, Rotor
+Hot air balloon|Basket, Float, Sky, Burner
+Rocket|Space, Launch, Blast off, NASA
+Submarine|Underwater, Navy, Periscope, Dive
+Train|Tracks, Station, Railroad, Engine
+Bicycle|Pedal, Wheels, Ride, Bike
+Motorcycle|Bike, Engine, Helmet, Ride
+Ambulance|Hospital, Siren, Emergency, Paramedic
+Fire truck|Hose, Ladder, Siren, Red
+School bus|Yellow, Kids, Driver, Stop
+Taxi|Cab, Fare, Driver, Yellow
+Tractor|Farm, Field, Plow, Farmer
+Sailboat|Wind, Mast, Captain, Water
+Canoe|Paddle, Boat, River, Kayak
+Cruise ship|Vacation, Ocean, Deck, Passengers
+Roller coaster|Ride, Loop, Amusement park, Scream
+Ferris wheel|Ride, Fair, Circle, Carnival
+Elevator|Lift, Floors, Up, Buttons
+Escalator|Stairs, Moving, Steps, Mall
+Suitcase|Luggage, Pack, Travel, Bag
+Passport|Travel, Country, Stamp, ID
+Map|Directions, Atlas, Lost, Navigate
+Compass|North, Direction, Needle, South
+Traffic light|Red, Green, Stop, Signal
+Seat belt|Buckle, Car, Safety, Strap
+Gas station|Fuel, Pump, Fill, Car
+Hotel|Room, Stay, Lobby, Check in
+Museum|Art, Exhibit, History, Gallery
+Library|Books, Borrow, Quiet, Read
+Hospital|Doctor, Nurse, Sick, Emergency
+Airport|Plane, Flight, Terminal, Gate
+Zoo|Animals, Cages, Visit, Exhibit
+Aquarium|Fish, Tank, Sharks, Water
+Circus|Clown, Tent, Acrobat, Ringmaster
+Castle|King, Knight, Tower, Moat
+Lighthouse|Beacon, Ships, Coast, Tower
+Bridge|Cross, River, Over, Span
+Pyramid|Egypt, Pharaoh, Tomb, Triangle
+Igloo|Ice, Snow, House, Arctic
+Treehouse|Branches, Kids, Fort, Ladder
+Barn|Farm, Red, Animals, Hay
+Bakery|Bread, Cake, Oven, Pastry
+Post office|Mail, Stamps, Letters, Package
+Bank|Money, Account, Vault, Deposit
+Supermarket|Groceries, Food, Cart, Store
+Playground|Swings, Slide, Kids, Recess
+Gym|Exercise, Workout, Weights, Fitness
+Movie theater|Film, Popcorn, Screen, Cinema
+Stadium|Sports, Crowd, Seats, Arena
+Postcard|Mail, Vacation, Stamp, Picture
+Souvenir|Gift, Remember, Trip, Keepsake
+Road trip|Car, Drive, Vacation, Highway
+Traffic jam|Cars, Stuck, Rush hour, Honk
+Car wash|Clean, Soap, Suds, Rinse
+Parachute|Skydive, Jump, Fall, Plane
+Shopping cart|Groceries, Push, Wheels, Store
+Unicycle|One wheel, Circus, Balance, Pedal
+
+== fun | Fun and festivities | | star
+Birthday|Cake, Party, Candles, Age
+Wedding|Bride, Groom, Marry, Ring
+Halloween|Costume, Candy, Pumpkin, October
+Fireworks|Sky, Boom, Explode, Fourth of July
+Parade|March, Floats, Band, Street
+Sleepover|Pajamas, Friends, Night, Party
+Picnic|Blanket, Basket, Park, Lunch
+Snowman|Carrot, Scarf, Winter, Frosty
+Snowball fight|Throw, Cold, Winter, Hit
+Sandcastle|Beach, Moat, Bucket, Build
+Costume|Dress up, Halloween, Wear, Outfit
+Balloon|Air, Pop, Helium, Float
+Present|Gift, Wrap, Bow, Open
+Surprise party|Hide, Birthday, Secret, Jump out
+Karaoke|Sing, Microphone, Lyrics, Songs
+Concert|Music, Band, Stage, Tickets
+Magic trick|Illusion, Disappear, Rabbit, Wand
+Haunted house|Ghost, Scary, Halloween, Spooky
+Jack-o'-lantern|Pumpkin, Carve, Halloween, Candle
+Trick or treat|Candy, Halloween, Costume, Door
+Graduation|Diploma, Cap, Gown, School
+Selfie|Photo, Phone, Camera, Yourself
+Video game|Controller, Play, Console, Screen
+Television|TV, Watch, Channel, Show
+Podcast|Listen, Audio, Episode, Show
+Guitar|Strings, Strum, Music, Play
+Piano|Keys, Music, Play, Grand
+Drums|Beat, Sticks, Bang, Rhythm
+Violin|Bow, Strings, Fiddle, Orchestra
+Trumpet|Brass, Horn, Blow, Jazz
+Orchestra|Symphony, Conductor, Music, Instruments
+Ballet|Dance, Tutu, Toes, Ballerina
+Opera|Sing, Stage, Music, Italian
+Painting|Art, Canvas, Brush, Picture
+Origami|Paper, Fold, Japanese, Crane
+Knitting|Yarn, Needles, Scarf, Wool
+Autograph|Signature, Pen, Celebrity, Fan
+Applause|Clap, Cheer, Hands, Bravo
+Recess|Playground, School, Break, Play
+Homework|School, Assignment, Study, Teacher
+Field trip|School, Bus, Class, Visit
+Report card|Grades, School, Teacher, Marks
+Nightmare|Dream, Scary, Sleep, Bad
+Hiccups|Throat, Water, Scare, Breath
+Sneeze|Achoo, Nose, Bless you, Allergy
+Yawn|Tired, Sleepy, Mouth, Bored
+Tickle|Laugh, Feather, Feet, Giggle
+High five|Hand, Slap, Celebrate, Palm
+Handshake|Greet, Palm, Meet, Deal
+Whisper|Quiet, Secret, Soft, Ear
+Echo|Repeat, Sound, Cave, Bounce
+Shadow|Dark, Light, Sun, Follow
+Secret|Tell, Hide, Whisper, Keep
+Riddle|Puzzle, Answer, Question, Solve
+Joke|Funny, Laugh, Punchline, Humor
+Superhero|Cape, Powers, Save, Villain
+Robot|Machine, Metal, Beep, Gears
+Dragon|Fire, Wings, Scales, Breathe
+Mermaid|Tail, Fish, Sea, Ocean
+Unicorn|Horn, Horse, Magic, Rainbow
+Ghost|Boo, Haunt, Spooky, Spirit
+Vampire|Blood, Fangs, Dracula, Garlic
+Treasure|Gold, Chest, Pirate, Map
+Time machine|Travel, Past, Future, Back

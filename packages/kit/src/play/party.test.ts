@@ -42,6 +42,7 @@ describe('prompt bank', () => {
     expect(bank.deck('a')!.figure).toBe('cat');
     expect(bank.mix.ids).toHaveLength(74);
     expect(bank.left([0, 1]).a).toBe(28);
+    expect(bank.left([0], (p) => p < 5).a).toBe(4);
   });
 
   it('reads pairs, levels, and loose lines', () => {
