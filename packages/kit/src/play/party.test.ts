@@ -188,6 +188,13 @@ describe('party game', () => {
     expect(m.result).not.toBeNull();
   });
 
+  it('deals from a pool of levels', async () => {
+    const quick = partyGame({ name: 'Q', description: 'Q.', bank, plan: { pool: [2] } });
+    const m = await play(defineGame(quick.rules));
+    await m.move(['deal', { deck: 'c' }]);
+    expect(new Set(m.state.stack.map(bank.level))).toEqual(new Set([2]));
+  });
+
   it('finishes by itself', async () => {
     const m = await play(game);
     await m.autoplay();

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Watch Me Draw</title>
+  <rect x="28" y="40" width="176" height="188" rx="22"/>
+  <path fill="none" d="M62 176c14-44 34-44 40-14s26 26 40 4"/>
+  <path fill="#ff9a62" d="M196 26l34 34-92 92-44 10 10-44z"/>
+  <path d="M104 118l34 34-44 10z"/>
+  <path fill="none" d="M174 48l34 34"/>
+</svg>

@@ -601,6 +601,8 @@ export interface TurnPlan {
   choose?: number;
   /** Offers one prompt of each level to pick from, in place of `choose`. */
   levels?: readonly number[];
+  /** Deals only prompts of these levels, such as quick ones for a turn of many. */
+  pool?: readonly number[];
   /** Adds an answer for a broken rule. */
   foul?: boolean;
   /** Lets the prompt left open be credited afterward. */
@@ -766,7 +768,18 @@ export function partyGame<X extends object = object>(o: PartySetup<X>): PartyGam
     const p = plan(s.choices, s.roster);
     const seen = seenPrompts(s.turns);
     if (bank.count(deck, { seen }) < fewest) refuse('That deck is used up. Pick another');
-    if (!p.levels) return bank.draw(deck, offers(p) || stackSize, random, { seen });
+    if (!p.levels) {
+      const count = offers(p) || stackSize;
+      const pool = p.pool;
+      if (pool) {
+        const fit = bank.draw(deck, count, random, {
+          seen,
+          where: (x) => pool.includes(bank.level(x)),
+        });
+        if (fit.length) return fit;
+      }
+      return bank.draw(deck, count, random, { seen });
+    }
     const out: number[] = [];
     for (const level of p.levels) {
       let [got] = bank.draw(deck, 1, random, { seen, level });
