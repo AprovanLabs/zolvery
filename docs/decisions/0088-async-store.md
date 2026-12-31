@@ -1,4 +1,4 @@
-# 0087. An async store over SQLite and Aurora DSQL
+# 0088. An async store over SQLite and Aurora DSQL
 
 - **Status**: accepted
 - **Date**: 2026-12-31

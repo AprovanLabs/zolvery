@@ -13,14 +13,8 @@ import {
   JOURNAL_PART,
   journalCopy,
 } from '../apps/server/src/core/journal';
-import {
-  DB_FILE,
-  isPartialBlob,
-  lockData,
-  PREVIEW_DIR,
-  SWAPPING,
-  WORK_DIR,
-} from '../apps/server/src/core/store';
+import { isPartialBlob, PREVIEW_DIR } from '../apps/server/src/core/storage';
+import { DB_FILE, lockData, SWAPPING, WORK_DIR } from '../apps/server/src/core/store';
 import { end, entry, readTar } from './tar';
 
 const MANIFEST = 'manifest.json';

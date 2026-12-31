@@ -339,7 +339,12 @@ export function createPlayers(
           now,
           now + GUEST_MS,
         );
-        db.run('INSERT INTO sessions VALUES (?, ?, ?)', hash(t), id, now + GUEST_MS);
+        db.run(
+          'INSERT INTO sessions (hash, player, expires) VALUES (?, ?, ?)',
+          hash(t),
+          id,
+          now + GUEST_MS,
+        );
         return { player: row(id)!, token: t };
       });
     },
@@ -425,10 +430,23 @@ export function createPlayers(
         bootstrap(id);
         const t = token();
         db.run('DELETE FROM sessions WHERE expires <= ?', now);
-        db.run('INSERT INTO sessions VALUES (?, ?, ?)', hash(t), id, now + SESSION_MS);
         db.run(
-          `DELETE FROM sessions WHERE hash IN
-             (SELECT hash FROM sessions WHERE player = ? ORDER BY expires DESC, rowid DESC LIMIT -1 OFFSET ?)`,
+          'INSERT INTO sessions (hash, player, expires) VALUES (?, ?, ?)',
+          hash(t),
+          id,
+          now + SESSION_MS,
+        );
+        // The session just opened outlasts any other that ends at the same moment.
+        db.run(
+          `DELETE FROM sessions WHERE hash IN (
+             SELECT hash FROM (
+               SELECT hash, row_number() OVER (
+                 ORDER BY expires DESC, CASE WHEN hash = ? THEN 0 ELSE 1 END, hash DESC
+               ) AS n
+               FROM sessions WHERE player = ?
+             ) AS ranked WHERE n > ?
+           )`,
+          hash(t),
           id,
           BUDGET.auth.sessionsPerPlayer,
         );
@@ -497,7 +515,7 @@ export function createPlayers(
     makers(): Makers {
       return {
         invites: db.all<Invite>(
-          'SELECT id, note, created, expires FROM invites WHERE expires > ? ORDER BY created DESC, rowid DESC',
+          'SELECT id, note, created, expires FROM invites WHERE expires > ? ORDER BY created DESC, id DESC',
           Date.now(),
         ),
         makers: db

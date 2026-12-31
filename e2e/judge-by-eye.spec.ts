@@ -55,8 +55,9 @@ async function open(page: Page, mode = 'local') {
   return { game, canvas, lock, next, finish, errors };
 }
 
-test('judges four rounds in Judge by Eye @phone', async ({ page }) => {
+test('judges four rounds in Keen Eye @phone', async ({ page }) => {
   const g = await open(page);
+  await expect(page).toHaveTitle(/Keen Eye/);
   await g.finish();
   const first = g.game.locator('.j-back button').first();
   await first.click();
@@ -65,7 +66,7 @@ test('judges four rounds in Judge by Eye @phone', async ({ page }) => {
   expect(g.errors).toEqual([]);
 });
 
-test('plays Judge by Eye by keyboard', async ({ page }) => {
+test('plays Keen Eye by keyboard', async ({ page }) => {
   const g = await open(page);
   await g.game.getByRole('slider').focus();
   await page.keyboard.press('ArrowRight');
@@ -76,7 +77,7 @@ test('plays Judge by Eye by keyboard', async ({ page }) => {
   expect(g.errors).toEqual([]);
 });
 
-test('ranks a daily Judge by Eye', async ({ page }) => {
+test('ranks a daily Keen Eye', async ({ page }) => {
   await signIn(page.request, unique('jbe'));
   const g = await open(page, 'daily');
   await g.finish();

@@ -12,7 +12,7 @@ import type { Catalog } from './catalog';
 import { BUDGET, loadConfig } from './config';
 import { fileBody, IMMUTABLE, Reply } from './http';
 import { createRulesQueue, inProcess } from './queue';
-import { openBlobs, openStore } from './store';
+import { openStore } from './store';
 import { testServer } from './testing';
 
 const ada: Actor = { id: 'ada', name: 'Ada', maker: true, moderator: false };
@@ -70,8 +70,8 @@ describe('server', () => {
       defineFeature({
         name: 'files',
         async setup(app) {
-          const hash = await app.blobs.put('hello');
-          const file = (await app.blobs.file(hash))!;
+          const hash = await app.blobs('files').put('hello');
+          const file = (await app.blobs('files').file(hash))!;
           app.route('GET /cached', () => new Reply(file, { 'cache-control': IMMUTABLE }));
           app.route(
             'GET /streamed',
@@ -217,15 +217,6 @@ describe('store', () => {
     expect(db.all('SELECT v FROM t')).toEqual([{ v: 1 }]);
     expect(() => db.migrate('x', [])).toThrow(/newer/);
     db.close();
-  });
-
-  it('stores blobs by hash', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'blobs-'));
-    const blobs = openBlobs(dir);
-    const h = await blobs.put('hello');
-    expect((await blobs.get(h))?.toString()).toBe('hello');
-    expect(await blobs.get('../etc/passwd')).toBeNull();
-    await rm(dir, { recursive: true });
   });
 });
 

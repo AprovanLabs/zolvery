@@ -1,6 +1,6 @@
 # Database
 
-The async store and the adapters under it. The server still uses the synchronous store in `core/store.ts`; this code runs beside it until callers move over. See [decision 0087](../../../../../docs/decisions/0087-async-store.md).
+The async store and the adapters under it. The server still uses the synchronous store in `core/store.ts`; this code runs beside it until callers move over. See [decision 0088](../../../../../docs/decisions/0088-async-store.md).
 
 | File                      | Holds                                                               |
 | ------------------------- | ------------------------------------------------------------------- |

@@ -44,7 +44,7 @@ export function createTokens(db: Store) {
     list: (player: string) =>
       db
         .all<Row>(
-          'SELECT * FROM api_tokens WHERE player = ? AND expires > ? ORDER BY created DESC, rowid DESC',
+          'SELECT * FROM api_tokens WHERE player = ? AND expires > ? ORDER BY created DESC, id DESC',
           player,
           Date.now(),
         )

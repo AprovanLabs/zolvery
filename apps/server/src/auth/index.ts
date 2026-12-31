@@ -48,7 +48,10 @@ export default defineFeature({
       throw new Error('Cognito sign-in needs ORIGIN set to the https address of the app');
 
     const dev = config.dev;
-    if (dev && app.store.get("SELECT 1 FROM players WHERE subject NOT LIKE 'fake:%' LIMIT 1"))
+    if (
+      dev &&
+      app.store.get("SELECT 1 FROM players WHERE substr(subject, 1, 5) != 'fake:' LIMIT 1")
+    )
       throw new Error('ZOLVERY_DEV cannot run against a database with real accounts');
     app.issuer = dev ? fakeIssuer('/signin/dev') : cognito && cognitoIssuer(cognito);
 

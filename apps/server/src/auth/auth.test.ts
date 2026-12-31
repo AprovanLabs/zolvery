@@ -69,6 +69,16 @@ describe('sign-in', () => {
     for (let i = 0; i < BUDGET.auth.sessionsPerPlayer; i++) await finish(await start());
     expect(s.app.store.all('SELECT * FROM sessions')).toHaveLength(BUDGET.auth.sessionsPerPlayer);
     expect((await s.call('/api/account', undefined, a.headers)).status).toBe(401);
+    // A session opened in the same millisecond as the rest is kept.
+    vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] });
+    try {
+      for (let i = 0; i < BUDGET.auth.sessionsPerPlayer + 3; i++) {
+        const c = await signIn(s, 'ada', { terms: false });
+        expect((await s.call('/api/account', undefined, c.headers)).status).toBe(200);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
     const b = await signIn(s, 'bob');
     s.app.store.run('UPDATE sessions SET expires = 0');
     expect((await s.call('/api/account', undefined, b.headers)).status).toBe(401);
@@ -226,8 +236,8 @@ describe('deletion', () => {
         name: 'scores',
         after: ['auth'],
         migrations: [
-          'CREATE TABLE scores (player TEXT)',
-          'CREATE TABLE linked (player TEXT REFERENCES players(id) ON DELETE CASCADE)',
+          'CREATE TABLE scores (player TEXT PRIMARY KEY)',
+          'CREATE TABLE linked (player TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE)',
         ],
         setup(app) {
           svc = app.services.get(PLAYERS);
@@ -251,8 +261,8 @@ describe('deletion', () => {
     const a = await signIn(s, 'ada');
     const b = await signIn(s, 'bob');
     for (const id of [a.id, b.id]) {
-      s.app.store.run('INSERT INTO scores VALUES (?)', id);
-      s.app.store.run('INSERT INTO linked VALUES (?)', id);
+      s.app.store.run('INSERT INTO scores (player) VALUES (?)', id);
+      s.app.store.run('INSERT INTO linked (player) VALUES (?)', id);
     }
     const seen: unknown[] = [];
     const forget = vi.fn();
@@ -282,7 +292,7 @@ describe('deletion', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const svc = await setup();
     const a = await signIn(s, 'ada');
-    s.app.store.run('INSERT INTO scores VALUES (?)', a.id);
+    s.app.store.run('INSERT INTO scores (player) VALUES (?)', a.id);
     const after = vi.fn();
     svc.onDelete(() => {
       s.app.store.run('DELETE FROM scores');

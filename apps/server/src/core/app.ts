@@ -18,6 +18,7 @@ import {
   readJson,
   readRaw,
   requireCan,
+  StorageError,
   send,
   type Upgrade,
 } from './http';
@@ -26,7 +27,8 @@ import { clientIp } from './proxy';
 import { createRulesQueue, type RulesQueue, type WorkerHandle } from './queue';
 import type { Ranking } from './ranking';
 import { type Dress, serveStatic } from './static';
-import { type Blobs, DB_FILE, openBlobs, openStore, type Store } from './store';
+import { type Blobs, openStorage } from './storage';
+import { DB_FILE, openStore, type Store } from './store';
 
 /** A typed key for a service one feature offers to others. */
 export interface ServiceKey<T> {
@@ -242,7 +244,8 @@ export const billing = (app: App): Billing => app.services.find(BILLING) ?? NO_B
 export interface App {
   config: Config;
   store: Store;
-  blobs: Blobs;
+  /** Stored files in a folder of one feature's own, on disk or in S3. */
+  blobs(folder: string): Blobs;
   rules: RulesQueue;
   services: Services;
   rankings: Map<string, Ranking>;
@@ -304,6 +307,10 @@ export function order(features: Feature[]): Feature[] {
 
 function toReply(e: unknown): Reply {
   if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status);
+  if (e instanceof StorageError) {
+    console.error(e);
+    return json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503);
+  }
   if (e instanceof ExecError && e.kind === 'busy')
     return json({ error: 'Zolvery is busy right now. Try again in a moment.' }, 503);
   if (e instanceof RulesError || e instanceof ExecError) return json({ error: e.message }, 422);
@@ -330,10 +337,13 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   const limited = !config.dev || !!over.limitClients;
   const keyOf = (req: IncomingMessage) => clientKey(app.clientIp(req));
 
+  const storage = openStorage(config.env, config.dataDir);
+  await storage.check();
+
   const app: App = {
     config,
     store: over.store ?? openStore(join(config.dataDir, DB_FILE)),
-    blobs: openBlobs(join(config.dataDir, 'blobs')),
+    blobs: storage.folder,
     rules: createRulesQueue(
       over.spawn ??
         (() => {
@@ -525,6 +535,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       for (const fn of closers.reverse()) await fn();
       app.rules.close();
       app.store.close();
+      storage.close();
     },
   };
 }

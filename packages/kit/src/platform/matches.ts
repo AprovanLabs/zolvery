@@ -105,6 +105,7 @@ export type Progress = Record<string, { status: MatchStatus; rank: number | null
 export interface PlayedMatch {
   id: string;
   game: string;
+  /** The game's current name. */
   title: string;
   day: string;
   status: MatchStatus;
