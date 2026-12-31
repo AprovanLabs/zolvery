@@ -5,6 +5,7 @@ import {
   after,
   animate,
   bump,
+  carriedFrom,
   cheer,
   FALL,
   flip,
@@ -267,6 +268,7 @@ function play(
       return;
     }
     const points = path.map((i, j) => (j === 0 && a) || (j === hops && b) || where(i));
+    if (hops === 1 && a) points[0] = carriedFrom(points[0]);
     const far = Math.hypot(points[hops].x - points[0].x, points[hops].y - points[0].y);
     const ms = hops > 1 ? Math.min(460, 120 * hops) : Math.min(300, 180 + far * 0.4);
     ends[k] = delay + ms;

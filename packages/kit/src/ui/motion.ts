@@ -23,6 +23,22 @@ export function animate(
   return a;
 }
 
+let carried: { from: DOMRect; dx: number; dy: number; until: number } | null = null;
+
+/** Notes that a piece was dragged `dx`, `dy` from `from`, so its next glide starts there. */
+export const carry = (from: DOMRect, dx: number, dy: number) => {
+  carried = { from, dx, dy, until: Date.now() + 400 };
+};
+
+/** Where a point inside a just-dropped piece was let go. */
+export function carriedFrom<P extends { x: number; y: number }>(p: P): { x: number; y: number } {
+  if (!carried || Date.now() > carried.until) return p;
+  const { from, dx, dy } = carried;
+  if (p.x < from.left || p.x > from.right || p.y < from.top || p.y > from.bottom) return p;
+  carried = null;
+  return { x: p.x + dx, y: p.y + dy };
+}
+
 export function settle(el: Element) {
   for (const a of el.getAnimations?.() ?? []) if (a.id === 'z') a.cancel();
 }

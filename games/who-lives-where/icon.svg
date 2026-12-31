@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Who Lives Where</title>
+  <path d="M52 112h152v108H52z"/>
+  <path d="M28 116L128 34l100 82z" fill="#7aa2ff"/>
+  <path d="M106 144c0-28 44-28 44 0 0 16-22 16-22 32" fill="none"/>
+  <path d="M128 200h1" fill="none" stroke-width="16"/>
+</svg>
