@@ -3,7 +3,9 @@ import {
   type Account,
   type Actor,
   cleanName,
+  GUEST_ACTIVE_DAYS,
   GUEST_DAYS,
+  GUEST_MAX_DAYS,
   type Invite,
   type Makers,
   NAME_MAX,
@@ -72,6 +74,7 @@ const DAY = 86_400_000;
 export const SESSION_MS = 30 * DAY;
 const INVITE_MS = 14 * DAY;
 export const GUEST_MS = GUEST_DAYS * DAY;
+export const GUEST_MAX_MS = GUEST_MAX_DAYS * DAY;
 
 export const token = (bytes = 32) => randomBytes(bytes).toString('base64url');
 export const hash = (t: string) => createHash('sha256').update(t).digest('base64url');
@@ -305,7 +308,7 @@ export function createPlayers(
     onMerge: (hook: Parameters<Guests['onMerge']>[0]) => void mergers.push(hook),
 
     /** Creates a guest with one session that ends when the guest does. */
-    addGuest(raw: unknown, terms: unknown, admit: () => void = () => {}) {
+    addGuest(raw: unknown, terms: unknown, admit: (alive: number) => void = () => {}) {
       const name = checkName(raw);
       checkTerms(terms);
       return db.tx(() => {
@@ -315,7 +318,7 @@ export function createPlayers(
         )!;
         if (n >= BUDGET.guests.total)
           throw new HttpError(503, 'Too many guests are playing. Create an account to join.');
-        admit();
+        admit(n);
         const id = token(9);
         const t = token();
         // The key can't be a real name, so guests never hold one back from accounts.
@@ -333,6 +336,19 @@ export function createPlayers(
         );
         db.run('INSERT INTO sessions VALUES (?, ?, ?)', hash(t), id, now + GUEST_MS);
         return { player: row(id)!, token: t };
+      });
+    },
+
+    /** Moves a guest's end to some days from now, within the most a guest lasts. */
+    keepGuest(id: string) {
+      const p = liveGuest(id);
+      if (!p?.guest || p.hidden) return;
+      const until = Math.min(Date.now() + GUEST_ACTIVE_DAYS * DAY, p.created + GUEST_MAX_MS);
+      // Writing once an hour is close enough.
+      if (until < p.guest + 3600_000) return;
+      db.tx(() => {
+        db.run('UPDATE players SET guest = ? WHERE id = ?', until, id);
+        db.run('UPDATE sessions SET expires = ? WHERE player = ?', until, id);
       });
     },
 

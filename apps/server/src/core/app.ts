@@ -90,7 +90,16 @@ export interface Guests {
    * succeeds the response carries the guest's session; otherwise the guest
    * is discarded.
    */
-  admit<T>(ctx: Ctx, name: unknown, terms: unknown, seat: (guest: Actor) => Promise<T>): Promise<T>;
+  admit<T>(
+    ctx: Ctx,
+    name: unknown,
+    terms: unknown,
+    seat: (guest: Actor) => Promise<T>,
+    /** True when the guest comes to open a table of their own. */
+    hosts?: boolean,
+  ): Promise<T>;
+  /** Keeps a guest who just played for longer. Does nothing for accounts. */
+  played(id: string): void;
   /**
    * Runs inside the transaction in which a guest signs in to an account that
    * already existed. Move what the account should keep. The guest is deleted
@@ -364,7 +373,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (!m) continue;
       if (method !== 'GET' && !sameOrigin(req))
         throw new HttpError(403, 'Cross-site request refused');
-      const actor: Actor = billing(app).entitle(await app.identify(req));
+      const actor: Actor = billing(app).entitle(await app.identify(req, res));
       if (actor.scope !== undefined && !r.options.token)
         throw new HttpError(403, "API tokens can't be used here");
       if (r.options.allow) requireCan(actor, r.options.allow);

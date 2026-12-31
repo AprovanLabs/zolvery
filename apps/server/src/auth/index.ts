@@ -10,7 +10,7 @@ import { CALLBACK_PATH, cognitoConfig, cognitoIssuer, UnverifiedEmail } from './
 import { cookies, FLOW_MS, type Flow, flowSealer, isLocal, same } from './flow';
 import {
   createPlayers,
-  GUEST_MS,
+  GUEST_MAX_MS,
   hash,
   MIGRATIONS,
   SESSION_MS,
@@ -96,17 +96,25 @@ export default defineFeature({
     const guestsHourly = app.clientLimit(G.perClientHour, HOUR);
     const guestsDaily = app.clientLimit(G.perClientDay, 24 * HOUR);
     const guestsAll = limiter(G.perHour, HOUR);
+    const hostsAll = limiter(G.hostsPerHour, HOUR);
+    // The server decides when a guest ends, so the cookie lasts as long as one can.
+    const keepCookie = (res: Ctx['res'], p: { created: number }, session: string) =>
+      jar.set(res, 'session', session, p.created + GUEST_MAX_MS - Date.now());
     app.services.provide(GUEST_PLAYERS, {
       onMerge: players.onMerge,
-      async admit(ctx, name, terms, seat) {
+      played: players.keepGuest,
+      async admit(ctx, name, terms, seat, hosts) {
         if (!allowed(ctx.req))
           throw new HttpError(403, 'Development sign-in only works on this machine');
         if (ctx.actor.id) throw new HttpError(409, "You're already playing as someone");
         players.expireGuests(5);
-        const { player, token: session } = players.addGuest(name, terms, () => {
+        const { player, token: session } = players.addGuest(name, terms, (alive) => {
+          if (hosts && alive >= G.hostsBelow)
+            throw new HttpError(503, 'Too many guests are playing. Create an account to host.');
           try {
             guestsHourly(ctx.req);
             guestsDaily(ctx.req);
+            if (hosts) hostsAll('all');
             guestsAll('all');
           } catch {
             throw new HttpError(
@@ -117,7 +125,7 @@ export default defineFeature({
         });
         try {
           const out = await seat(billing(app).entitle(toActor(player)));
-          jar.set(ctx.res, 'session', session, GUEST_MS);
+          keepCookie(ctx.res, player, session);
           return out;
         } catch (e) {
           players.remove(player.id, false, true);
@@ -127,7 +135,7 @@ export default defineFeature({
     });
 
     const tokens = createTokens(app.store);
-    app.identify = (req) => {
+    app.identify = (req, res) => {
       const secret = bearer(req);
       if (secret)
         return tokens.identify(
@@ -135,6 +143,9 @@ export default defineFeature({
           (p) => allowed(req) && p.subject.startsWith(FAKE_PREFIX) === dev,
         );
       const p = current(req);
+      // Guests from before their time could grow hold shorter cookies.
+      if (res && p?.guest && req.url === '/api/session')
+        keepCookie(res, p, jar.get(req, 'session')!);
       return p ? toActor(p) : GUEST;
     };
 

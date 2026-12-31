@@ -129,9 +129,9 @@ test('deletes guest data @phone', async ({ page, browser, baseURL }) => {
   await expect(ada.page.getByRole('switch', { name: 'Ranked' })).toBeDisabled();
 
   await page.goto('/play/yacht-dice?mode=online');
-  await expect(page.getByRole('link', { name: 'Create an account to host' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Create an account' })).toBeVisible();
   await expect(page.getByRole('link', { name: new RegExp(`With ${ada.name}`) })).toBeVisible();
-  await expect(button(page, 'Open a table')).toHaveCount(0);
+  await expect(button(page, 'Open a table')).toBeVisible();
   expect(await fits(page)).toBe(true);
 
   await page.goto('/');
@@ -181,4 +181,36 @@ test('joins the next game as a guest and keeps ranked tables for accounts', asyn
   await openPanel(page);
   await expect(page.getByRole('list', { name: 'Players' })).toContainText('Guest');
   await ada.close();
+});
+
+test('hosts a table as a guest and plays another guest @phone', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const name = unique('ivy');
+  await page.goto('/play/tic-tac-toe?mode=online');
+  await expect(page.getByText('Up to 3 days a turn')).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Take your time' })).toHaveCount(0);
+  expect(await fits(page)).toBe(true);
+  await button(page, 'Open a table').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(/By opening a table/)).toBeVisible();
+  await dialog.getByLabel('Your name').fill(name);
+  await dialog.getByRole('button', { name: 'Open table' }).click();
+  await expect(page.getByRole('heading', { name: 'Waiting for players' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Players' })).toContainText('Guest · Host');
+  await expect(button(page, 'Close table')).toBeVisible();
+
+  const context = await browser.newContext({ baseURL, viewport: page.viewportSize() });
+  const other = await context.newPage();
+  await join(other, await page.getByLabel('Invite link').inputValue(), unique('jo'));
+  await cell(page, 1, 1).click();
+  await cell(other, 2, 2).click();
+  await expect(cell(page, 2, 2)).toHaveAccessibleName(/O$/);
+
+  await page.goto('/play/hearts?mode=online');
+  await button(page, 'Open a table').click();
+  await expect(page.getByRole('heading', { name: 'Players 1 of 4' })).toBeVisible();
+  await context.close();
 });

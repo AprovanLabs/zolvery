@@ -46,24 +46,35 @@ export const BUDGET = {
     openInvites: 100,
     tokensPerPlayer: 5,
   },
-  /** Guests who join casual tables with only a name. */
+  /** Guests who play at casual tables with only a name. */
   guests: {
     /** Guests alive at once. */
-    total: 5000,
+    total: 10_000,
+    /** Past this many guests, new ones may only join tables and games that exist. */
+    hostsBelow: 8000,
     /** New guests an hour, in all. */
-    perHour: 300,
+    perHour: 600,
+    /** New guests an hour who come to open a table, so joiners keep the rest. */
+    hostsPerHour: 300,
     /** New guests from one client address. */
     perClientHour: 10,
     perClientDay: 30,
     /** Tables one guest may be waiting or playing at. */
-    tables: 3,
+    tables: 5,
     /** Unhurried tables one guest may be waiting or playing at, counted apart. */
-    unhurriedTables: 6,
+    unhurriedTables: 10,
+    /** Tables guests host, in all. */
+    hosted: 10_000,
+    /** Tables opened an hour by one guest and by all guests at one client address. */
+    opensPerHour: 20,
+    opensPerClientHour: 60,
+    /** Matches an hour that start with no account holder playing. */
+    onlyMatchesPerHour: 1500,
     /** Matches one guest may play in an hour and in all. */
     matchesPerHour: 30,
-    matches: 200,
-    /** Open sockets of all guests. */
-    sockets: 60,
+    matches: 500,
+    /** Open sockets of all guests, out of 120. */
+    sockets: 80,
     /** Table actions and moves a minute from all guests at one client address. */
     actionsPerClient: 180,
     movesPerClient: 600,
