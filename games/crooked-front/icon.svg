@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Crooked Front</title>
+  <path d="M128 20l94 54v108l-94 54-94-54V74z"/>
+  <path d="M34 150l48-22 30 34 44-40 66 22v38l-94 54-94-54z" fill="#7aa2ff"/>
+  <path d="M104 62v140"/>
+  <path d="M104 66h62l-18 24 18 24h-62z" fill="#111"/>
+</svg>
