@@ -1,6 +1,7 @@
 // Bundled with the app, so it opens offline too.
 import { FEEDBACK, GUEST_ACTIVE_DAYS, GUEST_DAYS, GUEST_MAX_DAYS } from 'zolvery/platform';
 import { defineFeature } from '../app/features';
+import { Slot } from '../app/registry';
 import { Link } from '../app/router';
 import { Page, RowLink } from '../app/ui';
 import { BACK } from '../play/layout';
@@ -264,6 +265,8 @@ function Privacy() {
           moderators see your request and the AI's answer, which may quote some of that game's code.
           We keep them as long as other reports.
         </p>
+
+        <Slot name="privacy.section" props={{}} />
 
         <h3>On your device</h3>
         <p>

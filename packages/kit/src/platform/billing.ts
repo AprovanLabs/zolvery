@@ -1,4 +1,5 @@
 // Paid plans and what each includes. Ask `can()` whether a player has an entitlement.
+import { safeNext } from './accounts';
 
 /** Plans from least to most. Each includes everything below it. */
 export const PLANS = ['free', 'pro', 'max'] as const;
@@ -50,3 +51,125 @@ export function allowance(a: Holder, kind: Allowance): number | null {
 }
 
 export const PLAN_NEEDED = 'That comes with Zolvery Pro';
+
+export const PLAN_NAMES: Record<Plan, string> = { free: 'Free', pro: 'Pro', max: 'Max' };
+
+export type Interval = 'month' | 'year';
+
+/** One plan at one price, in US cents. */
+export interface Offer {
+  id: string;
+  plan: PaidPlan;
+  interval: Interval;
+  cents: number;
+}
+
+export const OFFERS: readonly Offer[] = [
+  { id: 'pro-month', plan: 'pro', interval: 'month', cents: 500 },
+  { id: 'pro-year', plan: 'pro', interval: 'year', cents: 5000 },
+  { id: 'max-month', plan: 'max', interval: 'month', cents: 1000 },
+  { id: 'max-year', plan: 'max', interval: 'year', cents: 10_000 },
+];
+
+/** Plans on sale. Max waits for the AI features it pays for. */
+export const SOLD: readonly PaidPlan[] = ['pro'];
+
+export const offerOf = (id: unknown): Offer | undefined => OFFERS.find((o) => o.id === id);
+
+/** "$5" or "$4.50". */
+export const dollars = (cents: number) =>
+  `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}`;
+
+/** Days after a first payment in which a full refund is offered. */
+export const REFUND_DAYS = 14;
+
+/** The subscription terms buyers agree to. Raise it when they change. */
+export const BILLING_TERMS = 1;
+/** While the terms are a draft, the server refuses keys that take real money. */
+export const BILLING_TERMS_DRAFT = true;
+
+/** The page where players choose and manage a plan. `next` is where to return afterward. */
+export const PLANS_PATH = '/plans';
+export const BILLING_TERMS_PATH = '/plans/terms';
+export const plansPath = (next?: string, more: Record<string, string> = {}) => {
+  const to = safeNext(next);
+  const q = new URLSearchParams({ ...(to === '/' ? {} : { next: to }), ...more }).toString();
+  return q ? `${PLANS_PATH}?${q}` : PLANS_PATH;
+};
+
+/** Marks every address the Android app opens. Nothing is sold there. */
+export const SHELL_PARAM = 'shell';
+export const ANDROID_SHELL = 'android';
+/** Part of the user agent of the iOS app's web view. */
+export const IOS_AGENT = 'ZolveryApp/';
+export const ANDROID_PACKAGE = 'com.aprovan.zolvery';
+
+export interface Subscription {
+  plan: PaidPlan;
+  interval: Interval;
+  cents: number;
+  /** `late` while a renewal payment is being retried. */
+  status: 'active' | 'late';
+  /** When the paid period ends. */
+  until: number;
+  /** False once cancelled. The plan lasts until `until`. */
+  renews: boolean;
+}
+
+/** A plan given at no charge. */
+export interface Gift {
+  plan: PaidPlan;
+  until: number | null;
+}
+
+/** `GET /api/billing`, and the answer of each action that changes it. */
+export interface BillingState {
+  plan: Plan;
+  /** What can be bought here. Empty when payments aren't set up. */
+  offers: Offer[];
+  subscription: Subscription | null;
+  gift: Gift | null;
+  /** Whether the payment provider's own page is available. */
+  portal: boolean;
+  /** True when payments are pretend, in development. */
+  pretend?: true;
+}
+
+/** `POST /api/billing/checkout`. `agree` is the `BILLING_TERMS` the buyer agreed to. */
+export interface StartCheckout {
+  offer: string;
+  agree: number;
+  next?: string;
+}
+
+/** `POST /api/billing/renew`. False cancels at the end of the paid period. */
+export interface SetRenewal {
+  renews: boolean;
+}
+
+/** Where to send the browser. */
+export interface BillingRedirect {
+  to: string;
+}
+
+/** `GET /api/billing/gifts`, for moderators. */
+export interface Gifts {
+  gifts: (Gift & { player: string; name: string })[];
+  subscribers: number;
+}
+
+/** `POST /api/billing/gifts/:player`. Null `plan` takes the gift back. */
+export interface SetGift {
+  plan: PaidPlan | null;
+  /** How long it lasts. Null lasts until taken back. */
+  days?: number | null;
+}
+
+/** Longest a gift with an end may last. */
+export const GIFT_DAYS = 366;
+
+/** `GET /api/dev/checkout/:id`, the pretend checkout of development servers. */
+export interface PretendCheckout {
+  offer: Offer;
+  back: string;
+}

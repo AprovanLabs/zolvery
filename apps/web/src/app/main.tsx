@@ -4,7 +4,7 @@ import type { Session } from 'zolvery/platform';
 import { api, SessionContext, useLoad, useSession } from './api';
 import { routes, Slot } from './registry';
 import { match, usePath } from './router';
-import { Button, ButtonLink, Load, Notice, Page } from './ui';
+import { Button, Load, Missing, Notice, Page } from './ui';
 import './app.css';
 
 function Crashed() {
@@ -43,13 +43,7 @@ function Current() {
         </Boundary>
       );
   }
-  return (
-    <Page narrow>
-      <Notice title="Nothing here" action={<ButtonLink to="/">See all games</ButtonLink>}>
-        That page doesn't exist.
-      </Notice>
-    </Page>
-  );
+  return <Missing />;
 }
 
 function Root() {

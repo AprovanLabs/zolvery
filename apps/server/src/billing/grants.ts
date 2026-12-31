@@ -111,6 +111,17 @@ export function createGrants(store: Store, players: Players, now = () => Date.no
   return {
     service,
     of,
+    has: (source: string, ref: string) =>
+      !!store.get('SELECT 1 FROM billing_grants WHERE source = ? AND ref = ?', source, ref),
+    /** The newest grants one source gave. */
+    from: (source: string, limit: number) =>
+      store.all<GrantRow>(
+        `SELECT * FROM billing_grants WHERE source = ? AND (until IS NULL OR until > ?)
+         ORDER BY starts DESC LIMIT ?`,
+        source,
+        now(),
+        limit,
+      ),
     /** Ends the grant a source named. */
     end(source: string, ref: string) {
       const g = store.get<{ id: string }>(
@@ -130,3 +141,4 @@ export function createGrants(store: Store, players: Players, now = () => Date.no
     },
   };
 }
+export type Grants = ReturnType<typeof createGrants>;

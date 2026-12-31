@@ -22,6 +22,8 @@ import android.os.Bundle;
 
 public class LauncherActivity
         extends com.google.androidbrowserhelper.trusted.LauncherActivity {
+    private static final String SHELL = "shell";
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,6 +44,9 @@ public class LauncherActivity
         // Get the original launch Url.
         Uri uri = super.getLaunchingUrl();
 
-        return uri;
+        // Tells the site it runs inside this app, where nothing is sold. Links
+        // opened from elsewhere arrive without the mark the start address has.
+        if (uri == null || uri.isOpaque() || "android".equals(uri.getQueryParameter(SHELL))) return uri;
+        return uri.buildUpon().appendQueryParameter(SHELL, "android").build();
     }
 }

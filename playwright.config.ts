@@ -39,6 +39,9 @@ export default defineConfig({
       ZOLVERY_GENERATE_BUDGET: '',
       // e2e/billing-server.ts starts its own server with paid plans.
       ZOLVERY_BILLING: '',
+      STRIPE_SECRET_KEY: '',
+      STRIPE_WEBHOOK_SECRET: '',
+      STRIPE_PRICES: '',
     },
     reuseExistingServer: !process.env.CI,
   },

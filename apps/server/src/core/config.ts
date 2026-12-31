@@ -97,6 +97,31 @@ export const BUDGET = {
     /** The worker exits after this long idle. */
     idleMs: 60_000,
   },
+  billing: {
+    /** Checkouts, portal visits, and cancellations one account may ask for a minute. */
+    perMinute: 10,
+    /** One call to the payment provider, and calls under way at once. */
+    callMs: 10_000,
+    calls: 8,
+    responseBytes: 2 * 1024 * 1024,
+    /** How far a webhook's signed time may be from now. */
+    signatureMs: 5 * 60_000,
+    /** How long a checkout stays open. */
+    checkoutMs: 60 * 60_000,
+    /** How long a plan outlasts its paid period while a renewal is confirmed. */
+    graceMs: 3 * 86_400_000,
+    /** How often every subscription is compared with the provider's. */
+    reconcileMs: 6 * 3600_000,
+    /** How often owed cancellations are tried again. */
+    retryMs: 10 * 60_000,
+    /** Subscriptions read in one page and pages read in one reconciliation. */
+    page: 50,
+    pages: 1000,
+    /** How long handled webhook events are remembered. */
+    eventsMs: 30 * 86_400_000,
+    /** Gifts shown to moderators. */
+    gifts: 100,
+  },
   archive: {
     /** Days listed in one answer. */
     page: 31,

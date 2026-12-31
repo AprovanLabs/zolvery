@@ -62,5 +62,6 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0056](0056-simpler-hidden-role-views.md)         | One prompt and a private panel in hidden-role views                   | accepted |
 | [0057](0057-favorite-games.md)                    | Private favorites for every player                                    | accepted |
 | [0059](0059-ios-prototype.md)                     | Web app first on iOS, with a native prototype                         | accepted |
+| [0060](0060-paid-plans.md)                        | Paid plans behind a flag                                              | accepted |
 | [0061](0061-archive-series.md)                    | The archive as a series of entries                                    | accepted |
 | [0062](0062-archive-backfill.md)                  | Adding past days to the archive                                       | accepted |

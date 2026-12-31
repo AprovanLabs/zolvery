@@ -165,6 +165,7 @@ function Details({ account }: { account: Account }) {
                 ? 'This permanently removes your name and results and ends any game you have in progress.'
                 : 'This permanently removes your profile and results. You may be asked to sign in once more to confirm.'}
             </p>
+            {!guest && <Slot name="account.delete" props={{}} />}
             <Problem>{del.error}</Problem>
             <div className="actions">
               <Button

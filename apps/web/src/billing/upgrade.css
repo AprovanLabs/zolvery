@@ -1,0 +1,11 @@
+.upgrade .text-link {
+  color: var(--ink);
+  font-weight: 550;
+  white-space: nowrap;
+}
+.plan-link {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  gap: 12px;
+}

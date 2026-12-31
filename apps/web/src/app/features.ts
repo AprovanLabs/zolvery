@@ -149,6 +149,10 @@ export interface Slots {
   'account.links': Record<string, never>;
   /** Links below the sign-in button. */
   'signin.footer': Record<string, never>;
+  /** A sentence in the confirmation before an account is deleted. */
+  'account.delete': Record<string, never>;
+  /** A heading and text on the privacy page, before what stays on the device. */
+  'privacy.section': Record<string, never>;
   /** A section of the account page. */
   'account.section': Record<string, never>;
   /** A `Section` on the page where a game's author supplies daily content. */

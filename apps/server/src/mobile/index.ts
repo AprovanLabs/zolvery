@@ -1,8 +1,7 @@
 // Digital Asset Links, which let the Android app open this site without a browser bar.
+import { ANDROID_PACKAGE } from 'zolvery/platform';
 import { defineFeature } from '../core/app';
 import { Reply } from '../core/http';
-
-export const ANDROID_PACKAGE = 'com.aprovan.zolvery';
 
 /** Reads comma-separated SHA-256 certificate fingerprints. */
 export function fingerprints(raw = ''): string[] {

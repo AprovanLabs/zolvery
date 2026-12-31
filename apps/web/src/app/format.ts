@@ -9,6 +9,10 @@ export const plural = (n: number, word: string, many = `${word}s`) =>
 /** "Ada, Bo, and Cy" */
 export const names = (all: readonly string[]) => list.format(all);
 
+/** "March 3, 2027" */
+export const fullDate = (ms: number) =>
+  new Date(ms).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+
 export function ago(at: number, now = Date.now()) {
   const min = Math.round((now - at) / 60_000);
   if (min < 1) return 'just now';

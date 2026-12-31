@@ -1,3 +1,4 @@
+import { readCapped } from '../core/http';
 import {
   type Effort,
   MICROS,
@@ -54,23 +55,6 @@ export function openRouterFrom(env: NodeJS.ProcessEnv): ModelProvider | null {
   });
 }
 
-async function readCapped(res: Response): Promise<string> {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  const reader = res.body?.getReader();
-  for (;;) {
-    const next = await reader?.read();
-    if (!next || next.done) break;
-    size += next.value.length;
-    if (size > MAX_BYTES) {
-      await reader!.cancel();
-      throw new Error('The answer was too large');
-    }
-    chunks.push(next.value);
-  }
-  return Buffer.concat(chunks).toString();
-}
-
 export function openRouter({
   key,
   model,
@@ -109,7 +93,7 @@ export function openRouter({
           },
         }),
       });
-      const raw = await readCapped(res);
+      const raw = await readCapped(res, MAX_BYTES);
       let data: any = null;
       try {
         data = JSON.parse(raw);

@@ -93,6 +93,11 @@ Every variable in this file reaches the server.
 | `ZOLVERY_GENERATE_APPROVAL` | `0`                             | `1` holds every generated puzzle until a moderator approves it.                                                                                                                                                                                                                    |
 | `ZOLVERY_BACKFILL_BUDGET`   | `0`                             | Dollars that may ever be spent generating [past days](../apps/server/src/generate/README.md#past-days) for the archive, up to 25. Separate from the daily budget and needs it on.                                                                                                  |
 | `ZOLVERY_BILLING`           | `0`                             | `1` turns on [paid plans](../apps/server/src/billing/README.md). Leave it off until payments are ready.                                                                                                                                                                            |
+| `STRIPE_SECRET_KEY`         | none                            | Secret or restricted Stripe key for paid plans. Without it, plans can only be given by moderators. Only test keys work while the subscription terms are a draft.                                                                                                                   |
+| `STRIPE_WEBHOOK_SECRET`     | none                            | Signing secret of the Stripe webhook endpoint.                                                                                                                                                                                                                                     |
+| `STRIPE_PRICES`             | none                            | Stripe price for each offer, such as `pro-month=price_a,pro-year=price_b`.                                                                                                                                                                                                         |
+
+Set all three `STRIPE_*` values or none. [Billing](../apps/server/src/billing/README.md) lists the setup in Stripe. After a restore, the server compares subscriptions with Stripe's as it starts.
 
 Set all three `COGNITO_*` values or none. Without them everyone plays as a guest. `node apps/server/src/auth/provision.ts --origin https://zolvery.com` creates a pool used only by Zolvery and prints the values. It needs Node 24.2 or later and AWS CLI v2, and fails if it can't read from AWS. Its client allows the callback `https://zolvery.com/api/auth/callback` and the sign-out address `https://zolvery.com/`. See [accounts](../apps/server/src/auth/README.md). The server needs no AWS credentials.
 
@@ -169,7 +174,7 @@ The server takes its public scheme and host from `ORIGIN` and ignores `X-Forward
 
 ### Outbound access
 
-With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognito-idp.<region>.amazonaws.com`, and `issuer-cognito-idp.<region>.amazonaws.com`. With AI help on, it also needs `openrouter.ai`.
+With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognito-idp.<region>.amazonaws.com`, and `issuer-cognito-idp.<region>.amazonaws.com`. With AI help on, it also needs `openrouter.ai`. With Stripe payments on, it needs `api.stripe.com`, and Stripe must reach `POST /api/billing/webhook`.
 
 [Turn notifications](../apps/server/src/notifications/README.md) need no settings. The server makes its own signing key and keeps it in the database. It posts over HTTPS to `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`, and gives those services `PRIVACY_CONTACT`, or `ORIGIN` when that is unset, as a contact.
 

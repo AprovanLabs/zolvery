@@ -330,6 +330,15 @@ export function Notice({
   );
 }
 
+/** What an address with no page shows. */
+export const Missing = () => (
+  <Page narrow>
+    <Notice title="Nothing here" action={<ButtonLink to="/">See all games</ButtonLink>}>
+      That page doesn't exist.
+    </Notice>
+  </Page>
+);
+
 export function Spinner() {
   return <div className="loading" aria-busy="true" aria-label="Loading" role="status" />;
 }
@@ -585,7 +594,7 @@ export function Cards<T extends string>({
 }: {
   label: string;
   value: T;
-  options: readonly { value: T; label: string; about: string; icon: IconName }[];
+  options: readonly { value: T; label: string; about: string; icon?: IconName }[];
   onChange: (value: T) => void;
 }) {
   return (
@@ -597,7 +606,7 @@ export function Cards<T extends string>({
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
         >
-          <Icon name={o.icon} size={20} />
+          {o.icon && <Icon name={o.icon} size={20} />}
           <b>{o.label}</b>
           <small>{o.about}</small>
         </button>

@@ -30,3 +30,13 @@ export function recentGames(): string[] {
 
 export const played = (slug: string) =>
   remember('recent', [slug, ...recentGames().filter((s) => s !== slug)].slice(0, RECENT));
+
+/** Whether this tab was marked with `key`. `mark` marks it now. */
+export function marked(key: string, mark: boolean): boolean {
+  try {
+    if (mark) sessionStorage.setItem(`zolvery.${key}`, '1');
+    return mark || sessionStorage.getItem(`zolvery.${key}`) === '1';
+  } catch {
+    return mark;
+  }
+}

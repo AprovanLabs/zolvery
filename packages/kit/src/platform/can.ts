@@ -76,6 +76,8 @@ export type Action =
   | 'account.notify'
   | 'account.rename'
   | 'invite.accept'
+  | 'plan.buy'
+  | 'plan.manage'
   | 'moderate';
 
 const signedIn = (a: Actor) => a.id !== null;
@@ -141,6 +143,9 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'account.notify': active,
   'account.rename': (a, r) => owns(a, r) && !a.hidden,
   'invite.accept': (a) => active(a) && !a.maker,
+  // Buying a plan, and managing or cancelling one already bought.
+  'plan.buy': (a) => a.plan !== undefined && active(a),
+  'plan.manage': (a) => a.plan !== undefined && signedIn(a),
   moderate: (a) => signedIn(a) && a.moderator,
 };
 

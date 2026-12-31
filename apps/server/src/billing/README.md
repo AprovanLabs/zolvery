@@ -15,9 +15,38 @@ Paid plans. `ZOLVERY_BILLING=1` turns them on. While it is off, nothing is held 
 
 `billing(app)` from `core/app.ts` returns the `Billing` service, or a stand-in that is off when this feature isn't loaded. Look it up at request time or in `onStart`. `grant` gives an account a plan, optionally until a time, and replaces any grant with the same `source` and `ref`. The best grant in force decides the plan. `onChange` hears changes, including grants that ran out.
 
+## Payments
+
+`provider.ts` is what billing needs from a payment provider. `stripe.ts` implements it and `fake.ts` stands in on development servers without Stripe settings. Elsewhere, billing without Stripe settings sells nothing and only grants work.
+
+- `POST /api/billing/checkout` opens a hosted checkout. Each account has one customer and at most one open checkout. The time and version of the terms the buyer agreed to are stored.
+- `POST /api/billing/webhook` verifies the signature, skips events already handled, and reads the subscription again from the provider.
+- `POST /api/billing/confirm` does the same when the buyer returns, and `reconcile` does it for everyone at start and every six hours.
+- `POST /api/billing/renew` cancels at the end of the period or resumes. `POST /api/billing/portal` opens the provider's page for payment methods and receipts.
+- A full refund or a dispute ends the customer's subscription at once. So does a second live subscription for one account; refund that payment by hand.
+- Deleting an account detaches its records and owes a cancellation, retried every ten minutes. Keep the Stripe settings in place for that even after turning billing off.
+- Moderators give plans with `/api/billing/gifts/:player`.
+
+### Setting up Stripe
+
+1. Activate Managed Payments and create a product with an eligible tax code.
+2. Add USD prices matching `OFFERS` in `packages/kit/src/platform/billing.ts`. Checkout refuses a price that differs.
+3. Turn on the customer portal with payment methods, invoices, and cancellation at period end.
+4. Add a webhook endpoint at `/api/billing/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, and `charge.dispute.created`.
+5. Turn on emails for upcoming renewals and failed payments.
+6. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICES`, and `PRIVACY_CONTACT`. A restricted key needs write access to customers, checkout sessions, subscriptions, and the portal, and read access to prices and charges.
+
+To refund a buyer, refund the charge in full and cancel the subscription in Stripe.
+
+### Before live payments
+
+The subscription terms in `apps/web/src/billing/terms.tsx` are a draft. While `BILLING_TERMS_DRAFT` is true the server refuses live keys. To launch, name the seller, replace the draft with reviewed terms, fold them and the privacy text into the site's terms with a higher `TERMS_VERSION`, clear the draft flag, and release an Android build that marks its launch address.
+
 ## Web
 
-`<Slot name="upgrade" props={{ action }} />` explains that something comes with a paid plan. A `HostSource` can pass an entitlement as the last argument of `Unavailable`.
+`/plans` sells and manages plans. `<Slot name="upgrade" props={{ action }} />` explains that something comes with a paid plan and links there. A `HostSource` can pass an entitlement as the last argument of `Unavailable`.
+
+`sells()` in `apps/web/src/billing/shell.ts` decides whether purchasing may be shown. Inside the Android app and the iOS prototype, players see their plan and can cancel, with no prices or links to buy. Embeds show nothing.
 
 ## Tests
 
