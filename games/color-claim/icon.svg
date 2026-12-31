@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Color Claim</title>
+  <rect x="32" y="32" width="192" height="192" rx="18"/>
+  <path d="M32 128h64V96h64v64h-32v64H50a18 18 0 0 1-18-18z" fill="#6fcf8e"/>
+  <path d="M160 32v64h64" fill="none"/>
+  <path d="M192 96v64h32M160 160v64M32 96h64V32" fill="none"/>
+  <circle cx="80" cy="176" r="16" fill="#111"/>
+  <circle cx="192" cy="64" r="10" fill="#111"/>
+</svg>

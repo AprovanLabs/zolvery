@@ -1,0 +1,147 @@
+.color-claim .z-cells[data-regions] {
+  border-radius: var(--z-radius);
+  box-shadow: var(--z-shadow);
+}
+.color-claim .z-cells[data-regions] .c-cell {
+  --z-wall: 0px;
+}
+.color-claim .z-cells[data-regions] .c-held {
+  box-shadow: 0 0 0 1px var(--z-c-fill);
+}
+/* Walls sit above the fill and overlap a little, so no seams show. */
+.color-claim .c-held[data-edge]::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  border: 0 solid var(--z-ink);
+  border-width: var(--z-wall-t) var(--z-wall-r) var(--z-wall-b) var(--z-wall-l);
+  pointer-events: none;
+}
+.color-claim .z-cells[data-regions] .c-held[data-edge*="r"] {
+  --z-wall-r: 5px;
+}
+.color-claim .z-cells[data-regions] .c-held[data-edge*="b"] {
+  --z-wall-b: 5px;
+}
+.color-claim .z-cells[data-regions] .c-held[data-edge*="l"] {
+  --z-wall-l: 5px;
+}
+.color-claim .z-cells[data-regions] .c-held[data-edge*="t"] {
+  --z-wall-t: 5px;
+}
+.color-claim .c-cell > * {
+  pointer-events: none;
+}
+.color-claim .c-cell > .z-token {
+  --z-t: calc(var(--z-c) * 0.66);
+}
+
+.c-mark {
+  width: calc(var(--z-c, 48px) * 0.46);
+  height: calc(var(--z-c, 48px) * 0.46);
+  fill: rgb(255 255 255 / 0.55);
+  stroke: rgb(17 17 17 / 0.6);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: scale var(--z-speed);
+}
+.color-claim .z-cells[data-look] .c-cell.c-coming {
+  background: color-mix(in srgb, var(--z-c-fill) 55%, white);
+}
+.c-coming .c-mark {
+  scale: 1.35;
+  fill: white;
+  stroke: var(--z-ink);
+}
+
+.c-ripple {
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  animation: c-ripple 520ms ease-out backwards;
+}
+@keyframes c-ripple {
+  from {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .c-ripple {
+    animation: none;
+  }
+}
+
+.c-palette {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: calc(492px * var(--z-grow, 1));
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.c-swatch {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--z-ink);
+  cursor: pointer;
+}
+.c-chip {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: calc(64px * var(--z-grow, 1));
+  aspect-ratio: 1;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--paint);
+  box-shadow: 0 3px 0 var(--z-ink);
+  transition: translate var(--z-speed);
+}
+.c-chip .c-mark {
+  width: 50%;
+  height: 50%;
+  fill: white;
+  stroke: var(--z-ink);
+}
+.c-swatch b {
+  min-height: 18px;
+  font: 800 15px / 18px var(--z-display);
+}
+.c-swatch:disabled {
+  cursor: default;
+}
+.c-swatch:disabled .c-chip {
+  box-shadow: none;
+  translate: 0 3px;
+}
+.c-swatch[data-held] .c-chip {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--paint) 40%, white);
+}
+.c-swatch:disabled:not([data-held]) .c-chip {
+  opacity: 0.55;
+}
+@media (hover: hover) {
+  .c-swatch:not(:disabled):hover .c-chip {
+    translate: 0 -2px;
+  }
+}
+.c-swatch:not(:disabled):active .c-chip {
+  translate: 0 3px;
+  box-shadow: none;
+}
+.c-hint {
+  min-height: 44px;
+}
