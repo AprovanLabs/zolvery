@@ -2,6 +2,5 @@
   "category": "word",
   "tags": ["word-guessing", "classic"],
   "length": "quick",
-  "aliases": ["guess the phrase", "proverbs", "idioms", "sayings", "letter guess"],
-  "collections": ["Five-minute games"]
+  "aliases": ["guess the phrase", "proverbs", "idioms", "sayings", "letter guess"]
 }

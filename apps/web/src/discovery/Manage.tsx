@@ -397,7 +397,7 @@ function CurateForm({ info, done }: { info: ListingInfo; done: (i: ListingInfo) 
       <div>
         <SwitchRow
           label="Can be featured"
-          hint="May lead the home page."
+          hint="May lead the home page or its category."
           on={c.featured}
           onChange={(featured) => set({ ...c, featured })}
         />
@@ -412,7 +412,7 @@ function CurateForm({ info, done }: { info: ListingInfo; done: (i: ListingInfo) 
       </div>
       <Names
         label="Collections"
-        hint="Titles of home page shelves, separated by commas."
+        hint="Shown under All categories. Separate titles with commas."
         value={groups}
         onChange={setGroups}
       />

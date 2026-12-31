@@ -2,6 +2,5 @@
   "category": "word",
   "tags": ["word-guessing", "original", "strategy"],
   "length": "quick",
-  "aliases": ["word deduction", "shared letters", "hidden word"],
-  "collections": ["Five-minute games"]
+  "aliases": ["word deduction", "shared letters", "hidden word"]
 }

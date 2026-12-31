@@ -3,7 +3,7 @@
 What messengers show for a shared link. See decisions [0051](../../../../docs/decisions/0051-link-previews.md) and [0072](../../../../docs/decisions/0072-summaries-and-short-links.md).
 
 - `GET /api/preview?path=/t/:id` returns a `LinkPreview`. Other features get the same from `PREVIEWS`.
-- `/play/:slug` and `/boards/:slug` describe the game, `/t/:id` and `/table/:id` describe the table, and everything else gets Zolvery's own preview.
+- `/play/:slug` and `/boards/:slug` describe the game, `/t/:id` and `/table/:id` describe the table, `/browse/:id` describes a category or tag beside Zolvery's picture, and everything else gets Zolvery's own preview.
 - A table's preview carries a `MatchSummary` in `summary`. Its words and its picture both come from that.
 - Pictures live under `/preview/`. Every table gets one drawn on request, named by what it shows. Pictures and summaries are cached and limited within `BUDGET.previews`. Past the limit for pictures the game's usual picture is sent, and a summary that is late or fails is left out.
 
