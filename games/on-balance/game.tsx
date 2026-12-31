@@ -1,5 +1,4 @@
-import {
-  useState } from 'react';
+import { useState } from 'react';
 import {
   Badge,
   Board,
@@ -17,7 +16,9 @@ import {
   type RosterSeat,
   recordSetting,
   SIDE_WINS,
+  Steady,
   Tile,
+  useBeat,
   useCover,
   useDraft,
   useKeepFocus,
@@ -28,8 +29,6 @@ import {
   type ViewProps,
   VoteHistory,
   type VoteRound,
-  Steady,
-  useBeat,
 } from 'zolvery';
 import { Emblem, Scale, Scene } from './art';
 import { choose } from './bot';
@@ -133,7 +132,12 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     const j = a.rounds.length - 1;
     const x = b.rounds[j];
     if (x.taken !== null && a.rounds[j].taken === null)
-      return { text: outcome(x), detail: verdict(x), tone: crossed(x) ? 'good' : 'bad', long: true };
+      return {
+        text: outcome(x),
+        detail: verdict(x),
+        tone: crossed(x) ? 'good' : 'bad',
+        long: true,
+      };
     if (x.shown.length && !a.rounds[j].shown.length) {
       const sum = sumOf(x.shown);
       const d = lean(sum);
@@ -553,7 +557,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           <div
             className="ob-balance"
             data-idle={!weights || undefined}
-            role={weights ? 'img' : undefined}
+            role="img"
             aria-hidden={!weights || undefined}
             aria-label={
               weights
@@ -570,42 +574,42 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           </div>
         )}
         <Steady className="ob-table">
-        <div
-          key={k}
-          className="ob-routes"
-          data-phase={arguing ? 'argue' : voting ? 'vote' : 'done'}
-          data-live={!over || undefined}
-        >
-          {SIDES.map(column)}
-        </div>
+          <div
+            key={k}
+            className="ob-routes"
+            data-phase={arguing ? 'argue' : voting ? 'vote' : 'done'}
+            data-live={!over || undefined}
+          >
+            {SIDES.map(column)}
+          </div>
 
-        {(reviewing || covered || (acting && arguing)) && (
-          <Controls>
-            {reviewing && !beat.busy && (
-              <Button primary onClick={() => setSeen({ lot: v.lot, k: now })}>
-                Next crossing
-              </Button>
-            )}
-            {covered && (
-              <Button primary onClick={cover.show}>
-                Show my role
-              </Button>
-            )}
-            {acting && arguing && open && (
-              <Button
-                primary
-                disabled={pick === null}
-                onClick={() => send(() => move('show', pick!))}
-              >
-                {pick === null || !hand
-                  ? 'Choose a report'
-                  : `Show report for ${nameOf(r, hand[pick].on)}`}
-              </Button>
-            )}
-          </Controls>
-        )}
+          {(reviewing || covered || (acting && arguing)) && (
+            <Controls>
+              {reviewing && !beat.busy && (
+                <Button primary onClick={() => setSeen({ lot: v.lot, k: now })}>
+                  Next crossing
+                </Button>
+              )}
+              {covered && (
+                <Button primary onClick={cover.show}>
+                  Show my role
+                </Button>
+              )}
+              {acting && arguing && open && (
+                <Button
+                  primary
+                  disabled={pick === null}
+                  onClick={() => send(() => move('show', pick!))}
+                >
+                  {pick === null || !hand
+                    ? 'Choose a report'
+                    : `Show report for ${nameOf(r, hand[pick].on)}`}
+                </Button>
+              )}
+            </Controls>
+          )}
 
-        {arguing && !over && <Roster seat={seat} />}
+          {arguing && !over && <Roster seat={seat} />}
         </Steady>
 
         {!over && (

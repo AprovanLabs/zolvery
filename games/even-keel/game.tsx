@@ -1,5 +1,4 @@
-import {
-  useState } from 'react';
+import { useState } from 'react';
 import {
   Badge,
   Board,
@@ -29,25 +28,25 @@ import {
   type Seat,
   SIDE_WINS,
   type Stance,
+  Steady,
   seatColor,
   sortHand,
   suitName,
   suitOf,
   Talk,
   Trick,
+  useBeat,
   useCover,
   useDraft,
   useKeepFocus,
   useKeys,
   useRecord,
   useSend,
+  useStanceBeat,
   useStanceWords,
   useTable,
   useTrick,
   type ViewProps,
-  Steady,
-  useBeat,
-  useStanceBeat,
 } from 'zolvery';
 import { choose } from './bot';
 import {

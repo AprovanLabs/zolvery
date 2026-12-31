@@ -1,4 +1,5 @@
 import {
+  type Beat,
   Board,
   Button,
   Choice,
@@ -15,24 +16,23 @@ import {
   recordSetting,
   SIDE_WINS,
   type Stance,
+  Steady,
   Talk,
   Tile,
+  useBeat,
   useCover,
   useDraft,
   useKeepFocus,
   useKeys,
   useRecord,
   useSend,
+  useStanceBeat,
   useStanceWords,
   useTable,
   type ViewProps,
   VoteButtons,
   VoteHistory,
   type VoteRound,
-  type Beat,
-  Steady,
-  useBeat,
-  useStanceBeat,
 } from 'zolvery';
 import { Comb, Drop, Emblem } from './art';
 import { choose } from './bot';
@@ -175,7 +175,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       out.push({
         by: a.leader,
         at: crew,
-        text: `${table.say(a.leader, 'propose', 'proposes')} ${crewWords(crew)}.`,
+        text: `${table.say(a.leader, 'propose', 'proposes')} ${list(crew.map((i) => (i === a.leader ? 'themselves' : obj(i))))}.`,
         detail: `A crew of ${crew.length} for comb ${combNow(a) + 1}.`,
         mark: 'Lead',
         hit: 'Crew',
@@ -186,7 +186,8 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       b.seats.forEach((s, i) => {
         const o = a.seats[i];
         if (i === me || o.done || !(s.done || ended)) return;
-        const moved = s.stance && (s.stance.kind !== o.stance?.kind || s.stance.target !== o.stance.target);
+        const moved =
+          s.stance && (s.stance.kind !== o.stance?.kind || s.stance.target !== o.stance.target);
         const lean =
           s.lean === null
             ? ''
@@ -237,7 +238,8 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       out.push({
         at: r.crew,
         text: outcome(n, r),
-        detail: `${t.good} full, ${t.bad} sour. ${b.phase === 'guess' ? 'The wasps drop their disguise.' : ''}`.trim(),
+        detail:
+          `${t.good} full, ${t.bad} sour. ${b.phase === 'guess' ? 'The wasps drop their disguise.' : ''}`.trim(),
         hit: bad ? 'Soured' : 'Filled',
         tone: bad ? 'bad' : 'good',
         long: true,
@@ -535,37 +537,39 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             })}
           </ol>
           {!over && (
-          <Steady className="sc-tray" height={68}>
-          {!filling && !fresh && (
-            <p className="sc-wait">
-              {hunting
-                ? 'The Stinger has one guess.'
-                : onCrew
-                  ? `Proposed crew: ${crewWords(v.crew)}`
-                  : `Comb ${c + 1} needs a crew of ${size}`}
-            </p>
-          )}
-          {(filling || fresh) && (
-            <div className="sc-cards">
-              <p>{filling ? `At work: ${crewWords(v.crew)}` : `From ${crewWords(latest!.crew)}`}</p>
-              <Reveal
-                id={filling ? `f${c}` : `r${c}`}
-                label={filling ? 'Cards played' : `Cards in comb ${latest!.comb + 1}`}
-                cards={
-                  filling
-                    ? []
-                    : latest!.cards!.map((sour) => ({
-                        art: <Drop sour={sour} />,
-                        label: sour ? 'sour' : 'honey',
-                        tone: sour ? 'bad' : 'accent',
-                      }))
-                }
-                sealed={sealed}
-                waiting={filling ? v.crew.length - sealed : 0}
-              />
-            </div>
-          )}
-          </Steady>
+            <Steady className="sc-tray" height={68}>
+              {!filling && !fresh && (
+                <p className="sc-wait">
+                  {hunting
+                    ? 'The Stinger has one guess.'
+                    : onCrew
+                      ? `Proposed crew: ${crewWords(v.crew)}`
+                      : `Comb ${c + 1} needs a crew of ${size}`}
+                </p>
+              )}
+              {(filling || fresh) && (
+                <div className="sc-cards">
+                  <p>
+                    {filling ? `At work: ${crewWords(v.crew)}` : `From ${crewWords(latest!.crew)}`}
+                  </p>
+                  <Reveal
+                    id={filling ? `f${c}` : `r${c}`}
+                    label={filling ? 'Cards played' : `Cards in comb ${latest!.comb + 1}`}
+                    cards={
+                      filling
+                        ? []
+                        : latest!.cards!.map((sour) => ({
+                            art: <Drop sour={sour} />,
+                            label: sour ? 'sour' : 'honey',
+                            tone: sour ? 'bad' : 'accent',
+                          }))
+                    }
+                    sealed={sealed}
+                    waiting={filling ? v.crew.length - sealed : 0}
+                  />
+                </div>
+              )}
+            </Steady>
           )}
         </section>
 
@@ -577,7 +581,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           picked={choosing || naming ? d.many : d.pick}
         />
 
-        <Controls height={me !== null ? 110 : undefined}>
+        <Controls height={me !== null ? 154 : undefined}>
           {covered && (
             <Button primary onClick={cover.show}>
               Show my role

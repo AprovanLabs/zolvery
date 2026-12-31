@@ -1,5 +1,4 @@
-import {
-  useState } from 'react';
+import { useState } from 'react';
 import {
   Board,
   Button,
@@ -18,22 +17,22 @@ import {
   recordSetting,
   SIDE_WINS,
   type Stance,
+  Steady,
   Talk,
   Tile,
+  useBeat,
   useCover,
   useDraft,
   useKeepFocus,
   useKeys,
   useRecord,
   useSend,
+  useStanceBeat,
   useStanceWords,
   useTable,
   type ViewProps,
   VoteHistory,
   type VoteRound,
-  Steady,
-  useBeat,
-  useStanceBeat,
 } from 'zolvery';
 import { Current, Emblem, Gate } from './art';
 import { choose } from './bot';

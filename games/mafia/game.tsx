@@ -1,4 +1,5 @@
 import {
+  type Beat,
   Board,
   Button,
   defineGame,
@@ -8,18 +9,17 @@ import {
   type RosterSeat,
   type RosterTag,
   SIDE_WINS,
+  Steady,
   suspectCount,
   Talk,
+  useBeat,
   useCover,
   useDraft,
   useKeys,
   useSend,
-  type ViewProps,
-  type Beat,
-  Steady,
-  useBeat,
   useStanceBeat,
   useTable,
+  type ViewProps,
 } from 'zolvery';
 import { choose } from './bot';
 import {
@@ -156,7 +156,9 @@ export default function View({
   const was = (i: number) => (i === me ? 'You were' : `${name(i)} was`);
   const fate = (i: number) => {
     const r = v.seats[i].role;
-    return r && (v.reveal || !v.winner) ? ` ${i === me ? 'You were' : 'They were'} ${A_ROLE[r]}.` : '';
+    return r && (v.reveal || !v.winner)
+      ? ` ${i === me ? 'You were' : 'They were'} ${A_ROLE[r]}.`
+      : '';
   };
   const table = useTable();
   const stanceBeat = useStanceBeat();
@@ -165,10 +167,12 @@ export default function View({
     const out: Beat[] = [];
     const by = a.speaker;
     if (a.phase === 'talk' && by !== null && by !== me && (b.speaker !== by || b.day !== a.day)) {
-      const stance = b.past.length > a.past.length ? b.past[a.past.length].stances[by] : b.seats[by].stance;
+      const stance =
+        b.past.length > a.past.length ? b.past[a.past.length].stances[by] : b.seats[by].stance;
       const c = b.seats[by].claim;
       const said: string[] = [];
-      if (c && c !== a.seats[by].claim) said.push(`${table.say(by, 'claim', 'claims')} to be ${A_ROLE[c]}.`);
+      if (c && c !== a.seats[by].claim)
+        said.push(`${table.say(by, 'claim', 'claims')} to be ${A_ROLE[c]}.`);
       const reports = b.reports.slice(a.reports.length).filter((r) => r.by === by);
       for (const r of reports)
         said.push(
@@ -469,71 +473,74 @@ export default function View({
       />
 
       {!over && (
-      <section className="m-act" aria-label="Your move">
-        <Steady height={me === null ? undefined : 96}>
-        {covered && (
-          <Button primary onClick={cover.show}>
-            Show my role
-          </Button>
-        )}
-        {acting && night && (
-          <Button
-            primary
-            disabled={d.pick === null}
-            onClick={() => send(() => move('act', d.pick!))}
-          >
-            {d.pick === null
-              ? 'Pick a player'
-              : `${verb.do} ${d.pick === me ? 'yourself' : name(d.pick)}`}
-          </Button>
-        )}
-        {acting && v.phase === 'vote' && (
-          <div className="m-row">
-            <Button
-              primary
-              disabled={d.pick === null}
-              onClick={() => send(() => move('vote', d.pick))}
-            >
-              {d.pick === null ? 'Pick a player' : `Vote out ${name(d.pick)}`}
-            </Button>
-            <Button onClick={() => send(() => move('vote', null))}>Skip vote</Button>
-          </div>
-        )}
-        {acting && v.phase === 'talk' && (
-          <Talk<Claim>
-            about={d.pick}
-            stance={d.stance}
-            onStance={
-              d.pick !== null && canVote(v, me, d.pick)
-                ? (stance) => set({ stance, pick: null })
-                : undefined
-            }
-            claims={CLAIMS.map((c) => ({ value: c, label: SHORT[c] }))}
-            claim={claim}
-            claimed={!!had}
-            onClaim={chooseClaim}
-            said={summary.join(' ')}
-            onSay={(some) =>
-              send(() =>
-                move('speak', some ? { claim: d.claim, stance: d.stance, reports: d.reports } : {}),
-              )
-            }
-            onClear={() => setD(BLANK)}
-          >
-            {d.pick !== null &&
-              offer(d.pick).map((k) => (
-                <Button key={k} data-kind={k} onClick={() => report(k)}>
-                  {k === 'mafia'
-                    ? 'Checked: Mafia'
-                    : k === 'clear'
-                      ? 'Checked: clear'
-                      : 'I guarded them'}
+        <section className="m-act" aria-label="Your move">
+          <Steady height={me === null ? undefined : 96}>
+            {covered && (
+              <Button primary onClick={cover.show}>
+                Show my role
+              </Button>
+            )}
+            {acting && night && (
+              <Button
+                primary
+                disabled={d.pick === null}
+                onClick={() => send(() => move('act', d.pick!))}
+              >
+                {d.pick === null
+                  ? 'Pick a player'
+                  : `${verb.do} ${d.pick === me ? 'yourself' : name(d.pick)}`}
+              </Button>
+            )}
+            {acting && v.phase === 'vote' && (
+              <div className="m-row">
+                <Button
+                  primary
+                  disabled={d.pick === null}
+                  onClick={() => send(() => move('vote', d.pick))}
+                >
+                  {d.pick === null ? 'Pick a player' : `Vote out ${name(d.pick)}`}
                 </Button>
-              ))}
-          </Talk>
-        )}
-        </Steady>
-      </section>
+                <Button onClick={() => send(() => move('vote', null))}>Skip vote</Button>
+              </div>
+            )}
+            {acting && v.phase === 'talk' && (
+              <Talk<Claim>
+                about={d.pick}
+                stance={d.stance}
+                onStance={
+                  d.pick !== null && canVote(v, me, d.pick)
+                    ? (stance) => set({ stance, pick: null })
+                    : undefined
+                }
+                claims={CLAIMS.map((c) => ({ value: c, label: SHORT[c] }))}
+                claim={claim}
+                claimed={!!had}
+                onClaim={chooseClaim}
+                said={summary.join(' ')}
+                onSay={(some) =>
+                  send(() =>
+                    move(
+                      'speak',
+                      some ? { claim: d.claim, stance: d.stance, reports: d.reports } : {},
+                    ),
+                  )
+                }
+                onClear={() => setD(BLANK)}
+              >
+                {d.pick !== null &&
+                  offer(d.pick).map((k) => (
+                    <Button key={k} data-kind={k} onClick={() => report(k)}>
+                      {k === 'mafia'
+                        ? 'Checked: Mafia'
+                        : k === 'clear'
+                          ? 'Checked: clear'
+                          : 'I guarded them'}
+                    </Button>
+                  ))}
+              </Talk>
+            )}
+          </Steady>
+        </section>
       )}
     </Board>
   );

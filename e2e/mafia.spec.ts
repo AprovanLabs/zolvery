@@ -145,7 +145,7 @@ test('finishes Mafia online with bots', async ({ page }) => {
   await page.goto('/play/mafia?mode=online');
   await page.getByRole('button', { name: 'Open a table' }).click();
   const id = (await page.getByLabel('Invite link').inputValue()).split('/').pop();
-  // Hidden roles stay on the server, where bots play without pauses.
+  // Hidden roles stay on the server, which plays bot moves at once.
   await expect(page.getByText(/no player's device holds anything hidden/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Connection settings' })).toHaveCount(0);
   await choose(page, 'Computer players', 'medium');

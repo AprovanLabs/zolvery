@@ -1,5 +1,4 @@
-import {
-  useState } from 'react';
+import { useState } from 'react';
 import {
   Board,
   Button,
@@ -21,6 +20,7 @@ import {
   type Stance,
   seatColor,
   Talk,
+  useBeat,
   useCover,
   useDraft,
   useKeys,
@@ -28,11 +28,10 @@ import {
   usePace,
   useRecord,
   useSend,
+  useStanceBeat,
   useStanceWords,
   useTable,
   type ViewProps,
-  useBeat,
-  useStanceBeat,
 } from 'zolvery';
 import { choose } from './bot';
 import {
@@ -199,7 +198,7 @@ export default function View({
         detail: `${what} ${after}`.trim(),
         mark: got ? 'Beacon' : mark(x.reading),
         tone: got ? 'good' : b.ending ? 'bad' : undefined,
-        long: got || b.phase !== 'search',
+        long: b.phase !== 'search',
       };
     }
     if (a.phase === 'talk' && a.speaker !== null && a.speaker !== me && b.speaker !== a.speaker)
@@ -532,7 +531,7 @@ export default function View({
       prompt={status}
       error={error || null}
       held={pace.busy}
-      beat={looked ? undefined : beat}
+      beat={looked && !beat.busy ? undefined : beat}
       active={active}
       news={news}
       secret={secret}

@@ -618,11 +618,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     try {
       const rules = await rulesFor(r.version);
       return await Promise.all(
-        run.steps.map(async (m) => ({
-          seq: m.seq,
-          turn: m.turn,
-          state: await stateFor(rules, r, m, me),
-        })),
+        run.steps.map(async (m) => {
+          const { seq, turn, state } = await observe(rules, m, me, [], stateFor(rules, r, m, me));
+          return { seq, turn, state };
+        }),
       );
     } catch {
       return [];

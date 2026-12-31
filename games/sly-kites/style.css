@@ -388,6 +388,9 @@ button.sk-flyer[aria-pressed="true"] {
 .sk-stage {
   --sk-stage: 236px;
 }
+.sk-stage > .z-controls:empty {
+  display: none;
+}
 .sk-scene {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -399,8 +402,9 @@ button.sk-flyer[aria-pressed="true"] {
   animation: z-rise calc(var(--z-speed) * 3) ease-out backwards;
 }
 .sk-scene:has(.sk-deed[data-alone]) {
-  grid-template-columns: minmax(0, 1fr) auto;
-  max-width: 320px;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  column-gap: 32px;
 }
 .sk-idle {
   display: flex;
@@ -657,11 +661,17 @@ button.sk-flyer[aria-pressed="true"] {
 }
 
 @container (min-width: 780px) {
+  .sly-kites .z-rolehead-text[data-ask] {
+    min-height: 106px;
+  }
   .sly-kites .z-council-cols {
     grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr);
   }
   .sk-field {
     --sk-h: calc(250px * var(--z-grow, 1));
+  }
+  .sk-stage {
+    --sk-stage: 250px;
   }
 }
 @media (max-width: 520px) {
@@ -671,8 +681,26 @@ button.sk-flyer[aria-pressed="true"] {
   .sk-sky > header {
     padding-inline: 6px;
   }
+  .sly-kites .z-council {
+    gap: 12px;
+  }
+  .sly-kites .z-council-cols > * {
+    gap: 10px;
+  }
   .sk-field {
-    --sk-h: 136px;
+    --sk-h: 150px;
+  }
+  .sk-scale span:nth-child(even) {
+    display: none;
+  }
+  .sk-top {
+    height: 24px;
+  }
+  .sk-scale {
+    margin-top: 26px;
+  }
+  .sk-who {
+    padding-block: 3px;
   }
   .sk-scale {
     width: 14px;
@@ -723,7 +751,12 @@ button.sk-flyer[aria-pressed="true"] {
     font-size: 10.5px;
   }
   .sk-stage {
-    --sk-stage: 236px;
+    --sk-stage: 226px;
+    justify-content: flex-start;
+  }
+  .sk-stage > .sk-scene:only-child,
+  .sk-stage > .sk-scene:has(+ .z-controls:empty) {
+    margin-top: 16px;
   }
   .sk-scene {
     gap: 8px;
@@ -742,8 +775,8 @@ button.sk-flyer[aria-pressed="true"] {
     font-size: 12px;
   }
   .sk-mine .z-hand {
-    --z-card-w: 50px;
-    min-width: 108px;
+    --z-card-w: 46px;
+    min-width: 100px;
   }
   .sk-hand {
     gap: 12px;

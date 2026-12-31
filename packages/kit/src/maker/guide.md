@@ -65,12 +65,22 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Offer choices as `<Tile>`s in a `<Row>`, with a `figure` and a `caption`. A game without a board still needs a play area: build it from large `<Tile>`s, `<Meter>`s, and one `<Panel>`. Group related things in a `<Panel>`, left untinted unless the tint means something. List scores in a `<Scorecard>`. Use `<Heading>` for a prompt or a round, with a `detail` sentence when players need to know what to do or what counts as a good answer, and never repeat the game's name.
 - Keep one `<Button primary>` at most. Name what a button does and its value, such as "Bank 15".
 - Use `useTable()` for names and turn wording, and `const send = useSend(); send(() => move('go', 1))` to send moves. `<Status turn={me}>` highlights the player's turn.
-- Keep the layout steady. Put buttons that come and go below the play area, so it doesn't jump. Don't show a disabled primary button for most of the game.
+- Don't show a disabled primary button for most of the game.
 - Show what just happened: `last` on the cell, a `<Badge>`, or the status line. Don't add event logs, move histories, or paragraphs of rules.
 - Everything must fit a 360px-wide phone. Avoid fixed widths over 320px.
 - The host draws setup, restart, the result, and leaderboards. Don't draw those, or a timer for a timed leaderboard.
 - Label cells and pieces for screen readers.
 - Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. `z-muted` styles a quiet line and `z-hidden` hides text visually.
+
+## Steady layout
+
+Nothing should jump when a turn passes or a player chooses. The board, the players, and the buttons stay where they were.
+
+- `Heading`, `Status`, `Seats`, and `Controls` keep their height by themselves as words and buttons change. Leave them mounted in every phase and put only their contents behind a condition: `<Controls status={hint}>{myTurn && <Button primary>Bank</Button>}</Controls>`.
+- Keep one arrangement for the whole match. Return the same tree in every phase, with the same `Board` width, and keep the same number of `<Stat>`s and lines of `notes`.
+- Put buttons that come and go below the play area. Where something sits below them, give `Controls` a `height` in pixels, such as `height={56}`, to hold their room from the start.
+- Wrap anything else that changes between phases, such as choices that replace a summary, in one `<Steady height={120}>`. It keeps the height of its tallest content.
+- Keep guidance to one short sentence. In custom CSS, hold changing text to a fixed number of lines, use `font-variant-numeric: tabular-nums` for numbers, and mark selection with `box-shadow` or `outline` so that borders keep their width. Move things with `transform`, which shifts no layout.
 
 ## Motion
 
@@ -81,6 +91,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - `motion="drop"` suits falling pieces. `motion="place"` suits boards where pieces appear and vanish but never travel.
 - Set `won` on the cells of a winning line, and show the outcome in `<Status done>`.
 - On a board you draw yourself, call `useBoardMotion(ref, paths)` and mark places and pieces with `data-place` and `data-piece`. Elsewhere the classes `z-appear`, `z-bump`, `z-shake`, and `z-rise` animate an element once; change its `key` to replay. Use them sparingly.
+- Players choose how fast computer players move, and the host spaces their moves. In a game where what others did needs words, such as bids, trades, or accusations, tell each move with `const beat = useBeat(state, (was, now, { by }) => ...)`. Return `{ by, at, text, detail, mark, hit, tone }` or a short list, or nothing. `text` is one short sentence naming who acted, `at` is whom it happened to, `detail` says what came of it, and `long: true` holds big news longer. Pass `beat={beat}` to `Seats` and to `Status`, `Controls`, or `Heading`, and hold moves back with `myTurn && !beat.busy`. At the fastest speed nothing is told, so keep the latest news in the view too.
 - To drag your own pieces onto targets, call `useDragDrop(ref, (piece, target) => ...)` and mark them with `data-grab` and `data-drop`. Keep an `onClick` so tapping and keyboards work too.
 
 ## Recipes
@@ -125,7 +136,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - Inside the table, put the stock and discard in `<Piles>`: `<Pile count={n} label="Draw pile" note={n + ' left'} onPick={draw} />` and `<Pile cards={[top]} label="Discard" />`. Tapping the stock draws, so it needs no extra button. Keep the table itself for cards, and use `<CardTable>` for them, never a `<Panel>`.
 - For tricks, keep the latest finished trick in the view as `{ plays, winner }`, call `const t = useTrick(plays, last, id, { rules: {} })`, render `<Trick {...t.trick} />` in `<CardTable steady>`, and hold input back while `t.busy`.
 - Show suits with `<SuitMark suit>` and a card in text with `<CardChip card>`. Choose several cards with `usePick`. Cards animate by themselves.
-- Lay melds and discards out with `<Spread cards>`. For tiles or your own cards, pass `faces={{ draw, name }}` to `<Hand>` and `<Spread>`, use `layout="rack"` for tiles, and `confirm` where a stray press is costly. `usePace(plays, key)` shows a growing list of plays one by one.
+- Lay melds and discards out with `<Spread cards>`. For tiles or your own cards, pass `faces={{ draw, name }}` to `<Hand>` and `<Spread>`, use `layout="rack"` for tiles, and `confirm` where a stray press is costly. `usePace(plays, key)` shows a growing list of plays one by one. Pass `true` as its fourth argument when a `useBeat` tells those plays.
 
 ### Dominoes and tiles
 
@@ -155,10 +166,13 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - Set `serverHosted: true` in a social deduction game, so its online matches always run on the server. Ordinary card games don't need it. In a secret phase let every seat act, since whose turn it is stays public. Keep talk to fixed choices and use no free text or timers.
 - Declare roles once with `const cast = hiddenRoles({ sides: { spy: 'bad', guard: 'good' }, sees: (viewer, other, side) => ... })`. Deal with `cast.deal(seats, ['spy'], 'guard', random)`, fill `view` from `cast.see(roles, seat, over)`, and end with `cast.win(roles, side, label)`. Size sides with `forTable({ 5: 1, 7: 2 }, seats)`. Use `boards: { wins: SIDE_WINS }`.
 - Collect simultaneous secret choices as `Ballot`s with `castVote`, return `awaitingVotes` from `turn`, and show `privateVotes` in `view`. Reveal them with `votesBySeat`, or with `anonymousVotes(ballots, random)` when nobody should learn who chose what. Decide with `hasMajority` or `mostVotes`.
-- For discussion, add `settings: { talk: discussionSetting() }`, let each player make one statement, and check it with `readStatement`, `readStance`, and `readClaim`. Keep the latest outcome in state, since computer players online move without pauses.
+- For discussion, add `settings: { talk: discussionSetting() }`, let each player make one statement, and check it with `readStatement`, `readStance`, and `readClaim`. Keep the latest outcome in state, since at the fastest speed computer players online move without pauses.
 - Bots weigh who is on the hidden side with `deduce({ known, count, lean, pairs, groups })`, which gives `odds` per seat and `risk(seats)`. `whim(...)` keeps a bot's mind steady through a game.
-- In the view, call `const cover = useCover()` and render `<Council head={<RoleHeader title prompt error news secret goal role art cover={cover} />}>`. Give `RoleHeader` `tone="bad"` for the hidden side only. `prompt` is the one sentence saying what to do now or what the table waits for, `title` is the round, and `news` is one brief line on the latest event. The role, `goal`, and `secret` appear in a plain panel with a dashed outline, marked "Only you see this". Frame other private content, such as a hand, in `<Private>`, and draw private marks on a map as dashed lines in `--z-hush` over `--z-hush-tint`. Keep these games mostly neutral, with color for the hidden side, the team under discussion, and outcomes.
-- Inside `Council`, render `<Roster seat={(i) => ({ note, secret, value, team, vote })} onPick canPick picked />` with about one short line per player (add `seatColors` only if players' pieces appear in `seatColor` elsewhere), then `<Controls>` without a status, holding `<Talk>`, `<VoteButtons>`, or buttons. Show private marks only while `cover.open`, and give `useDraft` a key for the phase. Fold reference such as the roles in play into `<Reference title>`.
+- In the view, call `const cover = useCover()` and render `<Council head={<RoleHeader title prompt error news secret goal role art cover={cover} beat={beat} active={active} />}>`. Give `RoleHeader` `tone="bad"` for the hidden side only. `prompt` is the one sentence saying what to do now or what the table waits for, `title` is the round, and `news` is one brief line on the latest event. The role, `goal`, and `secret` appear in a plain panel with a dashed outline, marked "Only you see this". Frame other private content, such as a hand, in `<Private>`, and draw private marks on a map as dashed lines in `--z-hush` over `--z-hush-tint`. Keep these games mostly neutral, with color for the hidden side, the team under discussion, and outcomes.
+- Inside `Council`, render `<Roster seat={(i) => ({ note, secret, value, team, vote })} onPick canPick picked beat={beat} />` with about one short line per player (add `seatColors` only if players' pieces appear in `seatColor` elsewhere), then `<Controls>` without a status, holding `<Talk>`, `<VoteButtons>`, or buttons. Show private marks only while `cover.open`, and give `useDraft` a key for the phase. Fold reference such as the roles in play into `<Reference title>`.
+- Always tell moves with `useBeat`, so players can follow computer players. Compare `was` and `now` to find each public move and each revealed outcome. For statements, `const stanceBeat = useStanceBeat()` gives `stanceBeat(seat, stance)`. Skip the player's own statements and single secret votes. Use `mark` and `hit` for a word on each tile, such as "Accuses" and "Accused", and `long: true` for verdicts and eliminations. Never tell what only one player knows.
+- Let the last move land before the reveal: `const over = !!result && !beat.busy`, `const active = myTurn && !result && !beat.busy`. Show roles and the record only when `over`.
+- `RoleHeader`, `Roster`, and `Controls` keep their size. Keep `prompt` and `news` to two lines each. Put the controls of every phase in one `Controls` with a `height` near their usual size, and wrap other changing content in `Steady`.
 - Turn secret cards face up with `<Reveal cards id sealed waiting />`. Players remember past rounds themselves: `<VoteHistory rounds>` (give a round `cells` for other evidence, such as claims) and anything in `<GameRecord>` show only at the end. Put it in `side` when `useRecord()` is true and widen the `Board` to about 1040. Only where past rounds are central, offer `settings: { record: recordSetting() }`.
 
 ### Real-time games

@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import {
-  useState } from 'react';
-import {
+  type Beat,
   Board,
   Button,
   type Cell,
@@ -21,22 +21,21 @@ import {
   recordSetting,
   SIDE_WINS,
   type Stance,
+  Steady,
   Talk,
+  useBeat,
   useCover,
   useDraft,
   useKeys,
   usePace,
   useRecord,
   useSend,
+  useStanceBeat,
   useStanceWords,
   useTable,
   type ViewProps,
   VoteHistory,
   type VoteRound,
-  type Beat,
-  Steady,
-  useBeat,
-  useStanceBeat,
 } from 'zolvery';
 import { choose } from './bot';
 import {
@@ -202,7 +201,10 @@ export default function View({
         by: b.turn,
         at: b.ally,
         text: `${table.say(b.turn, 'ask', 'asks')} ${name(b.ally)} to join an assault.`,
-        detail: 'They attack the marked field together.',
+        detail:
+          b.ally === me
+            ? 'You would attack the marked field together.'
+            : 'They would attack the marked field together.',
         mark: 'Leads',
         hit: 'Joins',
       });
@@ -669,7 +671,11 @@ export default function View({
                     <p className="cf-idle" key={`${phase}:${assaults.length}:${leading}`}>
                       <Figure
                         name={
-                          phase === 'join' || leading || !last ? 'sword' : last.won ? 'flag' : 'cross'
+                          phase === 'join' || leading || !last
+                            ? 'sword'
+                            : last.won
+                              ? 'flag'
+                              : 'cross'
                         }
                         size={24}
                         color="var(--z-accent)"

@@ -454,7 +454,10 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           by: l.seat,
           text: `${table.say(l.seat, 'gave', 'gave')} up ${an(l.kite)}.`,
           detail:
-            after || (is.heights[l.seat] === 0 && flyers[l.seat].kites === 0 ? 'Out of the sky.' : undefined),
+            after ||
+            (is.heights[l.seat] === 0 && flyers[l.seat].kites === 0
+              ? 'Out of the sky.'
+              : undefined),
           mark: '−1 kite',
           tone: 'bad',
         });
@@ -711,16 +714,16 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
                 </span>
                 <span className="sk-who">
                   <span className="sk-name">
-                  <b>{table.name(i)}</b>
-                  <span className="sk-height">
-                    {f.kites ? (
-                      <span key={f.height} className="z-bump">
-                        {f.height}
-                      </span>
-                    ) : (
-                      'Out'
-                    )}
-                  </span>
+                    <b>{table.name(i)}</b>
+                    <span className="sk-height">
+                      {f.kites ? (
+                        <span key={f.height} className="z-bump">
+                          {f.height}
+                        </span>
+                      ) : (
+                        'Out'
+                      )}
+                    </span>
                   </span>
                   <span className="sk-notes">
                     {shown.map((k, j) => (

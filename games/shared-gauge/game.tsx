@@ -1,5 +1,6 @@
 import {
   Badge,
+  type Beat,
   Board,
   Button,
   type CardFaces,
@@ -16,8 +17,10 @@ import {
   type RosterSeat,
   recordSetting,
   SIDE_WINS,
+  Steady,
   Talk,
   type Tone,
+  useBeat,
   useCover,
   useDraft,
   useKeepFocus,
@@ -29,9 +32,6 @@ import {
   type ViewProps,
   VoteHistory,
   type VoteRound,
-  type Beat,
-  Steady,
-  useBeat,
 } from 'zolvery';
 import { choose } from './bot';
 import {
@@ -230,12 +230,17 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     const x = b.rounds[j];
     if (!x) return out;
     if (was.claims[0] === null && x.claims[0] !== null) {
-      const clash = x.claims.flatMap((c, i) => (x.claims.indexOf(c) !== x.claims.lastIndexOf(c) ? [i] : []));
+      const clash = x.claims.flatMap((c, i) =>
+        x.claims.indexOf(c) !== x.claims.lastIndexOf(c) ? [i] : [],
+      );
       out.push({
         at: clash,
         text: clash.length ? 'Some claims clash.' : 'Every claim is in.',
         detail: clash.length
-          ? `${clash.map(table.name).join(', ')} share a total. Each hand is dealt once.`
+          ? `${clash
+              .map((i, k) => (k && table.name(i) === 'You' ? 'you' : table.name(i)))
+              .join(', ')
+              .replace(/, ([^,]*)$/, ' and $1')} share a total. Each hand is dealt once.`
           : `Nobody claimed the same total. ${table.say(b.asker, 'ask', 'asks')} first.`,
         hit: 'Clash',
         tone: clash.length ? 'hold' : undefined,
@@ -281,7 +286,10 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           : 'Every hand shown was honest.',
         detail: caught.length
           ? caught
-              .map((c) => `${table.name(c.i)} claimed ${signed(c.e.said)} and had ${signed(c.e.real!)}`)
+              .map(
+                (c) =>
+                  `${table.name(c.i)} claimed ${signed(c.e.said)} and had ${signed(c.e.real!)}`,
+              )
               .join('. ') + '.'
           : `Round ${j + 2} begins.`,
         hit: 'Caught',
@@ -634,58 +642,66 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             t={t}
             value={gauge}
             aim={giving && open ? aim : null}
-            moved={beat.now && last && beat.by === last.from && beat.now.hit === 'Asked' && beat.now.mark !== 'Asks' ? last.card : undefined}
+            moved={
+              beat.now &&
+              last &&
+              beat.by === last.from &&
+              beat.now.hit === 'Asked' &&
+              beat.now.mark !== 'Asks'
+                ? last.card
+                : undefined
+            }
           />
         </CardTable>
         {!over && (hand || late) && (
           <div className="g-desk">
-        {cards}
-        <Steady className="g-act" height="var(--g-act)">
-        {!(late || covered || asking || (acting && claiming)) && (
-          <p className="g-idle" key={`${key}:${giving}`}>
-            {giving
-              ? 'Pick a card from your hand'
-              : claiming
-                ? 'Claims are sealed until everyone has spoken'
-                : v.phase === 'give' && !result
-                  ? `${table.name(v.asker)} → ${table.name(v.giver!)}`
-                  : last
-                    ? `${table.name(last.from)} gave ${signed(last.card)}`
-                    : 'No cards given yet'}
-          </p>
-        )}
-        {(late || covered || asking || (acting && claiming)) && (
-          <Controls>
-            {late && <Button onClick={pace.skip}>Skip ahead</Button>}
-            {covered && (
-              <Button primary onClick={cover.show}>
-                Show my role
-              </Button>
-            )}
-            {acting && claiming && open && (
-              <Talk
-                about={null}
-                claims={t.totals.map((n) => ({ value: String(n), label: signed(n) }))}
-                claim={String(draft)}
-                claimed
-                claimLabel="Claim a total"
-                onClaim={(c) => setSaid(Number(c))}
-                said={`My cards add up to ${signed(draft)}.`}
-                onSay={() => send(() => move('claim', draft))}
-              />
-            )}
-            {asking && (
-              <Button
-                primary
-                disabled={pick === null}
-                onClick={() => send(() => move('ask', pick!))}
-              >
-                {pick === null ? 'Choose a player' : `Ask ${table.name(pick)} for a card`}
-              </Button>
-            )}
-          </Controls>
-        )}
-        </Steady>
+            {cards}
+            <Steady className="g-act" height="var(--g-act)">
+              {!(late || covered || asking || (acting && claiming)) && (
+                <p className="g-idle" key={`${key}:${giving}`}>
+                  {giving
+                    ? 'Pick a card from your hand'
+                    : claiming
+                      ? 'Claims are sealed until everyone has spoken'
+                      : v.phase === 'give' && !result
+                        ? `${table.name(v.asker)} → ${table.name(v.giver!)}`
+                        : last
+                          ? `${table.name(last.from)} gave ${signed(last.card)}`
+                          : 'No cards given yet'}
+                </p>
+              )}
+              {(late || covered || asking || (acting && claiming)) && (
+                <Controls>
+                  {late && <Button onClick={pace.skip}>Skip ahead</Button>}
+                  {covered && (
+                    <Button primary onClick={cover.show}>
+                      Show my role
+                    </Button>
+                  )}
+                  {acting && claiming && open && (
+                    <Talk
+                      about={null}
+                      claims={t.totals.map((n) => ({ value: String(n), label: signed(n) }))}
+                      claim={String(draft)}
+                      claimed
+                      claimLabel="Claim a total"
+                      onClaim={(c) => setSaid(Number(c))}
+                      said={`My cards add up to ${signed(draft)}.`}
+                      onSay={() => send(() => move('claim', draft))}
+                    />
+                  )}
+                  {asking && (
+                    <Button
+                      primary
+                      disabled={pick === null}
+                      onClick={() => send(() => move('ask', pick!))}
+                    >
+                      {pick === null ? 'Choose a player' : `Ask ${table.name(pick)} for a card`}
+                    </Button>
+                  )}
+                </Controls>
+              )}
+            </Steady>
           </div>
         )}
         {roster}

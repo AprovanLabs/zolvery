@@ -16,6 +16,7 @@ import {
   type Stance,
   seatColor,
   Talk,
+  useBeat,
   useCover,
   useDraft,
   useKeepFocus,
@@ -23,11 +24,10 @@ import {
   usePace,
   useRecord,
   useSend,
+  useStanceBeat,
   useStanceWords,
   useTable,
   type ViewProps,
-  useBeat,
-  useStanceBeat,
 } from 'zolvery';
 import { choose } from './bot';
 import {
@@ -476,7 +476,12 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   else if (lifting) hint = 'Pick a dead end to lift.';
   else hint = 'Lay one piece of track.';
 
-  let title = building || pace.busy || (result && busy) ? `${left} track left` : claiming ? 'Marking' : 'Discussion';
+  let title =
+    building || pace.busy || (result && busy)
+      ? `${left} track left`
+      : claiming
+        ? 'Marking'
+        : 'Discussion';
   if (over) {
     if (!winner) title = 'Game over';
     else if (!role) title = 'All revealed';

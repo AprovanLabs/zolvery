@@ -1,6 +1,8 @@
 // Measures a rendered game for the layout checks. Only scan frames carry it.
 // It runs after the kit's runtime and before the game's code.
 
+import { judgeShifts, type Part } from './shift';
+
 type Finding = [id: string, detail: string];
 
 const w = window as any;
@@ -225,6 +227,28 @@ function measure(): Finding[] {
   return out;
 }
 
+const PARTS: [name: string, sel: string, grows?: boolean][] = [
+  ['the header', '.z-rolehead, .z-heading', true],
+  ['the players', '.z-seats, .z-roster, .z-stats'],
+  ['the board', '.z-cells, .z-edges, .z-table, .z-grow, canvas'],
+  ['the hand', '.z-hand'],
+  ['the status line', '.z-status'],
+];
+
+/** Where the main parts of the view sit, ignoring transforms. */
+function look(): Part[] {
+  const out: Part[] = [];
+  for (const [name, sel, grows] of PARTS) {
+    const el = document.body.querySelector<HTMLElement>(sel);
+    if (!el || el.offsetHeight === undefined || el.offsetHeight < 4) continue;
+    let top = 0;
+    for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null)
+      top += e.offsetTop;
+    out.push({ name, top, height: el.offsetHeight, grows });
+  }
+  return out;
+}
+
 const call = (op: string, args: object) => runtime.call('debug', op, args);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -234,6 +258,19 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   for (let i = 0; i < 10; i++) {
     const next = await call('next', {}).catch(() => null);
     if (!next?.go) return;
+    if (next.steps) {
+      const looks: Part[][] = [];
+      await wait(next.wait ?? 400);
+      looks.push(look());
+      for (let k = 0; k < Math.min(next.steps, 8); k++) {
+        await call('step', {});
+        await wait(next.gap ?? 250);
+        looks.push(look());
+      }
+      const moved = judgeShifts(looks);
+      await call('found', { found: moved ? [['steady', moved]] : [] }).catch(() => null);
+      continue;
+    }
     await document.fonts?.ready;
     await wait(next.wait ?? 400);
     // Entrance animations move and fade what is measured.

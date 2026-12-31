@@ -196,6 +196,7 @@ export default function View({ state, move }: ViewProps<typeof game>) {
   return (
     <div style={{ width: 600 }}>
       <p style={{ color: '#eee' }}>Faint words</p>
+      <div style={{ height: 40 * state.cells.filter((c) => c >= 0).length }} />
       <button type="button" style={{ width: 10, height: 10, padding: 0 }} />
       <div style={{ width: 30, overflow: 'hidden' }}>
         <Grid columns={3} cell={(i) => (state.cells[i] < 0 ? null : <Token seat={state.cells[i]} color="#c00" />)} onCell={(i) => move('put', i)} />
@@ -212,4 +213,5 @@ export default function View({ state, move }: ViewProps<typeof game>) {
   await expect(found).toContainText('without a label');
   await expect(found).toContainText('Faint words');
   await expect(found).toContainText('pieces look the same');
+  await expect(found).toContainText('The layout moved on');
 });

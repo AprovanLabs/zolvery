@@ -92,6 +92,9 @@
   border-radius: var(--z-radius-lg);
   background: var(--z-soft);
   transition: background var(--z-speed);
+  /* Room for two lines each of prompt and news, so that changing words move nothing below. */
+  box-sizing: content-box;
+  min-height: 126px;
 }
 .z-rolehead-text[data-mine] {
   border-color: var(--z-ink);
@@ -101,10 +104,11 @@
   border-color: var(--z-ink);
   background: color-mix(in srgb, var(--z-bad) 35%, white);
 }
-/* Room for two lines of each, so that changing words move nothing below. */
+.z-rolehead-text[data-ask]:not(:has(.z-rolehead-news)) {
+  min-height: 81px;
+}
 .z-rolehead-text[data-ask] h2 {
   display: block;
-  min-height: 2.3em;
   margin: 0;
   font: 800 23px / 1.15 var(--z-display);
   text-wrap: balance;
@@ -113,7 +117,6 @@
   color: #3a3a40;
 }
 .z-rolehead-text[data-ask] .z-rolehead-news {
-  min-height: 2.7em;
   color: #45454c;
   font-size: 14.5px;
   font-weight: 500;
@@ -790,7 +793,11 @@ button.z-roster-seat[aria-pressed="true"] {
     font-size: 25px;
   }
   .z-rolehead-text[data-ask] {
+    min-height: 118px;
     padding: 10px 14px 12px;
+  }
+  .z-rolehead-text[data-ask]:not(:has(.z-rolehead-news)) {
+    min-height: 74px;
   }
   .z-rolehead-text[data-ask] h2 {
     font-size: 20px;
