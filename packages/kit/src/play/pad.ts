@@ -6,7 +6,9 @@ import type { Point } from './physics';
  * What one player's controls say, as `Playfield` sends it and `tick()`
  * receives it. Read it with `readPad` and make one for a bot with `toPad`.
  */
-export type PadInput = [x: number, y: number, flags: number, taps: number];
+export type PadInput =
+  | [x: number, y: number, flags: number, taps: number]
+  | [x: number, y: number, flags: number, taps: number, altTaps: number];
 
 /** A player's controls, read from an input. */
 export interface Pad {
@@ -21,6 +23,8 @@ export interface Pad {
   held: boolean;
   /** True on the one step after the action button was pressed. */
   pressed: boolean;
+  /** True on the one step after the second action button was pressed. Present when `readPad` is given `alts`. */
+  alt?: boolean;
 }
 
 const PAD_POINT = 1;
@@ -51,46 +55,57 @@ export function leaders(scores: readonly number[]): Seat[] {
   return scores.flatMap((s, i) => (s === top ? [i] : []));
 }
 
-/** Makes a controls input. Raise `taps` by one for each press. */
+/** Makes a controls input. Raise `taps` by one for each press, and `altTaps` for the second action. */
 export function toPad(p: {
   x?: number;
   y?: number;
   pointing?: boolean;
   held?: boolean;
   taps?: number;
+  altTaps?: number;
 }): PadInput {
   const k = p.pointing ? 10 : 100;
   const far = p.pointing ? PAD_FAR : 1;
-  return [
+  const out: [number, number, number, number] = [
     Math.round(padNum(p.x, far) * k) / k + 0,
     Math.round(padNum(p.y, far) * k) / k + 0,
     (p.pointing ? PAD_POINT : 0) | (p.held ? PAD_HELD : 0),
     Math.floor(clampTo(p.taps ?? 0, 0, PAD_TAPS)),
   ];
+  return p.altTaps === undefined ? out : [...out, Math.floor(clampTo(p.altTaps, 0, PAD_TAPS))];
+}
+
+function counted(v: unknown, seen: number[] | undefined, seat: number) {
+  if (!seen || !Number.isInteger(v)) return false;
+  const n = clampTo(v as number, 0, PAD_TAPS);
+  const pressed = n !== (seen[seat] ?? 0) && n !== 0;
+  seen[seat] = n;
+  return pressed;
 }
 
 /**
  * Reads a seat's input, treating anything malformed as no input. Keep `taps`
- * in state, one number per seat starting at 0, to hear presses.
+ * in state, one number per seat starting at 0, to hear presses. Keep `alts`
+ * the same way to hear presses of a second action in `alt`.
  */
-export function readPad(input: unknown, taps?: number[], seat = 0): Pad {
-  if (!Array.isArray(input)) return { x: 0, y: 0, pointing: false, held: false, pressed: false };
+export function readPad(input: unknown, taps?: number[], seat = 0, alts?: number[]): Pad {
+  if (!Array.isArray(input)) {
+    const none: Pad = { x: 0, y: 0, pointing: false, held: false, pressed: false };
+    if (alts) none.alt = false;
+    return none;
+  }
   const flags = Number.isInteger(input[2]) ? (input[2] as number) : 0;
   const pointing = (flags & PAD_POINT) !== 0;
   const far = pointing ? PAD_FAR : 1;
-  let pressed = false;
-  if (taps && Number.isInteger(input[3])) {
-    const n = clampTo(input[3], 0, PAD_TAPS);
-    pressed = n !== (taps[seat] ?? 0) && n !== 0;
-    taps[seat] = n;
-  }
-  return {
+  const pad: Pad = {
     x: padNum(input[0], far),
     y: padNum(input[1], far),
     pointing,
     held: (flags & PAD_HELD) !== 0,
-    pressed,
+    pressed: counted(input[3], taps, seat),
   };
+  if (alts) pad.alt = counted(input[4], alts, seat);
+  return pad;
 }
 
 /** How far the controls push one axis of something at `at`, from -1 to 1. */

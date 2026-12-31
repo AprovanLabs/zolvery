@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Hockey</title>
+  <path d="M150 22l26 12-62 150q-6 14-22 14H30q-10 0-10-10v-22q0-10 10-10h66z" fill="#7aa2ff"/>
+  <path d="M62 156v42" fill="none" stroke-width="10"/>
+  <path d="M146 190v26c0 22 88 22 88 0v-26z" fill="#111"/>
+  <ellipse cx="190" cy="190" rx="44" ry="17"/>
+</svg>
