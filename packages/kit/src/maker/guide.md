@@ -145,7 +145,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 
 ### Dice games
 
-- `<Dice>` tumbles on each throw. `sticks` draws throwing sticks that show 0 or 1, and `total` can be a function that scores the throw.
+- `<Dice>` tumbles on each throw. `sticks` draws throwing sticks that show 0 or 1, `kernels` draws kernels, and `total` can be a function that scores the throw, such as `countLots`, which counts a blank throw as one more than the dice.
 - Put `<Dice values count>` or `<Die>`s inside a `<Panel>`, with the turn total as `<Stat big>` and progress in a `<Meter>`.
 - Keep the last throw in state so players see what a computer player rolled.
 - Give each `<Die>` a `roll` that changes with every throw, such as `roll={state.rolls}`, and leave it out for kept dice. Give `<Dice values>` a `roll` too.

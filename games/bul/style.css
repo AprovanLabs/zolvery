@@ -1,0 +1,72 @@
+.z-cells.z-cells.bul-road:has(> .z-points) {
+  overflow: visible;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+.z-cells.bul-road > .z-cell {
+  --bul-in: 11%;
+}
+.z-cells.bul-road > .z-cell.bul-space::before,
+.z-cells.bul-road > .z-cell.bul-home::before {
+  content: "";
+  position: absolute;
+  inset: var(--bul-in);
+  z-index: 0;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  pointer-events: none;
+}
+.z-cells.bul-road:has(> .z-points) > .z-cell.bul-home {
+  --bul-in: 5%;
+}
+.z-cells.bul-road:has(> .z-points) > .z-cell.bul-home:not([data-tone])::before {
+  inset: var(--bul-in);
+  border-radius: 28%;
+  background: color-mix(in srgb, var(--z-c-own) 40%, white);
+}
+.z-cells.bul-road:has(> .z-points) > .z-cell[data-tone="hold"]::before {
+  inset: 6%;
+  background: var(--z-hold);
+  box-shadow: var(--z-shadow-sm, 0 3px 0 var(--z-ink));
+}
+.z-cells.bul-road:has(> .z-points) > .z-cell.bul-home[data-tone="hold"]::before {
+  inset: var(--bul-in);
+  border-radius: 28%;
+}
+.z-cells.bul-road:has(> .z-points) > .z-cell[data-last]:not([data-tone])::before {
+  inset: var(--bul-in);
+  border-color: var(--z-ink);
+  background: var(--z-used);
+}
+.z-cells.bul-road:has(> .z-points) > .z-cell[data-mark="dot"]::after {
+  z-index: 1;
+  width: 22%;
+  opacity: 0.7;
+}
+.z-cells.bul-road:has(> .z-points) > .z-cell[data-mark="ring"]::after {
+  inset: 6%;
+  border: var(--z-line) solid var(--z-ink);
+  background: var(--z-bad);
+  box-shadow: var(--z-shadow-sm, 0 3px 0 var(--z-ink));
+}
+.z-cells.bul-road:has(> .z-points) > .z-cell.bul-home[data-mark="ring"]::after {
+  inset: var(--bul-in);
+  border-radius: 28%;
+  background: var(--z-good);
+}
+.z-cells.bul-road > .z-cell > .z-tower {
+  --z-s: calc(var(--z-c) * 0.56);
+}
+.z-cells.bul-road > .z-cell:has(> .z-tower[data-tall]) {
+  z-index: 1;
+}
+.bul-way {
+  width: 34%;
+  fill: none;
+  stroke: var(--z-faint);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

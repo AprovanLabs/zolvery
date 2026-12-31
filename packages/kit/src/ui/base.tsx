@@ -100,15 +100,19 @@ function alternate(die: HTMLElement | null) {
   die?.removeAttribute('data-flip');
 }
 
+const KERNEL =
+  'M24 41C17 41 14 36 11 29 8 22 6 18 6 14 6 7 14 3 24 3s18 4 18 11c0 4-2 8-5 15-3 7-6 12-13 12z';
+
 /**
- * `pyramid` and `stick` draw a die that shows 0 or 1, the stick with its flat
- * side up for 1. `spent` greys out a die already played. A new `roll` tumbles
- * the die, even onto the same face.
+ * `pyramid`, `stick`, and `kernel` draw a die that shows 0 or 1, the stick
+ * with its flat side up for 1 and the kernel filled in. `spent` greys out a
+ * die already played. A new `roll` tumbles the die, even onto the same face.
  */
 export function Die({
   value,
   pyramid,
   stick,
+  kernel,
   spent,
   roll,
   ...piece
@@ -116,6 +120,7 @@ export function Die({
   value: number;
   pyramid?: boolean;
   stick?: boolean;
+  kernel?: boolean;
   spent?: boolean;
   /** Names the throw, such as the number of rolls so far. Leave out for a kept die. */
   roll?: string | number | null;
@@ -152,7 +157,7 @@ export function Die({
       </Piece>
     );
   }
-  if (pyramid) {
+  if (pyramid || kernel) {
     return (
       <Piece
         ref={ref}
@@ -163,8 +168,12 @@ export function Die({
         {...piece}
       >
         <svg viewBox="0 0 48 44" aria-hidden="true">
-          <path d="M24 3 45 41H3z" />
-          <path data-tip data-off={value > 0 ? undefined : true} d="M24 3l9.4 17H14.6z" />
+          <path d={kernel ? KERNEL : 'M24 3 45 41H3z'} />
+          <path
+            data-tip
+            data-off={value > 0 ? undefined : true}
+            d={kernel ? KERNEL : 'M24 3l9.4 17H14.6z'}
+          />
         </svg>
       </Piece>
     );
