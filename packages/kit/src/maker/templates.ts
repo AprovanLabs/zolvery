@@ -116,7 +116,7 @@ export const game = defineGame({
   end: (s) => {
     if (s.guesses.at(-1) === s.secret)
       return { winners: [0], label: \`Found it in \${s.guesses.length}\` };
-    return s.guesses.length >= TRIES ? { winners: [], label: \`It was \${s.secret}\` } : null;
+    return s.guesses.length >= TRIES ? { winners: [], label: 'Out of guesses' } : null;
   },
   bot: (v) => {
     let low = 1;

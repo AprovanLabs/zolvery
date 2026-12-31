@@ -7,12 +7,12 @@ import type { GameSlot, Slots } from '../app/features';
 import { plural } from '../app/format';
 import { useObservation } from '../app/GameFrame';
 import { Link } from '../app/router';
-import { BarButton, Button, ButtonLink, Strip, TextButton } from '../app/ui';
+import { BarButton, Button, ButtonLink, ShareButton, Strip, TextButton } from '../app/ui';
 import { DayLeft } from '../play/layout';
 import { boardsPage, contentPage, playPath, SETUP } from '../play/model';
 import { Boards, boardsPath, SignIn } from './Board';
 import { addsPastDays, suppliesContent } from './Content';
-import { boardsFor, duration, formatValue } from './format';
+import { boardsFor, duration, formatValue, sharedResult } from './format';
 import { DAILY, liveModes, liveOf, RANKED } from './live';
 import { useChanges, Voting } from './Voting';
 
@@ -168,7 +168,29 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
     ? (modes.find((m) => m.id === RANKED) ?? modes.find((m) => m.id === 'local'))
     : undefined;
 
-  if (!placed && !ballot && !other) return null;
+  const { day, result } = live.observation;
+  const shareable =
+    live.daily &&
+    live.status === 'finished' &&
+    live.today?.match?.id === live.id &&
+    result &&
+    result.forfeit === undefined &&
+    !game.private &&
+    !game.hidden;
+  const share = shareable && (
+    <ShareButton
+      kind={ballot || !done ? 'secondary' : 'primary'}
+      of={{
+        url: location.origin + playPath(game.slug, DAILY),
+        title: game.manifest.name,
+        text: sharedResult(game.manifest, { day, result }, placed, live.today?.attempts === 1),
+      }}
+    >
+      Share result
+    </ShareButton>
+  );
+
+  if (!placed && !ballot && !other && !share) return null;
   return (
     <div className="board-outcome">
       {placed?.me && (
@@ -182,6 +204,7 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
           </span>
         </Link>
       )}
+      {ballot && share}
       {ballot && (
         <Voting
           path={ballotPath}
@@ -194,11 +217,17 @@ function Placing({ game, host, mode, modes, setMode }: Slots['game.result']) {
           }
         />
       )}
-      {other && (
+      {(other || (share && !ballot)) && (
         <div className="actions board-next">
-          <Button kind={ballot ? 'quiet' : 'primary'} onClick={() => setMode(other.id)}>
-            {other.id === RANKED ? 'Play another ranked game' : 'Keep practicing'}
-          </Button>
+          {!ballot && share}
+          {other && (
+            <Button
+              kind={ballot ? 'quiet' : share ? 'secondary' : 'primary'}
+              onClick={() => setMode(other.id)}
+            >
+              {other.id === RANKED ? 'Play another ranked game' : 'Keep practicing'}
+            </Button>
+          )}
         </div>
       )}
     </div>

@@ -431,6 +431,8 @@ export function createTables(app: App, now = () => Date.now()) {
       table.pace = 'unhurried';
       table.claim = claimFor(t.record, viewer, L.unhurried.claimMs);
     }
+    const mover = match && t.record ? matches.mover(t.record.id) : null;
+    if (mover !== null) table.mover = mover;
     const direct = peers.of(t.record, viewer);
     if (direct) table.peers = direct;
     if (viewer && !t.players.some((p) => p.id === viewer)) {

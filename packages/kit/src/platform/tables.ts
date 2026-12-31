@@ -94,6 +94,8 @@ export interface Table {
   guests?: true;
   /** Present at unhurried tables. */
   pace?: 'unhurried';
+  /** The seat of the last person to move in `match`. Absent before anyone has. */
+  mover?: number;
 }
 
 /**

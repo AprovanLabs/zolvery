@@ -12,7 +12,7 @@
 
 - State is plain JSON. Change it in place inside a move. Use `ctx.random` for all chance. Never use `Math.random`, `Date`, timers, `fetch`, or storage in rules.
 - Check every move argument (`g.isCell(i)`, `isCard(c)`, `Number.isInteger`) and call `refuse('That cell is taken')` with a short reason. Never throw an `Error` for a bad move.
-- Use `view` to hide other players' cards, the deck, and puzzle answers. Spectators get `seat` null. Keep secrets out of `Result.label`.
+- Use `view` to hide other players' cards, the deck, and puzzle answers. Spectators get `seat` null. Keep secrets and puzzle answers out of `Result.label`, which players can share.
 - For a social deduction game, where one player peeking at hidden roles would spoil it, add `serverHosted: true` so its online matches always run on the server. Ordinary card games don't need it.
 - Give a game for several players a `bot`, so people can play against the computer. Give a solo puzzle one too, so the checks can play it. A bot sees only what `view` returns, so a puzzle's bot must be able to solve it from that, one sure step at a time. Publishing plays full games with bots, and each must end within 1000 moves. Add a draw or a turn limit where play could go on forever, and always leave the active seat a legal move.
 - Build solvable puzzles backward from a solution. `setup` must return an unsolved position several moves away from it: `end` is null at the start. Keep generation bounded with a fixed number of tries.

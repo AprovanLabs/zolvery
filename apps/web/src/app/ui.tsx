@@ -13,6 +13,7 @@ import {
   useState,
 } from 'react';
 import { explain, type Loaded, SessionContext } from './api';
+import { host, type Shared, type ShareOutcome, shareText } from './host';
 import { Icon, type IconName } from './icons';
 import { nav, Slot } from './registry';
 import { Link, usePath } from './router';
@@ -384,6 +385,54 @@ export function Detail({ label, children }: { label: string; children: ReactNode
   );
 }
 
+/** Shares through the host, or copies where there is no share sheet. */
+export function ShareButton({
+  of,
+  kind,
+  onSent,
+  children,
+}: {
+  of: Shared;
+  kind?: Kind;
+  /** Called once it was sent or copied. */
+  onSent?: () => void;
+  children: ReactNode;
+}) {
+  const [state, setState] = useState<ShareOutcome | null>(null);
+  useEffect(() => {
+    if (state !== 'copied') return;
+    const t = setTimeout(() => setState(null), 2000);
+    return () => clearTimeout(t);
+  }, [state]);
+  const copied = state === 'copied';
+  return (
+    <>
+      <Button
+        kind={kind}
+        onClick={async () => {
+          const how = await host.share(of);
+          if (how === 'cancelled') return;
+          setState(how);
+          if (how !== 'failed') onSent?.();
+        }}
+      >
+        <Icon name={copied ? 'check' : 'share'} />
+        <span aria-live="polite">{copied ? 'Copied' : children}</span>
+      </Button>
+      {state === 'failed' && (
+        <Dialog title={of.title} onClose={() => setState(null)}>
+          <CopyField
+            label="Copy this"
+            value={shareText(of)}
+            multiline={shareText(of) !== of.url}
+            primary
+          />
+        </Dialog>
+      )}
+    </>
+  );
+}
+
 /** A strip of status above a game or a leaderboard, with a detail or action at the end. */
 export const Strip = ({ children, end }: { children: ReactNode; end: ReactNode }) => (
   <div className="strip">
@@ -729,10 +778,9 @@ export function CopyField({
   multiline?: boolean;
   primary?: boolean;
   /** On touch screens, also offers the system's share sheet for this link. */
-  share?: { label: string; title: string; text?: string };
+  share?: Omit<Shared, 'url'> & { label: string };
 }) {
-  const native =
-    !!share && typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+  const native = !!share && host.sheet();
   const [copied, setCopied] = useState(false);
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -774,9 +822,12 @@ export function CopyField({
       {field}
       <Button
         kind={primary ? 'primary' : 'secondary'}
-        onClick={() =>
-          navigator.share({ title: share.title, text: share.text, url: value }).catch(() => {})
-        }
+        onClick={async () => {
+          const { label: _, ...what } = share;
+          const how = await host.share({ ...what, url: value });
+          if (how === 'copied') setCopied(true);
+          if (how === 'failed') ref.current?.select();
+        }}
       >
         <Icon name="share" />
         {share.label}
