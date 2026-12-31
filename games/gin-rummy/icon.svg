@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Gin Rummy</title>
+  <rect x="24" y="40" width="112" height="156" rx="18" fill="#6fd3e0"/>
+  <rect x="72" y="52" width="112" height="156" rx="18"/>
+  <rect x="120" y="64" width="112" height="156" rx="18"/>
+  <path d="M176 112l24 30-24 30-24-30z" fill="#6fd3e0"/>
+</svg>
