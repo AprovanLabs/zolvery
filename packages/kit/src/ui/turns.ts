@@ -16,6 +16,7 @@ import {
   start,
   type Table,
   type Taken,
+  type TrickHand,
   waiting,
 } from './pace';
 
@@ -32,12 +33,26 @@ export function useTrick<T extends Taken>(
   plays: readonly Play[],
   last: T | null | undefined,
   id: string | number | null,
-  { rules, hold = 1100, step = 320 }: { rules?: TrickRules; hold?: number; step?: number } = {},
+  {
+    rules,
+    hold = 1100,
+    step = 320,
+    hands,
+    turn: due,
+  }: {
+    rules?: TrickRules;
+    hold?: number;
+    step?: number;
+    /** The places at the table, from the bottom clockwise, when they aren't the match's seats. */
+    hands?: readonly TrickHand[];
+    /** The place to play next, given with `hands`. */
+    turn?: Seat | null;
+  } = {},
 ) {
   const match = useContext(MatchContext);
   const table: Table<T> = { plays, last: last ?? null, id: last ? id : null };
   const [kept, setKept] = useState<Pace<T>>(() => start(table));
-  const pace = arrive(kept, table, (s) => !!match?.seats[s]?.local);
+  const pace = arrive(kept, table, (s) => !!(hands ? hands[s]?.mine : match?.seats[s]?.local));
   if (pace !== kept) setKept(pace);
   const latest = useRef(table);
   latest.current = table;
@@ -53,7 +68,8 @@ export function useTrick<T extends Taken>(
   const past = !pace.held && !pace.shown.length && !!table.last;
   const done = pace.held ? (pace.stage === 'play' ? null : pace.held) : past ? table.last : null;
   const shown = past ? table.last!.plays : pace.shown;
-  const turn = !busy && match && !match.result && match.turn.length === 1 ? match.turn[0] : null;
+  const now = hands ? (due ?? null) : match?.turn.length === 1 ? match.turn[0] : null;
+  const turn = !busy && match && !match.result ? now : null;
   const next = busy && !done ? goal(pace, table)[pace.shown.length]?.seat : undefined;
   const skip = () => setKept(start(latest.current));
   return {
@@ -70,7 +86,7 @@ export function useTrick<T extends Taken>(
     /** Seats to fill while `busy`, for `<Seats turn>`. */
     lit: busy ? (done ? [done.winner] : next !== undefined ? [next] : []) : undefined,
     /** What to say while late cards land. Empty otherwise. */
-    waiting: next !== undefined ? `${match?.seats[next]?.name ?? ''} is playing…` : '',
+    waiting: next !== undefined ? `${(hands ?? match?.seats)?.[next]?.name ?? ''} is playing…` : '',
     /** Jumps to the present. */
     skip,
     trick: {
@@ -82,6 +98,7 @@ export function useTrick<T extends Taken>(
       sweep: pace.stage === 'sweep',
       label: done ? 'Last trick' : 'Trick',
       onSkip: busy ? skip : undefined,
+      ...(hands ? { hands } : {}),
     },
   };
 }

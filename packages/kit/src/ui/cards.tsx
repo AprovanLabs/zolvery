@@ -32,7 +32,9 @@ import {
   widthFor,
 } from './layout';
 import { animate, keysOf, shake, slide, travel, useCardMotion } from './motion';
+import type { TrickHand } from './pace';
 
+export type { TrickHand };
 export { type CardFaces, SuitMark };
 
 /** A card in a line of text, such as `10♥`. */
@@ -586,6 +588,7 @@ export function Trick({
   past,
   sweep,
   onSkip,
+  hands,
   label = 'Trick',
   empty,
   className,
@@ -603,6 +606,8 @@ export function Trick({
   sweep?: boolean;
   /** Called when the trick is pressed, to hurry it along. */
   onSkip?: () => void;
+  /** The places at the table, from the bottom clockwise, when they aren't the match's seats. */
+  hands?: readonly TrickHand[];
   label?: string;
   empty?: ReactNode;
   className?: string;
@@ -611,12 +616,14 @@ export function Trick({
 }) {
   const match = useContext(MatchContext);
   const ref = useRef<HTMLDivElement>(null);
-  const count = match?.seats.length ?? Math.max(4, ...plays.map((p) => p.seat + 1));
+  const count =
+    hands?.length ?? match?.seats.length ?? Math.max(4, ...plays.map((p) => p.seat + 1));
   const sides = SIDES[count];
   const local = match?.seats.filter((s) => s.local) ?? [];
-  const me = local.length > 1 ? local[0].seat : (match?.me ?? 0);
+  const me = hands ? 0 : local.length > 1 ? local[0].seat : (match?.me ?? 0);
   const side = (s: Seat) => sides?.[(s - me + count) % count];
-  const name = (s: Seat) => match?.seats[s]?.name ?? `Player ${s + 1}`;
+  const name = (s: Seat) => (hands ?? match?.seats)?.[s]?.name ?? `Player ${s + 1}`;
+  const color = (s: Seat) => hands?.[s]?.color ?? seatColor(s);
   const ids = plays.map((p) => p.card as string);
   const [first] = useState(() => (winner != null ? ids.join() : ''));
 
@@ -699,7 +706,7 @@ export function Trick({
             data-won={won || undefined}
             data-lost={(winner != null && !won) || undefined}
             data-leading={leads || undefined}
-            style={vars({ '--z-seat': seatColor(p.seat) })}
+            style={vars({ '--z-seat': color(p.seat) })}
           >
             <Face
               card={p.card}
@@ -720,7 +727,7 @@ export function Trick({
           data-wait={s === waits || undefined}
           data-side={side(s)}
           aria-hidden="true"
-          style={vars({ '--z-seat': seatColor(s) })}
+          style={vars({ '--z-seat': color(s) })}
         >
           <Face slot />
           <span className="z-play-name">{name(s)}</span>
