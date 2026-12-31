@@ -4,7 +4,10 @@ import { type PromptDeck, promptKey } from '../../packages/kit/src/play/party';
 import { checkedDecks, partyDecks, readList, writeBank } from './party/source';
 
 const own = new Map(
-  readList('scripts/puzzles/charades.txt').map((d) => [d.id, d.prompts.map((p) => p.text)]),
+  readList('scripts/puzzles/charades.txt').map((d) => [
+    d.id,
+    d.prompts.map((p) => (typeof p === 'string' ? p : p.text)),
+  ]),
 );
 const shared = (...decks: string[]) =>
   partyDecks({ use: 'act', decks }).flatMap((d) => d.prompts as string[]);
