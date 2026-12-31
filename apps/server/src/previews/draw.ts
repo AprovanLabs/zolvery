@@ -1,11 +1,14 @@
 // Draws a table's summary in the house style: ink outlines, flat color, hard shadows.
 import {
   type MatchSummary,
+  ordinal,
   PREVIEW_SIZE,
   type Sketch,
   type SketchCell,
   type SketchPiece,
+  TOP_PLACES,
 } from 'zolvery/platform';
+import { resizeSquare } from '../core/png';
 import {
   band,
   Canvas,
@@ -21,6 +24,7 @@ import {
   union,
 } from './canvas';
 import { ICON_SIDE } from './files';
+import { field, type PlaceSummary, result } from './place';
 import { aside, score, scored, verdict, whose } from './summary';
 import { capHeight, drawableText, type Face, fit, measure, text, wrap } from './text';
 
@@ -309,6 +313,20 @@ function pill(
       : s.phase === 'playing' && up.length === 1
         ? seat(up[0])
         : INK;
+  return label(c, words, fill, crowned, x, y, most, align, h);
+}
+
+function label(
+  c: Canvas,
+  words: string,
+  fill: Rgb,
+  crowned: boolean,
+  x: number,
+  y: number,
+  most: number,
+  align: 'left' | 'center',
+  h: number,
+) {
   const ink = fill === INK ? PAPER : INK;
   const lead = crowned ? h * 0.62 : 0;
   const padX = h * 0.42;
@@ -566,5 +584,65 @@ export function drawSummary(
     if (all.length === 2) faceOff(c, s, all);
     else standings(c, s, all);
   }
+  return c.png();
+}
+
+/** Five steps down from first place, with the player's own raised in gold. */
+function steps(c: Canvas, rank: number, { x, y, w, h }: Box) {
+  const gap = 12;
+  const each = (w - gap * (TOP_PLACES - 1)) / TOP_PLACES;
+  const floor = y + h;
+  for (let i = 0; i < TOP_PLACES; i++) {
+    const left = x + i * (each + gap);
+    const tall = h - i * (h * 0.13);
+    const mine = i + 1 === rank;
+    const top = floor - tall;
+    const cx = left + each / 2;
+    const shape = rect(left, top, each, tall, 16);
+    if (mine) c.inked(shape, HOLD, INK, 6, 10);
+    else c.fill(shape, SOFT);
+    mid(c, String(i + 1), cx, top + 36, mine ? 38 : 30, {
+      align: 'center',
+      color: mine ? INK : FAINT,
+    });
+    if (!mine) continue;
+    if (rank === 1) crown(c, cx, top - 40, 32);
+    else c.inked(outset(emblem(5, cx, top - 42, 28), 5), HOLD, INK, 5, 4);
+  }
+}
+
+/** A PNG of one player's place near the top of a leaderboard. */
+export function drawPlace(p: PlaceSummary, icon: Uint8Array | null): Buffer {
+  const c = new Canvas(W, H, PAPER);
+  const game = drawableText(p.game) || 'Zolvery';
+  const player = drawableText(p.player) || 'A player';
+  const board = drawableText(p.board) || 'Score';
+  const side = 420;
+  const sx = W - M - side - 16;
+  const x = M + 20;
+  const w = sx - x - 60;
+
+  if (icon) {
+    const art = 180;
+    const box = 224;
+    const ix = sx + (side - box) / 2;
+    c.inked(rect(ix, 48, box, box, 40), PAPER, INK, 7, 12);
+    const small = resizeSquare(
+      Buffer.from(icon.buffer, icon.byteOffset, icon.byteLength),
+      ICON_SIDE,
+      art,
+    );
+    c.paste(small, art, ix + (box - art) / 2, 48 + (box - art) / 2);
+    steps(c, p.rank, { x: sx, y: 384, w: side, h: 190 });
+  } else steps(c, p.rank, { x: sx, y: 200, w: side, h: 340 });
+
+  mid(c, game, x, 92, 60, { width: w, least: 40 });
+  label(c, 'Global leaderboard', HOLD, true, x, 176, w, 'left', 60);
+  const big = mid(c, ordinal(p.rank), x - 4, 318, 176);
+  const of = field(p);
+  if (of) mid(c, of, x + big + 22, 352, 40, { face: 'body', color: MUTED, width: w - big - 22 });
+  mid(c, player, x, 446, 56, { width: w, least: 38 });
+  mid(c, `${board}: ${result(p)}`, x, 510, 36, { face: 'body', width: w, least: 28 });
+  mid(c, p.when, x, 558, 30, { face: 'body', color: MUTED, width: w });
   return c.png();
 }
