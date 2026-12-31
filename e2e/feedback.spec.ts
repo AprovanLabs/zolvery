@@ -3,6 +3,7 @@ import type { FeedbackList, NewFeedback } from 'zolvery/platform';
 import {
   cleanUp,
   fits,
+  gameAction,
   maker,
   moderator,
   release,
@@ -49,8 +50,9 @@ const sent = async (page: Page) => {
 test('sends feedback with a screenshot to moderators @phone', async ({ page }) => {
   await open(page);
   const game = await (await page.request.get('/api/games/chess')).json();
-  await page.getByRole('button', { name: 'Feedback' }).click();
+  await (await gameAction(page, 'Feedback')).click();
   const form = page.getByRole('dialog', { name: 'Feedback', exact: true });
+  await expect(page.getByRole('dialog')).toHaveCount(1);
   await expect(form.getByAltText('Screenshot of your screen')).toBeVisible();
   expect(await inked(page)).toBeGreaterThan(0.05);
   expect(await fits(page)).toBe(true);
@@ -58,6 +60,11 @@ test('sends feedback with a screenshot to moderators @phone', async ({ page }) =
 
   const text = `The board looks small ${unique('fb')}`;
   await form.getByLabel('Your feedback').fill(text);
+  // Closing by accident keeps the words.
+  await page.keyboard.press('Escape');
+  await expect(form).toHaveCount(0);
+  await (await gameAction(page, 'Feedback')).click();
+  await expect(form.getByLabel('Your feedback')).toHaveValue(text);
   const body = await sent(page);
   expect(body.version).toBe(game.version);
   expect(body.viewport).toMatchObject(page.viewportSize()!);

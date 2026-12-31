@@ -1,6 +1,6 @@
 // Shared steps for browser tests of games built on the party kit.
 import { expect, type Locator, type Page } from '@playwright/test';
-import { choose, startGame } from './people';
+import { choose, gameAction, startGame } from './people';
 
 export interface PartyChoices {
   /** Choices on the setup screen, by label. */
@@ -78,7 +78,7 @@ export async function openParty(page: Page, slug: string, choices?: PartyChoices
     fits,
     /** Opens the players or settings of the match under way. */
     async edit(title = 'Players') {
-      await page.locator('.topbar').getByRole('button', { name: title, exact: true }).click();
+      await (await gameAction(page, title)).click();
       const dialog = page.getByRole('dialog', { name: title });
       await expect(dialog).toBeVisible();
       return dialog;

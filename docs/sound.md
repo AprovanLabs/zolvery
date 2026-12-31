@@ -87,7 +87,7 @@ Sound is for the view only. Always show on screen what a sound means, and use fe
 
 The view gathers sounds, merges duplicates, and sends them over the `sound` bridge call at most 15 times a second ([`runtime/sound.ts`](../packages/kit/src/runtime/sound.ts), [`view/sound.ts`](../packages/kit/src/view/sound.ts)). [`apps/web/src/app/sound.ts`](../apps/web/src/app/sound.ts) holds the setting and loads the [mixer](../apps/web/src/app/sounds/mixer.ts) once a game is open with sound on. The mixer plays up to 8 sounds at once, varies repeats slightly, and limits their sum with a fixed curve, so every browser plays at the same loudness.
 
-One global switch controls sound in every game. It sits in the top bar of game pages and tables, in the footer of embeds, and in the toolbars of the editor and review. Games have no sound setting of their own and can't change this one.
+One global switch controls sound in every game. It sits in the top bar of game pages and tables at every width, in the footer of embeds, and in the toolbars of the editor and review. Games have no sound setting of their own and can't change this one.
 
 Sound is on by default, and off in embeds and chat apps until the player turns it on. Browsers keep it silent until the first press or key.
 

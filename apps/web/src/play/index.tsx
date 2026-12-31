@@ -341,11 +341,9 @@ function Table({
       scores={boards && !offline}
       intro={t.start ? { action: 'Start playing', done: t.start } : null}
       primary={
-        <>
-          {t.regroup?.()}
-          {t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />}
-        </>
+        t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
       }
+      secondary={t.regroup?.()}
       details={
         <>
           {boards && <Slot name="game.boards" props={slot} off={offline} />}

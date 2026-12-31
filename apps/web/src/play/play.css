@@ -444,18 +444,15 @@
     flex-basis: 100%;
     text-align: center;
   }
-  /* A full bar gives the game's name the room its icon and spacing took. */
-  .page:has(> .play) > .topbar:has(.topbar-end > :nth-child(6 of .bar-btn, button)) {
-    padding: 0 4px;
+  /* Where room is short, the game's name takes the place of its icon. */
+  .page:has(> .play:not([data-setup])) > .topbar > .topbar-title {
+    flex: 1;
+    container-type: inline-size;
   }
-  .page:has(> .play)
-    > .topbar:has(.topbar-end > :nth-child(6 of .bar-btn, button))
-    .topbar-title
-    > .game-icon {
+}
+@container (max-width: 179px) {
+  .topbar-title > .game-icon {
     display: none;
-  }
-  .page:has(> .play) > .topbar:has(.topbar-end > :nth-child(6 of .bar-btn, button)) .bar-btn {
-    width: 34px;
   }
 }
 
