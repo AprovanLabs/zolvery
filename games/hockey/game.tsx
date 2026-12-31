@@ -2,12 +2,20 @@ import {
   Board,
   defineGame,
   type FieldView,
-  type Glide,
-  leaders,
+  fieldAngle,
+  lookAtSport,
   type PadInput,
   Playfield,
+  type Runner,
+  RunnerFigure,
+  RunnerLayer,
   Seats,
+  SideMark,
+  SportBallMark,
+  SportTimer,
+  SportTrail,
   seatColor,
+  TargetMark,
   useRealtime,
   useTable,
   type ViewProps,
@@ -18,23 +26,18 @@ import {
   CORNER,
   CX,
   DEEP,
-  dist,
   H,
-  isQuick,
   type Keeper,
-  LENGTH,
   LINE,
   MID,
   MOUTH,
-  nextUp,
   R,
   RATE,
   SIZE,
-  type Skater,
+  sport,
   start,
   step,
   target,
-  teamOf,
   W,
   way,
 } from './rink';
@@ -59,17 +62,14 @@ export const game = defineGame({
   moves: {},
   realtime: {
     rate: RATE,
-    maxSteps: LENGTH,
+    maxSteps: sport.maxSteps,
     tick: (s, inputs: (PadInput | null)[], { random }) => step(s, inputs, random),
     bot: (s, { seat, strength }) => choose(s, seat, strength),
   },
-  end: (s) => (s.over ? { winners: leaders(s.scores) } : null),
+  end: sport.end,
 });
 
-const GLIDE: Glide = {
-  paths: ['puck.x', 'puck.y', 'p.*.x', 'p.*.y', 'k.*.x', 'k.*.y'],
-  jump: 120,
-};
+const GLIDE = sport.glide(['k.*.x', 'k.*.y']);
 const HINT = {
   touch:
     'Drag to skate. Pass, then shoot right away for a one-timer. On defense, Switch takes the player nearest the puck.',
@@ -140,72 +140,50 @@ function Rink() {
   );
 }
 
-const angle = (v: FieldView, x: number, y: number, dx: number, dy: number) => {
-  const [ax, ay] = v.at(x, y);
-  const [bx, by] = v.at(x + dx, y + dy);
-  return (Math.atan2(by - ay, bx - ax) * 180) / Math.PI;
-};
+const STICK = (
+  <path
+    d="M4 14L30 6L34 -8"
+    fill="none"
+    stroke="var(--z-ink)"
+    strokeWidth={6}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  />
+);
 
-function Mark({ seat, x, y }: { seat: number; x: number; y: number }) {
-  return seat ? (
-    <rect x={x - 6.5} y={y - 6.5} width={13} height={13} rx={2} fill="var(--z-ink)" />
-  ) : (
-    <circle cx={x} cy={y} r={7} fill="var(--z-ink)" />
-  );
-}
-
-function Player({ p, i, v, mine }: { p: Skater; i: number; v: FieldView; mine: boolean }) {
-  const seat = teamOf(i);
-  const [x, y] = v.at(p.x, p.y);
-  const face = angle(v, p.x, p.y, p.fx, p.fy);
-  const swing = p.hit < 16 ? -50 * Math.sin((p.hit / 16) * Math.PI) : 0;
+function Player({
+  p,
+  i,
+  v,
+  ring,
+}: {
+  p: Runner;
+  i: number;
+  v: FieldView;
+  ring: 'mine' | 'mate' | null;
+}) {
+  const side = sport.sideOf(i);
   return (
-    <g
+    <RunnerFigure
+      view={v}
+      at={p}
+      side={side}
+      r={SIZE}
+      ring={ring}
+      dim={p.cool > 20}
+      held={STICK}
+      swing={p.hit < 16 ? -50 * Math.sin((p.hit / 16) * Math.PI) : 0}
       data-skater={i}
-      data-on={mine ? seat : undefined}
+      data-on={ring === 'mine' ? side : undefined}
       data-x={p.x.toFixed(1)}
       data-y={p.y.toFixed(1)}
-      opacity={p.cool > 20 ? 0.6 : 1}
-    >
-      {mine && (
-        <g>
-          <circle
-            cx={x}
-            cy={y}
-            r={SIZE + 10}
-            fill="var(--z-hold)"
-            stroke="var(--z-ink)"
-            strokeWidth={3.5}
-          />
-        </g>
-      )}
-      <g transform={`translate(${x} ${y}) rotate(${face + swing})`}>
-        <path
-          d="M4 14L30 6L34 -8"
-          fill="none"
-          stroke="var(--z-ink)"
-          strokeWidth={6}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </g>
-      <circle cx={x} cy={y + 5} r={SIZE + 1} fill="var(--z-ink)" />
-      <circle
-        cx={x}
-        cy={y}
-        r={SIZE}
-        fill={seatColor(seat)}
-        stroke="var(--z-ink)"
-        strokeWidth={4.5}
-      />
-      <Mark seat={seat} x={x} y={y} />
-    </g>
+    />
   );
 }
 
 function Goalie({ k, seat, v }: { k: Keeper; seat: number; v: FieldView }) {
   const [x, y] = v.at(k.x, k.y);
-  const face = angle(v, k.x, k.y, way(seat), 0);
+  const face = fieldAngle(v, k.x, k.y, way(seat), 0);
   return (
     <g data-goalie={seat}>
       <g transform={`translate(${x} ${y}) rotate(${face})`}>
@@ -222,26 +200,7 @@ function Goalie({ k, seat, v }: { k: Keeper; seat: number; v: FieldView }) {
         <path d="M-10 -14H10M-10 14H10" stroke="var(--z-ink)" strokeWidth={3} />
       </g>
       <circle cx={x} cy={y} r={16} fill={seatColor(seat)} stroke="var(--z-ink)" strokeWidth={4.5} />
-      <Mark seat={seat} x={x} y={y} />
-    </g>
-  );
-}
-
-function clockText(steps: number) {
-  const n = Math.ceil(steps / RATE);
-  return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
-}
-
-function Clock({ v, time, note }: { v: FieldView; time: string; note: string }) {
-  const [x, y] = v.at(CX, MID);
-  return (
-    <g data-clock textAnchor="middle" dominantBaseline="central" fill="var(--z-faint)">
-      <text x={x} y={y - 10} style={{ font: '800 52px var(--z-display)' }}>
-        {time}
-      </text>
-      <text x={x} y={y + 32} fill="var(--z-muted)" style={{ font: '700 23px var(--z-body)' }}>
-        {note}
-      </text>
+      <SideMark side={seat} x={x} y={y} />
     </g>
   );
 }
@@ -250,166 +209,110 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   const table = useTable();
   const run = useRealtime<typeof game>({ glide: GLIDE, holdMs: 1000 });
   const s = run.state;
-  const b = s.puck;
-  const done = !!result || s.over;
-  const team = me === null ? null : s.team[me];
-  const live = s.phase === 'play' && !done && !run.hold;
-  const carrying = !!team && s.has === team.on;
-  const attacking = carrying || (s.flight === 'pass' && s.side === me);
-  const quick = carrying && isQuick(s);
-  const time = clockText(s.clock);
+  const b = s.ball;
+  const look = lookAtSport(sport, s, me, { done: !!result, held: !!run.hold });
+  const { attacking, quick, next, to } = look;
+  const side = look.side ?? 0;
+  const scorer = s.seats.findIndex((t) => t.side === s.last);
 
   const call = result
     ? null
     : s.call === 'goal'
-      ? `${table.say(s.last, 'score', 'scores')}!`
+      ? `${table.say(scorer, 'score', 'scores')}!`
       : s.call === 'quick'
-        ? `${table.say(s.last, 'score', 'scores')} on a one-timer!`
+        ? `${table.say(scorer, 'score', 'scores')} on a one-timer!`
         : s.call === 'extra'
           ? 'Overtime. Next goal wins'
           : s.over
             ? "Time's up"
             : null;
-  const scored = s.phase === 'pause';
-  const pace = Math.hypot(b.vx, b.vy);
-  const mates =
-    live && team && me !== null && !(attacking && !carrying)
-      ? [0, 1, 2].map((n) => me * 3 + n).filter((i) => i !== team.on)
-      : [];
-  const next = live && team && me !== null && !attacking ? nextUp(s, me) : -1;
-  const inRange = carrying && me !== null && dist(b.x, b.y, target(me), MID) < 420;
+  const inRange = to >= 0 && Math.hypot(target(side) - b.x, MID - b.y) < 420;
 
   return (
     <Board accent="stone" width={960}>
       <Seats
         label={`First to ${s.goal} goals`}
+        sides={look.sides}
         scores={s.scores}
-        turn={result ? undefined : scored ? [s.last] : []}
+        turn={result ? undefined : s.phase === 'pause' ? [s.last] : []}
       />
       <Playfield
         width={W}
         height={H}
         margin={10}
         label={`Hockey rink. ${table.name(0)} ${s.scores[0]}, ${table.name(1)} ${s.scores[1]}`}
-        flip={me === 1}
+        flip={look.flip}
         controls="steer"
         button={attacking ? 'Shoot' : 'Check'}
         altButton={attacking ? 'Pass' : 'Switch'}
         swapButton={!attacking}
         showKeys
-        picks={mates.map((i) => ({ id: i, x: s.p[i].x, y: s.p[i].y, r: SIZE + 10 }))}
+        picks={look.picks}
         onInput={run.input}
         hint={HINT}
         call={call}
         callSeat={s.last >= 0 && s.call ? s.last : null}
         overlay={(v) => (
           <g>
-            <Clock v={v} time={time} note={s.extra ? 'Overtime' : `First to ${s.goal}`} />
+            <SportTimer
+              view={v}
+              at={{ x: CX, y: MID }}
+              steps={s.clock}
+              rate={RATE}
+              note={s.extra ? 'Overtime' : `First to ${s.goal}`}
+            />
             {s.k.map((k, i) => (
               <Goalie key={i} k={k} seat={i} v={v} />
             ))}
-            {s.p
-              .map((p, i) => ({ p, i, y: v.at(p.x, p.y)[1] }))
-              .sort((m, n) => m.y - n.y)
-              .map(({ p, i }) => (
-                <Player key={i} p={p} i={i} v={v} mine={!!team && team.on === i && !done} />
-              ))}
-            <circle
-              data-puck
-              data-has={s.has}
-              data-phase={s.phase}
-              data-flight={s.flight}
-              cx={v.at(b.x, b.y)[0]}
-              cy={v.at(b.x, b.y)[1]}
+            <RunnerLayer view={v} runners={s.p}>
+              {(p, i) => <Player p={p} i={i} v={v} ring={look.ring(i)} />}
+            </RunnerLayer>
+            <SportBallMark
+              view={v}
+              at={b}
               r={R + 1}
-              fill="var(--z-ink)"
-              stroke="var(--z-paper)"
-              strokeWidth={2.5}
+              data-puck
+              data-has={b.has}
+              data-phase={s.phase}
+              data-flight={b.flight}
             />
           </g>
         )}
       >
         <Rink />
-        {next >= 0 && (
-          <circle
-            data-next={next}
-            cx={s.p[next].x}
-            cy={s.p[next].y}
-            r={SIZE + 10}
-            fill="none"
-            stroke="var(--z-ink)"
-            strokeOpacity={0.6}
-            strokeWidth={3.5}
-            strokeDasharray="9 8"
-          />
-        )}
-        {live && carrying && team && me !== null && (
-          <g>
+        {next >= 0 && <TargetMark data-next={next} at={s.p[next]} r={SIZE + 10} />}
+        {to >= 0 && <TargetMark at={s.p[to]} from={b} r={SIZE + 10} />}
+        {inRange && (
+          <g data-aim={quick ? 'quick' : 'shot'}>
             <line
               x1={b.x}
               y1={b.y}
-              x2={s.p[team.to].x}
-              y2={s.p[team.to].y}
-              stroke="var(--z-ink)"
-              strokeOpacity={0.45}
-              strokeWidth={4}
-              strokeDasharray="4 14"
-              strokeLinecap="round"
+              x2={target(side)}
+              y2={s.aim[side]}
+              stroke={quick ? 'var(--z-ink)' : 'var(--z-faint)'}
+              strokeWidth={quick ? 5 : 3}
             />
             <circle
-              cx={s.p[team.to].x}
-              cy={s.p[team.to].y}
-              r={SIZE + 10}
-              fill="none"
+              cx={at(1 - side, LINE + 4)}
+              cy={s.aim[side]}
+              r={11}
+              fill={quick ? 'var(--z-hold)' : 'var(--z-paper)'}
               stroke="var(--z-ink)"
-              strokeOpacity={0.6}
-              strokeWidth={3.5}
-              strokeDasharray="9 8"
+              strokeWidth={4}
             />
-            {inRange && (
-              <g data-aim={quick ? 'quick' : 'shot'}>
-                <line
-                  x1={b.x}
-                  y1={b.y}
-                  x2={target(me)}
-                  y2={team.aim}
-                  stroke={quick ? 'var(--z-ink)' : 'var(--z-faint)'}
-                  strokeWidth={quick ? 5 : 3}
-                />
-                <circle
-                  cx={at(1 - me, LINE + 4)}
-                  cy={team.aim}
-                  r={11}
-                  fill={quick ? 'var(--z-hold)' : 'var(--z-paper)'}
-                  stroke="var(--z-ink)"
-                  strokeWidth={4}
-                />
-              </g>
-            )}
           </g>
         )}
-        {quick && team && (
+        {quick && look.seat && (
           <circle
-            cx={s.p[team.on].x}
-            cy={s.p[team.on].y}
+            cx={s.p[look.seat.on].x}
+            cy={s.p[look.seat.on].y}
             r={SIZE + 18}
             fill="none"
             stroke="var(--z-ink)"
             strokeWidth={4}
           />
         )}
-        {s.has < 0 && pace > 300 && (
-          <line
-            x1={b.x - b.vx * 0.09}
-            y1={b.y - b.vy * 0.09}
-            x2={b.x}
-            y2={b.y}
-            stroke={s.flight === 'quick' ? 'var(--z-hold)' : 'var(--z-ink)'}
-            strokeOpacity={s.flight === 'quick' ? 1 : 0.15}
-            strokeWidth={R * 1.7}
-            strokeLinecap="round"
-          />
-        )}
+        {b.has < 0 && <SportTrail ball={b} r={R} bright={b.flight === 'quick'} />}
       </Playfield>
     </Board>
   );
