@@ -163,6 +163,8 @@ export function createPeers(
     return !!a && can(a, 'table.private');
   };
 
+  /** Whether a device connects only through the server. Others aren't told why. */
+  const relayed = (e: Endpoint) => !!e.relayOnly || shielded(e);
   const able = (player: string) => {
     const a = accounts.get(player);
     return !!a && can(a, 'table.join', { casual: true });
@@ -220,7 +222,7 @@ export function createPeers(
   /** The device to run the match next. One that connects directly comes first. */
   function pick(l: Lease, here: Endpoint[]) {
     const able = here.filter((e) => hosts(l, e));
-    return (l.alone && able.find((e) => !shielded(e))) || able[0] || null;
+    return (l.alone && able.find((e) => !relayed(e))) || able[0] || null;
   }
 
   function elect(l: Lease) {
@@ -444,9 +446,7 @@ export function createPeers(
                 setup: setupOf(r),
                 checked: checksMoves(r.manifest),
                 floor: l?.alone?.floor ?? 0,
-                shielded: [...(l?.alone?.reach.values() ?? [])]
-                  .filter(shielded)
-                  .map((e) => e.player),
+                relayed: [...(l?.alone?.reach.values() ?? [])].filter(relayed).map((e) => e.player),
                 ...(l?.alone?.ending
                   ? {
                       ending: {
@@ -537,7 +537,7 @@ export function createPeers(
         const signal = checked(() => checkSignal(body.signal));
         const to = here.find((e) => e.player === body.to);
         if (!to || to === me) throw new HttpError(409, 'That player is away');
-        if (a && (shielded(me) || shielded(to)))
+        if (a && (relayed(me) || relayed(to)))
           throw new HttpError(403, 'This connection goes through Zolvery');
         const fromHost = hosting;
         if (!fromHost && to.socket !== l.host.socket)

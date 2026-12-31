@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import {
   type Actor,
+  ALLOWANCES,
   billingOn,
   botName,
   botsFor,
   can,
+  ENTITLEMENTS,
   type GameSummary,
   hasAccount,
   needsPlan,
   type OpenAsGuest,
   offered,
+  PLAN_NAMES,
   profilePath,
   signInPath,
   type Table,
@@ -227,6 +230,12 @@ export const connects = (actor: Actor) =>
       ? recall<boolean>('table.direct') === true
       : wantsDirect();
 
+const PRO = `Zolvery ${PLAN_NAMES[ENTITLEMENTS['table.private']]}`;
+/** What a plan offers someone hosting or joining a table between devices. */
+export const offer = (hosting: boolean) =>
+  hosting ? `Private tables come with ${PRO}.` : `With ${PRO}, you can hide your IP address.`;
+export const MORE_GAMES = `With ${PRO}, you can start ${ALLOWANCES.tableMatches.paid} a day.`;
+
 /** Offers the plan that keeps casual play on Zolvery. */
 export const Upgrade = ({ note }: { note: string }) => (
   <p className="hint table-privacy table-upgrade">
@@ -265,21 +274,13 @@ export function DirectNote({
   ];
   return (
     <p className="hint table-privacy">
-      {parts.filter(Boolean).join(' ')} <Link to="/privacy">Learn more</Link>
+      {parts.filter(Boolean).join(' ')}{' '}
       {alone && needsPlan(actor, 'table.private') && (
         <>
-          {' '}
-          <Slot
-            name="upgrade"
-            props={{
-              action: 'table.private',
-              note: hosting
-                ? 'Private tables run on Zolvery with a subscription.'
-                : 'Subscribers can keep their IP address private.',
-            }}
-          />
+          <Slot name="upgrade" props={{ action: 'table.private', note: offer(hosting) }} />{' '}
         </>
       )}
+      <Link to="/privacy">Learn more</Link>
     </p>
   );
 }

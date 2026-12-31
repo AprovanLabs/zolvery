@@ -87,7 +87,7 @@ test('plays, finishes, rematches, and forfeits between devices @phone', async ({
 
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
   await expect(ada.page.getByText(/can see your IP address/)).toBeVisible();
-  await expect(ada.page.getByText(/with a subscription/)).toBeVisible();
+  await expect(ada.page.getByText(/Private tables come with Zolvery Pro/)).toBeVisible();
   await expect(ada.page.getByText(/turn this off/)).toHaveCount(0);
   expect(await fits(ada.page)).toBe(true);
   await button(ada.page, 'Open a table').click();
@@ -224,7 +224,14 @@ test('gives subscribers private tables and hidden addresses @phone', async ({ pa
   const slug = await s.real('tic-tac-toe');
   const ada = await player(browser, page, 'Ada');
   const bo = await player(browser, page, 'Bo');
+  // The offer at a table leads to the plan, which covers that same table.
+  const before = await openTable(ada.page, slug);
+  await ada.page.getByRole('link', { name: 'See Pro' }).click();
+  await expect(ada.page.getByText(/hide your own/)).toBeVisible();
+  expect(await fits(ada.page)).toBe(true);
   await subscribe(ada);
+  await ada.page.goto(before);
+  await expect(ada.page.getByText(/Zolvery runs the game/)).toBeVisible();
 
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
   await expect(button(ada.page, 'Open a table')).toBeVisible();

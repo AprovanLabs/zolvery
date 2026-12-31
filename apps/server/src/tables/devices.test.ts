@@ -117,7 +117,7 @@ it('keeps a record without state for a match devices run', async () => {
   const on = await see('bob', t);
   expect(on.device).toBe(true);
   expect(on.match).toMatchObject({ device: true, observation: { state: null, me: 1 } });
-  expect(on.peers!.device).toMatchObject({ checked: true, floor: 0, shielded: [] });
+  expect(on.peers!.device).toMatchObject({ checked: true, floor: 0, relayed: [] });
   expect(on.peers!.device!.setup.seats.map((s) => s.name)).toEqual(['Ann', 'Bob']);
 
   expect((await ann.call('report', win)).status).toBe(409);
@@ -239,7 +239,7 @@ it('keeps server hosting and hidden addresses for subscribers', async () => {
 
   // Asking to hide does nothing without a plan.
   const free = await started('race', '&shield=1');
-  expect((await see('bob', free.t)).peers!.device!.shielded).toEqual([]);
+  expect((await see('bob', free.t)).peers!.device!.relayed).toEqual([]);
   expect((await free.bob.call('signal', { to: a.ids.ann, signal: offer })).status).toBe(200);
   await act('ann', free.t, 'forfeit', { match: free.id });
 
@@ -251,8 +251,18 @@ it('keeps server hosting and hidden addresses for subscribers', async () => {
 
   subscribe(a, a.ids.bob, 'pro');
   const hid = await started('race', '&shield=1');
-  expect((await see('ann', hid.t)).peers!.device!.shielded).toEqual([a.ids.bob]);
+  expect((await see('ann', hid.t)).peers!.device!.relayed).toEqual([a.ids.bob]);
   expect((await hid.bob.call('signal', { to: a.ids.ann, signal: offer })).status).toBe(403);
+});
+
+it('makes tables a host already opened private once they subscribe', async () => {
+  const t = await open('ann', { game: 'hidden', direct: true });
+  await act('bob', t, 'join');
+  expect((await act('ann', t, 'setup', { bots: null })).body.direct).toBe(true);
+  subscribe(a, a.ids.ann, 'pro');
+  const now = await see('ann', t);
+  expect(now).toMatchObject({ direct: false, allowance: { left: 100, most: 100 } });
+  expect(now.device).toBeUndefined();
 });
 
 it('keeps hidden-role, unhurried, and ranked tables on the server', async () => {

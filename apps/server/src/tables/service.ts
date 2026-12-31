@@ -806,14 +806,18 @@ export function createTables(app: App, now = () => Date.now()) {
         if (actor.guest) guestKind(o.casual, o.direct, o.pace);
         const casual = o.casual === undefined ? t.casual : casualFor(game, o.casual);
         let direct = directFor(game, o.direct, t.direct);
-        if (billingOn(actor) && !actor.guest && allowsDirect(game.manifest)) {
+        // While plans are on, only a choice to play between devices is stored.
+        const forced =
+          billingOn(actor) &&
+          !actor.guest &&
+          allowsDirect(game.manifest) &&
+          !can(actor, 'table.private');
+        if (forced) {
           const live = casual && !unhurriedFor(o.pace, t.unhurried);
           if (live && o.direct === false) requireCan(actor, 'table.private');
-          if (!can(actor, 'table.private')) {
-            if (live && !directAt(t, game) && t.players.length > 1 && game.manifest.hasView)
-              throw new HttpError(409, 'This can only be changed before others join');
-            direct = true;
-          }
+          if (live && !directAt(t, game) && t.players.length > 1 && game.manifest.hasView)
+            throw new HttpError(409, 'This can only be changed before others join');
+          direct = false;
         }
         // Others sat down expecting the server to keep the game's secrets.
         if (
@@ -837,6 +841,7 @@ export function createTables(app: App, now = () => Date.now()) {
             throw new HttpError(409, 'This can only be changed before others join');
           direct = directFor(game, o.direct, t.wired);
         }
+        if (forced) direct = false;
         if (unhurried !== t.unhurried && t.status === 'waiting') room(me, unhurried);
         let bots = o.bots === undefined ? t.bots : checkedBots(game, o.bots);
         if (!casual) {
@@ -859,7 +864,7 @@ export function createTables(app: App, now = () => Date.now()) {
           const moved =
             casual !== t.casual ||
             unhurried !== t.unhurried ||
-            (casual && !unhurried && direct !== t.direct);
+            (casual && !unhurried && !forced && direct !== t.direct);
           if (moved && t.status === 'over')
             store.run('UPDATE table_players SET ready = 0 WHERE tbl = ?', t.id);
         });
@@ -1131,12 +1136,15 @@ export function createTables(app: App, now = () => Date.now()) {
       const chosen = checked(game, settings);
       const casual = casualFor(game, want);
       let direct = directFor(game, peer, !actor.guest);
+      let between = direct;
       if (billingOn(actor) && !actor.guest && allowsDirect(game.manifest)) {
         const own = can(actor, 'table.private');
         if (casual && !unhurried && peer === false) requireCan(actor, 'table.private');
-        direct = own ? (peer ?? false) === true : true;
+        // Stored as the choice of a holder, so a later plan takes effect here too.
+        direct = own && peer === true;
+        between = direct || !own;
       }
-      if ((unhurried || !casual || !direct) && left(me)?.left === 0) throw spent(me, me);
+      if ((unhurried || !casual || !between) && left(me)?.left === 0) throw spent(me, me);
       // Opening twice returns the same empty table.
       const same = active(me).find(
         (t) => t.game === game.slug && t.status === 'waiting' && t.players.length === 1,

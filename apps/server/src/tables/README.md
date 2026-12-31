@@ -44,12 +44,12 @@ List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` a
 
 While [paid plans](../billing/README.md) are on, direct matches run on devices alone (`Table.device`, `LiveMatch.device`). See [decision 0065](../../../../docs/decisions/0065-device-run-matches.md).
 
-- `direct: false` at a live casual table needs `table.private`. Holders get it by default; everyone else gets direct play. In a game with a `view`, a host without it can't switch a ranked table to casual once others are seated.
-- Each host starts at most `allowance(owner, 'tableMatches')` server-run matches a day. `Table.allowance` tells the host what is left. Past it, opening, starting, and rematching answer 429, and whoever fills a waiting table stays seated.
+- `direct: false` at a live casual table needs `table.private`. Holders get it by default; everyone else gets direct play. `tables.direct` keeps only a holder's choice, so a table opened before subscribing turns private. In a game with a `view`, a host without it can't switch a ranked table to casual once others are seated.
+- Each host starts at most `allowance(owner, 'tableMatches')` server-run matches a day, counted by `billing(app).spend`. `Table.allowance` tells the host what is left. Past it, opening, starting, and rematching answer 429, and whoever fills a waiting table stays seated.
 - `packages/kit/src/runtime/device.ts` holds the device side. The host takes `claim`, resumes from its own or the server's copy or starts with a new seed, and sends `report` and `save`. `POST /api/matches/:id/moves` refuses moves.
 - In games without a `view` (`checked`), other devices replay every move. They answer a held result with `confirm`, fetch its copy with `proof`, or stop the match with `dispute`, after which `Table.disputed` is set.
 - Leases and the latest copy live in `table_leases` (`devices.ts`). A host away 20 seconds is replaced, and a match nobody runs for 3 minutes closes.
-- Devices that can't connect send `Forward` pieces over the socket. `&shield=1` asks for that and needs `table.private`; `&relay=1` says the browser has no WebRTC.
+- Devices that can't connect send `Forward` pieces over the socket. `&shield=1` asks for that and needs `table.private`; `&relay=1` says the browser has no WebRTC. `DevicePeers.relayed` lists both alike.
 - Spectators get no game state. `BUDGET.devices` holds the limits.
 
 ## Invitations

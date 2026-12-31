@@ -62,7 +62,9 @@ import {
   DirectNote,
   HELD,
   hostsTable,
+  MORE_GAMES,
   ONLINE,
+  offer,
   PaceRow,
   PlayerList,
   planned,
@@ -200,15 +202,7 @@ function PlannedWiring({
     return (
       <div className="table-settings table-link">
         <p className="hint">{summary}</p>
-        {table.direct && needsPlan(actor, 'table.private') && (
-          <Upgrade
-            note={
-              hosts
-                ? 'Private tables run on Zolvery with a subscription.'
-                : 'Subscribers can keep their IP address private.'
-            }
-          />
-        )}
+        {table.direct && needsPlan(actor, 'table.private') && <Upgrade note={offer(hosts)} />}
       </div>
     );
   const own = table.direct && canConnect();
@@ -261,7 +255,7 @@ function Allowance({ table }: { table: Table }) {
           ? `You can start ${plural(q.left, 'more game')} like this today.`
           : `You've started all ${q.most} of today's games that Zolvery runs. More are available tomorrow.`}
       </p>
-      {!q.left && <Upgrade note="Subscribers can start more each day." />}
+      {!q.left && <Upgrade note={MORE_GAMES} />}
     </div>
   );
 }
@@ -938,7 +932,7 @@ function Room({
             <h2>Play between devices?</h2>
             <p role="status">{[AGAIN, game.manifest.hasView && HELD].filter(Boolean).join(' ')}</p>
           </header>
-          <Upgrade note="Subscribers can keep their IP address private." />
+          <Upgrade note={offer(table.host === me)} />
           <div className="actions table-buttons">
             <Button kind="primary" onClick={() => choose(true)}>
               Connect directly

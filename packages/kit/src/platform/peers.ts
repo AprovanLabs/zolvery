@@ -26,7 +26,7 @@ export interface DevicePeers {
   /** Moves in the save the current host was handed. */
   floor: number;
   /** Players who connect only through the server. */
-  shielded: string[];
+  relayed: string[];
   /** The end the host reported, while the server waits for another device to check it. */
   ending?: DeviceEnd;
 }

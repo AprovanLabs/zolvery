@@ -407,8 +407,8 @@ export function directHost(
     };
     const relay = (id: string, who: string, o: LinkEvents) =>
       relayLink(id, who, o, (part) => conn.forward({ term: p.term, to: who, link: id, part }));
-    const shielded = (who: string) => {
-      const now = conn.get().table?.peers?.device?.shielded ?? d?.shielded ?? [];
+    const through = (who: string) => {
+      const now = conn.get().table?.peers?.device?.relayed ?? d?.relayed ?? [];
       return now.includes(who) || now.includes(me);
     };
     const end = () => {
@@ -566,7 +566,7 @@ export function directHost(
           if (seatOf(e.from) < 0) return;
           let l = links.get(e.from);
           if (l?.id !== s.link) {
-            if (s.kind !== 'offer' || (d && shielded(e.from))) return;
+            if (s.kind !== 'offer' || (d && through(e.from))) return;
             l = accept(e.from, s.link, false);
           }
           void l.take(s);
@@ -676,7 +676,7 @@ export function directHost(
         }
         retry = setTimeout(dial, RETRY_MS[Math.min(tries++, RETRY_MS.length - 1)]);
       };
-      let relayed = !!d && (!canConnect() || shielded(to));
+      let relayed = !!d && (!canConnect() || through(to));
       let worked = false;
 
       function follow(m: ToGuest) {
@@ -734,7 +734,7 @@ export function directHost(
           },
         };
         try {
-          if (d && shielded(to)) relayed = true;
+          if (d && through(to)) relayed = true;
           link = relayed ? relay(id, to, o) : openLink(id, to, p.ice, o);
         } catch {
           lost();

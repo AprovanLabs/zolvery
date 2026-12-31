@@ -13,7 +13,7 @@ Everything here applies only while paid plans are on (`ZOLVERY_BILLING`). With t
 
 **Who runs a match.** Direct matches at live casual tables run on players' devices alone. The server chooses the host, introduces devices, forwards messages when they can't connect, and records the result. Ranked and unhurried tables, and games with `serverHosted`, stay on the server.
 
-**Plans.** `table.private` lets a host keep a casual table on the server, which covers everyone seated there. Holders get that by default. Without it, live casual tables are always direct. A holder who joins someone else's direct table connects through the server by default, and the server refuses to pass signals to or from that device. Players without it still see the notice before opening or joining, and anyone who turned direct connections off earlier is asked again.
+**Plans.** `table.private` lets a host keep a casual table on the server, which covers everyone seated there. Holders get that by default. Without it, live casual tables are always direct. Only a holder's choice of direct play is stored, so tables opened before subscribing move to the server. A holder who joins someone else's direct table connects through the server by default, and the server refuses to pass signals to or from that device. Other players learn only that the connection goes through the server, as it does for browsers without WebRTC. Players without it still see the notice before opening or joining, and anyone who turned direct connections off earlier is asked again.
 
 **Allowance.** Each host may start `allowance(owner, 'tableMatches')` server-run table matches a day, counted by `billing(app).spend`. Joining other people's tables is never limited.
 

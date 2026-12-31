@@ -136,8 +136,8 @@ function Privacy() {
               Subscribers can have our server run the casual tables they open, for everyone there,
               and can hide their own IP address at other tables. Ranked tables, tables set to Take
               your time, and games built around hidden roles always run on our server. We count how
-              many matches our server starts each day at tables you host, and delete that count the
-              next day.
+              many matches our server starts each day at tables you host. We keep only the latest
+              day's count and delete it with your account.
             </p>
           </>
         ) : (
