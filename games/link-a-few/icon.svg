@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Link a Few</title>
+  <path fill="none" d="M128 62L64 184h128z"/>
+  <rect x="82" y="30" width="92" height="64" rx="18" fill="#7aa2ff"/>
+  <rect x="20" y="152" width="92" height="64" rx="18" fill="#7aa2ff"/>
+  <rect x="144" y="152" width="92" height="64" rx="18" fill="#7aa2ff"/>
+  <path fill="none" d="M108 62h40M46 184h40M170 184h40"/>
+</svg>

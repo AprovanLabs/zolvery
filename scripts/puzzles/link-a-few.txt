@@ -1,0 +1,171 @@
+# Words for Link a Few. Each [group] heads the words after it. Boards mix
+# groups, so each word sits with the words it is most obviously linked to.
+# [left out] names words of facts/words.txt that don't suit this game.
+
+[animals]
+beaver pig herd tail creature elephant giraffe rabbit squirrel monkey tiger lion zebra
+horse dinosaur bear fox wolf deer moose camel kangaroo panda gorilla leopard bat mouse
+rat mole cat dog kitten puppy hamster goat sheep cow calf cub paw fur whisker den pack
+flock litter cage leash saddle stable barn
+
+[birds and bugs]
+crow eagle owl parrot chicken duck goose swan crane hawk robin pigeon penguin flamingo
+ostrich peacock turkey dove cardinal jay lark stork pelican feather wing beak nest egg
+perch butterfly spider mosquito ant bee beetle cricket moth fly bug ladybug worm snail
+web hive cocoon
+
+[sea]
+salmon bait ocean beach dolphin octopus whale shark turtle crab lobster seal clam oyster
+shrimp squid jellyfish coral reef shell fin tide wave surf shore sand coast bay current
+harbor pier dock anchor buoy lighthouse island lagoon pearl submarine diver
+
+[plants]
+willow grass straw vine seed leaf flower cactus bamboo wheat forest jungle tree oak pine
+maple palm birch root trunk bark branch twig log stump bush hedge thorn rose tulip daisy
+lily orchid iris violet poppy bud petal pollen bloom moss fern ivy weed lawn garden
+meadow orchard harvest acorn mushroom
+
+[land]
+mud dust soil gravel clay cave cliff trail desert mountain volcano river waterfall
+glacier swamp valley canyon hill peak summit slope ridge plain field prairie pond lake
+creek stream spring dam oasis dune rock stone boulder pebble crystal north pole
+continent path bridge tunnel
+
+[weather]
+rainbow horizon wind climate sunshine blizzard thunder lightning hurricane fog sunset
+shadow winter summer autumn rain snow storm cloud breeze frost hail mist tornado
+drought flood puddle icicle snowflake snowman umbrella heat chill dawn dusk midnight
+morning evening season air sky
+
+[space and science]
+gravity atom gene oxygen magnet laser battery steam theory discovery prototype
+technology equation fraction infinity frequency planet comet astronaut telescope
+galaxy satellite microscope experiment chemistry fossil rocket moon sun star orbit
+eclipse meteor asteroid alien crater force energy cell lens prism formula lab robot
+computer code password internet
+
+[fruit and vegetables]
+peach walnut herb banana lemon pepper potato tomato carrot onion pumpkin apple orange
+grape cherry pear plum lime melon berry kiwi date fig olive coconut raisin mango
+pineapple bean pea corn squash lettuce cabbage garlic celery beet pickle nut almond
+peanut pit core stalk
+
+[meals]
+flavor scoop cheese bread butter coffee honey pancake pizza salad sandwich soup
+sugar breakfast dinner picnic bakery recipe noodle popcorn chocolate toast roll jam
+jelly mint chip cracker pretzel taco burger steak ham bacon sausage rice pasta cereal
+waffle syrup cream milk tea juice soda salt spice sauce flour dough crust cake pie
+cookie candy fudge tart feast lunch snack crumb
+
+[kitchen]
+jar oven plate tube kitchen table fork spoon bowl cup mug glass dish pan pot kettle
+stove sink fridge freezer tray napkin apron blender mixer whisk ladle pitcher jug
+bottle lid cap cork counter pantry menu waiter chef baker grill faucet sponge
+
+[home]
+apartment garage shelf bench bundle pin plug vacuum appliance decoration antique frame
+ribbon entrance pillar desk bath window chimney balcony elevator ladder fence mirror
+candle blanket pillow curtain sofa clock lock cabin attic basement cellar roof floor
+ceiling wall door porch stairs hall closet drawer cabinet bed mattress sheet quilt rug
+lamp bulb switch fan cushion vase broom mop bucket soap towel shower tub comb brush
+alarm key mat
+
+[tools and materials]
+cardboard steel rust coal glue foam pump wheel wire hammer rope silk leather gold marble
+brick saw drill nail screw bolt file wrench shovel rake axe needle thread string knot
+chain hook clamp level tape paint paper plastic rubber cotton wool velvet iron copper
+silver brass tin lead diamond ruby wax ink chalk lumber plank pipe
+
+[town]
+city sidewalk mall hometown frontier traffic warehouse booth ramp castle palace temple
+tower museum library hospital school airport stadium theater factory hotel farm village
+market playground fountain aquarium zoo restaurant street alley road highway corner
+block park plaza court bank shop store office station post gym studio gallery
+church mill mine well statue monument igloo tent campfire
+
+[travel]
+cargo parcel engine bicycle tractor helicopter train ambulance skateboard sailboat
+canoe taxi truck car bus van cab jet plane flight pilot runway raft ferry yacht ship
+boat sail mast deck oar paddle kayak sled sleigh wagon carriage coach cart scooter
+skate ski ticket passport map compass suitcase luggage vacation trip journey tour
+cruise voyage souvenir track rail brake horn signal fuel gas
+
+[people]
+baby teenager twin hero teammate celebrity crowd novice prodigy boss customer tenant
+merchant barber scout explorer translator guide host rival classmate crew cowboy scholar
+doctor pirate detective farmer plumber dentist lawyer judge teacher scientist inventor
+sailor clown dancer singer nurse journalist architect mayor captain referee author poet
+artist actor tailor butcher mechanic lifeguard neighbor friend guest stranger partner
+chief volunteer
+
+[body]
+eye hand breath sleep hug skeleton muscle brain heart tooth elbow arm leg foot toe
+finger thumb wrist shoulder neck chin cheek nose ear lip tongue mouth head hair beard
+knee ankle heel hip back chest spine rib bone skin lap fist voice pulse nerve smile
+wink yawn sneeze hiccup nap
+
+[clothes]
+makeup fashion shoe jacket sweater glove scarf necklace pocket uniform helmet costume
+mask crown hat hood coat vest shirt collar sleeve cuff button zipper belt buckle skirt
+dress gown suit tie sock boot sandal slipper cape cloak robe veil purse wallet ring
+bracelet earring brooch watch wig bow lace
+
+[sports]
+hike skiing karate hurdle swing speed halftime comeback contest relay stunt score
+racetrack float splash yoga football basketball tennis golf hockey marathon trophy
+medal ball goal net racket club pitch match race inning strike foul kick throw catch
+jump dive swim sprint team league champion whistle boxing wrestling surfing bowling
+archery polo rugby soccer puck hoop tee pool
+
+[games and toys]
+toy arcade strategy hobby quest chess puzzle kite balloon circus carnival riddle card
+ace king queen joker spade checkers domino bingo maze jigsaw doll puppet top spinner
+token pawn board turn round trick bluff prize lottery slide seesaw trampoline sandbox
+dollhouse rattle
+
+[music]
+guitar soundtrack harmony anthem cassette fanfare tempo tango noise echo violin drum
+piano orchestra concert band bass organ flute harp trumpet saxophone cello banjo bugle
+bell note chord scale beat rhythm melody tune song chorus choir solo duet opera jazz
+disco ballet waltz record album radio speaker stage microphone conductor
+
+[stories and screen]
+film sequel episode preview debut spotlight speech slang nickname metaphor chapter
+homework lesson quiz signature invitation reply advice hint receipt flag poster motto
+tradition legend illusion miracle drama sketch essay biography diploma manuscript video
+painting poem novel comic newspaper letter stamp alphabet grammar page cover plot title
+index fable camera screen scene cast script notebook catalog printer
+
+[fairy tales]
+elf fairy wizard witch dragon ghost vampire mermaid giant goblin troll ogre unicorn
+spell wand magic potion treasure throne knight shield arrow prince princess
+genie sphinx phoenix curse charm villain dungeon moat armor
+scepter scroll labyrinth
+
+[money and work]
+money penny salary budget bargain reward fortune discount delivery job brand auction
+coin dollar cash bill check change credit debt loan tax rent interest stock share
+profit price sale deal trade tip wage bonus shift meeting contract vault safe register
+
+[time and society]
+election treaty rule privacy distance noon week century calendar deadline delay pause
+wedding birthday party holiday parade vote ballot law peace minute hour month year
+decade weekend festival gift present wish promise oath secret rumor news custom
+
+[feelings]
+happiness surprise hope trust curiosity creativity talent ambition wisdom memory pride
+apology mood instinct idea mistake success luxury strength dream joke courage jealousy
+patience laughter friendship adventure mystery luck joy fear anger doubt wonder grace
+faith honor glory fame spirit soul humor panic
+
+[shapes]
+circle spiral pattern height color dot graph angle curve line square triangle cube cone
+sphere pyramid oval cross stripe spot zigzag loop edge point center side light shade
+glow spark flame fire smoke ash
+
+[left out]
+boil ecosystem species erosion scenery countryside outdoors nutrition pour chew electricity
+temperature geology psychology philosophy history civilization archaeology liquid
+replica clubhouse spy heir playwright gesture leisure conversation encyclopedia
+millionaire coincidence masterpiece dig build repair collect listen wander fold hide
+quiet smooth slippery empty cozy elegant fragile invisible fresh rare

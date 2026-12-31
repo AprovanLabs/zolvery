@@ -125,11 +125,8 @@ export function kin(a: string, b: string) {
   return k >= 5;
 }
 
-/** Loads the dictionary and vectors, and builds the vocabulary around the built-in secrets. */
-export async function loadWords() {
-  const { secrets, skip, keep } = wordLists();
-
-  // The dictionary: lemmas with their size and parts of speech, and inflections.
+/** The dictionary: lemmas with their size and parts of speech, and inflections. */
+export async function dictionary(skip = wordLists().skip) {
   const esdb = readFileSync(
     await download(
       `https://raw.githubusercontent.com/en-wl/wordlist/${ESDB}/data/scowl-pre.txt`,
@@ -184,6 +181,13 @@ export async function loadWords() {
         }
     }
   }
+  return { lemmas, forms, other, skip };
+}
+
+/** Loads the dictionary and vectors, and builds the vocabulary around the built-in secrets. */
+export async function loadWords() {
+  const { secrets, skip, keep } = wordLists();
+  const { lemmas, forms, other } = await dictionary(skip);
 
   const wanted = (w: string) =>
     w.length >= SHORTEST &&
