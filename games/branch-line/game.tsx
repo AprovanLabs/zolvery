@@ -213,7 +213,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
         by: p.seat,
         at: who,
         text: `${table.say(p.seat, 'reach', 'reaches')} ${whose(who, p)} station.`,
-        detail: end || `Station ${letter(who)} is on the line. ${b.left} track left.`,
+        detail: end || `Station ${letter(who)} is on the line.`,
         mark: 'Builds',
         hit: 'Reached',
         tone: 'good',
@@ -476,8 +476,9 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   else if (lifting) hint = 'Pick a dead end to lift.';
   else hint = 'Lay one piece of track.';
 
+  const spoken = building && beat.busy && !v.plays.length;
   let title =
-    building || pace.busy || (result && busy)
+    (building && !spoken) || pace.busy || (result && busy)
       ? `${left} track left`
       : claiming
         ? 'Marking'
@@ -563,7 +564,10 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           cell={cell}
           onCell={press}
         />
-        <Controls height={me !== null ? 50 : undefined}>{controls}</Controls>
+        {/* Discussion never comes back, so building lets go of its room. */}
+        <Controls key={v.phase} height={me !== null ? 50 : undefined}>
+          {controls}
+        </Controls>
       </Council>
     </Board>
   );
