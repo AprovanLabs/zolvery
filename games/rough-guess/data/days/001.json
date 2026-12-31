@@ -8,15 +8,15 @@
       "Johannesburg and Dubai are about 6,420 km apart in a straight line.",
       "A step is about 0.75 m, so roughly 1,330 steps per km."
     ],
-    "source": "Great-circle distance between the cities; step length of 0.75 m"
+    "source": "Wikipedia; Wikidata; NASA planetary fact sheets"
   },
   {
-    "ask": "About how many cans of soda weigh as much as a hippopotamus?",
-    "unit": "cans of soda",
-    "answer": 4050,
+    "ask": "About how many baseballs weigh as much as a hippopotamus?",
+    "unit": "baseballs",
+    "answer": 9660,
     "topic": "Measure",
-    "steps": ["A hippopotamus weighs about 1,500 kg.", "One can weighs about 370 grams."],
-    "source": "Approximate figures after San Diego Zoo; 355 ml can"
+    "steps": ["A hippopotamus weighs about 1,400 kg.", "One ball weighs about 145 grams."],
+    "source": "Wikipedia"
   },
   {
     "ask": "How many square meters of forest does Italy have per person?",
@@ -31,12 +31,12 @@
     "source": "World Bank, World Development Indicators 2022"
   },
   {
-    "ask": "Drinking 2 liters of water a day, how many bathtubs is that over 75 years?",
-    "unit": "bathtubs",
-    "answer": 365,
+    "ask": "Drinking 2 liters of water a day, how many baths' worth is that over 75 years?",
+    "unit": "baths",
+    "answer": 685,
     "topic": "Everyday",
-    "steps": ["That adds up to about 55,000 liters.", "A bath holds about 150 liters."],
-    "source": "Arithmetic from the stated assumptions"
+    "steps": ["That adds up to about 55,000 liters.", "A bath takes about 80 liters."],
+    "source": "Waterwise"
   },
   {
     "ask": "About how many table tennis balls would fill a one-cubic-meter box?",
@@ -47,6 +47,6 @@
       "Each ball is 4 cm across, about 33.5 cubic cm.",
       "Loosely packed balls fill about 60% of the space."
     ],
-    "source": "Approximate figures after ITTF ball size; random packing of spheres"
+    "source": "Wikipedia"
   }
 ]

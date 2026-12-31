@@ -4,7 +4,7 @@ Batches of daily puzzles for official games, made ahead of time and reviewed by 
 
 ## Import
 
-A batch is one JSON file in the shape of `SupplyBatch` in `packages/kit/src/platform/supply.ts`:
+`pnpm puzzles facts batch` drafts batches from the [fact bank](../../../../scripts/puzzles/facts/README.md). A batch is one JSON file in the shape of `SupplyBatch` in `packages/kit/src/platform/supply.ts`:
 
 ```json
 {
@@ -32,7 +32,7 @@ A batch is one JSON file in the shape of `SupplyBatch` in `packages/kit/src/plat
 }
 ```
 
-`per` is how many items make one day. With 1, an item's `content` is the whole day. Otherwise a day is a list of them. `ask`, `answer`, and `detail` are what the reviewer reads, so put everything players will see there. `group` and `level` (1 to 3) are optional.
+`per` is how many items make one day. With 1, an item's `content` is the whole day. Otherwise a day is a list of them. `ask`, `answer`, and `detail` are what the reviewer reads, so put everything players will see there. `group`, `level` (1 to 3), and `band` are optional. A `band` from 0 to 19 mixes a day a second way, such as by era, and reviewers don't see it.
 
 There are two ways in, and both leave every item waiting for review:
 

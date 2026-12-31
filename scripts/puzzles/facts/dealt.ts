@@ -13,9 +13,23 @@ export function readDealt<T>(slug: string): T[][] {
     .map((f) => JSON.parse(readFileSync(resolve(dir, f), 'utf8')));
 }
 
+const wordsOf = (s: string) => new Set(s.toLowerCase().match(/[a-z]{4,}/g) ?? []);
+
+/** How alike two keys are, from 0 to 1. Words few of these keys use count for more. */
+function likeness(keys: string[]) {
+  const seen = new Map<string, number>();
+  for (const k of keys) for (const w of wordsOf(k)) seen.set(w, (seen.get(w) ?? 0) + 1);
+  const weight = (ws: Iterable<string>) => [...ws].reduce((t, w) => t + 1 / (seen.get(w) ?? 1), 0);
+  return (a: string, b: string) => {
+    const [x, y] = [wordsOf(a), wordsOf(b)];
+    const both = weight([...x].filter((w) => y.has(w)));
+    return both / (Math.min(weight(x), weight(y)) || 1);
+  };
+}
+
 /**
  * Puts each item back where it was dealt. A place whose item is gone takes a
- * new item, preferring one `like` the old. Returns null when there is nothing
+ * reworded one, or else a new item, preferring one `like` the old. Returns null when there is nothing
  * to keep or the number of days would change.
  */
 export function keepPlaces<T, O = T>(
@@ -35,6 +49,26 @@ export function keepPlaces<T, O = T>(
     }),
   );
   const spare = [...left.values()];
+  const near: [number, number, number, T][] = [];
+  const overlap = likeness([
+    ...spare.map(key),
+    ...before.flatMap((d, i) => d.filter((_, j) => days[i][j] === undefined).map(key)),
+  ]);
+  days.forEach((d, i) => {
+    d.forEach((t, j) => {
+      if (t !== undefined) return;
+      for (const s of spare) {
+        const k = overlap(key(before[i][j]), key(s));
+        if (k >= 0.4) near.push([k, i, j, s]);
+      }
+    });
+  });
+  for (const [, i, j, s] of near.sort((a, b) => b[0] - a[0])) {
+    const at = spare.indexOf(s);
+    if (at < 0 || days[i][j] !== undefined) continue;
+    spare.splice(at, 1);
+    days[i][j] = s;
+  }
   // Alike replacements first, so a poor fit doesn't take one.
   for (const strict of [true, false])
     days.forEach((d, i) => {

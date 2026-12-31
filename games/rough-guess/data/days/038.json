@@ -5,7 +5,7 @@
     "answer": 9370,
     "topic": "Sport",
     "steps": ["A golf ball is 4.27 cm across.", "About 23 balls fit in a meter."],
-    "source": "Approximate figures after R&A Rules of Golf"
+    "source": "Wikipedia"
   },
   {
     "ask": "How many kilograms does one cubic meter of gold weigh?",
@@ -13,27 +13,27 @@
     "answer": 19300,
     "topic": "Money",
     "steps": ["A cubic meter of water weighs 1,000 kg.", "Gold is about 19.3 times as dense."],
-    "source": "Approximate figures after Royal Society of Chemistry"
+    "source": "Royal Society of Chemistry; US Geological Survey"
   },
   {
-    "ask": "If everyone in Morocco stood shoulder to shoulder in one line, how many kilometers long would it be?",
+    "ask": "Giving each person half a meter, how many kilometers long would a line of everyone in Morocco be?",
     "unit": "kilometers",
     "answer": 18700,
     "topic": "People",
     "steps": [
       "Morocco has about 37.3 million people.",
-      "Allow about half a meter per person.",
+      "Each person takes half a meter.",
       "That puts 2,000 people in each kilometer."
     ],
-    "source": "World Bank, World Development Indicators 2022; shoulder width of about 0.5 m assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
-    "ask": "About how many grains are in a one-kilogram bag of rice?",
-    "unit": "grains",
-    "answer": 50000,
-    "topic": "Everyday",
-    "steps": ["A grain of rice weighs about 20 milligrams.", "That is 50 grains per gram."],
-    "source": "Typical milled rice grain weight"
+    "ask": "Counting one person per second without stopping, how many days would it take to count everyone in Saudi Arabia?",
+    "unit": "days",
+    "answer": 372,
+    "topic": "People",
+    "steps": ["Saudi Arabia has about 32.2 million people.", "A day has 86,400 seconds."],
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "When Mars is 225 million km from Earth, how many minutes does a radio message take to get there?",
@@ -44,6 +44,6 @@
       "Radio travels at about 300,000 km per second.",
       "That works out to 18 million km a minute."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "Arithmetic"
   }
 ]

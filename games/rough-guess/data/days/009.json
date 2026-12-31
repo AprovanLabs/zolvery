@@ -17,7 +17,7 @@
     "answer": 6180,
     "topic": "Body",
     "steps": ["An adult skeleton has 206 bones.", "Multiply by 30."],
-    "source": "Approximate figures after Cleveland Clinic"
+    "source": "OpenStax Anatomy and Physiology"
   },
   {
     "ask": "How many 12-meter shipping containers end to end would stretch from London to Edinburgh, about 530 km?",
@@ -25,7 +25,7 @@
     "answer": 43400,
     "topic": "Everyday",
     "steps": ["A standard 40-foot container is 12.2 m long.", "About 82 fit in a kilometer."],
-    "source": "Approximate figures after ISO shipping container dimensions"
+    "source": "Wikidata; NASA planetary fact sheets; Wikipedia"
   },
   {
     "ask": "Moving nonstop at walking pace, how many hours would it take to cover the length of the Danube?",
@@ -33,14 +33,14 @@
     "answer": 570,
     "topic": "Travel",
     "steps": ["The Danube is about 2,850 km long.", "Walking pace is about 5 km/h."],
-    "source": "Approximate figures after International Commission for the Protection of the Danube"
+    "source": "Wikidata; Wikipedia"
   },
   {
     "ask": "How many ordinary stair steps would it take to climb the height of the Matterhorn?",
     "unit": "steps",
     "answer": 24900,
     "topic": "Measure",
-    "steps": ["The Matterhorn is about 4,478 m tall.", "A typical stair rises about 18 cm."],
-    "source": "Approximate figures after Swiss Federal Office of Topography; International Building Code stair height"
+    "steps": ["The Matterhorn is about 4,478 m tall.", "A stair rises about 18 cm at most."],
+    "source": "Wikidata; US Access Board, ADA Standards"
   }
 ]

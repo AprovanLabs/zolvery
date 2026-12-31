@@ -79,3 +79,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0076](0076-one-dialog-for-the-top-bar.md)        | One dialog for the top bar                                            | accepted |
 | [0077](0077-reviewed-puzzle-supply.md)            | Reviewed batches of daily puzzles                                     | accepted |
 | [0078](0078-steady-layouts-and-paced-turns.md)    | Steady layouts and paced turns                                        | accepted |
+| [0079](0079-shared-fact-bank.md)                  | A shared fact bank for trivia                                         | accepted |

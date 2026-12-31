@@ -8,7 +8,7 @@
       "Saturn is about 1.43 billion km from the Sun.",
       "Light travels about 300,000 km per second."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "In 2022, how many passengers did airlines based in the United Kingdom carry on an average day?",
@@ -30,7 +30,7 @@
       "That is about 25.6 million steps.",
       "At 0.75 m a step, 7,000 steps is about 5.25 km a day."
     ],
-    "source": "Typical adult step length"
+    "source": "Wikipedia"
   },
   {
     "ask": "About how many cattle are there in the world for every 100 people?",
@@ -38,10 +38,10 @@
     "answer": 19.4,
     "topic": "Nature",
     "steps": [
-      "There are roughly 1.55 billion cattle worldwide.",
-      "That compares with about 8 billion people."
+      "There are roughly 1.58 billion cattle worldwide.",
+      "That compares with about 8.1 billion people."
     ],
-    "source": "Approximate figures after UN Food and Agriculture Organization, FAOSTAT"
+    "source": "FAO via Our World in Data; World Bank, World Development Indicators 2024"
   },
   {
     "ask": "If Morocco were reshaped into a square, how many hours would it take to walk along one side?",
@@ -53,6 +53,6 @@
       "A square that size is about 668 km on a side.",
       "Walking pace is about 5 km per hour."
     ],
-    "source": "World Bank, World Development Indicators 2022"
+    "source": "World Bank, World Development Indicators 2022; Wikipedia"
   }
 ]

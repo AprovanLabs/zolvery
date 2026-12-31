@@ -1,11 +1,11 @@
 [
   {
-    "ask": "About how many bricks weigh as much as the Eiffel Tower?",
-    "unit": "bricks",
-    "answer": 4390000,
+    "ask": "About how many cricket balls weigh as much as the Eiffel Tower?",
+    "unit": "cricket balls",
+    "answer": 63100000,
     "topic": "Measure",
-    "steps": ["The Eiffel Tower weighs about 10,100 tonnes.", "One brick weighs about 2.3 kg."],
-    "source": "Approximate figures after Eiffel Tower official site; typical clay brick"
+    "steps": ["The Eiffel Tower weighs about 10,100 tonnes.", "One ball weighs about 160 grams."],
+    "source": "Wikidata; Wikipedia"
   },
   {
     "ask": "If every baby born in Mongolia in one year later joined a class of 25, how many classrooms would they need?",
@@ -17,7 +17,7 @@
       "About 19.5 births per 1,000 people makes 67,100 a year.",
       "Divide by 25."
     ],
-    "source": "World Bank, World Development Indicators 2022; 25 pupils per class assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "The Pacific Plate carries Hawaii about 7 cm a year. How many kilometers is that in 5 million years?",
@@ -25,22 +25,25 @@
     "answer": 350,
     "topic": "Earth",
     "steps": ["7 cm a year is 70 km every million years.", "Multiply by 5."],
-    "source": "Approximate figures after US Geological Survey"
+    "source": "Wikipedia"
   },
   {
-    "ask": "If you took 10 phone photos a day for 50 years, how many gigabytes would they fill?",
-    "unit": "gigabytes",
-    "answer": 548,
-    "topic": "Everyday",
-    "steps": ["That is about 183,000 photos.", "Allow about 3 megabytes each."],
-    "source": "Typical phone photo size"
+    "ask": "Growing 7% a year, about how many dollars does $1,000 become after 50 years?",
+    "unit": "dollars",
+    "answer": 29500,
+    "topic": "Money",
+    "steps": [
+      "At 7%, money doubles about every 10 years.",
+      "Five doublings multiplies it by about 30."
+    ],
+    "source": "Arithmetic"
   },
   {
     "ask": "How many 80-year lifetimes, end to end, reach back to the building of the Great Pyramid?",
     "unit": "lifetimes",
-    "answer": 57.3,
+    "answer": 57.8,
     "topic": "Time",
-    "steps": ["The Great Pyramid was built around 2560 BC.", "That is about 4,580 years ago."],
-    "source": "Approximate figures after Encyclopaedia Britannica"
+    "steps": ["The Great Pyramid was built around 2600 BC.", "That is about 4,630 years ago."],
+    "source": "Wikipedia"
   }
 ]

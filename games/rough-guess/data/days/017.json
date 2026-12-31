@@ -8,7 +8,7 @@
       "Rhode Island has about 2,678 square km of land.",
       "That is 4 million people per square km."
     ],
-    "source": "Approximate figures after US Census Bureau land area; 4 people per square meter"
+    "source": "US Census Bureau"
   },
   {
     "ask": "About how many Moons would fit inside Earth by volume?",
@@ -19,7 +19,7 @@
       "Earth is about 3.67 times as wide as the Moon.",
       "Cube that ratio to compare volumes."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "Flying nonstop at 80 km/h like a racing pigeon, how many hours would the trip from Denver to Seattle take?",
@@ -30,7 +30,7 @@
       "Denver and Seattle are about 1,640 km apart in a straight line.",
       "Divide by 80 km each hour."
     ],
-    "source": "Great-circle distance between the cities"
+    "source": "Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "If Lake Superior were shared among everyone on Earth, how many liters would each person get?",
@@ -42,7 +42,7 @@
       "Each cubic km is a trillion liters.",
       "About 8.1 billion people share it."
     ],
-    "source": "Approximate figures after US EPA Great Lakes facts; UN population"
+    "source": "US EPA; World Bank, World Development Indicators 2024"
   },
   {
     "ask": "About how many people in Jamaica share your birthday?",

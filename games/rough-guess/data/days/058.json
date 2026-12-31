@@ -5,18 +5,18 @@
     "answer": 78900000,
     "topic": "Body",
     "steps": ["About 15 breaths a minute is roughly 21,600 a day.", "Count that over 3,652 days."],
-    "source": "Approximate figures after Cleveland Clinic"
+    "source": "OpenStax Anatomy and Physiology"
   },
   {
     "ask": "About how many steps would it take to walk the distance from Bogotá to Caracas?",
     "unit": "steps",
-    "answer": 1360000,
+    "answer": 1370000,
     "topic": "Travel",
     "steps": [
-      "Bogotá and Caracas are about 1,020 km apart in a straight line.",
+      "Bogotá and Caracas are about 1,030 km apart in a straight line.",
       "A step is about 0.75 m, so roughly 1,330 steps per km."
     ],
-    "source": "Great-circle distance between the cities; step length of 0.75 m"
+    "source": "Wikipedia; Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "How many times does a car engine turn over during a 3-hour highway drive?",
@@ -27,7 +27,7 @@
       "Cruising engines run around 2,400 revolutions a minute.",
       "Three hours is 180 minutes."
     ],
-    "source": "Typical highway engine speed"
+    "source": "Wikipedia"
   },
   {
     "ask": "About how many times do all the hearts in Colombia beat in one minute?",
@@ -38,7 +38,7 @@
       "Colombia has about 51.7 million people.",
       "A typical resting heart beats about 75 times a minute."
     ],
-    "source": "World Bank, World Development Indicators 2022; American Heart Association resting heart rate"
+    "source": "World Bank, World Development Indicators 2022; OpenStax Anatomy and Physiology"
   },
   {
     "ask": "How many marathons would equal the length of the Mekong?",
@@ -46,6 +46,6 @@
     "answer": 116,
     "topic": "Earth",
     "steps": ["The Mekong is about 4,909 km long.", "A marathon is 42.195 km."],
-    "source": "Approximate figures after Liu et al. 2009, International Journal of Digital Earth"
+    "source": "Wikipedia"
   }
 ]

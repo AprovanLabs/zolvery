@@ -1,10 +1,12 @@
-// Builds the daily sets of Rough Guess. Questions combine a table of figures
-// with templates, and each keeps its working and its source.
+// Builds the daily sets of Rough Guess. Questions combine figures from the
+// fact bank with templates, and each keeps its working and its source.
 // Country figures come from the World Bank's World Development Indicators (CC BY 4.0).
 import { type Question, ROUNDS, readQuestions, show } from '../../games/rough-guess/numbers';
+import { type Fact, readCollection, slug, today, writeCollection } from './facts/bank';
 import { keepPlaces, readDealt } from './facts/dealt';
-import { agrees, credit } from './facts/working';
-import { dayKey, get, seeded, snapshot, writeData } from './trivia/wiki';
+import { creditFor, fetchCountries, storedFigures, COUNTRY_YEAR as YEAR } from './facts/figures';
+import { agrees } from './facts/working';
+import { dayKey, seeded, WRITE, writeData } from './trivia/wiki';
 
 interface Made extends Question {
   family: string;
@@ -23,30 +25,59 @@ const f = (n: number) => {
     return Number(n.toPrecision(4)).toLocaleString('en-US', { maximumFractionDigits: 6 });
   return show(n);
 };
+/** A rounded figure in working. */
+const r = (n: number, digits = 3) => f(Number(n.toPrecision(digits)));
 /** Possessive form. */
 const of = (s: string) => (s.endsWith('s') ? `${s}'` : `${s}'s`);
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-function family(topic: string, name: string, source: string) {
+// Facts read since the last question was made become the next one's credit.
+const figures = storedFigures();
+let used: Fact[] = [];
+function read<T>(fact: Fact | undefined, id: string): T {
+  if (!fact) throw new Error(`No fact ${id} in the bank`);
+  used.push(fact);
+  return fact.value as T;
+}
+const fig = (id: string) => read<number>(figures.get(id), id);
+const at = (city: string) => read<[number, number]>(figures.get(`city-${slug(city)}`), city);
+/** Figures several questions share, read afresh each time so each question credits them. */
+const live = <K extends string>(defs: Record<K, () => number>): Record<K, number> =>
+  Object.defineProperties(
+    {} as Record<K, number>,
+    Object.fromEntries(Object.entries<() => number>(defs).map(([k, get]) => [k, { get }])),
+  );
+
+/** Marks a question that needs no figure beyond what it states. */
+const MATH = 'Arithmetic';
+const NOW = 2026;
+const LIGHT_SPEED = 299792.458;
+const LIGHT_YEAR = LIGHT_SPEED * 31557600;
+const GALLON = 3.78541;
+const MILE = 1.609344;
+
+function family(topic: string, name: string) {
   return (
     ask: string,
     answer: number,
     unit: string,
     steps: string[],
     about: string[] = [],
-    src = source,
+    plain?: string,
   ) => {
     if (!(answer >= 1 && answer < 1e15)) throw new Error(`Bad answer for ${ask}`);
+    if (!used.length === !plain) throw new Error(`Needs facts or ${MATH}, not both: ${ask}`);
     made.push({
       ask: cap(ask),
       unit,
       answer: sig(answer),
       topic,
       steps: steps.map(cap),
-      source: credit(src),
+      source: plain ?? creditFor(used),
       family: name,
       about,
     });
+    used = [];
   };
 }
 const some = <T>(list: readonly T[], n: number) => random.shuffle(list).slice(0, n);
@@ -115,24 +146,24 @@ const INDICATORS = {
   farm: 'AG.LND.ARBL.ZS',
 } as const;
 type Ind = keyof typeof INDICATORS;
-const YEAR = 2022;
-
-const bank = await snapshot<Record<string, Record<Ind, number>>>('rough-guess', async () => {
-  const out: Record<string, any> = {};
-  for (const [k, id] of Object.entries(INDICATORS)) {
-    const v = await get(
-      `https://api.worldbank.org/v2/country/${Object.keys(COUNTRIES).join(';')}/indicator/${id}?date=${YEAR}&format=json&per_page=100`,
-    );
-    for (const r of v[1]) {
-      out[r.countryiso3code] ??= {};
-      if (r.value !== null) out[r.countryiso3code][k] = r.value;
-    }
-  }
-  return out;
-});
-const WB = `World Bank, World Development Indicators ${YEAR}`;
+const COUNTRY_FACTS = 'countries-2022';
+let countryFacts = readCollection(COUNTRY_FACTS);
+if (process.argv.includes('--refresh')) {
+  const names = Object.entries(COUNTRIES).map(([id, n]) => [id, n.replace(/^the /, '')]);
+  countryFacts = await fetchCountries(Object.fromEntries(names), today());
+  if (WRITE) writeCollection(COUNTRY_FACTS, countryFacts);
+}
+const byId = new Map(countryFacts.map((x) => [x.id, x]));
 type Country = Record<Ind, number> & { name: string };
-const countries: Country[] = Object.entries(COUNTRIES).map(([id, name]) => ({ name, ...bank[id] }));
+const countries: Country[] = Object.entries(COUNTRIES).map(([id, name]) => {
+  const c = { name } as Country;
+  for (const [k, code] of Object.entries(INDICATORS)) {
+    const key = `wb${YEAR}:${id}:${code}`;
+    const x = byId.get(key);
+    if (x) Object.defineProperty(c, k, { get: () => read<number>(x, key) });
+  }
+  return c;
+});
 const deck = random.shuffle(countries);
 let dealt = 0;
 /** Deals countries in turn so each appears about equally. */
@@ -142,12 +173,14 @@ function deal(n: number, need: Ind[], ok: (c: Country) => boolean = () => true):
     const c = deck[dealt++ % deck.length];
     if (need.every((k) => c[k] > 0) && ok(c) && !out.includes(c)) out.push(c);
   }
+  // Looking for candidates uses no figures.
+  used = [];
   return out;
 }
 const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
 
 {
-  let q = family('People', 'births', WB);
+  let q = family('People', 'births');
   for (const c of deal(10, ['pop', 'births']))
     q(
       `How many babies are born in ${c.name} on an average day?`,
@@ -161,7 +194,7 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('People', 'birthday', WB);
+  q = family('People', 'birthday');
   for (const c of deal(8, ['pop']))
     q(
       `About how many people in ${c.name} share your birthday?`,
@@ -171,7 +204,7 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('People', 'density', WB);
+  q = family('People', 'density');
   for (const c of deal(10, ['pop', 'land']))
     q(
       `If the land of ${c.name} were shared equally, how many square meters would each person get?`,
@@ -185,31 +218,27 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('People', 'queue', `${WB}; shoulder width of about 0.5 m assumed`);
+  q = family('People', 'queue');
   for (const c of deal(8, ['pop']))
     q(
-      `If everyone in ${c.name} stood shoulder to shoulder in one line, how many kilometers long would it be?`,
+      `Giving each person half a meter, how many kilometers long would a line of everyone in ${c.name} be?`,
       (c.pop * 0.5) / 1000,
       'kilometers',
-      [
-        popLine(c),
-        'Allow about half a meter per person.',
-        'That puts 2,000 people in each kilometer.',
-      ],
+      [popLine(c), 'Each person takes half a meter.', 'That puts 2,000 people in each kilometer.'],
       [c.name],
     );
 
-  q = family('People', 'stadium', `${WB}; Wembley Stadium capacity`);
+  q = family('People', 'stadium');
   for (const c of deal(8, ['pop'], (c) => c.pop > 2e6))
     q(
       `How many times would the people of ${c.name} fill Wembley Stadium?`,
-      c.pop / 90000,
+      c.pop / fig('wembley-seats'),
       'times',
-      [popLine(c), 'Wembley Stadium in London holds 90,000 people.'],
+      [popLine(c), `Wembley Stadium in London holds ${f(fig('wembley-seats'))} people.`],
       [c.name],
     );
 
-  q = family('People', 'count', WB);
+  q = family('People', 'count');
   for (const c of deal(8, ['pop'], (c) => c.pop > 5e6))
     q(
       `Counting one person per second without stopping, how many days would it take to count everyone in ${c.name}?`,
@@ -219,7 +248,7 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('People', 'buses', `${WB}; 50-seat coach assumed`);
+  q = family('People', 'buses');
   for (const c of deal(6, ['pop']))
     q(
       `How many 50-seat buses would it take to carry everyone in ${c.name} at once?`,
@@ -229,17 +258,17 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('People', 'hearts', `${WB}; American Heart Association resting heart rate`);
+  q = family('People', 'hearts');
   for (const c of deal(6, ['pop']))
     q(
       `About how many times do all the hearts in ${c.name} beat in one minute?`,
-      c.pop * 75,
+      c.pop * fig('heart-rate'),
       'beats',
-      [popLine(c), 'A typical resting heart beats about 75 times a minute.'],
+      [popLine(c), `A typical resting heart beats about ${f(fig('heart-rate'))} times a minute.`],
       [c.name],
     );
 
-  q = family('People', 'class', `${WB}; 25 pupils per class assumed`);
+  q = family('People', 'class');
   for (const c of deal(6, ['pop', 'births']))
     q(
       `If every baby born in ${c.name} in one year later joined a class of 25, how many classrooms would they need?`,
@@ -253,7 +282,7 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('People', 'planes', `${WB}; 180-seat jet assumed`);
+  q = family('People', 'planes');
   for (const c of deal(6, ['pop']))
     q(
       `How many 180-seat jets would it take to seat everyone in ${c.name} at once?`,
@@ -263,7 +292,7 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('People', 'meals-c', WB);
+  q = family('People', 'meals-c');
   for (const c of deal(6, ['pop']))
     q(
       `At three meals each, how many meals are eaten in ${c.name} in a week?`,
@@ -273,7 +302,7 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('Earth', 'forest', WB);
+  q = family('Earth', 'forest');
   for (const c of deal(8, ['pop', 'forest'], (c) => c.forest > 5000))
     q(
       `How many square meters of forest does ${c.name} have per person?`,
@@ -287,7 +316,7 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('Earth', 'farm', WB);
+  q = family('Earth', 'farm');
   for (const c of deal(8, ['pop', 'land', 'farm']))
     q(
       `How many square meters of cropland does ${c.name} have per person?`,
@@ -301,7 +330,7 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('Everyday', 'power', `${WB}; 10-watt LED assumed`);
+  q = family('Everyday', 'power');
   for (const c of deal(10, ['power']))
     q(
       `How many 10-watt bulbs running all year match the electricity ${c.name} uses per person?`,
@@ -314,7 +343,7 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('Travel', 'air', WB);
+  q = family('Travel', 'air');
   for (const c of deal(8, ['air'], (c) => c.air > 1e6))
     q(
       `In ${YEAR}, how many passengers did airlines based in ${c.name} carry on an average day?`,
@@ -327,16 +356,16 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [c.name],
     );
 
-  q = family('Earth', 'square', WB);
+  q = family('Earth', 'square');
   for (const c of deal(8, ['land'], (c) => c.land > 50000))
     q(
       `If ${c.name} were reshaped into a square, how many hours would it take to walk along one side?`,
-      Math.sqrt(c.land) / 5,
+      Math.sqrt(c.land) / fig('walk-speed'),
       'hours',
       [
         `${c.name} covers about ${f(sig(c.land))} square kilometers.`,
         `A square that size is about ${f(sig(Math.sqrt(c.land)))} km on a side.`,
-        'Walking pace is about 5 km per hour.',
+        `Walking pace is about ${f(fig('walk-speed'))} km per hour.`,
       ],
       [c.name],
     );
@@ -344,75 +373,87 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
 
 // ---------- Space ----------
 
-const NASA = 'NASA planetary fact sheets';
-// name, diameter km, distance from Sun million km, year in Earth days, mass relative to Earth
-const PLANETS: [string, number, number, number][] = [
-  ['Mercury', 4879, 57.9, 88],
-  ['Venus', 12104, 108.2, 224.7],
-  ['Mars', 6792, 228, 687],
-  ['Jupiter', 142984, 778.5, 4331],
-  ['Saturn', 120536, 1432, 10747],
-  ['Uranus', 51118, 2867, 30589],
-  ['Neptune', 49528, 4515, 59800],
-];
-{
-  let q = family('Space', 'light', NASA);
-  for (const [p, , d] of PLANETS)
-    q(`How many minutes does sunlight take to reach ${p}?`, (d * 1e6) / 299792 / 60, 'minutes', [
-      `${p} is about ${f(d * 1e6)} km from the Sun.`,
+const K = live({
+  moon: () => fig('moon-distance'),
+  earth: () => 2 * fig('earth-radius'),
+  equator: () => Math.round(2 * Math.PI * fig('earth-equator-radius')),
+  moonWide: () => Math.round(2 * fig('moon-radius')),
+  sun: () => 2 * fig('sun-radius'),
+  au: () => fig('earth-distance'),
+  people: () => fig('world-pop'),
+  pool: () => fig('pool-volume'),
+  bath: () => fig('bath-volume'),
+  pitch: () => fig('pitch-area'),
+  marathon: () => fig('marathon'),
+  walk: () => fig('walk-speed'),
+  water: () => fig('water-density'),
+});
+
+const PLANETS = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
+const planet = (p: string, what: string) => fig(`${p.toLowerCase()}-${what}`);
+const light = family('Space', 'light');
+const toLight = (p: string) =>
+  light(
+    `How many minutes does sunlight take to reach ${p}?`,
+    planet(p, 'distance') / LIGHT_SPEED / 60,
+    'minutes',
+    [
+      `${p} is about ${f(planet(p, 'distance'))} km from the Sun.`,
       'Light travels about 300,000 km per second.',
-    ]);
-
-  q = family('Space', 'drive-planet', NASA);
-  for (const [p, dia] of some(PLANETS, 5))
-    q(
-      `Driving nonstop at 100 km/h, how many days would one lap around the equator of ${p} take?`,
-      (dia * Math.PI) / 2400,
-      'days',
-      [
-        `${p} is about ${f(dia)} km across.`,
-        `Its equator is about ${f(sig(dia * Math.PI))} km around.`,
-        'At 100 km/h you cover 2,400 km a day.',
-      ],
-    );
-
-  q = family('Space', 'birthdays', NASA);
-  for (const [p, , , y] of PLANETS.filter((p) => p[3] < 5000))
+    ],
+  );
+const drive = family('Space', 'drive-planet');
+const toDrive = (p: string) => {
+  const dia = planet(p, 'diameter');
+  drive(
+    `Driving nonstop at 100 km/h, how many days would one lap around the equator of ${p} take?`,
+    (dia * Math.PI) / 2400,
+    'days',
+    [
+      `${p} is about ${f(dia)} km across.`,
+      `Its equator is about ${f(sig(dia * Math.PI))} km around.`,
+      'At 100 km/h you cover 2,400 km a day.',
+    ],
+  );
+};
+const fly = family('Space', 'fly-sun');
+const toFly = (p: string) => {
+  const d = planet(p, 'distance');
+  fly(
+    `How many years would an airliner flying at 900 km/h need to travel from the Sun to ${p}?`,
+    d / 900 / 8766,
+    'years',
+    [
+      `The distance is about ${f(d)} km.`,
+      'At 900 km/h a plane covers about 7.9 million km a year.',
+    ],
+  );
+};
+PLANETS.forEach(toLight);
+const driven = some(PLANETS, 5);
+driven.forEach(toDrive);
+{
+  const q = family('Space', 'birthdays');
+  for (const p of PLANETS.slice(0, 4)) {
+    const y = planet(p, 'year');
     q(
       `How many times does ${p} orbit the Sun during an 80-year human life?`,
       (80 * 365.25) / y,
       'orbits',
       ['80 Earth years is about 29,200 days.', `One year on ${p} lasts about ${f(y)} Earth days.`],
     );
-
-  q = family('Space', 'volume', NASA);
+  }
+  const v = family('Space', 'volume');
   // Giant planets bulge at the equator, so volume follows the mean width.
-  const VOLUME: Record<string, [number, number]> = {
-    Jupiter: [10.97, 1321.33],
-    Saturn: [9.14, 763.59],
-    Uranus: [3.981, 63.08],
-    Neptune: [3.865, 57.74],
-  };
-  for (const [p, [wide, holds]] of Object.entries(VOLUME))
-    q(`About how many Earths would fit inside ${p} by volume?`, holds, 'Earths', [
-      `Averaged in every direction, ${p} is about ${f(wide)} times as wide as Earth.`,
+  for (const p of PLANETS.slice(3))
+    v(`About how many Earths would fit inside ${p} by volume?`, planet(p, 'volume'), 'Earths', [
+      `Averaged in every direction, ${p} is about ${f(planet(p, 'width'))} times as wide as Earth.`,
       'Volume grows with the cube of width.',
     ]);
-
-  q = family('Space', 'fly-sun', NASA);
-  for (const [p, , d] of some(PLANETS, 4))
-    q(
-      `How many years would an airliner flying at 900 km/h need to travel from the Sun to ${p}?`,
-      (d * 1e6) / 900 / 8766,
-      'years',
-      [
-        `The distance is about ${f(d * 1e6)} km.`,
-        'At 900 km/h a plane covers about 7.9 million km a year.',
-      ],
-    );
 }
+const flown = some(PLANETS, 4);
+flown.forEach(toFly);
 
-const MOON = 384400;
 const one = (
   topic: string,
   name: string,
@@ -420,249 +461,181 @@ const one = (
   answer: number,
   unit: string,
   steps: string[],
-  source: string,
-) => family(topic, name, source)(ask, answer, unit, steps);
+  plain?: string,
+) => family(topic, name)(ask, answer, unit, steps, [], plain);
 
 one(
   'Space',
   'moon1',
   'How many Earths could you line up side by side between Earth and the Moon?',
-  MOON / 12742,
+  K.moon / K.earth,
   'Earths',
-  ['The Moon is about 384,400 km away on average.', 'Earth is about 12,740 km across.'],
-  NASA,
+  [
+    `The Moon is about ${f(K.moon)} km away on average.`,
+    `Earth is about ${f(Math.round(K.earth / 10) * 10)} km across.`,
+  ],
 );
 one(
   'Space',
   'moon2',
   'How many days would it take to drive to the Moon at 100 km/h?',
-  MOON / 2400,
+  K.moon / 2400,
   'days',
-  ['The Moon is about 384,400 km away.', 'At 100 km/h you cover 2,400 km a day.'],
-  NASA,
+  [`The Moon is about ${f(K.moon)} km away.`, 'At 100 km/h you cover 2,400 km a day.'],
 );
 one(
   'Space',
   'moon3',
   'Walking 8 hours a day at 5 km/h, how many years would it take to walk the distance to the Moon?',
-  MOON / 40 / 365,
+  K.moon / 40 / 365,
   'years',
-  ['The Moon is about 384,400 km away.', 'You cover 40 km a day, or 14,600 km a year.'],
-  NASA,
+  [`The Moon is about ${f(K.moon)} km away.`, 'You cover 40 km a day, or 14,600 km a year.'],
 );
 one(
   'Space',
   'iss1',
   'How many times does the International Space Station circle Earth in a week?',
-  (7 * 1440) / 92.7,
+  (7 * 1440) / fig('iss-orbit'),
   'orbits',
-  ['One orbit takes about 93 minutes.', 'That is about 15.5 orbits a day for 7 days.'],
-  'NASA, International Space Station facts',
+  [
+    `One orbit takes about ${f(fig('iss-orbit'))} minutes.`,
+    `That is about ${r(1440 / fig('iss-orbit'))} orbits a day for 7 days.`,
+  ],
 );
 one(
   'Space',
   'iss2',
   'How many kilometers does the International Space Station travel in one day?',
-  27600 * 24,
+  fig('iss-speed') * 24,
   'kilometers',
-  ['The station moves at about 27,600 km/h.', 'Multiply by 24 hours.'],
-  'NASA, International Space Station facts',
+  [`The station moves at about ${f(fig('iss-speed'))} km/h.`, 'Multiply by 24 hours.'],
 );
 one(
   'Space',
   'iss3',
   'At the speed of the International Space Station, how many minutes would it take to go from London to New York?',
-  (5570 / 27600) * 60,
+  (apart('London', 'New York') / fig('iss-speed')) * 60,
   'minutes',
   [
-    'London to New York is about 5,570 km.',
-    'The station moves at about 27,600 km/h, or 460 km a minute.',
+    `London to New York is about ${f(apart('London', 'New York'))} km.`,
+    `The station moves at about ${f(fig('iss-speed'))} km/h, or ${r(fig('iss-speed') / 60)} km a minute.`,
   ],
-  'NASA, International Space Station facts',
 );
 one(
   'Space',
   'orbit1',
   'How many kilometers does Earth travel around the Sun while you sleep for 8 hours?',
-  29.78 * 3600 * 8,
+  fig('earth-speed') * 3600 * 8,
   'kilometers',
-  ['Earth orbits the Sun at about 30 km per second.', 'Eight hours is 28,800 seconds.'],
-  NASA,
+  [
+    `Earth orbits the Sun at about ${r(fig('earth-speed'), 2)} km per second.`,
+    'Eight hours is 28,800 seconds.',
+  ],
 );
 one(
   'Space',
   'orbit2',
   'How many kilometers does a point on the equator travel in one hour as Earth spins?',
-  40075 / 24,
+  K.equator / 24,
   'kilometers',
-  ["Earth's equator is about 40,075 km around.", 'It turns once in about 24 hours.'],
-  NASA,
+  [`Earth's equator is about ${f(K.equator)} km around.`, 'It turns once in about 24 hours.'],
 );
 one(
   'Space',
   'voyager',
-  'How many hours does a radio signal take to reach Voyager 1, about 25 billion km away?',
-  25e9 / 299792 / 3600,
+  `How many hours does a radio signal take to reach Voyager 1, about ${r(fig('voyager-distance'), 2)} km away?`,
+  fig('voyager-distance') / LIGHT_SPEED / 3600,
   'hours',
   [
     'Radio waves travel at the speed of light, about 300,000 km/s.',
     'That is about 1.08 billion km per hour.',
   ],
-  'NASA Jet Propulsion Laboratory',
 );
 one(
   'Space',
   'proxima',
   'How many years would a car at 100 km/h take to reach Proxima Centauri, the nearest star after the Sun?',
-  4.017e13 / 100 / 8766,
+  (fig('proxima-distance') * LIGHT_YEAR) / 100 / 8766,
   'years',
   [
-    'Proxima Centauri is about 4.24 light-years, or 40 trillion km, away.',
+    `Proxima Centauri is about ${f(fig('proxima-distance'))} light-years, or ${r(fig('proxima-distance') * LIGHT_YEAR, 2)} km, away.`,
     'A car at 100 km/h covers about 877,000 km a year.',
   ],
-  'NASA',
 );
 one(
   'Space',
   'sun1',
   'About how many Earths would fit inside the Sun by volume?',
-  (1392700 / 12742) ** 3,
+  fig('sun-volume'),
   'Earths',
-  ['The Sun is about 109 times as wide as Earth.', 'Cube that: 109 × 109 × 109.'],
-  NASA,
+  [
+    `The Sun is about ${r(K.sun / K.earth)} times as wide as Earth.`,
+    `Cube that: ${r(K.sun / K.earth)} × ${r(K.sun / K.earth)} × ${r(K.sun / K.earth)}.`,
+  ],
 );
 one(
   'Space',
   'sun2',
   'How many Moons lined up side by side would stretch across the Sun?',
-  1392700 / 3475,
+  K.sun / K.moonWide,
   'Moons',
-  ['The Sun is about 1.39 million km across.', 'The Moon is about 3,475 km across.'],
-  NASA,
+  [`The Sun is about ${f(K.sun)} km across.`, `The Moon is about ${f(K.moonWide)} km across.`],
 );
 one(
   'Space',
   'ly',
   'How many round trips from Earth to the Sun add up to one light-year?',
-  9.4607e12 / (2 * 1.496e8),
+  LIGHT_YEAR / (2 * K.au),
   'round trips',
-  ['A light-year is about 9.46 trillion km.', 'A round trip to the Sun is about 300 million km.'],
-  NASA,
+  [
+    'A light-year is about 9.46 trillion km.',
+    `A round trip to the Sun is about ${r(2 * K.au, 2)} km.`,
+  ],
 );
 one(
   'Space',
   'marble',
   'If Earth were shrunk to a 1.3 cm marble, how many meters away would the Sun be?',
-  (1.496e8 / 12742) * 0.013,
+  (K.au / K.earth) * 0.013,
   'meters',
-  ['The Sun is about 11,700 Earth-widths away.', 'Multiply by 1.3 cm.'],
-  NASA,
+  [`The Sun is about ${r(K.au / K.earth)} Earth-widths away.`, 'Multiply by 1.3 cm.'],
 );
 one(
   'Space',
   'marble2',
   'If the Sun were a ball 1 meter wide, how many meters away would Neptune be?',
-  4515 / 1.3927,
+  fig('neptune-distance') / K.sun,
   'meters',
-  ['Neptune is about 4.5 billion km from the Sun.', 'That is about 3,240 Sun-widths.'],
-  NASA,
+  [
+    `Neptune is about ${r(fig('neptune-distance'), 2)} km from the Sun.`,
+    `That is about ${r(fig('neptune-distance') / K.sun)} Sun-widths.`,
+  ],
 );
 one(
   'Space',
   'gps',
   'How many times does a GPS satellite circle Earth in a 30-day month?',
-  60,
+  30 * fig('gps-orbits'),
   'orbits',
-  ['GPS satellites orbit about 20,200 km up.', 'Each one circles Earth twice a day.'],
-  'US Space Force, GPS.gov',
+  [
+    `GPS satellites orbit about ${f(fig('gps-height'))} km up.`,
+    `Each one makes ${f(fig('gps-orbits'))} orbits a day.`,
+  ],
 );
 one(
   'Space',
   'moonwalk',
   'How many marathons would add up to one lap around the Moon?',
-  10921 / 42.195,
+  (2 * Math.PI * fig('moon-equator-radius')) / K.marathon,
   'marathons',
-  ["The Moon's equator is about 10,900 km around.", 'A marathon is 42.2 km.'],
-  NASA,
+  [
+    `The Moon's equator is about ${r(2 * Math.PI * fig('moon-equator-radius'))} km around.`,
+    `A marathon is ${r(K.marathon)} km.`,
+  ],
 );
 
 // ---------- Travel ----------
 
-// Latitude and longitude of each city.
-const CITIES: Record<string, [number, number]> = {
-  London: [51.51, -0.13],
-  'New York': [40.71, -74.01],
-  Paris: [48.86, 2.35],
-  Tokyo: [35.68, 139.69],
-  'Los Angeles': [34.05, -118.24],
-  Sydney: [-33.87, 151.21],
-  Singapore: [1.35, 103.82],
-  Cairo: [30.04, 31.24],
-  'Cape Town': [-33.92, 18.42],
-  Madrid: [40.42, -3.7],
-  Moscow: [55.76, 37.62],
-  'San Francisco': [37.77, -122.42],
-  Honolulu: [21.31, -157.86],
-  Mumbai: [19.08, 72.88],
-  Rome: [41.9, 12.5],
-  Athens: [37.98, 23.73],
-  Chicago: [41.88, -87.63],
-  'Mexico City': [19.43, -99.13],
-  'Buenos Aires': [-34.6, -58.38],
-  Lima: [-12.05, -77.04],
-  Beijing: [39.9, 116.41],
-  Delhi: [28.61, 77.21],
-  Toronto: [43.65, -79.38],
-  Vancouver: [49.28, -123.12],
-  Perth: [-31.95, 115.86],
-  Nairobi: [-1.29, 36.82],
-  Lagos: [6.52, 3.38],
-  Berlin: [52.52, 13.4],
-  Istanbul: [41.01, 28.98],
-  Anchorage: [61.22, -149.9],
-  Miami: [25.76, -80.19],
-  'Rio de Janeiro': [-22.91, -43.17],
-  Lisbon: [38.72, -9.14],
-  Seoul: [37.57, 126.98],
-  Bangkok: [13.76, 100.5],
-  Dublin: [53.35, -6.26],
-  Boston: [42.36, -71.06],
-  Oslo: [59.91, 10.75],
-  Johannesburg: [-26.2, 28.05],
-  Dubai: [25.2, 55.27],
-  Auckland: [-36.85, 174.76],
-  Santiago: [-33.45, -70.67],
-  Denver: [39.74, -104.99],
-  Seattle: [47.61, -122.33],
-  Stockholm: [59.33, 18.07],
-  Warsaw: [52.23, 21.01],
-  Accra: [5.6, -0.19],
-  Dakar: [14.72, -17.47],
-  Bogotá: [4.71, -74.07],
-  Caracas: [10.48, -66.9],
-  Montreal: [45.5, -73.57],
-  Houston: [29.76, -95.37],
-  Melbourne: [-37.81, 144.96],
-  Brisbane: [-27.47, 153.03],
-  Jakarta: [-6.21, 106.85],
-  Manila: [14.6, 120.98],
-  Shanghai: [31.23, 121.47],
-  'Hong Kong': [22.32, 114.17],
-  Karachi: [24.86, 67.01],
-  Tehran: [35.69, 51.39],
-  Helsinki: [60.17, 24.94],
-  Prague: [50.08, 14.44],
-  Edinburgh: [55.95, -3.19],
-  Barcelona: [41.39, 2.17],
-  Casablanca: [33.57, -7.59],
-  'Addis Ababa': [9.03, 38.74],
-  Hanoi: [21.03, 105.85],
-  Kolkata: [22.57, 88.36],
-  Dallas: [32.78, -96.8],
-  Calgary: [51.05, -114.07],
-  'São Paulo': [-23.55, -46.63],
-  Quito: [-0.18, -78.47],
-};
 const ROUTES: [string, string][] = [
   ['London', 'New York'],
   ['Paris', 'Tokyo'],
@@ -707,393 +680,389 @@ const ROUTES: [string, string][] = [
 ];
 function apart(a: string, b: string) {
   const rad = Math.PI / 180;
-  const [y1, x1] = CITIES[a].map((v) => v * rad);
-  const [y2, x2] = CITIES[b].map((v) => v * rad);
+  const [y1, x1] = at(a).map((v) => v * rad);
+  const [y2, x2] = at(b).map((v) => v * rad);
   const h =
     Math.sin((y2 - y1) / 2) ** 2 + Math.cos(y1) * Math.cos(y2) * Math.sin((x2 - x1) / 2) ** 2;
-  return Math.round((2 * 6371 * Math.asin(Math.sqrt(h))) / 10) * 10;
+  return Math.round((2 * fig('earth-radius') * Math.asin(Math.sqrt(h))) / 10) * 10;
 }
-const R = 'Great-circle distance between the cities';
+const far = (a: string, b: string) =>
+  `${a} and ${b} are about ${f(apart(a, b))} km apart in a straight line.`;
+/** Meters a wheel rolls in one turn. */
+const roll = (id: string) => Math.PI * fig(id);
+/** Liters of fuel per 100 km. */
+const thirst = () => (GALLON / (fig('fuel-economy') * MILE)) * 100;
 {
-  const routes = random
-    .shuffle(ROUTES)
-    .map(([a, b]): [string, string, number] => [a, b, apart(a, b)]);
+  const routes = random.shuffle(ROUTES);
   const take = (n: number) => routes.splice(0, n);
-  const far = (a: string, b: string, d: number) =>
-    `${a} and ${b} are about ${f(d)} km apart in a straight line.`;
-  let q = family('Travel', 'walk', `${R}; walking pace of 5 km/h`);
-  for (const [a, b, d] of take(5))
+  let q = family('Travel', 'walk');
+  for (const [a, b] of take(5))
     q(
       `Walking 6 hours a day, how many days would it take to cover the distance from ${a} to ${b}?`,
-      d / 30,
+      apart(a, b) / (6 * K.walk),
       'days',
-      [far(a, b, d), 'At 5 km/h for 6 hours you cover 30 km a day.'],
+      [far(a, b), `At ${f(K.walk)} km/h for 6 hours you cover ${f(6 * K.walk)} km a day.`],
       [a, b],
     );
-  q = family('Travel', 'steps', `${R}; step length of 0.75 m`);
-  for (const [a, b, d] of take(5))
+  q = family('Travel', 'steps');
+  for (const [a, b] of take(5)) {
+    const s = fig('step-length');
     q(
       `About how many steps would it take to walk the distance from ${a} to ${b}?`,
-      (d * 1000) / 0.75,
+      (apart(a, b) * 1000) / s,
       'steps',
-      [far(a, b, d), 'A step is about 0.75 m, so roughly 1,330 steps per km.'],
+      [far(a, b), `A step is about ${f(s)} m, so roughly ${r(1000 / s)} steps per km.`],
       [a, b],
     );
-  q = family('Travel', 'sound', `${R}; speed of sound 343 m/s`);
-  for (const [a, b, d] of take(5))
+  }
+  q = family('Travel', 'sound');
+  for (const [a, b] of take(5)) {
+    const s = fig('sound-speed');
     q(
       `How many minutes would a sound take to travel from ${a} to ${b}?`,
-      (d * 1000) / 343 / 60,
+      (apart(a, b) * 1000) / s / 60,
       'minutes',
-      [far(a, b, d), 'Sound covers about 20.6 km a minute in air.'],
+      [far(a, b), `Sound covers about ${r(s * 0.06)} km a minute in air.`],
       [a, b],
     );
-  q = family('Travel', 'wheels', `${R}; tire about 2 m around`);
-  for (const [a, b, d] of take(5))
+  }
+  q = family('Travel', 'wheels');
+  for (const [a, b] of take(5))
     q(
       `How many times would a car wheel turn while covering the distance from ${a} to ${b}?`,
-      (d * 1000) / 2,
+      (apart(a, b) * 1000) / roll('tire-width'),
       'turns',
-      [far(a, b, d), 'A typical car tire rolls about 2 meters per turn.'],
+      [far(a, b), `A typical car tire rolls about ${r(roll('tire-width'))} meters per turn.`],
       [a, b],
     );
-  q = family('Travel', 'fuel', `${R}; US EPA average fuel economy`);
-  for (const [a, b, d] of take(5))
+  q = family('Travel', 'fuel');
+  for (const [a, b] of take(5))
     q(
       `How many liters of fuel would an average car use covering the distance from ${a} to ${b}?`,
-      d * 0.09,
+      (apart(a, b) * thirst()) / 100,
       'liters',
-      [far(a, b, d), 'An average car uses about 9 liters per 100 km.'],
+      [far(a, b), `An average US car uses about ${r(thirst())} liters per 100 km.`],
       [a, b],
     );
-  q = family('Travel', 'bike', `${R}; cycling pace of 20 km/h`);
-  for (const [a, b, d] of take(5))
+  q = family('Travel', 'bike');
+  for (const [a, b] of take(5)) {
+    const s = fig('bike-speed');
     q(
       `Cycling 5 hours a day at a steady pace, how many days would the distance from ${a} to ${b} take?`,
-      d / 100,
+      apart(a, b) / (5 * s),
       'days',
-      [far(a, b, d), 'At 20 km/h for 5 hours you cover 100 km a day.'],
+      [far(a, b), `At ${f(s)} km/h for 5 hours you cover ${f(5 * s)} km a day.`],
       [a, b],
     );
-  q = family('Travel', 'pigeon', R);
-  for (const [a, b, d] of take(5))
+  }
+  q = family('Travel', 'pigeon');
+  for (const [a, b] of take(5))
     q(
       `Flying nonstop at 80 km/h like a racing pigeon, how many hours would the trip from ${a} to ${b} take?`,
-      d / 80,
+      apart(a, b) / 80,
       'hours',
-      [far(a, b, d), 'Divide by 80 km each hour.'],
+      [far(a, b), 'Divide by 80 km each hour.'],
       [a, b],
     );
-  q = family('Travel', 'balloon', R);
-  for (const [a, b, d] of routes)
+  q = family('Travel', 'balloon');
+  for (const [a, b] of routes)
     q(
       `Drifting nonstop at 10 km/h in a balloon, how many days would the trip from ${a} to ${b} take?`,
-      d / 240,
+      apart(a, b) / 240,
       'days',
-      [far(a, b, d), 'At 10 km/h you drift 240 km a day.'],
+      [far(a, b), 'At 10 km/h you drift 240 km a day.'],
       [a, b],
     );
 }
 
 // ---------- Heights ----------
 
-const TALL: [string, number, string][] = [
-  ['Mount Everest', 8849, 'Nepal and China survey, 2020'],
-  ['the Burj Khalifa', 828, 'Council on Tall Buildings and Urban Habitat'],
-  ['the Eiffel Tower', 330, 'Eiffel Tower official site'],
-  ['the tip of the Empire State Building', 443, 'Council on Tall Buildings and Urban Habitat'],
-  ['Mount Kilimanjaro', 5895, 'Tanzania National Parks'],
-  ['Mount Fuji', 3776, 'Geospatial Information Authority of Japan'],
-  ['the CN Tower', 553, 'CN Tower'],
-  ['Denali', 6190, 'US Geological Survey'],
-  ['the Matterhorn', 4478, 'Swiss Federal Office of Topography'],
-  ['One World Trade Center', 541, 'Council on Tall Buildings and Urban Habitat'],
-  ['the Gateway Arch', 192, 'US National Park Service'],
-  ['the Great Pyramid of Giza', 139, 'Encyclopaedia Britannica'],
-  ['Tokyo Skytree', 634, 'Tokyo Skytree'],
-  ['Ben Nevis', 1345, 'Ordnance Survey'],
-  ['the Washington Monument', 169, 'US National Park Service'],
+type Named = [name: string, id: string];
+const TALL: Named[] = [
+  ['Mount Everest', 'everest'],
+  ['the Burj Khalifa', 'burj'],
+  ['the Eiffel Tower', 'eiffel'],
+  ['the tip of the Empire State Building', 'empire'],
+  ['Mount Kilimanjaro', 'kilimanjaro'],
+  ['Mount Fuji', 'fuji'],
+  ['the CN Tower', 'cn'],
+  ['Denali', 'denali'],
+  ['the Matterhorn', 'matterhorn'],
+  ['One World Trade Center', 'onewtc'],
+  ['the Gateway Arch', 'arch'],
+  ['the Great Pyramid of Giza', 'giza'],
+  ['Tokyo Skytree', 'skytree'],
+  ['Ben Nevis', 'nevis'],
+  ['the Washington Monument', 'washington'],
 ];
-const tall = random.shuffle(TALL);
+/** Makes questions that divide a named figure by a familiar one. */
+const ratio = (
+  topic: string,
+  name: string,
+  kind: string,
+  ask: (t: string) => string,
+  unit: string,
+  per: () => number,
+  steps: (t: string, v: number, p: number) => string[],
+) => {
+  const q = family(topic, name);
+  return ([t, id]: Named) => {
+    const v = fig(`${id}-${kind}`);
+    const p = per();
+    q(ask(t), v / p, unit, steps(t, v, p), [t]);
+  };
+};
+const high = (t: string, h: number) => `${t} is about ${f(h)} m tall.`;
+const stackPeople = ratio(
+  'Measure',
+  'stack-people',
+  'height',
+  (t) => `How many adults standing on each other's heads would reach the height of ${t}?`,
+  'people',
+  () => fig('adult-height'),
+  (t, h, p) => [high(t, h), `An average adult is about ${f(p)} m tall.`],
+);
+const stackPaper = ratio(
+  'Measure',
+  'stack-paper',
+  'height',
+  (t) => `How many sheets of printer paper stacked up would reach the top of ${t}?`,
+  'sheets',
+  () => fig('paper-thick') / 1000,
+  (t, h, p) => [
+    high(t, h),
+    `A sheet is about ${f(p * 1000)} mm thick, so ${f(Math.round(1 / p))} sheets make a meter.`,
+  ],
+);
+const stairs = ratio(
+  'Measure',
+  'stairs',
+  'height',
+  (t) => `How many ordinary stair steps would it take to climb the height of ${t}?`,
+  'steps',
+  () => fig('stair-rise'),
+  (t, h, p) => [high(t, h), `A stair rises about ${f(p * 100)} cm at most.`],
+);
+const giraffes = ratio(
+  'Measure',
+  'giraffe',
+  'height',
+  (t) => `How many giraffes stacked up would match the height of ${t}?`,
+  'giraffes',
+  () => fig('giraffe-height'),
+  (t, h, p) => [high(t, h), `An adult giraffe stands about ${f(p)} m tall.`],
+);
 {
-  const take = (n: number) => tall.splice(0, n);
-  let q = family('Measure', 'stack-people', '');
-  for (const [t, h, s] of take(4))
-    q(
-      `How many adults standing on each other's heads would reach the height of ${t}?`,
-      h / 1.7,
-      'people',
-      [`${t} is about ${f(h)} m tall.`, 'An average adult is about 1.7 m tall.'],
-      [t],
-      s,
-    );
-  q = family('Measure', 'stack-paper', '');
-  for (const [t, h, s] of take(3))
-    q(
-      `How many sheets of printer paper stacked up would reach the top of ${t}?`,
-      h / 0.0001,
-      'sheets',
-      [
-        `${t} is about ${f(h)} m tall.`,
-        'A sheet is about 0.1 mm thick, so 10,000 sheets make a meter.',
-      ],
-      [t],
-      s,
-    );
-  q = family('Measure', 'stairs', '');
-  for (const [t, h, s] of take(4))
-    q(
-      `How many ordinary stair steps would it take to climb the height of ${t}?`,
-      h / 0.18,
-      'steps',
-      [`${t} is about ${f(h)} m tall.`, 'A typical stair rises about 18 cm.'],
-      [t],
-      `${s}; International Building Code stair height`,
-    );
-  q = family('Measure', 'giraffe', '');
-  for (const [t, h, s] of tall)
-    q(
-      `How many giraffes stacked up would match the height of ${t}?`,
-      h / 5,
-      'giraffes',
-      [`${t} is about ${f(h)} m tall.`, 'An adult giraffe stands about 5 m tall.'],
-      [t],
-      `${s}; San Diego Zoo`,
-    );
+  const tall = random.shuffle(TALL);
+  tall.splice(0, 4).forEach(stackPeople);
+  tall.splice(0, 3).forEach(stackPaper);
+  tall.splice(0, 4).forEach(stairs);
+  tall.forEach(giraffes);
 }
 
 // ---------- Lengths ----------
 
-const LONG: [string, number, string][] = [
-  ['the Nile', 6650, 'Encyclopaedia Britannica'],
-  ['the Amazon River', 6400, 'Encyclopaedia Britannica'],
-  ['the Mississippi River', 3730, 'US Geological Survey'],
-  ['the Danube', 2850, 'International Commission for the Protection of the Danube'],
-  ['the Yangtze', 6300, 'Encyclopaedia Britannica'],
-  ['the River Thames', 346, 'UK Environment Agency'],
-  ['the Appalachian Trail', 3530, 'Appalachian Trail Conservancy'],
-  ['the Panama Canal', 82, 'Panama Canal Authority'],
-  ['the Suez Canal', 193, 'Suez Canal Authority'],
-  ['the Channel Tunnel', 50.5, 'Getlink'],
-  ['historic Route 66', 3940, 'US National Park Service'],
-  ['the Trans-Siberian Railway', 9289, 'Russian Railways'],
-  ['the Erie Canal', 584, 'New York State Canal Corporation'],
-  ['the Mekong', 4909, 'Liu et al. 2009, International Journal of Digital Earth'],
-  ['the Pacific Crest Trail', 4270, 'Pacific Crest Trail Association'],
-  ['the Rhine', 1230, 'International Commission for the Hydrology of the Rhine'],
+const LONG: Named[] = [
+  ['the Nile', 'nile'],
+  ['the Amazon River', 'amazon'],
+  ['the Mississippi River', 'mississippi'],
+  ['the Danube', 'danube'],
+  ['the Yangtze', 'yangtze'],
+  ['the River Thames', 'thames'],
+  ['the Appalachian Trail', 'appalachian'],
+  ['the Panama Canal', 'panama'],
+  ['the Suez Canal', 'suez'],
+  ['the Channel Tunnel', 'tunnel'],
+  ['historic Route 66', 'route66'],
+  ['the Trans-Siberian Railway', 'siberian'],
+  ['the Erie Canal', 'erie'],
+  ['the Mekong', 'mekong'],
+  ['the Pacific Crest Trail', 'pct'],
+  ['the Rhine', 'rhine'],
 ];
+const along = (t: string, d: number) => `${t} is about ${f(d)} km long.`;
+const marathons = ratio(
+  'Earth',
+  'marathons',
+  'length',
+  (t) => `How many marathons would equal the length of ${t}?`,
+  'marathons',
+  () => K.marathon,
+  (t, d, p) => [along(t, d), `A marathon is ${p} km.`],
+);
+const endToEnd = ratio(
+  'Travel',
+  'endtoend',
+  'length',
+  (t) => `How many school buses parked end to end would span the length of ${t}?`,
+  'buses',
+  () => fig('bus-length') / 1000,
+  (t, d, p) => [along(t, d), `A full-size school bus is about ${f(p * 1000)} m long.`],
+);
+const drift = ratio(
+  'Travel',
+  'drift',
+  'length',
+  (t) =>
+    `Moving nonstop at walking pace, how many hours would it take to cover the length of ${t}?`,
+  'hours',
+  () => K.walk,
+  (t, d, p) => [along(t, d), `Walking pace is about ${f(p)} km/h.`],
+);
 {
   const long = random.shuffle(LONG);
-  let q = family('Earth', 'marathons', '');
-  for (const [t, d, s] of long.splice(0, 6).filter((l) => l[1] > 150))
-    q(
-      `How many marathons would equal the length of ${t}?`,
-      d / 42.195,
-      'marathons',
-      [`${t} is about ${f(d)} km long.`, 'A marathon is 42.195 km.'],
-      [t],
-      s,
-    );
-  q = family('Travel', 'endtoend', '');
-  for (const [t, d, s] of long.splice(0, 5))
-    q(
-      `How many school buses parked end to end would span the length of ${t}?`,
-      (d * 1000) / 12,
-      'buses',
-      [`${t} is about ${f(d)} km long.`, 'A full-size school bus is about 12 m long.'],
-      [t],
-      s,
-    );
-  q = family('Travel', 'drift', '');
-  for (const [t, d, s] of long)
-    q(
-      `Moving nonstop at walking pace, how many hours would it take to cover the length of ${t}?`,
-      d / 5,
-      'hours',
-      [`${t} is about ${f(d)} km long.`, 'Walking pace is about 5 km/h.'],
-      [t],
-      s,
-    );
+  long
+    .splice(0, 6)
+    .filter(([, id]) => (figures.get(`${id}-length`)?.value as number) > 150)
+    .forEach(marathons);
+  long.splice(0, 5).forEach(endToEnd);
+  long.forEach(drift);
 }
 
 // ---------- Areas ----------
 
-// US Census Bureau land areas in square km.
-const STATES: [string, number][] = [
-  ['Texas', 676587],
-  ['California', 403466],
-  ['Florida', 138887],
-  ['Alaska', 1477953],
-  ['Rhode Island', 2678],
-  ['Kansas', 211754],
-  ['Ohio', 105829],
-  ['Montana', 376962],
-  ['Vermont', 23871],
-  ['Arizona', 294207],
-  ['Iowa', 144669],
-  ['Delaware', 5047],
-  ['Colorado', 268431],
-  ['Maine', 79883],
-  ['Hawaii', 16635],
-  ['Illinois', 143793],
+const STATES = [
+  'Texas',
+  'California',
+  'Florida',
+  'Alaska',
+  'Rhode Island',
+  'Kansas',
+  'Ohio',
+  'Montana',
+  'Vermont',
+  'Arizona',
+  'Iowa',
+  'Delaware',
+  'Colorado',
+  'Maine',
+  'Hawaii',
+  'Illinois',
 ];
+const area = (s: string) => fig(`state-${slug(s)}`);
+const land = (s: string) => `${s} has about ${f(area(s))} square km of land.`;
+const pitches = (s: string) =>
+  family('Measure', 'pitches')(
+    `How many soccer pitches would cover ${s}?`,
+    (area(s) * 1e6) / K.pitch,
+    'pitches',
+    [
+      land(s),
+      `A standard pitch is ${f(K.pitch)} square meters, about ${r(1e6 / K.pitch, 2)} per square km.`,
+    ],
+    [s],
+  );
+const manhattans = (s: string) =>
+  family('Measure', 'manhattan')(
+    `How many Manhattans would fit in ${s}?`,
+    area(s) / fig('manhattan-area'),
+    'Manhattans',
+    [land(s), `Manhattan has about ${r(fig('manhattan-area'), 2)} square km.`],
+    [s],
+  );
+const parking = (s: string) =>
+  family('Measure', 'parking')(
+    `How many parking spaces would cover ${s}?`,
+    (area(s) * 1e6) / fig('parking-area'),
+    'spaces',
+    [
+      land(s),
+      `A parking space is about ${f(fig('parking-area'))} square meters, with no room left for lanes.`,
+    ],
+    [s],
+  );
 {
   const st = random.shuffle(STATES);
-  const C = 'US Census Bureau land area';
-  let q = family('Measure', 'pitches', `${C}; FIFA pitch 105 × 68 m`);
-  for (const [s, a] of st.splice(0, 4))
-    q(
-      `How many soccer pitches would cover ${s}?`,
-      (a * 1e6) / 7140,
-      'pitches',
-      [
-        `${s} has about ${f(a)} square km of land.`,
-        'A standard pitch is 105 × 68 m, about 140 per square km.',
-      ],
-      [s],
-    );
-  q = family('Measure', 'mow', `${C}; riding mower at about 8,000 m² an hour`);
-  for (const [s, a] of st.splice(0, 3))
-    q(
-      `How many years would one riding mower, running nonstop, need to mow all of ${s}?`,
-      (a * 1e6) / 8000 / 8766,
-      'years',
-      [
-        `${s} has about ${f(a)} square km of land.`,
-        'A riding mower cuts roughly 8,000 square meters an hour, or 70 square km a year.',
-      ],
-      [s],
-    );
-  q = family('Measure', 'manhattan', `${C}; Manhattan land area`);
-  for (const [s, a] of st.splice(0, 3))
-    q(
-      `How many Manhattans would fit in ${s}?`,
-      a / 59.1,
-      'Manhattans',
-      [`${s} has about ${f(a)} square km of land.`, 'Manhattan has about 59 square km.'],
-      [s],
-    );
-  q = family('Measure', 'parking', `${C}; parking space of about 15 m²`);
-  for (const [s, a] of st.splice(0, 3))
-    q(
-      `How many parking spaces would cover ${s}?`,
-      (a * 1e6) / 15,
-      'spaces',
-      [
-        `${s} has about ${f(a)} square km of land.`,
-        'A parking space is about 15 square meters, with no room left for lanes.',
-      ],
-      [s],
-    );
-  q = family('Measure', 'crowd', `${C}; 4 people per square meter`);
-  for (const [s, a] of st)
+  st.splice(0, 4).forEach(pitches);
+  st.splice(0, 6).forEach(manhattans);
+  st.splice(0, 3).forEach(parking);
+  const q = family('Measure', 'crowd');
+  for (const s of st)
     q(
       `Standing four to a square meter, how many people could fit on the land of ${s}?`,
-      a * 4e6,
+      area(s) * 4e6,
       'people',
-      [`${s} has about ${f(a)} square km of land.`, 'That is 4 million people per square km.'],
+      [land(s), 'That is 4 million people per square km.'],
       [s],
     );
 }
 
 // ---------- Water ----------
 
-// name, flow in cubic meters per second
-const RIVERS: [string, number][] = [
-  ['the Amazon River', 209000],
-  ['the Congo River', 41000],
-  ['the Mississippi River', 16800],
-  ['the Nile', 2830],
-  ['Niagara Falls', 2400],
-  ['the Danube', 6500],
-  ['the Thames', 65],
-  ['the Rhine', 2300],
+const RIVERS: Named[] = [
+  ['the Amazon River', 'amazon'],
+  ['the Congo River', 'congo'],
+  ['the Mississippi River', 'mississippi'],
+  ['the Nile', 'nile'],
+  ['Niagara Falls', 'niagara'],
+  ['the Danube', 'danube'],
+  ['the Thames', 'thames'],
+  ['the Rhine', 'rhine'],
 ];
-{
-  const W = 'US Geological Survey and Britannica average flows; Olympic pool 2,500 m³';
-  let q = family('Earth', 'pools', W);
-  for (const [r, v] of RIVERS.slice(0, 6))
-    q(
-      `How many Olympic swimming pools could the flow of ${r} fill in one hour?`,
-      (v * 3600) / 2500,
-      'pools',
-      [
-        `${r} carries about ${f(v)} cubic meters of water a second.`,
-        'An Olympic pool holds about 2,500 cubic meters.',
-      ],
-      [r],
-    );
-  q = family(
-    'Earth',
-    'baths',
-    'US Geological Survey and Britannica average flows; bathtub about 150 liters',
-  );
-  for (const [r, v] of RIVERS.slice(4))
-    q(
-      `How many bathtubs could the flow of ${r} fill in one minute?`,
-      (v * 60000) / 150,
-      'bathtubs',
-      [
-        `${r} carries about ${f(v)} cubic meters a second, each 1,000 liters.`,
-        'A bath takes about 150 liters.',
-      ],
-      [r],
-    );
-}
-const POOL = 'World Aquatics pool rules';
+const pools = ratio(
+  'Earth',
+  'pools',
+  'flow',
+  (t) => `How many Olympic swimming pools could the flow of ${t} fill in one hour?`,
+  'pools',
+  () => K.pool / 3600,
+  (t, v, p) => [
+    `${t} carries about ${f(v)} cubic meters of water a second.`,
+    `An Olympic pool holds about ${f(p * 3600)} cubic meters.`,
+  ],
+);
+const baths = ratio(
+  'Earth',
+  'baths',
+  'flow',
+  (t) => `How many baths' worth of water does ${t} carry in one minute?`,
+  'baths',
+  () => K.bath / 60000,
+  (t, v) => [
+    `${t} carries about ${f(v)} cubic meters a second, each 1,000 liters.`,
+    `A bath takes about ${f(K.bath)} liters.`,
+  ],
+);
+RIVERS.slice(0, 6).forEach(pools);
+RIVERS.slice(4).forEach(baths);
 one(
   'Measure',
   'pool1',
-  'How many bathtubs of water does an Olympic swimming pool hold?',
-  2500000 / 150,
-  'bathtubs',
-  ['An Olympic pool is 50 × 25 × 2 m, or 2.5 million liters.', 'A bath takes about 150 liters.'],
-  POOL,
-);
-one(
-  'Measure',
-  'pool2',
-  'How many hours would a garden hose take to fill an Olympic swimming pool?',
-  2500000 / 35 / 60,
-  'hours',
+  "How many baths' worth of water does an Olympic swimming pool hold?",
+  (K.pool * 1000) / K.bath,
+  'baths',
   [
-    'An Olympic pool holds about 2.5 million liters.',
-    'A garden hose delivers roughly 35 liters a minute.',
+    `An Olympic pool holds about ${f(K.pool)} cubic meters, or ${f(K.pool * 1000)} liters.`,
+    `A bath takes about ${f(K.bath)} liters.`,
   ],
-  `${POOL}; typical hose flow`,
 );
+
 one(
   'Measure',
   'pool3',
   'How many African elephants weigh as much as the water in an Olympic pool?',
-  2500 / 6,
+  (K.pool * K.water) / fig('elephant-mass'),
   'elephants',
   [
-    'The pool holds 2,500 cubic meters, which is 2,500 tonnes.',
-    'A large African elephant weighs about 6 tonnes.',
+    `The pool holds ${f(K.pool)} cubic meters, which is ${f((K.pool * K.water) / 1000)} tonnes.`,
+    `A large African elephant weighs about ${f(fig('elephant-mass') / 1000)} tonnes.`,
   ],
-  `${POOL}; San Diego Zoo`,
 );
 one(
   'Measure',
   'pool4',
   'How many 330 ml cans would it take to fill an Olympic swimming pool?',
-  2500000 / 0.33,
+  (K.pool * 1000) / 0.33,
   'cans',
-  ['An Olympic pool holds about 2.5 million liters.', 'Three cans make about one liter.'],
-  POOL,
+  [`An Olympic pool holds about ${f(K.pool * 1000)} liters.`, 'Three cans make about one liter.'],
 );
 one(
   'Earth',
   'rain1',
   'How many liters of rain fall on a soccer pitch when 10 mm of rain falls?',
-  7140 * 10,
+  K.pitch * 10,
   'liters',
-  [
-    'A pitch is about 105 × 68 m, or 7,140 square meters.',
-    '1 mm of rain is 1 liter per square meter.',
-  ],
-  'FIFA pitch size; UK Met Office',
+  [`A pitch is about ${f(K.pitch)} square meters.`, '1 mm of rain is 1 liter per square meter.'],
 );
 one(
   'Earth',
@@ -1102,190 +1071,191 @@ one(
   80000,
   'liters',
   ['1 mm of rain on 1 square meter is 1 liter.', 'Multiply 800 by 100.'],
-  'UK Met Office',
+  MATH,
 );
 one(
   'Earth',
   'rain3',
   'How many tonnes of water fall on one square kilometer in a 25 mm downpour?',
-  25000,
+  (25000 * K.water) / 1000,
   'tonnes',
   [
     '25 mm over a square kilometer is 25,000 cubic meters.',
-    'Each cubic meter of water weighs a tonne.',
+    `Each cubic meter of water weighs ${f(K.water)} kg.`,
   ],
-  'US Geological Survey',
 );
 one(
   'Earth',
   'superior',
   'If Lake Superior were shared among everyone on Earth, how many liters would each person get?',
-  (12100 * 1e12) / 8.1e9,
+  (fig('superior-volume') * 1e12) / K.people,
   'liters',
   [
-    'Lake Superior holds about 12,100 cubic km of water.',
+    `Lake Superior holds about ${f(fig('superior-volume'))} cubic km of water.`,
     'Each cubic km is a trillion liters.',
-    'About 8.1 billion people share it.',
+    `About ${r(K.people, 2)} people share it.`,
   ],
-  'US EPA Great Lakes facts; UN population',
 );
 one(
   'Earth',
   'trench',
   'How many Eiffel Towers stacked up would reach from the deepest point of the ocean to the surface?',
-  10935 / 330,
+  fig('deep-depth') / fig('eiffel-height'),
   'towers',
-  ['Challenger Deep is about 10,900 m down.', 'The Eiffel Tower is 330 m tall.'],
-  'NOAA',
+  [
+    `Challenger Deep is about ${r(fig('deep-depth'))} m down.`,
+    `The Eiffel Tower is ${f(fig('eiffel-height'))} m tall.`,
+  ],
 );
 one(
   'Earth',
   'ice',
   "If Antarctica's ice sheet were spread evenly over the contiguous United States, how many meters thick would it be?",
-  (26.5e6 / 8.08e6) * 1000,
+  (fig('antarctic-ice') / fig('us48-area')) * 1000,
   'meters',
   [
-    'Antarctic ice totals about 26.5 million cubic km.',
-    'The contiguous US covers about 8.1 million square km.',
+    `Antarctic ice totals about ${f(fig('antarctic-ice'))} cubic km.`,
+    `The contiguous US covers about ${r(fig('us48-area'), 2)} square km.`,
   ],
-  'British Antarctic Survey; US Census Bureau',
 );
 one(
   'Everyday',
   'drip',
   'How many liters does a faucet waste in a year if it drips once a second?',
-  (86400 * 365 * 0.25) / 1000,
+  fig('drip-waste'),
   'liters',
-  ['That is about 31.5 million drips a year.', 'Four drips make roughly one milliliter.'],
-  'US Geological Survey Water Science School',
+  [
+    'That is about 31.5 million drips a year.',
+    `Each drip is roughly ${r((fig('drip-waste') * 1000) / (86400 * 365), 2)} milliliters.`,
+  ],
 );
 one(
   'Everyday',
   'shower',
   'How many liters of water does one person use showering for 8 minutes a day for a year?',
-  8 * 9.5 * 365,
+  8 * fig('shower-flow') * 365,
   'liters',
   [
-    'A standard US shower head flows at about 9.5 liters a minute.',
-    'That is 76 liters a day for 365 days.',
+    `A standard US shower head flows at about ${f(fig('shower-flow'))} liters a minute.`,
+    `That is ${f(8 * fig('shower-flow'))} liters a day for 365 days.`,
   ],
-  'US EPA WaterSense',
 );
 
 // ---------- Body ----------
 
-const AHA = 'American Heart Association';
 const YR_MIN = 525960;
 one(
   'Body',
   'blink',
   'About how many times do you blink in a year?',
-  17 * 16 * 60 * 365,
+  fig('blink-rate') * 16 * 60 * 365,
   'blinks',
-  ['People blink around 17 times a minute.', 'Count 16 waking hours a day for 365 days.'],
-  'Bentivoglio et al. 1997, blink rate study',
+  [
+    `People blink around ${f(fig('blink-rate'))} times a minute.`,
+    'Count 16 waking hours a day for 365 days.',
+  ],
 );
 one(
   'Body',
   'sleep',
   'How many full years does a person spend asleep over an 80-year life?',
-  (80 * 8) / 24,
+  (80 * fig('sleep-rec')) / 24,
   'years',
-  ['Eight hours of sleep is a third of each day.', 'A third of 80 years.'],
-  'US CDC sleep recommendations',
+  [`${f(fig('sleep-rec'))} hours of sleep out of every 24.`, 'Take that share of 80 years.'],
 );
 one(
   'Body',
   'hair',
   'How many meters would one hair grow over 50 years if it never stopped?',
-  50 * 0.15,
+  (50 * (fig('hair-growth') * 365)) / 1000,
   'meters',
-  ['Hair grows about 1.25 cm a month, or 15 cm a year.', 'Multiply by 50.'],
-  'American Academy of Dermatology',
+  [
+    `Hair grows about ${f(fig('hair-growth'))} mm a day, or ${r(fig('hair-growth') * 36.5, 2)} cm a year.`,
+    'Multiply by 50.',
+  ],
 );
 one(
   'Body',
   'hair2',
   'Adding up every hair on one head, about how many kilometers of hair grow in a year?',
-  (100000 * 0.15) / 1000,
+  (fig('hair-count') * (fig('hair-growth') * 365)) / 1000 / 1000,
   'kilometers',
-  ['A head has around 100,000 hairs.', 'Each grows about 15 cm a year.'],
-  'American Academy of Dermatology',
+  [
+    `A head has around ${f(fig('hair-count'))} hairs.`,
+    `Each grows about ${r(fig('hair-growth') * 36.5, 2)} cm a year.`,
+  ],
 );
 one(
   'Body',
   'nails',
   'How many meters of fingernail would one finger grow in 80 years?',
-  (80 * 12 * 3.5) / 1000,
+  (80 * 12 * fig('nail-growth')) / 1000,
   'meters',
-  ['Fingernails grow about 3.5 mm a month.', '80 years is 960 months.'],
-  'Yaemsiri et al. 2010, nail growth study',
+  [`Fingernails grow about ${r(fig('nail-growth'), 2)} mm a month.`, '80 years is 960 months.'],
 );
 one(
   'Body',
   'blood',
   'How many liters of blood does your heart pump in a day?',
-  5 * 1440,
+  fig('heart-output') * 1440,
   'liters',
-  ['At rest the heart pumps about 5 liters a minute.', 'A day has 1,440 minutes.'],
-  'OpenStax Anatomy and Physiology, cardiac output',
+  [
+    `At rest the heart pumps about ${f(fig('heart-output'))} liters a minute.`,
+    'A day has 1,440 minutes.',
+  ],
 );
 one(
   'Body',
   'air-lungs',
   'How many liters of air do you breathe in a day?',
-  0.5 * 14 * 1440,
+  fig('breath-volume') * fig('breath-rate') * 1440,
   'liters',
   [
-    'Each breath is about half a liter, around 14 times a minute.',
-    'That is 7 liters a minute for 1,440 minutes.',
+    `Each breath is about ${f(fig('breath-volume') * 1000)} ml, around ${f(fig('breath-rate'))} times a minute.`,
+    `That is ${f(fig('breath-volume') * fig('breath-rate'))} liters a minute for 1,440 minutes.`,
   ],
-  'US EPA Exposure Factors Handbook',
 );
 one(
   'Body',
   'steps-life',
   'Walking 7,000 steps a day, how many kilometers do you cover in 10 years?',
-  (7000 * 3652 * 0.75) / 1000,
+  (7000 * 3652 * fig('step-length')) / 1000,
   'kilometers',
-  ['That is about 25.6 million steps.', 'At 0.75 m a step, 7,000 steps is about 5.25 km a day.'],
-  'Typical adult step length',
+  [
+    'That is about 25.6 million steps.',
+    `At ${f(fig('step-length'))} m a step, 7,000 steps is about ${f(7 * fig('step-length'))} km a day.`,
+  ],
 );
 one(
   'Body',
   'rbc',
   'About how many red blood cells are in one adult body?',
-  5e12 * 5,
+  fig('rbc-count') * fig('blood-volume'),
   'cells',
-  ['An adult has about 5 liters of blood.', 'Each liter holds about 5 trillion red cells.'],
-  'MedlinePlus, red blood cell count',
+  [
+    `An adult has about ${f(fig('blood-volume'))} liters of blood.`,
+    `Each liter holds about ${f(fig('rbc-count'))} red cells.`,
+  ],
 );
-one(
-  'Body',
-  'food',
-  'About how many kilograms of food does one person eat in 10 years?',
-  1.8 * 3652,
-  'kilograms',
-  ['An adult eats roughly 1.8 kg of food a day.', 'Ten years is about 3,650 days.'],
-  'USDA Economic Research Service',
-);
+
 one(
   'Body',
   'saliva',
   'How many liters of saliva does a person make in a decade?',
-  1 * 3652,
+  fig('saliva-rate') * 3652,
   'liters',
-  ['People produce around 1 liter of saliva a day.', 'A decade is about 3,650 days.'],
-  'Iorgulescu 2009, Journal of Medicine and Life',
+  [
+    `People produce around ${f(fig('saliva-rate'))} liters of saliva a day.`,
+    'A decade is about 3,650 days.',
+  ],
 );
 one(
   'Body',
   'words',
   'About how many words does an average person speak in a year?',
-  16000 * 365,
+  fig('words-spoken') * 365,
   'words',
-  ['Adults speak roughly 16,000 words a day.', 'Multiply by 365.'],
-  'Mehl et al. 2007, Science',
+  [`Adults speak roughly ${f(fig('words-spoken'))} words a day.`, 'Multiply by 365.'],
 );
 one(
   'Body',
@@ -1294,7 +1264,7 @@ one(
   2000 * 365 * 50,
   'chews',
   ['That is 2,000 chews a day.', '50 years is about 18,250 days.'],
-  'Arithmetic from the stated assumptions',
+  MATH,
 );
 one(
   'Body',
@@ -1306,7 +1276,7 @@ one(
     'Four minutes a day is about 1,460 minutes a year.',
     'Over 60 years that is about 87,700 minutes.',
   ],
-  'American Dental Association guidance',
+  MATH,
 );
 
 // ---------- Animals ----------
@@ -1315,150 +1285,162 @@ one(
   'Nature',
   'humming',
   'About how many times does a hummingbird flap its wings in 10 minutes of hovering?',
-  50 * 600,
+  fig('humming-flaps') * 600,
   'flaps',
-  ['A ruby-throated hummingbird flaps about 50 times a second.', 'Ten minutes is 600 seconds.'],
-  'Cornell Lab of Ornithology',
+  [
+    `A ruby-throated hummingbird flaps about ${f(fig('humming-flaps'))} times a second.`,
+    'Ten minutes is 600 seconds.',
+  ],
 );
 one(
   'Nature',
   'tern',
-  'An Arctic tern migrates about 70,000 km a year. How many trips to the Moon and back is that over 30 years?',
-  (70000 * 30) / (2 * MOON),
+  `An Arctic tern migrates about ${f(Math.round(fig('tern-flight') / 1e4) * 1e4)} km a year. How many trips to the Moon and back is that over 30 years?`,
+  (fig('tern-flight') * 30) / (2 * K.moon),
   'round trips',
-  ['Thirty years of migration is 2.1 million km.', 'A round trip to the Moon is about 769,000 km.'],
-  'Egevang et al. 2010, PNAS',
+  [
+    `Thirty years of migration is ${r(fig('tern-flight') * 30)} km.`,
+    `A round trip to the Moon is about ${f(2 * K.moon)} km.`,
+  ],
 );
 one(
   'Nature',
   'elephant',
   'How many tonnes of food does an African elephant eat in a year?',
-  (150 * 365) / 1000,
+  (fig('elephant-food') * 365) / 1000,
   'tonnes',
-  ['An adult eats around 150 kg of plants a day.', 'Multiply by 365.'],
-  'Smithsonian National Zoo',
+  [`An adult eats around ${f(fig('elephant-food'))} kg of plants a day.`, 'Multiply by 365.'],
 );
 one(
   'Nature',
   'cheetah',
   "At a cheetah's top speed, how many seconds would a 100-meter dash take?",
-  100 / (100 / 3.6),
+  100 / (fig('cheetah-speed') / 3.6),
   'seconds',
-  ['A cheetah can reach about 100 km/h.', 'That is about 28 meters per second.'],
-  'Smithsonian National Zoo',
+  [
+    `A cheetah can reach about ${f(fig('cheetah-speed'))} km/h.`,
+    `That is about ${r(fig('cheetah-speed') / 3.6, 2)} meters per second.`,
+  ],
 );
 one(
   'Nature',
   'cow',
   'How many liters of milk does a typical US dairy cow produce in a year?',
-  10900,
+  fig('cow-milk') / fig('milk-density'),
   'liters',
-  ['The US average is about 24,000 pounds a year.', 'That is roughly 10,900 liters, or 30 a day.'],
-  'USDA National Agricultural Statistics Service',
+  [
+    `The US average is about ${f(fig('cow-milk'))} kg of milk a year.`,
+    `That is roughly ${r(fig('cow-milk') / fig('milk-density'))} liters, or ${r(fig('cow-milk') / fig('milk-density') / 365, 2)} a day.`,
+  ],
 );
 one(
   'Nature',
   'hen',
   'How many eggs does a commercial laying hen produce in a year?',
-  300,
+  fig('hen-eggs'),
   'eggs',
-  ['Modern hens lay about 5 or 6 eggs a week.', 'Multiply by 52 weeks.'],
-  'USDA National Agricultural Statistics Service',
+  [`Modern hens lay about ${r(fig('hen-eggs') / 52, 2)} eggs a week.`, 'Multiply by 52 weeks.'],
 );
 one(
   'Nature',
   'whale',
   'How many adult humans weigh as much as one large blue whale?',
-  150000 / 70,
+  fig('whale-mass') / fig('adult-mass'),
   'people',
-  ['A large blue whale weighs about 150 tonnes.', 'An adult human weighs about 70 kg.'],
-  'NOAA Fisheries',
+  [
+    `A large blue whale weighs about ${f(fig('whale-mass') / 1000)} tonnes.`,
+    `An average adult human weighs about ${f(fig('adult-mass'))} kg.`,
+  ],
 );
 one(
   'Nature',
   'whale2',
   'How many kilograms does a blue whale calf gain in its first six months?',
-  90 * 182,
+  fig('calf-gain') * 182,
   'kilograms',
-  ['A nursing calf gains about 90 kg a day.', 'Six months is about 182 days.'],
-  'Encyclopaedia Britannica',
+  [`A nursing calf gains about ${f(fig('calf-gain'))} kg a day.`, 'Six months is about 182 days.'],
 );
 one(
   'Nature',
   'ants',
   'About how many ants are there on Earth for every person?',
-  20e15 / 8e9,
+  fig('ants') / fig('world-pop-2022'),
   'ants',
-  ['A 2022 study estimated about 20 quadrillion ants.', 'Divide by about 8 billion people.'],
-  'Schultheiss et al. 2022, PNAS',
+  [
+    `A 2022 study estimated about ${f(fig('ants') / 1e15)} quadrillion ants.`,
+    `Divide by about ${r(fig('world-pop-2022'), 2)} people.`,
+  ],
 );
 one(
   'Nature',
   'trees',
   'About how many trees are there on Earth for every person?',
-  3.04e12 / 8e9,
+  fig('trees') / K.people,
   'trees',
-  ['A 2015 study counted about 3 trillion trees.', 'Divide by about 8 billion people.'],
-  'Crowther et al. 2015, Nature',
+  [
+    `A 2015 study counted about ${r(fig('trees'), 2)} trees.`,
+    `Divide by about ${r(K.people, 2)} people.`,
+  ],
 );
 one(
   'Nature',
   'dog',
   'About how many liters of water does a 25 kg dog drink in a year?',
-  25 * 0.06 * 365,
+  (25 * fig('dog-water') * 365) / 1000,
   'liters',
-  ['Dogs drink around 60 ml per kilogram of body weight a day.', 'That is 1.5 liters a day.'],
-  'Merck Veterinary Manual',
+  [
+    `Dogs drink around ${f(fig('dog-water'))} ml per kilogram of body weight a day.`,
+    `That is ${f((25 * fig('dog-water')) / 1000)} liters a day.`,
+  ],
 );
 one(
   'Nature',
   'chickens',
   'About how many chickens are alive in the world at any one time?',
-  26e9,
+  fig('chickens'),
   'chickens',
-  ['There are about 3.25 chickens per person.', 'Multiply by 8 billion people.'],
-  'UN Food and Agriculture Organization, FAOSTAT',
+  [
+    `There are about ${f(Math.round((fig('chickens') / K.people) * 100) / 100)} chickens per person.`,
+    `Multiply by ${r(K.people, 2)} people.`,
+  ],
 );
 one(
   'Nature',
   'mouse',
-  "A house mouse's heart beats about 600 times a minute. How many beats is that in a two-year life?",
-  600 * YR_MIN * 2,
+  `A house mouse's heart beats about ${f(fig('mouse-heart'))} times a minute. How many beats is that in a two-year life?`,
+  fig('mouse-heart') * YR_MIN * 2,
   'beats',
-  ['Two years is about 1.05 million minutes.', 'Multiply by 600.'],
-  'Merck Veterinary Manual',
+  ['Two years is about 1.05 million minutes.', `Multiply by ${f(fig('mouse-heart'))}.`],
 );
 
 // ---------- Money ----------
 
-const BEP = 'US Bureau of Engraving and Printing';
-const MINT = 'US Mint coin specifications';
 one(
   'Money',
   'bills1',
   'How many kilograms does one million dollars in $1 bills weigh?',
-  1000,
+  (1e6 * fig('bill-mass')) / 1000,
   'kilograms',
-  ['A US bill weighs about 1 gram.', 'A million grams is 1,000 kg.'],
-  BEP,
+  [
+    `A US bill weighs about ${f(fig('bill-mass'))} gram.`,
+    `A million of them weigh ${f(1000 * fig('bill-mass'))} kg.`,
+  ],
 );
 one(
   'Money',
   'bills2',
   'How many meters tall is a stack of one million one-dollar bills?',
-  1e6 * 0.00011,
+  (1e6 * fig('bill-thick')) / 1000,
   'meters',
-  ['A US bill is about 0.11 mm thick.', 'Multiply by a million.'],
-  BEP,
+  [`A US bill is about ${f(fig('bill-thick'))} mm thick.`, 'Multiply by a million.'],
 );
 one(
   'Money',
   'bills3',
   'Laid end to end, how many kilometers would a million dollar bills stretch?',
-  (1e6 * 0.156) / 1000,
+  (1e6 * fig('bill-length')) / 1e6,
   'kilometers',
-  ['A US bill is 15.6 cm long.', 'Multiply by a million.'],
-  BEP,
+  [`A US bill is ${f(fig('bill-length') / 10)} cm long.`, 'Multiply by a million.'],
 );
 one(
   'Money',
@@ -1467,25 +1449,23 @@ one(
   1e9 / (50 * 365.25),
   'dollars',
   ['50 years is about 18,260 days.', 'Divide a billion dollars by that.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Money',
   'pennies',
   'How many kilograms does $1,000 in US pennies weigh?',
-  (100000 * 2.5) / 1000,
+  (100000 * fig('penny-mass')) / 1000,
   'kilograms',
-  ['That is 100,000 pennies.', 'A modern penny weighs 2.5 grams.'],
-  MINT,
+  ['That is 100,000 pennies.', `A modern penny weighs ${f(fig('penny-mass'))} grams.`],
 );
 one(
   'Money',
   'quarters',
   'How many meters tall is a stack of $10,000 in US quarters?',
-  40000 * 0.00175,
+  (40000 * fig('quarter-thick')) / 1000,
   'meters',
-  ['That is 40,000 quarters.', 'Each is 1.75 mm thick.'],
-  MINT,
+  ['That is 40,000 quarters.', `Each is ${f(fig('quarter-thick'))} mm thick.`],
 );
 one(
   'Money',
@@ -1494,7 +1474,7 @@ one(
   5 * 365.25 * 30,
   'dollars',
   ['$5 a day is about $1,826 a year.', 'Multiply by 30, ignoring interest.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Money',
@@ -1503,7 +1483,7 @@ one(
   1e6 / (20 * 40 * 52),
   'years',
   ['That is $800 a week, or $41,600 a year.', 'Divide a million by that.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Money',
@@ -1512,49 +1492,51 @@ one(
   2 ** 29 / 100,
   'dollars',
   ['It doubles 29 times.', '2 to the 29th power is about 537 million cents.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Money',
   'gold',
   'How many kilograms does one cubic meter of gold weigh?',
-  19300,
+  fig('gold-density'),
   'kilograms',
-  ['A cubic meter of water weighs 1,000 kg.', 'Gold is about 19.3 times as dense.'],
-  'Royal Society of Chemistry',
+  [
+    `A cubic meter of water weighs ${f(K.water)} kg.`,
+    `Gold is about ${f(fig('gold-density') / K.water)} times as dense.`,
+  ],
 );
 one(
   'Money',
   'gold2',
   'Melted into one cube, how many meters wide would all the gold ever mined be?',
-  Math.cbrt(216000 / 19.3),
+  Math.cbrt((fig('gold-mined') * 1000) / fig('gold-density')),
   'meters',
   [
-    'About 216,000 tonnes of gold have been mined.',
-    'At 19.3 tonnes per cubic meter that is about 11,200 cubic meters.',
+    `About ${f(fig('gold-mined'))} tonnes of gold have been mined.`,
+    `At ${f(fig('gold-density') / 1000)} tonnes per cubic meter that is about ${r((fig('gold-mined') * 1000) / fig('gold-density'))} cubic meters.`,
   ],
-  'World Gold Council',
 );
 one(
   'Money',
   'cash',
   'How many US paper bills are in circulation worldwide for each person living in the US?',
-  55e9 / 335e6,
+  fig('notes') / fig('us-pop'),
   'bills',
   [
-    'About 55 billion Federal Reserve notes were in circulation in 2024.',
-    'The US has about 335 million people.',
+    `About ${f(fig('notes'))} Federal Reserve notes were in circulation in 2024.`,
+    `The US had about ${f(fig('us-pop'))} people.`,
   ],
-  'US Federal Reserve; US Census Bureau',
 );
 one(
   'Money',
   'cash2',
   'Stacked flat, how many kilometers high would all US paper currency in circulation reach?',
-  (55e9 * 0.00011) / 1000,
+  (fig('notes') * fig('bill-thick')) / 1e6,
   'kilometers',
-  ['About 55 billion notes were in circulation in 2024.', 'Each is about 0.11 mm thick.'],
-  `US Federal Reserve; ${BEP}`,
+  [
+    `About ${f(fig('notes'))} notes were in circulation in 2024.`,
+    `Each is about ${f(fig('bill-thick'))} mm thick.`,
+  ],
 );
 one(
   'Money',
@@ -1563,7 +1545,7 @@ one(
   1e9 / 28800 / 365,
   'years',
   ['You count 28,800 bills a day.', 'That is about 10.5 million a year.'],
-  'Arithmetic',
+  MATH,
 );
 
 // ---------- Time ----------
@@ -1575,7 +1557,7 @@ one(
   1e6 / 86400,
   'days',
   ['A day has 86,400 seconds.', 'Divide a million by that.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Time',
@@ -1584,7 +1566,7 @@ one(
   1e9 / 31557600,
   'years',
   ['A year has about 31.6 million seconds.', 'Divide a billion by that.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Time',
@@ -1593,16 +1575,18 @@ one(
   80 * 8766,
   'hours',
   ['A year has about 8,766 hours.', 'Multiply by 80.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Time',
   'moons',
   'About how many full moons does a person live through in 80 years?',
-  (80 * 365.25) / 29.53,
+  (80 * 365.25) / fig('moon-month'),
   'full moons',
-  ['Full moons come about every 29.5 days.', 'That is about 12.4 a year.'],
-  'NASA',
+  [
+    `Full moons come about every ${r(fig('moon-month'))} days.`,
+    `That is about ${r(365.25 / fig('moon-month'))} a year.`,
+  ],
 );
 one(
   'Time',
@@ -1611,7 +1595,7 @@ one(
   (80 * 2) / 7,
   'years',
   ['Weekends are two days in every seven.', 'Two sevenths of 80.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Time',
@@ -1620,25 +1604,29 @@ one(
   (Math.PI * 0.2 * YR_MIN) / 1000,
   'kilometers',
   ['Each minute it traces a circle of about 63 cm.', 'A year has about 526,000 minutes.'],
-  'Geometry',
+  MATH,
 );
 one(
   'Time',
   'egypt2',
   'How many 80-year lifetimes, end to end, reach back to the building of the Great Pyramid?',
-  4580 / 80,
+  (fig('giza-built') + NOW) / 80,
   'lifetimes',
-  ['The Great Pyramid was built around 2560 BC.', 'That is about 4,580 years ago.'],
-  'Encyclopaedia Britannica',
+  [
+    `The Great Pyramid was built around ${fig('giza-built')} BC.`,
+    `That is about ${r(fig('giza-built') + NOW)} years ago.`,
+  ],
 );
 one(
   'Time',
   'gens',
   'Counting 25 years per generation, about how many generations separate you from Julius Caesar?',
-  2070 / 25,
+  (fig('caesar-died') + NOW) / 25,
   'generations',
-  ['Caesar died in 44 BC, about 2,070 years ago.', 'Divide by 25.'],
-  'Standard 25-year generation',
+  [
+    `Caesar died in ${f(fig('caesar-died'))} BC, about ${f(fig('caesar-died') + NOW)} years ago.`,
+    'Divide by 25.',
+  ],
 );
 one(
   'Time',
@@ -1647,7 +1635,7 @@ one(
   97,
   'leap days',
   ['Every fourth year gives 100.', 'Three century years out of four are skipped.'],
-  'US Naval Observatory',
+  MATH,
 );
 
 // ---------- Everyday ----------
@@ -1659,7 +1647,7 @@ one(
   80000 / 2400,
   'days',
   ['An hour of typing gives 2,400 words.', 'Divide 80,000 by 2,400.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Everyday',
@@ -1668,7 +1656,7 @@ one(
   (250 * 30 * 365) / 90000,
   'novels',
   ['You read 7,500 words a day.', 'That is about 2.7 million words a year.'],
-  'Brysbaert 2019, average reading speed',
+  MATH,
 );
 one(
   'Everyday',
@@ -1677,7 +1665,7 @@ one(
   YR_MIN / 3,
   'songs',
   ['A year has about 526,000 minutes.', 'Divide by 3.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Everyday',
@@ -1686,7 +1674,7 @@ one(
   (3 * 365) / 24,
   'days',
   ['That is 1,095 hours a year.', 'Divide by 24.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Everyday',
@@ -1695,25 +1683,26 @@ one(
   (40 * 230) / 24,
   'days',
   ['An hour a day for 230 days is 230 hours a year.', 'Over 40 years that is 9,200 hours.'],
-  'US Census Bureau average commute',
+  MATH,
 );
 one(
   'Everyday',
   'tp',
   'Using 50 sheets a day, how many kilometers of toilet paper does one person use in 50 years?',
-  (50 * 365 * 50 * 0.1) / 1000,
+  (50 * 365 * 50 * fig('tp-length')) / 1000,
   'kilometers',
-  ['That is about 912,000 sheets.', 'Each sheet is about 10 cm long.'],
-  'Standard sheet size of about 10 cm',
+  ['That is about 912,000 sheets.', `Each sheet is about ${f(fig('tp-length') * 100)} cm long.`],
 );
 one(
   'Everyday',
   'kettle',
   'How many phone charges take as much energy as running a 2,000-watt kettle for one hour?',
-  2000 / 15,
+  2000 / fig('phone-battery'),
   'charges',
-  ['The kettle uses 2,000 watt-hours.', 'A phone battery holds about 15 watt-hours.'],
-  'Typical smartphone battery capacity',
+  [
+    'The kettle uses 2,000 watt-hours.',
+    `A typical phone battery holds about ${f(fig('phone-battery'))} watt-hours.`,
+  ],
 );
 one(
   'Everyday',
@@ -1722,377 +1711,359 @@ one(
   (60 * 8760) / 1000,
   'kilowatt-hours',
   ['A year has 8,760 hours.', '60 watts × 8,760 hours = 525,600 watt-hours.'],
-  'US Energy Information Administration',
+  MATH,
 );
 one(
   'Everyday',
   'trash',
   'How many tonnes of trash does an average American throw out over 80 years?',
-  (2.2 * 365.25 * 80) / 1000,
+  (fig('trash-rate') * 365.25 * 80) / 1000,
   'tonnes',
   [
-    'The US average is about 2.2 kg (4.9 pounds) per person a day.',
-    'That is about 0.8 tonnes a year.',
+    `The US average is about ${r(fig('trash-rate'), 2)} kg per person a day.`,
+    `That is about ${r((fig('trash-rate') * 365.25) / 1000, 2)} tonnes a year.`,
   ],
-  'US EPA municipal solid waste facts',
 );
 one(
   'Everyday',
   'uswater',
   'How many liters of water does an average American family of four use at home in a year?',
-  4 * 310 * 365,
+  4 * fig('home-water') * 365,
   'liters',
   [
-    'Each American uses about 310 liters (82 gallons) a day at home.',
+    `Each American uses about ${f(fig('home-water'))} liters a day at home.`,
     'Multiply by 4 people and 365 days.',
   ],
-  'US EPA WaterSense',
 );
 one(
   'Everyday',
   'drive',
   'How many kilometers does an average American driver cover in 50 years of driving?',
-  13500 * 1.609 * 50,
+  fig('drive-miles') * MILE * 50,
   'kilometers',
-  ['The US average is about 13,500 miles, or 21,700 km, a year.', 'Multiply by 50.'],
-  'US Federal Highway Administration',
+  [
+    `The US average is about ${r(fig('drive-miles'))} miles, or ${r(fig('drive-miles') * MILE)} km, a year.`,
+    'Multiply by 50.',
+  ],
 );
 one(
   'Everyday',
   'gas',
   'How many liters of gasoline does an average US driver burn in a decade?',
-  ((13500 * 10) / 25) * 3.785,
+  ((fig('drive-miles') * 10) / fig('fuel-economy')) * GALLON,
   'liters',
   [
-    'About 135,000 miles in ten years.',
-    'At 25 miles per gallon that is 5,400 gallons of 3.8 liters each.',
+    `About ${r(fig('drive-miles') * 10)} miles in ten years.`,
+    `At ${f(fig('fuel-economy'))} miles per gallon that is ${r((fig('drive-miles') * 10) / fig('fuel-economy'))} gallons of 3.8 liters each.`,
   ],
-  'US FHWA and EPA averages',
 );
 one(
   'Everyday',
   'tires',
   'How many times does a car tire turn during its 80,000 km life?',
-  80e6 / 2,
+  80e6 / roll('tire-width'),
   'turns',
-  ['A typical tire rolls about 2 meters per turn.', 'Divide 80 million meters by 2.'],
-  'Typical passenger tire size',
+  [
+    `A typical tire rolls about ${r(roll('tire-width'))} meters per turn.`,
+    `Divide 80 million meters by ${r(roll('tire-width'))}.`,
+  ],
 );
-one(
-  'Everyday',
-  'photos',
-  'If you took 10 phone photos a day for 50 years, how many gigabytes would they fill?',
-  (10 * 365.25 * 50 * 3) / 1000,
-  'gigabytes',
-  ['That is about 183,000 photos.', 'Allow about 3 megabytes each.'],
-  'Typical phone photo size',
-);
+
 one(
   'Everyday',
   'keys',
   'A novelist types 500 words a day. About how many keystrokes is that in a year?',
-  500 * 6 * 365,
+  500 * fig('keystrokes') * 365,
   'keystrokes',
-  ['English averages about 6 keystrokes per word with the space.', 'That is 3,000 a day.'],
-  'Standard typing measure',
+  [
+    `Typing speed counts ${f(fig('keystrokes'))} keystrokes per word, space included.`,
+    `That is ${f(500 * fig('keystrokes'))} a day.`,
+  ],
 );
 one(
   'Everyday',
   'eggs',
-  'How many eggs are produced in the United States each day?',
-  110e9 / 365,
+  'How many table eggs are produced in the United States each day?',
+  fig('us-eggs') / 365,
   'eggs',
-  ['US farms produce about 110 billion eggs a year.', 'Divide by 365.'],
-  'USDA National Agricultural Statistics Service',
+  [`US farms produce about ${f(fig('us-eggs'))} table eggs a year.`, 'Divide by 365.'],
 );
 one(
   'Everyday',
   'mail',
   'How many pieces of mail does the US Postal Service handle on an average day?',
-  112e9 / 365,
+  fig('mail-rate'),
   'pieces',
-  ['USPS handled about 112 billion pieces in 2024.', 'Divide by 365.'],
-  'US Postal Service, fiscal year 2024',
+  [
+    `In 2025 USPS handled about ${r(fig('mail-rate') / 1440)} pieces every minute.`,
+    'A day has 1,440 minutes.',
+  ],
 );
 one(
   'Everyday',
   'flights',
   'How many passengers pass through US airport security on an average day?',
-  900e6 / 365,
+  fig('tsa-screened') / 365,
   'passengers',
-  ['The TSA screened about 900 million people in 2024.', 'Divide by 365.'],
-  'US Transportation Security Administration',
+  [`The TSA screened about ${f(fig('tsa-screened'))} people in 2024.`, 'Divide by 365.'],
 );
 one(
   'Everyday',
   'worldflights',
   'About how many airline passengers fly worldwide on an average day?',
-  4.4e9 / 365,
+  fig('world-air') / 365,
   'passengers',
-  ['Airlines carried about 4.4 billion passengers in 2019.', 'Divide by 365.'],
-  'International Civil Aviation Organization',
+  [`Airlines carried about ${f(fig('world-air'))} passengers in 2019.`, 'Divide by 365.'],
 );
 one(
   'Everyday',
   'births-world',
   'About how many babies are born worldwide every hour?',
-  132e6 / 8760,
+  fig('world-births') / 8760,
   'babies',
-  ['About 132 million babies are born each year.', 'Divide by 8,760 hours.'],
-  'UN World Population Prospects',
+  [`About ${f(fig('world-births'))} babies are born each year.`, 'Divide by 8,760 hours.'],
 );
 one(
   'Everyday',
   'oil',
   'How many liters of oil does the world use every second?',
-  (100e6 * 159) / 86400,
+  (fig('oil-use') * 159) / 86400,
   'liters',
   [
-    'The world uses about 100 million barrels a day.',
+    `The world uses about ${f(fig('oil-use'))} barrels a day.`,
     'A barrel is 159 liters, and a day is 86,400 seconds.',
   ],
-  'US Energy Information Administration',
 );
 one(
   'Everyday',
   'cars',
-  'How many kilometers long would a bumper-to-bumper line of all the motor vehicles in the world be?',
-  (1.5e9 * 4.5) / 1000,
+  "Allowing 4.5 meters each, how many kilometers long would a line of all the world's motor vehicles be?",
+  (fig('vehicles') * 4.5) / 1000,
   'kilometers',
-  ['There are roughly 1.5 billion motor vehicles in the world.', 'Allow about 4.5 meters each.'],
-  'Hedges & Company and OICA fleet estimates',
+  [
+    `There are roughly ${f(fig('vehicles'))} motor vehicles in the world.`,
+    'Give each one 4.5 meters.',
+  ],
 );
 one(
   'Everyday',
   'banana',
   "How many bananas would supply an adult's food energy for one day?",
-  2000 / 105,
+  fig('calories') / fig('banana-energy'),
   'bananas',
-  ['An adult needs about 2,000 calories a day.', 'A medium banana has about 105 calories.'],
-  'USDA FoodData Central',
+  [
+    `An adult needs about ${f(fig('calories'))} calories a day.`,
+    `A medium banana has about ${f(fig('banana-energy'))} calories.`,
+  ],
 );
-one(
-  'Everyday',
-  'rice',
-  'About how many grains are in a one-kilogram bag of rice?',
-  1000 / 0.02,
-  'grains',
-  ['A grain of rice weighs about 20 milligrams.', 'That is 50 grains per gram.'],
-  'Typical milled rice grain weight',
-);
+
 one(
   'Everyday',
   'wheat',
   'How many kilograms of wheat does one hectare of farmland yield in a typical year worldwide?',
-  3600,
+  fig('wheat-yield'),
   'kilograms',
-  ['The world average yield is about 3.6 tonnes per hectare.', 'A hectare is 100 m by 100 m.'],
-  'UN Food and Agriculture Organization',
+  [
+    `The world average yield is about ${r(fig('wheat-yield') / 1000, 2)} tonnes per hectare.`,
+    'A hectare is 100 m by 100 m.',
+  ],
 );
 one(
   'Everyday',
   'crowd-earth',
   'Giving each person one square meter, how many square kilometers would all humans stand in?',
-  8.1e9 / 1e6,
+  K.people / 1e6,
   'square kilometers',
-  ['There are about 8.1 billion people.', 'A square kilometer holds a million square meters.'],
-  'UN World Population Prospects',
+  [
+    `There are about ${r(K.people, 2)} people.`,
+    'A square kilometer holds a million square meters.',
+  ],
 );
 one(
   'Everyday',
   'hand-earth',
-  'If everyone on Earth held hands in one line, how many times would it wrap around the equator?',
-  (8.1e9 * 1.5) / 1000 / 40075,
+  'If everyone on Earth held hands in one line, 1.5 m each, how many times would it wrap around the equator?',
+  (K.people * 1.5) / 1000 / K.equator,
   'times',
   [
-    'Allow about 1.5 m per person with arms out.',
-    '8.1 billion people stretch about 12 million km.',
-    'The equator is about 40,000 km.',
+    'Give each person 1.5 m with arms out.',
+    `${r(K.people, 2)} people stretch about ${r((K.people * 1.5) / 1000, 2)} km.`,
+    `The equator is about ${r(K.equator, 2)} km.`,
   ],
-  'UN World Population Prospects; NASA',
 );
 one(
   'Everyday',
   'books',
-  'How many kilometers of shelving would the books of the Library of Congress fill?',
-  (25e6 * 0.03) / 1000,
+  'At 3 cm per book, how many kilometers of shelving would the books of the Library of Congress fill?',
+  (fig('loc-books') * 0.03) / 1000,
   'kilometers',
-  ['The library holds about 25 million cataloged books.', 'Allow about 3 cm of shelf per book.'],
-  'Library of Congress general information',
+  [
+    `The library holds about ${f(fig('loc-books'))} cataloged books.`,
+    'Give each book 3 cm of shelf.',
+  ],
 );
 one(
   'Everyday',
   'wiki',
   'Reading one article every 10 minutes around the clock, how many years would all of English Wikipedia take?',
-  (7e6 * 10) / YR_MIN,
+  (fig('wiki-articles') * 10) / YR_MIN,
   'years',
   [
-    'English Wikipedia has about 7 million articles.',
+    `English Wikipedia has about ${f(fig('wiki-articles'))} articles.`,
     'You would read 144 a day, about 52,600 a year.',
   ],
-  'Wikipedia size statistics',
 );
 one(
   'Everyday',
   'bricks',
   'About how many standard bricks are in a solid wall 10 m long, 2 m high, and one brick thick?',
-  (10 / 0.225) * (2 / 0.075),
+  (10 / fig('brick-length')) * (2 / fig('brick-height')),
   'bricks',
   [
-    'With mortar, each brick face is about 22.5 × 7.5 cm.',
-    'That is about 60 bricks per square meter over 20 square meters.',
+    `With mortar, each brick face is about ${f(fig('brick-length') * 100)} × ${f(fig('brick-height') * 100)} cm.`,
+    `That is about ${r(1 / (fig('brick-length') * fig('brick-height')), 2)} bricks per square meter over 20 square meters.`,
   ],
-  'UK standard brick dimensions',
 );
-one(
-  'Everyday',
-  'paint',
-  'How many liters of paint does it take to give two coats to 150 square meters of wall?',
-  300 / 10,
-  'liters',
-  [
-    'Two coats means covering 300 square meters.',
-    'A liter of paint covers about 10 square meters.',
-  ],
-  'Typical paint coverage',
-);
+
 one(
   'Everyday',
   'airweight',
   'How many kilograms does the air in a 5 × 4 × 2.5 meter room weigh?',
-  50 * 1.2,
+  50 * fig('air-density'),
   'kilograms',
-  ['The room holds 50 cubic meters.', 'Air weighs about 1.2 kg per cubic meter.'],
-  'International Standard Atmosphere',
+  [
+    'The room holds 50 cubic meters.',
+    `Air weighs about ${f(fig('air-density'))} kg per cubic meter.`,
+  ],
 );
 one(
   'Everyday',
   'snow',
   'How many tonnes does 30 cm of fresh snow weigh on a 100 square meter roof?',
-  3,
+  (30 * K.water) / fig('snow-ratio') / 1000,
   'tonnes',
   [
     'That is 30 cubic meters of snow.',
-    'Fresh snow is about a tenth as dense as water, 100 kg per cubic meter.',
+    `On average ${f(fig('snow-ratio'))} cm of snow holds 1 cm of water, so about ${r(K.water / fig('snow-ratio'), 2)} kg per cubic meter.`,
   ],
-  'NOAA National Severe Storms Laboratory',
 );
 
 // ---------- Sport ----------
 
 one(
   'Sport',
-  'marathon-steps',
-  'About how many steps does a runner take in a marathon?',
-  42195 / 1.1,
-  'steps',
-  ['A marathon is 42,195 meters.', 'A recreational runner covers about 1.1 m per step.'],
-  'World Athletics',
-);
-one(
-  'Sport',
   'bolt',
   'If Usain Bolt could hold his 100 m record pace for a whole marathon, how many minutes would it take?',
-  ((42195 / 100) * 9.58) / 60,
+  (((K.marathon * 1000) / 100) * fig('bolt-record')) / 60,
   'minutes',
-  ['His record is 9.58 seconds per 100 m.', 'A marathon is about 422 of those.'],
-  'World Athletics',
+  [
+    `His record is ${f(fig('bolt-record'))} seconds per 100 m.`,
+    `A marathon is about ${r(K.marathon * 10)} of those.`,
+  ],
 );
 one(
   'Sport',
   'swim',
   'How many lengths of an Olympic pool add up to a marathon?',
-  42195 / 50,
+  (K.marathon * 1000) / fig('pool-length'),
   'lengths',
-  ['A marathon is 42,195 m.', 'An Olympic pool is 50 m long.'],
-  'World Aquatics',
+  [
+    `A marathon is ${f(K.marathon * 1000)} m.`,
+    `An Olympic pool is ${f(fig('pool-length'))} m long.`,
+  ],
 );
 one(
   'Sport',
   'channel',
   'How many lengths of an Olympic pool equal a swim across the English Channel?',
-  34000 / 50,
+  (fig('dover-width') * 1000) / fig('pool-length'),
   'lengths',
-  ['The shortest crossing is about 34 km.', 'Each length is 50 m.'],
-  'Channel Swimming Association',
+  [
+    `The shortest crossing is about ${f(fig('dover-width'))} km.`,
+    `Each length is ${f(fig('pool-length'))} m.`,
+  ],
 );
 one(
   'Sport',
   'golf',
   'How many golf balls lined up would stretch the length of a 400-meter hole?',
-  400 / 0.0427,
+  400 / fig('golf-width'),
   'golf balls',
-  ['A golf ball is 4.27 cm across.', 'About 23 balls fit in a meter.'],
-  'R&A Rules of Golf',
+  [
+    `A golf ball is ${f(fig('golf-width') * 100)} cm across.`,
+    `About ${r(1 / fig('golf-width'), 2)} balls fit in a meter.`,
+  ],
 );
 one(
   'Sport',
   'tour',
   'About how many pedal revolutions does a rider make over a whole Tour de France?',
-  (3400 / 40) * 60 * 85,
+  fig('tour-hours') * 60 * fig('cadence'),
   'revolutions',
   [
-    'The race is about 3,400 km at around 40 km/h, or 85 hours.',
-    'Riders turn the pedals about 85 times a minute.',
+    `The 2024 Tour de France winner rode for about ${r(fig('tour-hours'))} hours.`,
+    `Riders turn the pedals about ${f(fig('cadence'))} times a minute.`,
   ],
-  'Tour de France averages',
 );
 one(
   'Sport',
   'soccer',
   'How many kilometers does a professional midfielder run over a 38-game season?',
-  11 * 38,
+  fig('soccer-run') * 38,
   'kilometers',
-  ['Midfielders cover about 11 km a match.', 'Multiply by 38.'],
-  'Typical top-league tracking data',
+  [`Top players cover about ${f(fig('soccer-run'))} km a match.`, 'Multiply by 38.'],
 );
 one(
   'Sport',
   'baseball',
-  'How many baseballs laid side by side would span the 27.4 meters between bases?',
-  27.43 / 0.074,
+  `How many baseballs laid side by side would span the ${r(fig('base-gap'))} meters between bases?`,
+  fig('base-gap') / fig('baseball-width'),
   'baseballs',
-  ['A baseball is about 7.4 cm across.', 'The bases are 90 feet, or 27.4 m, apart.'],
-  'Official Baseball Rules',
+  [
+    `A baseball is about ${f(fig('baseball-width') * 100)} cm across.`,
+    `The bases are ${r(fig('base-gap'))} m apart.`,
+  ],
 );
 one(
   'Sport',
   'everest-stairs',
   'Climbing 10 floors a day, how many days would it take to climb the height of Everest?',
-  8849 / 30,
+  fig('everest-height') / (10 * fig('storey-height')),
   'days',
-  ['Everest is 8,849 m tall.', 'Ten floors is about 30 meters.'],
-  'Nepal and China survey, 2020',
+  [
+    `Everest is ${f(fig('everest-height'))} m tall.`,
+    `Ten floors is about ${f(10 * fig('storey-height'))} meters.`,
+  ],
 );
 one(
   'Sport',
   'track',
   "Running one 400 m lap a day, how many years would it take to cover the length of Earth's equator?",
-  40075 / 0.4 / 365.25,
+  K.equator / 0.4 / 365.25,
   'years',
-  ['The equator is about 40,075 km, or 100,000 laps.', 'Divide by 365 laps a year.'],
-  'NASA',
+  [
+    `The equator is about ${f(K.equator)} km, or ${f(K.equator / 0.4)} laps.`,
+    'Divide by 365 laps a year.',
+  ],
 );
 one(
   'Sport',
   'pingpong',
   'About how many table tennis balls would fill a one-cubic-meter box?',
-  0.6 / ((Math.PI / 6) * 0.04 ** 3),
+  fig('packing') / ((Math.PI / 6) * fig('pingpong-width') ** 3),
   'balls',
   [
-    'Each ball is 4 cm across, about 33.5 cubic cm.',
-    'Loosely packed balls fill about 60% of the space.',
+    `Each ball is ${f(fig('pingpong-width') * 100)} cm across, about ${r((Math.PI / 6) * fig('pingpong-width') ** 3 * 1e6)} cubic cm.`,
+    `Loosely packed balls fill about ${f(fig('packing') * 100)}% of the space.`,
   ],
-  'ITTF ball size; random packing of spheres',
 );
 one(
   'Sport',
   'court-people',
   'How many people could stand on a basketball court at four per square meter?',
-  28 * 15 * 4,
+  fig('court-area') * 4,
   'people',
-  ['An international court is 28 × 15 m, or 420 square meters.', 'Multiply by 4.'],
-  'FIBA court dimensions',
+  [`An international court covers ${f(fig('court-area'))} square meters.`, 'Multiply by 4.'],
 );
 
 // ---------- More Earth ----------
@@ -2101,85 +2072,91 @@ one(
   'Earth',
   'sahara',
   'How many soccer pitches would fit in the Sahara?',
-  (9.2e6 * 1e6) / 7140,
+  (fig('sahara-area') * 1e6) / K.pitch,
   'pitches',
-  ['The Sahara covers about 9.2 million square km.', 'About 140 pitches fit in a square km.'],
-  'Encyclopaedia Britannica',
+  [
+    `The Sahara covers about ${f(fig('sahara-area'))} square km.`,
+    `About ${r(1e6 / K.pitch, 2)} pitches fit in a square km.`,
+  ],
 );
 one(
   'Earth',
   'plates',
-  'Tectonic plates drift about 5 cm a year. How many kilometers is that in 10 million years?',
-  (0.05 * 1e7) / 1000,
+  `Tectonic plates drift about ${f(fig('plate-drift'))} cm a year. How many kilometers is that in 10 million years?`,
+  (fig('plate-drift') * 1e7) / 1e5,
   'kilometers',
-  ['5 cm a year is 50 km per million years.', 'Multiply by 10.'],
-  'US Geological Survey',
+  [
+    `${f(fig('plate-drift'))} cm a year is ${f(fig('plate-drift') * 10)} km per million years.`,
+    'Multiply by 10.',
+  ],
 );
 one(
   'Earth',
   'core',
   'Dropping at 10 km/h, how many days would it take to reach the center of Earth?',
-  6371 / 240,
+  fig('earth-radius') / 240,
   'days',
-  ["Earth's center is about 6,371 km down.", 'At 10 km/h you cover 240 km a day.'],
-  'NASA',
+  [
+    `Earth's center is about ${f(fig('earth-radius'))} km down.`,
+    'At 10 km/h you cover 240 km a day.',
+  ],
 );
 one(
   'Earth',
   'lightning',
   'About how many lightning flashes happen on Earth in a day?',
-  44 * 86400,
+  fig('lightning-rate') * 86400,
   'flashes',
-  ['Satellites count about 44 flashes a second worldwide.', 'A day has 86,400 seconds.'],
-  'NASA lightning observations, Christian et al. 2003',
+  [
+    `Satellites count about ${f(fig('lightning-rate'))} flashes a second worldwide.`,
+    'A day has 86,400 seconds.',
+  ],
 );
 one(
   'Earth',
   'greenland',
   'How many Olympic pools could the Greenland ice sheet fill?',
-  (2.9e6 * 1e9) / 2500,
+  (fig('greenland-ice') * 1e9) / K.pool,
   'pools',
   [
-    'Greenland holds about 2.9 million cubic km of ice.',
-    'A cubic km equals 400,000 Olympic pools.',
+    `Greenland holds about ${f(fig('greenland-ice'))} cubic km of ice.`,
+    `A cubic km equals ${f(1e9 / K.pool)} Olympic pools.`,
   ],
-  'US National Snow and Ice Data Center',
 );
 one(
   'Earth',
   'wall',
   'Walking 30 km a day, how many days would it take to walk every section of the Great Wall of China?',
-  21196 / 30,
+  fig('wall-length') / 30,
   'days',
-  ['A 2012 survey measured about 21,200 km of walls in all.', 'Divide by 30.'],
-  "China's State Administration of Cultural Heritage",
+  [`A 2012 survey measured about ${r(fig('wall-length'))} km of walls in all.`, 'Divide by 30.'],
 );
 one(
   'Earth',
   'sound-earth',
   'How many hours would sound take to travel once around the equator?',
-  40075000 / 343 / 3600,
+  (K.equator * 1000) / fig('sound-speed') / 3600,
   'hours',
-  ['The equator is about 40,075 km.', 'Sound travels about 1,235 km/h.'],
-  'NASA',
+  [
+    `The equator is about ${f(K.equator)} km.`,
+    `Sound travels about ${f(Math.round(fig('sound-speed') * 3.6))} km/h.`,
+  ],
 );
 one(
   'Earth',
   'light-earth',
   'How many times could light circle Earth in one second?',
-  299792 / 40075,
+  LIGHT_SPEED / K.equator,
   'times',
-  ['Light travels 299,792 km in a second.', 'The equator is 40,075 km.'],
-  'NASA',
+  ['Light travels 299,792 km in a second.', `The equator is ${f(K.equator)} km.`],
 );
 one(
   'Earth',
   'jet',
   'Flying nonstop at 900 km/h, how many hours would a lap of the equator take?',
-  40075 / 900,
+  K.equator / 900,
   'hours',
-  ['The equator is about 40,075 km.', 'Divide by 900.'],
-  'NASA',
+  [`The equator is about ${f(K.equator)} km.`, 'Divide by 900.'],
 );
 
 // ---------- More one-offs ----------
@@ -2188,10 +2165,12 @@ one(
   'Space',
   'moon-earths',
   'About how many Moons would fit inside Earth by volume?',
-  (12742 / 3475) ** 3,
+  (K.earth / K.moonWide) ** 3,
   'Moons',
-  ['Earth is about 3.67 times as wide as the Moon.', 'Cube that ratio to compare volumes.'],
-  NASA,
+  [
+    `Earth is about ${r(K.earth / K.moonWide)} times as wide as the Moon.`,
+    'Cube that ratio to compare volumes.',
+  ],
 );
 one(
   'Space',
@@ -2200,224 +2179,225 @@ one(
   225e6 / 299792 / 60,
   'minutes',
   ['Radio travels at about 300,000 km per second.', 'That works out to 18 million km a minute.'],
-  NASA,
+  MATH,
 );
 one(
   'Space',
   'apollo',
   'Apollo 11 took about three days to reach the Moon. What was its average speed in km/h?',
-  MOON / 76,
+  K.moon / fig('apollo-transit'),
   'km/h',
-  ['The Moon is about 384,400 km away.', 'The trip to lunar orbit took about 76 hours.'],
-  'NASA Apollo 11 mission log',
+  [
+    `The Moon is about ${f(K.moon)} km away.`,
+    `The trip to lunar orbit took about ${r(fig('apollo-transit'), 2)} hours.`,
+  ],
 );
 one(
   'Space',
   'galaxy',
   'How many years would light need to cross the Milky Way?',
-  100000,
+  fig('galaxy-width'),
   'years',
   [
-    'The disk of the Milky Way is about 100,000 light-years across.',
+    `The disk of the Milky Way is about ${f(fig('galaxy-width'))} light-years across.`,
     'Light covers one light-year each year.',
   ],
-  'NASA',
 );
 one(
   'Space',
   'galyear',
   'How many trips around the center of the Milky Way has the Sun made in its lifetime?',
-  4.6e9 / 230e6,
+  fig('sun-age') / fig('galaxy-lap'),
   'trips',
   [
-    'The Sun is about 4.6 billion years old.',
-    'One lap of the galaxy takes about 230 million years.',
+    `The Sun is about ${f(fig('sun-age'))} years old.`,
+    `One lap of the galaxy takes about ${f(fig('galaxy-lap'))} years.`,
   ],
-  'NASA',
 );
 one(
   'Space',
   'jupiter-day',
   'How many times does Jupiter spin during one Earth week?',
-  168 / 9.9,
+  168 / fig('jupiter-day'),
   'turns',
-  ['A day on Jupiter lasts just under 10 hours.', 'A week has 168 hours.'],
-  NASA,
+  [`A day on Jupiter lasts about ${f(fig('jupiter-day'))} hours.`, 'A week has 168 hours.'],
 );
 one(
   'Space',
   'saturn-rings',
   "How many Earths side by side would span Saturn's main rings?",
-  280000 / 12742,
+  (2 * fig('saturn-rings')) / K.earth,
   'Earths',
-  ["Saturn's main rings stretch about 280,000 km across.", 'Earth is about 12,740 km across.'],
-  'NASA',
+  [
+    `Saturn's main rings stretch about ${f(2 * fig('saturn-rings'))} km across.`,
+    `Earth is about ${f(Math.round(K.earth / 10) * 10)} km across.`,
+  ],
 );
 one(
   'Space',
   'hubble',
   'How many orbits did the Hubble Space Telescope complete in its first 30 years?',
-  (30 * 365.25 * 1440) / 95,
+  (30 * 365.25 * 1440) / fig('hubble-orbit'),
   'orbits',
   [
-    'Hubble circles Earth about every 95 minutes.',
-    'That is about 15 orbits a day, or 5,500 a year.',
+    `Hubble circles Earth about every ${f(fig('hubble-orbit'))} minutes.`,
+    `That is about ${r(1440 / fig('hubble-orbit'), 2)} orbits a day, or ${r((365.25 * 1440) / fig('hubble-orbit'), 2)} a year.`,
   ],
-  'NASA Hubble facts',
 );
 one(
   'Space',
   'stars-count',
-  'Counting one star per second, how many years would it take to count 100 billion stars in the Milky Way?',
-  1e11 / 31557600,
+  `Counting one star per second, how many years would it take to count ${f(fig('galaxy-stars'))} stars in the Milky Way?`,
+  fig('galaxy-stars') / 31557600,
   'years',
   [
     'A year has about 31.6 million seconds.',
-    'A billion seconds is about 32 years, so multiply by 100.',
+    `A billion seconds is about 32 years, so multiply by ${f(fig('galaxy-stars') / 1e9)}.`,
   ],
-  'NASA',
 );
 
 one(
   'Earth',
   'kola',
   'How many Empire State Buildings stacked up would fill the depth of the deepest hole ever drilled?',
-  12262 / 443,
+  fig('kola-depth') / fig('empire-height'),
   'buildings',
   [
-    'The Kola Superdeep Borehole in Russia reached about 12,260 m.',
-    'The Empire State Building is 443 m to its tip.',
+    `The Kola Superdeep Borehole in Russia reached about ${f(fig('kola-depth'))} m.`,
+    `The Empire State Building is ${f(fig('empire-height'))} m to its tip.`,
   ],
-  'Encyclopaedia Britannica; CTBUH',
 );
 one(
   'Earth',
   'hawaii-move',
-  'The Pacific Plate carries Hawaii about 7 cm a year. How many kilometers is that in 5 million years?',
-  (0.07 * 5e6) / 1000,
+  `The Pacific Plate carries Hawaii about ${f(fig('hawaii-drift'))} cm a year. How many kilometers is that in 5 million years?`,
+  (fig('hawaii-drift') * 5e6) / 1e5,
   'kilometers',
-  ['7 cm a year is 70 km every million years.', 'Multiply by 5.'],
-  'US Geological Survey',
+  [
+    `${f(fig('hawaii-drift'))} cm a year is ${f(fig('hawaii-drift') * 10)} km every million years.`,
+    'Multiply by 5.',
+  ],
 );
 one(
   'Earth',
   'amazon-day',
   'How many cubic kilometers of water does the Amazon River pour into the sea in a day?',
-  (209000 * 86400) / 1e9,
+  (fig('amazon-flow') * 86400) / 1e9,
   'cubic kilometers',
   [
-    'The Amazon carries about 209,000 cubic meters a second.',
+    `The Amazon carries about ${f(fig('amazon-flow'))} cubic meters a second.`,
     'A cubic kilometer is a billion cubic meters.',
   ],
-  'Encyclopaedia Britannica',
 );
 one(
   'Earth',
   'baikal',
   'How many years of flow from the Niagara River would it take to fill Lake Baikal?',
-  23600e9 / 5800 / 31557600,
+  (fig('baikal-volume') * 1e9) / fig('niagara-river-flow') / 31557600,
   'years',
   [
-    'Lake Baikal holds about 23,600 cubic km.',
-    'The Niagara River carries about 5,800 cubic meters a second.',
-    'That is about 183 cubic km a year.',
+    `Lake Baikal holds about ${f(fig('baikal-volume'))} cubic km.`,
+    `The Niagara River carries about ${r(fig('niagara-river-flow'), 2)} cubic meters a second.`,
+    `That is about ${r((fig('niagara-river-flow') * 31557600) / 1e9)} cubic km a year.`,
   ],
-  'Encyclopaedia Britannica; International Joint Commission',
 );
 one(
   'Earth',
   'canyon',
   'How many Statues of Liberty stacked up would reach from the bottom of the Grand Canyon to the rim?',
-  1600 / 93,
+  fig('canyon-depth') / fig('liberty-height'),
   'statues',
   [
-    'The canyon averages about 1,600 m deep.',
-    'The Statue of Liberty is 93 m from ground to torch.',
+    `The canyon averages about ${f(fig('canyon-depth'))} m deep.`,
+    `The Statue of Liberty is ${f(fig('liberty-height'))} m from ground to torch.`,
   ],
-  'US National Park Service',
 );
 one(
   'Earth',
   'dead-sea',
   'About how many kilograms of salt are dissolved in one cubic meter of seawater?',
-  35,
+  (K.water * fig('sea-salt')) / 100,
   'kilograms',
-  ['A cubic meter of water is about 1,000 kg.', 'Seawater is about 3.5% salt.'],
-  'US Geological Survey',
+  [
+    `A cubic meter of water is about ${f(K.water)} kg.`,
+    `Seawater is about ${f(fig('sea-salt'))}% salt.`,
+  ],
 );
 one(
   'Earth',
   'fresh',
   'Of every 10,000 liters of water on Earth, about how many liters are fresh water?',
-  250,
+  100 * fig('fresh-share'),
   'liters',
-  ["Only about 2.5% of Earth's water is fresh.", 'Most of that is locked in ice and underground.'],
-  'US Geological Survey',
+  [
+    `Only about ${f(fig('fresh-share'))}% of Earth's water is fresh.`,
+    'Most of that is locked in ice and underground.',
+  ],
 );
 one(
   'Earth',
   'land-share',
   'If all the land on Earth were divided equally, how many soccer pitches would each person get?',
-  149e12 / 8.1e9 / 7140,
+  (fig('land-area') * 1e6) / K.people / K.pitch,
   'pitches',
   [
-    'Earth has about 149 million square km of land.',
-    'Shared by 8.1 billion people, that is about 18,400 square meters each.',
-    'A pitch is about 7,140 square meters.',
+    `Earth has about ${f(fig('land-area'))} square km of land.`,
+    `Shared by ${r(K.people, 2)} people, that is about ${r((fig('land-area') * 1e6) / K.people)} square meters each.`,
+    `A pitch is about ${f(K.pitch)} square meters.`,
   ],
-  'NASA; UN; FIFA',
 );
 
 one(
   'Nature',
   'redwood',
   'How many double-decker buses stacked up would match the tallest known tree?',
-  116 / 4.4,
+  fig('hyperion-height') / fig('decker-height'),
   'buses',
   [
-    'Hyperion, a coast redwood, is about 116 m tall.',
-    'A London double-decker is about 4.4 m tall.',
+    `Hyperion, a coast redwood, is about ${f(fig('hyperion-height'))} m tall.`,
+    `A London double-decker is about ${f(fig('decker-height'))} m tall.`,
   ],
-  'US National Park Service; Transport for London',
 );
 one(
   'Nature',
   'sequoia',
-  'About how many bathtubs of water would match the volume of wood in the trunk of General Sherman, the largest tree?',
-  1487 / 0.15,
-  'bathtubs',
-  ['Its trunk holds about 1,487 cubic meters.', 'A bathtub holds about 0.15 cubic meters.'],
-  'US National Park Service',
+  "About how many baths' worth of water would match the volume of wood in the trunk of General Sherman, the largest tree?",
+  (fig('sherman-volume') * 1000) / K.bath,
+  'baths',
+  [
+    `Its trunk holds about ${f(fig('sherman-volume'))} cubic meters.`,
+    `A bath takes about ${f(K.bath / 1000)} cubic meters.`,
+  ],
 );
 one(
   'Nature',
   'cattle',
   'About how many cattle are there in the world for every 100 people?',
-  (1.55e9 / 8e9) * 100,
+  (fig('cattle') / K.people) * 100,
   'cattle',
   [
-    'There are roughly 1.55 billion cattle worldwide.',
-    'That compares with about 8 billion people.',
+    `There are roughly ${f(fig('cattle'))} cattle worldwide.`,
+    `That compares with about ${r(K.people, 2)} people.`,
   ],
-  'UN Food and Agriculture Organization, FAOSTAT',
 );
 one(
   'Nature',
   'godwit',
   'A bar-tailed godwit flew about 13,500 km nonstop in 11 days. What was its average speed in km/h?',
-  13560 / (11 * 24),
+  fig('godwit-flight') / (11 * 24),
   'km/h',
-  ['Eleven days is 264 hours.', 'Divide 13,560 km by 264.'],
-  'US Geological Survey, 2022 tracking record',
+  ['Eleven days is 264 hours.', `Divide ${f(fig('godwit-flight'))} km by 264.`],
 );
 one(
   'Nature',
   'bamboo',
-  'The fastest bamboo grows about 90 cm a day. How many days would it need to grow as tall as a 10-story building?',
-  3000 / 90,
+  `The fastest bamboo grows about ${f(Math.round(fig('bamboo-growth') / 10) * 10)} cm a day. How many days would it need to grow as tall as a 10-story building?`,
+  (10 * fig('storey-height') * 100) / fig('bamboo-growth'),
   'days',
-  ['Ten stories is about 30 m, or 3,000 cm.', 'Divide by 90 cm a day.'],
-  'Guinness World Records, fastest-growing plant',
+  [
+    `Ten stories is about ${f(10 * fig('storey-height'))} m, or ${f(1000 * fig('storey-height'))} cm.`,
+    `Divide by ${f(Math.round(fig('bamboo-growth') / 10) * 10)} cm a day.`,
+  ],
 );
 one(
   'Nature',
@@ -2426,35 +2406,32 @@ one(
   17 * 365.25,
   'days',
   ['Each year has about 365 days.', 'Multiply by 17.'],
-  'Smithsonian Institution',
+  MATH,
 );
 
 one(
   'Body',
   'bones',
   'How many bones are there altogether in a classroom of 30 adults?',
-  30 * 206,
+  30 * fig('bones'),
   'bones',
-  ['An adult skeleton has 206 bones.', 'Multiply by 30.'],
-  'Cleveland Clinic',
+  [`An adult skeleton has ${f(fig('bones'))} bones.`, 'Multiply by 30.'],
 );
 one(
   'Body',
   'teeth',
   'How many teeth are there altogether among 1,000 adults with a full set, wisdom teeth included?',
-  32000,
+  1000 * fig('teeth'),
   'teeth',
-  ['A full adult set has 32 teeth.', 'Multiply by 1,000.'],
-  'American Dental Association',
+  [`A full adult set has ${f(fig('teeth'))} teeth.`, 'Multiply by 1,000.'],
 );
 one(
   'Body',
   'blood-town',
   'How many liters of blood are flowing in a town of 10,000 adults?',
-  50000,
+  10000 * fig('blood-volume'),
   'liters',
-  ['An adult has about 5 liters of blood.', 'Multiply by 10,000.'],
-  'American Red Cross',
+  [`An adult has about ${f(fig('blood-volume'))} liters of blood.`, 'Multiply by 10,000.'],
 );
 one(
   'Body',
@@ -2463,7 +2440,7 @@ one(
   3 * 365.25 * 50,
   'meals',
   ['That is about 1,096 meals a year.', 'Multiply by 50 years.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Body',
@@ -2472,44 +2449,49 @@ one(
   8 * 200 * 25,
   'kilometers',
   ['That is 1,600 km a year.', 'Multiply by 25 years.'],
-  'Arithmetic from the stated assumptions',
+  MATH,
 );
 one(
   'Body',
   'heart-day',
   'About how many times does your heart beat during a two-hour film?',
-  70 * 120,
+  fig('heart-rate') * 120,
   'beats',
-  ['A resting heart beats about 70 times a minute.', 'Two hours is 120 minutes.'],
-  AHA,
+  [
+    `A resting heart beats about ${f(fig('heart-rate'))} times a minute.`,
+    'Two hours is 120 minutes.',
+  ],
 );
 one(
   'Body',
   'speak-books',
   'If everything an average person said in a year were printed, about how many 80,000-word books would it fill?',
-  (16000 * 365) / 80000,
+  (fig('words-spoken') * 365) / 80000,
   'books',
-  ['Adults speak roughly 16,000 words a day.', 'That is about 5.8 million words a year.'],
-  'Mehl et al. 2007, Science',
+  [
+    `Adults speak roughly ${f(fig('words-spoken'))} words a day.`,
+    `That is about ${r(fig('words-spoken') * 365, 2)} words a year.`,
+  ],
 );
 
 one(
   'Money',
   'nickels',
   'How many kilograms does $500 in US nickels weigh?',
-  50,
+  (10000 * fig('nickel-mass')) / 1000,
   'kilograms',
-  ['That is 10,000 nickels.', 'Each nickel weighs exactly 5 grams.'],
-  MINT,
+  ['That is 10,000 nickels.', `Each nickel weighs exactly ${f(fig('nickel-mass'))} grams.`],
 );
 one(
   'Money',
   'dimes',
   'How many US dimes laid edge to edge would stretch one kilometer?',
-  1000 / 0.01791,
+  1e6 / fig('dime-width'),
   'dimes',
-  ['A dime is 17.91 mm across.', 'About 56 dimes fit in a meter.'],
-  MINT,
+  [
+    `A dime is ${f(fig('dime-width'))} mm across.`,
+    `About ${r(1000 / fig('dime-width'), 2)} dimes fit in a meter.`,
+  ],
 );
 one(
   'Money',
@@ -2518,7 +2500,7 @@ one(
   1000 * 1.07 ** 50,
   'dollars',
   ['At 7%, money doubles about every 10 years.', 'Five doublings multiplies it by about 30.'],
-  'Compound interest arithmetic',
+  MATH,
 );
 one(
   'Money',
@@ -2527,16 +2509,15 @@ one(
   10000 * 365.25 * 2026,
   'dollars',
   ['That is about 740,000 days.', 'Multiply by $10,000.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Money',
   'hundred',
   'How many kilograms would a billion dollars weigh in $100 bills?',
-  10000,
+  (1e7 * fig('bill-mass')) / 1000,
   'kilograms',
-  ['That is 10 million bills.', 'Each weighs about 1 gram.'],
-  BEP,
+  ['That is 10 million bills.', `Each weighs about ${f(fig('bill-mass'))} gram.`],
 );
 one(
   'Money',
@@ -2545,7 +2526,7 @@ one(
   1500 * 360,
   'dollars',
   ['That is $18,000 a year.', 'Multiply by 30.'],
-  'Arithmetic',
+  MATH,
 );
 
 one(
@@ -2555,7 +2536,7 @@ one(
   28 * 1440,
   'minutes',
   ['A day has 1,440 minutes.', 'Multiply by 28.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Time',
@@ -2564,7 +2545,7 @@ one(
   40 * 48 * 40,
   'hours',
   ['That is 1,920 hours a year.', 'Multiply by 40.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Time',
@@ -2573,7 +2554,7 @@ one(
   6 * 180 * 12,
   'hours',
   ['That is 1,080 hours a year.', 'Multiply by 12.'],
-  'Typical US school calendar',
+  MATH,
 );
 one(
   'Time',
@@ -2582,7 +2563,7 @@ one(
   365242,
   'days',
   ['A calendar year averages about 365.24 days.', 'Multiply by 1,000.'],
-  'Gregorian calendar average',
+  MATH,
 );
 one(
   'Time',
@@ -2591,39 +2572,29 @@ one(
   (45 * 3652) / 1440,
   'days',
   ['That is about 164,000 minutes.', 'Divide by 1,440 minutes in a day.'],
-  'Arithmetic',
+  MATH,
 );
 
 one(
   'Everyday',
   'container',
-  'How many 12-meter shipping containers end to end would stretch from London to Edinburgh, about 530 km?',
-  530000 / 12.2,
+  `How many 12-meter shipping containers end to end would stretch from London to Edinburgh, about ${f(apart('London', 'Edinburgh'))} km?`,
+  (apart('London', 'Edinburgh') * 1000) / fig('container-long'),
   'containers',
-  ['A standard 40-foot container is 12.2 m long.', 'About 82 fit in a kilometer.'],
-  'ISO shipping container dimensions',
+  [
+    `A standard 40-foot container is ${f(fig('container-long'))} m long.`,
+    `About ${r(1000 / fig('container-long'), 2)} fit in a kilometer.`,
+  ],
 );
 one(
   'Everyday',
   'ship',
   'A container ship carrying 20,000 twenty-foot containers unloads them into one line. How many kilometers long is it?',
-  (20000 * 6.06) / 1000,
+  (20000 * fig('container-length')) / 1000,
   'kilometers',
-  ['A twenty-foot container is about 6.06 m long.', 'Multiply by 20,000.'],
-  'ISO shipping container dimensions',
+  [`A twenty-foot container is about ${f(fig('container-length'))} m long.`, 'Multiply by 20,000.'],
 );
-one(
-  'Everyday',
-  'novel-letters',
-  'About how many letters are in a 300-page novel?',
-  300 * 300 * 4.7,
-  'letters',
-  [
-    'A page holds around 300 words, so 90,000 words.',
-    'English words average just under 5 letters.',
-  ],
-  'Typical page count and English word length',
-);
+
 one(
   'Everyday',
   'wifi',
@@ -2631,16 +2602,18 @@ one(
   8e6 / 100 / 3600,
   'hours',
   ['A terabyte is 8 million megabits.', 'At 100 per second that takes 80,000 seconds.'],
-  'Unit conversion',
+  MATH,
 );
 one(
   'Everyday',
   'pixels',
   'How many pixels are on a 4K television screen?',
-  3840 * 2160,
+  fig('uhd-width') * fig('uhd-height'),
   'pixels',
-  ['A 4K UHD screen is 3,840 pixels wide and 2,160 tall.', 'Multiply the two.'],
-  'ITU UHD standard',
+  [
+    `A 4K UHD screen is ${f(fig('uhd-width'))} pixels wide and ${f(fig('uhd-height'))} tall.`,
+    'Multiply the two.',
+  ],
 );
 one(
   'Everyday',
@@ -2649,55 +2622,49 @@ one(
   24 * 7200,
   'frames',
   ['Two hours is 7,200 seconds.', 'Multiply by 24.'],
-  'Standard cinema frame rate',
+  MATH,
 );
 one(
   'Everyday',
   'vinyl',
   'How many times does an LP record turn while playing a 20-minute side?',
-  (100 / 3) * 20,
+  fig('lp-speed') * 20,
   'turns',
-  ['An LP spins at 33.3 revolutions a minute.', 'Multiply by 20.'],
-  'Standard LP speed',
+  [`An LP spins at ${r(fig('lp-speed'))} revolutions a minute.`, 'Multiply by 20.'],
 );
 one(
   'Everyday',
   'engine',
   'How many times does a car engine turn over during a 3-hour highway drive?',
-  2400 * 180,
+  fig('engine-rpm') * 180,
   'turns',
-  ['Cruising engines run around 2,400 revolutions a minute.', 'Three hours is 180 minutes.'],
-  'Typical highway engine speed',
+  [
+    `Cruising engines run around ${f(fig('engine-rpm'))} revolutions a minute.`,
+    'Three hours is 180 minutes.',
+  ],
 );
-one(
-  'Everyday',
-  'lego',
-  'How many standard Lego bricks stacked up would reach 3 meters?',
-  3000 / 9.6,
-  'bricks',
-  ['A standard Lego brick is 9.6 mm tall.', 'About 104 bricks make a meter.'],
-  'Lego brick dimensions',
-);
+
 one(
   'Everyday',
   'a4',
   'How many square meters would 10 reams of A4 paper cover, laid flat?',
-  5000 * 0.0625,
+  10 * fig('ream') * fig('a4-area'),
   'square meters',
-  ['Ten reams is 5,000 sheets.', 'Sixteen A4 sheets cover one square meter.'],
-  'ISO 216 paper sizes',
+  [
+    `Ten reams is ${f(10 * fig('ream'))} sheets.`,
+    `One square meter takes ${f(1 / fig('a4-area'))} A4 sheets.`,
+  ],
 );
 one(
   'Everyday',
   'a4w',
   'How many kilograms do 100,000 sheets of standard A4 office paper weigh?',
-  500,
+  (100000 * fig('paper-mass')) / 1000,
   'kilograms',
   [
     'A4 is one sixteenth of a square meter.',
-    'At 80 grams per square meter, each sheet weighs 5 grams.',
+    `At ${r(fig('paper-mass') / fig('a4-area'))} grams per square meter, each sheet weighs ${f(fig('paper-mass'))} grams.`,
   ],
-  'ISO 216 paper sizes',
 );
 one(
   'Everyday',
@@ -2706,7 +2673,7 @@ one(
   4950,
   'handshakes',
   ['Each of 100 people shakes 99 hands.', 'Halve 9,900 so no handshake is counted twice.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Everyday',
@@ -2715,46 +2682,45 @@ one(
   0.0001 * 2 ** 20,
   'meters',
   ['Each fold doubles the thickness.', 'Twenty doublings multiply 0.0001 m by about 1.05 million.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Everyday',
   'electric-home',
   'How many kilowatt-hours does an average US home use in a month?',
-  10791 / 12,
+  fig('home-power') / 12,
   'kilowatt-hours',
-  ['The average US household buys about 10,800 kWh a year.', 'Divide by 12.'],
-  'US Energy Information Administration',
+  [`The average US household buys about ${r(fig('home-power'))} kWh a year.`, 'Divide by 12.'],
 );
 one(
   'Everyday',
   'co2car',
   'How many kilograms of CO2 come from burning a full 50-liter tank of gasoline?',
-  50 * 2.35,
+  50 * fig('fuel-co2'),
   'kilograms',
   [
-    'Each liter of gasoline produces about 2.35 kg of CO2.',
+    `Each liter of gasoline produces about ${f(fig('fuel-co2'))} kg of CO2.`,
     'It weighs more than the fuel because it takes oxygen from the air.',
   ],
-  'US EPA greenhouse gas equivalencies',
 );
 one(
   'Everyday',
   'choc',
   'How many 250-calorie candy bars hold the food energy an adult uses in a year?',
-  (2200 * 365) / 250,
+  (fig('calories') * 365) / 250,
   'bars',
-  ['About 2,200 calories a day is roughly 800,000 a year.', 'Divide by 250.'],
-  'US Dietary Guidelines',
+  [
+    `About ${f(fig('calories'))} calories a day is roughly ${r(fig('calories') * 365, 2)} a year.`,
+    'Divide by 250.',
+  ],
 );
 one(
   'Everyday',
   'water-life',
-  'Drinking 2 liters of water a day, how many bathtubs is that over 75 years?',
-  (2 * 365.25 * 75) / 150,
-  'bathtubs',
-  ['That adds up to about 55,000 liters.', 'A bath holds about 150 liters.'],
-  'Arithmetic from the stated assumptions',
+  "Drinking 2 liters of water a day, how many baths' worth is that over 75 years?",
+  (2 * 365.25 * 75) / K.bath,
+  'baths',
+  ['That adds up to about 55,000 liters.', `A bath takes about ${f(K.bath)} liters.`],
 );
 
 one(
@@ -2764,7 +2730,7 @@ one(
   156,
   'kilometers',
   ['Each swim is 1 km.', 'Three a week for 52 weeks.'],
-  'Arithmetic',
+  MATH,
 );
 one(
   'Sport',
@@ -2773,43 +2739,45 @@ one(
   (804.7 / 300) * 60,
   'minutes',
   ['500 miles is about 805 km.', 'At 300 km/h that takes about 2.7 hours.'],
-  'Unit conversion',
+  MATH,
 );
 one(
   'Sport',
   'mlb',
   'How many regular-season games do all 30 Major League Baseball teams play in a year, counting each game once?',
-  (30 * 162) / 2,
+  (30 * fig('mlb-games')) / 2,
   'games',
-  ['Each team plays 162 games.', 'Multiply by 30 and halve, since two teams share each game.'],
-  'Major League Baseball schedule',
+  [
+    `Each team plays ${f(fig('mlb-games'))} games.`,
+    'Multiply by 30 and halve, since two teams share each game.',
+  ],
 );
 one(
   'Sport',
   'cricket',
   'How many legal deliveries are bowled in a full one-day international with 50 overs per side?',
-  600,
+  100 * fig('over-balls'),
   'deliveries',
-  ['An over has 6 deliveries.', 'Two innings of 50 overs make 100 overs.'],
-  'ICC playing conditions',
+  [`An over has ${f(fig('over-balls'))} deliveries.`, 'Two innings of 50 overs make 100 overs.'],
 );
 one(
   'Sport',
   'track-laps',
   'How many laps of a standard 400 m running track make up a marathon?',
-  42195 / 400,
+  (K.marathon * 1000) / 400,
   'laps',
-  ['A marathon is 42,195 m.', 'Divide by 400.'],
-  'World Athletics',
+  [`A marathon is ${f(K.marathon * 1000)} m.`, 'Divide by 400.'],
 );
 one(
   'Sport',
   'bike-wheel',
   'How many times does a road bike wheel turn in a 100 km ride?',
-  100000 / 2.1,
+  100000 / roll('bike-wheel'),
   'turns',
-  ['A road wheel rolls about 2.1 m per turn.', 'Divide 100,000 m by 2.1.'],
-  'Standard 700c wheel size',
+  [
+    `A road wheel rolls about ${r(roll('bike-wheel'), 2)} m per turn.`,
+    `Divide 100,000 m by ${r(roll('bike-wheel'), 2)}.`,
+  ],
 );
 one(
   'Sport',
@@ -2821,99 +2789,88 @@ one(
     'Count 64 small ones, 49 of size 2×2, 36 of 3×3, and so on.',
     'Add the squares from 1 up to 64.',
   ],
-  'Arithmetic',
+  MATH,
 );
 
 // ---------- Scaled everyday templates ----------
 
-const RATES: [string, number, string, string, string, string][] = [
-  // phrase, per-day amount, unit, working, source, topic
+// phrase, per-day amount, unit, working, topic
+const RATES: [string, () => number, string, (rate: number) => string, string][] = [
   [
     'heartbeats does an adult have',
-    70 * 1440,
+    () => fig('heart-rate') * 1440,
     'beats',
-    'About 70 beats a minute is roughly 100,000 a day.',
-    AHA,
+    (d) => `About ${f(fig('heart-rate'))} beats a minute is roughly ${r(d)} a day.`,
     'Body',
   ],
   [
     'breaths does an adult take',
-    15 * 1440,
+    () => fig('breath-rate') * 1440,
     'breaths',
-    'About 15 breaths a minute is roughly 21,600 a day.',
-    'Cleveland Clinic',
+    (d) => `About ${f(fig('breath-rate'))} breaths a minute is roughly ${f(d)} a day.`,
     'Body',
   ],
   [
     'calories does an adult eat',
-    2200,
+    () => fig('calories'),
     'calories',
-    'An adult eats roughly 2,200 calories a day.',
-    'US Dietary Guidelines',
+    (d) => `An adult eats roughly ${f(d)} calories a day.`,
     'Body',
   ],
   [
     'hours does an adult spend asleep',
-    7.5,
+    () => fig('sleep-need'),
     'hours',
-    'Adults sleep about 7.5 hours a night.',
-    'US CDC',
+    (d) => `Adults sleep about ${f(d)} hours a night.`,
     'Body',
   ],
   [
     'kilometers does Earth travel around the Sun',
-    29.78 * 86400,
+    () => fig('earth-speed') * 86400,
     'kilometers',
-    'At about 30 km/s, Earth covers 2.6 million km a day.',
-    NASA,
+    (d) => `At about ${r(fig('earth-speed'), 2)} km/s, Earth covers ${r(d, 2)} km a day.`,
     'Space',
   ],
   [
     'barrels of oil does the world consume',
-    100e6,
+    () => fig('oil-use'),
     'barrels',
-    'The world uses about 100 million barrels a day.',
-    'US Energy Information Administration',
+    (d) => `The world uses about ${f(d)} barrels a day.`,
     'Everyday',
   ],
   [
     'babies are born worldwide',
-    132e6 / 365,
+    () => fig('world-births') / 365,
     'babies',
-    'About 360,000 babies are born each day.',
-    'UN World Population Prospects',
+    (d) => `About ${r(d, 2)} babies are born each day.`,
     'People',
   ],
   [
     'orbits around Earth does the Moon complete',
-    1 / 27.32,
+    () => 1 / fig('moon-orbit'),
     'orbits',
-    'The Moon orbits Earth every 27.3 days.',
-    NASA,
+    () => `The Moon orbits Earth every ${r(fig('moon-orbit'))} days.`,
     'Space',
   ],
   [
-    'high tides does Boston Harbor get',
-    1.93,
+    'high tides does a coast with twice-daily tides get',
+    () => 24 / fig('tide-gap'),
     'high tides',
-    'High tides there come about every 12.4 hours, just under two a day.',
-    'NOAA',
+    () => `High tides come about every ${r(fig('tide-gap'))} hours, just under two a day.`,
     'Earth',
   ],
   [
     'millimeters do fingernails grow',
-    0.114,
+    () => (fig('nail-growth') * 12) / 365.25,
     'millimeters',
-    'Fingernails grow about 3.47 mm a month, or 0.114 mm a day.',
-    'Yaemsiri et al. 2010',
+    (d) => `Fingernails grow about ${f(fig('nail-growth'))} mm a month, or ${r(d)} mm a day.`,
     'Body',
   ],
   [
     'centimeters farther from Earth does the Moon drift',
-    3.8 / 365.25,
+    () => fig('moon-drift') / 365.25,
     'centimeters',
-    'The Moon recedes about 3.8 cm a year.',
-    'NASA lunar laser ranging',
+    () => `The Moon recedes about ${f(fig('moon-drift'))} cm a year.`,
     'Space',
   ],
 ];
@@ -2924,48 +2881,54 @@ const SPANS: [string, number][] = [
   ['in a decade', 3652],
   ['in 80 years', 29220],
 ];
-for (const [what, rate, unit, why, src, topic] of RATES) {
-  const q = family(topic, `rate-${what}`, src);
+for (const [what, perDay, unit, why, topic] of RATES) {
+  const q = family(topic, `rate-${what}`);
+  const rate = perDay();
   // Human habits and today's rates only stretch so far.
   const most = /oil|babies/.test(what) ? 400 : 30000;
   for (const [span, d] of some(
     SPANS.filter(([, d]) => d <= most && rate * d >= 5),
     2,
   ))
-    q(`About how many ${what} ${span}?`, rate * d, unit, [why, `Count that over ${f(d)} days.`]);
+    q(`About how many ${what} ${span}?`, perDay() * d, unit, [
+      why(rate),
+      `Count that over ${f(d)} days.`,
+    ]);
 }
 
 // Comparing weights of familiar things, in kilograms.
-const HEAVY: [string, number, string][] = [
-  ['a blue whale', 150000, 'NOAA'],
-  ['an African elephant', 6000, 'San Diego Zoo'],
-  ['a new passenger vehicle', 1900, 'US EPA Automotive Trends Report'],
-  ['a fully loaded Boeing 747', 400000, 'Boeing'],
-  ['the Eiffel Tower', 10.1e6, 'Eiffel Tower official site'],
-  ['a concert grand piano', 480, 'Steinway Model D specifications'],
-  ['a hippopotamus', 1500, 'San Diego Zoo'],
-  ['the International Space Station', 420000, 'NASA'],
+const HEAVY: Named[] = [
+  ['a blue whale', 'whale-mass'],
+  ['an African elephant', 'elephant-mass'],
+  ['the Liberty Bell', 'bell-mass'],
+  ['a fully loaded Boeing 747', 'jumbo-mass'],
+  ['the Eiffel Tower', 'eiffel-mass'],
+  ['a concert grand piano', 'piano-mass'],
+  ['a hippopotamus', 'hippo-mass'],
+  ['the International Space Station', 'iss-mass'],
 ];
-const LIGHT: [string, string, number, string][] = [
-  ['medium apples', 'one apple', 0.18, 'USDA'],
-  ['tennis balls', 'one ball', 0.058, 'ITF'],
-  ['US quarters', 'one quarter', 0.00567, 'US Mint'],
-  ['large eggs', 'one egg', 0.057, 'USDA'],
-  ['liters of milk', 'one liter', 1.03, 'USDA'],
-  ['basketballs', 'one ball', 0.62, 'FIBA'],
-  ['sheets of printer paper', 'one sheet', 0.005, '80 gsm A4 paper'],
-  ['soccer balls', 'one ball', 0.43, 'IFAB Laws of the Game'],
-  ['cans of soda', 'one can', 0.37, '355 ml can'],
-  ['bricks', 'one brick', 2.3, 'typical clay brick'],
+const LIGHT: [string, string, () => number][] = [
+  ['medium apples', 'one apple', () => fig('apple-mass')],
+  ['tennis balls', 'one ball', () => fig('tennis-mass')],
+  ['US quarters', 'one quarter', () => fig('quarter-mass') / 1000],
+  ['large eggs', 'one egg', () => fig('egg-mass')],
+  ['liters of milk', 'one liter', () => fig('milk-density')],
+  ['basketballs', 'one ball', () => fig('basketball-mass')],
+  ['sheets of printer paper', 'one sheet', () => fig('paper-mass') / 1000],
+  ['soccer balls', 'one ball', () => fig('soccer-mass')],
+  ['baseballs', 'one ball', () => fig('baseball-mass')],
+  ['cricket balls', 'one ball', () => fig('cricket-mass')],
 ];
 const mass = (kg: number) =>
   kg >= 10000 ? `${f(kg / 1000)} tonnes` : kg >= 1 ? `${f(kg)} kg` : `${f(sig(kg * 1000))} grams`;
 {
-  const q = family('Measure', 'weigh', '');
+  const q = family('Measure', 'weigh');
   const lights = random.shuffle(LIGHT);
   for (let i = 0; i < 16; i++) {
-    const [h, hw, hs] = HEAVY[i % HEAVY.length];
-    const [l, each, lw, ls] = lights[(i + Math.floor(i / 8) * 3) % lights.length];
+    const [h, id] = HEAVY[i % HEAVY.length];
+    const [l, each, light] = lights[(i + Math.floor(i / 8) * 3) % lights.length];
+    const hw = fig(id);
+    const lw = light();
     const unit = l.replace(/^(US|medium|large) /, '').replace(' of printer paper', '');
     q(
       `About how many ${l} weigh as much as ${h}?`,
@@ -2973,10 +2936,61 @@ const mass = (kg: number) =>
       unit,
       [`${h} weighs about ${mass(hw)}.`, `${each} weighs about ${mass(lw)}.`],
       [h, l],
-      `${hs}; ${ls}`,
     );
   }
 }
+
+// ---------- Later additions, after every random draw ----------
+
+giraffes(['K2', 'k2']);
+stackPeople(['the Shanghai Tower', 'shanghai-tower']);
+marathons(['the Ganges', 'ganges']);
+endToEnd(['the Seine', 'seine']);
+one(
+  'Measure',
+  'ocean-depth',
+  'How many Burj Khalifas stacked up would match the average depth of the ocean?',
+  fig('ocean-depth') / fig('burj-height'),
+  'towers',
+  [
+    `The ocean averages about ${f(fig('ocean-depth'))} m deep.`,
+    `The Burj Khalifa is ${f(fig('burj-height'))} m tall.`,
+  ],
+);
+one(
+  'Everyday',
+  'power-day',
+  'How many hours could a 100-watt bulb run on the electricity an average US home uses in one day?',
+  ((fig('home-power') / 365) * 1000) / 100,
+  'hours',
+  [
+    `An average US home uses about ${r(fig('home-power') / 365)} kilowatt-hours a day.`,
+    'A 100-watt bulb uses one kilowatt-hour every 10 hours.',
+  ],
+);
+one(
+  'Sport',
+  'swim-tunnel',
+  'How many lengths of an Olympic pool add up to the length of the Channel Tunnel?',
+  (fig('tunnel-length') * 1000) / fig('pool-length'),
+  'lengths',
+  [
+    `The Channel Tunnel is about ${f(fig('tunnel-length'))} km long.`,
+    `An Olympic pool is ${f(fig('pool-length'))} m long.`,
+  ],
+);
+
+one(
+  'Body',
+  'blood-laps',
+  "About how many times in an hour does your heart pump your body's whole supply of blood?",
+  (fig('heart-output') * 60) / fig('blood-volume'),
+  'times',
+  [
+    `The heart pumps about ${f(fig('heart-output'))} liters a minute, or ${f(fig('heart-output') * 60)} an hour.`,
+    `An adult has about ${f(fig('blood-volume'))} liters of blood.`,
+  ],
+);
 
 // ---------- Deal into days ----------
 

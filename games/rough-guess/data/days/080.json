@@ -2,21 +2,18 @@
   {
     "ask": "Moving nonstop at walking pace, how many hours would it take to cover the length of the Mississippi River?",
     "unit": "hours",
-    "answer": 746,
+    "answer": 753,
     "topic": "Travel",
-    "steps": ["The Mississippi River is about 3,730 km long.", "Walking pace is about 5 km/h."],
-    "source": "Approximate figures after US Geological Survey"
+    "steps": ["The Mississippi River is about 3,766 km long.", "Walking pace is about 5 km/h."],
+    "source": "Wikidata; Wikipedia"
   },
   {
-    "ask": "How many years would one riding mower, running nonstop, need to mow all of Ohio?",
-    "unit": "years",
-    "answer": 1510,
+    "ask": "How many Manhattans would fit in Ohio?",
+    "unit": "Manhattans",
+    "answer": 1800,
     "topic": "Measure",
-    "steps": [
-      "Ohio has about 106,000 square km of land.",
-      "A riding mower cuts roughly 8,000 square meters an hour, or 70 square km a year."
-    ],
-    "source": "Approximate figures after US Census Bureau land area; riding mower at about 8,000 m² an hour"
+    "steps": ["Ohio has about 106,000 square km of land.", "Manhattan has about 59 square km."],
+    "source": "US Census Bureau; Wikipedia"
   },
   {
     "ask": "Left on all year, how many kilowatt-hours does one 60-watt bulb use?",
@@ -24,7 +21,7 @@
     "answer": 526,
     "topic": "Everyday",
     "steps": ["A year has 8,760 hours.", "60 watts × 8,760 hours = 525,600 watt-hours."],
-    "source": "Approximate figures after US Energy Information Administration"
+    "source": "Arithmetic"
   },
   {
     "ask": "Working 40 hours a week for 48 weeks a year, how many hours do you work in 40 years?",
@@ -43,6 +40,6 @@
       "The United Kingdom has about 67.6 million people.",
       "A typical resting heart beats about 75 times a minute."
     ],
-    "source": "World Bank, World Development Indicators 2022; American Heart Association resting heart rate"
+    "source": "World Bank, World Development Indicators 2022; OpenStax Anatomy and Physiology"
   }
 ]

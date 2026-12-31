@@ -2,24 +2,24 @@
   {
     "ask": "Melted into one cube, how many meters wide would all the gold ever mined be?",
     "unit": "meters",
-    "answer": 22.4,
+    "answer": 22.6,
     "topic": "Money",
     "steps": [
-      "About 216,000 tonnes of gold have been mined.",
-      "At 19.3 tonnes per cubic meter that is about 11,200 cubic meters."
+      "About 223,000 tonnes of gold have been mined.",
+      "At 19.3 tonnes per cubic meter that is about 11,500 cubic meters."
     ],
-    "source": "Approximate figures after World Gold Council"
+    "source": "World Gold Council; Royal Society of Chemistry"
   },
   {
     "ask": "About how many pedal revolutions does a rider make over a whole Tour de France?",
     "unit": "revolutions",
-    "answer": 434000,
+    "answer": 452000,
     "topic": "Sport",
     "steps": [
-      "The race is about 3,400 km at around 40 km/h, or 85 hours.",
-      "Riders turn the pedals about 85 times a minute."
+      "The 2024 Tour de France winner rode for about 83.7 hours.",
+      "Riders turn the pedals about 90 times a minute."
     ],
-    "source": "Approximate figures after Tour de France averages"
+    "source": "Wikipedia"
   },
   {
     "ask": "How many babies are born in Turkey on an average day?",
@@ -42,17 +42,17 @@
       "The Amazon carries about 209,000 cubic meters a second.",
       "A cubic kilometer is a billion cubic meters."
     ],
-    "source": "Approximate figures after Encyclopaedia Britannica"
+    "source": "US National Park Service"
   },
   {
     "ask": "An Arctic tern migrates about 70,000 km a year. How many trips to the Moon and back is that over 30 years?",
     "unit": "round trips",
-    "answer": 2.73,
+    "answer": 2.77,
     "topic": "Nature",
     "steps": [
-      "Thirty years of migration is 2.1 million km.",
+      "Thirty years of migration is 2.13 million km.",
       "A round trip to the Moon is about 769,000 km."
     ],
-    "source": "Approximate figures after Egevang et al. 2010, PNAS"
+    "source": "Wikipedia; NASA planetary fact sheets"
   }
 ]

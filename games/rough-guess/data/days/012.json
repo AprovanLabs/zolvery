@@ -8,7 +8,7 @@
       "Madrid and Moscow are about 3,440 km apart in a straight line.",
       "Sound covers about 20.6 km a minute in air."
     ],
-    "source": "Great-circle distance between the cities; speed of sound 343 m/s"
+    "source": "Wikipedia; Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "About how many hours does an adult spend asleep in a decade?",
@@ -16,7 +16,7 @@
     "answer": 27400,
     "topic": "Body",
     "steps": ["Adults sleep about 7.5 hours a night.", "Count that over 3,652 days."],
-    "source": "Approximate figures after US CDC"
+    "source": "MedlinePlus"
   },
   {
     "ask": "How many 50-seat buses would it take to carry everyone in South Korea at once?",
@@ -24,18 +24,18 @@
     "answer": 1030000,
     "topic": "People",
     "steps": ["South Korea has about 51.7 million people.", "Divide by 50 seats per bus."],
-    "source": "World Bank, World Development Indicators 2022; 50-seat coach assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
-    "ask": "How many kilometers of shelving would the books of the Library of Congress fill?",
+    "ask": "At 3 cm per book, how many kilometers of shelving would the books of the Library of Congress fill?",
     "unit": "kilometers",
-    "answer": 750,
+    "answer": 773,
     "topic": "Everyday",
     "steps": [
-      "The library holds about 25 million cataloged books.",
-      "Allow about 3 cm of shelf per book."
+      "The library holds about 25.8 million cataloged books.",
+      "Give each book 3 cm of shelf."
     ],
-    "source": "Approximate figures after Library of Congress general information"
+    "source": "Library of Congress"
   },
   {
     "ask": "About how many US quarters weigh as much as an African elephant?",
@@ -43,6 +43,6 @@
     "answer": 1060000,
     "topic": "Measure",
     "steps": ["An African elephant weighs about 6,000 kg.", "One quarter weighs about 5.67 grams."],
-    "source": "Approximate figures after San Diego Zoo; US Mint"
+    "source": "Wikipedia; US Code, 31 U.S.C. 5112"
   }
 ]

@@ -1,19 +1,22 @@
 [
   {
-    "ask": "About how many cans of soda weigh as much as a concert grand piano?",
-    "unit": "cans of soda",
-    "answer": 1300,
+    "ask": "About how many baseballs weigh as much as a concert grand piano?",
+    "unit": "baseballs",
+    "answer": 3330,
     "topic": "Measure",
-    "steps": ["A concert grand piano weighs about 480 kg.", "One can weighs about 370 grams."],
-    "source": "Approximate figures after Steinway Model D specifications; 355 ml can"
+    "steps": ["A concert grand piano weighs about 483 kg.", "One ball weighs about 145 grams."],
+    "source": "Steinway & Sons; Wikipedia"
   },
   {
     "ask": "How many times does a car tire turn during its 80,000 km life?",
     "unit": "turns",
-    "answer": 40000000,
+    "answer": 41100000,
     "topic": "Everyday",
-    "steps": ["A typical tire rolls about 2 meters per turn.", "Divide 80 million meters by 2."],
-    "source": "Typical passenger tire size"
+    "steps": [
+      "A typical tire rolls about 1.95 meters per turn.",
+      "Divide 80 million meters by 1.95."
+    ],
+    "source": "Wikipedia"
   },
   {
     "ask": "How many kilometers does the tip of a 10 cm second hand travel in a year?",
@@ -24,7 +27,7 @@
       "Each minute it traces a circle of about 63 cm.",
       "A year has about 526,000 minutes."
     ],
-    "source": "Geometry"
+    "source": "Arithmetic"
   },
   {
     "ask": "Counting one person per second without stopping, how many days would it take to count everyone in Turkey?",

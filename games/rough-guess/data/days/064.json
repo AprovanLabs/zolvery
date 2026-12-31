@@ -9,7 +9,7 @@
       "Its equator is about 161,000 km around.",
       "At 100 km/h you cover 2,400 km a day."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many school buses parked end to end would span the length of the River Thames?",
@@ -20,18 +20,18 @@
       "The River Thames is about 346 km long.",
       "A full-size school bus is about 12 m long."
     ],
-    "source": "Approximate figures after UK Environment Agency"
+    "source": "Wikipedia"
   },
   {
     "ask": "How many liters of oil does the world use every second?",
     "unit": "liters",
-    "answer": 184000,
+    "answer": 190000,
     "topic": "Everyday",
     "steps": [
-      "The world uses about 100 million barrels a day.",
+      "The world uses about 103 million barrels a day.",
       "A barrel is 159 liters, and a day is 86,400 seconds."
     ],
-    "source": "Approximate figures after US Energy Information Administration"
+    "source": "US Energy Information Administration"
   },
   {
     "ask": "How many times would the people of Nepal fill Wembley Stadium?",
@@ -42,17 +42,17 @@
       "Nepal has about 29.7 million people.",
       "Wembley Stadium in London holds 90,000 people."
     ],
-    "source": "World Bank, World Development Indicators 2022; Wembley Stadium capacity"
+    "source": "World Bank, World Development Indicators 2022; Wembley Stadium"
   },
   {
-    "ask": "How many bathtubs could the flow of Niagara Falls fill in one minute?",
-    "unit": "bathtubs",
-    "answer": 960000,
+    "ask": "How many baths' worth of water does Niagara Falls carry in one minute?",
+    "unit": "baths",
+    "answer": 1800000,
     "topic": "Earth",
     "steps": [
       "Niagara Falls carries about 2,400 cubic meters a second, each 1,000 liters.",
-      "A bath takes about 150 liters."
+      "A bath takes about 80 liters."
     ],
-    "source": "Approximate figures after US Geological Survey and Britannica average flows; bathtub about 150 liters"
+    "source": "Wikipedia; Waterwise"
   }
 ]

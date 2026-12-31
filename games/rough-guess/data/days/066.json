@@ -8,18 +8,18 @@
       "Karachi and Tehran are about 1,920 km apart in a straight line.",
       "At 5 km/h for 6 hours you cover 30 km a day."
     ],
-    "source": "Great-circle distance between the cities; walking pace of 5 km/h"
+    "source": "Wikidata; NASA planetary fact sheets; Wikipedia"
   },
   {
     "ask": "How many years would a car at 100 km/h take to reach Proxima Centauri, the nearest star after the Sun?",
     "unit": "years",
-    "answer": 45800000,
+    "answer": 45900000,
     "topic": "Space",
     "steps": [
-      "Proxima Centauri is about 4.24 light-years, or 40 trillion km, away.",
+      "Proxima Centauri is about 4.25 light-years, or 40 trillion km, away.",
       "A car at 100 km/h covers about 877,000 km a year."
     ],
-    "source": "Approximate figures after NASA"
+    "source": "NASA"
   },
   {
     "ask": "About how many babies are born worldwide in a 30-day month?",
@@ -27,7 +27,7 @@
     "answer": 10800000,
     "topic": "People",
     "steps": ["About 360,000 babies are born each day.", "Count that over 30 days."],
-    "source": "Approximate figures after UN World Population Prospects"
+    "source": "UN World Population Prospects via Our World in Data"
   },
   {
     "ask": "How many square meters of cropland does Greece have per person?",
@@ -47,6 +47,6 @@
     "answer": 60,
     "topic": "Everyday",
     "steps": ["The room holds 50 cubic meters.", "Air weighs about 1.2 kg per cubic meter."],
-    "source": "Approximate figures after International Standard Atmosphere"
+    "source": "Wikipedia"
   }
 ]

@@ -2,35 +2,35 @@
   {
     "ask": "How many liters of fuel would an average car use covering the distance from Auckland to Santiago?",
     "unit": "liters",
-    "answer": 870,
+    "answer": 1020,
     "topic": "Travel",
     "steps": [
       "Auckland and Santiago are about 9,670 km apart in a straight line.",
-      "An average car uses about 9 liters per 100 km."
+      "An average US car uses about 10.6 liters per 100 km."
     ],
-    "source": "Great-circle distance between the cities; approximate figures after US EPA average fuel economy"
+    "source": "Wikidata; NASA planetary fact sheets; US EPA"
   },
   {
-    "ask": "How many hours does a radio signal take to reach Voyager 1, about 25 billion km away?",
+    "ask": "How many hours does a radio signal take to reach Voyager 1, about 26 billion km away?",
     "unit": "hours",
-    "answer": 23.2,
+    "answer": 24,
     "topic": "Space",
     "steps": [
       "Radio waves travel at the speed of light, about 300,000 km/s.",
       "That is about 1.08 billion km per hour."
     ],
-    "source": "Approximate figures after NASA Jet Propulsion Laboratory"
+    "source": "NASA"
   },
   {
-    "ask": "About how many high tides does Boston Harbor get in 80 years?",
+    "ask": "About how many high tides does a coast with twice-daily tides get in 80 years?",
     "unit": "high tides",
-    "answer": 56400,
+    "answer": 56500,
     "topic": "Earth",
     "steps": [
-      "High tides there come about every 12.4 hours, just under two a day.",
+      "High tides come about every 12.4 hours, just under two a day.",
       "Count that over 29,220 days."
     ],
-    "source": "Approximate figures after NOAA"
+    "source": "NOAA"
   },
   {
     "ask": "How many 50-seat buses would it take to carry everyone in Egypt at once?",
@@ -38,7 +38,7 @@
     "answer": 2250000,
     "topic": "People",
     "steps": ["Egypt has about 113 million people.", "Divide by 50 seats per bus."],
-    "source": "World Bank, World Development Indicators 2022; 50-seat coach assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "How many lengths of an Olympic pool add up to a marathon?",
@@ -46,6 +46,6 @@
     "answer": 844,
     "topic": "Sport",
     "steps": ["A marathon is 42,195 m.", "An Olympic pool is 50 m long."],
-    "source": "Approximate figures after World Aquatics"
+    "source": "Wikipedia"
   }
 ]

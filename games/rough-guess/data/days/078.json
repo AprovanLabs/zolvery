@@ -4,8 +4,8 @@
     "unit": "turns",
     "answer": 17,
     "topic": "Space",
-    "steps": ["A day on Jupiter lasts just under 10 hours.", "A week has 168 hours."],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "steps": ["A day on Jupiter lasts about 9.9 hours.", "A week has 168 hours."],
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "Walking 6 hours a day, how many days would it take to cover the distance from Paris to Dakar?",
@@ -16,7 +16,7 @@
       "Paris and Dakar are about 4,210 km apart in a straight line.",
       "At 5 km/h for 6 hours you cover 30 km a day."
     ],
-    "source": "Great-circle distance between the cities; walking pace of 5 km/h"
+    "source": "Wikidata; NASA planetary fact sheets; Wikipedia"
   },
   {
     "ask": "How many babies are born in Egypt on an average day?",
@@ -33,13 +33,13 @@
   {
     "ask": "How many liters of air do you breathe in a day?",
     "unit": "liters",
-    "answer": 10100,
+    "answer": 10800,
     "topic": "Body",
     "steps": [
-      "Each breath is about half a liter, around 14 times a minute.",
-      "That is 7 liters a minute for 1,440 minutes."
+      "Each breath is about 500 ml, around 15 times a minute.",
+      "That is 7.5 liters a minute for 1,440 minutes."
     ],
-    "source": "Approximate figures after US EPA Exposure Factors Handbook"
+    "source": "OpenStax Anatomy and Physiology"
   },
   {
     "ask": "How many soccer pitches would cover Colorado?",
@@ -48,8 +48,8 @@
     "topic": "Measure",
     "steps": [
       "Colorado has about 268,000 square km of land.",
-      "A standard pitch is 105 × 68 m, about 140 per square km."
+      "A standard pitch is 7,140 square meters, about 140 per square km."
     ],
-    "source": "Approximate figures after US Census Bureau land area; FIFA pitch 105 × 68 m"
+    "source": "US Census Bureau; Wikipedia"
   }
 ]

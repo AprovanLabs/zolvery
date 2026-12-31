@@ -2,21 +2,21 @@
   {
     "ask": "Giving each person one square meter, how many square kilometers would all humans stand in?",
     "unit": "square kilometers",
-    "answer": 8100,
+    "answer": 8140,
     "topic": "Everyday",
     "steps": [
       "There are about 8.1 billion people.",
       "A square kilometer holds a million square meters."
     ],
-    "source": "Approximate figures after UN World Population Prospects"
+    "source": "World Bank, World Development Indicators 2024"
   },
   {
-    "ask": "About how many steps does a runner take in a marathon?",
-    "unit": "steps",
-    "answer": 38400,
+    "ask": "How many lengths of an Olympic pool add up to the length of the Channel Tunnel?",
+    "unit": "lengths",
+    "answer": 1010,
     "topic": "Sport",
-    "steps": ["A marathon is 42,195 meters.", "A recreational runner covers about 1.1 m per step."],
-    "source": "Approximate figures after World Athletics"
+    "steps": ["The Channel Tunnel is about 50.5 km long.", "An Olympic pool is 50 m long."],
+    "source": "Wikidata; Wikipedia"
   },
   {
     "ask": "About how many words does an average person speak in a year?",
@@ -24,7 +24,7 @@
     "answer": 5840000,
     "topic": "Body",
     "steps": ["Adults speak roughly 16,000 words a day.", "Multiply by 365."],
-    "source": "Approximate figures after Mehl et al. 2007, Science"
+    "source": "Mehl et al. 2007, Science"
   },
   {
     "ask": "About how many times do all the hearts in Mexico beat in one minute?",
@@ -35,7 +35,7 @@
       "Mexico has about 129 million people.",
       "A typical resting heart beats about 75 times a minute."
     ],
-    "source": "World Bank, World Development Indicators 2022; American Heart Association resting heart rate"
+    "source": "World Bank, World Development Indicators 2022; OpenStax Anatomy and Physiology"
   },
   {
     "ask": "How many trips around the center of the Milky Way has the Sun made in its lifetime?",
@@ -46,6 +46,6 @@
       "The Sun is about 4.6 billion years old.",
       "One lap of the galaxy takes about 230 million years."
     ],
-    "source": "Approximate figures after NASA"
+    "source": "NASA"
   }
 ]

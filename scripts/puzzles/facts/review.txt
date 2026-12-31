@@ -1,0 +1,122 @@
+# Decisions about single facts: <id> approved|rejected [why]
+event:Q151860 rejected Siege of Leningrad: lasted years
+event:Q157627 rejected Battle of the Atlantic: lasted six years
+event:Q1066650 rejected Battle of Los Angeles: not a battle
+event:Q626058 rejected Battle of Karbala: religious subject
+event:Q486124 rejected Battle of Badr: religious subject
+event:Q488278 rejected Battle of Uhud: religious subject
+event:Q826083 rejected Battle of the Trench: religious subject
+event:Q179975 rejected Chinese Civil War: end date disputed
+event:Q79911 rejected Russian Civil War: end date disputed
+event:Q174990 rejected Gwangju Uprising: massacre
+event:Q21707860 rejected Paris Agreement: signed in 2016
+event:Q351722 rejected Adams–Onís Treaty: signed in 1819
+event:Q6534 rejected French Revolution: covered by the storming of the Bastille
+event:Q101534 rejected February Revolution: same year as the Russian Revolution
+event:Q75844 rejected Zanzibar Revolution: massacre
+event:Q162356 rejected Lady Jane Grey: disputed reign
+event:Q83201 rejected Non-Aligned Movement: usually dated 1961
+event:Q7159 rejected African Union: launched in 2002
+event:Q151888 rejected People for the Ethical Treatment of Animals: poor fit
+event:Q8932 rejected European Economic Area: not an organization
+event:Q318693 rejected Collective Security Treaty Organization: treaty and organization differ
+event:Q145700 rejected South Asian Association for Regional Cooperation: poor description
+event:Q19050 rejected STS-51-L: Challenger disaster
+event:Q211254 rejected Soyuz 1: fatal flight
+event:Q714789 rejected Huygens: repeats Cassini–Huygens
+event:Q84211 rejected Heinrich Harrer: Nazi member
+event:Q663 rejected Aluminium: discovery date disputed
+event:Q743 rejected Tungsten: discovery date disputed
+event:Q670 rejected Silicon: discovery date disputed
+event:Q1102 rejected Plutonium: discovered in 1940
+event:Q879 rejected Bromine: discovery date disputed
+event:Q163415 rejected William Shockley: poor fit
+event:Q57075 rejected Fritz Haber: chemical weapons
+event:Q35610 rejected Arthur Conan Doyle: known as a writer
+event:Q380 rejected Meta Platforms: founded as Facebook
+event:Q1047410 rejected Walt Disney Animation Studios: repeats the Walt Disney Company
+event:Q173496 rejected Marvel Comics: date disputed
+event:Q246 rejected Volkswagen: Nazi origin
+event:Q35886 rejected Lamborghini: car company founded in 1963
+event:Q15733006 rejected Google DeepMind: founded under another name
+event:Q217365 rejected Bell Labs: wrong founder
+event:Q907311 rejected Netflix: founded in 1997
+event:Q170484 rejected Lego: company founded in 1932
+event:Q65359104 rejected HBO Max: renamed
+event:Q27903045 rejected Paramount+: launched under another name
+event:Q9935 rejected Fanta: disputed origin
+event:Q896 rejected Mountain Dew: date disputed
+event:Q864889 rejected OneDrive: launched under another name
+event:Q223696 rejected Škoda Octavia: poor description
+event:Q130206 rejected London Bridge: rebuilt many times
+event:Q682894 rejected Tokyo Metro: dates the line, not the company
+event:Q226035 rejected Tacoma Narrows Bridge: rebuilt
+event:Q128468 rejected Wembley Stadium: rebuilt
+event:Q11277 rejected Rockefeller Center: poor wording
+event:Q164027 rejected Bernabéu: unclear name
+event:Q935116 rejected Sandringham House: not opened to the public
+event:Q110289 rejected Tivoli Gardens: poor wording
+event:Q95569 rejected Kunsthistorisches Museum: poor wording
+event:Q41858 rejected Banff National Park: named a national park later
+event:Q949297 rejected Jim Corbett National Park: founded under another name
+event:Q192764 rejected Kaziranga National Park: became a national park in 1974
+event:Q11812902 rejected Serengeti National Park: usually dated 1951
+event:Q337028 rejected Gir National Park: date disputed
+event:Q1118244 rejected Into the Woods: opened in 1987
+event:Q163138 rejected The Creation: first performed in 1798
+event:Q11148 rejected The Guardian: founded under another name
+event:Q463198 rejected Life: best known from 1936
+event:Q43347 rejected Rumi: disputed nationality
+event:Q163366 rejected Ezra Pound: fascist broadcaster
+event:Q153723 rejected Inglourious Basterds: Nazi subject
+event:Q51668 rejected The Passion of the Christ: poor fit
+event:Q54862508 rejected Jojo Rabbit: Nazi subject
+event:Q23831 rejected The Office: ambiguous
+event:Q23599 rejected Shameless: ambiguous
+event:Q3295515 rejected The Beatles: formation date disputed
+event:Q1299 rejected The Beatles: formation date disputed
+event:Q110367996 rejected Wordle: popular in 2022
+event:Q692989 rejected Roblox: date disputed
+event:Q51883198 rejected Free Fire: obscure
+event:Q19467 rejected Crystal Palace F.C.: date disputed
+event:Q157376 rejected Golden State Warriors: founded under another name
+event:Q1163715 rejected Major League Baseball: date disputed
+event:Q18760 rejected UEFA Europa League: founded under another name
+event:Q163480 rejected Charlotte Hornets: history disputed
+event:Q166105 rejected Sacramento Kings: founded under another name
+event:Q572134 rejected Brooklyn Nets: founded under another name
+event:Q182814 rejected Antarctic Treaty System: poor wording
+event:Q122553 rejected Charles II of England: claim dates from 1649
+event:Q168751 rejected Duke University: founded under another name
+event:Q1307 rejected Oganesson: date disputed
+event:Q38392 rejected William Faulkner: awarded in 1950
+event:Q500088 rejected DreamWorks Animation: founded as DreamWorks
+event:Q426074 rejected Airbus A220: first flew under another name
+event:Q306216 rejected Badlands National Park: became a national park in 1978
+event:Q20899421 rejected Dear Evan Hansen: opened on Broadway in 2016
+event:Q208875 rejected The Sun: poor fit
+event:Q159348 rejected They Don't Care About Us: released in 1995
+event:Q18656 rejected Manchester United F.C.: founded under another name
+event:Q217450 rejected Treaty of Paris: many treaties share the name
+event:Q8729 rejected Russian Revolution: repeats the Bolsheviks seizing power
+event:Q9364 rejected Sartre declined the prize
+event:Q1757876 rejected Tomb Raider: a reboot with the original's name
+event:Q7731172 rejected Godzilla: several films share the name
+event:Q16795448 rejected Fantastic Four: several films share the name
+event:Q56881140 rejected Little Women: several films share the name
+event:Q3286391 rejected A Star Is Born: several films share the name
+event:Q202508 rejected The Mummy: several films share the name
+event:Q60834962 rejected Dune: several films share the name
+event:Q271974 rejected Coronado: birth year uncertain
+event:Q18547 rejected Shanghai Tower: opened in stages
+measure:Q1653:river-flow rejected Danube flow: disagrees with the built-in figure
+measure:Q6428:plane-wingspan rejected Boeing 787: the span of a version never built
+measure:Q23831:series-episodes rejected The Office: several series share the name
+measure:Q179673:film-runtime rejected Beauty and the Beast: several films share the name
+place:Q163584 rejected Derry: the name is contested
+place:Q199551 rejected Lake Urmia: its area has shrunk
+place:Q112854 rejected Manuel Antonio National Park: the area is mostly sea
+place:Q1989904 rejected Greenville: several cities share the name
+place:Q838359 rejected Imam Ali Shrine: a holy site
+place:Q667507 rejected Lake Powell: mostly in Utah
+place:Q391221 rejected Barcelona, Venezuela: easily taken for the Spanish city

@@ -8,7 +8,7 @@
       "A ruby-throated hummingbird flaps about 50 times a second.",
       "Ten minutes is 600 seconds."
     ],
-    "source": "Approximate figures after Cornell Lab of Ornithology"
+    "source": "US National Park Service"
   },
   {
     "ask": "If the land of Portugal were shared equally, how many square meters would each person get?",
@@ -31,7 +31,7 @@
       "The distance is about 228 million km.",
       "At 900 km/h a plane covers about 7.9 million km a year."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many 10-watt bulbs running all year match the electricity Colombia uses per person?",
@@ -42,7 +42,7 @@
       "Colombia uses about 1,500 kilowatt-hours of electricity per person a year.",
       "One 10-watt bulb on for 8,760 hours uses about 88 kilowatt-hours."
     ],
-    "source": "World Bank, World Development Indicators 2022; 10-watt LED assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "Dropping at 10 km/h, how many days would it take to reach the center of Earth?",
@@ -50,6 +50,6 @@
     "answer": 26.5,
     "topic": "Earth",
     "steps": ["Earth's center is about 6,371 km down.", "At 10 km/h you cover 240 km a day."],
-    "source": "Approximate figures after NASA"
+    "source": "NASA planetary fact sheets"
   }
 ]

@@ -1,0 +1,66 @@
+# New secret words for Close in Meaning. Each [group] heads the words after it.
+# Earlier words win when two share too many neighbors.
+
+[animals]
+beaver crow pig herd salmon creature elf bait tail
+
+[nature]
+rainbow horizon wave wind mud dust soil gravel clay willow grass straw cave scenery
+climate north ecosystem species erosion sunshine countryside continent trail outdoors
+blizzard cliff vine
+
+[food]
+peach walnut herb flavor scoop nutrition boil pour chew
+
+[science]
+gravity atom gene oxygen electricity magnet laser battery steam theory discovery prototype
+technology temperature equation fraction infinity geology psychology philosophy history
+civilization archaeology frequency
+
+[home]
+apartment garage shelf bench bundle jar oven plate cardboard steel rust coal glue
+foam liquid tube pump pin plug vacuum appliance decoration antique frame toy ribbon
+entrance pillar warehouse wheel wire whistle cargo parcel notebook catalog replica booth
+ramp desk bath
+
+[places]
+city sidewalk mall hometown frontier traffic clubhouse
+
+[people]
+baby teenager twin hero teammate celebrity crowd novice prodigy millionaire volunteer boss
+customer tenant merchant barber scout explorer spy translator guide host rival heir
+classmate crew cowboy scholar playwright
+
+[body]
+eye hand breath makeup fashion shoe gesture yoga sleep hug
+
+[play]
+hike skiing karate hurdle swing arcade speed strategy halftime comeback contest leisure
+hobby relay stunt quest score racetrack float splash
+
+[arts]
+film sequel episode preview debut soundtrack harmony anthem spotlight cassette speech
+slang nickname metaphor chapter encyclopedia homework lesson quiz signature invitation
+reply conversation advice hint code password internet printer receipt flag poster motto
+tradition legend illusion miracle masterpiece drama fanfare tempo tango sketch essay
+biography diploma manuscript video noise brand
+
+[money]
+bank money penny salary budget bargain reward fortune discount delivery job
+
+[society]
+election treaty meeting rule privacy distance noon week century calendar deadline
+delay pause coincidence
+
+[feelings]
+happiness surprise hope trust curiosity creativity talent ambition wisdom memory pride
+apology mood instinct idea mistake success luxury charm strength
+
+[shapes]
+circle spiral pattern height color dot graph angle curve
+
+[actions]
+jump throw catch dig build repair collect listen wander swim fold hide
+
+[qualities]
+quiet smooth slippery empty cozy elegant fragile invisible fresh rare

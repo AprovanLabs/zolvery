@@ -191,4 +191,6 @@ it('mixes groups and levels within a day', () => {
   expect(day.map((d) => d.level)).toEqual([1, 3]);
   expect(day[0].group).toBe('c');
   expect(pickDay(pool, 7)).toEqual([]);
+  const eras = [0, 0, 1, 1, 2].map((band, i) => ({ band, group: `g${i}` }));
+  expect(pickDay(eras, 3).map((d) => d.band)).toEqual([0, 1, 2]);
 });

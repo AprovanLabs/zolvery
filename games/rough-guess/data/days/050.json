@@ -22,13 +22,13 @@
   {
     "ask": "About how many red blood cells are in one adult body?",
     "unit": "cells",
-    "answer": 25000000000000,
+    "answer": 25500000000000,
     "topic": "Body",
     "steps": [
       "An adult has about 5 liters of blood.",
-      "Each liter holds about 5 trillion red cells."
+      "Each liter holds about 5.1 trillion red cells."
     ],
-    "source": "Approximate figures after MedlinePlus, red blood cell count"
+    "source": "OpenStax Anatomy and Physiology"
   },
   {
     "ask": "Flying nonstop at 80 km/h like a racing pigeon, how many hours would the trip from Nairobi to Lagos take?",
@@ -39,7 +39,7 @@
       "Nairobi and Lagos are about 3,810 km apart in a straight line.",
       "Divide by 80 km each hour."
     ],
-    "source": "Great-circle distance between the cities"
+    "source": "Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "Driving nonstop at 100 km/h, how many days would one lap around the equator of Venus take?",
@@ -51,6 +51,6 @@
       "Its equator is about 38,000 km around.",
       "At 100 km/h you cover 2,400 km a day."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   }
 ]

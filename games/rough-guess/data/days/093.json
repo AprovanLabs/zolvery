@@ -5,26 +5,23 @@
     "answer": 304,
     "topic": "Space",
     "steps": ["The Moon recedes about 3.8 cm a year.", "Count that over 29,220 days."],
-    "source": "Approximate figures after NASA lunar laser ranging"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many eggs does a commercial laying hen produce in a year?",
     "unit": "eggs",
     "answer": 300,
     "topic": "Nature",
-    "steps": ["Modern hens lay about 5 or 6 eggs a week.", "Multiply by 52 weeks."],
-    "source": "Approximate figures after USDA National Agricultural Statistics Service"
+    "steps": ["Modern hens lay about 5.8 eggs a week.", "Multiply by 52 weeks."],
+    "source": "United Egg Producers"
   },
   {
     "ask": "How many liters does a faucet waste in a year if it drips once a second?",
     "unit": "liters",
-    "answer": 7880,
+    "answer": 11400,
     "topic": "Everyday",
-    "steps": [
-      "That is about 31.5 million drips a year.",
-      "Four drips make roughly one milliliter."
-    ],
-    "source": "Approximate figures after US Geological Survey Water Science School"
+    "steps": ["That is about 31.5 million drips a year.", "Each drip is roughly 0.36 milliliters."],
+    "source": "US EPA WaterSense"
   },
   {
     "ask": "How many square meters of forest does Poland have per person?",
@@ -44,6 +41,6 @@
     "answer": 61400,
     "topic": "People",
     "steps": ["Cuba has about 11.1 million people.", "Divide by 180 seats per jet."],
-    "source": "World Bank, World Development Indicators 2022; 180-seat jet assumed"
+    "source": "World Bank, World Development Indicators 2022"
   }
 ]

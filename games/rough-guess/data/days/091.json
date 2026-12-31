@@ -4,8 +4,8 @@
     "unit": "years",
     "answer": 26.7,
     "topic": "Body",
-    "steps": ["Eight hours of sleep is a third of each day.", "A third of 80 years."],
-    "source": "Approximate figures after US CDC sleep recommendations"
+    "steps": ["8 hours of sleep out of every 24.", "Take that share of 80 years."],
+    "source": "Wikipedia"
   },
   {
     "ask": "How many minutes are in a four-week vacation?",
@@ -18,14 +18,14 @@
   {
     "ask": "How many years of flow from the Niagara River would it take to fill Lake Baikal?",
     "unit": "years",
-    "answer": 129,
+    "answer": 128,
     "topic": "Earth",
     "steps": [
       "Lake Baikal holds about 23,600 cubic km.",
       "The Niagara River carries about 5,800 cubic meters a second.",
-      "That is about 183 cubic km a year."
+      "That is about 184 cubic km a year."
     ],
-    "source": "Approximate figures after Encyclopaedia Britannica; International Joint Commission"
+    "source": "Wikidata; Wikipedia"
   },
   {
     "ask": "How many pixels are on a 4K television screen?",
@@ -33,7 +33,7 @@
     "answer": 8290000,
     "topic": "Everyday",
     "steps": ["A 4K UHD screen is 3,840 pixels wide and 2,160 tall.", "Multiply the two."],
-    "source": "Approximate figures after ITU UHD standard"
+    "source": "Wikipedia"
   },
   {
     "ask": "In 2022, how many passengers did airlines based in China carry on an average day?",

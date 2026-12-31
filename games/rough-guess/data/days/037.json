@@ -5,18 +5,18 @@
     "answer": 667,
     "topic": "Everyday",
     "steps": ["An LP spins at 33.3 revolutions a minute.", "Multiply by 20."],
-    "source": "Standard LP speed"
+    "source": "Wikipedia"
   },
   {
     "ask": "How many times would a car wheel turn while covering the distance from Addis Ababa to Nairobi?",
     "unit": "turns",
-    "answer": 585000,
+    "answer": 601000,
     "topic": "Travel",
     "steps": [
       "Addis Ababa and Nairobi are about 1,170 km apart in a straight line.",
-      "A typical car tire rolls about 2 meters per turn."
+      "A typical car tire rolls about 1.95 meters per turn."
     ],
-    "source": "Great-circle distance between the cities; tire about 2 m around"
+    "source": "Wikidata; NASA planetary fact sheets; Wikipedia"
   },
   {
     "ask": "If every baby born in Canada in one year later joined a class of 25, how many classrooms would they need?",
@@ -28,7 +28,7 @@
       "About 9.1 births per 1,000 people makes 354,000 a year.",
       "Divide by 25."
     ],
-    "source": "World Bank, World Development Indicators 2022; 25 pupils per class assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "How many square meters of forest does Ghana have per person?",
@@ -45,9 +45,9 @@
   {
     "ask": "Adding up every hair on one head, about how many kilometers of hair grow in a year?",
     "unit": "kilometers",
-    "answer": 15,
+    "answer": 10.9,
     "topic": "Body",
-    "steps": ["A head has around 100,000 hairs.", "Each grows about 15 cm a year."],
-    "source": "Approximate figures after American Academy of Dermatology"
+    "steps": ["A head has around 100,000 hairs.", "Each grows about 11 cm a year."],
+    "source": "MedlinePlus; OpenStax Anatomy and Physiology"
   }
 ]

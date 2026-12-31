@@ -5,7 +5,7 @@
     "answer": 13.4,
     "topic": "Space",
     "steps": ["The Moon orbits Earth every 27.3 days.", "Count that over 365 days."],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "At three meals each, how many meals are eaten in Argentina in a week?",
@@ -24,7 +24,7 @@
     "answer": 173000,
     "topic": "Everyday",
     "steps": ["Two hours is 7,200 seconds.", "Multiply by 24."],
-    "source": "Standard cinema frame rate"
+    "source": "Arithmetic"
   },
   {
     "ask": "In 2022, how many passengers did airlines based in Brazil carry on an average day?",
@@ -46,6 +46,6 @@
       "The Sahara covers about 9.2 million square km.",
       "About 140 pitches fit in a square km."
     ],
-    "source": "Approximate figures after Encyclopaedia Britannica"
+    "source": "Wikidata; Wikipedia"
   }
 ]

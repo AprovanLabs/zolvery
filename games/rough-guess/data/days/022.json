@@ -13,7 +13,7 @@
     "answer": 6210,
     "topic": "Nature",
     "steps": ["Each year has about 365 days.", "Multiply by 17."],
-    "source": "Approximate figures after Smithsonian Institution"
+    "source": "Arithmetic"
   },
   {
     "ask": "If the land of Cuba were shared equally, how many square meters would each person get?",
@@ -37,7 +37,7 @@
       "A square that size is about 954 km on a side.",
       "Walking pace is about 5 km per hour."
     ],
-    "source": "World Bank, World Development Indicators 2022"
+    "source": "World Bank, World Development Indicators 2022; Wikipedia"
   },
   {
     "ask": "How many US dimes laid edge to edge would stretch one kilometer?",
@@ -45,6 +45,6 @@
     "answer": 55800,
     "topic": "Money",
     "steps": ["A dime is 17.91 mm across.", "About 56 dimes fit in a meter."],
-    "source": "Approximate figures after US Mint coin specifications"
+    "source": "US Code, 31 U.S.C. 5112"
   }
 ]

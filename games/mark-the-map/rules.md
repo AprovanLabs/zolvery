@@ -12,4 +12,4 @@ Pin five places on the map as closely as you can.
 - Zoom in with the buttons, a pinch, or the scroll wheel, then drag to look around.
 - Daily leaderboard: highest score out of 500 wins, then fastest time.
 
-Map outlines come from Natural Earth (public domain). Locations come from Natural Earth and Wikidata.
+Map outlines come from Natural Earth (public domain). Locations come from Natural Earth, Wikidata, and GeoNames, used under CC BY 4.0.

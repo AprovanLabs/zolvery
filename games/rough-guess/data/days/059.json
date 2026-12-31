@@ -1,22 +1,25 @@
 [
   {
-    "ask": "About how many kilograms of food does one person eat in 10 years?",
-    "unit": "kilograms",
-    "answer": 6570,
+    "ask": "About how many times in an hour does your heart pump your body's whole supply of blood?",
+    "unit": "times",
+    "answer": 63,
     "topic": "Body",
-    "steps": ["An adult eats roughly 1.8 kg of food a day.", "Ten years is about 3,650 days."],
-    "source": "Approximate figures after USDA Economic Research Service"
+    "steps": [
+      "The heart pumps about 5.25 liters a minute, or 315 an hour.",
+      "An adult has about 5 liters of blood."
+    ],
+    "source": "OpenStax Anatomy and Physiology"
   },
   {
-    "ask": "How many years would one riding mower, running nonstop, need to mow all of California?",
-    "unit": "years",
-    "answer": 5750,
+    "ask": "How many Manhattans would fit in California?",
+    "unit": "Manhattans",
+    "answer": 6870,
     "topic": "Measure",
     "steps": [
       "California has about 403,000 square km of land.",
-      "A riding mower cuts roughly 8,000 square meters an hour, or 70 square km a year."
+      "Manhattan has about 59 square km."
     ],
-    "source": "Approximate figures after US Census Bureau land area; riding mower at about 8,000 m² an hour"
+    "source": "US Census Bureau; Wikipedia"
   },
   {
     "ask": "Walking 30 km a day, how many days would it take to walk every section of the Great Wall of China?",
@@ -24,7 +27,7 @@
     "answer": 707,
     "topic": "Earth",
     "steps": ["A 2012 survey measured about 21,200 km of walls in all.", "Divide by 30."],
-    "source": "Approximate figures after China's State Administration of Cultural Heritage"
+    "source": "Wikipedia"
   },
   {
     "ask": "How many school buses parked end to end would span the length of the Trans-Siberian Railway?",
@@ -35,7 +38,7 @@
       "The Trans-Siberian Railway is about 9,289 km long.",
       "A full-size school bus is about 12 m long."
     ],
-    "source": "Approximate figures after Russian Railways"
+    "source": "Wikipedia"
   },
   {
     "ask": "How many babies are born in Saudi Arabia on an average day?",

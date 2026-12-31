@@ -8,7 +8,7 @@
       "Toronto and Vancouver are about 3,360 km apart in a straight line.",
       "At 10 km/h you drift 240 km a day."
     ],
-    "source": "Great-circle distance between the cities"
+    "source": "Wikidata; NASA planetary fact sheets"
   },
   {
     "ask": "How many times would the people of Poland fill Wembley Stadium?",
@@ -19,19 +19,19 @@
       "Poland has about 36.8 million people.",
       "Wembley Stadium in London holds 90,000 people."
     ],
-    "source": "World Bank, World Development Indicators 2022; Wembley Stadium capacity"
+    "source": "World Bank, World Development Indicators 2022; Wembley Stadium"
   },
   {
     "ask": "If all the land on Earth were divided equally, how many soccer pitches would each person get?",
     "unit": "pitches",
-    "answer": 2.58,
+    "answer": 2.56,
     "topic": "Earth",
     "steps": [
       "Earth has about 149 million square km of land.",
-      "Shared by 8.1 billion people, that is about 18,400 square meters each.",
+      "Shared by 8.1 billion people, that is about 18,300 square meters each.",
       "A pitch is about 7,140 square meters."
     ],
-    "source": "Approximate figures after NASA; UN; FIFA"
+    "source": "Wikipedia; World Bank, World Development Indicators 2024"
   },
   {
     "ask": "How many giraffes stacked up would match the height of Mount Kilimanjaro?",
@@ -42,14 +42,14 @@
       "Mount Kilimanjaro is about 5,895 m tall.",
       "An adult giraffe stands about 5 m tall."
     ],
-    "source": "Approximate figures after Tanzania National Parks; San Diego Zoo"
+    "source": "Wikidata; Wikipedia"
   },
   {
     "ask": "About how many airline passengers fly worldwide on an average day?",
     "unit": "passengers",
-    "answer": 12100000,
+    "answer": 12200000,
     "topic": "Everyday",
-    "steps": ["Airlines carried about 4.4 billion passengers in 2019.", "Divide by 365."],
-    "source": "Approximate figures after International Civil Aviation Organization"
+    "steps": ["Airlines carried about 4.46 billion passengers in 2019.", "Divide by 365."],
+    "source": "World Bank, World Development Indicators 2019"
   }
 ]

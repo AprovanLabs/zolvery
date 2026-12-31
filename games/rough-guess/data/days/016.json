@@ -1,11 +1,11 @@
 [
   {
-    "ask": "About how many bricks weigh as much as a concert grand piano?",
-    "unit": "bricks",
-    "answer": 209,
+    "ask": "About how many cricket balls weigh as much as a concert grand piano?",
+    "unit": "cricket balls",
+    "answer": 3020,
     "topic": "Measure",
-    "steps": ["A concert grand piano weighs about 480 kg.", "One brick weighs about 2.3 kg."],
-    "source": "Approximate figures after Steinway Model D specifications; typical clay brick"
+    "steps": ["A concert grand piano weighs about 483 kg.", "One ball weighs about 160 grams."],
+    "source": "Steinway & Sons; Wikipedia"
   },
   {
     "ask": "Drifting nonstop at 10 km/h in a balloon, how many days would the trip from Mumbai to London take?",
@@ -16,15 +16,15 @@
       "Mumbai and London are about 7,190 km apart in a straight line.",
       "At 10 km/h you drift 240 km a day."
     ],
-    "source": "Great-circle distance between the cities"
+    "source": "Wikidata; NASA planetary fact sheets"
   },
   {
-    "ask": "How many eggs are produced in the United States each day?",
+    "ask": "How many table eggs are produced in the United States each day?",
     "unit": "eggs",
-    "answer": 301000000,
+    "answer": 247000000,
     "topic": "Everyday",
-    "steps": ["US farms produce about 110 billion eggs a year.", "Divide by 365."],
-    "source": "Approximate figures after USDA National Agricultural Statistics Service"
+    "steps": ["US farms produce about 90.1 billion table eggs a year.", "Divide by 365."],
+    "source": "United Egg Producers"
   },
   {
     "ask": "How many times does Mercury orbit the Sun during an 80-year human life?",
@@ -35,7 +35,7 @@
       "80 Earth years is about 29,200 days.",
       "One year on Mercury lasts about 88 Earth days."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "About how many babies are born worldwide in a year?",
@@ -43,6 +43,6 @@
     "answer": 132000000,
     "topic": "People",
     "steps": ["About 360,000 babies are born each day.", "Count that over 365 days."],
-    "source": "Approximate figures after UN World Population Prospects"
+    "source": "UN World Population Prospects via Our World in Data"
   }
 ]

@@ -1,15 +1,15 @@
 [
   {
-    "ask": "If everyone in Argentina stood shoulder to shoulder in one line, how many kilometers long would it be?",
+    "ask": "Giving each person half a meter, how many kilometers long would a line of everyone in Argentina be?",
     "unit": "kilometers",
     "answer": 22700,
     "topic": "People",
     "steps": [
       "Argentina has about 45.4 million people.",
-      "Allow about half a meter per person.",
+      "Each person takes half a meter.",
       "That puts 2,000 people in each kilometer."
     ],
-    "source": "World Bank, World Development Indicators 2022; shoulder width of about 0.5 m assumed"
+    "source": "World Bank, World Development Indicators 2022"
   },
   {
     "ask": "Moving nonstop at walking pace, how many hours would it take to cover the length of the Rhine?",
@@ -17,15 +17,15 @@
     "answer": 246,
     "topic": "Travel",
     "steps": ["The Rhine is about 1,230 km long.", "Walking pace is about 5 km/h."],
-    "source": "Approximate figures after International Commission for the Hydrology of the Rhine"
+    "source": "Wikipedia"
   },
   {
     "ask": "Apollo 11 took about three days to reach the Moon. What was its average speed in km/h?",
     "unit": "km/h",
-    "answer": 5060,
+    "answer": 5070,
     "topic": "Space",
-    "steps": ["The Moon is about 384,400 km away.", "The trip to lunar orbit took about 76 hours."],
-    "source": "Approximate figures after NASA Apollo 11 mission log"
+    "steps": ["The Moon is about 384,000 km away.", "The trip to lunar orbit took about 76 hours."],
+    "source": "NASA planetary fact sheets; NASA"
   },
   {
     "ask": "If Finland were reshaped into a square, how many hours would it take to walk along one side?",
@@ -37,14 +37,14 @@
       "A square that size is about 551 km on a side.",
       "Walking pace is about 5 km per hour."
     ],
-    "source": "World Bank, World Development Indicators 2022"
+    "source": "World Bank, World Development Indicators 2022; Wikipedia"
   },
   {
     "ask": "About how many barrels of oil does the world consume in 100 days?",
     "unit": "barrels",
-    "answer": 10000000000,
+    "answer": 10300000000,
     "topic": "Everyday",
-    "steps": ["The world uses about 100 million barrels a day.", "Count that over 100 days."],
-    "source": "Approximate figures after US Energy Information Administration"
+    "steps": ["The world uses about 103 million barrels a day.", "Count that over 100 days."],
+    "source": "US Energy Information Administration"
   }
 ]

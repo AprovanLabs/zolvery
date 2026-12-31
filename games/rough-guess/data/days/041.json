@@ -9,7 +9,7 @@
       "A square that size is about 604 km on a side.",
       "Walking pace is about 5 km per hour."
     ],
-    "source": "World Bank, World Development Indicators 2022"
+    "source": "World Bank, World Development Indicators 2022; Wikipedia"
   },
   {
     "ask": "How many babies are born in New Zealand on an average day?",
@@ -29,7 +29,7 @@
     "answer": 858000,
     "topic": "Space",
     "steps": ["Earth orbits the Sun at about 30 km per second.", "Eight hours is 28,800 seconds."],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many parking spaces would cover Texas?",
@@ -40,14 +40,14 @@
       "Texas has about 677,000 square km of land.",
       "A parking space is about 15 square meters, with no room left for lanes."
     ],
-    "source": "Approximate figures after US Census Bureau land area; parking space of about 15 m²"
+    "source": "US Census Bureau; Wikipedia"
   },
   {
     "ask": "How many tonnes of food does an African elephant eat in a year?",
     "unit": "tonnes",
-    "answer": 54.8,
+    "answer": 40.9,
     "topic": "Nature",
-    "steps": ["An adult eats around 150 kg of plants a day.", "Multiply by 365."],
-    "source": "Approximate figures after Smithsonian National Zoo"
+    "steps": ["An adult eats around 112 kg of plants a day.", "Multiply by 365."],
+    "source": "San Diego Zoo Wildlife Alliance"
   }
 ]

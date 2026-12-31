@@ -8,7 +8,7 @@
       "A 2022 study estimated about 20 quadrillion ants.",
       "Divide by about 8 billion people."
     ],
-    "source": "Approximate figures after Schultheiss et al. 2022, PNAS"
+    "source": "Schultheiss et al. 2022, PNAS; World Bank, World Development Indicators 2022"
   },
   {
     "ask": "Reading 250 words a minute for 30 minutes a day, how many 90,000-word novels can you finish in a year?",
@@ -16,7 +16,7 @@
     "answer": 30.4,
     "topic": "Everyday",
     "steps": ["You read 7,500 words a day.", "That is about 2.7 million words a year."],
-    "source": "Approximate figures after Brysbaert 2019, average reading speed"
+    "source": "Arithmetic"
   },
   {
     "ask": "About how many Earths would fit inside Neptune by volume?",
@@ -27,7 +27,7 @@
       "Averaged in every direction, Neptune is about 3.865 times as wide as Earth.",
       "Volume grows with the cube of width."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many marathons would equal the length of the Nile?",
@@ -35,7 +35,7 @@
     "answer": 158,
     "topic": "Earth",
     "steps": ["The Nile is about 6,650 km long.", "A marathon is 42.195 km."],
-    "source": "Approximate figures after Encyclopaedia Britannica"
+    "source": "Wikidata; Wikipedia"
   },
   {
     "ask": "About how many people in China share your birthday?",

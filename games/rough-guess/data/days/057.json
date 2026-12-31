@@ -19,7 +19,7 @@
       "An hour a day for 230 days is 230 hours a year.",
       "Over 40 years that is 9,200 hours."
     ],
-    "source": "Approximate figures after US Census Bureau average commute"
+    "source": "Arithmetic"
   },
   {
     "ask": "Driving nonstop at 100 km/h, how many days would one lap around the equator of Saturn take?",
@@ -31,18 +31,18 @@
       "Its equator is about 379,000 km around.",
       "At 100 km/h you cover 2,400 km a day."
     ],
-    "source": "Approximate figures after NASA planetary fact sheets"
+    "source": "NASA planetary fact sheets"
   },
   {
     "ask": "How many times would a car wheel turn while covering the distance from London to New York?",
     "unit": "turns",
-    "answer": 2790000,
+    "answer": 2860000,
     "topic": "Travel",
     "steps": [
       "London and New York are about 5,570 km apart in a straight line.",
-      "A typical car tire rolls about 2 meters per turn."
+      "A typical car tire rolls about 1.95 meters per turn."
     ],
-    "source": "Great-circle distance between the cities; tire about 2 m around"
+    "source": "Wikidata; NASA planetary fact sheets; Wikipedia"
   },
   {
     "ask": "How many legal deliveries are bowled in a full one-day international with 50 overs per side?",
@@ -50,6 +50,6 @@
     "answer": 600,
     "topic": "Sport",
     "steps": ["An over has 6 deliveries.", "Two innings of 50 overs make 100 overs."],
-    "source": "Approximate figures after ICC playing conditions"
+    "source": "Wikipedia"
   }
 ]
