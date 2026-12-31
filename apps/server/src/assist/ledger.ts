@@ -141,7 +141,11 @@ export function createLedger(store: Store, now = () => Date.now(), plan = assist
     setCap(micros: number) {
       if (!Number.isInteger(micros) || micros < 0 || micros > most())
         throw new RangeError('Cap out of range');
-      store.run(`INSERT OR REPLACE INTO ${plan.name}_cap VALUES (1, ?)`, micros);
+      store.run(
+        `INSERT INTO ${plan.name}_cap (id, cap) VALUES (1, ?)
+         ON CONFLICT (id) DO UPDATE SET cap = excluded.cap`,
+        micros,
+      );
     },
     /** Holds `micros` for one call. Null when that would pass today's cap or the owner's share. */
     reserve(owner: string, micros: number): number | null {
@@ -151,15 +155,14 @@ export function createLedger(store: Store, now = () => Date.now(), plan = assist
         const day = period(t);
         if (short(owner, micros, day)) return null;
         if (!plan.once) store.run(`DELETE FROM ${table} WHERE at < ?`, t - KEEP_MS);
-        store.run(
+        const { id } = store.get<{ id: number }>(
           `INSERT INTO ${table} (day, ${plan.owner}, reserved, at)
-           VALUES (?, ${plan.ownerValue}, ?, ?)`,
+           VALUES (?, ${plan.ownerValue}, ?, ?) RETURNING id`,
           day,
           owner,
           micros,
           t,
-        );
-        const { id } = store.get<{ id: number }>('SELECT last_insert_rowid() AS id')!;
+        )!;
         plan.changed?.(owner, usedBy(owner, day));
         return id;
       });
