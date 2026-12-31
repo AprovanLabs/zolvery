@@ -259,6 +259,7 @@ const ALSO: Record<Category, string> = {
   dice: 'die',
   party: 'group social',
   sports: 'sport skill physics',
+  trivia: 'quiz knowledge geography facts',
 };
 
 function about(g: GameSummary) {
