@@ -72,3 +72,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0069](0069-realtime-multiplayer.md)              | Real-time matches for several players                                 | accepted |
 | [0070](0070-ai-game-building.md)                  | AI game building with credits                                         | accepted |
 | [0071](0071-fewer-accent-colors.md)               | Fewer accent colors in games                                          | accepted |
+| [0072](0072-summaries-and-short-links.md)         | Game summaries in previews and short share links                      | accepted |

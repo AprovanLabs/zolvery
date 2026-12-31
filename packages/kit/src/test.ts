@@ -5,6 +5,8 @@ import { REPLAY, replayBots, replayTape } from './realtime/tape';
 import type { BoardEntry, Manifest, Match } from './runtime/protocol';
 import { directRules, type Rules } from './runtime/rules';
 import { deriveSeed } from './runtime/seed';
+import { checkSummary, summaryInput } from './runtime/summary';
+import type { Summarizer, Summary } from './summary';
 
 export interface TestOptions {
   /** Number of seats, or a strength per seat with null for a person. */
@@ -33,6 +35,8 @@ export interface TestMatch<G extends Game> {
   /** Returns why a move was refused. Throws if it was accepted. */
   refused(move: MoveOf<MovesOf<G>> | [string, any?], seat?: Seat): Promise<string>;
   view(seat: Seat | null): Promise<ViewOf<G>>;
+  /** What a summary says of this match, checked as the server checks it. */
+  summary(of: Summarizer<ViewOf<G>>): Promise<Summary | null>;
   bot(seat?: Seat, strength?: Strength): Promise<MoveOf<MovesOf<G>> | null>;
   /**
    * Lets bots, or `realtime.sample`, play until the game ends. In a real-time
@@ -96,6 +100,13 @@ export async function play<G extends Game>(
       return r.reason;
     },
     view: (seat) => rules.call('view', { match, seat }) as Promise<ViewOf<G>>,
+    async summary(of) {
+      const { view, ctx } = summaryInput(match, await rules.call('view', { match, seat: null }));
+      return checkSummary(
+        JSON.parse(JSON.stringify(of(view as ViewOf<G>, ctx) ?? null)),
+        ctx.seats,
+      );
+    },
     bot: bot as TestMatch<G>['bot'],
     async autoplay(strength = 'medium', maxMoves = 1000) {
       if (manifest.realtime && match.seats.length > 1) {

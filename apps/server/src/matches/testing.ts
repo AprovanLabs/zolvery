@@ -1,8 +1,8 @@
 // A server with in-process games and players signed in by name.
 
-import { createGuest } from 'zolvery/guest';
+import { createGuest, createSummary } from 'zolvery/guest';
 import type { GameDetail } from 'zolvery/platform';
-import { directRules, type Game } from 'zolvery/runtime';
+import { directRules, type Game, type Summarizer, withSummary } from 'zolvery/runtime';
 import { auth, cookieFrom, signIn, visit } from '../auth/testing';
 import boards from '../boards';
 import type { Feature } from '../core/app';
@@ -19,12 +19,14 @@ export async function arena(
 ) {
   const guests = new Map<string, ReturnType<typeof createGuest>>();
   const list = new Map<string, GameDetail>();
+  const summaries = new Map<string, ReturnType<typeof createSummary>>();
   let n = 0;
   const ids: Record<string, string> = {};
   const cookies: Record<string, string> = {};
-  const publish = async (slug: string, game: Game) => {
+  const publish = async (slug: string, game: Game, summary?: Summarizer) => {
     const version = (++n).toString(16).padStart(32, '0');
     guests.set(version, createGuest(game));
+    if (summary) summaries.set(version, createSummary(summary));
     const detail: GameDetail = {
       slug,
       version,
@@ -42,7 +44,12 @@ export async function arena(
   const catalog: Catalog = {
     list: async () => [...list.values()],
     get: async (slug) => list.get(slug) ?? null,
-    rules: async (v) => (guests.has(v) ? v : null),
+    rules: async (v) =>
+      !guests.has(v)
+        ? null
+        : summaries.has(v)
+          ? withSummary(`${v};globalThis.__run;`, `summary:${v}`)
+          : v,
     frame: async () => null,
     icon: async () => null,
   };
@@ -51,7 +58,14 @@ export async function arena(
     catalog,
     env,
     limitClients,
-    executor: { run: (p, [op, input]) => clone(guests.get(p)!(op as any, clone(input))) },
+    executor: {
+      run: (p, args) =>
+        clone(
+          args.length === 1
+            ? summaries.get(p.slice(8))!(clone(args[0]))
+            : guests.get(p.slice(0, 32))!(args[0] as any, clone(args[1])),
+        ),
+    },
   });
   for (const name of ['maker', 'mod', ...names]) {
     const p = await signIn(s, name, {

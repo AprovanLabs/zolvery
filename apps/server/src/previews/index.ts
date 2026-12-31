@@ -1,28 +1,31 @@
 // Link previews: the words and picture a messenger shows for a shared address.
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { inflateSync } from 'node:zlib';
 import {
   can,
   type GameDetail,
   GUEST,
   type LinkPreview,
   PREVIEW_SIZE,
-  type Sketcher,
+  readTableLink,
+  type Summary,
   tablePath,
-  turnKey,
 } from 'zolvery/platform';
+import { ExecError } from 'zolvery/runtime';
 import { defineFeature, serviceKey } from '../core/app';
 import { isHash } from '../core/catalog';
 import { BUDGET } from '../core/config';
 import { type Body, fileBody, HttpError, IMMUTABLE, Reply } from '../core/http';
 import { limiter } from '../core/limit';
 import { MATCHES, type MatchRecord } from '../matches/service';
-import { TABLES } from '../tables/events';
-import { clip, details, headline } from '../tables/words';
-import { drawable, drawSketch } from './draw';
-import { GAME_CARD, SITE_CARD, SKETCHES_FILE } from './files';
+import { TABLES, type Tables } from '../tables/events';
+import { clip } from '../tables/words';
+import { type Art, drawSummary } from './draw';
+import { GAME_CARD, GAME_ICON, ICON_SIDE, SITE_CARD } from './files';
+import { summarize, wording } from './summary';
 
 export interface Previews {
   /** What an anonymous visitor's messenger shows for a page of the app. */
@@ -59,13 +62,12 @@ export function withTags(html: string, p: LinkPreview, asked?: URL): string {
     meta('property', 'og:image:width', p.image.width),
     meta('property', 'og:image:height', p.image.height),
     meta('property', 'og:image:alt', p.image.alt),
+    // Twitter reads the rest from the `og:` tags.
     meta('name', 'twitter:card', 'summary_large_image'),
-    meta('name', 'twitter:title', p.title),
-    meta('name', 'twitter:description', p.description),
-    meta('name', 'twitter:image', p.image.url),
     ...(p.kind === 'table' ? [meta('name', 'robots', 'noindex')] : []),
   ].join('\n    ');
-  const title = p.kind === 'site' ? SITE.title : `${p.title} · ${SITE.title}`;
+  const title =
+    p.kind === 'site' ? SITE.title : p.kind === 'table' ? p.title : `${p.title} · ${SITE.title}`;
   return html.replace(
     /<title>[^<]*<\/title>/,
     () => `<title>${escapeHtml(title)}</title>\n    ${tags}`,
@@ -83,189 +85,243 @@ const decode = (s: string) => {
   }
 };
 
-/** Builds the feature. Tests pass their own sketches. */
-export function previewsFeature(given?: Record<string, Sketcher>) {
-  return defineFeature({
-    name: 'previews',
-    after: ['matches', 'tables'],
-    async setup(app) {
-      const { origin, distDir } = app.config;
-      const L = BUDGET.previews;
-      const dir = join(distDir, 'games');
-      const bundle = join(distDir, SKETCHES_FILE);
-      const sketches: Record<string, Sketcher> =
-        given ?? (existsSync(bundle) ? (await import(pathToFileURL(bundle).href)).default : {});
-      const matches = app.services.get(MATCHES);
-      const tables = app.services.get(TABLES);
-      const drawn = limiter(L.perMinute, 60_000);
-      const perClient = app.clientLimit(L.perClientMinute, 60_000);
+type Found = NonNullable<Awaited<ReturnType<Tables['read']>>>;
 
-      const cardOf = (version: string) =>
-        isHash(version) && !app.catalog.files?.urls(version)
-          ? fileBody(join(dir, version, GAME_CARD))
-          : Promise.resolve(null);
-      const image = (path: string, alt: string) => ({ url: origin + path, ...PREVIEW_SIZE, alt });
-      const gameImage = async (g: GameDetail) =>
-        image(
-          (await cardOf(g.version)) ? `/preview/game/${g.version}.png` : SITE_PATH,
-          g.manifest.name,
-        );
-      // Only built-in games have sketches.
-      const sketcher = (g: GameDetail) =>
-        g.ownerId === null && Object.hasOwn(sketches, g.slug) ? sketches[g.slug] : null;
-      const moment = (r: MatchRecord) =>
-        `${turnKey(r.id, r.match?.seq ?? 0)}${r.status === 'open' ? '' : '.end'}`;
-
-      const site = (): LinkPreview => ({
-        kind: 'site',
-        ...SITE,
-        url: `${origin}/`,
-        image: image(SITE_PATH, SITE.title),
-      });
-
-      async function ofGame(slug: string, q: URLSearchParams): Promise<LinkPreview> {
-        const g = await app.catalog.get(slug);
-        if (!isPublic(g)) return site();
-        const { name, description, daily } = g.manifest;
-        const asked = q.get('mode') ?? '';
-        const mode = /^[a-z]{1,16}$/.test(asked) && (asked !== 'daily' || daily) ? asked : null;
-        const today = !!daily && (mode === 'daily' || !daily.optional);
-        return {
-          kind: 'game',
-          title: clip(today && daily?.optional ? `${name}: today's game` : name, 90),
-          description: clip(
-            description || (today ? 'A new game every day on Zolvery.' : 'Play on Zolvery.'),
-            200,
-          ),
-          url: `${origin}/play/${encodeURIComponent(g.slug)}${mode ? `?mode=${mode}` : ''}`,
-          image: await gameImage(g),
-        };
-      }
-
-      const tableAt = async (id: string) => {
-        const found = id ? await tables.read(GUEST, id) : null;
-        return found && isPublic(found.game) ? found : null;
-      };
-
-      async function ofTable(id: string, q: URLSearchParams): Promise<LinkPreview> {
-        const found = await tableAt(id);
-        if (!found) return site();
-        const { brief, game, record } = found;
-        const turn = q.get('turn');
-        // Keeping the turn in the address stops messengers reusing an earlier preview.
-        const keep = turn && /^[\w-]{1,8}\.\d{1,6}$/.test(turn) ? `?turn=${turn}` : '';
-        const path = tablePath(brief.id);
-        const live = brief.match && record?.match && sketcher(game);
-        return {
-          kind: 'table',
-          title: clip(headline(brief), 90),
-          description: clip(details(brief), 200),
-          url: origin + path + keep,
-          image: live
-            ? image(`/preview${path}/${moment(record)}.png`, `The ${brief.title} board`)
-            : await gameImage(game),
-          table: brief,
-        };
-      }
-
-      async function of(url: URL): Promise<LinkPreview> {
-        const [, page, id, ...rest] = url.pathname.split('/');
-        if (!id || rest.some(Boolean)) return site();
-        if (page === 'play' || page === 'boards') return ofGame(decode(id), url.searchParams);
-        if (page === 'table') return ofTable(decode(id), url.searchParams);
-        return site();
-      }
-      app.services.provide(PREVIEWS, { of });
-
-      app.dress((url) => async (html) => {
-        if (url.pathname.startsWith('/embed/')) return { html };
-        try {
-          const p = await of(url);
-          return {
-            html: withTags(html, p, url),
-            headers: url.pathname.startsWith('/table/') ? { 'x-robots-tag': 'noindex' } : undefined,
-          };
-        } catch (e) {
-          // The page matters more than its preview.
-          console.error(e);
-          return { html };
-        }
-      });
-
-      app.route('GET /api/preview', ({ url }) => {
-        const path = url.searchParams.get('path') ?? '/';
-        const at = path.startsWith('/') && !path.startsWith('//') ? URL.parse(path, origin) : null;
-        if (!at || at.origin !== new URL(origin).origin)
-          throw new HttpError(400, 'Give a path on this site');
-        return of(at);
-      });
-
-      const png = (body: Body | null, cache: string) => {
-        if (!body) throw new HttpError(404, 'Not found');
-        return new Reply(body, {
-          'content-type': 'image/png',
-          'cache-control': cache,
-          'x-content-type-options': 'nosniff',
-        });
-      };
-      const siteFile = () => fileBody(join(dir, SITE_CARD), false);
-      const version = (file: string) => (file.endsWith('.png') ? file.slice(0, -4) : '');
-      app.route(`GET ${SITE_PATH}`, async () => png(await siteFile(), 'public, max-age=86400'));
-      app.route('GET /preview/game/:file', async ({ params }) =>
-        png(await cardOf(version(params.file)), IMMUTABLE),
-      );
-
-      // Drawn boards, oldest first.
-      const cache = new Map<string, Buffer>();
-      const drawing = new Map<string, Promise<Buffer | null>>();
-      let held = 0;
-      async function draw(key: string, r: MatchRecord, sketch: Sketcher) {
-        // Always the spectator's view, so nothing hidden reaches a picture.
-        const seen = await matches.observe(r, null);
-        const s = sketch(seen.state);
-        if (!drawable(s)) return null;
-        const body = drawSketch(s);
-        cache.set(key, body);
-        held += body.length;
-        for (const [k, old] of cache) {
-          if (held <= L.cacheBytes) break;
-          cache.delete(k);
-          held -= old.length;
-        }
-        return body;
-      }
-      function board(req: IncomingMessage, r: MatchRecord, sketch: Sketcher) {
-        const key = `${r.id}:${moment(r)}`;
-        const hit = cache.get(key) ?? drawing.get(key);
-        if (hit) return hit;
-        perClient(req);
-        drawn('all');
-        const work = draw(key, r, sketch).finally(() => drawing.delete(key));
-        drawing.set(key, work);
-        return work;
-      }
-
-      app.route('GET /preview/table/:id/:file', async ({ params, req }) => {
-        const found = await tableAt(params.id);
-        if (!found) throw new HttpError(404, 'Not found');
-        const { brief, game, record } = found;
-        const sketch = sketcher(game);
-        let body: Buffer | null = null;
-        if (sketch && brief.match && record?.match) {
-          try {
-            body = await board(req, record, sketch);
-          } catch (e) {
-            if (!(e instanceof HttpError)) console.error(`No sketch of ${game.slug}: ${e}`);
-          }
-        }
-        if (body) {
-          const exact = version(params.file) === moment(record!);
-          return png(body, exact ? 'public, max-age=86400' : 'no-cache');
-        }
-        return png((await cardOf(game.version)) ?? (await siteFile()), 'no-cache');
-      });
-    },
+/** `value`, or `late` once `ms` have passed. */
+function within<T>(value: Promise<T>, ms: number, late: T): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const over = new Promise<T>((done) => {
+    timer = setTimeout(done, ms, late);
+    timer.unref();
   });
+  return Promise.race([value, over]).finally(() => clearTimeout(timer));
 }
 
-export default previewsFeature();
+const allows = (limit: (id: string) => void) => {
+  try {
+    limit('all');
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** A failure that may pass, so the next request tries again. */
+const passing = (e: unknown) =>
+  e instanceof ExecError && (e.kind === 'busy' || e.kind === 'engine');
+
+export default defineFeature({
+  name: 'previews',
+  after: ['matches', 'tables'],
+  setup(app) {
+    const { origin, distDir } = app.config;
+    const L = BUDGET.previews;
+    const dir = join(distDir, 'games');
+    const matches = app.services.get(MATCHES);
+    const tables = app.services.get(TABLES);
+    const drawn = limiter(L.perMinute, 60_000);
+    const perClient = app.clientLimit(L.perClientMinute, 60_000);
+    const asked = limiter(L.summariesPerMinute, 60_000);
+
+    const builtIn = (version: string) => isHash(version) && !app.catalog.files?.urls(version);
+    const cardOf = (version: string) =>
+      builtIn(version) ? fileBody(join(dir, version, GAME_CARD)) : Promise.resolve(null);
+    async function artOf(version: string): Promise<Art | null> {
+      if (!builtIn(version)) return null;
+      const file = await readFile(join(dir, version, GAME_ICON)).catch(() => null);
+      if (!file) return null;
+      const px = inflateSync(file, { maxOutputLength: 3 + ICON_SIDE * ICON_SIDE * 3 });
+      return { color: [px[0], px[1], px[2]], icon: px.subarray(3) };
+    }
+    const image = (path: string, alt: string) => ({ url: origin + path, ...PREVIEW_SIZE, alt });
+    const gameImage = async (g: GameDetail) =>
+      image(
+        (await cardOf(g.version)) ? `/preview/game/${g.version}.png` : SITE_PATH,
+        g.manifest.name,
+      );
+
+    const site = (): LinkPreview => ({
+      kind: 'site',
+      ...SITE,
+      url: `${origin}/`,
+      image: image(SITE_PATH, SITE.title),
+    });
+
+    async function ofGame(slug: string, q: URLSearchParams): Promise<LinkPreview> {
+      const g = await app.catalog.get(slug);
+      if (!isPublic(g)) return site();
+      const { name, description, daily } = g.manifest;
+      const want = q.get('mode') ?? '';
+      const mode = /^[a-z]{1,16}$/.test(want) && (want !== 'daily' || daily) ? want : null;
+      const today = !!daily && (mode === 'daily' || !daily.optional);
+      return {
+        kind: 'game',
+        title: clip(today && daily?.optional ? `${name}: today's game` : name, 60),
+        description: clip(
+          description || (today ? 'A new game every day.' : 'Play on Zolvery.'),
+          120,
+        ),
+        url: `${origin}/play/${encodeURIComponent(g.slug)}${mode ? `?mode=${mode}` : ''}`,
+        image: await gameImage(g),
+      };
+    }
+
+    const tableAt = async (id: string) => {
+      const found = id ? await tables.read(GUEST, id) : null;
+      return found && isPublic(found.game) ? found : null;
+    };
+
+    // Games' own summaries of one moment each, oldest first. Undefined while unknown.
+    const known = new Map<string, Summary | null>();
+    const asking = new Map<string, Promise<Summary | null | undefined>>();
+    async function ownSummary(r: MatchRecord): Promise<Summary | null | undefined> {
+      if (!r.match) return null;
+      const key = `${r.id}:${r.version}:${r.match.seq}:${r.status}`;
+      if (known.has(key)) return known.get(key);
+      let work = asking.get(key);
+      if (!work) {
+        if (asking.size >= L.summarizing || !allows(asked)) return undefined;
+        work = matches
+          .summarize(r)
+          .catch((e) => {
+            if (passing(e)) return undefined;
+            if (!(e instanceof HttpError))
+              console.error(`No summary of ${r.game}: ${JSON.stringify(String(e))}`);
+            return null;
+          })
+          .then((v) => {
+            asking.delete(key);
+            if (v !== undefined) {
+              known.set(key, v);
+              if (known.size > L.summaries) known.delete(known.keys().next().value!);
+            }
+            return v;
+          });
+        asking.set(key, work);
+      }
+      return within(work, L.summaryMs, undefined);
+    }
+
+    async function stateOf({ brief, game, record }: Found) {
+      const own = brief.match && record ? await ownSummary(record) : null;
+      // Devices that run a match alone can write any label.
+      const summary = summarize(brief, own, record?.match ? record.result?.label : undefined);
+      const board = own?.board ?? null;
+      // Everything the picture shows names it, so a new player or score gets a new address.
+      const key = createHash('sha256')
+        .update(JSON.stringify([brief.id, game.version, summary, board]))
+        .digest('base64url')
+        .slice(0, 16);
+      return { summary, board, key, whole: own !== undefined };
+    }
+
+    async function ofTable(id: string, path: string): Promise<LinkPreview> {
+      const found = await tableAt(id);
+      if (!found) return site();
+      const { brief } = found;
+      const { summary, key } = await stateOf(found);
+      const words = wording(summary);
+      return {
+        kind: 'table',
+        ...words,
+        // Keeping the turn in the address stops messengers reusing an earlier preview.
+        url: origin + path,
+        image: image(
+          `/preview${tablePath(brief.id)}/${key}.png`,
+          `${words.title}. ${words.description}`,
+        ),
+        table: brief,
+        summary,
+      };
+    }
+
+    async function of(url: URL): Promise<LinkPreview> {
+      const link = readTableLink(url.pathname, url.search);
+      if (link) return ofTable(link.id, link.path);
+      const [, page, id, ...rest] = url.pathname.split('/');
+      if (!id || rest.some(Boolean)) return site();
+      if (page === 'play' || page === 'boards') return ofGame(decode(id), url.searchParams);
+      return site();
+    }
+    app.services.provide(PREVIEWS, { of });
+
+    app.dress((url) => async (html) => {
+      if (url.pathname.startsWith('/embed/')) return { html };
+      try {
+        const p = await of(url);
+        return {
+          html: withTags(html, p, url),
+          headers: /^\/(table|t)\//.test(url.pathname) ? { 'x-robots-tag': 'noindex' } : undefined,
+        };
+      } catch (e) {
+        // The page matters more than its preview.
+        console.error(e);
+        return { html };
+      }
+    });
+
+    app.route('GET /api/preview', ({ url }) => {
+      const path = url.searchParams.get('path') ?? '/';
+      const at = path.startsWith('/') && !path.startsWith('//') ? URL.parse(path, origin) : null;
+      if (!at || at.origin !== new URL(origin).origin)
+        throw new HttpError(400, 'Give a path on this site');
+      return of(at);
+    });
+
+    const png = (body: Body | null, cache: string) => {
+      if (!body) throw new HttpError(404, 'Not found');
+      return new Reply(body, {
+        'content-type': 'image/png',
+        'cache-control': cache,
+        'x-content-type-options': 'nosniff',
+      });
+    };
+    const siteFile = () => fileBody(join(dir, SITE_CARD), false);
+    const version = (file: string) => (file.endsWith('.png') ? file.slice(0, -4) : '');
+    app.route(`GET ${SITE_PATH}`, async () => png(await siteFile(), 'public, max-age=86400'));
+    app.route('GET /preview/game/:file', async ({ params }) =>
+      png(await cardOf(version(params.file)), IMMUTABLE),
+    );
+
+    // Drawn pictures, oldest first.
+    const cache = new Map<string, Buffer>();
+    const drawing = new Map<string, Promise<Buffer>>();
+    let held = 0;
+    async function draw({ summary, board, key }: Awaited<ReturnType<typeof stateOf>>, v: string) {
+      const art = board ? null : await artOf(v).catch(() => null);
+      const body = drawSummary(summary, board, art);
+      cache.set(key, body);
+      held += body.length;
+      for (const [k, old] of cache) {
+        if (held <= L.cacheBytes) break;
+        cache.delete(k);
+        held -= old.length;
+      }
+      return body;
+    }
+    function picture(req: IncomingMessage, state: Awaited<ReturnType<typeof stateOf>>, v: string) {
+      const hit = cache.get(state.key) ?? drawing.get(state.key);
+      if (hit) return hit;
+      perClient(req);
+      drawn('all');
+      const work = draw(state, v).finally(() => drawing.delete(state.key));
+      drawing.set(state.key, work);
+      return work;
+    }
+
+    app.route('GET /preview/table/:id/:file', async ({ params, req }) => {
+      const found = await tableAt(params.id);
+      if (!found) throw new HttpError(404, 'Not found');
+      const { game } = found;
+      const state = await stateOf(found);
+      try {
+        const body = await picture(req, state, game.version);
+        const exact = state.whole && version(params.file) === state.key;
+        return png(body, exact ? 'public, max-age=86400' : 'no-cache');
+      } catch (e) {
+        if (!(e instanceof HttpError)) console.error(`No preview of ${game.slug}: ${e}`);
+      }
+      return png((await cardOf(game.version)) ?? (await siteFile()), 'no-cache');
+    });
+  },
+});

@@ -2,4 +2,5 @@
 export { defineGame, refuse } from '../core';
 export * from '../play';
 export { fixMath } from '../realtime/math';
+export { createSummary, defineSummary } from '../summary';
 export { createGuest } from './engine';

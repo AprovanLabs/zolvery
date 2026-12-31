@@ -7,6 +7,7 @@ import {
   type Joined,
   joinPath,
   offered,
+  sharePath,
   signInPath,
   tablePath,
 } from 'zolvery/platform';
@@ -54,7 +55,17 @@ function useInvites(slug: string) {
   };
 }
 
-function LinkField({ name, to, primary = true }: { name: string; to: string; primary?: boolean }) {
+function LinkField({
+  name,
+  to,
+  primary = true,
+  table,
+}: {
+  name: string;
+  to: string;
+  primary?: boolean;
+  table?: string;
+}) {
   return (
     <CopyField
       label="Invite link"
@@ -62,8 +73,9 @@ function LinkField({ name, to, primary = true }: { name: string; to: string; pri
       primary={primary}
       share={{
         label: 'Share invite',
-        title: `Play ${name} on Zolvery`,
-        text: `Try ${name}, a private game on Zolvery`,
+        title: name,
+        text: `Try my private game ${name}`,
+        ...(table ? { table: { id: table } } : {}),
       }}
     />
   );
@@ -220,7 +232,7 @@ export function TableLink({
     return <MakerLink game={game} table={table} primary={primary} />;
   return (
     <div className="rv-group">
-      <LinkField name={game.manifest.name} to={tablePath(table)} primary={primary} />
+      <LinkField name={game.manifest.name} to={sharePath(table)} table={table} primary={primary} />
       <p className="hint">Only people {game.author} invited to this game can join.</p>
     </div>
   );

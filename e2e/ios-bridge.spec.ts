@@ -77,6 +77,9 @@ test('reports a guest joining and a missing table', async ({ page, baseURL }) =>
   await page.getByRole('button', { name: 'Join table' }).click();
   await find((h) => h.type === 'auth');
   await find((h) => h.type === 'table' && h.action === 'guest');
+  // A short link opens the address the app knows.
+  await page.goto(`/t/${id}/abc1`);
+  await expect(page).toHaveURL(`/table/${id}`);
   await page.goto('/table/missing');
   await find((h) => h.type === 'unavailable' && h.status === 404);
   await ada.dispose();

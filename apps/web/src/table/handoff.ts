@@ -1,5 +1,5 @@
 // Passing a turn along in a chat.
-import { type GameDetail, type Table, tablePath, turnPath } from 'zolvery/platform';
+import { type GameDetail, sharePath, type Table } from 'zolvery/platform';
 import { names } from '../app/format';
 import type { Shared } from '../app/host';
 
@@ -39,7 +39,7 @@ export function handoff(
   const others = t.players.filter((p) => p.id !== me);
   if (!others.length) return null;
   const shared = (text: string): Shared => ({
-    url: origin + turnPath(t.id, m.id, o.seq),
+    url: origin + sharePath(t.id, m.id, o.seq),
     title,
     text,
     // Private games have no preview of their own.
@@ -52,10 +52,10 @@ export function handoff(
     const { winners } = o.result;
     const text =
       !winners.length || winners.length === o.seats.length
-        ? `Our ${title} game ended in a draw`
+        ? `Draw in ${title}`
         : winners.length === 1 && winners[0] === o.me
-          ? `I won our ${title} game`
-          : `${names(winners.map((s) => o.seats[s].name))} won our ${title} game`;
+          ? `I won at ${title}`
+          : `${names(winners.map((s) => o.seats[s].name))} won at ${title}`;
     return { over: true, label: 'Share result', urgent: false, shared: shared(text) };
   }
 
@@ -74,7 +74,7 @@ export function handoff(
     shared: shared(
       up.length === 1 && o.seats.length === 2
         ? `Your turn in ${title}`
-        : `${names(waiting)}, it's your turn in ${title}`,
+        : `${names(waiting)}: your turn in ${title}`,
     ),
   };
 }
@@ -90,14 +90,9 @@ export function invitation(
   const seq = m?.observation.seq ?? 0;
   const group = (t.invitation?.players ?? 2) > 2;
   return {
-    url: origin + (m && seq ? turnPath(t.id, m.id, seq) : tablePath(t.id)),
-    title: `Play ${title} with me`,
-    text:
-      m && seq
-        ? `I made the first move in ${title}. Your turn!`
-        : group
-          ? `Join our ${title} game on Zolvery`
-          : `Play ${title} with me on Zolvery`,
+    url: origin + (m && seq ? sharePath(t.id, m.id, seq) : sharePath(t.id)),
+    title,
+    text: m && seq ? `${title}? Your move!` : group ? `Join us for ${title}?` : `Play ${title}?`,
     table: m && seq ? { id: t.id, match: m.id, seq } : { id: t.id },
   };
 }

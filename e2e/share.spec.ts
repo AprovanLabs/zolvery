@@ -39,7 +39,7 @@ test('sends each move with a link of its own @phone', async ({ page, browser }) 
     (await p.request.post(`${s.url}/api${path}`, { data })).json();
   const t = await post(ada.page, '/tables', { game: slug, pace: 'unhurried' });
   const on = await post(bo.page, `/tables/${t.id}/join`);
-  const link = (seq: number) => `${s.url}/table/${t.id}?turn=${on.match.id.slice(0, 8)}.${seq}`;
+  const link = (seq: number) => `${s.url}/t/${t.id}/${on.match.id.slice(0, 3)}${seq}`;
   const cell = (p: Page, r: number, c: number) =>
     p.frameLocator('iframe').getByRole('button', { name: new RegExp(`Row ${r}, column ${c}`) });
 
@@ -66,6 +66,7 @@ test('sends each move with a link of its own @phone', async ({ page, browser }) 
   expect(await sent()).toEqual([{ url: link(1) }]);
 
   await bo.page.goto(link(1));
+  await expect(bo.page).toHaveURL(`${s.url}/table/${t.id}`);
   await cell(bo.page, 2, 1).click();
   await button(bo.page, 'Send your move').click();
   await expect(button(bo.page, 'Copied')).toBeVisible();
@@ -108,8 +109,8 @@ test('invites a friend with the first move @phone', async ({ page, browser }) =>
   await button(ada.page, 'Send invite').click();
   await expect(invite).toContainText('Invite sent');
   const [{ url, text }] = await sent();
-  expect(text).toBe('I made the first move in Tic Tac Toe. Your turn!');
-  expect(url).toMatch(/\?turn=\w{8}\.1$/);
+  expect(text).toBe('Tic Tac Toe? Your move!');
+  expect(url).toMatch(/\/t\/[a-zA-Z0-9]{10}\/[a-z0-9]{3}1$/);
 
   await bo.page.goto(url);
   await expect(

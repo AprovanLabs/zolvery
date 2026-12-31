@@ -27,6 +27,7 @@ import {
   RulesError,
   sandboxRules,
 } from '../runtime/rules';
+import { splitSummary } from '../runtime/summary';
 import { play } from '../test';
 import { type ScanOptions, scanGame, Warning } from './scan';
 
@@ -98,7 +99,9 @@ export function problemsOf(e: unknown, files?: GameSource): Problem[] {
         file,
         message:
           name === 'default'
-            ? `Export a view component as the default export of ${file}`
+            ? /^summary\.[jt]s$/.test(file)
+              ? `Export defineSummary() as the default export of ${file}`
+              : `Export a view component as the default export of ${file}`
             : `Export \`game\` made with defineGame() from ${file}`,
       };
     }
@@ -149,8 +152,10 @@ async function selfPlay(
   max: number,
   deadline: number,
   strength: Strength = 'hard',
+  /** Hears the match once, after its first few moves. */
+  midway?: (m: Match) => Promise<void>,
 ): Promise<Match> {
-  const batch = program + BATCH;
+  const batch = splitSummary(program).rules + BATCH;
   let match = start;
   let size = 16;
   let ceiling = 64;
@@ -158,7 +163,7 @@ async function selfPlay(
   while (!match.result) {
     if (match.seq >= max) throw new RulesError(`The game did not end in ${max} moves`);
     if (Date.now() > deadline) throw new OutOfTime('Self-play took too long');
-    const n = Math.min(size, max - match.seq);
+    const n = Math.min(size, max - match.seq, midway ? 9 : size);
     let out: any;
     const began = Date.now();
     try {
@@ -185,6 +190,8 @@ async function selfPlay(
     }
     match = checkAdvanced(match, out.match, out.played);
     if (!out.played && !match.result) throw new RulesError('Self-play made no progress');
+    if (midway && !match.result) await midway(match);
+    midway = undefined;
     if (++calm >= 6) {
       ceiling = Math.min(64, ceiling * 2);
       calm = 0;
@@ -205,6 +212,15 @@ export const canSelfPlay = (m: Manifest) =>
 const needsContent = (m: Manifest) => !!m.daily && !m.daily.generated && !m.daily.optional;
 const mode = (m: Manifest) => (m.daily?.optional && !m.daily.generated ? false : undefined);
 
+async function summarize(rules: Rules, match: Match) {
+  if (!rules.summarize) return;
+  const view = await rules.call('view', { match, seat: null });
+  await rules.summarize(match, view).catch((e) => {
+    if (e instanceof RulesError) throw new RulesError(`summary.ts: ${e.message}`);
+    throw e;
+  });
+}
+
 /** Lets bots finish one match in the sandbox and returns its length in moves. */
 export async function autoplayInSandbox(
   executor: Executor,
@@ -218,8 +234,10 @@ export async function autoplayInSandbox(
   const rules = sandboxRules(executor, program);
   const manifest = await rules.call('describe', {});
   const m = await play(rules, { seats, daily: mode(manifest) });
-  const end = await selfPlay(executor, program, m.match, max, deadline);
+  const midway = rules.summarize && ((at: Match) => summarize(rules, at));
+  const end = await selfPlay(executor, program, m.match, max, deadline, 'hard', midway);
   await rules.call('entries', { match: end });
+  await summarize(rules, end);
   return end.seq;
 }
 
@@ -233,6 +251,7 @@ async function startAll(rules: Rules, m: Manifest) {
     const t = await play(rules, { seats, daily });
     if (t.result) throw new Error('The game is over before anyone moves. Check setup and end.');
     await t.view(null);
+    await summarize(rules, t.match);
     for (let s = 0; s < seats; s++) await t.view(s);
     if (m.realtime)
       await t.advance(Array.from({ length: Math.min(30, m.realtime.maxSteps) }, () => []));

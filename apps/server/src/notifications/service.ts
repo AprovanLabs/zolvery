@@ -14,7 +14,7 @@ export interface Alert {
   tag: string;
   /** Turns waiting on the player, at every table. */
   badge: number;
-  /** Absolute address of a picture of the board. */
+  /** Absolute address of the table's preview picture. */
   image?: string;
   /** Seconds it stays worth delivering. */
   ttl: number;

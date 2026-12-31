@@ -1,8 +1,10 @@
 // Draws each built-in game's link preview picture at build time.
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { deflateSync } from 'node:zlib';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import { PREVIEW_SIZE } from 'zolvery/platform';
+import { ICON_SIDE } from './files';
 
 const { width: W, height: H } = PREVIEW_SIZE;
 const INK = '#161616';
@@ -103,11 +105,10 @@ const page = (body: string) =>
 const png = (svg: string) => render(svg, (img) => Buffer.from(img.asPng()));
 
 /** A game's icon on a raised card. Holds no text, which messengers show beside it. */
-export async function gameCard(slug: string, icon: { type: string; data: string | Uint8Array }) {
+export async function gameCard(slug: string, icon: Icon) {
   await load();
   const href = uri(icon.type, icon.data);
-  const shift = [...slug].reduce((n, ch) => n + ch.charCodeAt(0), 0);
-  const main = hueOf(href) ?? SEATS[shift % SEATS.length];
+  const { shift, main } = mainOf(slug, href);
   const s = 440;
   const x = (W - s) / 2;
   const y = (H - s) / 2 - 8;
@@ -119,6 +120,28 @@ ${scatter(main, shift)}
 <rect x="${x}" y="${y}" width="${s}" height="${s}" rx="64" fill="#fff" stroke="${INK}" stroke-width="9"/>
 <image href="${href}" x="${(W - art) / 2}" y="${y + (s - art) / 2}" width="${art}" height="${art}"/>`),
   );
+}
+
+type Icon = { type: string; data: string | Uint8Array };
+const mainOf = (slug: string, href: string) => {
+  const shift = [...slug].reduce((n, ch) => n + ch.charCodeAt(0), 0);
+  return { shift, main: hueOf(href) ?? SEATS[shift % SEATS.length] };
+};
+
+/** A game's main color, then its icon on white, as pixels previews paste in. */
+export async function gameIcon(slug: string, icon: Icon) {
+  await load();
+  const href = uri(icon.type, icon.data);
+  const { main } = mainOf(slug, href);
+  const n = ICON_SIDE;
+  const px = render(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${n}" height="${n}"><rect width="${n}" height="${n}" fill="#fff"/><image href="${href}" width="${n}" height="${n}"/></svg>`,
+    (img) => Uint8Array.from(img.pixels),
+  );
+  const out = Buffer.alloc(3 + n * n * 3);
+  out.write(main.slice(1), 'hex');
+  for (let i = 0; i < n * n; i++) out.set(px.subarray(i * 4, i * 4 + 3), 3 + i * 3);
+  return deflateSync(out);
 }
 
 /** Zolvery's own picture, with the logo drawn in the middle. */

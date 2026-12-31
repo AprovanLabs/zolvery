@@ -4,7 +4,8 @@ import { beforeAll, expect, it } from 'vitest';
 import { buildKit, type GameSource, type KitBuild, packGame, readGame } from '../compile';
 import { guessName, pathProblem, sourceProblem } from '../platform/editor';
 import { type LogLine, previewRules } from '../runtime/debug';
-import { ExecError } from '../runtime/rules';
+import { ExecError, sandboxRules } from '../runtime/rules';
+import { splitSummary } from '../runtime/summary';
 import { play } from '../test';
 import { checkGame, decodeSource, encodeSource, previewGame, TEMPLATES, TEST_TICKS } from './index';
 
@@ -198,4 +199,36 @@ it('stops listing test files once time is up', async () => {
   expect(listed).toBe(0);
   expect(status(r, 'tests')).toBe('fail');
   expect(r.report.tests[0].error).toMatch(/too long/);
+});
+
+it('carries a summary beside unchanged rules and checks it', async () => {
+  const files = { 'game.tsx': game("bot: () => ['inc'], view: (s) => ({ seen: s.n })") };
+  const side = (body: string) => ({
+    ...files,
+    'summary.ts': `import { defineSummary } from 'zolvery'; export default defineSummary(${body});`,
+  });
+  const plain = await packGame(files, kit, box);
+  const r = await run({
+    ...side('(v, ctx) => ({ scores: [v.seen], note: ctx.result ? "Done" : "Going" })'),
+    'game.test.ts': `import { expect, it } from 'vitest'; import { play } from 'zolvery/test';
+import { game } from './game'; import summary from './summary';
+it('sums', async () => { const m = await play(game); await m.move(['inc']); expect(await m.summary(summary)).toEqual({ scores: [1], note: 'Going' }); });`,
+  });
+  expect(r.report.problems).toEqual([]);
+  expect(splitSummary(r.game!.rules).rules).toBe(plain.rules);
+  expect(splitSummary(plain.rules).summary).toBeNull();
+  const rules = sandboxRules(box, r.game!.rules);
+  const m = await play(rules);
+  await m.move(['inc']);
+  expect(await rules.summarize!(m.match, await m.view(null))).toEqual({
+    scores: [1],
+    note: 'Going',
+  });
+  expect((await play(previewRules(box, r.game!.rules, () => {}))).result).toBeNull();
+
+  const late = await run(side('(v, ctx) => ({ scores: ctx.result ? [1, 2] : [0] })'));
+  expect(status(late, 'selfplay')).toBe('fail');
+  expect(late.report.problems[0].message).toContain('summary.ts');
+  const old = await packGame({ ...files, 'summary.ts': 'export const x = 1;' }, kit, box);
+  expect(old.rules).toBe(plain.rules);
 });

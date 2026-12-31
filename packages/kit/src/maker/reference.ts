@@ -22,6 +22,7 @@ const HIDDEN = new Set([
   'SheetMoves',
   'StepGame',
   'StepMoves',
+  'Summarizer',
 ]);
 /** Plainer spellings of types whose plumbing is hidden. */
 const PLAIN: [RegExp, string][] = [
@@ -51,7 +52,7 @@ const hiddenMember = (d: Decl, member: string) => HIDDEN_MEMBERS.has(`${d.name}.
 const INTERNAL = /^(runtime|realtime\/(tape|run|sim|trace|rehearse|link|net|wire))\b/;
 
 const SECTIONS: [title: string, test: (file: string) => boolean][] = [
-  ['The game contract', (f) => f === 'api' || f === 'core'],
+  ['The game contract', (f) => f === 'api' || f === 'core' || f === 'summary'],
   ['View components and hooks', (f) => f.startsWith('ui/') || f.startsWith('view/')],
   ['Rules and bot helpers', (f) => f.startsWith('play/')],
   ['More helpers', () => true],
@@ -60,6 +61,7 @@ const SECTIONS: [title: string, test: (file: string) => boolean][] = [
 const FIRST = [
   'api',
   'core',
+  'summary',
   'ui/index',
   'ui/base',
   'ui/pieces',

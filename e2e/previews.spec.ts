@@ -1,5 +1,5 @@
 import { expect, request, test } from '@playwright/test';
-import { turnPath } from 'zolvery/platform';
+import { sharePath, turnPath } from 'zolvery/platform';
 import { cleanUp, maker, release, signIn, source, unique } from './people';
 
 const tag = (html: string, key: string) =>
@@ -22,16 +22,26 @@ test('a shared turn shows the board and opens the table', async ({
   const r = await post(mover, `/matches/${on.match.id}/moves`, { move: ['mark', 4], seq: 0 });
   expect(r.ok).toBe(true);
 
-  const path = turnPath(t.id, on.match.id, 1);
+  const path = sharePath(t.id, on.match.id, 1);
   const html = await (await api.get(path)).text();
-  expect(tag(html, 'og:title')).toBe(`${mover === other ? ada : bo}&#39;s turn in Tic Tac Toe`);
+  expect(tag(html, 'og:title')).toBe(`${mover === other ? ada : bo}&#39;s turn · Tic Tac Toe`);
   const image = tag(html, 'og:image');
   expect(image).toContain(`/preview/table/${t.id}/`);
   await page.goto(image);
   expect(await page.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1200);
 
+  const old = await (await api.get(turnPath(t.id, on.match.id, 1))).text();
+  expect(tag(old, 'og:image')).toBe(image);
+
   await page.goto(path);
   await expect(page.locator('.game-frame[data-ready]')).toBeVisible();
+  await expect(page).toHaveURL(`/table/${t.id}`);
+
+  // Games with scores carry them in the words too.
+  const r2 = await post(page.request, '/tables', { game: 'reversi', pace: 'unhurried' });
+  await post(other, `/tables/${r2.id}/join`);
+  const scored = await (await api.get(`/t/${r2.id}`)).text();
+  expect(tag(scored, 'og:description')).toContain('2–2');
   await other.dispose();
 });
 

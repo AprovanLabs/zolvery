@@ -2,8 +2,8 @@ import { Component, type ReactNode, StrictMode, useCallback, useEffect, useState
 import { createRoot } from 'react-dom/client';
 import type { Session } from 'zolvery/platform';
 import { api, SessionContext, useLoad, useSession } from './api';
-import { routes, Slot } from './registry';
-import { match, usePath } from './router';
+import { aliases, routes, Slot } from './registry';
+import { follow, match, usePath } from './router';
 import { Button, Load, Missing, Notice, Page } from './ui';
 import './app.css';
 
@@ -78,6 +78,7 @@ function Root() {
   );
 }
 
+follow(aliases);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Root />

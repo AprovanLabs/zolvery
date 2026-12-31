@@ -280,11 +280,18 @@ export const BUDGET = {
     frameBytes: 1536 * 1024,
   },
   previews: {
-    /** Board pictures kept in memory. The oldest go first. */
+    /** Table pictures kept in memory. The oldest go first. */
     cacheBytes: 4 * 1024 * 1024,
-    /** Board pictures drawn a minute, in all and for one client address. */
+    /** Table pictures drawn a minute, in all and for one client address. */
     perMinute: 120,
     perClientMinute: 30,
+    /** Games' summaries kept in memory, and how many are asked for a minute. */
+    summaries: 200,
+    summariesPerMinute: 240,
+    /** Summaries waiting on the rules worker at once, so previews never crowd out moves. */
+    summarizing: 4,
+    /** How long a page waits for a summary before going without. */
+    summaryMs: 1500,
   },
   notifications: {
     /** Devices that get notifications, in all and for one player. A player's oldest go first. */
