@@ -600,10 +600,6 @@ export function seenPrompts(turns: readonly PartyTurn[]): Set<number> {
   return seen;
 }
 
-/** A random length in whole seconds between two bounds, for a hidden timer. */
-export const hiddenTime = (random: Random, [low, high]: readonly [number, number]): number =>
-  random.int(low, high);
-
 // A whole game of timed turns
 
 export type PartyValue = number | string;

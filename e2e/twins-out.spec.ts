@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type FrameLocator, type Page, test } from '@playwright/test';
+import { hideAndShow } from './party';
 import { signIn, unique } from './people';
 
 const CLUES = new Map<string, string[]>();
@@ -46,6 +47,11 @@ test('plays Twins Out with bots @phone', async ({ page }) => {
     } else if (await clue.count()) {
       const word = await wordOn(g);
       if (!wrote) {
+        await clue.fill('draft');
+        await hideAndShow(g.locator('body'), g.locator('.g-word'), async () => {
+          await expect(clue).toHaveValue('');
+        });
+        await expect(clue).toHaveValue('draft');
         await enter(g, 'Your clue', word);
         await expect(g.getByText('That clue is too close to the answer')).toBeVisible();
         await fits(g);

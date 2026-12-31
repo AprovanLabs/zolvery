@@ -2,7 +2,6 @@ import {
   addPoints,
   closeTurn,
   countMarks,
-  hiddenTime,
   MIXED_DECK,
   type PartyRoster,
   type PartyTurn,
@@ -28,8 +27,8 @@ export const LIMITS: RosterLimits = { kinds: ['teams'], min: 2, max: 2 };
 export const SKIPS = 3;
 export const STACK = 50;
 export const FEWEST = 15;
-/** Bounds of the hidden timer, in seconds. */
-export const FUSE: Record<Mode, [number, number]> = { classic: [45, 75], sidestep: [60, 90] };
+/** Length of a round, in seconds. */
+export const SECONDS: Record<Mode, number> = { classic: 60, sidestep: 90 };
 
 /** Words the clue-giver may not say, or none for a plain card. */
 export function offLimits(p: number): string[] {
@@ -56,7 +55,6 @@ export interface State {
   target: number;
   deck: string;
   stack: number[];
-  fuse: number;
   rounds: Round[];
 }
 
@@ -74,7 +72,6 @@ export const begin = (): State => ({
   target: 5,
   deck: MIXED_DECK,
   stack: [],
-  fuse: 0,
   rounds: [],
 });
 
@@ -131,7 +128,6 @@ export function deal(s: State, arg: Start, random: Random) {
   if (stack.length < FEWEST) stack = bank.draw(deck, STACK, random, { where });
   s.deck = deck;
   s.stack = stack;
-  s.fuse = hiddenTime(random, FUSE[s.mode]);
   s.phase = 'play';
 }
 

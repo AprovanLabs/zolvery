@@ -3,6 +3,8 @@ import {
   BigText,
   Board,
   Button,
+  Countdown,
+  Covered,
   countMarks,
   countOf,
   DeckPicker,
@@ -10,6 +12,7 @@ import {
   Figure,
   type FigureName,
   Heading,
+  HideButton,
   MIXED_DECK,
   type Outcome,
   PartyChoice,
@@ -24,6 +27,7 @@ import {
   seatColor,
   TurnRecap,
   useCountdown,
+  useCover,
   useCue,
   useKeepFocus,
   useKeys,
@@ -46,6 +50,7 @@ import {
   offLimits,
   other,
   record,
+  SECONDS,
   SKIPS,
   type Start,
   type State,
@@ -58,7 +63,7 @@ import './style.css';
 
 export const game = defineGame({
   name: 'Toss Around',
-  description: 'Describe the word and pass the screen on before the hidden timer runs out.',
+  description: 'Describe the word and pass the screen on before the timer runs out.',
   setup: begin,
   moves: {
     deal: (s, arg: Start, { random }) => deal(s, arg, random),
@@ -87,12 +92,13 @@ const HANDOVER = 900;
 function Round({ s, onDone }: { s: State; onDone: (marks: string) => Promise<Outcome> }) {
   const room = useRoom();
   const cue = useCue();
-  const clock = useCountdown(s.fuse, { ready: 3, ticks: true });
+  const clock = useCountdown(SECONDS[s.mode], { ready: 3 });
   const first = starter(s);
   const side = s.mode === 'sidestep';
   const [marks, setMarks] = useState('');
   const [passing, setPassing] = useState(false);
   const [failed, setFailed] = useState(false);
+  const cover = useCover(true);
   const held = useRef({ marks: '', until: 0, sent: false });
 
   const skips = used(first, marks);
@@ -165,40 +171,44 @@ function Round({ s, onDone }: { s: State; onDone: (marks: string) => Promise<Out
       style={{ height: tall, '--t-team': seatColor(at) } as CSSProperties}
     >
       <div className="t-card" data-tone={tone}>
-        <div className="t-bar">
-          <b>{names[at]}</b>
-          <span className="t-fuse" aria-label="Hidden timer" role="img">
-            <Figure name="flame" size={28} />
-          </span>
-        </div>
-        {tone === 'card' ? (
-          <>
-            <BigText text={bank.text(card)} most={side ? 72 : 120} />
-            {side && (
-              <div className="t-off">
-                <small>Don't say</small>
-                <ul aria-label="Off-limits words">
-                  {offLimits(card).map((w) => (
-                    <li key={w}>{w}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </>
-        ) : (
-          <BigText
-            text={
-              tone === 'over'
-                ? slipped
-                  ? 'Out of skips!'
-                  : "Time's up!"
-                : tone === 'count'
-                  ? String(clock.count)
-                  : `Pass to ${names[at]}`
-            }
-            most={tone === 'pass' ? 64 : 120}
-          />
-        )}
+        <Countdown clock={clock}>
+          <b className="t-team">{names[at]}</b>
+          <HideButton cover={cover} disabled={over} />
+        </Countdown>
+        <Covered
+          cover={tone === 'card' && cover}
+          note="The timer is still running."
+          className="t-face"
+        >
+          {tone === 'card' ? (
+            <>
+              <BigText text={bank.text(card)} most={side ? 72 : 120} />
+              {side && (
+                <div className="t-off">
+                  <small>Don't say</small>
+                  <ul aria-label="Off-limits words">
+                    {offLimits(card).map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          ) : (
+            <BigText
+              text={
+                tone === 'over'
+                  ? slipped
+                    ? 'Out of skips!'
+                    : "Time's up!"
+                  : tone === 'count'
+                    ? String(clock.count)
+                    : `Pass to ${names[at]}`
+              }
+              most={tone === 'pass' ? 64 : 120}
+            />
+          )}
+        </Covered>
         <p className="t-hint" aria-live="polite">
           {failed
             ? 'The round was not saved.'
@@ -210,7 +220,9 @@ function Round({ s, onDone }: { s: State; onDone: (marks: string) => Promise<Out
                   ? 'Nice one!'
                   : side && !left
                     ? 'No skips left. Another slip loses the round.'
-                    : bank.home(card).name}
+                    : cover.open
+                      ? bank.home(card).name
+                      : ''}
         </p>
       </div>
       <div className="t-buttons">
@@ -387,7 +399,7 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
         <small>
           {mode === 'sidestep'
             ? `Each team gets ${SKIPS} skips a round. A slip uses one.`
-            : 'The team holding it when time runs out loses the round.'}
+            : `The team holding it after ${SECONDS.classic} seconds loses the round.`}
         </small>
       </div>
       <PartyOptions>

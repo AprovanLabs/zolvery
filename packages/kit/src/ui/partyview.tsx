@@ -321,6 +321,7 @@ export function PartyView<X extends object>({
               {ahead.passes !== 0 &&
                 !offers(ahead) &&
                 `, ← ${(words?.pass ?? 'Pass').toLowerCase()}`}
+              , H hide
             </small>
           )}
         </div>

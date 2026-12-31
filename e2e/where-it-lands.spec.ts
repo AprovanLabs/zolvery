@@ -54,6 +54,7 @@ test('plays a whole game of Where It Lands @phone', async ({ page, isMobile }) =
   await g.press('Swap pair');
   await expect(g.track).not.toHaveAttribute('aria-label', pair!);
   await expect(g.button('Swap pair')).toBeDisabled();
+  await g.hideAndShow(g.band);
   await g.press('Hide spot');
   await expect(g.band).toHaveCount(0);
   await g.place(spot);

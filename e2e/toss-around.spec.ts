@@ -35,6 +35,11 @@ test('passes the screen around in Toss Around @phone', async ({ page }) => {
   await g.button(/^Animals/).click();
   await g.start();
   await g.fits();
+  await expect(g.game.getByRole('timer')).toHaveText('1:00');
+  await page.clock.fastForward(12_000);
+  await expect(g.game.getByRole('timer')).toHaveText('0:48');
+  await expect(g.game.getByRole('img', { name: 'Seconds left: 48 of 60' })).toBeVisible();
+  await expect(g.card).toContainText('80%');
   await g.got('Orange team');
   await g.button(/Skip/).click();
   await expect(g.button(/Skip/)).toContainText('2');
@@ -46,6 +51,9 @@ test('passes the screen around in Toss Around @phone', async ({ page }) => {
   await expect(g.game.getByRole('heading', { name: 'Orange team scores!' })).toBeVisible();
   await g.start('Next round');
   await expect(g.card).toContainText('Blue team');
+  // The timer runs out while the word is covered.
+  await g.button('Hide').click();
+  await expect(g.card.locator('.z-bigtext')).toBeHidden();
   await page.clock.fastForward(80_000);
   await g.settle();
   await g.button('End game').click();
@@ -62,8 +70,10 @@ test('shows off-limits words in Sidestep @phone', async ({ page }) => {
   await expect(g.game.locator('.z-deck-mix')).toContainText(/(^|\D)\d{3} words/);
   await g.game.locator('.z-deck-mix').click();
   await g.start();
-  await expect(g.game.getByRole('list', { name: 'Off-limits words' }).locator('li')).toHaveCount(4);
+  const off = g.game.getByRole('list', { name: 'Off-limits words' });
+  await expect(off.locator('li')).toHaveCount(4);
   await g.fits();
+  await g.hideAndShow(off);
   for (let i = 0; i < 4; i++) {
     await g.button('Slip').click();
     await page.clock.fastForward(400);

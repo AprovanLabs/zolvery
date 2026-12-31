@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
   Button,
+  Covered,
   countOf,
   DRAWING,
   type Drawing,
   DrawingView,
   defineGame,
+  HideButton,
   isBlankDrawing,
   type PartyState,
   type PartyTurn,
@@ -81,6 +83,7 @@ function Face({ f, s, art }: { f: TurnFace; s: PartyState; art: Art }) {
   const room = useRoom();
   const fresh = many && seen < f.index && !over;
   const looking = cover.open && !over;
+  const veil = useCover(true, f.index);
   const level = bank.level(f.prompt);
   const pad = useSketchPad({
     aspect: 'fill',
@@ -110,14 +113,11 @@ function Face({ f, s, art }: { f: TurnFace; s: PartyState; art: Art }) {
             '1 point each'
           )}
         </span>
-        <Button
-          className="w-peek"
-          disabled={over || fresh}
-          aria-pressed={looking && !fresh}
-          onClick={cover.toggle}
-        >
-          {looking && !fresh ? 'Hide' : 'Peek'}
-        </Button>
+        <HideButton
+          cover={fresh && looking ? veil : { ...cover, open: looking }}
+          show="Peek"
+          disabled={over || (fresh && !looking)}
+        />
       </div>
       <SketchPad
         pad={pad}
@@ -134,7 +134,9 @@ function Face({ f, s, art }: { f: TurnFace; s: PartyState; art: Art }) {
           <div className="w-cover">
             {looking ? (
               <Private label="Only the artist looks" className="w-secret">
-                <b>{f.text}</b>
+                <Covered cover={veil}>
+                  <b>{f.text}</b>
+                </Covered>
               </Private>
             ) : (
               <p>Next drawing. Only the artist looks now.</p>

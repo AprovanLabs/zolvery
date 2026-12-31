@@ -30,6 +30,8 @@ test('plays a full game of Link a Few @phone', async ({ page }) => {
   await expect(g.button('Hide my picks')).toBeDisabled();
   await choose(4, 7);
   await expect(g.game.getByText('Worth 6 points if all 3 are found.')).toBeVisible();
+  await g.hideAndShow(cell(0));
+  await expect(cell(4)).toHaveAttribute('aria-pressed', 'true');
   const linked = await cell(0).getAttribute('aria-label');
   const kept = await cell(1).getAttribute('aria-label');
   const place = () => cell(0).evaluate((el) => JSON.stringify(el.getBoundingClientRect()));

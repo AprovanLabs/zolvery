@@ -7,7 +7,6 @@ import {
   closeTurn,
   countMarks,
   fixMark,
-  hiddenTime,
   partyGame,
   partyResult,
   partyRoster,
@@ -113,7 +112,6 @@ describe('timed turns', () => {
     expect(seenPrompts([t]).size).toBe(4);
     expect(() => readMarks('2', 4)).toThrow();
     expect(() => readMarks('111', 2)).toThrow();
-    expect(hiddenTime(random, [40, 60])).toBeGreaterThanOrEqual(40);
   });
 
   it('gives steals to the next side', () => {

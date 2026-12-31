@@ -35,7 +35,7 @@ import { attended } from '../view/prefer';
 import { useRoom } from '../view/room';
 import { useAwake, useTilt } from '../view/tilt';
 import { Button, cx, seatColor, vars } from './base';
-import { Private, useCover } from './council';
+import { type Cover, Private, useCover } from './council';
 import { useCue, wakeCues } from './cues';
 import { Figure, type FigureName } from './figure';
 import { Choice } from './frame';
@@ -197,8 +197,10 @@ export function useCountdown(
 }
 
 /**
- * A clock with start and pause, such as for a discussion. Pass `clock` from
- * `useCountdown` to drive it yourself, or `seconds` to let it keep its own.
+ * The clock every timed party game shows: the time left, a line that shrinks
+ * with it, and the percentage left. Pass `clock` from `useCountdown` to drive
+ * it yourself, or `seconds` for one with start and pause, as for a discussion.
+ * Children sit across from the time.
  */
 export function Countdown({
   seconds = 60,
@@ -207,6 +209,7 @@ export function Countdown({
   label = 'Time left',
   controls,
   onEnd,
+  children,
   className,
 }: {
   seconds?: number;
@@ -217,33 +220,133 @@ export function Countdown({
   /** Shows start and pause. On unless `clock` is given. */
   controls?: boolean;
   onEnd?: () => void;
+  children?: ReactNode;
   className?: string;
 }): JSX.Element {
   const own = useCountdown(seconds, { auto: auto && !clock, onEnd });
   const c = clock ?? own;
   const idle = !c.running && !c.over && c.gone === 0;
+  const low = c.running && c.count === 0 && c.left <= 10;
+  const steered = controls ?? !clock;
   return (
-    <div
-      className={cx('z-countdown', className)}
-      data-low={(c.running && c.left <= 10) || undefined}
-      data-over={c.over || undefined}
+    <div className={cx('z-countdown', className)} data-low={low || undefined}>
+      <div className="z-countdown-bar">
+        <span className="z-countdown-time" role="timer" aria-label={label}>
+          <Figure name="clock" />
+          {steered && c.over ? "Time's up" : clockText(c.left)}
+        </span>
+        {(children || steered) && (
+          <div className="z-countdown-side">
+            {children}
+            {steered && (
+              <Button onClick={c.over ? c.reset : c.running ? c.pause : c.start}>
+                {c.over ? 'Reset' : c.running ? 'Pause' : idle ? 'Start timer' : 'Resume'}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="z-countdown-line">
+        <Meter
+          label="Seconds left"
+          value={c.left}
+          max={c.total}
+          bar
+          hideLabel
+          tone={low ? 'bad' : undefined}
+        />
+        <span aria-hidden="true">{c.total > 0 ? Math.round((c.left / c.total) * 100) : 0}%</span>
+      </div>
+    </div>
+  );
+}
+
+// Hiding a secret for a moment
+
+const Eye = ({ shut }: { shut: boolean }) => (
+  <svg className="z-eye" viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M1.8 10c4.2-6.6 12.2-6.6 16.4 0-4.2 6.6-12.2 6.6-16.4 0z" />
+    <circle cx="10" cy="10" r="2.6" />
+    {shut && <path d="M3.5 3.5l13 13" />}
+  </svg>
+);
+
+/**
+ * Hides a secret prompt for a moment, as when setting the phone down, and
+ * shows it again with one more press. The round and its clock carry on. Give
+ * the same `cover` from `useCover` to `<Covered>`. The H key presses it.
+ */
+export function HideButton({
+  cover,
+  show = 'Show',
+  shortcut = true,
+  disabled,
+  className,
+}: {
+  cover: Cover;
+  /** The label while hidden. */
+  show?: string;
+  /** Whether H presses it. Turn off where typing anywhere fills a text box. */
+  shortcut?: boolean;
+  disabled?: boolean;
+  className?: string;
+}): JSX.Element {
+  useKeys(
+    shortcut && !disabled
+      ? (k, e) => {
+          if (k !== 'h' && k !== 'H') return;
+          if (!e.repeat) cover.toggle();
+          return true;
+        }
+      : undefined,
+  );
+  return (
+    <button
+      type="button"
+      className={cx('z-hide', className)}
+      disabled={disabled}
+      onClick={cover.toggle}
     >
-      <span className="z-countdown-time" role="timer" aria-label={label}>
-        <Figure name="clock" />
-        {c.over ? "Time's up" : c.count > 0 ? c.count : clockText(c.left)}
+      <Eye shut={cover.open} />
+      <span className="z-hide-label" data-other={cover.open ? show : 'Hide'}>
+        <span>{cover.open ? 'Hide' : show}</span>
       </span>
-      <Meter
-        label="Seconds left"
-        value={c.left}
-        max={c.total}
-        bar
-        hideLabel
-        tone={c.left <= 10 ? 'bad' : undefined}
-      />
-      {(controls ?? !clock) && (
-        <Button onClick={c.over ? c.reset : c.running ? c.pause : c.start}>
-          {c.over ? 'Reset' : c.running ? 'Pause' : idle ? 'Start timer' : 'Resume'}
-        </Button>
+    </button>
+  );
+}
+
+/**
+ * Holds a secret that `<HideButton>` hides. While covered the content keeps
+ * its place and state out of sight, and a press on the cover shows it again.
+ * Without a `cover` the content shows. Wrap bare text in an element.
+ */
+export function Covered({
+  cover,
+  note,
+  className,
+  children,
+  ...rest
+}: {
+  cover?: Cover | false;
+  /** A line on the cover, such as that the clock is still running. */
+  note?: string;
+  className?: string;
+  children?: ReactNode;
+  'aria-live'?: 'polite';
+}): JSX.Element {
+  const shut = !!cover && !cover.open;
+  return (
+    <div className={cx('z-covered', className)} data-covered={shut || undefined} {...rest}>
+      {children}
+      {shut && (
+        // The Hide button beside it serves keyboards and screen readers.
+        <div className="z-cover" aria-hidden="true" onClick={cover.show}>
+          <div>
+            <Figure name="lock" />
+            <strong>Hidden</strong>
+            <span>{note ? `${note} Tap to show.` : 'Tap to show.'}</span>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -272,7 +375,8 @@ interface Shared {
 /**
  * Hands the device to one player: "Pass to Sam", a press to peek, and a press
  * to hide. With `names` and no `who`, it walks around the table. Give `id` a
- * new value for each turn. Content shows only while open.
+ * new value for each turn. Content shows only while open, and a Hide button
+ * covers it for a moment without moving on.
  */
 export function Handoff({
   to,
@@ -284,6 +388,7 @@ export function Handoff({
   detail,
   peek = 'Show me',
   done,
+  actions,
   ready = true,
   hold,
   again,
@@ -311,6 +416,8 @@ export function Handoff({
   peek?: string;
   /** The label of the button that hides. `false` leaves hiding to the content. */
   done?: string | false;
+  /** Buttons below the frame while open, in place of `done`. They stay while the content is covered. */
+  actions?: (peek: Peek) => ReactNode;
   /** Whether the player may finish. */
   ready?: boolean;
   /** Shows the content only while held. A press of Enter toggles it. */
@@ -338,12 +445,13 @@ export function Handoff({
   const seen = at.id === id && at.seen;
   const key = `${id}:${step}`;
   const cover = useCover(false, key);
+  const veil = useCover(true, key);
   const finished = step >= line.length;
   const seat = line[Math.min(step, line.length - 1)];
   const name = to ?? names?.[seat] ?? '';
   const last = step >= line.length - 1;
   const pressed = useRef(0);
-  useKeepFocus(`${key}:${finished}:${!!shared}`);
+  useKeepFocus(`${key}:${finished}:${!!shared}:${!!actions && cover.open}`);
 
   if (shared)
     return (
@@ -389,8 +497,8 @@ export function Handoff({
       </div>
     );
 
-  const body =
-    typeof children === 'function' ? children({ who: seat, name, done: finish }) : children;
+  const looking = { who: seat, name, done: finish };
+  const body = typeof children === 'function' ? children(looking) : children;
   const label = done ?? (last ? 'Hide and continue' : 'Hide and pass');
   const holding = hold
     ? {
@@ -418,15 +526,11 @@ export function Handoff({
         {cover.open ? (
           <Private
             label={name ? `Only ${name} sees this` : 'Only you see this'}
-            aside={
-              !hold && (
-                <button type="button" onClick={cover.hide}>
-                  Hide
-                </button>
-              )
-            }
+            aside={!hold && <HideButton cover={veil} />}
           >
-            <div className="z-handoff-body z-rise">{body}</div>
+            <Covered cover={veil} className="z-handoff-body z-rise">
+              {body}
+            </Covered>
           </Private>
         ) : (
           <div className="z-handoff-cover">
@@ -454,13 +558,17 @@ export function Handoff({
             )}
           </>
         ) : cover.open ? (
-          done !== false && (
-            <Button primary disabled={!ready} onClick={finish}>
-              {label}
-            </Button>
+          actions ? (
+            actions(looking)
+          ) : (
+            done !== false && (
+              <Button primary disabled={!ready} onClick={finish}>
+                {label}
+              </Button>
+            )
           )
         ) : (
-          <Button primary {...holding}>
+          <Button key={actions ? 'peek' : undefined} primary {...holding}>
             {peek}
           </Button>
         )}
@@ -874,7 +982,8 @@ export interface TurnFace {
 /**
  * One timed turn, from the get-ready count to the end of time. Mount it to
  * start. `onDone` gets the marks and may return a move's outcome; a failed
- * save offers another try. Arrow keys and Space answer.
+ * save offers another try. Arrow keys and Space answer. A Hide button covers
+ * the prompt while the clock runs on.
  */
 export function TimedTurn({
   prompts,
@@ -882,7 +991,6 @@ export function TimedTurn({
   seconds,
   plan = {},
   ready = 3,
-  hidden,
   flash: given,
   hint,
   getReady = 'Get ready',
@@ -891,6 +999,7 @@ export function TimedTurn({
   tally,
   tilt,
   face,
+  hideable = !face,
   height,
   onDone,
   className,
@@ -901,8 +1010,6 @@ export function TimedTurn({
   plan?: TurnPlan;
   /** Seconds of get-ready count. */
   ready?: number;
-  /** Keeps the time left secret. */
-  hidden?: boolean;
   /** Milliseconds an answer shows. 0 moves straight on, the default with `face`. */
   flash?: number;
   hint?: string | ((prompt: number, marks: string) => ReactNode);
@@ -916,6 +1023,8 @@ export function TimedTurn({
   tilt?: boolean;
   /** Draws the live prompt in place of large text, as for a drawing. It stays up for a steal. */
   face?: (face: TurnFace) => ReactNode;
+  /** Offers a button that covers the prompt for a moment. On unless there is a `face`. */
+  hideable?: boolean;
   height?: number;
   onDone: (marks: string) => unknown;
   className?: string;
@@ -924,11 +1033,12 @@ export function TimedTurn({
   const flash = given ?? (face ? 0 : FLASH);
   const room = useRoom();
   const cue = useCue();
-  const clock = useCountdown(seconds, { ready, ticks: hidden });
+  const clock = useCountdown(seconds, { ready });
   const [marks, setMarks] = useState('');
   const [shown, setShown] = useState<{ mark: TurnMark; at: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const [settled, setSettled] = useState(false);
+  const cover = useCover(true);
   const held = useRef({ marks: '', until: 0, sent: false });
   const done = useRef(onDone);
   done.current = onDone;
@@ -1073,6 +1183,8 @@ export function TimedTurn({
             ? hint(at, marks)
             : hint;
   const buttons = 1 + (canPass ? 1 : 0) + (plan.foul ? 1 : 0);
+  const counted = tally || !(plan.limit === 1 || prompts.length === 1);
+  const veiled = hideable && tone === 'card' && !cover.open;
 
   return (
     <div ref={frame} className={cx('z-turn', className)} style={{ height: tall }}>
@@ -1084,31 +1196,21 @@ export function TimedTurn({
         style={turned ? { width: tall, height: across } : undefined}
       >
         <div className="z-turn-card" data-tone={tone} data-custom={custom || undefined}>
-          <div className="z-turn-bar">
-            <span role="timer">
-              <Figure name="clock" />
-              {hidden ? (over ? '0:00' : '?:??') : clockText(clock.left)}
-            </span>
-            {(tally || !(plan.limit === 1 || prompts.length === 1)) && (
+          <Countdown clock={clock}>
+            {counted && (
               <span>
                 {!tally && <Figure name="check" label={w.got} />}
                 {tally ? tally(marks) : got}
               </span>
             )}
-          </div>
-          {!hidden && (
-            <div className="z-turn-meter">
-              <Meter
-                label="Seconds left"
-                value={clock.left}
-                max={seconds}
-                bar
-                hideLabel
-                tone={live && clock.left <= 10 ? 'bad' : undefined}
-              />
-            </div>
-          )}
-          <div className="z-turn-face" aria-live={custom ? undefined : 'polite'}>
+            {hideable && <HideButton cover={cover} disabled={over} />}
+          </Countdown>
+          <Covered
+            cover={veiled && cover}
+            note="The clock is still running."
+            className="z-turn-face"
+            aria-live={custom ? undefined : 'polite'}
+          >
             {custom ? (
               face({
                 prompt: at,
@@ -1121,8 +1223,8 @@ export function TimedTurn({
             ) : (
               <BigText text={big} />
             )}
-          </div>
-          <p className="z-turn-hint">{under}</p>
+          </Covered>
+          <p className="z-turn-hint">{veiled ? '' : under}</p>
         </div>
         {failed ? (
           <Button primary className="z-turn-got" onClick={send}>
