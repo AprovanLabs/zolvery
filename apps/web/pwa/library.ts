@@ -56,7 +56,7 @@ const filesOf = (g: GameDetail) => [
 ];
 /** Whether a guest may keep this game and play it on a device. */
 const storable = (g: GameDetail) =>
-  !g.hidden && !localBlock(g) && RULES.test(g.rules) && isFrame(g.frame);
+  !g.hidden && !g.private && !localBlock(g) && RULES.test(g.rules) && isFrame(g.frame);
 const gamePath = (slug: string) => `/api/games/${encodeURIComponent(slug)}`;
 
 /** Newest first, with older unkept games dropped. */

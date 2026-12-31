@@ -66,8 +66,10 @@ export function CreditLine({ parent }: { parent: Credit }) {
           </Link>{' '}
           by {parent.author}
         </>
-      ) : (
+      ) : parent.author ? (
         'A removed game'
+      ) : (
+        'An unavailable game'
       )}
     </Detail>
   );

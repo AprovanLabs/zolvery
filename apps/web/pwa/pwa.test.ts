@@ -53,6 +53,8 @@ function world() {
     frames: null as string | null,
     policy: '',
     games: [game('one', 1)],
+    /** Games only the signed-in viewer receives. */
+    closed: [] as GameDetail[],
     control: 'public, max-age=31536000, immutable',
     calls: [] as { path: string; credentials?: string }[],
   };
@@ -74,7 +76,8 @@ function world() {
       });
     if (path === '/api/games') return Response.json(w.games.map((g) => ({ ...g, ...mine })));
     if (path.startsWith('/api/games/')) {
-      const g = w.games.find((x) => x.slug === path.split('/')[3]);
+      const seen = init?.credentials === 'omit' ? w.games : [...w.games, ...w.closed];
+      const g = seen.find((x) => x.slug === path.split('/')[3]);
       return g ? Response.json({ ...g, ...mine }) : Response.json({}, { status: 404 });
     }
     if (path.endsWith('/data.json'))
@@ -100,6 +103,7 @@ function setup() {
   const { store, all } = memoryCaches();
   const { w, fetch } = world();
   const reached: boolean[] = [];
+  const stale = { n: 0 };
   const make = (id = 'a') =>
     createWorker({
       build: { id, precache: [`/assets/${id}.js`], lazy: [] },
@@ -107,9 +111,10 @@ function setup() {
       caches: store,
       fetch,
       reach: (o) => reached.push(o),
+      stale: () => void stale.n++,
       activate: async () => {},
     });
-  return { store, all, w, fetch, reached, make, worker: make() };
+  return { store, all, w, fetch, reached, stale, make, worker: make() };
 }
 
 describe('routing', () => {
@@ -182,6 +187,27 @@ describe('worker', () => {
       actor: { id: 'ada' },
     });
     expect(reached).toEqual([true, false]);
+  });
+
+  it('says when a stored game may have been withdrawn', async () => {
+    const { worker, w, stale } = setup();
+    const told = async (path: string) => {
+      const before = stale.n;
+      await (await worker.handle(req(path)))!.json();
+      await new Promise((r) => setTimeout(r, 5));
+      return stale.n > before;
+    };
+    expect(await told('/api/games/none')).toBe(false);
+    await worker.answer({ type: 'save', slug: 'one' });
+    for (const p of ['/api/games', '/api/games/one', '/api/games/none'])
+      expect(await told(p)).toBe(false);
+    w.games = [];
+    expect(await told('/api/games')).toBe(true);
+    expect(await told('/api/games/one')).toBe(true);
+    w.closed = [game('one', 1, { private: true, unlisted: true })];
+    expect(await told('/api/games/one')).toBe(true);
+    expect(await worker.answer({ type: 'sync' })).toMatchObject({ games: [] });
+    expect(await worker.answer({ type: 'save', slug: 'one' })).toMatchObject({ ok: false });
   });
 
   it("falls back on a proxy's 503 and passes the server's through", async () => {

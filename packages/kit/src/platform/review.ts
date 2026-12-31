@@ -47,7 +47,7 @@ export interface Invitee extends Person {
  * `POST .../invites/link` with `{ on }` makes a new link or turns it off,
  * `POST .../invites` with `{ player }` invites a recent opponent, and
  * `POST .../invites/:player/remove` takes access away.
- * `GET /api/shared` lists the private games the caller can play, and
+ * `GET /api/shared` lists the private games the caller can play, unlisted ones first, and
  * `POST /api/shared/:slug/leave` gives one up.
  */
 export interface GameInvites {
@@ -120,6 +120,8 @@ export interface Submission {
 /** `GET /api/maker/games/:id/review[?version=n]`. `GET /api/maker/reviews` maps draft ids to the latest. */
 export interface ReviewState {
   listed: boolean;
+  /** Set while a moderator keeps the game out of the catalog. */
+  unlisted?: true;
   /** The latest submission, if any. */
   latest: Submission | null;
   /** Players the game is shared with. */
@@ -188,6 +190,14 @@ export interface ReviewDecision {
 /** `POST /api/games/:slug/delist`, for moderators. */
 export interface Delist {
   reply: string;
+}
+
+/**
+ * `POST /api/games/:slug/unlisted`, for moderators. Takes any listed game out
+ * of the catalog or puts it back, keeping everything about it.
+ */
+export interface SetUnlisted {
+  on: boolean;
 }
 
 /** The checks a scan frame makes in the browser. */

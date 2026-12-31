@@ -41,6 +41,8 @@ export interface Resource {
   private?: true;
   /** Set when the viewer was invited to this private game. */
   invited?: true;
+  /** Set on a private game a moderator unlisted. Invitations to it don't count. */
+  unlisted?: true;
 }
 
 export type Action =
@@ -111,7 +113,8 @@ const joins = (a: Actor, r: Resource) => active(a) && !r.hidden;
 const takesFeedback = (r: Resource) => r.ownerId === null;
 /** A private game is closed to everyone it wasn't resolved for. */
 const reaches = (a: Actor, r: Resource) =>
-  !r.private || (signedIn(a) && (!!r.invited || a.moderator || owns(a, r)));
+  !(r.private || r.unlisted) ||
+  (signedIn(a) && ((!!r.invited && !r.unlisted) || a.moderator || owns(a, r)));
 
 const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boolean> = {
   'game.view': visible,
@@ -131,9 +134,9 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'game.author': (a, r) => (r.ownerId === null ? signedIn(a) && a.moderator : edits(a, r)),
   'game.remix': (a, r) => drafts(a) && !r.hidden && !r.private,
   'game.report': reports,
-  'game.invite': publishes,
+  'game.invite': (a, r) => publishes(a, r) && !r.unlisted,
   // Accepting an invitation to a private game. The server checks the invitation itself.
-  'game.join': joins,
+  'game.join': (a, r) => joins(a, r) && !r.unlisted,
   'game.submit': publishes,
   'entry.report': reports,
   'player.view': visible,

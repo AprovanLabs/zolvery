@@ -47,6 +47,7 @@ import { limiter } from '../core/limit';
 import type { LiveSocket } from '../core/socket';
 import { MATCHES, type MatchRecord, type Player, vacantSeats } from '../matches/service';
 import { gameFor, namer, serializer } from '../matches/shared';
+import { LISTINGS } from '../publish/service';
 import { type Happening, type TableEvent, type Tables, upNow } from './events';
 import { createInvites, INVITE_LIMITS } from './invites';
 import { createPeers, type Endpoint } from './peers';
@@ -430,7 +431,15 @@ export function createTables(app: App, now = () => Date.now()) {
       )
       .flatMap(({ tbl }) => get(tbl) ?? []);
 
-  const active = (player: string) => tablesOf(player).filter((t) => t.status !== 'over');
+  /** Whether a moderator unlisted the table's game and `player` can't reach it now. */
+  const away = (t: Row, player: string, actor?: Actor) => {
+    const game = app.services.find(LISTINGS)?.withheld(t.game);
+    if (!game) return false;
+    const a = actor ?? accounts.get(player);
+    return !a || !can(a, 'game.view', game);
+  };
+  const active = (player: string, actor?: Actor) =>
+    tablesOf(player).filter((t) => t.status !== 'over' && !away(t, player, actor));
   const full = (player: string, unhurried: boolean) =>
     active(player).filter((t) => t.unhurried === unhurried).length >=
     (isGuest(player) ? (unhurried ? G.unhurriedTables : G.tables) : paceOf(unhurried).perPlayer);
@@ -1114,18 +1123,21 @@ export function createTables(app: App, now = () => Date.now()) {
     later(new Set([...ids, ...watchedBy(viewer, player)]));
   });
 
+  const idsFor = (slug: string) =>
+    store.all<{ id: string }>('SELECT id FROM tables WHERE game = ?', slug).map((r) => r.id);
+  // Tables of an unlisted game wait as they are. Pushing turns away those who can't watch.
+  app.onStart(() => app.services.find(LISTINGS)?.onUnlist((slug) => later(idsFor(slug))));
+
   // Whoever loses access to a private game leaves its tables.
   app.onStart(() =>
     app.services.find(ACCESS)?.onLose((slug) => {
-      const ids = store
-        .all<{ id: string }>('SELECT id FROM tables WHERE game = ?', slug)
-        .map((r) => r.id);
+      const ids = idsFor(slug);
       if (!ids.length) return;
       queueMicrotask(async () => {
         const game = await app.catalog.get(slug).catch(() => null);
         if (!game) return;
         for (const id of ids) {
-          for (const p of get(id)?.players ?? []) {
+          for (const p of game.unlisted ? [] : (get(id)?.players ?? [])) {
             const a = accounts.get(p.id);
             if (a && !can(a, 'game.view', seenBy(app, a, game))) evict(id, p.id);
           }
@@ -1337,7 +1349,7 @@ export function createTables(app: App, now = () => Date.now()) {
     list(actor: Actor): TableSummary[] {
       const me = actor.id;
       if (!me) return [];
-      const all = active(me);
+      const all = active(me, actor);
       const name = namer(
         app,
         all.flatMap((t) => t.players.map((p) => p.id)),

@@ -109,7 +109,7 @@ export interface Problem {
 
 /** The game a remix came from. */
 export interface Credit {
-  /** Empty once that game is removed. */
+  /** Empty while that game is removed or unlisted. */
   slug: string;
   name: string;
   author: string;
@@ -149,6 +149,8 @@ export interface MakerGame {
   changed: boolean;
   /** Present where games are reviewed: whether this one is listed publicly. */
   listed?: boolean;
+  /** Set while a moderator keeps this listed game out of the catalog. */
+  unlisted?: true;
   parent: Credit | null;
 }
 

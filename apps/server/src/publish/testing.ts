@@ -84,10 +84,14 @@ export function fakeListings(listedAt: (slug: string) => number | null) {
     feature: defineFeature({
       name: 'listings',
       setup(app) {
-        const part: Pick<Listings, 'listedAt' | 'onChange'> = {
-          listedAt,
-          onChange: (fn) => void watchers.push(fn),
-        };
+        const part: Pick<Listings, 'listedAt' | 'onChange' | 'withheld' | 'unlisted' | 'onUnlist'> =
+          {
+            listedAt,
+            onChange: (fn) => void watchers.push(fn),
+            withheld: () => null,
+            unlisted: () => [],
+            onUnlist() {},
+          };
         app.services.provide(LISTINGS, part as Listings);
         app.services.provide(ACCESS, {
           invited: () => true,

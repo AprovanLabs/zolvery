@@ -305,7 +305,7 @@ function Manage({ id, version }: { id: string; version?: number }) {
                 <h1 className="heading">{draft.name}</h1>
                 <p className="muted">
                   {state.listed
-                    ? `Listed · Version ${draft.live}`
+                    ? `${state.unlisted ? 'Unlisted' : 'Listed'} · Version ${draft.live}`
                     : draft.live
                       ? `Private · Version ${draft.live}`
                       : 'Draft'}
@@ -372,7 +372,7 @@ function Manage({ id, version }: { id: string; version?: number }) {
                 <Invites slug={draft.slug} name={draft.name} />
               </Section>
             )}
-            {state.listed && offered(actor, 'game.delete', draft) && (
+            {state.listed && !state.unlisted && offered(actor, 'game.delete', draft) && (
               <Section title="Leave the catalog">
                 <div className="rv-group">
                   <p className="muted">Make this game private again.</p>

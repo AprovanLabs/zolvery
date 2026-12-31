@@ -8,11 +8,13 @@ const TOKEN = /^([0-9a-f]{32})([0-9a-f]{8})([0-9a-f]{32})$/;
 /**
  * Signed, expiring addresses for versions that aren't public. The frame host
  * gets no session cookie, so the address itself is the permission. Addresses
- * stay the same within one period, so open frames don't reload.
+ * stay the same within one period, so open frames don't reload. `built` gives
+ * the icon of a first-party version that is unlisted, or undefined for any other.
  */
 export function fileGate(
   db: MakerDb,
   frameOrigin: string | null,
+  built: (version: string) => { icon: string | null } | undefined = () => undefined,
   now = () => Date.now(),
 ): FileGate & { sign(version: string, icon: string | null): FileUrls } {
   const key = db.key();
@@ -31,8 +33,10 @@ export function fileGate(
   return {
     sign,
     urls(version) {
+      const b = built(version);
+      if (b) return sign(version, b.icon);
       const v = db.exposure(version);
-      return v && !(v.approved && v.listed !== null) ? sign(version, v.icon) : null;
+      return v && (v.unlisted || !(v.approved && v.listed !== null)) ? sign(version, v.icon) : null;
     },
     open(token) {
       const m = TOKEN.exec(token);

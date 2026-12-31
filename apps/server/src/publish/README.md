@@ -12,6 +12,7 @@ List `publish` in `after` and get `PUBLISHING` from `service.ts`, or look it up 
 - **Other features:** `onPublish(fn)` runs inside the transaction that makes a version live, with the previous version and whether boards were reset. `addCheck` adds a publish check, which also receives the owner's id.
 - **Moderation:** `setHidden(slug, hidden)`. A maker can't publish or delete a hidden game.
 - **Listing:** `LISTINGS.listedAt(slug)` says when a maker game was listed, or null while it is private. `onChange(fn)` runs inside the transaction that lists or unlists one. Listing starts leaderboards fresh. `catalog.list()` omits private games, and `catalog.get()` returns them marked `private`, so use `gameFor()` for anything a caller names. Files of unlisted versions have expiring addresses from `catalog.files`.
+- **Unlisting:** `LISTINGS.setUnlisted(slug, on)` takes any listed game out of the catalog without changing its listing or firing `onChange`. The game is then served as private and marked `unlisted`. `withheld(slug)` gives what `can()` needs for it, and `onUnlist(fn)` hears of changes. See [decision 0075](../../../../docs/decisions/0075-unlisting-games.md).
 - **Stats:** `game(idOrSlug)`, `games(owner)`, `release(version)`, and `onRetire(fn)`.
 
 ## Matches and leaderboards

@@ -86,9 +86,15 @@ export function gather({ many }: Wanted, values: Json[]): Json {
   return content;
 }
 
-/** Where the data of the version behind a rules or frame address is served. */
+/**
+ * Where the data of the version behind a rules or frame address is served.
+ * The address names a version, or is a signed one for a game that isn't public.
+ */
 export function dataBase(address: string): string | null {
-  const m = /\/(?:g\/([0-9a-f]{32})\/rules\.js|f\/([0-9a-f]{32}))(?:\?.*)?$/.exec(address);
+  const m =
+    /\/(?:g\/((?:[0-9a-f]{40})?[0-9a-f]{32})\/rules\.js|f\/((?:[0-9a-f]{40})?[0-9a-f]{32}))(?:\?.*)?$/.exec(
+      address,
+    );
   return m ? `/g/${m[1] ?? m[2]}` : null;
 }
 

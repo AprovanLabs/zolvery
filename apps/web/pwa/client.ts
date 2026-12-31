@@ -9,6 +9,7 @@ import {
   type Opened,
   type Reach,
   type SavedGame,
+  type Stale,
   type StoreFrame,
 } from './shared';
 
@@ -204,7 +205,7 @@ export function keepRecent(slug: string) {
   });
 }
 
-/** Lets the library drop a stored copy of a game that no longer allows local play. */
+/** Lets the library drop a stored copy of a game that was withdrawn or no longer allows local play. */
 export async function recheck(slug: string) {
   if (await storedGame(slug)) keepRecent(slug);
 }
@@ -215,7 +216,16 @@ export async function storedGame(slug: string) {
   return (await quietly({ type: 'list' }))?.find((g) => g.game.slug === slug)?.game ?? null;
 }
 
-export const syncLibrary = () => quietly({ type: 'sync' });
+let synced = 0;
+export const syncLibrary = () => {
+  synced = Date.now();
+  return quietly({ type: 'sync' });
+};
+
+/** Syncs again unless that happened within `ms`. */
+export function resyncLibrary(ms = 60_000) {
+  if (state.games.length && Date.now() - synced >= ms) void syncLibrary();
+}
 
 function reload() {
   if (reloading) return;
@@ -250,8 +260,12 @@ async function controlled() {
 
 async function register() {
   const sw = navigator.serviceWorker;
-  sw.addEventListener('message', (e: MessageEvent<Reach | Opened>) => {
+  sw.addEventListener('message', (e: MessageEvent<Reach | Opened | Stale>) => {
     if (e.data?.type === 'reach') for (const fn of reachers) fn(e.data.offline);
+    if (e.data?.type === 'stale') {
+      if (e.data.slug) void recheck(e.data.slug);
+      else resyncLibrary();
+    }
     if (e.data?.type === 'open') for (const fn of openers) fn(e.data.path);
   });
   sw.addEventListener('controllerchange', () => void controlled());
@@ -273,6 +287,8 @@ async function register() {
     if (document.visibilityState !== 'visible' || Date.now() - checked < 60_000) return;
     checked = Date.now();
     r.update().catch(() => {});
+    // A tab left open drops withdrawn games too.
+    resyncLibrary(CHECK_MS / 2);
   };
   document.addEventListener('visibilitychange', check);
   setInterval(check, CHECK_MS);

@@ -8,6 +8,7 @@ import type {
   GameDetail,
   MakerGame,
   PreviewResult,
+  Resource,
   SourceFiles,
 } from 'zolvery/platform';
 import type { Manifest } from 'zolvery/runtime';
@@ -70,8 +71,9 @@ export interface StoredVersion {
 }
 
 /**
- * Which maker games are listed publicly. Without `gate()`, publishing lists a
- * game at once. Callers authorize with `can()` themselves.
+ * Which maker games are listed publicly, and which games of any kind moderators
+ * keep out of the catalog. Without `gate()`, publishing lists a game at once.
+ * Callers authorize with `can()` themselves.
  */
 export interface Listings {
   /** When the maker game was listed (ms), or null while private or unknown. First-party games return null. */
@@ -108,6 +110,20 @@ export interface Listings {
   approve(game: string, number: number, reset?: boolean): void;
   /** Makes a listed game private again. `revoke` withdraws approval of every version. */
   unlist(slug: string, revoke?: boolean): void;
+  /**
+   * What `can()` needs to know about a game a moderator unlisted, or null for
+   * any other. Such a game is private and missing from `catalog.list()`.
+   */
+  withheld(slug: string): Resource | null;
+  /** Slugs of the games moderators unlisted, newest first. */
+  unlisted(): string[];
+  /**
+   * Takes a listed game of any kind out of the catalog, or puts it back. Its
+   * listing, approvals, and results stay as they are. Needs `gate()`.
+   */
+  setUnlisted(slug: string, on: boolean): void;
+  /** Runs inside the transaction in which `setUnlisted` changes a game. */
+  onUnlist(fn: (slug: string, on: boolean) => void): void;
 }
 
 export const LISTINGS = serviceKey<Listings>('listings');

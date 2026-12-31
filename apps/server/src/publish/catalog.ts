@@ -91,7 +91,8 @@ const LISTED = 200;
 
 /**
  * First-party games followed by the games makers published. `gated` says
- * whether unlisted games are kept private.
+ * whether unlisted games are kept private. `built` holds the first-party games
+ * and `unlisted` says which of them a moderator keeps out of the catalog.
  */
 export function makerCatalog(
   base: Catalog,
@@ -101,11 +102,18 @@ export function makerCatalog(
   frameOrigin: string | null,
   names: (ids: string[]) => Map<string, string>,
   gated: () => boolean = () => false,
+  built: readonly GameSummary[] = [],
+  unlisted: (slug: string) => boolean = () => false,
 ): Catalog & { detail(g: GameRow, v: VersionRow): GameDetail } {
-  const gate = fileGate(db, frameOrigin);
+  const byVersion = new Map(built.map((g) => [g.version, g]));
+  const gate = fileGate(db, frameOrigin, (v) => {
+    const g = byVersion.get(v);
+    return g && unlisted(g.slug) ? g : undefined;
+  });
   const summary = (g: GameRow, known?: Map<string, string>): GameSummary => {
-    const parent = creditOf(g);
-    const closed = gated() && g.listed === null;
+    // A remix of an unlisted game stands on its own until that game is back.
+    const parent = g.parent_unlisted ? null : creditOf(g);
+    const closed = gated() && (g.listed === null || !!g.unlisted);
     return {
       slug: g.slug!,
       version: g.live_version!,
@@ -113,6 +121,7 @@ export function makerCatalog(
       ownerId: g.owner,
       ...(g.hidden ? { hidden: true } : {}),
       ...(closed ? { private: true as const } : {}),
+      ...(closed && g.unlisted ? { unlisted: true as const } : {}),
       icon: closed
         ? gate.sign(g.live_version!, g.live_icon).icon
         : iconUrl(g.live_version!, g.live_icon),
@@ -147,10 +156,13 @@ export function makerCatalog(
     async list() {
       const rows = db.published(LISTED, gated());
       const known = rows.length ? names([...new Set(rows.map((r) => r.owner))]) : undefined;
-      return [...(await base.list()), ...rows.map((r) => summary(r, known))];
+      const first = (await base.list()).filter((g) => !unlisted(g.slug));
+      return [...first, ...rows.map((r) => summary(r, known))];
     },
     async get(slug) {
       const first = await base.get(slug);
+      if (first && unlisted(first.slug))
+        return { ...first, ...gate.sign(first.version, first.icon), private: true, unlisted: true };
       if (first) return first;
       const g = db.bySlug(slug);
       if (!g?.live) return null;

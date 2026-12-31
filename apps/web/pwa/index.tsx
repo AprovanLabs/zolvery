@@ -30,6 +30,7 @@ import {
   keepRecent,
   library,
   onReach,
+  resyncLibrary,
   start,
   syncLibrary,
   usePwa,
@@ -257,7 +258,11 @@ function SavedList({ title, games, aside }: { title: string; games: SavedGame[];
 
 function Library() {
   const { ready, games, install: how } = usePwa();
+  const { offline } = useSession();
   const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (ready && !offline) resyncLibrary();
+  }, [ready, offline]);
   useEffect(() => {
     const t = setTimeout(() => setWaited(true), 4000);
     return () => clearTimeout(t);
