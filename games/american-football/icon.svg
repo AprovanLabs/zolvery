@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>American Football</title>
+  <g transform="rotate(-40 128 128)">
+    <path d="M18 128C60 52 196 52 238 128C196 204 60 204 18 128Z" fill="#8fd694"/>
+    <path d="M62 92c-10 22-10 50 0 72M194 92c10 22 10 50 0 72" fill="none" stroke-width="11"/>
+    <path d="M92 128h72M104 114v28M128 114v28M152 114v28" fill="none" stroke-width="10"/>
+  </g>
+</svg>

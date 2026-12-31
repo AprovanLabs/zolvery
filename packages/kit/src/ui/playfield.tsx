@@ -73,6 +73,11 @@ export interface PlayfieldProps {
   under?: (view: FieldView) => ReactNode;
   /** SVG drawn upright over the field, in the picture's units. */
   overlay?: (view: FieldView) => ReactNode;
+  /**
+   * Controls and readouts laid over the field, such as a menu of plays. Hidden
+   * while the match is held. Only what sets `pointer-events: auto` takes presses.
+   */
+  hud?: (view: FieldView) => ReactNode;
   className?: string;
 }
 
@@ -155,6 +160,7 @@ export function Playfield({
   children,
   under,
   overlay,
+  hud,
   className,
 }: PlayfieldProps) {
   const box = useRef<HTMLDivElement>(null);
@@ -486,6 +492,7 @@ export function Playfield({
           </g>
           {overlay?.(view)}
         </svg>
+        {hud && !hold && <div className="z-arena-hud">{hud(view)}</div>}
         {stick && (
           <span className="z-arena-stick" style={{ left: stick.x, top: stick.y }}>
             <i style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} />
