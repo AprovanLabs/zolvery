@@ -4,7 +4,8 @@ import { type AssistStatus, iconOf, type SourceFile } from 'zolvery/platform';
 import type { EditorHandle } from '../app/features';
 import { Button, Dialog, GameIcon, Problem, TextButton } from '../app/ui';
 import { dataUrl } from '../editor/Files';
-import { Balance, Composer, cancel, cost, Flag, stopped, type useTalk, Working } from './parts';
+import { Balance } from './Balance';
+import { Composer, cancel, cost, Flag, stopped, type useTalk, Working } from './parts';
 
 const IDEAS = [
   { label: 'Simpler', text: 'Make it simpler and bolder so it reads better when small.' },
@@ -185,7 +186,7 @@ export function IconEditor({
                 box={box}
               />
             ))}
-          {status.credits && <Balance credits={status.credits} />}
+          <Balance status={status} />
         </Dialog>
       )}
     </>

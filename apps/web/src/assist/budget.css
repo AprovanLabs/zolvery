@@ -2,16 +2,7 @@
   margin-bottom: 12px;
 }
 .ai-meter {
-  height: 6px;
   margin-bottom: 10px;
-  border-radius: 99px;
-  background: var(--soft);
-  overflow: hidden;
-}
-.ai-meter span {
-  display: block;
-  height: 100%;
-  background: var(--ink);
 }
 .ai-cap {
   margin-top: 14px;

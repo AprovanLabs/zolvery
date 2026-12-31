@@ -3,7 +3,7 @@ import { AI_MAKER_SHARE, type AssistBudget } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useApi } from '../app/api';
 import { timeLeft } from '../app/format';
-import { Button, Detail, Load, Problem, Section } from '../app/ui';
+import { Button, Detail, Load, Meter, Problem, Section } from '../app/ui';
 import './budget.css';
 
 export const usd = (n: number) => (n > 0 && n < 0.01 ? '<$0.01' : `$${n.toFixed(2)}`);
@@ -32,12 +32,11 @@ export function Spend<T extends AssistBudget>({
   const [done, setDone] = useState(false);
   const act = useAction();
   const value = cap.trim() === '' ? Number.NaN : Number(cap);
-  const share = b.cap ? Math.min(100, ((b.spent + b.reserved) / b.cap) * 100) : 0;
   const id = `${path.replaceAll('/', '-')}-hint`;
   return (
     <>
-      <div className="ai-meter" aria-hidden="true">
-        <span style={{ width: `${share}%` }} />
+      <div className="ai-meter">
+        <Meter value={b.spent + b.reserved} max={b.cap} />
       </div>
       <Detail label="Spent today">
         {usd(b.spent)} of {usd(b.cap)}

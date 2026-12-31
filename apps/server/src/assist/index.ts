@@ -33,7 +33,6 @@ import {
   paysForAi,
   type SourceFiles,
   sourceProblem,
-  type TierOffer,
   withChanges,
 } from 'zolvery/platform';
 import { ExecError, periodEnd } from 'zolvery/runtime';
@@ -44,7 +43,7 @@ import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { body } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
-import { CREDIT, CREDITS_SQL, createCredits, type Outcome, stepOf, toCredits } from './credits';
+import { CREDIT, CREDITS_SQL, createCredits, type Outcome, stepOf } from './credits';
 import { fakeDrawer, fakeProvider } from './fake';
 import { aboutGame, askIcon, ICON_PROMPT, readIcon } from './icon';
 import { createJobs, JOBS_SQL, type StoredJob } from './jobs';
@@ -572,30 +571,13 @@ export function assistFeature(given?: ModelProvider | Models) {
       const maker = { allow: 'ai.use' as const };
       const asking = { ...maker, bodyBytes: 16 * 1024 };
 
-      const probe = (p: ModelProvider, fresh: boolean): ModelRequest => ({
+      /** A typical change, to tell whether the caller can afford another. */
+      const probe = (p: ModelProvider): ModelRequest => ({
         system: sample,
-        // A change also sends the game's code.
-        turns: fresh ? [] : [{ role: 'user', text: ' '.repeat(L.typicalSource) }],
-        ...limitsOf(p, fresh),
+        turns: [{ role: 'user', text: ' '.repeat(L.typicalSource) }],
+        ...limitsOf(p, false),
       });
-      const iconCost = (m: Models) => {
-        const p = drawerOf(m);
-        return typicalIcon(p, iconRequest(' '.repeat(600)));
-      };
-      const inCredits = (micros: number) => Math.max(1, toCredits(micros));
-      const offers = (m: Models): Pick<AssistStatus, 'tiers' | 'icon'> => {
-        const icon = iconCost(m);
-        const tiers =
-          m.standard &&
-          (['best', 'standard'] as const).map((tier): TierOffer => {
-            const p = m[tier]!;
-            const cost = (fresh: boolean) => typicalOf(p, probe(p, fresh), fresh);
-            return { tier, create: inCredits(cost(true) + icon), change: inCredits(cost(false)) };
-          });
-        return { ...(tiers ? { tiers } : {}), icon: inCredits(icon) };
-      };
-      const offered = new Map<Payer, ReturnType<typeof offers>>();
-      for (const p of [free, paid]) if (p) offered.set(p, offers(p.models));
+      const iconCost = (m: Models) => typicalIcon(drawerOf(m), iconRequest(' '.repeat(600)));
 
       const status = (actor: Actor): AssistStatus => {
         const payer = payerOf(actor);
@@ -610,7 +592,7 @@ export function assistFeature(given?: ModelProvider | Models) {
               : {}),
           };
         const p = payer.models.standard ?? payer.models.best;
-        const r = probe(p, false);
+        const r = probe(p);
         const short = payer.wallet.short(actor.id!, p.quote(r), typicalOf(p, r, false));
         const creating = [...jobs.values()].find((j) => j.owner === actor.id && j.view.created);
         return {
@@ -618,7 +600,7 @@ export function assistFeature(given?: ModelProvider | Models) {
           spent: !!short,
           ...(short === 'share' ? { share: true as const } : {}),
           renewsAt: renewsAt(),
-          ...offered.get(payer),
+          ...(payer.models.standard ? { tiers: ['best', 'standard'] as AssistTier[] } : {}),
           ...(creating ? { creating: creating.view } : {}),
           ...(payer.paid ? { credits: credits.credits(actor.id!) } : {}),
           ...(payer.paid && !credits.adult(actor.id!) ? { confirm: true as const } : {}),

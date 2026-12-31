@@ -6,17 +6,8 @@ import { api, useLoad, useSession } from '../app/api';
 import { Slot } from '../app/registry';
 import { navigate } from '../app/router';
 import { Icon, Notice, Problem, Spinner } from '../app/ui';
-import {
-  Balance,
-  Composer,
-  cancel,
-  Flag,
-  running,
-  usePoll,
-  useStatus,
-  Why,
-  Working,
-} from './parts';
+import { Balance } from './Balance';
+import { Composer, cancel, Flag, running, usePoll, useStatus, Why, Working } from './parts';
 import { assistStatus, forgetStatus } from './status';
 
 const IDEAS = [
@@ -87,12 +78,9 @@ function Builder({
 
   return (
     <section className="ai-start" aria-labelledby="ai-start-title">
-      <div className="ai-start-head">
-        <h2 id="ai-start-title" className="heading">
-          Describe a game
-        </h2>
-        {status.credits && <Balance credits={status.credits} />}
-      </div>
+      <h2 id="ai-start-title" className="heading">
+        Describe a game
+      </h2>
       <p className="muted">
         Tell us what you want to play. AI builds it, and you can keep changing it from there.
       </p>
@@ -132,6 +120,7 @@ function Builder({
           />
         </>
       )}
+      <Balance status={status} />
     </section>
   );
 }

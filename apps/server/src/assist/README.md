@@ -56,7 +56,7 @@ Moderators and invited makers share one budget per platform day, which starts at
 
 - One credit is half a cent of model use. `AI_CREDITS` gives 500 a month and allows 150 a day. Months count from the account's first use, and unused credits expire.
 - `credits.ts` keeps an append-only list of grants, spending, refunds, and expiry. The balance is their sum.
-- A request starts when the balance covers its typical cost. It is charged what it cost, never past the balance or the day's limit.
+- A request starts when the balance covers its typical cost. That estimate stays on the server, and makers see only the credits they have left and what finished requests used. It is charged what it cost, never past the balance or the day's limit.
 - Failures on Zolvery's side and of the provider are refunded. So are five unusable answers a day. A stopped request is charged.
 - Subscribers confirm once that they are 18 or older.
 - A separate ledger caps what all subscribers cost in a day: twice their even share of a month's credits, between $5 and $100, or `ZOLVERY_AI_PAID_BUDGET`. At most three of the four requests in progress may be paid ones.
@@ -79,7 +79,7 @@ Once a new game passes its checks, a second call draws its icon as SVG. The mode
 
 Makers redraw an icon from the row at the top of the **Design** pane. That is an ordinary request with `icon: true`, so the budget, credits, refunds, reports, follow-ups, and keeping or discarding work as for any change. A prompt edits the current icon and keeps its accent unless it names a color. An empty prompt asks for a new icon. Icons aren't part of the rules, so these requests skip the publish checks and leave open proposals about the game alone. An uploaded `icon.png` or `icon.webp` can't be edited, so the maker is offered a new drawing that replaces it.
 
-A new game's icon is charged with the game, and the estimate for a new game includes it. If that step fails, only its own credits come back. Moderators see the drawn icon in a report.
+A new game's icon is charged with the game, and starting a new game needs enough credits for both. If that step fails, only its own credits come back. Moderators see the drawn icon in a report.
 
 Icons are drawn at medium effort with at most 4,000 output tokens. Unless `ZOLVERY_AI_ICON_MODEL` names another, the `standard` model draws them. Its default, `openai/gpt-6.1-terra`, draws one in about 8 seconds for $0.004 to $0.006, or 1 to 2 credits. `openai/gpt-6.2-sol` (about $0.006 to $0.008) and `anthropic/claude-sonnet-5.6` (about $0.011) draw as well and a little faster.
 
