@@ -147,6 +147,14 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'sideways',
+    title: 'Sideways play and tilt',
+    parts: ['view/room', 'view/tilt:useTilt'],
+    words: w(
+      'landscape (mode|orientation|layout|view|play)|in landscape|horizontal(ly)?\\b|sideways|orientation|widescreen|wide screen|full.?screen|fill(s|ing)? the (whole )?screen|tilt|forehead|heads.?up|charades',
+    ),
+  },
+  {
     id: 'previews',
     title: 'Link previews',
     parts: ['summary'],
@@ -216,6 +224,7 @@ export function readReference(text: string): Reference {
         }
       if (/\brealtime\s*:/.test(code)) add('realtime');
       if (/\bvotes\s*:/.test(code)) add('votes');
+      if (/\borientation\s*:\s*['"]any/.test(code)) add('sideways');
       const out = text
         .replace(BLOCK, (_, id: string, body: string) => (want.has(id) ? `${body}\n\n` : ''))
         .trimEnd();

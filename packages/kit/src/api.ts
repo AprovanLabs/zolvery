@@ -289,6 +289,13 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    * seats. Bots still fill seats at casual tables, and practice alone stays.
    */
   serverHosted?: boolean;
+  /**
+   * How a phone may be held to play. Every game plays upright (`portrait`, the
+   * default). `any` also plays with the phone held sideways, where the page
+   * gives the game the whole height of the screen. `useRoom().landscape` says
+   * when that happens.
+   */
+  orientation?: 'portrait' | 'any';
   settings?: Record<string, Setting>;
   daily?: Daily<C>;
   /**

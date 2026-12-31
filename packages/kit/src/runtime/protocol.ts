@@ -70,6 +70,8 @@ export interface Manifest {
   onlineOnly?: true;
   /** Present when only the server runs this game's matches at online tables. */
   serverHosted?: true;
+  /** Present when the game also plays on a phone held sideways. */
+  orientation?: 'any';
   settings: Record<string, Setting>;
   /**
    * With `optional`, hosts may also start ordinary matches. See `isDaily`.

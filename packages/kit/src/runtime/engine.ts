@@ -88,6 +88,7 @@ function describe(game: Game): Manifest {
     shared: game.shared ?? (!game.view && !game.onlineOnly),
     onlineOnly: game.onlineOnly,
     serverHosted: game.serverHosted,
+    orientation: game.orientation,
     settings: game.settings,
     daily: game.daily && {
       attempts: game.daily.attempts,

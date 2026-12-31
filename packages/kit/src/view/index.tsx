@@ -6,9 +6,11 @@ import { fixedMath } from '../realtime/math';
 import { createRun, sendSample } from '../realtime/run';
 import { BRIDGE_MOVE, BRIDGE_NAMESPACE, encodeMove } from '../runtime/bridge';
 import { PREFER, type Preferences } from '../runtime/prefer';
+import { LANDSCAPE } from '../runtime/room';
 import { MatchContext } from './context';
 import { DataStatus } from './data';
 import { receive } from './prefer';
+import { hearLandscape } from './room';
 
 type Tools = Record<string, Record<string, (args: object) => Promise<unknown>>>;
 
@@ -31,10 +33,11 @@ export function withMatch(View: ComponentType<any>, game?: Game) {
     }, []);
     return null;
   }
-  function MatchView(given: Observation & { [PREFER]?: Preferences }) {
-    const { [PREFER]: preferred, ...rest } = given;
+  function MatchView(given: Observation & { [PREFER]?: Preferences; [LANDSCAPE]?: boolean }) {
+    const { [PREFER]: preferred, [LANDSCAPE]: sideways, ...rest } = given;
     const props = rest as Observation;
     receive(preferred, keep);
+    hearLandscape(sideways === true);
     const [run] = useState(() => (game?.realtime ? createRun(game, props) : null));
     const result = props.result;
     useEffect(() => {

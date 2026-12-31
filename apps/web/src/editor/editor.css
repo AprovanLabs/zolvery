@@ -455,6 +455,18 @@
 .ed-stage > .play-stage {
   margin: auto 0;
 }
+/* About the room a phone held sideways gives a game. */
+.ed-stage[data-sideways] {
+  flex: 0 1 auto;
+  align-self: center;
+  width: min(100%, 780px);
+  height: 380px;
+  margin: auto 0;
+  padding: 8px;
+  outline: 1px solid var(--line-strong);
+  outline-offset: -1px;
+  border-radius: 16px;
+}
 .ed-stage[data-stale] > .play-stage {
   opacity: 0.55;
 }

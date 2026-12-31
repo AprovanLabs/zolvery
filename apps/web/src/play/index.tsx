@@ -1,12 +1,13 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { type GameDetail, GUEST, hasAccount, type Session, signInPath } from 'zolvery/platform';
-import type { MatchHost } from 'zolvery/runtime';
+import { type MatchHost, playsSideways } from 'zolvery/runtime';
 import { keepRecent, recheck, storedGame } from '../../pwa/client';
 import { ONLINE_ONLY } from '../../pwa/shared';
 import { ApiFailure, apiOrStored, unreachable, useLoad, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Mode } from '../app/features';
 import { FRAME_LOST } from '../app/frames';
 import { played, recall } from '../app/memory';
+import { Sideways, useSideways } from '../app/orientation';
 import { filled, Slot, sources, watchers } from '../app/registry';
 import { navigate, type Params, useSearch } from '../app/router';
 import { type HostSource, type Opened, Unavailable } from '../app/sources';
@@ -459,6 +460,7 @@ function Embedded({ game }: { game: GameDetail }) {
   const t = useTable(game, NONE, { embed: true });
   const full = playPath(game.slug);
   const [reading, setReading] = useState(false);
+  const sideways = useSideways(playsSideways(game.manifest));
   if (t.none) {
     const why = blockedBy(game);
     return (
@@ -478,16 +480,18 @@ function Embedded({ game }: { game: GameDetail }) {
   src.searchParams.set('embed', '1');
   return (
     <>
-      <main className="play-main" data-room>
-        <Stage
-          src={src.href}
-          title={game.manifest.name}
-          host={t.slot.host}
-          failed={t.failed}
-          onFail={t.fail}
-          onRestart={t.again}
-          onRetry={t.retry}
-        />
+      <main className="play-main" data-room data-sideways={sideways || undefined}>
+        <Sideways value={sideways}>
+          <Stage
+            src={src.href}
+            title={game.manifest.name}
+            host={t.slot.host}
+            failed={t.failed}
+            onFail={t.fail}
+            onRestart={t.again}
+            onRetry={t.retry}
+          />
+        </Sideways>
       </main>
       <footer className="embed-foot" data-room-below>
         {hasRules(game) && (

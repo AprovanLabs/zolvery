@@ -1,5 +1,5 @@
 import { type Frame, type FrameCache, manifestFor, mountFrame } from '@aprovan/patchwork/host';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { use, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { captureBridge } from 'zolvery/capture/bridge';
 import {
   BRIDGE_NAMESPACE,
@@ -16,12 +16,14 @@ import {
   shapeNotice,
   tiltBridge,
   tiltNotice,
+  withLandscape,
   withPreferences,
 } from 'zolvery/runtime';
 import { useSession } from './api';
 import { picturable } from './capture';
 import { gameDataAt } from './data';
 import { cacheFailure, FRAME_LOST, frameCache } from './frames';
+import { Sideways } from './orientation';
 import { prefer, preferred, speed, watchPreferences } from './prefer';
 import { watchRoom } from './room';
 import { tiltFor } from './tilt';
@@ -59,6 +61,10 @@ export function GameFrame({
   log.current = onLog;
   const debug = !!onLog;
   const [ready, setReady] = useState(false);
+  const sideways = use(Sideways);
+  const side = useRef(sideways);
+  side.current = sideways;
+  const turn = useRef<(sideways: boolean) => void>(() => {});
   const [asking, setAsking] = useState<{ answer: (allow: boolean) => void } | null>(null);
 
   useEffect(() => {
@@ -66,10 +72,14 @@ export function GameFrame({
     setReady(false);
     // Makers trying a game in the editor keep the quick pace.
     const inputs = () =>
-      withPreferences(host.get() as unknown as Record<string, unknown>, {
-        ...preferred(),
-        speed: debug ? 'fast' : speed(),
-      });
+      withLandscape(
+        withPreferences(host.get() as unknown as Record<string, unknown>, {
+          ...preferred(),
+          speed: debug ? 'fast' : speed(),
+        }),
+        side.current,
+      );
+    const upright = () => !side.current && window.innerHeight > window.innerWidth;
     // Online play loads frames directly, which takes keyboard focus in every browser.
     const cache = away.current && !debug && !src.includes('?') ? frameCache(frameOrigin) : null;
     let frame: Frame;
@@ -88,6 +98,7 @@ export function GameFrame({
           box,
           (h) => frame.reveal(roomNotice(h)),
           (p) => frame.reveal(shapeNotice(p)),
+          upright,
         );
       }
       return space.now();
@@ -104,7 +115,7 @@ export function GameFrame({
         tilt.want,
       ),
       room,
-      () => space?.portrait() ?? window.innerHeight > window.innerWidth,
+      () => space?.portrait() ?? upright(),
     );
     const mount = (from: FrameCache | null) => {
       const shots = captureBridge(bridge, (text) => made.reveal(text));
@@ -167,6 +178,13 @@ export function GameFrame({
     };
     mount(cache);
     const off = host.subscribe(() => frame.update(inputs()));
+    let shown = side.current;
+    turn.current = (now) => {
+      if (now === shown) return;
+      shown = now;
+      space?.update();
+      frame.update(inputs());
+    };
     let paced = speed();
     const unpace = watchPreferences(() => {
       if (speed() === paced) return;
@@ -175,6 +193,7 @@ export function GameFrame({
     });
     return () => {
       live = false;
+      turn.current = () => {};
       off();
       unpace();
       unhear();
@@ -185,6 +204,10 @@ export function GameFrame({
       frame.unmount();
     };
   }, [src, title, host, frameOrigin, debug]);
+
+  useEffect(() => {
+    turn.current(sideways);
+  }, [sideways]);
 
   return (
     <div ref={target} className="game-frame" data-ready={ready || undefined}>
