@@ -1,0 +1,450 @@
+[
+  [
+    {
+      "region": "usa",
+      "name": "Grand Canyon",
+      "lat": 36.1,
+      "lon": -112.1,
+      "level": 1,
+      "where": "Arizona",
+      "fact": "The Colorado River carved this gorge, about a mile deep."
+    },
+    {
+      "region": "oceania",
+      "name": "Rotorua",
+      "lat": -38.14,
+      "lon": 176.25,
+      "level": 2,
+      "where": "New Zealand",
+      "fact": "A New Zealand city of geysers and Māori culture."
+    },
+    {
+      "region": "europe",
+      "name": "Santiago de Compostela",
+      "lat": 42.88,
+      "lon": -8.53,
+      "level": 2,
+      "where": "Spain",
+      "fact": "The end of a great pilgrimage route in northwestern Spain."
+    },
+    {
+      "region": "eastasia",
+      "name": "Xiamen",
+      "lat": 24.48,
+      "lon": 118.08,
+      "level": 3,
+      "where": "China",
+      "fact": "A port city facing Taiwan, with the car-free island of Gulangyu."
+    },
+    {
+      "region": "seasia",
+      "name": "Kuching",
+      "lat": 1.56,
+      "lon": 110.34,
+      "level": 3,
+      "where": "Malaysia",
+      "fact": "The capital of Sarawak on Borneo."
+    }
+  ],
+  [
+    { "region": "europe", "name": "Rome", "lat": 41.9, "lon": 12.48, "level": 1, "where": "Italy" },
+    {
+      "region": "south",
+      "name": "Goiânia",
+      "lat": -16.72,
+      "lon": -49.3,
+      "level": 2,
+      "where": "Brazil"
+    },
+    {
+      "region": "usa",
+      "name": "Churchill Downs",
+      "lat": 38.2,
+      "lon": -85.77,
+      "level": 2,
+      "where": "Kentucky",
+      "clue": "Where the Kentucky Derby has been run since 1875"
+    },
+    {
+      "region": "eastasia",
+      "name": "Itsukushima Shrine",
+      "lat": 34.3,
+      "lon": 132.32,
+      "level": 3,
+      "where": "Japan",
+      "fact": "Its great torii gate appears to float at high tide."
+    },
+    {
+      "region": "africa",
+      "name": "Dallol",
+      "lat": 14.23,
+      "lon": 40.3,
+      "level": 3,
+      "where": "Ethiopia",
+      "fact": "A scorching, colorful hydrothermal field in Ethiopia's Danakil Depression."
+    }
+  ],
+  [
+    {
+      "region": "eastasia",
+      "name": "Beijing",
+      "lat": 39.93,
+      "lon": 116.39,
+      "level": 1,
+      "where": "China"
+    },
+    {
+      "region": "africa",
+      "name": "Mogadishu",
+      "lat": 2.07,
+      "lon": 45.36,
+      "level": 2,
+      "where": "Somalia"
+    },
+    {
+      "region": "south",
+      "name": "Trinidad Jesuit ruins",
+      "lat": -27.13,
+      "lon": -55.7,
+      "level": 3,
+      "where": "Paraguay",
+      "fact": "Ruins of an 18th-century Jesuit town in Paraguay."
+    },
+    {
+      "region": "mideast",
+      "name": "Ashgabat",
+      "lat": 37.95,
+      "lon": 58.38,
+      "level": 3,
+      "where": "Turkmenistan",
+      "clue": "The white-marble capital of Turkmenistan"
+    },
+    {
+      "region": "europe",
+      "name": "Matera",
+      "lat": 40.67,
+      "lon": 16.6,
+      "level": 3,
+      "where": "Italy",
+      "fact": "People lived in its cave dwellings, the Sassi, for thousands of years."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Athens",
+      "lat": 37.99,
+      "lon": 23.73,
+      "level": 1,
+      "where": "Greece"
+    },
+    {
+      "region": "usa",
+      "name": "Sears Tower",
+      "lat": 41.88,
+      "lon": -87.64,
+      "level": 2,
+      "where": "Illinois",
+      "clue": "The world's tallest building from 1973 to 1998"
+    },
+    {
+      "region": "eastasia",
+      "name": "Wuhan",
+      "lat": 30.58,
+      "lon": 114.27,
+      "level": 2,
+      "where": "China"
+    },
+    {
+      "region": "india",
+      "name": "Harappa",
+      "lat": 30.63,
+      "lon": 72.87,
+      "level": 3,
+      "where": "Pakistan",
+      "fact": "The Bronze Age city in Punjab that gave the Harappan civilization its name."
+    },
+    {
+      "region": "africa",
+      "name": "Swakopmund",
+      "lat": -22.67,
+      "lon": 14.53,
+      "level": 3,
+      "where": "Namibia",
+      "fact": "A German-colonial seaside town in Namibia."
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "K2",
+      "lat": 35.88,
+      "lon": 76.51,
+      "level": 1,
+      "clue": "The second-highest mountain on Earth"
+    },
+    {
+      "region": "europe",
+      "name": "Santorini",
+      "lat": 36.42,
+      "lon": 25.43,
+      "level": 2,
+      "where": "Greece",
+      "fact": "White villages cling to the rim of this flooded Greek volcano."
+    },
+    {
+      "region": "usa",
+      "name": "Lake Placid",
+      "lat": 44.28,
+      "lon": -73.99,
+      "level": 3,
+      "where": "New York",
+      "clue": "Where US hockey beat the Soviet Union in the 1980 Miracle on Ice"
+    },
+    {
+      "region": "south",
+      "name": "Cartagena",
+      "lat": 10.4,
+      "lon": -75.52,
+      "level": 3,
+      "where": "Colombia"
+    },
+    {
+      "region": "oceania",
+      "name": "Barossa Valley",
+      "lat": -34.53,
+      "lon": 138.95,
+      "level": 3,
+      "where": "Australia",
+      "fact": "A famous wine region near Adelaide."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Denver",
+      "lat": 39.74,
+      "lon": -104.99,
+      "level": 1,
+      "where": "Colorado"
+    },
+    {
+      "region": "oceania",
+      "name": "Port Moresby",
+      "lat": -9.48,
+      "lon": 147.15,
+      "level": 2,
+      "where": "Papua New Guinea",
+      "clue": "The capital of Papua New Guinea"
+    },
+    {
+      "region": "india",
+      "name": "Konark Sun Temple",
+      "lat": 19.89,
+      "lon": 86.09,
+      "level": 3,
+      "where": "India",
+      "fact": "A 13th-century temple shaped like a giant chariot."
+    },
+    {
+      "region": "europe",
+      "name": "Gerlachovský štít",
+      "lat": 49.16,
+      "lon": 20.13,
+      "level": 3,
+      "where": "Slovakia",
+      "clue": "The highest peak in the Carpathian Mountains"
+    },
+    {
+      "region": "seasia",
+      "name": "Sukhothai",
+      "lat": 17.02,
+      "lon": 99.7,
+      "level": 3,
+      "where": "Thailand",
+      "fact": "The capital of an early Thai kingdom."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Dallas",
+      "lat": 32.82,
+      "lon": -96.84,
+      "level": 1,
+      "where": "Texas"
+    },
+    {
+      "region": "africa",
+      "name": "Ngorongoro Crater",
+      "lat": -3.21,
+      "lon": 35.46,
+      "level": 2,
+      "where": "Tanzania",
+      "fact": "A vast volcanic caldera teeming with wildlife."
+    },
+    {
+      "region": "latin",
+      "name": "Roatán",
+      "lat": 16.38,
+      "lon": -86.42,
+      "level": 3,
+      "where": "Honduras",
+      "fact": "A Honduran island on the Mesoamerican Reef."
+    },
+    {
+      "region": "europe",
+      "name": "Delft",
+      "lat": 52.01,
+      "lon": 4.36,
+      "level": 3,
+      "where": "Netherlands",
+      "clue": "Vermeer's hometown, famous for blue-and-white pottery"
+    },
+    {
+      "region": "mideast",
+      "name": "Aden",
+      "lat": 12.8,
+      "lon": 45.03,
+      "level": 3,
+      "where": "Yemen",
+      "fact": "A Yemeni port in the crater of an extinct volcano."
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Mount Kilimanjaro",
+      "lat": -3.07,
+      "lon": 37.36,
+      "level": 1,
+      "where": "Tanzania",
+      "clue": "The highest mountain in Africa"
+    },
+    {
+      "region": "seasia",
+      "name": "Luang Prabang",
+      "lat": 19.89,
+      "lon": 102.13,
+      "level": 2,
+      "where": "Laos",
+      "fact": "A royal town of temples on the Mekong in Laos."
+    },
+    {
+      "region": "europe",
+      "name": "Malbork Castle",
+      "lat": 54.04,
+      "lon": 19.03,
+      "level": 3,
+      "where": "Poland",
+      "fact": "The vast brick fortress of the Teutonic Knights."
+    },
+    {
+      "region": "latin",
+      "name": "Guanajuato",
+      "lat": 21.02,
+      "lon": -101.26,
+      "level": 3,
+      "where": "Mexico",
+      "fact": "A silver-mining city with streets that run through tunnels."
+    },
+    {
+      "region": "south",
+      "name": "Punta del Este",
+      "lat": -34.96,
+      "lon": -54.94,
+      "level": 3,
+      "where": "Uruguay",
+      "fact": "Uruguay's best-known beach resort."
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "Kabul",
+      "lat": 34.52,
+      "lon": 69.18,
+      "level": 1,
+      "where": "Afghanistan"
+    },
+    {
+      "region": "oceania",
+      "name": "Byron Bay",
+      "lat": -28.65,
+      "lon": 153.62,
+      "level": 2,
+      "where": "Australia",
+      "clue": "Near the easternmost point of mainland Australia"
+    },
+    {
+      "region": "africa",
+      "name": "Kampala",
+      "lat": 0.32,
+      "lon": 32.58,
+      "level": 2,
+      "where": "Uganda"
+    },
+    {
+      "region": "europe",
+      "name": "Bilbao",
+      "lat": 43.25,
+      "lon": -2.93,
+      "level": 3,
+      "where": "Spain"
+    },
+    {
+      "region": "south",
+      "name": "Arica",
+      "lat": -18.48,
+      "lon": -70.32,
+      "level": 3,
+      "where": "Chile",
+      "fact": "One of the driest cities on Earth, in far northern Chile."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Gettysburg",
+      "lat": 39.82,
+      "lon": -77.23,
+      "level": 1,
+      "where": "Pennsylvania",
+      "clue": "Where Lincoln gave his famous 1863 address after a Civil War battle"
+    },
+    {
+      "region": "india",
+      "name": "Kochi",
+      "lat": 9.97,
+      "lon": 76.28,
+      "level": 2,
+      "where": "India",
+      "fact": "Chinese fishing nets line the shore of this Kerala port."
+    },
+    {
+      "region": "south",
+      "name": "Cali",
+      "lat": 3.4,
+      "lon": -76.5,
+      "level": 2,
+      "where": "Colombia"
+    },
+    {
+      "region": "seasia",
+      "name": "Chiang Mai",
+      "lat": 18.8,
+      "lon": 98.98,
+      "level": 3,
+      "where": "Thailand"
+    },
+    {
+      "region": "eastasia",
+      "name": "Suzhou",
+      "lat": 31.3,
+      "lon": 120.62,
+      "level": 3,
+      "where": "China",
+      "fact": "Famous for classical gardens and canals."
+    }
+  ]
+]

@@ -1,0 +1,71 @@
+.markmap {
+  gap: 10px;
+}
+.markmap .m-ask {
+  align-content: center;
+  min-height: 76px;
+}
+.markmap .m-long h2 {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.m-map {
+  width: 100%;
+}
+.m-map .z-map {
+  max-width: calc(440px * var(--z-grow, 1));
+  background: var(--z-tint);
+}
+.m-map .z-map-land {
+  stroke: #6f8f96;
+  stroke-width: 1.2;
+}
+.m-map .z-map-lake {
+  fill: var(--z-tint);
+  stroke: #6f8f96;
+  stroke-width: 1;
+}
+.m-map .z-map-borders {
+  stroke: #b4bcc2;
+  stroke-width: 1.1;
+}
+.m-map .z-map-rivers {
+  stroke: #a9dbe2;
+  stroke-width: 1;
+}
+.m-below {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  min-height: 96px;
+}
+.m-fact {
+  margin: 0;
+  color: var(--z-muted);
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+.markmap .m-back {
+  gap: 6px;
+}
+.markmap .m-back .z-tile {
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 3px;
+  gap: 2px;
+}
+.markmap .m-back .z-tile small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.2;
+  overflow-wrap: normal;
+}
+@media (max-width: 420px) {
+  .markmap .m-long h2 {
+    font-size: 19px;
+  }
+}

@@ -1,0 +1,170 @@
+[
+  [
+    {
+      "code": "sa",
+      "name": "Saudi Arabia",
+      "region": "Western Asia",
+      "continent": "asia",
+      "level": 1,
+      "art": "a3e45ce3af"
+    },
+    {
+      "code": "lv",
+      "name": "Latvia",
+      "region": "Northern Europe",
+      "continent": "europe",
+      "level": 2,
+      "art": "5e08e3d492"
+    },
+    {
+      "code": "vi",
+      "name": "US Virgin Islands",
+      "region": "Caribbean",
+      "continent": "americas",
+      "level": 3,
+      "art": "13f467365f"
+    },
+    {
+      "code": "ss",
+      "name": "South Sudan",
+      "region": "East Africa",
+      "continent": "africa",
+      "level": 3,
+      "art": "edd8d941a3"
+    },
+    {
+      "code": "mk",
+      "name": "North Macedonia",
+      "region": "Southern Europe",
+      "continent": "europe",
+      "level": 3,
+      "art": "b96d17da10"
+    }
+  ],
+  [
+    {
+      "code": "no",
+      "name": "Norway",
+      "region": "Northern Europe",
+      "continent": "europe",
+      "level": 1,
+      "art": "4cae091c8f"
+    },
+    {
+      "code": "sg",
+      "name": "Singapore",
+      "region": "Southeast Asia",
+      "continent": "asia",
+      "level": 2,
+      "art": "ee77bd0ab0"
+    },
+    {
+      "code": "ai",
+      "name": "Anguilla",
+      "region": "Caribbean",
+      "continent": "americas",
+      "level": 3,
+      "art": "99c05d7996"
+    },
+    {
+      "code": "mw",
+      "name": "Malawi",
+      "region": "East Africa",
+      "continent": "africa",
+      "level": 3,
+      "art": "a11767ba8a"
+    },
+    {
+      "code": "bh",
+      "name": "Bahrain",
+      "region": "Western Asia",
+      "continent": "asia",
+      "level": 3,
+      "art": "a38fc2b1cf"
+    }
+  ],
+  [
+    {
+      "code": "il",
+      "name": "Israel",
+      "region": "Western Asia",
+      "continent": "asia",
+      "level": 1,
+      "art": "34f7a2ec2d"
+    },
+    {
+      "code": "gb-wls",
+      "name": "Wales",
+      "region": "Northern Europe",
+      "continent": "europe",
+      "level": 2,
+      "art": "533bba50c6"
+    },
+    {
+      "code": "cf",
+      "name": "Central African Republic",
+      "region": "Central Africa",
+      "continent": "africa",
+      "level": 3,
+      "art": "d04c05de83"
+    },
+    {
+      "code": "ms",
+      "name": "Montserrat",
+      "region": "Caribbean",
+      "continent": "americas",
+      "level": 3,
+      "art": "43c61bc7c8"
+    },
+    {
+      "code": "cv",
+      "name": "Cape Verde",
+      "region": "West Africa",
+      "continent": "africa",
+      "level": 3,
+      "art": "11091be0ca"
+    }
+  ],
+  [
+    {
+      "code": "ke",
+      "name": "Kenya",
+      "region": "East Africa",
+      "continent": "africa",
+      "level": 1,
+      "art": "59bfcfecb8"
+    },
+    {
+      "code": "ba",
+      "name": "Bosnia and Herzegovina",
+      "region": "Southern Europe",
+      "continent": "europe",
+      "level": 2,
+      "art": "fe237c3d54"
+    },
+    {
+      "code": "bs",
+      "name": "Bahamas",
+      "region": "Caribbean",
+      "continent": "americas",
+      "level": 2,
+      "art": "0f8d29be66"
+    },
+    {
+      "code": "mm",
+      "name": "Myanmar",
+      "region": "Southeast Asia",
+      "continent": "asia",
+      "level": 3,
+      "art": "d9774888d8"
+    },
+    {
+      "code": "gw",
+      "name": "Guinea-Bissau",
+      "region": "West Africa",
+      "continent": "africa",
+      "level": 3,
+      "art": "462f3df495"
+    }
+  ]
+]

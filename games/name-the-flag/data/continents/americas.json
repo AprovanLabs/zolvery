@@ -1,0 +1,370 @@
+[
+  {
+    "code": "ai",
+    "name": "Anguilla",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "99c05d7996"
+  },
+  {
+    "code": "ag",
+    "name": "Antigua and Barbuda",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "02a1224e7f"
+  },
+  {
+    "code": "ar",
+    "name": "Argentina",
+    "region": "South America",
+    "continent": "americas",
+    "level": 1,
+    "art": "8eb5ff08da"
+  },
+  {
+    "code": "aw",
+    "name": "Aruba",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "d2f9676cd1"
+  },
+  {
+    "code": "bs",
+    "name": "Bahamas",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 2,
+    "art": "0f8d29be66"
+  },
+  {
+    "code": "bb",
+    "name": "Barbados",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "ef77dc5438"
+  },
+  {
+    "code": "bz",
+    "name": "Belize",
+    "region": "Central America",
+    "continent": "americas",
+    "level": 3,
+    "art": "5867577f52"
+  },
+  {
+    "code": "bm",
+    "name": "Bermuda",
+    "region": "North America",
+    "continent": "americas",
+    "level": 3,
+    "art": "813a036318"
+  },
+  {
+    "code": "bo",
+    "name": "Bolivia",
+    "region": "South America",
+    "continent": "americas",
+    "level": 3,
+    "art": "24f66cc6a6"
+  },
+  {
+    "code": "br",
+    "name": "Brazil",
+    "region": "South America",
+    "continent": "americas",
+    "level": 1,
+    "art": "a750592124"
+  },
+  {
+    "code": "ca",
+    "name": "Canada",
+    "region": "North America",
+    "continent": "americas",
+    "level": 1,
+    "art": "0eb9b91f8f"
+  },
+  {
+    "code": "ky",
+    "name": "Cayman Islands",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "6285174f07"
+  },
+  {
+    "code": "cl",
+    "name": "Chile",
+    "region": "South America",
+    "continent": "americas",
+    "level": 2,
+    "art": "de4cac8c10"
+  },
+  {
+    "code": "co",
+    "name": "Colombia",
+    "region": "South America",
+    "continent": "americas",
+    "level": 2,
+    "art": "a28adac2c1"
+  },
+  {
+    "code": "cr",
+    "name": "Costa Rica",
+    "region": "Central America",
+    "continent": "americas",
+    "level": 2,
+    "art": "5e448d4945"
+  },
+  {
+    "code": "cu",
+    "name": "Cuba",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 1,
+    "art": "7c6e62dd09"
+  },
+  {
+    "code": "cw",
+    "name": "Curaçao",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "9860d8082b"
+  },
+  {
+    "code": "dm",
+    "name": "Dominica",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "777943960a"
+  },
+  {
+    "code": "do",
+    "name": "Dominican Republic",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "8f6c7ce3cd"
+  },
+  {
+    "code": "ec",
+    "name": "Ecuador",
+    "region": "South America",
+    "continent": "americas",
+    "level": 3,
+    "art": "77482beb3f"
+  },
+  {
+    "code": "sv",
+    "name": "El Salvador",
+    "region": "Central America",
+    "continent": "americas",
+    "level": 3,
+    "art": "78665ef388"
+  },
+  {
+    "code": "gl",
+    "name": "Greenland",
+    "region": "North America",
+    "continent": "americas",
+    "level": 3,
+    "art": "aa6402d1fa"
+  },
+  {
+    "code": "gd",
+    "name": "Grenada",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "3ed95efd64"
+  },
+  {
+    "code": "gt",
+    "name": "Guatemala",
+    "region": "Central America",
+    "continent": "americas",
+    "level": 3,
+    "art": "c7f27ba8d4"
+  },
+  {
+    "code": "gy",
+    "name": "Guyana",
+    "region": "South America",
+    "continent": "americas",
+    "level": 3,
+    "art": "9fdf8c0cf4"
+  },
+  {
+    "code": "ht",
+    "name": "Haiti",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "7c382aa441"
+  },
+  {
+    "code": "hn",
+    "name": "Honduras",
+    "region": "Central America",
+    "continent": "americas",
+    "level": 3,
+    "art": "3132425568"
+  },
+  {
+    "code": "jm",
+    "name": "Jamaica",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 1,
+    "art": "d5b7daff85"
+  },
+  {
+    "code": "mx",
+    "name": "Mexico",
+    "region": "North America",
+    "continent": "americas",
+    "level": 1,
+    "art": "12867d27ad"
+  },
+  {
+    "code": "ms",
+    "name": "Montserrat",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "43c61bc7c8"
+  },
+  {
+    "code": "ni",
+    "name": "Nicaragua",
+    "region": "Central America",
+    "continent": "americas",
+    "level": 3,
+    "art": "6a67d044cb"
+  },
+  {
+    "code": "pa",
+    "name": "Panama",
+    "region": "Central America",
+    "continent": "americas",
+    "level": 2,
+    "art": "5c893c5973"
+  },
+  {
+    "code": "py",
+    "name": "Paraguay",
+    "region": "South America",
+    "continent": "americas",
+    "level": 3,
+    "art": "ba01778853"
+  },
+  {
+    "code": "pe",
+    "name": "Peru",
+    "region": "South America",
+    "continent": "americas",
+    "level": 2,
+    "art": "b5528f1cca"
+  },
+  {
+    "code": "pr",
+    "name": "Puerto Rico",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 2,
+    "art": "a30f168283"
+  },
+  {
+    "code": "kn",
+    "name": "Saint Kitts and Nevis",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "f684193478"
+  },
+  {
+    "code": "lc",
+    "name": "Saint Lucia",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "25c320861d"
+  },
+  {
+    "code": "vc",
+    "name": "Saint Vincent and the Grenadines",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "391de3e028"
+  },
+  {
+    "code": "sr",
+    "name": "Suriname",
+    "region": "South America",
+    "continent": "americas",
+    "level": 3,
+    "art": "91921c8796"
+  },
+  {
+    "code": "tt",
+    "name": "Trinidad and Tobago",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "263b28029c"
+  },
+  {
+    "code": "tc",
+    "name": "Turks and Caicos Islands",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "b9f1732c0d"
+  },
+  {
+    "code": "us",
+    "name": "United States",
+    "region": "North America",
+    "continent": "americas",
+    "level": 1,
+    "art": "bfa82a3dc7"
+  },
+  {
+    "code": "uy",
+    "name": "Uruguay",
+    "region": "South America",
+    "continent": "americas",
+    "level": 2,
+    "art": "dd35e3326b"
+  },
+  {
+    "code": "ve",
+    "name": "Venezuela",
+    "region": "South America",
+    "continent": "americas",
+    "level": 2,
+    "art": "b2e60abd4c"
+  },
+  {
+    "code": "vg",
+    "name": "British Virgin Islands",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "5ad7c70ff5"
+  },
+  {
+    "code": "vi",
+    "name": "US Virgin Islands",
+    "region": "Caribbean",
+    "continent": "americas",
+    "level": 3,
+    "art": "13f467365f"
+  }
+]

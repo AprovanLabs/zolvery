@@ -1,0 +1,114 @@
+.flags {
+  gap: 14px;
+}
+.f-flag {
+  display: block;
+  max-width: calc(340px * var(--z-grow, 1));
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-soft);
+}
+.f-flag img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.f-small {
+  flex: none;
+  width: 72px;
+  border-width: var(--z-line-thin);
+  border-radius: 8px;
+}
+.f-below {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 12px;
+  width: 100%;
+  min-height: 250px;
+}
+.f-clues {
+  justify-content: center;
+  min-height: 28px;
+}
+.f-ask {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.f-entry {
+  display: flex;
+  gap: 8px;
+}
+.f-entry input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 500 16px var(--z-body);
+}
+.f-entry input[aria-invalid] {
+  background: #ffe3e1;
+}
+.f-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: start;
+  gap: 6px;
+  min-height: 78px;
+}
+.f-options [role="option"] {
+  padding: 6px 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  font-weight: 600;
+  cursor: pointer;
+}
+.f-options [aria-selected="true"] {
+  background: var(--z-hold);
+}
+.f-recap {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 4px 14px;
+  list-style: none;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+}
+.f-recap li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.f-recap li + li {
+  border-top: 2px dashed var(--z-rule);
+}
+.f-recap li > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.f-recap b {
+  font: var(--z-font-number);
+  font-size: 18px;
+}
+.f-recap small {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+@media (max-width: 440px) {
+  .f-flag:not(.f-small) {
+    max-width: 280px;
+  }
+}

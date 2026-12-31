@@ -175,7 +175,7 @@ test('plays saved games offline without keeping private data @phone', async ({ p
 
 test("loads a saved game's data offline", async ({ page, context }) => {
   const games = [
-    ['crowflight', '.c-land'],
+    ['crowflight', '.z-map-land'],
     ['table-for-three', '.s-host'],
   ];
   for (const [slug, mark] of games) {

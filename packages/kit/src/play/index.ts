@@ -4,6 +4,7 @@ export * from './dice';
 export * from './dominoes';
 export * from './edges';
 export * from './flood';
+export * from './geo';
 export * from './grid';
 export * from './hex';
 export * from './jumps';

@@ -1,0 +1,221 @@
+ax|Åland Islands
+al|Albania
+dz|Algeria
+as|American Samoa
+ad|Andorra
+ao|Angola
+ai|Anguilla
+ag|Antigua and Barbuda|Antigua
+ar|Argentina
+am|Armenia
+aw|Aruba
+au|Australia
+at|Austria
+az|Azerbaijan
+bs|Bahamas|The Bahamas
+bh|Bahrain
+bd|Bangladesh
+bb|Barbados
+by|Belarus
+be|Belgium
+bz|Belize
+bj|Benin
+bm|Bermuda
+bt|Bhutan
+bo|Bolivia
+ba|Bosnia and Herzegovina|Bosnia
+bw|Botswana
+br|Brazil
+bn|Brunei|Brunei Darussalam
+bg|Bulgaria
+bf|Burkina Faso
+bi|Burundi
+cv|Cape Verde|Cabo Verde
+kh|Cambodia
+cm|Cameroon
+ca|Canada
+ky|Cayman Islands
+cf|Central African Republic|CAR
+cl|Chile
+cn|China
+co|Colombia
+km|Comoros
+ck|Cook Islands
+cr|Costa Rica
+hr|Croatia
+cu|Cuba
+cw|Curaçao
+cy|Cyprus
+cz|Czechia|Czech Republic
+ci|Ivory Coast|Cote d'Ivoire
+cd|DR Congo|Democratic Republic of the Congo|DRC|Congo-Kinshasa|Congo
+dk|Denmark
+dj|Djibouti
+dm|Dominica
+do|Dominican Republic|DR
+ec|Ecuador
+eg|Egypt
+sv|El Salvador
+gb-eng|England
+gq|Equatorial Guinea
+er|Eritrea
+ee|Estonia
+sz|Eswatini|Swaziland
+et|Ethiopia
+fo|Faroe Islands
+fm|Micronesia|Federated States of Micronesia
+fj|Fiji
+fi|Finland
+fr|France
+pf|French Polynesia
+ga|Gabon
+gm|Gambia|The Gambia
+ge|Georgia
+de|Germany
+gh|Ghana
+gi|Gibraltar
+gr|Greece
+gl|Greenland
+gd|Grenada
+gu|Guam
+gt|Guatemala
+gg|Guernsey
+gn|Guinea
+gw|Guinea-Bissau
+gy|Guyana
+ht|Haiti
+va|Vatican City|Vatican|Holy See
+hn|Honduras
+hk|Hong Kong
+hu|Hungary
+is|Iceland
+in|India
+id|Indonesia
+ir|Iran
+iq|Iraq
+ie|Ireland
+im|Isle of Man
+il|Israel
+it|Italy
+jm|Jamaica
+jp|Japan
+je|Jersey
+jo|Jordan
+kz|Kazakhstan
+ke|Kenya
+ki|Kiribati
+kw|Kuwait
+kg|Kyrgyzstan|Kirgizstan
+la|Laos|Lao
+lv|Latvia
+lb|Lebanon
+ls|Lesotho
+lr|Liberia
+ly|Libya
+li|Liechtenstein
+lt|Lithuania
+lu|Luxembourg
+mo|Macau
+mg|Madagascar
+mw|Malawi
+my|Malaysia
+mv|Maldives
+ml|Mali
+mt|Malta
+mh|Marshall Islands
+mr|Mauritania
+mu|Mauritius
+mx|Mexico
+md|Moldova
+mn|Mongolia
+me|Montenegro
+ms|Montserrat
+ma|Morocco
+mz|Mozambique
+mm|Myanmar|Burma
+na|Namibia
+nr|Nauru
+np|Nepal
+nl|Netherlands|Holland|The Netherlands
+nz|New Zealand
+ni|Nicaragua
+ne|Niger
+ng|Nigeria
+nu|Niue
+nf|Norfolk Island
+kp|North Korea
+mk|North Macedonia|Macedonia
+mp|Northern Mariana Islands
+no|Norway
+om|Oman
+pk|Pakistan
+pw|Palau
+pa|Panama
+pg|Papua New Guinea|PNG
+py|Paraguay
+pe|Peru
+ph|Philippines
+pl|Poland
+pt|Portugal
+pr|Puerto Rico
+qa|Qatar
+cg|Republic of the Congo|Congo|Congo-Brazzaville
+ro|Romania
+ru|Russia|Russian Federation
+rw|Rwanda
+kn|Saint Kitts and Nevis|St Kitts
+lc|Saint Lucia|St Lucia
+vc|Saint Vincent and the Grenadines|St Vincent
+ws|Samoa
+sm|San Marino
+st|São Tomé and Príncipe
+sa|Saudi Arabia
+gb-sct|Scotland
+sn|Senegal
+rs|Serbia
+sc|Seychelles
+sl|Sierra Leone
+sg|Singapore
+sk|Slovakia
+si|Slovenia
+sb|Solomon Islands
+so|Somalia
+za|South Africa
+kr|South Korea|Korea|Republic of Korea
+ss|South Sudan
+es|Spain
+lk|Sri Lanka
+sd|Sudan
+sr|Suriname
+se|Sweden
+ch|Switzerland
+sy|Syria
+tw|Taiwan
+tj|Tajikistan
+tz|Tanzania
+th|Thailand
+tl|Timor-Leste|East Timor
+tg|Togo
+to|Tonga
+tt|Trinidad and Tobago|Trinidad
+tn|Tunisia
+tm|Turkmenistan
+tc|Turks and Caicos Islands
+tv|Tuvalu
+tr|Turkey|Turkiye
+ug|Uganda
+ua|Ukraine
+ae|United Arab Emirates|UAE|Emirates
+gb|United Kingdom|UK|Britain|Great Britain
+us|United States|USA|US|United States of America|America
+uy|Uruguay
+uz|Uzbekistan
+vu|Vanuatu
+ve|Venezuela
+vn|Vietnam
+vg|British Virgin Islands
+vi|US Virgin Islands|United States Virgin Islands
+gb-wls|Wales
+ye|Yemen
+zm|Zambia
+zw|Zimbabwe

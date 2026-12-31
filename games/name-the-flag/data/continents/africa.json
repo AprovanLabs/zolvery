@@ -1,0 +1,426 @@
+[
+  {
+    "code": "dz",
+    "name": "Algeria",
+    "region": "North Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "2d8f5f2fb2"
+  },
+  {
+    "code": "ao",
+    "name": "Angola",
+    "region": "Central Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "06ab72f37e"
+  },
+  {
+    "code": "bj",
+    "name": "Benin",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "7a759b2a42"
+  },
+  {
+    "code": "bw",
+    "name": "Botswana",
+    "region": "Southern Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "e4f3808f64"
+  },
+  {
+    "code": "bf",
+    "name": "Burkina Faso",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "ed42fcef77"
+  },
+  {
+    "code": "bi",
+    "name": "Burundi",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "847d8c87bb"
+  },
+  {
+    "code": "cv",
+    "name": "Cape Verde",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "11091be0ca"
+  },
+  {
+    "code": "cm",
+    "name": "Cameroon",
+    "region": "Central Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "472203420b"
+  },
+  {
+    "code": "cf",
+    "name": "Central African Republic",
+    "region": "Central Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "d04c05de83"
+  },
+  {
+    "code": "km",
+    "name": "Comoros",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "b4b5728557"
+  },
+  {
+    "code": "ci",
+    "name": "Ivory Coast",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "c809069b3b"
+  },
+  {
+    "code": "cd",
+    "name": "DR Congo",
+    "region": "Central Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "2e99825eff"
+  },
+  {
+    "code": "dj",
+    "name": "Djibouti",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "dcd8e22042"
+  },
+  {
+    "code": "eg",
+    "name": "Egypt",
+    "region": "North Africa",
+    "continent": "africa",
+    "level": 1,
+    "art": "feee03af98"
+  },
+  {
+    "code": "gq",
+    "name": "Equatorial Guinea",
+    "region": "Central Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "422154d8b9"
+  },
+  {
+    "code": "er",
+    "name": "Eritrea",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "210fae5706"
+  },
+  {
+    "code": "sz",
+    "name": "Eswatini",
+    "region": "Southern Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "8aee8a3516"
+  },
+  {
+    "code": "et",
+    "name": "Ethiopia",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "f2815fcd29"
+  },
+  {
+    "code": "ga",
+    "name": "Gabon",
+    "region": "Central Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "9d45b64bc2"
+  },
+  {
+    "code": "gm",
+    "name": "Gambia",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "276a48e296"
+  },
+  {
+    "code": "gh",
+    "name": "Ghana",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "504f7d201c"
+  },
+  {
+    "code": "gn",
+    "name": "Guinea",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "eac8bbb838"
+  },
+  {
+    "code": "gw",
+    "name": "Guinea-Bissau",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "462f3df495"
+  },
+  {
+    "code": "ke",
+    "name": "Kenya",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 1,
+    "art": "59bfcfecb8"
+  },
+  {
+    "code": "ls",
+    "name": "Lesotho",
+    "region": "Southern Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "cbd0783a84"
+  },
+  {
+    "code": "lr",
+    "name": "Liberia",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "fb66549dc6"
+  },
+  {
+    "code": "ly",
+    "name": "Libya",
+    "region": "North Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "8ed3d960c6"
+  },
+  {
+    "code": "mg",
+    "name": "Madagascar",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "af5058f0ed"
+  },
+  {
+    "code": "mw",
+    "name": "Malawi",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "a11767ba8a"
+  },
+  {
+    "code": "ml",
+    "name": "Mali",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "3889a67951"
+  },
+  {
+    "code": "mr",
+    "name": "Mauritania",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "5b8fb480c9"
+  },
+  {
+    "code": "mu",
+    "name": "Mauritius",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "3fb27271b2"
+  },
+  {
+    "code": "ma",
+    "name": "Morocco",
+    "region": "North Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "7333ebf743"
+  },
+  {
+    "code": "mz",
+    "name": "Mozambique",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "e5948d6261"
+  },
+  {
+    "code": "na",
+    "name": "Namibia",
+    "region": "Southern Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "545f635dca"
+  },
+  {
+    "code": "ne",
+    "name": "Niger",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "d6d3b8c63b"
+  },
+  {
+    "code": "ng",
+    "name": "Nigeria",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 1,
+    "art": "f35543ccdd"
+  },
+  {
+    "code": "cg",
+    "name": "Republic of the Congo",
+    "region": "Central Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "c08b8010c8"
+  },
+  {
+    "code": "rw",
+    "name": "Rwanda",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "e19c774f9b"
+  },
+  {
+    "code": "st",
+    "name": "São Tomé and Príncipe",
+    "region": "Central Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "dfb819be14"
+  },
+  {
+    "code": "sn",
+    "name": "Senegal",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "6fd1582f2d"
+  },
+  {
+    "code": "sc",
+    "name": "Seychelles",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "cd9f6b25f1"
+  },
+  {
+    "code": "sl",
+    "name": "Sierra Leone",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "4752fc9e05"
+  },
+  {
+    "code": "so",
+    "name": "Somalia",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "0a2f414e8a"
+  },
+  {
+    "code": "za",
+    "name": "South Africa",
+    "region": "Southern Africa",
+    "continent": "africa",
+    "level": 1,
+    "art": "b615d548ff"
+  },
+  {
+    "code": "ss",
+    "name": "South Sudan",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "edd8d941a3"
+  },
+  {
+    "code": "sd",
+    "name": "Sudan",
+    "region": "North Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "f95912f242"
+  },
+  {
+    "code": "tz",
+    "name": "Tanzania",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "e3b5620f72"
+  },
+  {
+    "code": "tg",
+    "name": "Togo",
+    "region": "West Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "6253581601"
+  },
+  {
+    "code": "tn",
+    "name": "Tunisia",
+    "region": "North Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "77a9614371"
+  },
+  {
+    "code": "ug",
+    "name": "Uganda",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "ddeb1e5ce2"
+  },
+  {
+    "code": "zm",
+    "name": "Zambia",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 3,
+    "art": "5a50619498"
+  },
+  {
+    "code": "zw",
+    "name": "Zimbabwe",
+    "region": "East Africa",
+    "continent": "africa",
+    "level": 2,
+    "art": "a1fb752232"
+  }
+]

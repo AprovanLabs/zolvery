@@ -1,0 +1,457 @@
+[
+  [
+    {
+      "region": "europe",
+      "name": "Warsaw",
+      "lat": 52.25,
+      "lon": 21,
+      "level": 1,
+      "where": "Poland"
+    },
+    {
+      "region": "india",
+      "name": "Annapurna",
+      "lat": 28.6,
+      "lon": 83.82,
+      "level": 2,
+      "where": "Nepal",
+      "clue": "The first 8,000-meter peak ever climbed, in 1950"
+    },
+    {
+      "region": "oceania",
+      "name": "Coober Pedy",
+      "lat": -29.01,
+      "lon": 134.76,
+      "level": 2,
+      "where": "Australia",
+      "clue": "The opal-mining town where people live underground"
+    },
+    {
+      "region": "latin",
+      "name": "Mérida",
+      "lat": 20.97,
+      "lon": -89.62,
+      "level": 3,
+      "where": "Mexico",
+      "fact": "The \"White City\" of Yucatán."
+    },
+    {
+      "region": "usa",
+      "name": "Seneca Falls",
+      "lat": 42.91,
+      "lon": -76.8,
+      "level": 3,
+      "where": "New York",
+      "clue": "Where the first women's rights convention met in 1848"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Hoover Dam",
+      "lat": 36.02,
+      "lon": -114.74,
+      "level": 1,
+      "where": "Nevada and Arizona",
+      "fact": "This dam on the Colorado River created Lake Mead."
+    },
+    {
+      "region": "eastasia",
+      "name": "Incheon",
+      "lat": 37.48,
+      "lon": 126.6,
+      "level": 2,
+      "where": "South Korea",
+      "clue": "Where MacArthur's forces landed in 1950"
+    },
+    {
+      "region": "india",
+      "name": "Mysore",
+      "lat": 12.31,
+      "lon": 76.65,
+      "level": 2,
+      "where": "India",
+      "clue": "The Indian city of the Wodeyar palace and Dasara festival"
+    },
+    {
+      "region": "south",
+      "name": "Colonia del Sacramento",
+      "lat": -34.47,
+      "lon": -57.84,
+      "level": 3,
+      "where": "Uruguay",
+      "fact": "A Portuguese-founded old town across the Río de la Plata from Buenos Aires."
+    },
+    {
+      "region": "europe",
+      "name": "Tampere",
+      "lat": 61.5,
+      "lon": 23.76,
+      "level": 3,
+      "where": "Finland",
+      "fact": "A Finnish industrial city between two lakes."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Las Vegas",
+      "lat": 36.21,
+      "lon": -115.22,
+      "level": 1,
+      "where": "Nevada"
+    },
+    {
+      "region": "europe",
+      "name": "Bern",
+      "lat": 46.92,
+      "lon": 7.47,
+      "level": 2,
+      "where": "Switzerland"
+    },
+    {
+      "region": "mideast",
+      "name": "Tbilisi",
+      "lat": 41.72,
+      "lon": 44.79,
+      "level": 2,
+      "where": "Georgia",
+      "clue": "The capital of Georgia"
+    },
+    {
+      "region": "latin",
+      "name": "Sumidero Canyon",
+      "lat": 16.85,
+      "lon": -93.11,
+      "level": 3,
+      "where": "Mexico",
+      "fact": "The Grijalva River runs between kilometer-high walls in Chiapas."
+    },
+    {
+      "region": "africa",
+      "name": "Jinja",
+      "lat": 0.44,
+      "lon": 33.21,
+      "level": 3,
+      "where": "Uganda",
+      "clue": "Where the Nile flows out of Lake Victoria"
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Cape Horn",
+      "lat": -55.98,
+      "lon": -67.29,
+      "level": 1,
+      "where": "Chile",
+      "fact": "The stormy headland at the southern tip of South America."
+    },
+    {
+      "region": "mideast",
+      "name": "Nicosia",
+      "lat": 35.17,
+      "lon": 33.37,
+      "level": 2,
+      "where": "Cyprus",
+      "clue": "The divided capital of Cyprus"
+    },
+    {
+      "region": "india",
+      "name": "Bhopal",
+      "lat": 23.26,
+      "lon": 77.41,
+      "level": 3,
+      "where": "India",
+      "fact": "The capital of Madhya Pradesh, built around two lakes."
+    },
+    {
+      "region": "seasia",
+      "name": "Pontianak",
+      "lat": -0.08,
+      "lon": 109.37,
+      "level": 3,
+      "where": "Indonesia",
+      "clue": "The Indonesian city on the equator in Borneo"
+    },
+    {
+      "region": "latin",
+      "name": "Monteverde",
+      "lat": 10.29,
+      "lon": -84.83,
+      "level": 3,
+      "where": "Costa Rica",
+      "fact": "A cloud forest reserve in the mountains of Costa Rica."
+    }
+  ],
+  [
+    {
+      "region": "eastasia",
+      "name": "Badaling",
+      "lat": 40.35,
+      "lon": 116.01,
+      "level": 1,
+      "where": "China",
+      "clue": "The most visited stretch of the Great Wall, near Beijing"
+    },
+    {
+      "region": "south",
+      "name": "Paramaribo",
+      "lat": 5.84,
+      "lon": -55.17,
+      "level": 2,
+      "where": "Suriname"
+    },
+    {
+      "region": "seasia",
+      "name": "Vang Vieng",
+      "lat": 18.93,
+      "lon": 102.45,
+      "level": 3,
+      "where": "Laos",
+      "fact": "A riverside town among limestone peaks in Laos."
+    },
+    {
+      "region": "mideast",
+      "name": "Lake Van",
+      "lat": 38.63,
+      "lon": 42.82,
+      "level": 3,
+      "where": "Turkey",
+      "clue": "The largest lake in Turkey"
+    },
+    {
+      "region": "europe",
+      "name": "Meteora",
+      "lat": 39.71,
+      "lon": 21.63,
+      "level": 3,
+      "where": "Greece",
+      "fact": "Greek monasteries perched on towering rock pillars."
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "Chennai",
+      "lat": 13.09,
+      "lon": 80.28,
+      "level": 2,
+      "where": "India"
+    },
+    {
+      "region": "south",
+      "name": "Torres del Paine",
+      "lat": -50.98,
+      "lon": -72.97,
+      "level": 2,
+      "where": "Chile",
+      "fact": "Granite towers rise in this Chilean national park."
+    },
+    {
+      "region": "eastasia",
+      "name": "Wudang Mountains",
+      "lat": 32.4,
+      "lon": 111,
+      "level": 3,
+      "where": "China",
+      "fact": "Taoist temples in the mountains of Hubei."
+    },
+    {
+      "region": "usa",
+      "name": "Galveston",
+      "lat": 29.3,
+      "lon": -94.79,
+      "level": 3,
+      "where": "Texas",
+      "fact": "A 1900 hurricane devastated this Texas island city."
+    },
+    {
+      "region": "seasia",
+      "name": "Cebu",
+      "lat": 10.32,
+      "lon": 123.9,
+      "level": 3,
+      "where": "Philippines"
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "Chichén Itzá",
+      "lat": 20.68,
+      "lon": -88.57,
+      "level": 1,
+      "where": "Mexico",
+      "fact": "The Maya pyramid El Castillo stands in this Yucatán city."
+    },
+    {
+      "region": "eastasia",
+      "name": "Ulaanbaatar",
+      "lat": 47.92,
+      "lon": 106.91,
+      "level": 2,
+      "where": "Mongolia"
+    },
+    {
+      "region": "india",
+      "name": "Lahore",
+      "lat": 31.56,
+      "lon": 74.35,
+      "level": 2,
+      "where": "Pakistan"
+    },
+    {
+      "region": "europe",
+      "name": "Palermo",
+      "lat": 38.13,
+      "lon": 13.35,
+      "level": 3,
+      "where": "Italy"
+    },
+    {
+      "region": "south",
+      "name": "Chiloé Island",
+      "lat": -42.68,
+      "lon": -73.99,
+      "level": 3,
+      "where": "Chile",
+      "fact": "Known for wooden churches and houses on stilts."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Tirana",
+      "lat": 41.33,
+      "lon": 19.82,
+      "level": 2,
+      "where": "Albania"
+    },
+    {
+      "region": "india",
+      "name": "Kolkata",
+      "lat": 22.5,
+      "lon": 88.32,
+      "level": 2,
+      "where": "India"
+    },
+    {
+      "region": "oceania",
+      "name": "Alice Springs",
+      "lat": -23.7,
+      "lon": 133.87,
+      "level": 2,
+      "where": "Australia",
+      "fact": "A town near the center of Australia."
+    },
+    {
+      "region": "africa",
+      "name": "Lake Malawi",
+      "lat": -12.18,
+      "lon": 34.37,
+      "level": 3,
+      "fact": "A long Rift Valley lake home to hundreds of kinds of fish."
+    },
+    {
+      "region": "latin",
+      "name": "George Town",
+      "lat": 19.3,
+      "lon": -81.38,
+      "level": 3,
+      "where": "Cayman Islands",
+      "clue": "The capital of the Cayman Islands"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "London",
+      "lat": 51.5,
+      "lon": -0.12,
+      "level": 1,
+      "where": "United Kingdom"
+    },
+    {
+      "region": "india",
+      "name": "Bukhara",
+      "lat": 39.77,
+      "lon": 64.43,
+      "level": 2,
+      "where": "Uzbekistan",
+      "fact": "A Silk Road city in Uzbekistan with a towering 12th-century minaret."
+    },
+    {
+      "region": "south",
+      "name": "Campo Grande",
+      "lat": -20.45,
+      "lon": -54.62,
+      "level": 3,
+      "where": "Brazil"
+    },
+    {
+      "region": "eastasia",
+      "name": "Pingyao",
+      "lat": 37.2,
+      "lon": 112.18,
+      "level": 3,
+      "where": "China",
+      "fact": "A walled Ming and Qing banking town in Shanxi."
+    },
+    {
+      "region": "africa",
+      "name": "Richat Structure",
+      "lat": 21.12,
+      "lon": -11.4,
+      "level": 3,
+      "where": "Mauritania",
+      "clue": "The \"Eye of the Sahara,\" a giant bullseye seen from space"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Kennedy Space Center",
+      "lat": 28.52,
+      "lon": -80.65,
+      "level": 1,
+      "where": "Florida",
+      "clue": "Where Apollo 11 lifted off for the Moon in 1969"
+    },
+    {
+      "region": "europe",
+      "name": "Bucharest",
+      "lat": 44.44,
+      "lon": 26.1,
+      "level": 2,
+      "where": "Romania"
+    },
+    {
+      "region": "oceania",
+      "name": "Kokoda Track",
+      "lat": -9.38,
+      "lon": 148.4,
+      "level": 3,
+      "where": "Papua New Guinea",
+      "fact": "Australian and Japanese troops fought along this jungle trail in 1942."
+    },
+    {
+      "region": "eastasia",
+      "name": "Karakorum",
+      "lat": 47.2,
+      "lon": 102.82,
+      "level": 3,
+      "where": "Mongolia",
+      "clue": "The 13th-century capital of the Mongol Empire"
+    },
+    {
+      "region": "india",
+      "name": "Khiva",
+      "lat": 41.38,
+      "lon": 60.36,
+      "level": 3,
+      "where": "Uzbekistan",
+      "fact": "A walled oasis city in western Uzbekistan."
+    }
+  ]
+]

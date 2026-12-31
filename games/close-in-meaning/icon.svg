@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Close in Meaning</title>
+  <circle cx="128" cy="128" r="104"/>
+  <circle cx="128" cy="128" r="62" fill="#c3a6ff"/>
+  <circle cx="128" cy="128" r="20" fill="#111"/>
+  <circle cx="206" cy="62" r="20" fill="#111"/>
+</svg>

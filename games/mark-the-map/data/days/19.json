@@ -1,0 +1,451 @@
+[
+  [
+    {
+      "region": "oceania",
+      "name": "Melbourne",
+      "lat": -37.81,
+      "lon": 144.96,
+      "level": 1,
+      "where": "Australia",
+      "clue": "Host of the 1956 Olympics and the Australian Open"
+    },
+    {
+      "region": "mideast",
+      "name": "Yerevan",
+      "lat": 40.18,
+      "lon": 44.51,
+      "level": 2,
+      "where": "Armenia",
+      "clue": "The capital of Armenia"
+    },
+    {
+      "region": "eastasia",
+      "name": "Xi'an",
+      "lat": 34.28,
+      "lon": 108.89,
+      "level": 2,
+      "where": "China"
+    },
+    {
+      "region": "africa",
+      "name": "Essaouira",
+      "lat": 31.51,
+      "lon": -9.77,
+      "level": 3,
+      "where": "Morocco",
+      "fact": "A windswept Atlantic port in Morocco."
+    },
+    {
+      "region": "europe",
+      "name": "Marseille",
+      "lat": 43.29,
+      "lon": 5.37,
+      "level": 3,
+      "where": "France"
+    }
+  ],
+  [
+    {
+      "region": "seasia",
+      "name": "Angkor Wat",
+      "lat": 13.41,
+      "lon": 103.87,
+      "level": 1,
+      "where": "Cambodia",
+      "clue": "The world's largest religious monument, built by the Khmer"
+    },
+    {
+      "region": "africa",
+      "name": "Abu Simbel",
+      "lat": 22.34,
+      "lon": 31.63,
+      "level": 2,
+      "where": "Egypt",
+      "fact": "Ramesses II's temples, moved uphill to escape a rising lake."
+    },
+    {
+      "region": "south",
+      "name": "Valparaíso",
+      "lat": -33.05,
+      "lon": -71.62,
+      "level": 3,
+      "where": "Chile"
+    },
+    {
+      "region": "europe",
+      "name": "Altamira",
+      "lat": 43.38,
+      "lon": -4.12,
+      "level": 3,
+      "where": "Spain",
+      "clue": "The Spanish cave famous for prehistoric bison paintings"
+    },
+    {
+      "region": "india",
+      "name": "Hampi",
+      "lat": 15.33,
+      "lon": 76.46,
+      "level": 3,
+      "where": "India",
+      "fact": "Ruins of Vijayanagara, capital of a great South Indian empire."
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Dakar",
+      "lat": 14.72,
+      "lon": -17.48,
+      "level": 2,
+      "where": "Senegal"
+    },
+    {
+      "region": "india",
+      "name": "Lumbini",
+      "lat": 27.48,
+      "lon": 83.28,
+      "level": 2,
+      "where": "Nepal",
+      "clue": "The birthplace of the Buddha"
+    },
+    {
+      "region": "latin",
+      "name": "Bocas del Toro",
+      "lat": 9.33,
+      "lon": -82.25,
+      "level": 3,
+      "where": "Panama",
+      "fact": "An archipelago on Panama's Caribbean coast."
+    },
+    {
+      "region": "europe",
+      "name": "Toruń",
+      "lat": 53.01,
+      "lon": 18.6,
+      "level": 3,
+      "where": "Poland",
+      "clue": "Nicolaus Copernicus's birthplace"
+    },
+    {
+      "region": "seasia",
+      "name": "Chocolate Hills",
+      "lat": 9.92,
+      "lon": 124.17,
+      "level": 3,
+      "where": "Philippines",
+      "fact": "Over a thousand grassy mounds on Bohol."
+    }
+  ],
+  [
+    { "region": "seasia", "name": "Singapore", "lat": 1.29, "lon": 103.85, "level": 1 },
+    {
+      "region": "europe",
+      "name": "Mount Etna",
+      "lat": 37.75,
+      "lon": 14.99,
+      "level": 2,
+      "where": "Italy",
+      "clue": "Europe's tallest active volcano, on Sicily"
+    },
+    {
+      "region": "mideast",
+      "name": "Baku",
+      "lat": 40.37,
+      "lon": 49.84,
+      "level": 2,
+      "where": "Azerbaijan",
+      "clue": "The oil-rich capital of Azerbaijan on the Caspian Sea"
+    },
+    {
+      "region": "usa",
+      "name": "Rapid City",
+      "lat": 44.08,
+      "lon": -103.23,
+      "level": 3,
+      "where": "South Dakota"
+    },
+    {
+      "region": "south",
+      "name": "São Luís",
+      "lat": -2.53,
+      "lon": -44.3,
+      "level": 3,
+      "where": "Brazil",
+      "fact": "The capital of Maranhão, founded by the French in 1612."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Paris",
+      "lat": 48.87,
+      "lon": 2.33,
+      "level": 1,
+      "where": "France"
+    },
+    {
+      "region": "latin",
+      "name": "Managua",
+      "lat": 12.15,
+      "lon": -86.27,
+      "level": 2,
+      "where": "Nicaragua",
+      "clue": "The capital of Nicaragua"
+    },
+    {
+      "region": "africa",
+      "name": "Lalibela",
+      "lat": 12.04,
+      "lon": 39.05,
+      "level": 2,
+      "where": "Ethiopia",
+      "fact": "Churches carved down into solid rock in Ethiopia."
+    },
+    {
+      "region": "india",
+      "name": "Statue of Unity",
+      "lat": 21.84,
+      "lon": 73.72,
+      "level": 3,
+      "where": "India",
+      "clue": "The world's tallest statue"
+    },
+    {
+      "region": "usa",
+      "name": "Albuquerque",
+      "lat": 35.1,
+      "lon": -106.64,
+      "level": 3,
+      "where": "New Mexico"
+    }
+  ],
+  [
+    {
+      "region": "mideast",
+      "name": "Riyadh",
+      "lat": 24.64,
+      "lon": 46.77,
+      "level": 1,
+      "where": "Saudi Arabia"
+    },
+    {
+      "region": "south",
+      "name": "Sucre",
+      "lat": -19.04,
+      "lon": -65.26,
+      "level": 2,
+      "where": "Bolivia"
+    },
+    {
+      "region": "oceania",
+      "name": "Queenstown",
+      "lat": -45.03,
+      "lon": 168.66,
+      "level": 2,
+      "where": "New Zealand",
+      "fact": "A lakeside adventure capital in New Zealand."
+    },
+    {
+      "region": "europe",
+      "name": "Porto",
+      "lat": 41.15,
+      "lon": -8.62,
+      "level": 3,
+      "where": "Portugal"
+    },
+    {
+      "region": "africa",
+      "name": "Port Sudan",
+      "lat": 19.62,
+      "lon": 37.22,
+      "level": 3,
+      "where": "Sudan",
+      "fact": "Sudan's main Red Sea port."
+    }
+  ],
+  [
+    {
+      "region": "eastasia",
+      "name": "Seoul",
+      "lat": 37.57,
+      "lon": 127,
+      "level": 1,
+      "where": "South Korea"
+    },
+    {
+      "region": "india",
+      "name": "Mohenjo-daro",
+      "lat": 27.33,
+      "lon": 68.14,
+      "level": 2,
+      "where": "Pakistan",
+      "fact": "A planned city of the Indus Valley civilization, about 4,500 years old."
+    },
+    {
+      "region": "europe",
+      "name": "Olympia",
+      "lat": 37.64,
+      "lon": 21.63,
+      "level": 2,
+      "where": "Greece",
+      "clue": "Where the ancient Olympic Games were held"
+    },
+    {
+      "region": "mideast",
+      "name": "Trabzon",
+      "lat": 41.01,
+      "lon": 39.72,
+      "level": 3,
+      "where": "Turkey",
+      "fact": "A Turkish port on the Black Sea."
+    },
+    {
+      "region": "usa",
+      "name": "Lubbock",
+      "lat": 33.59,
+      "lon": -101.84,
+      "level": 3,
+      "where": "Texas",
+      "clue": "Buddy Holly's hometown in West Texas"
+    }
+  ],
+  [
+    {
+      "region": "eastasia",
+      "name": "Terracotta Army",
+      "lat": 34.39,
+      "lon": 109.27,
+      "level": 1,
+      "where": "China",
+      "clue": "Thousands of clay soldiers guarding China's first emperor"
+    },
+    {
+      "region": "mideast",
+      "name": "Amman",
+      "lat": 31.93,
+      "lon": 35.93,
+      "level": 2,
+      "where": "Jordan",
+      "clue": "The capital of Jordan"
+    },
+    {
+      "region": "oceania",
+      "name": "Kangaroo Island",
+      "lat": -35.8,
+      "lon": 137.3,
+      "level": 3,
+      "where": "Australia",
+      "fact": "A wildlife-rich island southwest of Adelaide."
+    },
+    {
+      "region": "latin",
+      "name": "Chihuahua",
+      "lat": 28.64,
+      "lon": -106.08,
+      "level": 3,
+      "where": "Mexico",
+      "clue": "The desert city in northern Mexico that gave a tiny dog its name"
+    },
+    {
+      "region": "india",
+      "name": "Nalanda",
+      "lat": 25.14,
+      "lon": 85.44,
+      "level": 3,
+      "where": "India",
+      "fact": "An ancient Buddhist university in Bihar."
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Great Pyramid of Giza",
+      "lat": 29.98,
+      "lon": 31.13,
+      "level": 1,
+      "where": "Egypt",
+      "fact": "The oldest and only surviving wonder of the ancient world."
+    },
+    {
+      "region": "mideast",
+      "name": "Doha",
+      "lat": 25.29,
+      "lon": 51.53,
+      "level": 2,
+      "where": "Qatar"
+    },
+    {
+      "region": "europe",
+      "name": "Genoa",
+      "lat": 44.41,
+      "lon": 8.93,
+      "level": 2,
+      "where": "Italy",
+      "clue": "The Italian port where Christopher Columbus was born"
+    },
+    {
+      "region": "usa",
+      "name": "Monterey",
+      "lat": 36.6,
+      "lon": -121.89,
+      "level": 3,
+      "where": "California",
+      "fact": "John Steinbeck set Cannery Row in this California port."
+    },
+    {
+      "region": "oceania",
+      "name": "Port Vila",
+      "lat": -17.73,
+      "lon": 168.32,
+      "level": 3,
+      "where": "Vanuatu",
+      "clue": "The capital of Vanuatu"
+    }
+  ],
+  [
+    {
+      "region": "eastasia",
+      "name": "Tokyo",
+      "lat": 35.69,
+      "lon": 139.75,
+      "level": 1,
+      "where": "Japan"
+    },
+    {
+      "region": "mideast",
+      "name": "Gallipoli",
+      "lat": 40.25,
+      "lon": 26.28,
+      "level": 2,
+      "where": "Turkey",
+      "clue": "Where Allied troops fought the Ottomans in 1915"
+    },
+    {
+      "region": "india",
+      "name": "Kandy",
+      "lat": 7.29,
+      "lon": 80.64,
+      "level": 2,
+      "where": "Sri Lanka",
+      "clue": "Home of the Temple of the Sacred Tooth Relic in Sri Lanka"
+    },
+    {
+      "region": "europe",
+      "name": "Sighișoara",
+      "lat": 46.22,
+      "lon": 24.79,
+      "level": 3,
+      "where": "Romania",
+      "clue": "The Transylvanian town said to be Vlad the Impaler's birthplace"
+    },
+    {
+      "region": "africa",
+      "name": "Aswan High Dam",
+      "lat": 23.97,
+      "lon": 32.88,
+      "level": 3,
+      "where": "Egypt",
+      "fact": "This dam on the Nile created Lake Nasser."
+    }
+  ]
+]

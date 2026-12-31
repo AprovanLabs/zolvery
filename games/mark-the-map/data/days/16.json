@@ -1,0 +1,459 @@
+[
+  [
+    {
+      "region": "usa",
+      "name": "San Francisco",
+      "lat": 37.77,
+      "lon": -122.42,
+      "level": 1,
+      "where": "California"
+    },
+    {
+      "region": "latin",
+      "name": "Port-au-Prince",
+      "lat": 18.55,
+      "lon": -72.34,
+      "level": 2,
+      "where": "Haiti",
+      "clue": "The capital of Haiti"
+    },
+    {
+      "region": "oceania",
+      "name": "Lake Taupō",
+      "lat": -38.82,
+      "lon": 175.92,
+      "level": 3,
+      "where": "New Zealand",
+      "clue": "New Zealand's largest lake, in a volcanic caldera"
+    },
+    {
+      "region": "south",
+      "name": "Cochabamba",
+      "lat": -17.39,
+      "lon": -66.16,
+      "level": 3,
+      "where": "Bolivia",
+      "fact": "A Bolivian city in a fertile Andean valley."
+    },
+    {
+      "region": "europe",
+      "name": "Carcassonne",
+      "lat": 43.22,
+      "lon": 2.35,
+      "level": 3,
+      "where": "France",
+      "fact": "A double-walled medieval citadel in southern France."
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "Bishkek",
+      "lat": 42.88,
+      "lon": 74.58,
+      "level": 2,
+      "where": "Kyrgyzstan"
+    },
+    {
+      "region": "europe",
+      "name": "Manchester",
+      "lat": 53.5,
+      "lon": -2.25,
+      "level": 2,
+      "where": "United Kingdom"
+    },
+    {
+      "region": "mideast",
+      "name": "Hegra",
+      "lat": 26.79,
+      "lon": 37.95,
+      "level": 3,
+      "where": "Saudi Arabia",
+      "fact": "Nabataean tombs carved in sandstone in Saudi Arabia."
+    },
+    {
+      "region": "usa",
+      "name": "Austin",
+      "lat": 30.27,
+      "lon": -97.74,
+      "level": 3,
+      "where": "Texas"
+    },
+    {
+      "region": "south",
+      "name": "Península Valdés",
+      "lat": -42.5,
+      "lon": -63.93,
+      "level": 3,
+      "where": "Argentina",
+      "fact": "Southern right whales breed off this Argentine peninsula."
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Brasília",
+      "lat": -15.78,
+      "lon": -47.92,
+      "level": 2,
+      "where": "Brazil"
+    },
+    {
+      "region": "europe",
+      "name": "Lourdes",
+      "lat": 43.09,
+      "lon": -0.05,
+      "level": 2,
+      "where": "France",
+      "fact": "Millions of pilgrims visit this grotto in the French Pyrenees."
+    },
+    {
+      "region": "eastasia",
+      "name": "Vladivostok",
+      "lat": 43.12,
+      "lon": 131.89,
+      "level": 2,
+      "where": "Russia",
+      "clue": "The eastern end of the Trans-Siberian Railway"
+    },
+    {
+      "region": "oceania",
+      "name": "K'gari (Fraser Island)",
+      "lat": -25.24,
+      "lon": 153.15,
+      "level": 3,
+      "where": "Australia",
+      "clue": "The world's largest sand island"
+    },
+    {
+      "region": "india",
+      "name": "Taxila",
+      "lat": 33.75,
+      "lon": 72.79,
+      "level": 3,
+      "where": "Pakistan",
+      "fact": "An ancient center of learning near Islamabad."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Oxford",
+      "lat": 51.75,
+      "lon": -1.26,
+      "level": 1,
+      "where": "United Kingdom",
+      "clue": "Home of the oldest university in the English-speaking world"
+    },
+    {
+      "region": "usa",
+      "name": "Cleveland",
+      "lat": 41.47,
+      "lon": -81.7,
+      "level": 2,
+      "where": "Ohio"
+    },
+    {
+      "region": "eastasia",
+      "name": "Jiuzhaigou",
+      "lat": 33.2,
+      "lon": 103.9,
+      "level": 3,
+      "where": "China",
+      "fact": "Turquoise lakes and waterfalls in northern Sichuan."
+    },
+    {
+      "region": "seasia",
+      "name": "Iloilo City",
+      "lat": 10.7,
+      "lon": 122.57,
+      "level": 3,
+      "where": "Philippines",
+      "fact": "A port city on Panay island."
+    },
+    {
+      "region": "mideast",
+      "name": "Erbil",
+      "lat": 36.19,
+      "lon": 44.01,
+      "level": 3,
+      "where": "Iraq",
+      "fact": "Its citadel sits on a mound inhabited for thousands of years."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Vatican City",
+      "lat": 41.9,
+      "lon": 12.45,
+      "level": 1,
+      "clue": "The smallest country in the world"
+    },
+    {
+      "region": "eastasia",
+      "name": "Busan",
+      "lat": 35.1,
+      "lon": 129.01,
+      "level": 2,
+      "where": "South Korea"
+    },
+    {
+      "region": "south",
+      "name": "Ushuaia",
+      "lat": -54.81,
+      "lon": -68.31,
+      "level": 2,
+      "where": "Argentina",
+      "fact": "Often called the southernmost city in the world."
+    },
+    {
+      "region": "usa",
+      "name": "Dayton",
+      "lat": 39.77,
+      "lon": -84.2,
+      "level": 3,
+      "where": "Ohio",
+      "clue": "The Ohio hometown of the Wright brothers"
+    },
+    {
+      "region": "oceania",
+      "name": "Ballarat",
+      "lat": -37.57,
+      "lon": 143.88,
+      "level": 3,
+      "where": "Australia",
+      "clue": "Site of the 1854 Eureka Stockade rebellion"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Gibraltar",
+      "lat": 36.14,
+      "lon": -5.35,
+      "level": 1,
+      "fact": "A British territory guarding the entrance to the Mediterranean."
+    },
+    {
+      "region": "mideast",
+      "name": "Sochi",
+      "lat": 43.59,
+      "lon": 39.72,
+      "level": 2,
+      "where": "Russia",
+      "clue": "Host of the 2014 Winter Olympics"
+    },
+    {
+      "region": "usa",
+      "name": "Very Large Array",
+      "lat": 34.08,
+      "lon": -107.62,
+      "level": 3,
+      "where": "New Mexico",
+      "fact": "Twenty-seven radio dishes study the sky from this New Mexico plain."
+    },
+    {
+      "region": "oceania",
+      "name": "Newcastle",
+      "lat": -32.92,
+      "lon": 151.75,
+      "level": 3,
+      "where": "Australia",
+      "clue": "A coal port north of Sydney"
+    },
+    {
+      "region": "africa",
+      "name": "Tobruk",
+      "lat": 32.08,
+      "lon": 23.95,
+      "level": 3,
+      "where": "Libya",
+      "fact": "A Libyan port besieged in 1941."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Kyiv",
+      "lat": 50.44,
+      "lon": 30.51,
+      "level": 1,
+      "where": "Ukraine"
+    },
+    {
+      "region": "usa",
+      "name": "Monticello",
+      "lat": 38.01,
+      "lon": -78.45,
+      "level": 2,
+      "where": "Virginia",
+      "fact": "Thomas Jefferson designed and lived in this Virginia home."
+    },
+    {
+      "region": "eastasia",
+      "name": "Kaohsiung",
+      "lat": 22.62,
+      "lon": 120.3,
+      "level": 3,
+      "where": "Taiwan",
+      "clue": "Taiwan's main port, in the south"
+    },
+    {
+      "region": "latin",
+      "name": "Copán",
+      "lat": 14.84,
+      "lon": -89.14,
+      "level": 3,
+      "where": "Honduras",
+      "fact": "A Maya city in Honduras famous for its stairway of hieroglyphs."
+    },
+    {
+      "region": "south",
+      "name": "Iquitos",
+      "lat": -3.75,
+      "lon": -73.25,
+      "level": 3,
+      "where": "Peru"
+    }
+  ],
+  [
+    {
+      "region": "mideast",
+      "name": "Jeddah",
+      "lat": 21.52,
+      "lon": 39.22,
+      "level": 2,
+      "where": "Saudi Arabia"
+    },
+    {
+      "region": "usa",
+      "name": "Woodstock",
+      "lat": 41.7,
+      "lon": -74.88,
+      "level": 2,
+      "where": "New York",
+      "clue": "Where the 1969 Woodstock music festival was held"
+    },
+    {
+      "region": "south",
+      "name": "Aconcagua",
+      "lat": -32.65,
+      "lon": -70.01,
+      "level": 2,
+      "where": "Argentina",
+      "clue": "The highest mountain outside Asia"
+    },
+    {
+      "region": "india",
+      "name": "Quetta",
+      "lat": 30.2,
+      "lon": 67.02,
+      "level": 3,
+      "where": "Pakistan",
+      "fact": "A high-altitude city in Balochistan."
+    },
+    {
+      "region": "oceania",
+      "name": "Thursday Island",
+      "lat": -10.58,
+      "lon": 142.22,
+      "level": 3,
+      "where": "Australia",
+      "fact": "The main center of the Torres Strait Islands."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Delphi",
+      "lat": 38.48,
+      "lon": 22.5,
+      "level": 2,
+      "where": "Greece",
+      "fact": "Ancient Greeks consulted the oracle of Apollo here."
+    },
+    {
+      "region": "usa",
+      "name": "Four Corners",
+      "lat": 37,
+      "lon": -109.05,
+      "level": 2,
+      "where": "Arizona, Utah, Colorado, New Mexico",
+      "clue": "The only place where four US states meet"
+    },
+    {
+      "region": "africa",
+      "name": "Ghadames",
+      "lat": 30.13,
+      "lon": 9.5,
+      "level": 3,
+      "where": "Libya",
+      "fact": "A Saharan oasis town of covered alleys in Libya."
+    },
+    {
+      "region": "mideast",
+      "name": "Sharm El Sheikh",
+      "lat": 27.85,
+      "lon": 34.31,
+      "level": 3,
+      "where": "Egypt",
+      "fact": "A resort at the southern tip of the Sinai Peninsula."
+    },
+    {
+      "region": "oceania",
+      "name": "Dili",
+      "lat": -8.55,
+      "lon": 125.58,
+      "level": 3,
+      "where": "Timor-Leste",
+      "clue": "The capital of Timor-Leste"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Eiffel Tower",
+      "lat": 48.86,
+      "lon": 2.29,
+      "level": 1,
+      "where": "France",
+      "fact": "Built for the 1889 World's Fair in Paris."
+    },
+    {
+      "region": "africa",
+      "name": "Alexandria",
+      "lat": 31.2,
+      "lon": 29.95,
+      "level": 2,
+      "where": "Egypt"
+    },
+    {
+      "region": "oceania",
+      "name": "Cairns",
+      "lat": -16.93,
+      "lon": 145.78,
+      "level": 2,
+      "where": "Australia",
+      "fact": "The gateway city to the Great Barrier Reef."
+    },
+    {
+      "region": "india",
+      "name": "Anuradhapura",
+      "lat": 8.34,
+      "lon": 80.41,
+      "level": 3,
+      "where": "Sri Lanka",
+      "fact": "An ancient Sri Lankan capital with giant stupas."
+    },
+    {
+      "region": "usa",
+      "name": "Hershey",
+      "lat": 40.28,
+      "lon": -76.65,
+      "level": 3,
+      "where": "Pennsylvania",
+      "clue": "The Pennsylvania town built around a chocolate factory"
+    }
+  ]
+]

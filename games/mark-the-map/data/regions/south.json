@@ -1,0 +1,938 @@
+[
+  {
+    "region": "south",
+    "name": "Christ the Redeemer",
+    "lat": -22.95,
+    "lon": -43.21,
+    "level": 1,
+    "where": "Brazil",
+    "fact": "This statue has watched over Rio de Janeiro since 1931."
+  },
+  {
+    "region": "south",
+    "name": "Machu Picchu",
+    "lat": -13.16,
+    "lon": -72.55,
+    "level": 1,
+    "where": "Peru",
+    "fact": "The Inca built this citadel high in the Andes in the 1400s."
+  },
+  {
+    "region": "south",
+    "name": "Iguazu Falls",
+    "lat": -25.7,
+    "lon": -54.44,
+    "level": 1,
+    "where": "Argentina and Brazil",
+    "fact": "Hundreds of cascades on the border of Argentina and Brazil."
+  },
+  {
+    "region": "south",
+    "name": "Angel Falls",
+    "lat": 5.97,
+    "lon": -62.54,
+    "level": 1,
+    "where": "Venezuela",
+    "clue": "The world's tallest uninterrupted waterfall, in Venezuela"
+  },
+  {
+    "region": "south",
+    "name": "Lake Titicaca",
+    "lat": -15.82,
+    "lon": -69.32,
+    "level": 1,
+    "where": "Peru and Bolivia",
+    "clue": "The great high-altitude lake shared by Peru and Bolivia"
+  },
+  {
+    "region": "south",
+    "name": "Salar de Uyuni",
+    "lat": -20.33,
+    "lon": -67.7,
+    "level": 1,
+    "where": "Bolivia",
+    "clue": "The world's largest salt flat"
+  },
+  {
+    "region": "south",
+    "name": "Aconcagua",
+    "lat": -32.65,
+    "lon": -70.01,
+    "level": 2,
+    "where": "Argentina",
+    "clue": "The highest mountain outside Asia"
+  },
+  {
+    "region": "south",
+    "name": "Cape Horn",
+    "lat": -55.98,
+    "lon": -67.29,
+    "level": 1,
+    "where": "Chile",
+    "fact": "The stormy headland at the southern tip of South America."
+  },
+  {
+    "region": "south",
+    "name": "Nazca Lines",
+    "lat": -14.7,
+    "lon": -75.14,
+    "level": 1,
+    "where": "Peru",
+    "fact": "Giant figures etched into the desert of southern Peru."
+  },
+  {
+    "region": "south",
+    "name": "Perito Moreno Glacier",
+    "lat": -50.49,
+    "lon": -73.13,
+    "level": 2,
+    "where": "Argentina",
+    "fact": "A glacier in Patagonia that calves ice into Lake Argentino."
+  },
+  {
+    "region": "south",
+    "name": "Ushuaia",
+    "lat": -54.81,
+    "lon": -68.31,
+    "level": 2,
+    "where": "Argentina",
+    "fact": "Often called the southernmost city in the world."
+  },
+  {
+    "region": "south",
+    "name": "Itaipu Dam",
+    "lat": -25.41,
+    "lon": -54.59,
+    "level": 2,
+    "where": "Brazil and Paraguay",
+    "fact": "This huge hydroelectric dam sits between Brazil and Paraguay."
+  },
+  {
+    "region": "south",
+    "name": "Chimborazo",
+    "lat": -1.47,
+    "lon": -78.82,
+    "level": 2,
+    "where": "Ecuador",
+    "clue": "The point on Earth's surface farthest from its center"
+  },
+  {
+    "region": "south",
+    "name": "Cotopaxi",
+    "lat": -0.69,
+    "lon": -78.43,
+    "level": 2,
+    "where": "Ecuador",
+    "fact": "A snow-capped active volcano south of Quito."
+  },
+  {
+    "region": "south",
+    "name": "Torres del Paine",
+    "lat": -50.98,
+    "lon": -72.97,
+    "level": 2,
+    "where": "Chile",
+    "fact": "Granite towers rise in this Chilean national park."
+  },
+  {
+    "region": "south",
+    "name": "Mount Fitz Roy",
+    "lat": -49.27,
+    "lon": -73.04,
+    "level": 2,
+    "where": "Argentina and Chile",
+    "fact": "A jagged Patagonian peak on the border of Argentina and Chile."
+  },
+  {
+    "region": "south",
+    "name": "Ciudad Perdida",
+    "lat": 11.04,
+    "lon": -73.93,
+    "level": 2,
+    "where": "Colombia",
+    "fact": "The \"Lost City\" in Colombia's Sierra Nevada de Santa Marta."
+  },
+  {
+    "region": "south",
+    "name": "Chan Chan",
+    "lat": -8.11,
+    "lon": -79.07,
+    "level": 3,
+    "where": "Peru",
+    "fact": "The Chimú built this vast adobe city near Trujillo, Peru."
+  },
+  {
+    "region": "south",
+    "name": "Caral",
+    "lat": -10.89,
+    "lon": -77.52,
+    "level": 3,
+    "where": "Peru",
+    "clue": "One of the oldest cities in the Americas, built in Peru around 2600 BC"
+  },
+  {
+    "region": "south",
+    "name": "Potosí",
+    "lat": -19.59,
+    "lon": -65.75,
+    "level": 2,
+    "where": "Bolivia",
+    "fact": "Silver from Cerro Rico made this Bolivian city one of the richest in the world."
+  },
+  {
+    "region": "south",
+    "name": "Tiwanaku",
+    "lat": -16.55,
+    "lon": -68.67,
+    "level": 3,
+    "where": "Bolivia",
+    "fact": "Ruins of a pre-Inca civilization near Lake Titicaca."
+  },
+  {
+    "region": "south",
+    "name": "Mount Roraima",
+    "lat": 5.14,
+    "lon": -60.76,
+    "level": 3,
+    "where": "Venezuela, Brazil, and Guyana",
+    "fact": "A tabletop mountain where Venezuela, Brazil, and Guyana meet."
+  },
+  {
+    "region": "south",
+    "name": "Kaieteur Falls",
+    "lat": 5.18,
+    "lon": -59.48,
+    "level": 3,
+    "where": "Guyana",
+    "fact": "A single drop in Guyana about four times the height of Niagara."
+  },
+  {
+    "region": "south",
+    "name": "Lençóis Maranhenses",
+    "lat": -2.48,
+    "lon": -43.13,
+    "level": 3,
+    "where": "Brazil",
+    "fact": "Rain fills blue lagoons between these white dunes in Brazil."
+  },
+  {
+    "region": "south",
+    "name": "Ouro Preto",
+    "lat": -20.39,
+    "lon": -43.5,
+    "level": 3,
+    "where": "Brazil",
+    "fact": "A baroque gold-rush town in Minas Gerais."
+  },
+  {
+    "region": "south",
+    "name": "Valle de la Luna",
+    "lat": -22.91,
+    "lon": -68.32,
+    "level": 3,
+    "where": "Chile",
+    "fact": "A moonlike desert valley near San Pedro de Atacama."
+  },
+  {
+    "region": "south",
+    "name": "Paranal Observatory",
+    "lat": -24.63,
+    "lon": -70.4,
+    "level": 3,
+    "where": "Chile",
+    "fact": "Home of the Very Large Telescope in Chile's Atacama Desert."
+  },
+  {
+    "region": "south",
+    "name": "Hand of the Desert",
+    "lat": -24.16,
+    "lon": -70.16,
+    "level": 3,
+    "where": "Chile",
+    "fact": "A giant sculpture of a hand rising from the Atacama."
+  },
+  {
+    "region": "south",
+    "name": "Colca Canyon",
+    "lat": -15.66,
+    "lon": -72.18,
+    "level": 3,
+    "where": "Peru",
+    "fact": "Andean condors soar over this deep Peruvian canyon."
+  },
+  {
+    "region": "south",
+    "name": "Huascarán",
+    "lat": -9.12,
+    "lon": -77.6,
+    "level": 3,
+    "where": "Peru",
+    "clue": "The highest mountain in Peru"
+  },
+  {
+    "region": "south",
+    "name": "Ojos del Salado",
+    "lat": -27.11,
+    "lon": -68.54,
+    "level": 3,
+    "where": "Chile and Argentina",
+    "clue": "The highest volcano in the world"
+  },
+  {
+    "region": "south",
+    "name": "Chiloé Island",
+    "lat": -42.68,
+    "lon": -73.99,
+    "level": 3,
+    "where": "Chile",
+    "fact": "Known for wooden churches and houses on stilts."
+  },
+  {
+    "region": "south",
+    "name": "Península Valdés",
+    "lat": -42.5,
+    "lon": -63.93,
+    "level": 3,
+    "where": "Argentina",
+    "fact": "Southern right whales breed off this Argentine peninsula."
+  },
+  {
+    "region": "south",
+    "name": "Cueva de las Manos",
+    "lat": -47.15,
+    "lon": -70.67,
+    "level": 3,
+    "where": "Argentina",
+    "fact": "Thousands of hand stencils cover this Patagonian cave."
+  },
+  {
+    "region": "south",
+    "name": "Colonia del Sacramento",
+    "lat": -34.47,
+    "lon": -57.84,
+    "level": 3,
+    "where": "Uruguay",
+    "fact": "A Portuguese-founded old town across the Río de la Plata from Buenos Aires."
+  },
+  {
+    "region": "south",
+    "name": "Punta del Este",
+    "lat": -34.96,
+    "lon": -54.94,
+    "level": 3,
+    "where": "Uruguay",
+    "fact": "Uruguay's best-known beach resort."
+  },
+  {
+    "region": "south",
+    "name": "Trinidad Jesuit ruins",
+    "lat": -27.13,
+    "lon": -55.7,
+    "level": 3,
+    "where": "Paraguay",
+    "fact": "Ruins of an 18th-century Jesuit town in Paraguay."
+  },
+  {
+    "region": "south",
+    "name": "Mitad del Mundo",
+    "lat": 0,
+    "lon": -78.46,
+    "level": 2,
+    "where": "Ecuador",
+    "clue": "The monument to the equator just north of Quito"
+  },
+  {
+    "region": "south",
+    "name": "Cuenca",
+    "lat": -2.9,
+    "lon": -79,
+    "level": 3,
+    "where": "Ecuador",
+    "fact": "A colonial city in the southern Ecuadorian Andes."
+  },
+  {
+    "region": "south",
+    "name": "Zipaquirá",
+    "lat": 5.02,
+    "lon": -74.01,
+    "level": 3,
+    "where": "Colombia",
+    "clue": "Where a cathedral was carved inside a Colombian salt mine"
+  },
+  {
+    "region": "south",
+    "name": "Caño Cristales",
+    "lat": 2.26,
+    "lon": -73.79,
+    "level": 3,
+    "where": "Colombia",
+    "fact": "A Colombian river that turns red, yellow, and green with aquatic plants."
+  },
+  {
+    "region": "south",
+    "name": "Villa de Leyva",
+    "lat": 5.63,
+    "lon": -73.53,
+    "level": 3,
+    "where": "Colombia",
+    "fact": "A colonial town in Colombia with one of the largest plazas in the Americas."
+  },
+  {
+    "region": "south",
+    "name": "Lake Maracaibo",
+    "lat": 9.82,
+    "lon": -71.56,
+    "level": 3,
+    "where": "Venezuela",
+    "fact": "Lightning flashes over this Venezuelan lake on many nights of the year."
+  },
+  {
+    "region": "south",
+    "name": "Cayenne",
+    "lat": 4.94,
+    "lon": -52.33,
+    "level": 2,
+    "where": "French Guiana",
+    "clue": "The capital of French Guiana"
+  },
+  {
+    "region": "south",
+    "name": "Kourou",
+    "lat": 5.24,
+    "lon": -52.76,
+    "level": 3,
+    "where": "French Guiana",
+    "clue": "Where Europe launches its rockets"
+  },
+  {
+    "region": "south",
+    "name": "São Luís",
+    "lat": -2.53,
+    "lon": -44.3,
+    "level": 3,
+    "where": "Brazil",
+    "fact": "The capital of Maranhão, founded by the French in 1612."
+  },
+  {
+    "region": "south",
+    "name": "Florianópolis",
+    "lat": -27.59,
+    "lon": -48.55,
+    "level": 3,
+    "where": "Brazil",
+    "fact": "Most of this southern Brazilian city lies on an island."
+  },
+  {
+    "region": "south",
+    "name": "Olinda",
+    "lat": -8.01,
+    "lon": -34.85,
+    "level": 3,
+    "where": "Brazil",
+    "fact": "A hilltop colonial town beside Recife."
+  },
+  {
+    "region": "south",
+    "name": "Bonito",
+    "lat": -21.13,
+    "lon": -56.48,
+    "level": 3,
+    "where": "Brazil",
+    "fact": "A Brazilian town known for snorkeling in crystal-clear rivers."
+  },
+  {
+    "region": "south",
+    "name": "Cuiabá",
+    "lat": -15.6,
+    "lon": -56.1,
+    "level": 3,
+    "where": "Brazil",
+    "fact": "A gateway to the Pantanal wetlands near the center of South America."
+  },
+  {
+    "region": "south",
+    "name": "Porto Velho",
+    "lat": -8.76,
+    "lon": -63.9,
+    "level": 3,
+    "where": "Brazil",
+    "fact": "The capital of Rondônia on the Madeira River."
+  },
+  {
+    "region": "south",
+    "name": "Macapá",
+    "lat": 0.03,
+    "lon": -51.07,
+    "level": 3,
+    "where": "Brazil",
+    "clue": "The Brazilian state capital that sits on the equator"
+  },
+  {
+    "region": "south",
+    "name": "Boa Vista",
+    "lat": 2.82,
+    "lon": -60.67,
+    "level": 3,
+    "where": "Brazil",
+    "clue": "Brazil's northernmost state capital"
+  },
+  {
+    "region": "south",
+    "name": "Leticia",
+    "lat": -4.21,
+    "lon": -69.94,
+    "level": 3,
+    "where": "Colombia",
+    "clue": "Colombia's port on the Amazon"
+  },
+  {
+    "region": "south",
+    "name": "Trujillo",
+    "lat": -8.11,
+    "lon": -79.03,
+    "level": 3,
+    "where": "Peru",
+    "fact": "A colonial city on Peru's northern coast."
+  },
+  {
+    "region": "south",
+    "name": "Arica",
+    "lat": -18.48,
+    "lon": -70.32,
+    "level": 3,
+    "where": "Chile",
+    "fact": "One of the driest cities on Earth, in far northern Chile."
+  },
+  {
+    "region": "south",
+    "name": "Concepción",
+    "lat": -36.83,
+    "lon": -73.05,
+    "level": 3,
+    "where": "Chile",
+    "fact": "A major Chilean city near the mouth of the Biobío River."
+  },
+  {
+    "region": "south",
+    "name": "Puerto Montt",
+    "lat": -41.47,
+    "lon": -72.94,
+    "level": 3,
+    "where": "Chile",
+    "fact": "A port city at the gateway to Chilean Patagonia."
+  },
+  {
+    "region": "south",
+    "name": "Comodoro Rivadavia",
+    "lat": -45.87,
+    "lon": -67.5,
+    "level": 3,
+    "where": "Argentina",
+    "clue": "Where oil was discovered in Argentina in 1907"
+  },
+  {
+    "region": "south",
+    "name": "Tucumán",
+    "lat": -26.82,
+    "lon": -65.22,
+    "level": 3,
+    "where": "Argentina",
+    "clue": "Where Argentina declared independence in 1816"
+  },
+  {
+    "region": "south",
+    "name": "Neuquén",
+    "lat": -38.95,
+    "lon": -68.06,
+    "level": 3,
+    "where": "Argentina",
+    "fact": "A Patagonian city near rich dinosaur fossil beds."
+  },
+  {
+    "region": "south",
+    "name": "Cochabamba",
+    "lat": -17.39,
+    "lon": -66.16,
+    "level": 3,
+    "where": "Bolivia",
+    "fact": "A Bolivian city in a fertile Andean valley."
+  },
+  {
+    "region": "south",
+    "name": "Ciudad del Este",
+    "lat": -25.52,
+    "lon": -54.62,
+    "level": 3,
+    "where": "Paraguay",
+    "fact": "A Paraguayan trading city beside the Itaipu Dam."
+  },
+  {
+    "region": "south",
+    "name": "Barranquilla",
+    "lat": 10.98,
+    "lon": -74.8,
+    "level": 2,
+    "where": "Colombia",
+    "clue": "Shakira's hometown on Colombia's Caribbean coast"
+  },
+  {
+    "region": "south",
+    "name": "Bucaramanga",
+    "lat": 7.12,
+    "lon": -73.12,
+    "level": 3,
+    "where": "Colombia",
+    "fact": "Known as Colombia's \"City of Parks.\""
+  },
+  {
+    "region": "south",
+    "name": "Mérida, Venezuela",
+    "lat": 8.57,
+    "lon": -71.18,
+    "level": 3,
+    "where": "Venezuela",
+    "fact": "A university city in the Venezuelan Andes."
+  },
+  {
+    "region": "south",
+    "name": "Ciudad Bolívar",
+    "lat": 8.1,
+    "lon": -63.55,
+    "level": 3,
+    "where": "Venezuela",
+    "fact": "A Venezuelan city on the Orinoco named for the Liberator."
+  },
+  {
+    "region": "south",
+    "name": "Ayacucho",
+    "lat": -13.04,
+    "lon": -74.13,
+    "level": 3,
+    "where": "Peru",
+    "clue": "Where the 1824 battle that secured Peru's independence was fought"
+  },
+  {
+    "region": "south",
+    "name": "Bogotá",
+    "lat": 4.6,
+    "lon": -74.09,
+    "level": 1,
+    "where": "Colombia"
+  },
+  {
+    "region": "south",
+    "name": "Medellín",
+    "lat": 6.28,
+    "lon": -75.58,
+    "level": 2,
+    "where": "Colombia"
+  },
+  {
+    "region": "south",
+    "name": "Cartagena",
+    "lat": 10.4,
+    "lon": -75.52,
+    "level": 3,
+    "where": "Colombia"
+  },
+  {
+    "region": "south",
+    "name": "Caracas",
+    "lat": 10.5,
+    "lon": -66.92,
+    "level": 1,
+    "where": "Venezuela"
+  },
+  {
+    "region": "south",
+    "name": "Quito",
+    "lat": -0.21,
+    "lon": -78.5,
+    "level": 2,
+    "where": "Ecuador"
+  },
+  {
+    "region": "south",
+    "name": "Guayaquil",
+    "lat": -2.22,
+    "lon": -79.92,
+    "level": 2,
+    "where": "Ecuador"
+  },
+  { "region": "south", "name": "Lima", "lat": -12.05, "lon": -77.05, "level": 1, "where": "Peru" },
+  { "region": "south", "name": "Cusco", "lat": -13.53, "lon": -71.97, "level": 3, "where": "Peru" },
+  {
+    "region": "south",
+    "name": "La Paz",
+    "lat": -16.5,
+    "lon": -68.15,
+    "level": 2,
+    "where": "Bolivia"
+  },
+  {
+    "region": "south",
+    "name": "Santa Cruz",
+    "lat": -17.75,
+    "lon": -63.23,
+    "level": 2,
+    "where": "Bolivia"
+  },
+  {
+    "region": "south",
+    "name": "Asunción",
+    "lat": -25.29,
+    "lon": -57.64,
+    "level": 2,
+    "where": "Paraguay"
+  },
+  {
+    "region": "south",
+    "name": "Santiago",
+    "lat": -33.45,
+    "lon": -70.67,
+    "level": 1,
+    "where": "Chile"
+  },
+  {
+    "region": "south",
+    "name": "Valparaíso",
+    "lat": -33.05,
+    "lon": -71.62,
+    "level": 3,
+    "where": "Chile"
+  },
+  {
+    "region": "south",
+    "name": "Antofagasta",
+    "lat": -23.65,
+    "lon": -70.4,
+    "level": 3,
+    "where": "Chile"
+  },
+  {
+    "region": "south",
+    "name": "Buenos Aires",
+    "lat": -34.6,
+    "lon": -58.4,
+    "level": 1,
+    "where": "Argentina"
+  },
+  {
+    "region": "south",
+    "name": "Córdoba",
+    "lat": -31.4,
+    "lon": -64.18,
+    "level": 3,
+    "where": "Argentina"
+  },
+  {
+    "region": "south",
+    "name": "Mendoza",
+    "lat": -32.88,
+    "lon": -68.82,
+    "level": 3,
+    "where": "Argentina"
+  },
+  {
+    "region": "south",
+    "name": "Bariloche",
+    "lat": -41.15,
+    "lon": -71.3,
+    "level": 3,
+    "where": "Argentina"
+  },
+  {
+    "region": "south",
+    "name": "Montevideo",
+    "lat": -34.86,
+    "lon": -56.17,
+    "level": 2,
+    "where": "Uruguay"
+  },
+  {
+    "region": "south",
+    "name": "São Paulo",
+    "lat": -23.56,
+    "lon": -46.63,
+    "level": 1,
+    "where": "Brazil"
+  },
+  {
+    "region": "south",
+    "name": "Rio de Janeiro",
+    "lat": -22.92,
+    "lon": -43.23,
+    "level": 1,
+    "where": "Brazil"
+  },
+  {
+    "region": "south",
+    "name": "Brasília",
+    "lat": -15.78,
+    "lon": -47.92,
+    "level": 2,
+    "where": "Brazil"
+  },
+  {
+    "region": "south",
+    "name": "Salvador",
+    "lat": -12.97,
+    "lon": -38.48,
+    "level": 2,
+    "where": "Brazil"
+  },
+  {
+    "region": "south",
+    "name": "Recife",
+    "lat": -8.07,
+    "lon": -34.92,
+    "level": 2,
+    "where": "Brazil"
+  },
+  {
+    "region": "south",
+    "name": "Fortaleza",
+    "lat": -3.75,
+    "lon": -38.58,
+    "level": 2,
+    "where": "Brazil"
+  },
+  {
+    "region": "south",
+    "name": "Belém",
+    "lat": -1.45,
+    "lon": -48.48,
+    "level": 2,
+    "where": "Brazil"
+  },
+  { "region": "south", "name": "Manaus", "lat": -3.1, "lon": -60, "level": 3, "where": "Brazil" },
+  {
+    "region": "south",
+    "name": "Porto Alegre",
+    "lat": -30.05,
+    "lon": -51.2,
+    "level": 2,
+    "where": "Brazil"
+  },
+  {
+    "region": "south",
+    "name": "Curitiba",
+    "lat": -25.42,
+    "lon": -49.32,
+    "level": 2,
+    "where": "Brazil"
+  },
+  {
+    "region": "south",
+    "name": "Belo Horizonte",
+    "lat": -19.91,
+    "lon": -43.92,
+    "level": 2,
+    "where": "Brazil"
+  },
+  { "region": "south", "name": "Cali", "lat": 3.4, "lon": -76.5, "level": 2, "where": "Colombia" },
+  {
+    "region": "south",
+    "name": "Maracaibo",
+    "lat": 10.73,
+    "lon": -71.66,
+    "level": 2,
+    "where": "Venezuela"
+  },
+  {
+    "region": "south",
+    "name": "Arequipa",
+    "lat": -16.42,
+    "lon": -71.53,
+    "level": 3,
+    "where": "Peru"
+  },
+  {
+    "region": "south",
+    "name": "Iquitos",
+    "lat": -3.75,
+    "lon": -73.25,
+    "level": 3,
+    "where": "Peru"
+  },
+  {
+    "region": "south",
+    "name": "Georgetown",
+    "lat": 6.8,
+    "lon": -58.17,
+    "level": 2,
+    "where": "Guyana"
+  },
+  {
+    "region": "south",
+    "name": "Paramaribo",
+    "lat": 5.84,
+    "lon": -55.17,
+    "level": 2,
+    "where": "Suriname"
+  },
+  {
+    "region": "south",
+    "name": "Sucre",
+    "lat": -19.04,
+    "lon": -65.26,
+    "level": 2,
+    "where": "Bolivia"
+  },
+  {
+    "region": "south",
+    "name": "Salta",
+    "lat": -24.78,
+    "lon": -65.42,
+    "level": 3,
+    "where": "Argentina"
+  },
+  {
+    "region": "south",
+    "name": "Mar del Plata",
+    "lat": -38,
+    "lon": -57.58,
+    "level": 3,
+    "where": "Argentina"
+  },
+  {
+    "region": "south",
+    "name": "Rosario",
+    "lat": -32.95,
+    "lon": -60.67,
+    "level": 3,
+    "where": "Argentina"
+  },
+  {
+    "region": "south",
+    "name": "Punta Arenas",
+    "lat": -53.16,
+    "lon": -70.94,
+    "level": 3,
+    "where": "Chile"
+  },
+  {
+    "region": "south",
+    "name": "Goiânia",
+    "lat": -16.72,
+    "lon": -49.3,
+    "level": 2,
+    "where": "Brazil"
+  },
+  {
+    "region": "south",
+    "name": "Natal",
+    "lat": -5.78,
+    "lon": -35.24,
+    "level": 3,
+    "where": "Brazil"
+  },
+  {
+    "region": "south",
+    "name": "Campo Grande",
+    "lat": -20.45,
+    "lon": -54.62,
+    "level": 3,
+    "where": "Brazil"
+  }
+]

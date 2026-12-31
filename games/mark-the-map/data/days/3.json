@@ -1,0 +1,456 @@
+[
+  [
+    {
+      "region": "mideast",
+      "name": "Babylon",
+      "lat": 32.52,
+      "lon": 44.42,
+      "level": 1,
+      "where": "Iraq",
+      "fact": "The ancient Mesopotamian city of Hammurabi and Nebuchadnezzar."
+    },
+    {
+      "region": "europe",
+      "name": "York",
+      "lat": 53.95,
+      "lon": -1.08,
+      "level": 2,
+      "where": "United Kingdom",
+      "fact": "A walled English city founded by the Romans and ruled by Vikings."
+    },
+    {
+      "region": "africa",
+      "name": "Monrovia",
+      "lat": 6.31,
+      "lon": -10.8,
+      "level": 2,
+      "where": "Liberia"
+    },
+    {
+      "region": "india",
+      "name": "Galle",
+      "lat": 6.03,
+      "lon": 80.22,
+      "level": 3,
+      "where": "Sri Lanka",
+      "fact": "A Dutch-built fort on Sri Lanka's southwest coast."
+    },
+    {
+      "region": "latin",
+      "name": "Belmopan",
+      "lat": 17.25,
+      "lon": -88.77,
+      "level": 3,
+      "where": "Belize",
+      "clue": "The inland capital of Belize"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Space Needle",
+      "lat": 47.62,
+      "lon": -122.35,
+      "level": 1,
+      "where": "Washington",
+      "fact": "Seattle built this tower for the 1962 World's Fair."
+    },
+    {
+      "region": "mideast",
+      "name": "Ankara",
+      "lat": 39.94,
+      "lon": 32.84,
+      "level": 2,
+      "where": "Turkey",
+      "clue": "The capital of Turkey"
+    },
+    {
+      "region": "africa",
+      "name": "Agadez",
+      "lat": 16.97,
+      "lon": 7.99,
+      "level": 3,
+      "where": "Niger",
+      "fact": "A Tuareg trading town with a tall mud-brick minaret."
+    },
+    {
+      "region": "europe",
+      "name": "Wrocław",
+      "lat": 51.11,
+      "lon": 17.03,
+      "level": 3,
+      "where": "Poland",
+      "fact": "A Polish city spread over islands in the Oder."
+    },
+    {
+      "region": "south",
+      "name": "Ciudad del Este",
+      "lat": -25.52,
+      "lon": -54.62,
+      "level": 3,
+      "where": "Paraguay",
+      "fact": "A Paraguayan trading city beside the Itaipu Dam."
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "San Juan",
+      "lat": 18.47,
+      "lon": -66.12,
+      "level": 1,
+      "where": "Puerto Rico",
+      "clue": "The capital of Puerto Rico"
+    },
+    {
+      "region": "africa",
+      "name": "Kinshasa",
+      "lat": -4.33,
+      "lon": 15.31,
+      "level": 2,
+      "where": "DR Congo"
+    },
+    {
+      "region": "oceania",
+      "name": "Rabaul",
+      "lat": -4.2,
+      "lon": 152.17,
+      "level": 3,
+      "where": "Papua New Guinea",
+      "fact": "A Papua New Guinea town buried by a 1994 eruption."
+    },
+    {
+      "region": "europe",
+      "name": "Glasgow",
+      "lat": 55.88,
+      "lon": -4.25,
+      "level": 3,
+      "where": "United Kingdom"
+    },
+    {
+      "region": "seasia",
+      "name": "Kanchanaburi",
+      "lat": 14.02,
+      "lon": 99.53,
+      "level": 3,
+      "where": "Thailand",
+      "clue": "Home of the bridge on the River Kwai"
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Santiago",
+      "lat": -33.45,
+      "lon": -70.67,
+      "level": 1,
+      "where": "Chile"
+    },
+    {
+      "region": "africa",
+      "name": "Pretoria",
+      "lat": -25.75,
+      "lon": 28.19,
+      "level": 2,
+      "where": "South Africa",
+      "clue": "South Africa's administrative capital"
+    },
+    {
+      "region": "europe",
+      "name": "Runnymede",
+      "lat": 51.44,
+      "lon": -0.57,
+      "level": 2,
+      "where": "United Kingdom",
+      "clue": "Where King John sealed Magna Carta in 1215"
+    },
+    {
+      "region": "usa",
+      "name": "San Antonio",
+      "lat": 29.49,
+      "lon": -98.51,
+      "level": 3,
+      "where": "Texas"
+    },
+    {
+      "region": "eastasia",
+      "name": "Khabarovsk",
+      "lat": 48.48,
+      "lon": 135.07,
+      "level": 3,
+      "where": "Russia",
+      "fact": "A Russian city on the Amur River."
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Table Mountain",
+      "lat": -33.96,
+      "lon": 18.41,
+      "level": 1,
+      "where": "South Africa",
+      "fact": "The flat-topped mountain above Cape Town."
+    },
+    {
+      "region": "india",
+      "name": "Tashkent",
+      "lat": 41.31,
+      "lon": 69.29,
+      "level": 2,
+      "where": "Uzbekistan"
+    },
+    {
+      "region": "south",
+      "name": "Perito Moreno Glacier",
+      "lat": -50.49,
+      "lon": -73.13,
+      "level": 2,
+      "where": "Argentina",
+      "fact": "A glacier in Patagonia that calves ice into Lake Argentino."
+    },
+    {
+      "region": "usa",
+      "name": "Dodge City",
+      "lat": 37.76,
+      "lon": -100.02,
+      "level": 3,
+      "where": "Kansas",
+      "fact": "A cattle town of the Old West in Kansas."
+    },
+    {
+      "region": "seasia",
+      "name": "Manado",
+      "lat": 1.49,
+      "lon": 124.84,
+      "level": 3,
+      "where": "Indonesia",
+      "fact": "A diving hub at the northern tip of Sulawesi."
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Nairobi",
+      "lat": -1.28,
+      "lon": 36.81,
+      "level": 1,
+      "where": "Kenya"
+    },
+    {
+      "region": "usa",
+      "name": "Minneapolis",
+      "lat": 44.98,
+      "lon": -93.25,
+      "level": 2,
+      "where": "Minnesota"
+    },
+    {
+      "region": "south",
+      "name": "Zipaquirá",
+      "lat": 5.02,
+      "lon": -74.01,
+      "level": 3,
+      "where": "Colombia",
+      "clue": "Where a cathedral was carved inside a Colombian salt mine"
+    },
+    {
+      "region": "oceania",
+      "name": "Parkes Observatory",
+      "lat": -33,
+      "lon": 148.26,
+      "level": 3,
+      "where": "Australia",
+      "clue": "The radio dish that relayed TV of the Apollo 11 moonwalk"
+    },
+    {
+      "region": "europe",
+      "name": "Strait of Dover",
+      "lat": 51,
+      "lon": 1.45,
+      "level": 3,
+      "where": "England and France",
+      "clue": "The narrowest part of the English Channel"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "The Alamo",
+      "lat": 29.43,
+      "lon": -98.49,
+      "level": 1,
+      "where": "Texas",
+      "fact": "Texan defenders held this old mission in San Antonio in 1836."
+    },
+    {
+      "region": "eastasia",
+      "name": "Leshan Giant Buddha",
+      "lat": 29.55,
+      "lon": 103.77,
+      "level": 2,
+      "where": "China",
+      "fact": "A 71-meter Buddha carved into a cliff in Sichuan."
+    },
+    {
+      "region": "africa",
+      "name": "Niamey",
+      "lat": 13.52,
+      "lon": 2.11,
+      "level": 2,
+      "where": "Niger"
+    },
+    {
+      "region": "south",
+      "name": "Punta Arenas",
+      "lat": -53.16,
+      "lon": -70.94,
+      "level": 3,
+      "where": "Chile"
+    },
+    {
+      "region": "europe",
+      "name": "Cabo da Roca",
+      "lat": 38.78,
+      "lon": -9.5,
+      "level": 3,
+      "where": "Portugal",
+      "clue": "The westernmost point of mainland Europe"
+    }
+  ],
+  [
+    {
+      "region": "oceania",
+      "name": "Auckland",
+      "lat": -36.85,
+      "lon": 174.77,
+      "level": 1,
+      "where": "New Zealand",
+      "clue": "New Zealand's largest city"
+    },
+    {
+      "region": "eastasia",
+      "name": "Osaka",
+      "lat": 34.75,
+      "lon": 135.46,
+      "level": 2,
+      "where": "Japan"
+    },
+    {
+      "region": "india",
+      "name": "Karachi",
+      "lat": 24.87,
+      "lon": 66.99,
+      "level": 2,
+      "where": "Pakistan"
+    },
+    {
+      "region": "africa",
+      "name": "Sokoto",
+      "lat": 13.06,
+      "lon": 5.23,
+      "level": 3,
+      "where": "Nigeria",
+      "clue": "Seat of a 19th-century caliphate in northern Nigeria"
+    },
+    {
+      "region": "europe",
+      "name": "Ulm",
+      "lat": 48.4,
+      "lon": 9.99,
+      "level": 3,
+      "where": "Germany",
+      "clue": "Albert Einstein's birthplace"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Pompeii",
+      "lat": 40.75,
+      "lon": 14.49,
+      "level": 1,
+      "where": "Italy",
+      "clue": "The Roman city buried by Mount Vesuvius in AD 79"
+    },
+    {
+      "region": "africa",
+      "name": "Luanda",
+      "lat": -8.84,
+      "lon": 13.23,
+      "level": 2,
+      "where": "Angola"
+    },
+    {
+      "region": "south",
+      "name": "Caral",
+      "lat": -10.89,
+      "lon": -77.52,
+      "level": 3,
+      "where": "Peru",
+      "clue": "One of the oldest cities in the Americas, built in Peru around 2600 BC"
+    },
+    {
+      "region": "usa",
+      "name": "Wichita",
+      "lat": 37.72,
+      "lon": -97.33,
+      "level": 3,
+      "where": "Kansas"
+    },
+    {
+      "region": "india",
+      "name": "Bamiyan",
+      "lat": 34.83,
+      "lon": 67.83,
+      "level": 3,
+      "where": "Afghanistan",
+      "clue": "Where giant Buddha statues stood until 2001"
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Victoria Falls",
+      "lat": -17.92,
+      "lon": 25.86,
+      "level": 1,
+      "where": "Zambia and Zimbabwe",
+      "clue": "The great waterfall on the Zambezi River"
+    },
+    {
+      "region": "usa",
+      "name": "St. Louis",
+      "lat": 38.64,
+      "lon": -90.24,
+      "level": 2,
+      "where": "Missouri"
+    },
+    {
+      "region": "south",
+      "name": "Itaipu Dam",
+      "lat": -25.41,
+      "lon": -54.59,
+      "level": 2,
+      "where": "Brazil and Paraguay",
+      "fact": "This huge hydroelectric dam sits between Brazil and Paraguay."
+    },
+    {
+      "region": "india",
+      "name": "Turkistan",
+      "lat": 43.3,
+      "lon": 68.27,
+      "level": 3,
+      "where": "Kazakhstan",
+      "clue": "Home of the Mausoleum of Khoja Ahmed Yasawi in Kazakhstan"
+    },
+    {
+      "region": "europe",
+      "name": "Bordeaux",
+      "lat": 44.85,
+      "lon": -0.6,
+      "level": 3,
+      "where": "France"
+    }
+  ]
+]

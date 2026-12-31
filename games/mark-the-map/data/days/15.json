@@ -1,0 +1,442 @@
+[
+  [
+    {
+      "region": "mideast",
+      "name": "Troy",
+      "lat": 39.96,
+      "lon": 26.24,
+      "level": 1,
+      "where": "Turkey",
+      "clue": "The legendary city of the Trojan War"
+    },
+    {
+      "region": "latin",
+      "name": "Cabo San Lucas",
+      "lat": 22.89,
+      "lon": -109.92,
+      "level": 2,
+      "where": "Mexico",
+      "fact": "A resort at the southern tip of the Baja California peninsula."
+    },
+    {
+      "region": "seasia",
+      "name": "Plain of Jars",
+      "lat": 19.43,
+      "lon": 103.15,
+      "level": 3,
+      "where": "Laos",
+      "fact": "Thousands of ancient stone jars scattered across Laos."
+    },
+    {
+      "region": "eastasia",
+      "name": "Shenyang",
+      "lat": 41.8,
+      "lon": 123.43,
+      "level": 3,
+      "where": "China",
+      "fact": "The early Manchu capital, once called Mukden."
+    },
+    {
+      "region": "europe",
+      "name": "Aachen",
+      "lat": 50.78,
+      "lon": 6.08,
+      "level": 3,
+      "where": "Germany",
+      "clue": "Charlemagne's capital, where he is buried"
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "Kingston",
+      "lat": 17.97,
+      "lon": -76.79,
+      "level": 1,
+      "where": "Jamaica",
+      "clue": "The capital of Jamaica and a birthplace of reggae"
+    },
+    {
+      "region": "europe",
+      "name": "St Andrews",
+      "lat": 56.35,
+      "lon": -2.82,
+      "level": 2,
+      "where": "United Kingdom",
+      "clue": "The home of golf"
+    },
+    {
+      "region": "usa",
+      "name": "Gateway Arch",
+      "lat": 38.62,
+      "lon": -90.18,
+      "level": 2,
+      "where": "Missouri",
+      "fact": "This 630-foot steel arch stands beside the Mississippi in St. Louis."
+    },
+    {
+      "region": "africa",
+      "name": "Lamu",
+      "lat": -2.27,
+      "lon": 40.9,
+      "level": 3,
+      "where": "Kenya",
+      "fact": "A Swahili island town off Kenya where donkeys outnumber cars."
+    },
+    {
+      "region": "oceania",
+      "name": "Townsville",
+      "lat": -19.26,
+      "lon": 146.82,
+      "level": 3,
+      "where": "Australia",
+      "fact": "A tropical city in northern Queensland."
+    }
+  ],
+  [
+    { "region": "usa", "name": "Washington, D.C.", "lat": 38.9, "lon": -77.01, "level": 1 },
+    {
+      "region": "oceania",
+      "name": "Gold Coast",
+      "lat": -28.02,
+      "lon": 153.4,
+      "level": 2,
+      "where": "Australia",
+      "fact": "Australia's surfing and high-rise beach city."
+    },
+    {
+      "region": "africa",
+      "name": "Tripoli",
+      "lat": 32.89,
+      "lon": 13.18,
+      "level": 2,
+      "where": "Libya"
+    },
+    {
+      "region": "latin",
+      "name": "Zihuatanejo",
+      "lat": 17.64,
+      "lon": -101.55,
+      "level": 3,
+      "where": "Mexico",
+      "fact": "The Pacific town dreamed of in The Shawshank Redemption."
+    },
+    {
+      "region": "europe",
+      "name": "Mezquita of Córdoba",
+      "lat": 37.88,
+      "lon": -4.78,
+      "level": 3,
+      "where": "Spain",
+      "fact": "Hundreds of red-and-white arches fill this former Great Mosque."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Roswell",
+      "lat": 33.39,
+      "lon": -104.52,
+      "level": 1,
+      "where": "New Mexico",
+      "clue": "The New Mexico town famous for a 1947 UFO story"
+    },
+    {
+      "region": "latin",
+      "name": "Monterrey",
+      "lat": 25.68,
+      "lon": -100.32,
+      "level": 2,
+      "where": "Mexico",
+      "fact": "An industrial city in the mountains of northeastern Mexico."
+    },
+    {
+      "region": "eastasia",
+      "name": "Kobe",
+      "lat": 34.69,
+      "lon": 135.2,
+      "level": 2,
+      "where": "Japan",
+      "fact": "A port city near Osaka famous for its beef."
+    },
+    {
+      "region": "europe",
+      "name": "Varna",
+      "lat": 43.21,
+      "lon": 27.91,
+      "level": 3,
+      "where": "Bulgaria",
+      "clue": "Bulgaria's largest Black Sea city"
+    },
+    {
+      "region": "mideast",
+      "name": "Wadi Rum",
+      "lat": 29.58,
+      "lon": 35.42,
+      "level": 3,
+      "where": "Jordan",
+      "fact": "A red desert valley in Jordan where Lawrence of Arabia was filmed."
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Christ the Redeemer",
+      "lat": -22.95,
+      "lon": -43.21,
+      "level": 1,
+      "where": "Brazil",
+      "fact": "This statue has watched over Rio de Janeiro since 1931."
+    },
+    {
+      "region": "europe",
+      "name": "Zagreb",
+      "lat": 45.8,
+      "lon": 16,
+      "level": 2,
+      "where": "Croatia"
+    },
+    {
+      "region": "mideast",
+      "name": "Göbekli Tepe",
+      "lat": 37.22,
+      "lon": 38.92,
+      "level": 3,
+      "where": "Turkey",
+      "fact": "Carved stone pillars raised here about 11,000 years ago."
+    },
+    {
+      "region": "africa",
+      "name": "Kilwa Kisiwani",
+      "lat": -8.98,
+      "lon": 39.52,
+      "level": 3,
+      "where": "Tanzania",
+      "fact": "Ruins of a rich medieval Swahili trading port."
+    },
+    {
+      "region": "eastasia",
+      "name": "Chengde Mountain Resort",
+      "lat": 40.99,
+      "lon": 117.94,
+      "level": 3,
+      "where": "China",
+      "fact": "The Qing emperors' summer palace north of Beijing."
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "Taj Mahal",
+      "lat": 27.18,
+      "lon": 78.04,
+      "level": 1,
+      "where": "India",
+      "fact": "Shah Jahan built this marble tomb in Agra for his wife Mumtaz."
+    },
+    {
+      "region": "europe",
+      "name": "Odesa",
+      "lat": 46.48,
+      "lon": 30.73,
+      "level": 2,
+      "where": "Ukraine",
+      "clue": "The Black Sea port with the famous Potemkin Stairs"
+    },
+    {
+      "region": "south",
+      "name": "Ojos del Salado",
+      "lat": -27.11,
+      "lon": -68.54,
+      "level": 3,
+      "where": "Chile and Argentina",
+      "clue": "The highest volcano in the world"
+    },
+    {
+      "region": "seasia",
+      "name": "Tana Toraja",
+      "lat": -3.17,
+      "lon": 119.75,
+      "level": 3,
+      "where": "Indonesia",
+      "fact": "A Sulawesi highland region known for elaborate funerals."
+    },
+    {
+      "region": "usa",
+      "name": "Buffalo",
+      "lat": 42.88,
+      "lon": -78.88,
+      "level": 3,
+      "where": "New York"
+    }
+  ],
+  [
+    { "region": "europe", "name": "Milan", "lat": 45.47, "lon": 9.2, "level": 1, "where": "Italy" },
+    {
+      "region": "mideast",
+      "name": "Ephesus",
+      "lat": 37.94,
+      "lon": 27.34,
+      "level": 2,
+      "where": "Turkey",
+      "fact": "A Roman city in Turkey with a grand library facade."
+    },
+    {
+      "region": "africa",
+      "name": "Yamoussoukro",
+      "lat": 6.82,
+      "lon": -5.27,
+      "level": 3,
+      "where": "Ivory Coast",
+      "clue": "The capital of Ivory Coast, with one of the world's largest churches"
+    },
+    {
+      "region": "eastasia",
+      "name": "Mount Paektu",
+      "lat": 40.94,
+      "lon": 126.83,
+      "level": 3,
+      "where": "China and North Korea",
+      "fact": "A volcano with a crater lake on the China–North Korea border."
+    },
+    {
+      "region": "oceania",
+      "name": "Cradle Mountain",
+      "lat": -41.68,
+      "lon": 145.95,
+      "level": 3,
+      "where": "Australia",
+      "fact": "A jagged peak in Tasmania's highlands."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Waterloo",
+      "lat": 50.68,
+      "lon": 4.41,
+      "level": 1,
+      "where": "Belgium",
+      "clue": "Where Napoleon met his final defeat in 1815"
+    },
+    {
+      "region": "seasia",
+      "name": "Vientiane",
+      "lat": 17.97,
+      "lon": 102.6,
+      "level": 2,
+      "where": "Laos"
+    },
+    {
+      "region": "mideast",
+      "name": "Mount Elbrus",
+      "lat": 43.35,
+      "lon": 42.44,
+      "level": 2,
+      "where": "Russia",
+      "clue": "The highest mountain in Europe"
+    },
+    {
+      "region": "eastasia",
+      "name": "Fuzhou",
+      "lat": 26.08,
+      "lon": 119.29,
+      "level": 3,
+      "where": "China",
+      "fact": "The capital of Fujian province."
+    },
+    {
+      "region": "latin",
+      "name": "Lake Chapala",
+      "lat": 20.33,
+      "lon": -103,
+      "level": 3,
+      "where": "Mexico",
+      "clue": "The largest freshwater lake in Mexico"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Leaning Tower of Pisa",
+      "lat": 43.72,
+      "lon": 10.4,
+      "level": 1,
+      "where": "Italy",
+      "fact": "This bell tower began to tilt while it was still being built."
+    },
+    {
+      "region": "africa",
+      "name": "Rabat",
+      "lat": 34.02,
+      "lon": -6.84,
+      "level": 2,
+      "where": "Morocco",
+      "clue": "The capital of Morocco"
+    },
+    {
+      "region": "south",
+      "name": "Cusco",
+      "lat": -13.53,
+      "lon": -71.97,
+      "level": 3,
+      "where": "Peru"
+    },
+    {
+      "region": "india",
+      "name": "Ajanta Caves",
+      "lat": 20.55,
+      "lon": 75.7,
+      "level": 3,
+      "where": "India",
+      "fact": "Buddhist paintings fill these rock-cut caves in Maharashtra."
+    },
+    { "region": "usa", "name": "Boise", "lat": 43.61, "lon": -116.23, "level": 3, "where": "Idaho" }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Seattle",
+      "lat": 47.57,
+      "lon": -122.34,
+      "level": 1,
+      "where": "Washington"
+    },
+    {
+      "region": "eastasia",
+      "name": "Nagoya",
+      "lat": 35.18,
+      "lon": 136.91,
+      "level": 2,
+      "where": "Japan",
+      "clue": "The Japanese city at the heart of the car industry around Toyota"
+    },
+    {
+      "region": "mideast",
+      "name": "Aleppo",
+      "lat": 36.2,
+      "lon": 37.16,
+      "level": 2,
+      "where": "Syria",
+      "fact": "A Syrian trading city crowned by a hilltop citadel."
+    },
+    {
+      "region": "europe",
+      "name": "Trieste",
+      "lat": 45.65,
+      "lon": 13.77,
+      "level": 3,
+      "where": "Italy",
+      "fact": "An Italian port squeezed between Slovenia and the Adriatic."
+    },
+    {
+      "region": "africa",
+      "name": "Mount Stanley",
+      "lat": 0.39,
+      "lon": 29.87,
+      "level": 3,
+      "where": "Uganda and DR Congo",
+      "clue": "The highest peak of the Rwenzori, the \"Mountains of the Moon\""
+    }
+  ]
+]

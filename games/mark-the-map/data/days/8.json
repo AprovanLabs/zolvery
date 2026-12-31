@@ -1,0 +1,453 @@
+[
+  [
+    {
+      "region": "mideast",
+      "name": "Abu Dhabi",
+      "lat": 24.45,
+      "lon": 54.4,
+      "level": 1,
+      "where": "United Arab Emirates",
+      "clue": "The capital of the United Arab Emirates"
+    },
+    {
+      "region": "africa",
+      "name": "Great Zimbabwe",
+      "lat": -20.27,
+      "lon": 30.93,
+      "level": 2,
+      "where": "Zimbabwe",
+      "fact": "Stone walls of a medieval southern African city."
+    },
+    {
+      "region": "usa",
+      "name": "Pikes Peak",
+      "lat": 38.84,
+      "lon": -105.04,
+      "level": 3,
+      "where": "Colorado",
+      "fact": "The view from this Colorado summit inspired \"America the Beautiful.\""
+    },
+    {
+      "region": "south",
+      "name": "Bucaramanga",
+      "lat": 7.12,
+      "lon": -73.12,
+      "level": 3,
+      "where": "Colombia",
+      "fact": "Known as Colombia's \"City of Parks.\""
+    },
+    {
+      "region": "europe",
+      "name": "Florence",
+      "lat": 43.78,
+      "lon": 11.25,
+      "level": 3,
+      "where": "Italy"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Liverpool",
+      "lat": 53.41,
+      "lon": -2.99,
+      "level": 1,
+      "where": "United Kingdom",
+      "clue": "The hometown of the Beatles"
+    },
+    {
+      "region": "latin",
+      "name": "Ciudad Juárez",
+      "lat": 31.67,
+      "lon": -106.42,
+      "level": 2,
+      "where": "Mexico",
+      "clue": "The Mexican city across the Rio Grande from El Paso"
+    },
+    {
+      "region": "africa",
+      "name": "Bujumbura",
+      "lat": -3.38,
+      "lon": 29.36,
+      "level": 3,
+      "where": "Burundi",
+      "fact": "Burundi's largest city, on Lake Tanganyika."
+    },
+    {
+      "region": "seasia",
+      "name": "Phú Quốc",
+      "lat": 10.23,
+      "lon": 103.96,
+      "level": 3,
+      "where": "Vietnam",
+      "fact": "Vietnam's largest island."
+    },
+    {
+      "region": "india",
+      "name": "Ranthambore",
+      "lat": 26.02,
+      "lon": 76.5,
+      "level": 3,
+      "where": "India",
+      "fact": "A national park in Rajasthan famous for its tigers."
+    }
+  ],
+  [
+    {
+      "region": "eastasia",
+      "name": "Kyoto",
+      "lat": 35.01,
+      "lon": 135.77,
+      "level": 1,
+      "where": "Japan",
+      "clue": "Japan's imperial capital for over a thousand years"
+    },
+    {
+      "region": "usa",
+      "name": "Lake Tahoe",
+      "lat": 39.08,
+      "lon": -120.03,
+      "level": 2,
+      "where": "California and Nevada",
+      "fact": "This alpine lake straddles the California and Nevada line."
+    },
+    { "region": "africa", "name": "Lomé", "lat": 6.13, "lon": 1.22, "level": 2, "where": "Togo" },
+    {
+      "region": "mideast",
+      "name": "Al Ain",
+      "lat": 24.21,
+      "lon": 55.74,
+      "level": 3,
+      "where": "United Arab Emirates",
+      "fact": "An oasis city inland from Abu Dhabi."
+    },
+    {
+      "region": "europe",
+      "name": "Toulouse",
+      "lat": 43.62,
+      "lon": 1.45,
+      "level": 3,
+      "where": "France"
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "Santo Domingo",
+      "lat": 18.46,
+      "lon": -69.94,
+      "level": 2,
+      "where": "Dominican Republic",
+      "clue": "The oldest continuously inhabited European settlement in the Americas"
+    },
+    {
+      "region": "south",
+      "name": "Belém",
+      "lat": -1.45,
+      "lon": -48.48,
+      "level": 2,
+      "where": "Brazil"
+    },
+    {
+      "region": "eastasia",
+      "name": "Kagoshima",
+      "lat": 31.6,
+      "lon": 130.56,
+      "level": 3,
+      "where": "Japan",
+      "fact": "A city facing the active volcano Sakurajima."
+    },
+    {
+      "region": "india",
+      "name": "Jodhpur",
+      "lat": 26.29,
+      "lon": 73.03,
+      "level": 3,
+      "where": "India",
+      "clue": "India's \"Blue City\" beneath Mehrangarh Fort"
+    },
+    {
+      "region": "usa",
+      "name": "Coeur d'Alene",
+      "lat": 47.69,
+      "lon": -116.78,
+      "level": 3,
+      "where": "Idaho",
+      "fact": "An Idaho lake town near the Washington border."
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Rio de Janeiro",
+      "lat": -22.92,
+      "lon": -43.23,
+      "level": 1,
+      "where": "Brazil"
+    },
+    {
+      "region": "mideast",
+      "name": "Basra",
+      "lat": 30.52,
+      "lon": 47.81,
+      "level": 2,
+      "where": "Iraq",
+      "clue": "Iraq's main port, near the Persian Gulf"
+    },
+    {
+      "region": "europe",
+      "name": "Stavanger",
+      "lat": 58.97,
+      "lon": 5.73,
+      "level": 3,
+      "where": "Norway",
+      "fact": "Norway's oil capital."
+    },
+    {
+      "region": "usa",
+      "name": "Oak Ridge",
+      "lat": 36.01,
+      "lon": -84.26,
+      "level": 3,
+      "where": "Tennessee",
+      "clue": "The secret Tennessee city built for the Manhattan Project"
+    },
+    {
+      "region": "africa",
+      "name": "Kimberley",
+      "lat": -28.74,
+      "lon": 24.76,
+      "level": 3,
+      "where": "South Africa",
+      "clue": "Where diamond miners dug the Big Hole"
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Buenos Aires",
+      "lat": -34.6,
+      "lon": -58.4,
+      "level": 1,
+      "where": "Argentina"
+    },
+    {
+      "region": "europe",
+      "name": "Matterhorn",
+      "lat": 45.98,
+      "lon": 7.66,
+      "level": 2,
+      "where": "Switzerland and Italy",
+      "fact": "A pyramid-shaped peak on the Swiss and Italian border."
+    },
+    {
+      "region": "oceania",
+      "name": "Broken Hill",
+      "lat": -31.96,
+      "lon": 141.45,
+      "level": 3,
+      "where": "Australia",
+      "fact": "A mining city in the New South Wales outback."
+    },
+    {
+      "region": "seasia",
+      "name": "Ko Samui",
+      "lat": 9.5,
+      "lon": 100,
+      "level": 3,
+      "where": "Thailand",
+      "fact": "An island in the Gulf of Thailand."
+    },
+    {
+      "region": "africa",
+      "name": "Olduvai Gorge",
+      "lat": -2.98,
+      "lon": 35.35,
+      "level": 3,
+      "where": "Tanzania",
+      "clue": "Where the Leakeys found famous early human fossils"
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "São Paulo",
+      "lat": -23.56,
+      "lon": -46.63,
+      "level": 1,
+      "where": "Brazil"
+    },
+    {
+      "region": "seasia",
+      "name": "Medan",
+      "lat": 3.58,
+      "lon": 98.65,
+      "level": 2,
+      "where": "Indonesia"
+    },
+    {
+      "region": "latin",
+      "name": "Oranjestad",
+      "lat": 12.52,
+      "lon": -70.04,
+      "level": 3,
+      "where": "Aruba",
+      "clue": "The capital of Aruba"
+    },
+    {
+      "region": "europe",
+      "name": "Lake Balaton",
+      "lat": 46.85,
+      "lon": 17.72,
+      "level": 3,
+      "where": "Hungary",
+      "clue": "The largest lake in Central Europe"
+    },
+    {
+      "region": "africa",
+      "name": "Mbabane",
+      "lat": -26.32,
+      "lon": 31.13,
+      "level": 3,
+      "where": "Eswatini",
+      "clue": "The capital of Eswatini"
+    }
+  ],
+  [
+    {
+      "region": "mideast",
+      "name": "Dead Sea",
+      "lat": 31.52,
+      "lon": 35.48,
+      "level": 1,
+      "clue": "The lowest land on Earth"
+    },
+    {
+      "region": "africa",
+      "name": "Zanzibar",
+      "lat": -6.17,
+      "lon": 39.2,
+      "level": 2,
+      "where": "Tanzania",
+      "clue": "The spice island off Tanzania where Freddie Mercury was born"
+    },
+    {
+      "region": "india",
+      "name": "Sigiriya",
+      "lat": 7.96,
+      "lon": 80.76,
+      "level": 2,
+      "where": "Sri Lanka",
+      "fact": "A 5th-century fortress palace atop a sheer rock in Sri Lanka."
+    },
+    {
+      "region": "oceania",
+      "name": "Steep Point",
+      "lat": -26.15,
+      "lon": 113.16,
+      "level": 3,
+      "where": "Australia",
+      "clue": "The westernmost point of mainland Australia"
+    },
+    {
+      "region": "seasia",
+      "name": "Banaue Rice Terraces",
+      "lat": 16.93,
+      "lon": 121.13,
+      "level": 3,
+      "where": "Philippines",
+      "fact": "Rice terraces carved into the mountains of Luzon."
+    }
+  ],
+  [
+    {
+      "region": "seasia",
+      "name": "Manila",
+      "lat": 14.61,
+      "lon": 120.98,
+      "level": 1,
+      "where": "Philippines"
+    },
+    {
+      "region": "africa",
+      "name": "Maputo",
+      "lat": -25.95,
+      "lon": 32.59,
+      "level": 2,
+      "where": "Mozambique"
+    },
+    {
+      "region": "europe",
+      "name": "Timișoara",
+      "lat": 45.76,
+      "lon": 21.23,
+      "level": 3,
+      "where": "Romania",
+      "clue": "Where Romania's 1989 revolution began"
+    },
+    {
+      "region": "mideast",
+      "name": "Baalbek",
+      "lat": 34.02,
+      "lon": 36.2,
+      "level": 3,
+      "where": "Lebanon",
+      "fact": "Colossal Roman temples in Lebanon's Bekaa Valley."
+    },
+    {
+      "region": "usa",
+      "name": "Springfield",
+      "lat": 39.8,
+      "lon": -89.64,
+      "level": 3,
+      "where": "Illinois",
+      "clue": "Where Abraham Lincoln practiced law before becoming president"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Niagara Falls",
+      "lat": 43.08,
+      "lon": -79.07,
+      "level": 1,
+      "where": "United States and Canada",
+      "fact": "These falls on the border with Canada are fed by Lake Erie."
+    },
+    {
+      "region": "europe",
+      "name": "Cardiff",
+      "lat": 51.48,
+      "lon": -3.18,
+      "level": 2,
+      "where": "United Kingdom",
+      "clue": "The capital of Wales"
+    },
+    {
+      "region": "africa",
+      "name": "Ouagadougou",
+      "lat": 12.37,
+      "lon": -1.53,
+      "level": 2,
+      "where": "Burkina Faso"
+    },
+    {
+      "region": "india",
+      "name": "Shimla",
+      "lat": 31.1,
+      "lon": 77.17,
+      "level": 3,
+      "where": "India",
+      "clue": "The summer capital of British India"
+    },
+    {
+      "region": "seasia",
+      "name": "Mount Rinjani",
+      "lat": -8.42,
+      "lon": 116.47,
+      "level": 3,
+      "where": "Indonesia",
+      "fact": "A volcano towering over Lombok."
+    }
+  ]
+]

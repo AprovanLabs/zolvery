@@ -1,0 +1,746 @@
+[
+  {
+    "region": "india",
+    "name": "Taj Mahal",
+    "lat": 27.18,
+    "lon": 78.04,
+    "level": 1,
+    "where": "India",
+    "fact": "Shah Jahan built this marble tomb in Agra for his wife Mumtaz."
+  },
+  {
+    "region": "india",
+    "name": "Mount Everest",
+    "lat": 27.99,
+    "lon": 86.93,
+    "level": 1,
+    "where": "Nepal and China",
+    "clue": "The highest mountain on Earth"
+  },
+  {
+    "region": "india",
+    "name": "K2",
+    "lat": 35.88,
+    "lon": 76.51,
+    "level": 1,
+    "clue": "The second-highest mountain on Earth"
+  },
+  {
+    "region": "india",
+    "name": "Golden Temple",
+    "lat": 31.62,
+    "lon": 74.88,
+    "level": 1,
+    "where": "India",
+    "clue": "The holiest shrine of Sikhism, in Amritsar"
+  },
+  {
+    "region": "india",
+    "name": "Varanasi",
+    "lat": 25.32,
+    "lon": 83.01,
+    "level": 2,
+    "where": "India",
+    "fact": "Pilgrims bathe in the Ganges at this ancient holy city."
+  },
+  {
+    "region": "india",
+    "name": "Goa",
+    "lat": 15.48,
+    "lon": 73.83,
+    "level": 1,
+    "where": "India",
+    "clue": "The former Portuguese colony on India's west coast known for beaches"
+  },
+  {
+    "region": "india",
+    "name": "Thimphu",
+    "lat": 27.47,
+    "lon": 89.63,
+    "level": 2,
+    "where": "Bhutan",
+    "clue": "The capital of Bhutan"
+  },
+  {
+    "region": "india",
+    "name": "Bukhara",
+    "lat": 39.77,
+    "lon": 64.43,
+    "level": 2,
+    "where": "Uzbekistan",
+    "fact": "A Silk Road city in Uzbekistan with a towering 12th-century minaret."
+  },
+  {
+    "region": "india",
+    "name": "Baikonur Cosmodrome",
+    "lat": 45.96,
+    "lon": 63.31,
+    "level": 2,
+    "where": "Kazakhstan",
+    "clue": "Where Sputnik and Yuri Gagarin were launched"
+  },
+  {
+    "region": "india",
+    "name": "Khyber Pass",
+    "lat": 34.11,
+    "lon": 71.11,
+    "level": 2,
+    "where": "Afghanistan and Pakistan",
+    "fact": "The historic mountain gateway between Afghanistan and Pakistan."
+  },
+  {
+    "region": "india",
+    "name": "Mohenjo-daro",
+    "lat": 27.33,
+    "lon": 68.14,
+    "level": 2,
+    "where": "Pakistan",
+    "fact": "A planned city of the Indus Valley civilization, about 4,500 years old."
+  },
+  {
+    "region": "india",
+    "name": "Harappa",
+    "lat": 30.63,
+    "lon": 72.87,
+    "level": 3,
+    "where": "Pakistan",
+    "fact": "The Bronze Age city in Punjab that gave the Harappan civilization its name."
+  },
+  {
+    "region": "india",
+    "name": "Sigiriya",
+    "lat": 7.96,
+    "lon": 80.76,
+    "level": 2,
+    "where": "Sri Lanka",
+    "fact": "A 5th-century fortress palace atop a sheer rock in Sri Lanka."
+  },
+  {
+    "region": "india",
+    "name": "Kandy",
+    "lat": 7.29,
+    "lon": 80.64,
+    "level": 2,
+    "where": "Sri Lanka",
+    "clue": "Home of the Temple of the Sacred Tooth Relic in Sri Lanka"
+  },
+  {
+    "region": "india",
+    "name": "Galle",
+    "lat": 6.03,
+    "lon": 80.22,
+    "level": 3,
+    "where": "Sri Lanka",
+    "fact": "A Dutch-built fort on Sri Lanka's southwest coast."
+  },
+  {
+    "region": "india",
+    "name": "Anuradhapura",
+    "lat": 8.34,
+    "lon": 80.41,
+    "level": 3,
+    "where": "Sri Lanka",
+    "fact": "An ancient Sri Lankan capital with giant stupas."
+  },
+  {
+    "region": "india",
+    "name": "Adam's Peak",
+    "lat": 6.81,
+    "lon": 80.5,
+    "level": 3,
+    "where": "Sri Lanka",
+    "fact": "Pilgrims climb this Sri Lankan mountain to see a sacred footprint."
+  },
+  {
+    "region": "india",
+    "name": "Bodh Gaya",
+    "lat": 24.7,
+    "lon": 84.99,
+    "level": 2,
+    "where": "India",
+    "clue": "Where the Buddha is said to have attained enlightenment"
+  },
+  {
+    "region": "india",
+    "name": "Lumbini",
+    "lat": 27.48,
+    "lon": 83.28,
+    "level": 2,
+    "where": "Nepal",
+    "clue": "The birthplace of the Buddha"
+  },
+  {
+    "region": "india",
+    "name": "Sarnath",
+    "lat": 25.38,
+    "lon": 83.02,
+    "level": 3,
+    "where": "India",
+    "clue": "Where the Buddha gave his first sermon"
+  },
+  {
+    "region": "india",
+    "name": "Ajanta Caves",
+    "lat": 20.55,
+    "lon": 75.7,
+    "level": 3,
+    "where": "India",
+    "fact": "Buddhist paintings fill these rock-cut caves in Maharashtra."
+  },
+  {
+    "region": "india",
+    "name": "Ellora Caves",
+    "lat": 20.03,
+    "lon": 75.18,
+    "level": 3,
+    "where": "India",
+    "fact": "Its Kailasa temple was carved down from a single rock."
+  },
+  {
+    "region": "india",
+    "name": "Hampi",
+    "lat": 15.33,
+    "lon": 76.46,
+    "level": 3,
+    "where": "India",
+    "fact": "Ruins of Vijayanagara, capital of a great South Indian empire."
+  },
+  {
+    "region": "india",
+    "name": "Mysore",
+    "lat": 12.31,
+    "lon": 76.65,
+    "level": 2,
+    "where": "India",
+    "clue": "The Indian city of the Wodeyar palace and Dasara festival"
+  },
+  {
+    "region": "india",
+    "name": "Madurai",
+    "lat": 9.92,
+    "lon": 78.12,
+    "level": 3,
+    "where": "India",
+    "clue": "Home of the towering, colorful Meenakshi Temple"
+  },
+  {
+    "region": "india",
+    "name": "Kochi",
+    "lat": 9.97,
+    "lon": 76.28,
+    "level": 2,
+    "where": "India",
+    "fact": "Chinese fishing nets line the shore of this Kerala port."
+  },
+  {
+    "region": "india",
+    "name": "Kanyakumari",
+    "lat": 8.09,
+    "lon": 77.54,
+    "level": 3,
+    "where": "India",
+    "clue": "The southern tip of mainland India"
+  },
+  {
+    "region": "india",
+    "name": "Pondicherry",
+    "lat": 11.93,
+    "lon": 79.83,
+    "level": 3,
+    "where": "India",
+    "fact": "A former French colony on India's southeast coast."
+  },
+  {
+    "region": "india",
+    "name": "Konark Sun Temple",
+    "lat": 19.89,
+    "lon": 86.09,
+    "level": 3,
+    "where": "India",
+    "fact": "A 13th-century temple shaped like a giant chariot."
+  },
+  {
+    "region": "india",
+    "name": "Sanchi",
+    "lat": 23.48,
+    "lon": 77.74,
+    "level": 3,
+    "where": "India",
+    "fact": "Emperor Ashoka commissioned the Great Stupa here."
+  },
+  {
+    "region": "india",
+    "name": "Nalanda",
+    "lat": 25.14,
+    "lon": 85.44,
+    "level": 3,
+    "where": "India",
+    "fact": "An ancient Buddhist university in Bihar."
+  },
+  {
+    "region": "india",
+    "name": "Darjeeling",
+    "lat": 27.04,
+    "lon": 88.26,
+    "level": 2,
+    "where": "India",
+    "clue": "The Himalayan hill town famous for its tea"
+  },
+  {
+    "region": "india",
+    "name": "Shimla",
+    "lat": 31.1,
+    "lon": 77.17,
+    "level": 3,
+    "where": "India",
+    "clue": "The summer capital of British India"
+  },
+  {
+    "region": "india",
+    "name": "Ranthambore",
+    "lat": 26.02,
+    "lon": 76.5,
+    "level": 3,
+    "where": "India",
+    "fact": "A national park in Rajasthan famous for its tigers."
+  },
+  {
+    "region": "india",
+    "name": "Rishikesh",
+    "lat": 30.1,
+    "lon": 78.3,
+    "level": 3,
+    "where": "India",
+    "clue": "Where the Beatles studied meditation in 1968"
+  },
+  {
+    "region": "india",
+    "name": "Jaisalmer",
+    "lat": 26.92,
+    "lon": 70.92,
+    "level": 3,
+    "where": "India",
+    "fact": "A golden sandstone fort city in the Thar Desert."
+  },
+  {
+    "region": "india",
+    "name": "Udaipur",
+    "lat": 24.58,
+    "lon": 73.68,
+    "level": 2,
+    "where": "India",
+    "fact": "The \"City of Lakes\" in Rajasthan."
+  },
+  {
+    "region": "india",
+    "name": "Jodhpur",
+    "lat": 26.29,
+    "lon": 73.03,
+    "level": 3,
+    "where": "India",
+    "clue": "India's \"Blue City\" beneath Mehrangarh Fort"
+  },
+  {
+    "region": "india",
+    "name": "Rann of Kutch",
+    "lat": 24.09,
+    "lon": 70.64,
+    "level": 3,
+    "where": "India",
+    "fact": "A vast white salt marsh in Gujarat."
+  },
+  {
+    "region": "india",
+    "name": "Statue of Unity",
+    "lat": 21.84,
+    "lon": 73.72,
+    "level": 3,
+    "where": "India",
+    "clue": "The world's tallest statue"
+  },
+  {
+    "region": "india",
+    "name": "Lucknow",
+    "lat": 26.85,
+    "lon": 80.95,
+    "level": 3,
+    "where": "India",
+    "fact": "The capital of Uttar Pradesh, famed for its kebabs."
+  },
+  {
+    "region": "india",
+    "name": "Bhopal",
+    "lat": 23.26,
+    "lon": 77.41,
+    "level": 3,
+    "where": "India",
+    "fact": "The capital of Madhya Pradesh, built around two lakes."
+  },
+  {
+    "region": "india",
+    "name": "Nagpur",
+    "lat": 21.15,
+    "lon": 79.08,
+    "level": 3,
+    "where": "India",
+    "fact": "The \"Orange City\" near the center of India."
+  },
+  {
+    "region": "india",
+    "name": "Chandigarh",
+    "lat": 30.73,
+    "lon": 76.78,
+    "level": 2,
+    "where": "India",
+    "clue": "The Indian city planned by Le Corbusier"
+  },
+  {
+    "region": "india",
+    "name": "Annapurna",
+    "lat": 28.6,
+    "lon": 83.82,
+    "level": 2,
+    "where": "Nepal",
+    "clue": "The first 8,000-meter peak ever climbed, in 1950"
+  },
+  {
+    "region": "india",
+    "name": "Pokhara",
+    "lat": 28.21,
+    "lon": 83.99,
+    "level": 3,
+    "where": "Nepal",
+    "fact": "A lakeside city below the Annapurna range."
+  },
+  {
+    "region": "india",
+    "name": "Paro Taktsang",
+    "lat": 27.49,
+    "lon": 89.36,
+    "level": 3,
+    "where": "Bhutan",
+    "clue": "Bhutan's Tiger's Nest monastery, clinging to a cliff"
+  },
+  {
+    "region": "india",
+    "name": "Chittagong",
+    "lat": 22.34,
+    "lon": 91.83,
+    "level": 3,
+    "where": "Bangladesh",
+    "clue": "Bangladesh's main seaport"
+  },
+  {
+    "region": "india",
+    "name": "Cox's Bazar",
+    "lat": 21.58,
+    "lon": 92.02,
+    "level": 3,
+    "where": "Bangladesh",
+    "fact": "One of the longest natural sea beaches in the world."
+  },
+  {
+    "region": "india",
+    "name": "Bamiyan",
+    "lat": 34.83,
+    "lon": 67.83,
+    "level": 3,
+    "where": "Afghanistan",
+    "clue": "Where giant Buddha statues stood until 2001"
+  },
+  {
+    "region": "india",
+    "name": "Kandahar",
+    "lat": 31.62,
+    "lon": 65.72,
+    "level": 2,
+    "where": "Afghanistan",
+    "clue": "A major city in southern Afghanistan, once its capital"
+  },
+  {
+    "region": "india",
+    "name": "Herat",
+    "lat": 34.34,
+    "lon": 62.2,
+    "level": 3,
+    "where": "Afghanistan",
+    "fact": "A historic city in western Afghanistan."
+  },
+  {
+    "region": "india",
+    "name": "Peshawar",
+    "lat": 34.01,
+    "lon": 71.57,
+    "level": 3,
+    "where": "Pakistan",
+    "fact": "A Pakistani city at the eastern end of the Khyber Pass."
+  },
+  {
+    "region": "india",
+    "name": "Multan",
+    "lat": 30.2,
+    "lon": 71.47,
+    "level": 3,
+    "where": "Pakistan",
+    "fact": "Pakistan's \"City of Saints.\""
+  },
+  {
+    "region": "india",
+    "name": "Quetta",
+    "lat": 30.2,
+    "lon": 67.02,
+    "level": 3,
+    "where": "Pakistan",
+    "fact": "A high-altitude city in Balochistan."
+  },
+  {
+    "region": "india",
+    "name": "Taxila",
+    "lat": 33.75,
+    "lon": 72.79,
+    "level": 3,
+    "where": "Pakistan",
+    "fact": "An ancient center of learning near Islamabad."
+  },
+  {
+    "region": "india",
+    "name": "Khiva",
+    "lat": 41.38,
+    "lon": 60.36,
+    "level": 3,
+    "where": "Uzbekistan",
+    "fact": "A walled oasis city in western Uzbekistan."
+  },
+  {
+    "region": "india",
+    "name": "Issyk-Kul",
+    "lat": 42.42,
+    "lon": 77.25,
+    "level": 3,
+    "where": "Kyrgyzstan",
+    "fact": "A huge mountain lake in Kyrgyzstan that never freezes."
+  },
+  {
+    "region": "india",
+    "name": "Shymkent",
+    "lat": 42.3,
+    "lon": 69.6,
+    "level": 3,
+    "where": "Kazakhstan",
+    "fact": "A major city in southern Kazakhstan."
+  },
+  {
+    "region": "india",
+    "name": "Turkistan",
+    "lat": 43.3,
+    "lon": 68.27,
+    "level": 3,
+    "where": "Kazakhstan",
+    "clue": "Home of the Mausoleum of Khoja Ahmed Yasawi in Kazakhstan"
+  },
+  {
+    "region": "india",
+    "name": "Ismoil Somoni Peak",
+    "lat": 38.94,
+    "lon": 72.02,
+    "level": 3,
+    "where": "Tajikistan",
+    "clue": "The highest peak of the former Soviet Union"
+  },
+  {
+    "region": "india",
+    "name": "Gwadar",
+    "lat": 25.13,
+    "lon": 62.32,
+    "level": 3,
+    "where": "Pakistan",
+    "fact": "A deep-water port on Pakistan's Arabian Sea coast."
+  },
+  {
+    "region": "india",
+    "name": "Visakhapatnam",
+    "lat": 17.69,
+    "lon": 83.29,
+    "level": 3,
+    "where": "India",
+    "fact": "A major port on India's east coast."
+  },
+  {
+    "region": "india",
+    "name": "Surat",
+    "lat": 21.21,
+    "lon": 72.84,
+    "level": 3,
+    "where": "India",
+    "clue": "The Indian city famous for cutting and polishing diamonds"
+  },
+  {
+    "region": "india",
+    "name": "Dholavira",
+    "lat": 23.89,
+    "lon": 70.22,
+    "level": 3,
+    "where": "India",
+    "fact": "An Indus Valley city on an island in the Rann of Kutch."
+  },
+  {
+    "region": "india",
+    "name": "Plassey",
+    "lat": 23.8,
+    "lon": 88.25,
+    "level": 3,
+    "where": "India",
+    "clue": "Where the East India Company won control of Bengal in 1757"
+  },
+  {
+    "region": "india",
+    "name": "Prayagraj",
+    "lat": 25.45,
+    "lon": 81.85,
+    "level": 3,
+    "where": "India",
+    "clue": "Where the Ganges and Yamuna rivers meet"
+  },
+  {
+    "region": "india",
+    "name": "Mahabalipuram",
+    "lat": 12.62,
+    "lon": 80.19,
+    "level": 3,
+    "where": "India",
+    "fact": "Shore temples carved by the Pallava dynasty."
+  },
+  {
+    "region": "india",
+    "name": "Dhaka",
+    "lat": 23.73,
+    "lon": 90.41,
+    "level": 2,
+    "where": "Bangladesh"
+  },
+  { "region": "india", "name": "Kolkata", "lat": 22.5, "lon": 88.32, "level": 2, "where": "India" },
+  { "region": "india", "name": "Delhi", "lat": 28.67, "lon": 77.23, "level": 1, "where": "India" },
+  { "region": "india", "name": "Mumbai", "lat": 19.02, "lon": 72.86, "level": 1, "where": "India" },
+  {
+    "region": "india",
+    "name": "Chennai",
+    "lat": 13.09,
+    "lon": 80.28,
+    "level": 2,
+    "where": "India"
+  },
+  {
+    "region": "india",
+    "name": "Bengaluru",
+    "lat": 12.97,
+    "lon": 77.56,
+    "level": 2,
+    "where": "India"
+  },
+  {
+    "region": "india",
+    "name": "Hyderabad",
+    "lat": 17.4,
+    "lon": 78.48,
+    "level": 2,
+    "where": "India"
+  },
+  {
+    "region": "india",
+    "name": "Kathmandu",
+    "lat": 27.72,
+    "lon": 85.31,
+    "level": 1,
+    "where": "Nepal"
+  },
+  {
+    "region": "india",
+    "name": "Colombo",
+    "lat": 6.93,
+    "lon": 79.86,
+    "level": 2,
+    "where": "Sri Lanka"
+  },
+  {
+    "region": "india",
+    "name": "Karachi",
+    "lat": 24.87,
+    "lon": 66.99,
+    "level": 2,
+    "where": "Pakistan"
+  },
+  {
+    "region": "india",
+    "name": "Lahore",
+    "lat": 31.56,
+    "lon": 74.35,
+    "level": 2,
+    "where": "Pakistan"
+  },
+  {
+    "region": "india",
+    "name": "Islamabad",
+    "lat": 33.7,
+    "lon": 73.16,
+    "level": 2,
+    "where": "Pakistan"
+  },
+  {
+    "region": "india",
+    "name": "Kabul",
+    "lat": 34.52,
+    "lon": 69.18,
+    "level": 1,
+    "where": "Afghanistan"
+  },
+  {
+    "region": "india",
+    "name": "Tashkent",
+    "lat": 41.31,
+    "lon": 69.29,
+    "level": 2,
+    "where": "Uzbekistan"
+  },
+  {
+    "region": "india",
+    "name": "Almaty",
+    "lat": 43.33,
+    "lon": 76.91,
+    "level": 3,
+    "where": "Kazakhstan"
+  },
+  {
+    "region": "india",
+    "name": "Bishkek",
+    "lat": 42.88,
+    "lon": 74.58,
+    "level": 2,
+    "where": "Kyrgyzstan"
+  },
+  {
+    "region": "india",
+    "name": "Dushanbe",
+    "lat": 38.56,
+    "lon": 68.77,
+    "level": 2,
+    "where": "Tajikistan"
+  },
+  {
+    "region": "india",
+    "name": "Samarkand",
+    "lat": 39.67,
+    "lon": 66.94,
+    "level": 3,
+    "where": "Uzbekistan"
+  },
+  { "region": "india", "name": "Jaipur", "lat": 26.92, "lon": 75.81, "level": 2, "where": "India" },
+  {
+    "region": "india",
+    "name": "Ahmedabad",
+    "lat": 23.03,
+    "lon": 72.58,
+    "level": 2,
+    "where": "India"
+  },
+  { "region": "india", "name": "Pune", "lat": 18.53, "lon": 73.85, "level": 2, "where": "India" }
+]

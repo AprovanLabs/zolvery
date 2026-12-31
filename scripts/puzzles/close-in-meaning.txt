@@ -1,0 +1,70 @@
+# Secret words for Close in Meaning. Lines after [skip] are kept out of the vocabulary.
+ocean guitar doctor winter kitchen pirate cheese volcano wedding banana bread butter coffee
+honey lemon mushroom pancake pepper pizza potato salad sandwich soup sugar tomato carrot
+onion pumpkin breakfast dinner picnic bakery restaurant recipe noodle popcorn chocolate
+elephant giraffe dolphin octopus rabbit squirrel turtle butterfly spider mosquito eagle owl
+parrot chicken horse monkey tiger lion zebra whale shark frog snake dinosaur forest desert
+island mountain river waterfall glacier meadow swamp beach valley thunder lightning
+hurricane fog sunset shadow planet comet astronaut telescope galaxy satellite castle palace
+temple bridge tower tunnel lighthouse museum library hospital school airport stadium theater
+factory hotel farm village market harbor garden playground window chimney balcony elevator
+ladder fence mirror candle blanket pillow carpet curtain sofa clock hammer envelope pencil
+crayon backpack wallet suitcase lock rope bicycle tractor submarine helicopter train
+ambulance skateboard sailboat canoe taxi truck violin drum piano orchestra concert camera
+radio television computer telephone robot football basketball tennis golf hockey chess
+puzzle trophy medal referee marathon painting statue poem novel comic circus carnival
+costume mask balloon birthday vacation treasure crown king knight wizard dragon ghost
+vampire mermaid giant detective firefighter farmer chef plumber dentist lawyer judge teacher
+scientist inventor sailor pilot clown dancer singer nurse journalist architect photographer
+jacket sweater glove scarf necklace pocket uniform helmet skeleton muscle brain heart tooth
+elbow dream secret joke riddle courage jealousy patience laughter friendship adventure
+mystery auction language alphabet grammar mathematics chemistry experiment microscope
+medicine perfume soap shampoo towel newspaper letter stamp map compass passport ticket
+souvenir seed leaf flower cactus bamboo harvest wheat silk leather gold marble brick engine
+echo grandmother neighbor oasis fossil cabin barn tent campfire kite fountain aquarium zoo
+
+[keep]
+people media thought ground saw lay wound rent opera trigger dice clothes pants glasses scissors trousers jeans stairs savings earnings woods goods means
+building painting clothing meeting beginning feeling meaning drawing ceiling sibling darling
+engineering advertising accounting marketing lightning offspring herring sterling blessing
+landing crossing housing outing lodging dwelling inning lining icing stuffing seasoning
+fencing wiring flooring railing bedding padding packaging recording understanding gathering
+boxing wrestling bowling skiing surfing camping fishing hunting farming mining
+morning evening amazing interesting boring exciting charming stunning fascinating outstanding
+beloved sacred wicked rugged learned tired crowded sophisticated advanced married
+
+[skip]
+sex sexual sexuality sexy rape rapist pornography porn pornographic nude nudity naked topless
+erotic eroticism intercourse sodomy penis vagina vaginal genital genitals anal anus semen sperm
+incest orgasm orgy condom lust lustful seduce seduction seductive sensual sensuality libido
+arousal arouse fetish brothel prostitution prostitute pimp hooker slut whore mistress adultery
+adulterous molest molestation molester pedophile pedophilia pervert perverse perversion lewd
+obscene obscenity vulgar lingerie bra butt buttocks boob boobs breast breasts cleavage nipple
+tit tits crotch groin thong playboy stripper striptease intimacy foreplay masturbation
+heterosexual homosexual homosexuality bisexual lesbian gay queer transgender virgin virginity
+abortion abort miscarriage contraception contraceptive
+suicide suicidal overdose euthanasia
+cocaine heroin marijuana cannabis opium opioid narcotic narcotics methamphetamine meth
+dope stoned junkie addict addiction addicted addictive hallucinogenic psychedelic
+terrorism terrorist genocide massacre holocaust lynch lynching torture behead beheading
+decapitate decapitation mutilate mutilation corpse slaughter bloodbath bloodshed carnage
+assassin assassinate assassination slay slaying slayer murderer murderous homicide manslaughter
+stab stabbing strangle strangulation gunman gunpoint atrocity atrocities trafficking
+racism racist nazi fascism fascist bigotry bigot gypsy negro retarded retard cripple crippled
+crippling handicapped psycho psychotic lunatic imbecile moron idiot
+bitch bastard ass arse damn damned hell crap piss pee feces urine excrement
+satanic jihad jihadist infidel
+ago all any are can chi col cox ken lee meg pap sec six ten the two our its may have will
+must each even just many much most more less least very then yeah info john mike jack nick
+ford hale hart duff coke fest mini max get let put use make take give say being doing going
+making taking coming getting saying one three four five seven eight nine eleven twelve
+thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty
+sixty seventy eighty ninety hundred thousand million billion first second third fourth fifth
+sixth seventh eighth ninth tenth killing killer shooting bombing bomber gunfire gunshot
+gunman handgun shotgun sniper warhead anthrax fetus embryo cigarette cigar tobacco smoking
+smoker drunken alcoholism alcoholic hangover booze kidnapping kidnap harassment harass
+abusive abuse assault insurgency insurgent extremism extremist militant apartheid
+deportation smuggling trafficking deceased drowning poisoning beating hanging insane madness
+crazed deranged obese obesity dumb lame stupid stupidity jerk aboriginal trump wright smith
+gore intimate lover underwear bikini gangster cartel execution execute beheaded
+warlord jihadist radicalism

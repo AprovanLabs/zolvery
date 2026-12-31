@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { withCommas as grouped, distanceKm as km } from 'zolvery';
 import { gameData, play } from 'zolvery/test';
 import cities from './cities.txt';
 import { game } from './game';
-import { atlas, best, grouped, km, length, points, REGIONS, readTrips, type Trip } from './trip';
+import { atlas, best, length, points, REGIONS, readTrips, type Trip } from './trip';
 
 const at = (name: string, lon: number) => ({ name, lat: 0, lon });
 const TRIP: Trip = {

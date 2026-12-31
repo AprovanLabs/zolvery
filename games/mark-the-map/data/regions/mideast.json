@@ -1,0 +1,701 @@
+[
+  {
+    "region": "mideast",
+    "name": "Burj Khalifa",
+    "lat": 25.2,
+    "lon": 55.27,
+    "level": 1,
+    "where": "United Arab Emirates",
+    "clue": "The world's tallest building"
+  },
+  {
+    "region": "mideast",
+    "name": "Petra",
+    "lat": 30.33,
+    "lon": 35.44,
+    "level": 1,
+    "where": "Jordan",
+    "fact": "The Nabataeans carved this city into rose-red cliffs."
+  },
+  {
+    "region": "mideast",
+    "name": "Mecca",
+    "lat": 21.42,
+    "lon": 39.83,
+    "level": 1,
+    "where": "Saudi Arabia",
+    "clue": "The holiest city in Islam"
+  },
+  {
+    "region": "mideast",
+    "name": "Dead Sea",
+    "lat": 31.52,
+    "lon": 35.48,
+    "level": 1,
+    "clue": "The lowest land on Earth"
+  },
+  {
+    "region": "mideast",
+    "name": "Persepolis",
+    "lat": 29.94,
+    "lon": 52.89,
+    "level": 1,
+    "where": "Iran",
+    "fact": "The ceremonial capital of the ancient Persian Empire."
+  },
+  {
+    "region": "mideast",
+    "name": "Baghdad",
+    "lat": 33.32,
+    "lon": 44.37,
+    "level": 1,
+    "where": "Iraq",
+    "clue": "The capital of Iraq, founded by the Abbasids in 762"
+  },
+  {
+    "region": "mideast",
+    "name": "Damascus",
+    "lat": 33.51,
+    "lon": 36.29,
+    "level": 2,
+    "where": "Syria",
+    "clue": "The capital of Syria, one of the oldest inhabited cities"
+  },
+  {
+    "region": "mideast",
+    "name": "Beirut",
+    "lat": 33.89,
+    "lon": 35.51,
+    "level": 2,
+    "where": "Lebanon",
+    "clue": "The capital of Lebanon"
+  },
+  {
+    "region": "mideast",
+    "name": "Ankara",
+    "lat": 39.94,
+    "lon": 32.84,
+    "level": 2,
+    "where": "Turkey",
+    "clue": "The capital of Turkey"
+  },
+  {
+    "region": "mideast",
+    "name": "Amman",
+    "lat": 31.93,
+    "lon": 35.93,
+    "level": 2,
+    "where": "Jordan",
+    "clue": "The capital of Jordan"
+  },
+  {
+    "region": "mideast",
+    "name": "Babylon",
+    "lat": 32.52,
+    "lon": 44.42,
+    "level": 1,
+    "where": "Iraq",
+    "fact": "The ancient Mesopotamian city of Hammurabi and Nebuchadnezzar."
+  },
+  {
+    "region": "mideast",
+    "name": "Mount Ararat",
+    "lat": 39.7,
+    "lon": 44.3,
+    "level": 2,
+    "where": "Turkey",
+    "clue": "The highest mountain in Turkey, linked to Noah's Ark"
+  },
+  {
+    "region": "mideast",
+    "name": "Cappadocia",
+    "lat": 38.64,
+    "lon": 34.83,
+    "level": 2,
+    "where": "Turkey",
+    "fact": "Hot-air balloons drift over its fairy chimneys and cave homes."
+  },
+  {
+    "region": "mideast",
+    "name": "Medina",
+    "lat": 24.47,
+    "lon": 39.61,
+    "level": 2,
+    "where": "Saudi Arabia",
+    "clue": "The city where the Prophet Muhammad is buried"
+  },
+  {
+    "region": "mideast",
+    "name": "Troy",
+    "lat": 39.96,
+    "lon": 26.24,
+    "level": 1,
+    "where": "Turkey",
+    "clue": "The legendary city of the Trojan War"
+  },
+  {
+    "region": "mideast",
+    "name": "Ephesus",
+    "lat": 37.94,
+    "lon": 27.34,
+    "level": 2,
+    "where": "Turkey",
+    "fact": "A Roman city in Turkey with a grand library facade."
+  },
+  {
+    "region": "mideast",
+    "name": "Abu Dhabi",
+    "lat": 24.45,
+    "lon": 54.4,
+    "level": 1,
+    "where": "United Arab Emirates",
+    "clue": "The capital of the United Arab Emirates"
+  },
+  {
+    "region": "mideast",
+    "name": "Baku",
+    "lat": 40.37,
+    "lon": 49.84,
+    "level": 2,
+    "where": "Azerbaijan",
+    "clue": "The oil-rich capital of Azerbaijan on the Caspian Sea"
+  },
+  {
+    "region": "mideast",
+    "name": "Tbilisi",
+    "lat": 41.72,
+    "lon": 44.79,
+    "level": 2,
+    "where": "Georgia",
+    "clue": "The capital of Georgia"
+  },
+  {
+    "region": "mideast",
+    "name": "Yerevan",
+    "lat": 40.18,
+    "lon": 44.51,
+    "level": 2,
+    "where": "Armenia",
+    "clue": "The capital of Armenia"
+  },
+  {
+    "region": "mideast",
+    "name": "Göbekli Tepe",
+    "lat": 37.22,
+    "lon": 38.92,
+    "level": 3,
+    "where": "Turkey",
+    "fact": "Carved stone pillars raised here about 11,000 years ago."
+  },
+  {
+    "region": "mideast",
+    "name": "Ur",
+    "lat": 30.96,
+    "lon": 46.1,
+    "level": 3,
+    "where": "Iraq",
+    "clue": "The Sumerian city with a great ziggurat, near the Euphrates"
+  },
+  {
+    "region": "mideast",
+    "name": "Nineveh",
+    "lat": 36.37,
+    "lon": 43.15,
+    "level": 3,
+    "where": "Iraq",
+    "clue": "The ancient Assyrian capital across the Tigris from Mosul"
+  },
+  {
+    "region": "mideast",
+    "name": "Palmyra",
+    "lat": 34.56,
+    "lon": 38.27,
+    "level": 3,
+    "where": "Syria",
+    "fact": "Queen Zenobia's desert city in Syria."
+  },
+  {
+    "region": "mideast",
+    "name": "Aleppo",
+    "lat": 36.2,
+    "lon": 37.16,
+    "level": 2,
+    "where": "Syria",
+    "fact": "A Syrian trading city crowned by a hilltop citadel."
+  },
+  {
+    "region": "mideast",
+    "name": "Baalbek",
+    "lat": 34.02,
+    "lon": 36.2,
+    "level": 3,
+    "where": "Lebanon",
+    "fact": "Colossal Roman temples in Lebanon's Bekaa Valley."
+  },
+  {
+    "region": "mideast",
+    "name": "Byblos",
+    "lat": 34.12,
+    "lon": 35.65,
+    "level": 3,
+    "where": "Lebanon",
+    "fact": "An ancient Phoenician port whose Greek name is linked to the word \"Bible.\""
+  },
+  {
+    "region": "mideast",
+    "name": "Tyre",
+    "lat": 33.27,
+    "lon": 35.2,
+    "level": 3,
+    "where": "Lebanon",
+    "clue": "The Phoenician city that founded Carthage"
+  },
+  {
+    "region": "mideast",
+    "name": "Isfahan",
+    "lat": 32.65,
+    "lon": 51.67,
+    "level": 2,
+    "where": "Iran",
+    "fact": "A Persian capital famed for its vast Naqsh-e Jahan Square."
+  },
+  {
+    "region": "mideast",
+    "name": "Yazd",
+    "lat": 31.9,
+    "lon": 54.37,
+    "level": 3,
+    "where": "Iran",
+    "fact": "A desert city in Iran cooled by ancient windcatchers."
+  },
+  {
+    "region": "mideast",
+    "name": "Tabriz",
+    "lat": 38.07,
+    "lon": 46.3,
+    "level": 3,
+    "where": "Iran",
+    "fact": "A bazaar city in northwestern Iran."
+  },
+  {
+    "region": "mideast",
+    "name": "Mashhad",
+    "lat": 36.3,
+    "lon": 59.61,
+    "level": 3,
+    "where": "Iran",
+    "clue": "The Iranian holy city of Imam Reza's shrine"
+  },
+  {
+    "region": "mideast",
+    "name": "Mount Damavand",
+    "lat": 35.96,
+    "lon": 52.11,
+    "level": 3,
+    "where": "Iran",
+    "clue": "The highest mountain in Iran"
+  },
+  {
+    "region": "mideast",
+    "name": "Pasargadae",
+    "lat": 30.2,
+    "lon": 53.18,
+    "level": 3,
+    "where": "Iran",
+    "clue": "Where Cyrus the Great is buried"
+  },
+  {
+    "region": "mideast",
+    "name": "Susa",
+    "lat": 32.19,
+    "lon": 48.26,
+    "level": 3,
+    "where": "Iran",
+    "fact": "An ancient Elamite and Persian capital in southwestern Iran."
+  },
+  {
+    "region": "mideast",
+    "name": "Krak des Chevaliers",
+    "lat": 34.76,
+    "lon": 36.29,
+    "level": 3,
+    "where": "Syria",
+    "fact": "A mighty Crusader castle in western Syria."
+  },
+  {
+    "region": "mideast",
+    "name": "Jerash",
+    "lat": 32.27,
+    "lon": 35.89,
+    "level": 3,
+    "where": "Jordan",
+    "fact": "One of the best-preserved Roman provincial cities, in Jordan."
+  },
+  {
+    "region": "mideast",
+    "name": "Wadi Rum",
+    "lat": 29.58,
+    "lon": 35.42,
+    "level": 3,
+    "where": "Jordan",
+    "fact": "A red desert valley in Jordan where Lawrence of Arabia was filmed."
+  },
+  {
+    "region": "mideast",
+    "name": "Aqaba",
+    "lat": 29.53,
+    "lon": 35.01,
+    "level": 3,
+    "where": "Jordan",
+    "clue": "Jordan's only seaport"
+  },
+  {
+    "region": "mideast",
+    "name": "Hegra",
+    "lat": 26.79,
+    "lon": 37.95,
+    "level": 3,
+    "where": "Saudi Arabia",
+    "fact": "Nabataean tombs carved in sandstone in Saudi Arabia."
+  },
+  {
+    "region": "mideast",
+    "name": "Pamukkale",
+    "lat": 37.92,
+    "lon": 29.12,
+    "level": 3,
+    "where": "Turkey",
+    "fact": "White travertine terraces in southwestern Turkey."
+  },
+  {
+    "region": "mideast",
+    "name": "Mount Nemrut",
+    "lat": 37.98,
+    "lon": 38.74,
+    "level": 3,
+    "where": "Turkey",
+    "fact": "Giant stone heads guard a royal tomb on this Turkish summit."
+  },
+  {
+    "region": "mideast",
+    "name": "Hattusa",
+    "lat": 40.02,
+    "lon": 34.62,
+    "level": 3,
+    "where": "Turkey",
+    "clue": "The capital of the Hittite Empire"
+  },
+  {
+    "region": "mideast",
+    "name": "Konya",
+    "lat": 37.85,
+    "lon": 32.52,
+    "level": 3,
+    "where": "Turkey",
+    "clue": "Where the poet Rumi is buried"
+  },
+  {
+    "region": "mideast",
+    "name": "Antalya",
+    "lat": 36.91,
+    "lon": 30.7,
+    "level": 2,
+    "where": "Turkey",
+    "fact": "A resort city on Turkey's Mediterranean coast."
+  },
+  {
+    "region": "mideast",
+    "name": "İzmir",
+    "lat": 38.41,
+    "lon": 27.14,
+    "level": 3,
+    "where": "Turkey",
+    "fact": "Turkey's third city, on the Aegean coast."
+  },
+  {
+    "region": "mideast",
+    "name": "Trabzon",
+    "lat": 41.01,
+    "lon": 39.72,
+    "level": 3,
+    "where": "Turkey",
+    "fact": "A Turkish port on the Black Sea."
+  },
+  {
+    "region": "mideast",
+    "name": "Gallipoli",
+    "lat": 40.25,
+    "lon": 26.28,
+    "level": 2,
+    "where": "Turkey",
+    "clue": "Where Allied troops fought the Ottomans in 1915"
+  },
+  {
+    "region": "mideast",
+    "name": "Nicosia",
+    "lat": 35.17,
+    "lon": 33.37,
+    "level": 2,
+    "where": "Cyprus",
+    "clue": "The divided capital of Cyprus"
+  },
+  {
+    "region": "mideast",
+    "name": "Sanaa",
+    "lat": 15.35,
+    "lon": 44.2,
+    "level": 2,
+    "where": "Yemen",
+    "fact": "A highland Yemeni city known for its decorated tower houses."
+  },
+  {
+    "region": "mideast",
+    "name": "Aden",
+    "lat": 12.8,
+    "lon": 45.03,
+    "level": 3,
+    "where": "Yemen",
+    "fact": "A Yemeni port in the crater of an extinct volcano."
+  },
+  {
+    "region": "mideast",
+    "name": "Shibam",
+    "lat": 15.93,
+    "lon": 48.63,
+    "level": 3,
+    "where": "Yemen",
+    "fact": "Mud-brick tower houses earned this Yemeni town the name \"Manhattan of the desert.\""
+  },
+  {
+    "region": "mideast",
+    "name": "Manama",
+    "lat": 26.22,
+    "lon": 50.58,
+    "level": 2,
+    "where": "Bahrain",
+    "clue": "The capital of Bahrain"
+  },
+  {
+    "region": "mideast",
+    "name": "Basra",
+    "lat": 30.52,
+    "lon": 47.81,
+    "level": 2,
+    "where": "Iraq",
+    "clue": "Iraq's main port, near the Persian Gulf"
+  },
+  {
+    "region": "mideast",
+    "name": "Erbil",
+    "lat": 36.19,
+    "lon": 44.01,
+    "level": 3,
+    "where": "Iraq",
+    "fact": "Its citadel sits on a mound inhabited for thousands of years."
+  },
+  {
+    "region": "mideast",
+    "name": "Karbala",
+    "lat": 32.62,
+    "lon": 44.03,
+    "level": 3,
+    "where": "Iraq",
+    "fact": "A Shia holy city in Iraq."
+  },
+  {
+    "region": "mideast",
+    "name": "Strait of Hormuz",
+    "lat": 26.6,
+    "lon": 56.5,
+    "level": 1,
+    "where": "Iran and Oman",
+    "clue": "The narrow entrance to the Persian Gulf"
+  },
+  {
+    "region": "mideast",
+    "name": "Bab-el-Mandeb",
+    "lat": 12.58,
+    "lon": 43.33,
+    "level": 3,
+    "where": "Yemen and Djibouti",
+    "clue": "The strait linking the Red Sea to the Gulf of Aden"
+  },
+  {
+    "region": "mideast",
+    "name": "Mount Sinai",
+    "lat": 28.54,
+    "lon": 33.98,
+    "level": 2,
+    "where": "Egypt",
+    "clue": "Where Moses is said to have received the Ten Commandments"
+  },
+  {
+    "region": "mideast",
+    "name": "Sharm El Sheikh",
+    "lat": 27.85,
+    "lon": 34.31,
+    "level": 3,
+    "where": "Egypt",
+    "fact": "A resort at the southern tip of the Sinai Peninsula."
+  },
+  {
+    "region": "mideast",
+    "name": "Suez Canal",
+    "lat": 30.58,
+    "lon": 32.27,
+    "level": 1,
+    "where": "Egypt",
+    "clue": "The waterway opened in 1869 between the Mediterranean and the Red Sea"
+  },
+  {
+    "region": "mideast",
+    "name": "Lake Van",
+    "lat": 38.63,
+    "lon": 42.82,
+    "level": 3,
+    "where": "Turkey",
+    "clue": "The largest lake in Turkey"
+  },
+  {
+    "region": "mideast",
+    "name": "Lake Sevan",
+    "lat": 40.31,
+    "lon": 45.35,
+    "level": 3,
+    "where": "Armenia",
+    "fact": "A high mountain lake in Armenia."
+  },
+  {
+    "region": "mideast",
+    "name": "Mount Elbrus",
+    "lat": 43.35,
+    "lon": 42.44,
+    "level": 2,
+    "where": "Russia",
+    "clue": "The highest mountain in Europe"
+  },
+  {
+    "region": "mideast",
+    "name": "Sochi",
+    "lat": 43.59,
+    "lon": 39.72,
+    "level": 2,
+    "where": "Russia",
+    "clue": "Host of the 2014 Winter Olympics"
+  },
+  {
+    "region": "mideast",
+    "name": "Batumi",
+    "lat": 41.65,
+    "lon": 41.64,
+    "level": 3,
+    "where": "Georgia",
+    "fact": "Georgia's main Black Sea resort."
+  },
+  {
+    "region": "mideast",
+    "name": "Ashgabat",
+    "lat": 37.95,
+    "lon": 58.38,
+    "level": 3,
+    "where": "Turkmenistan",
+    "clue": "The white-marble capital of Turkmenistan"
+  },
+  {
+    "region": "mideast",
+    "name": "Darvaza",
+    "lat": 40.25,
+    "lon": 58.44,
+    "level": 2,
+    "where": "Turkmenistan",
+    "clue": "The \"Door to Hell,\" a burning gas crater in Turkmenistan"
+  },
+  {
+    "region": "mideast",
+    "name": "Merv",
+    "lat": 37.66,
+    "lon": 62.19,
+    "level": 3,
+    "where": "Turkmenistan",
+    "fact": "A great Silk Road oasis city in Turkmenistan."
+  },
+  {
+    "region": "mideast",
+    "name": "Nizwa",
+    "lat": 22.93,
+    "lon": 57.53,
+    "level": 3,
+    "where": "Oman",
+    "fact": "Oman's old inland capital, known for its round fort."
+  },
+  {
+    "region": "mideast",
+    "name": "Salalah",
+    "lat": 17.02,
+    "lon": 54.09,
+    "level": 3,
+    "where": "Oman",
+    "fact": "Monsoon rains turn this southern Omani city green each summer."
+  },
+  {
+    "region": "mideast",
+    "name": "Bandar Abbas",
+    "lat": 27.19,
+    "lon": 56.28,
+    "level": 3,
+    "where": "Iran",
+    "fact": "Iran's main port on the Strait of Hormuz."
+  },
+  {
+    "region": "mideast",
+    "name": "Al Ain",
+    "lat": 24.21,
+    "lon": 55.74,
+    "level": 3,
+    "where": "United Arab Emirates",
+    "fact": "An oasis city inland from Abu Dhabi."
+  },
+  {
+    "region": "mideast",
+    "name": "Tehran",
+    "lat": 35.67,
+    "lon": 51.42,
+    "level": 1,
+    "where": "Iran"
+  },
+  {
+    "region": "mideast",
+    "name": "Dubai",
+    "lat": 25.23,
+    "lon": 55.28,
+    "level": 1,
+    "where": "United Arab Emirates"
+  },
+  {
+    "region": "mideast",
+    "name": "Muscat",
+    "lat": 23.61,
+    "lon": 58.59,
+    "level": 2,
+    "where": "Oman"
+  },
+  {
+    "region": "mideast",
+    "name": "Riyadh",
+    "lat": 24.64,
+    "lon": 46.77,
+    "level": 1,
+    "where": "Saudi Arabia"
+  },
+  {
+    "region": "mideast",
+    "name": "Jeddah",
+    "lat": 21.52,
+    "lon": 39.22,
+    "level": 2,
+    "where": "Saudi Arabia"
+  },
+  { "region": "mideast", "name": "Kuwait City", "lat": 29.37, "lon": 47.98, "level": 2 },
+  { "region": "mideast", "name": "Doha", "lat": 25.29, "lon": 51.53, "level": 2, "where": "Qatar" },
+  { "region": "mideast", "name": "Shiraz", "lat": 29.63, "lon": 52.57, "level": 3, "where": "Iran" }
+]

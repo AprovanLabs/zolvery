@@ -1,0 +1,422 @@
+[
+  [
+    {
+      "code": "dk",
+      "name": "Denmark",
+      "region": "Northern Europe",
+      "continent": "europe",
+      "level": 1,
+      "art": "fddcdc3cdf"
+    },
+    {
+      "code": "sy",
+      "name": "Syria",
+      "region": "Western Asia",
+      "continent": "asia",
+      "level": 2,
+      "art": "a93f46d301"
+    },
+    {
+      "code": "ma",
+      "name": "Morocco",
+      "region": "North Africa",
+      "continent": "africa",
+      "level": 2,
+      "art": "7333ebf743"
+    },
+    {
+      "code": "ht",
+      "name": "Haiti",
+      "region": "Caribbean",
+      "continent": "americas",
+      "level": 3,
+      "art": "7c382aa441"
+    },
+    {
+      "code": "mt",
+      "name": "Malta",
+      "region": "Southern Europe",
+      "continent": "europe",
+      "level": 3,
+      "art": "94200bbba6"
+    }
+  ],
+  [
+    {
+      "code": "vn",
+      "name": "Vietnam",
+      "region": "Southeast Asia",
+      "continent": "asia",
+      "level": 1,
+      "art": "d52a238c37"
+    },
+    {
+      "code": "rs",
+      "name": "Serbia",
+      "region": "Southern Europe",
+      "continent": "europe",
+      "level": 2,
+      "art": "dae31bd213"
+    },
+    {
+      "code": "mr",
+      "name": "Mauritania",
+      "region": "West Africa",
+      "continent": "africa",
+      "level": 3,
+      "art": "5b8fb480c9"
+    },
+    {
+      "code": "hn",
+      "name": "Honduras",
+      "region": "Central America",
+      "continent": "americas",
+      "level": 3,
+      "art": "3132425568"
+    },
+    {
+      "code": "dj",
+      "name": "Djibouti",
+      "region": "East Africa",
+      "continent": "africa",
+      "level": 3,
+      "art": "dcd8e22042"
+    }
+  ],
+  [
+    {
+      "code": "fi",
+      "name": "Finland",
+      "region": "Northern Europe",
+      "continent": "europe",
+      "level": 1,
+      "art": "d164f6c122"
+    },
+    {
+      "code": "lr",
+      "name": "Liberia",
+      "region": "West Africa",
+      "continent": "africa",
+      "level": 2,
+      "art": "fb66549dc6"
+    },
+    {
+      "code": "sv",
+      "name": "El Salvador",
+      "region": "Central America",
+      "continent": "americas",
+      "level": 3,
+      "art": "78665ef388"
+    },
+    {
+      "code": "tm",
+      "name": "Turkmenistan",
+      "region": "Central Asia",
+      "continent": "asia",
+      "level": 3,
+      "art": "800a444c27"
+    },
+    {
+      "code": "ye",
+      "name": "Yemen",
+      "region": "Western Asia",
+      "continent": "asia",
+      "level": 3,
+      "art": "64ec1e75e5"
+    }
+  ],
+  [
+    {
+      "code": "tr",
+      "name": "Turkey",
+      "region": "Western Asia",
+      "continent": "asia",
+      "level": 1,
+      "art": "74a9132ad6"
+    },
+    {
+      "code": "uy",
+      "name": "Uruguay",
+      "region": "South America",
+      "continent": "americas",
+      "level": 2,
+      "art": "dd35e3326b"
+    },
+    {
+      "code": "lu",
+      "name": "Luxembourg",
+      "region": "Western Europe",
+      "continent": "europe",
+      "level": 3,
+      "art": "036a3d7278"
+    },
+    {
+      "code": "ws",
+      "name": "Samoa",
+      "region": "Pacific Islands",
+      "continent": "oceania",
+      "level": 3,
+      "art": "dfd30b969c"
+    },
+    {
+      "code": "ci",
+      "name": "Ivory Coast",
+      "region": "West Africa",
+      "continent": "africa",
+      "level": 3,
+      "art": "c809069b3b"
+    }
+  ],
+  [
+    {
+      "code": "cu",
+      "name": "Cuba",
+      "region": "Caribbean",
+      "continent": "americas",
+      "level": 1,
+      "art": "7c6e62dd09"
+    },
+    {
+      "code": "gh",
+      "name": "Ghana",
+      "region": "West Africa",
+      "continent": "africa",
+      "level": 2,
+      "art": "504f7d201c"
+    },
+    {
+      "code": "sk",
+      "name": "Slovakia",
+      "region": "Eastern Europe",
+      "continent": "europe",
+      "level": 2,
+      "art": "e75661ae40"
+    },
+    {
+      "code": "mv",
+      "name": "Maldives",
+      "region": "South Asia",
+      "continent": "asia",
+      "level": 3,
+      "art": "1496752e0e"
+    },
+    {
+      "code": "ck",
+      "name": "Cook Islands",
+      "region": "Pacific Islands",
+      "continent": "oceania",
+      "level": 3,
+      "art": "5f6de740dc"
+    }
+  ],
+  [
+    {
+      "code": "ua",
+      "name": "Ukraine",
+      "region": "Eastern Europe",
+      "continent": "europe",
+      "level": 1,
+      "art": "7172d3104d"
+    },
+    {
+      "code": "zw",
+      "name": "Zimbabwe",
+      "region": "East Africa",
+      "continent": "africa",
+      "level": 2,
+      "art": "a1fb752232"
+    },
+    {
+      "code": "tj",
+      "name": "Tajikistan",
+      "region": "Central Asia",
+      "continent": "asia",
+      "level": 3,
+      "art": "9d70deb6f9"
+    },
+    {
+      "code": "ky",
+      "name": "Cayman Islands",
+      "region": "Caribbean",
+      "continent": "americas",
+      "level": 3,
+      "art": "6285174f07"
+    },
+    {
+      "code": "ad",
+      "name": "Andorra",
+      "region": "Southern Europe",
+      "continent": "europe",
+      "level": 3,
+      "art": "247b4de7a8"
+    }
+  ],
+  [
+    {
+      "code": "au",
+      "name": "Australia",
+      "region": "Australia and New Zealand",
+      "continent": "oceania",
+      "level": 1,
+      "art": "07048fe69a"
+    },
+    {
+      "code": "ae",
+      "name": "United Arab Emirates",
+      "region": "Western Asia",
+      "continent": "asia",
+      "level": 2,
+      "art": "24babcc430"
+    },
+    {
+      "code": "va",
+      "name": "Vatican City",
+      "region": "Southern Europe",
+      "continent": "europe",
+      "level": 2,
+      "art": "cb663f540f"
+    },
+    {
+      "code": "lc",
+      "name": "Saint Lucia",
+      "region": "Caribbean",
+      "continent": "americas",
+      "level": 3,
+      "art": "25c320861d"
+    },
+    {
+      "code": "sz",
+      "name": "Eswatini",
+      "region": "Southern Africa",
+      "continent": "africa",
+      "level": 3,
+      "art": "8aee8a3516"
+    }
+  ],
+  [
+    {
+      "code": "ch",
+      "name": "Switzerland",
+      "region": "Western Europe",
+      "continent": "europe",
+      "level": 1,
+      "art": "56819d6c52"
+    },
+    {
+      "code": "lk",
+      "name": "Sri Lanka",
+      "region": "South Asia",
+      "continent": "asia",
+      "level": 2,
+      "art": "d8c02f8e57"
+    },
+    {
+      "code": "sb",
+      "name": "Solomon Islands",
+      "region": "Pacific Islands",
+      "continent": "oceania",
+      "level": 3,
+      "art": "a4195dfae2"
+    },
+    {
+      "code": "bw",
+      "name": "Botswana",
+      "region": "Southern Africa",
+      "continent": "africa",
+      "level": 3,
+      "art": "e4f3808f64"
+    },
+    {
+      "code": "vc",
+      "name": "Saint Vincent and the Grenadines",
+      "region": "Caribbean",
+      "continent": "americas",
+      "level": 3,
+      "art": "391de3e028"
+    }
+  ],
+  [
+    {
+      "code": "be",
+      "name": "Belgium",
+      "region": "Western Europe",
+      "continent": "europe",
+      "level": 1,
+      "art": "affbd628d1"
+    },
+    {
+      "code": "jo",
+      "name": "Jordan",
+      "region": "Western Asia",
+      "continent": "asia",
+      "level": 2,
+      "art": "1359805b03"
+    },
+    {
+      "code": "gn",
+      "name": "Guinea",
+      "region": "West Africa",
+      "continent": "africa",
+      "level": 3,
+      "art": "eac8bbb838"
+    },
+    {
+      "code": "pg",
+      "name": "Papua New Guinea",
+      "region": "Pacific Islands",
+      "continent": "oceania",
+      "level": 3,
+      "art": "7858a87d53"
+    },
+    {
+      "code": "gt",
+      "name": "Guatemala",
+      "region": "Central America",
+      "continent": "americas",
+      "level": 3,
+      "art": "c7f27ba8d4"
+    }
+  ],
+  [
+    {
+      "code": "ca",
+      "name": "Canada",
+      "region": "North America",
+      "continent": "americas",
+      "level": 1,
+      "art": "0eb9b91f8f"
+    },
+    {
+      "code": "cm",
+      "name": "Cameroon",
+      "region": "Central Africa",
+      "continent": "africa",
+      "level": 2,
+      "art": "472203420b"
+    },
+    {
+      "code": "ro",
+      "name": "Romania",
+      "region": "Eastern Europe",
+      "continent": "europe",
+      "level": 2,
+      "art": "7f2a7b53c4"
+    },
+    {
+      "code": "bn",
+      "name": "Brunei",
+      "region": "Southeast Asia",
+      "continent": "asia",
+      "level": 3,
+      "art": "8156f63bdc"
+    },
+    {
+      "code": "mh",
+      "name": "Marshall Islands",
+      "region": "Pacific Islands",
+      "continent": "oceania",
+      "level": 3,
+      "art": "f83e68a8cc"
+    }
+  ]
+]

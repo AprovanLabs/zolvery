@@ -1,0 +1,709 @@
+[
+  {
+    "region": "seasia",
+    "name": "Angkor Wat",
+    "lat": 13.41,
+    "lon": 103.87,
+    "level": 1,
+    "where": "Cambodia",
+    "clue": "The world's largest religious monument, built by the Khmer"
+  },
+  {
+    "region": "seasia",
+    "name": "Borobudur",
+    "lat": -7.61,
+    "lon": 110.2,
+    "level": 1,
+    "where": "Indonesia",
+    "fact": "A 9th-century Buddhist temple with hundreds of Buddha statues in Java."
+  },
+  {
+    "region": "seasia",
+    "name": "Ha Long Bay",
+    "lat": 20.9,
+    "lon": 107.2,
+    "level": 1,
+    "where": "Vietnam",
+    "fact": "Thousands of limestone islands rise from this Vietnamese bay."
+  },
+  {
+    "region": "seasia",
+    "name": "Krakatoa",
+    "lat": -6.1,
+    "lon": 105.42,
+    "level": 1,
+    "where": "Indonesia",
+    "clue": "The volcano whose 1883 eruption was heard thousands of miles away"
+  },
+  {
+    "region": "seasia",
+    "name": "Petronas Towers",
+    "lat": 3.16,
+    "lon": 101.71,
+    "level": 1,
+    "where": "Malaysia",
+    "clue": "The world's tallest buildings from 1998 to 2004"
+  },
+  {
+    "region": "seasia",
+    "name": "Bagan",
+    "lat": 21.17,
+    "lon": 94.86,
+    "level": 2,
+    "where": "Myanmar",
+    "fact": "Thousands of temples dot this plain in Myanmar."
+  },
+  {
+    "region": "seasia",
+    "name": "Komodo Island",
+    "lat": -8.58,
+    "lon": 119.45,
+    "level": 1,
+    "where": "Indonesia",
+    "clue": "Home of the world's largest lizard"
+  },
+  {
+    "region": "seasia",
+    "name": "Mount Pinatubo",
+    "lat": 15.13,
+    "lon": 120.35,
+    "level": 2,
+    "where": "Philippines",
+    "clue": "The Philippine volcano behind the huge 1991 eruption"
+  },
+  {
+    "region": "seasia",
+    "name": "Phuket",
+    "lat": 7.89,
+    "lon": 98.4,
+    "level": 1,
+    "where": "Thailand",
+    "clue": "Thailand's largest island"
+  },
+  {
+    "region": "seasia",
+    "name": "Hội An",
+    "lat": 15.88,
+    "lon": 108.33,
+    "level": 2,
+    "where": "Vietnam",
+    "fact": "A lantern-lit old trading port in central Vietnam."
+  },
+  {
+    "region": "seasia",
+    "name": "Huế",
+    "lat": 16.46,
+    "lon": 107.59,
+    "level": 2,
+    "where": "Vietnam",
+    "clue": "The imperial capital of Vietnam's Nguyễn dynasty"
+  },
+  {
+    "region": "seasia",
+    "name": "Luang Prabang",
+    "lat": 19.89,
+    "lon": 102.13,
+    "level": 2,
+    "where": "Laos",
+    "fact": "A royal town of temples on the Mekong in Laos."
+  },
+  {
+    "region": "seasia",
+    "name": "Mount Kinabalu",
+    "lat": 6.08,
+    "lon": 116.56,
+    "level": 2,
+    "where": "Malaysia",
+    "clue": "The highest mountain in Malaysia"
+  },
+  {
+    "region": "seasia",
+    "name": "Lake Toba",
+    "lat": 2.67,
+    "lon": 98.89,
+    "level": 2,
+    "where": "Indonesia",
+    "fact": "A lake filling the caldera of a supervolcano in Sumatra."
+  },
+  {
+    "region": "seasia",
+    "name": "Ayutthaya",
+    "lat": 14.35,
+    "lon": 100.56,
+    "level": 3,
+    "where": "Thailand",
+    "clue": "The capital of Siam until 1767"
+  },
+  {
+    "region": "seasia",
+    "name": "Sukhothai",
+    "lat": 17.02,
+    "lon": 99.7,
+    "level": 3,
+    "where": "Thailand",
+    "fact": "The capital of an early Thai kingdom."
+  },
+  {
+    "region": "seasia",
+    "name": "Chiang Rai",
+    "lat": 19.82,
+    "lon": 99.76,
+    "level": 3,
+    "where": "Thailand",
+    "clue": "Home of Thailand's White Temple"
+  },
+  {
+    "region": "seasia",
+    "name": "Pattaya",
+    "lat": 12.95,
+    "lon": 100.89,
+    "level": 2,
+    "where": "Thailand",
+    "fact": "A beach resort southeast of Bangkok."
+  },
+  {
+    "region": "seasia",
+    "name": "Ko Samui",
+    "lat": 9.5,
+    "lon": 100,
+    "level": 3,
+    "where": "Thailand",
+    "fact": "An island in the Gulf of Thailand."
+  },
+  {
+    "region": "seasia",
+    "name": "Kanchanaburi",
+    "lat": 14.02,
+    "lon": 99.53,
+    "level": 3,
+    "where": "Thailand",
+    "clue": "Home of the bridge on the River Kwai"
+  },
+  {
+    "region": "seasia",
+    "name": "Mandalay",
+    "lat": 21.97,
+    "lon": 96.08,
+    "level": 2,
+    "where": "Myanmar",
+    "clue": "The last royal capital of Burma"
+  },
+  {
+    "region": "seasia",
+    "name": "Inle Lake",
+    "lat": 20.55,
+    "lon": 96.92,
+    "level": 3,
+    "where": "Myanmar",
+    "fact": "Fishers row with one leg on this lake in Myanmar."
+  },
+  {
+    "region": "seasia",
+    "name": "Naypyidaw",
+    "lat": 19.75,
+    "lon": 96.12,
+    "level": 2,
+    "where": "Myanmar",
+    "clue": "The purpose-built capital of Myanmar"
+  },
+  {
+    "region": "seasia",
+    "name": "Golden Rock",
+    "lat": 17.48,
+    "lon": 97.1,
+    "level": 3,
+    "where": "Myanmar",
+    "fact": "A gilded boulder balanced on a cliff edge in Myanmar."
+  },
+  {
+    "region": "seasia",
+    "name": "Plain of Jars",
+    "lat": 19.43,
+    "lon": 103.15,
+    "level": 3,
+    "where": "Laos",
+    "fact": "Thousands of ancient stone jars scattered across Laos."
+  },
+  {
+    "region": "seasia",
+    "name": "Vang Vieng",
+    "lat": 18.93,
+    "lon": 102.45,
+    "level": 3,
+    "where": "Laos",
+    "fact": "A riverside town among limestone peaks in Laos."
+  },
+  {
+    "region": "seasia",
+    "name": "Dien Bien Phu",
+    "lat": 21.39,
+    "lon": 103.02,
+    "level": 2,
+    "where": "Vietnam",
+    "clue": "Where Vietnamese forces defeated the French in 1954"
+  },
+  {
+    "region": "seasia",
+    "name": "Sa Pa",
+    "lat": 22.34,
+    "lon": 103.84,
+    "level": 3,
+    "where": "Vietnam",
+    "fact": "Rice terraces climb the mountains of far northern Vietnam."
+  },
+  {
+    "region": "seasia",
+    "name": "Phong Nha",
+    "lat": 17.46,
+    "lon": 106.29,
+    "level": 3,
+    "where": "Vietnam",
+    "clue": "Home to Sơn Đoòng, the world's largest cave passage"
+  },
+  {
+    "region": "seasia",
+    "name": "Nha Trang",
+    "lat": 12.24,
+    "lon": 109.19,
+    "level": 3,
+    "where": "Vietnam",
+    "fact": "A beach city in south-central Vietnam."
+  },
+  {
+    "region": "seasia",
+    "name": "Da Lat",
+    "lat": 11.94,
+    "lon": 108.44,
+    "level": 3,
+    "where": "Vietnam",
+    "fact": "A cool hill town in Vietnam's highlands, developed by the French."
+  },
+  {
+    "region": "seasia",
+    "name": "Cần Thơ",
+    "lat": 10.15,
+    "lon": 105.5,
+    "level": 3,
+    "where": "Vietnam",
+    "clue": "The largest city of the Mekong Delta"
+  },
+  {
+    "region": "seasia",
+    "name": "Phú Quốc",
+    "lat": 10.23,
+    "lon": 103.96,
+    "level": 3,
+    "where": "Vietnam",
+    "fact": "Vietnam's largest island."
+  },
+  {
+    "region": "seasia",
+    "name": "Tonlé Sap",
+    "lat": 12.88,
+    "lon": 104.07,
+    "level": 3,
+    "where": "Cambodia",
+    "clue": "The largest freshwater lake in Southeast Asia"
+  },
+  {
+    "region": "seasia",
+    "name": "Battambang",
+    "lat": 13.1,
+    "lon": 103.2,
+    "level": 3,
+    "where": "Cambodia",
+    "fact": "A Cambodian city known for its bamboo train."
+  },
+  {
+    "region": "seasia",
+    "name": "Malacca",
+    "lat": 2.19,
+    "lon": 102.25,
+    "level": 2,
+    "where": "Malaysia",
+    "clue": "The strait port the Portuguese seized in 1511"
+  },
+  {
+    "region": "seasia",
+    "name": "George Town, Penang",
+    "lat": 5.41,
+    "lon": 100.33,
+    "level": 3,
+    "where": "Malaysia",
+    "fact": "A Malaysian island city famed for street food."
+  },
+  {
+    "region": "seasia",
+    "name": "Kuching",
+    "lat": 1.56,
+    "lon": 110.34,
+    "level": 3,
+    "where": "Malaysia",
+    "fact": "The capital of Sarawak on Borneo."
+  },
+  {
+    "region": "seasia",
+    "name": "Bandar Seri Begawan",
+    "lat": 4.92,
+    "lon": 114.92,
+    "level": 2,
+    "where": "Brunei",
+    "clue": "The capital of Brunei"
+  },
+  {
+    "region": "seasia",
+    "name": "Gunung Mulu",
+    "lat": 4.04,
+    "lon": 114.81,
+    "level": 3,
+    "where": "Malaysia",
+    "clue": "Home of the Sarawak Chamber, one of the largest cave chambers on Earth"
+  },
+  {
+    "region": "seasia",
+    "name": "Prambanan",
+    "lat": -7.75,
+    "lon": 110.49,
+    "level": 3,
+    "where": "Indonesia",
+    "fact": "A 9th-century Hindu temple complex near Yogyakarta."
+  },
+  {
+    "region": "seasia",
+    "name": "Mount Bromo",
+    "lat": -7.94,
+    "lon": 112.95,
+    "level": 3,
+    "where": "Indonesia",
+    "fact": "An active volcano in a sea of sand in East Java."
+  },
+  {
+    "region": "seasia",
+    "name": "Bandung",
+    "lat": -6.92,
+    "lon": 107.61,
+    "level": 3,
+    "where": "Indonesia",
+    "clue": "Where Asian and African nations met in 1955"
+  },
+  {
+    "region": "seasia",
+    "name": "Palembang",
+    "lat": -2.98,
+    "lon": 104.76,
+    "level": 3,
+    "where": "Indonesia",
+    "clue": "The old capital of the Srivijaya empire in Sumatra"
+  },
+  {
+    "region": "seasia",
+    "name": "Makassar",
+    "lat": -5.13,
+    "lon": 119.41,
+    "level": 3,
+    "where": "Indonesia",
+    "fact": "The largest city on Sulawesi."
+  },
+  {
+    "region": "seasia",
+    "name": "Tana Toraja",
+    "lat": -3.17,
+    "lon": 119.75,
+    "level": 3,
+    "where": "Indonesia",
+    "fact": "A Sulawesi highland region known for elaborate funerals."
+  },
+  {
+    "region": "seasia",
+    "name": "Manado",
+    "lat": 1.49,
+    "lon": 124.84,
+    "level": 3,
+    "where": "Indonesia",
+    "fact": "A diving hub at the northern tip of Sulawesi."
+  },
+  {
+    "region": "seasia",
+    "name": "Nusantara",
+    "lat": -0.97,
+    "lon": 116.71,
+    "level": 3,
+    "where": "Indonesia",
+    "clue": "The city on Borneo built to become Indonesia's capital"
+  },
+  {
+    "region": "seasia",
+    "name": "Pontianak",
+    "lat": -0.08,
+    "lon": 109.37,
+    "level": 3,
+    "where": "Indonesia",
+    "clue": "The Indonesian city on the equator in Borneo"
+  },
+  {
+    "region": "seasia",
+    "name": "Mount Rinjani",
+    "lat": -8.42,
+    "lon": 116.47,
+    "level": 3,
+    "where": "Indonesia",
+    "fact": "A volcano towering over Lombok."
+  },
+  {
+    "region": "seasia",
+    "name": "Mount Tambora",
+    "lat": -8.25,
+    "lon": 117.99,
+    "level": 2,
+    "where": "Indonesia",
+    "clue": "The 1815 eruption that caused the Year Without a Summer"
+  },
+  {
+    "region": "seasia",
+    "name": "Liang Bua",
+    "lat": -8.53,
+    "lon": 120.46,
+    "level": 3,
+    "where": "Indonesia",
+    "clue": "Where remains of the small \"hobbit\" humans were found"
+  },
+  {
+    "region": "seasia",
+    "name": "Batam",
+    "lat": 1.13,
+    "lon": 104.05,
+    "level": 3,
+    "where": "Indonesia",
+    "fact": "An Indonesian island just across from Singapore."
+  },
+  {
+    "region": "seasia",
+    "name": "Banaue Rice Terraces",
+    "lat": 16.93,
+    "lon": 121.13,
+    "level": 3,
+    "where": "Philippines",
+    "fact": "Rice terraces carved into the mountains of Luzon."
+  },
+  {
+    "region": "seasia",
+    "name": "Mayon",
+    "lat": 13.26,
+    "lon": 123.69,
+    "level": 3,
+    "where": "Philippines",
+    "fact": "A near-perfect volcanic cone in the Philippines."
+  },
+  {
+    "region": "seasia",
+    "name": "Vigan",
+    "lat": 17.57,
+    "lon": 120.39,
+    "level": 3,
+    "where": "Philippines",
+    "fact": "A Spanish colonial town in northern Luzon."
+  },
+  {
+    "region": "seasia",
+    "name": "Chocolate Hills",
+    "lat": 9.92,
+    "lon": 124.17,
+    "level": 3,
+    "where": "Philippines",
+    "fact": "Over a thousand grassy mounds on Bohol."
+  },
+  {
+    "region": "seasia",
+    "name": "Davao City",
+    "lat": 7.07,
+    "lon": 125.61,
+    "level": 3,
+    "where": "Philippines",
+    "clue": "The largest city on Mindanao"
+  },
+  {
+    "region": "seasia",
+    "name": "Puerto Princesa",
+    "lat": 10.17,
+    "lon": 118.92,
+    "level": 3,
+    "where": "Philippines",
+    "fact": "A navigable river running through a cave on Palawan."
+  },
+  {
+    "region": "seasia",
+    "name": "Boracay",
+    "lat": 11.98,
+    "lon": 121.92,
+    "level": 2,
+    "where": "Philippines",
+    "fact": "A small Philippine island known for White Beach."
+  },
+  {
+    "region": "seasia",
+    "name": "Mactan",
+    "lat": 10.31,
+    "lon": 124.02,
+    "level": 2,
+    "where": "Philippines",
+    "clue": "Where Ferdinand Magellan was killed in 1521"
+  },
+  {
+    "region": "seasia",
+    "name": "Corregidor",
+    "lat": 14.39,
+    "lon": 120.57,
+    "level": 3,
+    "where": "Philippines",
+    "fact": "An island fortress guarding Manila Bay."
+  },
+  {
+    "region": "seasia",
+    "name": "Baguio",
+    "lat": 16.41,
+    "lon": 120.59,
+    "level": 3,
+    "where": "Philippines",
+    "fact": "The summer capital of the Philippines."
+  },
+  {
+    "region": "seasia",
+    "name": "Zamboanga City",
+    "lat": 6.9,
+    "lon": 122.08,
+    "level": 3,
+    "where": "Philippines",
+    "fact": "A city at the western tip of Mindanao."
+  },
+  {
+    "region": "seasia",
+    "name": "Iloilo City",
+    "lat": 10.7,
+    "lon": 122.57,
+    "level": 3,
+    "where": "Philippines",
+    "fact": "A port city on Panay island."
+  },
+  { "region": "seasia", "name": "Hong Kong", "lat": 22.31, "lon": 114.18, "level": 1 },
+  {
+    "region": "seasia",
+    "name": "Manila",
+    "lat": 14.61,
+    "lon": 120.98,
+    "level": 1,
+    "where": "Philippines"
+  },
+  {
+    "region": "seasia",
+    "name": "Hanoi",
+    "lat": 21.04,
+    "lon": 105.85,
+    "level": 1,
+    "where": "Vietnam"
+  },
+  {
+    "region": "seasia",
+    "name": "Ho Chi Minh City",
+    "lat": 10.78,
+    "lon": 106.69,
+    "level": 2,
+    "where": "Vietnam"
+  },
+  {
+    "region": "seasia",
+    "name": "Bangkok",
+    "lat": 13.75,
+    "lon": 100.51,
+    "level": 1,
+    "where": "Thailand"
+  },
+  {
+    "region": "seasia",
+    "name": "Chiang Mai",
+    "lat": 18.8,
+    "lon": 98.98,
+    "level": 3,
+    "where": "Thailand"
+  },
+  {
+    "region": "seasia",
+    "name": "Phnom Penh",
+    "lat": 11.55,
+    "lon": 104.91,
+    "level": 2,
+    "where": "Cambodia"
+  },
+  {
+    "region": "seasia",
+    "name": "Vientiane",
+    "lat": 17.97,
+    "lon": 102.6,
+    "level": 2,
+    "where": "Laos"
+  },
+  {
+    "region": "seasia",
+    "name": "Yangon",
+    "lat": 16.79,
+    "lon": 96.16,
+    "level": 2,
+    "where": "Myanmar"
+  },
+  {
+    "region": "seasia",
+    "name": "Kuala Lumpur",
+    "lat": 3.17,
+    "lon": 101.7,
+    "level": 2,
+    "where": "Malaysia"
+  },
+  { "region": "seasia", "name": "Singapore", "lat": 1.29, "lon": 103.85, "level": 1 },
+  {
+    "region": "seasia",
+    "name": "Jakarta",
+    "lat": -6.17,
+    "lon": 106.83,
+    "level": 1,
+    "where": "Indonesia"
+  },
+  {
+    "region": "seasia",
+    "name": "Surabaya",
+    "lat": -7.25,
+    "lon": 112.75,
+    "level": 2,
+    "where": "Indonesia"
+  },
+  {
+    "region": "seasia",
+    "name": "Da Nang",
+    "lat": 16.06,
+    "lon": 108.25,
+    "level": 3,
+    "where": "Vietnam"
+  },
+  {
+    "region": "seasia",
+    "name": "Cebu",
+    "lat": 10.32,
+    "lon": 123.9,
+    "level": 3,
+    "where": "Philippines"
+  },
+  {
+    "region": "seasia",
+    "name": "Denpasar",
+    "lat": -8.65,
+    "lon": 115.22,
+    "level": 3,
+    "where": "Indonesia"
+  },
+  {
+    "region": "seasia",
+    "name": "Medan",
+    "lat": 3.58,
+    "lon": 98.65,
+    "level": 2,
+    "where": "Indonesia"
+  }
+]

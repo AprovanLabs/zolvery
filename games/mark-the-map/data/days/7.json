@@ -1,0 +1,449 @@
+[
+  [
+    {
+      "region": "europe",
+      "name": "Colosseum",
+      "lat": 41.89,
+      "lon": 12.49,
+      "level": 1,
+      "where": "Italy",
+      "fact": "Rome's great amphitheater opened in AD 80."
+    },
+    {
+      "region": "africa",
+      "name": "Conakry",
+      "lat": 9.53,
+      "lon": -13.68,
+      "level": 2,
+      "where": "Guinea"
+    },
+    {
+      "region": "eastasia",
+      "name": "Panmunjom",
+      "lat": 37.96,
+      "lon": 126.68,
+      "level": 2,
+      "where": "North and South Korea",
+      "clue": "Where the 1953 Korean War armistice was signed"
+    },
+    {
+      "region": "mideast",
+      "name": "Bandar Abbas",
+      "lat": 27.19,
+      "lon": 56.28,
+      "level": 3,
+      "where": "Iran",
+      "fact": "Iran's main port on the Strait of Hormuz."
+    },
+    {
+      "region": "latin",
+      "name": "Veracruz",
+      "lat": 19.19,
+      "lon": -96.15,
+      "level": 3,
+      "where": "Mexico",
+      "clue": "The Gulf port where Hernán Cortés founded a town in 1519"
+    }
+  ],
+  [
+    {
+      "region": "eastasia",
+      "name": "Chengdu",
+      "lat": 30.67,
+      "lon": 104.07,
+      "level": 2,
+      "where": "China"
+    },
+    {
+      "region": "usa",
+      "name": "Mount Rainier",
+      "lat": 46.85,
+      "lon": -121.76,
+      "level": 2,
+      "where": "Washington",
+      "fact": "This glaciated volcano towers southeast of Seattle."
+    },
+    {
+      "region": "seasia",
+      "name": "Liang Bua",
+      "lat": -8.53,
+      "lon": 120.46,
+      "level": 3,
+      "where": "Indonesia",
+      "clue": "Where remains of the small \"hobbit\" humans were found"
+    },
+    {
+      "region": "africa",
+      "name": "Goma",
+      "lat": -1.66,
+      "lon": 29.22,
+      "level": 3,
+      "where": "DR Congo",
+      "fact": "A city on Lake Kivu below the Nyiragongo volcano."
+    },
+    {
+      "region": "mideast",
+      "name": "Nizwa",
+      "lat": 22.93,
+      "lon": 57.53,
+      "level": 3,
+      "where": "Oman",
+      "fact": "Oman's old inland capital, known for its round fort."
+    }
+  ],
+  [
+    {
+      "region": "seasia",
+      "name": "Dien Bien Phu",
+      "lat": 21.39,
+      "lon": 103.02,
+      "level": 2,
+      "where": "Vietnam",
+      "clue": "Where Vietnamese forces defeated the French in 1954"
+    },
+    {
+      "region": "south",
+      "name": "Guayaquil",
+      "lat": -2.22,
+      "lon": -79.92,
+      "level": 2,
+      "where": "Ecuador"
+    },
+    {
+      "region": "india",
+      "name": "Dushanbe",
+      "lat": 38.56,
+      "lon": 68.77,
+      "level": 2,
+      "where": "Tajikistan"
+    },
+    {
+      "region": "africa",
+      "name": "Kairouan",
+      "lat": 35.68,
+      "lon": 10.1,
+      "level": 3,
+      "where": "Tunisia",
+      "fact": "A holy city of Islam in Tunisia."
+    },
+    {
+      "region": "europe",
+      "name": "Hamburg",
+      "lat": 53.55,
+      "lon": 10,
+      "level": 3,
+      "where": "Germany"
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Serengeti",
+      "lat": -2.4,
+      "lon": 34.6,
+      "level": 1,
+      "where": "Tanzania",
+      "fact": "Millions of wildebeest migrate across these plains."
+    },
+    {
+      "region": "europe",
+      "name": "Giant's Causeway",
+      "lat": 55.24,
+      "lon": -6.51,
+      "level": 2,
+      "where": "United Kingdom",
+      "fact": "About 40,000 basalt columns on the coast of Northern Ireland."
+    },
+    {
+      "region": "india",
+      "name": "Visakhapatnam",
+      "lat": 17.69,
+      "lon": 83.29,
+      "level": 3,
+      "where": "India",
+      "fact": "A major port on India's east coast."
+    },
+    {
+      "region": "usa",
+      "name": "Tucson",
+      "lat": 32.21,
+      "lon": -110.89,
+      "level": 3,
+      "where": "Arizona"
+    },
+    {
+      "region": "latin",
+      "name": "Palenque",
+      "lat": 17.48,
+      "lon": -92.05,
+      "level": 3,
+      "where": "Mexico",
+      "fact": "The tomb of the Maya king Pakal was found in this Chiapas city."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Chicago",
+      "lat": 41.83,
+      "lon": -87.75,
+      "level": 1,
+      "where": "Illinois"
+    },
+    {
+      "region": "south",
+      "name": "Fortaleza",
+      "lat": -3.75,
+      "lon": -38.58,
+      "level": 2,
+      "where": "Brazil"
+    },
+    {
+      "region": "mideast",
+      "name": "Cappadocia",
+      "lat": 38.64,
+      "lon": 34.83,
+      "level": 2,
+      "where": "Turkey",
+      "fact": "Hot-air balloons drift over its fairy chimneys and cave homes."
+    },
+    {
+      "region": "oceania",
+      "name": "Cape York",
+      "lat": -10.69,
+      "lon": 142.53,
+      "level": 3,
+      "where": "Australia",
+      "clue": "The northernmost point of mainland Australia"
+    },
+    {
+      "region": "europe",
+      "name": "Lille",
+      "lat": 50.63,
+      "lon": 3.06,
+      "level": 3,
+      "where": "France",
+      "fact": "The largest city of French Flanders."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "San Diego",
+      "lat": 32.82,
+      "lon": -117.18,
+      "level": 2,
+      "where": "California"
+    },
+    {
+      "region": "south",
+      "name": "Asunción",
+      "lat": -25.29,
+      "lon": -57.64,
+      "level": 2,
+      "where": "Paraguay"
+    },
+    {
+      "region": "seasia",
+      "name": "Hội An",
+      "lat": 15.88,
+      "lon": 108.33,
+      "level": 2,
+      "where": "Vietnam",
+      "fact": "A lantern-lit old trading port in central Vietnam."
+    },
+    {
+      "region": "europe",
+      "name": "Białowieża Forest",
+      "lat": 52.7,
+      "lon": 23.85,
+      "level": 3,
+      "where": "Poland and Belarus",
+      "fact": "Primeval forest where European bison roam."
+    },
+    {
+      "region": "eastasia",
+      "name": "Taroko Gorge",
+      "lat": 24.17,
+      "lon": 121.33,
+      "level": 3,
+      "where": "Taiwan",
+      "fact": "A marble canyon in eastern Taiwan."
+    }
+  ],
+  [
+    {
+      "region": "oceania",
+      "name": "Canberra",
+      "lat": -35.29,
+      "lon": 149.13,
+      "level": 1,
+      "where": "Australia",
+      "clue": "The capital of Australia"
+    },
+    {
+      "region": "usa",
+      "name": "Phoenix",
+      "lat": 33.54,
+      "lon": -112.07,
+      "level": 2,
+      "where": "Arizona"
+    },
+    {
+      "region": "mideast",
+      "name": "Tabriz",
+      "lat": 38.07,
+      "lon": 46.3,
+      "level": 3,
+      "where": "Iran",
+      "fact": "A bazaar city in northwestern Iran."
+    },
+    {
+      "region": "seasia",
+      "name": "Zamboanga City",
+      "lat": 6.9,
+      "lon": 122.08,
+      "level": 3,
+      "where": "Philippines",
+      "fact": "A city at the western tip of Mindanao."
+    },
+    {
+      "region": "africa",
+      "name": "Oran",
+      "lat": 35.7,
+      "lon": -0.63,
+      "level": 3,
+      "where": "Algeria",
+      "fact": "Algeria's second city and the home of raï music."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Houston",
+      "lat": 29.82,
+      "lon": -95.34,
+      "level": 1,
+      "where": "Texas"
+    },
+    {
+      "region": "oceania",
+      "name": "Suva",
+      "lat": -18.13,
+      "lon": 178.44,
+      "level": 2,
+      "where": "Fiji",
+      "clue": "The capital of Fiji"
+    },
+    {
+      "region": "africa",
+      "name": "Rosetta",
+      "lat": 31.4,
+      "lon": 30.42,
+      "level": 2,
+      "where": "Egypt",
+      "clue": "Where the stone that unlocked hieroglyphs was found"
+    },
+    {
+      "region": "europe",
+      "name": "Galway",
+      "lat": 53.27,
+      "lon": -9.05,
+      "level": 3,
+      "where": "Ireland",
+      "fact": "A music-filled city on Ireland's west coast."
+    },
+    {
+      "region": "india",
+      "name": "Samarkand",
+      "lat": 39.67,
+      "lon": 66.94,
+      "level": 3,
+      "where": "Uzbekistan"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Miami",
+      "lat": 25.79,
+      "lon": -80.23,
+      "level": 1,
+      "where": "Florida"
+    },
+    {
+      "region": "africa",
+      "name": "Fez",
+      "lat": 34.04,
+      "lon": -5,
+      "level": 2,
+      "where": "Morocco",
+      "clue": "Home of al-Qarawiyyin, founded in 859"
+    },
+    {
+      "region": "south",
+      "name": "Trujillo",
+      "lat": -8.11,
+      "lon": -79.03,
+      "level": 3,
+      "where": "Peru",
+      "fact": "A colonial city on Peru's northern coast."
+    },
+    {
+      "region": "eastasia",
+      "name": "Yinchuan",
+      "lat": 38.49,
+      "lon": 106.23,
+      "level": 3,
+      "where": "China",
+      "fact": "Near the tombs of the Western Xia emperors."
+    },
+    {
+      "region": "europe",
+      "name": "Lascaux",
+      "lat": 45.05,
+      "lon": 1.17,
+      "level": 3,
+      "where": "France",
+      "fact": "Prehistoric paintings of bulls and horses cover this French cave."
+    }
+  ],
+  [
+    {
+      "region": "mideast",
+      "name": "Dubai",
+      "lat": 25.23,
+      "lon": 55.28,
+      "level": 1,
+      "where": "United Arab Emirates"
+    },
+    { "region": "africa", "name": "Kano", "lat": 12, "lon": 8.52, "level": 2, "where": "Nigeria" },
+    {
+      "region": "europe",
+      "name": "Cliffs of Moher",
+      "lat": 52.94,
+      "lon": -9.47,
+      "level": 2,
+      "where": "Ireland",
+      "fact": "Sea cliffs rising over 200 meters on Ireland's Atlantic coast."
+    },
+    {
+      "region": "oceania",
+      "name": "Mount Isa",
+      "lat": -20.73,
+      "lon": 139.5,
+      "level": 3,
+      "where": "Australia",
+      "fact": "A mining city in outback Queensland."
+    },
+    {
+      "region": "usa",
+      "name": "Independence",
+      "lat": 39.09,
+      "lon": -94.41,
+      "level": 3,
+      "where": "Missouri",
+      "clue": "A main starting point of the Oregon Trail, in Missouri"
+    }
+  ]
+]
