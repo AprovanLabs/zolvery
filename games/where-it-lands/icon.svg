@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Where It Lands</title>
+  <rect x="18" y="146" width="220" height="76" rx="20"/>
+  <path d="M112 146h76v76h-76z" fill="#ff9a62"/>
+  <path d="M150 200V100" fill="none"/>
+  <circle cx="150" cy="70" r="40"/>
+  <circle cx="150" cy="70" r="10" fill="#111"/>
+</svg>

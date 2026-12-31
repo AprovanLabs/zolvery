@@ -1,0 +1,491 @@
+/* Setup */
+.w-setup,
+.w-choose {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.w-setup[data-low] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 12px 24px;
+}
+.w-setup[data-low] > .z-heading {
+  grid-column: 1 / -1;
+}
+.w-sample {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 16px 18px;
+  border: var(--z-line-thin) solid var(--z-faint);
+  border-radius: var(--z-radius-lg);
+}
+.w-sample p,
+.w-ask {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Play */
+.w-play,
+.w-table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.w-table,
+.w-play > .z-handoff {
+  flex: 1;
+  min-height: 0;
+}
+.w-table {
+  justify-content: space-between;
+}
+.w-play > .z-handoff {
+  gap: 12px;
+}
+.w-play .z-handoff-stage {
+  flex: 1;
+}
+.w-play .z-handoff-body {
+  gap: 8px;
+}
+.w-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 28px;
+  font-weight: 600;
+}
+.w-bar .z-party-shared {
+  width: auto;
+}
+/* Swap and hide share one row inside the private panel. */
+.w-play > .z-handoff[data-open] > .z-party-actions {
+  display: none;
+}
+.lands *,
+.lands *::before,
+.lands *::after {
+  box-sizing: border-box;
+}
+.w-table > .z-heading {
+  flex: none;
+  align-content: start;
+}
+.w-table > .z-heading > p {
+  min-height: 2.7em;
+}
+.w-play .z-party-actions {
+  flex: none;
+  width: 100%;
+  min-height: 54px;
+}
+.w-play .z-party-actions .z-button {
+  min-height: 50px;
+  white-space: nowrap;
+}
+
+/* The line */
+.w-slider {
+  --w-thick: 76px;
+  --w-side: 52px;
+  display: grid;
+  grid-template: "a b" auto "t t" auto / 1fr 1fr;
+  gap: 8px 24px;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.w-end {
+  display: flex;
+  align-items: flex-end;
+  min-height: 2.3em;
+  font: 800 32px / 1.15 var(--z-display);
+  text-wrap: balance;
+}
+.w-end:first-child {
+  grid-area: a;
+}
+.w-end:last-child {
+  grid-area: b;
+  justify-content: flex-end;
+  text-align: right;
+}
+.w-track {
+  grid-area: t;
+  position: relative;
+  padding: var(--w-side) 14px;
+  border-radius: var(--z-radius-lg);
+  outline-offset: -2px;
+}
+.w-track[data-live] {
+  cursor: pointer;
+  touch-action: none;
+}
+.w-track[data-dragging] {
+  cursor: grabbing;
+}
+.w-rail {
+  position: relative;
+  height: var(--w-thick);
+}
+.w-line {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--z-soft);
+}
+.w-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: inherit;
+}
+.w-tick {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  top: 30%;
+  bottom: 30%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--z-faint);
+}
+.w-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--at) * 100%);
+  width: calc(var(--len) * 100%);
+  background: var(--z-tint);
+  border-inline: var(--z-line-thin) solid var(--z-ink);
+  animation: z-rise calc(var(--z-speed) * 3) ease-out backwards;
+}
+.w-band[data-strong] {
+  background: var(--z-accent);
+}
+.w-worth {
+  position: absolute;
+  top: calc(100% + 18px);
+  left: calc(var(--at) * 100%);
+  translate: -50% 0;
+  color: var(--z-muted);
+  font: 800 18px / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+}
+.w-worth[data-strong] {
+  color: var(--z-ink);
+  font-size: 22px;
+}
+.w-marker,
+.w-ghost {
+  position: absolute;
+  top: -10px;
+  bottom: -8px;
+  left: calc(var(--at) * 100%);
+  width: 0;
+}
+.w-marker {
+  transition: left calc(var(--z-speed) * 0.8) ease-out;
+}
+.w-track[data-dragging] .w-marker {
+  transition: none;
+}
+.w-marker::before {
+  content: "";
+  position: absolute;
+  inset: -16px -20px;
+}
+.w-marker > i,
+.w-ghost > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -2.5px;
+  width: 5px;
+  border-radius: 3px;
+  background: var(--z-ink);
+  box-shadow: 0 0 0 2px var(--z-paper);
+}
+.w-marker::after {
+  content: "";
+  position: absolute;
+  left: -15px;
+  top: -22px;
+  width: 30px;
+  height: 30px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  box-shadow: var(--z-shadow-sm);
+  transition: scale var(--z-speed);
+}
+.w-track:not([data-live]) .w-marker::after {
+  background: var(--z-ink);
+  box-shadow: none;
+}
+.w-track[data-dragging] .w-marker::after {
+  scale: 1.15;
+}
+.w-ghost > i {
+  left: -2px;
+  width: 4px;
+  background: var(--z-muted);
+  opacity: 0.7;
+}
+.w-ghost > small {
+  position: absolute;
+  bottom: calc(100% + 30px);
+  left: 0;
+  translate: calc(var(--pull) * -100%) 0;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  white-space: nowrap;
+}
+.w-slider:not([data-upright]) .w-track {
+  padding-top: 68px;
+}
+
+/* Upright on phones */
+.w-slider[data-upright] {
+  --w-thick: 88px;
+  flex: 1;
+  min-height: 0;
+  grid-template: "a" auto "t" minmax(160px, 1fr) "b" auto / 1fr;
+  gap: 4px;
+}
+.w-slider[data-upright] .w-end {
+  justify-content: center;
+  align-items: center;
+  min-height: 1.3em;
+  font-size: 24px;
+  text-align: center;
+}
+.w-slider[data-upright] .w-end:first-child {
+  align-items: flex-end;
+}
+.w-slider[data-upright] .w-end:last-child {
+  align-items: flex-start;
+}
+.w-slider[data-upright] .w-track {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0;
+}
+.w-slider[data-upright] .w-rail {
+  width: var(--w-thick);
+  height: 100%;
+}
+.w-slider[data-upright] :is(.w-tick, .w-band, .w-worth, .w-marker, .w-ghost) {
+  top: calc(var(--at) * 100%);
+  bottom: auto;
+  left: 0;
+}
+.w-slider[data-upright] .w-tick {
+  left: 30%;
+  right: 30%;
+  width: auto;
+  height: 2px;
+  margin: -1px 0 0;
+}
+.w-slider[data-upright] .w-band {
+  right: 0;
+  width: auto;
+  height: calc(var(--len) * 100%);
+  border-inline: 0;
+  border-block: var(--z-line-thin) solid var(--z-ink);
+}
+.w-slider[data-upright] .w-worth {
+  left: auto;
+  right: calc(100% + 24px);
+  translate: 0 -50%;
+}
+.w-slider[data-upright] :is(.w-marker, .w-ghost) {
+  left: -10px;
+  right: -10px;
+  width: auto;
+  height: 0;
+  transition-property: top;
+}
+.w-slider[data-upright] .w-marker::before {
+  inset: -22px -40px -22px -16px;
+}
+.w-slider[data-upright] :is(.w-marker, .w-ghost) > i {
+  inset: -2.5px 0 auto;
+  width: auto;
+  height: 5px;
+}
+.w-slider[data-upright] .w-ghost > i {
+  top: -2px;
+  height: 4px;
+}
+.w-slider[data-upright] .w-marker::after {
+  left: auto;
+  right: -26px;
+  top: -17px;
+  width: 34px;
+  height: 34px;
+}
+.w-slider[data-upright] .w-ghost > small {
+  bottom: auto;
+  top: 0;
+  left: auto;
+  right: calc(100% + 12px);
+  translate: 0 -50%;
+}
+
+.w-band[data-from] {
+  border-left-width: 0;
+}
+.w-band[data-to] {
+  border-right-width: 0;
+}
+.w-slider[data-upright] .w-band[data-from] {
+  border-top-width: 0;
+}
+.w-slider[data-upright] .w-band[data-to] {
+  border-bottom-width: 0;
+}
+.w-play[data-upright],
+.w-play[data-upright] > :is(.w-table, .z-handoff) {
+  gap: 8px;
+}
+.w-track:focus-visible {
+  outline: none;
+}
+.w-track:focus-visible .w-marker::after {
+  outline: 3px solid var(--z-seat-0);
+  outline-offset: 3px;
+}
+.w-slider[data-upright] .w-worth {
+  font-size: 16px;
+}
+.w-slider[data-upright] .w-worth[data-strong] {
+  font-size: 20px;
+}
+/* A short screen held sideways */
+.w-play[data-low],
+.w-play[data-low] > :is(.w-table, .z-handoff) {
+  gap: 4px;
+}
+.w-play[data-low] .z-heading > p {
+  min-height: 0;
+}
+.w-play[data-low] .z-heading h2 {
+  font-size: 22px;
+}
+.w-play[data-low] .w-slider {
+  --w-thick: 48px;
+  gap: 0 24px;
+}
+.w-play[data-low] .w-end {
+  min-height: 0;
+  font-size: 22px;
+}
+.w-play[data-low] .w-track {
+  padding: 52px 14px 36px;
+}
+.w-play[data-low] .w-worth {
+  top: calc(100% + 13px);
+}
+.w-play[data-low] .w-ghost > small {
+  bottom: calc(100% + 26px);
+}
+.w-play[data-low] .z-party-actions,
+.w-play[data-low] .z-party-actions .z-button {
+  min-height: 44px;
+}
+.w-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  color: var(--z-muted);
+  font: 700 15px / 1.25 var(--z-body);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Inside the private panel, where there is no marker */
+.z-handoff-body .w-slider:not([data-upright]) {
+  --w-thick: 72px;
+  margin-block: auto;
+}
+.z-handoff-body .w-slider:not([data-upright]) .w-end {
+  min-height: 1.15em;
+  font-size: 30px;
+}
+.z-handoff-body .w-slider:not([data-upright]) .w-track {
+  padding: 8px 6px 40px;
+}
+.z-handoff-body .w-slider[data-upright] .w-end {
+  font-size: 22px;
+}
+.z-handoff-body .w-slider:not([data-upright]) .w-ghost > small {
+  display: none;
+}
+
+/* The example before a game */
+.w-sample .w-slider {
+  --w-thick: 36px;
+  gap: 0 12px;
+}
+.w-sample .w-end {
+  min-height: 0;
+  font-size: 22px;
+}
+.w-sample .w-slider .w-track {
+  padding: 34px 8px 36px;
+}
+.w-sample .w-worth {
+  top: calc(100% + 12px);
+  font-size: 15px;
+}
+.w-sample .w-worth[data-strong] {
+  font-size: 18px;
+}
+.w-sample .w-marker::after {
+  left: -11px;
+  top: -16px;
+  width: 22px;
+  height: 22px;
+}
+.w-play[data-low] .z-handoff-body .w-slider {
+  --w-thick: 40px;
+}
+.w-play[data-low] .z-handoff-body .w-end {
+  font-size: 22px;
+}
+.w-play[data-low] .z-handoff-body .w-track {
+  padding-bottom: 32px;
+}
+.w-play[data-low] .z-handoff-body {
+  gap: 4px;
+}
+.w-play[data-low] .z-handoff-body .w-track {
+  padding-top: 2px;
+}
+.w-play[data-low] .w-bar {
+  min-height: 22px;
+}
+.w-play[data-low] .w-table .w-track {
+  padding-top: 46px;
+}
+.w-play[data-low] .w-ghost > small {
+  bottom: calc(100% + 24px);
+  font-size: 12px;
+}
