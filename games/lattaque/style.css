@@ -1,0 +1,93 @@
+.z-board.lattaque {
+  gap: 12px;
+}
+.lattaque .la-hint {
+  min-height: 40px;
+}
+.la-foot {
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+}
+.la-foot .z-row {
+  justify-content: center;
+}
+.lattaque .z-cell > .z-token {
+  --z-t: calc(var(--z-c) * 0.78);
+}
+.lattaque .z-cell[data-mark="ring"] > .z-token {
+  --z-t: calc(var(--z-c) * 0.66);
+}
+.lattaque .z-cell[data-mark="ring"]::after {
+  opacity: 0.8;
+}
+.lattaque .z-cell[data-mark="ring"]:has(> [data-shape="square"])::after {
+  border-radius: 24%;
+}
+.lattaque .z-token.la-moved {
+  background: color-mix(in srgb, var(--z-fill) 40%, white);
+}
+.lattaque .z-token > .z-figure.la-trap {
+  --z-fig: calc(var(--z-t) * 0.62);
+}
+.la-seen {
+  position: absolute;
+  top: -18%;
+  right: -18%;
+  display: grid;
+  place-items: center;
+  width: 46%;
+  aspect-ratio: 1;
+  border: 2px solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+}
+.la-seen > .z-figure {
+  --z-fig: calc(var(--z-t) * 0.34);
+  stroke-width: 4;
+}
+.la-fell {
+  display: grid;
+  opacity: 0.45;
+}
+.la-fell > .z-token {
+  --z-t: calc(var(--z-c) * 0.6);
+  border-style: dashed;
+}
+.la-army {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.la-roster {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.la-roster li {
+  display: grid;
+}
+.la-roster li[data-gone] {
+  position: relative;
+}
+.la-roster li[data-gone] > .z-token {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+.la-roster li[data-gone]::after {
+  content: "";
+  position: absolute;
+  inset: 50% -2px auto;
+  height: 2px;
+  background: var(--z-muted);
+  rotate: -45deg;
+}
+.la-key {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--z-muted);
+}
