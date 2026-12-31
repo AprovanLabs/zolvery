@@ -82,7 +82,7 @@ export const lag = (page: Page, ms: number, jitter = 0) =>
       } as any;
       const socket = WebSocket.prototype.send as (d: unknown) => void;
       const b = later();
-      WebSocket.prototype.send = function (this: RTCDataChannel, d: any) {
+      WebSocket.prototype.send = function (this: WebSocket, d: any) {
         b(() => this.readyState === WebSocket.OPEN && socket.call(this, d));
       };
     },
