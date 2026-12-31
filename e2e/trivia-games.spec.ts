@@ -117,12 +117,12 @@ test('names items in Fill the List @phone', async ({ page }) => {
 
 test('restores places in Missing Countries @phone', async ({ page }) => {
   const { game, button, say, errors, status } = await open(page, 'missing-countries');
-  await expect(game.locator('path[data-is="gone"]')).toHaveCount(5);
+  await expect(game.locator('path[data-kind="gone"]')).toHaveCount(5);
   const title = await game.locator('h2').textContent();
   const r = bank<Region>('missing-countries', 'regions/').find((x) => x.title === title)!;
   await button(/^Hint/).click();
-  await expect(game.locator('path[data-is="hint"]')).toHaveCount(1);
-  const letter = (await game.locator('.mc-hint').textContent())!;
+  await expect(game.locator('path[data-kind="hint"]')).toHaveCount(1);
+  const letter = (await game.locator('.z-map-pin text').textContent())!;
   // Try names with that letter until one fits or misses run low.
   const tries = r.places.filter((p) => p.level && p.name[0] === letter).slice(0, 4);
   for (const p of tries) {
@@ -132,7 +132,7 @@ test('restores places in Missing Countries @phone', async ({ page }) => {
   await button('Give up').click();
   await button('Show answers').click();
   await expect(page.getByText(/Found \d of 5/)).toBeVisible();
-  await expect(game.locator('.mc-name')).toHaveCount(5);
+  await expect(game.locator('.z-map-name')).toHaveCount(5);
   expect(errors).toEqual([]);
 });
 

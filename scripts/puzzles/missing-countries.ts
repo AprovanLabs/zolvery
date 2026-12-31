@@ -1,6 +1,7 @@
 // Builds the regional maps of Missing Countries from Natural Earth.
 // `pnpm puzzles missing-countries` reports what it would write; `--yes` writes it.
 import { type Chart, type Place, REGIONS, type Region } from '../../games/missing-countries/atlas';
+import { type MapChart, onChart } from '../../packages/kit/src/play/geo';
 import { countries, states } from './trivia/facts';
 import { emit, type Ring, type Shape, stateShapes, worldShapes } from './trivia/source';
 
@@ -21,7 +22,7 @@ interface Spec {
 
 const SPECS: Record<string, Spec> = {
   'west-europe': {
-    at: [5, 49.5],
+    at: [4, 48.5],
     span: 33,
     ids: 'PRT ESP FRA GBR IRL BEL NLD LUX CHE ITA DEU AUT DNK NOR SWE CZE SVN',
     stay: 'NOR SWE',
@@ -37,7 +38,7 @@ const SPECS: Record<string, Spec> = {
     ids: 'MAR DZA TUN LBY EGY MRT MLI NER TCD SDN SEN GMB GNB GIN SLE LBR CIV BFA GHA TGO BEN NGA CMR CAF',
   },
   'south-africa': {
-    at: [28, -12],
+    at: [28, -14],
     span: 54,
     ids: 'KEN UGA COD COG GAB RWA BDI TZA AGO ZMB MWI MOZ ZWE BWA NAM ZAF SWZ LSO MDG',
   },
@@ -71,21 +72,6 @@ const SPECS: Record<string, Spec> = {
   },
   'us-east': { at: [-82.5, 36.5], span: 29, us: true, keep: (_, [x]) => x >= -96 },
 };
-
-const rad = Math.PI / 180;
-/** Lambert azimuthal equal-area around a center, in degrees of arc. */
-function project([lon0, lat0]: P) {
-  const s0 = Math.sin(lat0 * rad);
-  const c0 = Math.cos(lat0 * rad);
-  return ([lon, lat]: P): P => {
-    const l = (lon - lon0) * rad;
-    const s = Math.sin(lat * rad);
-    const c = Math.cos(lat * rad);
-    const d = 1 + s0 * s + c0 * c * Math.cos(l);
-    const k = Math.sqrt(2 / Math.max(d, 0.05)) / rad;
-    return [k * c * Math.sin(l), k * (c0 * s - s0 * c * Math.cos(l))];
-  };
-}
 
 const PAD = 20;
 function clip(ring: P[]): P[] {
@@ -187,11 +173,21 @@ const files: Record<string, unknown> = {};
 files.names = [...countries.map((c) => c.entry), ...states.map((s) => s.entry)];
 
 for (const [id, spec] of Object.entries(SPECS)) {
-  const proj = project(spec.at);
-  const k = W / spec.span;
-  const to = (p: P): P => {
-    const [x, y] = proj(p);
-    return [W / 2 + x * k, H / 2 - y * k];
+  const ky = W / spec.span;
+  const kx = ky * Math.cos((spec.at[1] * Math.PI) / 180);
+  const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
+  const base: MapChart = {
+    west: r4(spec.at[0] - W / 2 / kx),
+    north: r4(spec.at[1] + H / 2 / ky),
+    kx: r4(kx),
+    ky: r4(ky),
+    width: W,
+    height: H,
+    land: '',
+  };
+  const to = ([lon, lat]: P): P => {
+    const p = onChart(base, { lat, lon });
+    return [p.x, p.y];
   };
   const far = (r: Ring) => {
     // Skip land on the far side of the globe.
@@ -220,7 +216,7 @@ for (const [id, spec] of Object.entries(SPECS)) {
     ? spec.ids.split(' ')
     : facts.filter((f) => spec.keep!(f.id, f.at)).map((f) => f.id);
   const stay = new Set((spec.stay ?? '').split(' '));
-  const chart: Chart = { w: W, h: H, back: '', shapes: {} };
+  const chart: Chart = { ...base, shapes: {} };
   const places: Place[] = [];
   const report: string[] = [];
   for (const f of facts) {
@@ -250,7 +246,7 @@ for (const [id, spec] of Object.entries(SPECS)) {
     ...source.filter((s) => !chart.shapes[s.id]),
     ...(spec.us ? world.filter((s) => s.id !== 'USA') : []),
   ];
-  chart.back = others.map((s) => draw(rings(s, 12), 1)).join('');
+  chart.land = others.map((s) => draw(rings(s, 12), 1)).join('');
   const region: Region = {
     id,
     title: REGIONS[id],

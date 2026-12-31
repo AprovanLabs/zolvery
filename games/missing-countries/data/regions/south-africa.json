@@ -31,7 +31,7 @@
     { "id": "MWI", "name": "Malawi", "level": 1, "near": ["MOZ", "TZA", "ZMB"] },
     { "id": "NAM", "name": "Namibia", "level": 1, "near": ["AGO", "BWA", "ZAF", "ZMB"] },
     { "id": "RWA", "name": "Rwanda", "level": 2, "near": ["BDI", "COD", "TZA", "UGA"] },
-    { "id": "SWZ", "name": "Eswatini|Swaziland", "level": 0, "near": ["MOZ", "ZAF"] },
+    { "id": "SWZ", "name": "Eswatini|Swaziland", "level": 1, "near": ["MOZ", "ZAF"] },
     {
       "id": "TZA",
       "name": "Tanzania",

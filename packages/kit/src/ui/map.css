@@ -53,7 +53,34 @@
   stroke: #c9d5e2;
   stroke-width: 1.2;
 }
-.z-map[data-zoom] :is(.z-map-land, .z-map-lake, .z-map-borders, .z-map-rivers) {
+.z-map-area {
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.z-map-area[data-tone="accent"] {
+  fill: var(--z-accent);
+}
+.z-map-area[data-tone="good"] {
+  fill: var(--z-good);
+}
+.z-map-area[data-tone="hold"] {
+  fill: var(--z-hold);
+}
+.z-map-area[data-tone="bad"] {
+  fill: var(--z-bad);
+}
+.z-map-area[data-tone="soft"] {
+  fill: var(--z-faint);
+}
+.z-map-area[data-empty] {
+  fill: none;
+  stroke: #7d8ea3;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.z-map[data-zoom] :is(.z-map-land, .z-map-lake, .z-map-borders, .z-map-rivers, .z-map-area) {
   vector-effect: non-scaling-stroke;
 }
 .z-map-line {

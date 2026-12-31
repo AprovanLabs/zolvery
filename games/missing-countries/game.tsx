@@ -5,8 +5,12 @@ import {
   dayNumber,
   defineGame,
   entryName,
+  type MapArea,
+  type MapPin,
   Meter,
   matchTyped,
+  offChart,
+  RegionMap,
   refuse,
   Stat,
   Stats,
@@ -186,85 +190,57 @@ export const game = defineGame({
   },
 });
 
-const W = 600;
-const H = 520;
-
-/** Spreads labels apart so they stay readable. */
-function labels(chart: Chart, gaps: Gap[]) {
-  const out = gaps
-    .filter((g) => g.name && chart.shapes[g.id])
-    .map((g) => {
-      const [, x, y] = chart.shapes[g.id];
-      const half = g.name.length * 6 + 6;
-      return {
-        g,
-        x: Math.max(half, Math.min(W - half, x)),
-        y: Math.max(24, Math.min(H - 10, y + 7)),
-        half,
-      };
-    })
-    .sort((a, b) => a.y - b.y);
-  for (let i = 1; i < out.length; i++)
-    for (let j = 0; j < i; j++) {
-      const a = out[j];
-      const b = out[i];
-      if (Math.abs(a.x - b.x) < a.half + b.half && Math.abs(a.y - b.y) < 24) b.y = a.y + 24;
-    }
-  return out;
-}
-
 function MapView({ s }: { s: Seen }) {
   const chart = useData<Chart>(`maps/${s.region}`);
   const gaps = new Map(s.gaps.map((g) => [g.id, g]));
   const named = s.gaps.filter((g) => g.name).map((g) => g.name);
-  const label = `Map of ${s.title}${named.length ? `, showing ${named.join(', ')}` : ''}`;
+  const kindOf = (g?: Gap) =>
+    !g ? 'land' : g.found ? 'found' : s.done ? 'missed' : g.hint ? 'hint' : 'gone';
+  const tones = {
+    land: undefined,
+    gone: undefined,
+    found: 'good',
+    missed: 'soft',
+    hint: 'hold',
+  } as const;
+  const areas: MapArea[] = chart
+    ? Object.entries(chart.shapes).map(([id, [d]]) => {
+        const kind = kindOf(gaps.get(id));
+        return { id, d, kind, tone: tones[kind], empty: kind === 'gone' };
+      })
+    : [];
+  // Empty areas go underneath so their neighbors' borders stay whole.
+  areas.sort((a, b) => Number(!!b.empty) - Number(!!a.empty));
+  const pins: MapPin[] = [];
+  if (chart)
+    for (const g of s.gaps) {
+      const shape = chart.shapes[g.id];
+      const kind = kindOf(g);
+      if (!shape || kind === 'gone') continue;
+      const at = offChart(chart, shape[1], shape[2]);
+      pins.push(
+        kind === 'hint'
+          ? { ...at, kind, tone: 'hold', size: 14, mark: g.hint }
+          : {
+              ...at,
+              kind,
+              name: g.name,
+              size: 5,
+              tone: kind === 'found' ? 'good' : undefined,
+              faint: kind === 'missed',
+            },
+      );
+    }
   return (
-    <div className="mc-map z-grow">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} aria-busy={!chart || undefined}>
-        {chart && (
-          <>
-            <path className="mc-back" d={chart.back} />
-            {Object.entries(chart.shapes).map(([id, [d]]) => {
-              const g = gaps.get(id);
-              const state = !g
-                ? 'land'
-                : g.found
-                  ? 'found'
-                  : s.done
-                    ? 'missed'
-                    : g.hint
-                      ? 'hint'
-                      : 'gone';
-              return (
-                <path
-                  key={`${id}${state}`}
-                  className={g?.found ? 'z-appear' : undefined}
-                  data-is={state}
-                  d={d}
-                />
-              );
-            })}
-            {s.gaps.map((g) =>
-              g.hint && !g.name && chart.shapes[g.id] ? (
-                <text
-                  key={g.id}
-                  className="mc-hint"
-                  x={chart.shapes[g.id][1]}
-                  y={chart.shapes[g.id][2] + 9}
-                >
-                  {g.hint}
-                </text>
-              ) : null,
-            )}
-            {labels(chart, s.gaps).map(({ g, x, y }) => (
-              <text key={g.id} className="mc-name" x={x} y={y}>
-                {g.name}
-              </text>
-            ))}
-          </>
-        )}
-      </svg>
-    </div>
+    <RegionMap
+      className="mc-map"
+      chart={chart}
+      size={[600, 520]}
+      zoom={3}
+      areas={areas}
+      pins={pins}
+      label={`Map of ${s.title}${named.length ? `, showing ${named.join(', ')}` : ''}`}
+    />
   );
 }
 

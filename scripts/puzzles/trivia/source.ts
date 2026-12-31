@@ -1,34 +1,10 @@
-// Open data the trivia games are built from, fetched once and cached.
-import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+// Open data the trivia games are built from.
 import { chance, deriveSeed } from 'zolvery/runtime';
+import { api, emit, naturalEarth } from '../sources';
 
+export { emit };
 export const HERE = 'scripts/puzzles/trivia';
-const CACHE = process.env.TRIVIA_CACHE ?? 'node_modules/.cache/zolvery/trivia';
-const AGENT = {
-  'User-Agent': 'ZolveryContentBuilder/1.0 (https://github.com/AprovanLabs/zolvery)',
-};
-const NATURAL_EARTH =
-  'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/ca96624a56bd078437bca8184e78163e5039ad19/geojson';
-
-export async function fetchJson(url: string): Promise<any> {
-  const file = join(CACHE, `${createHash('sha1').update(url).digest('hex')}.json`);
-  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
-  for (let tries = 0; ; tries++) {
-    const r = await fetch(url, { headers: AGENT, signal: AbortSignal.timeout(90_000) });
-    if (r.ok) {
-      const text = await r.text();
-      const value = JSON.parse(text);
-      mkdirSync(CACHE, { recursive: true });
-      writeFileSync(file, text);
-      return value;
-    }
-    if (tries >= 2 || (r.status !== 429 && r.status < 500))
-      throw new Error(`${r.status} from ${url.slice(0, 120)}`);
-    await new Promise((go) => setTimeout(go, 5000 * (tries + 1)));
-  }
-}
+export const fetchJson = api;
 
 export async function sparql(query: string): Promise<Record<string, string>[]> {
   const q = `${query.replace(
@@ -60,8 +36,7 @@ const polysOf = (g: any): Ring[][] => (g.type === 'Polygon' ? [g.coordinates] : 
 
 /** Natural Earth countries at 1:50m. */
 export async function worldShapes(): Promise<Shape[]> {
-  const g = await fetchJson(`${NATURAL_EARTH}/ne_50m_admin_0_countries.geojson`);
-  const shapes: Shape[] = g.features.map((f: any) => ({
+  const shapes: Shape[] = (await naturalEarth('admin_0_countries')).map((f: any) => ({
     id: f.properties.ADM0_A3,
     props: f.properties,
     polys: polysOf(f.geometry),
@@ -86,8 +61,7 @@ export async function worldShapes(): Promise<Shape[]> {
 
 /** Natural Earth states and provinces at 1:50m. */
 export async function stateShapes(country: string): Promise<Shape[]> {
-  const g = await fetchJson(`${NATURAL_EARTH}/ne_50m_admin_1_states_provinces.geojson`);
-  return g.features
+  return (await naturalEarth('admin_1_states_provinces'))
     .filter((f: any) => f.properties.adm0_a3 === country)
     .map((f: any) => ({
       id: f.properties.postal,
@@ -118,23 +92,3 @@ export function touching(shapes: Shape[]): Map<string, Map<string, number>> {
 
 export const seed = async (...parts: string[]) =>
   chance(await deriveSeed('zolvery-trivia', ...parts));
-
-/** Writes a game's data files, or reports them without `--yes`. */
-export function emit(slug: string, files: Record<string, unknown>) {
-  const root = join('games', slug, 'data');
-  const all = Object.entries(files).map(([k, v]) => [k, `${JSON.stringify(v)}\n`] as const);
-  const size = all.reduce((n, [, t]) => n + t.length, 0);
-  const most = Math.max(...all.map(([, t]) => t.length));
-  console.log(`${slug}: ${all.length} files, ${Math.round(size / 1024)} KB, largest ${most}`);
-  if (!process.argv.includes('--yes')) {
-    console.log(`Dry run. Add --yes to write ${root}`);
-    return;
-  }
-  rmSync(root, { recursive: true, force: true });
-  for (const [k, t] of all) {
-    const f = join(root, `${k}.json`);
-    mkdirSync(dirname(f), { recursive: true });
-    writeFileSync(f, t);
-  }
-  console.log(`Wrote ${root}`);
-}

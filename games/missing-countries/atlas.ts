@@ -1,5 +1,6 @@
 // Regions of Missing Countries. `regions/<id>` is read by the rules and
 // `maps/<id>` by the view.
+import type { MapChart } from 'zolvery';
 
 export const GONE = 5;
 export const MISSES = 5;
@@ -16,11 +17,8 @@ export type Region = { id: string; title: string; kind: string; places: Place[] 
 /** What the rules load: the region, and every other name a player might try. */
 export type Content = [Region, string[]];
 
-export type Chart = {
-  w: number;
-  h: number;
-  /** Land around the region. */
-  back: string;
+/** A map whose `land` is the ground around the region. */
+export type Chart = MapChart & {
   /** Outline and label point of each place. */
   shapes: Record<string, [path: string, x: number, y: number]>;
 };

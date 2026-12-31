@@ -12,4 +12,4 @@ Sources shared by Fits Both, Fact Pairs, Fill the List, and Missing Countries.
 2. `pnpm puzzles trivia-check` lists pairs that Wikidata doesn't confirm.
 3. Rerun `pnpm puzzles <slug> --yes` for each game. If the number of files changes, update the count in that game's `game.tsx`.
 
-Downloads are cached in `node_modules/.cache/zolvery/trivia`. Delete that folder to fetch fresh data.
+Downloads are cached in `node_modules/.cache/zolvery/sources`. Delete that folder to fetch fresh data.

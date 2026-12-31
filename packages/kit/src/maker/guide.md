@@ -105,6 +105,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - Prefer play that needs only the words you ship, such as building, unscrambling, or finding them. Where players guess freely, accept any letters of the right length, or ship a generous list.
 - Show letters as tiles with `<Keypad>`, `<Grid>`, or `<LetterRack>`, and avoid a bare text field.
 - To spell words from letter tiles, check that a rack holds a word's letters with `tilesFor(rack, word)`. In the view, `const s = useSpelling(rack, { onEnter: (w) => send(() => move('play', w)) })` handles typing, and `<LetterRack spelling={s} />` draws the tiles. `s.shuffle()` and `s.clear()` suit buttons.
+- For typed quiz answers, find the entry with `matchTyped(text, ['United States|USA', ...])`, which forgives small typos, and take input with `<TypedAnswer label onAnswer={(t) => move('guess', t)} />`.
 
 ### Card games
 
@@ -158,7 +159,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 ### Map games
 
 - `distanceKm(a, b)` measures between `{ lat, lon }` places, `isLatLon` checks one from a move, and `withCommas` writes 12,345.
-- `<RegionMap chart label pins lines />` draws a flat map from a `MapChart` of SVG paths. Add `zoom={4}` for zooming and `onPick` with `cursor` to let players tap a place or move there with the arrow keys.
+- `<RegionMap chart label pins lines />` draws a flat map from a `MapChart` of SVG paths. `areas` colors single countries or leaves them `empty`. Add `zoom={4}` for zooming and `onPick` with `cursor` to let players tap a place or move there with the arrow keys.
 
 ### Community voting
 
