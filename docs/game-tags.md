@@ -1,0 +1,133 @@
+# Tagging a game
+
+A first-party game describes itself for browsing in `games/<slug>/listing.json`. Every field is optional, and editing the file changes no version of the game.
+
+```json
+{
+  "category": "party",
+  "tags": ["in-person", "clue-giving", "teams", "classic"],
+  "length": "medium",
+  "group": { "min": 4, "max": 12 },
+  "aliases": ["charades", "acting game"]
+}
+```
+
+| Field                                 | Holds                                                                             |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| `category`                            | One of `word`, `logic`, `cards`, `board`, `dice`, `party`, `sports`, `trivia`.    |
+| `tags`                                | Up to three tags, most important first, and up to three styles.                   |
+| `length`                              | `quick` (under 5 min), `medium` (5–20 min), or `long` (over 20 min).              |
+| `group`                               | How many people play around one device. Leave it out when each player has a seat. |
+| `aliases`                             | Up to five other names players search for.                                        |
+| `featured`, `collections`, `formerly` | See [discovery](../apps/server/src/discovery/README.md).                          |
+
+## Choosing tags
+
+- Lead with the tag that best says what players do. Similar games follow it most.
+- One or two good tags beat three loose ones.
+- Any game may carry any tag. A card game with a hidden traitor takes `category: "cards"` and `tags: ["social-deduction", "trick-taking"]`.
+- Styles such as `classic` go in the same list and take none of the three places. They appear in Filter only.
+- Player count, daily play, computer opponents, offline play, real-time play, and pass and play come from the rules.
+- Players see a tag once three games carry it. Search finds games by every tag before then.
+- Each tag brings its own search words, so `aliases` need not repeat them.
+
+## In-person party games
+
+A game built with one seat for a group sharing a device needs `group`, or it reads "1 player" and appears under Solo. Use the smallest group the game works for and the largest it tracks, up to 50.
+
+Start with `category: "party"` and the `in-person` tag, then add up to two more:
+
+| The game is about                                         | Tags                                                      |
+| --------------------------------------------------------- | --------------------------------------------------------- |
+| Acting, describing, or guessing from spoken clues         | `in-person`, `clue-giving`, then `teams` or `cooperative` |
+| Drawing for others to guess                               | `in-person`, `clue-giving`, `creative`                    |
+| One clue that links several words                         | `in-person`, `clue-giving`, `word-links`                  |
+| Guessing where a clue falls on a scale                    | `in-person`, `clue-giving`, `cooperative`                 |
+| Finding the player with a different word or a secret role | `in-person`, `social-deduction`, `bluffing`               |
+| Trivia for a room                                         | `in-person`, `general-knowledge`                          |
+
+Use `social-deduction` alone for a hidden traitor. Add `cooperative` or `bluffing` only when the game is also clearly about that.
+
+## Every tag
+
+The list lives in `packages/kit/src/platform/tags.ts`, with each tag's search words. Add a tag there when several games share a way of playing that players would look for. Tags describe play and never name a brand. Ids are stored, so keep old ones valid.
+
+### Party
+
+| Id                 | Name             | Meaning                                                          |
+| ------------------ | ---------------- | ---------------------------------------------------------------- |
+| `social-deduction` | Social deduction | Someone at the table is lying. Work out who.                     |
+| `in-person`        | In person        | Games for a group in the same room, sharing one screen.          |
+| `clue-giving`      | Clue giving      | Give clues with words, gestures, or drawings while others guess. |
+| `bluffing`         | Bluffing         | Make claims you can’t back up, and call out anyone who does.     |
+| `cooperative`      | Cooperative      | Everyone plays on the same side and wins or loses together.      |
+| `teams`            | Teams            | Play with a partner or on a team against the other side.         |
+
+### Cards
+
+| Id               | Name           | Meaning                                                     |
+| ---------------- | -------------- | ----------------------------------------------------------- |
+| `trick-taking`   | Trick-taking   | Everyone plays a card, and the best one takes the trick.    |
+| `solitaire`      | Solitaire      | Sort, stack, and clear a deal on your own.                  |
+| `sets-and-runs`  | Sets and runs  | Draw and discard to build sets of a kind and runs in order. |
+| `shedding`       | Shedding       | Be the first to play every card in your hand.               |
+| `drafting`       | Drafting       | Choose from a shared pool and build up a collection.        |
+| `push-your-luck` | Push your luck | Bank what you have, or risk it for more.                    |
+
+### Board
+
+| Id              | Name          | Meaning                                                   |
+| --------------- | ------------- | --------------------------------------------------------- |
+| `capture`       | Capture       | Take your opponent’s pieces off the board.                |
+| `territory`     | Territory     | Spread out and claim more of the board than anyone else.  |
+| `in-a-row`      | In a row      | Line up your pieces before your opponent lines up theirs. |
+| `race`          | Racing        | Get to the finish first.                                  |
+| `hidden-pieces` | Hidden pieces | Hunt for pieces your opponent keeps out of sight.         |
+
+### Logic
+
+| Id           | Name       | Meaning                                                |
+| ------------ | ---------- | ------------------------------------------------------ |
+| `grid-logic` | Grid logic | Fill a grid by following a few simple rules.           |
+| `numbers`    | Numbers    | Add, combine, and balance numbers.                     |
+| `paths`      | Paths      | Draw routes, connect points, and find the way through. |
+| `deduction`  | Deduction  | Weigh the clues and work out the one answer that fits. |
+| `planning`   | Planning   | Think a few moves ahead to make the most of each one.  |
+| `matching`   | Matching   | Find pairs and clear them away.                        |
+
+### Word
+
+| Id              | Name           | Meaning                                               |
+| --------------- | -------------- | ----------------------------------------------------- |
+| `word-guessing` | Guess the word | Uncover a hidden word or phrase, one guess at a time. |
+| `word-building` | Build words    | Make words from the letters you’re given.             |
+| `crosswords`    | Crosswords     | Fit words into a grid where they cross.               |
+| `word-links`    | Word links     | Find the words that belong together.                  |
+| `codebreaking`  | Codebreaking   | Crack a hidden code.                                  |
+| `creative`      | Creative       | Write, draw, or make something of your own.           |
+
+### Trivia
+
+| Id                  | Name              | Meaning                                                    |
+| ------------------- | ----------------- | ---------------------------------------------------------- |
+| `geography`         | Geography         | Countries, cities, flags, and maps.                        |
+| `estimation`        | Estimation        | Guess a number or a size. Closer is better.                |
+| `general-knowledge` | General knowledge | Questions from across history, science, and everyday life. |
+
+### Sports
+
+| Id            | Name          | Meaning                                                 |
+| ------------- | ------------- | ------------------------------------------------------- |
+| `ball-sports` | Ball sports   | Score goals, baskets, and points on the field or court. |
+| `aiming`      | Aim and shoot | Line up your shot and judge the power.                  |
+| `arcade`      | Arcade        | Fast reflexes and high scores.                          |
+
+### Styles
+
+| Id           | Name       | Meaning                                  |
+| ------------ | ---------- | ---------------------------------------- |
+| `classic`    | Classic    | Games people have loved for generations. |
+| `historical` | Historical | Games with roots centuries in the past.  |
+| `original`   | Original   | New games invented by their makers.      |
+| `strategy`   | Strategy   | Games where careful choices win.         |
+| `relaxing`   | Relaxing   | Calm games to play at your own pace.     |

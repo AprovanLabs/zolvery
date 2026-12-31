@@ -1,6 +1,10 @@
 {
   "category": "party",
-  "tags": ["classic", "cooperative"],
+  "tags": ["in-person", "clue-giving", "cooperative", "classic"],
   "length": "medium",
-  "aliases": ["charades", "guessing game", "forehead game", "who am i", "guess the word"]
+  "aliases": ["charades", "guessing game", "forehead game", "who am i", "guess the word"],
+  "group": {
+    "min": 2,
+    "max": 8
+  }
 }

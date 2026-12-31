@@ -165,3 +165,57 @@
   align-self: flex-start;
   margin-top: -6px;
 }
+.home > .chip-links {
+  margin: -8px 0 22px;
+}
+.home > .search + .chip-links {
+  margin-top: -10px;
+}
+.home .notice:has(+ .section) {
+  margin: 6vh auto 36px;
+}
+
+.page:has(> .topic) .topbar-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.topic-head {
+  margin-bottom: 18px;
+}
+.topic-head h2 {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.topic-head p {
+  margin-top: 6px;
+  color: var(--muted-strong);
+}
+.topic-tabs {
+  margin-bottom: 16px;
+}
+.topic .section-title {
+  min-height: 32px;
+  margin-bottom: 6px;
+}
+.topic .filter-open {
+  margin-right: -10px;
+  padding: 0 10px;
+}
+.topic .row {
+  align-items: flex-start;
+  padding-block: 10px;
+}
+.topic .rows > li:has(> .row ~ *) {
+  align-items: flex-start;
+}
+.topic .rows > li > .row ~ * {
+  margin-top: 14px;
+}
+.topic .row > .game-icon {
+  margin-top: 2px;
+}

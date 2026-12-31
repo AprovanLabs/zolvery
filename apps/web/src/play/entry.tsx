@@ -15,7 +15,7 @@ import {
   choicesFor,
   choicesOf,
   localAbout,
-  players,
+  playersOf,
   playPath,
   setupFor,
   summarize,
@@ -149,9 +149,10 @@ export function Entry({
         <div>
           <h2>{manifest.name}</h2>
           {manifest.description && <p>{manifest.description}</p>}
-          <small>{players(manifest)}</small>
+          <small>{playersOf(game)}</small>
         </div>
       </header>
+      <Slot name="setup.tags" props={slot} off={offline} />
 
       {left.length > 0 && (
         <Section title="Continue">
