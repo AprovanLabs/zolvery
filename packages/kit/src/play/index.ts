@@ -9,12 +9,16 @@ export * from './hex';
 export * from './jumps';
 export * from './lines';
 export * from './mahjong';
+export * from './pad';
 export {
   type Arena,
   type ArenaOptions,
   arena,
+  type Body,
+  type Bump,
   type Contact,
   checkShot,
+  type FlySetup,
   type Hole,
   type Impact,
   inPolygon,

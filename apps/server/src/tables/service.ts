@@ -34,6 +34,7 @@ import {
   ExecError,
   fits,
   hasTables,
+  isVersus,
   type Manifest,
   ranks,
   resolveSettings,
@@ -260,13 +261,21 @@ export function createTables(app: App, now = () => Date.now()) {
       if (want) throw new HttpError(409, 'This game always runs on Zolvery');
       return false;
     }
+    if (isVersus(game.manifest)) {
+      if (want === false) throw new HttpError(409, "This game always runs on players' devices");
+      return true;
+    }
     return want ?? fallback;
   };
   /** Whether the next match here runs on players' devices. */
   const directAt = (t: Row, game: GameDetail) =>
-    t.casual &&
-    allowsDirect(game.manifest) &&
-    (t.direct || (!t.unhurried && planned() && !privy(t.host)));
+    isVersus(game.manifest) ||
+    (t.casual &&
+      allowsDirect(game.manifest) &&
+      (t.direct || (!t.unhurried && planned() && !privy(t.host))));
+  /** Whether devices run the next match here alone. */
+  const aloneAt = (t: Row, game: GameDetail) =>
+    isVersus(game.manifest) || (planned() && directAt(t, game));
 
   /** Server-run matches an owner may still start today, or null without a limit. */
   function left(owner: string) {
@@ -280,10 +289,13 @@ export function createTables(app: App, now = () => Date.now()) {
   const spent = (owner: string, me: string | undefined) =>
     new HttpError(429, usedUp(owner, me), 'limit');
   /** Whether the asked pace is unhurried. */
-  const unhurriedFor = (want: unknown, fallback = false) => {
-    if (want === undefined) return fallback;
-    if (!isPace(want)) throw new HttpError(400, 'pace is live or unhurried');
-    return want === 'unhurried';
+  const unhurriedFor = (game: GameDetail, want: unknown, fallback = false) => {
+    if (want !== undefined && !isPace(want)) throw new HttpError(400, 'pace is live or unhurried');
+    if (isVersus(game.manifest)) {
+      if (want === 'unhurried') throw new HttpError(409, 'This game is played live');
+      return false;
+    }
+    return want === undefined ? fallback : want === 'unhurried';
   };
   /** Bots that still fit, in case the game was republished. */
   const botsOf = (t: Row, game: GameDetail): TableBots | null =>
@@ -486,7 +498,7 @@ export function createTables(app: App, now = () => Date.now()) {
       direct: t.status === 'playing' && t.record ? t.record.direct : directAt(t, game),
       bots: botsOf(t, game),
     };
-    if (t.status === 'playing' ? t.record?.device : table.direct && planned()) table.device = true;
+    if (t.status === 'playing' ? t.record?.device : aloneAt(t, game)) table.device = true;
     if (t.status === 'over' && t.record?.device && peers.disputed(t.record.id))
       table.disputed = true;
     if (viewer === t.host && !table.device) {
@@ -703,8 +715,10 @@ export function createTables(app: App, now = () => Date.now()) {
     for (let i = 0; i < ahead; i++) seats.push({ player: null, name: 'Opponent', vacant: true });
     for (let i = 1; i <= extra; i++)
       seats.push({ player: null, name: botName(i, extra), bot: bots!.strength });
-    const direct = planned() ? directAt(t, game) : t.direct;
-    const device = planned() && direct;
+    const many = isVersus(game.manifest);
+    if (many && ahead) throw new HttpError(409, 'This game starts once everyone is here');
+    const direct = planned() || many ? directAt(t, game) : t.direct;
+    const device = (planned() || many) && direct;
     if (device && peers.full())
       throw new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
     const create = () =>
@@ -776,7 +790,7 @@ export function createTables(app: App, now = () => Date.now()) {
         : n >= peopleNeeded(game.manifest, botsOf(t, game)) && t.players.every((p) => p.ready);
     if (!go) return;
     // Whoever joins stays seated when the host has no games left today.
-    if (left(t.host)?.left === 0 && !(planned() && directAt(t, game))) return;
+    if (left(t.host)?.left === 0 && !aloneAt(t, game)) return;
     await begin(t, game, t.players);
   }
 
@@ -887,9 +901,10 @@ export function createTables(app: App, now = () => Date.now()) {
           billingOn(actor, 'table.private') &&
           !actor.guest &&
           allowsDirect(game.manifest) &&
+          !isVersus(game.manifest) &&
           !can(actor, 'table.private');
         if (forced) {
-          const live = casual && !unhurriedFor(o.pace, t.unhurried);
+          const live = casual && !unhurriedFor(game, o.pace, t.unhurried);
           if (live && o.direct === false) requireCan(actor, 'table.private');
           if (live && !directAt(t, game) && t.players.length > 1 && game.manifest.hasView)
             throw new HttpError(409, 'This can only be changed before others join');
@@ -906,7 +921,7 @@ export function createTables(app: App, now = () => Date.now()) {
           if (o.direct) throw new HttpError(409, 'This can only be changed before others join');
           direct = false;
         }
-        const unhurried = unhurriedFor(o.pace, t.unhurried);
+        const unhurried = unhurriedFor(game, o.pace, t.unhurried);
         if (unhurried) {
           if (o.direct) throw new HttpError(409, 'Turn-based games always run on Zolvery');
           // The choice for live play waits until the table is live again.
@@ -1009,7 +1024,7 @@ export function createTables(app: App, now = () => Date.now()) {
         requireCan(actor, 'table.join', at(t, game));
         if (t.status === 'waiting') throw new HttpError(409, 'The first game has not started');
         if (o.ready !== false && t.status === 'over') room(me, t.unhurried);
-        if (o.ready !== false && left(t.host)?.left === 0 && !(planned() && directAt(t, game)))
+        if (o.ready !== false && left(t.host)?.left === 0 && !aloneAt(t, game))
           throw spent(t.host, me);
         seat(
           t.id,
@@ -1188,6 +1203,9 @@ export function createTables(app: App, now = () => Date.now()) {
     if (direct === true || (pace !== undefined && pace !== 'unhurried'))
       throw new HttpError(403, 'Create an account to host live games');
   }
+  function guestHosts(game: GameDetail) {
+    if (isVersus(game.manifest)) throw new HttpError(403, 'Create an account to host live games');
+  }
   function hostRoom() {
     const { n } = store.get<{ n: number }>(
       'SELECT count(*) AS n FROM tables WHERE guest_host = 1',
@@ -1205,6 +1223,7 @@ export function createTables(app: App, now = () => Date.now()) {
       const game = await gameFor(app, actor, o.game, 'game.play');
       if (game.hidden) throw new HttpError(403, "You can't do that here");
       playable(game);
+      guestHosts(game);
       guestKind(o.casual, o.direct, o.pace);
       checked(game, o.settings);
       checkedSize(game, o.players, true);
@@ -1222,17 +1241,23 @@ export function createTables(app: App, now = () => Date.now()) {
     ): Promise<Table> {
       const game = await gameFor(app, actor, slug, actor.guest ? 'game.view' : 'table.open');
       if (actor.guest) {
+        guestHosts(game);
         guestKind(want, peer, pace);
         requireCan(actor, 'table.open', { ...game, casual: true, unhurried: true });
       }
       playable(game);
       const me = actor.id!;
-      const unhurried = unhurriedFor(pace, !!actor.guest);
+      const unhurried = unhurriedFor(game, pace, !!actor.guest);
       const chosen = checked(game, settings);
       const casual = casualFor(game, want);
       let direct = directFor(game, peer, !actor.guest);
       let between = direct;
-      if (billingOn(actor, 'table.private') && !actor.guest && allowsDirect(game.manifest)) {
+      if (
+        billingOn(actor, 'table.private') &&
+        !actor.guest &&
+        allowsDirect(game.manifest) &&
+        !isVersus(game.manifest)
+      ) {
         const own = can(actor, 'table.private');
         if (casual && !unhurried && peer === false) requireCan(actor, 'table.private');
         // Stored as the choice of a holder, so a later plan takes effect here too.
@@ -1440,7 +1465,7 @@ export function createTables(app: App, now = () => Date.now()) {
       socket: LiveSocket,
       valid?: Watcher['valid'],
       peer?: string,
-      wire: Pick<Endpoint, 'shield' | 'relayOnly'> = {},
+      wire: Pick<Endpoint, 'shield' | 'relayOnly' | 'unplanned'> = {},
     ) {
       const r = rooms.get(id) ?? { watchers: new Set(), match: null, busy: false, again: false };
       rooms.set(id, r);

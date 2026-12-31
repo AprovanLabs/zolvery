@@ -22,7 +22,14 @@ import {
   tablePath,
   UNHURRIED_DAYS,
 } from 'zolvery/platform';
-import { allowsDirect, hasTables, type Manifest, ranks, tableMinimum } from 'zolvery/runtime';
+import {
+  allowsDirect,
+  hasTables,
+  isVersus,
+  type Manifest,
+  ranks,
+  tableMinimum,
+} from 'zolvery/runtime';
 import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
 import type { GameSlot, Slots } from '../app/features';
@@ -35,6 +42,7 @@ import type { LobbyProps, LobbySource } from '../app/sources';
 import {
   Avatar,
   Button,
+  ButtonLink,
   ChoiceRow,
   Detail,
   GameIcon,
@@ -352,7 +360,8 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
   const guest = !hasAccount(actor);
   const casual = guest || !!host.chat || !ranked || kind === 'casual';
   const [slow, setUnhurried] = useState(() => recall<boolean>('table.unhurried') === true);
-  const unhurried = guest || slow || !!host.chat;
+  const live = isVersus(game.manifest);
+  const unhurried = !live && (guest || slow || !!host.chat);
   const [size, setSize] = useState(() => tableMinimum(game.manifest));
   const invite = unhurried ? { players: size } : {};
   const label = !unhurried ? (
@@ -396,7 +405,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
     });
   return (
     <>
-      {can && !guest && !host.chat && <PaceRow on={unhurried} onChange={setUnhurried} />}
+      {can && !guest && !host.chat && !live && <PaceRow on={unhurried} onChange={setUnhurried} />}
       {!unhurried && (
         <p className="muted">
           {seats(game.manifest)}, each on their own device. Open a table and send the link.
@@ -405,7 +414,11 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
             : ''}
         </p>
       )}
-      {guest && !actor.hidden && (!actor.id || can) ? (
+      {live && guest && !actor.hidden && signIn ? (
+        <ButtonLink to={signInPath(back)} kind={button}>
+          {actor.guest ? 'Create an account to host' : 'Sign in to host'}
+        </ButtonLink>
+      ) : guest && !live && !actor.hidden && (!actor.id || can) ? (
         <>
           <div className="options">
             {!host.chat && <PaceDetail />}
@@ -480,7 +493,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
         casual &&
         !unhurried &&
         (planned(actor) ? (
-          free && <DirectNote manifest={game.manifest} hosting alone />
+          free && <DirectNote manifest={game.manifest} hosting={!live} alone />
         ) : (
           <DirectNote manifest={game.manifest} connects={wantsDirect()} hosting />
         ))}
@@ -493,6 +506,8 @@ export const online: LobbySource = {
   label: 'Multiplayer',
   about: 'Invite friends online',
   ranks: 'online',
-  offers: (game) => !game.hidden && hasTables(game.manifest),
+  // Tables opened inside a chat wait for days.
+  offers: (game) =>
+    !game.hidden && hasTables(game.manifest) && !(host.chat && isVersus(game.manifest)),
   lobby: Lobby,
 };

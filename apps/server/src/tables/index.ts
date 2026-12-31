@@ -177,7 +177,9 @@ export default defineFeature({
       }
       let stop: (() => void) | undefined;
       // Devices running a match alone may pass messages through the server.
-      const forwards = billing(app).enabled && !!actor.id && isPeerId(peer);
+      // Without plans, only real-time games have such matches.
+      const plans = billing(app).enabled;
+      const forwards = !!actor.id && isPeerId(peer);
       const socket = acceptSocket(req, raw, head, {
         room: forwards
           ? { bytes: BUDGET.devices.socketBytes, messages: BUDGET.devices.socketMessages }
@@ -200,7 +202,9 @@ export default defineFeature({
           valid,
           isPeerId(peer) ? peer : undefined,
           forwards
-            ? { shield: q.get('shield') === '1', relayOnly: q.get('relay') === '1' }
+            ? plans
+              ? { shield: q.get('shield') === '1', relayOnly: q.get('relay') === '1' }
+              : { relayOnly: q.get('relay') === '1', unplanned: true }
             : undefined,
         );
     });

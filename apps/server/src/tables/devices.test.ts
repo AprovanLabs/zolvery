@@ -380,3 +380,53 @@ it('counts an early invitation once against the allowance', async () => {
   expect(full).toMatchObject({ status: 'waiting', invitation: { players: 3 } });
   expect(full.players).toHaveLength(3);
 });
+
+const live = defineGame({
+  name: 'Live',
+  seats: [2, 3],
+  setup: ({ seats }) => ({ n: Array<number>(seats).fill(0) }),
+  moves: {},
+  realtime: { rate: 30, maxSteps: 3000, tick() {}, bot: () => 1 },
+});
+
+it.each([false, true])('runs real-time tables on devices (plans: %s)', async (plans) => {
+  await a.close();
+  Object.assign(PEER_TIMING, { graceMs: 150, aloneGraceMs: 60_000 });
+  a = await arena(
+    { live },
+    ['ann', 'bob'],
+    plans ? [tables, moderation, flags, billing] : [tables, moderation],
+    plans ? BILLING_ON : undefined,
+  );
+  if (plans) subscribe(a, a.ids.ann, 'pro');
+  const ask = (o: object) => a.as('ann')('/tables', { game: 'live', ...o });
+  expect((await ask({ direct: false })).status).toBe(409);
+  expect((await ask({ pace: 'unhurried' })).status).toBe(409);
+  const guest = { name: 'Gus', terms: TERMS_VERSION, game: 'live' };
+  expect((await a.as(null)('/tables/guest', guest)).status).toBe(403);
+
+  const t = await open('ann', { game: 'live' });
+  expect(t).toMatchObject({ direct: true, device: true, casual: true });
+  expect((await act('ann', t, 'setup', { pace: 'unhurried' })).status).toBe(409);
+  const { t: on, ann, bob, id } = await started('live', '&relay=1');
+  const seen = await see('bob', on);
+  expect(seen.match).toMatchObject({ device: true, realtime: true });
+  expect(seen.peers!.device).toMatchObject({ checked: false, relayed: [a.ids.bob] });
+  expect(matches().get(id)).toMatchObject({ mode: 'live', ranked: false });
+  expect(matches().get(id)!.match!.seed).toBe('');
+
+  await ann.call('claim');
+  bob.forward('ann', 'open');
+  expect(await ann.event()).toMatchObject({ kind: 'forward', part: 'open' });
+  // A burst is thinned out and the socket stays open.
+  for (let i = 0; i < 450; i++) ann.forward('bob', '.x');
+  await ann.call('save', { seq: 10, save: 'copy' });
+  await ann.call('report', { seq: 10, turn: [], mover: 0, result: null });
+  expect(ann.ws.readyState).toBe(WebSocket.OPEN);
+  ann.ws.close();
+  await bob.until((x) => x.peers?.host === a.ids.bob);
+  expect((await bob.call('claim')).body).toEqual({ save: 'copy' });
+  await bob.call('report', { ...win, seq: 11 });
+  const over = await bob.until((x) => x.status === 'over');
+  expect(over.match!.observation.result).toEqual({ winners: [0] });
+});

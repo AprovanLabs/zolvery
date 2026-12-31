@@ -1,4 +1,5 @@
 export * from '../api';
+export * from '../realtime/link';
 export * from '../realtime/tape';
 export * from '../realtime/trace';
 export * from './bridge';
@@ -13,6 +14,7 @@ export {
   counts,
   hasTables,
   isDaily,
+  isVersus,
   matchKinds,
   normalizeManifest,
   rankBy,

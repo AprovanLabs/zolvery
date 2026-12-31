@@ -21,6 +21,7 @@ import {
   createChecker,
   createDeviceHost,
   createPeerHost,
+  type Json,
   joinMessages,
   LIMITS,
   type Match,
@@ -31,9 +32,12 @@ import {
   PEER_LIMITS,
   type PeerHost,
   type PeerView,
+  pointIn,
   proveEnd,
   RULES_FAILED,
   type Rules,
+  type RunPoint,
+  type RunRole,
   readSaved,
   readToGuest,
   readToHost,
@@ -51,6 +55,7 @@ import { fetchRules } from '../app/local';
 import { type LiveHost, liveHost } from '../boards/live';
 import { type Connection, path } from './connection';
 import { keep, keptOf, reporter, settle, unkeep } from './device';
+import { LIVE, liveCopy, liveLink, liveSeq, relayPace } from './realtime';
 
 const CONNECT_MS = 8000;
 const REPLY_MS = 10_000;
@@ -90,6 +95,8 @@ interface Link {
 interface LinkEvents {
   offer: boolean;
   max: number;
+  /** Messages accepted in ten seconds. */
+  flood?: number;
   signal(s: Signal): void;
   opened(): void;
   heard(text: string): void;
@@ -162,7 +169,7 @@ function linkCore(
       try {
         const text = join(data);
         if (text === null) return;
-        if (++count > FLOOD) throw new Error('Too many messages');
+        if (++count > (o.flood ?? FLOOD)) throw new Error('Too many messages');
         o.heard(text);
       } catch {
         close();
@@ -276,6 +283,10 @@ interface Term {
   /** Whether this device follows the host now. */
   following(): boolean;
   status(): Direct;
+  /** Carries traffic of a real-time match. */
+  live?(m: Record<string, Json>): void;
+  /** Ends a real-time match this device runs. */
+  finish?(at: RunPoint): Promise<boolean>;
   close(): void;
 }
 
@@ -327,6 +338,26 @@ export function directHost(
     return loaded;
   };
 
+  const live = alone && !!first.realtime;
+  const flood = live ? LIVE.flood : undefined;
+  const wire = liveLink({
+    send: (t, m) => {
+      if (term?.term === t) term.live?.(m);
+    },
+    async end(at) {
+      if (!at.result) return { ok: false, reason: "This game isn't over" };
+      return (await term?.finish?.(at)) ? { ok: true } : { ok: false, reason: MOVED_ON };
+    },
+  });
+  let keptAt = 0;
+  /** Whether it is time to keep another copy of a real-time match. */
+  const due = () => {
+    const t = Date.now();
+    if (t - keptAt < LIVE.keepMs) return false;
+    keptAt = t;
+    return true;
+  };
+
   /** The server's record of a match devices run alone, filled in with what this one saw. */
   const filled = (): LiveMatch => {
     if (!view) return server;
@@ -335,7 +366,9 @@ export function directHost(
       ...server,
       observation:
         server.status === 'open'
-          ? o
+          ? live
+            ? { ...o, run: { seed: '', cursor: 0, step: 0, content: null, link: true } }
+            : o
           : { ...o, seq: Math.max(o.seq, server.observation.seq), turn: [] },
     };
   };
@@ -420,6 +453,13 @@ export function directHost(
       known = s;
       keep(first.id, { saved: s });
     };
+    const role = (r: Pick<RunRole, 'role' | 'seed' | 'at' | 'pace'>) =>
+      wire.set({ term: p.term, bots: d!.setup.seats.map((s) => s.bot), ...r });
+    const keepLive = (s: Saved) => {
+      known = s;
+      view = viewOf(s.match);
+      keep(first.id, { saved: s, view });
+    };
     return p.host === me ? hosting() : joining(p.host!);
 
     function hosting(): Term {
@@ -427,6 +467,12 @@ export function directHost(
       let greet: (s: Seat) => void = () => {};
       let reports: ReturnType<typeof reporter> | null = null;
       let lonely = false;
+      let device: ReturnType<typeof createDeviceHost> | null = null;
+      let toldAt = Date.now();
+      const pace = () => {
+        const through = [...links.values()].filter((l) => l.open && l.relayed).length;
+        return through ? relayPace(through) : LIVE.direct;
+      };
       const patience = setTimeout(() => {
         lonely = true;
         tell();
@@ -436,6 +482,7 @@ export function directHost(
         if (over) return;
         runner?.close();
         runner = null;
+        if (live) wire.set(null);
         reports?.stop();
         for (const l of links.values()) l.close();
         links.clear();
@@ -478,6 +525,7 @@ export function directHost(
               rules,
               saved,
               checked: d.checked,
+              live,
               me: seat,
               show: (_, v) => show(v),
               send: (s, m) => links.get(p.seats[s]!)?.send(m),
@@ -488,9 +536,14 @@ export function directHost(
               },
             });
             runner = run;
+            device = run;
             greet = (s) => void run.join(s);
             await run.join(seat);
             void run.open();
+            if (live && !over && runner && !run.match.result) {
+              const { seed, step, cursor, state } = run.match;
+              role({ role: 'host', seed, at: { step, cursor, state, result: null }, pace: pace() });
+            }
           } else {
             const { match, recent } = await call<PeerClaim>('claim');
             if (over) return;
@@ -527,18 +580,25 @@ export function directHost(
         const o: LinkEvents = {
           offer: false,
           max: LIMITS.moveBytes + 256,
+          flood,
           signal: signal(who),
           opened() {
             greet(from);
+            if (live) wire.pace(pace());
             tell();
           },
           closed() {
             if (links.get(who) === made) links.delete(who);
+            if (live && !over && runner) wire.pace(pace());
             tell();
           },
           heard(text) {
             const m = readToHost(text);
             if (m.t === 'ping') return made.send({ t: 'pong' });
+            if (m.t === 'live') {
+              if (live && runner) wire.hear(from, p.term, m.m);
+              return;
+            }
             if (m.t !== 'move' || !runner) return;
             if (++busy > PEER_LIMITS.waiting) throw new Error('Too many moves');
             void runner.move(from, m.move, m.seq).then((r) => {
@@ -592,6 +652,22 @@ export function directHost(
           else if (held.length < 100) held.push(e);
         },
         ending() {},
+        live(m) {
+          if (!runner || !device) return;
+          for (const l of links.values()) l.send({ t: 'live', m });
+          if (!due()) return;
+          const at = pointIn(m, p.seats.length);
+          if (!at || at.result) return;
+          const quiet = Date.now() - toldAt < LIVE.tellMs;
+          if (!quiet) toldAt = Date.now();
+          device.mark(at, liveSeq(at.step), quiet);
+          if (quiet) keepLive({ match: device.match, log: [] });
+        },
+        async finish(at) {
+          if (!runner || !device) return false;
+          await device.finish(at);
+          return !!device.match.result;
+        },
         following: () => !!runner,
         status() {
           if (!runner) return d ? 'connecting' : 'server';
@@ -607,6 +683,7 @@ export function directHost(
           reports?.stop();
           runner?.close();
           runner = null;
+          if (live) wire.set(null);
           end();
         },
       };
@@ -627,6 +704,7 @@ export function directHost(
       let asked = false;
       const sent: string[] = [];
       let floor = d?.floor;
+      let seed: string | null = null;
 
       const dispute = (e: unknown) => {
         if (over || broken) return;
@@ -659,6 +737,8 @@ export function directHost(
         link = null;
         synced = false;
         checker = null;
+        seed = null;
+        if (live) wire.set(null);
         for (const done of [...pending.values()]) done(null);
         if (over || broken) return;
         fallBack();
@@ -687,9 +767,24 @@ export function directHost(
             c.take(m).catch((e) => c === checker && dispute(e));
           return;
         }
+        if (live && m.t === 'start') seed = m.seed ?? null;
+        if (live && m.t === 'live') {
+          if (!synced || !seed) return;
+          wire.hear(seatOf(to), p.term, m.m);
+          if (!due()) return;
+          const at = pointIn(m.m, p.seats.length);
+          if (at && !at.result) keepLive(liveCopy(d.setup, seed, at));
+          return;
+        }
         if (m.t === 'view' || m.t === 'end') {
           show(m);
           reached();
+          if (live && seed && m.t === 'view')
+            role({
+              role: 'guest',
+              seed,
+              pace: link?.relayed ? relayPace(p.seats.filter((s) => s).length - 1) : LIVE.direct,
+            });
         }
       }
 
@@ -716,6 +811,7 @@ export function directHost(
         const o: LinkEvents = {
           offer: true,
           max: PEER_LIMITS.chars,
+          flood,
           signal: signal(to),
           opened: tell,
           closed: lost,
@@ -802,6 +898,9 @@ export function directHost(
             synced ? PROOF_MS : 0,
           );
         },
+        live(m) {
+          if (synced) link?.send({ t: 'live', m });
+        },
         following: () => synced,
         status: () =>
           synced ? (link?.relayed ? 'relayed' : 'direct') : tries && !d ? 'server' : 'connecting',
@@ -867,6 +966,7 @@ export function directHost(
 
   return {
     ...host,
+    ...(live && { run: wire.run }),
     get live() {
       return host.live;
     },

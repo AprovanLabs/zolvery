@@ -4,7 +4,8 @@ A table is a private room, reached by link, where players play a series of match
 
 ## How a table runs
 
-- Any turn-based game with two or more seats and non-daily matches has tables (`hasTables(manifest)`). Games need no changes to get direct play, bots, or invitations.
+- Any game with two or more seats and non-daily matches has tables (`hasTables(manifest)`). Games need no changes to get direct play, bots, or invitations.
+- Tables of a real-time game (`isVersus(manifest)`) are always casual and live, and their matches always run on players' devices, with or without paid plans. Only account holders host them. See [decision 0069](../../../../docs/decisions/0069-realtime-multiplayer.md).
 - A game that declares `onlineOnly: true` is played only here. It has no practice or solo matches, and its bots play only at casual tables. See [decision 0036](../../../../docs/decisions/0031-online-only-games.md).
 - A table needs at least two people (`tableMinimum`), unless bots fill seats (`peopleNeeded`).
 - The first match starts when the table fills, or earlier when the host starts it. If the host leaves, the next player with an account hosts.

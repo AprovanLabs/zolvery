@@ -21,6 +21,7 @@ export * from './grid';
 export * from './mahjong';
 export * from './pieces';
 export * from './piles';
+export { type FieldView, Playfield, type PlayfieldProps } from './playfield';
 export * from './puzzle';
 export {
   type Clip,

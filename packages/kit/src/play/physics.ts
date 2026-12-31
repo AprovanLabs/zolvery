@@ -148,6 +148,42 @@ export interface Contact {
   normal: Point;
 }
 
+/** A body in motion, kept in the state of a real-time game. Speeds are units a second. */
+export interface Body {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+}
+
+/** Something a flying body met. */
+export interface Bump {
+  /** `edge`, `wall`, `post`, `hole`, or `block` for one that `FlySetup.meet` found. */
+  kind: 'edge' | 'wall' | 'post' | 'hole' | 'block';
+  /** Index of the wall, hole, or block, or -1. Wall ends count as posts. */
+  index: number;
+  /** Unit direction from the obstacle toward the body. */
+  normal: Point;
+  /** True when the body left play, through a hole or an open edge. */
+  out: boolean;
+}
+
+/** How one step of flight goes. */
+export interface FlySetup {
+  /**
+   * Finds the first moving obstacle, such as a paddle, that the body meets
+   * within `within` seconds. Return how soon, which one, and the normal.
+   */
+  meet?: (body: Body, within: number) => { t: number; index: number; normal: Point } | null;
+  /**
+   * Hears each bump before the body bounces. Change the body's speed and
+   * return true to skip the usual bounce.
+   */
+  bump?: (body: Body, bump: Bump) => boolean | void;
+  /** Share of speed lost each second. Defaults to 0. */
+  drag?: number;
+}
+
 /** A table made by `arena()`. */
 export interface Arena {
   readonly width: number;
@@ -157,6 +193,12 @@ export interface Arena {
   readonly options: ArenaOptions;
   /** Plays a shot out until every body rests. `spots` is left alone. */
   roll(spots: readonly (Point | null)[], body: number, shot: Shot, o?: RollSetup): Roll;
+  /**
+   * Moves one body on for `seconds`, bouncing off walls and posts without
+   * passing through them. Changes `body` in place and rounds it, so it stays
+   * short in state. Stops early when the body leaves play. For `tick()`.
+   */
+  fly(body: Body, seconds: number, o?: FlySetup): Bump[];
   /** What body `body` would touch first going in direction (x, y). */
   cast(spots: readonly (Point | null)[], body: number, x: number, y: number, from?: Point): Contact;
   /** Whether a body could travel straight from `a` to `b`, ignoring holes and the bodies listed. */
@@ -839,6 +881,81 @@ export function arena(options: ArenaOptions): Arena {
     return result;
   };
 
+  const fly = (b: Body, seconds: number, o: FlySetup = {}): Bump[] => {
+    const bumps: Bump[] = [];
+    if (o.drag) {
+      const keep = Math.max(0, 1 - o.drag * seconds);
+      b.vx *= keep;
+      b.vy *= keep;
+    }
+    let left = seconds;
+    for (let guard = 0; guard < 8 && left > 0; guard++) {
+      kind = PHYS_NONE;
+      which = -1;
+      soon = left;
+      scanStatic(b.x, b.y, b.vx, b.vy, limited ? Math.sqrt(b.vx * b.vx + b.vy * b.vy) : 0);
+      const kk: number = kind;
+      const kw = which;
+      let kx = nx;
+      let ky = ny;
+      let t = soon;
+      const met = o.meet?.(b, t) ?? null;
+      const blocked = !!met && met.t >= 0 && met.t <= t;
+      if (blocked) t = met.t;
+      b.x += b.vx * t;
+      b.y += b.vy * t;
+      left -= t;
+      if (!blocked && kk === PHYS_NONE) break;
+      let bump: Bump;
+      let e = cushion;
+      if (blocked) {
+        [kx, ky] = met.normal;
+        bump = { kind: 'block', index: met.index, normal: [kx, ky], out: false };
+      } else if (kk === PHYS_HOLE || (kk === PHYS_EDGE && edges === 'open')) {
+        bump = {
+          kind: kk === PHYS_HOLE ? 'hole' : 'edge',
+          index: kk === PHYS_HOLE ? kw : -1,
+          normal: [0, 0],
+          out: true,
+        };
+        bumps.push(bump);
+        o.bump?.(b, bump);
+        break;
+      } else {
+        if (kk === PHYS_WALL) e = wbounce[kw];
+        else if (kk === PHYS_POST) {
+          e = pb[kw];
+          kx = b.x - px[kw];
+          ky = b.y - py[kw];
+          const d = Math.sqrt(kx * kx + ky * ky) || 1;
+          kx /= d;
+          ky /= d;
+        }
+        bump = {
+          kind: kk === PHYS_WALL ? 'wall' : kk === PHYS_POST ? 'post' : 'edge',
+          index: kk === PHYS_EDGE ? -1 : kw,
+          normal: [kx, ky],
+          out: false,
+        };
+      }
+      bumps.push(bump);
+      if (o.bump?.(b, bump) === true) continue;
+      const into = -(b.vx * kx + b.vy * ky);
+      if (into > 0) {
+        b.vx += (1 + e) * into * kx;
+        b.vy += (1 + e) * into * ky;
+      } else {
+        b.x += kx * 1e-6;
+        b.y += ky * 1e-6;
+      }
+    }
+    b.x = tidy(b.x) + 0;
+    b.y = tidy(b.y) + 0;
+    b.vx = tidy(b.vx) + 0;
+    b.vy = tidy(b.vy) + 0;
+    return bumps;
+  };
+
   const cast = (
     spots: readonly (Point | null)[],
     body: number,
@@ -977,6 +1094,7 @@ export function arena(options: ArenaOptions): Arena {
     reach,
     options,
     roll,
+    fly,
     cast,
     clear,
     free,

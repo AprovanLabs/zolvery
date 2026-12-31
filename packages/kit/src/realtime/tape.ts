@@ -1,6 +1,6 @@
 // Recorded inputs of a real-time run, and how they are replayed.
 // Shared by the view, the device's host, and the server. No Date.
-import type { Json } from '../api';
+import type { Json, Strength } from '../api';
 import { check, copy, isInt, isObject } from '../runtime/check';
 import type { Match } from '../runtime/protocol';
 import type { Rules } from '../runtime/rules';
@@ -38,13 +38,18 @@ export interface RunStart {
   content: Json;
   /** Asks the view to play a sample run by itself. See `sampleHost`. */
   sample?: true;
+  /** In a match for several seats, the strength of each computer seat. */
+  bots?: (Strength | null)[];
+  /** Present when the match is played across devices, which tell the view the rest. */
+  link?: true;
 }
 
-export const startOf = ({ seed, cursor, step, content }: Match): RunStart => ({
+export const startOf = ({ seed, cursor, step, content, seats }: Match): RunStart => ({
   seed,
   cursor,
   step,
   content,
+  ...(seats.length > 1 && { bots: seats.map((s) => s.bot) }),
 });
 
 export const checkInput = (input: unknown): Json => copy(input, 'An input', REPLAY.inputChars);
@@ -99,6 +104,32 @@ export async function replayTape(
     const count = Math.min(tape.steps - at, REPLAY.chunk - (m.step % REPLAY.chunk));
     m = await rules.call('advance', { match: m, inputs: expand(tape, at, count) });
     at += count;
+  }
+  return m;
+}
+
+/** The strength of every seat in a sample run for several seats. */
+export const sparring = (seats: number, strength: Strength = 'medium'): Strength[] =>
+  Array.from({ length: seats }, () => strength);
+
+/** Replays a sample run for several seats, in which bots play every seat. */
+export async function replayBots(
+  rules: Rules,
+  match: Match,
+  steps: number,
+  bots: (Strength | null)[],
+  chunk: number,
+  each?: (sofar: Match) => void,
+): Promise<Match> {
+  let m = match;
+  for (let at = 0; at < steps && !m.result; at += chunk) {
+    const count = Math.min(chunk, steps - at);
+    m = await rules.call('advance', {
+      match: m,
+      inputs: Array.from({ length: count }, () => []),
+      bots,
+    });
+    each?.(m);
   }
   return m;
 }

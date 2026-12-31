@@ -35,6 +35,10 @@ export function withMatch(View: ComponentType<any>, game?: Game) {
     const props = rest as Observation;
     receive(preferred, keep);
     const [run] = useState(() => (game?.realtime ? createRun(game, props) : null));
+    const result = props.result;
+    useEffect(() => {
+      if (result) run?.many?.stop(result, props.state);
+    }, [run, result]);
     const move = useCallback(async (name: string, args?: unknown): Promise<Outcome> => {
       const tools = (globalThis as { tools?: Tools }).tools;
       try {

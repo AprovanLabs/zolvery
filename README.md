@@ -89,7 +89,7 @@ Treat every file in a game's folder as public. Players can download rules, and o
 
 Tests run in the sandbox when a game is published, and `pnpm build` runs the same checks on every game in `games/`. They may import `vitest`, `zolvery`, `zolvery/test`, and `zolvery/runtime`, and use the common matchers. Mocks and timers aren't available.
 
-For arcade games, declare `realtime` and call `useRealtime` in the view. The server replays the inputs to score a run. See [real-time games](apps/server/src/replay/README.md) and [`games/hop`](games/hop).
+For arcade games, declare `realtime` and call `useRealtime` in the view. The server replays the inputs to score a run for one player. With two to six seats and a `realtime.bot`, everyone plays at once against bots or friends, in casual matches that run on players' devices. See [real-time games](apps/server/src/replay/README.md) and the examples [`games/hop`](games/hop) and [`games/paddle-rally`](games/paddle-rally).
 
 ## Make a game in the editor
 
@@ -99,7 +99,7 @@ Invited makers open **My games** to start from a template, or choose **Remix** o
 
 ## How it works
 
-The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](https://github.com/AprovanLabs/aprovan/tree/main/packages/rules-sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only things it can send are moves and the inputs of a real-time run.
+The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](https://github.com/AprovanLabs/aprovan/tree/main/packages/rules-sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only things it can send are moves, the inputs of a real-time run, and the messages and result of a real-time match for several players.
 
 The site installs as an app and [plays saved games offline](apps/web/pwa/README.md). [`apps/android`](apps/android/README.md) wraps it for Android, and every push to `main` builds a [test APK](apps/android/README.md#install-a-test-build). [`apps/ios`](apps/ios/README.md) is a prototype for playing inside iMessage.
 

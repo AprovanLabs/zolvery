@@ -22,6 +22,7 @@ import {
   checksMoves,
   type DeviceReport,
   type DeviceSetup,
+  isVersus,
   type Move,
   PEER_LIMITS,
   type Seat,
@@ -78,11 +79,14 @@ export interface Endpoint {
   shield?: boolean;
   /** Set when this device can reach others only through the server. */
   relayOnly?: boolean;
+  /** Set when plans are off, so `relayOnly` counts only in real-time matches. */
+  unplanned?: boolean;
 }
 
 /** What a lease of a match devices run alone adds. */
 interface Alone {
   checked: boolean;
+  live: boolean;
   floor: number;
   /** Whether this term's host has reported. Its first report may go back. */
   reported: boolean;
@@ -97,6 +101,8 @@ interface Alone {
   /** Devices that may exchange messages in this term. */
   reach: Map<string, Endpoint>;
   meter: (size: number) => boolean;
+  /** Excess pieces of a real-time match dropped before the socket closes. */
+  spare: (size: number) => boolean;
 }
 
 interface Relay {
@@ -181,7 +187,10 @@ export function createPeers(
     o
       .present(l.table)
       .filter(
-        (e) => seated(r, e.player) && able(e.player) && (l.alone || !(e.shield || e.relayOnly)),
+        (e) =>
+          seated(r, e.player) &&
+          able(e.player) &&
+          (l.alone || e.unplanned || !(e.shield || e.relayOnly)),
       );
 
   function release(l: Lease) {
@@ -344,12 +353,14 @@ export function createPeers(
       made.term = ++terms;
       made.alone = {
         checked: checksMoves(r.manifest),
+        live: isVersus(r.manifest),
         floor: was.floor,
         reported: false,
         saved: false,
         ends: new Map(),
         reach: new Map(),
         meter: meter(D.forwardPieces, D.forwardChars),
+        spare: meter(D.forwardPieces, Infinity),
       };
       orphan(made);
       // After a restart the last host gets the usual time to come back.
@@ -370,7 +381,8 @@ export function createPeers(
         elect(l);
         o.changed(l.table);
       },
-      l.alone ? T.aloneGraceMs : T.graceMs,
+      // Every device keeps a copy of a real-time match, and players are waiting.
+      l.alone && !l.alone.live ? T.aloneGraceMs : T.graceMs,
     ).unref();
   }
 
@@ -481,7 +493,11 @@ export function createPeers(
       const l = match ? leases.get(match) : undefined;
       const a = l?.alone;
       if (!l || !a || l.table !== table || !l.host || l.away) return;
-      if (!a.meter(text.length) || !overall(text.length)) return void from.socket.close(1008);
+      if (!a.meter(text.length) || !overall(text.length)) {
+        // A real-time match recovers from a dropped message, and a burst is brief.
+        if (a.live && a.spare(0)) return;
+        return void from.socket.close(1008);
+      }
       let f: Forward;
       try {
         f = checkForward(JSON.parse(text));

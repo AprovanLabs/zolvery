@@ -20,6 +20,7 @@ import {
   ExecError,
   forfeit,
   isDaily,
+  isVersus,
   type Json,
   type LoggedMove,
   lateMove,
@@ -1004,9 +1005,12 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       } catch (e) {
         throw new HttpError(400, (e as Error).message);
       }
-      mode ??= manifest.realtime ? 'replay' : 'live';
-      if ((mode === 'replay') !== !!manifest.realtime)
-        throw new HttpError(400, 'Wrong mode for this game');
+      // Real-time matches for several seats run only on players' devices.
+      const many = isVersus(manifest);
+      if (many && !device) throw new HttpError(400, "This game runs on players' devices");
+      const replays = !!manifest.realtime && !many;
+      mode ??= replays ? 'replay' : 'live';
+      if ((mode === 'replay') !== replays) throw new HttpError(400, 'Wrong mode for this game');
       if (device && !(casual && direct && !solo && mode === 'live'))
         throw new HttpError(400, "Devices can't run this match alone");
 
@@ -1213,6 +1217,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         status: r.status,
         observation: await this.observe(r, player),
         ...(r.device && { device: true as const }),
+        ...(r.device && isVersus(r.manifest) && { realtime: true as const }),
         ...(r.botting && { botting: true as const }),
         today:
           r.manifest.daily && player

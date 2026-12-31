@@ -2,6 +2,8 @@
 // device picks the seed and starts the match. In games that hide nothing,
 // every other device replays the moves and checks them.
 import type { Move, Result, Seat, Settings } from '../api';
+import { movedTo, type RunPoint } from '../realtime/link';
+import { REPLAY } from '../realtime/tape';
 import { isSeed, type Seed } from './chance';
 import { check, checkMove, checkResult, checkSeats, copy, isInt, isObject } from './check';
 import {
@@ -39,8 +41,9 @@ export interface DeviceReport {
   result: Result | null;
 }
 
-/** Whether every device checks the moves of a match of this game. */
-export const checksMoves = (m: Pick<Manifest, 'hasView'>) => m.hasView === false;
+/** Whether every device checks the moves of a match of this game. Real-time matches have none. */
+export const checksMoves = (m: Pick<Manifest, 'hasView'> & Partial<Pick<Manifest, 'realtime'>>) =>
+  m.hasView === false && !m.realtime;
 
 export function checkReport(v: unknown, seats: number): DeviceReport {
   check(isObject(v) && isInt(v.seq, 0, PEER_LIMITS.moves), 'Invalid report');
@@ -124,7 +127,7 @@ export function readSaved(v: unknown, setup: DeviceSetup): Saved {
       turn: result ? [] : checkSeats(m.turn, n, 'turn'),
       result,
       seq: m.seq,
-      step: 0,
+      step: isInt(m.step, 0, REPLAY.steps) ? m.step : 0,
     },
     log: checkLog(v.log, n, PEER_LIMITS.moves),
   };
@@ -159,7 +162,7 @@ export async function resumeMatch(
       if (c) usable.push(readSaved(typeof c === 'string' ? JSON.parse(c) : c, setup));
     } catch {}
   }
-  usable.sort((a, b) => b.match.seq - a.match.seq);
+  usable.sort((a, b) => b.match.seq - a.match.seq || b.match.step - a.match.step);
   for (const s of usable) {
     if (!checked) return s;
     if (s.log.length !== s.match.seq) continue;
@@ -195,6 +198,8 @@ export interface DeviceHostOptions
   changed(saved: Saved, report: DeviceReport): void;
   /** Hears that this device has shown the end, after any bot moves that led to it. */
   ended?(): void;
+  /** Whether this is a real-time match, which every device simulates from the seed. */
+  live?: boolean;
 }
 
 /** Runs a match on this device with no referee. */
@@ -209,7 +214,8 @@ export function createDeviceHost(o: DeviceHostOptions) {
   /** How far each checking seat has been told. */
   const told = new Map<Seat, number>();
 
-  const mover = () => log.findLast((p) => !match.seats[p.seat].bot)?.seat ?? null;
+  const mover = () =>
+    o.live ? o.me : (log.findLast((p) => !match.seats[p.seat].bot)?.seat ?? null);
   const tell = (seat: Seat, to: number) => {
     let from = told.get(seat) ?? 0;
     while (from < to) {
@@ -268,6 +274,15 @@ export function createDeviceHost(o: DeviceHostOptions) {
       return match;
     },
     move: host.move,
+    /** Ends a real-time match. */
+    finish: (at: RunPoint) => host.finish(at, match.seq),
+    /** Keeps where a real-time match stands, so another host can carry on. */
+    mark(at: RunPoint, seq: number, quiet = false) {
+      if (!o.live || match.result || at.result || at.step <= match.step) return;
+      match = { ...movedTo(match, at), seq: Math.max(match.seq, seq) };
+      if (!quiet)
+        o.changed({ match, log }, { seq: match.seq, turn: [], mover: mover(), result: null });
+    },
     /** Starts play, with any bot moves owed. */
     open: () => host.open(),
     /** Greets a seat that just connected. */
@@ -278,7 +293,11 @@ export function createDeviceHost(o: DeviceHostOptions) {
         tell(seat, shown);
         return;
       }
-      if (seat !== o.me) o.send(seat, { t: 'start', at: host.seq });
+      if (seat !== o.me)
+        o.send(
+          seat,
+          o.live ? { t: 'start', at: host.seq, seed: match.seed } : { t: 'start', at: host.seq },
+        );
       await host.sync(seat);
     },
     close: host.close,

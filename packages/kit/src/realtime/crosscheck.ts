@@ -2,10 +2,12 @@
 // a device, must replay to the same state in the sandbox, within budget.
 import type { PackedGame } from '../compile';
 import type { ExtraCheck } from '../maker/check';
+import { isVersus } from '../runtime/manifest';
 import type { Match, MatchConfig } from '../runtime/protocol';
 import { type Executor, type Rules, sandboxRules } from '../runtime/rules';
+import { VERSUS } from './link';
 import { unsteady } from './scan';
-import { REPLAY, replayTape, type Tape } from './tape';
+import { REPLAY, replayBots, replayTape, sparring, type Tape } from './tape';
 import { checkTrace, markOf, type Recorded, sampleConfig } from './trace';
 
 /**
@@ -21,6 +23,11 @@ export const SAMPLE_BUDGET = {
   total: 3000,
   /** Wall-clock backstop. */
   ms: 8000,
+  /**
+   * Most ticks for one short chunk of a match for several seats. Devices
+   * predict such matches many times over, so each step must stay cheap.
+   */
+  versus: 600,
 };
 
 export type Recorder = (
@@ -80,6 +87,35 @@ export function crossCheck(executor: Executor, record: Recorder): ExtraCheck {
       if (bad) throw new Error(bad);
       const config = sampleConfig(manifest);
       if (!config) return false;
+
+      if (isVersus(manifest)) {
+        const rules = sandboxRules(
+          { run: (p, a) => executor.run(p, a, { ticks: SAMPLE_BUDGET.versus }) },
+          program,
+        );
+        const deadline = Date.now() + SAMPLE_BUDGET.ms;
+        const start = await sandboxRules(executor, program).call('start', config).catch(explain);
+        if (start.result) throw new Error('This game is over before it starts');
+        const recorded = await record(game, config, owner);
+        if (recorded && 'error' in recorded)
+          throw new Error(`The sample run failed on this device: ${recorded.error}`);
+        const most = Math.min(VERSUS.sample, manifest.realtime.maxSteps);
+        const trace = recorded ? checkTrace(recorded, most) : null;
+        let n = 0;
+        const end = await replayBots(
+          rules,
+          start,
+          trace?.steps ?? most,
+          sparring(start.seats.length),
+          VERSUS.chunk,
+          (m) => {
+            if (trace && markOf(m) !== trace.marks[n++]) drift(m.step);
+            if (Date.now() > deadline) explain({ kind: 'budget' });
+          },
+        ).catch(explain);
+        if (trace && n !== trace.marks.length) drift(end.step);
+        return trace ? `${end.step} steps match` : `${end.step} steps replayed on the server only`;
+      }
 
       const chunks = Math.ceil(manifest.realtime.maxSteps / REPLAY.chunk);
       const B = SAMPLE_BUDGET;

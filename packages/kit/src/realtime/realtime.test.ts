@@ -105,7 +105,8 @@ describe('tapes', () => {
   it('limits what real-time games declare', async () => {
     const bad = (o: object) =>
       directRules(defineGame({ ...game, ...o } as any)).call('describe', {});
-    await expect(bad({ seats: 2 })).rejects.toThrow(/one seat/);
+    await expect(bad({ seats: 2 })).rejects.toThrow(/realtime.bot/);
+    await expect(bad({ seats: [1, 2] })).rejects.toThrow(/one seat/);
     await expect(bad({ view: (s: unknown) => s })).rejects.toThrow(/no moves/);
     await expect(bad({ realtime: { ...game.realtime, maxSteps: 1e6 } })).rejects.toThrow(
       /maxSteps/,

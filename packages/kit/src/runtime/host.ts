@@ -1,6 +1,8 @@
 import type { Json, Move, Observation, Outcome, Seat } from '../api';
+import { checkPoint, movedTo, type RunLink, type RunPoint } from '../realtime/link';
 import { checkTape, replayTape, startOf, type Tape } from '../realtime/tape';
 import { checkMove } from './check';
+import { isVersus } from './manifest';
 import type { LoggedMove, Manifest, Match, MatchConfig } from './protocol';
 import type { Rules } from './rules';
 
@@ -25,6 +27,10 @@ export interface RunHost {
   begin(): Promise<void>;
   /** Hands in a finished run. A refusal may be retried with the same tape. */
   finish(tape: Tape, marks?: string[]): Promise<Outcome>;
+  /** Takes the end of a casual match for several seats, as the device played it. */
+  end?(at: RunPoint): Promise<Outcome>;
+  /** Present when a match for several seats is played across devices. */
+  link?: RunLink;
   /** Hears why a sample run failed. */
   fail?(why: string): void;
 }
@@ -181,6 +187,15 @@ export async function createLocalHost(
   config: MatchConfig,
   { botDelayMs = 450, onError, history = false, replay = [], everySeat = false }: LocalOptions = {},
 ): Promise<LocalHost> {
+  const many = isVersus(manifest);
+  // One person plays a real-time match on one device, so bots take the other seats.
+  if (many) {
+    const first = config.seats.findIndex((s) => !s.bot);
+    config = {
+      ...config,
+      seats: config.seats.map((s, i) => (s.bot || i === first ? s : { ...s, bot: 'medium' })),
+    };
+  }
   const local = config.seats.flatMap((s, i) => (s.bot ? [] : [i]));
   if (local.length > 1 && !manifest.shared && !everySeat) {
     throw new Error('This game hides information, so it needs one person per device');
@@ -214,7 +229,7 @@ export async function createLocalHost(
         : able[0];
     me = next ?? me;
     const seen = observe(rules, match, me, local);
-    if (!manifest.realtime || match.result || me === null) return seen;
+    if (!manifest.realtime || match.result || (me === null && !many)) return seen;
     const run = startOf(match);
     return seen.then((o) => ({ ...o, run }));
   };
@@ -331,9 +346,26 @@ export async function createLocalHost(
     ...(manifest.realtime && {
       run: {
         begin: async () => {},
+        ...(many && {
+          end: (at: RunPoint) =>
+            serial(async (): Promise<Outcome> => {
+              if (closed) return { ok: false, reason: 'You are not playing' };
+              if (match.result) return { ok: true };
+              try {
+                const end = checkPoint(at, match.seats.length, manifest.realtime!.maxSteps);
+                if (!end.result) return { ok: false, reason: "This game isn't over" };
+                await commit(movedTo(match, end));
+                return { ok: true };
+              } catch (e) {
+                onError?.(e as Error);
+                return { ok: false, reason: RULES_FAILED };
+              }
+            }),
+        }),
         finish: (tape: Tape) =>
           serial(async (): Promise<Outcome> => {
             if (closed || me === null) return { ok: false, reason: 'You are not playing' };
+            if (many) return { ok: false, reason: 'This game is played another way' };
             if (match.result) return { ok: true };
             try {
               const next = await replayTape(rules, match, checkTape(tape));

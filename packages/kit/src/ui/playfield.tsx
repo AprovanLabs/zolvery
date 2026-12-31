@@ -1,0 +1,479 @@
+// The playing field of a real-time game, with its controls.
+import {
+  type PointerEvent as Press,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import type { Seat } from '../api';
+import { type PadInput, toPad } from '../play/pad';
+import type { Point } from '../play/physics';
+import { RunContext } from '../realtime';
+import type { RunHold } from '../realtime/net';
+import { MatchContext } from '../view/context';
+import { framing, lens } from './aim';
+import { Button, cx, seatColor, vars } from './base';
+import { useStance } from './stance';
+
+/** How the field is drawn, for placing things that must stay upright. */
+export interface FieldView {
+  /** Whether the field lies a quarter turn round. */
+  turned: boolean;
+  /** Maps a place on the field to the picture, for `overlay`. */
+  at(x: number, y: number): Point;
+  /** Field units in one screen pixel. */
+  px: number;
+}
+
+export interface PlayfieldProps {
+  /** Size of the field in its own units. Draw it wider than tall to have it turn on phones. */
+  width: number;
+  height: number;
+  /** Room drawn around the field. */
+  margin?: number;
+  /** What the field shows, for screen readers. */
+  label: string;
+  /** Turns the field half round, so the player at the right end sees it on the left or below. */
+  flip?: boolean;
+  /** Whether a long field stands upright on a tall screen. Defaults to `auto`. */
+  turn?: 'auto' | boolean;
+  /** Fill behind the field. */
+  background?: string;
+  /**
+   * How a pointer plays. `point` sends the place pointed at, `stick` the
+   * direction dragged, and `hold` holds the action while pressed anywhere.
+   * Arrow keys and WASD always push, and Space and Enter act.
+   */
+  controls?: 'point' | 'stick' | 'hold';
+  /** With `point`, whether pressing the field also acts. Defaults to false. */
+  tap?: boolean;
+  /** With `point`, pixels above a finger that the place pointed at lies. */
+  lift?: number;
+  /** Label of a large action button beside the field. */
+  button?: string;
+  /** Receives each change of the controls. Usually `run.input`. */
+  onInput?: (input: PadInput) => void;
+  /** How to play, shown before the start. Give `touch` and `keys` to suit the device. */
+  hint?: ReactNode | { touch: string; keys: string };
+  /** A short call shown over the field, such as who scored. */
+  call?: ReactNode;
+  /** The seat whose color fills `call`. */
+  callSeat?: Seat | null;
+  /** SVG drawn in field units. */
+  children?: ReactNode | ((view: FieldView) => ReactNode);
+  /** SVG drawn upright beneath the field, in the picture's units. */
+  under?: (view: FieldView) => ReactNode;
+  /** SVG drawn upright over the field, in the picture's units. */
+  overlay?: (view: FieldView) => ReactNode;
+  className?: string;
+}
+
+const PAD_SIZE = 76;
+const STICK = 44;
+const SEND_MS = 40;
+
+const DIRS: Record<string, Point> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+  a: [-1, 0],
+  d: [1, 0],
+  w: [0, -1],
+  s: [0, 1],
+};
+const ACTS = [' ', 'Enter', 'j', 'k'];
+
+function list(names: string[]) {
+  return names.length < 2
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+function HoldCard({ hold, hint, go }: { hold: RunHold; hint?: ReactNode; go: () => void }) {
+  const match = useContext(MatchContext);
+  if (hold.kind === 'count')
+    return (
+      <div className="z-arena-over" role="status">
+        <b key={hold.count} className="z-arena-count">
+          {hold.count}
+        </b>
+        {hint && <span className="z-arena-hint">{hint}</span>}
+      </div>
+    );
+  const others = hold.seats.filter((s) => s !== match?.me);
+  const who = list(others.map((s) => match?.seats[s]?.name ?? 'a player'));
+  return (
+    <div className="z-arena-over" data-dim>
+      <div className="z-arena-card" role="status">
+        {hold.kind === 'start' ? (
+          <>
+            {hint && <p>{hint}</p>}
+            <Button primary onClick={go}>
+              Start
+            </Button>
+          </>
+        ) : (
+          <p>{hold.kind === 'away' && who ? `Waiting for ${who}…` : 'Connecting…'}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The field of a real-time game. It fills the screen, turns on phones, takes
+ * touch, mouse, and keys, and shows the start and countdown of a match for
+ * several seats. Put it inside a `Board` with a `width` of about 960.
+ */
+export function Playfield({
+  width,
+  height,
+  margin = 0,
+  label,
+  flip = false,
+  turn = 'auto',
+  background = 'var(--z-tint)',
+  controls = 'point',
+  tap = false,
+  lift = 0,
+  button,
+  onInput,
+  hint,
+  call,
+  callSeat,
+  children,
+  under,
+  overlay,
+  className,
+}: PlayfieldProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const run = useContext(RunContext);
+  const match = useContext(MatchContext);
+  const stance = useStance(box, {
+    w: width,
+    h: height,
+    margin,
+    turn,
+    column: 0,
+    pad: button ? PAD_SIZE : 0,
+  });
+  const turned = stance?.turned ?? turn === true;
+  const f = framing(width, height, turned);
+  const vw = f.w + 2 * margin;
+  const vh = f.h + 2 * margin;
+  const over = !!match?.result || (!!run && run.phase !== 'ready' && run.phase !== 'playing');
+  const hold = run?.many?.hold ?? null;
+  const live = !!onInput && !over && !hold && (match ? match.me !== null : true);
+
+  const spin = (p: Point): Point => (flip ? [width - p[0], height - p[1]] : p);
+  const spinDir = (p: Point): Point => (flip ? [-p[0], -p[1]] : p);
+  const view: FieldView = {
+    turned,
+    at: (x, y) => f.toView(spin([x, y])),
+    px: stance?.width ? vw / stance.width : vw / 600,
+  };
+  const transform = [f.transform, flip && `rotate(180 ${width / 2} ${height / 2})`]
+    .filter(Boolean)
+    .join(' ');
+
+  const [touch] = useState(
+    () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches,
+  );
+  const told =
+    hint && typeof hint === 'object' && 'touch' in hint ? (touch ? hint.touch : hint.keys) : hint;
+  const [down, setDown] = useState(false);
+  const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
+  const c = useRef({
+    x: 0,
+    y: 0,
+    pointing: false,
+    taps: 0,
+    keys: new Set<string>(),
+    acts: new Set<string | number>(),
+    finger: -1,
+    ox: 0,
+    oy: 0,
+    sent: '',
+    at: 0,
+    timer: 0 as unknown as ReturnType<typeof setTimeout>,
+  }).current;
+  const latest = useRef({ onInput, live, f, spin, spinDir, vw, vh, hold, run });
+  latest.current = { onInput, live, f, spin, spinDir, vw, vh, hold, run };
+
+  const send = (now = false) => {
+    const l = latest.current;
+    if (!l.live || !l.onInput) return;
+    const wait = c.at + SEND_MS - performance.now();
+    clearTimeout(c.timer);
+    if (!now && wait > 0) {
+      c.timer = setTimeout(() => send(true), wait);
+      return;
+    }
+    const input = toPad({
+      x: c.x,
+      y: c.y,
+      pointing: c.pointing,
+      held: c.acts.size > 0,
+      taps: c.taps,
+    });
+    const key = input.join();
+    if (key === c.sent) return;
+    c.sent = key;
+    c.at = performance.now();
+    l.onInput(input);
+  };
+  const act = (id: string | number, on: boolean) => {
+    if (on === c.acts.has(id)) return;
+    if (on) {
+      if (!c.acts.size) c.taps++;
+      c.acts.add(id);
+    } else c.acts.delete(id);
+    setDown(c.acts.size > 0);
+    send(true);
+  };
+  const pushKeys = () => {
+    let x = 0;
+    let y = 0;
+    for (const k of c.keys) {
+      x += DIRS[k][0];
+      y += DIRS[k][1];
+    }
+    const l = latest.current;
+    [c.x, c.y] = l.spinDir(l.f.dirToTable([Math.sign(x), Math.sign(y)]));
+    c.pointing = false;
+  };
+  const letGo = () => {
+    c.keys.clear();
+    c.acts.clear();
+    c.finger = -1;
+    if (!c.pointing) c.x = c.y = 0;
+    setDown(false);
+    setStick(null);
+    send(true);
+  };
+
+  useEffect(() => {
+    if (live) {
+      // Whatever is held as play begins counts at once.
+      c.sent = '';
+      if (c.keys.size || c.acts.size || c.pointing) send(true);
+    } else if (!latest.current.hold) letGo();
+  }, [live]);
+
+  useEffect(() => {
+    const name = (e: KeyboardEvent) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+    const press = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.('input, select, textarea, [contenteditable], dialog')) return;
+      const k = name(e);
+      const l = latest.current;
+      if (l.hold?.kind === 'start' && (k === ' ' || k === 'Enter')) {
+        e.preventDefault();
+        if (!e.repeat) l.run?.many?.go();
+        return;
+      }
+      if (!l.onInput) return;
+      if (DIRS[k]) {
+        e.preventDefault();
+        if (c.keys.has(k)) return;
+        c.keys.add(k);
+        pushKeys();
+        send(true);
+      } else if (ACTS.includes(k)) {
+        if (el?.closest?.('button:not(.z-arena-pad)')) return;
+        e.preventDefault();
+        if (!e.repeat) act(k, true);
+      }
+    };
+    const release = (e: KeyboardEvent) => {
+      const k = name(e);
+      if (c.keys.delete(k)) {
+        pushKeys();
+        send(true);
+      } else if (ACTS.includes(k)) act(k, false);
+    };
+    addEventListener('keydown', press);
+    addEventListener('keyup', release);
+    addEventListener('blur', letGo);
+    return () => {
+      removeEventListener('keydown', press);
+      removeEventListener('keyup', release);
+      removeEventListener('blur', letGo);
+      clearTimeout(c.timer);
+    };
+  }, []);
+
+  const aim = (e: Press) => {
+    const r = svg.current!.getBoundingClientRect();
+    const up = e.pointerType === 'mouse' ? 0 : lift;
+    const [x, y] = lens(r, vw, vh).at(e.clientX, e.clientY - up);
+    const [fx, fy] = spin(f.toTable([x - margin, y - margin]));
+    c.x = Math.max(-margin, Math.min(width + margin, fx));
+    c.y = Math.max(-margin, Math.min(height + margin, fy));
+    c.pointing = true;
+    c.keys.clear();
+  };
+  const lean = (e: Press) => {
+    let dx = e.clientX - c.ox;
+    let dy = e.clientY - c.oy;
+    const d = Math.hypot(dx, dy);
+    if (d > STICK) {
+      // The stick follows a finger that strays, so turning back is quick.
+      c.ox += (dx / d) * (d - STICK);
+      c.oy += (dy / d) * (d - STICK);
+      dx *= STICK / d;
+      dy *= STICK / d;
+    }
+    const r = svg.current!.getBoundingClientRect();
+    setStick({ x: c.ox - r.left, y: c.oy - r.top, dx, dy });
+    const k = d < 6 ? 0 : 1 / STICK;
+    [c.x, c.y] = spinDir(f.dirToTable([dx * k, dy * k]));
+    c.pointing = false;
+  };
+
+  const onDown = (e: Press) => {
+    if (!onInput || over || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    if (controls === 'hold') return act(e.pointerId, true);
+    if (c.finger !== -1) {
+      // A second finger acts.
+      return act(e.pointerId, true);
+    }
+    c.finger = e.pointerId;
+    if (controls === 'stick') {
+      c.ox = e.clientX;
+      c.oy = e.clientY;
+      lean(e);
+      if (tap) act(e.pointerId, true);
+      return send(true);
+    }
+    aim(e);
+    if (tap) act(e.pointerId, true);
+    send(true);
+  };
+  const onMove = (e: Press) => {
+    if (!onInput || over || controls === 'hold') return;
+    if (c.finger === e.pointerId) {
+      if (controls === 'stick') lean(e);
+      else aim(e);
+      send();
+    } else if (controls === 'point' && e.pointerType === 'mouse' && !c.keys.size) {
+      aim(e);
+      send();
+    }
+  };
+  const onUp = (e: Press) => {
+    if (c.finger === e.pointerId) {
+      c.finger = -1;
+      if (controls === 'stick') {
+        c.x = c.y = 0;
+        setStick(null);
+      }
+    }
+    act(e.pointerId, false);
+    send(true);
+  };
+
+  const filled = run?.many?.filled ?? [];
+  const size = stance ? { width: stance.width, height: stance.height } : { width: '100%' };
+  return (
+    <div
+      ref={box}
+      className={cx('z-arena', className)}
+      data-beside={stance?.beside || undefined}
+      data-live={live || undefined}
+      data-on={(!!onInput && !over) || undefined}
+    >
+      <div className="z-arena-box" style={size}>
+        <svg
+          ref={svg}
+          className="z-arena-svg"
+          viewBox={`${-margin} ${-margin} ${vw} ${vh}`}
+          role="img"
+          aria-label={label}
+          style={{ background }}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+          onLostPointerCapture={onUp}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {under?.(view)}
+          <g transform={transform || undefined}>
+            {typeof children === 'function' ? children(view) : children}
+          </g>
+          {overlay?.(view)}
+        </svg>
+        {stick && (
+          <span className="z-arena-stick" style={{ left: stick.x, top: stick.y }}>
+            <i style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} />
+          </span>
+        )}
+        {hold && !over ? (
+          <HoldCard hold={hold} hint={told} go={() => run?.many?.go()} />
+        ) : (
+          call != null &&
+          call !== false &&
+          call !== '' && (
+            <div className="z-arena-over" role="status">
+              <b
+                className="z-arena-call"
+                style={
+                  typeof callSeat === 'number'
+                    ? vars({ '--z-call': seatColor(callSeat) })
+                    : undefined
+                }
+              >
+                {call}
+              </b>
+            </div>
+          )
+        )}
+        {filled.length > 0 && !over && !hold && (
+          <span className="z-arena-note">
+            Computer playing for {list(filled.map((s) => match?.seats[s]?.name ?? ''))}
+          </span>
+        )}
+      </div>
+      {button && (
+        <button
+          type="button"
+          className="z-arena-pad"
+          data-down={down || undefined}
+          disabled={over || match?.me === null}
+          style={
+            stance
+              ? stance.beside
+                ? { width: PAD_SIZE, height: stance.height }
+                : { width: Math.min(stance.width, 520), height: PAD_SIZE }
+              : { height: PAD_SIZE }
+          }
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            act(e.pointerId, true);
+          }}
+          onPointerUp={(e) => act(e.pointerId, false)}
+          onPointerCancel={(e) => act(e.pointerId, false)}
+          onLostPointerCapture={(e) => act(e.pointerId, false)}
+          onClick={(e) => {
+            // Assistive technology clicks without a pointer.
+            if (e.detail !== 0) return;
+            act('click', true);
+            setTimeout(() => act('click', false), 150);
+          }}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {button}
+        </button>
+      )}
+    </div>
+  );
+}

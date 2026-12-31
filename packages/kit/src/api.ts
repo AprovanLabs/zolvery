@@ -211,18 +211,41 @@ export interface TickContext<C = any> extends SetupContext<C> {
   step: number;
 }
 
+/** What a computer player of a real-time game reads. */
+export interface TickBotContext<C = any> extends TickContext<C> {
+  seat: Seat;
+  strength: Strength;
+}
+
 /**
- * A fixed-step game for one player. The device runs it and the server replays
- * the inputs, so the player can see all of `state`, `content`, and the chance
- * to come. Keep `state` plain data and check every input.
+ * A fixed-step game. Keep `state` plain data and check every input.
+ *
+ * With one seat, the device runs it and the server replays the inputs, so the
+ * player can see all of `state`, `content`, and the chance to come.
+ *
+ * With two to six seats, everyone plays at once in casual matches. Online, one
+ * player's device runs the match and the others predict it, so keep `state`
+ * under 4,000 characters and round numbers that move. Such games have no
+ * `boards` or `daily`.
  */
 export interface Realtime<S, I = any, C = any> {
   /** Fixed steps per second, up to 60. */
   rate: number;
   /** Longest allowed match, up to 18,000 steps. Reaching it ends the match. */
   maxSteps: number;
-  /** Advances one step. `inputs` are the inputs recorded for this step. */
+  /**
+   * Advances one step. `inputs` are the inputs recorded for this step. With
+   * several seats, `inputs[seat]` is the input that seat holds, which stays
+   * until the seat sends another, or null before the first. Count presses
+   * inside the input so none is missed, as `readPad` does.
+   */
   tick: (state: S, inputs: I[], ctx: TickContext<C>) => S | void;
+  /**
+   * Plays one computer seat in a game with several seats, which needs this.
+   * Returns the input to hold from now on, or null to keep holding the last.
+   * Called every step, so do little work. Read `state` without changing it.
+   */
+  bot?: (state: S, ctx: TickBotContext<C>) => I | null | undefined;
   /**
    * Plays the game by itself, giving at most one input per step. Publishing
    * records a run with it to check that devices and the server agree and that

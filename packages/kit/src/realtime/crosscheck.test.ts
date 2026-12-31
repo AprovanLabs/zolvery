@@ -147,3 +147,23 @@ it('records a sample through the view bridge', async () => {
     ),
   ).toEqual({ error: 'oops' });
 });
+
+it('compares bots playing every seat of a match for several', async () => {
+  const duel = (tick: string, before = '') => ({
+    'game.tsx': `import { defineGame } from 'zolvery';
+${before}
+export const game = defineGame({
+  name: 'Duel', seats: [2, 3],
+  setup: ({ seats }) => ({ x: Array(seats).fill(0) }),
+  moves: {},
+  realtime: {
+    rate: 60, maxSteps: 3000,
+    tick(s, inputs) { inputs.forEach((i, k) => { s.x[k] += i; }); ${tick} },
+    bot: (s, { random }) => random.int(0, 2),
+  },
+});
+export default function View() { return null; }`,
+  });
+  expect(await run(duel(''))).toMatchObject({ status: 'pass', detail: '1200 steps match' });
+  expect((await run(duel('s.x[0] = ++kept;', 'let kept = 0;'))).detail).toMatch(/step 240/);
+}, 30_000);
