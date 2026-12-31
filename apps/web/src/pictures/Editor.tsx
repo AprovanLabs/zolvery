@@ -56,11 +56,11 @@ function Cropper({
     return () => el.removeEventListener('wheel', wheel);
   }, [source]);
 
-  const down = (e: PointerEvent<HTMLDivElement>) => {
+  const down = (e: PointerEvent<HTMLCanvasElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     held.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
-  const drag = (e: PointerEvent<HTMLDivElement>) => {
+  const drag = (e: PointerEvent<HTMLCanvasElement>) => {
     const was = held.current.get(e.pointerId);
     if (!was) return;
     const now = { x: e.clientX, y: e.clientY };
