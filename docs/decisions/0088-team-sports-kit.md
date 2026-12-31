@@ -1,4 +1,4 @@
-# 0087. Shared pieces for real-time team sports
+# 0088. Shared pieces for real-time team sports
 
 - **Status**: accepted
 - **Date**: 2026-12-31

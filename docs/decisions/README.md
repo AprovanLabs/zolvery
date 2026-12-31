@@ -88,4 +88,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0085](0085-sketch-pad.md)                        | A shared sketch pad and compact drawings                              | accepted |
 | [0086](0086-answers-written-together.md)          | Answers written together at online tables                             | accepted |
 | [0087](0087-stored-files-in-s3.md)                | Stored files in S3 or on disk                                         | accepted |
-| [0087](0087-team-sports-kit.md)                   | Shared pieces for real-time team sports                               | accepted |
+| [0088](0088-team-sports-kit.md)                   | Shared pieces for real-time team sports                               | accepted |
