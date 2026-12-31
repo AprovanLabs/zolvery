@@ -351,15 +351,19 @@ export function Page({
 
 export function Notice({
   title,
+  art,
   children,
   action,
 }: {
   title: string;
+  /** A small decorative drawing above the title. */
+  art?: ReactNode;
   children?: ReactNode;
   action?: ReactNode;
 }) {
   return (
     <div className="notice" role="status">
+      {art}
       <h2>{title}</h2>
       {children && <p>{children}</p>}
       {action}

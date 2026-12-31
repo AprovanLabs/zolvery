@@ -43,7 +43,7 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
   await openPanel(page);
   const rows = page.getByRole('list', { name: 'Today' }).getByRole('listitem');
   await expect(rows).toHaveCount(7);
-  await expect(rows.last()).toContainText('10You');
+  await expect(rows.last()).toContainText(/^10.*You/);
 
   await closePanel(page);
   await page.getByRole('button', { name: 'Play another ranked game' }).click();
@@ -54,7 +54,7 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
     'true',
   );
   await page.getByRole('button', { name: 'Total' }).click();
-  await expect(page.getByText('No results yet.')).toBeVisible();
+  await expect(page.getByText('No results yet')).toBeVisible();
   await closePanel(page);
   await bank(page);
   await openPanel(page);
@@ -80,6 +80,29 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
   const played = page.getByRole('link', { name: /Lucky Five/ });
   await expect(played).toHaveCount(2);
   await expect(played.first()).toContainText('Banked');
+});
+
+test('draws an empty board and marks the own row flat @phone', async ({ page }) => {
+  const slug = s.add('dice');
+  await signIn(page, 'ann');
+  await page.goto(`${s.url}/play/${slug}?mode=local`);
+  const panel = await openPanel(page);
+  const empty = panel.getByRole('status').filter({ hasText: 'No results yet' });
+  await expect(empty).toContainText("This game isn't ranked.");
+  await expect(panel.getByText("This game isn't ranked.")).toHaveCount(1);
+  await empty.getByRole('button', { name: "Play today's game" }).click();
+  await expect(page.getByText('One attempt a day')).toBeVisible();
+
+  await s.score(slug, 'today', 'mira', 50);
+  await s.score(slug, 'today', 'ann', 40);
+  await openPanel(page);
+  const mine = panel.getByRole('listitem').filter({ hasText: 'You' });
+  await expect(mine).toHaveAttribute('aria-current', 'true');
+  await expect(panel.getByText('2 players')).toBeVisible();
+  const body = panel.locator('.dialog-body');
+  const [row, box] = [(await mine.boundingBox())!, await body.evaluate((e) => e.clientWidth)];
+  expect(Math.round(row.width)).toBe(box);
+  expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test('folds many leaderboards into a menu @phone', async ({ page }) => {
@@ -235,7 +258,7 @@ test('ranks Lettered with its time tiebreak and practices apart @phone', async (
   await openPanel(page);
   await expect(page.getByText('Lowest wins. Ties go to the faster player.')).toBeVisible();
   const rows = page.getByRole('list', { name: 'Fewest guesses' }).getByRole('listitem');
-  await expect(rows).toHaveText([/1mira.*\d+\.\ds2/, /2You.*\d+\.\ds2/]);
+  await expect(rows).toHaveText([/^1.*mira.*\d+\.\ds2$/, /^2.*You.*\d+\.\ds2$/]);
   await expect(page.getByRole('link', { name: 'Daily content' })).toBeVisible();
 
   await closePanel(page);

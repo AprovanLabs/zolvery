@@ -70,6 +70,29 @@ export function closes(endsAt: number | null, now = Date.now()): string | undefi
   return left < 2 * DAY ? `${timeLeft(left)} left` : `${Math.floor(left / DAY)} days left`;
 }
 
+/** What a board without results says. `past` is true once its period is over. */
+export function emptiness(
+  b: ManifestBoard,
+  { period, past, member }: { period: string | null; past: boolean; member: boolean },
+): { title: string; text?: string } {
+  if (period === null && typeof b.period === 'object')
+    return { title: `Starts ${periodLabel('day', b.period.from, false)}` };
+  if (past) return { title: 'No one played then' };
+  const title = 'No results yet';
+  if (b.kind === 'votes') {
+    const need = b.votes.minimum > 1 ? `${b.votes.minimum} votes` : 'votes';
+    return { title, text: `Entries appear once they have ${need}.` };
+  }
+  if (!member) return { title, text: 'Scores from ranked games show up here.' };
+  return {
+    title,
+    text:
+      b.only?.length === 1 && b.only[0] === 'online'
+        ? 'Finish a game at a ranked table to be first.'
+        : 'Finish a ranked game to be first.',
+  };
+}
+
 /** A game's boards, with the ones that suit the mode first. */
 export function boardsFor({ boards, daily }: Manifest, kind: MatchKind): ManifestBoard[] {
   // Boards made for daily or online play lead, then the rest that count.

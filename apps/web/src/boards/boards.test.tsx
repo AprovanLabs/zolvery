@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { BoardOverview, VoteSheet } from 'zolvery/platform';
 import type { EntryFormat, Json, ManifestBoard } from 'zolvery/runtime';
 import { Entry, labelOf } from './Entry';
-import { describe as how, nextBatch, ownStatus, sharedResult, shortDay } from './format';
+import { emptiness, describe as how, nextBatch, ownStatus, sharedResult, shortDay } from './format';
 
 const html = (entry: Json, format?: EntryFormat) =>
   renderToStaticMarkup(<Entry entry={entry} format={format} />);
@@ -105,4 +105,21 @@ it('words a daily result for friends', () => {
   );
   expect(say('Solved', at(9, { period: 'all' }))).toBe('Solved');
   expect(say('Scored 9', { ...at(9), total: 1 })).toBe('Scored 9');
+});
+
+it('says why a board is empty', () => {
+  const b = (o: object = {}) => ({ kind: 'score', period: 'day', ...o }) as ManifestBoard;
+  const at = { period: '2026-12-31', past: false, member: true };
+  expect(emptiness(b(), at)).toEqual({
+    title: 'No results yet',
+    text: 'Finish a ranked game to be first.',
+  });
+  expect(emptiness(b({ only: ['online'] }), at).text).toContain('ranked table');
+  expect(emptiness(b(), { ...at, member: false }).text).toContain('ranked games');
+  expect(emptiness(b(), { ...at, past: true }).title).toBe('No one played then');
+  expect(emptiness(b({ kind: 'votes', votes: { minimum: 2 } }), at).text).toBe(
+    'Entries appear once they have 2 votes.',
+  );
+  const season = b({ period: { from: '2027-01-05', to: '2027-01-31' } });
+  expect(emptiness(season, { ...at, period: null }).title).toBe(`Starts ${shortDay('2027-01-05')}`);
 });
