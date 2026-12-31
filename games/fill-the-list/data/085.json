@@ -1,0 +1,23 @@
+{
+  "title": "The ten events of the decathlon",
+  "topic": "Sports",
+  "items": [
+    "100 meters|100m|100 m|100",
+    "Long jump",
+    "Shot put",
+    "High jump",
+    "400 meters|400m|400 m|400",
+    "110 meter hurdles|110m hurdles|Hurdles|110 hurdles",
+    "Discus|Discus throw",
+    "Pole vault",
+    "Javelin|Javelin throw",
+    "1500 meters|1500m|1500 m|1500"
+  ],
+  "close": [
+    "200 meters|200m",
+    "800 meters|800m",
+    "Hammer throw|Hammer",
+    "Triple jump",
+    "Steeplechase"
+  ]
+}

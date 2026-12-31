@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Peter the Great", "Russia"],
+      ["Ramesses II", "Egypt"],
+      ["Hadrian", "Rome"],
+      ["Margaret I", "Kalmar Union"],
+      ["Moctezuma II", "Aztec Empire"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Dance", "Henri Matisse"],
+      ["Liberty Leading the People", "Eugène Delacroix"],
+      ["The Great Wave off Kanagawa", "Hokusai"],
+      ["The Calling of Saint Matthew", "Caravaggio"],
+      ["Sunflowers", "Vincent van Gogh"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Welsh", "United Kingdom"],
+      ["Bengali", "Bangladesh"],
+      ["Romansh", "Switzerland"],
+      ["Inuktitut", "Canada"],
+      ["Swahili", "Kenya"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Watt", "Power"],
+      ["Joule", "Energy"],
+      ["Newton", "Force"],
+      ["Tesla", "Magnetic field"],
+      ["Karat", "Purity of gold"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Ireland", "Dublin"],
+      ["Madagascar", "Antananarivo"],
+      ["Australia", "Canberra"],
+      ["Portugal", "Lisbon"],
+      ["Cuba", "Havana"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Acrophobia", "Fear of heights"],
+      ["Nomophobia", "Fear of being without a phone"],
+      ["Cinephile", "Lover of films"],
+      ["Glossophobia", "Fear of public speaking"],
+      ["Claustrophobia", "Fear of tight spaces"]
+    ]
+  }
+]

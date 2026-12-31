@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Aphrodite", "Venus"],
+      ["Athena", "Minerva"],
+      ["Eos", "Aurora"],
+      ["Persephone", "Proserpina"],
+      ["Cronus", "Saturn"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["South Dakota", "Pierre"],
+      ["Nebraska", "Lincoln"],
+      ["Oregon", "Salem"],
+      ["Kentucky", "Frankfort"],
+      ["Missouri", "Jefferson City"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Erwin Schrödinger", "Wave equation"],
+      ["Johannes Kepler", "Laws of planetary motion"],
+      ["Ole Rømer", "Speed of light"],
+      ["Pythagoras", "Right-triangle theorem"],
+      ["Archimedes", "Buoyancy"]
+    ]
+  }
+]

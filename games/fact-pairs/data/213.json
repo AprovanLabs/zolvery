@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Maryland", "Old Line State"],
+      ["California", "Golden State"],
+      ["Delaware", "First State"],
+      ["Alaska", "Last Frontier"],
+      ["Iowa", "Hawkeye State"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Luau", "Hawaiian"],
+      ["Schadenfreude", "German"],
+      ["Orangutan", "Malay"],
+      ["Karma", "Sanskrit"],
+      ["Emoji", "Japanese"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Ares", "War"],
+      ["Nyx", "The night"],
+      ["Asclepius", "Medicine"],
+      ["Hestia", "The hearth"],
+      ["Hebe", "Youth"]
+    ]
+  }
+]

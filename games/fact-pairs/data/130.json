@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Take the \"A\" Train", "Billy Strayhorn"],
+      ["The Moldau", "Bedřich Smetana"],
+      ["Fanfare for the Common Man", "Aaron Copland"],
+      ["O mio babbino caro", "Giacomo Puccini"],
+      ["Gymnopédies", "Erik Satie"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Nepal", "Kathmandu"],
+      ["Afghanistan", "Kabul"],
+      ["Mongolia", "Ulaanbaatar"],
+      ["Pakistan", "Islamabad"],
+      ["Argentina", "Buenos Aires"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Anansi", "Spider trickster of West Africa"],
+      ["Heracles", "Performed twelve labors"],
+      ["Orpheus", "Charmed the underworld with music"],
+      ["Maui", "Fished up islands"],
+      ["Midas", "Turned all he touched to gold"]
+    ]
+  }
+]

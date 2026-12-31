@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Llama", "Quechua"],
+      ["Nosh", "Yiddish"],
+      ["Wanderlust", "German"],
+      ["Yoga", "Sanskrit"],
+      ["Safari", "Swahili"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Skanderbeg", "Albania"],
+      ["Genghis Khan", "Mongol Empire"],
+      ["Hammurabi", "Babylon"],
+      ["Xerxes", "Persian Empire"],
+      ["Nero", "Rome"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Risotto", "Italy"],
+      ["Fondue", "Switzerland"],
+      ["Koshari", "Egypt"],
+      ["Pierogi", "Poland"],
+      ["Biryani", "India"]
+    ]
+  }
+]

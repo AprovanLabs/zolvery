@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Afghanistan", "Kabul"],
+      ["Oman", "Muscat"],
+      ["Iran", "Tehran"],
+      ["Mongolia", "Ulaanbaatar"],
+      ["United Arab Emirates", "Abu Dhabi"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["En passant", "Chess"],
+      ["Slalom", "Skiing"],
+      ["Backstroke", "Swimming"],
+      ["Pit stop", "Auto racing"],
+      ["Fosbury flop", "High jump"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Parasite", "Bong Joon Ho"],
+      ["The Wizard of Oz", "Victor Fleming"],
+      ["Mary Poppins", "Robert Stevenson"],
+      ["Inside Out", "Pete Docter"],
+      ["La Dolce Vita", "Federico Fellini"]
+    ]
+  }
+]

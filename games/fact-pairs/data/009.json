@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Javanese", "Indonesia"],
+      ["Navajo", "United States"],
+      ["Scottish Gaelic", "United Kingdom"],
+      ["Guaraní", "Paraguay"],
+      ["Hebrew", "Israel"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Moonlight Sonata", "Ludwig van Beethoven"],
+      ["Hungarian Rhapsodies", "Franz Liszt"],
+      ["Candide", "Leonard Bernstein"],
+      ["Water Music", "George Frideric Handel"],
+      ["4'33\"", "John Cage"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Hades", "The underworld"],
+      ["Iris", "The rainbow"],
+      ["Demeter", "The harvest"],
+      ["Hermes", "Messengers and travelers"],
+      ["Aphrodite", "Love and beauty"]
+    ]
+  }
+]

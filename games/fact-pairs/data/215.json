@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Guy Montag", "Fahrenheit 451"],
+      ["Holden Caulfield", "The Catcher in the Rye"],
+      ["Becky Sharp", "Vanity Fair"],
+      ["Mr. Rochester", "Jane Eyre"],
+      ["Miss Havisham", "Great Expectations"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Cue", "Billiards"],
+      ["Chicane", "Auto racing"],
+      ["Uppercut", "Boxing"],
+      ["Slam dunk", "Basketball"],
+      ["Scull", "Rowing"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Texas", "Austin"],
+      ["Wyoming", "Cheyenne"],
+      ["Michigan", "Lansing"],
+      ["New Jersey", "Trenton"],
+      ["Mississippi", "Jackson"]
+    ]
+  }
+]

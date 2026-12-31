@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Swan", "Cygnet"],
+      ["Peafowl", "Peachick"],
+      ["Platypus", "Puggle"],
+      ["Pigeon", "Squab"],
+      ["Kangaroo", "Joey"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Martin Cooper", "Handheld mobile phone"],
+      ["Chester Carlson", "Photocopier"],
+      ["Samuel Morse", "Telegraph code"],
+      ["James Naismith", "Basketball"],
+      ["Elias Howe", "Lockstitch sewing machine"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["The Shining", "Stanley Kubrick"],
+      ["Blade Runner", "Ridley Scott"],
+      ["Rear Window", "Alfred Hitchcock"],
+      ["Some Like It Hot", "Billy Wilder"],
+      ["My Neighbor Totoro", "Hayao Miyazaki"]
+    ]
+  }
+]

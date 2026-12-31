@@ -1,0 +1,40 @@
+{
+  "id": "west-europe",
+  "title": "Western Europe",
+  "kind": "country",
+  "places": [
+    { "id": "AUT", "name": "Austria", "level": 3, "near": ["CHE", "CZE", "DEU", "ITA", "SVN"] },
+    { "id": "BEL", "name": "Belgium", "level": 3, "near": ["DEU", "FRA", "LUX", "NLD"] },
+    { "id": "CHE", "name": "Switzerland", "level": 3, "near": ["AUT", "DEU", "FRA", "ITA"] },
+    { "id": "CZE", "name": "Czechia|Czech Republic", "level": 3, "near": ["AUT", "DEU"] },
+    {
+      "id": "DEU",
+      "name": "Germany",
+      "level": 3,
+      "near": ["AUT", "BEL", "CHE", "CZE", "DNK", "FRA", "LUX", "NLD"]
+    },
+    { "id": "DNK", "name": "Denmark", "level": 3, "near": ["DEU"] },
+    { "id": "ESP", "name": "Spain", "level": 3, "near": ["FRA", "PRT"] },
+    { "id": "FIN", "name": "Finland", "level": 3, "near": ["NOR", "SWE"] },
+    {
+      "id": "FRA",
+      "name": "France",
+      "level": 3,
+      "near": ["BEL", "CHE", "DEU", "ESP", "ITA", "LUX"]
+    },
+    {
+      "id": "GBR",
+      "name": "United Kingdom|UK|Britain|Great Britain|England",
+      "level": 3,
+      "near": ["IRL"]
+    },
+    { "id": "IRL", "name": "Ireland", "level": 3, "near": ["GBR"] },
+    { "id": "ITA", "name": "Italy", "level": 3, "near": ["AUT", "CHE", "FRA", "SVN"] },
+    { "id": "LUX", "name": "Luxembourg", "level": 0, "near": ["BEL", "DEU", "FRA"] },
+    { "id": "NLD", "name": "Netherlands|Holland", "level": 3, "near": ["BEL", "DEU"] },
+    { "id": "NOR", "name": "Norway", "level": 3, "near": ["FIN", "SWE"] },
+    { "id": "PRT", "name": "Portugal", "level": 3, "near": ["ESP"] },
+    { "id": "SVN", "name": "Slovenia", "level": 2, "near": ["AUT", "ITA"] },
+    { "id": "SWE", "name": "Sweden", "level": 3, "near": ["FIN", "NOR"] }
+  ]
+}

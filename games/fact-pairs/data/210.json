@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Huangshan", "China"],
+      ["Mount Apo", "Philippines"],
+      ["Mount Olympus", "Greece"],
+      ["Snowdon", "United Kingdom"],
+      ["Triglav", "Slovenia"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Neurology", "Nerves and the brain"],
+      ["Horology", "Clocks"],
+      ["Pediatrics", "Children's health"],
+      ["Numismatics", "Coins"],
+      ["Lexicography", "Dictionaries"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Claustrophobia", "Fear of tight spaces"],
+      ["Acrophobia", "Fear of heights"],
+      ["Cinephile", "Lover of films"],
+      ["Glossophobia", "Fear of public speaking"],
+      ["Nomophobia", "Fear of being without a phone"]
+    ]
+  }
+]

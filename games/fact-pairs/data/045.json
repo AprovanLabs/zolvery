@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Sauna", "Finnish"],
+      ["Canyon", "Spanish"],
+      ["Trek", "Afrikaans"],
+      ["Souvenir", "French"],
+      ["Ketchup", "Chinese"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Poutine", "Canada"],
+      ["Ackee and saltfish", "Jamaica"],
+      ["Tortilla española", "Spain"],
+      ["Pastel de nata", "Portugal"],
+      ["Ratatouille", "France"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Nike", "Victoria"],
+      ["Hermes", "Mercury"],
+      ["Hestia", "Vesta"],
+      ["Zeus", "Jupiter"],
+      ["Poseidon", "Neptune"]
+    ]
+  }
+]

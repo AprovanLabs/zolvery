@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Romulus", "Founded Rome"],
+      ["Scheherazade", "Told stories for 1,001 nights"],
+      ["Sun Wukong", "Monkey King of China"],
+      ["Pandora", "Opened a forbidden jar"],
+      ["Oedipus", "Solved the riddle of the Sphinx"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Minneapolis", "Mississippi"],
+      ["Cologne", "Rhine"],
+      ["Calgary", "Bow"],
+      ["Dublin", "Liffey"],
+      ["Liverpool", "Mersey"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Anemometer", "Wind speed"],
+      ["Spectrometer", "Spectrum of light"],
+      ["Barometer", "Air pressure"],
+      ["Gyroscope", "Orientation"],
+      ["Altimeter", "Altitude"]
+    ]
+  }
+]

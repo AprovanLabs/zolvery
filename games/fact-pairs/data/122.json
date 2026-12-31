@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Ukraine", "Kyiv"],
+      ["Egypt", "Cairo"],
+      ["Ethiopia", "Addis Ababa"],
+      ["Kenya", "Nairobi"],
+      ["India", "New Delhi"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Jacques Cartier", "Explored the St. Lawrence"],
+      ["Zheng He", "Ming treasure fleets"],
+      ["Yuri Gagarin", "First human in space"],
+      ["Jacques Piccard", "First dive to the Mariana Trench"],
+      ["Ernest Shackleton", "Survival after the Endurance sank"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Dendrology", "Trees"],
+      ["Anatomy", "Body structure"],
+      ["Herpetology", "Reptiles and amphibians"],
+      ["Aesthetics", "Beauty"],
+      ["Toxicology", "Poisons"]
+    ]
+  }
+]

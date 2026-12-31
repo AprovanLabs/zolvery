@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Artemis", "The hunt"],
+      ["Eos", "The dawn"],
+      ["Hera", "Marriage"],
+      ["Selene", "The moon"],
+      ["Dionysus", "Wine and festivity"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Creation of Adam", "Michelangelo"],
+      ["I and the Village", "Marc Chagall"],
+      ["The Third of May 1808", "Francisco Goya"],
+      ["Campbell's Soup Cans", "Andy Warhol"],
+      ["Cloud Gate", "Anish Kapoor"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Ngorongoro Crater", "Tanzania"],
+      ["Antelope Canyon", "United States"],
+      ["Lake Bled", "Slovenia"],
+      ["Milford Sound", "New Zealand"],
+      ["Elmina Castle", "Ghana"]
+    ]
+  }
+]

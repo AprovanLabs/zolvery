@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Mandarin", "China"],
+      ["Magyar", "Hungary"],
+      ["Yoruba", "Nigeria"],
+      ["Breton", "France"],
+      ["Xhosa", "South Africa"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Cider", "Apples"],
+      ["Sauerkraut", "Cabbage"],
+      ["Baba ganoush", "Eggplant"],
+      ["Raisins", "Grapes"],
+      ["Guacamole", "Avocado"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Thermometer", "Temperature"],
+      ["Odometer", "Distance traveled"],
+      ["Sextant", "Height of stars above the horizon"],
+      ["Spectrometer", "Spectrum of light"],
+      ["Pedometer", "Steps"]
+    ]
+  }
+]

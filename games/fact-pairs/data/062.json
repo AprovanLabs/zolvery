@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["A Passage to India", "E. M. Forster"],
+      ["Robinson Crusoe", "Daniel Defoe"],
+      ["The Hitchhiker's Guide to the Galaxy", "Douglas Adams"],
+      ["The Secret Garden", "Frances Hodgson Burnett"],
+      ["I Know Why the Caged Bird Sings", "Maya Angelou"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Cartography", "Mapmaking"],
+      ["Numismatics", "Coins"],
+      ["Cryptography", "Secret codes"],
+      ["Agronomy", "Crops and soil"],
+      ["Lexicography", "Dictionaries"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mount Rainier", "United States"],
+      ["Mount Kinabalu", "Malaysia"],
+      ["Blue Mountain Peak", "Jamaica"],
+      ["Popocatépetl", "Mexico"],
+      ["Triglav", "Slovenia"]
+    ]
+  }
+]

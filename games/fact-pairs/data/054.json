@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Pula", "Botswana"],
+      ["Won", "South Korea"],
+      ["Real", "Brazil"],
+      ["Ringgit", "Malaysia"],
+      ["Quetzal", "Guatemala"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The War of the Worlds", "H. G. Wells"],
+      ["Frankenstein", "Mary Shelley"],
+      ["The Hobbit", "J. R. R. Tolkien"],
+      ["The Name of the Rose", "Umberto Eco"],
+      ["Of Mice and Men", "John Steinbeck"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Magnesium", "Mg"],
+      ["Gold", "Au"],
+      ["Strontium", "Sr"],
+      ["Silver", "Ag"],
+      ["Iron", "Fe"]
+    ]
+  }
+]

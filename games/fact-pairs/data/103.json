@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Adventures of Tom Sawyer", "Mark Twain"],
+      ["Invisible Man", "Ralph Ellison"],
+      ["The Time Machine", "H. G. Wells"],
+      ["The Alchemist", "Paulo Coelho"],
+      ["Dune", "Frank Herbert"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Valentina Tereshkova", "First woman in space"],
+      ["Howard Carter", "Found Tutankhamun's tomb"],
+      ["Bertrand Piccard", "Ballooned nonstop around the world"],
+      ["Fridtjof Nansen", "Crossed Greenland on skis"],
+      ["Bartolomeu Dias", "Rounded the Cape of Good Hope"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Virginia", "Richmond"],
+      ["Iowa", "Des Moines"],
+      ["New Jersey", "Trenton"],
+      ["Mississippi", "Jackson"],
+      ["Massachusetts", "Boston"]
+    ]
+  }
+]

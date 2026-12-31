@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Thyroid", "Sets the pace of metabolism"],
+      ["Mandible", "Lower jaw"],
+      ["Eardrum", "Vibrates with sound"],
+      ["Femur", "Longest bone"],
+      ["Trachea", "Carries air to the lungs"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Old Havana", "Cuba"],
+      ["Ephesus", "Turkey"],
+      ["Potala Palace", "China"],
+      ["Waitomo Caves", "New Zealand"],
+      ["Persepolis", "Iran"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Three Musketeers", "Alexandre Dumas"],
+      ["The Catcher in the Rye", "J. D. Salinger"],
+      ["The House of the Spirits", "Isabel Allende"],
+      ["The God of Small Things", "Arundhati Roy"],
+      ["Les Misérables", "Victor Hugo"]
+    ]
+  }
+]

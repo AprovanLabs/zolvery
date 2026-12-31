@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Igor Sikorsky", "Practical helicopter"],
+      ["Joseph Lister", "Antiseptic surgery"],
+      ["Guido van Rossum", "Python language"],
+      ["Stephanie Kwolek", "Kevlar"],
+      ["Alexander Graham Bell", "Telephone"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Telugu", "India"],
+      ["Khmer", "Cambodia"],
+      ["Twi", "Ghana"],
+      ["Kinyarwanda", "Rwanda"],
+      ["Suomi", "Finland"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Hong Kong returns to China", "1997"],
+      ["Luther posts his Ninety-five Theses", "1517"],
+      ["Columbus reaches the Americas", "1492"],
+      ["US Civil War begins", "1861"],
+      ["Titanic sinks", "1912"]
+    ]
+  }
+]

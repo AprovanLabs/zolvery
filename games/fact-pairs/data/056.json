@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Poseidon", "The sea"],
+      ["Hypnos", "Sleep"],
+      ["Nemesis", "Retribution"],
+      ["Pan", "Shepherds and wild places"],
+      ["Apollo", "Music and prophecy"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Polenta", "Cornmeal"],
+      ["Prunes", "Plums"],
+      ["Couscous", "Semolina wheat"],
+      ["Tahini", "Sesame seeds"],
+      ["Falafel", "Chickpeas"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Connecticut", "Hartford"],
+      ["Hawaii", "Honolulu"],
+      ["New Hampshire", "Concord"],
+      ["Washington", "Olympia"],
+      ["Louisiana", "Baton Rouge"]
+    ]
+  }
+]

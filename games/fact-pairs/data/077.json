@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Mosquito", "Spanish"],
+      ["Yogurt", "Turkish"],
+      ["Ombudsman", "Swedish"],
+      ["Ballet", "French"],
+      ["Bagel", "Yiddish"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Cornea", "Clear front window of the eye"],
+      ["Cartilage", "Cushions joints"],
+      ["Phalanges", "Finger and toe bones"],
+      ["Kidneys", "Filter blood into urine"],
+      ["Pancreas", "Makes insulin"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Paneer", "Milk"],
+      ["Capers", "Pickled flower buds"],
+      ["Cinnamon", "Tree bark"],
+      ["Nori", "Seaweed"],
+      ["Miso", "Soybeans"]
+    ]
+  }
+]

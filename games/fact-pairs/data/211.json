@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Owl", "Owlet"],
+      ["Cow", "Calf"],
+      ["Duck", "Duckling"],
+      ["Pig", "Piglet"],
+      ["Horse", "Foal"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Rosario", "Paraná"],
+      ["Hanoi", "Red River"],
+      ["Baghdad", "Tigris"],
+      ["Hobart", "Derwent"],
+      ["Cardiff", "Taff"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Pluto", "Dwarf planet since 2006"],
+      ["Valles Marineris", "Giant canyon on Mars"],
+      ["Pleiades", "The Seven Sisters star cluster"],
+      ["Ganymede", "Largest moon in the solar system"],
+      ["Titan", "Moon with lakes of methane"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["No Exit", "Jean-Paul Sartre"],
+      ["Death of a Salesman", "Arthur Miller"],
+      ["The Cherry Orchard", "Anton Chekhov"],
+      ["Antigone", "Sophocles"],
+      ["Doctor Faustus", "Christopher Marlowe"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Paul Bunyan", "Giant lumberjack"],
+      ["Bellerophon", "Rode Pegasus"],
+      ["Odysseus", "Took ten years to sail home"],
+      ["Anansi", "Spider trickster of West Africa"],
+      ["Heracles", "Performed twelve labors"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Risotto", "Italy"],
+      ["Fondue", "Switzerland"],
+      ["Pastel de nata", "Portugal"],
+      ["Tortilla española", "Spain"],
+      ["Ratatouille", "France"]
+    ]
+  }
+]

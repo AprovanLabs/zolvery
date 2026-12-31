@@ -1,0 +1,19 @@
+{
+  "title": "The first ten US presidents",
+  "topic": "History",
+  "ranked": true,
+  "items": [
+    "George Washington|Washington",
+    "John Adams|Adams",
+    "Thomas Jefferson|Jefferson",
+    "James Madison|Madison",
+    "James Monroe|Monroe",
+    "John Quincy Adams|Quincy Adams|Adams|JQA",
+    "Andrew Jackson|Jackson",
+    "Martin Van Buren|Van Buren",
+    "William Henry Harrison|Harrison|William Harrison",
+    "John Tyler|Tyler"
+  ],
+  "close": ["James K. Polk|Polk|James Polk", "Zachary Taylor|Taylor"],
+  "others": "Abraham Lincoln|Lincoln;Benjamin Franklin|Franklin;Alexander Hamilton|Hamilton;Ulysses S. Grant|Grant"
+}

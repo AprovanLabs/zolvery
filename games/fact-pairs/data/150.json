@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Nasi lemak", "Malaysia"],
+      ["Couscous", "Morocco"],
+      ["Ceviche", "Peru"],
+      ["Kimchi", "South Korea"],
+      ["Mapo tofu", "China"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Jab", "Boxing"],
+      ["Ruck", "Rugby"],
+      ["Kickflip", "Skateboarding"],
+      ["Triple toe loop", "Figure skating"],
+      ["Bunt", "Baseball"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Geometry", "Shapes and space"],
+      ["Trigonometry", "Triangles"],
+      ["Choreography", "Dance"],
+      ["Ecology", "Living things and their habitats"],
+      ["Immunology", "Body defenses"]
+    ]
+  }
+]

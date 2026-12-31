@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Ecstasy of Saint Teresa", "Gian Lorenzo Bernini"],
+      ["The Death of Marat", "Jacques-Louis David"],
+      ["Golconda", "René Magritte"],
+      ["The Milkmaid", "Johannes Vermeer"],
+      ["The Hay Wain", "John Constable"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Copán", "Honduras"],
+      ["Little Mermaid statue", "Denmark"],
+      ["Marina Bay Sands", "Singapore"],
+      ["Kinkaku-ji", "Japan"],
+      ["Arenal Volcano", "Costa Rica"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Pachacuti", "Inca Empire"],
+      ["William the Conqueror", "England"],
+      ["Augustus", "Rome"],
+      ["Mehmed II", "Ottoman Empire"],
+      ["Cleopatra", "Egypt"]
+    ]
+  }
+]

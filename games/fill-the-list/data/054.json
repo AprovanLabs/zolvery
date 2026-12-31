@@ -1,0 +1,15 @@
+{
+  "title": "The five largest islands in the world",
+  "topic": "Geography",
+  "note": "Australia counts as a continent",
+  "ranked": true,
+  "items": ["Greenland", "New Guinea", "Borneo", "Madagascar", "Baffin Island|Baffin"],
+  "close": [
+    "Sumatra",
+    "Honshu",
+    "Victoria Island",
+    "Great Britain|Britain",
+    "Ellesmere Island|Ellesmere"
+  ],
+  "others": "Java;Cuba;Iceland;Ireland;Sulawesi;Luzon;Newfoundland;Tasmania;Sri Lanka"
+}

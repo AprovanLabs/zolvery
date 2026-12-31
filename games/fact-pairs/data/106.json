@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Honduras", "Tegucigalpa"],
+      ["Barbados", "Bridgetown"],
+      ["Canada", "Ottawa"],
+      ["Uruguay", "Montevideo"],
+      ["Colombia", "Bogotá"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Raisins", "Grapes"],
+      ["Sauerkraut", "Cabbage"],
+      ["Guacamole", "Avocado"],
+      ["Cider", "Apples"],
+      ["Baba ganoush", "Eggplant"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Jean Valjean", "Les Misérables"],
+      ["Becky Sharp", "Vanity Fair"],
+      ["Holden Caulfield", "The Catcher in the Rye"],
+      ["Mr. Rochester", "Jane Eyre"],
+      ["Miss Havisham", "Great Expectations"]
+    ]
+  }
+]

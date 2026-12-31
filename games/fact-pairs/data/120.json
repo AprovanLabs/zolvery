@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Cecilia Payne-Gaposchkin", "Stars are mostly hydrogen"],
+      ["Georg Ohm", "Law of electrical resistance"],
+      ["Robert Koch", "Tuberculosis bacterium"],
+      ["Leonhard Euler", "Seven bridges of Königsberg"],
+      ["Claude Shannon", "Information theory"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Coulrophobia", "Fear of clowns"],
+      ["Anglophile", "Lover of England"],
+      ["Agoraphobia", "Fear of open or crowded places"],
+      ["Bibliophile", "Lover of books"],
+      ["Trypophobia", "Fear of clusters of holes"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Huế", "Perfume"],
+      ["Delhi", "Yamuna"],
+      ["Newcastle", "Tyne"],
+      ["Cairo", "Nile"],
+      ["Ahmedabad", "Sabarmati"]
+    ]
+  }
+]

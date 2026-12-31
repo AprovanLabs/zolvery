@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Igloo", "Inuktitut"],
+      ["Caravan", "Persian"],
+      ["Bungalow", "Hindi"],
+      ["Patio", "Spanish"],
+      ["Quinoa", "Quechua"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Forint", "Hungary"],
+      ["Yuan", "China"],
+      ["Yen", "Japan"],
+      ["Lari", "Georgia"],
+      ["Hryvnia", "Ukraine"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Hungarian Rhapsodies", "Franz Liszt"],
+      ["Candide", "Leonard Bernstein"],
+      ["4'33\"", "John Cage"],
+      ["Maple Leaf Rag", "Scott Joplin"],
+      ["Oklahoma!", "Richard Rodgers"]
+    ]
+  }
+]

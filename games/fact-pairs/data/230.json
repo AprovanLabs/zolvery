@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["René Descartes", "Coordinate geometry"],
+      ["Niels Bohr", "Model of the atom"],
+      ["Wilhelm Röntgen", "X-rays"],
+      ["Max Planck", "Quantum theory"],
+      ["Christian Doppler", "Shift in wave frequency"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Las Meninas", "Diego Velázquez"],
+      ["The School of Athens", "Raphael"],
+      ["At the Moulin Rouge", "Henri de Toulouse-Lautrec"],
+      ["Luncheon of the Boating Party", "Pierre-Auguste Renoir"],
+      ["Girl with a Pearl Earring", "Johannes Vermeer"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Clan", "Scottish Gaelic"],
+      ["Robot", "Czech"],
+      ["Landscape", "Dutch"],
+      ["Entrepreneur", "French"],
+      ["Canoe", "Taíno"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Dhaka", "Buriganga"],
+      ["Omaha", "Missouri"],
+      ["Zurich", "Limmat"],
+      ["London", "Thames"],
+      ["St. Louis", "Mississippi"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Lutz", "Figure skating"],
+      ["Lineout", "Rugby"],
+      ["Home run", "Baseball"],
+      ["Maiden over", "Cricket"],
+      ["Jibe", "Sailing"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Mohs scale", "Mineral hardness"],
+      ["Calorie", "Energy in food"],
+      ["Kelvin", "Temperature"],
+      ["Fathom", "Depth of water"],
+      ["Acre", "Area of land"]
+    ]
+  }
+]

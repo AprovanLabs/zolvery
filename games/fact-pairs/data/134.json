@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Pulmonology", "Lungs"],
+      ["Optics", "Light"],
+      ["Etymology", "Word origins"],
+      ["Geology", "Rocks and the Earth"],
+      ["Cardiology", "The heart"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["India gains independence", "1947"],
+      ["Brazil declares independence", "1822"],
+      ["World War I begins", "1914"],
+      ["Lisbon earthquake", "1755"],
+      ["Cuban Missile Crisis", "1962"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Guaraní", "Paraguay"],
+      ["Navajo", "United States"],
+      ["Scottish Gaelic", "United Kingdom"],
+      ["Hebrew", "Israel"],
+      ["Javanese", "Indonesia"]
+    ]
+  }
+]

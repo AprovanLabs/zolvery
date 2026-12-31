@@ -1,0 +1,28 @@
+{
+  "title": "The eight most populous countries in the Americas",
+  "topic": "Geography",
+  "note": "World Bank, 2025. The next few cost no miss.",
+  "ranked": true,
+  "items": [
+    "United States|USA|US|United States of America|America",
+    "Brazil",
+    "Mexico",
+    "Colombia",
+    "Argentina",
+    "Canada",
+    "Peru",
+    "Venezuela"
+  ],
+  "facts": [
+    "342 million",
+    "213 million",
+    "132 million",
+    "53 million",
+    "46 million",
+    "42 million",
+    "35 million",
+    "29 million"
+  ],
+  "close": ["Chile", "Guatemala", "Ecuador", "Bolivia"],
+  "others": "Afghanistan;Angola;Albania;Andorra;United Arab Emirates|UAE|Emirates;Armenia;Antigua and Barbuda|Antigua;Australia;Austria;Azerbaijan;Burundi;Belgium;Benin;Burkina Faso|Burkina;Bangladesh;Bulgaria;Bahrain;Bahamas|The Bahamas;Bosnia and Herzegovina|Bosnia|Herzegovina;Belarus|Byelorussia;Belize;Barbados;Brunei|Brunei Darussalam;Bhutan;Botswana;Central African Republic|CAR|Central Africa;Switzerland;China|PRC|Peoples Republic of China;Ivory Coast|Cote d'Ivoire;Cameroon;DR Congo|DRC|Democratic Republic of the Congo|Democratic Republic of Congo|Congo Kinshasa|Congo DRC|Zaire;Republic of the Congo|Republic of Congo|Congo Brazzaville|Congo Republic;Comoros|Comoro Islands;Cape Verde|Cabo Verde;Costa Rica;Cuba;Cyprus;Czechia|Czech Republic;Germany;Djibouti;Dominica;Denmark;Dominican Republic|Dominican Rep;Algeria;Egypt;Eritrea;Spain;Estonia;Ethiopia;Finland;Fiji;France;Micronesia|Federated States of Micronesia;Gabon;United Kingdom|UK|Britain|Great Britain|England;Georgia;Ghana;Guinea;Gambia|The Gambia;Guinea-Bissau;Equatorial Guinea|Eq Guinea;Greece;Grenada;Guyana;Honduras;Croatia;Haiti;Hungary;Indonesia;India;Ireland;Iran|Persia;Iraq;Iceland;Israel;Italy;Jamaica;Jordan;Japan;Kazakhstan;Kenya;Kyrgyzstan|Kirghizia;Cambodia;Kiribati;Saint Kitts and Nevis|Saint Kitts;South Korea|Republic of Korea;Kuwait;Laos|Lao;Lebanon;Liberia;Libya;Saint Lucia;Liechtenstein;Sri Lanka|Ceylon;Lesotho;Lithuania;Luxembourg;Latvia;Morocco;Monaco;Moldova|Moldavia;Madagascar;Maldives;Marshall Islands|Marshalls;North Macedonia|Macedonia;Mali;Malta;Myanmar|Burma;Montenegro;Mongolia;Mozambique;Mauritania;Mauritius;Malawi;Malaysia;Namibia;Niger;Nigeria;Nicaragua;Netherlands|Holland;Norway;Nepal;Nauru;New Zealand|NZ;Oman;Pakistan;Panama;Philippines;Palau;Papua New Guinea|PNG;Poland;North Korea|DPRK;Portugal;Paraguay;Qatar;Romania;Russia|Russian Federation;Rwanda;Saudi Arabia|Saudi|KSA;Sudan;South Sudan;Senegal;Singapore;Solomon Islands|Solomons;Sierra Leone;El Salvador;San Marino;Somalia;Serbia;São Tomé and Príncipe|Sao Tome;Suriname;Slovakia;Slovenia;Sweden;Eswatini|Swaziland;Seychelles;Syria;Chad;Togo;Thailand|Siam;Tajikistan;Turkmenistan;Timor-Leste|East Timor;Tonga;Trinidad and Tobago|Trinidad;Tunisia;Turkey|Turkiye;Tuvalu;Tanzania;Uganda;Ukraine;Uruguay;Uzbekistan;Vatican City|Vatican|Holy See;Saint Vincent and the Grenadines|Saint Vincent;Vietnam|Viet Nam;Vanuatu;Samoa;Yemen;South Africa|RSA;Zambia;Zimbabwe"
+}

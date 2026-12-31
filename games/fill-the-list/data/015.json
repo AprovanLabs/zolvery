@@ -1,0 +1,21 @@
+{
+  "title": "The twelve states of the Midwest",
+  "topic": "US states",
+  "note": "As the Census Bureau defines it",
+  "items": [
+    "Illinois",
+    "Indiana",
+    "Iowa",
+    "Kansas",
+    "Michigan",
+    "Minnesota",
+    "Missouri",
+    "Nebraska",
+    "North Dakota",
+    "Ohio",
+    "South Dakota",
+    "Wisconsin"
+  ],
+  "close": ["Kentucky", "West Virginia"],
+  "others": "Alaska;Alabama;Arkansas;Arizona;California;Colorado;Connecticut;Delaware;Florida;Georgia;Hawaii;Idaho;Louisiana;Massachusetts;Maryland;Maine;Mississippi;Montana;North Carolina;New Hampshire;New Jersey;New Mexico;Nevada;New York;Oklahoma;Oregon;Pennsylvania;Rhode Island;South Carolina;Tennessee;Texas;Utah;Virginia;Vermont;Washington|Washington State;Wyoming"
+}

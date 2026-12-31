@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Jane Goodall", "Tool use by chimpanzees"],
+      ["Henrietta Swan Leavitt", "Measuring distances to stars"],
+      ["Stephen Hawking", "Radiation from black holes"],
+      ["Ernest Rutherford", "Atomic nucleus"],
+      ["Rosalind Franklin", "X-ray image of DNA"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Icarus", "Flew too close to the sun"],
+      ["Cassandra", "Prophesied but was never believed"],
+      ["Prometheus", "Stole fire for humans"],
+      ["Atalanta", "Lost a race to golden apples"],
+      ["Anubis", "Jackal-headed guardian of the dead"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Toulouse", "Garonne"],
+      ["Florence", "Arno"],
+      ["São Paulo", "Tietê"],
+      ["Belfast", "Lagan"],
+      ["Albany", "Hudson"]
+    ]
+  }
+]

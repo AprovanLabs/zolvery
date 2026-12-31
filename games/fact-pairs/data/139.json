@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Leif Erikson", "Norse voyage to North America"],
+      ["Charles Lindbergh", "First solo nonstop Atlantic flight"],
+      ["Edmund Hillary", "First ascent of Everest"],
+      ["Sally Ride", "First American woman in space"],
+      ["Xuanzang", "Pilgrimage from China to India"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["West Virginia", "Mountain State"],
+      ["New Mexico", "Land of Enchantment"],
+      ["Georgia", "Peach State"],
+      ["Illinois", "Prairie State"],
+      ["Florida", "Sunshine State"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Do the Right Thing", "Spike Lee"],
+      ["Psycho", "Alfred Hitchcock"],
+      ["The Good, the Bad and the Ugly", "Sergio Leone"],
+      ["Nomadland", "Chloé Zhao"],
+      ["In the Mood for Love", "Wong Kar-wai"]
+    ]
+  }
+]

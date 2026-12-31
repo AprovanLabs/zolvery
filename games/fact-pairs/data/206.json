@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Oximeter", "Blood oxygen"],
+      ["Thermometer", "Temperature"],
+      ["Sextant", "Height of stars above the horizon"],
+      ["Odometer", "Distance traveled"],
+      ["Pedometer", "Steps"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Montana", "Helena"],
+      ["Illinois", "Springfield"],
+      ["Alabama", "Montgomery"],
+      ["Ohio", "Columbus"],
+      ["Maine", "Augusta"]
+    ]
+  },
+  {
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
+    "pairs": [
+      ["Hippo", "Bloat"],
+      ["Jellyfish", "Smack"],
+      ["Crow", "Murder"],
+      ["Owl", "Parliament"],
+      ["Fish", "School"]
+    ]
+  }
+]

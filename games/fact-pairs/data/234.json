@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Iran", "Tehran"],
+      ["Switzerland", "Bern"],
+      ["Nigeria", "Abuja"],
+      ["North Korea", "Pyongyang"],
+      ["Norway", "Oslo"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Cinematography", "Filming"],
+      ["Epistemology", "Knowledge"],
+      ["Mycology", "Fungi"],
+      ["Ichthyology", "Fish"],
+      ["Pharmacology", "Medicines"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Rocky", "John G. Avildsen"],
+      ["Get Out", "Jordan Peele"],
+      ["Raiders of the Lost Ark", "Steven Spielberg"],
+      ["Moonlight", "Barry Jenkins"],
+      ["Inception", "Christopher Nolan"]
+    ]
+  }
+]

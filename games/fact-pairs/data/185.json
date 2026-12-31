@@ -1,0 +1,35 @@
+[
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Angola", "Luanda"],
+      ["Cameroon", "Yaoundé"],
+      ["Somalia", "Mogadishu"],
+      ["Libya", "Tripoli"],
+      ["Nigeria", "Abuja"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Marie Tharp", "Mid-Atlantic rift valley"],
+      ["Michael Faraday", "Electromagnetic induction"],
+      ["Kurt Gödel", "Incompleteness theorems"],
+      ["Paul Dirac", "Prediction of antimatter"],
+      ["Alexander von Humboldt", "Climate zones by altitude"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["King Arthur", "Drew the sword from the stone"],
+      ["Beowulf", "Fought the monster Grendel"],
+      ["Jason", "Sought the Golden Fleece"],
+      ["Loki", "Norse trickster"],
+      ["Hanuman", "Monkey hero of the Ramayana"]
+    ]
+  }
+]

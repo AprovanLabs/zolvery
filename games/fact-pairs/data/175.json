@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Isaac Newton", "Laws of motion"],
+      ["Werner Heisenberg", "Uncertainty principle"],
+      ["Gregor Mendel", "Laws of inheritance"],
+      ["Antonie van Leeuwenhoek", "Microorganisms"],
+      ["Al-Khwarizmi", "Foundations of algebra"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Wisconsin", "Badger State"],
+      ["Rhode Island", "Ocean State"],
+      ["Vermont", "Green Mountain State"],
+      ["Minnesota", "Land of 10,000 Lakes"],
+      ["North Dakota", "Peace Garden State"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["James Cook", "Mapped eastern Australia"],
+      ["Mae Jemison", "First Black woman in space"],
+      ["Amelia Earhart", "First woman to fly the Atlantic solo"],
+      ["Bessie Coleman", "Pioneering Black aviator"],
+      ["Marco Polo", "Venice to the court of Kublai Khan"]
+    ]
+  }
+]

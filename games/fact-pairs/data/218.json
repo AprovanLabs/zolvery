@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Gnocchi", "Potatoes"],
+      ["Hummus", "Chickpeas"],
+      ["Pesto", "Basil and pine nuts"],
+      ["Tzatziki", "Yogurt and cucumber"],
+      ["Saffron", "Crocus flowers"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["The Fellowship of the Ring", "Peter Jackson"],
+      ["Titanic", "James Cameron"],
+      ["E.T. the Extra-Terrestrial", "Steven Spielberg"],
+      ["Modern Times", "Charlie Chaplin"],
+      ["Crouching Tiger, Hidden Dragon", "Ang Lee"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Smørrebrød", "Denmark"],
+      ["Rendang", "Indonesia"],
+      ["Koshari", "Egypt"],
+      ["Biryani", "India"],
+      ["Pierogi", "Poland"]
+    ]
+  }
+]

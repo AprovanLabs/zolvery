@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Statistics", "Data"],
+      ["Embryology", "Development before birth"],
+      ["Hematology", "Blood"],
+      ["Criminology", "Crime"],
+      ["Osteology", "Bones"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Bellerophon", "Rode Pegasus"],
+      ["Paul Bunyan", "Giant lumberjack"],
+      ["Pandora", "Opened a forbidden jar"],
+      ["Oedipus", "Solved the riddle of the Sphinx"],
+      ["Odysseus", "Took ten years to sail home"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Angola", "Luanda"],
+      ["Cameroon", "Yaoundé"],
+      ["Somalia", "Mogadishu"],
+      ["Libya", "Tripoli"],
+      ["Uganda", "Kampala"]
+    ]
+  }
+]

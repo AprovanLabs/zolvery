@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Hammurabi", "Babylon"],
+      ["Nero", "Rome"],
+      ["Genghis Khan", "Mongol Empire"],
+      ["Skanderbeg", "Albania"],
+      ["Xerxes", "Persian Empire"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Burmese", "Myanmar"],
+      ["Quechua", "Peru"],
+      ["Tagalog", "Philippines"],
+      ["Sinhala", "Sri Lanka"],
+      ["Malagasy", "Madagascar"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Blaise Pascal", "Pressure in fluids"],
+      ["Robert Hooke", "Cells in cork"],
+      ["Svante Arrhenius", "Greenhouse warming by carbon dioxide"],
+      ["James Chadwick", "Neutron"],
+      ["Louis Pasteur", "Germ theory of disease"]
+    ]
+  }
+]

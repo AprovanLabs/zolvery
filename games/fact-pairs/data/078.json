@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Yuri Gagarin orbits Earth", "1961"],
+      ["Mandela becomes president", "1994"],
+      ["First modern Olympics", "1896"],
+      ["Moon landing", "1969"],
+      ["Meiji Restoration", "1868"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Waiting for Godot", "Samuel Beckett"],
+      ["A Streetcar Named Desire", "Tennessee Williams"],
+      ["Tartuffe", "Molière"],
+      ["An Inspector Calls", "J. B. Priestley"],
+      ["Oedipus Rex", "Sophocles"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Bunny chow", "South Africa"],
+      ["Haggis", "United Kingdom"],
+      ["Gazpacho", "Spain"],
+      ["Moussaka", "Greece"],
+      ["Okonomiyaki", "Japan"]
+    ]
+  }
+]

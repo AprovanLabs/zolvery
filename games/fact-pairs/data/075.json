@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Tin", "Sn"],
+      ["Californium", "Cf"],
+      ["Radon", "Rn"],
+      ["Lead", "Pb"],
+      ["Tungsten", "W"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Hungary", "Budapest"],
+      ["China", "Beijing"],
+      ["Ghana", "Accra"],
+      ["Denmark", "Copenhagen"],
+      ["Brazil", "Brasília"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Audiophile", "Lover of high-quality sound"],
+      ["Aerophobia", "Fear of flying"],
+      ["Arachnophobia", "Fear of spiders"],
+      ["Japanophile", "Lover of Japan"],
+      ["Francophile", "Lover of France"]
+    ]
+  }
+]

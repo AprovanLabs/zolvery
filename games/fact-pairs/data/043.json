@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Great Expectations", "Charles Dickens"],
+      ["The Great Gatsby", "F. Scott Fitzgerald"],
+      ["The Divine Comedy", "Dante Alighieri"],
+      ["Atonement", "Ian McEwan"],
+      ["The Road", "Cormac McCarthy"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Ireland", "Dublin"],
+      ["Norway", "Oslo"],
+      ["Croatia", "Zagreb"],
+      ["Poland", "Warsaw"],
+      ["Russia", "Moscow"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Coulrophobia", "Fear of clowns"],
+      ["Anglophile", "Lover of England"],
+      ["Bibliophile", "Lover of books"],
+      ["Agoraphobia", "Fear of open or crowded places"],
+      ["Trypophobia", "Fear of clusters of holes"]
+    ]
+  }
+]

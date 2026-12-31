@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Eagle", "Eaglet"],
+      ["Bear", "Cub"],
+      ["Llama", "Cria"],
+      ["Seal", "Pup"],
+      ["Butterfly", "Caterpillar"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Berlin", "Spree"],
+      ["Memphis", "Mississippi"],
+      ["Vienna", "Danube"],
+      ["Agra", "Yamuna"],
+      ["Guangzhou", "Pearl River"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Decibel", "Loudness"],
+      ["Horsepower", "Power"],
+      ["Ohm", "Electrical resistance"],
+      ["Byte", "Digital data"],
+      ["Mach number", "Speed relative to sound"]
+    ]
+  }
+]

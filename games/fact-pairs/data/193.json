@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Giving Tree", "Shel Silverstein"],
+      ["Little House on the Prairie", "Laura Ingalls Wilder"],
+      ["Peter Pan", "J. M. Barrie"],
+      ["Where the Wild Things Are", "Maurice Sendak"],
+      ["The Lion, the Witch and the Wardrobe", "C. S. Lewis"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Fathom", "Depth of water"],
+      ["Kelvin", "Temperature"],
+      ["Ampere", "Electric current"],
+      ["Diopter", "Lens strength"],
+      ["Radian", "Angle"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Taj Mahal", "India"],
+      ["Château Frontenac", "Canada"],
+      ["Sagrada Família", "Spain"],
+      ["Uluru", "Australia"],
+      ["Petronas Towers", "Malaysia"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Harun al-Rashid", "Abbasid Caliphate"],
+      ["Tokugawa Ieyasu", "Japan"],
+      ["Liliʻuokalani", "Hawaii"],
+      ["Catherine the Great", "Russia"],
+      ["Wilhelm I", "German Empire"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Platypus", "Puggle"],
+      ["Peafowl", "Peachick"],
+      ["Pigeon", "Squab"],
+      ["Kangaroo", "Joey"],
+      ["Swan", "Cygnet"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Michigan", "Great Lakes State"],
+      ["Nebraska", "Cornhusker State"],
+      ["Connecticut", "Constitution State"],
+      ["Louisiana", "Pelican State"],
+      ["Tennessee", "Volunteer State"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Seville", "Guadalquivir"],
+      ["Paris", "Seine"],
+      ["Madrid", "Manzanares"],
+      ["Louisville", "Ohio"],
+      ["Bordeaux", "Garonne"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Wilhelm Röntgen", "X-rays"],
+      ["Carl Linnaeus", "Two-part species names"],
+      ["Max Planck", "Quantum theory"],
+      ["Christian Doppler", "Shift in wave frequency"],
+      ["Katherine Johnson", "Orbital calculations for NASA"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Sethe", "Beloved"],
+      ["Captain Ahab", "Moby-Dick"],
+      ["Arthur Dent", "The Hitchhiker's Guide to the Galaxy"],
+      ["Aslan", "The Lion, the Witch and the Wardrobe"],
+      ["Willy Wonka", "Charlie and the Chocolate Factory"]
+    ]
+  }
+]

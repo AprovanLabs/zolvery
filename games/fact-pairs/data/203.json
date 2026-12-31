@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Kindred", "Octavia Butler"],
+      ["The Grapes of Wrath", "John Steinbeck"],
+      ["Don Quixote", "Miguel de Cervantes"],
+      ["The Hunchback of Notre-Dame", "Victor Hugo"],
+      ["Paradise Lost", "John Milton"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Vercingetorix", "Gauls"],
+      ["Philip II", "Spain"],
+      ["Sejong the Great", "Korea"],
+      ["Julius Caesar", "Rome"],
+      ["Louis XIV", "France"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Brazil", "Brasília"],
+      ["Argentina", "Buenos Aires"],
+      ["Nicaragua", "Managua"],
+      ["Ecuador", "Quito"],
+      ["Haiti", "Port-au-Prince"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Metallurgy", "Metals"],
+      ["Oceanography", "Oceans"],
+      ["Viticulture", "Growing grapes"],
+      ["Psychiatry", "Mental illness"],
+      ["Orthodontics", "Straightening teeth"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Turkey", "Ankara"],
+      ["Belgium", "Brussels"],
+      ["United Kingdom", "London"],
+      ["Colombia", "Bogotá"],
+      ["Iran", "Tehran"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Ghana gains independence", "1957"],
+      ["Columbus reaches the Americas", "1492"],
+      ["US Civil War begins", "1861"],
+      ["Luther posts his Ninety-five Theses", "1517"],
+      ["Titanic sinks", "1912"]
+    ]
+  }
+]

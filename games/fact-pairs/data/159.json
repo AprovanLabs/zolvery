@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Peace of Westphalia", "1648"],
+      ["Magna Carta sealed", "1215"],
+      ["Russian Revolution", "1917"],
+      ["Attack on Pearl Harbor", "1941"],
+      ["US Declaration of Independence", "1776"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Qatar", "Doha"],
+      ["Laos", "Vientiane"],
+      ["Kazakhstan", "Astana"],
+      ["Vietnam", "Hanoi"],
+      ["Myanmar", "Naypyidaw"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Jupiter", "Largest planet"],
+      ["Great Red Spot", "Centuries-old storm on Jupiter"],
+      ["Sagittarius A*", "Black hole at our galaxy's center"],
+      ["Halley's Comet", "Returns about every 76 years"],
+      ["Crab Nebula", "Remains of a supernova seen in 1054"]
+    ]
+  }
+]

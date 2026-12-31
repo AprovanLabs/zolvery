@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
+    "pairs": [
+      ["Wolf", "Pack"],
+      ["Flamingo", "Flamboyance"],
+      ["Baboon", "Troop"],
+      ["Lion", "Pride"],
+      ["Zebra", "Dazzle"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["William Harvey", "Circulation of blood"],
+      ["Annie Jump Cannon", "Classification of stars"],
+      ["Georges Lemaître", "Big Bang theory"],
+      ["Enrico Fermi", "First nuclear reactor"],
+      ["Charles Richter", "Earthquake magnitude scale"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Finland", "Helsinki"],
+      ["Latvia", "Riga"],
+      ["France", "Paris"],
+      ["Lithuania", "Vilnius"],
+      ["Switzerland", "Bern"]
+    ]
+  }
+]

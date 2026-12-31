@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Liberty Leading the People", "Eugène Delacroix"],
+      ["The Great Wave off Kanagawa", "Hokusai"],
+      ["Washington Crossing the Delaware", "Emanuel Leutze"],
+      ["The Thinker", "Auguste Rodin"],
+      ["Water Lilies", "Claude Monet"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Calipers", "Thickness of small objects"],
+      ["Seismograph", "Earthquakes"],
+      ["Hydrometer", "Density of liquids"],
+      ["Rain gauge", "Rainfall"],
+      ["Tachometer", "Engine revolutions"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["New Jersey", "Garden State"],
+      ["Nevada", "Silver State"],
+      ["Oklahoma", "Sooner State"],
+      ["Pennsylvania", "Keystone State"],
+      ["Washington", "Evergreen State"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Clam chowder", "United States"],
+      ["Khao soi", "Thailand"],
+      ["Ropa vieja", "Cuba"],
+      ["Rogan josh", "India"],
+      ["Bandeja paisa", "Colombia"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Guy Montag", "Fahrenheit 451"],
+      ["Paul Atreides", "Dune"],
+      ["Okonkwo", "Things Fall Apart"],
+      ["Quasimodo", "The Hunchback of Notre-Dame"],
+      ["Katniss Everdeen", "The Hunger Games"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Palladium", "Pd"],
+      ["Zinc", "Zn"],
+      ["Sodium", "Na"],
+      ["Potassium", "K"],
+      ["Cesium", "Cs"]
+    ]
+  }
+]

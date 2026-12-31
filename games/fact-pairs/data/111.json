@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Breaststroke", "Swimming"],
+      ["Hang ten", "Surfing"],
+      ["Baton pass", "Relay race"],
+      ["Bouldering", "Climbing"],
+      ["Albatross", "Golf"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Bangladesh", "Dhaka"],
+      ["Uzbekistan", "Tashkent"],
+      ["Cambodia", "Phnom Penh"],
+      ["Syria", "Damascus"],
+      ["Jordan", "Amman"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Plutonium", "Pu"],
+      ["Chlorine", "Cl"],
+      ["Arsenic", "As"],
+      ["Einsteinium", "Es"],
+      ["Copper", "Cu"]
+    ]
+  }
+]

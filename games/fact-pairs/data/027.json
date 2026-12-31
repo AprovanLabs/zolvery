@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Sinophile", "Lover of China"],
+      ["Nyctophobia", "Fear of the dark"],
+      ["Thalassophobia", "Fear of deep water"],
+      ["Triskaidekaphobia", "Fear of the number 13"],
+      ["Logophile", "Lover of words"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Elisha Otis", "Safety elevator"],
+      ["Bartolomeo Cristofori", "Piano"],
+      ["Steve Wozniak", "Apple I computer"],
+      ["L. L. Zamenhof", "Esperanto"],
+      ["Louis Pasteur", "Heat treatment for milk"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Mohenjo-daro", "Pakistan"],
+      ["Atomium", "Belgium"],
+      ["Komodo Island", "Indonesia"],
+      ["Wawel Castle", "Poland"],
+      ["Pompeii", "Italy"]
+    ]
+  }
+]

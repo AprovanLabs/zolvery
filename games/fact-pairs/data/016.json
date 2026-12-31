@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Chicane", "Auto racing"],
+      ["Cue", "Billiards"],
+      ["Yellow jersey", "Cycling"],
+      ["Uppercut", "Boxing"],
+      ["Coxswain", "Rowing"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Mount Kilimanjaro", "Tanzania"],
+      ["Neuschwanstein Castle", "Germany"],
+      ["Blue Lagoon", "Iceland"],
+      ["Schönbrunn Palace", "Austria"],
+      ["Mount Fuji", "Japan"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Oklahoma!", "Richard Rodgers"],
+      ["West Side Story", "Leonard Bernstein"],
+      ["Maple Leaf Rag", "Scott Joplin"],
+      ["William Tell Overture", "Gioachino Rossini"],
+      ["The Surprise Symphony", "Joseph Haydn"]
+    ]
+  }
+]

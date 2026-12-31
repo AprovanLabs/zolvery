@@ -1,0 +1,22 @@
+{
+  "title": "The fourteen states on the Atlantic coast",
+  "topic": "US states",
+  "items": [
+    "Connecticut",
+    "Delaware",
+    "Florida",
+    "Georgia",
+    "Maine",
+    "Maryland",
+    "Massachusetts",
+    "New Hampshire",
+    "New Jersey",
+    "New York",
+    "North Carolina",
+    "Rhode Island",
+    "South Carolina",
+    "Virginia"
+  ],
+  "close": ["Pennsylvania", "Vermont"],
+  "others": "Alaska;Alabama;Arkansas;Arizona;California;Colorado;Hawaii;Iowa;Idaho;Illinois;Indiana;Kansas;Kentucky;Louisiana;Michigan;Minnesota;Missouri;Mississippi;Montana;North Dakota;Nebraska;New Mexico;Nevada;Ohio;Oklahoma;Oregon;South Dakota;Tennessee;Texas;Utah;Washington|Washington State;Wisconsin;West Virginia;Wyoming"
+}

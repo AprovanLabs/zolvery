@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Ammeter", "Electric current"],
+      ["Protractor", "Angles"],
+      ["Sphygmomanometer", "Blood pressure"],
+      ["Sonar", "Underwater distance by sound"],
+      ["Tuning fork", "Standard pitch"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Picture of Dorian Gray", "Oscar Wilde"],
+      ["The Joy Luck Club", "Amy Tan"],
+      ["Things Fall Apart", "Chinua Achebe"],
+      ["Little Women", "Louisa May Alcott"],
+      ["1984", "George Orwell"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["India", "New Delhi"],
+      ["Pakistan", "Islamabad"],
+      ["Turkey", "Ankara"],
+      ["Nepal", "Kathmandu"],
+      ["Georgia", "Tbilisi"]
+    ]
+  }
+]

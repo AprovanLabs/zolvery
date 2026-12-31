@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Eagle", "Golf"],
+      ["Spare", "Bowling"],
+      ["Icing", "Ice hockey"],
+      ["Fosbury flop", "High jump"],
+      ["Pit stop", "Auto racing"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["New Mexico", "Santa Fe"],
+      ["South Carolina", "Columbia"],
+      ["Arkansas", "Little Rock"],
+      ["Florida", "Tallahassee"],
+      ["New York", "Albany"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Glengarry Glen Ross", "David Mamet"],
+      ["The Glass Menagerie", "Tennessee Williams"],
+      ["Medea", "Euripides"],
+      ["Blood Wedding", "Federico García Lorca"],
+      ["Cyrano de Bergerac", "Edmond Rostand"]
+    ]
+  }
+]

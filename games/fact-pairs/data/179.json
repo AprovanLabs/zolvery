@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Acoustics", "Sound"],
+      ["Pedagogy", "Teaching"],
+      ["Seismology", "Earthquakes"],
+      ["Typography", "Printed letters"],
+      ["Nephrology", "Kidneys"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Adelaide", "Torrens"],
+      ["Limerick", "Shannon"],
+      ["Belgrade", "Danube"],
+      ["Khartoum", "Nile"],
+      ["Kraków", "Vistula"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Madeline", "Ludwig Bemelmans"],
+      ["Harriet the Spy", "Louise Fitzhugh"],
+      ["Mary Poppins", "P. L. Travers"],
+      ["Harold and the Purple Crayon", "Crockett Johnson"],
+      ["The Lightning Thief", "Rick Riordan"]
+    ]
+  }
+]

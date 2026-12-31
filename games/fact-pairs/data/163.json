@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Accelerometer", "Acceleration"],
+      ["Voltmeter", "Voltage"],
+      ["Sundial", "Time by shadow"],
+      ["Radar", "Distance by radio waves"],
+      ["Metronome", "Musical tempo"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Kookaburra", "Australia"],
+      ["Giraffe", "African savanna"],
+      ["Polar bear", "Arctic"],
+      ["Three-toed sloth", "Amazon rainforest"],
+      ["Gila monster", "North America"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Tennessee", "Volunteer State"],
+      ["Connecticut", "Constitution State"],
+      ["Louisiana", "Pelican State"],
+      ["Michigan", "Great Lakes State"],
+      ["Nebraska", "Cornhusker State"]
+    ]
+  }
+]

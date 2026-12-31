@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Washington", "Olympia"],
+      ["New Hampshire", "Concord"],
+      ["Connecticut", "Hartford"],
+      ["Pennsylvania", "Harrisburg"],
+      ["Maryland", "Annapolis"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Glucometer", "Blood sugar"],
+      ["Geiger counter", "Radiation"],
+      ["Compass", "Direction"],
+      ["Speedometer", "Speed"],
+      ["Audiometer", "Hearing"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Louisiana Purchase", "1803"],
+      ["Krakatoa erupts", "1883"],
+      ["Wall Street Crash", "1929"],
+      ["Battle of Hastings", "1066"],
+      ["Euro notes and coins arrive", "2002"]
+    ]
+  }
+]

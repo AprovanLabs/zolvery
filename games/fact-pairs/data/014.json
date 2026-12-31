@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Midnight's Children", "Salman Rushdie"],
+      ["The Old Man and the Sea", "Ernest Hemingway"],
+      ["War and Peace", "Leo Tolstoy"],
+      ["20,000 Leagues Under the Sea", "Jules Verne"],
+      ["One Hundred Years of Solitude", "Gabriel García Márquez"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Chile", "Santiago"],
+      ["Venezuela", "Caracas"],
+      ["United States", "Washington, D.C."],
+      ["Cuba", "Havana"],
+      ["Nicaragua", "Managua"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Edwin Land", "Instant camera"],
+      ["Willis Carrier", "Modern air conditioning"],
+      ["Joseph Marie Jacquard", "Punched-card loom"],
+      ["René Laennec", "Stethoscope"],
+      ["Lonnie Johnson", "Super Soaker"]
+    ]
+  }
+]

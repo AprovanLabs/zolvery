@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Guido van Rossum", "Python language"],
+      ["James Hargreaves", "Spinning jenny"],
+      ["Stephanie Kwolek", "Kevlar"],
+      ["Frank Whittle", "Turbojet engine"],
+      ["Alexander Graham Bell", "Telephone"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Jungle Book", "Rudyard Kipling"],
+      ["To Kill a Mockingbird", "Harper Lee"],
+      ["Catch-22", "Joseph Heller"],
+      ["Emma", "Jane Austen"],
+      ["Their Eyes Were Watching God", "Zora Neale Hurston"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Palenque", "Mexico"],
+      ["Nazca Lines", "Peru"],
+      ["Christ the Redeemer", "Brazil"],
+      ["Colosseum", "Italy"],
+      ["Robben Island", "South Africa"]
+    ]
+  }
+]

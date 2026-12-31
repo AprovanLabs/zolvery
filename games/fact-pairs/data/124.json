@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Lindbergh flies the Atlantic", "1927"],
+      ["Charlemagne crowned emperor", "800"],
+      ["Soviet Union dissolves", "1991"],
+      ["Suez Canal opens", "1869"],
+      ["First iPhone released", "2007"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Morocco", "Rabat"],
+      ["Nigeria", "Abuja"],
+      ["Zimbabwe", "Harare"],
+      ["Egypt", "Cairo"],
+      ["Ghana", "Accra"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Charon", "Pluto's largest moon"],
+      ["Mars", "The Red Planet"],
+      ["Triton", "Neptune's backward-orbiting moon"],
+      ["Andromeda", "Nearest large galaxy"],
+      ["Saturn", "Brightest rings"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Neptune", "Windiest planet"],
+      ["Proxima Centauri", "Nearest star after the Sun"],
+      ["Betelgeuse", "Red supergiant in Orion"],
+      ["Iapetus", "Two-toned moon of Saturn"],
+      ["Polaris", "The North Star"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Rosencrantz and Guildenstern Are Dead", "Tom Stoppard"],
+      ["The Importance of Being Earnest", "Oscar Wilde"],
+      ["A Raisin in the Sun", "Lorraine Hansberry"],
+      ["Doctor Faustus", "Christopher Marlowe"],
+      ["Fences", "August Wilson"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Patna", "Ganges"],
+      ["Wuhan", "Yangtze"],
+      ["Kolkata", "Hooghly"],
+      ["Lahore", "Ravi"],
+      ["Munich", "Isar"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Wombat", "Australia"],
+      ["Musk ox", "Arctic"],
+      ["Marine iguana", "Galápagos Islands"],
+      ["Wildebeest", "African savanna"],
+      ["Kiwi", "New Zealand"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Treasure Island", "Robert Louis Stevenson"],
+      ["The Brothers Karamazov", "Fyodor Dostoevsky"],
+      ["The Tale of Genji", "Murasaki Shikibu"],
+      ["Pride and Prejudice", "Jane Austen"],
+      ["Around the World in Eighty Days", "Jules Verne"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Belgium", "Brussels"],
+      ["Bulgaria", "Sofia"],
+      ["Serbia", "Belgrade"],
+      ["Germany", "Berlin"],
+      ["Bosnia and Herzegovina", "Sarajevo"]
+    ]
+  }
+]

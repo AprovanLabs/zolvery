@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Baalbek", "Lebanon"],
+      ["Okavango Delta", "Botswana"],
+      ["Borobudur", "Indonesia"],
+      ["Giant's Causeway", "United Kingdom"],
+      ["Sossusvlei", "Namibia"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Butterfly", "Swimming"],
+      ["Pole position", "Auto racing"],
+      ["Uneven bars", "Gymnastics"],
+      ["Bicycle kick", "Soccer"],
+      ["Bogey", "Golf"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Pippi Longstocking", "Astrid Lindgren"],
+      ["The Tale of Peter Rabbit", "Beatrix Potter"],
+      ["The Wind in the Willows", "Kenneth Grahame"],
+      ["Coraline", "Neil Gaiman"],
+      ["Matilda", "Roald Dahl"]
+    ]
+  }
+]

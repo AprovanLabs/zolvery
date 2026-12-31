@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Fridtjof Nansen", "Crossed Greenland on skis"],
+      ["Zheng He", "Ming treasure fleets"],
+      ["Jacques Piccard", "First dive to the Mariana Trench"],
+      ["Jacques Cartier", "Explored the St. Lawrence"],
+      ["Yuri Gagarin", "First human in space"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Massachusetts", "Bay State"],
+      ["Arizona", "Grand Canyon State"],
+      ["New York", "Empire State"],
+      ["South Carolina", "Palmetto State"],
+      ["Virginia", "Old Dominion"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Hygrometer", "Humidity"],
+      ["Protractor", "Angles"],
+      ["Ammeter", "Electric current"],
+      ["Tuning fork", "Standard pitch"],
+      ["Sonar", "Underwater distance by sound"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Koruna", "Czechia"],
+      ["Krona", "Sweden"],
+      ["Naira", "Nigeria"],
+      ["Real", "Brazil"],
+      ["Pound sterling", "United Kingdom"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Trachea", "Carries air to the lungs"],
+      ["Mandible", "Lower jaw"],
+      ["Femur", "Longest bone"],
+      ["Cerebellum", "Balance and coordination"],
+      ["Pituitary gland", "Master hormone gland"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Cronus", "Saturn"],
+      ["Persephone", "Proserpina"],
+      ["Eos", "Aurora"],
+      ["Athena", "Minerva"],
+      ["Aphrodite", "Venus"]
+    ]
+  }
+]

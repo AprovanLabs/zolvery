@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Henri Becquerel", "Radioactivity"],
+      ["Jennifer Doudna", "CRISPR gene editing"],
+      ["Tu Youyou", "Artemisinin for malaria"],
+      ["Dmitri Mendeleev", "Periodic table"],
+      ["Ivan Pavlov", "Conditioned reflexes"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Telugu", "India"],
+      ["Kinyarwanda", "Rwanda"],
+      ["Khmer", "Cambodia"],
+      ["Suomi", "Finland"],
+      ["Twi", "Ghana"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["The Rite of Spring", "Igor Stravinsky"],
+      ["Clair de lune", "Claude Debussy"],
+      ["Carmina Burana", "Carl Orff"],
+      ["In the Hall of the Mountain King", "Edvard Grieg"],
+      ["Symphonie fantastique", "Hector Berlioz"]
+    ]
+  }
+]

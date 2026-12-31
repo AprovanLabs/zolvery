@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Elisha Otis", "Safety elevator"],
+      ["Steve Wozniak", "Apple I computer"],
+      ["John Logie Baird", "Television"],
+      ["James Watt", "Improved steam engine"],
+      ["Percy Spencer", "Microwave oven"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Rupiah", "Indonesia"],
+      ["Tenge", "Kazakhstan"],
+      ["Złoty", "Poland"],
+      ["Rupee", "India"],
+      ["Ruble", "Russia"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Chinchilla", "Andes"],
+      ["Ring-tailed lemur", "Madagascar"],
+      ["Kea", "New Zealand"],
+      ["Emu", "Australia"],
+      ["Red panda", "Himalayas"]
+    ]
+  }
+]

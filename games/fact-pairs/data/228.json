@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["China", "Beijing"],
+      ["Saudi Arabia", "Riyadh"],
+      ["Iraq", "Baghdad"],
+      ["Pakistan", "Islamabad"],
+      ["Nepal", "Kathmandu"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Poseidon", "The sea"],
+      ["Gaia", "The Earth"],
+      ["Nemesis", "Retribution"],
+      ["Zeus", "Sky and thunder"],
+      ["Apollo", "Music and prophecy"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Genealogy", "Family history"],
+      ["Logic", "Reasoning"],
+      ["Ergonomics", "Fitting tools to people"],
+      ["Calligraphy", "Beautiful handwriting"],
+      ["Archaeology", "Ancient remains"]
+    ]
+  }
+]

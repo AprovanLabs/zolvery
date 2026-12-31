@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Adventures of Pinocchio", "Carlo Collodi"],
+      ["The Cat in the Hat", "Dr. Seuss"],
+      ["Curious George", "H. A. Rey"],
+      ["Bridge to Terabithia", "Katherine Paterson"],
+      ["Goodnight Moon", "Margaret Wise Brown"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Taka", "Bangladesh"],
+      ["Baht", "Thailand"],
+      ["Birr", "Ethiopia"],
+      ["Shekel", "Israel"],
+      ["Riel", "Cambodia"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Esophagus", "Carries food to the stomach"],
+      ["Clavicle", "Collarbone"],
+      ["Cochlea", "Senses sound vibrations"],
+      ["Cerebellum", "Balance and coordination"],
+      ["Pituitary gland", "Master hormone gland"]
+    ]
+  }
+]

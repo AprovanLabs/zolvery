@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Ganymede", "Largest moon in the solar system"],
+      ["Olympus Mons", "Tallest volcano in the solar system"],
+      ["'Oumuamua", "First known interstellar visitor"],
+      ["Venus", "Hottest planet"],
+      ["Titan", "Moon with lakes of methane"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["The Godfather", "Francis Ford Coppola"],
+      ["Gravity", "Alfonso Cuarón"],
+      ["The Piano", "Jane Campion"],
+      ["Star Wars", "George Lucas"],
+      ["Ratatouille", "Brad Bird"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["North Korea", "Pyongyang"],
+      ["Switzerland", "Bern"],
+      ["Morocco", "Rabat"],
+      ["Nigeria", "Abuja"],
+      ["Norway", "Oslo"]
+    ]
+  }
+]

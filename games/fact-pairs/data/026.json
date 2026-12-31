@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Riel", "Cambodia"],
+      ["Krona", "Sweden"],
+      ["Naira", "Nigeria"],
+      ["Lira", "Turkey"],
+      ["Shekel", "Israel"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Seven Samurai", "Akira Kurosawa"],
+      ["WALL-E", "Andrew Stanton"],
+      ["Roma", "Alfonso Cuarón"],
+      ["Jurassic Park", "Steven Spielberg"],
+      ["Metropolis", "Fritz Lang"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Seismology", "Earthquakes"],
+      ["Acoustics", "Sound"],
+      ["Pedagogy", "Teaching"],
+      ["Audiology", "Hearing"],
+      ["Obstetrics", "Childbirth"]
+    ]
+  }
+]

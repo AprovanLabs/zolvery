@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Long Day's Journey into Night", "Eugene O'Neill"],
+      ["Cyrano de Bergerac", "Edmond Rostand"],
+      ["Faust", "Johann Wolfgang von Goethe"],
+      ["The Crucible", "Arthur Miller"],
+      ["Blood Wedding", "Federico García Lorca"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Basque", "Spain"],
+      ["Hindi", "India"],
+      ["Māori", "New Zealand"],
+      ["Zulu", "South Africa"],
+      ["Farsi", "Iran"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Dermatology", "Skin"],
+      ["Radiology", "Medical imaging"],
+      ["Paleontology", "Fossils"],
+      ["Geriatrics", "Health in old age"],
+      ["Thermodynamics", "Heat and energy"]
+    ]
+  }
+]

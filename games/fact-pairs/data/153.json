@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Goat", "Kid"],
+      ["Hare", "Leveret"],
+      ["Deer", "Fawn"],
+      ["Goose", "Gosling"],
+      ["Frog", "Tadpole"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Avatar", "James Cameron"],
+      ["Up", "Pete Docter"],
+      ["Sunset Boulevard", "Billy Wilder"],
+      ["The Sixth Sense", "M. Night Shyamalan"],
+      ["Pan's Labyrinth", "Guillermo del Toro"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Denmark", "Copenhagen"],
+      ["Romania", "Bucharest"],
+      ["Slovenia", "Ljubljana"],
+      ["Portugal", "Lisbon"],
+      ["Estonia", "Tallinn"]
+    ]
+  }
+]

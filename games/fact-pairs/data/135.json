@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Belay", "Climbing"],
+      ["Tacking", "Sailing"],
+      ["Ollie", "Skateboarding"],
+      ["Alley-oop", "Basketball"],
+      ["Wicket", "Cricket"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Manila", "Pasig"],
+      ["Rome", "Tiber"],
+      ["Bratislava", "Danube"],
+      ["Glasgow", "Clyde"],
+      ["Riga", "Daugava"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Rudolf Diesel", "Compression-ignition engine"],
+      ["John Pemberton", "Coca-Cola"],
+      ["Johannes Gutenberg", "Movable-type printing press"],
+      ["Linus Torvalds", "Linux kernel"],
+      ["Ralph Baer", "Home video game console"]
+    ]
+  }
+]

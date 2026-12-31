@@ -1,0 +1,20 @@
+{
+  "title": "The eleven states that border Canada",
+  "topic": "US states",
+  "note": "Land borders. Water borders cost no miss.",
+  "items": [
+    "Alaska",
+    "Idaho",
+    "Maine",
+    "Michigan",
+    "Minnesota",
+    "Montana",
+    "New Hampshire",
+    "New York",
+    "North Dakota",
+    "Vermont",
+    "Washington|Washington State"
+  ],
+  "close": ["Ohio", "Pennsylvania"],
+  "others": "Alabama;Arkansas;Arizona;California;Colorado;Connecticut;Delaware;Florida;Georgia;Hawaii;Iowa;Illinois;Indiana;Kansas;Kentucky;Louisiana;Massachusetts;Maryland;Missouri;Mississippi;North Carolina;Nebraska;New Jersey;New Mexico;Nevada;Oklahoma;Oregon;Rhode Island;South Carolina;South Dakota;Tennessee;Texas;Utah;Virginia;Wisconsin;West Virginia;Wyoming"
+}

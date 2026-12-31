@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["The Stars and Stripes Forever", "John Philip Sousa"],
+      ["La traviata", "Giuseppe Verdi"],
+      ["Swan Lake", "Pyotr Ilyich Tchaikovsky"],
+      ["Carmen", "Georges Bizet"],
+      ["Adagio for Strings", "Samuel Barber"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Tahini", "Sesame seeds"],
+      ["Polenta", "Cornmeal"],
+      ["Couscous", "Semolina wheat"],
+      ["Falafel", "Chickpeas"],
+      ["Prunes", "Plums"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Russia", "Moscow"],
+      ["Croatia", "Zagreb"],
+      ["Norway", "Oslo"],
+      ["Ireland", "Dublin"],
+      ["Poland", "Warsaw"]
+    ]
+  }
+]

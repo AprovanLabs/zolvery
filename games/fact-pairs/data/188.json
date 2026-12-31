@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Speleology", "Caves"],
+      ["Egyptology", "Ancient Egypt"],
+      ["Ophthalmology", "Eyes"],
+      ["Oncology", "Cancer"],
+      ["Ethics", "Right and wrong"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Zeus", "Jupiter"],
+      ["Nike", "Victoria"],
+      ["Poseidon", "Neptune"],
+      ["Hermes", "Mercury"],
+      ["Hestia", "Vesta"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Marathi", "India"],
+      ["Urdu", "Pakistan"],
+      ["Bambara", "Mali"],
+      ["Amharic", "Ethiopia"],
+      ["Nahuatl", "Mexico"]
+    ]
+  }
+]

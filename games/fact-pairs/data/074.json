@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Ibn Battuta", "Travels across Africa and Asia"],
+      ["Jacques Cousteau", "Undersea exploration"],
+      ["Alexander von Humboldt", "Scientific travels in South America"],
+      ["Junko Tabei", "First woman to climb Everest"],
+      ["John Glenn", "First American to orbit Earth"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Slovakia", "Bratislava"],
+      ["Hungary", "Budapest"],
+      ["Sweden", "Stockholm"],
+      ["Albania", "Tirana"],
+      ["Iceland", "Reykjavík"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Christina's World", "Andrew Wyeth"],
+      ["The Scream", "Edvard Munch"],
+      ["A Sunday on La Grande Jatte", "Georges Seurat"],
+      ["The Night Watch", "Rembrandt"],
+      ["The Son of Man", "René Magritte"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Kansas", "Sunflower State"],
+      ["Idaho", "Gem State"],
+      ["Mississippi", "Magnolia State"],
+      ["New Hampshire", "Granite State"],
+      ["Kentucky", "Bluegrass State"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Osiris", "Egyptian ruler of the afterlife"],
+      ["Achilles", "Had one vulnerable heel"],
+      ["Arachne", "Was turned into a spider"],
+      ["Quetzalcoatl", "Feathered serpent"],
+      ["Aeneas", "Fled Troy for Italy"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Oliver Twist", "Charles Dickens"],
+      ["Gulliver's Travels", "Jonathan Swift"],
+      ["The Handmaid's Tale", "Margaret Atwood"],
+      ["Crime and Punishment", "Fyodor Dostoevsky"],
+      ["Mrs Dalloway", "Virginia Woolf"]
+    ]
+  }
+]

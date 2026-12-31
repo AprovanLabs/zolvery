@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Ashoka", "Maurya Empire"],
+      ["Croesus", "Lydia"],
+      ["Leonidas", "Sparta"],
+      ["Nebuchadnezzar II", "Babylon"],
+      ["Charlemagne", "Frankish Empire"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["A Streetcar Named Desire", "Tennessee Williams"],
+      ["Waiting for Godot", "Samuel Beckett"],
+      ["Tartuffe", "Molière"],
+      ["An Inspector Calls", "J. B. Priestley"],
+      ["Private Lives", "Noël Coward"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["West Virginia", "Charleston"],
+      ["Alaska", "Juneau"],
+      ["Colorado", "Denver"],
+      ["Tennessee", "Nashville"],
+      ["Idaho", "Boise"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Wright brothers' first flight", "1903"],
+      ["Moon landing", "1969"],
+      ["Yuri Gagarin orbits Earth", "1961"],
+      ["Meiji Restoration", "1868"],
+      ["First modern Olympics", "1896"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Rand", "South Africa"],
+      ["Cedi", "Ghana"],
+      ["Franc", "Switzerland"],
+      ["Riel", "Cambodia"],
+      ["Baht", "Thailand"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["William Harvey", "Circulation of blood"],
+      ["Annie Jump Cannon", "Classification of stars"],
+      ["Frederick Banting", "Insulin"],
+      ["Nicolaus Copernicus", "Sun-centered solar system"],
+      ["William Herschel", "Uranus"]
+    ]
+  }
+]

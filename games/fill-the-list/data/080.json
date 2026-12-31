@@ -1,0 +1,17 @@
+{
+  "title": "The ten provinces of Canada",
+  "topic": "Geography",
+  "items": [
+    "Alberta",
+    "British Columbia|BC",
+    "Manitoba",
+    "New Brunswick",
+    "Newfoundland and Labrador|Newfoundland",
+    "Nova Scotia",
+    "Ontario",
+    "Prince Edward Island|PEI",
+    "Quebec",
+    "Saskatchewan"
+  ],
+  "close": ["Yukon", "Nunavut", "Northwest Territories"]
+}

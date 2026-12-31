@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Tiger's Nest Monastery", "Bhutan"],
+      ["Teotihuacan", "Mexico"],
+      ["Great Pyramid of Giza", "Egypt"],
+      ["Registan", "Uzbekistan"],
+      ["Sugarloaf Mountain", "Brazil"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Captain Ahab", "Moby-Dick"],
+      ["Sancho Panza", "Don Quixote"],
+      ["Long John Silver", "Treasure Island"],
+      ["Pip", "Great Expectations"],
+      ["Bilbo Baggins", "The Hobbit"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Seal", "Pup"],
+      ["Bear", "Cub"],
+      ["Butterfly", "Caterpillar"],
+      ["Eagle", "Eaglet"],
+      ["Llama", "Cria"]
+    ]
+  }
+]

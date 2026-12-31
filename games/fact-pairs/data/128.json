@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Victor Emmanuel II", "Italy"],
+      ["Elizabeth I", "England"],
+      ["Tipu Sultan", "Mysore"],
+      ["Otto the Great", "Holy Roman Empire"],
+      ["Suleiman the Magnificent", "Ottoman Empire"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Mona Lisa", "Leonardo da Vinci"],
+      ["The Two Fridas", "Frida Kahlo"],
+      ["The Raft of the Medusa", "Théodore Géricault"],
+      ["Nighthawks", "Edward Hopper"],
+      ["Impression, Sunrise", "Claude Monet"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Butter chicken", "India"],
+      ["Yassa", "Senegal"],
+      ["Injera", "Ethiopia"],
+      ["Chicken adobo", "Philippines"],
+      ["Butter tarts", "Canada"]
+    ]
+  }
+]

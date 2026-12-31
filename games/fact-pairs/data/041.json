@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Pascal", "Pressure"],
+      ["Carat", "Mass of gems"],
+      ["Scoville scale", "Chili heat"],
+      ["Volt", "Voltage"],
+      ["Hertz", "Frequency"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Greece", "Athens"],
+      ["Iraq", "Baghdad"],
+      ["Canada", "Ottawa"],
+      ["Venezuela", "Caracas"],
+      ["United States", "Washington, D.C."]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["The Blue Danube", "Johann Strauss II"],
+      ["The Entertainer", "Scott Joplin"],
+      ["Aida", "Giuseppe Verdi"],
+      ["The Sound of Music", "Richard Rodgers"],
+      ["The Magic Flute", "Wolfgang Amadeus Mozart"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Holes", "Louis Sachar"],
+      ["Charlotte's Web", "E. B. White"],
+      ["Black Beauty", "Anna Sewell"],
+      ["The Lion, the Witch and the Wardrobe", "C. S. Lewis"],
+      ["The Very Hungry Caterpillar", "Eric Carle"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Hermes", "Messengers and travelers"],
+      ["Aphrodite", "Love and beauty"],
+      ["Hades", "The underworld"],
+      ["Boreas", "The north wind"],
+      ["Helios", "The sun"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Mongolia", "Ulaanbaatar"],
+      ["Philippines", "Manila"],
+      ["North Korea", "Pyongyang"],
+      ["Japan", "Tokyo"],
+      ["United Arab Emirates", "Abu Dhabi"]
+    ]
+  }
+]

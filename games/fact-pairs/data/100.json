@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Sputnik", "Russian"],
+      ["Chutzpah", "Yiddish"],
+      ["Cookie", "Dutch"],
+      ["Ukulele", "Hawaiian"],
+      ["Chaos", "Greek"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Tom yum", "Thailand"],
+      ["Hákarl", "Iceland"],
+      ["Banh mi", "Vietnam"],
+      ["Fish and chips", "United Kingdom"],
+      ["Tourtière", "Canada"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Butterfly", "Caterpillar"],
+      ["Eagle", "Eaglet"],
+      ["Bear", "Cub"],
+      ["Seal", "Pup"],
+      ["Llama", "Cria"]
+    ]
+  }
+]

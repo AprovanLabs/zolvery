@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Icing", "Ice hockey"],
+      ["Spare", "Bowling"],
+      ["Eagle", "Golf"],
+      ["Yellow jersey", "Cycling"],
+      ["Coxswain", "Rowing"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Sisyphus", "Pushed a boulder uphill forever"],
+      ["Robin Hood", "Robbed the rich to give to the poor"],
+      ["Atlas", "Held up the sky"],
+      ["Anubis", "Jackal-headed guardian of the dead"],
+      ["Cassandra", "Prophesied but was never believed"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Australia", "Canberra"],
+      ["China", "Beijing"],
+      ["Brazil", "Brasília"],
+      ["Ghana", "Accra"],
+      ["Hungary", "Budapest"]
+    ]
+  }
+]

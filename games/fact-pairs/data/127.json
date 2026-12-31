@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Mach number", "Speed relative to sound"],
+      ["Ohm", "Electrical resistance"],
+      ["Hertz", "Frequency"],
+      ["Pascal", "Pressure"],
+      ["Carat", "Mass of gems"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Death of a Salesman", "Arthur Miller"],
+      ["Antigone", "Sophocles"],
+      ["The Cherry Orchard", "Anton Chekhov"],
+      ["A Doll's House", "Henrik Ibsen"],
+      ["No Exit", "Jean-Paul Sartre"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Maldives", "Malé"],
+      ["China", "Beijing"],
+      ["Armenia", "Yerevan"],
+      ["Iraq", "Baghdad"],
+      ["Saudi Arabia", "Riyadh"]
+    ]
+  }
+]

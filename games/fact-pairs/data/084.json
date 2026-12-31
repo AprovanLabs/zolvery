@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Amphitheatre of El Jem", "Tunisia"],
+      ["Geirangerfjord", "Norway"],
+      ["Hagia Sophia", "Turkey"],
+      ["AlUla", "Saudi Arabia"],
+      ["Machu Picchu", "Peru"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Gladiator", "Ridley Scott"],
+      ["Lost in Translation", "Sofia Coppola"],
+      ["Barbie", "Greta Gerwig"],
+      ["Arrival", "Denis Villeneuve"],
+      ["Casablanca", "Michael Curtiz"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Aphrodite", "Venus"],
+      ["Eos", "Aurora"],
+      ["Cronus", "Saturn"],
+      ["Persephone", "Proserpina"],
+      ["Athena", "Minerva"]
+    ]
+  }
+]

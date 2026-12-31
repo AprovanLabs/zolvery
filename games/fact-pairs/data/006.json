@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Ecology", "Living things and their habitats"],
+      ["Economics", "Production and trade"],
+      ["Demography", "Populations"],
+      ["Mineralogy", "Minerals"],
+      ["Immunology", "Body defenses"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Cuban Missile Crisis", "1962"],
+      ["Brazil declares independence", "1822"],
+      ["D-Day landings", "1944"],
+      ["Lisbon earthquake", "1755"],
+      ["World War I begins", "1914"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Aconcagua", "Argentina"],
+      ["Mount Ruapehu", "New Zealand"],
+      ["Mount Etna", "Italy"],
+      ["Adam's Peak", "Sri Lanka"],
+      ["Mount Fuji", "Japan"]
+    ]
+  }
+]

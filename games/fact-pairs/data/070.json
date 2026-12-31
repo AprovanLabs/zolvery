@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["John Dalton", "Atomic theory"],
+      ["Euclid", "Elements of geometry"],
+      ["Andrew Wiles", "Proof of Fermat's last theorem"],
+      ["Charles Darwin", "Evolution by natural selection"],
+      ["Alfred Wegener", "Continental drift"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Mansaf", "Jordan"],
+      ["Hāngī", "New Zealand"],
+      ["Colcannon", "Ireland"],
+      ["Moules-frites", "Belgium"],
+      ["Tabbouleh", "Lebanon"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Slaughterhouse-Five", "Kurt Vonnegut"],
+      ["Anne of Green Gables", "L. M. Montgomery"],
+      ["Life of Pi", "Yann Martel"],
+      ["Siddhartha", "Hermann Hesse"],
+      ["Rebecca", "Daphne du Maurier"]
+    ]
+  }
+]

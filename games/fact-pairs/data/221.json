@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Byte", "Digital data"],
+      ["Beaufort scale", "Wind force"],
+      ["Hertz", "Frequency"],
+      ["Carat", "Mass of gems"],
+      ["Pascal", "Pressure"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Bahamas", "Nassau"],
+      ["Paraguay", "Asunción"],
+      ["Cuba", "Havana"],
+      ["Costa Rica", "San José"],
+      ["Chile", "Santiago"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Divine Comedy", "Dante Alighieri"],
+      ["Great Expectations", "Charles Dickens"],
+      ["The War of the Worlds", "H. G. Wells"],
+      ["The Name of the Rose", "Umberto Eco"],
+      ["The Hobbit", "J. R. R. Tolkien"]
+    ]
+  }
+]

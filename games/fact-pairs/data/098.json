@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Dionysus", "Bacchus"],
+      ["Demeter", "Ceres"],
+      ["Artemis", "Diana"],
+      ["Hephaestus", "Vulcan"],
+      ["Asclepius", "Aesculapius"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Faust", "Johann Wolfgang von Goethe"],
+      ["The Crucible", "Arthur Miller"],
+      ["Long Day's Journey into Night", "Eugene O'Neill"],
+      ["Private Lives", "Noël Coward"],
+      ["Cyrano de Bergerac", "Edmond Rostand"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Sinhala", "Sri Lanka"],
+      ["Malagasy", "Madagascar"],
+      ["Burmese", "Myanmar"],
+      ["Quechua", "Peru"],
+      ["Tagalog", "Philippines"]
+    ]
+  }
+]

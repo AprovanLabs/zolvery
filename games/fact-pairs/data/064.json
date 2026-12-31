@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Corner kick", "Soccer"],
+      ["Love", "Tennis"],
+      ["Mogul", "Skiing"],
+      ["Scrum", "Rugby"],
+      ["Shuttlecock", "Badminton"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["South Korea", "Seoul"],
+      ["Lebanon", "Beirut"],
+      ["Thailand", "Bangkok"],
+      ["Vietnam", "Hanoi"],
+      ["Myanmar", "Naypyidaw"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Kangxi", "Qing dynasty"],
+      ["Robert the Bruce", "Scotland"],
+      ["Hatshepsut", "Egypt"],
+      ["Sundiata Keita", "Mali Empire"],
+      ["Shah Jahan", "Mughal Empire"]
+    ]
+  }
+]

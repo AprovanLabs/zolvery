@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Georgia", "Tbilisi"],
+      ["Kazakhstan", "Astana"],
+      ["Laos", "Vientiane"],
+      ["Nepal", "Kathmandu"],
+      ["Qatar", "Doha"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Amaterasu", "Japanese sun goddess"],
+      ["Quetzalcoatl", "Feathered serpent"],
+      ["Theseus", "Slew the Minotaur"],
+      ["Aeneas", "Fled Troy for Italy"],
+      ["Perseus", "Slew Medusa"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Sonar", "Underwater distance by sound"],
+      ["Tuning fork", "Standard pitch"],
+      ["Protractor", "Angles"],
+      ["Sphygmomanometer", "Blood pressure"],
+      ["Accelerometer", "Acceleration"]
+    ]
+  }
+]

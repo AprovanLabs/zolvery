@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Cedi", "Ghana"],
+      ["Rupee", "India"],
+      ["Ruble", "Russia"],
+      ["Franc", "Switzerland"],
+      ["Rand", "South Africa"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Sinophile", "Lover of China"],
+      ["Triskaidekaphobia", "Fear of the number 13"],
+      ["Thalassophobia", "Fear of deep water"],
+      ["Nyctophobia", "Fear of the dark"],
+      ["Logophile", "Lover of words"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Hydrometer", "Density of liquids"],
+      ["Tachometer", "Engine revolutions"],
+      ["Rain gauge", "Rainfall"],
+      ["Seismograph", "Earthquakes"],
+      ["Oximeter", "Blood oxygen"]
+    ]
+  }
+]

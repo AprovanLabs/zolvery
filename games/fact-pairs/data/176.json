@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Lord of the Flies", "William Golding"],
+      ["A Farewell to Arms", "Ernest Hemingway"],
+      ["A Wizard of Earthsea", "Ursula K. Le Guin"],
+      ["Animal Farm", "George Orwell"],
+      ["The Remains of the Day", "Kazuo Ishiguro"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Zinc", "Zn"],
+      ["Sodium", "Na"],
+      ["Cesium", "Cs"],
+      ["Potassium", "K"],
+      ["Einsteinium", "Es"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Lebanon", "Beirut"],
+      ["Thailand", "Bangkok"],
+      ["South Korea", "Seoul"],
+      ["Azerbaijan", "Baku"],
+      ["Bhutan", "Thimphu"]
+    ]
+  }
+]

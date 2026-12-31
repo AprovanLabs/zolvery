@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Chernobyl disaster", "1986"],
+      ["US Declaration of Independence", "1776"],
+      ["Magna Carta sealed", "1215"],
+      ["Attack on Pearl Harbor", "1941"],
+      ["Russian Revolution", "1917"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Sleeping Gypsy", "Henri Rousseau"],
+      ["The Creation of Adam", "Michelangelo"],
+      ["I and the Village", "Marc Chagall"],
+      ["The Persistence of Memory", "Salvador Dalí"],
+      ["The Fighting Temeraire", "J. M. W. Turner"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Honduras", "Tegucigalpa"],
+      ["Canada", "Ottawa"],
+      ["Jamaica", "Kingston"],
+      ["Uruguay", "Montevideo"],
+      ["Barbados", "Bridgetown"]
+    ]
+  }
+]

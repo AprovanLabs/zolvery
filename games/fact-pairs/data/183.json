@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["The Surprise Symphony", "Joseph Haydn"],
+      ["West Side Story", "Leonard Bernstein"],
+      ["William Tell Overture", "Gioachino Rossini"],
+      ["La bohème", "Giacomo Puccini"],
+      ["The Nutcracker", "Pyotr Ilyich Tchaikovsky"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Piano", "Italian"],
+      ["Paprika", "Hungarian"],
+      ["Smorgasbord", "Swedish"],
+      ["Kayak", "Inuktitut"],
+      ["Cobra", "Portuguese"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Mole poblano", "Mexico"],
+      ["Jollof rice", "Nigeria"],
+      ["Sauerbraten", "Germany"],
+      ["Stamppot", "Netherlands"],
+      ["Gumbo", "United States"]
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "title": "US presidents from 1945 to 2001",
+  "topic": "History",
+  "items": [
+    "Harry Truman|Truman|Harry S. Truman",
+    "Dwight Eisenhower|Eisenhower|Ike",
+    "John F. Kennedy|Kennedy|JFK|John Kennedy",
+    "Lyndon Johnson|Johnson|LBJ|Lyndon B. Johnson",
+    "Richard Nixon|Nixon",
+    "Gerald Ford|Ford",
+    "Jimmy Carter|Carter",
+    "Ronald Reagan|Reagan",
+    "George H. W. Bush|Bush|George Bush|Bush Sr",
+    "Bill Clinton|Clinton"
+  ],
+  "close": ["Franklin Roosevelt|Roosevelt|FDR|Franklin D. Roosevelt", "George W. Bush|Bush Jr"],
+  "others": "Herbert Hoover|Hoover;Barack Obama|Obama"
+}

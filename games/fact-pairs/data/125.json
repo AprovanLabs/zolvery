@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Gutter ball", "Bowling"],
+      ["Castling", "Chess"],
+      ["Épée", "Fencing"],
+      ["Ippon", "Judo"],
+      ["Free throw", "Basketball"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Spectrometer", "Spectrum of light"],
+      ["Altimeter", "Altitude"],
+      ["Hygrometer", "Humidity"],
+      ["Barometer", "Air pressure"],
+      ["Gyroscope", "Orientation"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Peru", "Lima"],
+      ["Brazil", "Brasília"],
+      ["Ecuador", "Quito"],
+      ["Argentina", "Buenos Aires"],
+      ["Nicaragua", "Managua"]
+    ]
+  }
+]

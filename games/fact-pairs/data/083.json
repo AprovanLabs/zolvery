@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["North Carolina", "Tar Heel State"],
+      ["Wyoming", "Equality State"],
+      ["Arkansas", "Natural State"],
+      ["Hawaii", "Aloha State"],
+      ["Indiana", "Hoosier State"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Christiaan Huygens", "Pendulum clock"],
+      ["Karl von Drais", "Early bicycle"],
+      ["Dennis Ritchie", "C language"],
+      ["George Eastman", "Roll film camera"],
+      ["Bjarne Stroustrup", "C++ language"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Odyssey", "Homer"],
+      ["The Canterbury Tales", "Geoffrey Chaucer"],
+      ["The Metamorphosis", "Franz Kafka"],
+      ["Madame Bovary", "Gustave Flaubert"],
+      ["Fahrenheit 451", "Ray Bradbury"]
+    ]
+  }
+]

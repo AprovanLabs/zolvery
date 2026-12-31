@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["The Mousetrap", "Agatha Christie"],
+      ["Lysistrata", "Aristophanes"],
+      ["Angels in America", "Tony Kushner"],
+      ["Hamlet", "William Shakespeare"],
+      ["Pygmalion", "George Bernard Shaw"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Hera", "Marriage"],
+      ["Zeus", "Sky and thunder"],
+      ["Artemis", "The hunt"],
+      ["Eos", "The dawn"],
+      ["Athena", "Wisdom"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Great Wall", "China"],
+      ["Hassan II Mosque", "Morocco"],
+      ["Abu Simbel", "Egypt"],
+      ["Cartagena old town", "Colombia"],
+      ["Moai statues", "Chile"]
+    ]
+  }
+]

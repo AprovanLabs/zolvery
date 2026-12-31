@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Nevada", "Carson City"],
+      ["Georgia", "Atlanta"],
+      ["Utah", "Salt Lake City"],
+      ["Rhode Island", "Providence"],
+      ["Vermont", "Montpelier"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Bird-of-paradise", "New Guinea"],
+      ["Walrus", "Arctic"],
+      ["Snow leopard", "Himalayas"],
+      ["Aye-aye", "Madagascar"],
+      ["Meerkat", "Kalahari"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Apiculture", "Beekeeping"],
+      ["Psychology", "Mind and behavior"],
+      ["Astronomy", "Stars and planets"],
+      ["Meteorology", "Weather"],
+      ["Botany", "Plants"]
+    ]
+  }
+]

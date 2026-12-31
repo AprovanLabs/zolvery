@@ -1,0 +1,35 @@
+[
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Madagascar", "Antananarivo"],
+      ["Senegal", "Dakar"],
+      ["Kenya", "Nairobi"],
+      ["Sudan", "Khartoum"],
+      ["Ethiopia", "Addis Ababa"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["'Oumuamua", "First known interstellar visitor"],
+      ["Olympus Mons", "Tallest volcano in the solar system"],
+      ["Venus", "Hottest planet"],
+      ["Andromeda", "Nearest large galaxy"],
+      ["Saturn", "Brightest rings"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Frog", "Tadpole"],
+      ["Goose", "Gosling"],
+      ["Goat", "Kid"],
+      ["Deer", "Fawn"],
+      ["Hare", "Leveret"]
+    ]
+  }
+]

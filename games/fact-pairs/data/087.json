@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Kowtow", "Chinese"],
+      ["Fjord", "Norwegian"],
+      ["Tungsten", "Swedish"],
+      ["Chocolate", "Nahuatl"],
+      ["Slogan", "Scottish Gaelic"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["United States", "Washington, D.C."],
+      ["Cuba", "Havana"],
+      ["Venezuela", "Caracas"],
+      ["Chile", "Santiago"],
+      ["Jamaica", "Kingston"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Karl Landsteiner", "Blood groups"],
+      ["Anders Celsius", "Hundred-degree temperature scale"],
+      ["Eratosthenes", "Circumference of the Earth"],
+      ["Alan Turing", "Universal computing machine"],
+      ["Jonas Salk", "Polio vaccine"]
+    ]
+  }
+]

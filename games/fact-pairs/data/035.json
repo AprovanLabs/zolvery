@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Nellie Bly", "Around the world in 72 days"],
+      ["Ferdinand Magellan", "First voyage around the world"],
+      ["James Cook", "Mapped eastern Australia"],
+      ["Neil Armstrong", "First steps on the Moon"],
+      ["Thor Heyerdahl", "Kon-Tiki raft voyage"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Frederick Banting", "Insulin"],
+      ["Nicolaus Copernicus", "Sun-centered solar system"],
+      ["Blaise Pascal", "Pressure in fluids"],
+      ["William Herschel", "Uranus"],
+      ["Robert Hooke", "Cells in cork"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Hanoi", "Red River"],
+      ["Hobart", "Derwent"],
+      ["Rosario", "Paraná"],
+      ["Baghdad", "Tigris"],
+      ["Cardiff", "Taff"]
+    ]
+  }
+]

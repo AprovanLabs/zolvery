@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Uzbekistan", "Tashkent"],
+      ["Cambodia", "Phnom Penh"],
+      ["United Arab Emirates", "Abu Dhabi"],
+      ["Bangladesh", "Dhaka"],
+      ["Japan", "Tokyo"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Very Hungry Caterpillar", "Eric Carle"],
+      ["Curious George", "H. A. Rey"],
+      ["The Adventures of Pinocchio", "Carlo Collodi"],
+      ["Bridge to Terabithia", "Katherine Paterson"],
+      ["The Cat in the Hat", "Dr. Seuss"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Landscape", "Dutch"],
+      ["Entrepreneur", "French"],
+      ["Canoe", "Taíno"],
+      ["Condor", "Quechua"],
+      ["Robot", "Czech"]
+    ]
+  }
+]

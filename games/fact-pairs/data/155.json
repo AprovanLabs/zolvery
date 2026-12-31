@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Nanga Parbat", "Pakistan"],
+      ["Stromboli", "Italy"],
+      ["Torres del Paine", "Chile"],
+      ["Chimborazo", "Ecuador"],
+      ["Mount Fuji", "Japan"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Justinian", "Byzantine Empire"],
+      ["Cosimo de' Medici", "Florence"],
+      ["Mansa Musa", "Mali Empire"],
+      ["Akbar", "Mughal Empire"],
+      ["Kublai Khan", "Yuan dynasty"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Our Town", "Thornton Wilder"],
+      ["Macbeth", "William Shakespeare"],
+      ["Who's Afraid of Virginia Woolf?", "Edward Albee"],
+      ["Mother Courage and Her Children", "Bertolt Brecht"],
+      ["Angels in America", "Tony Kushner"]
+    ]
+  }
+]

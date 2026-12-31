@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Pippi Longstocking", "Astrid Lindgren"],
+      ["The Wind in the Willows", "Kenneth Grahame"],
+      ["The Tale of Peter Rabbit", "Beatrix Potter"],
+      ["The Ugly Duckling", "Hans Christian Andersen"],
+      ["Coraline", "Neil Gaiman"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Platinum", "Pt"],
+      ["Manganese", "Mn"],
+      ["Chromium", "Cr"],
+      ["Mercury", "Hg"],
+      ["Gold", "Au"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Hallasan", "South Korea"],
+      ["Mount Logan", "Canada"],
+      ["Mount Elbrus", "Russia"],
+      ["Mount Bromo", "Indonesia"],
+      ["Mount Sinai", "Egypt"]
+    ]
+  }
+]

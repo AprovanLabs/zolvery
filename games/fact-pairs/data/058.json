@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["The Barber of Seville", "Gioachino Rossini"],
+      ["Orpheus in the Underworld", "Jacques Offenbach"],
+      ["Finlandia", "Jean Sibelius"],
+      ["Also sprach Zarathustra", "Richard Strauss"],
+      ["Sweeney Todd", "Stephen Sondheim"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Guru", "Sanskrit"],
+      ["Shampoo", "Hindi"],
+      ["Coyote", "Nahuatl"],
+      ["Skipper", "Dutch"],
+      ["Democracy", "Greek"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["CN Tower", "Canada"],
+      ["Charles Bridge", "Czechia"],
+      ["Meteora", "Greece"],
+      ["Belém Tower", "Portugal"],
+      ["Table Mountain", "South Africa"]
+    ]
+  }
+]

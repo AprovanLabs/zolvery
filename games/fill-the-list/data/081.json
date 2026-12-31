@@ -1,0 +1,17 @@
+{
+  "title": "The numbers one to ten in German",
+  "topic": "Culture",
+  "items": [
+    "Eins|Ein",
+    "Zwei",
+    "Drei",
+    "Vier",
+    "Fünf|Fuenf",
+    "Sechs",
+    "Sieben",
+    "Acht",
+    "Neun",
+    "Zehn"
+  ],
+  "close": ["Elf", "Null"]
+}

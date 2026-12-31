@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Katherine Johnson", "Orbital calculations for NASA"],
+      ["Carl Linnaeus", "Two-part species names"],
+      ["Alfred Wegener", "Continental drift"],
+      ["Euclid", "Elements of geometry"],
+      ["Andrew Wiles", "Proof of Fermat's last theorem"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Dorothy Gale", "The Wonderful Wizard of Oz"],
+      ["Atticus Finch", "To Kill a Mockingbird"],
+      ["Elizabeth Bennet", "Pride and Prejudice"],
+      ["Odysseus", "The Odyssey"],
+      ["Jonas", "The Giver"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["New York", "Albany"],
+      ["Florida", "Tallahassee"],
+      ["Delaware", "Dover"],
+      ["New Mexico", "Santa Fe"],
+      ["Arkansas", "Little Rock"]
+    ]
+  }
+]

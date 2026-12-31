@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Midas", "Turned all he touched to gold"],
+      ["Narcissus", "Fell in love with his reflection"],
+      ["Ganesha", "Elephant-headed remover of obstacles"],
+      ["Maui", "Fished up islands"],
+      ["Thoth", "Ibis-headed god of writing"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Speleology", "Caves"],
+      ["Ophthalmology", "Eyes"],
+      ["Nephrology", "Kidneys"],
+      ["Typography", "Printed letters"],
+      ["Egyptology", "Ancient Egypt"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Idaho", "Gem State"],
+      ["Mississippi", "Magnolia State"],
+      ["Kentucky", "Bluegrass State"],
+      ["Kansas", "Sunflower State"],
+      ["New Hampshire", "Granite State"]
+    ]
+  }
+]

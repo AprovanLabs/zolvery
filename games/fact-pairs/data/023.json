@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Look Back in Anger", "John Osborne"],
+      ["A Doll's House", "Henrik Ibsen"],
+      ["Death of a Salesman", "Arthur Miller"],
+      ["The Cherry Orchard", "Anton Chekhov"],
+      ["Antigone", "Sophocles"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Syria", "Damascus"],
+      ["China", "Beijing"],
+      ["Jordan", "Amman"],
+      ["Armenia", "Yerevan"],
+      ["Maldives", "Malé"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Cesium", "Cs"],
+      ["Arsenic", "As"],
+      ["Plutonium", "Pu"],
+      ["Einsteinium", "Es"],
+      ["Chlorine", "Cl"]
+    ]
+  }
+]

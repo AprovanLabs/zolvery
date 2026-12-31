@@ -1,0 +1,18 @@
+{
+  "title": "The eight largest cities in Canada",
+  "topic": "Geography",
+  "note": "By city population, 2021 census",
+  "ranked": true,
+  "items": [
+    "Toronto",
+    "Montreal",
+    "Calgary",
+    "Ottawa",
+    "Edmonton",
+    "Winnipeg",
+    "Mississauga",
+    "Vancouver"
+  ],
+  "close": ["Brampton", "Hamilton", "Surrey", "Quebec City|Quebec", "Halifax", "Laval"],
+  "others": "Victoria;Saskatoon;Regina;London"
+}

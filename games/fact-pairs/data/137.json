@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Heracles", "Hercules"],
+      ["Odysseus", "Ulysses"],
+      ["Hades", "Pluto"],
+      ["Ares", "Mars"],
+      ["Hera", "Juno"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Köttbullar", "Sweden"],
+      ["Kabsa", "Saudi Arabia"],
+      ["Egusi soup", "Nigeria"],
+      ["Xiaolongbao", "China"],
+      ["Feijoada", "Brazil"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Pig", "Piglet"],
+      ["Duck", "Duckling"],
+      ["Owl", "Owlet"],
+      ["Horse", "Foal"],
+      ["Cow", "Calf"]
+    ]
+  }
+]

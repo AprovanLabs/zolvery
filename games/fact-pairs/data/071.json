@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Roadrunner", "North America"],
+      ["Asiatic lion", "India"],
+      ["Koala", "Australia"],
+      ["Proboscis monkey", "Borneo"],
+      ["Llama", "Andes"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Washington", "Evergreen State"],
+      ["Pennsylvania", "Keystone State"],
+      ["Oklahoma", "Sooner State"],
+      ["Nevada", "Silver State"],
+      ["New Jersey", "Garden State"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Madeline", "Ludwig Bemelmans"],
+      ["The Hunger Games", "Suzanne Collins"],
+      ["Harold and the Purple Crayon", "Crockett Johnson"],
+      ["Harriet the Spy", "Louise Fitzhugh"],
+      ["Mary Poppins", "P. L. Travers"]
+    ]
+  }
+]

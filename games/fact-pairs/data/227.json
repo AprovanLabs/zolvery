@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Silver", "Ag"],
+      ["Strontium", "Sr"],
+      ["Californium", "Cf"],
+      ["Magnesium", "Mg"],
+      ["Palladium", "Pd"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Aerophobia", "Fear of flying"],
+      ["Japanophile", "Lover of Japan"],
+      ["Audiophile", "Lover of high-quality sound"],
+      ["Arachnophobia", "Fear of spiders"],
+      ["Francophile", "Lover of France"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Massachusetts", "Boston"],
+      ["Virginia", "Richmond"],
+      ["Iowa", "Des Moines"],
+      ["Kansas", "Topeka"],
+      ["Minnesota", "Saint Paul"]
+    ]
+  }
+]

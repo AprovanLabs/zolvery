@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Koruna", "Czechia"],
+      ["Pound sterling", "United Kingdom"],
+      ["Sol", "Peru"],
+      ["Dram", "Armenia"],
+      ["Guaraní", "Paraguay"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Birth of Venus", "Sandro Botticelli"],
+      ["American Gothic", "Grant Wood"],
+      ["Cloud Gate", "Anish Kapoor"],
+      ["Campbell's Soup Cans", "Andy Warhol"],
+      ["The Third of May 1808", "Francisco Goya"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Sputnik launched", "1957"],
+      ["Storming of the Bastille", "1789"],
+      ["Mayflower lands in America", "1620"],
+      ["Louisiana Purchase", "1803"],
+      ["World War II begins", "1939"]
+    ]
+  }
+]

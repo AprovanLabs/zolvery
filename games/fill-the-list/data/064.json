@@ -1,0 +1,32 @@
+{
+  "title": "The ten most populous US states",
+  "topic": "US states",
+  "note": "2020 census",
+  "ranked": true,
+  "items": [
+    "California",
+    "Texas",
+    "Florida",
+    "New York",
+    "Pennsylvania",
+    "Illinois",
+    "Ohio",
+    "Georgia",
+    "North Carolina",
+    "Michigan"
+  ],
+  "facts": [
+    "40 million",
+    "29 million",
+    "22 million",
+    "20 million",
+    "13 million",
+    "13 million",
+    "12 million",
+    "11 million",
+    "10 million",
+    "10 million"
+  ],
+  "close": ["New Jersey", "Virginia", "Washington|Washington State"],
+  "others": "Alaska;Alabama;Arkansas;Arizona;Colorado;Connecticut;Delaware;Hawaii;Iowa;Idaho;Indiana;Kansas;Kentucky;Louisiana;Massachusetts;Maryland;Maine;Minnesota;Missouri;Mississippi;Montana;North Dakota;Nebraska;New Hampshire;New Mexico;Nevada;Oklahoma;Oregon;Rhode Island;South Carolina;South Dakota;Tennessee;Utah;Vermont;Wisconsin;West Virginia;Wyoming"
+}

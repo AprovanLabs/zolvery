@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["A Wizard of Earthsea", "Ursula K. Le Guin"],
+      ["The Scarlet Letter", "Nathaniel Hawthorne"],
+      ["Ulysses", "James Joyce"],
+      ["Animal Farm", "George Orwell"],
+      ["The Remains of the Day", "Kazuo Ishiguro"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Leonidas", "Sparta"],
+      ["Nebuchadnezzar II", "Babylon"],
+      ["Croesus", "Lydia"],
+      ["Charlemagne", "Frankish Empire"],
+      ["Ashoka", "Maurya Empire"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Germany", "Berlin"],
+      ["Bulgaria", "Sofia"],
+      ["Serbia", "Belgrade"],
+      ["Bosnia and Herzegovina", "Sarajevo"],
+      ["Belgium", "Brussels"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Madagascar", "Antananarivo"],
+      ["Mali", "Bamako"],
+      ["Senegal", "Dakar"],
+      ["Kenya", "Nairobi"],
+      ["Sudan", "Khartoum"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Prunes", "Plums"],
+      ["Tahini", "Sesame seeds"],
+      ["Polenta", "Cornmeal"],
+      ["Falafel", "Chickpeas"],
+      ["Couscous", "Semolina wheat"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["D-Day landings", "1944"],
+      ["Glorious Revolution", "1688"],
+      ["Haiti declares independence", "1804"],
+      ["People's Republic of China founded", "1949"],
+      ["Fall of Constantinople", "1453"]
+    ]
+  }
+]

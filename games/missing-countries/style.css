@@ -1,0 +1,107 @@
+.missing.z-board {
+  gap: 10px;
+}
+.missing .z-heading h2 {
+  font-size: 22px;
+}
+.mc-map {
+  --sea: #d5e6f5;
+  width: 100%;
+  max-width: calc(440px * var(--z-grow, 1));
+  aspect-ratio: 600 / 520;
+  overflow: hidden;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--sea);
+}
+.mc-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mc-map path {
+  fill: var(--z-paper);
+  fill-rule: evenodd;
+  stroke: var(--z-ink);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.mc-map .mc-back {
+  fill: #e6e8ec;
+  stroke: #b4b8c0;
+  stroke-width: 1;
+}
+.mc-map path[data-is="gone"] {
+  fill: var(--sea);
+  stroke: #8fa9c4;
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+}
+.mc-map path[data-is="hint"] {
+  fill: var(--z-hold);
+  stroke-dasharray: 5 3;
+}
+.mc-map path[data-is="found"] {
+  fill: var(--z-good);
+}
+.mc-map path[data-is="missed"] {
+  fill: var(--z-faint);
+}
+.mc-name,
+.mc-hint {
+  fill: var(--z-ink);
+  stroke: var(--z-paper);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font: 700 21px var(--z-body);
+  text-anchor: middle;
+  pointer-events: none;
+}
+.mc-hint {
+  font: 800 28px var(--z-display);
+}
+.mc-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-list li {
+  min-width: 44px;
+  padding: 3px 12px;
+  border: var(--z-line-thin) dashed var(--z-faint);
+  border-radius: var(--z-pill);
+  color: var(--z-muted);
+  font-weight: 700;
+  text-align: center;
+}
+.mc-list li:not([data-is="gone"]) {
+  border-style: solid;
+  border-color: var(--z-ink);
+  color: var(--z-ink);
+}
+.mc-list li[data-is="found"] {
+  background: var(--z-good);
+}
+.mc-list li[data-is="hint"] {
+  background: var(--z-hold);
+}
+.mc-list li[data-is="missed"] {
+  background: var(--z-used);
+}
+@media (max-width: 460px) {
+  .missing.z-board {
+    gap: 8px;
+    padding-inline: 6px;
+  }
+  .missing .z-heading h2 {
+    font-size: 19px;
+  }
+  .mc-name {
+    font-size: 25px;
+  }
+}

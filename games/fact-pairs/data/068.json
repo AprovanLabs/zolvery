@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["The Stars and Stripes Forever", "John Philip Sousa"],
+      ["Swan Lake", "Pyotr Ilyich Tchaikovsky"],
+      ["The Carnival of the Animals", "Camille Saint-Saëns"],
+      ["The Four Seasons", "Antonio Vivaldi"],
+      ["La traviata", "Giuseppe Verdi"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Wallace Carothers", "Nylon"],
+      ["Ada Lovelace", "First computer algorithm"],
+      ["Igor Sikorsky", "Practical helicopter"],
+      ["Mary Anderson", "Windshield wiper"],
+      ["Joseph Lister", "Antiseptic surgery"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Haiti", "Port-au-Prince"],
+      ["Bahamas", "Nassau"],
+      ["Paraguay", "Asunción"],
+      ["Costa Rica", "San José"],
+      ["Nicaragua", "Managua"]
+    ]
+  }
+]

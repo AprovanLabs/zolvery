@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Pennsylvania", "Harrisburg"],
+      ["Colorado", "Denver"],
+      ["West Virginia", "Charleston"],
+      ["Alaska", "Juneau"],
+      ["Maryland", "Annapolis"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Logic", "Reasoning"],
+      ["Virology", "Viruses"],
+      ["Genealogy", "Family history"],
+      ["Volcanology", "Volcanoes"],
+      ["Ergonomics", "Fitting tools to people"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["It's a Wonderful Life", "Frank Capra"],
+      ["Bicycle Thieves", "Vittorio De Sica"],
+      ["Interstellar", "Christopher Nolan"],
+      ["2001: A Space Odyssey", "Stanley Kubrick"],
+      ["The Grand Budapest Hotel", "Wes Anderson"]
+    ]
+  }
+]

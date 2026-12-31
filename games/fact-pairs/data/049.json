@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Wall Street Crash", "1929"],
+      ["Krakatoa erupts", "1883"],
+      ["Battle of Hastings", "1066"],
+      ["Spanish Armada defeated", "1588"],
+      ["Euro notes and coins arrive", "2002"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mount Apo", "Philippines"],
+      ["Mount Olympus", "Greece"],
+      ["Huangshan", "China"],
+      ["Mount Taranaki", "New Zealand"],
+      ["Snowdon", "United Kingdom"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Crouching Tiger, Hidden Dragon", "Ang Lee"],
+      ["Titanic", "James Cameron"],
+      ["Rocky", "John G. Avildsen"],
+      ["Modern Times", "Charlie Chaplin"],
+      ["E.T. the Extra-Terrestrial", "Steven Spielberg"]
+    ]
+  }
+]

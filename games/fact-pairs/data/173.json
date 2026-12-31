@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Watt", "Power"],
+      ["Karat", "Purity of gold"],
+      ["Calorie", "Energy in food"],
+      ["Acre", "Area of land"],
+      ["Mohs scale", "Mineral hardness"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Demeter", "Ceres"],
+      ["Artemis", "Diana"],
+      ["Dionysus", "Bacchus"],
+      ["Asclepius", "Aesculapius"],
+      ["Hephaestus", "Vulcan"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Arepas", "Venezuela"],
+      ["Chiles en nogales", "Mexico"],
+      ["Paella", "Spain"],
+      ["Doubles", "Trinidad and Tobago"],
+      ["Masala dosa", "India"]
+    ]
+  }
+]

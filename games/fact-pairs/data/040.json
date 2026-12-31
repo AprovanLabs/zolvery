@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["No Exit", "Jean-Paul Sartre"],
+      ["Doctor Faustus", "Christopher Marlowe"],
+      ["The Importance of Being Earnest", "Oscar Wilde"],
+      ["A Raisin in the Sun", "Lorraine Hansberry"],
+      ["Rosencrantz and Guildenstern Are Dead", "Tom Stoppard"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Shona", "Zimbabwe"],
+      ["Tibetan", "China"],
+      ["Cherokee", "United States"],
+      ["Tok Pisin", "Papua New Guinea"],
+      ["Igbo", "Nigeria"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Platinum", "Pt"],
+      ["Copper", "Cu"],
+      ["Chromium", "Cr"],
+      ["Manganese", "Mn"],
+      ["Mercury", "Hg"]
+    ]
+  }
+]

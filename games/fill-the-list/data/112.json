@@ -1,0 +1,16 @@
+{
+  "title": "The nine members of the Fellowship of the Ring",
+  "topic": "Arts",
+  "items": [
+    "Frodo|Frodo Baggins",
+    "Sam|Samwise|Sam Gamgee|Samwise Gamgee",
+    "Merry|Meriadoc",
+    "Pippin|Peregrin",
+    "Gandalf",
+    "Aragorn|Strider",
+    "Legolas",
+    "Gimli",
+    "Boromir"
+  ],
+  "close": ["Faramir", "Gollum", "Bilbo", "Elrond", "Arwen"]
+}

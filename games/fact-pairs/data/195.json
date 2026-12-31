@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Hades", "The underworld"],
+      ["Hermes", "Messengers and travelers"],
+      ["Helios", "The sun"],
+      ["Hephaestus", "The forge"],
+      ["Tyche", "Fortune"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Bibliophile", "Lover of books"],
+      ["Anglophile", "Lover of England"],
+      ["Trypophobia", "Fear of clusters of holes"],
+      ["Agoraphobia", "Fear of open or crowded places"],
+      ["Coulrophobia", "Fear of clowns"]
+    ]
+  },
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Philippines", "Manila"],
+      ["North Korea", "Pyongyang"],
+      ["Japan", "Tokyo"],
+      ["Syria", "Damascus"],
+      ["Uzbekistan", "Tashkent"]
+    ]
+  }
+]

@@ -1,0 +1,97 @@
+.factpairs.z-board {
+  --u: calc(var(--z-grow, 1) * 1px);
+  gap: 14px;
+}
+.factpairs .z-heading h2 {
+  font-size: 24px;
+}
+.fp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(calc(62 * var(--u)), auto);
+  grid-template-rows: auto;
+  gap: 8px 12px;
+  width: 100%;
+}
+.fp-side {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  text-align: center;
+}
+.fp-grid .fp-tile {
+  min-width: 0;
+  max-width: none;
+  min-height: 0;
+  padding: 6px 8px;
+}
+.fp-tile > b,
+.fp-done span {
+  font: 700 calc(15.5 * var(--u)) / 1.2 var(--z-body);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.fp-done {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: var(--z-lift);
+  padding: 6px 8px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-good);
+  text-align: center;
+}
+/* Joins the two halves of a pair. */
+.fp-done[data-side="0"] {
+  margin-right: -6px;
+  border-right: 0;
+  border-radius: var(--z-radius) 0 0 var(--z-radius);
+}
+.fp-done[data-side="1"] {
+  margin-left: -6px;
+  border-left: var(--z-line-thin) dashed rgb(0 0 0 / 0.25);
+  border-radius: 0 var(--z-radius) var(--z-radius) 0;
+}
+.fp-done[data-got="no"] {
+  background: var(--z-used);
+}
+.fp-done b {
+  flex: none;
+  margin-left: auto;
+  font: 800 14px var(--z-display);
+}
+.fp-done[data-side="1"] span {
+  margin-left: auto;
+}
+.fp-sum .z-tile {
+  padding: 8px 4px;
+}
+.fp-sum .z-tile small {
+  font-size: 12px;
+}
+@media (max-width: 460px) {
+  .factpairs.z-board {
+    --u: 1px;
+    gap: 10px;
+    padding-inline: 8px;
+  }
+  .factpairs .z-heading h2 {
+    font-size: 21px;
+  }
+  .fp-grid {
+    grid-auto-rows: minmax(58px, auto);
+    gap: 6px 10px;
+  }
+  .fp-tile > b,
+  .fp-done span {
+    font-size: 14.5px;
+  }
+  .fp-done[data-side="0"] {
+    margin-right: -5px;
+  }
+  .fp-done[data-side="1"] {
+    margin-left: -5px;
+  }
+}

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["New World Symphony", "Antonín Dvořák"],
+      ["The Phantom of the Opera", "Andrew Lloyd Webber"],
+      ["Pomp and Circumstance", "Edward Elgar"],
+      ["The Sound of Music", "Richard Rodgers"],
+      ["The Entertainer", "Scott Joplin"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Taboo", "Tongan"],
+      ["Boss", "Dutch"],
+      ["Hurricane", "Taíno"],
+      ["Tycoon", "Japanese"],
+      ["Corgi", "Welsh"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Acropolis", "Greece"],
+      ["Dubrovnik city walls", "Croatia"],
+      ["Tikal", "Guatemala"],
+      ["Viñales Valley", "Cuba"],
+      ["Prambanan", "Indonesia"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Brazil", "Brasília"],
+      ["Peru", "Lima"],
+      ["Colombia", "Bogotá"],
+      ["Ecuador", "Quito"],
+      ["Argentina", "Buenos Aires"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Wonderful Wizard of Oz", "L. Frank Baum"],
+      ["The Phantom Tollbooth", "Norton Juster"],
+      ["The Story of Babar", "Jean de Brunhoff"],
+      ["The Snowy Day", "Ezra Jack Keats"],
+      ["Watership Down", "Richard Adams"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Radiology", "Medical imaging"],
+      ["Ethics", "Right and wrong"],
+      ["Paleontology", "Fossils"],
+      ["Dermatology", "Skin"],
+      ["Oncology", "Cancer"]
+    ]
+  }
+]

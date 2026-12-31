@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Yoruba", "Nigeria"],
+      ["Xhosa", "South Africa"],
+      ["Breton", "France"],
+      ["Mandarin", "China"],
+      ["Magyar", "Hungary"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Karaoke", "Japanese"],
+      ["Jerky", "Quechua"],
+      ["Kiwi", "Māori"],
+      ["Rendezvous", "French"],
+      ["Sabbath", "Hebrew"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Darius the Great", "Persian Empire"],
+      ["Babur", "Mughal Empire"],
+      ["Haile Selassie", "Ethiopia"],
+      ["Atahualpa", "Inca Empire"],
+      ["Marcus Aurelius", "Rome"]
+    ]
+  }
+]

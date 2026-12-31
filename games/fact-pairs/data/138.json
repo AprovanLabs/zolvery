@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Hatchet", "Gary Paulsen"],
+      ["The Giver", "Lois Lowry"],
+      ["The Book Thief", "Markus Zusak"],
+      ["Matilda", "Roald Dahl"],
+      ["The Snowy Day", "Ezra Jack Keats"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["K2", "Pakistan"],
+      ["Mount Kosciuszko", "Australia"],
+      ["Annapurna", "Nepal"],
+      ["Mount Tai", "China"],
+      ["Pico de Orizaba", "Mexico"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Magnesium", "Mg"],
+      ["Strontium", "Sr"],
+      ["Silver", "Ag"],
+      ["Iron", "Fe"],
+      ["Californium", "Cf"]
+    ]
+  }
+]

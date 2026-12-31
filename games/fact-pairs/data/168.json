@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Offred", "The Handmaid's Tale"],
+      ["Aslan", "The Lion, the Witch and the Wardrobe"],
+      ["Sethe", "Beloved"],
+      ["Willy Wonka", "Charlie and the Chocolate Factory"],
+      ["Arthur Dent", "The Hitchhiker's Guide to the Galaxy"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["North Dakota", "Bismarck"],
+      ["Arizona", "Phoenix"],
+      ["North Carolina", "Raleigh"],
+      ["Louisiana", "Baton Rouge"],
+      ["Hawaii", "Honolulu"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Boudica", "Iceni"],
+      ["Charles V", "Holy Roman Empire"],
+      ["Tutankhamun", "Egypt"],
+      ["Shaka", "Zulu Kingdom"],
+      ["Qin Shi Huang", "Qin dynasty"]
+    ]
+  }
+]

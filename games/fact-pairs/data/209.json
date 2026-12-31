@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Ray Tomlinson", "Networked email"],
+      ["Karl Benz", "Gasoline automobile"],
+      ["Josephine Cochrane", "Dishwasher"],
+      ["Ruth Wakefield", "Chocolate chip cookie"],
+      ["Levi Strauss", "Riveted jeans"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Bulgaria", "Sofia"],
+      ["Serbia", "Belgrade"],
+      ["Belgium", "Brussels"],
+      ["Germany", "Berlin"],
+      ["Bosnia and Herzegovina", "Sarajevo"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Hades", "Pluto"],
+      ["Hera", "Juno"],
+      ["Ares", "Mars"],
+      ["Odysseus", "Ulysses"],
+      ["Heracles", "Hercules"]
+    ]
+  }
+]

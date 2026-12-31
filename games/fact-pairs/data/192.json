@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Arsenic", "As"],
+      ["Copper", "Cu"],
+      ["Chlorine", "Cl"],
+      ["Plutonium", "Pu"],
+      ["Mercury", "Hg"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Finland", "Helsinki"],
+      ["Ireland", "Dublin"],
+      ["Portugal", "Lisbon"],
+      ["Cuba", "Havana"],
+      ["Madagascar", "Antananarivo"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Pigeon", "Squab"],
+      ["Platypus", "Puggle"],
+      ["Peafowl", "Peachick"],
+      ["Swan", "Cygnet"],
+      ["Kangaroo", "Joey"]
+    ]
+  }
+]

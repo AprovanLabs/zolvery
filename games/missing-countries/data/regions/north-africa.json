@@ -1,0 +1,71 @@
+{
+  "id": "north-africa",
+  "title": "North and West Africa",
+  "kind": "country",
+  "places": [
+    { "id": "BEN", "name": "Benin", "level": 1, "near": ["BFA", "NER", "NGA", "TGO"] },
+    {
+      "id": "BFA",
+      "name": "Burkina Faso|Burkina",
+      "level": 1,
+      "near": ["BEN", "CIV", "GHA", "MLI", "NER", "TGO"]
+    },
+    {
+      "id": "CAF",
+      "name": "Central African Republic|CAR|Central Africa",
+      "level": 1,
+      "near": ["CMR", "SDN", "TCD"]
+    },
+    {
+      "id": "CIV",
+      "name": "Ivory Coast|Cote d'Ivoire",
+      "level": 2,
+      "near": ["BFA", "GHA", "GIN", "LBR", "MLI"]
+    },
+    { "id": "CMR", "name": "Cameroon", "level": 2, "near": ["CAF", "NGA", "TCD"] },
+    {
+      "id": "DZA",
+      "name": "Algeria",
+      "level": 2,
+      "near": ["LBY", "MAR", "MLI", "MRT", "NER", "TUN"]
+    },
+    { "id": "EGY", "name": "Egypt", "level": 3, "near": ["LBY", "SDN"] },
+    { "id": "GHA", "name": "Ghana", "level": 3, "near": ["BFA", "CIV", "TGO"] },
+    {
+      "id": "GIN",
+      "name": "Guinea",
+      "level": 1,
+      "near": ["CIV", "GNB", "LBR", "MLI", "SEN", "SLE"]
+    },
+    { "id": "GMB", "name": "Gambia|The Gambia", "level": 0, "near": ["SEN"] },
+    { "id": "GNB", "name": "Guinea-Bissau", "level": 1, "near": ["GIN", "SEN"] },
+    { "id": "LBR", "name": "Liberia", "level": 1, "near": ["CIV", "GIN", "SLE"] },
+    {
+      "id": "LBY",
+      "name": "Libya",
+      "level": 2,
+      "near": ["DZA", "EGY", "NER", "SDN", "TCD", "TUN"]
+    },
+    { "id": "MAR", "name": "Morocco", "level": 3, "near": ["DZA"] },
+    {
+      "id": "MLI",
+      "name": "Mali",
+      "level": 2,
+      "near": ["BFA", "CIV", "DZA", "GIN", "MRT", "NER", "SEN"]
+    },
+    { "id": "MRT", "name": "Mauritania", "level": 1, "near": ["DZA", "MLI", "SEN"] },
+    {
+      "id": "NER",
+      "name": "Niger",
+      "level": 1,
+      "near": ["BEN", "BFA", "DZA", "LBY", "MLI", "NGA", "TCD"]
+    },
+    { "id": "NGA", "name": "Nigeria", "level": 3, "near": ["BEN", "CMR", "NER"] },
+    { "id": "SDN", "name": "Sudan", "level": 2, "near": ["CAF", "EGY", "LBY", "TCD"] },
+    { "id": "SEN", "name": "Senegal", "level": 2, "near": ["GIN", "GMB", "GNB", "MLI", "MRT"] },
+    { "id": "SLE", "name": "Sierra Leone", "level": 1, "near": ["GIN", "LBR"] },
+    { "id": "TCD", "name": "Chad", "level": 1, "near": ["CAF", "CMR", "LBY", "NER", "SDN"] },
+    { "id": "TGO", "name": "Togo", "level": 1, "near": ["BEN", "BFA", "GHA"] },
+    { "id": "TUN", "name": "Tunisia", "level": 2, "near": ["DZA", "LBY"] }
+  ]
+}

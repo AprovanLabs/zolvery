@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Douglas Engelbart", "Computer mouse"],
+      ["Ernő Rubik", "Rubik's Cube"],
+      ["Alessandro Volta", "Electric battery"],
+      ["Nikola Tesla", "AC induction motor"],
+      ["Leo Baekeland", "Bakelite"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Molasses", "Sugarcane"],
+      ["Marzipan", "Almonds"],
+      ["Vanilla", "Orchid pods"],
+      ["Tofu", "Soybeans"],
+      ["Ketchup", "Tomatoes"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Last Supper", "Leonardo da Vinci"],
+      ["The Treachery of Images", "René Magritte"],
+      ["The Raft of the Medusa", "Théodore Géricault"],
+      ["Nighthawks", "Edward Hopper"],
+      ["Impression, Sunrise", "Claude Monet"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Hester Prynne", "The Scarlet Letter"],
+      ["Phileas Fogg", "Around the World in Eighty Days"],
+      ["Heathcliff", "Wuthering Heights"],
+      ["Tom Joad", "The Grapes of Wrath"],
+      ["Ebenezer Scrooge", "A Christmas Carol"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Yang Liwei", "First Chinese astronaut in space"],
+      ["Jacques Cousteau", "Undersea exploration"],
+      ["John Glenn", "First American to orbit Earth"],
+      ["Ibn Battuta", "Travels across Africa and Asia"],
+      ["Alexander von Humboldt", "Scientific travels in South America"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Guangzhou", "Pearl River"],
+      ["Vienna", "Danube"],
+      ["Agra", "Yamuna"],
+      ["Memphis", "Mississippi"],
+      ["Berlin", "Spree"]
+    ]
+  }
+]

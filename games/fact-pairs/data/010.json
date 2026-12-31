@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Titan", "Moon with lakes of methane"],
+      ["Triton", "Neptune's backward-orbiting moon"],
+      ["Charon", "Pluto's largest moon"],
+      ["Mars", "The Red Planet"],
+      ["Venus", "Hottest planet"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Ohio", "Buckeye State"],
+      ["Alabama", "Yellowhammer State"],
+      ["Oregon", "Beaver State"],
+      ["Maine", "Pine Tree State"],
+      ["Texas", "Lone Star State"]
+    ]
+  },
+  {
+    "title": "Animals and their young",
+    "sides": ["Animal", "Young"],
+    "pairs": [
+      ["Deer", "Fawn"],
+      ["Goose", "Gosling"],
+      ["Frog", "Tadpole"],
+      ["Goat", "Kid"],
+      ["Hare", "Leveret"]
+    ]
+  }
+]

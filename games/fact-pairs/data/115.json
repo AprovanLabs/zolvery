@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Wiener schnitzel", "Austria"],
+      ["Doro wat", "Ethiopia"],
+      ["Tagine", "Morocco"],
+      ["Borscht", "Ukraine"],
+      ["Bulgogi", "South Korea"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Anemometer", "Wind speed"],
+      ["Sextant", "Height of stars above the horizon"],
+      ["Odometer", "Distance traveled"],
+      ["Thermometer", "Temperature"],
+      ["Pedometer", "Steps"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Gregor Samsa", "The Metamorphosis"],
+      ["Dorothy Gale", "The Wonderful Wizard of Oz"],
+      ["Jo March", "Little Women"],
+      ["Captain Nemo", "20,000 Leagues Under the Sea"],
+      ["Jay Gatsby", "The Great Gatsby"]
+    ]
+  }
+]

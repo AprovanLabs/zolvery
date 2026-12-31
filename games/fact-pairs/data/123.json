@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Rila Monastery", "Bulgaria"],
+      ["Hawa Mahal", "India"],
+      ["Angel Falls", "Venezuela"],
+      ["Leaning Tower of Pisa", "Italy"],
+      ["Boudhanath Stupa", "Nepal"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Heidi", "Johanna Spyri"],
+      ["The Color Purple", "Alice Walker"],
+      ["Middlemarch", "George Eliot"],
+      ["Brave New World", "Aldous Huxley"],
+      ["Heart of Darkness", "Joseph Conrad"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Gallbladder", "Stores bile"],
+      ["Larynx", "Holds the vocal cords"],
+      ["Lungs", "Take in oxygen"],
+      ["Bone marrow", "Makes blood cells"],
+      ["Adrenal glands", "Release adrenaline"]
+    ]
+  }
+]

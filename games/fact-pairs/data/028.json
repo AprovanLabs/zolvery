@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["La bohème", "Giacomo Puccini"],
+      ["The Nutcracker", "Pyotr Ilyich Tchaikovsky"],
+      ["The Phantom of the Opera", "Andrew Lloyd Webber"],
+      ["Pomp and Circumstance", "Edward Elgar"],
+      ["New World Symphony", "Antonín Dvořák"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Libya", "Tripoli"],
+      ["Ethiopia", "Addis Ababa"],
+      ["Angola", "Luanda"],
+      ["Somalia", "Mogadishu"],
+      ["Cameroon", "Yaoundé"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Emperor penguin", "Antarctica"],
+      ["Red panda", "Himalayas"],
+      ["Vicuña", "Andes"],
+      ["Bonobo", "Congo rainforest"],
+      ["Emu", "Australia"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Mary Lennox", "The Secret Garden"],
+      ["Frodo Baggins", "The Lord of the Rings"],
+      ["Winston Smith", "1984"],
+      ["Wilbur", "Charlotte's Web"],
+      ["Natasha Rostova", "War and Peace"]
+    ]
+  },
+  {
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
+    "pairs": [
+      ["Owl", "Parliament"],
+      ["Fish", "School"],
+      ["Goose", "Gaggle"],
+      ["Giraffe", "Tower"],
+      ["Starling", "Murmuration"]
+    ]
+  },
+  {
+    "title": "Capitals of the Americas",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Costa Rica", "San José"],
+      ["Bahamas", "Nassau"],
+      ["Haiti", "Port-au-Prince"],
+      ["Paraguay", "Asunción"],
+      ["Cuba", "Havana"]
+    ]
+  }
+]

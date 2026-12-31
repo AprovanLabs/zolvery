@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Brendan Eich", "JavaScript"],
+      ["Humphry Davy", "Miner's safety lamp"],
+      ["Louis Braille", "Raised-dot reading system"],
+      ["Thomas Edison", "Phonograph"],
+      ["Benjamin Franklin", "Lightning rod"]
+    ]
+  },
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["Madama Butterfly", "Giacomo Puccini"],
+      ["Messiah", "George Frideric Handel"],
+      ["The Firebird", "Igor Stravinsky"],
+      ["1812 Overture", "Pyotr Ilyich Tchaikovsky"],
+      ["Brandenburg Concertos", "Johann Sebastian Bach"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Russia", "Moscow"],
+      ["Jamaica", "Kingston"],
+      ["Czechia", "Prague"],
+      ["Germany", "Berlin"],
+      ["Saudi Arabia", "Riyadh"]
+    ]
+  }
+]

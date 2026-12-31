@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["pH scale", "Acidity"],
+      ["Ampere", "Electric current"],
+      ["Diopter", "Lens strength"],
+      ["Mole", "Amount of substance"],
+      ["Radian", "Angle"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The School of Athens", "Raphael"],
+      ["The Ballet Class", "Edgar Degas"],
+      ["Guernica", "Pablo Picasso"],
+      ["The Starry Night", "Vincent van Gogh"],
+      ["Las Meninas", "Diego Velázquez"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Delaware", "First State"],
+      ["Alaska", "Last Frontier"],
+      ["Maryland", "Old Line State"],
+      ["Iowa", "Hawkeye State"],
+      ["California", "Golden State"]
+    ]
+  }
+]

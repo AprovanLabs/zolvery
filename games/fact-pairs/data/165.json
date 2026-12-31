@@ -1,0 +1,35 @@
+[
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Zambia", "Lusaka"],
+      ["DR Congo", "Kinshasa"],
+      ["Ethiopia", "Addis Ababa"],
+      ["Rwanda", "Kigali"],
+      ["Uganda", "Kampala"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Theseus", "Slew the Minotaur"],
+      ["Perseus", "Slew Medusa"],
+      ["Amaterasu", "Japanese sun goddess"],
+      ["Odin", "Gave an eye for wisdom"],
+      ["Merlin", "Wizard of Camelot"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Robert Boyle", "Gas pressure and volume law"],
+      ["Antoine Lavoisier", "Role of oxygen in burning"],
+      ["Lise Meitner", "Nuclear fission"],
+      ["Subrahmanyan Chandrasekhar", "Mass limit of white dwarfs"],
+      ["Galileo Galilei", "Moons of Jupiter"]
+    ]
+  }
+]

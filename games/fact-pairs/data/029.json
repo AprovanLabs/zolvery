@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Frodo Baggins", "The Lord of the Rings"],
+      ["Natasha Rostova", "War and Peace"],
+      ["Winston Smith", "1984"],
+      ["Janie Crawford", "Their Eyes Were Watching God"],
+      ["Wilbur", "Charlotte's Web"]
+    ]
+  },
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Artemis", "Diana"],
+      ["Asclepius", "Aesculapius"],
+      ["Hephaestus", "Vulcan"],
+      ["Demeter", "Ceres"],
+      ["Dionysus", "Bacchus"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Saint Petersburg", "Neva"],
+      ["Basel", "Rhine"],
+      ["Zagreb", "Sava"],
+      ["Bern", "Aare"],
+      ["Lima", "Rímac"]
+    ]
+  }
+]

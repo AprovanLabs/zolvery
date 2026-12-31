@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Enamel", "Hardest substance in the body"],
+      ["Large intestine", "Absorbs water from waste"],
+      ["Skin", "Largest organ"],
+      ["Ligaments", "Join bone to bone"],
+      ["Heart", "Pumps blood"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Wright brothers' first flight", "1903"],
+      ["United Nations founded", "1945"],
+      ["Mexico wins independence", "1821"],
+      ["California Gold Rush begins", "1848"],
+      ["Korean War begins", "1950"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Forint", "Hungary"],
+      ["Peso", "Mexico"],
+      ["Yen", "Japan"],
+      ["Yuan", "China"],
+      ["Dong", "Vietnam"]
+    ]
+  }
+]

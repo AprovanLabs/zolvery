@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Blood Wedding", "Federico García Lorca"],
+      ["Glengarry Glen Ross", "David Mamet"],
+      ["The Glass Menagerie", "Tennessee Williams"],
+      ["Medea", "Euripides"],
+      ["Look Back in Anger", "John Osborne"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Scheherazade", "Told stories for 1,001 nights"],
+      ["Romulus", "Founded Rome"],
+      ["Ra", "Egyptian sun god"],
+      ["Sun Wukong", "Monkey King of China"],
+      ["Ariadne", "Gave a thread to escape the maze"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Puncak Jaya", "Indonesia"],
+      ["Cotopaxi", "Ecuador"],
+      ["Mount Vesuvius", "Italy"],
+      ["Teide", "Spain"],
+      ["Mauna Kea", "United States"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Burj Khalifa", "United Arab Emirates"],
+      ["Plitvice Lakes", "Croatia"],
+      ["Bagan", "Myanmar"],
+      ["Göbekli Tepe", "Turkey"],
+      ["Matterhorn", "Switzerland"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Scoville scale", "Chili heat"],
+      ["Volt", "Voltage"],
+      ["Cubit", "Elbow-to-fingertip length"],
+      ["Light-year", "Distance in space"],
+      ["Knot", "Speed at sea"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Thoth", "Ibis-headed god of writing"],
+      ["Narcissus", "Fell in love with his reflection"],
+      ["Ganesha", "Elephant-headed remover of obstacles"],
+      ["Thor", "Wielded the hammer Mjölnir"],
+      ["Gilgamesh", "King of Uruk"]
+    ]
+  }
+]

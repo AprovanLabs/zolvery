@@ -1,0 +1,19 @@
+{
+  "title": "The twelve men who walked on the Moon",
+  "topic": "Space",
+  "items": [
+    "Neil Armstrong|Armstrong",
+    "Buzz Aldrin|Aldrin|Edwin Aldrin",
+    "Pete Conrad|Conrad|Charles Conrad",
+    "Alan Bean|Bean",
+    "Alan Shepard|Shepard",
+    "Edgar Mitchell|Mitchell|Ed Mitchell",
+    "David Scott|Scott|Dave Scott",
+    "James Irwin|Irwin|Jim Irwin",
+    "John Young|Young",
+    "Charles Duke|Duke|Charlie Duke",
+    "Gene Cernan|Cernan|Eugene Cernan",
+    "Harrison Schmitt|Schmitt|Jack Schmitt"
+  ],
+  "close": ["Michael Collins|Collins", "Jim Lovell|Lovell", "Frank Borman|Borman"]
+}

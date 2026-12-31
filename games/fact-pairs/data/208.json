@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Jurassic Park", "Steven Spielberg"],
+      ["Citizen Kane", "Orson Welles"],
+      ["Spirited Away", "Hayao Miyazaki"],
+      ["Mad Max: Fury Road", "George Miller"],
+      ["Life of Pi", "Ang Lee"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Pupusas", "El Salvador"],
+      ["Suya", "Nigeria"],
+      ["Sinigang", "Philippines"],
+      ["Bibimbap", "South Korea"],
+      ["Sushi", "Japan"]
+    ]
+  },
+  {
+    "title": "Elements and their symbols",
+    "sides": ["Element", "Symbol"],
+    "pairs": [
+      ["Manganese", "Mn"],
+      ["Gold", "Au"],
+      ["Chromium", "Cr"],
+      ["Platinum", "Pt"],
+      ["Iron", "Fe"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Alien", "Ridley Scott"],
+      ["Everything Everywhere All at Once", "The Daniels"],
+      ["The 400 Blows", "François Truffaut"],
+      ["Amélie", "Jean-Pierre Jeunet"],
+      ["The Hurt Locker", "Kathryn Bigelow"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Thieboudienne", "Senegal"],
+      ["Peking duck", "China"],
+      ["Ramen", "Japan"],
+      ["Khinkali", "Georgia"],
+      ["Pho", "Vietnam"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Hand", "Height of horses"],
+      ["Lumen", "Light output"],
+      ["Newton", "Force"],
+      ["Joule", "Energy"],
+      ["Tesla", "Magnetic field"]
+    ]
+  }
+]

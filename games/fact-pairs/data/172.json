@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Nike", "Victory"],
+      ["Iris", "The rainbow"],
+      ["Demeter", "The harvest"],
+      ["Aphrodite", "Love and beauty"],
+      ["Boreas", "The north wind"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["The Seventh Seal", "Ingmar Bergman"],
+      ["Edward Scissorhands", "Tim Burton"],
+      ["Jaws", "Steven Spielberg"],
+      ["The Iron Giant", "Brad Bird"],
+      ["Taxi Driver", "Martin Scorsese"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Belarus", "Minsk"],
+      ["Greece", "Athens"],
+      ["Malta", "Valletta"],
+      ["Spain", "Madrid"],
+      ["United Kingdom", "London"]
+    ]
+  }
+]

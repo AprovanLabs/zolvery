@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Yossarian", "Catch-22"],
+      ["Quasimodo", "The Hunchback of Notre-Dame"],
+      ["Paul Atreides", "Dune"],
+      ["Okonkwo", "Things Fall Apart"],
+      ["Katniss Everdeen", "The Hunger Games"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Ghana", "Accra"],
+      ["Zimbabwe", "Harare"],
+      ["Morocco", "Rabat"],
+      ["Egypt", "Cairo"],
+      ["Mali", "Bamako"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["pH scale", "Acidity"],
+      ["Mole", "Amount of substance"],
+      ["Horsepower", "Power"],
+      ["Decibel", "Loudness"],
+      ["Richter scale", "Earthquake strength"]
+    ]
+  }
+]

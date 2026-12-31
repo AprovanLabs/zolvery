@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Watership Down", "Richard Adams"],
+      ["The Wonderful Wizard of Oz", "L. Frank Baum"],
+      ["The Phantom Tollbooth", "Norton Juster"],
+      ["The Story of Babar", "Jean de Brunhoff"],
+      ["A Wrinkle in Time", "Madeleine L'Engle"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Hermitage Museum", "Russia"],
+      ["Shwedagon Pagoda", "Myanmar"],
+      ["Mont-Saint-Michel", "France"],
+      ["Cappadocia", "Turkey"],
+      ["Great Mosque of Djenné", "Mali"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Ski", "Norwegian"],
+      ["Avatar", "Sanskrit"],
+      ["Algebra", "Arabic"],
+      ["Yacht", "Dutch"],
+      ["Tsunami", "Japanese"]
+    ]
+  }
+]

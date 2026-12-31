@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Moby-Dick", "Herman Melville"],
+      ["Anna Karenina", "Leo Tolstoy"],
+      ["Jane Eyre", "Charlotte Brontë"],
+      ["The Count of Monte Cristo", "Alexandre Dumas"],
+      ["The Little Prince", "Antoine de Saint-Exupéry"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Lewis and Clark", "Crossed to the Pacific Northwest"],
+      ["Thor Heyerdahl", "Kon-Tiki raft voyage"],
+      ["Neil Armstrong", "First steps on the Moon"],
+      ["Ferdinand Magellan", "First voyage around the world"],
+      ["Nellie Bly", "Around the world in 72 days"]
+    ]
+  },
+  {
+    "title": "Languages and where they are spoken",
+    "sides": ["Language", "Country"],
+    "pairs": [
+      ["Tok Pisin", "Papua New Guinea"],
+      ["Shona", "Zimbabwe"],
+      ["Cherokee", "United States"],
+      ["Igbo", "Nigeria"],
+      ["Tibetan", "China"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Valles Marineris", "Giant canyon on Mars"],
+      ["Pluto", "Dwarf planet since 2006"],
+      ["Io", "Most volcanic world"],
+      ["Mercury", "Closest planet to the Sun"],
+      ["Pleiades", "The Seven Sisters star cluster"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Italy", "Rome"],
+      ["Czechia", "Prague"],
+      ["Ukraine", "Kyiv"],
+      ["Cyprus", "Nicosia"],
+      ["Austria", "Vienna"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Louis Leakey", "Fossils at Olduvai Gorge"],
+      ["Roald Amundsen", "First to reach the South Pole"],
+      ["Vasco da Gama", "Sea route from Europe to India"],
+      ["Alexei Leonov", "First spacewalk"],
+      ["Mary Kingsley", "Travels in West Africa"]
+    ]
+  }
+]

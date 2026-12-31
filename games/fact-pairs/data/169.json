@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Leo Baekeland", "Bakelite"],
+      ["Alessandro Volta", "Electric battery"],
+      ["René Laennec", "Stethoscope"],
+      ["Joseph Marie Jacquard", "Punched-card loom"],
+      ["Willis Carrier", "Modern air conditioning"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Beloved", "Toni Morrison"],
+      ["Norwegian Wood", "Haruki Murakami"],
+      ["The Call of the Wild", "Jack London"],
+      ["The Bell Jar", "Sylvia Plath"],
+      ["Gone with the Wind", "Margaret Mitchell"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Philippines", "Manila"],
+      ["Venezuela", "Caracas"],
+      ["Greece", "Athens"],
+      ["United States", "Washington, D.C."],
+      ["Canada", "Ottawa"]
+    ]
+  }
+]

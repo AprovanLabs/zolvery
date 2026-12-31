@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Sisyphus", "Pushed a boulder uphill forever"],
+      ["Hanuman", "Monkey hero of the Ramayana"],
+      ["Atlas", "Held up the sky"],
+      ["Robin Hood", "Robbed the rich to give to the poor"],
+      ["Loki", "Norse trickster"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Compass", "Direction"],
+      ["Audiometer", "Hearing"],
+      ["Geiger counter", "Radiation"],
+      ["Calipers", "Thickness of small objects"],
+      ["Speedometer", "Speed"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Denali", "United States"],
+      ["Toubkal", "Morocco"],
+      ["Mayon", "Philippines"],
+      ["Mount Aragats", "Armenia"],
+      ["Mount Damavand", "Iran"]
+    ]
+  }
+]

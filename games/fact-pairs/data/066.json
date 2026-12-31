@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Washington Crossing the Delaware", "Emanuel Leutze"],
+      ["The Card Players", "Paul Cézanne"],
+      ["Water Lilies", "Claude Monet"],
+      ["The Thinker", "Auguste Rodin"],
+      ["The Garden of Earthly Delights", "Hieronymus Bosch"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Senegal", "Dakar"],
+      ["Ghana", "Accra"],
+      ["Mali", "Bamako"],
+      ["Madagascar", "Antananarivo"],
+      ["Kenya", "Nairobi"]
+    ]
+  },
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Sundial", "Time by shadow"],
+      ["Voltmeter", "Voltage"],
+      ["Glucometer", "Blood sugar"],
+      ["Metronome", "Musical tempo"],
+      ["Radar", "Distance by radio waves"]
+    ]
+  }
+]

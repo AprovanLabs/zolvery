@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["South Korea", "Seoul"],
+      ["Italy", "Rome"],
+      ["Sweden", "Stockholm"],
+      ["Philippines", "Manila"],
+      ["Thailand", "Bangkok"]
+    ]
+  },
+  {
+    "title": "Children's books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Book Thief", "Markus Zusak"],
+      ["Coraline", "Neil Gaiman"],
+      ["The Giver", "Lois Lowry"],
+      ["Matilda", "Roald Dahl"],
+      ["Hatchet", "Gary Paulsen"]
+    ]
+  },
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Scull", "Rowing"],
+      ["Butterfly", "Swimming"],
+      ["Slam dunk", "Basketball"],
+      ["Uneven bars", "Gymnastics"],
+      ["Pole position", "Auto racing"]
+    ]
+  }
+]

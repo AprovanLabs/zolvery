@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Bonobo", "Congo rainforest"],
+      ["Emperor penguin", "Antarctica"],
+      ["Vicuña", "Andes"],
+      ["Quokka", "Australia"],
+      ["Giant panda", "China"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Brandenburg Gate", "Germany"],
+      ["Edinburgh Castle", "United Kingdom"],
+      ["Lalibela rock churches", "Ethiopia"],
+      ["Chichén Itzá", "Mexico"],
+      ["Pyramids of Meroë", "Sudan"]
+    ]
+  },
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["Dracula", "Bram Stoker"],
+      ["The Sound and the Fury", "William Faulkner"],
+      ["Atonement", "Ian McEwan"],
+      ["The Road", "Cormac McCarthy"],
+      ["The Great Gatsby", "F. Scott Fitzgerald"]
+    ]
+  }
+]

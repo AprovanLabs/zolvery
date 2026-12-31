@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Books and their authors",
+    "sides": ["Book", "Author"],
+    "pairs": [
+      ["The Stranger", "Albert Camus"],
+      ["Wuthering Heights", "Emily Brontë"],
+      ["Kindred", "Octavia Butler"],
+      ["The Master and Margarita", "Mikhail Bulgakov"],
+      ["The Grapes of Wrath", "John Steinbeck"]
+    ]
+  },
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["New Mexico", "Land of Enchantment"],
+      ["West Virginia", "Mountain State"],
+      ["Georgia", "Peach State"],
+      ["Florida", "Sunshine State"],
+      ["Illinois", "Prairie State"]
+    ]
+  },
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Andromeda", "Nearest large galaxy"],
+      ["Neptune", "Windiest planet"],
+      ["Betelgeuse", "Red supergiant in Orion"],
+      ["Proxima Centauri", "Nearest star after the Sun"],
+      ["Saturn", "Brightest rings"]
+    ]
+  }
+]

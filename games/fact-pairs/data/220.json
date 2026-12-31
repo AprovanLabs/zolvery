@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Music and its composers",
+    "sides": ["Piece", "Composer"],
+    "pairs": [
+      ["The Barber of Seville", "Gioachino Rossini"],
+      ["Also sprach Zarathustra", "Richard Strauss"],
+      ["Finlandia", "Jean Sibelius"],
+      ["The Carnival of the Animals", "Camille Saint-Saëns"],
+      ["The Four Seasons", "Antonio Vivaldi"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Mount Rainier", "United States"],
+      ["Blue Mountain Peak", "Jamaica"],
+      ["Popocatépetl", "Mexico"],
+      ["Mount Kinabalu", "Malaysia"],
+      ["Mount Aragats", "Armenia"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["George Stephenson", "Rocket locomotive"],
+      ["Clarence Birdseye", "Quick-frozen food"],
+      ["Wallace Carothers", "Nylon"],
+      ["Ada Lovelace", "First computer algorithm"],
+      ["Mary Anderson", "Windshield wiper"]
+    ]
+  }
+]

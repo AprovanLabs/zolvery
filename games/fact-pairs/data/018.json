@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Wisconsin", "Madison"],
+      ["California", "Sacramento"],
+      ["Georgia", "Atlanta"],
+      ["Utah", "Salt Lake City"],
+      ["Nevada", "Carson City"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Elizabeth Bennet", "Pride and Prejudice"],
+      ["Atticus Finch", "To Kill a Mockingbird"],
+      ["Jonas", "The Giver"],
+      ["Scarlett O'Hara", "Gone with the Wind"],
+      ["Mary Lennox", "The Secret Garden"]
+    ]
+  },
+  {
+    "title": "Leaders and the realms they ruled",
+    "sides": ["Leader", "Realm"],
+    "pairs": [
+      ["Julius Caesar", "Rome"],
+      ["Vercingetorix", "Gauls"],
+      ["Sejong the Great", "Korea"],
+      ["Philip II", "Spain"],
+      ["Louis XIV", "France"]
+    ]
+  }
+]

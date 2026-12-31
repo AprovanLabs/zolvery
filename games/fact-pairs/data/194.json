@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Spanish Armada defeated", "1588"],
+      ["California Gold Rush begins", "1848"],
+      ["United Nations founded", "1945"],
+      ["Korean War begins", "1950"],
+      ["Mexico wins independence", "1821"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Clyde Tombaugh", "Pluto"],
+      ["Marie Curie", "Radium"],
+      ["Georges Lemaître", "Big Bang theory"],
+      ["Charles Richter", "Earthquake magnitude scale"],
+      ["Enrico Fermi", "First nuclear reactor"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Italy", "Rome"],
+      ["Ukraine", "Kyiv"],
+      ["Austria", "Vienna"],
+      ["Cyprus", "Nicosia"],
+      ["Czechia", "Prague"]
+    ]
+  }
+]

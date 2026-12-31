@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Dionysus", "Wine and festivity"],
+      ["Nike", "Victory"],
+      ["Selene", "The moon"],
+      ["Demeter", "The harvest"],
+      ["Iris", "The rainbow"]
+    ]
+  },
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["Edwin Hubble", "Expanding universe"],
+      ["Albert Einstein", "Theory of relativity"],
+      ["Mary Anning", "Ichthyosaur fossils"],
+      ["Rachel Carson", "Dangers of pesticides"],
+      ["Hans Christian Ørsted", "Electricity makes magnetism"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Tennessee", "Nashville"],
+      ["Alabama", "Montgomery"],
+      ["Montana", "Helena"],
+      ["Idaho", "Boise"],
+      ["Illinois", "Springfield"]
+    ]
+  }
+]

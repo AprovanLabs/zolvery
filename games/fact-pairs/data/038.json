@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Ammeter", "Electric current"],
+      ["Hygrometer", "Humidity"],
+      ["Barometer", "Air pressure"],
+      ["Gyroscope", "Orientation"],
+      ["Altimeter", "Altitude"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Tzatziki", "Yogurt and cucumber"],
+      ["Saffron", "Crocus flowers"],
+      ["Hummus", "Chickpeas"],
+      ["Pesto", "Basil and pine nuts"],
+      ["Gnocchi", "Potatoes"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Terracotta Army", "China"],
+      ["Itsukushima Shrine", "Japan"],
+      ["Perito Moreno Glacier", "Argentina"],
+      ["Banff", "Canada"],
+      ["Flame Towers", "Azerbaijan"]
+    ]
+  }
+]

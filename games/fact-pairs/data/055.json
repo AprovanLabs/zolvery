@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Marco Polo", "Venice to the court of Kublai Khan"],
+      ["Mae Jemison", "First Black woman in space"],
+      ["Bessie Coleman", "Pioneering Black aviator"],
+      ["Yang Liwei", "First Chinese astronaut in space"],
+      ["Amelia Earhart", "First woman to fly the Atlantic solo"]
+    ]
+  },
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Thermodynamics", "Heat and energy"],
+      ["Neurology", "Nerves and the brain"],
+      ["Geriatrics", "Health in old age"],
+      ["Horology", "Clocks"],
+      ["Pediatrics", "Children's health"]
+    ]
+  },
+  {
+    "title": "Dishes and where they come from",
+    "sides": ["Dish", "Country"],
+    "pairs": [
+      ["Coq au vin", "France"],
+      ["Bobotie", "South Africa"],
+      ["Fish amok", "Cambodia"],
+      ["Matoke", "Uganda"],
+      ["Khachapuri", "Georgia"]
+    ]
+  }
+]

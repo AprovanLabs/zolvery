@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Sheikh Zayed Grand Mosque", "United Arab Emirates"],
+      ["Chocolate Hills", "Philippines"],
+      ["Forbidden City", "China"],
+      ["Luang Prabang", "Laos"],
+      ["Badshahi Mosque", "Pakistan"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["The Mousetrap", "Agatha Christie"],
+      ["Hamlet", "William Shakespeare"],
+      ["Pygmalion", "George Bernard Shaw"],
+      ["Lysistrata", "Aristophanes"],
+      ["Oedipus Rex", "Sophocles"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Sinophile", "Lover of China"],
+      ["Logophile", "Lover of words"],
+      ["Thalassophobia", "Fear of deep water"],
+      ["Triskaidekaphobia", "Fear of the number 13"],
+      ["Nyctophobia", "Fear of the dark"]
+    ]
+  }
+]

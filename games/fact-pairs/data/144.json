@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Scientists and their discoveries",
+    "sides": ["Scientist", "Discovery"],
+    "pairs": [
+      ["J. J. Thomson", "Electron"],
+      ["Heinrich Hertz", "Radio waves"],
+      ["Jocelyn Bell Burnell", "Pulsars"],
+      ["Edmond Halley", "Return of a comet"],
+      ["Ibn al-Haytham", "Optics and vision"]
+    ]
+  },
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Treachery of Images", "René Magritte"],
+      ["The Last Supper", "Leonardo da Vinci"],
+      ["Wanderer above the Sea of Fog", "Caspar David Friedrich"],
+      ["Primavera", "Sandro Botticelli"],
+      ["Whistler's Mother", "James McNeill Whistler"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Guaraní", "Paraguay"],
+      ["Pound sterling", "United Kingdom"],
+      ["Dram", "Armenia"],
+      ["Quetzal", "Guatemala"],
+      ["Real", "Brazil"]
+    ]
+  }
+]

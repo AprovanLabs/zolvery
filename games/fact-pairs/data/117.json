@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Nike", "Victoria"],
+      ["Hermes", "Mercury"],
+      ["Zeus", "Jupiter"],
+      ["Poseidon", "Neptune"],
+      ["Hestia", "Vesta"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Minnesota", "Saint Paul"],
+      ["Kansas", "Topeka"],
+      ["Delaware", "Dover"],
+      ["New York", "Albany"],
+      ["Florida", "Tallahassee"]
+    ]
+  },
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Bazaar", "Persian"],
+      ["Doppelgänger", "German"],
+      ["Wiki", "Hawaiian"],
+      ["Tattoo", "Tahitian"],
+      ["Tomato", "Nahuatl"]
+    ]
+  }
+]

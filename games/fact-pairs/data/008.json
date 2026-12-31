@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Greek and Roman names",
+    "sides": ["Greek", "Roman"],
+    "pairs": [
+      ["Cronus", "Saturn"],
+      ["Aphrodite", "Venus"],
+      ["Athena", "Minerva"],
+      ["Eos", "Aurora"],
+      ["Persephone", "Proserpina"]
+    ]
+  },
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Diopter", "Lens strength"],
+      ["Richter scale", "Earthquake strength"],
+      ["Mole", "Amount of substance"],
+      ["Beaufort scale", "Wind force"],
+      ["Radian", "Angle"]
+    ]
+  },
+  {
+    "title": "Landmarks and their countries",
+    "sides": ["Landmark", "Country"],
+    "pairs": [
+      ["Banaue Rice Terraces", "Philippines"],
+      ["Cliffs of Moher", "Ireland"],
+      ["Giant's Causeway", "United Kingdom"],
+      ["Galápagos Islands", "Ecuador"],
+      ["Sossusvlei", "Namibia"]
+    ]
+  }
+]

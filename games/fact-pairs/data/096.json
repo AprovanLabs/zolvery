@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Fields of study and their subjects",
+    "sides": ["Field", "Subject"],
+    "pairs": [
+      ["Philately", "Stamps"],
+      ["Pharmacology", "Medicines"],
+      ["Glaciology", "Glaciers"],
+      ["Ornithology", "Birds"],
+      ["Ichthyology", "Fish"]
+    ]
+  },
+  {
+    "title": "Films and their directors",
+    "sides": ["Film", "Director"],
+    "pairs": [
+      ["Apocalypse Now", "Francis Ford Coppola"],
+      ["Lady Bird", "Greta Gerwig"],
+      ["Dune", "Denis Villeneuve"],
+      ["Fargo", "Joel and Ethan Coen"],
+      ["The Truman Show", "Peter Weir"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Maine", "Augusta"],
+      ["Ohio", "Columbus"],
+      ["Wyoming", "Cheyenne"],
+      ["Michigan", "Lansing"],
+      ["Texas", "Austin"]
+    ]
+  }
+]

@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Pakistan", "Islamabad"],
+      ["Afghanistan", "Kabul"],
+      ["Mongolia", "Ulaanbaatar"],
+      ["Russia", "Moscow"],
+      ["Argentina", "Buenos Aires"]
+    ]
+  },
+  {
+    "title": "Words for fears and loves",
+    "sides": ["Word", "Meaning"],
+    "pairs": [
+      ["Aerophobia", "Fear of flying"],
+      ["Japanophile", "Lover of Japan"],
+      ["Audiophile", "Lover of high-quality sound"],
+      ["Francophile", "Lover of France"],
+      ["Arachnophobia", "Fear of spiders"]
+    ]
+  },
+  {
+    "title": "Body parts and their jobs",
+    "sides": ["Body part", "Job"],
+    "pairs": [
+      ["Neurons", "Carry nerve signals"],
+      ["Patella", "Kneecap"],
+      ["Scapula", "Shoulder blade"],
+      ["Bone marrow", "Makes blood cells"],
+      ["Adrenal glands", "Release adrenaline"]
+    ]
+  }
+]

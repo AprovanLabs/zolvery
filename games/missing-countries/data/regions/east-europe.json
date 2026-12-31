@@ -1,0 +1,75 @@
+{
+  "id": "east-europe",
+  "title": "Eastern Europe",
+  "kind": "country",
+  "places": [
+    { "id": "ALB", "name": "Albania", "level": 2, "near": ["GRC", "MKD", "MNE"] },
+    {
+      "id": "AUT",
+      "name": "Austria",
+      "level": 3,
+      "near": ["CZE", "DEU", "HUN", "ITA", "SVK", "SVN"]
+    },
+    { "id": "BGR", "name": "Bulgaria", "level": 2, "near": ["GRC", "MKD", "ROU", "SRB"] },
+    {
+      "id": "BIH",
+      "name": "Bosnia and Herzegovina|Bosnia|Herzegovina",
+      "level": 2,
+      "near": ["HRV", "MNE", "SRB"]
+    },
+    {
+      "id": "BLR",
+      "name": "Belarus|Byelorussia",
+      "level": 2,
+      "near": ["LTU", "LVA", "POL", "UKR"]
+    },
+    {
+      "id": "CZE",
+      "name": "Czechia|Czech Republic",
+      "level": 3,
+      "near": ["AUT", "DEU", "POL", "SVK"]
+    },
+    { "id": "DEU", "name": "Germany", "level": 3, "near": ["AUT", "CZE", "POL"] },
+    { "id": "EST", "name": "Estonia", "level": 2, "near": ["LVA"] },
+    { "id": "GRC", "name": "Greece", "level": 3, "near": ["ALB", "BGR", "MKD"] },
+    { "id": "HRV", "name": "Croatia", "level": 2, "near": ["BIH", "HUN", "MNE", "SRB", "SVN"] },
+    {
+      "id": "HUN",
+      "name": "Hungary",
+      "level": 3,
+      "near": ["AUT", "HRV", "ROU", "SRB", "SVK", "SVN", "UKR"]
+    },
+    { "id": "ITA", "name": "Italy", "level": 3, "near": ["AUT", "SVN"] },
+    { "id": "LTU", "name": "Lithuania", "level": 2, "near": ["BLR", "LVA", "POL"] },
+    { "id": "LVA", "name": "Latvia", "level": 2, "near": ["BLR", "EST", "LTU"] },
+    { "id": "MDA", "name": "Moldova|Moldavia", "level": 1, "near": ["ROU", "UKR"] },
+    {
+      "id": "MKD",
+      "name": "North Macedonia|Macedonia",
+      "level": 1,
+      "near": ["ALB", "BGR", "GRC", "SRB"]
+    },
+    { "id": "MNE", "name": "Montenegro", "level": 1, "near": ["ALB", "BIH", "HRV", "SRB"] },
+    {
+      "id": "POL",
+      "name": "Poland",
+      "level": 3,
+      "near": ["BLR", "CZE", "DEU", "LTU", "SVK", "UKR"]
+    },
+    { "id": "ROU", "name": "Romania", "level": 2, "near": ["BGR", "HUN", "MDA", "SRB", "UKR"] },
+    {
+      "id": "SRB",
+      "name": "Serbia",
+      "level": 2,
+      "near": ["BGR", "BIH", "HRV", "HUN", "MKD", "MNE", "ROU"]
+    },
+    { "id": "SVK", "name": "Slovakia", "level": 2, "near": ["AUT", "CZE", "HUN", "POL", "UKR"] },
+    { "id": "SVN", "name": "Slovenia", "level": 2, "near": ["AUT", "HRV", "HUN", "ITA"] },
+    {
+      "id": "UKR",
+      "name": "Ukraine",
+      "level": 3,
+      "near": ["BLR", "HUN", "MDA", "POL", "ROU", "SVK"]
+    }
+  ]
+}

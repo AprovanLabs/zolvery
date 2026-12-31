@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Space objects and their claims to fame",
+    "sides": ["Object", "Known for"],
+    "pairs": [
+      ["Jupiter", "Largest planet"],
+      ["Sagittarius A*", "Black hole at our galaxy's center"],
+      ["Iapetus", "Two-toned moon of Saturn"],
+      ["Great Red Spot", "Centuries-old storm on Jupiter"],
+      ["Polaris", "The North Star"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Arachne", "Was turned into a spider"],
+      ["Gilgamesh", "King of Uruk"],
+      ["Achilles", "Had one vulnerable heel"],
+      ["Osiris", "Egyptian ruler of the afterlife"],
+      ["Thor", "Wielded the hammer Mjölnir"]
+    ]
+  },
+  {
+    "title": "African capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Egypt", "Cairo"],
+      ["Morocco", "Rabat"],
+      ["Zimbabwe", "Harare"],
+      ["Uganda", "Kampala"],
+      ["Nigeria", "Abuja"]
+    ]
+  }
+]

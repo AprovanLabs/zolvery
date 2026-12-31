@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Krona", "Sweden"],
+      ["Lira", "Turkey"],
+      ["Naira", "Nigeria"],
+      ["Sol", "Peru"],
+      ["Koruna", "Czechia"]
+    ]
+  },
+  {
+    "title": "Foods and what they are made from",
+    "sides": ["Food", "Made from"],
+    "pairs": [
+      ["Saffron", "Crocus flowers"],
+      ["Pesto", "Basil and pine nuts"],
+      ["Gnocchi", "Potatoes"],
+      ["Tzatziki", "Yogurt and cucumber"],
+      ["Hummus", "Chickpeas"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Hestia", "The hearth"],
+      ["Gaia", "The Earth"],
+      ["Hebe", "Youth"],
+      ["Poseidon", "The sea"],
+      ["Nemesis", "Retribution"]
+    ]
+  }
+]

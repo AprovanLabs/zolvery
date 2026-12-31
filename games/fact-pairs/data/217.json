@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["The Night Watch", "Rembrandt"],
+      ["Christina's World", "Andrew Wyeth"],
+      ["Guernica", "Pablo Picasso"],
+      ["The Starry Night", "Vincent van Gogh"],
+      ["The Ballet Class", "Edgar Degas"]
+    ]
+  },
+  {
+    "title": "Events and their years",
+    "sides": ["Event", "Year"],
+    "pairs": [
+      ["Mandela becomes president", "1994"],
+      ["Everest first climbed", "1953"],
+      ["Battle of Waterloo", "1815"],
+      ["Eiffel Tower completed", "1889"],
+      ["German reunification", "1990"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Shekel", "Israel"],
+      ["Taka", "Bangladesh"],
+      ["Birr", "Ethiopia"],
+      ["Lira", "Turkey"],
+      ["Sol", "Peru"]
+    ]
+  }
+]

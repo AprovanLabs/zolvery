@@ -1,0 +1,56 @@
+{
+  "id": "south-africa",
+  "title": "Central and Southern Africa",
+  "kind": "country",
+  "places": [
+    { "id": "AGO", "name": "Angola", "level": 2, "near": ["COD", "COG", "NAM", "ZMB"] },
+    { "id": "BDI", "name": "Burundi", "level": 1, "near": ["COD", "RWA", "TZA"] },
+    { "id": "BWA", "name": "Botswana", "level": 1, "near": ["NAM", "ZAF", "ZMB", "ZWE"] },
+    {
+      "id": "COD",
+      "name": "DR Congo|DRC|Democratic Republic of the Congo|Democratic Republic of Congo|Congo Kinshasa|Congo DRC|Zaire",
+      "level": 2,
+      "near": ["AGO", "BDI", "COG", "RWA", "TZA", "UGA", "ZMB"]
+    },
+    {
+      "id": "COG",
+      "name": "Republic of the Congo|Republic of Congo|Congo Brazzaville|Congo Republic",
+      "level": 1,
+      "near": ["AGO", "COD", "GAB"]
+    },
+    { "id": "GAB", "name": "Gabon", "level": 1, "near": ["COG"] },
+    { "id": "KEN", "name": "Kenya", "level": 3, "near": ["TZA", "UGA"] },
+    { "id": "LSO", "name": "Lesotho", "level": 1, "near": ["ZAF"] },
+    { "id": "MDG", "name": "Madagascar", "level": 3, "near": [] },
+    {
+      "id": "MOZ",
+      "name": "Mozambique",
+      "level": 1,
+      "near": ["MWI", "SWZ", "TZA", "ZAF", "ZMB", "ZWE"]
+    },
+    { "id": "MWI", "name": "Malawi", "level": 1, "near": ["MOZ", "TZA", "ZMB"] },
+    { "id": "NAM", "name": "Namibia", "level": 1, "near": ["AGO", "BWA", "ZAF", "ZMB"] },
+    { "id": "RWA", "name": "Rwanda", "level": 2, "near": ["BDI", "COD", "TZA", "UGA"] },
+    { "id": "SWZ", "name": "Eswatini|Swaziland", "level": 0, "near": ["MOZ", "ZAF"] },
+    {
+      "id": "TZA",
+      "name": "Tanzania",
+      "level": 2,
+      "near": ["BDI", "COD", "KEN", "MOZ", "MWI", "RWA", "UGA", "ZMB"]
+    },
+    { "id": "UGA", "name": "Uganda", "level": 2, "near": ["COD", "KEN", "RWA", "TZA"] },
+    {
+      "id": "ZAF",
+      "name": "South Africa|RSA",
+      "level": 3,
+      "near": ["BWA", "LSO", "MOZ", "NAM", "SWZ", "ZWE"]
+    },
+    {
+      "id": "ZMB",
+      "name": "Zambia",
+      "level": 2,
+      "near": ["AGO", "BWA", "COD", "MOZ", "MWI", "NAM", "TZA", "ZWE"]
+    },
+    { "id": "ZWE", "name": "Zimbabwe", "level": 2, "near": ["BWA", "MOZ", "ZAF", "ZMB"] }
+  ]
+}

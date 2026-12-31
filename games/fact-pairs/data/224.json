@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Peru", "Lima"],
+      ["Belgium", "Brussels"],
+      ["United Kingdom", "London"],
+      ["Turkey", "Ankara"],
+      ["Colombia", "Bogotá"]
+    ]
+  },
+  {
+    "title": "Explorers and their journeys",
+    "sides": ["Explorer", "Journey"],
+    "pairs": [
+      ["Roald Amundsen", "First to reach the South Pole"],
+      ["Bartolomeu Dias", "Rounded the Cape of Good Hope"],
+      ["Valentina Tereshkova", "First woman in space"],
+      ["Bertrand Piccard", "Ballooned nonstop around the world"],
+      ["Howard Carter", "Found Tutankhamun's tomb"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Jean Valjean", "Les Misérables"],
+      ["Captain Nemo", "20,000 Leagues Under the Sea"],
+      ["Jo March", "Little Women"],
+      ["Gregor Samsa", "The Metamorphosis"],
+      ["Jay Gatsby", "The Great Gatsby"]
+    ]
+  }
+]

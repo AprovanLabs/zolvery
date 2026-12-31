@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Graffiti", "Italian"],
+      ["Kindergarten", "German"],
+      ["Avocado", "Nahuatl"],
+      ["Origami", "Japanese"],
+      ["Sofa", "Arabic"]
+    ]
+  },
+  {
+    "title": "Animals and their group names",
+    "sides": ["Animal", "Group"],
+    "pairs": [
+      ["Hippo", "Bloat"],
+      ["Crow", "Murder"],
+      ["Dolphin", "Pod"],
+      ["Rhino", "Crash"],
+      ["Jellyfish", "Smack"]
+    ]
+  },
+  {
+    "title": "US states and their capitals",
+    "sides": ["State", "Capital"],
+    "pairs": [
+      ["Arkansas", "Little Rock"],
+      ["New Mexico", "Santa Fe"],
+      ["South Carolina", "Columbia"],
+      ["California", "Sacramento"],
+      ["Wisconsin", "Madison"]
+    ]
+  }
+]

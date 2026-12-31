@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Alabama", "Yellowhammer State"],
+      ["Texas", "Lone Star State"],
+      ["Ohio", "Buckeye State"],
+      ["Oregon", "Beaver State"],
+      ["Maine", "Pine Tree State"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Jaguar", "Amazon rainforest"],
+      ["Okapi", "Congo rainforest"],
+      ["Fennec fox", "Sahara"],
+      ["Platypus", "Australia"],
+      ["Yak", "Himalayas"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Odysseus", "The Odyssey"],
+      ["Atticus Finch", "To Kill a Mockingbird"],
+      ["Scarlett O'Hara", "Gone with the Wind"],
+      ["Jonas", "The Giver"],
+      ["Elizabeth Bennet", "Pride and Prejudice"]
+    ]
+  }
+]

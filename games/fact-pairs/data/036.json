@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Asian capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["India", "New Delhi"],
+      ["Iraq", "Baghdad"],
+      ["Saudi Arabia", "Riyadh"],
+      ["Turkey", "Ankara"],
+      ["Pakistan", "Islamabad"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Tyche", "Fortune"],
+      ["Nyx", "The night"],
+      ["Hebe", "Youth"],
+      ["Gaia", "The Earth"],
+      ["Hestia", "The hearth"]
+    ]
+  },
+  {
+    "title": "Characters and their books",
+    "sides": ["Character", "Book"],
+    "pairs": [
+      ["Meg Murry", "A Wrinkle in Time"],
+      ["Celie", "The Color Purple"],
+      ["Offred", "The Handmaid's Tale"],
+      ["Edmond Dantès", "The Count of Monte Cristo"],
+      ["Raskolnikov", "Crime and Punishment"]
+    ]
+  }
+]

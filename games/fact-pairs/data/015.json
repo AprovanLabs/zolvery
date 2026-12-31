@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Artworks and their artists",
+    "sides": ["Artwork", "Artist"],
+    "pairs": [
+      ["Composition with Red, Blue and Yellow", "Piet Mondrian"],
+      ["The Tower of Babel", "Pieter Bruegel the Elder"],
+      ["Primavera", "Sandro Botticelli"],
+      ["Whistler's Mother", "James McNeill Whistler"],
+      ["Wanderer above the Sea of Fog", "Caspar David Friedrich"]
+    ]
+  },
+  {
+    "title": "Countries and their capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Chile", "Santiago"],
+      ["Jamaica", "Kingston"],
+      ["Germany", "Berlin"],
+      ["Saudi Arabia", "Riyadh"],
+      ["Czechia", "Prague"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Odysseus", "Took ten years to sail home"],
+      ["Orpheus", "Charmed the underworld with music"],
+      ["Anansi", "Spider trickster of West Africa"],
+      ["Heracles", "Performed twelve labors"],
+      ["Oedipus", "Solved the riddle of the Sphinx"]
+    ]
+  }
+]

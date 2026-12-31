@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Instruments and what they measure",
+    "sides": ["Instrument", "Measures"],
+    "pairs": [
+      ["Seismograph", "Earthquakes"],
+      ["Anemometer", "Wind speed"],
+      ["Tachometer", "Engine revolutions"],
+      ["Rain gauge", "Rainfall"],
+      ["Oximeter", "Blood oxygen"]
+    ]
+  },
+  {
+    "title": "Currencies and their countries",
+    "sides": ["Currency", "Country"],
+    "pairs": [
+      ["Baht", "Thailand"],
+      ["Birr", "Ethiopia"],
+      ["Taka", "Bangladesh"],
+      ["Franc", "Switzerland"],
+      ["Rand", "South Africa"]
+    ]
+  },
+  {
+    "title": "Figures of myth and legend",
+    "sides": ["Figure", "Known for"],
+    "pairs": [
+      ["Pandora", "Opened a forbidden jar"],
+      ["Paul Bunyan", "Giant lumberjack"],
+      ["Bellerophon", "Rode Pegasus"],
+      ["Ariadne", "Gave a thread to escape the maze"],
+      ["Sun Wukong", "Monkey King of China"]
+    ]
+  }
+]

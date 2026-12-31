@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Borrowed words and their languages",
+    "sides": ["Word", "Language"],
+    "pairs": [
+      ["Condor", "Quechua"],
+      ["Kangaroo", "Guugu Yimithirr (Australia)"],
+      ["Slalom", "Norwegian"],
+      ["Hammock", "Taíno"],
+      ["Nirvana", "Sanskrit"]
+    ]
+  },
+  {
+    "title": "Greek gods and their domains",
+    "sides": ["God or goddess", "Domain"],
+    "pairs": [
+      ["Athena", "Wisdom"],
+      ["Pan", "Shepherds and wild places"],
+      ["Hypnos", "Sleep"],
+      ["Eos", "The dawn"],
+      ["Artemis", "The hunt"]
+    ]
+  },
+  {
+    "title": "Mountains and where they rise",
+    "sides": ["Mountain", "Country"],
+    "pairs": [
+      ["Denali", "United States"],
+      ["Mount Damavand", "Iran"],
+      ["Mayon", "Philippines"],
+      ["Toubkal", "Morocco"],
+      ["Mont Ventoux", "France"]
+    ]
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "title": "The eight phases of the Moon",
+  "topic": "Space",
+  "items": [
+    "New moon|New",
+    "Waxing crescent",
+    "First quarter",
+    "Waxing gibbous",
+    "Full moon|Full",
+    "Waning gibbous",
+    "Third quarter|Last quarter",
+    "Waning crescent"
+  ],
+  "close": ["Crescent", "Gibbous", "Half moon", "Blue moon", "Blood moon"]
+}

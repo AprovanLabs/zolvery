@@ -1,0 +1,35 @@
+[
+  {
+    "title": "US states and their nicknames",
+    "sides": ["State", "Nickname"],
+    "pairs": [
+      ["Missouri", "Show-Me State"],
+      ["Montana", "Treasure State"],
+      ["Utah", "Beehive State"],
+      ["South Dakota", "Mount Rushmore State"],
+      ["Colorado", "Centennial State"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Glengarry Glen Ross", "David Mamet"],
+      ["Medea", "Euripides"],
+      ["Look Back in Anger", "John Osborne"],
+      ["The Glass Menagerie", "Tennessee Williams"],
+      ["A Doll's House", "Henrik Ibsen"]
+    ]
+  },
+  {
+    "title": "Animals and where they live wild",
+    "sides": ["Animal", "Home"],
+    "pairs": [
+      ["Komodo dragon", "Indonesia"],
+      ["Spectacled bear", "Andes"],
+      ["Capybara", "South American wetlands"],
+      ["Asiatic lion", "India"],
+      ["Koala", "Australia"]
+    ]
+  }
+]

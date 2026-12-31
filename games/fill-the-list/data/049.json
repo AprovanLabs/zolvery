@@ -1,0 +1,15 @@
+{
+  "title": "The seven events of the women's heptathlon",
+  "topic": "Sports",
+  "items": [
+    "100 meter hurdles|100m hurdles|Hurdles",
+    "High jump",
+    "Shot put",
+    "200 meters|200m|200 m|200",
+    "Long jump",
+    "Javelin|Javelin throw",
+    "800 meters|800m|800 m|800"
+  ],
+  "close": ["100 meters|100m", "400 meters|400m", "1500 meters|1500m"],
+  "others": "Discus;Pole vault;Triple jump;Hammer throw"
+}

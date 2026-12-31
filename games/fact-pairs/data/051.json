@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Units and what they measure",
+    "sides": ["Unit", "Measures"],
+    "pairs": [
+      ["Knot", "Speed at sea"],
+      ["Lumen", "Light output"],
+      ["Hand", "Height of horses"],
+      ["Cubit", "Elbow-to-fingertip length"],
+      ["Light-year", "Distance in space"]
+    ]
+  },
+  {
+    "title": "European capitals",
+    "sides": ["Country", "Capital"],
+    "pairs": [
+      ["Portugal", "Lisbon"],
+      ["Denmark", "Copenhagen"],
+      ["Romania", "Bucharest"],
+      ["Slovenia", "Ljubljana"],
+      ["Estonia", "Tallinn"]
+    ]
+  },
+  {
+    "title": "Plays and playwrights",
+    "sides": ["Play", "Playwright"],
+    "pairs": [
+      ["Mother Courage and Her Children", "Bertolt Brecht"],
+      ["Fences", "August Wilson"],
+      ["Our Town", "Thornton Wilder"],
+      ["Macbeth", "William Shakespeare"],
+      ["Who's Afraid of Virginia Woolf?", "Edward Albee"]
+    ]
+  }
+]

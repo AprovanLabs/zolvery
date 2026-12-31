@@ -1,0 +1,35 @@
+[
+  {
+    "title": "Sports terms and their sports",
+    "sides": ["Term", "Sport"],
+    "pairs": [
+      ["Peloton", "Cycling"],
+      ["Touchdown", "American football"],
+      ["Pommel horse", "Gymnastics"],
+      ["Bicycle kick", "Soccer"],
+      ["Bogey", "Golf"]
+    ]
+  },
+  {
+    "title": "Cities and their rivers",
+    "sides": ["City", "River"],
+    "pairs": [
+      ["Calgary", "Bow"],
+      ["Liverpool", "Mersey"],
+      ["Cologne", "Rhine"],
+      ["Dublin", "Liffey"],
+      ["Minneapolis", "Mississippi"]
+    ]
+  },
+  {
+    "title": "Inventors and their inventions",
+    "sides": ["Inventor", "Invention"],
+    "pairs": [
+      ["Evangelista Torricelli", "Mercury barometer"],
+      ["James Gosling", "Java language"],
+      ["Ray Tomlinson", "Networked email"],
+      ["Charles Babbage", "Analytical Engine"],
+      ["Karl Benz", "Gasoline automobile"]
+    ]
+  }
+]
