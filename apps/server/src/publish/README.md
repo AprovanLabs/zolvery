@@ -2,11 +2,13 @@
 
 Drafts, previews, publish checks, versions, and remixes for makers' games. The feature wraps `app.catalog`, so listed games appear beside first-party ones. The [review](../review/README.md) feature keeps new games private until a moderator approves them.
 
+Moderators and Zolvery Max subscribers who aren't invited makers may keep up to 20 private drafts and remix games. Subscribers are also limited in builds. Publishing stays with invited makers.
+
 ## Use it from another feature
 
 List `publish` in `after` and get `PUBLISHING` from `service.ts`, or look it up with `app.services.find` at request time. Callers check `can()` themselves.
 
-- **AI help:** `draft(id)` reads a draft and `check(owner, files)` runs the publish checks on proposed files.
+- **AI help:** `draft(id)`, `create`, `save`, and `remove` handle drafts. `check(owner, files)` runs the publish checks on proposed files and `preview(id, files)` builds them.
 - **Other features:** `onPublish(fn)` runs inside the transaction that makes a version live, with the previous version and whether boards were reset. `addCheck` adds a publish check, which also receives the owner's id.
 - **Moderation:** `setHidden(slug, hidden)`. A maker can't publish or delete a hidden game.
 - **Listing:** `LISTINGS.listedAt(slug)` says when a maker game was listed, or null while it is private. `onChange(fn)` runs inside the transaction that lists or unlists one. Listing starts leaderboards fresh. `catalog.list()` omits private games, and `catalog.get()` returns them marked `private`, so use `gameFor()` for anything a caller names. Files of unlisted versions have expiring addresses from `catalog.files`.
@@ -35,4 +37,4 @@ Types are in `packages/kit/src/platform/editor.ts`.
 
 ## Web
 
-`apps/web/src/editor` serves `/make`, `/make/:id`, and `/make/tokens`. Fill the `editor.assist` slot for help below the code, `editor.panel` for a section beside versions, `editor.publish` for one in the Publish panel, `maker.game` for detail on a row of My games, and `maker.actions` for a control beside it.
+`apps/web/src/editor` serves `/make`, `/make/:id`, and `/make/tokens`. Fill the `editor.assist` slot for a pane beside the preview and `maker.start` above the list of games, with `Feature.assists` saying when they apply. Fill `editor.panel` for a section beside versions, `editor.publish` for one in the Publish panel, `maker.game` for detail on a row of My games, and `maker.actions` for a control beside it.

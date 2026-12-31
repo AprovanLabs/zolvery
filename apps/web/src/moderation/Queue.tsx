@@ -40,7 +40,7 @@ const KIND: Record<TargetKind, string> = {
 };
 const UNHIDEABLE: Partial<Record<TargetKind, string>> = {
   player: "Moderators can't be hidden.",
-  ai: 'Only the maker who asked saw this suggestion. To pause AI help, set its daily cap to $0.',
+  ai: 'Only the maker who asked saw this suggestion. To pause AI help for makers, set its daily cap to $0. Hiding a subscriber stops their AI credits.',
 };
 
 const Who = ({ p }: { p: Person | null }) =>

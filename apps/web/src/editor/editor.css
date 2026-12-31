@@ -235,9 +235,67 @@
   color: var(--muted-strong);
   white-space: pre-wrap;
 }
-.ed-assist:not(:empty) {
+.ed-assist {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ed-assist[hidden] {
+  display: none;
+}
+.ed-assist > .loading,
+.ed-assist > .notice {
+  margin: auto;
+}
+.ed[data-pane="assist"]:not([data-narrow]) .ed-body {
+  grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+}
+.ed-switch.ed-panes {
+  display: flex;
+  align-items: center;
+  min-height: 47px;
+  padding: 0 20px;
+}
+.ed-panes .tabs {
+  gap: 22px;
+}
+.ed-private {
+  margin: 0 8px;
+}
+.mk-none {
+  margin-top: 28px;
+  text-align: center;
+}
+.ed-trial {
   flex: none;
-  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 550;
+}
+.ed-trial .choice-row {
+  min-height: 0;
+}
+.ed-trial .choice-row > span {
+  display: none;
+}
+.ed-trial .tabs[data-segmented] button {
+  height: 26px;
+}
+.ed-trial-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  width: 100%;
+}
+.ed-trial-actions .btn {
+  height: 36px;
+  padding: 0 16px;
 }
 .ed-dock {
   flex: none;
@@ -571,7 +629,7 @@
   border-right: 0;
 }
 .ed[data-narrow][data-view="game"] .ed-left,
-.ed[data-narrow][data-view="code"] .ed-right {
+.ed[data-narrow]:not([data-view="game"]) .ed-right {
   display: none;
 }
 .ed[data-narrow] .ed-files select {

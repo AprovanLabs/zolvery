@@ -56,9 +56,10 @@ it('opens entitlements to accounts with a paid plan', () => {
     expect(can({ ...ann, plan: 'free' }, e)).toBe(false);
     expect(needsPlan({ ...ann, plan: 'free' }, e)).toBe(true);
     expect(needsPlan({ ...GUEST, plan: 'free' }, e)).toBe(true);
-    expect(can({ ...ann, plan: 'pro', terms: { version: 1 } }, e)).toBe(true);
+    const plan = ENTITLEMENTS[e];
+    expect(can({ ...ann, plan, terms: { version: 1 } }, e)).toBe(true);
     expect(can({ ...ann, plan: 'max' }, e)).toBe(true);
-    expect(needsPlan({ ...ann, plan: 'pro' }, e)).toBe(false);
+    expect(needsPlan({ ...ann, plan }, e)).toBe(false);
     expect(can({ ...guest, plan: 'pro' }, e)).toBe(false);
     expect(can({ ...ann, plan: 'pro', hidden: true }, e)).toBe(false);
     expect(needsPlan({ ...ann, plan: 'free', hidden: true }, e)).toBe(false);

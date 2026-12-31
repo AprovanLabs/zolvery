@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { applied, diff } from './diff';
+import { changesFit, withChanges } from 'zolvery/platform';
+import { diff } from './diff';
 
 it('shows changed lines with context', () => {
   const a = Array.from({ length: 20 }, (_, i) => `l${i + 1}`);
@@ -20,12 +21,18 @@ it('handles new, removed, and very large files', () => {
   expect(diff(big('a'), big('b'))).toMatchObject({ added: 2500, removed: 2500 });
 });
 
-it('applies changes only to the files they were made for', () => {
+it('applies and takes back changes only on the files they were made for', () => {
   const c = [
     { path: 'a', before: '1', after: '2' },
     { path: 'b', before: 'x', after: null },
     { path: 'c', before: null, after: 'y' },
   ];
-  expect(applied({ a: '1', b: 'x', d: 'keep' }, c)).toEqual({ a: '2', c: 'y', d: 'keep' });
-  expect(applied({ a: '9', b: 'x' }, c)).toBeNull();
+  const before = { a: '1', b: 'x', d: 'keep' };
+  const after = withChanges(before, c);
+  expect(after).toEqual({ a: '2', c: 'y', d: 'keep' });
+  expect(changesFit(before, c)).toBe(true);
+  expect(changesFit({ a: '9', b: 'x' }, c)).toBe(false);
+  expect(changesFit(after, c, true)).toBe(true);
+  expect(changesFit(before, c, true)).toBe(false);
+  expect(withChanges(after, c, true)).toEqual(before);
 });

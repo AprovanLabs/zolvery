@@ -394,7 +394,7 @@ export function SubmitPage({ params }: { params: Params }) {
   return (
     <Page narrow back={{ to: editorPath(params.id), label: 'Editor' }}>
       <main className="column mk rv-page">
-        <MakersOnly>
+        <MakersOnly invited>
           <Manage key={`${params.id}:${version}`} id={params.id} version={version} />
         </MakersOnly>
       </main>

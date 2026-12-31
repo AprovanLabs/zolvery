@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   type Gift,
   type Gifts,
+  type PaidPlan,
   PLAN_NAMES,
   type Profile,
   profilePath,
@@ -52,7 +53,7 @@ function useGifts(path: string) {
 export function GiftFor({ profile }: { profile: Profile }) {
   const { loaded, now, act, change } = useGifts(at(profile.id));
   const [days, setDays] = useState(30);
-  const plan = SOLD[0];
+  const [plan, setPlan] = useState<PaidPlan>(SOLD[0]);
   const seen = now ?? (loaded.status === 'ready' ? loaded.data : undefined);
   if (loaded.status === 'loading' || (seen?.closed && !seen.gifts.length)) return null;
   return (
@@ -73,6 +74,14 @@ export function GiftFor({ profile }: { profile: Profile }) {
             </div>
           ) : (
             <>
+              {first.plans.length > 1 && (
+                <SelectRow
+                  label="Plan"
+                  value={plan}
+                  options={first.plans.map((p) => ({ value: p, label: PLAN_NAMES[p] }))}
+                  onChange={setPlan}
+                />
+              )}
               <SelectRow label="Lasts" value={days} options={SPANS} onChange={setDays} />
               <div className="actions plan-actions">
                 <Button

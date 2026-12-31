@@ -1,11 +1,13 @@
 // What the publish feature offers to other features.
 import type { ExtraCheck, ScanOptions } from 'zolvery/maker';
 import type {
+  Actor,
   BoardRestart,
   CheckReport,
   Draft,
   GameDetail,
   MakerGame,
+  PreviewResult,
   SourceFiles,
 } from 'zolvery/platform';
 import type { Manifest } from 'zolvery/runtime';
@@ -35,6 +37,14 @@ export interface Publishing {
   game(idOrSlug: string): MakerGame | null;
   games(ownerId: string): MakerGame[];
   draft(id: string): Draft | null;
+  /** Starts a draft for `actor`. Throws when they have no room for another. */
+  create(actor: Actor, files: SourceFiles, name?: string): Draft;
+  /** Replaces a draft's files if it is still at `seq`. Returns the new seq, or null. */
+  save(id: string, seq: number, files: SourceFiles): number | null;
+  /** Deletes a draft that was never published. */
+  remove(id: string): void;
+  /** Builds a playable preview of any source for the owner of draft `id`. */
+  preview(id: string, files: SourceFiles): Promise<PreviewResult>;
   /** Runs the publish checks on any source, such as a proposed AI edit. */
   check(ownerId: string, files: SourceFiles): Promise<CheckReport>;
   /** Adds a check every publish must pass. */

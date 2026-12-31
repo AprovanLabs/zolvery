@@ -97,6 +97,44 @@ describe('drafts', () => {
     expect((await s.call('/api/maker/games')).body).toEqual([]);
   });
 
+  it('stay private for subscribers and moderators without an invitation', async () => {
+    await start();
+    const service = s.app.services.get(PUBLISHING);
+    who = { ...ada, maker: false, plan: 'pro' };
+    expect((await s.call('/api/maker/games')).status).toBe(403);
+    who = { ...ada, maker: false, plan: 'max' };
+    const d = await make();
+    expect((await s.call(at(d), { seq: 1, files: files('Mine') })).body.seq).toBe(2);
+    expect((await s.call(at(d, '/publish'), { seq: 2 })).status).toBe(403);
+
+    expect(service.save(d.id, 1, files('Stale'))).toBeNull();
+    expect(service.save(d.id, 2, files('Saved'))).toBe(3);
+    expect(await service.preview(d.id, files('Tried'))).toMatchObject({
+      ok: true,
+      manifest: { name: 'Tried' },
+    });
+    expect(service.draft(d.id)!.name).toBe('Saved');
+
+    const more = Array.from({ length: BUDGET.compile.drafts - 1 }, () =>
+      service.create(who, files()),
+    );
+    expect(() => service.create(who, files())).toThrow(/at most/);
+    service.remove(more[0].id);
+    expect(service.draft(more[0].id)).toBeNull();
+    expect((await s.call(at(d, '/delete'), {})).status).toBe(200);
+
+    who = { ...ada, maker: false, moderator: true };
+    expect((await s.call('/api/maker/games')).status).toBe(200);
+    who = { ...ada, maker: false, plan: 'max' };
+    const codes: number[] = [];
+    for (let i = 0; i <= BUDGET.compile.draftBuilds; i++) {
+      const r = await s.call('/api/maker/games', { files: files() });
+      codes.push(r.status);
+      if (r.body.id) service.remove(r.body.id);
+    }
+    expect(codes).toContain(429);
+  });
+
   it('preview without publishing', async () => {
     await start();
     const d = await make();

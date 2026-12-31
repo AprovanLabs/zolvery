@@ -16,6 +16,8 @@ export const ENTITLEMENTS = {
   'archive.full': 'pro',
   /** Having Zolvery's server run one's casual tables, and staying off direct connections. */
   'table.private': 'pro',
+  /** Making games with AI, paid for with monthly credits. Counts only while billing is on. */
+  'ai.credits': 'max',
 } as const satisfies Record<string, PaidPlan>;
 export type Entitlement = keyof typeof ENTITLEMENTS;
 
@@ -36,6 +38,14 @@ export const ALLOWANCES = {
   serverMatches: { free: 100, paid: 300 },
 } as const;
 export type Allowance = keyof typeof ALLOWANCES;
+
+/** AI credits that come with `ai.credits`. One credit pays for half a cent of model use. */
+export const AI_CREDITS = {
+  /** Given each month. Unused ones expire when the next month's arrive. */
+  month: 500,
+  /** The most one account may spend in a day. */
+  day: 150,
+} as const;
 
 interface Holder {
   plan?: Plan;
@@ -61,9 +71,10 @@ export function allowance(a: Holder, kind: Allowance): number | null {
   return isPaidPlan(a.plan) ? ALLOWANCES[kind].paid : ALLOWANCES[kind].free;
 }
 
-export const PLAN_NEEDED = 'That comes with Zolvery Pro';
-
 export const PLAN_NAMES: Record<Plan, string> = { free: 'Free', pro: 'Pro', max: 'Max' };
+
+export const planNeeded = (e: Entitlement) =>
+  `That comes with Zolvery ${PLAN_NAMES[ENTITLEMENTS[e]]}`;
 
 export type Interval = 'month' | 'year';
 
@@ -82,7 +93,7 @@ export const OFFERS: readonly Offer[] = [
   { id: 'max-year', plan: 'max', interval: 'year', cents: 10_000 },
 ];
 
-/** Plans on sale. Max waits for the AI features it pays for. */
+/** Plans always on sale. Others, such as Max, go on sale once the feature they pay for is set up. */
 export const SOLD: readonly PaidPlan[] = ['pro'];
 
 export const offerOf = (id: unknown): Offer | undefined => OFFERS.find((o) => o.id === id);
@@ -172,6 +183,8 @@ export interface Gifts {
   subscribers: number;
   /** True while paid plans are off for everyone, or for the player asked about. */
   closed?: true;
+  /** Plans that can be given. */
+  plans: PaidPlan[];
 }
 
 /** `POST /api/billing/gifts/:player`. Null `plan` takes the gift back. */

@@ -25,7 +25,6 @@ export async function billingServer(env: Record<string, string> = {}) {
         DATA_DIR: dir,
         ZOLVERY_DEV: '1',
         ZOLVERY_MODERATOR: 'e2e-mod@example.test',
-        ZOLVERY_AI_FAKE: '1',
         ZOLVERY_FLAGS: 'zolvery-billing',
         ...env,
         ...more,

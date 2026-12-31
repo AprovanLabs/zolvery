@@ -33,6 +33,8 @@ export interface ModelProvider {
   readonly model: string;
   /** The most this call can cost, in micro-dollars. Reserved before `complete`. */
   quote(request: ModelRequest): number;
+  /** What this call typically costs when its answer takes `output` tokens. */
+  estimate?(request: ModelRequest, output: number): number;
   /**
    * Throws a `ModelError` when the outcome is known. Any other failure keeps
    * the whole reservation as spent.
@@ -61,9 +63,17 @@ export interface Price {
 /**
  * An upper bound on a call's cost. A token covers at least one byte, so the
  * byte count bounds the input, with room for the provider's own framing.
+ * `perToken` counts more bytes to a token for a closer bound.
  */
-export function worstCase(price: Price, r: ModelRequest): number {
-  let bytes = 1000 + Buffer.byteLength(r.system);
+export function worstCase(price: Price, r: ModelRequest, perToken = 1): number {
+  let bytes = Buffer.byteLength(r.system);
   for (const t of r.turns) bytes += 50 + Buffer.byteLength(t.text);
-  return Math.ceil(bytes * price.input + r.maxOutput * price.output);
+  return Math.ceil((1000 + bytes / perToken) * price.input + r.maxOutput * price.output);
 }
+
+/** What a call typically costs. Prose and code run to about 2.5 bytes a token or more. */
+export const typicalCost = (price: Price, r: ModelRequest, output: number) =>
+  worstCase(price, { ...r, maxOutput: Math.min(output, r.maxOutput) }, 2.5);
+
+export const estimate = (p: ModelProvider, r: ModelRequest, output: number) =>
+  p.estimate?.(r, output) ?? p.quote(r);

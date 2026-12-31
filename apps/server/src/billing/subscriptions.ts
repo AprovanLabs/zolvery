@@ -130,6 +130,7 @@ export function createSubscriptions({
   provider,
   origin,
   now = () => Date.now(),
+  sold = (plan) => SOLD.includes(plan),
 }: {
   store: Store;
   players: Players;
@@ -137,6 +138,8 @@ export function createSubscriptions({
   provider: PaymentProvider;
   origin: string;
   now?: () => number;
+  /** Whether a plan is on sale. */
+  sold?: (plan: PaidPlan) => boolean;
 }) {
   const source = provider.name;
   const one = serializer();
@@ -169,7 +172,7 @@ export function createSubscriptions({
       player,
       source,
     );
-  const offers = () => OFFERS.filter((o) => SOLD.includes(o.plan) && provider.sells(o));
+  const offers = () => OFFERS.filter((o) => sold(o.plan) && provider.sells(o));
 
   function finish(id: string, why: string | null) {
     store.run(

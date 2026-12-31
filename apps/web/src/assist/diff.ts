@@ -1,5 +1,4 @@
 // A line diff for reviewing proposed changes.
-import type { FileChange, SourceFiles } from 'zolvery/platform';
 
 export type Line =
   { kind: 'same' | 'add' | 'del'; text: string; at: number } | { kind: 'gap'; count: number };
@@ -85,16 +84,4 @@ export function diff(before: string | null, after: string | null) {
     added: ops.filter((o) => o === 'add').length,
     removed: ops.filter((o) => o === 'del').length,
   };
-}
-
-/** The files with the changes applied, or null when a touched file has changed since. */
-export function applied(files: SourceFiles, changes: FileChange[]): SourceFiles | null {
-  const next = { ...files };
-  for (const c of changes) {
-    const now = Object.hasOwn(files, c.path) ? files[c.path] : null;
-    if (now !== c.before) return null;
-    if (c.after === null) delete next[c.path];
-    else next[c.path] = c.after;
-  }
-  return next;
 }

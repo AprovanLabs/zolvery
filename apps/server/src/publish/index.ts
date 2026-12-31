@@ -43,6 +43,7 @@ import { BOARDS } from '../boards/service';
 import { type App, defineFeature, PLAYERS, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, fileBody, type Handler, HttpError, Reply } from '../core/http';
+import { limiter } from '../core/limit';
 import { openBlobs, PREVIEW_DIR } from '../core/store';
 import { MATCHES } from '../matches/service';
 import { makerCatalog, openPreviews } from './catalog';
@@ -202,7 +203,8 @@ export default defineFeature({
           'SELECT COUNT(*) AS n FROM maker_games WHERE owner = ?',
           actor.id,
         )!;
-        if (n >= MAX_GAMES) throw new HttpError(409, `You can keep at most ${MAX_GAMES} games`);
+        const most = actor.maker ? MAX_GAMES : BUDGET.compile.drafts;
+        if (n >= most) throw new HttpError(409, `You can keep at most ${most} games`);
         store.run(
           `INSERT INTO maker_games (id, owner, name, parent, parent_slug, files, digest, created, updated)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -301,6 +303,53 @@ export default defineFeature({
       );
     };
 
+    const save = (g: GameRow, files: SourceFiles): Saved => {
+      const json = serialize(files);
+      const digest = sha(json);
+      const now = Date.now();
+      store.run(
+        `UPDATE maker_games SET files = ?, digest = ?, seq = seq + 1, updated = ?, name = ?
+         WHERE id = ?`,
+        json,
+        digest,
+        now,
+        guessName(files) ?? g.name,
+        g.id,
+      );
+      return { seq: g.seq + 1, updatedAt: now, changed: g.live_digest !== digest };
+    };
+
+    const preview = async (g: GameRow, files: () => GameSource): Promise<PreviewResult> => {
+      const built = await compiler
+        .run(g.owner, (kit, compiled) => previewGame(files(), kit, app.rules, compiled))
+        .catch((e) => ({ ok: false as const, problems: problemsOf(e) }));
+      if ('ok' in built) return built;
+      if (built.frame.html.length > BUDGET.compile.frameBytes)
+        return { ok: false, problems: [{ message: 'The built game is too large' }] };
+      // The game may have been deleted while it compiled.
+      if (!db.game(g.id)) throw new HttpError(404, 'That game was not found');
+      previews.put(built.frame.hash, built.frame.html, built.frame.headers, {
+        game: g.id,
+        owner: g.owner,
+      });
+      return {
+        ok: true,
+        manifest: built.manifest,
+        frame: `${config.frameOrigin ?? ''}/f/${built.frame.hash}`,
+        rules: built.rules,
+        keepMs: BUDGET.compile.previewMs,
+      };
+    };
+
+    // Accounts without an invitation share the compiler within limits of their own.
+    const minute = limiter(BUDGET.compile.draftBuilds, 60_000);
+    const daily = limiter(BUDGET.compile.draftBuildsDaily, 86_400_000);
+    const pace = (actor: Actor) => {
+      if (actor.maker || actor.moderator) return;
+      minute(actor.id!);
+      daily(actor.id!);
+    };
+
     // The rows themselves go with the player through ON DELETE CASCADE.
     people.onDelete((id) => {
       retire('owner', id);
@@ -320,6 +369,26 @@ export default defineFeature({
         const g = db.game(id);
         return g ? draftOf(g) : null;
       },
+      create: (actor, files, name) => create(actor, files, name),
+      save: (id, seq, files) =>
+        store.tx(() => {
+          const g = db.game(id);
+          return g && g.seq === seq && !sourceProblem(files) ? save(g, files).seq : null;
+        }),
+      remove(id) {
+        const g = db.game(id);
+        if (!g || g.slug || db.latest(id)) return;
+        store.run('DELETE FROM maker_games WHERE id = ?', id);
+        previews.drop((c) => c.game === id);
+      },
+      async preview(id, files) {
+        const g = db.game(id);
+        if (!g) throw new HttpError(404, 'That game was not found');
+        const owner = people.get(g.owner);
+        if (owner) pace(owner);
+        const source = decode(files);
+        return preview(g, () => source);
+      },
       async check(owner, files) {
         const source = decode(files);
         return (await check(owner, () => source)).report;
@@ -338,15 +407,15 @@ export default defineFeature({
     });
 
     // Routes are open to sessions and to API tokens, whose scope `can()` enforces.
-    const maker = { allow: 'game.create' as const, token: true };
+    const maker = { allow: 'draft.create' as const, token: true };
     const source = { ...maker, bodyBytes: BUDGET.compile.bodyBytes };
     const route = (spec: string, handler: Handler, options = maker) =>
       app.route(spec, handler, options);
 
-    const owned = (ctx: Ctx, action: Action = 'game.edit') => {
+    const owned = (ctx: Ctx, action: Action = 'draft.edit') => {
       const g = db.game(ctx.params.id);
       // Other makers' drafts don't exist as far as the caller knows.
-      if (!g || !can(ctx.actor, 'game.edit', { ownerId: g.owner }))
+      if (!g || !can(ctx.actor, 'draft.edit', { ownerId: g.owner }))
         throw new HttpError(404, 'That game was not found');
       ctx.require(action, { ownerId: g.owner, hidden: !!g.hidden });
       return g;
@@ -369,6 +438,7 @@ export default defineFeature({
         const { template, files, name } = await read<CreateGame>(ctx);
         const t = templateFor(String(template ?? 'blank'));
         if (!files && !t) throw new HttpError(400, 'Unknown template');
+        pace(ctx.actor);
         return create(ctx.actor, files ?? t!.files, short(name, 60, 'The name'));
       },
       source,
@@ -381,28 +451,19 @@ export default defineFeature({
         const { seq, files } = await read<SaveDraft>(ctx);
         const bad = sourceProblem(files);
         if (bad) throw new HttpError(400, bad);
-        const json = serialize(files!);
-        const digest = sha(json);
         return store.tx(() => {
           const g = owned(ctx);
           fresh(g, seq);
-          const now = Date.now();
-          store.run(
-            `UPDATE maker_games SET files = ?, digest = ?, seq = seq + 1, updated = ?, name = ?
-             WHERE id = ?`,
-            json,
-            digest,
-            now,
-            guessName(files!) ?? g.name,
-            g.id,
-          );
-          return { seq: g.seq + 1, updatedAt: now, changed: g.live_digest !== digest };
+          return save(g, files!);
         });
       },
       source,
     );
     route('POST /api/maker/games/:id/delete', (ctx) => {
-      ctx.require('game.delete', { ownerId: owned(ctx).owner });
+      const held = owned(ctx);
+      // Whoever may keep drafts may delete one that was never published.
+      const unpublished = !held.slug && !db.latest(held.id) && ctx.actor.scope === undefined;
+      if (!unpublished) ctx.require('game.delete', { ownerId: held.owner });
       const id = store.tx(() => {
         const g = owned(ctx);
         if (g.hidden) throw new HttpError(403, 'A hidden game can only be removed by a moderator');
@@ -417,29 +478,13 @@ export default defineFeature({
 
     route('POST /api/maker/games/:id/preview', async (ctx): Promise<PreviewResult> => {
       const g = owned(ctx);
-      const built = await compiler
-        .run(g.owner, (kit, compiled) => previewGame(stored(g.id)(), kit, app.rules, compiled))
-        .catch((e) => ({ ok: false as const, problems: problemsOf(e) }));
-      if ('ok' in built) return built;
-      if (built.frame.html.length > BUDGET.compile.frameBytes)
-        return { ok: false, problems: [{ message: 'The built game is too large' }] };
-      // The game may have been deleted while it compiled.
-      owned(ctx);
-      previews.put(built.frame.hash, built.frame.html, built.frame.headers, {
-        game: g.id,
-        owner: g.owner,
-      });
-      return {
-        ok: true,
-        manifest: built.manifest,
-        frame: `${config.frameOrigin ?? ''}/f/${built.frame.hash}`,
-        rules: built.rules,
-        keepMs: BUDGET.compile.previewMs,
-      };
+      pace(ctx.actor);
+      return preview(g, stored(g.id));
     });
 
     route('POST /api/maker/games/:id/check', async (ctx): Promise<CheckReport> => {
       const g = owned(ctx);
+      pace(ctx.actor);
       return (await check(g.owner, stored(g.id))).report;
     });
 
@@ -729,12 +774,13 @@ export default defineFeature({
         !game.private &&
         (!!db.byVersion(game.version) ||
           !!(await stat(builtSource(game.version)).catch(() => null)));
-      const mine = can(actor, 'game.edit', game) ? db.bySlug(game.slug)?.id : undefined;
+      const mine = can(actor, 'draft.edit', game) ? db.bySlug(game.slug)?.id : undefined;
       return { available, ...(mine ? { mine } : {}) };
     });
     route('POST /api/remix/:slug', async ({ params, actor, require }) => {
       const game = await remixable(params.slug, actor);
       require('game.remix', game);
+      pace(actor);
       const v = db.byVersion(game.version);
       const files: SourceFiles = v
         ? await sourceOf(v)

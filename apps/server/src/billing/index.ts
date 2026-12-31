@@ -12,10 +12,13 @@ import {
   isPaidPlan,
   isPlan,
   offerOf,
+  type PaidPlan,
+  PLANS,
   type PretendCheckout,
   planRank,
   type SetGift,
   type SetRenewal,
+  SOLD,
   type StartCheckout,
 } from 'zolvery/platform';
 import { BILLING, defineFeature, PLAYERS, serviceKey } from '../core/app';
@@ -68,9 +71,17 @@ export const billingFeature = (
       const real = given?.(store) ?? stripeFrom(config.env);
       const fake: FakeProvider | null = !real && config.dev ? fakeProvider(store) : null;
       const provider = real ?? fake;
+      const sold = new Set<PaidPlan>(SOLD);
       const subs =
         provider &&
-        createSubscriptions({ store, players, grants, provider, origin: config.origin });
+        createSubscriptions({
+          store,
+          players,
+          grants,
+          provider,
+          origin: config.origin,
+          sold: (p) => sold.has(p),
+        });
 
       const release = app.services.get(FLAGS_SERVICE);
       const blocked = config.dev ? null : unready(provider, draft);
@@ -118,6 +129,8 @@ export const billingFeature = (
         },
         disclosed: (a) => billingOn(a) || everyone() || !!subs?.any(),
         plan,
+        sell: (p) => void sold.add(p),
+        holders: (p) => (anyone() ? grants.holders(p) : 0),
         entitle(a) {
           const id = hasAccount(a) ? a.id : null;
           if (on(a))
@@ -217,6 +230,7 @@ export const billingFeature = (
       };
       const gifts = (only?: string): Gifts => ({
         ...(open(only) ? {} : { closed: true as const }),
+        plans: PLANS.filter(isPaidPlan).filter((p) => sold.has(p)),
         gifts: (only
           ? grants.of(only).filter((g) => g.source === GIFT)
           : grants.from(GIFT, BUDGET.billing.gifts)

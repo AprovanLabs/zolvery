@@ -1,0 +1,189 @@
+// Parts of the kit only some games need. AI help reads the parts a request touches.
+
+export interface Topic {
+  id: string;
+  /** The `###` heading of its recipe in guide.md, and the name shown to the model. */
+  title: string;
+  /** Kit modules, or single declarations as `module:Name`. */
+  parts: string[];
+  /** Words in a request that call for it. */
+  words: RegExp;
+  /** Other topics it builds on. */
+  with?: string[];
+}
+
+const w = (list: string) => new RegExp(`\\b(?:${list})`, 'i');
+
+export const TOPICS: Topic[] = [
+  {
+    id: 'cards',
+    title: 'Card games',
+    parts: [
+      'play/cards',
+      'play/sets',
+      'play/sums',
+      'ui/cards',
+      'ui/face',
+      'ui/field',
+      'ui/piles',
+      'ui/turns',
+      'ui/pace',
+    ],
+    words: w(
+      'cards?\\b|decks?\\b|suits?\\b|tricks?\\b|trick-taking|poker|blackjack|twenty-one|solitaire|patience|rummy|gin\\b|cribbage|euchre|spades|hearts|whist|bridge\\b|canasta|pinochle|uno\\b|crazy eights|go fish|old maid|baccarat|melds?\\b|discard|aces?\\b|jokers?\\b|trump|bid|cassino|casino|skat|tarot|hanafuda|hand of|hands? of|deal(s|t|ing|er)?\\b|shuffle|war\\b|slapjack|president|scopa|skat|durak|kings in the corner|memory game|concentration|pairs of',
+    ),
+  },
+  {
+    id: 'tiles',
+    title: 'Dominoes and tiles',
+    parts: ['play/dominoes', 'play/mahjong', 'play/shapes', 'ui/dominoes', 'ui/mahjong'],
+    words: w(
+      'domino|mah-?jong|rummikub|mexican train|all fives|tile (game|matching|laying)|matching tiles|custom cards|own cards',
+    ),
+    with: ['cards'],
+  },
+  {
+    id: 'dice',
+    title: 'Dice games',
+    parts: ['play/dice', 'ui/dice', 'ui/autoplay:useRoll', 'ui/autoplay:RollOptions'],
+    words: w(
+      'dice|die\\b|roll(s|ed|ing|er)?\\b|yahtzee|yatzy|yacht|farkle|craps|backgammon|ludo|parcheesi|pachisi|snakes and ladders|chutes|race (game|to the)|racing|push.your.luck|doubles|bunco|shut the box|royal game of ur|d6|d20|pig\\b|gambl|bet(s|ting)?\\b|wager|risk it|board game for (2|two|3|three|4|four) to',
+    ),
+  },
+  {
+    id: 'boards',
+    title: 'Hexagons, lines, jumps, and stacks',
+    parts: ['play/hex', 'play/lines', 'play/edges', 'play/jumps', 'ui/edges', 'ui/tower'],
+    words: w(
+      'hex|honeycomb|hives?\\b|chinese checkers|checkers|draughts|jump|leap|hop(s|ping|ped)?\\b|peg|solitaire|morris|mill\\b|gomoku|alquerque|intersection|lattice|where (the )?lines|dots and boxes|dots-and-boxes|mazes?\\b|loops?\\b|walls?\\b|fences?\\b|edges?\\b|stack|piles? of|towers?\\b|hanoi|abalone|halma|konane|fanorona|nine men|connect(ing)? (the )?(dots|points)|pipes?\\b|network|graph\\b|nodes?\\b',
+    ),
+  },
+  {
+    id: 'logic',
+    title: 'Logic puzzles',
+    parts: ['play/sheet', 'ui/sheet'],
+    words: w(
+      'logic|sudoku|kakuro|kenken|calcudoku|nonogram|picross|star battle|queens|binary puzzle|takuzu|binairo|futoshiki|skyscraper|slitherlink|nurikabe|fill(s|ing)? (in|each|every|the)|one solution|unique solution|single solution|difficulty|difficulties|levels? of|deduc(e|tion) puzzle|grid puzzle|number puzzle|paths?\\b|route',
+    ),
+  },
+  {
+    id: 'words',
+    title: 'Word games',
+    parts: ['play/words', 'play/tiles', 'ui/words'],
+    words: w(
+      'words?\\b|letters?\\b|spell|anagram|wordle|scrabble|boggle|crossword|hangman|vocab|alphabet|rhym|lexic|phrase|pangram|quordle|spelling bee|guess the|guess(ing)? (a|the) (hidden|secret)|vocab|sentence|typing|cipher|cryptogram|riddle|trivia|quiz',
+    ),
+  },
+  {
+    id: 'aim',
+    title: 'Aiming games',
+    parts: ['play/physics', 'ui/aim', 'ui/replay'],
+    words: w(
+      'aim|shoot|shot|pool\\b|billiard|snooker|golf|putt|curl(ing)?\\b|shuffleboard|carrom|crokinole|bocce|bowl(ing|s)?\\b|pucks?\\b|balls?\\b|marbles?\\b|physics|collid|collision|bounce|sling|flick|launch|catapult|darts?\\b|archery|replay',
+    ),
+  },
+  {
+    id: 'roles',
+    title: 'Hidden-role games',
+    parts: ['play/roles', 'ui/council'],
+    words: w(
+      'social deduction|deduction game|hidden (role|team|identity|traitor|side|allegiance|loyalt)|secret (role|team|identity|identities|agent|side|allegiance|loyalt)|secretly|roles?\\b|traitor|sabot|spy\\b|spies|impost|werewol|mafia|avalon|resistance|werewolf|bluff|deceiv|decepti|accus|vot(e|es|ing)|ballot|liar|lying|murder|villag|among us|undercover|infiltrat|coup\\b|changeling|mole\\b|assassin|secretly|one (of the players|player) is|party game|who is the|whodunit|detective|suspect|negotiat|diplomacy|hidden (goal|agenda|objective)',
+    ),
+  },
+  {
+    id: 'realtime',
+    title: 'Real-time games',
+    parts: [
+      'realtime',
+      'api:Realtime',
+      'api:TickContext',
+      'api:TickBotContext',
+      'play/pad',
+      'ui/playfield',
+    ],
+    words: w(
+      'real.?time|arcade|action game|reflex|reaction|twitch|snake\\b|pong|breakout|tetris|flappy|runner|platformer|dodg|falling|asteroid|space invaders|shooter|shoot.em|whack|endless|catch(ing)? (falling|the falling)|steer|timed action|in real time|paddle|air hockey|arena|joystick|d-pad|fast.paced|pinball|bumper',
+    ),
+    with: ['aim'],
+  },
+  {
+    id: 'votes',
+    title: 'Community voting',
+    parts: ['api:VoteRules', 'api:VoteBoard', 'api:EntryFormat'],
+    words: w(
+      'vote on|voted on|votes? for (the|their|each)|community|rate (each|other|one)|rating|judg|contest|competition|haiku|poem|poetry|caption|creative|submission|entries|leaderboard.*vot|players vote',
+    ),
+  },
+];
+
+const OPEN = '<!-- topic ';
+const CLOSE = '<!-- /topic -->';
+const BLOCK = /<!-- topic (\w+) -->\n([\s\S]*?)\n<!-- \/topic -->\n*/g;
+
+/** Marks text in the reference as belonging to one topic. */
+export const inTopic = (id: string, text: string) => `${OPEN}${id} -->\n${text}\n${CLOSE}`;
+
+/** Declarations in a topic's module that any game may use. */
+const SHARED = new Set(['SeatTag']);
+
+/** The topic a kit declaration belongs to, or null for the shared core. */
+export function topicOf(file: string, name: string): string | null {
+  if (SHARED.has(name)) return null;
+  for (const t of TOPICS)
+    if (
+      t.parts.some(
+        (p) => p === file || p === `${file}:${name}` || (p === 'realtime' && file.startsWith(p)),
+      )
+    )
+      return t.id;
+  return null;
+}
+
+const IMPORT = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]zolvery['"]/g;
+const DECLARED = /^(?:<|function |const |type |interface |class )(\w+)/gm;
+
+export interface Reference {
+  /** Every topic's text, without markers. */
+  all: string;
+  /**
+   * The core and the topics a request needs: those its words call for and
+   * those the game's code already uses.
+   */
+  pick(asked: string, code: string): string;
+}
+
+export function readReference(text: string): Reference {
+  const owner = new Map<string, string>();
+  const present = new Set<string>();
+  for (const [, id, body] of text.matchAll(BLOCK)) {
+    present.add(id);
+    for (const [, name] of body.matchAll(DECLARED)) owner.set(name, id);
+  }
+  const all = text.replace(BLOCK, '$2\n\n').trimEnd();
+  return {
+    all,
+    pick(asked, code) {
+      if (!present.size) return text;
+      const want = new Set<string>();
+      const add = (id: string) => {
+        if (want.has(id)) return;
+        want.add(id);
+        for (const more of TOPICS.find((t) => t.id === id)?.with ?? []) add(more);
+      };
+      for (const t of TOPICS) if (t.words.test(asked)) add(t.id);
+      for (const [, list] of code.matchAll(IMPORT))
+        for (const name of list.match(/\w+/g) ?? []) {
+          const id = owner.get(name);
+          if (id) add(id);
+        }
+      if (/\brealtime\s*:/.test(code)) add('realtime');
+      if (/\bvotes\s*:/.test(code)) add('votes');
+      const out = text
+        .replace(BLOCK, (_, id: string, body: string) => (want.has(id) ? `${body}\n\n` : ''))
+        .trimEnd();
+      const left = TOPICS.filter((t) => present.has(t.id) && !want.has(t.id));
+      if (!left.length) return out;
+      return `${out}\n\n## Left out\n\nThe kit also has parts for ${left.map((t) => t.title.toLowerCase()).join('; ')}. They aren't listed here. Build with what is listed.`;
+    },
+  };
+}

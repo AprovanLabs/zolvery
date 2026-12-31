@@ -10,8 +10,15 @@ import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import { fakePublishing, PASSED } from '../publish/testing';
 import assist, { assistFeature } from '.';
-import { createLedger, HARD_CAP, LEDGER_SQL } from './ledger';
-import { DEFAULT_MODEL, openRouter, openRouterFrom, tuningOf } from './openrouter';
+import { assistPlan, createLedger, HARD_CAP, LEDGER_SQL } from './ledger';
+import {
+  DEFAULT_MODEL,
+  dollarsFrom,
+  openRouter,
+  openRouterFrom,
+  STANDARD_MODEL,
+  tuningOf,
+} from './openrouter';
 import { addImports, applyAnswer, ask, changesBetween, kitNames, showFiles } from './prompt';
 import { MICROS, ModelError, type ModelReply, type ModelRequest } from './provider';
 
@@ -79,6 +86,18 @@ describe('ledger', () => {
     expect(l.reserve('z', 0.9 * MICROS)).not.toBeNull();
   });
 
+  it('lets chosen accounts spend the whole cap', () => {
+    const l = createLedger(
+      open(),
+      undefined,
+      assistPlan(5 * MICROS, (id) => id === 'x'),
+    );
+    l.settle(l.reserve('x', MICROS)!, null);
+    l.settle(l.reserve('y', MICROS)!, null);
+    expect(l.short('x', 3 * MICROS)).toBeNull();
+    expect(l.short('y', 2 * MICROS)).toBe('share');
+  });
+
   it('survives a restart and charges interrupted calls in full', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ledger-'));
     const file = join(dir, 'db');
@@ -113,6 +132,9 @@ describe('answers', () => {
     ]);
     expect(apply('SUMMARY: Gone.\n<<<DELETE game.tsx>>>').files['game.tsx']).toBeUndefined();
     expect(apply('SUMMARY: No.').files).toEqual(files);
+    expect(apply('<<<WRITE rules.md\nHi\n>>>END\nSUMMARY: Added rules.').summary).toBe(
+      'Added rules.',
+    );
   });
 
   it('reads blocks with mistyped markers', () => {
@@ -153,6 +175,8 @@ const v = <><Row /><Tile /><Stat label="x" /></>;`;
     expect(told(templateFor('dice')!.files)).toContain('untouched sample');
     expect(told(files)).not.toMatch(/starter|sample/);
     expect(told(files).endsWith('The maker asks:\nMake chess')).toBe(true);
+    const later = ask(shown, 'More', [{ prompt: 'Add boats', outcome: 'accepted: Boats.' }]);
+    expect(later).toContain('- "Add boats" (accepted: Boats.)');
   });
 
   it('refuses answers that do not fit', () => {
@@ -172,6 +196,7 @@ const v = <><Row /><Tile /><Stat label="x" /></>;`;
     const big = 'x'.repeat(60_000);
     expect(showFiles({ 'game.tsx': 'a', 'words.txt': big })!.text).toContain('words.txt (59 KB)');
     expect(showFiles({ 'game.tsx': big })).toBeNull();
+    expect(showFiles({ 'game.tsx': big }, 96_000)).not.toBeNull();
   });
 });
 
@@ -196,8 +221,27 @@ describe('openrouter', () => {
     expect(() => openRouterFrom({ OPENROUTER_API_KEY: 'k', ZOLVERY_AI_MODEL: 'x/y' })).toThrow();
     expect(
       openRouterFrom({ OPENROUTER_API_KEY: 'k', ZOLVERY_AI_MODEL: 'x/y', ZOLVERY_AI_PRICE: '1,5' })
-        ?.model,
+        ?.best.model,
     ).toBe('x/y');
+  });
+
+  it('pairs the best model with a cheaper one', () => {
+    const k = { OPENROUTER_API_KEY: 'k' };
+    const both = openRouterFrom(k)!;
+    expect([both.best.model, both.standard?.model]).toEqual([DEFAULT_MODEL, STANDARD_MODEL]);
+    expect(both.standard!.estimate!(req, 500)).toBeLessThan(both.best.estimate!(req, 500));
+    expect(both.best.estimate!(req, 500)).toBeLessThan(both.best.quote(req));
+    expect(openRouterFrom({ ...k, ZOLVERY_AI_MODEL: STANDARD_MODEL })!.standard).toBeUndefined();
+    expect(
+      openRouterFrom({ ...k, ZOLVERY_AI_STANDARD_MODEL: DEFAULT_MODEL })!.standard,
+    ).toBeUndefined();
+    expect(() => openRouterFrom({ ...k, ZOLVERY_AI_STANDARD_MODEL: 'x/y' })).toThrow(
+      'STANDARD_PRICE',
+    );
+    expect(openRouterFrom({}, 'paid')).not.toBeNull();
+    expect(dollarsFrom(undefined, 'X', 50)).toBeNull();
+    expect(dollarsFrom('7.5', 'X', 50)).toBe(7.5);
+    for (const bad of ['0', '-1', '51', 'lots']) expect(() => dollarsFrom(bad, 'X', 50)).toThrow();
   });
 
   it('caps price and tokens and reports cost', async () => {
@@ -218,8 +262,8 @@ describe('openrouter', () => {
   it('gives cheaper models the room they need', () => {
     const luna = openRouterFrom({ OPENROUTER_API_KEY: 'k', ZOLVERY_AI_MODEL: 'openai/gpt-6-luna' });
     const plain = openRouter({ key: 'k', model: 'm', price: { input: 0.1, output: 0.5 } });
-    expect(luna!.quote(req)).toBeGreaterThan(plain.quote(req));
-    expect(tuningOf(luna!.model)).toEqual({ effort: 'medium', maxOutput: 20_000 });
+    expect(luna!.best.quote(req)).toBeGreaterThan(plain.quote(req));
+    expect(tuningOf(luna!.best.model)).toEqual({ effort: 'medium', maxOutput: 20_000 });
     expect(tuningOf(DEFAULT_MODEL)).toEqual({});
   });
 

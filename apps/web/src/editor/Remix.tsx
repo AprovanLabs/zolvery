@@ -18,6 +18,7 @@ function useRemix(game: GameDetail): RemixInfo | null {
 }
 
 function Confirm({ game, onClose }: { game: GameDetail; onClose: () => void }) {
+  const { actor } = useSession();
   const { busy, error, run } = useAction();
   const remix = () =>
     run(async () => {
@@ -27,7 +28,10 @@ function Confirm({ game, onClose }: { game: GameDetail; onClose: () => void }) {
   return (
     <Dialog title={`Remix ${game.manifest.name}`} onClose={onClose}>
       <p className="muted">
-        This copies the game into a new draft of yours. If you publish it, it credits {game.author}.
+        This copies the game into a new draft of yours.{' '}
+        {can(actor, 'game.create')
+          ? `If you publish it, it credits ${game.author}.`
+          : 'Only you can see it.'}
       </p>
       <Problem>{error}</Problem>
       <Button kind="primary" onClick={remix} disabled={busy}>

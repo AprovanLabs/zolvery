@@ -146,6 +146,7 @@ test.describe('generated days', () => {
   test.beforeAll(async () => {
     s = await billingServer({
       ZOLVERY_FLAGS: '',
+      ZOLVERY_AI_FAKE: '1',
       ZOLVERY_GENERATE_BUDGET: '2',
       ZOLVERY_GENERATE_APPROVAL: '1',
       ZOLVERY_GENERATE_GAMES: 'crossword',

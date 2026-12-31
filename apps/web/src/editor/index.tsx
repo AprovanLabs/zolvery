@@ -14,9 +14,9 @@ export default defineFeature({
     {
       to: '/make',
       label: 'My games',
-      icon: 'code',
+      icon: 'edit',
       order: 50,
-      show: (actor) => can(actor, 'game.create'),
+      show: (actor) => can(actor, 'draft.create'),
     },
   ],
   slots: {

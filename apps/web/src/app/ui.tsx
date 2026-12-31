@@ -460,7 +460,7 @@ export const TextButton = (props: ButtonHTMLAttributes<HTMLButtonElement>) => (
 type Option<T> = { value: T; label: string };
 
 /** The current choice, which opens a menu. */
-function Pick<T extends string | number>({
+export function Pick<T extends string | number>({
   label,
   value,
   options,

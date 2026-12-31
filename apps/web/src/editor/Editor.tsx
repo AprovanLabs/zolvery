@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   type CheckReport,
+  can,
   type Draft,
   extOf,
   type Problem as Issue,
@@ -9,15 +10,15 @@ import {
 } from 'zolvery/platform';
 import type { LogLine } from 'zolvery/runtime';
 import { useAction, useMedia } from '../app/actions';
-import { useApi } from '../app/api';
-import type { EditorHandle } from '../app/features';
+import { useApi, useLoad, useSession } from '../app/api';
+import type { EditorHandle, OtherBuild } from '../app/features';
 import { plural } from '../app/format';
-import { Slot } from '../app/registry';
-import { BarButton, Button, Load, Notice, Page, Spinner, Tabs } from '../app/ui';
+import { assists, Slot } from '../app/registry';
+import { BarButton, Button, ChoiceRow, Load, Notice, Page, Spinner, Tabs } from '../app/ui';
 import { Markdown } from '../play/markdown';
 import { Code, type Mark } from './Code';
 import { MakersOnly } from './common';
-import { DraftStore } from './draft';
+import { type Build, DraftStore, fetchBuild } from './draft';
 import { Asset, dataUrl, Files, ordered } from './Files';
 import { Preview } from './Live';
 import type { TypeProblem } from './language';
@@ -29,6 +30,7 @@ const BACK = { to: '/make', label: 'My games' };
 const MAX_LOG = 300;
 type Panel = 'checks' | 'publish' | 'versions';
 type Dock = 'problems' | 'console';
+type View = 'game' | 'assist' | 'code';
 
 export default function EditorPage({ params }: { params: Record<string, string> }) {
   return (
@@ -39,11 +41,14 @@ export default function EditorPage({ params }: { params: Record<string, string> 
 }
 
 function Loader({ id }: { id: string }) {
+  const { actor } = useSession();
   const draft = useApi<Draft>(`/maker/games/${encodeURIComponent(id)}`);
-  if (draft.status === 'ready') return <Editor initial={draft.data} />;
+  const help = useLoad(`assist:${actor.id}`, () => assists(actor).catch(() => false));
+  if (draft.status === 'ready' && help.status === 'ready')
+    return <Editor initial={draft.data} assisted={help.data && !draft.data.local} />;
   return (
     <Page back={BACK}>
-      <Load of={draft}>{() => null}</Load>
+      <Load of={draft}>{() => <Spinner />}</Load>
     </Page>
   );
 }
@@ -95,7 +100,34 @@ function Console({ lines }: { lines: LogLine[] }) {
   );
 }
 
-function Editor({ initial }: { initial: Draft }) {
+/** Another build shown in place of the draft's, such as a proposed change. */
+function useOther() {
+  const [other, setOther] = useState<OtherBuild | null>(null);
+  const [built, setBuilt] = useState<{ path: string; build: Build | null; error?: string }>();
+  const count = useRef(0);
+  const path = other?.path;
+  useEffect(() => {
+    if (!path) return setBuilt(undefined);
+    let over = false;
+    void fetchBuild(path, () => over).then((r) => {
+      if (over) return;
+      setBuilt(
+        r.ok
+          ? { path, build: { ...r, id: --count.current } }
+          : { path, build: null, error: r.problems[0]?.message },
+      );
+    });
+    return () => {
+      over = true;
+    };
+  }, [path]);
+  const now = built && built.path === path ? built : null;
+  return { other, setOther, now };
+}
+const never = async () => {};
+
+function Editor({ initial, assisted }: { initial: Draft; assisted: boolean }) {
+  const { actor } = useSession();
   const [store] = useState(() => new DraftStore(initial));
   const state = useSyncExternalStore(store.subscribe, store.get);
   const { draft, files, build } = state;
@@ -104,7 +136,22 @@ function Editor({ initial }: { initial: Draft }) {
   const [reveal, setReveal] = useState<{ line: number; column?: number } | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [dock, setDock] = useState<Dock | null>(null);
-  const [view, setView] = useState<'game' | 'code'>('game');
+  // A game just made opens on its board, where only one pane fits.
+  const [view, setView] = useState<View>(() =>
+    assisted && new URLSearchParams(location.search).get('view') !== 'game' ? 'assist' : 'game',
+  );
+  const [before, setBefore] = useState(false);
+  const { other, setOther, now: trial } = useOther();
+  // On a wide screen the game always shows, so `game` means the pane last used there.
+  const [pane, setPane] = useState<'assist' | 'code'>(assisted ? 'assist' : 'code');
+  const show = useCallback((v: View) => {
+    setView(v);
+    if (v !== 'game') setPane(v);
+  }, []);
+  const path = other?.path;
+  useEffect(() => setBefore(false), [path]);
+  const showPreview = useCallback(() => setView('game'), []);
+  const coding = pane === 'code';
   const [lines, setLines] = useState<LogLine[]>([]);
   const [checked, setChecked] = useState<{ files: SourceFiles; problems: Issue[] } | null>(null);
   const act = useAction();
@@ -122,7 +169,10 @@ function Editor({ initial }: { initial: Draft }) {
 
   const file = Object.hasOwn(files, chosen) ? chosen : (ordered(files)[0] ?? '');
   const body = files[file];
-  const { language, problems: typed } = useTypes(files, !narrow);
+  // Once started, type checking stays on across panes.
+  const [coded, setCoded] = useState(coding);
+  if (coding && !coded) setCoded(true);
+  const { language, problems: typed } = useTypes(files, !narrow && coded);
 
   const marks = useMemo<Mark[]>(() => {
     const errors: Mark[] = [...state.problems];
@@ -160,7 +210,7 @@ function Editor({ initial }: { initial: Draft }) {
     if (!p.file || !Object.hasOwn(store.get().files, p.file)) return;
     setChosen(p.file);
     setReveal(p.line ? { line: p.line, column: p.column } : null);
-    setView('code');
+    show('code');
     if (narrow) setPanel(null);
   };
   const toggle = (p: Panel) => setPanel((now) => (now === p ? null : p));
@@ -174,6 +224,9 @@ function Editor({ initial }: { initial: Draft }) {
     apply: (next, label = 'Applied a change') => store.replace(next, label),
     save: store.flush,
     refresh: () => store.refresh(),
+    adopt: store.adopt,
+    preview: setOther,
+    showPreview,
   };
 
   const iconFile = iconOf(files);
@@ -193,6 +246,12 @@ function Editor({ initial }: { initial: Draft }) {
       ? plural(marks.length, 'type warning')
       : 'No problems';
 
+  const codeTab = errors.length ? `Code (${errors.length})` : 'Code';
+  const rules = coding && file === 'rules.md' && typeof body === 'string' && !narrow;
+  const trying = !!other && !before;
+  // The draft stays up while the other build loads, so the match carries over.
+  const shown = trying && trial ? trial.build : build;
+
   return (
     <Page
       title={draft.name}
@@ -203,34 +262,47 @@ function Editor({ initial }: { initial: Draft }) {
           <span className="ed-status" role="status">
             {status}
           </span>
-          <BarButton
-            icon="check"
-            label="Check"
-            aria-expanded={panel === 'checks'}
-            onClick={() => toggle('checks')}
-          />
-          {!draft.local && (
-            <>
-              <BarButton
-                icon="clock"
-                label="Versions"
-                aria-expanded={panel === 'versions'}
-                onClick={() => toggle('versions')}
-              />
-              <Button
-                kind="primary"
-                className="ed-publish"
-                aria-expanded={panel === 'publish'}
-                onClick={() => toggle('publish')}
-              >
-                Publish
-              </Button>
-            </>
+          {(coding || panel === 'checks') && (
+            <BarButton
+              icon="check"
+              label="Check"
+              aria-expanded={panel === 'checks'}
+              onClick={() => toggle('checks')}
+            />
+          )}
+          {!draft.local && !can(actor, 'game.edit', draft) ? (
+            <span className="tag ed-private" title="Only you can see this game">
+              Private
+            </span>
+          ) : (
+            !draft.local && (
+              <>
+                <BarButton
+                  icon="clock"
+                  label="Versions"
+                  aria-expanded={panel === 'versions'}
+                  onClick={() => toggle('versions')}
+                />
+                <Button
+                  kind="primary"
+                  className="ed-publish"
+                  aria-expanded={panel === 'publish'}
+                  onClick={() => toggle('publish')}
+                >
+                  Publish
+                </Button>
+              </>
+            )
           )}
         </>
       }
     >
-      <div className="ed" data-view={view} data-narrow={narrow || undefined}>
+      <div
+        className="ed"
+        data-view={view}
+        data-pane={assisted ? pane : undefined}
+        data-narrow={narrow || undefined}
+      >
         {(state.save === 'error' || state.save === 'conflict') && (
           <div className="ed-banner" role="alert">
             <span>{act.error ?? state.saveError}</span>
@@ -269,98 +341,160 @@ function Editor({ initial }: { initial: Draft }) {
             <Tabs
               label="View"
               value={view}
-              onChange={setView}
+              onChange={show}
               tabs={[
                 { id: 'game', label: 'Game' },
-                { id: 'code', label: errors.length ? `Code (${errors.length})` : 'Code' },
+                ...(assisted ? [{ id: 'assist' as const, label: 'Design' }] : []),
+                { id: 'code', label: codeTab },
               ]}
             />
           </div>
         )}
         <div className="ed-body">
-          <section className="ed-left" aria-label="Code">
-            <Files
-              store={store}
-              files={files}
-              file={file}
-              broken={broken}
-              compact={narrow}
-              onOpen={open}
-            />
-            {body === undefined ? (
-              <div className="ed-code ed-empty">
-                <p className="mk-muted">This game has no files. Add a game.tsx to start.</p>
-              </div>
-            ) : typeof body === 'string' ? (
-              <>
-                {extOf(file) === '.svg' && (
-                  <img className="ed-thumb" src={dataUrl(file, body)} alt={file} />
-                )}
-                <Code
-                  path={file}
-                  text={body}
-                  marks={here}
-                  language={language}
-                  files={() => checkable(store.get().files)}
-                  onChange={(text) => store.edit(file, text)}
-                  onSave={save}
-                  reveal={reveal}
-                  compact={narrow}
-                  layout={dock}
+          <section className="ed-left" aria-label={coding ? 'Code' : 'Design'}>
+            {assisted && !narrow && (
+              <div className="ed-switch ed-panes">
+                <Tabs
+                  label="Edit with"
+                  value={pane}
+                  onChange={show}
+                  tabs={[
+                    { id: 'assist', label: 'Design' },
+                    { id: 'code', label: codeTab },
+                  ]}
                 />
-              </>
-            ) : (
-              <Asset path={file} file={body} />
-            )}
-            <div className="ed-assist">
-              <Slot name="editor.assist" props={handle} />
-            </div>
-            <div className="ed-dock" data-open={dock || undefined}>
-              <div className="ed-dockbar">
-                <Button
-                  kind="quiet"
-                  aria-pressed={dock === 'problems'}
-                  data-bad={errors.length > 0 || undefined}
-                  onClick={() => setDock(dock === 'problems' ? null : 'problems')}
-                >
-                  {summary}
-                </Button>
-                <Button
-                  kind="quiet"
-                  aria-pressed={dock === 'console'}
-                  onClick={() => setDock(dock === 'console' ? null : 'console')}
-                >
-                  Console{lines.length ? ` (${lines.length})` : ''}
-                </Button>
-                {dock === 'console' && lines.length > 0 && (
-                  <Button kind="quiet" className="ed-push" onClick={() => setLines([])}>
-                    Clear
-                  </Button>
-                )}
               </div>
-              {dock === 'problems' &&
-                (marks.length ? (
-                  <Issues list={marks} go={go} />
+            )}
+            {assisted && (
+              // Kept mounted so a request in progress survives a look at the code.
+              <div className="ed-assist" hidden={coding}>
+                <Slot name="editor.assist" props={handle} />
+              </div>
+            )}
+            {coding && (
+              <>
+                <Files
+                  store={store}
+                  files={files}
+                  file={file}
+                  broken={broken}
+                  compact={narrow}
+                  onOpen={open}
+                />
+                {body === undefined ? (
+                  <div className="ed-code ed-empty">
+                    <p className="mk-muted">This game has no files. Add a game.tsx to start.</p>
+                  </div>
+                ) : typeof body === 'string' ? (
+                  <>
+                    {extOf(file) === '.svg' && (
+                      <img className="ed-thumb" src={dataUrl(file, body)} alt={file} />
+                    )}
+                    <Code
+                      path={file}
+                      text={body}
+                      marks={here}
+                      language={language}
+                      files={() => checkable(store.get().files)}
+                      onChange={(text) => store.edit(file, text)}
+                      onSave={save}
+                      reveal={reveal}
+                      compact={narrow}
+                      layout={dock}
+                    />
+                  </>
                 ) : (
-                  <p className="mk-muted ed-empty">Nothing to fix.</p>
-                ))}
-              {dock === 'console' && <Console lines={lines} />}
-            </div>
+                  <Asset path={file} file={body} />
+                )}
+                <div className="ed-dock" data-open={dock || undefined}>
+                  <div className="ed-dockbar">
+                    <Button
+                      kind="quiet"
+                      aria-pressed={dock === 'problems'}
+                      data-bad={errors.length > 0 || undefined}
+                      onClick={() => setDock(dock === 'problems' ? null : 'problems')}
+                    >
+                      {summary}
+                    </Button>
+                    <Button
+                      kind="quiet"
+                      aria-pressed={dock === 'console'}
+                      onClick={() => setDock(dock === 'console' ? null : 'console')}
+                    >
+                      Console{lines.length ? ` (${lines.length})` : ''}
+                    </Button>
+                    {dock === 'console' && lines.length > 0 && (
+                      <Button kind="quiet" className="ed-push" onClick={() => setLines([])}>
+                        Clear
+                      </Button>
+                    )}
+                  </div>
+                  {dock === 'problems' &&
+                    (marks.length ? (
+                      <Issues list={marks} go={go} />
+                    ) : (
+                      <p className="mk-muted ed-empty">Nothing to fix.</p>
+                    ))}
+                  {dock === 'console' && <Console lines={lines} />}
+                </div>
+              </>
+            )}
           </section>
           <section className="ed-right" aria-label="Preview">
-            {file === 'rules.md' && typeof body === 'string' && !narrow && (
+            {other && (
+              <div className="ed-trial">
+                <span role="status">
+                  {!trying ? 'Before this change' : trial ? other.label : 'Loading the preview…'}
+                </span>
+                {build && (
+                  <ChoiceRow
+                    label="Compare"
+                    value={before ? 'before' : 'after'}
+                    onChange={(v) => setBefore(v === 'before')}
+                    options={[
+                      { value: 'before', label: 'Before' },
+                      { value: 'after', label: 'After' },
+                    ]}
+                  />
+                )}
+                {narrow && other.actions && (
+                  <div className="ed-trial-actions">
+                    {other.actions.map((a) => (
+                      <Button
+                        key={a.label}
+                        kind={a.primary ? 'primary' : 'quiet'}
+                        onClick={() => {
+                          a.run();
+                          if (!a.primary) show('assist');
+                        }}
+                      >
+                        {a.label}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {rules && !trying && (
               <div className="ed-guide">
                 <h2 className="section-title">Rules preview</h2>
                 <Markdown source={body} />
               </div>
             )}
             {/* Kept mounted so the match survives a look at the rules. */}
-            <div
-              className="ed-live"
-              hidden={file === 'rules.md' && typeof body === 'string' && !narrow}
-            >
-              {build ? (
-                <Preview build={build} stale={failing} renew={store.renew} onLog={onLog} />
+            <div className="ed-live" hidden={rules && !trying}>
+              {shown ? (
+                <Preview
+                  build={shown}
+                  stale={failing && !trying}
+                  renew={trying ? never : store.renew}
+                  onLog={onLog}
+                  simple={!coding}
+                />
+              ) : trying && trial ? (
+                <Notice title="This preview didn't open">
+                  {trial.error ?? 'You can still keep or discard the change.'}
+                </Notice>
               ) : failing ? (
                 <Notice
                   title="The game didn't build"

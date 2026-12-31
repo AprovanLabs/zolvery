@@ -111,9 +111,8 @@ export interface GeneratedGame {
   days: GeneratedDay[];
 }
 
-/** `GET /api/generate`. Moderators only. `max` is the highest cap allowed. */
+/** `GET /api/generate`. Moderators only. */
 export interface GenerateStatus extends AssistBudget {
-  max: number;
   games: GeneratedGame[];
 }
 

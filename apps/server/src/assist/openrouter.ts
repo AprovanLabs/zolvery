@@ -1,3 +1,4 @@
+import type { AssistTier } from 'zolvery/platform';
 import { readCapped } from '../core/http';
 import {
   type Effort,
@@ -5,11 +6,14 @@ import {
   ModelError,
   type ModelProvider,
   type Price,
+  typicalCost,
   worstCase,
 } from './provider';
 
 const URL_ = 'https://openrouter.ai/api/v1/chat/completions';
 export const DEFAULT_MODEL = 'anthropic/claude-sonnet-5.6';
+/** The quicker, cheaper model for small changes. */
+export const STANDARD_MODEL = 'openai/gpt-6.1-terra';
 const KNOWN: Record<string, Price> = {
   'anthropic/claude-opus-5.6': { input: 4, output: 20 },
   'anthropic/claude-opus-5.5': { input: 4, output: 20 },
@@ -43,16 +47,38 @@ export function priceOf(model: string, given: string | undefined, setting: strin
   throw new Error(`Set ${setting} to the price of ${model}, such as "2,10"`);
 }
 
-/** Reads `ZOLVERY_AI_MODEL` and `ZOLVERY_AI_PRICE`, or returns null without a key. */
-export function openRouterFrom(env: NodeJS.ProcessEnv): ModelProvider | null {
-  const key = env.OPENROUTER_API_KEY?.trim();
+export type Models = Partial<Record<AssistTier, ModelProvider>> & { best: ModelProvider };
+
+/** Bytes of prompt counted to a token when reserving. Measured prompts run near 2.5 or more. */
+const PER_TOKEN = 1.8;
+
+/**
+ * Reads `ZOLVERY_AI_MODEL`, `ZOLVERY_AI_STANDARD_MODEL`, and their prices, or
+ * returns null without a key. Choosing only the first uses that model for everything.
+ */
+export function openRouterFrom(
+  env: NodeJS.ProcessEnv,
+  key = env.OPENROUTER_API_KEY?.trim(),
+): Models | null {
   if (!key) return null;
-  const model = env.ZOLVERY_AI_MODEL?.trim() || DEFAULT_MODEL;
-  return openRouter({
-    key,
-    model,
-    price: priceOf(model, env.ZOLVERY_AI_PRICE, 'ZOLVERY_AI_PRICE'),
-  });
+  const make = (model: string, price: Price) =>
+    openRouter({ key, model, price, perToken: PER_TOKEN });
+  const chosen = env.ZOLVERY_AI_MODEL?.trim();
+  const model = chosen || DEFAULT_MODEL;
+  const best = make(model, priceOf(model, env.ZOLVERY_AI_PRICE, 'ZOLVERY_AI_PRICE'));
+  const other = env.ZOLVERY_AI_STANDARD_MODEL?.trim() || (chosen ? model : STANDARD_MODEL);
+  if (other === model) return { best };
+  const price = priceOf(other, env.ZOLVERY_AI_STANDARD_PRICE, 'ZOLVERY_AI_STANDARD_PRICE');
+  return { best, standard: make(other, price) };
+}
+
+/** Reads a setting in dollars a day. */
+export function dollarsFrom(given: string | undefined, setting: string, most: number) {
+  if (!given?.trim()) return null;
+  const n = Number(given);
+  if (!(n > 0 && n <= most))
+    throw new Error(`${setting} is dollars a day, above 0 and at most ${most}`);
+  return n;
 }
 
 export function openRouter({
@@ -60,17 +86,20 @@ export function openRouter({
   model,
   price,
   fetcher = fetch,
+  perToken = 1,
 }: {
   key: string;
   model: string;
   price: Price;
   fetcher?: typeof fetch;
+  perToken?: number;
 }): ModelProvider {
   // OpenAI models cache prompts on their own and charge a quarter more to store them.
   const bound = model.startsWith('openai/') ? { ...price, input: price.input * 1.25 } : price;
   return {
     model,
-    quote: (r) => worstCase(bound, r),
+    quote: (r) => worstCase(bound, r, perToken),
+    estimate: (r, output) => typicalCost(price, r, output),
     async complete(r, signal) {
       const res = await fetcher(URL_, {
         method: 'POST',

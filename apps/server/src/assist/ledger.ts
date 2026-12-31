@@ -49,14 +49,14 @@ export interface Spend {
   calls: number;
 }
 
-/** Which limit a call would pass: everyone's or the maker's own. */
-export type Shortfall = 'all' | 'share';
+/** Which limit a call would pass: everyone's, the maker's own for today, or their balance. */
+export type Shortfall = 'all' | 'share' | 'balance';
 
 export interface LedgerPlan {
   /** Prefix of the `<name>_spend` and `<name>_cap` tables. */
   name: string;
   /** The most a day may cost, in micro-dollars. */
-  cap: number;
+  cap: number | (() => number);
   /** Column naming who pays, and the SQL that stores one parameter there. */
   owner: string;
   ownerValue: string;
@@ -68,23 +68,38 @@ export interface LedgerPlan {
   changed?(owner: string, used: number): void;
 }
 
-const ASSIST: LedgerPlan = {
+/** The operator's budget for AI help. `whole` names those who may spend all of it. */
+export const assistPlan = (cap = HARD_CAP, whole = (_: string) => false): LedgerPlan => ({
   name: 'assist',
-  cap: HARD_CAP,
+  cap,
   owner: 'player',
   ownerValue: '(SELECT id FROM players WHERE id = ?)',
   // A maker's first call of the day may pass the share, so a low cap or a
   // costly model still allows one.
-  allows: (_, used, micros, cap) => used === 0 || used + micros <= cap * AI_MAKER_SHARE,
-};
+  allows: (owner, used, micros, cap) =>
+    used === 0 || used + micros <= cap * AI_MAKER_SHARE || whole(owner),
+});
 
-export function createLedger(store: Store, now = () => Date.now(), plan = ASSIST) {
+/** What pays for one request's calls: the operator's budget or an account's credits. */
+export interface Wallet {
+  /** What stops `owner` from a call that costs at most `most` and typically `typical`. */
+  short(owner: string, most: number, typical?: number): Shortfall | null;
+  /** Holds funds for one call of request `ref`. Null when they fall short. */
+  reserve(owner: string, most: number, typical?: number, ref?: string): number | null;
+  /** Records what a call cost. Null charges the whole reservation. */
+  settle(id: number, cost: number | null): void;
+}
+
+export function createLedger(store: Store, now = () => Date.now(), plan = assistPlan()) {
   const table = `${plan.name}_spend`;
-  const cap = () =>
-    Math.min(
-      plan.cap,
-      store.get<{ cap: number }>(`SELECT cap FROM ${plan.name}_cap`)?.cap ?? plan.cap,
+  const most = () => (typeof plan.cap === 'number' ? plan.cap : plan.cap());
+  const cap = () => {
+    const top = most();
+    return Math.min(
+      top,
+      store.get<{ cap: number }>(`SELECT cap FROM ${plan.name}_cap`)?.cap ?? top,
     );
+  };
 
   const period = (t = now()) => (plan.once ? 'all' : platformDay(t));
 
@@ -122,7 +137,7 @@ export function createLedger(store: Store, now = () => Date.now(), plan = ASSIST
     used: (owner: string) => usedBy(owner),
     short: (owner: string, micros: number) => short(owner, micros),
     setCap(micros: number) {
-      if (!Number.isInteger(micros) || micros < 0 || micros > plan.cap)
+      if (!Number.isInteger(micros) || micros < 0 || micros > most())
         throw new RangeError('Cap out of range');
       store.run(`INSERT OR REPLACE INTO ${plan.name}_cap VALUES (1, ?)`, micros);
     },
@@ -171,7 +186,7 @@ export type Ledger = ReturnType<typeof createLedger>;
  * reservation stays and is charged on the next start.
  */
 export async function metered(
-  ledger: Ledger,
+  ledger: Pick<Wallet, 'settle'>,
   provider: ModelProvider,
   held: number,
   request: ModelRequest,

@@ -1,29 +1,78 @@
-// AI help in the editor. Money is in US dollars.
-import type { CheckReport } from './editor';
+// AI help with making games. Money is in US dollars.
+import type { CheckReport, SourceFiles } from './editor';
 
-/** The most AI help may spend in one platform day, across all makers. */
+/** The most AI help may spend in one platform day, across all makers, unless the server sets more. */
 export const AI_DAILY_CAP = 2;
-/** The part of the daily cap one maker may spend. */
+/** The part of the daily cap one maker may spend. Moderators may spend all of it. */
 export const AI_MAKER_SHARE = 0.5;
 export const PROMPT_MAX = 2000;
 
-/** `GET /api/assist` */
-export interface AssistStatus {
-  /** False when this server has no model configured. */
-  enabled: boolean;
-  /** True when today's budget, or this maker's share of it, is used up. */
-  spent: boolean;
-  /** True when only this maker's share is used up. */
-  share?: true;
-  /** When the budget renews, in epoch milliseconds. */
+/** `best` suits new games and large changes. `standard` is quicker and cheaper for small ones. */
+export type AssistTier = 'best' | 'standard';
+export const isTier = (t: unknown): t is AssistTier => t === 'best' || t === 'standard';
+/** The tier a request gets unless the maker picks one. New games and long requests get the best. */
+export const defaultTier = (prompt: string, fresh: boolean): AssistTier =>
+  fresh || prompt.trim().length > 240 ? 'best' : 'standard';
+
+/** What a request of one tier typically costs, in credits. */
+export interface TierOffer {
+  tier: AssistTier;
+  /** A whole new game. */
+  create: number;
+  /** A change to a game. */
+  change: number;
+}
+
+/** One account's AI credits. */
+export interface Credits {
+  /** Left this month. */
+  left: number;
+  /** Given each month. */
+  month: number;
+  /** Left to spend today. */
+  today: number;
+  /** The most that may be spent in a day. */
+  day: number;
+  /** When the next month's credits arrive. */
   renewsAt: number;
 }
 
-/** `POST /api/assist/games/:id`. The answer is an `AssistJob` to poll. */
-export interface AssistRequest {
+/** `GET /api/assist` */
+export interface AssistStatus {
+  /** False when this server has no model configured for the caller. */
+  enabled: boolean;
+  /** True when today's budget, this maker's share of it, or their credits are used up. */
+  spent: boolean;
+  /** True when only this maker's share, or their credits for today, are used up. */
+  share?: true;
+  /** When the budget renews, in epoch milliseconds. */
+  renewsAt: number;
+  /** A new game still being built for the caller. */
+  creating?: AssistJob;
+  /** Present when the caller pays with credits. */
+  credits?: Credits;
+  /** Present when there is a choice of tier. */
+  tiers?: TierOffer[];
+  /** True until the caller confirms they are an adult with `POST /api/assist/adult`. */
+  confirm?: true;
+  /** True when a paid plan would open AI help to the caller. */
+  offer?: true;
+  /** True for moderators while no model is configured. */
+  setup?: true;
+}
+
+/** `POST /api/assist/games` starts a new game from a description. */
+export interface AssistCreate {
   prompt: string;
+  tier?: AssistTier;
+}
+
+/** `POST /api/assist/games/:id`. The answer is an `AssistJob` to poll. */
+export interface AssistRequest extends AssistCreate {
   /** The draft the maker is looking at. */
   seq: number;
+  /** An earlier proposal to build on before accepting it. */
+  from?: string;
 }
 
 /** One file a proposal changes. Null means the file doesn't exist on that side. */
@@ -33,21 +82,61 @@ export interface FileChange {
   after: string | null;
 }
 
-/** `GET /api/assist/jobs/:job`. `POST .../cancel` drops it. */
+/** `files` with `changes` applied, or taken back with `undo`. */
+export function withChanges(files: SourceFiles, changes: FileChange[], undo = false): SourceFiles {
+  const next = { ...files };
+  for (const c of changes) {
+    const f = undo ? c.before : c.after;
+    if (f === null) delete next[c.path];
+    else next[c.path] = f;
+  }
+  return next;
+}
+
+/** Whether `files` still hold the side of `changes` that applying, or undoing, them expects. */
+export const changesFit = (files: SourceFiles, changes: FileChange[], undo = false) =>
+  changes.every(
+    (c) => (Object.hasOwn(files, c.path) ? files[c.path] : null) === (undo ? c.after : c.before),
+  );
+
+/**
+ * `GET /api/assist/jobs/:job`. `POST .../cancel` stops or discards it,
+ * `POST .../accept` applies it, and `POST .../preview` builds it to play.
+ */
 export interface AssistJob {
   id: string;
+  /** The draft it belongs to. */
+  game: string;
+  /** What was asked. */
+  prompt: string;
+  /** When it was asked. */
+  at: number;
   /** The draft's `seq` the proposal applies to. */
   seq: number;
   status: 'thinking' | 'checking' | 'done' | 'failed';
+  /** True for a new game started from a description. */
+  created?: true;
   /** What the proposal does, or why there is none. */
   summary?: string;
   /** Present only when the proposal passed the publish checks. */
   changes?: FileChange[];
+  /** True once the changes are in the draft. */
+  accepted?: true;
+  /** True once the maker set it aside. */
+  discarded?: true;
   report?: CheckReport;
   error?: string;
+  /** Credits it cost. */
+  credits?: number;
   /** True when the model wrote something the maker can report. */
   reportable?: true;
 }
+
+/**
+ * `GET /api/assist/games/:id`: recent requests about one game, newest first.
+ * Only open proposals and accepted changes carry their `changes`.
+ */
+export type AssistHistory = AssistJob[];
 
 /** What moderators see of a reported suggestion. */
 export interface Suggestion {
@@ -59,15 +148,22 @@ export interface Suggestion {
   model: string;
 }
 
-/** `GET /api/assist/budget` and `POST` with `{ cap }`. Moderators only. */
-export interface AssistBudget {
-  enabled: boolean;
-  model: string | null;
-  /** Today's cap, at most `AI_DAILY_CAP`. */
+/** One day's spending. */
+export interface DaySpend {
   cap: number;
   spent: number;
   /** Held for calls in progress. */
   reserved: number;
   calls: number;
+}
+
+/** `GET /api/assist/budget` and `POST` with `{ cap }`. Moderators only. */
+export interface AssistBudget extends DaySpend {
+  enabled: boolean;
+  model: string | null;
+  /** The most `cap` may be. */
+  max: number;
   renewsAt: number;
+  /** Spending paid for with credits, when that is set up. */
+  paid?: DaySpend & { accounts: number };
 }

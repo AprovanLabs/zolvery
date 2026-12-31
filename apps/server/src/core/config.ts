@@ -269,6 +269,11 @@ export const BUDGET = {
     checkMs: 20_000,
     /** Preview frames kept on disk. */
     previews: 24,
+    /** Drafts one account may keep without an invitation to make games. */
+    drafts: 20,
+    /** Builds and checks for one such account, in a minute and in a day. */
+    draftBuilds: 20,
+    draftBuildsDaily: 300,
     /** How long a preview frame stays after it was built. */
     previewMs: 3600_000,
     /** Largest built frame. */
@@ -306,6 +311,38 @@ export const BUDGET = {
     retryMs: 20_000,
     /** Failed deliveries in a row before a device is dropped. */
     failures: 20,
+  },
+  /** AI help with games. */
+  assist: {
+    /** Most tokens one answer may use, and for a whole new game. */
+    maxOutput: 12_000,
+    newOutput: 14_000,
+    /** Output tokens a new game and a change typically use. */
+    typicalNew: 6_000,
+    typicalChange: 1_500,
+    /** Bytes of code a change typically sends. */
+    typicalSource: 12_000,
+    callMs: 150_000,
+    /** Requests in progress at once, and how many of them paid credits may hold. */
+    running: 4,
+    runningPaid: 3,
+    /** Bytes of a game's code one request may read. */
+    sourceBytes: 96 * 1024,
+    /** Requests kept for each account, and for how long. */
+    kept: 10,
+    keepMs: 14 * 86_400_000,
+    /** Characters of an answer kept for a report. */
+    keptAnswer: 8000,
+    /** Earlier requests a follow-up remembers. */
+    earlier: 4,
+    /** Failed requests a day whose credits come back. */
+    refunds: 5,
+    /** Dollars a day all paid credits together may cost, at least and at most. */
+    paidFloor: 5,
+    paidCeiling: 100,
+    /** The most dollars a day `ZOLVERY_AI_BUDGET` may allow. */
+    budgetMost: 50,
+    sweepMs: 3600_000,
   },
   /** Generated daily content. One day of one game is made at a time. */
   generate: {
