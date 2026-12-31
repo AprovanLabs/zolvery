@@ -46,9 +46,9 @@ To overrule a script, add a line to `review.txt`: `event:Q42 rejected wrong year
 | `countries`, `measures`     | World Bank indicators and measures from Wikidata, NASA, and the US Census              | Rough Guess batches, worded by `estimates.ts` |
 | `places-builtin`            | Hand-picked places                                                                     | `pnpm puzzles mark-the-map`                   |
 | `places`                    | Cities from GeoNames and landmarks from Wikidata                                       | Mark the Map batches                          |
-| `words`                     | Secret words from `words.txt` with their neighbors                                     | Close in Meaning batches                      |
+| `words`                     | Secret words from `words.txt` with their neighbors                                     | Homing In batches                             |
 
-`adapters.ts` reads the facts that stay in their own files: Past the Obvious, Either Side, Name the Flag, Crowflight, and the built-in words of Close in Meaning. `readBank()` returns everything.
+`adapters.ts` reads the facts that stay in their own files: Past the Obvious, Either Side, Name the Flag, Crowflight, and the built-in words of Homing In. `readBank()` returns everything.
 
 ## Growing the supply
 

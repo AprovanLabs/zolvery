@@ -69,7 +69,7 @@ function recall(clues: Clue[]): string | null {
 }
 
 export const game = defineGame({
-  name: 'Fits All Three',
+  name: 'Triple Duty',
   description:
     'Find the one word that pairs with all three clues, like MOON for LIGHT, WALK, and FULL.',
   daily: {

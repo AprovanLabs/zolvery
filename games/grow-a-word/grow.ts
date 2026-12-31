@@ -1,4 +1,4 @@
-// Puzzles for Grow a Word. A line holds the seed letters, the goal, and a few
+// Puzzles for Long-Winded. A line holds the seed letters, the goal, and a few
 // long sample words, then "|" and every accepted word. Those are sorted, and
 // each starts with a capital that counts the letters it shares with the one
 // before: "AgardenEer" is "garden gardener".

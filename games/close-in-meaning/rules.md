@@ -1,4 +1,4 @@
-# Close in Meaning
+# Homing In
 
 Find the secret word. After each guess you see how many words away it is in meaning: 1 is the closest word of all, and thousands away is unrelated. The bar and the label beside each guess show the same thing.
 

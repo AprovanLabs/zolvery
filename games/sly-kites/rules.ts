@@ -1,4 +1,4 @@
-// The rules of Sly Kites, shared by the engine, the bots, and the view.
+// The rules of Kite Bluff, shared by the engine, the bots, and the view.
 import { deal, forTable, isSeat, type Random, refuse, seatOrder, without } from 'zolvery';
 
 export type Kite = 'crane' | 'octopus' | 'hawk' | 'turtle';

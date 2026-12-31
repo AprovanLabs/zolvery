@@ -1,4 +1,4 @@
-# Sly Kites
+# Kite Bluff
 
 Bring down your opponents' kites and keep yours flying.
 

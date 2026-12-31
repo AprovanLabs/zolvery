@@ -45,7 +45,7 @@ function apply(s: State, [what, arg]: BotMove, random: Random) {
   else lose(s, arg, random);
 }
 
-describe('sly kites', () => {
+describe('kite bluff', () => {
   it('deals two kites each and keeps them hidden', async () => {
     for (const n of [3, 4, 5]) {
       const m = await play(game, { seats: n });
@@ -187,7 +187,7 @@ describe('sly kites', () => {
   });
 });
 
-describe('sly kites bots', () => {
+describe('kite bluff bots', () => {
   it('challenge a claim they know is false', () => {
     const s = table();
     s.flyers[2].hand = ['turtle', 'turtle'];

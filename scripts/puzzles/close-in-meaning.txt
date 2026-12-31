@@ -1,4 +1,4 @@
-# Secret words for Close in Meaning. Lines after [skip] are kept out of the vocabulary.
+# Secret words for Homing In. Lines after [skip] are kept out of the vocabulary.
 ocean guitar doctor winter kitchen pirate cheese volcano wedding banana bread butter coffee
 honey lemon mushroom pancake pepper pizza potato salad sandwich soup sugar tomato carrot
 onion pumpkin breakfast dinner picnic bakery restaurant recipe noodle popcorn chocolate
