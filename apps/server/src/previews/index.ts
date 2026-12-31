@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
 import { join } from 'node:path';
-import { inflateSync } from 'node:zlib';
 import {
   can,
   type GameDetail,
@@ -20,6 +19,7 @@ import { isHash } from '../core/catalog';
 import { BUDGET } from '../core/config';
 import { type Body, fileBody, HttpError, IMMUTABLE, Reply } from '../core/http';
 import { limiter } from '../core/limit';
+import { unpackPixels } from '../core/png';
 import { MATCHES, type MatchRecord } from '../matches/service';
 import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
@@ -131,7 +131,7 @@ export default defineFeature({
     async function iconOf(version: string): Promise<Uint8Array | null> {
       if (!builtIn(version)) return null;
       const file = await readFile(join(dir, version, GAME_ICON)).catch(() => null);
-      return file && inflateSync(file, { maxOutputLength: ICON_SIDE * ICON_SIDE * 3 });
+      return file && unpackPixels(file, ICON_SIDE);
     }
     const image = (path: string, alt: string) => ({ url: origin + path, ...PREVIEW_SIZE, alt });
     const gameImage = async (g: GameDetail) =>

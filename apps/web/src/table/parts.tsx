@@ -165,7 +165,7 @@ export function PlayerList({
     <ul className="table-players" aria-label="Players">
       {table.players.map((p) => (
         <li key={p.id} data-away={away(p) || undefined}>
-          <Avatar name={p.name} />
+          <Avatar name={p.name} player={p.guest ? undefined : p.id} />
           <Link to={profilePath(p.id)}>{p.id === me ? 'You' : p.name}</Link>
           <span>{[p.guest && 'Guest', status(p)].filter(Boolean).join(' · ')}</span>
           {p.id !== me && (

@@ -29,7 +29,7 @@ export function ProfilePage({ params }: { params: Params }) {
         {(p) => (
           <>
             <div className="acct-head">
-              <Identity name={p.name}>
+              <Identity name={p.name} player={p.guest ? undefined : p.id}>
                 {p.guest ? (
                   'Guest'
                 ) : (

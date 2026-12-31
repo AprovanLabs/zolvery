@@ -1,0 +1,70 @@
+.pic-editor {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.pic-wait {
+  height: 42px;
+}
+
+.pic-crop {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 320px, 46dvh);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--soft);
+  cursor: grab;
+  touch-action: none;
+}
+.pic-crop:active {
+  cursor: grabbing;
+}
+.pic-crop canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Dims what falls outside the circle avatars show. */
+.pic-crop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 0 0 200px rgba(24, 24, 27, 0.55);
+  pointer-events: none;
+}
+
+.pic-zoom {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 320px);
+  color: var(--muted-strong);
+}
+.pic-zoom input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--ink);
+}
+.pic-hint {
+  text-align: center;
+  text-wrap: balance;
+}
+.pic-crop:has(:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.pic-crop canvas:focus-visible {
+  outline: none;
+}

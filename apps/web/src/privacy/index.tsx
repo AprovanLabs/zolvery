@@ -70,12 +70,28 @@ function Privacy() {
           your email in Zolvery. A cookie keeps you signed in for up to 30 days.
         </p>
 
+        <h3>Profile pictures</h3>
+        <p>
+          A profile picture is optional. When you choose one, your browser crops it and makes a
+          small copy before sending it. We never receive the original file or the details stored in
+          it, such as where and when a photo was taken. We rebuild the copy on our server to make
+          sure only the image is left, and store it with the time you added it. To limit abuse, we
+          count recent changes in memory for up to a day.
+        </p>
+        <p>
+          Replacing or removing your picture on <Link to="/account">your account page</Link> deletes
+          the old one, and deleting your account deletes it too. Browsers that showed it may keep a
+          copy for up to 10 minutes, and other people may have saved their own. If a moderator
+          removes your picture, we keep it out of public view so a moderator can review or restore
+          it, and you can't add another until then.
+        </p>
+
         <h3>What other people see</h3>
         <ul>
           <li>
-            Your profile is public. It shows your display name, the month you joined, your recent
-            results outside casual tables and private games, and any games of yours in the public
-            catalog.
+            Your profile is public. It shows your display name, your profile picture if you added
+            one, the month you joined, your recent results outside casual tables and private games,
+            and any games of yours in the public catalog.
           </li>
           <li>
             Leaderboards are public, except in private games. They show your name with your scores,
@@ -83,12 +99,17 @@ function Privacy() {
           </li>
           <li>
             Anyone with the link to an online table can watch it, unless the game is private. They
-            see the players' names, whether each player has the table open, and what spectators may
-            see of the game. When someone shares that link in a chat, the messaging app can show a
-            preview with the players' names, whose turn it is, who won, and in some games the scores
-            or a picture of the board as spectators see them. The messaging app may keep that
-            preview after the table is gone.
+            see the players' names and profile pictures, whether each player has the table open, and
+            what spectators may see of the game. When someone shares that link in a chat, the
+            messaging app can show a preview with the players' names, whose turn it is, who won, and
+            in some games the scores or a picture of the board as spectators see them. The messaging
+            app may keep that preview after the table is gone.
             {plans && ' At tables played between devices they see the players and the result only.'}
+          </li>
+          <li>
+            Your profile picture also appears beside your name in invitations, among the people
+            someone has played with, and in the list of players of a private game you joined.
+            Players who blocked you don't see it.
           </li>
           <li>
             Entries you submit for voting appear without your name while people vote. Moderators can
@@ -256,11 +277,12 @@ function Privacy() {
         <p>
           Some games let you send us feedback. Opening the feedback form takes a screenshot of the
           part of the Zolvery page you can see, including the game and anything else shown there,
-          such as players' names or your cards. It stays on your device until you send it, and you
-          can remove it first. When you send feedback, we store what you wrote, the screenshot if
-          you kept it, the game and its version, the day of the puzzle when you report a mistake in
-          one, the size and pixel density of your browser window, the time, and your account or
-          guest name if you have one. Only moderators see it. We use it to fix and improve games.
+          such as players' names and profile pictures or your cards. It stays on your device until
+          you send it, and you can remove it first. When you send feedback, we store what you wrote,
+          the screenshot if you kept it, the game and its version, the day of the puzzle when you
+          report a mistake in one, the size and pixel density of your browser window, the time, and
+          your account or guest name if you have one. Only moderators see it. We use it to fix and
+          improve games.
         </p>
         <p>
           We delete feedback after {FEEDBACK.keepDays} days, or sooner when a moderator deletes it,
@@ -347,12 +369,12 @@ function Privacy() {
         <h3>Deleting your account</h3>
         <p>
           Open <Link to="/account">your account</Link>, sign in if asked, and choose Delete account.
-          This permanently removes your profile, email, matches, results, votes, ratings, favorites,
-          the record of games you played, notification settings, reports, feedback, blocks, access
-          to private games, and the games you made with their reviews. A few things remain without
-          your name: results of matches you shared with other players, games others remixed from
-          yours, anonymous statistics and AI costs, and the web addresses of deleted games, which
-          are never reused.
+          This permanently removes your profile and profile picture, email, matches, results, votes,
+          ratings, favorites, the record of games you played, notification settings, reports,
+          feedback, blocks, access to private games, and the games you made with their reviews. A
+          few things remain without your name: results of matches you shared with other players,
+          games others remixed from yours, anonymous statistics and AI costs, and the web addresses
+          of deleted games, which are never reused.
         </p>
         <p>
           If Amazon Cognito doesn't respond while you delete your account, your email stays there

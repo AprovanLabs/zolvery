@@ -26,6 +26,7 @@ import { BUDGET } from '../core/config';
 import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import { body, gameFor } from '../matches/shared';
+import { PICTURES } from '../pictures/service';
 import { PUBLISHING } from '../publish/service';
 
 const SQL = `
@@ -105,6 +106,7 @@ export default defineFeature({
     const players = app.services.get(PLAYERS);
     const boards = app.services.get(BOARDS);
     const publishing = () => app.services.find(PUBLISHING);
+    const pictures = () => app.services.find(PICTURES);
     const limit = limiter(30, 60_000);
     const G = BUDGET.guests;
     const guestReports = app.clientLimit(G.reportsPerClient, DAY);
@@ -214,6 +216,28 @@ export default defineFeature({
         // Names are looked up when read.
         return { ...base, key: keyOf('player', p.id), kind, game: null, player: p.id, title: '' };
       }
+      if (kind === 'picture') {
+        const id = (t as { picture?: unknown }).picture;
+        const held = text(id) ? pictures()?.find(id) : null;
+        const p = held && players.get(held.player);
+        if (
+          !held ||
+          !p ||
+          (held.hidden && !can(actor, 'moderate')) ||
+          !can(actor, 'player.view', { ownerId: p.id, hidden: p.hidden })
+        )
+          throw new HttpError(404, 'That picture is gone');
+        // `copy` holds which upload this is about.
+        return {
+          ...base,
+          key: keyOf('picture', held.id),
+          kind,
+          game: null,
+          player: p.id,
+          title: '',
+          copy: held.id,
+        };
+      }
       if (kind === 'ai') {
         const job = (t as { job?: unknown }).job;
         const found = text(job) ? app.services.find(SUGGESTIONS)?.get(actor.id!, job) : null;
@@ -293,6 +317,17 @@ export default defineFeature({
         gone: false,
       };
       if (r.kind === 'ai') return { ...out, player: null, suggestion: JSON.parse(r.copy!) };
+      if (r.kind === 'picture') {
+        const held = pictures()?.find(r.copy!);
+        return {
+          ...out,
+          title: player?.name ?? 'Former player',
+          ...(held?.stored ? { picture: held.id } : {}),
+          hidden: !!held?.hidden,
+          gone: !held,
+          hideable: !!held,
+        };
+      }
       if (r.kind === 'player')
         return {
           ...out,
@@ -352,6 +387,9 @@ export default defineFeature({
         if (r.kind === 'player') {
           if (!players.setHidden(r.player!, hidden))
             throw new HttpError(404, 'That player is gone');
+        } else if (r.kind === 'picture') {
+          if (!pictures()?.setHidden(r.copy!, hidden))
+            throw new HttpError(404, 'That picture is gone');
         } else if (r.kind === 'game') {
           if (!publishing()?.setHidden(r.game!, hidden))
             throw new HttpError(404, 'That game is gone');

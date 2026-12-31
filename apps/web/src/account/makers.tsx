@@ -209,7 +209,7 @@ function Lists({ initial }: { initial: Makers }) {
               <Row
                 key={m.id}
                 to={profilePath(m.id)}
-                icon={<Avatar name={m.name} />}
+                icon={<Avatar name={m.name} player={m.id} />}
                 title={m.name}
                 detail={m.id === actor.id && 'You'}
                 actions={

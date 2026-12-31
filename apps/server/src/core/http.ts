@@ -89,14 +89,30 @@ export class Reply {
   ) {}
 }
 
-/** A game's icon. An SVG opened on its own runs nothing. */
-export const iconReply = (icon: { type: string; data: Body }, cache: string) =>
-  new Reply(icon.data, {
-    'content-type': icon.type,
+/** An image that can run nothing when opened on its own. */
+export function imageReply(
+  body: Body | null | undefined,
+  type: string,
+  cache: string,
+  /** True for pictures meant only for this site's own pages. */
+  own = false,
+): Reply {
+  if (!body) throw new HttpError(404, 'Not found');
+  return new Reply(body, {
+    'content-type': type,
     'cache-control': cache,
-    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    'content-security-policy':
+      type === 'image/svg+xml'
+        ? "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+        : "default-src 'none'; sandbox",
+    ...(own ? { 'cross-origin-resource-policy': 'same-origin' } : {}),
     'x-content-type-options': 'nosniff',
   });
+}
+
+/** A game's icon. */
+export const iconReply = (icon: { type: string; data: Body }, cache: string) =>
+  imageReply(icon.data, icon.type, cache);
 
 export type Handler = (ctx: Ctx) => unknown | Promise<unknown>;
 export type Upgrade = (req: IncomingMessage, socket: Duplex, head: Buffer, actor: Actor) => void;

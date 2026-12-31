@@ -123,7 +123,7 @@ export function AllGifts() {
                 <Row
                   key={g.player}
                   to={profilePath(g.player)}
-                  icon={<Avatar name={g.name} />}
+                  icon={<Avatar name={g.name} player={g.player} />}
                   title={g.name}
                   detail={`Complimentary ${describe(g)}`}
                   actions={

@@ -112,7 +112,7 @@ export function InviteNotice() {
   };
   return (
     <aside className="table-toast" aria-label="Invitation">
-      <Avatar name={i.from.name} />
+      <Avatar name={i.from.name} player={i.from.id} />
       <p role="status">
         <b>{i.from.name}</b> invited you to play {i.title}
       </p>
@@ -150,7 +150,7 @@ function Partners({ table, title }: { table: Table; title: string }) {
       <ul className="table-players" aria-label={title}>
         {(all ? list : list.slice(0, FEW)).map((p) => (
           <li key={p.id}>
-            <Avatar name={p.name} />
+            <Avatar name={p.name} player={p.id} />
             <span className="table-name">{p.name}</span>
             {p.invited || sent.includes(p.id) ? (
               <span className="table-sent">

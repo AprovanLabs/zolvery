@@ -83,6 +83,7 @@ export type Action =
   | 'account.edit'
   | 'account.notify'
   | 'account.rename'
+  | 'account.picture'
   | 'invite.accept'
   | 'plan.buy'
   | 'plan.manage'
@@ -164,6 +165,8 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   // Hearing about one's turns while away.
   'account.notify': active,
   'account.rename': (a, r) => owns(a, r) && !a.hidden,
+  // Showing a profile picture of one's own. Removing it is `account.edit`.
+  'account.picture': (a, r) => owns(a, r) && !a.hidden,
   'invite.accept': (a) => active(a) && !a.maker,
   // Buying a plan, and managing or cancelling one already bought.
   'plan.buy': (a) => a.plan !== undefined && active(a),
@@ -214,6 +217,7 @@ export const isScope = (s: unknown): s is Scope =>
 /** Actions that share something with other players. Each needs the current terms accepted. */
 export const SHARING: ReadonlySet<Action> = new Set<Action>([
   'account.rename',
+  'account.picture',
   'game.rank',
   'game.move',
   'game.publish',

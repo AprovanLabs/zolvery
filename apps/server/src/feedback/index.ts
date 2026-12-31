@@ -1,4 +1,3 @@
-import { join } from 'node:path';
 import {
   type Actor,
   CALENDAR,
@@ -13,11 +12,10 @@ import {
 import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { isHash } from '../core/catalog';
 import { BUDGET } from '../core/config';
-import { HttpError, Reply, requireCan } from '../core/http';
-import { gauge } from '../core/limit';
-import { openBlobs } from '../core/store';
+import { HttpError, imageReply, requireCan } from '../core/http';
+import { keptBlobs, readUpload, uploadGate } from '../core/uploads';
 import { MATCHES } from '../matches/service';
-import { body, gameFor, intParam, serializer } from '../matches/shared';
+import { body, gameFor, intParam } from '../matches/shared';
 import { PUBLISHING } from '../publish/service';
 import { jpegSize } from './jpeg';
 
@@ -90,15 +88,14 @@ function readText(v: unknown): string {
 
 function readShot(v: unknown): Buffer | null {
   if (v === undefined || v === null) return null;
-  const bad = new HttpError(400, "That screenshot couldn't be read. Remove it and try again.");
-  if (typeof v !== 'string') throw bad;
-  const large = new HttpError(413, 'That screenshot is too large. Remove it and try again.');
-  if (v.length > Math.ceil(FEEDBACK.shotBytes / 3) * 4) throw large;
-  const data = Buffer.from(v, 'base64');
-  if (data.length > FEEDBACK.shotBytes) throw large;
+  const say = {
+    bad: "That screenshot couldn't be read. Remove it and try again.",
+    large: 'That screenshot is too large. Remove it and try again.',
+  };
+  const data = readUpload(v, FEEDBACK.shotBytes, say);
   const size = jpegSize(data);
-  if (!size) throw bad;
-  if (Math.max(size.width, size.height) > FEEDBACK.shotSide) throw large;
+  if (!size) throw new HttpError(400, say.bad);
+  if (Math.max(size.width, size.height) > FEEDBACK.shotSide) throw new HttpError(413, say.large);
   return data;
 }
 
@@ -109,20 +106,27 @@ export default defineFeature({
   setup(app) {
     const { store } = app;
     const people = app.services.get(PLAYERS);
-    // A folder of its own, so sweeping it can't touch other features' files.
-    const shots = openBlobs(join(app.config.dataDir, 'feedback'));
-    const turn = serializer();
-    const alone = <T>(work: () => Promise<T>) => turn('shots', work);
     // Addresses stay in memory only.
     const perClient = app.clientLimit(L.perClientHour, HOUR);
-    const reading = gauge(L.inFlight);
+    const gate = uploadGate(L.inFlight);
 
     const count = (where: string, ...p: (string | number)[]) =>
       store.get<{ n: number }>(`SELECT count(*) AS n FROM feedback WHERE ${where}`, ...p)!.n;
 
-    /** Drops feedback past its age or the storage limits, and screenshots nothing uses. */
-    const sweep = () =>
-      alone(async () => {
+    // Feedback past its age or the storage limits goes, with screenshots nothing uses.
+    const shots = keptBlobs(
+      app,
+      'feedback',
+      (hashes) =>
+        new Set(
+          store
+            .all<{ shot: string }>(
+              'SELECT shot FROM feedback WHERE shot IN (SELECT value FROM json_each(?))',
+              JSON.stringify(hashes),
+            )
+            .map((r) => r.shot),
+        ),
+      () => {
         store.run('DELETE FROM feedback WHERE at < ?', Date.now() - FEEDBACK.keepDays * DAY);
         store.run(
           `DELETE FROM feedback WHERE id IN (
@@ -134,18 +138,9 @@ export default defineFeature({
           L.kept,
           L.keptBytes,
         );
-        await shots.sweep(
-          () =>
-            new Set(
-              store
-                .all<{ shot: string }>('SELECT shot FROM feedback WHERE shot IS NOT NULL')
-                .map((r) => r.shot),
-            ),
-        );
-      }).catch((e) => console.error(e));
-    app.onStart(sweep);
-    app.every(HOUR, sweep);
-    app.onClose(() => alone(async () => {}));
+      },
+    );
+    const { sweep } = shots;
 
     people.onDelete((id) => {
       if (store.run('DELETE FROM feedback WHERE player = ?', id).changes) return () => void sweep();
@@ -186,9 +181,7 @@ export default defineFeature({
         const game = await gameFor(app, actor, params.slug, 'game.feedback');
         allow(actor);
         perClient(req);
-        const release = reading('');
-        if (!release) throw new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
-        try {
+        await gate(async () => {
           const o = body<NewFeedback>(await read());
           const text = readText(o.text);
           const version = readVersion(game, o.version);
@@ -205,40 +198,34 @@ export default defineFeature({
             played.seats.some((p) => p.player === actor.id)
               ? played.entry.key
               : null;
-          await alone(async () => {
-            const hash = shot && (await shots.put(shot));
-            try {
-              // The sender may have been deleted or hidden while the body arrived.
-              const now = actor.id ? people.get(actor.id) : actor;
-              if (!now) throw new HttpError(401, 'Sign in first');
-              requireCan(now, 'game.feedback', game);
-              allow(now);
-              store.run(
-                `INSERT INTO feedback (game, title, version, width, height, scale, text, player, anonymous, at, shot, bytes, mistake, day)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                game.slug,
-                game.manifest.name,
-                version,
-                view.width,
-                view.height,
-                view.scale,
-                text,
-                now.id,
-                hasAccount(now) ? 0 : 1,
-                Date.now(),
-                hash,
-                shot?.length ?? 0,
-                mistake ? 1 : 0,
-                day,
-              );
-            } catch (e) {
-              if (hash && !count('shot = ?', hash)) await shots.delete(hash);
-              throw e;
-            }
-          });
-        } finally {
-          release();
-        }
+          const record = (hash: string | null) => {
+            // The sender may have been deleted or hidden while the body arrived.
+            const now = actor.id ? people.get(actor.id) : actor;
+            if (!now) throw new HttpError(401, 'Sign in first');
+            requireCan(now, 'game.feedback', game);
+            allow(now);
+            store.run(
+              `INSERT INTO feedback (game, title, version, width, height, scale, text, player, anonymous, at, shot, bytes, mistake, day)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              game.slug,
+              game.manifest.name,
+              version,
+              view.width,
+              view.height,
+              view.scale,
+              text,
+              now.id,
+              hasAccount(now) ? 0 : 1,
+              Date.now(),
+              hash,
+              shot?.length ?? 0,
+              mistake ? 1 : 0,
+              day,
+            );
+          };
+          if (shot) await shots.keep(shot, record);
+          else record(null);
+        });
         await sweep();
         return { ok: true };
       },
@@ -297,15 +284,12 @@ export default defineFeature({
           'SELECT shot FROM feedback WHERE id = ?',
           idOf(params.id),
         );
-        const file = r?.shot && (await shots.file(r.shot));
-        if (!file) throw new HttpError(404, 'Not found');
-        return new Reply(file, {
-          'content-type': 'image/jpeg',
-          'cache-control': 'private, no-store',
-          'content-security-policy': "default-src 'none'; sandbox",
-          'cross-origin-resource-policy': 'same-origin',
-          'x-content-type-options': 'nosniff',
-        });
+        return imageReply(
+          r?.shot ? await shots.file(r.shot) : null,
+          'image/jpeg',
+          'private, no-store',
+          true,
+        );
       },
       mod,
     );

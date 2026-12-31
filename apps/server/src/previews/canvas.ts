@@ -1,5 +1,5 @@
 // A small rasterizer for flat shapes, and a PNG encoder. No native code.
-import { crc32, deflateSync } from 'node:zlib';
+import { encodePng } from '../core/png';
 
 export type Rgb = readonly [number, number, number];
 export const rgb = (hex: string): Rgb => {
@@ -112,15 +112,6 @@ export const union = (...all: Shape[]): Shape => ({
   },
 });
 
-function chunk(type: string, data: Buffer) {
-  const out = Buffer.alloc(12 + data.length);
-  out.writeUInt32BE(data.length, 0);
-  out.write(type, 4, 'ascii');
-  data.copy(out, 8);
-  out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
-  return out;
-}
-
 /** Pixels of the last picture, kept for the next one so drawing needs no new memory. */
 let spare: Buffer | undefined;
 
@@ -207,20 +198,9 @@ export class Canvas {
   }
 
   png(): Buffer {
-    const d = this.data;
-    const head = Buffer.alloc(13);
-    head.writeUInt32BE(this.width, 0);
-    head.writeUInt32BE(this.height, 4);
-    head[8] = 8;
-    head[9] = 2;
-    const out = Buffer.concat([
-      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-      chunk('IHDR', head),
-      // Flat art compresses well unfiltered, and a low level keeps memory down.
-      chunk('IDAT', deflateSync(d, { level: 3 })),
-      chunk('IEND', Buffer.alloc(0)),
-    ]);
-    spare = d;
+    // Flat art compresses well unfiltered, and a low level keeps memory down.
+    const out = encodePng(this.width, this.height, this.data, 3);
+    spare = this.data;
     return out;
   }
 }

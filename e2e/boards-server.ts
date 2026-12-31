@@ -28,6 +28,7 @@ import moderation from '../apps/server/src/moderation';
 import { notificationsFeature } from '../apps/server/src/notifications';
 import type { Alert } from '../apps/server/src/notifications/service';
 import { message } from '../apps/server/src/notifications/webpush';
+import pictures from '../apps/server/src/pictures';
 import publish from '../apps/server/src/publish';
 import replay from '../apps/server/src/replay';
 import stats from '../apps/server/src/stats';
@@ -206,6 +207,7 @@ export async function boardsServer({ split = false, billing = false } = {}) {
       flags,
       billingFeature,
       favorites,
+      pictures,
       notifications,
     ],
     {

@@ -15,6 +15,7 @@ import { spawnWorker } from '../apps/server/src/core/worker';
 import favorites from '../apps/server/src/favorites';
 import matches from '../apps/server/src/matches';
 import mobile from '../apps/server/src/mobile';
+import pictures from '../apps/server/src/pictures';
 import { boardsServer } from './boards-server';
 import { splitOrigins } from './origins';
 import { outage } from './outage';
@@ -32,12 +33,16 @@ async function serve(split = true) {
   const origins = split ? await splitOrigins() : null;
   const env = { ZOLVERY_DEV: '1', DATA_DIR: dir, ANDROID_CERT_SHA256: CERT, ...origins?.env };
   const config = loadConfig(env, dir);
-  const made = await createApp(config, [routes, auth, matches, boards, mobile, favorites], {
-    spawn: () =>
-      spawnWorker(pathToFileURL(resolve('dist/worker.mjs')), resolve('dist/quickjs.wasm')),
-    store: openStore(':memory:'),
-    catalog: await builtCatalog(resolve('dist/games'), config.frameOrigin),
-  });
+  const made = await createApp(
+    config,
+    [routes, auth, matches, boards, mobile, favorites, pictures],
+    {
+      spawn: () =>
+        spawnWorker(pathToFileURL(resolve('dist/worker.mjs')), resolve('dist/quickjs.wasm')),
+      store: openStore(':memory:'),
+      catalog: await builtCatalog(resolve('dist/games'), config.frameOrigin),
+    },
+  );
   const { reach } = outage(made.server);
   await new Promise<void>((r) => made.server.listen(origins?.port ?? 0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${(made.server.address() as AddressInfo).port}`;

@@ -22,7 +22,7 @@ function HeaderAccount() {
         aria-label={`Account: ${actor.name}`}
         title={actor.name}
       >
-        <Avatar name={actor.name} />
+        <Avatar name={actor.name} player={actor.id} />
       </Link>
     );
   if (!signIn || /^\/(signin|invite|account)(\/|$)/.test(path)) return null;

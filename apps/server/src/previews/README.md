@@ -9,6 +9,10 @@ What messengers show for a shared link. See decisions [0051](../../../../docs/de
 
 Pictures keep color for meaning, as [decision 0071](../../../../docs/decisions/0071-fewer-accent-colors.md) asks of games: seat colors for players and whose turn it is, and gold for a win, a winning line, or the last move. Backgrounds, boards, and open seats stay neutral.
 
+## Profile pictures
+
+Previews don't draw players' profile pictures yet. To add them, list `pictures` in `after` and use `PICTURES` from `../pictures/service.ts`. `of(player)` returns the id of the picture the public sees, which belongs in the key of the drawn picture. Each upload stores a 192×192 copy in the same deflated RGB format as `icon.rgb`, about 110 KB decoded. `pixels(id)` returns it at `PIXELS_SIDE`, and `pixels(id, side)` resizes it for `Canvas.paste()`. Load only the few a card shows and draw the seat token when the answer is null. Photos compress worse than flat art, so measure the cache before shipping. See [profile pictures](../pictures/README.md), and mention previews under profile pictures on the privacy page.
+
 ## Summarizing a game
 
 Any turn-based game may add `summary.ts` beside `game.tsx`:

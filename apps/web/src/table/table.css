@@ -63,6 +63,9 @@
   background: var(--soft);
   color: var(--muted);
 }
+.table-players li[data-away] .avatar img {
+  opacity: 0.5;
+}
 .table-empty {
   color: var(--muted);
   font-weight: 400;

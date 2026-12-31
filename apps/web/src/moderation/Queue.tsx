@@ -4,6 +4,7 @@ import {
   type ModerationAction,
   type ModerationQueue,
   type Person,
+  picturePath,
   profilePath,
   REASONS,
   type ReportCase,
@@ -13,6 +14,7 @@ import {
 import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
 import { ago, plural } from '../app/format';
+import { setPicture } from '../app/pictures';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
 import {
@@ -30,12 +32,13 @@ import {
 import { Entry } from '../boards/Entry';
 import { formatValue, periodLabel } from '../boards/format';
 import { boardsPage, playPath } from '../play/model';
-import { HIDES } from './Safety';
+import { HIDES, verb } from './Safety';
 
 const KIND: Record<TargetKind, string> = {
   game: 'Game',
   entry: 'Entry',
   player: 'Player',
+  picture: 'Profile picture',
   ai: 'AI suggestion',
 };
 const UNHIDEABLE: Partial<Record<TargetKind, string>> = {
@@ -55,7 +58,7 @@ const Who = ({ p }: { p: Person | null }) =>
 function About({ s }: { s: Subject }) {
   const to =
     s.gone || !s.game
-      ? s.kind === 'player' && s.player
+      ? (s.kind === 'player' || s.kind === 'picture') && s.player
         ? profilePath(s.player.id)
         : null
       : s.kind === 'entry'
@@ -102,6 +105,16 @@ function About({ s }: { s: Subject }) {
           </span>
         ))}
       </p>
+      {s.picture && (
+        <img
+          className="mod-picture"
+          src={picturePath(s.picture)}
+          alt={`What ${s.title} uploaded`}
+        />
+      )}
+      {s.kind === 'picture' && s.hidden && !s.picture && (
+        <p>They deleted this picture. Restoring lets them add a new one.</p>
+      )}
       {s.entry !== undefined && (
         <div className="mod-entry">
           <Entry entry={s.entry} format={s.board?.kind === 'votes' ? s.board.format : undefined} />
@@ -177,7 +190,7 @@ function Case({ c, act }: { c: ReportCase; act: Act }) {
         {asking ? (
           <>
             <Button kind="primary" disabled={run.busy} onClick={() => go('hide')}>
-              Confirm hide
+              Confirm {verb(s.kind).toLowerCase()}
             </Button>
             <Button kind="quiet" onClick={() => setAsking(false)}>
               Cancel
@@ -187,7 +200,7 @@ function Case({ c, act }: { c: ReportCase; act: Act }) {
           <>
             {s.hideable && !s.hidden && (
               <Button disabled={run.busy} onClick={() => setAsking(true)}>
-                Hide {s.kind}
+                {verb(s.kind)} {s.kind}
               </Button>
             )}
             <Button kind="quiet" disabled={run.busy} onClick={() => go('dismiss')}>
@@ -237,7 +250,7 @@ function Queue({ q, act }: { q: ModerationQueue; act: Act }) {
                 >
                   <About s={s} />
                   <p className="hint">
-                    Hidden {ago(at)}
+                    {s.kind === 'picture' ? 'Removed' : 'Hidden'} {ago(at)}
                     {by && ` by ${by.name}`}
                   </p>
                   <div className="actions">
@@ -268,6 +281,11 @@ function Loaded() {
   const [next, setNext] = useState<ModerationQueue>();
   const act: Act = async (key, action) => {
     await api(`/moderation/${encodeURIComponent(key)}`, { action });
+    const q = next ?? (loaded.status === 'ready' ? loaded.data : undefined);
+    const s = [...(q?.cases ?? []), ...(q?.hidden ?? [])].find(
+      (i) => i.subject.key === key,
+    )?.subject;
+    if (s?.kind === 'picture' && s.player) setPicture(s.player.id);
     setNext(await api<ModerationQueue>('/moderation'));
   };
   return (

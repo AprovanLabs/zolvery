@@ -153,6 +153,8 @@ export interface Slots {
     /** True when the reader should see how paid plans handle data. */
     plans: boolean;
   };
+  /** Controls at the top of the Profile section on the account page. */
+  'account.profile': Record<string, never>;
   /** A section of the account page. */
   'account.section': Record<string, never>;
   /** A `Section` on the page where a game's author supplies daily content. */

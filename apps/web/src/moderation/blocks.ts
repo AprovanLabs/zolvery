@@ -2,6 +2,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { type Blocked, can } from 'zolvery/platform';
 import { api, useSession } from '../app/api';
+import { setPicture } from '../app/pictures';
 import type { About } from './index';
 
 type State = { who: string | null; list: Blocked[] | null; error: string | null };
@@ -28,6 +29,7 @@ export async function loadBlocks(who: string) {
 
 export async function setBlocked(who: string, player: string, blocked: boolean) {
   await api(`/blocks/${encodeURIComponent(player)}`, { blocked });
+  setPicture(player, blocked ? null : undefined);
   await loadBlocks(who);
 }
 

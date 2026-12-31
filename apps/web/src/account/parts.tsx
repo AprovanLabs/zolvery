@@ -29,10 +29,18 @@ export function Shell({ children, narrow }: { children: ReactNode; narrow?: bool
   );
 }
 
-export function Identity({ name, children }: { name: string; children: ReactNode }) {
+export function Identity({
+  name,
+  player,
+  children,
+}: {
+  name: string;
+  player?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="acct-id">
-      <Avatar name={name} large />
+      <Avatar name={name} player={player} large />
       <div>
         <h1>{name}</h1>
         <p>{children}</p>

@@ -3,14 +3,17 @@ import {
   can,
   type DirectAction,
   type NewReport,
+  picturePath,
   REASONS,
   REPORT_ACTION,
   REPORT_NOTE_MAX,
   type Reason,
+  type Target,
   type TargetKind,
 } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useSession } from '../app/api';
+import { setPicture, usePicture } from '../app/pictures';
 import { Button, Dialog, Icon, type IconName, Problem, SwitchRow } from '../app/ui';
 import { resourceOf, useBlocks } from './blocks';
 import type { About } from './index';
@@ -20,10 +23,14 @@ export const HIDES: Record<TargetKind, string> = {
   entry: 'This result leaves the leaderboard for everyone.',
   player:
     "Their profile, results, and games disappear for other players, they leave their online tables, and they can't play ranked or online or make games.",
+  picture:
+    "Everyone sees their initial in its place, and they can't add another picture until you restore this one.",
   ai: 'Only the maker who asked saw this suggestion.',
 };
+/** What taking a target down is called. */
+export const verb = (kind: TargetKind) => (kind === 'picture' ? 'Remove' : 'Hide');
 export const BLOCKS_TEXT =
-  "You won't see their results, entries, or games, or share an online table or invitations. We don't notify them.";
+  "You won't see their picture, results, entries, or games, or share an online table or invitations. We don't notify them.";
 const FORFEIT_TEXT = "If you're in an online game with them, you forfeit it.";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -88,10 +95,21 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
   const [note, setNote] = useState('');
   const [also, setAlso] = useState(false);
   const act = useAction();
-  const { target, person, title } = about;
+  const { person } = about;
+  // The picture chosen from a player's options, held so a later one isn't hit by mistake.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const picture = usePicture(about.target.kind === 'player' ? person?.id : null);
+  const target: Target = chosen ? { kind: 'picture', picture: chosen } : about.target;
+  const title = chosen ? `${about.title}'s picture` : about.title;
   const r = resourceOf(about, actor.id);
   const ai = target.kind === 'ai';
-  const reasons = (Object.keys(REASONS) as Reason[]).filter((k) => !ai || k !== 'cheating');
+  const reasons = (Object.keys(REASONS) as Reason[]).filter(
+    (k) => !(ai || chosen) || k !== 'cheating',
+  );
+  const pick = (next: 'report' | 'hide') => {
+    setChosen(picture);
+    setStep(next);
+  };
   const blocked = blocks.has(person?.id);
   const mayBlock = !!person && can(actor, 'player.block', r);
   const mayHide = can(actor, 'moderate') && (target.kind !== 'game' || !!person);
@@ -100,6 +118,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
   const back = () => {
     if (about.reported) return onClose();
     act.setError(null);
+    setChosen(null);
     setStep('menu');
   };
   // Reloading a board removes this row, so the dialog closes first.
@@ -110,6 +129,10 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
   const moderate = async (hidden: boolean) => {
     const body: DirectAction = { target, hidden };
     await api('/moderation/act', body);
+    if (chosen && person) {
+      setPicture(person.id, null);
+      return finish(() => {});
+    }
     finish(about.moderated ?? about.changed);
   };
 
@@ -139,11 +162,15 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
             act.run(async () => {
               const body: NewReport = { target, reason, note, ...(also ? { block: true } : {}) };
               await api('/reports', body);
-              if (also) await blocks.reload();
+              if (also) {
+                if (person) setPicture(person.id, null);
+                await blocks.reload();
+              }
               setStep('sent');
             });
           }}
         >
+          {chosen && <img className="mod-picture" src={picturePath(chosen)} alt={capital(title)} />}
           <fieldset className="mod-reasons">
             <legend>What's wrong?</legend>
             {reasons.map((k) => (
@@ -223,10 +250,11 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
 
   if (step === 'hide')
     return (
-      <Dialog title={`Hide ${title}?`} onClose={onClose}>
+      <Dialog title={`${verb(target.kind)} ${title}?`} onClose={onClose}>
+        {chosen && <img className="mod-picture" src={picturePath(chosen)} alt={capital(title)} />}
         <Confirm
           text={`${HIDES[target.kind]} You can restore it from Moderation.`}
-          action={`Hide ${noun}`}
+          action={`${verb(target.kind)} ${noun}`}
           back={back}
           run={() => moderate(true)}
         />
@@ -252,6 +280,14 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
             onClick={() => setStep('report')}
           />
         )}
+        {picture && can(actor, REPORT_ACTION.picture, r) && !about.hidden && (
+          <Choice
+            icon="flag"
+            label="Report picture"
+            hint="Ask a moderator to look at their profile picture."
+            onClick={() => pick('report')}
+          />
+        )}
         {mayBlock &&
           (blocked ? (
             <Choice
@@ -273,6 +309,14 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
               onClick={() => setStep('block')}
             />
           ))}
+        {picture && mayHide && (
+          <Choice
+            icon="shield"
+            label="Remove picture"
+            hint={HIDES.picture}
+            onClick={() => pick('hide')}
+          />
+        )}
         {mayHide &&
           (about.hidden ? (
             <Choice
