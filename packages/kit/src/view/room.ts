@@ -1,4 +1,5 @@
 // How tall a space the host gives this view. Asked for only when a board fills it.
+import { useSyncExternalStore } from 'react';
 import { BRIDGE_NAMESPACE } from '../runtime/bridge';
 import { BRIDGE_ROOM, readRoom, readShape } from '../runtime/room';
 
@@ -33,4 +34,15 @@ export function watchRoom(l: () => void) {
   return () => {
     listeners.delete(l);
   };
+}
+
+/**
+ * The height in pixels a view may fill on this screen, and whether the screen
+ * is taller than wide. For a view that lays itself out to fill the screen,
+ * such as one large card. Use it with `<Board fill={false}>`.
+ */
+export function useRoom(): { height: number; portrait: boolean } {
+  const height = useSyncExternalStore(watchRoom, roomNow, roomNow);
+  const tall = useSyncExternalStore(watchRoom, portraitNow, portraitNow);
+  return { height: height || 560, portrait: tall ?? true };
 }

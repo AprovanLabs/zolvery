@@ -8,6 +8,7 @@ import * as kit from '../index';
 import { hearLive } from '../realtime/wire';
 import * as view from './index';
 import { hearRoom } from './room';
+import { hearTilt } from './tilt';
 
 (window as any).__patchwork = answerCaptures({
   modules: {
@@ -19,6 +20,6 @@ import { hearRoom } from './room';
   },
   createRoot,
   onReveal: (id: string) => {
-    if (!hearLive(id)) hearRoom(id);
+    if (!hearLive(id) && !hearTilt(id)) hearRoom(id);
   },
 });

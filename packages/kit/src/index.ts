@@ -23,3 +23,5 @@ export {
 export * from './ui';
 export { useMatch } from './view/context';
 export { useData } from './view/data';
+export { useRoom } from './view/room';
+export { useTilt } from './view/tilt';

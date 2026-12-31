@@ -14,6 +14,8 @@ import {
   roomBridge,
   roomNotice,
   shapeNotice,
+  tiltBridge,
+  tiltNotice,
   withPreferences,
 } from 'zolvery/runtime';
 import { useSession } from './api';
@@ -22,6 +24,8 @@ import { gameDataAt } from './data';
 import { cacheFailure, FRAME_LOST, frameCache } from './frames';
 import { prefer, preferred, speed, watchPreferences } from './prefer';
 import { watchRoom } from './room';
+import { tiltFor } from './tilt';
+import { Button, Dialog } from './ui';
 
 export const useObservation = (host: MatchHost) => useSyncExternalStore(host.subscribe, host.get);
 
@@ -55,6 +59,7 @@ export function GameFrame({
   log.current = onLog;
   const debug = !!onLog;
   const [ready, setReady] = useState(false);
+  const [asking, setAsking] = useState<{ answer: (allow: boolean) => void } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -87,8 +92,15 @@ export function GameFrame({
       }
       return space.now();
     };
+    const tilt = tiltFor(
+      (what) => frame.reveal(tiltNotice(what)),
+      (answer) => setAsking(answer && { answer }),
+    );
     const bridge = roomBridge(
-      preferBridge(dataBridge(bridgeFor(host), gameDataAt(src)), (p) => prefer({ auto: p.auto })),
+      tiltBridge(
+        preferBridge(dataBridge(bridgeFor(host), gameDataAt(src)), (p) => prefer({ auto: p.auto })),
+        tilt.want,
+      ),
       room,
       () => space?.portrait() ?? window.innerHeight > window.innerWidth,
     );
@@ -166,12 +178,35 @@ export function GameFrame({
       unhear();
       forget();
       space?.stop();
+      tilt.stop();
       clearTimeout(settle);
       frame.unmount();
     };
   }, [src, title, host, frameOrigin, debug]);
 
-  return <div ref={target} className="game-frame" data-ready={ready || undefined} />;
+  return (
+    <div ref={target} className="game-frame" data-ready={ready || undefined}>
+      {asking && (
+        <Dialog
+          title="Tilt controls"
+          onClose={() => asking.answer(false)}
+          footer={
+            <>
+              <Button onClick={() => asking.answer(false)}>Not now</Button>
+              <Button kind="primary" onClick={() => asking.answer(true)}>
+                Allow tilt
+              </Button>
+            </>
+          }
+        >
+          <p>
+            This game can respond when you tip your device up or down. It learns only those
+            movements and whether you hold the device sideways.
+          </p>
+        </Dialog>
+      )}
+    </div>
+  );
 }
 
 /** A frame laid out at a fixed width, whose debug calls the caller answers. */
