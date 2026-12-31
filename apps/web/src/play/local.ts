@@ -11,6 +11,7 @@ import {
 import { ApiFailure } from '../app/api';
 import { fetchRules } from '../app/local';
 import { forget, recall, remember } from '../app/memory';
+import { botDelay } from '../app/prefer';
 import type { HostSource } from '../app/sources';
 import { localBlock } from './model';
 
@@ -86,7 +87,11 @@ export function localSource(day: () => string, keeps = true): HostSource {
         onError(e);
       };
       const start = (config: MatchConfig, replay?: LoggedMove[]) =>
-        createLocalHost(loaded, game.manifest, config, { onError: fail, replay });
+        createLocalHost(loaded, game.manifest, config, {
+          onError: fail,
+          replay,
+          botDelayMs: botDelay,
+        });
 
       const before = saving && !fresh ? kept(game) : null;
       let config: MatchConfig;

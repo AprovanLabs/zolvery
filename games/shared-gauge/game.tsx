@@ -1,5 +1,6 @@
 import {
   Badge,
+  type Beat,
   Board,
   Button,
   type CardFaces,
@@ -16,8 +17,10 @@ import {
   type RosterSeat,
   recordSetting,
   SIDE_WINS,
+  Steady,
   Talk,
   type Tone,
+  useBeat,
   useCover,
   useDraft,
   useKeepFocus,
@@ -136,7 +139,17 @@ const wedge = (from: number, to: number) =>
   `M${onArc(from, 94)}A94 94 0 0 1 ${onArc(to, 94)}L${onArc(to, 62)}A62 62 0 0 0 ${onArc(from, 62)}z`;
 
 /** The reservoir as a dial, one notch per point. `aim` previews where a card would take it. */
-function Gauge({ t, value, aim }: { t: Table; value: number; aim: number | null }) {
+function Gauge({
+  t,
+  value,
+  aim,
+  moved,
+}: {
+  t: Table;
+  value: number;
+  aim: number | null;
+  moved?: number;
+}) {
   const to = aim === null ? value : clamp(t, value + aim);
   return (
     <div
@@ -166,6 +179,7 @@ function Gauge({ t, value, aim }: { t: Table; value: number; aim: number | null 
           {value}
         </b>
         <span>/ {t.top}</span>
+        {moved !== undefined && <Badge tone={toneOf(moved)}>{signed(moved)}</Badge>}
         {aim !== null && (
           <Badge tone={toneOf(aim)}>
             → {to}
@@ -203,12 +217,89 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     });
     if (k < v.rounds.length - 1) steps.push({ seat: -1, k: k + 1, n: 0 });
   });
-  const pace = usePace(steps, 0, 700);
+  const pace = usePace(steps, 0, 700, true);
   const late = pace.shown < steps.length;
   const at = late ? steps[pace.shown - 1] : { k: v.rounds.length - 1, n: 0 };
   const k = at.k;
   const r: Round = late ? { ...v.rounds[k], draws: v.rounds[k].draws.slice(0, at.n) } : v.rounds[k];
-  const busy = late || (pace.busy && !myTurn);
+  const obj = (i: number) => (table.name(i) === 'You' ? 'you' : table.name(i));
+  const beat = useBeat(v, (a, b) => {
+    const out: Beat[] = [];
+    const j = a.rounds.length - 1;
+    const was = a.rounds[j];
+    const x = b.rounds[j];
+    if (!x) return out;
+    if (was.claims[0] === null && x.claims[0] !== null) {
+      const clash = x.claims.flatMap((c, i) =>
+        x.claims.indexOf(c) !== x.claims.lastIndexOf(c) ? [i] : [],
+      );
+      out.push({
+        at: clash,
+        text: clash.length ? 'Some claims clash.' : 'Every claim is in.',
+        detail: clash.length
+          ? `${clash
+              .map((i, k) => (k && table.name(i) === 'You' ? 'you' : table.name(i)))
+              .join(', ')
+              .replace(/, ([^,]*)$/, ' and $1')} share a total. Each hand is dealt once.`
+          : `Nobody claimed the same total. ${table.say(b.asker, 'ask', 'asks')} first.`,
+        hit: 'Clash',
+        tone: clash.length ? 'hold' : undefined,
+        long: true,
+      });
+    }
+    if (x.draws.length > was.draws.length) {
+      const d = x.draws[x.draws.length - 1];
+      const e = read(x, d.from, null);
+      out.push({
+        by: d.from,
+        at: d.by,
+        text: `${table.say(d.from, 'give', 'gives')} ${obj(d.by)} ${signed(d.card)}.`,
+        detail: e.lied
+          ? `That can't come from ${signed(e.said)}. ${table.say(d.from, 'lied', 'lied')}!`
+          : `The gauge is at ${b.gauge} of ${t.top}.`,
+        mark: signed(d.card),
+        hit: 'Asked',
+        tone: e.lied || d.card < 0 ? 'bad' : d.card > 0 ? 'good' : undefined,
+        long: e.lied || !!b.winner,
+      });
+    } else if (b.phase === 'give' && a.phase !== 'give' && b.asker !== me) {
+      out.push({
+        by: b.asker,
+        at: b.giver,
+        text: `${table.say(b.asker, 'ask', 'asks')} ${obj(b.giver!)} for a card.`,
+        detail: `${table.say(b.giver!, 'claimed', 'claimed')} ${signed(x.claims[b.giver!]!)}.`,
+        mark: 'Asks',
+        hit: 'Asked',
+      });
+    }
+    if (b.rounds.length > a.rounds.length) {
+      const caught = x.claims.flatMap((_, i) => {
+        const h = given(x, i).length && (i !== me || open) ? x.hands[i] : null;
+        if (!h) return [];
+        const e = read(x, i, h);
+        return e.lied || e.held ? [{ i, e }] : [];
+      });
+      out.push({
+        at: caught.map((c) => c.i),
+        text: caught.length
+          ? `${caught.map((c) => `${table.name(c.i)} ${c.e.lied ? 'lied' : 'held back'}`).join(', ')}.`
+          : 'Every hand shown was honest.',
+        detail: caught.length
+          ? caught
+              .map(
+                (c) =>
+                  `${table.name(c.i)} claimed ${signed(c.e.said)} and had ${signed(c.e.real!)}`,
+              )
+              .join('. ') + '.'
+          : `Round ${j + 2} begins.`,
+        hit: 'Caught',
+        tone: caught.length ? 'bad' : 'good',
+        long: true,
+      });
+    }
+    return out;
+  });
+  const busy = late || beat.busy || (pace.busy && !myTurn);
   const gauge = late
     ? clamp(
         t,
@@ -235,7 +326,6 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const giving = acting && v.phase === 'give';
   useKeepFocus(acting && key);
 
-  const obj = (i: number) => (table.name(i) === 'You' ? 'you' : table.name(i));
   const names = (who: number[]) => who.map(obj).join(' and ');
   const hand = me === null ? null : r.hands[me];
   const total = hand ? sum(hand) : 0;
@@ -491,12 +581,10 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   );
 
   const covered = acting && !open && !asking;
-  // The hand comes first while the move is about one's own cards.
-  const handFirst = acting && !asking;
   const roster = (
     <Roster
-      key="roster"
       seat={seat}
+      beat={beat}
       onPick={asking ? (i) => setPick(pick === i ? null : i) : undefined}
       canPick={(i) => me !== null && canAsk(r, me, i)}
       picked={asking ? pick : null}
@@ -504,7 +592,6 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   );
   const cards = hand && !over && (
     <Private
-      key="hand"
       className="g-mine"
       label={open ? 'Only you see your cards' : 'Your cards are hidden'}
       aside={
@@ -538,6 +625,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             prompt={hint}
             error={error || null}
             held={busy}
+            beat={beat}
             active={acting}
             news={news}
             secret={secret}
@@ -550,42 +638,73 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
         }
       >
         <CardTable label="Reservoir" className="g-table">
-          <Gauge t={t} value={gauge} aim={giving && open ? aim : null} />
+          <Gauge
+            t={t}
+            value={gauge}
+            aim={giving && open ? aim : null}
+            moved={
+              beat.now &&
+              last &&
+              beat.by === last.from &&
+              beat.now.hit === 'Asked' &&
+              beat.now.mark !== 'Asks'
+                ? last.card
+                : undefined
+            }
+          />
         </CardTable>
-        {!handFirst && roster}
-        {handFirst && cards}
-        {(late || covered || asking || (acting && claiming)) && (
-          <Controls>
-            {late && <Button onClick={pace.skip}>Skip ahead</Button>}
-            {covered && (
-              <Button primary onClick={cover.show}>
-                Show my role
-              </Button>
-            )}
-            {acting && claiming && open && (
-              <Talk
-                about={null}
-                claims={t.totals.map((n) => ({ value: String(n), label: signed(n) }))}
-                claim={String(draft)}
-                claimed
-                claimLabel="Claim a total"
-                onClaim={(c) => setSaid(Number(c))}
-                said={`My cards add up to ${signed(draft)}.`}
-                onSay={() => send(() => move('claim', draft))}
-              />
-            )}
-            {asking && (
-              <Button
-                primary
-                disabled={pick === null}
-                onClick={() => send(() => move('ask', pick!))}
-              >
-                {pick === null ? 'Choose a player' : `Ask ${table.name(pick)} for a card`}
-              </Button>
-            )}
-          </Controls>
+        {!over && (hand || late) && (
+          <div className="g-desk">
+            {cards}
+            <Steady className="g-act" height="var(--g-act)">
+              {!(late || covered || asking || (acting && claiming)) && (
+                <p className="g-idle" key={`${key}:${giving}`}>
+                  {giving
+                    ? 'Pick a card from your hand'
+                    : claiming
+                      ? 'Claims are sealed until everyone has spoken'
+                      : v.phase === 'give' && !result
+                        ? `${table.name(v.asker)} → ${table.name(v.giver!)}`
+                        : last
+                          ? `${table.name(last.from)} gave ${signed(last.card)}`
+                          : 'No cards given yet'}
+                </p>
+              )}
+              {(late || covered || asking || (acting && claiming)) && (
+                <Controls>
+                  {late && <Button onClick={pace.skip}>Skip ahead</Button>}
+                  {covered && (
+                    <Button primary onClick={cover.show}>
+                      Show my role
+                    </Button>
+                  )}
+                  {acting && claiming && open && (
+                    <Talk
+                      about={null}
+                      claims={t.totals.map((n) => ({ value: String(n), label: signed(n) }))}
+                      claim={String(draft)}
+                      claimed
+                      claimLabel="Claim a total"
+                      onClaim={(c) => setSaid(Number(c))}
+                      said={`My cards add up to ${signed(draft)}.`}
+                      onSay={() => send(() => move('claim', draft))}
+                    />
+                  )}
+                  {asking && (
+                    <Button
+                      primary
+                      disabled={pick === null}
+                      onClick={() => send(() => move('ask', pick!))}
+                    >
+                      {pick === null ? 'Choose a player' : `Ask ${table.name(pick)} for a card`}
+                    </Button>
+                  )}
+                </Controls>
+              )}
+            </Steady>
+          </div>
         )}
-        {handFirst ? roster : cards}
+        {roster}
         {hands}
       </Council>
     </Board>

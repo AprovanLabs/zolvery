@@ -38,7 +38,7 @@ test('remembers one choice between automatic and manual rolls @phone', async ({ 
     await expect(toggle()).toBeChecked({ checked: auto });
     await expect
       .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('zolvery.prefer') ?? '{}')))
-      .toEqual({ auto });
+      .toMatchObject({ auto });
   };
 
   await expect(toggle()).toBeChecked();

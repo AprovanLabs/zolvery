@@ -1,17 +1,37 @@
 // The player's preferences inside a frame.
 import { useSyncExternalStore } from 'react';
-import { type Preferences, preferencesOf } from '../runtime/prefer';
+import { type Preferences, preferencesOf, type Speed } from '../runtime/prefer';
 
 let held: Preferences = {};
 let save: ((p: Preferences) => void) | null = null;
 const listeners = new Set<() => void>();
 
-/** Takes in what the host sent. A choice made in this frame wins over later copies. */
+/** The speed the host last sent. */
+let sent: Speed | undefined;
+
+/**
+ * Takes in what the host sent. A choice made in this frame wins over later
+ * copies, except for speed, which only the host sets.
+ */
 export function receive(given: unknown, keep: (p: Preferences) => void) {
-  if (save || !given) return;
+  if (!given) return;
+  if (save) {
+    const { speed } = preferencesOf(given);
+    if (speed === sent) return;
+    sent = speed;
+    held = { ...held, speed };
+    queueMicrotask(() => {
+      for (const l of listeners) l();
+    });
+    return;
+  }
   held = preferencesOf(given);
+  sent = held.speed;
   save = keep;
 }
+
+/** How quickly turns play out. Frames mounted only to be measured go fast. */
+export const useSpeed = (): Speed => usePreferences().speed ?? 'fast';
 
 /** False in frames mounted only to be measured, where nothing should happen by itself. */
 export const attended = () => save !== null;

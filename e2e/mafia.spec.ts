@@ -13,7 +13,7 @@ test('plays a day of Mafia with bots @phone', async ({ page }) => {
   const picks = game.getByRole('list', { name: 'Players' }).getByRole('button');
 
   await reconfigure(page, 'First night', 'quiet');
-  await expect(game.getByRole('heading', { name: 'Night 1' })).toBeVisible();
+  await expect(game.getByText('Night 1')).toBeVisible();
   await expect(game.getByRole('listitem')).toHaveCount(5);
   await expect(game.locator('.z-roster-seat[data-role]')).toHaveCount(1);
 
@@ -145,7 +145,7 @@ test('finishes Mafia online with bots', async ({ page }) => {
   await page.goto('/play/mafia?mode=online');
   await page.getByRole('button', { name: 'Open a table' }).click();
   const id = (await page.getByLabel('Invite link').inputValue()).split('/').pop();
-  // Hidden roles stay on the server, where bots play without pauses.
+  // Hidden roles stay on the server, which plays bot moves at once.
   await expect(page.getByText(/no player's device holds anything hidden/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Connection settings' })).toHaveCount(0);
   await choose(page, 'Computer players', 'medium');
@@ -153,10 +153,10 @@ test('finishes Mafia online with bots', async ({ page }) => {
   await page.getByRole('button', { name: 'Start with 9 computer players' }).click();
 
   const game = page.frameLocator('iframe');
-  await expect(game.getByRole('heading', { name: 'Night 1' })).toBeVisible();
+  await expect(game.getByText('Night 1')).toBeVisible();
   await game.getByRole('list', { name: 'Players' }).getByRole('button').first().click();
   await game.locator('.z-button[data-primary]').click();
-  await expect(game.getByRole('heading', { name: 'Night 1' })).toHaveCount(0, {
+  await expect(game.getByText('Night 1')).toHaveCount(0, {
     timeout: 15_000,
   });
 

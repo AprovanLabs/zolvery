@@ -208,6 +208,7 @@ export const LAYOUT_CHECKS = {
   labels: 'Controls have labels',
   contrast: 'Text is readable',
   pieces: "Players' pieces differ",
+  steady: 'Layout stays put between moves',
   errors: 'Runs without errors',
 } as const;
 export type LayoutCheck = keyof typeof LAYOUT_CHECKS;

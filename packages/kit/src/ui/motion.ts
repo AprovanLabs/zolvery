@@ -127,6 +127,29 @@ export const cheer = (el: Element | null | undefined, delay = 0, by = 7) =>
     'none',
   );
 
+/** A ring spreads once from whoever just acted. */
+export const pulse = (el: Element | null | undefined, delay = 0) =>
+  animate(
+    el,
+    [
+      {
+        outlineStyle: 'solid',
+        outlineWidth: '3px',
+        outlineColor: 'rgb(22 22 22 / 0.5)',
+        outlineOffset: '0px',
+      },
+      {
+        outlineStyle: 'solid',
+        outlineWidth: '3px',
+        outlineColor: 'rgb(22 22 22 / 0)',
+        outlineOffset: '8px',
+      },
+    ],
+    700,
+    delay,
+    'none',
+  );
+
 // When the pieces now moving on a board will have landed.
 let busyUntil = 0;
 export const occupy = (ms: number) => {

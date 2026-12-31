@@ -18,6 +18,7 @@ import {
   Load,
   Notice,
   Page,
+  Section,
   Strip,
   TextButton,
 } from '../app/ui';
@@ -36,7 +37,7 @@ import { About, BACK, GameLayout } from './layout';
 import { drop, LOCAL, localSource } from './local';
 import { type Choices, choicesFor, localBlock, playPath, SETUP, setupFor } from './model';
 import { RulesDialog } from './rules';
-import { hasChoices } from './setup';
+import { hasChoices, paced, SpeedRow } from './setup';
 import { Stage } from './stage';
 
 const BROKEN = 'Something went wrong in this game. Starting over usually helps.';
@@ -325,6 +326,13 @@ function Table({
       details={
         <>
           {boards && <Slot name="game.boards" props={slot} off={offline} />}
+          {host && paced(manifest) && host.get().seats.some((s) => s.bot) && (
+            <Section title="Preferences" aside="For every game">
+              <div className="options">
+                <SpeedRow />
+              </div>
+            </Section>
+          )}
           <About
             game={game}
             brief={t.choosing}

@@ -82,15 +82,19 @@
   text-wrap: pretty;
 }
 .z-rolehead-text[data-ask] {
+  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px;
   padding: 14px 18px 16px;
   border: var(--z-line-thin) solid transparent;
   border-radius: var(--z-radius-lg);
   background: var(--z-soft);
   transition: background var(--z-speed);
+  /* Room for two lines each of prompt and news, so that changing words move nothing below. */
+  box-sizing: content-box;
+  min-height: 126px;
 }
 .z-rolehead-text[data-mine] {
   border-color: var(--z-ink);
@@ -100,30 +104,53 @@
   border-color: var(--z-ink);
   background: color-mix(in srgb, var(--z-bad) 35%, white);
 }
+.z-rolehead-text[data-ask]:not(:has(.z-rolehead-news)) {
+  min-height: 81px;
+}
 .z-rolehead-text[data-ask] h2 {
   display: block;
   margin: 0;
-  font: 800 25px / 1.15 var(--z-display);
+  font: 800 23px / 1.15 var(--z-display);
   text-wrap: balance;
 }
-.z-rolehead-text[data-ask]:not([data-mine], [data-error]) h2 {
+.z-rolehead-text[data-ask]:not([data-mine], [data-error], [data-beat]) h2 {
   color: #3a3a40;
-  font-size: 22px;
 }
 .z-rolehead-text[data-ask] .z-rolehead-news {
   color: #45454c;
   font-size: 14.5px;
   font-weight: 500;
+  line-height: 1.35;
+}
+.z-rolehead-text[data-beat] {
+  border-color: var(--z-ink);
+  background: var(--z-paper);
 }
 .z-rolehead-at {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 10px;
+  min-width: 0;
+  height: 22px;
   color: #45454c;
   font: var(--z-font-label);
 }
+.z-rolehead-at > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.z-rolehead-at > span > svg {
+  margin-right: 6px;
+  vertical-align: -0.2em;
+}
 .z-rolehead-at b {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 2px 9px;
   border-radius: var(--z-pill);
   background: var(--z-ink);
@@ -176,6 +203,9 @@
 }
 .z-rolecard {
   justify-content: center;
+}
+.z-rolecard[data-steady] {
+  justify-content: flex-start;
 }
 .z-rolecard[data-down] {
   border-color: var(--z-faint);
@@ -264,6 +294,7 @@
 .z-roster {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
   gap: 10px;
   width: 100%;
   margin: 0;
@@ -304,7 +335,7 @@ div.z-roster-seat[data-secret] {
   background: var(--z-soft);
 }
 button.z-roster-seat {
-  border-width: var(--z-line);
+  /* The same width as a plain tile, so that turns move nothing inside. */
   box-shadow: var(--z-shadow);
   cursor: pointer;
   transition:
@@ -382,6 +413,7 @@ button.z-roster-seat[aria-pressed="true"] {
   text-decoration: line-through;
 }
 .z-roster-done {
+  display: inline-block;
   margin-left: 6px;
   color: var(--z-muted);
   font-size: 13px;
@@ -432,7 +464,7 @@ button.z-roster-seat[aria-pressed="true"] {
   background: var(--z-good);
   color: var(--z-ink);
 }
-.z-roster:has(.z-roster-mark) {
+.z-roster[data-marks] {
   row-gap: 16px;
   padding-top: 8px;
 }
@@ -448,6 +480,31 @@ button.z-roster-seat[aria-pressed="true"] {
   font-size: 11.5px;
   font-weight: 700;
   line-height: 15px;
+}
+/* Who just acted, and whom it happened to. */
+.z-roster-seat[data-acted] {
+  border-color: var(--z-ink);
+  background: var(--z-soft);
+}
+.z-roster-seat[data-acted] .z-roster-mark {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.z-roster-seat[data-hit] {
+  border-color: var(--z-ink);
+  box-shadow: inset 0 0 0 1.5px var(--z-ink);
+}
+.z-roster-seat[data-hit="bad"] .z-roster-mark {
+  background: var(--z-bad);
+}
+.z-roster-seat[data-hit="good"] .z-roster-mark {
+  background: var(--z-good);
+}
+.z-roster-seat[data-hit="hold"] .z-roster-mark {
+  background: var(--z-hold);
+}
+.z-roster-seat:is([data-acted], [data-hit]) .z-roster-note {
+  color: var(--z-ink);
 }
 .z-roster-vote {
   position: absolute;
@@ -509,6 +566,7 @@ button.z-roster-seat[aria-pressed="true"] {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   width: 100%;
 }
@@ -738,13 +796,17 @@ button.z-roster-seat[aria-pressed="true"] {
     font-size: 25px;
   }
   .z-rolehead-text[data-ask] {
+    min-height: 122px;
     padding: 10px 14px 12px;
   }
-  .z-rolehead-text[data-ask] h2 {
-    font-size: 21px;
+  .z-rolehead-text[data-ask]:not(:has(.z-rolehead-news)) {
+    min-height: 74px;
   }
-  .z-rolehead-text[data-ask]:not([data-mine], [data-error]) h2 {
-    font-size: 19px;
+  .z-rolehead-text[data-ask] h2 {
+    font-size: 20px;
+  }
+  .z-rolehead-text[data-ask] .z-rolehead-news {
+    font-size: 14px;
   }
   .z-private {
     gap: 4px;

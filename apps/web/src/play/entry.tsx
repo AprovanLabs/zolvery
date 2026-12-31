@@ -236,6 +236,7 @@ export function Entry({
                       value={choices}
                       onChange={choose}
                       online={!local}
+                      speed
                     />
                     {ranked && local && !shared && (
                       <SwitchRow

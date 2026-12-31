@@ -8,6 +8,7 @@ import {
   type Unfinished,
 } from 'zolvery/platform';
 import {
+  botWait,
   type MatchHost,
   type Observation,
   type Outcome,
@@ -17,6 +18,7 @@ import {
   type Tape,
 } from 'zolvery/runtime';
 import { ApiFailure, api, unreachable } from '../app/api';
+import { botDelay, speed } from '../app/prefer';
 import { type HostSource, Unavailable } from '../app/sources';
 
 /** A match the server runs. */
@@ -61,6 +63,30 @@ export function liveHost(
     seats: o.seats.map((s) => (s.seat === o.me ? { ...s, name: 'You' } : s)),
   });
   let seen = see(live);
+  let stepping: ReturnType<typeof setTimeout> | undefined;
+  const tell = () => {
+    for (const l of listeners) l();
+  };
+  /** Shows `next`, passing through the steps bots took to get there. */
+  const show = (next: LiveMatch, after: number) => {
+    clearTimeout(stepping);
+    stepping = undefined;
+    const end = see(next);
+    const steps =
+      speed() === 'fast' || end.run ? [] : (next.steps ?? []).filter((s) => s.seq > after);
+    const at = (i: number) => {
+      if (i >= steps.length || speed() === 'fast') {
+        stepping = undefined;
+        seen = end;
+        return tell();
+      }
+      seen = { ...end, ...steps[i], result: null };
+      stepping = setTimeout(() => at(i + 1), botWait(botDelay, seen.turn.length > 1, steps.length));
+      tell();
+    };
+    at(0);
+  };
+  if (first.steps?.length && first.status === 'open') show(first, -1);
   const update = (next: LiveMatch, always = false) => {
     if (closed || next.id !== live.id) return;
     // Replies and pushes can cross, so an older copy never replaces a newer one.
@@ -78,8 +104,11 @@ export function liveHost(
       return;
     // A match can stop counting, but never starts again.
     live = live.ranked ? next : { ...next, ranked: false };
-    seen = see(live);
-    for (const l of listeners) l();
+    if (gap > 0) show(live, seen.seq);
+    else if (!stepping) {
+      seen = see(live);
+      tell();
+    }
     follow();
   };
 
@@ -125,6 +154,13 @@ export function liveHost(
   const play = async (move: unknown): Promise<Outcome> => {
     if (closed) return { ok: false, reason: "You're not in this game" };
     try {
+      // Moving skips the rest of the bot moves being shown.
+      if (stepping) {
+        clearTimeout(stepping);
+        stepping = undefined;
+        seen = see(live);
+        tell();
+      }
       const carried = await carry?.(move, seen.seq);
       if (carried) return carried;
       const r = await send(move, seen.seq);
@@ -167,9 +203,11 @@ export function liveHost(
     update: (next) => update(next),
     reset(next) {
       if (closed || next.id !== live.id) return;
+      clearTimeout(stepping);
+      stepping = undefined;
       live = next;
       seen = see(live);
-      for (const l of listeners) l();
+      tell();
     },
     get: () => seen,
     subscribe(l) {
@@ -184,6 +222,7 @@ export function liveHost(
     close() {
       closed = true;
       clearTimeout(polling);
+      clearTimeout(stepping);
       listeners.clear();
     },
   };

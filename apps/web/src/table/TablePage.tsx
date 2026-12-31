@@ -52,7 +52,7 @@ import { GuestJoin, joinsAsGuest } from '../guest';
 import { About, BACK, GameLayout } from '../play/layout';
 import { LEVELS, playPath, verdict } from '../play/model';
 import { useIntro } from '../play/rules';
-import { SettingsForm } from '../play/setup';
+import { paced, SettingsForm, SpeedRow } from '../play/setup';
 import { Stage } from '../play/stage';
 import { type Connection, connect, type Link } from './connection';
 import { canConnect, type Direct, type DirectHost, directHost, newPeerId } from './direct';
@@ -463,6 +463,7 @@ function Setup({ table, game, me, act }: Props) {
           onChange={(n) => act('setup', { bots: { ...bots, seats: n } })}
         />
       )}
+      {offersBots && bots && paced(m) && <SpeedRow />}
     </div>
   );
 }
@@ -1025,6 +1026,11 @@ function Room({
               {ahead && <Invite table={table} game={game} primary={false} people />}
               <Setup {...props} />
               <Settings {...props} />
+              {playing && paced(game.manifest) && match.observation.seats.some((s) => s.bot) && (
+                <div className="table-settings options">
+                  <SpeedRow />
+                </div>
+              )}
               <Wiring {...props} status={playing && direct ? status : undefined} />
               {seated && (
                 <div className="table-settings">

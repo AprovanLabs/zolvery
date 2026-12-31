@@ -25,10 +25,12 @@ const SIZES = [
 ];
 const MOST = 60;
 const THINK_MS = 3000;
-const FRAME_MS = 15_000;
+const FRAME_MS = 20_000;
+/** Moves played one after another to see whether the layout stays put. */
+const STEPS = 6;
 
-/** Moves that lead to the middle of a match. */
-async function midway(rules: Rules, config: MatchConfig): Promise<LoggedMove[]> {
+/** Moves that lead to the middle of a match, and a few more for a short one. */
+async function midway(rules: Rules, config: MatchConfig) {
   let match = await rules.call('start', config);
   const moves: LoggedMove[] = [];
   const until = Date.now() + THINK_MS;
@@ -42,7 +44,9 @@ async function midway(rules: Rules, config: MatchConfig): Promise<LoggedMove[]> 
     match = step.match;
     moves.push({ seat, move });
   }
-  return match.result ? moves.slice(0, moves.length >> 1) : moves;
+  if (!match.result) return { moves, half: moves.length };
+  const half = moves.length >> 1;
+  return { moves: moves.slice(0, Math.max(half, Math.min(STEPS, moves.length - 1))), half };
 }
 
 function measure(
@@ -50,21 +54,32 @@ function measure(
   host: LocalHost,
   { width, height }: { width: number; height: number },
   middle: number,
+  steps = 0,
 ) {
   const out: Found[] = [];
+  const looks = (middle ? 2 : 1) + (steps ? 1 : 0);
+  let at = 0;
   let done: (f: Found[]) => void;
   const work = new Promise<Found[]>((ok) => {
     done = ok;
   });
   const debug = async (op: string, args: Record<string, unknown>) => {
+    if (op === 'step') {
+      if (at < steps) await host.history!.seek(++at);
+      return {};
+    }
     if (op === 'next') {
-      if (out.length >= (middle ? 2 : 1)) return { go: false };
+      if (out.length >= looks) return { go: false };
+      if (out.length === 2) {
+        await host.history!.seek(0);
+        return { go: true, wait: 400, steps, gap: 300 };
+      }
       if (out.length) await host.history!.seek(middle);
       return { go: true, wait: 400 };
     }
     if (op === 'found') {
       out.push(readFound(args.found));
-      if (out.length >= (middle ? 2 : 1)) setTimeout(() => done(out));
+      if (out.length >= looks) setTimeout(() => done(out));
     }
     return {};
   };
@@ -84,11 +99,12 @@ export async function scanLayout(build: ScanBuild, day: string): Promise<CheckRe
   const config = trial(m, await deriveSeed('zolvery-layout', '1'), day, build.content);
   const play: Playthrough | null = m.hasBot ? null : build.playthrough;
   const used = play?.config ?? config;
-  const moves = play
-    ? play.moves.slice(0, play.moves.length >> 1)
+  const none = { moves: [] as LoggedMove[], half: 0 };
+  const { moves, half } = play
+    ? { moves: play.moves.slice(0, play.moves.length >> 1), half: play.moves.length >> 1 }
     : m.hasBot
-      ? await midway(rules, config).catch(() => [])
-      : [];
+      ? await midway(rules, config).catch(() => none)
+      : none;
   const options = { history: true, everySeat: true, botDelayMs: 600_000 };
   const seen: { where: string; found: Found }[] = [];
   for (const size of SIZES) {
@@ -98,11 +114,17 @@ export async function scanLayout(build: ScanBuild, day: string): Promise<CheckRe
       host = await createLocalHost(rules, m, used, { ...options, replay: moves }).catch(() =>
         createLocalHost(rules, m, config, options),
       );
-      const middle = host.log.length;
+      const middle = Math.min(half, host.log.length);
+      // One run of moves is enough to notice a restless layout.
+      const steps =
+        size.width === PHONE && middle && host.log.length >= 4
+          ? Math.min(STEPS, host.log.length)
+          : 0;
       await host.history!.seek(0);
-      const [start, mid] = await measure(build.frame, host, size, middle);
+      const [start, mid, run] = await measure(build.frame, host, size, middle, steps);
       seen.push({ where: `${size.name}, start`, found: start });
       if (mid) seen.push({ where: `${size.name}, mid-game`, found: mid });
+      if (run) seen.push({ where: `${size.name}, first moves`, found: run });
     } catch (e) {
       return [
         {

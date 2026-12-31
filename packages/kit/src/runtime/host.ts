@@ -3,6 +3,7 @@ import { checkPoint, movedTo, type RunLink, type RunPoint } from '../realtime/li
 import { checkTape, replayTape, startOf, type Tape } from '../realtime/tape';
 import { checkMove } from './check';
 import { isVersus } from './manifest';
+import { type BotDelay, botWait } from './prefer';
 import type { LoggedMove, Manifest, Match, MatchConfig } from './protocol';
 import type { Rules } from './rules';
 
@@ -58,7 +59,7 @@ export interface History {
 
 export interface LocalOptions {
   /** Pause before each bot move. */
-  botDelayMs?: number;
+  botDelayMs?: BotDelay;
   /** Called when the rules themselves fail. */
   onError?: (error: Error) => void;
   /** Keeps every state so the match can be rewound. */
@@ -119,6 +120,13 @@ export async function playBot(
   const step = await rules.call('move', { match, seat, move });
   if (!step.ok) throw new Error(`The bot made an illegal move: ${step.reason}`);
   return { match: step.match, played: { seat, move } };
+}
+
+/** Bot moves played in a row since a person last moved. */
+function streak(match: Match, log: readonly LoggedMove[]) {
+  let n = 0;
+  while (n < log.length && n < 100 && match.seats[log[log.length - 1 - n].seat]?.bot) n++;
+  return n;
 }
 
 /** Most bot moves played in one go. */
@@ -185,7 +193,7 @@ export async function createLocalHost(
   rules: Rules,
   manifest: Manifest,
   config: MatchConfig,
-  { botDelayMs = 450, onError, history = false, replay = [], everySeat = false }: LocalOptions = {},
+  { botDelayMs, onError, history = false, replay = [], everySeat = false }: LocalOptions = {},
 ): Promise<LocalHost> {
   const many = isVersus(manifest);
   // One person plays a real-time match on one device, so bots take the other seats.
@@ -262,13 +270,16 @@ export async function createLocalHost(
   const schedule = () => {
     clearTimeout(timer);
     if (closed || paused || !match.turn.some((s) => match.seats[s].bot)) return;
-    timer = setTimeout(() => {
-      serial(async () => {
-        if (closed || paused) return;
-        const r = await playBot(rules, match);
-        if (r) await commit(r.match, r.played);
-      }).catch((e) => !closed && onError?.(e));
-    }, botDelayMs);
+    timer = setTimeout(
+      () => {
+        serial(async () => {
+          if (closed || paused) return;
+          const r = await playBot(rules, match);
+          if (r) await commit(r.match, r.played);
+        }).catch((e) => !closed && onError?.(e));
+      },
+      botWait(botDelayMs, match.turn.length > 1, streak(match, log) + 1),
+    );
   };
   schedule();
 

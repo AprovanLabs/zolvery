@@ -185,6 +185,21 @@ describe('matches', () => {
     expect((await board('duel', 'wins')).rows).toHaveLength(1);
   });
 
+  it('sends what a player saw while bots answered', async () => {
+    const hidden = defineGame({
+      ...duel,
+      name: 'Hidden',
+      view: (s: any, seat: number | null) => ({ mine: seat === null ? null : s.hits[seat] }),
+    } as any);
+    await a.publish('hidden', hidden);
+    const ann = a.as('ann');
+    const { body: m } = await ann('/matches', { game: 'hidden' });
+    expect(m.steps).toEqual([{ seq: 0, turn: [1], state: { mine: 0 } }]);
+    const r = await ann(`/matches/${m.id}/moves`, { move: ['hit'], seq: 1 });
+    expect(r.body.match.steps).toEqual([{ seq: 2, turn: [1], state: { mine: 1 } }]);
+    expect(JSON.stringify(r.body)).not.toContain(matches().get(m.id)!.match!.seed);
+  });
+
   it('survives republishing and replaces matches whose version is gone', async () => {
     await a.play('ann', 'daily', ['stop']);
     const old = (await a.as('bob')('/matches', { game: 'daily' })).body;

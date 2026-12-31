@@ -42,15 +42,34 @@ svg.sk-art {
 }
 
 /* The sky */
+.sly-kites .z-council > .z-rolehead {
+  display: flex;
+}
 .sk-sky.z-panel {
   gap: 6px;
   padding: 10px 12px 10px;
 }
+.sk-sky > header {
+  flex-wrap: nowrap;
+  min-height: 22px;
+}
 .sk-sky > header h3 {
+  min-width: 0;
+  overflow: hidden;
   font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-sky > header h3 small {
+  margin-left: 4px;
+  color: var(--z-muted);
+  font: 500 13px / 1 var(--z-body);
+}
+.sk-sky .z-meter {
+  flex: none;
 }
 .sk-field {
-  --sk-h: calc(180px * var(--z-grow, 1));
+  --sk-h: calc(176px * var(--z-grow, 1));
   display: flex;
   width: 100%;
 }
@@ -102,10 +121,48 @@ svg.sk-art {
   color: var(--z-ink);
   font: inherit;
   text-align: center;
+  transition:
+    background calc(var(--z-speed) * 2),
+    border-color calc(var(--z-speed) * 2);
 }
 .sk-flyer[data-now] {
   border-color: var(--z-used);
   background: var(--z-soft);
+}
+.sk-flyer[data-acted] {
+  border-color: var(--z-ink);
+  animation: sk-acted calc(var(--z-speed) * 4) ease-out;
+}
+.sk-flyer[data-acted] .sk-mark {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.sk-flyer[data-hit] {
+  border-color: var(--z-ink);
+  border-style: dashed;
+}
+.sk-flyer[data-hit="bad"] {
+  border-style: solid;
+  animation: sk-hit calc(var(--z-speed) * 4) 0.2s ease-in-out;
+}
+.sk-flyer[data-hit="bad"] .sk-mark {
+  background: var(--z-bad);
+}
+.sk-flyer[data-hit="hold"] .sk-mark {
+  background: var(--z-hold);
+}
+@keyframes sk-acted {
+  40% {
+    scale: 1.03;
+  }
+}
+@keyframes sk-hit {
+  25% {
+    translate: -4px 0;
+  }
+  60% {
+    translate: 3px 0;
+  }
 }
 .sk-flyer[data-won] {
   border-color: var(--z-ink);
@@ -139,11 +196,10 @@ button.sk-flyer[aria-pressed="true"] {
   border-bottom: var(--z-line-thin) solid var(--z-ink);
 }
 .sk-col {
+  --sk-glide: calc(var(--z-speed) * 5) cubic-bezier(0.4, 0.1, 0.2, 1);
   position: absolute;
   inset: 0;
   display: block;
-  width: 100%;
-  height: 100%;
 }
 .sk-line {
   position: absolute;
@@ -151,43 +207,76 @@ button.sk-flyer[aria-pressed="true"] {
   right: 0;
   border-top: 1.5px dashed var(--z-faint);
 }
-.sk-fly > .sk-strings {
+.sk-fly,
+.sk-strings {
   position: absolute;
-  top: 70%;
-  left: 0;
-  width: 100%;
-  max-width: none;
-  height: var(--sk-h);
-  fill: none;
-  stroke: var(--z-faint);
-  stroke-width: 1.5;
+  top: 0;
+  left: 50%;
+  display: block;
+  width: min(88%, 104px);
+  height: 100%;
+  margin-left: calc(min(88%, 104px) / -2);
 }
 .sk-fly {
-  position: absolute;
-  left: 50%;
-  display: flex;
-  width: min(80%, 92px);
-  translate: -50% -50%;
-  transition: top calc(var(--z-speed) * 4) var(--z-spring);
+  transition: translate var(--sk-glide);
 }
-.sk-fly > svg {
-  position: relative;
+.sk-strings {
+  max-width: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--z-muted);
+  stroke-width: 1.5;
+  transform-origin: 50% 100%;
+  transition: scale var(--sk-glide);
+}
+.sk-strings path {
+  vector-effect: non-scaling-stroke;
+}
+.sk-peg {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 12px;
+  height: 6px;
+  translate: -50% 0;
+  border-radius: 6px 6px 0 0;
+  background: var(--z-ink);
+}
+.sk-kite {
+  position: absolute;
+  top: 0;
   display: block;
-  width: 50%;
-  max-width: 38px;
+  width: min(44%, 30px);
+  translate: -50% -50%;
+}
+.sk-col[data-pair] .sk-kite {
+  width: min(42%, 26px);
+}
+.sk-kite > svg {
+  display: block;
+  width: 100%;
   height: auto;
-  margin: 0 auto;
   overflow: visible;
 }
-.sk-col[data-pair] .sk-fly > svg {
-  width: 46%;
-  max-width: 32px;
+.sk-kite > svg.sk-art {
+  width: 124%;
+  height: auto;
+  margin: -12%;
 }
-.sk-col[data-pair] .sk-fly > svg:last-child {
-  translate: 0 4px;
+.sk-change {
+  position: absolute;
+  top: -44px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0 6px;
+  border-radius: var(--z-pill);
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font: 800 13px / 18px var(--z-display);
+  animation: z-rise calc(var(--z-speed) * 3) ease-out backwards;
 }
-.sk-col[data-pair] .sk-fly > svg.sk-art {
-  max-width: 38px;
+.sk-change[data-low] {
+  top: 26px;
 }
 .sk-aim {
   opacity: 0.35;
@@ -219,19 +308,31 @@ button.sk-flyer[aria-pressed="true"] {
 }
 .sk-who {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 1px;
   padding: 6px 3px 6px;
   line-height: 1.25;
 }
-.sk-who b {
+.sk-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   max-width: 100%;
+}
+.sk-who b {
+  min-width: 0;
   overflow: hidden;
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .sk-height {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 24px;
   font: var(--z-font-number);
 }
 .sk-height > span {
@@ -242,46 +343,226 @@ button.sk-flyer[aria-pressed="true"] {
 }
 .sk-flyer[data-out] .sk-height {
   font: var(--z-font-label);
-  line-height: 22px;
+}
+.sk-notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 0 2px;
+  height: 18px;
 }
 .sk-note {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 3px;
+  border: 1.5px solid transparent;
+  border-radius: 7px;
   color: var(--z-muted);
   font-size: 12px;
-  overflow-wrap: anywhere;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sk-note[data-secret] {
-  padding: 0 5px;
   border: 1.5px dashed var(--z-hush);
-  border-radius: 7px;
   color: var(--z-ink);
   font-weight: 700;
 }
 .sk-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   color: var(--z-muted);
   font-size: 12px;
   text-align: center;
+}
+.sk-key i {
+  flex: none;
+  width: 22px;
+  border-top: 1.5px dashed var(--z-faint);
+}
+
+/* The move on the table */
+.sk-stage {
+  --sk-stage: 236px;
+  justify-content: flex-start;
+}
+.sk-stage > .sk-scene:not([data-small]) {
+  margin-block: auto;
+}
+.sk-stage > .sk-scene[data-small] + .z-controls {
+  margin-top: auto;
+}
+.sk-stage > .z-controls:empty {
+  display: none;
+}
+.sk-scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 480px;
+  text-align: center;
+  animation: z-rise calc(var(--z-speed) * 3) ease-out backwards;
+}
+.sk-scene:has(.sk-deed[data-alone]) {
+  grid-template-columns: auto auto;
+  justify-content: center;
+  column-gap: 32px;
+}
+.sk-idle {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--z-muted);
+  font-weight: 600;
+}
+.sk-idle .sk-diamond {
+  width: 30px;
+}
+.sk-side {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.sk-side b {
+  max-width: 100%;
+  overflow: hidden;
+  font: 800 20px / 1.2 var(--z-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sk-side small {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.sk-side[data-wait] small {
+  color: var(--z-ink);
+  animation: z-wait 0.8s ease-in-out infinite alternate;
+}
+.sk-reply {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 2px 9px 2px 5px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: var(--z-pill);
+  font: var(--z-font-label);
+  animation: z-rise calc(var(--z-speed) * 3) ease-out backwards;
+}
+.sk-reply svg.sk-art {
+  width: 20px;
+  height: 20px;
+}
+.sk-deed {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 15px;
+}
+.sk-deed:not([data-alone]) .sk-deed-art::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 4px);
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--z-faint);
+  border-right: 2px solid var(--z-faint);
+  transform: translateY(-50%) rotate(45deg);
+}
+.sk-deed-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  box-shadow: var(--z-shadow-sm);
+  animation: sk-play calc(var(--z-speed) * 4) ease-out backwards;
+}
+@keyframes sk-play {
+  from {
+    opacity: 0;
+    translate: -36px 0;
+  }
+}
+.sk-deed-art svg.sk-art {
+  width: 60px;
+  height: 60px;
+}
+.sk-deed em {
+  padding: 1px 10px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-soft);
+  font: 700 13px / 18px var(--z-body);
+  white-space: nowrap;
+  animation: z-land calc(var(--z-speed) * 3) var(--z-spring) backwards;
+}
+.sk-deed em[data-bad] {
+  background: var(--z-bad);
+}
+.sk-scene[data-small] {
+  gap: 10px;
+}
+.sk-scene[data-small] .sk-side b {
+  font-size: 16px;
+}
+.sk-scene[data-small] .sk-deed-art {
+  width: 48px;
+  height: 48px;
+  box-shadow: none;
+}
+.sk-scene[data-small] .sk-deed-art svg.sk-art {
+  width: 32px;
+  height: 32px;
+}
+.sk-scene[data-small] .sk-deed {
+  gap: 2px;
+  font-size: 13px;
 }
 
 /* Moves */
 :is(.sk-moves, .sk-answers) .z-tile > b {
   display: grid;
   justify-items: center;
-  gap: 4px;
-  font-size: 17px;
+  gap: 2px;
+  font-size: 16px;
+}
+.sk-moves {
+  gap: 8px;
+}
+.sk-moves svg.sk-art {
+  width: 28px;
+  height: 28px;
+}
+.sk-moves .z-tile > small {
+  font-size: 12px;
 }
 .sk-moves .z-tile:disabled .sk-art {
   opacity: 0.35;
 }
 .sk-moves .z-tile {
   position: relative;
-  padding-block: 8px;
+  gap: 2px;
+  padding-block: 6px;
 }
 .sk-held::after {
   content: "Yours";
   position: absolute;
-  top: 5px;
+  top: -8px;
   right: 6px;
   padding: 0 5px;
+  background: var(--z-paper);
   border: 1.5px dashed var(--z-hush);
   border-radius: 6px;
   color: var(--z-ink);
@@ -292,14 +573,19 @@ button.sk-flyer[aria-pressed="true"] {
 }
 
 /* Hand */
+.sk-mine.z-private {
+  gap: 4px;
+  padding-block: 8px;
+}
 .sk-hand {
   display: flex;
   align-items: center;
   gap: 16px;
 }
 .sk-mine .z-hand {
-  --z-card-w: 66px;
+  --z-card-w: 56px;
   flex: none;
+  min-width: 120px;
   flex-wrap: nowrap;
   width: auto;
   gap: 8px;
@@ -307,10 +593,15 @@ button.sk-flyer[aria-pressed="true"] {
   container-type: normal;
 }
 .sk-secret {
+  flex: 1;
+  min-height: 4.05em;
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.35;
   text-wrap: pretty;
+}
+.sk-secret[data-off] {
+  color: var(--z-muted);
 }
 
 .sk-guide {
@@ -377,16 +668,47 @@ button.sk-flyer[aria-pressed="true"] {
   font-size: 12.5px;
 }
 
+@container (min-width: 780px) {
+  .sly-kites .z-rolehead-text[data-ask] {
+    min-height: 106px;
+  }
+  .sly-kites .z-council-cols {
+    grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr);
+  }
+  .sk-field {
+    --sk-h: calc(250px * var(--z-grow, 1));
+  }
+  .sk-stage {
+    --sk-stage: 250px;
+  }
+}
 @media (max-width: 520px) {
   .sk-sky.z-panel {
     padding: 8px 6px;
   }
   .sk-sky > header {
-    flex-wrap: nowrap;
     padding-inline: 6px;
   }
+  .sly-kites .z-council {
+    gap: 12px;
+  }
+  .sly-kites .z-council-cols > * {
+    gap: 10px;
+  }
   .sk-field {
-    --sk-h: 140px;
+    --sk-h: 150px;
+  }
+  .sk-scale span:nth-child(even) {
+    display: none;
+  }
+  .sk-top {
+    height: 24px;
+  }
+  .sk-scale {
+    margin-top: 26px;
+  }
+  .sk-who {
+    padding-block: 3px;
   }
   .sk-scale {
     width: 14px;
@@ -397,14 +719,34 @@ button.sk-flyer[aria-pressed="true"] {
   .sk-sky > header h3 {
     font-size: 14px;
   }
-  .sk-sky .z-meter {
-    flex: none;
+  .sk-sky > header h3 small {
+    font-size: 12px;
+  }
+  .sk-kite {
+    width: min(40%, 24px);
+  }
+  .sk-col[data-pair] .sk-kite {
+    width: min(40%, 21px);
+  }
+  .sk-change {
+    top: -38px;
+  }
+  .sk-change[data-low] {
+    top: 20px;
   }
   .sk-flyers {
     gap: 2px;
   }
+  .sk-field[data-many] .sk-name {
+    flex-direction: column;
+    gap: 0;
+  }
   .sk-field[data-many] .sk-who b {
+    max-width: 100%;
     font-size: 12.5px;
+  }
+  .sk-field[data-many] .sk-notes {
+    height: 36px;
   }
   .sk-field[data-many] .sk-mark {
     max-width: 100%;
@@ -413,18 +755,30 @@ button.sk-flyer[aria-pressed="true"] {
     font-size: 10px;
   }
   .sk-field[data-many] .sk-note {
-    font-size: 11px;
+    padding: 0 2px;
+    font-size: 10.5px;
   }
-  .sk-moves {
+  .sk-stage {
+    --sk-stage: 226px;
+  }
+  .sk-stage > .sk-scene:not([data-small]) {
+    margin-block: 16px 0;
+  }
+  .sk-stage > .sk-scene[data-small] + .z-controls {
+    margin-top: 0;
+  }
+  .sly-kites .z-rolehead-text[data-ask] {
+    min-height: 141px;
+  }
+  .sk-scene {
     gap: 8px;
   }
-  .sk-moves .z-tile {
-    padding-top: 22px;
+  .sk-side b {
+    font-size: 17px;
   }
-  .sk-held::after {
-    top: 4px;
-    right: 50%;
-    translate: 50% 0;
+  .sk-moves svg.sk-art {
+    width: 26px;
+    height: 26px;
   }
   :is(.sk-moves, .sk-answers) .z-tile > b {
     font-size: 15px;
@@ -433,9 +787,18 @@ button.sk-flyer[aria-pressed="true"] {
     font-size: 12px;
   }
   .sk-mine .z-hand {
-    --z-card-w: 58px;
+    --z-card-w: 46px;
+    min-width: 100px;
   }
   .sk-hand {
     gap: 12px;
+  }
+  .sk-secret {
+    font-size: 13.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-side[data-wait] small {
+    animation: none;
   }
 }

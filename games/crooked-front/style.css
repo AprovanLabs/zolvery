@@ -186,3 +186,13 @@
     width: min(100%, 320px);
   }
 }
+.cf-idle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--z-muted);
+  font-weight: 600;
+  text-align: center;
+  animation: z-rise calc(var(--z-speed) * 3) ease-out backwards;
+}

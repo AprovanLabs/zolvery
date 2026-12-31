@@ -1,6 +1,7 @@
 // Setup controls drawn from a game's manifest.
 import { useEffect, useState } from 'react';
-import type { Manifest, Setting, Settings, SettingValue, Strength } from 'zolvery/runtime';
+import type { Manifest, Setting, Settings, SettingValue, Speed, Strength } from 'zolvery/runtime';
+import { prefer, SPEED_OPTIONS, useSpeed } from '../app/prefer';
 import { ChoiceRow, More, SelectRow, SwitchRow } from '../app/ui';
 import { type Choices, countsFor, LEVELS, opponentsFor } from './model';
 
@@ -82,6 +83,21 @@ export function SettingsForm({
   );
 }
 
+/** Whether computer players take turns in this game, so their speed matters. */
+export const paced = (m: Manifest) => m.hasBot && m.seats.max > 1 && !m.realtime;
+
+/** How quickly computer players take their turns, in every game. */
+export function SpeedRow() {
+  return (
+    <ChoiceRow<Speed>
+      label="Computer speed"
+      value={useSpeed()}
+      options={SPEED_OPTIONS}
+      onChange={(speed) => prefer({ speed })}
+    />
+  );
+}
+
 /** Whether a table has anything to choose. */
 export const hasChoices = (m: Manifest, online = false) =>
   countsFor(m, online).length > 1 ||
@@ -99,12 +115,15 @@ export function SetupForm({
   value,
   onChange,
   online = false,
+  speed = false,
 }: {
   manifest: Manifest;
   value: Choices;
   onChange: (value: Choices) => void;
   /** True when the table can't be shared on one device. */
   online?: boolean;
+  /** True to offer the player's choice of computer speed. */
+  speed?: boolean;
 }) {
   const counts = countsFor(manifest, online);
   const [level, setLevel] = useState<Strength>(
@@ -142,6 +161,7 @@ export function SetupForm({
           }}
         />
       )}
+      {speed && paced(manifest) && value.count > 1 && value.opponent !== 'person' && <SpeedRow />}
       <SettingsForm
         open
         defs={manifest.settings}

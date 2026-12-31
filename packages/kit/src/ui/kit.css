@@ -1581,3 +1581,76 @@ button.z-cardgroup:focus-visible {
   text-align: center;
   white-space: nowrap;
 }
+
+/* Places that keep their size between turns. */
+.z-steady {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+.z-steady[data-room],
+.z-controls[data-room] {
+  min-height: var(--z-steady);
+}
+.z-controls:is([data-steady], [data-room]):empty {
+  display: flex;
+}
+
+/* Who just acted, and how long the moment lasts. */
+.z-beat-who {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: var(--z-pill);
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font: var(--z-font-label);
+  animation: z-rise calc(var(--z-speed) * 2.5) ease-out backwards;
+}
+[data-beat="bad"] .z-beat-who,
+[data-beat="good"] .z-beat-who,
+[data-beat="hold"] .z-beat-who {
+  color: var(--z-ink);
+  box-shadow: inset 0 0 0 1.5px var(--z-ink);
+}
+[data-beat="bad"] .z-beat-who {
+  background: var(--z-bad);
+}
+[data-beat="good"] .z-beat-who {
+  background: var(--z-good);
+}
+[data-beat="hold"] .z-beat-who {
+  background: var(--z-hold);
+}
+.z-beat-time {
+  position: absolute;
+  right: 18px;
+  bottom: 6px;
+  left: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--z-ink);
+  opacity: 0.25;
+  transform-origin: left;
+  animation: z-drain linear both;
+}
+@keyframes z-drain {
+  to {
+    scale: 0 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .z-beat-time {
+    display: none;
+  }
+}
+.z-seat[data-hit] {
+  box-shadow: inset 0 0 0 2px var(--z-ink);
+}
+.z-status[data-beat]:not([data-turn], [data-tone]) > span {
+  color: var(--z-ink);
+  font-weight: 700;
+}

@@ -20,6 +20,7 @@ import {
   type Stance,
   seatColor,
   Talk,
+  useBeat,
   useCover,
   useDraft,
   useKeys,
@@ -27,6 +28,7 @@ import {
   usePace,
   useRecord,
   useSend,
+  useStanceBeat,
   useStanceWords,
   useTable,
   type ViewProps,
@@ -165,7 +167,67 @@ export default function View({
   const words = useStanceWords();
   const [error, setError] = useState('');
   const send = useSend((o) => setError(o.ok ? '' : o.reason));
-  const pace = usePace(v.searches, 0, 520);
+  const pace = usePace(v.searches, 0, 520, true);
+  const stanceBeat = useStanceBeat();
+  const beat = useBeat(v, (a, b) => {
+    if (b.searches.length > a.searches.length) {
+      const n = b.searches.length;
+      const x = b.searches[n - 1];
+      const got = x.reading === FOUND;
+      const soon = CHECK - n;
+      const after =
+        b.ending === 'found'
+          ? 'Every beacon is found.'
+          : b.ending === 'lost'
+            ? 'Too few searches left to find the rest.'
+            : soon === 0
+              ? 'Time to decide who the jammer is.'
+              : soon > 0 && soon <= 2
+                ? `Vote in ${plural(soon, 'search', 'searches')}.`
+                : '';
+      const what = got
+        ? `${foundIn(b.searches).length} of ${BEACONS} found.`
+        : x.reading === FAR
+          ? 'No beacon within 2 squares.'
+          : `A beacon is ${plural(x.reading, 'square')} away.`;
+      return {
+        by: x.seat,
+        text: got
+          ? `${table.say(x.seat, 'find', 'finds')} a beacon at ${square(x.cell)}!`
+          : `${table.say(x.seat, 'search', 'searches')} ${square(x.cell)} and ${table.name(x.seat) === 'You' ? 'report' : 'reports'} ${mark(x.reading)}.`,
+        detail: `${what} ${after}`.trim(),
+        mark: got ? 'Beacon' : mark(x.reading),
+        tone: got ? 'good' : b.ending ? 'bad' : undefined,
+        long: b.phase !== 'search',
+      };
+    }
+    if (a.phase === 'talk' && a.speaker !== null && a.speaker !== me && b.speaker !== a.speaker)
+      return stanceBeat(a.speaker, b.stances[a.speaker]);
+    if (!a.votes.length && b.votes.length) {
+      const hit = caught(b);
+      const who = b.accused === null ? '' : table.name(b.accused);
+      const is = who === 'You' ? 'You are' : `${who} is`;
+      return {
+        at: b.accused,
+        text:
+          b.accused === null
+            ? 'The vote was tied.'
+            : hit !== null
+              ? `${is} the jammer!`
+              : `${is} a seeker.`,
+        detail:
+          b.accused === null
+            ? 'Nobody was checked.'
+            : hit !== null
+              ? `The table gains ${BONUS} searches and the faking stops.`
+              : 'The jammer is still hidden.',
+        hit: hit !== null ? 'Caught' : 'Cleared',
+        tone: hit !== null ? 'good' : 'bad',
+        long: true,
+      };
+    }
+    return null;
+  });
   const [d, setD] = useDraft(BLANK, `${v.phase}:${v.searches.length}:${v.speaker}`);
   const set = (next: Partial<Draft>) => setD({ ...d, ...next });
   useKeys((key) => {
@@ -178,14 +240,17 @@ export default function View({
     .slice(0, pace.shown)
     .map((x) => (!voted && x.was ? { seat: x.seat, cell: x.cell, reading: x.was } : x));
   const found = foundIn(searches);
-  const over = !!result && !pace.busy;
-  const phase = pace.busy ? 'search' : v.phase;
+  const busy = pace.busy || beat.busy;
+  const over = !!result && !busy;
+  // The last search before a vote or the end stays on the map while it is told.
+  const telling = beat.busy && beat.by !== null && v.phase !== 'search';
+  const phase = pace.busy || telling ? 'search' : v.phase;
   const searching = phase === 'search' && !over;
   const judging = (phase === 'talk' || phase === 'vote') && !over;
-  const active = myTurn && !result && !pace.busy && me !== null;
+  const active = myTurn && !result && !busy && me !== null;
   const role = me === null ? null : v.roles[me];
-  const open = cover.open && !(result && pace.busy);
-  const full = record && !(result && pace.busy);
+  const open = cover.open && !(result && busy);
+  const full = record && !(result && busy);
   const exposed = voted ? caught(v) : null;
   const accused = voted ? v.accused : null;
   const budget = voted || caught(v) === null ? v.budget : v.budget - BONUS;
@@ -206,6 +271,7 @@ export default function View({
   });
   const last = searches[searches.length - 1];
   const looked = d.look === null ? null : at.get(d.look);
+  const told = !looked && beat.busy && last && beat.by === last.seat ? last : undefined;
   const focus = !full ? null : (d.who ?? (phase === 'talk' ? (d.stance?.target ?? null) : null));
   const recent = (n: number) => n >= searches.length - v.roles.length;
 
@@ -295,7 +361,7 @@ export default function View({
       ) : undefined,
       piece: secret ? 'b' : false,
       label: secret ? `${square(i)}, hidden beacon` : square(i),
-      className: ['cb-cell', reach(looked?.x, i), secret && !over && 'cb-mine']
+      className: ['cb-cell', reach(looked?.x ?? told, i), secret && !over && 'cb-mine']
         .filter(Boolean)
         .join(' '),
       selected: active && searching ? d.cell === i : undefined,
@@ -432,7 +498,7 @@ export default function View({
       <Grid
         columns={SIZE}
         look="framed"
-        maxCell={searching ? 56 : 58}
+        maxCell={56}
         gap={4}
         motion="place"
         label="Map"
@@ -448,6 +514,7 @@ export default function View({
     <Roster
       seatColors
       seat={seat}
+      beat={beat}
       picked={d.who}
       onPick={
         searching || (!active && !full)
@@ -464,6 +531,7 @@ export default function View({
       prompt={status}
       error={error || null}
       held={pace.busy}
+      beat={looked && !beat.busy ? undefined : beat}
       active={active}
       news={news}
       secret={secret}
@@ -506,7 +574,7 @@ export default function View({
           }
         >
           {map}
-          <Controls className="cb-act">
+          <Controls className="cb-act" height={me !== null ? 60 : undefined}>
             {active &&
               d.cell !== null &&
               (report !== null ? (
@@ -540,7 +608,7 @@ export default function View({
     <Board accent="sand" width={1000} className="cb">
       <Council head={header} side={map}>
         {roster}
-        <Controls className="cb-act">
+        <Controls className="cb-act" height={me !== null ? 60 : undefined}>
           {active && phase === 'talk' ? (
             <Talk
               about={d.who}

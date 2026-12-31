@@ -20,7 +20,7 @@ Moderators unlist and relist any listed game from **About** on its page, and fin
 
 `scanGame` in `packages/kit/src/maker/scan.ts` is the stricter tier of `checkGame`, turned on with `scan`. Throw `warn()` from a check to advise without blocking. `known: false` suits a dry run that can't see uploads or playthroughs.
 
-`packages/kit/src/view/probe.ts` measures layout inside a frame built with `probe`. `apps/web/src/review/layout.ts` runs it at 360 and 900 pixels, at the start and mid-game. It compares the `Token` and `Figure` pieces of different seats, so a new kind of piece belongs in its list. Findings from the maker's browser are advice only.
+`packages/kit/src/view/probe.ts` measures layout inside a frame built with `probe`. `apps/web/src/review/layout.ts` runs it at 360 and 900 pixels, at the start and mid-game. On the phone it also plays the first moves one by one and `packages/kit/src/view/shift.ts` judges whether the main parts stay put. It compares the `Token` and `Figure` pieces of different seats, so a new kind of piece belongs in its list. Findings from the maker's browser are advice only.
 
 ## Daily content
 

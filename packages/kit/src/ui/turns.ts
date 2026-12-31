@@ -1,7 +1,9 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { Seat } from '../api';
 import { type Play, type PlayingCard, type TrickRules, trickWinner } from '../play/cards';
+import { SPEEDS } from '../runtime/prefer';
 import { MatchContext } from '../view/context';
+import { useSpeed } from '../view/prefer';
 import { still } from './motion';
 import {
   advance,
@@ -19,6 +21,17 @@ import {
   type TrickHand,
   waiting,
 } from './pace';
+
+/** Stretches a pause to the speed the player chose. */
+function useStretch() {
+  const speed = useSpeed();
+  const { scale, ms: gap } = SPEEDS[speed];
+  return {
+    scale,
+    /** The pause between plays that arrive together. */
+    step: (ms: number) => (speed === 'fast' ? ms : Math.min(2600, Math.max(ms * scale, gap * 0.8))),
+  };
+}
 
 /**
  * Shows tricks at a pace people can follow. Cards that arrive together land
@@ -58,12 +71,15 @@ export function useTrick<T extends Taken>(
   latest.current = table;
 
   const busy = waiting(pace);
+  const stretch = useStretch();
+  const rest = Math.min(Math.max(hold, 2600), hold * stretch.scale);
+  const gap = stretch.step(step);
   useEffect(() => {
     if (!waiting(kept)) return;
-    const ms = kept.stage === 'hold' ? hold : kept.stage === 'sweep' ? (still() ? 0 : 280) : step;
+    const ms = kept.stage === 'hold' ? rest : kept.stage === 'sweep' ? (still() ? 0 : 280) : gap;
     const t = setTimeout(() => setKept(advance(kept, latest.current)), ms);
     return () => clearTimeout(t);
-  }, [kept, hold, step]);
+  }, [kept, rest, gap]);
 
   const past = !pace.held && !pace.shown.length && !!table.last;
   const done = pace.held ? (pace.stage === 'play' ? null : pace.held) : past ? table.last : null;
@@ -108,14 +124,15 @@ export function useTrick<T extends Taken>(
  * `key` starts again from `from`. What is there at first shows at once.
  */
 export function useReveal(count: number, key: string | number = 0, ms = 380, from = 0) {
+  const { scale } = useStretch();
   const [at, setAt] = useState({ key, n: count });
   const n = Math.min(at.key === key ? at.n : from, count);
   if (at.key !== key || n !== at.n) setAt({ key, n });
   useEffect(() => {
     if (at.n >= count) return;
-    const t = setTimeout(() => setAt({ key: at.key, n: at.n + 1 }), ms);
+    const t = setTimeout(() => setAt({ key: at.key, n: at.n + 1 }), ms * scale);
     return () => clearTimeout(t);
-  }, [at, count, ms]);
+  }, [at, count, ms, scale]);
   return n;
 }
 
@@ -123,22 +140,35 @@ export function useReveal(count: number, key: string | number = 0, ms = 380, fro
  * Shows a growing list of plays, such as discards, at a pace people can
  * follow. Plays that arrive together land one by one, and one's own land at
  * once. A long backlog skips ahead. Hold moves back while `busy`. A new `key`
- * starts over.
+ * starts over. `ms` is the pause at the fastest speed; slower speeds stretch it.
+ * With `beats`, a `useBeat` tells the plays at slower speeds and this holds
+ * nothing back there.
  */
-export function usePace(plays: readonly { seat: Seat }[], key: string | number = 0, ms = 420) {
+export function usePace(
+  plays: readonly { seat: Seat }[],
+  key: string | number = 0,
+  ms = 420,
+  beats = false,
+) {
   const match = useContext(MatchContext);
   const count = plays.length;
+  const told = useSpeed() !== 'fast' && beats;
   const [at, setAt] = useState<Queue>(() => settled(key, count));
-  const now = enqueue(at, key, count, (i) => !!match?.seats[plays[i].seat]?.local);
+  const now = told
+    ? at.key === key && at.n === count && !at.rest
+      ? at
+      : settled(key, count)
+    : enqueue(at, key, count, (i) => !!match?.seats[plays[i].seat]?.local);
   if (now !== at) setAt(now);
   const latest = useRef(count);
   latest.current = count;
+  const gap = useStretch().step(ms);
   // Plays that arrive meanwhile leave the wait alone.
   useEffect(() => {
     if (!at.rest) return;
-    const t = setTimeout(() => setAt(dequeue(at, latest.current)), pause(at, latest.current, ms));
+    const t = setTimeout(() => setAt(dequeue(at, latest.current)), pause(at, latest.current, gap));
     return () => clearTimeout(t);
-  }, [at, ms]);
+  }, [at, gap]);
   return {
     /** How many plays show. */
     shown: now.n,

@@ -16,9 +16,11 @@ import type { Outcome, Seat } from '../api';
 import { useMatch } from '../view/context';
 import { AutoSwitch } from './autoplay';
 import { Button, cx, seatColor, vars } from './base';
+import type { Beats } from './beat';
 import { EditQueue } from './edits';
 import { useKeys } from './keys';
 import { animate, rise, settle, shake, useChange } from './motion';
+import { useSteady } from './steady';
 
 export { useKeepFocus, useKeys, useTouch } from './keys';
 
@@ -172,23 +174,35 @@ const MARKS = {
   hold: 'M12 7v6.5M12 17.5v.01',
 };
 
-/** The one line of guidance under a board. `turn` fills it with a seat's color. */
+/**
+ * The one line of guidance under a board. `turn` fills it with a seat's
+ * color. It keeps its height when the words wrap.
+ */
 export function Status({
   error,
   done,
-  turn,
-  tone,
+  turn: whose,
+  tone: given,
+  beat,
   className,
-  children,
+  children: words,
 }: {
   error?: boolean;
   done?: boolean;
   /** Marks news: `good` or `bad` for an outcome, `hold` for a question. */
   tone?: 'good' | 'bad' | 'hold';
   turn?: Seat | null | false;
+  /** From `useBeat`. Takes the line's place while a move is told. */
+  beat?: Beats;
   className?: string;
   children?: ReactNode;
 }) {
+  const told = error || done ? null : (beat?.now ?? null);
+  const children = told ? [told.text, told.detail].filter(Boolean).join(' ') : words;
+  const tone = told ? told.tone : given;
+  const turn = told ? (told.by ?? null) : whose;
+  const box = useRef<HTMLParagraphElement>(null);
+  useSteady(box, !done, 72);
   const lit = typeof turn === 'number' && !error;
   const ref = useRef<HTMLSpanElement>(null);
   const text = typeof children === 'string' ? children : '';
@@ -200,15 +214,17 @@ export function Status({
       : mark
         ? `${mark}${text}`
         : lit
-          ? `t${turn}`
-          : '';
+          ? `t${turn}${told ? `:${told.id}` : ''}`
+          : told
+            ? `b${told.id}`
+            : '';
   useChange(state, (_, wait) => {
     const el = ref.current;
     if (!el || !state) return;
     settle(el);
     if (error) shake(el);
     else if (done) rise(el, wait);
-    else if (mark) rise(el, 0, 4);
+    else if (mark || told) rise(el, 0, 4);
     else
       animate(
         el,
@@ -221,6 +237,8 @@ export function Status({
   });
   return (
     <p
+      ref={box}
+      data-beat={told ? (told.tone ?? 'plain') : undefined}
       className={cx('z-status', className)}
       role="status"
       data-error={error || undefined}
@@ -401,16 +419,24 @@ function asTool(c: ReactNode): ReactNode {
  * In one-player games, or given `hints`, `ToolButton`s, or `HintButton`s, it
  * becomes a puzzle toolbar. There a plain `Button` named after a tool, such
  * as Undo, looks like that tool, and an `AutoSwitch` sits quietly beneath.
+ * Elsewhere it keeps its height between turns, so leave it in place while
+ * others play and put only the buttons behind a condition.
  */
 export function Controls({
   status,
   tone,
   error,
   hints,
+  beat,
+  height,
   className,
   children,
 }: {
   status?: ReactNode;
+  /** Room to keep from the start of a match, in pixels or as a CSS length, so that buttons arriving later move nothing. */
+  height?: number | string;
+  /** From `useBeat`. Takes the place of `status` while a move is told. */
+  beat?: Beats;
   /** Marks `status` as news: `good` or `bad` after a check, `hold` for a question. */
   tone?: 'good' | 'bad' | 'hold';
   /** Shown in place of `status`. */
@@ -442,6 +468,8 @@ export function Controls({
   const line = ask ? "A hint takes this solve off today's leaderboard." : (error ?? status);
   const given = flatten(children);
   const tools = !!ask || hints !== undefined || match.seats.length === 1 || given.some(isTool);
+  const box = useRef<HTMLDivElement>(null);
+  useSteady(box, !tools, 130);
   const cancel = () => {
     if (ask?.focus) back.current = ask.from;
     setAsking(null);
@@ -455,9 +483,18 @@ export function Controls({
 
   if (!tools) {
     return (
-      <div className={cx('z-controls', className)}>
-        {line ? (
-          <Status error={!!error} tone={tone}>
+      <div
+        ref={box}
+        className={cx('z-controls', className)}
+        data-room={(height && !match.result) || undefined}
+        style={
+          height
+            ? vars({ '--z-steady': typeof height === 'number' ? `${height}px` : height })
+            : undefined
+        }
+      >
+        {line || beat?.now ? (
+          <Status error={!!error} tone={tone} beat={beat}>
             {line}
           </Status>
         ) : null}

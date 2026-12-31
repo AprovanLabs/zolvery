@@ -227,8 +227,14 @@
 }
 
 .fs-state {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border: 1.5px solid transparent;
   color: var(--z-muted);
   font: var(--z-font-label);
+  white-space: nowrap;
 }
 .fs-spot[data-boat] .fs-state {
   color: var(--z-ink);
@@ -237,13 +243,12 @@
   color: var(--z-deep);
 }
 .fs-spot[data-out="jammed"] .fs-state {
-  padding: 1px 8px;
+  border-color: var(--z-ink);
   border-radius: var(--z-pill);
   background: var(--z-ink);
   color: var(--z-paper);
 }
 .fs-spot[data-secret] .fs-state {
-  padding: 0 7px;
   border: 1.5px dashed var(--z-hush);
   border-radius: var(--z-pill);
   background: var(--z-hush-tint);

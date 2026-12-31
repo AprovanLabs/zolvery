@@ -16,7 +16,9 @@ import {
   type RosterSeat,
   recordSetting,
   SIDE_WINS,
+  Steady,
   Tile,
+  useBeat,
   useCover,
   useDraft,
   useKeepFocus,
@@ -113,7 +115,54 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const cover = useCover();
   const open = cover.open;
   const record = useRecord();
-  const over = !!result;
+  const verdict = (x: Round) => {
+    const to = x.taken!;
+    const yes = countVotes(x.votes, to);
+    const how = tied(x.votes)
+      ? `Tied ${yes}–${yes}, and ${x.leader === me ? 'your' : table.whose(x.leader)} vote decided.`
+      : `Chosen ${yes}–${n - yes}.`;
+    return crossed(x) ? how : `${how} The ${nameOf(x, x.safe!)} route was safe.`;
+  };
+  const outcome = (x: Round) =>
+    crossed(x)
+      ? `The convoy crossed safely on the ${nameOf(x, x.taken!)} route.`
+      : `The convoy was wrecked on the ${nameOf(x, x.taken!)} route.`;
+  const beat = useBeat(v, (a, b) => {
+    if (a.lot !== b.lot) return null;
+    const j = a.rounds.length - 1;
+    const x = b.rounds[j];
+    if (x.taken !== null && a.rounds[j].taken === null)
+      return {
+        text: outcome(x),
+        detail: verdict(x),
+        tone: crossed(x) ? 'good' : 'bad',
+        long: true,
+      };
+    if (x.shown.length && !a.rounds[j].shown.length) {
+      const sum = sumOf(x.shown);
+      const d = lean(sum);
+      const top = x.shown
+        .map((s, i) => ({ s, i }))
+        .filter(({ i }) => i !== me)
+        .sort((p, q) => q.s.value - p.s.value)[0];
+      return [
+        top && {
+          by: top.i,
+          text: `${table.say(top.i, 'back', 'backs')} ${nameOf(x, top.s.on)} with +${top.s.value}.`,
+          detail: `“${words(x, top.s)}”`,
+        },
+        {
+          text:
+            d === 0
+              ? 'All reports are in, and they are level.'
+              : `All reports are in. They favor ${nameOf(x, favors(sum))} by ${Math.abs(d)}.`,
+          detail: `${nameOf(x, 0)} ${sum[0]}, ${nameOf(x, 1)} ${sum[1]}.`,
+        },
+      ];
+    }
+    return null;
+  });
+  const over = !!result && !beat.busy;
 
   // A finished crossing stays on screen until this viewer moves on.
   const now = v.rounds.length - 1;
@@ -136,7 +185,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   });
 
   const role = me === null ? null : v.roles[me];
-  const acting = myTurn && !over && !reviewing && me !== null;
+  const acting = myTurn && !result && !beat.busy && !reviewing && me !== null;
   const covered = acting && arguing && !open;
   useKeepFocus((acting || reviewing) && `${key}:${reviewing}`);
 
@@ -147,19 +196,6 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const mate = role === 'wrecker' ? v.roles.findIndex((x, i) => i !== me && x === 'wrecker') : -1;
   const foe = t.wreckers === 1 ? 'The Wrecker' : 'Wreckers';
   const leads = ties ? ` ${table.whose(r.leader)} vote breaks a tie.` : '';
-
-  const verdict = (x: Round) => {
-    const to = x.taken!;
-    const yes = countVotes(x.votes, to);
-    const how = tied(x.votes)
-      ? `Tied ${yes}–${yes}, and ${x.leader === me ? 'your' : table.whose(x.leader)} vote decided.`
-      : `Chosen ${yes}–${n - yes}.`;
-    return crossed(x) ? how : `${how} The ${nameOf(x, x.safe!)} route was safe.`;
-  };
-  const outcome = (x: Round) =>
-    crossed(x)
-      ? `The convoy crossed safely on the ${nameOf(x, x.taken!)} route.`
-      : `The convoy was wrecked on the ${nameOf(x, x.taken!)} route.`;
 
   let news = '';
   let prompt = '';
@@ -335,8 +371,9 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
                 <li
                   key={i}
                   className="z-rise"
-                  style={{ animationDelay: `${at * 60}ms` }}
+                  style={{ animationDelay: `${(at * 2 + on) * (beat.now ? 140 : 60)}ms` }}
                   data-me={i === me || undefined}
+                  data-acted={beat.by === i || undefined}
                 >
                   <Weight value={s.value} />
                   <span className="ob-text">
@@ -431,7 +468,8 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     },
   }));
 
-  const side = record && (
+  const showing = record && !(result && !over);
+  const side = showing && (
     <div className="ob-past">
       <VoteHistory
         rounds={past}
@@ -456,7 +494,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const single = SHAPES.filter((s) => !s.lose.length);
 
   return (
-    <Board width={record ? 1040 : 720} accent="stone" className="on-balance">
+    <Board width={showing ? 1040 : 720} accent="stone" className="on-balance">
       <Council
         side={side}
         head={
@@ -465,6 +503,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             prompt={prompt}
             error={error || null}
             active={acting}
+            beat={beat}
             news={news}
             secret={secret}
             goal={goal}
@@ -514,51 +553,64 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             <b>{outcome(r)}</b> {verdict(r)}
           </p>
         )}
-        {weights && (
+        {(weights || !over) && (
           <div
             className="ob-balance"
+            data-idle={!weights || undefined}
             role="img"
-            aria-label={`${over && v.winner ? 'True totals' : 'Reports shown'}: ${nameOf(r, 0)} ${weights[0]}, ${nameOf(r, 1)} ${weights[1]}`}
+            aria-hidden={!weights || undefined}
+            aria-label={
+              weights
+                ? `${over && v.winner ? 'True totals' : 'Reports shown'}: ${nameOf(r, 0)} ${weights[0]}, ${nameOf(r, 1)} ${weights[1]}`
+                : undefined
+            }
           >
-            <Scale tilt={lean(weights)} left={weights[0]} right={weights[1]} />
+            <Scale
+              tilt={weights ? lean(weights) : 0}
+              left={weights?.[0] ?? 0}
+              right={weights?.[1] ?? 0}
+            />
             {over && v.winner && <small>True totals</small>}
           </div>
         )}
-        <div
-          key={k}
-          className="ob-routes"
-          data-phase={arguing ? 'argue' : voting ? 'vote' : 'done'}
-        >
-          {SIDES.map(column)}
-        </div>
+        <Steady className="ob-table">
+          <div
+            key={k}
+            className="ob-routes"
+            data-phase={arguing ? 'argue' : voting ? 'vote' : 'done'}
+            data-live={!over || undefined}
+          >
+            {SIDES.map(column)}
+          </div>
 
-        {(reviewing || covered || (acting && arguing)) && (
-          <Controls>
-            {reviewing && (
-              <Button primary onClick={() => setSeen({ lot: v.lot, k: now })}>
-                Next crossing
-              </Button>
-            )}
-            {covered && (
-              <Button primary onClick={cover.show}>
-                Show my role
-              </Button>
-            )}
-            {acting && arguing && open && (
-              <Button
-                primary
-                disabled={pick === null}
-                onClick={() => send(() => move('show', pick!))}
-              >
-                {pick === null || !hand
-                  ? 'Choose a report'
-                  : `Show report for ${nameOf(r, hand[pick].on)}`}
-              </Button>
-            )}
-          </Controls>
-        )}
+          {(reviewing || covered || (arguing && !over && me !== null)) && (
+            <Controls height={50}>
+              {reviewing && !beat.busy && (
+                <Button primary onClick={() => setSeen({ lot: v.lot, k: now })}>
+                  Next crossing
+                </Button>
+              )}
+              {covered && (
+                <Button primary onClick={cover.show}>
+                  Show my role
+                </Button>
+              )}
+              {acting && arguing && open && (
+                <Button
+                  primary
+                  disabled={pick === null}
+                  onClick={() => send(() => move('show', pick!))}
+                >
+                  {pick === null || !hand
+                    ? 'Choose a report'
+                    : `Show report for ${nameOf(r, hand[pick].on)}`}
+                </Button>
+              )}
+            </Controls>
+          )}
 
-        {arguing && !over && <Roster seat={seat} />}
+          {arguing && !over && <Roster seat={seat} />}
+        </Steady>
 
         {!over && (
           <Reference title="How reports are dealt">
