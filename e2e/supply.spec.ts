@@ -2,7 +2,36 @@ import { type APIRequestContext, expect, test } from '@playwright/test';
 import type { SupplyBatch, SupplyPage } from 'zolvery/platform';
 import { fits, moderator, signIn, unique } from './people';
 
-/** Clears whatever else waits for this game, such as batches shipped with the build. */
+const city = (name: string, lon: number) => ({ name, lat: 0, lon });
+
+/** Games that get no shipped batches, so nothing else loads while the test runs. */
+const GAMES = {
+  desktop: {
+    slug: 'either-side',
+    name: 'Either Side',
+    per: 5,
+    content: (prompt: string) => ({
+      topic: 'Test',
+      prompt,
+      unit: 'n',
+      target: 35,
+      facts: [10, 20, 30, 40, 50, 60].map((value) => ({ name: `F${value}`, value })),
+    }),
+  },
+  phone: {
+    slug: 'crowflight',
+    name: 'Crowflight',
+    per: 3,
+    content: (from: string) => ({
+      region: 'africa',
+      from: city(from, 0),
+      to: city('B', 20),
+      offer: [10, 5, 15, -10, 30, 40].map((lon) => city(`C${lon}`, lon)),
+    }),
+  },
+};
+
+/** Clears whatever an earlier run left waiting for this game. */
 async function clear(api: APIRequestContext, slug: string) {
   for (;;) {
     const p = (await (await api.get(`/api/supply/${slug}`)).json()) as SupplyPage;
@@ -14,16 +43,14 @@ async function clear(api: APIRequestContext, slug: string) {
 }
 
 test('a moderator imports, reviews, and withdraws puzzles @phone', async ({ page }, info) => {
-  const phone = info.project.name === 'phone';
-  const slug = phone ? 'rough-guess' : 'name-the-year';
-  const name = phone ? 'Rough Guess' : 'Name the Year';
+  const { slug, name, per, content } = GAMES[info.project.name === 'phone' ? 'phone' : 'desktop'];
   const id = unique('batch');
   const batch: SupplyBatch = {
     id,
     game: slug,
     title: 'Test quarter',
-    per: 5,
-    items: Array.from({ length: 6 }, (_, i) => {
+    per,
+    items: Array.from({ length: per + 1 }, (_, i) => {
       const ask = `Event ${i} of ${id}`;
       return {
         id: `${id}-${i}`,
@@ -33,14 +60,7 @@ test('a moderator imports, reviews, and withdraws puzzles @phone', async ({ page
         group: `Topic ${i % 3}`,
         level: (i % 3) + 1,
         sources: [{ label: 'Wikidata', url: 'https://www.wikidata.org/wiki/Q43653' }],
-        content: (phone
-          ? { ask, unit: 'm', answer: 1969, topic: 'Test', steps: ['1969 m.'], source: 'Test' }
-          : {
-              event: ask,
-              year: 1969,
-              topic: 'Test',
-              note: 'A note.',
-            }) as SupplyBatch['items'][0]['content'],
+        content: content(ask),
       };
     }),
   };
@@ -62,7 +82,7 @@ test('a moderator imports, reviews, and withdraws puzzles @phone', async ({ page
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(batch)),
   });
-  await expect(page.getByText('Added 6 items for review.')).toBeVisible();
+  await expect(page.getByText(`Added ${per + 1} items for review.`)).toBeVisible();
   await expect(page.getByText(/Players get built-in puzzles/)).toBeVisible();
   expect(await fits(page)).toBe(true);
 
@@ -71,14 +91,14 @@ test('a moderator imports, reviews, and withdraws puzzles @phone', async ({ page
     .first()
     .click();
   const items = page.locator('.supply-item');
-  await expect(items).toHaveCount(6);
+  await expect(items).toHaveCount(per + 1);
   await expect(items.first().getByRole('link', { name: 'Wikidata' })).toHaveAttribute(
     'href',
     'https://www.wikidata.org/wiki/Q43653',
   );
   expect(await fits(page)).toBe(true);
   await items.first().getByRole('button', { name: 'Reject' }).click();
-  await page.getByRole('button', { name: 'Approve 5, reject 1' }).click();
+  await page.getByRole('button', { name: `Approve ${per}, reject 1` }).click();
   await expect(page.getByText(/All caught up/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Scheduled 1' })).toBeVisible();
 
@@ -89,7 +109,7 @@ test('a moderator imports, reviews, and withdraws puzzles @phone', async ({ page
   await page.getByRole('button', { name: 'Scheduled 1' }).click();
   const day = page.locator('.supply-day');
   await day.locator('summary').click();
-  await expect(day.locator('.supply-item')).toHaveCount(5);
+  await expect(day.locator('.supply-item')).toHaveCount(per);
   expect(await fits(page)).toBe(true);
   await day.getByRole('button', { name: 'Withdraw day' }).click();
   await day.getByRole('button', { name: 'Confirm withdraw' }).click();

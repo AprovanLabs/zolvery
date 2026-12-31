@@ -120,3 +120,14 @@ place:Q1989904 rejected Greenville: several cities share the name
 place:Q838359 rejected Imam Ali Shrine: a holy site
 place:Q667507 rejected Lake Powell: mostly in Utah
 place:Q391221 rejected Barcelona, Venezuela: easily taken for the Spanish city
+event:Q167828 rejected Lev Yashin: poor description
+event:Q367466 rejected Marvel Studios: founded as Marvel Films
+event:Q689141 rejected Spotify: founded in 2006, launched in 2008
+event:Q474093 rejected The Girl with the Dragon Tattoo: several films share the name
+event:Q151904 rejected Casino Royale: several films share the name
+event:Q276354 rejected Estadio Monumental: several stadiums share the name
+event:Q749610 rejected Alaska earthquake: poor description
+place:Q128891 rejected Lafayette: several cities share the name
+place:Q128321 rejected Midland: several cities share the name
+place:Q1786400 rejected The Breakers: several places share the name
+place:Q1678260 rejected Jagannath Temple: several temples share the name
