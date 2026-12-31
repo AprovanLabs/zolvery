@@ -1,6 +1,6 @@
 # Discovery
 
-Helps players find games. See [ADR 0039](../../../../docs/decisions/0039-game-discovery.md) and [ADR 0063](../../../../docs/decisions/0063-specific-tags.md).
+Helps players find games. See [ADR 0039](../../../../docs/decisions/0039-game-discovery.md), [ADR 0063](../../../../docs/decisions/0063-specific-tags.md), and [ADR 0064](../../../../docs/decisions/0064-browse-home.md).
 
 ## Details
 
@@ -8,7 +8,7 @@ Helps players find games. See [ADR 0039](../../../../docs/decisions/0039-game-di
 
 - First-party games keep details in an optional `games/<slug>/listing.json`, which may also set `featured`, `collections`, and `formerly`, the folder names the game had before. The build leaves that file out of the game's source, so editing it changes no version.
 - Maker games keep details in `discovery_games`, by draft id. Makers describe a game when they submit it for review, or in the editor. An edit is a proposal until a reviewer approves the game or a moderator confirms it. Approval confirms only the proposal the reviewer saw. Proposals for games already listed also wait at `/moderation/reviews`.
-- Moderators choose which games may be featured, which remixes stand apart, and which collections hold a game.
+- Moderators choose which games may be featured, which remixes stand apart, and which collections hold a game. Collections appear under All categories.
 
 The catalog adds `meta`, `listedAt`, `featured`, `standalone`, `collections`, and `also` to public games only. Unlisting a game drops it from every `also`. `also` names games that at least ten of the same accounts played, worked out daily.
 
@@ -21,6 +21,6 @@ The catalog adds `meta`, `listedAt`, `featured`, `standalone`, `collections`, an
 
 ## In the browser
 
-`apps/web/src/home` filters, sorts, searches, and shelves the catalog, keeping filters in the address. Each category and tag has a page at `/browse/<id>`. `apps/web/src/discovery` links a game's tags, suggests similar games and picks games from the player's [favorites](../favorites/README.md) and those played on the device. Dismissed picks stay on the device. Both offer only games for which `isPublic` holds.
+`apps/web/src/home` filters, sorts, searches, and shelves the catalog, keeping filters in the address. `/?all=1` lists every game with search and filters. `/browse` lists every category, and each category and tag has a page at `/browse/<id>`. `apps/web/src/discovery` links a game's tags, suggests similar games and picks games from the player's [favorites](../favorites/README.md) and those played on the device. Dismissed picks stay on the device. Both offer only games for which `isPublic` holds.
 
 Screens that lead from one game to others use `apps/web/src/discovery/related.tsx`: `useRelated(game, { most, fresh })` for the data, or `TagLinks` and `SimilarGames` to draw it.

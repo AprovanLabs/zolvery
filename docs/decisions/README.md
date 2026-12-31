@@ -66,6 +66,7 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0061](0061-archive-series.md)                    | The archive as a series of entries                                    | accepted |
 | [0062](0062-archive-backfill.md)                  | Adding past days to the archive                                       | accepted |
 | [0063](0063-specific-tags.md)                     | Specific tags with pages of their own                                 | accepted |
+| [0064](0064-browse-home.md)                       | A home page built around categories                                   | accepted |
 | [0065](0065-device-run-matches.md)                | Casual matches run on players' devices                                | accepted |
 | [0066](0066-chat-invitations.md)                  | Invitations that start the game                                       | accepted |
 | [0067](0067-android-test-builds.md)               | Signed Android test builds from CI                                    | accepted |

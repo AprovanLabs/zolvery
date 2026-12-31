@@ -4,14 +4,19 @@ import { readFile } from 'node:fs/promises';
 import type { IncomingMessage } from 'node:http';
 import { join } from 'node:path';
 import {
+  CATEGORIES,
+  CATEGORY_INFO,
   can,
   type GameDetail,
   GUEST,
+  isCategory,
+  isTag,
   type LinkPreview,
   PREVIEW_SIZE,
   readTableLink,
   type Summary,
   tablePath,
+  tagInfo,
 } from 'zolvery/platform';
 import { ExecError } from 'zolvery/runtime';
 import { defineFeature, serviceKey } from '../core/app';
@@ -235,11 +240,22 @@ export default defineFeature({
       };
     }
 
+    function ofTopic(id: string): LinkPreview {
+      const words = isCategory(id)
+        ? { title: CATEGORIES[id], description: CATEGORY_INFO[id].about }
+        : isTag(id)
+          ? { title: tagInfo(id).name, description: tagInfo(id).about }
+          : null;
+      if (!words) return site();
+      return { ...site(), kind: 'browse', ...words, url: `${origin}/browse/${id}` };
+    }
+
     async function of(url: URL): Promise<LinkPreview> {
       const link = readTableLink(url.pathname, url.search);
       if (link) return ofTable(link.id, link.path);
       const [, page, id, ...rest] = url.pathname.split('/');
       if (!id || rest.some(Boolean)) return site();
+      if (page === 'browse') return ofTopic(id);
       if (page === 'play' || page === 'boards') return ofGame(decode(id), url.searchParams);
       return site();
     }

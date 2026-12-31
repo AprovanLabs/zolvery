@@ -43,8 +43,8 @@ export interface MatchSummary extends Omit<Summary, 'scores' | 'board'> {
  * Always built from what an anonymous visitor may see.
  */
 export interface LinkPreview {
-  /** `site` for pages with nothing particular to show, including private games. */
-  kind: 'site' | 'game' | 'table';
+  /** `site` for pages with nothing particular to show, including private games. `browse` for a category or tag. */
+  kind: 'site' | 'game' | 'table' | 'browse';
   title: string;
   description: string;
   /** Absolute address of the page. */
