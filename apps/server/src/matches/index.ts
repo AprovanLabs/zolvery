@@ -242,18 +242,25 @@ export default defineFeature({
       const casual = url.searchParams.get('casual') === '1';
       // Casual results are private to the player.
       if (casual) require('account.edit', { ownerId: p.id });
-      const only = (await app.catalog.list())
-        .filter((g) => can(actor, 'game.view', g))
-        .map((g) => g.slug);
+      const seen = new Map(
+        (await app.catalog.list())
+          .filter((g) => can(actor, 'game.view', g))
+          .map((g) => [g.slug, g.manifest.name]),
+      );
       const q = url.searchParams;
       const before = Number(q.get('before')) || undefined;
-      return matches.history(params.id, {
-        only,
+      const h = matches.history(params.id, {
+        only: [...seen.keys()],
         game: q.get('game') ?? undefined,
         limit: intParam(q.get('limit'), 20, 50),
         before,
         casual,
       });
+      // A game renamed since the match shows its current name.
+      return {
+        ...h,
+        matches: h.matches.map((m) => ({ ...m, title: seen.get(m.game) ?? m.title })),
+      };
     });
 
     const authored = async ({ actor, params, require }: Ctx) => {
