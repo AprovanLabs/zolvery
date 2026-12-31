@@ -1,38 +1,38 @@
 # Judge by Eye
 
-Every round, some pieces are ready and one is missing. Size the missing piece by eye, then put it all together and see whether it fits.
+Each round shows some tan pieces and leaves one piece for you. Size your blue piece by eye so that everything fits together, then check your answer.
 
 ## The rounds
 
 Every game has these three:
 
-- **Pie.** Two loose slices will go into the tin. Cut the slice that fills the rest.
-- **Tank.** The water on the left will be poured into the tank. Fill the tank so that it all ends on the dashed line. Judge by the area you see.
-- **Flock.** The dots on the left will join yours. Add enough to match the number in the top pen.
+- **Pie.** Two loose slices will go into the tin. Size your slice to fill the space they leave.
+- **Tank.** The jugs on the left will be emptied into the tank. Add just enough water so it all ends at the target line. Judge by the area you see.
+- **Dots.** Add dots until both bottom groups together have as many dots as the top group.
 
 And one of these:
 
-- **Bridge.** The loose planks will span part of the gap. Cut the plank that closes it.
-- **Trail.** The loose ribbon covers the start of the trail. Size the ribbon that reaches the flag.
+- **Bridge.** The loose planks will go across the gap. Size your plank to fill the space they leave.
+- **Trail.** The first rope covers the trail from the start. Size your rope to cover the rest up to the flag.
 
 ## Scoring
 
-A piece that lands inside the green margin fits and earns 4 points. A piece just outside earns 1.
+An answer inside the room for error earns 4 points. The green zone shows that room. A near miss, up to one more free margin outside it, earns 1 point.
 
-You carry 4 leeway for the whole game. Before you put a round together, you may spend up to 2 to widen its margin. Each leeway you still hold at the end is worth 1 point, so a perfect game scores 20.
+You have 4 spare points for the whole game. Open **More room** to spend up to 2 of them on a wider margin for one round. Each spare point you keep is added to your final score, so a perfect game scores 20.
 
-| Round  | Measured by               | Free margin | Each leeway adds |
-| ------ | ------------------------- | ----------- | ---------------- |
-| Pie    | degrees                   | ±10°        | 7°               |
-| Tank   | share of the water needed | ±4%         | 3%               |
-| Flock  | dots                      | ±3 or ±4    | 2 or 3           |
-| Bridge | share of the gap          | ±4%         | 3%               |
-| Trail  | share of the trail        | ±5%         | 3%               |
+| Round  | Measured by                    | Free margin | Each spare point adds |
+| ------ | ------------------------------ | ----------- | --------------------- |
+| Pie    | degrees                        | ±10°        | 7°                    |
+| Tank   | share of the water to the line | ±4%         | 3%                    |
+| Dots   | dots                           | ±3 or ±4    | 2 or 3                |
+| Bridge | share of the gap               | ±4%         | 3%                    |
+| Trail  | share of the trail             | ±5%         | 3%                    |
 
-"Just outside" means within one more free margin. Larger flocks get the wider margins.
+Larger groups of dots get the wider margins.
 
 Everyone gets the same four rounds each day and one attempt. Ties on today's board go to the faster player.
 
 ## Controls
 
-Drag on the picture or use the slider beneath it. The flock uses the slider alone. The − and + buttons fine-tune. Arrow keys adjust, Shift with an arrow moves faster, L changes the leeway, and Enter puts it together or goes on.
+Drag the handle in the picture or use the slider beneath it. Dots use the slider alone. Tap − or + to fine-tune, or hold one down. Arrow keys adjust, Shift with an arrow moves faster, W changes the room for error, and Enter checks your answer or goes on.

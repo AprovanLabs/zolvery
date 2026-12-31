@@ -12,13 +12,19 @@ const tint = (seat?: Seat, color?: string) =>
   vars({ '--z-c-own': color ?? (seat === undefined ? undefined : seatColor(seat)) });
 const owned = (seat?: Seat, color?: string) => (seat === undefined && !color ? undefined : true);
 
-/** A short title for a round, a prompt, or the result. `kicker` is the small line above it. */
+/**
+ * A short title for a round, a prompt, or the result. `kicker` is the small
+ * line above it, and `detail` is a sentence below it that says what to do.
+ */
 export function Heading({
   kicker,
+  detail,
   children,
   className,
 }: {
   kicker?: ReactNode;
+  /** One or two plain sentences under the title, such as what counts as a good answer. */
+  detail?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -26,6 +32,7 @@ export function Heading({
     <div className={cx('z-heading', className)}>
       {kicker != null && <span>{kicker}</span>}
       <h2>{children}</h2>
+      {detail != null && detail !== false && detail !== '' && <p>{detail}</p>}
     </div>
   );
 }

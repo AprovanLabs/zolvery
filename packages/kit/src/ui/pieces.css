@@ -176,6 +176,12 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+.z-heading > p {
+  max-width: 46ch;
+  margin: 2px auto 0;
+  font: 500 var(--z-text) / 1.35 var(--z-body);
+  text-wrap: balance;
+}
 
 .z-stats {
   display: flex;

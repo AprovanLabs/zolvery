@@ -1,4 +1,4 @@
-import { type PointerEvent, useRef, useState } from 'react';
+import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import {
   Board,
   Button,
@@ -7,8 +7,6 @@ import {
   defineGame,
   Heading,
   refuse,
-  Stat,
-  Stats,
   Tile,
   useDraft,
   useKeepFocus,
@@ -16,7 +14,7 @@ import {
   useSend,
   type ViewProps,
 } from 'zolvery';
-import { ASK, Drawing, guessAt, room } from './draw';
+import { ASK, Detail, Drawing, grabbable, guessAt, plain, room } from './draw';
 import {
   FIT,
   LEEWAY,
@@ -24,6 +22,7 @@ import {
   MOST,
   makeRounds,
   missing,
+  NEAR,
   off,
   points,
   ROUNDS,
@@ -117,7 +116,7 @@ function verdict(r: Round, g: number): string {
     case 'pie':
       return `${Math.abs(d)}° too ${more ? 'big' : 'small'}.`;
     case 'tank':
-      return `${Math.max(1, pct(r.whole))}% ${more ? 'over' : 'under'} the line.`;
+      return `${Math.max(1, pct(r.whole))}% ${more ? 'over' : 'under'} the target.`;
     case 'flock':
       return `${Math.abs(d)} too ${more ? 'many' : 'few'}.`;
     case 'bridge':
@@ -126,12 +125,52 @@ function verdict(r: Round, g: number): string {
   }
 }
 
+const pts = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
+
+/** A button that keeps stepping while it is held down. */
+function Nudge({ label, sign, onStep }: { label: string; sign: string; onStep: () => void }) {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const repeated = useRef(false);
+  const step = useRef(onStep);
+  step.current = onStep;
+  const stop = () => clearTimeout(timer.current);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const again = (wait: number) => {
+    timer.current = setTimeout(() => {
+      repeated.current = true;
+      step.current();
+      again(70);
+    }, wait);
+  };
+  return (
+    <Button
+      aria-label={label}
+      onPointerDown={() => {
+        repeated.current = false;
+        stop();
+        again(380);
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={(e) => {
+        if (!repeated.current || e.detail === 0) step.current();
+        repeated.current = false;
+      }}
+    >
+      {sign}
+    </Button>
+  );
+}
+
 export default function View({ state: s, move, myTurn, result, seq }: ViewProps<typeof game>) {
   const send = useSend();
   const live = myTurn && !result;
   const [back, setBack] = useState<number | null>(null);
   const [draft, setDraft] = useDraft<number | null>(null);
   const [spend, setSpend] = useDraft(0);
+  const [widening, setWidening] = useState(false);
   const shownAt = result && back !== null ? back : s.at;
   const done = s.done[shownAt];
   const r = done?.round ?? s.round;
@@ -152,6 +191,11 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
   const nudge = (k: number) => set(latest.current + k);
   const fit = () => choosing && draft !== null && send(() => move('fit', [draft, spend]));
   const next = () => send(() => move('next'));
+  const cycle = () => {
+    if (!most) return;
+    setWidening(true);
+    setSpend(spend >= most ? 0 : spend + 1);
+  };
 
   useKeepFocus(live && seq);
   useKeys(
@@ -167,130 +211,173 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
           const by = e.shiftKey ? 10 : 1;
           if (k === 'ArrowRight' || k === 'ArrowUp') nudge(by);
           else if (k === 'ArrowLeft' || k === 'ArrowDown') nudge(-by);
-          else if (k === 'l' || k === 'L') setSpend(spend >= most ? 0 : spend + 1);
+          else if (k === 'w' || k === 'W') cycle();
           else return;
           return true;
         }
       : undefined,
   );
 
-  const track = (e: PointerEvent<SVGSVGElement>) => {
+  const spot = (e: PointerEvent<SVGSVGElement>): [number, number] => {
     const box = e.currentTarget.getBoundingClientRect();
-    const v = guessAt(
-      r,
-      ((e.clientX - box.left) / box.width) * 320,
-      ((e.clientY - box.top) / box.height) * 320,
-    );
+    return [((e.clientX - box.left) / box.width) * 320, ((e.clientY - box.top) / box.height) * 320];
+  };
+  const track = (e: PointerEvent<SVGSVGElement>) => {
+    const v = guessAt(r, ...spot(e));
     if (v !== null) set(v);
   };
   const direct = choosing && r.task !== 'flock';
   const info = ASK[r.task];
   const big = r.task === 'flock' ? 1 : 2;
   const over = s.done.length >= ROUNDS;
+  const share = Math.round(((guess - r.min) / (r.max - r.min)) * 100);
+  const zoned = r.task !== 'flock';
+  const said = done ? verdict(r, done.guess) : '';
+  const outcome = done
+    ? done.points === FIT
+      ? 'It fits!'
+      : done.points
+        ? 'So close'
+        : 'Missed'
+    : '';
+  const score = over ? `${total(s.done)} of ${MAX} points` : pts(earned(s.done));
 
   return (
     <Board accent="sky" width={440} className="judge">
-      <Stats>
-        <Stat label="Round" value={`${shownAt + 1}/${ROUNDS}`} />
-        <Stat label="Leeway" value={choosing ? spare - spend : spare} />
-        <Stat label="Score" value={`${over ? total(s.done) : earned(s.done)}/${MAX}`} />
-      </Stats>
-      <Heading kicker={info.name}>{info.ask}</Heading>
-      <svg
-        key={shownAt}
-        className="j-canvas"
-        viewBox="0 0 320 320"
-        data-task={r.task}
-        data-live={direct || undefined}
-        role="img"
-        aria-label={done ? `${info.name}: ${verdict(r, done.guess)}` : info.ask}
-        onPointerDown={(e) => {
-          if (!direct) return;
-          held.current = true;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          track(e);
-        }}
-        onPointerMove={(e) => direct && held.current && track(e)}
-        onPointerUp={() => {
-          held.current = false;
-        }}
-        onPointerCancel={() => {
-          held.current = false;
-        }}
+      <Heading
+        kicker={`Round ${shownAt + 1} of ${ROUNDS} · ${score}`}
+        detail={done ? said : <Detail r={r} />}
       >
-        <Drawing r={r} guess={guess} leeway={leeway} shown={!!done} />
-      </svg>
+        {done ? outcome : info.ask}
+      </Heading>
+      <div className="j-stage z-grow">
+        <svg
+          key={shownAt}
+          className="j-canvas"
+          viewBox="0 0 320 320"
+          data-task={r.task}
+          data-live={direct || undefined}
+          role="img"
+          aria-label={done ? `${info.name}: ${said}` : `${info.name}. ${info.ask}. ${plain(r)}`}
+          onPointerDown={(e) => {
+            if (!direct || !grabbable(r, ...spot(e))) return;
+            held.current = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            track(e);
+          }}
+          onPointerMove={(e) => direct && held.current && track(e)}
+          onPointerUp={() => {
+            held.current = false;
+          }}
+          onPointerCancel={() => {
+            held.current = false;
+          }}
+        >
+          <Drawing r={r} guess={guess} leeway={leeway} shown={!!done} />
+        </svg>
+      </div>
       {choosing && (
         <>
-          <div className="j-adjust">
-            <Button aria-label="Less" onClick={() => nudge(-big)}>
-              −
-            </Button>
-            <input
-              type="range"
-              aria-label={info.ask}
-              aria-valuetext={`${Math.round(((guess - r.min) / (r.max - r.min)) * 100)}%`}
-              min={r.min}
-              max={r.max}
-              value={guess}
-              onChange={(e) => set(Number(e.target.value))}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && draft !== null) fit();
-              }}
-            />
-            <Button aria-label="More" onClick={() => nudge(big)}>
-              +
-            </Button>
+          <div className="j-answer">
+            <p className="j-how">{info.how}</p>
+            <div className="j-adjust">
+              <Nudge label="Less" sign="−" onStep={() => nudge(-big)} />
+              <input
+                type="range"
+                aria-label={info.slider}
+                aria-valuetext={`${share}%`}
+                min={r.min}
+                max={r.max}
+                value={guess}
+                onChange={(e) => set(Number(e.target.value))}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && draft !== null) fit();
+                  else if (e.shiftKey && e.key.startsWith('Arrow')) {
+                    e.preventDefault();
+                    nudge(e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 10 : -10);
+                  } else if (e.key === 'w' || e.key === 'W') cycle();
+                }}
+              />
+              <Nudge label="More" sign="+" onStep={() => nudge(big)} />
+            </div>
           </div>
-          <div className="j-leeway">
-            <span>
-              <i /> Leeway
-            </span>
-            <Choice
-              label="Leeway for this round"
-              value={spend}
-              onChange={setSpend}
-              options={Array.from({ length: most + 1 }, (_, l) => ({
-                value: l,
-                label: (
-                  <>
-                    {room(r, l)}
-                    <small>{l ? `costs ${l}` : 'free'}</small>
-                  </>
-                ),
-              }))}
-            />
+          <div className="j-room-for">
+            <div className="j-goal-line">
+              <p>
+                {zoned && <i />}
+                <span>
+                  <b>{pts(FIT)}</b> if off by {room(r, spend)} or less
+                </span>
+              </p>
+              {most > 0 && (
+                <button
+                  type="button"
+                  className="j-widen"
+                  aria-expanded={widening}
+                  onClick={() => setWidening(!widening)}
+                >
+                  {spend ? `−${pts(spend)}` : 'More room'}
+                </button>
+              )}
+            </div>
+            {widening && most > 0 && (
+              <div className="j-more">
+                <Choice
+                  label="Room for error this round"
+                  value={spend}
+                  onChange={setSpend}
+                  options={Array.from({ length: most + 1 }, (_, l) => ({
+                    value: l,
+                    label: (
+                      <>
+                        ±{room(r, l)}
+                        <small>{l ? `−${pts(l)}` : 'Free'}</small>
+                      </>
+                    ),
+                  }))}
+                />
+                <p className="j-spare">
+                  Spend spare points for more room for error. You have {spare} left, and each one
+                  you keep adds to your final score.
+                  {info.of && ` Percentages are of ${info.of}.`} A near miss earns {pts(NEAR)}.
+                </p>
+              </div>
+            )}
           </div>
         </>
       )}
       {done && (
         <p className="j-key">
           <span>
-            <i className="j-k-room" /> {room(r, done.leeway)}
+            {zoned && <i />} {pts(FIT)} within {room(r, done.leeway)}
           </span>
-          <span>
-            <i className="j-k-short" /> Short
-          </span>
-          <span>
-            <i className="j-k-over" /> Over
-          </span>
+          {said !== 'Exact!' &&
+            (off(r, done.guess) > 0 ? (
+              <span>
+                <i className="j-k-over" /> {info.miss[1]}
+              </span>
+            ) : (
+              <span>
+                <i className="j-k-short" /> {info.miss[0]}
+              </span>
+            ))}
         </p>
       )}
       <Controls
         status={
           done
-            ? `${verdict(r, done.guess)} +${done.points}`
-            : choosing
-              ? spend
-                ? 'Wider leeway costs points. Each one you keep is worth 1.'
-                : info.how
-              : ''
+            ? done.points === FIT
+              ? `+${pts(done.points)}`
+              : done.points
+                ? `+${pts(NEAR)} for a near miss`
+                : '+0 points'
+            : ''
         }
         tone={done ? (done.points === FIT ? 'good' : done.points ? undefined : 'bad') : undefined}
       >
         {choosing && (
           <Button primary disabled={draft === null} onClick={fit}>
-            Put it together
+            {info.go}
           </Button>
         )}
         {live && done && (
@@ -306,7 +393,7 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
               <Tile
                 key={k}
                 caption={ASK[d.round.task].name}
-                label={`${ASK[d.round.task].name}, ${d.points} points`}
+                label={`${ASK[d.round.task].name}, ${pts(d.points)}`}
                 selected={k === shownAt}
                 onClick={() => setBack(k)}
               >
@@ -314,7 +401,11 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
               </Tile>
             ))}
           </div>
-          {spare > 0 && <p className="j-key">+{spare} for leeway kept</p>}
+          {spare > 0 && (
+            <p className="j-key">
+              Includes {spare} spare {spare === 1 ? 'point' : 'points'} you kept
+            </p>
+          )}
         </>
       )}
     </Board>

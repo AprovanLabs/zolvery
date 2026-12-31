@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { play } from 'zolvery/test';
+import { ASK, grabbable, guessAt, plain, room } from './draw';
 import { game } from './game';
 import {
   area,
@@ -64,6 +65,31 @@ describe('judge by eye', () => {
       [10, 5],
     ]);
     expect(scatter(88, 5, 280, 140, 14)).toHaveLength(88);
+  });
+
+  it('explains every kind of round and takes input only near the piece', async () => {
+    const spots: Record<Task, Pt | null> = {
+      pie: [192, 224],
+      tank: [214, 224],
+      flock: null,
+      bridge: [160, 234],
+      trail: [160, 275],
+    };
+    for (let i = 0; i < 10; i++) {
+      const { rounds } = (await play(game, { seed: `s${i}` })).state;
+      for (const r of rounds) {
+        expect(plain(r)).toMatch(/your/i);
+        expect(plain(r)).not.toMatch(/[[\]]/);
+        expect(ASK[r.task].how).toBeTruthy();
+        expect(room(r, 1)).not.toBe(room(r, 0));
+        expect(grabbable(r, 60, 60)).toBe(false);
+        const spot = spots[r.task];
+        if (spot) {
+          expect(grabbable(r, ...spot)).toBe(true);
+          expect(guessAt(r, ...spot)).not.toBeNull();
+        } else expect(guessAt(r, 160, 240)).toBeNull();
+      }
+    }
   });
 
   it('widens the margin with leeway', () => {
