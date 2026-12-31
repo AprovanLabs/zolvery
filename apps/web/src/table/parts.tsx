@@ -25,6 +25,7 @@ import {
   isVersus,
   type Manifest,
   ranks,
+  seatCounts,
   tableMinimum,
 } from 'zolvery/runtime';
 import { useAction } from '../app/actions';
@@ -115,10 +116,9 @@ export function SizeRow({
     <SelectRow
       label="Players"
       value={value}
-      options={Array.from({ length: high - low + 1 }, (_, i) => ({
-        value: low + i,
-        label: String(low + i),
-      }))}
+      options={seatCounts(manifest)
+        .filter((n) => n >= low)
+        .map((n) => ({ value: n, label: String(n) }))}
       onChange={onChange}
     />
   );

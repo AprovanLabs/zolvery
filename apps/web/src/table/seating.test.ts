@@ -26,6 +26,7 @@ it('counts the seats at a table', () => {
     free: 5,
     need: 2,
     bots: 0,
+    lone: false,
     gathers: true,
     fixed: false,
   });
@@ -79,4 +80,13 @@ it('names who hosts after the host leaves', () => {
   t.players[2].guest = true;
   expect(heir(t, 'p0')).toBeNull();
   expect(heir({ ...t, pace: 'unhurried' }, 'p0')?.id).toBe('p1');
+});
+
+it('keeps inviting first and waits for the host where teams play', () => {
+  const teams = { ...game(4, 4), teams: ['Blue', 'Orange'] } as Manifest;
+  expect(seatingOf(teams, table(1, bots(4)))).toMatchObject({ lone: true, gathers: true });
+  expect(seatingOf(teams, table(2, bots(4)))).toMatchObject({ lone: false, gathers: false });
+  expect(seatingOf(teams, table(4)).fixed).toBe(false);
+  const wide = { ...game(2, 6), teams: ['Blue', 'Orange'] } as Manifest;
+  expect(seatingOf(wide, table(3)).need).toBe(1);
 });

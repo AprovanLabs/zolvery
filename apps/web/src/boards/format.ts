@@ -17,6 +17,7 @@ import {
   periodKey,
   platformDay,
   type Result,
+  teamOf,
 } from 'zolvery/runtime';
 import { number, plural, timeLeft } from '../app/format';
 
@@ -51,13 +52,20 @@ function measure(b: ManifestBoard): string {
 export function outcome(
   result: Result | null,
   { won, forfeited }: { won: boolean; forfeited?: boolean },
-  m?: Pick<Manifest, 'seats'>,
+  m?: Pick<Manifest, 'seats' | 'teams'>,
 ) {
   if (result?.label) return result.label;
   if (forfeited) return 'Forfeited';
   if (won) return result?.forfeit === undefined ? 'Won' : 'Won by forfeit';
   if (!result) return 'Finished';
   if (result.winners.length === 1) return 'Lost';
+  const n = m?.teams?.length;
+  if (
+    n &&
+    result.winners.length &&
+    result.winners.every((s) => teamOf(s, n) === teamOf(result.winners[0], n))
+  )
+    return 'Lost';
   // Without a winner, only a game that always seats rivals is surely a draw.
   return (m?.seats.min ?? 0) > 1 ? 'Draw' : 'Finished';
 }

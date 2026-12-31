@@ -102,6 +102,16 @@ export function Seats({
             .slice()
             .sort((a, b) => (alone ? +b.local - +a.local : 0))
             .map((s) => (alone && s.local ? 'You' : s.name));
+          // Several bots on one side read as one.
+          const bots = of.filter((s) => s.bot).length;
+          if (bots > 1) {
+            const people = of.filter((s) => !s.bot).map((s) => (alone && s.local ? 'You' : s.name));
+            return {
+              seat: side,
+              name: [...people, `${bots} bots`].join(', '),
+              local: of.some((s) => s.local),
+            };
+          }
           return { seat: side, name: names.join(', '), local: of.some((s) => s.local) };
         })
     : names
@@ -135,7 +145,7 @@ export function Seats({
     for (const s of active) if (!before.includes(String(s))) bump(seatAt(s), 0, 1.04);
   });
   useChange(!!result, (_, wait) => {
-    if (result && result.winners.length < seats.length)
+    if (result && group(result.winners).length < seats.length)
       for (const s of group(result.winners)) cheer(seatAt(s), wait + 80, 6);
   });
   const scored = useRef<string[] | null>(null);

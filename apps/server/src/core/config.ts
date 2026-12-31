@@ -203,7 +203,10 @@ export const BUDGET = {
     /** Largest message a device sends over its socket, and how many in 25 seconds. */
     socketBytes: 48 * 1024,
     socketMessages: 1500,
-    /** Pieces and characters forwarded each 10 seconds for one table, and for all. */
+    /**
+     * Pieces and characters forwarded each 10 seconds for one table, and for all.
+     * Real-time tables of more than two people get up to about twice as much.
+     */
     forwardPieces: 400,
     forwardChars: 1024 * 1024,
     forwardAllChars: 16 * 1024 * 1024,

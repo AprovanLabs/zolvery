@@ -70,6 +70,8 @@ export interface Manifest {
   onlineOnly?: true;
   /** Present when only the server runs this game's matches at online tables. */
   serverHosted?: true;
+  /** Names of the teams seats are split into. See `teamOf`. */
+  teams?: string[];
   settings: Record<string, Setting>;
   /**
    * With `optional`, hosts may also start ordinary matches. See `isDaily`.

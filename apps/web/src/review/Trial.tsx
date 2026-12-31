@@ -120,6 +120,7 @@ export function Trial({
       <Stage
         src={frame}
         title={manifest.name}
+        teams={manifest.teams}
         host={host}
         failed={failed}
         onFail={setFailed}

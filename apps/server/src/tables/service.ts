@@ -10,6 +10,8 @@ import {
   type GameDetail,
   isPace,
   type LiveMatch,
+  lineup,
+  lineupSeats,
   movesAhead,
   nameKey,
   type OpenTable,
@@ -39,6 +41,8 @@ import {
   ranks,
   resolveSettings,
   type Settings,
+  seatsFor,
+  teamOf,
 } from 'zolvery/runtime';
 import { ACCESS, type App, BLOCKS, billing, GUEST_PLAYERS, PLAYERS, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
@@ -129,7 +133,14 @@ export const INVITATION_SQL = `
 ALTER TABLE tables ADD COLUMN size INTEGER;
 `;
 
-const clampSeats = (m: Manifest, n: number) => Math.min(m.seats.max, Math.max(2, m.seats.min, n));
+/** The team a player chose in a game with teams. */
+export const TEAMS_SQL = `
+ALTER TABLE table_players ADD COLUMN team INTEGER;
+`;
+
+const clampSeats = (m: Manifest, n: number) => seatsFor(m, Math.max(2, n));
+
+type Sitter = { id: string; ready: boolean; team?: number };
 
 interface Row {
   id: string;
@@ -148,7 +159,7 @@ interface Row {
   size: number | null;
   /** Seats of the match in progress that wait for someone to accept. */
   vacant: number[];
-  players: { id: string; ready: boolean }[];
+  players: Sitter[];
   record: MatchRecord | null;
   status: Table['status'];
 }
@@ -214,12 +225,16 @@ export function createTables(app: App, now = () => Date.now()) {
       unhurried: !!row.unhurried,
       bots: row.bots ? JSON.parse(row.bots) : null,
       players: store
-        .all<{ player: string; ready: number }>(
-          'SELECT player, ready FROM table_players WHERE tbl = ? ORDER BY pos',
+        .all<{ player: string; ready: number; team: number | null }>(
+          'SELECT player, ready, team FROM table_players WHERE tbl = ? ORDER BY pos',
           id,
         )
         // Players of a lapsed match are ready for the next.
-        .map((p) => ({ id: p.player, ready: lapsed || !!p.ready })),
+        .map((p) => ({
+          id: p.player,
+          ready: lapsed || !!p.ready,
+          ...(p.team === null ? {} : { team: p.team }),
+        })),
       record,
       status,
     };
@@ -302,19 +317,25 @@ export function createTables(app: App, now = () => Date.now()) {
     return want === undefined ? fallback : want === 'unhurried';
   };
   /** Bots that still fit, in case the game was republished. */
-  const botsOf = (t: Row, game: GameDetail): TableBots | null =>
-    t.casual && t.bots && game.manifest.hasBot
-      ? { strength: t.bots.strength, seats: clampSeats(game.manifest, t.bots.seats) }
-      : null;
+  const botsOf = (t: Row, { manifest: m }: GameDetail): TableBots | null => {
+    if (!t.casual || !m.hasBot) return null;
+    // Teams are always even, so bots fill whatever seats people leave.
+    if (m.teams)
+      return { strength: t.bots?.strength ?? 'medium', seats: clampSeats(m, t.bots?.seats ?? 0) };
+    return t.bots ? { strength: t.bots.strength, seats: clampSeats(m, t.bots.seats) } : null;
+  };
+  // Team games round an odd count up to even teams.
+  const seatsIn = (m: GameDetail['manifest'], n: number) =>
+    n === clampSeats(m, n) || (!!m.teams && n >= m.seats.min && n <= m.seats.max);
   const checkedBots = ({ manifest: m }: GameDetail, given: any): TableBots | null => {
     if (given === null) return null;
     if (!m.hasBot) throw new HttpError(400, 'This game has no bots');
     if (typeof given !== 'object' || !BOT_STRENGTHS.includes(given.strength))
       throw new HttpError(400, 'Unknown bot strength');
     const seats = given.seats ?? m.seats.max;
-    if (!Number.isInteger(seats) || seats !== clampSeats(m, seats))
+    if (!Number.isInteger(seats) || !seatsIn(m, seats))
       throw new HttpError(400, 'Wrong number of seats');
-    return { strength: given.strength, seats };
+    return { strength: given.strength, seats: clampSeats(m, seats) };
   };
 
   /** How many people an invitation's first match waits for, or null. */
@@ -323,9 +344,9 @@ export function createTables(app: App, now = () => Date.now()) {
   const checkedSize = ({ manifest: m }: GameDetail, given: unknown, unhurried: boolean) => {
     if (given === undefined || given === null) return null;
     if (!unhurried) throw new HttpError(400, 'Only turn-based games wait for a number of players');
-    if (typeof given !== 'number' || !Number.isInteger(given) || given !== clampSeats(m, given))
+    if (typeof given !== 'number' || !Number.isInteger(given) || !seatsIn(m, given))
       throw new HttpError(400, 'Wrong number of players');
-    return given;
+    return clampSeats(m, given);
   };
   const setSize = (id: string, size: number | null) =>
     store.run('UPDATE tables SET size = ? WHERE id = ?', size, id);
@@ -338,16 +359,37 @@ export function createTables(app: App, now = () => Date.now()) {
 
   const touch = (id: string) => store.run('UPDATE tables SET touched = ? WHERE id = ?', now(), id);
 
+  /** The teams of the next match, in a game that has them. */
+  const teamsAt = (t: Row, game: GameDetail, players = t.players) =>
+    lineup(
+      game.manifest,
+      players,
+      botsOf(t, game),
+      (t.status === 'waiting' && sizeOf(t, game)) || 0,
+    );
+  /** The bots a table shows. With teams, `seats` is how many the next match has. */
+  function shownBots(t: Row, game: GameDetail): TableBots | null {
+    const bots = botsOf(t, game);
+    return bots && game.manifest.teams ? { ...bots, seats: teamsAt(t, game).seats } : bots;
+  }
+  /** Players with the team each will play for. */
+  function teamed(t: Row, game: GameDetail): Sitter[] {
+    if (!game.manifest.teams) return t.players.map(({ id, ready }) => ({ id, ready }));
+    const { teams } = teamsAt(t, game);
+    return t.players.map((p) => ({ ...p, team: teams.findIndex((x) => x.includes(p)) }));
+  }
+
   function seat(id: string, players: Row['players']) {
     store.tx(() => {
       store.run('DELETE FROM table_players WHERE tbl = ?', id);
       players.forEach((p, i) => {
         store.run(
-          'INSERT INTO table_players (tbl, player, pos, ready) VALUES (?, ?, ?, ?)',
+          'INSERT INTO table_players (tbl, player, pos, ready, team) VALUES (?, ?, ?, ?, ?)',
           id,
           p.id,
           i,
           +p.ready,
+          p.team ?? null,
         );
       });
       touch(id);
@@ -470,7 +512,13 @@ export function createTables(app: App, now = () => Date.now()) {
     if (!viewer || r?.status !== 'open' || !r.match) return null;
     const me = r.seats.findIndex((s) => s.player === viewer);
     if (me < 0 || r.match.turn.includes(me)) return null;
-    const slow = r.match.turn.map((s) => r.seats[s].player).find((p) => p);
+    const n = r.manifest.teams?.length;
+    // A teammate's forfeit would cost the claimer the game.
+    const rival = (s: number) => !n || teamOf(s, n) !== teamOf(me, n);
+    const slow = r.match.turn
+      .filter(rival)
+      .map((s) => r.seats[s].player)
+      .find((p) => p);
     return slow ? { player: slow, at: r.touchedAt + wait } : null;
   }
 
@@ -501,7 +549,7 @@ export function createTables(app: App, now = () => Date.now()) {
       status: t.status,
       host: t.host,
       settings: settingsFor(game, t.settings),
-      players: t.players.map((p) => ({
+      players: teamed(t, game).map((p) => ({
         ...p,
         name: name(p.id),
         here: here.has(p.id),
@@ -514,7 +562,7 @@ export function createTables(app: App, now = () => Date.now()) {
       claim: claimFor(t.record, viewer),
       casual: t.casual,
       direct: t.status === 'playing' && t.record ? t.record.direct : directAt(t, game),
-      bots: botsOf(t, game),
+      bots: shownBots(t, game),
     };
     if (t.status === 'playing' ? t.record?.device : aloneAt(t, game)) table.device = true;
     if (t.status === 'over' && t.record?.device && peers.disputed(t.record.id))
@@ -634,7 +682,7 @@ export function createTables(app: App, now = () => Date.now()) {
       pace,
       status: t.status,
       host: { id: t.host, name: name(t.host) },
-      players: t.players.map((p) => ({ ...p, name: name(p.id) })),
+      players: t.players.map((p) => ({ id: p.id, ready: p.ready, name: name(p.id) })),
       free: freeAt(t, game),
       match: r && {
         id: r.id,
@@ -706,7 +754,7 @@ export function createTables(app: App, now = () => Date.now()) {
   async function begin(t: Row, game: GameDetail, players: Row['players'], ahead = 0) {
     if (!hasTables(game.manifest)) throw new HttpError(400, "This game can't be played online");
     const bots = botsOf(t, game);
-    const min = peopleNeeded(game.manifest, bots);
+    const min = peopleNeeded(game.manifest, bots, players.length + ahead);
     if (players.length + ahead < min) throw new HttpError(409, `This game needs ${min} players`);
     if (players.length > game.manifest.seats.max)
       throw new HttpError(409, 'There are too many players for this game');
@@ -721,18 +769,34 @@ export function createTables(app: App, now = () => Date.now()) {
         );
       }
     }
-    // Each rematch moves the first seat along.
-    const order = t.match ? [...players.slice(1), players[0]] : players;
+    // Each rematch moves the first seat along, within each team where there are teams.
+    const turn = <T>(list: T[]) => (t.match && list.length ? [...list.slice(1), list[0]] : list);
+    const split = game.manifest.teams ? teamsAt(t, game, players) : null;
+    if (split) split.teams = split.teams.map(turn);
+    const order = split
+      ? lineupSeats({
+          ...split,
+          teams: split.teams.map((x, team) => x.map((p) => ({ ...p, team }))),
+        }).filter((p) => !!p)
+      : turn(players);
     const name = namer(
       app,
       order.map((p) => p.id),
     );
     const settings = settingsFor(game, t.settings);
-    const extra = botsFor(order.length, bots);
-    const seats: Player[] = order.map((p) => ({ player: p.id, name: name(p.id) }));
+    const extra = split ? split.seats - order.length : botsFor(order.length, bots);
+    const person = (p: Sitter): Player => ({ player: p.id, name: name(p.id) });
+    const bot = (i: number): Player => ({
+      player: null,
+      name: botName(i, extra),
+      bot: bots!.strength,
+    });
+    let added = 0;
+    const seats: Player[] = split
+      ? lineupSeats(split).map((p) => (p ? person(p) : bot(++added)))
+      : order.map(person);
     for (let i = 0; i < ahead; i++) seats.push({ player: null, name: 'Opponent', vacant: true });
-    for (let i = 1; i <= extra; i++)
-      seats.push({ player: null, name: botName(i, extra), bot: bots!.strength });
+    if (!split) for (let i = 1; i <= extra; i++) seats.push(bot(i));
     const many = isVersus(game.manifest);
     if (many && ahead) throw new HttpError(409, 'This game starts once everyone is here');
     const direct = planned() || many ? directAt(t, game) : t.direct;
@@ -766,7 +830,7 @@ export function createTables(app: App, now = () => Date.now()) {
     store.tx(() => {
       seat(
         t.id,
-        order.map((p) => ({ id: p.id, ready: false })),
+        order.map((p) => ({ ...p, ready: false })),
       );
       store.run(
         'UPDATE tables SET match = ?, settings = ? WHERE id = ?',
@@ -787,6 +851,7 @@ export function createTables(app: App, now = () => Date.now()) {
   async function beginAhead(id: string, game: GameDetail) {
     const t = get(id);
     if (t?.status !== 'waiting' || t.players.length !== 1 || botsOf(t, game)) return;
+    if (game.manifest.teams) return;
     const size = sizeOf(t, game);
     if (!size || !movesAhead(size, t.casual, game.private)) return;
     try {
@@ -802,10 +867,12 @@ export function createTables(app: App, now = () => Date.now()) {
     const t = get(id);
     if (!t || (t.status === 'playing' && !renewable(t))) return;
     const n = t.players.length;
+    // A full table of teams waits for its host, so the last to join can choose.
+    const filled = n === game.manifest.seats.max && !game.manifest.teams;
     const go =
       t.status === 'waiting'
-        ? n === game.manifest.seats.max || n >= (sizeOf(t, game) ?? Infinity)
-        : n >= peopleNeeded(game.manifest, botsOf(t, game)) && t.players.every((p) => p.ready);
+        ? filled || n >= (sizeOf(t, game) ?? Infinity)
+        : n >= peopleNeeded(game.manifest, botsOf(t, game), n) && t.players.every((p) => p.ready);
     if (!go) return;
     // Whoever joins stays seated when the host has no games left today.
     if (left(t.host)?.left === 0 && !aloneAt(t, game)) return;
@@ -877,7 +944,8 @@ export function createTables(app: App, now = () => Date.now()) {
         if (t.vacant.length === 1) happened(t.id, { kind: 'started', by: me });
         return;
       }
-      seat(t.id, [...t.players, { id: me, ready: true }]);
+      const joined = [...teamed(t, game), { id: me, ready: true }];
+      seat(t.id, teamed({ ...t, players: joined }, game));
       invites.close(t.id, me);
       happened(t.id, { kind: 'joined', player: me });
       return maybeBegin(t.id, game);
@@ -1027,6 +1095,49 @@ export function createTables(app: App, now = () => Date.now()) {
         if (t.status === 'over') await maybeBegin(t.id, game);
         return;
       }
+      case 'team': {
+        idle();
+        requireCan(actor, 'table.join', at(t, game));
+        const names = game.manifest.teams;
+        if (!names) throw new HttpError(400, 'This game has no teams');
+        let next = teamed(t, game);
+        if (o.shuffle === true) {
+          requireCan(actor, 'table.host', hosting(t));
+          const mixed = [...next];
+          for (let i = mixed.length - 1; i > 0; i--) {
+            const j = randomInt(i + 1);
+            [mixed[i], mixed[j]] = [mixed[j], mixed[i]];
+          }
+          const dealt = mixed.map((p, i) => ({ ...p, team: teamOf(i, names.length) }));
+          next = next.map((p) => dealt.find((d) => d.id === p.id)!);
+        } else {
+          const who = o.player === undefined ? me : o.player;
+          if (who !== me) requireCan(actor, 'table.host', hosting(t));
+          const p = next.find((x) => x.id === who);
+          if (!p) throw new HttpError(404, "That player isn't at this table");
+          if (!Number.isInteger(o.team) || o.team < 0 || o.team >= names.length)
+            throw new HttpError(400, 'Unknown team');
+          if (p.team === o.team) return;
+          const there = next.filter((x) => x.team === o.team);
+          let other: Sitter | undefined;
+          if (o.with !== undefined) {
+            other = there.find((x) => x.id === o.with);
+            if (!other) throw new HttpError(409, "That player isn't on that team");
+          }
+          // A full team trades places with whoever joined it last.
+          if (there.length >= teamsAt(t, game).most) other ??= there.at(-1);
+          else if (other && who === me) requireCan(actor, 'table.host', hosting(t));
+          const moved = { ...p, team: o.team as number };
+          const back = other && { ...other, team: p.team };
+          next = back
+            ? next.map((x) => (x === p ? back : x === other ? moved : x))
+            : [...next.filter((x) => x !== p), moved];
+        }
+        // Agreeing to a rematch was agreeing to the teams as they were.
+        if (t.status === 'over') next = next.map((p) => ({ ...p, ready: false }));
+        seat(t.id, next);
+        return;
+      }
       case 'start':
         idle();
         requireCan(actor, 'table.join', at(t, game));
@@ -1046,7 +1157,7 @@ export function createTables(app: App, now = () => Date.now()) {
           throw spent(t.host, me);
         seat(
           t.id,
-          t.players.map((p) => (p.id === me ? { id: me, ready: o.ready !== false } : p)),
+          t.players.map((p) => (p.id === me ? { ...p, ready: o.ready !== false } : p)),
         );
         await maybeBegin(t.id, game);
         if (o.ready !== false && !mine.ready && t.status === 'over' && get(t.id)?.match === t.match)

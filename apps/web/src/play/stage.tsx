@@ -159,7 +159,9 @@ function Outcome({
   action,
   extra,
   next,
+  teams,
 }: {
+  teams?: string[];
   host: MatchHost;
   onRestart?: () => void;
   restartLabel: string;
@@ -174,7 +176,7 @@ function Outcome({
   return (
     <div className="play-result" ref={box}>
       <div className="play-outcome" role="status">
-        <strong>{verdict(seen)}</strong>
+        <strong>{verdict(seen, teams)}</strong>
         {(onRestart || action) && (
           <div className="actions-even">
             {onRestart && (
@@ -211,7 +213,10 @@ export function Stage({
   hold,
   onLog,
   offline,
+  teams,
 }: {
+  /** The game's teams, whose shared win is no tie. */
+  teams?: string[];
   src: string;
   title: string;
   /** Null while the match starts. */
@@ -288,6 +293,7 @@ export function Stage({
             action={action}
             extra={extra}
             next={next}
+            teams={teams}
           />
         </>
       ) : (

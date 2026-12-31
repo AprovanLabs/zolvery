@@ -110,8 +110,12 @@ function lineUp(s: State, side: SportSide) {
   s.aim[side] = aimFor(s, side, 0);
 }
 
-export function start(goal: number, random: Random): State {
-  const s = { ...sport.start({ goal, seconds: secondsFor(goal) }, random), k: [], aim: [] };
+export function start(goal: number, random: Random, seats = 2): State {
+  const s = {
+    ...sport.start({ goal, seconds: secondsFor(goal), sides: seats }, random),
+    k: [],
+    aim: [],
+  };
   lineUp(s, 0);
   return s;
 }

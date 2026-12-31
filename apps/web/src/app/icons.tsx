@@ -4,6 +4,7 @@ const PATHS = {
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
   prev: 'm15 18-6-6 6-6',
   shuffle: 'M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5',
+  swap: 'M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4',
   next: 'm9 18 6-6-6-6',
   down: 'm6 9 6 6 6-6',
   close: 'M18 6 6 18M6 6l12 12',

@@ -5,9 +5,12 @@ import type { Seat } from '../api';
 import type { Body } from '../play/physics';
 import type { SportSide, SportSpot } from '../play/sport';
 import type { Runner, SportSeat, SportState, TeamSport } from '../play/team';
+import { TEAM_NAMES } from '../runtime/teams';
+import { useMatch } from '../view/context';
 import { seatColor } from './base';
 import { clockText } from './party';
 import type { FieldPick, FieldView } from './playfield';
+import { useTable } from './table';
 
 type Marks = Omit<SVGProps<SVGGElement>, 'from' | 'to' | 'fill' | 'children'>;
 
@@ -328,6 +331,10 @@ export interface SportLook {
   attacking: boolean;
   /** Whether a quick shot is on. */
   quick: boolean;
+  /** Whether another seat on this player's side carries the ball, so the second button asks for it. */
+  supporting: boolean;
+  /** Whether every teammate has a seat of their own, so there is nobody to switch to. */
+  crowded: boolean;
   /** The runner Switch would take, or -1. */
   next: number;
   /** The runner a pass would go to, or -1. */
@@ -369,6 +376,9 @@ export function lookAtSport<S extends SportState>(
     carrying,
     attacking,
     quick: carrying && sport.quick(s),
+    supporting:
+      !!seat && b.has >= 0 && !carrying && b.side === seat.side && sport.seatOf(s, b.has) >= 0,
+    crowded: !!seat && sport.crowded(s, seat.side),
     next: can && !attacking ? sport.next(s, me) : -1,
     to: can && carrying ? seat.to : -1,
     sides: s.seats.map((t) => t.side),
@@ -378,6 +388,39 @@ export function lookAtSport<S extends SportState>(
       if (!seat || done) return null;
       if (seat.on === i) return 'mine';
       return sport.sideOf(i) === seat.side && sport.seatOf(s, i) >= 0 ? 'mate' : null;
+    },
+  };
+}
+
+/**
+ * Names for the sides and runners of a `teamSport` match. A side with one
+ * seat goes by that player's name, and a shared side by its team's.
+ */
+export function useSportNames<S extends SportState>(sport: TeamSport<S>, s: S, me: Seat | null) {
+  const table = useTable();
+  const { seats } = useMatch();
+  const shared = s.seats.length > 2;
+  const mine = me === null ? null : (s.seats[me]?.side ?? null);
+  const only = (side: SportSide) => s.seats.findIndex((t) => t.side === side);
+  const name = (side: SportSide) => (shared ? (TEAM_NAMES[side] ?? '') : table.name(only(side)));
+  return {
+    name,
+    /** `You score`, `Ada scores`, `Your team scores`, or `They score`. */
+    say(side: SportSide, plain: string, third: string) {
+      if (!shared) return table.say(only(side), plain, third);
+      if (mine === null) return `${name(side)} ${third}`;
+      return side === mine ? `Your team ${third}` : `They ${plain}`;
+    },
+    /** The `tag` for runner `i`: who else steers it when several seats share its side. */
+    tag(i: number): string | undefined {
+      if (!shared) return undefined;
+      const k = sport.seatOf(s, i);
+      const t = s.seats[k];
+      if (!t || k === me || seats[k]?.bot || s.seats.filter((q) => q.side === t.side).length < 2)
+        return undefined;
+      const who = table.name(k);
+      const short = who.length > 9 ? `${who.slice(0, 8)}…` : who;
+      return t.ask ? `${short}!` : short;
     },
   };
 }

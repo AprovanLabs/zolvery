@@ -48,7 +48,7 @@ export type Settings = Record<string, SettingValue>;
 export type Move<N extends string = string, A = any> = [name: N] | [name: N, args: A];
 
 export interface Result {
-  /** Seats that won. Empty or several winners is a draw. */
+  /** Seats that won. Empty or several winners is a draw, unless they are one team in a game with `teams`. */
   winners: Seat[];
   /** A short line shown under the game, such as "Solved in 4". */
   label?: string;
@@ -141,7 +141,7 @@ export type Keep = 'best' | 'first' | 'latest' | 'sum';
 export interface Finish<C = any> extends Context<C> {
   seat: Seat;
   result: Result;
-  /** True when `seat` is the only winner. */
+  /** True when `seat` is the only winner, or plays for the winning team. */
   won: boolean;
   /** How many seats were people. */
   humans: number;
@@ -294,6 +294,13 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
    * seats. Bots still fill seats at casual tables, and practice alone stays.
    */
   serverHosted?: boolean;
+  /**
+   * Splits the seats into this many equal teams, or one team per name given.
+   * Seats take turns across teams: with two, seats 0, 2, and 4 play together.
+   * Players choose teams before an online match. `seats` must start and end
+   * on multiples of the number of teams, and only multiples are played.
+   */
+  teams?: number | readonly string[];
   settings?: Record<string, Setting>;
   daily?: Daily<C>;
   /**
