@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import { type ManifestBoard, platformDay } from 'zolvery/runtime';
+import { isVoteRanking } from '../core/ranking';
 import { arena } from '../matches/testing';
 import { combine } from './points';
 import { BOARDS } from './service';
@@ -119,6 +120,10 @@ describe('points', () => {
     expect((await a.as('ann')(`${path}/reset`, {})).status).toBe(403);
     expect((await a.as('maker')(`${path}/reset`, {})).status).toBe(200);
     expect(await ranks('best')).toEqual([]);
+    await record('a', 7);
+    expect(await ranks('best')).toEqual([['a', 1]]);
+    boards().reset('slam', 'best');
+    expect(await ranks('best')).toEqual([]);
     expect((await a.as(null)(`${path}?day=nope`)).status).toBe(400);
     expect((await a.as(null)('/games/slam/boards/none')).status).toBe(404);
     const { manifest } = (await a.app.catalog.get('slam'))!;
@@ -128,6 +133,21 @@ describe('points', () => {
 });
 
 describe('votes', () => {
+  it('leaves skipped players out of a ballot', async () => {
+    for (const p of ['ann', 'bob', 'cyd']) await a.play(p, 'slam', ['enter', [p, 1]]);
+    const r = a.app.rankings.get('votes')!;
+    if (!isVoteRanking(r)) throw new Error('No votes');
+    const ref = { game: 'slam', board: await def('crowd'), period: platformDay() };
+    const seen = (skip?: string[]) =>
+      r
+        .ballot(ref, a.ids.val, 10, false, skip && new Set(skip.map((p) => a.ids[p])))
+        .entries.map((e) => e.entry)
+        .sort();
+    expect(seen()).toEqual(['ann', 'bob', 'cyd']);
+    expect(seen([])).toEqual(['ann', 'bob', 'cyd']);
+    expect(seen(['ann', 'cyd'])).toEqual(['bob']);
+  });
+
   const path = '/games/slam/boards/crowd';
   const sheet = async (who: string | null) => (await a.as(who)(`${path}/entries`)).body;
   const vote = (who: string | null, id: string, value: unknown) =>
