@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Crokinole</title>
+  <circle cx="128" cy="128" r="108"/>
+  <circle cx="128" cy="128" r="58" fill="none" stroke-width="9"/>
+  <circle cx="128" cy="128" r="15" fill="#111" stroke="none"/>
+  <circle cx="92" cy="96" r="22" fill="#111" stroke-width="10"/>
+  <circle cx="160" cy="186" r="22" fill="#ff9a62" stroke-width="10"/>
+</svg>

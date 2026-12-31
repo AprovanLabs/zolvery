@@ -19,13 +19,14 @@ describe('aiming', () => {
   });
 
   it('maps directions both ways in either orientation', () => {
-    for (const turned of [false, true]) {
+    for (const turned of [false, true, 0, 1, 2, 3, -1]) {
       const f = framing(800, 400, turned);
       const o = f.toView([300, 200]);
       const p = f.toView([303, 204]);
       const v = f.dirToView([3, 4]);
       expect([p[0] - o[0], p[1] - o[1]]).toEqual(v);
       expect(f.dirToTable(v)).toEqual([3, 4]);
+      expect(f.toTable(p)).toEqual([303, 204]);
     }
   });
 

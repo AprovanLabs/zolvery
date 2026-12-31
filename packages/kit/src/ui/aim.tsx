@@ -55,11 +55,13 @@ export interface ShotTableProps {
   /** Takes a shot. Leave out while this player can't shoot. */
   onShoot?: (shot: Shot, from: Point) => void;
   /**
-   * `cue`: drag to turn the aim and pull the power bar. `pull`: drag back
-   * anywhere on the table and let go. `push`: drag forward anywhere and let
-   * go, and drag sideways near the body to place it. Defaults to `cue`.
+   * `cue`: drag to turn the aim and pull the power bar. `flick`: the same
+   * without a cue, and a press anywhere `place` accepts moves the body there.
+   * `pull`: drag back anywhere on the table and let go. `push`: drag forward
+   * anywhere and let go, and drag sideways near the body to place it.
+   * Defaults to `cue`.
    */
-  gesture?: 'cue' | 'pull' | 'push';
+  gesture?: 'cue' | 'flick' | 'pull' | 'push';
   /** Degrees the aim may turn to either side of `toward`. */
   arc?: number;
   /** The span of power, from 0 to 1, that the controls cover. Narrow it for finer control. */
@@ -98,8 +100,12 @@ export interface ShotTableProps {
   onSkip?: () => void;
   /** Space drawn around the table, in table units. */
   margin?: number;
-  /** Turns the table a quarter so its left side is at the bottom: `auto` stands a wide table upright on portrait screens. */
-  turn?: 'auto' | boolean;
+  /**
+   * Turns the table a quarter so its left side is at the bottom: `auto` stands
+   * a wide table upright on portrait screens. A number turns it that many
+   * quarters counterclockwise, so `turn={1}` brings the left side to the bottom.
+   */
+  turn?: 'auto' | boolean | number;
   /** Tallest the table is drawn, in pixels. By default it fills the height the screen has. */
   tall?: number;
   /** SVG drawn beneath the bodies, in table units. */
@@ -123,9 +129,30 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const wrap = (a: number) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 const unit = (a: number): Point => [Math.cos(a), Math.sin(a)];
 
-/** Maps table units to the drawn picture and back. */
-export function framing(w: number, h: number, turned: boolean) {
-  return turned
+/** Maps table units to the drawn picture and back. A number counts quarter turns counterclockwise. */
+export function framing(w: number, h: number, turned: boolean | number) {
+  const n = typeof turned === 'number' ? ((turned % 4) + 4) % 4 : turned ? 1 : 0;
+  if (n === 2)
+    return {
+      w,
+      h,
+      transform: `matrix(-1 0 0 -1 ${w} ${h})`,
+      toView: (p: Point): Point => [w - p[0], h - p[1]],
+      toTable: (p: Point): Point => [w - p[0], h - p[1]],
+      dirToTable: (p: Point): Point => [-p[0] + 0, -p[1] + 0],
+      dirToView: (p: Point): Point => [-p[0] + 0, -p[1] + 0],
+    };
+  if (n === 3)
+    return {
+      w: h,
+      h: w,
+      transform: `matrix(0 1 -1 0 ${h} 0)`,
+      toView: (p: Point): Point => [h - p[1], p[0]],
+      toTable: (p: Point): Point => [p[1], h - p[0]],
+      dirToTable: (p: Point): Point => [p[1], -p[0] + 0],
+      dirToView: (p: Point): Point => [-p[1] + 0, p[0]],
+    };
+  return n === 1
     ? {
         w: h,
         h: w,
@@ -344,10 +371,19 @@ export function ShotTable({
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const column = tools ? WIDE_COLUMN : COLUMN;
-  const stance = useStance(box, { w: arena.width, h: arena.height, margin: m, turn, tall, column });
-  const turned = stance?.turned ?? turn === true;
+  const quarters = typeof turn === 'number' ? ((turn % 4) + 4) % 4 : 0;
+  const lie = typeof turn === 'number' ? quarters % 2 === 1 : turn;
+  const stance = useStance(box, {
+    w: arena.width,
+    h: arena.height,
+    margin: m,
+    turn: lie,
+    tall,
+    column,
+  });
+  const turned = stance?.turned ?? lie === true;
   const beside = !!stance?.beside;
-  const f = framing(arena.width, arena.height, turned);
+  const f = framing(arena.width, arena.height, typeof turn === 'number' ? quarters : turned);
   const vw = f.w + 2 * m;
   const vh = f.h + 2 * m;
 
@@ -356,6 +392,7 @@ export function ShotTable({
     toward ?? (home ? [arena.width / 2 - home[0], arena.height / 2 - home[1]] : [1, 0]);
   const axis = Math.atan2(facing[1], facing[0]);
   const pushes = gesture === 'push';
+  const flicks = gesture === 'flick';
   const limit = (a: number) => {
     if (arc === undefined) return a;
     const most = (arc * Math.PI) / 180;
@@ -364,13 +401,20 @@ export function ShotTable({
   // Controls run from 0 to 1 across `range`.
   const [lo, hi] = range ?? [0, 1];
   const real = (p: number) => lo + (hi - lo) * p;
+  /** The point an aim holds on to while the body moves. */
+  const markOf = (list: readonly (Point | null)[], u: Point): Point => {
+    const c = arena.cast(list, body, u[0], u[1]);
+    if (!flicks) return c.at;
+    if (c.body >= 0) return list[c.body]!;
+    return c.hole >= 0 ? arena.options.holes![c.hole].at : c.at;
+  };
   const opening = (): Draft => ({
     round,
     angle: axis,
     power: clamp((opening0 - lo) / (hi - lo), 0, 1),
     spin: 0,
     at: null,
-    mark: place && home && !pushes ? arena.cast(spots, body, facing[0], facing[1]).at : null,
+    mark: place && home && !pushes ? markOf(spots, facing) : null,
   });
   const [kept, setKept] = useState<Draft>(opening);
   const draft = kept.round === round ? kept : opening();
@@ -498,13 +542,19 @@ export function ShotTable({
     svg.current?.setPointerCapture?.(e.pointerId);
     const p = toTable(e);
     const at: Point = [e.clientX, e.clientY];
-    if (
-      place &&
-      !pushes &&
-      Math.hypot(p[0] - from[0], p[1] - from[1]) < Math.max(R * 1.8, 26 / scale())
-    ) {
+    const grip = Math.max(R * 1.8, 26 / scale());
+    const spot = place && flicks ? place(p) : null;
+    const gap = (q: Point) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    if (place && !pushes && Math.hypot(p[0] - from[0], p[1] - from[1]) < grip) {
       drag.current = { kind: 'place', id: e.pointerId, grab: [from[0] - p[0], from[1] - p[1]] };
-    } else if (gesture !== 'cue') {
+    } else if (
+      spot &&
+      gap(spot) < grip &&
+      !spots.some((q, i) => q && i !== body && gap(q) < gap(spot))
+    ) {
+      put(spot);
+      drag.current = { kind: 'place', id: e.pointerId, grab: [spot[0] - p[0], spot[1] - p[1]] };
+    } else if (gesture === 'pull' || pushes) {
       drag.current = {
         grip: place && inBand(p) ? p : undefined,
         kind: 'pull',
@@ -619,7 +669,7 @@ export function ShotTable({
   const nudge = (by: number) => {
     const angle = limit(latest.current.angle + by);
     const u = unit(angle);
-    edit({ angle, mark: place && !pushes ? arena.cast(now, body, u[0], u[1]).at : null });
+    edit({ angle, mark: place && !pushes ? markOf(now, u) : null });
   };
   const strengthen = (by: number) => {
     setKeyed(true);
@@ -870,7 +920,7 @@ export function ShotTable({
           />
         </g>
       );
-    } else if (pushes && pull === null && !keyed) {
+    } else if (flicks || (pushes && pull === null && !keyed)) {
       if (place) {
         const u = unit(axis);
         const side: Point = [-u[1], u[0]];
@@ -1028,7 +1078,7 @@ export function ShotTable({
           const held = live && !!place && !pushes && i === body;
           return (
             <g key={i} transform={`translate(${v[0]} ${v[1]})`} data-ball={i}>
-              {held && (
+              {held && !flicks && (
                 <circle
                   r={R * 1.9}
                   fill="var(--z-paper)"
