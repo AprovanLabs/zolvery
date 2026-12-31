@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { createSandbox, type Executor } from '@aprovan/rules-sandbox';
 import { beforeAll, expect, it } from 'vitest';
 import { buildKit, type GameSource, type KitBuild, packGame } from '../compile';
+import { ExecError, replayMoves, sandboxRules } from '../runtime/rules';
 import { newSeed } from '../runtime/seed';
 import { checkGame, readPlaythrough, type ScanOptions } from './index';
 
@@ -89,4 +90,33 @@ it('looks at daily puzzles', async () => {
   expect((await scan(daily("'authored'"), { known: false })).of('daily')).toBe('skip');
   const content = [{ day: '2026-03-01', content: 5 }];
   expect((await scan(daily("'authored'"), { content })).of('daily')).toBe('pass');
+});
+
+it('replays many moves in few sandbox runs', async () => {
+  const long = game('');
+  long['game.tsx'] = String(long['game.tsx']).replace('s.n >= 3', 's.n >= 100');
+  const { rules: program } = await packGame(long, kit, box);
+  let runs = 0;
+  let most = 100;
+  const rules = sandboxRules(
+    {
+      run(p, args) {
+        runs++;
+        if (Array.isArray(args[1]) && args[1].length > most) throw new ExecError('budget', 'Long');
+        return box.run(p, args);
+      },
+    },
+    program,
+  );
+  const start = await rules.call('start', config);
+  const all = Array.from({ length: 100 }, () => moves[0]);
+  runs = 0;
+  const whole = await replayMoves(rules, start, all);
+  expect(runs).toBeLessThan(10);
+  expect(whole.played).toBe(100);
+  expect(whole.match).toEqual((await replayMoves({ call: rules.call }, start, all)).match);
+
+  most = 10;
+  const part = await replayMoves(rules, start, [...all.slice(0, 40), { seat: 0, move: ['nope'] }]);
+  expect(part).toMatchObject({ played: 40, match: { seq: 40 }, refused: 'Unknown move' });
 });

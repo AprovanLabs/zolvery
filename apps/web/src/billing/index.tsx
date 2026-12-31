@@ -79,7 +79,7 @@ function Privacy() {
         email on Stripe's page, and we never see your card number. We give Stripe a random
         identifier for your account. We store which plan you have, its price and dates, whether it
         renews, Stripe's identifiers for it, and when you agreed to the subscription terms. Other
-        players don't see your plan, though they may notice that a table you open runs on our
+        players don't see your plan, though they may notice that a casual table you open runs on our
         server.
       </p>
       <p>

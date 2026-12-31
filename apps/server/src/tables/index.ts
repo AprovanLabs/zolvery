@@ -6,11 +6,12 @@ import {
   type PeerAction,
   type TableAction,
 } from 'zolvery/platform';
-import { defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
+import { billing, defineFeature, GUEST_PLAYERS, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { limiter } from '../core/limit';
 import { acceptSocket } from '../core/socket';
 import { body } from '../matches/shared';
+import { DEVICES_SQL } from './devices';
 import { TABLES } from './events';
 import { INVITES_SQL } from './invites';
 import {
@@ -35,7 +36,18 @@ const ACTIONS: TableAction[] = [
   'claim',
   'remove',
 ];
-const PEER_ACTIONS: PeerAction[] = ['claim', 'signal', 'commit', 'answer', 'drop'];
+const PEER_ACTIONS: PeerAction[] = [
+  'claim',
+  'signal',
+  'commit',
+  'answer',
+  'drop',
+  'report',
+  'save',
+  'proof',
+  'confirm',
+  'dispute',
+];
 
 export default defineFeature({
   name: 'tables',
@@ -47,6 +59,7 @@ export default defineFeature({
     GUEST_TABLES_SQL,
     PACE_SQL,
     GUEST_HOSTS_SQL,
+    DEVICES_SQL,
   ],
   setup(app) {
     const tables = createTables(app);
@@ -144,7 +157,7 @@ export default defineFeature({
           if (ctx.actor.guest) guestSignals(ctx.req);
           return tables.peer(ctx.actor, ctx.params.id, action, body<object>(await ctx.body()));
         },
-        { bodyBytes: 64 * 1024 },
+        { bodyBytes: action === 'save' || action === 'report' ? BUDGET.bodyBytes : 64 * 1024 },
       );
     }
 
@@ -161,8 +174,14 @@ export default defineFeature({
         raw.once('close', release);
       }
       let stop: (() => void) | undefined;
+      // Devices running a match alone may pass messages through the server.
+      const forwards = billing(app).enabled && !!actor.id && isPeerId(peer);
       const socket = acceptSocket(req, raw, head, {
+        room: forwards
+          ? { bytes: BUDGET.devices.socketBytes, messages: BUDGET.devices.socketMessages }
+          : undefined,
         message: (m) => {
+          if (forwards && socket && m[0] === '{') return tables.forward(id, socket, m);
           // Clients check that a quiet connection is still alive.
           if (m === 'ping') socket?.send('pong');
           // And say when their page leaves sight or returns.
@@ -171,7 +190,17 @@ export default defineFeature({
         closed: () => stop?.(),
       });
       const valid = actor.id ? async () => (await app.identify(req)).id === actor.id : undefined;
-      if (socket) stop = tables.watch(actor, id, socket, valid, isPeerId(peer) ? peer : undefined);
+      if (socket)
+        stop = tables.watch(
+          actor,
+          id,
+          socket,
+          valid,
+          isPeerId(peer) ? peer : undefined,
+          forwards
+            ? { shield: q.get('shield') === '1', relayOnly: q.get('relay') === '1' }
+            : undefined,
+        );
     });
   },
 });

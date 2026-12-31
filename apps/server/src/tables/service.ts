@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import {
   type Actor,
   BOT_STRENGTHS,
+  billingOn,
   botName,
   botsFor,
   can,
@@ -37,7 +38,7 @@ import {
   resolveSettings,
   type Settings,
 } from 'zolvery/runtime';
-import { ACCESS, type App, BLOCKS, GUEST_PLAYERS, PLAYERS, seenBy } from '../core/app';
+import { ACCESS, type App, BLOCKS, billing, GUEST_PLAYERS, PLAYERS, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
@@ -228,6 +229,13 @@ export function createTables(app: App, now = () => Date.now()) {
       throw new HttpError(400, 'casual is true or false');
     return want !== false || !ranks(game.manifest, 'online');
   };
+  /** Whether the owner's plan decides where live casual tables run. */
+  const planned = () => billing(app).enabled;
+  /** Whether an owner may have the server run their live casual tables. */
+  const privy = (owner: string) => {
+    const a = accounts.get(owner);
+    return !!a && can(a, 'table.private');
+  };
   const directFor = (game: GameDetail, want: unknown, fallback = true) => {
     if (want !== undefined && typeof want !== 'boolean')
       throw new HttpError(400, 'direct is true or false');
@@ -237,6 +245,23 @@ export function createTables(app: App, now = () => Date.now()) {
     }
     return want ?? fallback;
   };
+  /** Whether the next match here runs on players' devices. */
+  const directAt = (t: Row, game: GameDetail) =>
+    t.casual &&
+    allowsDirect(game.manifest) &&
+    (t.direct || (!t.unhurried && planned() && !privy(t.host)));
+
+  /** Server-run matches an owner may still start today, or null without a limit. */
+  function left(owner: string) {
+    const a = accounts.get(owner);
+    return a ? billing(app).left(a, 'tableMatches') : null;
+  }
+  const usedUp = (owner: string, me: string | undefined) =>
+    owner === me
+      ? "You've started all of today's games that Zolvery runs. More are available tomorrow."
+      : "This table's host has started all of today's games that Zolvery runs.";
+  const spent = (owner: string, me: string | undefined) =>
+    new HttpError(429, usedUp(owner, me), 'limit');
   /** Whether the asked pace is unhurried. */
   const unhurriedFor = (want: unknown, fallback = false) => {
     if (want === undefined) return fallback;
@@ -422,12 +447,16 @@ export function createTables(app: App, now = () => Date.now()) {
       reset: outlived(t.record),
       claim: claimFor(t.record, viewer),
       casual: t.casual,
-      direct:
-        t.status === 'playing' && t.record
-          ? t.record.direct
-          : t.casual && t.direct && allowsDirect(game.manifest),
+      direct: t.status === 'playing' && t.record ? t.record.direct : directAt(t, game),
       bots: botsOf(t, game),
     };
+    if (t.status === 'playing' ? t.record?.device : table.direct && planned()) table.device = true;
+    if (t.status === 'over' && t.record?.device && peers.disputed(t.record.id))
+      table.disputed = true;
+    if (viewer === t.host && !table.device) {
+      const quota = left(t.host);
+      if (quota) table.allowance = quota;
+    }
     if (takesGuests(t)) table.guests = true;
     if (t.unhurried) {
       table.pace = 'unhurried';
@@ -481,9 +510,12 @@ export function createTables(app: App, now = () => Date.now()) {
         w.socket.close(TABLE_BARRED);
         continue;
       }
-      const who = t.record?.seats.some((s) => s.player && s.player === w.actor.id)
-        ? w.actor.id
-        : null;
+      const who =
+        t.record?.seats.some((s) => s.player && s.player === w.actor.id) ||
+        // The host alone hears what is left of their allowance.
+        (w.actor.id === t.host && planned())
+          ? w.actor.id
+          : null;
       let text = sent.get(who);
       if (!text) {
         text = JSON.stringify(await look(t, game, who, at));
@@ -626,15 +658,25 @@ export function createTables(app: App, now = () => Date.now()) {
     const seats: Player[] = order.map((p) => ({ player: p.id, name: name(p.id) }));
     for (let i = 1; i <= extra; i++)
       seats.push({ player: null, name: botName(i, extra), bot: bots!.strength });
-    const made = await matches.create({
-      game,
-      seats,
-      settings,
-      daily: false,
-      ranked: !t.casual && ranks(game.manifest, 'online'),
-      casual: t.casual,
-      direct: t.direct,
-    });
+    const direct = planned() ? directAt(t, game) : t.direct;
+    const device = planned() && direct;
+    if (device && peers.full())
+      throw new HttpError(503, 'Zolvery is busy right now. Try again in a moment.');
+    const create = () =>
+      matches.create({
+        game,
+        seats,
+        settings,
+        daily: false,
+        ranked: !t.casual && ranks(game.manifest, 'online'),
+        casual: t.casual,
+        direct,
+        device,
+      });
+    const owner = device ? null : accounts.get(t.host);
+    const made = await (owner
+      ? billing(app).spend(owner, 'tableMatches', create, usedUp(t.host, acting.get(t.id)))
+      : create());
     if (!get(t.id)) {
       matches.close(made.id);
       throw new HttpError(404, 'This table has closed');
@@ -657,6 +699,8 @@ export function createTables(app: App, now = () => Date.now()) {
       );
     });
     if (t.record) matches.close(t.record.id);
+    // Nobody may be connected, and a match no device takes up still has to close.
+    if (device) peers.settle(t.id, made);
     happened(t.id, { kind: 'started', by: acting.get(t.id) ?? null });
   }
 
@@ -669,7 +713,10 @@ export function createTables(app: App, now = () => Date.now()) {
       t.status === 'waiting'
         ? n === game.manifest.seats.max
         : n >= peopleNeeded(game.manifest, botsOf(t, game)) && t.players.every((p) => p.ready);
-    if (go) await begin(t, game, t.players);
+    if (!go) return;
+    // Whoever joins stays seated when the host has no games left today.
+    if (left(t.host)?.left === 0 && !(planned() && directAt(t, game))) return;
+    await begin(t, game, t.players);
   }
 
   /** People `me` has played with who could join this table. */
@@ -759,6 +806,19 @@ export function createTables(app: App, now = () => Date.now()) {
         if (actor.guest) guestKind(o.casual, o.direct, o.pace);
         const casual = o.casual === undefined ? t.casual : casualFor(game, o.casual);
         let direct = directFor(game, o.direct, t.direct);
+        // While plans are on, only a choice to play between devices is stored.
+        const forced =
+          billingOn(actor) &&
+          !actor.guest &&
+          allowsDirect(game.manifest) &&
+          !can(actor, 'table.private');
+        if (forced) {
+          const live = casual && !unhurriedFor(o.pace, t.unhurried);
+          if (live && o.direct === false) requireCan(actor, 'table.private');
+          if (live && !directAt(t, game) && t.players.length > 1 && game.manifest.hasView)
+            throw new HttpError(409, 'This can only be changed before others join');
+          direct = false;
+        }
         // Others sat down expecting the server to keep the game's secrets.
         if (
           casual &&
@@ -781,6 +841,7 @@ export function createTables(app: App, now = () => Date.now()) {
             throw new HttpError(409, 'This can only be changed before others join');
           direct = directFor(game, o.direct, t.wired);
         }
+        if (forced) direct = false;
         if (unhurried !== t.unhurried && t.status === 'waiting') room(me, unhurried);
         let bots = o.bots === undefined ? t.bots : checkedBots(game, o.bots);
         if (!casual) {
@@ -803,7 +864,7 @@ export function createTables(app: App, now = () => Date.now()) {
           const moved =
             casual !== t.casual ||
             unhurried !== t.unhurried ||
-            (casual && !unhurried && direct !== t.direct);
+            (casual && !unhurried && !forced && direct !== t.direct);
           if (moved && t.status === 'over')
             store.run('UPDATE table_players SET ready = 0 WHERE tbl = ?', t.id);
         });
@@ -861,6 +922,8 @@ export function createTables(app: App, now = () => Date.now()) {
         requireCan(actor, 'table.join', at(t, game));
         if (t.status === 'waiting') throw new HttpError(409, 'The first game has not started');
         if (o.ready !== false && t.status === 'over') room(me, t.unhurried);
+        if (o.ready !== false && left(t.host)?.left === 0 && !(planned() && directAt(t, game)))
+          throw spent(t.host, me);
         seat(
           t.id,
           t.players.map((p) => (p.id === me ? { id: me, ready: o.ready !== false } : p)),
@@ -1006,10 +1069,19 @@ export function createTables(app: App, now = () => Date.now()) {
     },
   });
 
+  peers.restore();
+  app.onStart(() => {
+    billing(app).onChange((player) => {
+      for (const id of idsOf(player)) changed(id);
+    });
+  });
+
   async function load(actor: Actor, id: string) {
     const game = await gameFor(app, actor, need(id).game);
     const t = admit(need(id), actor.id);
-    return { brief: brief(t, game), game, record: t.record };
+    // Devices hold the state of matches they run, so others get none.
+    const record = t.record?.device ? { ...t.record, match: null } : t.record;
+    return { brief: brief(t, game), game, record };
   }
   const read: Tables['read'] = (actor, id) =>
     load(actor, id).catch((e) => {
@@ -1063,7 +1135,16 @@ export function createTables(app: App, now = () => Date.now()) {
       const unhurried = unhurriedFor(pace, !!actor.guest);
       const chosen = checked(game, settings);
       const casual = casualFor(game, want);
-      const direct = directFor(game, peer, !actor.guest);
+      let direct = directFor(game, peer, !actor.guest);
+      let between = direct;
+      if (billingOn(actor) && !actor.guest && allowsDirect(game.manifest)) {
+        const own = can(actor, 'table.private');
+        if (casual && !unhurried && peer === false) requireCan(actor, 'table.private');
+        // Stored as the choice of a holder, so a later plan takes effect here too.
+        direct = own && peer === true;
+        between = direct || !own;
+      }
+      if ((unhurried || !casual || !between) && left(me)?.left === 0) throw spent(me, me);
       // Opening twice returns the same empty table.
       const same = active(me).find(
         (t) => t.game === game.slug && t.status === 'waiting' && t.players.length === 1,
@@ -1243,11 +1324,18 @@ export function createTables(app: App, now = () => Date.now()) {
     },
 
     /** Follows a table until the returned function is called. */
-    watch(actor: Actor, id: string, socket: LiveSocket, valid?: Watcher['valid'], peer?: string) {
+    watch(
+      actor: Actor,
+      id: string,
+      socket: LiveSocket,
+      valid?: Watcher['valid'],
+      peer?: string,
+      wire: Pick<Endpoint, 'shield' | 'relayOnly'> = {},
+    ) {
       const r = rooms.get(id) ?? { watchers: new Set(), match: null, busy: false, again: false };
       rooms.set(id, r);
       const w: Watcher = { actor, socket, since: ++rev, valid };
-      if (peer && actor.id) w.peer = { player: actor.id, peer, socket };
+      if (peer && actor.id) w.peer = { player: actor.id, peer, socket, ...wire };
       r.watchers.add(w);
       sockets++;
       changed(id);
@@ -1264,6 +1352,14 @@ export function createTables(app: App, now = () => Date.now()) {
     /** Notes whether the page behind a socket is in sight. */
     look(id: string, socket: LiveSocket, sees: boolean) {
       for (const w of rooms.get(id)?.watchers ?? []) if (w.socket === socket) w.away = !sees;
+    },
+
+    /** Passes on a message between two devices of a match. */
+    forward(id: string, socket: LiveSocket, text: string) {
+      const r = rooms.get(id);
+      if (!r) return;
+      for (const w of r.watchers)
+        if (w.socket === socket && w.peer) return peers.forward(id, r.match, w.peer, text);
     },
 
     forget(player: string) {

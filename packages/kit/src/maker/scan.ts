@@ -7,7 +7,7 @@ import { check, checkMove, copy, isDay, isInt, isObject, resolveSettings } from 
 import { addDays } from '../runtime/day';
 import { counts } from '../runtime/manifest';
 import type { LoggedMove, Manifest, Match, MatchConfig } from '../runtime/protocol';
-import { checkAdvanced, type Executor, RulesError, sandboxRules } from '../runtime/rules';
+import { type Executor, type Rules, RulesError, replayMoves, sandboxRules } from '../runtime/rules';
 import { deriveSeed } from '../runtime/seed';
 
 /** Thrown by a check that advises without blocking. */
@@ -97,50 +97,13 @@ export function readPlaythrough(value: unknown, m: Manifest): Playthrough {
   return { config, moves };
 }
 
-const REPLAY = `;(function (run) {
-  return function (match, moves) {
-    for (var i = 0; i < moves.length; i++) {
-      var r = run('move', { match: match, seat: moves[i].seat, move: moves[i].move });
-      if (!r.ok) return { error: String(r.error).slice(0, 300), played: i };
-      if (!r.value.ok) return { error: String(r.value.reason).slice(0, 200), played: i };
-      match = r.value.match;
-    }
-    return { match: match };
-  };
-})(globalThis.__run);`;
-
-async function replay(
-  executor: Executor,
-  program: string,
-  start: Match,
-  moves: LoggedMove[],
-  deadline: number,
-  kindOf: ScanTools['kindOf'],
-) {
-  let match = start;
-  let size = 32;
-  for (let at = 0; at < moves.length; ) {
+async function replay(rules: Rules, start: Match, moves: LoggedMove[], deadline: number) {
+  const out = await replayMoves(rules, start, moves, () => {
     if (Date.now() > deadline) throw new RulesError('The playthrough took too long to replay');
-    const part = moves.slice(at, at + size);
-    let out: any;
-    try {
-      out = await executor.run(program + REPLAY, [match, part]);
-    } catch (e) {
-      if (kindOf(e) === 'budget' && size > 1) {
-        size = Math.max(1, Math.floor(size / 4));
-        continue;
-      }
-      throw e;
-    }
-    if (!isObject(out)) throw new RulesError('The rules gave no answer');
-    if (out.error !== undefined)
-      throw new RulesError(
-        `Move ${at + (Number(out.played) || 0) + 1} no longer works: ${String(out.error).slice(0, 200)}`,
-      );
-    match = checkAdvanced(match, out.match, part.length);
-    at += part.length;
-  }
-  return match;
+  });
+  if (out.refused !== undefined)
+    throw new RulesError(`Move ${out.played + 1} no longer works: ${out.refused.slice(0, 200)}`);
+  return out.match;
 }
 
 /** Runs the checks for submission on a game that passed the ordinary ones. */
@@ -251,7 +214,7 @@ export async function scanGame(
       }
       const p = readPlaythrough(o.playthrough, m);
       sample = await rules.call('start', p.config);
-      const end = await replay(executor, game.rules, sample, p.moves, deadline, kindOf);
+      const end = await replay(rules, sample, p.moves, deadline);
       if (!end.result) throw new Error("The recorded match doesn't reach the end");
       await rules.call('entries', { match: end });
       await rules.call('view', { match: end, seat: 0 });

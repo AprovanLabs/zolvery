@@ -1,5 +1,6 @@
 // Keeps one table in sync with the server and reconnects when the link drops.
 import {
+  type Forward,
   GAME_GONE,
   type PeerEvent,
   TABLE_BARRED,
@@ -9,6 +10,8 @@ import {
   type TableAction,
 } from 'zolvery/platform';
 import { ApiFailure, api } from '../app/api';
+
+export type Via = 'shield' | 'relay';
 
 export type Link = 'connecting' | 'live' | 'lost' | 'elsewhere';
 
@@ -23,9 +26,15 @@ const PING_MS = 20_000;
 const PONG_MS = 6_000;
 export const path = (id: string) => `/tables/${encodeURIComponent(id)}`;
 
-/** `peer` names this device when it can connect to other players directly. */
-export function connect(id: string, peer?: string) {
+/**
+ * `peer` names this device when it can connect to other players directly.
+ * `via` asks to reach them only through the server: `shield` by choice, or
+ * `relay` because this browser can't connect directly.
+ */
+export function connect(id: string, peer?: string, via?: Via) {
   const events = new Set<(e: PeerEvent) => void>();
+  /** What arrived for a match devices run alone before its page listened. */
+  let early: PeerEvent[] = [];
   let state: TableState = { table: null, link: 'connecting', error: null };
   const listeners = new Set<() => void>();
   let ws: WebSocket | null = null;
@@ -92,6 +101,7 @@ export function connect(id: string, peer?: string) {
     drop();
     const url = new URL(`/api/live?table=${encodeURIComponent(id)}`, location.href);
     if (peer) url.searchParams.set('peer', peer);
+    if (peer && via) url.searchParams.set(via, '1');
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
     const s = new WebSocket(url);
     ws = s;
@@ -104,6 +114,7 @@ export function connect(id: string, peer?: string) {
       tries = 0;
       const m = JSON.parse(e.data);
       if (m.peer) {
+        if (!events.size && state.table?.peers?.device && early.length < 100) early.push(m.peer);
         for (const l of events) l(m.peer);
         return;
       }
@@ -186,17 +197,27 @@ export function connect(id: string, peer?: string) {
       return peer;
     },
     /** Reconnects with or without a direct identity. */
-    setPeer(next: string | undefined) {
-      if (!next === !peer) return;
+    setPeer(next: string | undefined, how?: Via) {
+      if (!next === !peer && (!next || how === via)) return;
       peer = next;
+      via = how;
       if (tries < 0) return;
       set({ link: 'connecting' });
       tries = 0;
       open();
     },
+    /** Sends a piece of a message for another device through the server. */
+    forward(f: Forward) {
+      if (ws?.readyState !== WebSocket.OPEN) return false;
+      ws.send(JSON.stringify(f));
+      return true;
+    },
     /** Hears what passes between devices through the server. */
     onPeer(l: (e: PeerEvent) => void) {
       events.add(l);
+      const held = early;
+      early = [];
+      for (const e of held) l(e);
       return () => void events.delete(l);
     },
     /** Fetches the latest copy, for changes made outside the table. */
