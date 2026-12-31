@@ -1,0 +1,139 @@
+.mango {
+  gap: 12px;
+}
+.m-monkey {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+.m-monkey .fur {
+  fill: #a9744f;
+}
+.m-monkey .face {
+  fill: #f6dcc0;
+  stroke-width: 2.2;
+}
+.m-monkey .ink {
+  fill: var(--z-ink);
+}
+.m-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.m-stat .m-monkey {
+  width: 28px;
+  height: 28px;
+}
+.m-stall {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.m-front {
+  width: 80%;
+  padding-top: 4px;
+  border-top: 4px solid var(--z-ink);
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  text-align: center;
+}
+.m-stall .z-cell.m-back {
+  border-color: var(--z-rule);
+  background: var(--z-paper);
+  opacity: 1;
+}
+.m-stall .z-cell.m-reach {
+  border-width: var(--z-line);
+  box-shadow: var(--z-shadow);
+}
+.m-stall .z-cell.m-reach:active {
+  transform: translateY(var(--z-lift));
+  box-shadow: none;
+}
+.m-stall .z-cell.m-prey {
+  border-color: var(--z-ink);
+  border-style: dashed;
+  background: color-mix(in srgb, var(--z-bad) 35%, white);
+}
+.m-mango {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84%;
+  height: 76%;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 58% 42% 55% 45% / 55% 50% 50% 45%;
+  background: var(--z-tint);
+  color: var(--z-ink);
+  rotate: -8deg;
+}
+.m-reach .m-mango {
+  background: var(--z-accent);
+}
+.m-mango::before {
+  content: "";
+  position: absolute;
+  top: -16%;
+  left: 52%;
+  width: 30%;
+  height: 24%;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 0 100% 0 100%;
+  background: var(--z-leaf);
+}
+.m-mango b {
+  rotate: 8deg;
+  font: 800 max(17px, calc(var(--z-c, 72px) * 0.32)) / 1 var(--z-display);
+}
+.m-mango .m-monkey {
+  position: absolute;
+  right: -18%;
+  bottom: -18%;
+  width: 52%;
+  height: 52%;
+  rotate: 8deg;
+}
+.m-stall .z-cell:is(.m-mine, .m-theirs) {
+  border: var(--z-line-thin) dashed var(--z-rule);
+  background: none;
+  opacity: 1;
+}
+.m-stall .z-cell.m-mine {
+  border-style: solid;
+  border-color: var(--z-accent);
+  background: var(--z-tint);
+}
+.m-gone {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--z-ink);
+}
+.m-theirs .m-gone {
+  color: var(--z-muted);
+}
+.m-gone b {
+  font: 800 max(14px, calc(var(--z-c, 72px) * 0.24)) / 1 var(--z-display);
+}
+.m-gone .m-monkey {
+  width: 34%;
+  height: 34%;
+}
+.m-gone small {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  color: var(--z-muted);
+  font: 700 11px / 1 var(--z-body);
+}
