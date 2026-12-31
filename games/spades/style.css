@@ -1,0 +1,76 @@
+.spades {
+  gap: 10px;
+}
+.spades .z-status {
+  min-height: 32px;
+}
+.s-mate::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.s-side {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.s-side b {
+  padding: 0 7px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  color: var(--z-ink);
+  font-variant-numeric: tabular-nums;
+}
+.s-side[data-made] b {
+  background: var(--z-good);
+}
+.s-side small {
+  color: var(--z-muted);
+  font-size: 12px;
+}
+.s-bidding,
+.s-recap {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 420px;
+}
+.s-bids {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px 6px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.s-bids button {
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius-sm);
+  background: var(--z-paper);
+  box-shadow: var(--z-shadow-sm);
+  color: var(--z-ink);
+  font: 800 18px / 1 var(--z-display);
+  cursor: pointer;
+}
+.s-bids button:first-child {
+  font-size: 15px;
+}
+.s-bids button[aria-pressed="true"] {
+  background: var(--z-hold);
+}
+.s-recap .z-scorecard {
+  padding: 8px 14px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+}

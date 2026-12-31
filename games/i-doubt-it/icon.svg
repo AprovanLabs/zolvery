@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>I Doubt It</title>
+  <g transform="rotate(-10 112 134)">
+    <rect x="40" y="40" width="144" height="190" rx="20" fill="#c3a6ff"/>
+    <rect x="64" y="64" width="96" height="142" rx="8" fill="none" stroke-width="8"/>
+  </g>
+  <circle cx="178" cy="84" r="58"/>
+  <path d="M160 68a19 19 0 1 1 28 17c-7 4-10 8-10 15" fill="none" stroke-width="13"/>
+  <circle cx="178" cy="120" r="8" fill="#111" stroke="none"/>
+</svg>

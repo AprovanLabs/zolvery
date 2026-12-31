@@ -1,0 +1,133 @@
+.liar {
+  gap: 12px;
+}
+.l-table {
+  justify-content: center;
+  min-height: 150px;
+}
+.l-claim {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  font-weight: 600;
+  text-align: center;
+}
+.l-big {
+  --z-die-size: calc(56px * var(--z-grow, 1));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--z-die-size);
+}
+.l-big > b {
+  font: 800 calc(var(--z-die-size) * 0.8) / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+}
+.l-cup {
+  width: calc(64px * var(--z-grow, 1));
+}
+.l-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.l-mine {
+  --z-die-size: min(calc(44px * var(--z-grow, 1)), 12vw);
+  flex-wrap: nowrap;
+  padding-bottom: 4px;
+}
+.l-row .l-hit {
+  background: var(--z-good);
+}
+.l-row .l-miss {
+  opacity: 0.4;
+  box-shadow: none;
+}
+.l-reveal {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.l-reveal li {
+  --z-die-size: 32px;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 8px;
+}
+.l-reveal .z-tag {
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.l-reveal .l-row {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 5px;
+}
+.l-reveal .z-die {
+  --z-lift: 2px;
+  border-width: 2px;
+  border-radius: 8px;
+}
+.l-reveal b {
+  font: var(--z-font-number);
+  text-align: right;
+}
+.liar .z-status {
+  min-height: 32px;
+}
+.l-controls {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.l-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 24px;
+}
+.l-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.l-count .z-button {
+  width: 46px;
+  padding: 0;
+  font: 800 24px / 1 var(--z-display);
+}
+.l-count b {
+  min-width: 44px;
+  font: 800 32px / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.l-faces {
+  --z-die-size: 44px;
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0 4px;
+  border: 0;
+}
+.l-faces .z-die {
+  border-radius: 11px;
+}
+.l-acts {
+  min-height: 50px;
+}
+.l-acts .z-button {
+  padding-inline: 18px;
+}

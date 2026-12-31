@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Ones and Fives</title>
+  <g transform="rotate(-12 84 88)">
+    <rect x="24" y="28" width="120" height="120" rx="22"/>
+    <circle cx="84" cy="88" r="15" fill="#111" stroke="none"/>
+  </g>
+  <g transform="rotate(10 160 164)">
+    <rect x="92" y="96" width="136" height="136" rx="24" fill="#5fcf95"/>
+    <g fill="#111" stroke="none">
+      <circle cx="128" cy="132" r="12"/><circle cx="192" cy="132" r="12"/><circle cx="160" cy="164" r="12"/><circle cx="128" cy="196" r="12"/><circle cx="192" cy="196" r="12"/>
+    </g>
+  </g>
+</svg>

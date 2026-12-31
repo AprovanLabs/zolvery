@@ -1,0 +1,88 @@
+.euchre5 {
+  gap: 10px;
+}
+.euchre5 .z-status {
+  min-height: 32px;
+}
+.u-mate::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.u-trump {
+  overflow: hidden;
+  color: var(--z-ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+.euchre5 .z-bar b {
+  color: var(--z-ink);
+}
+.u-panel {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.u-suits {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.u-suits .z-button {
+  flex: 0 1 88px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  font-size: 28px;
+}
+.u-suits .z-button small {
+  font: 600 12px / 1 var(--z-body);
+  white-space: nowrap;
+  opacity: 0.8;
+}
+.u-acts .z-button {
+  padding-inline: 16px;
+}
+.u-alone[aria-pressed="true"] {
+  background: var(--z-hold);
+}
+.u-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.u-sides li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 8px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  font-weight: 700;
+  text-align: center;
+}
+.u-sides li[data-good] {
+  background: var(--z-good);
+}
+.u-sides span {
+  font-size: 13px;
+}
+.u-sides b {
+  font: 800 36px / 1.1 var(--z-display);
+}
