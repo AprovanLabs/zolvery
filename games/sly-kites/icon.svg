@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Sly Kites</title>
+  <path d="M128 196c-30 14 30 26 0 44" fill="none"/>
+  <path d="M128 16l88 76-88 104L40 92z" fill="#ff9a62"/>
+  <path d="M128 16l88 76h-88z" fill="#111"/>
+  <path d="M82 112c26-26 66-26 92 0-26 26-66 26-92 0z" stroke-width="11"/>
+  <circle cx="136" cy="112" r="11" fill="#111" stroke="none"/>
+</svg>
