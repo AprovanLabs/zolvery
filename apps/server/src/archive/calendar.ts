@@ -43,7 +43,8 @@ export function createCalendar(app: App) {
     );
   const startOn = (game: string, day: string) =>
     void store.run(
-      'INSERT OR REPLACE INTO archive_starts (game, day, origin) VALUES (?, ?, ?)',
+      `INSERT INTO archive_starts (game, day, origin) VALUES (?, ?, ?)
+       ON CONFLICT (game) DO UPDATE SET day = excluded.day, origin = excluded.origin, built = 0`,
       game,
       day,
       day,

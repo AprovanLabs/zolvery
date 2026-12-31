@@ -237,12 +237,12 @@ it('carries stored days and matches over as calendar entries', () => {
   before(matchesFeature);
   before(generate);
   before(review);
-  db.run("INSERT INTO daily_content VALUES ('g', '2026-03-03', '7')");
-  db.run("INSERT INTO review_held VALUES ('g', '2026-03-04', '8')");
+  db.run("INSERT INTO daily_content (game, day, content) VALUES ('g', '2026-03-03', '7')");
+  db.run("INSERT INTO review_held (game, day, content) VALUES ('g', '2026-03-04', '8')");
   db.run(
     "INSERT INTO generate_days (game, day, status, content, at) VALUES ('g', '2026-03-05', 'stored', '9', 5)",
   );
-  db.run("INSERT INTO match_versions VALUES ('v', '{}', '')");
+  db.run("INSERT INTO match_versions (version, manifest, frame) VALUES ('v', '{}', '')");
   for (const [id, daily] of [
     ['m1', 1],
     ['m2', 0],
