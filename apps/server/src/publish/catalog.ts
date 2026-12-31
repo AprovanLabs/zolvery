@@ -1,10 +1,7 @@
-import { rmSync, writeFileSync } from 'node:fs';
-import { mkdir, rm } from 'node:fs/promises';
-import { join } from 'node:path';
 import type { GameDetail, GameSummary } from 'zolvery/platform';
 import type { Catalog, FrameFile } from '../core/catalog';
-import { fileBody } from '../core/http';
-import type { Blobs } from '../core/store';
+import { serial } from '../core/limit';
+import type { Blobs } from '../core/storage';
 import { creditOf, type GameRow, iconUrl, type MakerDb, type VersionRow } from './db';
 import { fileGate } from './gate';
 
@@ -15,26 +12,33 @@ interface Claim {
 }
 
 /**
- * Recent preview frames, kept on disk and dropped oldest first, `keepMs` after
+ * Recent preview frames, kept in `blobs` and dropped oldest first, `keepMs` after
  * they were last built, or once no game claims them.
  */
-export async function openPreviews(dir: string, max: number, keepMs = Infinity) {
-  await rm(dir, { recursive: true, force: true });
-  await mkdir(dir, { recursive: true });
+export async function openPreviews(blobs: Blobs, max: number, keepMs = Infinity) {
+  await blobs.sweep(() => new Set());
   const kept = new Map<
     string,
-    { headers: Record<string, string>; until: number; claims: Map<string, Claim> }
+    { blob: string; headers: Record<string, string>; until: number; claims: Map<string, Claim> }
   >();
-  const path = (h: string) => join(dir, `${h}.html`);
+  // Frames being stored, so that dropping their claim meanwhile still counts.
+  const coming = new Set<{ claim?: Claim; dropped: boolean }>();
+  // Storing and removing never overlap, since two frames may share a blob.
+  const alone = serial();
   let timer: NodeJS.Timeout | undefined;
-  const remove = (h: string) => {
-    kept.delete(h);
-    try {
-      rmSync(path(h), { force: true });
-    } catch (e) {
+  const discard = (blob: string) =>
+    alone(async () => {
+      for (const p of kept.values()) if (p.blob === blob) return;
+      await blobs.delete(blob);
+    }).catch((e) => {
       // The next start clears the folder.
       console.error(e);
-    }
+    });
+  const remove = (h: string) => {
+    const p = kept.get(h);
+    if (!p) return;
+    kept.delete(h);
+    return discard(p.blob);
   };
   // Entries are in order of expiry, since each put moves its entry last.
   const expire = () => {
@@ -45,43 +49,57 @@ export async function openPreviews(dir: string, max: number, keepMs = Infinity) 
         if (p.until < Infinity) timer = setTimeout(expire, p.until - now).unref();
         return;
       }
-      remove(h);
+      void remove(h);
     }
   };
   return {
-    put(hash: string, html: string, headers: Record<string, string>, claim?: Claim) {
-      const claims = kept.get(hash)?.claims ?? new Map<string, Claim>();
-      if (!kept.has(hash)) writeFileSync(path(hash), html);
-      if (claim) {
-        claims.set(claim.game, claim);
-        if (claims.size > max) claims.delete(claims.keys().next().value!);
+    async put(hash: string, html: string, headers: Record<string, string>, claim?: Claim) {
+      const job = { claim, dropped: false };
+      coming.add(job);
+      try {
+        const blob = kept.get(hash)?.blob ?? (await alone(() => blobs.put(html)));
+        if (job.dropped) return void (await discard(blob));
+        const claims = kept.get(hash)?.claims ?? new Map<string, Claim>();
+        if (claim) {
+          claims.set(claim.game, claim);
+          if (claims.size > max) claims.delete(claims.keys().next().value!);
+        }
+        kept.delete(hash);
+        kept.set(hash, {
+          blob,
+          headers: { ...headers, 'cache-control': 'private, max-age=3600' },
+          until: Date.now() + keepMs,
+          claims,
+        });
+      } finally {
+        coming.delete(job);
       }
-      kept.delete(hash);
-      kept.set(hash, {
-        headers: { ...headers, 'cache-control': 'private, max-age=3600' },
-        until: Date.now() + keepMs,
-        claims,
-      });
       for (const old of kept.keys()) {
         if (kept.size <= max) break;
-        remove(old);
+        void remove(old);
       }
       expire();
     },
     /** Withdraws matching claims and removes frames left with none. */
-    drop(match: (c: Claim) => boolean) {
+    async drop(match: (c: Claim) => boolean) {
+      for (const job of coming) if (job.claim && match(job.claim)) job.dropped = true;
+      const gone: (Promise<void> | undefined)[] = [];
       for (const [h, { claims }] of kept) {
         let hit = false;
         for (const c of claims.values()) if (match(c)) hit = claims.delete(c.game);
-        if (hit && !claims.size) remove(h);
+        if (hit && !claims.size) gone.push(remove(h));
       }
+      await Promise.all(gone);
     },
-    close: () => clearTimeout(timer),
+    async close() {
+      clearTimeout(timer);
+      await alone(async () => {});
+    },
     async get(hash: string): Promise<FrameFile | null> {
       if ((kept.get(hash)?.until ?? Infinity) <= Date.now()) expire();
-      const headers = kept.get(hash)?.headers;
-      const html = headers && (await fileBody(path(hash), false));
-      return headers && html ? { html, headers } : null;
+      const p = kept.get(hash);
+      const html = p && (await blobs.file(p.blob));
+      return p && html && kept.has(hash) ? { html, headers: p.headers } : null;
     },
   };
 }

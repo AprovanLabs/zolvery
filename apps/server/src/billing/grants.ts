@@ -74,7 +74,7 @@ export function createGrants(store: Store, players: Players, now = () => Date.no
       if (before && before.player === player && before.plan === plan && before.until === until)
         return before.id;
       store.run(
-        `INSERT INTO billing_grants VALUES (?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO billing_grants (id, player, plan, source, ref, starts, until) VALUES (?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (source, ref) DO UPDATE SET player = excluded.player, plan = excluded.plan, until = excluded.until`,
         fresh,
         player,

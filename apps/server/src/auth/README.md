@@ -16,9 +16,46 @@ For `https://zolvery.com`, the client allows exactly these addresses:
 - Callback: `https://zolvery.com/api/auth/callback`
 - Sign-out: `https://zolvery.com/`, with the trailing slash
 
-The pool sends email through Cognito's built-in sender, which allows 50 emails a day across every pool in the AWS account. Before opening sign-up widely to the public, extend `provision.ts` to send through Amazon SES.
+A new pool sends email through Cognito's built-in sender, which allows 50 emails a day across every pool in the AWS account. Before opening sign-up widely to the public, [move to Amazon SES](#email-through-amazon-ses).
 
 Set `ZOLVERY_MODERATOR` to your email. While no moderator exists, the account with that verified email becomes a moderator and maker. Moderators invite makers at `/account/makers`.
+
+## Email through Amazon SES
+
+Amazon SES lifts that limit and sends codes from `Zolvery <no-reply@zolvery.com>`. The script changes the existing pool in place and keeps its accounts, client, and other settings. The server needs no new settings. Each command below is a dry run until you add `--yes`.
+
+1. Prepare the domain. This creates the SES identity and adds its DKIM, MAIL FROM (`mail.zolvery.com`, with SPF), and DMARC records to the domain's public Route 53 zone. It never replaces a record and keeps an existing DMARC policy. Without such a zone it prints the records to add elsewhere.
+
+   ```sh
+   node apps/server/src/auth/provision.ts --origin https://zolvery.com --ses zolvery.com --yes
+   ```
+
+2. Ask AWS for production access in the pool's region. Until AWS grants it, SES delivers only to addresses you verified, so the pool stays on the built-in sender. AWS can take up to four days to answer. Rerun step 1 to see the status.
+
+   ```sh
+   aws sesv2 put-account-details --region <region> --production-access-enabled \
+     --mail-type TRANSACTIONAL --website-url https://zolvery.com --contact-language EN
+   ```
+
+3. Send a test email to an inbox you read and check that it arrives outside spam.
+
+   ```sh
+   node apps/server/src/auth/provision.ts --origin https://zolvery.com --ses zolvery.com --test-email you@example.com --yes
+   ```
+
+4. Within a day of that test, confirm it arrived to switch the pool. Then request a password reset or sign up to see a real code arrive.
+
+   ```sh
+   node apps/server/src/auth/provision.ts --origin https://zolvery.com --ses zolvery.com --delivery-confirmed --yes
+   ```
+
+The switch is refused unless SES has verified the domain and its MAIL FROM, granted production access, reports the account healthy with suppression on for bounces and complaints, and has delivered an email in the last 24 hours. SES counts deliveries for the whole account and region, and a delivery can take a few minutes to show.
+
+Runs without `--ses` leave email as it is. `--no-ses --yes` returns the pool to the built-in sender and keeps the SES identity. Runs with `--ses` or `--no-ses` never create a pool.
+
+Anyone can ask for a code to be sent to any address. Watch the bounce rate on the SES reputation dashboard, since AWS pauses accounts with too many bounces. `--no-ses` is the way back if that happens.
+
+Besides Cognito's `UpdateUserPool`, these flags need `ses:GetAccount`, `ses:GetEmailIdentity`, `ses:CreateEmailIdentity`, `ses:TagResource`, `ses:PutEmailIdentityMailFromAttributes`, `ses:SendEmail`, `route53:ListHostedZonesByName`, `route53:ListResourceRecordSets`, `route53:ChangeResourceRecordSets`, `cloudwatch:GetMetricStatistics`, and `iam:CreateServiceLinkedRole`, which lets Cognito create the role it sends with.
 
 ## Deletion
 

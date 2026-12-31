@@ -44,8 +44,8 @@ import { BOARDS } from '../boards/service';
 import { type App, defineFeature, PLAYERS, seenBy } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, fileBody, type Handler, HttpError, iconReply, Reply } from '../core/http';
-import { limiter } from '../core/limit';
-import { openBlobs, PREVIEW_DIR } from '../core/store';
+import { limiter, serial } from '../core/limit';
+import { PREVIEW_DIR } from '../core/storage';
 import { MATCHES } from '../matches/service';
 import { makerCatalog, openPreviews } from './catalog';
 import { createCompiler, createGate } from './compiler';
@@ -119,8 +119,8 @@ export default defineFeature({
   migrations: MIGRATIONS,
   async setup(app: App) {
     const { store, config } = app;
-    // Kept apart from `app.blobs`, so removing unused ones can't touch other features' files.
-    const blobs = openBlobs(join(config.dataDir, 'published'));
+    // A folder of its own, so removing unused ones can't touch other features' files.
+    const blobs = app.blobs('published');
     const people = app.services.get(PLAYERS);
     const boards = app.services.get(BOARDS);
     const matches = app.services.get(MATCHES);
@@ -130,14 +130,14 @@ export default defineFeature({
     // One set of checks at a time, so makers can't crowd out live matches.
     const checking = createGate({ queue: 4, waitMs: BUDGET.compile.checkMs });
     const previews = await openPreviews(
-      join(config.dataDir, PREVIEW_DIR),
+      app.blobs(PREVIEW_DIR),
       BUDGET.compile.previews,
       BUDGET.compile.previewMs,
     );
-    app.onClose(() => {
-      previews.close();
+    app.onClose(async () => {
       checking.close();
       compiler.close();
+      await previews.close();
     });
 
     const extra: ExtraCheck[] = [];
@@ -279,12 +279,7 @@ export default defineFeature({
     const noted = (restarted: BoardRestart[]) => (restarted.length ? { restarted } : {});
 
     // Writing blobs and removing unused ones never overlap.
-    let blobsTurn: Promise<unknown> = Promise.resolve();
-    const withBlobs = <T>(work: () => Promise<T>): Promise<T> => {
-      const next = blobsTurn.then(work);
-      blobsTurn = next.catch(() => {});
-      return next;
-    };
+    const withBlobs = serial();
     // Whatever no version uses goes, including what an interrupted deletion left behind.
     let sweeping: Promise<void> | null = null;
     const sweep = () => {
@@ -296,7 +291,7 @@ export default defineFeature({
     };
     await sweep();
     app.every(3600_000, sweep);
-    app.onClose(() => blobsTurn.then(() => {}));
+    app.onClose(() => withBlobs(async () => {}));
     /**
      * Runs before games are deleted. Their slugs are never reused, since other
      * features key data by slug. Remixes by others lose the parent's name and author.
@@ -350,7 +345,7 @@ export default defineFeature({
         return { ok: false, problems: [{ message: 'The built game is too large' }] };
       // The game may have been deleted while it compiled.
       if (!db.game(g.id)) throw new HttpError(404, 'That game was not found');
-      previews.put(built.frame.hash, built.frame.html, built.frame.headers, {
+      await previews.put(built.frame.hash, built.frame.html, built.frame.headers, {
         game: g.id,
         owner: g.owner,
       });
@@ -376,7 +371,7 @@ export default defineFeature({
     people.onDelete((id) => {
       retire('owner', id);
       return () => {
-        previews.drop((c) => c.owner === id);
+        void previews.drop((c) => c.owner === id);
         void sweep();
       };
     });
@@ -401,7 +396,7 @@ export default defineFeature({
         const g = db.game(id);
         if (!g || g.slug || db.latest(id)) return;
         store.run('DELETE FROM maker_games WHERE id = ?', id);
-        previews.drop((c) => c.game === id);
+        void previews.drop((c) => c.game === id);
       },
       async preview(id, files) {
         const g = db.game(id);
@@ -501,7 +496,7 @@ export default defineFeature({
         store.run('DELETE FROM maker_games WHERE id = ?', g.id);
         return g.id;
       });
-      previews.drop((c) => c.game === id);
+      void previews.drop((c) => c.game === id);
       void sweep();
       return { ok: true };
     });
@@ -726,7 +721,7 @@ export default defineFeature({
         if (built.frame.html.length > BUDGET.compile.frameBytes)
           throw new HttpError(422, 'The built game is too large');
         need(id);
-        previews.put(built.frame.hash, built.frame.html, built.frame.headers, {
+        await previews.put(built.frame.hash, built.frame.html, built.frame.headers, {
           game: g.id,
           owner: g.owner,
         });

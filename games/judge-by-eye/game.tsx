@@ -51,7 +51,7 @@ const earned = (done: Done[]) => done.reduce((n, d) => n + d.points, 0);
 const total = (done: Done[]) => earned(done) + left(done);
 
 export const game = defineGame({
-  name: 'Judge by Eye',
+  name: 'Keen Eye',
   description:
     'Size the missing piece by eye: the last slice of a pie, the water a tank still needs. Spend your spare leeway wisely.',
   daily: { optional: true, attempts: 1, distinct: 365 },

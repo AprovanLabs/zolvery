@@ -47,6 +47,21 @@ export const BUDGET = {
   },
   /** Shared copies of immutable files being served. */
   fileCacheBytes: 8 * 1024 * 1024,
+  /** Stored files in S3. */
+  s3: {
+    /** Calls under way at once, and calls waiting for their turn. */
+    calls: 8,
+    queue: 128,
+    /** One try of a call, how many tries, and the first pause between them. */
+    callMs: 5_000,
+    tries: 3,
+    pauseMs: 100,
+    /** Largest stored file. */
+    objectBytes: 4 * 1024 * 1024,
+    /** Keys in one page of a listing, and the bytes of that page. */
+    page: 500,
+    listBytes: 1024 * 1024,
+  },
   /** How long the journal remembers a deletion. Longer than backups are kept. */
   journalKeepMs: 40 * 86_400_000,
   /** A response whose reader takes nothing for this long is dropped. */

@@ -40,12 +40,18 @@ export interface Ctx {
   require(action: Action, resource?: Resource): void;
 }
 
-/** A file on disk, sent without a private copy per response. */
+/** Stored files can't be reached right now. Unlike a missing file, this may pass. */
+export class StorageError extends Error {}
+
+/** A stored file, sent without a private copy per response. */
 export interface FileBody {
+  /** Where the file is on disk, or the name it is cached under when `load` is set. */
   path: string;
   size: number;
   /** True when the contents at `path` never change. */
   immutable: boolean;
+  /** Reads a file kept elsewhere. Such files are always served from the shared cache. */
+  load?: () => Promise<Buffer>;
 }
 export type Body = string | Buffer | FileBody;
 
@@ -59,25 +65,62 @@ export async function fileBody(path: string, immutable = true): Promise<FileBody
 // Concurrent responses share one buffer. Oldest use is evicted first.
 const cache = new Map<string, { data: Promise<Buffer>; size: number }>();
 let cached = 0;
+// Remote files being fetched, so that concurrent readers share one fetch.
+const fetching = new Map<string, Promise<Buffer | null>>();
 /** Drops the shared copy of a file that is being removed. */
 export function evict(path: string) {
+  fetching.delete(path);
   cached -= cache.get(path)?.size ?? 0;
   cache.delete(path);
 }
-function shared({ path, size }: FileBody): Promise<Buffer> {
-  let entry = cache.get(path);
-  if (entry) cache.delete(path);
-  else {
-    entry = { data: readFile(path), size };
-    cached += size;
-    entry.data.catch(() => evict(path));
-  }
+function keep(path: string, size: number, data: Promise<Buffer>) {
+  evict(path);
+  const entry = { data, size };
+  cached += size;
+  data.catch(() => {
+    if (cache.get(path) === entry) evict(path);
+  });
   cache.set(path, entry);
   for (const old of cache.keys()) {
     if (cached <= BUDGET.fileCacheBytes) break;
     evict(old);
   }
-  return entry.data;
+  return entry;
+}
+function hit(path: string) {
+  const entry = cache.get(path);
+  if (entry) {
+    cache.delete(path);
+    cache.set(path, entry);
+  }
+  return entry;
+}
+function shared({ path, size, load }: FileBody): Promise<Buffer> {
+  return (hit(path) ?? keep(path, size, load ? load() : readFile(path))).data;
+}
+
+/**
+ * The contents of an immutable file kept elsewhere, through the shared cache.
+ * `fetch` resolves to null when the file is missing.
+ */
+export function cachedFile(path: string, fetch: () => Promise<Buffer | null>) {
+  const entry = hit(path);
+  if (entry) return entry.data;
+  let next = fetching.get(path);
+  if (!next) {
+    const mine: Promise<Buffer | null> = fetch()
+      .then((data) => {
+        // A file removed meanwhile stays out of the cache.
+        if (data && fetching.get(path) === mine) keep(path, data.length, Promise.resolve(data));
+        return data;
+      })
+      .finally(() => {
+        if (fetching.get(path) === mine) fetching.delete(path);
+      });
+    fetching.set(path, mine);
+    next = mine;
+  }
+  return next;
 }
 
 /** A raw response. Any other return value is sent as JSON. */
@@ -208,7 +251,7 @@ export function send(res: ServerResponse, { body, headers, status }: Reply) {
   });
   if (!file) return void res.end(body);
   if (res.req.method === 'HEAD') return void res.end();
-  if (file.immutable && file.size <= BUDGET.fileCacheBytes / 4) {
+  if (file.load || (file.immutable && file.size <= BUDGET.fileCacheBytes / 4)) {
     shared(file).then(
       (data) => res.end(data),
       () => res.destroy(),

@@ -184,8 +184,10 @@ export default defineFeature({
               hidden: 0,
             };
             store.run(
-              `INSERT OR REPLACE INTO pictures (player, id, blob, pixels, bytes, at)
-               VALUES (?, ?, ?, ?, ?, ?)`,
+              `INSERT INTO pictures (player, id, blob, pixels, bytes, at)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT (player) DO UPDATE SET id = excluded.id, blob = excluded.blob,
+                 pixels = excluded.pixels, bytes = excluded.bytes, at = excluded.at, hidden = 0`,
               id,
               row.id,
               blob,

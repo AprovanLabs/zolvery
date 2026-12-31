@@ -56,7 +56,13 @@ export default defineFeature({
       former = formerSlugs(games);
       store.tx(() => {
         for (const [old, slug] of former) {
-          store.run('UPDATE OR IGNORE favorites SET game = ? WHERE game = ?', slug, old);
+          store.run(
+            `UPDATE favorites SET game = ? WHERE game = ? AND NOT EXISTS
+               (SELECT 1 FROM favorites AS held WHERE held.player = favorites.player AND held.game = ?)`,
+            slug,
+            old,
+            slug,
+          );
           store.run('DELETE FROM favorites WHERE game = ?', old);
         }
       });
@@ -70,7 +76,11 @@ export default defineFeature({
         )
         .map((r) => r.game);
     const add = (player: string, slug: string) =>
-      store.run('INSERT OR IGNORE INTO favorites (player, game) VALUES (?, ?)', player, slug);
+      store.run(
+        'INSERT INTO favorites (player, game) VALUES (?, ?) ON CONFLICT DO NOTHING',
+        player,
+        slug,
+      );
     const drop = (player: string, slug: string) =>
       store.run('DELETE FROM favorites WHERE player = ? AND game = ?', player, slug);
 
