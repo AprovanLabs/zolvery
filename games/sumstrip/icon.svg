@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Sumstrip</title>
+  <rect x="24" y="28" width="136" height="56" rx="18" fill="#6fd3e0"/>
+  <rect x="96" y="100" width="136" height="56" rx="18" fill="#6fd3e0"/>
+  <rect x="60" y="172" width="100" height="56" rx="18" fill="#6fd3e0"/>
+  <path d="M92 46v20M164 118v20" fill="none" stroke-width="10"/>
+  <circle cx="208" cy="56" r="8" fill="#111" stroke="none"/>
+  <circle cx="48" cy="128" r="8" fill="#111" stroke="none"/>
+  <circle cx="208" cy="200" r="8" fill="#111" stroke="none"/>
+</svg>
