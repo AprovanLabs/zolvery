@@ -189,9 +189,6 @@ describe('icon requests', () => {
   it('draws an icon for each new game in a step of its own', async () => {
     const t = await start();
     await t.pay();
-    const status = (await s.as('ann')('/assist')).body;
-    expect(status.icon).toBe(3);
-    expect(status.tiers[0]).toEqual({ tier: 'best', create: 23, change: 20 });
     expect((await s.as('mod')('/assist/budget')).body.iconModel).toBe('artist');
 
     t.games.push(whole);

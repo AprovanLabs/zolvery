@@ -36,7 +36,7 @@ const DRAFT: typeof TERMS = {
         'You must be 18 or older to use AI game building with Zolvery Max.',
         [
           `Max includes ${AI_CREDITS.month} AI credits each month. You can use up to ${AI_CREDITS.day} a day.`,
-          'Each request uses credits for the work it actually took. The amount shown beforehand is an estimate. We never charge you for more than your credits.',
+          'Each request uses credits for the work it actually took. We never charge you for more than your credits.',
           "Unused credits expire when the next month's credits arrive. Credits have no cash value and can't be transferred.",
           'We return credits when a request fails on our side. A request you stop yourself uses credits for the work already done.',
         ],

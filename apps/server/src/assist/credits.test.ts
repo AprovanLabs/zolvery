@@ -247,7 +247,7 @@ describe('building games', () => {
     subscribe(s, s.ids.ann, 'max');
     const status = (await ann('/assist')).body;
     expect(status).toMatchObject({ enabled: true, confirm: true, credits: { left: 500 } });
-    expect(status.tiers[0]).toEqual({ tier: 'best', create: 20, change: 20 });
+    expect(status.tiers).toEqual(['best', 'standard']);
     expect((await ann('/assist/games', { prompt: 'x' })).status).toBe(403);
     expect((await ann('/assist/adult', {})).body.confirm).toBeUndefined();
 

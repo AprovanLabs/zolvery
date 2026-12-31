@@ -59,9 +59,8 @@ test.describe('with AI building on', () => {
     await page.getByRole('checkbox', { name: "I'm 18 or older" }).check();
     await button('Continue').click();
     await expect(page.getByText('500 credits left')).toBeVisible();
-    await expect(page.getByText('about 14 credits')).toBeVisible();
+    await expect(page.getByText(/about \d+ credit/)).toHaveCount(0);
     await page.getByLabel('Quality').selectOption('standard');
-    await expect(page.getByText('about 7 credits')).toBeVisible();
     await page.getByLabel('Quality').selectOption('best');
     expect(await fits(page)).toBe(true);
 
@@ -81,6 +80,11 @@ test.describe('with AI building on', () => {
     if (isMobile) await button('Design').click();
     await expect(page.getByText('Made Lucky Dice.')).toBeVisible();
     await expect(page.getByText('486 credits left')).toBeVisible();
+    await button('Edit icon').click();
+    const art = page.getByRole('dialog', { name: 'Game icon' });
+    await expect(art.getByRole('region', { name: 'AI credits' })).toContainText('486 credits left');
+    await expect(art.getByText(/about \d+ credit/)).toHaveCount(0);
+    await art.getByRole('button', { name: 'Close' }).click();
     await ask('Luckier Dice');
     await button('Keep').click({ timeout: 20_000 });
     await expect(page.getByText('Kept the change')).toBeVisible();
@@ -320,12 +324,22 @@ test.describe('with AI building on', () => {
     await page.reload();
     await expect(page.getByText("You've used your share of today's AI budget.")).toBeVisible();
     const credits = { left: 200, month: 500, today: 0, day: 150, renewsAt };
+    const balance = page.getByRole('region', { name: 'AI credits' });
+    await expect(balance).toHaveCount(0);
+    status = { ...spent, spent: false, credits: { ...credits, today: 20 } };
+    await page.reload();
+    await expect(balance).toContainText('20 more today');
+    status = { ...spent, spent: false, credits: { ...credits, left: 30, today: 30 } };
+    await page.reload();
+    await expect(balance).toContainText('30 credits left');
+    await expect(balance).toContainText('Running low');
     status = { ...spent, share: true, credits };
     await page.reload();
     await expect(page.getByText("You've used today's 150 credits.")).toBeVisible();
     status = { ...spent, credits: { ...credits, left: 0 } };
     await page.reload();
     await expect(page.getByText("You've used this month's credits.")).toBeVisible();
+    await expect(balance).toContainText('0 credits left');
   });
 
   test('moderators build without paying and set the AI cap', async () => {

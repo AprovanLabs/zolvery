@@ -18,15 +18,6 @@ export const isTier = (t: unknown): t is AssistTier => t === 'best' || t === 'st
 export const defaultTier = (prompt: string, fresh: boolean): AssistTier =>
   fresh || prompt.trim().length > 240 ? 'best' : 'standard';
 
-/** What a request of one tier typically costs, in credits. */
-export interface TierOffer {
-  tier: AssistTier;
-  /** A whole new game, with its icon. */
-  create: number;
-  /** A change to a game. */
-  change: number;
-}
-
 /** One account's AI credits. */
 export interface Credits {
   /** Left this month. */
@@ -56,9 +47,7 @@ export interface AssistStatus {
   /** Present when the caller pays with credits. */
   credits?: Credits;
   /** Present when there is a choice of tier. */
-  tiers?: TierOffer[];
-  /** What drawing or changing an icon typically costs, in credits. */
-  icon?: number;
+  tiers?: AssistTier[];
   /** True until the caller confirms they are an adult with `POST /api/assist/adult`. */
   confirm?: true;
   /** True when a paid plan would open AI help to the caller. */

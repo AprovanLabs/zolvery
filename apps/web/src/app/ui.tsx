@@ -411,6 +411,13 @@ export function Detail({ label, children }: { label: string; children: ReactNode
   );
 }
 
+/** A thin bar filled to `value` out of `max`. Words beside it say the same. */
+export const Meter = ({ value, max }: { value: number; max: number }) => (
+  <span className="meter" aria-hidden="true">
+    <span style={{ width: `${max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0}%` }} />
+  </span>
+);
+
 /** Shares through the host, or copies where there is no share sheet. */
 export function ShareButton({
   of,

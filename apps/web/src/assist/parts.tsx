@@ -5,7 +5,6 @@ import {
   type AssistRequest,
   type AssistStatus,
   type AssistTier,
-  type Credits,
   can,
   changesFit,
   defaultTier,
@@ -18,7 +17,7 @@ import {
 import { useAction } from '../app/actions';
 import { ApiFailure, api, explain, unreachable, useLoad, useSession } from '../app/api';
 import type { EditorHandle } from '../app/features';
-import { fullDate, number, plural, timeLeft } from '../app/format';
+import { fullDate, plural, timeLeft } from '../app/format';
 import { Slot } from '../app/registry';
 import { Button, Chips, Icon, Pick, Problem } from '../app/ui';
 import { Report } from '../editor/Panels';
@@ -298,30 +297,22 @@ export function Working({
   );
 }
 
-export function Balance({ credits: c }: { credits: Credits }) {
-  const low = c.today < c.left && c.today < c.day / 3;
-  return (
-    <span
-      className="ai-balance"
-      title={`${plural(c.left, 'credit')} left of ${c.month}. You can use ${c.day} a day. More arrive ${fullDate(c.renewsAt)}.`}
-    >
-      <Icon name="spark" size={13} />
-      <b>{number.format(c.left)}</b> credits left
-      {low && <span> · {number.format(c.today)} more today</span>}
-    </span>
-  );
-}
-
 const TIERS: Record<AssistTier, string> = { best: 'Best quality', standard: 'Faster' };
 
 function spentText(s: AssistStatus) {
   const soon = timeLeft(Math.max(0, s.renewsAt - Date.now()));
   const c = s.credits;
   if (c) {
-    if (s.share) return `You've used today's ${c.day} credits. You can make more in ${soon}.`;
+    if (s.share)
+      return c.today
+        ? `You're at today's limit of ${c.day} credits. You can make more in ${soon}.`
+        : `You've used today's ${c.day} credits. You can make more in ${soon}.`;
     if (c.today < c.left || c.left >= c.day)
       return `AI building is resting for today. Try again in ${soon}.`;
-    return `You've used this month's credits. ${c.month} more arrive on ${fullDate(c.renewsAt)}.`;
+    const why = c.left
+      ? "You don't have enough credits left this month."
+      : "You've used this month's credits.";
+    return `${why} ${c.month} more arrive on ${fullDate(c.renewsAt)}.`;
   }
   return `${s.share ? "You've used your share of today's AI budget." : "Today's AI budget is used up."} It renews in ${soon}.`;
 }
@@ -388,12 +379,7 @@ export function Composer({
       </p>
     );
   const tier = chosen ?? defaultTier(value, !!fresh);
-  const price = (t: AssistTier) => {
-    const o = status.tiers?.find((x) => x.tier === t);
-    return o ? (fresh ? o.create : o.change) : 0;
-  };
   const tiers = icon ? undefined : status.tiers;
-  const about = icon ? status.icon : tiers && price(tier);
   const ready = !!value.trim() || !!icon;
   const go = () => {
     if (!ready || busy) return;
@@ -442,11 +428,8 @@ export function Composer({
               label="Quality"
               value={tier}
               onChange={choose}
-              options={tiers.map((t) => ({ value: t.tier, label: TIERS[t.tier] }))}
+              options={tiers.map((t) => ({ value: t, label: TIERS[t] }))}
             />
-          )}
-          {status.credits && !!about && (
-            <span className="hint ai-price">about {plural(about, 'credit')}</span>
           )}
           <Button
             type="submit"

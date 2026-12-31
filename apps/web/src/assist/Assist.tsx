@@ -8,10 +8,10 @@ import { ago, plural } from '../app/format';
 import { navigate } from '../app/router';
 import { Button, Icon, Load, Problem, TextButton } from '../app/ui';
 import { ordered } from '../editor/Files';
+import { Balance } from './Balance';
 import { diff } from './diff';
 import { IconEditor } from './IconEditor';
 import {
-  Balance,
   Composer,
   cancel,
   cost,
@@ -276,7 +276,7 @@ function Talk({
             box={box}
           />
         )}
-        {status.credits && <Balance credits={status.credits} />}
+        <Balance status={status} />
       </div>
     </div>
   );

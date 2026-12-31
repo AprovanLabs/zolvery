@@ -610,6 +610,20 @@ html:has(.dialog[open]) {
 .muted {
   color: var(--muted-strong);
 }
+.meter {
+  display: block;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transition: width calc(var(--speed) * 3) ease;
+}
 .hint {
   color: var(--muted);
   font-size: 12.5px;
