@@ -57,12 +57,9 @@
 .nono .z-cells[data-look] .z-cell[data-edge*="b"] {
   border-bottom: 2px solid var(--z-ink);
 }
-.n-over .z-clue {
-  visibility: hidden;
-}
 .n-over .z-cells[data-look] .z-cell {
   box-shadow: none;
 }
-.n-over .z-cells[data-look] .z-cell.n-on {
-  box-shadow: 0 0 0 0.5px var(--z-deep);
+.n-over .z-cells[data-look] .z-cell.n-on:not([data-tone="bad"]) {
+  box-shadow: 0 0 0 1px var(--z-deep);
 }
