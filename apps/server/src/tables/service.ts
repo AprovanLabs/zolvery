@@ -342,7 +342,13 @@ export function createTables(app: App, now = () => Date.now()) {
     store.tx(() => {
       store.run('DELETE FROM table_players WHERE tbl = ?', id);
       players.forEach((p, i) => {
-        store.run('INSERT INTO table_players VALUES (?, ?, ?, ?)', id, p.id, i, +p.ready);
+        store.run(
+          'INSERT INTO table_players (tbl, player, pos, ready) VALUES (?, ?, ?, ?)',
+          id,
+          p.id,
+          i,
+          +p.ready,
+        );
       });
       touch(id);
     });
@@ -1071,7 +1077,7 @@ export function createTables(app: App, now = () => Date.now()) {
   matches.onFinish((r) => {
     if (!r.solo && outlived(r))
       store.run(
-        'UPDATE table_players SET ready = 0 WHERE tbl = (SELECT id FROM tables WHERE match = ?)',
+        'UPDATE table_players SET ready = 0 WHERE tbl IN (SELECT id FROM tables WHERE match = ?)',
         r.id,
       );
   });
@@ -1310,12 +1316,11 @@ export function createTables(app: App, now = () => Date.now()) {
         if (same) {
           setPace();
           store.run(
-            'UPDATE tables SET settings = ?, touched = ?, casual = ?, direct = ?, bots = CASE WHEN ? THEN bots END WHERE id = ?',
+            `UPDATE tables SET settings = ?, touched = ?, casual = ?, direct = ?${casual ? '' : ', bots = NULL'} WHERE id = ?`,
             JSON.stringify(chosen),
             now(),
             +casual,
             +direct,
-            +casual,
             id,
           );
           return;

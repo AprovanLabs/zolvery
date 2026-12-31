@@ -279,3 +279,65 @@ it('delivers through other transports', async () => {
   await t.move('ann', x);
   expect(await titles()).toEqual(['n: Your turn in Rally']);
 });
+
+it('stores long endpoints and finds them by hash', async () => {
+  const base = 'https://fcm.googleapis.com/fcm/send/';
+  const long = base + 'a'.repeat(1024 - base.length);
+  const other = `${long.slice(0, -1)}b`;
+  expect((await on('ann', long)).body.on).toBe(true);
+  await on('bob', other);
+  const held = a.app.store.all<{ endpoint: string; endpoint_hash: string }>(
+    'SELECT endpoint, endpoint_hash FROM push_devices ORDER BY id',
+  );
+  expect(held.map((r) => r.endpoint)).toEqual([long, other]);
+  for (const r of held) expect(r.endpoint_hash.length).toBeLessThan(100);
+
+  await on('cy', long);
+  expect(rows().find((r) => r.endpoint === long)!.player).toBe(a.ids.cy);
+  expect(rows()).toHaveLength(2);
+});
+
+it('keeps the newest devices added in the same millisecond', async () => {
+  L.perPlayer = 2;
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+  await on('bob', 'c');
+  for (const e of ['a', 'b']) {
+    a.cookies.bob = (await signIn(a, 'bob', { terms: false })).cookie;
+    await on('bob', e);
+  }
+  expect(
+    rows()
+      .map((r) => r.endpoint)
+      .sort(),
+  ).toEqual(['a', 'b']);
+});
+
+it('fills in hashes for devices stored before them', async () => {
+  await on('ann', 'old');
+  const [{ endpoint_hash }] = a.app.store.all<{ endpoint_hash: string }>(
+    'SELECT endpoint_hash FROM push_devices',
+  );
+  const f = notificationsFeature(fake);
+  let filled: unknown;
+  const again = await arena(
+    { rally },
+    [],
+    [
+      tables,
+      moderation,
+      {
+        ...f,
+        async setup(app) {
+          app.store.run(
+            `INSERT INTO push_devices (session, player, transport, endpoint, keys, created)
+           VALUES ('s', 'p', 'web', 'old', '', 0)`,
+          );
+          await f.setup(app);
+          filled = app.store.get('SELECT endpoint_hash FROM push_devices');
+        },
+      },
+    ],
+  );
+  await again.close();
+  expect(filled).toEqual({ endpoint_hash });
+});
