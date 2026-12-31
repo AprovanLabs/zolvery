@@ -4,6 +4,7 @@ import {
   type Effort,
   MICROS,
   ModelError,
+  type ModelFailure,
   type ModelProvider,
   type Price,
   typicalCost,
@@ -33,6 +34,112 @@ export const tuningOf = (model: string) => (Object.hasOwn(TUNED, model) ? TUNED[
 const MAX_BYTES = 1024 * 1024;
 // Refusals that happen before any model runs.
 const FREE = new Set([400, 401, 402, 403, 404, 413, 422, 429]);
+
+const IN_FLIGHT = 'openrouter_in_flight_budget';
+const SPENT = new Set([
+  'openrouter_credits',
+  'openrouter_key_limit',
+  'openrouter_guardrail_budget',
+  'openrouter_workspace_budget',
+]);
+const DECLINED = new Set(['content_policy_violation', 'refusal']);
+const TOO_LONG = new Set(['context_length_exceeded', 'max_tokens_exceeded', 'string_too_long']);
+const BUSY = new Set(['rate_limit_exceeded', 'provider_overloaded']);
+
+/** A short code from an error's metadata, safe to log. */
+const code = (v: unknown) =>
+  (typeof v === 'string' || typeof v === 'number') && v !== ''
+    ? String(v)
+        .replace(/[^\w .:/()-]/g, '')
+        .slice(0, 80) || undefined
+    : undefined;
+
+/** Milliseconds a header asks to wait: seconds, or a date. */
+function retryAfter(v: string | null): number | undefined {
+  if (!v?.trim()) return undefined;
+  const n = Number(v);
+  if (Number.isFinite(n)) return n >= 0 ? Math.ceil(n * 1000) : undefined;
+  const at = Date.parse(v);
+  return Number.isFinite(at) ? Math.max(0, at - Date.now()) : undefined;
+}
+
+function soon(ms = 0) {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  if (minutes > 60) return 'later';
+  return minutes === 1 ? 'in a minute' : `in ${minutes} minutes`;
+}
+
+/** Reads what OpenRouter said about a failed call. `free` means no model ran. */
+function failureOf(res: Response, data: any, free: boolean) {
+  const choice = data?.choices?.[0];
+  const error = data?.error ?? choice?.error;
+  const meta = error?.metadata ?? {};
+  const status = res.ok ? Number(error?.code) : res.status;
+  const header = (name: string) => {
+    const own = res.headers.get(name);
+    if (own !== null) return own;
+    const kept = meta.headers && typeof meta.headers === 'object' ? meta.headers : {};
+    const k = Object.keys(kept).find((h) => h.toLowerCase() === name);
+    return k ? String(kept[k]) : null;
+  };
+  const type = code(meta.error_type);
+  const source = code(meta.limit_source);
+  const reason = code(meta.reason) ?? type ?? source;
+
+  const reset = Number(header('x-ratelimit-reset'));
+  const afterMs =
+    retryAfter(header('retry-after')) ??
+    (status === 429 && reset > 1e12 ? Math.max(0, reset - Date.now()) : undefined);
+  const crowded =
+    status === 402 && (source === IN_FLIGHT || reason === 'in_flight_budget_exhausted');
+  // A request larger than a whole limit never fits, however long it waits.
+  const never = header('x-should-retry') === 'false';
+  const passing = (status === 429 || crowded) && !never;
+  const failure: ModelFailure = {
+    ...(reason ? { reason } : {}),
+    ...(free && passing ? { retry: afterMs === undefined ? {} : { afterMs } } : {}),
+  };
+
+  const declined =
+    DECLINED.has(type ?? '') ||
+    (status === 403 && (Array.isArray(meta.reasons) || Array.isArray(meta.patterns)));
+  const message =
+    passing || (!never && BUSY.has(type ?? ''))
+      ? `The AI service is busy. Try again ${soon(afterMs)}.`
+      : status === 402 || SPENT.has(source ?? '') || type === 'payment_required'
+        ? 'The AI service is out of funds on our side. Try again later.'
+        : declined
+          ? 'The AI service declined that request. Try rewording it.'
+          : never || TOO_LONG.has(type ?? '') || status === 413
+            ? 'That was too much for one request. Try asking for something smaller.'
+            : status === 408 || status === 504 || type === 'timeout'
+              ? "The AI service didn't answer in time. Try again."
+              : status === 401 || status === 403 || status === 404
+                ? "The AI service isn't set up correctly on our side. Try again later."
+                : "The AI service couldn't answer. Try again later.";
+
+  const facts = {
+    reason: code(meta.reason),
+    limit: source,
+    type,
+    provider: code(meta.provider_name ?? data?.provider),
+    provider_code: code(meta.provider_code ?? meta.provider_error_code),
+    routing: code(meta.failed_routing_step),
+    retry_after: afterMs === undefined ? undefined : `${Math.ceil(afterMs / 1000)}s`,
+    id: code(data?.id),
+  };
+  const detail = Object.entries(facts)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}=${v}`)
+    .join(' ');
+  return {
+    status: Number.isFinite(status) ? status : res.status,
+    why: data ? String(error?.message ?? 'no answer in the reply') : 'the reply was not JSON',
+    detail,
+    message,
+    failure,
+  };
+}
 
 /** The price of `model`: `given` as "input,output", or the known one. `setting` names where it came from. */
 export function priceOf(model: string, given: string | undefined, setting: string): Price {
@@ -134,16 +241,17 @@ export function openRouter({
           : null;
       const choice = data?.choices?.[0];
       if (!res.ok || data?.error || !choice || choice.error) {
-        const status = res.ok ? Number(data?.error?.code ?? choice?.error?.code) : res.status;
-        const why = String(data?.error?.message ?? choice?.error?.message ?? '').slice(0, 300);
-        console.error(`OpenRouter (${model}) answered ${status}: ${why}`);
         const free = !res.ok && FREE.has(res.status) && cost === null;
-        throw new ModelError(
-          status === 429
-            ? 'The AI service is busy. Try again in a minute.'
-            : "The AI service couldn't answer. Try again later.",
-          free ? 0 : cost,
+        const f = failureOf(res, data, free);
+        const why = f.why
+          .replaceAll(key, '[key]')
+          .replace(/sk-or-[\w-]+|Bearer\s+\S+/gi, '[key]')
+          .replace(/\s+/g, ' ')
+          .slice(0, 300);
+        console.error(
+          `OpenRouter (${model}) answered ${f.status}: ${why}${f.detail ? ` [${f.detail}]` : ''}`,
         );
+        throw new ModelError(f.message, free ? 0 : cost, f.failure);
       }
       const text = choice.message?.content;
       return {

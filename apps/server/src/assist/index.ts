@@ -250,13 +250,32 @@ export function assistFeature(given?: ModelProvider | Models) {
 
       const call = async (held: number, r: ModelRequest, job: Job): Promise<ModelReply> => {
         try {
-          const signal = AbortSignal.any([job.stop.signal, AbortSignal.timeout(L.callMs)]);
-          return await metered(job.payer.wallet, job.provider, held, r, signal, () => closed);
+          const stop = job.stop.signal;
+          return await metered(
+            job.payer.wallet,
+            job.provider,
+            held,
+            r,
+            stop,
+            () => closed,
+            L.callMs,
+          );
         } catch (e) {
           if (e instanceof ModelError) throw new Refusal(e.message);
-          if (!job.stop.signal.aborted)
-            console.error('AI help failed:', (e as Error)?.message ?? e);
-          throw new Refusal("The AI service didn't answer in time. Try again.");
+          const err = e as Error & { cause?: { code?: string; message?: string } };
+          if (!job.stop.signal.aborted) {
+            const cause = err?.cause?.code ?? err?.cause?.message;
+            console.error(
+              `AI help (${job.provider.model}) failed:`,
+              err?.message ?? e,
+              ...(cause ? [cause] : []),
+            );
+          }
+          throw new Refusal(
+            err?.name === 'TimeoutError'
+              ? "The AI service didn't answer in time. Try again."
+              : 'The connection to the AI service broke. Try again.',
+          );
         }
       };
       const check = async (owner: string, files: SourceFiles): Promise<CheckReport> => {

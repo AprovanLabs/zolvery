@@ -45,6 +45,8 @@ Moderators and invited makers share one budget per platform day, which starts at
 - Before each call, `ledger.ts` reserves an upper bound on that call's cost in SQLite, in one transaction. A call that doesn't fit the cap or the maker's share is refused.
 - Afterward the reported cost replaces the reservation. A call that was stopped, timed out, was cut off by a restart, or reported no cost is charged in full.
 - The OpenRouter provider sends `max_price`, so no endpoint dearer than the reserved price answers, and `data_collection: 'deny'`.
+- OpenRouter sometimes turns a call away for a while: when the requests in progress on the whole account fill its in-flight budget (402 with `openrouter_in_flight_budget`), or at a rate limit (429). `metered` waits as long as `Retry-After` asks, or with growing backoff, and tries again under the same reservation. Only refusals that cost nothing are repeated. `BUDGET.modelRetry` bounds the tries and the total wait, which doesn't count against `callMs`. After that the maker hears that the service is busy.
+- Failed calls log OpenRouter's status, message, and reason codes. `ModelError.reason` keeps the code.
 - Entries are kept for 90 days.
 - [Generated dailies](../generate/README.md) reuses the ledger and provider with a budget of its own.
 
@@ -71,7 +73,7 @@ Makers can report an offensive suggestion through [moderation](../moderation/REA
 
 ## Another provider
 
-Implement `ModelProvider` in `provider.ts`. `quote` must bound what `complete` can cost. Throw `ModelError` only when the cost of a failure is known. Tests pass one provider, or one for each tier, to `assistFeature`.
+Implement `ModelProvider` in `provider.ts`. `quote` must bound what `complete` can cost. Throw `ModelError` only when the cost of a failure is known, with `retry` when a free refusal may pass. Tests pass one provider, or one for each tier, to `assistFeature`.
 
 ## API
 

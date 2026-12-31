@@ -110,7 +110,7 @@ Set all three `COGNITO_*` values or none. Without them everyone plays as a guest
 
 Cognito's built-in email sender allows 50 emails a day, shared by every pool in the AWS account. Before wide public sign-up, extend `provision.ts` to send through Amazon SES.
 
-AI help spends at most `ZOLVERY_AI_BUDGET` a day across moderators and makers and half of that per maker, tracked in the database. Subscribers spend separately through `ZOLVERY_AI_PAID_KEY`. Give each key its own credit limit at OpenRouter as a second safeguard, since restoring a backup forgets later spending. If OpenRouter raises a model's price above `ZOLVERY_AI_PRICE`, calls fail until that setting is raised.
+AI help spends at most `ZOLVERY_AI_BUDGET` a day across moderators and makers and half of that per maker, tracked in the database. Subscribers spend separately through `ZOLVERY_AI_PAID_KEY`. Give each key its own credit limit at OpenRouter as a second safeguard, since restoring a backup forgets later spending. OpenRouter also limits the spending in progress across a whole account with a low balance, so heavy use of another key on that account can delay or refuse AI help. If OpenRouter raises a model's price above `ZOLVERY_AI_PRICE`, calls fail until that setting is raised.
 
 Generated dailies spend separately, up to `ZOLVERY_GENERATE_BUDGET` a day. Without a key the `ZOLVERY_GENERATE_*` settings are ignored. Give `ZOLVERY_GENERATE_KEY` its own credit limit too.
 

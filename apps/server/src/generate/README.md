@@ -10,7 +10,7 @@ Set `ZOLVERY_GENERATE_BUDGET` to the dollars all games may spend per day, and gi
 
 At startup and every 15 minutes the server fills the coming days of each game, nearest day first and one at a time. It starts with tomorrow, so a day already under way never changes. It skips days that have content.
 
-A rejected try is repeated at once, telling the model why. When the model service fails, the game waits an hour. After the last try the day falls back to built-in content. Tries are counted before they start, so a crash can't repeat one forever.
+A rejected try is repeated at once, telling the model why. When the model service is briefly busy, the call is tried again as [AI help](../assist/README.md#budget) does. When it fails, the game waits an hour. After the last try the day falls back to built-in content. Tries are counted before they start, so a crash can't repeat one forever.
 
 ## Budget
 
