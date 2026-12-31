@@ -24,6 +24,7 @@ import {
   view,
   vote,
 } from './rules';
+import summary from './summary';
 import { phrase, ROUTES } from './valley';
 
 const rep = (on: number, value: number, text = 0): Report => ({ on, value, text });
@@ -64,6 +65,15 @@ async function cross(m: M, good: boolean) {
 }
 
 describe('on balance', () => {
+  it('summarizes only what everyone knows', async () => {
+    const m = await start();
+    expect(await m.summary(summary)).toEqual({ note: 'Crossing 1' });
+    await cross(m, false);
+    expect(await m.summary(summary)).toEqual({ note: 'Crossing 2 · 0 safe, 1 wrecked' });
+    for (let k = 0; k < 3; k++) await cross(m, true);
+    expect(await m.summary(summary)).toEqual({ note: '3 safe, 1 wrecked' });
+  });
+
   it('deals a clear winner, an honest mistake, and cover for wreckers', () => {
     const random = chance('cd'.repeat(32));
     for (const n of [4, 5, 6, 7]) {
