@@ -1,0 +1,273 @@
+.above {
+  position: relative;
+  gap: 16px;
+}
+.a-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  scroll-margin-top: 80px;
+}
+
+/* Decks */
+.a-decks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.a-decks .a-deck {
+  min-width: 0;
+  max-width: none;
+  min-height: 112px;
+  padding: 12px 8px;
+}
+.a-deck > b {
+  font-size: 17px;
+  overflow-wrap: normal;
+}
+.a-decks .a-mix {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 12px;
+  min-height: 64px;
+}
+
+/* Before a round */
+.a-setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.a-setup[data-low] {
+  display: grid;
+  grid-template: "head head" auto "ready options" auto "ready actions" auto / 1fr 1fr;
+  align-items: center;
+  gap: 12px 20px;
+}
+.a-setup[data-low] > .z-heading {
+  grid-area: head;
+}
+.a-setup[data-low] > .a-ready {
+  grid-area: ready;
+  align-self: stretch;
+  min-height: 0;
+  padding: 12px;
+  gap: 10px;
+}
+.a-setup[data-low] > .a-ready > .z-figure {
+  display: none;
+}
+.a-setup[data-low] > .a-options {
+  grid-area: options;
+}
+.a-setup[data-low] > .a-actions {
+  grid-area: actions;
+}
+.a-ready {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 220px;
+  padding: 20px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-accent);
+  box-shadow: var(--z-shadow);
+  text-align: center;
+}
+.a-ready .z-figure {
+  --z-fill: var(--z-natural, var(--z-paper));
+}
+.a-ready p {
+  max-width: 30ch;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.a-ready small {
+  font: var(--z-font-label);
+}
+@media (hover: none) {
+  .a-keys {
+    display: none;
+  }
+}
+.a-options {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 16px;
+  width: 100%;
+}
+.a-options > span {
+  font-weight: 600;
+}
+.a-options .z-choice {
+  width: 100%;
+}
+.a-options .z-choice button {
+  flex: 1 1 0;
+}
+.a-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.a-step .z-button {
+  width: 46px;
+  padding: 0;
+  font-size: 22px;
+}
+.a-step output {
+  font-weight: 700;
+}
+.a-actions {
+  padding-bottom: 4px;
+}
+.a-actions .z-button {
+  flex: 1 1 auto;
+  max-width: 260px;
+  padding-inline: 16px;
+}
+.a-actions .z-button[data-primary] {
+  flex-grow: 2;
+}
+
+/* During a round */
+.a-stage {
+  position: relative;
+  width: 100%;
+}
+.a-meter .z-meter {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+}
+.a-play {
+  height: 100%;
+  display: grid;
+  grid-template: "card card" minmax(0, 1fr) "pass yes" 72px / 1fr 1fr;
+  gap: 14px;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.a-play[data-wide] {
+  grid-template: "pass card yes" minmax(0, 1fr) / 96px minmax(0, 1fr) 96px;
+  gap: 10px;
+}
+.a-play[data-turned] {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  rotate: 90deg;
+}
+.a-play[data-turned="right"] {
+  rotate: -90deg;
+}
+.a-play .z-button {
+  padding: 8px;
+  font: 800 22px / 1.1 var(--z-display);
+  border-radius: var(--z-radius-lg);
+}
+.a-play[data-wide] .z-button {
+  flex-direction: column;
+  font-size: 18px;
+}
+.a-pass {
+  grid-area: pass;
+}
+.a-yes {
+  grid-area: yes;
+}
+.a-card {
+  grid-area: card;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 16px 18px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-accent);
+  box-shadow: var(--z-shadow);
+  transition: background-color var(--z-speed);
+}
+.a-play[data-wide] .a-card {
+  gap: 6px;
+  padding: 10px 16px;
+}
+.a-card[data-tone="count"],
+.a-card[data-tone="over"] {
+  background: var(--z-paper);
+}
+.a-card[data-tone="good"] {
+  background: var(--z-good);
+}
+.a-card[data-tone="pass"] {
+  background: var(--z-hold);
+}
+.a-bar {
+  display: flex;
+  justify-content: space-between;
+  font: 800 26px / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+}
+.a-bar > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.a-bar .z-figure {
+  --z-fig: 26px;
+  --z-fill: var(--z-paper);
+}
+.a-face {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.a-fit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.a-word {
+  display: block;
+  width: 100%;
+  font-family: var(--z-display);
+  font-weight: 800;
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+}
+.a-hint {
+  min-height: 1.3em;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* After a round */
+.a-sub {
+  align-self: flex-start;
+  margin: 8px 0 -8px 10px;
+  font: var(--z-font-number);
+}
+.a-recap button.z-score > b {
+  min-width: 84px;
+}

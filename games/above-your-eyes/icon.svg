@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Above Your Eyes</title>
+  <circle cx="128" cy="150" r="84" fill="#ffd84d"/>
+  <rect x="40" y="34" width="176" height="100" rx="20" fill="#7aa2ff"/>
+  <path fill="none" d="M108 70a20 18 0 1 1 28 16c-6 3-8 7-8 12"/>
+  <path d="M128 116v1"/>
+  <path d="M98 164v8M158 164v8M106 200q22 16 44 0" fill="none"/>
+</svg>

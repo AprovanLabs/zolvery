@@ -1,0 +1,6570 @@
+== animals|Animals|Describe it or make its sound
+Lion
+Tiger
+Leopard
+Cheetah
+Jaguar
+Cougar
+Lynx
+Bobcat
+Snow leopard
+House cat
+Dog
+Wolf
+Fox
+Coyote
+Hyena
+Jackal
+Dingo
+Elephant
+Rhinoceros
+Hippopotamus
+Giraffe
+Zebra
+Wildebeest
+Antelope
+Gazelle
+Warthog
+Meerkat
+Okapi
+Aardvark
+Water buffalo
+Bison
+Yak
+Gorilla
+Chimpanzee
+Orangutan
+Baboon
+Lemur
+Gibbon
+Mandrill
+Monkey
+Sloth
+Anteater
+Armadillo
+Tapir
+Capybara
+Grizzly bear
+Polar bear
+Giant panda
+Red panda
+Black bear
+Raccoon
+Skunk
+Opossum
+Badger
+Wolverine
+Weasel
+Ferret
+Otter
+Beaver
+Porcupine
+Hedgehog
+Mole
+Shrew
+Squirrel
+Chipmunk
+Prairie dog
+Groundhog
+Hamster
+Guinea pig
+Gerbil
+Chinchilla
+Mouse
+Rat
+Rabbit
+Hare
+Bat
+Deer
+Moose
+Elk
+Reindeer
+Camel
+Llama
+Alpaca
+Horse
+Donkey
+Mule
+Pony
+Cow
+Pig
+Sheep
+Goat
+Kangaroo
+Koala
+Wombat
+Platypus
+Wallaby
+Tasmanian devil
+Echidna
+Pangolin
+Eagle
+Bald eagle
+Hawk
+Falcon
+Owl
+Vulture
+Condor
+Crow
+Raven
+Magpie
+Blue jay
+Cardinal
+Robin
+Pigeon
+Seagull
+Pelican
+Albatross
+Puffin
+Penguin
+Ostrich
+Emu
+Kiwi
+Flamingo
+Peacock
+Swan
+Goose
+Duck
+Chicken
+Turkey
+Pheasant
+Quail
+Stork
+Heron
+Crane
+Parrot
+Cockatoo
+Macaw
+Toucan
+Hummingbird
+Woodpecker
+Canary
+Cuckoo
+Roadrunner
+Dodo
+Crocodile
+Alligator
+Komodo dragon
+Iguana
+Chameleon
+Gecko
+Lizard
+Tortoise
+Turtle
+Sea turtle
+Snake
+Cobra
+Rattlesnake
+Python
+Anaconda
+Boa constrictor
+Frog
+Toad
+Salamander
+Newt
+Axolotl
+Shark
+Great white shark
+Hammerhead shark
+Whale shark
+Dolphin
+Orca
+Blue whale
+Humpback whale
+Sperm whale
+Beluga whale
+Narwhal
+Seal
+Sea lion
+Walrus
+Manatee
+Octopus
+Squid
+Jellyfish
+Starfish
+Sea urchin
+Seahorse
+Stingray
+Manta ray
+Eel
+Electric eel
+Pufferfish
+Clownfish
+Swordfish
+Salmon
+Tuna
+Trout
+Goldfish
+Catfish
+Piranha
+Barracuda
+Sardine
+Anglerfish
+Flying fish
+Crab
+Lobster
+Shrimp
+Crayfish
+Oyster
+Clam
+Mussel
+Snail
+Slug
+Earthworm
+Leech
+Butterfly
+Moth
+Caterpillar
+Honey bee
+Bumblebee
+Wasp
+Hornet
+Ant
+Termite
+Beetle
+Ladybug
+Firefly
+Dragonfly
+Grasshopper
+Cricket
+Praying mantis
+Stick insect
+Cockroach
+Mosquito
+Housefly
+Flea
+Cicada
+Spider
+Tarantula
+Black widow
+Scorpion
+Tick
+Centipede
+Millipede
+Tyrannosaurus rex
+Triceratops
+Stegosaurus
+Velociraptor
+Brachiosaurus
+Woolly mammoth
+Saber-toothed cat
+== food|Food|Describe how it tastes or is made
+Pizza
+Hamburger
+Hot dog
+Sandwich
+Grilled cheese
+Burrito
+Taco
+Nachos
+Quesadilla
+Enchilada
+Tamale
+Fajita
+Guacamole
+Salsa
+Empanada
+Spaghetti
+Lasagna
+Macaroni and cheese
+Ravioli
+Gnocchi
+Risotto
+Meatballs
+Calzone
+Bruschetta
+Pesto
+Minestrone
+Sushi
+Ramen
+Tempura
+Miso soup
+Teriyaki
+Fried rice
+Dumplings
+Spring roll
+Chow mein
+Dim sum
+Tofu
+Kimchi
+Bibimbap
+Pad thai
+Pho
+Curry
+Naan
+Samosa
+Tandoori chicken
+Biryani
+Butter chicken
+Falafel
+Hummus
+Kebab
+Shawarma
+Gyro
+Pita
+Paella
+Gazpacho
+Croissant
+Baguette
+Quiche
+French onion soup
+Escargot
+Fondue
+Crêpe
+Omelette
+Ratatouille
+Goulash
+Schnitzel
+Bratwurst
+Sauerkraut
+Pierogi
+Borscht
+Fish and chips
+Shepherd's pie
+Bangers and mash
+Cornish pasty
+Yorkshire pudding
+Full English breakfast
+Haggis
+Pancake
+Waffle
+French toast
+Oatmeal
+Cereal
+Granola
+Bagel
+Scrambled eggs
+Fried egg
+Bacon
+Sausage
+Hash browns
+Toast
+Muffin
+Cinnamon roll
+Croque monsieur
+Eggs Benedict
+French fries
+Onion rings
+Potato chips
+Mashed potatoes
+Baked potato
+Coleslaw
+Caesar salad
+Potato salad
+Soup
+Chili con carne
+Chicken noodle soup
+Tomato soup
+Steak
+Meatloaf
+Fried chicken
+Chicken nugget
+Buffalo wing
+Barbecue ribs
+Pulled pork
+Corn dog
+Sloppy joe
+Gravy
+Stuffing
+Cornbread
+Biscuits and gravy
+Gumbo
+Jambalaya
+Lobster roll
+Clam chowder
+Poutine
+Pretzel
+Popcorn
+Tortilla chips
+Cracker
+Trail mix
+Beef jerky
+Peanut butter
+Jam
+Honey
+Butter
+Mayonnaise
+Ketchup
+Mustard
+Soy sauce
+Hot sauce
+Vinegar
+Olive oil
+Maple syrup
+Pickle
+Cheddar cheese
+Mozzarella
+Parmesan
+Brie
+Feta
+Blue cheese
+Cream cheese
+Cottage cheese
+Yogurt
+Sour cream
+Apple
+Banana
+Orange
+Lemon
+Lime
+Grapefruit
+Strawberry
+Blueberry
+Raspberry
+Blackberry
+Cranberry
+Kiwifruit
+Grape
+Watermelon
+Cantaloupe
+Pineapple
+Mango
+Papaya
+Coconut
+Peach
+Pear
+Plum
+Cherry
+Apricot
+Avocado
+Pomegranate
+Fig
+Raisin
+Olive
+Carrot
+Potato
+Sweet potato
+Tomato
+Onion
+Garlic
+Broccoli
+Cauliflower
+Cabbage
+Lettuce
+Spinach
+Kale
+Celery
+Cucumber
+Zucchini
+Eggplant
+Bell pepper
+Pumpkin
+Corn
+Peas
+Green bean
+Asparagus
+Mushroom
+Radish
+Beetroot
+Artichoke
+Brussels sprout
+Jalapeño
+Ginger
+Cinnamon
+Peanut
+Almond
+Walnut
+Cashew
+Pistachio
+Rice
+Lentil
+Chickpea
+== treats|Sweets and drinks|Describe it or act out enjoying it
+Ice cream
+Sundae
+Banana split
+Milkshake
+Gelato
+Sorbet
+Frozen yogurt
+Popsicle
+Snow cone
+Ice cream sandwich
+Chocolate
+Hot chocolate
+Fudge
+Brownie
+Chocolate chip cookie
+Cookie
+Macaron
+Gingerbread
+Shortbread
+Biscotti
+Cake
+Cupcake
+Cheesecake
+Carrot cake
+Red velvet cake
+Angel food cake
+Birthday cake
+Wedding cake
+Tiramisu
+Éclair
+Cream puff
+Cannoli
+Baklava
+Strudel
+Doughnut
+Churro
+Beignet
+Scone
+Danish pastry
+Pie
+Apple pie
+Pumpkin pie
+Pecan pie
+Key lime pie
+Lemon meringue pie
+Cobbler
+Apple crumble
+Banana bread
+Bread pudding
+Rice pudding
+Pudding
+Custard
+Crème brûlée
+Mousse
+Trifle
+Jell-O
+Banana pudding
+Pavlova
+Candy
+Candy cane
+Candy corn
+Cotton candy
+Caramel
+Toffee
+Lollipop
+Gummy bear
+Jelly bean
+Marshmallow
+S'more
+Licorice
+Bubble gum
+Caramel apple
+Rock candy
+Nougat
+Marzipan
+Funnel cake
+Sprinkles
+Whipped cream
+Icing
+Chocolate syrup
+Peanut brittle
+Coffee
+Espresso
+Cappuccino
+Latte
+Mocha
+Iced coffee
+Tea
+Green tea
+Chai
+Matcha
+Bubble tea
+Iced tea
+Kombucha
+Lemonade
+Orange juice
+Apple juice
+Apple cider
+Smoothie
+Coconut water
+Milk
+Chocolate milk
+Eggnog
+Root beer
+Ginger ale
+Cola
+Sparkling water
+Energy drink
+Oatmeal raisin cookie
+Sugar cookie
+Fortune cookie
+Macaroon
+Madeleine
+Pound cake
+Sponge cake
+Fruitcake
+Coffee cake
+Pineapple upside-down cake
+Swiss roll
+Black Forest cake
+Tres leches cake
+Mooncake
+Mochi
+Gulab jamun
+Turkish delight
+Panettone
+Panna cotta
+Soufflé
+Baked Alaska
+Sticky toffee pudding
+Christmas pudding
+Mince pie
+Banoffee pie
+Bakewell tart
+Fried ice cream
+Shaved ice
+Root beer float
+Affogato
+Parfait
+Fruit salad
+Gobstopper
+Salt water taffy
+Praline
+Caramel corn
+Kettle corn
+Chocolate-covered strawberry
+Chocolate fountain
+White chocolate
+Dark chocolate
+Butterscotch
+Fondant
+Buttercream
+Meringue
+Stroopwafel
+Americano
+Macchiato
+Flat white
+Earl Grey tea
+Chamomile tea
+Sweet tea
+Fruit punch
+Cranberry juice
+Tomato juice
+Horchata
+Lassi
+Oat milk
+Almond milk
+Soy milk
+Ginger beer
+Cream soda
+Slushie
+Neapolitan ice cream
+== jobs|Jobs|Act it out or say what they do
+Doctor
+Nurse
+Surgeon
+Dentist
+Veterinarian
+Pharmacist
+Paramedic
+Optometrist
+Psychiatrist
+Psychologist
+Therapist
+Midwife
+Chiropractor
+Physical therapist
+Orthodontist
+Pediatrician
+Cardiologist
+Firefighter
+Police officer
+Detective
+Security guard
+Bodyguard
+Soldier
+Sailor
+Spy
+Park ranger
+Lifeguard
+Crossing guard
+Prison guard
+Private investigator
+Teacher
+Professor
+Principal
+Librarian
+Tutor
+School counselor
+Coach
+Referee
+Personal trainer
+Cheerleader
+Chef
+Baker
+Butcher
+Waiter
+Bartender
+Barista
+Sommelier
+Food critic
+Caterer
+Farmer
+Rancher
+Cowboy
+Shepherd
+Fisherman
+Lumberjack
+Gardener
+Florist
+Beekeeper
+Zookeeper
+Dog walker
+Dog groomer
+Plumber
+Electrician
+Carpenter
+Mechanic
+Welder
+Roofer
+Bricklayer
+Painter
+Locksmith
+Blacksmith
+Construction worker
+Miner
+Chimney sweep
+Garbage collector
+Janitor
+Housekeeper
+Window cleaner
+Exterminator
+Landscaper
+Pilot
+Flight attendant
+Air traffic controller
+Astronaut
+Taxi driver
+Bus driver
+Truck driver
+Train conductor
+Ship captain
+Mail carrier
+Delivery driver
+Chauffeur
+Valet
+Travel agent
+Tour guide
+Bellhop
+Concierge
+Flight instructor
+Lawyer
+Judge
+Paralegal
+Politician
+Mayor
+Senator
+President
+Ambassador
+Diplomat
+Accountant
+Banker
+Bank teller
+Stockbroker
+Economist
+Real estate agent
+Insurance agent
+Cashier
+Salesperson
+Manager
+Receptionist
+Secretary
+Entrepreneur
+Interpreter
+Engineer
+Architect
+Scientist
+Chemist
+Physicist
+Biologist
+Astronomer
+Geologist
+Archaeologist
+Paleontologist
+Meteorologist
+Mathematician
+Marine biologist
+Inventor
+Programmer
+Web designer
+Actor
+Singer
+Musician
+Composer
+Conductor
+Dancer
+Ballerina
+Choreographer
+Comedian
+Magician
+Clown
+Acrobat
+Juggler
+Mime
+Ventriloquist
+Puppeteer
+Stunt performer
+Film director
+Film producer
+Screenwriter
+Cinematographer
+Disc jockey
+Radio host
+News anchor
+Journalist
+Photographer
+Paparazzi
+Model
+Fashion designer
+Tailor
+Makeup artist
+Hairdresser
+Barber
+Manicurist
+Tattoo artist
+Massage therapist
+Writer
+Poet
+Editor
+Illustrator
+Cartoonist
+Sculptor
+Artist
+Curator
+Auctioneer
+Jeweler
+Watchmaker
+Potter
+Shoemaker
+Glassblower
+Nanny
+Babysitter
+Social worker
+Butler
+Fortune teller
+Influencer
+Podcaster
+YouTuber
+Ringmaster
+Knight
+Pirate
+Gladiator
+Jockey
+Caddie
+Cartographer
+Surveyor
+Historian
+Philosopher
+Anthropologist
+Linguist
+== home|Around the house|Describe it or act out using it
+Sofa
+Armchair
+Recliner
+Coffee table
+Bookshelf
+Television
+Remote control
+Lamp
+Chandelier
+Ceiling fan
+Rug
+Curtain
+Window blinds
+Cushion
+Blanket
+Fireplace
+Vase
+Candle
+Picture frame
+Mirror
+Clock
+Grandfather clock
+Cuckoo clock
+Alarm clock
+Thermostat
+Air conditioner
+Radiator
+Doorbell
+Doormat
+Key
+Light switch
+Light bulb
+Smoke detector
+Fire extinguisher
+Flashlight
+Battery
+Extension cord
+Ladder
+Toolbox
+Hammer
+Screwdriver
+Wrench
+Drill
+Saw
+Tape measure
+Duct tape
+Nail
+Screw
+Refrigerator
+Oven
+Stove
+Microwave oven
+Toaster
+Blender
+Kettle
+Coffee maker
+Dishwasher
+Sink
+Faucet
+Garbage disposal
+Frying pan
+Saucepan
+Wok
+Cutting board
+Knife
+Fork
+Spoon
+Chopsticks
+Spatula
+Ladle
+Whisk
+Tongs
+Rolling pin
+Colander
+Can opener
+Corkscrew
+Grater
+Peeler
+Measuring cup
+Baking sheet
+Oven mitt
+Apron
+Plate
+Bowl
+Mug
+Teacup
+Teapot
+Pitcher
+Thermos
+Straw
+Napkin
+Paper towel
+Sponge
+Trash can
+Aluminum foil
+Plastic wrap
+Ice cube tray
+Cookie jar
+Salt shaker
+Slow cooker
+Air fryer
+Rice cooker
+Pressure cooker
+Bed
+Pillow
+Mattress
+Bunk bed
+Crib
+Nightstand
+Dresser
+Closet
+Clothes hanger
+Laundry basket
+Iron
+Ironing board
+Washing machine
+Clothes dryer
+Vacuum cleaner
+Broom
+Mop
+Dustpan
+Bucket
+Feather duster
+Plunger
+Bathtub
+Shower
+Toilet
+Toilet paper
+Towel
+Bathrobe
+Toothbrush
+Toothpaste
+Dental floss
+Soap
+Shampoo
+Hair dryer
+Hairbrush
+Comb
+Razor
+Tweezers
+Nail clipper
+Cotton swab
+Bandage
+Thermometer
+Scale
+Loofah
+Desk
+Office chair
+Computer
+Laptop
+Keyboard
+Computer mouse
+Printer
+Stapler
+Scissors
+Pencil
+Pen
+Eraser
+Ruler
+Glue
+Sticky note
+Paper clip
+Envelope
+Calendar
+Notebook
+Calculator
+Globe
+Telephone
+Headphones
+Charger
+Router
+Speaker
+Record player
+Lawn mower
+Garden hose
+Sprinkler
+Rake
+Shovel
+Wheelbarrow
+Watering can
+Bird feeder
+Birdhouse
+Hammock
+Mailbox
+Barbecue grill
+Chimney
+Balcony
+Fence
+Doorknob
+Rocking chair
+Bean bag chair
+Umbrella
+Coat rack
+Sewing machine
+Piggy bank
+Snow globe
+Lava lamp
+Fish tank
+== clothes|Clothes and accessories|Describe it or act out wearing it
+T-shirt
+Shirt
+Blouse
+Polo shirt
+Tank top
+Sweater
+Cardigan
+Hoodie
+Sweatshirt
+Vest
+Turtleneck
+Crop top
+Hawaiian shirt
+Jeans
+Trousers
+Shorts
+Sweatpants
+Leggings
+Overalls
+Cargo pants
+Skirt
+Miniskirt
+Kilt
+Dress
+Wedding dress
+Sundress
+Jumpsuit
+Tutu
+Toga
+Kimono
+Sari
+Poncho
+Sarong
+Dirndl
+Lederhosen
+Suit
+Tuxedo
+Blazer
+Jacket
+Leather jacket
+Denim jacket
+Coat
+Trench coat
+Raincoat
+Parka
+Windbreaker
+Cape
+Cloak
+Uniform
+Lab coat
+Scrubs
+Wetsuit
+Spacesuit
+Armor
+Hazmat suit
+Pajamas
+Nightgown
+Slippers
+Socks
+Tights
+Swimsuit
+Swim trunks
+Leotard
+Sneakers
+Boots
+Cowboy boots
+Rain boots
+Sandals
+Flip-flops
+High heels
+Loafers
+Ballet flats
+Clogs
+Moccasins
+Hiking boots
+Shoelaces
+Platform shoes
+Hat
+Baseball cap
+Beanie
+Top hat
+Cowboy hat
+Bowler hat
+Fedora
+Beret
+Sombrero
+Panama hat
+Sun hat
+Bucket hat
+Hard hat
+Helmet
+Crown
+Tiara
+Headband
+Bandana
+Fez
+Visor
+Earmuffs
+Wig
+Mortarboard
+Chef's hat
+Scarf
+Tie
+Bow tie
+Gloves
+Mittens
+Belt
+Suspenders
+Cufflinks
+Handkerchief
+Shawl
+Fanny pack
+Backpack
+Handbag
+Wallet
+Briefcase
+Tote bag
+Suitcase
+Glasses
+Sunglasses
+Monocle
+Goggles
+Contact lens
+Watch
+Pocket watch
+Necklace
+Bracelet
+Ring
+Earrings
+Brooch
+Anklet
+Locket
+Pearl necklace
+Engagement ring
+Wedding ring
+Nose ring
+Charm bracelet
+Lipstick
+Mascara
+Nail polish
+Perfume
+Sunscreen
+Makeup
+False eyelashes
+Hair clip
+Scrunchie
+Bobby pin
+Hair tie
+Zipper
+Button
+Velcro
+Safety pin
+Pocket
+Collar
+Sleeve
+Hood
+Mask
+Eye patch
+== sports|Sports|Act it out or explain the rules
+Soccer
+American football
+Basketball
+Baseball
+Softball
+Ice hockey
+Field hockey
+Tennis
+Table tennis
+Badminton
+Volleyball
+Beach volleyball
+Golf
+Miniature golf
+Cricket=227
+Rugby
+Lacrosse
+Handball
+Water polo
+Polo
+Squash
+Racquetball
+Pickleball
+Bowling
+Billiards
+Snooker
+Darts
+Dodgeball
+Kickball
+Netball
+Ultimate frisbee
+Disc golf
+Cornhole
+Croquet
+Bocce
+Horseshoes
+Shuffleboard
+Tug of war
+Kabaddi
+Hurling
+Australian rules football
+Roller derby
+Boxing
+Wrestling
+Sumo
+Judo
+Karate
+Taekwondo
+Kung fu
+Jiu-jitsu
+Kickboxing
+Mixed martial arts
+Fencing
+Professional wrestling
+Arm wrestling
+Swimming
+Diving
+Synchronized swimming
+Surfing
+Windsurfing
+Kitesurfing
+Water skiing
+Wakeboarding
+Rowing
+Canoeing
+Kayaking
+Rafting
+Sailing
+Scuba diving
+Snorkeling
+Fishing
+Bodyboarding
+Paddleboarding
+Running
+Marathon
+Sprinting
+Hurdling
+Relay race
+Long jump
+High jump
+Triple jump
+Pole vault
+Shot put
+Javelin throw
+Discus throw
+Hammer throw
+Decathlon
+Triathlon
+Cross country running
+Racewalking
+Parkour
+Cycling
+Mountain biking
+BMX
+Skateboarding
+Roller skating
+Formula One
+Drag racing
+Go-kart racing
+Motocross
+Horse racing
+Show jumping
+Dressage
+Rodeo
+Bull riding
+Skiing
+Cross-country skiing
+Ski jumping
+Snowboarding
+Ice skating
+Figure skating
+Speed skating
+Curling
+Bobsleigh
+Luge
+Skeleton
+Biathlon
+Sledding
+Gymnastics
+Rhythmic gymnastics
+Trampolining
+Cheerleading
+Breakdancing
+Weightlifting
+Bodybuilding
+Yoga
+Pilates
+Rock climbing
+Mountaineering
+Bouldering
+Hiking
+Orienteering
+Archery
+Skydiving
+Hang gliding
+Paragliding
+Bungee jumping
+Paintball
+Esports
+Touchdown
+Home run
+Slam dunk
+Hat-trick
+Hole in one
+Penalty kick
+Gold medal
+Trophy
+Stadium
+Scoreboard
+Dumbbell
+Treadmill
+Puck
+Shuttlecock
+Baseball bat
+Goalkeeper
+Quarterback
+Pitcher=935
+Olympic Games
+Super Bowl
+World Cup
+Wimbledon
+Tour de France
+Kentucky Derby
+Stanley Cup
+Indianapolis 500
+World Series
+== games|Games and toys|Describe how it is played
+Chess
+Checkers
+Backgammon
+Go
+Mahjong
+Dominoes
+Mancala
+Tic-tac-toe
+Battleship
+Hangman
+Dots and boxes
+Sudoku
+Crossword
+Word search
+Jigsaw puzzle
+Rubik's Cube
+Maze
+Riddle
+Charades
+Twenty questions
+I spy
+Rock paper scissors
+Bingo
+Solitaire
+Poker
+Blackjack
+Go Fish
+Crazy Eights
+Rummy
+Bridge
+Old maid
+Slapjack
+Spades
+Hearts
+Euchre
+Pinball
+Whac-A-Mole
+Skee-Ball
+Claw machine
+Musical chairs
+Hide-and-seek
+Tag
+Red light, green light
+Simon says
+Duck, duck, goose
+Hopscotch
+Leapfrog
+Marco Polo
+Capture the flag
+Telephone=1015
+Limbo
+Sack race
+Three-legged race
+Egg-and-spoon race
+Marbles
+Jacks
+Patty-cake
+Thumb war
+Scavenger hunt
+Escape room
+Laser tag
+Four square
+Kick the can
+King of the hill
+Monopoly
+Scrabble
+Clue
+Risk
+Candy Land
+Chutes and Ladders
+The Game of Life
+Sorry!
+Connect Four
+Jenga
+Yahtzee
+Uno
+Twister
+Operation
+Guess Who?
+Pictionary
+Trivial Pursuit
+Boggle
+Catan
+Ticket to Ride
+Hungry Hungry Hippos
+Mouse Trap
+Stratego
+Mastermind
+Othello
+Apples to Apples
+Dungeons & Dragons
+Magic: The Gathering
+Exploding Kittens
+Codenames
+Taboo
+Scattergories
+Bop It
+Simon
+Chinese checkers
+Wordle
+Tetris
+Pac-Man
+Super Mario Bros.
+Minecraft
+Fortnite
+Roblox
+The Legend of Zelda
+Donkey Kong
+Space Invaders
+Pong
+Frogger
+Street Fighter
+Mortal Kombat
+Sonic the Hedgehog
+Mario Kart
+The Sims
+Animal Crossing
+Grand Theft Auto
+Call of Duty
+Halo
+World of Warcraft
+League of Legends
+Among Us
+Candy Crush Saga
+Angry Birds
+Pokémon Go
+Wii Sports
+Guitar Hero
+Dance Dance Revolution
+Just Dance
+Super Smash Bros.
+Portal
+Final Fantasy
+Overwatch
+Fall Guys
+Fruit Ninja
+Flappy Bird
+Galaga
+Asteroids
+The Oregon Trail
+Tamagotchi
+Game Boy
+Nintendo Switch
+PlayStation
+Xbox
+Atari 2600
+Lego
+Teddy bear
+Barbie
+Yo-yo
+Kite
+Frisbee
+Slinky
+Play-Doh
+Etch A Sketch
+Jack-in-the-box
+Kaleidoscope
+Spinning top
+Doll
+Dollhouse
+Action figure
+Rocking horse
+Tricycle
+Pogo stick
+Scooter
+Wagon
+Sled
+Seesaw
+Swing
+Slide
+Sandbox
+Merry-go-round
+Trampoline
+Water balloon
+Water gun
+Nerf
+Hot Wheels
+Mr. Potato Head
+Furby
+Silly Putty
+Magic 8 Ball
+View-Master
+Lite-Brite
+Lincoln Logs
+Sock puppet
+Whoopee cushion
+Paper airplane
+Origami
+Snow globe=1043
+Bouncy castle
+Building blocks
+Crayon
+Coloring book
+Pinwheel
+Hacky sack
+Boomerang
+Model train
+Remote-control car
+Rubber duck
+Fidget spinner
+Stress ball
+Piñata
+Balloon animal
+Puppet
+== act|Act it out|No talking. Act it out
+Brushing your teeth
+Taking a shower
+Washing dishes
+Doing laundry
+Ironing a shirt
+Making the bed
+Vacuuming
+Sweeping the floor
+Washing a window
+Taking out the trash
+Mowing the lawn
+Raking leaves
+Watering plants
+Planting a tree
+Digging a hole
+Shoveling snow
+Painting a wall
+Hammering a nail
+Sawing wood
+Changing a light bulb
+Fixing a flat tire
+Washing a car
+Pumping gas
+Parallel parking
+Driving a car
+Riding a bicycle
+Riding a motorcycle
+Riding a horse
+Milking a cow
+Walking a dog
+Petting a cat
+Feeding ducks
+Catching a fish
+Swatting a mosquito
+Chasing a butterfly
+Stepping on a toy brick
+Stubbing your toe
+Slipping on a banana peel
+Walking on hot sand
+Walking on ice
+Opening an umbrella
+Getting caught in the rain
+Building a snowman
+Having a snowball fight
+Making a snow angel
+Ice skating=1312
+Sledding down a hill
+Shivering
+Sunbathing
+Putting on sunscreen
+Swimming in cold water
+Doing a cannonball
+Surfing a wave
+Rowing a boat
+Building a sandcastle
+Flying a kite
+Climbing a tree
+Climbing a ladder
+Climbing a mountain
+Walking a tightrope
+Jumping rope
+Hula hooping
+Doing jumping jacks
+Doing push-ups
+Doing sit-ups
+Lifting weights
+Running a marathon
+Stretching
+Doing a cartwheel
+Standing on one leg
+Balancing a book on your head
+Tiptoeing
+Moonwalking
+Doing the robot
+Dancing ballet
+Tap dancing
+Line dancing
+Doing the limbo
+Hula dancing
+Breakdancing=1325
+Slow dancing
+Conducting an orchestra
+Playing the piano
+Playing the guitar
+Playing the drums
+Playing the violin
+Playing the trumpet
+Playing the flute
+Singing opera
+Rapping
+Beatboxing
+Whistling
+Yodeling
+Juggling
+Pulling a rabbit out of a hat
+Trapped in a box
+Walking against the wind
+Being a statue
+Sleepwalking
+Snoring
+Yawning
+Sneezing
+Hiccuping
+Coughing
+Laughing
+Crying
+Whispering a secret
+Arguing
+Apologizing
+Proposing marriage
+Blowing a kiss
+Hugging
+Shaking hands
+Giving a high five
+Waving goodbye
+Saluting
+Bowing
+Taking a selfie
+Posing for a photo
+Texting
+Talking on the phone
+Typing
+Reading a book
+Writing a letter
+Taking a test
+Giving a speech
+Raising your hand
+Falling asleep in class
+Checking your watch
+Waiting in line
+Hailing a taxi
+Missing the bus
+Going through airport security
+Riding a roller coaster
+Riding an elevator
+Being stuck in traffic
+Asking for directions
+Reading a map
+Packing a suitcase
+Pitching a tent
+Starting a campfire
+Roasting a marshmallow
+Telling a ghost story
+Trick-or-treating
+Carving a pumpkin
+Wrapping a present
+Opening a present
+Blowing out candles
+Popping a balloon
+Blowing bubbles
+Blowing up a balloon
+Eating spaghetti
+Eating a lemon
+Eating spicy food
+Eating an ice cream cone
+Getting brain freeze
+Chewing gum
+Drinking hot coffee
+Peeling a banana
+Cracking an egg
+Flipping a pancake
+Kneading dough
+Chopping onions
+Tossing a pizza
+Grilling burgers
+Setting the table
+Ordering at a restaurant
+Paying the bill
+Shopping for groceries
+Trying on shoes
+Putting on makeup
+Shaving
+Combing your hair
+Getting a haircut
+Painting your nails
+Tying your shoes
+Putting on a tie
+Zipping up a jacket
+Putting on socks
+Looking for your keys
+Hiding from someone
+Eavesdropping
+Spying with binoculars
+Looking through a telescope
+Meditating
+Counting money
+Shooting a basketball
+Swinging a bat
+Bowling a strike
+Putting a golf ball
+Serving a tennis ball
+Kicking a soccer ball
+Throwing a football
+Boxing=1245
+Arm wrestling=1257
+Fencing with swords
+Shooting an arrow
+Throwing darts
+Playing pool
+Dealing cards
+Rolling dice
+Playing video games
+Building with blocks
+Knitting
+Sewing on a button
+Folding paper airplanes
+Rocking a baby
+Burping a baby
+Giving a piggyback ride
+Pushing a stroller
+Swinging on a swing
+Going down a slide
+Bouncing on a trampoline
+Riding a skateboard
+Walking like a penguin
+Hopping like a frog
+Slithering like a snake
+Flapping like a bird
+Galloping like a horse
+Moving like a zombie
+Floating in space
+Landing on the Moon
+Flying like a superhero
+Casting a spell
+Mixing a potion
+Walking the plank
+Digging for treasure
+Lassoing a cow
+Directing traffic
+Putting out a fire
+Giving a shot
+Checking a heartbeat
+Measuring someone's height
+Looking in the mirror
+Flexing your muscles
+Blowing your nose
+Scratching an itch
+Cracking your knuckles
+Biting your nails
+Crossing your fingers
+Shrugging
+Facepalming
+Rolling your eyes
+Winking
+== sayings|Sayings|Explain what it means
+Break a leg
+Piece of cake
+Spill the beans
+Hit the sack
+Under the weather
+Once in a blue moon
+Cost an arm and a leg
+Bite the bullet
+Let the cat out of the bag
+Raining cats and dogs
+The elephant in the room
+Beat around the bush
+Barking up the wrong tree
+Burn the midnight oil
+Call it a day
+Cut corners
+Hit the nail on the head
+Kill two birds with one stone
+Pull someone's leg
+On cloud nine
+Over the moon
+In hot water
+Cold feet
+Butterflies in your stomach
+Break the ice
+Add fuel to the fire
+Actions speak louder than words
+Better late than never
+Don't judge a book by its cover
+Every cloud has a silver lining
+The early bird catches the worm
+When pigs fly
+A blessing in disguise
+The best of both worlds
+Give someone the benefit of the doubt
+Hang in there
+Miss the boat
+No pain, no gain
+Speak of the devil
+The last straw
+Time flies
+Sit on the fence
+Through thick and thin
+Steal someone's thunder
+Take it with a grain of salt
+Throw in the towel
+A dime a dozen
+Back to square one
+Bite off more than you can chew
+Burn bridges
+By the skin of your teeth
+Curiosity killed the cat
+Don't count your chickens before they hatch
+Don't put all your eggs in one basket
+Easy as pie
+Fish out of water
+Go the extra mile
+Hit the road
+In a nutshell
+It's not rocket science
+Jump on the bandwagon
+Keep your chin up
+Let sleeping dogs lie
+Look before you leap
+Make a long story short
+Needle in a haystack
+Out of the blue
+Play it by ear
+Practice makes perfect
+Put your foot in your mouth
+Read between the lines
+Rome wasn't built in a day
+Rule of thumb
+Saved by the bell
+See eye to eye
+Skeleton in the closet
+Sleep on it
+Straight from the horse's mouth
+The ball is in your court
+The whole nine yards
+Tip of the iceberg
+Two peas in a pod
+Wild goose chase
+You can't have your cake and eat it too
+Your guess is as good as mine
+Birds of a feather flock together
+A penny for your thoughts
+All ears
+Apple of my eye
+At the drop of a hat
+Bend over backwards
+Bigger fish to fry
+Bite your tongue
+Blow off steam
+Break the bank
+Bring home the bacon
+Bury the hatchet
+Busy as a bee
+Caught red-handed
+Couch potato
+Cross that bridge when you come to it
+Cut to the chase
+Devil's advocate
+Down to earth
+Drive someone up the wall
+Face the music
+Fit as a fiddle
+Get your act together
+Go bananas
+Head in the clouds
+Hold your horses
+Ignorance is bliss
+In the same boat
+It takes two to tango
+Jump the gun
+Keep your fingers crossed
+Know the ropes
+Lend a hand
+Like father, like son
+Lose your marbles
+Music to my ears
+Not my cup of tea
+On thin ice
+Out of this world
+Pull yourself together
+Rain on someone's parade
+Rise and shine
+Second to none
+Smell a rat
+Snowed under
+Spitting image
+Take a rain check
+The icing on the cake
+Throw caution to the wind
+Tongue in cheek
+Turn over a new leaf
+Two heads are better than one
+Water under the bridge
+Wear your heart on your sleeve
+Wet blanket
+When in Rome, do as the Romans do
+Wolf in sheep's clothing
+You reap what you sow
+Absence makes the heart grow fonder
+All that glitters is not gold
+Beauty is in the eye of the beholder
+Beggars can't be choosers
+Don't cry over spilled milk
+Easier said than done
+Easy come, easy go
+Honesty is the best policy
+If the shoe fits, wear it
+Laughter is the best medicine
+Money doesn't grow on trees
+Necessity is the mother of invention
+Out of sight, out of mind
+Strike while the iron is hot
+The grass is always greener
+The pen is mightier than the sword
+There's no place like home
+Too many cooks spoil the broth
+Where there's smoke, there's fire
+A watched pot never boils
+Don't bite the hand that feeds you
+Great minds think alike
+Haste makes waste
+Jack of all trades
+Long time no see
+The more the merrier
+Time is money
+Variety is the spice of life
+What goes around comes around
+Cat got your tongue
+Chip on your shoulder
+Cry wolf
+Drop in the bucket
+Eat your words
+Get the ball rolling
+Green with envy
+Have a sweet tooth
+Hit the books
+In the nick of time
+Keep it under your hat
+Leave no stone unturned
+On pins and needles
+Paint the town red
+Sour grapes
+Twist someone's arm
+Walking on eggshells
+== movies|Movies|Describe the plot or act out a scene
+Titanic
+Jaws
+Jurassic Park
+Star Wars
+The Empire Strikes Back
+Return of the Jedi
+E.T. the Extra-Terrestrial
+Back to the Future
+Raiders of the Lost Ark
+Ghostbusters
+The Terminator
+Terminator 2: Judgment Day
+Alien
+Aliens
+Predator
+Die Hard
+RoboCop
+Top Gun
+Rocky
+The Karate Kid
+Footloose
+Dirty Dancing
+Flashdance
+Grease
+Saturday Night Fever
+The Breakfast Club
+Ferris Bueller's Day Off
+Sixteen Candles
+Pretty in Pink
+The Goonies
+Gremlins
+Beetlejuice
+Edward Scissorhands
+Batman
+Superman
+Blade Runner
+The Shining
+Poltergeist
+Halloween
+Psycho
+The Birds
+Airplane!
+Caddyshack
+Ghost
+Pretty Woman
+When Harry Met Sally...
+Sleepless in Seattle
+You've Got Mail
+Notting Hill
+Four Weddings and a Funeral
+Love Actually
+Bridget Jones's Diary
+10 Things I Hate About You
+Clueless
+Mean Girls
+Legally Blonde
+The Princess Diaries
+Miss Congeniality
+The Devil Wears Prada
+Mamma Mia!
+Pitch Perfect
+Easy A
+Crazy Rich Asians
+La La Land
+Barbie=1515
+Home Alone
+Mrs. Doubtfire
+Jumanji
+Hook
+Big
+Groundhog Day
+Forrest Gump
+Cast Away
+Saving Private Ryan
+The Shawshank Redemption
+The Green Mile
+Good Will Hunting
+Dead Poets Society
+Rain Man
+A Beautiful Mind
+The Sixth Sense
+Independence Day
+Men in Black
+Armageddon
+Twister=1443
+Speed
+The Fugitive
+Mission: Impossible
+Face/Off
+The Rock
+GoldenEye
+Casino Royale
+Skyfall
+The Matrix
+Gladiator=839
+Braveheart
+Troy
+300
+The Mummy
+Pirates of the Caribbean
+The Lord of the Rings
+The Hobbit
+Harry Potter
+Spider-Man
+X-Men
+Iron Man
+The Dark Knight
+The Avengers
+Avengers: Endgame
+Guardians of the Galaxy
+Black Panther
+Wonder Woman
+Deadpool
+Joker
+Avatar
+Inception
+Interstellar
+Gravity
+The Martian
+Arrival
+Dune
+Oppenheimer
+Dunkirk
+Mad Max: Fury Road
+John Wick
+Taken
+The Bourne Identity
+The Fast and the Furious
+Transformers
+King Kong
+Godzilla
+Pacific Rim
+Jurassic World
+The Hunger Games
+Twilight
+The Chronicles of Narnia
+Night at the Museum
+Elf
+The Santa Clause
+Miracle on 34th Street
+It's a Wonderful Life
+A Christmas Story
+National Lampoon's Christmas Vacation
+The Holiday
+Hocus Pocus
+Matilda
+Willy Wonka & the Chocolate Factory
+Charlie and the Chocolate Factory
+Mary Poppins
+The Sound of Music
+The Wizard of Oz
+Singin' in the Rain
+West Side Story
+My Fair Lady
+Chicago
+Moulin Rouge!
+Les Misérables
+The Greatest Showman
+Wicked
+High School Musical
+Sister Act
+School of Rock
+Napoleon Dynamite
+The Hangover
+Bridesmaids
+Anchorman
+Zoolander
+Austin Powers
+Dumb and Dumber
+Ace Ventura
+The Mask=1202
+Liar Liar
+Bruce Almighty
+The Truman Show
+Happy Gilmore
+Billy Madison
+Wedding Crashers
+Meet the Parents
+Wayne's World
+Space Jam
+Who Framed Roger Rabbit
+The Princess Bride
+The NeverEnding Story
+Labyrinth
+Stand by Me
+Field of Dreams
+A League of Their Own
+Remember the Titans
+The Blind Side
+Moneyball
+Cool Runnings
+Rudy
+Million Dollar Baby
+Creed
+The Godfather
+Goodfellas
+Pulp Fiction
+Fight Club
+Ocean's Eleven
+Catch Me If You Can
+The Wolf of Wall Street
+The Social Network
+The Departed
+Heat
+Fargo
+The Big Lebowski
+Kill Bill
+No Country for Old Men
+There Will Be Blood
+Get Out
+Us
+A Quiet Place
+Scream
+The Ring=1173
+It
+Paranormal Activity
+The Blair Witch Project
+Shaun of the Dead
+Zombieland
+World War Z
+I Am Legend
+28 Days Later
+Casablanca
+Citizen Kane
+Some Like It Hot
+Breakfast at Tiffany's
+Roman Holiday
+Ben-Hur
+Lawrence of Arabia
+The Good, the Bad and the Ugly
+2001: A Space Odyssey
+Close Encounters of the Third Kind
+Apocalypse Now
+Taxi Driver=725
+One Flew Over the Cuckoo's Nest
+The Graduate
+Chinatown
+Monty Python and the Holy Grail
+Life of Brian
+Amadeus
+Dances with Wolves
+Jerry Maguire
+A Few Good Men
+Erin Brockovich
+The Pursuit of Happyness
+Slumdog Millionaire
+The King's Speech
+Parasite
+Everything Everywhere All at Once
+Knives Out
+Whiplash
+The Grand Budapest Hotel
+Amélie
+Crouching Tiger, Hidden Dragon
+Life of Pi
+The Revenant
+Bohemian Rhapsody
+Rocketman
+Top Gun: Maverick
+Free Guy
+Ready Player One
+Edge of Tomorrow
+District 9
+Ex Machina
+Her
+Eternal Sunshine of the Spotless Mind
+Memento
+Donnie Darko
+The Notebook=1012
+Pride & Prejudice
+Little Women
+Emma
+Paddington
+Babe
+Free Willy
+Beethoven
+Marley & Me
+Stuart Little
+Spy Kids
+The Parent Trap
+Freaky Friday
+Cheaper by the Dozen
+National Treasure
+The Da Vinci Code
+Sherlock Holmes
+Now You See Me
+The Prestige
+Catching Fire
+Maleficent
+Alice in Wonderland
+Cruella
+Enchanted
+Sonic the Hedgehog=1480
+A Minecraft Movie
+Teenage Mutant Ninja Turtles
+Rush Hour
+Bad Boys
+Lethal Weapon
+Point Break
+The Italian Job
+Baby Driver
+Ford v Ferrari
+Hidden Figures
+Lincoln
+Argo
+Birdman
+Moonlight
+The Shape of Water
+CODA
+Black Swan
+Silver Linings Playbook
+(500) Days of Summer
+Little Miss Sunshine
+The Proposal
+27 Dresses
+How to Lose a Guy in 10 Days
+My Big Fat Greek Wedding
+While You Were Sleeping
+50 First Dates
+== cartoons|Cartoons and animation|Describe it or do a voice
+The Lion King
+Aladdin
+Beauty and the Beast
+The Little Mermaid
+Snow White and the Seven Dwarfs
+Cinderella
+Sleeping Beauty
+Pinocchio
+Dumbo
+Bambi
+Peter Pan
+101 Dalmatians
+Lady and the Tramp
+The Jungle Book
+The Aristocats
+Robin Hood
+Fantasia
+Pocahontas
+Mulan
+Hercules
+Tarzan
+The Hunchback of Notre Dame
+The Emperor's New Groove
+Lilo & Stitch
+Atlantis: The Lost Empire
+Treasure Planet
+Brother Bear
+The Princess and the Frog
+Tangled
+Wreck-It Ralph
+Frozen
+Big Hero 6
+Zootopia
+Moana
+Encanto
+Raya and the Last Dragon
+Wish
+Bolt
+Meet the Robinsons
+Chicken Little
+Toy Story
+A Bug's Life
+Monsters, Inc.
+Finding Nemo
+Finding Dory
+The Incredibles
+Cars
+Ratatouille=312
+WALL-E
+Up
+Brave
+Inside Out
+Coco
+Onward
+Soul
+Luca
+Turning Red
+Elemental
+Shrek
+Madagascar
+Kung Fu Panda
+How to Train Your Dragon
+The Croods
+Trolls
+The Boss Baby
+Megamind
+Shark Tale
+Bee Movie
+Over the Hedge
+The Prince of Egypt
+The Road to El Dorado
+Spirit: Stallion of the Cimarron
+Chicken Run
+Wallace & Gromit
+Puss in Boots
+The Wild Robot
+Ice Age
+Rio
+Robots
+Despicable Me
+Minions
+The Secret Life of Pets
+Sing
+The Lorax
+The Grinch
+The Super Mario Bros. Movie
+The Lego Movie
+Hotel Transylvania
+Cloudy with a Chance of Meatballs
+Spider-Man: Into the Spider-Verse
+KPop Demon Hunters
+The Nightmare Before Christmas
+Corpse Bride
+Coraline
+James and the Giant Peach
+The Iron Giant
+Anastasia
+The Land Before Time
+An American Tail
+FernGully
+Happy Feet
+The Polar Express
+Rango
+Fantastic Mr. Fox
+Isle of Dogs
+Spirited Away
+My Neighbor Totoro
+Howl's Moving Castle
+Princess Mononoke
+Kiki's Delivery Service
+Ponyo
+Akira
+Your Name
+Klaus
+Flow
+The Mitchells vs. the Machines
+The Simpsons
+Family Guy
+South Park
+Futurama
+Bob's Burgers
+King of the Hill=1430
+Rick and Morty
+American Dad!
+Archer
+BoJack Horseman
+Beavis and Butt-Head
+Daria
+SpongeBob SquarePants
+Rugrats
+Hey Arnold!
+Doug
+The Fairly OddParents
+Danny Phantom
+Avatar: The Last Airbender
+The Legend of Korra
+Jimmy Neutron
+Dora the Explorer
+Blue's Clues
+Paw Patrol
+Peppa Pig
+Bluey
+Thomas & Friends
+Bob the Builder
+Teletubbies
+Sesame Street
+The Muppets
+Arthur
+The Magic School Bus
+Clifford the Big Red Dog
+Curious George
+Caillou
+Phineas and Ferb
+Kim Possible
+Gravity Falls
+Recess
+DuckTales
+Mickey Mouse Clubhouse
+Dexter's Laboratory
+The Powerpuff Girls
+Johnny Bravo
+Courage the Cowardly Dog
+Ed, Edd n Eddy
+Samurai Jack
+Teen Titans
+Ben 10
+Adventure Time
+Regular Show
+The Amazing World of Gumball
+Steven Universe
+Scooby-Doo
+The Flintstones
+The Jetsons
+Tom and Jerry
+Looney Tunes
+Animaniacs
+Pinky and the Brain
+Tiny Toon Adventures
+Inspector Gadget
+The Smurfs
+He-Man
+ThunderCats
+G.I. Joe
+Transformers=2124
+Teenage Mutant Ninja Turtles=2285
+Batman: The Animated Series
+X-Men: The Animated Series
+Pokémon
+Digimon
+Yu-Gi-Oh!
+Dragon Ball Z
+Naruto
+One Piece
+Sailor Moon
+Astro Boy
+Speed Racer
+Attack on Titan
+Death Note
+Demon Slayer
+My Hero Academia
+Cowboy Bebop
+Fullmetal Alchemist
+Bleach
+Garfield and Friends
+A Charlie Brown Christmas
+Danger Mouse
+Shaun the Sheep
+Pingu
+Postman Pat
+Fireman Sam
+Mr. Men
+Invader Zim
+The Angry Beavers
+Rocko's Modern Life
+The Ren & Stimpy Show
+CatDog
+The Wild Thornberrys
+Codename: Kids Next Door
+Foster's Home for Imaginary Friends
+Chowder
+Over the Garden Wall
+Arcane
+Invincible
+Aqua Teen Hunger Force
+Robot Chicken
+== tv|TV shows|Describe it or act out a scene
+Friends
+Seinfeld
+The Office
+Parks and Recreation
+Brooklyn Nine-Nine
+The Big Bang Theory
+How I Met Your Mother
+Modern Family
+Frasier
+Cheers
+The Fresh Prince of Bel-Air
+Full House
+Family Matters
+Home Improvement
+Married... with Children
+Roseanne
+Everybody Loves Raymond
+The King of Queens
+Two and a Half Men
+Will & Grace
+Scrubs=1096
+Arrested Development
+30 Rock
+Community
+It's Always Sunny in Philadelphia
+Curb Your Enthusiasm
+Veep
+The Good Place
+Schitt's Creek
+Ted Lasso
+Abbott Elementary
+New Girl
+Superstore
+The Middle
+Malcolm in the Middle
+That '70s Show
+The Golden Girls
+I Love Lucy
+M*A*S*H
+The Brady Bunch
+Happy Days
+Gilligan's Island
+Bewitched
+I Dream of Jeannie
+The Addams Family
+Three's Company
+The Jeffersons
+All in the Family
+Taxi
+The Mary Tyler Moore Show
+Murphy Brown
+Designing Women
+Boy Meets World
+Saved by the Bell=1883
+Step by Step
+The Nanny=828
+Martin
+Living Single
+Black-ish
+The Bernie Mac Show
+My Wife and Kids
+Gilmore Girls
+Gossip Girl
+One Tree Hill
+The O.C.
+Dawson's Creek
+Beverly Hills, 90210
+Glee
+Pretty Little Liars
+Riverdale
+The Vampire Diaries
+Buffy the Vampire Slayer
+Charmed
+Smallville
+Supernatural
+The X-Files
+The Twilight Zone
+Lost
+24
+Prison Break
+Heroes
+Breaking Bad
+Better Call Saul
+The Sopranos
+The Wire
+Mad Men
+Game of Thrones
+House of the Dragon
+Succession
+The Crown=1137
+Downton Abbey
+Bridgerton
+Outlander
+Peaky Blinders
+Sherlock
+Doctor Who
+Black Mirror
+Stranger Things
+The Walking Dead
+The Last of Us
+The Mandalorian
+Wednesday
+Squid Game
+Money Heist
+Emily in Paris
+The Handmaid's Tale
+Westworld
+The West Wing
+Scandal
+Suits
+Grey's Anatomy
+ER
+House
+The Good Doctor
+Law & Order
+CSI
+NCIS
+Criminal Minds
+Bones
+Castle
+Psych
+Monk
+Columbo
+Murder, She Wrote
+Magnum, P.I.
+Knight Rider
+The A-Team
+MacGyver
+Miami Vice
+Baywatch
+Star Trek
+Battlestar Galactica
+Firefly=224
+True Detective
+Ozark
+Sons of Anarchy
+Yellowstone
+This Is Us
+Parenthood
+Desperate Housewives
+Ugly Betty
+The Bear
+The White Lotus
+Severance
+Only Murders in the Building
+Fleabag
+Mr. Bean
+Fawlty Towers
+Monty Python's Flying Circus
+The IT Crowd
+Blackadder
+Gavin & Stacey
+Derry Girls
+Coronation Street
+EastEnders
+Top Gear
+The Great British Bake Off
+MasterChef
+Hell's Kitchen
+Chopped
+Iron Chef
+Survivor
+Big Brother
+The Amazing Race
+American Idol
+The Voice
+America's Got Talent
+Dancing with the Stars
+The Bachelor
+Love Island
+Love Is Blind
+Keeping Up with the Kardashians
+Shark Tank
+Queer Eye
+MythBusters
+Planet Earth
+Jeopardy!
+Wheel of Fortune
+The Price Is Right
+Family Feud
+Who Wants to Be a Millionaire?
+Deal or No Deal
+Saturday Night Live
+The Tonight Show
+Mister Rogers' Neighborhood
+Antiques Roadshow
+America's Funniest Home Videos
+Punk'd
+American Ninja Warrior
+Wipeout
+The Masked Singer
+RuPaul's Drag Race
+Project Runway
+America's Next Top Model
+Duck Dynasty
+Pawn Stars
+Property Brothers
+iCarly
+Drake & Josh
+Victorious
+That's So Raven
+The Suite Life of Zack & Cody
+Wizards of Waverly Place
+Sabrina the Teenage Witch
+Mighty Morphin Power Rangers
+Cobra Kai
+Loki
+WandaVision
+The Witcher
+Band of Brothers
+Vikings
+The Tudors
+Shōgun
+Fallout
+Reacher
+Friday Night Lights
+Young Sheldon
+Ghosts
+What We Do in the Shadows
+Only Fools and Horses
+'Allo 'Allo!
+Are You Being Served?
+Keeping Up Appearances
+Absolutely Fabulous
+The Vicar of Dibley
+Father Ted
+Midsomer Murders
+Poirot
+Inspector Morse
+Broadchurch
+Line of Duty
+Luther
+Happy Valley
+Slow Horses
+Taskmaster
+Would I Lie to You?
+QI
+The Chase
+Countdown
+Pointless
+Strictly Come Dancing
+The X Factor
+Blue Peter
+Heartstopper
+The Umbrella Academy
+Dark
+Lupin
+== characters|Famous characters|Describe them or do an impression
+Harry Potter=2098
+Hermione Granger
+Ron Weasley
+Albus Dumbledore
+Lord Voldemort
+Severus Snape
+Hagrid
+Dobby
+Draco Malfoy
+Darth Vader
+Luke Skywalker
+Princess Leia
+Han Solo
+Chewbacca
+Yoda
+Obi-Wan Kenobi
+R2-D2
+C-3PO
+Emperor Palpatine
+Boba Fett
+Kylo Ren
+Grogu
+Frodo Baggins
+Gandalf
+Gollum
+Aragorn
+Legolas
+Sauron
+Bilbo Baggins
+Samwise Gamgee
+Superman=2033
+Batman=2032
+Wonder Woman=2107
+Spider-Man=2099
+Iron Man=2101
+Captain America
+Thor
+Hulk
+Black Widow=237
+Wolverine=54
+Deadpool=2108
+Thanos
+Loki=2732
+Doctor Strange
+Aquaman
+The Flash
+Green Lantern
+Joker=2109
+Harley Quinn
+Catwoman
+The Riddler
+Lex Luthor
+Magneto
+Professor X
+Venom
+Groot
+Robin=111
+Lois Lane
+Black Panther=2106
+Ant-Man
+Hawkeye
+Captain Marvel
+Storm
+Shazam
+The Punisher
+Daredevil
+Mickey Mouse
+Minnie Mouse
+Donald Duck
+Goofy
+Pluto
+Bugs Bunny
+Daffy Duck
+Tweety
+Porky Pig
+Elmer Fudd
+Wile E. Coyote
+Scooby-Doo=2478
+Shaggy
+Fred Flintstone
+Homer Simpson
+Bart Simpson
+Marge Simpson
+Lisa Simpson
+Mr. Burns
+SpongeBob
+Patrick Star
+Squidward
+Mr. Krabs
+Peter Griffin
+Stewie Griffin
+Eric Cartman
+Popeye
+Garfield
+Snoopy
+Charlie Brown
+Betty Boop
+Woody Woodpecker
+Pink Panther
+Yogi Bear
+Elmo
+Cookie Monster
+Big Bird
+Kermit the Frog
+Miss Piggy
+Oscar the Grouch
+Bert and Ernie
+Barney
+Dora
+Hello Kitty
+Pikachu
+Mario
+Luigi
+Princess Peach
+Bowser
+Yoshi
+Link
+Sonic
+Pac-Man=1468
+Lara Croft
+Master Chief
+Kratos
+Kirby
+Shrek=2367
+Donkey=84
+Woody
+Buzz Lightyear
+Nemo
+Dory
+Lightning McQueen
+Simba
+Elsa
+Olaf
+Ariel
+Ursula
+Belle
+Gaston
+Genie
+Jafar
+Cruella de Vil
+Maleficent=2280
+Tinker Bell
+Captain Hook
+Winnie-the-Pooh
+Tigger
+Eeyore
+Stitch
+Gru
+Po
+Goku
+Naruto Uzumaki
+Astro Boy=2500
+Totoro
+Sherlock Holmes=2276
+Dr. Watson
+Professor Moriarty
+Hercule Poirot
+Miss Marple
+James Bond
+Indiana Jones
+Jack Sparrow
+Forrest Gump=2069
+Rocky Balboa
+Godzilla=2126
+King Kong=2125
+Count Dracula
+Frankenstein's monster
+The Invisible Man
+Tarzan=2330
+Zorro
+The Lone Ranger
+Robin Hood=2325
+King Arthur
+Merlin
+Lancelot
+Ebenezer Scrooge
+Oliver Twist
+Tom Sawyer
+Huckleberry Finn
+Alice
+The Mad Hatter
+Cheshire Cat
+Dorothy Gale
+Wicked Witch of the West
+Tin Woodman
+Cowardly Lion
+Long John Silver
+Captain Nemo
+Captain Ahab
+Moby Dick
+Robinson Crusoe
+Don Quixote
+Romeo
+Juliet
+Hamlet
+Macbeth
+Willy Wonka
+The Grinch=2393
+The Cat in the Hat
+Paddington Bear
+Peter Rabbit
+Mary Poppins=2144
+Pippi Longstocking
+Anne Shirley
+Heidi
+Matilda Wormwood
+Aslan
+Percy Jackson
+Katniss Everdeen
+Edward Cullen
+Bella Swan
+Atticus Finch
+Jay Gatsby
+Holden Caulfield
+Elizabeth Bennet
+Mr. Darcy
+Jane Eyre
+Heathcliff
+D'Artagnan
+Phantom of the Opera
+Quasimodo
+Jean Valjean
+Wednesday Addams
+Gomez Addams
+Mr. Bean=2672
+Spock
+Captain Kirk
+Jean-Luc Picard
+The Doctor=641
+Dalek
+Walter White
+Tony Soprano
+Michael Scott
+Dwight Schrute
+Sheldon Cooper
+Joey Tribbiani
+Rachel Green
+Kramer
+Fonzie
+Columbo=2649
+Jon Snow
+Daenerys Targaryen
+Tyrion Lannister
+Eleven
+John McClane
+John Rambo
+Ellen Ripley
+Marty McFly
+Doc Brown
+Ethan Hunt
+Jason Bourne
+Buddy the Elf
+Kevin McCallister
+Ferris Bueller
+Regina George
+Elle Woods
+Miranda Priestly
+Vito Corleone
+Michael Corleone
+Neo
+Morpheus
+Agent Smith
+Optimus Prime
+Megatron
+He-Man=2488
+Skeletor
+Sailor Moon=2499
+Tintin
+Asterix
+Dennis the Menace
+Calvin and Hobbes
+Dick Tracy
+Judge Dredd
+Hellboy
+Santa Claus
+Easter Bunny
+Tooth fairy
+Jack Frost
+Rudolph the Red-Nosed Reindeer
+Frosty the Snowman
+Cinderella=2315
+Snow White
+Rapunzel
+Little Red Riding Hood
+Goldilocks
+Rumpelstiltskin
+Pinocchio=2317
+Peter Pan=2320
+Aladdin=2311
+Sinbad the Sailor
+Ali Baba
+The Gingerbread Man
+Humpty Dumpty
+Mother Goose
+Paul Bunyan
+Pecos Bill
+Johnny Appleseed
+== stars|Celebrities|Describe them or do an impression
+Tom Hanks
+Tom Cruise
+Leonardo DiCaprio
+Brad Pitt
+George Clooney
+Will Smith
+Denzel Washington
+Morgan Freeman
+Samuel L. Jackson
+Robert De Niro
+Al Pacino
+Jack Nicholson
+Harrison Ford
+Arnold Schwarzenegger
+Sylvester Stallone
+Bruce Willis
+Keanu Reeves
+Jim Carrey
+Robin Williams
+Eddie Murphy
+Adam Sandler
+Will Ferrell
+Steve Carell
+Ben Stiller
+Kevin Hart
+Chris Rock
+Jerry Seinfeld
+Rowan Atkinson
+Ricky Gervais
+John Cleese
+Sacha Baron Cohen
+Conan O'Brien
+Jimmy Fallon
+Jimmy Kimmel
+Stephen Colbert
+Jon Stewart
+David Letterman
+Jay Leno
+Trevor Noah
+John Oliver
+Dave Chappelle
+Tina Fey
+Amy Poehler
+Kristen Wiig
+Melissa McCarthy
+Rebel Wilson
+Betty White
+Lucille Ball
+Carol Burnett
+Ellen DeGeneres
+Oprah Winfrey
+Martha Stewart
+Gordon Ramsay
+Jamie Oliver
+Julia Child
+Anthony Bourdain
+Simon Cowell
+Ryan Seacrest
+Alex Trebek
+Bob Barker
+David Attenborough
+Steve Irwin
+Bear Grylls
+Bob Ross
+Fred Rogers
+MrBeast
+Kim Kardashian
+Paris Hilton
+Simon Pegg
+Hugh Grant
+Colin Firth
+Daniel Craig
+Sean Connery
+Roger Moore
+Pierce Brosnan
+Michael Caine
+Anthony Hopkins
+Ian McKellen
+Patrick Stewart
+Gary Oldman
+Daniel Day-Lewis
+Benedict Cumberbatch
+Tom Hiddleston
+Tom Holland
+Daniel Radcliffe
+Emma Watson
+Rupert Grint
+Idris Elba
+Hugh Jackman
+Russell Crowe
+Chris Hemsworth
+Chris Pratt
+Chris Evans
+Chris Pine
+Robert Downey Jr.
+Mark Ruffalo
+Jeremy Renner
+Ryan Reynolds
+Ryan Gosling
+Jake Gyllenhaal
+Matt Damon
+Ben Affleck
+Bradley Cooper
+Christian Bale
+Matthew McConaughey
+Nicolas Cage
+John Travolta
+Timothée Chalamet
+Pedro Pascal
+Oscar Isaac
+Jason Momoa
+Dwayne Johnson
+Vin Diesel
+Jason Statham
+Jackie Chan
+Bruce Lee
+Jet Li
+Ke Huy Quan
+Liam Neeson
+Ewan McGregor
+Gerard Butler
+Henry Cavill
+Kit Harington
+Cillian Murphy
+Paul Rudd
+Seth Rogen
+Jonah Hill
+Jack Black
+Owen Wilson
+Vince Vaughn
+Steve Martin
+Bill Murray
+Chevy Chase
+Dan Aykroyd
+John Candy
+Martin Lawrence
+Ice Cube
+Jamie Foxx
+Don Cheadle
+Michael B. Jordan
+Chadwick Boseman
+Bryan Cranston
+Aaron Paul
+Jon Hamm
+James Gandolfini
+Steve Buscemi
+Willem Dafoe
+Jeff Goldblum
+Christopher Walken
+Clint Eastwood
+John Wayne
+Humphrey Bogart
+Cary Grant
+James Dean
+Marlon Brando
+Paul Newman
+Robert Redford
+Gregory Peck
+Charlie Chaplin
+Buster Keaton
+Gene Kelly
+Fred Astaire
+Orson Welles
+Alfred Hitchcock
+Steven Spielberg
+Martin Scorsese
+Quentin Tarantino
+Christopher Nolan
+James Cameron
+George Lucas
+Tim Burton
+Walt Disney
+Stan Lee
+Wes Anderson
+Greta Gerwig
+Jordan Peele
+M. Night Shyamalan
+Michael Bay
+Peter Jackson
+Meryl Streep
+Julia Roberts
+Sandra Bullock
+Nicole Kidman
+Reese Witherspoon
+Jennifer Aniston
+Jennifer Lawrence
+Jennifer Lopez
+Angelina Jolie
+Scarlett Johansson
+Natalie Portman
+Anne Hathaway
+Emma Stone
+Margot Robbie
+Zendaya
+Gal Gadot
+Charlize Theron
+Cate Blanchett
+Kate Winslet
+Keira Knightley
+Emma Thompson
+Judi Dench
+Helen Mirren
+Maggie Smith
+Julie Andrews
+Audrey Hepburn
+Katharine Hepburn
+Marilyn Monroe
+Elizabeth Taylor
+Grace Kelly
+Ingrid Bergman
+Shirley Temple
+Bette Davis
+Joan Crawford
+Sophia Loren
+Brigitte Bardot
+Jane Fonda
+Goldie Hawn
+Whoopi Goldberg
+Viola Davis
+Halle Berry
+Octavia Spencer
+Lupita Nyong'o
+Michelle Yeoh
+Salma Hayek
+Penélope Cruz
+Sofía Vergara
+Cameron Diaz
+Drew Barrymore
+Meg Ryan
+Gwyneth Paltrow
+Winona Ryder
+Sigourney Weaver
+Jodie Foster
+Glenn Close
+Susan Sarandon
+Diane Keaton
+Helen Hunt
+Courteney Cox
+Lisa Kudrow
+Sarah Jessica Parker
+Amy Adams
+Rachel McAdams
+Emily Blunt
+Florence Pugh
+Saoirse Ronan
+Millie Bobby Brown
+Jenna Ortega
+Emilia Clarke
+Olivia Colman
+Awkwafina
+Sandra Oh
+Lucy Liu
+Priyanka Chopra
+Aishwarya Rai
+Shah Rukh Khan
+Amitabh Bachchan
+Antonio Banderas
+Javier Bardem
+Ken Watanabe
+Song Kang-ho
+Jean Reno
+Christoph Waltz
+Mads Mikkelsen
+Mark Wahlberg
+Channing Tatum
+Zac Efron
+Robert Pattinson
+Kristen Stewart
+Ashton Kutcher
+Mila Kunis
+Neil Patrick Harris
+Jim Parsons
+David Schwimmer
+Matthew Perry
+Kelsey Grammer
+Kevin Costner
+Kurt Russell
+Jeff Bridges
+Tommy Lee Jones
+Gene Hackman
+Michael Douglas
+Patrick Swayze
+Richard Gere
+Kevin Bacon
+Michael J. Fox
+Matthew Broderick
+Macaulay Culkin
+Elijah Wood
+Viggo Mortensen
+Orlando Bloom
+Heath Ledger
+Joaquin Phoenix
+Andrew Garfield
+Tobey Maguire
+Adam Driver
+John Cena
+Steve Harvey
+Nigella Lawson
+Mary Berry
+Jeremy Clarkson
+Victoria Beckham
+Tyra Banks
+Heidi Klum
+Naomi Campbell
+Cindy Crawford
+Gisele Bündchen
+Anna Wintour
+Coco Chanel
+Karl Lagerfeld
+Bill Gates
+Steve Jobs
+Mark Zuckerberg
+Jeff Bezos
+Warren Buffett
+Richard Branson
+Neil deGrasse Tyson
+Bill Nye
+Jane Goodall
+Malala Yousafzai
+Princess Diana
+Queen Elizabeth II
+King Charles III
+Prince William
+Prince Harry
+Kate Middleton
+Meghan Markle
+Barack Obama
+Michelle Obama
+David Blaine
+David Copperfield
+Penn & Teller
+Weird Al Yankovic
+Anderson Cooper
+Walter Cronkite
+Barbara Walters
+Judge Judy
+RuPaul
+Tim Allen
+John Goodman
+Danny DeVito
+Christopher Lloyd
+Alan Rickman
+Ralph Fiennes
+Kenneth Branagh
+Jude Law
+Eddie Redmayne
+Martin Freeman
+James McAvoy
+Michael Fassbender
+Tom Hardy
+Jason Bateman
+Will Arnett
+Nick Offerman
+Rainn Wilson
+John Krasinski
+Zach Galifianakis
+Danny McBride
+Kumail Nanjiani
+Ali Wong
+John Mulaney
+Andy Samberg
+Bill Hader
+Maya Rudolph
+Kate McKinnon
+Aubrey Plaza
+Zooey Deschanel
+Anna Kendrick
+Hailee Steinfeld
+Chloë Grace Moretz
+Lindsay Lohan
+Hilary Duff
+Mary-Kate and Ashley Olsen
+Jessica Alba
+Eva Longoria
+Eva Mendes
+Jessica Chastain
+Julianne Moore
+Frances McDormand
+Tilda Swinton
+Marion Cotillard
+Audrey Tautou
+Monica Bellucci
+Salman Khan
+Aamir Khan
+Deepika Padukone
+Donnie Yen
+Tony Leung
+Gong Li
+Simu Liu
+Henry Golding
+Constance Wu
+Ken Jeong
+Mindy Kaling
+Kal Penn
+Dev Patel
+Riz Ahmed
+Daniel Kaluuya
+John Boyega
+Michael Sheen
+David Tennant
+Matt Smith
+Peter Capaldi
+Jodie Whittaker
+Hugh Laurie
+Stephen Fry
+David Mitchell
+James Corden
+Graham Norton
+== music|Singers and bands|Hum a tune or name a hit
+Michael Jackson
+Elvis Presley
+Madonna
+Prince
+Whitney Houston
+Mariah Carey
+Celine Dion
+Beyoncé
+Rihanna
+Taylor Swift
+Lady Gaga
+Katy Perry
+Adele
+Ariana Grande
+Billie Eilish
+Bruno Mars
+Justin Bieber
+Justin Timberlake
+Ed Sheeran
+Harry Styles
+Drake
+Eminem
+Jay-Z
+Snoop Dogg
+Dr. Dre
+Kendrick Lamar
+Nicki Minaj
+Missy Elliott
+Lil Wayne
+50 Cent
+Post Malone
+The Weeknd
+Usher
+Alicia Keys
+John Legend
+Stevie Wonder
+Ray Charles
+Aretha Franklin
+Marvin Gaye
+James Brown
+Tina Turner
+Diana Ross
+Lionel Richie
+Barry White
+Otis Redding
+Sam Cooke
+Etta James
+Nina Simone
+Ella Fitzgerald
+Louis Armstrong
+Frank Sinatra
+Dean Martin
+Bing Crosby
+Nat King Cole
+Tony Bennett
+Barbra Streisand
+Judy Garland
+Liza Minnelli
+Cher
+Dolly Parton
+Johnny Cash
+Willie Nelson
+Kenny Rogers
+Garth Brooks
+Shania Twain
+Reba McEntire
+Tim McGraw
+Carrie Underwood
+Keith Urban
+Luke Bryan
+Chris Stapleton
+Kacey Musgraves
+Patsy Cline
+Hank Williams
+Bob Dylan
+Bruce Springsteen
+Billy Joel
+Elton John
+David Bowie
+Freddie Mercury
+Mick Jagger
+Paul McCartney
+John Lennon
+George Harrison
+Ringo Starr
+Jimi Hendrix
+Eric Clapton
+Janis Joplin
+Jim Morrison
+Kurt Cobain
+Eddie Vedder
+Axl Rose
+Slash
+Ozzy Osbourne
+Jon Bon Jovi
+Steven Tyler
+Rod Stewart
+Phil Collins
+Sting
+Bono
+George Michael
+Boy George
+Cyndi Lauper
+Annie Lennox
+Kate Bush
+Sade
+Janet Jackson
+Paula Abdul
+Britney Spears
+Christina Aguilera
+Shakira
+Ricky Martin
+Enrique Iglesias
+Marc Anthony
+Gloria Estefan
+Selena
+Bad Bunny
+J Balvin
+Daddy Yankee
+Rosalía
+Luis Fonsi
+Carlos Santana
+Bob Marley
+Sean Paul
+Shaggy=2837
+Avril Lavigne
+Alanis Morissette
+Pink
+Kelly Clarkson
+Gwen Stefani
+Fergie
+Nelly Furtado
+Miley Cyrus
+Selena Gomez
+Demi Lovato
+Olivia Rodrigo
+Sabrina Carpenter
+Chappell Roan
+Dua Lipa
+Lorde
+Lana Del Rey
+SZA
+Lizzo
+Doja Cat
+Halsey
+Camila Cabello
+Shawn Mendes
+Charlie Puth
+Sam Smith
+James Blunt
+Michael Bublé
+Josh Groban
+Andrea Bocelli
+Luciano Pavarotti
+John Denver
+James Taylor
+Carole King
+Joni Mitchell
+Neil Young
+Neil Diamond
+Tom Jones
+Engelbert Humperdinck
+Barry Manilow
+Kenny G
+John Mayer
+Jack Johnson
+Jason Mraz
+Pharrell Williams
+Tyler, the Creator
+Lil Nas X
+Macklemore
+Pitbull
+Flo Rida
+will.i.am
+Akon
+T-Pain
+Ne-Yo
+Mary J. Blige
+Lauryn Hill
+Erykah Badu
+Amy Winehouse
+Norah Jones
+Tracy Chapman
+Sinéad O'Connor
+Enya
+Björk
+Sia
+Kesha
+Charli XCX
+Gracie Abrams
+Benson Boone
+Teddy Swims
+Hozier
+Lewis Capaldi
+Robbie Williams
+Cliff Richard
+Shirley Bassey
+Julio Iglesias
+Édith Piaf
+Yo-Yo Ma
+Lang Lang
+André Rieu
+Lindsey Stirling
+David Guetta
+Calvin Harris
+Avicii
+Skrillex
+Marshmello
+Deadmau5
+Tiësto
+The Beatles
+The Rolling Stones
+Queen
+ABBA
+Led Zeppelin
+Pink Floyd
+The Who
+The Doors
+The Beach Boys
+The Eagles
+Fleetwood Mac
+Aerosmith
+AC/DC
+Kiss
+Black Sabbath
+Metallica
+Guns N' Roses
+Bon Jovi
+Nirvana
+Pearl Jam
+Red Hot Chili Peppers
+Foo Fighters
+Green Day
+Blink-182
+Linkin Park
+Radiohead
+Oasis
+U2
+Coldplay
+The Police
+Duran Duran
+Depeche Mode
+The Cure
+The Smiths
+R.E.M.
+Talking Heads
+Blondie
+Journey
+Toto
+Foreigner
+Van Halen
+Def Leppard
+Iron Maiden
+Judas Priest
+Ramones
+The Clash
+Bee Gees
+Earth, Wind & Fire
+The Jackson 5
+The Supremes
+The Temptations
+Simon & Garfunkel
+The Carpenters
+Village People
+Spice Girls
+Backstreet Boys
+NSYNC
+Destiny's Child
+TLC
+One Direction
+Jonas Brothers
+BTS
+Blackpink
+Maroon 5
+Imagine Dragons
+OneRepublic
+The Killers
+Arctic Monkeys
+The Black Eyed Peas
+Outkast
+Run-DMC
+Beastie Boys
+Wu-Tang Clan
+Daft Punk
+Gorillaz
+Twenty One Pilots
+Fall Out Boy
+Panic! at the Disco
+Paramore
+Evanescence
+Muse
+The White Stripes
+The Strokes
+Kings of Leon
+Mumford & Sons
+The Lumineers
+Creedence Clearwater Revival
+Grateful Dead
+Lynyrd Skynyrd
+ZZ Top
+Deep Purple
+Genesis
+Supertramp
+Electric Light Orchestra
+Dire Straits
+Tears for Fears
+Eurythmics
+A-ha
+Wham!
+Pet Shop Boys
+New Order
+Take That
+Westlife
+Boyz II Men
+Little Mix
+Fifth Harmony
+The Monkees
+The Kinks
+The Byrds
+Kraftwerk
+Måneskin
+Pentatonix
+Scorpions
+System of a Down
+Rage Against the Machine
+Soundgarden
+No Doubt
+The Cranberries
+The Offspring
+Weezer
+Counting Crows
+Goo Goo Dolls
+Matchbox Twenty
+Nickelback
+Creed=2188
+The Chainsmokers
+New Kids on the Block
+Boney M.
+Modern Talking
+Roxette
+Ace of Base
+Savage Garden
+INXS
+Men at Work
+Crowded House
+Blur
+Pulp
+Franz Ferdinand
+Snow Patrol
+Keane
+Florence and the Machine
+Vampire Weekend
+Tame Impala
+Glass Animals
+The 1975
+Greta Van Fleet
+Fun
+Bastille
+Of Monsters and Men
+== songs|Songs|Hum it or describe the title
+Bohemian Rhapsody=2249
+We Will Rock You
+We Are the Champions
+Don't Stop Me Now
+Another One Bites the Dust
+Imagine
+Hey Jude
+Let It Be
+Yesterday
+Yellow Submarine
+Here Comes the Sun
+Twist and Shout
+Help!
+Come Together
+All You Need Is Love
+Thriller
+Billie Jean
+Beat It
+Smooth Criminal
+Man in the Mirror
+Bad
+Material Girl
+Vogue
+Like a Prayer
+I Will Always Love You
+I Wanna Dance with Somebody
+My Heart Will Go On
+All I Want for Christmas Is You
+Purple Rain
+Dancing Queen
+Mamma Mia=2058
+Waterloo
+Gimme! Gimme! Gimme!
+Stayin' Alive
+Y.M.C.A.
+I Will Survive
+September
+Superstition
+Respect
+My Girl
+Stand by Me=2179
+What a Wonderful World
+My Way
+Fly Me to the Moon
+Hound Dog
+Jailhouse Rock
+Can't Help Falling in Love
+Johnny B. Goode
+Ring of Fire
+Jolene
+9 to 5
+Take Me Home, Country Roads
+Sweet Caroline
+Piano Man
+Rocket Man=2250
+Tiny Dancer
+Your Song
+Candle in the Wind
+Born in the U.S.A.
+Dancing in the Dark
+Hotel California
+Stairway to Heaven
+Sweet Child o' Mine
+Livin' on a Prayer
+Don't Stop Believin'
+Eye of the Tiger
+Africa
+Take On Me
+Girls Just Want to Have Fun
+Wake Me Up Before You Go-Go
+Careless Whisper
+Never Gonna Give You Up
+Every Breath You Take
+Sweet Dreams
+Total Eclipse of the Heart
+Footloose=2019
+(I've Had) The Time of My Life
+Walking on Sunshine
+Don't You (Forget About Me)
+Karma Chameleon
+Tainted Love
+Blue Monday
+Smells Like Teen Spirit
+Wonderwall
+Losing My Religion
+Zombie
+Enter Sandman
+November Rain
+With or Without You
+One
+Wannabe
+...Baby One More Time
+Toxic
+Oops!... I Did It Again
+I Want It That Way
+Bye Bye Bye
+No Scrubs
+Say My Name
+Crazy in Love
+Single Ladies
+Halo=1486
+Umbrella=1039
+Diamonds
+Hips Don't Lie
+Whenever, Wherever
+Livin' la Vida Loca
+Macarena
+Gangnam Style
+Despacito
+Mambo No. 5
+Who Let the Dogs Out?
+Barbie Girl
+Believe
+Torn
+Ironic
+What's Up?
+All Star
+Mr. Brightside
+Seven Nation Army
+Hey Ya!
+Crazy
+Lose Yourself
+Empire State of Mind
+Yeah!
+Rolling in the Deep
+Someone Like You
+Hello
+Skyfall=2089
+Shake It Off
+Love Story
+Blank Space
+Anti-Hero
+Bad Romance
+Poker Face
+Shallow
+Firework
+Roar
+California Gurls
+Teenage Dream
+Just the Way You Are
+Uptown Funk
+24K Magic
+Shape of You
+Perfect
+Thinking Out Loud
+Happy
+Get Lucky
+Royals
+Blinding Lights
+Old Town Road
+Bad Guy
+Drivers License
+Flowers
+Party in the U.S.A.
+As It Was
+Watermelon Sugar
+Levitating
+Espresso=551
+Thank U, Next
+Baby
+Sorry=1438
+Call Me Maybe
+Somebody That I Used to Know
+Moves like Jagger
+Sugar
+Viva la Vida
+Yellow
+Fix You
+Clocks
+Radioactive
+Believer
+Counting Stars
+Chandelier=856
+Wake Me Up
+Titanium
+Humble
+Dynamite
+APT.
+Die with a Smile
+Birds of a Feather
+Let It Go
+A Whole New World
+Under the Sea
+Hakuna Matata
+Circle of Life
+Can You Feel the Love Tonight
+You've Got a Friend in Me
+We Don't Talk About Bruno
+How Far I'll Go
+Over the Rainbow
+Do-Re-Mi
+My Favorite Things
+Supercalifragilisticexpialidocious
+Memory
+I Dreamed a Dream
+Defying Gravity
+Summer Nights
+You're the One That I Want
+Don't Cry for Me Argentina
+Aquarius
+This Is Me
+Happy Birthday to You
+Jingle Bells
+Silent Night
+Deck the Halls
+Twinkle, Twinkle, Little Star
+Old MacDonald Had a Farm
+The Wheels on the Bus
+Baby Shark
+Row, Row, Row Your Boat
+If You're Happy and You Know It
+Itsy Bitsy Spider
+Head, Shoulders, Knees and Toes
+Hokey Pokey
+Auld Lang Syne
+Amazing Grace
+Hallelujah
+Lean on Me
+Ain't No Mountain High Enough
+Dancing in the Street
+I Heard It Through the Grapevine
+Hit the Road Jack
+I Got You (I Feel Good)
+Three Little Birds
+No Woman, No Cry
+One Love
+Redemption Song
+Blowin' in the Wind
+Like a Rolling Stone
+Knockin' on Heaven's Door
+The Sound of Silence
+Bridge over Troubled Water
+Mrs. Robinson
+American Pie
+(I Can't Get No) Satisfaction
+Paint It Black
+Angie
+Brown Eyed Girl
+Sweet Home Alabama
+Free Bird
+Born to Be Wild
+Smoke on the Water
+Thunderstruck
+Back in Black
+Paranoid
+Space Oddity
+Heroes=2608
+Let's Dance
+Dreams
+Go Your Own Way
+More Than a Feeling
+Carry On Wayward Son
+Sultans of Swing
+Money for Nothing
+Roxanne
+Message in a Bottle
+In the Air Tonight
+Hungry Like the Wolf
+Rio=2386
+Video Killed the Radio Star
+99 Luftballons
+The Final Countdown
+Jump
+I Love Rock 'n' Roll
+Call Me
+Heart of Glass
+Le Freak
+Celebration
+Fernando
+SOS
+The Winner Takes It All
+Copacabana
+Uptown Girl
+We Didn't Start the Fire
+I'm Still Standing
+Bennie and the Jets
+Crocodile Rock
+Fast Car
+Nothing Compares 2 U
+Wicked Game
+Black or White
+Rhythm Is a Dancer
+What Is Love
+Blue (Da Ba Dee)
+Tubthumping
+Bitter Sweet Symphony
+Don't Look Back in Anger
+Basket Case
+Good Riddance (Time of Your Life)
+Californication
+In the End
+Numb
+Bring Me to Life
+How You Remind Me
+Complicated
+Sk8er Boi
+Since U Been Gone
+Hollaback Girl
+Get the Party Started
+I Gotta Feeling
+Where Is the Love?
+Cry Me a River
+Can't Stop the Feeling!
+Born This Way
+We Found Love
+Party Rock Anthem
+Stressed Out
+Havana
+Señorita
+Sunflower
+Good 4 U
+Cruel Summer
+You Belong with Me
+Teardrops on My Guitar
+We Are Never Ever Getting Back Together
+22
+Look What You Made Me Do
+Good Luck, Babe!
+Please Please Please
+Heat Waves
+Stay
+Save Your Tears
+Dance Monkey
+Someone You Loved
+Castle on the Hill
+Photograph
+Riptide
+Ho Hey
+I'm Yours
+Hey, Soul Sister
+A Sky Full of Stars
+Paradise
+The Scientist=764
+Chasing Cars
+Use Somebody
+Take Me Out
+Feel Good Inc.
+Around the World
+One More Time
+Sandstorm
+Levels
+Something Just like This
+Faded
+Cheap Thrills
+New Rules
+Don't Start Now
+Sign of the Times
+What Makes You Beautiful
+Story of My Life
+Stay with Me
+You're Beautiful
+All of Me
+Just Give Me a Reason
+So What
+Raise Your Glass
+Grenade
+Locked Out of Heaven
+Love Yourself
+What Do You Mean?
+Super Bass
+Starships
+Run the World (Girls)
+If I Were a Boy
+Irreplaceable
+Don't Stop the Music
+== history|People from history|Say what they did or when they lived
+Albert Einstein
+Isaac Newton
+Galileo Galilei
+Nicolaus Copernicus
+Charles Darwin
+Marie Curie
+Nikola Tesla
+Thomas Edison
+Alexander Graham Bell
+Benjamin Franklin
+Leonardo da Vinci
+Michelangelo
+Raphael
+Vincent van Gogh
+Pablo Picasso
+Claude Monet
+Rembrandt
+Salvador Dalí
+Frida Kahlo
+Andy Warhol
+Johannes Vermeer
+Sandro Botticelli
+Caravaggio
+Henri Matisse
+Jackson Pollock
+Georgia O'Keeffe
+William Shakespeare
+Charles Dickens
+Jane Austen
+Mark Twain
+Edgar Allan Poe
+Ernest Hemingway
+Leo Tolstoy
+Victor Hugo
+Homer
+Dante Alighieri
+Miguel de Cervantes
+Oscar Wilde
+Agatha Christie
+Arthur Conan Doyle
+J. R. R. Tolkien
+George Orwell
+Lewis Carroll
+Hans Christian Andersen
+Brothers Grimm
+Jules Verne
+Mary Shelley
+Virginia Woolf
+Maya Angelou
+Emily Dickinson
+Robert Frost
+F. Scott Fitzgerald
+John Steinbeck
+Franz Kafka
+Fyodor Dostoevsky
+Voltaire
+Geoffrey Chaucer
+Wolfgang Amadeus Mozart
+Ludwig van Beethoven
+Johann Sebastian Bach
+Frédéric Chopin
+Pyotr Ilyich Tchaikovsky
+Antonio Vivaldi
+George Frideric Handel
+Johannes Brahms
+Franz Schubert
+Claude Debussy
+George Gershwin
+Julius Caesar
+Augustus
+Cleopatra
+Tutankhamun
+Ramesses II
+Alexander the Great
+Socrates
+Plato
+Aristotle
+Pythagoras
+Archimedes
+Hippocrates
+Pericles
+Hannibal
+Spartacus
+Marcus Aurelius
+Constantine the Great
+Genghis Khan
+Kublai Khan
+Marco Polo=1415
+Confucius
+Sun Tzu
+Charlemagne
+William the Conqueror
+Richard the Lionheart
+Joan of Arc
+Henry VIII
+Elizabeth I
+Mary, Queen of Scots
+Louis XIV
+Marie Antoinette
+Napoleon
+Catherine the Great
+Peter the Great
+Queen Victoria
+Florence Nightingale
+Ferdinand Magellan
+Vasco da Gama
+Amerigo Vespucci
+James Cook
+Leif Erikson
+Pocahontas=2327
+Sacagawea
+Blackbeard
+Captain Kidd
+Nostradamus
+Niccolò Machiavelli
+Johannes Gutenberg
+René Descartes
+Immanuel Kant
+Adam Smith
+Sigmund Freud
+Charles Babbage
+Ada Lovelace
+Alan Turing
+Louis Pasteur
+Gregor Mendel
+Michael Faraday
+James Watt
+Alfred Nobel
+Wright brothers
+Henry Ford
+John D. Rockefeller
+Andrew Carnegie
+Amelia Earhart
+Charles Lindbergh
+Yuri Gagarin
+Neil Armstrong
+Buzz Aldrin
+Sally Ride
+Valentina Tereshkova
+Roald Amundsen
+Ernest Shackleton
+Edmund Hillary
+Tenzing Norgay
+Jacques Cousteau
+Harry Houdini
+P. T. Barnum
+Annie Oakley
+Buffalo Bill
+Billy the Kid
+Wyatt Earp
+George Washington
+Thomas Jefferson
+Abraham Lincoln
+John Adams
+Alexander Hamilton
+Paul Revere
+Ulysses S. Grant
+Theodore Roosevelt
+Franklin D. Roosevelt
+Eleanor Roosevelt
+Harry S. Truman
+Dwight D. Eisenhower
+John F. Kennedy
+Jacqueline Kennedy Onassis
+Jimmy Carter
+Martin Luther King Jr.
+Rosa Parks
+Harriet Tubman
+Frederick Douglass
+Susan B. Anthony
+Sojourner Truth
+Helen Keller
+Mahatma Gandhi
+Nelson Mandela
+Mother Teresa
+Winston Churchill
+Charles de Gaulle
+Otto von Bismarck
+Mikhail Gorbachev
+Simón Bolívar
+Eva Perón
+Jawaharlal Nehru
+Indira Gandhi
+Shaka
+Mansa Musa
+Suleiman the Magnificent
+Saladin
+Akbar
+Qin Shi Huang
+Sejong the Great
+Boudica
+Alfred the Great
+Oliver Cromwell
+Horatio Nelson
+Duke of Wellington
+Giuseppe Garibaldi
+T. E. Lawrence
+Pope John Paul II
+Desmond Tutu
+Emmeline Pankhurst
+Mary Wollstonecraft
+Ruth Bader Ginsburg
+Richard Feynman
+Niels Bohr
+Enrico Fermi
+Edwin Hubble
+Johannes Kepler
+Tycho Brahe
+Rosalind Franklin
+Jonas Salk
+Alexander Fleming
+Edward Jenner
+Dmitri Mendeleev
+Antoine Lavoisier
+James Clerk Maxwell
+Guglielmo Marconi
+Samuel Morse
+Rudolf Diesel
+Karl Benz
+Levi Strauss
+George Washington Carver
+Rachel Carson
+Carl Linnaeus
+John James Audubon
+Euclid
+Herodotus
+Cicero
+Ovid
+Virgil
+Aesop
+Sappho
+Leonidas
+Cyrus the Great
+Darius the Great
+Xerxes I
+Ashoka
+Hatshepsut
+Nefertiti
+Justinian I
+Queen Isabella
+Francis Drake
+Walter Raleigh
+Thomas More
+Cardinal Richelieu
+Frederick the Great
+Tsar Nicholas II
+George III
+Sitting Bull
+Crazy Horse
+Geronimo
+Pancho Villa
+Zheng He
+Ibn Battuta
+Rumi
+Omar Khayyam
+Hokusai
+Miyamoto Musashi
+Sun Yat-sen
+Rabindranath Tagore
+Mustafa Kemal Atatürk
+John Maynard Keynes
+Edward VIII
+Prince Albert
+Isambard Kingdom Brunel
+Gustave Eiffel
+Antoni Gaudí
+Frank Lloyd Wright
+Louis Braille
+Maria Montessori
+Booker T. Washington
+W. E. B. Du Bois
+Cesar Chavez
+Thurgood Marshall
+Benedict Arnold
+Betsy Ross
+John Hancock
+Samuel Adams
+Patrick Henry
+Thomas Paine
+Marquis de Lafayette
+Davy Crockett
+Daniel Boone
+Wild Bill Hickok
+Calamity Jane
+Butch Cassidy
+Howard Hughes
+J. P. Morgan
+Cornelius Vanderbilt
+Walt Whitman
+Herman Melville
+Nathaniel Hawthorne
+Louisa May Alcott
+Harriet Beecher Stowe
+Ralph Waldo Emerson
+Henry David Thoreau
+Jack London
+H. G. Wells
+Bram Stoker
+Rudyard Kipling
+Beatrix Potter
+Roald Dahl
+Dr. Seuss
+A. A. Milne
+C. S. Lewis
+Charlotte Brontë
+Emily Brontë
+Lord Byron
+John Keats
+William Wordsworth
+John Milton
+Jonathan Swift
+Daniel Defoe
+Robert Burns
+Walter Scott
+James Joyce
+T. S. Eliot
+Tennessee Williams
+Arthur Miller
+Truman Capote
+Harper Lee
+Toni Morrison
+James Baldwin
+Langston Hughes
+Gabriel García Márquez
+Pablo Neruda
+Albert Camus
+Jean-Paul Sartre
+Simone de Beauvoir
+Marcel Proust
+Alexandre Dumas
+Molière
+Johann Wolfgang von Goethe
+Friedrich Nietzsche
+John Locke
+Francis Bacon
+Saint Patrick
+Francis of Assisi
+Isaac Asimov
+Arthur C. Clarke
+Ray Bradbury
+Kurt Vonnegut
+J. D. Salinger
+Jack Kerouac
+Ian Fleming
+Enid Blyton
+Astrid Lindgren
+Antoine de Saint-Exupéry
+Maurice Sendak
+E. B. White
+L. Frank Baum
+J. M. Barrie
+Robert Louis Stevenson
+Edgar Rice Burroughs
+Aldous Huxley
+Edvard Munch
+Gustav Klimt
+Paul Cézanne
+Paul Gauguin
+Edgar Degas
+Édouard Manet
+Pierre-Auguste Renoir
+Georges Seurat
+Henri de Toulouse-Lautrec
+René Magritte
+Wassily Kandinsky
+Piet Mondrian
+Joan Miró
+Diego Rivera
+Edward Hopper
+Norman Rockwell
+Roy Lichtenstein
+Jean-Michel Basquiat
+Keith Haring
+M. C. Escher
+Hieronymus Bosch
+Albrecht Dürer
+Titian
+Donatello
+El Greco
+Diego Velázquez
+Francisco Goya
+Peter Paul Rubens
+J. M. W. Turner
+William Blake
+Auguste Rodin
+Joseph Haydn
+Felix Mendelssohn
+Giuseppe Verdi
+Giacomo Puccini
+Gioachino Rossini
+Maurice Ravel
+Erik Satie
+Igor Stravinsky
+Sergei Rachmaninoff
+Gustav Mahler
+Antonín Dvořák
+Edvard Grieg
+Edward Elgar
+Niccolò Paganini
+Scott Joplin
+Duke Ellington
+John Coltrane
+Charlie Parker
+Billie Holiday
+Glenn Miller
+Benny Goodman
+Irving Berlin
+Cole Porter
+Leonard Bernstein
+Aaron Copland
+John Philip Sousa
+Maria Callas
+Anna Pavlova
+Rudolf Nureyev
+Christian Dior
+Yves Saint Laurent
+Gianni Versace
+== athletes|Sports stars|Name their sport or act out a move
+Michael Jordan
+LeBron James
+Kobe Bryant
+Shaquille O'Neal
+Stephen Curry
+Magic Johnson
+Larry Bird
+Kareem Abdul-Jabbar
+Wilt Chamberlain
+Bill Russell
+Kevin Durant
+Allen Iverson
+Tim Duncan
+Dirk Nowitzki
+Dennis Rodman
+Scottie Pippen
+Charles Barkley
+Hakeem Olajuwon
+Giannis Antetokounmpo
+Nikola Jokić
+Luka Dončić
+Kevin Garnett
+Dwyane Wade
+Yao Ming
+Victor Wembanyama
+Caitlin Clark
+Sue Bird
+Julius Erving
+Patrick Ewing
+John Stockton
+Steve Nash
+Vince Carter
+Russell Westbrook
+James Harden
+Kyrie Irving
+Kawhi Leonard
+Anthony Davis
+Joel Embiid
+Jayson Tatum
+Jeremy Lin
+Manu Ginóbili
+Tony Parker
+Pau Gasol
+Brittney Griner
+A'ja Wilson
+Angel Reese
+Pelé
+Diego Maradona
+Lionel Messi
+Cristiano Ronaldo
+David Beckham
+Zinedine Zidane
+Ronaldinho
+Ronaldo
+Neymar
+Kylian Mbappé
+Erling Haaland
+Johan Cruyff
+Franz Beckenbauer
+Michel Platini
+Thierry Henry
+Wayne Rooney
+Mohamed Salah
+Luka Modrić
+Andrés Iniesta
+Xavi
+Zlatan Ibrahimović
+Robert Lewandowski
+Kevin De Bruyne
+Harry Kane
+Gareth Bale
+Luis Suárez
+Sergio Ramos
+Gianluigi Buffon
+Paolo Maldini
+Andrea Pirlo
+Kaká
+George Best
+Bobby Charlton
+Bobby Moore
+Eric Cantona
+Steven Gerrard
+Frank Lampard
+Alan Shearer
+Mia Hamm
+Megan Rapinoe
+Alex Morgan
+Abby Wambach
+Jude Bellingham
+Vinícius Júnior
+Lamine Yamal
+Son Heung-min
+Karim Benzema
+Antoine Griezmann
+Manuel Neuer
+Iker Casillas
+Carles Puyol
+Roberto Baggio
+Eusébio
+Alfredo Di Stéfano
+Ferenc Puskás
+Lev Yashin
+George Weah
+Didier Drogba
+Samuel Eto'o
+Jürgen Klopp
+Pep Guardiola
+José Mourinho
+Alex Ferguson
+Arsène Wenger
+Carlo Ancelotti
+Gary Lineker
+Dennis Bergkamp
+Marco van Basten
+Ruud Gullit
+Luís Figo
+Raúl
+Oliver Kahn
+Miroslav Klose
+Thomas Müller
+Toni Kroos
+Paul Pogba
+Marcus Rashford
+Bukayo Saka
+Phil Foden
+Christian Pulisic
+Landon Donovan
+Carli Lloyd
+Sam Kerr
+Alexia Putellas
+Aitana Bonmatí
+Muhammad Ali
+Mike Tyson
+Floyd Mayweather Jr.
+Joe Frazier
+George Foreman
+Sugar Ray Leonard
+Sugar Ray Robinson
+Joe Louis
+Rocky Marciano
+Evander Holyfield
+Lennox Lewis
+Manny Pacquiao
+Canelo Álvarez
+Anthony Joshua
+Tyson Fury
+Oleksandr Usyk
+Ronda Rousey
+Khabib Nurmagomedov
+Georges St-Pierre
+The Undertaker
+Stone Cold Steve Austin
+André the Giant
+Ric Flair
+Randy Savage
+Roman Reigns
+Bret Hart
+Shawn Michaels
+Triple H
+Rey Mysterio
+Serena Williams
+Venus Williams
+Roger Federer
+Rafael Nadal
+Novak Djokovic
+Andre Agassi
+Pete Sampras
+John McEnroe
+Björn Borg
+Jimmy Connors
+Steffi Graf
+Martina Navratilova
+Chris Evert
+Billie Jean King
+Arthur Ashe
+Rod Laver
+Monica Seles
+Maria Sharapova
+Andy Murray
+Naomi Osaka
+Carlos Alcaraz
+Coco Gauff
+Iga Świątek
+Anna Kournikova
+Jannik Sinner
+Aryna Sabalenka
+Emma Raducanu
+Stan Wawrinka
+Tiger Woods
+Jack Nicklaus
+Arnold Palmer
+Rory McIlroy
+Phil Mickelson
+Scottie Scheffler
+Gary Player
+Bryson DeChambeau
+Tom Brady
+Joe Montana
+Jerry Rice
+Peyton Manning
+Patrick Mahomes
+John Elway
+Dan Marino
+Aaron Rodgers
+Walter Payton
+Emmitt Smith
+Barry Sanders
+Jim Brown
+Joe Namath
+Johnny Unitas
+Deion Sanders
+Bo Jackson
+Travis Kelce
+Rob Gronkowski
+Randy Moss
+Eli Manning
+Drew Brees
+Lamar Jackson
+Josh Allen
+Vince Lombardi
+Bill Belichick
+Dick Butkus
+Reggie White
+Troy Aikman
+Terry Bradshaw
+Joe Burrow
+Saquon Barkley
+Odell Beckham Jr.
+Tim Tebow
+Cam Newton
+Tony Romo
+Dak Prescott
+Jalen Hurts
+Marshawn Lynch
+Calvin Johnson
+Larry Fitzgerald
+Justin Jefferson
+Babe Ruth
+Jackie Robinson
+Lou Gehrig
+Joe DiMaggio
+Hank Aaron
+Willie Mays
+Mickey Mantle
+Ted Williams
+Derek Jeter
+Barry Bonds
+Ken Griffey Jr.
+Nolan Ryan
+Sandy Koufax
+Roberto Clemente
+Ty Cobb
+Cy Young
+Satchel Paige
+Yogi Berra
+Cal Ripken Jr.
+Shohei Ohtani
+Aaron Judge
+Ichiro Suzuki
+David Ortiz
+Alex Rodriguez
+Mark McGwire
+Randy Johnson
+Albert Pujols
+Reggie Jackson
+Rickey Henderson
+Tony Gwynn
+Justin Verlander
+Wayne Gretzky
+Mario Lemieux
+Gordie Howe
+Bobby Orr
+Sidney Crosby
+Alexander Ovechkin
+Connor McDavid
+Jaromír Jágr
+Patrick Roy
+Pavel Bure
+Auston Matthews
+Hilary Knight
+Usain Bolt
+Jesse Owens
+Carl Lewis
+Florence Griffith-Joyner
+Jackie Joyner-Kersee
+Wilma Rudolph
+Allyson Felix
+Eliud Kipchoge
+Mo Farah
+Roger Bannister
+Sha'Carri Richardson
+Michael Phelps
+Mark Spitz
+Katie Ledecky
+Johnny Weissmuller
+Tom Daley
+Kelly Slater
+Bethany Hamilton
+Simone Biles
+Nadia Comăneci
+Aly Raisman
+Ayrton Senna
+Michael Schumacher
+Lewis Hamilton
+Max Verstappen
+Alain Prost
+Niki Lauda
+Juan Manuel Fangio
+Jackie Stewart
+Jim Clark
+James Hunt
+Nigel Mansell
+Fernando Alonso
+Sebastian Vettel
+Kimi Räikkönen
+Mika Häkkinen
+Mario Andretti
+Dale Earnhardt
+Jeff Gordon
+Richard Petty
+Danica Patrick
+Valentino Rossi
+Evel Knievel
+Charles Leclerc
+Lando Norris
+Daniel Ricciardo
+Gilles Villeneuve
+Nelson Piquet
+Damon Hill
+Jenson Button
+Nico Rosberg
+Valtteri Bottas
+Sergio Pérez
+Oscar Piastri
+George Russell
+Dale Earnhardt Jr.
+Kyle Busch
+Marc Márquez
+Colin McRae
+Travis Pastrana
+Tony Hawk
+Shaun White
+Chloe Kim
+Eileen Gu
+Lindsey Vonn
+Mikaela Shiffrin
+Michelle Kwan
+Kristi Yamaguchi
+Nancy Kerrigan
+Dorothy Hamill
+Yuzuru Hanyu
+Torvill and Dean
+Tara Lipinski
+Ilia Malinin
+Eddie the Eagle
+Eddy Merckx
+Tadej Pogačar
+Sachin Tendulkar
+Don Bradman
+Virat Kohli
+Brian Lara
+Shane Warne
+Viv Richards
+Garfield Sobers
+MS Dhoni
+Ricky Ponting
+Jacques Kallis
+Muttiah Muralitharan
+Wasim Akram
+Kapil Dev
+Ian Botham
+Ben Stokes
+Joe Root
+AB de Villiers
+Chris Gayle
+Steve Waugh
+Glenn McGrath
+Adam Gilchrist
+Rahul Dravid
+Rohit Sharma
+Jasprit Bumrah
+Kane Williamson
+James Anderson
+Sunil Gavaskar
+Jonah Lomu
+Jonny Wilkinson
+Antoine Dupont
+== countries|Countries|Name its capital, food, or a landmark
+United States
+Canada
+Mexico
+Guatemala
+Belize
+Honduras
+El Salvador
+Nicaragua
+Costa Rica
+Panama
+Cuba
+Jamaica
+Haiti
+Dominican Republic
+The Bahamas
+Barbados
+Trinidad and Tobago
+Brazil
+Argentina
+Chile
+Peru
+Colombia
+Venezuela
+Ecuador
+Bolivia
+Paraguay
+Uruguay
+Guyana
+Suriname
+United Kingdom
+England
+Scotland
+Wales
+Ireland
+France
+Germany
+Italy
+Spain
+Portugal
+Netherlands
+Belgium
+Luxembourg
+Switzerland
+Austria
+Denmark
+Norway
+Sweden
+Finland
+Iceland
+Poland
+Czech Republic
+Slovakia
+Hungary
+Romania
+Bulgaria
+Greece
+Croatia
+Serbia
+Slovenia
+Bosnia and Herzegovina
+Montenegro
+Albania
+North Macedonia
+Ukraine
+Russia
+Estonia
+Latvia
+Lithuania
+Moldova
+Monaco
+Liechtenstein
+Andorra
+San Marino
+Vatican City
+Malta
+Cyprus
+China
+Japan
+South Korea
+Mongolia
+India
+Pakistan
+Bangladesh
+Nepal
+Bhutan
+Sri Lanka
+Maldives
+Saudi Arabia
+Jordan
+Turkey=127
+United Arab Emirates
+Qatar
+Kuwait
+Bahrain
+Oman
+Kazakhstan
+Uzbekistan
+Kyrgyzstan
+Turkmenistan
+Tajikistan
+Azerbaijan
+Armenia
+Georgia
+Thailand
+Vietnam
+Cambodia
+Laos
+Malaysia
+Singapore
+Indonesia
+Philippines
+Brunei
+East Timor
+Egypt
+Morocco
+Algeria
+Tunisia
+Ethiopia
+Kenya
+Uganda
+Tanzania
+Rwanda
+Nigeria
+Ghana
+Ivory Coast
+Senegal
+Cameroon
+Angola
+Zambia
+Zimbabwe
+Malawi
+Mozambique
+Botswana
+Namibia
+South Africa
+Madagascar=2368
+Mauritius
+Seychelles
+Sierra Leone
+Liberia
+Benin
+Togo
+Gabon
+Cape Verde
+The Gambia
+Australia
+New Zealand
+Fiji
+Papua New Guinea
+Samoa
+Tonga
+Vanuatu
+Solomon Islands
+Palau
+== cities|Cities|Name its country or a famous sight
+New York City
+Los Angeles
+Chicago=2150
+Houston
+Phoenix
+Philadelphia
+San Antonio
+San Diego
+Dallas
+Austin
+San Francisco
+Seattle
+Denver
+Washington, D.C.
+Boston
+Nashville
+Las Vegas
+Detroit
+Portland
+Memphis
+Baltimore
+Milwaukee
+Atlanta
+Miami
+New Orleans
+Minneapolis
+Cleveland
+Pittsburgh
+St. Louis
+Orlando
+Honolulu
+Salt Lake City
+Kansas City
+Indianapolis
+Cincinnati
+Sacramento
+Anchorage
+Buffalo
+Hollywood
+Savannah
+Charleston
+Tampa
+San Jose
+Albuquerque
+Charlotte
+Columbus
+Santa Fe
+Atlantic City
+Toronto
+Vancouver
+Montreal
+Ottawa
+Calgary
+Quebec City
+Mexico City
+Cancún
+Tijuana
+Guadalajara
+Acapulco
+Havana=4093
+Kingston
+Panama City
+San Juan
+Nassau
+Rio de Janeiro
+São Paulo
+Brasília
+Buenos Aires
+Santiago
+Lima
+Bogotá
+Medellín
+Cartagena
+Caracas
+Quito
+La Paz
+Montevideo
+Cusco
+London
+Manchester
+Liverpool
+Birmingham
+Edinburgh
+Glasgow
+Cardiff
+Belfast
+Oxford
+Cambridge
+Dublin
+Paris
+Marseille
+Lyon
+Nice
+Cannes
+Bordeaux
+Berlin
+Munich
+Hamburg
+Frankfurt
+Cologne
+Rome
+Milan
+Venice
+Florence
+Naples
+Turin
+Pisa
+Verona
+Madrid
+Barcelona
+Seville
+Valencia
+Bilbao
+Lisbon
+Porto
+Amsterdam
+Rotterdam
+The Hague
+Brussels
+Bruges
+Antwerp
+Geneva
+Zürich
+Bern
+Vienna
+Salzburg
+Innsbruck
+Prague
+Budapest
+Warsaw
+Kraków
+Copenhagen
+Stockholm
+Oslo
+Bergen
+Helsinki
+Reykjavík
+Athens
+Istanbul
+Ankara
+Moscow
+Saint Petersburg
+Bucharest
+Sofia
+Belgrade
+Zagreb
+Dubrovnik
+Riga
+Tallinn
+Vilnius
+Bratislava
+Ljubljana
+Sarajevo
+Minsk
+Monte Carlo
+St Andrews
+Stratford-upon-Avon
+Bath
+York
+Bristol
+Leeds
+Aberdeen
+Galway
+Cork
+Toulouse
+Strasbourg
+Dresden
+Siena
+Genoa
+Palermo
+Granada
+Toledo
+Málaga
+Ibiza
+Tokyo
+Kyoto
+Osaka
+Beijing
+Shanghai
+Hong Kong
+Macau
+Xi'an
+Shenzhen
+Guangzhou
+Seoul
+Busan
+Mumbai
+Delhi
+Kolkata
+Bangalore
+Chennai
+Agra
+Jaipur
+Karachi
+Lahore
+Islamabad
+Dhaka
+Kathmandu
+Colombo
+Bangkok
+Phuket
+Hanoi
+Ho Chi Minh City
+Phnom Penh
+Kuala Lumpur
+Jakarta
+Manila
+Ulaanbaatar
+Dubai
+Abu Dhabi
+Doha
+Amman
+Samarkand
+Tashkent
+Baku
+Tbilisi
+Yerevan
+Cairo
+Alexandria
+Luxor
+Casablanca=2216
+Marrakesh
+Fez=1141
+Tunis
+Algiers
+Addis Ababa
+Nairobi
+Mombasa
+Kampala
+Kigali
+Dar es Salaam
+Lagos
+Accra
+Dakar
+Timbuktu
+Johannesburg
+Cape Town
+Durban
+Pretoria
+Harare
+Lusaka
+Windhoek
+Sydney
+Melbourne
+Brisbane
+Perth
+Adelaide
+Canberra
+Auckland
+Wellington
+Christchurch
+Hobart
+Darwin
+Gold Coast
+== landmarks|Landmarks and wonders|Describe it or say where it is
+Eiffel Tower
+Statue of Liberty
+Big Ben
+Tower Bridge
+London Eye
+Buckingham Palace
+Tower of London
+Westminster Abbey
+St Paul's Cathedral
+Stonehenge
+Windsor Castle
+Edinburgh Castle
+Hadrian's Wall
+Loch Ness
+Giant's Causeway
+Cliffs of Moher
+Arc de Triomphe
+Louvre
+Notre-Dame de Paris
+Palace of Versailles
+Mont-Saint-Michel
+Sacré-Cœur
+Moulin Rouge=2151
+Champs-Élysées
+Colosseum
+Leaning Tower of Pisa
+Trevi Fountain
+Pantheon
+St. Peter's Basilica
+Sistine Chapel
+Vatican Museums
+Spanish Steps
+Grand Canal
+Rialto Bridge
+Florence Cathedral
+Uffizi
+Mount Vesuvius
+Mount Etna
+Amalfi Coast
+Lake Como
+Acropolis of Athens
+Parthenon
+Santorini
+Sagrada Família
+Alhambra
+Park Güell
+Brandenburg Gate
+Berlin Wall
+Neuschwanstein Castle
+Cologne Cathedral
+Reichstag
+Black Forest
+Matterhorn
+The Alps
+Mont Blanc
+Rhine
+Danube
+Charles Bridge
+Prague Castle
+Schönbrunn Palace
+Atomium
+Manneken Pis
+Rijksmuseum
+The Little Mermaid statue
+Northern lights
+Red Square
+Saint Basil's Cathedral
+Hermitage Museum
+Hagia Sophia
+Blue Mosque
+Bosphorus
+Cappadocia
+Ephesus
+Troy=2092
+Great Pyramid of Giza
+Great Sphinx of Giza
+Valley of the Kings
+Abu Simbel
+Nile
+Suez Canal
+Sahara
+Mount Kilimanjaro
+Victoria Falls
+Serengeti
+Table Mountain
+Cape of Good Hope
+Congo River
+Lake Victoria
+Atlas Mountains
+Petra
+Dead Sea
+Burj Khalifa
+Burj Al Arab
+Palm Jumeirah
+Babylon
+Hanging Gardens of Babylon
+Lighthouse of Alexandria
+Colossus of Rhodes
+Library of Alexandria
+Taj Mahal
+Red Fort
+Gateway of India
+Ganges
+Himalayas
+Mount Everest
+K2
+Great Wall of China
+Forbidden City
+Terracotta Army
+Temple of Heaven
+Summer Palace
+Three Gorges Dam
+Yangtze
+Yellow River
+Mount Fuji
+Tokyo Tower
+Shibuya Crossing
+Angkor Wat
+Ha Long Bay
+Borobudur
+Petronas Towers
+Marina Bay Sands
+Mekong
+Gobi Desert
+Lake Baikal
+Trans-Siberian Railway
+Sydney Opera House
+Sydney Harbour Bridge
+Uluru
+Great Barrier Reef
+Bondi Beach
+The Outback
+Twelve Apostles
+Milford Sound
+Easter Island
+Bora Bora
+Empire State Building
+Chrysler Building
+Times Square
+Central Park
+Brooklyn Bridge
+Wall Street
+Broadway
+Golden Gate Bridge
+Alcatraz
+Hollywood Sign
+Hollywood Walk of Fame
+White House
+United States Capitol
+Lincoln Memorial
+Washington Monument
+Mount Rushmore
+Grand Canyon
+Niagara Falls
+Yellowstone=2662
+Old Faithful
+Yosemite
+Monument Valley
+Hoover Dam
+Gateway Arch
+Space Needle
+Willis Tower
+Liberty Bell
+Independence Hall
+Kennedy Space Center
+Area 51
+Route 66
+Las Vegas Strip
+Disneyland
+Mississippi River
+Rocky Mountains
+Appalachian Mountains
+Great Lakes
+Death Valley
+Everglades
+Denali
+Lake Tahoe
+Antelope Canyon
+Arches National Park
+Zion National Park
+Crater Lake
+Waikiki
+CN Tower
+Banff National Park
+Chichen Itza
+Tikal
+Panama Canal
+Bermuda Triangle
+Machu Picchu
+Christ the Redeemer
+Sugarloaf Mountain
+Copacabana=4057
+Amazon River
+Amazon rainforest
+Andes
+Iguazu Falls
+Angel Falls
+Galápagos Islands
+Patagonia
+Atacama Desert
+Salar de Uyuni
+Lake Titicaca
+Cape Horn
+Pacific Ocean
+Atlantic Ocean
+Indian Ocean
+Arctic Ocean
+Mediterranean Sea
+Caribbean Sea
+Red Sea
+Black Sea
+Baltic Sea
+Caspian Sea
+English Channel
+Mariana Trench
+North Pole
+South Pole
+Antarctica
+Greenland
+Equator
+Mount Olympus
+Krakatoa
+Mount St. Helens
+Lake Superior
+Lake Michigan
+Tigris
+Euphrates
+Indus River
+Volga
+Seine
+River Thames
+Tiber
+Zambezi
+Ural Mountains
+Pyrenees
+Kalahari Desert
+Mojave Desert
+Siberia
+Scottish Highlands
+Cliffs of Dover
+Snowdon
+Ben Nevis
+Lake District
+Cinque Terre
+Mykonos
+Capri
+Tivoli Gardens
+== outdoors|Nature and weather|Describe it or act it out
+Rainbow
+Lightning
+Thunderstorm
+Tornado
+Hurricane
+Blizzard
+Hail
+Snow
+Rain
+Fog
+Dew
+Frost
+Icicle
+Snowflake
+Cloud
+Wind
+Drought
+Heat wave
+Monsoon
+Sandstorm=4124
+Volcano
+Lava
+Geyser
+Hot spring
+Sunrise
+Sunset
+Twilight=2130
+Lunar eclipse
+Full moon
+Shooting star
+Comet
+Constellation
+Milky Way
+Galaxy
+Black hole
+Supernova
+Asteroid
+Sun
+Moon
+Earth
+Mars
+Venus
+Jupiter
+Saturn
+Mercury
+Neptune
+Pluto=2830
+Solar System
+Orbit
+Gravity=2113
+Atmosphere
+Tide
+Wave
+Whirlpool
+Ocean
+Lake
+Pond
+River
+Stream
+Waterfall
+Rapids
+Swamp
+Marsh
+Glacier
+Iceberg
+Tundra
+Desert
+Oasis=3677
+Sand dune
+Canyon
+Valley
+Mountain
+Cliff
+Cave
+Plateau
+Island
+Peninsula
+Archipelago
+Reef
+Beach
+Bay
+Lagoon
+Fjord
+Forest
+Rainforest
+Jungle
+Meadow
+Prairie
+Savanna
+Quicksand
+Stalactite
+Fossil
+Crystal
+Diamond
+Gold
+Silver
+Quartz
+Granite
+Marble
+Obsidian
+Amber
+Coal
+Boulder
+Mud
+Oak
+Maple
+Pine
+Palm tree
+Willow
+Birch
+Redwood
+Bamboo
+Cactus
+Fern
+Moss
+Seaweed
+Mushroom=453
+Venus flytrap
+Sunflower=4095
+Rose
+Tulip
+Daisy
+Dandelion
+Lily
+Orchid
+Daffodil
+Lavender
+Poppy
+Carnation
+Violet
+Lotus
+Water lily
+Cherry blossom
+Hibiscus
+Jasmine
+Lilac
+Magnolia
+Hydrangea
+Chrysanthemum
+Marigold
+Iris
+Holly
+Mistletoe
+Clover
+Four-leaf clover
+Poison ivy
+Acorn
+Pine cone
+Leaf
+Root
+Bark
+Seed
+Pollen
+Petal
+Thorn
+Vine
+Tumbleweed
+Aloe vera
+Bonsai
+Eucalyptus
+Cedar
+Sequoia
+Spring
+Summer
+Autumn
+Winter
+Solstice
+Humidity
+Horizon
+Shadow
+Echo
+Mirage
+Photosynthesis
+Erosion
+Puddle
+Sinkhole
+Magma
+Continent
+Tropics
+Hibernation
+Camouflage
+Nest
+Hive
+Spider web
+Cocoon
+Anthill
+Burrow
+Shell
+Feather
+Fur
+Antler
+Claw
+Beak
+Gill
+Tentacle
+Whiskers
+Hoof
+Mane
+Tusk
+Nectar
+Honeycomb
+Driftwood
+Midnight sun
+== vehicles|Vehicles and travel|Act out riding it or describe it
+Car
+Bus
+Double-decker bus
+School bus
+Taxi=2578
+Truck
+Pickup truck
+Van
+Minivan
+SUV
+Convertible
+Limousine
+Sports car
+Race car
+Police car
+Ambulance
+Fire engine
+Tow truck
+Garbage truck
+Ice cream van
+Food truck
+RV
+Tractor
+Bulldozer
+Excavator
+Forklift
+Crane=132
+Cement mixer
+Dump truck
+Steamroller
+Snowplow
+Jeep
+Golf cart
+Go-kart
+Dune buggy
+Monster truck
+Motorcycle
+Scooter=1531
+Moped
+Bicycle
+Tandem bicycle
+Unicycle
+Rickshaw
+Tuk-tuk
+Stroller
+Shopping cart
+Stagecoach
+Carriage
+Chariot
+Sleigh
+Dog sled
+Snowmobile
+Bumper cars
+Roller coaster
+Ferris wheel
+Train
+Steam locomotive
+Bullet train
+Subway
+Tram
+Monorail
+Cable car
+Chairlift
+Elevator
+Escalator
+Moving walkway
+Airplane=2040
+Jet plane
+Helicopter
+Hot air balloon
+Blimp
+Zeppelin
+Glider
+Biplane
+Seaplane
+Jumbo jet
+Concorde
+Drone
+Parachute
+Jet pack
+Flying carpet
+UFO
+Rocket
+Space Shuttle
+Spacecraft
+Space station
+International Space Station
+Satellite
+Mars rover
+Apollo 11
+Sputnik 1
+Hubble Space Telescope
+Boat
+Ship
+Sailboat
+Yacht
+Cruise ship
+Ferry
+Cargo ship
+Submarine
+Canoe
+Kayak
+Raft
+Gondola
+Rowboat
+Speedboat
+Jet ski
+Hovercraft
+Catamaran
+Tugboat
+Houseboat
+Steamboat
+Paddle steamer
+Lifeboat
+Galleon
+Longship
+Icebreaker
+Titanic=1999
+Mayflower
+USS Enterprise
+Millennium Falcon
+Batmobile
+DeLorean time machine
+Mystery Machine
+Orient Express
+Model T
+Volkswagen Beetle
+Ferrari
+Lamborghini
+Porsche
+Tesla
+Harley-Davidson
+Mustang
+Airport
+Runway
+Passport
+Souvenir
+Postcard
+Hotel
+Safari
+Road trip
+Traffic jam
+Gas station
+Car wash
+Seat belt
+Steering wheel
+Speedometer
+License plate
+Traffic light
+Stop sign
+Railway station
+Anchor
+Sail
+Oar
+Life jacket
+Periscope
+Propeller
+Cockpit
+Zip line
+Wheelbarrow=1026
+== myths|Myths and legends|Describe the creature or the tale
+Zeus
+Hera
+Poseidon
+Hades
+Athena
+Apollo
+Artemis
+Ares
+Aphrodite
+Hermes
+Hephaestus
+Dionysus
+Demeter
+Persephone
+Hestia
+Cupid
+Nike
+Pan
+Helios
+Gaia
+Cronus
+Atlas
+Prometheus
+Pandora
+Hercules=2329
+Achilles
+Odysseus
+Perseus
+Theseus
+Icarus
+Daedalus
+Orpheus
+Narcissus
+Midas
+Sisyphus
+Helen of Troy
+Hector
+Agamemnon
+Cassandra
+Penelope
+Circe
+Atalanta
+Ariadne
+Arachne
+Orion
+Trojan Horse
+Minotaur
+Medusa
+Pegasus
+Cyclops
+Centaur
+Cerberus
+Hydra
+Chimera
+Sphinx
+Siren
+Harpy
+Griffin
+Phoenix=5107
+Satyr
+Nymph
+Muse=3731
+Titan
+Golden Fleece
+River Styx
+Atlantis
+Ambrosia
+Cornucopia
+Trojan War
+Romulus and Remus
+Thor=2803
+Odin
+Loki=2732
+Freya
+Frigg
+Baldur
+Heimdall
+Valkyrie
+Valhalla
+Asgard
+Ragnarök
+Yggdrasil
+Mjölnir
+Fenrir
+Sleipnir
+Bifrost
+Troll
+Elf=2133
+Dwarf
+Gnome
+Goblin
+Ogre
+Giant
+Fairy
+Pixie
+Leprechaun
+Banshee
+Mermaid
+Kraken
+Dragon
+Unicorn
+Werewolf
+Vampire
+Zombie=3879
+Ghost=2042
+Mummy=2094
+Witch
+Wizard
+Genie=2893
+Golem
+Gargoyle
+Basilisk
+Manticore
+Hippogriff
+Chupacabra
+Bigfoot
+Yeti
+Loch Ness Monster
+Sandman
+Bogeyman
+Tooth fairy=3017
+Headless Horseman
+Flying Dutchman
+Fountain of Youth
+El Dorado
+Holy Grail
+Excalibur
+Round Table
+Camelot
+Guinevere
+Morgan le Fay
+Lady of the Lake
+Gawain
+Beowulf
+Grendel
+William Tell
+Pied Piper of Hamelin
+Faust
+Scheherazade
+One Thousand and One Nights
+Magic carpet
+Philosopher's stone
+Alchemy
+Crystal ball
+Cauldron
+Wand
+Spell
+Potion
+Shapeshifting
+Invisibility
+Telepathy
+Astrology
+Ra
+Osiris
+Horus
+Anubis
+Thoth
+Bastet
+Eye of Horus
+Ankh
+Scarab
+Gilgamesh
+Quetzalcoatl
+Anansi
+Kokopelli
+Māui
+Pele
+Amaterasu
+Kitsune
+Kappa
+Tengu
+Oni
+Yōkai
+Sun Wukong
+Jade Emperor
+Chinese dragon
+Yin and yang
+Feng shui
+Chinese zodiac
+Chang'e
+Journey to the West
+Baba Yaga
+Firebird
+Cú Chulainn
+Fionn mac Cumhaill
+Krampus
+Doppelgänger
+== books|Books|Describe the story or name the author
+Pride and Prejudice=2261
+Sense and Sensibility
+Emma=2263
+Jane Eyre=2962
+Wuthering Heights
+Frankenstein
+Dracula
+Great Expectations
+Oliver Twist=2924
+A Tale of Two Cities
+David Copperfield=3363
+A Christmas Carol
+Bleak House
+Middlemarch
+Tess of the d'Urbervilles
+Vanity Fair
+Robinson Crusoe=2938
+Gulliver's Travels
+Treasure Island
+Kidnapped
+Strange Case of Dr Jekyll and Mr Hyde
+The Adventures of Sherlock Holmes
+The Hound of the Baskervilles
+A Study in Scarlet
+The War of the Worlds
+The Time Machine
+The Invisible Man=2917
+Twenty Thousand Leagues Under the Seas
+Around the World in Eighty Days
+Journey to the Center of the Earth
+The Three Musketeers
+The Count of Monte Cristo
+Les Misérables=2152
+The Hunchback of Notre-Dame=2331
+Madame Bovary
+Candide
+The Stranger
+The Little Prince
+Don Quixote=2939
+War and Peace
+Anna Karenina
+Crime and Punishment
+The Brothers Karamazov
+The Metamorphosis
+The Trial
+Faust=6073
+Divine Comedy
+The Odyssey
+The Iliad
+Aeneid
+The Canterbury Tales
+Beowulf=6069
+Paradise Lost
+Romeo and Juliet
+Hamlet=2942
+Macbeth=2943
+Othello=1455
+King Lear
+A Midsummer Night's Dream
+The Tempest
+Julius Caesar=4218
+Much Ado About Nothing
+Twelfth Night
+The Importance of Being Earnest
+The Picture of Dorian Gray
+Pygmalion
+Waiting for Godot
+A Doll's House
+Death of a Salesman
+A Streetcar Named Desire
+Our Town
+Cyrano de Bergerac
+The Phantom of the Opera=2965
+Rebecca
+Murder on the Orient Express
+And Then There Were None
+The Maltese Falcon
+The Big Sleep
+Casino Royale=2088
+The Thirty-Nine Steps
+The Scarlet Pimpernel
+Ivanhoe
+The Last of the Mohicans
+Moby-Dick=2937
+The Scarlet Letter
+The Adventures of Tom Sawyer
+Adventures of Huckleberry Finn
+Little Women=2262
+Walden
+Leaves of Grass
+The Raven=107
+The Legend of Sleepy Hollow
+Rip Van Winkle
+The Call of the Wild
+White Fang
+The Red Badge of Courage
+The Age of Innocence
+The Great Gatsby
+The Sun Also Rises
+A Farewell to Arms
+For Whom the Bell Tolls
+The Old Man and the Sea
+Of Mice and Men
+The Grapes of Wrath
+East of Eden
+To Kill a Mockingbird
+The Catcher in the Rye
+Lord of the Flies
+Animal Farm
+Nineteen Eighty-Four
+Brave New World
+Fahrenheit 451
+The Martian Chronicles
+Catch-22
+One Flew Over the Cuckoo's Nest=2227
+On the Road
+Their Eyes Were Watching God
+I Know Why the Caged Bird Sings
+Siddhartha
+The Alchemist
+One Hundred Years of Solitude
+Love in the Time of Cholera
+Things Fall Apart
+Midnight's Children
+Life of Pi=2247
+The Joy Luck Club
+No Country for Old Men=2202
+Mrs Dalloway
+To the Lighthouse
+Ulysses
+A Passage to India
+The Remains of the Day
+Never Let Me Go
+Atonement
+Breakfast at Tiffany's=2219
+The Hobbit=2097
+The Lord of the Rings=2096
+The Silmarillion
+The Chronicles of Narnia=2131
+Harry Potter and the Philosopher's Stone
+The Hunger Games=2129
+Divergent
+The Maze Runner
+Twilight=2130
+The Outsiders
+Holes
+The Giver
+Bridge to Terabithia
+Wonder
+Diary of a Wimpy Kid
+Percy Jackson & the Olympians
+A Series of Unfortunate Events
+Artemis Fowl
+Eragon
+His Dark Materials
+A Wrinkle in Time
+The Phantom Tollbooth
+Charlotte's Web
+Stuart Little=2269
+The Secret Garden
+A Little Princess
+Anne of Green Gables
+Heidi=2950
+Black Beauty
+The Wind in the Willows
+Peter Pan=2320
+Alice's Adventures in Wonderland
+Through the Looking-Glass
+The Wonderful Wizard of Oz
+The Jungle Book=2323
+Just So Stories
+Winnie-the-Pooh=2898
+The Tale of Peter Rabbit
+The Velveteen Rabbit
+Goodnight Moon
+The Very Hungry Caterpillar
+Where the Wild Things Are
+Green Eggs and Ham
+The Cat in the Hat=2945
+Oh, the Places You'll Go!
+Horton Hears a Who!
+How the Grinch Stole Christmas!
+The Lorax=2392
+Charlie and the Chocolate Factory=2143
+James and the Giant Peach=2403
+Matilda=2141
+The BFG
+The Witches
+Fantastic Mr Fox=2412
+Danny, the Champion of the World
+The Twits
+George's Marvellous Medicine
+Pippi Longstocking=2948
+The Railway Children
+The Borrowers
+Swallows and Amazons
+Watership Down
+The Little Engine That Could
+Curious George=2458
+Madeline
+Paddington=2264
+Clifford the Big Red Dog=2457
+Corduroy
+Harold and the Purple Crayon
+The Giving Tree
+Are You There God? It's Me, Margaret.
+Goosebumps
+The Baby-Sitters Club
+Nancy Drew
+The Hardy Boys
+The Famous Five
+Captain Underpants
+Magic Tree House
+Junie B. Jones
+Hatchet
+Island of the Blue Dolphins
+Where the Red Fern Grows
+Old Yeller
+Tuck Everlasting
+Coraline=2402
+The Graveyard Book
+Stardust
+American Gods
+Good Omens
+The Hitchhiker's Guide to the Galaxy
+Dune=2116
+Foundation
+I, Robot
+Ender's Game
+Neuromancer
+Do Androids Dream of Electric Sheep?
+The Left Hand of Darkness
+2001: A Space Odyssey=2224
+Childhood's End
+The Martian=2114
+Ready Player One=2253
+Jurassic Park=2001
+The Andromeda Strain
+Jaws=2000
+The Shining=2035
+The Godfather=2189
+The Da Vinci Code=2275
+Angels & Demons
+The Firm
+The Bourne Identity=2122
+The Hunt for Red October
+Tinker Tailor Soldier Spy
+The Spy Who Came in from the Cold
+Shōgun=2738
+The Pillars of the Earth
+The Thorn Birds
+Lonesome Dove
+The Princess Bride=2176
+The Neverending Story=2177
+Jonathan Livingston Seagull
+The Bridges of Madison County
+The Notebook=1012
+Tuesdays with Morrie
+Eat Pray Love
+Into Thin Air
+I Am Malala
+Moneyball=2184
+Freakonomics
+Outliers
+The Tipping Point
+Sapiens
+A Brief History of Time
+Cosmos
+The Selfish Gene
+On the Origin of Species
+Silent Spring
+The Art of War
+The Prince=3445
+The Republic
+The Wealth of Nations
+How to Win Friends and Influence People
+Guinness World Records
+Encyclopædia Britannica
+Aesop's Fables
+Grimms' Fairy Tales
+Zen and the Art of Motorcycle Maintenance
+The Name of the Rose
+The Unbearable Lightness of Being
+The Master and Margarita
+Doctor Zhivago
+All the Light We Cannot See
+Where the Crawdads Sing
+Water for Elephants
+Big Little Lies
+The Seven Husbands of Evelyn Hugo
+The Song of Achilles
+Circe=5986
+Normal People
+Lessons in Chemistry
+Project Hail Mary
+The Midnight Library
+A Man Called Ove
+Bridget Jones's Diary=2050
+The Devil Wears Prada=2057
+Crazy Rich Asians=2061
+The Time Traveler's Wife
+A Game of Thrones=2614
+The Name of the Wind
+Mistborn
+The Eye of the World
+Discworld
+Redwall
+Inkheart
