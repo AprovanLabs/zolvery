@@ -39,14 +39,25 @@ export type Allowance = keyof typeof ALLOWANCES;
 
 interface Holder {
   plan?: Plan;
+  preview?: true;
 }
 
-/** Whether paid plans are in force on this server. */
-export const billingOn = (a: Holder) => a.plan !== undefined;
+/** What several players share, so it waits until paid plans are on for everyone. */
+export const SHARED: ReadonlySet<Entitlement | Allowance> = new Set([
+  'table.private',
+  'tableMatches',
+]);
+
+/**
+ * Whether paid plans are in force for this actor. With `what`, whether that
+ * entitlement or allowance is.
+ */
+export const billingOn = (a: Holder, what?: Entitlement | Allowance) =>
+  a.plan !== undefined && !(a.preview && what && SHARED.has(what));
 
 /** The player's daily allowance, or null for no limit while billing is off. */
 export function allowance(a: Holder, kind: Allowance): number | null {
-  if (a.plan === undefined) return null;
+  if (!billingOn(a, kind)) return null;
   return isPaidPlan(a.plan) ? ALLOWANCES[kind].paid : ALLOWANCES[kind].free;
 }
 
@@ -134,6 +145,8 @@ export interface BillingState {
   portal: boolean;
   /** True when payments are pretend, in development. */
   pretend?: true;
+  /** True while paid plans are off for this subscriber, who may only look and cancel. */
+  off?: true;
 }
 
 /** `POST /api/billing/checkout`. `agree` is the `BILLING_TERMS` the buyer agreed to. */
@@ -157,6 +170,8 @@ export interface BillingRedirect {
 export interface Gifts {
   gifts: (Gift & { player: string; name: string })[];
   subscribers: number;
+  /** True while paid plans are off for everyone, or for the player asked about. */
+  closed?: true;
 }
 
 /** `POST /api/billing/gifts/:player`. Null `plan` takes the gift back. */

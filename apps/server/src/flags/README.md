@@ -1,0 +1,48 @@
+# Flags
+
+Temporary switches that release a feature to some accounts or to everyone without a deploy. They follow the [Aprovan feature flag standard](https://github.com/AprovanLabs/aprovan/blob/main/docs/feature-flags.md). See [decision 0068](../../../../docs/decisions/0068-release-flags.md).
+
+Use flags only for releases. Permissions stay in `can()`, paid entitlements in [billing](../billing/README.md), and lasting settings in the environment.
+
+## Adding a flag
+
+1. Declare it in `FLAGS` in `contract.ts` as `zolvery-<feature>`, with a description, an owner, and a review date at most 90 days away.
+2. Read it in the one feature that owns it, with `after: ['flags']`. Other features ask that feature.
+
+   ```ts
+   const flags = app.services.get(FLAGS_SERVICE);
+   const on = (actor: Actor) => flags.on(FLAG, flags.subject(actor));
+   app.route('GET /api/thing', handler, { shown: on }); // 404 while off
+   ```
+
+   `everyone` is true only when the flag is on for all, `anyone` when it is on for somebody, and `onChange` hears changes. `guard` lets the owner refuse a rule.
+3. Build the subject from an authenticated actor. Evaluate once for work that spans requests, and use `everyone` for things several players share. Keep webhooks, cancellation, and deletion working whatever the flag says.
+4. `client: true` lists the flag in `Session.flags`. Prefer a field the session already carries.
+5. Test the feature with the flag off and on.
+6. Create the flag in PostHog, disabled, as a boolean toggle evaluated server-side only, with one empty condition set at 0%.
+
+To retire a flag, delete it and its checks, add its name to `RETIRED`, deploy, and then delete it in PostHog.
+
+## Changing a flag
+
+Flags are changed in PostHog. `/moderation` shows their state and gives out flag ids.
+
+| For           | Condition set in PostHog, at 100%                            |
+| ------------- | ------------------------------------------------------------ |
+| Everyone      | No filters                                                   |
+| A group       | `flag_group` equals `zolvery-moderators` or `zolvery-makers` |
+| Some accounts | `flag_account` equals one or more flag ids, at most 100      |
+
+Put one filter in each set. Sets at 0% are ignored. Visitors and guests get a flag only when it is on for everyone. Disabling or deleting a flag turns it off.
+
+## Source
+
+`source.ts` is what flags need from wherever they are managed. `posthog.ts` reads `GET /flags/definitions` at start and every minute, using `POSTHOG_SECRET_KEY`. Without that key every flag is off. The server sends PostHog nothing about players, and browsers never contact it.
+
+Accepted rules are saved in SQLite and survive restarts and outages. A definition Zolvery can't follow is refused: the last accepted rule stays and `/moderation` shows why.
+
+A flag id is `zolvery-` and 24 random hex characters, made the first time a moderator asks. Deleting the account deletes it.
+
+## Development and tests
+
+Development servers ignore `POSTHOG_SECRET_KEY`. `ZOLVERY_FLAGS=zolvery-billing` turns flags on for everyone there. `switchable()` in `testing.ts` sets rules in server tests.

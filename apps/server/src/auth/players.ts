@@ -200,6 +200,9 @@ export function createPlayers(
       const p = row(id);
       return p ? toActor(p) : null;
     },
+    named: (name) =>
+      db.get<{ id: string }>('SELECT id FROM players WHERE name_key = ?', nameKey(name))?.id ??
+      null,
     names(ids) {
       if (!ids.length) return new Map();
       const rows = db.all<{ id: string; name: string }>(

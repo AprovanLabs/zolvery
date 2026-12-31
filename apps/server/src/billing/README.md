@@ -1,30 +1,34 @@
 # Billing
 
-Paid plans. `ZOLVERY_BILLING=1` turns them on. While it is off, nothing is held back and the site behaves as if this feature weren't there.
+Paid plans. The [flag](../flags/README.md) `zolvery-billing` turns them on. For anyone it is off for, nothing is held back and billing routes answer 404.
+
+- **Some accounts:** their actors carry `preview`. Table rules (`SHARED` in `billing.ts`) wait, and real payments aren't taken. Moderators can give these accounts a plan.
+- **Everyone:** outside development this needs live Stripe settings and final subscription terms. Until then the flag refuses it.
+- **Off again:** webhooks, reconciliation, refunds, and expiry go on. An actor with a live subscription carries `subscribed` and can still see and cancel it.
 
 ## Entitlements
 
 `packages/kit/src/platform/billing.ts` lists the plans, `ENTITLEMENTS`, and daily `ALLOWANCES`.
 
-- While billing is on, every actor carries `plan`: in routes, upgrades, `PLAYERS.get`, and `GUEST_PLAYERS.admit`. `billingOn(actor)` tells whether it is on.
+- While billing is on for an actor, it carries `plan`: in routes, upgrades, `PLAYERS.get`, and `GUEST_PLAYERS.admit`. `billingOn(actor, what?)` tells whether it is on, or whether one entitlement or allowance applies.
 - Ask `can(actor, 'archive.full')` or `ctx.require(...)`. With billing off these are true for everyone. With it on they need an account in good standing whose plan includes the entitlement. Makers also have `archive.full` for their own games. A refusal is a 403 with `code: 'plan'`, and `needsPlan()` tells the UI to offer an upgrade.
 - `allowance(actor, kind)` is a daily limit, or null while billing is off. `billing(app).spend(actor, kind, work, refusal)` counts against it and refuses with a 429 and `code: 'limit'`. `serverMatches` covers ranked solo matches and replays. `billing(app).left(actor, kind)` says what remains. [Tables](../tables/README.md#device-run-matches) count `tableMatches`.
 - Read an actor again with `PLAYERS.get` before relying on one held for a while.
 
 ## Grants
 
-`billing(app)` from `core/app.ts` returns the `Billing` service, or a stand-in that is off when this feature isn't loaded. Look it up at request time or in `onStart`. `grant` gives an account a plan, optionally until a time, and replaces any grant with the same `source` and `ref`. The best grant in force decides the plan. `onChange` hears changes, including grants that ran out.
+`billing(app)` from `core/app.ts` returns the `Billing` service, or a stand-in that is off when this feature isn't loaded. Look it up at request time or in `onStart`, and read `enabled` (on for everyone) and `anyone` each time. `grant` gives an account a plan, optionally until a time, and replaces any grant with the same `source` and `ref`. The best grant in force decides the plan. `onChange` hears changes, including grants that ran out.
 
 ## Payments
 
-`provider.ts` is what billing needs from a payment provider. `stripe.ts` implements it and `fake.ts` stands in on development servers without Stripe settings. Elsewhere, billing without Stripe settings sells nothing and only grants work.
+`provider.ts` is what billing needs from a payment provider. `stripe.ts` implements it and `fake.ts` stands in on development servers without Stripe settings. Elsewhere, billing without Stripe settings sells nothing and only grants work, for the accounts the flag names.
 
 - `POST /api/billing/checkout` opens a hosted checkout. Each account has one customer and at most one open checkout. The time and version of the terms the buyer agreed to are stored.
 - `POST /api/billing/webhook` verifies the signature, skips events already handled, and reads the subscription again from the provider.
 - `POST /api/billing/confirm` does the same when the buyer returns, and `reconcile` does it for everyone at start and every six hours.
 - `POST /api/billing/renew` cancels at the end of the period or resumes. `POST /api/billing/portal` opens the provider's page for payment methods and receipts.
 - A full refund or a dispute ends the customer's subscription at once. So does a second live subscription for one account; refund that payment by hand.
-- Deleting an account detaches its records and owes a cancellation, retried every ten minutes. Keep the Stripe settings in place for that even after turning billing off.
+- Deleting an account detaches its records and owes a cancellation, retried every ten minutes. Keep the Stripe settings in place even after turning billing off.
 - Moderators give plans with `/api/billing/gifts/:player`.
 
 ### Setting up Stripe
@@ -50,4 +54,4 @@ The subscription terms in `apps/web/src/billing/terms.tsx` are a draft. While `B
 
 ## Tests
 
-`testing.ts` has `BILLING_ON` and `subscribe`. In development, `POST /api/dev/plan` with `{ plan }` sets the caller's plan. Browser tests use `billingServer()` from `e2e/billing-server.ts` or `boardsServer({ billing: true })`.
+`testing.ts` has `BILLING_ON`, `billingPreview`, `billingSwitch`, and `subscribe`. Load its `flags` beside `billing`. `ZOLVERY_FLAGS=zolvery-billing` turns billing on in development. In development, `POST /api/dev/plan` with `{ plan }` sets the caller's plan. Browser tests use `billingServer()` from `e2e/billing-server.ts` or `boardsServer({ billing: true })`.

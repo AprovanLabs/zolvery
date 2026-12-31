@@ -1,6 +1,6 @@
 // Where readers of the privacy page can reach whoever runs this site.
 import type { PrivacyContact } from 'zolvery/platform';
-import { defineFeature } from '../core/app';
+import { billing, defineFeature } from '../core/app';
 
 const EMAIL = /^[^\s@<>()[\]",;:?&#%/\\]+@[^\s@<>()[\]",;:?&#%/\\]+\.[^\s@<>()[\]",;:?&#%/\\.]+$/;
 
@@ -19,6 +19,10 @@ export default defineFeature({
   name: 'privacy',
   setup(app) {
     const body: PrivacyContact = { contact: contact(app.config.env.PRIVACY_CONTACT) };
-    app.route('GET /api/privacy', () => body);
+    app.route(
+      'GET /api/privacy',
+      ({ actor }): PrivacyContact =>
+        billing(app).disclosed(actor) ? { ...body, plans: true } : body,
+    );
   },
 });

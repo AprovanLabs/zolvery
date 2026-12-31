@@ -66,6 +66,8 @@ export interface Players {
   names(ids: readonly string[]): Map<string, string>;
   /** The player with current roles, or null once deleted. */
   get(id: string): Actor | null;
+  /** The id of the player with this name, or null. */
+  named(name: string): string | null;
   /** When each of these accounts joined. Guests and hidden or deleted players are left out. */
   joined(ids: readonly string[]): Map<string, number>;
   /**
@@ -182,10 +184,18 @@ export interface Grant {
   until?: number | null;
 }
 
+/** The release flags on for an actor that the browser may know about, offered by the flags feature. */
+export const VISIBLE_FLAGS = serviceKey<(actor: Actor) => string[]>('visible-flags');
+
 /** Paid plans, offered by the billing feature. Ask `can()` about an actor's entitlements. */
 export interface Billing {
-  /** False while paid plans are off. Then nothing is held back and every plan is `free`. */
+  /** True while paid plans are on for everyone. */
   readonly enabled: boolean;
+  /** True while paid plans are on for anyone. */
+  readonly anyone: boolean;
+  /** Whether this reader should see how paid plans handle data. */
+  disclosed(actor: Actor): boolean;
+  /** `free` while paid plans are off for the player. */
   plan(player: string): Plan;
   /** The actor with their current plan. Core and accounts apply it wherever actors are made. */
   entitle(actor: Actor): Actor;
@@ -206,6 +216,8 @@ export const BILLING = serviceKey<Billing>('billing');
 
 export const NO_BILLING: Billing = {
   enabled: false,
+  anyone: false,
+  disclosed: () => false,
   plan: () => 'free',
   entitle: (a) => a,
   grant() {
@@ -403,6 +415,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
       if (method !== 'GET' && !sameOrigin(req))
         throw new HttpError(403, 'Cross-site request refused');
       const actor: Actor = billing(app).entitle(await app.identify(req, res));
+      if (r.options.shown && !r.options.shown(actor)) throw new HttpError(404, 'Not found');
       if (actor.scope !== undefined && !r.options.token)
         throw new HttpError(403, "API tokens can't be used here");
       if (r.options.allow) requireCan(actor, r.options.allow);

@@ -38,7 +38,8 @@ export default defineConfig({
       OPENROUTER_API_KEY: '',
       ZOLVERY_GENERATE_BUDGET: '',
       // e2e/billing-server.ts starts its own server with paid plans.
-      ZOLVERY_BILLING: '',
+      ZOLVERY_FLAGS: '',
+      POSTHOG_SECRET_KEY: '',
       STRIPE_SECRET_KEY: '',
       STRIPE_WEBHOOK_SECRET: '',
       STRIPE_PRICES: '',

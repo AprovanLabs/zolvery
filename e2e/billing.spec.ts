@@ -114,8 +114,46 @@ test.describe('with billing on', () => {
     await expect(m.getByRole('button', { name: 'Take back' })).toBeVisible();
     expect(await plan()).toBe('pro');
     await m.goto('/moderation');
+    await expect(m.getByRole('article', { name: 'Flag zolvery-billing' })).toContainText(
+      'On for everyone',
+    );
     await m.getByRole('button', { name: `Take back ${actor.name}'s plan` }).click();
     await expect.poll(plan).toBe('free');
     await mod.close();
   });
+});
+
+test('a subscriber can still cancel after billing is switched off', async ({ browser }) => {
+  const s = await billingServer();
+  const context = await browser.newContext({ baseURL: s.url });
+  try {
+    const page = await context.newPage();
+    const button = (name: string | RegExp) => page.getByRole('button', { name });
+    await signIn(context.request, unique('pay'));
+    await page.goto('/plans');
+    await page.getByRole('checkbox').check();
+    await button('Continue to payment').click();
+    await button(/^Pay \$/).click();
+    await expect(page.getByRole('heading', { name: 'You have Zolvery Pro' })).toBeVisible();
+
+    await s.restart({ ZOLVERY_FLAGS: '' });
+    await page.goto('/account');
+    await page.getByRole('link', { name: /Plan\s*Subscription/ }).click();
+    await expect(page.getByText('Paid plans are switched off for now')).toBeVisible();
+    await button('Cancel subscription').click();
+    await button('Cancel subscription').click();
+    await expect(page.getByText("You cancelled and won't be charged again.")).toBeVisible();
+    await expect(button(/Resume/)).toHaveCount(0);
+
+    await page.goto('/account');
+    await button('Delete account').click();
+    await expect(page.getByText('Your subscription ends right away.')).toBeVisible();
+
+    await context.clearCookies();
+    await page.goto('/privacy');
+    await expect(page.getByRole('heading', { name: 'Paid plans' })).toBeVisible();
+  } finally {
+    await context.close();
+    await s.close();
+  }
 });

@@ -68,3 +68,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0065](0065-device-run-matches.md)                | Casual matches run on players' devices                                | accepted |
 | [0066](0066-chat-invitations.md)                  | Invitations that start the game                                       | accepted |
 | [0067](0067-android-test-builds.md)               | Signed Android test builds from CI                                    | accepted |
+| [0068](0068-release-flags.md)                     | Release flags managed in PostHog                                      | accepted |

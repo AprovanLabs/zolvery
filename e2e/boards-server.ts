@@ -20,6 +20,7 @@ import { openStore } from '../apps/server/src/core/store';
 import { spawnWorker } from '../apps/server/src/core/worker';
 import discovery from '../apps/server/src/discovery';
 import favorites from '../apps/server/src/favorites';
+import flags from '../apps/server/src/flags';
 import generate from '../apps/server/src/generate';
 import matches from '../apps/server/src/matches';
 import { MATCHES } from '../apps/server/src/matches/service';
@@ -173,7 +174,7 @@ export async function boardsServer({ split = false, billing = false } = {}) {
     {
       ZOLVERY_DEV: '1',
       DATA_DIR: 'test-results/boards',
-      ZOLVERY_BILLING: billing ? '1' : '0',
+      ZOLVERY_FLAGS: billing ? 'zolvery-billing' : '',
       ...origins?.env,
     },
     dist,
@@ -202,6 +203,7 @@ export async function boardsServer({ split = false, billing = false } = {}) {
       stats,
       usage,
       discovery,
+      flags,
       billingFeature,
       favorites,
       notifications,

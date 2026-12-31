@@ -260,7 +260,7 @@ export const wantsDirect = () => recall<boolean>('table.direct') !== false;
 export const setDirect = (on: boolean) => remember('table.direct', on);
 
 /** Whether plans decide who may keep casual play on Zolvery. */
-export const planned = (actor: Actor) => billingOn(actor);
+export const planned = (actor: Actor) => billingOn(actor, 'table.private');
 /** Whether this player may keep their connection and tables on Zolvery. */
 export const privy = (actor: Actor) => can(actor, 'table.private');
 /** Whether a player who turned direct play off must agree again before it is used. */

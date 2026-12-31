@@ -1,4 +1,4 @@
-import { type Entitlement, isEntitlement, type Plan, planIncludes } from './billing';
+import { billingOn, type Entitlement, isEntitlement, type Plan, planIncludes } from './billing';
 import type { TermsDue } from './terms';
 
 /** Who is asking. An anonymous visitor has no id. */
@@ -16,8 +16,12 @@ export interface Actor {
   terms?: TermsDue;
   /** Set for a guest who joined a table with only a name. They may do only what `GUESTS` lists. */
   guest?: { until: number };
-  /** Set on every actor while paid plans are in force. Absent, nothing is held back for them. */
+  /** Set while paid plans are in force for this actor. Absent, nothing is held back for them. */
   plan?: Plan;
+  /** Set with `plan` while paid plans are on for only some accounts. */
+  preview?: true;
+  /** Set without `plan` for an account that still pays for a subscription. */
+  subscribed?: true;
 }
 
 export const GUEST: Actor = { id: null, name: 'Guest', maker: false, moderator: false };
@@ -145,7 +149,7 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'invite.accept': (a) => active(a) && !a.maker,
   // Buying a plan, and managing or cancelling one already bought.
   'plan.buy': (a) => a.plan !== undefined && active(a),
-  'plan.manage': (a) => a.plan !== undefined && signedIn(a),
+  'plan.manage': (a) => (a.plan !== undefined || !!a.subscribed) && signedIn(a),
   moderate: (a) => signedIn(a) && a.moderator,
 };
 
@@ -221,14 +225,14 @@ export const needsPlan = (actor: Actor, action: Action, resource: Resource = {})
  */
 export function offered(actor: Actor, action: Action, resource: Resource = {}): boolean {
   if (isEntitlement(action)) {
-    if (actor.plan === undefined) return true;
+    if (!billingOn(actor, action)) return true;
     return (
       hasAccount(actor) &&
       !actor.hidden &&
       actor.scope === undefined &&
       reaches(actor, resource) &&
       // Makers may play every past day of their own games.
-      (planIncludes(actor.plan, action) || (action === 'archive.full' && edits(actor, resource)))
+      (planIncludes(actor.plan!, action) || (action === 'archive.full' && edits(actor, resource)))
     );
   }
   if (actor.scope !== undefined && !(isScope(actor.scope) && SCOPES[actor.scope].includes(action)))

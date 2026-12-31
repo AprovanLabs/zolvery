@@ -145,7 +145,7 @@ test.describe('generated days', () => {
   let s: Awaited<ReturnType<typeof billingServer>>;
   test.beforeAll(async () => {
     s = await billingServer({
-      ZOLVERY_BILLING: '0',
+      ZOLVERY_FLAGS: '',
       ZOLVERY_GENERATE_BUDGET: '2',
       ZOLVERY_GENERATE_APPROVAL: '1',
       ZOLVERY_GENERATE_GAMES: 'crossword',

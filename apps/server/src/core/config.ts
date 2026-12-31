@@ -97,6 +97,16 @@ export const BUDGET = {
     /** The worker exits after this long idle. */
     idleMs: 60_000,
   },
+  flags: {
+    /** How often rules are read from where flags are managed. */
+    pollMs: 60_000,
+    callMs: 5_000,
+    /** How long starting waits for fresh rules. */
+    startMs: 3_000,
+    responseBytes: 2 * 1024 * 1024,
+    /** Accounts one flag may name. */
+    accounts: 100,
+  },
   billing: {
     /** Checkouts, portal visits, and cancellations one account may ask for a minute. */
     perMinute: 10,
