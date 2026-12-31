@@ -1,0 +1,500 @@
+== food|Meals and drinks|Pizza or taco, coffee or tea|mushroom
+Coffee|Tea
+Pizza|Taco
+Ketchup|Mustard
+Milk|Orange juice
+Bacon|Sausage
+Popcorn|Pretzels
+Soup|Salad
+Rice|Spaghetti
+Hamburger|Hot dog
+Peanut butter|Jelly
+Cereal|Oatmeal
+French fries|Onion rings
+Lemonade|Soda
+Salt|Black pepper
+Garlic|Onion
+Mashed potatoes|Gravy
+Toast|Pancakes
+Pickles|Olives
+Sushi|Dumplings
+Cheese|Yogurt
+Chicken nuggets|Fish sticks
+Mac and cheese|Lasagna
+Steak|Ribs
+Hummus|Guacamole
+Butter|Maple syrup
+Sandwich|Burrito
+Milkshake|Hot chocolate
+Nachos|Chicken wings
+Crackers|Potato chips
+Peanuts|Sunflower seeds
+--- 2
+Pancakes|Waffles
+Taco|Burrito
+Soup|Stew
+Ramen|Udon
+Bagel|English muffin
+Spaghetti|Macaroni
+Dumplings|Ravioli
+Cinnamon|Nutmeg
+Basil|Oregano
+Yogurt|Sour cream
+Espresso|Latte
+Milkshake|Smoothie
+Soy sauce|Teriyaki
+Ketchup|Barbecue sauce
+Meatballs|Meatloaf
+Almonds|Cashews
+Tuna|Salmon
+Quesadilla|Enchilada
+Cheddar|Mozzarella
+Grilled cheese|Panini
+Hash browns|Tater tots
+Breadsticks|Garlic bread
+Mayonnaise|Ranch dressing
+Scrambled eggs|Omelet
+Hot dog|Corn dog
+Milk|Cream
+Tortilla|Pita
+Salsa|Guacamole
+== treats|Treats and produce|Sweets, fruit, and vegetables|fruit
+Ice cream|Cake
+Chocolate|Gummy bears
+Lollipop|Bubble gum
+Cotton candy|Caramel apple
+Marshmallow|Jelly beans
+Doughnut|Muffin
+Pie|Pudding
+Candy cane|Gingerbread
+Sprinkles|Frosting
+Popsicle|Snow cone
+Caramel|Licorice
+Granola bar|Trail mix
+Whipped cream|Chocolate syrup
+Honey|Sugar
+Apple|Banana
+Carrot|Broccoli
+Strawberry|Blueberry
+Watermelon|Pineapple
+Corn|Peas
+Grapes|Cherries
+Coconut|Mango
+Potato|Pumpkin
+Tomato|Cucumber
+Mushroom|Bell pepper
+Celery|Asparagus
+Avocado|Eggplant
+--- 2
+Ice cream|Frozen yogurt
+Cupcake|Muffin
+Brownie|Fudge
+Pie|Tart
+Croissant|Scone
+Caramel|Toffee
+Pudding|Custard
+Sorbet|Sherbet
+Cinnamon roll|Doughnut
+Banana split|Sundae
+Cheesecake|Tiramisu
+Gingerbread|Shortbread
+Lemon|Lime
+Peach|Nectarine
+Broccoli|Cauliflower
+Lettuce|Spinach
+Orange|Tangerine
+Cucumber|Zucchini
+Raspberry|Blackberry
+Cantaloupe|Honeydew
+Plum|Apricot
+Cabbage|Kale
+Radish|Beet
+Raisins|Dried cranberries
+== animals|Animals|Pets, farm animals, and wild ones|cat
+Cat|Dog
+Horse|Cow
+Lion|Bear
+Elephant|Giraffe
+Penguin|Polar bear
+Shark|Octopus
+Frog|Turtle
+Owl|Bat
+Bee|Butterfly
+Kangaroo|Koala
+Snake|Lizard
+Rabbit|Squirrel
+Pig|Sheep
+Monkey|Parrot
+Spider|Ant
+Eagle|Flamingo
+Camel|Llama
+Peacock|Swan
+Crab|Lobster
+Zebra|Tiger
+Chicken|Duck
+Mouse|Hamster
+Panda|Gorilla
+Hippo|Rhino
+Snail|Worm
+Beaver|Skunk
+Jellyfish|Starfish
+Goldfish|Seahorse
+Raccoon|Fox
+Ladybug|Dragonfly
+Walrus|Dolphin
+Sloth|Armadillo
+--- 2
+Frog|Toad
+Alligator|Crocodile
+Butterfly|Moth
+Dolphin|Whale
+Seal|Sea lion
+Leopard|Cheetah
+Llama|Alpaca
+Crow|Raven
+Mouse|Rat
+Wolf|Coyote
+Bee|Wasp
+Turtle|Tortoise
+Squirrel|Chipmunk
+Hedgehog|Porcupine
+Duck|Goose
+Deer|Moose
+Sheep|Goat
+Lobster|Crayfish
+Octopus|Squid
+Eagle|Hawk
+Ostrich|Emu
+Otter|Beaver
+Horse|Pony
+Monkey|Chimpanzee
+Grasshopper|Cricket
+Oyster|Clam
+Raccoon|Opossum
+Hamster|Guinea pig
+Tiger|Leopard
+== home|Home and clothes|Things you use and wear|house
+Sofa|Bed
+Fork|Spoon
+Lamp|Candle
+Pillow|Blanket
+Broom|Vacuum cleaner
+Bathtub|Shower
+Refrigerator|Oven
+Window|Door
+Towel|Soap
+Toothbrush|Comb
+Clock|Calendar
+Mirror|Painting
+Hammer|Screwdriver
+Stairs|Elevator
+Television|Radio
+Scissors|Tape
+Fan|Fireplace
+Washing machine|Dishwasher
+Flashlight|Lantern
+Curtains|Rug
+Bookshelf|Closet
+Toaster|Microwave
+Shampoo|Toothpaste
+Computer|Printer
+Rake|Shovel
+Nail|Screw
+Rope|Chain
+Attic|Basement
+Glue|Stapler
+Envelope|Postcard
+Lawn mower|Leaf blower
+Fence|Gate
+Mittens|Earmuffs
+Cape|Mask
+Hat|Gloves
+Socks|Shoes
+Scarf|Belt
+Sunglasses|Earrings
+Pajamas|Swimsuit
+Backpack|Suitcase
+Jeans|Shorts
+Necklace|Ring
+Raincoat|Boots
+Watch|Bracelet
+Dress|Skirt
+Slippers|Sandals
+Apron|Overalls
+Crown|Helmet
+Tuxedo|Wedding dress
+Umbrella|Raincoat
+--- 2
+Broom|Mop
+Sofa|Armchair
+Pillow|Cushion
+Blanket|Quilt
+Mug|Teacup
+Rug|Doormat
+Curtains|Blinds
+Comb|Hairbrush
+Vase|Flowerpot
+Plate|Bowl
+Napkin|Paper towel
+Sponge|Dishcloth
+Kettle|Teapot
+Porch|Balcony
+Grill|Fire pit
+Blender|Mixer
+Ladle|Spatula
+Pan|Pot
+Wrench|Pliers
+Pen|Pencil
+Marker|Crayon
+Notebook|Diary
+Hose|Sprinkler
+Table|Desk
+Chair|Stool
+Microwave|Toaster oven
+Refrigerator|Freezer
+Towel|Washcloth
+Soap|Shampoo
+Dresser|Nightstand
+Bathtub|Hot tub
+Trash can|Recycling bin
+Sweater|Hoodie
+Sweatpants|Pajama pants
+Jacket|Coat
+Mittens|Gloves
+Sneakers|Loafers
+Handbag|Tote bag
+Suitcase|Duffel bag
+Beanie|Beret
+Baseball cap|Bucket hat
+Leggings|Tights
+Sandals|Flip-flops
+Bathrobe|Pajamas
+Crown|Tiara
+Tie|Scarf
+T-shirt|Tank top
+Scarf|Shawl
+== outdoors|Outdoors and travel|Nature, places, and getting there|tree
+Summer|Winter
+Spring|Autumn
+Sun|Moon
+Rain|Snow
+Mountain|Desert
+Ocean|Lake
+Rainbow|Lightning
+Volcano|Geyser
+Tree|Flower
+Beach|Island
+Cave|Canyon
+Tornado|Earthquake
+River|Waterfall
+Tent|Campfire
+Leaf|Pinecone
+Cactus|Palm tree
+Sunrise|Sunset
+Star|Cloud
+Rose|Sunflower
+Compass|Map
+Kite|Balloon
+Hammock|Swing
+Thunder|Hail
+Pebble|Boulder
+Hurricane|Blizzard
+Wind|Fog
+Nest|Beehive
+Seashell|Coral
+Acorn|Chestnut
+Weed|Grass
+Root|Branch
+Mud|Dust
+Library|Museum
+Hospital|School
+Airport|Train station
+Zoo|Aquarium
+Bank|Post office
+Bakery|Ice cream shop
+Park|Playground
+Hotel|Campsite
+Circus|Carnival
+Gym|Swimming pool
+Supermarket|Shopping mall
+Fire station|Police station
+Lighthouse|Windmill
+Restaurant|Cafeteria
+Movie theater|Concert hall
+Gas station|Car wash
+Bridge|Tunnel
+Stadium|Bowling alley
+Barbershop|Spa
+Igloo|Treehouse
+City|Village
+Bicycle|Motorcycle
+Train|Bus
+Airplane|Helicopter
+Submarine|Sailboat
+Scooter|Unicycle
+Tractor|Bulldozer
+Taxi|Limousine
+Rocket|Hot air balloon
+Ambulance|Fire truck
+Courthouse|City hall
+Skyscraper|Water tower
+Parachute|Hang glider
+--- 2
+River|Stream
+Lake|Pond
+Hill|Mountain
+Forest|Jungle
+Rain|Drizzle
+Tornado|Hurricane
+Glacier|Iceberg
+Daisy|Dandelion
+Tulip|Lily
+Oak|Maple
+Comet|Meteor
+Valley|Canyon
+Moss|Fern
+Snow|Sleet
+Garden|Meadow
+Star|Planet
+Lightning|Thunder
+Puddle|Pond
+Beach|Shore
+Seaweed|Kelp
+Sunflower|Marigold
+Canoe|Kayak
+Cafe|Diner
+Hotel|Motel
+Cabin|Cottage
+Barn|Shed
+Clinic|Hospital
+Library|Bookstore
+Museum|Art gallery
+Amusement park|Water park
+Garage|Parking lot
+Castle|Palace
+Fort|Castle
+Palace|Mansion
+Ferry|Cruise ship
+Subway|Tram
+Sailboat|Yacht
+Rowboat|Raft
+Bicycle|Scooter
+Truck|Van
+High school|College
+Restaurant|Cafe
+Farm|Ranch
+Motel|Hostel
+Bakery|Deli
+Skateboard|Roller skates
+Jet ski|Speedboat
+== people|People and play|Jobs, characters, sports, and games|crown
+Photographer|Painter
+Doctor|Teacher
+Firefighter|Police officer
+Chef|Farmer
+Pilot|Astronaut
+Pirate|Ninja
+King|Knight
+Ghost|Vampire
+Clown|Magician
+Dentist|Veterinarian
+Mail carrier|Delivery driver
+Painter|Sculptor
+Singer|Dancer
+Mermaid|Fairy
+Robot|Alien
+Detective|Judge
+Cowboy|Explorer
+Knight|Samurai
+Plumber|Electrician
+Grandma|Aunt
+Superhero|Villain
+Lifeguard|Park ranger
+Dinosaur|Dragon
+Neighbor|Cousin
+Tourist|Hiker
+Genie|Leprechaun
+Angel|Fairy
+Ogre|Goblin
+Playing cards|Dice
+Karaoke|Charades
+Soccer|Basketball
+Chess|Checkers
+Guitar|Piano
+Bowling|Golf
+Tennis|Volleyball
+Swimming|Diving
+Skiing|Ice skating
+Surfing|Skateboarding
+Drum|Trumpet
+Violin|Flute
+Hide and seek|Tag
+Jigsaw puzzle|Crossword
+Doll|Teddy bear
+Yo-yo|Jump rope
+Trampoline|Slide
+Roller coaster|Ferris wheel
+Boxing|Wrestling
+Video game|Pinball
+Xylophone|Tambourine
+Cello|Harp
+Gymnastics|Cheerleading
+Dodgeball|Kickball
+Harmonica|Accordion
+Snowball fight|Pillow fight
+Seesaw|Merry-go-round
+Water balloon|Water gun
+--- 2
+Doctor|Nurse
+Chef|Baker
+Waiter|Barista
+Actor|Comedian
+Author|Poet
+Journalist|News anchor
+Carpenter|Roofer
+Mechanic|Plumber
+Scientist|Inventor
+Lawyer|Judge
+Coach|Referee
+Queen|Princess
+Witch|Wizard
+Zombie|Mummy
+Giant|Troll
+Elf|Gnome
+Unicorn|Pegasus
+Barber|Hairdresser
+Gardener|Florist
+Paramedic|Lifeguard
+Detective|Police officer
+Teacher|Professor
+King|Emperor
+Vampire|Werewolf
+Mayor|Governor
+Bank teller|Cashier
+Farmer|Rancher
+Janitor|Housekeeper
+Singer|Rapper
+Roller skating|Ice skating
+Tennis|Badminton
+Volleyball|Dodgeball
+Rugby|American football
+Ice hockey|Field hockey
+Skiing|Snowboarding
+Jogging|Hiking
+Yoga|Pilates
+Guitar|Banjo
+Violin|Cello
+Saxophone|Clarinet
+Darts|Archery
+Foosball|Air hockey
+Ballet|Tap dance
+Baseball|Softball
+Marathon|Triathlon
+Ukulele|Banjo
+Trumpet|Trombone
+Table tennis|Pickleball
+Snorkeling|Scuba diving
+Gymnastics|Acrobatics
+Piano|Organ
+Flute|Recorder
+Checkers|Backgammon

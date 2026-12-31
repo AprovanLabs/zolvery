@@ -1,0 +1,103 @@
+.sw-sides,
+.sw-words {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.sw-sides > div,
+.sw-words > div {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  text-align: center;
+}
+.sw-sides > [data-stray],
+.sw-words > [data-stray] {
+  background: var(--z-accent);
+}
+.sw-sides b {
+  font: var(--z-font-number);
+}
+.sw-sides span {
+  font: var(--z-font-label);
+  text-wrap: balance;
+}
+.sw-words > div {
+  min-height: 104px;
+  border-radius: var(--z-radius-lg);
+}
+.sw-words span {
+  font: var(--z-font-label);
+}
+.sw-words b {
+  font: 800 clamp(20px, 6vw, 28px) / 1.1 var(--z-display);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.stray .z-handoff-body {
+  padding-block: 8px;
+}
+.stray .z-handoff-body .z-badge {
+  min-height: 34px;
+  padding-inline: 14px;
+  font-size: 16px;
+}
+.sw-goal {
+  display: grid;
+  align-content: center;
+  max-width: 30ch;
+  min-height: 4.1em;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.sw-wait {
+  display: grid;
+  place-items: center;
+  min-height: 366px;
+}
+
+.sw-theme {
+  min-width: 0;
+  padding-inline: 12px;
+}
+.sw-actions {
+  flex-wrap: nowrap;
+}
+.sw-actions .z-button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.stray .z-roster-seat[data-now] {
+  background: var(--z-accent);
+}
+.sw-record small {
+  display: block;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.sw-record .z-score > span {
+  display: grid;
+  gap: 2px;
+}
+.sw-quiet {
+  min-height: 36px;
+  margin-top: -8px;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  color: var(--z-muted);
+  font: 600 14px var(--z-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
