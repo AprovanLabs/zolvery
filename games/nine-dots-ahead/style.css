@@ -1,0 +1,114 @@
+.nine.z-board {
+  gap: 8px;
+}
+.nine .nd-stats .z-stat {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
+.nine .nd-stats .z-stat > b {
+  font-size: 19px;
+}
+.nine .z-controls {
+  gap: 6px;
+}
+.nine .z-status {
+  min-height: 40px;
+}
+@media (min-width: 420px) {
+  .nine .z-status {
+    min-height: 30px;
+  }
+}
+
+.nine .nd-course.z-cells.z-cells:has(> .z-points) {
+  background: var(--z-rule);
+}
+.nd-fill {
+  fill: var(--z-paper);
+  fill-rule: evenodd;
+}
+.nd-edge {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.06;
+}
+.nd-checks {
+  fill: #cfcfd6;
+}
+.nd-dots {
+  fill: none;
+  stroke: var(--z-faint);
+  stroke-width: 0.14;
+  stroke-linecap: round;
+}
+
+.nine .nd-course.z-cells.z-cells:has(> .z-points) > .z-cell.z-cell.z-cell::before {
+  content: none;
+}
+.nine .nd-course > .z-cell[data-cursor] {
+  outline: none;
+}
+.nine .nd-course > .z-cell[data-cursor]:is(:focus-visible, .nd-steer) {
+  outline: 3px solid #3059d4;
+  outline-offset: -1px;
+}
+.nd-go {
+  box-sizing: border-box;
+  width: 54%;
+  aspect-ratio: 1;
+  border: 2px solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  transition: scale var(--z-speed);
+}
+.nd-go[data-mid] {
+  width: 72%;
+  border: 3px solid var(--z-deep);
+  background: radial-gradient(var(--z-deep) 0 28%, var(--z-paper) 32%);
+}
+.nd-steer > .nd-go {
+  scale: 1.15;
+  background: var(--z-accent);
+}
+@media (hover: hover) {
+  .nd-cell:hover > .nd-go {
+    scale: 1.15;
+    background: var(--z-accent);
+  }
+}
+.nd-shut {
+  width: 44%;
+  aspect-ratio: 1;
+  fill: none;
+  stroke: var(--z-muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.nd-stop {
+  width: 32%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--z-ink);
+}
+.nd-start {
+  box-sizing: border-box;
+  width: 50%;
+  aspect-ratio: 1;
+  border: 3px solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+}
+.nine .nd-course.z-cells > .z-cell > .nd-racer {
+  --z-t: calc(var(--z-c) * 0.76);
+  border-width: 2.5px;
+}
+@media (max-width: 380px) {
+  .nine .nd-stats .z-stat {
+    gap: 5px;
+    padding-inline: 4px;
+  }
+}

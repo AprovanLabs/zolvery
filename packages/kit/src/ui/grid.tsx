@@ -79,6 +79,11 @@ interface GridProps extends Box {
    * `true` joins every neighbor. A list such as `[[0, 6], [0, 42]]` draws only those lines.
    */
   points?: boolean | readonly Link[];
+  /**
+   * SVG shapes drawn beneath the cells and trails of a board played on points,
+   * such as a road. One unit is one cell, so cell 0 spans 0 to 1. Makes such a board without `points`.
+   */
+  ground?: ReactNode;
   /** Hears the cell under the mouse or keyboard focus that can be pressed. */
   onAim?: (index: number | null) => void;
   gap?: number;
@@ -177,9 +182,16 @@ const MOVES: Record<string, [number, number]> = {
  */
 export function Grid(props: GridProps) {
   // Points replace tiles. Only `pegs` keeps its look.
-  if (props.cell && props.points && !props.hex)
+  const points = props.points || (props.ground ? [] : undefined);
+  if (props.cell && points && !props.hex)
     return (
-      <Cells {...props} cell={props.cell} look={props.look === 'pegs' ? 'pegs' : 'plain'} gap={0} />
+      <Cells
+        {...props}
+        points={points}
+        cell={props.cell}
+        look={props.look === 'pegs' ? 'pegs' : 'plain'}
+        gap={0}
+      />
     );
   if (props.cell) return <Cells {...props} cell={props.cell} />;
   return <Layout {...props} />;
@@ -212,6 +224,7 @@ function Cells({
   turn = 0,
   trail,
   points,
+  ground,
   onAim,
   cell,
   onCell: press,
@@ -449,6 +462,18 @@ function Cells({
         dark={look === 'checkered' ? shade : undefined}
         live={live}
       />,
+    );
+  if (ground && !plan)
+    line.push(
+      <svg
+        key="ground"
+        className="z-ground"
+        viewBox={`0 0 ${cols} ${rows}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {ground}
+      </svg>,
     );
   if (points && !plan)
     line.push(

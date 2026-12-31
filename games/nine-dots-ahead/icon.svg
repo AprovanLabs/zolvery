@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Nine Dots Ahead</title>
+  <path d="M48 220C56 170 80 140 120 118" fill="none"/>
+  <g fill="#111" stroke="none">
+    <circle cx="110" cy="40" r="13"/><circle cx="160" cy="40" r="13"/><circle cx="210" cy="40" r="13"/>
+    <circle cx="110" cy="90" r="13"/><circle cx="210" cy="90" r="13"/>
+    <circle cx="110" cy="140" r="13"/><circle cx="160" cy="140" r="13"/><circle cx="210" cy="140" r="13"/>
+  </g>
+  <circle cx="160" cy="90" r="24" fill="#ff9a62"/>
+  <circle cx="56" cy="200" r="30" fill="#ff9a62"/>
+</svg>
