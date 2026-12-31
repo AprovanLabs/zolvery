@@ -12,4 +12,4 @@ Work together to reach the target score.
 - Your clue can't be a word on the board or part of one.
 - A game lasts six turns, or one turn each for seven or eight players.
 - After each turn, new words replace the ones that were linked.
-- The target is 4 points a turn, so 24 in six turns. Safe pairs alone won't get you there.
+- Choose a target before you start. The middle one asks for 4 points a turn, more than safe pairs can earn.

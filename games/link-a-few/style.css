@@ -1,37 +1,54 @@
-.links .z-heading {
-  min-height: 104px;
+.links.z-party {
+  gap: 12px;
 }
-.l-score {
-  align-self: stretch;
-  margin-inline: auto;
+.l-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   width: 100%;
-  max-width: 360px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  white-space: nowrap;
 }
-.l-score .z-meter {
+.l-top .z-party-shared {
+  flex: 1;
+  justify-content: flex-end;
+  width: auto;
+}
+.l-top .z-party-shared b {
+  color: var(--z-ink);
+}
+.links .l-words {
   width: 100%;
 }
-.links .l-words .z-cell[data-selected] {
-  background: var(--z-accent);
+.links .l-words .z-cell {
+  aspect-ratio: auto;
+  height: var(--l-tall);
 }
-.links .l-words .z-cell[data-dim] {
-  border-color: var(--z-used);
-}
-.links .l-words .z-cell[data-dim] > * {
-  opacity: 0.45;
+.links .l-words .z-cell.l-missed {
+  border-style: dashed;
 }
 .l-face {
   display: grid;
   justify-items: center;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
 }
 .l-face b {
-  font: 750 min(28px, calc(var(--z-c) * 1.3 / var(--l-len))) / 1.1 var(--z-display);
+  font:
+    750 min(26px, calc(var(--l-tall) * 0.34), calc((var(--z-c) - 18px) / var(--l-em))) / 1.1
+    var(--z-display);
   white-space: nowrap;
 }
 .l-face small {
   font: 700 clamp(11px, calc(var(--z-c) * 0.1), 14px) / 1 var(--z-body);
 }
-.l-actions .z-button {
-  min-width: 200px;
+.l-past {
+  display: grid;
+  gap: 2px;
+}
+.l-past small {
+  color: var(--z-muted);
+  font: var(--z-font-label);
 }

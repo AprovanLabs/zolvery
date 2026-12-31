@@ -271,6 +271,13 @@
   min-height: 0;
   text-align: center;
 }
+.z-handoff[data-shared] .z-private {
+  border-color: transparent;
+  background: none;
+}
+.z-handoff[data-shared] .z-private-head {
+  justify-content: center;
+}
 .z-handoff-hold {
   touch-action: none;
   user-select: none;

@@ -260,6 +260,15 @@ export interface Peek {
   done(): void;
 }
 
+/** What everyone sees in a `Handoff`'s frame once the secret is put away. */
+interface Shared {
+  /** A line above the content, where the private label was. */
+  label?: ReactNode;
+  content: ReactNode;
+  /** Buttons below the frame. */
+  actions?: ReactNode;
+}
+
 /**
  * Hands the device to one player: "Pass to Sam", a press to peek, and a press
  * to hide. With `names` and no `who`, it walks around the table. Give `id` a
@@ -281,6 +290,7 @@ export function Handoff({
   height = 280,
   onDone,
   after,
+  shared,
   children,
   className,
 }: {
@@ -313,6 +323,12 @@ export function Handoff({
   onDone?: () => void;
   /** Shown in its place once finished. */
   after?: ReactNode;
+  /**
+   * Shows this to everyone in the same frame, so a board seen privately and
+   * then by the whole group keeps its place. `label` goes above `content` and
+   * `actions` below the frame. Derive it from state.
+   */
+  shared?: Shared | false | null;
   children: ReactNode | ((peek: Peek) => ReactNode);
   className?: string;
 }): JSX.Element {
@@ -327,7 +343,22 @@ export function Handoff({
   const name = to ?? names?.[seat] ?? '';
   const last = step >= line.length - 1;
   const pressed = useRef(0);
-  useKeepFocus(`${key}:${finished}`);
+  useKeepFocus(`${key}:${finished}:${!!shared}`);
+
+  if (shared)
+    return (
+      <div className={cx('z-handoff', className)} data-shared>
+        <div className="z-handoff-stage" style={vars({ '--z-handoff': `${height}px` })}>
+          <div className="z-private">
+            <div className="z-private-head">
+              <span>{shared.label}</span>
+            </div>
+            <div className="z-handoff-body">{shared.content}</div>
+          </div>
+        </div>
+        <Row className="z-party-actions">{shared.actions}</Row>
+      </div>
+    );
 
   const finish = () => {
     cover.hide();

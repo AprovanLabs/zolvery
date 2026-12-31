@@ -1,6 +1,6 @@
 # Word list
 
-The words in `words.txt` were chosen and grouped by hand for this game, starting from `scripts/puzzles/facts/words.txt`, and checked against the [English Speller Database](https://github.com/en-wl/wordlist) at commit 92f7c7b7943e0f51d29a267cb5f402d5ed78f28b by `scripts/puzzles/link-a-few.ts`.
+The words in `prompts.txt` were chosen and grouped by hand for this game, starting from `scripts/puzzles/facts/words.txt`, and checked against the [English Speller Database](https://github.com/en-wl/wordlist) at commit 92f7c7b7943e0f51d29a267cb5f402d5ed78f28b by `scripts/puzzles/link-a-few.ts`.
 
 Copyright 2000-2026 by Kevin Atkinson
 
