@@ -46,9 +46,12 @@ export function enqueueBeats(queue: readonly Shown[], next: readonly Beat[], id:
   return all.slice(-MOST_BEATS);
 }
 
-/** How long a beat shows. `ms` is the pause between bot moves. */
-export const beatFor = (b: Beat, ms: number, waiting = 0) =>
-  Math.round(ms * (waiting ? (b.long ? 1 : 0.7) : b.long ? 1.4 : 0.9));
+/**
+ * How long a beat shows. `ms` is the pause between bot moves. When another
+ * bot moves `next`, the beat stays until that move replaces it.
+ */
+export const beatFor = (b: Beat, ms: number, waiting = 0, next = false) =>
+  Math.round(ms * (waiting ? (b.long ? 1 : 0.7) : b.long ? 1.4 : next ? 1.15 : 0.9));
 
 export const targetsOf = (b: Beat | null | undefined): readonly Seat[] =>
   b?.at == null ? [] : typeof b.at === 'number' ? [b.at] : b.at;

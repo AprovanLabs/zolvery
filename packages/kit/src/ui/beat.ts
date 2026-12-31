@@ -70,7 +70,8 @@ export function useBeat<S>(
   }
   const queue = speed === 'fast' ? [] : now.queue;
   const beat = queue[0] ?? null;
-  const ms = beat ? beatFor(beat, SPEEDS[speed].ms, queue.length - 1) : 0;
+  const next = !match?.result && turn.length === 1 && !!match?.seats[turn[0]]?.bot;
+  const ms = beat ? beatFor(beat, SPEEDS[speed].ms, queue.length - 1, next) : 0;
   const id = beat?.id;
   useEffect(() => {
     if (id === undefined) return;

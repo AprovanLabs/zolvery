@@ -62,6 +62,7 @@ describe('beats', () => {
     expect(beatFor(b('a'), 1500)).toBeLessThan(1500);
     expect(beatFor(b('a', { long: true }), 1500)).toBeGreaterThan(1500);
     expect(beatFor(b('a'), 1500, 2)).toBeLessThan(beatFor(b('a'), 1500));
+    expect(beatFor(b('a'), 1500, 0, true)).toBeGreaterThan(1500);
   });
 });
 
