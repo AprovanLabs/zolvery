@@ -13,7 +13,7 @@ export async function all<T>(items: AsyncIterable<T>): Promise<T[]> {
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 export async function fakeS3(page = 1000) {
-  const credentials = { keyId: 'test-key', secret: 'test-secret' };
+  const credentials = { keyId: 'test-key', secret: 'test-secret', token: 'test/token+=' };
   const objects = new Map<string, { data: Buffer; at: Date }>();
   const fake = {
     objects,
@@ -112,6 +112,7 @@ export async function fakeS3(page = 1000) {
       ZOLVERY_S3_ENDPOINT: endpoint,
       AWS_ACCESS_KEY_ID: credentials.keyId,
       AWS_SECRET_ACCESS_KEY: credentials.secret,
+      AWS_SESSION_TOKEN: credentials.token,
     },
     close() {
       server.closeAllConnections();

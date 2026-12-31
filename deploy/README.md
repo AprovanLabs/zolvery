@@ -245,6 +245,8 @@ Outside Docker, `pnpm backup create <file>` and `pnpm backup restore <file> --ye
 
 Give the server a dedicated bucket with default encryption and a key allowed `s3:ListBucket` on the bucket and `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on its objects. Don't narrow `s3:ListBucket` with an `s3:prefix` condition, because S3 then answers 403 for missing files. The server refuses to start when it can't list the bucket, and answers 503 while S3 is failing. `ZOLVERY_S3_*` settings without `ZOLVERY_STORAGE=s3` are refused.
 
+`pnpm test:s3`, with those settings in the environment, runs the storage tests against a bucket. It writes only under a prefix of its own and removes what it wrote.
+
 ## Rollouts and rollback
 
 Aprovan runs every production rollout, so ask for each one. Merging to `main` deploys nothing. A rollout takes a backup, replaces the server, and waits for `/health`. If the new release fails, it restores that backup and the previous release.
