@@ -4,7 +4,7 @@ Account holders add, crop, replace, and remove a profile picture on `/account`. 
 
 - The browser crops the picture and sends a 240×240 PNG. The server decodes it in `core/png.ts`, lays it over white, and writes a new RGB PNG that holds only pixels.
 - At upload the server also stores a 192×192 copy for drawing link previews, as deflated raw RGB. That is the format of previews' `icon.rgb`, shared through `packPixels()` and `unpackPixels()`. The copy is about 110 KB once inflated, is never served, and is replaced and deleted with the PNG.
-- Files live in `DATA_DIR/pictures` through `keptBlobs()` in `core/uploads.ts`. Each upload gets a random id and the address `/api/pictures/<id>.png`.
+- Files live in the `pictures` storage folder (`DATA_DIR/pictures` by default) through `keptBlobs()` in `core/uploads.ts`. Each upload gets a random id and the address `/api/pictures/<id>.png`.
 - `account.picture` in `SHARING` guards uploads, so they need the current terms. Removing needs only `account.edit`.
 - `BUDGET.pictures` holds the rate limits and the cap on total storage.
 - [Moderation](../moderation/README.md) takes reports about one upload. A removed picture stays stored for moderators, and its owner can't add another until it is restored. If the owner deletes it through the API meanwhile, the restriction remains.

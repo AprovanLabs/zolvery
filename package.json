@@ -18,6 +18,7 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
+    "test:s3": "ZOLVERY_TEST_S3=1 vitest run apps/server/src/core/storage/live.test.ts --reporter=verbose",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "e2e": "playwright test"
   },

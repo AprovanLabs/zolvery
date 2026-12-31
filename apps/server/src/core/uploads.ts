@@ -1,9 +1,7 @@
 // Pictures players upload: reading them from a request and keeping their files.
-import { join } from 'node:path';
 import type { App } from './app';
 import { HttpError } from './http';
-import { gauge } from './limit';
-import { openBlobs } from './store';
+import { gauge, serial } from './limit';
 
 /** The bytes of a base64 upload of at most `max` bytes. */
 export function readUpload(v: unknown, max: number, say: { bad: string; large: string }): Buffer {
@@ -41,14 +39,9 @@ export function keptBlobs(
   expire?: () => void,
 ) {
   // A folder of its own, so sweeping it can't touch other features' files.
-  const blobs = openBlobs(join(app.config.dataDir, folder));
-  let turn: Promise<unknown> = Promise.resolve();
+  const blobs = app.blobs(folder);
   // Writing files and removing unused ones never overlap.
-  const alone = <T>(work: () => Promise<T>): Promise<T> => {
-    const next = turn.then(work);
-    turn = next.catch(() => {});
-    return next;
-  };
+  const alone = serial();
   const sweep = () =>
     alone(async () => {
       expire?.();
@@ -68,7 +61,7 @@ export function keptBlobs(
         for (const data of all) hashes.push(await blobs.put(data));
         return record(hashes);
       } catch (e) {
-        await unused(hashes);
+        await unused(hashes).catch((e) => console.error(e));
         throw e;
       }
     });

@@ -31,6 +31,7 @@ import { BUDGET, loadConfig } from '../../../apps/server/src/core/config';
 import { fileBody, HttpError, Reply } from '../../../apps/server/src/core/http';
 import { inProcess } from '../../../apps/server/src/core/queue';
 import routes from '../../../apps/server/src/core/routes';
+import { diskStorage } from '../../../apps/server/src/core/storage';
 import { openStore } from '../../../apps/server/src/core/store';
 import { openPreviews } from '../../../apps/server/src/publish/catalog';
 import { readFolder, readSource, sameFiles, writeFolder } from './folder';
@@ -98,7 +99,10 @@ export async function startDev(dir: string, tools: Tools, port: number) {
   });
 
   const data = await mkdtemp(join(tmpdir(), 'zolvery-dev-'));
-  const previews = await openPreviews(join(data, 'previews'), BUDGET.compile.previews);
+  const previews = await openPreviews(
+    diskStorage(data).folder('previews'),
+    BUDGET.compile.previews,
+  );
   const [kit, executor] = await Promise.all([tools.kit(), tools.executor()]);
   const hosts = new Set<string>();
 
@@ -163,7 +167,7 @@ export async function startDev(dir: string, tools: Tools, port: number) {
           if (bad) return { ok: false, problems: [{ message: bad }] };
           const built = await previewGame(decodeSource(files), kit, executor);
           if ('ok' in built) return built;
-          previews.put(built.frame.hash, built.frame.html, built.frame.headers);
+          await previews.put(built.frame.hash, built.frame.html, built.frame.headers);
           return {
             ok: true,
             manifest: built.manifest,
