@@ -4,7 +4,7 @@ import { api, useSession } from '../app/api';
 import { defineFeature, type GameSlot, type Slots } from '../app/features';
 import { BarButton, ChipLinks, Detail, Dialog, later } from '../app/ui';
 import { SETUP } from '../play/model';
-import { SimilarGames, TagLinks, useRelated } from './related';
+import { NextGame, SimilarGames, TagLinks, useRelated } from './related';
 import './discovery.css';
 
 const Mine = later(() => import('./Manage').then((m) => m.Mine), null);
@@ -60,6 +60,7 @@ export default defineFeature({
     'setup.more': [
       { order: 100, component: ({ game }) => isPublic(game) && <SimilarGames game={game} /> },
     ],
+    'game.next': [{ component: ({ game }) => isPublic(game) && <NextGame game={game} /> }],
     'game.more': [
       {
         component: ({ game, mode }) =>

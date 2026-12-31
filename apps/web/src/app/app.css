@@ -675,8 +675,34 @@ html:has(.dialog[open]) {
   align-items: center;
   gap: 8px 10px;
 }
-.actions:empty {
+.actions:empty,
+.actions-even:empty {
   display: none;
+}
+/* A few buttons that share a row evenly, as after a game. */
+.actions-even {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+.actions-even > :not(.btn) {
+  flex-basis: 100%;
+}
+.actions-even > .btn {
+  flex: 1 1 0;
+  min-width: max-content;
+  max-width: 100%;
+  height: 44px;
+  padding: 0 14px;
+}
+.actions-even > .btn:only-child {
+  flex: 0 1 220px;
+}
+.actions-even > .btn-quiet {
+  flex: 0 0 auto;
 }
 .form {
   display: grid;
@@ -1194,6 +1220,23 @@ a.row:active {
   color: var(--ink);
   white-space: nowrap;
   text-decoration: none;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.links a {
+  padding: 4px 0;
+  color: var(--muted-strong);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.links a:hover {
+  color: var(--ink);
 }
 .chip-links .icon,
 .chip-links small {

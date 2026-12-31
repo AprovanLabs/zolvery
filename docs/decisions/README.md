@@ -97,3 +97,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0092](0092-capped-public-content.md)             | Capped public content and private puzzle supply                       | accepted |
 | [0093](0093-icon-addresses.md)                    | Icon addresses named by their contents                                | accepted |
 | [0094](0094-described-settings.md)                | Settings that explain themselves                                      | accepted |
+| [0095](0095-after-a-match.md)                     | The end of a match                                                    | accepted |

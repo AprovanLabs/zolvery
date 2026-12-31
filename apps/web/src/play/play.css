@@ -45,9 +45,6 @@
   font-size: 17px;
   text-align: center;
 }
-.play-status strong {
-  font-weight: 600;
-}
 .play-refusal {
   padding: 6px 12px;
   border-radius: var(--radius);
@@ -109,17 +106,37 @@
 }
 .play-result {
   display: grid;
-  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   width: 100%;
-  max-width: 560px;
+  max-width: 440px;
+  padding: 16px 12px 24px;
   animation: play-in calc(var(--speed) * 2) ease-out;
 }
+.play-outcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  text-align: center;
+}
+.play-outcome > strong {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 .play-extra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 16px;
+}
+.play-extra > * {
   width: 100%;
-  padding: 0 12px 20px;
 }
 .play-report {
-  padding-top: 8px;
   font-size: 13px;
   text-align: center;
 }
@@ -130,7 +147,13 @@
   font-size: initial;
   text-align: start;
 }
-.play-extra:empty {
+.play-next {
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-strong);
+}
+.play-extra:empty,
+.play-next:empty {
   display: none;
 }
 @keyframes play-in {

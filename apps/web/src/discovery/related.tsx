@@ -111,6 +111,20 @@ export function TagLinks({ game }: { game: GameSummary }) {
   return <ChipLinks label="More like this" links={useRelated(game, { most: 0 }).links} />;
 }
 
+/** One fresh game to try after a match, and the tags that lead to more. */
+export function NextGame({ game }: { game: GameSummary }) {
+  const { games, links } = useRelated(game, { most: 1, fresh: true });
+  const [pick] = games;
+  const tags = <ChipLinks quiet label="More like this" lead="Browse" links={links.slice(0, 3)} />;
+  if (!pick) return tags;
+  return (
+    <Section title="Try next">
+      <GameRows games={[pick.game]} detail={() => pick.detail} />
+      {tags}
+    </Section>
+  );
+}
+
 /** The Remixes and Similar games sections for `game`. */
 export function SimilarGames({ game, size }: { game: GameSummary; size?: number }) {
   const all = useCatalog();
