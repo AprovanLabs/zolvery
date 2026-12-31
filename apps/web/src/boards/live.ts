@@ -196,6 +196,7 @@ export function liveHost(
   };
 
   return {
+    id: first.id,
     ...(first.observation.run && { run }),
     get live() {
       return live;

@@ -820,22 +820,24 @@ function Banner({
     const slow = table.players.find((p) => p.id === table.claim?.player);
     if (o.me === null)
       strip = table.match.device ? null : <Strip end="Watching">This game is in progress</Strip>;
-    else if (claimable && slow)
+    else if (claimable && slow) {
+      const past = table.claim?.carryOn;
+      const held = past ? o.turn.map((s) => o.seats[s]).filter((s) => !s.bot) : [];
+      const label = past ? 'Carry on' : o.seats.length === 2 ? 'Claim win' : 'End game';
       strip = (
-        <Strip
-          end={button(o.seats.length === 2 ? 'Claim win' : 'End game', () =>
-            act('claim', { match: id }),
-          )}
-        >
-          {slow.name}{' '}
-          {table.pace
-            ? `hasn't moved in ${UNHURRIED_DAYS} days`
-            : slow.here
-              ? 'has been thinking a while'
-              : 'is away'}
+        <Strip end={button(label, () => act('claim', { match: id }))}>
+          {held.length > 1
+            ? `${names(held.map((s) => s.name))} are taking a while`
+            : `${slow.name} ${
+                table.pace
+                  ? `hasn't moved in ${UNHURRIED_DAYS} days`
+                  : slow.here
+                    ? 'has been thinking a while'
+                    : 'is away'
+              }`}
         </Strip>
       );
-    else if (table.reset) {
+    } else if (table.reset) {
       const m = game.manifest;
       const n = table.players.length;
       const again = hasTables(m) && ranks(m, 'online') && n >= tableMinimum(m) && n <= m.seats.max;

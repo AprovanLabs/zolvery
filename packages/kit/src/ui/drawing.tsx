@@ -17,6 +17,7 @@ import {
   type DrawingStroke,
   unpack,
 } from '../play/drawing';
+import { dropDraft, keepDraft, keptDraft } from '../view/drafts';
 import { useRoom } from '../view/room';
 import { cx, vars } from './base';
 import { Ink, inkBox, penWidth, rawPath, strokePath } from './ink';
@@ -34,6 +35,12 @@ export interface SketchPadOptions extends DrawingLimits {
   initial?: Drawing | null;
   /** Hears the drawing after each stroke, undo, and clear. */
   onChange?: (drawing: Drawing) => void;
+  /**
+   * Names the drawing so it outlives a reload of an online match. Pads with a
+   * `key` keep theirs as `sketch` by default. Give each pad its own name when
+   * a view has several, or false to keep none.
+   */
+  keep?: string | false;
 }
 
 /** A drawing in progress, from `useSketchPad`. */
@@ -61,14 +68,25 @@ const inks = new WeakMap<SketchPadState, Ink>();
  * being hidden.
  */
 export function useSketchPad(options: SketchPadOptions = {}): SketchPadState {
-  const { key, aspect, size, strokes } = options;
-  const id = `${typeof key}:${key}:${aspect}:${size}:${strokes}`;
+  const { key, aspect, size, strokes, keep = key === undefined ? false : 'sketch' } = options;
+  const name = keep === false ? null : `pad:${keep}`.slice(0, 100);
+  const at = key ?? '';
+  const id = `${typeof key}:${key}:${aspect}:${size}:${strokes}:${name}`;
   const held = useRef<{ id: string; ink: Ink } | null>(null);
   if (held.current?.id !== id) {
-    held.current = { id, ink: new Ink(options, held.current?.ink) };
+    const kept = name === null ? undefined : keptDraft(name, at);
+    const initial = typeof kept === 'string' ? kept : options.initial;
+    held.current = { id, ink: new Ink({ ...options, initial }, held.current?.ink) };
   }
   const ink = held.current.ink;
-  ink.onChange = options.onChange;
+  ink.onChange =
+    name === null
+      ? options.onChange
+      : (d) => {
+          if (ink.empty && !options.initial) dropDraft(name, at);
+          else keepDraft(name, at, d);
+          options.onChange?.(d);
+        };
   useSyncExternalStore(ink.subscribe, ink.read, ink.read);
   const state: SketchPadState = {
     drawing: ink.drawing,
@@ -77,7 +95,13 @@ export function useSketchPad(options: SketchPadOptions = {}): SketchPadState {
     take: ink.take,
     undo: ink.undo,
     clear: ink.clear,
-    reset: ink.reset,
+    reset:
+      name === null
+        ? ink.reset
+        : () => {
+            dropDraft(name, at);
+            ink.reset();
+          },
   };
   inks.set(state, ink);
   return state;

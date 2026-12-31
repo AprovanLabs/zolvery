@@ -24,8 +24,10 @@ import {
   type ViewProps,
 } from 'zolvery';
 import {
+  carryOn,
   type DrawMove,
   draw,
+  ending,
   GUESS,
   guess,
   MAX_SEATS,
@@ -81,8 +83,8 @@ export const game = defineGame({
     skip: (s) => skip(s),
   },
   view,
-  end: (s) =>
-    s.phase === 'over' ? { winners: [], label: `${s.starts.length} chains revealed` } : null,
+  carryOn: { play: (s, absent, { random }) => carryOn(s, absent, random) },
+  end: (s) => (s.phase === 'over' ? { winners: [], label: ending(s) } : null),
 });
 
 /** Height of the pad's tools and the gap above them. */
@@ -133,12 +135,22 @@ function momentOf(chain: Shown, step: number) {
 }
 
 /** One moment of a chain's reveal. */
-function Moment({ chain, step, own }: { chain: Shown; step: number; own: boolean }) {
+function Moment({
+  chain,
+  step,
+  length,
+  own,
+}: {
+  chain: Shown;
+  step: number;
+  length: number;
+  own: boolean;
+}) {
   const { links, start, owner } = chain;
   if (step === 0)
     return (
       <div className="da-card da-fill-card z-rise" key="start">
-        <By seat={owner} did={own ? 'wrote' : 'picked'} />
+        <By seat={owner} did={chain.dealt ? 'was given' : own ? 'wrote' : 'picked'} />
         <BigText text={start} most={56} />
       </div>
     );
@@ -165,7 +177,9 @@ function Moment({ chain, step, own }: { chain: Shown; step: number; own: boolean
             <b data-long={said.text.length > 36 || undefined}>{said.text}</b>
           </div>
         ) : (
-          <span className="da-by">What will the next player see?</span>
+          <span className="da-by">
+            {step < length ? 'What will the next player see?' : 'Nobody guessed this one'}
+          </span>
         )}
       </div>
     </div>
@@ -184,8 +198,14 @@ function Whole({ chain }: { chain: Shown }) {
             <DrawingView drawing={l.text} label={`Drawing ${i + 1}`} />
             <By seat={l.by} did="drew" />
             <div className="da-said">
-              <By seat={said.by} did="guessed" />
-              <b>{said.text}</b>
+              {said ? (
+                <>
+                  <By seat={said.by} did="guessed" />
+                  <b>{said.text}</b>
+                </>
+              ) : (
+                <span className="da-by">Nobody guessed this one</span>
+              )}
             </div>
           </li>
         );
@@ -202,8 +222,8 @@ export default function View({ state: v, move, me, seats, result }: ViewProps<ty
     if (!o.ok && v.phase !== 'reveal') setError(o.reason);
   });
   const pad = useSketchPad({ size: v.room, key: v.round });
-  const [pick, setPick] = useDraft<number | string | null>(null, v.round);
-  const [drafted, setDrafted] = useDraft('', v.round);
+  const [pick, setPick] = useDraft<number | string | null>(null, v.round, 'pick');
+  const [drafted, setDrafted] = useDraft('', v.round, 'drafted');
   const [look, setLook] = useState<number | null>(null);
 
   const n = seats.length;
@@ -230,8 +250,8 @@ export default function View({ state: v, move, me, seats, result }: ViewProps<ty
 
   // The reveal moves on when the chain's owner says so, or anyone after a pause.
   const chain = v.chains[0];
-  const per = stepsOf(v.rounds);
-  const step = v.step % per;
+  const per = stepsOf(v.length);
+  const step = v.within;
   const [idle, setIdle] = useState(-1);
   const since = useRef(0);
   useEffect(() => {
@@ -296,7 +316,7 @@ export default function View({ state: v, move, me, seats, result }: ViewProps<ty
     );
   } else if (screen === 'watch') {
     title = playing ? `Everyone is ${doing.toLowerCase()}` : 'The reveal';
-    if (!playing) kicker = `${n} chains`;
+    if (!playing) kicker = `${v.total} ${v.total === 1 ? 'chain' : 'chains'}`;
     if (playing) status = 'Only players at this table see the drawings.';
     body = playing ? (
       <div className="da-watch">{roster}</div>
@@ -396,32 +416,32 @@ export default function View({ state: v, move, me, seats, result }: ViewProps<ty
       </div>
     );
   } else if (screen === 'reveal') {
-    const count = `Chain ${v.at + 1} of ${n}`;
+    const count = `Chain ${v.at + 1} of ${v.total}`;
     kicker = count;
     title = `${table.whose(chain.owner)} chain`;
-    if (step > 0 && step <= v.rounds) {
+    if (step > 0 && step <= v.length) {
       const m = momentOf(chain, step);
       kicker = `${count} · ${table.name(m.drawn.by)} drew this`;
       title = m.from;
-    } else if (step > v.rounds) title = 'How far it wandered';
-    body = <Moment key={v.at} chain={chain} step={step} own={v.own} />;
+    } else if (step > v.length) title = 'How far it wandered';
+    body = <Moment key={v.at} chain={chain} step={step} length={v.length} own={v.own} />;
     const last = step === per - 1;
     const label = !last
       ? step === 0
         ? 'Show the drawing'
-        : step === v.rounds
+        : step === v.length
           ? 'How far did it go?'
           : step % 2
             ? 'Show the guess'
             : 'Next drawing'
-      : v.at + 1 < n
+      : v.at + 1 < v.total
         ? 'Next chain'
         : 'Finish';
     if (!leads) status = `${table.name(chain.owner)} is leading this reveal.`;
     if (leads)
       buttons = (
         <>
-          {!(last && v.at + 1 === n) && (
+          {!(last && v.at + 1 === v.total) && (
             <SureButton sure="Tap again to skip" onSure={() => send(() => move('skip'))}>
               Skip reveal
             </SureButton>
@@ -432,9 +452,14 @@ export default function View({ state: v, move, me, seats, result }: ViewProps<ty
         </>
       );
   } else {
-    const at = look ?? me ?? 0;
+    const at =
+      look ??
+      Math.max(
+        0,
+        v.chains.findIndex((x) => x.owner === me),
+      );
     const c = v.chains[at];
-    kicker = `Chain ${at + 1} of ${n} · ${table.whose(c.owner)} chain began with`;
+    kicker = `Chain ${at + 1} of ${v.total} · ${table.whose(c.owner)} chain began with`;
     title = c.start;
     body = (
       <div className="da-browse">

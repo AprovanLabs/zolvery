@@ -74,6 +74,7 @@ function Refusal({
   const refusal = last?.host === host ? last : null;
   const watched = useMemo<MatchHost>(
     () => ({
+      id: host.id,
       get: () => host.get(),
       subscribe: (l) => host.subscribe(l),
       close: () => host.close(),

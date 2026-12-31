@@ -5,19 +5,23 @@ import { RunContext, RunStatus } from '../realtime';
 import { fixedMath } from '../realtime/math';
 import { createRun, sendSample } from '../realtime/run';
 import { BRIDGE_MOVE, BRIDGE_NAMESPACE, encodeMove } from '../runtime/bridge';
+import { DRAFTS } from '../runtime/drafts';
 import { PREFER, type Preferences } from '../runtime/prefer';
 import { MatchContext } from './context';
 import { DataStatus } from './data';
+import { receiveDrafts } from './drafts';
 import { receive } from './prefer';
 
 type Tools = Record<string, Record<string, (args: object) => Promise<unknown>>>;
 
-const keep = (p: Preferences) => {
+const tell = (operation: string) => (args: object) => {
   const tools = (globalThis as { tools?: Tools }).tools;
   try {
-    tools![BRIDGE_NAMESPACE][PREFER](p).catch(() => undefined);
+    tools![BRIDGE_NAMESPACE][operation](args).catch(() => undefined);
   } catch {}
 };
+const keep = tell(PREFER);
+const keepDraft = tell(DRAFTS);
 
 /** The `Math` real-time games run with. */
 export { fixedMath };
@@ -31,10 +35,11 @@ export function withMatch(View: ComponentType<any>, game?: Game) {
     }, []);
     return null;
   }
-  function MatchView(given: Observation & { [PREFER]?: Preferences }) {
-    const { [PREFER]: preferred, ...rest } = given;
+  function MatchView(given: Observation & { [PREFER]?: Preferences; [DRAFTS]?: unknown }) {
+    const { [PREFER]: preferred, [DRAFTS]: drafts, ...rest } = given;
     const props = rest as Observation;
     receive(preferred, keep);
+    receiveDrafts(drafts, keepDraft);
     const [run] = useState(() => (game?.realtime ? createRun(game, props) : null));
     const result = props.result;
     useEffect(() => {

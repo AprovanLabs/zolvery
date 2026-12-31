@@ -190,6 +190,8 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - Build `view` with `entriesSeen(s.entries, seats, me, { open })`. It keeps written text from spectators. Keep player text out of `result.label` and `summary.ts`, and give such games no leaderboard.
 - Compare entries with `groupEntries(entries)`, which gathers matches. `sameWord` ignores case and plurals, `nearWord` forgives small typos in a guess, and `sharesRoot` catches a clue built from the answer. End a cooperative game with `togetherResult(seats, score, goal)`.
 - Take text with `<EntryField label="Your clue" id={round} limits={LIMITS} check={(t) => problem} onSend={(t) => move('clue', t)} onError={setError} />` and show entries with `<EntryList id={round} entries={[{ seat, text, sealed, struck }]} />`. Reserve room for both with `Steady`.
+- So one absent player can't hold up the game, add `carryOn: { play: (s, absent, ctx) => { ... } }`. After a minute without a move (`after` sets the seconds), a waiting player may carry on, and `play` skips or fills in for the `absent` seats and moves on. `fillEntries(s.entries, from, (seat) => entry)` fills in for them. Let absent players act again next round. Test it with `await m.carryOn()`.
+- `<EntryField>` keeps unsent text across a reload. Give `useDraft(empty, round, 'name')` a name to keep other unsent choices too.
 - Let the rules start the next round at once and keep the finished one in `view`. `const recap = useRecap(finished)` holds it on each screen until `recap.next()`, so no extra round of moves is needed.
 
 ### Real-time games
@@ -203,10 +205,10 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 
 ### Drawing games
 
-- In the view, call `const pad = useSketchPad({ key: state.round })` and render `<SketchPad pad={pad} hint="Draw here" locked={!myTurn} />`. It brings a thin and a thick pen, undo, and clear, and works by touch, pen, mouse, and keyboard. The drawing lasts until `key` changes, so other players' moves don't wipe it.
+- In the view, call `const pad = useSketchPad({ key: state.round })` and render `<SketchPad pad={pad} hint="Draw here" locked={!myTurn} />`. It brings a thin and a thick pen, undo, and clear, and works by touch, pen, mouse, and keyboard. The drawing lasts until `key` changes, so other players' moves don't wipe it, and in online matches it survives a reload.
 - Send `pad.take()` in a move and check it there with `readDrawing(args)`. A `Drawing` is one short string of at most 4000 characters. Show a finished one with `<DrawingView drawing label />`, adding `crop` for thumbnails.
 - Match state holds about 250,000 characters in all. When a match keeps many drawings, declare `const LIMITS = { size: 2500 }` and pass it to both `useSketchPad` and `readDrawing`. `strokes: 1` allows a single line. Keep unrevealed drawings out of other seats' views and set `serverHosted: true`.
-- `drawingBudget(count)` works out limits that fit `count` drawings in one match. To pass drawings around the table, keep `newRelay(seats)` in state and add each seat's entry with `addToRelay`, which moves every page on once all are in. Its `entries` work with `awaitingVotes` and `entriesSeen`. Show a seat only `passedTo`, and use `pageAuthor` to say who made each entry.
+- `drawingBudget(count)` works out limits that fit `count` drawings in one match. To pass drawings around the table, keep `newRelay(seats)` in state and add each seat's entry with `addToRelay`, which moves every page on once all are in. Its `entries` work with `awaitingVotes` and `entriesSeen`. Show a seat only `passedTo`, and use `pageAuthor` to say who made each entry. In `carryOn.play`, `fillRelay(relay, () => '')` ends the round without absent seats, and `passedTo(relay, seat, (e) => e === '')` looks past what they missed.
 - Paper is square. `aspect` changes its shape, and `aspect: 'fill'` fills a sized parent when drawings stay on one device. Bots and tests make drawings with `encodeDrawing({ width: 320, height: 320, strokes: [{ points: [80, 80, 240, 240] }] })`.
 
 ### Community voting

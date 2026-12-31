@@ -5,6 +5,7 @@ import { chachaBlock } from './chance';
 import {
   allowsDirect,
   bridgeFor,
+  CARRY_ON,
   chance,
   createLocalHost,
   deriveSeed,
@@ -13,6 +14,7 @@ import {
   hasTables,
   isDaily,
   isDay,
+  lateMove,
   matchKinds,
   msLeftInDay,
   newSeed,
@@ -259,6 +261,49 @@ describe('engine', () => {
     const plain = (await play(dice)).manifest;
     expect('serverHosted' in plain).toBe(false);
     expect(allowsDirect(plain)).toBe(true);
+  });
+
+  it('carries on without the seats holding up a match', async () => {
+    const g = {
+      name: 'Together',
+      seats: 3,
+      serverHosted: true,
+      setup: () => ({ done: [] as number[], skipped: [] as number[], by: -1 }),
+      turn: (s: { done: number[] }) => [0, 1, 2].filter((i) => !s.done.includes(i)),
+      moves: {
+        go(s: { done: number[] }, _: unknown, { seat }: { seat: number }) {
+          s.done.push(seat);
+        },
+      },
+      view: (s: unknown) => s,
+      carryOn: {
+        play(s: any, absent: number[], { seat }: { seat: number }) {
+          if (s.skipped.length) refuse('Not twice');
+          s.skipped = absent;
+          s.by = seat;
+          s.done = [];
+        },
+      },
+    } as any;
+    const m = await play(defineGame(g));
+    expect(m.manifest.carryOn).toBe(60);
+    await expect(m.carryOn()).rejects.toThrow(/No seat/);
+    await m.move(['go'], 1);
+    const before = m.match.seq;
+    await expect(m.carryOn(0)).rejects.toThrow(/your turn/);
+    await m.carryOn();
+    expect(m.state).toEqual({ done: [], skipped: [0, 2], by: 1 });
+    expect(
+      lateMove(m.match, 0, ['go'], before, [{ seat: 1, move: JSON.stringify([CARRY_ON]) }]),
+    ).toBe('stale');
+    await m.move(['go'], 1);
+    await expect(m.carryOn()).rejects.toThrow(/Not twice/);
+    const make = (o: object) => play(defineGame({ ...g, ...o }));
+    await expect(make({ serverHosted: false })).rejects.toThrow(/serverHosted/);
+    await expect(make({ turn: undefined })).rejects.toThrow(/turn/);
+    await expect(make({ carryOn: {} })).rejects.toThrow(/play/);
+    await expect(make({ carryOn: { ...g.carryOn, after: 5 } })).rejects.toThrow(/after/);
+    expect('carryOn' in (await play(dice)).manifest).toBe(false);
   });
 
   it('ends a match by forfeit', async () => {

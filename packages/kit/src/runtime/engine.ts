@@ -1,7 +1,7 @@
 // The engine runs in the same realm as a game's rules. Every operation takes
 // plain data and returns plain data, so the same code serves the sandbox,
 // native replay, and tests.
-import type { BoardDef, Context, Finish, Game, Json, Seat } from '../api';
+import type { BoardDef, Context, Finish, Game, Json, MoveContext, Seat } from '../api';
 import { isRefusal } from '../core';
 import { VERSUS } from '../realtime/link';
 import { rehearse } from '../realtime/rehearse';
@@ -29,6 +29,8 @@ import { choices, choose, type Wanted } from './data';
 import { isDaily, isVersus, normalizeManifest } from './manifest';
 import {
   type BoardEntry,
+  CARRY_ON,
+  CARRY_WAIT,
   type Guest,
   LIMITS,
   type Manifest,
@@ -52,6 +54,10 @@ function describe(game: Game): Manifest {
     check(isFn(fn), `Move ${name} is not a function`);
   for (const key of ['turn', 'view', 'end', 'bot'] as const) {
     check(game[key] === undefined || isFn(game[key]), `${key} must be a function`);
+  }
+  if (game.carryOn !== undefined) {
+    check(isObject(game.carryOn) && isFn(game.carryOn.play), 'carryOn needs play()');
+    check(isFn(game.turn), 'A game with carryOn needs turn()');
   }
   const made = game.daily?.content;
   check(
@@ -88,6 +94,7 @@ function describe(game: Game): Manifest {
     shared: game.shared ?? (!game.view && !game.onlineOnly),
     onlineOnly: game.onlineOnly,
     serverHosted: game.serverHosted,
+    carryOn: game.carryOn && (game.carryOn.after ?? CARRY_WAIT.usual),
     settings: game.settings,
     daily: game.daily && {
       attempts: game.daily.attempts,
@@ -234,19 +241,30 @@ export function createGuest(game: Game, keys: readonly string[] = []): Guest {
     move({ match, seat, move }): Step {
       info();
       if (match.result) return { ok: false, reason: 'The game is over' };
-      if (!match.turn.includes(seat)) return { ok: false, reason: "It's not your turn" };
-      let name: string;
+      const absent = match.turn;
+      const past = !!game.carryOn && Array.isArray(move) && move[0] === CARRY_ON;
+      let play: (state: any, args: any, ctx: MoveContext) => unknown;
       let args: unknown;
-      try {
-        [name, args] = checkMove(move);
-      } catch (e) {
-        return { ok: false, reason: (e as Error).message };
+      if (past) {
+        if (!isInt(seat, 0, match.seats.length - 1) || absent.includes(seat))
+          return { ok: false, reason: "It's your turn" };
+        play = game.carryOn!.play.bind(game.carryOn);
+        args = absent.slice();
+      } else {
+        if (!absent.includes(seat)) return { ok: false, reason: "It's not your turn" };
+        let name: string;
+        try {
+          [name, args] = checkMove(move);
+        } catch (e) {
+          return { ok: false, reason: (e as Error).message };
+        }
+        if (!own(game.moves, name)) return { ok: false, reason: 'Unknown move' };
+        play = game.moves[name];
       }
-      if (!own(game.moves, name)) return { ok: false, reason: 'Unknown move' };
       const random = chance(match.seed, match.cursor);
       let next: unknown;
       try {
-        const out = game.moves[name](match.state, args, {
+        const out = play.call(game.moves, match.state, args, {
           ...context(match),
           seat,
           random: hide(random),

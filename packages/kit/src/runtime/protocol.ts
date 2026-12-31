@@ -18,6 +18,12 @@ import type { Wanted } from './data';
 /** Bumped whenever the engine's wire format or behavior changes incompatibly. */
 export const RUNTIME_VERSION = 1;
 
+/** The logged move by which a waiting seat carries on without absent ones. Players can't send it. */
+export const CARRY_ON = '~carryOn';
+
+/** Seconds a `carryOn` game waits by default, and the range it may choose from. */
+export const CARRY_WAIT = { usual: 60, least: 15, most: 600 } as const;
+
 export const LIMITS = {
   stateBytes: 256 * 1024,
   moveBytes: 16 * 1024,
@@ -70,6 +76,8 @@ export interface Manifest {
   onlineOnly?: true;
   /** Present when only the server runs this game's matches at online tables. */
   serverHosted?: true;
+  /** Seconds without a move before waiting players may carry on without the rest. */
+  carryOn?: number;
   settings: Record<string, Setting>;
   /**
    * With `optional`, hosts may also start ordinary matches. See `isDaily`.

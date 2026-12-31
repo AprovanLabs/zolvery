@@ -2,6 +2,7 @@
 import { type JSX, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Outcome, Seat } from '../api';
 import { cleanText, longestText, type TextLimits, textProblem } from '../play/submissions';
+import { dropDraft } from '../view/drafts';
 import { Button, cx, vars } from './base';
 import { useKeys } from './keys';
 import { flip, land, shake, useChange } from './motion';
@@ -11,7 +12,7 @@ import { useDraft, useSend, useTable } from './table';
 /**
  * A text box with a send button for an answer players write. It checks the
  * text with `textProblem` before sending and keeps the draft while others
- * move. A new `id` clears it. `check` adds the game's own reasons to refuse.
+ * move and across a reload. A new `id` clears it. `check` adds the game's own reasons to refuse.
  * With `onError`, show refusals yourself, as in `Controls`; otherwise they
  * appear under the box.
  */
@@ -45,7 +46,8 @@ export function EntryField({
   disabled?: boolean;
   className?: string;
 }): JSX.Element {
-  const [text, setText] = useDraft(initial, id);
+  const kept = `entry:${label}`.slice(0, 100);
+  const [text, setText] = useDraft(initial, id, kept);
   const [problem, setProblem] = useDraft<string | null>(null, id);
   const box = useRef<HTMLInputElement>(null);
   const tell = (why: string | null) => {
@@ -54,8 +56,10 @@ export function EntryField({
     if (why && box.current) shake(box.current);
   };
   const send = useSend((o) => {
-    if (o.ok) setText('');
-    else tell(o.reason);
+    if (o.ok) {
+      setText('');
+      dropDraft(kept, id);
+    } else tell(o.reason);
   });
   const submit = () => {
     if (disabled) return;

@@ -3,6 +3,7 @@ import { VERSUS } from '../realtime/link';
 import { check, checkPeriod, checkSetting, isId, isInt, isObject, isText, oneOf } from './check';
 import {
   type BoardEntry,
+  CARRY_WAIT,
   LIMITS,
   type Manifest,
   type ManifestBoard,
@@ -125,6 +126,14 @@ export function normalizeManifest(m: any): Manifest {
       'A server-hosted game needs a view and online tables for two or more seats',
     );
 
+  if (m.carryOn !== undefined) {
+    check(m.serverHosted === true, 'A game with carryOn needs serverHosted: true');
+    check(
+      isInt(m.carryOn, CARRY_WAIT.least, CARRY_WAIT.most),
+      `carryOn.after must be a whole number from ${CARRY_WAIT.least} to ${CARRY_WAIT.most}`,
+    );
+  }
+
   if (m.realtime && max > 1) {
     check(
       min >= 2 && max <= VERSUS.seats,
@@ -148,6 +157,7 @@ export function normalizeManifest(m: any): Manifest {
     shared: m.shared === true && !(m.realtime && max > 1),
     ...(m.onlineOnly ? { onlineOnly: true as const } : {}),
     ...(m.serverHosted ? { serverHosted: true as const } : {}),
+    ...(m.carryOn !== undefined ? { carryOn: m.carryOn as number } : {}),
     settings,
     daily: m.daily
       ? {

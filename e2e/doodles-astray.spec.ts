@@ -71,6 +71,18 @@ test('passes drawings and guesses around three devices @phone', async ({
     // Another player's move leaves a drawing in progress alone.
     await expect(games[1].getByRole('img', { name: 'Ready: 1 of 3' })).toBeVisible();
     await expect(ready(1)).toBeEnabled();
+    // So does a reload.
+    const kept = (i: number) =>
+      pages[i].evaluate(() =>
+        Object.keys(localStorage)
+          .filter((k) => k.startsWith('zolvery.drafts.'))
+          .map((k) => localStorage.getItem(k))
+          .join(''),
+      );
+    await expect.poll(() => kept(1)).toContain('pad:sketch');
+    await pages[1].reload();
+    await expect(games[1].getByRole('heading', { name: prompts[1] })).toBeVisible();
+    await expect(ready(1)).toBeEnabled();
     await ready(1).click();
     // The keyboard draws too.
     const pad = games[2].getByRole('application', { name: /Drawing pad/ });
@@ -88,6 +100,10 @@ test('passes drawings and guesses around three devices @phone', async ({
     await field.fill('see example.com');
     await ready(0).click();
     await expect(games[0].getByText('Leave out links')).toBeVisible();
+    await field.fill('Half a gue');
+    await expect.poll(() => kept(0)).toContain('Half a gue');
+    await page.reload();
+    await expect(field).toHaveValue('Half a gue');
     for (const [i, g] of games.entries()) {
       await g.getByLabel('Your guess').fill(`A lopsided house ${'abc'[i]}`);
       await g.getByLabel('Your guess').press('Enter');
@@ -106,6 +122,7 @@ test('passes drawings and guesses around three devices @phone', async ({
     await expect.poll(async () => (await look(0)).state.mine).not.toBeNull();
     const drawing = (await look(0)).state.mine;
     for (const i of [1, 2]) await send(i, ['draw', { drawing }]);
+    await expect(field).toHaveValue('');
     await games[0].getByLabel('Your guess').fill('A tent');
     await ready(0).click();
     for (const i of [1, 2]) await send(i, ['guess', 'A mountain']);
@@ -135,6 +152,7 @@ test('passes drawings and guesses around three devices @phone', async ({
     await games[1].getByRole('button', { name: 'Skip reveal' }).click();
     await games[1].getByRole('button', { name: 'Tap again to skip' }).click();
     await expect(page.getByText('3 chains revealed')).toBeVisible();
+    await expect.poll(() => kept(0)).toBe('');
     await expect(games[0].locator('.da-whole li')).toHaveCount(2);
     await games[0].locator('.da-thumbs button').nth(1).click();
     await expect(games[0].getByRole('heading', { name: prompts[1] })).toBeVisible();

@@ -465,7 +465,14 @@ export function createTables(app: App, now = () => Date.now()) {
     const me = r.seats.findIndex((s) => s.player === viewer);
     if (me < 0 || r.match.turn.includes(me)) return null;
     const slow = r.match.turn.map((s) => r.seats[s].player).find((p) => p);
-    return slow ? { player: slow, at: r.touchedAt + wait } : null;
+    if (!slow) return null;
+    const past = r.manifest.carryOn;
+    if (past && !r.direct && !r.device) {
+      // Unhurried tables keep their own, longer wait.
+      const after = wait === L.claimMs ? past * 1000 : wait;
+      return { player: slow, at: r.touchedAt + after, carryOn: true };
+    }
+    return { player: slow, at: r.touchedAt + wait };
   }
 
   async function look(t: Row, game: GameDetail, viewer: string | null, at = ++rev) {
@@ -1059,8 +1066,15 @@ export function createTables(app: App, now = () => Date.now()) {
       case 'claim': {
         const r = live();
         const claim = claimFor(r, me, paceOf(t.unhurried).claimMs);
-        if (!claim || now() < claim.at) throw new HttpError(409, "It's too soon to claim a win");
-        await matches.forfeit(r.id, claim.player, r.match!.seq);
+        if (!claim || now() < claim.at)
+          throw new HttpError(
+            409,
+            r.manifest.carryOn ? "It's too soon to carry on" : "It's too soon to claim a win",
+          );
+        if (claim.carryOn) {
+          const out = await matches.carryOn(r.id, me, r.match!.seq);
+          if (!out.ok) throw new HttpError(409, out.reason ?? "This game can't carry on yet");
+        } else await matches.forfeit(r.id, claim.player, r.match!.seq);
         touch(t.id);
         return;
       }

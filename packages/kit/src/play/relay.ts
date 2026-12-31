@@ -3,7 +3,7 @@
 import type { Seat } from '../api';
 import { DRAWING } from './drawing';
 import { type Ballot, seatOrder, votesBySeat } from './roles';
-import { submitEntry } from './submissions';
+import { fillEntries, submitEntry } from './submissions';
 
 /** Pages passed around the table. Keep it in state. */
 export interface Relay<T = string> {
@@ -33,10 +33,22 @@ export const pageHeld = (r: Relay<unknown>, seat: Seat, round = r.round): number
 export const pageAuthor = (seats: number, page: number, round: number): Seat =>
   wrap(page + round, seats);
 
-/** The latest entry on the page `seat` holds, or null on a fresh page. */
-export function passedTo<T>(r: Relay<T>, seat: Seat): T | null {
+/**
+ * The latest entry on the page `seat` holds, or null on a fresh page.
+ * Entries `skipped` marks are passed over.
+ */
+export function passedTo<T>(r: Relay<T>, seat: Seat, skipped?: (entry: T) => boolean): T | null {
   const page = r.pages[pageHeld(r, seat)];
-  return page.length ? page[page.length - 1] : null;
+  for (let i = page.length - 1; i >= 0; i--) if (!skipped?.(page[i])) return page[i];
+  return null;
+}
+
+function passOn<T>(r: Relay<T>) {
+  const n = r.pages.length;
+  const all = votesBySeat(r.entries, n);
+  for (let i = 0; i < n; i++) r.pages[pageHeld(r, i)].push(all[i] as T);
+  r.entries = [];
+  r.round++;
 }
 
 /**
@@ -44,13 +56,20 @@ export function passedTo<T>(r: Relay<T>, seat: Seat): T | null {
  * move on and this returns true. Refuses a second entry in one round.
  */
 export function addToRelay<T>(r: Relay<T>, seat: Seat, entry: T): boolean {
-  const n = r.pages.length;
-  if (!submitEntry(r.entries, seat, entry, seatOrder(n))) return false;
-  const all = votesBySeat(r.entries, n);
-  for (let i = 0; i < n; i++) r.pages[pageHeld(r, i)].push(all[i] as T);
-  r.entries = [];
-  r.round++;
+  if (!submitEntry(r.entries, seat, entry, seatOrder(r.pages.length))) return false;
+  passOn(r);
   return true;
+}
+
+/**
+ * Ends the round without the seats still to add, as in `carryOn.play`. Each
+ * of their pages gets `fill(seat)`, and every page moves on. Returns the
+ * seats filled in.
+ */
+export function fillRelay<T>(r: Relay<T>, fill: (seat: Seat) => T): Seat[] {
+  const missing = fillEntries(r.entries, seatOrder(r.pages.length), fill);
+  passOn(r);
+  return missing;
 }
 
 /** Characters all drawings of one match may take together, about half of what state holds. */
