@@ -197,8 +197,8 @@ export function useCountdown(
 }
 
 /**
- * The clock every timed party game shows: the time left, a line that shrinks
- * with it, and the percentage left. Pass `clock` from `useCountdown` to drive
+ * The clock every timed party game shows: the time left and a line that
+ * shrinks with it. Pass `clock` from `useCountdown` to drive
  * it yourself, or `seconds` for one with start and pause, as for a discussion.
  * Children sit across from the time.
  */
@@ -246,17 +246,14 @@ export function Countdown({
           </div>
         )}
       </div>
-      <div className="z-countdown-line">
-        <Meter
-          label="Seconds left"
-          value={c.left}
-          max={c.total}
-          bar
-          hideLabel
-          tone={low ? 'bad' : undefined}
-        />
-        <span aria-hidden="true">{c.total > 0 ? Math.round((c.left / c.total) * 100) : 0}%</span>
-      </div>
+      <Meter
+        label="Seconds left"
+        value={c.left}
+        max={c.total}
+        bar
+        hideLabel
+        tone={low ? 'bad' : undefined}
+      />
     </div>
   );
 }

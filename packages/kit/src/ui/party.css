@@ -468,14 +468,6 @@ button.z-hide:disabled {
   --z-fig: 26px;
   --z-fill: var(--z-paper);
 }
-.z-countdown-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 3.4em;
-  align-items: center;
-  gap: 8px;
-  font: 700 15px / 1 var(--z-body);
-  text-align: right;
-}
 .z-countdown .z-track {
   height: 16px;
 }

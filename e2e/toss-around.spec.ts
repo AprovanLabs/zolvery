@@ -39,7 +39,6 @@ test('passes the screen around in Toss Around @phone', async ({ page }) => {
   await page.clock.fastForward(12_000);
   await expect(g.game.getByRole('timer')).toHaveText('0:48');
   await expect(g.game.getByRole('img', { name: 'Seconds left: 48 of 60' })).toBeVisible();
-  await expect(g.card).toContainText('80%');
   await g.got('Orange team');
   await g.button(/Skip/).click();
   await expect(g.button(/Skip/)).toContainText('2');
