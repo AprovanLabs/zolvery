@@ -43,6 +43,8 @@ export interface Flow {
   finish?: true;
   /** The guest who started this sign-in. */
   guest?: string;
+  /** This flow repeats one that the issuer said to try again. */
+  retried?: true;
 }
 
 export const FLOW_MS = 15 * 60_000;

@@ -18,6 +18,8 @@ import { date, Identity, leave, NameForm, query, Shell, SignInFirst } from './pa
 
 const ERRORS: Record<string, string> = {
   mismatch: 'You signed in with a different email, so nothing was deleted.',
+  unlinked:
+    "We couldn't connect that Google account, so nothing was deleted. Sign in with your email and password.",
   cancelled: "You didn't finish signing in, so nothing was deleted.",
   busy: 'Zolvery is busy, so nothing was deleted. Try again in a moment.',
   undeleted: "We couldn't delete your account. Nothing was removed. Try again.",

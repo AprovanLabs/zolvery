@@ -171,17 +171,20 @@ export default defineFeature({
       if (!app.issuer) throw new HttpError(503, "Sign-in isn't available right now");
       return app.issuer;
     };
-    /** With `remove` and no id, the flow finishes a removal the issuer missed. */
-    const begin = (ctx: Ctx, next: string, remove?: { id?: string; email: string }) => {
+    type Purpose = Pick<Flow, 'next' | 'remove' | 'finish' | 'guest'>;
+    /** Starts a trip to the issuer. `provider` marks it as the one retry of an earlier trip. */
+    const start = (ctx: Ctx, purpose: Purpose, email = '', provider?: string) => {
       const from = issuer();
+      const { next, remove, finish, guest } = purpose;
       const flow: Flow = {
         state: token(),
         verifier: token(),
         nonce: token(),
         next,
-        remove: remove?.id,
-        ...(!remove && ctx.actor.guest ? { guest: ctx.actor.id! } : {}),
-        ...(remove && !remove.id ? { finish: true as const } : {}),
+        remove,
+        ...(guest ? { guest } : {}),
+        ...(finish ? { finish } : {}),
+        ...(provider ? { retried: true as const } : {}),
       };
       jar.set(ctx.res, 'flow', sealer.seal(flow), FLOW_MS);
       return from.authorizeUrl({
@@ -189,9 +192,22 @@ export default defineFeature({
         challenge: hash(flow.verifier),
         redirectUri: callback,
         nonce: flow.nonce,
-        remove: remove && { email: remove.email },
+        remove: remove || finish ? { email } : undefined,
+        provider,
       });
     };
+    /** With `remove` and no id, the flow finishes a removal the issuer missed. */
+    const begin = (ctx: Ctx, next: string, remove?: { id?: string; email: string }) =>
+      start(
+        ctx,
+        {
+          next,
+          remove: remove?.id,
+          guest: !remove && ctx.actor.guest ? ctx.actor.id! : undefined,
+          finish: remove && !remove.id ? true : undefined,
+        },
+        remove?.email,
+      );
     const fail = (error: string, next = '/') =>
       redirect(`/signin?${new URLSearchParams({ error, ...(next === '/' ? {} : { next }) })}`);
 
@@ -223,10 +239,21 @@ export default defineFeature({
       const q = ctx.url.searchParams;
       const flow = sealer.open(jar.get(ctx.req, 'flow'));
       if (!flow || !app.issuer || !same(q.get('state') ?? '', flow.state)) return fail('expired');
-      jar.set(ctx.res, 'flow', '');
       const code = q.get('code');
       const back = (error: string) =>
         flow.remove ? redirect(`/account?error=${error}`) : fail(error, flow.next);
+      const why = q.has('error')
+        ? app.issuer.explain?.(q.get('error_description') ?? '')
+        : undefined;
+      if (why && 'retry' in why && !flow.retried) {
+        const p = flow.remove ? current(ctx.req) : undefined;
+        if (!flow.remove || p?.id === flow.remove)
+          return redirect(start(ctx, flow, p?.email, why.retry));
+        jar.set(ctx.res, 'flow', '');
+        return fail('expired');
+      }
+      jar.set(ctx.res, 'flow', '');
+      if (why) return back('error' in why ? why.error : 'failed');
       if (q.has('error') || !code) return back('cancelled');
       if (exchanging >= BUDGET.auth.exchanges) return back('busy');
       try {

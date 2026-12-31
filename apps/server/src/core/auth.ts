@@ -14,14 +14,23 @@ export interface Identity {
 
 /** An OpenID-style sign-in provider. Cognito implements this; development uses `fakeIssuer`. */
 export interface Issuer {
-  /** Where to send the browser to sign in. `remove` asks for a fresh sign-in that may delete. */
+  /**
+   * Where to send the browser to sign in. `remove` asks for a fresh sign-in that may delete.
+   * `provider` skips the issuer's own page for one of its providers.
+   */
   authorizeUrl(o: {
     state: string;
     challenge: string;
     redirectUri: string;
     nonce?: string;
     remove?: { email: string };
+    provider?: string;
   }): string;
+  /**
+   * Explains an error the issuer sent back: `retry` names a provider to try once more with,
+   * and `error` is a code for the sign-in page.
+   */
+  explain?(description: string): { retry: string } | { error: string } | undefined;
   /** Exchanges the returned code for an identity. */
   exchange(o: {
     code: string;

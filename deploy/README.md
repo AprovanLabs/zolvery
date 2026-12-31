@@ -99,7 +99,7 @@ Every variable in this file reaches the server.
 
 Set all three `STRIPE_*` values or none. [Billing](../apps/server/src/billing/README.md) lists the setup in Stripe. After a restore, the server compares subscriptions with Stripe's as it starts.
 
-Set all three `COGNITO_*` values or none. Without them everyone plays as a guest. `node apps/server/src/auth/provision.ts --origin https://zolvery.com` creates a pool used only by Zolvery and prints the values. It needs Node 24.2 or later and AWS CLI v2, and fails if it can't read from AWS. Its client allows the callback `https://zolvery.com/api/auth/callback` and the sign-out address `https://zolvery.com/`. See [accounts](../apps/server/src/auth/README.md). The server needs no AWS credentials.
+Set all three `COGNITO_*` values or none. Without them everyone plays as a guest. `node apps/server/src/auth/provision.ts --origin https://zolvery.com` creates a pool used only by Zolvery and prints the values. It needs Node 24.2 or later and AWS CLI v2, and fails if it can't read from AWS. Its client allows the callback `https://zolvery.com/api/auth/callback` and the sign-out address `https://zolvery.com/`. See [accounts](../apps/server/src/auth/README.md). The server needs no AWS credentials. Adding `--google <client.json>` to that command turns on Google sign-in with no further settings; see [Google sign-in](../apps/server/src/auth/README.md#google-sign-in).
 
 Cognito's built-in email sender allows 50 emails a day, shared by every pool in the AWS account. Before wide public sign-up, extend `provision.ts` to send through Amazon SES.
 

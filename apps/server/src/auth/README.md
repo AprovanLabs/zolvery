@@ -20,11 +20,77 @@ The pool sends email through Cognito's built-in sender, which allows 50 emails a
 
 Set `ZOLVERY_MODERATOR` to your email. While no moderator exists, the account with that verified email becomes a moderator and maker. Moderators invite makers at `/account/makers`.
 
+## Google sign-in
+
+Google sign-in is optional and needs no server setting. Cognito's managed login shows the Google button. Deploy a server that includes this support before turning it on, so that players get the automatic retry and the error messages. See decision [0066](../../../../docs/decisions/0066-google-sign-in.md).
+
+1. With the pool already created, run the setup script without `--google`. It prints the redirect URI Google needs, `https://<domain>/oauth2/idpresponse`.
+2. In the Google Cloud console, open **Google Auth Platform**. Set up branding with an **External** audience, add `amazoncognito.com` under authorized domains, and add only the `openid` and `.../auth/userinfo.email` scopes. Publish the app under **Audience**.
+3. Under **Clients**, create a **Web application** client with `https://<domain>` as an authorized JavaScript origin and the printed address as an authorized redirect URI. Download its JSON at once, because Google shows the secret only then. Keep the file outside the repository.
+4. Run:
+
+```sh
+node apps/server/src/auth/provision.ts --origin https://zolvery.com --google ~/client_secret.json        # dry run
+node apps/server/src/auth/provision.ts --origin https://zolvery.com --google ~/client_secret.json --yes  # apply
+```
+
+The script refuses a file that lacks the redirect URI. It creates the CloudFormation stack `zolvery-players-linking`, attaches its trigger to the pool while keeping the pool's other settings, creates the `Google` provider, waits up to 70 seconds for the trigger to take effect, and then offers Google on `zolvery-web`. The secret goes to the AWS CLI in a temporary file readable only by you and is never printed. Don't enable `cli_history` in the AWS CLI for this run, since that records request contents.
+
+Rerunning with the same file changes nothing. A new secret or client id updates the provider, and a change to `linking.cjs` updates the stack. Runs without `--google` keep Google on. If a run stops partway, rerun it.
+
+### Permissions
+
+Besides the Cognito permissions the script already uses, `--google` needs:
+
+- Cognito: `DescribeIdentityProvider`, `CreateIdentityProvider`, `UpdateIdentityProvider`, `UpdateUserPool`.
+- CloudFormation: `DescribeStacks`, `GetTemplate`, `CreateStack`, `UpdateStack`, `DeleteStack` and `DescribeStackEvents`.
+- IAM: `CreateRole`, `GetRole`, `PutRolePolicy`, `GetRolePolicy`, `ListRolePolicies`, `ListAttachedRolePolicies`, `DeleteRolePolicy`, `DeleteRole`, and `PassRole` for `lambda.amazonaws.com`.
+- Lambda: `CreateFunction`, `GetFunction`, `GetRuntimeManagementConfig`, `GetFunctionCodeSigningConfig`, `GetFunctionRecursionConfig`, `UpdateFunctionCode`, `UpdateFunctionConfiguration`, `DeleteFunction`, `AddPermission`, `GetPolicy`, `RemovePermission`.
+- CloudWatch Logs: `CreateLogGroup`, `DescribeLogGroups`, `PutRetentionPolicy`, `DeleteLogGroup`, `ListTagsForResource`.
+
+A dry run needs only `DescribeIdentityProvider`, `DescribeStacks`, and `GetTemplate` of these. The trigger's own role may call `ListUsers` and `AdminLinkProviderForUser` on this pool and write to its log group.
+
+### Cost
+
+Cognito bills Google sign-ins like password sign-ins: free for the first 10,000 monthly active users per AWS account or organization, then $0.015 each on Essentials. A linked player counts once. The trigger runs only on sign-ups and fits in Lambda's free tier. CloudFormation and Google's OAuth client cost nothing.
+
+### One account per email
+
+`linking.cjs` runs before Cognito creates a user.
+
+- On a first Google sign-in, if exactly one password user has that email, is enabled and `CONFIRMED`, and both sides verified the email, the Google identity is linked to that user. The `sub` stays the same, so the player keeps their Zolvery account and roles.
+- If a password user has that email but can't be linked safely, the sign-in is refused and no user is created. That covers unconfirmed, disabled, and unverified users, users awaiting a password reset, several matches, and a user already linked to a different Google account. The player is told to sign in with their password. Once the password account is confirmed and verified, the next Google sign-in links it.
+- An abandoned unconfirmed sign-up blocks Google for that email, and Cognito can't reset its password. The owner can finish it by signing in with the password they chose. Otherwise remove that user as described under Deletion.
+- With no password user for that email, Cognito creates a Google-only user named `google_<id>`.
+- A Google account without a verified email is refused.
+- A password sign-up for an email that a Google-only user holds is refused, and managed login says to continue with Google. Users an operator creates with `admin-create-user` skip this check.
+
+Cognito copies the email from Google onto a linked user at each Google sign-in. If the trigger fails, new sign-ups fail until it recovers. Existing sign-ins don't use it. Its logs, kept 7 days, hold outcomes without emails or ids.
+
+### Turn it off
+
+```sh
+node apps/server/src/auth/provision.ts --origin https://zolvery.com --no-google --yes
+```
+
+This removes the Google button. Linked players keep using their password. Google-only players can't sign in until it is back on, and the trigger keeps them from opening a second account with a password. Rerun with `--google` to restore it.
+
+To remove everything, first turn it off. Then, in the Cognito console, detach the pre sign-up trigger under **Extensions** and delete the `Google` provider under **Social and external providers**. Finally run `aws cloudformation delete-stack --stack-name zolvery-players-linking`. Detach the trigger before deleting the stack, or every sign-up fails.
+
+The iOS prototype in `apps/ios` can't complete Google sign-in, because Google refuses embedded web views.
+
 ## Deletion
 
-Deleting an account takes a fresh sign-in. The server removes the account and then the Cognito user, with the token from that sign-in.
+Deleting an account takes a fresh sign-in. The server removes the account and then the Cognito user, with the token from that sign-in. This works the same for Google and linked users. Cognito ignores its own session and passes `prompt=login` on to Google, which may reuse the browser's Google session. Cognito doesn't pass `login_hint` to Google, and the server still checks that the same user came back.
 
-`deletions.jsonl` in `DATA_DIR` holds one JSON object per line. Entries of kind `account` are the ids of accounts deleted in the last 40 days, which the server deletes again after a restore. Entries of kind `identity` with a `value` of `<pool>:<sub>` are Cognito users still to be removed. Their owners finish that at `/api/auth/finish`, where their next sign-in also leads. An operator with AWS access can remove one with `aws cognito-idp admin-delete-user --user-pool-id <pool> --username <sub>`.
+`deletions.jsonl` in `DATA_DIR` holds one JSON object per line. Entries of kind `account` are the ids of accounts deleted in the last 40 days, which the server deletes again after a restore. Entries of kind `identity` with a `value` of `<pool>:<sub>` are Cognito users still to be removed. Their owners finish that at `/api/auth/finish`, where their next sign-in also leads. An operator with AWS access can remove one by looking up its username, which differs from `<sub>` for Google-only users:
+
+```sh
+aws cognito-idp list-users --user-pool-id <pool> --filter 'sub = "<sub>"' --query 'Users[0].Username' --output text
+aws cognito-idp admin-delete-user --user-pool-id <pool> --username <username>
+```
+
+`None` from the first command means the user is already gone.
 
 ## Guests
 

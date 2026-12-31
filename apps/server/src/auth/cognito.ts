@@ -34,6 +34,12 @@ export function cognitoConfig(env: NodeJS.ProcessEnv): CognitoConfig | null {
   return { poolId, clientId, domain: url.origin };
 }
 
+/** What the linking trigger in `linking.cjs` says when it refuses a Google sign-in. */
+export const REFUSALS = {
+  unverified: 'Google has not verified this email address',
+  unlinked: 'This email already has an account that cannot be linked to Google',
+};
+
 export class UnverifiedEmail extends Error {}
 class Refused extends Error {}
 
@@ -155,7 +161,7 @@ export function cognitoIssuer(
   }
 
   return {
-    authorizeUrl({ state, challenge, redirectUri, nonce, remove }) {
+    authorizeUrl({ state, challenge, redirectUri, nonce, remove, provider }) {
       const q = new URLSearchParams({
         response_type: 'code',
         client_id: clientId,
@@ -166,11 +172,21 @@ export function cognitoIssuer(
         code_challenge_method: 'S256',
       });
       if (nonce) q.set('nonce', nonce);
+      if (provider) q.set('identity_provider', provider);
       if (remove) {
         q.set('prompt', 'login');
         if (remove.email) q.set('login_hint', remove.email);
       }
       return `${domain}/oauth2/authorize?${q}`;
+    },
+
+    explain(description) {
+      // Cognito sometimes reports this right after the trigger links a Google sign-in.
+      // The link holds, so going straight back to Google succeeds.
+      if (/already found an entry for username/i.test(description)) return { retry: 'Google' };
+      for (const [error, text] of Object.entries(REFUSALS))
+        if (description.includes(text)) return { error };
+      if (/PreSignUp failed with error/i.test(description)) return { error: 'failed' };
     },
 
     async exchange({ code, verifier, redirectUri, nonce, remove }) {

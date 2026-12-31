@@ -60,6 +60,13 @@ function Privacy() {
           version of our <Link to="/terms">terms of use</Link> you accepted and when. Only you see
           your email in Zolvery. A cookie keeps you signed in for up to 30 days.
         </p>
+        <p>
+          If you choose to sign in with Google, Google shares your email address, whether it has
+          verified that address, and an identifier for your Google account with Amazon Cognito.
+          Google learns that you signed in to Zolvery. If you already have an account with that
+          email, we connect the two. Deleting your Zolvery account removes that identifier from
+          Cognito and leaves your Google account alone.
+        </p>
 
         <h3>What other people see</h3>
         <ul>

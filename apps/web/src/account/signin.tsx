@@ -11,6 +11,8 @@ const ERRORS: Record<string, string> = {
   expired: 'That sign-in took too long or was opened in another tab. Try again.',
   cancelled: "Sign-in didn't finish. Try again when you're ready.",
   unverified: 'Verify your email address, then sign in again.',
+  unlinked:
+    "That email already has an account we couldn't connect to Google. Sign in with your email and password.",
   busy: 'Lots of people are signing in. Try again in a moment.',
   failed: "We couldn't sign you in. Try again.",
   settled: 'That email has no unfinished deletion. Nothing was removed.',
