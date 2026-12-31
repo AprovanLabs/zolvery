@@ -45,7 +45,8 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 2. The play area, the largest thing on screen.
 3. One line of guidance in `<Status>` or `<Controls status>`, then the buttons.
 
-- Always give a new game's `Board` the `accent` that suits its theme. It colors the pieces, tightens spacing, and grows the play area to fill the screen. Stick to that one accent. Use `good`, `bad`, and `hold` only for their meaning, and leave most surfaces white.
+- Always give a new game's `Board` an `accent`. It colors the pieces, tightens spacing, and grows the play area to fill the screen. Use `stone` when seat colors or other meaningful colors fill the board, as in most games for several players. Otherwise pick the one that suits the theme.
+- Use few colors. Keep to that one accent, seat colors, `hold` for selection, and `good` and `bad` for outcomes. Give a `tone` or color only when it tells the player something, and leave `<Panel>`, `<Stat>`, `<Badge>`, `<Meter>`, and most `<Tile>`s plain. Leave most surfaces white. Don't tint backgrounds for decoration, color categories that a shape or label already tells apart, or borrow `--z-seat-*` colors for anything but players.
 - Prefer to use the screen. With an `accent`, `Grid`, cards, dice, and tiles grow by themselves into spare space, so keep `width`, `maxCell`, and card sizes modest and don't add fixed heights, `vh` units, or measuring code. For a play area you draw yourself, give its outer element `className="z-grow"`, an `aspect-ratio`, and a `max-width`, or multiply its sizes by `var(--z-grow, 1)`, which is between 1 and 1.5.
 - Show numbers as `<Stat>`, small counts and progress as `<Meter>`, and categories as `<Badge>`. Never write scores or counts as sentences, and never leave a bare `<p>`. Put a second fact about each player in `Seats` `notes`, as short text or a `<Meter>`.
 - Show only what helps the player decide. Leave out filler stats, badges that restate the rules, and anything shown twice.
@@ -59,7 +60,7 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Everything must fit a 360px-wide phone. Avoid fixed widths over 320px.
 - The host draws setup, restart, the result, and leaderboards. Don't draw those, or a timer for a timed leaderboard.
 - Label cells and pieces for screen readers.
-- Custom CSS uses the tokens below: `var(--z-tint)` for surfaces, `font: var(--z-font-number)` for numbers, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. `z-muted` styles a quiet line and `z-hidden` hides text visually.
+- Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. `z-muted` styles a quiet line and `z-hidden` hides text visually.
 
 ## Motion
 
@@ -123,7 +124,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 ### Dice games
 
 - `<Dice>` tumbles on each throw.
-- Put `<Dice values count>` or `<Die>`s inside a `<Panel tone="accent">`, with the turn total as `<Stat big>` and progress in a `<Meter>`.
+- Put `<Dice values count>` or `<Die>`s inside a `<Panel>`, with the turn total as `<Stat big>` and progress in a `<Meter>`.
 - Keep the last throw in state so players see what a computer player rolled.
 - Give each `<Die>` a `roll` that changes with every throw, such as `roll={state.rolls}`, and leave it out for kept dice. Give `<Dice values>` a `roll` too.
 - Players choose whether rolls happen by themselves or by hand. For a race, extend `Race` in state, start from `raceStart()`, and run turns with `raceTurns({ roll, canMove, auto: true })`: `start` in `setup`, `ready` and `done` in the move, and a `roll` move that calls its `roll`. In the view call `const r = useRoll(state, () => send(() => move('roll')))`. Read `r.race.dice` and `r.race.passed` in place of the state's, and render `<Dice {...r.dice} />`, which adds the Roll button and the switch.
@@ -145,8 +146,8 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - Collect simultaneous secret choices as `Ballot`s with `castVote`, return `awaitingVotes` from `turn`, and show `privateVotes` in `view`. Reveal them with `votesBySeat`, or with `anonymousVotes(ballots, random)` when nobody should learn who chose what. Decide with `hasMajority` or `mostVotes`.
 - For discussion, add `settings: { talk: discussionSetting() }`, let each player make one statement, and check it with `readStatement`, `readStance`, and `readClaim`. Keep the latest outcome in state, since computer players online move without pauses.
 - Bots weigh who is on the hidden side with `deduce({ known, count, lean, pairs, groups })`, which gives `odds` per seat and `risk(seats)`. `whim(...)` keeps a bot's mind steady through a game.
-- In the view, call `const cover = useCover()` and render `<Council head={<RoleHeader title prompt error news secret goal role art tone cover={cover} />}>`. `prompt` is the one sentence saying what to do now or what the table waits for, `title` is the round, and `news` is one brief line on the latest event. The role, `goal`, and `secret` appear in a panel marked "Only you see this". Frame other private content, such as a hand, in `<Private>`, and draw private marks on a map with `--z-hush` and `--z-hush-tint`.
-- Inside `Council`, render `<Roster seat={(i) => ({ note, secret, value, team, vote })} onPick canPick picked />` with about one short line per player, then `<Controls>` without a status, holding `<Talk>`, `<VoteButtons>`, or buttons. Show private marks only while `cover.open`, and give `useDraft` a key for the phase. Fold reference such as the roles in play into `<Reference title>`.
+- In the view, call `const cover = useCover()` and render `<Council head={<RoleHeader title prompt error news secret goal role art cover={cover} />}>`. Give `RoleHeader` `tone="bad"` for the hidden side only. `prompt` is the one sentence saying what to do now or what the table waits for, `title` is the round, and `news` is one brief line on the latest event. The role, `goal`, and `secret` appear in a plain panel with a dashed outline, marked "Only you see this". Frame other private content, such as a hand, in `<Private>`, and draw private marks on a map as dashed lines in `--z-hush` over `--z-hush-tint`. Keep these games mostly neutral, with color for the hidden side, the team under discussion, and outcomes.
+- Inside `Council`, render `<Roster seat={(i) => ({ note, secret, value, team, vote })} onPick canPick picked />` with about one short line per player (add `seatColors` only if players' pieces appear in `seatColor` elsewhere), then `<Controls>` without a status, holding `<Talk>`, `<VoteButtons>`, or buttons. Show private marks only while `cover.open`, and give `useDraft` a key for the phase. Fold reference such as the roles in play into `<Reference title>`.
 - Turn secret cards face up with `<Reveal cards id sealed waiting />`. Players remember past rounds themselves: `<VoteHistory rounds>` (give a round `cells` for other evidence, such as claims) and anything in `<GameRecord>` show only at the end. Put it in `side` when `useRecord()` is true and widen the `Board` to about 1040. Only where past rounds are central, offer `settings: { record: recordSetting() }`.
 
 ### Real-time games

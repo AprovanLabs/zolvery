@@ -223,7 +223,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
   };
 
   return (
-    <Board accent="lilac" width={600} className="anagrams">
+    <Board accent="stone" width={600} className="anagrams">
       <Seats
         compact
         scores={scores}
@@ -236,7 +236,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
       </div>
 
       {done ? (
-        <Panel tone="accent" className="z-rise an-recap">
+        <Panel className="z-rise an-recap">
           <Heading kicker={`Round ${round + 1} of ${sets.length}`}>Words left behind</Heading>
           <div className="an-missed">
             {missed(state).map((w) => (
@@ -247,7 +247,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
           </div>
         </Panel>
       ) : (
-        <Panel tone="accent" className="an-table">
+        <Panel className="an-table">
           <TableBar>
             <span>
               Round {round + 1} of {sets.length}

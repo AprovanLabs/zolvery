@@ -21,14 +21,14 @@
 
 .n-sea .z-cell {
   background: var(--z-soft);
-  box-shadow: inset 0 0 0 0.5px #c3cde6;
+  box-shadow: inset 0 0 0 0.5px var(--z-used);
 }
 .n-sea .z-cell[data-selected] {
   background: var(--z-soft);
 }
 @media (hover: hover) {
   .n-sea button.z-cell:hover:not([aria-disabled], [data-selected]) {
-    background: #cddaff;
+    background: var(--z-used);
   }
 }
 

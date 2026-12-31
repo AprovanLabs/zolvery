@@ -115,6 +115,7 @@ export function RoleHeader({
   /** The name of this player's role. */
   role?: string | null;
   art?: FigureName | ReactNode;
+  /** Fills the art's tile, as `bad` for the hidden side. Leave out for most roles. */
   tone?: Tone;
   color?: string;
   cover?: Cover;
@@ -266,7 +267,8 @@ const Mark = ({ yes }: { yes: boolean }) => (
 
 /**
  * Every player as a tile to pick, with what is known and said about them.
- * Players `canPick` allows are buttons while `onPick` is given.
+ * Players `canPick` allows are buttons while `onPick` is given. Discs stay
+ * plain, so that color is left for sides and outcomes.
  */
 export function Roster({
   seat,
@@ -275,6 +277,7 @@ export function Roster({
   picked,
   dim,
   realNames,
+  seatColors,
   label = 'Players',
   className,
 }: {
@@ -286,6 +289,8 @@ export function Roster({
   dim?: boolean;
   /** Shows this player's own name in place of "You". */
   realNames?: boolean;
+  /** Fills each disc with its seat's color. Only for games that draw players' pieces in that color elsewhere. */
+  seatColors?: boolean;
   label?: string;
   className?: string;
 }) {
@@ -348,7 +353,7 @@ export function Roster({
           <>
             <span className="z-roster-face">
               <span aria-hidden="true">
-                <Token seat={i} color={r.color ?? (r.out ? 'light' : undefined)}>
+                <Token seat={i} color={r.color ?? (r.out || !seatColors ? 'light' : undefined)}>
                   {r.art != null ? art(r.art) : initial(name)}
                 </Token>
               </span>

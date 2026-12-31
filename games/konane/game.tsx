@@ -88,7 +88,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
   const left = [0, 1].map((seat) => options(board, seat));
 
   return (
-    <Board accent="sea">
+    <Board accent="stone">
       <Seats
         scores={lifting ? ['–', '–'] : left}
         notes={left.map((n) => (n === 1 ? 'jump open' : 'jumps open'))}

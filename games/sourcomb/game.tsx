@@ -297,7 +297,6 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       return {
         id: seen ?? undefined,
         art: seen ? <Emblem of={seen} /> : undefined,
-        color: seen ? 'light' : undefined,
         tone: seen && seenWasp(s) ? 'bad' : undefined,
         role: seen ? seenName(seen) : '',
         note: over && v.guess === i ? 'Stung' : '',
@@ -313,7 +312,6 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     return {
       id: hidden ?? undefined,
       art: hidden ? <Emblem of={hidden} /> : undefined,
-      color: hidden ? 'light' : undefined,
       secret: hidden ? seenName(hidden) : '',
       role: s.claim
         ? `“I'm ${ROLE_NAMES[s.claim]}. ${s.claim === 'guard' ? `Scout: ${s.named.map(obj).join(' or ')}` : `Wasps: ${s.named.map(obj).join(', ')}`}”`

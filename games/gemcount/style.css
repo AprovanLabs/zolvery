@@ -1,3 +1,6 @@
+.gemcount .z-cells.z-cells[data-hex] {
+  --z-ground: var(--z-soft);
+}
 .gemcount {
   gap: 10px;
   padding-block: 6px 10px;
@@ -94,7 +97,7 @@
   box-shadow: 0 0 0 calc(var(--z-c) * 0.07) var(--z-hold);
 }
 .g-stone[data-past]:not([data-gem]) {
-  background: var(--z-tint);
+  background: var(--z-used);
 }
 .g-stone[data-is="got"] {
   background: color-mix(in srgb, var(--g) 35%, white);

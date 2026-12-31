@@ -1,5 +1,5 @@
 .branch-line {
-  --bl-ground: #fbf6e8;
+  --bl-ground: var(--z-soft);
 }
 .bl-art {
   fill: none;

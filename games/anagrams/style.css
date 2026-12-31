@@ -63,12 +63,6 @@
   gap: 6px;
   padding: 14px 18px 20px;
 }
-.an-table .z-bar {
-  color: var(--z-deep);
-}
-.an-table .z-spelled {
-  border-bottom-color: color-mix(in srgb, var(--z-accent) 70%, white);
-}
 
 .an-actions {
   flex-wrap: nowrap;
@@ -116,7 +110,7 @@
   transition: background var(--z-speed);
 }
 .an-scale div[data-on] {
-  background: var(--z-tint);
+  background: var(--z-soft);
   color: var(--z-ink);
 }
 .an-scale dt {
@@ -143,7 +137,7 @@
   letter-spacing: 0.03em;
 }
 .an-missed small {
-  color: var(--z-deep);
+  color: var(--z-muted);
   font-size: 14px;
 }
 

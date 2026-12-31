@@ -37,7 +37,7 @@ colors:
   game-faint: "#a1a1aa"
   game-rule: "#e3e3e7"
   game-used: "#dcdce0"
-  game-soft: "#e7eeff"
+  game-soft: "#eeeef1"
   game-hold: "#ffd84d"
   game-good: "#5fcf95"
   game-bad: "#ff7b72"
@@ -52,9 +52,9 @@ colors:
 
 The app is nearly colorless. `brand` marks keyboard focus, the logo, and the signed-in player.
 
-Inside a game, color carries meaning. Each seat keeps one color, from `seatColor(seat)`. `game-hold` marks a held or selected piece, `game-good` and `game-bad` mark outcomes, and `game-used` marks something spent. Text on these fills is always `game-ink`. `game-faint` is only for spent or inactive items.
+Inside a game, color carries meaning and everything else is ink, paper, and grey. Each seat keeps one color, from `seatColor(seat)`. `game-hold` marks a held or selected piece, `game-good` and `game-bad` mark outcomes, and `game-used` marks something spent. `game-soft` is a neutral grey for card tables, hovers, and quiet highlights. Text on these fills is always `game-ink`. `game-faint` is only for spent or inactive items.
 
-A new game gives its `Board` an `accent` that suits its theme: `sky`, `leaf`, `sand`, `rose`, `lilac`, `sea`, `clay`, or `stone`. The accent sets `--z-accent` for pieces, `--z-tint` for surfaces, and `--z-deep` for lines and text. Pieces take a `tone` (`accent`, `good`, `hold`, `bad`, `soft`) or a `seat` in place of raw colors.
+A new game gives its `Board` one `accent`: `sky`, `leaf`, `sand`, `rose`, `lilac`, `sea`, `clay`, or `stone`. Choose `stone`, the neutral one, when seat colors or other meaningful colors already fill the board. The accent sets `--z-accent` for pieces, `--z-tint` for a highlighted surface, and `--z-deep` for lines and text. Pieces take a `tone` (`accent`, `good`, `hold`, `bad`, `soft`) or a `seat` in place of raw colors, and only when that color tells the player something. Panels, stats, badges, and controls stay neutral by default.
 
 ## Typography
 
@@ -276,7 +276,7 @@ App pages are built from `apps/web/src/app/ui.tsx`: `Page`, `Section`, `Detail`,
 
 Games import `Board`, `Grid`, `Seats`, `Button`, `Die`, `Dice`, `Card`, `Hand`, `Trick`, `CardTable`, `TableBar`, `Piles`, `Pile`, `Spread`, `MahjongFace`, `CardChip`, `SeatTag`, `SuitMark`, `Token`, `Choice`, `Field`, `Keypad`, `Status`, `Controls`, `ToolButton`, `HintButton`, `Heading`, `Stats`, `Stat`, `Meter`, `Badge`, `Row`, `Panel`, `Tile`, `Scorecard`, `Figure`, `ShotTable`, `BallIcon`, `Playfield`, `Council`, `RoleHeader`, `Roster`, `Talk`, `VoteButtons`, `Reveal`, `Private`, `GameRecord`, `Reference`, and `VoteHistory` from `zolvery`. `game-red` is only for hearts and diamonds. A dot on a board marks a legal move and a ring marks a capture. A card that wins a trick keeps its face and takes a ring in the winner's seat color, and a dashed place marks who plays next. Mahjong tiles lead with a large numeral over one emblem per suit, and each suit differs in shape as well as color. A wide `ShotTable` stands upright on portrait screens and fits its controls on screen without scrolling. Its guide is a white line, a red mark warns of a foul, and each seat's ball carries its own mark. A `Playfield` for a real-time game fills the screen and turns the same way. Draw anything else with the same tokens. A new piece joins the kit once two games need it.
 
-A view reads from top to bottom: scores in `Seats` or `Stats`, the play area, one line of guidance, then buttons. In one-player games `Controls` is a light toolbar of pills, built from `ToolButton` and `HintButton`, with editing tools on the left, help on the right, the hint filled with the accent, and clearing as quiet text. An `AutoSwitch` there sits in a quiet row beneath. `Meter` shows progress, `Badge` a category, `Tile` a choice, `Panel` a group, and `Scorecard` a list of scores. `Figure` draws common pieces in the house style, and `Token` with `marked` gives each seat its own shape. `Grid` has `raised` and `framed` looks, `clues` beside rows and columns, and cells that can be tinted by `seat` or marked `last`, `dim`, `struck`, `empty`, or `won`. Given `hex`, `Grid` draws a board of hexagons, or holes joined by lines in the `pegs` look. `useRoll`, `useAuto`, and `AutoSwitch` handle automatic steps. Hidden-role games lead with one sentence in `RoleHeader` saying what to do now. Whatever only one player sees has a dashed outline and a lock. Players in a `Roster` carry about one short line each, and the full record of past rounds waits for the end of the game. Custom CSS uses the ready-made fonts (`--z-font-label`, `--z-font-title`, `--z-font-number`), shadows (`--z-shadow`), and the motion classes `z-appear`, `z-bump`, `z-shake`, and `z-rise`. [`guide.md`](packages/kit/src/maker/guide.md) turns this into recipes, and AI help reads it.
+A view reads from top to bottom: scores in `Seats` or `Stats`, the play area, one line of guidance, then buttons. In one-player games `Controls` is a light toolbar of pills, built from `ToolButton` and `HintButton`, with editing tools on the left, help on the right, the hint raised on a small hard shadow, and clearing as quiet text. An `AutoSwitch` there sits in a quiet row beneath. `Meter` shows progress, `Badge` a category, `Tile` a choice, `Panel` a group, and `Scorecard` a list of scores. `Figure` draws common pieces in the house style, and `Token` with `marked` gives each seat its own shape. `Grid` has `raised` and `framed` looks, `clues` beside rows and columns, and cells that can be tinted by `seat` or marked `last`, `dim`, `struck`, `empty`, or `won`. Given `hex`, `Grid` draws a board of hexagons, or holes joined by lines in the `pegs` look. `useRoll`, `useAuto`, and `AutoSwitch` handle automatic steps. Hidden-role games lead with one sentence in `RoleHeader` saying what to do now. Whatever only one player sees has a dashed grey outline and a lock on white. Players' discs stay plain unless their seat colors appear elsewhere in the game, and color is kept for the hidden side and for outcomes. Players in a `Roster` carry about one short line each, and the full record of past rounds waits for the end of the game. Custom CSS uses the ready-made fonts (`--z-font-label`, `--z-font-title`, `--z-font-number`), shadows (`--z-shadow`), and the motion classes `z-appear`, `z-bump`, `z-shake`, and `z-rise`. [`guide.md`](packages/kit/src/maker/guide.md) turns this into recipes, and AI help reads it.
 
 Game icons are simple, bold, blocky drawings in black and white with one accent color, readable at 30px.
 
@@ -287,9 +287,11 @@ Game icons are simple, bold, blocky drawings in black and white with one accent 
 - Do let the app draw setup, restart, results, sharing, and leaderboards.
 - Do label pieces for screen readers and make every move reachable by keyboard.
 - Do pair color with a mark, position, or word.
+- Do keep to one accent color per game, beside seat colors and the colors of selection and outcomes.
 - Do design the empty, loading, and error states, with errors where the game would be.
 - Don't show event logs, call logs, or debug output during play.
 - Don't put technical settings in front of players. Fold rare ones away.
 - Don't use ink outlines or hard shadows in the app around a game.
+- Don't add accent colors or tint panels for decoration.
 - Don't use gradients, glows, or soft shadows inside games. The striped back of a card is the one pattern.
 - Don't load fonts or images from the network; games ship their assets.

@@ -446,6 +446,7 @@ export default function View({
 
   const roster = (
     <Roster
+      seatColors
       seat={seat}
       picked={d.who}
       onPick={

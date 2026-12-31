@@ -91,7 +91,7 @@ export default function View({ state: s, result, move }: ViewProps<typeof game>)
   else hint = `${table.turnOf(s.turn)} Draw a line.`;
 
   return (
-    <Board accent="sand">
+    <Board accent="stone">
       <Seats scores={s.scores} compact={s.scores.length > 2} />
       <EdgeBoard
         grid={g}

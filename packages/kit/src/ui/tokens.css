@@ -19,7 +19,7 @@
   --z-faint: #a1a1aa;
   --z-rule: #e3e3e7;
   --z-used: #dcdce0;
-  --z-soft: #e7eeff;
+  --z-soft: #eeeef1;
   --z-hold: #ffd84d;
   --z-good: #5fcf95;
   --z-bad: #ff7b72;
@@ -53,6 +53,10 @@
   --z-leaf: #8fd694;
   --z-gold: #ffd84d;
   --z-wood: #d9a877;
+
+  /* What only one player sees. The dashed outline and lock mark it. */
+  --z-hush: var(--z-muted);
+  --z-hush-tint: var(--z-paper);
 
   --z-text-sm: 13px;
   --z-text-lg: 20px;

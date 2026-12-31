@@ -61,7 +61,7 @@
 }
 @media (hover: hover) {
   .w-peg[data-open]:hover {
-    background: color-mix(in srgb, var(--z-hold) 35%, white);
+    background: var(--z-used);
   }
 }
 .w-flag {
@@ -82,7 +82,7 @@
   stroke-linejoin: round;
 }
 .w-flag .w-cloth {
-  fill: var(--z-seat-1);
+  fill: var(--z-ink);
 }
 .w-stack {
   position: relative;

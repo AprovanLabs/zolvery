@@ -377,7 +377,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       goal={role && (sailing ? ROLES[role].goal : ROLES[role].late)}
       role={role && ROLES[role].name}
       art={role ? <Figure name={ROLES[role].art} color="var(--z-paper)" /> : undefined}
-      tone={free ? 'bad' : 'accent'}
+      tone={free ? 'bad' : undefined}
       cover={cover}
     />
   );
@@ -413,7 +413,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           : 'One player is secretly the stowaway.';
 
     return (
-      <Board accent="sea" width={width} className="keel">
+      <Board accent="stone" width={width} className="keel">
         <Council
           side={log}
           head={header(
@@ -529,13 +529,14 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const citable = v.done.flatMap((t, i) => ((d.stance && full) || !isSteady(t) ? [i] : []));
 
   return (
-    <Board accent="sea" width={width} className="keel">
+    <Board accent="stone" width={width} className="keel">
       <Council
         side={log}
         head={header(title, hint, news, ballot !== null ? `You voted for ${obj(ballot)}.` : '')}
       >
         {!full && <Tipped done={v.done} />}
         <Roster
+          seatColors
           seat={tile}
           onPick={talking || voting ? (i) => set({ pick: d.pick === i ? null : i }) : undefined}
           canPick={(i) => i !== me}
