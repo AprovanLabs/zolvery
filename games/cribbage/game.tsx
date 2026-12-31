@@ -59,7 +59,13 @@ export const game = defineGame({
       ],
       default: 'short',
     },
-    hints: { type: 'toggle', label: 'Show scoring hints', default: true },
+    hints: {
+      type: 'toggle',
+      label: 'Show scoring hints',
+      description:
+        'Shows what your kept hand is worth and what a card would score before you play it.',
+      default: true,
+    },
   },
   setup: ({ settings, random }) => start(LENGTHS[String(settings.length)] ?? 61, random),
   turn: acting,

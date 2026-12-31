@@ -145,6 +145,10 @@ export function checkSetting(id: string, s: unknown): Setting {
       return fail(`Unknown setting type in ${id}`);
   }
   check(fits(out, out.default), `The default of ${id} is not allowed`);
+  if (s.description !== undefined && s.description !== '') {
+    check(isText(s.description, 160), `The description of ${id} must be short text`);
+    out.description = s.description;
+  }
   return out;
 }
 

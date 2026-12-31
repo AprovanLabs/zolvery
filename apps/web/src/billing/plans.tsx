@@ -481,7 +481,7 @@ function Shown({
           value={plan}
           onChange={choose}
           options={plans.map((p) => ({ value: p, label: PLAN_NAMES[p] }))}
-          hint={PITCH[plan]}
+          about={PITCH[plan]}
         />
       )}
       <div className="plan-head">

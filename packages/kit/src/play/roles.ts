@@ -227,6 +227,7 @@ export function discussionSetting(statements = 'Statements on screen'): Setting 
   return {
     type: 'choice',
     label: 'Discussion',
+    description: 'Choose "Out loud only" to skip statements when everyone can talk.',
     options: [
       { value: 'turns', label: statements },
       { value: 'aloud', label: 'Out loud only' },
@@ -241,7 +242,12 @@ export function discussionSetting(statements = 'Statements on screen'): Setting 
  * only where remembering past rounds is central to the game.
  */
 export function recordSetting(label = 'Show past rounds during play'): Setting {
-  return { type: 'toggle', label, default: false };
+  return {
+    type: 'toggle',
+    label,
+    description: 'Keeps the full record in view. Otherwise it waits until the game ends.',
+    default: false,
+  };
 }
 
 /** A statement's argument as an object. Refuses anything else. */

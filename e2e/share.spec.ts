@@ -85,10 +85,7 @@ test('sends each move with a link of its own @phone', async ({ page, browser }) 
   await expect(button(ada.page, 'Rematch')).toBeVisible();
 });
 
-const pace = (p: Page) =>
-  p.getByRole('group', { name: 'Pace' }).getByRole('button', {
-    name: 'Turn-based',
-  });
+const pace = (p: Page) => p.getByLabel('Pace', { exact: true }).selectOption('unhurried');
 
 test('invites a friend with the first move @phone', async ({ page, browser }) => {
   const slug = await s.real('tic-tac-toe');
@@ -98,7 +95,7 @@ test('invites a friend with the first move @phone', async ({ page, browser }) =>
   const cell = (p: Page, r: number, c: number) =>
     p.frameLocator('iframe').getByRole('button', { name: new RegExp(`Row ${r}, column ${c}`) });
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
-  await pace(ada.page).click();
+  await pace(ada.page);
   await button(ada.page, 'Invite a friend').click();
   const invite = ada.page.getByRole('region', { name: 'Invite' });
   await expect(invite).toContainText('Make the first move');
@@ -130,7 +127,7 @@ test('cancels an invitation nobody accepted', async ({ page, browser }) => {
   const slug = await s.real('tic-tac-toe');
   const ada = await player(s, browser, page, 'Ada');
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
-  await pace(ada.page).click();
+  await pace(ada.page);
   await button(ada.page, 'Invite a friend').click();
   await button(ada.page, 'Cancel invite').click();
   const link = ada.page.url();
@@ -147,8 +144,8 @@ test('starts a group game once everyone invited accepts @phone', async ({ page, 
   );
   const copied = await listen(ada.page, false);
   await ada.page.goto(`${s.url}/play/${slug}?mode=online`);
-  await pace(ada.page).click();
-  await ada.page.getByRole('group', { name: 'Players' }).getByRole('button', { name: '3' }).click();
+  await pace(ada.page);
+  await ada.page.getByLabel('Players', { exact: true }).selectOption('3');
   await expect(ada.page.getByText(/as soon as 2 friends accept/)).toBeVisible();
   await button(ada.page, 'Invite friends').click();
   await expect(ada.page.getByRole('heading', { name: 'Invite your friends' })).toBeVisible();

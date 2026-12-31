@@ -33,7 +33,6 @@ import {
   BarButton,
   Button,
   ButtonLink,
-  ChoiceRow,
   Detail,
   Dialog,
   Load,
@@ -42,6 +41,7 @@ import {
   Page,
   Problem,
   Section,
+  SelectRow,
   Spinner,
   Strip,
   SwitchRow,
@@ -433,7 +433,7 @@ function Setup({ table, game, me, act }: Props) {
         />
       )}
       {offersBots && (
-        <ChoiceRow<Strength | 'off'>
+        <SelectRow<Strength | 'off'>
           label="Computer players"
           value={bots?.strength ?? 'off'}
           options={[{ value: 'off', label: 'Off' }, ...LEVELS]}
@@ -456,7 +456,7 @@ function Setup({ table, game, me, act }: Props) {
         />
       )}
       {offersBots && bots && m.seats.max > low && (
-        <ChoiceRow
+        <SelectRow
           label="Players in total"
           value={bots.seats}
           options={Array.from({ length: m.seats.max - low + 1 }, (_, i) => ({
@@ -482,7 +482,7 @@ function Settings({ table, game, act }: Props) {
     <div className={edits ? 'table-settings options' : 'table-settings'}>
       {edits ? (
         <SettingsForm
-          open
+          fold
           defs={defs}
           value={table.settings}
           onChange={(settings) => act('settings', { settings })}
@@ -492,7 +492,7 @@ function Settings({ table, game, act }: Props) {
           const d = defs[id];
           const v = shown[id] ?? d.default;
           return (
-            <Detail key={id} label={d.label}>
+            <Detail key={id} label={d.label} hint={d.description}>
               {d.type === 'choice'
                 ? (d.options.find((o) => o.value === v)?.label ?? String(v))
                 : d.type === 'toggle'

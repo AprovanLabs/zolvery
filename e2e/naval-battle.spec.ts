@@ -63,8 +63,8 @@ test('places a fleet and trades shots in Naval Battle @phone', async ({ page }) 
   await expect(status).toHaveText(/^Bot (missed|hit a ship) at [a-j]\d+\. Your shot\.$/);
 
   await toSetup(page);
-  await expect(page.getByRole('group', { name: 'Difficulty' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Pass and play' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Difficulty' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Opponent' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

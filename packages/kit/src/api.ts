@@ -29,10 +29,15 @@ export interface Random {
 
 // Settings
 
-export type Setting =
-  | { type: 'choice'; label: string; options: { value: string; label: string }[]; default: string }
-  | { type: 'number'; label: string; min: number; max: number; default: number }
-  | { type: 'toggle'; label: string; default: boolean };
+/**
+ * A choice players make before a game. `description` is one short sentence
+ * shown under the label, for a setting newcomers may not know.
+ */
+export type Setting = { label: string; description?: string } & (
+  | { type: 'choice'; options: { value: string; label: string }[]; default: string }
+  | { type: 'number'; min: number; max: number; default: number }
+  | { type: 'toggle'; default: boolean }
+);
 
 export type SettingValue = string | number | boolean;
 export type Settings = Record<string, SettingValue>;

@@ -20,7 +20,7 @@ test('sets up, leaves, and continues a local game @phone', async ({ page }) => {
   expect(await fits(page)).toBe(true);
 
   await choose(page, 'Opponent', 'person');
-  await expect(page.getByRole('group', { name: 'Difficulty' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Difficulty' })).toHaveCount(0);
   await startGame(page);
   await expect(page).toHaveURL(/mode=local/);
   await cell(page).click();
@@ -145,4 +145,49 @@ export default function View({ move }) {
   await page.getByRole('switch', { name: 'Long game' }).check();
   await page.getByRole('button', { name: 'Open a table' }).click();
   await expect(page).toHaveURL(/\/table\//);
+});
+
+test('explains settings that have a description @phone', async ({ page }) => {
+  const slug = await s.custom(`
+import { Board, Button, defineGame } from 'zolvery';
+export const game = defineGame({
+  name: 'Explained',
+  seats: 1,
+  settings: {
+    wind: { type: 'choice', label: 'Wind', description: 'Pushes every throw sideways.', default: 'calm', options: [{ value: 'calm', label: 'Calm' }, { value: 'gale', label: 'A strong gale from the west' }] },
+    rounds: { type: 'number', label: 'Rounds', description: 'How many throws you get.', min: 1, max: 9, default: 3 },
+    fog: { type: 'toggle', label: 'Fog', description: 'Hides the target until you throw.', default: false },
+    plain: { type: 'toggle', label: 'Plain', default: false },
+  },
+  setup: () => ({ n: 0 }),
+  moves: { go(s) { s.n++; } },
+  end: (s) => (s.n >= 2 ? { winners: [0] } : null),
+});
+export default function View({ move }) {
+  return <Board><Button onClick={() => move('go')}>Go</Button></Board>;
+}`);
+  await page.goto(`${s.url}/play/${slug}`);
+  const wind = page.getByRole('combobox', { name: 'Wind', exact: true });
+  await expect(wind).toHaveAccessibleDescription('Pushes every throw sideways.');
+  await expect(page.getByText('Hides the target until you throw.')).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Fog', exact: true })).toHaveAccessibleDescription(
+    'Hides the target until you throw.',
+  );
+  const rounds = page.getByRole('spinbutton', { name: 'Rounds', exact: true });
+  await expect(rounds).toHaveAccessibleDescription('How many throws you get.');
+  await expect(page.getByRole('switch', { name: 'Plain' })).toHaveAccessibleDescription('');
+  await rounds.fill('12');
+  await rounds.press('Enter');
+  await expect(rounds).toHaveValue('9');
+  // The whole row opens the menu.
+  const box = (await page.getByText('Wind', { exact: true }).boundingBox())!;
+  expect(
+    await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.tagName,
+      [box.x + 4, box.y + 4],
+    ),
+  ).toBe('SELECT');
+  await choose(page, 'Wind', 'gale');
+  expect(await fits(page)).toBe(true);
+  await startGame(page);
 });
