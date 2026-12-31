@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Oven Hours</title>
+  <path d="M28 214V128a100 100 0 0 1 200 0v86z" fill="#ff9a62"/>
+  <path d="M70 214v-66a58 58 0 0 1 116 0v66z"/>
+  <path d="M94 196c-6-30 14-46 34-46s40 16 34 46z" fill="#ff9a62" stroke-width="11"/>
+  <path d="M18 220h220" fill="none"/>
+</svg>

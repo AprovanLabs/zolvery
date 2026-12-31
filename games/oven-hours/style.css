@@ -1,0 +1,424 @@
+.oven-hours {
+  gap: 14px;
+}
+.oven-hours [data-kind] {
+  --oh-fill: var(--z-used);
+}
+.oven-hours [data-kind="recipe"] {
+  --oh-fill: var(--z-accent);
+}
+.oven-hours [data-kind="helper"] {
+  --oh-fill: var(--z-faint);
+}
+
+/* Marks and drawings */
+.oven-hours .oh-art {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.oh-art path {
+  stroke: var(--z-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.oven-hours .oh-mark {
+  display: block;
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+}
+.oh-mark path {
+  fill: var(--z-paper);
+  stroke: var(--z-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.oh-mark[data-of="point"] path {
+  fill: var(--z-accent);
+  stroke-width: 2.2;
+}
+.oh-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  white-space: nowrap;
+}
+.oh-amount b {
+  font: 800 1em / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cards */
+.oven-hours .oh-card.z-card[data-face] {
+  --z-w: var(--oh-w);
+  width: var(--oh-w);
+  height: var(--oh-h);
+  border-radius: 12px;
+}
+.oven-hours .oh-card.z-card[data-mark]::after {
+  content: none;
+}
+.oh-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 6px 4px;
+  color: var(--z-ink);
+}
+.oh-name {
+  max-width: 100%;
+  overflow: hidden;
+  font: 700 13px / 1.2 var(--z-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.oh-gives {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 1.15em;
+  font-size: 16px;
+}
+
+/* This turn */
+.oh-table.z-table {
+  gap: 8px;
+  padding: 12px 16px 14px;
+}
+.oh-title {
+  color: var(--z-ink);
+  font: 700 14px / 1.3 var(--z-body);
+}
+.oh-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--z-ink);
+  font-size: 16px;
+}
+.oh-sum small {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.oven-hours .oh-hand.z-hand {
+  --oh-h: 112px;
+  --oh-w: min(88px, calc((100cqw - 6px * var(--z-n)) / (var(--z-n) + 1)));
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 2px 0 4px;
+}
+.oven-hours .oh-played.z-card[data-face] {
+  --z-lift: 0px;
+  border-width: var(--z-line-thin);
+  box-shadow: none;
+}
+.oven-hours .oh-played.z-card[data-mark] {
+  box-shadow: inset 0 0 0 2px var(--z-ink);
+}
+.oven-hours .oh-played .oh-art {
+  width: min(46px, 80%);
+  height: 46px;
+}
+.oven-hours .oh-many .oh-gives {
+  gap: 4px;
+  font-size: 14px;
+}
+
+/* Next turn */
+.oh-next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: var(--z-line-thin) solid var(--z-used);
+}
+.oh-next-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 96px;
+}
+.oven-hours .oh-coming-row.z-spread {
+  --oh-w: 40px;
+  --oh-h: 40px;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+}
+.oven-hours .oh-coming.z-card[data-face] {
+  border: var(--z-line-thin) solid var(--z-faint);
+  border-radius: 10px;
+  box-shadow: none;
+}
+.oven-hours .oh-coming.z-card[data-mark] {
+  border-color: var(--z-ink);
+  outline: none;
+  background: var(--z-hold);
+}
+.oh-coming .oh-face {
+  padding: 0;
+}
+.oven-hours .oh-coming .oh-art {
+  width: 26px;
+  height: 26px;
+}
+.oh-coming .oh-name {
+  display: none;
+}
+
+/* Shelf */
+.oh-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+.oh-shelf .z-bar {
+  padding-inline: 4px;
+}
+.oh-key {
+  display: inline-flex;
+  gap: 12px;
+  font: var(--z-font-label);
+}
+.oh-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.oh-key .oh-mark {
+  width: 15px;
+  height: 15px;
+}
+.oven-hours .oh-offers.z-hand {
+  --oh-w: calc((100cqw - 40px) / 5);
+  --oh-h: 196px;
+  gap: 14px 10px;
+  padding: 10px 0 6px;
+}
+.oven-hours .oh-offer.z-card[data-face] {
+  border-radius: 14px;
+}
+.oh-offer .oh-face {
+  justify-content: flex-start;
+  padding: 8px 6px 8px;
+}
+.oh-price {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: var(--z-pill);
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font-size: 15px;
+}
+.oh-price .oh-mark path {
+  stroke: var(--z-paper);
+  fill: none;
+}
+.oh-have {
+  position: absolute;
+  top: 11px;
+  right: 9px;
+  color: var(--z-muted);
+  font: 700 13px / 1.2 var(--z-body);
+}
+.oven-hours .oh-offer .oh-art {
+  width: 56px;
+  height: 56px;
+  margin-top: 18px;
+}
+.oh-offer .oh-name {
+  font: 800 16px / 1.25 var(--z-display);
+}
+.oh-offer .oh-gives {
+  font-size: 17px;
+}
+.oh-offer .oh-gives:has(> :nth-child(3)) {
+  gap: 5px;
+  font-size: 15px;
+}
+.oh-extra {
+  display: block;
+  margin-top: auto;
+  color: var(--z-ink);
+  font: 600 12.5px / 1.2 var(--z-body);
+  text-wrap: balance;
+}
+.oh-extra .oh-amount {
+  vertical-align: -2px;
+}
+.oh-extra[data-plain] {
+  color: var(--z-muted);
+  font-weight: 500;
+}
+.oven-hours .oh-offer.z-card[data-face]:has([data-short]):not([aria-pressed="true"]) {
+  border-color: var(--z-faint);
+  border-style: dashed;
+  box-shadow: none;
+}
+.oh-face[data-short] .oh-art {
+  opacity: 0.45;
+}
+.oh-face[data-short] .oh-price {
+  background: var(--z-muted);
+}
+.oven-hours .oh-offer.z-card[aria-pressed="true"] {
+  transform: translateY(-6px);
+  box-shadow: 0 8px 0 var(--z-ink);
+}
+.oh-offer[aria-pressed="true"] :is(.oh-have, .oh-extra[data-plain]) {
+  color: var(--z-ink);
+}
+
+.oven-hours .z-status {
+  min-height: 44px;
+}
+
+/* Deck and totals */
+.oh-deck {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 6px 20px;
+  padding: 0;
+  list-style: none;
+}
+.oh-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.oh-deck .oh-row {
+  display: flex;
+}
+.oh-deck b {
+  margin-left: auto;
+}
+.oven-hours .oh-row .oh-art {
+  width: 26px;
+  height: 26px;
+}
+.oven-hours .oh-final {
+  width: 100%;
+  max-width: 420px;
+}
+
+@media (max-width: 560px) {
+  .oven-hours {
+    gap: 10px;
+  }
+  .oh-table.z-table {
+    gap: 6px;
+    padding: 10px 10px 10px;
+  }
+  .oven-hours .oh-hand.z-hand {
+    --oh-h: 96px;
+    --oh-w: min(80px, calc((100cqw - 4px * var(--z-n)) / (var(--z-n) + 1)));
+    gap: 4px;
+  }
+  .oven-hours .oh-played .oh-art {
+    height: 38px;
+    width: min(38px, 84%);
+  }
+  .oh-played .oh-name {
+    font-size: 12px;
+  }
+  .oh-played .oh-gives {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .oven-hours .oh-many .oh-played .oh-name {
+    display: none;
+  }
+  .oven-hours .oh-many .oh-gives {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .oven-hours .oh-many .oh-face {
+    padding-inline: 1px;
+  }
+  .oven-hours .oh-many .oh-amount {
+    gap: 1px;
+  }
+  .oh-next {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: 2px;
+    padding-top: 8px;
+  }
+  .oh-next-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .oven-hours .oh-coming-row.z-spread {
+    --oh-w: min(36px, 11%);
+    --oh-h: 36px;
+    justify-content: center;
+    gap: 4px;
+  }
+  .oven-hours .oh-coming .oh-art {
+    width: 24px;
+    height: 24px;
+  }
+  .oven-hours .oh-offers.z-hand {
+    --oh-w: calc((100cqw - 16px) / 3);
+    --oh-h: 156px;
+    gap: 12px 8px;
+    padding-top: 8px;
+  }
+  .oh-offer .oh-face {
+    gap: 2px;
+    padding: 6px 4px 7px;
+  }
+  .oh-price {
+    top: 5px;
+    left: 5px;
+    height: 24px;
+    padding: 0 5px;
+    font-size: 14px;
+  }
+  .oh-have {
+    top: 9px;
+    right: 7px;
+  }
+  .oven-hours .oh-offer .oh-art {
+    width: 40px;
+    height: 40px;
+    margin-top: 14px;
+  }
+  .oh-offer .oh-name {
+    font-size: 15px;
+  }
+  .oh-offer .oh-gives {
+    gap: 5px;
+    font-size: 15px;
+  }
+  .oh-offer .oh-gives:has(> :nth-child(3)) {
+    gap: 4px;
+    font-size: 14px;
+  }
+  .oh-extra {
+    font-size: 12px;
+  }
+}
