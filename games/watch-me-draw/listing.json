@@ -1,6 +1,6 @@
 {
   "category": "party",
-  "tags": ["classic", "creative", "cooperative"],
+  "tags": ["in-person", "clue-giving", "creative", "classic"],
   "length": "medium",
   "aliases": [
     "picture charades",
@@ -8,5 +8,9 @@
     "draw and guess",
     "sketch and guess",
     "guess the drawing"
-  ]
+  ],
+  "group": {
+    "min": 2,
+    "max": 12
+  }
 }
