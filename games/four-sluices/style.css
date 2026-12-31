@@ -1,0 +1,373 @@
+.fs-art {
+  display: block;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fs-art .water {
+  fill: var(--z-accent);
+  stroke: none;
+}
+.fs-art .ripple {
+  stroke: var(--z-deep);
+  stroke-width: 2;
+}
+.fs-art .sail {
+  fill: var(--z-paper);
+}
+.fs-art .hull {
+  fill: var(--z-ink);
+}
+.fs-art .ink {
+  fill: var(--z-ink);
+}
+.fs-art .plank {
+  fill: var(--z-soft);
+}
+.fs-art .post {
+  fill: var(--z-paper);
+}
+.fs-art .jam circle {
+  fill: var(--z-ink);
+}
+.fs-art .jam path {
+  stroke: var(--z-paper);
+  stroke-width: 3;
+}
+.fs-art text {
+  fill: var(--z-faint);
+  stroke: none;
+  font: 800 28px / 1 var(--z-display);
+}
+.fs-emblem {
+  width: 30px;
+  height: 30px;
+  stroke-width: 3.4;
+}
+
+.fs-meters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+  max-width: 620px;
+}
+.fs-meters > div {
+  display: grid;
+  gap: 4px;
+}
+.fs-meters .z-meter {
+  justify-content: stretch;
+}
+.fs-meters small {
+  color: var(--z-muted);
+  font-size: 12.5px;
+}
+
+/* The ring: four sluices on a loop that runs clockwise from the top left. */
+.fs-ring {
+  --fs-gap: 44px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 1fr);
+  gap: var(--fs-gap);
+  width: 100%;
+  max-width: 620px;
+  padding-top: 8px;
+}
+.fs-loop {
+  position: absolute;
+  inset: calc(25% - 8px - var(--fs-gap) / 4) 22px calc(25% - 10px - var(--fs-gap) / 4);
+  border: 26px solid var(--z-accent);
+  border-radius: 40px;
+}
+.fs-flow {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  color: var(--z-ink);
+}
+.fs-flow[data-lit] {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.fs-flow[data-s="0"] {
+  left: 50%;
+  top: calc(25% + 5px - var(--fs-gap) / 4);
+}
+.fs-flow[data-s="1"] {
+  left: calc(100% - 35px);
+  top: calc(50% + 4px);
+}
+.fs-flow[data-s="2"] {
+  left: 50%;
+  top: calc(75% + 3px + var(--fs-gap) / 4);
+}
+.fs-flow[data-s="3"] {
+  left: 35px;
+  top: calc(50% + 4px);
+}
+.fs-current {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fs-spot {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.fs-spot[data-s="0"] {
+  grid-area: 1 / 1;
+}
+.fs-spot[data-s="1"] {
+  grid-area: 1 / 2;
+}
+.fs-spot[data-s="2"] {
+  grid-area: 2 / 2;
+}
+.fs-spot[data-s="3"] {
+  grid-area: 2 / 1;
+}
+
+.fs-spot .fs-sluice {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  justify-content: flex-start;
+  padding: 14px 10px 12px;
+  border-width: var(--z-line);
+}
+.fs-spot .fs-sluice > b {
+  width: 100%;
+}
+.fs-spot button.fs-sluice:disabled {
+  border-color: var(--z-used);
+  color: var(--z-muted);
+  transform: none;
+}
+.fs-spot .fs-sluice:is([data-selected], [aria-pressed="true"]) {
+  background: var(--z-paper);
+}
+.fs-spot[data-out="open"][data-boat] .fs-sluice {
+  border-color: var(--z-deep);
+  box-shadow: inset 0 0 0 2px var(--z-accent);
+}
+.fs-spot[data-out="jammed"] .fs-sluice {
+  box-shadow: var(--z-shadow-sm);
+}
+.fs-spot[data-reach] button.fs-sluice {
+  border-style: dashed;
+  border-color: var(--z-deep);
+  color: var(--z-ink);
+}
+
+.fs-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.fs-name {
+  font: 800 20px / 1.1 var(--z-display);
+}
+.fs-gate {
+  width: 100%;
+  max-width: 210px;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.fs-spot[data-off]:not([data-reach]) .fs-gate {
+  opacity: 0.5;
+}
+.fs-gate[data-out="open"] .door {
+  transform: translateY(-14px);
+  animation: fs-lift calc(var(--z-speed) * 4) ease-out backwards;
+}
+.fs-gate[data-out="open"] .boat {
+  transform: translateX(98px);
+  animation: fs-sail calc(var(--z-speed) * 6) 150ms ease-in-out backwards;
+}
+.fs-gate[data-out="shut"] .boat,
+.fs-gate[data-out="jammed"] .boat {
+  opacity: 0.55;
+}
+.fs-gate[data-out="jammed"] .door {
+  transform: rotate(-10deg);
+  transform-origin: 79px 46px;
+}
+.fs-gate[data-out="jammed"] .plank {
+  fill: var(--z-faint);
+}
+.fs-gate[data-out="jammed"] {
+  animation: z-shake calc(var(--z-speed) * 3) ease-in-out;
+}
+@keyframes fs-lift {
+  from {
+    transform: translateY(0);
+  }
+}
+@keyframes fs-sail {
+  from {
+    transform: translateX(0);
+  }
+}
+
+.fs-state {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.fs-spot[data-boat] .fs-state {
+  color: var(--z-ink);
+}
+.fs-spot[data-out="open"][data-boat] .fs-state {
+  color: var(--z-deep);
+}
+.fs-spot[data-out="jammed"] .fs-state {
+  padding: 1px 8px;
+  border-radius: var(--z-pill);
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.fs-spot[data-secret] .fs-state {
+  padding: 0 7px;
+  border: 1.5px dashed var(--z-hush);
+  border-radius: var(--z-pill);
+  background: var(--z-hush-tint);
+}
+
+.fs-crew {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
+  gap: 4px;
+  min-height: 52px;
+  width: 100%;
+}
+.fs-who {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 8px;
+  border: 1.5px solid var(--z-used);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 600 13px / 1.3 var(--z-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fs-who i {
+  font-style: normal;
+  color: var(--z-muted);
+}
+.fs-crew[data-past] .fs-who {
+  border-style: dashed;
+  color: var(--z-muted);
+}
+.fs-who[data-near] {
+  border-color: var(--z-ink);
+  border-style: dashed;
+}
+.fs-who[data-me] {
+  border-color: var(--z-ink);
+  background: var(--z-accent);
+  color: var(--z-ink);
+}
+.fs-who[data-me] i {
+  color: var(--z-ink);
+}
+.fs-who[data-culprit],
+.fs-who[data-culprit] i {
+  border-color: var(--z-ink);
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.fs-tag {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 1px 8px;
+  border: 1.5px solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  font: 700 11.5px / 1.3 var(--z-body);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.fs-look {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.fs-look .z-choice button {
+  min-width: 38px;
+  padding: 0 10px;
+}
+.fs-told {
+  font-weight: 600;
+  text-align: center;
+}
+.fs-log {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.fs-cell {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.fs-key {
+  color: var(--z-muted);
+  font-size: var(--z-text-sm);
+}
+.fs-help {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  line-height: 1.4;
+}
+@container (max-width: 480px) {
+  .fs-ring {
+    --fs-gap: 32px;
+  }
+  .fs-spot .fs-sluice {
+    padding: 12px 6px 8px;
+  }
+  .fs-name {
+    font-size: 17px;
+  }
+  .fs-who {
+    padding: 1px 6px;
+    font-size: 12px;
+  }
+  .fs-meters {
+    gap: 16px;
+  }
+}
+.fs-spot[data-s="2"] .fs-tag {
+  left: 8px;
+  translate: none;
+}
+.fs-spot[data-s="3"] .fs-tag {
+  left: auto;
+  right: 8px;
+  translate: none;
+}
