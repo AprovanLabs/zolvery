@@ -1,0 +1,161 @@
+.canasta {
+  gap: 8px;
+}
+.canasta .qc-table {
+  gap: 10px;
+  padding: 6px 10px 10px;
+}
+.canasta .z-status {
+  min-height: 44px;
+}
+
+/* Each player's sets. */
+.qc-side {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: calc(96px * var(--z-grow-cards, 1));
+}
+.qc-side .z-cardfield {
+  gap: 20px 12px;
+  padding: 8px 0 14px;
+}
+.qc-side .z-empty {
+  font-size: 14px;
+}
+.qc-side .z-cardgroup > .z-card + .z-card {
+  margin-left: calc(var(--z-w) * -0.58);
+}
+.qc-side .z-cardgroup-tag {
+  bottom: -11px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.qc-side .z-cardgroup[data-dim] {
+  opacity: 0.55;
+}
+
+/* Wild 2s wear a star. */
+.canasta .z-card[data-card^="2"] .z-card-corner .z-suit,
+.canasta .z-card[data-card^="2"] .z-card-pip .z-suit {
+  visibility: hidden;
+}
+.canasta .z-card[data-card^="2"] .z-card-corner::after {
+  content: "★";
+  position: absolute;
+  bottom: -0.04em;
+  font: 700 calc(var(--z-w) * 0.3) / 1 var(--z-body);
+  letter-spacing: 0;
+}
+.canasta .z-card[data-card^="2"] .z-card-pip::after {
+  content: "WILD";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0.15em 0.3em;
+  border-radius: 0.3em;
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font: 800 calc(var(--z-w) * 0.17) / 1.1 var(--z-body);
+  letter-spacing: 0.02em;
+}
+
+/* The deck and the discard pile. */
+.canasta .qc-table > .qc-piles {
+  gap: 28px;
+  padding: 12px 8px 10px;
+  border-block: 2px dashed var(--z-used);
+}
+.canasta .qc-deck {
+  --z-card-w: 64px;
+  min-width: 96px;
+}
+.canasta .qc-pile {
+  --z-card-w: 84px;
+  --z-fan-room: calc(100cqw - 140px);
+  min-width: 120px;
+}
+.canasta .z-pile-note {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  font-size: 14px;
+}
+.canasta .qc-pile .z-pile-note {
+  color: var(--z-ink);
+  font-weight: 700;
+}
+.qc-go {
+  padding: 3px 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font-weight: 700;
+}
+.qc-go[data-soft] {
+  background: var(--z-paper);
+  color: var(--z-ink);
+}
+
+.canasta .qc-acts {
+  min-height: 52px;
+}
+.qc-acts .z-button {
+  min-width: 112px;
+  padding-inline: 16px;
+}
+
+.qc-recap {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+  margin-block: 8px;
+}
+.qc-scores {
+  width: 100%;
+}
+.qc-scores .z-score {
+  grid-template-columns: minmax(0, 1fr) repeat(2, 84px);
+}
+
+@media (max-width: 460px) {
+  .canasta {
+    gap: 4px;
+  }
+  .canasta .qc-table {
+    gap: 4px;
+    padding: 4px 8px 6px;
+  }
+  .qc-side {
+    --z-grow-cards: 0.8;
+    min-height: 76px;
+  }
+  .qc-side .z-cardfield {
+    gap: 18px 8px;
+    padding: 6px 0 12px;
+  }
+  .canasta .qc-table > .qc-piles {
+    gap: 12px;
+    padding: 10px 0 6px;
+  }
+  .canasta .qc-deck {
+    --z-card-w: 52px;
+    min-width: 84px;
+  }
+  .canasta .qc-pile {
+    --z-card-w: 66px;
+    --z-fan-room: calc(100cqw - 100px);
+    min-width: 110px;
+  }
+  .qc-go {
+    padding: 2px 9px;
+    font-size: 13px;
+  }
+  .qc-acts .z-button {
+    min-width: 0;
+    padding-inline: 12px;
+  }
+}

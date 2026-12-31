@@ -881,6 +881,32 @@ button.z-card[data-face]:focus-visible {
 .z-pile[data-spread="down"] .z-stack {
   height: calc(var(--z-card-w) * 1.4 + var(--z-n) * var(--z-step));
 }
+.z-pile[data-spread="right"] {
+  --z-card-w: min(76px, 40cqw);
+  /* Long rows close up to fit `--z-fan-room`. */
+  --z-step: min(
+    calc(var(--z-card-w) * 0.42),
+    calc((var(--z-fan-room, 100cqw) - var(--z-card-w)) / max(1, var(--z-n)))
+  );
+}
+/* A row of cards takes the width it needs beside the other piles. */
+.z-piles:has(> .z-pile[data-spread="right"]) {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  justify-content: center;
+  align-items: end;
+}
+.z-pile[data-spread="right"] .z-stack {
+  width: calc(var(--z-card-w) + var(--z-n) * var(--z-step));
+}
+.z-pile[data-spread="right"] .z-stack > .z-card[data-face] {
+  left: calc(var(--i, 0) * var(--z-step));
+  top: 0;
+}
+.z-pile[data-spread="right"] .z-stack > .z-card:not(:last-child) .z-card-pip {
+  visibility: hidden;
+}
 .z-stack > .z-card[data-face] {
   --z-lift: 3px;
   position: absolute;

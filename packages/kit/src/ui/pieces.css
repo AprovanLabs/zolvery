@@ -63,7 +63,7 @@
   font: inherit;
 }
 /* A few piles sit together in the middle of the table. */
-.z-board[data-accent] .z-table > .z-piles:not(:has(> :nth-child(4))) {
+.z-board[data-accent] .z-table > .z-piles:not(:has(> :nth-child(4), > [data-spread="right"])) {
   grid-template-columns: repeat(var(--z-cols), minmax(0, 110px));
   justify-content: center;
 }
@@ -1607,7 +1607,9 @@ button.z-score > b {
 .z-hand[data-grown] > .z-card[data-face] {
   --z-w: var(--z-fan-w);
 }
-.z-board[data-accent]:where([data-fill]) .z-table > .z-piles:not(:has(> :nth-child(4))) {
+.z-board[data-accent]:where([data-fill])
+  .z-table
+  > .z-piles:not(:has(> :nth-child(4), > [data-spread="right"])) {
   grid-template-columns: repeat(var(--z-cols), minmax(0, calc(110px * var(--z-grow-cards, 1))));
 }
 :where(.z-board[data-fill]) .z-tile {

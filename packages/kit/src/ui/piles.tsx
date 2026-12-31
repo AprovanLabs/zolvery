@@ -199,7 +199,8 @@ export function Piles({
 }
 
 /**
- * A pile of cards, the last on top. `spread="down"` fans them into a column.
+ * A pile of cards, the last on top. `spread="down"` fans them into a column
+ * and `spread="right"` into a row.
  * Give `count` for a face-down stock. Piles work with `useMove`.
  */
 export function Pile({
@@ -222,8 +223,8 @@ export function Pile({
   cards?: readonly (PlayingCard | null)[];
   /** Draws that many face-down cards when `cards` is empty. */
   count?: number;
-  /** `down` shows every card in a column. */
-  spread?: 'down';
+  /** `down` shows every card in a column, `right` in a row. */
+  spread?: 'down' | 'right';
   /** Hears the index of the card pressed, or -1 for an empty pile. */
   onPick?: (index: number) => void;
   /** Hears a double press, such as to send a card home. */
@@ -258,8 +259,9 @@ export function Pile({
   });
   const n = cards.length || count || 0;
   const down = spread === 'down';
+  const fanned = !!spread;
   const shown: { c: PlayingCard | null; i: number }[] = cards.length
-    ? down
+    ? fanned
       ? cards.map((c, i) => ({ c, i }))
       : [{ c: cards[cards.length - 1], i: cards.length - 1 }]
     : n
@@ -271,7 +273,7 @@ export function Pile({
   const top = cards[cards.length - 1];
   const what = !n
     ? 'empty'
-    : down
+    : fanned
       ? cards.flatMap((c) => (c ? [cardName(c)] : [])).join(', ') || `${n} face down`
       : top
         ? cardName(top)
@@ -286,7 +288,7 @@ export function Pile({
     'aria-label': `${label}: ${what}${target ? ', move here' : ''}`,
     'data-spread': spread,
     'data-target': target || undefined,
-    'data-deep': (!down && n > 1) || undefined,
+    'data-deep': (!fanned && n > 1) || undefined,
     style: vars({ '--z-n': Math.max(0, shown.length - 1) }),
   };
   const body = (
