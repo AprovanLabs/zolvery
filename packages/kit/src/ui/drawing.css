@@ -150,3 +150,22 @@
   width: 17px;
   height: 17px;
 }
+/* A filling pad in a low, wide room keeps its tools beside the paper. */
+.z-sketchpad[data-beside] {
+  flex-direction: row;
+  min-height: 0;
+}
+.z-sketchpad[data-beside] .z-sketchpad-tools {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: start;
+}
+.z-sketchpad[data-beside] .z-sketchpad-tools .z-tool {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-inline: 8px;
+}
+.z-sketchpad[data-beside] .z-sketchpad-tools .z-sketchpad-pen {
+  grid-column: auto;
+  width: 44px;
+}
