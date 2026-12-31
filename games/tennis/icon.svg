@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Tennis</title>
+  <g transform="rotate(40 110 120)">
+    <rect x="98" y="150" width="24" height="84" rx="8" fill="#111"/>
+    <ellipse cx="110" cy="96" rx="58" ry="68" fill="#8fd694"/>
+    <path d="M92 40v112M128 40v112M58 78h104M58 114h104" fill="none" stroke-width="8"/>
+  </g>
+  <circle cx="196" cy="190" r="36"/>
+  <path d="M170 168c16 12 16 32 0 44" fill="none" stroke-width="9"/>
+</svg>
