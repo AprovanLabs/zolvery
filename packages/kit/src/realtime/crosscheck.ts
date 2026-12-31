@@ -4,7 +4,7 @@ import type { PackedGame } from '../compile';
 import type { ExtraCheck } from '../maker/check';
 import { isVersus } from '../runtime/manifest';
 import type { Match, MatchConfig } from '../runtime/protocol';
-import { type Executor, type Rules, sandboxRules } from '../runtime/rules';
+import { type Executor, loaderOf, type Rules, sandboxRules } from '../runtime/rules';
 import { VERSUS } from './link';
 import { unsteady } from './scan';
 import { REPLAY, replayBots, replayTape, sparring, type Tape } from './tape';
@@ -126,10 +126,14 @@ export function crossCheck(executor: Executor, record: Recorder): ExtraCheck {
         if (Date.now() > deadline) explain({ kind: 'budget' });
       };
 
-      const full = sandboxRules(executor, program);
+      const full = sandboxRules(executor, program, loaderOf(game.data ?? {}));
       const start = await full.call('start', config).catch(explain);
       if (start.result) throw new Error('This game is over before it starts');
-      const recorded = await record(game, config, owner);
+      // The other engine can't load data, so it is handed what this one loaded.
+      const given = Object.keys(game.data ?? {}).length
+        ? { ...config, content: start.content }
+        : config;
+      const recorded = await record(game, given, owner);
       if (recorded && 'error' in recorded)
         throw new Error(`The sample run failed on this device: ${recorded.error}`);
 

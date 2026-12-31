@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { play } from 'zolvery/test';
-import { game, puzzles, TRIES } from './game';
+import { gameData, play } from 'zolvery/test';
+import { game, PER_FILE, TRIES } from './game';
 import { guestOf, misplaced, parse } from './seating';
 
 const PLAN = 'sun: sunflower, sunset; dog: hot dog, doghouse; tea: teacup, green tea';
@@ -12,12 +12,29 @@ const RIGHT = [
 const SWAP = [['hot', 'set'], ['flower', 'house'], RIGHT[2]];
 const OTHER = [RIGHT[0], ['cup', 'house'], ['hot', 'green']];
 
+const bank = (level: string) => {
+  const all = gameData<string[]>();
+  const out: string[] = [];
+  for (let i = 0; all[`${level}/${i}`]; i++) {
+    expect(all[`${level}/${i}`]).toHaveLength(PER_FILE);
+    out.push(...all[`${level}/${i}`]);
+  }
+  return out;
+};
+
 describe('table for three', () => {
   it('keeps a bank of seating plans', () => {
-    expect(puzzles.count('medium')).toBe(400);
-    for (let i = 0; i < 400; i += 20)
-      expect(parse(puzzles.get('medium', i))[0].guests).toHaveLength(3);
-    expect(parse(puzzles.get('hard', 0))[0].guests).toHaveLength(4);
+    const medium = bank('medium');
+    expect(medium).toHaveLength(400);
+    for (let i = 0; i < 400; i += 20) expect(parse(medium[i])[0].guests).toHaveLength(3);
+    expect(parse(bank('hard')[0])[0].guests).toHaveLength(4);
+  });
+
+  it('loads one file of the chosen level', async () => {
+    const m = await play(game, { daily: false, settings: { level: 'hard' } });
+    expect(m.match.content).toHaveLength(PER_FILE);
+    expect(bank('hard')).toContain((m.match.content as string[])[0]);
+    expect(m.state.level).toBe('hard');
   });
 
   it('reads phrases and counts misplaced guests', () => {

@@ -13,6 +13,7 @@ import type {
 } from '../api';
 import type { Trace } from '../realtime/trace';
 import type { Seed } from './chance';
+import type { Wanted } from './data';
 
 /** Bumped whenever the engine's wire format or behavior changes incompatibly. */
 export const RUNTIME_VERSION = 1;
@@ -168,4 +169,7 @@ export type Operation = keyof Operations;
 /** The function a compiled rules bundle evaluates to. */
 export type Guest = (op: Operation, input: unknown) => Reply;
 
-export type Reply = { ok: true; value: unknown } | { ok: false; error: string };
+export type Reply =
+  | { ok: true; value: unknown }
+  /** `data` names the files a starting match needs as its content. */
+  | { ok: false; error: string; data?: Wanted };

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { play } from 'zolvery/test';
+import { gameData, play } from 'zolvery/test';
 import cities from './cities.txt';
 import { game } from './game';
-import maps from './maps.json';
 import { atlas, best, grouped, km, length, points, REGIONS, readTrips, type Trip } from './trip';
 
 const at = (name: string, lon: number) => ({ name, lat: 0, lon });
@@ -19,9 +18,7 @@ describe('crowflight', () => {
     const all = atlas(cities);
     const seen = new Set<string>();
     for (const r of Object.keys(REGIONS)) {
-      const m = (maps as Record<string, { west: number; north: number; kx: number; ky: number }>)[
-        r
-      ];
+      const m = gameData<{ west: number; north: number; kx: number; ky: number }>()[`maps/${r}`];
       expect(all[r].length).toBeGreaterThanOrEqual(40);
       for (const c of all[r]) {
         expect(seen.has(c.name)).toBe(false);

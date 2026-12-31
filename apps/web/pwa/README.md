@@ -5,7 +5,7 @@
 ## What is stored
 
 - **The app:** `index.html`, the entry bundle, the rules worker, and QuickJS. Code behind a dynamic import, such as the editor, is stored only after someone loads it. A page whose code is missing says it needs a connection.
-- **Games:** the last 6 played and up to 20 the player saves, managed at `/offline`. Withdrawn games are dropped and new versions fetched on the next online visit.
+- **Games:** the last 6 played and up to 20 the player saves, managed at `/offline`. Withdrawn games are dropped and new versions fetched on the next online visit. A game's undated [data files](../../../docs/game-data.md) are stored with it as one file, and the worker answers requests for single chunks from that.
 
 ## Where frames are kept
 

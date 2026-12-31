@@ -1,1 +1,1 @@
-export { play } from '../../test';
+export { gameData, play } from '../../test';

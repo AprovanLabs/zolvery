@@ -5,6 +5,7 @@ import {
   BRIDGE_NAMESPACE,
   bridgeFor,
   DEBUG_NAMESPACE,
+  dataBridge,
   debugBridge,
   type LogLine,
   liveNotice,
@@ -18,6 +19,7 @@ import {
 } from 'zolvery/runtime';
 import { useSession } from './api';
 import { picturable } from './capture';
+import { gameDataAt } from './data';
 import { cacheFailure, FRAME_LOST, frameCache } from './frames';
 import { recall, remember } from './memory';
 import { watchRoom } from './room';
@@ -86,7 +88,7 @@ export function GameFrame({
       return space.now();
     };
     const bridge = roomBridge(
-      preferBridge(bridgeFor(host), (p) => remember('prefer', p)),
+      preferBridge(dataBridge(bridgeFor(host), gameDataAt(src)), (p) => remember('prefer', p)),
       room,
       () => space?.portrait() ?? window.innerHeight > window.innerWidth,
     );

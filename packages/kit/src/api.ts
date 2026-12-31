@@ -1,7 +1,8 @@
 /**
  * The contract a game is written against. Everything a game declares lives here.
  * Read-only data such as a word list is an ordinary import of a `.json` or
- * `.txt` file in the game's folder.
+ * `.txt` file in the game's folder. Bulky data can stay outside the bundle and
+ * load when needed: see `GameDef.data`.
  */
 
 import type { RunStart } from './realtime/tape';
@@ -63,7 +64,8 @@ export interface Context<C = any> {
   daily: boolean;
   /**
    * The content of a daily match. A practice match of a game that is only
-   * daily gets content too. Null in ordinary matches.
+   * daily gets content too. In a game with `data`, every match gets the data
+   * it loaded. Null in other ordinary matches.
    */
   content: C;
 }
@@ -111,6 +113,19 @@ export interface Daily<C = any> {
    * It limits how many earlier days the archive may add. Defaults to 30.
    */
   distinct?: number;
+}
+
+/** What a game's `data` reads to choose the files one match loads. */
+export interface DataContext {
+  seats: number;
+  settings: Settings;
+  day: string;
+  daily: boolean;
+  random: Random;
+  /** Keys of the game's data files, sorted. Leaves out dated files. */
+  keys: string[];
+  /** `daily/<day>` in a daily match whose day has a file of its own, else null. */
+  today: string | null;
 }
 
 // Leaderboards
@@ -276,6 +291,14 @@ export interface GameDef<S, M extends Moves<S, C>, V = S, C = any> {
   serverHosted?: boolean;
   settings?: Record<string, Setting>;
   daily?: Daily<C>;
+  /**
+   * Loads files from the game's `data` folder into `ctx.content` as a match
+   * starts. `true` takes `today`'s file, or else one picked at random. A
+   * function returns a key, or a list of up to 8 keys for a list of values.
+   * Takes the place of `daily.content`, and uploaded content still wins.
+   * Only first-party games have data files.
+   */
+  data?: true | ((ctx: DataContext) => string | readonly string[]);
 
   setup: (ctx: SetupContext<C>) => S;
   /** Seats that may act now. Omitted means every seat. */

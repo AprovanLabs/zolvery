@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { GameDetail, GameSummary } from 'zolvery/platform';
-import { type Body, fileBody } from './http';
+import { isDataKey } from 'zolvery/runtime';
+import { type Body, type FileBody, fileBody } from './http';
 
 /** A built frame document. */
 export interface FrameFile {
@@ -17,6 +18,8 @@ export interface Catalog {
   rules(version: string): Promise<string | null>;
   frame(hash: string): Promise<FrameFile | null>;
   icon(version: string): Promise<{ type: string; data: Body } | null>;
+  /** One data file of a version, or with a null key every undated one in one object. */
+  data?(version: string, key: string | null): Promise<FileBody | null>;
   /** Present when some versions' files aren't public. */
   files?: FileGate;
 }
@@ -82,7 +85,13 @@ export async function builtCatalog(dir: string, frameOrigin: string | null): Pro
     async get(slug) {
       const g = index.find((x) => x.slug === slug);
       return g
-        ? { ...summary(g), frame: (frameOrigin ?? '') + g.frame, rules: g.rules, guide: g.guide }
+        ? {
+            ...summary(g),
+            frame: (frameOrigin ?? '') + g.frame,
+            rules: g.rules,
+            guide: g.guide,
+            ...(g.data ? { data: true as const } : {}),
+          }
         : null;
     },
     rules: async (v) => (byVersion.has(v) ? (await read(v, 'rules.js')).toString() : null),
@@ -90,6 +99,11 @@ export async function builtCatalog(dir: string, frameOrigin: string | null): Pro
       const g = byVersion.get(h);
       const html = g && (await fileBody(join(dir, h, 'frame.html')));
       return g && html ? { html, headers: g.frameHeaders } : null;
+    },
+    data: async (v, key) => {
+      if (!byVersion.get(v)?.data) return null;
+      if (key === null) return fileBody(join(dir, v, 'data.json'));
+      return isDataKey(key) ? fileBody(join(dir, v, 'data', `${key}.json`)) : null;
     },
     icon: async (v) => {
       const type = byVersion.get(v)?.iconType;

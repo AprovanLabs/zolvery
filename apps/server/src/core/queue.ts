@@ -6,7 +6,7 @@ import {
   type WorkerHandle,
   type WorkerOptions,
 } from '@aprovan/rules-sandbox/host';
-import { ExecError, type Executor, type Rules, sandboxRules } from 'zolvery/runtime';
+import { ExecError, type Executor, type LoadData, type Rules, sandboxRules } from 'zolvery/runtime';
 import { BUDGET } from './config';
 
 export type { WorkerHandle };
@@ -14,7 +14,7 @@ export type { WorkerHandle };
 /** Runs rules one at a time behind a bounded queue. Failures are `ExecError`s. */
 export interface RulesQueue extends Executor {
   run(program: string, args: readonly unknown[], limits?: { ticks?: number }): Promise<unknown>;
-  rules(program: string): Rules;
+  rules(program: string, load?: LoadData): Rules;
   stats: SupervisedWorker['stats'];
   close(): void;
 }
@@ -29,7 +29,7 @@ export function createRulesQueue(spawn: () => WorkerHandle, o: Options = BUDGET.
       worker.run(program, args, limits).catch((e) => {
         throw isSandboxError(e) ? new ExecError(e.kind, e.message) : e;
       }),
-    rules: (program) => sandboxRules(rules, program),
+    rules: (program, load) => sandboxRules(rules, program, load),
     stats: worker.stats,
     close: worker.close,
   };

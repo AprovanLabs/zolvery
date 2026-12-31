@@ -1,7 +1,7 @@
 // Fills games/<slug>/puzzles.txt with generated puzzles for `puzzleBank`.
 // `pnpm puzzles <slug>` reports what it would write, `--yes` writes it, and
 // `--count N` tries N puzzles per level. The same generator writes the same bank.
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chance, deriveSeed } from 'zolvery/runtime';
 import type { Random, Strength } from '../../packages/kit/src/api';
@@ -12,6 +12,8 @@ export interface Maker {
   make(level: Strength, random: Random): string | null;
   /** The same text for every turned or mirrored copy of a puzzle. */
   same(puzzle: string): string;
+  /** Writes data files of this many puzzles to `data/<level>/<n>.json`. */
+  perFile?: number;
 }
 
 /** One text for every turned or mirrored copy of a square board written a character per cell. */
@@ -34,6 +36,7 @@ export async function fill(slug: string, maker: Maker) {
   const write = !trial && process.argv.includes('--yes');
   const seen = new Set<string>();
   const groups: string[] = [];
+  const files: [string, string][] = [];
   for (const [level, full] of COUNTS) {
     const count = trial || full;
     const random = chance(await deriveSeed('zolvery-puzzles', slug, level));
@@ -52,9 +55,22 @@ export async function fill(slug: string, maker: Maker) {
     console.log(`${level}: ${count} puzzles in ${tries} tries, ${Date.now() - began} ms`);
     console.log(`  ${list[0]}`);
     groups.push(list.join('\n'));
+    const per = maker.perFile;
+    if (per)
+      for (let i = 0; i * per < list.length; i++)
+        files.push([
+          resolve('games', slug, 'data', level, `${i}.json`),
+          `${JSON.stringify(list.slice(i * per, (i + 1) * per), null, 2)}\n`,
+        ]);
   }
-  const file = resolve('games', slug, 'puzzles.txt');
-  if (write) writeFileSync(file, `${groups.join('\n\n')}\n`);
+  const file = resolve('games', slug, maker.perFile ? 'data' : 'puzzles.txt');
+  if (write && maker.perFile) {
+    for (const [level] of COUNTS) {
+      rmSync(resolve(file, level), { recursive: true, force: true });
+      mkdirSync(resolve(file, level), { recursive: true });
+    }
+    for (const [f, text] of files) writeFileSync(f, text);
+  } else if (write) writeFileSync(file, `${groups.join('\n\n')}\n`);
   console.log(
     write
       ? `Wrote ${file}`

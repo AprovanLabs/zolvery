@@ -73,6 +73,8 @@ export interface GameDetail extends GameSummary {
   rules: string;
   /** Markdown rules, if the author wrote any. */
   guide: string | null;
+  /** Present when the game keeps data files beside its rules. */
+  data?: true;
 }
 
 /** `GET /api/session` */

@@ -77,6 +77,8 @@ function world() {
       const g = w.games.find((x) => x.slug === path.split('/')[3]);
       return g ? Response.json({ ...g, ...mine }) : Response.json({}, { status: 404 });
     }
+    if (path.endsWith('/data.json'))
+      return Response.json({ 'maps/europe': [1, 2] }, { headers: { 'cache-control': w.control } });
     return new Response(path, {
       headers: {
         'cache-control': w.control,
@@ -136,6 +138,20 @@ describe('routing', () => {
 });
 
 describe('worker', () => {
+  it("keeps a saved game's data for offline play", async () => {
+    const { worker, w, all } = setup();
+    w.games = [game('one', 1, { data: true })];
+    await worker.install();
+    await worker.activate();
+    expect((await worker.answer({ type: 'save', slug: 'one' })).ok).toBe(true);
+    w.up = false;
+    const res = await worker.handle(req(`/g/${hash(1)}/data/maps/europe`));
+    expect(await res!.json()).toEqual([1, 2]);
+    await expect(worker.handle(req(`/g/${hash(1)}/data/daily/2027-01-05`))).rejects.toThrow();
+    await worker.answer({ type: 'remove', slug: 'one' });
+    expect([...all.get(LIBRARY)!.keys()].some((k) => k.includes('data'))).toBe(false);
+  });
+
   it('stores only anonymous copies and answers offline as a guest', async () => {
     const { worker, w, all, reached } = setup();
     await worker.install();

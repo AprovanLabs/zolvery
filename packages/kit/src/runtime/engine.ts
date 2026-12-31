@@ -25,6 +25,7 @@ import {
   own,
   resolveSettings,
 } from './check';
+import { choices, choose, type Wanted } from './data';
 import { isDaily, isVersus, normalizeManifest } from './manifest';
 import {
   type BoardEntry,
@@ -57,11 +58,16 @@ function describe(game: Game): Manifest {
     made === undefined || made === 'authored' || isFn(made),
     'daily.content must be a function or authored',
   );
+  if (game.data !== undefined) {
+    check(game.data === true || isFn(game.data), 'data must be true or a function');
+    check(made === undefined, 'A game with data leaves out daily.content');
+  }
   const seats = game.seats ?? 1;
   const [min, max] = Array.isArray(seats) ? seats : [seats, seats];
   const rt = game.realtime;
   if (rt) {
     check(isFn(rt.tick), 'realtime needs tick()');
+    check(max === 1 || game.data === undefined, 'Real-time games for several players have no data');
     check(rt.sample === undefined || isFn(rt.sample), 'realtime.sample must be a function');
     check(rt.bot === undefined || isFn(rt.bot), 'realtime.bot must be a function');
     check(
@@ -85,8 +91,8 @@ function describe(game: Game): Manifest {
     settings: game.settings,
     daily: game.daily && {
       attempts: game.daily.attempts,
-      generated: isFn(made),
-      seeded: made === undefined,
+      generated: isFn(made) || game.data !== undefined,
+      seeded: made === undefined && game.data === undefined,
       optional: game.daily.optional,
       distinct: game.daily.distinct,
     },
@@ -130,7 +136,13 @@ function describe(game: Game): Manifest {
   });
 }
 
-export function createGuest(game: Game): Guest {
+/** Thrown inside `start` so the host loads the files a match asked for. */
+class Needs {
+  constructor(readonly data: Wanted) {}
+}
+
+/** `keys` names the game's data files. */
+export function createGuest(game: Game, keys: readonly string[] = []): Guest {
   let manifest: Manifest | undefined;
   const info = () => (manifest ??= describe(game));
 
@@ -173,8 +185,23 @@ export function createGuest(game: Game): Guest {
       const daily = isDaily(info(), config);
       let content: Json = null;
       const made = game.daily?.content;
-      // Practice of a game that is only daily still needs content.
-      if (made !== undefined && (daily || !info().daily?.optional)) {
+      if (game.data !== undefined) {
+        if (config.content !== undefined) content = copy(config.content, 'Content');
+        else {
+          check(keys.length, 'This game loads data, which only first-party games have');
+          throw new Needs(
+            choose(game.data, {
+              seats: config.seats.length,
+              settings: resolveSettings(settings, config.settings),
+              day: config.day,
+              daily,
+              random: hide(chance(config.seed, 0, Stream.content)),
+              ...choices(keys, config.day, daily),
+            }),
+          );
+        }
+        // Practice of a game that is only daily still needs content.
+      } else if (made !== undefined && (daily || !info().daily?.optional)) {
         if (config.content !== undefined) content = copy(config.content, 'Content');
         else if (typeof made === 'function') {
           const random = hide(chance(config.seed, 0, Stream.content));
@@ -348,6 +375,7 @@ export function createGuest(game: Game): Guest {
       check(own(handlers, op), `Unknown operation ${op}`);
       return { ok: true, value: (handlers[op] as (i: unknown) => unknown)(input) };
     } catch (e) {
+      if (e instanceof Needs) return { ok: false, error: 'This game needs its data', data: e.data };
       const message = isObject(e) || e instanceof Error ? (e as Error).message : e;
       return { ok: false, error: String(message || 'The rules failed').slice(0, 300) };
     }

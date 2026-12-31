@@ -23,6 +23,10 @@ const HIDDEN = new Set([
   'StepGame',
   'StepMoves',
   'Summarizer',
+  // Only first-party games have data files.
+  'DataContext',
+  'useData',
+  'gameData',
 ]);
 /** Plainer spellings of types whose plumbing is hidden. */
 const PLAIN: [RegExp, string][] = [
@@ -46,6 +50,7 @@ const HIDDEN_MEMBERS = new Set([
   'Observation.run',
   'Result.forfeit',
   'ScoreBoard.ranking',
+  'GameDef.data',
 ]);
 const hiddenMember = (d: Decl, member: string) => HIDDEN_MEMBERS.has(`${d.name}.${member}`);
 /** Folders whose internals stay out of the reference. */

@@ -3,7 +3,7 @@ import type { Game, Json, MoveOf, Seat, Settings, Strength } from './api';
 import { VERSUS } from './realtime/link';
 import { REPLAY, replayBots, replayTape } from './realtime/tape';
 import type { BoardEntry, Manifest, Match } from './runtime/protocol';
-import { directRules, type Rules } from './runtime/rules';
+import { attachedData, directRules, type Rules } from './runtime/rules';
 import { deriveSeed } from './runtime/seed';
 import { checkSummary, summaryInput } from './runtime/summary';
 import type { Summarizer, Summary } from './summary';
@@ -49,6 +49,14 @@ export interface TestMatch<G extends Game> {
    * per seat, and an input lasts until another replaces it in the same call.
    */
   advance(inputs: Json[][]): Promise<void>;
+}
+
+/** Every data file of the game under test, by key. */
+export function gameData<T = any>(game?: Game): Record<string, T> {
+  const files = attachedData(game);
+  const out: Record<string, T> = {};
+  for (const key of Object.keys(files).sort()) out[key] = JSON.parse(files[key]);
+  return out;
 }
 
 export async function play<G extends Game>(

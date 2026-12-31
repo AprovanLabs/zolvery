@@ -185,6 +185,7 @@ function make(level: Strength, random: Random): string | null {
 
 await fill('table-for-three', {
   make,
+  perFile: 50,
   same: (p) =>
     parse(p)
       .flatMap((t) => t.guests)

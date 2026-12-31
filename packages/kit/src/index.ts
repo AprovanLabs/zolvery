@@ -22,3 +22,4 @@ export {
 } from './summary';
 export * from './ui';
 export { useMatch } from './view/context';
+export { useData } from './view/data';

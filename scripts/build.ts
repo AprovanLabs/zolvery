@@ -10,7 +10,15 @@ import { gzipSync } from 'node:zlib';
 import { connectWorker } from '@aprovan/rules-sandbox/host';
 import { build } from 'esbuild';
 import { build as viteBuild } from 'vite';
-import { buildKit, type GameSource, type KitBuild, packGame, readGame } from 'zolvery/compile';
+import {
+  buildKit,
+  type GameSource,
+  type KitBuild,
+  packData,
+  packGame,
+  readData,
+  readGame,
+} from 'zolvery/compile';
 import { checkGame, encodeSource, localCrossCheck, TEST_TICKS } from 'zolvery/maker';
 import { buildReference, buildTypes } from 'zolvery/maker/types';
 import {
@@ -20,6 +28,7 @@ import {
   readListing,
   sourceProblem,
 } from 'zolvery/platform';
+import type { DataFiles } from 'zolvery/runtime';
 import type { BuiltGame } from '../apps/server/src/core/catalog';
 import { BUDGET } from '../apps/server/src/core/config';
 import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
@@ -54,11 +63,15 @@ function checker(): RulesQueue {
 }
 
 /** Runs the checks a remix of this game must pass before it can be published. */
-async function checkRules(rules: RulesQueue, kit: KitBuild, source: GameSource) {
+async function checkRules(rules: RulesQueue, kit: KitBuild, source: GameSource, data: DataFiles) {
   const bad = sourceProblem(encodeSource(source));
   if (bad) throw new Error(bad);
+  const kept = Object.keys(data).length > 0;
+  // Tests in the sandbox are handed all of a game's data at once.
+  const room = kept ? { inputChars: 12 * 1024 * 1024, memoryBytes: 96 * 1024 * 1024 } : {};
   const { report } = await checkGame(source, kit, rules, {
-    testExecutor: { run: (p, a) => rules.run(p, a, { ticks: TEST_TICKS }) },
+    ...(kept ? { data } : {}),
+    testExecutor: { run: (p, a) => rules.run(p, a, { ticks: TEST_TICKS, ...room }) },
     frameBytes: BUDGET.compile.frameBytes,
     limits: { ms: 120_000 },
     // Real-time games must replay the same in the sandbox as in native code.
@@ -166,11 +179,18 @@ async function buildGames() {
     } catch (e) {
       fail(e as Error);
     }
-    const g = await packGame(source, kit, rules).catch(fail);
+    let data: DataFiles = {};
+    try {
+      data = readData(join('games', slug));
+    } catch (e) {
+      fail(e as Error);
+    }
+    const kept = Object.keys(data).length > 0;
+    const g = await packGame(source, kit, rules, { data }).catch(fail);
     const packed = JSON.stringify(encodeSource(source));
     const key = createHash('sha256').update(salt).update(g.version).update(packed).digest('hex');
     if (checking) {
-      if (!before.has(key)) await checkRules(rules, kit, source).catch(fail);
+      if (!before.has(key)) await checkRules(rules, kit, source, data).catch(fail);
       passed.push(key);
     }
     const dir = join(out, g.version);
@@ -182,8 +202,18 @@ async function buildGames() {
       await writeFile(join(dir, GAME_CARD), await gameCard(g.icon).catch(fail));
       await writeFile(join(dir, GAME_ICON), await gameIcon(g.icon).catch(fail));
     }
-    // Kept so makers can remix first-party games.
-    await writeFile(join(dir, 'source.json'), packed);
+    if (kept) {
+      // Makers' games can't carry data, so there is no source to remix.
+      for (const [k, text] of Object.entries(data)) {
+        const file = join(dir, 'data', `${k}.json`);
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, text);
+      }
+      await writeFile(join(dir, 'data.json'), packData(data));
+    } else {
+      // Kept so makers can remix first-party games.
+      await writeFile(join(dir, 'source.json'), packed);
+    }
     return {
       slug,
       version: g.version,
@@ -196,6 +226,7 @@ async function buildGames() {
       frameHeaders: g.frame.headers,
       rules: `/g/${g.version}/rules.js`,
       guide: g.guide,
+      ...(kept ? { data: true as const } : {}),
       ...(listed && hasMeta(listed.meta) ? { meta: listed.meta } : {}),
       ...(listed?.curation.featured ? { featured: true as const } : {}),
       ...(listed?.curation.collections?.length ? { collections: listed.curation.collections } : {}),

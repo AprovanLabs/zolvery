@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { reconfigure, signIn, unique } from './people';
 
@@ -10,10 +10,12 @@ const guestOf = (host: string, p: string) => {
 const keyOf = (hosts: string[], guests: string[]) =>
   `${hosts.join()}|${guests.slice().sort().join()}`;
 const bank = new Map(
-  readFileSync('games/table-for-three/puzzles.txt', 'utf8')
-    .trim()
-    .split(/\n+/)
-    .map((line) => {
+  ['easy', 'medium', 'hard']
+    .flatMap((level) => {
+      const dir = `games/table-for-three/data/${level}`;
+      return readdirSync(dir).flatMap((f) => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')));
+    })
+    .map((line: string) => {
       const tables = line.split('; ').map((t) => {
         const [host, list] = t.split(': ');
         const phrases = list.split(', ');

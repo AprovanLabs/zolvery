@@ -5,7 +5,8 @@ import { type FrameDocument, frameDocument, manifestFor } from '@aprovan/patchwo
 import { BRIDGE_NAMESPACE } from '../runtime/bridge';
 import { DEBUG_NAMESPACE, VIEW_CONSOLE } from '../runtime/debug';
 import type { Manifest } from '../runtime/protocol';
-import { ExecError, type Executor, sandboxRules } from '../runtime/rules';
+import { type DataFiles, ExecError, type Executor, sandboxRules } from '../runtime/rules';
+import { DATA_DIR } from './data';
 import {
   type CompiledGame,
   CompileError,
@@ -22,13 +23,14 @@ const ICONS: Record<string, string> = {
 };
 const TEXT = new Set(['.ts', '.tsx', '.js', '.jsx', '.json', '.txt', '.css', '.md', '.svg']);
 
-/** Reads a game folder from disk. */
+/** Reads a game folder from disk, without its data files. See `readData`. */
 export async function readGame(dir: string): Promise<GameSource> {
   const files: GameSource = {};
   for (const e of await readdir(dir, { recursive: true, withFileTypes: true })) {
     if (!e.isFile()) continue;
     const path = relative(dir, join(e.parentPath, e.name)).split(sep).join('/');
     if (path.split('/').some((p) => p.startsWith('.') || p === 'node_modules')) continue;
+    if (path.startsWith(`${DATA_DIR}/`)) continue;
     const data = await readFile(join(dir, path));
     files[path] = TEXT.has(extname(path)) ? data.toString() : data;
   }
@@ -42,6 +44,8 @@ export interface PackedGame {
   frame: FrameDocument;
   guide: string | null;
   icon: { type: string; data: string | Uint8Array } | null;
+  /** Files kept outside the bundle. */
+  data: DataFiles;
 }
 
 export interface PackOptions {
@@ -51,6 +55,8 @@ export interface PackOptions {
   probe?: boolean;
   /** Runs after compiling and before the rules run. */
   compiled?: () => Promise<void>;
+  /** Files kept outside the bundle. Only first-party games have them. */
+  data?: DataFiles;
 }
 
 /** Compiles a game, reads its manifest in the sandbox, and builds its frame. */
@@ -58,7 +64,7 @@ export async function packGame(
   files: GameSource,
   kit: KitBuild,
   executor: Executor,
-  { preview = false, probe = false, compiled }: PackOptions = {},
+  { preview = false, probe = false, compiled, data = {} }: PackOptions = {},
 ): Promise<PackedGame> {
   const source: GameSource = {};
   let guide: string | null = null;
@@ -69,7 +75,7 @@ export async function packGame(
     else if (path === `icon${ext}` && ICONS[ext]) icon = { type: ICONS[ext], data: body };
     else if (!/\.test\.[jt]sx?$/.test(path) && ext !== '.md') source[path] = body;
   }
-  const out: CompiledGame = await compileGame(source, kit);
+  const out: CompiledGame = await compileGame(source, kit, data);
   await compiled?.();
   let manifest: Manifest;
   try {
@@ -99,10 +105,9 @@ export async function packGame(
   } catch (e) {
     throw new CompileError([{ message: (e as Error).message }]);
   }
-  const version = createHash('sha256')
-    .update(frame.hash)
-    .update(out.rules)
-    .digest('hex')
-    .slice(0, 32);
-  return { version, manifest, rules: out.rules, frame, guide, icon };
+  const hash = createHash('sha256').update(frame.hash).update(out.rules);
+  // Data is served under the version, so other data makes another version.
+  for (const key of Object.keys(data).sort()) hash.update(`\n${key}:${data[key]}`);
+  const version = hash.digest('hex').slice(0, 32);
+  return { version, manifest, rules: out.rules, frame, guide, icon, data };
 }

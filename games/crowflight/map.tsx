@@ -1,22 +1,19 @@
-import maps from './maps.json';
+import { useData } from 'zolvery';
 import type { City } from './trip';
 
 const W = 600;
 const H = 440;
 const FONT = 22;
 
-type Maps = Record<
-  string,
-  {
-    west: number;
-    north: number;
-    kx: number;
-    ky: number;
-    land: string;
-    lakes: string;
-    lines: string;
-  }
->;
+type Chart = {
+  west: number;
+  north: number;
+  kx: number;
+  ky: number;
+  land: string;
+  lakes: string;
+  lines: string;
+};
 
 export interface Pin {
   city: City;
@@ -110,7 +107,13 @@ export function TripMap({
   route: City[];
   ideal?: City[];
 }) {
-  const m = (maps as Maps)[region];
+  const m = useData<Chart>(`maps/${region}`);
+  if (!m)
+    return (
+      <div className="c-map z-grow">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} aria-busy="true" />
+      </div>
+    );
   const at = (c: City) => ({ x: (c.lon - m.west) * m.kx, y: (m.north - c.lat) * m.ky });
   const line = (cs: City[]) =>
     cs
