@@ -160,6 +160,15 @@ export interface BillingState {
   off?: true;
 }
 
+/**
+ * The plans this account can buy now, from least to most. An account that holds
+ * a paid plan or a subscription buys none until that ends.
+ */
+export const plansOnSale = (s: BillingState): PaidPlan[] =>
+  s.off || s.subscription || isPaidPlan(s.plan)
+    ? []
+    : PLANS.filter(isPaidPlan).filter((p) => s.offers.some((o) => o.plan === p));
+
 /** `POST /api/billing/checkout`. `agree` is the `BILLING_TERMS` the buyer agreed to. */
 export interface StartCheckout {
   offer: string;

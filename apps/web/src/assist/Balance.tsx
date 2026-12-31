@@ -1,6 +1,7 @@
 import type { AssistStatus, Credits } from 'zolvery/platform';
-import { fullDate, number, plural, shortDate } from '../app/format';
-import { Icon, Meter } from '../app/ui';
+import { fullDate, number, plural } from '../app/format';
+import { Slot } from '../app/registry';
+import { Meter } from '../app/ui';
 
 /** What limits the credits a subscriber can spend now. */
 function standing(c: Credits, spent: boolean): 'ok' | 'low' | 'today' | 'out' {
@@ -14,29 +15,24 @@ export function Balance({ status }: { status: AssistStatus }) {
   const c = status.credits;
   if (!c) return null;
   const state = standing(c, status.spent);
-  const renews = `Renews ${shortDate(c.renewsAt)}`;
+  // Once spent, the notice in place of the request says when more arrive.
   const note = {
-    ok: renews,
+    ok: null,
     low: 'Running low',
     today: `${number.format(c.today)} more today`,
-    // The notice in place of the request says when more arrive.
-    out: `of ${number.format(c.month)}`,
+    out: null,
   }[state];
   return (
-    <section
-      className="ai-balance"
-      data-state={state}
-      aria-label="AI credits"
-      title={`${number.format(c.left)} of ${plural(c.month, 'credit')} left. You can use ${c.day} a day. More arrive ${fullDate(c.renewsAt)}.`}
-    >
-      <span className="ai-balance-count">
-        <Icon name="spark" size={14} />
-        <span>
-          <b>{number.format(c.left)}</b> {c.left === 1 ? 'credit' : 'credits'} left
-        </span>
+    <section className="ai-balance" data-state={state} aria-label="AI credits">
+      <span
+        className="ai-balance-count"
+        title={`${number.format(c.left)} of ${plural(c.month, 'credit')} left. You can use ${c.day} a day. More arrive ${fullDate(c.renewsAt)}.`}
+      >
+        <Meter value={c.left} max={c.month} />
+        <span>{plural(c.left, 'credit')} left</span>
+        {note && <span className="ai-balance-note">{note}</span>}
       </span>
-      <Meter value={c.left} max={c.month} />
-      <span className="ai-balance-note">{note}</span>
+      <Slot name="plan.link" props={{ action: 'ai.credits' }} />
     </section>
   );
 }

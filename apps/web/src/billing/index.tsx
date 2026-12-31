@@ -2,17 +2,22 @@ import type { ComponentType } from 'react';
 import {
   type Actor,
   BILLING_TERMS_PATH,
+  type BillingState,
   billingOn,
   can,
   ENTITLEMENTS,
   type Entitlement,
   isPaidPlan,
   needsPlan,
+  offered,
+  type PaidPlan,
   PLAN_NAMES,
   PLANS_PATH,
+  planIncludes,
+  plansOnSale,
   plansPath,
 } from 'zolvery/platform';
-import { useSession } from '../app/api';
+import { api, shared, useLoad, useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
 import { Link, type Params } from '../app/router';
 import { ButtonLink, later, Missing, Notice, Page, RowLink } from '../app/ui';
@@ -26,6 +31,10 @@ const NOTES: Record<Entitlement, string> = {
   'ai.credits': 'Making games with AI comes with Zolvery Max.',
 };
 
+/** The plans page, returning here afterward. */
+const plansFromHere = (plan?: PaidPlan) =>
+  plansPath(location.pathname + location.search, plan ? { plan } : {});
+
 function Upgrade({ action, note }: Slots['upgrade']) {
   const { actor, offline } = useSession();
   if (SHELL === 'embed' || !needsPlan(actor, action)) return null;
@@ -35,10 +44,7 @@ function Upgrade({ action, note }: Slots['upgrade']) {
       {sells(SHELL) && !offline && (
         <>
           {' '}
-          <Link
-            className="text-link"
-            to={plansPath(location.pathname + location.search, { plan: ENTITLEMENTS[action] })}
-          >
+          <Link className="text-link" to={plansFromHere(ENTITLEMENTS[action])}>
             See {PLAN_NAMES[ENTITLEMENTS[action]]}
           </Link>
         </>
@@ -47,10 +53,48 @@ function Upgrade({ action, note }: Slots['upgrade']) {
   );
 }
 
+/** Whether to show the way to the actor's plan. */
+const manages = (a: Actor) =>
+  can(a, 'plan.manage') && (sells(SHELL) || isPaidPlan(a.plan) || !!a.subscribed);
+
+const billing = shared((_key: string) => api<BillingState>('/billing'));
+
+const ManageLink = () => (
+  <Link className="text-link" to={plansFromHere()}>
+    Manage plan
+  </Link>
+);
+
+function BuyLink({ action }: Slots['plan.link']) {
+  const { actor } = useSession();
+  const state = useLoad(`billing:${actor.id}`, () => billing.get(actor.id!));
+  if (state.status === 'loading') return null;
+  const plans = state.status === 'ready' ? plansOnSale(state.data) : [];
+  const plan = plans.find((p) => planIncludes(p, action));
+  if (!plan) return <ManageLink />;
+  return (
+    <span className="upgrade">
+      <Link className="text-link" to={plansFromHere(plan)}>
+        Upgrade to {PLAN_NAMES[plan]}
+      </Link>
+    </span>
+  );
+}
+
+function PlanLink({ action }: Slots['plan.link']) {
+  const { actor, offline } = useSession();
+  if (SHELL === 'embed' || offline || !manages(actor)) return null;
+  // Only a free account can buy a plan, so others needn't ask what is on sale.
+  return sells(SHELL) && actor.plan === 'free' && offered(actor, 'plan.buy') ? (
+    <BuyLink action={action} />
+  ) : (
+    <ManageLink />
+  );
+}
+
 function AccountLink() {
   const { actor } = useSession();
-  if (!can(actor, 'plan.manage')) return null;
-  if (!sells(SHELL) && !isPaidPlan(actor.plan) && !actor.subscribed) return null;
+  if (!manages(actor)) return null;
   return (
     <RowLink to={plansPath('/account')}>
       <span className="plan-link">
@@ -150,6 +194,7 @@ export default defineFeature({
   ],
   slots: {
     upgrade: [{ component: Upgrade }],
+    'plan.link': [{ component: PlanLink }],
     'account.links': [{ order: -10, component: AccountLink }],
     'account.delete': [{ component: Deleting }],
     'home.footer': [{ order: 90, component: Footer }],
