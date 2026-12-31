@@ -20,7 +20,7 @@ export default defineSummary<{ sides: number[][]; last: { seat: number; to: numb
       scores: s.sides.map((side) => side[HOME]),
       unit: 'home',
       note: result ? undefined : `First to bring ${PIECES} home`,
-      board: { rows: 3, cols: 8, accent: 'sky', cells },
+      board: { rows: 3, cols: 8, cells },
     };
   },
 );

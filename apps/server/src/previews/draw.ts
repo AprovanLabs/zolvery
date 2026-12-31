@@ -28,6 +28,8 @@ const INK = rgb('#161616');
 const PAPER = rgb('#ffffff');
 const HOLD = rgb('#ffd84d');
 const RULE = rgb('#dcdce0');
+const SOFT = rgb('#eeeef1');
+const FAINT = rgb('#a1a1aa');
 const SEATS = ['#7aa2ff', '#ff9a62', '#5fcf95', '#c3a6ff', '#ff9ec4', '#6fd3e0'].map(rgb);
 const ACCENTS: Record<NonNullable<Sketch['accent']>, Rgb> = {
   sky: rgb('#7aa2ff'),
@@ -37,7 +39,7 @@ const ACCENTS: Record<NonNullable<Sketch['accent']>, Rgb> = {
   lilac: rgb('#c3a6ff'),
   sea: rgb('#6fd3e0'),
   clay: rgb('#ff9a62'),
-  stone: rgb('#c9cfdc'),
+  stone: rgb('#c8c8ce'),
 };
 const TONES = { light: PAPER, dark: INK, hold: HOLD };
 
@@ -150,7 +152,8 @@ const spanOf = (cell: SketchCell | null) => Math.max(1, Math.min(4, cell?.span ?
 type Box = { x: number; y: number; w: number; h: number };
 
 /** Draws a sketch centered in a box. */
-function board(c: Canvas, s: Sketch, accent: Rgb, box: Box) {
+function board(c: Canvas, s: Sketch, box: Box) {
+  const accent = ACCENTS[s.accent ?? 'stone'] ?? ACCENTS.stone;
   const look = s.look ?? 'tiles';
   const gap = look === 'tiles' ? 0.08 : 0;
   const pad = 0.22;
@@ -160,7 +163,7 @@ function board(c: Canvas, s: Sketch, accent: Rgb, box: Box) {
   const left = box.x + (box.w - bw) / 2;
   const top = box.y + (box.h - bh) / 2;
   const edge = Math.max(4, Math.min(7, size * 0.08));
-  const surface = look === 'holes' ? mix(accent, PAPER, 0.8) : mix(accent, PAPER, 0.2);
+  const surface = look === 'holes' ? RULE : SOFT;
   c.inked(rect(left, top, bw, bh, Math.min(32, size * 0.35)), surface, INK, edge, 10);
 
   const ox = left + pad * size;
@@ -214,12 +217,6 @@ function board(c: Canvas, s: Sketch, accent: Rgb, box: Box) {
       spanOf(cell),
     );
   });
-}
-
-/** A game's main color and its icon on white, `ICON_SIDE` pixels square. */
-export interface Art {
-  color: Rgb;
-  icon: Uint8Array;
 }
 
 const { width: W, height: H } = PREVIEW_SIZE;
@@ -305,7 +302,13 @@ function pill(
   const over = s.phase === 'over';
   const crowned = over && s.players.some((p) => p.won);
   const up = s.players.flatMap((p, i) => (p.turn ? [i] : []));
-  const fill = over ? HOLD : s.phase === 'playing' && up.length === 1 ? seat(up[0]) : INK;
+  const fill = crowned
+    ? HOLD
+    : over
+      ? PAPER
+      : s.phase === 'playing' && up.length === 1
+        ? seat(up[0])
+        : INK;
   const ink = fill === INK ? PAPER : INK;
   const lead = crowned ? h * 0.62 : 0;
   const padX = h * 0.42;
@@ -319,38 +322,9 @@ function pill(
   return w;
 }
 
-/** Confetti around the edges of a finished match. */
-function confetti(c: Canvas, avoid: Box[]) {
-  let n = 7;
-  const next = () => {
-    n = (n * 1103515245 + 12345) % 2147483648;
-    return n / 2147483648;
-  };
-  for (let i = 0; i < 70; i++) {
-    const x = next() * W;
-    const y = next() * H;
-    const r = 7 + next() * 9;
-    const a = next() * Math.PI;
-    const k = Math.floor(next() * 6);
-    if (avoid.some((b) => x > b.x - 20 && x < b.x + b.w + 20 && y > b.y - 20 && y < b.y + b.h + 20))
-      continue;
-    const shape =
-      i % 3 === 0
-        ? circle(x, y, r * 0.8)
-        : line(
-            x - Math.cos(a) * r,
-            y - Math.sin(a) * r,
-            x + Math.cos(a) * r,
-            y + Math.sin(a) * r,
-            r,
-          );
-    c.inked(outset(shape, 3), i % 4 === 0 ? HOLD : seat(k), INK, 3);
-  }
-}
-
 const lit = (p: Player) => !!(p.turn || p.won);
 const cardFill = (p: Player) =>
-  p.won ? mix(HOLD, PAPER, 0.55) : p.turn ? mix(seat(p.seat), PAPER, 0.3) : PAPER;
+  p.won ? mix(HOLD, PAPER, 0.55) : p.turn && !p.open ? mix(seat(p.seat), PAPER, 0.3) : PAPER;
 
 /** One player on a line: mark, name, and score. */
 function row(c: Canvas, p: Player, { x, y, w, h }: Box, unit?: string) {
@@ -434,11 +408,11 @@ function footnote(s: MatchSummary, unitShown: boolean) {
   return [aside(s), said].filter(Boolean).join(' · ');
 }
 
-function withBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch, accent: Rgb) {
+function withBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch) {
   const side = 540;
   const x = M + side + 48;
   const w = W - x - M;
-  board(c, b, accent, { x: M - 8, y: 36, w: side, h: H - 84 });
+  board(c, b, { x: M - 8, y: 36, w: side, h: H - 84 });
 
   const title = fit(s.game, w, 64, 44);
   const lines = wrap(s.game, w, title, all.length > 3 ? 1 : 2);
@@ -458,7 +432,7 @@ function withBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch, accent:
   if (foot) mid(c, foot, x + 4, H - 66, 32, { face: 'body', width: w });
 }
 
-function withWideBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch, accent: Rgb) {
+function withWideBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch) {
   const n = Math.min(all.length, 4);
   const foot = footnote(s, n <= 2);
   const pw = pill(c, s, -W, -200, 560, 'left', 64);
@@ -468,7 +442,7 @@ function withWideBoard(c: Canvas, s: MatchSummary, all: Player[], b: Sketch, acc
     mid(c, s.game, M, 52, 54, { width: room });
     mid(c, foot, M + 2, 102, 28, { face: 'body', width: room });
   } else mid(c, s.game, M, 70, 60, { width: room });
-  board(c, b, accent, { x: M, y: 134, w: W - M * 2, h: 322 });
+  board(c, b, { x: M, y: 134, w: W - M * 2, h: 322 });
   const gap = 24;
   const w = (W - M * 2 - gap * (n - 1)) / n;
   all.slice(0, n).forEach((p, i) => {
@@ -480,18 +454,6 @@ function header(c: Canvas, s: MatchSummary, foot: string) {
   mid(c, s.game, W / 2, 76, 64, { align: 'center', width: W - M * 4 });
   pill(c, s, W / 2, 160, W - M * 4, 'center');
   if (foot) mid(c, foot, W / 2, H - 50, 32, { align: 'center', face: 'body', width: W - M * 4 });
-}
-
-/** Keeps confetti off the words above and below the players. */
-function aroundHeader(s: MatchSummary, foot: string, bottom: number): Box[] {
-  const most = W - M * 4;
-  const across = (w: number, y: number, h: number) => ({ x: (W - w) / 2, y, w, h });
-  return [
-    across(Math.min(most, measure(s.game, 64)), 44, 64),
-    across(Math.min(most, measure(status(s), 36) + 100), 126, 76),
-    { x: M + 30, y: 222, w: W - M * 2 - 60, h: bottom - 222 },
-    ...(foot ? [across(Math.min(most, measure(foot, 32, 'body')), H - 70, 40)] : []),
-  ];
 }
 
 /** Two players face to face, with their scores large. */
@@ -549,16 +511,16 @@ function standings(c: Canvas, s: MatchSummary, all: Player[]) {
 }
 
 /** Before anyone has moved: the game's icon and who is asking. */
-function welcome(c: Canvas, s: MatchSummary, all: Player[], art: Art | null, accent: Rgb) {
+function welcome(c: Canvas, s: MatchSummary, all: Player[], icon: Uint8Array | null) {
   const side = 340;
   const ix = 110;
   const iy = (H - side) / 2 - 6;
   c.inked(rect(ix, iy, side, side, 56), PAPER, INK, 8, 14);
-  if (art) c.paste(art.icon, ICON_SIDE, ix + (side - ICON_SIDE) / 2, iy + (side - ICON_SIDE) / 2);
+  if (icon) c.paste(icon, ICON_SIDE, ix + (side - ICON_SIDE) / 2, iy + (side - ICON_SIDE) / 2);
   else {
     const cx = ix + side / 2;
     const cy = iy + side / 2;
-    c.inked(rect(cx - 10, cy - 110, 130, 130, 28), accent, INK, 7, 8);
+    c.inked(rect(cx - 10, cy - 110, 130, 130, 28), FAINT, INK, 7, 8);
     token(c, { name: '', seat: 0 }, cx - 50, cy + 10, 62);
     token(c, { name: '', seat: 1 }, cx + 52, cy + 62, 52);
   }
@@ -580,34 +542,27 @@ function welcome(c: Canvas, s: MatchSummary, all: Player[], art: Art | null, acc
   if (more) mid(c, more, x + 4, y + 76 + 50, 34, { face: 'body', width: w });
 }
 
-/** A PNG of where a table stands. */
-export function drawSummary(given: MatchSummary, sketch: Sketch | null, art: Art | null): Buffer {
+/** A PNG of where a table stands. `icon` is the game's, on white and `ICON_SIDE` pixels square. */
+export function drawSummary(
+  given: MatchSummary,
+  sketch: Sketch | null,
+  icon: Uint8Array | null,
+): Buffer {
   const s = legible(given);
-  const shift = [...given.game].reduce((n, ch) => n + ch.charCodeAt(0), 0);
-  const accent = sketch
-    ? (ACCENTS[sketch.accent ?? 'sky'] ?? ACCENTS.sky)
-    : (art?.color ?? seat(shift));
-  const c = new Canvas(W, H, mix(accent, PAPER, 0.42));
+  const c = new Canvas(W, H, PAPER);
   const all = s.players.map((p, i) => ({ ...p, seat: i }));
-  const won = s.phase === 'over' && all.some((p) => p.won);
 
   if (sketch && sketch.cols / sketch.rows >= 2 && all.length <= 4) {
-    if (won) confetti(c, [{ x: M, y: 36, w: W - M * 2, h: H - 72 }]);
-    withWideBoard(c, s, all, sketch, accent);
+    withWideBoard(c, s, all, sketch);
   } else if (sketch) {
-    if (won) confetti(c, [{ x: M, y: 36, w: W - M * 2, h: H - 72 }]);
-    withBoard(c, s, all, sketch, accent);
+    withBoard(c, s, all, sketch);
   } else if (
     s.phase === 'ended' ||
     (all.length < 2 && s.phase !== 'over') ||
     (s.phase === 'invite' && !s.moves)
   ) {
-    welcome(c, s, all, art, accent);
+    welcome(c, s, all, icon);
   } else {
-    if (won) {
-      const foot = all.length === 2 ? (aside(s) ?? '') : footnote(s, false);
-      confetti(c, aroundHeader(s, foot, foot ? H - 84 : H - 40));
-    }
     if (all.length === 2) faceOff(c, s, all);
     else standings(c, s, all);
   }

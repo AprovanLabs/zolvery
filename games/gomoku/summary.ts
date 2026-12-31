@@ -7,7 +7,6 @@ export default defineSummary<State>((s) => ({
     rows: s.size,
     cols: s.size,
     look: 'framed',
-    accent: 'sand',
     cells: s.board.map((p, i) => ({
       piece: !p
         ? undefined

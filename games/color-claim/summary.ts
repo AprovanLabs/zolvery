@@ -9,7 +9,6 @@ export default defineSummary<State>((s, { result }) => ({
     rows: SIZE,
     cols: SIZE,
     look: 'framed',
-    accent: 'stone',
     cells: s.owner.map((o) => (o < 0 ? null : { tint: o, piece: { seat: o, shape: 'square' } })),
   },
 }));

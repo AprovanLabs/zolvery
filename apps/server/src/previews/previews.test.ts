@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defineGame } from 'zolvery/guest';
 import {
@@ -176,7 +177,7 @@ it('draws every table, with or without a summary from its game', async () => {
   const x = await t.started({ game: 'odd' });
   const dir = join(a.app.config.distDir, 'games', (await a.app.catalog.get('odd'))!.version);
   mkdirSync(dir);
-  writeFileSync(join(dir, GAME_ICON), await gameIcon('odd', icon));
+  writeFileSync(join(dir, GAME_ICON), await gameIcon(icon));
   const p = await preview(`/t/${x.id}`);
   expect(p).toMatchObject({ title: `Ann's turn · Odd "$&" <b>`, description: 'Ann vs Bob' });
   await picture(p.image.url);
@@ -213,7 +214,7 @@ const icon = {
 };
 
 it('draws cards small enough for messengers', async () => {
-  for (const png of [await siteCard(), await gameCard('x', icon)]) {
+  for (const png of [await siteCard(), await gameCard(icon)]) {
     expect(size(png)).toEqual([1200, 630]);
     expect(png.length).toBeLessThan(300_000);
   }
@@ -249,7 +250,7 @@ const grid = (rows: number, cols: number, look?: Sketch['look']): Sketch => ({
 });
 
 it('draws every layout', () => {
-  const art = { color: [200, 50, 50] as const, icon: new Uint8Array(ICON_SIDE ** 2 * 3) };
+  const art = new Uint8Array(ICON_SIDE ** 2 * 3);
   const cases: [MatchSummary, Sketch | null][] = [
     [table(1, { phase: 'invite', moves: 0 }), null],
     [table(0, { phase: 'ended' }), null],
@@ -269,6 +270,27 @@ it('draws every layout', () => {
     expect(size(png)).toEqual([1200, 630]);
     expect(png.length).toBeLessThan(300_000);
   }
+});
+
+/** Whether any pixel of a drawn picture has a hue. */
+function colorful(png: Buffer) {
+  const px = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
+  for (let y = 0; y < 630; y++)
+    for (let x = 0; x < 1200; x++) {
+      const at = y * 3601 + 1 + x * 3;
+      const [r, g, b] = [px[at], px[at + 1], px[at + 2]];
+      if (Math.max(r, g, b) - Math.min(r, g, b) > 12) return true;
+    }
+  return false;
+}
+
+it('keeps color for players and outcomes', () => {
+  const open = { name: 'Open seat', score: 0, open: true as const, turn: true as const };
+  const empty: Sketch = { rows: 2, cols: 2, accent: 'lilac', cells: [null, null, null, null] };
+  const alone = table(1, { phase: 'invite', players: [open] });
+  expect(colorful(drawSummary(alone, empty, null))).toBe(false);
+  expect(colorful(drawSummary({ ...alone, players: [open, open] }, null, null))).toBe(false);
+  expect(colorful(drawSummary(table(2), null, null))).toBe(true);
 });
 
 it('says little and repeats nothing', () => {

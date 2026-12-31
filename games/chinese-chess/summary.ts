@@ -33,6 +33,6 @@ export default defineSummary<State>((s) => {
     scores,
     unit: 'material',
     note: s.end ? ENDINGS[s.end.why] : undefined,
-    board: { rows: 10, cols: 9, look: 'framed', accent: 'sand', cells },
+    board: { rows: 10, cols: 9, look: 'framed', cells },
   };
 });

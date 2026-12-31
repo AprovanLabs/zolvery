@@ -280,6 +280,8 @@ A view reads from top to bottom: scores in `Seats` or `Stats`, the play area, on
 
 Game icons are simple, bold, blocky drawings in black and white with one accent color, readable at 30px.
 
+Link preview pictures follow the same rules on white. Seat colors mark players and whose turn it is, gold marks a win or the last move, and boards and open seats stay neutral.
+
 ## Do's and Don'ts
 
 - Do keep the game itself at the center and give each view one primary action.

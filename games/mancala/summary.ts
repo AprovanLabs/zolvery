@@ -4,7 +4,6 @@ import { PITS, pitOf, storeOf } from './pits';
 export default defineSummary<{ ring: number[]; last: { end: number } | null }>((s) => {
   const at = (i: number, seat: number, store = false): SketchCell => ({
     piece: { stones: s.ring[i], seat },
-    tint: store ? seat : undefined,
     span: store ? 2 : undefined,
     last: s.last?.end === i,
   });
@@ -16,7 +15,6 @@ export default defineSummary<{ ring: number[]; last: { end: number } | null }>((
       rows: 2,
       cols: PITS + 2,
       look: 'holes',
-      accent: 'sand',
       cells: [
         at(storeOf(1), 1, true),
         ...row.map((i) => at(pitOf(1, PITS - 1 - i), 1)),

@@ -8,7 +8,6 @@ export default defineSummary<State>((s) => ({
     rows: G.rows,
     cols: G.cols,
     look: 'framed',
-    accent: 'stone',
     cells: s.board.map((p, i) => ({
       piece: p ? { seat: p - 1 } : undefined,
       last: s.last?.at === i,

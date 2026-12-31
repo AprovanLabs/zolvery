@@ -124,7 +124,7 @@ function sketch(s: any, seats: number): Sketch {
     cells: s.cells.map((c: any, i: number) => cell(c, seats, s.rows - Math.floor(i / s.cols))),
   };
   if (s.look != null) out.look = oneOf(s.look, LOOKS, 'tiles', 'look');
-  if (s.accent != null) out.accent = oneOf(s.accent, ACCENTS, 'sky', 'accent');
+  if (s.accent != null) out.accent = oneOf(s.accent, ACCENTS, 'stone', 'accent');
   return out;
 }
 

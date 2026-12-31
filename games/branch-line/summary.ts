@@ -6,7 +6,6 @@ export default defineSummary<View>((v, { result }) => ({
   board: {
     rows: v.size,
     cols: v.size,
-    accent: 'stone',
     cells: v.track.map((t, i) => {
       const last = v.plays[v.plays.length - 1]?.cell === i;
       if (i === v.depot) return { piece: { tone: 'dark', shape: 'square' } };

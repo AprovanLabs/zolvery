@@ -15,7 +15,7 @@ export default defineSummary<View>((v, { result }) => {
           : flag >= 0
             ? { tone: 'hold', shape: 'diamond' }
             : undefined,
-      tint: flag >= 0 && seat >= 0 ? seat : kind === WOODS ? 'accent' : undefined,
+      tint: kind === WOODS ? 'accent' : undefined,
       won: flag >= 0 && seat >= 0 && !!result?.winners.includes(seat),
     };
   });
@@ -24,6 +24,6 @@ export default defineSummary<View>((v, { result }) => {
     scores,
     unit: 'flags',
     note: result ? undefined : v.streak.some((n) => n > 0) ? `${round} · Hold to win` : round,
-    board: { rows: SIZE, cols: SIZE, accent: 'leaf', cells },
+    board: { rows: SIZE, cols: SIZE, cells },
   };
 });

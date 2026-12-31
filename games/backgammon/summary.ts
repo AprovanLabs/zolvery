@@ -38,6 +38,6 @@ export default defineSummary<State>((s, { result }) => {
     scores: long ? s.score : s.sides.map(pips),
     unit: long ? 'points' : 'pips left',
     note: result ? KINDS[s.won?.kind ?? 0] || undefined : long ? `First to ${s.length}` : undefined,
-    board: { rows: DEEP * 2, cols, look: 'framed', accent: 'clay', cells },
+    board: { rows: DEEP * 2, cols, look: 'framed', cells },
   };
 });

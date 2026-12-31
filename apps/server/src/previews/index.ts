@@ -23,7 +23,7 @@ import { limiter } from '../core/limit';
 import { MATCHES, type MatchRecord } from '../matches/service';
 import { TABLES, type Tables } from '../tables/events';
 import { clip } from '../tables/words';
-import { type Art, drawSummary } from './draw';
+import { drawSummary } from './draw';
 import { GAME_CARD, GAME_ICON, ICON_SIDE, SITE_CARD } from './files';
 import { summarize, wording } from './summary';
 
@@ -35,6 +35,8 @@ export const PREVIEWS = serviceKey<Previews>('previews');
 
 const SITE = { title: 'Zolvery', description: 'Small games to make and play.' };
 const SITE_PATH = '/preview/site.png';
+/** Raised when pictures are redrawn in a new style, so cached ones give way. */
+const STYLE = 2;
 
 const escapeHtml = (s: string) =>
   s.replace(
@@ -126,12 +128,10 @@ export default defineFeature({
     const builtIn = (version: string) => isHash(version) && !app.catalog.files?.urls(version);
     const cardOf = (version: string) =>
       builtIn(version) ? fileBody(join(dir, version, GAME_CARD)) : Promise.resolve(null);
-    async function artOf(version: string): Promise<Art | null> {
+    async function iconOf(version: string): Promise<Uint8Array | null> {
       if (!builtIn(version)) return null;
       const file = await readFile(join(dir, version, GAME_ICON)).catch(() => null);
-      if (!file) return null;
-      const px = inflateSync(file, { maxOutputLength: 3 + ICON_SIDE * ICON_SIDE * 3 });
-      return { color: [px[0], px[1], px[2]], icon: px.subarray(3) };
+      return file && inflateSync(file, { maxOutputLength: ICON_SIDE * ICON_SIDE * 3 });
     }
     const image = (path: string, alt: string) => ({ url: origin + path, ...PREVIEW_SIZE, alt });
     const gameImage = async (g: GameDetail) =>
@@ -209,7 +209,7 @@ export default defineFeature({
       const board = own?.board ?? null;
       // Everything the picture shows names it, so a new player or score gets a new address.
       const key = createHash('sha256')
-        .update(JSON.stringify([brief.id, game.version, summary, board]))
+        .update(JSON.stringify([STYLE, brief.id, game.version, summary, board]))
         .digest('base64url')
         .slice(0, 16);
       return { summary, board, key, whole: own !== undefined };
@@ -288,8 +288,8 @@ export default defineFeature({
     const drawing = new Map<string, Promise<Buffer>>();
     let held = 0;
     async function draw({ summary, board, key }: Awaited<ReturnType<typeof stateOf>>, v: string) {
-      const art = board ? null : await artOf(v).catch(() => null);
-      const body = drawSummary(summary, board, art);
+      const icon = board ? null : await iconOf(v).catch(() => null);
+      const body = drawSummary(summary, board, icon);
       cache.set(key, body);
       held += body.length;
       for (const [k, old] of cache) {

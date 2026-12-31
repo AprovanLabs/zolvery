@@ -1,5 +1,5 @@
 import { defineSummary, type SketchCell } from 'zolvery';
-import { BEACONS, FAR, FOUND, foundIn, NEAR, SIZE, type View } from './rules';
+import { BEACONS, FAR, FOUND, foundIn, SIZE, type View } from './rules';
 
 export default defineSummary<View>((v, { result }) => {
   const cells: (SketchCell | null)[] = Array(SIZE * SIZE).fill(null);
@@ -9,7 +9,6 @@ export default defineSummary<View>((v, { result }) => {
         reading === FOUND
           ? { tone: 'hold', shape: 'diamond' }
           : { seat, label: reading === FAR ? '3+' : String(reading) },
-      tint: reading === NEAR ? 'accent' : undefined,
       last: i === v.searches.length - 1,
     };
   });
@@ -20,6 +19,6 @@ export default defineSummary<View>((v, { result }) => {
       : v.phase === 'search'
         ? `${found} · ${v.budget - v.searches.length} searches left`
         : `${found} · Hunting the jammer`,
-    board: { rows: SIZE, cols: SIZE, accent: 'lilac', cells },
+    board: { rows: SIZE, cols: SIZE, cells },
   };
 });

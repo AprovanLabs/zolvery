@@ -8,12 +8,11 @@ export default defineSummary<State>((s, { result }) => ({
   board: {
     rows: SIZE,
     cols: SIZE,
-    accent: 'sea',
     cells: s.sea.map((v, i) => {
       const seat = s.boats.indexOf(i);
-      if (seat >= 0) return { piece: { seat }, tint: seat };
+      if (seat >= 0) return { piece: { seat } };
       if (v === ROCK) return { piece: { tone: 'dark', shape: 'square' } };
-      return v > 0 ? { tint: 'accent', piece: { tone: 'light', label: String(v) } } : null;
+      return v > 0 ? { piece: { tone: 'light', label: String(v) } } : null;
     }),
   },
 }));

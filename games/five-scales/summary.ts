@@ -7,7 +7,6 @@ export default defineSummary<State>((s) => ({
   board: {
     rows: SCALES,
     cols: 3,
-    accent: 'lilac',
     cells: s.scales.flatMap(({ pans, queue }, at): SketchCell[] => {
       const pan = (seat: number): SketchCell => ({
         piece: pans[seat] ? { seat, label: String(pans[seat]) } : undefined,
@@ -20,7 +19,7 @@ export default defineSummary<State>((s) => ({
           tint: won ?? undefined,
           piece: {
             shape: 'square',
-            tone: queue.length ? 'hold' : 'light',
+            tone: 'light',
             label: String(PRIZES[at]),
           },
         },

@@ -7,6 +7,8 @@ What messengers show for a shared link. See decisions [0051](../../../../docs/de
 - A table's preview carries a `MatchSummary` in `summary`. Its words and its picture both come from that.
 - Pictures live under `/preview/`. Every table gets one drawn on request, named by what it shows. Pictures and summaries are cached and limited within `BUDGET.previews`. Past the limit for pictures the game's usual picture is sent, and a summary that is late or fails is left out.
 
+Pictures keep color for meaning, as [decision 0071](../../../../docs/decisions/0071-fewer-accent-colors.md) asks of games: seat colors for players and whose turn it is, and gold for a win, a winning line, or the last move. Backgrounds, boards, and open seats stay neutral.
+
 ## Summarizing a game
 
 Any turn-based game may add `summary.ts` beside `game.tsx`:

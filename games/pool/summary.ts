@@ -4,7 +4,7 @@ import { groupOf, H, left, lowest, type State, W } from './table';
 export default defineSummary<State>((s, { result }) => {
   const rows = 7;
   const cols = 14;
-  const cells: SketchCell[] = Array.from({ length: rows * cols }, () => ({ tint: 'accent' }));
+  const cells: SketchCell[] = Array.from({ length: rows * cols }, () => ({}));
   const clamp = (n: number, most: number) => Math.max(0, Math.min(most - 1, Math.floor(n)));
   s.spots.forEach((p, n) => {
     if (!p) return;
@@ -27,6 +27,6 @@ export default defineSummary<State>((s, { result }) => {
         : a
           ? 'Eight-ball'
           : 'Eight-ball · Open table',
-    board: { rows, cols, look: 'framed', accent: 'leaf', cells },
+    board: { rows, cols, look: 'framed', cells },
   };
 });
