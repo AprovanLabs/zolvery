@@ -37,11 +37,14 @@
   flex: 1 1 auto;
   align-self: stretch;
   height: 100%;
-  min-height: 200px;
+  min-height: 160px;
 }
 .z-sketchpad-paper {
   position: relative;
   box-sizing: border-box;
+  width: 100%;
+  max-width: var(--z-paper-width, none);
+  margin-inline: auto;
   aspect-ratio: var(--z-ratio, 1);
   overflow: hidden;
   border: var(--z-line) solid var(--z-ink);
@@ -116,6 +119,7 @@
 }
 .z-sketchpad-tools {
   display: flex;
+  flex-wrap: wrap;
   flex: none;
   align-items: center;
   gap: 6px;

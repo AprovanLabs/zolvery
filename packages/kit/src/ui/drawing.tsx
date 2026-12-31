@@ -139,6 +139,8 @@ const ARROWS: Record<string, [number, number]> = {
 const KEY_STEP = 6;
 /** Height of the tools and the gap above them. */
 const TOOLS = 52;
+/** Width the tools need on one row. */
+const TOOLS_WIDE = 300;
 
 /**
  * Paper for freehand drawing by finger, pen, or mouse, with a thin and a
@@ -306,15 +308,16 @@ export function SketchPad({
     }
   };
 
-  const most = height ?? Math.max(300, room.height - 240);
+  const most = height ?? Math.max(340, room.height - 200);
   const ratio = ink.width / ink.height;
+  const wide = Math.round(Math.max(120, most - TOOLS) * ratio);
   const style = fills
     ? height
       ? { height }
       : undefined
     : {
-        ...vars({ '--z-ratio': r3(ratio) }),
-        maxWidth: Math.round(Math.max(120, most - TOOLS) * ratio),
+        ...vars({ '--z-ratio': r3(ratio), '--z-paper-width': `${wide}px` }),
+        maxWidth: Math.max(wide, TOOLS_WIDE),
       };
 
   return (
