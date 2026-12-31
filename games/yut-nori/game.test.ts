@@ -108,7 +108,7 @@ describe('yut nori', () => {
     });
     Object.assign(m.state, { turn: 0, dice: sticks(2) });
     m.match.turn = [0];
-    await m.move(await m.bot(0, 'hard'));
+    await m.move((await m.bot(0, 'hard'))!);
     expect(m.state.last?.seat).toBe(0);
   });
 
