@@ -61,6 +61,7 @@ test('finishes Samewind by keyboard between two people', async ({ page }) => {
     await expect.poll(boats).not.toBe(before);
   }
   await again.click();
+  await page.mouse.move(0, 0);
   await expect(status).toContainText('The wind carries both boats.');
   expect(errors).toEqual([]);
 });

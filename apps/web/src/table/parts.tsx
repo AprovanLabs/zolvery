@@ -43,7 +43,6 @@ import {
   Avatar,
   Button,
   ButtonLink,
-  ChoiceRow,
   Detail,
   GameIcon,
   Icon,
@@ -51,6 +50,7 @@ import {
   Row,
   Rows,
   Section,
+  SelectRow,
   SwitchRow,
 } from '../app/ui';
 import { GuestJoin } from '../guest';
@@ -84,12 +84,12 @@ export const PaceDetail = () => (
 
 /** Chooses between playing now and taking turns over days. */
 export const PaceRow = ({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) => (
-  <ChoiceRow<TablePace>
+  <SelectRow<TablePace>
     label="Pace"
     value={on ? 'unhurried' : 'live'}
     options={[
-      { value: 'live', label: 'Live', icon: 'bolt' },
-      { value: 'unhurried', label: 'Turn-based', icon: 'hourglass' },
+      { value: 'live', label: 'Live' },
+      { value: 'unhurried', label: 'Turn-based' },
     ]}
     hint={on ? TURNS : 'Everyone plays together right now.'}
     onChange={(v) => {
@@ -116,7 +116,7 @@ export function SizeRow({
   const high = manifest.seats.max;
   if (tableMinimum(manifest) >= high || low >= high) return null;
   return (
-    <ChoiceRow
+    <SelectRow
       label="Players"
       value={value}
       options={Array.from({ length: high - low + 1 }, (_, i) => ({
@@ -382,6 +382,14 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
       : 'The game starts as soon as your friend accepts.';
   const sizing = unhurried && <SizeRow manifest={game.manifest} value={size} onChange={setSize} />;
   const promise = unhurried && !host.chat && <p className="hint table-promise">{starts}</p>;
+  const note = !unhurried && (
+    <p className="hint table-promise">
+      {seats(game.manifest)}, each on their own device. Open a table and send the link.
+      {casual && game.manifest.hasBot && !canPractice(game)
+        ? ' Computer players can fill empty seats.'
+        : ''}
+    </p>
+  );
   const can = offered(actor, 'table.open', { ...game, casual, unhurried });
   const back = playPath(game.slug, ONLINE);
   const button = primary ? 'primary' : 'secondary';
@@ -405,15 +413,6 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
     });
   return (
     <>
-      {can && !guest && !host.chat && !live && <PaceRow on={unhurried} onChange={setUnhurried} />}
-      {!unhurried && (
-        <p className="muted">
-          {seats(game.manifest)}, each on their own device. Open a table and send the link.
-          {casual && game.manifest.hasBot && !canPractice(game)
-            ? ' Computer players can fill empty seats.'
-            : ''}
-        </p>
-      )}
       {live && guest && !actor.hidden && signIn ? (
         <ButtonLink to={signInPath(back)} kind={button}>
           {actor.guest ? 'Create an account to host' : 'Sign in to host'}
@@ -462,6 +461,7 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
       ) : can ? (
         <>
           <div className="options">
+            {!host.chat && !live && <PaceRow on={unhurried} onChange={setUnhurried} />}
             {sizing}
             {settings}
             {ranked && !host.chat && (
@@ -481,13 +481,14 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
           <Button kind={button} disabled={busy} onClick={open}>
             {between && again ? 'Open a table and connect directly' : label}
           </Button>
-          {promise}
+          {promise || note}
         </>
       ) : actor.hidden ? (
         <p>Online tables are off while your account is hidden.</p>
       ) : (
         <p>Sign-in isn't available right now.</p>
       )}
+      {!can && note}
       <Problem>{error}</Problem>
       {can &&
         casual &&
@@ -504,7 +505,6 @@ function Lobby({ game, setup, settings, primary }: LobbyProps) {
 export const online: LobbySource = {
   id: ONLINE,
   label: 'Multiplayer',
-  about: 'Invite friends online',
   ranks: 'online',
   // Tables opened inside a chat wait for days.
   offers: (game) =>

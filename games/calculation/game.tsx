@@ -45,6 +45,7 @@ export const game = defineGame({
     piles: {
       type: 'choice',
       label: 'Waste piles',
+      description: "Piles that hold cards you can't build yet. Fewer piles make a harder game.",
       options: [
         { value: '4', label: 'Four' },
         { value: '3', label: 'Three (harder)' },

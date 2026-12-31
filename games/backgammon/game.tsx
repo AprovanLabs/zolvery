@@ -46,6 +46,7 @@ export const game = defineGame({
     length: {
       type: 'choice',
       label: 'Match',
+      description: 'Matches to 3 or 5 points last several games and add the doubling cube.',
       default: '1',
       options: [
         { value: '1', label: 'One game' },

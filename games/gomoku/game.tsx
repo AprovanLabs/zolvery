@@ -51,6 +51,8 @@ export const game = defineGame({
     opening: {
       type: 'choice',
       label: 'Opening',
+      description:
+        'Placing three stones first and letting one player pick a side evens out the game.',
       options: [
         { value: 'dealt', label: 'Choose a color' },
         { value: 'swap', label: 'Set your own' },

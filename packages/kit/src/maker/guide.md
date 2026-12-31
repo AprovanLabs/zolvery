@@ -34,6 +34,15 @@ Write `rules.md` for someone about to play for the first time, who should be rea
 - Build solvable puzzles backward from a solution. `setup` must return an unsolved position several moves away from it: `end` is null at the start. Keep generation bounded with a fixed number of tries.
 - A daily game uses `daily: {}` when the shared seed is enough. Rank daily solves by time with `boards: { today: FASTEST_SOLVE }`, which needs `hints: 0` in state, and end with `solved(s.hints)`. Add hints only when the maker asks for them. Any other daily board has `period: 'day'` and `keep: 'first'`.
 
+## Settings
+
+`settings` holds choices players make before a game, and rules read them from `ctx.settings`. Offer only a few, with the most common first. The platform already offers the number of players and the computer's level.
+
+- Keep labels and options to a few words, so the chosen one fits beside its label on a phone.
+- When someone new to the game may not know what a setting does, add a `description`: `opening: { type: 'toggle', label: 'Quiet night', description: 'Nobody is taken out on the first night.', default: false }`. It shows under the label and works on `choice`, `number`, and `toggle` settings.
+- Write one plain sentence of at most 160 characters. Say what turning it on does, or how the options differ. Leave it out for obvious settings such as difficulty, board size, or the number of rounds.
+- Put the explanation in the description and keep the label to a few words.
+
 ## Speed and bots
 
 One rules call, including `setup`, a move, or a bot move, gets about 50 ms in a slow interpreter. Going over fails the checks.

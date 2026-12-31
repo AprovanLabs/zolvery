@@ -121,13 +121,6 @@ export function summarize(m: Manifest, { count, opponent, settings }: Choices): 
   return parts.join(' · ');
 }
 
-/** What playing on this device offers in a game. */
-export function localAbout(m: Manifest): string {
-  if (m.seats.max === 1 || !opponentsFor(m).length) return 'On your own';
-  if (!m.hasBot) return 'Pass and play on one device';
-  return m.shared ? 'Computer or pass and play' : 'Against the computer';
-}
-
 export function verdict({ result, seats }: Observation): string {
   if (!result) return '';
   if (result.label) return result.label;

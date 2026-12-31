@@ -10,7 +10,6 @@ import {
   choicesFor,
   choicesOf,
   embedCode,
-  localAbout,
   localBlock,
   playPath,
   rankedNote,
@@ -77,9 +76,6 @@ describe('setup', () => {
     expect(summarize(m, { count: 3, opponent: 'hard', settings: { length: 'b' } })).toBe(
       '3 players · Hard computer · Long',
     );
-    expect(localAbout(m)).toBe('Computer or pass and play');
-    expect(localAbout(manifest({ shared: false }))).toBe('Against the computer');
-    expect(localAbout(manifest({ seats: { min: 1, max: 1 } }))).toBe('On your own');
     expect(playPath('a', 'daily')).toBe('/play/a?mode=daily');
     expect(playPath('a', 'x', { day: '2026-01-02' })).toBe('/play/a?mode=x&day=2026-01-02');
   });

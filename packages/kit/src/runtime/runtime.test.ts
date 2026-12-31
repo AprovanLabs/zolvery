@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Setting } from '../api';
 import { defineGame, refuse } from '../core';
 import { play } from '../test';
 import { chachaBlock } from './chance';
@@ -120,6 +121,27 @@ describe('engine', () => {
     });
   });
 
+  it('keeps an optional description on each kind of setting', async () => {
+    const description = 'What it does.';
+    const settings: Record<string, Setting> = {
+      a: {
+        type: 'choice',
+        label: 'A',
+        description,
+        options: [{ value: 'x', label: 'X' }],
+        default: 'x',
+      },
+      b: { type: 'number', label: 'B', description, min: 1, max: 3, default: 2 },
+      c: { type: 'toggle', label: 'C', description, default: false },
+      d: { type: 'toggle', label: 'D', default: true },
+    };
+    const { manifest } = await play(
+      defineGame({ name: 'x', settings, setup: () => ({}), moves: {} }),
+    );
+    expect(manifest.settings).toEqual(settings);
+    expect(manifest.settings.d).not.toHaveProperty('description');
+  });
+
   it('rejects broken definitions', async () => {
     const bad = (def: object) =>
       play(defineGame({ name: 'x', setup: () => ({}), moves: {}, ...def }));
@@ -127,6 +149,8 @@ describe('engine', () => {
     await expect(bad({ seats: 40 })).rejects.toThrow(/seat/);
     await expect(bad({ turn: () => 5 })).rejects.toThrow(/seat/);
     await expect(bad({ boards: { a: { title: 'A' } } })).rejects.toThrow(/score/);
+    const long = { type: 'toggle', label: 'A', description: 'x'.repeat(161), default: true };
+    await expect(bad({ settings: { a: long } })).rejects.toThrow(/description of a/);
   });
 
   it('discards state and chance on refusal', async () => {

@@ -56,6 +56,7 @@ export const game = defineGame({
     level: {
       type: 'choice',
       label: 'Crossing',
+      description: 'How much water your caravan starts with. Less water is harder.',
       options: [
         { value: 'gentle', label: 'Gentle (25 water)' },
         { value: 'standard', label: 'Standard (20 water)' },
