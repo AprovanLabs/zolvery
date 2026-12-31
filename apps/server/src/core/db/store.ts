@@ -61,7 +61,19 @@ export interface Adapter extends Session {
   readonly concurrent: boolean;
   begin(o?: { readOnly?: boolean }): Promise<Transaction>;
   migrate(scope: string, steps: readonly Step[]): Promise<void>;
+  /** Migrates several scopes together where that is faster. Call `migrateAll()` in `migrate.ts`. */
+  migrateAll?(
+    scopes: readonly { scope: string; steps: readonly Step[] }[],
+    o?: MigrateOptions,
+  ): Promise<void>;
   close(): Promise<void>;
+}
+
+export interface MigrateOptions {
+  /** Told before each scope with steps to apply. */
+  starting?: (scope: string) => void;
+  /** Told before the wait for the index builds left at the end. */
+  waiting?: (builds: number) => void;
 }
 
 export interface StoreOptions {

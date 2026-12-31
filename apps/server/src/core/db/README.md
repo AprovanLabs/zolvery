@@ -53,6 +53,8 @@ Write SQL that SQLite and Postgres both accept.
 
 Append SQLite steps as before. A new Postgres database gets the final schema in one go. Later steps are derived one at a time when they add or drop tables, indexes, or columns, or insert literal rows.
 
+DSQL builds each index in the background, which takes tens of seconds. Code that migrates every feature calls `migrateAll(adapter, scopes)` from `migrate.ts`. It starts the index builds and constraint checks of all features as it goes and waits for them once at the end. A statement waits early only when it touches a table with a build under way, or when it is a hand-written statement of another form. A feature stays recorded as unfinished until its builds end, so a rerun checks them.
+
 A step that changes rows gives its DSQL form, which runs after the derived changes:
 
 ```ts

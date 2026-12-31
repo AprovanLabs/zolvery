@@ -38,6 +38,8 @@ export const BUDGET = {
     /** Retries after a conflict, and the first pause. */
     retries: 5,
     retryMs: 20,
+    /** The first pause for a migration, which conflicts while index builds finish. */
+    migrateRetryMs: 250,
     /** Prepared statements kept per connection. */
     statements: 200,
     /** How long a migration waits for one index build. */

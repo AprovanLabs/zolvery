@@ -301,6 +301,12 @@ function diff(
   const changes: Op[] = [];
   const indexes: Op[] = [];
   const later: Op[] = [];
+  const checks: Op[] = [];
+  const constrain = (table: string, name: string, body: string) => {
+    const [add, validate] = addConstraint(table, name, body, flavor);
+    changes.push(add);
+    checks.push(validate);
+  };
 
   for (const [name, old] of [...before].reverse()) {
     const now = after.get(name);
@@ -353,31 +359,15 @@ function diff(
         );
       }
       if (c.notNull)
-        changes.push(
-          ...addConstraint(
-            name,
-            constraintName(name, `${c.name}_set`),
-            `CHECK (${c.name} IS NOT NULL)`,
-            flavor,
-          ),
-        );
+        constrain(name, constraintName(name, `${c.name}_set`), `CHECK (${c.name} IS NOT NULL)`);
     }
     for (const f of t.foreignKeys)
       if (!old.foreignKeys.some((x) => same(x, f)))
-        changes.push(
-          ...addConstraint(
-            name,
-            constraintName(name, `${f.columns.join('_')}_fk`),
-            fkSql(f),
-            flavor,
-          ),
-        );
+        constrain(name, constraintName(name, `${f.columns.join('_')}_fk`), fkSql(f));
     for (const c of t.checks)
       if (!old.checks.includes(c)) {
         const h = createHash('sha256').update(c).digest('hex').slice(0, 8);
-        changes.push(
-          ...addConstraint(name, constraintName(name, `check_${h}`), `CHECK (${c})`, flavor),
-        );
+        constrain(name, constraintName(name, `check_${h}`), `CHECK (${c})`);
       }
     if (seeded.has(name)) {
       if (!t.key.length) throw new Underivable(`it adds rows to ${name}, which has no key`);
@@ -392,7 +382,8 @@ function diff(
       )
         indexes.push(indexOp(t, i, flavor));
   }
-  return [...drops, ...changes, ...later, ...indexes];
+  // Background jobs last, so that they overlap.
+  return [...drops, ...changes, ...later, ...checks, ...indexes];
 }
 
 /** A hand-written statement in the form `flavor` takes. */

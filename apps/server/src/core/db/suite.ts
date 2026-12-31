@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { BUDGET } from '../config';
 import { isStoreError } from './errors';
+import { migrateAll } from './migrate';
 import type { PostgresAdapter } from './postgres';
 import { deriveSchema } from './schema';
 import { createStore, inBatches, insertRows, pause, type Step, type Store } from './store';
@@ -293,10 +294,10 @@ export function schemaSuite(name: string, make: () => Promise<Backend>) {
           const a = backend.adapter() as PostgresAdapter;
           expect(await a.initialized()).toBe(false);
           expect(await a.pending(scopes)).toHaveLength(scopes.length);
-          for (const s of scopes) await a.migrate(s.scope, s.steps);
+          await migrateAll(a, scopes);
           expect(await a.pending(scopes)).toEqual([]);
           const check = backend.adapter({ migrations: 'verify' });
-          for (const s of scopes) await check.migrate(s.scope, s.steps);
+          await migrateAll(check, scopes);
           const [first] = scopes;
           await expect(
             check.migrate(first.scope, [...first.steps, 'CREATE TABLE zz (id TEXT PRIMARY KEY)']),

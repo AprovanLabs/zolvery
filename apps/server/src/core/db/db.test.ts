@@ -7,14 +7,21 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { BUDGET } from '../config';
 import { dbConfig, dsqlToken, presign } from './dsql';
 import { StoreError, type StoreErrorKind } from './errors';
-import { Migrator, type Runner } from './migrate';
+import { Migrator, migrateAll, type Runner } from './migrate';
 import { BASELINE, PENDING } from './pending';
 import { classify } from './postgres';
 import { migrationText, scanFolder, scanSource } from './scan';
-import { createIndex, createTable, Derivation, deriveSchema } from './schema';
+import { createIndex, createTable, Derivation, deriveSchema, type Scope } from './schema';
 import { bind, clean, unportable } from './sql';
 import { openSqliteStore, sqliteAdapter } from './sqlite';
-import { type Adapter, createStore, insertRows, type Step, stepSql } from './store';
+import {
+  type Adapter,
+  createStore,
+  insertRows,
+  type MigrateOptions,
+  type Step,
+  stepSql,
+} from './store';
 import { adapterSuite } from './suite';
 import { featureScopes, sqliteBackend } from './testing';
 
@@ -320,34 +327,56 @@ describe('dsql', () => {
 });
 
 describe('migrations on DSQL', () => {
-  /** Records statements and keeps only the progress table. */
+  /** Records statements and keeps only the progress table and index builds. */
   const fake = () => {
     const rows = new Map<string, Record<string, unknown>>();
     const log: string[] = [];
-    const state = { stopAt: '', valid: 1 };
+    const waits: string[][] = [];
+    const state = { stopAt: '', valid: 1, crowded: 0, left: false };
+    const indexes = new Set<string>();
     const query: Runner['query'] = async (sql, p = []) => {
-      if (sql.startsWith('SELECT scope')) {
-        const r = rows.get(String(p[0]));
-        return { rows: r ? [r] : [], changes: 0 };
-      }
+      if (sql.startsWith('SELECT scope')) return { rows: [...rows.values()], changes: 0 };
       if (sql.startsWith('INSERT INTO migrations')) {
         rows.set(String(p[0]), { scope: p[0], applied: p[1], target: p[2], done: p[3] });
         return { rows: [], changes: 1 };
       }
-      if (sql.includes('FROM sys.jobs')) return { rows: [{ status: 'completed' }], changes: 0 };
-      if (sql.includes('FROM pg_index')) return { rows: [{ valid: state.valid }], changes: 0 };
+      if (sql.startsWith('UPDATE migrations')) {
+        for (const k of p) {
+          const r = rows.get(String(k))!;
+          rows.set(String(k), { ...r, applied: r.target, done: 0 });
+        }
+        return { rows: [], changes: p.length };
+      }
+      if (sql.includes("status IN ('submitted'"))
+        return { rows: state.left ? [{ job_id: 'old' }] : [], changes: 0 };
+      if (sql.includes('FROM sys.jobs')) {
+        waits.push(p.map(String));
+        log.push('WAIT');
+        if (state.left && p.includes('old')) state.valid = 1;
+        return { rows: p.map((job_id) => ({ job_id, status: 'completed' })), changes: 0 };
+      }
+      if (sql.includes('FROM pg_index'))
+        return { rows: p.slice(1).map((name) => ({ name, valid: state.valid })), changes: 0 };
       if (sql.startsWith('SELECT')) return { rows: [], changes: 0 };
       if (state.stopAt && sql.includes(state.stopAt)) throw new Error('stopped');
+      const index = /INDEX ASYNC IF NOT EXISTS (\w+)/.exec(sql)?.[1];
+      if (index && state.crowded && indexes.size >= state.crowded && !waits.length)
+        throw new StoreError('limit', 'busy');
       log.push(sql);
-      return { rows: sql.includes('ASYNC') ? [{ job_id: 'j' }] : [], changes: 0 };
+      if (index && indexes.has(index)) return { rows: [], changes: 0 };
+      if (index) indexes.add(index);
+      return { rows: sql.includes('ASYNC') ? [{ job_id: `j${log.length}` }] : [], changes: 0 };
     };
     const r: Runner = { flavor: 'dsql', schema: 's', query, atomic: (w) => w(query) };
-    const run = async (steps: Step[]) => {
+    const all = async (scopes: Scope[], o?: MigrateOptions) => {
       log.length = 0;
-      await new Migrator(r).migrate('s', steps);
+      waits.length = 0;
+      await new Migrator(r).migrateAll(scopes, o);
       return log.filter((l) => !/migrations|store_guards/.test(l));
     };
-    return { rows, state, run };
+    const run = async (steps: Step[]) =>
+      (await all([{ scope: 's', steps }])).filter((l) => l !== 'WAIT');
+    return { rows, state, run, all, waits };
   };
   const steps = [
     'CREATE TABLE a (id TEXT PRIMARY KEY); CREATE TABLE b (id TEXT PRIMARY KEY); CREATE INDEX b_i ON b (id)',
@@ -374,6 +403,85 @@ describe('migrations on DSQL', () => {
     f.state.valid = 0;
     await expect(f.run(steps)).rejects.toThrow(/invalid/);
     expect(f.rows.get('s')).toMatchObject({ applied: 0 });
+  });
+
+  const table = (t: string, more = ''): Scope => ({
+    scope: t,
+    steps: [
+      `CREATE TABLE ${t} (id TEXT PRIMARY KEY, v TEXT ${more}); CREATE INDEX ${t}_v ON ${t} (v); INSERT INTO ${t} (id) VALUES ('x')`,
+    ],
+  });
+
+  it('starts the index builds of every scope and waits once', async () => {
+    const f = fake();
+    const scopes = await featureScopes();
+    const count = [...deriveSchema(scopes).values()].reduce((n, t) => n + t.indexes.length, 0);
+    const told: string[] = [];
+    let left = 0;
+    const log = await f.all(scopes, {
+      starting: (s) => told.push(s),
+      waiting: (n) => {
+        left = n;
+      },
+    });
+    expect(told).toEqual(scopes.map((s) => s.scope));
+    expect(left).toBe(count);
+    expect(f.waits.map((w) => w.length)).toEqual([count]);
+    expect(log.at(-1)).toBe('WAIT');
+    for (const s of scopes)
+      expect(f.rows.get(s.scope)).toMatchObject({ applied: s.steps.length, done: 0 });
+  });
+
+  it('resumes builds cut short across scopes', async () => {
+    const f = fake();
+    const scopes = [table('a'), table('b', 'REFERENCES a (id)'), table('c')];
+    f.state.stopAt = 'EXISTS c ';
+    await expect(f.all(scopes)).rejects.toThrow('stopped');
+    expect(f.rows.get('a')).toMatchObject({ applied: 0, target: 1, done: 2 });
+    f.state.stopAt = '';
+    f.state.valid = 0;
+    f.state.left = true;
+    const log = await f.all(scopes);
+    expect(log.filter((l) => l.startsWith('CREATE TABLE'))).toHaveLength(1);
+    expect(f.waits[1]).toEqual(['old']);
+    for (const s of scopes) expect(f.rows.get(s.scope)).toMatchObject({ applied: 1, done: 0 });
+  });
+
+  it('waits early only for builds a later statement depends on', async () => {
+    const f = fake();
+    const one = (t: string, ...more: Step[]): Scope => ({
+      scope: t,
+      steps: [`CREATE TABLE ${t} (id TEXT PRIMARY KEY, v TEXT)`, ...more],
+    });
+    await f.all([one('a'), one('b'), one('c')]);
+    const log = await f.all([
+      one('a', 'CREATE INDEX a_v ON a (v); ALTER TABLE a ADD COLUMN n INTEGER NOT NULL DEFAULT 0'),
+      one('b', 'CREATE INDEX b_v ON b (v)'),
+      one('c', 'ALTER TABLE c ADD COLUMN n INTEGER; DROP TABLE b'),
+      one('d', 'ALTER TABLE d ADD COLUMN n INTEGER'),
+    ]);
+    const short = log.map((l) => l.split(' ').slice(0, 5).join(' '));
+    expect(short.filter((l) => l === 'WAIT')).toHaveLength(2);
+    expect(short[short.indexOf('DROP TABLE IF EXISTS b') - 1]).toBe('WAIT');
+    expect(f.waits.map((w) => w.length)).toEqual([1, 2]);
+    for (const t of ['a', 'b', 'c', 'd'])
+      expect(f.rows.get(t)).toMatchObject({ applied: 2, target: 2, done: 0 });
+  });
+
+  it('lets running builds finish when another is turned away', async () => {
+    const f = fake();
+    f.state.crowded = 1;
+    await f.all([table('a'), table('b')]);
+    expect(f.waits).toHaveLength(2);
+  });
+
+  it('migrates scope by scope where the adapter has no faster way', async () => {
+    const a = sqliteAdapter(':memory:');
+    const told: string[] = [];
+    await migrateAll(a, [table('a'), table('b')], { starting: (s) => told.push(s) });
+    expect(told).toEqual(['a', 'b']);
+    expect((await a.query('SELECT id FROM b', [], true)).rows).toHaveLength(1);
+    await a.close();
   });
 
   it('stays off in zolvery-backup until the server is ready for DSQL', async () => {
