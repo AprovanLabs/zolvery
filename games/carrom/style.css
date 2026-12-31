@@ -1,0 +1,57 @@
+/* The striker is flicked by hand, so the kit's cue stays hidden. */
+.flick .z-cue {
+  display: none;
+}
+/* The kit's white ring around a movable piece fades on a pale board. */
+.flick [data-ball="0"] > circle {
+  stroke: var(--z-ink);
+}
+/* The kit's white contact ring needs an edge on a pale board. */
+.flick .z-guide > circle {
+  stroke: var(--z-ink);
+  stroke-opacity: 0.6;
+}
+.flick [data-ball="1"] .z-ball-text {
+  font-size: 25px;
+}
+.flick-chips {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+}
+.flick-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.flick-score small {
+  font: 600 13px / 1 var(--z-body);
+  opacity: 0.7;
+}
+.flick-spare {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 112px;
+  height: 40px;
+  padding: 0 10px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  font: var(--z-font-label);
+  white-space: nowrap;
+}
+.flick-spare b {
+  font: 800 16px / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+}
+.z-shots[data-beside] .flick-spare {
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 6px;
+}

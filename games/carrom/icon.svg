@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Carrom</title>
+  <rect x="24" y="24" width="208" height="208" rx="24"/>
+  <circle cx="62" cy="62" r="18" fill="#111" stroke-width="8"/>
+  <circle cx="194" cy="62" r="18" fill="#111" stroke-width="8"/>
+  <circle cx="112" cy="112" r="30" fill="#7aa2ff"/>
+  <path d="M64 190h128" fill="none" stroke-width="8"/>
+  <circle cx="160" cy="190" r="24"/>
+</svg>
