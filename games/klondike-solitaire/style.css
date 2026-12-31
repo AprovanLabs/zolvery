@@ -1,0 +1,102 @@
+.kl-bar {
+  padding: 0 4px;
+}
+.kl-bar > b {
+  color: var(--z-ink);
+  font: var(--z-font-number);
+}
+.kl-bar > :is(b, span) {
+  flex: none;
+}
+.kl-bar .z-meter {
+  display: flex;
+  flex: 0 1 190px;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.kl-bar .z-track {
+  flex: 1;
+  min-width: 40px;
+  height: 12px;
+}
+.klondike .kl-table {
+  justify-content: flex-start;
+  padding: 14px 10px 18px;
+}
+.kl-cards {
+  width: 100%;
+}
+.kl-cards .z-piles {
+  --z-pile-gap: clamp(3px, 1.1vw, 9px);
+  row-gap: 18px;
+}
+.kl-cards .z-pile {
+  --z-card-w: min(68px, calc((100cqw - 6 * var(--z-pile-gap)) / 7));
+}
+.kl-col .z-pile {
+  --z-step: calc(var(--z-card-w) * var(--kl-u));
+  min-height: calc(var(--z-card-w) * 3.6);
+  align-content: start;
+}
+.kl-col .z-pile[data-spread="down"] .z-stack {
+  height: calc(var(--z-card-w) * (1.4 + var(--kl-down) * var(--kl-d) + var(--kl-up) * var(--kl-u)));
+}
+.kl-col .z-stack > .z-card[data-face] {
+  top: calc(
+    var(--z-card-w) *
+    (min(var(--i), var(--kl-down)) * var(--kl-d) + max(0, var(--i) - var(--kl-down)) * var(--kl-u))
+  );
+}
+.kl-col .z-card[data-down]::after {
+  content: none;
+}
+.kl-cards .z-card[data-slot] {
+  border-color: color-mix(in srgb, var(--z-deep) 40%, white);
+  color: color-mix(in srgb, var(--z-deep) 60%, white);
+}
+.kl-cards .z-pile[data-target] .z-card[data-slot] {
+  border-color: var(--z-deep);
+  background: var(--z-tint);
+}
+.kl-cards .z-pile[data-target] .z-card:last-child:not([data-slot]) {
+  outline-color: var(--z-deep);
+}
+.kl-cards .z-card[data-slot] .kl-suit {
+  width: 46%;
+  opacity: 0.35;
+}
+.kl-cards .z-card[data-slot] .kl-recycle {
+  width: 50%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kl-cards .z-stack > .z-card[data-hint] {
+  outline: 3px solid var(--z-ink);
+  outline-offset: 1px;
+  background: var(--z-accent);
+}
+.kl-cards .z-stack > .z-card[data-hint][data-red] {
+  color: #a3121a;
+}
+@media (max-width: 460px) {
+  .klondike .kl-table {
+    padding: 10px 4px 14px;
+  }
+  .kl-cards .z-piles {
+    row-gap: 14px;
+  }
+  .kl-col .z-pile {
+    min-height: calc(var(--z-card-w) * 5);
+  }
+}
+/* A tighter index stays readable in long columns. */
+.kl-col .z-card[data-across] .z-card-corner {
+  top: calc(var(--z-w) * 0.03);
+  font-size: calc(var(--z-w) * 0.36);
+}
+.kl-col .z-card[data-across] .z-card-corner .z-suit {
+  width: calc(var(--z-w) * 0.3);
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Three Peaks</title>
+  <rect x="16" y="92" width="76" height="116" rx="16"/>
+  <rect x="164" y="92" width="76" height="116" rx="16"/>
+  <rect x="84" y="44" width="88" height="140" rx="18" fill="#ff9a62"/>
+  <path d="M106 128l22-40 22 40z" fill="#111" stroke-width="10"/>
+</svg>
