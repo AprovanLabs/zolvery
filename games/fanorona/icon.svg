@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Fanorona</title>
+  <path d="M52 52h152v152H52zM52 52l152 152M204 52L52 204M128 52v152M52 128h152" fill="none"/>
+  <circle cx="52" cy="52" r="30" fill="#111"/>
+  <circle cx="128" cy="52" r="30" fill="#111"/>
+  <circle cx="204" cy="52" r="30" fill="#111"/>
+  <circle cx="128" cy="204" r="34" fill="#f5cf6b"/>
+  <circle cx="204" cy="204" r="30"/>
+</svg>
