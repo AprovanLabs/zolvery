@@ -1,0 +1,98 @@
+.leave-a-step .z-cells[data-look="framed"] {
+  background: var(--z-soft);
+}
+.leave-a-step .z-cells[data-look="framed"] .s-cell {
+  border-color: var(--z-used);
+  border-radius: calc(var(--z-c) * 0.16);
+}
+.leave-a-step .z-cells[data-look="framed"] .s-cell:not([data-tone], [data-selected], [data-last]) {
+  background: var(--z-paper);
+}
+.leave-a-step .z-cells[data-look="framed"] .s-cell[data-last]:not([data-tone], [data-selected]) {
+  background: var(--z-used);
+}
+.leave-a-step .z-cells[data-look="framed"] button.s-cell:not([aria-disabled]) {
+  border-color: var(--z-ink);
+  box-shadow: 0 2px 0 var(--z-ink);
+}
+.leave-a-step .z-cells[data-look="framed"] .s-cell[data-selected] {
+  border-color: var(--z-ink);
+}
+
+.s-cell .z-ground {
+  --z-s: calc(var(--z-c) * 0.78);
+  --z-h: calc(var(--z-c) * 0.32);
+  --z-up: calc(var(--z-c) * 0.105);
+  --z-floor: calc(var(--z-c) * 0.08);
+}
+.s-cell.s-l0 .z-ground {
+  --z-floor: calc(var(--z-c) * 0.24);
+}
+.s-cell .z-ground-top {
+  padding-bottom: calc(var(--z-h) * 0.28);
+}
+.s-cell.s-rose .z-ground > i:nth-last-of-type(1) {
+  animation: z-rise calc(var(--z-speed) * 3) ease-out calc(var(--z-speed) * 1.5) backwards;
+}
+.s-cell .z-ground > b {
+  right: 1px;
+  bottom: 1px;
+}
+.s-cell.s-l4 .z-ground > b {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+
+.s-climber {
+  flex: none;
+  width: calc(var(--z-c) * 0.5);
+  height: calc(var(--z-c) * 0.54);
+  overflow: visible;
+  fill: var(--seat);
+  stroke: var(--z-ink);
+  stroke-width: 3.2;
+  stroke-linejoin: round;
+}
+.s-cell[data-selected] .s-climber {
+  translate: 0 calc(var(--z-c) * -0.05);
+}
+.s-cell.s-stuck .s-climber {
+  opacity: 0.4;
+}
+.s-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.s-small {
+  width: 15px;
+  height: 16px;
+  stroke-width: 4;
+}
+
+.s-dot {
+  flex: none;
+  width: calc(var(--z-c) * 0.18);
+  aspect-ratio: 1;
+  margin-bottom: calc(var(--z-h) * 0.2 - var(--z-c) * 0.1);
+  border-radius: 50%;
+  background: var(--z-ink);
+  opacity: 0.6;
+}
+.s-cell.s-win .s-dot {
+  opacity: 1;
+  outline: 2px solid var(--z-paper);
+}
+.s-no {
+  flex: none;
+  width: calc(var(--z-c) * 0.2);
+  aspect-ratio: 1;
+  margin-bottom: calc(var(--z-h) * 0.2 - var(--z-c) * 0.1);
+  background:
+    linear-gradient(45deg, transparent 42%, var(--z-ink) 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--z-ink) 42% 58%, transparent 58%);
+  opacity: 0.6;
+}
+.s-hint {
+  min-height: 44px;
+}
