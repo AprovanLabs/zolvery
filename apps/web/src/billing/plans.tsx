@@ -16,10 +16,10 @@ import {
   offered,
   type PaidPlan,
   PLAN_NAMES,
-  PLANS,
   type PretendCheckout,
   planIncludes,
   planRank,
+  plansOnSale,
   plansPath,
   REFUND_DAYS,
   type SetRenewal,
@@ -454,7 +454,7 @@ function Shown({
       </>
     );
 
-  const plans = PLANS.filter(isPaidPlan).filter((p) => s.offers.some((o) => o.plan === p));
+  const plans = plansOnSale(s);
   const plan = chosen && plans.includes(chosen) ? chosen : plans[0];
   if (!sells(SHELL) || !plan)
     return (

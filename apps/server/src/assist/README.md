@@ -56,7 +56,7 @@ Moderators and invited makers share one budget per platform day, which starts at
 
 - One credit is half a cent of model use. `AI_CREDITS` gives 500 a month and allows 150 a day. Months count from the account's first use, and unused credits expire.
 - `credits.ts` keeps an append-only list of grants, spending, refunds, and expiry. The balance is their sum.
-- A request starts when the balance covers its typical cost. That estimate stays on the server, and makers see only the credits they have left and what finished requests used. It is charged what it cost, never past the balance or the day's limit.
+- A request starts when the balance covers its typical cost. That estimate stays on the server, and makers see only the credits they have left and what finished requests used. Beside the balance, the `plan.link` slot offers an upgrade or leads to the plan. It is charged what it cost, never past the balance or the day's limit.
 - Failures on Zolvery's side and of the provider are refunded. So are five unusable answers a day. A stopped request is charged.
 - Subscribers confirm once that they are 18 or older.
 - A separate ledger caps what all subscribers cost in a day: twice their even share of a month's credits, between $5 and $100, or `ZOLVERY_AI_PAID_BUDGET`. At most three of the four requests in progress may be paid ones.

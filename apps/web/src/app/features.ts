@@ -142,6 +142,12 @@ export interface Slots {
    * where purchasing is allowed. Empty while billing is off or the player has it.
    */
   upgrade: { action: Entitlement; note?: string };
+  /**
+   * A small link beside something a plan gives, such as a balance. It offers a
+   * higher plan that includes `action` when the player can buy one now, and
+   * otherwise leads to where they manage their plan. Empty without a plan to manage.
+   */
+  'plan.link': { action: Entitlement };
   /** Links on the account page, each a `RowLink`. */
   'account.links': Record<string, never>;
   /** Links below the sign-in button. */

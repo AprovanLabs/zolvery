@@ -141,51 +141,42 @@
   text-underline-offset: 2px;
 }
 .ai-balance {
-  --fill: var(--ink);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 99px;
-  color: var(--muted-strong);
-  font-size: 12.5px;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
   line-height: 18px;
   white-space: nowrap;
 }
-.ai-balance[data-state="low"] {
-  --fill: #d97706;
+.ai-form + .ai-balance {
+  margin-top: -6px;
 }
-.ai-balance[data-state="out"] {
-  --fill: var(--muted);
+.ai-balance a {
+  margin: -6px 0;
+  padding: 6px 0;
 }
 .ai-balance-count {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-.ai-balance-count .icon {
-  color: var(--fill);
-}
-.ai-balance b {
-  color: var(--ink);
-  font-weight: 600;
+  gap: 8px;
 }
 .ai-balance .meter {
-  flex: 1;
-  min-width: 24px;
-  height: 6px;
+  width: 36px;
+  height: 4px;
   background: var(--line-strong);
 }
 .ai-balance .meter > span {
-  background: var(--fill);
+  background: #a1a1aa;
+}
+.ai-balance[data-state="low"] .meter > span {
+  background: #d97706;
 }
 .ai-balance-note {
-  color: var(--muted-strong);
-}
-.ai-balance:is([data-state="low"], [data-state="today"]) .ai-balance-note {
   color: #b45309;
-  font-weight: 500;
 }
 .ai-off {
   display: flex;

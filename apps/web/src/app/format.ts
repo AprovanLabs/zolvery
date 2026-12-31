@@ -13,10 +13,6 @@ export const names = (all: readonly string[]) => list.format(all);
 export const fullDate = (ms: number) =>
   new Date(ms).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
 
-/** "Mar 3" */
-export const shortDate = (ms: number) =>
-  new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-
 export function ago(at: number, now = Date.now()) {
   const min = Math.round((now - at) / 60_000);
   if (min < 1) return 'just now';

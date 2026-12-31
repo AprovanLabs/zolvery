@@ -9,6 +9,8 @@ import {
   type Entitlement,
   GUEST,
   needsPlan,
+  OFFERS,
+  plansOnSale,
 } from 'zolvery/platform';
 import { billing as billingOf, defineFeature, PLAYERS } from '../core/app';
 import { arena } from '../matches/testing';
@@ -68,6 +70,30 @@ it('opens entitlements to accounts with a paid plan', () => {
   expect(allowance({ plan: 'pro' }, 'tableMatches')).toBeGreaterThan(
     allowance({ plan: 'free' }, 'tableMatches')!,
   );
+});
+
+it('sells plans only to accounts that hold none', () => {
+  const free = {
+    plan: 'free' as const,
+    offers: [...OFFERS],
+    subscription: null,
+    gift: null,
+    portal: false,
+  };
+  expect(plansOnSale(free)).toEqual(['pro', 'max']);
+  expect(plansOnSale({ ...free, offers: OFFERS.filter((o) => o.plan === 'max') })).toEqual(['max']);
+  expect(plansOnSale({ ...free, offers: [] })).toEqual([]);
+  expect(plansOnSale({ ...free, plan: 'pro' })).toEqual([]);
+  expect(plansOnSale({ ...free, off: true })).toEqual([]);
+  const late = {
+    plan: 'pro',
+    interval: 'month',
+    cents: 500,
+    status: 'late',
+    until: 0,
+    renews: true,
+  } as const;
+  expect(plansOnSale({ ...free, subscription: late })).toEqual([]);
 });
 
 it('carries the plan on every actor', async () => {

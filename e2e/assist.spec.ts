@@ -60,6 +60,11 @@ test.describe('with AI building on', () => {
     await button('Continue').click();
     await expect(page.getByText('500 credits left')).toBeVisible();
     await expect(page.getByText(/about \d+ credit/)).toHaveCount(0);
+    const balance = page.getByRole('region', { name: 'AI credits' });
+    await expect(balance).not.toContainText('Renews');
+    await balance.getByRole('link', { name: 'Manage plan' }).click();
+    await expect(page.getByRole('heading', { name: 'Subscription' })).toBeVisible();
+    await page.getByRole('link', { name: 'Back', exact: true }).click();
     await page.getByLabel('Quality').selectOption('standard');
     await page.getByLabel('Quality').selectOption('best');
     expect(await fits(page)).toBe(true);
@@ -84,6 +89,7 @@ test.describe('with AI building on', () => {
     const art = page.getByRole('dialog', { name: 'Game icon' });
     await expect(art.getByRole('region', { name: 'AI credits' })).toContainText('486 credits left');
     await expect(art.getByText(/about \d+ credit/)).toHaveCount(0);
+    await expect(art.getByRole('link', { name: 'Manage plan' })).toBeVisible();
     await art.getByRole('button', { name: 'Close' }).click();
     await ask('Luckier Dice');
     await button('Keep').click({ timeout: 20_000 });
@@ -340,6 +346,35 @@ test.describe('with AI building on', () => {
     await page.reload();
     await expect(page.getByText("You've used this month's credits.")).toBeVisible();
     await expect(balance).toContainText('0 credits left');
+  });
+
+  test('offers an upgrade beside credits only when one can be bought', async () => {
+    // Credits come with the top plan, so a free account stands in for one that can upgrade.
+    const renewsAt = Date.now() + 3600_000;
+    const credits = { left: 200, month: 500, today: 150, day: 150, renewsAt };
+    await page.route('**/api/assist', (r) =>
+      r.fulfill({ json: { enabled: true, spent: false, renewsAt, credits } }),
+    );
+    await maker(page, s.url);
+    const d = await draft(page, { 'game.tsx': source('Before') });
+    const balance = page.getByRole('region', { name: 'AI credits' });
+    await page.goto(`/make/${d.id}`);
+    await balance.getByRole('link', { name: 'Upgrade to Max' }).click();
+    await expect(page.getByRole('heading', { name: 'Zolvery Max' })).toBeVisible();
+    await expect(button('Continue to payment')).toBeVisible();
+
+    await page.route('**/api/billing', (r) =>
+      r.fulfill({
+        json: { plan: 'free', offers: [], subscription: null, gift: null, portal: false },
+      }),
+    );
+    await page.goto(`/make/${d.id}`);
+    await expect(balance.getByRole('link', { name: 'Manage plan' })).toBeVisible();
+    await page.unroute('**/api/billing');
+
+    await s.subscribe(page.request, 'max');
+    await page.goto(`/make/${d.id}?shell=android`);
+    await expect(balance.getByRole('link', { name: 'Manage plan' })).toBeVisible();
   });
 
   test('moderators build without paying and set the AI cap', async () => {
