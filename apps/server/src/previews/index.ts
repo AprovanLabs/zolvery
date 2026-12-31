@@ -20,7 +20,7 @@ import {
 } from 'zolvery/platform';
 import { ExecError } from 'zolvery/runtime';
 import { defineFeature, serviceKey } from '../core/app';
-import { isHash } from '../core/catalog';
+import { isHash, namesIcon } from '../core/catalog';
 import { BUDGET } from '../core/config';
 import { type Body, fileBody, HttpError, IMMUTABLE, Reply } from '../core/http';
 import { limiter } from '../core/limit';
@@ -139,11 +139,14 @@ export default defineFeature({
       return file && unpackPixels(file, ICON_SIDE);
     }
     const image = (path: string, alt: string) => ({ url: origin + path, ...PREVIEW_SIZE, alt });
-    const gameImage = async (g: GameDetail) =>
-      image(
-        (await cardOf(g.version)) ? `/preview/game/${g.version}.png` : SITE_PATH,
-        g.manifest.name,
-      );
+    const digestOf = async (version: string) =>
+      builtIn(version) ? (await app.catalog.icon(version))?.digest : undefined;
+    const gameImage = async (g: GameDetail) => {
+      if (!(await cardOf(g.version))) return image(SITE_PATH, g.manifest.name);
+      const digest = await digestOf(g.version);
+      const name = digest ? `${g.version}-${digest}` : g.version;
+      return image(`/preview/game/${name}.png`, g.manifest.name);
+    };
 
     const site = (): LinkPreview => ({
       kind: 'site',
@@ -213,8 +216,9 @@ export default defineFeature({
       const summary = summarize(brief, own, record?.match ? record.result?.label : undefined);
       const board = own?.board ?? null;
       // Everything the picture shows names it, so a new player or score gets a new address.
+      const icon = board ? undefined : await digestOf(game.version);
       const key = createHash('sha256')
-        .update(JSON.stringify([STYLE, brief.id, game.version, summary, board]))
+        .update(JSON.stringify([STYLE, brief.id, game.version, summary, board, icon]))
         .digest('base64url')
         .slice(0, 16);
       return { summary, board, key, whole: own !== undefined };
@@ -295,9 +299,12 @@ export default defineFeature({
     const siteFile = () => fileBody(join(dir, SITE_CARD), false);
     const version = (file: string) => (file.endsWith('.png') ? file.slice(0, -4) : '');
     app.route(`GET ${SITE_PATH}`, async () => png(await siteFile(), 'public, max-age=86400'));
-    app.route('GET /preview/game/:file', async ({ params }) =>
-      png(await cardOf(version(params.file)), IMMUTABLE),
-    );
+    app.route('GET /preview/game/:file', async ({ params }) => {
+      const [v, asked, ...rest] = version(params.file).split('-');
+      const card = rest.length ? null : await cardOf(v);
+      const exact = namesIcon({ digest: card ? await digestOf(v) : undefined }, asked);
+      return png(card, exact ? IMMUTABLE : 'no-cache');
+    });
 
     // Drawn pictures, oldest first.
     const cache = new Map<string, Buffer>();

@@ -95,3 +95,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0090](0090-layout-defaults.md)                   | Layout and type defaults for every board                              | accepted |
 | [0091](0091-names-once.md)                        | Player names shown once                                               | accepted |
 | [0092](0092-capped-public-content.md)             | Capped public content and private puzzle supply                       | accepted |
+| [0093](0093-icon-addresses.md)                    | Icon addresses named by their contents                                | accepted |

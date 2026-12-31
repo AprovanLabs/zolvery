@@ -12,7 +12,8 @@ const FRAMES = '/__frames';
 
 const HASH = '[0-9a-f]{32}';
 const RULES = new RegExp(`^/g/${HASH}/rules\\.js$`);
-const ICON = new RegExp(`^/g/${HASH}/icon$`);
+// Built-in games' icons end in a digest of their contents.
+const ICON = new RegExp(`^/g/${HASH}/icon(/[0-9a-f]{16})?$`);
 const FRAME = new RegExp(`^/f/${HASH}$`);
 const DATA = new RegExp(`^/g/(${HASH})/data/(${DATA_KEY})$`);
 /** Stores a frame on its own origin. */
@@ -20,6 +21,8 @@ export type StoreFrames = (src: string) => Promise<FrameStored>;
 
 export const isGameFile = (path: string) =>
   RULES.test(path) || ICON.test(path) || FRAME.test(path) || DATA.test(path);
+
+const iconOf = (g: GameSummary) => (g.icon && ICON.test(g.icon) ? g.icon : null);
 
 /** A failure in words for the player. */
 export class LibraryError extends Error {}
@@ -150,6 +153,9 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
           throw new Gone("This game isn't available offline.");
         if (res.status !== 200) throw new LibraryError("This game couldn't be saved. Try again.");
         const policy = res.headers.get('content-security-policy') ?? '';
+        // The server moved on to another icon since it named this one.
+        if (ICON.exec(path)?.[1] && control === 'no-cache')
+          throw new LibraryError("This game couldn't be saved. Try again.");
         if (
           !/\bpublic\b/.test(control) ||
           !/\bimmutable\b/.test(control) ||
@@ -173,7 +179,7 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
     if (raw.slug !== slug || !storable(raw)) throw new Gone("This game isn't available offline.");
     const game = publicGame(raw);
     await moved(frameOriginOf(game.frame));
-    if (game.icon && !ICON.test(game.icon)) game.icon = null;
+    game.icon = iconOf(game);
     return game;
   }
 
@@ -230,8 +236,8 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
       }),
 
     /**
-     * Drops withdrawn games, fetches new versions and frames the browser
-     * evicted, and notes games played only online.
+     * Drops withdrawn games, fetches new versions and icons and frames the
+     * browser evicted, and notes games played only online.
      */
     sync: (frames?: StoreFrames, held?: string[]) =>
       serial(async () => {
@@ -263,6 +269,7 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
           // The catalog lists only some games, so one missing from it is looked up.
           if (
             current?.version === saved.game.version &&
+            iconOf(current) === saved.game.icon &&
             current.author === saved.game.author &&
             whole(saved.game.frame)
           ) {
