@@ -1,0 +1,455 @@
+[
+  [
+    {
+      "region": "europe",
+      "name": "Madrid",
+      "lat": 40.4,
+      "lon": -3.69,
+      "level": 1,
+      "where": "Spain"
+    },
+    {
+      "region": "south",
+      "name": "Potosí",
+      "lat": -19.59,
+      "lon": -65.75,
+      "level": 2,
+      "where": "Bolivia",
+      "fact": "Silver from Cerro Rico made this Bolivian city one of the richest in the world."
+    },
+    {
+      "region": "africa",
+      "name": "Mombasa",
+      "lat": -4.04,
+      "lon": 39.69,
+      "level": 3,
+      "where": "Kenya"
+    },
+    {
+      "region": "usa",
+      "name": "Indianapolis",
+      "lat": 39.75,
+      "lon": -86.17,
+      "level": 3,
+      "where": "Indiana"
+    },
+    {
+      "region": "mideast",
+      "name": "Pamukkale",
+      "lat": 37.92,
+      "lon": 29.12,
+      "level": 3,
+      "where": "Turkey",
+      "fact": "White travertine terraces in southwestern Turkey."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Kitty Hawk",
+      "lat": 36.01,
+      "lon": -75.67,
+      "level": 1,
+      "where": "North Carolina",
+      "clue": "Where the Wright brothers made their first powered flight in 1903"
+    },
+    {
+      "region": "south",
+      "name": "Maracaibo",
+      "lat": 10.73,
+      "lon": -71.66,
+      "level": 2,
+      "where": "Venezuela"
+    },
+    {
+      "region": "oceania",
+      "name": "Stewart Island",
+      "lat": -47,
+      "lon": 167.9,
+      "level": 3,
+      "where": "New Zealand",
+      "fact": "New Zealand's third-largest island, south of Invercargill."
+    },
+    {
+      "region": "india",
+      "name": "Paro Taktsang",
+      "lat": 27.49,
+      "lon": 89.36,
+      "level": 3,
+      "where": "Bhutan",
+      "clue": "Bhutan's Tiger's Nest monastery, clinging to a cliff"
+    },
+    {
+      "region": "africa",
+      "name": "Kisangani",
+      "lat": 0.52,
+      "lon": 25.19,
+      "level": 3,
+      "where": "DR Congo",
+      "fact": "A Congo River port once called Stanleyville."
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Caracas",
+      "lat": 10.5,
+      "lon": -66.92,
+      "level": 1,
+      "where": "Venezuela"
+    },
+    {
+      "region": "africa",
+      "name": "Antananarivo",
+      "lat": -18.91,
+      "lon": 47.51,
+      "level": 2,
+      "where": "Madagascar"
+    },
+    {
+      "region": "india",
+      "name": "Darjeeling",
+      "lat": 27.04,
+      "lon": 88.26,
+      "level": 2,
+      "where": "India",
+      "clue": "The Himalayan hill town famous for its tea"
+    },
+    {
+      "region": "europe",
+      "name": "Aberdeen",
+      "lat": 57.15,
+      "lon": -2.1,
+      "level": 3,
+      "where": "United Kingdom",
+      "fact": "Scotland's granite city and North Sea oil hub."
+    },
+    {
+      "region": "seasia",
+      "name": "Inle Lake",
+      "lat": 20.55,
+      "lon": 96.92,
+      "level": 3,
+      "where": "Myanmar",
+      "fact": "Fishers row with one leg on this lake in Myanmar."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Sagrada Família",
+      "lat": 41.4,
+      "lon": 2.17,
+      "level": 1,
+      "where": "Spain",
+      "fact": "Gaudí's basilica in Barcelona, begun in 1882."
+    },
+    {
+      "region": "south",
+      "name": "Belo Horizonte",
+      "lat": -19.91,
+      "lon": -43.92,
+      "level": 2,
+      "where": "Brazil"
+    },
+    {
+      "region": "latin",
+      "name": "Tegucigalpa",
+      "lat": 14.11,
+      "lon": -87.2,
+      "level": 2,
+      "where": "Honduras",
+      "clue": "The capital of Honduras"
+    },
+    {
+      "region": "mideast",
+      "name": "Tyre",
+      "lat": 33.27,
+      "lon": 35.2,
+      "level": 3,
+      "where": "Lebanon",
+      "clue": "The Phoenician city that founded Carthage"
+    },
+    {
+      "region": "india",
+      "name": "Multan",
+      "lat": 30.2,
+      "lon": 71.47,
+      "level": 3,
+      "where": "Pakistan",
+      "fact": "Pakistan's \"City of Saints.\""
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Tallinn",
+      "lat": 59.43,
+      "lon": 24.73,
+      "level": 2,
+      "where": "Estonia"
+    },
+    {
+      "region": "usa",
+      "name": "Montgomery",
+      "lat": 32.37,
+      "lon": -86.3,
+      "level": 2,
+      "where": "Alabama",
+      "clue": "Where Rosa Parks refused to give up her bus seat in 1955"
+    },
+    {
+      "region": "oceania",
+      "name": "Monkey Mia",
+      "lat": -25.79,
+      "lon": 113.72,
+      "level": 3,
+      "where": "Australia",
+      "fact": "Wild dolphins visit the shore here in Shark Bay."
+    },
+    {
+      "region": "south",
+      "name": "Arequipa",
+      "lat": -16.42,
+      "lon": -71.53,
+      "level": 3,
+      "where": "Peru"
+    },
+    {
+      "region": "africa",
+      "name": "Gondar",
+      "lat": 12.6,
+      "lon": 37.47,
+      "level": 3,
+      "where": "Ethiopia",
+      "fact": "Castles of Ethiopia's 17th-century emperors."
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "Golden Temple",
+      "lat": 31.62,
+      "lon": 74.88,
+      "level": 1,
+      "where": "India",
+      "clue": "The holiest shrine of Sikhism, in Amritsar"
+    },
+    {
+      "region": "south",
+      "name": "Georgetown",
+      "lat": 6.8,
+      "lon": -58.17,
+      "level": 2,
+      "where": "Guyana"
+    },
+    {
+      "region": "mideast",
+      "name": "Mount Ararat",
+      "lat": 39.7,
+      "lon": 44.3,
+      "level": 2,
+      "where": "Turkey",
+      "clue": "The highest mountain in Turkey, linked to Noah's Ark"
+    },
+    {
+      "region": "europe",
+      "name": "Salzburg",
+      "lat": 47.81,
+      "lon": 13.04,
+      "level": 3,
+      "where": "Austria"
+    },
+    {
+      "region": "seasia",
+      "name": "Puerto Princesa",
+      "lat": 10.17,
+      "lon": 118.92,
+      "level": 3,
+      "where": "Philippines",
+      "fact": "A navigable river running through a cave on Palawan."
+    }
+  ],
+  [
+    {
+      "region": "oceania",
+      "name": "Uluru",
+      "lat": -25.34,
+      "lon": 131.04,
+      "level": 1,
+      "where": "Australia",
+      "fact": "A sandstone monolith sacred to the Anangu people."
+    },
+    {
+      "region": "usa",
+      "name": "Fort Sumter",
+      "lat": 32.75,
+      "lon": -79.87,
+      "level": 2,
+      "where": "South Carolina",
+      "clue": "Where the first shots of the Civil War were fired in 1861"
+    },
+    {
+      "region": "eastasia",
+      "name": "Guangzhou",
+      "lat": 23.15,
+      "lon": 113.32,
+      "level": 2,
+      "where": "China"
+    },
+    {
+      "region": "europe",
+      "name": "Český Krumlov",
+      "lat": 48.81,
+      "lon": 14.32,
+      "level": 3,
+      "where": "Czechia",
+      "fact": "A Bohemian town wrapped in a loop of the Vltava River."
+    },
+    {
+      "region": "seasia",
+      "name": "Denpasar",
+      "lat": -8.65,
+      "lon": 115.22,
+      "level": 3,
+      "where": "Indonesia"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Dublin",
+      "lat": 53.34,
+      "lon": -6.25,
+      "level": 1,
+      "where": "Ireland"
+    },
+    {
+      "region": "south",
+      "name": "Chimborazo",
+      "lat": -1.47,
+      "lon": -78.82,
+      "level": 2,
+      "where": "Ecuador",
+      "clue": "The point on Earth's surface farthest from its center"
+    },
+    {
+      "region": "usa",
+      "name": "Indianapolis Motor Speedway",
+      "lat": 39.79,
+      "lon": -86.23,
+      "level": 2,
+      "where": "Indiana",
+      "fact": "Home of the 500-mile race first run in 1911."
+    },
+    {
+      "region": "eastasia",
+      "name": "Luoyang",
+      "lat": 34.66,
+      "lon": 112.42,
+      "level": 3,
+      "where": "China",
+      "fact": "An ancient capital near the Longmen Grottoes."
+    },
+    {
+      "region": "africa",
+      "name": "Lake Tana",
+      "lat": 12,
+      "lon": 37.25,
+      "level": 3,
+      "where": "Ethiopia",
+      "clue": "The Ethiopian lake that feeds the Blue Nile"
+    }
+  ],
+  [
+    {
+      "region": "eastasia",
+      "name": "Forbidden City",
+      "lat": 39.92,
+      "lon": 116.39,
+      "level": 1,
+      "where": "China",
+      "fact": "China's emperors lived in this Beijing palace for nearly 500 years."
+    },
+    {
+      "region": "africa",
+      "name": "Libreville",
+      "lat": 0.39,
+      "lon": 9.46,
+      "level": 2,
+      "where": "Gabon"
+    },
+    {
+      "region": "seasia",
+      "name": "Mactan",
+      "lat": 10.31,
+      "lon": 124.02,
+      "level": 2,
+      "where": "Philippines",
+      "clue": "Where Ferdinand Magellan was killed in 1521"
+    },
+    {
+      "region": "usa",
+      "name": "Burlington",
+      "lat": 44.48,
+      "lon": -73.21,
+      "level": 3,
+      "where": "Vermont",
+      "clue": "Vermont's largest city, on Lake Champlain"
+    },
+    {
+      "region": "europe",
+      "name": "Visby",
+      "lat": 57.63,
+      "lon": 18.31,
+      "level": 3,
+      "where": "Sweden",
+      "fact": "A walled Hanseatic town on the Swedish island of Gotland."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Stonehenge",
+      "lat": 51.18,
+      "lon": -1.83,
+      "level": 1,
+      "where": "United Kingdom",
+      "fact": "Prehistoric builders raised this stone circle in southern England."
+    },
+    {
+      "region": "africa",
+      "name": "Lake Chad",
+      "lat": 13.1,
+      "lon": 14.53,
+      "level": 2,
+      "fact": "A shrinking lake shared by four countries."
+    },
+    {
+      "region": "oceania",
+      "name": "Cooktown",
+      "lat": -15.47,
+      "lon": 145.25,
+      "level": 3,
+      "where": "Australia",
+      "clue": "Where James Cook repaired the Endeavour in 1770"
+    },
+    {
+      "region": "usa",
+      "name": "El Paso",
+      "lat": 31.78,
+      "lon": -106.51,
+      "level": 3,
+      "where": "Texas"
+    },
+    {
+      "region": "eastasia",
+      "name": "Nikkō",
+      "lat": 36.76,
+      "lon": 139.6,
+      "level": 3,
+      "where": "Japan",
+      "fact": "Ornate shrines to the shogun Tokugawa Ieyasu."
+    }
+  ]
+]

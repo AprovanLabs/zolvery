@@ -1,0 +1,587 @@
+[
+  {
+    "region": "latin",
+    "name": "Panama Canal",
+    "lat": 9.12,
+    "lon": -79.75,
+    "level": 1,
+    "where": "Panama",
+    "fact": "Ships have crossed between the Atlantic and Pacific here since 1914."
+  },
+  {
+    "region": "latin",
+    "name": "Chichén Itzá",
+    "lat": 20.68,
+    "lon": -88.57,
+    "level": 1,
+    "where": "Mexico",
+    "fact": "The Maya pyramid El Castillo stands in this Yucatán city."
+  },
+  {
+    "region": "latin",
+    "name": "Havana",
+    "lat": 23.14,
+    "lon": -82.36,
+    "level": 1,
+    "where": "Cuba",
+    "clue": "The capital of Cuba"
+  },
+  { "region": "latin", "name": "Mexico City", "lat": 19.35, "lon": -99.14, "level": 1 },
+  {
+    "region": "latin",
+    "name": "Cancún",
+    "lat": 21.16,
+    "lon": -86.82,
+    "level": 1,
+    "where": "Mexico",
+    "fact": "A resort city on the Caribbean tip of the Yucatán Peninsula."
+  },
+  {
+    "region": "latin",
+    "name": "Tikal",
+    "lat": 17.22,
+    "lon": -89.62,
+    "level": 2,
+    "where": "Guatemala",
+    "fact": "Maya temples rise above the rainforest in northern Guatemala."
+  },
+  {
+    "region": "latin",
+    "name": "Teotihuacan",
+    "lat": 19.69,
+    "lon": -98.84,
+    "level": 2,
+    "where": "Mexico",
+    "clue": "Home of the Pyramid of the Sun, near Mexico City"
+  },
+  {
+    "region": "latin",
+    "name": "Kingston",
+    "lat": 17.97,
+    "lon": -76.79,
+    "level": 1,
+    "where": "Jamaica",
+    "clue": "The capital of Jamaica and a birthplace of reggae"
+  },
+  {
+    "region": "latin",
+    "name": "San Juan",
+    "lat": 18.47,
+    "lon": -66.12,
+    "level": 1,
+    "where": "Puerto Rico",
+    "clue": "The capital of Puerto Rico"
+  },
+  {
+    "region": "latin",
+    "name": "Nassau",
+    "lat": 25.08,
+    "lon": -77.34,
+    "level": 2,
+    "where": "The Bahamas",
+    "clue": "The capital of the Bahamas"
+  },
+  {
+    "region": "latin",
+    "name": "Guadalajara",
+    "lat": 20.68,
+    "lon": -103.34,
+    "level": 2,
+    "where": "Mexico",
+    "clue": "The capital of Jalisco, in Mexico's mariachi and tequila country"
+  },
+  {
+    "region": "latin",
+    "name": "Tijuana",
+    "lat": 32.54,
+    "lon": -117.04,
+    "level": 1,
+    "where": "Mexico",
+    "fact": "This Mexican city sits on the border just south of San Diego."
+  },
+  {
+    "region": "latin",
+    "name": "Acapulco",
+    "lat": 16.86,
+    "lon": -99.89,
+    "level": 2,
+    "where": "Mexico",
+    "fact": "Cliff divers leap into the sea at La Quebrada in this Pacific resort."
+  },
+  {
+    "region": "latin",
+    "name": "Monterrey",
+    "lat": 25.68,
+    "lon": -100.32,
+    "level": 2,
+    "where": "Mexico",
+    "fact": "An industrial city in the mountains of northeastern Mexico."
+  },
+  {
+    "region": "latin",
+    "name": "San José",
+    "lat": 9.93,
+    "lon": -84.08,
+    "level": 2,
+    "where": "Costa Rica",
+    "clue": "The capital of Costa Rica"
+  },
+  {
+    "region": "latin",
+    "name": "Santo Domingo",
+    "lat": 18.46,
+    "lon": -69.94,
+    "level": 2,
+    "where": "Dominican Republic",
+    "clue": "The oldest continuously inhabited European settlement in the Americas"
+  },
+  {
+    "region": "latin",
+    "name": "Guatemala City",
+    "lat": 14.64,
+    "lon": -90.51,
+    "level": 2,
+    "clue": "The capital of Guatemala"
+  },
+  {
+    "region": "latin",
+    "name": "Port-au-Prince",
+    "lat": 18.55,
+    "lon": -72.34,
+    "level": 2,
+    "where": "Haiti",
+    "clue": "The capital of Haiti"
+  },
+  {
+    "region": "latin",
+    "name": "Great Blue Hole",
+    "lat": 17.32,
+    "lon": -87.53,
+    "level": 3,
+    "where": "Belize",
+    "fact": "A giant marine sinkhole off the coast of Belize."
+  },
+  {
+    "region": "latin",
+    "name": "Arenal Volcano",
+    "lat": 10.46,
+    "lon": -84.7,
+    "level": 2,
+    "where": "Costa Rica",
+    "fact": "This cone-shaped Costa Rican volcano erupted in 1968 after centuries of quiet."
+  },
+  {
+    "region": "latin",
+    "name": "Copán",
+    "lat": 14.84,
+    "lon": -89.14,
+    "level": 3,
+    "where": "Honduras",
+    "fact": "A Maya city in Honduras famous for its stairway of hieroglyphs."
+  },
+  {
+    "region": "latin",
+    "name": "Palenque",
+    "lat": 17.48,
+    "lon": -92.05,
+    "level": 3,
+    "where": "Mexico",
+    "fact": "The tomb of the Maya king Pakal was found in this Chiapas city."
+  },
+  {
+    "region": "latin",
+    "name": "Tulum",
+    "lat": 20.21,
+    "lon": -87.43,
+    "level": 2,
+    "where": "Mexico",
+    "fact": "Maya ruins on a cliff above the Caribbean."
+  },
+  {
+    "region": "latin",
+    "name": "Monte Albán",
+    "lat": 17.04,
+    "lon": -96.77,
+    "level": 3,
+    "where": "Mexico",
+    "fact": "The Zapotec capital built on a flattened mountaintop above Oaxaca."
+  },
+  {
+    "region": "latin",
+    "name": "Pico de Orizaba",
+    "lat": 19.03,
+    "lon": -97.27,
+    "level": 3,
+    "where": "Mexico",
+    "clue": "The highest mountain in Mexico"
+  },
+  {
+    "region": "latin",
+    "name": "Popocatépetl",
+    "lat": 19.02,
+    "lon": -98.62,
+    "level": 3,
+    "where": "Mexico",
+    "fact": "An active volcano southeast of Mexico City."
+  },
+  {
+    "region": "latin",
+    "name": "Parícutin",
+    "lat": 19.49,
+    "lon": -102.25,
+    "level": 3,
+    "where": "Mexico",
+    "clue": "The volcano that rose out of a Mexican cornfield in 1943"
+  },
+  {
+    "region": "latin",
+    "name": "Cabo San Lucas",
+    "lat": 22.89,
+    "lon": -109.92,
+    "level": 2,
+    "where": "Mexico",
+    "fact": "A resort at the southern tip of the Baja California peninsula."
+  },
+  {
+    "region": "latin",
+    "name": "Guanajuato",
+    "lat": 21.02,
+    "lon": -101.26,
+    "level": 3,
+    "where": "Mexico",
+    "fact": "A silver-mining city with streets that run through tunnels."
+  },
+  {
+    "region": "latin",
+    "name": "Oaxaca",
+    "lat": 17.06,
+    "lon": -96.73,
+    "level": 3,
+    "where": "Mexico",
+    "clue": "The southern Mexican city famed for mole and mezcal"
+  },
+  {
+    "region": "latin",
+    "name": "Mérida",
+    "lat": 20.97,
+    "lon": -89.62,
+    "level": 3,
+    "where": "Mexico",
+    "fact": "The \"White City\" of Yucatán."
+  },
+  {
+    "region": "latin",
+    "name": "Veracruz",
+    "lat": 19.19,
+    "lon": -96.15,
+    "level": 3,
+    "where": "Mexico",
+    "clue": "The Gulf port where Hernán Cortés founded a town in 1519"
+  },
+  {
+    "region": "latin",
+    "name": "Puebla",
+    "lat": 19.05,
+    "lon": -98.22,
+    "level": 3,
+    "where": "Mexico",
+    "clue": "Where Mexican forces defeated the French on May 5, 1862"
+  },
+  {
+    "region": "latin",
+    "name": "Dolores Hidalgo",
+    "lat": 21.16,
+    "lon": -100.93,
+    "level": 3,
+    "where": "Mexico",
+    "clue": "Where Miguel Hidalgo called for Mexican independence in 1810"
+  },
+  {
+    "region": "latin",
+    "name": "Chihuahua",
+    "lat": 28.64,
+    "lon": -106.08,
+    "level": 3,
+    "where": "Mexico",
+    "clue": "The desert city in northern Mexico that gave a tiny dog its name"
+  },
+  {
+    "region": "latin",
+    "name": "Mazatlán",
+    "lat": 23.22,
+    "lon": -106.41,
+    "level": 3,
+    "where": "Mexico",
+    "fact": "A Pacific port in Sinaloa known for its carnival."
+  },
+  {
+    "region": "latin",
+    "name": "Lake Chapala",
+    "lat": 20.33,
+    "lon": -103,
+    "level": 3,
+    "where": "Mexico",
+    "clue": "The largest freshwater lake in Mexico"
+  },
+  {
+    "region": "latin",
+    "name": "Lake Nicaragua",
+    "lat": 11.57,
+    "lon": -85.36,
+    "level": 3,
+    "where": "Nicaragua",
+    "fact": "The largest lake in Central America, where bull sharks swim."
+  },
+  {
+    "region": "latin",
+    "name": "Managua",
+    "lat": 12.15,
+    "lon": -86.27,
+    "level": 2,
+    "where": "Nicaragua",
+    "clue": "The capital of Nicaragua"
+  },
+  {
+    "region": "latin",
+    "name": "Tegucigalpa",
+    "lat": 14.11,
+    "lon": -87.2,
+    "level": 2,
+    "where": "Honduras",
+    "clue": "The capital of Honduras"
+  },
+  {
+    "region": "latin",
+    "name": "San Salvador",
+    "lat": 13.7,
+    "lon": -89.19,
+    "level": 2,
+    "where": "El Salvador",
+    "clue": "The capital of El Salvador"
+  },
+  {
+    "region": "latin",
+    "name": "Belmopan",
+    "lat": 17.25,
+    "lon": -88.77,
+    "level": 3,
+    "where": "Belize",
+    "clue": "The inland capital of Belize"
+  },
+  {
+    "region": "latin",
+    "name": "Antigua Guatemala",
+    "lat": 14.56,
+    "lon": -90.73,
+    "level": 3,
+    "where": "Guatemala",
+    "fact": "A colonial city among volcanoes, once capital of Spanish Central America."
+  },
+  {
+    "region": "latin",
+    "name": "Lake Atitlán",
+    "lat": 14.7,
+    "lon": -91.2,
+    "level": 3,
+    "where": "Guatemala",
+    "fact": "A volcanic crater lake in the Guatemalan highlands."
+  },
+  {
+    "region": "latin",
+    "name": "Roatán",
+    "lat": 16.38,
+    "lon": -86.42,
+    "level": 3,
+    "where": "Honduras",
+    "fact": "A Honduran island on the Mesoamerican Reef."
+  },
+  {
+    "region": "latin",
+    "name": "Montego Bay",
+    "lat": 18.47,
+    "lon": -77.92,
+    "level": 2,
+    "where": "Jamaica",
+    "fact": "A resort city on Jamaica's north coast."
+  },
+  {
+    "region": "latin",
+    "name": "Santiago de Cuba",
+    "lat": 20.02,
+    "lon": -75.83,
+    "level": 3,
+    "where": "Cuba",
+    "clue": "Cuba's second city, near the island's eastern end"
+  },
+  {
+    "region": "latin",
+    "name": "Punta Cana",
+    "lat": 18.53,
+    "lon": -68.37,
+    "level": 2,
+    "where": "Dominican Republic",
+    "fact": "A beach resort at the eastern tip of the Dominican Republic."
+  },
+  {
+    "region": "latin",
+    "name": "Bridgetown",
+    "lat": 13.1,
+    "lon": -59.62,
+    "level": 2,
+    "where": "Barbados",
+    "clue": "The capital of Barbados"
+  },
+  {
+    "region": "latin",
+    "name": "Port of Spain",
+    "lat": 10.67,
+    "lon": -61.52,
+    "level": 3,
+    "where": "Trinidad and Tobago",
+    "clue": "The capital of Trinidad and Tobago"
+  },
+  {
+    "region": "latin",
+    "name": "Willemstad",
+    "lat": 12.11,
+    "lon": -68.93,
+    "level": 3,
+    "where": "Curaçao",
+    "fact": "The colorful Dutch-built capital of Curaçao."
+  },
+  {
+    "region": "latin",
+    "name": "Oranjestad",
+    "lat": 12.52,
+    "lon": -70.04,
+    "level": 3,
+    "where": "Aruba",
+    "clue": "The capital of Aruba"
+  },
+  {
+    "region": "latin",
+    "name": "Castries",
+    "lat": 14.01,
+    "lon": -60.99,
+    "level": 3,
+    "where": "Saint Lucia",
+    "clue": "The capital of Saint Lucia"
+  },
+  {
+    "region": "latin",
+    "name": "Soufrière Hills",
+    "lat": 16.72,
+    "lon": -62.18,
+    "level": 3,
+    "where": "Montserrat",
+    "fact": "This volcano buried the capital of Montserrat in the 1990s."
+  },
+  {
+    "region": "latin",
+    "name": "Mount Pelée",
+    "lat": 14.81,
+    "lon": -61.17,
+    "level": 3,
+    "where": "Martinique",
+    "fact": "Its 1902 eruption destroyed the town of Saint-Pierre on Martinique."
+  },
+  {
+    "region": "latin",
+    "name": "Providenciales",
+    "lat": 21.78,
+    "lon": -72.26,
+    "level": 3,
+    "where": "Turks and Caicos Islands",
+    "fact": "The most populous island of the Turks and Caicos."
+  },
+  {
+    "region": "latin",
+    "name": "George Town",
+    "lat": 19.3,
+    "lon": -81.38,
+    "level": 3,
+    "where": "Cayman Islands",
+    "clue": "The capital of the Cayman Islands"
+  },
+  {
+    "region": "latin",
+    "name": "Ciudad Juárez",
+    "lat": 31.67,
+    "lon": -106.42,
+    "level": 2,
+    "where": "Mexico",
+    "clue": "The Mexican city across the Rio Grande from El Paso"
+  },
+  {
+    "region": "latin",
+    "name": "Puerto Vallarta",
+    "lat": 20.64,
+    "lon": -105.22,
+    "level": 2,
+    "where": "Mexico",
+    "fact": "A resort on Banderas Bay in Jalisco."
+  },
+  {
+    "region": "latin",
+    "name": "Zihuatanejo",
+    "lat": 17.64,
+    "lon": -101.55,
+    "level": 3,
+    "where": "Mexico",
+    "fact": "The Pacific town dreamed of in The Shawshank Redemption."
+  },
+  {
+    "region": "latin",
+    "name": "Sumidero Canyon",
+    "lat": 16.85,
+    "lon": -93.11,
+    "level": 3,
+    "where": "Mexico",
+    "fact": "The Grijalva River runs between kilometer-high walls in Chiapas."
+  },
+  {
+    "region": "latin",
+    "name": "Chicxulub Crater",
+    "lat": 21.4,
+    "lon": -89.52,
+    "level": 2,
+    "where": "Mexico",
+    "clue": "Where the asteroid that ended the age of dinosaurs struck"
+  },
+  {
+    "region": "latin",
+    "name": "Bocas del Toro",
+    "lat": 9.33,
+    "lon": -82.25,
+    "level": 3,
+    "where": "Panama",
+    "fact": "An archipelago on Panama's Caribbean coast."
+  },
+  {
+    "region": "latin",
+    "name": "Granada",
+    "lat": 11.93,
+    "lon": -85.95,
+    "level": 3,
+    "where": "Nicaragua",
+    "fact": "One of the oldest colonial cities in the Americas, on Lake Nicaragua."
+  },
+  {
+    "region": "latin",
+    "name": "Monteverde",
+    "lat": 10.29,
+    "lon": -84.83,
+    "level": 3,
+    "where": "Costa Rica",
+    "fact": "A cloud forest reserve in the mountains of Costa Rica."
+  },
+  {
+    "region": "latin",
+    "name": "Trinidad",
+    "lat": 21.8,
+    "lon": -79.97,
+    "level": 3,
+    "where": "Cuba",
+    "fact": "A well-preserved colonial sugar town in central Cuba."
+  }
+]

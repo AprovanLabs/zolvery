@@ -1,0 +1,450 @@
+[
+  [
+    {
+      "region": "africa",
+      "name": "El Alamein",
+      "lat": 30.84,
+      "lon": 28.94,
+      "level": 2,
+      "where": "Egypt",
+      "clue": "Where the Allies turned back Rommel in 1942"
+    },
+    {
+      "region": "south",
+      "name": "Barranquilla",
+      "lat": 10.98,
+      "lon": -74.8,
+      "level": 2,
+      "where": "Colombia",
+      "clue": "Shakira's hometown on Colombia's Caribbean coast"
+    },
+    {
+      "region": "mideast",
+      "name": "Darvaza",
+      "lat": 40.25,
+      "lon": 58.44,
+      "level": 2,
+      "where": "Turkmenistan",
+      "clue": "The \"Door to Hell,\" a burning gas crater in Turkmenistan"
+    },
+    {
+      "region": "europe",
+      "name": "Lyon",
+      "lat": 45.77,
+      "lon": 4.83,
+      "level": 3,
+      "where": "France"
+    },
+    {
+      "region": "usa",
+      "name": "Little Rock",
+      "lat": 34.74,
+      "lon": -92.33,
+      "level": 3,
+      "where": "Arkansas"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Los Angeles",
+      "lat": 33.99,
+      "lon": -118.18,
+      "level": 1,
+      "where": "California"
+    },
+    {
+      "region": "latin",
+      "name": "Nassau",
+      "lat": 25.08,
+      "lon": -77.34,
+      "level": 2,
+      "where": "The Bahamas",
+      "clue": "The capital of the Bahamas"
+    },
+    {
+      "region": "europe",
+      "name": "Monaco",
+      "lat": 43.73,
+      "lon": 7.42,
+      "level": 2,
+      "fact": "A tiny principality on the French Riviera known for its Grand Prix."
+    },
+    {
+      "region": "eastasia",
+      "name": "Mount Emei",
+      "lat": 29.52,
+      "lon": 103.33,
+      "level": 3,
+      "where": "China",
+      "fact": "One of China's four sacred Buddhist mountains."
+    },
+    {
+      "region": "africa",
+      "name": "Gqeberha",
+      "lat": -33.96,
+      "lon": 25.6,
+      "level": 3,
+      "where": "South Africa",
+      "fact": "A South African port long known as Port Elizabeth."
+    }
+  ],
+  [
+    {
+      "region": "seasia",
+      "name": "Krakatoa",
+      "lat": -6.1,
+      "lon": 105.42,
+      "level": 1,
+      "where": "Indonesia",
+      "clue": "The volcano whose 1883 eruption was heard thousands of miles away"
+    },
+    {
+      "region": "europe",
+      "name": "Antwerp",
+      "lat": 51.22,
+      "lon": 4.4,
+      "level": 2,
+      "where": "Belgium",
+      "clue": "The Belgian port at the heart of the diamond trade"
+    },
+    {
+      "region": "usa",
+      "name": "Jamestown",
+      "lat": 37.21,
+      "lon": -76.78,
+      "level": 2,
+      "where": "Virginia",
+      "clue": "The first permanent English settlement in America, founded in 1607"
+    },
+    {
+      "region": "eastasia",
+      "name": "Dalian",
+      "lat": 38.9,
+      "lon": 121.6,
+      "level": 3,
+      "where": "China",
+      "fact": "A port at the tip of the Liaodong Peninsula."
+    },
+    {
+      "region": "africa",
+      "name": "Benin City",
+      "lat": 6.32,
+      "lon": 5.61,
+      "level": 3,
+      "where": "Nigeria",
+      "clue": "The city famed for its royal brass plaques, the Benin Bronzes"
+    }
+  ],
+  [
+    {
+      "region": "mideast",
+      "name": "Baghdad",
+      "lat": 33.32,
+      "lon": 44.37,
+      "level": 1,
+      "where": "Iraq",
+      "clue": "The capital of Iraq, founded by the Abbasids in 762"
+    },
+    {
+      "region": "seasia",
+      "name": "Phnom Penh",
+      "lat": 11.55,
+      "lon": 104.91,
+      "level": 2,
+      "where": "Cambodia"
+    },
+    {
+      "region": "africa",
+      "name": "Okavango Delta",
+      "lat": -19.4,
+      "lon": 22.9,
+      "level": 2,
+      "where": "Botswana",
+      "fact": "A river delta that spreads into the Kalahari instead of reaching the sea."
+    },
+    {
+      "region": "usa",
+      "name": "Hannibal",
+      "lat": 39.7,
+      "lon": -91.38,
+      "level": 3,
+      "where": "Missouri",
+      "clue": "Mark Twain's boyhood home on the Mississippi"
+    },
+    {
+      "region": "europe",
+      "name": "Cologne",
+      "lat": 50.93,
+      "lon": 6.95,
+      "level": 3,
+      "where": "Germany"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Vienna",
+      "lat": 48.2,
+      "lon": 16.36,
+      "level": 1,
+      "where": "Austria"
+    },
+    {
+      "region": "india",
+      "name": "Ahmedabad",
+      "lat": 23.03,
+      "lon": 72.58,
+      "level": 2,
+      "where": "India"
+    },
+    {
+      "region": "oceania",
+      "name": "Hobart",
+      "lat": -42.88,
+      "lon": 147.32,
+      "level": 2,
+      "where": "Australia",
+      "clue": "The capital of Tasmania"
+    },
+    {
+      "region": "south",
+      "name": "Ouro Preto",
+      "lat": -20.39,
+      "lon": -43.5,
+      "level": 3,
+      "where": "Brazil",
+      "fact": "A baroque gold-rush town in Minas Gerais."
+    },
+    {
+      "region": "seasia",
+      "name": "Chiang Rai",
+      "lat": 19.82,
+      "lon": 99.76,
+      "level": 3,
+      "where": "Thailand",
+      "clue": "Home of Thailand's White Temple"
+    }
+  ],
+  [
+    {
+      "region": "eastasia",
+      "name": "Three Gorges Dam",
+      "lat": 30.82,
+      "lon": 111,
+      "level": 1,
+      "where": "China",
+      "clue": "The world's largest power station"
+    },
+    {
+      "region": "south",
+      "name": "Mitad del Mundo",
+      "lat": 0,
+      "lon": -78.46,
+      "level": 2,
+      "where": "Ecuador",
+      "clue": "The monument to the equator just north of Quito"
+    },
+    {
+      "region": "seasia",
+      "name": "Bandar Seri Begawan",
+      "lat": 4.92,
+      "lon": 114.92,
+      "level": 2,
+      "where": "Brunei",
+      "clue": "The capital of Brunei"
+    },
+    {
+      "region": "europe",
+      "name": "Ravenna",
+      "lat": 44.42,
+      "lon": 12.2,
+      "level": 3,
+      "where": "Italy",
+      "fact": "Famous for Byzantine mosaics; Dante is buried here."
+    },
+    {
+      "region": "usa",
+      "name": "Des Moines",
+      "lat": 41.58,
+      "lon": -93.62,
+      "level": 3,
+      "where": "Iowa"
+    }
+  ],
+  [
+    {
+      "region": "seasia",
+      "name": "Hanoi",
+      "lat": 21.04,
+      "lon": 105.85,
+      "level": 1,
+      "where": "Vietnam"
+    },
+    {
+      "region": "europe",
+      "name": "Hadrian's Wall",
+      "lat": 55.01,
+      "lon": -2.33,
+      "level": 2,
+      "where": "United Kingdom",
+      "fact": "The Romans built this wall across northern Britain."
+    },
+    {
+      "region": "oceania",
+      "name": "Kati Thanda–Lake Eyre",
+      "lat": -28.67,
+      "lon": 137.17,
+      "level": 3,
+      "where": "Australia",
+      "clue": "Australia's lowest point and largest lake"
+    },
+    {
+      "region": "mideast",
+      "name": "Palmyra",
+      "lat": 34.56,
+      "lon": 38.27,
+      "level": 3,
+      "where": "Syria",
+      "fact": "Queen Zenobia's desert city in Syria."
+    },
+    {
+      "region": "africa",
+      "name": "Mount Catherine",
+      "lat": 28.51,
+      "lon": 33.96,
+      "level": 3,
+      "where": "Egypt",
+      "clue": "The highest mountain in Egypt"
+    }
+  ],
+  [
+    {
+      "region": "oceania",
+      "name": "Sydney Opera House",
+      "lat": -33.86,
+      "lon": 151.21,
+      "level": 1,
+      "where": "Australia",
+      "fact": "Jørn Utzon's sail-shaped halls opened on Sydney Harbour in 1973."
+    },
+    {
+      "region": "europe",
+      "name": "Elba",
+      "lat": 42.78,
+      "lon": 10.28,
+      "level": 2,
+      "where": "Italy",
+      "clue": "The island of Napoleon's first exile"
+    },
+    {
+      "region": "india",
+      "name": "Jaipur",
+      "lat": 26.92,
+      "lon": 75.81,
+      "level": 2,
+      "where": "India"
+    },
+    {
+      "region": "seasia",
+      "name": "Baguio",
+      "lat": 16.41,
+      "lon": 120.59,
+      "level": 3,
+      "where": "Philippines",
+      "fact": "The summer capital of the Philippines."
+    },
+    {
+      "region": "usa",
+      "name": "Carlsbad Caverns",
+      "lat": 32.18,
+      "lon": -104.44,
+      "level": 3,
+      "where": "New Mexico",
+      "fact": "Thousands of bats fly out of these New Mexico caves at dusk."
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Lima",
+      "lat": -12.05,
+      "lon": -77.05,
+      "level": 1,
+      "where": "Peru"
+    },
+    { "region": "africa", "name": "Djibouti", "lat": 11.6, "lon": 43.15, "level": 2 },
+    {
+      "region": "seasia",
+      "name": "Lake Toba",
+      "lat": 2.67,
+      "lon": 98.89,
+      "level": 2,
+      "where": "Indonesia",
+      "fact": "A lake filling the caldera of a supervolcano in Sumatra."
+    },
+    {
+      "region": "oceania",
+      "name": "Port Arthur",
+      "lat": -43.16,
+      "lon": 147.85,
+      "level": 3,
+      "where": "Australia",
+      "fact": "A former convict settlement in Tasmania."
+    },
+    {
+      "region": "eastasia",
+      "name": "Qufu",
+      "lat": 35.6,
+      "lon": 116.98,
+      "level": 3,
+      "where": "China",
+      "clue": "The birthplace of Confucius"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Land's End",
+      "lat": 50.07,
+      "lon": -5.72,
+      "level": 2,
+      "where": "United Kingdom",
+      "fact": "The famous headland at the far west of Cornwall."
+    },
+    {
+      "region": "africa",
+      "name": "Lilongwe",
+      "lat": -13.98,
+      "lon": 33.78,
+      "level": 2,
+      "where": "Malawi"
+    },
+    {
+      "region": "india",
+      "name": "Cox's Bazar",
+      "lat": 21.58,
+      "lon": 92.02,
+      "level": 3,
+      "where": "Bangladesh",
+      "fact": "One of the longest natural sea beaches in the world."
+    },
+    {
+      "region": "south",
+      "name": "Paranal Observatory",
+      "lat": -24.63,
+      "lon": -70.4,
+      "level": 3,
+      "where": "Chile",
+      "fact": "Home of the Very Large Telescope in Chile's Atacama Desert."
+    },
+    {
+      "region": "usa",
+      "name": "Savannah",
+      "lat": 32.02,
+      "lon": -81.11,
+      "level": 3,
+      "where": "Georgia"
+    }
+  ]
+]

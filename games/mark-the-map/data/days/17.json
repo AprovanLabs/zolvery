@@ -1,0 +1,435 @@
+[
+  [
+    {
+      "region": "africa",
+      "name": "Johannesburg",
+      "lat": -26.17,
+      "lon": 28.03,
+      "level": 1,
+      "where": "South Africa"
+    },
+    { "region": "europe", "name": "Luxembourg", "lat": 49.61, "lon": 6.13, "level": 2 },
+    {
+      "region": "south",
+      "name": "Medellín",
+      "lat": 6.28,
+      "lon": -75.58,
+      "level": 2,
+      "where": "Colombia"
+    },
+    {
+      "region": "eastasia",
+      "name": "Kanazawa",
+      "lat": 36.56,
+      "lon": 136.66,
+      "level": 3,
+      "where": "Japan",
+      "fact": "Home of Kenroku-en, one of Japan's great gardens."
+    },
+    {
+      "region": "usa",
+      "name": "Cape Hatteras",
+      "lat": 35.25,
+      "lon": -75.53,
+      "level": 3,
+      "where": "North Carolina",
+      "fact": "Its black-and-white striped lighthouse was moved inland in 1999."
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "Teotihuacan",
+      "lat": 19.69,
+      "lon": -98.84,
+      "level": 2,
+      "where": "Mexico",
+      "clue": "Home of the Pyramid of the Sun, near Mexico City"
+    },
+    {
+      "region": "africa",
+      "name": "Windhoek",
+      "lat": -22.57,
+      "lon": 17.08,
+      "level": 2,
+      "where": "Namibia"
+    },
+    {
+      "region": "europe",
+      "name": "Bratislava",
+      "lat": 48.15,
+      "lon": 17.12,
+      "level": 2,
+      "where": "Slovakia"
+    },
+    { "region": "south", "name": "Manaus", "lat": -3.1, "lon": -60, "level": 3, "where": "Brazil" },
+    {
+      "region": "eastasia",
+      "name": "Mount Tai",
+      "lat": 36.27,
+      "lon": 117.1,
+      "level": 3,
+      "where": "China",
+      "clue": "China's most sacred mountain, climbed by emperors"
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Iguazu Falls",
+      "lat": -25.7,
+      "lon": -54.44,
+      "level": 1,
+      "where": "Argentina and Brazil",
+      "fact": "Hundreds of cascades on the border of Argentina and Brazil."
+    },
+    {
+      "region": "usa",
+      "name": "Crater Lake",
+      "lat": 42.94,
+      "lon": -122.11,
+      "level": 2,
+      "where": "Oregon",
+      "clue": "The deepest lake in the United States"
+    },
+    {
+      "region": "europe",
+      "name": "Nantes",
+      "lat": 47.22,
+      "lon": -1.55,
+      "level": 3,
+      "where": "France",
+      "clue": "Jules Verne's birthplace on the Loire"
+    },
+    {
+      "region": "africa",
+      "name": "Bloemfontein",
+      "lat": -29.1,
+      "lon": 26.22,
+      "level": 3,
+      "where": "South Africa",
+      "clue": "South Africa's judicial capital"
+    },
+    {
+      "region": "seasia",
+      "name": "Batam",
+      "lat": 1.13,
+      "lon": 104.05,
+      "level": 3,
+      "where": "Indonesia",
+      "fact": "An Indonesian island just across from Singapore."
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "Tijuana",
+      "lat": 32.54,
+      "lon": -117.04,
+      "level": 1,
+      "where": "Mexico",
+      "fact": "This Mexican city sits on the border just south of San Diego."
+    },
+    {
+      "region": "europe",
+      "name": "San Marino",
+      "lat": 43.93,
+      "lon": 12.47,
+      "level": 2,
+      "fact": "A tiny republic on a mountain inside Italy."
+    },
+    {
+      "region": "south",
+      "name": "Valle de la Luna",
+      "lat": -22.91,
+      "lon": -68.32,
+      "level": 3,
+      "where": "Chile",
+      "fact": "A moonlike desert valley near San Pedro de Atacama."
+    },
+    {
+      "region": "seasia",
+      "name": "Battambang",
+      "lat": 13.1,
+      "lon": 103.2,
+      "level": 3,
+      "where": "Cambodia",
+      "fact": "A Cambodian city known for its bamboo train."
+    },
+    {
+      "region": "usa",
+      "name": "Tulsa",
+      "lat": 36.12,
+      "lon": -95.93,
+      "level": 3,
+      "where": "Oklahoma"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "New Orleans",
+      "lat": 30,
+      "lon": -90.04,
+      "level": 1,
+      "where": "Louisiana"
+    },
+    {
+      "region": "europe",
+      "name": "Nice",
+      "lat": 43.72,
+      "lon": 7.26,
+      "level": 2,
+      "where": "France"
+    },
+    {
+      "region": "africa",
+      "name": "Brazzaville",
+      "lat": -4.27,
+      "lon": 15.27,
+      "level": 2,
+      "where": "Republic of the Congo",
+      "clue": "The capital facing Kinshasa across the Congo River"
+    },
+    {
+      "region": "oceania",
+      "name": "The Pinnacles",
+      "lat": -30.58,
+      "lon": 115.17,
+      "level": 3,
+      "where": "Australia",
+      "fact": "Thousands of limestone pillars in Nambung National Park."
+    },
+    {
+      "region": "seasia",
+      "name": "Nusantara",
+      "lat": -0.97,
+      "lon": 116.71,
+      "level": 3,
+      "where": "Indonesia",
+      "clue": "The city on Borneo built to become Indonesia's capital"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Sofia",
+      "lat": 42.69,
+      "lon": 23.31,
+      "level": 2,
+      "where": "Bulgaria"
+    },
+    {
+      "region": "africa",
+      "name": "Algiers",
+      "lat": 36.77,
+      "lon": 3.05,
+      "level": 2,
+      "where": "Algeria"
+    },
+    {
+      "region": "mideast",
+      "name": "Nineveh",
+      "lat": 36.37,
+      "lon": 43.15,
+      "level": 3,
+      "where": "Iraq",
+      "clue": "The ancient Assyrian capital across the Tigris from Mosul"
+    },
+    {
+      "region": "eastasia",
+      "name": "Kamakura",
+      "lat": 35.32,
+      "lon": 139.54,
+      "level": 3,
+      "where": "Japan",
+      "clue": "The shoguns' medieval capital near Tokyo, home to a Great Buddha"
+    },
+    {
+      "region": "usa",
+      "name": "Orlando",
+      "lat": 28.51,
+      "lon": -81.38,
+      "level": 3,
+      "where": "Florida"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Munich",
+      "lat": 48.13,
+      "lon": 11.57,
+      "level": 1,
+      "where": "Germany"
+    },
+    {
+      "region": "eastasia",
+      "name": "Nanjing",
+      "lat": 32.06,
+      "lon": 118.78,
+      "level": 2,
+      "where": "China",
+      "clue": "China's capital under the early Ming and the Republic"
+    },
+    {
+      "region": "usa",
+      "name": "Memphis",
+      "lat": 35.12,
+      "lon": -90,
+      "level": 3,
+      "where": "Tennessee"
+    },
+    {
+      "region": "africa",
+      "name": "Avenue of the Baobabs",
+      "lat": -20.25,
+      "lon": 44.42,
+      "level": 3,
+      "where": "Madagascar",
+      "fact": "Giant baobabs line a dirt road in western Madagascar."
+    },
+    {
+      "region": "mideast",
+      "name": "Mashhad",
+      "lat": 36.3,
+      "lon": 59.61,
+      "level": 3,
+      "where": "Iran",
+      "clue": "The Iranian holy city of Imam Reza's shrine"
+    }
+  ],
+  [
+    {
+      "region": "oceania",
+      "name": "Wellington",
+      "lat": -41.29,
+      "lon": 174.78,
+      "level": 1,
+      "where": "New Zealand",
+      "clue": "The capital of New Zealand"
+    },
+    {
+      "region": "europe",
+      "name": "Mount Olympus",
+      "lat": 40.08,
+      "lon": 22.35,
+      "level": 2,
+      "where": "Greece",
+      "clue": "The home of the Greek gods"
+    },
+    {
+      "region": "mideast",
+      "name": "Muscat",
+      "lat": 23.61,
+      "lon": 58.59,
+      "level": 2,
+      "where": "Oman"
+    },
+    {
+      "region": "south",
+      "name": "Tiwanaku",
+      "lat": -16.55,
+      "lon": -68.67,
+      "level": 3,
+      "where": "Bolivia",
+      "fact": "Ruins of a pre-Inca civilization near Lake Titicaca."
+    },
+    {
+      "region": "africa",
+      "name": "Douala",
+      "lat": 4.06,
+      "lon": 9.71,
+      "level": 3,
+      "where": "Cameroon"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Lisbon",
+      "lat": 38.72,
+      "lon": -9.15,
+      "level": 1,
+      "where": "Portugal"
+    },
+    {
+      "region": "latin",
+      "name": "Chicxulub Crater",
+      "lat": 21.4,
+      "lon": -89.52,
+      "level": 2,
+      "where": "Mexico",
+      "clue": "Where the asteroid that ended the age of dinosaurs struck"
+    },
+    {
+      "region": "africa",
+      "name": "Bangui",
+      "lat": 4.37,
+      "lon": 18.56,
+      "level": 3,
+      "where": "Central African Republic",
+      "clue": "The capital of the Central African Republic"
+    },
+    {
+      "region": "usa",
+      "name": "Omaha",
+      "lat": 41.24,
+      "lon": -96.01,
+      "level": 3,
+      "where": "Nebraska"
+    },
+    {
+      "region": "seasia",
+      "name": "Mount Bromo",
+      "lat": -7.94,
+      "lon": 112.95,
+      "level": 3,
+      "where": "Indonesia",
+      "fact": "An active volcano in a sea of sand in East Java."
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Casablanca",
+      "lat": 33.6,
+      "lon": -7.62,
+      "level": 1,
+      "where": "Morocco"
+    },
+    {
+      "region": "europe",
+      "name": "Belgrade",
+      "lat": 44.82,
+      "lon": 20.47,
+      "level": 2,
+      "where": "Serbia"
+    },
+    {
+      "region": "south",
+      "name": "Santa Cruz",
+      "lat": -17.75,
+      "lon": -63.23,
+      "level": 2,
+      "where": "Bolivia"
+    },
+    {
+      "region": "india",
+      "name": "Plassey",
+      "lat": 23.8,
+      "lon": 88.25,
+      "level": 3,
+      "where": "India",
+      "clue": "Where the East India Company won control of Bengal in 1757"
+    },
+    {
+      "region": "usa",
+      "name": "Milwaukee",
+      "lat": 43.05,
+      "lon": -87.92,
+      "level": 3,
+      "where": "Wisconsin"
+    }
+  ]
+]

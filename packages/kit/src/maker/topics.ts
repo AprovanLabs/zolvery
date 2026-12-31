@@ -107,6 +107,14 @@ export const TOPICS: Topic[] = [
     with: ['aim'],
   },
   {
+    id: 'maps',
+    title: 'Map games',
+    parts: ['play/geo', 'ui/map'],
+    words: w(
+      'geograph|atlas\\b|maps?\\b|globe\\b|continents?\\b|countries|latitude|longitude|capitals?\\b',
+    ),
+  },
+  {
     id: 'votes',
     title: 'Community voting',
     parts: ['api:VoteRules', 'api:VoteBoard', 'api:EntryFormat'],

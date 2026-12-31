@@ -1,0 +1,454 @@
+[
+  [
+    {
+      "region": "south",
+      "name": "Angel Falls",
+      "lat": 5.97,
+      "lon": -62.54,
+      "level": 1,
+      "where": "Venezuela",
+      "clue": "The world's tallest uninterrupted waterfall, in Venezuela"
+    },
+    {
+      "region": "mideast",
+      "name": "Beirut",
+      "lat": 33.89,
+      "lon": 35.51,
+      "level": 2,
+      "where": "Lebanon",
+      "clue": "The capital of Lebanon"
+    },
+    { "region": "usa", "name": "Oklahoma City", "lat": 35.47, "lon": -97.52, "level": 3 },
+    {
+      "region": "europe",
+      "name": "Bergen",
+      "lat": 60.39,
+      "lon": 5.32,
+      "level": 3,
+      "where": "Norway"
+    },
+    {
+      "region": "seasia",
+      "name": "Mayon",
+      "lat": 13.26,
+      "lon": 123.69,
+      "level": 3,
+      "where": "Philippines",
+      "fact": "A near-perfect volcanic cone in the Philippines."
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "Delhi",
+      "lat": 28.67,
+      "lon": 77.23,
+      "level": 1,
+      "where": "India"
+    },
+    {
+      "region": "europe",
+      "name": "Neuschwanstein Castle",
+      "lat": 47.56,
+      "lon": 10.75,
+      "level": 2,
+      "where": "Germany",
+      "fact": "King Ludwig II's fairy-tale castle in Bavaria."
+    },
+    {
+      "region": "south",
+      "name": "Recife",
+      "lat": -8.07,
+      "lon": -34.92,
+      "level": 2,
+      "where": "Brazil"
+    },
+    {
+      "region": "mideast",
+      "name": "Konya",
+      "lat": 37.85,
+      "lon": 32.52,
+      "level": 3,
+      "where": "Turkey",
+      "clue": "Where the poet Rumi is buried"
+    },
+    {
+      "region": "latin",
+      "name": "Willemstad",
+      "lat": 12.11,
+      "lon": -68.93,
+      "level": 3,
+      "where": "Curaçao",
+      "fact": "The colorful Dutch-built capital of Curaçao."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Parthenon",
+      "lat": 37.97,
+      "lon": 23.73,
+      "level": 1,
+      "where": "Greece",
+      "fact": "The temple of Athena on the Acropolis of Athens."
+    },
+    {
+      "region": "usa",
+      "name": "Mount Vernon",
+      "lat": 38.71,
+      "lon": -77.09,
+      "level": 2,
+      "where": "Virginia",
+      "fact": "George Washington's estate on the Potomac."
+    },
+    {
+      "region": "africa",
+      "name": "El Jem",
+      "lat": 35.3,
+      "lon": 10.71,
+      "level": 3,
+      "where": "Tunisia",
+      "fact": "One of the largest Roman amphitheaters, in Tunisia."
+    },
+    {
+      "region": "south",
+      "name": "Rosario",
+      "lat": -32.95,
+      "lon": -60.67,
+      "level": 3,
+      "where": "Argentina"
+    },
+    {
+      "region": "mideast",
+      "name": "Mount Nemrut",
+      "lat": 37.98,
+      "lon": 38.74,
+      "level": 3,
+      "where": "Turkey",
+      "fact": "Giant stone heads guard a royal tomb on this Turkish summit."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Dresden",
+      "lat": 51.05,
+      "lon": 13.74,
+      "level": 2,
+      "where": "Germany",
+      "fact": "Saxony's baroque capital on the Elbe."
+    },
+    {
+      "region": "eastasia",
+      "name": "Shaolin Monastery",
+      "lat": 34.51,
+      "lon": 112.94,
+      "level": 2,
+      "where": "China",
+      "clue": "The birthplace of Chan Buddhism and kung fu legend"
+    },
+    {
+      "region": "south",
+      "name": "Mount Fitz Roy",
+      "lat": -49.27,
+      "lon": -73.04,
+      "level": 2,
+      "where": "Argentina and Chile",
+      "fact": "A jagged Patagonian peak on the border of Argentina and Chile."
+    },
+    {
+      "region": "latin",
+      "name": "Mazatlán",
+      "lat": 23.22,
+      "lon": -106.41,
+      "level": 3,
+      "where": "Mexico",
+      "fact": "A Pacific port in Sinaloa known for its carnival."
+    },
+    {
+      "region": "usa",
+      "name": "Nashville",
+      "lat": 36.17,
+      "lon": -86.78,
+      "level": 3,
+      "where": "Tennessee"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Barcelona",
+      "lat": 41.39,
+      "lon": 2.18,
+      "level": 1,
+      "where": "Spain"
+    },
+    {
+      "region": "africa",
+      "name": "Kigali",
+      "lat": -1.95,
+      "lon": 30.06,
+      "level": 2,
+      "where": "Rwanda"
+    },
+    {
+      "region": "seasia",
+      "name": "Boracay",
+      "lat": 11.98,
+      "lon": 121.92,
+      "level": 2,
+      "where": "Philippines",
+      "fact": "A small Philippine island known for White Beach."
+    },
+    {
+      "region": "usa",
+      "name": "Cadillac Mountain",
+      "lat": 44.35,
+      "lon": -68.22,
+      "level": 3,
+      "where": "Maine",
+      "clue": "The highest point on the US North Atlantic coast"
+    },
+    {
+      "region": "latin",
+      "name": "Providenciales",
+      "lat": 21.78,
+      "lon": -72.26,
+      "level": 3,
+      "where": "Turks and Caicos Islands",
+      "fact": "The most populous island of the Turks and Caicos."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Bruges",
+      "lat": 51.21,
+      "lon": 3.22,
+      "level": 2,
+      "where": "Belgium",
+      "fact": "A medieval Flemish city of canals."
+    },
+    {
+      "region": "usa",
+      "name": "Green Bay",
+      "lat": 44.5,
+      "lon": -88.06,
+      "level": 2,
+      "where": "Wisconsin",
+      "clue": "Home of the Packers football team"
+    },
+    {
+      "region": "india",
+      "name": "Chandigarh",
+      "lat": 30.73,
+      "lon": 76.78,
+      "level": 2,
+      "where": "India",
+      "clue": "The Indian city planned by Le Corbusier"
+    },
+    {
+      "region": "seasia",
+      "name": "George Town, Penang",
+      "lat": 5.41,
+      "lon": 100.33,
+      "level": 3,
+      "where": "Malaysia",
+      "fact": "A Malaysian island city famed for street food."
+    },
+    {
+      "region": "africa",
+      "name": "Kumasi",
+      "lat": 6.7,
+      "lon": -1.62,
+      "level": 3,
+      "where": "Ghana",
+      "clue": "The seat of the Ashanti kingdom"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Big Ben",
+      "lat": 51.5,
+      "lon": -0.12,
+      "level": 1,
+      "where": "United Kingdom",
+      "fact": "The nickname of the great bell in London's Elizabeth Tower."
+    },
+    {
+      "region": "seasia",
+      "name": "Yangon",
+      "lat": 16.79,
+      "lon": 96.16,
+      "level": 2,
+      "where": "Myanmar"
+    },
+    {
+      "region": "usa",
+      "name": "Lake Itasca",
+      "lat": 47.22,
+      "lon": -95.21,
+      "level": 3,
+      "where": "Minnesota",
+      "clue": "The source of the Mississippi River"
+    },
+    {
+      "region": "oceania",
+      "name": "Port Hedland",
+      "lat": -20.31,
+      "lon": 118.6,
+      "level": 3,
+      "where": "Australia",
+      "fact": "One of the world's busiest iron ore ports."
+    },
+    {
+      "region": "mideast",
+      "name": "Mount Damavand",
+      "lat": 35.96,
+      "lon": 52.11,
+      "level": 3,
+      "where": "Iran",
+      "clue": "The highest mountain in Iran"
+    }
+  ],
+  [
+    {
+      "region": "mideast",
+      "name": "Strait of Hormuz",
+      "lat": 26.6,
+      "lon": 56.5,
+      "level": 1,
+      "where": "Iran and Oman",
+      "clue": "The narrow entrance to the Persian Gulf"
+    },
+    {
+      "region": "india",
+      "name": "Khyber Pass",
+      "lat": 34.11,
+      "lon": 71.11,
+      "level": 2,
+      "where": "Afghanistan and Pakistan",
+      "fact": "The historic mountain gateway between Afghanistan and Pakistan."
+    },
+    {
+      "region": "eastasia",
+      "name": "Guiyang",
+      "lat": 26.58,
+      "lon": 106.71,
+      "level": 3,
+      "where": "China",
+      "fact": "The capital of mountainous Guizhou."
+    },
+    {
+      "region": "latin",
+      "name": "Soufrière Hills",
+      "lat": 16.72,
+      "lon": -62.18,
+      "level": 3,
+      "where": "Montserrat",
+      "fact": "This volcano buried the capital of Montserrat in the 1990s."
+    },
+    {
+      "region": "usa",
+      "name": "Santa Fe",
+      "lat": 35.67,
+      "lon": -105.97,
+      "level": 3,
+      "where": "New Mexico",
+      "clue": "The highest state capital in the US"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Cannes",
+      "lat": 43.55,
+      "lon": 7.02,
+      "level": 1,
+      "where": "France",
+      "fact": "Hosts the famous film festival each May."
+    },
+    {
+      "region": "africa",
+      "name": "Durban",
+      "lat": -29.86,
+      "lon": 30.98,
+      "level": 2,
+      "where": "South Africa"
+    },
+    {
+      "region": "oceania",
+      "name": "Milford Sound",
+      "lat": -44.62,
+      "lon": 167.87,
+      "level": 2,
+      "where": "New Zealand",
+      "fact": "A steep fiord in New Zealand's Fiordland."
+    },
+    {
+      "region": "mideast",
+      "name": "Aqaba",
+      "lat": 29.53,
+      "lon": 35.01,
+      "level": 3,
+      "where": "Jordan",
+      "clue": "Jordan's only seaport"
+    },
+    {
+      "region": "india",
+      "name": "Sarnath",
+      "lat": 25.38,
+      "lon": 83.02,
+      "level": 3,
+      "where": "India",
+      "clue": "Where the Buddha gave his first sermon"
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Machu Picchu",
+      "lat": -13.16,
+      "lon": -72.55,
+      "level": 1,
+      "where": "Peru",
+      "fact": "The Inca built this citadel high in the Andes in the 1400s."
+    },
+    {
+      "region": "europe",
+      "name": "Riga",
+      "lat": 56.95,
+      "lon": 24.1,
+      "level": 2,
+      "where": "Latvia"
+    },
+    {
+      "region": "seasia",
+      "name": "Mount Kinabalu",
+      "lat": 6.08,
+      "lon": 116.56,
+      "level": 2,
+      "where": "Malaysia",
+      "clue": "The highest mountain in Malaysia"
+    },
+    {
+      "region": "africa",
+      "name": "Tozeur",
+      "lat": 33.92,
+      "lon": 8.13,
+      "level": 3,
+      "where": "Tunisia",
+      "clue": "The Tunisian oasis near desert sets built for Star Wars"
+    },
+    {
+      "region": "eastasia",
+      "name": "Gyeongju",
+      "lat": 35.85,
+      "lon": 129.22,
+      "level": 3,
+      "where": "South Korea",
+      "fact": "The ancient capital of Korea's Silla kingdom."
+    }
+  ]
+]

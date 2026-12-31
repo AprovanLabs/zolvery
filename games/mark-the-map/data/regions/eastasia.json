@@ -1,0 +1,813 @@
+[
+  {
+    "region": "eastasia",
+    "name": "Forbidden City",
+    "lat": 39.92,
+    "lon": 116.39,
+    "level": 1,
+    "where": "China",
+    "fact": "China's emperors lived in this Beijing palace for nearly 500 years."
+  },
+  {
+    "region": "eastasia",
+    "name": "Mount Fuji",
+    "lat": 35.36,
+    "lon": 138.73,
+    "level": 1,
+    "where": "Japan",
+    "clue": "The highest mountain in Japan"
+  },
+  {
+    "region": "eastasia",
+    "name": "Terracotta Army",
+    "lat": 34.39,
+    "lon": 109.27,
+    "level": 1,
+    "where": "China",
+    "clue": "Thousands of clay soldiers guarding China's first emperor"
+  },
+  {
+    "region": "eastasia",
+    "name": "Hiroshima",
+    "lat": 34.39,
+    "lon": 132.46,
+    "level": 1,
+    "where": "Japan",
+    "fact": "A Japanese city whose Peace Memorial Park marks the 1945 atomic bombing."
+  },
+  {
+    "region": "eastasia",
+    "name": "Kyoto",
+    "lat": 35.01,
+    "lon": 135.77,
+    "level": 1,
+    "where": "Japan",
+    "clue": "Japan's imperial capital for over a thousand years"
+  },
+  {
+    "region": "eastasia",
+    "name": "Badaling",
+    "lat": 40.35,
+    "lon": 116.01,
+    "level": 1,
+    "where": "China",
+    "clue": "The most visited stretch of the Great Wall, near Beijing"
+  },
+  {
+    "region": "eastasia",
+    "name": "Leshan Giant Buddha",
+    "lat": 29.55,
+    "lon": 103.77,
+    "level": 2,
+    "where": "China",
+    "fact": "A 71-meter Buddha carved into a cliff in Sichuan."
+  },
+  {
+    "region": "eastasia",
+    "name": "Guilin",
+    "lat": 25.27,
+    "lon": 110.28,
+    "level": 2,
+    "where": "China",
+    "fact": "Limestone peaks rise along the Li River here."
+  },
+  {
+    "region": "eastasia",
+    "name": "Zhangjiajie",
+    "lat": 29.33,
+    "lon": 110.42,
+    "level": 2,
+    "where": "China",
+    "fact": "Sandstone pillars in this park are often compared to the film Avatar."
+  },
+  {
+    "region": "eastasia",
+    "name": "Macau",
+    "lat": 22.19,
+    "lon": 113.54,
+    "level": 2,
+    "clue": "The former Portuguese colony known for its casinos"
+  },
+  {
+    "region": "eastasia",
+    "name": "Pyongyang",
+    "lat": 39.02,
+    "lon": 125.75,
+    "level": 1,
+    "where": "North Korea",
+    "clue": "The capital of North Korea"
+  },
+  {
+    "region": "eastasia",
+    "name": "Vladivostok",
+    "lat": 43.12,
+    "lon": 131.89,
+    "level": 2,
+    "where": "Russia",
+    "clue": "The eastern end of the Trans-Siberian Railway"
+  },
+  {
+    "region": "eastasia",
+    "name": "Panmunjom",
+    "lat": 37.96,
+    "lon": 126.68,
+    "level": 2,
+    "where": "North and South Korea",
+    "clue": "Where the 1953 Korean War armistice was signed"
+  },
+  {
+    "region": "eastasia",
+    "name": "Jeju Island",
+    "lat": 33.38,
+    "lon": 126.55,
+    "level": 2,
+    "where": "South Korea",
+    "fact": "A volcanic island off South Korea's southern coast."
+  },
+  {
+    "region": "eastasia",
+    "name": "Gyeongju",
+    "lat": 35.85,
+    "lon": 129.22,
+    "level": 3,
+    "where": "South Korea",
+    "fact": "The ancient capital of Korea's Silla kingdom."
+  },
+  {
+    "region": "eastasia",
+    "name": "Incheon",
+    "lat": 37.48,
+    "lon": 126.6,
+    "level": 2,
+    "where": "South Korea",
+    "clue": "Where MacArthur's forces landed in 1950"
+  },
+  {
+    "region": "eastasia",
+    "name": "Mount Paektu",
+    "lat": 40.94,
+    "lon": 126.83,
+    "level": 3,
+    "where": "China and North Korea",
+    "fact": "A volcano with a crater lake on the China–North Korea border."
+  },
+  {
+    "region": "eastasia",
+    "name": "Nara",
+    "lat": 34.69,
+    "lon": 135.8,
+    "level": 2,
+    "where": "Japan",
+    "clue": "Japan's 8th-century capital, where deer roam freely"
+  },
+  {
+    "region": "eastasia",
+    "name": "Nagoya",
+    "lat": 35.18,
+    "lon": 136.91,
+    "level": 2,
+    "where": "Japan",
+    "clue": "The Japanese city at the heart of the car industry around Toyota"
+  },
+  {
+    "region": "eastasia",
+    "name": "Kanazawa",
+    "lat": 36.56,
+    "lon": 136.66,
+    "level": 3,
+    "where": "Japan",
+    "fact": "Home of Kenroku-en, one of Japan's great gardens."
+  },
+  {
+    "region": "eastasia",
+    "name": "Sendai",
+    "lat": 38.27,
+    "lon": 140.87,
+    "level": 3,
+    "where": "Japan",
+    "fact": "The largest city in Japan's Tōhoku region."
+  },
+  {
+    "region": "eastasia",
+    "name": "Kagoshima",
+    "lat": 31.6,
+    "lon": 130.56,
+    "level": 3,
+    "where": "Japan",
+    "fact": "A city facing the active volcano Sakurajima."
+  },
+  {
+    "region": "eastasia",
+    "name": "Naha",
+    "lat": 26.21,
+    "lon": 127.68,
+    "level": 2,
+    "where": "Japan",
+    "clue": "The capital of Okinawa"
+  },
+  {
+    "region": "eastasia",
+    "name": "Hakodate",
+    "lat": 41.77,
+    "lon": 140.73,
+    "level": 3,
+    "where": "Japan",
+    "fact": "A port at the southern end of Hokkaido."
+  },
+  {
+    "region": "eastasia",
+    "name": "Matsumoto Castle",
+    "lat": 36.24,
+    "lon": 137.97,
+    "level": 3,
+    "where": "Japan",
+    "fact": "A black-walled 16th-century castle in the Japanese Alps."
+  },
+  {
+    "region": "eastasia",
+    "name": "Nikkō",
+    "lat": 36.76,
+    "lon": 139.6,
+    "level": 3,
+    "where": "Japan",
+    "fact": "Ornate shrines to the shogun Tokugawa Ieyasu."
+  },
+  {
+    "region": "eastasia",
+    "name": "Itsukushima Shrine",
+    "lat": 34.3,
+    "lon": 132.32,
+    "level": 3,
+    "where": "Japan",
+    "fact": "Its great torii gate appears to float at high tide."
+  },
+  {
+    "region": "eastasia",
+    "name": "Shirakawa-go",
+    "lat": 36.27,
+    "lon": 136.9,
+    "level": 3,
+    "where": "Japan",
+    "fact": "A mountain village of steep thatched farmhouses."
+  },
+  {
+    "region": "eastasia",
+    "name": "Three Gorges Dam",
+    "lat": 30.82,
+    "lon": 111,
+    "level": 1,
+    "where": "China",
+    "clue": "The world's largest power station"
+  },
+  {
+    "region": "eastasia",
+    "name": "Chongqing",
+    "lat": 29.55,
+    "lon": 106.51,
+    "level": 2,
+    "where": "China",
+    "fact": "A sprawling megacity where the Jialing meets the Yangtze."
+  },
+  {
+    "region": "eastasia",
+    "name": "Nanjing",
+    "lat": 32.06,
+    "lon": 118.78,
+    "level": 2,
+    "where": "China",
+    "clue": "China's capital under the early Ming and the Republic"
+  },
+  {
+    "region": "eastasia",
+    "name": "Hangzhou",
+    "lat": 30.25,
+    "lon": 120.17,
+    "level": 2,
+    "where": "China",
+    "clue": "The city of West Lake, praised by Marco Polo"
+  },
+  {
+    "region": "eastasia",
+    "name": "Suzhou",
+    "lat": 31.3,
+    "lon": 120.62,
+    "level": 3,
+    "where": "China",
+    "fact": "Famous for classical gardens and canals."
+  },
+  {
+    "region": "eastasia",
+    "name": "Luoyang",
+    "lat": 34.66,
+    "lon": 112.42,
+    "level": 3,
+    "where": "China",
+    "fact": "An ancient capital near the Longmen Grottoes."
+  },
+  {
+    "region": "eastasia",
+    "name": "Kaifeng",
+    "lat": 34.8,
+    "lon": 114.35,
+    "level": 3,
+    "where": "China",
+    "clue": "The capital of the Northern Song dynasty"
+  },
+  {
+    "region": "eastasia",
+    "name": "Qufu",
+    "lat": 35.6,
+    "lon": 116.98,
+    "level": 3,
+    "where": "China",
+    "clue": "The birthplace of Confucius"
+  },
+  {
+    "region": "eastasia",
+    "name": "Mount Tai",
+    "lat": 36.27,
+    "lon": 117.1,
+    "level": 3,
+    "where": "China",
+    "clue": "China's most sacred mountain, climbed by emperors"
+  },
+  {
+    "region": "eastasia",
+    "name": "Huangshan",
+    "lat": 30.13,
+    "lon": 118.17,
+    "level": 3,
+    "where": "China",
+    "fact": "Granite peaks and pines rising from a sea of clouds."
+  },
+  {
+    "region": "eastasia",
+    "name": "Pingyao",
+    "lat": 37.2,
+    "lon": 112.18,
+    "level": 3,
+    "where": "China",
+    "fact": "A walled Ming and Qing banking town in Shanxi."
+  },
+  {
+    "region": "eastasia",
+    "name": "Yungang Grottoes",
+    "lat": 40.11,
+    "lon": 113.12,
+    "level": 3,
+    "where": "China",
+    "fact": "Thousands of Buddhist carvings near Datong."
+  },
+  {
+    "region": "eastasia",
+    "name": "Chengde Mountain Resort",
+    "lat": 40.99,
+    "lon": 117.94,
+    "level": 3,
+    "where": "China",
+    "fact": "The Qing emperors' summer palace north of Beijing."
+  },
+  {
+    "region": "eastasia",
+    "name": "Shanhaiguan",
+    "lat": 40.01,
+    "lon": 119.75,
+    "level": 3,
+    "where": "China",
+    "clue": "Where the Great Wall meets the sea"
+  },
+  {
+    "region": "eastasia",
+    "name": "Qingdao",
+    "lat": 36.12,
+    "lon": 120.4,
+    "level": 3,
+    "where": "China",
+    "clue": "The Chinese port where German settlers founded a famous brewery"
+  },
+  {
+    "region": "eastasia",
+    "name": "Dalian",
+    "lat": 38.9,
+    "lon": 121.6,
+    "level": 3,
+    "where": "China",
+    "fact": "A port at the tip of the Liaodong Peninsula."
+  },
+  {
+    "region": "eastasia",
+    "name": "Shenyang",
+    "lat": 41.8,
+    "lon": 123.43,
+    "level": 3,
+    "where": "China",
+    "fact": "The early Manchu capital, once called Mukden."
+  },
+  {
+    "region": "eastasia",
+    "name": "Changchun",
+    "lat": 43.88,
+    "lon": 125.32,
+    "level": 3,
+    "where": "China",
+    "clue": "The capital of the Japanese puppet state of Manchukuo"
+  },
+  {
+    "region": "eastasia",
+    "name": "Hohhot",
+    "lat": 40.82,
+    "lon": 111.66,
+    "level": 3,
+    "where": "China",
+    "fact": "The capital of Inner Mongolia."
+  },
+  {
+    "region": "eastasia",
+    "name": "Lanzhou",
+    "lat": 36.06,
+    "lon": 103.83,
+    "level": 3,
+    "where": "China",
+    "fact": "A Gansu city on the Yellow River."
+  },
+  {
+    "region": "eastasia",
+    "name": "Jiayuguan",
+    "lat": 39.8,
+    "lon": 98.22,
+    "level": 3,
+    "where": "China",
+    "clue": "The fortress at the western end of the Ming Great Wall"
+  },
+  {
+    "region": "eastasia",
+    "name": "Lijiang",
+    "lat": 26.88,
+    "lon": 100.22,
+    "level": 3,
+    "where": "China",
+    "fact": "An old Naxi town in Yunnan below Jade Dragon Snow Mountain."
+  },
+  {
+    "region": "eastasia",
+    "name": "Dali",
+    "lat": 25.68,
+    "lon": 100.3,
+    "level": 3,
+    "where": "China",
+    "fact": "An old town between a lake and mountains in Yunnan."
+  },
+  {
+    "region": "eastasia",
+    "name": "Xiamen",
+    "lat": 24.48,
+    "lon": 118.08,
+    "level": 3,
+    "where": "China",
+    "fact": "A port city facing Taiwan, with the car-free island of Gulangyu."
+  },
+  {
+    "region": "eastasia",
+    "name": "Jingdezhen",
+    "lat": 29.29,
+    "lon": 117.2,
+    "level": 3,
+    "where": "China",
+    "clue": "China's porcelain capital"
+  },
+  {
+    "region": "eastasia",
+    "name": "Shaolin Monastery",
+    "lat": 34.51,
+    "lon": 112.94,
+    "level": 2,
+    "where": "China",
+    "clue": "The birthplace of Chan Buddhism and kung fu legend"
+  },
+  {
+    "region": "eastasia",
+    "name": "Wudang Mountains",
+    "lat": 32.4,
+    "lon": 111,
+    "level": 3,
+    "where": "China",
+    "fact": "Taoist temples in the mountains of Hubei."
+  },
+  {
+    "region": "eastasia",
+    "name": "Mount Emei",
+    "lat": 29.52,
+    "lon": 103.33,
+    "level": 3,
+    "where": "China",
+    "fact": "One of China's four sacred Buddhist mountains."
+  },
+  {
+    "region": "eastasia",
+    "name": "Jiuzhaigou",
+    "lat": 33.2,
+    "lon": 103.9,
+    "level": 3,
+    "where": "China",
+    "fact": "Turquoise lakes and waterfalls in northern Sichuan."
+  },
+  {
+    "region": "eastasia",
+    "name": "Changsha",
+    "lat": 28.2,
+    "lon": 112.97,
+    "level": 3,
+    "where": "China",
+    "fact": "The capital of Hunan, where Mao Zedong studied."
+  },
+  {
+    "region": "eastasia",
+    "name": "Haikou",
+    "lat": 20.02,
+    "lon": 110.32,
+    "level": 3,
+    "where": "China",
+    "fact": "The capital of Hainan island."
+  },
+  {
+    "region": "eastasia",
+    "name": "Kaohsiung",
+    "lat": 22.62,
+    "lon": 120.3,
+    "level": 3,
+    "where": "Taiwan",
+    "clue": "Taiwan's main port, in the south"
+  },
+  {
+    "region": "eastasia",
+    "name": "Tainan",
+    "lat": 22.99,
+    "lon": 120.19,
+    "level": 3,
+    "where": "Taiwan",
+    "clue": "Taiwan's oldest city and former capital"
+  },
+  {
+    "region": "eastasia",
+    "name": "Taroko Gorge",
+    "lat": 24.17,
+    "lon": 121.33,
+    "level": 3,
+    "where": "Taiwan",
+    "fact": "A marble canyon in eastern Taiwan."
+  },
+  {
+    "region": "eastasia",
+    "name": "Karakorum",
+    "lat": 47.2,
+    "lon": 102.82,
+    "level": 3,
+    "where": "Mongolia",
+    "clue": "The 13th-century capital of the Mongol Empire"
+  },
+  {
+    "region": "eastasia",
+    "name": "Flaming Cliffs",
+    "lat": 44.14,
+    "lon": 103.73,
+    "level": 3,
+    "where": "Mongolia",
+    "clue": "Where dinosaur eggs were famously found in the Gobi in 1923"
+  },
+  {
+    "region": "eastasia",
+    "name": "Tianjin",
+    "lat": 39.15,
+    "lon": 117.21,
+    "level": 2,
+    "where": "China",
+    "fact": "Beijing's great port city."
+  },
+  {
+    "region": "eastasia",
+    "name": "Fuzhou",
+    "lat": 26.08,
+    "lon": 119.29,
+    "level": 3,
+    "where": "China",
+    "fact": "The capital of Fujian province."
+  },
+  {
+    "region": "eastasia",
+    "name": "Guiyang",
+    "lat": 26.58,
+    "lon": 106.71,
+    "level": 3,
+    "where": "China",
+    "fact": "The capital of mountainous Guizhou."
+  },
+  {
+    "region": "eastasia",
+    "name": "Yinchuan",
+    "lat": 38.49,
+    "lon": 106.23,
+    "level": 3,
+    "where": "China",
+    "fact": "Near the tombs of the Western Xia emperors."
+  },
+  {
+    "region": "eastasia",
+    "name": "Khabarovsk",
+    "lat": 48.48,
+    "lon": 135.07,
+    "level": 3,
+    "where": "Russia",
+    "fact": "A Russian city on the Amur River."
+  },
+  {
+    "region": "eastasia",
+    "name": "Ulsan",
+    "lat": 35.55,
+    "lon": 129.32,
+    "level": 3,
+    "where": "South Korea",
+    "clue": "The Korean industrial city known for Hyundai cars and ships"
+  },
+  {
+    "region": "eastasia",
+    "name": "Jeonju",
+    "lat": 35.82,
+    "lon": 127.15,
+    "level": 3,
+    "where": "South Korea",
+    "fact": "A Korean city famous for bibimbap and hanok houses."
+  },
+  {
+    "region": "eastasia",
+    "name": "Kobe",
+    "lat": 34.69,
+    "lon": 135.2,
+    "level": 2,
+    "where": "Japan",
+    "fact": "A port city near Osaka famous for its beef."
+  },
+  {
+    "region": "eastasia",
+    "name": "Himeji Castle",
+    "lat": 34.84,
+    "lon": 134.69,
+    "level": 3,
+    "where": "Japan",
+    "fact": "Japan's finest surviving feudal castle, the \"White Heron.\""
+  },
+  {
+    "region": "eastasia",
+    "name": "Kamakura",
+    "lat": 35.32,
+    "lon": 139.54,
+    "level": 3,
+    "where": "Japan",
+    "clue": "The shoguns' medieval capital near Tokyo, home to a Great Buddha"
+  },
+  {
+    "region": "eastasia",
+    "name": "Ise Grand Shrine",
+    "lat": 34.46,
+    "lon": 136.73,
+    "level": 3,
+    "where": "Japan",
+    "fact": "Japan's most sacred Shinto shrine, rebuilt every 20 years."
+  },
+  {
+    "region": "eastasia",
+    "name": "Aomori",
+    "lat": 40.82,
+    "lon": 140.75,
+    "level": 3,
+    "where": "Japan",
+    "fact": "A city in northern Honshu near the undersea tunnel to Hokkaido."
+  },
+  {
+    "region": "eastasia",
+    "name": "Tokyo",
+    "lat": 35.69,
+    "lon": 139.75,
+    "level": 1,
+    "where": "Japan"
+  },
+  {
+    "region": "eastasia",
+    "name": "Osaka",
+    "lat": 34.75,
+    "lon": 135.46,
+    "level": 2,
+    "where": "Japan"
+  },
+  {
+    "region": "eastasia",
+    "name": "Sapporo",
+    "lat": 43.08,
+    "lon": 141.34,
+    "level": 2,
+    "where": "Japan"
+  },
+  {
+    "region": "eastasia",
+    "name": "Fukuoka",
+    "lat": 33.6,
+    "lon": 130.41,
+    "level": 2,
+    "where": "Japan"
+  },
+  {
+    "region": "eastasia",
+    "name": "Seoul",
+    "lat": 37.57,
+    "lon": 127,
+    "level": 1,
+    "where": "South Korea"
+  },
+  {
+    "region": "eastasia",
+    "name": "Busan",
+    "lat": 35.1,
+    "lon": 129.01,
+    "level": 2,
+    "where": "South Korea"
+  },
+  {
+    "region": "eastasia",
+    "name": "Beijing",
+    "lat": 39.93,
+    "lon": 116.39,
+    "level": 1,
+    "where": "China"
+  },
+  {
+    "region": "eastasia",
+    "name": "Shanghai",
+    "lat": 31.22,
+    "lon": 121.43,
+    "level": 1,
+    "where": "China"
+  },
+  {
+    "region": "eastasia",
+    "name": "Guangzhou",
+    "lat": 23.15,
+    "lon": 113.32,
+    "level": 2,
+    "where": "China"
+  },
+  {
+    "region": "eastasia",
+    "name": "Chengdu",
+    "lat": 30.67,
+    "lon": 104.07,
+    "level": 2,
+    "where": "China"
+  },
+  {
+    "region": "eastasia",
+    "name": "Xi'an",
+    "lat": 34.28,
+    "lon": 108.89,
+    "level": 2,
+    "where": "China"
+  },
+  {
+    "region": "eastasia",
+    "name": "Harbin",
+    "lat": 45.75,
+    "lon": 126.65,
+    "level": 2,
+    "where": "China"
+  },
+  {
+    "region": "eastasia",
+    "name": "Kunming",
+    "lat": 25.07,
+    "lon": 102.68,
+    "level": 2,
+    "where": "China"
+  },
+  {
+    "region": "eastasia",
+    "name": "Wuhan",
+    "lat": 30.58,
+    "lon": 114.27,
+    "level": 2,
+    "where": "China"
+  },
+  {
+    "region": "eastasia",
+    "name": "Taipei",
+    "lat": 25.04,
+    "lon": 121.57,
+    "level": 2,
+    "where": "Taiwan"
+  },
+  {
+    "region": "eastasia",
+    "name": "Ulaanbaatar",
+    "lat": 47.92,
+    "lon": 106.91,
+    "level": 2,
+    "where": "Mongolia"
+  }
+]

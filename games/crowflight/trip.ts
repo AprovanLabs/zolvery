@@ -1,6 +1,6 @@
 // Trips for Crowflight. A trip runs from one city to another through three of
 // six offered stops, and the shortest way scores best.
-import type { Random } from 'zolvery';
+import { isLatLon, distanceKm as km, type Random } from 'zolvery';
 
 export const TRIPS = 3;
 export const STOPS = 3;
@@ -39,16 +39,6 @@ export function atlas(text: string): Atlas {
     out[region].push({ name, lat: Number(lat), lon: Number(lon) });
   }
   return out;
-}
-
-const RAD = Math.PI / 180;
-
-/** Great-circle distance in whole kilometers. */
-export function km(a: City, b: City): number {
-  const s1 = Math.sin(((b.lat - a.lat) * RAD) / 2);
-  const s2 = Math.sin(((b.lon - a.lon) * RAD) / 2);
-  const h = s1 * s1 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * s2 * s2;
-  return Math.round(12742 * Math.asin(Math.min(1, Math.sqrt(h))));
 }
 
 export function length(t: Trip, stops: readonly number[], home = true): number {
@@ -155,14 +145,7 @@ export function makeTrips(all: Atlas, random: Random, only?: string): Trip[] {
 }
 
 const isCity = (c: any): c is City =>
-  !!c &&
-  typeof c.name === 'string' &&
-  c.name.length > 0 &&
-  c.name.length <= 40 &&
-  typeof c.lat === 'number' &&
-  Math.abs(c.lat) <= 90 &&
-  typeof c.lon === 'number' &&
-  Math.abs(c.lon) <= 180;
+  typeof c?.name === 'string' && c.name.length > 0 && c.name.length <= 40 && isLatLon(c);
 const copy = ({ name, lat, lon }: City): City => ({ name, lat, lon });
 
 /** Checks trips from daily content. */
@@ -189,6 +172,3 @@ export function readTrips(v: any): Trip[] {
     offer: t.offer.map(copy),
   }));
 }
-
-/** 12345 as 12,345. */
-export const grouped = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');

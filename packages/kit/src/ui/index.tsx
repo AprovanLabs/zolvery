@@ -20,6 +20,7 @@ export * from './field';
 export * from './figure';
 export * from './grid';
 export * from './mahjong';
+export * from './map';
 export * from './pieces';
 export * from './piles';
 export { type FieldView, Playfield, type PlayfieldProps } from './playfield';

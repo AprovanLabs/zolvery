@@ -1,0 +1,458 @@
+[
+  [
+    {
+      "region": "oceania",
+      "name": "Perth",
+      "lat": -31.96,
+      "lon": 115.86,
+      "level": 1,
+      "where": "Australia",
+      "clue": "The capital of Western Australia"
+    },
+    {
+      "region": "latin",
+      "name": "Guadalajara",
+      "lat": 20.68,
+      "lon": -103.34,
+      "level": 2,
+      "where": "Mexico",
+      "clue": "The capital of Jalisco, in Mexico's mariachi and tequila country"
+    },
+    {
+      "region": "europe",
+      "name": "Belfast",
+      "lat": 54.6,
+      "lon": -5.96,
+      "level": 3,
+      "where": "United Kingdom"
+    },
+    {
+      "region": "africa",
+      "name": "Harar",
+      "lat": 9.31,
+      "lon": 42.13,
+      "level": 3,
+      "where": "Ethiopia",
+      "fact": "A walled Muslim city in eastern Ethiopia where hyenas are fed by hand."
+    },
+    {
+      "region": "eastasia",
+      "name": "Changchun",
+      "lat": 43.88,
+      "lon": 125.32,
+      "level": 3,
+      "where": "China",
+      "clue": "The capital of the Japanese puppet state of Manchukuo"
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "Mount Everest",
+      "lat": 27.99,
+      "lon": 86.93,
+      "level": 1,
+      "where": "Nepal and China",
+      "clue": "The highest mountain on Earth"
+    },
+    {
+      "region": "usa",
+      "name": "Tampa",
+      "lat": 27.95,
+      "lon": -82.46,
+      "level": 2,
+      "where": "Florida"
+    },
+    {
+      "region": "africa",
+      "name": "Djenné",
+      "lat": 13.91,
+      "lon": -4.56,
+      "level": 2,
+      "where": "Mali",
+      "clue": "Home of the world's largest mud-brick building"
+    },
+    {
+      "region": "oceania",
+      "name": "Longreach",
+      "lat": -23.45,
+      "lon": 144.25,
+      "level": 3,
+      "where": "Australia",
+      "fact": "An outback Queensland town where the airline Qantas had an early base."
+    },
+    {
+      "region": "south",
+      "name": "Antofagasta",
+      "lat": -23.65,
+      "lon": -70.4,
+      "level": 3,
+      "where": "Chile"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Prague",
+      "lat": 50.09,
+      "lon": 14.46,
+      "level": 1,
+      "where": "Czechia"
+    },
+    {
+      "region": "seasia",
+      "name": "Pattaya",
+      "lat": 12.95,
+      "lon": 100.89,
+      "level": 2,
+      "where": "Thailand",
+      "fact": "A beach resort southeast of Bangkok."
+    },
+    {
+      "region": "africa",
+      "name": "Khartoum",
+      "lat": 15.59,
+      "lon": 32.53,
+      "level": 2,
+      "where": "Sudan"
+    },
+    {
+      "region": "usa",
+      "name": "Marfa",
+      "lat": 30.31,
+      "lon": -104.02,
+      "level": 3,
+      "where": "Texas",
+      "fact": "A small West Texas town known for art and mysterious lights."
+    },
+    {
+      "region": "india",
+      "name": "Ismoil Somoni Peak",
+      "lat": 38.94,
+      "lon": 72.02,
+      "level": 3,
+      "where": "Tajikistan",
+      "clue": "The highest peak of the former Soviet Union"
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Salar de Uyuni",
+      "lat": -20.33,
+      "lon": -67.7,
+      "level": 1,
+      "where": "Bolivia",
+      "clue": "The world's largest salt flat"
+    },
+    {
+      "region": "seasia",
+      "name": "Kuala Lumpur",
+      "lat": 3.17,
+      "lon": 101.7,
+      "level": 2,
+      "where": "Malaysia"
+    },
+    {
+      "region": "africa",
+      "name": "Tamanrasset",
+      "lat": 22.79,
+      "lon": 5.52,
+      "level": 3,
+      "where": "Algeria",
+      "fact": "An oasis town in the Hoggar Mountains of southern Algeria."
+    },
+    {
+      "region": "latin",
+      "name": "Parícutin",
+      "lat": 19.49,
+      "lon": -102.25,
+      "level": 3,
+      "where": "Mexico",
+      "clue": "The volcano that rose out of a Mexican cornfield in 1943"
+    },
+    {
+      "region": "europe",
+      "name": "Basel",
+      "lat": 47.56,
+      "lon": 7.59,
+      "level": 3,
+      "where": "Switzerland",
+      "clue": "The Swiss city where Switzerland, France, and Germany meet"
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Lake Victoria",
+      "lat": -1,
+      "lon": 33,
+      "level": 1,
+      "where": "Tanzania, Uganda, and Kenya",
+      "clue": "The largest lake in Africa"
+    },
+    {
+      "region": "eastasia",
+      "name": "Naha",
+      "lat": 26.21,
+      "lon": 127.68,
+      "level": 2,
+      "where": "Japan",
+      "clue": "The capital of Okinawa"
+    },
+    {
+      "region": "europe",
+      "name": "Assisi",
+      "lat": 43.07,
+      "lon": 12.61,
+      "level": 3,
+      "where": "Italy",
+      "clue": "The hometown of Saint Francis"
+    },
+    {
+      "region": "usa",
+      "name": "Cooperstown",
+      "lat": 42.7,
+      "lon": -74.92,
+      "level": 3,
+      "where": "New York",
+      "clue": "Home of the National Baseball Hall of Fame"
+    },
+    {
+      "region": "mideast",
+      "name": "Merv",
+      "lat": 37.66,
+      "lon": 62.19,
+      "level": 3,
+      "where": "Turkmenistan",
+      "fact": "A great Silk Road oasis city in Turkmenistan."
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Valley of the Kings",
+      "lat": 25.74,
+      "lon": 32.6,
+      "level": 1,
+      "where": "Egypt",
+      "clue": "Where Tutankhamun's tomb was found in 1922"
+    },
+    {
+      "region": "south",
+      "name": "Salvador",
+      "lat": -12.97,
+      "lon": -38.48,
+      "level": 2,
+      "where": "Brazil"
+    },
+    {
+      "region": "latin",
+      "name": "Guatemala City",
+      "lat": 14.64,
+      "lon": -90.51,
+      "level": 2,
+      "clue": "The capital of Guatemala"
+    },
+    {
+      "region": "usa",
+      "name": "Fargo",
+      "lat": 46.88,
+      "lon": -96.79,
+      "level": 3,
+      "where": "North Dakota"
+    },
+    {
+      "region": "europe",
+      "name": "Wieliczka Salt Mine",
+      "lat": 49.98,
+      "lon": 20.06,
+      "level": 3,
+      "where": "Poland",
+      "fact": "Miners carved chapels out of salt near Kraków."
+    }
+  ],
+  [
+    {
+      "region": "seasia",
+      "name": "Bangkok",
+      "lat": 13.75,
+      "lon": 100.51,
+      "level": 1,
+      "where": "Thailand"
+    },
+    {
+      "region": "mideast",
+      "name": "Medina",
+      "lat": 24.47,
+      "lon": 39.61,
+      "level": 2,
+      "where": "Saudi Arabia",
+      "clue": "The city where the Prophet Muhammad is buried"
+    },
+    {
+      "region": "europe",
+      "name": "Stratford-upon-Avon",
+      "lat": 52.19,
+      "lon": -1.71,
+      "level": 2,
+      "where": "United Kingdom",
+      "clue": "Shakespeare's birthplace"
+    },
+    {
+      "region": "south",
+      "name": "Mérida, Venezuela",
+      "lat": 8.57,
+      "lon": -71.18,
+      "level": 3,
+      "where": "Venezuela",
+      "fact": "A university city in the Venezuelan Andes."
+    },
+    {
+      "region": "usa",
+      "name": "Mount Mitchell",
+      "lat": 35.76,
+      "lon": -82.26,
+      "level": 3,
+      "where": "North Carolina",
+      "clue": "The highest peak east of the Mississippi"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Venice",
+      "lat": 45.44,
+      "lon": 12.33,
+      "level": 1,
+      "where": "Italy"
+    },
+    {
+      "region": "south",
+      "name": "Ciudad Perdida",
+      "lat": 11.04,
+      "lon": -73.93,
+      "level": 2,
+      "where": "Colombia",
+      "fact": "The \"Lost City\" in Colombia's Sierra Nevada de Santa Marta."
+    },
+    {
+      "region": "eastasia",
+      "name": "Himeji Castle",
+      "lat": 34.84,
+      "lon": 134.69,
+      "level": 3,
+      "where": "Japan",
+      "fact": "Japan's finest surviving feudal castle, the \"White Heron.\""
+    },
+    {
+      "region": "mideast",
+      "name": "Batumi",
+      "lat": 41.65,
+      "lon": 41.64,
+      "level": 3,
+      "where": "Georgia",
+      "fact": "Georgia's main Black Sea resort."
+    },
+    {
+      "region": "latin",
+      "name": "Trinidad",
+      "lat": 21.8,
+      "lon": -79.97,
+      "level": 3,
+      "where": "Cuba",
+      "fact": "A well-preserved colonial sugar town in central Cuba."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Berlin",
+      "lat": 52.52,
+      "lon": 13.4,
+      "level": 1,
+      "where": "Germany"
+    },
+    {
+      "region": "oceania",
+      "name": "Christchurch",
+      "lat": -43.53,
+      "lon": 172.64,
+      "level": 2,
+      "where": "New Zealand",
+      "clue": "The largest city on New Zealand's South Island"
+    },
+    {
+      "region": "south",
+      "name": "Ayacucho",
+      "lat": -13.04,
+      "lon": -74.13,
+      "level": 3,
+      "where": "Peru",
+      "clue": "Where the 1824 battle that secured Peru's independence was fought"
+    },
+    {
+      "region": "africa",
+      "name": "Constantine",
+      "lat": 36.37,
+      "lon": 6.61,
+      "level": 3,
+      "where": "Algeria",
+      "clue": "Algeria's \"City of Bridges\" above a deep gorge"
+    },
+    {
+      "region": "usa",
+      "name": "St. Augustine",
+      "lat": 29.89,
+      "lon": -81.31,
+      "level": 3,
+      "where": "Florida",
+      "clue": "The oldest continuously inhabited European-founded city in the US"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Brussels",
+      "lat": 50.84,
+      "lon": 4.33,
+      "level": 1,
+      "where": "Belgium"
+    },
+    {
+      "region": "usa",
+      "name": "Devils Tower",
+      "lat": 44.59,
+      "lon": -104.72,
+      "level": 2,
+      "where": "Wyoming",
+      "fact": "This Wyoming rock tower became the first US national monument in 1906."
+    },
+    {
+      "region": "eastasia",
+      "name": "Harbin",
+      "lat": 45.75,
+      "lon": 126.65,
+      "level": 2,
+      "where": "China"
+    },
+    {
+      "region": "africa",
+      "name": "Banjul",
+      "lat": 13.45,
+      "lon": -16.58,
+      "level": 3,
+      "where": "The Gambia",
+      "clue": "The capital of the Gambia"
+    },
+    {
+      "region": "oceania",
+      "name": "Toowoomba",
+      "lat": -27.55,
+      "lon": 151.95,
+      "level": 3,
+      "where": "Australia",
+      "fact": "The \"Garden City\" of inland Queensland."
+    }
+  ]
+]

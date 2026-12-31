@@ -1,0 +1,464 @@
+[
+  [
+    {
+      "region": "latin",
+      "name": "Tikal",
+      "lat": 17.22,
+      "lon": -89.62,
+      "level": 2,
+      "where": "Guatemala",
+      "fact": "Maya temples rise above the rainforest in northern Guatemala."
+    },
+    {
+      "region": "oceania",
+      "name": "Twelve Apostles",
+      "lat": -38.64,
+      "lon": 143.05,
+      "level": 2,
+      "where": "Australia",
+      "fact": "Limestone stacks off Victoria's Great Ocean Road."
+    },
+    {
+      "region": "mideast",
+      "name": "Susa",
+      "lat": 32.19,
+      "lon": 48.26,
+      "level": 3,
+      "where": "Iran",
+      "fact": "An ancient Elamite and Persian capital in southwestern Iran."
+    },
+    {
+      "region": "usa",
+      "name": "Meteor Crater",
+      "lat": 35.03,
+      "lon": -111.02,
+      "level": 3,
+      "where": "Arizona",
+      "fact": "An iron meteorite blasted this Arizona crater about 50,000 years ago."
+    },
+    {
+      "region": "europe",
+      "name": "Plitvice Lakes",
+      "lat": 44.88,
+      "lon": 15.62,
+      "level": 3,
+      "where": "Croatia",
+      "fact": "Sixteen terraced lakes joined by waterfalls in Croatia."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Loch Ness",
+      "lat": 57.3,
+      "lon": -4.45,
+      "level": 1,
+      "where": "United Kingdom",
+      "fact": "A deep Scottish loch famous for its legendary monster."
+    },
+    {
+      "region": "south",
+      "name": "Cayenne",
+      "lat": 4.94,
+      "lon": -52.33,
+      "level": 2,
+      "where": "French Guiana",
+      "clue": "The capital of French Guiana"
+    },
+    {
+      "region": "eastasia",
+      "name": "Lanzhou",
+      "lat": 36.06,
+      "lon": 103.83,
+      "level": 3,
+      "where": "China",
+      "fact": "A Gansu city on the Yellow River."
+    },
+    {
+      "region": "usa",
+      "name": "Menlo Park",
+      "lat": 40.57,
+      "lon": -74.34,
+      "level": 3,
+      "where": "New Jersey",
+      "clue": "Where Thomas Edison developed his practical light bulb"
+    },
+    {
+      "region": "india",
+      "name": "Prayagraj",
+      "lat": 25.45,
+      "lon": 81.85,
+      "level": 3,
+      "where": "India",
+      "clue": "Where the Ganges and Yamuna rivers meet"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Philadelphia",
+      "lat": 39.95,
+      "lon": -75.16,
+      "level": 1,
+      "where": "Pennsylvania",
+      "clue": "Where the Declaration of Independence was adopted in 1776"
+    },
+    {
+      "region": "eastasia",
+      "name": "Chongqing",
+      "lat": 29.55,
+      "lon": 106.51,
+      "level": 2,
+      "where": "China",
+      "fact": "A sprawling megacity where the Jialing meets the Yangtze."
+    },
+    {
+      "region": "europe",
+      "name": "Zürich",
+      "lat": 47.38,
+      "lon": 8.55,
+      "level": 3,
+      "where": "Switzerland"
+    },
+    {
+      "region": "mideast",
+      "name": "Shiraz",
+      "lat": 29.63,
+      "lon": 52.57,
+      "level": 3,
+      "where": "Iran"
+    },
+    {
+      "region": "africa",
+      "name": "Moroni",
+      "lat": -11.7,
+      "lon": 43.25,
+      "level": 3,
+      "where": "Comoros",
+      "clue": "The capital of the Comoros"
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "Puerto Vallarta",
+      "lat": 20.64,
+      "lon": -105.22,
+      "level": 2,
+      "where": "Mexico",
+      "fact": "A resort on Banderas Bay in Jalisco."
+    },
+    {
+      "region": "europe",
+      "name": "Vaduz",
+      "lat": 47.14,
+      "lon": 9.52,
+      "level": 2,
+      "where": "Liechtenstein",
+      "clue": "The capital of Liechtenstein"
+    },
+    {
+      "region": "usa",
+      "name": "Great Salt Lake",
+      "lat": 41.17,
+      "lon": -112.58,
+      "level": 2,
+      "where": "Utah",
+      "fact": "The largest saltwater lake in the Western Hemisphere."
+    },
+    {
+      "region": "eastasia",
+      "name": "Jiayuguan",
+      "lat": 39.8,
+      "lon": 98.22,
+      "level": 3,
+      "where": "China",
+      "clue": "The fortress at the western end of the Ming Great Wall"
+    },
+    {
+      "region": "seasia",
+      "name": "Gunung Mulu",
+      "lat": 4.04,
+      "lon": 114.81,
+      "level": 3,
+      "where": "Malaysia",
+      "clue": "Home of the Sarawak Chamber, one of the largest cave chambers on Earth"
+    }
+  ],
+  [
+    {
+      "region": "mideast",
+      "name": "Suez Canal",
+      "lat": 30.58,
+      "lon": 32.27,
+      "level": 1,
+      "where": "Egypt",
+      "clue": "The waterway opened in 1869 between the Mediterranean and the Red Sea"
+    },
+    {
+      "region": "africa",
+      "name": "Tangier",
+      "lat": 35.77,
+      "lon": -5.8,
+      "level": 2,
+      "where": "Morocco",
+      "clue": "The Moroccan port facing Spain across the Strait of Gibraltar"
+    },
+    {
+      "region": "usa",
+      "name": "Yorktown",
+      "lat": 37.23,
+      "lon": -76.51,
+      "level": 3,
+      "where": "Virginia",
+      "clue": "Where the British surrendered in 1781, ending major fighting in the Revolution"
+    },
+    {
+      "region": "india",
+      "name": "Adam's Peak",
+      "lat": 6.81,
+      "lon": 80.5,
+      "level": 3,
+      "where": "Sri Lanka",
+      "fact": "Pilgrims climb this Sri Lankan mountain to see a sacred footprint."
+    },
+    {
+      "region": "south",
+      "name": "Olinda",
+      "lat": -8.01,
+      "lon": -34.85,
+      "level": 3,
+      "where": "Brazil",
+      "fact": "A hilltop colonial town beside Recife."
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "Udaipur",
+      "lat": 24.58,
+      "lon": 73.68,
+      "level": 2,
+      "where": "India",
+      "fact": "The \"City of Lakes\" in Rajasthan."
+    },
+    {
+      "region": "africa",
+      "name": "N'Djamena",
+      "lat": 12.12,
+      "lon": 15.05,
+      "level": 2,
+      "where": "Chad"
+    },
+    {
+      "region": "usa",
+      "name": "Mount Whitney",
+      "lat": 36.58,
+      "lon": -118.29,
+      "level": 2,
+      "where": "California",
+      "clue": "The highest peak in the contiguous United States"
+    },
+    {
+      "region": "europe",
+      "name": "Kraków",
+      "lat": 50.06,
+      "lon": 19.96,
+      "level": 3,
+      "where": "Poland"
+    },
+    {
+      "region": "oceania",
+      "name": "Birdsville",
+      "lat": -25.9,
+      "lon": 139.35,
+      "level": 3,
+      "where": "Australia",
+      "fact": "A remote outback town known for its horse races."
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "Goa",
+      "lat": 15.48,
+      "lon": 73.83,
+      "level": 1,
+      "where": "India",
+      "clue": "The former Portuguese colony on India's west coast known for beaches"
+    },
+    {
+      "region": "eastasia",
+      "name": "Zhangjiajie",
+      "lat": 29.33,
+      "lon": 110.42,
+      "level": 2,
+      "where": "China",
+      "fact": "Sandstone pillars in this park are often compared to the film Avatar."
+    },
+    {
+      "region": "usa",
+      "name": "Kansas City",
+      "lat": 39.11,
+      "lon": -94.61,
+      "level": 3,
+      "where": "Missouri"
+    },
+    {
+      "region": "oceania",
+      "name": "Flinders Ranges",
+      "lat": -31.56,
+      "lon": 138.57,
+      "level": 3,
+      "where": "Australia",
+      "fact": "Ancient folded mountains in South Australia."
+    },
+    {
+      "region": "africa",
+      "name": "Volubilis",
+      "lat": 34.04,
+      "lon": -5.56,
+      "level": 3,
+      "where": "Morocco",
+      "fact": "Roman ruins in northern Morocco."
+    }
+  ],
+  [
+    {
+      "region": "seasia",
+      "name": "Komodo Island",
+      "lat": -8.58,
+      "lon": 119.45,
+      "level": 1,
+      "where": "Indonesia",
+      "clue": "Home of the world's largest lizard"
+    },
+    {
+      "region": "mideast",
+      "name": "Manama",
+      "lat": 26.22,
+      "lon": 50.58,
+      "level": 2,
+      "where": "Bahrain",
+      "clue": "The capital of Bahrain"
+    },
+    {
+      "region": "eastasia",
+      "name": "Matsumoto Castle",
+      "lat": 36.24,
+      "lon": 137.97,
+      "level": 3,
+      "where": "Japan",
+      "fact": "A black-walled 16th-century castle in the Japanese Alps."
+    },
+    {
+      "region": "usa",
+      "name": "Mackinac Bridge",
+      "lat": 45.82,
+      "lon": -84.73,
+      "level": 3,
+      "where": "Michigan",
+      "fact": "This five-mile bridge joins Michigan's two peninsulas."
+    },
+    {
+      "region": "europe",
+      "name": "Valletta",
+      "lat": 35.9,
+      "lon": 14.51,
+      "level": 3,
+      "where": "Malta",
+      "clue": "The capital of Malta, built by the Knights of St John"
+    }
+  ],
+  [
+    {
+      "region": "seasia",
+      "name": "Borobudur",
+      "lat": -7.61,
+      "lon": 110.2,
+      "level": 1,
+      "where": "Indonesia",
+      "fact": "A 9th-century Buddhist temple with hundreds of Buddha statues in Java."
+    },
+    {
+      "region": "europe",
+      "name": "Verona",
+      "lat": 45.44,
+      "lon": 10.99,
+      "level": 2,
+      "where": "Italy",
+      "clue": "The setting of Romeo and Juliet"
+    },
+    {
+      "region": "africa",
+      "name": "Dar es Salaam",
+      "lat": -6.8,
+      "lon": 39.27,
+      "level": 2,
+      "where": "Tanzania"
+    },
+    {
+      "region": "latin",
+      "name": "Great Blue Hole",
+      "lat": 17.32,
+      "lon": -87.53,
+      "level": 3,
+      "where": "Belize",
+      "fact": "A giant marine sinkhole off the coast of Belize."
+    },
+    {
+      "region": "south",
+      "name": "Puerto Montt",
+      "lat": -41.47,
+      "lon": -72.94,
+      "level": 3,
+      "where": "Chile",
+      "fact": "A port city at the gateway to Chilean Patagonia."
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Porto Alegre",
+      "lat": -30.05,
+      "lon": -51.2,
+      "level": 2,
+      "where": "Brazil"
+    },
+    {
+      "region": "eastasia",
+      "name": "Macau",
+      "lat": 22.19,
+      "lon": 113.54,
+      "level": 2,
+      "clue": "The former Portuguese colony known for its casinos"
+    },
+    {
+      "region": "usa",
+      "name": "Promontory Summit",
+      "lat": 41.62,
+      "lon": -112.55,
+      "level": 3,
+      "where": "Utah",
+      "clue": "Where the golden spike completed the first transcontinental railroad in 1869"
+    },
+    {
+      "region": "europe",
+      "name": "Ohrid",
+      "lat": 41.12,
+      "lon": 20.8,
+      "level": 3,
+      "where": "North Macedonia",
+      "fact": "An ancient lakeside town in North Macedonia."
+    },
+    {
+      "region": "mideast",
+      "name": "Ur",
+      "lat": 30.96,
+      "lon": 46.1,
+      "level": 3,
+      "where": "Iraq",
+      "clue": "The Sumerian city with a great ziggurat, near the Euphrates"
+    }
+  ]
+]

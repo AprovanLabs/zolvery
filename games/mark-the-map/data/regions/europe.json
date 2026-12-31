@@ -1,0 +1,1567 @@
+[
+  {
+    "region": "europe",
+    "name": "Eiffel Tower",
+    "lat": 48.86,
+    "lon": 2.29,
+    "level": 1,
+    "where": "France",
+    "fact": "Built for the 1889 World's Fair in Paris."
+  },
+  {
+    "region": "europe",
+    "name": "Colosseum",
+    "lat": 41.89,
+    "lon": 12.49,
+    "level": 1,
+    "where": "Italy",
+    "fact": "Rome's great amphitheater opened in AD 80."
+  },
+  {
+    "region": "europe",
+    "name": "Stonehenge",
+    "lat": 51.18,
+    "lon": -1.83,
+    "level": 1,
+    "where": "United Kingdom",
+    "fact": "Prehistoric builders raised this stone circle in southern England."
+  },
+  {
+    "region": "europe",
+    "name": "Leaning Tower of Pisa",
+    "lat": 43.72,
+    "lon": 10.4,
+    "level": 1,
+    "where": "Italy",
+    "fact": "This bell tower began to tilt while it was still being built."
+  },
+  {
+    "region": "europe",
+    "name": "Parthenon",
+    "lat": 37.97,
+    "lon": 23.73,
+    "level": 1,
+    "where": "Greece",
+    "fact": "The temple of Athena on the Acropolis of Athens."
+  },
+  {
+    "region": "europe",
+    "name": "Sagrada Família",
+    "lat": 41.4,
+    "lon": 2.17,
+    "level": 1,
+    "where": "Spain",
+    "fact": "Gaudí's basilica in Barcelona, begun in 1882."
+  },
+  {
+    "region": "europe",
+    "name": "Big Ben",
+    "lat": 51.5,
+    "lon": -0.12,
+    "level": 1,
+    "where": "United Kingdom",
+    "fact": "The nickname of the great bell in London's Elizabeth Tower."
+  },
+  {
+    "region": "europe",
+    "name": "Loch Ness",
+    "lat": 57.3,
+    "lon": -4.45,
+    "level": 1,
+    "where": "United Kingdom",
+    "fact": "A deep Scottish loch famous for its legendary monster."
+  },
+  {
+    "region": "europe",
+    "name": "Pompeii",
+    "lat": 40.75,
+    "lon": 14.49,
+    "level": 1,
+    "where": "Italy",
+    "clue": "The Roman city buried by Mount Vesuvius in AD 79"
+  },
+  {
+    "region": "europe",
+    "name": "Alhambra",
+    "lat": 37.18,
+    "lon": -3.59,
+    "level": 1,
+    "where": "Spain",
+    "fact": "A Moorish palace and fortress in Granada, Spain."
+  },
+  {
+    "region": "europe",
+    "name": "Neuschwanstein Castle",
+    "lat": 47.56,
+    "lon": 10.75,
+    "level": 2,
+    "where": "Germany",
+    "fact": "King Ludwig II's fairy-tale castle in Bavaria."
+  },
+  {
+    "region": "europe",
+    "name": "Mont Blanc",
+    "lat": 45.83,
+    "lon": 6.87,
+    "level": 2,
+    "where": "France and Italy",
+    "clue": "The highest mountain in the Alps"
+  },
+  {
+    "region": "europe",
+    "name": "Matterhorn",
+    "lat": 45.98,
+    "lon": 7.66,
+    "level": 2,
+    "where": "Switzerland and Italy",
+    "fact": "A pyramid-shaped peak on the Swiss and Italian border."
+  },
+  {
+    "region": "europe",
+    "name": "Mount Etna",
+    "lat": 37.75,
+    "lon": 14.99,
+    "level": 2,
+    "where": "Italy",
+    "clue": "Europe's tallest active volcano, on Sicily"
+  },
+  {
+    "region": "europe",
+    "name": "Waterloo",
+    "lat": 50.68,
+    "lon": 4.41,
+    "level": 1,
+    "where": "Belgium",
+    "clue": "Where Napoleon met his final defeat in 1815"
+  },
+  {
+    "region": "europe",
+    "name": "Chernobyl",
+    "lat": 51.39,
+    "lon": 30.1,
+    "level": 2,
+    "where": "Ukraine",
+    "clue": "The site of the 1986 nuclear disaster"
+  },
+  {
+    "region": "europe",
+    "name": "Liverpool",
+    "lat": 53.41,
+    "lon": -2.99,
+    "level": 1,
+    "where": "United Kingdom",
+    "clue": "The hometown of the Beatles"
+  },
+  {
+    "region": "europe",
+    "name": "Vatican City",
+    "lat": 41.9,
+    "lon": 12.45,
+    "level": 1,
+    "clue": "The smallest country in the world"
+  },
+  {
+    "region": "europe",
+    "name": "Monaco",
+    "lat": 43.73,
+    "lon": 7.42,
+    "level": 2,
+    "fact": "A tiny principality on the French Riviera known for its Grand Prix."
+  },
+  {
+    "region": "europe",
+    "name": "Gibraltar",
+    "lat": 36.14,
+    "lon": -5.35,
+    "level": 1,
+    "fact": "A British territory guarding the entrance to the Mediterranean."
+  },
+  {
+    "region": "europe",
+    "name": "Normandy",
+    "lat": 49.37,
+    "lon": -0.87,
+    "level": 1,
+    "where": "France",
+    "clue": "Where Allied troops landed on D-Day in 1944"
+  },
+  {
+    "region": "europe",
+    "name": "Mont-Saint-Michel",
+    "lat": 48.64,
+    "lon": -1.51,
+    "level": 2,
+    "where": "France",
+    "fact": "An abbey on a tidal island off the coast of Normandy."
+  },
+  {
+    "region": "europe",
+    "name": "Dubrovnik",
+    "lat": 42.64,
+    "lon": 18.11,
+    "level": 2,
+    "where": "Croatia",
+    "fact": "A walled city on Croatia's Adriatic coast."
+  },
+  {
+    "region": "europe",
+    "name": "Santorini",
+    "lat": 36.42,
+    "lon": 25.43,
+    "level": 2,
+    "where": "Greece",
+    "fact": "White villages cling to the rim of this flooded Greek volcano."
+  },
+  {
+    "region": "europe",
+    "name": "Giant's Causeway",
+    "lat": 55.24,
+    "lon": -6.51,
+    "level": 2,
+    "where": "United Kingdom",
+    "fact": "About 40,000 basalt columns on the coast of Northern Ireland."
+  },
+  {
+    "region": "europe",
+    "name": "Strait of Dover",
+    "lat": 51,
+    "lon": 1.45,
+    "level": 3,
+    "where": "England and France",
+    "clue": "The narrowest part of the English Channel"
+  },
+  {
+    "region": "europe",
+    "name": "Wittenberg",
+    "lat": 51.87,
+    "lon": 12.65,
+    "level": 2,
+    "where": "Germany",
+    "clue": "Where Martin Luther issued his Ninety-five Theses in 1517"
+  },
+  {
+    "region": "europe",
+    "name": "Stratford-upon-Avon",
+    "lat": 52.19,
+    "lon": -1.71,
+    "level": 2,
+    "where": "United Kingdom",
+    "clue": "Shakespeare's birthplace"
+  },
+  {
+    "region": "europe",
+    "name": "Hastings",
+    "lat": 50.91,
+    "lon": 0.49,
+    "level": 2,
+    "where": "United Kingdom",
+    "clue": "Where William the Conqueror won England in 1066"
+  },
+  {
+    "region": "europe",
+    "name": "Runnymede",
+    "lat": 51.44,
+    "lon": -0.57,
+    "level": 2,
+    "where": "United Kingdom",
+    "clue": "Where King John sealed Magna Carta in 1215"
+  },
+  {
+    "region": "europe",
+    "name": "Mount Olympus",
+    "lat": 40.08,
+    "lon": 22.35,
+    "level": 2,
+    "where": "Greece",
+    "clue": "The home of the Greek gods"
+  },
+  {
+    "region": "europe",
+    "name": "Delphi",
+    "lat": 38.48,
+    "lon": 22.5,
+    "level": 2,
+    "where": "Greece",
+    "fact": "Ancient Greeks consulted the oracle of Apollo here."
+  },
+  {
+    "region": "europe",
+    "name": "Knossos",
+    "lat": 35.3,
+    "lon": 25.16,
+    "level": 3,
+    "where": "Greece",
+    "fact": "The great Minoan palace on Crete."
+  },
+  {
+    "region": "europe",
+    "name": "Thermopylae",
+    "lat": 38.8,
+    "lon": 22.54,
+    "level": 2,
+    "where": "Greece",
+    "clue": "Where 300 Spartans held a narrow pass in 480 BC"
+  },
+  {
+    "region": "europe",
+    "name": "Olympia",
+    "lat": 37.64,
+    "lon": 21.63,
+    "level": 2,
+    "where": "Greece",
+    "clue": "Where the ancient Olympic Games were held"
+  },
+  {
+    "region": "europe",
+    "name": "Marathon",
+    "lat": 38.12,
+    "lon": 23.98,
+    "level": 2,
+    "where": "Greece",
+    "clue": "The 490 BC battlefield that gave the long race its name"
+  },
+  {
+    "region": "europe",
+    "name": "Meteora",
+    "lat": 39.71,
+    "lon": 21.63,
+    "level": 3,
+    "where": "Greece",
+    "fact": "Greek monasteries perched on towering rock pillars."
+  },
+  {
+    "region": "europe",
+    "name": "Bran Castle",
+    "lat": 45.52,
+    "lon": 25.37,
+    "level": 3,
+    "where": "Romania",
+    "fact": "A Transylvanian castle often linked to Dracula."
+  },
+  {
+    "region": "europe",
+    "name": "Lake Bled",
+    "lat": 46.36,
+    "lon": 14.09,
+    "level": 3,
+    "where": "Slovenia",
+    "fact": "A Slovenian lake with a church on its tiny island."
+  },
+  {
+    "region": "europe",
+    "name": "Plitvice Lakes",
+    "lat": 44.88,
+    "lon": 15.62,
+    "level": 3,
+    "where": "Croatia",
+    "fact": "Sixteen terraced lakes joined by waterfalls in Croatia."
+  },
+  {
+    "region": "europe",
+    "name": "Hallstatt",
+    "lat": 47.56,
+    "lon": 13.65,
+    "level": 3,
+    "where": "Austria",
+    "fact": "An Austrian lakeside village once rich from salt."
+  },
+  {
+    "region": "europe",
+    "name": "Lake Balaton",
+    "lat": 46.85,
+    "lon": 17.72,
+    "level": 3,
+    "where": "Hungary",
+    "clue": "The largest lake in Central Europe"
+  },
+  {
+    "region": "europe",
+    "name": "Wieliczka Salt Mine",
+    "lat": 49.98,
+    "lon": 20.06,
+    "level": 3,
+    "where": "Poland",
+    "fact": "Miners carved chapels out of salt near Kraków."
+  },
+  {
+    "region": "europe",
+    "name": "Malbork Castle",
+    "lat": 54.04,
+    "lon": 19.03,
+    "level": 3,
+    "where": "Poland",
+    "fact": "The vast brick fortress of the Teutonic Knights."
+  },
+  {
+    "region": "europe",
+    "name": "Hill of Crosses",
+    "lat": 56.02,
+    "lon": 23.42,
+    "level": 3,
+    "where": "Lithuania",
+    "fact": "Pilgrims have left over 100,000 crosses on this Lithuanian hill."
+  },
+  {
+    "region": "europe",
+    "name": "Aachen",
+    "lat": 50.78,
+    "lon": 6.08,
+    "level": 3,
+    "where": "Germany",
+    "clue": "Charlemagne's capital, where he is buried"
+  },
+  {
+    "region": "europe",
+    "name": "Mainz",
+    "lat": 50,
+    "lon": 8.27,
+    "level": 3,
+    "where": "Germany",
+    "clue": "Where Johannes Gutenberg developed his printing press"
+  },
+  {
+    "region": "europe",
+    "name": "Verdun",
+    "lat": 49.21,
+    "lon": 5.42,
+    "level": 3,
+    "where": "France",
+    "clue": "Site of the longest battle of World War I"
+  },
+  {
+    "region": "europe",
+    "name": "Agincourt",
+    "lat": 50.46,
+    "lon": 2.14,
+    "level": 3,
+    "where": "France",
+    "clue": "Where Henry V's archers won in 1415"
+  },
+  {
+    "region": "europe",
+    "name": "Orléans",
+    "lat": 47.9,
+    "lon": 1.91,
+    "level": 3,
+    "where": "France",
+    "clue": "The city Joan of Arc relieved in 1429"
+  },
+  {
+    "region": "europe",
+    "name": "Lascaux",
+    "lat": 45.05,
+    "lon": 1.17,
+    "level": 3,
+    "where": "France",
+    "fact": "Prehistoric paintings of bulls and horses cover this French cave."
+  },
+  {
+    "region": "europe",
+    "name": "Carcassonne",
+    "lat": 43.22,
+    "lon": 2.35,
+    "level": 3,
+    "where": "France",
+    "fact": "A double-walled medieval citadel in southern France."
+  },
+  {
+    "region": "europe",
+    "name": "Avignon",
+    "lat": 43.95,
+    "lon": 4.81,
+    "level": 3,
+    "where": "France",
+    "clue": "Where the popes lived for most of the 1300s"
+  },
+  {
+    "region": "europe",
+    "name": "Cannes",
+    "lat": 43.55,
+    "lon": 7.02,
+    "level": 1,
+    "where": "France",
+    "fact": "Hosts the famous film festival each May."
+  },
+  {
+    "region": "europe",
+    "name": "Reims",
+    "lat": 49.25,
+    "lon": 4.03,
+    "level": 3,
+    "where": "France",
+    "clue": "Where most kings of France were crowned"
+  },
+  {
+    "region": "europe",
+    "name": "Santiago de Compostela",
+    "lat": 42.88,
+    "lon": -8.53,
+    "level": 2,
+    "where": "Spain",
+    "fact": "The end of a great pilgrimage route in northwestern Spain."
+  },
+  {
+    "region": "europe",
+    "name": "Toledo",
+    "lat": 39.87,
+    "lon": -4.03,
+    "level": 3,
+    "where": "Spain",
+    "fact": "Spain's old imperial capital on a bend of the Tagus."
+  },
+  {
+    "region": "europe",
+    "name": "Mezquita of Córdoba",
+    "lat": 37.88,
+    "lon": -4.78,
+    "level": 3,
+    "where": "Spain",
+    "fact": "Hundreds of red-and-white arches fill this former Great Mosque."
+  },
+  {
+    "region": "europe",
+    "name": "Altamira",
+    "lat": 43.38,
+    "lon": -4.12,
+    "level": 3,
+    "where": "Spain",
+    "clue": "The Spanish cave famous for prehistoric bison paintings"
+  },
+  {
+    "region": "europe",
+    "name": "Cape St. Vincent",
+    "lat": 37.03,
+    "lon": -8.99,
+    "level": 3,
+    "where": "Portugal",
+    "fact": "The southwestern tip of mainland Europe."
+  },
+  {
+    "region": "europe",
+    "name": "Cabo da Roca",
+    "lat": 38.78,
+    "lon": -9.5,
+    "level": 3,
+    "where": "Portugal",
+    "clue": "The westernmost point of mainland Europe"
+  },
+  {
+    "region": "europe",
+    "name": "Fátima",
+    "lat": 39.63,
+    "lon": -8.67,
+    "level": 3,
+    "where": "Portugal",
+    "fact": "A Portuguese pilgrimage town where three children reported visions in 1917."
+  },
+  {
+    "region": "europe",
+    "name": "Bruges",
+    "lat": 51.21,
+    "lon": 3.22,
+    "level": 2,
+    "where": "Belgium",
+    "fact": "A medieval Flemish city of canals."
+  },
+  {
+    "region": "europe",
+    "name": "Kinderdijk",
+    "lat": 51.88,
+    "lon": 4.63,
+    "level": 3,
+    "where": "Netherlands",
+    "fact": "Nineteen windmills that once drained Dutch polders."
+  },
+  {
+    "region": "europe",
+    "name": "Delft",
+    "lat": 52.01,
+    "lon": 4.36,
+    "level": 3,
+    "where": "Netherlands",
+    "clue": "Vermeer's hometown, famous for blue-and-white pottery"
+  },
+  {
+    "region": "europe",
+    "name": "Siena",
+    "lat": 43.32,
+    "lon": 11.33,
+    "level": 3,
+    "where": "Italy",
+    "fact": "Horses race around its shell-shaped piazza in the Palio."
+  },
+  {
+    "region": "europe",
+    "name": "Verona",
+    "lat": 45.44,
+    "lon": 10.99,
+    "level": 2,
+    "where": "Italy",
+    "clue": "The setting of Romeo and Juliet"
+  },
+  {
+    "region": "europe",
+    "name": "Turin",
+    "lat": 45.08,
+    "lon": 7.68,
+    "level": 2,
+    "where": "Italy",
+    "clue": "The first capital of unified Italy and home of Fiat"
+  },
+  {
+    "region": "europe",
+    "name": "Ravenna",
+    "lat": 44.42,
+    "lon": 12.2,
+    "level": 3,
+    "where": "Italy",
+    "fact": "Famous for Byzantine mosaics; Dante is buried here."
+  },
+  {
+    "region": "europe",
+    "name": "Assisi",
+    "lat": 43.07,
+    "lon": 12.61,
+    "level": 3,
+    "where": "Italy",
+    "clue": "The hometown of Saint Francis"
+  },
+  {
+    "region": "europe",
+    "name": "Matera",
+    "lat": 40.67,
+    "lon": 16.6,
+    "level": 3,
+    "where": "Italy",
+    "fact": "People lived in its cave dwellings, the Sassi, for thousands of years."
+  },
+  {
+    "region": "europe",
+    "name": "Syracuse",
+    "lat": 37.07,
+    "lon": 15.29,
+    "level": 3,
+    "where": "Italy",
+    "clue": "Archimedes' home city on Sicily"
+  },
+  {
+    "region": "europe",
+    "name": "Valletta",
+    "lat": 35.9,
+    "lon": 14.51,
+    "level": 3,
+    "where": "Malta",
+    "clue": "The capital of Malta, built by the Knights of St John"
+  },
+  {
+    "region": "europe",
+    "name": "Ajaccio",
+    "lat": 41.93,
+    "lon": 8.74,
+    "level": 3,
+    "where": "France",
+    "clue": "Napoleon's birthplace on Corsica"
+  },
+  {
+    "region": "europe",
+    "name": "Elba",
+    "lat": 42.78,
+    "lon": 10.28,
+    "level": 2,
+    "where": "Italy",
+    "clue": "The island of Napoleon's first exile"
+  },
+  {
+    "region": "europe",
+    "name": "San Marino",
+    "lat": 43.93,
+    "lon": 12.47,
+    "level": 2,
+    "fact": "A tiny republic on a mountain inside Italy."
+  },
+  {
+    "region": "europe",
+    "name": "Andorra la Vella",
+    "lat": 42.51,
+    "lon": 1.52,
+    "level": 2,
+    "clue": "The capital of a small country in the Pyrenees"
+  },
+  {
+    "region": "europe",
+    "name": "Vaduz",
+    "lat": 47.14,
+    "lon": 9.52,
+    "level": 2,
+    "where": "Liechtenstein",
+    "clue": "The capital of Liechtenstein"
+  },
+  {
+    "region": "europe",
+    "name": "Innsbruck",
+    "lat": 47.27,
+    "lon": 11.39,
+    "level": 2,
+    "where": "Austria",
+    "fact": "An Alpine city in Austria that twice hosted the Winter Olympics."
+  },
+  {
+    "region": "europe",
+    "name": "Basel",
+    "lat": 47.56,
+    "lon": 7.59,
+    "level": 3,
+    "where": "Switzerland",
+    "clue": "The Swiss city where Switzerland, France, and Germany meet"
+  },
+  {
+    "region": "europe",
+    "name": "Strasbourg",
+    "lat": 48.57,
+    "lon": 7.75,
+    "level": 2,
+    "where": "France",
+    "clue": "Seat of the European Parliament, on the Rhine"
+  },
+  {
+    "region": "europe",
+    "name": "Dresden",
+    "lat": 51.05,
+    "lon": 13.74,
+    "level": 2,
+    "where": "Germany",
+    "fact": "Saxony's baroque capital on the Elbe."
+  },
+  {
+    "region": "europe",
+    "name": "Leipzig",
+    "lat": 51.34,
+    "lon": 12.37,
+    "level": 3,
+    "where": "Germany",
+    "clue": "Where Johann Sebastian Bach worked for 27 years"
+  },
+  {
+    "region": "europe",
+    "name": "Bonn",
+    "lat": 50.74,
+    "lon": 7.1,
+    "level": 2,
+    "where": "Germany",
+    "clue": "Beethoven's birthplace and the capital of West Germany"
+  },
+  {
+    "region": "europe",
+    "name": "Heidelberg",
+    "lat": 49.41,
+    "lon": 8.69,
+    "level": 3,
+    "where": "Germany",
+    "clue": "Home of Germany's oldest university"
+  },
+  {
+    "region": "europe",
+    "name": "Český Krumlov",
+    "lat": 48.81,
+    "lon": 14.32,
+    "level": 3,
+    "where": "Czechia",
+    "fact": "A Bohemian town wrapped in a loop of the Vltava River."
+  },
+  {
+    "region": "europe",
+    "name": "Plzeň",
+    "lat": 49.74,
+    "lon": 13.38,
+    "level": 3,
+    "where": "Czechia",
+    "clue": "The Czech city that gave pilsner beer its name"
+  },
+  {
+    "region": "europe",
+    "name": "Sighișoara",
+    "lat": 46.22,
+    "lon": 24.79,
+    "level": 3,
+    "where": "Romania",
+    "clue": "The Transylvanian town said to be Vlad the Impaler's birthplace"
+  },
+  {
+    "region": "europe",
+    "name": "Kotor",
+    "lat": 42.43,
+    "lon": 18.77,
+    "level": 3,
+    "where": "Montenegro",
+    "fact": "A walled Montenegrin town on a fjord-like bay."
+  },
+  {
+    "region": "europe",
+    "name": "Ohrid",
+    "lat": 41.12,
+    "lon": 20.8,
+    "level": 3,
+    "where": "North Macedonia",
+    "fact": "An ancient lakeside town in North Macedonia."
+  },
+  {
+    "region": "europe",
+    "name": "Skopje",
+    "lat": 42,
+    "lon": 21.43,
+    "level": 3,
+    "where": "North Macedonia",
+    "clue": "The capital of North Macedonia"
+  },
+  {
+    "region": "europe",
+    "name": "Chișinău",
+    "lat": 47.02,
+    "lon": 28.84,
+    "level": 3,
+    "where": "Moldova",
+    "clue": "The capital of Moldova"
+  },
+  {
+    "region": "europe",
+    "name": "Lviv",
+    "lat": 49.84,
+    "lon": 24.03,
+    "level": 3,
+    "where": "Ukraine",
+    "fact": "The cultural heart of western Ukraine."
+  },
+  {
+    "region": "europe",
+    "name": "Odesa",
+    "lat": 46.48,
+    "lon": 30.73,
+    "level": 2,
+    "where": "Ukraine",
+    "clue": "The Black Sea port with the famous Potemkin Stairs"
+  },
+  {
+    "region": "europe",
+    "name": "Plovdiv",
+    "lat": 42.14,
+    "lon": 24.74,
+    "level": 3,
+    "where": "Bulgaria",
+    "fact": "One of Europe's oldest cities, in Bulgaria."
+  },
+  {
+    "region": "europe",
+    "name": "Varna",
+    "lat": 43.21,
+    "lon": 27.91,
+    "level": 3,
+    "where": "Bulgaria",
+    "clue": "Bulgaria's largest Black Sea city"
+  },
+  {
+    "region": "europe",
+    "name": "Oxford",
+    "lat": 51.75,
+    "lon": -1.26,
+    "level": 1,
+    "where": "United Kingdom",
+    "clue": "Home of the oldest university in the English-speaking world"
+  },
+  {
+    "region": "europe",
+    "name": "Cardiff",
+    "lat": 51.48,
+    "lon": -3.18,
+    "level": 2,
+    "where": "United Kingdom",
+    "clue": "The capital of Wales"
+  },
+  {
+    "region": "europe",
+    "name": "York",
+    "lat": 53.95,
+    "lon": -1.08,
+    "level": 2,
+    "where": "United Kingdom",
+    "fact": "A walled English city founded by the Romans and ruled by Vikings."
+  },
+  {
+    "region": "europe",
+    "name": "Hadrian's Wall",
+    "lat": 55.01,
+    "lon": -2.33,
+    "level": 2,
+    "where": "United Kingdom",
+    "fact": "The Romans built this wall across northern Britain."
+  },
+  {
+    "region": "europe",
+    "name": "St Andrews",
+    "lat": 56.35,
+    "lon": -2.82,
+    "level": 2,
+    "where": "United Kingdom",
+    "clue": "The home of golf"
+  },
+  {
+    "region": "europe",
+    "name": "Aberdeen",
+    "lat": 57.15,
+    "lon": -2.1,
+    "level": 3,
+    "where": "United Kingdom",
+    "fact": "Scotland's granite city and North Sea oil hub."
+  },
+  {
+    "region": "europe",
+    "name": "Land's End",
+    "lat": 50.07,
+    "lon": -5.72,
+    "level": 2,
+    "where": "United Kingdom",
+    "fact": "The famous headland at the far west of Cornwall."
+  },
+  {
+    "region": "europe",
+    "name": "Galway",
+    "lat": 53.27,
+    "lon": -9.05,
+    "level": 3,
+    "where": "Ireland",
+    "fact": "A music-filled city on Ireland's west coast."
+  },
+  {
+    "region": "europe",
+    "name": "Cork",
+    "lat": 51.9,
+    "lon": -8.47,
+    "level": 2,
+    "where": "Ireland",
+    "clue": "Ireland's second city"
+  },
+  {
+    "region": "europe",
+    "name": "Cliffs of Moher",
+    "lat": 52.94,
+    "lon": -9.47,
+    "level": 2,
+    "where": "Ireland",
+    "fact": "Sea cliffs rising over 200 meters on Ireland's Atlantic coast."
+  },
+  {
+    "region": "europe",
+    "name": "Aarhus",
+    "lat": 56.16,
+    "lon": 10.21,
+    "level": 3,
+    "where": "Denmark",
+    "clue": "Denmark's second city"
+  },
+  {
+    "region": "europe",
+    "name": "Uppsala",
+    "lat": 59.85,
+    "lon": 17.64,
+    "level": 3,
+    "where": "Sweden",
+    "clue": "Home of Scandinavia's oldest university"
+  },
+  {
+    "region": "europe",
+    "name": "Visby",
+    "lat": 57.63,
+    "lon": 18.31,
+    "level": 3,
+    "where": "Sweden",
+    "fact": "A walled Hanseatic town on the Swedish island of Gotland."
+  },
+  {
+    "region": "europe",
+    "name": "Tampere",
+    "lat": 61.5,
+    "lon": 23.76,
+    "level": 3,
+    "where": "Finland",
+    "fact": "A Finnish industrial city between two lakes."
+  },
+  {
+    "region": "europe",
+    "name": "Stavanger",
+    "lat": 58.97,
+    "lon": 5.73,
+    "level": 3,
+    "where": "Norway",
+    "fact": "Norway's oil capital."
+  },
+  {
+    "region": "europe",
+    "name": "Mostar",
+    "lat": 43.34,
+    "lon": 17.81,
+    "level": 3,
+    "where": "Bosnia and Herzegovina",
+    "fact": "Its rebuilt Ottoman bridge arches over the Neretva."
+  },
+  {
+    "region": "europe",
+    "name": "Split",
+    "lat": 43.51,
+    "lon": 16.44,
+    "level": 3,
+    "where": "Croatia",
+    "fact": "A Croatian city built around Diocletian's Palace."
+  },
+  {
+    "region": "europe",
+    "name": "Trieste",
+    "lat": 45.65,
+    "lon": 13.77,
+    "level": 3,
+    "where": "Italy",
+    "fact": "An Italian port squeezed between Slovenia and the Adriatic."
+  },
+  {
+    "region": "europe",
+    "name": "Genoa",
+    "lat": 44.41,
+    "lon": 8.93,
+    "level": 2,
+    "where": "Italy",
+    "clue": "The Italian port where Christopher Columbus was born"
+  },
+  {
+    "region": "europe",
+    "name": "Nantes",
+    "lat": 47.22,
+    "lon": -1.55,
+    "level": 3,
+    "where": "France",
+    "clue": "Jules Verne's birthplace on the Loire"
+  },
+  {
+    "region": "europe",
+    "name": "Lourdes",
+    "lat": 43.09,
+    "lon": -0.05,
+    "level": 2,
+    "where": "France",
+    "fact": "Millions of pilgrims visit this grotto in the French Pyrenees."
+  },
+  {
+    "region": "europe",
+    "name": "Lille",
+    "lat": 50.63,
+    "lon": 3.06,
+    "level": 3,
+    "where": "France",
+    "fact": "The largest city of French Flanders."
+  },
+  {
+    "region": "europe",
+    "name": "Antwerp",
+    "lat": 51.22,
+    "lon": 4.4,
+    "level": 2,
+    "where": "Belgium",
+    "clue": "The Belgian port at the heart of the diamond trade"
+  },
+  {
+    "region": "europe",
+    "name": "Ulm",
+    "lat": 48.4,
+    "lon": 9.99,
+    "level": 3,
+    "where": "Germany",
+    "clue": "Albert Einstein's birthplace"
+  },
+  {
+    "region": "europe",
+    "name": "Toruń",
+    "lat": 53.01,
+    "lon": 18.6,
+    "level": 3,
+    "where": "Poland",
+    "clue": "Nicolaus Copernicus's birthplace"
+  },
+  {
+    "region": "europe",
+    "name": "Białowieża Forest",
+    "lat": 52.7,
+    "lon": 23.85,
+    "level": 3,
+    "where": "Poland and Belarus",
+    "fact": "Primeval forest where European bison roam."
+  },
+  {
+    "region": "europe",
+    "name": "Wrocław",
+    "lat": 51.11,
+    "lon": 17.03,
+    "level": 3,
+    "where": "Poland",
+    "fact": "A Polish city spread over islands in the Oder."
+  },
+  {
+    "region": "europe",
+    "name": "Gerlachovský štít",
+    "lat": 49.16,
+    "lon": 20.13,
+    "level": 3,
+    "where": "Slovakia",
+    "clue": "The highest peak in the Carpathian Mountains"
+  },
+  {
+    "region": "europe",
+    "name": "Timișoara",
+    "lat": 45.76,
+    "lon": 21.23,
+    "level": 3,
+    "where": "Romania",
+    "clue": "Where Romania's 1989 revolution began"
+  },
+  {
+    "region": "europe",
+    "name": "Constanța",
+    "lat": 44.18,
+    "lon": 28.65,
+    "level": 3,
+    "where": "Romania",
+    "fact": "Romania's main port on the Black Sea."
+  },
+  {
+    "region": "europe",
+    "name": "Lisbon",
+    "lat": 38.72,
+    "lon": -9.15,
+    "level": 1,
+    "where": "Portugal"
+  },
+  {
+    "region": "europe",
+    "name": "Porto",
+    "lat": 41.15,
+    "lon": -8.62,
+    "level": 3,
+    "where": "Portugal"
+  },
+  { "region": "europe", "name": "Madrid", "lat": 40.4, "lon": -3.69, "level": 1, "where": "Spain" },
+  {
+    "region": "europe",
+    "name": "Barcelona",
+    "lat": 41.39,
+    "lon": 2.18,
+    "level": 1,
+    "where": "Spain"
+  },
+  {
+    "region": "europe",
+    "name": "Seville",
+    "lat": 37.41,
+    "lon": -5.98,
+    "level": 3,
+    "where": "Spain"
+  },
+  {
+    "region": "europe",
+    "name": "Valencia",
+    "lat": 39.49,
+    "lon": -0.4,
+    "level": 3,
+    "where": "Spain"
+  },
+  {
+    "region": "europe",
+    "name": "Bilbao",
+    "lat": 43.25,
+    "lon": -2.93,
+    "level": 3,
+    "where": "Spain"
+  },
+  { "region": "europe", "name": "Paris", "lat": 48.87, "lon": 2.33, "level": 1, "where": "France" },
+  { "region": "europe", "name": "Lyon", "lat": 45.77, "lon": 4.83, "level": 3, "where": "France" },
+  {
+    "region": "europe",
+    "name": "Marseille",
+    "lat": 43.29,
+    "lon": 5.37,
+    "level": 3,
+    "where": "France"
+  },
+  {
+    "region": "europe",
+    "name": "Bordeaux",
+    "lat": 44.85,
+    "lon": -0.6,
+    "level": 3,
+    "where": "France"
+  },
+  { "region": "europe", "name": "Nice", "lat": 43.72, "lon": 7.26, "level": 2, "where": "France" },
+  {
+    "region": "europe",
+    "name": "Toulouse",
+    "lat": 43.62,
+    "lon": 1.45,
+    "level": 3,
+    "where": "France"
+  },
+  {
+    "region": "europe",
+    "name": "London",
+    "lat": 51.5,
+    "lon": -0.12,
+    "level": 1,
+    "where": "United Kingdom"
+  },
+  {
+    "region": "europe",
+    "name": "Edinburgh",
+    "lat": 55.95,
+    "lon": -3.22,
+    "level": 1,
+    "where": "United Kingdom"
+  },
+  {
+    "region": "europe",
+    "name": "Glasgow",
+    "lat": 55.88,
+    "lon": -4.25,
+    "level": 3,
+    "where": "United Kingdom"
+  },
+  {
+    "region": "europe",
+    "name": "Manchester",
+    "lat": 53.5,
+    "lon": -2.25,
+    "level": 2,
+    "where": "United Kingdom"
+  },
+  {
+    "region": "europe",
+    "name": "Dublin",
+    "lat": 53.34,
+    "lon": -6.25,
+    "level": 1,
+    "where": "Ireland"
+  },
+  {
+    "region": "europe",
+    "name": "Belfast",
+    "lat": 54.6,
+    "lon": -5.96,
+    "level": 3,
+    "where": "United Kingdom"
+  },
+  {
+    "region": "europe",
+    "name": "Brussels",
+    "lat": 50.84,
+    "lon": 4.33,
+    "level": 1,
+    "where": "Belgium"
+  },
+  {
+    "region": "europe",
+    "name": "Amsterdam",
+    "lat": 52.35,
+    "lon": 4.91,
+    "level": 1,
+    "where": "Netherlands"
+  },
+  { "region": "europe", "name": "Luxembourg", "lat": 49.61, "lon": 6.13, "level": 2 },
+  {
+    "region": "europe",
+    "name": "Geneva",
+    "lat": 46.21,
+    "lon": 6.14,
+    "level": 3,
+    "where": "Switzerland"
+  },
+  {
+    "region": "europe",
+    "name": "Zürich",
+    "lat": 47.38,
+    "lon": 8.55,
+    "level": 3,
+    "where": "Switzerland"
+  },
+  {
+    "region": "europe",
+    "name": "Bern",
+    "lat": 46.92,
+    "lon": 7.47,
+    "level": 2,
+    "where": "Switzerland"
+  },
+  { "region": "europe", "name": "Milan", "lat": 45.47, "lon": 9.2, "level": 1, "where": "Italy" },
+  {
+    "region": "europe",
+    "name": "Venice",
+    "lat": 45.44,
+    "lon": 12.33,
+    "level": 1,
+    "where": "Italy"
+  },
+  {
+    "region": "europe",
+    "name": "Florence",
+    "lat": 43.78,
+    "lon": 11.25,
+    "level": 3,
+    "where": "Italy"
+  },
+  { "region": "europe", "name": "Rome", "lat": 41.9, "lon": 12.48, "level": 1, "where": "Italy" },
+  {
+    "region": "europe",
+    "name": "Naples",
+    "lat": 40.84,
+    "lon": 14.24,
+    "level": 2,
+    "where": "Italy"
+  },
+  {
+    "region": "europe",
+    "name": "Palermo",
+    "lat": 38.13,
+    "lon": 13.35,
+    "level": 3,
+    "where": "Italy"
+  },
+  {
+    "region": "europe",
+    "name": "Munich",
+    "lat": 48.13,
+    "lon": 11.57,
+    "level": 1,
+    "where": "Germany"
+  },
+  {
+    "region": "europe",
+    "name": "Berlin",
+    "lat": 52.52,
+    "lon": 13.4,
+    "level": 1,
+    "where": "Germany"
+  },
+  {
+    "region": "europe",
+    "name": "Hamburg",
+    "lat": 53.55,
+    "lon": 10,
+    "level": 3,
+    "where": "Germany"
+  },
+  {
+    "region": "europe",
+    "name": "Frankfurt",
+    "lat": 50.1,
+    "lon": 8.68,
+    "level": 2,
+    "where": "Germany"
+  },
+  {
+    "region": "europe",
+    "name": "Cologne",
+    "lat": 50.93,
+    "lon": 6.95,
+    "level": 3,
+    "where": "Germany"
+  },
+  {
+    "region": "europe",
+    "name": "Vienna",
+    "lat": 48.2,
+    "lon": 16.36,
+    "level": 1,
+    "where": "Austria"
+  },
+  {
+    "region": "europe",
+    "name": "Salzburg",
+    "lat": 47.81,
+    "lon": 13.04,
+    "level": 3,
+    "where": "Austria"
+  },
+  {
+    "region": "europe",
+    "name": "Prague",
+    "lat": 50.09,
+    "lon": 14.46,
+    "level": 1,
+    "where": "Czechia"
+  },
+  {
+    "region": "europe",
+    "name": "Bratislava",
+    "lat": 48.15,
+    "lon": 17.12,
+    "level": 2,
+    "where": "Slovakia"
+  },
+  {
+    "region": "europe",
+    "name": "Budapest",
+    "lat": 47.5,
+    "lon": 19.08,
+    "level": 1,
+    "where": "Hungary"
+  },
+  { "region": "europe", "name": "Warsaw", "lat": 52.25, "lon": 21, "level": 1, "where": "Poland" },
+  {
+    "region": "europe",
+    "name": "Kraków",
+    "lat": 50.06,
+    "lon": 19.96,
+    "level": 3,
+    "where": "Poland"
+  },
+  {
+    "region": "europe",
+    "name": "Gdańsk",
+    "lat": 54.36,
+    "lon": 18.64,
+    "level": 3,
+    "where": "Poland"
+  },
+  {
+    "region": "europe",
+    "name": "Copenhagen",
+    "lat": 55.68,
+    "lon": 12.56,
+    "level": 1,
+    "where": "Denmark"
+  },
+  { "region": "europe", "name": "Oslo", "lat": 59.92, "lon": 10.75, "level": 1, "where": "Norway" },
+  {
+    "region": "europe",
+    "name": "Bergen",
+    "lat": 60.39,
+    "lon": 5.32,
+    "level": 3,
+    "where": "Norway"
+  },
+  {
+    "region": "europe",
+    "name": "Stockholm",
+    "lat": 59.35,
+    "lon": 18.1,
+    "level": 1,
+    "where": "Sweden"
+  },
+  {
+    "region": "europe",
+    "name": "Gothenburg",
+    "lat": 57.75,
+    "lon": 12,
+    "level": 3,
+    "where": "Sweden"
+  },
+  {
+    "region": "europe",
+    "name": "Helsinki",
+    "lat": 60.18,
+    "lon": 24.93,
+    "level": 2,
+    "where": "Finland"
+  },
+  {
+    "region": "europe",
+    "name": "Tallinn",
+    "lat": 59.43,
+    "lon": 24.73,
+    "level": 2,
+    "where": "Estonia"
+  },
+  { "region": "europe", "name": "Riga", "lat": 56.95, "lon": 24.1, "level": 2, "where": "Latvia" },
+  {
+    "region": "europe",
+    "name": "Vilnius",
+    "lat": 54.68,
+    "lon": 25.32,
+    "level": 2,
+    "where": "Lithuania"
+  },
+  {
+    "region": "europe",
+    "name": "Ljubljana",
+    "lat": 46.06,
+    "lon": 14.51,
+    "level": 2,
+    "where": "Slovenia"
+  },
+  { "region": "europe", "name": "Zagreb", "lat": 45.8, "lon": 16, "level": 2, "where": "Croatia" },
+  {
+    "region": "europe",
+    "name": "Belgrade",
+    "lat": 44.82,
+    "lon": 20.47,
+    "level": 2,
+    "where": "Serbia"
+  },
+  {
+    "region": "europe",
+    "name": "Sarajevo",
+    "lat": 43.85,
+    "lon": 18.38,
+    "level": 2,
+    "where": "Bosnia and Herzegovina"
+  },
+  {
+    "region": "europe",
+    "name": "Bucharest",
+    "lat": 44.44,
+    "lon": 26.1,
+    "level": 2,
+    "where": "Romania"
+  },
+  {
+    "region": "europe",
+    "name": "Sofia",
+    "lat": 42.69,
+    "lon": 23.31,
+    "level": 2,
+    "where": "Bulgaria"
+  },
+  {
+    "region": "europe",
+    "name": "Athens",
+    "lat": 37.99,
+    "lon": 23.73,
+    "level": 1,
+    "where": "Greece"
+  },
+  {
+    "region": "europe",
+    "name": "Thessaloniki",
+    "lat": 40.7,
+    "lon": 22.88,
+    "level": 3,
+    "where": "Greece"
+  },
+  {
+    "region": "europe",
+    "name": "Tirana",
+    "lat": 41.33,
+    "lon": 19.82,
+    "level": 2,
+    "where": "Albania"
+  },
+  {
+    "region": "europe",
+    "name": "Istanbul",
+    "lat": 41.11,
+    "lon": 29.01,
+    "level": 1,
+    "where": "Turkey"
+  },
+  {
+    "region": "europe",
+    "name": "Kyiv",
+    "lat": 50.44,
+    "lon": 30.51,
+    "level": 1,
+    "where": "Ukraine"
+  },
+  { "region": "europe", "name": "Minsk", "lat": 53.9, "lon": 27.56, "level": 2, "where": "Belarus" }
+]

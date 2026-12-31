@@ -1,0 +1,439 @@
+[
+  [
+    { "region": "mideast", "name": "Kuwait City", "lat": 29.37, "lon": 47.98, "level": 2 },
+    {
+      "region": "eastasia",
+      "name": "Tianjin",
+      "lat": 39.15,
+      "lon": 117.21,
+      "level": 2,
+      "where": "China",
+      "fact": "Beijing's great port city."
+    },
+    {
+      "region": "south",
+      "name": "Curitiba",
+      "lat": -25.42,
+      "lon": -49.32,
+      "level": 2,
+      "where": "Brazil"
+    },
+    {
+      "region": "europe",
+      "name": "Agincourt",
+      "lat": 50.46,
+      "lon": 2.14,
+      "level": 3,
+      "where": "France",
+      "clue": "Where Henry V's archers won in 1415"
+    },
+    {
+      "region": "africa",
+      "name": "Marrakesh",
+      "lat": 31.63,
+      "lon": -8,
+      "level": 3,
+      "where": "Morocco"
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "Montego Bay",
+      "lat": 18.47,
+      "lon": -77.92,
+      "level": 2,
+      "where": "Jamaica",
+      "fact": "A resort city on Jamaica's north coast."
+    },
+    {
+      "region": "europe",
+      "name": "Cork",
+      "lat": 51.9,
+      "lon": -8.47,
+      "level": 2,
+      "where": "Ireland",
+      "clue": "Ireland's second city"
+    },
+    {
+      "region": "mideast",
+      "name": "Sanaa",
+      "lat": 15.35,
+      "lon": 44.2,
+      "level": 2,
+      "where": "Yemen",
+      "fact": "A highland Yemeni city known for its decorated tower houses."
+    },
+    {
+      "region": "africa",
+      "name": "Chefchaouen",
+      "lat": 35.17,
+      "lon": -5.27,
+      "level": 3,
+      "where": "Morocco",
+      "fact": "A blue-washed town in Morocco's Rif Mountains."
+    },
+    {
+      "region": "oceania",
+      "name": "Norfolk Island",
+      "lat": -29.03,
+      "lon": 167.95,
+      "level": 3,
+      "where": "Australia",
+      "fact": "Settled by descendants of the Bounty mutineers."
+    }
+  ],
+  [
+    { "region": "seasia", "name": "Hong Kong", "lat": 22.31, "lon": 114.18, "level": 1 },
+    {
+      "region": "europe",
+      "name": "Dubrovnik",
+      "lat": 42.64,
+      "lon": 18.11,
+      "level": 2,
+      "where": "Croatia",
+      "fact": "A walled city on Croatia's Adriatic coast."
+    },
+    {
+      "region": "south",
+      "name": "Chan Chan",
+      "lat": -8.11,
+      "lon": -79.07,
+      "level": 3,
+      "where": "Peru",
+      "fact": "The Chimú built this vast adobe city near Trujillo, Peru."
+    },
+    {
+      "region": "eastasia",
+      "name": "Dali",
+      "lat": 25.68,
+      "lon": 100.3,
+      "level": 3,
+      "where": "China",
+      "fact": "An old town between a lake and mountains in Yunnan."
+    },
+    {
+      "region": "africa",
+      "name": "Nouakchott",
+      "lat": 18.09,
+      "lon": -15.98,
+      "level": 3,
+      "where": "Mauritania",
+      "clue": "The capital of Mauritania"
+    }
+  ],
+  [
+    {
+      "region": "seasia",
+      "name": "Petronas Towers",
+      "lat": 3.16,
+      "lon": 101.71,
+      "level": 1,
+      "where": "Malaysia",
+      "clue": "The world's tallest buildings from 1998 to 2004"
+    },
+    {
+      "region": "africa",
+      "name": "Robben Island",
+      "lat": -33.8,
+      "lon": 18.37,
+      "level": 2,
+      "where": "South Africa",
+      "clue": "Where Nelson Mandela was imprisoned for 18 years"
+    },
+    {
+      "region": "eastasia",
+      "name": "Nara",
+      "lat": 34.69,
+      "lon": 135.8,
+      "level": 2,
+      "where": "Japan",
+      "clue": "Japan's 8th-century capital, where deer roam freely"
+    },
+    {
+      "region": "latin",
+      "name": "Lake Atitlán",
+      "lat": 14.7,
+      "lon": -91.2,
+      "level": 3,
+      "where": "Guatemala",
+      "fact": "A volcanic crater lake in the Guatemalan highlands."
+    },
+    {
+      "region": "oceania",
+      "name": "Launceston",
+      "lat": -41.44,
+      "lon": 147.14,
+      "level": 3,
+      "where": "Australia",
+      "fact": "Tasmania's second city."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Normandy",
+      "lat": 49.37,
+      "lon": -0.87,
+      "level": 1,
+      "where": "France",
+      "clue": "Where Allied troops landed on D-Day in 1944"
+    },
+    {
+      "region": "india",
+      "name": "Islamabad",
+      "lat": 33.7,
+      "lon": 73.16,
+      "level": 2,
+      "where": "Pakistan"
+    },
+    {
+      "region": "oceania",
+      "name": "Adelaide",
+      "lat": -34.93,
+      "lon": 138.6,
+      "level": 2,
+      "where": "Australia",
+      "clue": "The capital of South Australia"
+    },
+    {
+      "region": "eastasia",
+      "name": "Qingdao",
+      "lat": 36.12,
+      "lon": 120.4,
+      "level": 3,
+      "where": "China",
+      "clue": "The Chinese port where German settlers founded a famous brewery"
+    },
+    { "region": "usa", "name": "Reno", "lat": 39.53, "lon": -119.82, "level": 3, "where": "Nevada" }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Budapest",
+      "lat": 47.5,
+      "lon": 19.08,
+      "level": 1,
+      "where": "Hungary"
+    },
+    {
+      "region": "oceania",
+      "name": "Aoraki / Mount Cook",
+      "lat": -43.59,
+      "lon": 170.14,
+      "level": 2,
+      "where": "New Zealand",
+      "clue": "The highest mountain in New Zealand"
+    },
+    {
+      "region": "usa",
+      "name": "Charleston",
+      "lat": 32.79,
+      "lon": -79.99,
+      "level": 3,
+      "where": "South Carolina"
+    },
+    {
+      "region": "india",
+      "name": "Chittagong",
+      "lat": 22.34,
+      "lon": 91.83,
+      "level": 3,
+      "where": "Bangladesh",
+      "clue": "Bangladesh's main seaport"
+    },
+    {
+      "region": "south",
+      "name": "Cueva de las Manos",
+      "lat": -47.15,
+      "lon": -70.67,
+      "level": 3,
+      "where": "Argentina",
+      "fact": "Thousands of hand stencils cover this Patagonian cave."
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "San Salvador",
+      "lat": 13.7,
+      "lon": -89.19,
+      "level": 2,
+      "where": "El Salvador",
+      "clue": "The capital of El Salvador"
+    },
+    {
+      "region": "africa",
+      "name": "Juba",
+      "lat": 4.85,
+      "lon": 31.58,
+      "level": 2,
+      "where": "South Sudan",
+      "clue": "The capital of South Sudan"
+    },
+    {
+      "region": "europe",
+      "name": "Fátima",
+      "lat": 39.63,
+      "lon": -8.67,
+      "level": 3,
+      "where": "Portugal",
+      "fact": "A Portuguese pilgrimage town where three children reported visions in 1917."
+    },
+    {
+      "region": "mideast",
+      "name": "Yazd",
+      "lat": 31.9,
+      "lon": 54.37,
+      "level": 3,
+      "where": "Iran",
+      "fact": "A desert city in Iran cooled by ancient windcatchers."
+    },
+    {
+      "region": "south",
+      "name": "Mount Roraima",
+      "lat": 5.14,
+      "lon": -60.76,
+      "level": 3,
+      "where": "Venezuela, Brazil, and Guyana",
+      "fact": "A tabletop mountain where Venezuela, Brazil, and Guyana meet."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Golden Gate Bridge",
+      "lat": 37.82,
+      "lon": -122.48,
+      "level": 1,
+      "where": "California",
+      "fact": "This orange suspension bridge opened in San Francisco in 1937."
+    },
+    {
+      "region": "europe",
+      "name": "Sarajevo",
+      "lat": 43.85,
+      "lon": 18.38,
+      "level": 2,
+      "where": "Bosnia and Herzegovina"
+    },
+    {
+      "region": "africa",
+      "name": "Lake Turkana",
+      "lat": 4.05,
+      "lon": 36.02,
+      "level": 3,
+      "where": "Kenya",
+      "clue": "The world's largest permanent desert lake"
+    },
+    {
+      "region": "mideast",
+      "name": "Byblos",
+      "lat": 34.12,
+      "lon": 35.65,
+      "level": 3,
+      "where": "Lebanon",
+      "fact": "An ancient Phoenician port whose Greek name is linked to the word \"Bible.\""
+    },
+    {
+      "region": "latin",
+      "name": "Mount Pelée",
+      "lat": 14.81,
+      "lon": -61.17,
+      "level": 3,
+      "where": "Martinique",
+      "fact": "Its 1902 eruption destroyed the town of Saint-Pierre on Martinique."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Atlanta",
+      "lat": 33.83,
+      "lon": -84.4,
+      "level": 1,
+      "where": "Georgia"
+    },
+    {
+      "region": "india",
+      "name": "Bengaluru",
+      "lat": 12.97,
+      "lon": 77.56,
+      "level": 2,
+      "where": "India"
+    },
+    {
+      "region": "africa",
+      "name": "Freetown",
+      "lat": 8.47,
+      "lon": -13.24,
+      "level": 2,
+      "where": "Sierra Leone"
+    },
+    {
+      "region": "europe",
+      "name": "Siena",
+      "lat": 43.32,
+      "lon": 11.33,
+      "level": 3,
+      "where": "Italy",
+      "fact": "Horses race around its shell-shaped piazza in the Palio."
+    },
+    {
+      "region": "south",
+      "name": "Ciudad Bolívar",
+      "lat": 8.1,
+      "lon": -63.55,
+      "level": 3,
+      "where": "Venezuela",
+      "fact": "A Venezuelan city on the Orinoco named for the Liberator."
+    }
+  ],
+  [
+    {
+      "region": "eastasia",
+      "name": "Hiroshima",
+      "lat": 34.39,
+      "lon": 132.46,
+      "level": 1,
+      "where": "Japan",
+      "fact": "A Japanese city whose Peace Memorial Park marks the 1945 atomic bombing."
+    },
+    {
+      "region": "seasia",
+      "name": "Mount Pinatubo",
+      "lat": 15.13,
+      "lon": 120.35,
+      "level": 2,
+      "where": "Philippines",
+      "clue": "The Philippine volcano behind the huge 1991 eruption"
+    },
+    {
+      "region": "mideast",
+      "name": "Krak des Chevaliers",
+      "lat": 34.76,
+      "lon": 36.29,
+      "level": 3,
+      "where": "Syria",
+      "fact": "A mighty Crusader castle in western Syria."
+    },
+    {
+      "region": "usa",
+      "name": "Canton",
+      "lat": 40.82,
+      "lon": -81.4,
+      "level": 3,
+      "where": "Ohio",
+      "clue": "Home of the Pro Football Hall of Fame"
+    },
+    {
+      "region": "europe",
+      "name": "Mostar",
+      "lat": 43.34,
+      "lon": 17.81,
+      "level": 3,
+      "where": "Bosnia and Herzegovina",
+      "fact": "Its rebuilt Ottoman bridge arches over the Neretva."
+    }
+  ]
+]

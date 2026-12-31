@@ -1,0 +1,452 @@
+[
+  [
+    {
+      "region": "europe",
+      "name": "Stockholm",
+      "lat": 59.35,
+      "lon": 18.1,
+      "level": 1,
+      "where": "Sweden"
+    },
+    {
+      "region": "oceania",
+      "name": "Darwin",
+      "lat": -12.44,
+      "lon": 130.84,
+      "level": 2,
+      "where": "Australia",
+      "clue": "The capital of Australia's Northern Territory"
+    },
+    {
+      "region": "eastasia",
+      "name": "Hohhot",
+      "lat": 40.82,
+      "lon": 111.66,
+      "level": 3,
+      "where": "China",
+      "fact": "The capital of Inner Mongolia."
+    },
+    {
+      "region": "south",
+      "name": "Comodoro Rivadavia",
+      "lat": -45.87,
+      "lon": -67.5,
+      "level": 3,
+      "where": "Argentina",
+      "clue": "Where oil was discovered in Argentina in 1907"
+    },
+    {
+      "region": "usa",
+      "name": "Duluth",
+      "lat": 46.78,
+      "lon": -92.11,
+      "level": 3,
+      "where": "Minnesota",
+      "fact": "A port at the western tip of Lake Superior."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Old Faithful",
+      "lat": 44.46,
+      "lon": -110.83,
+      "level": 1,
+      "where": "Wyoming",
+      "fact": "This Yellowstone geyser erupts about every hour and a half."
+    },
+    {
+      "region": "africa",
+      "name": "Gaborone",
+      "lat": -24.65,
+      "lon": 25.91,
+      "level": 2,
+      "where": "Botswana"
+    },
+    {
+      "region": "latin",
+      "name": "Bridgetown",
+      "lat": 13.1,
+      "lon": -59.62,
+      "level": 2,
+      "where": "Barbados",
+      "clue": "The capital of Barbados"
+    },
+    {
+      "region": "europe",
+      "name": "Kotor",
+      "lat": 42.43,
+      "lon": 18.77,
+      "level": 3,
+      "where": "Montenegro",
+      "fact": "A walled Montenegrin town on a fjord-like bay."
+    },
+    {
+      "region": "south",
+      "name": "Caño Cristales",
+      "lat": 2.26,
+      "lon": -73.79,
+      "level": 3,
+      "where": "Colombia",
+      "fact": "A Colombian river that turns red, yellow, and green with aquatic plants."
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Nazca Lines",
+      "lat": -14.7,
+      "lon": -75.14,
+      "level": 1,
+      "where": "Peru",
+      "fact": "Giant figures etched into the desert of southern Peru."
+    },
+    {
+      "region": "europe",
+      "name": "Mont Blanc",
+      "lat": 45.83,
+      "lon": 6.87,
+      "level": 2,
+      "where": "France and Italy",
+      "clue": "The highest mountain in the Alps"
+    },
+    {
+      "region": "seasia",
+      "name": "Da Nang",
+      "lat": 16.06,
+      "lon": 108.25,
+      "level": 3,
+      "where": "Vietnam"
+    },
+    {
+      "region": "africa",
+      "name": "Toubkal",
+      "lat": 31.06,
+      "lon": -7.92,
+      "level": 3,
+      "where": "Morocco",
+      "clue": "The highest peak in North Africa"
+    },
+    {
+      "region": "oceania",
+      "name": "Mount Ruapehu",
+      "lat": -39.28,
+      "lon": 175.57,
+      "level": 3,
+      "where": "New Zealand",
+      "clue": "The highest point on New Zealand's North Island"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Boston",
+      "lat": 42.33,
+      "lon": -71.07,
+      "level": 1,
+      "where": "Massachusetts"
+    },
+    {
+      "region": "south",
+      "name": "Montevideo",
+      "lat": -34.86,
+      "lon": -56.17,
+      "level": 2,
+      "where": "Uruguay"
+    },
+    {
+      "region": "europe",
+      "name": "Ljubljana",
+      "lat": 46.06,
+      "lon": 14.51,
+      "level": 2,
+      "where": "Slovenia"
+    },
+    {
+      "region": "mideast",
+      "name": "İzmir",
+      "lat": 38.41,
+      "lon": 27.14,
+      "level": 3,
+      "where": "Turkey",
+      "fact": "Turkey's third city, on the Aegean coast."
+    },
+    {
+      "region": "eastasia",
+      "name": "Yungang Grottoes",
+      "lat": 40.11,
+      "lon": 113.12,
+      "level": 3,
+      "where": "China",
+      "fact": "Thousands of Buddhist carvings near Datong."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Amsterdam",
+      "lat": 52.35,
+      "lon": 4.91,
+      "level": 1,
+      "where": "Netherlands"
+    },
+    {
+      "region": "seasia",
+      "name": "Malacca",
+      "lat": 2.19,
+      "lon": 102.25,
+      "level": 2,
+      "where": "Malaysia",
+      "clue": "The strait port the Portuguese seized in 1511"
+    },
+    {
+      "region": "usa",
+      "name": "Key West",
+      "lat": 24.56,
+      "lon": -81.78,
+      "level": 2,
+      "where": "Florida",
+      "fact": "The southernmost city in the contiguous United States."
+    },
+    {
+      "region": "oceania",
+      "name": "Lord Howe Island",
+      "lat": -31.55,
+      "lon": 159.08,
+      "level": 3,
+      "where": "Australia",
+      "fact": "A crescent-shaped volcanic island in the Tasman Sea."
+    },
+    {
+      "region": "south",
+      "name": "Mendoza",
+      "lat": -32.88,
+      "lon": -68.82,
+      "level": 3,
+      "where": "Argentina"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Pittsburgh",
+      "lat": 40.43,
+      "lon": -80,
+      "level": 2,
+      "where": "Pennsylvania"
+    },
+    {
+      "region": "europe",
+      "name": "Turin",
+      "lat": 45.08,
+      "lon": 7.68,
+      "level": 2,
+      "where": "Italy",
+      "clue": "The first capital of unified Italy and home of Fiat"
+    },
+    {
+      "region": "latin",
+      "name": "Tulum",
+      "lat": 20.21,
+      "lon": -87.43,
+      "level": 2,
+      "where": "Mexico",
+      "fact": "Maya ruins on a cliff above the Caribbean."
+    },
+    {
+      "region": "oceania",
+      "name": "Puncak Jaya",
+      "lat": -4.08,
+      "lon": 137.18,
+      "level": 3,
+      "where": "Indonesia",
+      "clue": "The highest island peak on Earth"
+    },
+    {
+      "region": "seasia",
+      "name": "Da Lat",
+      "lat": 11.94,
+      "lon": 108.44,
+      "level": 3,
+      "where": "Vietnam",
+      "fact": "A cool hill town in Vietnam's highlands, developed by the French."
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "Acapulco",
+      "lat": 16.86,
+      "lon": -99.89,
+      "level": 2,
+      "where": "Mexico",
+      "fact": "Cliff divers leap into the sea at La Quebrada in this Pacific resort."
+    },
+    { "region": "usa", "name": "Portland, OR", "lat": 45.52, "lon": -122.68, "level": 2 },
+    {
+      "region": "india",
+      "name": "Colombo",
+      "lat": 6.93,
+      "lon": 79.86,
+      "level": 2,
+      "where": "Sri Lanka"
+    },
+    {
+      "region": "mideast",
+      "name": "Hattusa",
+      "lat": 40.02,
+      "lon": 34.62,
+      "level": 3,
+      "where": "Turkey",
+      "clue": "The capital of the Hittite Empire"
+    },
+    {
+      "region": "eastasia",
+      "name": "Jeonju",
+      "lat": 35.82,
+      "lon": 127.15,
+      "level": 3,
+      "where": "South Korea",
+      "fact": "A Korean city famous for bibimbap and hanok houses."
+    }
+  ],
+  [
+    {
+      "region": "seasia",
+      "name": "Phuket",
+      "lat": 7.89,
+      "lon": 98.4,
+      "level": 1,
+      "where": "Thailand",
+      "clue": "Thailand's largest island"
+    },
+    {
+      "region": "eastasia",
+      "name": "Guilin",
+      "lat": 25.27,
+      "lon": 110.28,
+      "level": 2,
+      "where": "China",
+      "fact": "Limestone peaks rise along the Li River here."
+    },
+    {
+      "region": "oceania",
+      "name": "Mount Kosciuszko",
+      "lat": -36.46,
+      "lon": 148.26,
+      "level": 2,
+      "where": "Australia",
+      "clue": "The highest mountain on mainland Australia"
+    },
+    {
+      "region": "europe",
+      "name": "Skopje",
+      "lat": 42,
+      "lon": 21.43,
+      "level": 3,
+      "where": "North Macedonia",
+      "clue": "The capital of North Macedonia"
+    },
+    {
+      "region": "south",
+      "name": "Córdoba",
+      "lat": -31.4,
+      "lon": -64.18,
+      "level": 3,
+      "where": "Argentina"
+    }
+  ],
+  [
+    {
+      "region": "south",
+      "name": "Lake Titicaca",
+      "lat": -15.82,
+      "lon": -69.32,
+      "level": 1,
+      "where": "Peru and Bolivia",
+      "clue": "The great high-altitude lake shared by Peru and Bolivia"
+    },
+    {
+      "region": "europe",
+      "name": "Bonn",
+      "lat": 50.74,
+      "lon": 7.1,
+      "level": 2,
+      "where": "Germany",
+      "clue": "Beethoven's birthplace and the capital of West Germany"
+    },
+    {
+      "region": "africa",
+      "name": "Benguela",
+      "lat": -12.55,
+      "lon": 13.42,
+      "level": 3,
+      "where": "Angola",
+      "fact": "A historic port city on Angola's Atlantic coast."
+    },
+    {
+      "region": "usa",
+      "name": "Jacksonville",
+      "lat": 30.33,
+      "lon": -81.67,
+      "level": 3,
+      "where": "Florida"
+    },
+    {
+      "region": "eastasia",
+      "name": "Sendai",
+      "lat": 38.27,
+      "lon": 140.87,
+      "level": 3,
+      "where": "Japan",
+      "fact": "The largest city in Japan's Tōhoku region."
+    }
+  ],
+  [
+    {
+      "region": "eastasia",
+      "name": "Mount Fuji",
+      "lat": 35.36,
+      "lon": 138.73,
+      "level": 1,
+      "where": "Japan",
+      "clue": "The highest mountain in Japan"
+    },
+    {
+      "region": "oceania",
+      "name": "Hobbiton",
+      "lat": -37.86,
+      "lon": 175.68,
+      "level": 2,
+      "where": "New Zealand",
+      "clue": "The film set built for the Shire"
+    },
+    {
+      "region": "latin",
+      "name": "San José",
+      "lat": 9.93,
+      "lon": -84.08,
+      "level": 2,
+      "where": "Costa Rica",
+      "clue": "The capital of Costa Rica"
+    },
+    {
+      "region": "europe",
+      "name": "Plovdiv",
+      "lat": 42.14,
+      "lon": 24.74,
+      "level": 3,
+      "where": "Bulgaria",
+      "fact": "One of Europe's oldest cities, in Bulgaria."
+    },
+    {
+      "region": "africa",
+      "name": "Saint-Louis",
+      "lat": 16.03,
+      "lon": -16.5,
+      "level": 3,
+      "where": "Senegal",
+      "fact": "The former capital of French West Africa."
+    }
+  ]
+]

@@ -1,0 +1,1110 @@
+[
+  {
+    "region": "usa",
+    "name": "Statue of Liberty",
+    "lat": 40.69,
+    "lon": -74.04,
+    "level": 1,
+    "where": "New York",
+    "fact": "A gift from France, dedicated in New York Harbor in 1886."
+  },
+  {
+    "region": "usa",
+    "name": "Grand Canyon",
+    "lat": 36.1,
+    "lon": -112.1,
+    "level": 1,
+    "where": "Arizona",
+    "fact": "The Colorado River carved this gorge, about a mile deep."
+  },
+  {
+    "region": "usa",
+    "name": "Golden Gate Bridge",
+    "lat": 37.82,
+    "lon": -122.48,
+    "level": 1,
+    "where": "California",
+    "fact": "This orange suspension bridge opened in San Francisco in 1937."
+  },
+  {
+    "region": "usa",
+    "name": "Mount Rushmore",
+    "lat": 43.88,
+    "lon": -103.46,
+    "level": 1,
+    "where": "South Dakota",
+    "fact": "Four presidents' faces are carved into this South Dakota mountainside."
+  },
+  {
+    "region": "usa",
+    "name": "Niagara Falls",
+    "lat": 43.08,
+    "lon": -79.07,
+    "level": 1,
+    "where": "United States and Canada",
+    "fact": "These falls on the border with Canada are fed by Lake Erie."
+  },
+  {
+    "region": "usa",
+    "name": "Kennedy Space Center",
+    "lat": 28.52,
+    "lon": -80.65,
+    "level": 1,
+    "where": "Florida",
+    "clue": "Where Apollo 11 lifted off for the Moon in 1969"
+  },
+  {
+    "region": "usa",
+    "name": "Philadelphia",
+    "lat": 39.95,
+    "lon": -75.16,
+    "level": 1,
+    "where": "Pennsylvania",
+    "clue": "Where the Declaration of Independence was adopted in 1776"
+  },
+  {
+    "region": "usa",
+    "name": "Kitty Hawk",
+    "lat": 36.01,
+    "lon": -75.67,
+    "level": 1,
+    "where": "North Carolina",
+    "clue": "Where the Wright brothers made their first powered flight in 1903"
+  },
+  {
+    "region": "usa",
+    "name": "Old Faithful",
+    "lat": 44.46,
+    "lon": -110.83,
+    "level": 1,
+    "where": "Wyoming",
+    "fact": "This Yellowstone geyser erupts about every hour and a half."
+  },
+  {
+    "region": "usa",
+    "name": "Hoover Dam",
+    "lat": 36.02,
+    "lon": -114.74,
+    "level": 1,
+    "where": "Nevada and Arizona",
+    "fact": "This dam on the Colorado River created Lake Mead."
+  },
+  {
+    "region": "usa",
+    "name": "Gateway Arch",
+    "lat": 38.62,
+    "lon": -90.18,
+    "level": 2,
+    "where": "Missouri",
+    "fact": "This 630-foot steel arch stands beside the Mississippi in St. Louis."
+  },
+  {
+    "region": "usa",
+    "name": "The Alamo",
+    "lat": 29.43,
+    "lon": -98.49,
+    "level": 1,
+    "where": "Texas",
+    "fact": "Texan defenders held this old mission in San Antonio in 1836."
+  },
+  {
+    "region": "usa",
+    "name": "Space Needle",
+    "lat": 47.62,
+    "lon": -122.35,
+    "level": 1,
+    "where": "Washington",
+    "fact": "Seattle built this tower for the 1962 World's Fair."
+  },
+  {
+    "region": "usa",
+    "name": "Mount St. Helens",
+    "lat": 46.2,
+    "lon": -122.19,
+    "level": 2,
+    "where": "Washington",
+    "fact": "This Washington volcano erupted in May 1980."
+  },
+  {
+    "region": "usa",
+    "name": "Badwater Basin",
+    "lat": 36.25,
+    "lon": -116.83,
+    "level": 2,
+    "where": "California",
+    "clue": "The lowest point in North America, in Death Valley"
+  },
+  {
+    "region": "usa",
+    "name": "Gettysburg",
+    "lat": 39.82,
+    "lon": -77.23,
+    "level": 1,
+    "where": "Pennsylvania",
+    "clue": "Where Lincoln gave his famous 1863 address after a Civil War battle"
+  },
+  {
+    "region": "usa",
+    "name": "Graceland",
+    "lat": 35.05,
+    "lon": -90.03,
+    "level": 2,
+    "where": "Tennessee",
+    "fact": "Elvis Presley's home in Memphis."
+  },
+  {
+    "region": "usa",
+    "name": "Crater Lake",
+    "lat": 42.94,
+    "lon": -122.11,
+    "level": 2,
+    "where": "Oregon",
+    "clue": "The deepest lake in the United States"
+  },
+  {
+    "region": "usa",
+    "name": "Plymouth Rock",
+    "lat": 41.96,
+    "lon": -70.66,
+    "level": 2,
+    "where": "Massachusetts",
+    "fact": "Marks the spot where Pilgrims are said to have landed in 1620."
+  },
+  {
+    "region": "usa",
+    "name": "Indianapolis Motor Speedway",
+    "lat": 39.79,
+    "lon": -86.23,
+    "level": 2,
+    "where": "Indiana",
+    "fact": "Home of the 500-mile race first run in 1911."
+  },
+  {
+    "region": "usa",
+    "name": "Green Bay",
+    "lat": 44.5,
+    "lon": -88.06,
+    "level": 2,
+    "where": "Wisconsin",
+    "clue": "Home of the Packers football team"
+  },
+  {
+    "region": "usa",
+    "name": "Lake Tahoe",
+    "lat": 39.08,
+    "lon": -120.03,
+    "level": 2,
+    "where": "California and Nevada",
+    "fact": "This alpine lake straddles the California and Nevada line."
+  },
+  {
+    "region": "usa",
+    "name": "Key West",
+    "lat": 24.56,
+    "lon": -81.78,
+    "level": 2,
+    "where": "Florida",
+    "fact": "The southernmost city in the contiguous United States."
+  },
+  {
+    "region": "usa",
+    "name": "Churchill Downs",
+    "lat": 38.2,
+    "lon": -85.77,
+    "level": 2,
+    "where": "Kentucky",
+    "clue": "Where the Kentucky Derby has been run since 1875"
+  },
+  {
+    "region": "usa",
+    "name": "Mount Whitney",
+    "lat": 36.58,
+    "lon": -118.29,
+    "level": 2,
+    "where": "California",
+    "clue": "The highest peak in the contiguous United States"
+  },
+  {
+    "region": "usa",
+    "name": "Four Corners",
+    "lat": 37,
+    "lon": -109.05,
+    "level": 2,
+    "where": "Arizona, Utah, Colorado, New Mexico",
+    "clue": "The only place where four US states meet"
+  },
+  {
+    "region": "usa",
+    "name": "Promontory Summit",
+    "lat": 41.62,
+    "lon": -112.55,
+    "level": 3,
+    "where": "Utah",
+    "clue": "Where the golden spike completed the first transcontinental railroad in 1869"
+  },
+  {
+    "region": "usa",
+    "name": "Seneca Falls",
+    "lat": 42.91,
+    "lon": -76.8,
+    "level": 3,
+    "where": "New York",
+    "clue": "Where the first women's rights convention met in 1848"
+  },
+  {
+    "region": "usa",
+    "name": "Menlo Park",
+    "lat": 40.57,
+    "lon": -74.34,
+    "level": 3,
+    "where": "New Jersey",
+    "clue": "Where Thomas Edison developed his practical light bulb"
+  },
+  {
+    "region": "usa",
+    "name": "Cahokia",
+    "lat": 38.65,
+    "lon": -90.06,
+    "level": 3,
+    "where": "Illinois",
+    "fact": "The largest pre-Columbian city north of Mexico stood here."
+  },
+  {
+    "region": "usa",
+    "name": "Mesa Verde",
+    "lat": 37.26,
+    "lon": -108.49,
+    "level": 3,
+    "where": "Colorado",
+    "fact": "Ancestral Pueblo people built cliff dwellings in this Colorado park."
+  },
+  {
+    "region": "usa",
+    "name": "Meteor Crater",
+    "lat": 35.03,
+    "lon": -111.02,
+    "level": 3,
+    "where": "Arizona",
+    "fact": "An iron meteorite blasted this Arizona crater about 50,000 years ago."
+  },
+  {
+    "region": "usa",
+    "name": "Carlsbad Caverns",
+    "lat": 32.18,
+    "lon": -104.44,
+    "level": 3,
+    "where": "New Mexico",
+    "fact": "Thousands of bats fly out of these New Mexico caves at dusk."
+  },
+  {
+    "region": "usa",
+    "name": "Mammoth Cave",
+    "lat": 37.19,
+    "lon": -86.1,
+    "level": 3,
+    "where": "Kentucky",
+    "clue": "The longest known cave system in the world"
+  },
+  {
+    "region": "usa",
+    "name": "Cadillac Mountain",
+    "lat": 44.35,
+    "lon": -68.22,
+    "level": 3,
+    "where": "Maine",
+    "clue": "The highest point on the US North Atlantic coast"
+  },
+  {
+    "region": "usa",
+    "name": "Mount Mitchell",
+    "lat": 35.76,
+    "lon": -82.26,
+    "level": 3,
+    "where": "North Carolina",
+    "clue": "The highest peak east of the Mississippi"
+  },
+  {
+    "region": "usa",
+    "name": "Appomattox Court House",
+    "lat": 37.38,
+    "lon": -78.8,
+    "level": 3,
+    "where": "Virginia",
+    "clue": "Where Robert E. Lee surrendered to Ulysses S. Grant in 1865"
+  },
+  {
+    "region": "usa",
+    "name": "Fort Sumter",
+    "lat": 32.75,
+    "lon": -79.87,
+    "level": 2,
+    "where": "South Carolina",
+    "clue": "Where the first shots of the Civil War were fired in 1861"
+  },
+  {
+    "region": "usa",
+    "name": "Harpers Ferry",
+    "lat": 39.33,
+    "lon": -77.74,
+    "level": 3,
+    "where": "West Virginia",
+    "clue": "Where John Brown raided a federal armory in 1859"
+  },
+  {
+    "region": "usa",
+    "name": "Yorktown",
+    "lat": 37.23,
+    "lon": -76.51,
+    "level": 3,
+    "where": "Virginia",
+    "clue": "Where the British surrendered in 1781, ending major fighting in the Revolution"
+  },
+  {
+    "region": "usa",
+    "name": "Jamestown",
+    "lat": 37.21,
+    "lon": -76.78,
+    "level": 2,
+    "where": "Virginia",
+    "clue": "The first permanent English settlement in America, founded in 1607"
+  },
+  {
+    "region": "usa",
+    "name": "Lake Itasca",
+    "lat": 47.22,
+    "lon": -95.21,
+    "level": 3,
+    "where": "Minnesota",
+    "clue": "The source of the Mississippi River"
+  },
+  {
+    "region": "usa",
+    "name": "Devils Tower",
+    "lat": 44.59,
+    "lon": -104.72,
+    "level": 2,
+    "where": "Wyoming",
+    "fact": "This Wyoming rock tower became the first US national monument in 1906."
+  },
+  {
+    "region": "usa",
+    "name": "Bonneville Salt Flats",
+    "lat": 40.8,
+    "lon": -113.8,
+    "level": 3,
+    "where": "Utah",
+    "fact": "Land speed records have been set on this Utah salt flat."
+  },
+  {
+    "region": "usa",
+    "name": "Roswell",
+    "lat": 33.39,
+    "lon": -104.52,
+    "level": 1,
+    "where": "New Mexico",
+    "clue": "The New Mexico town famous for a 1947 UFO story"
+  },
+  {
+    "region": "usa",
+    "name": "Dodge City",
+    "lat": 37.76,
+    "lon": -100.02,
+    "level": 3,
+    "where": "Kansas",
+    "fact": "A cattle town of the Old West in Kansas."
+  },
+  {
+    "region": "usa",
+    "name": "Tombstone",
+    "lat": 31.72,
+    "lon": -110.06,
+    "level": 3,
+    "where": "Arizona",
+    "clue": "Where the 1881 gunfight at the O.K. Corral took place"
+  },
+  {
+    "region": "usa",
+    "name": "Woodstock",
+    "lat": 41.7,
+    "lon": -74.88,
+    "level": 2,
+    "where": "New York",
+    "clue": "Where the 1969 Woodstock music festival was held"
+  },
+  {
+    "region": "usa",
+    "name": "Lake Placid",
+    "lat": 44.28,
+    "lon": -73.99,
+    "level": 3,
+    "where": "New York",
+    "clue": "Where US hockey beat the Soviet Union in the 1980 Miracle on Ice"
+  },
+  {
+    "region": "usa",
+    "name": "Cooperstown",
+    "lat": 42.7,
+    "lon": -74.92,
+    "level": 3,
+    "where": "New York",
+    "clue": "Home of the National Baseball Hall of Fame"
+  },
+  {
+    "region": "usa",
+    "name": "Canton",
+    "lat": 40.82,
+    "lon": -81.4,
+    "level": 3,
+    "where": "Ohio",
+    "clue": "Home of the Pro Football Hall of Fame"
+  },
+  {
+    "region": "usa",
+    "name": "Monticello",
+    "lat": 38.01,
+    "lon": -78.45,
+    "level": 2,
+    "where": "Virginia",
+    "fact": "Thomas Jefferson designed and lived in this Virginia home."
+  },
+  {
+    "region": "usa",
+    "name": "Mount Vernon",
+    "lat": 38.71,
+    "lon": -77.09,
+    "level": 2,
+    "where": "Virginia",
+    "fact": "George Washington's estate on the Potomac."
+  },
+  {
+    "region": "usa",
+    "name": "Mackinac Bridge",
+    "lat": 45.82,
+    "lon": -84.73,
+    "level": 3,
+    "where": "Michigan",
+    "fact": "This five-mile bridge joins Michigan's two peninsulas."
+  },
+  {
+    "region": "usa",
+    "name": "Sears Tower",
+    "lat": 41.88,
+    "lon": -87.64,
+    "level": 2,
+    "where": "Illinois",
+    "clue": "The world's tallest building from 1973 to 1998"
+  },
+  {
+    "region": "usa",
+    "name": "Very Large Array",
+    "lat": 34.08,
+    "lon": -107.62,
+    "level": 3,
+    "where": "New Mexico",
+    "fact": "Twenty-seven radio dishes study the sky from this New Mexico plain."
+  },
+  {
+    "region": "usa",
+    "name": "Oak Ridge",
+    "lat": 36.01,
+    "lon": -84.26,
+    "level": 3,
+    "where": "Tennessee",
+    "clue": "The secret Tennessee city built for the Manhattan Project"
+  },
+  {
+    "region": "usa",
+    "name": "Hannibal",
+    "lat": 39.7,
+    "lon": -91.38,
+    "level": 3,
+    "where": "Missouri",
+    "clue": "Mark Twain's boyhood home on the Mississippi"
+  },
+  {
+    "region": "usa",
+    "name": "Independence",
+    "lat": 39.09,
+    "lon": -94.41,
+    "level": 3,
+    "where": "Missouri",
+    "clue": "A main starting point of the Oregon Trail, in Missouri"
+  },
+  {
+    "region": "usa",
+    "name": "Great Salt Lake",
+    "lat": 41.17,
+    "lon": -112.58,
+    "level": 2,
+    "where": "Utah",
+    "fact": "The largest saltwater lake in the Western Hemisphere."
+  },
+  {
+    "region": "usa",
+    "name": "Mount Rainier",
+    "lat": 46.85,
+    "lon": -121.76,
+    "level": 2,
+    "where": "Washington",
+    "fact": "This glaciated volcano towers southeast of Seattle."
+  },
+  {
+    "region": "usa",
+    "name": "Pikes Peak",
+    "lat": 38.84,
+    "lon": -105.04,
+    "level": 3,
+    "where": "Colorado",
+    "fact": "The view from this Colorado summit inspired \"America the Beautiful.\""
+  },
+  {
+    "region": "usa",
+    "name": "Cape Hatteras",
+    "lat": 35.25,
+    "lon": -75.53,
+    "level": 3,
+    "where": "North Carolina",
+    "fact": "Its black-and-white striped lighthouse was moved inland in 1999."
+  },
+  {
+    "region": "usa",
+    "name": "St. Augustine",
+    "lat": 29.89,
+    "lon": -81.31,
+    "level": 3,
+    "where": "Florida",
+    "clue": "The oldest continuously inhabited European-founded city in the US"
+  },
+  {
+    "region": "usa",
+    "name": "Santa Fe",
+    "lat": 35.67,
+    "lon": -105.97,
+    "level": 3,
+    "where": "New Mexico",
+    "clue": "The highest state capital in the US"
+  },
+  {
+    "region": "usa",
+    "name": "Duluth",
+    "lat": 46.78,
+    "lon": -92.11,
+    "level": 3,
+    "where": "Minnesota",
+    "fact": "A port at the western tip of Lake Superior."
+  },
+  {
+    "region": "usa",
+    "name": "Asheville",
+    "lat": 35.54,
+    "lon": -82.55,
+    "level": 3,
+    "where": "North Carolina",
+    "clue": "Home of Biltmore, the largest privately owned house in the US"
+  },
+  {
+    "region": "usa",
+    "name": "Montgomery",
+    "lat": 32.37,
+    "lon": -86.3,
+    "level": 2,
+    "where": "Alabama",
+    "clue": "Where Rosa Parks refused to give up her bus seat in 1955"
+  },
+  {
+    "region": "usa",
+    "name": "Little Bighorn",
+    "lat": 45.57,
+    "lon": -107.43,
+    "level": 3,
+    "where": "Montana",
+    "clue": "Where Lakota and Cheyenne warriors defeated Custer in 1876"
+  },
+  {
+    "region": "usa",
+    "name": "Galveston",
+    "lat": 29.3,
+    "lon": -94.79,
+    "level": 3,
+    "where": "Texas",
+    "fact": "A 1900 hurricane devastated this Texas island city."
+  },
+  {
+    "region": "usa",
+    "name": "Burlington",
+    "lat": 44.48,
+    "lon": -73.21,
+    "level": 3,
+    "where": "Vermont",
+    "clue": "Vermont's largest city, on Lake Champlain"
+  },
+  {
+    "region": "usa",
+    "name": "Portland, Maine",
+    "lat": 43.66,
+    "lon": -70.25,
+    "level": 3,
+    "where": "Maine",
+    "clue": "Maine's largest city"
+  },
+  {
+    "region": "usa",
+    "name": "Hershey",
+    "lat": 40.28,
+    "lon": -76.65,
+    "level": 3,
+    "where": "Pennsylvania",
+    "clue": "The Pennsylvania town built around a chocolate factory"
+  },
+  {
+    "region": "usa",
+    "name": "Dayton",
+    "lat": 39.77,
+    "lon": -84.2,
+    "level": 3,
+    "where": "Ohio",
+    "clue": "The Ohio hometown of the Wright brothers"
+  },
+  {
+    "region": "usa",
+    "name": "Springfield",
+    "lat": 39.8,
+    "lon": -89.64,
+    "level": 3,
+    "where": "Illinois",
+    "clue": "Where Abraham Lincoln practiced law before becoming president"
+  },
+  {
+    "region": "usa",
+    "name": "Lubbock",
+    "lat": 33.59,
+    "lon": -101.84,
+    "level": 3,
+    "where": "Texas",
+    "clue": "Buddy Holly's hometown in West Texas"
+  },
+  {
+    "region": "usa",
+    "name": "Tuskegee",
+    "lat": 32.46,
+    "lon": -85.68,
+    "level": 3,
+    "where": "Alabama",
+    "clue": "Where America's first Black military pilots trained"
+  },
+  {
+    "region": "usa",
+    "name": "Monterey",
+    "lat": 36.6,
+    "lon": -121.89,
+    "level": 3,
+    "where": "California",
+    "fact": "John Steinbeck set Cannery Row in this California port."
+  },
+  {
+    "region": "usa",
+    "name": "Coeur d'Alene",
+    "lat": 47.69,
+    "lon": -116.78,
+    "level": 3,
+    "where": "Idaho",
+    "fact": "An Idaho lake town near the Washington border."
+  },
+  {
+    "region": "usa",
+    "name": "Marfa",
+    "lat": 30.31,
+    "lon": -104.02,
+    "level": 3,
+    "where": "Texas",
+    "fact": "A small West Texas town known for art and mysterious lights."
+  },
+  {
+    "region": "usa",
+    "name": "Seattle",
+    "lat": 47.57,
+    "lon": -122.34,
+    "level": 1,
+    "where": "Washington"
+  },
+  { "region": "usa", "name": "Portland, OR", "lat": 45.52, "lon": -122.68, "level": 2 },
+  { "region": "usa", "name": "Boise", "lat": 43.61, "lon": -116.23, "level": 3, "where": "Idaho" },
+  {
+    "region": "usa",
+    "name": "Spokane",
+    "lat": 47.67,
+    "lon": -117.42,
+    "level": 3,
+    "where": "Washington"
+  },
+  {
+    "region": "usa",
+    "name": "Billings",
+    "lat": 45.79,
+    "lon": -108.54,
+    "level": 3,
+    "where": "Montana"
+  },
+  {
+    "region": "usa",
+    "name": "Salt Lake City",
+    "lat": 40.78,
+    "lon": -111.93,
+    "level": 3,
+    "where": "Utah"
+  },
+  { "region": "usa", "name": "Reno", "lat": 39.53, "lon": -119.82, "level": 3, "where": "Nevada" },
+  {
+    "region": "usa",
+    "name": "Las Vegas",
+    "lat": 36.21,
+    "lon": -115.22,
+    "level": 1,
+    "where": "Nevada"
+  },
+  {
+    "region": "usa",
+    "name": "Sacramento",
+    "lat": 38.58,
+    "lon": -121.47,
+    "level": 2,
+    "where": "California"
+  },
+  {
+    "region": "usa",
+    "name": "San Francisco",
+    "lat": 37.77,
+    "lon": -122.42,
+    "level": 1,
+    "where": "California"
+  },
+  {
+    "region": "usa",
+    "name": "Los Angeles",
+    "lat": 33.99,
+    "lon": -118.18,
+    "level": 1,
+    "where": "California"
+  },
+  {
+    "region": "usa",
+    "name": "San Diego",
+    "lat": 32.82,
+    "lon": -117.18,
+    "level": 2,
+    "where": "California"
+  },
+  {
+    "region": "usa",
+    "name": "Phoenix",
+    "lat": 33.54,
+    "lon": -112.07,
+    "level": 2,
+    "where": "Arizona"
+  },
+  {
+    "region": "usa",
+    "name": "Tucson",
+    "lat": 32.21,
+    "lon": -110.89,
+    "level": 3,
+    "where": "Arizona"
+  },
+  {
+    "region": "usa",
+    "name": "Albuquerque",
+    "lat": 35.1,
+    "lon": -106.64,
+    "level": 3,
+    "where": "New Mexico"
+  },
+  {
+    "region": "usa",
+    "name": "El Paso",
+    "lat": 31.78,
+    "lon": -106.51,
+    "level": 3,
+    "where": "Texas"
+  },
+  {
+    "region": "usa",
+    "name": "Denver",
+    "lat": 39.74,
+    "lon": -104.99,
+    "level": 1,
+    "where": "Colorado"
+  },
+  {
+    "region": "usa",
+    "name": "Cheyenne",
+    "lat": 41.14,
+    "lon": -104.82,
+    "level": 3,
+    "where": "Wyoming"
+  },
+  {
+    "region": "usa",
+    "name": "Rapid City",
+    "lat": 44.08,
+    "lon": -103.23,
+    "level": 3,
+    "where": "South Dakota"
+  },
+  {
+    "region": "usa",
+    "name": "Fargo",
+    "lat": 46.88,
+    "lon": -96.79,
+    "level": 3,
+    "where": "North Dakota"
+  },
+  {
+    "region": "usa",
+    "name": "Omaha",
+    "lat": 41.24,
+    "lon": -96.01,
+    "level": 3,
+    "where": "Nebraska"
+  },
+  {
+    "region": "usa",
+    "name": "Minneapolis",
+    "lat": 44.98,
+    "lon": -93.25,
+    "level": 2,
+    "where": "Minnesota"
+  },
+  {
+    "region": "usa",
+    "name": "Des Moines",
+    "lat": 41.58,
+    "lon": -93.62,
+    "level": 3,
+    "where": "Iowa"
+  },
+  {
+    "region": "usa",
+    "name": "Kansas City",
+    "lat": 39.11,
+    "lon": -94.61,
+    "level": 3,
+    "where": "Missouri"
+  },
+  {
+    "region": "usa",
+    "name": "Wichita",
+    "lat": 37.72,
+    "lon": -97.33,
+    "level": 3,
+    "where": "Kansas"
+  },
+  { "region": "usa", "name": "Oklahoma City", "lat": 35.47, "lon": -97.52, "level": 3 },
+  {
+    "region": "usa",
+    "name": "Tulsa",
+    "lat": 36.12,
+    "lon": -95.93,
+    "level": 3,
+    "where": "Oklahoma"
+  },
+  { "region": "usa", "name": "Dallas", "lat": 32.82, "lon": -96.84, "level": 1, "where": "Texas" },
+  { "region": "usa", "name": "Austin", "lat": 30.27, "lon": -97.74, "level": 3, "where": "Texas" },
+  {
+    "region": "usa",
+    "name": "San Antonio",
+    "lat": 29.49,
+    "lon": -98.51,
+    "level": 3,
+    "where": "Texas"
+  },
+  { "region": "usa", "name": "Houston", "lat": 29.82, "lon": -95.34, "level": 1, "where": "Texas" },
+  {
+    "region": "usa",
+    "name": "Little Rock",
+    "lat": 34.74,
+    "lon": -92.33,
+    "level": 3,
+    "where": "Arkansas"
+  },
+  {
+    "region": "usa",
+    "name": "St. Louis",
+    "lat": 38.64,
+    "lon": -90.24,
+    "level": 2,
+    "where": "Missouri"
+  },
+  {
+    "region": "usa",
+    "name": "Chicago",
+    "lat": 41.83,
+    "lon": -87.75,
+    "level": 1,
+    "where": "Illinois"
+  },
+  {
+    "region": "usa",
+    "name": "Milwaukee",
+    "lat": 43.05,
+    "lon": -87.92,
+    "level": 3,
+    "where": "Wisconsin"
+  },
+  {
+    "region": "usa",
+    "name": "Indianapolis",
+    "lat": 39.75,
+    "lon": -86.17,
+    "level": 3,
+    "where": "Indiana"
+  },
+  {
+    "region": "usa",
+    "name": "Detroit",
+    "lat": 42.33,
+    "lon": -83.08,
+    "level": 2,
+    "where": "Michigan"
+  },
+  { "region": "usa", "name": "Cleveland", "lat": 41.47, "lon": -81.7, "level": 2, "where": "Ohio" },
+  {
+    "region": "usa",
+    "name": "Cincinnati",
+    "lat": 39.16,
+    "lon": -84.46,
+    "level": 2,
+    "where": "Ohio"
+  },
+  {
+    "region": "usa",
+    "name": "Louisville",
+    "lat": 38.23,
+    "lon": -85.75,
+    "level": 3,
+    "where": "Kentucky"
+  },
+  {
+    "region": "usa",
+    "name": "Nashville",
+    "lat": 36.17,
+    "lon": -86.78,
+    "level": 3,
+    "where": "Tennessee"
+  },
+  {
+    "region": "usa",
+    "name": "Memphis",
+    "lat": 35.12,
+    "lon": -90,
+    "level": 3,
+    "where": "Tennessee"
+  },
+  {
+    "region": "usa",
+    "name": "Birmingham",
+    "lat": 33.53,
+    "lon": -86.82,
+    "level": 3,
+    "where": "Alabama"
+  },
+  {
+    "region": "usa",
+    "name": "Atlanta",
+    "lat": 33.83,
+    "lon": -84.4,
+    "level": 1,
+    "where": "Georgia"
+  },
+  {
+    "region": "usa",
+    "name": "New Orleans",
+    "lat": 30,
+    "lon": -90.04,
+    "level": 1,
+    "where": "Louisiana"
+  },
+  {
+    "region": "usa",
+    "name": "Jacksonville",
+    "lat": 30.33,
+    "lon": -81.67,
+    "level": 3,
+    "where": "Florida"
+  },
+  {
+    "region": "usa",
+    "name": "Orlando",
+    "lat": 28.51,
+    "lon": -81.38,
+    "level": 3,
+    "where": "Florida"
+  },
+  { "region": "usa", "name": "Tampa", "lat": 27.95, "lon": -82.46, "level": 2, "where": "Florida" },
+  { "region": "usa", "name": "Miami", "lat": 25.79, "lon": -80.23, "level": 1, "where": "Florida" },
+  {
+    "region": "usa",
+    "name": "Savannah",
+    "lat": 32.02,
+    "lon": -81.11,
+    "level": 3,
+    "where": "Georgia"
+  },
+  {
+    "region": "usa",
+    "name": "Charleston",
+    "lat": 32.79,
+    "lon": -79.99,
+    "level": 3,
+    "where": "South Carolina"
+  },
+  {
+    "region": "usa",
+    "name": "Charlotte",
+    "lat": 35.21,
+    "lon": -80.83,
+    "level": 3,
+    "where": "North Carolina"
+  },
+  {
+    "region": "usa",
+    "name": "Raleigh",
+    "lat": 35.82,
+    "lon": -78.64,
+    "level": 3,
+    "where": "North Carolina"
+  },
+  {
+    "region": "usa",
+    "name": "Richmond",
+    "lat": 37.55,
+    "lon": -77.45,
+    "level": 3,
+    "where": "Virginia"
+  },
+  { "region": "usa", "name": "Washington, D.C.", "lat": 38.9, "lon": -77.01, "level": 1 },
+  {
+    "region": "usa",
+    "name": "Pittsburgh",
+    "lat": 40.43,
+    "lon": -80,
+    "level": 2,
+    "where": "Pennsylvania"
+  },
+  {
+    "region": "usa",
+    "name": "Buffalo",
+    "lat": 42.88,
+    "lon": -78.88,
+    "level": 3,
+    "where": "New York"
+  },
+  { "region": "usa", "name": "New York", "lat": 40.75, "lon": -73.98, "level": 1 },
+  {
+    "region": "usa",
+    "name": "Boston",
+    "lat": 42.33,
+    "lon": -71.07,
+    "level": 1,
+    "where": "Massachusetts"
+  }
+]

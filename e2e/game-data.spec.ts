@@ -22,10 +22,10 @@ test('offers to load view data again after a failure @phone', async ({ page }) =
   await page.goto('/play/crowflight?mode=local');
   const game = page.frameLocator('iframe');
   await expect(game.getByText("Part of this game couldn't load.")).toBeVisible();
-  await expect(game.locator('.c-land')).toHaveCount(0);
+  await expect(game.locator('.z-map-land')).toHaveCount(0);
   await page.unroute('**/data/maps/*');
   await game.getByRole('button', { name: 'Try again' }).click();
-  await expect(game.locator('.c-land')).toBeAttached();
+  await expect(game.locator('.z-map-land')).toBeAttached();
   await expect(game.locator('.c-pin')).toHaveCount(2);
   await expect(game.getByText("Part of this game couldn't load.")).toHaveCount(0);
 });

@@ -1,0 +1,458 @@
+[
+  [
+    {
+      "region": "eastasia",
+      "name": "Pyongyang",
+      "lat": 39.02,
+      "lon": 125.75,
+      "level": 1,
+      "where": "North Korea",
+      "clue": "The capital of North Korea"
+    },
+    {
+      "region": "europe",
+      "name": "Chernobyl",
+      "lat": 51.39,
+      "lon": 30.1,
+      "level": 2,
+      "where": "Ukraine",
+      "clue": "The site of the 1986 nuclear disaster"
+    },
+    {
+      "region": "seasia",
+      "name": "Ayutthaya",
+      "lat": 14.35,
+      "lon": 100.56,
+      "level": 3,
+      "where": "Thailand",
+      "clue": "The capital of Siam until 1767"
+    },
+    {
+      "region": "south",
+      "name": "Natal",
+      "lat": -5.78,
+      "lon": -35.24,
+      "level": 3,
+      "where": "Brazil"
+    },
+    {
+      "region": "usa",
+      "name": "Appomattox Court House",
+      "lat": 37.38,
+      "lon": -78.8,
+      "level": 3,
+      "where": "Virginia",
+      "clue": "Where Robert E. Lee surrendered to Ulysses S. Grant in 1865"
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Mount Rushmore",
+      "lat": 43.88,
+      "lon": -103.46,
+      "level": 1,
+      "where": "South Dakota",
+      "fact": "Four presidents' faces are carved into this South Dakota mountainside."
+    },
+    {
+      "region": "india",
+      "name": "Dhaka",
+      "lat": 23.73,
+      "lon": 90.41,
+      "level": 2,
+      "where": "Bangladesh"
+    },
+    {
+      "region": "africa",
+      "name": "Carthage",
+      "lat": 36.85,
+      "lon": 10.31,
+      "level": 2,
+      "where": "Tunisia",
+      "clue": "Hannibal's home city, Rome's great rival"
+    },
+    {
+      "region": "europe",
+      "name": "Constanța",
+      "lat": 44.18,
+      "lon": 28.65,
+      "level": 3,
+      "where": "Romania",
+      "fact": "Romania's main port on the Black Sea."
+    },
+    {
+      "region": "oceania",
+      "name": "Mount Wilhelm",
+      "lat": -5.78,
+      "lon": 145.03,
+      "level": 3,
+      "where": "Papua New Guinea",
+      "clue": "The highest mountain in Papua New Guinea"
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "Bodh Gaya",
+      "lat": 24.7,
+      "lon": 84.99,
+      "level": 2,
+      "where": "India",
+      "clue": "Where the Buddha is said to have attained enlightenment"
+    },
+    {
+      "region": "eastasia",
+      "name": "Sapporo",
+      "lat": 43.08,
+      "lon": 141.34,
+      "level": 2,
+      "where": "Japan"
+    },
+    {
+      "region": "africa",
+      "name": "Accra",
+      "lat": 5.55,
+      "lon": -0.22,
+      "level": 2,
+      "where": "Ghana"
+    },
+    {
+      "region": "europe",
+      "name": "Verdun",
+      "lat": 49.21,
+      "lon": 5.42,
+      "level": 3,
+      "where": "France",
+      "clue": "Site of the longest battle of World War I"
+    },
+    {
+      "region": "mideast",
+      "name": "Lake Sevan",
+      "lat": 40.31,
+      "lon": 45.35,
+      "level": 3,
+      "where": "Armenia",
+      "fact": "A high mountain lake in Armenia."
+    }
+  ],
+  [
+    {
+      "region": "mideast",
+      "name": "Persepolis",
+      "lat": 29.94,
+      "lon": 52.89,
+      "level": 1,
+      "where": "Iran",
+      "fact": "The ceremonial capital of the ancient Persian Empire."
+    },
+    {
+      "region": "africa",
+      "name": "Abuja",
+      "lat": 9.09,
+      "lon": 7.53,
+      "level": 2,
+      "where": "Nigeria"
+    },
+    {
+      "region": "usa",
+      "name": "Louisville",
+      "lat": 38.23,
+      "lon": -85.75,
+      "level": 3,
+      "where": "Kentucky"
+    },
+    {
+      "region": "europe",
+      "name": "Kinderdijk",
+      "lat": 51.88,
+      "lon": 4.63,
+      "level": 3,
+      "where": "Netherlands",
+      "fact": "Nineteen windmills that once drained Dutch polders."
+    },
+    {
+      "region": "eastasia",
+      "name": "Hakodate",
+      "lat": 41.77,
+      "lon": 140.73,
+      "level": 3,
+      "where": "Japan",
+      "fact": "A port at the southern end of Hokkaido."
+    }
+  ],
+  [
+    {
+      "region": "india",
+      "name": "Varanasi",
+      "lat": 25.32,
+      "lon": 83.01,
+      "level": 2,
+      "where": "India",
+      "fact": "Pilgrims bathe in the Ganges at this ancient holy city."
+    },
+    {
+      "region": "south",
+      "name": "Quito",
+      "lat": -0.21,
+      "lon": -78.5,
+      "level": 2,
+      "where": "Ecuador"
+    },
+    {
+      "region": "eastasia",
+      "name": "Shanhaiguan",
+      "lat": 40.01,
+      "lon": 119.75,
+      "level": 3,
+      "where": "China",
+      "clue": "Where the Great Wall meets the sea"
+    },
+    {
+      "region": "europe",
+      "name": "Leipzig",
+      "lat": 51.34,
+      "lon": 12.37,
+      "level": 3,
+      "where": "Germany",
+      "clue": "Where Johann Sebastian Bach worked for 27 years"
+    },
+    {
+      "region": "latin",
+      "name": "Santiago de Cuba",
+      "lat": 20.02,
+      "lon": -75.83,
+      "level": 3,
+      "where": "Cuba",
+      "clue": "Cuba's second city, near the island's eastern end"
+    }
+  ],
+  [
+    {
+      "region": "mideast",
+      "name": "Tehran",
+      "lat": 35.67,
+      "lon": 51.42,
+      "level": 1,
+      "where": "Iran"
+    },
+    {
+      "region": "europe",
+      "name": "Vilnius",
+      "lat": 54.68,
+      "lon": 25.32,
+      "level": 2,
+      "where": "Lithuania"
+    },
+    {
+      "region": "africa",
+      "name": "Elmina Castle",
+      "lat": 5.08,
+      "lon": -1.35,
+      "level": 3,
+      "where": "Ghana",
+      "fact": "The Portuguese built this fort on the Gold Coast in 1482."
+    },
+    {
+      "region": "eastasia",
+      "name": "Tainan",
+      "lat": 22.99,
+      "lon": 120.19,
+      "level": 3,
+      "where": "Taiwan",
+      "clue": "Taiwan's oldest city and former capital"
+    },
+    {
+      "region": "south",
+      "name": "Hand of the Desert",
+      "lat": -24.16,
+      "lon": -70.16,
+      "level": 3,
+      "where": "Chile",
+      "fact": "A giant sculpture of a hand rising from the Atacama."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Oslo",
+      "lat": 59.92,
+      "lon": 10.75,
+      "level": 1,
+      "where": "Norway"
+    },
+    {
+      "region": "usa",
+      "name": "Badwater Basin",
+      "lat": 36.25,
+      "lon": -116.83,
+      "level": 2,
+      "where": "California",
+      "clue": "The lowest point in North America, in Death Valley"
+    },
+    {
+      "region": "eastasia",
+      "name": "Jingdezhen",
+      "lat": 29.29,
+      "lon": 117.2,
+      "level": 3,
+      "where": "China",
+      "clue": "China's porcelain capital"
+    },
+    {
+      "region": "africa",
+      "name": "Gao",
+      "lat": 16.27,
+      "lon": -0.05,
+      "level": 3,
+      "where": "Mali",
+      "clue": "The capital of the Songhai Empire"
+    },
+    {
+      "region": "india",
+      "name": "Peshawar",
+      "lat": 34.01,
+      "lon": 71.57,
+      "level": 3,
+      "where": "Pakistan",
+      "fact": "A Pakistani city at the eastern end of the Khyber Pass."
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "Havana",
+      "lat": 23.14,
+      "lon": -82.36,
+      "level": 1,
+      "where": "Cuba",
+      "clue": "The capital of Cuba"
+    },
+    {
+      "region": "eastasia",
+      "name": "Fukuoka",
+      "lat": 33.6,
+      "lon": 130.41,
+      "level": 2,
+      "where": "Japan"
+    },
+    {
+      "region": "mideast",
+      "name": "Pasargadae",
+      "lat": 30.2,
+      "lon": 53.18,
+      "level": 3,
+      "where": "Iran",
+      "clue": "Where Cyrus the Great is buried"
+    },
+    {
+      "region": "africa",
+      "name": "Malabo",
+      "lat": 3.75,
+      "lon": 8.77,
+      "level": 3,
+      "where": "Equatorial Guinea",
+      "fact": "A port on Bioko island, long the capital of Equatorial Guinea."
+    },
+    {
+      "region": "europe",
+      "name": "Gdańsk",
+      "lat": 54.36,
+      "lon": 18.64,
+      "level": 3,
+      "where": "Poland"
+    }
+  ],
+  [
+    {
+      "region": "latin",
+      "name": "Panama Canal",
+      "lat": 9.12,
+      "lon": -79.75,
+      "level": 1,
+      "where": "Panama",
+      "fact": "Ships have crossed between the Atlantic and Pacific here since 1914."
+    },
+    {
+      "region": "usa",
+      "name": "Plymouth Rock",
+      "lat": 41.96,
+      "lon": -70.66,
+      "level": 2,
+      "where": "Massachusetts",
+      "fact": "Marks the spot where Pilgrims are said to have landed in 1620."
+    },
+    {
+      "region": "eastasia",
+      "name": "Aomori",
+      "lat": 40.82,
+      "lon": 140.75,
+      "level": 3,
+      "where": "Japan",
+      "fact": "A city in northern Honshu near the undersea tunnel to Hokkaido."
+    },
+    {
+      "region": "seasia",
+      "name": "Bandung",
+      "lat": -6.92,
+      "lon": 107.61,
+      "level": 3,
+      "where": "Indonesia",
+      "clue": "Where Asian and African nations met in 1955"
+    },
+    {
+      "region": "africa",
+      "name": "Mount Cameroon",
+      "lat": 4.22,
+      "lon": 9.17,
+      "level": 3,
+      "where": "Cameroon",
+      "clue": "The highest mountain in West Africa"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Istanbul",
+      "lat": 41.11,
+      "lon": 29.01,
+      "level": 1,
+      "where": "Turkey"
+    },
+    {
+      "region": "seasia",
+      "name": "Ho Chi Minh City",
+      "lat": 10.78,
+      "lon": 106.69,
+      "level": 2,
+      "where": "Vietnam"
+    },
+    {
+      "region": "usa",
+      "name": "Mount St. Helens",
+      "lat": 46.2,
+      "lon": -122.19,
+      "level": 2,
+      "where": "Washington",
+      "fact": "This Washington volcano erupted in May 1980."
+    },
+    {
+      "region": "south",
+      "name": "Tucumán",
+      "lat": -26.82,
+      "lon": -65.22,
+      "level": 3,
+      "where": "Argentina",
+      "clue": "Where Argentina declared independence in 1816"
+    },
+    {
+      "region": "latin",
+      "name": "Oaxaca",
+      "lat": 17.06,
+      "lon": -96.73,
+      "level": 3,
+      "where": "Mexico",
+      "clue": "The southern Mexican city famed for mole and mezcal"
+    }
+  ]
+]

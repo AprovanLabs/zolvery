@@ -1,0 +1,450 @@
+[
+  [
+    {
+      "region": "oceania",
+      "name": "Brisbane",
+      "lat": -27.47,
+      "lon": 153.03,
+      "level": 1,
+      "where": "Australia",
+      "clue": "The capital of Queensland"
+    },
+    {
+      "region": "seasia",
+      "name": "Bagan",
+      "lat": 21.17,
+      "lon": 94.86,
+      "level": 2,
+      "where": "Myanmar",
+      "fact": "Thousands of temples dot this plain in Myanmar."
+    },
+    {
+      "region": "europe",
+      "name": "Strasbourg",
+      "lat": 48.57,
+      "lon": 7.75,
+      "level": 2,
+      "where": "France",
+      "clue": "Seat of the European Parliament, on the Rhine"
+    },
+    {
+      "region": "south",
+      "name": "Boa Vista",
+      "lat": 2.82,
+      "lon": -60.67,
+      "level": 3,
+      "where": "Brazil",
+      "clue": "Brazil's northernmost state capital"
+    },
+    {
+      "region": "india",
+      "name": "Rann of Kutch",
+      "lat": 24.09,
+      "lon": 70.64,
+      "level": 3,
+      "where": "India",
+      "fact": "A vast white salt marsh in Gujarat."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Mont-Saint-Michel",
+      "lat": 48.64,
+      "lon": -1.51,
+      "level": 2,
+      "where": "France",
+      "fact": "An abbey on a tidal island off the coast of Normandy."
+    },
+    {
+      "region": "africa",
+      "name": "Tunis",
+      "lat": 36.8,
+      "lon": 10.18,
+      "level": 2,
+      "where": "Tunisia"
+    },
+    {
+      "region": "eastasia",
+      "name": "Kaifeng",
+      "lat": 34.8,
+      "lon": 114.35,
+      "level": 3,
+      "where": "China",
+      "clue": "The capital of the Northern Song dynasty"
+    },
+    {
+      "region": "oceania",
+      "name": "Whitsunday Island",
+      "lat": -20.25,
+      "lon": 148.97,
+      "level": 3,
+      "where": "Australia",
+      "fact": "Home of the white silica sands of Whitehaven Beach."
+    },
+    {
+      "region": "seasia",
+      "name": "Tonlé Sap",
+      "lat": 12.88,
+      "lon": 104.07,
+      "level": 3,
+      "where": "Cambodia",
+      "clue": "The largest freshwater lake in Southeast Asia"
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Andorra la Vella",
+      "lat": 42.51,
+      "lon": 1.52,
+      "level": 2,
+      "clue": "The capital of a small country in the Pyrenees"
+    },
+    { "region": "africa", "name": "Bamako", "lat": 12.65, "lon": -8, "level": 2, "where": "Mali" },
+    {
+      "region": "seasia",
+      "name": "Mandalay",
+      "lat": 21.97,
+      "lon": 96.08,
+      "level": 2,
+      "where": "Myanmar",
+      "clue": "The last royal capital of Burma"
+    },
+    {
+      "region": "india",
+      "name": "Madurai",
+      "lat": 9.92,
+      "lon": 78.12,
+      "level": 3,
+      "where": "India",
+      "clue": "Home of the towering, colorful Meenakshi Temple"
+    },
+    {
+      "region": "usa",
+      "name": "Raleigh",
+      "lat": 35.82,
+      "lon": -78.64,
+      "level": 3,
+      "where": "North Carolina"
+    }
+  ],
+  [
+    {
+      "region": "mideast",
+      "name": "Petra",
+      "lat": 30.33,
+      "lon": 35.44,
+      "level": 1,
+      "where": "Jordan",
+      "fact": "The Nabataeans carved this city into rose-red cliffs."
+    },
+    {
+      "region": "latin",
+      "name": "Arenal Volcano",
+      "lat": 10.46,
+      "lon": -84.7,
+      "level": 2,
+      "where": "Costa Rica",
+      "fact": "This cone-shaped Costa Rican volcano erupted in 1968 after centuries of quiet."
+    },
+    {
+      "region": "europe",
+      "name": "Hill of Crosses",
+      "lat": 56.02,
+      "lon": 23.42,
+      "level": 3,
+      "where": "Lithuania",
+      "fact": "Pilgrims have left over 100,000 crosses on this Lithuanian hill."
+    },
+    {
+      "region": "oceania",
+      "name": "Napier",
+      "lat": -39.49,
+      "lon": 176.92,
+      "level": 3,
+      "where": "New Zealand",
+      "fact": "Rebuilt in Art Deco style after a 1931 earthquake."
+    },
+    {
+      "region": "south",
+      "name": "Lake Maracaibo",
+      "lat": 9.82,
+      "lon": -71.56,
+      "level": 3,
+      "where": "Venezuela",
+      "fact": "Lightning flashes over this Venezuelan lake on many nights of the year."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Edinburgh",
+      "lat": 55.95,
+      "lon": -3.22,
+      "level": 1,
+      "where": "United Kingdom"
+    },
+    {
+      "region": "eastasia",
+      "name": "Taipei",
+      "lat": 25.04,
+      "lon": 121.57,
+      "level": 2,
+      "where": "Taiwan"
+    },
+    {
+      "region": "seasia",
+      "name": "Nha Trang",
+      "lat": 12.24,
+      "lon": 109.19,
+      "level": 3,
+      "where": "Vietnam",
+      "fact": "A beach city in south-central Vietnam."
+    },
+    {
+      "region": "usa",
+      "name": "Mesa Verde",
+      "lat": 37.26,
+      "lon": -108.49,
+      "level": 3,
+      "where": "Colorado",
+      "fact": "Ancestral Pueblo people built cliff dwellings in this Colorado park."
+    },
+    {
+      "region": "africa",
+      "name": "Dodoma",
+      "lat": -6.18,
+      "lon": 35.75,
+      "level": 3,
+      "where": "Tanzania",
+      "clue": "The capital of Tanzania"
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Timbuktu",
+      "lat": 16.77,
+      "lon": -3.01,
+      "level": 1,
+      "where": "Mali",
+      "fact": "A fabled center of Islamic learning on the edge of the Sahara."
+    },
+    {
+      "region": "europe",
+      "name": "Frankfurt",
+      "lat": 50.1,
+      "lon": 8.68,
+      "level": 2,
+      "where": "Germany"
+    },
+    {
+      "region": "usa",
+      "name": "Bonneville Salt Flats",
+      "lat": 40.8,
+      "lon": -113.8,
+      "level": 3,
+      "where": "Utah",
+      "fact": "Land speed records have been set on this Utah salt flat."
+    },
+    {
+      "region": "latin",
+      "name": "Puebla",
+      "lat": 19.05,
+      "lon": -98.22,
+      "level": 3,
+      "where": "Mexico",
+      "clue": "Where Mexican forces defeated the French on May 5, 1862"
+    },
+    {
+      "region": "india",
+      "name": "Sanchi",
+      "lat": 23.48,
+      "lon": 77.74,
+      "level": 3,
+      "where": "India",
+      "fact": "Emperor Ashoka commissioned the Great Stupa here."
+    }
+  ],
+  [
+    {
+      "region": "europe",
+      "name": "Alhambra",
+      "lat": 37.18,
+      "lon": -3.59,
+      "level": 1,
+      "where": "Spain",
+      "fact": "A Moorish palace and fortress in Granada, Spain."
+    },
+    {
+      "region": "oceania",
+      "name": "Botany Bay",
+      "lat": -33.98,
+      "lon": 151.18,
+      "level": 2,
+      "where": "Australia",
+      "clue": "Where Captain Cook first landed in Australia in 1770"
+    },
+    {
+      "region": "usa",
+      "name": "Portland, Maine",
+      "lat": 43.66,
+      "lon": -70.25,
+      "level": 3,
+      "where": "Maine",
+      "clue": "Maine's largest city"
+    },
+    {
+      "region": "seasia",
+      "name": "Palembang",
+      "lat": -2.98,
+      "lon": 104.76,
+      "level": 3,
+      "where": "Indonesia",
+      "clue": "The old capital of the Srivijaya empire in Sumatra"
+    },
+    {
+      "region": "africa",
+      "name": "Maseru",
+      "lat": -29.31,
+      "lon": 27.48,
+      "level": 3,
+      "where": "Lesotho",
+      "clue": "The capital of Lesotho"
+    }
+  ],
+  [
+    {
+      "region": "seasia",
+      "name": "Jakarta",
+      "lat": -6.17,
+      "lon": 106.83,
+      "level": 1,
+      "where": "Indonesia"
+    },
+    {
+      "region": "africa",
+      "name": "Harare",
+      "lat": -17.82,
+      "lon": 31.04,
+      "level": 2,
+      "where": "Zimbabwe"
+    },
+    {
+      "region": "latin",
+      "name": "Dolores Hidalgo",
+      "lat": 21.16,
+      "lon": -100.93,
+      "level": 3,
+      "where": "Mexico",
+      "clue": "Where Miguel Hidalgo called for Mexican independence in 1810"
+    },
+    {
+      "region": "india",
+      "name": "Shymkent",
+      "lat": 42.3,
+      "lon": 69.6,
+      "level": 3,
+      "where": "Kazakhstan",
+      "fact": "A major city in southern Kazakhstan."
+    },
+    {
+      "region": "europe",
+      "name": "Avignon",
+      "lat": 43.95,
+      "lon": 4.81,
+      "level": 3,
+      "where": "France",
+      "clue": "Where the popes lived for most of the 1300s"
+    }
+  ],
+  [
+    {
+      "region": "africa",
+      "name": "Lagos",
+      "lat": 6.45,
+      "lon": 3.39,
+      "level": 1,
+      "where": "Nigeria"
+    },
+    {
+      "region": "usa",
+      "name": "Sacramento",
+      "lat": 38.58,
+      "lon": -121.47,
+      "level": 2,
+      "where": "California"
+    },
+    {
+      "region": "europe",
+      "name": "Minsk",
+      "lat": 53.9,
+      "lon": 27.56,
+      "level": 2,
+      "where": "Belarus"
+    },
+    {
+      "region": "south",
+      "name": "Salta",
+      "lat": -24.78,
+      "lon": -65.42,
+      "level": 3,
+      "where": "Argentina"
+    },
+    {
+      "region": "india",
+      "name": "Mahabalipuram",
+      "lat": 12.62,
+      "lon": 80.19,
+      "level": 3,
+      "where": "India",
+      "fact": "Shore temples carved by the Pallava dynasty."
+    }
+  ],
+  [
+    {
+      "region": "usa",
+      "name": "Cincinnati",
+      "lat": 39.16,
+      "lon": -84.46,
+      "level": 2,
+      "where": "Ohio"
+    },
+    {
+      "region": "europe",
+      "name": "Naples",
+      "lat": 40.84,
+      "lon": 14.24,
+      "level": 2,
+      "where": "Italy"
+    },
+    {
+      "region": "seasia",
+      "name": "Mount Tambora",
+      "lat": -8.25,
+      "lon": 117.99,
+      "level": 2,
+      "where": "Indonesia",
+      "clue": "The 1815 eruption that caused the Year Without a Summer"
+    },
+    {
+      "region": "africa",
+      "name": "Isandlwana",
+      "lat": -28.36,
+      "lon": 30.65,
+      "level": 3,
+      "where": "South Africa",
+      "clue": "Where a Zulu army defeated the British in 1879"
+    },
+    {
+      "region": "india",
+      "name": "Pondicherry",
+      "lat": 11.93,
+      "lon": 79.83,
+      "level": 3,
+      "where": "India",
+      "fact": "A former French colony on India's southeast coast."
+    }
+  ]
+]
