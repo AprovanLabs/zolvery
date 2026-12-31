@@ -40,6 +40,7 @@ async function sink(page: Page, spot: number) {
   await page.mouse.move(x - (s.x / len) * far, y - (s.y / len) * far, { steps: 6 });
   await expect(power(page)).toHaveAttribute('data-pulling', 'true');
   await page.mouse.up();
+  await expect(court(page)).toHaveAttribute('data-rolling', 'true');
 }
 
 /** The weakest shot, which always misses. */
@@ -47,6 +48,7 @@ async function airball(page: Page) {
   await power(page).focus();
   await page.keyboard.press('Home');
   await page.keyboard.press('Enter');
+  await expect(court(page)).toHaveAttribute('data-rolling', 'true');
 }
 
 async function settle(page: Page) {
@@ -68,7 +70,6 @@ test('picks a spot and scores by dragging back @phone', async ({ page }) => {
   await expect(spotButton(page, 1)).toHaveAttribute('aria-pressed', 'true');
 
   await sink(page, 0);
-  await expect(court(page)).toHaveAttribute('data-rolling', 'true');
   await expect(status(page)).toContainText(/Swish! \+2|It drops! \+1/, { timeout: 8000 });
   await settle(page);
   await expect(frame(page).locator('.z-seat-score').first()).not.toHaveText('0');
