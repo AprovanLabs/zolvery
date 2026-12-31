@@ -1,0 +1,278 @@
+usa|Seattle|47.57|-122.34
+usa|Portland, OR|45.52|-122.68
+usa|Boise|43.61|-116.23
+usa|Spokane|47.67|-117.42
+usa|Billings|45.79|-108.54
+usa|Salt Lake City|40.78|-111.93
+usa|Reno|39.53|-119.82
+usa|Las Vegas|36.21|-115.22
+usa|Sacramento|38.58|-121.47
+usa|San Francisco|37.77|-122.42
+usa|Los Angeles|33.99|-118.18
+usa|San Diego|32.82|-117.18
+usa|Phoenix|33.54|-112.07
+usa|Tucson|32.21|-110.89
+usa|Albuquerque|35.10|-106.64
+usa|El Paso|31.78|-106.51
+usa|Denver|39.74|-104.99
+usa|Cheyenne|41.14|-104.82
+usa|Rapid City|44.08|-103.23
+usa|Fargo|46.88|-96.79
+usa|Omaha|41.24|-96.01
+usa|Minneapolis|44.98|-93.25
+usa|Des Moines|41.58|-93.62
+usa|Kansas City|39.11|-94.61
+usa|Wichita|37.72|-97.33
+usa|Oklahoma City|35.47|-97.52
+usa|Tulsa|36.12|-95.93
+usa|Dallas|32.82|-96.84
+usa|Austin|30.27|-97.74
+usa|San Antonio|29.49|-98.51
+usa|Houston|29.82|-95.34
+usa|Little Rock|34.74|-92.33
+usa|St. Louis|38.64|-90.24
+usa|Chicago|41.83|-87.75
+usa|Milwaukee|43.05|-87.92
+usa|Indianapolis|39.75|-86.17
+usa|Detroit|42.33|-83.08
+usa|Cleveland|41.47|-81.70
+usa|Cincinnati|39.16|-84.46
+usa|Louisville|38.23|-85.75
+usa|Nashville|36.17|-86.78
+usa|Memphis|35.12|-90.00
+usa|Birmingham|33.53|-86.82
+usa|Atlanta|33.83|-84.40
+usa|New Orleans|30.00|-90.04
+usa|Jacksonville|30.33|-81.67
+usa|Orlando|28.51|-81.38
+usa|Tampa|27.95|-82.46
+usa|Miami|25.79|-80.23
+usa|Savannah|32.02|-81.11
+usa|Charleston|32.79|-79.99
+usa|Charlotte|35.21|-80.83
+usa|Raleigh|35.82|-78.64
+usa|Richmond|37.55|-77.45
+usa|Washington, D.C.|38.90|-77.01
+usa|Pittsburgh|40.43|-80.00
+usa|Buffalo|42.88|-78.88
+usa|New York|40.75|-73.98
+usa|Boston|42.33|-71.07
+europe|Lisbon|38.72|-9.15
+europe|Porto|41.15|-8.62
+europe|Madrid|40.40|-3.69
+europe|Barcelona|41.39|2.18
+europe|Seville|37.41|-5.98
+europe|Valencia|39.49|-0.40
+europe|Bilbao|43.25|-2.93
+europe|Paris|48.87|2.33
+europe|Lyon|45.77|4.83
+europe|Marseille|43.29|5.37
+europe|Bordeaux|44.85|-0.60
+europe|Nice|43.72|7.26
+europe|Toulouse|43.62|1.45
+europe|London|51.50|-0.12
+europe|Edinburgh|55.95|-3.22
+europe|Glasgow|55.88|-4.25
+europe|Manchester|53.50|-2.25
+europe|Dublin|53.34|-6.25
+europe|Belfast|54.60|-5.96
+europe|Brussels|50.84|4.33
+europe|Amsterdam|52.35|4.91
+europe|Luxembourg|49.61|6.13
+europe|Geneva|46.21|6.14
+europe|Zürich|47.38|8.55
+europe|Bern|46.92|7.47
+europe|Milan|45.47|9.20
+europe|Venice|45.44|12.33
+europe|Florence|43.78|11.25
+europe|Rome|41.90|12.48
+europe|Naples|40.84|14.24
+europe|Palermo|38.13|13.35
+europe|Munich|48.13|11.57
+europe|Berlin|52.52|13.40
+europe|Hamburg|53.55|10.00
+europe|Frankfurt|50.10|8.68
+europe|Cologne|50.93|6.95
+europe|Vienna|48.20|16.36
+europe|Salzburg|47.81|13.04
+europe|Prague|50.09|14.46
+europe|Bratislava|48.15|17.12
+europe|Budapest|47.50|19.08
+europe|Warsaw|52.25|21.00
+europe|Kraków|50.06|19.96
+europe|Gdańsk|54.36|18.64
+europe|Copenhagen|55.68|12.56
+europe|Oslo|59.92|10.75
+europe|Bergen|60.39|5.32
+europe|Stockholm|59.35|18.10
+europe|Gothenburg|57.75|12.00
+europe|Helsinki|60.18|24.93
+europe|Tallinn|59.43|24.73
+europe|Riga|56.95|24.10
+europe|Vilnius|54.68|25.32
+europe|Ljubljana|46.06|14.51
+europe|Zagreb|45.80|16.00
+europe|Belgrade|44.82|20.47
+europe|Sarajevo|43.85|18.38
+europe|Bucharest|44.44|26.10
+europe|Sofia|42.69|23.31
+europe|Athens|37.99|23.73
+europe|Thessaloniki|40.70|22.88
+europe|Tirana|41.33|19.82
+europe|Istanbul|41.11|29.01
+europe|Kyiv|50.44|30.51
+europe|Minsk|53.90|27.56
+asia|Tokyo|35.69|139.75
+asia|Osaka|34.75|135.46
+asia|Sapporo|43.08|141.34
+asia|Fukuoka|33.60|130.41
+asia|Seoul|37.57|127.00
+asia|Busan|35.10|129.01
+asia|Beijing|39.93|116.39
+asia|Shanghai|31.22|121.43
+asia|Guangzhou|23.15|113.32
+asia|Chengdu|30.67|104.07
+asia|Xi'an|34.28|108.89
+asia|Harbin|45.75|126.65
+asia|Kunming|25.07|102.68
+asia|Wuhan|30.58|114.27
+asia|Hong Kong|22.31|114.18
+asia|Taipei|25.04|121.57
+asia|Ulaanbaatar|47.92|106.91
+asia|Manila|14.61|120.98
+asia|Hanoi|21.04|105.85
+asia|Ho Chi Minh City|10.78|106.69
+asia|Bangkok|13.75|100.51
+asia|Chiang Mai|18.80|98.98
+asia|Phnom Penh|11.55|104.91
+asia|Vientiane|17.97|102.60
+asia|Yangon|16.79|96.16
+asia|Kuala Lumpur|3.17|101.70
+asia|Singapore|1.29|103.85
+asia|Jakarta|-6.17|106.83
+asia|Surabaya|-7.25|112.75
+asia|Dhaka|23.73|90.41
+asia|Kolkata|22.50|88.32
+asia|Delhi|28.67|77.23
+asia|Mumbai|19.02|72.86
+asia|Chennai|13.09|80.28
+asia|Bengaluru|12.97|77.56
+asia|Hyderabad|17.40|78.48
+asia|Kathmandu|27.72|85.31
+asia|Colombo|6.93|79.86
+asia|Karachi|24.87|66.99
+asia|Lahore|31.56|74.35
+asia|Islamabad|33.70|73.16
+asia|Kabul|34.52|69.18
+asia|Tashkent|41.31|69.29
+asia|Almaty|43.33|76.91
+asia|Bishkek|42.88|74.58
+asia|Dushanbe|38.56|68.77
+asia|Tehran|35.67|51.42
+asia|Dubai|25.23|55.28
+asia|Muscat|23.61|58.59
+asia|Riyadh|24.64|46.77
+asia|Jeddah|21.52|39.22
+asia|Kuwait City|29.37|47.98
+asia|Doha|25.29|51.53
+asia|Shiraz|29.63|52.57
+asia|Samarkand|39.67|66.94
+asia|Urumqi|43.81|87.57
+asia|Lhasa|29.65|91.10
+asia|Jaipur|26.92|75.81
+asia|Ahmedabad|23.03|72.58
+asia|Pune|18.53|73.85
+asia|Da Nang|16.06|108.25
+asia|Cebu|10.32|123.90
+asia|Denpasar|-8.65|115.22
+asia|Medan|3.58|98.65
+africa|Cairo|30.05|31.25
+africa|Alexandria|31.20|29.95
+africa|Tripoli|32.89|13.18
+africa|Tunis|36.80|10.18
+africa|Algiers|36.77|3.05
+africa|Casablanca|33.60|-7.62
+africa|Marrakesh|31.63|-8.00
+africa|Dakar|14.72|-17.48
+africa|Bamako|12.65|-8.00
+africa|Ouagadougou|12.37|-1.53
+africa|Niamey|13.52|2.11
+africa|Conakry|9.53|-13.68
+africa|Freetown|8.47|-13.24
+africa|Monrovia|6.31|-10.80
+africa|Abidjan|5.32|-4.04
+africa|Accra|5.55|-0.22
+africa|Lomé|6.13|1.22
+africa|Lagos|6.45|3.39
+africa|Abuja|9.09|7.53
+africa|Kano|12.00|8.52
+africa|N'Djamena|12.12|15.05
+africa|Douala|4.06|9.71
+africa|Yaoundé|3.87|11.51
+africa|Libreville|0.39|9.46
+africa|Kinshasa|-4.33|15.31
+africa|Luanda|-8.84|13.23
+africa|Khartoum|15.59|32.53
+africa|Addis Ababa|9.04|38.70
+africa|Djibouti|11.60|43.15
+africa|Asmara|15.33|38.93
+africa|Mogadishu|2.07|45.36
+africa|Nairobi|-1.28|36.81
+africa|Mombasa|-4.04|39.69
+africa|Kampala|0.32|32.58
+africa|Kigali|-1.95|30.06
+africa|Dar es Salaam|-6.80|39.27
+africa|Lusaka|-15.41|28.28
+africa|Lilongwe|-13.98|33.78
+africa|Harare|-17.82|31.04
+africa|Maputo|-25.95|32.59
+africa|Antananarivo|-18.91|47.51
+africa|Johannesburg|-26.17|28.03
+africa|Durban|-29.86|30.98
+africa|Cape Town|-33.92|18.43
+africa|Windhoek|-22.57|17.08
+africa|Gaborone|-24.65|25.91
+south|Bogotá|4.60|-74.09
+south|Medellín|6.28|-75.58
+south|Cartagena|10.40|-75.52
+south|Caracas|10.50|-66.92
+south|Quito|-0.21|-78.50
+south|Guayaquil|-2.22|-79.92
+south|Lima|-12.05|-77.05
+south|Cusco|-13.53|-71.97
+south|La Paz|-16.50|-68.15
+south|Santa Cruz|-17.75|-63.23
+south|Asunción|-25.29|-57.64
+south|Santiago|-33.45|-70.67
+south|Valparaíso|-33.05|-71.62
+south|Antofagasta|-23.65|-70.40
+south|Buenos Aires|-34.60|-58.40
+south|Córdoba|-31.40|-64.18
+south|Mendoza|-32.88|-68.82
+south|Bariloche|-41.15|-71.30
+south|Montevideo|-34.86|-56.17
+south|São Paulo|-23.56|-46.63
+south|Rio de Janeiro|-22.92|-43.23
+south|Brasília|-15.78|-47.92
+south|Salvador|-12.97|-38.48
+south|Recife|-8.07|-34.92
+south|Fortaleza|-3.75|-38.58
+south|Belém|-1.45|-48.48
+south|Manaus|-3.10|-60.00
+south|Porto Alegre|-30.05|-51.20
+south|Curitiba|-25.42|-49.32
+south|Belo Horizonte|-19.91|-43.92
+south|Cali|3.40|-76.50
+south|Maracaibo|10.73|-71.66
+south|Arequipa|-16.42|-71.53
+south|Iquitos|-3.75|-73.25
+south|Georgetown|6.80|-58.17
+south|Paramaribo|5.84|-55.17
+south|Sucre|-19.04|-65.26
+south|Salta|-24.78|-65.42
+south|Mar del Plata|-38.00|-57.58
+south|Rosario|-32.95|-60.67
+south|Punta Arenas|-53.16|-70.94
+south|Goiânia|-16.72|-49.30
+south|Natal|-5.78|-35.24
+south|Campo Grande|-20.45|-54.62
