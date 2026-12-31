@@ -27,6 +27,15 @@ export interface FieldView {
   px: number;
 }
 
+/** Something on the field a player can tap or click to pick. */
+export interface FieldPick {
+  id: number;
+  x: number;
+  y: number;
+  /** Reach in field units. Never less than a fingertip. */
+  r?: number;
+}
+
 export interface PlayfieldProps {
   /** Size of the field in its own units. Draw it wider than tall to have it turn on phones. */
   width: number;
@@ -59,6 +68,20 @@ export interface PlayfieldProps {
    * right mouse button press it too. `readPad` reports it as `alt`.
    */
   altButton?: string;
+  /**
+   * Lets the player switch whom they control, which `readPad` reports as
+   * `swap`. A label adds a third button. `true` lends `altButton` to
+   * switching for now, so it shows a switch mark and sends `swap`. Q, C, and
+   * the middle mouse button switch too.
+   */
+  swapButton?: string | boolean;
+  /** Shows the key for each button on devices with a keyboard. */
+  showKeys?: boolean;
+  /**
+   * Targets on the field, such as teammates, that a tap or click picks.
+   * `readPad` reports a pick as `swap` with the target's `id` (0 to 62) in `pick`.
+   */
+  picks?: readonly FieldPick[];
   /** Receives each change of the controls. Usually `run.input`. */
   onInput?: (input: PadInput) => void;
   /** How to play, shown before the start. Give `touch` and `keys` to suit the device. */
@@ -97,6 +120,11 @@ const DIRS: Record<string, Point> = {
 };
 const ACTS = [' ', 'Enter', 'j', 'k'];
 const ALTS = ['Shift', 'e', 'k', 'x'];
+const SWAPS = ['q', 'c', 'l'];
+/** Longest press and furthest drift, in ms and pixels, of a finger's tap. */
+const TAP_MS = 300;
+const TAP_DRIFT = 10;
+const FINGERTIP = 22;
 
 function list(names: string[]) {
   return names.length < 2
@@ -153,6 +181,9 @@ export function Playfield({
   lift = 0,
   button,
   altButton,
+  swapButton,
+  showKeys = false,
+  picks,
   onInput,
   hint,
   call,
@@ -173,7 +204,7 @@ export function Playfield({
     margin,
     turn,
     column: 0,
-    pad: button || altButton ? PAD_SIZE : 0,
+    pad: button || altButton || swapButton ? PAD_SIZE : 0,
   });
   const turned = stance?.turned ?? turn === true;
   const f = framing(width, height, turned);
@@ -201,6 +232,7 @@ export function Playfield({
     hint && typeof hint === 'object' && 'touch' in hint ? (touch ? hint.touch : hint.keys) : hint;
   const [down, setDown] = useState(false);
   const [altDown, setAltDown] = useState(false);
+  const [swapDown, setSwapDown] = useState(false);
   const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const c = useRef({
     x: 0,
@@ -208,6 +240,10 @@ export function Playfield({
     pointing: false,
     taps: 0,
     altTaps: 0,
+    swapTaps: 0,
+    pick: -1,
+    swaps: new Set<string | number>(),
+    tap: null as { finger: number; id: number; x: number; y: number; at: number } | null,
     keys: new Set<string>(),
     acts: new Set<string | number>(),
     alts: new Set<string | number>(),
@@ -218,9 +254,12 @@ export function Playfield({
     at: 0,
     timer: 0 as unknown as ReturnType<typeof setTimeout>,
   }).current;
-  const two = !!altButton;
-  const latest = useRef({ onInput, live, f, spin, spinDir, vw, vh, hold, run, two });
-  latest.current = { onInput, live, f, spin, spinDir, vw, vh, hold, run, two };
+  const two = !!altButton || typeof swapButton === 'string';
+  const three = !!swapButton || !!picks;
+  const lent = swapButton === true;
+  const now = { onInput, live, f, spin, spinDir, vw, vh, hold, run, two, three, lent };
+  const latest = useRef(now);
+  latest.current = now;
 
   const send = (now = false) => {
     const l = latest.current;
@@ -238,6 +277,8 @@ export function Playfield({
       held: c.acts.size > 0,
       taps: c.taps,
       altTaps: l.two ? c.altTaps : undefined,
+      swapTaps: l.three ? c.swapTaps : undefined,
+      pick: c.pick,
     });
     const key = input.join();
     if (key === c.sent) return;
@@ -255,12 +296,27 @@ export function Playfield({
     send(true);
   };
   const alt = (id: string | number, on: boolean) => {
+    if (on ? latest.current.lent : c.swaps.has(id)) return swap(id, on);
     if (on === c.alts.has(id)) return;
     if (on) {
       if (!c.alts.size) c.altTaps++;
       c.alts.add(id);
     } else c.alts.delete(id);
     setAltDown(c.alts.size > 0);
+    send(true);
+  };
+  const swap = (id: string | number, on: boolean, pick = -1) => {
+    if (on === c.swaps.has(id)) return;
+    if (on) {
+      if (!c.swaps.size) {
+        c.swapTaps++;
+        c.pick = pick;
+      }
+      c.swaps.add(id);
+    } else c.swaps.delete(id);
+    setSwapDown(c.swaps.size > 0);
+    if (latest.current.lent || !on)
+      setAltDown(c.alts.size > 0 || (latest.current.lent && c.swaps.size > 0));
     send(true);
   };
   const pushKeys = () => {
@@ -279,6 +335,9 @@ export function Playfield({
     c.acts.clear();
     c.alts.clear();
     setAltDown(false);
+    c.swaps.clear();
+    c.tap = null;
+    setSwapDown(false);
     c.finger = -1;
     if (!c.pointing) c.x = c.y = 0;
     setDown(false);
@@ -314,6 +373,9 @@ export function Playfield({
         c.keys.add(k);
         pushKeys();
         send(true);
+      } else if (l.three && SWAPS.includes(k)) {
+        e.preventDefault();
+        if (!e.repeat) swap(k, true);
       } else if (l.two && ALTS.includes(k)) {
         e.preventDefault();
         if (!e.repeat) alt(k, true);
@@ -329,6 +391,7 @@ export function Playfield({
         pushKeys();
         send(true);
       } else if (c.alts.has(k)) alt(k, false);
+      else if (c.swaps.has(k)) swap(k, false);
       else if (ACTS.includes(k)) act(k, false);
     };
     addEventListener('keydown', press);
@@ -342,11 +405,29 @@ export function Playfield({
     };
   }, []);
 
-  const aim = (e: Press) => {
+  const place = (e: Press): Point => {
     const r = svg.current!.getBoundingClientRect();
     const up = e.pointerType === 'mouse' ? 0 : lift;
     const [x, y] = lens(r, vw, vh).at(e.clientX, e.clientY - up);
-    const [fx, fy] = spin(f.toTable([x - margin, y - margin]));
+    return spin(f.toTable([x - margin, y - margin]));
+  };
+  const picked = (e: Press) => {
+    if (!picks?.length) return -1;
+    const [x, y] = place(e);
+    const least = e.pointerType === 'mouse' ? 0 : FINGERTIP * view.px;
+    let best = -1;
+    let near = Infinity;
+    for (const p of picks) {
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d <= Math.max(p.r ?? 0, least) && d < near) {
+        near = d;
+        best = p.id;
+      }
+    }
+    return best;
+  };
+  const aim = (e: Press) => {
+    const [fx, fy] = place(e);
     c.x = Math.max(-margin, Math.min(width + margin, fx));
     c.y = Math.max(-margin, Math.min(height + margin, fy));
     c.pointing = true;
@@ -376,9 +457,18 @@ export function Playfield({
     if (!onInput || over) return;
     const mouse = e.pointerType === 'mouse';
     const second = mouse && e.button === 2 && two;
-    if (mouse && e.button !== 0 && !second) return;
+    const third = mouse && e.button === 1 && three;
+    if (mouse && e.button !== 0 && !second && !third) return;
     e.preventDefault();
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+    if (third) return swap(e.pointerId, true);
+    const id = second ? -1 : picked(e);
+    if (id >= 0) {
+      if (mouse) return swap(e.pointerId, true, id);
+      // A finger may mean to drag, so a tap counts once it lifts.
+      c.tap = { finger: e.pointerId, id, x: e.clientX, y: e.clientY, at: performance.now() };
+      if (c.finger !== -1) return;
+    }
     if (second) {
       if (!sticks(e) && controls !== 'hold') aim(e);
       return alt(e.pointerId, true);
@@ -402,6 +492,11 @@ export function Playfield({
   };
   const onMove = (e: Press) => {
     if (!onInput || over || controls === 'hold') return;
+    if (
+      c.tap?.finger === e.pointerId &&
+      Math.hypot(e.clientX - c.tap.x, e.clientY - c.tap.y) > TAP_DRIFT
+    )
+      c.tap = null;
     if (c.finger === e.pointerId) {
       if (sticks(e)) lean(e);
       else aim(e);
@@ -416,6 +511,13 @@ export function Playfield({
     }
   };
   const onUp = (e: Press) => {
+    if (c.tap?.finger === e.pointerId) {
+      const { id, at } = c.tap;
+      c.tap = null;
+      if (e.type === 'pointerup' && performance.now() - at < TAP_MS) {
+        swap(e.pointerId, true, id);
+      }
+    }
     if (c.finger === e.pointerId) {
       c.finger = -1;
       if (sticks(e)) {
@@ -425,6 +527,7 @@ export function Playfield({
     }
     act(e.pointerId, false);
     alt(e.pointerId, false);
+    swap(e.pointerId, false);
     send(true);
   };
 
@@ -436,6 +539,8 @@ export function Playfield({
     press: (id: string | number, on: boolean) => void,
     style?: { width?: number; height: number },
     main?: boolean,
+    key?: string,
+    mark?: boolean,
   ) => (
     <button
       type="button"
@@ -460,7 +565,28 @@ export function Playfield({
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {text}
+      {mark ? (
+        <span className="z-arena-mark">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path
+              d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {text}
+        </span>
+      ) : (
+        text
+      )}
+      {showKeys && !touch && key && (
+        <span className="z-arena-key" aria-hidden="true">
+          {key}
+        </span>
+      )}
     </button>
   );
   return (
@@ -527,6 +653,7 @@ export function Playfield({
       {two ? (
         <div
           className="z-arena-pads"
+          data-keys={(showKeys && !touch) || undefined}
           style={
             stance
               ? stance.beside
@@ -535,8 +662,10 @@ export function Playfield({
               : { height: PAD_SIZE }
           }
         >
-          {pad(altButton, altDown, alt)}
-          {button && pad(button, down, act, undefined, true)}
+          {typeof swapButton === 'string' &&
+            pad(swapButton, swapDown, swap, undefined, false, 'Q', true)}
+          {altButton && pad(altButton, altDown, alt, undefined, false, lent ? 'Q' : 'E', lent)}
+          {button && pad(button, down, act, undefined, true, 'Space')}
         </div>
       ) : (
         button &&

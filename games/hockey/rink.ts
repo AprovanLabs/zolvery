@@ -40,6 +40,8 @@ const PAUSE = 100;
 const EXTRA = 45 * RATE;
 const DASH = 13;
 const REST = 90;
+/** Steps after a switch in which another press moves on to the next skater. */
+const CYCLE = 100;
 /** How close a goalie stops the puck. */
 export const REACH = 27;
 /** Longest match: the clock, overtime, and every stoppage. */
@@ -120,6 +122,8 @@ export interface Team {
   queued: boolean;
   /** Steps before control may switch by itself. */
   lock: number;
+  /** Steps left in a run of quick switches. */
+  cycle: number;
   /** Where a mouse pointed when passing, ignored until it moves. */
   stale: [number, number] | null;
 }
@@ -160,6 +164,7 @@ export interface State {
   show: number;
   taps: number[];
   alts: number[];
+  swaps: number[];
   /** Chance for computer players, drawn afresh whenever the puck changes hands. */
   luck: [number, number, number];
   t: number;
@@ -255,6 +260,7 @@ function take(s: State, i: number, random: Random) {
   s.team[0].press = s.team[1].press = 0;
   s.team[1 - seat].queued = false;
   s.team[1 - seat].lock = 0;
+  s.team[seat].cycle = 0;
   const p = s.p[i];
   p.dash = 0;
   p.fx = way(seat);
@@ -281,6 +287,7 @@ function faceoff(s: State, seat: Seat, random: Random) {
     press: 0,
     queued: false,
     lock: 0,
+    cycle: 0,
     stale: null,
   }));
   s.flight = '';
@@ -317,6 +324,7 @@ export function start(goal: number, random: Random): State {
     show: 0,
     taps: [0, 0],
     alts: [0, 0],
+    swaps: [0, 0],
     luck: [0, 0, 0],
     t: 0,
     over: false,
@@ -550,6 +558,25 @@ export function nearest(s: State, seat: Seat, skip = -1) {
   }
   return best;
 }
+
+/** The skater after `i` on the same team. */
+const after = (i: number) => teamOf(i) * 3 + ((i + 1) % 3);
+
+/**
+ * The skater a press of Switch takes: the one nearest the puck, then each in
+ * turn while presses come quickly.
+ */
+export function nextUp(s: State, seat: Seat) {
+  const t = s.team[seat];
+  if (t.cycle > 0) return after(t.on);
+  return nearest(s, seat, t.on);
+}
+
+/** The teammate a tap picked, or -1. */
+const chosen = (s: State, seat: Seat, pad: Pad) => {
+  const i = pad.pick ?? -1;
+  return i >= 0 && i < s.p.length && teamOf(i) === seat && i !== s.team[seat].on ? i : -1;
+};
 
 const LANES = [-165, 0, 165];
 
@@ -854,6 +881,7 @@ function act(s: State, seat: Seat, pad: Pad, random: Random) {
   const t = s.team[seat];
   const p = s.p[t.on];
   if (t.lock > 0) t.lock--;
+  if (t.cycle > 0) t.cycle--;
   const [dx, dy] = push(t, p, pad);
 
   if (s.has === t.on) {
@@ -869,6 +897,11 @@ function act(s: State, seat: Seat, pad: Pad, random: Random) {
     t.aim = aimFor(s, seat, lean);
     if (pad.pressed || (t.queued && s.age >= 2)) return shoot(s, seat, random);
     if (pad.alt) return pass(s, seat, pad);
+    const i = pad.swap ? chosen(s, seat, pad) : -1;
+    if (i >= 0) {
+      t.to = i;
+      return pass(s, seat, pad);
+    }
     glide(p, dx, dy, SKATE);
     return;
   }
@@ -883,10 +916,14 @@ function act(s: State, seat: Seat, pad: Pad, random: Random) {
     return;
   }
 
-  if (pad.alt) {
-    control(s, seat, nearest(s, seat, t.on));
-    t.lock = 90;
-    return;
+  if (pad.swap) {
+    const i = chosen(s, seat, pad);
+    if (i >= 0 || (pad.pick ?? -1) < 0) {
+      control(s, seat, i >= 0 ? i : nextUp(s, seat), pad);
+      t.lock = 150;
+      t.cycle = CYCLE;
+      return;
+    }
   }
   if (t.lock === 0 && !p.dash) {
     const n = nearest(s, seat);
@@ -935,7 +972,7 @@ function act(s: State, seat: Seat, pad: Pad, random: Random) {
 export function step(s: State, inputs: unknown[], random: Random) {
   if (s.over) return;
   s.t++;
-  const pads = [0, 1].map((i) => readPad(inputs[i], s.taps, i, s.alts));
+  const pads = [0, 1].map((i) => readPad(inputs[i], s.taps, i, s.alts, s.swaps));
   if (s.t >= LENGTH - 1) {
     s.over = true;
     return;

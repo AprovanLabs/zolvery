@@ -26,6 +26,7 @@ import {
   LINE,
   MID,
   MOUTH,
+  nextUp,
   R,
   RATE,
   SIZE,
@@ -70,8 +71,9 @@ const GLIDE: Glide = {
   jump: 120,
 };
 const HINT = {
-  touch: 'Drag to skate. Pass to a teammate, then shoot right away for a one-timer.',
-  keys: 'Skate with the arrow keys or mouse. E or right-click passes. Space or click shoots.',
+  touch:
+    'Drag to skate. Pass, then shoot right away for a one-timer. On defense, Switch takes the player nearest the puck.',
+  keys: 'Skate with the arrow keys or mouse. E or right-click passes. Space or click shoots. On defense, Q or E switches players.',
 };
 
 const ZONE = 360;
@@ -270,6 +272,11 @@ export default function View({ me, result }: ViewProps<typeof game>) {
             : null;
   const scored = s.phase === 'pause';
   const pace = Math.hypot(b.vx, b.vy);
+  const mates =
+    live && team && me !== null && !(attacking && !carrying)
+      ? [0, 1, 2].map((n) => me * 3 + n).filter((i) => i !== team.on)
+      : [];
+  const next = live && team && me !== null && !attacking ? nextUp(s, me) : -1;
   const inRange = carrying && me !== null && dist(b.x, b.y, target(me), MID) < 420;
 
   return (
@@ -288,6 +295,9 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         controls="steer"
         button={attacking ? 'Shoot' : 'Check'}
         altButton={attacking ? 'Pass' : 'Switch'}
+        swapButton={!attacking}
+        showKeys
+        picks={mates.map((i) => ({ id: i, x: s.p[i].x, y: s.p[i].y, r: SIZE + 10 }))}
         onInput={run.input}
         hint={HINT}
         call={call}
@@ -320,6 +330,19 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         )}
       >
         <Rink />
+        {next >= 0 && (
+          <circle
+            data-next={next}
+            cx={s.p[next].x}
+            cy={s.p[next].y}
+            r={SIZE + 10}
+            fill="none"
+            stroke="var(--z-ink)"
+            strokeOpacity={0.6}
+            strokeWidth={3.5}
+            strokeDasharray="9 8"
+          />
+        )}
         {live && carrying && team && me !== null && (
           <g>
             <line

@@ -28,7 +28,7 @@ export * from './party';
 export * from './partyview';
 export * from './pieces';
 export * from './piles';
-export { type FieldView, Playfield, type PlayfieldProps } from './playfield';
+export { type FieldPick, type FieldView, Playfield, type PlayfieldProps } from './playfield';
 export * from './puzzle';
 export {
   type Clip,

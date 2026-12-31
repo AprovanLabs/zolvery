@@ -165,6 +165,40 @@
   min-width: 0;
   min-height: 0;
 }
+.z-arena-pads .z-arena-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.z-arena-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 380px) {
+  .z-arena-mark {
+    gap: 5px;
+    font-size: 17px;
+  }
+  .z-arena-mark svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+.z-arena[data-beside] .z-arena-mark {
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+}
+.z-arena-key {
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font: var(--z-font-label);
+  opacity: 0.65;
+}
 .z-arena-pad[data-main] {
   background: var(--z-ink);
   color: var(--z-paper);
