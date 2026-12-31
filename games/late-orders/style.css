@@ -1,0 +1,171 @@
+.late-orders .z-cells[data-look] .lo-cell {
+  --lo-ground: var(--z-paper);
+  border-color: color-mix(in srgb, var(--z-deep) 35%, transparent);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.late-orders .z-cells[data-look] .lo-cell:not([data-tone], [data-selected], [data-own]) {
+  background: var(--lo-ground);
+}
+.late-orders .z-cells[data-look] .lo-fog {
+  --lo-ground: #cfd1d8;
+  border-color: #b9bcc6;
+}
+.late-orders .z-cells[data-look] .lo-reach {
+  border-color: var(--z-ink);
+}
+.late-orders .z-cells[data-look] .lo-flag {
+  border-color: var(--z-ink);
+}
+.late-orders .z-cells[data-look] .lo-flag:not([data-own]) {
+  border-style: dashed;
+}
+.late-orders .z-cells[data-look] .lo-cell:is([data-selected], [data-tone]) {
+  border: var(--z-line) solid var(--z-ink);
+}
+@media (hover: hover) {
+  .late-orders .z-cells[data-look] button.lo-cell:hover:not([aria-disabled]) {
+    border-color: var(--z-ink);
+  }
+}
+.late-orders .lo-cell > * {
+  pointer-events: none;
+}
+
+.lo-cell > .lo-ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lo-cell > .z-trail ~ .lo-ground {
+  position: absolute;
+  z-index: auto;
+}
+.lo-woods {
+  fill: var(--z-deep);
+  stroke: var(--z-deep);
+  stroke-width: 2;
+}
+.lo-hill {
+  fill: var(--z-used);
+  stroke: var(--z-deep);
+  stroke-width: 2.6;
+}
+.lo-hill .lo-ridge {
+  fill: none;
+}
+.lo-fog .lo-ground {
+  opacity: 0.55;
+}
+.lo-full > .lo-ground,
+.lo-end > .lo-ground {
+  opacity: 0.45;
+}
+
+.lo-block {
+  position: relative;
+  width: calc(var(--z-c) * 0.84);
+  height: calc(var(--z-c) * 0.84);
+  overflow: visible;
+  stroke: var(--z-ink);
+  stroke-width: 2.8;
+  stroke-linejoin: round;
+}
+.lo-block .lo-face {
+  fill: var(--seat);
+}
+.lo-block .lo-side {
+  fill: color-mix(in srgb, var(--seat) 70%, var(--z-ink));
+}
+.lo-block .lo-mark {
+  fill: var(--z-paper);
+  stroke-width: 2.4;
+}
+.lo-slow circle {
+  fill: var(--z-paper);
+  stroke-width: 2.6;
+}
+.lo-slow path {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+.lo-ghost {
+  opacity: 0.5;
+  stroke-dasharray: 5 4;
+}
+.lo-ghost .lo-mark {
+  stroke-dasharray: none;
+}
+
+.lo-banner {
+  position: relative;
+  width: calc(var(--z-c) * 0.72);
+  height: calc(var(--z-c) * 0.72);
+  overflow: visible;
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lo-banner .lo-cloth {
+  fill: var(--seat, var(--z-paper));
+}
+.lo-cell.lo-full > .lo-banner {
+  position: absolute;
+  top: 2%;
+  left: 2%;
+  z-index: 2;
+  width: 44%;
+  height: 44%;
+  stroke-width: 4.5;
+}
+.lo-cell.lo-full > .lo-banner .lo-cloth {
+  fill: var(--z-paper);
+}
+.lo-flag.lo-full > .lo-block {
+  width: calc(var(--z-c) * 0.7);
+  height: calc(var(--z-c) * 0.7);
+  margin: 26% 0 0 22%;
+}
+.lo-cell.lo-end:not(.lo-full) > .lo-banner {
+  opacity: 0.4;
+}
+.lo-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.lo-score .lo-banner {
+  width: 24px;
+  height: 24px;
+}
+
+.lo-cell > .lo-clash {
+  position: absolute;
+  right: -4px;
+  bottom: -5px;
+  z-index: 3;
+  padding: 1px 4px;
+  border: 1.5px solid var(--z-paper);
+  border-radius: var(--z-pill);
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font: 800 max(11px, calc(var(--z-c) * 0.2)) / 1.15 var(--z-display);
+  white-space: nowrap;
+}
+
+.late-orders {
+  gap: 12px;
+}
+.late-orders .lo-hint {
+  min-height: 44px;
+}
+.lo-actions {
+  min-height: 48px;
+  justify-content: center;
+}

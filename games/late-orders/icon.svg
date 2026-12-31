@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Late Orders</title>
+  <path d="M150 128V22" fill="none"/>
+  <path d="M150 26h78l-22 30 22 30h-78z" fill="#7aa2ff"/>
+  <rect x="22" y="150" width="112" height="84" rx="12" fill="#111"/>
+  <rect x="22" y="130" width="112" height="80" rx="12"/>
+  <circle cx="78" cy="170" r="16" fill="#111" stroke="none"/>
+  <path d="M166 190h16M210 190v-26" fill="none"/>
+  <path d="M190 160l20-22 20 22" fill="none"/>
+</svg>
