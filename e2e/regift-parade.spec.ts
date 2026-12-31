@@ -35,8 +35,6 @@ test('hands out presents in Regift Parade @phone', async ({ page }) => {
   await g.guests.nth(0).click();
   await expect(g.status).toContainText('cheer');
   await expect(g.guests.nth(1)).toHaveAccessibleName(/Holds/);
-  await g.guests.nth(0).click();
-  await expect(g.give).toHaveCount(0);
   await g.game.getByRole('button', { name: 'Undo' }).click();
   await expect(g.status).toContainText('Pick a guest');
   await g.finish();

@@ -286,7 +286,14 @@ export default function View({ state: s, move, myTurn, result, seq }: ViewProps<
           { cells: [...path, path[0]], color: 'var(--z-used)', width: 0.5 },
           ...(trail ? [{ cells: trail, color: 'var(--z-accent)', width: 0.4 }] : []),
         ]}
-        onCell={looking ? (i) => send(() => move('look', path.indexOf(i))) : undefined}
+        onCell={
+          looking
+            ? (i) => {
+                setGuess(-1);
+                send(() => move('look', path.indexOf(i)));
+              }
+            : undefined
+        }
       />
       <Controls status={status} tone={tone}>
         {live && done && (
