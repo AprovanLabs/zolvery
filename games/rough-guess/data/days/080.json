@@ -5,7 +5,7 @@
     "answer": 746,
     "topic": "Travel",
     "steps": ["The Mississippi River is about 3,730 km long.", "Walking pace is about 5 km/h."],
-    "source": "US Geological Survey"
+    "source": "Approximate figures after US Geological Survey"
   },
   {
     "ask": "How many years would one riding mower, running nonstop, need to mow all of Ohio?",
@@ -16,7 +16,7 @@
       "Ohio has about 106,000 square km of land.",
       "A riding mower cuts roughly 8,000 square meters an hour, or 70 square km a year."
     ],
-    "source": "US Census Bureau land area; riding mower at about 8,000 m² an hour"
+    "source": "Approximate figures after US Census Bureau land area; riding mower at about 8,000 m² an hour"
   },
   {
     "ask": "Left on all year, how many kilowatt-hours does one 60-watt bulb use?",
@@ -24,7 +24,7 @@
     "answer": 526,
     "topic": "Everyday",
     "steps": ["A year has 8,760 hours.", "60 watts × 8,760 hours = 525,600 watt-hours."],
-    "source": "US Energy Information Administration"
+    "source": "Approximate figures after US Energy Information Administration"
   },
   {
     "ask": "Working 40 hours a week for 48 weeks a year, how many hours do you work in 40 years?",

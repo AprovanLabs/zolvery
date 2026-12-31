@@ -95,15 +95,17 @@
     "answers": [
       "Kyiv|kiev",
       "Kabul",
+      "Kuala Lumpur|kl",
       "Kathmandu|katmandu",
       "Kampala",
+      "Khartoum",
       "Kingston",
       "Kigali",
       "Kuwait City|kuwait",
       "Kinshasa",
       "Kingstown"
     ],
-    "others": "London|Washington, D.C.=washington|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Madrid|Athens|Cairo|Ottawa|Vienna|Seoul|Dublin|New Delhi=delhi|Lima|Helsinki|Dhaka|Santiago|Damascus|Manila|Ankara|Tashkent|Riga|Beirut|Wellington|Bern|Abuja|Chișinău=kishinev|Dakar|Quito|Rabat|Nassau|Muscat|Tunis|Panama City=panama|Asmara|Malé|Asunción|Vaduz|Bamako|Maputo|Manama|N'Djamena|Lusaka|Bangui|Juba|Dili|Banjul|Suva|Managua|Apia|Lomé|Baku|Bissau|Honiara|Tirana|Minsk|Algiers|Palikir|Luanda|Tarawa"
+    "others": "London|Washington, D.C.=washington=dc|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Amsterdam|Madrid|Athens|Cairo|Ottawa|Vienna|Seoul|Dublin|New Delhi=delhi|Oslo|Lima|Jakarta=djakarta|Helsinki|Dhaka|Santiago|Damascus|Manila|The Hague|Ankara|Tashkent|Riga|Beirut|Wellington|Bern|Abuja|Chișinău=kishinev|Dakar|Quito|Rabat|Nassau|La Paz|Muscat|Tunis|Panama City=panama|Asmara|Malé|Asunción|Aden|Vaduz|Bamako|Maputo|Manama|N'Djamena|Lusaka|Bangui|Juba|Dili|Banjul|Suva|Malabo|Managua|Apia|Sri Jayawardenepura Kotte=kotte|Lomé|Baku|Majuro|Bissau|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|Algiers|Palikir|Gitega|Luanda|Tarawa|Lobamba"
   },
   {
     "ask": "Name an element with a one-letter symbol",

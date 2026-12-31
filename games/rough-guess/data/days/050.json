@@ -28,7 +28,7 @@
       "An adult has about 5 liters of blood.",
       "Each liter holds about 5 trillion red cells."
     ],
-    "source": "MedlinePlus, red blood cell count"
+    "source": "Approximate figures after MedlinePlus, red blood cell count"
   },
   {
     "ask": "Flying nonstop at 80 km/h like a racing pigeon, how many hours would the trip from Nairobi to Lagos take?",
@@ -51,6 +51,6 @@
       "Its equator is about 38,000 km around.",
       "At 100 km/h you cover 2,400 km a day."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   }
 ]

@@ -5,7 +5,7 @@
     "answer": 313,
     "topic": "Everyday",
     "steps": ["Ten reams is 5,000 sheets.", "Sixteen A4 sheets cover one square meter."],
-    "source": "ISO 216 paper sizes"
+    "source": "Approximate figures after ISO 216 paper sizes"
   },
   {
     "ask": "How many ordinary stair steps would it take to climb the height of Denali?",
@@ -13,7 +13,7 @@
     "answer": 34400,
     "topic": "Measure",
     "steps": ["Denali is about 6,190 m tall.", "A typical stair rises about 18 cm."],
-    "source": "US Geological Survey; International Building Code stair height"
+    "source": "Approximate figures after US Geological Survey; International Building Code stair height"
   },
   {
     "ask": "If the land of Bangladesh were shared equally, how many square meters would each person get?",
@@ -33,7 +33,7 @@
     "answer": 2740,
     "topic": "Body",
     "steps": ["Adults sleep about 7.5 hours a night.", "Count that over 365 days."],
-    "source": "US CDC"
+    "source": "Approximate figures after US CDC"
   },
   {
     "ask": "How many Moons lined up side by side would stretch across the Sun?",
@@ -41,6 +41,6 @@
     "answer": 401,
     "topic": "Space",
     "steps": ["The Sun is about 1.39 million km across.", "The Moon is about 3,475 km across."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   }
 ]

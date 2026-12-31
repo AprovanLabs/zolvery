@@ -5,7 +5,7 @@
     "answer": 78900000,
     "topic": "Body",
     "steps": ["About 15 breaths a minute is roughly 21,600 a day.", "Count that over 3,652 days."],
-    "source": "Cleveland Clinic"
+    "source": "Approximate figures after Cleveland Clinic"
   },
   {
     "ask": "About how many steps would it take to walk the distance from Bogotá to Caracas?",
@@ -43,9 +43,9 @@
   {
     "ask": "How many marathons would equal the length of the Mekong?",
     "unit": "marathons",
-    "answer": 103,
+    "answer": 116,
     "topic": "Earth",
-    "steps": ["The Mekong is about 4,350 km long.", "A marathon is 42.195 km."],
-    "source": "Mekong River Commission"
+    "steps": ["The Mekong is about 4,909 km long.", "A marathon is 42.195 km."],
+    "source": "Approximate figures after Liu et al. 2009, International Journal of Digital Earth"
   }
 ]

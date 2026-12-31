@@ -8,7 +8,7 @@
       "About 216,000 tonnes of gold have been mined.",
       "At 19.3 tonnes per cubic meter that is about 11,200 cubic meters."
     ],
-    "source": "World Gold Council"
+    "source": "Approximate figures after World Gold Council"
   },
   {
     "ask": "About how many pedal revolutions does a rider make over a whole Tour de France?",
@@ -19,7 +19,7 @@
       "The race is about 3,400 km at around 40 km/h, or 85 hours.",
       "Riders turn the pedals about 85 times a minute."
     ],
-    "source": "Tour de France averages"
+    "source": "Approximate figures after Tour de France averages"
   },
   {
     "ask": "How many babies are born in Turkey on an average day?",
@@ -29,7 +29,7 @@
     "steps": [
       "Turkey has about 85 million people.",
       "About 12.2 babies are born each year per 1,000 people.",
-      "Divide the yearly total by 365."
+      "That is about 1.04 million a year. Divide by 365."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },
@@ -42,7 +42,7 @@
       "The Amazon carries about 209,000 cubic meters a second.",
       "A cubic kilometer is a billion cubic meters."
     ],
-    "source": "Encyclopaedia Britannica"
+    "source": "Approximate figures after Encyclopaedia Britannica"
   },
   {
     "ask": "An Arctic tern migrates about 70,000 km a year. How many trips to the Moon and back is that over 30 years?",
@@ -53,6 +53,6 @@
       "Thirty years of migration is 2.1 million km.",
       "A round trip to the Moon is about 769,000 km."
     ],
-    "source": "Egevang et al. 2010, PNAS"
+    "source": "Approximate figures after Egevang et al. 2010, PNAS"
   }
 ]

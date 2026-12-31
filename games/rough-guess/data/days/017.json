@@ -8,7 +8,7 @@
       "Rhode Island has about 2,678 square km of land.",
       "That is 4 million people per square km."
     ],
-    "source": "US Census Bureau land area; 4 people per square meter"
+    "source": "Approximate figures after US Census Bureau land area; 4 people per square meter"
   },
   {
     "ask": "About how many Moons would fit inside Earth by volume?",
@@ -16,10 +16,10 @@
     "answer": 49.3,
     "topic": "Space",
     "steps": [
-      "Earth is about 3.7 times as wide as the Moon.",
+      "Earth is about 3.67 times as wide as the Moon.",
       "Cube that ratio to compare volumes."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "Flying nonstop at 80 km/h like a racing pigeon, how many hours would the trip from Denver to Seattle take?",
@@ -42,7 +42,7 @@
       "Each cubic km is a trillion liters.",
       "About 8.1 billion people share it."
     ],
-    "source": "US EPA Great Lakes facts; UN population"
+    "source": "Approximate figures after US EPA Great Lakes facts; UN population"
   },
   {
     "ask": "About how many people in Jamaica share your birthday?",

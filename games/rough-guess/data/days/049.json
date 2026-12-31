@@ -5,7 +5,7 @@
     "answer": 51.4,
     "topic": "Nature",
     "steps": ["Eleven days is 264 hours.", "Divide 13,560 km by 264."],
-    "source": "US Geological Survey, 2022 tracking record"
+    "source": "Approximate figures after US Geological Survey, 2022 tracking record"
   },
   {
     "ask": "How many square meters of forest does Chile have per person?",
@@ -25,7 +25,7 @@
     "answer": 2350,
     "topic": "Measure",
     "steps": ["Florida has about 139,000 square km of land.", "Manhattan has about 59 square km."],
-    "source": "US Census Bureau land area; Manhattan land area"
+    "source": "Approximate figures after US Census Bureau land area; Manhattan land area"
   },
   {
     "ask": "How many times would a car wheel turn while covering the distance from San Francisco to Honolulu?",

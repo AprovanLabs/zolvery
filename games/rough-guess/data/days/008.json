@@ -5,7 +5,7 @@
     "answer": 1840,
     "topic": "Measure",
     "steps": ["A new passenger vehicle weighs about 1,900 kg.", "One liter weighs about 1.03 kg."],
-    "source": "US EPA Automotive Trends Report; USDA"
+    "source": "Approximate figures after US EPA Automotive Trends Report; USDA"
   },
   {
     "ask": "Counting one person per second without stopping, how many days would it take to count everyone in Spain?",
@@ -24,7 +24,7 @@
       "The Amazon River carries about 209,000 cubic meters of water a second.",
       "An Olympic pool holds about 2,500 cubic meters."
     ],
-    "source": "US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
+    "source": "Approximate figures after US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
   },
   {
     "ask": "How many regular-season games do all 30 Major League Baseball teams play in a year, counting each game once?",
@@ -35,7 +35,7 @@
       "Each team plays 162 games.",
       "Multiply by 30 and halve, since two teams share each game."
     ],
-    "source": "Major League Baseball schedule"
+    "source": "Approximate figures after Major League Baseball schedule"
   },
   {
     "ask": "About how many steps would it take to walk the distance from Melbourne to Brisbane?",

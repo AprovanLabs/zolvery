@@ -1,7 +1,8 @@
 // Closed answer lists for Past the Obvious. `pnpm puzzles past-the-obvious` builds the prompts.
 //
 // == id | topic | what counts | options
-//    options: people (surnames count), nowd (skip Wikidata aliases), strip=word,word
+//    options: people (surnames count), nowd (skip Wikidata aliases), strip=word,word,
+//    n=27 (the list must count 27 entries) and tag=27 (27 entries must carry that tag)
 // > Prompt | filter
 //    filter terms must all hold: tag, !tag, ^M (starts with), $a (ends with), ~ia (contains),
 //    len<=5, len>=9, words>=2, dbl (double letter), or * for all.
@@ -11,7 +12,7 @@
 //    Several plain names may share a line, split by " | ".
 //    ~Name is accepted as a fair answer but never counted or shown as an example.
 
-== countries | Geography | From the 193 UN member states | nowd
+== countries | Geography | From the 193 UN member states | nowd n=193 union=27 nato=32 cw=56 land=43 ussr=15 cn=14 ru=14 br=10 ger=9 es=20 pt=9 de=6 med=21 af=54 sa=12 na=23 oc=14 am=35 sea=11 cam=7 carib=13 nord=5 cas=5
 > Name a country | *
 > Name a country in Africa | af
 > Name a country in Asia | as
@@ -152,7 +153,7 @@ East Timor = Timor-Leste; Timor @Timor-Leste #as #isl #pt #left #sea #south #isl
 El Salvador #na #es #cam #am
 Equatorial Guinea #af #es #pt #fr
 -Eritrea #af #eafr #~ar
-Estonia #eu #ussr #ru #nato
+Estonia #eu #ussr #ru #nato #union
 -Eswatini = Swaziland #af #land #mon #left #cw #south
 +Ethiopia #af #land #eafr
 Fiji #oc #isl #left #cw #south
@@ -186,17 +187,17 @@ Ivory Coast = Cote d'Ivoire #af #wafr #fr
 Jordan #as #ar #mon #gulf
 Kazakhstan #~as #~eu #ussr #cn #ru #cas #land
 +Kenya #af #left #eq #cw #eafr #south
--Kiribati #oc #oc #isl #left #cw #~eq #south
+-Kiribati #oc #isl #left #cw #~eq #south
 Kuwait #as #ar #mon #gulf
 -Kyrgyzstan = Kirghizia #as #land #ussr #cn #cas
 -Laos = Lao #as #land #sea #cn
-Latvia #eu #ussr #ru #nato
+Latvia #eu #ussr #ru #nato #union
 +Lebanon #as #ar #gulf #med #~fr
 Lesotho #af #land #mon #left #cw #south
 Liberia #af #wafr
 +Libya #af #ar #med #nafr
 -Liechtenstein #eu #land #mon #de
-Lithuania #eu #ussr #ru #nato
+Lithuania #eu #ussr #ru #nato #union
 Luxembourg #eu #land #union #mon #de #ger #fr #nato
 +Madagascar #af #isl #eafr #fr #south #isl2
 Malawi #af #land #left #cw #south #~eafr
@@ -229,7 +230,7 @@ Niger #af #land #wafr #~fr
 +Norway #eu #mon #ru #nord #nato
 Oman #as #ar #mon #gulf
 +Pakistan #as #left #cn #cw #sas
-Palau #oc #oc #isl
+Palau #oc #isl
 +Panama #na #es #cam #am
 -Papua New Guinea = PNG #oc #isl #mon #left #cw #south
 Paraguay #sa #land #es #br #south #am
@@ -255,7 +256,7 @@ Sierra Leone #af #cw #wafr
 +Singapore #as #isl #left #sea #cw #isl2
 Slovakia #eu #land #union #nato
 Slovenia #eu #union #med #nato #~balk
-Solomon Islands = Solomons #oc #oc #isl #mon #left #cw #south
+Solomon Islands = Solomons #oc #isl #mon #left #cw #south
 +Somalia #af #ar #eq #eafr
 +South Africa #af #left #cw #south
 +South Korea #as
@@ -277,7 +278,7 @@ Trinidad and Tobago = Trinidad #na #isl #left #carib #cw #am
 Tunisia #af #ar #med #nafr #~fr
 +Turkey = Turkiye #~as #~eu #gulf #med #nato
 -Turkmenistan #as #ussr #cas #land
-Tuvalu #oc #oc #isl #mon #left #cw #south
+Tuvalu #oc #isl #mon #left #cw #south
 +Uganda #af #land #left #eq #cw #eafr
 +Ukraine #eu #ussr #ru
 United Arab Emirates = UAE; Emirates #as #ar #gulf #~mon
@@ -292,7 +293,8 @@ Yemen #as #ar #gulf
 Zambia #af #land #left #cw #south #~eafr
 +Zimbabwe #af #land #left #south #~eafr
 
-== capitals | Geography | Capital cities of UN member states | nowd
+// One counted capital per country, in the same order as the countries.
+== capitals | Geography | Capital cities of UN member states | nowd n=193 union=27 land=43 ussr=15 med=21 es=20 af=54 sa=12 na=23 oc=14 sea=11 cam=7 carib=13
 > Name a national capital city | *
 > Name a capital city in Africa | af
 > Name a capital city in Asia | as
@@ -350,13 +352,19 @@ Bridgetown #na #isl #carib
 -Minsk #eu #land #ussr
 +Brussels #eu #union
 Belmopan #na #cam
+Porto-Novo #af
+~Cotonou #af
 Thimphu #as #land
+La Paz #sa #land #es
+~Sucre #sa #land #es
 -Sarajevo #eu #med
 Gaborone #af #land
 Brasília #sa
 Bandar Seri Begawan #as #isl #sea
 Sofia #eu #union
 Ouagadougou #af #land
+Gitega #af #land
+~Bujumbura #af #land
 -Phnom Penh #as #sea
 Yaoundé #af
 ++Ottawa #na
@@ -381,8 +389,12 @@ Dili #as #isl #sea
 Quito #sa #es
 ++Cairo #af #ar #gulf #med
 San Salvador #na #es #cam
+Ciudad de la Paz = Oyala; Djibloho #af #es
+~Malabo #af #es
 Asmara #af #~ar
--Tallinn #eu #ussr
+-Tallinn #eu #ussr #union
+Mbabane #af #land
+~Lobamba #af #land
 Addis Ababa #af #land
 Suva #oc #isl
 Helsinki #eu #union
@@ -403,29 +415,37 @@ Tegucigalpa #na #es #cam
 +Budapest #eu #land #union
 Reykjavík = Reykjavik #eu #isl
 +New Delhi = Delhi #as
+Jakarta = Djakarta #as #isl #sea
+~Nusantara @Nusantara (city) #as #isl #sea
 +Tehran #as #gulf
 +Baghdad #as #ar #gulf
 +Dublin #eu #isl #union
+Jerusalem #as #gulf #med
+~Tel Aviv #as #gulf #med
 ++Rome #eu #union #med
+Yamoussoukro #af
+~Abidjan #af
 Kingston @Kingston, Jamaica #na #isl #carib
 ++Tokyo #as #isl
 Amman #as #ar #gulf
 -Astana #~as #~eu #ussr #land
 +Nairobi #af
-Tarawa = South Tarawa @South Tarawa #oc #oc #isl
+Tarawa = South Tarawa @South Tarawa #oc #isl
 Kuwait City = Kuwait #as #ar #gulf
 Bishkek #as #land #ussr
 Vientiane #as #land #sea
-Riga #eu #ussr
+Riga #eu #ussr #union
 Beirut #as #ar #gulf #med
 Maseru #af #land
 Monrovia #af
 Tripoli @Tripoli, Libya #af #ar #med
 Vaduz #eu #land
-Vilnius #eu #ussr
+Vilnius #eu #ussr #union
 -Luxembourg = Luxembourg City @Luxembourg City #eu #land #union
 Antananarivo #af #isl
 Lilongwe #af #land
+Kuala Lumpur = KL #as #sea
+~Putrajaya #as #sea
 Malé #as #isl
 Bamako #af #land
 Valletta #eu #isl #union #med
@@ -440,8 +460,12 @@ Ulaanbaatar = Ulan Bator #as #land
 Podgorica #eu #med
 Rabat #af #ar #med
 Maputo #af
+Naypyidaw = Nay Pyi Taw; Naypyitaw #as #sea
 Windhoek #af
+Yaren = Yaren District #oc #isl
 Kathmandu = Katmandu #as #land
+++Amsterdam #eu #union
+~The Hague #eu #union
 Wellington #oc #isl
 Managua #na #es #cam
 Niamey #af #land
@@ -451,6 +475,7 @@ Skopje #eu #land
 +Oslo #eu
 Muscat #as #ar #gulf
 Islamabad #as
+Ngerulmud #oc #isl
 Panama City = Panama #na #es #cam
 Port Moresby = Moresby #oc #isl
 Asunción #sa #land #es
@@ -476,17 +501,24 @@ Freetown #af
 -Singapore #as #isl #sea
 Bratislava #eu #land #union
 -Ljubljana #eu #union #med
-Honiara #oc #oc #isl
+Honiara #oc #isl
 -Mogadishu #af #ar
+Pretoria #af
+~Cape Town #af
+~Bloemfontein #af
 +Seoul #as
 Juba #af #land
 ++Madrid #eu #union #es #med
+Sri Jayawardenepura Kotte = Kotte; Sri Jayewardenepura Kotte; Jayawardenepura Kotte #as #isl
+~Colombo #as #isl
+Khartoum #af #ar
 Paramaribo #sa
 +Stockholm #eu #union
 Bern = Berne #eu #land
 Damascus #as #ar #gulf #med
 São Tomé #af #isl
 Dushanbe #as #land #ussr
+Dodoma #af
 +Bangkok #as #sea
 Lomé #af
 Nuku'alofa #oc #isl
@@ -494,7 +526,7 @@ Port of Spain #na #isl #carib
 Tunis #af #ar #med
 Ankara #~as #~eu #gulf #med
 Ashgabat #as #ussr #land
-Funafuti #oc #oc #isl
+Funafuti #oc #isl
 Kampala #af #land
 +Kyiv = Kiev #eu #ussr
 -Abu Dhabi #as #ar #gulf
@@ -505,10 +537,12 @@ Tashkent #as #land #ussr
 Port Vila #oc #isl
 Caracas #sa #es
 +Hanoi #as #sea
+Sanaa = Sana'a #as #ar #gulf
+~Aden #as #ar #gulf
 Lusaka #af #land
 Harare #af #land
 
-== states | Geography | From the 50 US states | nowd
+== states | Geography | From the 50 US states | nowd n=50 s=16 w=13 mw=12 ne=9 col=13 atl=14 pac=5 gulf=5 gl=8 miss=10 mex=4 mid=14 late=17 can=11
 > Name a US state | *
 > Name a US state in the Northeast | ne
 > Name a US state in the Midwest | mw
@@ -584,7 +618,8 @@ West Virginia #s #land #new #late
 Wisconsin #mw #gl #miss #~land #mid
 Wyoming #w #land #new #late
 
-== statecaps | Geography | Capital cities of the 50 US states | nowd
+// One capital per state, in the same order as the states.
+== statecaps | Geography | Capital cities of the 50 US states | nowd n=50 s=16 w=13 mw=12 ne=9 col=13
 > Name a US state capital | *
 > Name a state capital in the US South | s
 > Name a state capital in the US West | w
@@ -646,7 +681,7 @@ Charleston @Charleston, West Virginia #s #land #new #late #~mw
 Madison @Madison, Wisconsin #mw #gl #miss #~land #mid
 Cheyenne @Cheyenne, Wyoming #w #land #new #late
 
-== canada | Geography | The 10 provinces and 3 territories of Canada | nowd
+== canada | Geography | The 10 provinces and 3 territories of Canada | nowd n=13 prov=10
 > Name a Canadian province or territory | *
 Alberta #prov
 British Columbia = BC #prov
@@ -661,35 +696,35 @@ Newfoundland and Labrador = Newfoundland #prov
 Yukon | Northwest Territories = NWT
 Nunavut
 
-== mexico | Geography | The 31 states of Mexico | nowd
+== mexico | Geography | The 31 states of Mexico | nowd n=31
 > Name a state of Mexico | *
 Aguascalientes | Baja California | Baja California Sur | Campeche | Chiapas | Chihuahua @Chihuahua (state) | Coahuila | Colima | Durango | Guanajuato | Guerrero | Hidalgo @Hidalgo (state) | Jalisco | State of Mexico = Mexico State; Edomex; Mexico | Michoacán | Morelos | Nayarit | Nuevo León | Oaxaca | Puebla | Querétaro | Quintana Roo | San Luis Potosí | Sinaloa | Sonora | Tabasco | Tamaulipas | Tlaxcala | Veracruz | Yucatán | Zacatecas
 
-== germany | Geography | The 16 states of Germany | nowd
+== germany | Geography | The 16 states of Germany | nowd n=16
 > Name a state of Germany | *
 Baden-Württemberg | +Bavaria = Bayern | Berlin | Brandenburg | Bremen @Bremen (state) | Hamburg | Hesse = Hessen | Lower Saxony = Niedersachsen | Mecklenburg-Vorpommern = Mecklenburg; Mecklenburg-Western Pomerania | North Rhine-Westphalia = Nordrhein-Westfalen; NRW | Rhineland-Palatinate = Rheinland-Pfalz | Saarland | Saxony = Sachsen | Saxony-Anhalt = Sachsen-Anhalt | Schleswig-Holstein | Thuringia = Thüringen
 
-== italy | Geography | The 20 regions of Italy | nowd
+== italy | Geography | The 20 regions of Italy | nowd n=20
 > Name a region of Italy | *
 Abruzzo = Abruzzi | Aosta Valley = Valle d'Aosta; Aosta | Apulia = Puglia | Basilicata | Calabria | Campania | Emilia-Romagna = Emilia Romagna | Friuli-Venezia Giulia = Friuli | Lazio = Latium | Liguria | Lombardy = Lombardia | Marche = The Marches | Molise | Piedmont = Piemonte | Sardinia = Sardegna | +Sicily = Sicilia | Trentino-Alto Adige = Trentino; South Tyrol; Trentino-South Tyrol @Trentino-Alto Adige/Südtirol | +Tuscany = Toscana | Umbria | Veneto
 
-== spain | Geography | The 17 autonomous communities of Spain | nowd
+== spain | Geography | The 17 autonomous communities of Spain | nowd n=17
 > Name an autonomous community of Spain | *
 Andalusia = Andalucía | Aragon | Asturias | Balearic Islands = Balearics | Basque Country @Basque Country (autonomous community) | Canary Islands = Canaries | Cantabria | Castilla–La Mancha = Castile-La Mancha; La Mancha | Castile and León = Castilla y León | +Catalonia = Catalunya; Cataluña | Extremadura | Galicia @Galicia (Spain) | La Rioja = Rioja | Madrid @Community of Madrid | Murcia @Region of Murcia | Navarre = Navarra | Valencian Community = Valencia
 
-== india | Geography | The 28 states of India | nowd
+== india | Geography | The 28 states of India | nowd n=28
 > Name a state of India | *
 Andhra Pradesh | Arunachal Pradesh | Assam | Bihar | Chhattisgarh | Goa | Gujarat | Haryana | Himachal Pradesh | Jharkhand | Karnataka | Kerala | Madhya Pradesh | Maharashtra | Manipur | Meghalaya | Mizoram | Nagaland | Odisha = Orissa | Punjab @Punjab (India) | Rajasthan | Sikkim | Tamil Nadu | Telangana | Tripura | Uttar Pradesh | Uttarakhand | West Bengal = Bengal
 
-== brazil | Geography | The 26 states of Brazil | nowd
+== brazil | Geography | The 26 states of Brazil | nowd n=26
 > Name a state of Brazil | *
 Acre @Acre (state) | Alagoas | Amapá | Amazonas @Amazonas (Brazilian state) | Bahia | Ceará | Espírito Santo | Goiás | Maranhão | Mato Grosso | Mato Grosso do Sul | Minas Gerais | Pará | Paraíba | Paraná @Paraná (state) | Pernambuco | Piauí | Rio de Janeiro @Rio de Janeiro (state) | Rio Grande do Norte | Rio Grande do Sul | Rondônia | Roraima | Santa Catarina @Santa Catarina (state) | +São Paulo @São Paulo (state) | Sergipe | Tocantins
 
-== swiss | Geography | The 26 cantons of Switzerland | nowd
+== swiss | Geography | The 26 cantons of Switzerland | nowd n=26
 > Name a canton of Switzerland | *
 Aargau | Appenzell Ausserrhoden = Appenzell | Appenzell Innerrhoden | Basel-Landschaft = Basel-Country; Baselland | Basel-Stadt = Basel-City; Basel | Bern @Canton of Bern | Fribourg @Canton of Fribourg | Geneva @Canton of Geneva | Glarus @Canton of Glarus | Grisons = Graubünden | Jura @Canton of Jura | Lucerne @Canton of Lucerne | Neuchâtel @Canton of Neuchâtel | Nidwalden | Obwalden | Schaffhausen @Canton of Schaffhausen | Schwyz @Canton of Schwyz | Solothurn @Canton of Solothurn | St. Gallen @Canton of St. Gallen | Thurgau | Ticino | Uri @Canton of Uri | Valais | Vaud | Zug @Canton of Zug | +Zürich @Canton of Zürich
 
-== ireland | Geography | The 32 traditional counties of Ireland | nowd strip=county,co
+== ireland | Geography | The 32 traditional counties of Ireland | nowd strip=county,co n=32 ul=9
 > Name a county of Ireland | *
 > Name a county in Northern Ireland or Ulster | ul
 Antrim @County Antrim #ul
@@ -703,16 +738,16 @@ Donegal @County Donegal #ul
 Monaghan @County Monaghan #ul
 Carlow @County Carlow | +Dublin @County Dublin | Kildare @County Kildare | Kilkenny @County Kilkenny | Laois @County Laois | Longford @County Longford | Louth @County Louth | Meath @County Meath | Offaly @County Offaly | Westmeath @County Westmeath | Wexford @County Wexford | Wicklow @County Wicklow | Clare @County Clare | Cork @County Cork | Kerry @County Kerry | Limerick @County Limerick | Tipperary @County Tipperary | Waterford @County Waterford | Galway @County Galway | Leitrim @County Leitrim | Mayo @County Mayo | Roscommon @County Roscommon | Sligo @County Sligo
 
-== japan | Geography | The 47 prefectures of Japan | nowd
+== japan | Geography | The 47 prefectures of Japan | nowd n=47
 > Name a prefecture of Japan | *
 Hokkaido | Aomori @Aomori Prefecture | Iwate @Iwate Prefecture | Miyagi @Miyagi Prefecture | Akita @Akita Prefecture | Yamagata @Yamagata Prefecture | Fukushima @Fukushima Prefecture | Ibaraki @Ibaraki Prefecture | Tochigi @Tochigi Prefecture | Gunma @Gunma Prefecture | Saitama @Saitama Prefecture | Chiba @Chiba Prefecture | +Tokyo | Kanagawa @Kanagawa Prefecture | Niigata @Niigata Prefecture | Toyama @Toyama Prefecture | Ishikawa @Ishikawa Prefecture | Fukui @Fukui Prefecture | Yamanashi @Yamanashi Prefecture | Nagano @Nagano Prefecture | Gifu @Gifu Prefecture | Shizuoka @Shizuoka Prefecture | Aichi @Aichi Prefecture | Mie @Mie Prefecture | Shiga @Shiga Prefecture | +Kyoto @Kyoto Prefecture | +Osaka @Osaka Prefecture | Hyōgo @Hyōgo Prefecture | Nara @Nara Prefecture | Wakayama @Wakayama Prefecture | Tottori @Tottori Prefecture | Shimane @Shimane Prefecture | Okayama @Okayama Prefecture | Hiroshima @Hiroshima Prefecture | Yamaguchi @Yamaguchi Prefecture | Tokushima @Tokushima Prefecture | Kagawa @Kagawa Prefecture | Ehime @Ehime Prefecture | Kōchi @Kōchi Prefecture | Fukuoka @Fukuoka Prefecture | Saga @Saga Prefecture | Nagasaki @Nagasaki Prefecture | Kumamoto @Kumamoto Prefecture | Ōita @Ōita Prefecture | Miyazaki @Miyazaki Prefecture | Kagoshima @Kagoshima Prefecture | Okinawa @Okinawa Prefecture
 
-== china | Geography | Provinces, autonomous regions, and direct-run municipalities of mainland China | nowd
+== china | Geography | Provinces, autonomous regions, and direct-run municipalities of mainland China | nowd n=31
 > Name a province or region of mainland China | *
 Beijing | Shanghai | Tianjin | Chongqing | Tibet @Tibet Autonomous Region | Xinjiang | Inner Mongolia | Guangxi | Ningxia
 Anhui | Fujian | Gansu | Guangdong = Canton | Guizhou | Hainan | Hebei | Heilongjiang | Henan | Hubei | Hunan | Jiangsu | Jiangxi | Jilin | Liaoning | Qinghai | Shaanxi | Shandong | Shanxi | +Sichuan = Szechuan | Yunnan | Zhejiang
 
-== greek | Language | The 24 letters of the Greek alphabet | nowd
+== greek | Language | The 24 letters of the Greek alphabet | nowd n=24
 > Name a letter of the Greek alphabet | *
 > Name a Greek letter other than alpha, beta, or omega | rest
 +Alpha @Alpha (letter)
@@ -740,7 +775,7 @@ Phi #rest
 Chi @Chi (letter) #rest
 Psi @Psi (letter) #rest
 
-== nato | Language | The 26 code words of the NATO phonetic alphabet | nowd nowiki
+== nato | Language | The 26 code words of the NATO phonetic alphabet | nowd nowiki n=26
 > Name a word from the NATO phonetic alphabet | *
 Alfa = Alpha
 Zulu
@@ -769,19 +804,19 @@ Quebec
 X-ray
 Uniform
 
-== zodiac | Sky | The 12 signs of the Western zodiac | nowd
+== zodiac | Sky | The 12 signs of the Western zodiac | nowd n=12
 > Name a sign of the zodiac | *
 Aries @Aries (astrology) | Taurus @Taurus (astrology) | Gemini @Gemini (astrology) | Cancer @Cancer (astrology) | +Leo @Leo (astrology) | Virgo @Virgo (astrology) | Libra @Libra (astrology) | +Scorpio @Scorpio (astrology) | Sagittarius @Sagittarius (astrology) | Capricorn @Capricorn (astrology) | Aquarius @Aquarius (astrology) | Pisces @Pisces (astrology)
 
-== chinese | Culture | The 12 animals of the Chinese zodiac | nowd
+== chinese | Culture | The 12 animals of the Chinese zodiac | nowd n=12
 > Name an animal of the Chinese zodiac | *
 +Rat @Rat (zodiac) | Ox = Cow; Bull; Buffalo @Ox (zodiac) | +Tiger @Tiger (zodiac) | Rabbit = Hare; Bunny @Rabbit (zodiac) | +Dragon @Dragon (zodiac) | Snake @Snake (zodiac) | Horse @Horse (zodiac) | -Goat = Sheep; Ram @Goat (zodiac) | Monkey @Monkey (zodiac) | Rooster = Chicken @Rooster (zodiac) | Dog @Dog (zodiac) | Pig = Boar @Pig (zodiac)
 
-== tarot | Culture | The 22 Major Arcana cards of the tarot | nowd
+== tarot | Culture | The 22 Major Arcana cards of the tarot | nowd n=22
 > Name a Major Arcana tarot card | *
 The Fool @The Fool (tarot card) | The Magician @The Magician (tarot card) | The High Priestess | The Empress @The Empress (tarot card) | The Emperor @The Emperor (tarot card) | The Hierophant | The Lovers | The Chariot @The Chariot (tarot card) | Strength @Strength (tarot card) | The Hermit @The Hermit (tarot card) | Wheel of Fortune @Wheel of Fortune (tarot card) | Justice @Justice (tarot card) | The Hanged Man @The Hanged Man (tarot card) | +Death @Death (tarot card) | Temperance @Temperance (tarot card) | The Devil @The Devil (tarot card) | The Tower @The Tower (tarot card) | The Star @The Star (tarot card) | The Moon @The Moon (tarot card) | The Sun @The Sun (tarot card) | Judgement = Judgment @Judgement (tarot card) | The World @The World (tarot card)
 
-== bible | Books | Books of the Protestant Bible | nowd strip=book,of,gospel,the,epistle,to,letter
+== bible | Books | Books of the Protestant Bible | nowd strip=book,of,gospel,the,epistle,to,letter n=56 ot=36 nt=20 minor=12 paul=10
 > Name a book of the Bible | *
 > Name a book of the Old Testament | ot
 > Name a book of the New Testament | nt
@@ -846,7 +881,7 @@ Peter = 1 Peter; 2 Peter; first Peter; second Peter; I Peter; II Peter @First Ep
 Jude @Epistle of Jude #nt #person
 +Revelation = Revelations; Apocalypse @Book of Revelation #nt
 
-== shakespeare | Books | Plays in the standard Shakespeare canon | nowd
+== shakespeare | Books | Plays in the standard Shakespeare canon | nowd n=35
 > Name a play by William Shakespeare | *
 > Name a tragedy by William Shakespeare | trag
 > Name a comedy by William Shakespeare | com
@@ -888,30 +923,30 @@ Henry VI = Henry VI Part 1; Henry VI Part 2; Henry VI Part 3 @Henry VI, Part 1 #
 Henry VIII @Henry VIII (play) #hist
 King John @King John (play) #hist
 
-== dickens | Books | Novels by Charles Dickens | nowd
+== dickens | Books | Novels by Charles Dickens | nowd n=15
 > Name a novel by Charles Dickens | *
 Oliver Twist | +Great Expectations | A Tale of Two Cities | David Copperfield | Bleak House | Hard Times @Hard Times (novel) | Nicholas Nickleby | The Pickwick Papers = Pickwick Papers | Little Dorrit | Dombey and Son | Our Mutual Friend | The Old Curiosity Shop | Martin Chuzzlewit | Barnaby Rudge | The Mystery of Edwin Drood = Edwin Drood
 ~A Christmas Carol
 
-== austen | Books | Novels by Jane Austen | nowd
+== austen | Books | Novels by Jane Austen | nowd n=6
 > Name a novel by Jane Austen | *
 +Pride and Prejudice | Sense and Sensibility | Emma @Emma (novel) | Persuasion @Persuasion (novel) | Mansfield Park | Northanger Abbey | ~Lady Susan | ~Sanditon | ~The Watsons
 
-== agatha | Books | Novels by Agatha Christie | nowd
+== agatha | Books | Novels by Agatha Christie | nowd n=66
 > Name a novel by Agatha Christie | *
-+Murder on the Orient Express = Orient Express | +And Then There Were None | The Murder of Roger Ackroyd = Roger Ackroyd | Death on the Nile | The ABC Murders @The A.B.C. Murders | Evil Under the Sun | The Mysterious Affair at Styles | A Murder Is Announced | Crooked House | Endless Night @Endless Night (novel) | Five Little Pigs | The Body in the Library | Murder at the Vicarage @The Murder at the Vicarage | Appointment with Death | Curtain @Curtain (novel) | Sleeping Murder | Peril at End House | Lord Edgware Dies | Cards on the Table | Death in the Clouds | Dumb Witness | Hercule Poirot's Christmas | Sad Cypress | One, Two, Buckle My Shoe @One, Two, Buckle My Shoe (novel) | The Hollow | Taken at the Flood | Mrs McGinty's Dead | After the Funeral | Hickory Dickory Dock @Hickory Dickory Dock (novel) | Dead Man's Folly | Cat Among the Pigeons | The Clocks | Third Girl | Hallowe'en Party = Halloween Party | Elephants Can Remember | The Big Four @The Big Four (novel) | The Mystery of the Blue Train | Three Act Tragedy | 4.50 from Paddington | The Mirror Crack'd from Side to Side = The Mirror Crack'd | A Caribbean Mystery | At Bertram's Hotel | Nemesis @Nemesis (Christie novel) | A Pocket Full of Rye | They Do It with Mirrors | The Moving Finger | Towards Zero | Ordeal by Innocence | The Pale Horse | Sparkling Cyanide | Why Didn't They Ask Evans? | The Secret Adversary | N or M? | The Man in the Brown Suit | The Secret of Chimneys | The Seven Dials Mystery | The Sittaford Mystery | Murder Is Easy | Death Comes as the End | They Came to Baghdad | Destination Unknown @Destination Unknown (novel) | By the Pricking of My Thumbs | Passenger to Frankfurt | Postern of Fate | ~Partners in Crime @Partners in Crime (short story collection)
++Murder on the Orient Express = Orient Express | +And Then There Were None | The Murder of Roger Ackroyd = Roger Ackroyd | Death on the Nile | The ABC Murders @The A.B.C. Murders | Evil Under the Sun | The Mysterious Affair at Styles | A Murder Is Announced | Crooked House | Endless Night @Endless Night (novel) | Five Little Pigs | The Body in the Library | Murder at the Vicarage @The Murder at the Vicarage | Appointment with Death | Curtain @Curtain (novel) | Sleeping Murder | Peril at End House | Lord Edgware Dies | Cards on the Table | Death in the Clouds | Dumb Witness | Hercule Poirot's Christmas | Sad Cypress | One, Two, Buckle My Shoe @One, Two, Buckle My Shoe (novel) | The Hollow | Taken at the Flood | Mrs McGinty's Dead | After the Funeral | Hickory Dickory Dock @Hickory Dickory Dock (novel) | Dead Man's Folly | Cat Among the Pigeons | The Clocks | Third Girl | Hallowe'en Party = Halloween Party | Elephants Can Remember | The Big Four @The Big Four (novel) | The Mystery of the Blue Train | Three Act Tragedy | 4.50 from Paddington | The Mirror Crack'd from Side to Side = The Mirror Crack'd | A Caribbean Mystery | At Bertram's Hotel | Nemesis @Nemesis (Christie novel) | A Pocket Full of Rye | They Do It with Mirrors | The Moving Finger | Towards Zero | Ordeal by Innocence | The Pale Horse | Sparkling Cyanide | Why Didn't They Ask Evans? | The Secret Adversary | N or M? | The Man in the Brown Suit | The Secret of Chimneys | The Seven Dials Mystery | The Sittaford Mystery | Murder Is Easy | Death Comes as the End | They Came to Baghdad | Destination Unknown @Destination Unknown (novel) | By the Pricking of My Thumbs | Passenger to Frankfurt | Postern of Fate | The Murder on the Links | Murder in Mesopotamia | ~Partners in Crime @Partners in Crime (short story collection)
 
-== holmes | Books | The 4 novels and 56 stories by Arthur Conan Doyle | nowd
+== holmes | Books | The 4 novels and 56 stories by Arthur Conan Doyle | nowd n=60
 > Name a Sherlock Holmes novel or story by Arthur Conan Doyle | *
 +The Hound of the Baskervilles = Hound of the Baskervilles | A Study in Scarlet | The Sign of the Four = The Sign of Four | The Valley of Fear | A Scandal in Bohemia | The Red-Headed League | A Case of Identity | The Boscombe Valley Mystery | The Five Orange Pips | The Man with the Twisted Lip | The Adventure of the Blue Carbuncle = The Blue Carbuncle | The Adventure of the Speckled Band = The Speckled Band | The Adventure of the Engineer's Thumb = The Engineer's Thumb | The Adventure of the Noble Bachelor = The Noble Bachelor | The Adventure of the Beryl Coronet = The Beryl Coronet | The Adventure of the Copper Beeches = The Copper Beeches | Silver Blaze @The Adventure of Silver Blaze | The Final Problem @The Adventure of the Final Problem | The Musgrave Ritual @The Adventure of the Musgrave Ritual | The Yellow Face @The Adventure of the Yellow Face | The Greek Interpreter @The Adventure of the Greek Interpreter | The Naval Treaty @The Adventure of the Naval Treaty | The Empty House @The Adventure of the Empty House | The Dancing Men @The Adventure of the Dancing Men | The Six Napoleons @The Adventure of the Six Napoleons | Charles Augustus Milverton @The Adventure of Charles Augustus Milverton | The Second Stain @The Adventure of the Second Stain | The Red Circle @The Adventure of the Red Circle | The Bruce-Partington Plans @The Adventure of the Bruce-Partington Plans | The Dying Detective @The Adventure of the Dying Detective | The Devil's Foot @The Adventure of the Devil's Foot | His Last Bow @His Last Bow (story) | The Sussex Vampire @The Adventure of the Sussex Vampire | The Lion's Mane @The Adventure of the Lion's Mane | The Solitary Cyclist @The Adventure of the Solitary Cyclist | The Norwood Builder @The Adventure of the Norwood Builder | The Priory School @The Adventure of the Priory School | Black Peter @The Adventure of Black Peter | The Abbey Grange @The Adventure of the Abbey Grange | The Reigate Squire = The Reigate Puzzle @The Adventure of the Reigate Squire | The Gloria Scott @The Adventure of the Gloria Scott | The Resident Patient @The Adventure of the Resident Patient | The Stockbroker's Clerk @The Adventure of the Stockbroker's Clerk | The Crooked Man @The Adventure of the Crooked Man | The Cardboard Box @The Adventure of the Cardboard Box | The Three Students @The Adventure of the Three Students | The Golden Pince-Nez @The Adventure of the Golden Pince-Nez | The Missing Three-Quarter @The Adventure of the Missing Three-Quarter | Wisteria Lodge @The Adventure of Wisteria Lodge | Lady Frances Carfax @The Disappearance of Lady Frances Carfax | The Mazarin Stone @The Adventure of the Mazarin Stone | Thor Bridge @The Problem of Thor Bridge | The Creeping Man @The Adventure of the Creeping Man | The Three Garridebs @The Adventure of the Three Garridebs | The Illustrious Client @The Adventure of the Illustrious Client | The Three Gables @The Adventure of the Three Gables | The Blanched Soldier @The Adventure of the Blanched Soldier | The Retired Colourman @The Adventure of the Retired Colourman | The Veiled Lodger @The Adventure of the Veiled Lodger | Shoscombe Old Place @The Adventure of Shoscombe Old Place
 
 == dahl | Books | Children's books by Roald Dahl | nowd
 > Name a children's book by Roald Dahl | *
-+Charlie and the Chocolate Factory | +Matilda @Matilda (novel) | James and the Giant Peach | The BFG = Big Friendly Giant | Fantastic Mr Fox = Fantastic Mr. Fox | The Witches @The Witches (novel) | The Twits | George's Marvellous Medicine = George's Marvelous Medicine | Danny, the Champion of the World = Danny the Champion of the World | Charlie and the Great Glass Elevator | The Magic Finger | Esio Trot | The Enormous Crocodile | Revolting Rhymes | The Giraffe and the Pelly and Me | ~Boy = Boy: Tales of Childhood @Boy: Tales of Childhood | ~Going Solo | Dirty Beasts | The Minpins | The Vicar of Nibbleswicke | The Gremlins | Rhyme Stew
++Charlie and the Chocolate Factory | +Matilda @Matilda (novel) | James and the Giant Peach | The BFG = Big Friendly Giant | Fantastic Mr Fox = Fantastic Mr. Fox | The Witches @The Witches (novel) | The Twits | George's Marvellous Medicine = George's Marvelous Medicine | Danny, the Champion of the World = Danny the Champion of the World | Charlie and the Great Glass Elevator | The Magic Finger | Esio Trot | The Enormous Crocodile | Revolting Rhymes | The Giraffe and the Pelly and Me | ~Boy = Boy: Tales of Childhood @Boy: Tales of Childhood | ~Going Solo | Dirty Beasts | The Minpins | The Vicar of Nibbleswicke | The Gremlins | Rhyme Stew | The Wonderful Story of Henry Sugar = Henry Sugar @The Wonderful Story of Henry Sugar and Six More
 
 == seuss | Books | Books written by Dr. Seuss | nowd
 > Name a book by Dr. Seuss | *
-+The Cat in the Hat | +Green Eggs and Ham | The Lorax | How the Grinch Stole Christmas! = The Grinch | Oh, the Places You'll Go! | One Fish, Two Fish, Red Fish, Blue Fish = One Fish Two Fish | Horton Hears a Who! | Horton Hatches the Egg | Fox in Socks | Hop on Pop | The Cat in the Hat Comes Back | Yertle the Turtle @Yertle the Turtle and Other Stories | The Sneetches @The Sneetches and Other Stories | Bartholomew and the Oobleck | The 500 Hats of Bartholomew Cubbins | And to Think That I Saw It on Mulberry Street | If I Ran the Zoo | If I Ran the Circus | The Butter Battle Book | I Can Read with My Eyes Shut! | There's a Wocket in My Pocket! | Dr. Seuss's Sleep Book = Sleep Book | Dr. Seuss's ABC | Mr. Brown Can Moo! Can You? | Marvin K. Mooney Will You Please Go Now! | Oh, the Thinks You Can Think! | I Had Trouble in Getting to Solla Sollew | Thidwick the Big-Hearted Moose | McElligot's Pool | Scrambled Eggs Super! | On Beyond Zebra! | Did I Ever Tell You How Lucky You Are? | Hunches in Bunches | I Am Not Going to Get Up Today! | You're Only Old Once! | The Shape of Me and Other Stuff | Oh Say Can You Say? | Ten Apples Up On Top! | Wacky Wednesday @Wacky Wednesday (book) | Great Day for Up! | Daisy-Head Mayzie | My Many Colored Days | What Pet Should I Get? | I Wish That I Had Duck Feet | Come over to My House | The King's Stilts | The Foot Book | I Can Lick 30 Tigers Today! and Other Stories = I Can Lick 30 Tigers Today | Because a Little Bug Went Ka-Choo! | Please Try to Remember the First of Octember! | Hooper Humperdink...? Not Him!
++The Cat in the Hat | +Green Eggs and Ham | The Lorax | How the Grinch Stole Christmas! = The Grinch | Oh, the Places You'll Go! | One Fish, Two Fish, Red Fish, Blue Fish = One Fish Two Fish | Horton Hears a Who! | Horton Hatches the Egg | Fox in Socks | Hop on Pop | The Cat in the Hat Comes Back | Yertle the Turtle @Yertle the Turtle and Other Stories | The Sneetches @The Sneetches and Other Stories | Bartholomew and the Oobleck | The 500 Hats of Bartholomew Cubbins | And to Think That I Saw It on Mulberry Street | If I Ran the Zoo | If I Ran the Circus | The Butter Battle Book | I Can Read with My Eyes Shut! | There's a Wocket in My Pocket! | Dr. Seuss's Sleep Book = Sleep Book | Dr. Seuss's ABC | Mr. Brown Can Moo! Can You? | Marvin K. Mooney Will You Please Go Now! | Oh, the Thinks You Can Think! | I Had Trouble in Getting to Solla Sollew | Thidwick the Big-Hearted Moose | McElligot's Pool | Scrambled Eggs Super! | On Beyond Zebra! | Did I Ever Tell You How Lucky You Are? | Hunches in Bunches | I Am Not Going to Get Up Today! | You're Only Old Once! | The Shape of Me and Other Stuff | Oh Say Can You Say? | Ten Apples Up On Top! | Wacky Wednesday @Wacky Wednesday (book) | Great Day for Up! | Daisy-Head Mayzie | My Many Colored Days | What Pet Should I Get? | I Wish That I Had Duck Feet | Come over to My House | The King's Stilts | The Foot Book | I Can Lick 30 Tigers Today! and Other Stories = I Can Lick 30 Tigers Today | Because a Little Bug Went Ka-Choo! | Please Try to Remember the First of Octember! | Hooper Humperdink...? Not Him! | Happy Birthday to You! | My Book about ME | The Cat's Quizzer | ~Hooray for Diffendoofer Day! | ~The Bippolo Seed and Other Lost Stories = The Bippolo Seed | ~Horton and the Kwuggerbug and More Lost Stories = Horton and the Kwuggerbug
 
 == olympians | Myth | The Olympian gods and their closest kin in Greek myth | nowd
 > Name one of the twelve Olympian gods | twelve
@@ -930,7 +965,7 @@ Dionysus = Dionysos #twelve
 Hestia #twelve
 Hades #~twelve
 
-== reindeer | Culture | Santa's reindeer from the classic poem and song | nowd nowiki
+== reindeer | Culture | Santa's reindeer from the classic poem and song | nowd nowiki n=9
 > Name one of Santa's reindeer | *
 Rudolph
 Dasher
@@ -942,7 +977,7 @@ Blitzen = Blixem; Blixen
 Vixen
 Donner = Donder; Dunder
 
-== monarchs | History | Kings and queens of England and Britain since 1066 | nowd royal
+== monarchs | History | Kings and queens of England and Britain since 1066 | nowd royal n=43 queen=7 tudor=25
 > Name a king or queen of England or Britain since 1066 | *
 > Name an English or British monarch named Henry, Edward, or Richard | her
 > Name a queen who ruled England or Britain | queen
@@ -1051,7 +1086,7 @@ Phalanx = Phalanges; Phalange @Phalanx bone #limb
 ~Carpal = Carpals @Carpal bones #limb
 ~Tarsal = Tarsals @Tarsus (skeleton) #limb
 
-== si | Science | The 7 SI base units and 22 named derived units | nowd
+== si | Science | The 7 SI base units and 22 named derived units | nowd n=29 base=7
 > Name an SI unit with its own name, like the joule | *
 > Name an SI base unit | base
 +Meter = Metre #base
@@ -1063,15 +1098,15 @@ Mole @Mole (unit) #base
 Candela #base
 Newton @Newton (unit) | Joule | Watt | Pascal @Pascal (unit) | Volt | Ohm | Hertz | Coulomb | Farad | Tesla @Tesla (unit) | Weber @Weber (unit) | Henry @Henry (unit) | Siemens @Siemens (unit) | Lumen @Lumen (unit) | Lux | Becquerel | Gray @Gray (unit) | Sievert | Katal | Radian | Steradian | Degree Celsius = Celsius
 
-== eu-lang | Language | The 24 official languages of the European Union | nowd strip=language
+== eu-lang | Language | The 24 official languages of the European Union | nowd strip=language n=24
 > Name an official language of the European Union | *
 Bulgarian @Bulgarian language | Croatian @Croatian language | Czech @Czech language | Danish @Danish language | Dutch @Dutch language | +English @English language | Estonian @Estonian language | Finnish @Finnish language | +French @French language | +German @German language | Greek @Greek language | Hungarian @Hungarian language | Irish = Gaelic @Irish language | +Italian @Italian language | Latvian @Latvian language | Lithuanian @Lithuanian language | Maltese @Maltese language | Polish @Polish language | Portuguese @Portuguese language | Romanian @Romanian language | Slovak @Slovak language | Slovene = Slovenian @Slovene language | +Spanish @Spanish language | Swedish @Swedish language
 
-== india-lang | Language | The 22 scheduled languages of India | nowd strip=language
+== india-lang | Language | The 22 scheduled languages of India | nowd strip=language n=22
 > Name one of India's 22 scheduled languages | *
 +Hindi | Bengali = Bangla @Bengali language | Tamil @Tamil language | Telugu @Telugu language | Marathi @Marathi language | Urdu | Gujarati @Gujarati language | Kannada | Malayalam | Odia = Oriya @Odia language | Punjabi @Punjabi language | Assamese @Assamese language | Sanskrit | Maithili @Maithili language | Santali @Santali language | Kashmiri @Kashmiri language | Nepali @Nepali language | Sindhi @Sindhi language | Konkani @Konkani language | Dogri @Dogri language | Manipuri = Meitei @Meitei language | Bodo @Boro language (India)
 
-== olympics | Sport | Host cities of the Summer Olympics, 1896 to 2024 | nowd
+== olympics | Sport | Host cities of the Summer Olympics, 1896 to 2024 | nowd n=23
 > Name a city that has hosted the Summer Olympics | *
 > Name a European city that has hosted the Summer Olympics | eu
 > Name a city outside Europe that has hosted the Summer Olympics | !eu
@@ -1099,27 +1134,27 @@ Sydney
 +Beijing
 Rio de Janeiro = Rio
 
-== winter | Sport | Host cities of the Winter Olympics, 1924 to 2026 | nowd
+== winter | Sport | Host cities of the Winter Olympics, 1924 to 2026 | nowd n=22
 > Name a city that has hosted the Winter Olympics | *
 Chamonix | St. Moritz | Lake Placid @Lake Placid, New York | Garmisch-Partenkirchen = Garmisch | Oslo | Cortina d'Ampezzo = Cortina | Squaw Valley = Palisades Tahoe @Palisades Tahoe | Innsbruck | Grenoble | Sapporo | Sarajevo | Calgary | Albertville | Lillehammer | Nagano @Nagano (city) | Salt Lake City | Turin = Torino | Vancouver | Sochi | Pyeongchang @Pyeongchang County | Beijing | Milan = Milano
 
-== worldcup | Sport | Countries that hosted the men's FIFA World Cup, 1930 to 2026 | nowd
+== worldcup | Sport | Countries that hosted the men's FIFA World Cup, 1930 to 2026 | nowd n=19
 > Name a country that has hosted the men's World Cup | *
 Uruguay | +Italy | France | +Brazil | Switzerland | Sweden | Chile | +England | Mexico | Germany = West Germany | Argentina | Spain | United States = USA; US; America | South Korea = Korea | Japan | South Africa | Russia | +Qatar | Canada
 
-== chess | Games | Undisputed champions from 1886 through 2025 | people
+== chess | Games | Undisputed champions from 1886 through 2025 | people n=18
 > Name a world chess champion | *
 Wilhelm Steinitz | Emanuel Lasker | José Raúl Capablanca = Capablanca | Alexander Alekhine | Max Euwe | Mikhail Botvinnik | Vasily Smyslov | Mikhail Tal | Tigran Petrosian | Boris Spassky | +Bobby Fischer = Robert Fischer | Anatoly Karpov | +Garry Kasparov = Gary Kasparov | Vladimir Kramnik | Viswanathan Anand = Vishy Anand | +Magnus Carlsen | Ding Liren = Ding | -Gukesh Dommaraju = Gukesh; D Gukesh | ~Alexander Khalifman | ~Ruslan Ponomariov | ~Rustam Kasimdzhanov | ~Veselin Topalov
 
-== moonwalkers | History | The 12 astronauts who walked on the Moon | people nowd
+== moonwalkers | History | The 12 astronauts who walked on the Moon | people nowd n=12
 > Name an astronaut who walked on the Moon | *
 +Neil Armstrong | +Buzz Aldrin = Edwin Aldrin | Pete Conrad = Charles Conrad | Alan Bean | Alan Shepard | Edgar Mitchell | David Scott = Dave Scott | James Irwin = Jim Irwin | John Young @John Young (astronaut) | Charles Duke = Charlie Duke | Gene Cernan = Eugene Cernan | Harrison Schmitt = Jack Schmitt
 
-== beatles | Music | Studio albums in the core Beatles catalog | nowd
+== beatles | Music | Studio albums in the core Beatles catalog | nowd n=13
 > Name a Beatles studio album | *
 Please Please Me | With the Beatles | A Hard Day's Night @A Hard Day's Night (album) | Beatles for Sale | Help! @Help! (album) | Rubber Soul | Revolver @Revolver (Beatles album) | +Sgt. Pepper's Lonely Hearts Club Band = Sgt Pepper; Sergeant Pepper; Sgt. Pepper's | Magical Mystery Tour | The White Album = The Beatles; White Album @The Beatles (album) | Yellow Submarine @Yellow Submarine (album) | +Abbey Road | Let It Be @Let It Be (album)
 
-== bond | Screen | The official James Bond films made by Eon | nowd
+== bond | Screen | The official James Bond films made by Eon | nowd n=25 early=13 late=9
 > Name a James Bond film | *
 > Name a James Bond film starring Sean Connery or Roger Moore | early
 > Name a James Bond film starring Pierce Brosnan or Daniel Craig | late
@@ -1150,7 +1185,7 @@ Spectre @Spectre (2015 film) #late
 No Time to Die #late
 ~Never Say Never Again #early
 
-== pixar | Screen | Pixar feature films released through 2025 | nowd
+== pixar | Screen | Pixar feature films released through 2025 | nowd n=29
 > Name a Pixar film | *
 > Name a Pixar film that isn't a sequel | orig
 +Toy Story #orig
@@ -1187,7 +1222,7 @@ Elio @Elio (film) #orig
 > Name a Studio Ghibli film | *
 +Spirited Away | +My Neighbor Totoro = My Neighbour Totoro; Totoro | Princess Mononoke | Howl's Moving Castle @Howl's Moving Castle (film) | Kiki's Delivery Service | Castle in the Sky = Laputa | Ponyo | Grave of the Fireflies | Porco Rosso | The Wind Rises | Whisper of the Heart | Only Yesterday @Only Yesterday (1991 film) | Pom Poko | My Neighbors the Yamadas | The Cat Returns | Tales from Earthsea @Tales from Earthsea (film) | Arrietty = The Secret World of Arrietty; The Borrower Arrietty | From Up on Poppy Hill | The Tale of the Princess Kaguya = Princess Kaguya @The Tale of the Princess Kaguya (film) | When Marnie Was There @When Marnie Was There (film) | The Red Turtle | Earwig and the Witch | The Boy and the Heron | ~Nausicaä of the Valley of the Wind = Nausicaa @Nausicaä of the Valley of the Wind (film)
 
-== parks | Geography | The 63 national parks of the United States | nowd strip=national,park,np
+== parks | Geography | The 63 national parks of the United States | nowd strip=national,park,np n=63 west4=21 akhi=10
 > Name a US national park | *
 > Name a US national park in Alaska or Hawaii | akhi
 > Name a US national park in California, Utah, Arizona, or Colorado | west4
@@ -1257,31 +1292,31 @@ Wrangell–St. Elias = Wrangell @Wrangell–St. Elias National Park and Preserve
 +Yosemite @Yosemite National Park #west4
 Zion @Zion National Park #west4
 
-== boroughs | Geography | The 32 London boroughs and the City of London | nowd strip=borough,of,london,royal
+== boroughs | Geography | The 32 London boroughs and the City of London | nowd strip=borough,of,london,royal n=32
 > Name a London borough | *
 Barking and Dagenham = Barking; Dagenham @London Borough of Barking and Dagenham | Barnet @London Borough of Barnet | Bexley @London Borough of Bexley | Brent @London Borough of Brent | Bromley @London Borough of Bromley | +Camden @London Borough of Camden | Croydon @London Borough of Croydon | Ealing @London Borough of Ealing | Enfield @London Borough of Enfield | Greenwich @Royal Borough of Greenwich | Hackney @London Borough of Hackney | Hammersmith and Fulham = Hammersmith; Fulham @London Borough of Hammersmith and Fulham | Haringey @London Borough of Haringey | Harrow @London Borough of Harrow | Havering @London Borough of Havering | Hillingdon @London Borough of Hillingdon | Hounslow @London Borough of Hounslow | Islington @London Borough of Islington | Kensington and Chelsea = Kensington; Chelsea @Royal Borough of Kensington and Chelsea | Kingston upon Thames = Kingston @Royal Borough of Kingston upon Thames | Lambeth @London Borough of Lambeth | Lewisham @London Borough of Lewisham | Merton @London Borough of Merton | -Newham @London Borough of Newham | Redbridge @London Borough of Redbridge | Richmond upon Thames = Richmond @London Borough of Richmond upon Thames | Southwark @London Borough of Southwark | Sutton @London Borough of Sutton | Tower Hamlets @London Borough of Tower Hamlets | Waltham Forest @London Borough of Waltham Forest | Wandsworth @London Borough of Wandsworth | +Westminster @City of Westminster | ~City of London
 
-== tube | Geography | The 11 lines of the London Underground | nowd strip=line
+== tube | Geography | The 11 lines of the London Underground | nowd strip=line n=11
 > Name a line of the London Underground | *
 Bakerloo @Bakerloo line | +Central @Central line (London Underground) | Circle @Circle line (London Underground) | District @District line | Hammersmith & City @Hammersmith & City line | Jubilee @Jubilee line | Metropolitan @Metropolitan line | Northern @Northern line | +Piccadilly @Piccadilly line | Victoria @Victoria line | Waterloo & City @Waterloo & City line
 
-== emperors | History | Roman emperors of the first two centuries, 27 BC to AD 192 | nowd
+== emperors | History | Roman emperors of the first two centuries, 27 BC to AD 192 | nowd n=18
 > Name a Roman emperor from Augustus to Commodus | *
 +Augustus = Octavian | Tiberius | Caligula | Claudius | +Nero | Galba | Otho | Vitellius | Vespasian | Titus | Domitian | Nerva | Trajan | Hadrian | Antoninus Pius = Antoninus | Marcus Aurelius = Aurelius | Lucius Verus | Commodus
 
-== apostles | Books | The Twelve Apostles named in the Gospels | nowd
+== apostles | Books | The Twelve Apostles named in the Gospels | nowd n=11
 > Name one of the Twelve Apostles | *
 +Peter = Simon Peter @Saint Peter | Andrew @Andrew the Apostle | James = James the Greater; James son of Zebedee; James the Less; James son of Alphaeus @James the Great | John @John the Apostle | Philip @Philip the Apostle | Bartholomew = Nathanael @Bartholomew the Apostle | Thomas @Thomas the Apostle | Matthew @Matthew the Apostle | Thaddaeus = Jude; Judas Thaddaeus @Jude the Apostle | Simon = Simon the Zealot @Simon the Zealot | +Judas = Judas Iscariot @Judas Iscariot | ~Matthias @Saint Matthias | ~Paul @Paul the Apostle
 
-== muses | Myth | The nine Muses of Greek myth | nowd
+== muses | Myth | The nine Muses of Greek myth | nowd n=9
 > Name one of the nine Muses | *
 Calliope | Clio | Erato | Euterpe | Melpomene | Polyhymnia | Terpsichore | Thalia @Thalia (Muse) | Urania
 
-== titans | Myth | The twelve Titans named by Hesiod | nowd
+== titans | Myth | The twelve Titans named by Hesiod | nowd n=12
 > Name one of the twelve original Titans of Greek myth | *
 +Cronus = Kronos; Cronos | Rhea @Rhea (mythology) | Oceanus | Tethys @Tethys (mythology) | Hyperion @Hyperion (Titan) | Theia | Coeus | Phoebe @Phoebe (Titaness) | Crius | Mnemosyne | Themis | Iapetus | ~Atlas @Atlas (mythology) | ~Prometheus
 
-== labours | Myth | The twelve labours of Heracles | nowd nowiki
+== labours | Myth | The twelve labours of Heracles | nowd nowiki n=12
 > Name a creature or task from the twelve labours of Hercules | *
 Nemean lion = Lion; Nemean
 Lernaean Hydra = Hydra; Lernean Hydra
@@ -1296,15 +1331,15 @@ Mares of Diomedes = Mares; Horses; Diomedes
 Girdle of Hippolyta = Belt of Hippolyta; Girdle; Hippolyta; Amazon belt
 Cattle of Geryon = Geryon; Cattle
 
-== narnia | Books | The seven Chronicles of Narnia | nowd
+== narnia | Books | The seven Chronicles of Narnia | nowd n=7
 > Name one of the Chronicles of Narnia | *
 +The Lion, the Witch and the Wardrobe = Lion Witch and Wardrobe | Prince Caspian | The Voyage of the Dawn Treader = Dawn Treader | The Silver Chair | The Horse and His Boy | The Magician's Nephew | The Last Battle
 
-== potter | Books | The seven Harry Potter novels | nowd strip=harry,potter,and
+== potter | Books | The seven Harry Potter novels | nowd strip=harry,potter,and n=7
 > Name a Harry Potter novel | *
 +The Philosopher's Stone = Sorcerer's Stone; The Sorcerer's Stone @Harry Potter and the Philosopher's Stone | The Chamber of Secrets @Harry Potter and the Chamber of Secrets | The Prisoner of Azkaban @Harry Potter and the Prisoner of Azkaban | The Goblet of Fire @Harry Potter and the Goblet of Fire | The Order of the Phoenix @Harry Potter and the Order of the Phoenix | The Half-Blood Prince @Harry Potter and the Half-Blood Prince | The Deathly Hallows @Harry Potter and the Deathly Hallows
 
-== orwell | Books | The nine full-length books George Orwell published | nowd
+== orwell | Books | The nine full-length books George Orwell published | nowd n=9
 > Name a book by George Orwell | *
 +Nineteen Eighty-Four = 1984 | +Animal Farm | Down and Out in Paris and London = Down and Out | Burmese Days | A Clergyman's Daughter | Keep the Aspidistra Flying | The Road to Wigan Pier = Wigan Pier | Homage to Catalonia | Coming Up for Air
 
@@ -1312,7 +1347,7 @@ Cattle of Geryon = Geryon; Cattle
 > Name a novel by Ernest Hemingway | *
 +The Old Man and the Sea | +For Whom the Bell Tolls | A Farewell to Arms | The Sun Also Rises = Fiesta | To Have and Have Not | Across the River and into the Trees | The Torrents of Spring | Islands in the Stream @Islands in the Stream (novel) | The Garden of Eden @The Garden of Eden (novel) | True at First Light
 
-== bronte | Books | The seven novels by the Brontë sisters | nowd
+== bronte | Books | The seven novels by the Brontë sisters | nowd n=7
 > Name a novel by one of the Brontë sisters | *
 +Jane Eyre | +Wuthering Heights | Villette @Villette (novel) | Shirley @Shirley (novel) | The Professor @The Professor (novel) | Agnes Grey | The Tenant of Wildfell Hall
 
@@ -1320,19 +1355,19 @@ Cattle of Geryon = Geryon; Cattle
 > Name a play or novel by Oscar Wilde | *
 +The Importance of Being Earnest | +The Picture of Dorian Gray = Dorian Gray | An Ideal Husband | Lady Windermere's Fan | A Woman of No Importance | Salome @Salome (play) | Vera; or, The Nihilists = Vera | The Duchess of Padua
 
-== amino | Science | The 20 standard amino acids | nowd
+== amino | Science | The 20 standard amino acids | nowd n=20
 > Name one of the 20 standard amino acids | *
 Alanine | Arginine | Asparagine | Aspartic acid = Aspartate | Cysteine | Glutamic acid = Glutamate | Glutamine | Glycine | Histidine | Isoleucine | Leucine | Lysine | Methionine | Phenylalanine | Proline | Serine | Threonine | +Tryptophan | Tyrosine | Valine | ~Selenocysteine | ~Pyrrolysine
 
-== vitamins | Science | The 13 vitamins | nowd strip=vitamin
+== vitamins | Science | The 13 vitamins | nowd strip=vitamin n=13
 > Name a vitamin | *
 +Vitamin A = A; Retinol | Vitamin B1 = B1; Thiamine; Thiamin @Thiamine | Vitamin B2 = B2; Riboflavin @Riboflavin | Vitamin B3 = B3; Niacin @Niacin (substance) | Vitamin B5 = B5; Pantothenic acid @Pantothenic acid | Vitamin B6 = B6; Pyridoxine | Vitamin B7 = B7; Biotin @Biotin | Vitamin B9 = B9; Folate; Folic acid @Folate | Vitamin B12 = B12; Cobalamin | +Vitamin C = C; Ascorbic acid | +Vitamin D = D | Vitamin E = E | Vitamin K = K | ~Vitamin B = B @B vitamins
 
-== clouds | Science | The ten cloud genera | nowd strip=cloud,clouds
+== clouds | Science | The ten cloud genera | nowd strip=cloud,clouds n=10
 > Name one of the ten main types of cloud | *
 +Cumulus @Cumulus cloud | +Cirrus @Cirrus cloud | Stratus @Stratus cloud | Cumulonimbus @Cumulonimbus cloud | Nimbostratus @Nimbostratus cloud | Altostratus @Altostratus cloud | Altocumulus @Altocumulus cloud | Stratocumulus @Stratocumulus cloud | Cirrostratus @Cirrostratus cloud | Cirrocumulus @Cirrocumulus cloud
 
-== geologic | Science | The twelve periods of the Phanerozoic eon | nowd strip=period
+== geologic | Science | The twelve periods of the Phanerozoic eon | nowd strip=period n=12
 > Name a geologic period of the last 540 million years | *
 +Jurassic | +Cretaceous | Triassic | Cambrian | Ordovician | Silurian | Devonian | Carboniferous = Mississippian; Pennsylvanian | Permian | Paleogene = Palaeogene | Neogene | Quaternary | ~Tertiary @Tertiary period
 
@@ -1375,15 +1410,15 @@ Water polo @Water polo at the 2024 Summer Olympics #ball
 Weightlifting @Weightlifting at the 2024 Summer Olympics
 Wrestling @Wrestling at the 2024 Summer Olympics
 
-== wintersport | Sport | Sports on the program of the 2022 Winter Olympics | nowd
+== wintersport | Sport | Sports on the program of the 2022 Winter Olympics | nowd n=15
 > Name a sport at the 2022 Winter Olympics | *
 Alpine skiing = Downhill skiing; Skiing @Alpine skiing at the 2022 Winter Olympics | Biathlon @Biathlon at the 2022 Winter Olympics | Bobsleigh = Bobsled @Bobsleigh at the 2022 Winter Olympics | Cross-country skiing @Cross-country skiing at the 2022 Winter Olympics | +Curling @Curling at the 2022 Winter Olympics | +Figure skating = Ice skating @Figure skating at the 2022 Winter Olympics | Freestyle skiing @Freestyle skiing at the 2022 Winter Olympics | +Ice hockey = Hockey @Ice hockey at the 2022 Winter Olympics | Luge @Luge at the 2022 Winter Olympics | Nordic combined @Nordic combined at the 2022 Winter Olympics | Short track speed skating = Short track @Short track speed skating at the 2022 Winter Olympics | Skeleton @Skeleton at the 2022 Winter Olympics | Ski jumping @Ski jumping at the 2022 Winter Olympics | Snowboarding @Snowboarding at the 2022 Winter Olympics | Speed skating @Speed skating at the 2022 Winter Olympics
 
-== decathlon | Sport | The ten events of the men's decathlon | nowd
+== decathlon | Sport | The ten events of the men's decathlon | nowd n=10
 > Name an event in the decathlon | *
 100 metres = 100m; 100 meters; 100 | Long jump | Shot put | High jump | 400 metres = 400m; 400 meters; 400 | 110 metres hurdles = Hurdles; 110m hurdles | Discus throw = Discus | Pole vault | Javelin throw = Javelin | 1500 metres = 1500m; 1500 meters; 1500
 
-== f1 | Sport | Formula One world drivers' champions through 2025 | people nowd
+== f1 | Sport | Formula One world drivers' champions through 2025 | people nowd n=35 new=14
 > Name a Formula One world champion | *
 > Name a Formula One world champion from 1990 onward | new
 Giuseppe Farina = Nino Farina
@@ -1422,66 +1457,66 @@ Nico Rosberg #new
 +Max Verstappen #new
 Lando Norris #new
 
-== euro | Sport | Winners of the men's UEFA European Championship through 2024 | nowd
+== euro | Sport | Winners of the men's UEFA European Championship through 2024 | nowd n=10
 > Name a country that has won the men's European Championship in football | *
 +Spain | +Germany = West Germany | Italy | France | Soviet Union = USSR | Czechoslovakia | Netherlands = Holland | Denmark | Greece | Portugal
 
-== kubrick | Screen | Feature films directed by Stanley Kubrick | nowd
+== kubrick | Screen | Feature films directed by Stanley Kubrick | nowd n=13
 > Name a film directed by Stanley Kubrick | *
 +2001: A Space Odyssey = 2001; A Space Odyssey | +The Shining @The Shining (film) | A Clockwork Orange @A Clockwork Orange (film) | Full Metal Jacket | Dr. Strangelove = Doctor Strangelove | Eyes Wide Shut | Barry Lyndon | Spartacus @Spartacus (film) | Lolita @Lolita (1962 film) | Paths of Glory | The Killing @The Killing (film) | Killer's Kiss | Fear and Desire
 
-== nolan | Screen | Feature films directed by Christopher Nolan through 2025 | nowd
+== nolan | Screen | Feature films directed by Christopher Nolan through 2025 | nowd n=12
 > Name a film directed by Christopher Nolan | *
 +Inception | +Interstellar @Interstellar (film) | +Oppenheimer @Oppenheimer (film) | The Dark Knight | Batman Begins | The Dark Knight Rises | Memento @Memento (film) | The Prestige | Dunkirk @Dunkirk (2017 film) | Tenet | Insomnia @Insomnia (2002 film) | Following
 
-== tarantino | Screen | Feature films directed by Quentin Tarantino | nowd
+== tarantino | Screen | Feature films directed by Quentin Tarantino | nowd n=9
 > Name a film directed by Quentin Tarantino | *
 +Pulp Fiction | Reservoir Dogs | Kill Bill = Kill Bill Vol. 1; Kill Bill Vol. 2; Kill Bill Volume 1; Kill Bill Volume 2 @Kill Bill: Volume 1 | Inglourious Basterds = Inglorious Bastards | Django Unchained = Django | Once Upon a Time in Hollywood | The Hateful Eight = Hateful 8 | Jackie Brown | Death Proof
 
-== scorsese | Screen | Narrative feature films directed by Martin Scorsese through 2025 | nowd
+== scorsese | Screen | Narrative feature films directed by Martin Scorsese through 2025 | nowd n=26
 > Name a feature film directed by Martin Scorsese | *
 +Goodfellas = Good Fellas | +Taxi Driver | The Departed | The Wolf of Wall Street @The Wolf of Wall Street (2013 film) | Raging Bull | Casino @Casino (1995 film) | Shutter Island @Shutter Island (film) | Gangs of New York | The Irishman | Mean Streets | The Aviator @The Aviator (2004 film) | Killers of the Flower Moon @Killers of the Flower Moon (film) | Hugo @Hugo (film) | Cape Fear @Cape Fear (1991 film) | The King of Comedy @The King of Comedy (film) | After Hours @After Hours (film) | The Color of Money | The Age of Innocence @The Age of Innocence (1993 film) | Silence @Silence (2016 film) | The Last Temptation of Christ @The Last Temptation of Christ (film) | Alice Doesn't Live Here Anymore | New York, New York @New York, New York (1977 film) | Kundun | Bringing Out the Dead | Who's That Knocking at My Door | Boxcar Bertha
 
-== spielberg | Screen | Theatrical feature films directed by Steven Spielberg through 2025 | nowd
+== spielberg | Screen | Theatrical feature films directed by Steven Spielberg through 2025 | nowd n=33
 > Name a film directed by Steven Spielberg | *
 +Jaws @Jaws (film) | +Jurassic Park @Jurassic Park (film) | +E.T. the Extra-Terrestrial = ET; E.T. | Schindler's List | Saving Private Ryan | Raiders of the Lost Ark = Indiana Jones | Indiana Jones and the Temple of Doom = Temple of Doom | Indiana Jones and the Last Crusade = Last Crusade | Indiana Jones and the Kingdom of the Crystal Skull = Kingdom of the Crystal Skull | Close Encounters of the Third Kind = Close Encounters | The Lost World: Jurassic Park = The Lost World | Catch Me If You Can | Minority Report @Minority Report (film) | Lincoln @Lincoln (film) | War of the Worlds @War of the Worlds (2005 film) | Hook @Hook (film) | The Color Purple @The Color Purple (1985 film) | Empire of the Sun @Empire of the Sun (film) | A.I. Artificial Intelligence = AI; Artificial Intelligence | Munich @Munich (2005 film) | The Terminal | Bridge of Spies @Bridge of Spies (film) | Ready Player One @Ready Player One (film) | West Side Story @West Side Story (2021 film) | The Fabelmans | The Post @The Post (film) | The BFG @The BFG (2016 film) | War Horse @War Horse (film) | The Adventures of Tintin @The Adventures of Tintin (film) | Amistad @Amistad (film) | Always @Always (1989 film) | 1941 @1941 (film) | The Sugarland Express | ~Duel @Duel (1971 film)
 
-== starwars | Screen | Live-action Star Wars theatrical films through 2025 | nowd strip=star,wars
+== starwars | Screen | Live-action Star Wars theatrical films through 2025 | nowd strip=star,wars n=11
 > Name a Star Wars theatrical film | *
 +A New Hope = Star Wars; Episode IV; Episode 4 @Star Wars (film) | +The Empire Strikes Back = Empire Strikes Back; Episode V; Episode 5 | Return of the Jedi = Episode VI; Episode 6 | The Phantom Menace = Episode I; Episode 1 @Star Wars: Episode I – The Phantom Menace | Attack of the Clones = Episode II; Episode 2 @Star Wars: Episode II – Attack of the Clones | Revenge of the Sith = Episode III; Episode 3 @Star Wars: Episode III – Revenge of the Sith | The Force Awakens = Episode VII; Episode 7 @Star Wars: The Force Awakens | The Last Jedi = Episode VIII; Episode 8 @Star Wars: The Last Jedi | The Rise of Skywalker = Episode IX; Episode 9 @Star Wars: The Rise of Skywalker | Rogue One | Solo @Solo: A Star Wars Story | ~The Clone Wars @Star Wars: The Clone Wars (film)
 
-== trek | Screen | Star Trek theatrical films | nowd strip=star,trek
+== trek | Screen | Star Trek theatrical films | nowd strip=star,trek n=12
 > Name a Star Trek film | *
 The Motion Picture @Star Trek: The Motion Picture | +The Wrath of Khan @Star Trek II: The Wrath of Khan | The Search for Spock @Star Trek III: The Search for Spock | The Voyage Home @Star Trek IV: The Voyage Home | The Final Frontier @Star Trek V: The Final Frontier | The Undiscovered Country @Star Trek VI: The Undiscovered Country | Generations @Star Trek Generations | First Contact @Star Trek: First Contact | Insurrection @Star Trek: Insurrection | Nemesis @Star Trek: Nemesis | Into Darkness @Star Trek Into Darkness | Beyond @Star Trek Beyond | ~Star Trek @Star Trek (2009 film)
 
-== queen | Music | Studio albums by Queen | nowd
+== queen | Music | Studio albums by Queen | nowd n=15
 > Name a studio album by Queen | *
 Queen @Queen (Queen album) | Queen II | Sheer Heart Attack | +A Night at the Opera @A Night at the Opera (Queen album) | A Day at the Races @A Day at the Races (album) | News of the World @News of the World (album) | Jazz @Jazz (Queen album) | The Game @The Game (Queen album) | Flash Gordon @Flash Gordon (album) | Hot Space | The Works @The Works (Queen album) | A Kind of Magic | The Miracle @The Miracle (album) | Innuendo @Innuendo (album) | Made in Heaven
 
-== floyd | Music | Studio albums by Pink Floyd | nowd
+== floyd | Music | Studio albums by Pink Floyd | nowd n=15
 > Name a studio album by Pink Floyd | *
 +The Dark Side of the Moon = Dark Side of the Moon | +The Wall | Wish You Were Here @Wish You Were Here (Pink Floyd album) | Animals @Animals (Pink Floyd album) | The Piper at the Gates of Dawn = Piper at the Gates of Dawn | A Saucerful of Secrets | More @Soundtrack from the Film More | Ummagumma | Atom Heart Mother | Meddle | Obscured by Clouds | A Momentary Lapse of Reason | The Division Bell | The Final Cut @The Final Cut (album) | The Endless River
 
-== zeppelin | Music | Studio albums by Led Zeppelin | nowd
+== zeppelin | Music | Studio albums by Led Zeppelin | nowd n=9
 > Name a studio album by Led Zeppelin | *
 Led Zeppelin = Led Zeppelin I; Led Zeppelin 1 @Led Zeppelin (album) | Led Zeppelin II = II; 2 | +Led Zeppelin IV = IV; 4; Zoso | Led Zeppelin III = III; 3 | Houses of the Holy | Physical Graffiti | Presence @Presence (album) | In Through the Out Door | Coda @Coda (Led Zeppelin album)
 
-== austria | Geography | The nine states of Austria | nowd
+== austria | Geography | The nine states of Austria | nowd n=9
 > Name a state of Austria | *
 +Vienna = Wien | Salzburg @Salzburg (state) | Tyrol = Tirol @Tyrol (state) | Styria = Steiermark | Carinthia = Kärnten | Upper Austria = Oberösterreich | Lower Austria = Niederösterreich | Burgenland | Vorarlberg
 
-== netherlands | Geography | The twelve provinces of the Netherlands | nowd
+== netherlands | Geography | The twelve provinces of the Netherlands | nowd n=12
 > Name a province of the Netherlands | *
 North Holland = Noord-Holland | South Holland = Zuid-Holland | Utrecht @Utrecht (province) | North Brabant = Noord-Brabant; Brabant | Limburg @Limburg (Netherlands) | Gelderland | Overijssel | Friesland = Fryslân | Groningen @Groningen (province) | Drenthe | Flevoland | Zeeland
 
-== france | Geography | The 13 regions of metropolitan France | nowd
+== france | Geography | The 13 regions of metropolitan France | nowd n=13
 > Name a region of metropolitan France | *
 Île-de-France | Normandy = Normandie @Normandy (administrative region) | Brittany = Bretagne @Brittany (administrative region) | Provence-Alpes-Côte d'Azur = Provence; PACA | Occitania = Occitanie @Occitania (administrative region) | Nouvelle-Aquitaine = Aquitaine | Auvergne-Rhône-Alpes = Auvergne | Bourgogne-Franche-Comté = Burgundy; Bourgogne | Grand Est | Hauts-de-France | Pays de la Loire | Centre-Val de Loire | Corsica = Corse | ~Guadeloupe | ~Martinique | ~Réunion | ~French Guiana | ~Mayotte
 
-== argentina | Geography | The 23 provinces of Argentina | nowd
+== argentina | Geography | The 23 provinces of Argentina | nowd n=23
 > Name a province of Argentina | *
 +Buenos Aires @Buenos Aires Province | Catamarca @Catamarca Province | Chaco @Chaco Province | Chubut @Chubut Province | Córdoba @Córdoba Province, Argentina | Corrientes @Corrientes Province | Entre Ríos @Entre Ríos Province | Formosa @Formosa Province | Jujuy @Jujuy Province | La Pampa @La Pampa Province | La Rioja @La Rioja Province, Argentina | Mendoza @Mendoza Province | Misiones @Misiones Province | Neuquén @Neuquén Province | Río Negro @Río Negro Province | Salta @Salta Province | San Juan @San Juan Province, Argentina | San Luis @San Luis Province | Santa Cruz @Santa Cruz Province, Argentina | Santa Fe @Santa Fe Province | Santiago del Estero @Santiago del Estero Province | Tierra del Fuego @Tierra del Fuego Province, Argentina | Tucumán @Tucumán Province
 
-== safrica | Geography | The nine provinces of South Africa | nowd
+== safrica | Geography | The nine provinces of South Africa | nowd n=9
 > Name a province of South Africa | *
 +Gauteng | Western Cape | Eastern Cape | Northern Cape | KwaZulu-Natal = Natal; KZN | Free State @Free State (province) | Limpopo | Mpumalanga | North West @North West (South African province)

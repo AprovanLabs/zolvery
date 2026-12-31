@@ -8,7 +8,7 @@
       "Vermont has about 23,871 square km of land.",
       "A parking space is about 15 square meters, with no room left for lanes."
     ],
-    "source": "US Census Bureau land area; parking space of about 15 m²"
+    "source": "Approximate figures after US Census Bureau land area; parking space of about 15 m²"
   },
   {
     "ask": "Counting one person per second without stopping, how many days would it take to count everyone in the United States?",
@@ -35,7 +35,7 @@
     "answer": 3.36,
     "topic": "Body",
     "steps": ["Fingernails grow about 3.5 mm a month.", "80 years is 960 months."],
-    "source": "Yaemsiri et al. 2010, nail growth study"
+    "source": "Approximate figures after Yaemsiri et al. 2010, nail growth study"
   },
   {
     "ask": "Skipping a $5 coffee every day, how many dollars would you save in 30 years?",

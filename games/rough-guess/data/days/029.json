@@ -8,7 +8,7 @@
       "There are about 8.1 billion people.",
       "A square kilometer holds a million square meters."
     ],
-    "source": "UN World Population Prospects"
+    "source": "Approximate figures after UN World Population Prospects"
   },
   {
     "ask": "About how many steps does a runner take in a marathon?",
@@ -16,7 +16,7 @@
     "answer": 38400,
     "topic": "Sport",
     "steps": ["A marathon is 42,195 meters.", "A recreational runner covers about 1.1 m per step."],
-    "source": "World Athletics"
+    "source": "Approximate figures after World Athletics"
   },
   {
     "ask": "About how many words does an average person speak in a year?",
@@ -24,7 +24,7 @@
     "answer": 5840000,
     "topic": "Body",
     "steps": ["Adults speak roughly 16,000 words a day.", "Multiply by 365."],
-    "source": "Mehl et al. 2007, Science"
+    "source": "Approximate figures after Mehl et al. 2007, Science"
   },
   {
     "ask": "About how many times do all the hearts in Mexico beat in one minute?",
@@ -46,6 +46,6 @@
       "The Sun is about 4.6 billion years old.",
       "One lap of the galaxy takes about 230 million years."
     ],
-    "source": "NASA"
+    "source": "Approximate figures after NASA"
   }
 ]

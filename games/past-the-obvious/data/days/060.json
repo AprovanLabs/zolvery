@@ -36,19 +36,21 @@
       "Cairo",
       "Baghdad",
       "Tehran",
+      "Jerusalem",
       "Damascus",
       "Ankara",
       "Riyadh",
       "Beirut",
       "Amman",
       "Muscat",
+      "Sanaa",
       "Kuwait City|kuwait",
       "Manama",
       "Abu Dhabi",
       "Doha"
     ],
-    "also": ["Nicosia"],
-    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City=mexico|Madrid|Athens|Ottawa|Canberra|Moscow|Vienna|Prague|Warsaw|Lisbon|Dublin|New Delhi=delhi|Oslo|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Santiago|Manila|Sofia|Vilnius|Tashkent|Riga|Yerevan|Kathmandu=katmandu|Zagreb|Kampala|Monaco|Bern=berne|Accra|Abuja|Chișinău|Dakar|Caracas|Harare|Quito|Rabat|Ashgabat|Nassau|Tunis|Panama City=panama|Asmara|Dushanbe|Malé|Asunción|Kigali|Vaduz|Bamako|San José|Maputo|Andorra la Vella=andorra|Conakry|Lusaka|Bangui|Juba|Dili|Suva|Niamey|Managua|Apia|Lomé|Baku|Praia|Victoria|Maseru|São Tomé|Majuro|Bissau|Astana|Moroni|Honiara|Tirana|Minsk|Roseau|Luanda|Tarawa"
+    "also": ["Tel Aviv", "Nicosia", "Aden"],
+    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City=mexico|Amsterdam|Madrid|Athens|Ottawa|Moscow|Vienna|Prague|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Nairobi|Lima|Kabul|Havana|Jakarta=djakarta|Dhaka|Santiago|Manila|The Hague|Sofia|Vilnius|Tashkent|Riga|Yerevan|Kathmandu=katmandu|Zagreb|Kampala|Monaco|Bern=berne|Accra|Abuja|Chișinău|Dakar|Caracas|Harare|Valletta|Quito|Rabat|Ashgabat|Nassau|La Paz|Tunis|Panama City=panama|Asmara|Dushanbe|Abidjan|Malé|Asunción|Kigali|Vaduz|Bamako|San José|Maputo|Andorra la Vella=andorra|Conakry|Yaoundé|Dodoma|Lusaka|Bangui|Juba|Mbabane|Dili|Suva|Niamey|Malabo|Tallinn|Managua|Sucre|Apia|Lomé|Baku|Praia|Victoria|Maseru|São Tomé|Majuro|Port Vila|Bissau|Astana|Moroni|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|Yaren|Algiers|Roseau|Gitega|Luanda|Tarawa"
   },
   {
     "ask": "Name a chemical element that starts with S",

@@ -8,7 +8,7 @@
       "Maine has about 79,883 square km of land.",
       "A standard pitch is 105 × 68 m, about 140 per square km."
     ],
-    "source": "US Census Bureau land area; FIFA pitch 105 × 68 m"
+    "source": "Approximate figures after US Census Bureau land area; FIFA pitch 105 × 68 m"
   },
   {
     "ask": "About how many steps would it take to walk the distance from Perth to Sydney?",
@@ -27,7 +27,7 @@
     "answer": 30.2,
     "topic": "Space",
     "steps": ["The Moon is about 384,400 km away on average.", "Earth is about 12,740 km across."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many 50-seat buses would it take to carry everyone in the Philippines at once?",
@@ -46,6 +46,6 @@
       "Each liter of gasoline produces about 2.35 kg of CO2.",
       "It weighs more than the fuel because it takes oxygen from the air."
     ],
-    "source": "US EPA greenhouse gas equivalencies"
+    "source": "Approximate figures after US EPA greenhouse gas equivalencies"
   }
 ]

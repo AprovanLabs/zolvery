@@ -5,7 +5,7 @@
     "answer": 44.5,
     "topic": "Earth",
     "steps": ["The equator is about 40,075 km.", "Divide by 900."],
-    "source": "NASA"
+    "source": "Approximate figures after NASA"
   },
   {
     "ask": "About how many large eggs weigh as much as a fully loaded Boeing 747?",
@@ -16,7 +16,7 @@
       "A fully loaded Boeing 747 weighs about 400 tonnes.",
       "One egg weighs about 57 grams."
     ],
-    "source": "Boeing; USDA"
+    "source": "Approximate figures after Boeing; USDA"
   },
   {
     "ask": "At three meals each, how many meals are eaten in Finland in a week?",
@@ -49,6 +49,6 @@
       "Mercury is about 57.9 million km from the Sun.",
       "Light travels about 300,000 km per second."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   }
 ]

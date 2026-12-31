@@ -5,7 +5,7 @@
     "answer": 6570,
     "topic": "Body",
     "steps": ["An adult eats roughly 1.8 kg of food a day.", "Ten years is about 3,650 days."],
-    "source": "USDA Economic Research Service"
+    "source": "Approximate figures after USDA Economic Research Service"
   },
   {
     "ask": "How many years would one riding mower, running nonstop, need to mow all of California?",
@@ -16,7 +16,7 @@
       "California has about 403,000 square km of land.",
       "A riding mower cuts roughly 8,000 square meters an hour, or 70 square km a year."
     ],
-    "source": "US Census Bureau land area; riding mower at about 8,000 m² an hour"
+    "source": "Approximate figures after US Census Bureau land area; riding mower at about 8,000 m² an hour"
   },
   {
     "ask": "Walking 30 km a day, how many days would it take to walk every section of the Great Wall of China?",
@@ -24,7 +24,7 @@
     "answer": 707,
     "topic": "Earth",
     "steps": ["A 2012 survey measured about 21,200 km of walls in all.", "Divide by 30."],
-    "source": "China's State Administration of Cultural Heritage"
+    "source": "Approximate figures after China's State Administration of Cultural Heritage"
   },
   {
     "ask": "How many school buses parked end to end would span the length of the Trans-Siberian Railway?",
@@ -35,7 +35,7 @@
       "The Trans-Siberian Railway is about 9,289 km long.",
       "A full-size school bus is about 12 m long."
     ],
-    "source": "Russian Railways"
+    "source": "Approximate figures after Russian Railways"
   },
   {
     "ask": "How many babies are born in Saudi Arabia on an average day?",
@@ -45,7 +45,7 @@
     "steps": [
       "Saudi Arabia has about 32.2 million people.",
       "About 15.2 babies are born each year per 1,000 people.",
-      "Divide the yearly total by 365."
+      "That is about 490,000 a year. Divide by 365."
     ],
     "source": "World Bank, World Development Indicators 2022"
   }

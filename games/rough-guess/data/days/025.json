@@ -5,7 +5,7 @@
     "answer": 307000000,
     "topic": "Everyday",
     "steps": ["USPS handled about 112 billion pieces in 2024.", "Divide by 365."],
-    "source": "US Postal Service, fiscal year 2024"
+    "source": "Approximate figures after US Postal Service, fiscal year 2024"
   },
   {
     "ask": "Drifting nonstop at 10 km/h in a balloon, how many days would the trip from Buenos Aires to Lima take?",
@@ -27,7 +27,7 @@
       "The Mississippi River carries about 16,800 cubic meters of water a second.",
       "An Olympic pool holds about 2,500 cubic meters."
     ],
-    "source": "US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
+    "source": "Approximate figures after US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
   },
   {
     "ask": "How many kilograms does a blue whale calf gain in its first six months?",
@@ -35,7 +35,7 @@
     "answer": 16400,
     "topic": "Nature",
     "steps": ["A nursing calf gains about 90 kg a day.", "Six months is about 182 days."],
-    "source": "Encyclopaedia Britannica"
+    "source": "Approximate figures after Encyclopaedia Britannica"
   },
   {
     "ask": "About how many people in Thailand share your birthday?",

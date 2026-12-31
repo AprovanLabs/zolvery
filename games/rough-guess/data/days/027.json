@@ -6,8 +6,8 @@
     "topic": "Earth",
     "steps": [
       "About 23.4% of Spain's 500,000 square kilometers is arable cropland.",
-      "Spain has about 47.8 million people.",
-      "Each square kilometer is a million square meters."
+      "That is 117,000 square kilometers, each a million square meters.",
+      "Spain has about 47.8 million people."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },
@@ -40,7 +40,7 @@
       "The world average yield is about 3.6 tonnes per hectare.",
       "A hectare is 100 m by 100 m."
     ],
-    "source": "UN Food and Agriculture Organization"
+    "source": "Approximate figures after UN Food and Agriculture Organization"
   },
   {
     "ask": "How many giraffes stacked up would match the height of the tip of the Empire State Building?",
@@ -51,6 +51,6 @@
       "The tip of the Empire State Building is about 443 m tall.",
       "An adult giraffe stands about 5 m tall."
     ],
-    "source": "Council on Tall Buildings and Urban Habitat; San Diego Zoo"
+    "source": "Approximate figures after Council on Tall Buildings and Urban Habitat; San Diego Zoo"
   }
 ]

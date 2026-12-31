@@ -112,18 +112,21 @@
       "Seoul",
       "Tehran",
       "Kabul",
+      "Kuala Lumpur|kl",
       "Manila",
       "Singapore",
       "Tashkent",
       "Kathmandu|katmandu",
       "Muscat",
+      "Sanaa",
       "Malé",
       "Thimphu",
       "Kuwait City|kuwait",
-      "Manama"
+      "Manama",
+      "Sri Jayawardenepura Kotte|kotte|sri jayewardenepura kotte|jayawardenepura kotte"
     ],
-    "also": ["Moscow", "Tbilisi"],
-    "others": "London|Washington, D.C.|Paris|Berlin|Rome|Beijing|Mexico City=mexico|Madrid|Athens|Cairo|Ottawa|Canberra|Vienna|Prague|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Lima|Havana|Helsinki|Dhaka|Bogotá|Santiago|Damascus|Ankara|Brasília|Riyadh|Sofia|Vilnius|Riga|Beirut|Yerevan|Zagreb|Kampala|Monaco|Skopje|Bern=berne|Abuja|Chișinău=kishinev|Amman|Dakar|Harare|Tripoli|Quito|Rabat|Nassau|Tunis|Panama City=panama|Podgorica|Asmara|Dushanbe|Kigali|Vaduz|Bamako|Gaborone|Maputo|N'Djamena|Lusaka|Bangui|Juba|Dili|Banjul|Suva|Niamey|Tallinn|Managua|Apia|Lomé|Baku|Praia|Maseru|São Tomé|Majuro|Kinshasa|Bissau|Astana|Moroni|Honiara|Tirana|Minsk|Algiers|Doha|Roseau|Luanda|Tarawa|San Marino"
+    "also": ["Moscow", "Tel Aviv", "Tbilisi"],
+    "others": "London|Washington, D.C.=dc|Paris|Berlin|Rome|Beijing|Mexico City=mexico|Amsterdam|Madrid|Athens|Cairo|Ottawa|Vienna|Prague|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Lima|Havana|Jakarta=djakarta|Helsinki|Dhaka|Bogotá|Santiago|Damascus|The Hague|Ankara|Brasília|Riyadh|Sofia|Vilnius|Riga|Beirut|Pretoria|Yerevan|Zagreb|Kampala|Monaco|Skopje|Bern=berne|Accra|Abuja|Chișinău=kishinev|Amman|Dakar|Caracas|Harare|Tripoli|Valletta|Khartoum|Quito|Rabat|Colombo|Nassau|La Paz|Tunis|Panama City=panama|Podgorica|Asmara|Dushanbe|Abidjan|Kigali|Aden|Vaduz|Bamako|Gaborone|Maputo|N'Djamena|Dodoma|Lusaka|Bangui|Juba|Mbabane|Dili|Banjul|Suva|Niamey|Malabo|Tallinn|Managua|Sucre|Apia|Lomé|Baku|Praia|Maseru|São Tomé|Majuro|Port Vila|Kinshasa|Bissau|Astana|Moroni|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|Yaren|Algiers|Doha|Roseau|Gitega|Luanda|Tarawa|Lobamba|San Marino"
   },
   {
     "ask": "Name a country that starts with M",

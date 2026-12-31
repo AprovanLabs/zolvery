@@ -6,8 +6,8 @@
     "topic": "Earth",
     "steps": [
       "About 9.89% of South Africa's 1.21 million square kilometers is arable cropland.",
-      "South Africa has about 62.4 million people.",
-      "Each square kilometer is a million square meters."
+      "That is 120,000 square kilometers, each a million square meters.",
+      "South Africa has about 62.4 million people."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },
@@ -44,6 +44,6 @@
     "answer": 26500000,
     "topic": "Measure",
     "steps": ["A blue whale weighs about 150 tonnes.", "One quarter weighs about 5.67 grams."],
-    "source": "NOAA; US Mint"
+    "source": "Approximate figures after NOAA; US Mint"
   }
 ]

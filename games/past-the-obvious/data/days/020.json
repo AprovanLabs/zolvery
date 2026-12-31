@@ -79,16 +79,19 @@
       "Sofia",
       "Skopje",
       "Santo Domingo",
+      "Sanaa",
       "San Salvador",
       "San José",
       "Suva",
+      "Sri Jayawardenepura Kotte|kotte|sri jayewardenepura kotte|jayawardenepura kotte",
       "São Tomé",
       "Sarajevo",
       "St. John's",
       "St. George's",
       "San Marino|city of san marino"
     ],
-    "others": "London|Washington, D.C.=washington|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Madrid|Athens|Cairo|Ottawa|Moscow|Lisbon|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Lima|Kabul|Bogotá|Riga|Monaco|Abuja|Nicosia|Quito|Ashgabat|Nassau|Muscat|Tunis|Kingston|Port Moresby=moresby|Georgetown|Podgorica|Monrovia|Malé|Asunción|Vaduz|Gaborone|Maputo|Yaoundé|Lusaka|Juba|Apia|Lomé|Baku|Praia|Maseru|Kinshasa|Bissau|Astana|Honiara|Tirana|Minsk|Algiers|Doha|Roseau|Kingstown"
+    "also": ["Sucre"],
+    "others": "London|Washington, D.C.=washington|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Amsterdam|Madrid|Athens|Cairo|Ottawa|Moscow|Prague|Warsaw|Lisbon|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Lima|Kabul|Havana|Dhaka|Bogotá|Manila|The Hague|Ankara|Riga|Beirut|Pretoria|Monaco|Bern=berne|Accra|Abuja|Nicosia|Amman|Dakar|Caracas|Quito|Rabat|Ashgabat|Nassau|La Paz|Muscat|Tunis|Kingston|Panama City=panama|Port Moresby=moresby|Georgetown|Podgorica|Asmara|Monrovia|Malé|Asunción|Aden|Vaduz|Gaborone|Maputo|Manama|Yaoundé|Dodoma|Lusaka|Juba|Managua|Apia|Nusantara|Lomé|Baku|Praia|Maseru|Kinshasa|Bissau|Astana|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|Yaren|Algiers|Doha|Roseau|Kingstown|Luanda|Tarawa"
   },
   {
     "ask": "Name a US state on the Great Lakes",

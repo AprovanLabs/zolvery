@@ -5,7 +5,7 @@
     "answer": 9370,
     "topic": "Sport",
     "steps": ["A golf ball is 4.27 cm across.", "About 23 balls fit in a meter."],
-    "source": "R&A Rules of Golf"
+    "source": "Approximate figures after R&A Rules of Golf"
   },
   {
     "ask": "How many kilograms does one cubic meter of gold weigh?",
@@ -13,7 +13,7 @@
     "answer": 19300,
     "topic": "Money",
     "steps": ["A cubic meter of water weighs 1,000 kg.", "Gold is about 19.3 times as dense."],
-    "source": "Royal Society of Chemistry"
+    "source": "Approximate figures after Royal Society of Chemistry"
   },
   {
     "ask": "If everyone in Morocco stood shoulder to shoulder in one line, how many kilometers long would it be?",
@@ -44,6 +44,6 @@
       "Radio travels at about 300,000 km per second.",
       "That works out to 18 million km a minute."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   }
 ]

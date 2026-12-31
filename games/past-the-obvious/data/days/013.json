@@ -49,6 +49,7 @@
       "Paris",
       "Prague",
       "Pyongyang",
+      "Pretoria",
       "Port-au-Prince",
       "Panama City|panama",
       "Port Moresby|moresby",
@@ -58,10 +59,12 @@
       "Port Louis",
       "Praia",
       "Port Vila",
+      "Porto-Novo",
       "Phnom Penh",
       "Palikir"
     ],
-    "others": "London|Washington, D.C.|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Madrid|Athens|Cairo|Ottawa|Canberra|Warsaw|Tehran|Hanoi|Nairobi|Lima|Havana|Dhaka|Manila|Singapore|Ankara|Brasília|Riyadh|Sofia|Riga|Beirut|Zagreb|Kampala|Monaco|Accra|Abuja|Amman|Dakar|Harare|Tripoli|Rabat|Nassau|Tunis|Asmara|Monrovia|Kigali|Bamako|Maputo|Manama|Bangui|Suva|Niamey|Managua|Apia|Victoria|Maseru|São Tomé|Majuro|Bissau|Astana|Honiara|Tirana|Minsk|Algiers|Roseau|Luanda|Tarawa"
+    "also": ["Putrajaya"],
+    "others": "London|Washington, D.C.|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Amsterdam|Madrid|Athens|Cairo|Ottawa|Warsaw|Tehran|Hanoi|Nairobi|Lima|Havana|Jakarta=djakarta|Cape Town|Dhaka|Tel Aviv|Manila|Singapore|The Hague|Ankara|Brasília|Riyadh|Sofia|Riga|Beirut|Zagreb|Kampala|Monaco|Accra|Abuja|Amman|Dakar|Harare|Tripoli|Rabat|Nassau|La Paz|Tunis|Sanaa|Asmara|Monrovia|Naypyidaw=nay pyi taw=naypyitaw|Kigali|Bamako|Maputo|Manama|Bangui|Mbabane|Suva|Niamey|Malabo|Managua|Sucre|Apia|Nusantara|Victoria|Maseru|São Tomé|Majuro|Bissau|Astana|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|Castries|Yaren|Algiers|Roseau|Gitega|Luanda|Tarawa"
   },
   {
     "ask": "Name a country with a double letter in its name",

@@ -46,6 +46,7 @@ export const attach = (game) => attachData(game, read);`;
       'apps/**/*.test.{ts,tsx}',
       'packages/**/*.test.{ts,tsx}',
       'games/**/*.test.{ts,tsx}',
+      'scripts/**/*.test.ts',
       'deploy/**/*.test.ts',
       'vendor/**/*.test.ts',
     ],

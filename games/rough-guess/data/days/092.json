@@ -19,7 +19,7 @@
       "The Thames carries about 65 cubic meters a second, each 1,000 liters.",
       "A bath takes about 150 liters."
     ],
-    "source": "US Geological Survey and Britannica average flows; bathtub about 150 liters"
+    "source": "Approximate figures after US Geological Survey and Britannica average flows; bathtub about 150 liters"
   },
   {
     "ask": "How many squares of any size are on a chessboard?",
@@ -38,7 +38,7 @@
     "answer": 160,
     "topic": "Space",
     "steps": ["The Moon is about 384,400 km away.", "At 100 km/h you cover 2,400 km a day."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many teeth are there altogether among 1,000 adults with a full set, wisdom teeth included?",
@@ -46,6 +46,6 @@
     "answer": 32000,
     "topic": "Body",
     "steps": ["A full adult set has 32 teeth.", "Multiply by 1,000."],
-    "source": "American Dental Association"
+    "source": "Approximate figures after American Dental Association"
   }
 ]

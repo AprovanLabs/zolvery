@@ -47,9 +47,11 @@
       "Beirut",
       "Amman",
       "Tripoli",
+      "Khartoum",
       "Rabat",
       "Muscat",
       "Tunis",
+      "Sanaa",
       "Nouakchott",
       "Kuwait City|kuwait",
       "Manama",
@@ -61,8 +63,8 @@
       "Doha",
       "Mogadishu"
     ],
-    "also": ["Asmara"],
-    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City=mexico|Madrid|Athens|Ottawa|Canberra|Moscow|Prague|Seoul|Warsaw|Lisbon|Dublin|New Delhi=delhi|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Bogotá|Belgrade|Manila|Singapore|Ankara|Brasília|Sofia|Vilnius|Riga|Kathmandu=katmandu|Zagreb|Kampala|Monaco|Bern=berne|Accra|Abuja|Nicosia|Dakar|Caracas|Harare|Quito|Ashgabat|Nassau|Panama City=panama|Monrovia|Dushanbe|Malé|Kigali|Vaduz|Bamako|Maputo|Conakry|Lusaka|Bangui|Port Louis|Juba|Dili|Suva|Niamey|Managua|Apia|Lomé|Baku|Praia|Victoria|Tbilisi|Maseru|São Tomé|Majuro|Port Vila|Bissau|Astana|Honiara|Tirana|Minsk|Castries|Roseau|Palikir|Luanda|Tarawa"
+    "also": ["Asmara", "Aden"],
+    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City=mexico|Amsterdam|Madrid|Athens|Ottawa|Moscow|Vienna|Prague|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Jakarta|Dhaka|Bogotá|Belgrade|Tel Aviv|Manila|Singapore|The Hague|Ankara|Brasília|Sofia|Vilnius|Riga|Pretoria|Kathmandu=katmandu|Zagreb|Kampala|Monaco|Bern=berne|Accra|Abuja|Nicosia|Dakar|Caracas|Harare|Quito|Ashgabat|Nassau|La Paz|Panama City=panama|Monrovia|Dushanbe|Abidjan|Malé|Kigali|Vaduz|Bamako|Maputo|Conakry|Yaoundé|Dodoma|Lusaka|Bangui|Port Louis|Juba|Mbabane|Dili|Suva|Niamey|Malabo|Managua|Sucre|Apia|Lomé|Baku|Praia|Victoria|Tbilisi|Maseru|São Tomé|Majuro|Port Vila|Bissau|Astana|Honiara|Tirana|Ciudad de la Paz=oyala=djibloho|Minsk|Castries|Yaren|Roseau|Palikir|Gitega|Luanda|Tarawa"
   },
   {
     "ask": "Name a US state with two words in its name",

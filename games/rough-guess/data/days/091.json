@@ -5,7 +5,7 @@
     "answer": 26.7,
     "topic": "Body",
     "steps": ["Eight hours of sleep is a third of each day.", "A third of 80 years."],
-    "source": "US CDC sleep recommendations"
+    "source": "Approximate figures after US CDC sleep recommendations"
   },
   {
     "ask": "How many minutes are in a four-week vacation?",
@@ -22,9 +22,10 @@
     "topic": "Earth",
     "steps": [
       "Lake Baikal holds about 23,600 cubic km.",
-      "The Niagara River carries about 5,800 cubic meters a second."
+      "The Niagara River carries about 5,800 cubic meters a second.",
+      "That is about 183 cubic km a year."
     ],
-    "source": "Encyclopaedia Britannica; International Joint Commission"
+    "source": "Approximate figures after Encyclopaedia Britannica; International Joint Commission"
   },
   {
     "ask": "How many pixels are on a 4K television screen?",
@@ -32,7 +33,7 @@
     "answer": 8290000,
     "topic": "Everyday",
     "steps": ["A 4K UHD screen is 3,840 pixels wide and 2,160 tall.", "Multiply the two."],
-    "source": "ITU UHD standard"
+    "source": "Approximate figures after ITU UHD standard"
   },
   {
     "ask": "In 2022, how many passengers did airlines based in China carry on an average day?",

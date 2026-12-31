@@ -8,7 +8,7 @@
       "Dublin and Boston are about 4,810 km apart in a straight line.",
       "An average car uses about 9 liters per 100 km."
     ],
-    "source": "Great-circle distance between the cities; US EPA average fuel economy"
+    "source": "Great-circle distance between the cities; approximate figures after US EPA average fuel economy"
   },
   {
     "ask": "How many years would an airliner flying at 900 km/h need to travel from the Sun to Neptune?",
@@ -19,7 +19,7 @@
       "The distance is about 4.52 billion km.",
       "At 900 km/h a plane covers about 7.9 million km a year."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "Counting one bill per second for 8 hours a day, how many years would it take to count a billion bills?",
@@ -43,6 +43,6 @@
     "answer": 194,
     "topic": "Measure",
     "steps": ["The Eiffel Tower is about 330 m tall.", "An average adult is about 1.7 m tall."],
-    "source": "Eiffel Tower official site"
+    "source": "Approximate figures after Eiffel Tower official site"
   }
 ]

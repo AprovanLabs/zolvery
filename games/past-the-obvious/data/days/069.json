@@ -148,6 +148,7 @@
       "Montevideo",
       "Caracas",
       "Quito",
+      "La Paz",
       "Santo Domingo",
       "Panama City|panama",
       "Asunción",
@@ -155,8 +156,10 @@
       "Guatemala City|guatemala",
       "San José",
       "Tegucigalpa",
-      "Managua"
+      "Managua",
+      "Ciudad de la Paz|oyala|djibloho"
     ],
-    "others": "London|Washington, D.C.=washington|Paris|Berlin|Tokyo|Rome|Beijing|Athens|Cairo|Ottawa|Canberra|Moscow|Vienna|Bangkok|Seoul|Warsaw|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Kabul|Dhaka|Manila|Singapore|Ankara|Riyadh|Sofia|Riga|Beirut|Kathmandu=katmandu|Zagreb|Kampala|Monaco|Skopje|Accra|Nicosia|Chișinău|Amman|Dakar|Harare|Rabat|Ashgabat|Nassau|Tunis|Kingston|Asmara|Malé|Kigali|Bamako|Gaborone|Kuwait City=kuwait|Maputo|Manama|Yaoundé|Bangui|Juba|Dili|Suva|Niamey|Apia|Lomé|Baku|Praia|Maseru|São Tomé|Majuro|Kinshasa|Sarajevo|St. John's|Astana|Moroni|Honiara|Tirana|Minsk|Doha|Roseau|Kingstown|Luanda|Tarawa|San Marino"
+    "also": ["Malabo", "Sucre"],
+    "others": "London|Washington, D.C.=washington|Paris|Berlin|Tokyo|Rome|Beijing|Amsterdam|Athens|Cairo|Ottawa|Canberra|Moscow|Vienna|Prague|Bangkok|Seoul|Warsaw|Lisbon|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Kabul|Jakarta|Dhaka|Kuala Lumpur=kl|Manila|Singapore|The Hague|Ankara|Riyadh|Sofia|Riga|Beirut|Kathmandu=katmandu|Zagreb|Kampala|Monaco|Skopje|Bern=berne|Accra|Abuja|Nicosia|Chișinău|Amman|Dakar|Harare|Rabat|Colombo|Ashgabat|Nassau|Muscat|Tunis|Sanaa|Kingston|Asmara|Malé|Naypyidaw=nay pyi taw=naypyitaw|Kigali|Aden|Vaduz|Bamako|Gaborone|Kuwait City=kuwait|Maputo|Manama|Yaoundé|Dodoma|Lusaka|Bangui|Juba|Mbabane|Dili|Banjul|Suva|Niamey|Apia|Sri Jayawardenepura Kotte=kotte|Lomé|Baku|Praia|Belmopan|Maseru|São Tomé|Majuro|Kinshasa|Sarajevo|Djibouti|St. John's|Astana|Moroni|Honiara|Tirana|Minsk|Yaren|Doha|Roseau|Gitega|Kingstown|Luanda|Tarawa|Lobamba|San Marino"
   }
 ]

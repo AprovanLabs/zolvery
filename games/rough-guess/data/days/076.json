@@ -5,7 +5,7 @@
     "answer": 64300000,
     "topic": "Body",
     "steps": ["An adult eats roughly 2,200 calories a day.", "Count that over 29,220 days."],
-    "source": "US Dietary Guidelines"
+    "source": "Approximate figures after US Dietary Guidelines"
   },
   {
     "ask": "How many days does it take for a million seconds to pass?",
@@ -20,8 +20,8 @@
     "unit": "chickens",
     "answer": 26000000000,
     "topic": "Nature",
-    "steps": ["There are roughly three chickens per person.", "Multiply by 8 billion people."],
-    "source": "UN Food and Agriculture Organization, FAOSTAT"
+    "steps": ["There are about 3.25 chickens per person.", "Multiply by 8 billion people."],
+    "source": "Approximate figures after UN Food and Agriculture Organization, FAOSTAT"
   },
   {
     "ask": "How many liters of fuel would an average car use covering the distance from Rome to Athens?",
@@ -32,7 +32,7 @@
       "Rome and Athens are about 1,050 km apart in a straight line.",
       "An average car uses about 9 liters per 100 km."
     ],
-    "source": "Great-circle distance between the cities; US EPA average fuel economy"
+    "source": "Great-circle distance between the cities; approximate figures after US EPA average fuel economy"
   },
   {
     "ask": "How many soccer pitches would cover Delaware?",
@@ -43,6 +43,6 @@
       "Delaware has about 5,047 square km of land.",
       "A standard pitch is 105 × 68 m, about 140 per square km."
     ],
-    "source": "US Census Bureau land area; FIFA pitch 105 × 68 m"
+    "source": "Approximate figures after US Census Bureau land area; FIFA pitch 105 × 68 m"
   }
 ]

@@ -8,7 +8,7 @@
       "The Pacific Crest Trail is about 4,270 km long.",
       "A full-size school bus is about 12 m long."
     ],
-    "source": "Pacific Crest Trail Association"
+    "source": "Approximate figures after Pacific Crest Trail Association"
   },
   {
     "ask": "About how many days are in 1,000 years?",
@@ -25,8 +25,8 @@
     "topic": "Earth",
     "steps": [
       "About 21.5% of Vietnam's 313,000 square kilometers is arable cropland.",
-      "Vietnam has about 99.7 million people.",
-      "Each square kilometer is a million square meters."
+      "That is 67,500 square kilometers, each a million square meters.",
+      "Vietnam has about 99.7 million people."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },
@@ -36,7 +36,7 @@
     "answer": 36500000000,
     "topic": "Everyday",
     "steps": ["The world uses about 100 million barrels a day.", "Count that over 365 days."],
-    "source": "US Energy Information Administration"
+    "source": "Approximate figures after US Energy Information Administration"
   },
   {
     "ask": "At three meals each, how many meals are eaten in Austria in a week?",

@@ -16,7 +16,7 @@
     "answer": 1090000,
     "topic": "Everyday",
     "steps": ["The US average is about 13,500 miles, or 21,700 km, a year.", "Multiply by 50."],
-    "source": "US Federal Highway Administration"
+    "source": "Approximate figures after US Federal Highway Administration"
   },
   {
     "ask": "If the land of Nigeria were shared equally, how many square meters would each person get?",
@@ -39,7 +39,7 @@
       "The Washington Monument is about 169 m tall.",
       "A sheet is about 0.1 mm thick, so 10,000 sheets make a meter."
     ],
-    "source": "US National Park Service"
+    "source": "Approximate figures after US National Park Service"
   },
   {
     "ask": "How many marathons would add up to one lap around the Moon?",
@@ -47,6 +47,6 @@
     "answer": 259,
     "topic": "Space",
     "steps": ["The Moon's equator is about 10,900 km around.", "A marathon is 42.2 km."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   }
 ]

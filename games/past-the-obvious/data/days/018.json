@@ -99,6 +99,7 @@
     "scope": "Capital cities of UN member states",
     "topic": "Geography",
     "answers": [
+      "Amsterdam",
       "Athens",
       "Addis Ababa",
       "Ankara",
@@ -115,7 +116,8 @@
       "Astana",
       "Algiers"
     ],
-    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City|Madrid|Cairo|Ottawa|Canberra|Vienna|Prague|Warsaw|Kyiv=kiev|Baghdad|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Belgrade|Santiago|Manila|Singapore|Brasília|Sofia|Tashkent|Riga|Islamabad|Zagreb|Kampala|Monaco|Nicosia|Chișinău|Dakar|Caracas|Harare|Rabat|Nassau|Muscat|Tunis|Kingston|Panama City=panama|Dushanbe|Malé|Kigali|Vaduz|Bamako|San José|Manama|Conakry|Yaoundé|Lusaka|Bangui|Juba|Dili|Banjul|Suva|Niamey|Managua|Baku|Praia|Maseru|São Tomé|Majuro|St. John's|Bissau|Honiara|Tirana|Minsk|Castries|Doha|Roseau|Palikir|Luanda|Tarawa|San Marino"
+    "also": ["Abidjan", "Aden"],
+    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City|Madrid|Cairo|Ottawa|Canberra|Vienna|Prague|Warsaw|Dublin|Kyiv=kiev|New Delhi=delhi|Baghdad|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Jakarta=djakarta|Dhaka|Belgrade|Santiago|Tel Aviv|Manila|Singapore|The Hague|Brasília|Sofia|Tashkent|Riga|Islamabad|Zagreb|Kampala|Monaco|Bern=berne|Nicosia|Chișinău|Dakar|Caracas|Harare|Rabat|Nassau|La Paz|Muscat|Tunis|Sanaa|Kingston|Panama City=panama|Dushanbe|Malé|Kigali|Vaduz|Bamako|San José|Manama|Conakry|Yaoundé|N'Djamena|Lusaka|Bangui|Juba|Mbabane|Dili|Banjul|Suva|Niamey|Malabo|Managua|Sucre|Nusantara|Lomé|Baku|Praia|Maseru|São Tomé|Majuro|St. John's|Bissau|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|Castries|Yaren|Doha|Roseau|Palikir|Gitega|Luanda|Tarawa|San Marino"
   },
   {
     "ask": "Name a country that starts with O, Q, R, Y, or Z",

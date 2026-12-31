@@ -6,8 +6,8 @@
     "topic": "Earth",
     "steps": [
       "About 12.6% of Nepal's 143,000 square kilometers is arable cropland.",
-      "Nepal has about 29.7 million people.",
-      "Each square kilometer is a million square meters."
+      "That is 18,000 square kilometers, each a million square meters.",
+      "Nepal has about 29.7 million people."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },
@@ -44,6 +44,6 @@
       "The US average is about 24,000 pounds a year.",
       "That is roughly 10,900 liters, or 30 a day."
     ],
-    "source": "USDA National Agricultural Statistics Service"
+    "source": "Approximate figures after USDA National Agricultural Statistics Service"
   }
 ]

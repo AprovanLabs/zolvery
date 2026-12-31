@@ -5,18 +5,18 @@
     "answer": 500,
     "topic": "Earth",
     "steps": ["5 cm a year is 50 km per million years.", "Multiply by 10."],
-    "source": "US Geological Survey"
+    "source": "Approximate figures after US Geological Survey"
   },
   {
     "ask": "About how many Earths would fit inside Uranus by volume?",
     "unit": "Earths",
-    "answer": 64.4,
+    "answer": 63.1,
     "topic": "Space",
     "steps": [
-      "Uranus is about 4.01 times as wide as Earth.",
+      "Averaged in every direction, Uranus is about 3.981 times as wide as Earth.",
       "Volume grows with the cube of width."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many sheets of printer paper stacked up would reach the top of the Great Pyramid of Giza?",
@@ -27,7 +27,7 @@
       "The Great Pyramid of Giza is about 139 m tall.",
       "A sheet is about 0.1 mm thick, so 10,000 sheets make a meter."
     ],
-    "source": "Encyclopaedia Britannica"
+    "source": "Approximate figures after Encyclopaedia Britannica"
   },
   {
     "ask": "Moving nonstop at walking pace, how many hours would it take to cover the length of historic Route 66?",
@@ -35,7 +35,7 @@
     "answer": 788,
     "topic": "Travel",
     "steps": ["Historic Route 66 is about 3,940 km long.", "Walking pace is about 5 km/h."],
-    "source": "US National Park Service"
+    "source": "Approximate figures after US National Park Service"
   },
   {
     "ask": "If everyone in Ethiopia stood shoulder to shoulder in one line, how many kilometers long would it be?",

@@ -27,7 +27,7 @@
       "The US average is about 2.2 kg (4.9 pounds) per person a day.",
       "That is about 0.8 tonnes a year."
     ],
-    "source": "US EPA municipal solid waste facts"
+    "source": "Approximate figures after US EPA municipal solid waste facts"
   },
   {
     "ask": "Flying nonstop at 80 km/h like a racing pigeon, how many hours would the trip from Cairo to Cape Town take?",
@@ -50,6 +50,6 @@
       "Its equator is about 449,000 km around.",
       "At 100 km/h you cover 2,400 km a day."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   }
 ]

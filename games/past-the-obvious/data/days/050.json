@@ -40,6 +40,7 @@
       "Madrid",
       "Athens",
       "Cairo",
+      "Jerusalem",
       "Damascus",
       "Ankara",
       "Beirut",
@@ -56,7 +57,8 @@
       "Ljubljana",
       "Algiers"
     ],
-    "others": "London|Washington, D.C.|Berlin|Tokyo|Beijing|Mexico City=mexico|Ottawa|Canberra|Moscow|Vienna|Prague|Bangkok|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Bogotá|Belgrade|Santiago|Manila|Singapore|Ulaanbaatar=ulan bator|Brasília|Riyadh|Sofia|Vilnius|Tashkent|Riga|Kathmandu=katmandu|Kampala|Bern=berne|Accra|Abuja|Chișinău|Amman|Dakar|Caracas|Harare|Quito|Nassau|Muscat|Panama City=panama|Port Moresby=moresby|Asmara|Monrovia|Dushanbe|Malé|Asunción|Kigali|Bamako|San José|Gaborone|Kuwait City=kuwait|Maputo|Andorra la Vella=andorra|Manama|Conakry|Lusaka|Bangui|Port Louis|Juba|Banjul|Suva|Niamey|Tallinn|Managua|Apia|Lomé|Baku|Praia|Victoria|Tbilisi|Maseru|São Tomé|Majuro|Port Vila|St. John's|Bissau|Astana|Moroni|Honiara|Minsk|Castries|Doha|Roseau|Palikir|Luanda|Tarawa"
+    "also": ["Tel Aviv"],
+    "others": "London|Washington, D.C.|Berlin|Tokyo|Beijing|Mexico City=mexico|Amsterdam|Ottawa|Canberra|Moscow|Vienna|Prague|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Jakarta=djakarta|Dhaka|Bogotá|Belgrade|Santiago|Manila|Singapore|Ulaanbaatar=ulan bator|The Hague|Brasília|Riyadh|Sofia|Vilnius|Tashkent|Riga|Pretoria|Kathmandu=katmandu|Kampala|Bern=berne|Accra|Abuja|Chișinău|Amman|Dakar|Caracas|Harare|Quito|Colombo|Nassau|La Paz|Muscat|Sanaa|Panama City=panama|Port Moresby=moresby|Asmara|Monrovia|Dushanbe|Abidjan|Malé|Asunción|Kigali|Aden|Bamako|San José|Gaborone|Kuwait City=kuwait|Maputo|Andorra la Vella=andorra|Manama|Conakry|Dodoma|Lusaka|Bangui|Port Louis|Juba|Banjul|Suva|Niamey|Malabo|Tallinn|Managua|Sucre|Apia|Sri Jayawardenepura Kotte=kotte|Lomé|Baku|Praia|Victoria|Tbilisi|Maseru|São Tomé|Majuro|Port Vila|St. John's|Bissau|Astana|Moroni|Honiara|Cotonou|Ciudad de la Paz=oyala|Minsk|Castries|Yaren|Doha|Roseau|Palikir|Gitega|Luanda|Tarawa"
   },
   {
     "ask": "Name a region of metropolitan France",
@@ -100,7 +102,18 @@
     "ask": "Name an EU member whose name ends in \"a\"",
     "scope": "From the 193 UN member states",
     "topic": "Geography",
-    "answers": ["Austria", "Romania", "Croatia", "Bulgaria", "Slovenia", "Slovakia", "Malta"],
-    "others": "United States=america|United Kingdom=britain|India|China|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Italy|Ireland|Russia|Israel|Turkey=turkiye|Singapore|Indonesia|Iran=persia|New Zealand=aotearoa|Pakistan|Vietnam|Ukraine|Malaysia|Thailand=siam|Norway|Nigeria|Belgium|Portugal|Denmark|Colombia=columbia|Iceland|Mongolia|Lebanon|Nepal|Haiti|Ghana|Somalia|Libya|Jamaica|Costa Rica|Ecuador|Panama|Georgia|United Arab Emirates=emirates|Serbia|Sri Lanka|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Syria|Estonia|Latvia|Andorra|Jordan|Qatar|Liberia|Rwanda|Tunisia|Angola|Bahrain|Bolivia|East Timor=timor|Oman|San Marino|Senegal|Kuwait|Cameroon|Mali|Nicaragua|Vanuatu|Gambia|Zambia|Paraguay|Palau|Grenada|Samoa|Saint Lucia|Dominica|Malawi|Tonga|Tuvalu|Antigua and Barbuda=antigua|Albania|Armenia|Mauritius|Myanmar=burma|Belarus|Cambodia|Eritrea|Maldives|North Macedonia=macedonia|Laos=lao|Namibia|Suriname|Eswatini"
+    "answers": [
+      "Austria",
+      "Romania",
+      "Croatia",
+      "Lithuania",
+      "Bulgaria",
+      "Estonia",
+      "Latvia",
+      "Slovenia",
+      "Slovakia",
+      "Malta"
+    ],
+    "others": "United States=america|United Kingdom=britain|India|China|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Italy|Ireland|Russia|Israel|Turkey=turkiye|Singapore|Indonesia|Iran=persia|New Zealand=aotearoa|Pakistan|Vietnam|Ukraine|Malaysia|Thailand=siam|Norway|Nigeria|Belgium|Portugal|Ethiopia|Denmark|Colombia=columbia|Iceland|Mongolia|Lebanon|Nepal|Haiti|Ghana|Somalia|Libya|Jamaica|Costa Rica|Ecuador|Panama|Georgia|United Arab Emirates=emirates|Serbia|Sri Lanka|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Syria|Andorra|Jordan|Qatar|Liberia|Mauritania|Rwanda|Tunisia|Angola|Bahrain|Bolivia|East Timor=timor|Oman|San Marino|Senegal|Kuwait|Cameroon|Mali|Nicaragua|Vanuatu|Gambia|Zambia|Lesotho|Paraguay|Palau|Grenada|Samoa|Guinea|Saint Lucia|Dominica|Malawi|Tonga|Tuvalu|São Tomé and Príncipe=sao tome|Antigua and Barbuda=antigua|Albania|Armenia|Mauritius|Myanmar=burma|Belarus|Cambodia|Eritrea|Maldives|North Macedonia=macedonia|Laos=lao|Namibia|Suriname|Eswatini|Botswana"
   }
 ]

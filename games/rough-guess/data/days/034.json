@@ -16,7 +16,7 @@
     "answer": 10100000,
     "topic": "Body",
     "steps": ["About 70 beats a minute is roughly 100,000 a day.", "Count that over 100 days."],
-    "source": "American Heart Association"
+    "source": "Approximate figures after American Heart Association"
   },
   {
     "ask": "How many tonnes of water fall on one square kilometer in a 25 mm downpour?",
@@ -27,18 +27,18 @@
       "25 mm over a square kilometer is 25,000 cubic meters.",
       "Each cubic meter of water weighs a tonne."
     ],
-    "source": "US Geological Survey"
+    "source": "Approximate figures after US Geological Survey"
   },
   {
     "ask": "About how many Earths would fit inside Saturn by volume?",
     "unit": "Earths",
-    "answer": 844,
+    "answer": 764,
     "topic": "Space",
     "steps": [
-      "Saturn is about 9.45 times as wide as Earth.",
+      "Averaged in every direction, Saturn is about 9.14 times as wide as Earth.",
       "Volume grows with the cube of width."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "If every baby born in Jamaica in one year later joined a class of 25, how many classrooms would they need?",

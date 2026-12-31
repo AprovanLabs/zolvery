@@ -5,7 +5,7 @@
     "answer": 304,
     "topic": "Space",
     "steps": ["The Moon recedes about 3.8 cm a year.", "Count that over 29,220 days."],
-    "source": "NASA lunar laser ranging"
+    "source": "Approximate figures after NASA lunar laser ranging"
   },
   {
     "ask": "How many eggs does a commercial laying hen produce in a year?",
@@ -13,7 +13,7 @@
     "answer": 300,
     "topic": "Nature",
     "steps": ["Modern hens lay about 5 or 6 eggs a week.", "Multiply by 52 weeks."],
-    "source": "USDA National Agricultural Statistics Service"
+    "source": "Approximate figures after USDA National Agricultural Statistics Service"
   },
   {
     "ask": "How many liters does a faucet waste in a year if it drips once a second?",
@@ -24,7 +24,7 @@
       "That is about 31.5 million drips a year.",
       "Four drips make roughly one milliliter."
     ],
-    "source": "US Geological Survey Water Science School"
+    "source": "Approximate figures after US Geological Survey Water Science School"
   },
   {
     "ask": "How many square meters of forest does Poland have per person?",

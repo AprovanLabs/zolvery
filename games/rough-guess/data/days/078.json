@@ -5,7 +5,7 @@
     "answer": 17,
     "topic": "Space",
     "steps": ["A day on Jupiter lasts just under 10 hours.", "A week has 168 hours."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "Walking 6 hours a day, how many days would it take to cover the distance from Paris to Dakar?",
@@ -26,7 +26,7 @@
     "steps": [
       "Egypt has about 113 million people.",
       "About 21.1 babies are born each year per 1,000 people.",
-      "Divide the yearly total by 365."
+      "That is about 2.38 million a year. Divide by 365."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },
@@ -39,7 +39,7 @@
       "Each breath is about half a liter, around 14 times a minute.",
       "That is 7 liters a minute for 1,440 minutes."
     ],
-    "source": "US EPA Exposure Factors Handbook"
+    "source": "Approximate figures after US EPA Exposure Factors Handbook"
   },
   {
     "ask": "How many soccer pitches would cover Colorado?",
@@ -50,6 +50,6 @@
       "Colorado has about 268,000 square km of land.",
       "A standard pitch is 105 × 68 m, about 140 per square km."
     ],
-    "source": "US Census Bureau land area; FIFA pitch 105 × 68 m"
+    "source": "Approximate figures after US Census Bureau land area; FIFA pitch 105 × 68 m"
   }
 ]

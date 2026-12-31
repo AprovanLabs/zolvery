@@ -16,7 +16,7 @@
     "answer": 1310000,
     "topic": "Space",
     "steps": ["The Sun is about 109 times as wide as Earth.", "Cube that: 109 × 109 × 109."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "About how many kilograms of salt are dissolved in one cubic meter of seawater?",
@@ -24,7 +24,7 @@
     "answer": 35,
     "topic": "Earth",
     "steps": ["A cubic meter of water is about 1,000 kg.", "Seawater is about 3.5% salt."],
-    "source": "US Geological Survey"
+    "source": "Approximate figures after US Geological Survey"
   },
   {
     "ask": "How many kilowatt-hours does an average US home use in a month?",
@@ -32,7 +32,7 @@
     "answer": 899,
     "topic": "Everyday",
     "steps": ["The average US household buys about 10,800 kWh a year.", "Divide by 12."],
-    "source": "US Energy Information Administration"
+    "source": "Approximate figures after US Energy Information Administration"
   },
   {
     "ask": "If a penny doubled in value every day for 30 days, starting at 1 cent on day 1, how many dollars would it be worth on day 30?",

@@ -8,7 +8,7 @@
       "80 Earth years is about 29,200 days.",
       "One year on Jupiter lasts about 4,331 Earth days."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many standard Lego bricks stacked up would reach 3 meters?",
@@ -16,7 +16,7 @@
     "answer": 313,
     "topic": "Everyday",
     "steps": ["A standard Lego brick is 9.6 mm tall.", "About 104 bricks make a meter."],
-    "source": "Lego brick dimensions"
+    "source": "Approximate figures after Lego brick dimensions"
   },
   {
     "ask": "Moving nonstop at walking pace, how many hours would it take to cover the length of the Erie Canal?",
@@ -24,7 +24,7 @@
     "answer": 117,
     "topic": "Travel",
     "steps": ["The Erie Canal is about 584 km long.", "Walking pace is about 5 km/h."],
-    "source": "New York State Canal Corporation"
+    "source": "Approximate figures after New York State Canal Corporation"
   },
   {
     "ask": "How many meters tall is a stack of $10,000 in US quarters?",
@@ -32,7 +32,7 @@
     "answer": 70,
     "topic": "Money",
     "steps": ["That is 40,000 quarters.", "Each is 1.75 mm thick."],
-    "source": "US Mint coin specifications"
+    "source": "Approximate figures after US Mint coin specifications"
   },
   {
     "ask": "How many adults standing on each other's heads would reach the height of the CN Tower?",
@@ -40,6 +40,6 @@
     "answer": 325,
     "topic": "Measure",
     "steps": ["The CN Tower is about 553 m tall.", "An average adult is about 1.7 m tall."],
-    "source": "CN Tower"
+    "source": "Approximate figures after CN Tower"
   }
 ]

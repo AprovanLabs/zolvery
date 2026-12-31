@@ -19,7 +19,7 @@
       "A light-year is about 9.46 trillion km.",
       "A round trip to the Sun is about 300 million km."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many giraffes stacked up would match the height of Mount Everest?",
@@ -27,7 +27,7 @@
     "answer": 1770,
     "topic": "Measure",
     "steps": ["Mount Everest is about 8,849 m tall.", "An adult giraffe stands about 5 m tall."],
-    "source": "Nepal and China survey, 2020; San Diego Zoo"
+    "source": "Approximate figures after Nepal and China survey, 2020; San Diego Zoo"
   },
   {
     "ask": "Counting one person per second without stopping, how many days would it take to count everyone in South Africa?",

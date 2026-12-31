@@ -8,7 +8,7 @@
       "Dogs drink around 60 ml per kilogram of body weight a day.",
       "That is 1.5 liters a day."
     ],
-    "source": "Merck Veterinary Manual"
+    "source": "Approximate figures after Merck Veterinary Manual"
   },
   {
     "ask": "How many parking spaces would cover Montana?",
@@ -19,7 +19,7 @@
       "Montana has about 377,000 square km of land.",
       "A parking space is about 15 square meters, with no room left for lanes."
     ],
-    "source": "US Census Bureau land area; parking space of about 15 m²"
+    "source": "Approximate figures after US Census Bureau land area; parking space of about 15 m²"
   },
   {
     "ask": "About how many steps would it take to walk the distance from Shanghai to Hong Kong?",
@@ -49,6 +49,6 @@
     "answer": 8030000,
     "topic": "Body",
     "steps": ["An adult eats roughly 2,200 calories a day.", "Count that over 3,652 days."],
-    "source": "US Dietary Guidelines"
+    "source": "Approximate figures after US Dietary Guidelines"
   }
 ]

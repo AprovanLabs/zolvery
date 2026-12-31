@@ -39,7 +39,7 @@
       "Uranus is about 2.87 billion km from the Sun.",
       "Light travels about 300,000 km per second."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "About how many soccer balls weigh as much as the International Space Station?",
@@ -50,6 +50,6 @@
       "The International Space Station weighs about 420 tonnes.",
       "One ball weighs about 430 grams."
     ],
-    "source": "NASA; IFAB Laws of the Game"
+    "source": "Approximate figures after NASA; IFAB Laws of the Game"
   }
 ]

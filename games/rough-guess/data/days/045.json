@@ -5,7 +5,7 @@
     "answer": 13.4,
     "topic": "Space",
     "steps": ["The Moon orbits Earth every 27.3 days.", "Count that over 365 days."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "At three meals each, how many meals are eaten in Argentina in a week?",
@@ -46,6 +46,6 @@
       "The Sahara covers about 9.2 million square km.",
       "About 140 pitches fit in a square km."
     ],
-    "source": "Encyclopaedia Britannica"
+    "source": "Approximate figures after Encyclopaedia Britannica"
   }
 ]

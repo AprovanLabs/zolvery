@@ -16,7 +16,7 @@
       "The disk of the Milky Way is about 100,000 light-years across.",
       "Light covers one light-year each year."
     ],
-    "source": "NASA"
+    "source": "Approximate figures after NASA"
   },
   {
     "ask": "At 3 hours of phone use a day, how many full days a year is that?",
@@ -40,6 +40,6 @@
     "answer": 2220,
     "topic": "Measure",
     "steps": ["Mount Fuji is about 3,776 m tall.", "An average adult is about 1.7 m tall."],
-    "source": "Geospatial Information Authority of Japan"
+    "source": "Approximate figures after Geospatial Information Authority of Japan"
   }
 ]

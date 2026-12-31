@@ -146,6 +146,7 @@
       "Malé",
       "Maputo",
       "Manama",
+      "Mbabane",
       "Managua",
       "Maseru",
       "Majuro",
@@ -153,6 +154,7 @@
       "Minsk",
       "Mogadishu"
     ],
-    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing=peking|Athens|Cairo|Ottawa|Canberra|Vienna|Prague|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Bogotá|Damascus|Ankara|Riyadh|Sofia|Riga|Beirut|Kathmandu=katmandu|Zagreb|Kampala|Bern|Abuja|Nicosia|Amman|Dakar|Harare|Quito|Nassau|Tunis|Panama City=panama|Port Moresby=moresby|Asmara|Kigali|Guatemala City=guatemala|Bamako|Thimphu|Gaborone|Kuwait City=kuwait|Conakry|Lusaka|Bangui|Juba|Dili|Banjul|Suva|Niamey|Tallinn|Apia|Lomé|Baku|Praia|Victoria|São Tomé|Port Vila|Bissau|Astana|Honiara|Tirana|Algiers|Doha|Roseau|Luanda|Tarawa|San Marino"
+    "also": ["Malabo"],
+    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing=peking|Amsterdam|Athens|Cairo|Ottawa|Canberra|Vienna|Prague|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Jerusalem|Kuala Lumpur=kl|Bogotá|Damascus|The Hague|Ankara|Riyadh|Sofia|Riga|Beirut|Kathmandu=katmandu|Zagreb|Kampala|Bern|Abuja|Nicosia|Amman|Dakar|Harare|Khartoum|Quito|Rabat|Colombo|Nassau|La Paz|Tunis|Sanaa|Panama City=panama|Port Moresby=moresby|Asmara|Abidjan|Kigali|Guatemala City=guatemala|Aden|Bamako|Thimphu|Gaborone|Kuwait City=kuwait|Conakry|N'Djamena|Dodoma|Lusaka|Bangui|Juba|Dili|Banjul|Suva|Niamey|Tallinn|Sucre|Apia|Lomé|Baku|Praia|Victoria|Belmopan|São Tomé|Port Vila|Bissau|Astana|Honiara|Tirana|Cotonou|Ciudad de la Paz=oyala|Yaren|Algiers|Doha|Roseau|Luanda|Tarawa|Lobamba|San Marino"
   }
 ]

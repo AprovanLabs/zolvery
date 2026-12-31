@@ -6,10 +6,13 @@
     "answers": [
       "Washington, D.C.|washington|dc",
       "Mexico City|mexico",
+      "Amsterdam",
       "Stockholm",
       "Pyongyang",
+      "Jerusalem",
       "Buenos Aires",
       "Copenhagen",
+      "Kuala Lumpur|kl",
       "Reykjavík",
       "Singapore",
       "Bratislava",
@@ -32,6 +35,7 @@
       "Nouakchott",
       "Brazzaville",
       "San Salvador",
+      "Naypyidaw|nay pyi taw|naypyitaw",
       "Guatemala City|guatemala",
       "Kuwait City|kuwait",
       "Paramaribo",
@@ -41,9 +45,14 @@
       "Port of Spain",
       "Port Louis",
       "Libreville",
+      "Yamoussoukro",
+      "Sri Jayawardenepura Kotte|kotte|sri jayewardenepura kotte|jayawardenepura kotte",
       "Bridgetown",
+      "Porto-Novo",
       "Nuku'alofa",
+      "Ngerulmud",
       "Basseterre",
+      "Ciudad de la Paz|oyala|djibloho",
       "Ljubljana",
       "St. George's",
       "Phnom Penh",
@@ -52,7 +61,8 @@
       "Luxembourg|luxembourg city",
       "San Marino|city of san marino"
     ],
-    "others": "London|Paris|Berlin|Tokyo|Rome|Beijing|Madrid|Athens|Cairo|Ottawa|Canberra|Moscow|Vienna|Budapest|Nairobi|Kabul|Havana|Santiago|Damascus|Manila|Ankara|Brasília|Beirut|Kampala|Monaco|Amman|Dakar|Harare|Tripoli|Quito|Nassau|Muscat|Tunis|Kingston|Asmara|Monrovia|Dushanbe|Asunción|Kigali|Bamako|Gaborone|Maputo|Manama|Conakry|Freetown|Yaoundé|N'Djamena|Lusaka|Bangui|Dili|Banjul|Niamey|Managua|Apia|Lomé|Baku|Praia|Lilongwe|Maseru|São Tomé|Port Vila|Bissau|Astana|Moroni|Honiara|Tirana|Castries|Algiers|Doha|Roseau|Luanda|Tarawa"
+    "also": ["Bloemfontein", "Bujumbura", "Nusantara", "Putrajaya"],
+    "others": "London|Paris|Berlin|Tokyo|Rome|Beijing|Madrid|Athens|Cairo|Ottawa|Canberra|Moscow|Vienna|Seoul|Budapest|Kyiv=kiev|Oslo|Hanoi|Nairobi|Lima|Kabul|Havana|Jakarta=djakarta|Dhaka|Santiago|Damascus|Manila|Ankara|Brasília|Sofia|Beirut|Pretoria|Kampala|Monaco|Skopje|Accra|Abuja|Amman|Dakar|Harare|Tripoli|Khartoum|Quito|Rabat|Nassau|La Paz|Muscat|Tunis|Sanaa|Kingston|Asmara|Monrovia|Dushanbe|Abidjan|Malé|Asunción|Kigali|Aden|Bamako|Gaborone|Maputo|Manama|Conakry|Freetown|Yaoundé|N'Djamena|Lusaka|Bangui|Mbabane|Dili|Banjul|Niamey|Malabo|Managua|Apia|Lomé|Baku|Praia|Lilongwe|Maseru|São Tomé|Port Vila|Djibouti|Bissau|Astana|Moroni|Honiara|Tirana|Castries|Yaren|Algiers|Doha|Roseau|Gitega|Luanda|Tarawa|Lobamba"
   },
   {
     "ask": "Name a US state that borders Canada",

@@ -34,14 +34,18 @@
     "answers": [
       "Bangkok",
       "Hanoi",
+      "Jakarta|djakarta",
+      "Kuala Lumpur|kl",
       "Manila",
       "Singapore",
       "Vientiane",
+      "Naypyidaw|nay pyi taw|naypyitaw",
       "Bandar Seri Begawan",
       "Dili",
       "Phnom Penh"
     ],
-    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City|Madrid|Athens|Cairo|Ottawa|Vienna|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Nairobi|Lima|Havana|Dhaka|Bogotá|Santiago|Ankara|Riyadh|Sofia|Riga|Kampala|Monaco|Nicosia|Amman|Quito|Nassau|Tunis|Panama City=panama|Podgorica|Asmara|Malé|Kigali|Bamako|Gaborone|Manama|Conakry|Lusaka|Bangui|Banjul|Niamey|Tallinn|Managua|Apia|Lomé|Praia|Astana|Moroni|Honiara|Tirana|Minsk|Algiers|Doha|Luanda|San Marino"
+    "also": ["Nusantara", "Putrajaya"],
+    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City|Amsterdam|Madrid|Athens|Cairo|Vienna|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Nairobi|Lima|Kabul|Havana|Dhaka|Bogotá|Santiago|Ulaanbaatar=ulan bator|The Hague|Ankara|Riyadh|Sofia|Riga|Pretoria|Kathmandu=katmandu|Kampala|Monaco|Nicosia|Amman|Dakar|Caracas|Quito|Rabat|Nassau|La Paz|Tunis|Sanaa|Panama City=panama|Podgorica|Asmara|Abidjan|Malé|Kigali|Aden|Bamako|Gaborone|Manama|Conakry|Lusaka|Bangui|Mbabane|Banjul|Niamey|Malabo|Tallinn|Managua|Apia|Lomé|Baku|Praia|Astana|Moroni|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|Yaren|Algiers|Doha|Luanda|Tarawa|Lobamba|San Marino"
   },
   {
     "ask": "Name an event in the decathlon",

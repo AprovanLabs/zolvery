@@ -29,6 +29,7 @@
     "topic": "Geography",
     "answers": [
       "Paris",
+      "Amsterdam",
       "Athens",
       "Prague",
       "Helsinki",
@@ -37,8 +38,8 @@
       "Podgorica",
       "Andorra la Vella|andorra"
     ],
-    "also": ["Ankara", "Astana"],
-    "others": "London|Washington, D.C.|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Madrid|Cairo|Ottawa|Canberra|Moscow|Vienna|Warsaw|New Delhi|Tehran|Hanoi|Nairobi|Lima|Havana|Dhaka|Santiago|Manila|Singapore|Riyadh|Sofia|Vilnius|Tashkent|Riga|Beirut|Zagreb|Kampala|Accra|Nicosia|Amman|Dakar|Caracas|Harare|Bishkek|Rabat|Ashgabat|Nassau|Muscat|Tunis|Windhoek|Panama City=panama|Asmara|Dushanbe|Asunción|Bamako|San José|Maputo|Manama|Conakry|Yaoundé|Lusaka|Bangui|Suva|Niamey|Managua|Apia|Praia|Maseru|São Tomé|Majuro|Kinshasa|St. John's|Bissau|Honiara|Tirana|Minsk|Algiers|Roseau|Palikir|Luanda|Tarawa"
+    "also": ["The Hague", "Ankara", "Astana"],
+    "others": "London|Washington, D.C.|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Madrid|Cairo|Ottawa|Canberra|Moscow|Vienna|Seoul|Warsaw|New Delhi=delhi|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Jakarta=djakarta|Dhaka|Santiago|Manila|Singapore|Riyadh|Sofia|Vilnius|Tashkent|Riga|Beirut|Zagreb|Kampala|Accra|Abuja|Nicosia|Amman|Dakar|Caracas|Harare|Bishkek|Rabat|Ashgabat|Nassau|La Paz|Muscat|Tunis|Sanaa|Windhoek|Panama City=panama|Asmara|Dushanbe|Abidjan|Malé|Asunción|Aden|Vaduz|Bamako|San José|Maputo|Manama|Conakry|Yaoundé|Lusaka|Bangui|Juba|Suva|Niamey|Managua|Sucre|Apia|Nusantara|Baku|Praia|Maseru|São Tomé|Majuro|Kinshasa|St. John's|Bissau|Honiara|Tirana|Minsk|Yaren|Algiers|Doha|Roseau|Palikir|Gitega|Luanda|Tarawa"
   },
   {
     "ask": "Name a US state that starts with A, C, or I",

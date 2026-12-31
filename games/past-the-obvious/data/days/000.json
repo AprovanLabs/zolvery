@@ -33,11 +33,13 @@
       "Montevideo",
       "Caracas",
       "Quito",
+      "La Paz",
       "Georgetown",
       "Asunción",
       "Paramaribo"
     ],
-    "others": "London|Washington, D.C.=washington|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City|Madrid|Athens|Cairo|Ottawa|Bangkok|Seoul|Warsaw|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Nairobi|Kabul|Manila|Singapore|Bratislava|Ankara|Sofia|Riga|Beirut|Islamabad|Zagreb|Monaco|Accra|Nicosia|Chișinău|Amman|Rabat|Ashgabat|Tunis|Kingston|Asmara|Malé|Kigali|Bamako|Gaborone|Kuwait City=kuwait|Maputo|Freetown|Bangui|Juba|Dili|Suva|Niamey|Apia|Lomé|Baku|Bridgetown|Praia|Tbilisi|São Tomé|Kinshasa|Astana|Honiara|Tirana|Minsk|St. George's|Algiers|Doha|Palikir|Kingstown|Tarawa|San Marino"
+    "also": ["Sucre"],
+    "others": "London|Washington, D.C.=washington|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City|Amsterdam|Madrid|Athens|Cairo|Ottawa|Prague|Bangkok|Seoul|Warsaw|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Nairobi|Kabul|Jakarta|Dhaka|Kuala Lumpur=kl|Manila|Singapore|Bratislava|The Hague|Ankara|Sofia|Riga|Beirut|Islamabad|Zagreb|Kampala|Monaco|Bern=berne|Accra|Abuja|Nicosia|Chișinău|Amman|Dakar|Rabat|Ashgabat|Muscat|Tunis|Sanaa|Kingston|Panama City=panama|Asmara|Malé|Kigali|Aden|Vaduz|Bamako|Gaborone|Kuwait City=kuwait|Maputo|Freetown|Dodoma|Lusaka|Bangui|Juba|Dili|Suva|Niamey|Malabo|Apia|Sri Jayawardenepura Kotte=kotte|Lomé|Baku|Bridgetown|Praia|Tbilisi|Maseru|São Tomé|Kinshasa|Astana|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|St. George's|Yaren|Algiers|Doha|Roseau|Palikir|Gitega|Kingstown|Luanda|Tarawa|San Marino"
   },
   {
     "ask": "Name a country in Central America",

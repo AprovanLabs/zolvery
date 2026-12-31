@@ -5,7 +5,7 @@
     "answer": 26.3,
     "topic": "Space",
     "steps": ["The Moon is about 384,400 km away.", "You cover 40 km a day, or 14,600 km a year."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "If the land of France were shared equally, how many square meters would each person get?",
@@ -25,7 +25,7 @@
     "answer": 3520,
     "topic": "Measure",
     "steps": ["Tokyo Skytree is about 634 m tall.", "A typical stair rises about 18 cm."],
-    "source": "Tokyo Skytree; International Building Code stair height"
+    "source": "Approximate figures after Tokyo Skytree; International Building Code stair height"
   },
   {
     "ask": "If Indonesia were reshaped into a square, how many hours would it take to walk along one side?",

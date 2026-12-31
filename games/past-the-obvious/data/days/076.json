@@ -49,7 +49,8 @@
       "Tirana",
       "Tarawa|south tarawa"
     ],
-    "others": "London|Washington, D.C.|Paris|Berlin|Rome|Beijing|Mexico City|Madrid|Athens|Cairo|Ottawa|Canberra|Vienna|Prague|Seoul|Warsaw|Lisbon|Dublin|Kyiv|Oslo|Hanoi|Nairobi|Havana|Helsinki|Bogotá|Santiago|Manila|Ankara|Brasília|Riyadh|Sofia|Vilnius|Riga|Beirut|Yerevan|Zagreb|Bern=berne|Accra|Chișinău=kishinev|Amman|Dakar|Caracas|Harare|Quito|Rabat|Nassau|Muscat|Panama City=panama|Asmara|Dushanbe|Kuwait City=kuwait|Maputo|Andorra la Vella=andorra|Manama|Bangui|Port Louis|Suva|Niamey|Apia|Praia|Victoria|Maseru|Port Vila|Kinshasa|Bissau|Astana|Moroni|Honiara|Minsk|Roseau|Palikir|Luanda"
+    "also": ["Tel Aviv"],
+    "others": "London|Washington, D.C.|Paris|Berlin|Rome|Beijing|Mexico City|Amsterdam|Madrid|Athens|Cairo|Ottawa|Vienna|Prague|Seoul|Warsaw|Lisbon|Dublin|Kyiv|Oslo|Hanoi|Nairobi|Havana|Jakarta=djakarta|Helsinki|Bogotá|Santiago|Manila|The Hague|Ankara|Brasília|Riyadh|Sofia|Vilnius|Riga|Beirut|Pretoria|Yerevan|Zagreb|Bern=berne|Accra|Chișinău=kishinev|Amman|Dakar|Caracas|Harare|Valletta|Quito|Rabat|Nassau|Muscat|Sanaa|Panama City=panama|Asmara|Dushanbe|Abidjan|Aden|Kuwait City=kuwait|Maputo|Andorra la Vella=andorra|Manama|Bangui|Port Louis|Suva|Niamey|Sucre|Apia|Sri Jayawardenepura Kotte=kotte|Praia|Victoria|Maseru|Port Vila|Kinshasa|Bissau|Astana|Moroni|Honiara|Ciudad de la Paz=oyala|Minsk|Yaren|Algiers|Roseau|Palikir|Gitega|Luanda"
   },
   {
     "ask": "Name an animal of the Chinese zodiac",

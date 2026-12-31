@@ -16,7 +16,7 @@
     "answer": 121,
     "topic": "Everyday",
     "steps": ["A twenty-foot container is about 6.06 m long.", "Multiply by 20,000."],
-    "source": "ISO shipping container dimensions"
+    "source": "Approximate figures after ISO shipping container dimensions"
   },
   {
     "ask": "How many soccer pitches would cover Kansas?",
@@ -27,7 +27,7 @@
       "Kansas has about 212,000 square km of land.",
       "A standard pitch is 105 × 68 m, about 140 per square km."
     ],
-    "source": "US Census Bureau land area; FIFA pitch 105 × 68 m"
+    "source": "Approximate figures after US Census Bureau land area; FIFA pitch 105 × 68 m"
   },
   {
     "ask": "How many bathtubs could the flow of the Danube fill in one minute?",
@@ -38,7 +38,7 @@
       "The Danube carries about 6,500 cubic meters a second, each 1,000 liters.",
       "A bath takes about 150 liters."
     ],
-    "source": "US Geological Survey and Britannica average flows; bathtub about 150 liters"
+    "source": "Approximate figures after US Geological Survey and Britannica average flows; bathtub about 150 liters"
   },
   {
     "ask": "How many people could stand on a basketball court at four per square meter?",
@@ -46,6 +46,6 @@
     "answer": 1680,
     "topic": "Sport",
     "steps": ["An international court is 28 × 15 m, or 420 square meters.", "Multiply by 4."],
-    "source": "FIBA court dimensions"
+    "source": "Approximate figures after FIBA court dimensions"
   }
 ]

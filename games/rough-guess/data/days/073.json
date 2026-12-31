@@ -19,7 +19,7 @@
       "With mortar, each brick face is about 22.5 × 7.5 cm.",
       "That is about 60 bricks per square meter over 20 square meters."
     ],
-    "source": "UK standard brick dimensions"
+    "source": "Approximate figures after UK standard brick dimensions"
   },
   {
     "ask": "About how many people in Switzerland share your birthday?",
@@ -46,6 +46,6 @@
     "answer": 2450,
     "topic": "Measure",
     "steps": ["Iowa has about 145,000 square km of land.", "Manhattan has about 59 square km."],
-    "source": "US Census Bureau land area; Manhattan land area"
+    "source": "Approximate figures after US Census Bureau land area; Manhattan land area"
   }
 ]

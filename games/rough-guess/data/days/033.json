@@ -5,7 +5,7 @@
     "answer": 8400,
     "topic": "Body",
     "steps": ["A resting heart beats about 70 times a minute.", "Two hours is 120 minutes."],
-    "source": "American Heart Association"
+    "source": "Approximate figures after American Heart Association"
   },
   {
     "ask": "How many liters of rain fall on a soccer pitch when 10 mm of rain falls?",
@@ -16,7 +16,7 @@
       "A pitch is about 105 × 68 m, or 7,140 square meters.",
       "1 mm of rain is 1 liter per square meter."
     ],
-    "source": "FIFA pitch size; UK Met Office"
+    "source": "Approximate figures after FIFA pitch size; UK Met Office"
   },
   {
     "ask": "About how many full moons does a person live through in 80 years?",
@@ -24,7 +24,7 @@
     "answer": 990,
     "topic": "Time",
     "steps": ["Full moons come about every 29.5 days.", "That is about 12.4 a year."],
-    "source": "NASA"
+    "source": "Approximate figures after NASA"
   },
   {
     "ask": "About how many orbits around Earth does the Moon complete in a decade?",
@@ -32,7 +32,7 @@
     "answer": 134,
     "topic": "Space",
     "steps": ["The Moon orbits Earth every 27.3 days.", "Count that over 3,652 days."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many babies are born in Colombia on an average day?",
@@ -42,7 +42,7 @@
     "steps": [
       "Colombia has about 51.7 million people.",
       "About 13.7 babies are born each year per 1,000 people.",
-      "Divide the yearly total by 365."
+      "That is about 710,000 a year. Divide by 365."
     ],
     "source": "World Bank, World Development Indicators 2022"
   }

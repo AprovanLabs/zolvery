@@ -36,7 +36,7 @@
     "answer": 38,
     "topic": "Space",
     "steps": ["The Moon recedes about 3.8 cm a year.", "Count that over 3,652 days."],
-    "source": "NASA lunar laser ranging"
+    "source": "Approximate figures after NASA lunar laser ranging"
   },
   {
     "ask": "About how many soccer balls weigh as much as a hippopotamus?",
@@ -44,6 +44,6 @@
     "answer": 3490,
     "topic": "Measure",
     "steps": ["A hippopotamus weighs about 1,500 kg.", "One ball weighs about 430 grams."],
-    "source": "San Diego Zoo; IFAB Laws of the Game"
+    "source": "Approximate figures after San Diego Zoo; IFAB Laws of the Game"
   }
 ]

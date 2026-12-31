@@ -5,7 +5,7 @@
     "answer": 209,
     "topic": "Measure",
     "steps": ["A concert grand piano weighs about 480 kg.", "One brick weighs about 2.3 kg."],
-    "source": "Steinway Model D specifications; typical clay brick"
+    "source": "Approximate figures after Steinway Model D specifications; typical clay brick"
   },
   {
     "ask": "Drifting nonstop at 10 km/h in a balloon, how many days would the trip from Mumbai to London take?",
@@ -24,7 +24,7 @@
     "answer": 301000000,
     "topic": "Everyday",
     "steps": ["US farms produce about 110 billion eggs a year.", "Divide by 365."],
-    "source": "USDA National Agricultural Statistics Service"
+    "source": "Approximate figures after USDA National Agricultural Statistics Service"
   },
   {
     "ask": "How many times does Mercury orbit the Sun during an 80-year human life?",
@@ -35,7 +35,7 @@
       "80 Earth years is about 29,200 days.",
       "One year on Mercury lasts about 88 Earth days."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "About how many babies are born worldwide in a year?",
@@ -43,6 +43,6 @@
     "answer": 132000000,
     "topic": "People",
     "steps": ["About 360,000 babies are born each day.", "Count that over 365 days."],
-    "source": "UN World Population Prospects"
+    "source": "Approximate figures after UN World Population Prospects"
   }
 ]

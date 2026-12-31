@@ -7,6 +7,7 @@
       "Paris",
       "Berlin",
       "Rome",
+      "Amsterdam",
       "Madrid",
       "Athens",
       "Vienna",
@@ -22,13 +23,17 @@
       "Bratislava",
       "Bucharest",
       "Sofia",
+      "Vilnius",
+      "Riga",
       "Zagreb",
       "Nicosia",
       "Valletta",
+      "Tallinn",
       "Ljubljana",
       "Luxembourg|luxembourg city"
     ],
-    "others": "London|Washington, D.C.|Tokyo|Beijing=peking|Mexico City=mexico|Cairo|Ottawa|Canberra|Moscow|Bangkok|Seoul|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Bogotá|Belgrade|Santiago|Manila|Ulaanbaatar=ulan bator|Ankara|Brasília|Riyadh|Vilnius|Tashkent|Riga|Beirut|Yerevan|Islamabad|Monaco|Bern=berne|Accra|Chișinău=kishinev|Dakar|Caracas|Harare|Bishkek|Quito|Rabat|Nassau|Muscat|Tunis|Windhoek|Vientiane|Port Moresby=moresby|Asmara|Dushanbe|Malé|Asunción|San José|Gaborone|Maputo|Conakry|Lusaka|Bangui|Dili|Banjul|Suva|Niamey|Tallinn|Apia|Lomé|Praia|Victoria|Tbilisi|Maseru|São Tomé|Majuro|Kinshasa|St. John's|Bissau|Astana|Moroni|Honiara|Tirana|Minsk|Castries|Algiers|Doha|Roseau|Palikir|Luanda|Tarawa"
+    "also": ["The Hague"],
+    "others": "London|Washington, D.C.|Tokyo|Beijing=peking|Mexico City=mexico|Cairo|Ottawa|Canberra|Moscow|Bangkok|Seoul|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Bogotá|Belgrade|Santiago|Tel Aviv|Manila|Ulaanbaatar=ulan bator|Ankara|Brasília|Riyadh|Tashkent|Beirut|Yerevan|Islamabad|Monaco|Bern=berne|Accra|Abuja|Chișinău=kishinev|Dakar|Caracas|Harare|Bishkek|Quito|Rabat|Nassau|La Paz|Muscat|Tunis|Sanaa|Windhoek|Vientiane|Port Moresby=moresby|Asmara|Dushanbe|Abidjan|Malé|Asunción|Kigali|Aden|Vaduz|San José|Gaborone|Maputo|Conakry|Dodoma|Lusaka|Bangui|Juba|Dili|Banjul|Suva|Niamey|Malabo|Sucre|Apia|Sri Jayawardenepura Kotte=kotte|Lomé|Baku|Praia|Victoria|Tbilisi|Maseru|São Tomé|Majuro|Kinshasa|St. John's|Bissau|Astana|Ngerulmud|Moroni|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|Castries|Yaren|Algiers|Doha|Roseau|Palikir|Gitega|Luanda|Tarawa"
   },
   {
     "ask": "Name an element whose symbol doesn't match its English name",
