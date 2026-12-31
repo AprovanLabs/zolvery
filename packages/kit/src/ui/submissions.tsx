@@ -22,6 +22,7 @@ export function EntryField({
   check,
   onError,
   id = '',
+  initial = '',
   button = 'Send',
   placeholder,
   disabled,
@@ -37,12 +38,14 @@ export function EntryField({
   check?: (text: string) => string | null | undefined;
   onError?: (problem: string | null) => void;
   id?: string | number;
+  /** Text the box starts with, as when a player comes back to edit it. */
+  initial?: string;
   button?: ReactNode;
   placeholder?: string;
   disabled?: boolean;
   className?: string;
 }): JSX.Element {
-  const [text, setText] = useDraft('', id);
+  const [text, setText] = useDraft(initial, id);
   const [problem, setProblem] = useDraft<string | null>(null, id);
   const box = useRef<HTMLInputElement>(null);
   const tell = (why: string | null) => {

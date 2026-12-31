@@ -142,7 +142,7 @@ export const TOPICS: Topic[] = [
   {
     id: 'drawing',
     title: 'Drawing games',
-    parts: ['play/drawing', 'ui/drawing'],
+    parts: ['play/drawing', 'play/relay', 'ui/drawing'],
     words: w(
       'drawing|draw (a |an |the |some )?(picture|prompt|word|thing|object|it\\b|what|something|for)|sketch|doodl|freehand|scribbl|picture charades|paint(ing)?\\b|canvas',
     ),

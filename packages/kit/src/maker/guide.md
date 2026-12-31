@@ -233,6 +233,7 @@ The kit animates play by itself, briefly, and stays still for players who prefer
 - In the view, call `const pad = useSketchPad({ key: state.round })` and render `<SketchPad pad={pad} hint="Draw here" locked={!myTurn} />`. It brings a thin and a thick pen, undo, and clear, and works by touch, pen, mouse, and keyboard. The drawing lasts until `key` changes, so other players' moves don't wipe it.
 - Send `pad.take()` in a move and check it there with `readDrawing(args)`. A `Drawing` is one short string of at most 4000 characters. Show a finished one with `<DrawingView drawing label />`, adding `crop` for thumbnails.
 - Match state holds about 250,000 characters in all. When a match keeps many drawings, declare `const LIMITS = { size: 2500 }` and pass it to both `useSketchPad` and `readDrawing`. `strokes: 1` allows a single line. Keep unrevealed drawings out of other seats' views and set `serverHosted: true`.
+- `drawingBudget(count)` works out limits that fit `count` drawings in one match. To pass drawings around the table, keep `newRelay(seats)` in state and add each seat's entry with `addToRelay`, which moves every page on once all are in. Its `entries` work with `awaitingVotes` and `entriesSeen`. Show a seat only `passedTo`, and use `pageAuthor` to say who made each entry.
 - Paper is square. `aspect` changes its shape, and `aspect: 'fill'` fills a sized parent when drawings stay on one device. Bots and tests make drawings with `encodeDrawing({ width: 320, height: 320, strokes: [{ points: [80, 80, 240, 240] }] })`.
 
 ### Community voting
