@@ -99,6 +99,14 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'submissions',
+    title: 'Answers written together',
+    parts: ['play/submissions', 'ui/submissions'],
+    words: w(
+      'simultaneous|at the same time|all at once|everyone (writes|submits|answers|types|guesses)|each player (writes|submits|answers|types)|writ(e|es|ing|ten) (down )?(a |an |one |their |your )?(word|clue|answer)|typed|type (a|an|in|their|your)|clues?\\b|just one|scattergories|categories game|herd mentality|mind meld|telephone game|telestrations|duplicate|same (word|answer)|match(ing)? (clue|answer|word)|free.?text|party game|co-?op(erative)?\\b|win together',
+    ),
+  },
+  {
     id: 'realtime',
     title: 'Real-time games',
     parts: [

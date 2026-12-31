@@ -118,3 +118,4 @@ export interface ApiError {
 }
 
 export type ErrorCode = 'terms' | 'plan' | 'limit';
+export { hasLink, hasPhone, offensive } from '../play/screen';

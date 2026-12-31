@@ -1,0 +1,840 @@
+// Words for Twins Out. `pnpm puzzles twins-out` checks them and writes the game's bank.
+// word|clues, most obvious first|other accepted answers
+
+== animals|Animals||cat
+lion|roar mane king jungle pride cub savanna africa leo
+tiger|stripes orange jungle cat roar bengal fierce cub
+elephant|trunk tusks grey memory peanut ivory africa ears huge
+giraffe|neck tall spots long africa savanna leaves zoo
+zebra|stripes horse africa black savanna crossing herd
+monkey|banana climb tree swing jungle tail ape curious
+gorilla|ape chest silverback jungle mist strong banana
+panda|bamboo china bear black cute endangered rare
+kangaroo|hop pouch australia joey jump boxing tail outback
+koala|eucalyptus australia tree sleepy marsupial cute hug
+sloth|slow hang tree lazy upside claws rainforest
+cheetah|fast spots speed run sprint africa cat
+leopard|spots cat tree jungle print climb rosettes
+hippo|river hungry africa yawn huge mud water|hippopotamus
+rhino|horn grey africa charge thick armor safari|rhinoceros
+camel|hump desert sand egypt spit caravan oasis
+horse|saddle gallop neigh stable mane ride pony hoof
+donkey|bray stubborn mule farm ears heehaw
+cow|milk moo farm beef udder dairy calf barn
+pig|oink mud bacon farm snout pink ham trough
+sheep|wool baa flock lamb shepherd farm count
+goat|horns cheese beard climb milk farm mountain bleat
+chicken|egg cluck hen rooster coop nugget feathers farm
+duck|quack pond bill waddle feathers bread mallard
+goose|honk gander golden feathers canada flock migrate|geese
+turkey|thanksgiving gobble feathers roast november stuffing farm
+dog|bark puppy fetch leash bone pet loyal woof
+cat|meow purr whiskers kitten yarn mouse pet litter
+mouse|cheese squeak trap cat hole small rodent|mice
+rabbit|carrot hop ears burrow easter magician fluffy|bunny
+hamster|wheel cage cheeks pet rodent small bedding
+squirrel|acorn nut tree tail bushy cheeks park
+beaver|dam teeth wood tail lodge river canada
+otter|river float paws playful shell swim kelp
+raccoon|mask trash bandit night ringed paws garbage|racoon
+skunk|smell stink spray stripe odor black woods
+hedgehog|spikes quills prickly garden curl spines
+porcupine|quills spikes sharp prickly needles rodent
+fox|sly cunning red tail den clever hen
+wolf|howl pack moon alpha fangs den forest
+bear|grizzly hibernate honey cave claws teddy cub polar
+moose|antlers canada elk large forest deer bull
+deer|antlers fawn doe forest headlights venison
+reindeer|santa sleigh north antlers arctic christmas caribou
+bat|cave night vampire wings sonar baseball echo
+owl|hoot wise night feathers nocturnal eyes wisdom
+eagle|bald soar talons america nest wings prey
+parrot|talk pirate colorful mimic squawk feathers tropical
+penguin|ice tuxedo waddle antarctica cold emperor huddle
+flamingo|pink leg balance tropical lawn feathers stand
+peacock|feathers tail proud display strut colorful blue
+ostrich|egg run tall feathers africa neck flightless
+swan|lake graceful ugly ballet white neck elegant
+pigeon|city statue coo park bread messenger dove
+crow|caw black flock raven omen clever bird
+pelican|beak pouch fish bill scoop coast throat
+woodpecker|rap tree knock beak drum hole forest
+hummingbird|tiny nectar hover wings fast flower buzz
+toucan|beak colorful tropical jungle fruit rainforest bird
+crocodile|teeth jaws swamp tears reptile nile snap|croc
+snake|hiss slither venom cobra scales rattle python
+turtle|shell slow tortoise sea reptile hare
+frog|ribbit croak hop pond lily prince tadpole green
+chameleon|color change camouflage lizard tongue blend adapt
+dinosaur|fossil extinct jurassic rex bones prehistoric meteor|dino
+shark|fin teeth jaws ocean predator dorsal bite
+whale|ocean huge spout blubber blue humpback
+dolphin|clever smart ocean click swim friendly sonar
+octopus|eight tentacles ink arms suction ocean smart
+jellyfish|sting tentacles ocean transparent wobble sea bell
+starfish|five arms ocean beach tide reef shore
+crab|claws sideways pinch shell beach hermit legs
+lobster|claws red butter maine shell seafood boil
+seahorse|tiny ocean curl pony coral father tail
+goldfish|bowl memory orange pet tank flakes carnival
+salmon|fish pink upstream river sushi bear smoked
+snail|shell slow slime trail garden escargot
+worm|soil bait fishing dirt compost wiggle apple
+spider|web eight legs arachnid creepy silk bite
+bee|honey buzz sting hive pollen queen wax
+ant|colony picnic hill tiny queen march insects
+butterfly|wings caterpillar cocoon flutter monarch colorful
+caterpillar|hungry butterfly cocoon crawl leaves fuzzy legs
+ladybug|spots red luck beetle dots garden wings|ladybird
+mosquito|bite itch buzz blood summer insect
+firefly|glow light night summer jar blink lightning
+grasshopper|jump chirp green legs hop insect meadow
+dragonfly|pond wings hover insect long summer
+llama|spit wool peru andes alpaca fluffy neck
+bison|plains herd prairie america hump yellowstone|buffalo
+hyena|laugh scavenger africa spotted giggle pack
+walrus|tusks whiskers arctic blubber ice seal mustache
+seal|bark clap fish arctic whiskers circus
+
+== food|Food||fruit
+pizza|cheese slice pepperoni italy delivery crust oven toppings
+burger|bun patty beef ketchup grill cheese fries|hamburger
+sandwich|bread lunch deli ham slices picnic club
+taco|shell salsa mexico tortilla tuesday crunchy beef
+burrito|wrap beans rice tortilla mexico foil
+sushi|rice raw fish japan wasabi rolls chopsticks seaweed
+spaghetti|noodles pasta meatballs italy fork twirl sauce
+noodles|ramen pasta chopsticks soup slurp bowl|noodle
+soup|bowl spoon broth chicken hot ladle stew
+salad|lettuce dressing bowl greens healthy caesar vegetables
+omelet|eggs breakfast cheese fold pan french|omelette
+pancake|syrup breakfast flip stack batter griddle flat
+waffle|syrup grid breakfast iron belgium crispy batter
+cereal|milk bowl breakfast flakes box spoon crunchy
+toast|bread butter breakfast jam burnt crumbs crisp
+bagel|hole cream bread breakfast lox round
+croissant|french butter flaky pastry crescent paris breakfast
+muffin|blueberry breakfast bakery cupcake bran paper
+donut|glaze sprinkles hole fried police sugar ring|doughnut
+cookie|chocolate chip milk bake jar dough santa
+cake|birthday frosting candles layers bake slice party
+cupcake|frosting sprinkles wrapper small birthday bake liner
+pie|apple crust slice thanksgiving pumpkin filling bake
+brownie|chocolate fudge square chewy bake walnut
+cheesecake|graham creamy slice dessert strawberry rich
+pudding|custard creamy dessert spoon chocolate vanilla
+yogurt|greek dairy probiotic cup cultures spoon|yoghurt
+cheese|cheddar dairy mouse swiss holes brie milk
+butter|spread toast dairy churn margarine salty melt
+egg|yolk shell chicken omelet scramble breakfast white
+bacon|crispy pig breakfast sizzle strips pork
+sausage|link casing grill pork breakfast bratwurst
+steak|beef rare grill ribeye meat juicy sirloin
+meatball|spaghetti swedish sauce round beef italy
+popcorn|movie butter kernels cinema microwave snack salty
+pretzel|salt twist knot mustard german baked
+nachos|chips cheese jalapeno stadium salsa tortilla|nacho
+chips|salty potato crunchy bag snack dip|crisps fries
+ketchup|tomato red fries bottle condiment squeeze
+mustard|yellow burger dijon condiment seed tangy
+mayonnaise|sandwich creamy egg spread jar white|mayo
+honey|bees sweet sticky golden hive jar nectar
+jam|strawberry toast spread jar fruit|jelly preserves
+syrup|maple pancake sweet sticky canada waffle
+chocolate|cocoa candy sweet bar milk dark cacao
+candy|sugar halloween wrapper lollipop gummy|sweets
+lollipop|stick swirl lick candy sucker round
+marshmallow|campfire fluffy smores roast cocoa soft white
+caramel|sugar sticky apple salted golden chewy toffee
+gum|chew bubble mint stick breath blow
+apple|red pie orchard core newton tree cider
+banana|yellow peel monkey bunch potassium split
+orange|citrus juice peel vitamin segments florida
+lemon|sour yellow citrus tart zest tangy
+lime|green citrus sour key pie wedge
+strawberry|red seeds jam shortcake sweet summer
+blueberry|muffin small pie pancake bush
+grape|bunch raisins vine purple vineyard jelly juice
+watermelon|seeds summer juicy rind green picnic slice
+pineapple|tropical spiky hawaii pizza crown sweet
+coconut|tropical palm milk hairy shell island
+mango|tropical juicy orange india pit sweet
+peach|fuzzy pit georgia juicy cobbler stone
+pear|green fruit orchard juicy core partridge
+cherry|pit red stem sundae blossom pie
+avocado|guacamole toast green pit creamy dip
+kiwi|fuzzy green fruit brown seeds tangy
+pumpkin|halloween orange pie patch carving autumn spice
+tomato|red ketchup sauce soup salad vine
+potato|fries mash chips baked spud idaho starch
+carrot|orange rabbit crunchy root snowman vegetable
+broccoli|green tree florets vegetable healthy
+onion|cry layers tears chop rings smell
+garlic|vampire breath cloves bulb smell italian
+corn|cob kernels yellow sweet field maize husk
+lettuce|salad green leaves iceberg romaine crisp
+cucumber|pickle green salad cool slices spa
+mushroom|fungus cap forest toadstool spores pizza
+pickle|cucumber dill jar sour brine relish
+spinach|leafy iron green leaves salad
+peanut|butter allergy shell jelly elephant roasted
+almond|nut milk marzipan roasted tree
+rice|grain bowl sushi asia white paddy
+bread|loaf slice toast baker flour dough wheat
+flour|bake wheat powder white dough mill
+sugar|sweet candy cube cane spoon coffee
+salt|pepper shaker sea sodium seasoning ocean
+coffee|caffeine espresso mug morning beans latte brew
+tea|kettle cup leaves british bag steep brew
+milk|cow dairy white carton cereal calcium
+lemonade|stand summer sour sweet pitcher cold
+milkshake|straw thick diner vanilla whipped creamy
+smoothie|blender fruit straw healthy banana drink
+cocoa|hot chocolate mug winter marshmallow powder
+soda|fizzy can bubbles drink sugar|cola
+juice|orange apple drink box pulp squeeze
+picnic|basket blanket park ants outdoors lunch
+barbecue|grill smoke ribs summer backyard sauce|bbq barbeque
+breakfast|morning cereal eggs pancakes first meal
+dessert|sweet cake after pudding treat course
+== home|Home||house
+sofa|cushions living sit lounge relax upholstery|couch
+bed|sleep mattress sheets pillow night nap
+pillow|soft head feathers sleep fluff fight
+blanket|warm cozy cover quilt fleece snuggle
+mattress|springs bed foam firm sleep
+lamp|light shade bulb desk genie switch
+mirror|reflection glass vanity bathroom face
+clock|time tick hands alarm hour wall
+alarm|wake clock snooze loud morning fire
+carpet|floor vacuum plush woven magic|rug
+curtain|window stage rod draw theater privacy|curtains drapes
+window|glass pane view sill open curtains
+door|knob knock hinge handle open lock
+key|lock unlock metal ring open piano
+lock|key secure combination safe bolt latch
+stairs|steps climb up banister railing flight|staircase
+roof|shingles top attic tiles chimney house
+chimney|smoke santa fireplace brick roof sweep
+fireplace|logs hearth mantel warm flames cozy
+attic|roof dusty storage upstairs rafters
+basement|downstairs underground laundry storage dark|cellar
+garage|car park tools door storage
+kitchen|cook stove fridge sink oven chef
+bathroom|toilet shower sink tub tiles
+shower|water soap bathroom wash curtain morning
+bathtub|bubbles soak water bathroom drain rubber|tub
+toilet|flush bathroom seat plunger porcelain
+sink|faucet drain dishes kitchen basin tap
+faucet|water sink drip leak handle|tap
+towel|dry bath beach absorbent cotton
+soap|bubbles wash clean lather bar suds
+shampoo|hair wash lather bottle scalp
+toothbrush|gums bristles dentist paste morning
+toothpaste|mint tube squeeze fluoride dentist
+comb|hair teeth style pocket part
+razor|shave blade beard sharp barber
+sponge|absorbent dishes scrub yellow squeeze kitchen
+broom|sweep witch bristles dustpan floor
+mop|floor bucket wet clean janitor
+vacuum|carpet suck clean dust hose
+bucket|water handle mop well sand|pail
+fridge|cold food magnets freezer kitchen|refrigerator
+oven|bake hot preheat kitchen roast
+microwave|popcorn reheat beep kitchen radiation
+toaster|bread pop slots breakfast crumbs
+blender|smoothie mix blades puree kitchen
+kettle|tea boil whistle water steam
+pan|fry cook handle eggs iron|skillet
+pot|soup boil lid cook stew
+fork|prongs tines eat utensil salad
+spoon|soup stir scoop cereal utensil
+knife|cut blade sharp slice butter
+plate|dish dinner china round eat
+bowl|cereal soup round mix salad
+mug|coffee handle cup cocoa ceramic
+cup|drink handle tea trophy coffee mug sip
+straw|sip drink plastic hay suck
+napkin|wipe lap paper dinner serviette
+apron|chef cook kitchen tie bake
+candle|wax wick flame birthday light
+vase|flowers glass ceramic bouquet water
+shelf|books storage wall ledge display cupboard
+drawer|socks pull dresser handle open
+closet|clothes hangers bedroom storage coats|wardrobe
+hanger|clothes closet hook wire coat
+dresser|drawers clothes bedroom chest furniture storage
+desk|office work computer study lamp
+chair|sit legs seat rocking table
+table|legs dinner dining eat wooden
+crib|baby sleep bars nursery infant mattress mobile|cot
+hammock|swing relax trees nap net
+doorbell|ring visitor chime press ding
+mailbox|letters post stamp delivery flag
+fence|yard picket wooden gate neighbor
+ladder|rungs climb tall reach steps
+hammer|nail tool carpenter hit claw
+nail|hammer finger polish metal wall
+screwdriver|twist tool phillips flathead handle bolt diy
+wrench|plumber bolt tool tighten monkey|spanner
+saw|cut wood blade teeth carpenter
+drill|hole bit power tool dentist
+shovel|dig snow dirt garden scoop hole handle|spade
+rake|leaves autumn yard garden tines gather grass
+hose|water garden spray fire nozzle
+wheelbarrow|garden cart push dirt haul
+lawnmower|grass cut yard engine blades|mower
+scissors|cut paper blades snip craft
+glue|sticky paste craft bond adhesive school stick
+tape|sticky measure cassette duct roll
+needle|thread sew sharp eye pin
+thread|needle sew spool string cotton
+button|shirt sew press push holes
+zipper|jacket teeth pull fly jeans close|zip
+iron|wrinkles clothes steam metal press
+umbrella|rain wet canopy handle parasol
+flashlight|beam battery dark bulb camping|torch
+battery|power charge energy alkaline recharge
+
+== clothes|Clothes||gem
+hat|head cap brim cowboy top
+cap|baseball visor hat head brim sports snapback
+crown|king queen royal jewels gold
+helmet|bike safety head protect hard
+scarf|neck winter wool knit warm
+gloves|hands winter fingers mittens warm|glove
+mittens|hands winter thumb knit snow|mitten
+sweater|knit wool warm cozy winter|jumper pullover
+hoodie|sweatshirt pocket drawstring cozy pullover
+jacket|coat zipper sleeves leather outerwear bomber denim
+coat|winter jacket warm trench fur
+raincoat|yellow wet hood waterproof slicker
+shirt|collar buttons sleeves cotton tee dress iron
+tie|suit knot neck formal silk|necktie
+suit|tie business formal tuxedo lawyer
+tuxedo|formal black prom bowtie wedding
+dress|gown skirt party formal prom
+skirt|pleats kilt hem twirl plaid
+jeans|denim blue pants rivets pockets
+pants|legs belt pockets denim slacks|trousers
+shorts|summer legs beach bermuda khaki hot pants
+belt|buckle waist leather pants karate
+socks|feet pair drawer laundry toes|sock
+shoes|feet laces sole sneakers pair|shoe
+sneakers|running laces shoes athletic gym canvas sole|trainers
+boots|cowboy rain leather winter hiking|boot
+sandals|summer straps feet beach open|sandal
+slippers|cozy feet fuzzy home bedtime|slipper
+pajamas|sleep bedtime nightwear flannel sleepover cozy lounge|pyjamas pjs
+swimsuit|pool beach trunks bathing goggles|bikini
+costume|halloween dress disguise party mask
+mask|face halloween disguise hide costume
+glasses|eyes vision lenses frames sight|spectacles
+sunglasses|sun dark lenses beach cool|shades
+goggles|swim ski eyes protect lab
+watch|wrist time clock strap ticking band minutes
+ring|wedding finger diamond engagement gold proposal
+necklace|chain locket pendant pearls jewelry
+bracelet|wrist charm beads jewelry bangle gold gift
+earring|pierce lobe hoop stud jewelry|earrings
+purse|wallet bag strap clutch leather shoulder tote|handbag
+wallet|money cash cards leather pocket
+backpack|school straps hiking carry books|rucksack
+suitcase|travel pack airport wheels trip|luggage
+
+== nature|Nature||tree
+sun|hot bright star solar shine daylight
+moon|night crescent lunar craters full tides
+star|twinkle night sky wish constellation shine
+planet|earth orbit mars saturn solar space
+comet|tail ice orbit halley sky
+meteor|streak asteroid impact crater space|meteorite
+galaxy|milky spiral stars universe andromeda
+eclipse|moon sun shadow dark corona
+rainbow|colors arc spectrum prism pot gold
+cloud|sky fluffy rain white cumulus
+rain|umbrella wet puddle storm drops
+snow|winter cold white flakes sled
+snowflake|unique winter crystal cold ice
+snowman|carrot scarf winter coal buttons
+icicle|frozen drip sharp winter hanging
+hail|ice storm pellets sky damage
+thunder|lightning loud boom storm rumble
+lightning|thunder bolt flash storm electric zeus
+storm|thunder rain wind clouds hurricane
+tornado|funnel kansas spin wind cyclone|twister
+hurricane|eye storm wind ocean tropical|typhoon
+wind|breeze blow gust kite air
+fog|haze thick cloudy london gray morning visibility|mist
+dew|morning grass drops moisture dawn
+sunrise|morning east early horizon glow rooster|dawn
+sunset|evening west orange horizon twilight|dusk
+shadow|dark silhouette sun follow shade
+fire|hot burn smoke heat embers|flame
+smoke|fire chimney gray ash fumes signal haze
+volcano|lava eruption magma ash crater
+lava|volcano magma hot molten flow
+earthquake|shake richter fault tremor seismic
+avalanche|snow mountain slide ski danger
+mountain|peak climb summit everest alps snow
+hill|slope climb mound rolling top valley bump
+valley|between mountains low dale river
+cliff|edge steep drop fall rock
+canyon|grand gorge ravine deep colorado
+cave|dark bats underground stalactite spelunking|cavern
+desert|sand dry cactus sahara dunes hot
+oasis|desert water palms mirage pool refuge green
+island|ocean beach castaway tropical palm
+beach|sand ocean waves shore towel
+sand|beach castle grains desert hourglass
+ocean|waves salt blue water pacific tide|sea
+wave|surf ocean crash tide crest
+tide|moon high low ocean shore
+river|flow stream bank current nile bridge
+lake|water pond boat fishing shore
+pond|duck lily frog small water
+waterfall|cascade niagara plunge mist spray
+swamp|mud alligator bayou wetland murky|marsh bog
+mud|dirt wet pig puddle messy
+puddle|rain splash boots water jump wet muddy
+forest|trees canopy jungle dense pines hiking wild|woods
+jungle|rainforest vines tropical amazon dense
+meadow|grass flowers pasture open daisies cows clover|field
+grass|green lawn mow blades yard
+tree|leaves trunk branches bark roots
+leaf|tree autumn green fall foliage|leaves
+branch|tree limb twig stick snap fork perch
+root|tree underground soil plant anchor carrot ginger
+bark|tree dog trunk rough woof wood peel
+acorn|oak squirrel nut seed cap fall brown
+seed|plant grow sprout soil garden
+flower|petals bloom bouquet garden rose|blossom
+rose|red thorns petals valentine flower
+tulip|holland spring dutch bulb flower
+sunflower|yellow tall seeds petals summer
+daisy|petals white chain flower meadow
+cactus|desert spines prickly succulent arizona
+bamboo|panda asia stalk shoots green hollow cane
+moss|green soft damp rock forest
+ivy|vine climb poison wall leaves
+vine|climb grapes jungle twine ivy wall tendril
+rock|hard boulder pebble geology solid|stone
+diamond|jewel ring sparkle carbon expensive
+gold|treasure yellow medal rich nugget
+crystal|quartz clear geode sparkle gem prism glass
+fossil|dinosaur bone ancient amber rock
+glacier|ice arctic frozen melt slow
+iceberg|titanic arctic float ice tip
+
+== places|Places||tower
+school|teacher students class learn recess
+classroom|desks teacher chalkboard students lesson
+library|books quiet librarian shelves borrow
+museum|art exhibits history artifacts gallery
+hospital|doctor nurse patients emergency ambulance
+pharmacy|medicine prescription pills chemist drugs remedy counter|drugstore
+bank|money vault teller loan deposit
+restaurant|menu waiter food dinner chef
+cafe|coffee espresso bistro pastry brunch latte barista
+bakery|bread oven pastries cakes flour
+market|stalls vendors farmers produce bazaar trade buy
+supermarket|aisles cart checkout food shopping|grocery
+mall|shopping stores escalator retail food court plaza
+theater|stage play actors curtain audience|theatre
+cinema|movies popcorn screen film tickets
+circus|clown tent trapeze ringmaster acrobats
+carnival|rides games ferris cotton midway|fair
+zoo|animals cages safari exhibits keeper
+aquarium|fish tank sharks glass reef exhibit octopus
+farm|crops barn tractor animals harvest
+barn|red farm hay loft animals
+ranch|cattle cowboy horses western rodeo land barn
+orchard|apples fruit trees harvest picking cider pears
+garden|flowers plants vegetables soil grow
+greenhouse|plants glass warm tomatoes hothouse nursery humidity
+park|playground bench trees swings picnic
+playground|swings slide recess children seesaw
+stadium|sports crowd seats field fans|arena
+gym|weights exercise workout fitness treadmill
+pool|swim water chlorine lifeguard dive
+castle|king moat towers medieval knight
+palace|king queen royal throne buckingham
+tower|tall eiffel high spire lookout castle pisa
+pyramid|egypt pharaoh triangle tomb giza
+temple|shrine worship ancient sacred columns gods prayer
+church|steeple pews sunday bells altar|chapel
+lighthouse|beacon coast ships lamp tower
+harbor|boats ships pier marina anchor|harbour port dock
+bridge|cross river span arch golden
+tunnel|underground dark subway bore mountain passage echo
+road|cars asphalt drive traffic lane|street
+highway|interstate speed cars exit lanes|freeway motorway
+airport|planes flights terminal luggage runway
+station|train platform subway stop depot bus railway
+hotel|rooms lobby vacation concierge stay
+factory|machines assembly workers production industry smokestack manufacture
+office|desk work cubicle boss job
+prison|bars cell inmates warden locked escape convict|jail
+court|judge jury trial lawyer gavel|courtroom
+city|skyscrapers urban downtown traffic metropolis busy buildings
+village|small rural hamlet cottages town countryside community
+skyscraper|tall building city elevator empire
+elevator|floors buttons up shaft descend doors|lift
+escalator|moving stairs mall steps airport ride handrail
+fountain|water coins wish spray plaza spout drink
+statue|sculpture bronze marble monument liberty
+monument|memorial landmark statue washington obelisk history tribute
+cemetery|graves tombstones buried ghosts funeral headstones spooky|graveyard
+igloo|ice snow inuit arctic dome
+cabin|log woods cottage lake retreat mountain
+tent|camping canvas stakes poles outdoors zipper shelter
+cottage|cozy small country thatch garden rural fireplace
+mansion|rich huge estate luxury villa wealthy gates
+treehouse|ladder kids branches fort wooden hideout planks
+windmill|blades dutch holland grain sails turning flour
+dam|beaver water hydroelectric hoover reservoir river wall
+mine|coal gold underground shaft dig
+laboratory|science experiments beakers goggles chemicals microscope research|lab
+observatory|telescope stars dome astronomy planets space night
+laundromat|washers quarters coins clothes dryers spin detergent
+salon|hair stylist nails beauty haircut manicure spa
+
+== people|People||face
+doctor|hospital stethoscope medicine patient scrubs|physician
+nurse|hospital scrubs patient care clinic
+dentist|teeth drill floss cavity braces
+surgeon|scalpel operation hospital scrubs doctor stitches operating
+veterinarian|animals pets clinic dog cats doctor sick|vet
+teacher|school students class lessons grade
+principal|school headmaster office detention administrator leader teacher
+librarian|books shush quiet shelves reading cards overdue
+chef|kitchen apron restaurant recipe cuisine|cook
+baker|bread oven flour dough pastries
+waiter|restaurant menu tips tray order|waitress server
+farmer|crops tractor barn harvest field
+gardener|plants flowers soil weeds trowel grow green
+florist|flowers bouquet roses arrange shop petals stems
+butcher|meat cleaver steak cuts beef shop pork
+fisherman|rod bait boat catch net|angler
+carpenter|wood hammer saw build furniture builder craft
+plumber|pipes leak wrench toilet drain
+electrician|wires voltage outlets circuits power shock cables
+mechanic|car engine repair garage oil
+engineer|design build bridges math machines invention technical
+architect|buildings design blueprint plans structures drafting model
+builder|construction hardhat bricks site contractor hammer house
+painter|brush canvas easel art roller walls portrait
+artist|paint creative gallery draw sketch studio museum
+sculptor|clay chisel statue marble carving bronze artist
+photographer|camera lens pictures flash shoot portrait studio
+writer|books pen novel story draft pages manuscript|author
+poet|verse rhyme sonnet words muse haiku literature
+journalist|news newspaper interview press article editor media|reporter
+scientist|lab experiment research goggles discovery theory hypothesis
+astronaut|space rocket nasa moon suit
+pilot|plane cockpit fly captain airline wings jet
+captain|ship leader crew helm skipper commander team
+sailor|ship sea navy boat deck anchor knot
+pirate|treasure parrot eyepatch ship plank
+knight|armor sword castle medieval shield
+king|crown throne royal queen monarch ruler castle
+queen|crown throne royal king monarch ruler regal
+princess|tiara castle royal fairy gown ball crown
+wizard|magic wand spells beard robe|sorcerer warlock
+witch|broom cauldron spells halloween hat
+magician|tricks rabbit wand hat illusion
+clown|circus nose makeup juggling funny
+juggler|balls toss circus catch clown pins performer
+acrobat|trapeze circus flips balance gymnast tightrope stunts
+actor|stage movie role script hollywood|actress
+director|movie film action cut hollywood camera chair
+singer|microphone voice song music concert stage vocal|vocalist
+musician|instrument band song play performer guitar concert
+dancer|ballet moves rhythm choreography stage steps salsa
+ballerina|tutu ballet pointe twirl graceful slippers stage
+comedian|jokes funny laugh standup comedy humor club
+detective|mystery clues investigate magnifying suspect|sleuth
+spy|secret undercover disguise mission covert espionage intelligence|agent
+police|badge arrest siren law uniform|cop officer
+firefighter|hose truck flames rescue ladder|fireman
+lifeguard|pool beach rescue whistle swim
+soldier|army uniform military combat troops veteran battle
+judge|gavel court robe verdict justice bench sentence
+lawyer|court justice trial sue legal advocate case|attorney
+mayor|city election town politics local civic official
+president|election leader white oval commander nation vote
+cashier|register checkout money receipt till store change
+barber|haircut shave razor pole scissors trim beard
+tailor|sew suit alter measure fabric needle hem
+janitor|mop clean school broom keys trash maintenance|custodian
+mailman|letters deliver stamps route carrier parcels bag|postman
+coach|team whistle sports train trainer practice strategy
+referee|whistle foul rules penalty stripes official call|umpire ref
+athlete|sports olympics run compete fit champion training
+cowboy|horse lasso hat rodeo ranch
+lumberjack|axe trees wood chop flannel logger forest
+miner|coal underground pickaxe helmet gold shaft tunnel
+explorer|map adventure discover compass expedition journey unknown
+tourist|vacation camera sightseeing travel visitor hotel souvenir
+neighbor|next fence nearby yard door community|neighbour
+baby|crib diaper rattle newborn bottle toddler cute|infant
+twins|identical two pair siblings matching alike fraternal
+
+== travel|Getting around||boat
+car|drive wheels engine road vehicle|automobile
+bus|school stop driver passengers route
+taxi|yellow fare driver hail ride meter pickup|cab
+truck|cargo pickup haul trailer diesel delivery rig|lorry
+ambulance|siren hospital paramedic emergency rescue medic stretcher
+tractor|farm plow field wheels farmer barn harvest
+motorcycle|helmet rider leather engine biker chopper|motorbike
+bicycle|pedals wheels ride chain spokes helmet gears|bike
+scooter|kick wheels handlebars electric moped commute deck
+skateboard|wheels ollie tricks ramp deck
+train|tracks railway engine station caboose|locomotive
+subway|tunnel train commute platform city rail|metro underground
+airplane|fly wings pilot airport flight|aeroplane plane jet
+helicopter|rotor blades hover rescue fly|chopper
+rocket|launch space nasa fuel blast
+spaceship|aliens ufo astronaut galaxy rocket stars crew|spacecraft
+ufo|alien saucer flying extraterrestrial sighting abduction mystery
+balloon|helium float party pop air
+parachute|skydive jump fall canopy glide plane descent
+boat|sail water float oars dock lake vessel
+ship|captain cruise ocean vessel deck
+sailboat|wind mast canvas ocean regatta harbor breeze|yacht
+canoe|paddle lake river kayak wooden portage stream
+kayak|paddle river canoe rapids whitewater boat
+raft|float river logs inflatable rapids drifting survival
+submarine|underwater periscope navy dive sonar deep
+anchor|ship heavy chain harbor dock moor sink
+oar|row boat canoe stroke blade wooden|paddle
+sail|wind mast boat canvas yacht rigging cloth
+wheel|tire round spin axle cart rim rotate
+tire|rubber wheel flat air tread puncture spare|tyre
+engine|car fuel pistons power cylinders horsepower mechanic|motor
+map|directions atlas navigate route geography legend treasure
+compass|north direction navigate needle bearing magnetic hiking
+passport|travel stamp visa border identity customs citizenship
+ticket|admission seat fare stub concert movie raffle
+traffic|jam cars congestion rush highway honking commute
+sled|snow hill winter toboggan slope sliding runners|sledge sleigh
+wagon|red pull wheels pioneer cart toy covered
+carriage|horses pumpkin royal buggy coach wheels victorian
+stroller|baby push wheels infant park pushchair|pram buggy
+wheelchair|ramp seat mobility accessible disability rolling
+
+== play|Play||pawn
+soccer|goal kick ball goalie pitch|football
+basketball|hoop dribble dunk court net
+baseball|bat pitcher diamond glove inning
+tennis|racket net serve court wimbledon
+golf|clubs hole putt tee caddy
+hockey|puck ice stick goal skates rink canada
+volleyball|net spike serve beach bump
+bowling|pins strike gutter alley ball
+boxing|gloves ring punch knockout bout heavyweight jab
+wrestling|mat grapple pin ring hold takedown sumo
+karate|belt kick dojo martial chop black|judo
+fencing|sword foil mask duel epee lunge parry
+archery|bow arrow target bullseye quiver hunt aim
+skiing|snow slopes poles mountain alpine resort lift
+surfing|waves board ocean beach wipeout hawaii ride
+swimming|pool laps strokes water freestyle goggles dive
+diving|plunge board splash scuba underwater springboard deep
+running|sprint race marathon jog track sneakers|jogging
+marathon|race miles endurance long finish boston
+race|finish win fast track compete speed start
+olympics|medals rings torch athletes games greece summer
+gymnastics|flips beam tumbling vault floor bars leotard
+yoga|mat stretch poses meditation breathing zen flexible
+ballet|tutu pointe dancer pirouette swan stage slippers
+chess|king checkmate queen board pawn
+checkers|board king jump pieces red black squares|draughts
+poker|cards bluff chips dealer flush royal
+bingo|numbers dabber hall cards lucky granny
+dominoes|tiles dots chain fall matching topple spots|domino
+dice|roll cubes six chance throw snake|die
+puzzle|pieces solve riddle fit mystery brainteaser box|jigsaw
+cards|deck shuffle ace deal poker
+kite|fly string wind tail breeze sky diamond
+yoyo|string tricks up down toy spin walk
+doll|toy porcelain playhouse rag figurine miniature girl
+teddy|bear stuffed plush cuddly toy soft furry
+robot|machine metal android cyborg automation artificial bot
+swing|playground chains push arc seat park
+slide|playground down slippery chute whoosh park
+seesaw|playground balance up down teeter fulcrum lever
+trampoline|bounce jump springs backyard flips air
+trophy|cup winner prize award champion gold shelf
+medal|gold olympics ribbon winner silver bronze honor
+whistle|referee blow sound coach shrill tweet lips
+scoreboard|points game numbers stadium display clock arena
+racket|tennis strings swing squash badminton serve|racquet
+goal|net score soccer aim target objective striker
+
+== arts|Arts and music||wave
+guitar|strings strum acoustic electric rock
+piano|keys ivories grand mozart chords recital pedals
+violin|bow strings orchestra chin viola classical|fiddle
+cello|bow strings orchestra large deep viola bass
+harp|angel strings pluck golden ireland heavenly triangular
+drum|beat sticks rhythm snare bongo percussion cymbal|drums
+trumpet|brass jazz horn valves bugle fanfare loud
+saxophone|jazz brass reed smooth curved horn|sax
+flute|woodwind silver piccolo piper breath holes
+harmonica|blues mouth blow harp folk pocket
+accordion|squeeze polka bellows keys folk buttons
+bagpipes|scotland kilt drones highland piper tartan
+banjo|bluegrass strings country twang folk pluck
+ukulele|hawaii small strings four guitar strum
+xylophone|mallets bars colorful wooden chimes toy
+tambourine|shake jingles percussion rattle rhythm drum
+microphone|sing karaoke amplify voice stage podcast loud|mic
+headphones|music listen ears audio earbuds wireless noise|earphones
+radio|music station broadcast antenna dj fm waves
+speaker|loud sound volume bass amplifier stereo audio
+orchestra|conductor instruments classical strings concert violins|symphony
+choir|sing voices harmony church chorus gospel robes
+concert|music live band tickets crowd stage tour|gig
+band|music group rock drummer guitarist ensemble gig
+song|lyrics melody sing tune chorus music radio
+opera|aria soprano singing italy diva tenor stage
+jazz|saxophone improv swing blues trumpet lounge syncopation
+karaoke|sing microphone lyrics bar duet screen
+painting|canvas art brush gallery portrait frame museum
+canvas|paint easel art stretch fabric tent blank
+easel|paint canvas stand tripod artist studio
+brush|paint bristles hair comb strokes handle
+crayon|color wax draw kids scribble coloring melt
+pencil|eraser lead write graphite sketch sharpen school
+eraser|pencil mistakes rub pink correct remove|rubber
+marker|permanent ink felt draw highlighter whiteboard cap
+pen|ink write ballpoint signature quill fountain
+chalk|blackboard sidewalk dust teacher white calcium
+paper|write fold origami sheet pulp notebook tree
+notebook|paper pages spiral write journal diary school
+book|read pages novel cover library author chapter
+novel|book fiction story chapters author literature reading
+poem|rhyme verse stanza lines sonnet haiku poet|poetry
+dictionary|words definitions alphabet thesaurus lexicon meanings
+encyclopedia|volumes facts knowledge reference books set
+newspaper|headlines reporter print daily journalist press column
+magazine|glossy articles cover monthly subscription issue fashion
+comic|superhero panels strips funny manga cartoon hero
+letter|envelope mail stamp alphabet correspondence note dear
+envelope|letter stamp mail seal flap address paper
+stamp|postage mail envelope collect ink rubber lick
+postcard|vacation mail picture travel souvenir greeting abroad
+camera|photo lens flash picture shutter selfie tripod
+photograph|camera image snapshot album portrait print frame|photo picture
+movie|cinema popcorn screen hollywood actor theater director|film
+television|screen remote channels shows broadcast sitcom antenna|tv
+computer|keyboard screen mouse internet software desktop processor|laptop pc
+keyboard|typing keys piano computer qwerty spacebar enter
+phone|call ring text mobile chatter dial screen|telephone cellphone
+internet|online wifi browser websites network search connected|web
+email|inbox send spam message online attachment address
+password|secret login security pin account hidden
+video|record watch clip stream online footage camera
+origami|paper fold crane japan art folding creases
+pottery|clay wheel kiln ceramic vase bowl glaze
+knitting|yarn needles wool scarf crochet stitches sweater
+sculpture|statue clay marble art carving chisel bust
+
+== body|Body and feelings||heart
+heart|love beat blood valentine pump
+brain|think mind smart head skull
+eye|see vision blink pupil iris|eyes
+ear|hear listen sound lobe deaf audio wax|ears
+nose|smell sneeze sniff nostrils face breathe bridge
+mouth|teeth tongue lips eat speak chew jaw
+tooth|dentist bite enamel cavity fairy|teeth
+tongue|taste lick mouth flavor pink
+hair|shampoo comb cut salon blonde curls strands
+beard|chin shave mustache facial whiskers stubble lumberjack
+mustache|lip facial whiskers shave handlebar nose|moustache
+hand|fingers palm wave clap wrist grip shake
+finger|thumb ring point nail index knuckle touch
+thumb|finger up hitchhike opposable print wrestle digit
+foot|toes shoe walk ankle sole heel step|feet
+toe|foot nails stub pinky pedicure digits|toes
+knee|bend cap leg joint squat patella scrape
+elbow|arm bend funny joint nudge forearm table
+shoulder|shrug arm carry clavicle blade neck
+skeleton|bones skull halloween ribs spooky anatomy
+bone|skeleton dog calcium marrow fracture femur skull
+muscle|strong biceps flex gym strength workout protein
+sneeze|achoo allergy tissue cold bless pollen nose
+yawn|tired sleepy bored mouth stretch contagious drowsy
+hiccup|spasm water scare diaphragm breath gulp|hiccups
+tickle|laugh giggle feathers toes squirm itch
+laugh|funny joke giggle humor chuckle comedy haha|laughter
+smile|happy teeth cheerful face beam joy|grin
+cry|sad weep sob bawl emotional|tears
+dream|sleep nightmare imagine night asleep wish
+nightmare|scary dream sleep fear terror monster wake
+nap|sleep afternoon rest snooze siesta doze couch
+hug|arms squeeze cuddle hold warmth bear|embrace
+kiss|lips smooch romance mistletoe peck valentine love
+wink|eye blink signal sly eyelid cheeky
+whisper|quiet secret soft hush murmur ear voice
+secret|hidden whisper private confidential mystery classified hush
+surprise|party unexpected shock gift ambush wow
+fear|afraid phobia terror fright scary dread panic|scared
+anger|mad rage furious temper irate annoyed shout|angry
+happy|smile cheerful glad content pleased joyful delighted|joy happiness
+love|heart romance valentine affection crush adore sweetheart
+luck|clover fortune horseshoe chance jackpot rabbit seven|lucky
+memory|remember recall forget brain nostalgia mind past
+
+== stories|Occasions and stories||ghost
+birthday|cake candles party presents age
+wedding|bride groom marriage vows rings
+party|celebrate balloons guests music bash dance fun
+gift|wrap bow ribbon birthday surprise box exchange|present
+holiday|trip travel beach break getaway resort festive|vacation
+christmas|santa tree presents december elves reindeer wreath|xmas
+halloween|costumes pumpkin candy spooky trick october witch
+thanksgiving|turkey november feast pilgrims gravy cranberry autumn
+easter|eggs bunny basket spring sunday chocolate hunt
+valentine|hearts love roses february cupid romance card
+fireworks|sparkle explode fourth july sky
+parade|floats march band street procession carnival route
+festival|music fair celebration tents concert outdoor crowd
+graduation|diploma cap gown ceremony commencement degree school
+summer|hot sun beach vacation july sunshine heat
+winter|cold snow december ice frost january blizzard
+autumn|leaves harvest october crisp foliage september pumpkins|fall
+spring|flowers bloom april season showers easter renewal
+weekend|saturday sunday relax friday off brunch
+monday|week start work blues alarm calendar
+midnight|twelve dark clock witching hour
+ghost|haunted boo spooky spirit phantom haunt sheet
+vampire|fangs blood dracula garlic coffin bat stake
+zombie|undead brains apocalypse shambling walking infected
+mummy|egypt bandages wrapped tomb pharaoh sarcophagus curse
+werewolf|moon howl full fur transformation claws
+monster|scary beast creature under closet roar
+dragon|fire wings scales myth hoard lair breath
+unicorn|horn rainbow horse magic mythical sparkle white
+mermaid|tail ocean scales fins siren sea underwater
+fairy|wings wand pixie dust magic tiny sparkle
+giant|huge tall beanstalk enormous titan colossal ogre
+elf|santa ears north workshop toys pointed magical
+genie|lamp wishes magic smoke rub three
+alien|ufo space mars martian green invasion|extraterrestrial
+superhero|cape powers rescue mask comic villain flying|hero
+treasure|gold chest pirate jewels loot map riches
+magic|wand spells tricks wizard illusion sorcery abracadabra
+spell|magic witch curse incantation hex charm enchant
+potion|magic bottle brew elixir flask witch poison
+wand|magic wizard fairy sparkle stick spell
+sword|blade knight duel steel hilt fencing
+shield|protect armor knight defend block crest guard
+armor|knight metal protect helmet suit chainmail|armour
+cannon|pirate boom ball artillery gunpowder blast
+throne|king queen seat royal crown palace chair
+money|dollars bills coins wallet currency bank wealth|cash
+coin|penny quarter flip metal change nickel heads
+lottery|jackpot ticket win numbers raffle prize

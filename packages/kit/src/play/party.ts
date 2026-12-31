@@ -3,7 +3,7 @@
 import type { GameDef, MoveContext, Random, Result, Seat } from '../api';
 import { refuse } from '../core';
 import { leaders } from './pad';
-import { isSeat } from './roles';
+import { isSeat, seatOrder } from './roles';
 
 // Prompts
 
@@ -428,6 +428,29 @@ export const countOf = (n: number, one = 'point', many = `${one}s`): string =>
   `${n} ${n === 1 ? one : many}`;
 
 /**
+ * The result of a game every seat plays together: all win on reaching `goal`,
+ * or always when there is none. `label` replaces the wording.
+ */
+export function togetherResult(
+  seats: number,
+  score: number,
+  goal?: number,
+  label?: string,
+): Result {
+  const won = goal === undefined || score >= goal;
+  return {
+    winners: won ? seatOrder(seats) : [],
+    label:
+      label ??
+      (goal === undefined
+        ? countOf(score)
+        : won
+          ? `Won together with ${countOf(score)}`
+          : `${score} of ${countOf(goal)} needed`),
+  };
+}
+
+/**
  * The result of a one-seat party game: "Sam wins with 7 points" or "Tied at 7
  * points". Together, reaching `goal` wins. `label` replaces the wording.
  */
@@ -437,10 +460,12 @@ export function partyResult(
 ): Result {
   if (r.kind === 'together') {
     const n = r.scores[0];
-    return {
-      winners: goal === undefined || n >= goal ? [0] : [],
-      label: label ?? (goal === undefined ? countOf(n) : `${n} of ${countOf(goal)}`),
-    };
+    return togetherResult(
+      1,
+      n,
+      goal,
+      label ?? (goal === undefined ? countOf(n) : `${n} of ${countOf(goal)}`),
+    );
   }
   const top = leaders(r.scores);
   const n = countOf(r.scores[top[0]]);
