@@ -50,9 +50,6 @@
 :where(.z-board[data-accent] p) {
   text-wrap: pretty;
 }
-.z-board[data-accent] .z-table {
-  background: var(--z-tint);
-}
 .z-seat-note:has(.z-meter, .z-badge) {
   white-space: normal;
 }
@@ -349,6 +346,10 @@
   border: var(--z-line-thin) solid var(--z-used);
   border-radius: 50%;
 }
+/* Progress is ink unless a tone or a seat gives it meaning. */
+.z-meter:not([data-tone], [data-own]) :is(.z-pips > i[data-on]:not([data-figure]), .z-track > i) {
+  background: var(--z-ink);
+}
 .z-pips > i[data-on] {
   border-color: var(--z-ink);
   background: var(--z-paint);
@@ -468,7 +469,7 @@ button.z-tile:disabled :is(small, .z-figure) {
 }
 @media (hover: hover) {
   button.z-tile:hover:not(:disabled, [data-tone], [data-own], [aria-pressed="true"]) {
-    background: var(--z-tint);
+    background: var(--z-soft);
   }
 }
 .z-tile:is([data-selected], [aria-pressed="true"]) {
@@ -548,12 +549,12 @@ button.z-score {
 }
 button.z-score > b {
   box-shadow: inset 0 0 0 1.5px var(--z-ink);
-  background: var(--z-tint);
+  background: var(--z-soft);
 }
 @media (hover: hover) {
   button.z-score:hover:not([data-selected]) {
     border-radius: var(--z-radius-sm);
-    background: var(--z-tint);
+    background: var(--z-soft);
   }
 }
 .z-score[data-selected] {
@@ -691,7 +692,7 @@ button.z-score > b {
       [data-own],
       [data-dark]
     ) {
-    background: var(--z-tint);
+    background: var(--z-soft);
   }
   .z-board
     .z-cells[data-look="framed"]
@@ -779,7 +780,7 @@ button.z-score > b {
   opacity: 0.7;
 }
 .z-clue:not([data-tone], :empty) {
-  background: var(--z-tint);
+  background: var(--z-soft);
 }
 .z-clue[data-tone] {
   border-color: var(--z-ink);
@@ -1727,7 +1728,7 @@ button.z-letter:active:not(:disabled) {
 }
 @media (hover: hover) {
   button.z-letter:hover:not(:disabled, [aria-pressed="true"]) {
-    background: var(--z-tint);
+    background: var(--z-soft);
   }
 }
 button.z-letter[aria-pressed="true"] {

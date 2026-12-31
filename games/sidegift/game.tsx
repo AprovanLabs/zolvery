@@ -280,7 +280,7 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
   };
 
   return (
-    <Board accent="lilac" width={580} className="sidegift">
+    <Board accent="stone" width={580} className="sidegift">
       <Seats
         scores={scores}
         turn={reviewing || pace.busy ? (pace.next !== null ? [pace.next] : []) : undefined}

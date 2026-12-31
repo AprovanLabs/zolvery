@@ -71,7 +71,7 @@
 .z-rolehead-text h2 small {
   padding: 3px 9px;
   border-radius: var(--z-pill);
-  background: var(--z-hold);
+  background: var(--z-soft);
   font: 700 13px / 1.2 var(--z-body);
 }
 .z-rolehead-text p {
@@ -89,12 +89,12 @@
   padding: 14px 18px 16px;
   border: var(--z-line-thin) solid transparent;
   border-radius: var(--z-radius-lg);
-  background: #f1f1f4;
+  background: var(--z-soft);
   transition: background var(--z-speed);
 }
 .z-rolehead-text[data-mine] {
   border-color: var(--z-ink);
-  background: var(--z-tint);
+  background: var(--z-paper);
 }
 .z-rolehead-text[data-error] {
   border-color: var(--z-ink);
@@ -130,12 +130,7 @@
   color: var(--z-paper);
 }
 
-/* Everything only one player sees wears a dashed outline and a lock.
-   Games may draw private marks on a map with the same colors. */
-:is(.z-council, .z-private, .z-roster-seat) {
-  --z-hush: #6a45c9;
-  --z-hush-tint: #f3eeff;
-}
+/* Everything only one player sees wears a dashed outline and a lock. */
 .z-lock {
   flex: none;
   width: 14px;
@@ -175,7 +170,7 @@
   border: 1.5px solid var(--z-hush);
   border-radius: var(--z-pill);
   background: var(--z-paper);
-  color: var(--z-hush);
+  color: var(--z-ink);
   font: inherit;
   cursor: pointer;
 }
@@ -400,16 +395,13 @@ button.z-roster-seat[aria-pressed="true"] {
   display: flex;
   align-items: center;
   gap: 4px;
-  color: var(--z-hush);
+  color: var(--z-ink);
   font-size: 13px;
   font-weight: 700;
 }
 .z-roster-secret .z-lock {
   width: 12px;
   height: 12px;
-}
-.z-roster-seat:is([aria-pressed="true"], [data-now], [data-team], [data-tone]) .z-roster-secret {
-  color: var(--z-ink);
 }
 .z-roster-value {
   flex: none;
@@ -576,7 +568,7 @@ button.z-roster-seat[aria-pressed="true"] {
   background: var(--z-paint);
 }
 .z-secret[data-down] {
-  background: repeating-linear-gradient(45deg, var(--z-soft) 0 5px, var(--z-paper) 5px 10px);
+  background: repeating-linear-gradient(45deg, var(--z-used) 0 5px, var(--z-paper) 5px 10px);
 }
 .z-secret[data-empty] {
   border-style: dashed;

@@ -65,7 +65,7 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  fill: #d9f2dc;
+  fill: #f1f1f3;
   stroke: var(--z-ink);
   stroke-width: 3;
   stroke-linejoin: round;
@@ -82,13 +82,13 @@
   --k: 0.84;
 }
 .w-fish[data-value="2"] svg {
-  fill: var(--z-leaf);
+  fill: #c4c4cc;
 }
 .w-fish[data-value="3"] {
   --k: 0.94;
 }
 .w-fish[data-value="3"] svg {
-  fill: var(--z-gold);
+  fill: #9a9aa4;
 }
 .w-fish[data-value="3"] b {
   font-size: max(16px, calc(var(--z-c) * 0.36));

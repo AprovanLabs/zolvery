@@ -121,13 +121,6 @@ function Icon({ name }: { name: Role | 'night' | 'day' }) {
   );
 }
 
-const COLORS: Record<Role, string> = {
-  mafia: 'var(--z-bad)',
-  detective: 'var(--z-seat-0)',
-  doctor: 'var(--z-good)',
-  town: 'var(--z-hold)',
-};
-
 interface Draft {
   pick: number | null;
   claim: Claim | null;
@@ -381,7 +374,7 @@ export default function View({
         }
         role={role && SHORT[role]}
         art={role && <Icon name={role} />}
-        color={role ? COLORS[role] : undefined}
+        tone={role === 'mafia' ? 'bad' : undefined}
         cover={cover}
       />
 

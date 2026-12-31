@@ -247,7 +247,7 @@ button.z-die[aria-pressed="true"]:active:not(:disabled) {
   text-align: center;
 }
 .z-card[data-down] {
-  background: repeating-linear-gradient(45deg, var(--z-soft) 0 6px, var(--z-paper) 6px 12px);
+  background: repeating-linear-gradient(45deg, var(--z-used) 0 6px, var(--z-paper) 6px 12px);
 }
 
 .z-choice {

@@ -219,7 +219,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
 
   const bust = !!play && show.landed && play.end === 'bust';
   return (
-    <Board accent="rose" width={560} className="darts">
+    <Board accent="stone" width={560} className="darts">
       <Seats compact={state.scores.length > 2} turn={show.lit} scores={scores} />
       <div className="darts-turn">
         {Array.from({ length: DARTS }, (_, i) => {

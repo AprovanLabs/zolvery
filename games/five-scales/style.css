@@ -137,7 +137,7 @@
   aspect-ratio: 1;
   border: var(--z-line) solid var(--z-ink);
   border-radius: 50%;
-  background: var(--z-gold);
+  background: var(--z-paper);
   font: 800 calc(17 * var(--u)) / 1 var(--z-display);
   transition: background var(--z-speed);
 }
@@ -180,7 +180,6 @@
 }
 .f-row[data-live] .f-next {
   border-width: var(--z-line);
-  background: var(--z-tint);
   box-shadow: 0 var(--z-lift) 0 var(--z-ink);
 }
 .f-row[data-live]:active .f-next {
@@ -192,7 +191,7 @@
     border-color: var(--z-ink);
   }
   .f-row[data-live]:hover .f-next {
-    background: var(--z-accent);
+    background: var(--z-soft);
   }
 }
 .f-queue span {

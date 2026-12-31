@@ -72,7 +72,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
   else hint = `${table.turnOf(turn)} Trap discs to flip them.`;
 
   return (
-    <Board accent="lilac">
+    <Board accent="stone">
       <Seats scores={scores} />
       <Grid
         columns={8}

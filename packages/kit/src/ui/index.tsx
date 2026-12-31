@@ -40,9 +40,10 @@ export * from './turns';
 export * from './words';
 
 /**
- * The outer column of a game. Give a new game an `accent`: it colors the
- * pieces inside, tightens the spacing, animates what changes, and grows the
- * board and cards to fill the screen.
+ * The outer column of a game. Give a new game an `accent`, or `stone` where
+ * seat colors fill the board. It colors the pieces inside, tightens the
+ * spacing, animates what changes, and grows the board and cards to fill the
+ * screen.
  */
 export function Board({
   width,

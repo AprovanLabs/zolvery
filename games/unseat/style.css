@@ -39,7 +39,7 @@
   padding: 5px 8px 6px;
   border: var(--z-line) solid var(--z-ink);
   border-radius: var(--z-radius);
-  background: var(--z-hold);
+  background: var(--z-paper);
 }
 .u-worth[data-gain] {
   background: var(--z-good);

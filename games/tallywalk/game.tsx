@@ -162,8 +162,8 @@ export default function View({ move, result }: ViewProps<typeof game>) {
                 : 'open';
     const label = `${where}, ${name}${on ? `, step ${k + 1}` : ''}${wrong ? ', wrong count' : ''}`;
     let content = null;
-    if (what === 'S') content = <Figure name="flag" color="var(--z-gold)" />;
-    else if (what === 'H') content = <Figure name="house" color="var(--z-seat-1)" />;
+    if (what === 'S') content = <Figure name="flag" />;
+    else if (what === 'H') content = <Figure name="house" color="var(--z-paper)" />;
     else if (what === '*') content = <Figure name="mushroom" className={on ? 't-picked' : ''} />;
     else if (what === '#') content = <Figure name="tree" />;
     else if (clue >= 0)
@@ -176,7 +176,7 @@ export default function View({ move, result }: ViewProps<typeof game>) {
       label,
       content,
       piece: false,
-      color: what === '#' ? 'color-mix(in srgb, var(--z-deep) 38%, white)' : undefined,
+      color: what === '#' ? 'var(--z-used)' : undefined,
       className: live && i === head ? 't-cell t-head' : 't-cell',
       selected: false,
     };

@@ -3,9 +3,9 @@ import type { Seat } from '../api';
 import { cx, Piece, seatColor, vars } from './base';
 import { Figure, type FigureName } from './figure';
 
-/** The color a game is built around. */
+/** The one color a game is built around. `stone` is neutral. */
 export type Accent = 'sky' | 'leaf' | 'sand' | 'rose' | 'lilac' | 'sea' | 'clay' | 'stone';
-/** A meaning that colors a piece. */
+/** A meaning that colors a piece. Leave it out when the color would say nothing. */
 export type Tone = 'accent' | 'good' | 'hold' | 'bad' | 'soft';
 
 const tint = (seat?: Seat, color?: string) =>
@@ -96,7 +96,7 @@ export function Row({
   );
 }
 
-/** A framed area for one group of things: a market, a hand of dice, a summary. */
+/** A framed area for one group of things: a market, a hand of dice, a summary. Most need no `tone`. */
 export function Panel({
   title,
   aside,

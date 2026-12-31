@@ -133,7 +133,7 @@
 }
 @media (hover: hover) {
   .b-board button.z-cell.b-can:hover:not([data-selected]) .b-spike {
-    fill: var(--z-soft);
+    fill: var(--z-used);
   }
 }
 

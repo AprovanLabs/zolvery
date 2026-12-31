@@ -152,7 +152,7 @@ export default function View({ state, result, move }: ViewProps<typeof game>) {
   const counts = [0, 1].map((seat) => tally(shown, seat));
 
   return (
-    <Board accent="leaf">
+    <Board accent="stone">
       <Seats
         scores={counts.map((c) => c.free)}
         notes={counts.map((c) => (c.held ? `free, ${c.held} captured` : 'free pieces'))}

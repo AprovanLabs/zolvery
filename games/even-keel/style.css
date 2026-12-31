@@ -142,11 +142,11 @@
   cursor: pointer;
 }
 .k-row[aria-expanded="true"] {
-  background: var(--z-tint);
+  background: var(--z-soft);
 }
 @media (hover: hover) {
   .k-row:hover {
-    background: var(--z-tint);
+    background: var(--z-soft);
   }
 }
 .k-num {

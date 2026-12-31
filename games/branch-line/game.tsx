@@ -440,7 +440,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   );
 
   return (
-    <Board accent="sand" width={1000} className="branch-line">
+    <Board accent="stone" width={1000} className="branch-line">
       <Council
         head={
           <RoleHeader
@@ -458,12 +458,13 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             }
             role={role && ROLE_NAMES[role]}
             art={role && <RoleArt role={role} />}
-            tone={role === 'rival' ? 'bad' : 'accent'}
+            tone={role === 'rival' ? 'bad' : undefined}
             cover={cover}
           />
         }
         side={
           <Roster
+            seatColors
             seat={seat}
             onPick={acting && talking ? pick : undefined}
             canPick={(i) => i !== me}

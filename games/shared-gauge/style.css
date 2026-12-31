@@ -67,7 +67,7 @@
   stroke: color-mix(in srgb, var(--z-bad) 60%, var(--z-ink));
 }
 .g-notch[data-aim="up"] {
-  fill: var(--z-good);
+  fill: color-mix(in srgb, var(--z-accent) 45%, white);
 }
 .g-notch[data-aim="down"] {
   fill: var(--z-bad);
