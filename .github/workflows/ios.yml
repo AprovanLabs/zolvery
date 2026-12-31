@@ -1,0 +1,118 @@
+name: iOS
+
+# Tests the iOS prototype in a simulator. Run by hand with `upload` to send a build to TestFlight.
+on:
+  pull_request:
+    paths: ["apps/ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload a signed build to TestFlight
+        type: boolean
+        default: false
+      version:
+        description: Version for the upload
+        default: "0.1.0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}-${{ inputs.upload }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  server:
+    name: Build test server
+    if: ${{ !inputs.upload }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/zolvery/passed.json
+          key: passed-games-${{ github.sha }}
+          restore-keys: passed-games-
+      - run: pnpm build
+      # The compiler in dist/node_modules is built for Linux, and the tests don't need it.
+      - run: tar -czf dist.tgz --exclude=dist/node_modules dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist.tgz
+          retention-days: 1
+
+  test:
+    name: Test iOS
+    needs: server
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          # Only the built server runs here, so pnpm isn't installed.
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+      - run: tar -xzf dist.tgz
+      - name: Run tests in the simulator
+        run: apps/ios/scripts/test.sh
+      - name: Build the release archive
+        run: |
+          apps/ios/scripts/archive.sh "$RUNNER_TEMP/Zolvery.xcarchive" ABCDE12345 > apps/ios/out/archive.log 2>&1 ||
+            { grep -E "error" apps/ios/out/archive.log | head -50; tail -30 apps/ios/out/archive.log; exit 1; }
+          app="$RUNNER_TEMP/Zolvery.xcarchive/Products/Applications/Zolvery.app"
+          for b in "$app" "$app/PlugIns/ZolveryMessages.appex"; do
+            codesign -d --entitlements - "$b" | tee -a "$GITHUB_STEP_SUMMARY" | grep -q com.aprovan.zolvery.shared
+          done
+      - name: Try the extension in Messages
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 10
+        run: apps/ios/scripts/test.sh messages
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-results
+          path: |
+            apps/ios/out/shots
+            apps/ios/out/*.log
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ios-xcresult
+          path: apps/ios/out/*.xcresult
+          retention-days: 7
+
+  upload:
+    name: Upload to TestFlight
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.upload && github.ref == 'refs/heads/main' }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    environment: ios-release
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: apps/ios/scripts/release.sh --yes
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          VERSION: ${{ inputs.version }}

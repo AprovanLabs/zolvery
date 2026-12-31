@@ -1,0 +1,84 @@
+# XcodeGen spec. `xcodegen generate` writes Zolvery.xcodeproj from this.
+name: Zolvery
+options:
+  bundleIdPrefix: com.aprovan
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ZOLVERY_BUNDLE_ID: com.aprovan.zolvery
+    # Debug builds may point at a local server: ZOLVERY_ORIGIN=http://127.0.0.1:3799
+    ZOLVERY_ORIGIN: https://zolvery.com
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_ENTITLEMENTS: Config/Shared.entitlements
+
+# XcodeGen sets iPhone and iPad on each target, over any project-wide value.
+settingGroups:
+  iphone:
+    base:
+      TARGETED_DEVICE_FAMILY: "1"
+
+targets:
+  Zolvery:
+    type: application
+    platform: iOS
+    sources: [App, Shared, Chat]
+    dependencies:
+      - target: ZolveryMessages
+    settings:
+      groups: [iphone]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(ZOLVERY_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: Config/App.plist
+
+  ZolveryMessages:
+    type: app-extension.messages
+    platform: iOS
+    sources: [Messages, Shared, Chat]
+    settings:
+      groups: [iphone]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(ZOLVERY_BUNDLE_ID).messages
+        ASSETCATALOG_COMPILER_APPICON_NAME: iMessage App Icon
+        APPLICATION_EXTENSION_API_ONLY: YES
+        INFOPLIST_FILE: Config/Messages.plist
+
+  ZolveryTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Zolvery
+    settings:
+      groups: [iphone]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(ZOLVERY_BUNDLE_ID).tests
+        CODE_SIGN_ENTITLEMENTS: ""
+        GENERATE_INFOPLIST_FILE: YES
+
+  ZolveryUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Zolvery
+    settings:
+      groups: [iphone]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(ZOLVERY_BUNDLE_ID).uitests
+        CODE_SIGN_ENTITLEMENTS: ""
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Zolvery:
+    build:
+      targets:
+        Zolvery: all
+    test:
+      targets: [ZolveryTests, ZolveryUITests]
