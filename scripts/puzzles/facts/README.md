@@ -6,22 +6,23 @@ One bank of facts for the trivia games. See [decision 0079](../../../docs/decisi
 
 Run `pnpm puzzles facts <command>`. Commands that write need `--yes`.
 
-| Command                  | What it does                                                                                                                                    |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`                 | Counts facts by collection and review status, and the unused days left for each game.                                                           |
-| `gather [collection...]` | Fetches facts from open data into `events`, `measures`, `countries`, `places`, and `words`. Facts gathered before are kept.                     |
-| `check [collection...]`  | Checks the hand-picked facts in `events-builtin` and `figures` against their sources again.                                                     |
-| `batch <name> [game...]` | Drafts a batch for review. `--days` defaults to 92, `--title` names it for reviewers, `--out` writes elsewhere, and `--list` prints every item. |
+| Command                  | What it does                                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`                 | Counts facts by collection and review status, and the unused days left for each game.                                                                   |
+| `gather [collection...]` | Fetches facts from open data into `events`, `measures`, `countries`, `places`, and `words`. Facts gathered before are kept.                             |
+| `check [collection...]`  | Checks the hand-picked facts in `events-builtin` and `figures` against their sources again.                                                             |
+| `batch <name> [game...]` | Drafts a batch for review. `--days` defaults to 92, `--title` names it for reviewers, `--out` picks the private folder, and `--list` prints every item. |
 
 Downloads are cached in `node_modules/.cache/zolvery`. Delete that folder to fetch fresh values.
 
 ## Making the next batch
 
 1. `pnpm puzzles facts status` shows what is left. If a game is short, widen its sources (below) and run `gather`.
-2. `pnpm puzzles facts batch 2027-q2 --title "Second quarter of 2027" --list` shows the drafts. Add `--yes` to write them to `apps/server/src/supply/batches/`.
-3. Commit the files. After the next deploy they wait for review at `/moderation/puzzles`. To keep answers private, write elsewhere with `--out` and upload the files on that page. Keep a copy, or later batches will draft the same facts.
+2. `pnpm export-content <backup.tar.gz> --yes` refreshes the [private copy](../../../docs/content-export.md) of what the server holds.
+3. `pnpm puzzles facts batch 2027-q2 --title "Second quarter of 2027" --list` shows the drafts. Add `--yes` to write them to `batches/` in the private folder, `~/zolvery-content` unless `$ZOLVERY_CONTENT` or `--out` names another.
+4. Upload the files at `/moderation/puzzles`, where they wait for review. Keep the private folder, including its `seed`, and don't commit batches.
 
-A batch holds a tenth more than asked, to allow for rejections. Facts in earlier batches are skipped.
+A batch holds a tenth more than asked, to allow for rejections. A secret in the private folder seeds each draft, so rerunning the same name gives the same batch until it has been uploaded and exported. Facts in earlier batches are skipped, whether shipped, exported, or drafted locally.
 
 ## Facts
 
