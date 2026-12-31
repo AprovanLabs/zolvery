@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Word Fit</title>
+  <rect x="96" y="20" width="64" height="64" rx="10"/>
+  <rect x="96" y="172" width="64" height="64" rx="10"/>
+  <rect x="20" y="96" width="64" height="64" rx="10" fill="#c3a6ff"/>
+  <rect x="96" y="96" width="64" height="64" rx="10" fill="#c3a6ff"/>
+  <rect x="172" y="96" width="64" height="64" rx="10" fill="#c3a6ff"/>
+  <path d="M52 128h0M128 128h0M204 128h0" stroke-width="22"/>
+</svg>
