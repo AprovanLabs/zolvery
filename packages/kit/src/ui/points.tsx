@@ -24,6 +24,11 @@ export interface Places {
   height: number;
   /** The middle of each cell, from the top left. */
   at: readonly (readonly [x: number, y: number])[];
+  /**
+   * Points that are no cells, which `trail` and `paths` may pass through to
+   * follow a curve. They are numbered on from the last cell.
+   */
+  bends?: readonly (readonly [x: number, y: number])[];
 }
 
 const laid = new WeakMap<Places, HexLayout[]>();
@@ -39,6 +44,16 @@ export function placesLayout(p: Places, flip = false): HexLayout {
   const order = x.map((_, i) => i).sort((a, b) => y[a] - y[b] || x[a] - x[b]);
   known[k] = { width: p.width, height: p.height, x, y, order, edges: [], faces: [] };
   return known[k];
+}
+
+/** The middles of the cells of a board of places, followed by its bends. */
+export function placesRoute(p: Places, flip = false): { x: number[]; y: number[] } {
+  const { x, y } = placesLayout(p, flip);
+  const bends = p.bends ?? [];
+  return {
+    x: [...x, ...bends.map(([a]) => (flip ? p.width - a : a))],
+    y: [...y, ...bends.map(([, b]) => (flip ? p.height - b : b))],
+  };
 }
 
 /** The layer of lines under the cells of a board played on points. */

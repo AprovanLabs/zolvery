@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Dice } from './dice';
 import { Grid } from './grid';
 import { hexToward } from './hex';
-import { type Places, placesLayout } from './points';
+import { type Places, placesLayout, placesRoute } from './points';
 
 describe('placesLayout', () => {
   const track: Places = {
@@ -50,6 +50,22 @@ it('draws a board of places with its ground', () => {
   expect(html).toContain('data-places');
   expect(html).toContain('M1 1L2 1');
   expect(html).toContain('<circle');
+  expect(html.match(/data-cell=/g)).toHaveLength(2);
+});
+
+it('bends trails through points that are no cells', () => {
+  const curved: Places = {
+    width: 4,
+    height: 3,
+    at: [
+      [1, 2],
+      [3, 2],
+    ],
+    bends: [[2, 1]],
+  };
+  expect(placesRoute(curved, true)).toEqual({ x: [3, 1, 2], y: [1, 1, 2] });
+  const html = renderToStaticMarkup(<Grid places={curved} trail={[[0, 2, 1]]} cell={() => ({})} />);
+  expect(html).toContain('M1 2L2 1L3 2');
   expect(html.match(/data-cell=/g)).toHaveLength(2);
 });
 

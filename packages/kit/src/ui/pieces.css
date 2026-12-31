@@ -1103,6 +1103,14 @@ button.z-score > b {
 .z-cells[data-places] > .z-cell:focus-visible {
   z-index: 3;
 }
+/* A place stays unmarked until the piece gliding to it arrives. */
+.z-cells.z-cells > .z-cell.z-cell[data-awaiting]::before,
+.z-cells.z-cells > .z-cell.z-cell[data-awaiting]::after {
+  visibility: hidden;
+}
+.z-cells.z-cells > .z-cell.z-cell[data-awaiting] > .z-token {
+  scale: 1;
+}
 /* Circles and curves drawn as `ground` keep an even line too. */
 .z-points > g * {
   vector-effect: non-scaling-stroke;
