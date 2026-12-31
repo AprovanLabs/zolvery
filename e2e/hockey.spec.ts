@@ -65,8 +65,32 @@ test('passes and shoots in Hockey @phone', async ({ page, isMobile }) => {
   else await page.keyboard.press('Space');
   await expect.poll(async () => (await flights(page)).join()).toMatch(/quick|shot/);
   await expect(button(page, 'Check')).toBeVisible();
-  await expect(button(page, 'Switch')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('switches skaters in Hockey @phone', async ({ page, isMobile }) => {
+  await page.goto('/play/hockey?mode=local');
+  await begin(page);
+  await expect(puck(page)).toHaveAttribute('data-phase', 'play');
+  // Tapping a teammate picks them.
+  const on = Number(await mine(page).getAttribute('data-skater'));
+  const other = String((on + 1) % 3);
+  const mate = frameOf(page).locator(`[data-skater="${other}"]`);
+  const hand = await press(page, await middle(mate));
+  await hand.up();
+  await expect(mine(page)).toHaveAttribute('data-skater', other);
+  await expect.poll(() => has(page)).toBe(Number(other));
+
+  if (isMobile) await tap(page, 'Shoot');
+  else await page.keyboard.press('Space');
+  await expect(frameOf(page).locator('[data-next]')).toBeAttached();
+  const was = await mine(page).getAttribute('data-skater');
+  if (isMobile) await tap(page, 'Switch');
+  else await page.keyboard.press('q');
+  await expect(mine(page)).not.toHaveAttribute('data-skater', was!);
+  const then = await mine(page).getAttribute('data-skater');
+  await tap(page, 'Switch');
+  await expect(mine(page)).not.toHaveAttribute('data-skater', then!);
 });
 
 test('plays Hockey with the mouse', async ({ page }) => {
@@ -103,7 +127,7 @@ test('plays Hockey online', async ({ page, browser, baseURL }) => {
   await page.keyboard.press('e');
   await expect.poll(() => has(t.guest)).toBeGreaterThan(0);
   const was = await mine(t.guest, 1).getAttribute('data-skater');
-  await t.guest.keyboard.press('e');
+  await t.guest.keyboard.press('q');
   await expect(mine(t.guest, 1)).not.toHaveAttribute('data-skater', was!);
   await forfeit(t.guest);
   await expect(page.getByText('You won by forfeit')).toBeVisible();

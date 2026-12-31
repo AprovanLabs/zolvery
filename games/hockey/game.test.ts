@@ -123,12 +123,35 @@ describe('hockey', () => {
     expect(s.has).toBe(3);
   });
 
-  it('switches skaters on defense', () => {
+  it('switches to the skater nearest the puck, then round the team', () => {
     const s = open();
-    const was = s.team[1].on;
-    step(s, [null, toPad({ altTaps: 1 })], random);
-    expect(s.team[1].on).not.toBe(was);
-    expect(teamOf(s.team[1].on)).toBe(1);
+    const t = s.team[1];
+    t.on = 3;
+    put(s, 3, 200, 100);
+    put(s, 4, 300, 400);
+    put(s, 5, 800, MID);
+    const swap = (pick?: number) =>
+      step(s, [null, toPad({ swapTaps: s.swaps[1] + 1, pick })], random);
+    swap();
+    expect(t.on).toBe(5);
+    swap();
+    expect(t.on).toBe(3);
+    swap();
+    expect(t.on).toBe(4);
+    run(s, 60);
+    expect(t.on).toBe(4);
+    swap(5);
+    expect(t.on).toBe(5);
+    swap(1);
+    expect(t.on).toBe(5);
+  });
+
+  it('passes to a teammate picked by hand', () => {
+    const s = open();
+    run(s, 1, toPad({ swapTaps: 1 }));
+    expect(s.has).toBe(0);
+    run(s, 1, toPad({ swapTaps: 2, pick: 2 }));
+    expect(s.recv).toBe(2);
   });
 
   it('ends on the winning goal', async () => {

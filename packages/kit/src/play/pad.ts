@@ -8,7 +8,8 @@ import type { Point } from './physics';
  */
 export type PadInput =
   | [x: number, y: number, flags: number, taps: number]
-  | [x: number, y: number, flags: number, taps: number, altTaps: number];
+  | [x: number, y: number, flags: number, taps: number, altTaps: number]
+  | [x: number, y: number, flags: number, taps: number, altTaps: number, swaps: number];
 
 /** A player's controls, read from an input. */
 export interface Pad {
@@ -25,12 +26,18 @@ export interface Pad {
   pressed: boolean;
   /** True on the one step after the second action button was pressed. Present when `readPad` is given `alts`. */
   alt?: boolean;
+  /** True on the one step after the switch button was pressed or a target was tapped. Present when `readPad` is given `swaps`. */
+  swap?: boolean;
+  /** The `id` of the target tapped for this `swap`, or -1 when the button was pressed. */
+  pick?: number;
 }
 
 const PAD_POINT = 1;
 const PAD_HELD = 2;
 const PAD_FAR = 100_000;
 const PAD_TAPS = 1_000_000;
+/** Switches and the target picked travel as one number. */
+const PAD_PICKS = 64;
 
 const padNum = (v: unknown, far: number) =>
   typeof v === 'number' && Number.isFinite(v) ? (v < -far ? -far : v > far ? far : v) : 0;
@@ -55,7 +62,10 @@ export function leaders(scores: readonly number[]): Seat[] {
   return scores.flatMap((s, i) => (s === top ? [i] : []));
 }
 
-/** Makes a controls input. Raise `taps` by one for each press, and `altTaps` for the second action. */
+/**
+ * Makes a controls input. Raise `taps` by one for each press, `altTaps` for
+ * the second action, and `swapTaps` for switching, with `pick` naming a tapped target.
+ */
 export function toPad(p: {
   x?: number;
   y?: number;
@@ -63,6 +73,8 @@ export function toPad(p: {
   held?: boolean;
   taps?: number;
   altTaps?: number;
+  swapTaps?: number;
+  pick?: number;
 }): PadInput {
   const k = p.pointing ? 10 : 100;
   const far = p.pointing ? PAD_FAR : 1;
@@ -72,7 +84,13 @@ export function toPad(p: {
     (p.pointing ? PAD_POINT : 0) | (p.held ? PAD_HELD : 0),
     Math.floor(clampTo(p.taps ?? 0, 0, PAD_TAPS)),
   ];
-  return p.altTaps === undefined ? out : [...out, Math.floor(clampTo(p.altTaps, 0, PAD_TAPS))];
+  const alts = Math.floor(clampTo(p.altTaps ?? 0, 0, PAD_TAPS));
+  if (p.swapTaps !== undefined) {
+    const n = Math.floor(clampTo(p.swapTaps, 0, PAD_TAPS));
+    const pick = n && p.pick !== undefined ? Math.floor(clampTo(p.pick, -1, PAD_PICKS - 2)) : -1;
+    return [...out, alts, n * PAD_PICKS + pick + 1];
+  }
+  return p.altTaps === undefined ? out : [...out, alts];
 }
 
 function counted(v: unknown, seen: number[] | undefined, seat: number) {
@@ -86,12 +104,23 @@ function counted(v: unknown, seen: number[] | undefined, seat: number) {
 /**
  * Reads a seat's input, treating anything malformed as no input. Keep `taps`
  * in state, one number per seat starting at 0, to hear presses. Keep `alts`
- * the same way to hear presses of a second action in `alt`.
+ * the same way to hear presses of a second action in `alt`, and `swaps` to
+ * hear switches in `swap` and `pick`.
  */
-export function readPad(input: unknown, taps?: number[], seat = 0, alts?: number[]): Pad {
+export function readPad(
+  input: unknown,
+  taps?: number[],
+  seat = 0,
+  alts?: number[],
+  swaps?: number[],
+): Pad {
   if (!Array.isArray(input)) {
     const none: Pad = { x: 0, y: 0, pointing: false, held: false, pressed: false };
     if (alts) none.alt = false;
+    if (swaps) {
+      none.swap = false;
+      none.pick = -1;
+    }
     return none;
   }
   const flags = Number.isInteger(input[2]) ? (input[2] as number) : 0;
@@ -105,6 +134,11 @@ export function readPad(input: unknown, taps?: number[], seat = 0, alts?: number
     pressed: counted(input[3], taps, seat),
   };
   if (alts) pad.alt = counted(input[4], alts, seat);
+  if (swaps) {
+    const v = Number.isInteger(input[5]) && input[5] > 0 ? (input[5] as number) : 0;
+    pad.swap = counted(Math.floor(v / PAD_PICKS), swaps, seat);
+    pad.pick = pad.swap ? (v % PAD_PICKS) - 1 : -1;
+  }
   return pad;
 }
 
