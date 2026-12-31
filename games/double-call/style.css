@@ -28,7 +28,7 @@
   fill: var(--z-paper);
 }
 .d-face[data-side="high"] path {
-  stroke: var(--z-accent);
+  stroke: var(--z-paper);
 }
 .d-card.z-card[data-face][aria-pressed="true"],
 .d-card.z-card[data-face][aria-pressed="true"]:has(.d-face) {

@@ -332,7 +332,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
 
   if (result) {
     return (
-      <Board accent="sea" width={560} fill={false} className="double-call d-over">
+      <Board accent="stone" width={560} fill={false} className="double-call d-over">
         <Seats scores={total} />
         {last && board}
         {result.forfeit !== undefined && <Status done>The match ended early.</Status>}
@@ -359,7 +359,7 @@ export default function View({ state, me, result, move }: ViewProps<typeof game>
   } else hint = 'Pick a card to hide, then call theirs.';
 
   return (
-    <Board accent="sea" width={560} className="double-call">
+    <Board accent="stone" width={560} className="double-call">
       <Seats scores={total} />
       {board}
       {me !== null && (
