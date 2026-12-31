@@ -104,9 +104,20 @@ it('lets Cognito create a user when no local one has that email', async () => {
   }
 });
 
+it('ignores local users when all of them are unconfirmed', async () => {
+  const pending = (Username: string) =>
+    user({ Username, UserStatus: 'UNCONFIRMED' }, { email_verified: 'false' });
+  for (const users of [[pending('sub-1')], [pending('sub-1'), pending('sub-2')]]) {
+    const t = trigger(users, { pageSize: 1 });
+    await t.run();
+    expect(t.links()).toEqual([]);
+  }
+});
+
 it('refuses instead of creating a duplicate', async () => {
   const unsafe = [
-    [user({ UserStatus: 'UNCONFIRMED' })],
+    [user({ UserStatus: 'UNCONFIRMED' }), user({ Username: 'sub-2' })],
+    [user(), user({ Username: 'sub-2', UserStatus: 'UNCONFIRMED' })],
     [user({ UserStatus: 'RESET_REQUIRED' })],
     [user({ UserStatus: 'FORCE_CHANGE_PASSWORD' })],
     [user({ Enabled: false })],

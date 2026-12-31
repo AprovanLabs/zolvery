@@ -1,6 +1,6 @@
 // Pre sign-up trigger for the players' Cognito pool. `provision.ts --google` installs this
 // file inline in a CloudFormation stack, where Lambda loads it as CommonJS.
-// It keeps one Cognito user per email: a first Google sign-in joins the existing password
+// It keeps one account per email: a first Google sign-in joins the existing password
 // user, and a password sign-up can't shadow a user who started with Google.
 const sdk = require('@aws-sdk/client-cognito-identity-provider');
 
@@ -43,7 +43,8 @@ async function link(UserPoolId, subject, given) {
   // Zolvery accepts only verified emails, and this trigger runs once per Google account.
   if (!email || !verified(given)) throw refuse(UNVERIFIED);
   const local = (await usersWith(UserPoolId, email)).filter((u) => !federated(u));
-  if (!local.length) return;
+  // Anyone can start a sign-up for any address, and an unconfirmed user owns no account.
+  if (local.every((u) => u.UserStatus === 'UNCONFIRMED')) return;
   const [user] = local;
   const a = attrs(user);
   if (local.length > 1 || user.Enabled !== true || user.UserStatus !== 'CONFIRMED' || !verified(a))

@@ -59,9 +59,8 @@ Cognito bills Google sign-ins like password sign-ins: free for the first 10,000 
 `linking.cjs` runs before Cognito creates a user.
 
 - On a first Google sign-in, if exactly one password user has that email, is enabled and `CONFIRMED`, and both sides verified the email, the Google identity is linked to that user. The `sub` stays the same, so the player keeps their Zolvery account and roles.
-- If a password user has that email but can't be linked safely, the sign-in is refused and no user is created. That covers unconfirmed, disabled, and unverified users, users awaiting a password reset, several matches, and a user already linked to a different Google account. The player is told to sign in with their password. Once the password account is confirmed and verified, the next Google sign-in links it.
-- An abandoned unconfirmed sign-up blocks Google for that email, and Cognito can't reset its password. The owner can finish it by signing in with the password they chose. Otherwise remove that user as described under Deletion.
-- With no password user for that email, Cognito creates a Google-only user named `google_<id>`.
+- With no password user for that email, or only `UNCONFIRMED` ones, Cognito creates a Google-only user named `google_<id>`. Anyone can start a sign-up for someone else's address, and an unconfirmed user can't own a Zolvery account. The unconfirmed user stays in Cognito. If its owner confirms it later, that becomes a separate account.
+- If any other password user has that email and can't be linked safely, the sign-in is refused and no user is created. That covers disabled and unverified users, users awaiting a password reset or a first password change, several matches, and a user already linked to a different Google account. The player is told to sign in with their password. Once the password account is usable and verified, the next Google sign-in links it.
 - A Google account without a verified email is refused.
 - A password sign-up for an email that a Google-only user holds is refused, and managed login says to continue with Google. Users an operator creates with `admin-create-user` skip this check.
 
