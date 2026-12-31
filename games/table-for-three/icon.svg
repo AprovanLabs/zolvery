@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Table for Three</title>
+  <circle cx="128" cy="136" r="58" fill="#ff9a62"/>
+  <circle cx="128" cy="38" r="22"/>
+  <circle cx="42" cy="190" r="22"/>
+  <circle cx="214" cy="190" r="22"/>
+  <path d="M106 124h44M128 124v34" fill="none"/>
+</svg>
