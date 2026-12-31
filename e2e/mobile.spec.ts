@@ -18,6 +18,7 @@ import mobile from '../apps/server/src/mobile';
 import { boardsServer } from './boards-server';
 import { splitOrigins } from './origins';
 import { outage } from './outage';
+import { closePanel, openPanel } from './people';
 
 test.use({ serviceWorkers: 'allow' });
 
@@ -208,10 +209,10 @@ test('explains what is missing offline @phone', async ({ page, context }) => {
   await expect(page.getByText('No games saved yet')).toBeVisible();
 });
 
-test('saves and removes a game @phone', async ({ page, context, isMobile }) => {
+test('saves and removes a game @phone', async ({ page, context }) => {
   await page.goto(s.url + GAME);
   await expect(cell(page)).toBeVisible();
-  if (isMobile) await page.getByRole('button', { name: /^(Details|Scores)$/ }).click();
+  await openPanel(page);
   await page.getByRole('button', { name: 'Save offline' }).click();
   await expect(page.getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true');
   await page.goto(`${s.url}/offline`);
@@ -387,19 +388,16 @@ test.describe('with online matches', () => {
     await expect(round(page, 1, cached)).toBeVisible();
   });
 
-  test('keeps games that disallow local play online only @phone', async ({
-    page,
-    context,
-    isMobile,
-  }) => {
+  test('keeps games that disallow local play online only @phone', async ({ page, context }) => {
     const slug = b.add('poem');
     await b.content(slug, 'A private prompt');
     const url = `${b.url}/play/${slug}`;
     await page.goto(url);
     await expect(direct(page).getByText('Prompt: A private prompt')).toBeVisible();
     await saved(page, slug);
-    if (isMobile) await page.getByRole('button', { name: 'Scores' }).click();
+    await openPanel(page);
     await expect(page.getByRole('button', { name: 'Save offline' })).toHaveCount(0);
+    await closePanel(page);
     const entries = await stored(page);
     expect(entries.find((e) => e.path === '/__library')?.text).not.toContain(slug);
     expect(JSON.stringify(entries)).not.toContain('A private prompt');

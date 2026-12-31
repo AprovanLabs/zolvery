@@ -1,16 +1,21 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, type Page, test } from '@playwright/test';
-import { choose, fits, maker, signIn, startGame, toSetup, unique } from './people';
+import {
+  choose,
+  closePanel,
+  fits,
+  maker,
+  openPanel,
+  signIn,
+  startGame,
+  toSetup,
+  unique,
+} from './people';
 
 const GAME = '/play/tic-tac-toe?mode=local';
-const panel = (page: Page) => page.getByRole('button', { name: /^(Details|Scores)$/ });
 const cell = (page: Page) =>
   page.frameLocator('iframe').getByRole('button', { name: /Row 1, column 1/ });
-
-async function openPanel(page: Page) {
-  if ((await panel(page).getAttribute('aria-expanded')) !== 'true') await panel(page).click();
-}
 
 test('searches the catalog @phone', async ({ page, request }) => {
   const real = await (await request.get('/api/games/tic-tac-toe')).json();
@@ -107,10 +112,8 @@ test('reads rules, shares, and remembers setup @phone', async ({ page, context, 
     'Wins this week starts over each week and counts forfeits.',
   );
   await page.getByRole('button', { name: 'Done' }).click();
-  await openPanel(page);
-
   await page.getByRole('button', { name: 'Share', exact: true }).click();
-  const dialog = page.getByRole('dialog');
+  const dialog = page.getByRole('dialog', { name: 'Share', exact: true });
   await dialog.getByRole('button', { name: 'Copy' }).click();
   await expect(dialog.getByText('Copied')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/play\/tic-tac-toe$/);
@@ -166,6 +169,58 @@ test("links a game's maker to their profile", async ({ page, request }) => {
   await openPanel(page);
   await page.getByRole('link', { name: 'Ada' }).click();
   await expect(page).toHaveURL('/players/maker-1');
+});
+
+test('opens everything in the top bar in the same dialog @phone', async ({ page, isMobile }) => {
+  await signIn(page.request, unique('bar'));
+  await page.goto(GAME);
+  await expect(cell(page)).toBeVisible();
+  const entries = page.locator('.topbar [aria-haspopup="dialog"]');
+  const names = await entries.evaluateAll((all) => all.map((e) => e.getAttribute('title')!));
+  expect(names).toEqual(expect.arrayContaining(['Rules', 'Share', 'Scores']));
+
+  const looks = new Set<string>();
+  for (const name of names) {
+    await page.locator('.topbar').getByRole('button', { name, exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).not.toHaveAccessibleName(/Tic Tac Toe/);
+    const box = (await dialog.boundingBox())!;
+    const view = page.viewportSize()!;
+    if (isMobile) {
+      expect(box.width).toBe(view.width);
+      expect(Math.round(box.y + box.height)).toBe(view.height);
+    }
+    looks.add(
+      await dialog.evaluate((d) => {
+        const s = getComputedStyle(d);
+        const head = getComputedStyle(d.querySelector('.dialog-head')!);
+        return [s.width, s.borderRadius, s.backgroundColor, head.padding, head.borderBottom].join();
+      }),
+    );
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  }
+  expect(looks.size).toBe(1);
+
+  const scores = await openPanel(page);
+  await expect(scores).toHaveAccessibleName('Scores');
+  await closePanel(page);
+  await openPanel(page);
+  await scores.getByRole('link', { name: 'Full leaderboard' }).click();
+  await expect(page).toHaveURL(/\/boards\/tic-tac-toe/);
+  await page.goBack();
+  await expect(cell(page)).toBeVisible();
+  await expect(scores).toHaveCount(0);
+
+  // Keys scroll long content, and a tablet's bar still fits.
+  await page.setViewportSize({ width: 700, height: 320 });
+  expect(await fits(page)).toBe(true);
+  expect((await page.locator('.topbar-title').boundingBox())!.width).toBeGreaterThan(70);
+  const body = (await openPanel(page)).locator('.dialog-body');
+  await expect(scores.getByRole('link', { name: 'Full leaderboard' })).toBeVisible();
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => body.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
 });
 
 test('offers makers embed code', async ({ page, baseURL }) => {

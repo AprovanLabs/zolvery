@@ -6,7 +6,6 @@ import {
   fits,
   listable,
   maker,
-  openPanel,
   publish,
   readRules,
   release,
@@ -34,7 +33,8 @@ test('shows the rules before the first match of each game @phone', async ({ page
   await choose(page, 'Opponent', 'person');
   await button(page, 'Start game').click();
 
-  await expect(rulesOf(page)).toHaveAccessibleName('How to play Tic Tac Toe');
+  await expect(rulesOf(page)).toHaveAccessibleName('How to play');
+  await expect(rulesOf(page)).toContainText('Find these again with the book icon');
   await expect(rulesOf(page).locator('.prose strong').first()).toHaveText('The match ends');
   await expect(page.locator('iframe')).toHaveCount(0);
   await expect(button(page, 'Start playing')).toBeInViewport({ ratio: 1 });
@@ -58,7 +58,7 @@ test('shows the rules before the first match of each game @phone', async ({ page
   await expect(frame(page)).toBeVisible();
 
   await page.goto('/play/four-in-a-row?mode=local');
-  await expect(rulesOf(page)).toHaveAccessibleName('How to play Four in a Row');
+  await expect(rulesOf(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(frame(page)).toBeVisible();
   await page.reload();
@@ -67,7 +67,8 @@ test('shows the rules before the first match of each game @phone', async ({ page
 
 test('opens the rules in one tap from the top bar @phone', async ({ page, isMobile }) => {
   await page.goto('/play/tic-tac-toe');
-  await expect(bar(page).getByText('Rules')).toBeVisible();
+  await expect(bar(page)).toHaveAttribute('title', 'Rules');
+  expect((await bar(page).boundingBox())!.width).toBeLessThanOrEqual(40);
   await bar(page).click();
   await button(page, 'Done').click();
   await expect(rulesOf(page)).toHaveCount(0);
@@ -75,13 +76,11 @@ test('opens the rules in one tap from the top bar @phone', async ({ page, isMobi
   await startGame(page);
 
   if (isMobile) await page.setViewportSize({ width: 360, height: 720 });
-  await expect(bar(page).getByText('Rules')).toBeInViewport({ ratio: 1 });
+  await expect(bar(page)).toBeInViewport({ ratio: 1 });
   expect(await fits(page)).toBe(true);
   const title = await page.locator('.topbar-title').boundingBox();
   expect(title!.width).toBeGreaterThan(70);
 
-  await openPanel(page);
-  await expect(page.getByRole('button', { name: 'Rules' })).toHaveCount(1);
   await bar(page).click();
   await expect(rulesOf(page)).toBeVisible();
   await rulesOf(page).getByRole('button', { name: 'Close' }).click();

@@ -93,7 +93,7 @@ function CurateAction({ game }: GameSlot) {
     <>
       <BarButton icon="filter" label="Catalog listing" onClick={() => setOpen(true)} />
       {open && (
-        <Dialog title={`Listing for ${game.manifest.name}`} onClose={() => setOpen(false)}>
+        <Dialog title="Catalog listing" onClose={() => setOpen(false)}>
           <Curate id={game.slug} done={() => setOpen(false)} />
         </Dialog>
       )}

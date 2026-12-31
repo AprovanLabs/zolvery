@@ -63,7 +63,7 @@ test('finds a game by another name and suggests similar ones @phone', async ({ p
   await like.locator('a').first().click();
   await expect(page).toHaveURL(new RegExp(`${next}$`));
   await openPanel(page);
-  await page.locator('#game-panel').getByRole('link', { name: 'Board', exact: true }).click();
+  await page.locator('.game-details').getByRole('link', { name: 'Board', exact: true }).click();
   await expect(page).toHaveURL(/category=board/);
 });
 
@@ -129,7 +129,7 @@ test('lists a game without details and confirms what its maker proposes', async 
   await other.getByRole('button', { name: 'Catalog listing' }).click();
   await other.getByLabel('Collections').fill(`Shelf ${name}`);
   await other.getByRole('button', { name: 'Save listing' }).click();
-  await expect(other.getByRole('dialog')).toHaveCount(0);
+  await expect(other.getByRole('dialog', { name: 'Catalog listing' })).toHaveCount(0);
   await other.context().close();
 
   await page.goto(`/?q=alias${slug}`);

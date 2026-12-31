@@ -49,7 +49,7 @@ test('asks for a rating once and lets the player change it @phone', async ({ pag
   await expect(prompt).toHaveCount(0);
 
   await openPanel(page);
-  const panel = page.locator('#game-panel');
+  const panel = page.locator('.game-details');
   await expect(panel.getByRole('button', { name: 'Thumbs down' })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -71,7 +71,7 @@ test('asks both players at a table and respects a skip', async ({ page, browser,
     await expect(prompt).toHaveCount(0);
   }
   await openPanel(page);
-  await expect(page.locator('#game-panel').getByText('Your rating')).toBeVisible();
+  await expect(page.locator('.game-details').getByText('Your rating')).toBeVisible();
   await close();
 });
 

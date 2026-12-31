@@ -3,9 +3,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-.play[data-open] {
-  grid-template-columns: minmax(0, 1fr) 310px;
-}
 .play-main {
   display: flex;
   flex-direction: column;
@@ -131,20 +128,6 @@
   }
 }
 
-.play-panel {
-  border-left: 1px solid var(--line);
-}
-.panel-inner {
-  padding: 28px 26px;
-}
-.panel-tools {
-  margin-bottom: 24px;
-}
-.panel-tools > .btn {
-  height: 40px;
-  border-color: var(--line-strong);
-  color: var(--ink);
-}
 .play-top {
   display: flex;
   flex-wrap: wrap;
@@ -177,9 +160,6 @@
   max-width: 520px;
   padding: 0 0 20px;
 }
-.play-panel[hidden] {
-  display: none;
-}
 .panel-lead {
   margin-bottom: 8px;
 }
@@ -191,18 +171,21 @@
   padding: 0 10px;
   font-size: 13px;
 }
-.dialog-scroll .prose {
+.dialog-body > .prose {
   font-size: 15px;
 }
-.dialog-scroll .prose h3 {
+.dialog-body > .prose h3 {
   font-size: 15px;
 }
-.dialog-scroll .prose > :last-child {
+.dialog-body > .prose > :last-child {
   margin-bottom: 0;
 }
 .rules-hint {
   flex: 1;
   font-size: 13px;
+}
+.rules-hint .icon {
+  vertical-align: -2px;
 }
 
 /* The setup screen names the game in its own header. */
@@ -351,24 +334,26 @@
   border-radius: 5px;
 }
 
-@media (min-width: 900px) {
-  /* A game that fills the window stays centered in it beside a longer panel. */
-  .play:not([data-setup]) > .play-main:has(.game-frame[data-fill]) {
-    align-self: start;
-    box-sizing: border-box;
-    min-height: calc(100dvh - 64px);
-  }
-  .panel-inner {
-    position: sticky;
-    top: 0;
-    max-height: 100dvh;
-    overflow-y: auto;
-  }
-}
 @media (max-width: 899px) {
-  .play,
-  .play[data-open] {
-    grid-template-columns: minmax(0, 1fr);
+  /* The game's bar holds every action, so tablets show icons alone too. */
+  .page:has(> .play) > .topbar .bar-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+  .page:has(> .play) > .topbar .bar-btn .icon {
+    width: 18px;
+    height: 18px;
+  }
+  .page:has(> .play) > .topbar .bar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .play {
     align-content: start;
   }
   .play-main {
@@ -377,19 +362,6 @@
   }
   .play-main .notice {
     margin: 16vh auto 0;
-  }
-  .rules-hint {
-    flex-basis: 100%;
-    text-align: center;
-  }
-  .play-panel {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-  .panel-inner {
-    max-width: 560px;
-    margin: 0 auto;
-    padding: 20px 20px calc(32px + env(safe-area-inset-bottom));
   }
   .pick-row {
     min-height: 44px;
@@ -407,5 +379,24 @@
   .entry-head .game-icon {
     width: 52px;
     height: 52px;
+  }
+}
+@media (max-width: 600px) {
+  .rules-hint {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  /* A full bar gives the game's name the room its icon and spacing took. */
+  .page:has(> .play) > .topbar:has(.topbar-end > :nth-child(6 of .bar-btn, button)) {
+    padding: 0 4px;
+  }
+  .page:has(> .play)
+    > .topbar:has(.topbar-end > :nth-child(6 of .bar-btn, button))
+    .topbar-title
+    > .game-icon {
+    display: none;
+  }
+  .page:has(> .play) > .topbar:has(.topbar-end > :nth-child(6 of .bar-btn, button)) .bar-btn {
+    width: 34px;
   }
 }

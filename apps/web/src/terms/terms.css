@@ -92,64 +92,21 @@
   font-weight: 500;
 }
 
-/* The prompt: text runs edge to edge between two hairlines. */
-.dialog:has(.terms-prompt) {
-  --pad: 24px;
-}
-.dialog:has(.terms-prompt) .dialog-body {
-  gap: 4px;
-  padding: 16px var(--pad) 0;
-}
+/* The prompt. */
 .terms-lead {
-  margin: 0 0 16px;
   text-wrap: pretty;
 }
-.terms-frame {
-  position: relative;
-  margin: 0 calc(-1 * var(--pad));
-  border-block: 1px solid var(--line);
+.terms-full {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
 }
-.terms-frame::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 32px;
-  background: linear-gradient(transparent, var(--paper));
-  pointer-events: none;
+.dialog-foot .terms-accept {
+  flex: 1;
 }
-.terms-scroll {
-  max-height: clamp(120px, calc(100dvh - 280px), 440px);
-  padding: 24px var(--pad) 32px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-padding-bottom: 32px;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--muted) 35%, var(--paper)) transparent;
-}
-.terms-scroll:focus-visible {
-  outline-offset: -2px;
-}
-.terms-prompt .terms-accept {
-  padding: 16px 0;
-}
-.terms-lead + .terms-accept {
-  padding-top: 0;
-}
-@media (min-width: 601px) {
-  .dialog:has(.terms-prompt) {
-    width: min(540px, calc(100vw - 32px));
-  }
+.dialog-foot .actions {
+  flex-direction: row-reverse;
 }
 @media (max-width: 600px) {
-  .dialog:has(.terms-prompt) {
-    --pad: 20px;
-  }
-  .terms-prompt .terms-accept {
-    padding-bottom: calc(24px + env(safe-area-inset-bottom));
-  }
-  .terms-prompt .actions .btn-primary {
-    flex: 1;
-  }
   .terms-page > section {
     margin-top: 24px;
     padding-top: 24px;

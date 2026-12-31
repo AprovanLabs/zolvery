@@ -24,11 +24,17 @@ test('a moderator unlists and relists a game @phone', async ({ page, browser, ba
   await player.goto(`/?q=${name}`);
   await row(player).first().click();
   await openPanel(player);
-  await expect(player.locator('#game-panel').getByText('Made by')).toBeVisible();
+  await expect(player.locator('.game-details').getByText('Made by')).toBeVisible();
   await expect(button(player, 'Unlist')).toHaveCount(0);
 
   await mod.goto(`/play/${slug}`);
   await openPanel(mod);
+  await button(mod, 'Unlist').click();
+  const ask = mod.getByRole('dialog', { name: 'Unlist this game?' });
+  await expect(ask).toBeVisible();
+  // Escape closes only the question on top.
+  await mod.keyboard.press('Escape');
+  await expect(ask).toHaveCount(0);
   await button(mod, 'Unlist').click();
   expect(await fits(mod)).toBe(true);
   await button(mod, 'Unlist game').click();

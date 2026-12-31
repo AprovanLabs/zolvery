@@ -107,7 +107,7 @@ function GameActions({ game }: GameSlot) {
     <Opener
       about={{
         target: { kind: 'game', game: game.slug },
-        title: game.manifest.name,
+        title: 'this game',
         person,
         hidden: game.hidden,
         ...(game.private

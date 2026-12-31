@@ -78,20 +78,17 @@ export interface Slots {
    * while online. `version` is the one on screen.
    */
   'game.bar': { game: GameDetail; version: string };
-  /**
-   * One `BarButton` beside Share while online. It stays in the top
-   * bar, except on a narrow screen whose bar already holds a match control.
-   */
+  /** One `BarButton` beside Share in the top bar while online. */
   'game.tools': { game: GameDetail };
   /** Takes the place of Share for a private game. `table` is set at an online table. */
   'game.share': { game: GameDetail; table?: string; primary?: boolean };
   /** A `Strip` above the game, such as the day's status. */
   'game.banner': GameSlot;
-  /** Leaderboards at the top of the side panel. */
+  /** Leaderboards in a game's Scores dialog. */
   'game.boards': GameSlot;
   /** Shown under the result of a finished match. */
   'game.result': GameSlot & { host: MatchHost };
-  /** A `Section` at the end of a game page's side panel, such as similar games. */
+  /** A `Section` at the end of a game's details dialog, such as similar games. */
   'game.more': GameSlot;
   /** More `Detail`s in the About section of a game page. */
   'game.about': GameSlot;

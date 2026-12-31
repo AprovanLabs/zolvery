@@ -74,9 +74,9 @@
   border-radius: 50%;
 }
 
-.panel-body .copy-field,
-.panel-body .share-field,
-.panel-body .table-settings {
+.game-details .copy-field,
+.game-details .share-field,
+.game-details .table-settings {
   margin-top: 14px;
 }
 .table-settings:empty {
@@ -143,11 +143,11 @@
 .table-invite > * {
   min-width: 0;
 }
-.panel-body .table-invite {
+.game-details .table-invite {
   margin-top: 14px;
 }
-.panel-body .table-invite .copy-field,
-.panel-body .table-invite .share-field {
+.game-details .table-invite .copy-field,
+.game-details .table-invite .share-field {
   margin-top: 0;
 }
 .table-partners .text-link {

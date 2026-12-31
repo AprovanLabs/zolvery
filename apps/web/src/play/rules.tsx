@@ -1,7 +1,7 @@
 // A game's rules, shown by themselves to newcomers and on request after that.
 import { useEffect, useState } from 'react';
 import type { GameDetail } from 'zolvery/platform';
-import { Button, Dialog } from '../app/ui';
+import { Button, Dialog, Icon } from '../app/ui';
 import { isNewcomer, learn } from './known';
 import { Markdown } from './markdown';
 import { rankedNote } from './model';
@@ -43,11 +43,15 @@ export function RulesDialog({
 }) {
   return (
     <Dialog
-      title={`How to play ${game.manifest.name}`}
+      title="How to play"
       onClose={onClose}
       footer={
         <>
-          {intro && <p className="hint rules-hint">Find these again under Rules at the top.</p>}
+          {intro && (
+            <p className="hint rules-hint">
+              Find these again with the book icon <Icon name="rules" size={14} /> at the top.
+            </p>
+          )}
           <Button kind="primary" onClick={onClose}>
             {intro?.action ?? 'Done'}
           </Button>

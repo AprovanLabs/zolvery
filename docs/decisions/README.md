@@ -76,3 +76,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0073](0073-game-size-and-data.md)                | A size limit for games and data loaded on demand                      | accepted |
 | [0074](0074-rules-before-first-play.md)           | Rules before the first match                                          | accepted |
 | [0075](0075-unlisting-games.md)                   | Moderators unlist and relist any game                                 | accepted |
+| [0076](0076-one-dialog-for-the-top-bar.md)        | One dialog for the top bar                                            | accepted |

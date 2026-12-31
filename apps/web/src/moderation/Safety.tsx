@@ -234,7 +234,7 @@ export function Safety({ about, onClose }: { about: About; onClose: () => void }
     );
 
   return (
-    <Dialog title={capital(title)} onClose={onClose}>
+    <Dialog title={target.kind === 'game' ? 'Game options' : capital(title)} onClose={onClose}>
       <div className="mod-choices">
         {about.remove && (
           <Choice

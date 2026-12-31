@@ -328,18 +328,6 @@ select:not(.pick select) {
   width: 18px;
   height: 18px;
 }
-.btn.bar-prominent {
-  margin-right: 4px;
-  padding: 0 14px 0 11px;
-  border-color: var(--line-strong);
-  border-radius: 9999px;
-  background: var(--soft);
-  color: var(--ink);
-  font-weight: 600;
-}
-.btn.bar-prominent:hover:not(:disabled) {
-  background: var(--line-strong);
-}
 .bar-compact .bar-label {
   position: absolute;
   width: 1px;
@@ -454,29 +442,38 @@ select:not(.pick select) {
 }
 
 .dialog {
-  width: min(420px, calc(100vw - 32px));
+  --pad: 24px;
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 48px));
   padding: 0;
+  overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: 16px;
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+  /* Dialogs sit inside whatever opened them. */
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+}
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 .dialog::backdrop {
   background: rgba(24, 24, 27, 0.24);
 }
-.dialog-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  padding: 18px 20px 20px;
-}
 .dialog-head {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-right: -8px;
+  padding: 14px calc(var(--pad) - 8px) 12px var(--pad);
+  border-bottom: 1px solid var(--line);
 }
 .dialog-head h2 {
   overflow-wrap: anywhere;
@@ -486,44 +483,26 @@ select:not(.pick select) {
 }
 .dialog-head .bar-btn {
   width: 34px;
+  height: 34px;
   padding: 0;
 }
-.dialog-long {
-  --pad: 24px;
-  width: min(540px, calc(100vw - 32px));
-  max-height: min(720px, calc(100dvh - 48px));
-  overflow: hidden;
-}
-.dialog-long:focus {
-  outline: none;
-}
-.dialog-long[open] {
-  display: flex;
-  flex-direction: column;
-}
-.dialog-long .dialog-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  min-height: 0;
-  padding: 0;
-}
-.dialog-long .dialog-head {
-  flex: none;
-  margin: 0;
-  padding: 16px calc(var(--pad) - 8px) 14px var(--pad);
-  border-bottom: 1px solid var(--line);
-}
-.dialog-scroll {
+.dialog-body {
   flex: 1;
   min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
   padding: 20px var(--pad);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-.dialog-scroll:focus-visible {
-  outline-offset: -2px;
+.dialog-body:focus {
+  outline: none;
+}
+.dialog-body > .loading {
+  margin: 24px auto;
 }
 .dialog-foot {
   flex: none;
@@ -535,7 +514,7 @@ select:not(.pick select) {
   padding: 14px var(--pad) 16px;
   border-top: 1px solid var(--line);
 }
-html:has(.dialog-long[open]) {
+html:has(.dialog[open]) {
   overflow: hidden;
 }
 
@@ -874,23 +853,6 @@ a.row:active {
   background: var(--soft);
   color: var(--muted-strong);
 }
-.menu {
-  position: relative;
-  display: flex;
-}
-.menu-panel {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 8px);
-  right: 0;
-  width: min(288px, calc(100vw - 24px));
-  padding: 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: 16px;
-  background: var(--paper);
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.12);
-}
-
 .row-link {
   display: flex;
   justify-content: space-between;
@@ -1345,24 +1307,6 @@ a.row:active {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .topbar .btn.bar-prominent {
-    width: auto;
-    height: 34px;
-    margin-inline: 4px 2px;
-    padding: 0 11px 0 9px;
-    gap: 5px;
-  }
-  .topbar .bar-prominent .icon {
-    width: 16px;
-    height: 16px;
-  }
-  .topbar .bar-prominent .bar-label {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-  }
   .page[data-narrow] > .topbar {
     height: 64px;
     padding: 4px 14px 0 16px;
@@ -1418,36 +1362,22 @@ a.row:active {
     font-size: 16px;
   }
   .dialog {
+    --pad: 20px;
     width: 100%;
     max-width: none;
+    max-height: calc(100dvh - 40px);
     margin: auto 0 0;
     border-width: 1px 0 0;
     border-radius: 16px 16px 0 0;
   }
-  .dialog-body {
+  .dialog-body:last-child {
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
-  }
-  .dialog-long {
-    --pad: 20px;
-    max-height: calc(100dvh - 40px);
   }
   .dialog-foot {
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
   }
-  .dialog-foot .btn {
+  .dialog-foot > .btn {
     flex: 1 1 100%;
     height: 46px;
-  }
-}
-@media (max-width: 400px) {
-  /* Narrow phones give the game's name the room its icon and spacing took. */
-  .topbar:has(.bar-prominent) {
-    padding: 0 4px;
-  }
-  .topbar:has(.bar-prominent) .topbar-title > .game-icon {
-    display: none;
-  }
-  .topbar:has(.bar-prominent) .bar-btn:not(.bar-prominent) {
-    width: 36px;
   }
 }

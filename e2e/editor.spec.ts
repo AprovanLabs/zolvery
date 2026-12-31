@@ -10,6 +10,7 @@ import {
   invite,
   list,
   maker,
+  openPanel,
   signIn,
   source,
   startGame,
@@ -160,17 +161,20 @@ test('publishes, versions, and remixes', async ({ page, baseURL, browser }) => {
   await expect(page.locator('.cm-content')).toContainText('Second');
 
   await page.goto(`/play/${name.toLowerCase()}`);
+  await openPanel(page);
   await expect(page.getByRole('link', { name: 'Edit' })).toBeVisible();
 
   await list(page.request, name.toLowerCase());
   const other = await (await browser.newContext({ baseURL })).newPage();
   await maker(other, baseURL!);
   await other.goto(`/play/${name.toLowerCase()}`);
+  await openPanel(other);
   await other.getByRole('button', { name: 'Remix' }).click();
   await other.getByRole('button', { name: 'Start remixing' }).click();
   await other.getByRole('button', { name: 'Publish', exact: true }).click();
   await other.getByRole('button', { name: 'Publish game' }).click();
   await other.getByRole('link', { name: `Play ${name}` }).click();
+  await openPanel(other);
   await expect(other.getByText('Remixed from')).toBeVisible();
   await expect(other.locator('.kv', { hasText: 'Remixed from' })).toContainText(author);
   const [mine] = await (await other.request.get('/api/maker/games')).json();

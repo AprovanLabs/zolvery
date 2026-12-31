@@ -98,7 +98,7 @@ export function Standing({
   );
 }
 
-export function Unlist({ id, name, done }: { id: string; name: string; done: () => void }) {
+export function Unlist({ id, done }: { id: string; done: () => void }) {
   const [open, setOpen] = useState(false);
   const { busy, error, run } = useAction();
   return (
@@ -107,7 +107,7 @@ export function Unlist({ id, name, done }: { id: string; name: string; done: () 
         Unlist game
       </Button>
       {open && (
-        <Dialog title={`Unlist ${name}?`} onClose={() => setOpen(false)}>
+        <Dialog title="Unlist this game?" onClose={() => setOpen(false)}>
           <p className="muted">
             The game becomes private again, and only players you invite can reach it. Listing it
             again needs a new review and starts its leaderboards fresh.
@@ -173,7 +173,7 @@ export function Panel({ draft, files, save, refresh }: EditorHandle) {
                 <Button onClick={() => setInviting(true)}>Invite players</Button>
                 {inviting && (
                   <Dialog
-                    title={`Invite to ${draft.name}`}
+                    title="Invite players"
                     onClose={() => {
                       setInviting(false);
                       loaded.retry();
@@ -228,7 +228,7 @@ export function Panel({ draft, files, save, refresh }: EditorHandle) {
                   </ButtonLink>
                 )}
                 {state.listed && !state.unlisted && offered(actor, 'game.delete', draft) && (
-                  <Unlist id={draft.id} name={draft.name} done={changed} />
+                  <Unlist id={draft.id} done={changed} />
                 )}
               </div>
             </Section>

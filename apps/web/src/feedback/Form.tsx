@@ -75,7 +75,7 @@ export function FeedbackForm({
 
   const { width, height } = moment.viewport;
   return (
-    <Dialog title={`Feedback on ${moment.name}`} onClose={onClose}>
+    <Dialog title="Feedback" onClose={onClose}>
       <form
         className="form feedback-form"
         onSubmit={(e) => {

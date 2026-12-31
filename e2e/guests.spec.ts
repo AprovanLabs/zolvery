@@ -59,7 +59,7 @@ test('joins as a guest, plays, and keeps the result in a new account @phone', as
   const id = await idOf(page.request);
 
   await button(page, `Guest menu: ${name}`).click();
-  const menu = page.getByRole('region', { name: `Guest menu: ${name}` });
+  const menu = page.getByRole('dialog', { name: 'Guest account' });
   await expect(menu.getByRole('link', { name: 'Create account' })).toBeVisible();
   expect(await fits(page)).toBe(true);
   await page.keyboard.press('Escape');

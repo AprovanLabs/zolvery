@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
-import { choose, fits, openPanel, player as someone } from './people';
+import { choose, closePanel, fits, openPanel, player as someone } from './people';
 
 let s: Awaited<ReturnType<typeof boardsServer>>;
 test.beforeAll(async () => {
@@ -104,6 +104,7 @@ test('plays through the server when browsers cannot connect', async ({ page, bro
   await ada.page.getByRole('switch', { name: 'Direct connection' }).uncheck();
   await expect(ada.page.getByText(/other players don't see your IP address/)).toBeVisible();
   await wire(ada.page, 'server');
+  await closePanel(ada.page);
   await cell(ada.page, 3, 3).click();
   await expect(cell(bo.page, 3, 3)).toHaveAccessibleName(/X$/);
   expect(fromAda.moves()).toBe(1);

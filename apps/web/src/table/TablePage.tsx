@@ -1006,7 +1006,7 @@ function Room({
           />
         )
       }
-      panel={
+      details={
         <>
           {!lobby && (
             <Section
@@ -1041,6 +1041,7 @@ function Room({
                   </Button>
                 </>
               )}
+              <Problem>{error}</Problem>
             </Section>
           )}
           {boards && (

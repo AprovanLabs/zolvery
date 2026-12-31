@@ -153,19 +153,14 @@ function Prompt() {
     <Dialog
       title={open.due.again ? 'Updated terms of use' : 'Terms of use'}
       onClose={() => open.done(false)}
+      footer={<Accept due={open.due} onDone={open.done} decline />}
     >
-      <div className="terms-prompt">
-        <p className="muted terms-lead">{lead(open.due)}</p>
-        {open.due.version === TERMS_VERSION && (
-          <div className="terms-frame">
-            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users scroll this region. */}
-            <section className="terms-scroll terms prose" aria-label="Full terms" tabIndex={0}>
-              <TermsBody aside />
-            </section>
-          </div>
-        )}
-        <Accept due={open.due} onDone={open.done} decline />
-      </div>
+      <p className="muted terms-lead">{lead(open.due)}</p>
+      {open.due.version === TERMS_VERSION && (
+        <section className="terms-full terms prose" aria-label="Full terms">
+          <TermsBody aside />
+        </section>
+      )}
     </Dialog>
   );
 }

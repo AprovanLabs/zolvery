@@ -2,6 +2,7 @@ import { type Browser, expect, type Page, test } from '@playwright/test';
 import { boardsServer } from './boards-server';
 import {
   cleanUp,
+  closePanel,
   finish,
   fits,
   idOf,
@@ -241,11 +242,12 @@ test.describe('on its own server', () => {
     await report(page, 'entry', 'Spam or scam');
     expect(await fits(page)).toBe(true);
 
-    // Blocking from the standings beside the game clears the ballot too.
+    // Blocking from the game's standings clears the ballot too.
     await openPanel(page);
     await page.getByRole('button', { name: "Options for mira's result" }).click();
     await page.getByRole('button', { name: 'Block mira' }).click();
     await page.getByRole('button', { name: 'Block', exact: true }).click();
+    await closePanel(page);
     await expect(mira).toHaveCount(0);
     await expect(cards).toHaveCount(2);
 

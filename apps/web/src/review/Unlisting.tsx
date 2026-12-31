@@ -19,9 +19,8 @@ export function UnlistDialog({
 }) {
   const { busy, error, run } = useAction();
   const on = !game.unlisted;
-  const name = game.manifest.name;
   return (
-    <Dialog title={`${on ? 'Unlist' : 'Relist'} ${name}?`} onClose={onClose}>
+    <Dialog title={`${on ? 'Unlist' : 'Relist'} this game?`} onClose={onClose}>
       <p className="muted">
         {on
           ? `Only moderators${game.ownerId ? ` and ${game.author}` : ''} will be able to find or play it. Leaderboards, favorites, and games in progress are kept, and come back when you relist it.`

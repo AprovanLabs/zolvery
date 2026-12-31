@@ -16,8 +16,8 @@ import { ApiFailure, api, useSession } from '../app/api';
 import { defineFeature, type Slots } from '../app/features';
 import { useObservation } from '../app/GameFrame';
 import { recall, remember } from '../app/memory';
-import { Link } from '../app/router';
-import { Avatar, Button, Dialog, Icon, type IconName, Menu } from '../app/ui';
+import { Link, usePath } from '../app/router';
+import { Avatar, Button, Dialog, Icon, type IconName } from '../app/ui';
 import { liveOf } from '../boards/live';
 import { TermsOnPress } from '../terms';
 import './guest.css';
@@ -134,24 +134,28 @@ export function GuestJoin({
 
 function GuestMenu() {
   const { actor, signIn } = useSession();
+  const path = usePath();
+  const [at, setAt] = useState<string | null>(null);
+  const close = () => setAt(null);
+  if (at !== null && at !== path) close();
   if (!actor.guest) return null;
   return (
-    <Menu
-      label={`Guest menu: ${actor.name}`}
-      className="guest-me"
-      trigger={
-        <>
-          <Avatar name={actor.name} />
-          <span className="guest-me-name">{actor.name}</span>
-          <Icon name="down" size={14} />
-        </>
-      }
-    >
-      {(close) => (
-        <div className="guest-menu">
+    <>
+      <button
+        type="button"
+        className="guest-me"
+        aria-label={`Guest menu: ${actor.name}`}
+        aria-haspopup="dialog"
+        onClick={() => setAt(path)}
+      >
+        <Avatar name={actor.name} />
+        <span className="guest-me-name">{actor.name}</span>
+      </button>
+      {at === path && (
+        <Dialog title="Guest account" onClose={close}>
           <div className="guest-who">
             <b>{actor.name}</b>
-            <span>Guest until {date(actor.guest!.until, true)}</span>
+            <span>Guest until {date(actor.guest.until, true)}</span>
           </div>
           {signIn && (
             <div className="guest-offer">
@@ -165,9 +169,9 @@ function GuestMenu() {
               Your games and data
             </Link>
           </nav>
-        </div>
+        </Dialog>
       )}
-    </Menu>
+    </>
   );
 }
 
