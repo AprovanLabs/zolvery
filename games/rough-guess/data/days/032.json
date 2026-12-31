@@ -8,7 +8,7 @@
       "Jupiter is about 779 million km from the Sun.",
       "Light travels about 300,000 km per second."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "About how many trees are there on Earth for every person?",
@@ -16,7 +16,7 @@
     "answer": 380,
     "topic": "Nature",
     "steps": ["A 2015 study counted about 3 trillion trees.", "Divide by about 8 billion people."],
-    "source": "Crowther et al. 2015, Nature"
+    "source": "Approximate figures after Crowther et al. 2015, Nature"
   },
   {
     "ask": "How many marathons would equal the length of the Yangtze?",
@@ -24,7 +24,7 @@
     "answer": 149,
     "topic": "Earth",
     "steps": ["The Yangtze is about 6,300 km long.", "A marathon is 42.195 km."],
-    "source": "Encyclopaedia Britannica"
+    "source": "Approximate figures after Encyclopaedia Britannica"
   },
   {
     "ask": "Counting one person per second without stopping, how many days would it take to count everyone in Greece?",

@@ -297,6 +297,7 @@
       "Harare",
       "Bishkek",
       "Ashgabat",
+      "La Paz",
       "Ouagadougou",
       "Vientiane",
       "Dushanbe",
@@ -311,15 +312,18 @@
       "Lusaka",
       "Bangui",
       "Juba",
+      "Mbabane",
       "Niamey",
       "Baku",
       "Lilongwe",
       "Maseru",
       "Astana",
       "Minsk",
+      "Gitega",
       "Luxembourg|luxembourg city",
       "San Marino|city of san marino"
     ],
-    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City=mexico|Madrid|Athens|Cairo|Ottawa|Canberra|Bangkok|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi|Baghdad|Tehran|Hanoi|Nairobi|Lima|Havana|Helsinki|Dhaka|Bogotá|Santiago|Damascus|Manila|Singapore|Bucharest|Ankara|Brasília|Riyadh|Sofia|Vilnius|Riga|Beirut|Wellington|Islamabad|Zagreb|Monaco|Accra|Abuja|Nicosia|Amman|Dakar|Caracas|Rabat|Nassau|Muscat|Tunis|Windhoek|Kingston|Panama City=panama|Port Moresby=moresby|Asmara|Monrovia|Malé|San José|Kuwait City=kuwait|Maputo|Manama|Conakry|Yaoundé|Dili|Banjul|Suva|Tallinn|Managua|Apia|Lomé|Praia|Abu Dhabi|Belmopan|São Tomé|Majuro|Kinshasa|Nuku'alofa|Bissau|Moroni|Honiara|Tirana|Ljubljana|Algiers|Doha|Roseau|Palikir|Luanda|Tarawa"
+    "also": ["Bujumbura", "Sucre", "Lobamba"],
+    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City=mexico|Amsterdam|Madrid|Athens|Cairo|Ottawa|Canberra|Bangkok|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi|Baghdad|Tehran|Hanoi|Nairobi|Lima|Havana|Jerusalem|Jakarta=djakarta|Helsinki|Dhaka|Kuala Lumpur=kl|Bogotá|Santiago|Tel Aviv|Damascus|Manila|Singapore|The Hague|Bucharest|Ankara|Brasília|Riyadh|Sofia|Vilnius|Riga|Beirut|Wellington|Islamabad|Zagreb|Monaco|Accra|Abuja|Nicosia|Amman|Dakar|Caracas|Khartoum|Rabat|Colombo|Nassau|Muscat|Tunis|Sanaa|Windhoek|Kingston|Panama City=panama|Port Moresby=moresby|Asmara|Monrovia|Abidjan|Malé|Aden|San José|Kuwait City=kuwait|Maputo|Manama|Conakry|Yaoundé|Dodoma|Dili|Banjul|Suva|Malabo|Tallinn|Managua|Apia|Nusantara|Sri Jayawardenepura Kotte=kotte|Lomé|Praia|Abu Dhabi|Belmopan|São Tomé|Majuro|Kinshasa|Nuku'alofa|Bissau|Ngerulmud|Moroni|Honiara|Tirana|Ciudad de la Paz=oyala|Ljubljana|Yaren|Algiers|Doha|Roseau|Palikir|Luanda|Tarawa"
   }
 ]

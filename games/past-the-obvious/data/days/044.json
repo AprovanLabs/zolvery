@@ -75,6 +75,7 @@
       "Kampala",
       "Accra",
       "Abuja",
+      "Khartoum",
       "Asmara",
       "Antananarivo",
       "Brazzaville",
@@ -86,7 +87,8 @@
       "Bissau",
       "Algiers"
     ],
-    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Madrid|Athens|Cairo|Ottawa|Vienna|Prague|Bangkok|Warsaw|Lisbon|Dublin|Hanoi|Nairobi|Lima|Kabul|Havana|Helsinki|Dhaka|Bogotá|Belgrade|Santiago|Manila|Singapore|Ankara|Brasília|Sofia|Tashkent|Riga|Beirut|Islamabad|Zagreb|Monaco|Chișinău=kishinev|Amman|Dakar|Caracas|Harare|Rabat|Nassau|Muscat|Tunis|Panama City=panama|Vaduz|Kuwait City=kuwait|Maputo|Manama|Lusaka|Juba|Dili|Suva|Niamey|Managua|Apia|Baku|Praia|Maseru|Majuro|Astana|Honiara|Tirana|Ljubljana|Castries|Roseau|Palikir|Luanda|Tarawa"
+    "also": ["Bloemfontein", "Abidjan", "Bujumbura"],
+    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Amsterdam|Madrid|Athens|Cairo|Ottawa|Vienna|Prague|Bangkok|Warsaw|Lisbon|Dublin|Baghdad|Hanoi|Nairobi|Lima|Kabul|Havana|Jakarta|Helsinki|Dhaka|Bogotá|Belgrade|Santiago|Tel Aviv|Manila|Singapore|The Hague|Ankara|Brasília|Sofia|Tashkent|Riga|Beirut|Kathmandu=katmandu|Islamabad|Zagreb|Monaco|Chișinău=kishinev|Amman|Dakar|Caracas|Harare|Rabat|Nassau|La Paz|Muscat|Tunis|Sanaa|Panama City=panama|Vaduz|Kuwait City=kuwait|Maputo|Andorra la Vella=andorra|Manama|N'Djamena|Dodoma|Lusaka|Juba|Mbabane|Dili|Suva|Niamey|Malabo|Managua|Sucre|Apia|Baku|Praia|Abu Dhabi|Maseru|Majuro|Astana|Honiara|Tirana|Ciudad de la Paz=oyala|Ljubljana|Castries|Yaren|Roseau|Palikir|Gitega|Luanda|Tarawa|Lobamba"
   },
   {
     "ask": "Name a member of NATO",

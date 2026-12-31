@@ -5,7 +5,7 @@
     "answer": 3010,
     "topic": "Measure",
     "steps": ["One World Trade Center is about 541 m tall.", "A typical stair rises about 18 cm."],
-    "source": "Council on Tall Buildings and Urban Habitat; International Building Code stair height"
+    "source": "Approximate figures after Council on Tall Buildings and Urban Habitat; International Building Code stair height"
   },
   {
     "ask": "If the Sun were a ball 1 meter wide, how many meters away would Neptune be?",
@@ -13,7 +13,7 @@
     "answer": 3240,
     "topic": "Space",
     "steps": ["Neptune is about 4.5 billion km from the Sun.", "That is about 3,240 Sun-widths."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many passengers pass through US airport security on an average day?",
@@ -21,7 +21,7 @@
     "answer": 2470000,
     "topic": "Everyday",
     "steps": ["The TSA screened about 900 million people in 2024.", "Divide by 365."],
-    "source": "US Transportation Security Administration"
+    "source": "Approximate figures after US Transportation Security Administration"
   },
   {
     "ask": "How many times would the people of the Netherlands fill Wembley Stadium?",
@@ -43,6 +43,6 @@
       "Only about 2.5% of Earth's water is fresh.",
       "Most of that is locked in ice and underground."
     ],
-    "source": "US Geological Survey"
+    "source": "Approximate figures after US Geological Survey"
   }
 ]

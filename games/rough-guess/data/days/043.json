@@ -16,7 +16,7 @@
     "answer": 110,
     "topic": "Money",
     "steps": ["A US bill is about 0.11 mm thick.", "Multiply by a million."],
-    "source": "US Bureau of Engraving and Printing"
+    "source": "Approximate figures after US Bureau of Engraving and Printing"
   },
   {
     "ask": "How many years would an airliner flying at 900 km/h need to travel from the Sun to Mercury?",
@@ -27,7 +27,7 @@
       "The distance is about 57.9 million km.",
       "At 900 km/h a plane covers about 7.9 million km a year."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many bathtubs of water does an Olympic swimming pool hold?",
@@ -38,7 +38,7 @@
       "An Olympic pool is 50 × 25 × 2 m, or 2.5 million liters.",
       "A bath takes about 150 liters."
     ],
-    "source": "World Aquatics pool rules"
+    "source": "Approximate figures after World Aquatics pool rules"
   },
   {
     "ask": "If the land of Brazil were shared equally, how many square meters would each person get?",

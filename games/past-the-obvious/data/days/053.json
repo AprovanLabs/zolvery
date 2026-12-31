@@ -60,12 +60,14 @@
       "Majuro",
       "Port Vila",
       "Nuku'alofa",
+      "Ngerulmud",
       "Honiara",
       "Funafuti",
+      "Yaren|yaren district",
       "Palikir",
       "Tarawa|south tarawa"
     ],
-    "others": "London|Washington, D.C.=washington|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City|Madrid|Athens|Cairo|Ottawa|Prague|Seoul|Warsaw|Kyiv=kiev|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Santiago|Manila|Ulaanbaatar=ulan bator|Ankara|Brasília|Riyadh|Sofia|Riga|Kampala|Monaco|Accra|Abuja|Nicosia|Amman|Dakar|Caracas|Harare|Tripoli|Rabat|Nassau|Muscat|Tunis|Panama City=panama|Asmara|Monrovia|Malé|Kigali|Vaduz|Bamako|Gaborone|Kuwait City=kuwait|Maputo|Andorra la Vella=andorra|Manama|Conakry|Lusaka|Port Louis|Juba|Dili|Banjul|Baku|Bridgetown|Praia|Lilongwe|Victoria|Maseru|São Tomé|Kinshasa|Bissau|Astana|Moroni|Tirana|Algiers|Doha|Roseau|Kingstown|San Marino"
+    "others": "London|Washington, D.C.=washington|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City|Amsterdam|Madrid|Athens|Cairo|Ottawa|Vienna|Prague|Seoul|Warsaw|Kyiv=kiev|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Jakarta=djakarta|Dhaka|Santiago|Tel Aviv|Manila|Ulaanbaatar=ulan bator|The Hague|Ankara|Brasília|Riyadh|Sofia|Riga|Pretoria|Yerevan|Zagreb|Kampala|Monaco|Bern=berne|Accra|Abuja|Nicosia|Amman|Dakar|Caracas|Harare|Tripoli|Khartoum|Rabat|Nassau|La Paz|Muscat|Tunis|Sanaa|Panama City=panama|Asmara|Monrovia|Abidjan|Malé|Kigali|Aden|Vaduz|Bamako|Gaborone|Kuwait City=kuwait|Maputo|Andorra la Vella=andorra|Manama|Conakry|Yaoundé|Dodoma|Lusaka|Port Louis|Juba|Mbabane|Dili|Banjul|Niamey|Malabo|Sucre|Baku|Bridgetown|Praia|Lilongwe|Victoria|Maseru|São Tomé|Kinshasa|Bissau|Astana|Moroni|Tirana|Ciudad de la Paz=oyala|Algiers|Doha|Roseau|Kingstown|Luxembourg|San Marino"
   },
   {
     "ask": "Name a US state with six letters or fewer",

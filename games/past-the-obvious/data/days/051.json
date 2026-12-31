@@ -80,9 +80,11 @@
       "Tallinn",
       "Bridgetown",
       "Belmopan",
+      "Yaren|yaren district",
       "Kingstown"
     ],
-    "others": "Washington, D.C.=washington|Paris|Tokyo|Rome|Beijing=peking|Mexico City|Madrid|Athens|Cairo|Ottawa|Canberra|Moscow|Vienna|Prague|Seoul|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Santiago|Manila|Ankara|Riyadh|Sofia|Vilnius|Tashkent|Riga|Beirut|Zagreb|Monaco|Accra|Abuja|Nicosia|Chișinău|Dakar|Harare|Rabat|Nassau|Tunis|Panama City=panama|Asmara|Malé|Bamako|Gaborone|Manama|Conakry|Yaoundé|Bangui|Juba|Dili|Banjul|Niamey|Managua|Apia|Lomé|Baku|Praia|Lilongwe|Tbilisi|Maseru|Bissau|Astana|Moroni|Honiara|Tirana|Minsk|St. George's|Algiers|Roseau|Luanda|Tarawa|San Marino"
+    "also": ["Cape Town", "Bloemfontein", "Abidjan", "Aden"],
+    "others": "Washington, D.C.=washington=dc|Paris|Tokyo|Rome|Beijing=peking|Mexico City|Amsterdam|Madrid|Athens|Cairo|Ottawa|Canberra|Vienna|Prague|Seoul|Kyiv=kiev|New Delhi=delhi|Oslo|Baghdad|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Santiago|Tel Aviv|Manila|The Hague|Ankara|Riyadh|Sofia|Vilnius|Tashkent|Riga|Beirut|Pretoria|Zagreb|Monaco|Accra|Abuja|Nicosia|Chișinău|Dakar|Harare|Rabat|Nassau|La Paz|Tunis|Sanaa|Panama City=panama|Asmara|Malé|Vaduz|Bamako|Gaborone|Andorra la Vella=andorra|Manama|Conakry|Yaoundé|N'Djamena|Dodoma|Bangui|Juba|Mbabane|Dili|Banjul|Suva|Niamey|Malabo|Managua|Sucre|Apia|Lomé|Baku|Praia|Lilongwe|Abu Dhabi|Tbilisi|Maseru|Bissau|Astana|Moroni|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|St. George's|Algiers|Doha|Roseau|Gitega|Luanda|Tarawa|Lobamba|San Marino"
   },
   {
     "ask": "Name a constellation that starts with A",

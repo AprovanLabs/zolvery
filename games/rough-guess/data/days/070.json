@@ -8,7 +8,7 @@
       "The Appalachian Trail is about 3,530 km long.",
       "A full-size school bus is about 12 m long."
     ],
-    "source": "Appalachian Trail Conservancy"
+    "source": "Approximate figures after Appalachian Trail Conservancy"
   },
   {
     "ask": "If the land of Indonesia were shared equally, how many square meters would each person get?",
@@ -28,7 +28,7 @@
     "answer": 1670,
     "topic": "Space",
     "steps": ["Earth's equator is about 40,075 km around.", "It turns once in about 24 hours."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many liters does a 100 square meter roof catch in a year with 800 mm of rain?",
@@ -36,7 +36,7 @@
     "answer": 80000,
     "topic": "Earth",
     "steps": ["1 mm of rain on 1 square meter is 1 liter.", "Multiply 800 by 100."],
-    "source": "UK Met Office"
+    "source": "Approximate figures after UK Met Office"
   },
   {
     "ask": "Running one 400 m lap a day, how many years would it take to cover the length of Earth's equator?",
@@ -44,6 +44,6 @@
     "answer": 274,
     "topic": "Sport",
     "steps": ["The equator is about 40,075 km, or 100,000 laps.", "Divide by 365 laps a year."],
-    "source": "NASA"
+    "source": "Approximate figures after NASA"
   }
 ]

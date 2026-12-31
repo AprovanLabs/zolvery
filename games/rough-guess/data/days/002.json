@@ -2,10 +2,13 @@
   {
     "ask": "About how many millimeters do fingernails grow in a decade?",
     "unit": "millimeters",
-    "answer": 417,
+    "answer": 416,
     "topic": "Body",
-    "steps": ["Fingernails grow about 3.5 mm a month.", "Count that over 3,652 days."],
-    "source": "Yaemsiri et al. 2010"
+    "steps": [
+      "Fingernails grow about 3.47 mm a month, or 0.114 mm a day.",
+      "Count that over 3,652 days."
+    ],
+    "source": "Approximate figures after Yaemsiri et al. 2010"
   },
   {
     "ask": "About how many liters of milk weigh as much as a fully loaded Boeing 747?",
@@ -16,7 +19,7 @@
       "A fully loaded Boeing 747 weighs about 400 tonnes.",
       "One liter weighs about 1.03 kg."
     ],
-    "source": "Boeing; USDA"
+    "source": "Approximate figures after Boeing; USDA"
   },
   {
     "ask": "How many times does Mars orbit the Sun during an 80-year human life?",
@@ -27,7 +30,7 @@
       "80 Earth years is about 29,200 days.",
       "One year on Mars lasts about 687 Earth days."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many times would the people of Italy fill Wembley Stadium?",

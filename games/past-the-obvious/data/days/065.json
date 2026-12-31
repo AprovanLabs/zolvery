@@ -24,7 +24,9 @@
       "Dakar",
       "Quito",
       "Rabat",
+      "La Paz",
       "Tunis",
+      "Sanaa",
       "Malé",
       "Vaduz",
       "Juba",
@@ -35,9 +37,11 @@
       "Baku",
       "Praia",
       "Minsk",
+      "Yaren|yaren district",
       "Doha"
     ],
-    "others": "London|Washington, D.C.=dc|Berlin|Beijing=peking|Mexico City=mexico|Madrid|Athens|Ottawa|Canberra|Moscow|Vienna|Prague|Warsaw|Lisbon|Dublin|New Delhi=delhi|Baghdad|Tehran|Nairobi|Havana|Bogotá|Manila|Ankara|Riyadh|Vilnius|Beirut|Yerevan|Zagreb|Monaco|Skopje|Nicosia|Caracas|Harare|Nassau|Muscat|Panama City=panama|Port Moresby=moresby|Asmara|Kigali|Bamako|Kuwait City=kuwait|Maputo|Andorra la Vella=andorra|Manama|Conakry|Lusaka|Bangui|Banjul|Niamey|Managua|Victoria|Maseru|Majuro|Bissau|Astana|Moroni|Honiara|Tirana|Algiers|Roseau|Palikir|Luanda|Tarawa"
+    "also": ["The Hague", "Aden", "Sucre"],
+    "others": "London|Washington, D.C.=dc|Berlin|Beijing=peking|Mexico City=mexico|Amsterdam|Madrid|Athens|Ottawa|Canberra|Moscow|Vienna|Prague|Warsaw|Lisbon|Dublin|New Delhi=delhi|Baghdad|Tehran|Nairobi|Havana|Jakarta=djakarta|Kuala Lumpur=kl|Bogotá|Manila|Ankara|Riyadh|Vilnius|Beirut|Yerevan|Zagreb|Kampala|Monaco|Skopje|Nicosia|Caracas|Harare|Nassau|Muscat|Panama City=panama|Port Moresby=moresby|Asmara|Abidjan|Kigali|Bamako|Kuwait City=kuwait|Maputo|Andorra la Vella=andorra|Manama|Conakry|Yaoundé|Dodoma|Lusaka|Bangui|Mbabane|Banjul|Niamey|Malabo|Managua|Sri Jayawardenepura Kotte=kotte|Victoria|Maseru|Majuro|Bissau|Astana|Moroni|Honiara|Tirana|Ciudad de la Paz=oyala|Algiers|Roseau|Palikir|Gitega|Luanda|Tarawa"
   },
   {
     "ask": "Name a county in Northern Ireland or Ulster",

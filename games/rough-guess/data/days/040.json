@@ -27,7 +27,7 @@
       "Hyperion, a coast redwood, is about 116 m tall.",
       "A London double-decker is about 4.4 m tall."
     ],
-    "source": "US National Park Service; Transport for London"
+    "source": "Approximate figures after US National Park Service; Transport for London"
   },
   {
     "ask": "How many 330 ml cans would it take to fill an Olympic swimming pool?",
@@ -38,7 +38,7 @@
       "An Olympic pool holds about 2.5 million liters.",
       "Three cans make about one liter."
     ],
-    "source": "World Aquatics pool rules"
+    "source": "Approximate figures after World Aquatics pool rules"
   },
   {
     "ask": "How many orbits did the Hubble Space Telescope complete in its first 30 years?",
@@ -49,6 +49,6 @@
       "Hubble circles Earth about every 95 minutes.",
       "That is about 15 orbits a day, or 5,500 a year."
     ],
-    "source": "NASA Hubble facts"
+    "source": "Approximate figures after NASA Hubble facts"
   }
 ]

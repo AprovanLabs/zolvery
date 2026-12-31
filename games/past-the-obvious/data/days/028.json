@@ -100,11 +100,14 @@
       "Bamako",
       "Maputo",
       "Paramaribo",
+      "Yamoussoukro",
       "Majuro",
+      "Porto-Novo",
       "Sarajevo",
       "San Marino|city of san marino"
     ],
-    "others": "London|Washington, D.C.=washington|Paris|Berlin|Rome|Beijing|Mexico City=mexico|Madrid|Athens|Ottawa|Canberra|Moscow|Prague|Bangkok|Seoul|Lisbon|Kyiv|Hanoi|Nairobi|Lima|Kabul|Dhaka|Bogotá|Manila|Singapore|Ankara|Riyadh|Sofia|Riga|Beirut|Kampala|Accra|Abuja|Nicosia|Amman|Dakar|Rabat|Ashgabat|Muscat|Tunis|Kingston|Panama City=panama|Asmara|Monrovia|Malé|Asunción|Thimphu|San José|Kuwait City=kuwait|Manama|Conakry|Lusaka|Juba|Dili|Banjul|Suva|Niamey|Apia|Lomé|Baku|Praia|Victoria|Maseru|São Tomé|Kinshasa|Astana|Moroni|Honiara|Tirana|Doha|Roseau|Kingstown"
+    "also": ["Colombo", "Malabo"],
+    "others": "London|Washington, D.C.=washington|Paris|Berlin|Rome|Beijing|Mexico City=mexico|Amsterdam|Madrid|Athens|Ottawa|Canberra|Moscow|Prague|Bangkok|Seoul|Lisbon|Kyiv|Hanoi|Nairobi|Lima|Kabul|Dhaka|Kuala Lumpur=kl|Bogotá|Manila|Singapore|Ankara|Riyadh|Sofia|Riga|Beirut|Kampala|Accra|Abuja|Nicosia|Amman|Dakar|Khartoum|Rabat|Ashgabat|La Paz|Muscat|Tunis|Kingston|Panama City=panama|Asmara|Monrovia|Malé|Asunción|Thimphu|San José|Kuwait City=kuwait|Manama|Conakry|Dodoma|Lusaka|Juba|Mbabane|Dili|Banjul|Suva|Niamey|Sucre|Apia|Nusantara|Sri Jayawardenepura Kotte=kotte|Lomé|Baku|Praia|Victoria|Belmopan|Maseru|São Tomé|Kinshasa|Astana|Moroni|Honiara|Tirana|Cotonou|Ciudad de la Paz=oyala|Yaren|Doha|Roseau|Kingstown|Luanda|Lobamba"
   },
   {
     "ask": "Name a US vice president who took office in 1953 or later",

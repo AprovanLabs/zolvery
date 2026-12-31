@@ -19,7 +19,7 @@
     "steps": [
       "New Zealand has about 5.08 million people.",
       "About 11.6 babies are born each year per 1,000 people.",
-      "Divide the yearly total by 365."
+      "That is about 58,800 a year. Divide by 365."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },
@@ -29,7 +29,7 @@
     "answer": 858000,
     "topic": "Space",
     "steps": ["Earth orbits the Sun at about 30 km per second.", "Eight hours is 28,800 seconds."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many parking spaces would cover Texas?",
@@ -40,7 +40,7 @@
       "Texas has about 677,000 square km of land.",
       "A parking space is about 15 square meters, with no room left for lanes."
     ],
-    "source": "US Census Bureau land area; parking space of about 15 m²"
+    "source": "Approximate figures after US Census Bureau land area; parking space of about 15 m²"
   },
   {
     "ask": "How many tonnes of food does an African elephant eat in a year?",
@@ -48,6 +48,6 @@
     "answer": 54.8,
     "topic": "Nature",
     "steps": ["An adult eats around 150 kg of plants a day.", "Multiply by 365."],
-    "source": "Smithsonian National Zoo"
+    "source": "Approximate figures after Smithsonian National Zoo"
   }
 ]

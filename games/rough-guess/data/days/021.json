@@ -8,7 +8,7 @@
       "The canyon averages about 1,600 m deep.",
       "The Statue of Liberty is 93 m from ground to torch."
     ],
-    "source": "US National Park Service"
+    "source": "Approximate figures after US National Park Service"
   },
   {
     "ask": "How many 10-watt bulbs running all year match the electricity New Zealand uses per person?",
@@ -27,7 +27,7 @@
     "answer": 60,
     "topic": "Space",
     "steps": ["GPS satellites orbit about 20,200 km up.", "Each one circles Earth twice a day."],
-    "source": "US Space Force, GPS.gov"
+    "source": "Approximate figures after US Space Force, GPS.gov"
   },
   {
     "ask": "Walking 6 hours a day, how many days would it take to cover the distance from Montreal to Houston?",

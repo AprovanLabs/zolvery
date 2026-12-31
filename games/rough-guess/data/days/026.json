@@ -19,7 +19,7 @@
       "Hawaii has about 16,635 square km of land.",
       "That is 4 million people per square km."
     ],
-    "source": "US Census Bureau land area; 4 people per square meter"
+    "source": "Approximate figures after US Census Bureau land area; 4 people per square meter"
   },
   {
     "ask": "How many Olympic swimming pools could the flow of Niagara Falls fill in one hour?",
@@ -30,7 +30,7 @@
       "Niagara Falls carries about 2,400 cubic meters of water a second.",
       "An Olympic pool holds about 2,500 cubic meters."
     ],
-    "source": "US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
+    "source": "Approximate figures after US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
   },
   {
     "ask": "Drifting nonstop at 10 km/h in a balloon, how many days would the trip from Anchorage to Miami take?",

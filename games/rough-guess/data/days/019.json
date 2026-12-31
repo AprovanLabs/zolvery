@@ -31,7 +31,7 @@
       "English Wikipedia has about 7 million articles.",
       "You would read 144 a day, about 52,600 a year."
     ],
-    "source": "Wikipedia size statistics"
+    "source": "Approximate figures after Wikipedia size statistics"
   },
   {
     "ask": "Counting one star per second, how many years would it take to count 100 billion stars in the Milky Way?",
@@ -42,7 +42,7 @@
       "A year has about 31.6 million seconds.",
       "A billion seconds is about 32 years, so multiply by 100."
     ],
-    "source": "NASA"
+    "source": "Approximate figures after NASA"
   },
   {
     "ask": "At a cheetah's top speed, how many seconds would a 100-meter dash take?",
@@ -50,6 +50,6 @@
     "answer": 3.6,
     "topic": "Nature",
     "steps": ["A cheetah can reach about 100 km/h.", "That is about 28 meters per second."],
-    "source": "Smithsonian National Zoo"
+    "source": "Approximate figures after Smithsonian National Zoo"
   }
 ]

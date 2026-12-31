@@ -16,7 +16,7 @@
     "answer": 4050,
     "topic": "Measure",
     "steps": ["A hippopotamus weighs about 1,500 kg.", "One can weighs about 370 grams."],
-    "source": "San Diego Zoo; 355 ml can"
+    "source": "Approximate figures after San Diego Zoo; 355 ml can"
   },
   {
     "ask": "How many square meters of forest does Italy have per person?",
@@ -47,6 +47,6 @@
       "Each ball is 4 cm across, about 33.5 cubic cm.",
       "Loosely packed balls fill about 60% of the space."
     ],
-    "source": "ITTF ball size; random packing of spheres"
+    "source": "Approximate figures after ITTF ball size; random packing of spheres"
   }
 ]

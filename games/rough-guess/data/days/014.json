@@ -5,7 +5,7 @@
     "answer": 257000000,
     "topic": "Space",
     "steps": ["At about 30 km/s, Earth covers 2.6 million km a day.", "Count that over 100 days."],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many liters of saliva does a person make in a decade?",
@@ -13,7 +13,7 @@
     "answer": 3650,
     "topic": "Body",
     "steps": ["People produce around 1 liter of saliva a day.", "A decade is about 3,650 days."],
-    "source": "Iorgulescu 2009, Journal of Medicine and Life"
+    "source": "Approximate figures after Iorgulescu 2009, Journal of Medicine and Life"
   },
   {
     "ask": "How many hours would sound take to travel once around the equator?",
@@ -21,7 +21,7 @@
     "answer": 32.5,
     "topic": "Earth",
     "steps": ["The equator is about 40,075 km.", "Sound travels about 1,235 km/h."],
-    "source": "NASA"
+    "source": "Approximate figures after NASA"
   },
   {
     "ask": "How many babies are born in the United States on an average day?",
@@ -31,7 +31,7 @@
     "steps": [
       "The United States has about 334 million people.",
       "About 11 babies are born each year per 1,000 people.",
-      "Divide the yearly total by 365."
+      "That is about 3.67 million a year. Divide by 365."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },

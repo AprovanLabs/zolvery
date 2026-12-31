@@ -8,7 +8,7 @@
       "Neptune is about 4.52 billion km from the Sun.",
       "Light travels about 300,000 km per second."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "If everyone in Finland stood shoulder to shoulder in one line, how many kilometers long would it be?",
@@ -28,7 +28,7 @@
     "answer": 103000,
     "topic": "Measure",
     "steps": ["An African elephant weighs about 6,000 kg.", "One ball weighs about 58 grams."],
-    "source": "San Diego Zoo; ITF"
+    "source": "Approximate figures after San Diego Zoo; ITF"
   },
   {
     "ask": "How many kilograms do 100,000 sheets of standard A4 office paper weigh?",
@@ -39,7 +39,7 @@
       "A4 is one sixteenth of a square meter.",
       "At 80 grams per square meter, each sheet weighs 5 grams."
     ],
-    "source": "ISO 216 paper sizes"
+    "source": "Approximate figures after ISO 216 paper sizes"
   },
   {
     "ask": "Spending 6 hours in class for 180 days a year, how many hours of class is 12 years of school?",

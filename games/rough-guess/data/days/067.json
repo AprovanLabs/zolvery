@@ -5,7 +5,7 @@
     "answer": 2140,
     "topic": "Nature",
     "steps": ["A large blue whale weighs about 150 tonnes.", "An adult human weighs about 70 kg."],
-    "source": "NOAA Fisheries"
+    "source": "Approximate figures after NOAA Fisheries"
   },
   {
     "ask": "If everyone in Norway stood shoulder to shoulder in one line, how many kilometers long would it be?",
@@ -40,7 +40,7 @@
       "Its equator is about 156,000 km around.",
       "At 100 km/h you cover 2,400 km a day."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many Olympic swimming pools could the flow of the Danube fill in one hour?",
@@ -51,6 +51,6 @@
       "The Danube carries about 6,500 cubic meters of water a second.",
       "An Olympic pool holds about 2,500 cubic meters."
     ],
-    "source": "US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
+    "source": "Approximate figures after US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
   }
 ]

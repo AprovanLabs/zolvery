@@ -158,6 +158,7 @@
       "Bamako",
       "Maputo",
       "Manama",
+      "Dodoma",
       "Lusaka",
       "Bangui",
       "Banjul",
@@ -169,10 +170,12 @@
       "Moroni",
       "Tirana",
       "Roseau",
+      "Gitega",
       "Luanda",
       "Tarawa|south tarawa"
     ],
-    "others": "Washington, D.C.|Paris|Tokyo|Rome|Beijing=peking|Mexico City=mexico|Cairo|Canberra|Bangkok|Seoul|Budapest|Stockholm|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Nairobi|Lima|Kabul|Dhaka|Belgrade|Santiago|Damascus|Sofia|Vilnius|Tashkent|Riga|Yerevan|Kathmandu=katmandu|Kampala|Bern=berne|Accra|Abuja|Nicosia|Amman|Dakar|Caracas|Quito|Rabat|Ashgabat|Tunis|Vientiane|Panama City=panama|Port Moresby=moresby|Monrovia|Dushanbe|Malé|Vaduz|Thimphu|San José|Gaborone|Kuwait City=kuwait|Andorra la Vella=andorra|Conakry|Yaoundé|Juba|Dili|Suva|Tallinn|Managua|Apia|Baku|Praia|Tbilisi|São Tomé|Kinshasa|Sarajevo|St. John's|Honiara|Minsk|Ljubljana|Algiers|Doha|Palikir"
+    "also": ["Malabo"],
+    "others": "Washington, D.C.|Paris|Tokyo|Rome|Beijing=peking|Mexico City=mexico|Amsterdam|Cairo|Canberra|Bangkok|Seoul|Budapest|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Nairobi|Lima|Kabul|Jerusalem|Jakarta=djakarta|Dhaka|Belgrade|Santiago|Tel Aviv|Damascus|The Hague|Sofia|Vilnius|Tashkent|Riga|Yerevan|Kathmandu=katmandu|Kampala|Bern=berne|Accra|Abuja|Nicosia|Amman|Dakar|Caracas|Khartoum|Quito|Rabat|Colombo|Ashgabat|La Paz|Tunis|Sanaa|Vientiane|Panama City=panama|Port Moresby=moresby|Monrovia|Dushanbe|Abidjan|Malé|Aden|Vaduz|Thimphu|San José|Gaborone|Kuwait City=kuwait|Andorra la Vella=andorra|Conakry|Yaoundé|Juba|Mbabane|Dili|Suva|Tallinn|Managua|Sucre|Apia|Nusantara|Sri Jayawardenepura Kotte=kotte|Lomé|Baku|Praia|Belmopan|Tbilisi|São Tomé|Kinshasa|Sarajevo|St. John's|Honiara|Cotonou|Ciudad de la Paz=oyala|Minsk|Ljubljana|Yaren|Algiers|Doha|Palikir|Lobamba"
   },
   {
     "ask": "Name a Star Trek film",

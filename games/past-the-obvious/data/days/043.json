@@ -61,6 +61,7 @@
       "London",
       "Lisbon",
       "Lima",
+      "La Paz",
       "Lusaka",
       "Libreville",
       "Lomé",
@@ -69,7 +70,8 @@
       "Luanda",
       "Luxembourg|luxembourg city"
     ],
-    "others": "Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City=mexico|Madrid|Athens|Cairo|Ottawa|Canberra|Seoul|Warsaw|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Nairobi|Kabul|Havana|Dhaka|Manila|Ulaanbaatar=ulan bator|Ankara|Sofia|Vilnius|Riga|Wellington|Kathmandu=katmandu|Kampala|Monaco|Bern|Abuja|Nicosia|Amman|Dakar|Nassau|Muscat|Tunis|Windhoek|Panama City=panama|Asmara|Malé|Kigali|Vaduz|Bamako|Kuwait City=kuwait|Andorra la Vella=andorra|Manama|Yaoundé|Bangui|Juba|Dili|Banjul|Suva|Niamey|Managua|Apia|Baku|Praia|Tbilisi|Maseru|Bissau|Astana|Moroni|Tirana|Minsk|Doha|Roseau"
+    "also": ["Lobamba"],
+    "others": "Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City=mexico|Amsterdam|Madrid|Athens|Cairo|Ottawa|Seoul|Warsaw|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Hanoi|Nairobi|Kabul|Havana|Dhaka|Kuala Lumpur=kl|Manila|Ulaanbaatar=ulan bator|Ankara|Sofia|Vilnius|Riga|Wellington|Kathmandu=katmandu|Kampala|Monaco|Bern|Accra|Abuja|Nicosia|Amman|Dakar|Rabat|Colombo|Nassau|Muscat|Tunis|Sanaa|Windhoek|Panama City=panama|Asmara|Abidjan|Malé|Kigali|Aden|Vaduz|Bamako|Kuwait City=kuwait|Andorra la Vella=andorra|Manama|Yaoundé|Dodoma|Bangui|Juba|Mbabane|Dili|Banjul|Suva|Niamey|Malabo|Managua|Apia|Sri Jayawardenepura Kotte=kotte|Baku|Praia|Belmopan|Tbilisi|Maseru|Bissau|Astana|Ngerulmud|Moroni|Tirana|Ciudad de la Paz=oyala|Minsk|Doha|Roseau"
   },
   {
     "ask": "Name a US state that starts with M",

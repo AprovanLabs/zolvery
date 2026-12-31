@@ -9,6 +9,7 @@
       "Vienna",
       "Lima",
       "Havana",
+      "Jakarta|djakarta",
       "Dhaka",
       "Bogotá",
       "Manila",
@@ -18,11 +19,13 @@
       "Brasília",
       "Sofia",
       "Riga",
+      "Pretoria",
       "Kampala",
       "Accra",
       "Abuja",
       "Nicosia",
       "Valletta",
+      "Sanaa",
       "Podgorica",
       "Asmara",
       "Monrovia",
@@ -30,6 +33,7 @@
       "Tegucigalpa",
       "Manama",
       "N'Djamena",
+      "Dodoma",
       "Lusaka",
       "Juba",
       "Suva",
@@ -45,10 +49,12 @@
       "Tirana",
       "Ljubljana",
       "Doha",
+      "Gitega",
       "Luanda",
       "Tarawa|south tarawa"
     ],
-    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Madrid|Athens|Cairo|Moscow|Prague|Bangkok|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Baghdad|Tehran|Hanoi|Nairobi|Kabul|Helsinki|Santiago|Singapore|Ulaanbaatar=ulan bator|Riyadh|Vilnius|Tashkent|Beirut|Yerevan|Kathmandu=katmandu|Islamabad|Zagreb|Monaco|Bern|Chișinău=kishinev|Amman|Dakar|Caracas|Harare|Tripoli|Quito|Rabat|Ashgabat|Nassau|Muscat|Tunis|Vientiane|Panama City=panama|Malé|Asunción|Kigali|Guatemala City=guatemala|Vaduz|Bamako|San José|Gaborone|Kuwait City=kuwait|Maputo|Conakry|Yaoundé|Bangui|Port Louis|Dili|Banjul|Niamey|Tallinn|Lomé|Baku|Tbilisi|Maseru|São Tomé|Majuro|Bissau|Moroni|Minsk|Castries|Algiers|Roseau|Palikir|San Marino"
+    "also": ["Bujumbura", "Nusantara", "Putrajaya", "Lobamba"],
+    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Amsterdam|Madrid|Athens|Cairo|Moscow|Prague|Bangkok|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Baghdad|Tehran|Hanoi|Nairobi|Kabul|Helsinki|Cape Town|Kuala Lumpur=kl|Santiago|Tel Aviv|Singapore|Ulaanbaatar=ulan bator|The Hague|Riyadh|Vilnius|Tashkent|Beirut|Yerevan|Kathmandu=katmandu|Islamabad|Zagreb|Monaco|Bern|Chișinău=kishinev|Amman|Dakar|Caracas|Harare|Tripoli|Quito|Rabat|Colombo|Ashgabat|Nassau|La Paz|Muscat|Tunis|Vientiane|Panama City=panama|Abidjan|Malé|Asunción|Kigali|Guatemala City=guatemala|Aden|Vaduz|Bamako|San José|Gaborone|Kuwait City=kuwait|Maputo|Conakry|Yaoundé|Bangui|Port Louis|Mbabane|Dili|Banjul|Niamey|Malabo|Tallinn|Sucre|Sri Jayawardenepura Kotte=kotte|Lomé|Baku|Belmopan|Tbilisi|Maseru|São Tomé|Majuro|Bissau|Moroni|Ciudad de la Paz=oyala|Minsk|Castries|Yaren|Algiers|Roseau|Palikir|San Marino"
   },
   {
     "ask": "Name a US president whose first name was William, George, or Franklin",

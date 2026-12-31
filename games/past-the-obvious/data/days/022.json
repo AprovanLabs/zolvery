@@ -163,12 +163,15 @@
       "Croatia",
       "Hungary",
       "Cyprus",
+      "Lithuania",
       "Bulgaria",
       "Luxembourg",
+      "Estonia",
+      "Latvia",
       "Slovenia",
       "Slovakia",
       "Malta"
     ],
-    "others": "United States=usa=america|United Kingdom=britain|India|China=prc|Japan|Australia|Canada|Mexico|Egypt|Brazil|Russia|Israel|Turkey=turkiye|Singapore|Indonesia|Iran=persia|New Zealand=aotearoa|Pakistan|Vietnam|Ukraine|North Korea=dprk|Switzerland|Malaysia|Thailand=siam|Norway|Nigeria|Colombia=columbia|Iceland|Mongolia|Chile|Lebanon|Nepal|Haiti|Iraq|Ghana|Somalia|Kenya|Peru|Libya|Jamaica|Uganda|Costa Rica|Ecuador|Panama|Georgia|United Arab Emirates=uae=emirates|Serbia|Sri Lanka=ceylon|Democratic Republic of the Congo=drc=zaire|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Syria|Estonia|Latvia|Andorra|Dominican Republic=dr|Jordan|Qatar|Sudan|Yemen|Fiji|Liberia|Rwanda|Tunisia|Angola|Bahrain|Bolivia|East Timor=timor|Oman|San Marino|Uruguay|Senegal|Kuwait|Nauru|Cameroon|Mali|Nicaragua|Vanuatu|Trinidad and Tobago=trinidad|Gambia|Niger|Zambia|Burundi|Central African Republic=car|Honduras|Paraguay|Palau|Grenada|Samoa|Guinea|Saint Lucia|Dominica|Malawi|Tonga|Tuvalu|Antigua and Barbuda=antigua|Albania|Armenia|Mauritius|Myanmar=burma|Belarus|Guyana|Cambodia|Eritrea|Maldives|Bhutan|North Macedonia=macedonia|Papua New Guinea=png|Brunei|Moldova|Laos=lao|Namibia|Belize|Suriname|Eswatini|Benin|Gabon"
+    "others": "United States=usa=america|United Kingdom=britain|India|China=prc|Japan|Australia|Canada|Mexico|Egypt|Brazil|Russia|Israel|Turkey=turkiye|Singapore|Indonesia|Iran=persia|New Zealand=aotearoa|Pakistan|Vietnam|Ukraine|North Korea=dprk|Switzerland|Malaysia|Thailand=siam|Norway|Nigeria|Ethiopia|Colombia=columbia|Iceland|Mongolia|Chile|Lebanon|Nepal|Haiti|Iraq|Ghana|Somalia|Kenya|Peru|Libya|Jamaica|Uganda|Costa Rica|Ecuador|Panama|Georgia|United Arab Emirates=uae=emirates|Serbia|Sri Lanka=ceylon|Democratic Republic of the Congo=drc=zaire|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Syria|Andorra|Dominican Republic=dr|Jordan|Qatar|Sudan|Yemen|Fiji|Liberia|Mauritania|Rwanda|Tunisia|Angola|Bahrain|Bolivia|East Timor=timor|Oman|San Marino|Uruguay|Senegal|Kuwait|Nauru|Cameroon|Mali|Nicaragua|Vanuatu|Trinidad and Tobago=trinidad|Gambia|Niger|Zambia|Burundi|Central African Republic=car|Honduras|Lesotho|Paraguay|Palau|Grenada|Samoa|Guinea|Saint Lucia|Dominica|Malawi|Tonga|Tuvalu|São Tomé and Príncipe=sao tome|Antigua and Barbuda=antigua|Albania|Armenia|Mauritius|Myanmar=burma|Belarus|Guyana|Cambodia|Eritrea|Maldives|Bhutan|North Macedonia=macedonia|Papua New Guinea=png|Brunei|Moldova|Laos=lao|Namibia|Belize|Suriname|Eswatini|Botswana|Benin|Gabon"
   }
 ]

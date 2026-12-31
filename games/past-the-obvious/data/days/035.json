@@ -330,6 +330,7 @@
       "Paris",
       "Berlin",
       "Rome",
+      "Amsterdam",
       "Madrid",
       "Athens",
       "Vienna",
@@ -368,7 +369,7 @@
       "Luxembourg|luxembourg city",
       "San Marino|city of san marino"
     ],
-    "also": ["Moscow", "Ankara", "Yerevan", "Nicosia", "Baku", "Tbilisi", "Astana"],
-    "others": "Washington, D.C.|Tokyo|Beijing=peking|Mexico City=mexico|Cairo|Ottawa|Canberra|Bangkok|Seoul|New Delhi=delhi|Baghdad|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Bogotá|Santiago|Manila|Singapore|Ulaanbaatar=ulan bator|Brasília|Riyadh|Tashkent|Beirut|Islamabad|Kampala|Accra|Abuja|Amman|Dakar|Caracas|Harare|Tripoli|Bishkek|Quito|Rabat|Ashgabat|Nassau|Muscat|Tunis|Windhoek|Vientiane|Panama City=panama|Port Moresby=moresby|Asmara|Monrovia|Dushanbe|Malé|Asunción|Kigali|Bamako|San José|Gaborone|Kuwait City=kuwait|Maputo|Manama|Conakry|Yaoundé|Lusaka|Bangui|Juba|Dili|Banjul|Suva|Niamey|Managua|Apia|Lomé|Praia|Victoria|Maseru|São Tomé|Majuro|Kinshasa|St. John's|Bissau|Moroni|Honiara|Castries|Algiers|Doha|Roseau|Palikir|Luanda|Tarawa"
+    "also": ["Moscow", "The Hague", "Ankara", "Yerevan", "Nicosia", "Baku", "Tbilisi", "Astana"],
+    "others": "Washington, D.C.|Tokyo|Beijing=peking|Mexico City=mexico|Cairo|Ottawa|Canberra|Bangkok|Seoul|New Delhi=delhi|Baghdad|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Jakarta=djakarta|Dhaka|Kuala Lumpur=kl|Bogotá|Santiago|Tel Aviv|Manila|Singapore|Ulaanbaatar=ulan bator|Brasília|Riyadh|Tashkent|Beirut|Islamabad|Kampala|Accra|Abuja|Amman|Dakar|Caracas|Harare|Tripoli|Bishkek|Quito|Rabat|Colombo|Ashgabat|Nassau|La Paz|Muscat|Tunis|Sanaa|Windhoek|Vientiane|Panama City=panama|Port Moresby=moresby|Asmara|Monrovia|Dushanbe|Abidjan|Malé|Asunción|Kigali|Aden|Bamako|San José|Gaborone|Kuwait City=kuwait|Maputo|Manama|Conakry|Yaoundé|Dodoma|Lusaka|Bangui|Juba|Dili|Banjul|Suva|Niamey|Malabo|Managua|Sucre|Apia|Nusantara|Sri Jayawardenepura Kotte=kotte|Lomé|Praia|Victoria|Maseru|São Tomé|Majuro|Kinshasa|St. John's|Bissau|Ngerulmud|Moroni|Honiara|Cotonou|Ciudad de la Paz=oyala|Castries|Yaren|Algiers|Doha|Roseau|Palikir|Gitega|Luanda|Tarawa"
   }
 ]

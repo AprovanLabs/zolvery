@@ -174,7 +174,9 @@
       "Mexico City|mexico",
       "New Delhi|delhi",
       "Buenos Aires",
+      "Kuala Lumpur|kl",
       "Addis Ababa",
+      "La Paz",
       "Santo Domingo",
       "Port-au-Prince",
       "Panama City|panama",
@@ -187,15 +189,19 @@
       "Bandar Seri Begawan",
       "Port of Spain",
       "Port Louis",
+      "Sri Jayawardenepura Kotte|kotte|sri jayewardenepura kotte|jayawardenepura kotte",
       "Abu Dhabi",
       "São Tomé",
       "Port Vila",
+      "Porto-Novo",
       "St. John's",
+      "Ciudad de la Paz|oyala|djibloho",
       "St. George's",
       "Phnom Penh",
       "San Marino|city of san marino"
     ],
-    "others": "London|Paris|Berlin|Tokyo|Rome|Beijing|Madrid|Athens|Cairo|Ottawa|Canberra|Moscow|Seoul|Dublin|Kyiv=kiev|Baghdad|Hanoi|Nairobi|Lima|Kabul|Havana|Helsinki|Dhaka|Bogotá|Santiago|Manila|Singapore|Ankara|Riyadh|Beirut|Wellington|Islamabad|Kampala|Monaco|Skopje|Nicosia|Amman|Dakar|Harare|Tripoli|Quito|Nassau|Muscat|Tunis|Windhoek|Kingston|Georgetown|Asmara|Monrovia|Dushanbe|Malé|Asunción|Kigali|Bamako|Maputo|Manama|Conakry|Yaoundé|Lusaka|Bangui|Dili|Niamey|Managua|Apia|Lomé|Baku|Praia|Lilongwe|Victoria|Maseru|Sarajevo|Bissau|Astana|Moroni|Honiara|Tirana|Doha|Roseau|Palikir|Kingstown|Luanda|Tarawa"
+    "also": ["Cape Town", "Tel Aviv"],
+    "others": "London|Paris|Berlin|Tokyo|Rome|Beijing|Amsterdam|Madrid|Athens|Cairo|Ottawa|Canberra|Moscow|Vienna|Seoul|Dublin|Kyiv=kiev|Oslo|Baghdad|Hanoi|Nairobi|Lima|Kabul|Havana|Helsinki|Dhaka|Bogotá|Santiago|Manila|Singapore|The Hague|Ankara|Riyadh|Sofia|Beirut|Pretoria|Wellington|Islamabad|Kampala|Monaco|Skopje|Accra|Abuja|Nicosia|Amman|Dakar|Harare|Tripoli|Valletta|Quito|Rabat|Nassau|Muscat|Tunis|Sanaa|Windhoek|Kingston|Georgetown|Asmara|Monrovia|Dushanbe|Abidjan|Malé|Asunción|Naypyidaw=nay pyi taw=naypyitaw|Kigali|Aden|Vaduz|Bamako|Maputo|Manama|Conakry|Freetown|Yaoundé|Dodoma|Lusaka|Bangui|Mbabane|Dili|Niamey|Malabo|Tallinn|Managua|Apia|Nusantara|Lomé|Baku|Praia|Lilongwe|Victoria|Belmopan|Maseru|Sarajevo|Djibouti|Bissau|Astana|Moroni|Honiara|Tirana|Yaren|Algiers|Doha|Roseau|Palikir|Gitega|Kingstown|Luanda|Tarawa|Lobamba"
   },
   {
     "ask": "Name a chemical element that starts with C",

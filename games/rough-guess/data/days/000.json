@@ -5,7 +5,7 @@
     "answer": 177000000,
     "topic": "Measure",
     "steps": ["The Eiffel Tower weighs about 10,100 tonnes.", "One egg weighs about 57 grams."],
-    "source": "Eiffel Tower official site; USDA"
+    "source": "Approximate figures after Eiffel Tower official site; USDA"
   },
   {
     "ask": "How many kilometers does a professional midfielder run over a 38-game season?",
@@ -33,8 +33,8 @@
     "topic": "Earth",
     "steps": [
       "About 26.3% of Turkey's 770,000 square kilometers is arable cropland.",
-      "Turkey has about 85 million people.",
-      "Each square kilometer is a million square meters."
+      "That is 202,000 square kilometers, each a million square meters.",
+      "Turkey has about 85 million people."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },
@@ -44,6 +44,6 @@
     "answer": 7.5,
     "topic": "Body",
     "steps": ["Hair grows about 1.25 cm a month, or 15 cm a year.", "Multiply by 50."],
-    "source": "American Academy of Dermatology"
+    "source": "Approximate figures after American Academy of Dermatology"
   }
 ]

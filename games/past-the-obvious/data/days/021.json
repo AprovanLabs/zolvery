@@ -29,12 +29,14 @@
       "On Beyond Zebra!",
       "I Had Trouble in Getting to Solla Sollew",
       "Daisy-Head Mayzie",
+      "The Cat's Quizzer",
       "There's a Wocket in My Pocket!",
       "The King's Stilts",
       "If I Ran the Circus",
       "McElligot's Pool",
       "Marvin K. Mooney Will You Please Go Now!",
       "I Can Read with My Eyes Shut!",
+      "Happy Birthday to You!",
       "Hop on Pop",
       "Mr. Brown Can Moo! Can You?",
       "Oh, the Thinks You Can Think!",
@@ -53,8 +55,14 @@
       "Great Day for Up!",
       "What Pet Should I Get?",
       "The Shape of Me and Other Stuff|shape of me n other stuff",
+      "My Book about ME",
       "I Wish That I Had Duck Feet",
       "Come over to My House"
+    ],
+    "also": [
+      "Horton and the Kwuggerbug and More Lost Stories|horton and the kwuggerbug|horton n the kwuggerbug n more lost stories",
+      "Hooray for Diffendoofer Day!",
+      "The Bippolo Seed and Other Lost Stories|bippolo seed|bippolo seed n other lost stories"
     ]
   },
   {
@@ -136,7 +144,7 @@
       "Sarajevo",
       "San Marino|city of san marino"
     ],
-    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Beijing=peking|Mexico City=mexico|Madrid|Athens|Cairo|Ottawa|Canberra|Prague|Seoul|Lisbon|Dublin|Kyiv=kiev|Oslo|Tehran|Hanoi|Lima|Kabul|Havana|Helsinki|Dhaka|Santiago|Manila|Singapore|Ankara|Riyadh|Yerevan|Zagreb|Bern=berne|Accra|Abuja|Nicosia|Chișinău=kishinev|Dakar|Caracas|Harare|Quito|Rabat|Nassau|Tunis|Vientiane|Port Moresby=moresby|Asmara|Monrovia|Malé|Asunción|Kigali|San José|Lusaka|Bangui|Juba|Dili|Suva|Niamey|Tallinn|Apia|Lomé|Baku|Praia|Tbilisi|Maseru|Majuro|Bissau|Astana|Moroni|Honiara|Tirana|Minsk|Algiers|Doha|Roseau|Luanda|Tarawa"
+    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Beijing=peking|Mexico City=mexico|Amsterdam|Madrid|Athens|Cairo|Ottawa|Prague|Seoul|Lisbon|Dublin|Kyiv=kiev|Oslo|Tehran|Hanoi|Lima|Kabul|Havana|Helsinki|Dhaka|Santiago|Tel Aviv|Manila|Singapore|The Hague|Ankara|Riyadh|Yerevan|Zagreb|Bern=berne|Accra|Abuja|Nicosia|Chișinău=kishinev|Dakar|Caracas|Harare|Quito|Rabat|Nassau|La Paz|Tunis|Sanaa|Vientiane|Port Moresby=moresby|Asmara|Monrovia|Malé|Asunción|Kigali|Aden|San José|Lusaka|Bangui|Juba|Dili|Suva|Niamey|Tallinn|Sucre|Apia|Nusantara|Sri Jayawardenepura Kotte=kotte|Lomé|Baku|Praia|Tbilisi|Maseru|Majuro|Bissau|Astana|Moroni|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|Yaren|Algiers|Doha|Roseau|Gitega|Luanda|Tarawa"
   },
   {
     "ask": "Name a prime minister of Canada",

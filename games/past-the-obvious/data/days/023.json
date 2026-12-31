@@ -11,6 +11,7 @@
       "Maputo",
       "N'Djamena",
       "Lusaka",
+      "Mbabane",
       "Niamey",
       "Libreville",
       "Lomé",
@@ -20,7 +21,8 @@
       "Mogadishu",
       "Luanda"
     ],
-    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City=mexico|Madrid|Athens|Cairo|Ottawa|Moscow|Vienna|Prague|Bangkok|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Lima|Kabul|Havana|Helsinki|Dhaka|Bogotá|Manila|Ankara|Brasília|Riyadh|Beirut|Yerevan|Wellington|Kathmandu=katmandu|Zagreb|Kampala|Monaco|Bern|Abuja|Nicosia|Chișinău=kishinev|Amman|Dakar|Harare|Tripoli|Quito|Nassau|Muscat|Panama City=panama|Port Moresby=moresby|Asmara|Malé|Kigali|Vaduz|Bamako|Thimphu|Gaborone|Kuwait City=kuwait|Andorra la Vella=andorra|Manama|Conakry|Yaoundé|Bangui|Dili|Banjul|Suva|Managua|Baku|Victoria|São Tomé|Majuro|Port Vila|Bissau|Astana|Honiara|Tirana|Minsk|Algiers|Doha|Roseau|Palikir|San Marino"
+    "also": ["Malabo", "Lobamba"],
+    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City=mexico|Amsterdam|Madrid|Athens|Cairo|Ottawa|Canberra|Moscow|Vienna|Prague|Bangkok|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Lima|Kabul|Havana|Jerusalem|Helsinki|Dhaka|Kuala Lumpur=kl|Bogotá|Manila|The Hague|Ankara|Brasília|Riyadh|Beirut|Yerevan|Wellington|Kathmandu=katmandu|Zagreb|Kampala|Monaco|Bern|Abuja|Nicosia|Chișinău=kishinev|Amman|Dakar|Harare|Tripoli|Khartoum|Quito|Rabat|Colombo|Nassau|La Paz|Muscat|Sanaa|Panama City=panama|Port Moresby=moresby|Asmara|Abidjan|Malé|Kigali|Aden|Vaduz|Bamako|Thimphu|Gaborone|Kuwait City=kuwait|Andorra la Vella=andorra|Manama|Conakry|Yaoundé|Dodoma|Bangui|Dili|Banjul|Suva|Managua|Sucre|Sri Jayawardenepura Kotte=kotte|Baku|Victoria|Belmopan|São Tomé|Majuro|Port Vila|Bissau|Astana|Honiara|Tirana|Ciudad de la Paz=oyala|Minsk|Yaren|Algiers|Doha|Roseau|Palikir|Gitega|San Marino"
   },
   {
     "ask": "Name a US president whose first name was John or James",

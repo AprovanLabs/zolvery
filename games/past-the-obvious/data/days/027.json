@@ -144,6 +144,7 @@
       "Bissau",
       "Basseterre"
     ],
-    "others": "London|Washington, D.C.|Paris|Tokyo|Rome|Mexico City|Madrid|Athens|Cairo|Ottawa|Canberra|Moscow|Vienna|Prague|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Tehran|Hanoi|Nairobi|Lima|Kabul|Helsinki|Dhaka|Manila|Ankara|Sofia|Riga|Yerevan|Wellington|Islamabad|Zagreb|Kampala|Monaco|Skopje|Abuja|Chișinău=kishinev|Amman|Dakar|Quito|Rabat|Ashgabat|Nassau|Muscat|Tunis|Panama City=panama|Georgetown|Asmara|Dushanbe|Malé|Kigali|Vaduz|Gaborone|Kuwait City=kuwait|Maputo|Manama|Conakry|Lusaka|Juba|Suva|Niamey|Managua|Apia|Lomé|Abu Dhabi|Tbilisi|Maseru|São Tomé|Majuro|Moroni|Tirana|Minsk|Ljubljana|Castries|Algiers|Doha|Roseau|Palikir|Luanda"
+    "also": ["Bloemfontein", "Bujumbura"],
+    "others": "London|Washington, D.C.|Paris|Tokyo|Rome|Mexico City|Amsterdam|Madrid|Athens|Cairo|Ottawa|Canberra|Vienna|Prague|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Tehran|Hanoi|Nairobi|Lima|Kabul|Helsinki|Cape Town|Dhaka|Kuala Lumpur=kl|Manila|The Hague|Ankara|Sofia|Riga|Yerevan|Wellington|Islamabad|Zagreb|Kampala|Monaco|Skopje|Abuja|Chișinău=kishinev|Amman|Dakar|Quito|Rabat|Ashgabat|Nassau|Muscat|Tunis|Panama City=panama|Georgetown|Asmara|Dushanbe|Abidjan|Malé|Kigali|Aden|Vaduz|Gaborone|Kuwait City=kuwait|Maputo|Manama|Conakry|Dodoma|Lusaka|Juba|Mbabane|Suva|Niamey|Malabo|Managua|Sucre|Apia|Lomé|Abu Dhabi|Tbilisi|Maseru|São Tomé|Majuro|Moroni|Tirana|Ciudad de la Paz=oyala|Minsk|Ljubljana|Castries|Yaren|Algiers|Doha|Roseau|Palikir|Gitega|Luanda|Lobamba"
   }
 ]

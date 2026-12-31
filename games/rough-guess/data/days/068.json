@@ -19,7 +19,7 @@
       "The Congo River carries about 41,000 cubic meters of water a second.",
       "An Olympic pool holds about 2,500 cubic meters."
     ],
-    "source": "US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
+    "source": "Approximate figures after US Geological Survey and Britannica average flows; Olympic pool 2,500 m³"
   },
   {
     "ask": "A house mouse's heart beats about 600 times a minute. How many beats is that in a two-year life?",
@@ -27,7 +27,7 @@
     "answer": 631000000,
     "topic": "Nature",
     "steps": ["Two years is about 1.05 million minutes.", "Multiply by 600."],
-    "source": "Merck Veterinary Manual"
+    "source": "Approximate figures after Merck Veterinary Manual"
   },
   {
     "ask": "If Usain Bolt could hold his 100 m record pace for a whole marathon, how many minutes would it take?",
@@ -35,7 +35,7 @@
     "answer": 67.4,
     "topic": "Sport",
     "steps": ["His record is 9.58 seconds per 100 m.", "A marathon is about 422 of those."],
-    "source": "World Athletics"
+    "source": "Approximate figures after World Athletics"
   },
   {
     "ask": "About how many times do all the hearts in Switzerland beat in one minute?",

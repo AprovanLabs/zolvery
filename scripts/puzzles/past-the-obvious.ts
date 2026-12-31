@@ -1,6 +1,8 @@
 // Builds the daily sets of Past the Obvious. Closed lists come from
 // past-the-obvious.txt and from Wikidata (trivia/derived.ts). Answers are
 // ranked by recent English Wikipedia pageviews and adjusted by hand.
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   LONGEST,
   nameOf,
@@ -9,9 +11,12 @@ import {
   ROUNDS,
   readPrompts,
 } from '../../games/past-the-obvious/answers';
+import { keepPlaces, readDealt } from './facts/dealt';
+import { type Entry, entry, type List, listProblems, readLists } from './facts/lists';
 import { DERIVED } from './trivia/derived';
 import {
   dayKey,
+  format,
   items,
   resolveTitles,
   seeded,
@@ -22,91 +27,7 @@ import {
   writeData,
 } from './trivia/wiki';
 
-interface Entry {
-  name: string;
-  aliases: string[];
-  title: string;
-  tags: Set<string>;
-  maybe: Set<string>;
-  /** Accepted, but outside the stated list. */
-  extra?: boolean;
-  boost: number;
-  years: number[];
-  fame: number;
-}
-interface List {
-  id: string;
-  topic: string;
-  scope: string;
-  people: boolean;
-  wd: boolean;
-  nowiki?: boolean;
-  strip: string[];
-  entries: Entry[];
-  prompts: [string, string][];
-  starts?: [string, string, number];
-}
-
-const entry = (name: string, title = name): Entry => ({
-  name,
-  aliases: [],
-  title,
-  tags: new Set(),
-  maybe: new Set(),
-  boost: 0,
-  years: [],
-  fame: 0,
-});
-
-function readEntry(raw: string): Entry {
-  let t = raw.trim();
-  const tags = [...t.matchAll(/ #(\S+)/g)].map((m) => m[1]);
-  t = t.replace(/( #\S+)+$/, '');
-  let boost = 0;
-  let extra = false;
-  while (/^[+\-~]/.test(t)) {
-    if (t[0] === '~') extra = true;
-    else boost += t[0] === '+' ? 1 : -1;
-    t = t.slice(1);
-  }
-  const [left, title] = t.split(' @');
-  const [name, more] = left.split(' = ');
-  const e = entry(name.trim(), (title ?? name).trim());
-  e.aliases = more ? more.split(';').map((a) => a.trim()) : [];
-  e.boost = boost;
-  if (extra) e.extra = true;
-  for (const g of tags) (g.startsWith('~') ? e.maybe : e.tags).add(g.replace('~', ''));
-  return e;
-}
-
-const lists: List[] = [];
-for (const line of source('../past-the-obvious.txt').split('\n')) {
-  if (!line.trim() || line.startsWith('//')) continue;
-  const cur = lists[lists.length - 1];
-  if (line.startsWith('== ')) {
-    const [id, topic, scope, opts = ''] = line.slice(3).split(' | ');
-    const o = opts.split(' ');
-    lists.push({
-      id,
-      topic,
-      scope,
-      people: o.includes('people'),
-      wd: !o.includes('nowd'),
-      nowiki: o.includes('nowiki'),
-      strip: (o.find((x) => x.startsWith('strip=')) ?? '=')
-        .split('=')[1]
-        .split(',')
-        .filter(Boolean),
-      entries: [],
-      prompts: [],
-    });
-  } else if (line.startsWith('> '))
-    cur.prompts.push(line.slice(2).split(' | ') as [string, string]);
-  else if (line.startsWith('start: ')) {
-    const [what, letters, min] = line.slice(7).split(' | ');
-    cur.starts = [what, letters, Number(min)];
-  } else for (const part of line.split(' | ')) cur.entries.push(readEntry(part));
-}
+const lists = readLists(source('../past-the-obvious.txt'));
 
 // ---------- Fetched facts ----------
 
@@ -176,6 +97,17 @@ async function fetchAll(): Promise<Facts> {
     ]),
   ].sort();
 
+  const { want, withAliases } = listed();
+  for (const d of DERIVED)
+    for (const [t] of derived[d.id]) {
+      want.push(t);
+      if (d.people) withAliases.add(t);
+    }
+  want.push(...elements.map((e) => e[2]), ...stars);
+  return { derived, elements, stars, about: await fetchAbout(want, withAliases) };
+}
+
+function listed() {
   const want: string[] = [];
   const withAliases = new Set<string>();
   for (const l of lists)
@@ -184,12 +116,10 @@ async function fetchAll(): Promise<Facts> {
         want.push(e.title);
         if (l.wd) withAliases.add(e.title);
       }
-  for (const d of DERIVED)
-    for (const [t] of derived[d.id]) {
-      want.push(t);
-      if (d.people) withAliases.add(t);
-    }
-  want.push(...elements.map((e) => e[2]), ...stars);
+  return { want, withAliases };
+}
+
+async function fetchAbout(want: string[], withAliases: Set<string>) {
   const real = await resolveTitles(want);
   const got = await items([...real.values()]);
   const seen = await views([...got.keys()]);
@@ -202,10 +132,21 @@ async function fetchAll(): Promise<Facts> {
     const fame = Math.log10((seen.get(r) ?? 0) + 1) * 0.6 + Math.log10(it.links + 1) * 0.8;
     about[t] = [Math.round(fame * 100) / 100, withAliases.has(t) ? it.aliases.slice(0, 6) : []];
   }
-  return { derived, elements, stars, about };
+  return about;
 }
 
 const facts = await snapshot('past-the-obvious', fetchAll);
+// Entries added since the last fetch are looked up alone, so the rest keep their order.
+{
+  const { want, withAliases } = listed();
+  const fresh = want.filter((t) => !facts.about[t]);
+  if (fresh.length) {
+    Object.assign(facts.about, await fetchAbout(fresh, withAliases));
+    const file = resolve('scripts/puzzles/trivia/past-the-obvious.snapshot.json');
+    writeFileSync(file, `${JSON.stringify(facts)}\n`);
+    format(file);
+  }
+}
 
 // ---------- Derived lists ----------
 
@@ -214,6 +155,8 @@ const complain = (m: string) => {
   problems++;
   console.log(m);
 };
+
+for (const m of listProblems(lists)) complain(m);
 
 for (const d of DERIVED) {
   const rows = facts.derived[d.id] ?? [];
@@ -658,44 +601,57 @@ if (problems) {
 
 const random = await seeded('past-the-obvious');
 const days = Math.floor(made.length / ROUNDS);
-// Spread each list evenly over the rotation.
-const byGroup = new Map<string, Made[]>();
-for (const p of random.shuffle(made)) byGroup.set(p.group, [...(byGroup.get(p.group) ?? []), p]);
-const slots: Made[][] = Array.from({ length: days }, () => []);
-const groups = [...byGroup.values()].sort((a, b) => b.length - a.length);
-for (const g of groups) {
-  const offset = random.next() * days;
-  g.forEach((p, i) => {
-    const want = Math.floor(offset + (i * days) / g.length) % days;
-    for (const strict of [2, 1, 0]) {
-      let placed = false;
-      for (let k = 0; k < days && !placed; k++) {
-        const s = slots[(want + (k % 2 ? (k + 1) / 2 : days - k / 2)) % days];
-        if (s.length >= ROUNDS) continue;
-        if (strict > 0 && s.some((o) => o.group === p.group)) continue;
-        if (strict > 1 && s.some((o) => o.topic === p.topic)) continue;
-        s.push(p);
-        placed = true;
+
+function deal(): Made[][] {
+  // Spread each list evenly over the rotation.
+  const byGroup = new Map<string, Made[]>();
+  for (const p of random.shuffle(made)) byGroup.set(p.group, [...(byGroup.get(p.group) ?? []), p]);
+  const slots: Made[][] = Array.from({ length: days }, () => []);
+  const groups = [...byGroup.values()].sort((a, b) => b.length - a.length);
+  for (const g of groups) {
+    const offset = random.next() * days;
+    g.forEach((p, i) => {
+      const want = Math.floor(offset + (i * days) / g.length) % days;
+      for (const strict of [2, 1, 0]) {
+        let placed = false;
+        for (let k = 0; k < days && !placed; k++) {
+          const s = slots[(want + (k % 2 ? (k + 1) / 2 : days - k / 2)) % days];
+          if (s.length >= ROUNDS) continue;
+          if (strict > 0 && s.some((o) => o.group === p.group)) continue;
+          if (strict > 1 && s.some((o) => o.topic === p.topic)) continue;
+          s.push(p);
+          placed = true;
+        }
+        if (placed) break;
       }
-      if (placed) break;
-    }
+    });
+  }
+  return slots.map((s) => {
+    // Open with the broadest prompt.
+    const order = s.slice().sort((a, b) => b.answers.length - a.answers.length);
+    return [order[0], ...random.shuffle(order.slice(1))];
   });
 }
+
+// Prompts stay on the days they were dealt to.
+const slots =
+  keepPlaces<Made, Prompt>(
+    readDealt<Prompt>('past-the-obvious'),
+    made,
+    (p) => p.ask,
+    (o, p) => o.scope === p.scope,
+  ) ?? deal();
 const files: Record<string, Prompt[]> = {};
 slots.forEach((s, i) => {
-  // Open with the broadest prompt.
-  const order = s.slice().sort((a, b) => b.answers.length - a.answers.length);
-  files[dayKey(i)] = readPrompts([order[0], ...random.shuffle(order.slice(1))]).map(
-    ({ ask, scope, topic, answers, also, others, strip }) => ({
-      ask,
-      scope,
-      topic,
-      answers,
-      ...(also ? { also } : {}),
-      ...(others ? { others } : {}),
-      ...(strip ? { strip } : {}),
-    }),
-  );
+  files[dayKey(i)] = readPrompts(s).map(({ ask, scope, topic, answers, also, others, strip }) => ({
+    ask,
+    scope,
+    topic,
+    answers,
+    ...(also ? { also } : {}),
+    ...(others ? { others } : {}),
+    ...(strip ? { strip } : {}),
+  }));
 });
 console.log(`${made.length} prompts from ${lists.length} lists, ${days} days`);
 writeData('past-the-obvious', files);

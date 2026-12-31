@@ -19,7 +19,7 @@
       "An hour a day for 230 days is 230 hours a year.",
       "Over 40 years that is 9,200 hours."
     ],
-    "source": "US Census Bureau average commute"
+    "source": "Approximate figures after US Census Bureau average commute"
   },
   {
     "ask": "Driving nonstop at 100 km/h, how many days would one lap around the equator of Saturn take?",
@@ -31,7 +31,7 @@
       "Its equator is about 379,000 km around.",
       "At 100 km/h you cover 2,400 km a day."
     ],
-    "source": "NASA planetary fact sheets"
+    "source": "Approximate figures after NASA planetary fact sheets"
   },
   {
     "ask": "How many times would a car wheel turn while covering the distance from London to New York?",
@@ -50,6 +50,6 @@
     "answer": 600,
     "topic": "Sport",
     "steps": ["An over has 6 deliveries.", "Two innings of 50 overs make 100 overs."],
-    "source": "ICC playing conditions"
+    "source": "Approximate figures after ICC playing conditions"
   }
 ]

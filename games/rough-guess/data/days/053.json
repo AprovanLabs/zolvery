@@ -24,7 +24,7 @@
     "answer": 2950000000,
     "topic": "Body",
     "steps": ["About 70 beats a minute is roughly 100,000 a day.", "Count that over 29,220 days."],
-    "source": "American Heart Association"
+    "source": "Approximate figures after American Heart Association"
   },
   {
     "ask": "How many square meters of cropland does India have per person?",
@@ -33,8 +33,8 @@
     "topic": "Earth",
     "steps": [
       "About 51.9% of India's 2.97 million square kilometers is arable cropland.",
-      "India has about 1.43 billion people.",
-      "Each square kilometer is a million square meters."
+      "That is 1.54 million square kilometers, each a million square meters.",
+      "India has about 1.43 billion people."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },
@@ -47,6 +47,6 @@
       "About 55 billion notes were in circulation in 2024.",
       "Each is about 0.11 mm thick."
     ],
-    "source": "US Federal Reserve; US Bureau of Engraving and Printing"
+    "source": "Approximate figures after US Federal Reserve; US Bureau of Engraving and Printing"
   }
 ]

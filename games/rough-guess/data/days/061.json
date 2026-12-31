@@ -8,7 +8,7 @@
       "Auckland and Santiago are about 9,670 km apart in a straight line.",
       "An average car uses about 9 liters per 100 km."
     ],
-    "source": "Great-circle distance between the cities; US EPA average fuel economy"
+    "source": "Great-circle distance between the cities; approximate figures after US EPA average fuel economy"
   },
   {
     "ask": "How many hours does a radio signal take to reach Voyager 1, about 25 billion km away?",
@@ -19,7 +19,7 @@
       "Radio waves travel at the speed of light, about 300,000 km/s.",
       "That is about 1.08 billion km per hour."
     ],
-    "source": "NASA Jet Propulsion Laboratory"
+    "source": "Approximate figures after NASA Jet Propulsion Laboratory"
   },
   {
     "ask": "About how many high tides does Boston Harbor get in 80 years?",
@@ -30,7 +30,7 @@
       "High tides there come about every 12.4 hours, just under two a day.",
       "Count that over 29,220 days."
     ],
-    "source": "NOAA"
+    "source": "Approximate figures after NOAA"
   },
   {
     "ask": "How many 50-seat buses would it take to carry everyone in Egypt at once?",
@@ -46,6 +46,6 @@
     "answer": 844,
     "topic": "Sport",
     "steps": ["A marathon is 42,195 m.", "An Olympic pool is 50 m long."],
-    "source": "World Aquatics"
+    "source": "Approximate figures after World Aquatics"
   }
 ]

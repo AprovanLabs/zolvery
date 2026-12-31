@@ -87,13 +87,16 @@
       "San José",
       "Gaborone",
       "Yaoundé",
+      "Mbabane",
       "Libreville",
+      "Sri Jayawardenepura Kotte|kotte|sri jayewardenepura kotte|jayawardenepura kotte",
       "Lomé",
       "Lilongwe",
       "São Tomé",
       "Basseterre"
     ],
-    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Beijing=peking|Mexico City=mexico|Madrid|Athens|Cairo|Ottawa|Canberra|Moscow|Vienna|Bangkok|Seoul|Budapest|Warsaw|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Nairobi|Lima|Kabul|Havana|Dhaka|Bogotá|Santiago|Manila|Bucharest|Ankara|Riyadh|Tashkent|Riga|Beirut|Yerevan|Wellington|Zagreb|Monaco|Bern=berne|Accra|Nicosia|Chișinău|Amman|Dakar|Rabat|Nassau|Muscat|Windhoek|Port Moresby=moresby|Podgorica|Asmara|Monrovia|Maputo|Andorra la Vella=andorra|Conakry|Bangui|Juba|Dili|Suva|Niamey|Apia|Baku|Praia|Abu Dhabi|Belmopan|Maseru|Majuro|Sarajevo|St. John's|Moroni|Honiara|Tirana|Algiers|Doha|Roseau|Luanda|Tarawa|San Marino"
+    "also": ["The Hague", "Sucre"],
+    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Beijing=peking|Mexico City=mexico|Amsterdam|Madrid|Athens|Cairo|Ottawa|Canberra|Moscow|Vienna|Bangkok|Seoul|Budapest|Warsaw|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Kuala Lumpur=kl|Bogotá|Santiago|Manila|Bucharest|Ankara|Riyadh|Tashkent|Riga|Beirut|Pretoria|Yerevan|Wellington|Zagreb|Monaco|Bern=berne|Accra|Abuja|Nicosia|Chișinău|Amman|Dakar|Quito|Rabat|Nassau|La Paz|Muscat|Tunis|Windhoek|Panama City=panama|Port Moresby=moresby|Podgorica|Asmara|Monrovia|Abidjan|Aden|Vaduz|Bamako|Maputo|Andorra la Vella=andorra|Manama|Conakry|N'Djamena|Dodoma|Bangui|Juba|Dili|Suva|Niamey|Malabo|Managua|Apia|Baku|Praia|Abu Dhabi|Belmopan|Maseru|Majuro|Sarajevo|St. John's|Moroni|Honiara|Tirana|Ciudad de la Paz=oyala|Yaren|Algiers|Doha|Roseau|Gitega|Luanda|Tarawa|Lobamba|San Marino"
   },
   {
     "ask": "Name an Asian country that starts with S, T, or M",

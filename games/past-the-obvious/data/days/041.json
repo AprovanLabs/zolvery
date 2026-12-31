@@ -97,12 +97,15 @@
       "Caracas",
       "Dushanbe",
       "Conakry",
+      "Dodoma",
       "Dili",
       "Djibouti|djibouti city",
+      "Ciudad de la Paz|oyala|djibloho",
       "Castries",
       "Doha"
     ],
-    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City=mexico|Madrid|Athens|Ottawa|Moscow|Bangkok|Budapest|Warsaw|Lisbon|Kyiv=kiev|New Delhi=delhi|Oslo|Baghdad|Hanoi|Nairobi|Lima|Kabul|Havana|Helsinki|Manila|Bucharest|Ankara|Riyadh|Sofia|Vilnius|Tashkent|Riga|Beirut|Yerevan|Kathmandu=katmandu|Monaco|Accra|Abuja|Nicosia|Amman|Harare|Bishkek|Quito|Rabat|Nassau|Muscat|Tunis|Windhoek|Asmara|Malé|Asunción|Kigali|Vaduz|Bamako|Gaborone|Andorra la Vella=andorra|Yaoundé|Lusaka|Bangui|Juba|Banjul|Suva|Apia|Lomé|Baku|Praia|Victoria|Abu Dhabi|Majuro|Kinshasa|Bissau|Astana|Moroni|Honiara|Tirana|Algiers|Roseau|Luanda|Tarawa"
+    "also": ["Cape Town", "Colombo", "Cotonou"],
+    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City=mexico|Amsterdam|Madrid|Athens|Ottawa|Moscow|Bangkok|Seoul|Budapest|Warsaw|Lisbon|Kyiv=kiev|New Delhi=delhi|Oslo|Baghdad|Hanoi|Nairobi|Lima|Kabul|Havana|Jakarta=djakarta|Helsinki|Kuala Lumpur=kl|Bogotá|Manila|The Hague|Bucharest|Ankara|Riyadh|Sofia|Vilnius|Tashkent|Riga|Beirut|Pretoria|Yerevan|Kathmandu=katmandu|Monaco|Accra|Abuja|Nicosia|Amman|Harare|Bishkek|Quito|Rabat|Nassau|La Paz|Muscat|Tunis|Sanaa|Windhoek|Asmara|Abidjan|Malé|Asunción|Kigali|Aden|Vaduz|Bamako|Gaborone|Maputo|Andorra la Vella=andorra|Freetown|Yaoundé|Lusaka|Bangui|Juba|Mbabane|Banjul|Suva|Malabo|Sucre|Apia|Lomé|Baku|Praia|Victoria|Abu Dhabi|Belmopan|São Tomé|Majuro|Kinshasa|Bissau|Astana|Moroni|Honiara|Tirana|Yaren|Algiers|Roseau|Luanda|Tarawa|Lobamba"
   },
   {
     "ask": "Name a US state capital that starts with A, B, or M",

@@ -19,7 +19,7 @@
       "Proxima Centauri is about 4.24 light-years, or 40 trillion km, away.",
       "A car at 100 km/h covers about 877,000 km a year."
     ],
-    "source": "NASA"
+    "source": "Approximate figures after NASA"
   },
   {
     "ask": "About how many babies are born worldwide in a 30-day month?",
@@ -27,7 +27,7 @@
     "answer": 10800000,
     "topic": "People",
     "steps": ["About 360,000 babies are born each day.", "Count that over 30 days."],
-    "source": "UN World Population Prospects"
+    "source": "Approximate figures after UN World Population Prospects"
   },
   {
     "ask": "How many square meters of cropland does Greece have per person?",
@@ -36,8 +36,8 @@
     "topic": "Earth",
     "steps": [
       "About 14.4% of Greece's 129,000 square kilometers is arable cropland.",
-      "Greece has about 10.4 million people.",
-      "Each square kilometer is a million square meters."
+      "That is 18,600 square kilometers, each a million square meters.",
+      "Greece has about 10.4 million people."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },
@@ -47,6 +47,6 @@
     "answer": 60,
     "topic": "Everyday",
     "steps": ["The room holds 50 cubic meters.", "Air weighs about 1.2 kg per cubic meter."],
-    "source": "International Standard Atmosphere"
+    "source": "Approximate figures after International Standard Atmosphere"
   }
 ]

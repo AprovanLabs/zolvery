@@ -28,7 +28,7 @@
       "There are roughly 1.5 billion motor vehicles in the world.",
       "Allow about 4.5 meters each."
     ],
-    "source": "Hedges & Company and OICA fleet estimates"
+    "source": "Approximate figures after Hedges & Company and OICA fleet estimates"
   },
   {
     "ask": "About how many high tides does Boston Harbor get in 100 days?",
@@ -39,7 +39,7 @@
       "High tides there come about every 12.4 hours, just under two a day.",
       "Count that over 100 days."
     ],
-    "source": "NOAA"
+    "source": "Approximate figures after NOAA"
   },
   {
     "ask": "How many liters of fuel would an average car use covering the distance from Beijing to Delhi?",
@@ -50,6 +50,6 @@
       "Beijing and Delhi are about 3,780 km apart in a straight line.",
       "An average car uses about 9 liters per 100 km."
     ],
-    "source": "Great-circle distance between the cities; US EPA average fuel economy"
+    "source": "Great-circle distance between the cities; approximate figures after US EPA average fuel economy"
   }
 ]

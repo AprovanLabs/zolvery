@@ -13,7 +13,7 @@
     "answer": 6210,
     "topic": "Nature",
     "steps": ["Each year has about 365 days.", "Multiply by 17."],
-    "source": "Smithsonian Institution"
+    "source": "Approximate figures after Smithsonian Institution"
   },
   {
     "ask": "If the land of Cuba were shared equally, how many square meters would each person get?",
@@ -45,6 +45,6 @@
     "answer": 55800,
     "topic": "Money",
     "steps": ["A dime is 17.91 mm across.", "About 56 dimes fit in a meter."],
-    "source": "US Mint coin specifications"
+    "source": "Approximate figures after US Mint coin specifications"
   }
 ]

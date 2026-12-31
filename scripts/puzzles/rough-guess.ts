@@ -1,7 +1,9 @@
-// Builds the daily sets of Rough Guess. Questions combine a table of published
-// figures with templates, and each keeps its working and its source.
+// Builds the daily sets of Rough Guess. Questions combine a table of figures
+// with templates, and each keeps its working and its source.
 // Country figures come from the World Bank's World Development Indicators (CC BY 4.0).
 import { type Question, ROUNDS, readQuestions, show } from '../../games/rough-guess/numbers';
+import { keepPlaces, readDealt } from './facts/dealt';
+import { agrees, credit } from './facts/working';
 import { dayKey, get, seeded, snapshot, writeData } from './trivia/wiki';
 
 interface Made extends Question {
@@ -41,7 +43,7 @@ function family(topic: string, name: string, source: string) {
       answer: sig(answer),
       topic,
       steps: steps.map(cap),
-      source: src,
+      source: credit(src),
       family: name,
       about,
     });
@@ -154,7 +156,7 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       [
         popLine(c),
         `About ${f(sig(c.births))} babies are born each year per 1,000 people.`,
-        'Divide the yearly total by 365.',
+        `That is about ${f(sig((c.pop * c.births) / 1000))} a year. Divide by 365.`,
       ],
       [c.name],
     );
@@ -293,8 +295,8 @@ const popLine = (c: Country) => `${c.name} has about ${f(sig(c.pop))} people.`;
       'square meters',
       [
         `About ${f(sig(c.farm))}% of ${of(c.name)} ${f(sig(c.land))} square kilometers is arable cropland.`,
+        `That is ${f(sig((c.land * c.farm) / 100))} square kilometers, each a million square meters.`,
         popLine(c),
-        'Each square kilometer is a million square meters.',
       ],
       [c.name],
     );
@@ -384,9 +386,16 @@ const PLANETS: [string, number, number, number][] = [
     );
 
   q = family('Space', 'volume', NASA);
-  for (const [p, dia] of PLANETS.filter((p) => p[1] > 40000))
-    q(`About how many Earths would fit inside ${p} by volume?`, (dia / 12756) ** 3, 'Earths', [
-      `${p} is about ${f(sig(dia / 12756))} times as wide as Earth.`,
+  // Giant planets bulge at the equator, so volume follows the mean width.
+  const VOLUME: Record<string, [number, number]> = {
+    Jupiter: [10.97, 1321.33],
+    Saturn: [9.14, 763.59],
+    Uranus: [3.981, 63.08],
+    Neptune: [3.865, 57.74],
+  };
+  for (const [p, [wide, holds]] of Object.entries(VOLUME))
+    q(`About how many Earths would fit inside ${p} by volume?`, holds, 'Earths', [
+      `Averaged in every direction, ${p} is about ${f(wide)} times as wide as Earth.`,
       'Volume grows with the cube of width.',
     ]);
 
@@ -869,7 +878,7 @@ const LONG: [string, number, string][] = [
   ['historic Route 66', 3940, 'US National Park Service'],
   ['the Trans-Siberian Railway', 9289, 'Russian Railways'],
   ['the Erie Canal', 584, 'New York State Canal Corporation'],
-  ['the Mekong', 4350, 'Mekong River Commission'],
+  ['the Mekong', 4909, 'Liu et al. 2009, International Journal of Digital Earth'],
   ['the Pacific Crest Trail', 4270, 'Pacific Crest Trail Association'],
   ['the Rhine', 1230, 'International Commission for the Hydrology of the Rhine'],
 ];
@@ -1407,7 +1416,7 @@ one(
   'About how many chickens are alive in the world at any one time?',
   26e9,
   'chickens',
-  ['There are roughly three chickens per person.', 'Multiply by 8 billion people.'],
+  ['There are about 3.25 chickens per person.', 'Multiply by 8 billion people.'],
   'UN Food and Agriculture Organization, FAOSTAT',
 );
 one(
@@ -2181,7 +2190,7 @@ one(
   'About how many Moons would fit inside Earth by volume?',
   (12742 / 3475) ** 3,
   'Moons',
-  ['Earth is about 3.7 times as wide as the Moon.', 'Cube that ratio to compare volumes.'],
+  ['Earth is about 3.67 times as wide as the Moon.', 'Cube that ratio to compare volumes.'],
   NASA,
 );
 one(
@@ -2311,6 +2320,7 @@ one(
   [
     'Lake Baikal holds about 23,600 cubic km.',
     'The Niagara River carries about 5,800 cubic meters a second.',
+    'That is about 183 cubic km a year.',
   ],
   'Encyclopaedia Britannica; International Joint Commission',
 );
@@ -2385,7 +2395,10 @@ one(
   'About how many cattle are there in the world for every 100 people?',
   (1.55e9 / 8e9) * 100,
   'cattle',
-  ['There are roughly 1.5 billion cattle worldwide.', 'That compares with about 8 billion people.'],
+  [
+    'There are roughly 1.55 billion cattle worldwide.',
+    'That compares with about 8 billion people.',
+  ],
   'UN Food and Agriculture Organization, FAOSTAT',
 );
 one(
@@ -2701,7 +2714,7 @@ one(
   'Folding a 0.1 mm sheet of paper in half 20 times would, in theory, make it how many meters thick?',
   0.0001 * 2 ** 20,
   'meters',
-  ['Each fold doubles the thickness.', 'Twenty doublings multiply it by about a million.'],
+  ['Each fold doubles the thickness.', 'Twenty doublings multiply 0.0001 m by about 1.05 million.'],
   'Arithmetic',
 );
 one(
@@ -2889,9 +2902,9 @@ const RATES: [string, number, string, string, string, string][] = [
   ],
   [
     'millimeters do fingernails grow',
-    3.47 / 30.4,
+    0.114,
     'millimeters',
-    'Fingernails grow about 3.5 mm a month.',
+    'Fingernails grow about 3.47 mm a month, or 0.114 mm a day.',
     'Yaemsiri et al. 2010',
     'Body',
   ],
@@ -2971,10 +2984,20 @@ const seen = new Set<string>();
 for (const m of made) {
   if (seen.has(m.ask)) throw new Error(`Twice: ${m.ask}`);
   seen.add(m.ask);
+  if (!agrees(m))
+    throw new Error(`Working doesn't give ${m.answer}: ${m.ask} ${m.steps.join(' ')}`);
 }
-const left = random.shuffle(made);
+// Questions stay on the days they were dealt to.
+const kept = keepPlaces<Made, Question>(
+  readDealt<Question>('rough-guess'),
+  made,
+  (q) => q.ask,
+  (o, q) => o.topic === q.topic,
+);
+const left = kept ? [] : random.shuffle(made);
 const files: Record<string, Question[]> = {};
 let day = 0;
+for (const set of kept ?? []) files[dayKey(day++)] = readQuestions(set);
 while (left.length >= ROUNDS) {
   const set: Made[] = [];
   // Prefer families with the most left, so none pile up at the end.

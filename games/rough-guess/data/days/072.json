@@ -38,7 +38,7 @@
       "Alaska has about 1.48 million square km of land.",
       "Manhattan has about 59 square km."
     ],
-    "source": "US Census Bureau land area; Manhattan land area"
+    "source": "Approximate figures after US Census Bureau land area; Manhattan land area"
   },
   {
     "ask": "About how many times do you blink in a year?",
@@ -49,6 +49,6 @@
       "People blink around 17 times a minute.",
       "Count 16 waking hours a day for 365 days."
     ],
-    "source": "Bentivoglio et al. 1997, blink rate study"
+    "source": "Approximate figures after Bentivoglio et al. 1997, blink rate study"
   }
 ]

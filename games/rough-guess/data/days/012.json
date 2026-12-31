@@ -16,7 +16,7 @@
     "answer": 27400,
     "topic": "Body",
     "steps": ["Adults sleep about 7.5 hours a night.", "Count that over 3,652 days."],
-    "source": "US CDC"
+    "source": "Approximate figures after US CDC"
   },
   {
     "ask": "How many 50-seat buses would it take to carry everyone in South Korea at once?",
@@ -35,7 +35,7 @@
       "The library holds about 25 million cataloged books.",
       "Allow about 3 cm of shelf per book."
     ],
-    "source": "Library of Congress general information"
+    "source": "Approximate figures after Library of Congress general information"
   },
   {
     "ask": "About how many US quarters weigh as much as an African elephant?",
@@ -43,6 +43,6 @@
     "answer": 1060000,
     "topic": "Measure",
     "steps": ["An African elephant weighs about 6,000 kg.", "One quarter weighs about 5.67 grams."],
-    "source": "San Diego Zoo; US Mint"
+    "source": "Approximate figures after San Diego Zoo; US Mint"
   }
 ]

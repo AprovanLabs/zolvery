@@ -5,7 +5,7 @@
     "answer": 15100,
     "topic": "Everyday",
     "steps": ["About 132 million babies are born each year.", "Divide by 8,760 hours."],
-    "source": "UN World Population Prospects"
+    "source": "Approximate figures after UN World Population Prospects"
   },
   {
     "ask": "If Antarctica's ice sheet were spread evenly over the contiguous United States, how many meters thick would it be?",
@@ -16,7 +16,7 @@
       "Antarctic ice totals about 26.5 million cubic km.",
       "The contiguous US covers about 8.1 million square km."
     ],
-    "source": "British Antarctic Survey; US Census Bureau"
+    "source": "Approximate figures after British Antarctic Survey; US Census Bureau"
   },
   {
     "ask": "How many babies are born in South Korea on an average day?",
@@ -26,7 +26,7 @@
     "steps": [
       "South Korea has about 51.7 million people.",
       "About 4.9 babies are born each year per 1,000 people.",
-      "Divide the yearly total by 365."
+      "That is about 253,000 a year. Divide by 365."
     ],
     "source": "World Bank, World Development Indicators 2022"
   },
@@ -50,6 +50,6 @@
       "Arizona has about 294,000 square km of land.",
       "A riding mower cuts roughly 8,000 square meters an hour, or 70 square km a year."
     ],
-    "source": "US Census Bureau land area; riding mower at about 8,000 m² an hour"
+    "source": "Approximate figures after US Census Bureau land area; riding mower at about 8,000 m² an hour"
   }
 ]

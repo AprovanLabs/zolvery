@@ -114,9 +114,12 @@
       "Vaduz",
       "Gaborone",
       "Yaoundé",
-      "Victoria"
+      "Yamoussoukro",
+      "Victoria",
+      "Yaren|yaren district",
+      "Gitega"
     ],
-    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Madrid|Athens|Cairo|Ottawa|Canberra|Bangkok|Lisbon|Dublin|Kyiv=kiev|Tehran|Hanoi|Nairobi|Kabul|Havana|Helsinki|Dhaka|Bogotá|Belgrade|Manila|Singapore|Zagreb|Bern=berne|Abuja|Nicosia|Chișinău=kishinev|Dakar|Tripoli|Tunis|Monrovia|Dushanbe|San José|Andorra la Vella=andorra|Conakry|Freetown|Bangui|Juba|Suva|Niamey|Tallinn|Managua|Baku|Bridgetown|Belmopan|Tbilisi|Port Vila|Tirana|Castries|St. George's|Doha|Roseau|Luanda"
+    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Amsterdam|Madrid|Athens|Cairo|Canberra|Prague|Bangkok|Lisbon|Dublin|Kyiv=kiev|Tehran|Hanoi|Nairobi|Kabul|Havana|Helsinki|Dhaka|Bogotá|Belgrade|Tel Aviv|Manila|Singapore|The Hague|Ankara|Riyadh|Riga|Beirut|Pretoria|Zagreb|Bern=berne|Accra|Abuja|Nicosia|Chișinău=kishinev|Amman|Dakar|Harare|Tripoli|Rabat|La Paz|Tunis|Sanaa|Monrovia|Dushanbe|Malé|Kigali|Aden|San José|Kuwait City=kuwait|Andorra la Vella=andorra|Conakry|Freetown|Bangui|Juba|Suva|Niamey|Tallinn|Managua|Sucre|Baku|Bridgetown|Praia|Belmopan|Tbilisi|Maseru|Port Vila|Tirana|Ciudad de la Paz=oyala|Castries|St. George's|Algiers|Doha|Roseau|Luanda"
   },
   {
     "ask": "Name an Asian country that starts with O, P, Q, U, V, or Y",
