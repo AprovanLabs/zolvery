@@ -242,7 +242,7 @@ test('keeps open matches and resets leaderboards on publish @phone', async ({
   await expect(page.locator('.ed-versions li').first()).toContainText('Leaderboards started fresh');
 
   await other.goto(`/boards/${slug}`);
-  await expect(other.getByText('No results yet.')).toBeVisible();
+  await expect(other.getByText('No results yet')).toBeVisible();
   await other.goto(`/play/${slug}`);
   await startGame(other);
   await tap('New', 1, 3);

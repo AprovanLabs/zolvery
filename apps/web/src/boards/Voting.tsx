@@ -12,7 +12,7 @@ import { ApiFailure, api, useLoad, useSession } from '../app/api';
 import { plural } from '../app/format';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
-import { Button, Icon, Load, Problem, Strip, TextButton } from '../app/ui';
+import { Button, Icon, Load, Notice, Problem, Strip, TextButton } from '../app/ui';
 import { playPath } from '../play/model';
 import { Entry } from './Entry';
 import { nextBatch, ownStatus } from './format';
@@ -356,9 +356,13 @@ function Sheet({
           </div>
         ))}
 
-      {!sheet.entries.length && !sheet.locked && (
-        <p className="muted">No entries to vote on yet. Check back later.</p>
-      )}
+      {!sheet.entries.length &&
+        !sheet.locked &&
+        (inline ? (
+          <p className="muted">No entries to vote on yet. Check back later.</p>
+        ) : (
+          <Notice title="No entries to vote on yet">Check back later.</Notice>
+        ))}
       {listed.map((e, i) => card(e, i, voting))}
 
       {finished && sheet.entries.length > 0 && (
@@ -427,7 +431,7 @@ export function Voting({
         const sheet = after?.from === from ? after.sheet : from;
         const { board } = sheet;
         if (board.kind !== 'votes') return null;
-        if (!sheet.open) return inline ? null : <p className="muted">Voting is closed.</p>;
+        if (!sheet.open) return inline ? null : <Notice title="Voting is closed" />;
         if (inline && sheet.locked) return null;
         return (
           <Sheet

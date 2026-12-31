@@ -7,7 +7,7 @@ import type { GameSlot, Slots } from '../app/features';
 import { plural } from '../app/format';
 import { useObservation } from '../app/GameFrame';
 import { Link } from '../app/router';
-import { BarButton, Button, ButtonLink, ShareButton, Strip, TextButton } from '../app/ui';
+import { BarButton, Button, ButtonLink, ShareButton, Strip } from '../app/ui';
 import { DayLeft } from '../play/layout';
 import { boardsPage, contentPage, playPath, SETUP } from '../play/model';
 import { Boards, boardsPath, SignIn } from './Board';
@@ -63,35 +63,26 @@ export function PanelBoards({ game, host, mode, modes, setMode }: GameSlot) {
       first={order[0]?.id}
       day={past}
       votedElsewhere={settled ? ballotFor(order, kind)?.id : undefined}
-    >
-      {(board) => (
-        <>
-          {past && <p className="muted board-aside">Replays don't change these results.</p>}
-          {practicing && (back || !live.length) && (
-            <p className="muted board-aside">
-              This game isn't ranked.
-              {back && (
-                <>
-                  {' '}
-                  <TextButton onClick={() => setMode(back.id)}>
-                    {back.id === DAILY
+      note={
+        past
+          ? { text: "Replays don't change these results." }
+          : practicing && (back || !live.length)
+            ? {
+                text: "This game isn't ranked.",
+                action: back && {
+                  label:
+                    back.id === DAILY
                       ? "Play today's game"
                       : back.ranks === 'online'
                         ? 'Play with friends'
-                        : 'Play ranked'}
-                  </TextButton>
-                </>
-              )}
-            </p>
-          )}
-          <p className="board-aside">
-            <Link className="text-link" to={boardsPage(game.slug, board.id, false, past)}>
-              Full leaderboard
-            </Link>
-          </p>
-        </>
-      )}
-    </Boards>
+                        : 'Play ranked',
+                  run: () => setMode(back.id),
+                },
+              }
+            : undefined
+      }
+      more={(board) => boardsPage(game.slug, board.id, false, past)}
+    />
   );
 }
 

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, useState } from 'react';
+import { type CSSProperties, Fragment, type ReactNode, useState } from 'react';
 import {
   type GameDetail,
   hasAccount,
@@ -13,9 +13,18 @@ import { api, useLoad, useSession } from '../app/api';
 import { plural } from '../app/format';
 import { Slot } from '../app/registry';
 import { Link } from '../app/router';
-import { Button, Icon, Load, Problem, Section, Strip, Tabs, TextButton } from '../app/ui';
+import { Avatar, Button, Icon, Load, Notice, Problem, Strip, Tabs, TextButton } from '../app/ui';
 import { Entry } from './Entry';
-import { closes, describe, duration, formatValue, periodLabel, shift, shownDay } from './format';
+import {
+  closes,
+  describe,
+  duration,
+  emptiness,
+  formatValue,
+  periodLabel,
+  shift,
+  shownDay,
+} from './format';
 import { announce, useChanges, Voting } from './Voting';
 
 export const boardsPath = (slug: string) => `/games/${encodeURIComponent(slug)}/boards`;
@@ -57,6 +66,35 @@ function layout({ rows, me }: Leaderboard, limit: number, compact: boolean) {
   return { rows, gap };
 }
 
+/** Why the match on screen doesn't count, and a way to one that does. */
+export interface BoardNote {
+  text: string;
+  action?: { label: string; run: () => void };
+}
+
+/** An empty podium, drawn over the words of a board without results. */
+const Podium = () => (
+  <svg className="board-podium" width="112" height="76" viewBox="0 0 112 76" aria-hidden="true">
+    <path className="board-podium-side" d="M14 74V50a6 6 0 0 1 6-6h22v30Z" />
+    <path className="board-podium-side" d="M70 74V54h22a6 6 0 0 1 6 6v14Z" />
+    <path className="board-podium-top" d="M42 74V36a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v38Z" />
+    <path className="board-podium-floor" d="M4 74h104" />
+    <text x="56" y="56">
+      1
+    </text>
+    <text x="28" y="64">
+      2
+    </text>
+    <text x="84" y="68">
+      3
+    </text>
+    <path
+      className="board-podium-star"
+      d="m56 4 3.1 6.4 7 1-5.1 4.9 1.2 7L56 20l-6.2 3.3 1.2-7-5.1-4.9 7-1Z"
+    />
+  </svg>
+);
+
 function Rows({
   data,
   limit,
@@ -70,29 +108,44 @@ function Rows({
 }) {
   const { rows, gap } = layout(data, limit, compact);
   const { board } = data;
+  const digits = Math.max(...rows.map((r) => String(r.rank).length));
+  const widest = Math.max(...rows.map((r) => formatValue(board, r.value).length));
   return (
-    <ol className="board-rows" aria-label={board.title}>
+    <ol
+      className="board-rows"
+      aria-label={board.title}
+      style={{ '--rank': `${digits}ch`, '--value': `${widest}ch` } as CSSProperties}
+    >
       {rows.map((r, i) => {
         const mine = r.player === data.me?.player;
+        const face = !r.example && <Avatar name={r.name} player={r.player} />;
         return (
           <Fragment key={r.player}>
             {i === gap && (
               <li className="board-gap" aria-hidden="true">
-                ···
+                <Icon name="more" />
               </li>
             )}
-            <li className="board-row" aria-current={mine || undefined}>
+            <li
+              className="board-row"
+              aria-current={mine || undefined}
+              data-lead={r.rank === 1 || undefined}
+            >
               <div className="board-line">
                 <span className="board-rank">{r.rank}</span>
                 {mine ? (
-                  <span className="board-name">You</span>
+                  <span className="board-who">
+                    {face}
+                    <span className="board-name">You</span>
+                  </span>
                 ) : r.example ? (
-                  <span className="board-name">
+                  <span className="board-who">
                     <span className="tag">{r.name}</span>
                   </span>
                 ) : (
-                  <Link className="board-name" to={profilePath(r.player)}>
-                    {r.name}
+                  <Link className="board-who" to={profilePath(r.player)}>
+                    {face}
+                    <span className="board-name">{r.name}</span>
                   </Link>
                 )}
                 {board.kind === 'votes' &&
@@ -131,7 +184,8 @@ function One({
   ranksOnly,
   past,
   titled,
-  children,
+  note,
+  more,
 }: {
   game: GameDetail;
   past?: string;
@@ -142,7 +196,8 @@ function One({
   version: number;
   vote: boolean;
   ranksOnly: boolean;
-  children?: (board: ManifestBoard) => ReactNode;
+  note?: BoardNote;
+  more?: string;
 }) {
   const { actor, day: today } = useSession();
   const limit = compact ? (board.kind === 'votes' ? 4 : 6) : 50;
@@ -181,16 +236,37 @@ function One({
     setDay(back || next >= today ? undefined : next);
   };
 
+  const when =
+    compact && day && periodic
+      ? periodLabel(board.period, day, false)
+      : data && closes(data.endsAt);
+  const how = describe(board);
+  const shown = voting ? undefined : data;
+  const offer = tabs && data?.period !== null;
+  // An empty board says the note itself, unless it has an action of its own.
+  const folded = !!note && !!shown && !shown.rows.length && !offer;
+  const total = shown?.rows.length
+    ? votes
+      ? plural(shown.total, 'entry', 'entries')
+      : plural(shown.total, 'player')
+    : null;
+
   return (
-    <Section
-      title={titled ? board.title : 'Leaderboard'}
-      aside={
-        compact && day && periodic
-          ? periodLabel(board.period, day, false)
-          : data && closes(data.endsAt)
-      }
-    >
-      {describe(board) && <p className="hint board-how">{describe(board)}</p>}
+    <section className="board">
+      {(titled || how || when) && (
+        <div className="board-head">
+          <div>
+            {titled && <h2>{board.title}</h2>}
+            {how && <p className="hint">{how}</p>}
+          </div>
+          {when && (
+            <span className="board-when">
+              <Icon name="clock" size={13} />
+              {when}
+            </span>
+          )}
+        </div>
+      )}
       {paged && (
         <div className="board-pager">
           <Button kind="quiet" aria-label="Earlier" onClick={() => go(-1)}>
@@ -215,7 +291,7 @@ function One({
       )}
       <Problem>{error}</Problem>
       {hidden && (
-        <p className="muted" role="status">
+        <p className="muted board-aside" role="status">
           Hid {hidden.name}. <TextButton onClick={() => hide(hidden, false)}>Undo</TextButton>
         </p>
       )}
@@ -228,9 +304,9 @@ function One({
         />
       ) : (
         <Load of={loaded}>
-          {(d) =>
-            d.rows.length ? (
-              <>
+          {(d) => {
+            if (d.rows.length)
+              return (
                 <Rows
                   data={d}
                   limit={limit}
@@ -253,39 +329,58 @@ function One({
                     />
                   )}
                 />
-                {!compact && (
-                  <p className="board-total">
-                    {votes ? plural(d.total, 'entry', 'entries') : plural(d.total, 'player')}
-                  </p>
-                )}
-              </>
-            ) : (
-              <div className="muted">
-                {d.period === null && typeof board.period === 'object'
-                  ? `Starts ${periodLabel('day', board.period.from, false)}.`
-                  : day
-                    ? 'No one played then.'
-                    : board.kind === 'votes'
-                      ? board.votes.minimum > 1
-                        ? `No results yet. Entries appear once they have ${board.votes.minimum} votes.`
-                        : 'No results yet. Entries appear once they have votes.'
-                      : hasAccount(actor)
-                        ? board.only?.length === 1 && board.only[0] === 'online'
-                          ? 'No results yet. Finish a game at a ranked table to be first.'
-                          : 'No results yet. Finish a ranked game to be first.'
-                        : 'No results yet.'}
-                {tabs && d.period !== null && (
-                  <div className="board-cta">
+              );
+            const said = emptiness(board, {
+              period: d.period,
+              past: !!day,
+              member: hasAccount(actor),
+            });
+            const way = folded ? note?.action : undefined;
+            return (
+              <Notice
+                art={<Podium />}
+                title={said.title}
+                action={
+                  offer ? (
                     <Button onClick={() => setTab('vote')}>See entries</Button>
-                  </div>
-                )}
-              </div>
-            )
-          }
+                  ) : (
+                    way && <Button onClick={way.run}>{way.label}</Button>
+                  )
+                }
+              >
+                {folded
+                  ? votes && said.text
+                    ? `${said.text} ${note?.text}`
+                    : note?.text
+                  : said.text}
+              </Notice>
+            );
+          }}
         </Load>
       )}
-      {children?.(board)}
-    </Section>
+      {note && !folded && loaded.status !== 'loading' && (
+        <p className="board-aside">
+          {note.text}
+          {note.action && (
+            <>
+              {' '}
+              <TextButton onClick={note.action.run}>{note.action.label}</TextButton>
+            </>
+          )}
+        </p>
+      )}
+      {(total || more) && (
+        <div className="board-foot">
+          {total && <span>{total}</span>}
+          {more && (
+            <Link to={more}>
+              Full leaderboard
+              <Icon name="next" size={14} />
+            </Link>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -305,7 +400,8 @@ export function Boards({
   vote = false,
   votedElsewhere,
   day,
-  children,
+  note,
+  more,
 }: {
   game: GameDetail;
   /** A past day whose standings show first. */
@@ -316,7 +412,10 @@ export function Boards({
   vote?: boolean;
   /** Id of a board whose voting is already on the page. */
   votedElsewhere?: string;
-  children?: (board: ManifestBoard) => ReactNode;
+  /** Why the match on screen doesn't count here. */
+  note?: BoardNote;
+  /** Where the full leaderboard of a board is. */
+  more?: (board: ManifestBoard) => string;
 }) {
   const { boards } = game.manifest;
   const [picked, setPicked] = useState<Picked>(() =>
@@ -351,9 +450,9 @@ export function Boards({
         version={version}
         vote={vote && board.id === first}
         ranksOnly={board.id === votedElsewhere}
-      >
-        {children}
-      </One>
+        note={note}
+        more={more?.(board)}
+      />
     </div>
   );
 }
