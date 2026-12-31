@@ -70,7 +70,7 @@ export function points(store: Store, now = () => Date.now()): Ranking {
         store.run(
           `INSERT INTO board_points (game, board, period, player, name, value, tiebreak, score, tie, at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT DO UPDATE SET name = excluded.name, value = excluded.value,
+           ON CONFLICT (game, board, period, player) DO UPDATE SET name = excluded.name, value = excluded.value,
            tiebreak = excluded.tiebreak, score = excluded.score, tie = excluded.tie, at = excluded.at`,
           ...key(r),
           e.player,
