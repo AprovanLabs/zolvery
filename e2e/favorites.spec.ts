@@ -41,6 +41,7 @@ test('keeps favorites on the device and carries them into a new account @phone',
   await expect(page.locator('.featured')).toBeVisible();
   await expect(tab(page, 'Favorites')).toHaveCount(0);
 
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await tab(page, 'Cards').click();
   await heart(page, 'hearts').click();
   await expect(heart(page, 'hearts')).toHaveAttribute('aria-pressed', 'true');
@@ -67,9 +68,9 @@ test('keeps favorites on the device and carries them into a new account @phone',
   await expect(shelf(page, 'For you')).toContainText('Because you favorited');
   expect(await fits(page)).toBe(true);
 
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await tab(page, 'Favorites').click();
   await expect(page).toHaveURL(/favorites=1/);
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByLabel('Search games').fill('hearts');
   await expect(page.locator('.rows a.row')).toHaveCount(1);
   await page.getByLabel('Search games').fill('');

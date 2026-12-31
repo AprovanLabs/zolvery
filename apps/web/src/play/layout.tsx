@@ -16,7 +16,7 @@ export const BACK = { to: '/', label: 'Games' };
 /** Back to the list or game the player came from, or else to all games. */
 export const backFromHere = (): Back =>
   wayBack(BACK, (path) =>
-    path === '/' || path.startsWith('/browse/')
+    path === '/' || path === '/browse' || path.startsWith('/browse/')
       ? 'Games'
       : path.startsWith('/play/')
         ? 'Back'

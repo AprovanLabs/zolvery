@@ -12,16 +12,38 @@ export const CATEGORIES = {
 } as const;
 export type Category = keyof typeof CATEGORIES;
 
-/** One sentence on each category, and other words players search for. */
-export const CATEGORY_INFO: Record<Category, { about: string; also: readonly string[] }> = {
-  word: { about: 'Guess, build, and connect words.', also: ['letters', 'vocabulary'] },
-  logic: { about: 'Puzzles with one right answer.', also: ['puzzle', 'brain teaser'] },
-  cards: { about: 'Card games for one player or a full table.', also: ['deck'] },
-  board: { about: 'Board games old and new.', also: ['tabletop'] },
-  dice: { about: 'Roll the dice and make the most of them.', also: ['die'] },
-  party: { about: 'Lively games for a group.', also: ['group', 'social'] },
-  sports: { about: 'Games of skill, aim, and quick hands.', also: ['skill', 'physics'] },
-  trivia: { about: 'Test what you know.', also: ['quiz', 'knowledge', 'facts'] },
+/**
+ * One sentence on each category, other words players search for, and the
+ * built-in game whose icon stands for it.
+ */
+export const CATEGORY_INFO: Record<
+  Category,
+  { about: string; also: readonly string[]; face: string }
+> = {
+  word: {
+    face: 'anagrams',
+    about: 'Guess, build, and connect words.',
+    also: ['letters', 'vocabulary'],
+  },
+  logic: {
+    face: 'star-battle',
+    about: 'Puzzles with one right answer.',
+    also: ['puzzle', 'brain teaser'],
+  },
+  cards: { face: 'hearts', about: 'Card games for one player or a full table.', also: ['deck'] },
+  board: { face: 'chess', about: 'Board games old and new.', also: ['tabletop'] },
+  dice: { face: 'liars-dice', about: 'Roll the dice and make the most of them.', also: ['die'] },
+  party: { face: 'mafia', about: 'Lively games for a group.', also: ['group', 'social'] },
+  sports: {
+    face: 'basketball',
+    about: 'Games of skill, aim, and quick hands.',
+    also: ['skill', 'physics'],
+  },
+  trivia: {
+    face: 'name-the-flag',
+    about: 'Test what you know.',
+    also: ['quiz', 'knowledge', 'facts'],
+  },
 };
 
 export interface TagInfo {

@@ -23,6 +23,7 @@ test('browses by category, filters, sorts, and keeps it in the address @phone', 
 }) => {
   await page.goto('/');
   const tabs = page.getByRole('group', { name: 'Filter games' });
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await tabs.getByRole('button', { name: 'Cards' }).click();
   await expect(page).toHaveURL(/category=cards/);
   const rows = page.locator('.rows .row');
@@ -48,6 +49,8 @@ test('browses by category, filters, sorts, and keeps it in the address @phone', 
   await page.goto('/?category=dice&players=5&collection=nothing-here');
   await expect(page.getByText('No games found')).toBeVisible();
   await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page).toHaveURL(/all=1/);
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.locator('.featured')).toBeVisible();
 });
 
@@ -105,6 +108,9 @@ test('jumps from a game to others with the same tag and back @phone', async ({ p
 
 test('returns to the same place in a long list @phone', async ({ page }) => {
   await page.goto('/browse/logic');
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'A–Z' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Show/ }).click();
   const row = page.locator('.rows a.row').nth(20);
   await row.scrollIntoViewIfNeeded();
   const y = await page.evaluate(() => window.scrollY);
@@ -112,7 +118,7 @@ test('returns to the same place in a long list @phone', async ({ page }) => {
   await row.click();
   await expect(page).toHaveURL(/\/play\//);
   await page.locator('.topbar a.back').click();
-  await expect(page).toHaveURL(/\/browse\/logic$/);
+  await expect(page).toHaveURL(/\/browse\/logic\?sort=az$/);
   await expect
     .poll(() => page.evaluate((was) => Math.abs(window.scrollY - was), y))
     .toBeLessThan(80);
