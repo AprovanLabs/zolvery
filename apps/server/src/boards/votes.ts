@@ -3,6 +3,7 @@ import type { Json } from 'zolvery/runtime';
 import { HttpError } from '../core/http';
 import type { BoardRef, VoteRanking } from '../core/ranking';
 import type { Store } from '../core/store';
+import { marks } from '../matches/db';
 import { key, SHOWN, standings, WHERE } from './standings';
 
 export const VOTES_SQL = `
@@ -40,14 +41,15 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
   const recount = (id: string) => {
     store.run(
       `UPDATE board_entries SET
-         (votes, total) = (SELECT count(*), coalesce(sum(value), 0) FROM board_votes WHERE entry = ?1)
-       WHERE id = ?1`,
+         (votes, total) = (SELECT count(*), coalesce(sum(value), 0) FROM board_votes WHERE entry = ?)
+       WHERE id = ?`,
+      id,
       id,
     );
     store.run(
       `UPDATE board_entries SET
-         score = CASE WHEN average AND votes > 0 THEN total / votes ELSE total END,
-         tie = CASE WHEN average THEN votes ELSE 0 END
+         score = CASE WHEN average = 1 AND votes > 0 THEN total / votes ELSE total END,
+         tie = CASE WHEN average = 1 THEN votes ELSE 0 END
        WHERE id = ?`,
       id,
     );
@@ -80,8 +82,8 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
       const v = rules(r);
       const add = (player: string, name: string, entry: Json) =>
         store.run(
-          `INSERT OR IGNORE INTO board_entries (id, game, board, period, player, name, entry, average, mix, at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO board_entries (id, game, board, period, player, name, entry, average, mix, at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
           randomUUID(),
           ...key(r),
           player,
@@ -109,20 +111,21 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
       const locked = !!v.entrantsOnly && !own;
       // Each voter sees entries in their own stable order.
       const from = createHash('sha1').update(who).digest().readUInt32BE() % SPAN;
-      const skipped = JSON.stringify([...(skip ?? [])]);
+      const skipped = [...(skip ?? [])];
       const pick = (rated: boolean) =>
         store
           .all<any>(
             `SELECT e.id, e.player, e.entry, v.value AS mine FROM board_entries e
              LEFT JOIN board_votes v ON v.entry = e.id AND v.voter = ?
              WHERE e.game = ? AND e.board = ? AND e.period = ? AND e.player != ? AND e.hidden = 0
-               AND e.${SHOWN} AND e.player NOT IN (SELECT value FROM json_each(?))
+               AND e.${SHOWN}${skipped.length ? ` AND e.player NOT IN (${marks(skipped)})` : ''}
                AND ${rated ? 'v.value IS NOT NULL' : 'v.value IS NULL AND e.votes < ?'}
-             ORDER BY e.player GLOB '${EXAMPLE}*', e.votes >= ?, (e.mix + ?) % ${SPAN}, e.id LIMIT ?`,
+             ORDER BY CASE WHEN substr(e.player, 1, ${EXAMPLE.length}) = '${EXAMPLE}' THEN 1 ELSE 0 END,
+               CASE WHEN e.votes >= ? THEN 1 ELSE 0 END, (e.mix + ?) % ${SPAN}, e.id LIMIT ?`,
             who,
             ...key(r),
             who,
-            skipped,
+            ...skipped,
             ...(rated ? [] : [v.perEntry ?? Number.MAX_SAFE_INTEGER]),
             v.minimum,
             from,
@@ -176,7 +179,8 @@ export function votes(store: Store, now = () => Date.now()): VoteRanking {
             throw new HttpError(409, 'That entry has all the votes it needs');
         }
         store.run(
-          `INSERT INTO board_votes VALUES (?, ?, ?) ON CONFLICT DO UPDATE SET value = excluded.value`,
+          `INSERT INTO board_votes (entry, voter, value) VALUES (?, ?, ?)
+           ON CONFLICT (entry, voter) DO UPDATE SET value = excluded.value`,
           id,
           voter,
           value,

@@ -126,3 +126,9 @@ INSERT OR IGNORE INTO played_entries
   SELECT game, series, entry FROM matches WHERE series IS NOT NULL AND entry IS NOT NULL;
 INSERT OR IGNORE INTO played_entries SELECT game, 'daily', day FROM daily_attempts;
 `;
+
+/** The order matches were made in, to break ties between equal times. */
+export const ARRIVAL_SQL = `
+ALTER TABLE matches ADD COLUMN arrival INTEGER NOT NULL DEFAULT 0;
+CREATE INDEX matches_arrival ON matches (arrival);
+`;

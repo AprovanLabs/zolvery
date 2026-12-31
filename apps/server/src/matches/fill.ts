@@ -106,7 +106,12 @@ export function createFill(store: Store, now: () => number, settled: () => strin
     fill,
     past: () => past,
     mark({ game, series, key }: EntryRef) {
-      store.run('INSERT OR IGNORE INTO played_entries VALUES (?, ?, ?)', game, series, key);
+      store.run(
+        'INSERT INTO played_entries (game, series, key) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+        game,
+        series,
+        key,
+      );
     },
   };
 }

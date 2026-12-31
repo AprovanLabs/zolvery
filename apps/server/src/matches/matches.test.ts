@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineGame, refuse } from 'zolvery/guest';
-import { type Game, periodEnd, platformDay, RULES_FAILED } from 'zolvery/runtime';
+import { CALENDAR } from 'zolvery/platform';
+import { addDays, type Game, periodEnd, platformDay, RULES_FAILED } from 'zolvery/runtime';
 import { BOARDS } from '../boards/service';
 import { createMatches, MATCH_LIMITS, MATCHES } from './service';
 import { arena } from './testing';
@@ -582,6 +583,63 @@ describe('services', () => {
     expect(matches().get(h.matches[0].id)).toMatchObject({ match: null, status: 'finished' });
     expect(matches().log(h.matches[0].id)).toEqual([]);
     expect(matches().history(a.ids.ann).played).toBe(3);
+  });
+
+  it('filters history and counts matches', async () => {
+    const m = await a.play('ann', 'score', ['stop']);
+    const open = await a.play('ann', 'score');
+    expect(matches().current('score', a.ids.ann)?.id).toBe(open.id);
+    expect(matches().current('score', a.ids.ann, false)?.id).toBe(open.id);
+    expect(matches().current('score', a.ids.ann, true)).toBeNull();
+    expect(matches().count(a.ids.ann, 0)).toEqual({ all: 2, recent: 2 });
+    expect(matches().count(a.ids.ann, Date.now() + 60_000)).toEqual({ all: 2, recent: 0 });
+
+    const h = (o: Parameters<ReturnType<typeof matches>['history']>[1]) =>
+      matches().history(a.ids.ann, o);
+    expect(h({ game: 'score', only: ['duel', 'score'] }).played).toBe(1);
+    expect(h({ game: 'duel' }).played).toBe(0);
+    expect(h({ only: [] })).toMatchObject({ played: 0, matches: [] });
+    const [{ endedAt }] = h({}).matches;
+    expect(h({ before: endedAt! }).matches).toHaveLength(0);
+    expect(h({ before: endedAt! + 0.5 }).matches[0].id).toBe(m.id);
+    const path = `/players/${a.ids.ann}/matches?before=`;
+    expect((await a.as(null)(`${path}1e300`)).body.matches).toHaveLength(1);
+    expect((await a.as(null)(`${path}-Infinity`)).body.matches).toHaveLength(0);
+
+    expect(h({ casual: true }).matches).toEqual([]);
+    const c = await matches().create({ game: await game('duel'), seats: pair(), casual: true });
+    await matches().forfeit(c.id, a.ids.bob);
+    expect(h({ casual: true }).matches[0].with).toEqual(['Bob']);
+    await a.remove('bob');
+    expect(h({ casual: true }).matches[0].with).toEqual(['Former player']);
+  });
+
+  it('orders matches made in the same millisecond by when they were made', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const day = platformDay();
+    const g = await game('daily');
+    const ids: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      const m = await matches().create({ game: g, seats: [pair()[0]] });
+      await matches().move(m.id, a.ids.ann, ['stop']);
+      ids.push(m.id);
+    }
+    // Two replays of one entry can't coexist through `create`, so make them by hand.
+    const { store } = a.app;
+    store.run('UPDATE matches SET casual = 1 WHERE id IN (?, ?)', ...ids);
+    store.run("UPDATE matches SET status = 'closed' WHERE id = ?", ids[0]);
+    const order = (...keys: string[]) =>
+      matches()
+        .progress('daily', CALENDAR, a.ids.ann, keys)
+        .map((r) => r.status);
+    const latest = () => matches().archived('daily', CALENDAR, a.ids.ann, day)?.id;
+    expect(order(day, addDays(day, -1))).toEqual(['closed', 'finished']);
+    expect(latest()).toBe(ids[1]);
+    // Swapping the order of arrival swaps both answers, whatever the ids are.
+    store.run('UPDATE matches SET arrival = arrival + 10 WHERE id = ?', ids[0]);
+    expect(order(day)).toEqual(['finished', 'closed']);
+    expect(latest()).toBe(ids[0]);
+    expect(order()).toEqual([]);
   });
 
   it('prefers current names', async () => {
