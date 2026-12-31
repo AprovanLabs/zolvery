@@ -272,6 +272,8 @@ function Room({ state: s, move, myTurn, result }: ViewProps<typeof game>) {
             if (t) spell(t.slice(0, -1));
             else undo();
           } else if (/^[a-zA-Z]$/.test(k)) {
+            // Typing takes over from the last button pressed, so Enter checks the seats.
+            (document.activeElement as HTMLElement | null)?.blur();
             let next = t + k.toLowerCase();
             let m = matches(next);
             if (!m.length) {

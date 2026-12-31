@@ -148,14 +148,21 @@ test('plays Table for Three by keyboard and runs out of tries', async ({ page })
     [5, 7, 8, 0, 1, 6, 2, 3, 4],
   ];
   for (const [i, order] of wrong.entries()) {
-    if (i) await button('Clear').click();
+    if (i) {
+      await button('Clear').click();
+      // Enter must check the seats even when a tool held keyboard focus.
+      await button('Undo').focus();
+    }
     const left = all.slice();
     for (const k of order) {
       await type(all[k], left);
       left.splice(left.indexOf(all[k]), 1);
     }
     await page.keyboard.press('Enter');
-    if (i < 3) await expect(status).toContainText('9 guests are at the wrong table');
+    if (i < 3) {
+      const tries = i === 2 ? 'One try left.' : `${3 - i} tries left.`;
+      await expect(status).toContainText(`9 guests are at the wrong table. ${tries}`);
+    }
   }
   await expect(page.getByText('Out of tries')).toBeVisible();
   await expect(status).toContainText('where everyone belonged');
