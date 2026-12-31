@@ -22,6 +22,7 @@ import {
   type Credit,
   can,
   type Draft,
+  formerSlugs,
   guessName,
   type MadeLive,
   type MakerGame,
@@ -445,7 +446,8 @@ export default defineFeature({
     const used = (s: string) => !!db.bySlug(s) || db.retired(s);
     const freeSlug = async (name: string) => {
       const want = slugify(name);
-      const taken = async (s: string) => used(s) || !!(await base.get(s));
+      const former = formerSlugs(await base.list());
+      const taken = async (s: string) => used(s) || former.has(s) || !!(await base.get(s));
       if (!(await taken(want))) return want;
       for (;;) {
         const s = `${want}-${randomBytes(2).toString('hex')}`;

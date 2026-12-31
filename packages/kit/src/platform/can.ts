@@ -65,6 +65,7 @@ export type Action =
   | 'game.count'
   | 'game.rate'
   | 'game.feedback'
+  | 'game.favorite'
   | 'ai.use'
   | 'ai.report'
   | 'account.edit'
@@ -123,6 +124,8 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'game.rate': weighs,
   // Telling moderators about a game. Anyone who plays may, signed in or not.
   'game.feedback': (a, r) => takesFeedback(r) && !a.hidden && !r.hidden,
+  // Keeping a public game among one's private favorites. Nobody else sees them.
+  'game.favorite': (a, r) => hasAccount(a) && !r.hidden && !r.private,
   'ai.use': (a) => active(a) && a.maker,
   // Only the maker who received a suggestion can report it.
   'ai.report': (a, r) => active(a) && owns(a, r),

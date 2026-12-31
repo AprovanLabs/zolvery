@@ -7,7 +7,7 @@ test('plays tic-tac-toe from the home page @phone', async ({ page }) => {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByLabel('Search games').fill('Tic Tac Toe');
   await page.locator('a[href="/play/tic-tac-toe"]', { hasText: 'Tic Tac Toe' }).click();
   const game = page.frameLocator('iframe');

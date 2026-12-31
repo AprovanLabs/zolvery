@@ -316,6 +316,14 @@ select:not(.pick select) {
   height: 36px;
   padding: 0;
 }
+/* A filled icon shows that it is on by itself. */
+.bar-filled[aria-pressed="true"] {
+  background: none;
+  color: var(--ink);
+}
+.bar-filled[aria-pressed="true"]:hover {
+  background: var(--soft);
+}
 .bar-compact .icon {
   width: 18px;
   height: 18px;
@@ -489,6 +497,38 @@ select:not(.pick select) {
   color: inherit;
   font: inherit;
   text-decoration-color: var(--muted);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 20;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  min-height: 48px;
+  padding: 6px 6px 6px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  font-weight: 500;
+}
+.toast > span {
+  flex: 1;
+}
+.toast .btn-primary {
+  height: 34px;
+  padding: 0 14px;
+}
+.toast .btn-quiet {
+  flex: none;
+  width: 34px;
+  padding: 0;
 }
 
 /* One centered column. */
@@ -727,6 +767,46 @@ a.row:active {
   flex: 1;
   min-width: 0;
   margin-right: 0;
+}
+.row-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #a1a1aa;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background var(--speed),
+    color var(--speed);
+}
+@media (hover: hover) {
+  .row-btn:hover {
+    background: var(--soft);
+    color: var(--ink);
+  }
+}
+.row-btn:active {
+  background: var(--soft);
+}
+.row-btn[aria-pressed="true"] {
+  color: var(--ink);
+}
+.row-btn + .row-btn {
+  margin-left: -6px;
+}
+@media (pointer: coarse) {
+  .row-btn {
+    width: 40px;
+    height: 40px;
+    margin-right: -10px;
+  }
 }
 .rows .avatar {
   background: var(--soft);
@@ -1173,6 +1253,9 @@ a.row:active {
     height: 64px;
     padding: 4px 14px 0 16px;
     border-bottom: 0;
+  }
+  body:has(.nav) .toast {
+    bottom: calc(76px + env(safe-area-inset-bottom));
   }
   .page:has(> .topbar > .nav) {
     padding-bottom: calc(64px + env(safe-area-inset-bottom));

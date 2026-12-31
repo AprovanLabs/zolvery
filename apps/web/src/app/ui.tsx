@@ -51,17 +51,19 @@ export function BarButton({
   label,
   to,
   compact,
+  filled,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   icon: IconName;
   label: string;
   to?: string;
   compact?: boolean;
+  filled?: boolean;
 }) {
-  const className = `btn-quiet bar-btn${compact ? ' bar-compact' : ''}`;
+  const className = `btn-quiet bar-btn${compact ? ' bar-compact' : ''}${filled ? ' bar-filled' : ''}`;
   const inner = (
     <>
-      <Icon name={icon} />
+      <Icon name={icon} filled={filled} />
       <span className="bar-label">{label}</span>
     </>
   );
@@ -171,6 +173,54 @@ export function Row({
       )}
       {actions}
     </li>
+  );
+}
+
+/** A small icon control beside a `Row`. */
+export function RowButton({
+  icon,
+  label,
+  hint = label,
+  filled,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon: IconName;
+  label: string;
+  hint?: string;
+  filled?: boolean;
+}) {
+  return (
+    <button type="button" className="row-btn" aria-label={label} title={hint} {...rest}>
+      <Icon name={icon} filled={filled} />
+    </button>
+  );
+}
+
+/** A passing notice at the foot of the page. */
+export function Toast({
+  icon,
+  alert,
+  children,
+  action,
+  close = 'Dismiss',
+  onClose,
+}: {
+  icon?: IconName;
+  alert?: boolean;
+  children: ReactNode;
+  action?: ReactNode;
+  close?: string;
+  onClose: () => void;
+}) {
+  return (
+    <div className="toast" role={alert ? 'alert' : 'status'}>
+      {icon && <Icon name={icon} />}
+      <span>{children}</span>
+      {action}
+      <Button kind="quiet" aria-label={close} onClick={onClose}>
+        <Icon name="close" />
+      </Button>
+    </div>
   );
 }
 

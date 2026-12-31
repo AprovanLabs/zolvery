@@ -34,7 +34,7 @@ export const LENGTHS = {
 } as const;
 export type Length = keyof typeof LENGTHS;
 
-export const META_LIMITS = { tags: 3, aliases: 5, chars: 40, collections: 3 } as const;
+export const META_LIMITS = { tags: 3, aliases: 5, chars: 40, collections: 3, formerly: 5 } as const;
 
 /** Every field is optional. Games without any still appear in the catalog. */
 export interface GameMeta {
@@ -56,7 +56,11 @@ export interface Curation {
 }
 
 /** The optional `listing.json` of a first-party game. */
-export type ListingFile = GameMeta & Omit<Curation, 'standalone'>;
+export type ListingFile = GameMeta &
+  Omit<Curation, 'standalone'> & {
+    /** Folder names the game had before, so favorites follow it. */
+    formerly?: string[];
+  };
 export const LISTING_FILE = 'listing.json';
 
 const known = <T extends object>(set: T, v: unknown): v is keyof T & string =>
@@ -144,7 +148,11 @@ export const tidyCuration = (c: Curation): Required<Curation> => ({
 });
 
 /** Reads a first-party game's `listing.json`. Throws on anything invalid. */
-export function readListing(text: string): { meta: GameMeta; curation: Curation } {
+export function readListing(text: string): {
+  meta: GameMeta;
+  curation: Curation;
+  formerly?: string[];
+} {
   let v: unknown;
   try {
     v = JSON.parse(text);
@@ -152,15 +160,30 @@ export function readListing(text: string): { meta: GameMeta; curation: Curation 
     throw new Error(`${LISTING_FILE} isn't valid JSON`);
   }
   if (!isRecord(v)) throw new Error(`${LISTING_FILE} must hold an object`);
-  const { featured, collections, ...meta } = v;
+  const { featured, collections, formerly, ...meta } = v;
   const curation = {
     ...(featured === undefined ? {} : { featured }),
     ...(collections === undefined ? {} : { collections }),
   };
   const bad = metaProblem(meta) ?? curationProblem(curation);
   if (bad) throw new Error(`${LISTING_FILE}: ${bad}`);
+  if (
+    formerly !== undefined &&
+    !(
+      Array.isArray(formerly) &&
+      formerly.length <= META_LIMITS.formerly &&
+      formerly.every((s) => typeof s === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(s))
+    )
+  )
+    throw new Error(
+      `${LISTING_FILE}: formerly lists at most ${META_LIMITS.formerly} earlier folder names`,
+    );
   const c = tidyCuration(curation as Curation);
-  return { meta: tidyMeta(meta as GameMeta), curation: c };
+  return {
+    meta: tidyMeta(meta as GameMeta),
+    curation: c,
+    ...(formerly?.length ? { formerly: [...new Set<string>(formerly)] } : {}),
+  };
 }
 
 /** A game's details as its maker or a moderator sees them. `GET /api/discovery/games/:id` */

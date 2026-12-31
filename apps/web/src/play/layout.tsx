@@ -106,8 +106,12 @@ export function GameLayout({
     if (!wide) aside.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, [view]);
 
+  // A narrow top bar has room for one more control while nothing else claims it.
+  const extra = <Slot name="game.tools" props={{ game }} off={offline} />;
+  const spare = !wide && !primary;
   const tools = (
     <>
+      {!spare && extra}
       {game.guide && (
         <BarButton
           icon="rules"
@@ -131,6 +135,7 @@ export function GameLayout({
       back={back}
       actions={
         <>
+          {spare && extra}
           <Slot name="game.bar" props={{ game, version }} off={offline} />
           {primary}
           {wide && tools}

@@ -199,3 +199,58 @@ it('labels every game with a daily match', () => {
     '2 players · 5–20 min · 2 remixes',
   );
 });
+
+it('puts favorites on a shelf of their own', () => {
+  const list = catalog(20);
+  const day = '2026-12-30';
+  expect(arrange(list, day, []).favorites).toBeNull();
+  const lead = arrange(list, day, []).lead!.slug;
+  const [a, b] = slugs(list).filter((s) => s !== lead);
+  const s = arrange(list, day, [a], false, { favorites: [b, 'gone', a, lead] });
+  expect(slugs(s.favorites!.games)).toEqual([b, a, lead]);
+  expect(s.favorites!.more).toBeUndefined();
+  const elsewhere = slugs([...s.today, ...s.again, ...s.shelves.flatMap((x) => x.games)]);
+  expect(elsewhere).not.toContain(a);
+  expect(elsewhere).not.toContain(b);
+
+  const many = arrange(list, day, [], false, { favorites: slugs(list.slice(0, 9)) });
+  expect(many.favorites!.games).toHaveLength(5);
+  expect(many.favorites!.more).toEqual({ favorites: true });
+
+  const few = arrange(catalog(4), day, [], false, { favorites: ['g1'] });
+  expect(few.shelves.map((x) => x.title)).toEqual(['More games']);
+});
+
+it('browses, searches, and sorts favorites', () => {
+  const list = [
+    withMeta(game(1), { category: 'cards' }),
+    withMeta(game(2), { category: 'cards' }),
+    { ...game(3), formerly: ['old'] },
+    { ...game(4), private: true } as GameSummary,
+  ];
+  const mine = ['old', 'g2', 'g4', 'gone', 'g1'];
+  const b = readBrowse('?favorites=1');
+  expect(b).toEqual({ favorites: true });
+  expect(browsing(b)).toBe(true);
+  expect(browsePath(b)).toBe('/?favorites=1');
+  const find = (more = {}) => slugs(browse(list, { ...b, ...more }, mine).games);
+  expect(find()).toEqual(['g3', 'g2', 'g1']);
+  expect(find({ sort: 'popular' })).toEqual(['g1', 'g2', 'g3']);
+  expect(find({ category: 'cards' })).toEqual(['g2', 'g1']);
+  expect(find({ q: 'game 2' })).toEqual(['g2']);
+  expect(active(b)[0].label).toBe('Favorites');
+});
+
+it('offers a Favorites tab to players who have some', () => {
+  const list = catalog(12, (i) => withMeta(game(i), { category: 'cards' }));
+  expect(quick(list, {}, ['gone']).map((t) => t.id)).toEqual(['all', 'cards']);
+  const tabs = quick(list, {}, ['g1']);
+  expect(tabs.map((t) => t.id)).toEqual(['all', 'favorites', 'cards']);
+  const on = tabs[1].to({ category: 'cards' });
+  expect(tabs.filter((t) => t.is(on)).map((t) => t.id)).toEqual(['favorites']);
+  expect(browsing(tabs[0].to(on))).toBe(false);
+  expect(tabs[2].to(on).favorites).toBeUndefined();
+  expect(quick(list, { favorites: true }).map((t) => t.id)).toContain('favorites');
+  const plain = catalog(12, (i) => game(i));
+  expect(quick(plain, {}, ['g1']).map((t) => t.id)).toEqual(['all', 'favorites']);
+});

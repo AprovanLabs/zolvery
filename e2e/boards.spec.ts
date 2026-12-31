@@ -75,7 +75,7 @@ test('plays the daily match and an ordinary ranked one @phone', async ({ page })
   await toSetup(page);
   await page.getByRole('link', { name: 'Games', exact: true }).click();
   await expect(page.getByText('#10 today')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByLabel('Search games').fill('Lucky');
   await expect(page.getByText('#10 today')).toBeVisible();
 

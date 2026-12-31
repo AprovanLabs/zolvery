@@ -170,6 +170,12 @@ export const BUDGET = {
     /** Such suggestions kept per game. */
     togetherEach: 5,
   },
+  favorites: {
+    /** Changes to favorites one account may send a minute. */
+    perMinute: 60,
+    /** Largest request, enough for a full list carried over from a device. */
+    bodyBytes: 24 * 1024,
+  },
   feedback: {
     /** Largest request, with its screenshot in base64. */
     bodyBytes: 352 * 1024,

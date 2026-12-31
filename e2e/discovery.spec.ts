@@ -52,7 +52,7 @@ test('browses by category, filters, sorts, and keeps it in the address @phone', 
 
 test('finds a game by another name and suggests similar ones @phone', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Search' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByLabel('Search games').fill('noughts and crosses');
   await page.locator('.rows a[href="/play/tic-tac-toe"]').click();
   const like = shelf(page, 'Similar games');

@@ -206,6 +206,7 @@ async function buildGames() {
       ...(listed && hasMeta(listed.meta) ? { meta: listed.meta } : {}),
       ...(listed?.curation.featured ? { featured: true as const } : {}),
       ...(listed?.curation.collections?.length ? { collections: listed.curation.collections } : {}),
+      ...(listed?.formerly ? { formerly: listed.formerly } : {}),
     };
   };
 
@@ -235,6 +236,12 @@ async function buildGames() {
     for (const w of workers) w.close();
   }
   await save(passed);
+  const taken = new Set(slugs);
+  for (const g of index)
+    for (const old of g.formerly ?? []) {
+      if (taken.has(old)) throw new Error(`games/${g.slug}: formerly names ${old}, which is taken`);
+      taken.add(old);
+    }
   await buildGenerators(index);
   await buildPreviews(index);
   await writeFile(join(out, 'index.json'), JSON.stringify(index));

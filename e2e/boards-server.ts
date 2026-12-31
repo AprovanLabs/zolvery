@@ -19,6 +19,7 @@ import routes from '../apps/server/src/core/routes';
 import { openStore } from '../apps/server/src/core/store';
 import { spawnWorker } from '../apps/server/src/core/worker';
 import discovery from '../apps/server/src/discovery';
+import favorites from '../apps/server/src/favorites';
 import generate from '../apps/server/src/generate';
 import matches from '../apps/server/src/matches';
 import { MATCHES } from '../apps/server/src/matches/service';
@@ -191,6 +192,7 @@ export async function boardsServer({ split = false, billing = false } = {}) {
       usage,
       discovery,
       billingFeature,
+      favorites,
     ],
     {
       store: openStore(':memory:'),

@@ -39,9 +39,9 @@ function SignedOut() {
             </li>
           </ol>
           <p>
-            This permanently removes your profile, email, matches, results, votes, ratings, reports,
-            feedback, blocks, and the games you made. <Link to="/privacy">Privacy</Link> explains
-            what remains.
+            This permanently removes your profile, email, matches, results, votes, ratings,
+            favorites, reports, feedback, blocks, and the games you made.{' '}
+            <Link to="/privacy">Privacy</Link> explains what remains.
           </p>
           <p>
             Playing as a guest? Open the menu under your initial and choose Your games and data.

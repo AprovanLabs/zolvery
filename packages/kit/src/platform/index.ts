@@ -11,6 +11,7 @@ export * from './boards';
 export * from './can';
 export * from './discovery';
 export * from './editor';
+export * from './favorites';
 export * from './feedback';
 export * from './generate';
 export * from './guests';
@@ -56,6 +57,8 @@ export interface GameSummary {
   standalone?: true;
   /** Titles of hand-picked collections. */
   collections?: string[];
+  /** Slugs this first-party game had before its folder was renamed. */
+  formerly?: string[];
   /** Games that many of the same players play. */
   also?: string[];
 }

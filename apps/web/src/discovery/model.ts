@@ -121,21 +121,33 @@ export function similar(
 
 export interface Suggestion {
   game: GameSummary;
-  /** The game played before that led here. */
+  /** The favorite or recently played game that led here. */
   because: GameSummary;
+  /** True when `because` is a favorite. */
+  favorite?: true;
 }
 
-/** Unplayed games like those played lately, newest play weighing most. */
+/** Favorites weighed when picking games. */
+const WEIGHED = 6;
+
+/**
+ * Games new to the player like their favorites and those played lately.
+ * Favorites weigh most, then the newest play.
+ */
 export function picks(
   games: readonly GameSummary[],
   recent: readonly string[],
   skip: (g: GameSummary) => boolean = () => false,
   most = 3,
+  favorites: readonly string[] = [],
 ): Suggestion[] {
   const bySlug = new Map(games.filter(isPublic).map((g) => [g.slug, g]));
-  const played = recent.flatMap((s) => bySlug.get(s) ?? []);
+  const find = (slugs: readonly string[]) => slugs.flatMap((s) => bySlug.get(s) ?? []);
+  const loved = find(favorites).slice(0, WEIGHED);
+  const played = [...loved, ...find(recent).filter((g) => !loved.includes(g))];
   if (!played.length) return [];
-  const scored = offerable(games, (g) => recent.includes(g.slug) || skip(g)).flatMap((g, i) => {
+  const known = new Set([...recent, ...favorites]);
+  const scored = offerable(games, (g) => known.has(g.slug) || skip(g)).flatMap((g, i) => {
     let best = 0;
     let sum = 0;
     let because = played[0];
@@ -157,5 +169,11 @@ export function picks(
   for (const c of scored)
     if (out.length < most && !out.some((o) => o.because === c.because)) out.push(c);
   for (const c of scored) if (out.length < most && !out.includes(c)) out.push(c);
-  return out.sort((a, b) => b.n - a.n || a.i - b.i).map(({ game, because }) => ({ game, because }));
+  return out
+    .sort((a, b) => b.n - a.n || a.i - b.i)
+    .map(({ game, because }) => ({
+      game,
+      because,
+      ...(favorites.includes(because.slug) ? { favorite: true as const } : {}),
+    }));
 }
