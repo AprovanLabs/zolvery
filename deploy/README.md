@@ -129,6 +129,10 @@ Generated dailies spend separately, up to `ZOLVERY_GENERATE_BUDGET` a day. Witho
 
 `ZOLVERY_TOKEN` and `ZOLVERY_SERVER` belong to the [command line](../packages/cli/README.md) on a maker's machine. `API` is for `pnpm dev`. `ZOLVERY_AI_FAKE` set to `1` gives development a stand-in model and is ignored without `ZOLVERY_DEV`. So is `ZOLVERY_FLAGS`, a comma-separated list of [flags](../apps/server/src/flags/README.md) to turn on.
 
+### Database tests
+
+The server doesn't read these yet. `pnpm test:dsql` uses `ZOLVERY_DSQL_ENDPOINT`, `ZOLVERY_DSQL_USER`, `ZOLVERY_DSQL_SCHEMA`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` to test against Aurora DSQL, and `pnpm test:pg` uses `ZOLVERY_TEST_POSTGRES`. `ZOLVERY_DB` will choose between `sqlite` and `dsql`, and `ZOLVERY_TEST_DB` is set by those commands. See the [database notes](../apps/server/src/core/db/README.md).
+
 ## Reverse proxy
 
 [`zolvery.caddy`](zolvery.caddy) meets these requirements for Caddy.
