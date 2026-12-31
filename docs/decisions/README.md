@@ -73,3 +73,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0070](0070-ai-game-building.md)                  | AI game building with credits                                         | accepted |
 | [0071](0071-fewer-accent-colors.md)               | Fewer accent colors in games                                          | accepted |
 | [0072](0072-summaries-and-short-links.md)         | Game summaries in previews and short share links                      | accepted |
+| [0073](0073-game-size-and-data.md)                | A size limit for games and data loaded on demand                      | accepted |

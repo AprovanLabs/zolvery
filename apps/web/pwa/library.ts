@@ -1,6 +1,7 @@
 // Games stored on this device for offline play.
 // Everything here is fetched without cookies, so it holds only what any guest can see.
 import type { GameDetail, GameSummary, Session } from 'zolvery/platform';
+import { DATA_KEY } from 'zolvery/runtime';
 import { canPractice, localBlock } from '../src/play/model';
 import { type FrameStored, frameOriginOf, isFrame, LIMITS, type SavedGame } from './shared';
 
@@ -13,10 +14,12 @@ const HASH = '[0-9a-f]{32}';
 const RULES = new RegExp(`^/g/${HASH}/rules\\.js$`);
 const ICON = new RegExp(`^/g/${HASH}/icon$`);
 const FRAME = new RegExp(`^/f/${HASH}$`);
+const DATA = new RegExp(`^/g/(${HASH})/data/(${DATA_KEY})$`);
 /** Stores a frame on its own origin. */
 export type StoreFrames = (src: string) => Promise<FrameStored>;
 
-export const isGameFile = (path: string) => RULES.test(path) || ICON.test(path) || FRAME.test(path);
+export const isGameFile = (path: string) =>
+  RULES.test(path) || ICON.test(path) || FRAME.test(path) || DATA.test(path);
 
 /** A failure in words for the player. */
 export class LibraryError extends Error {}
@@ -26,16 +29,30 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** Only the public fields, whatever else the server may add. */
 export function publicGame(g: GameDetail): GameDetail {
-  const { slug, version, author, ownerId, icon, manifest, frame, rules, guide } = g;
-  return { slug, version, author, ownerId, icon, manifest, frame, rules, guide };
+  const { slug, version, author, ownerId, icon, manifest, frame, rules, guide, data } = g;
+  return {
+    slug,
+    version,
+    author,
+    ownerId,
+    icon,
+    manifest,
+    frame,
+    rules,
+    guide,
+    ...(data === true ? { data } : {}),
+  };
 }
 
-const summary = ({ frame, rules, guide, ...s }: GameDetail): GameSummary => s;
+const summary = ({ frame, rules, guide, data, ...s }: GameDetail): GameSummary => s;
+/** All of a game's undated data in one file. */
+const packOf = (g: GameDetail) => g.rules.replace(/rules\.js$/, 'data.json');
 /** Files kept on the app's origin. A separate frame origin keeps its own frames. */
 const filesOf = (g: GameDetail) => [
   g.rules,
   ...(frameOriginOf(g.frame) ? [] : [g.frame]),
   ...(g.icon ? [g.icon] : []),
+  ...(g.data ? [packOf(g)] : []),
 ];
 /** Whether a guest may keep this game and play it on a device. */
 const storable = (g: GameDetail) =>
@@ -270,6 +287,13 @@ export function createLibrary(store: CacheStorage, get: Fetch, now = Date.now) {
       (await load<string>(ONLINE_ONLY)).includes(slug) ||
       (await load<SavedGame>(INDEX)).some((g) => g.game.slug === slug && !!localBlock(g.game)),
     async file(path: string) {
+      const one = DATA.exec(path);
+      if (one) {
+        const pack = `/g/${one[1]}/data.json`;
+        if (!(await read()).some((g) => filesOf(g.game).includes(pack))) return undefined;
+        const all = await (await (await open()).match(pack))?.json();
+        return all && Object.hasOwn(all, one[2]) ? Response.json(all[one[2]]) : undefined;
+      }
       if (!(await read()).some((g) => filesOf(g.game).includes(path))) return undefined;
       return (await open()).match(path);
     },

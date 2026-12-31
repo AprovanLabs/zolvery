@@ -173,6 +173,26 @@ test('plays saved games offline without keeping private data @phone', async ({ p
   await expect(cell(page)).toBeVisible();
 });
 
+test("loads a saved game's data offline", async ({ page, context }) => {
+  const games = [
+    ['crowflight', '.c-land'],
+    ['table-for-three', '.s-host'],
+  ];
+  for (const [slug, mark] of games) {
+    await page.goto(`${s.url}/play/${slug}?mode=local`);
+    await expect(direct(page).locator(mark).first()).toBeAttached();
+    await saved(page, slug);
+  }
+  await (await context.newCDPSession(page)).send('Network.clearBrowserCache');
+  s.reach(false);
+  await context.setOffline(true);
+  for (const [slug, mark] of games) {
+    await page.goto(`${s.url}/play/${slug}?mode=local`);
+    await expect(outer(page)).toHaveAttribute('src', CACHED);
+    await expect(cached(page).locator(mark).first()).toBeAttached();
+  }
+});
+
 test('explains what is missing offline @phone', async ({ page, context }) => {
   await page.goto(s.url);
   await controlled(page);

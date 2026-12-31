@@ -81,7 +81,7 @@ Only `name`, `setup`, `moves`, and the view are required. [`packages/kit/src/api
 
 Turn-based games for two or more players get [online tables](apps/server/src/tables/README.md), where casual games can include bots and run directly between players' devices or on the server, and ranked games count on leaderboards. Set `onlineOnly: true` to offer a game only at those tables, and `serverHosted: true` to keep its table matches on the server so no player's device holds hidden state. Set `forfeits: true` on a board that should count matches a player gave up. The rules panel explains this for every game, so `rules.md` needn't. In a board's `when`, check `daily`, `humans`, and `seats` first, so ranked play is offered only where the board can be reached.
 
-Rules are synchronous and deterministic. Change `state` in place or return a new one, check every argument, and take all chance from `ctx.random`. `Date`, promises, and `Math.random` are unavailable. Import data from `.json` or `.txt` files in the game's folder.
+Rules are synchronous and deterministic. Change `state` in place or return a new one, check every argument, and take all chance from `ctx.random`. `Date`, promises, and `Math.random` are unavailable. Import data from `.json` or `.txt` files in the game's folder. Compiled rules and the compiled view may each be 384 KB. First-party games keep bulky content in [data files](docs/game-data.md) that load when a match needs them.
 
 A folder may also hold `rules.md`, an `icon.svg` or `icon.png`, styles, assets, and a `game.test.ts` that uses `play()` from `zolvery/test`. A `summary.ts` adds scores and a board to [link previews](apps/server/src/previews/README.md). An optional `listing.json` gives its category, tags, and length for browsing, and `formerly` lists earlier folder names after a rename; see [discovery](apps/server/src/discovery/README.md). [`games/tic-tac-toe`](games/tic-tac-toe) is a complete example. Follow [`DESIGN.md`](DESIGN.md) for the look. The [maker's guide](packages/kit/src/maker/guide.md) has recipes for common kinds of games.
 
@@ -99,7 +99,7 @@ With an `OPENROUTER_API_KEY`, [AI help](apps/server/src/assist/README.md) builds
 
 ## How it works
 
-The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](https://github.com/AprovanLabs/aprovan/tree/main/packages/rules-sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only things it can send are moves, the inputs of a real-time run, and the messages and result of a real-time match for several players.
+The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](https://github.com/AprovanLabs/aprovan/tree/main/packages/rules-sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only things it can send are moves, requests for its game's data files, the inputs of a real-time run, and the messages and result of a real-time match for several players.
 
 The site installs as an app and [plays saved games offline](apps/web/pwa/README.md). [`apps/android`](apps/android/README.md) wraps it for Android, and every push to `main` builds a [test APK](apps/android/README.md#install-a-test-build). [`apps/ios`](apps/ios/README.md) is a prototype for playing inside iMessage.
 

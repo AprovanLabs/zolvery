@@ -1,4 +1,5 @@
 // Runs a game's tests inside the sandbox. Built once into `KitBuild.harness`.
+import { attachData, type DataFiles } from '../../runtime/rules';
 import { SyncPromise, settleNow } from './promise';
 
 export { expect } from './expect';
@@ -84,9 +85,10 @@ export const afterAll = (f: Hook) => void current.afterAll.push(f);
 
 const message = (e: any) => String(e?.message ?? e ?? 'Failed').slice(0, 400);
 
-/** Lists the tests when `index` is null, otherwise runs one. */
-export function runTests(index: number | null) {
+/** Lists the tests when `index` is null, otherwise runs one. `data` holds the game's data files. */
+export function runTests(index: number | null, data?: DataFiles) {
   if (index === null) return cases.map((c) => c.name.slice(0, 200));
+  if (data) attachData(null, () => data);
   const c = cases[index];
   const suites = chain(c.suite);
   const call = (hooks: Hook[]) => {

@@ -19,16 +19,19 @@ import {
   type TestResult,
 } from '../platform/editor';
 import { check, isInt, isObject } from '../runtime/check';
+import { dayOfKey } from '../runtime/data';
 import type { Manifest, Match } from '../runtime/protocol';
 import {
   checkAdvanced,
+  type DataFiles,
   type Executor,
+  loaderOf,
   type Rules,
   RulesError,
   sandboxRules,
 } from '../runtime/rules';
 import { splitSummary } from '../runtime/summary';
-import { play } from '../test';
+import { play, type TestOptions } from '../test';
 import { type ScanOptions, scanGame, Warning } from './scan';
 
 export interface CheckLimits {
@@ -68,6 +71,8 @@ export interface CheckOptions {
   scan?: ScanOptions;
   /** Called once all compiling is done. */
   compiled?: () => Promise<void>;
+  /** The game's data files. See `PackOptions.data`. */
+  data?: DataFiles;
 }
 
 const kindOf = (e: unknown) => (e as { kind?: string }).kind;
@@ -229,9 +234,10 @@ export async function autoplayInSandbox(
     seats,
     max = CHECK_LIMITS.moves,
     deadline = Infinity,
-  }: { seats?: number; max?: number; deadline?: number } = {},
+    data,
+  }: { seats?: number; max?: number; deadline?: number; data?: DataFiles } = {},
 ): Promise<number> {
-  const rules = sandboxRules(executor, program);
+  const rules = sandboxRules(executor, program, data && loaderOf(data));
   const manifest = await rules.call('describe', {});
   const m = await play(rules, { seats, daily: mode(manifest) });
   const midway = rules.summarize && ((at: Match) => summarize(rules, at));
@@ -258,13 +264,42 @@ async function startAll(rules: Rules, m: Manifest) {
   }
 }
 
+/** Matches started to try a game's data files. */
+const TRIES = 16;
+
+/** Starts matches on several days and with each choice of each setting. */
+async function tryData(rules: Rules, m: Manifest, data: DataFiles, deadline: number) {
+  const days = Object.keys(data)
+    .map(dayOfKey)
+    .filter((d) => d !== null);
+  const step = Math.max(1, Math.ceil(days.length / (TRIES / 2)));
+  const tries: TestOptions[] = days.filter((_, i) => i % step === 0).map((day) => ({ day }));
+  for (let i = 0; i < TRIES / 2; i++) {
+    tries.push({ seed: `data${i}`, daily: mode(m) });
+    if (m.daily?.optional) tries.push({ seed: `data${i}`, daily: false });
+  }
+  for (const [id, s] of Object.entries(m.settings))
+    if (s.type === 'choice')
+      for (const o of s.options) tries.push({ settings: { [id]: o.value }, daily: false });
+  for (const t of tries) {
+    if (Date.now() > deadline) throw new OutOfTime('Trying the data took too long');
+    const match = await play(rules, t);
+    await match.view(0);
+  }
+  return `${Object.keys(data).length} files`;
+}
+
 type Compiled = { file: string; program: string } | { file: string; problems: Problem[] };
 
-async function compileTests(files: GameSource, kit: KitBuild): Promise<Compiled[]> {
+async function compileTests(
+  files: GameSource,
+  kit: KitBuild,
+  data?: DataFiles,
+): Promise<Compiled[]> {
   const out: Compiled[] = [];
   for (const file of Object.keys(files).filter(isTestFile).sort()) {
     try {
-      out.push({ file, program: await compileTest(files, file, kit) });
+      out.push({ file, program: await compileTest(files, file, kit, data) });
     } catch (e) {
       out.push({ file, problems: problemsOf(e).map((p) => ({ file, ...p })) });
     }
@@ -278,6 +313,7 @@ async function runCompiled(
   max: number,
   deadline: number,
   problems: Problem[],
+  data?: DataFiles,
 ): Promise<TestResult[]> {
   const results: TestResult[] = [];
   for (const t of list) {
@@ -317,7 +353,7 @@ async function runCompiled(
         return results;
       }
       try {
-        const error = await executor.run(t.program, [i]);
+        const error = await executor.run(t.program, data ? [i, data] : [i]);
         if (error === null) results.push({ file: t.file, name });
         else fail(name, String(error).slice(0, 400));
       } catch (e) {
@@ -356,8 +392,9 @@ export async function checkGame(
   let compiled: Compiled[] = [];
   try {
     game = await packGame(files, kit, executor, {
+      data: o.data,
       compiled: async () => {
-        compiled = await compileTests(files, kit);
+        compiled = await compileTests(files, kit, o.data);
         await o.compiled?.();
       },
     });
@@ -398,13 +435,16 @@ export async function checkGame(
   };
 
   const m = game.manifest;
-  const rules = sandboxRules(executor, game.rules);
+  const data = o.data && Object.keys(o.data).length ? o.data : undefined;
+  const rules = sandboxRules(executor, game.rules, data && loaderOf(data));
 
   const started = await step('start', 'Starts', async () => {
     if (needsContent(m)) return false;
     await startAll(rules, m);
     return undefined;
   });
+
+  if (data) await step('data', 'Loads its data', () => tryData(rules, m, data, deadline));
 
   await step('boards', 'Leaderboards', async () => {
     if (!m.boards.length) return false;
@@ -423,6 +463,7 @@ export async function checkGame(
       limits.tests,
       deadline,
       problems,
+      data,
     );
     const failed = tests.filter((t) => t.error).length;
     checks.push({
@@ -435,7 +476,7 @@ export async function checkGame(
 
   await step('selfplay', 'Bots finish a game', async () => {
     if (!started || !canSelfPlay(m)) return false;
-    const opts = { max: limits.moves, deadline };
+    const opts = { max: limits.moves, deadline, data };
     const moves = await autoplayInSandbox(executor, game.rules, opts);
     if (m.seats.max > m.seats.min)
       await autoplayInSandbox(executor, game.rules, { ...opts, seats: m.seats.max });

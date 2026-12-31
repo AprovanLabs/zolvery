@@ -13,6 +13,7 @@ import {
   isNum,
   isObject,
 } from './check';
+import { checkWanted, gather, type LoadData } from './data';
 import { createGuest } from './engine';
 import { normalizeManifest } from './manifest';
 import {
@@ -164,10 +165,19 @@ function answer<T>(reply: unknown, guard: (value: any) => T): T {
 function rules(
   send: (op: Operation, input: unknown) => unknown,
   summarize?: (input: unknown) => unknown,
+  load?: LoadData,
 ): Rules {
   const out: Rules = {
     async call(op, input) {
-      return answer(await send(op, input), (v) => (guards[op] as Guard<typeof op>)(v, input));
+      let reply = await send(op, input);
+      if (load && op === 'start' && isObject(reply) && reply.ok !== true && reply.data) {
+        const asked = reply.data;
+        const wanted = answer({ ok: true, value: asked }, checkWanted);
+        const values = await Promise.all(wanted.keys.map((k) => load(k)));
+        const content = answer({ ok: true, value: values }, (v) => gather(wanted, v));
+        reply = await send(op, { ...input, content });
+      }
+      return answer(reply, (v) => (guards[op] as Guard<typeof op>)(v, input));
     },
   };
   if (summarize)
@@ -178,12 +188,13 @@ function rules(
   return out;
 }
 
-/** Runs a compiled rules bundle in an executor. */
-export function sandboxRules(executor: Executor, whole: string): Rules {
+/** Runs a compiled rules bundle in an executor. `load` supplies the game's data. */
+export function sandboxRules(executor: Executor, whole: string, load?: LoadData): Rules {
   const { rules: program, summary } = splitSummary(whole);
   const one = rules(
     (op, input) => executor.run(program, [op, input]),
     summary === null ? undefined : (input) => executor.run(summary, [input]),
+    load,
   );
   // Only programs the compiler made expose the entry that batches wrap.
   if (!program.endsWith(';globalThis.__run;')) return one;
@@ -263,14 +274,38 @@ export async function replayMoves(
   return { match, played: moves.length };
 }
 
+/** A game's data files by key, each as JSON text. */
+export type DataFiles = Record<string, string>;
+
+export const loaderOf =
+  (files: DataFiles): LoadData =>
+  (key) =>
+    Object.hasOwn(files, key) ? JSON.parse(files[key]) : null;
+
+const attached = new WeakMap<object, () => DataFiles>();
+let shared: (() => DataFiles) | null = null;
+
+/** Gives tests the data files of `game`, or of every game in this realm. */
+export function attachData<G>(game: G | null, files: () => DataFiles): G {
+  if (game) attached.set(game as object, files);
+  else shared = files;
+  return game as G;
+}
+
+/** The data files tests have for `game`. */
+export const attachedData = (game?: object): DataFiles =>
+  ((game && attached.get(game)) || shared)?.() ?? {};
+
 /** Runs trusted rules in this realm, with the same JSON boundary as the sandbox. */
-export function directRules(game: Game, summary?: Summarizer): Rules {
-  const guest = createGuest(game);
+export function directRules(game: Game, summary?: Summarizer, data?: DataFiles): Rules {
+  const files = data ?? (game?.data !== undefined ? attachedData(game) : {});
+  const guest = createGuest(game, Object.keys(files).sort());
   const clone = (v: unknown) => JSON.parse(JSON.stringify(v));
   const sum = summary && createSummary(summary);
   return rules(
     (op, input) => clone(guest(op, clone(input))),
     sum && ((input) => clone(sum(clone(input)))),
+    loaderOf(files),
   );
 }
 

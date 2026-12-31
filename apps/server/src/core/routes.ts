@@ -1,6 +1,6 @@
 import { frameCacheFiles, frameHeaders } from '@aprovan/patchwork/frame';
 import { can, FRAME_CACHE, type Session } from 'zolvery/platform';
-import { platformDay } from 'zolvery/runtime';
+import { dayOfKey, isDataKey, platformDay } from 'zolvery/runtime';
 import { blockedBy, defineFeature, seenBy, VISIBLE_FLAGS } from './app';
 import { isHash } from './catalog';
 import { HttpError, IMMUTABLE, Reply } from './http';
@@ -52,6 +52,25 @@ export default defineFeature({
         'x-content-type-options': 'nosniff',
       });
     });
+    const data = async (version: string, key: string | null) => {
+      const { id, open } = file(version);
+      if (key !== null) {
+        if (!isDataKey(key)) throw new HttpError(404, 'Not found');
+        // A day's file stays back until that day.
+        const day = dayOfKey(key);
+        if (day !== null && day > platformDay()) throw new HttpError(404, 'Not found');
+      }
+      return new Reply(found((await app.catalog.data?.(id, key)) ?? null), {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': caching(open),
+        'x-content-type-options': 'nosniff',
+      });
+    };
+    app.route('GET /g/:version/data.json', ({ params }) => data(params.version, null));
+    app.route('GET /g/:version/data/:key', ({ params }) => data(params.version, params.key));
+    app.route('GET /g/:version/data/:folder/:key', ({ params }) =>
+      data(params.version, `${params.folder}/${params.key}`),
+    );
     app.route('GET /g/:version/icon', async ({ params }) => {
       const { id, open } = file(params.version);
       const icon = found(await app.catalog.icon(id));

@@ -1,5 +1,6 @@
 import { connectWorker, createWorker, isSandboxError } from '@aprovan/rules-sandbox/host';
 import { ExecError, type Executor, type Rules, sandboxRules } from 'zolvery/runtime';
+import { gameDataAt } from './data';
 
 // One worker serves every local match on the page. The sandbox's own budget
 // normally stops a run first; `timeoutMs` is the wall-clock backstop.
@@ -23,5 +24,5 @@ export const localRules = (program: string): Rules => sandboxRules(localExecutor
 export async function fetchRules(url: string): Promise<Rules> {
   const res = await fetch(url);
   if (!res.ok) throw new Error("This game couldn't be downloaded");
-  return localRules(await res.text());
+  return sandboxRules(localExecutor(), await res.text(), gameDataAt(url) ?? undefined);
 }

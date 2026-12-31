@@ -4,9 +4,9 @@ import {
   Button,
   Controls,
   DIFFICULTY,
+  dayNumber,
   defineGame,
   Meter,
-  puzzleBank,
   refuse,
   type Strength,
   ToolButton,
@@ -15,12 +15,13 @@ import {
   useSend,
   type ViewProps,
 } from 'zolvery';
-import bank from './puzzles.txt';
 import { misplaced, parse, type Table } from './seating';
 import './style.css';
 
-// `pnpm puzzles table-for-three` generates these.
-export const puzzles = puzzleBank(bank);
+// `pnpm puzzles table-for-three` generates these into data/<level>/<n>.json.
+export const PER_FILE = 50;
+const DAILY = 400;
+const todays = (day: string) => dayNumber(day) % DAILY;
 export const TRIES = 4;
 
 interface Seen {
@@ -55,13 +56,22 @@ export const game = defineGame({
   daily: {
     optional: true,
     attempts: 1,
-    distinct: puzzles.count('medium'),
-    content: ({ day, random }) => puzzles.pick('medium', random, day),
+    distinct: DAILY,
   },
-  setup: ({ content, settings, random, daily }): State => {
-    const given = content !== null && content !== undefined;
+  data: ({ daily, day, settings, keys, random }) =>
+    daily
+      ? `medium/${Math.floor(todays(day) / PER_FILE)}`
+      : random.pick(keys.filter((k) => k.startsWith(`${settings.level}/`))),
+  setup: ({ content, settings, random, daily, day }): State => {
+    // Uploaded content is one plan. A data file holds several.
+    const given = !Array.isArray(content);
     const level = given || daily ? null : (settings.level as Strength);
-    const tables = parse(given ? content : puzzles.pick(level ?? 'medium', random));
+    const plan = given
+      ? content
+      : daily
+        ? content[todays(day) % PER_FILE]
+        : random.pick<string>(content);
+    const tables = parse(plan);
     return {
       hosts: tables.map((t) => t.host),
       size: tables[0].guests.length,
@@ -111,17 +121,15 @@ export const game = defineGame({
     return over(s) ? { winners: [], label: 'Out of tries' } : null;
   },
   bot: (v, { content }) => {
-    const text =
-      content ??
-      bank
-        .split('\n')
-        .find(
-          (l) =>
+    const text = Array.isArray(content)
+      ? content.find(
+          (l: string) =>
             l.startsWith(`${v.hosts[0]}:`) &&
             parse(l).every(
               (t, i) => t.host === v.hosts[i] && t.guests.every((g) => v.guests.includes(g)),
             ),
-        );
+        )
+      : content;
     return text ? ['seat', parse(text).map((t) => t.guests)] : null;
   },
   boards: {

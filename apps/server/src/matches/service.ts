@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import {
   dayRef,
   type EntryRef,
@@ -389,7 +390,10 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     if (hit) return hit.rules;
     const program = await app.catalog.rules(version);
     if (program === null) throw new HttpError(410, 'This game was updated. Start a new one.');
-    const rules = app.rules.rules(program);
+    const rules = app.rules.rules(program, async (key) => {
+      const file = await app.catalog.data?.(version, key);
+      return file ? JSON.parse(await readFile(file.path, 'utf8')) : null;
+    });
     if (!cache.has(version)) {
       cache.set(version, { rules, size: program.length, digest: digestOf(program) });
       cached += program.length;

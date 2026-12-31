@@ -1,5 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { defineConfig } from 'vitest/config';
+
+const DATA = 'virtual:zolvery-data:';
+const reader = resolve('packages/kit/src/compile/data.ts');
 
 export default defineConfig({
   plugins: [
@@ -10,6 +14,27 @@ export default defineConfig({
       load(id) {
         if (!id.endsWith('.txt')) return null;
         return `export default ${JSON.stringify(readFileSync(id, 'utf8'))};`;
+      },
+    },
+    {
+      // Hands tests the data files of the games they import.
+      name: 'zolvery-data',
+      resolveId: (id) => (id.startsWith(DATA) ? `\0${id}` : null),
+      load(id) {
+        if (!id.startsWith(`\0${DATA}`)) return null;
+        const dir = JSON.stringify(id.slice(DATA.length + 1));
+        return `import { readData } from ${JSON.stringify(reader)};
+import { attachData } from 'zolvery/runtime';
+let files;
+const read = () => (files ??= readData(${dir}));
+attachData(null, read);
+export const attach = (game) => attachData(game, read);`;
+      },
+      transform(code, id) {
+        if (!/\/games\/[^/]+\/game\.[jt]sx?$/.test(id)) return null;
+        const dir = dirname(id);
+        if (!existsSync(`${dir}/data`)) return null;
+        return `${code}\nimport { attach as __attach } from ${JSON.stringify(DATA + dir)};\n__attach(game);\n`;
       },
     },
   ],

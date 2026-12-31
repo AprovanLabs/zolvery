@@ -6,7 +6,8 @@ import type { Loader, Message, Plugin } from 'esbuild';
 import type { Problem } from '../platform/editor';
 import { looksRealtime } from '../realtime/scan';
 import { CONSOLE } from '../runtime/debug';
-import { SUMMARY_LIMITS, withSummary } from '../runtime/summary';
+import type { DataFiles } from '../runtime/rules';
+import { SUMMARY_LIMITS, splitSummary, withSummary } from '../runtime/summary';
 
 // esbuild is loaded on the first compile, so an idle server doesn't carry it.
 const esbuild = async (): Promise<typeof import('esbuild')> => {
@@ -92,7 +93,11 @@ const ASSETS: Record<string, Loader> = {
   '.ogg': 'dataurl',
 };
 
-const MAX_SOURCE = 2 * 1024 * 1024;
+/**
+ * Largest game. Each compiled bundle, the rules and the view with its styles,
+ * has its own limit, since the sandbox parses the rules on every call.
+ */
+export const GAME_SIZE = { source: 1024 * 1024, bundle: 384 * 1024 } as const;
 const ENTRIES = ['game.tsx', 'game.ts', 'game.jsx', 'game.js'];
 const SUMMARIES = ['summary.ts', 'summary.js'];
 const TRY = ['', '.ts', '.tsx', '.js', '.jsx', '.json', '/index.ts', '/index.tsx', '/index.js'];
@@ -116,17 +121,18 @@ const TEST_IMPORTS: Record<string, 'vitest' | 'test' | 'runtime'> = {
   'zolvery/runtime': 'runtime',
 };
 
-function entryCode(entry: string, target: Target, realtime: boolean) {
+function entryCode(entry: string, target: Target, realtime: boolean, keys: readonly string[]) {
+  const guest = keys.length ? `createGuest(game, ${JSON.stringify(keys)})` : 'createGuest(game)';
   if (target === 'test')
     return `import { runTests } from "vitest"; import "./${entry}"; globalThis.__run = runTests;`;
   if (target === 'summary')
     return `${CONSOLE}import summary from "./${entry}"; import { createSummary } from "zolvery"; globalThis.__sum = createSummary(summary);`;
   if (realtime)
     return target === 'rules'
-      ? `${CONSOLE}import "zolvery/fixed"; import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = createGuest(game);`
+      ? `${CONSOLE}import "zolvery/fixed"; import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = ${guest};`
       : `import View, { game } from "./${entry}"; import { withMatch } from "zolvery/view"; export default withMatch(View, game);`;
   return target === 'rules'
-    ? `${CONSOLE}import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = createGuest(game);`
+    ? `${CONSOLE}import { game } from "./${entry}"; import { createGuest } from "zolvery"; globalThis.__run = ${guest};`
     : `import View from "./${entry}"; import { withMatch } from "zolvery/view"; export default withMatch(View);`;
 }
 
@@ -142,6 +148,8 @@ function plugin(
   target: Target,
   kit: KitBuild,
   realtime: boolean,
+  keys: readonly string[],
+  data: DataFiles,
 ): Plugin {
   const loaders = target === 'view' ? { ...CODE, ...ASSETS } : CODE;
   return {
@@ -156,7 +164,19 @@ function plugin(
           return { path: spec, namespace: 'fixed' };
         if (spec.startsWith('./') || spec.startsWith('../')) {
           const dir = a.namespace === 'entry' ? '.' : posix.dirname(a.importer);
-          const path = find(files, posix.normalize(posix.join(dir, spec)));
+          const full = posix.normalize(posix.join(dir, spec));
+          const path = find(files, full);
+          const kept = /^data\/(.+)\.json$/.exec(full)?.[1];
+          if (!path && kept !== undefined && Object.hasOwn(data, kept)) {
+            if (target === 'test') return { path: kept, namespace: 'data' };
+            return {
+              errors: [
+                {
+                  text: `"${spec}" is a data file. Load it with the game's \`data\` or with useData().`,
+                },
+              ],
+            };
+          }
           if (!path) return { errors: [{ text: `Can't find "${spec}"` }] };
           const ext = posix.extname(path);
           if (target !== 'view' && ext in ASSETS) return { path: 'asset', namespace: 'stub' };
@@ -184,7 +204,11 @@ function plugin(
       });
       b.onLoad({ filter: /.*/, namespace: 'entry' }, () => ({
         loader: 'js',
-        contents: entryCode(entry, target, realtime),
+        contents: entryCode(entry, target, realtime, keys),
+      }));
+      b.onLoad({ filter: /.*/, namespace: 'data' }, (a) => ({
+        loader: 'json',
+        contents: data[a.path],
       }));
       // Runs before the game's own modules.
       b.onLoad({ filter: /.*/, namespace: 'fixed' }, () => ({
@@ -234,6 +258,7 @@ async function bundle(
   target: Target,
   kit: KitBuild,
   realtime = false,
+  data: DataFiles = {},
 ) {
   const { build, stop } = await esbuild();
   // esbuild keeps much of what a build used, so a lone build gets a fresh process.
@@ -260,7 +285,7 @@ async function bundle(
         // The sandbox has no promises, so tests get generators and a stand-in.
         ...(target === 'test' ? { 'async-await': false, 'for-await': false } : {}),
       },
-      plugins: [plugin(files, entry, target, kit, realtime)],
+      plugins: [plugin(files, entry, target, kit, realtime, Object.keys(data).sort(), data)],
       ...(target === 'view'
         ? { format: 'cjs', platform: 'browser', minify: true }
         : { format: 'iife', platform: 'neutral', minifySyntax: true, treeShaking: true }),
@@ -290,18 +315,44 @@ function checkFiles(files: GameSource) {
     }
     size += body.length;
   }
-  if (size > MAX_SOURCE) problem('This game is larger than 2 MB');
+  if (size > GAME_SIZE.source) problem('This game is larger than 1 MB');
 }
 
-export async function compileGame(files: GameSource, kit: KitBuild): Promise<CompiledGame> {
+function checkSize(out: CompiledGame): CompiledGame {
+  const sizes = [
+    ['rules are', splitSummary(out.rules).rules.length],
+    ['view is', out.view.length + out.css.length],
+  ] as const;
+  for (const [what, n] of sizes)
+    if (n > GAME_SIZE.bundle)
+      problem(
+        `The built ${what} ${Math.ceil(n / 1024)} KB, over the limit of ${GAME_SIZE.bundle / 1024} KB. Move bulky data out of the code.`,
+      );
+  return out;
+}
+
+/** `data` holds the files kept outside the bundle. The rules learn only their keys. */
+export async function compileGame(
+  files: GameSource,
+  kit: KitBuild,
+  data: DataFiles = {},
+): Promise<CompiledGame> {
+  return checkSize(await compileParts(files, kit, data));
+}
+
+async function compileParts(
+  files: GameSource,
+  kit: KitBuild,
+  data: DataFiles,
+): Promise<CompiledGame> {
   checkFiles(files);
   const entry = ENTRIES.find((e) => Object.hasOwn(files, e)) ?? problem('Add a game.tsx file');
 
   // The manifest is unknown until compiling ends, so the source decides.
   const hinted = Object.values(files).some((f) => typeof f === 'string' && f.includes('realtime'));
-  let rules = hinted ? await bundle(files, entry, 'rules', kit, true) : null;
+  let rules = hinted ? await bundle(files, entry, 'rules', kit, true, data) : null;
   if (rules && looksRealtime(rules.js)) {
-    const view = await bundle(files, entry, 'view', kit, true);
+    const view = await bundle(files, entry, 'view', kit, true, data);
     return {
       rules: `${rules.js};globalThis.__run;`,
       view: `(function(Math){\n${view.js}\n})(require("zolvery/view").fixedMath);`,
@@ -309,14 +360,14 @@ export async function compileGame(files: GameSource, kit: KitBuild): Promise<Com
       realtime: true,
     };
   }
-  const view = await bundle(files, entry, 'view', kit);
-  rules = await bundle(files, entry, 'rules', kit);
+  const view = await bundle(files, entry, 'view', kit, false, data);
+  rules = await bundle(files, entry, 'rules', kit, false, data);
   let program = `${rules.js};globalThis.__run;`;
   // Only a file that defines a summary is one, so older games keep theirs as it was.
   const side = SUMMARIES.find((f) => Object.hasOwn(files, f));
   const body = side && files[side];
   if (side && typeof body === 'string' && body.includes('defineSummary')) {
-    const { js } = await bundle(files, side, 'summary', kit);
+    const { js } = await bundle(files, side, 'summary', kit, false, data);
     if (js.length > SUMMARY_LIMITS.program)
       throw new CompileError([
         { file: side, message: 'This summary pulls in too much code. Import only what it needs.' },
@@ -331,10 +382,15 @@ export async function compileGame(files: GameSource, kit: KitBuild): Promise<Com
 }
 
 /** Compiles one test file into a sandbox program. See `maker/harness`. */
-export async function compileTest(files: GameSource, file: string, kit: KitBuild) {
+export async function compileTest(
+  files: GameSource,
+  file: string,
+  kit: KitBuild,
+  data: DataFiles = {},
+) {
   checkFiles(files);
   if (!kit.harness) throw new Error('This kit build has no test harness');
-  const out = await bundle(files, file, 'test', kit);
+  const out = await bundle(files, file, 'test', kit, false, data);
   return `${CONSOLE}${out.js};globalThis.__run;`;
 }
 
@@ -429,4 +485,5 @@ export async function buildKit(dir: string): Promise<KitBuild> {
   };
 }
 
+export * from './data';
 export * from './pack';
