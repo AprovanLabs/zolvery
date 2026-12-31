@@ -286,7 +286,7 @@ export function postgresAdapter(o: PostgresOptions): PostgresAdapter {
   const runner: Runner = {
     flavor: o.flavor,
     schema,
-    query: (sql, params = []) => retrying(() => query(sql, params)),
+    query: (sql, params = []) => retrying(() => query(sql, params), BUDGET.db.migrateRetryMs),
     atomic: (work) =>
       retrying(async () => {
         const t = await begin();
@@ -297,7 +297,7 @@ export function postgresAdapter(o: PostgresOptions): PostgresAdapter {
           throw e;
         }
         await t.commit();
-      }),
+      }, BUDGET.db.migrateRetryMs),
   };
   const migrator = new Migrator(runner);
   let recorded: Awaited<ReturnType<typeof progress>> | undefined;
@@ -314,6 +314,11 @@ export function postgresAdapter(o: PostgresOptions): PostgresAdapter {
       if (o.migrations !== 'verify') return migrator.migrate(scope, steps);
       if (recorded === undefined) recorded = await progress(runner);
       verify(scope, recorded?.get(scope), steps);
+    },
+    async migrateAll(scopes, m) {
+      if (o.migrations !== 'verify') return migrator.migrateAll(scopes, m);
+      if (recorded === undefined) recorded = await progress(runner);
+      for (const s of scopes) verify(s.scope, recorded?.get(s.scope), s.steps);
     },
     async close() {
       migrator.close();

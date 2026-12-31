@@ -15,6 +15,8 @@ Transactions follow the async call chain, so a call into another feature joins t
 
 The SQLite migrations stay the only schema. The DSQL schema is derived from them, and only steps that rewrite rows need a second form. Backups keep holding a SQLite file whichever database is live.
 
+DSQL takes tens of seconds to build each index in the background. Migrating all features at once starts their index builds together and waits once. The schema can also be built in an empty cluster before the server stops for cutover, since a restore reuses it.
+
 The code lands beside the synchronous store first. Callers move in one change, and features then port their SQL one by one.
 
 ## Alternatives
