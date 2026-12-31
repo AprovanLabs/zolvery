@@ -187,6 +187,8 @@ describe('unlisting a first-party game', () => {
       `/f/${v}`,
       `/g/${v}/rules.js`,
       `/g/${v}/icon`,
+      (await ok(undefined, '/games/tap')).icon,
+      new URL((await preview('/play/tap')).image.url).pathname,
       `/g/${v}/data.json`,
       `/g/${v}/data/one`,
       `/preview/game/${v}.png`,

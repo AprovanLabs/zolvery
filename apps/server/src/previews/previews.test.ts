@@ -13,6 +13,7 @@ import {
 } from 'zolvery/platform';
 import { play } from 'zolvery/test';
 import { defineFeature } from '../core/app';
+import { IMMUTABLE } from '../core/http';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
@@ -21,7 +22,7 @@ import { atTable, rally } from '../tables/testing';
 import previews, { withTags } from '.';
 import { gameCard, gameIcon, siteCard } from './build';
 import { drawSummary } from './draw';
-import { GAME_ICON, ICON_SIDE } from './files';
+import { GAME_CARD, GAME_ICON, ICON_SIDE } from './files';
 import { aside, wording } from './summary';
 import { drawableText } from './text';
 
@@ -189,6 +190,26 @@ it('draws every table, with or without a summary from its game', async () => {
   expect(broken.description).toBe('Ann vs Bob');
   await picture(broken.image.url);
   expect(logged).toHaveBeenCalledOnce();
+});
+
+it('names pictures anew when only the icon changes', async () => {
+  const x = await t.started({ game: 'odd' });
+  const v = (await a.app.catalog.get('odd'))!.version;
+  const dir = join(a.app.config.distDir, 'games', v);
+  mkdirSync(dir);
+  writeFileSync(join(dir, GAME_CARD), await gameCard(icon));
+  const draw = async (digest: string) => {
+    a.app.catalog.icon = async () => ({ ...icon, digest });
+    return [(await preview('/play/odd')).image.url, (await preview(`/t/${x.id}`)).image.url];
+  };
+  const [card, table] = await draw('a'.repeat(16));
+  expect(card).toContain(`/preview/game/${v}-${'a'.repeat(16)}.png`);
+  expect((await fetchPath(card)).headers.get('cache-control')).toBe(IMMUTABLE);
+  const [next, later] = await draw('b'.repeat(16));
+  expect(next).not.toBe(card);
+  expect(later).not.toBe(table);
+  for (const old of [card, `/preview/game/${v}.png`])
+    expect((await fetchPath(old)).headers.get('cache-control')).toBe('no-cache');
 });
 
 it('keeps open matches when only the summary changes', async () => {

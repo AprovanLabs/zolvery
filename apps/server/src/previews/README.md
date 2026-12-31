@@ -5,7 +5,7 @@ What messengers show for a shared link. See decisions [0051](../../../../docs/de
 - `GET /api/preview?path=/t/:id` returns a `LinkPreview`. Other features get the same from `PREVIEWS`.
 - `/play/:slug` and `/boards/:slug` describe the game, `/t/:id` and `/table/:id` describe the table, and everything else gets Zolvery's own preview.
 - A table's preview carries a `MatchSummary` in `summary`. Its words and its picture both come from that.
-- Pictures live under `/preview/`. Every table gets one drawn on request, named by what it shows. Pictures and summaries are cached and limited within `BUDGET.previews`. Past the limit for pictures the game's usual picture is sent, and a summary that is late or fails is left out.
+- Pictures live under `/preview/`. A game's picture is named by its version and a digest of its icon, so a redrawn icon gets a new address. Every table gets one drawn on request, named by what it shows. Pictures and summaries are cached and limited within `BUDGET.previews`. Past the limit for pictures the game's usual picture is sent, and a summary that is late or fails is left out.
 
 Pictures keep color for meaning, as [decision 0071](../../../../docs/decisions/0071-fewer-accent-colors.md) asks of games: seat colors for players and whose turn it is, and gold for a win, a winning line, or the last move. Backgrounds, boards, and open seats stay neutral.
 

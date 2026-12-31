@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { GameDetail, GameSummary } from 'zolvery/platform';
@@ -10,6 +11,13 @@ export interface FrameFile {
   headers: Record<string, string>;
 }
 
+export interface IconFile {
+  type: string;
+  data: Body;
+  /** Names these contents when a version's icon can change. Absent when it never does. */
+  digest?: string;
+}
+
 /** Where published games come from. The publish feature can replace it. */
 export interface Catalog {
   list(): Promise<GameSummary[]>;
@@ -17,7 +25,7 @@ export interface Catalog {
   /** The rules program of one immutable version. */
   rules(version: string): Promise<string | null>;
   frame(hash: string): Promise<FrameFile | null>;
-  icon(version: string): Promise<{ type: string; data: Body } | null>;
+  icon(version: string): Promise<IconFile | null>;
   /** One data file of a version, or with a null key every undated one in one object. */
   data?(version: string, key: string | null): Promise<FileBody | null>;
   /** Present when some versions' files aren't public. */
@@ -50,11 +58,27 @@ export interface BuiltGame extends GameDetail {
 
 export const isHash = (s: string) => /^[0-9a-f]{32}$/.test(s);
 
-/** First-party games compiled at build time. Only the index stays in memory. */
+/** Whether `asked` names exactly these contents, so caches may keep them for good. */
+export const namesIcon = (icon: Pick<IconFile, 'digest'> | null, asked?: string) =>
+  icon?.digest === asked;
+
+/**
+ * First-party games compiled at build time. Only the index stays in memory.
+ * A version leaves out its icon, so each icon's address carries a digest of its own.
+ */
 export async function builtCatalog(dir: string, frameOrigin: string | null): Promise<Catalog> {
   const index: BuiltGame[] = JSON.parse(await readFile(join(dir, 'index.json'), 'utf8'));
-  const byVersion = new Map(index.map((g) => [g.version, g]));
   const read = (version: string, file: string) => readFile(join(dir, version, file));
+  const digests = new Map<string, string>();
+  for (const g of index) {
+    if (!g.iconType) continue;
+    const data = await read(g.version, 'icon').catch(() => null);
+    if (!data) continue;
+    const digest = createHash('sha256').update(g.iconType).update(data).digest('hex').slice(0, 16);
+    digests.set(g.version, digest);
+    g.icon = `/g/${g.version}/icon/${digest}`;
+  }
+  const byVersion = new Map(index.map((g) => [g.version, g]));
   const summary = ({
     slug,
     version,
@@ -107,8 +131,9 @@ export async function builtCatalog(dir: string, frameOrigin: string | null): Pro
     },
     icon: async (v) => {
       const type = byVersion.get(v)?.iconType;
-      const data = type && (await fileBody(join(dir, v, 'icon')));
-      return type && data ? { type, data } : null;
+      const digest = digests.get(v);
+      const data = type && digest && (await fileBody(join(dir, v, 'icon')));
+      return type && digest && data ? { type, data, digest } : null;
     },
   };
 }
