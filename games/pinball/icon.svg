@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Pinball</title>
+  <circle cx="128" cy="78" r="50" fill="#f07a3a"/>
+  <circle cx="128" cy="78" r="20"/>
+  <path d="M30 168l76 44a12 12 0 0 1-10 20l-84-26a20 20 0 0 1 18-38z" transform="translate(14 -8)"/>
+  <path d="M226 168l-76 44a12 12 0 0 0 10 20l84-26a20 20 0 0 0-18-38z" transform="translate(-14 -8)"/>
+</svg>

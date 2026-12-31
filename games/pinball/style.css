@@ -1,0 +1,123 @@
+.pin {
+  gap: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pin-stats .z-stat {
+  padding: 4px 8px 5px;
+}
+.pin-stats b {
+  font-variant-numeric: tabular-nums;
+}
+.pin-balls {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  height: 1.1em;
+}
+.pin-balls i {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--z-faint);
+  border-radius: 50%;
+}
+.pin-balls i[data-on] {
+  border-color: var(--z-ink);
+  background: var(--z-ink);
+}
+.pin-stage {
+  position: relative;
+  width: 100%;
+}
+.pin-stage[data-live] {
+  touch-action: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pin-mult {
+  font: 800 40px var(--z-display);
+  fill: var(--z-faint);
+}
+.pin-mult[data-on] {
+  fill: var(--z-deep);
+}
+.pin-small {
+  font: 700 14px var(--z-body);
+  fill: var(--z-muted);
+}
+.pin-news {
+  font: 800 26px var(--z-display);
+  fill: var(--z-ink);
+  stroke: var(--z-paper);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.pin-card {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.pin-card button {
+  pointer-events: auto;
+}
+.pin-extra {
+  display: none;
+}
+.pin-stage {
+  max-width: 560px;
+}
+.pin-card {
+  padding-top: 20%;
+}
+.pin-news {
+  animation: pin-in 160ms ease-out;
+}
+@keyframes pin-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pin-news {
+    animation: none;
+  }
+}
+@media (min-width: 760px) and (min-aspect-ratio: 1 / 1) {
+  .z-board.pin {
+    display: grid;
+    grid-template: "stage stats" auto "stage hint" 1fr / 480px 200px;
+    justify-content: center;
+    align-items: start;
+    gap: 16px 12px;
+    /* Leaves room for the result beneath the table. */
+    padding-bottom: 56px;
+  }
+  .pin-stage {
+    grid-area: stage;
+  }
+  .pin-stats {
+    grid-area: stats;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pin-stats .z-stat {
+    flex: none;
+    max-width: none;
+    padding: 8px;
+  }
+  .pin-extra {
+    display: contents;
+  }
+  .pin-clock {
+    display: none;
+  }
+  .z-board.pin .pin-hint {
+    grid-area: hint;
+    min-height: 64px;
+  }
+}
