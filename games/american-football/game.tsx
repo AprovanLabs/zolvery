@@ -1,22 +1,27 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
+  Badge,
   Board,
   Button,
   defineGame,
   type FieldView,
   type Glide,
   leaders,
+  Meter,
   type PadInput,
+  Panel,
   Playfield,
   readPad,
   Seats,
+  SeatTag,
   seatColor,
+  Tile,
   useKeys,
   useRealtime,
   useTable,
   type ViewProps,
 } from 'zolvery';
-import { Diagram, Football, LookDiagram, Sprite } from './art';
+import { Diagram, Football, LookDiagram, Player } from './art';
 import { choose } from './bot';
 import {
   ALL,
@@ -33,6 +38,7 @@ import {
   kickLength,
   kickOdds,
   LENGTH,
+  MOST_PLAYS,
   overtime,
   PICK_TIME,
   PLAN_TIME,
@@ -135,7 +141,7 @@ const spotText = (x: number) => (x === 50 ? 'Midfield' : x < 50 ? `Own ${x}` : `
 const brief = (s: State) =>
   s.phase === 'plan' || s.phase === 'quick' || (s.phase === 'dead' && s.ball === 4);
 
-/** Turf, lines, and end zones in field units. */
+/** Turf, lines, and end zones in field units. Each end zone takes its defender's color. */
 function Turf({ s, show }: { s: State; show: boolean }) {
   const X = (x: number) => (x - s.cam) * UNIT;
   const from = Math.max(0, Math.floor(s.cam / 5) * 5);
@@ -151,45 +157,41 @@ function Turf({ s, show }: { s: State; show: boolean }) {
           y={0}
           width={5 * UNIT}
           height={H}
-          fill="var(--z-deep)"
-          opacity={0.1}
+          fill="var(--z-soft)"
+          opacity={0.6}
         />,
       );
-    lines += `M${X(x)} 0V${H}`;
+    if (x > 0 && x < 100) lines += `M${X(x)} 0V${H}`;
     for (let k = 1; k < 5 && x < 100; k++)
-      hash += `M${X(x + k)} ${12 * UNIT}v12M${X(x + k)} ${24 * UNIT - 12}v12`;
+      hash += `M${X(x + k)} ${12 * UNIT}v10M${X(x + k)} ${24 * UNIT - 10}v10`;
   }
+  const zone = (x: number, seat: number) => (
+    <g>
+      <rect x={X(x)} y={0} width={10 * UNIT} height={H} fill={seatColor(seat)} opacity={0.3} />
+      <path d={`M${X(x)} 0V${H}M${X(x + 10)} 0V${H}`} stroke="var(--z-ink)" strokeWidth={4} />
+    </g>
+  );
   return (
     <g>
-      <rect width={W} height={H} fill="var(--z-accent)" />
+      <rect width={W} height={H} fill="var(--z-paper)" />
       {bands}
-      {s.cam + SPAN > 100 && (
-        <rect x={X(100)} y={0} width={10 * UNIT} height={H} fill="var(--z-deep)" />
-      )}
-      {s.cam < 0 && <rect x={X(-10)} y={0} width={10 * UNIT} height={H} fill="var(--z-deep)" />}
+      <path d={lines} stroke="var(--z-used)" strokeWidth={3} />
+      <path d={hash} stroke="var(--z-used)" strokeWidth={3} strokeLinecap="round" />
+      {s.cam + SPAN > 100 && zone(100, 1 - s.poss)}
+      {s.cam < 0 && zone(-10, s.poss)}
       {s.cam + SPAN > 110 && (
         <g>
-          <rect x={X(110)} y={0} width={SPAN * UNIT} height={H} fill="var(--z-deep)" />
-          <rect
-            x={X(110)}
-            y={0}
-            width={SPAN * UNIT}
-            height={H}
-            fill="var(--z-ink)"
-            opacity={0.55}
-          />
-          <path d={`M${X(110)} 0V${H}`} stroke="var(--z-paper)" strokeWidth={4} />
+          <rect x={X(110)} y={0} width={SPAN * UNIT} height={H} fill="var(--z-used)" />
+          <path d={`M${X(110)} 0V${H}`} stroke="var(--z-ink)" strokeWidth={4} />
         </g>
       )}
-      <path d={lines} stroke="var(--z-paper)" strokeWidth={3} opacity={0.85} />
-      <path d={hash} stroke="var(--z-paper)" strokeWidth={3} opacity={0.7} />
       {show && (
         <>
-          <path d={`M${X(s.los)} 0V${H}`} stroke="var(--z-ink)" strokeWidth={5} opacity={0.55} />
+          <path d={`M${X(s.los)} 0V${H}`} stroke="var(--z-deep)" strokeWidth={4} />
           {s.first < 100 && (
             <>
-              <path d={`M${X(s.first)} 0V${H}`} stroke="var(--z-ink)" strokeWidth={10} />
-              <path d={`M${X(s.first)} 0V${H}`} stroke="var(--z-gold)" strokeWidth={6} />
+              <path d={`M${X(s.first)} 0V${H}`} stroke="var(--z-ink)" strokeWidth={11} />
+              <path d={`M${X(s.first)} 0V${H}`} stroke="var(--z-hold)" strokeWidth={6} />
             </>
           )}
         </>
@@ -355,6 +357,12 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
   }
 
   const juking = live && mode === 'carry';
+  /** Draws the routes of the play under the pointer or focus. */
+  const show = (target: EventTarget, group: HTMLElement) => {
+    const tile = (target as Element).closest('button');
+    const i = tile ? Array.from(group.querySelectorAll('button')).indexOf(tile) : -1;
+    setPreview(options[i]?.play ?? -1);
+  };
 
   useKeys((key, e) => {
     if (!live || e.repeat) return;
@@ -372,8 +380,7 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
 
   let prompt = '';
   if (live) {
-    if (s.phase === 'pick' && !attacking)
-      prompt = `${table.say(s.poss, 'are', 'is')} calling a play…`;
+    if (s.phase === 'pick' && !attacking) prompt = 'Waiting for their play…';
     else if (s.phase === 'set') prompt = attacking ? PLAYS[s.play].name : 'Get set';
     else if (s.phase === 'live') {
       if (!attacking)
@@ -391,7 +398,7 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
       : live && !attacking && s.phase === 'plan'
         ? Math.ceil((PLAN_TIME - s.t) / RATE)
         : 99;
-  const hurry = timer <= 5 ? ` · ${timer}` : '';
+  const hurry = timer <= 5 ? <Badge tone="hold">{`${timer}s`}</Badge> : undefined;
 
   const note = (i: number) => {
     if (s.over || result) return '\u00a0';
@@ -431,16 +438,17 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
     }
     if (s.cam + SPAN > 108) {
       const [px, py] = at(v.turned ? 108.5 : 111, MID);
-      const d = 'M-44 -110V-50H44V-110M0 -50V0';
+      const d = 'M-44 -110V-58q0 8 8 8h72q8 0 8-8V-110M0 -50V0';
       things.push(
         <g
           key="posts"
           transform={`translate(${px} ${py}) scale(${v.turned ? 0.75 : 1})`}
           fill="none"
-          strokeLinecap="square"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
-          <path d={d} stroke="var(--z-ink)" strokeWidth={12} />
-          <path d={d} stroke="var(--z-gold)" strokeWidth={6} />
+          <path d={d} stroke="var(--z-ink)" strokeWidth={13} />
+          <path d={d} stroke="var(--z-paper)" strokeWidth={6} />
         </g>,
       );
     }
@@ -453,10 +461,15 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
           ...route.map((_, k) => at(...spotOf(s, shown, i, k))),
         ]);
         things.push(
-          <g key={`r${i}`} fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <path d={d} stroke="var(--z-ink)" strokeWidth={9} opacity={0.5} />
-            <path d={d} stroke="var(--z-paper)" strokeWidth={5} />
-          </g>,
+          <path
+            key={`r${i}`}
+            d={d}
+            fill="none"
+            stroke="var(--z-ink)"
+            strokeWidth={4.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />,
         );
       }
     }
@@ -470,32 +483,34 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
           cx={px}
           cy={py}
           r={16}
-          fill="none"
+          fill="var(--z-paper)"
+          fillOpacity={0.6}
           stroke="var(--z-ink)"
-          strokeWidth={4}
-          strokeDasharray="7 6"
+          strokeWidth={3.5}
+          strokeDasharray="7 7"
+          strokeLinecap="round"
         />,
       );
     }
     const order = Array.from({ length: ALL }, (_, i) => i).sort(
       (a, b) => at(s.x[a], s.y[a])[1] - at(s.x[b], s.y[b])[1],
     );
+    const feet = (y: number) => y + 12 * size;
     for (const i of order) {
       const [px, py] = at(s.x[i], s.y[i]);
+      const ring = { cx: px, cy: feet(py), rx: 23 * size, ry: 10 * size };
       if (passing && eligible(s, i)) {
         const open = room(s, i) > 2.6;
+        const held = i === aim;
         things.push(
           <ellipse
             key={`o${i}`}
-            cx={px}
-            cy={py + 6}
-            rx={22}
-            ry={11}
-            fill={open ? 'var(--z-paper)' : 'none'}
-            fillOpacity={0.55}
-            stroke={i === aim ? 'var(--z-gold)' : 'var(--z-ink)'}
-            strokeWidth={i === aim ? 6 : 3}
-            strokeDasharray={open ? undefined : '5 5'}
+            {...ring}
+            fill={held ? 'var(--z-hold)' : open ? 'var(--z-good)' : 'none'}
+            stroke="var(--z-ink)"
+            strokeWidth={held ? 4 : 3}
+            strokeDasharray={open ? undefined : '5 6'}
+            strokeLinecap="round"
           />,
         );
       }
@@ -504,10 +519,13 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
         (s.phase === 'live' && !attacking && i === (s.mine || FREE));
       if (lit)
         things.push(
-          <g key={`l${i}`} fill="none">
-            <ellipse cx={px} cy={py + 6} rx={22} ry={11} stroke="var(--z-ink)" strokeWidth={8} />
-            <ellipse cx={px} cy={py + 6} rx={22} ry={11} stroke="var(--z-gold)" strokeWidth={4} />
-          </g>,
+          <ellipse
+            key={`l${i}`}
+            {...ring}
+            fill="var(--z-hold)"
+            stroke="var(--z-ink)"
+            strokeWidth={3}
+          />,
         );
     }
     for (const i of order) {
@@ -515,31 +533,41 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
       const seat = i < SIDE ? s.poss : 1 - s.poss;
       const speed = Math.hypot(s.vx[i], s.vy[i]);
       const moving = s.phase === 'live' && speed > 1.5;
-      const frame = moving ? 1 + (Math.floor(s.clock / 4 + i) % 2) : 0;
+      const stride = moving ? Math.sin(s.clock / 2.2 + i * 1.7) : 0;
       const [qx] = at(s.x[i] + s.vx[i] * 0.1, s.y[i] + s.vy[i] * 0.1);
       const face =
         moving && Math.abs(qx - px) > 2 ? Math.sign(qx - px) : i < SIDE ? forward : -forward;
       const down = s.phase === 'dead' && s.ball === 2 && i === s.carrier && s.call !== 'touchdown';
       const sacked = s.phase === 'dead' && s.ball === 0 && i === 0;
-      const hop =
-        s.phase === 'dead' && s.call === 'touchdown' && i < SIDE
-          ? Math.abs(Math.sin(s.t / 4 + i)) * 8
-          : 0;
+      const cheer = s.phase === 'dead' && s.call === 'touchdown' && i < SIDE;
+      const hop = cheer ? Math.abs(Math.sin(s.t / 4 + i)) * 8 : Math.abs(stride) * 2;
       things.push(
         <g
           key={i}
           data-man={i}
           data-x={s.x[i].toFixed(1)}
           data-y={s.y[i].toFixed(1)}
-          transform={`translate(${px.toFixed(1)} ${(py - hop).toFixed(1)})`}
+          transform={`translate(${px.toFixed(1)} ${py.toFixed(1)})`}
         >
-          <ellipse cy={7} rx={15} ry={6} fill="var(--z-ink)" opacity={0.22} />
-          <g transform={`scale(${face * size} ${size})${down || sacked ? ' rotate(80)' : ''}`}>
-            <Sprite seat={seat} frame={frame} />
+          <path
+            d={`M${-9 * size} ${feet(2)}h${18 * size}`}
+            stroke="var(--z-ink)"
+            strokeOpacity={0.15}
+            strokeWidth={6}
+            strokeLinecap="round"
+          />
+          <g
+            transform={`translate(0 ${(-hop).toFixed(1)}) scale(${face * size} ${size}) rotate(${moving ? 6 : 0})`}
+          >
+            <Player
+              seat={seat}
+              stride={stride}
+              pose={down || sacked ? 'down' : cheer ? 'cheer' : 'stand'}
+            />
+            {i === s.carrier && s.ball !== 1 && s.phase !== 'kick' && !down && !sacked && (
+              <Football x={cheer ? 18 : 12} y={cheer ? -24 : -3} angle={-35} size={0.9} />
+            )}
           </g>
-          {i === s.carrier && s.ball !== 1 && s.phase !== 'kick' && (
-            <Football x={face * 12} y={-2} angle={-30 * face} size={0.85} />
-          )}
         </g>,
       );
     }
@@ -552,19 +580,19 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
           <g
             key={`b${i}`}
             data-target={i}
-            transform={`translate(${px + (py < BAND + 70 ? 30 : 22)} ${py < BAND + 70 ? py - 14 : py - 13 * size})`}
+            transform={`translate(${px + 24 * size} ${Math.max((v.turned ? 0 : BAND) + 14, py - 30 * size)})`}
           >
-            <rect
-              x={-11}
-              y={-11}
-              width={22}
-              height={22}
-              rx={5}
-              fill={open ? 'var(--z-ink)' : 'var(--z-paper)'}
+            <circle
+              r={12}
+              fill={i === aim ? 'var(--z-hold)' : open ? 'var(--z-ink)' : 'var(--z-paper)'}
               stroke="var(--z-ink)"
               strokeWidth={2.5}
             />
-            <text className="fb-badge" y={1} fill={open ? 'var(--z-paper)' : 'var(--z-ink)'}>
+            <text
+              className="fb-badge"
+              y={1}
+              fill={open && i !== aim ? 'var(--z-paper)' : 'var(--z-ink)'}
+            >
               {i}
             </text>
           </g>,
@@ -580,7 +608,7 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
       const angle = (Math.atan2(ey - sy, ex - sx) * 180) / Math.PI;
       things.push(
         <g key="ball">
-          <ellipse cx={px} cy={py} rx={9} ry={5} fill="var(--z-ink)" opacity={0.3} />
+          <ellipse cx={px} cy={py} rx={9} ry={4} fill="var(--z-ink)" opacity={0.2} />
           <Football
             x={px}
             y={py - 10 - z * (v.turned ? 0.6 : 1) - (flying ? 0 : u * (v.turned ? 30 : 60))}
@@ -601,98 +629,99 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
         data-turned={v.turned || undefined}
         data-plan={s.phase === 'plan' || undefined}
       >
-        {(!summary || !v.turned) && (
+        {!summary && (
           <div className="fb-bar" style={{ height: BAND / v.px }}>
-            <b>
-              {over
-                ? 'Final'
-                : summary
-                  ? `${table.whose(s.poss)} ball`
-                  : s.phase === 'dead' && s.ended
-                    ? 'Drive over'
-                    : downText(s)}
-            </b>
-            {!over && !summary && !(s.phase === 'dead' && s.ended) && (
+            {over ? (
+              <Badge>Final</Badge>
+            ) : s.phase === 'dead' && s.ended ? (
+              <Badge>Drive over</Badge>
+            ) : (
               <>
-                {!prompt && <span>{spotText(s.los)}</span>}
-                {prompt && (
+                <SeatTag seat={s.poss}>{downText(s)}</SeatTag>
+                {prompt ? (
                   <span className="fb-prompt" role="status">
                     {prompt}
                   </span>
+                ) : (
+                  <span className="fb-prompt">
+                    {v.turned && s.left === 1 ? 'Last play' : spotText(s.los)}
+                  </span>
                 )}
                 {!(v.turned && prompt) && (
-                  <span>{s.left === 1 ? 'Last play' : `${s.left} plays left`}</span>
+                  <span className="fb-left">
+                    <Meter
+                      label={s.left === 1 ? 'Last play' : 'Plays left'}
+                      hideLabel={v.turned}
+                      value={s.left}
+                      max={MOST_PLAYS}
+                    />
+                  </span>
                 )}
               </>
             )}
           </div>
         )}
         {options.length > 0 && (
-          <div className="fb-menu z-rise">
-            <p className="fb-head">
-              {attacking ? (
-                <>
-                  <b>
-                    {LOOKS[s.look].name} defense{hurry}
-                  </b>
-                  <span>{LOOKS[s.look].hint}</span>
-                </>
-              ) : (
-                <>
-                  <b>Call your defense{hurry}</b>
-                  <span>
-                    {s.phase === 'plan' ? `${table.whose(s.poss)} drive` : `${toGo(s)} to go`}
-                  </span>
-                </>
-              )}
+          <Panel
+            className="fb-menu z-rise"
+            title={attacking ? `${LOOKS[s.look].name} defense` : 'Call your defense'}
+            aside={hurry}
+          >
+            <p className="fb-hint">
+              {attacking
+                ? LOOKS[s.look].hint
+                : s.phase === 'plan'
+                  ? 'One call covers their whole drive'
+                  : `${yards(toGo(s))} to go`}
             </p>
-            <fieldset className="fb-options" data-count={options.length}>
-              <legend className="fb-hidden">{attacking ? 'Plays' : 'Defense'}</legend>
+            <fieldset
+              className="fb-options"
+              data-count={options.length}
+              onPointerOver={(e) => {
+                if (e.pointerType === 'mouse') show(e.target, e.currentTarget);
+              }}
+              onPointerLeave={() => setPreview(-1)}
+              onFocus={(e) => show(e.target, e.currentTarget)}
+              onBlur={() => setPreview(-1)}
+            >
+              <legend className="z-hidden">{attacking ? 'Plays' : 'Defense'}</legend>
               {options.map((o, i) => (
-                <Button
+                <Tile
                   key={o.key}
                   className="fb-option"
-                  aria-label={`${o.label}, ${o.caption}`}
-                  aria-pressed={
+                  label={`${o.label}, ${o.caption}`}
+                  caption={o.caption}
+                  selected={
                     !attacking && s.phase === 'pick' ? !!s.called && s.look === i : undefined
                   }
-                  onPointerEnter={(e) => {
-                    if (e.pointerType === 'mouse' && o.play !== undefined) setPreview(o.play);
-                  }}
-                  onPointerLeave={() => setPreview(-1)}
-                  onFocus={() => o.play !== undefined && setPreview(o.play)}
-                  onBlur={() => setPreview(-1)}
-                  onClick={(e) => {
+                  onClick={() => {
                     // Leaves Space free for the play.
-                    e.currentTarget.blur();
+                    (document.activeElement as HTMLElement | null)?.blur();
                     command(o.cmd);
                   }}
                 >
                   {o.art}
-                  <span className="fb-words">
-                    <span className="fb-name">{o.label}</span>
-                    <small>{o.caption}</small>
-                  </span>
-                  {!touch && <span className="fb-key">{i + 1}</span>}
-                </Button>
+                  <span>{o.label}</span>
+                  {!touch && <kbd>{i + 1}</kbd>}
+                </Tile>
               ))}
             </fieldset>
-          </div>
+          </Panel>
         )}
         {summary && s.phase !== 'plan' && (
           <div className="fb-brief" data-brief>
-            <b className="fb-title">{table.whose(s.poss)} drive</b>
-            <span>Your call: {LOOKS[s.look].call}</span>
-            <Brief s={s} />
-            <strong
-              data-on={s.phase === 'dead' || undefined}
-              style={{
-                background:
-                  s.phase === 'dead' && callSeat !== null ? seatColor(callSeat) : undefined,
-              }}
-            >
-              {s.phase === 'dead' ? callOf(s) : `${100 - Math.round(s.bx)} yards to go`}
-            </strong>
+            <Panel title="Their drive" aside={<Badge>{`Your call: ${LOOKS[s.look].call}`}</Badge>}>
+              <Brief s={s} />
+              <strong
+                data-on={s.phase === 'dead' || undefined}
+                style={{
+                  background:
+                    s.phase === 'dead' && callSeat !== null ? seatColor(callSeat) : undefined,
+                }}
+              >
+                {s.phase === 'dead' ? callOf(s) : `${100 - Math.round(s.bx)} yards to go`}
+              </strong>
+            </Panel>
           </div>
         )}
         {juking && (
@@ -715,7 +744,7 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
   };
 
   return (
-    <Board accent="leaf" width={960} className="fb">
+    <Board accent="stone" width={960} className="fb">
       <Seats
         label={`${s.each} ${s.each === 1 ? 'drive' : 'drives'} each`}
         scores={s.scores}
@@ -727,19 +756,22 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
           width={W}
           height={H}
           label={`Football field. ${table.name(0)} ${s.scores[0]}, ${table.name(1)} ${s.scores[1]}. ${s.over ? 'Final.' : `${table.whose(s.poss)} ball, ${downText(s)}.`}`}
-          background="var(--z-accent)"
+          background="var(--z-paper)"
           tap
           controls={mode === 'carry' || mode === 'defend' ? 'steer' : 'point'}
           onInput={onPad}
           hint={HINT}
           call={summary ? null : call}
           callSeat={callSeat}
-          under={(v) => !v.turned && <rect width={W} height={BAND + 1} fill="var(--z-ink)" />}
           overlay={draw}
           hud={hud}
         >
           {(v) => (
-            <g transform={v.turned ? undefined : `translate(0 ${BAND}) scale(1 ${(H - BAND) / H})`}>
+            <g
+              transform={
+                v.turned || summary ? undefined : `translate(0 ${BAND}) scale(1 ${(H - BAND) / H})`
+              }
+            >
               <Turf s={s} show={!summary && !(s.phase === 'dead' && s.ended)} />
             </g>
           )}
@@ -752,13 +784,13 @@ export default function View({ me, seats, result, settings }: ViewProps<typeof g
 /** Where `y` yards across the field is drawn. */
 const across = (y: number, turned: boolean) =>
   turned ? y * UNIT : BAND + (y * UNIT * (H - BAND)) / H;
-const sizeOf = (turned: boolean) => (turned ? 3.8 : 3.2);
+const sizeOf = (turned: boolean) => (turned ? 1.25 : 1.1);
 
 /** The receiver whose body or badge is nearest a press, in view units. */
 function pickAt(s: State, x: number, y: number, turned: boolean) {
   let best = -1;
   let near = 9 * UNIT;
-  const up = 6 * sizeOf(turned);
+  const up = 12 * sizeOf(turned);
   for (let i = 1; i <= 4; i++) {
     if (!eligible(s, i)) continue;
     const mx = (s.x[i] - s.cam) * UNIT + (turned ? up : 0);
@@ -807,20 +839,21 @@ function Brief({ s }: { s: State }) {
   const d = `M${pts.map((p) => p.join(' ')).join('L')}`;
   return (
     <svg viewBox="-4 -4 338 108" aria-hidden="true">
-      <rect width={300} height={100} fill="var(--z-accent)" />
-      <rect x={300} width={30} height={100} fill="var(--z-deep)" />
+      <rect width={330} height={100} rx={8} fill="var(--z-paper)" />
+      <path d="M300 0h22q8 0 8 8v84q0 8-8 8h-22Z" fill={seatColor(1 - s.poss)} opacity={0.3} />
       <path
         d={[40, 50, 60, 70, 80, 90].map((x) => `M${X(x)} 0V100`).join('')}
-        stroke="var(--z-paper)"
+        stroke="var(--z-used)"
         strokeWidth={2}
       />
-      <rect width={330} height={100} fill="none" stroke="var(--z-ink)" strokeWidth={4} />
+      <path d="M300 0V100" stroke="var(--z-ink)" strokeWidth={2.5} />
+      <rect width={330} height={100} rx={8} fill="none" stroke="var(--z-ink)" strokeWidth={3} />
       <g fill="none" strokeLinejoin="round" strokeLinecap="round">
         <path d={d} stroke="var(--z-ink)" strokeWidth={9} />
         <path d={d} stroke={seatColor(s.poss)} strokeWidth={4} />
       </g>
-      <g transform={`translate(${hx} ${hy + 8}) scale(2.6)`}>
-        <Sprite seat={s.poss} frame={going ? 1 + (Math.floor(s.t / 4) % 2) : 0} />
+      <g transform={`translate(${hx} ${hy}) scale(0.85)`}>
+        <Player seat={s.poss} stride={going ? Math.sin(s.t / 2.2) : 0} />
       </g>
     </svg>
   );
