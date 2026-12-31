@@ -7,6 +7,7 @@ import { checkLive, movedTo, type RunPoint } from '../realtime/link';
 import { isSeed, type Seed } from './chance';
 import { check, checkMove, checkResult, checkSeats, copy, isInt, isObject, isText } from './check';
 import { BOT_MOVES, botsAlone, botsOwe, lateMove, playBots, RULES_FAILED } from './host';
+import { type BotDelay, botWait, runLimit } from './prefer';
 import { LIMITS, type LoggedMove, type Match } from './protocol';
 import type { Rules } from './rules';
 
@@ -196,7 +197,7 @@ export interface PeerHostOptions {
   /** The match can't go on here. */
   fail(error: Error): void;
   /** Pause before each bot move is shown. */
-  botDelayMs?: number | (() => number);
+  botDelayMs?: BotDelay;
   /**
    * Present when no referee follows the match. This device then plays every
    * bot move, shows the end, and tells `moved` each change before showing it.
@@ -269,9 +270,11 @@ export function createPeerHost(o: PeerHostOptions) {
   async function unfold(all: Match[], wait: boolean) {
     const every = alone ? Math.ceil(all.length / BOT_MOVES) : 1;
     const steps = every > 1 ? all.filter((_, i) => (all.length - 1 - i) % every === 0) : all;
-    const delay = typeof o.botDelayMs === 'function' ? o.botDelayMs() : (o.botDelayMs ?? 450);
-    const gap = Math.min(delay, 3000 / steps.length);
+    // Moves wait on this, so a run stays well inside the time guests give a reply.
+    const most = Math.min(runLimit(o.botDelayMs), 5000) / steps.length;
     for (const [i, m] of steps.entries()) {
+      const together = (i > 0 ? steps[i - 1] : shown).turn.length > 1;
+      const gap = Math.min(botWait(o.botDelayMs, together, steps.length), most);
       if ((wait || i > 0) && gap > 0) await new Promise((r) => setTimeout(r, gap));
       if (closed) break;
       if (alone || !m.result) await reveal(m);

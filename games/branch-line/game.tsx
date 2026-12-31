@@ -26,6 +26,8 @@ import {
   useStanceWords,
   useTable,
   type ViewProps,
+  useBeat,
+  useStanceBeat,
 } from 'zolvery';
 import { choose } from './bot';
 import {
@@ -159,7 +161,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     if (key === 'Escape') set({ about: null, lifting: false });
   });
 
-  const pace = usePace(v.plays, 0, 520);
+  const pace = usePace(v.plays, 0, 520, true);
   const track = pace.shown < v.plays.length ? trackAfter(v.size, v.plays, pace.shown) : v.track;
   const plays = v.plays.slice(0, pace.shown);
   const left = v.supply - track.filter((t) => t >= 0).length;
@@ -172,15 +174,84 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     links.set(b, [...(links.get(b) ?? []), a]);
   }
 
-  const over = !!result && !pace.busy;
+  const whose = (i: number, p: Played) =>
+    i === p.seat ? (i === me ? 'your own' : 'their own') : i === me ? 'your' : table.whose(i);
+  const stanceBeat = useStanceBeat();
+  const beat = useBeat(v, (a, b, { by }) => {
+    if (a.phase === 'claim' && b.phase !== 'claim')
+      return {
+        text: 'Every station is marked.',
+        detail: 'One of them is false, and track is too short for all.',
+        long: true,
+      };
+    if (a.phase === 'talk' && by !== null && by !== me && (b.phase !== 'talk' || b.turn !== a.turn))
+      return stanceBeat(by, b.stances[by]);
+    if (b.plays.length <= a.plays.length) return null;
+    const p = b.plays[b.plays.length - 1];
+    const end = b.winner
+      ? b.winner === 'builders'
+        ? 'Every needed station is on the line.'
+        : 'The track ran out.'
+      : '';
+    if (p.from >= 0)
+      return {
+        by: p.seat,
+        at: p.from,
+        text: `${table.say(p.seat, 'lift', 'lifts')} ${whose(p.from, p)} track.`,
+        detail: end || `${b.left} track left.`,
+        mark: 'Lifts',
+        hit: 'Lifted',
+        tone: 'hold',
+        long: !!end,
+      };
+    const before = netOf(a);
+    const far = reach(before);
+    const hit = b.stations.findIndex((c) => reached(n, c) && !reached(before, c));
+    if (hit >= 0) {
+      const who = b.claims.indexOf(hit);
+      return {
+        by: p.seat,
+        at: who,
+        text: `${table.say(p.seat, 'reach', 'reaches')} ${whose(who, p)} station.`,
+        detail: end || `Station ${letter(who)} is on the line. ${b.left} track left.`,
+        mark: 'Builds',
+        hit: 'Reached',
+        tone: 'good',
+        long: true,
+      };
+    }
+    if (p.seat === me) return null;
+    const closer = b.stations
+      .map((c, k) => ({ who: b.claims.indexOf(k), was: gap(before, far, c), now: gap(n, r, c) }))
+      .filter((x) => x.now < x.was && x.who >= 0)
+      .sort((x, y) => x.now - y.now)[0];
+    return {
+      by: p.seat,
+      at: closer?.who,
+      text: closer
+        ? `${table.say(p.seat, 'build', 'builds')} toward ${whose(closer.who, p)} station.`
+        : `${table.say(p.seat, 'lay', 'lays')} track.`,
+      detail:
+        end ||
+        (closer
+          ? `Station ${letter(closer.who)} is ${closer.now} away.`
+          : 'It brings no station closer.'),
+      mark: 'Builds',
+      hit: closer && `${closer.now} away`,
+      long: !!end,
+    };
+  });
+  const busy = pace.busy || beat.busy;
+
+  const over = !!result && !busy;
   const winner = over ? v.winner : null;
   const role = me === null ? null : v.roles[me];
   // The reveal waits for the last pieces to land.
-  const open = cover.open && !(result && pace.busy);
+  const open = cover.open && !(result && busy);
   const claiming = v.phase === 'claim' && !result;
   const talking = v.phase === 'talk' && !result;
   const building = v.phase === 'build' && !result;
-  const active = myTurn && !result && me !== null && !pace.busy;
+  const active = myTurn && !result && me !== null && !busy;
   useKeepFocus(active && `${v.phase}${v.plays.length}`);
   const covered = active && claiming && !open;
   const acting = active && !covered;
@@ -285,7 +356,12 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
         piece: `t${who}`,
         className: lifting && !can ? 'bl-fixed' : undefined,
         content: (
-          <svg viewBox="0 0 100 100" className="bl-cell" aria-hidden="true">
+          <svg
+            viewBox="0 0 100 100"
+            className="bl-cell"
+            data-new={(isLast && !!beat.now) || undefined}
+            aria-hidden="true"
+          >
             <Rails to={arms(links, v.size, c)} />
             {told && (
               <g className="bl-peg">
@@ -346,8 +422,6 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   };
 
   // What just happened.
-  const whose = (i: number, p: Played) =>
-    i === p.seat ? (i === me ? 'your own' : 'their own') : i === me ? 'your' : table.whose(i);
   const rival = winner ? v.roles.indexOf('rival') : -1;
   let news: string;
   if (winner) {
@@ -402,7 +476,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   else if (lifting) hint = 'Pick a dead end to lift.';
   else hint = 'Lay one piece of track.';
 
-  let title = building || pace.busy ? `${left} track left` : claiming ? 'Marking' : 'Discussion';
+  let title = building || pace.busy || (result && busy) ? `${left} track left` : claiming ? 'Marking' : 'Discussion';
   if (over) {
     if (!winner) title = 'Game over';
     else if (!role) title = 'All revealed';
@@ -447,7 +521,8 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             title={title}
             prompt={hint}
             error={error || null}
-            held={pace.busy}
+            held={busy}
+            beat={beat}
             active={active}
             news={news}
             secret={secret}
@@ -466,6 +541,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           <Roster
             seatColors
             seat={seat}
+            beat={beat}
             onPick={acting && talking ? pick : undefined}
             canPick={(i) => i !== me}
             picked={d.about}
@@ -482,7 +558,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           cell={cell}
           onCell={press}
         />
-        <Controls>{controls}</Controls>
+        <Controls height={me !== null ? 50 : undefined}>{controls}</Controls>
       </Council>
     </Board>
   );

@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useState } from 'react';
 import {
+  type Beat,
   Board,
   Button,
   type CardFaces,
@@ -15,7 +16,9 @@ import {
   RoleHeader,
   Row,
   recordSetting,
+  Steady,
   Tile,
+  useBeat,
   useCover,
   useDraft,
   useKeepFocus,
@@ -143,7 +146,7 @@ const holderOf = (r: Turn) => (r.block ? r.judge! : r.by);
 const claimed = (r: Turn) => r.block ?? (r.act as Kite);
 
 /** Where height `h` sits in the sky, as a percentage from the top. */
-const yOf = (h: number) => 84 - h * 12;
+const yOf = (h: number) => 78 - h * 10.5;
 
 function Column({
   height,
@@ -151,45 +154,123 @@ function Column({
   shown,
   aim,
   lit,
+  change,
 }: {
   height: number;
   kites: number;
   shown: Kite[];
   aim: number | null;
   lit: boolean;
+  change: number;
 }) {
-  const xs = kites === 2 ? [25, 75] : [50];
-  const at = (h: number) => ({ top: `${yOf(h)}%` });
+  const xs = kites === 2 ? [27, 73] : [50];
+  const at = (h: number) => ({ translate: `0 ${yOf(h)}%` });
   return (
     <span className="sk-col" aria-hidden="true" data-pair={kites === 2 || undefined}>
-      <i className="sk-line" style={at(CUT_AT)} />
+      <i className="sk-line" style={{ top: `${yOf(CUT_AT)}%` }} />
       {kites > 0 && (
         <>
           {aim !== null && aim !== height && (
             <span className="sk-fly sk-aim" style={at(aim)}>
               {xs.map((x) => (
-                <Diamond key={x} />
+                <span key={x} className="sk-kite" style={{ left: `${x}%` }}>
+                  <Diamond />
+                </span>
               ))}
             </span>
           )}
+          <svg
+            className="sk-strings"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            style={{ scale: `1 ${(100 - yOf(height)) / 100}` }}
+          >
+            {xs.map((x) => (
+              <path key={x} d={x === 50 ? 'M50 0C50 45 56 75 50 100' : `M${x} 0Q${x} 60 50 100`} />
+            ))}
+          </svg>
+          <i className="sk-peg" />
           <span className="sk-fly" style={at(height)}>
-            <svg
-              className="sk-strings"
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              {xs.map((x) => (
-                <path key={x} d={`M${x} 0L50 100`} vectorEffect="non-scaling-stroke" />
-              ))}
-            </svg>
-            {xs.map((x, i) =>
-              shown[i] ? <Emblem key={x} of={shown[i]} /> : <Diamond key={x} lit={lit} />,
+            {xs.map((x, i) => (
+              <span key={x} className="sk-kite" style={{ left: `${x}%` }}>
+                {shown[i] ? <Emblem of={shown[i]} /> : <Diamond lit={lit} />}
+              </span>
+            ))}
+            {change !== 0 && (
+              <b key={height} className="sk-change" data-low={height > 4 || undefined}>
+                {change > 0 ? `+${change}` : `−${-change}`}
+              </b>
             )}
           </span>
         </>
       )}
     </span>
+  );
+}
+
+/** The move on the table: who made it, what it is, and who it reaches. */
+function Scene({
+  r,
+  name,
+  waiting,
+  small,
+}: {
+  r: Turn;
+  name: (i: number) => string;
+  waiting?: number | null;
+  small?: boolean;
+}) {
+  const other = r.target ?? r.judge;
+  const verdict =
+    r.caller !== null
+      ? r.block
+        ? r.proved
+          ? 'Block true'
+          : 'Block bluffed'
+        : r.proved
+          ? 'True'
+          : 'Bluff!'
+      : r.block
+        ? 'Blocked'
+        : r.done && r.judge !== null
+          ? 'Allowed'
+          : '';
+  const side = (i: number, role: string, art: Act | null) => (
+    <span className="sk-side" data-wait={waiting === i || undefined}>
+      <b>{name(i)}</b>
+      <small>{waiting === i ? 'Deciding…' : role}</small>
+      {art && !small && (
+        <span className="sk-reply">
+          <Emblem of={art} />
+          {NAMES[art as Kite]}
+        </span>
+      )}
+    </span>
+  );
+  const roleOf = (i: number) => {
+    if (r.caller === i) return 'Challenges';
+    if (i === r.by) return isKite(r.act) ? 'Claims' : 'Moves';
+    if (r.block) return 'Blocks';
+    if (r.judge === i) return r.done ? 'Allows' : 'Answers';
+    return 'Target';
+  };
+  return (
+    <div className="sk-scene" data-small={small || undefined} aria-hidden="true">
+      {side(r.by, roleOf(r.by), null)}
+      <span className="sk-deed" data-alone={other === null || undefined}>
+        <span className="sk-deed-art" key={r.act}>
+          <Emblem of={r.act} />
+        </span>
+        <b>{LABEL[r.act]}</b>
+        {verdict && (
+          <em key={verdict} data-bad={(r.caller !== null && !r.proved) || undefined}>
+            {verdict}
+          </em>
+        )}
+      </span>
+      {other !== null && side(other, roleOf(other), r.block)}
+    </div>
   );
 }
 
@@ -213,14 +294,11 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   // Turns that arrive together play out one by one.
   const steps = v.log.map((r) => ({ seat: r.by }));
   if (v.now) steps.push({ seat: v.now.by });
-  const pace = usePace(steps, v.salt, 1300);
+  const pace = usePace(steps, v.salt, 1300, true);
   const late = pace.shown < steps.length;
-  const busy = late || (pace.busy && !myTurn);
   const log = late ? v.log.slice(0, pace.shown) : v.log;
   const last: Turn | undefined = log[log.length - 1];
   const now = late ? null : v.now;
-  const over = !!result && !busy;
-  const acting = myTurn && !result && !busy && me !== null;
 
   const flyers = v.flyers.map((f, i) => {
     if (!late) return f;
@@ -237,6 +315,157 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const gust = late ? (last?.gust ?? 0) : v.gust;
   const round = late ? (last?.round ?? 1) : v.round;
   const heights = flyers.map((f) => f.height);
+
+  const obj = (i: number) => (table.name(i) === 'You' ? 'you' : table.name(i));
+  const whose = (i: number) => (table.name(i) === 'You' ? 'your' : table.whose(i));
+
+  /** What a move does, after "to". */
+  const intent = (r: Play, from: readonly number[] = heights) => {
+    const t = r.target ?? r.by;
+    const took = Math.min(SNATCH, from[t]);
+    if (r.act === 'crane') return `climb ${SOAR}`;
+    if (r.act === 'octopus') return `take ${took} height from ${obj(t)}`;
+    if (r.act === 'hawk') return `bring down ${whose(t)} kite`;
+    if (r.act === 'cut') return `cut ${whose(t)} string`;
+    if (r.act === 'turtle') return `climb 1 and peek at ${whose(t)} kites`;
+    return 'climb 1';
+  };
+  const claimOf = (r: Turn, from?: readonly number[]) =>
+    `${table.say(r.by, 'claim', 'claims')} ${an(r.act as Kite)} to ${intent(r, from)}.`;
+  const blockOf = (r: Turn) =>
+    r.block ? `${table.say(r.judge!, 'block', 'blocks')} with ${an(r.block)}.` : '';
+
+  /** What a finished move did, in a few words. */
+  const effect = (r: Turn) => {
+    const t = r.target ?? r.by;
+    const did = (verb: string) => table.say(r.by, verb, verb);
+    return {
+      climb: `${did('climbed')} 1.`,
+      cut: `${did('cut')} ${whose(t)} string.`,
+      crane: `${did('climbed')} ${SOAR}.`,
+      octopus: `${did('took')} height from ${obj(t)}.`,
+      hawk: `${did('struck')} ${obj(t)}.`,
+      turtle: `${did('peeked')} at ${whose(t)} kites.`,
+    }[r.act];
+  };
+  const lost = (r: Turn, from = 0) => {
+    const gone = r.losses.slice(from);
+    return [...new Set(gone.map((l) => l.seat))]
+      .map(
+        (i) =>
+          `${table.say(i, 'lost', 'lost')} ${list(gone.filter((l) => l.seat === i).map((l) => an(l.kite)))}.`,
+      )
+      .join(' ');
+  };
+
+  const beat = useBeat(
+    { count: log.length, last, now, heights },
+    (was, is) => {
+      const out: Beat[] = [];
+      const fresh = is.count > was.count;
+      const r = fresh ? is.last! : is.now;
+      if (!r) return out;
+      const before = is.count - was.count <= 1 ? was.now : null;
+      const k = r.act as Kite;
+      const t = r.target;
+      const mine = (i: number | null) => i !== null && i === me;
+      if (!before && isKite(r.act) && !(mine(r.by) && !fresh))
+        out.push({
+          by: r.by,
+          at: t,
+          text: claimOf(r, was.heights),
+          detail: mine(r.judge)
+            ? 'You answer this claim.'
+            : `${table.name(r.judge!)} answers this claim.`,
+          mark: LABEL[r.act],
+          hit: 'Target',
+          tone: t !== null && mine(t) ? 'hold' : undefined,
+        });
+      if (r.block && !before?.block)
+        out.push({
+          by: r.judge,
+          at: r.by,
+          text: blockOf(r),
+          detail: `That stops ${whose(r.by)} ${NAMES[k]}, if it's true.`,
+          mark: NAMES[r.block],
+          hit: 'Blocked',
+        });
+      const called = r.caller !== null && before?.caller == null;
+      const gone = lost(r, before?.losses.length ?? 0);
+      const after = fresh && r.done && !strikes(r.act) ? effect(r) : '';
+      if (called) {
+        const h = holderOf(r);
+        const loser = r.proved ? r.caller! : h;
+        const gusted = r.won
+          ? `${table.say(r.proved ? h : r.caller!, 'rode', 'rode')} the gust up ${r.won}.`
+          : '';
+        out.push({
+          by: r.caller,
+          at: loser,
+          text: r.proved
+            ? `${table.say(r.caller!, 'challenged', 'challenged')}, but ${obj(h)} had ${an(claimed(r))}!`
+            : `${table.say(r.caller!, 'caught', 'caught')} ${obj(h)} bluffing!`,
+          detail: [gone || `${table.say(loser, 'lose', 'loses')} a kite.`, gusted, after]
+            .filter(Boolean)
+            .join(' '),
+          mark: 'Challenge',
+          hit: r.proved ? 'Wrong' : 'Bluff',
+          tone: 'bad',
+          long: true,
+        });
+      } else if (r.act === 'cut' && !before) {
+        out.push({
+          by: r.by,
+          at: t,
+          text: effect(r),
+          detail: gone || `${table.say(t!, 'lose', 'loses')} a kite.`,
+          mark: 'Cut',
+          hit: 'Cut down',
+          tone: 'bad',
+          long: true,
+        });
+      } else if (r.act === 'climb') {
+        out.push({
+          by: r.by,
+          text: effect(r),
+          detail: `${table.say(r.by, 'fly', 'flies')} at height ${r.heights[r.by]}.`,
+          mark: 'Climb',
+        });
+      } else if (before?.caller == null && !before?.done && (fresh || r.done)) {
+        const who = r.block ? r.by : r.judge!;
+        out.push({
+          by: who,
+          at: r.block ? r.judge : r.act === 'hawk' ? t : r.by,
+          text: r.block
+            ? `${table.say(who, 'accepted', 'accepted')} the block.`
+            : `${table.say(who, 'allowed', 'allowed')} ${whose(r.by)} ${NAMES[k]}.`,
+          detail: r.block
+            ? k === 'hawk'
+              ? `${table.say(r.by, 'still dropped', 'still dropped')} ${DIVE}.`
+              : 'Nothing happens.'
+            : gone || after || `${table.say(t!, 'lose', 'loses')} a kite.`,
+          mark: 'Allows',
+          hit: r.act === 'hawk' && !r.block ? 'Struck' : undefined,
+          tone: r.act === 'hawk' && !r.block ? 'bad' : undefined,
+        });
+      } else if (gone) {
+        const l = r.losses[r.losses.length - 1];
+        out.push({
+          by: l.seat,
+          text: `${table.say(l.seat, 'gave', 'gave')} up ${an(l.kite)}.`,
+          detail:
+            after || (is.heights[l.seat] === 0 && flyers[l.seat].kites === 0 ? 'Out of the sky.' : undefined),
+          mark: '−1 kite',
+          tone: 'bad',
+        });
+      }
+      return out;
+    },
+    `${log.length}:${now ? `${v.phase}:${v.losing}:${now.losses.length}` : ''}`,
+  );
+  const busy = late || beat.busy || (pace.busy && !myTurn);
+  const over = !!result && !busy;
+  const acting = myTurn && !result && !busy && me !== null;
 
   const key = `${v.log.length}:${v.phase}:${v.losing}:${v.now?.losses.length ?? 0}`;
   const [draft, setDraft] = useDraft<{ act: Act | null; target: number | null }>(
@@ -256,21 +485,6 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
 
   const hand = me === null ? [] : (v.flyers[me].hand ?? []);
   const out = me !== null && flyers[me].kites === 0;
-  const obj = (i: number) => (table.name(i) === 'You' ? 'you' : table.name(i));
-  const whose = (i: number) => (table.name(i) === 'You' ? 'your' : table.whose(i));
-
-  /** What a move does, after "to". */
-  const intent = (r: Play) => {
-    const t = r.target ?? r.by;
-    const took = Math.min(SNATCH, heights[t]);
-    if (r.act === 'crane') return `climb ${SOAR}`;
-    if (r.act === 'octopus') return `take ${took} height from ${obj(t)}`;
-    if (r.act === 'hawk') return `bring down ${whose(t)} kite`;
-    if (r.act === 'cut') return `cut ${whose(t)} string`;
-    if (r.act === 'turtle') return `climb 1 and peek at ${whose(t)} kites`;
-    return 'climb 1';
-  };
-
   const duel = (r: Turn) => {
     const c = r.caller!;
     const h = holderOf(r);
@@ -283,8 +497,6 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       r.won ? ` ${table.say(w, 'rode', 'rode')} the gust up ${r.won}.` : ''
     }`;
   };
-  const losses = (r: Turn) =>
-    r.losses.map((l) => `${table.say(l.seat, 'lost', 'lost')} ${an(l.kite)}.`).join(' ');
   const tell = (r: Turn) => {
     const parts: string[] = [];
     const t = r.target ?? r.by;
@@ -304,16 +516,9 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
         turtle: `${did('claimed')} a Turtle and peeked at ${whose(t)} kites.`,
       }[r.act];
       if (r.caller === null) parts.push(what);
-      else if (!strikes(r.act))
-        parts.push(
-          r.act === 'crane'
-            ? `${did('climbed')} ${SOAR}.`
-            : r.act === 'octopus'
-              ? `${did('took')} height from ${obj(t)}.`
-              : `${did('peeked')} at ${whose(t)} kites.`,
-        );
+      else if (!strikes(r.act)) parts.push(effect(r));
     }
-    if (r.losses.length) parts.push(losses(r));
+    if (r.losses.length) parts.push(lost(r));
     return parts.join(' ');
   };
 
@@ -342,11 +547,8 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     prompt = news;
     news = '';
   } else if (now) {
-    const k = now.act as Kite;
-    const claim = `${table.say(now.by, 'claim', 'claims')} ${an(k)} to ${intent(now)}.`;
-    const block = now.block
-      ? `${table.say(now.judge!, 'block', 'blocks')} with ${an(now.block)}.`
-      : '';
+    const claim = claimOf(now);
+    const block = blockOf(now);
     if (v.phase === 'lose') {
       const why =
         now.caller !== null
@@ -354,7 +556,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           : now.act === 'cut'
             ? `${table.say(now.by, 'cut', 'cut')} ${whose(now.target!)} string.`
             : `${table.say(now.by, 'sent', 'sent')} a Hawk at ${obj(now.target!)}.`;
-      news = [why, losses(now)].filter(Boolean).join(' ');
+      news = [why, lost(now)].filter(Boolean).join(' ');
       prompt = losing
         ? 'Choose a kite to give up.'
         : `${table.name(v.losing!)} is choosing a kite to give up…`;
@@ -419,30 +621,47 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     }
   }
 
-  const shownTurn = now ?? (late ? last : undefined);
+  const told = beat.now;
+  const shownTurn = now ?? (late || told ? last : undefined);
   const lookout = choosing && chosen === 'crane' ? judgeFor(v, me!, null) : null;
+  const prior = log.length > 1 ? log[log.length - 2].heights : flyers.map(() => START);
+  const mover = told
+    ? told.by
+    : late
+      ? last?.by
+      : v.phase === 'answer'
+        ? v.now!.judge
+        : v.phase === 'lose'
+          ? v.losing
+          : v.turn;
   const markOf = (i: number) => {
     if (over) return result!.winners.includes(i) ? 'Won' : '';
     if (lookout === i) return 'Answers';
-    if (!shownTurn) return '';
+    if (told) {
+      if (told.by === i && told.mark) return told.mark;
+      if (beat.hits(i) && told.hit) return told.hit;
+    }
+    if (!shownTurn) return !told && !choosing && mover === i ? 'Choosing' : '';
     if (shownTurn.by === i) return LABEL[shownTurn.act];
     if (shownTurn.judge === i && shownTurn.block) return NAMES[shownTurn.block];
     if (shownTurn.target === i) return 'Target';
     if (shownTurn.judge === i) return 'Answers';
     return '';
   };
-  const mover = late
-    ? last?.by
-    : v.phase === 'answer'
-      ? v.now!.judge
-      : v.phase === 'lose'
-        ? v.losing
-        : v.turn;
 
   const skyBoard = (
     <Panel
       className="sk-sky"
-      title={over ? 'The sky' : gust ? `Gust: next challenge winner climbs ${gust}` : 'Gust: calm'}
+      title={
+        over ? (
+          'The sky'
+        ) : (
+          <>
+            {gust ? `Gust +${gust}` : 'No gust'}{' '}
+            <small>{gust ? 'to the next challenge winner' : 'grows with each claim allowed'}</small>
+          </>
+        )
+      }
       aside={!over && <Meter label="Gust" value={gust} max={GUST} hideLabel />}
     >
       <div className="sk-field" data-many={n > 4 || undefined}>
@@ -487,9 +706,11 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
                     shown={shown}
                     aim={preview && f.kites ? preview[i] : null}
                     lit={i === me}
+                    change={told && !now && last ? f.height - prior[i] : 0}
                   />
                 </span>
                 <span className="sk-who">
+                  <span className="sk-name">
                   <b>{table.name(i)}</b>
                   <span className="sk-height">
                     {f.kites ? (
@@ -500,16 +721,19 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
                       'Out'
                     )}
                   </span>
-                  {shown.length > 0 && (
-                    <span className="sk-note" data-secret={!over || undefined}>
-                      {shown.map((k) => NAMES[k]).join(', ')}
-                    </span>
-                  )}
-                  {f.lost.length > 0 && (
-                    <span className="sk-note">
-                      Lost <s>{f.lost.map((k) => NAMES[k]).join(', ')}</s>
-                    </span>
-                  )}
+                  </span>
+                  <span className="sk-notes">
+                    {shown.map((k, j) => (
+                      <span key={`s${j}`} className="sk-note" data-secret={!over || undefined}>
+                        {NAMES[k]}
+                      </span>
+                    ))}
+                    {f.lost.map((k, j) => (
+                      <s key={`l${j}`} className="sk-note">
+                        {NAMES[k]}
+                      </s>
+                    ))}
+                  </span>
                 </span>
               </>
             );
@@ -517,6 +741,13 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
               className: 'sk-flyer',
               'aria-label': words,
               'data-now': (!over && mover === i) || undefined,
+              'data-acted': (told && told.by === i) || undefined,
+              'data-hit':
+                told && told.by !== i && beat.hits(i)
+                  ? (told.tone ?? 'plain')
+                  : !told && now?.target === i
+                    ? 'plain'
+                    : undefined,
               'data-out': !f.kites || undefined,
               'data-won': (over && result!.winners.includes(i)) || undefined,
             };
@@ -541,13 +772,16 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           })}
         </ul>
       </div>
-      {!over && <p className="sk-key">From the dashed line up, you can cut a lower rival</p>}
+      {!over && (
+        <p className="sk-key">
+          <i aria-hidden="true" /> From height {CUT_AT} you can cut a lower rival
+        </p>
+      )}
     </Panel>
   );
 
   const mine = me !== null && !over && hand.length > 0 && (
     <Private
-      key="hand"
       className="sk-mine"
       label={open ? 'Only you see your kites' : 'Your kites are hidden'}
       aside={
@@ -569,7 +803,9 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           onPlay={losing && open ? (k) => setGiving(giving === k ? null : k) : undefined}
           selected={losing && open ? (k) => giving === k : undefined}
         />
-        {open && <p className="sk-secret">{secret}</p>}
+        <p className="sk-secret" data-off={!open || undefined}>
+          {open ? secret : 'Your kites stay hidden until you show them.'}
+        </p>
       </div>
     </Private>
   );
@@ -632,53 +868,74 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           ? `Cut ${whose(target!)} string`
           : `Claim ${NAMES[chosen]}`;
 
-  const controls = (
-    <Controls key="controls">
-      {late && <Button onClick={pace.skip}>Skip ahead</Button>}
-      {covered && (
-        <Button primary onClick={cover.show}>
-          Show my kites
-        </Button>
-      )}
-      {choosing && !covered && (
-        <>
-          {!must && (
-            <Row columns={3} className="sk-moves">
-              {ACTS.map((a) => {
-                const held = isKite(a) && hand.includes(a);
-                return (
-                  <Tile
-                    key={a}
-                    className={held ? 'sk-held' : undefined}
-                    disabled={!can(a)}
-                    selected={chosen === a}
-                    label={`${LABEL[a]}, ${can(a) ? BRIEF[a] : why(a)}${held ? ', you hold it' : ''}`}
-                    caption={can(a) ? BRIEF[a] : why(a)}
-                    onClick={() => setDraft({ act: chosen === a ? null : a, target: null })}
-                  >
-                    <Emblem of={a} />
-                    {LABEL[a]}
-                  </Tile>
-                );
-              })}
-            </Row>
-          )}
-          <Button primary disabled={!play} onClick={go}>
-            {goLabel}
+  const scene = now ?? last;
+  const deciding = now && !told && !acting ? (mover ?? null) : null;
+  const controls = !over && (
+    <Steady className="sk-stage" height={me === null || out ? undefined : 'var(--sk-stage)'}>
+      {(!acting || must || losing) &&
+        !covered &&
+        (scene && !must ? (
+          <Scene
+            key={log.length}
+            r={scene}
+            name={table.name}
+            waiting={deciding}
+            small={losing || late}
+          />
+        ) : (
+          <div className="sk-scene sk-idle" aria-hidden="true">
+            {must ? <Emblem of="cut" /> : <Diamond />}
+            <p>{must ? 'Pick a rival in the sky' : `${table.name(v.turn)} goes first`}</p>
+          </div>
+        ))}
+      {scene && answering && !covered && <Scene r={scene} name={table.name} small />}
+      <Controls>
+        {late && <Button onClick={pace.skip}>Skip ahead</Button>}
+        {covered && (
+          <Button primary onClick={cover.show}>
+            Show my kites
           </Button>
-        </>
-      )}
-      {answers}
-      {losing && !covered && (
-        <Button
-          primary
-          disabled={!giving}
-          onClick={() => giving && send(() => move('lose', giving))}
-        >
-          {giving ? `Give up ${NAMES[giving]}` : 'Choose a kite'}
-        </Button>
-      )}
-    </Controls>
+        )}
+        {choosing && !covered && (
+          <>
+            {!must && (
+              <Row columns={3} className="sk-moves">
+                {ACTS.map((a) => {
+                  const held = isKite(a) && hand.includes(a);
+                  return (
+                    <Tile
+                      key={a}
+                      className={held ? 'sk-held' : undefined}
+                      disabled={!can(a)}
+                      selected={chosen === a}
+                      label={`${LABEL[a]}, ${can(a) ? BRIEF[a] : why(a)}${held ? ', you hold it' : ''}`}
+                      caption={can(a) ? BRIEF[a] : why(a)}
+                      onClick={() => setDraft({ act: chosen === a ? null : a, target: null })}
+                    >
+                      <Emblem of={a} />
+                      {LABEL[a]}
+                    </Tile>
+                  );
+                })}
+              </Row>
+            )}
+            <Button primary disabled={!play} onClick={go}>
+              {goLabel}
+            </Button>
+          </>
+        )}
+        {answers}
+        {losing && !covered && (
+          <Button
+            primary
+            disabled={!giving}
+            onClick={() => giving && send(() => move('lose', giving))}
+          >
+            {giving ? `Give up ${NAMES[giving]}` : 'Choose a kite'}
+          </Button>
+        )}
+      </Controls>
+    </Steady>
   );
 
   const title = !over
@@ -706,7 +963,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   };
 
   return (
-    <Board className="sly-kites" accent="clay" width={showing ? 1040 : 680}>
+    <Board className="sly-kites" accent="clay" width={1040}>
       <Council
         head={
           <RoleHeader
@@ -715,20 +972,24 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             error={error || null}
             active={acting}
             held={busy}
+            beat={beat}
             news={news}
           />
         }
         side={
-          showing && (
-            <GameRecord>
-              <Past turns={log.map((r) => ({ r, text: tell(r), bluffs: bluffs(r) }))} />
-            </GameRecord>
-          )
+          <>
+            {mine}
+            {controls}
+            {showing && (
+              <GameRecord>
+                <Past turns={log.map((r) => ({ r, text: tell(r), bluffs: bluffs(r) }))} />
+              </GameRecord>
+            )}
+            {!over && <Guide v={v} />}
+          </>
         }
       >
         {skyBoard}
-        {losing ? [mine, controls] : [controls, mine]}
-        {!over && <Guide v={v} />}
       </Council>
     </Board>
   );

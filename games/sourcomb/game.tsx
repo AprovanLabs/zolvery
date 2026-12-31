@@ -29,6 +29,10 @@ import {
   VoteButtons,
   VoteHistory,
   type VoteRound,
+  type Beat,
+  Steady,
+  useBeat,
+  useStanceBeat,
 } from 'zolvery';
 import { Comb, Drop, Emblem } from './art';
 import { choose } from './bot';
@@ -158,16 +162,110 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   });
 
   const n = v.seats.length;
-  const over = !!result;
+  const obj = (i: number) => (i === me ? 'you' : table.name(i));
+  const crewWords = (crew: number[]) => list(crew.map(obj));
+  const stanceBeat = useStanceBeat();
+  const beat = useBeat(v, (a, b) => {
+    if (a.lot !== b.lot) return null;
+    const out: Beat[] = [];
+    const r = b.rounds[b.rounds.length - 1];
+    const voted = b.rounds.length > a.rounds.length;
+    if (a.phase === 'pick' && (b.phase !== 'pick' || voted) && a.leader !== me) {
+      const crew = voted ? r.crew : b.crew;
+      out.push({
+        by: a.leader,
+        at: crew,
+        text: `${table.say(a.leader, 'propose', 'proposes')} ${crewWords(crew)}.`,
+        detail: `A crew of ${crew.length} for comb ${combNow(a) + 1}.`,
+        mark: 'Lead',
+        hit: 'Crew',
+      });
+    }
+    if (a.phase === 'talk' && !voted) {
+      const ended = b.phase !== 'talk';
+      b.seats.forEach((s, i) => {
+        const o = a.seats[i];
+        if (i === me || o.done || !(s.done || ended)) return;
+        const moved = s.stance && (s.stance.kind !== o.stance?.kind || s.stance.target !== o.stance.target);
+        const lean =
+          s.lean === null
+            ? ''
+            : `${s.lean ? table.say(i, 'back', 'backs') : table.say(i, 'doubt', 'doubts')} the crew.`;
+        const stance = moved ? stanceBeat(i, s.stance) : null;
+        if (s.claim && (s.claim !== o.claim || s.named.join() !== o.named.join())) {
+          const guard = s.claim === 'guard';
+          out.push({
+            by: i,
+            at: s.named,
+            text: `${table.say(i, 'claim', 'claims')} to be the ${ROLE_NAMES[s.claim]}.`,
+            detail: guard
+              ? `Says the Scout is ${s.named.map(obj).join(' or ')}.`
+              : `Names ${crewWords(s.named)} as ${s.named.length > 1 ? 'wasps' : 'a wasp'}.`,
+            mark: ROLE_NAMES[s.claim],
+            hit: guard ? 'Scout?' : 'Named',
+            tone: guard ? 'hold' : 'bad',
+            long: true,
+          });
+        } else if (stance) out.push({ ...stance, detail: lean || undefined });
+        else if (lean)
+          out.push({
+            by: i,
+            text: lean,
+            mark: s.lean ? 'Backs' : 'Doubts',
+            tone: s.lean ? 'good' : 'hold',
+          });
+      });
+    }
+    if (voted) {
+      const left = TRIES - rejected(b);
+      out.push({
+        at: r.crew,
+        text: `The crew was ${r.passed ? 'approved' : 'turned down'}, ${tallyOf(r)}.`,
+        detail: r.passed
+          ? `${list(r.crew.map(table.name))} ${r.crew.length > 1 ? 'go' : 'goes'} out to fill comb ${r.comb + 1}.`
+          : left
+            ? `${left === 1 ? 'Last try' : `${left} tries left`}. ${table.say(b.leader, 'lead', 'leads')} next.`
+            : 'Five crews turned down.',
+        hit: r.passed ? 'Goes' : 'Stays',
+        tone: r.passed ? 'good' : 'hold',
+        long: true,
+      });
+    }
+    if (filled(b).length > filled(a).length) {
+      const bad = spoiled(n, r);
+      const t = score(b, n);
+      out.push({
+        at: r.crew,
+        text: outcome(n, r),
+        detail: `${t.good} full, ${t.bad} sour. ${b.phase === 'guess' ? 'The wasps drop their disguise.' : ''}`.trim(),
+        hit: bad ? 'Soured' : 'Filled',
+        tone: bad ? 'bad' : 'good',
+        long: true,
+      });
+    }
+    if (b.guess !== null && a.guess === null) {
+      const by = b.seats.findIndex((s) => s.seen === 'stinger');
+      out.push({
+        by,
+        at: b.guess,
+        text: `${table.say(by, 'sting', 'stings')} ${obj(b.guess)}.`,
+        detail: b.ending === 'caught' ? 'That was the Scout!' : 'That was not the Scout.',
+        mark: 'Stings',
+        hit: 'Stung',
+        tone: 'bad',
+        long: true,
+      });
+    }
+    return out;
+  });
+  const over = !!result && !beat.busy;
   const open = cover.open;
   const role = me === null ? null : (v.seats[me].seen as Role);
-  const active = myTurn && !over && me !== null;
+  const active = myTurn && !result && !beat.busy && me !== null;
   const covered = active && v.phase === 'fill' && !open;
   const acting = active && !covered;
   useKeepFocus(acting && `${v.rounds.length}-${v.phase}`);
 
-  const obj = (i: number) => (i === me ? 'you' : table.name(i));
-  const crewWords = (crew: number[]) => list(crew.map(obj));
   const c = combNow(v);
   const sizes = crewSizes(n);
   const size = sizes[Math.min(c, 4)];
@@ -301,10 +399,10 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
         role: seen ? seenName(seen) : '',
         note: over && v.guess === i ? 'Stung' : '',
         now: hunting && i === stinger,
-        won: !!result?.winners.includes(i),
+        won: over && !!result?.winners.includes(i),
       };
     }
-    const hidden = open && i !== me ? s.seen : null;
+    const hidden = open && i !== me && !result ? s.seen : null;
     // One line each: what they said about this crew comes first.
     let note = '';
     if (s.lean !== null) note = s.lean ? 'Backs the crew' : 'Doubts the crew';
@@ -370,15 +468,16 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
         ? winnerOf(v.ending) === 'bees'
           ? 'Bees win'
           : 'Wasps win'
-        : result.winners.includes(me)
+        : result!.winners.includes(me)
           ? 'You win'
           : 'You lose'
     : hunting
       ? 'The Sting'
-      : `Comb ${c + 1} · ${tally.good} full, ${tally.bad} sour`;
+      : `Comb ${Math.min(c, 4) + 1} · ${tally.good} full, ${tally.bad} sour`;
+  const showing = record && !(result && !over);
 
   return (
-    <Board className="sourcomb" accent="sand" width={record ? 1040 : 680}>
+    <Board className="sourcomb" accent="sand" width={showing ? 1040 : 680}>
       <Council
         head={
           <RoleHeader
@@ -386,6 +485,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
             prompt={hint}
             error={error || null}
             active={active}
+            beat={beat}
             news={news}
             secret={secret}
             goal={goal}
@@ -396,7 +496,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
           />
         }
         side={
-          record && (
+          showing && (
             <VoteHistory
               rounds={history}
               most={8}
@@ -434,6 +534,17 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
               );
             })}
           </ol>
+          {!over && (
+          <Steady className="sc-tray" height={68}>
+          {!filling && !fresh && (
+            <p className="sc-wait">
+              {hunting
+                ? 'The Stinger has one guess.'
+                : onCrew
+                  ? `Proposed crew: ${crewWords(v.crew)}`
+                  : `Comb ${c + 1} needs a crew of ${size}`}
+            </p>
+          )}
           {(filling || fresh) && (
             <div className="sc-cards">
               <p>{filling ? `At work: ${crewWords(v.crew)}` : `From ${crewWords(latest!.crew)}`}</p>
@@ -454,16 +565,19 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
               />
             </div>
           )}
+          </Steady>
+          )}
         </section>
 
         <Roster
           seat={tile}
+          beat={beat}
           onPick={pick}
           canPick={canPick}
           picked={choosing || naming ? d.many : d.pick}
         />
 
-        <Controls>
+        <Controls height={me !== null ? 110 : undefined}>
           {covered && (
             <Button primary onClick={cover.show}>
               Show my role

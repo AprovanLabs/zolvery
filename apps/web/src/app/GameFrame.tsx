@@ -11,7 +11,6 @@ import {
   liveNotice,
   type MatchHost,
   preferBridge,
-  preferencesOf,
   roomBridge,
   roomNotice,
   shapeNotice,
@@ -21,7 +20,7 @@ import { useSession } from './api';
 import { picturable } from './capture';
 import { gameDataAt } from './data';
 import { cacheFailure, FRAME_LOST, frameCache } from './frames';
-import { recall, remember } from './memory';
+import { prefer, preferred, speed, watchPreferences } from './prefer';
 import { watchRoom } from './room';
 
 export const useObservation = (host: MatchHost) => useSyncExternalStore(host.subscribe, host.get);
@@ -60,11 +59,12 @@ export function GameFrame({
   useEffect(() => {
     let live = true;
     setReady(false);
+    // Makers trying a game in the editor keep the quick pace.
     const inputs = () =>
-      withPreferences(
-        host.get() as unknown as Record<string, unknown>,
-        preferencesOf(recall('prefer')),
-      );
+      withPreferences(host.get() as unknown as Record<string, unknown>, {
+        ...preferred(),
+        speed: debug ? 'fast' : speed(),
+      });
     // Online play loads frames directly, which takes keyboard focus in every browser.
     const cache = away.current && !debug && !src.includes('?') ? frameCache(frameOrigin) : null;
     let frame: Frame;
@@ -88,7 +88,7 @@ export function GameFrame({
       return space.now();
     };
     const bridge = roomBridge(
-      preferBridge(dataBridge(bridgeFor(host), gameDataAt(src)), (p) => remember('prefer', p)),
+      preferBridge(dataBridge(bridgeFor(host), gameDataAt(src)), (p) => prefer({ auto: p.auto })),
       room,
       () => space?.portrait() ?? window.innerHeight > window.innerWidth,
     );
@@ -153,9 +153,16 @@ export function GameFrame({
     };
     mount(cache);
     const off = host.subscribe(() => frame.update(inputs()));
+    let paced = speed();
+    const unpace = watchPreferences(() => {
+      if (speed() === paced) return;
+      paced = speed();
+      frame.update(inputs());
+    });
     return () => {
       live = false;
       off();
+      unpace();
       unhear();
       forget();
       space?.stop();

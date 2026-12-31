@@ -15,6 +15,11 @@ import {
   useKeys,
   useSend,
   type ViewProps,
+  type Beat,
+  Steady,
+  useBeat,
+  useStanceBeat,
+  useTable,
 } from 'zolvery';
 import { choose } from './bot';
 import {
@@ -146,16 +151,91 @@ export default function View({
   });
   const send = useSend();
 
-  const over = !!result;
-  const night = v.phase === 'night' && !over;
-  const role = me === null ? null : v.seats[me].role;
-  const open = cover.open;
-  const active = myTurn && !over && me !== null;
-  const covered = active && night && !open;
-  const acting = active && !covered;
   const name = (i: number) => seats[i].name;
   const obj = (i: number) => (i === me ? 'you' : name(i));
   const was = (i: number) => (i === me ? 'You were' : `${name(i)} was`);
+  const fate = (i: number) => {
+    const r = v.seats[i].role;
+    return r && (v.reveal || !v.winner) ? ` ${i === me ? 'You were' : 'They were'} ${A_ROLE[r]}.` : '';
+  };
+  const table = useTable();
+  const stanceBeat = useStanceBeat();
+
+  const beat = useBeat(v, (a, b) => {
+    const out: Beat[] = [];
+    const by = a.speaker;
+    if (a.phase === 'talk' && by !== null && by !== me && (b.speaker !== by || b.day !== a.day)) {
+      const stance = b.past.length > a.past.length ? b.past[a.past.length].stances[by] : b.seats[by].stance;
+      const c = b.seats[by].claim;
+      const said: string[] = [];
+      if (c && c !== a.seats[by].claim) said.push(`${table.say(by, 'claim', 'claims')} to be ${A_ROLE[c]}.`);
+      const reports = b.reports.slice(a.reports.length).filter((r) => r.by === by);
+      for (const r of reports)
+        said.push(
+          r.kind === 'guarded'
+            ? `Says they guarded ${r.target === by ? 'themselves' : obj(r.target)}.`
+            : `Says ${obj(r.target)} ${r.target === me ? 'are' : 'is'} ${r.kind === 'mafia' ? 'Mafia' : 'clear'}.`,
+        );
+      const one = stanceBeat(by, stance);
+      if (!said.length) out.push(one);
+      else if (stance) out.push({ ...one, detail: said.join(' '), long: true });
+      else {
+        const r = reports[0];
+        const lead = c && c !== a.seats[by].claim;
+        out.push({
+          by,
+          at: r?.target,
+          text: lead ? said[0] : `${name(by)} ${said[0].replace('Says', 'says')}`,
+          detail: said.slice(1).join(' ') || undefined,
+          mark: lead ? SHORT[c!] : 'Reports',
+          hit: r && TOLD[r.kind],
+          tone: r ? (r.kind === 'mafia' ? 'bad' : 'good') : undefined,
+        });
+      }
+    }
+    if (b.past.length > a.past.length) {
+      const day = b.past[b.past.length - 1];
+      const n = day.votes.filter((t) => t !== null && t === day.out).length;
+      out.push(
+        day.out === null
+          ? { text: 'The vote took nobody out.', detail: 'No one had the most votes.', long: true }
+          : {
+              at: day.out,
+              text: `${was(day.out)} voted out.`,
+              detail: `${n} ${n === 1 ? 'vote' : 'votes'}.${fate(day.out)}`,
+              hit: 'Out',
+              tone: 'bad',
+              long: true,
+            },
+      );
+    } else if (a.phase === 'night' && (b.phase !== 'night' || b.winner)) {
+      out.push(
+        b.victim !== null
+          ? {
+              at: b.victim,
+              text: `${was(b.victim)} taken out in the night.`,
+              detail: fate(b.victim).trim() || 'The Mafia struck.',
+              hit: 'Out',
+              tone: 'bad',
+              long: true,
+            }
+          : {
+              text: strikes(b) ? 'Everyone survived the night.' : 'A quiet night.',
+              detail: `Day ${b.day} begins.`,
+              tone: 'good',
+            },
+      );
+    }
+    return out;
+  });
+
+  const over = !!result && !beat.busy;
+  const night = v.phase === 'night' && !over;
+  const role = me === null ? null : v.seats[me].role;
+  const open = cover.open;
+  const active = myTurn && !result && !beat.busy && me !== null;
+  const covered = active && night && !open;
+  const acting = active && !covered;
 
   const last = v.past[v.past.length - 1];
   const voted = !!last && (v.phase === 'night' || v.past.length === v.day);
@@ -205,10 +285,6 @@ export default function View({
   };
 
   // What happened most recently.
-  const fate = (i: number) => {
-    const r = v.seats[i].role;
-    return r ? ` ${i === me ? 'You were' : 'They were'} ${A_ROLE[r]}.` : '';
-  };
   let news: string;
   if (voted)
     news =
@@ -257,7 +333,8 @@ export default function View({
 
   const tile = (i: number): RosterSeat => {
     const s = v.seats[i];
-    const known = s.role && (open || (s.out && v.reveal)) ? s.role : null;
+    const hidden = !!result && !over && !(s.out && v.reveal) && i !== me;
+    const known = s.role && !hidden && (open || (s.out && v.reveal)) ? s.role : null;
     const check = open && role === 'detective' ? v.deeds.find((x) => x.target === i) : undefined;
     const mine = v.picks.find((p) => p.vote === i && (!night || open));
     const speaking = !over && v.speaker === i;
@@ -319,7 +396,7 @@ export default function View({
     }
     const claimed = i === me && acting && v.phase === 'talk' ? claim : s.claim;
     const roleLine = known ? ROLE_NAMES[known] : claimed ? `Says ${SHORT[claimed]}` : '';
-    const won = !!v.winner && !!s.role && sideOf(s.role) === v.winner;
+    const won = over && !!v.winner && !!s.role && sideOf(s.role) === v.winner;
 
     return {
       id: known ?? undefined,
@@ -366,7 +443,10 @@ export default function View({
           </>
         }
         step={step}
-        news={news}
+        prompt={hint}
+        active={active}
+        beat={beat}
+        news={over ? `${news} ${hint}` : news}
         secret={secret}
         goal={
           role &&
@@ -380,6 +460,7 @@ export default function View({
 
       <Roster
         seat={tile}
+        beat={beat}
         onPick={(i) => set({ pick: d.pick === i ? null : i })}
         canPick={canChoose}
         picked={d.pick}
@@ -387,10 +468,9 @@ export default function View({
         realNames
       />
 
+      {!over && (
       <section className="m-act" aria-label="Your move">
-        <p className="m-hint" role="status">
-          {hint}
-        </p>
+        <Steady height={me === null ? undefined : 96}>
         {covered && (
           <Button primary onClick={cover.show}>
             Show my role
@@ -452,7 +532,9 @@ export default function View({
               ))}
           </Talk>
         )}
+        </Steady>
       </section>
+      )}
     </Board>
   );
 }

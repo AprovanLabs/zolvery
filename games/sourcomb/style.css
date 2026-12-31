@@ -90,6 +90,14 @@
   background: var(--z-bad);
   font: 700 11px / 15px var(--z-body);
 }
+.sc-tray {
+  gap: 0;
+}
+.sc-wait {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  text-align: center;
+}
 .sc-cards {
   display: grid;
   justify-items: center;

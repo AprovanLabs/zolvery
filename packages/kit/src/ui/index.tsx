@@ -2,13 +2,16 @@ import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef } fr
 import type { Seat } from '../api';
 import { useMatch } from '../view/context';
 import { type Box, cx, seatColor, vars } from './base';
+import type { Beats } from './beat';
 import { FillProvider, useGrowth } from './filling';
-import { bump, cheer, pending, still, useChange } from './motion';
+import { bump, cheer, pending, pulse, still, useChange } from './motion';
 import type { Accent } from './pieces';
+import { useSteady } from './steady';
 
 export { type Ball, BallIcon, ShotTable, type ShotTableProps } from './aim';
 export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from './autoplay';
 export { Button, Die, seatColor } from './base';
+export * from './beat';
 export { useBoardMotion } from './board';
 export * from './cards';
 export * from './council';
@@ -36,6 +39,7 @@ export {
   useShots,
 } from './replay';
 export * from './sheet';
+export { Steady } from './steady';
 export * from './table';
 export { type Chain, Tower, type TowerLayer, useChain } from './tower';
 export * from './turns';
@@ -85,6 +89,7 @@ export function Seats({
   scores,
   notes,
   turn: shown,
+  beat,
   compact,
   label,
 }: {
@@ -92,13 +97,23 @@ export function Seats({
   notes?: ReactNode[];
   /** Seats to fill in place of those whose turn it is. */
   turn?: readonly Seat[];
+  /** From `useBeat`. Marks who just acted and whom it happened to. */
+  beat?: Beats;
   compact?: boolean;
   label?: string;
 }) {
   const { seats, turn, result } = useMatch();
-  const active = shown ?? (result ? result.winners : turn);
+  const told = beat?.now ?? null;
+  const active =
+    told && beat!.busy && told.by != null ? [told.by] : (shown ?? (result ? result.winners : turn));
   const ref = useRef<HTMLUListElement>(null);
+  useSteady(ref, true, 160);
   const seatAt = (s: Seat) => ref.current?.children[seats.findIndex((x) => x.seat === s)];
+  useChange(told?.id ?? -1, () => {
+    if (!told) return;
+    if (told.by != null) pulse(seatAt(told.by));
+    for (const s of seats) if (beat!.hits(s.seat)) bump(seatAt(s.seat), 220, 1.05);
+  });
   useChange(active.join(), (was) => {
     if (result) return;
     const before = was.split(',');
@@ -132,6 +147,8 @@ export function Seats({
           key={s.seat}
           className="z-seat"
           aria-current={active.includes(s.seat)}
+          data-acted={(told && told.by === s.seat) || undefined}
+          data-hit={(told && beat!.hits(s.seat)) || undefined}
           style={vars({ '--z-seat': seatColor(s.seat) })}
         >
           <span className="z-seat-name">{s.name}</span>

@@ -52,6 +52,7 @@ import {
 } from 'zolvery/runtime';
 import { ApiFailure, api, unreachable } from '../app/api';
 import { fetchRules } from '../app/local';
+import { speed } from '../app/prefer';
 import { type LiveHost, liveHost } from '../boards/live';
 import { type Connection, path } from './connection';
 import { keep, keptOf, reporter, settle, unkeep } from './device';
@@ -406,7 +407,7 @@ export function directHost(
       return;
     }
     if (server.status !== 'open' || v.seq > server.observation.seq + PEER_LIMITS.ahead) return;
-    host.update({ ...server, observation: withView(server.observation, v) });
+    host.update({ ...server, steps: undefined, observation: withView(server.observation, v) });
     if (v.seq >= server.observation.seq) {
       clearTimeout(lag);
       lag = undefined;
@@ -504,7 +505,7 @@ export function directHost(
       const shared = {
         fail: giveUp,
         // Hidden tabs slow timers down, so don't pace bots there.
-        botDelayMs: () => (document.hidden ? 0 : 450),
+        botDelayMs: { speed: () => (document.hidden ? null : speed()) },
         audience: () => [
           seat,
           ...[...links.values()].filter((l) => l.open).map((l) => seatOf(l.who)),

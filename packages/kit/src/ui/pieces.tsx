@@ -1,7 +1,10 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 import type { Seat } from '../api';
 import { cx, Piece, seatColor, vars } from './base';
+import type { Beats } from './beat';
 import { Figure, type FigureName } from './figure';
+import { rise, useChange } from './motion';
+import { useSteady } from './steady';
 
 /** The one color a game is built around. `stone` is neutral. */
 export type Accent = 'sky' | 'leaf' | 'sand' | 'rose' | 'lilac' | 'sea' | 'clay' | 'stone';
@@ -15,24 +18,38 @@ const owned = (seat?: Seat, color?: string) => (seat === undefined && !color ? u
 /**
  * A short title for a round, a prompt, or the result. `kicker` is the small
  * line above it, and `detail` is a sentence below it that says what to do.
+ * It keeps its height as the words change.
  */
 export function Heading({
   kicker,
   detail,
+  beat,
   children,
   className,
 }: {
   kicker?: ReactNode;
   /** One or two plain sentences under the title, such as what counts as a good answer. */
   detail?: ReactNode;
+  /** From `useBeat`. Takes the title's place while a move is told. */
+  beat?: Beats;
   children: ReactNode;
   className?: string;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLHeadingElement>(null);
+  useSteady(ref, true, 160);
+  const told = beat?.now ?? null;
+  useChange(told?.id ?? -1, () => told && rise(line.current, 0, 4));
+  const below = told?.detail || detail;
   return (
-    <div className={cx('z-heading', className)}>
+    <div
+      ref={ref}
+      className={cx('z-heading', className)}
+      data-beat={told ? (told.tone ?? 'plain') : undefined}
+    >
       {kicker != null && <span>{kicker}</span>}
-      <h2>{children}</h2>
-      {detail != null && detail !== false && detail !== '' && <p>{detail}</p>}
+      <h2 ref={line}>{told ? told.text : children}</h2>
+      {below != null && below !== false && below !== '' && <p>{below}</p>}
     </div>
   );
 }

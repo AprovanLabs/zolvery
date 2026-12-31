@@ -5,6 +5,7 @@ import {
   type EntryRef,
   type GameDetail,
   type LiveMatch,
+  type LiveStep,
   type MatchStatus,
   type PlayedMatch,
   type PlayerHistory,
@@ -584,8 +585,66 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
     return r;
   };
 
-  const bots = (rules: Rules, match: Match, played: LoggedMove[], most = BOT_MOVES) =>
-    playBots(rules, match, (_, p) => played.push(p), most).catch((e) => {
+  // States passed through while bots answered the latest move, for players to watch.
+  const runs = new Map<string, { seq: number; at: number; steps: Match[]; size: number }>();
+  let runChars = 0;
+  const unrun = (id: string) => {
+    runChars -= runs.get(id)?.size ?? 0;
+    runs.delete(id);
+  };
+  function keepRun(id: string, passed: Match[], after: Match) {
+    unrun(id);
+    const S = BUDGET.steps;
+    const between = passed.filter((m) => m.seq < after.seq && !m.result);
+    if (!between.length) return;
+    const every = Math.ceil(between.length / S.most);
+    const steps = between.filter((_, i) => (between.length - 1 - i) % every === 0);
+    const size = steps.reduce((n, m) => n + JSON.stringify(m.state).length, 0);
+    if (size > S.runChars) return;
+    runs.set(id, { seq: after.seq, at: now(), steps, size });
+    runChars += size;
+    for (const [k, run] of runs) {
+      if (runChars <= S.keptChars && now() - run.at <= S.keepMs) break;
+      unrun(k);
+    }
+  }
+  async function stepsFor(r: MatchRecord, me: Seat | null): Promise<LiveStep[]> {
+    const run = runs.get(r.id);
+    if (!run || !r.match || run.seq !== r.match.seq || r.status === 'closed') return [];
+    if (now() - run.at > BUDGET.steps.keepMs) {
+      unrun(r.id);
+      return [];
+    }
+    try {
+      const rules = await rulesFor(r.version);
+      return await Promise.all(
+        run.steps.map(async (m) => ({
+          seq: m.seq,
+          turn: m.turn,
+          state: await stateFor(rules, r, m, me),
+        })),
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  const bots = (
+    rules: Rules,
+    match: Match,
+    played: LoggedMove[],
+    most = BOT_MOVES,
+    passed?: Match[],
+  ) =>
+    playBots(
+      rules,
+      match,
+      (m, p) => {
+        played.push(p);
+        passed?.push(m);
+      },
+      most,
+    ).catch((e) => {
       throw e instanceof ExecError || e instanceof RulesError ? e : new RulesError(e.message);
     });
   let delegate: Delegate | null = null;
@@ -1100,8 +1159,9 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
       if (ahead && (mode !== 'live' || match.result || !match.turn.some((s) => seats[s].player)))
         throw new NotAhead();
       const played: LoggedMove[] = [];
+      const passed = [match];
       if (mode === 'live' && !device)
-        match = await watched(slug, version, bots(rules, match, played));
+        match = await watched(slug, version, bots(rules, match, played, BOT_MOVES, passed));
       match = { ...match, daily: shared };
       const entries = await entriesFor(rules, { ranked, manifest, game: slug, version }, match);
 
@@ -1157,6 +1217,7 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
           ? write(need(id), 0, match, played, entries, false, owes ? played.length : null)
           : need(id);
       });
+      if (played.length && !owes) keepRun(id, passed, match);
       if (made.result) tell(finishers, made);
       if (made.botting) carryOn(id);
       return made;
@@ -1217,6 +1278,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         r.archived && r.entry
           ? describeOnly(series.describe({ slug: r.game, manifest: r.manifest }, r.entry) ?? {})
           : {};
+      const observation = await this.observe(r, player);
+      const steps = await stepsFor(r, observation.me);
       return {
         id: r.id,
         game: r.game,
@@ -1228,7 +1291,8 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         ...(r.archived && { archived: true as const }),
         ...(Object.keys(info).length > 0 && { info }),
         status: r.status,
-        observation: await this.observe(r, player),
+        observation,
+        ...(steps.length > 0 && { steps }),
         ...(r.device && { device: true as const }),
         ...(r.device && isVersus(r.manifest) && { realtime: true as const }),
         ...(r.botting && { botting: true as const }),
@@ -1357,13 +1421,19 @@ export function createMatches(app: App, now = () => Date.now()): Matches {
         );
         if (!step.ok) return late ? stale : { ok: false, reason: step.reason, record: r };
         const played = [{ seat, move }];
-        const after = await watched(r.game, r.version, bots(rules, step.match, played));
+        const passed = [step.match];
+        const after = await watched(
+          r.game,
+          r.version,
+          bots(rules, step.match, played, BOT_MOVES, passed),
+        );
         if (after.result && vacantSeats(r).length && vacantSeats(need(id)).length)
           return { ok: false, reason: 'Wait for someone to join first', record: r };
         const entries = await entriesFor(rules, r, after);
         if (concededBy(id) !== null) return { ok: false, reason: 'This game is over', record: r };
         const ran = played.length - 1;
         const owes = botsOwe(after, ran) ? ran : null;
+        if (ran && !owes) keepRun(r.id, passed, after);
         return { ok: true, record: save(r, before.seq, after, played, entries, false, owes) };
       }),
 

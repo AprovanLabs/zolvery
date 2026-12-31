@@ -25,7 +25,18 @@ export {
   takesContent,
 } from './manifest';
 export * from './peer';
-export { preferBridge, preferencesOf, withPreferences } from './prefer';
+export {
+  type BotDelay,
+  botWait,
+  DEFAULT_SPEED,
+  type Preferences,
+  preferBridge,
+  preferencesOf,
+  runLimit,
+  SPEEDS,
+  type Speed,
+  withPreferences,
+} from './prefer';
 export * from './protocol';
 export { roomBridge, roomNotice, shapeNotice } from './room';
 export * from './rules';

@@ -92,7 +92,7 @@
 .g-reading {
   display: flex;
   flex-wrap: wrap;
-  max-width: 130px;
+  width: 130px;
   align-items: baseline;
   justify-content: center;
   gap: 6px;
@@ -108,9 +108,25 @@
 .g-reading > .z-badge {
   align-self: center;
 }
+.g-desk {
+  --g-act: 150px;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+.g-desk > :only-child {
+  grid-column: 1 / -1;
+}
+.g-idle {
+  color: var(--z-muted);
+  font-weight: 600;
+  text-align: center;
+  animation: z-rise calc(var(--z-speed) * 3) ease-out backwards;
+}
 .g-mine {
   align-items: center;
-  max-width: 360px;
 }
 .g-mine .z-private-head {
   width: 100%;
@@ -225,7 +241,17 @@
   text-overflow: ellipsis;
 }
 
+@container (max-width: 560px) {
+  .g-desk {
+    --g-act: 120px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
 @media (max-width: 520px) {
+  .g-reading {
+    width: 110px;
+  }
   .g-gauge {
     gap: 16px;
   }
@@ -244,7 +270,7 @@
     font-size: 12px;
   }
   .g-mine .z-hand {
-    --z-card-w: 60px;
+    --z-card-w: 52px;
     gap: 8px;
   }
   .g-could {

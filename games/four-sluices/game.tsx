@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import {
+  useState } from 'react';
 import {
   Board,
   Button,
@@ -30,6 +31,9 @@ import {
   type ViewProps,
   VoteHistory,
   type VoteRound,
+  Steady,
+  useBeat,
+  useStanceBeat,
 } from 'zolvery';
 import { Current, Emblem, Gate } from './art';
 import { choose } from './bot';
@@ -113,8 +117,54 @@ export default function View({
   const cover = useCover();
   const record = useRecord();
   const words = useStanceWords();
-  const over = !!result;
   const t = tableFor(v.seats);
+  const name = (i: number) => (i === me ? 'you' : table.name(i));
+  const stanceBeat = useStanceBeat();
+  const beat = useBeat(v, (a, b) => {
+    if (a.lot !== b.lot) return null;
+    const k = a.rounds.length - 1;
+    const x = b.rounds[k];
+    if (a.phase === 'go' && b.phase === 'work') {
+      const groups = SLUICES.flatMap((s) => {
+        const here = x.at.flatMap((at, i) => (at === s ? [table.name(i)] : []));
+        return here.length ? [`${NAMES[s]}: ${here.join(', ')}`] : [];
+      });
+      const boats = SLUICES.filter((s) => x.boats[s]).map((s) => NAMES[s]);
+      return {
+        at: x.at.map((_, i) => i),
+        text: `Everyone is in place. Boats wait at ${list(boats)}.`,
+        detail: groups.join(' · '),
+        long: true,
+      };
+    }
+    if (a.phase === 'work' && x.out.length) {
+      const near = suspects(x);
+      const got = score(b.rounds);
+      return {
+        at: near,
+        text: told(x),
+        detail: near.length
+          ? `${list(near.map(table.name))} could reach ${NAMES[jamOf(x)]}.`
+          : `${got.boats} of ${t.goal} boats through.`,
+        hit: 'Near jam',
+        tone: near.length ? 'bad' : passed(x) ? 'good' : undefined,
+        long: true,
+      };
+    }
+    if (a.phase === 'talk' && a.turn !== me && (b.phase !== 'talk' || b.turn !== a.turn))
+      return stanceBeat(a.turn, b.said[a.turn]);
+    if (a.phase === 'vote' && b.phase === 'over')
+      return {
+        at: b.named,
+        text: b.named === null ? 'The vote was tied.' : `The vote named ${name(b.named)}.`,
+        detail: b.winner === 'keeper' ? 'The Pirate is caught.' : 'The Pirate escaped.',
+        hit: 'Named',
+        tone: b.winner === 'keeper' ? 'good' : 'bad',
+        long: true,
+      };
+    return null;
+  });
+  const over = !!result && !beat.busy;
 
   // Each finished round stays on screen until this viewer moves on.
   const done = v.rounds.filter((r) => r.out.length);
@@ -135,11 +185,11 @@ export default function View({
   const [error, setError] = useDraft('', key);
   const send = useSend((o) => setError(o.ok ? '' : o.reason));
 
-  const phase = reviewing ? 'review' : v.phase;
+  const phase = reviewing ? 'review' : v.phase === 'over' && !over ? 'vote' : v.phase;
   const going = phase === 'go' && !over;
   const working = phase === 'work' && !over;
   const trial = (phase === 'talk' || phase === 'vote') && !over;
-  const active = myTurn && !over && !reviewing && me !== null;
+  const active = myTurn && !result && !beat.busy && !reviewing && me !== null;
   const role = me === null ? null : v.roles[me];
   const pirate = role === 'pirate';
   const open = cover.open || over;
@@ -163,11 +213,14 @@ export default function View({
   });
 
   const tally = score(done);
-  const name = (i: number) => (i === me ? 'you' : table.name(i));
   const waiting = `Waiting for ${plural(now.length, 'player')}…`;
   const near = ended ? suspects(r) : [];
   const culprit = (x: Round, i: number) =>
-    x.to[i] != null && x.to[i] === jamOf(x) && v.roles[i] === 'pirate' && (open || i !== me);
+    x.to[i] != null &&
+    x.to[i] === jamOf(x) &&
+    v.roles[i] === 'pirate' &&
+    (open || i !== me) &&
+    (over || !result || i === me);
   const nearText = () => {
     const who = near.map((i, j) => (j ? name(i) : table.name(i)));
     return near.length === 1
@@ -329,7 +382,7 @@ export default function View({
                     const to = ended && (over || (i === me && open)) ? r.to[i] : null;
                     return (
                       <span
-                        key={`${k}:${i}`}
+                        key={`${k}:${i}:${before ? 1 : 0}`}
                         className={before ? 'fs-who' : 'fs-who z-rise'}
                         style={{ animationDelay: `${j * 50}ms` }}
                         data-me={i === me || undefined}
@@ -404,6 +457,7 @@ export default function View({
   const roster = (
     <Roster
       seat={seat}
+      beat={beat}
       picked={d.who}
       onPick={trial && active ? (i) => set({ who: d.who === i ? null : i }) : undefined}
       canPick={(i) => i !== me}
@@ -444,7 +498,7 @@ export default function View({
     },
     label: `Round ${j + 1}: ${told(x)}`,
   }));
-  const log = record && (
+  const log = record && !(result && !over) && (
     <div className="fs-log">
       <VoteHistory
         rounds={history}
@@ -497,7 +551,8 @@ export default function View({
       prompt={prompt}
       error={error || null}
       active={active}
-      news={news || undefined}
+      beat={beat}
+      news={news}
       secret={secret || undefined}
       goal={role ? goal : undefined}
       role={role ? ROLE[role] : null}
@@ -508,8 +563,8 @@ export default function View({
 
   const act = (jam: boolean) => send(() => move('work', jam ? { to: d.at!, jam } : { to: d.at! }));
   const controls = (
-    <Controls>
-      {reviewing && (
+    <Controls height={50}>
+      {reviewing && !beat.busy && (
         <Button primary onClick={() => setSeen({ lot: v.lot, n: done.length })}>
           {v.tried ? (v.talk ? 'Go to discussion' : 'Go to the vote') : 'Next round'}
         </Button>
@@ -574,7 +629,7 @@ export default function View({
         </div>
       )}
       {(over || trial) && ended && <p className="fs-told">{told(r)}</p>}
-      {ring}
+      <Steady className="fs-hold">{ring}</Steady>
     </>
   );
 

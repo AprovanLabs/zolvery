@@ -97,6 +97,16 @@ export const BUDGET = {
     /** The worker exits after this long idle. */
     idleMs: 60_000,
   },
+  /** Steps between a move and the end of the bot moves after it, shown one by one. */
+  steps: {
+    /** Steps kept for one match. Longer runs are thinned out. */
+    most: 6,
+    /** Characters of one run's states, and of all runs kept. */
+    runChars: 48 * 1024,
+    keptChars: 2 * 1024 * 1024,
+    /** How long a run is kept. */
+    keepMs: 20_000,
+  },
   flags: {
     /** How often rules are read from where flags are managed. */
     pollMs: 60_000,

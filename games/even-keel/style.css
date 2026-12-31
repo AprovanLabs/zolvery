@@ -92,7 +92,7 @@
 .k-gauge-foot {
   grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
+  min-height: 22px;
   align-items: center;
   justify-content: space-between;
   gap: 2px 12px;
@@ -100,9 +100,14 @@
   font-weight: 700;
 }
 .k-need {
+  min-width: 0;
   margin-inline: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .k-next {
+  flex: none;
   color: var(--z-muted);
   font: var(--z-font-label);
 }
@@ -275,6 +280,15 @@
   .k-gauge {
     gap: 6px 8px;
     padding: 8px 10px 10px;
+  }
+  .k-gauge-foot {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 42px;
+  }
+  .k-need {
+    max-width: 100%;
   }
   .k-gauge-side b {
     font-size: 26px;

@@ -160,6 +160,7 @@
 /* Heading and stats */
 .z-heading {
   display: grid;
+  align-content: center;
   gap: 4px;
   max-width: 100%;
   text-align: center;

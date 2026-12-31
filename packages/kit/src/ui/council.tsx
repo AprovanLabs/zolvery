@@ -5,10 +5,12 @@ import type { Seat } from '../api';
 import type { Stance } from '../play/roles';
 import { MatchContext, useMatch } from '../view/context';
 import { Button, cx, vars } from './base';
+import type { Beat, Beats } from './beat';
 import { Figure, type FigureName } from './figure';
 import { Token } from './grid';
-import { bump, cheer, flip, land, rise, useChange } from './motion';
+import { bump, cheer, flip, land, pulse, rise, shake, useChange } from './motion';
 import type { Tone } from './pieces';
+import { unsteady, useSteady } from './steady';
 import { useTable } from './table';
 
 const art = (a: FigureName | ReactNode, size?: number) =>
@@ -74,7 +76,8 @@ export function Private({
  * The top of a hidden-role game. `prompt` is the one statement of what is
  * happening and what to do now, with `news` as a brief line about the latest
  * event. Below it, everything private sits in one outlined panel marked
- * "Only you see this". Leave `role` out for spectators.
+ * "Only you see this". Leave `role` out for spectators. The header keeps its
+ * height as its words change. While a `beat` is told, it takes the prompt's place.
  */
 export function RoleHeader({
   title,
@@ -82,6 +85,7 @@ export function RoleHeader({
   error,
   active,
   held,
+  beat,
   step,
   news,
   secret,
@@ -104,6 +108,8 @@ export function RoleHeader({
   active?: boolean;
   /** Keeps `prompt` up after the match ends, while its last moves are still landing. */
   held?: boolean;
+  /** From `useBeat`. Tells who just acted and what happened. */
+  beat?: Beats;
   /** A short extra beside `title`, such as "3 cards left". */
   step?: string;
   /** The latest thing everyone learned. */
@@ -124,28 +130,51 @@ export function RoleHeader({
   children?: ReactNode;
 }) {
   const { result, me, turn } = useMatch();
-  const over = !!result && !held;
+  const table = useTable();
+  const told = beat?.now ?? null;
+  const over = !!result && !held && !beat?.busy;
   const open = cover?.open ?? true;
   const card = useRef<HTMLDivElement>(null);
   useChange(open, () => card.current && rise(card.current, 0, 3));
   const line = useRef<HTMLHeadingElement>(null);
-  const said = error || prompt;
+  const box = useRef<HTMLDivElement>(null);
+  const side = useRef<HTMLElement>(null);
   const asking = !over && prompt !== undefined;
-  const mine = asking && !result && (active ?? (me !== null && turn.includes(me)));
+  const yours = asking && !result && (active ?? (me !== null && turn.includes(me)));
+  // Whoever goes on choosing keeps their prompt and reads the news beneath it.
+  const aside = yours && !error && told?.hold === false ? told : null;
+  const telling = asking && !error && !aside ? told : null;
+  const said = error || (telling ? telling.text : prompt);
+  const below = telling
+    ? telling.detail
+    : aside
+      ? [aside.text, aside.detail].filter(Boolean).join(' ')
+      : news;
+  const mine = yours && !telling;
+  useSteady(box, asking);
+  useSteady(side);
   useChange(typeof said === 'string' ? said : '', () => rise(line.current, 0, 4));
+  useChange(telling?.id ?? -1, () => telling && pulse(box.current));
 
   return (
     <header className={cx('z-rolehead', className)}>
       <div
+        ref={box}
         className="z-rolehead-text"
         data-ask={asking || undefined}
         data-mine={mine || undefined}
         data-error={(asking && !!error) || undefined}
+        data-beat={telling ? (telling.tone ?? 'plain') : undefined}
       >
         {asking ? (
           <>
             <p className="z-rolehead-at">
               {mine && <b>Your move</b>}
+              {telling && (
+                <b key={telling.id} className="z-beat-who">
+                  {telling.by != null ? table.name(telling.by) : 'Just now'}
+                </b>
+              )}
               <span>
                 {title}
                 {step && ` · ${step}`}
@@ -161,10 +190,20 @@ export function RoleHeader({
             {step && <small>{step}</small>}
           </h2>
         )}
-        {news && <div className="z-rolehead-news">{news}</div>}
+        {(below || (asking && (news !== undefined || beat))) && (
+          <div className="z-rolehead-news">{below}</div>
+        )}
+        {telling && beat && (
+          <i
+            key={telling.id}
+            className="z-beat-time"
+            style={{ animationDuration: `${beat.ms}ms` }}
+          />
+        )}
       </div>
       {role && !over && (
         <section
+          ref={side}
           className="z-private z-rolecard"
           aria-label="Only you see this"
           data-tone={open ? tone : undefined}
@@ -180,7 +219,10 @@ export function RoleHeader({
               <button
                 type="button"
                 aria-label={open ? `You are ${role}. Hide your role` : 'Show your role'}
-                onClick={cover.toggle}
+                onClick={() => {
+                  cover.toggle();
+                  requestAnimationFrame(() => unsteady(side.current));
+                }}
               >
                 {open ? 'Hide' : 'Show'}
               </button>
@@ -268,13 +310,16 @@ const Mark = ({ yes }: { yes: boolean }) => (
 /**
  * Every player as a tile to pick, with what is known and said about them.
  * Players `canPick` allows are buttons while `onPick` is given. Discs stay
- * plain, so that color is left for sides and outcomes.
+ * plain, so that color is left for sides and outcomes. Tiles keep their
+ * height as notes come and go, and a `beat` marks who acted and whom it hit.
  */
 export function Roster({
   seat,
   onPick,
   canPick,
   picked,
+  beat,
+  marks,
   dim,
   realNames,
   seatColors,
@@ -285,6 +330,10 @@ export function Roster({
   onPick?: (seat: Seat) => void;
   canPick?: (seat: Seat) => boolean;
   picked?: Seat | readonly Seat[] | null;
+  /** From `useBeat`. Marks who just acted and whom it happened to. */
+  beat?: Beats;
+  /** Keeps room for `mark`s before any shows. */
+  marks?: boolean;
   /** Shades the table, as at night. */
   dim?: boolean;
   /** Shows this player's own name in place of "You". */
@@ -297,7 +346,18 @@ export function Roster({
   const { seats } = useMatch();
   const table = useTable();
   const ref = useRef<HTMLUListElement>(null);
-  const all = seats.map((s) => seat(s.seat));
+  const told = beat?.now ?? null;
+  const all = seats.map((s) => {
+    const r = seat(s.seat);
+    if (!told) return r;
+    const by = told.by === s.seat;
+    const hit = beat!.hits(s.seat);
+    const mark = (by ? told.mark : hit ? told.hit : undefined) ?? r.mark;
+    return { ...r, mark, now: beat!.busy ? by : r.now };
+  });
+  const marked = useRef(false);
+  if (marks || beat || all.some((r) => r.mark)) marked.current = true;
+  useSteady(ref);
   const each = (
     test: (r: RosterSeat, i: number) => boolean,
     go: (el: Element, k: number) => void,
@@ -327,6 +387,34 @@ export function Roster({
   );
   const now = key((r) => r.now || '');
   useChange(now, (was) => each(changed(was, now), (el) => bump(el, 0, 1.03)));
+  const notes = key((r) => (typeof r.note === 'string' ? r.note : ''));
+  useChange(notes, (was) =>
+    each(changed(was, notes), (el) => rise(el.querySelector('.z-roster-note'), 0, 3)),
+  );
+  const done = key((r) => r.done || '');
+  useChange(done, (was) =>
+    each(changed(was, done), (el) => land(el.querySelector('.z-roster-done'))),
+  );
+  const out = key((r) => r.out || '');
+  useChange(out, (was) => each(changed(was, out), (el) => shake(el)));
+  useChange(told?.id ?? -1, () => {
+    if (!told) return;
+    each(
+      (_, i) => i === told.by,
+      (el) => {
+        pulse(el);
+        land(el.querySelector('.z-roster-mark'));
+      },
+    );
+    each(
+      (_, i) => beat!.hits(i),
+      (el, k) => {
+        pulse(el, 220 + k * 60);
+        bump(el, 220 + k * 60, 1.03);
+        land(el.querySelector('.z-roster-mark'), 220 + k * 60);
+      },
+    );
+  });
   useChange(
     key((r) => r.won || ''),
     (_, wait) =>
@@ -343,6 +431,7 @@ export function Roster({
       aria-label={label}
       data-dim={dim || undefined}
       data-many={seats.length > 6 || undefined}
+      data-marks={marked.current || undefined}
       onKeyDown={arrows}
     >
       {seats.map(({ seat: i, name }) => {
@@ -412,6 +501,8 @@ export function Roster({
           className: 'z-roster-seat',
           'data-out': r.out || undefined,
           'data-now': r.now || undefined,
+          'data-acted': (told && told.by === i) || undefined,
+          'data-hit': told && told.by !== i && beat!.hits(i) ? (told.tone ?? 'plain') : undefined,
           'data-team': r.team || undefined,
           'data-tone': r.tone,
           'data-role': r.id,
@@ -497,6 +588,27 @@ export function useStanceWords() {
 }
 
 /**
+ * Words a stance as a `Beat` for `useBeat`: "Ada suspects Bo." Without a
+ * stance it says the speaker stayed quiet.
+ */
+export function useStanceBeat() {
+  const table = useTable();
+  return (by: Seat, s: Stance | null | undefined): Beat => {
+    if (!s) return { by, text: `${table.say(by, 'stay', 'stays')} quiet.`, mark: 'Quiet' };
+    const who = table.name(s.target);
+    const doubt = s.kind === 'suspect';
+    return {
+      by,
+      at: s.target,
+      text: `${doubt ? table.say(by, 'suspect', 'suspects') : table.say(by, 'trust', 'trusts')} ${who === 'You' ? 'you' : who}.`,
+      mark: doubt ? 'Suspects' : 'Trusts',
+      hit: doubt ? 'Suspected' : 'Trusted',
+      tone: doubt ? 'hold' : 'good',
+    };
+  };
+}
+
+/**
  * Composes one statement. With a player `about`, it offers Suspect and Trust
  * and any `children` about them. Without one, it shows `children`, such as
  * claims. `said` previews the statement. `onSay` gets whether anything was said.
@@ -541,10 +653,12 @@ export function Talk<C extends string = string>({
   children?: ReactNode;
 }) {
   const { seats } = useMatch();
+  const ref = useRef<HTMLDivElement>(null);
+  useSteady(ref);
   const choose = (kind: Stance['kind']) =>
     onStance?.(stance?.kind === kind && stance.target === about ? null : { kind, target: about! });
   return (
-    <div className="z-talk">
+    <div ref={ref} className="z-talk">
       {about !== null ? (
         <fieldset className="z-talk-row" aria-label={`About ${seats[about]?.name}`}>
           {onStance && (

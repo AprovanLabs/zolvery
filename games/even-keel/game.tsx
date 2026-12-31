@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import {
+  useState } from 'react';
 import {
   Badge,
   Board,
@@ -44,6 +45,9 @@ import {
   useTable,
   useTrick,
   type ViewProps,
+  Steady,
+  useBeat,
+  useStanceBeat,
 } from 'zolvery';
 import { choose } from './bot';
 import {
@@ -320,7 +324,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const table = useTable();
   const words = useStanceWords();
   const cover = useCover();
-  const full = useRecord();
+  const recorded = useRecord();
   const [d, setD] = useDraft(BLANK, v.phase);
   const set = (next: Partial<Draft>) => setD({ ...d, ...next });
   const [error, setError] = useDraft('');
@@ -331,9 +335,76 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const count = v.done.length;
   const last = v.done[count - 1];
   const shown = useTrick(v.trick, last, last ? count : null, { rules: RULES, hold: 1500 });
-  const over = !!result;
-  const sailing = v.phase === 'play' ? !over : !!shown.held;
-  const active = myTurn && !over && !shown.busy && me !== null;
+  const stanceBeat = useStanceBeat();
+  const obj = (i: Seat) => (table.name(i) === 'You' ? 'you' : table.name(i));
+  const down = shown.past ? [] : shown.trick.plays;
+  const landed = shown.held && shown.taken ? shown.taken : null;
+  const beat = useBeat(
+    { v, plays: down, landed },
+    (a, b) => {
+      if (b.landed && !a.landed) {
+        const t = b.landed;
+        const sum = total(t.plays);
+        const ok = isSteady(t);
+        const by = t.plays[t.plays.length - 1];
+        return {
+          by: by.seat,
+          at: t.winner,
+          text: `${table.say(by.seat, 'play', 'plays')} the ${cardName(by.card)}: ${sum} ${ok ? 'is steady' : `tips the boat`}.`,
+          detail: `${ok ? '' : `Too ${sum > t.range[1] ? 'heavy' : 'light'}. `}${table.say(t.winner, 'take', 'takes')} the trick.`,
+          tone: ok ? 'good' : 'bad',
+          long: true,
+        };
+      }
+      if (b.plays.length > a.plays.length && b.plays.length < v.seats) {
+        const p = b.plays[b.plays.length - 1];
+        if (p.seat === me) return null;
+        const sum = total(b.plays);
+        const lead = b.plays.length === 1;
+        const off = suitOf(p.card) !== suitOf(b.plays[0].card);
+        return {
+          by: p.seat,
+          text: `${table.say(p.seat, lead ? 'lead' : 'play', lead ? 'leads' : 'plays')} the ${cardName(p.card)}.`,
+          detail: `${off ? 'Off suit. ' : ''}The total is now ${sum}.`,
+          tone: off ? 'hold' : undefined,
+        };
+      }
+      const x = a.v;
+      const y = b.v;
+      if (x.phase === 'talk' && x.turn !== me && y.said[x.turn]) {
+        const s = y.said[x.turn]!;
+        const one = stanceBeat(x.turn, s.stance);
+        if (s.trick == null) return one;
+        const t = y.done[s.trick];
+        const how = `Trick ${s.trick + 1} came to ${total(t.plays)}, with ${span(t.range)} safe.`;
+        return s.stance
+          ? { ...one, detail: how }
+          : {
+              by: x.turn,
+              text: `${table.say(x.turn, 'say', 'says')} they were stuck in trick ${s.trick + 1}.`,
+              detail: how,
+              mark: 'Stuck',
+            };
+      }
+      if (x.phase === 'vote' && y.outcome) {
+        const o = y.outcome;
+        return {
+          at: o.named,
+          text: o.named === null ? 'The vote was tied.' : `The vote named ${obj(o.named)}.`,
+          detail: o.side === 'crew' ? 'The stowaway is found.' : 'The stowaway got away.',
+          hit: 'Named',
+          tone: o.side === 'crew' ? 'good' : 'bad',
+          long: true,
+        };
+      }
+      return null;
+    },
+    `${count}:${down.length}:${!!landed}:${v.phase}:${v.turn}:${v.said.filter(Boolean).length}`,
+  );
+  const over = !!result && !beat.busy;
+  const full = recorded && !(result && !over);
+  const sailing = v.phase === 'play' ? !result : !!shown.held;
+  const active = myTurn && !result && !shown.busy && !beat.busy && me !== null;
   useKeepFocus(active && `${v.phase}:${count}:${v.trick.length}`);
 
   const role = me === null ? null : v.roles[me];
@@ -362,7 +433,6 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
   const at = Math.min(held, TRICKS - 1);
   const counted = shown.held && !shown.taken ? v.done.slice(0, held) : v.done;
   const plays = shown.past ? [] : shown.trick.plays;
-  const obj = (i: Seat) => (table.name(i) === 'You' ? 'you' : table.name(i));
   const { steady, tipped } = tally(v.done);
 
   const header = (title: string, prompt: string, news?: string, secret?: string) => (
@@ -371,6 +441,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
       prompt={prompt}
       error={error || null}
       held={sailing}
+      beat={beat}
       active={active}
       news={news}
       secret={secret}
@@ -431,9 +502,11 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
               seats={v.seats}
               aim={playing && aim && playable.includes(aim) ? aim : null}
             />
-            <Trick {...shown.trick} />
+            <Steady>
+              <Trick {...shown.trick} />
+            </Steady>
           </CardTable>
-          {me !== null && !over && (
+          {me !== null && !result && (
             <Private label="Only you see your cards" className="k-hand">
               <Hand
                 cards={cards}
@@ -456,7 +529,7 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
     );
   }
 
-  const outcome = v.outcome;
+  const outcome = over ? v.outcome : null;
   const talking = active && v.phase === 'talk';
   const voting = active && v.phase === 'vote';
   const culprit = v.roles.indexOf('stowaway');
@@ -538,11 +611,12 @@ export default function View({ state: v, me, result, move, myTurn }: ViewProps<t
         <Roster
           seatColors
           seat={tile}
+          beat={beat}
           onPick={talking || voting ? (i) => set({ pick: d.pick === i ? null : i }) : undefined}
           canPick={(i) => i !== me}
           picked={d.pick}
         />
-        <Controls>
+        <Controls height={me !== null ? 60 : undefined}>
           {talking && (
             <Talk
               about={d.pick}

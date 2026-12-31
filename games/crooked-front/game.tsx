@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import {
+  useState } from 'react';
 import {
   Board,
   Button,
@@ -32,6 +33,10 @@ import {
   type ViewProps,
   VoteHistory,
   type VoteRound,
+  type Beat,
+  Steady,
+  useBeat,
+  useStanceBeat,
 } from 'zolvery';
 import { choose } from './bot';
 import {
@@ -169,7 +174,8 @@ export default function View({
   const words = useStanceWords();
   const [error, setError] = useState('');
   const send = useSend((o) => setError(o.ok ? '' : o.reason));
-  const pace = usePace(v.assaults, 0, 600);
+  const pace = usePace(v.assaults, 0, 600, true);
+  const stanceBeat = useStanceBeat();
   const [d, setD] = useDraft(BLANK, `${v.phase}:${v.assaults.length}:${v.turn}`);
   const set = (next: Partial<Draft>) => setD({ ...d, ...next });
   useKeys((key) => {
@@ -178,14 +184,78 @@ export default function View({
 
   const t = tableFor(v.seats);
   const assaults = v.assaults.slice(0, pace.shown);
-  const over = !!result && !pace.busy;
-  const phase = pace.busy ? 'lead' : v.phase;
+  const name = (i: number) => (i === me ? 'you' : table.name(i));
+  const pair = (a: number, b: number) =>
+    b === me ? `You and ${table.name(a)}` : `${table.name(a)} and ${table.name(b)}`;
+  const told = (a: Assault) => {
+    const who = pair(a.seat, a.ally);
+    if (!a.won) return `${who} were driven back.`;
+    return a.cut.length
+      ? `${who} took a field and cut off ${a.cut.length} more.`
+      : `${who} took a field.`;
+  };
+
+  const beat = useBeat(v, (a, b) => {
+    const out: Beat[] = [];
+    if (b.phase === 'join' && a.phase !== 'join' && b.turn !== me)
+      out.push({
+        by: b.turn,
+        at: b.ally,
+        text: `${table.say(b.turn, 'ask', 'asks')} ${name(b.ally)} to join an assault.`,
+        detail: 'They attack the marked field together.',
+        mark: 'Leads',
+        hit: 'Joins',
+      });
+    if (b.assaults.length > a.assaults.length) {
+      const x = b.assaults[b.assaults.length - 1];
+      const got = taken(b.land);
+      const ended = b.phase !== 'lead';
+      out.push({
+        by: x.seat,
+        at: x.ally,
+        text: told(x),
+        detail: b.tried
+          ? `${plural(got, 'field')} taken. A vote will decide the war.`
+          : x.won
+            ? `The wardens hold ${plural(got, 'field')}.`
+            : 'A hidden fort, or a betrayal?',
+        mark: x.won ? 'Won' : 'Failed',
+        hit: x.won ? 'Won' : 'Failed',
+        tone: x.won ? 'good' : 'bad',
+        long: ended,
+      });
+    }
+    if (a.phase === 'talk' && a.turn !== me && (b.phase !== 'talk' || b.turn !== a.turn))
+      out.push(stanceBeat(a.turn, b.said[a.turn]));
+    if (a.phase === 'vote' && b.phase === 'over')
+      out.push({
+        at: b.named,
+        text: b.named.length
+          ? `The vote named ${b.named.map(name).join(' and ')}.`
+          : 'The vote was tied.',
+        detail: b.winner === 'warden' ? 'A raider is caught.' : 'The raiders escaped.',
+        hit: 'Named',
+        tone: b.winner === 'warden' ? 'good' : 'bad',
+        long: true,
+      });
+    return out;
+  });
+  const busy = pace.busy || beat.busy;
+
+  const over = !!result && !busy;
+  const phase = pace.busy
+    ? 'lead'
+    : beat.busy && v.phase === 'over'
+      ? v.tried
+        ? 'vote'
+        : 'lead'
+      : v.phase;
   const war = (phase === 'lead' || phase === 'join') && !over;
   const trial = (phase === 'talk' || phase === 'vote') && !over;
-  const active = myTurn && !result && !pace.busy && me !== null;
+  const active = myTurn && !result && !busy && me !== null;
   const role = me === null ? null : v.roles[me];
   const open = over || (cover.open && !result);
-  const full = record && !(result && pace.busy);
+  const full = record && !(result && busy);
   const raider = role === 'raider';
 
   let land = v.land;
@@ -203,19 +273,8 @@ export default function View({
   const cuts = target === null ? [] : cutOff(land, target);
   const focus = war ? null : (d.who ?? (phase === 'talk' ? (d.stance?.target ?? null) : null));
 
-  const name = (i: number) => (i === me ? 'you' : table.name(i));
-  const pair = (a: number, b: number) =>
-    b === me ? `You and ${table.name(a)}` : `${table.name(a)} and ${table.name(b)}`;
   const list = (seats: number[]) => seats.map((i) => table.name(i)).join(' and ');
   const traitors = t.raiders === 1 ? 'the raider' : 'a raider';
-
-  const told = (a: Assault) => {
-    const who = pair(a.seat, a.ally);
-    if (!a.won) return `${who} were driven back.`;
-    return a.cut.length
-      ? `${who} took a field and cut off ${a.cut.length} more.`
-      : `${who} took a field.`;
-  };
 
   const go = (betray: boolean, cell = d.cell!, ally = d.who!) =>
     send(() => move('launch', betray ? { cell, ally, betray } : { cell, ally }));
@@ -467,6 +526,7 @@ export default function View({
   const roster = (
     <Roster
       seat={seat}
+      beat={beat}
       picked={d.who}
       onPick={
         pickable
@@ -486,7 +546,8 @@ export default function View({
       title={title}
       prompt={prompt}
       error={error || null}
-      held={pace.busy}
+      held={busy}
+      beat={beat}
       active={active}
       news={news}
       secret={secret}
@@ -596,12 +657,35 @@ export default function View({
           head={header}
           side={
             <>
-              {(joining || (leading && (plotting || d.who !== null))) && (
-                <Controls>
-                  {leading
-                    ? orders(go, d.who !== null)
-                    : orders((b) => send(() => move('join', b)))}
-                </Controls>
+              {me !== null && (
+                <Steady height={raider ? 108 : 56}>
+                  {joining || (leading && (plotting || d.who !== null)) ? (
+                    <Controls>
+                      {leading
+                        ? orders(go, d.who !== null)
+                        : orders((b) => send(() => move('join', b)))}
+                    </Controls>
+                  ) : (
+                    <p className="cf-idle" key={`${phase}:${assaults.length}:${leading}`}>
+                      <Figure
+                        name={
+                          phase === 'join' || leading || !last ? 'sword' : last.won ? 'flag' : 'cross'
+                        }
+                        size={24}
+                        color="var(--z-accent)"
+                      />
+                      {leading
+                        ? d.cell === null
+                          ? 'Pick a marked field'
+                          : 'Pick an ally below'
+                        : phase === 'join'
+                          ? `${pair(v.turn, v.ally)} are attacking`
+                          : last
+                            ? `${pair(last.seat, last.ally)}: ${last.won ? `+${1 + last.cut.length}` : 'driven back'}`
+                            : 'No assaults yet'}
+                    </p>
+                  )}
+                </Steady>
               )}
               {roster}
               {log}
@@ -626,9 +710,9 @@ export default function View({
         }
       >
         {roster}
-        {active && (
-          <Controls>
-            {phase === 'talk' ? (
+        {!over && (
+          <Controls height={me !== null ? 64 : undefined}>
+            {!active ? null : phase === 'talk' ? (
               <Talk
                 about={d.who}
                 stance={d.stance}

@@ -29,9 +29,16 @@ export interface LiveMatch {
   realtime?: true;
   /** Present while the server is still playing out a long run of bot moves. */
   botting?: true;
+  /**
+   * What this player would have seen between the latest move and
+   * `observation`, while bots answered. Sent only shortly after that move.
+   */
+  steps?: LiveStep[];
   /** The player's attempts today, for games with a daily match. */
   today: Today | null;
 }
+
+export type LiveStep = Pick<Observation, 'seq' | 'turn' | 'state'>;
 
 export type MatchStatus = 'open' | 'finished' | 'closed';
 

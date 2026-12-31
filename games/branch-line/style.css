@@ -165,3 +165,9 @@
     padding: 4px;
   }
 }
+
+.bl-cell[data-new] .bl-peg {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: z-bump calc(var(--z-speed) * 5) ease-out;
+}
