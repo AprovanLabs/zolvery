@@ -36,6 +36,34 @@ jobs:
           restore-keys: passed-games-
       - run: pnpm check
 
+  postgres:
+    name: Database tests on Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:pg
+        env:
+          ZOLVERY_TEST_POSTGRES: postgres://postgres:postgres@localhost:5432/postgres
+
   # Every run in the organization shares about 20 runners, and a dozen runs often
   # overlap. Keep the job count low: each extra job repeats setup and waits in line.
   e2e:
