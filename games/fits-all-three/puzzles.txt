@@ -1,0 +1,465 @@
+motor: starter motor, motor skills, outboard motor
+rose: rosebud, rose water, rose garden
+horse: horse sense, horseradish, sawhorse
+guard: guard duty, bodyguard, lifeguard
+tooth: toothpaste, tooth decay, wisdom tooth
+table: table manners, turntable, picnic table
+bread: breadcrumbs, breadwinner, sourdough bread
+side: side effect, sideburns, sunny side
+heavy: heavy hitter, heavy lifting, heavy metal
+slow: slow cooker, slow dance, slow motion
+arm: armchair, robotic arm, arm wrestling
+garden: garden gnome, botanical garden, garden variety
+happy: happy ending, happy medium, happy camper
+double: double take, stunt double, double dare
+print: paw print, fine print, fingerprint
+soup: wonton soup, soup ladle, soup can
+suit: swimsuit, wetsuit, tracksuit
+wild: wild card, wildlife, wild imagination
+band: band practice, headband, bandwagon
+banana: banana peel, banana bread, banana split
+pin: pushpin, pincushion, lapel pin
+front: front page, front row, front desk
+ache: bellyache, headache, stomachache
+walk: nature walk, cakewalk, spacewalk
+white: pearl white, white noise, white elephant
+square: town square, square knot, square dance
+power: power outage, power cord, willpower
+seed: chia seed, sesame seed, seed packet
+bean: bean dip, bean sprout, jellybean
+board: board meeting, dashboard, cutting board
+potato: potato peeler, potato masher, mashed potato
+way: driveway, subway, hallway
+wood: plywood, woodchuck, woodpecker
+oil: oil change, oil rig, essential oil
+finger: butter finger, fingerprint, fingertip
+salt: salt lick, sea salt, salt mine
+coffee: coffee grounds, coffee mug, instant coffee
+grand: grand slam, grandmother, grand piano
+short: short circuit, short notice, shortcoming
+bird: hummingbird, birdcage, mockingbird
+ball: meatball, ball bearing, oddball
+apple: apple cider, apple core, apple orchard
+market: market price, market research, market share
+step: footstep, quickstep, step stool
+pass: hall pass, password, mountain pass
+cake: pancake, cakewalk, cake batter
+play: playground, fair play, play date
+ice: iceberg, ice cube, dry ice
+door: doorbell, trapdoor, doorknob
+home: home stretch, home economics, home remedy
+bar: crowbar, barcode, bar graph
+pepper: pepper shaker, peppermint, cayenne pepper
+flag: checkered flag, flag football, yellow flag
+fish: fishbowl, fishhook, swordfish
+pea: peacock, snow pea, peanut
+pizza: pizza parlor, pizza delivery, pepperoni pizza
+rock: rock climbing, punk rock, rock band
+honey: honeycomb, honey badger, honeysuckle
+wash: washcloth, mouthwash, wash cycle
+point: turning point, boiling point, focal point
+stop: stop sign, truck stop, stopwatch
+milk: skim milk, milk mustache, condensed milk
+gold: solid gold, gold rush, gold nugget
+wave: wavelength, tidal wave, microwave
+show: talent show, show tune, showstopper
+blue: blue jeans, royal blue, blue whale
+fall: pitfall, fall festival, free fall
+pack: pack rat, pack mule, wolf pack
+tight: tight budget, airtight, tightrope
+list: guest list, bucket list, wish list
+pop: pop quiz, soda pop, pop music
+ground: ground control, groundbreaking, underground
+deep: deep dish, skin deep, deep end
+tea: bubble tea, tea leaves, herbal tea
+night: prom night, night crawler, night vision
+bottom: bottom bunk, bottom dollar, bottom line
+chicken: chicken wire, chicken coop, chicken tenders
+path: garden path, flight path, pathfinder
+master: master key, quiz master, mastermind
+palm: palm oil, coconut palm, palm tree
+heart: heartfelt, heartbroken, purple heart
+cream: cream cheese, shaving cream, cream pie
+set: chess set, set piece, sunset
+bell: bell bottoms, bell ringer, dumbbell
+candy: rock candy, candy cane, candy corn
+cross: crossroads, cross reference, cross stitch
+burger: burger bun, turkey burger, burger patty
+brain: brain teaser, scatterbrain, brainstorm
+road: roadrunner, toll road, roadblock
+cat: alley cat, catnip, scaredy cat
+foot: barefoot, foothill, footprint
+butter: shea butter, cocoa butter, butterscotch
+time: time capsule, time limit, prime time
+wheel: wheel well, wheel alignment, wheelbarrow
+star: superstar, stardust, stargazing
+sky: clear sky, skydiving, skyscraper
+hand: helping hand, handwriting, hand sanitizer
+turn: turn signal, turnpike, wrong turn
+key: master key, keyhole, keynote
+block: building block, stumbling block, blockbuster
+dog: dog days, dog sled, prairie dog
+drop: drop kick, drop zone, gumdrop
+jelly: grape jelly, jelly doughnut, jelly bean
+rain: rainbow, rain check, acid rain
+brush: sagebrush, pastry brush, paintbrush
+storm: thunderstorm, storm chaser, storm surge
+green: green thumb, green bean, evergreen
+car: car rental, sports car, cable car
+back: piggyback, backyard, backpack
+rice: rice pudding, brown rice, rice paper
+silver: sterling silver, silver fox, silver lining
+top: spinning top, top priority, topsoil
+mate: teammate, checkmate, soulmate
+water: watercolor, tap water, water fountain
+bed: bedbug, bedspread, sofa bed
+class: class reunion, class act, working class
+mill: rumor mill, lumber mill, treadmill
+book: comic book, textbook, bookends
+cheese: cheeseburger, cheese grater, cottage cheese
+break: breakdance, breakfast, spring break
+paper: tissue paper, paper airplane, paper trail
+round: roundabout, round table, round trip
+chocolate: chocolate fountain, chocolate chip, dark chocolate
+train: express train, train station, train whistle
+head: headquarters, headphones, head start
+cherry: cherry tomato, maraschino cherry, cherry picker
+land: wonderland, grassland, landmark
+snow: snow globe, snowplow, snowflake
+sleep: beauty sleep, sleepwalk, sleep mode
+sugar: sugar cube, sugar plum, brown sugar
+school: school principal, school district, driving school
+pan: pan flute, pancake, dustpan
+tree: family tree, tree hugger, tree stump
+sight: hindsight, plain sight, sightseeing
+stone: milestone, stonemason, stepping stone
+ring: teething ring, ring toss, onion ring
+room: elbow room, room temperature, living room
+nut: hazelnut, chestnut, nutcracker
+cold: cold feet, cold shoulder, stone cold
+test: test tube, stress test, test pattern
+hair: hairdresser, hair dryer, camel hair
+chair: armchair, wheelchair, chairlift
+track: track lighting, soundtrack, track meet
+bone: bone marrow, funny bone, cheekbone
+fly: flytrap, flyswatter, dragonfly
+dream: lucid dream, dream catcher, dream vacation
+egg: eggnog, eggbeater, poached egg
+pie: mud pie, pie tin, pie crust
+birth: birthmark, birthplace, birth certificate
+stage: stage fright, stagecoach, soundstage
+orange: orange soda, orange peel, burnt orange
+air: airplane, air guitar, midair
+net: internet, net worth, net profit
+dry: dry cleaning, dry ice, bone dry
+shell: shellfish, clamshell, tortoise shell
+type: bold type, typecast, stereotype
+sign: zodiac sign, vital sign, sign language
+draw: prize draw, drawbridge, drawstring
+leaf: cloverleaf, leaf lettuce, leaf blower
+park: park ranger, amusement park, national park
+cast: broadcast, cast iron, cast member
+piece: jigsaw piece, mantelpiece, conversation piece
+pen: playpen, pigpen, pen name
+cow: cash cow, cow pasture, dairy cow
+box: box office, chatterbox, cereal box
+shot: snapshot, jump shot, shot put
+friend: imaginary friend, best friend, friend request
+proof: weatherproof, foolproof, proofread
+talk: baby talk, small talk, talk radio
+peanut: peanut brittle, peanut gallery, peanut butter
+cut: cut glass, clearcut, crew cut
+flower: flowerpot, flower girl, passionflower
+sun: sunburn, sundial, sunglasses
+bug: bug zapper, bug bite, lightning bug
+fast: fast track, breakfast, fast lane
+red: red herring, brick red, red carpet
+mail: mail order, voice mail, mail slot
+soda: club soda, soda pop, soda fountain
+lemon: lemon drop, lemon juice, lemon zest
+wind: whirlwind, wind turbine, windshield
+house: housekeeper, household, warehouse
+child: childhood, child prodigy, only child
+shoe: ballet shoe, shoelace, shoe polish
+work: teamwork, workbench, workforce
+yard: yardstick, yard sale, barnyard
+news: newsstand, newspaper, evening news
+tail: tailwind, pony tail, tailspin
+cap: kneecap, hubcap, baseball cap
+berry: gooseberry, elderberry, strawberry
+fire: forest fire, fireworks, firefighter
+eye: eyelash, eagle eye, eyebrow
+stick: stick figure, stick insect, selfie stick
+world: world record, dream world, world peace
+case: briefcase, case study, pillowcase
+open: open mic, open book, wide open
+day: birthday, day trip, daybreak
+lock: padlock, locksmith, deadlock
+line: picket line, zip line, line judge
+worm: inchworm, wormhole, earthworm
+moon: harvest moon, half moon, crescent moon
+dust: dust mite, sawdust, dust storm
+salad: salad spinner, pasta salad, salad dressing
+week: weekend, spirit week, fashion week
+high: high five, high heels, high noon
+shop: butcher shop, barber shop, gift shop
+maker: troublemaker, matchmaker, peacemaker
+store: grocery store, store brand, storefront
+word: word search, word processor, buzzword
+soft: soft serve, soft pretzel, soft drink
+black: jet black, blacksmith, black hole
+spring: bed spring, spring cleaning, spring roll
+corn: corncob, cornstarch, corn maze
+pine: pine tree, pine cone, pine needle
+hard: hard drive, hardware, hard hat
+full: full blast, full throttle, full moon
+keeper: goalkeeper, innkeeper, zookeeper
+note: note card, notepad, sticky note
+cookie: fortune cookie, cookie cutter, sugar cookie
+run: ski run, trial run, runaround
+stand: lemonade stand, stand mixer, grandstand
+sweet: sweet dreams, sweet tooth, bittersweet
+glass: looking glass, stained glass, glass ceiling
+pot: melting pot, jackpot, potluck
+life: lifespan, lifestyle, still life
+mark: bookmark, trademark, exclamation mark
+main: main event, mainstream, main course
+place: hiding place, place setting, placeholder
+hole: loophole, sinkhole, watering hole
+drum: snare drum, drum kit, drum major
+field: field notes, playing field, field mouse
+watch: pocket watch, watch band, wristwatch
+light: limelight, lightweight, light year
+grass: grasshopper, grass stain, crabgrass
+sea: sea otter, sea turtle, seagull
+court: court jester, tennis court, courtyard
+root: root canal, square root, root vegetable
+space: space heater, crawl space, space shuttle
+sand: quicksand, sand dune, sandcastle
+grape: grapefruit, grape jelly, grapevine
+boat: boatload, boat neck, rowboat
+hot: hot spot, piping hot, hot sauce
+hand: handshake, upper hand, hand puppet
+tail: tailpipe, pigtail, tailgate
+bug: bug spray, ladybug, jitterbug
+door: sliding door, door handle, door frame
+tight: tight schedule, tight spot, tight squeeze
+stage: main stage, center stage, stage manager
+fish: fishnet, goldfish, fish tank
+shoe: shoehorn, snowshoe, shoestring
+cold: cold snap, common cold, cold front
+bar: monkey bar, salad bar, candy bar
+grass: grassland, lemongrass, grassroots
+leaf: fig leaf, bay leaf, leaf pile
+keeper: scorekeeper, gatekeeper, beekeeper
+space: spacecraft, cyberspace, space station
+bread: banana bread, breadbasket, rye bread
+board: boardwalk, keyboard, board shorts
+friend: girlfriend, childhood friend, friendship
+box: box score, mailbox, box seat
+park: theme park, park bench, skate park
+fast: fast talker, fast asleep, breakfast
+foot: tenderfoot, footwear, footpath
+soup: pea soup, chicken soup, soup spoon
+cat: copycat, catcall, cat litter
+sand: sandpaper, sand dollar, sandstorm
+horse: horsepower, horseshoe, clothes horse
+room: escape room, roommate, room service
+high: high chair, high tide, sky high
+shop: shop talk, shopkeeper, body shop
+garden: rose garden, garden salad, garden hose
+chocolate: chocolate bunny, chocolate factory, chocolate mousse
+bird: birdbrain, birdbath, early bird
+cut: cutback, budget cut, paper cut
+honey: honeydew, honeymoon, honeybee
+play: playpen, playwright, screenplay
+cap: swim cap, thinking cap, capstone
+slow: slow burn, slowpoke, slow lane
+shot: shot clock, screenshot, moonshot
+pizza: frozen pizza, cheese pizza, pizza cutter
+grand: grand prize, baby grand, grand opening
+stand: standpoint, music stand, standstill
+cast: newscast, castaway, forecast
+bone: bone china, shinbone, funny bone
+deep: deep dive, deep breath, deep freeze
+water: waterproof, salt water, watermelon
+pin: safety pin, pinpoint, pinwheel
+sign: signpost, street sign, neon sign
+bean: kidney bean, soy bean, bean curd
+hot: hot dog, hot tub, hot potato
+worm: bookworm, silkworm, worm farm
+cross: crosswalk, crossword, double cross
+root: root cause, taproot, root cellar
+ache: headache, bellyache, toothache
+table: tablecloth, table salt, periodic table
+pot: pothole, pot roast, flower pot
+double: double trouble, double check, body double
+car: carsick, carpool, streetcar
+salt: salt flats, table salt, salt shaker
+pie: pie chart, pecan pie, pot pie
+gold: solid gold, gold medal, gold standard
+flag: flag bearer, flagpole, pirate flag
+snow: snow angel, snow cone, snowboard
+back: backflip, feedback, backbone
+home: home run, mobile home, homemade
+point: viewpoint, point guard, midpoint
+store: convenience store, general store, department store
+green: lime green, green tea, olive green
+dream: dream sequence, pipe dream, dream team
+sky: skyscraper, skydiving, starry sky
+drop: lemon drop, drop shot, cough drop
+arm: arm wrestling, forearm, arm span
+soda: baking soda, diet soda, soda cracker
+ice: ice skate, ice rink, ice cream
+note: banknote, noteworthy, footnote
+pan: dishpan, pan fry, panhandle
+run: dry run, fun run, runaround
+eye: eyewitness, eye contact, eyelid
+mate: soulmate, running mate, checkmate
+time: time travel, time zone, time machine
+orange: orange blossom, orange juice, navel orange
+week: weekday, midweek, fashion week
+court: tennis court, courthouse, court reporter
+salad: salad bar, tossed salad, salad bowl
+cow: cash cow, cowgirl, cow pasture
+pop: soda pop, pop culture, pop star
+night: opening night, night owl, night shift
+train: train track, freight train, wagon train
+pass: boarding pass, hall pass, passport
+sugar: sugar glider, powdered sugar, sugar rush
+corn: cornflake, popcorn, cornmeal
+open: open secret, open season, open book
+rain: raindrop, rain forest, raincoat
+cheese: string cheese, cheesecloth, cheese wheel
+cookie: cookie dough, chocolate cookie, cookie jar
+tooth: toothache, toothbrush, baby tooth
+sweet: sweet talk, sweet potato, sweetheart
+oil: oil painting, oil lamp, motor oil
+front: front burner, front porch, seafront
+pack: pack animal, pack rat, wolf pack
+boat: boatyard, boat shoes, tugboat
+egg: egg hunt, scrambled egg, egg timer
+mail: snail mail, mail carrier, junk mail
+world: world tour, worldwide, real world
+chair: rocking chair, folding chair, deck chair
+tree: tree trunk, shoe tree, coat tree
+milk: milkshake, whole milk, milk carton
+drum: steel drum, drumstick, drumbeat
+hair: haircut, hairspray, angel hair
+apple: pineapple, applesauce, apple turnover
+heavy: heavy traffic, heavy duty, top heavy
+stick: stick figure, chopstick, joystick
+list: grocery list, checklist, waiting list
+market: fish market, market value, stock market
+heart: heartbeat, heartwarming, heartburn
+side: pool side, sidekick, sidewalk
+fly: flypaper, fly ball, fruit fly
+dog: guide dog, dog paddle, dogear
+shell: nutshell, seashell, eggshell
+motor: electric motor, motorbike, motorboat
+block: block letter, sunblock, chopping block
+step: stepladder, baby step, giant step
+brush: toothbrush, brushstroke, airbrush
+ground: groundhog, ground floor, ground beef
+glass: magnifying glass, glass slipper, fiberglass
+tea: teakettle, tea leaves, teaspoon
+flower: sunflower, passionflower, flower power
+work: workload, guesswork, work ethic
+band: band camp, marching band, rubber band
+lock: lock screen, gridlock, combination lock
+stone: cobblestone, stone fruit, stone age
+ball: pinball, ballpoint, ballpark
+pepper: bell pepper, peppermint, pepper mill
+pen: pen pal, ballpoint pen, fountain pen
+road: road test, railroad, road trip
+dry: blow dry, dry spell, dry humor
+path: footpath, bike path, pathfinder
+top: top secret, top shelf, tank top
+school: school uniform, school principal, charm school
+coffee: coffee mug, coffee grinder, decaf coffee
+sea: seaweed, sea level, seasick
+potato: couch potato, potato chips, baked potato
+track: fast track, tracksuit, track star
+land: marshland, landslide, grassland
+cream: heavy cream, whipped cream, cream soda
+news: breaking news, news anchor, newsreel
+word: crossword, code word, word count
+proof: childproof, soundproof, fireproof
+walk: boardwalk, nature walk, moonwalk
+finger: index finger, fingernail, finger painting
+sun: sunscreen, sunshine, sunroof
+child: childproof, brainchild, childhood
+wheel: fifth wheel, hamster wheel, wheelbarrow
+talk: talk radio, talk show, pep talk
+black: black tie, coal black, black belt
+test: test kitchen, pop test, test drive
+brain: brainchild, pea brain, brain freeze
+hard: rock hard, hard copy, hard candy
+power: power plant, power nap, horsepower
+moon: moonwalk, honeymoon, moonbeam
+silver: silver screen, silverware, sterling silver
+bed: bedrock, bed rest, twin bed
+mill: paper mill, pepper mill, mill wheel
+maker: coffee maker, policy maker, decision maker
+seed: poppy seed, mustard seed, birdseed
+case: basket case, caseload, staircase
+line: line dance, line cook, skyline
+net: net profit, butterfly net, mosquito net
+turn: sharp turn, turnpike, turntable
+main: main street, mainland, mainstream
+dust: dustpan, dust bunny, pixie dust
+house: houseboat, housewarming, haunted house
+fire: campfire, fire drill, firefly
+head: headband, egghead, headache
+break: lunch break, commercial break, breakthrough
+set: set theory, jet set, mindset
+master: masterpiece, webmaster, headmaster
+rock: rock bottom, rock candy, pet rock
+book: bookmark, cookbook, bookworm
+rice: fried rice, sticky rice, rice cooker
+draw: quick draw, lucky draw, drawstring
+mark: landmark, question mark, markup
+print: paw print, footprint, newsprint
+stop: whistle stop, stop motion, stopgap
+key: keyboard, keychain, spare key
+nut: peanut, nutshell, doughnut
+sight: sightseeing, eyesight, foresight
+cake: cupcake, cake topper, crab cake
+blue: blue ribbon, navy blue, blueprint
+piece: masterpiece, mouthpiece, centerpiece
+cherry: cherry blossom, cherry pie, black cherry
+yard: courtyard, yardstick, vineyard
+star: movie star, starstruck, starship
+life: shelf life, life jacket, lifeguard
+wind: tailwind, windsock, windmill
+day: daydream, payday, day off
+fall: waterfall, fall foliage, free fall
+candy: candy wrapper, candy apple, cotton candy
+suit: suitcase, spacesuit, jumpsuit
+sleep: sleep schedule, sleepwalk, beauty sleep
+bell: bellhop, jingle bell, bell pepper
+square: square peg, square meal, square root
+way: railway, freeway, runway
+ring: earring, ring finger, ringtone
+paper: paperclip, sandpaper, paperweight
+show: fashion show, talk show, show business
+air: airtight, air hockey, airport
+storm: electrical storm, storm chaser, perfect storm
+wood: holly wood, wood carving, wood stove
+white: egg white, white collar, whiteboard
+watch: watchlist, neighborhood watch, watchtower
+spring: spring break, springboard, spring fever
+class: economy class, class act, class reunion
+guard: security guard, mouth guard, guardrail
+pea: pea pod, chickpea, pea coat
+hole: hole punch, keyhole, rabbit hole
+light: light bulb, neon light, light switch
+butter: garlic butter, butterfly, peanut butter
+red: red carpet, red herring, red tape
+wave: wave pool, wave machine, heat wave
+field: field hockey, left field, field trip
+full: full circle, full throttle, full swing
+short: short story, shortcut, shortcake
+place: birthplace, place mat, marketplace
+chicken: chickenpox, rubber chicken, chicken nugget
+soft: software, soft pretzel, soft spot

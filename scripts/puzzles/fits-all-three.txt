@@ -1,0 +1,243 @@
+# answer: words that follow it | words that come before it
+# "~" marks a two-word phrase. The generator picks three clues that fit one answer only.
+sun: flower shine burn rise set glasses beam dial screen roof |
+moon: light walk beam stone lit | honey ~full ~crescent ~harvest ~half
+star: fish dust struck gazing ship | super ~shooting ~guest ~movie ~north
+fire: fly place works fighter cracker ~drill ~escape ~alarm proof | camp wild ~forest
+snow: flake plow drift board man ~globe ~cone ~angel ~pea |
+rain: bow coat drop ~forest ~check ~dance | ~acid ~freezing
+ice: berg ~cream ~cube ~rink ~skate breaker ~pack ~age | ~dry ~black
+foot: print note stool hill wear ~race path | bare big tender
+eye: brow lash lid witness sore ~candy ~contact ~shadow ~opener | ~eagle ~private ~black ~red
+door: knob mat bell ~frame step ~prize ~handle | trap ~revolving ~sliding ~barn
+book: mark worm shelf case keeper ends | note text cook scrap year check guide ~comic ~guest ~phone
+ball: room park point ~gown ~bearing | base basket meat moth pin odd ~crystal ~disco ~wrecking ~cotton ~beach
+bed: spread bug rock ~rest ~sheet | ~bunk river ~twin ~sofa flower water
+butter: fly milk cup scotch nut ~knife | ~peanut ~cocoa ~shea ~garlic
+cake: walk ~batter ~topper | cup pan cheese ~pound ~sponge ~funnel ~crab ~birthday short
+coffee: ~table ~mug ~break ~bean ~grinder ~grounds | ~instant ~iced ~decaf
+tea: spoon kettle pot ~party ~leaves ~bag | ~herbal ~green ~bubble ~sweet ~iced
+milk: shake weed ~carton ~mustache man | ~skim ~condensed ~almond ~soy ~whole
+honey: moon comb suckle dew bee ~badger ~mustard |
+sugar: cane ~plum ~rush ~cube ~glider | ~brown ~powdered ~maple
+apple: sauce ~cider ~core ~orchard ~turnover | pine ~crab ~candy ~caramel
+egg: plant shell nog beater ~roll ~hunt ~timer | ~nest ~scrambled ~poached
+cheese: burger cloth ~grater ~fondue ~wheel | ~cottage ~string ~goat ~grilled ~cream
+bread: winner crumbs basket stick | ginger ~banana ~sourdough ~garlic ~rye short
+corn: flake starch cob meal ~syrup ~maze ~dog | pop ~candy ~kettle ~baby
+potato: ~chips ~masher ~salad ~peeler | ~couch ~sweet ~mashed ~baked ~hot
+chocolate: ~chip ~fountain ~bunny ~mousse ~factory | ~hot ~dark ~white ~milk
+chicken: pox ~coop ~nugget ~wire ~noodle ~tenders | ~rubber ~spring
+fish: bowl hook net ~tank ~sticks | gold sword jelly cat shell ~flying
+horse: shoe power radish ~sense play | sea saw work ~rocking ~dark ~clothes
+dog: house ~paddle ~sled ~days ~tag ear | ~hot under ~top ~prairie watch ~lap ~guide
+cat: nap nip walk fish call ~litter | copy bob wild tom ~alley ~scaredy ~fat
+bird: bath cage seed brain song | humming mocking ~early lady black blue
+sea: weed horse gull sick shell ~urchin ~otter ~level ~turtle | ~high ~deep ~open
+tree: top ~trunk ~frog ~hugger ~stump ~house | ~family ~palm ~shoe ~coat ~pine ~oak
+flower: pot bed ~girl ~power | sun wall wild passion
+sand: castle paper storm ~dune ~dollar ~trap box | quick
+rock: slide ~band ~climbing ~candy ~bottom ~salt ~solid | ~punk ~pet
+stone: wall ~age mason ~fruit | cobble mile key ~stepping lime corner hail ~precious
+gold: fish ~medal ~rush ~mine ~standard ~nugget | ~solid ~white
+silver: ware ~lining ~screen ~spoon ~fox ~medal | ~sterling
+paper: weight clip ~towel ~airplane ~trail ~route | news wall sand ~toilet ~wrapping ~wax ~tissue
+glass: blower ~ceiling ~slipper ware | ~stained ~magnifying hour ~looking fiber
+wood: pecker chuck work ~stove ~carving ~chips | drift ply fire hard ~balsa ~holly
+air: plane port tight ~guitar ~freshener ~hockey mail bag | mid ~fresh ~hot ~thin ~open
+wind: mill shield ~chime breaker fall ~turbine sock | whirl tail ~second cross ~trade
+night: mare ~owl gown ~shift ~vision ~crawler stand | mid over ~opening ~date ~prom
+road: ~trip block ~map runner ~sign ~test | rail ~toll ~dirt ~high
+car: pool ~wash sick ~alarm ~seat ~rental | ~race ~cable street ~bumper ~sports ~squad
+train: ~station ~conductor ~track ~whistle | ~gravy ~freight ~wagon ~express
+boat: house ~neck load ~shoes yard | tug row sail ~gravy life ~paddle steam ~banana
+school: yard ~bus ~principal mate ~uniform ~district | ~high ~boarding ~charm ~old ~driving ~grade
+tooth: paste pick brush ache ~fairy ~decay | ~sweet ~wisdom ~baby buck
+hair: cut ~dryer spray dresser pin net | ~bed ~camel ~angel ~facial
+heart: beat burn broken felt throb warming | sweet ~purple
+brain: storm ~freeze ~teaser child ~drain ~fog | scatter bird ~pea
+bell: hop ~pepper ~bottoms ~curve ~tower ~ringer | door cow dumb ~jingle ~diving ~dinner ~kettle
+water: fall melon proof mark color ~balloon ~fountain ~slide ~buffalo | back ~tap ~salt ~fresh
+light: house ~bulb ~year weight ~switch | flash spot lime day moon high ~traffic ~neon ~green
+house: hold keeper plant boat warming ~party | ware green dog pent ~full ~open ~haunted ~opera club
+home: work sick town made ~run ~plate ~stretch ~remedy ~economics | ~mobile ~second
+hand: shake bag writing ~sanitizer ~puppet | ~second ~helping ~upper back short ~right
+head: ache phones quarters band ~start ~count ~rush | fore egg air ~talking ~shower arrow
+back: pack bone yard stroke ~seat flip ~burner | piggy feed pay horse flash quarter throw
+high: way ~chair ~five ~school ~heels ~tide ~noon ~jump | ~sky ~record
+hot: ~dog ~sauce ~tub ~spot ~seat ~potato ~air ~rod | ~red ~white ~piping
+cold: ~shoulder ~feet ~front ~snap | ~stone ~ice ~common
+black: board berry smith ~hole ~tie ~belt | ~pitch ~jet ~coal
+white: board wash ~noise ~flag ~elephant ~collar ~chocolate | ~snow ~egg ~pearl
+red: ~carpet ~tape ~herring ~flag ~pepper | ~cherry ~brick
+blue: berry print bird ~jeans ~ribbon ~whale ~moon ~collar | ~baby ~navy ~sky ~royal
+green: house ~thumb ~light ~bean ~tea | ever ~lime ~olive ~forest ~sea
+happy: ~ending ~birthday ~medium ~camper |
+fast: ~food ~lane ~track ~asleep ~talker | break
+slow: ~motion ~cooker poke ~dance ~burn ~lane |
+hard: ware wood ~hat ~drive ~candy ~copy | ~rock
+soft: ware ball ~spot ~serve ~drink ~pretzel |
+sweet: heart ~tooth ~potato ~talk ~dreams ~pea | bitter
+dry: ~cleaning ~ice ~humor ~run wall ~spell | ~bone ~blow
+wild: fire life ~card ~guess ~imagination |
+open: ~mic ~house ~season ~book ~secret | ~wide
+full: ~moon ~house ~time ~throttle ~circle ~blast ~swing |
+double: ~check ~take ~trouble ~dare | ~stunt ~body
+top: ~secret ~hat ~shelf ~dollar ~speed ~priority soil | table ~spinning ~tank roof lap hill tree
+bottom: ~line ~dollar ~bunk ~shelf | ~rock
+front: ~door ~row ~page ~desk ~yard ~porch ~burner | ~cold store ~home sea
+side: walk kick burns ~effect ~dish ~eye show | bed country ~sunny ~flip ~blind ~pool hill
+round: about ~trip ~table ~robin |
+square: ~dance ~root ~meal ~one ~peg ~knot ~inch | ~town
+deep: ~end ~breath ~freeze ~dish ~sea ~sleep ~dive | ~skin
+heavy: ~metal ~lifting ~duty ~hitter weight ~traffic ~rain | ~top
+day: dream break light ~care ~trip ~off | birth week pay ~snow ~field ~laundry
+time: table ~zone ~capsule ~machine out ~travel ~limit | bed over life ~prime ~quality ~spare
+week: end day night | mid work ~fashion ~spirit
+work: shop out force bench ~ethic load | home net team frame guess art
+play: ground mate wright ~date pen | ~fair horse screen
+ground: hog breaking ~floor ~beef ~control | play back under ~common ~high
+land: mark slide | main home grass wonder marsh
+field: ~trip ~goal ~hockey ~day ~mouse ~notes | ~left out ~playing
+park: way ~bench ~ranger | ~theme ball ~national ~amusement ~skate
+yard: stick ~sale ~work | back barn court vine ship
+garden: ~hose ~gnome ~party ~variety ~salad ~center | ~rose ~vegetable ~rock ~botanical
+grass: hopper land ~stain roots | blue crab lemon
+leaf: ~blower ~lettuce ~pile | clover ~fig ~bay ~gold
+root: ~canal ~cause ~vegetable ~cellar | tap ~square
+seed: ~packet | bird ~poppy ~sesame ~chia ~mustard
+pine: apple ~cone ~needle ~nut ~tree |
+palm: ~tree ~reader ~oil | ~coconut
+rose: bud ~garden ~petal ~water | ~wild
+lemon: ~drop ~zest ~juice ~squeezer |
+orange: ~juice ~peel ~soda ~blossom | ~navel ~burnt
+berry: | straw blue black goose elder
+cherry: ~blossom ~picker ~tomato ~pie | ~maraschino ~black
+banana: ~split ~bread ~peel ~boat | ~green
+grape: fruit vine ~juice ~jelly ~soda |
+peanut: ~butter ~brittle ~gallery ~shell ~allergy |
+nut: shell cracker ~allergy | pea dough chest hazel
+bean: bag stalk ~sprout ~dip ~curd | jelly ~coffee ~kidney ~string ~soy
+pea: nut cock ~soup ~coat ~pod | chick ~sweet ~split ~snow
+pepper: mint ~mill ~shaker | ~bell ~black ~chili ~cayenne
+salt: water ~lick ~shaker ~mine ~flats | ~sea ~table ~rock
+rice: ~cake ~pudding ~cooker ~paper ~bowl | ~fried ~brown ~wild ~sticky
+soup: ~spoon ~ladle ~can | ~chicken ~tomato ~alphabet ~pea ~wonton
+salad: ~dressing ~bar ~bowl ~spinner ~fork | ~fruit ~potato ~pasta ~tossed
+pizza: ~delivery ~cutter ~parlor ~oven ~slice ~party | ~frozen ~cheese ~pepperoni
+burger: ~bun ~patty | cheese ~veggie ~turkey
+pie: ~crust ~chart ~tin ~filling | ~apple ~pot ~mud ~pecan
+cookie: ~cutter ~dough ~jar ~sheet | ~fortune ~oatmeal ~sugar ~chocolate
+candy: ~cane ~corn ~apple ~bar ~store ~wrapper | ~cotton ~rock ~hard ~eye ~peppermint
+jelly: fish ~bean ~roll ~doughnut | ~grape
+oil: ~change ~painting ~rig ~tanker ~lamp | ~olive ~motor ~coconut ~essential
+cream: ~cheese ~puff ~soda ~pie | ~ice ~sour ~whipped ~shaving ~heavy
+soda: ~fountain ~pop ~cracker ~water | ~baking ~club ~cream ~diet
+pop: corn ~quiz ~star ~music ~culture | ~soda
+way: | drive hall high rail run sub free ~one
+line: up ~dance ~judge ~cook | sky coast punch ~zip ~picket ~assembly
+board: walk ~game ~meeting ~shorts | key skate surf dash clip card ~diving ~bulletin ~cutting
+room: mate ~service ~temperature | class bath ~living ~dining ~waiting ~elbow ~escape ~chat
+life: guard style span boat ~jacket | wild ~still ~shelf
+fall: out ~foliage ~festival | water pit short ~free
+break: fast through down dance ~room | day heart ~spring ~lunch ~commercial
+ring: tone ~bearer ~finger ~toss | ear ~onion ~key ~wedding ~teething
+pass: word port | over ~hall ~boarding ~mountain
+mark: down up | book birth trade land ~question check ~exclamation
+cast: away ~iron ~member | broad fore ~plaster type pod news
+type: writer face cast | stereo ~bold
+table: cloth spoon ~tennis ~manners ~salt ~talk | turn time ~periodic ~picnic ~pool ~coffee
+stand: still point ~mixer | grand news ~music ~lemonade night hat
+set: back ~piece ~theory | sun ~chess ~jet ~drum mind
+key: board hole chain note ~lime ~card | ~master ~spare ~house
+keeper: | goal zoo bee inn gate score time
+hole: ~punch | key loop pot ~black ~rabbit ~watering sink worm pigeon
+walk: way | side cross board moon space ~nature cake
+tail: gate light spin wind pipe | pig ~pony coat cotton
+stick: ~figure ~shift ~insect ~bug | drum chop joy ~hockey ~pogo ~selfie ~glue yard
+print: out ~shop | finger foot blue ~fine ~paw news
+piece: | master center mouth mantel ~jigsaw ~conversation hair
+pen: ~pal ~name | pig play ~fountain ~ballpoint
+pan: cake handle ~flute ~fry | dust ~frying sauce dish
+news: paper letter stand ~anchor flash reel | ~breaking ~evening
+mate: | class room team check soul ~running
+maker: | match peace trouble ~coffee ~decision ~policy movie ice
+lock: smith ~screen box | pad dead air grid ~combination
+grand: mother ~piano ~slam ~prize ~opening | ~baby
+case: ~study load | suit brief pillow stair ~basket ~pencil
+cap: stone | knee ~baseball ~swim ~thinking ~shower ~bottle hub ~ice
+bar: code ~graph | crow ~candy ~salad handle ~space ~monkey ~granola ~gold
+word: ~search play ~processor ~count | cross pass key buzz ~code
+watch: dog tower ~band ~party list | stop wrist ~pocket ~neighborhood
+wash: cloth tub ~cycle | ~car mouth
+turn: table pike over ~signal | ~wrong ~sharp
+storm: ~cloud ~chaser ~drain ~surge ~door | thunder brain sand ~dust ~perfect ~electrical
+step: ladder ~stool | door foot quick ~baby ~giant
+short: cut cake coming ~notice ~story ~circuit list stop |
+run: way around | ~home ~dry ~trial ~fun ~ski ~long
+proof: read | water fire sound fool weather child
+power: house ~nap ~outage ~steering ~tool ~plant ~cord | horse will ~solar ~flower ~brain
+pot: hole luck ~roast ~pie | tea jack ~melting ~flower ~coffee
+place: ~mat ~setting holder | birth fire market ~hiding ~third
+pin: cushion point wheel ball | ~safety ~rolling ~bobby ~bowling push ~lapel clothes
+note: book pad worthy ~card | foot key ~sticky bank ~high
+drop: out ~zone ~kick ~shot | rain tear gum ~cough ~lemon dew
+cut: out back ~glass | hair ~paper ~crew clear short ~budget
+child: hood proof ~prodigy | brain ~only ~flower
+ache: | head tooth ear stomach back belly
+track: ~meet ~record suit ~lighting ~star | sound race ~fast ~dirt
+tight: rope ~squeeze ~spot ~budget ~schedule | air water
+suit: case | wet swim space jump track
+store: front keeper ~brand | ~grocery ~department ~toy ~corner ~convenience ~general
+stop: watch light ~sign ~motion gap | ~bus ~pit ~door ~whistle ~truck
+sight: seeing | eye hind fore ~second ~plain
+show: case down ~business stopper ~tune | ~talk ~game ~talent ~puppet ~fashion ~magic
+shot: ~put ~clock | snap ~jump ~long moon screen ~big
+point: ~guard | check view ~turning ~boiling ~focal ball mid ~breaking
+net: work ~worth ~profit | inter ~fishing hair ~safety ~mosquito ~butterfly
+master: piece mind ~key ~class | head ring ~quiz task web
+main: land stream frame ~course ~street ~event | ~water
+mail: box ~carrier ~order ~slot ~truck | ~voice ~junk ~snail ~fan air
+guard: ~dog rail ~duty ~tower | life body ~crossing ~security ~coast ~color ~mouth
+flag: pole ship ~football ~bearer | ~white ~checkered ~red ~green ~pirate ~yellow
+finger: nail print tip ~painting ~food ~puppet | ~index ~butter ~fish
+court: yard house ~reporter ~jester | ~tennis ~food ~full
+chair: lift | arm wheel ~high ~rocking ~lawn ~deck ~folding
+bug: ~spray ~bite ~zapper | lady bed litter ~love jitter ~lightning
+box: car ~office ~score ~seat | mail lunch tool ~shoe ~music ~cereal ~glove chatter
+bone: ~marrow ~china | back wish ~funny collar cheek shin jaw
+birth: day mark place ~certificate stone |
+band: wagon ~camp ~practice | head ~rubber ~wrist ~marching ~wedding ~rock
+arm: chair rest ~wrestling ~span band | fore ~robotic
+worm: hole ~farm | book earth silk inch glow
+test: ~drive ~tube ~run ~pilot ~kitchen ~pattern ~score | ~pop ~stress ~eye ~litmus ~road ~crash
+stage: coach ~fright ~name ~door ~manager | back ~center sound ~main
+spring: board time ~break ~roll ~cleaning ~chicken ~fever | ~hot ~bed
+space: ship craft ~station ~bar ~heater ~shuttle ~race | ~outer cyber ~crawl ~parking head ~storage
+sky: line scraper diving ~blue ~high | ~night ~clear ~starry
+sign: post ~language | ~stop ~street ~neon ~peace ~vital ~dollar ~zodiac ~exit
+shop: keeper ~talk ~class ~window | ~coffee ~gift ~body ~barber ~butcher work
+shoe: lace string horn box ~polish ~store ~size | horse snow ~tennis ~running ~tap ~ballet
+shell: fish | sea egg nut ~taco clam ~hard ~tortoise
+path: way finder | foot ~bike ~garden ~flight
+pack: ~rat ~mule ~animal | back ~wolf ~jet day ~battery
+motor: cycle bike boat ~oil ~skills ~home | ~outboard ~electric ~starter
+mill: stone ~wheel | wind tread ~paper ~lumber ~rumor ~pepper saw
+market: place ~research ~value ~share ~price | super ~flea ~stock ~fish
+list: | check ~wish ~guest ~grocery ~waiting ~bucket play short
+friend: ship ~request | boy girl ~best ~pen ~imaginary ~childhood
+fly: swatter ~fishing paper trap ~ball | butter dragon fire horse ~fruit ~house
+dust: pan ~bunny ~storm ~mite ~jacket | saw star ~pixie ~gold ~fairy
+drum: stick ~roll ~kit ~major ~machine beat | ear ~steel ~oil ~snare ~bass kettle
+draw: bridge back string | ~quick ~lucky ~prize
+cross: word walk roads ~country ~stitch ~reference | ~double
+cow: boy bell girl ~pasture | ~cash ~dairy
+class: room mate ~clown ~reunion ~ring ~act | ~first ~middle ~working ~economy master
+brush: stroke ~fire | tooth hair paint ~pastry ~bottle air sage
+block: buster ~party ~letter | ~building ~stumbling ~chopping road ~ice sun
+world: wide ~record ~peace ~tour ~map ~class ~premiere | ~real ~dream
+wheel: chair barrow ~alignment ~well | cart ~steering ~hamster ~training ~fifth pin
+wave: length ~pool ~machine | ~heat ~tidal ~sound brain micro ~radio
+dream: ~catcher ~team ~job ~vacation ~sequence | day ~pipe ~lucid
+sleep: walk over ~schedule ~mode | ~beauty ~deep
+talk: ~show ~radio | ~small ~pep ~sweet back ~baby

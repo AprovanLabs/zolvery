@@ -1,0 +1,80 @@
+.nine.z-board {
+  gap: 12px;
+}
+.nine .n-rack {
+  --z-tile: calc(64px * var(--z-grow, 1));
+  --z-tile-gap: 10px;
+  gap: 12px;
+}
+.nine .n-rack .z-spelled {
+  gap: 3px;
+  height: 50px;
+}
+.nine .n-rack .z-spelled button {
+  width: min(34px, 10cqi);
+  height: 40px;
+  border-radius: 8px;
+  font-size: 20px;
+}
+.nine .n-rack .z-rack-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, var(--z-tile));
+  justify-content: center;
+  gap: 12px 10px;
+}
+.nine .n-rack .z-letter {
+  position: relative;
+  height: var(--z-tile);
+}
+/* The center letter: filled, rounder, and underlined. */
+.nine .n-rack .z-letter:nth-child(5),
+.nine .n-rack button.z-letter:nth-child(5):hover:not(:disabled, [aria-pressed="true"]) {
+  border-radius: 30%;
+  background: var(--z-accent);
+}
+.nine .n-rack button.z-letter:nth-child(5)[aria-pressed="true"] {
+  border-color: var(--z-deep);
+  background: var(--z-tint);
+}
+.nine .n-rack .z-letter:nth-child(5)::after {
+  content: "";
+  position: absolute;
+  bottom: 12%;
+  left: 35%;
+  width: 30%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--z-ink);
+}
+.n-found {
+  width: 100%;
+  max-height: 112px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.n-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.n-words .z-badge {
+  letter-spacing: 0.03em;
+}
+.n-missed .z-badge:not([data-tone]) {
+  border-color: var(--z-rule);
+  color: var(--z-muted);
+}
+@media (max-width: 460px) {
+  .nine.z-board {
+    gap: 10px;
+    padding-inline: 8px;
+  }
+  .nine .n-rack {
+    --z-tile: 60px;
+    gap: 8px;
+  }
+  .nine .n-rack .z-rack-tiles {
+    gap: 10px;
+  }
+}
