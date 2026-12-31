@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Twins Out</title>
+  <rect x="20" y="28" width="96" height="96" rx="22"/>
+  <rect x="140" y="28" width="96" height="96" rx="22"/>
+  <path d="M50 58l36 36M86 58l-36 36M170 58l36 36M206 58l-36 36" fill="none"/>
+  <rect x="36" y="152" width="184" height="80" rx="22" fill="#6fd3e0"/>
+  <path d="M84 192h88" fill="none" stroke-width="18"/>
+</svg>

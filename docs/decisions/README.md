@@ -86,3 +86,4 @@ Lasting decisions in MADR-lite form. To change course, add a new record that sup
 | [0083](0083-moderation-areas.md)                  | Moderation split into areas                                           | accepted |
 | [0084](0084-party-kit.md)                         | Shared pieces for in-person party games                               | accepted |
 | [0085](0085-sketch-pad.md)                        | A shared sketch pad and compact drawings                              | accepted |
+| [0086](0086-answers-written-together.md)          | Answers written together at online tables                             | accepted |

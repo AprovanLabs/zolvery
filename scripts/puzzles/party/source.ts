@@ -217,10 +217,14 @@ export function readList(file: string): (PromptDeck & { prompts: PromptEntry[] }
 const harmless = (s: string) =>
   s.replace(/heroines?\b|trumpet|ssex|bahamas|armstrong|shooting (a|an|star)|therapist/gi, '');
 
-/** What is wrong with a set of decks: long, repeated, malformed, or excluded prompts. */
+/**
+ * What is wrong with a set of decks: long, repeated, malformed, or excluded
+ * prompts. With `notes`, fields after the first describe the prompt and are
+ * left to the caller to check.
+ */
 export function bankProblems(
   decks: readonly PromptDeck[],
-  { longest = LONGEST_PROMPT, pairs = false, allow = [] as readonly string[] } = {},
+  { longest = LONGEST_PROMPT, pairs = false, notes = false, allow = [] as readonly string[] } = {},
 ): string[] {
   const out: string[] = [];
   const ids = new Set<string>();
@@ -231,12 +235,13 @@ export function bankProblems(
     const seen = new Set<string>();
     for (const p of d.prompts) {
       const e: PromptEntry = typeof p === 'string' ? { text: p } : p;
-      const parts = [e.text, ...(e.pair === undefined ? [] : [e.pair])];
+      const parts = [e.text, ...(e.pair === undefined || notes ? [] : [e.pair])];
       const say = (why: string) => out.push(`${d.id}: ${parts.join('|')} — ${why}`);
       if (pairs && !e.pair) say('needs a pair');
       if (e.pair !== undefined && promptKey(e.pair) === promptKey(e.text)) say('both halves match');
       if (e.level !== undefined && !(Number.isInteger(e.level) && e.level > 0)) say('bad level');
-      for (const t of [...parts, ...(e.more ?? [])]) {
+      const rest = notes && e.pair !== undefined ? [e.pair] : [];
+      for (const t of [...parts, ...rest, ...(e.more ?? [])]) {
         if (!t.trim()) say('empty');
         if (/[|=\n]/.test(t) || /^(---|\/\/)/.test(t)) say('holds a reserved mark');
       }
