@@ -1,0 +1,370 @@
+// Pairs for Where It Lands. `pnpm puzzles where-it-lands` checks them and writes the game's prompts.
+// Each line is the two ends of one line. Favor pairs people argue about, with examples all along it.
+
+== food | Food and drink
+A nibble | A feast
+Breakfast food | Midnight food
+Side dish | Main course
+Drink | Soup
+Easy to eat on the go | Sit down to eat it
+Food for a heat wave | Food for a snowstorm
+Better as leftovers | Worse as leftovers
+Lunchbox food | Buffet food
+Picnic food | Campfire food
+Potluck dish | Candlelit dinner dish
+Cozy comfort food | Virtuous health food
+Safe dish to serve | Divisive dish
+Diner food | Palace food
+Food for sharing | Food you hide for yourself
+Food that keeps for years | Food that keeps for a day
+Food for a library | Food for a ballpark
+Eat it in a white shirt | Wear an apron to eat it
+Garnish | Star of the plate
+Kids' menu | Chef's special
+Sick-day food | Birthday food
+Make it from scratch | Buy it ready-made
+Fine without sauce | Needs sauce
+Good at any restaurant | Only good at one place
+Street food | Home cooking
+Barely cooking | Serious cooking
+Drink that wakes you up | Drink that calms you down
+Pretty on the plate | Homely on the plate
+Everyday fruit | Special-occasion fruit
+Faint flavor | Powerful flavor
+First-date food | Hundredth-date food
+From a vending machine | From a farmers market
+Everyday bread | Holiday bread
+Dish that feeds a crowd | Dish for exactly one
+Food worth a detour | Food you pass right by
+Childhood favorite food | Grown-up taste
+Served in a paper cup | Served in fine china
+Spice for every dish | Spice for just one dish
+Food you crave | Food you tolerate
+Spread it on toast | Dip your fries in it
+Food eaten too fast | Food savored slowly
+Order for the table | Order just for you
+Farm stand food | Food court food
+Salad ingredient | Stew ingredient
+Holiday smell | Everyday smell
+Safe ice cream flavor | Daring ice cream flavor
+
+== home | Around the house
+Chore | Hobby
+Chore you dodge | Chore you volunteer for
+Kitchen item | Garage item
+Junk drawer material | Display shelf material
+Worth the splurge | Get the bargain one
+Borrow it | Own it
+Breaks in a week | Outlives its owner
+In every kitchen | In almost no kitchen
+Makes a room cozier | Makes a room fancier
+Has its own spot | Wanders around the house
+Wipes clean | Scrub for an hour
+Tool | Toy
+Furniture | Decoration
+Can't live without it | Forgot you owned it
+Keep it in the car | Keep it by the bed
+Unpack it first | Leave it in the box
+Lend it freely | Never lend it out
+Clutter | Treasure
+Sound of morning | Sound of midnight
+Assembled in minutes | Assembled over a weekend
+Belongs in a time capsule | Belongs in the recycling
+Lives by the front door | Lives in the back closet
+Harmless spill | Catastrophic spill
+Stuck on the fridge | Stashed under the sink
+Beginner houseplant | Expert houseplant
+Chore a child can do | Chore for grown-ups
+Gadget worth owning | Gadget that gathers dust
+Runs on elbow grease | Runs on electricity
+Belongs upstairs | Belongs downstairs
+Feels like home | Feels like a hotel
+Small repair | Big renovation
+Smells like a bakery | Smells like a workshop
+Worth ironing | Wear it wrinkled
+Belongs in the bathroom | Belongs in the bedroom
+Mindless chore | Chore needing focus
+Thrift store find | Family heirloom
+
+== people | People and habits
+For a Tuesday | For a wedding
+Habit to be proud of | Habit to keep private
+Task to do right away | Task to put off for weeks
+Plan booked months ahead | Plan made in the doorway
+Elevator chat | Heart-to-heart
+News to send by text | News to deliver in person
+Tiny favor | Huge favor
+Minor hiccup | Total catastrophe
+Calls for a quick sorry | Calls for a grand apology
+Charming | Insufferable
+Harmless fib | Outrageous whopper
+Say it to a stranger | Say it to your best friend
+Brag about it | Downplay it
+Better solo | Better in a group
+Learned at six | Learned at thirty
+Excuse to stay home | Reason to go out
+Kills five minutes | Swallows a whole afternoon
+Small victory | Triumph of a lifetime
+Slightly awkward | Deeply cringeworthy
+Calms your nerves | Jangles your nerves
+Slips your mind | Burned into memory
+Tell the group chat | Keep it to yourself
+Advice worth taking | Advice to laugh off
+Easy promise | Tough promise
+Flimsy excuse | Airtight excuse
+Makes you feel old | Makes you feel young
+Feels luxurious | Feels like scraping by
+Instant pick-me-up | Slow-burning joy
+Old superstition | Sound advice
+Family ritual | Passing craze
+Bendable rule | Unbreakable rule
+Petty grievance | Fair complaint
+Decision to overthink | Decision made in a second
+Brave | Reckless
+Generous | Showing off
+Thrifty | Stingy
+Self-assured | Smug
+Careful | Fussy
+Go with the flow | Stick to the plan
+Innocent slip | Calculated move
+Worth a long wait | Not worth any wait
+This weekend's plan | Bucket list plan
+Compliment | Humblebrag
+Greet with a wave | Greet with a bear hug
+Answer this text at once | Answer this text next week
+Wallflower move | Life-of-the-party move
+Polite applause | Standing ovation
+Let it go | Bring it up for years
+Happy tears | Frustrated tears
+Believable prediction | Wild prediction
+
+== out | Out and about
+Afternoon outing | Once-in-a-lifetime trip
+Place to unwind | Place to get a thrill
+Walk there | Fly there
+Tourist trap | Local secret
+Top of the packing list | Bottom of the packing list
+Fits in a carry-on | Needs a moving truck
+Souvenir on the shelf | Souvenir in the bin
+Best from the front row | Best from the back row
+Place for whispering | Place for cheering
+Great spot for a nap | Terrible spot for a nap
+Quick errand | Whole expedition
+Stop worth a detour | Stop to drive past
+Event to arrive early for | Event to arrive late for
+Better with a crowd | Better when empty
+Big city fun | Small town fun
+Indoor fun | Outdoor fun
+Seaside getaway | Mountain getaway
+Roughing it | Five-star treatment
+Ride across town | Ride across a continent
+Leisurely ride | Breakneck ride
+You'd get lost here | You know every corner
+Walking weather | Blanket weather
+Spring pastime | Autumn pastime
+Best at dawn | Best at midnight
+Store to wander in | Store to dash through
+Researched for weeks | Bought on a whim
+Haggle over the price | Pay whatever they ask
+Free entertainment | Pricey entertainment
+Budget date | Blowout date
+Goofy night out | Elegant night out
+Venue for a reunion | Venue for a proposal
+Sneakers welcome | Dress shoes expected
+Needs tickets in advance | Just wander in
+Landmark to see once | Landmark to revisit
+Ten-minute visit | All-day visit
+Ride for toddlers | Ride for daredevils
+Perfect travel companion | Tiring travel companion
+Sleep under the stars | Sleep under a chandelier
+Place to people-watch | Place to be alone
+Gentle stroll | Grueling trek
+Great in photos | Better in person
+Roadside oddity | World wonder
+City for walking | City for driving
+
+== work | Work and school
+Job you'd pay to do | Job you'd pay to skip
+Fun job for a day | Good job for decades
+Desk job | Outdoor job
+Job with a uniform | Job with no dress code
+Job needing patience | Job needing speed
+Solo job | Team job
+A machine could do it | Only a human could do it
+Kid's dream job | Parent's dream job
+Job with great perks | Job with great stories
+Class you nap through | Class that keeps you up
+Lesson you still use | Lesson long forgotten
+Learn it from a book | Learn it by messing up
+Feels like homework | Feels like recess
+In a school backpack | In a briefcase
+Urgent errand | Errand for next week
+Fancy office perk | Sad office perk
+Good on a résumé | Good on a desert island
+Job interview story | Campfire story
+Say it to your boss | Say it to your roommate
+Job of the past | Job of the future
+Job with odd hours | Nine-to-five job
+Grimy line of work | Spotless line of work
+Job title anyone gets | Job title nobody gets
+Side project | Life's work
+Five-minute task | Five-year project
+Loved it at school | Dreaded it at school
+School trip highlight | School trip lowlight
+Entry-level task | Expert-level task
+Job needing courage | Job needing creativity
+Job with a great view | Job with no windows
+
+== fun | Fun and games
+Counts as exercise | Barely counts as moving
+Game for two | Game for a crowd
+Game with simple rules | Game with a thick rulebook
+Peaceful game | Cutthroat game
+Backyard pastime | Olympic discipline
+Shoestring hobby | Money-pit hobby
+Hobby people quit | Hobby for life
+Squeaky clean hobby | Glorious mess of a hobby
+Collector's item | Yard sale fodder
+Toy at age three | Toy at age forty
+Party at age ten | Party at age eighty
+Inspired party theme | Doomed party theme
+Breaks the ice | Clears the room
+Brings a family together | Starts a family argument
+Bring it to a party | Never bring it to a party
+Gift for anybody | Gift for one person only
+Sensible present | Whimsical present
+Regift it | Keep it forever
+Better handmade | Better store-bought
+Holiday you count down to | Holiday you forget about
+Last-minute costume | Year-long costume project
+Wedding dance | Nightclub dance
+Shower song | Stadium anthem
+Study music | Workout music
+Road trip music | Lullaby
+Easy first instrument | Daunting first instrument
+Earworm | Forgettable tune
+Sport of finesse | Sport of brute force
+Game you can chat over | Game needing silence
+Play it in the park | Play it at the table
+Talent show act | Halftime show
+Hum along | Belt it out
+Easy costume to guess | Costume you must explain
+
+== stories | Stories and screens
+Fine on a phone screen | Needs a giant screen
+Watch once | Rewatch forever
+Watch with grandparents | Watch only with friends
+Read in one sitting | Read over a whole summer
+Better in print | Better as an audiobook
+Character who leads | Character who tags along
+Lovable rogue | Pure evil
+Fictional best friend | Fictional worst roommate
+Silly superpower | Mighty superpower
+Belongs in a fairy tale | Belongs in a heist movie
+Story that ends in laughs | Story that ends in tears
+Predictable plot | Baffling plot
+Binge it in a weekend | One episode a week
+Background viewing | Gripping viewing
+Light beach read | Dense classic
+Celebrity for a road trip | Celebrity for a book club
+Great dinner guest | Dreadful dinner guest
+Idea ahead of its time | Idea behind its time
+Mythical pet | Mythical pest
+Fictional home you'd take | Fictional home you'd flee
+Spell for tiny problems | Spell for huge problems
+Mildly spooky | Lights-on scary
+Makes a six-year-old laugh | Makes a critic laugh
+Cheesy line | Moving line
+Wild rumor | Dull fact
+Dusty old word | Brand-new slang
+Word that's fun to say | Word that's awkward to say
+Name for a sailboat | Name for a rock band
+Name for a goldfish | Name for a racehorse
+Name for a bakery | Name for a law firm
+Sounds like a romance | Sounds like a thriller
+Deserves a sequel | Should have ended there
+Cartoon logic | Documentary logic
+Cozy mystery | Epic saga
+
+== nature | Animals and nature
+Apartment-sized pet | Farm-sized pet
+Animal to befriend | Animal to leave alone
+Sleepy animal | Restless animal
+Animal genius | Animal goofball
+Graceful animal | Bumbling animal
+Sneaky animal | Animal you hear coming
+Animal made for speed | Animal made for defense
+Friendly critter | Grumpy critter
+Perfect mascot | Hopeless mascot
+Be this animal for a day | Never be this animal
+Couch potato dog | Marathon dog
+Backyard bird | Once-in-a-lifetime bird
+Welcome bug | Unwelcome bug
+Garden weed | Prized flower
+Delightful weather | Dreadful weather
+Forest sound | Downtown sound
+Shaped by nature | Shaped by people
+Smells like April | Smells like October
+Washed up on a beach | Found on a forest floor
+Plant that needs nothing | Plant that needs fussing
+Night creature | Day creature
+Herd animal | Lone animal
+Well-camouflaged animal | Impossible-to-miss animal
+Smells like the sea | Smells like the woods
+Gentle giant | Tiny terror
+Desert dweller | Jungle dweller
+Helpful to gardeners | Trouble for gardeners
+
+== stuff | Things and style
+Pocket-sized | Fills a whole room
+Handle with care | Toss it in a bag
+Squishy | Rigid
+Silky | Prickly
+Rolls off the table | Stays put on the table
+Small and mighty | Big and feeble
+Pretty but pointless | Homely but handy
+Belongs in a museum | Belongs on a spaceship
+Looks pricey | Looks bargain-bin
+Better with age | Worse with age
+One moving part | A thousand moving parts
+Wind it up | Charge it up
+Read the manual first | Skip the manual
+Does one job | Does a dozen jobs
+Retro toy | Modern toy
+App opened every hour | App opened once a year
+Time-saving device | Time-wasting device
+Better handwritten | Better typed
+Dressed for comfort | Dressed to impress
+Outfit for rare occasions | Outfit worn to threads
+Trend that came back | Trend best left behind
+Shoes for a long walk | Shoes for a photo
+Nursery wall color | Race car color
+Color that calms | Color that shouts
+Five-minute hair | Two-hour hair
+Cluttered style | Bare-bones style
+Rickety | Rock solid
+Bought for looks | Bought for function
+
+== wild | Wild cards
+Hero of a disaster movie | Doomed in a disaster movie
+Cool head in a crisis | Panics in a crisis
+Pack for the moon | Pack for the deep sea
+Pirate loot | Dragon hoard
+In a wizard's pocket | In a knight's saddlebag
+Name fit for a wizard | Name unfit for a wizard
+Aliens would get it | Aliens would be baffled
+Better in the old days | Better nowadays
+Fits in a treehouse | Needs a castle
+Royal command | Gentle hint
+Tiny betrayal | Epic betrayal
+Ordinary dream | Bizarre dream
+A little bit haunted | Extremely haunted
+Something a kid says | Something a grandpa says
+Record you'd be proud of | Record you'd keep quiet
+Will be in a museum | Will be forgotten
+Changed the world | Changed one afternoon
+Knight behavior | Goblin behavior
+Believable ghost story | Ridiculous ghost story
+A robot would enjoy it | A robot would hate it
+Ancient curse | Minor inconvenience
+Good trade with a witch | Bad trade with a witch
