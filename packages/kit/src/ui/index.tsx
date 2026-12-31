@@ -17,6 +17,13 @@ export { type Cue, SoundSwitch, useCue } from './cues';
 export * from './dice';
 export * from './dominoes';
 export { type DragDrop, type DragOptions, useDragDrop } from './drag';
+export {
+  DrawingView,
+  SketchPad,
+  type SketchPadOptions,
+  type SketchPadState,
+  useSketchPad,
+} from './drawing';
 export { type Edge, EdgeBoard, type EdgeCell } from './edges';
 export * from './field';
 export * from './figure';

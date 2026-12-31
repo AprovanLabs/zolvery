@@ -123,6 +123,14 @@ export const TOPICS: Topic[] = [
     ),
   },
   {
+    id: 'drawing',
+    title: 'Drawing games',
+    parts: ['play/drawing', 'ui/drawing'],
+    words: w(
+      'drawing|draw (a |an |the |some )?(picture|prompt|word|thing|object|it\\b|what|something|for)|sketch|doodl|freehand|scribbl|picture charades|paint(ing)?\\b|canvas',
+    ),
+  },
+  {
     id: 'votes',
     title: 'Community voting',
     parts: ['api:VoteRules', 'api:VoteBoard', 'api:EntryFormat'],

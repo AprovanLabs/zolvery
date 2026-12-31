@@ -2,6 +2,19 @@
 export * from './cards';
 export * from './dice';
 export * from './dominoes';
+export {
+  blankDrawing,
+  DRAWING,
+  type Drawing,
+  type DrawingLimits,
+  type DrawingShape,
+  type DrawingStroke,
+  decodeDrawing,
+  encodeDrawing,
+  isBlankDrawing,
+  isDrawing,
+  readDrawing,
+} from './drawing';
 export * from './edges';
 export * from './flood';
 export * from './geo';
