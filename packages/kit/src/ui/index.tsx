@@ -48,6 +48,7 @@ export {
   useShots,
 } from './replay';
 export * from './sheet';
+export * from './sport';
 export { Steady } from './steady';
 export * from './submissions';
 export * from './table';
@@ -67,6 +68,7 @@ export function Seats({
   beat,
   compact,
   label,
+  sides,
 }: {
   scores?: ReactNode[];
   notes?: ReactNode[];
@@ -76,18 +78,41 @@ export function Seats({
   beat?: Beats;
   compact?: boolean;
   label?: string;
+  /**
+   * Each seat's side, to show one entry per side. `scores`, `notes`, and
+   * `turn` then go by side, and side `n` takes the color of seat `n`.
+   */
+  sides?: readonly number[];
 }) {
-  const { seats, turn, result } = useMatch();
+  const match = useMatch();
+  const { turn, result } = match;
   const told = beat?.now ?? null;
+  const group = (list: readonly Seat[]) => (sides ? [...new Set(list.map((s) => sides[s]))] : list);
+  const seats = sides
+    ? [...new Set(sides)]
+        .sort((a, b) => a - b)
+        .map((side) => {
+          const of = match.seats.filter((s) => sides[s.seat] === side);
+          const alone = match.seats.filter((s) => s.local).length === 1 && of.length > 1;
+          const names = of
+            .slice()
+            .sort((a, b) => (alone ? +b.local - +a.local : 0))
+            .map((s) => (alone && s.local ? 'You' : s.name));
+          return { seat: side, name: names.join(', ') };
+        })
+    : match.seats;
   const active =
-    told && beat!.busy && told.by != null ? [told.by] : (shown ?? (result ? result.winners : turn));
+    told && beat!.busy && told.by != null
+      ? group([told.by])
+      : (shown ?? group(result ? result.winners : turn));
   const ref = useRef<HTMLUListElement>(null);
   useSteady(ref, true, 160);
   const seatAt = (s: Seat) => ref.current?.children[seats.findIndex((x) => x.seat === s)];
   useChange(told?.id ?? -1, () => {
     if (!told) return;
-    if (told.by != null) pulse(seatAt(told.by));
-    for (const s of seats) if (beat!.hits(s.seat)) bump(seatAt(s.seat), 220, 1.05);
+    if (told.by != null) pulse(seatAt(group([told.by])[0]));
+    for (const s of group(match.seats.filter((x) => beat!.hits(x.seat)).map((x) => x.seat)))
+      bump(seatAt(s), 220, 1.05);
   });
   useChange(active.join(), (was) => {
     if (result) return;
@@ -96,7 +121,7 @@ export function Seats({
   });
   useChange(!!result, (_, wait) => {
     if (result && result.winners.length < seats.length)
-      for (const s of result.winners) cheer(seatAt(s), wait + 80, 6);
+      for (const s of group(result.winners)) cheer(seatAt(s), wait + 80, 6);
   });
   const scored = useRef<string[] | null>(null);
   useLayoutEffect(() => {
@@ -126,7 +151,9 @@ export function Seats({
           data-hit={(told && beat!.hits(s.seat)) || undefined}
           style={vars({ '--z-seat': seatColor(s.seat) })}
         >
-          <span className="z-seat-name">{s.name}</span>
+          <span className="z-seat-name" data-many={(sides && s.name.includes(', ')) || undefined}>
+            {s.name}
+          </span>
           {scores?.[s.seat] !== undefined && <span className="z-seat-score">{scores[s.seat]}</span>}
           {notes?.[s.seat] != null && <small className="z-seat-note">{notes[s.seat]}</small>}
         </li>
