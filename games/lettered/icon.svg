@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#161616" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Lettered</title>
+  <rect x="20" y="166" width="60" height="60" rx="12" fill="#161616"/>
+  <rect x="98" y="166" width="60" height="60" rx="12"/>
+  <rect x="176" y="166" width="60" height="60" rx="12" fill="#c3a6ff"/>
+  <g transform="rotate(-6 128 84)">
+    <rect x="68" y="24" width="120" height="120" rx="22" fill="#c3a6ff"/>
+    <path d="M112 56v56h36" fill="none" stroke-width="18"/>
+  </g>
+</svg>

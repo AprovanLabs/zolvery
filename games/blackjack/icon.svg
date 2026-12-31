@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#161616" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Blackjack</title>
+  <rect x="86" y="26" width="128" height="168" rx="20" transform="rotate(14 150 110)"/>
+  <g transform="rotate(-10 94 112)">
+    <rect x="28" y="26" width="132" height="172" rx="20"/>
+    <g transform="translate(86 98) scale(.8)"><path d="M0-50c14 22 42 36 42 60a21 21 0 0 1-36 14l8 26h-28l8-26a21 21 0 0 1-36-14c0-24 28-38 42-60z" fill="#161616" stroke-width="8"/></g>
+  </g>
+  <circle cx="174" cy="176" r="60" fill="#ff7b72"/>
+  <path d="M143 161a14 14 0 1 1 25 9l-25 28h29M186 161l13-13v50" fill="none" stroke-width="12"/>
+</svg>
