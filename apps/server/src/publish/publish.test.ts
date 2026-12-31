@@ -12,7 +12,9 @@ import { MIGRATIONS as AUTH } from '../auth/players';
 import { auth, cookieFrom, signIn, visit } from '../auth/testing';
 import boards from '../boards';
 import { BUDGET } from '../core/config';
-import { openBlobs, openStore } from '../core/store';
+import { diskStorage } from '../core/storage';
+import { all } from '../core/storage/testing';
+import { openStore } from '../core/store';
 import { testServer } from '../core/testing';
 import matches from '../matches';
 import { MATCHES } from '../matches/service';
@@ -439,7 +441,7 @@ describe('publishing', () => {
     await s.call(at(d, '/publish'), { seq: 1 });
     await make(files('Draft'));
     const { source } = s.app.store.get<{ source: string }>('SELECT source FROM maker_versions')!;
-    const blobs = openBlobs(join(s.app.config.dataDir, 'published'));
+    const blobs = s.app.blobs('published');
     expect(await blobs.get(source)).not.toBeNull();
     who = bob;
     const r = (await s.call('/api/remix/tapper', {})).body;
@@ -468,7 +470,8 @@ describe('leftovers', () => {
 
   it('of previews go with the game and the account', async () => {
     await start();
-    const dir = join(s.app.config.dataDir, 'previews');
+    const stored = diskStorage(s.app.config.dataDir);
+    const left = async () => (await all(stored.list())).filter((b) => b.folder === 'previews');
     const [one, twin, other] = [await make(), await make(), await make(files('Other'))];
     const shared = await preview(one);
     expect(await preview(twin)).toBe(shared);
@@ -478,28 +481,38 @@ describe('leftovers', () => {
     expect(await shown(shared)).toBe(200);
     await s.call(at(twin, '/delete'), {});
     expect(await shown(shared)).toBe(404);
-    expect(await readdir(dir)).toHaveLength(1);
+    expect(await left()).toHaveLength(1);
 
     await deleteAda();
     expect(await shown(alone)).toBe(404);
-    expect(await readdir(dir)).toEqual([]);
+    await vi.waitFor(async () => expect(await left()).toEqual([]));
   });
 
   it('of previews expire', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'previews-'));
+    const stored = diskStorage(dir);
+    const left = async () => (await all(stored.list())).length;
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
-    const p = await openPreviews(dir, 5, 1000);
+    const p = await openPreviews(stored.folder('previews'), 5, 1000);
     try {
-      p.put('a', 'A', {});
+      await p.put('a', 'A', {});
       vi.advanceTimersByTime(600);
-      p.put('b', 'B', {});
+      await p.put('b', 'B', {});
       vi.advanceTimersByTime(500);
-      expect(await readdir(dir)).toEqual(['b.html']);
+      expect(await left()).toBe(1);
+      expect(await p.get('a')).toBeNull();
       vi.advanceTimersByTime(600);
-      expect(await readdir(dir)).toEqual([]);
+      expect(await left()).toBe(0);
       expect(await p.get('b')).toBeNull();
+
+      // A claim dropped while its frame is being stored leaves nothing behind.
+      const late = p.put('c', 'C', {}, { game: 'g', owner: 'o' });
+      await p.drop((c) => c.game === 'g');
+      await late;
+      expect(await p.get('c')).toBeNull();
+      expect(await left()).toBe(0);
     } finally {
-      p.close();
+      await p.close();
       vi.useRealTimers();
       await rm(dir, { recursive: true });
     }
@@ -513,7 +526,7 @@ describe('leftovers', () => {
       const kept = await make({ ...files('Kept'), 'icon.svg': '<svg/>' });
       await s.call(at(gone, '/publish'), { seq: 1 });
       await s.call(at(kept, '/publish'), { seq: 1 });
-      const blobs = openBlobs(join(dir, 'published'));
+      const blobs = diskStorage(dir).folder('published');
       const row = (id: string) =>
         s.app.store.get<Record<string, string>>(
           'SELECT source, rules, frame, icon FROM maker_versions WHERE game = ?',

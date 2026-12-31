@@ -25,7 +25,7 @@ A board whose results can't be compared with earlier ones starts fresh by itself
 
 Deleting a game, or its maker's account, closes its open matches and online tables and removes its daily content.
 
-Files in `DATA_DIR/published` that no version uses are removed after each deletion, at startup, and hourly. A new column that refers to such a file must be added to `used` in `db.ts`. Preview frames in `DATA_DIR/previews` last an hour, go with their game or maker, and aren't backed up.
+Files in the `published` storage folder (`DATA_DIR/published` by default) that no version uses are removed after each deletion, at startup, and hourly. A new column that refers to such a file must be added to `used` in `db.ts`. Preview frames in the `previews` storage folder last an hour, go with their game or maker, and aren't backed up.
 
 ## API
 

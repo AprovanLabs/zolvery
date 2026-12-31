@@ -19,13 +19,12 @@ import { auth, cookieFrom, signIn, visit } from '../apps/server/src/auth/testing
 import { defineFeature, PLAYERS } from '../apps/server/src/core/app';
 import { BUDGET } from '../apps/server/src/core/config';
 import { JOURNAL_FILE, openJournal } from '../apps/server/src/core/journal';
+import { diskStorage, PREVIEW_DIR } from '../apps/server/src/core/storage';
 import {
   claimData,
   DB_FILE,
   lockData,
-  openBlobs,
   openStore,
-  PREVIEW_DIR,
   SWAPPING,
   WORK_DIR,
 } from '../apps/server/src/core/store';
@@ -78,7 +77,7 @@ async function tarOf(files: Record<string, string>) {
 describe('backup', () => {
   it('restores the database and files taken from a running store', async () => {
     const store = seed();
-    const blobs = openBlobs(join(dir, 'published'));
+    const blobs = diskStorage(dir).folder('published');
     const hash = await blobs.put('rules');
     const long = join(dir, 'x'.repeat(60), 'y'.repeat(60));
     await mkdir(join(long, '..'));
@@ -105,7 +104,7 @@ describe('backup', () => {
   });
 
   it('keeps files removed during a backup until it ends', async () => {
-    const blobs = openBlobs(join(dir, 'published'), 10);
+    const blobs = diskStorage(dir, 10).folder('published');
     const gone = await blobs.put('gone');
     const again = await blobs.put('again');
     const release = lockData(dir, 'backup')!;

@@ -52,3 +52,31 @@ export function clientKey(ip: string): string {
   const groups = tail === undefined ? a : [...a, ...Array(8 - a.length - b.length).fill('0'), ...b];
   return `${groups.slice(0, 4).join(':')}::/64`;
 }
+
+/** Runs work one piece at a time, in the order it was asked for. */
+export function serial() {
+  let turn: Promise<unknown> = Promise.resolve();
+  return <T>(work: () => Promise<T>): Promise<T> => {
+    const next = turn.then(work);
+    turn = next.catch(() => {});
+    return next;
+  };
+}
+
+/** Runs at most `max` pieces of work at once. Past `queue` more waiting, `full()` is thrown. */
+export function slots(max: number, queue: number, full: () => Error) {
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  return async <T>(work: () => Promise<T>): Promise<T> => {
+    if (active < max) active++;
+    else if (waiting.length >= queue) throw full();
+    else await new Promise<void>((go) => waiting.push(go));
+    try {
+      return await work();
+    } finally {
+      const go = waiting.shift();
+      if (go) go();
+      else active--;
+    }
+  };
+}
