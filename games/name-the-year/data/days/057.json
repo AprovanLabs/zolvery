@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Gulliver's Travels is published",
+    "year": 1726,
+    "topic": "Arts",
+    "note": "Jonathan Swift published it anonymously."
+  },
+  {
+    "event": "The first Nobel Prizes are awarded",
+    "year": 1901,
+    "topic": "Science",
+    "note": "Wilhelm Röntgen won the first prize in physics."
+  },
+  {
+    "event": "Pac-Man is released",
+    "year": 1980,
+    "topic": "Sport and play",
+    "note": "In Japan it was called Puck Man."
+  },
+  {
+    "event": "Martin Cooper makes the first handheld mobile phone call",
+    "year": 1973,
+    "topic": "Technology",
+    "note": "He called a rival at Bell Labs."
+  },
+  {
+    "event": "Britain passes the Slavery Abolition Act",
+    "year": 1833,
+    "topic": "World history",
+    "note": "It applied to about 800,000 enslaved people across most of the empire."
+  }
+]

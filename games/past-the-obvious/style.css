@@ -1,0 +1,233 @@
+.past-the-obvious {
+  gap: 14px;
+}
+.o-head {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 104px;
+  text-align: center;
+}
+.past-the-obvious .o-head h2 {
+  font-size: 26px;
+}
+.o-head p {
+  margin: 0;
+  color: var(--z-muted);
+  font-size: 14px;
+  text-wrap: balance;
+}
+.o-play {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+}
+.o-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.o-slot {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  min-height: 92px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-radius);
+}
+.o-slot[data-empty] {
+  border-style: dashed;
+  border-color: var(--z-faint);
+}
+.o-slot[data-live] {
+  border-color: var(--z-ink);
+  background: var(--z-tint);
+}
+.o-slot[data-kept] {
+  background: var(--z-accent);
+}
+.o-label {
+  font: var(--z-font-label);
+}
+.o-label em {
+  font-style: normal;
+  font-weight: 700;
+}
+.o-name {
+  font: 800 19px / 1.15 var(--z-display);
+  overflow-wrap: anywhere;
+}
+.o-score {
+  font-size: 14px;
+}
+.o-score b {
+  font: 800 16px / 1 var(--z-display);
+}
+.o-empty {
+  color: var(--z-muted);
+  overflow-wrap: anywhere;
+}
+.o-track {
+  display: grid;
+  gap: 12px;
+  padding: 10px 12px 0;
+}
+.o-rail {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--z-rule);
+}
+.o-rail i {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  font: 800 12px / 1 var(--z-display);
+  transition: left 240ms ease;
+}
+.o-rail i[data-bold] {
+  border-radius: 7px;
+  background: var(--z-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .o-rail i {
+    transition: none;
+  }
+}
+.o-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 -12px;
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.o-form {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.o-form input {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 500 17px / 1.2 var(--z-body);
+}
+.o-form input::placeholder {
+  color: var(--z-muted);
+}
+.o-form .z-button {
+  flex: none;
+  padding-inline: 18px;
+}
+.o-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.o-more > div {
+  padding: 10px 12px;
+  border-radius: var(--z-radius);
+  background: var(--z-soft);
+}
+.o-more span {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.o-more ul {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.o-more li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.o-more b {
+  font-family: var(--z-display);
+}
+.o-recap {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.o-recap button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 14px;
+  border: var(--z-line-thin) solid var(--z-rule);
+  border-radius: var(--z-radius);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 700 15px / 1.25 var(--z-body);
+  text-align: left;
+  cursor: pointer;
+}
+.o-recap button[aria-pressed="true"] {
+  border-color: var(--z-ink);
+  background: var(--z-tint);
+}
+.o-recap small {
+  display: block;
+  color: var(--z-muted);
+  font: 500 13px / 1.3 var(--z-body);
+}
+.o-recap b {
+  font: var(--z-font-number);
+}
+@media (max-width: 420px) {
+  .past-the-obvious {
+    gap: 10px;
+  }
+  .past-the-obvious .o-head h2 {
+    font-size: 22px;
+  }
+  .o-play {
+    gap: 12px;
+  }
+  .o-slot {
+    padding: 8px 10px;
+  }
+  .o-name {
+    font-size: 17px;
+  }
+}
+.o-more b {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .o-more {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}

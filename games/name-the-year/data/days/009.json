@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Stamford Raffles establishes a British trading post in Singapore",
+    "year": 1819,
+    "topic": "World history",
+    "note": "It grew quickly as a free port."
+  },
+  {
+    "event": "Wilhelm Röntgen discovers X-rays",
+    "year": 1895,
+    "topic": "Science",
+    "note": "One of his first images showed the bones of his wife's hand."
+  },
+  {
+    "event": "The Empire Strikes Back is released",
+    "year": 1980,
+    "topic": "Screen and music",
+    "note": "Irvin Kershner directed it."
+  },
+  {
+    "event": "The first part of Don Quixote is published",
+    "year": 1605,
+    "topic": "Arts",
+    "note": "Cervantes published the second part ten years later."
+  },
+  {
+    "event": "The bathyscaphe Trieste reaches the bottom of the Mariana Trench",
+    "year": 1960,
+    "topic": "Exploration",
+    "note": "Jacques Piccard and Don Walsh descended nearly 11 kilometers."
+  }
+]

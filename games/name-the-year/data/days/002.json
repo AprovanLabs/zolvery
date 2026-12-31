@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first Kentucky Derby is run",
+    "year": 1875,
+    "topic": "Sport and play",
+    "note": "A horse named Aristides won."
+  },
+  {
+    "event": "Grant Wood paints American Gothic",
+    "year": 1930,
+    "topic": "Arts",
+    "note": "The models were his dentist and his sister."
+  },
+  {
+    "event": "Kurosawa's Rashomon is released",
+    "year": 1950,
+    "topic": "Screen and music",
+    "note": "It brought Japanese cinema to wide attention in the West."
+  },
+  {
+    "event": "Voyager 1 is launched",
+    "year": 1977,
+    "topic": "Science",
+    "note": "It is now the most distant human-made object."
+  },
+  {
+    "event": "Akbar becomes Mughal emperor",
+    "year": 1556,
+    "topic": "World history",
+    "note": "He was thirteen when he came to the throne."
+  }
+]

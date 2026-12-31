@@ -1,0 +1,52 @@
+[
+  {
+    "ask": "How many minutes would a sound take to travel from Los Angeles to New York?",
+    "unit": "minutes",
+    "answer": 191,
+    "topic": "Travel",
+    "steps": [
+      "Los Angeles and New York are about 3,940 km apart in a straight line.",
+      "Sound covers about 20.6 km a minute in air."
+    ],
+    "source": "Great-circle distance between the cities; speed of sound 343 m/s"
+  },
+  {
+    "ask": "How many kilometers does an average American driver cover in 50 years of driving?",
+    "unit": "kilometers",
+    "answer": 1090000,
+    "topic": "Everyday",
+    "steps": ["The US average is about 13,500 miles, or 21,700 km, a year.", "Multiply by 50."],
+    "source": "US Federal Highway Administration"
+  },
+  {
+    "ask": "If the land of Nigeria were shared equally, how many square meters would each person get?",
+    "unit": "square meters",
+    "answer": 4080,
+    "topic": "People",
+    "steps": [
+      "Nigeria has about 911,000 square kilometers of land.",
+      "Each square kilometer is a million square meters.",
+      "Nigeria has about 223 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many sheets of printer paper stacked up would reach the top of the Washington Monument?",
+    "unit": "sheets",
+    "answer": 1690000,
+    "topic": "Measure",
+    "steps": [
+      "The Washington Monument is about 169 m tall.",
+      "A sheet is about 0.1 mm thick, so 10,000 sheets make a meter."
+    ],
+    "source": "US National Park Service"
+  },
+  {
+    "ask": "How many marathons would add up to one lap around the Moon?",
+    "unit": "marathons",
+    "answer": 259,
+    "topic": "Space",
+    "steps": ["The Moon's equator is about 10,900 km around.", "A marathon is 42.2 km."],
+    "source": "NASA planetary fact sheets"
+  }
+]

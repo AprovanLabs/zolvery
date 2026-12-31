@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Charles Darwin sets sail on HMS Beagle",
+    "year": 1831,
+    "topic": "Exploration",
+    "note": "The voyage lasted nearly five years."
+  },
+  {
+    "event": "Ravel's Boléro premieres",
+    "year": 1928,
+    "topic": "Arts",
+    "note": "The snare drum repeats the same rhythm throughout."
+  },
+  {
+    "event": "England and Scotland unite as Great Britain",
+    "year": 1707,
+    "topic": "World history",
+    "note": "A single Parliament at Westminster now served both."
+  },
+  {
+    "event": "Jonas Salk's polio vaccine is declared safe and effective",
+    "year": 1955,
+    "topic": "Science",
+    "note": "Salk chose not to patent it."
+  },
+  {
+    "event": "Jaws is released",
+    "year": 1975,
+    "topic": "Screen and music",
+    "note": "The crew nicknamed the mechanical shark Bruce."
+  }
+]

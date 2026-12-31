@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Rosa Parks refuses to give up her bus seat, sparking the Montgomery boycott",
+    "year": 1955,
+    "topic": "World history",
+    "note": "Black residents of Montgomery boycotted city buses for over a year."
+  },
+  {
+    "event": "Nelson's fleet wins the Battle of Trafalgar",
+    "year": 1805,
+    "topic": "World history",
+    "note": "Admiral Nelson was killed aboard HMS Victory."
+  },
+  {
+    "event": "The Spanish–American War is fought",
+    "year": 1898,
+    "topic": "World history",
+    "note": "Spain lost Cuba, Puerto Rico, Guam, and the Philippines."
+  },
+  {
+    "event": "Britain hands Hong Kong back to China",
+    "year": 1997,
+    "topic": "World history",
+    "note": "It ended more than 150 years of British rule."
+  },
+  {
+    "event": "Cornwallis surrenders at Yorktown",
+    "year": 1781,
+    "topic": "World history",
+    "note": "It was the last major land battle of the American Revolution."
+  }
+]

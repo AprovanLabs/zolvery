@@ -1,0 +1,92 @@
+[
+  {
+    "ask": "Name the capital of a European Union country",
+    "scope": "Capital cities of UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Paris",
+      "Berlin",
+      "Rome",
+      "Madrid",
+      "Athens",
+      "Vienna",
+      "Prague",
+      "Budapest",
+      "Warsaw",
+      "Lisbon",
+      "Stockholm",
+      "Dublin",
+      "Brussels",
+      "Helsinki",
+      "Copenhagen",
+      "Bratislava",
+      "Bucharest",
+      "Sofia",
+      "Zagreb",
+      "Nicosia",
+      "Valletta",
+      "Ljubljana",
+      "Luxembourg|luxembourg city"
+    ],
+    "others": "London|Washington, D.C.|Tokyo|Beijing=peking|Mexico City=mexico|Cairo|Ottawa|Canberra|Moscow|Bangkok|Seoul|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Bogotá|Belgrade|Santiago|Manila|Ulaanbaatar=ulan bator|Ankara|Brasília|Riyadh|Vilnius|Tashkent|Riga|Beirut|Yerevan|Islamabad|Monaco|Bern=berne|Accra|Chișinău=kishinev|Dakar|Caracas|Harare|Bishkek|Quito|Rabat|Nassau|Muscat|Tunis|Windhoek|Vientiane|Port Moresby=moresby|Asmara|Dushanbe|Malé|Asunción|San José|Gaborone|Maputo|Conakry|Lusaka|Bangui|Dili|Banjul|Suva|Niamey|Tallinn|Apia|Lomé|Praia|Victoria|Tbilisi|Maseru|São Tomé|Majuro|Kinshasa|St. John's|Bissau|Astana|Moroni|Honiara|Tirana|Minsk|Castries|Algiers|Doha|Roseau|Palikir|Luanda|Tarawa"
+  },
+  {
+    "ask": "Name an element whose symbol doesn't match its English name",
+    "scope": "From the periodic table",
+    "topic": "Science",
+    "answers": [
+      "Gold",
+      "Copper",
+      "Iron",
+      "Silver",
+      "Mercury",
+      "Lead",
+      "Tin",
+      "Sodium",
+      "Tungsten",
+      "Potassium",
+      "Antimony"
+    ],
+    "others": "Hydrogen|Oxygen|Carbon|Helium|Nitrogen|Lithium|Uranium|Platinum|Zinc|Neon|Calcium|Aluminum|Sulfur|Titanium|Arsenic|Bismuth|Boron|Iodine|Nickel|Plutonium|Radium|Argon|Radon|Xenon|Osmium|Iridium|Bromine|Cesium=caesium|Astatine|Cadmium|Rhodium|Thorium|Niobium|Yttrium|Strontium|Barium|Rhenium|Scandium|Indium|Cerium|Actinium|Dysprosium|Holmium|Erbium|Terbium|Curium|Fermium|Nihonium|Hassium|Dubnium|Bohrium"
+  },
+  {
+    "ask": "Name a country that starts with I",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "India",
+      "Italy",
+      "Ireland|eire|republic of ireland",
+      "Israel",
+      "Indonesia",
+      "Iran|persia",
+      "Iceland",
+      "Iraq",
+      "Ivory Coast|cote divoire"
+    ],
+    "others": "United States=usa=america|United Kingdom=britain|China=prc|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Russia|Singapore|New Zealand=nz|Netherlands=holland|Poland|Vietnam|Ukraine|North Korea=dprk|Finland|Czech Republic=czechia|Thailand=siam|Norway|Nigeria|Austria|Denmark|Greece|Romania|Cuba|Chile|Lebanon|Nepal|Haiti|Ghana|Somalia|Kenya|Peru|Libya|Uganda|Costa Rica|Ecuador|Georgia|United Arab Emirates=uae=emirates|Serbia|Sri Lanka=ceylon|Cyprus|Democratic Republic of the Congo=drc=zaire|Algeria|Bosnia and Herzegovina=bosnia|Syria|Estonia|Latvia|Andorra|Slovenia|Dominican Republic=dr|Jordan|Qatar|Sudan|Yemen|Fiji|Liberia|Rwanda|Tunisia|Bahrain|East Timor=timor|Oman|San Marino|Senegal|Kuwait|Nauru|Mali|Trinidad and Tobago=trinidad|Niger|Chad|Burundi|Central African Republic=car|Palau|Grenada|Guinea|Saint Lucia|Dominica|Malawi|Tonga|Tuvalu|Micronesia|Albania|Armenia|Myanmar=burma|Malta|Belarus|Eritrea|Maldives|North Macedonia=macedonia|Papua New Guinea=png|Brunei|Laos=lao|Namibia|Belize|Suriname|Eswatini|Benin|Gabon"
+  },
+  {
+    "ask": "Name one of Santa's reindeer",
+    "scope": "Santa's reindeer from the classic poem and song",
+    "topic": "Culture",
+    "answers": [
+      "Rudolph",
+      "Dasher",
+      "Dancer",
+      "Prancer",
+      "Comet",
+      "Cupid",
+      "Blitzen|blixem|blixen",
+      "Vixen",
+      "Donner|donder|dunder"
+    ]
+  },
+  {
+    "ask": "Name a US state that starts with G, H, L, P, R, or U",
+    "scope": "From the 50 US states",
+    "topic": "Geography",
+    "answers": ["Hawaii", "Louisiana", "Pennsylvania", "Georgia", "Utah", "Rhode Island"],
+    "others": "California|Texas|Florida|Alaska|New York|Ohio|Arizona|Colorado|Oregon|Nevada|Massachusetts|New Jersey|Illinois|Iowa|Indiana|Idaho"
+  }
+]

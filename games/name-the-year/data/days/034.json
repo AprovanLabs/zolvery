@@ -1,0 +1,32 @@
+[
+  {
+    "event": "It's a Wonderful Life is released",
+    "year": 1946,
+    "topic": "Screen and music",
+    "note": "It lost money on its first release."
+  },
+  {
+    "event": "Italian troops take Rome",
+    "year": 1870,
+    "topic": "World history",
+    "note": "Rome became Italy's capital the next year."
+  },
+  {
+    "event": "The Forbidden City in Beijing is completed",
+    "year": 1420,
+    "topic": "Landmarks",
+    "note": "Twenty-four emperors lived there."
+  },
+  {
+    "event": "Space Invaders is released",
+    "year": 1978,
+    "topic": "Sport and play",
+    "note": "The aliens sped up because the hardware had less to draw."
+  },
+  {
+    "event": "Picasso paints Guernica",
+    "year": 1937,
+    "topic": "Arts",
+    "note": "It responded to the bombing of a Basque town."
+  }
+]

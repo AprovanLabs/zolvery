@@ -1,0 +1,593 @@
+#: Events for Name the Year. `pnpm puzzles name-the-year` checks each year against Wikidata.
+# year | English Wikipedia title | event | one line shown after the guess
+#: A section header names the topic.
+
+# World history
+476|Deposition of Romulus Augustulus|Romulus Augustulus, the last Western Roman emperor, is deposed|The Germanic commander Odoacer then ruled Italy.
+622|Hijrah|Muhammad and his followers migrate from Mecca to Medina|The Islamic calendar counts its years from this journey, the Hijrah.
+732|Battle of Tours|Charles Martel stops an Umayyad army at the Battle of Tours|The Frankish victory helped secure his family's hold on power.
+800|Coronation of Charlemagne|Charlemagne is crowned emperor in Rome|Pope Leo III crowned him on Christmas Day.
+843|Treaty of Verdun|The Treaty of Verdun splits Charlemagne's empire in three|Three grandsons of Charlemagne each took a share.
+1054|East–West Schism|The Great Schism divides the churches of Rome and Constantinople|A papal envoy and the patriarch excommunicated each other.
+1066|Battle of Hastings|William of Normandy wins the Battle of Hastings|King Harold II of England died in the fighting.
+1096|First Crusade|The First Crusade sets out from Europe|Its armies captured Jerusalem three years later.
+1206|Genghis Khan|Temüjin is proclaimed Genghis Khan|The empire he founded became the largest contiguous land empire in history.
+1215|Magna Carta|King John seals Magna Carta at Runnymede|Rebel barons forced the king to accept limits on his power.
+1271|Yuan dynasty|Kublai Khan proclaims the Yuan dynasty in China|His capital, Dadu, stood on the site of modern Beijing.
+1346|Battle of Crécy|English longbowmen win the Battle of Crécy|It was an early English victory in the Hundred Years' War.
+1368|Ming dynasty|The Ming dynasty is founded in China|Its founder, the Hongwu Emperor, was born a peasant.
+1381|Peasants' Revolt|The Peasants' Revolt sweeps England|Rebels led by Wat Tyler marched on London.
+1415|Battle of Agincourt|Henry V wins the Battle of Agincourt|Shakespeare later put the battle on stage.
+1431|Joan of Arc|Joan of Arc is executed in Rouen|She was about nineteen.
+1453|Fall of Constantinople|The Ottomans capture Constantinople|Mehmed II's victory ended the Byzantine Empire.
+1492|Granada War|Granada surrenders, ending Muslim rule in Spain|Muhammad XII surrendered the city to Isabella and Ferdinand.
+1517|Ninety-five Theses|Martin Luther publishes his Ninety-five Theses|His protest against indulgences helped start the Reformation.
+1521|Fall of Tenochtitlan|Tenochtitlan falls to Hernán Cortés and his allies|Mexico City was built on the ruins of the Aztec capital.
+1526|First Battle of Panipat|Babur wins at Panipat and founds the Mughal Empire|The dynasty he founded lasted more than three centuries.
+1556|Akbar|Akbar becomes Mughal emperor|He was thirteen when he came to the throne.
+1588|Spanish Armada|The Spanish Armada sails against England|Storms wrecked many ships on the way home around Scotland and Ireland.
+1600|Battle of Sekigahara|Tokugawa Ieyasu wins the Battle of Sekigahara|The victory cleared his way to become shogun of Japan.
+1605|Gunpowder Plot|The Gunpowder Plot to blow up England's Parliament is foiled|Guy Fawkes was arrested in a cellar beneath the House of Lords.
+1644|Qing dynasty|The Qing take Beijing|The Qing became China's last imperial dynasty.
+1648|Peace of Westphalia|The Peace of Westphalia ends the Thirty Years' War|The treaties were signed in Münster and Osnabrück.
+1649|Execution of Charles I|Charles I of England is executed|England spent the next eleven years without a king.
+1666|Great Fire of London|The Great Fire of London destroys much of the city|It began in a bakery on Pudding Lane.
+1683|Battle of Vienna|A Polish-led relief army breaks the Ottoman siege of Vienna|Poland's King John III Sobieski led the decisive cavalry charge.
+1688|Glorious Revolution|The Glorious Revolution brings William and Mary to England's throne|James II fled to France.
+1703|Saint Petersburg|Peter the Great founds Saint Petersburg|The city rose on marshy islands at the mouth of the Neva.
+1707|Acts of Union 1707|England and Scotland unite as Great Britain|A single Parliament at Westminster now served both.
+1755|1755 Lisbon earthquake|An earthquake and tsunami devastate Lisbon|It struck on the morning of All Saints' Day.
+1757|Battle of Plassey|The East India Company wins the Battle of Plassey|Robert Clive's victory began the Company's rule in Bengal.
+1773|Boston Tea Party|Colonists dump tea into Boston Harbor|Chests of East India Company tea went into the water.
+1776|United States Declaration of Independence|The United States declares independence|Thomas Jefferson wrote the first draft.
+1781|Siege of Yorktown|Cornwallis surrenders at Yorktown|It was the last major land battle of the American Revolution.
+1787|Constitution of the United States|The United States Constitution is signed in Philadelphia|Thirty-nine of the delegates signed it.
+1789|Storming of the Bastille|Parisians storm the Bastille|The fortress held just seven prisoners at the time.
+1803|Louisiana Purchase|The United States buys Louisiana from France|The deal roughly doubled the size of the country.
+1804|Coronation of Napoleon I|Napoleon is crowned emperor of the French|He crowned himself in Notre-Dame de Paris.
+1804|Haitian Declaration of Independence|Haiti declares independence from France|It became the first independent nation founded by formerly enslaved people.
+1805|Battle of Trafalgar|Nelson's fleet wins the Battle of Trafalgar|Admiral Nelson was killed aboard HMS Victory.
+1812|French invasion of Russia|Napoleon invades Russia|His army took Moscow but was shattered in the retreat.
+1815|Battle of Waterloo|Napoleon is defeated at Waterloo|He died in exile on the island of Saint Helena.
+1821|Mexican War of Independence|Mexico wins independence from Spain|The war had begun with the Cry of Dolores.
+1822|Independence of Brazil|Brazil declares independence from Portugal|Pedro, son of the Portuguese king, became emperor.
+1830|Belgian Revolution|Belgium breaks away from the Netherlands|Rioting broke out after an opera performance in Brussels.
+1833|Slavery Abolition Act 1833|Britain passes the Slavery Abolition Act|It applied to about 800,000 enslaved people across most of the empire.
+1840|Treaty of Waitangi|Māori chiefs and the British Crown sign the Treaty of Waitangi|The English and Māori versions of the treaty differ in meaning.
+1842|Treaty of Nanking|The Treaty of Nanking cedes Hong Kong Island to Britain|It ended the First Opium War.
+1848|Revolutions of 1848|A wave of revolutions sweeps across Europe|The uprisings became known as the Springtime of Nations.
+1848|Seneca Falls Convention|The Seneca Falls Convention demands women's rights|Elizabeth Cady Stanton presented the Declaration of Sentiments there.
+1853|Perry Expedition|Commodore Perry sails into Edo Bay to open Japan to trade|The Japanese called the foreign vessels black ships.
+1857|Indian Rebellion of 1857|A rebellion against the East India Company breaks out in India|It began with a mutiny of sepoys at Meerut.
+1861|Proclamation of the Kingdom of Italy|The Kingdom of Italy is proclaimed|Victor Emmanuel II took the title King of Italy.
+1861|Emancipation reform of 1861|Russia emancipates its serfs|Alexander II's reform freed more than 20 million serfs.
+1861|American Civil War|The American Civil War begins|Confederate guns opened fire on Fort Sumter in April.
+1863|Emancipation Proclamation|Lincoln issues the Emancipation Proclamation|It declared enslaved people in rebellious states free.
+1867|Canadian Confederation|Canada becomes a confederation|Ontario, Quebec, Nova Scotia, and New Brunswick were the first provinces.
+1867|Alaska Purchase|The United States buys Alaska from Russia|The price was 7.2 million dollars.
+1868|Meiji Restoration|The Meiji Restoration returns power to Japan's emperor|That year Edo was renamed Tokyo, meaning eastern capital.
+1871|Proclamation of the German Empire|The German Empire is proclaimed at Versailles|Wilhelm I of Prussia was proclaimed emperor in the Hall of Mirrors.
+1876|Battle of the Little Bighorn|Lakota and Cheyenne warriors defeat Custer at the Little Bighorn|Crazy Horse and Gall were among the war leaders.
+1893|Women's suffrage in New Zealand|New Zealand becomes the first self-governing country to give all women the vote|Kate Sheppard was a leader of the campaign.
+1896|Battle of Adwa|Ethiopia defeats an Italian invasion at Adwa|Emperor Menelik II's army secured Ethiopia's independence.
+1898|Spanish–American War|The Spanish–American War is fought|Spain lost Cuba, Puerto Rico, Guam, and the Philippines.
+1901|Federation of Australia|Australia's colonies federate into one nation|Six colonies joined, with Edmund Barton as prime minister.
+1910|Mexican Revolution|The Mexican Revolution begins|Francisco Madero called for a revolt against Porfirio Díaz.
+1911|1911 Revolution|Revolution breaks out in China and topples the Qing dynasty|It started with the Wuchang Uprising in October.
+1914|World War I|The First World War begins|Austria-Hungary declared war on Serbia a month after Franz Ferdinand was killed.
+1917|October Revolution|The Bolsheviks seize power in Russia|By the old Russian calendar it was October, which gave the revolution its name.
+1918|Armistice of 11 November 1918|An armistice ends fighting in the First World War|The guns fell silent at 11 a.m. on November 11.
+1919|Treaty of Versailles|The Treaty of Versailles is signed|Germany and the Allies signed it in the Hall of Mirrors.
+1920|Nineteenth Amendment to the United States Constitution|American women win the constitutional right to vote|Tennessee became the 36th state to ratify the Nineteenth Amendment.
+1922|Irish Free State|The Irish Free State is established|It covered 26 of Ireland's 32 counties.
+1923|Proclamation of the Republic of Turkey|The Republic of Turkey is proclaimed|Ankara replaced Istanbul as the capital.
+1929|Wall Street crash of 1929|The Wall Street crash sets off the Great Depression|The panic of Black Tuesday struck on October 29.
+1930|Salt March|Gandhi leads the Salt March|The 24-day walk to the sea protested the British tax on salt.
+1936|Spanish Civil War|The Spanish Civil War begins|Francisco Franco's Nationalists won nearly three years later.
+1939|Invasion of Poland|Germany invades Poland, starting the Second World War in Europe|Britain and France declared war two days later.
+1940|Dunkirk evacuation|Allied troops are evacuated from Dunkirk|More than 330,000 troops were rescued, some by small civilian boats.
+1941|Attack on Pearl Harbor|Japan attacks Pearl Harbor|Congress declared war on Japan the following day.
+1944|Normandy landings|Allied forces land in Normandy on D-Day|Troops came ashore on five beaches on June 6.
+1945|United Nations|The United Nations is founded|It began with 51 member countries.
+1947|Indian Independence Act 1947|India and Pakistan become independent|The partition drove millions of people from their homes.
+1948|Israeli Declaration of Independence|Israel declares independence|David Ben-Gurion proclaimed the state in Tel Aviv.
+1948|Berlin Blockade|The Berlin Airlift begins|Allied planes kept West Berlin supplied for almost a year.
+1949|Proclamation of the People's Republic of China|The People's Republic of China is proclaimed|Mao Zedong proclaimed it at Tiananmen on October 1.
+1949|NATO|NATO is founded|Its twelve founding members signed the treaty in Washington.
+1950|Korean War|The Korean War begins|North Korean forces crossed the 38th parallel in June.
+1953|Coronation of Elizabeth II|Elizabeth II is crowned|It was the first coronation to be televised.
+1955|Montgomery bus boycott|Rosa Parks refuses to give up her bus seat, sparking the Montgomery boycott|Black residents of Montgomery boycotted city buses for over a year.
+1956|Suez Crisis|The Suez Crisis erupts|It followed Egypt's nationalization of the canal.
+1957|Ghana Independence Act 1957|Ghana becomes independent|Kwame Nkrumah became its first prime minister.
+1959|Cuban Revolution|Fidel Castro's revolution takes power in Cuba|President Fulgencio Batista fled Cuba in the first hours of the year.
+1961|Berlin Wall|The Berlin Wall goes up|It began as a barbed-wire barrier raised in August.
+1962|Cuban Missile Crisis|The Cuban Missile Crisis brings the world close to nuclear war|The confrontation lasted thirteen days.
+1962|Évian Accords|Algeria wins independence from France|The Évian Accords ended more than seven years of war.
+1963|March on Washington for Jobs and Freedom|Martin Luther King Jr. gives his "I Have a Dream" speech|Around 250,000 people attended the march.
+1964|Civil Rights Act of 1964|The US Civil Rights Act outlaws segregation|Lyndon B. Johnson signed the act in July.
+1965|Independence of Singapore Agreement 1965|Singapore becomes an independent country|It had joined Malaysia less than two years earlier.
+1966|Cultural Revolution|Mao launches the Cultural Revolution|Red Guards attacked teachers, officials, and old traditions.
+1968|Prague Spring|Warsaw Pact troops invade Czechoslovakia to end the Prague Spring|The invasion crushed Alexander Dubček's reforms.
+1971|Bangladesh Liberation War|Bangladesh wins independence|Formerly East Pakistan, it won a nine-month war.
+1974|Carnation Revolution|The Carnation Revolution ends dictatorship in Portugal|Crowds tucked carnations into soldiers' rifles.
+1974|Resignation of Richard Nixon|Richard Nixon resigns the US presidency|The Watergate scandal forced him out.
+1975|Fall of Saigon|Saigon falls, ending the Vietnam War|The city was later officially renamed Ho Chi Minh City.
+1979|Iranian Revolution|The Iranian Revolution overthrows the shah|Ruhollah Khomeini returned from exile to lead an Islamic republic.
+1980|Solidarity (Polish trade union)|The Solidarity trade union is founded in Poland|Lech Wałęsa led the strike at the Gdańsk shipyard where it began.
+1982|Falklands War|Britain and Argentina fight the Falklands War|The fighting in the South Atlantic lasted ten weeks.
+1989|Fall of the Berlin Wall|The Berlin Wall falls|Crowds gathered at the crossings after a muddled announcement on television.
+1990|German reunification|East and West Germany reunite|The date, October 3, is now the Day of German Unity.
+1991|Dissolution of the Soviet Union|The Soviet Union is dissolved|Its fifteen republics became independent states.
+1993|Slovakia|The Czech Republic and Slovakia become separate countries|The calm breakup of Czechoslovakia is known as the Velvet Divorce.
+1994|1994 South African general election|Nelson Mandela is elected president of South Africa|It followed South Africa's first national election open to citizens of all races.
+1997|Handover of Hong Kong|Britain hands Hong Kong back to China|It ended more than 150 years of British rule.
+2002|Euro|Euro banknotes and coins enter circulation|Twelve countries switched to the new cash together.
+2011|Independence of South Sudan|South Sudan becomes independent|Juba became its capital.
+2016|2016 United Kingdom European Union membership referendum|The United Kingdom votes to leave the European Union|About 52 percent voted to leave.
+2020|Brexit|The United Kingdom formally leaves the European Union|Brexit took effect at the end of January.
+
+# Exploration
+1405|Ming treasure voyages|Zheng He sets out on his first great voyage|Later voyages reached as far as East Africa.
+1488|Bartolomeu Dias|Bartolomeu Dias rounds the Cape of Good Hope|He was the first known European to sail around Africa's southern tip.
+1492|Voyages of Christopher Columbus|Columbus reaches the Americas|He landed in the Bahamas.
+1497|John Cabot|John Cabot reaches North America sailing for England|He sailed from Bristol in the Matthew.
+1498|Vasco da Gama|Vasco da Gama reaches India by sea|He landed near Calicut.
+1500|Pedro Álvares Cabral|Pedro Álvares Cabral reaches Brazil|He claimed the land for Portugal.
+1513|Vasco Núñez de Balboa|Balboa crosses Panama and sees the Pacific|He called it the South Sea.
+1519|Magellan expedition|Magellan's expedition sets sail around the world|Only one ship, the Victoria, completed the voyage.
+1606|Willem Janszoon|Dutch sailors make the first recorded European landing in Australia|Willem Janszoon commanded the Duyfken.
+1607|Jamestown, Virginia|English settlers found Jamestown|It became the first permanent English settlement in the Americas.
+1608|Quebec City|Samuel de Champlain founds Quebec City|The name comes from an Algonquin word meaning where the river narrows.
+1620|Mayflower Compact|The Mayflower's passengers sign the Mayflower Compact|They agreed on rules for their colony before going ashore.
+1642|Abel Tasman|Abel Tasman reaches Tasmania and New Zealand|Tasmania is named after him.
+1768|First voyage of James Cook|James Cook sets out on his first Pacific voyage|One aim was to observe Venus crossing the Sun from Tahiti.
+1788|History of Sydney|The First Fleet founds the colony at Sydney Cove|Its eleven ships carried more than 700 convicts.
+1804|Lewis and Clark Expedition|Lewis and Clark set out across North America|Sacagawea later joined the expedition.
+1831|Second voyage of HMS Beagle|Charles Darwin sets sail on HMS Beagle|The voyage lasted nearly five years.
+1848|California gold rush|Gold is found at Sutter's Mill, starting the California Gold Rush|James W. Marshall spotted flakes of gold in the mill's tailrace.
+1911|Amundsen's South Pole expedition|Roald Amundsen's team reaches the South Pole|They arrived 34 days before Robert Falcon Scott's party.
+1911|Hiram Bingham III|Hiram Bingham brings Machu Picchu to world attention|A local farmer's son guided him to the Inca citadel.
+1915|Imperial Trans-Antarctic Expedition|Shackleton's ship Endurance sinks in Antarctic ice|Every member of the Endurance crew survived.
+1922|Discovery of the tomb of Tutankhamun|Howard Carter opens Tutankhamun's tomb|Asked if he could see anything, Carter answered, "Yes, wonderful things."
+1927|Spirit of St. Louis|Charles Lindbergh flies solo nonstop across the Atlantic|The flight from New York to Paris took about 33 hours.
+1932|Amelia Earhart|Amelia Earhart becomes the first woman to fly solo across the Atlantic|She landed in a pasture in Northern Ireland.
+1947|Kon-Tiki expedition|Thor Heyerdahl crosses the Pacific on the raft Kon-Tiki|The balsa raft drifted and sailed from Peru to Polynesia.
+1953|1953 British Mount Everest expedition|Edmund Hillary and Tenzing Norgay reach the summit of Everest|The news was published in London on the day Elizabeth II was crowned.
+1960|Trieste (bathyscaphe)|The bathyscaphe Trieste reaches the bottom of the Mariana Trench|Jacques Piccard and Don Walsh descended nearly 11 kilometers.
+1969|Apollo 11|Apollo 11 lands the first people on the Moon|Michael Collins stayed in orbit while Armstrong and Aldrin walked on the surface.
+1985|Wreck of the Titanic|The wreck of the Titanic is found|A French and American expedition found it about 3,800 meters down.
+
+# Science
+1543|De revolutionibus orbium coelestium|Copernicus publishes his theory that Earth orbits the Sun|Copernicus died in the year it was published.
+1609|Kepler's laws of planetary motion|Kepler publishes his first laws of planetary motion|He showed that planets move in ellipses.
+1610|Galilean moons|Galileo discovers Jupiter's four largest moons|Io, Europa, Ganymede, and Callisto are named for figures in Greek myth.
+1628|Exercitatio Anatomica de Motu Cordis et Sanguinis in Animalibus|William Harvey explains how blood circulates|He showed that the heart pumps blood around the body.
+1665|Micrographia|Robert Hooke publishes Micrographia and names the cell|Cork under his microscope reminded him of monks' cells.
+1687|Philosophiæ Naturalis Principia Mathematica|Newton publishes the Principia|It set out his laws of motion and universal gravitation.
+1735|Systema Naturae|Linnaeus publishes his system for classifying living things|The first edition was a slim folio of about a dozen pages.
+1781|Uranus|William Herschel discovers Uranus|It was the first planet found with a telescope.
+1796|Smallpox vaccine|Edward Jenner tests the first smallpox vaccine|He used material from a cowpox sore.
+1800|Voltaic pile|Alessandro Volta invents the electric battery|His pile stacked discs of zinc and copper.
+1828|Wöhler synthesis|Friedrich Wöhler makes urea in the laboratory|It showed that a substance from living things could be made artificially.
+1846|Neptune|Neptune is discovered|Astronomers predicted where to look using mathematics.
+1859|On the Origin of Species|Darwin publishes On the Origin of Species|Booksellers took up the whole first printing at once.
+1865|Mendelian inheritance|Gregor Mendel presents his laws of heredity|He worked them out by breeding pea plants.
+1869|Periodic table|Mendeleev publishes his periodic table|He left gaps for elements not yet discovered.
+1876|Invention of the telephone|Alexander Graham Bell patents the telephone|His first call asked his assistant Watson to come to him.
+1877|Phonograph|Thomas Edison invents the phonograph|Edison later said he recited "Mary Had a Little Lamb" into it.
+1885|Rabies vaccine|Louis Pasteur gives the first rabies vaccine|The patient was a nine-year-old boy, Joseph Meister.
+1895|X-ray|Wilhelm Röntgen discovers X-rays|One of his first images showed the bones of his wife's hand.
+1897|Electron|J. J. Thomson discovers the electron|It was the first subatomic particle to be found.
+1898|Radium|Marie and Pierre Curie discover radium|They later processed tons of pitchblende residue to isolate it.
+1901|Nobel Prize|The first Nobel Prizes are awarded|Wilhelm Röntgen won the first prize in physics.
+1903|Wright Flyer|The Wright brothers make the first powered airplane flight|The first flight lasted 12 seconds.
+1905|Annus mirabilis papers|Einstein publishes his special theory of relativity|He was working at the Swiss patent office in Bern.
+1908|Ford Model T|The Ford Model T goes on sale|More than 15 million were built.
+1928|Penicillin|Alexander Fleming discovers penicillin|Mold had killed the bacteria on one of his dishes.
+1930|Pluto|Clyde Tombaugh discovers Pluto|An eleven-year-old girl, Venetia Burney, suggested the name.
+1938|Nuclear fission|Nuclear fission is discovered|Otto Hahn and Fritz Strassmann found it, and Lise Meitner explained it.
+1947|Transistor|The transistor is invented at Bell Labs|It replaced bulky vacuum tubes.
+1953|Molecular Structure of Nucleic Acids: A Structure for Deoxyribose Nucleic Acid|Watson and Crick publish the double-helix structure of DNA|Rosalind Franklin's X-ray image was crucial evidence.
+1955|Polio vaccine|Jonas Salk's polio vaccine is declared safe and effective|Salk chose not to patent it.
+1957|Sputnik 1|Sputnik 1 becomes the first artificial satellite|It was about the size of a beach ball.
+1960|Laser|Theodore Maiman builds the first working laser|It used a synthetic ruby crystal.
+1961|Vostok 1|Yuri Gagarin becomes the first person in space|He orbited Earth once in 108 minutes.
+1963|Vostok 6|Valentina Tereshkova becomes the first woman in space|She orbited Earth 48 times.
+1967|Christiaan Barnard|Christiaan Barnard performs the first human heart transplant|The operation took place in Cape Town.
+1971|Intel 4004|Intel releases the first commercial microprocessor|The Intel 4004 was designed for a calculator.
+1974|Lucy (Australopithecus)|The fossil skeleton Lucy is found in Ethiopia|She lived about 3.2 million years ago.
+1977|Voyager 1|Voyager 1 is launched|It is now the most distant human-made object.
+1980|Smallpox|The World Health Assembly declares smallpox eradicated|It was the first infectious disease of humans to be eradicated.
+1981|STS-1|The Space Shuttle flies for the first time|Columbia carried a crew of two.
+1986|Mir|The Soviet space station Mir is launched|It stayed in orbit for fifteen years.
+1990|Hubble Space Telescope|The Hubble Space Telescope is launched|A flaw in its mirror had to be corrected by astronauts.
+1996|Dolly (sheep)|Dolly the sheep, the first mammal cloned from an adult cell, is born|She was cloned in Scotland.
+1998|Zarya (ISS module)|The first module of the International Space Station is launched|The Russian-built module was named Zarya.
+2003|Human Genome Project|The Human Genome Project is declared complete|The effort took thirteen years.
+2006|IAU definition of planet|Pluto is reclassified as a dwarf planet|The International Astronomical Union voted in Prague.
+2012|Higgs boson|The discovery of the Higgs boson is announced|It was found at CERN's Large Hadron Collider.
+2015|First observation of gravitational waves|Gravitational waves are detected for the first time|They came from two black holes merging over a billion years ago.
+2021|James Webb Space Telescope|The James Webb Space Telescope is launched|It lifted off on Christmas Day.
+
+# Technology
+1783|Montgolfier brothers|The Montgolfier brothers' hot-air balloon carries the first people aloft|The flight took place over Paris.
+1807|North River Steamboat|Robert Fulton's steamboat begins service on the Hudson|It ran between New York and Albany.
+1817|Dandy horse|Karl von Drais rides the first two-wheeled forerunner of the bicycle|Riders pushed it along with their feet.
+1825|Stockton and Darlington Railway|The first public railway to use steam locomotives opens in England|George Stephenson's Locomotion No. 1 pulled the train.
+1829|Rocket (locomotive)|Stephenson's Rocket wins the Rainhill Trials|Its design set the pattern for steam locomotives.
+1863|London Underground|The London Underground opens|Its first trains were pulled by steam locomotives.
+1869|First transcontinental railroad|The first transcontinental railroad across the US is completed|A golden spike marked the meeting point in Utah.
+1879|Incandescent light bulb|Edison demonstrates a long-lasting light bulb|His early successful filaments were carbonized cotton thread.
+1901|Guglielmo Marconi|Marconi sends the first radio signal across the Atlantic|The signal was the Morse code letter S.
+1926|John Logie Baird|John Logie Baird gives the first public demonstration of television|The picture had only 30 lines.
+1926|Robert H. Goddard|Robert Goddard launches the first liquid-fueled rocket|It flew for two and a half seconds.
+1939|Heinkel He 178|The first jet aircraft flies|The Heinkel He 178 flew in Germany.
+1945|ENIAC|ENIAC, an early general-purpose electronic computer, is completed|It filled a room and weighed nearly 30 tons.
+1947|Chuck Yeager|Chuck Yeager breaks the sound barrier|He flew the rocket-powered Bell X-1.
+1952|De Havilland Comet|The first jet airliner enters passenger service|The de Havilland Comet flew for BOAC.
+1964|Shinkansen|Japan's bullet train begins service|It opened just before the Tokyo Olympics.
+1969|ARPANET|The first message is sent over ARPANET|The system crashed after the letters L and O of "login."
+1973|Martin Cooper (inventor)|Martin Cooper makes the first handheld mobile phone call|He called a rival at Bell Labs.
+1976|Concorde|Concorde begins passenger flights|It crossed the Atlantic in about three and a half hours.
+1976|Apple I|The Apple I computer goes on sale|Steve Wozniak designed it.
+1981|IBM Personal Computer|The IBM PC is released|Its design became the standard for personal computers.
+1989|World Wide Web|Tim Berners-Lee proposes the World Wide Web|His boss at CERN called the proposal "vague but exciting."
+1991|Linux kernel|Linus Torvalds releases the first Linux kernel|He called it "just a hobby."
+1992|Neil Papworth|The first text message is sent|It read "Merry Christmas."
+1997|Deep Blue versus Garry Kasparov|IBM's Deep Blue beats Garry Kasparov in a chess match|It was the first time a computer beat a reigning world champion in a match under standard rules.
+2004|Facebook|Facebook is launched|It began as a site for Harvard students.
+2005|YouTube|YouTube is launched|Its first video was filmed at the San Diego Zoo.
+2007|IPhone (1st generation)|The first iPhone is released|Steve Jobs unveiled it in January.
+2009|Bitcoin|Bitcoin is launched|Its creator used the name Satoshi Nakamoto.
+2016|AlphaGo versus Lee Sedol|AlphaGo beats Go champion Lee Sedol|The program won four games to one.
+
+# Landmarks
+537|Hagia Sophia|The Hagia Sophia is completed in Constantinople|For nearly a thousand years it was the world's largest cathedral.
+1163|Notre-Dame de Paris|Construction of Notre-Dame de Paris begins|Building went on for nearly two centuries.
+1173|Leaning Tower of Pisa|Construction of the Leaning Tower of Pisa begins|It started to tilt before the third floor was finished.
+1420|Forbidden City|The Forbidden City in Beijing is completed|Twenty-four emperors lived there.
+1791|Brandenburg Gate|The Brandenburg Gate in Berlin is completed|Its design was inspired by the gateway to the Acropolis.
+1793|Louvre|The Louvre opens as a public museum|The palace had been a royal residence.
+1800|White House|John Adams becomes the first president to live in the White House|The house was still unfinished.
+1836|Arc de Triomphe|The Arc de Triomphe is completed|Napoleon had commissioned it thirty years earlier.
+1869|Suez Canal|The Suez Canal opens|It links the Mediterranean and the Red Sea.
+1872|Yellowstone National Park|Yellowstone becomes the first national park|President Ulysses S. Grant signed it into law.
+1882|Sagrada Família|Construction of the Sagrada Família begins in Barcelona|Antoni Gaudí took over the project a year later.
+1883|Brooklyn Bridge|The Brooklyn Bridge opens|Emily Roebling oversaw much of its completion.
+1886|Statue of Liberty|The Statue of Liberty is dedicated|It was a gift from the people of France.
+1889|Eiffel Tower|The Eiffel Tower is completed|It was built for the World's Fair and meant to stand for 20 years.
+1894|Tower Bridge|Tower Bridge opens in London|Its two halves lift to let tall ships pass.
+1913|Grand Central Terminal|New York's Grand Central Terminal opens|Its ceiling shows a painted zodiac.
+1914|Panama Canal|The Panama Canal opens|The cargo ship SS Ancon made the first official passage.
+1930|Chrysler Building|The Chrysler Building is completed|Its spire was put together secretly inside the crown.
+1931|Empire State Building|The Empire State Building opens|Construction took about thirteen months.
+1931|Christ the Redeemer (statue)|Christ the Redeemer is completed in Rio de Janeiro|The statue stands 30 meters tall.
+1932|Sydney Harbour Bridge|The Sydney Harbour Bridge opens|Locals call it the Coathanger.
+1936|Hoover Dam|Hoover Dam is completed|It holds back Lake Mead on the Colorado River.
+1937|Golden Gate Bridge|The Golden Gate Bridge opens|Its color is called international orange.
+1959|Solomon R. Guggenheim Museum|The Guggenheim Museum opens in New York|Frank Lloyd Wright designed its spiral ramp.
+1960|Brasília|Brasília becomes the capital of Brazil|The city was built from scratch in under four years.
+1973|Sydney Opera House|The Sydney Opera House opens|Danish architect Jørn Utzon designed it.
+1973|Sears Tower|The Sears Tower in Chicago is completed|It is now called Willis Tower.
+1989|Louvre Pyramid|The glass pyramid at the Louvre is completed|I. M. Pei designed it.
+1994|Channel Tunnel|The Channel Tunnel opens|It runs about 50 kilometers between England and France.
+1997|Guggenheim Museum Bilbao|The Guggenheim Museum Bilbao opens|Frank Gehry covered it in titanium panels.
+2000|Øresund Bridge|The Øresund Bridge links Denmark and Sweden|Part of the crossing runs through a tunnel.
+2010|Burj Khalifa|The Burj Khalifa opens in Dubai|At 828 meters it is the tallest building in the world.
+
+# Arts
+1320|Divine Comedy|Dante completes the Divine Comedy|He died the following year.
+1504|David (Michelangelo)|Michelangelo completes his statue of David|It was carved from a block of marble other sculptors had abandoned.
+1516|Utopia (More book)|Thomas More publishes Utopia|He coined the word from Greek for "no place."
+1605|Don Quixote|The first part of Don Quixote is published|Cervantes published the second part ten years later.
+1623|First Folio|Shakespeare's First Folio is published|Without it, about half of his plays might have been lost.
+1642|The Night Watch|Rembrandt paints The Night Watch|Darkened varnish later made the daytime scene look like night.
+1667|Paradise Lost|John Milton publishes Paradise Lost|Milton was blind and dictated the poem.
+1719|Robinson Crusoe|Robinson Crusoe is published|Daniel Defoe presented it as a true account.
+1726|Gulliver's Travels|Gulliver's Travels is published|Jonathan Swift published it anonymously.
+1742|Messiah (Handel)|Handel's Messiah premieres in Dublin|Handel composed it in about 24 days.
+1755|A Dictionary of the English Language|Samuel Johnson publishes his dictionary|It defined more than 40,000 words.
+1759|Candide|Voltaire publishes Candide|It mocks the idea that all is for the best.
+1786|The Marriage of Figaro|Mozart's The Marriage of Figaro premieres|It opened in Vienna.
+1791|The Magic Flute|Mozart's The Magic Flute premieres|Mozart died less than three months later.
+1813|Pride and Prejudice|Pride and Prejudice is published|Jane Austen's name did not appear on it.
+1818|Frankenstein|Frankenstein is published|Mary Shelley began the story when she was eighteen.
+1824|Symphony No. 9 (Beethoven)|Beethoven's Ninth Symphony premieres|Beethoven was almost completely deaf by then.
+1843|A Christmas Carol|A Christmas Carol is published|Dickens wrote it in about six weeks.
+1844|The Three Musketeers|The Three Musketeers is published|Alexandre Dumas wrote it with Auguste Maquet.
+1847|Jane Eyre|Jane Eyre is published|Charlotte Brontë used the pen name Currer Bell.
+1851|Moby-Dick|Moby-Dick is published|It sold poorly in Herman Melville's lifetime.
+1852|Uncle Tom's Cabin|Uncle Tom's Cabin is published as a book|It was one of the best-selling novels of the century.
+1853|La traviata|Verdi's La traviata premieres|The first performance in Venice was a failure.
+1862|Les Misérables|Les Misérables is published|Victor Hugo wrote much of it in exile on Guernsey.
+1865|Alice's Adventures in Wonderland|Alice's Adventures in Wonderland is published|Lewis Carroll first told the story on a boating trip near Oxford.
+1866|Crime and Punishment|Crime and Punishment is published|Dostoevsky wrote The Gambler in the same year.
+1868|Little Women|Little Women is published|Louisa May Alcott based the sisters on her own family.
+1869|War and Peace|The complete War and Peace is published|Tolstoy's wife Sophia copied out his drafts many times.
+1872|Impression, Sunrise|Monet paints Impression, Sunrise|The painting gave Impressionism its name.
+1875|Carmen|Bizet's Carmen premieres|Bizet died three months later, before it became a hit.
+1876|The Adventures of Tom Sawyer|The Adventures of Tom Sawyer is published|Its best-known scene has Tom persuading friends to whitewash a fence.
+1877|Swan Lake|Swan Lake premieres in Moscow|The first production was poorly received.
+1883|Treasure Island|Treasure Island is published as a book|Robert Louis Stevenson began it from a map he drew with his stepson.
+1886|Strange Case of Dr Jekyll and Mr Hyde|Dr Jekyll and Mr Hyde is published|Robert Louis Stevenson is said to have dreamed part of the plot.
+1887|A Study in Scarlet|Sherlock Holmes appears in his first story|That story was A Study in Scarlet.
+1889|The Starry Night|Van Gogh paints The Starry Night|He painted it from the view at an asylum in Saint-Rémy.
+1890|The Picture of Dorian Gray|The Picture of Dorian Gray is published|It was Oscar Wilde's only novel.
+1892|The Nutcracker|The Nutcracker premieres|Tchaikovsky used the newly invented celesta in its score.
+1893|The Scream|Edvard Munch creates The Scream|Munch made several versions of it.
+1894|The Jungle Book|The Jungle Book is published|Rudyard Kipling wrote it while living in Vermont.
+1896|La bohème|Puccini's La bohème premieres|Toscanini conducted the first performance.
+1897|Dracula|Dracula is published|Bram Stoker never visited Transylvania.
+1900|The Wonderful Wizard of Oz|The Wonderful Wizard of Oz is published|In the book, Dorothy's shoes are silver.
+1902|The Tale of Peter Rabbit|The Tale of Peter Rabbit is published|Beatrix Potter first printed it at her own expense.
+1907|Les Demoiselles d'Avignon|Picasso paints Les Demoiselles d'Avignon|It helped launch Cubism.
+1908|The Wind in the Willows|The Wind in the Willows is published|Kenneth Grahame began it as bedtime stories for his son.
+1913|The Rite of Spring|The Rite of Spring premieres in Paris|The audience famously broke into an uproar.
+1915|The Metamorphosis|Kafka's The Metamorphosis is published|Gregor Samsa wakes to find himself transformed.
+1922|Ulysses (novel)|James Joyce's Ulysses is published|The whole novel takes place on a single day in Dublin.
+1924|Rhapsody in Blue|Gershwin's Rhapsody in Blue premieres|Paul Whiteman's band gave the first performance.
+1925|The Great Gatsby|The Great Gatsby is published|F. Scott Fitzgerald considered calling it Trimalchio.
+1926|Winnie-the-Pooh (book)|Winnie-the-Pooh is published|A. A. Milne based the stories on his son's toys.
+1928|Boléro|Ravel's Boléro premieres|The snare drum repeats the same rhythm throughout.
+1930|American Gothic|Grant Wood paints American Gothic|The models were his dentist and his sister.
+1931|The Persistence of Memory|Dalí paints The Persistence of Memory|The original is only about 24 by 33 centimeters.
+1932|Brave New World|Brave New World is published|Aldous Huxley took the title from Shakespeare's The Tempest.
+1937|The Hobbit|The Hobbit is published|Tolkien said the first line came to him while marking exam papers.
+1937|Guernica (Picasso)|Picasso paints Guernica|It responded to the bombing of a Basque town.
+1939|The Grapes of Wrath|The Grapes of Wrath is published|John Steinbeck followed a family fleeing the Dust Bowl.
+1942|Nighthawks (Hopper)|Edward Hopper paints Nighthawks|The diner has no visible door.
+1943|The Little Prince|The Little Prince is published|Antoine de Saint-Exupéry was a pilot.
+1945|Animal Farm|Animal Farm is published|Several publishers turned it down.
+1949|Nineteen Eighty-Four|Nineteen Eighty-Four is published|George Orwell wrote much of it on the Scottish island of Jura.
+1950|The Lion, the Witch and the Wardrobe|The Lion, the Witch and the Wardrobe is published|C. S. Lewis dedicated it to his goddaughter Lucy.
+1951|The Catcher in the Rye|The Catcher in the Rye is published|It was J. D. Salinger's only full-length novel.
+1952|Charlotte's Web|Charlotte's Web is published|E. B. White kept pigs on his farm in Maine.
+1953|Fahrenheit 451|Fahrenheit 451 is published|Ray Bradbury wrote an early version on a rented typewriter in a library.
+1954|The Fellowship of the Ring|The Fellowship of the Ring is published|Tolkien had wanted The Lord of the Rings in one volume.
+1954|Lord of the Flies|Lord of the Flies is published|William Golding was a schoolteacher.
+1957|The Cat in the Hat|The Cat in the Hat is published|Dr. Seuss used only 236 different words.
+1958|Things Fall Apart|Things Fall Apart is published|Chinua Achebe took the title from a poem by Yeats.
+1960|To Kill a Mockingbird|To Kill a Mockingbird is published|Harper Lee won the Pulitzer Prize for it.
+1962|Campbell's Soup Cans|Andy Warhol exhibits his Campbell's Soup Cans|There were 32 canvases, one for each flavor.
+1964|Charlie and the Chocolate Factory|Charlie and the Chocolate Factory is published|Roald Dahl had been a chocolate taster as a schoolboy.
+1965|Dune (novel)|Dune is published|More than twenty publishers rejected it.
+1967|One Hundred Years of Solitude|One Hundred Years of Solitude is published|Gabriel García Márquez wrote it in Mexico City.
+1969|The Very Hungry Caterpillar|The Very Hungry Caterpillar is published|Eric Carle painted the tissue paper for his collages.
+1979|The Hitchhiker's Guide to the Galaxy (novel)|The Hitchhiker's Guide to the Galaxy is published as a novel|It began as a BBC radio series.
+1985|The Handmaid's Tale|The Handmaid's Tale is published|Margaret Atwood began writing it in West Berlin.
+1997|Harry Potter and the Philosopher's Stone|The first Harry Potter book is published|Bloomsbury printed only 500 hardback copies at first.
+2008|The Hunger Games (novel)|The Hunger Games is published|Suzanne Collins was inspired partly by the myth of Theseus.
+
+# Screen and music
+1902|A Trip to the Moon|Georges Méliès releases A Trip to the Moon|Its capsule famously lands in the eye of the Man in the Moon.
+1927|The Jazz Singer|The Jazz Singer, the first feature film with synchronized speech, is released|It helped end the silent era.
+1927|Metropolis (1927 film)|Fritz Lang's Metropolis is released|Its robot Maria became an icon of science fiction.
+1928|Steamboat Willie|Mickey Mouse debuts in Steamboat Willie|Walt Disney himself voiced Mickey.
+1933|King Kong (1933 film)|King Kong is released|Willis O'Brien animated the ape with stop motion.
+1937|Snow White and the Seven Dwarfs (1937 film)|Snow White and the Seven Dwarfs is released|It was Disney's first full-length animated feature.
+1939|The Wizard of Oz|The Wizard of Oz film is released|The film shifts from sepia to Technicolor.
+1941|Citizen Kane|Citizen Kane is released|Orson Welles was 25 when he made it.
+1942|Casablanca (film)|Casablanca is released|Humphrey Bogart and Ingrid Bergman starred.
+1946|It's a Wonderful Life|It's a Wonderful Life is released|It lost money on its first release.
+1950|Rashomon|Kurosawa's Rashomon is released|It brought Japanese cinema to wide attention in the West.
+1952|Singin' in the Rain|Singin' in the Rain is released|Gene Kelly co-directed it and danced the title number.
+1954|Godzilla (1954 film)|The first Godzilla film is released|Haruo Nakajima played the monster inside a heavy rubber suit.
+1954|Seven Samurai|Seven Samurai is released|It was later remade as The Magnificent Seven.
+1956|Eurovision Song Contest 1956|The first Eurovision Song Contest is held|Switzerland hosted and won.
+1959|Some Like It Hot|Some Like It Hot is released|Marilyn Monroe starred with Tony Curtis and Jack Lemmon.
+1959|Kind of Blue|Miles Davis releases Kind of Blue|It is one of the best-selling jazz albums ever.
+1960|Psycho (1960 film)|Hitchcock's Psycho is released|Bernard Herrmann's shrieking violins scored its most famous scene.
+1962|Dr. No (film)|Dr. No, the first James Bond film, is released|Sean Connery played Bond.
+1963|Doctor Who|Doctor Who first airs on television|The BBC broadcast the first episode in November.
+1964|Mary Poppins (film)|Mary Poppins is released|Julie Andrews won an Oscar for the role.
+1965|The Sound of Music (film)|The Sound of Music film is released|It was filmed around Salzburg, Austria.
+1966|Star Trek: The Original Series|Star Trek first airs on television|The original series ran for three seasons.
+1967|Sgt. Pepper's Lonely Hearts Club Band|The Beatles release Sgt. Pepper's Lonely Hearts Club Band|Its cover shows the band in front of a crowd of famous figures.
+1968|2001: A Space Odyssey|2001: A Space Odyssey is released|Stanley Kubrick wrote it with Arthur C. Clarke.
+1969|Woodstock|The Woodstock festival takes place|It was held on Max Yasgur's dairy farm in New York.
+1969|Sesame Street|Sesame Street first airs|Big Bird and Oscar the Grouch were there from the start.
+1972|The Godfather|The Godfather is released|Marlon Brando played Vito Corleone.
+1973|The Dark Side of the Moon|Pink Floyd release The Dark Side of the Moon|Its cover shows a prism splitting light into a rainbow.
+1975|Jaws (film)|Jaws is released|The crew nicknamed the mechanical shark Bruce.
+1975|Bohemian Rhapsody|"Bohemian Rhapsody" is released|The song runs nearly six minutes.
+1977|Star Wars (film)|The first Star Wars film is released|It opened in just 32 American theaters.
+1977|Saturday Night Fever|Saturday Night Fever is released|The Bee Gees supplied much of its soundtrack.
+1978|Grease (film)|Grease is released|John Travolta and Olivia Newton-John starred.
+1979|Alien (film)|Alien is released|H. R. Giger designed the creature.
+1980|The Empire Strikes Back|The Empire Strikes Back is released|Irvin Kershner directed it.
+1981|MTV|MTV goes on the air|Its first video was "Video Killed the Radio Star."
+1982|Thriller (album)|Michael Jackson releases Thriller|It is widely cited as the best-selling album of all time.
+1982|E.T. the Extra-Terrestrial|E.T. the Extra-Terrestrial is released|Steven Spielberg directed it.
+1984|Ghostbusters|Ghostbusters is released|Dan Aykroyd and Harold Ramis wrote it.
+1985|Back to the Future|Back to the Future is released|The time machine was a DeLorean.
+1985|Live Aid|The Live Aid concerts are held|The main shows were in London and Philadelphia.
+1988|My Neighbor Totoro|My Neighbor Totoro is released|Hayao Miyazaki directed it for Studio Ghibli.
+1989|The Simpsons|The Simpsons premieres as a half-hour series|The family first appeared in shorts on The Tracey Ullman Show.
+1990|Home Alone|Home Alone is released|Chris Columbus directed it from a script by John Hughes.
+1991|Nevermind|Nirvana release Nevermind|The cover shows a baby swimming after a dollar bill.
+1993|Jurassic Park (film)|Jurassic Park is released|Sound designers built the dinosaur roars from real animal sounds.
+1994|The Lion King|The Lion King is released|Elton John and Tim Rice wrote its songs.
+1994|Friends|Friends first airs|It ran for ten seasons.
+1995|Toy Story|Toy Story is released|It was the first fully computer-animated feature film.
+1997|Titanic (1997 film)|James Cameron's Titanic is released|It won eleven Oscars.
+1999|The Matrix|The Matrix is released|It made the "bullet time" camera effect famous.
+2001|Spirited Away|Spirited Away is released|It won the Oscar for best animated feature.
+2001|Shrek|Shrek is released|It won the first Oscar for best animated feature.
+2003|Finding Nemo|Finding Nemo is released|Marlin crosses the ocean to find his son in Sydney.
+2008|Iron Man (2008 film)|Iron Man is released|It launched the Marvel Cinematic Universe.
+2009|Avatar (2009 film)|Avatar is released|It became the highest-grossing film of its time.
+2013|Frozen (2013 film)|Frozen is released|It was loosely inspired by a Hans Christian Andersen tale.
+2019|Parasite (2019 film)|Parasite is released|It was the first non-English-language film to win Best Picture.
+
+# Sport and play
+1851|America's Cup|The first race for the America's Cup is sailed|The schooner America won around the Isle of Wight.
+1863|The Football Association|The Football Association is founded in London|It wrote the first unified rules of soccer.
+1869|1869 Princeton vs. Rutgers football game|The first American college football game is played|Rutgers beat Princeton 6–4.
+1875|Kentucky Derby|The first Kentucky Derby is run|A horse named Aristides won.
+1877|1877 Wimbledon Championship|The first Wimbledon tennis championship is played|Twenty-two men entered.
+1886|World Chess Championship 1886|The first official world chess championship is played|Wilhelm Steinitz won.
+1891|Basketball|James Naismith invents basketball|He used peach baskets as hoops.
+1895|Volleyball|Volleyball is invented|William Morgan first called it mintonette.
+1896|1896 Summer Olympics|The first modern Olympic Games are held in Athens|Fourteen nations took part.
+1897|Boston Marathon|The first Boston Marathon is run|Fifteen runners started.
+1900|Davis Cup|The first Davis Cup is played|The United States beat the British Isles in Boston.
+1903|1903 Tour de France|The first Tour de France is held|Maurice Garin won.
+1903|1903 World Series|The first modern World Series is played|Boston beat Pittsburgh.
+1911|1911 Indianapolis 500|The first Indianapolis 500 is run|Ray Harroun won with a rear-view mirror on his car.
+1924|1924 Winter Olympics|The first Winter Olympics are held in Chamonix|They were only later recognized as the first Winter Games.
+1930|1930 FIFA World Cup|The first FIFA World Cup is held|Uruguay hosted and won.
+1934|Masters Tournament|The first Masters golf tournament is held|It is played at Augusta National every year.
+1935|Monopoly (game)|Parker Brothers begin selling Monopoly|It grew out of Lizzie Magie's Landlord's Game.
+1947|Jackie Robinson|Jackie Robinson breaks Major League Baseball's color line|His number 42 is retired across the league.
+1950|1950 Formula One season|The Formula One world championship begins|Giuseppe Farina was the first champion.
+1954|Roger Bannister|Roger Bannister runs the first mile under four minutes|He finished in 3 minutes 59.4 seconds.
+1960|1960 Summer Paralympics|The first Paralympic Games are held in Rome|About 400 athletes took part.
+1967|Super Bowl I|The first Super Bowl is played|Green Bay beat Kansas City.
+1972|Pong|Pong is released|Atari's arcade game was one of the first video game hits.
+1974|Rubik's Cube|Ernő Rubik invents his cube|It took him about a month to solve his own invention.
+1974|Dungeons & Dragons|Dungeons & Dragons is first published|Gary Gygax and Dave Arneson created it.
+1975|1975 Cricket World Cup|The first men's Cricket World Cup is held|The West Indies won.
+1978|Space Invaders|Space Invaders is released|The aliens sped up because the hardware had less to draw.
+1980|Pac-Man|Pac-Man is released|In Japan it was called Puck Man.
+1980|Miracle on Ice|The US hockey team beats the Soviet Union in the Miracle on Ice|The American team was made up of amateurs.
+1985|Super Mario Bros.|Super Mario Bros. is released|Shigeru Miyamoto designed it for Nintendo.
+1987|1987 Rugby World Cup|The first Rugby World Cup is held|New Zealand won.
+1989|Game Boy|The Game Boy is released|It came bundled with Tetris in many countries.
+1991|1991 FIFA Women's World Cup|The first FIFA Women's World Cup is held|The United States won in China.
+1992|Premier League|The English Premier League begins|Manchester United won the first title.
+1994|PlayStation (console)|The first PlayStation is released|It launched in Japan in December.
+1996|Pokémon Red and Blue|The first Pokémon games are released|They came out in Japan for the Game Boy.
+2006|Wii|The Wii is released|Its motion-sensing remote drew in many new players.
+2008|2008 Summer Olympics|Usain Bolt wins his first Olympic sprint titles in Beijing|He won the 100 meters in a world record 9.69 seconds.
+2011|Minecraft|Minecraft gets its full official release|Markus Persson had shared an early version two years earlier.
+
+# Disasters
+79|Eruption of Mount Vesuvius in 79 AD|Vesuvius buries Pompeii|Pliny the Younger left an eyewitness account.
+1556|1556 Shaanxi earthquake|The deadliest earthquake on record strikes Shaanxi, China|Records of the time put the toll at about 830,000.
+1815|1815 eruption of Mount Tambora|Mount Tambora erupts in Indonesia|It caused the following "year without a summer."
+1871|Great Chicago Fire|The Great Chicago Fire destroys much of the city|Legend blamed a cow, but the cause is unknown.
+1883|1883 eruption of Krakatoa|Krakatoa erupts|The blast was heard nearly 5,000 kilometers away.
+1889|Johnstown Flood|The Johnstown Flood devastates a Pennsylvania town|A neglected dam upstream gave way.
+1906|1906 San Francisco earthquake|An earthquake and fire devastate San Francisco|Fires caused most of the damage.
+1908|Tunguska event|The Tunguska explosion flattens a Siberian forest|It was probably caused by an asteroid or comet bursting in the air.
+1912|Sinking of the Titanic|The Titanic sinks|More than 1,500 people died on its maiden voyage.
+1923|1923 Great Kantō earthquake|The Great Kantō earthquake strikes Tokyo and Yokohama|Fires spread through both cities.
+1937|Hindenburg disaster|The airship Hindenburg catches fire in New Jersey|The disaster ended the age of passenger airships.
+1952|Great Smog of London|The Great Smog blankets London|It led to Britain's Clean Air Act.
+1960|1960 Valdivia earthquake|The strongest earthquake ever recorded strikes Chile|It measured about magnitude 9.5.
+1980|1980 eruption of Mount St. Helens|Mount St. Helens erupts|The eruption took about 400 meters off the mountain's height.
+1986|Chernobyl disaster|The Chernobyl nuclear disaster occurs|The nearby city of Pripyat was abandoned.
+1986|Space Shuttle Challenger disaster|The Space Shuttle Challenger breaks apart after launch|A failed rubber seal in cold weather was blamed.
+2004|2004 Indian Ocean earthquake and tsunami|A tsunami strikes coasts around the Indian Ocean|Waves reached as far as the coast of East Africa.
+2005|Hurricane Katrina|Hurricane Katrina strikes New Orleans|Levee failures flooded most of the city.
+2011|2011 Tōhoku earthquake and tsunami|An earthquake and tsunami strike northeastern Japan|The disaster crippled the Fukushima Daiichi nuclear plant.
+
+# World history
+313|Edict of Milan|The Edict of Milan grants tolerance to Christians in the Roman Empire|Constantine and Licinius agreed on it.
+380|Edict of Thessalonica|Christianity becomes the state religion of the Roman Empire|Theodosius I issued the edict.
+618|Tang dynasty|The Tang dynasty is founded in China|Its era is remembered as a golden age of Chinese poetry.
+751|Battle of Talas|Abbasid and Tang armies clash at the Battle of Talas|The battle checked Tang expansion into Central Asia.
+793|Viking Age|Vikings raid the monastery at Lindisfarne|The raid is often taken as the start of the Viking Age.
+868|Diamond Sutra|The Diamond Sutra, the oldest dated printed book, is made in China|It is a scroll about five meters long.
+960|Song dynasty|The Song dynasty is founded in China|Paper money and movable type spread under the Song.
+1086|Domesday Book|The Domesday Book survey of England is completed|William the Conqueror ordered it.
+1088|University of Bologna|The University of Bologna is founded|That is the traditional date for what is often called the oldest university in the West.
+1187|Battle of Hattin|Saladin wins the Battle of Hattin|He took Jerusalem a few months later.
+1258|Siege of Baghdad|The Mongols sack Baghdad|The fall of the city ended the Abbasid caliphate there.
+1291|Federal Charter of 1291|Three Swiss cantons form an alliance|Switzerland dates its founding to this pact.
+1324|Mansa Musa|Mansa Musa of Mali makes his pilgrimage to Mecca|His lavish spending of gold in Cairo was talked about for years.
+1325|Tenochtitlan|The Aztecs found Tenochtitlan|Legend says they chose the spot where an eagle perched on a cactus.
+1337|Hundred Years' War|The Hundred Years' War begins|It actually lasted 116 years.
+1392|Joseon|The Joseon dynasty is founded in Korea|It ruled for more than five centuries.
+1443|Hangul|King Sejong creates the Korean alphabet, Hangul|It was designed so ordinary people could learn to read easily.
+1485|Battle of Bosworth Field|Richard III is killed at Bosworth Field|Henry Tudor took the crown as Henry VII.
+1494|Treaty of Tordesillas|Spain and Portugal divide the newly found world at Tordesillas|The line helped give Brazil to Portugal.
+1534|Act of Supremacy 1534|Henry VIII becomes head of the Church of England|The Act of Supremacy broke with Rome.
+1571|Battle of Lepanto|The Holy League defeats the Ottoman fleet at Lepanto|Cervantes was wounded in the battle.
+1582|Gregorian calendar|The Gregorian calendar is introduced|Ten days were skipped that October.
+1598|Edict of Nantes|The Edict of Nantes grants rights to French Protestants|Henry IV issued it.
+1600|East India Company|The English East India Company is founded|Elizabeth I granted its charter.
+1602|Dutch East India Company|The Dutch East India Company is founded|It sold shares to the public and is often seen as an early multinational.
+1603|Union of the Crowns|James VI of Scotland becomes king of England|He succeeded Elizabeth I.
+1613|Michael of Russia|Michael Romanov becomes tsar|His dynasty ruled Russia for three centuries.
+1619|First Africans in Virginia|The first recorded enslaved Africans arrive in Virginia|An English privateer brought them to Point Comfort.
+1636|Harvard University|Harvard University is founded|It is the oldest institution of higher learning in the United States.
+1652|Jan van Riebeeck|The Dutch found a settlement at the Cape of Good Hope|It grew into Cape Town.
+1694|Bank of England|The Bank of England is founded|It was set up to lend the government money for war against France.
+1709|Battle of Poltava|Peter the Great defeats Sweden at Poltava|The battle marked Russia's rise as a great power.
+1740|Frederick the Great|Frederick the Great becomes king of Prussia|He soon seized Silesia from Austria.
+1762|Catherine the Great|Catherine the Great becomes empress of Russia|She took the throne after her husband was overthrown.
+1764|Spinning jenny|James Hargreaves invents the spinning jenny|It let one worker spin many threads at once.
+1793|Execution of Louis XVI|Louis XVI is executed|He was guillotined in Paris.
+1795|Third Partition of Poland|Poland disappears from the map in the Third Partition|Russia, Prussia, and Austria divided it.
+1799|Rosetta Stone|The Rosetta Stone is found in Egypt|Its three scripts helped scholars read hieroglyphs.
+1807|Slave Trade Act 1807|Britain abolishes the slave trade|William Wilberforce had campaigned for it for years.
+1810|Cry of Dolores|The Cry of Dolores starts Mexico's war of independence|Miguel Hidalgo rang his church bell to call people to rise.
+1814|Burning of Washington|British troops burn the White House|A portrait of George Washington was rescued before the house burned.
+1816|Argentine Declaration of Independence|Argentina declares independence|The declaration was made in Tucumán.
+1819|Founding of modern Singapore|Stamford Raffles establishes a British trading post in Singapore|It grew quickly as a free port.
+1825|Decembrist revolt|The Decembrist revolt fails in Russia|Army officers led troops into Senate Square in Saint Petersburg.
+1825|Bolivian War of Independence|Bolivia becomes independent|The country is named after Simón Bolívar.
+1829|Metropolitan Police|London's Metropolitan Police is founded|Its officers came to be called bobbies after Sir Robert Peel.
+1832|London Conference of 1832|Greece is recognized as an independent kingdom|Otto of Bavaria became its first king.
+1839|Daguerreotype|The daguerreotype photographic process is announced|France acquired the rights and opened the process to the world.
+1845|Great Famine (Ireland)|The Great Famine begins in Ireland|A blight destroyed the potato crop.
+1845|Texas annexation|The United States annexes Texas|Texas had been an independent republic for nearly ten years.
+1847|Liberian Declaration of Independence|Liberia declares independence|It was founded by free African Americans.
+1851|Great Exhibition|The Great Exhibition opens in London's Crystal Palace|It drew about six million visits.
+1858|Government of India Act 1858|The British Crown takes over the government of India|The East India Company's rule ended.
+1864|First Geneva Convention|The first Geneva Convention protects wounded soldiers|Henry Dunant's campaigning inspired both the treaty and the Red Cross.
+1865|Thirteenth Amendment to the United States Constitution|The Thirteenth Amendment abolishes slavery in the United States|It was ratified in December.
+1870|Capture of Rome|Italian troops take Rome|Rome became Italy's capital the next year.
+1879|Battle of Isandlwana|A Zulu army defeats the British at Isandlwana|The Zulu army overwhelmed a British camp.
+1884|Berlin Conference|The Berlin Conference on the colonization of Africa opens|No African representatives were invited.
+1885|Indian National Congress|The Indian National Congress is founded|Its first session was held in Bombay.
+1888|Lei Áurea|Brazil abolishes slavery|It was the last country in the Americas to do so.
+1889|Proclamation of the Republic (Brazil)|Brazil becomes a republic|Emperor Pedro II went into exile.
+1899|Second Boer War|The Second Boer War begins in South Africa|Britain fought the Transvaal and the Orange Free State.
+1904|Entente Cordiale|Britain and France sign the Entente Cordiale|It settled long-running colonial disputes.
+1905|1905 Russian Revolution|Revolution breaks out in Russia after Bloody Sunday|Tsar Nicholas II agreed to create an elected Duma.
+1905|Dissolution of the union between Norway and Sweden|Norway peacefully leaves its union with Sweden|Prince Carl of Denmark became King Haakon VII.
+1908|Young Turk Revolution|The Young Turk Revolution restores the Ottoman constitution|The revolt began in Macedonia.
+1910|Japan–Korea Treaty of 1910|Japan annexes Korea|Japanese rule lasted 35 years.
+1912|Republic of China (1912–1949)|The Republic of China is established|Sun Yat-sen was its provisional first president.
+1913|Federal Reserve|The US Federal Reserve is created|Woodrow Wilson signed the act.
+1917|Balfour Declaration|The Balfour Declaration supports a Jewish national home in Palestine|It took the form of a short letter to Lord Rothschild.
+1917|Finnish Declaration of Independence|Finland declares independence from Russia|The declaration came weeks after the Bolshevik revolution.
+1918|Second Polish Republic|Poland regains independence|Poland had been absent from the map for 123 years.
+1922|March on Rome|Mussolini takes power in Italy|The March on Rome pressured the king to appoint him.
+1922|Unilateral Declaration of Egyptian Independence|Egypt gains nominal independence from Britain|Britain kept control of the Suez Canal.
+1925|Reza Shah|Reza Shah founds the Pahlavi dynasty in Iran|He had been an officer in the Persian Cossack Brigade.
+1932|Unification of Saudi Arabia|The Kingdom of Saudi Arabia is proclaimed|Ibn Saud united his realms under the new name.
+1933|New Deal|Franklin Roosevelt launches the New Deal|A burst of laws passed in his first hundred days in office.
+1945|Proclamation of Indonesian Independence|Indonesia proclaims independence|Sukarno and Mohammad Hatta read the proclamation in Jakarta.
+1946|Treaty of Manila (1946)|The Philippines gains independence from the United States|The United States recognized its independence on July 4.
+1948|Universal Declaration of Human Rights|The Universal Declaration of Human Rights is adopted|Eleanor Roosevelt chaired the drafting committee.
+1948|National Health Service|Britain's National Health Service begins|Health minister Aneurin Bevan led its creation.
+1950|Constitution of India|India becomes a republic|January 26 is celebrated as Republic Day.
+1954|Battle of Dien Bien Phu|Vietnamese forces defeat the French at Dien Bien Phu|The defeat ended French rule in Indochina.
+1954|Brown v. Board of Education|The US Supreme Court rules school segregation unconstitutional|The decision in Brown v. Board of Education was unanimous.
+1955|Bandung Conference|Asian and African nations meet at the Bandung Conference|Delegates from 29 governments met in Indonesia.
+1955|Warsaw Pact|The Warsaw Pact is formed|It was the Soviet bloc's answer to NATO.
+1957|Treaty of Rome|The Treaty of Rome creates the European Economic Community|Six countries signed it.
+1960|Year of Africa|Seventeen African countries become independent in the Year of Africa|Most had been French colonies.
+1963|Organisation of African Unity|The Organisation of African Unity is founded|It was founded in Addis Ababa.
+1963|Kenya|Kenya becomes independent|Jomo Kenyatta became its first prime minister.
+1967|Six-Day War|The Six-Day War is fought|Israel captured the Sinai, Gaza, the West Bank, and the Golan Heights.
+1967|ASEAN|ASEAN is founded in Southeast Asia|Five countries signed the Bangkok Declaration.
+1971|United Arab Emirates|The United Arab Emirates is formed|Six emirates joined at first and a seventh followed weeks later.
+1973|1973 oil crisis|The Arab oil embargo sets off an energy crisis|Oil prices roughly quadrupled within months.
+1975|Angolan War of Independence|Angola becomes independent from Portugal|A civil war lasting decades followed.
+1978|Camp David Accords|Egypt and Israel sign the Camp David Accords|US president Jimmy Carter hosted the talks.
+1979|Soviet–Afghan War|The Soviet Union invades Afghanistan|The occupation lasted more than nine years.
+1979|Margaret Thatcher|Margaret Thatcher becomes Britain's first woman prime minister|She held office for eleven years.
+1986|People Power Revolution|The People Power Revolution ousts Ferdinand Marcos in the Philippines|Corazon Aquino became president.
+1989|Velvet Revolution|The Velvet Revolution ends communist rule in Czechoslovakia|Playwright Václav Havel became president.
+1990|Namibia|Namibia becomes independent|Sam Nujoma became its first president.
+1992|Maastricht Treaty|The Maastricht Treaty creating the European Union is signed|It paved the way for the euro.
+1993|Oslo I Accord|Israel and the PLO sign the first Oslo Accord|It was signed on the White House lawn.
+1998|Good Friday Agreement|The Good Friday Agreement is signed in Northern Ireland|Voters in both parts of Ireland approved it.
+1999|Transfer of sovereignty over Macau|Portugal hands Macau back to China|Portuguese traders had settled there in the 1550s.
+2002|East Timor|East Timor becomes independent|Also called Timor-Leste, it had been occupied by Indonesia.
+2006|2006 Montenegrin independence referendum|Montenegro votes for independence|The vote ended its union with Serbia.
+2013|Pope Francis|Pope Francis is elected|He was the first pope from the Americas.

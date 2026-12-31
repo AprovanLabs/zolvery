@@ -1,0 +1,49 @@
+[
+  {
+    "ask": "How many square meters of cropland does South Africa have per person?",
+    "unit": "square meters",
+    "answer": 1920,
+    "topic": "Earth",
+    "steps": [
+      "About 9.89% of South Africa's 1.21 million square kilometers is arable cropland.",
+      "South Africa has about 62.4 million people.",
+      "Each square kilometer is a million square meters."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "At three meals each, how many meals are eaten in Morocco in a week?",
+    "unit": "meals",
+    "answer": 784000000,
+    "topic": "People",
+    "steps": [
+      "Morocco has about 37.3 million people.",
+      "Three meals a day is 21 a week per person."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many dollars a day would you have to spend to use up a billion dollars in 50 years?",
+    "unit": "dollars",
+    "answer": 54800,
+    "topic": "Money",
+    "steps": ["50 years is about 18,260 days.", "Divide a billion dollars by that."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many phone charges take as much energy as running a 2,000-watt kettle for one hour?",
+    "unit": "charges",
+    "answer": 133,
+    "topic": "Everyday",
+    "steps": ["The kettle uses 2,000 watt-hours.", "A phone battery holds about 15 watt-hours."],
+    "source": "Typical smartphone battery capacity"
+  },
+  {
+    "ask": "About how many US quarters weigh as much as a blue whale?",
+    "unit": "quarters",
+    "answer": 26500000,
+    "topic": "Measure",
+    "steps": ["A blue whale weighs about 150 tonnes.", "One quarter weighs about 5.67 grams."],
+    "source": "NOAA; US Mint"
+  }
+]

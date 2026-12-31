@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="16" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Past the Obvious</title>
+  <circle cx="58" cy="176" r="34"/>
+  <path d="M70 124C84 70 130 52 168 70" fill="none" stroke-dasharray="4 30"/>
+  <path d="M184 92l16 34 38 5-28 26 7 38-33-19-33 19 7-38-28-26 38-5z" fill="#c3a6ff"/>
+</svg>

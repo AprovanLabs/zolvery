@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Galileo discovers Jupiter's four largest moons",
+    "year": 1610,
+    "topic": "Science",
+    "note": "Io, Europa, Ganymede, and Callisto are named for figures in Greek myth."
+  },
+  {
+    "event": "The Wind in the Willows is published",
+    "year": 1908,
+    "topic": "Arts",
+    "note": "Kenneth Grahame began it as bedtime stories for his son."
+  },
+  {
+    "event": "The wreck of the Titanic is found",
+    "year": 1985,
+    "topic": "Exploration",
+    "note": "A French and American expedition found it about 3,800 meters down."
+  },
+  {
+    "event": "Māori chiefs and the British Crown sign the Treaty of Waitangi",
+    "year": 1840,
+    "topic": "World history",
+    "note": "The English and Māori versions of the treaty differ in meaning."
+  },
+  {
+    "event": "Sesame Street first airs",
+    "year": 1969,
+    "topic": "Screen and music",
+    "note": "Big Bird and Oscar the Grouch were there from the start."
+  }
+]

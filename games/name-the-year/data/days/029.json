@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Pride and Prejudice is published",
+    "year": 1813,
+    "topic": "Arts",
+    "note": "Jane Austen's name did not appear on it."
+  },
+  {
+    "event": "The Great Schism divides the churches of Rome and Constantinople",
+    "year": 1054,
+    "topic": "World history",
+    "note": "A papal envoy and the patriarch excommunicated each other."
+  },
+  {
+    "event": "King Kong is released",
+    "year": 1933,
+    "topic": "Screen and music",
+    "note": "Willis O'Brien animated the ape with stop motion."
+  },
+  {
+    "event": "Intel releases the first commercial microprocessor",
+    "year": 1971,
+    "topic": "Science",
+    "note": "The Intel 4004 was designed for a calculator."
+  },
+  {
+    "event": "The Burj Khalifa opens in Dubai",
+    "year": 2010,
+    "topic": "Landmarks",
+    "note": "At 828 meters it is the tallest building in the world."
+  }
+]

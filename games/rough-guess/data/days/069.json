@@ -1,0 +1,54 @@
+[
+  {
+    "ask": "How many times would the people of Sweden fill Wembley Stadium?",
+    "unit": "times",
+    "answer": 117,
+    "topic": "People",
+    "steps": [
+      "Sweden has about 10.5 million people.",
+      "Wembley Stadium in London holds 90,000 people."
+    ],
+    "source": "World Bank, World Development Indicators 2022; Wembley Stadium capacity"
+  },
+  {
+    "ask": "How many laps of a standard 400 m running track make up a marathon?",
+    "unit": "laps",
+    "answer": 105,
+    "topic": "Sport",
+    "steps": ["A marathon is 42,195 m.", "Divide by 400."],
+    "source": "World Athletics"
+  },
+  {
+    "ask": "How many bathtubs could the flow of the Rhine fill in one minute?",
+    "unit": "bathtubs",
+    "answer": 920000,
+    "topic": "Earth",
+    "steps": [
+      "The Rhine carries about 2,300 cubic meters a second, each 1,000 liters.",
+      "A bath takes about 150 liters."
+    ],
+    "source": "US Geological Survey and Britannica average flows; bathtub about 150 liters"
+  },
+  {
+    "ask": "How many hours would a garden hose take to fill an Olympic swimming pool?",
+    "unit": "hours",
+    "answer": 1190,
+    "topic": "Measure",
+    "steps": [
+      "An Olympic pool holds about 2.5 million liters.",
+      "A garden hose delivers roughly 35 liters a minute."
+    ],
+    "source": "World Aquatics pool rules; typical hose flow"
+  },
+  {
+    "ask": "In 2022, how many passengers did airlines based in Mexico carry on an average day?",
+    "unit": "passengers",
+    "answer": 192000,
+    "topic": "Travel",
+    "steps": [
+      "Carriers registered in Mexico flew about 70.2 million passengers in 2022.",
+      "Divide by 365 days."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  }
+]

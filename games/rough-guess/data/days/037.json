@@ -1,0 +1,53 @@
+[
+  {
+    "ask": "How many times does an LP record turn while playing a 20-minute side?",
+    "unit": "turns",
+    "answer": 667,
+    "topic": "Everyday",
+    "steps": ["An LP spins at 33.3 revolutions a minute.", "Multiply by 20."],
+    "source": "Standard LP speed"
+  },
+  {
+    "ask": "How many times would a car wheel turn while covering the distance from Addis Ababa to Nairobi?",
+    "unit": "turns",
+    "answer": 585000,
+    "topic": "Travel",
+    "steps": [
+      "Addis Ababa and Nairobi are about 1,170 km apart in a straight line.",
+      "A typical car tire rolls about 2 meters per turn."
+    ],
+    "source": "Great-circle distance between the cities; tire about 2 m around"
+  },
+  {
+    "ask": "If every baby born in Canada in one year later joined a class of 25, how many classrooms would they need?",
+    "unit": "classrooms",
+    "answer": 14200,
+    "topic": "People",
+    "steps": [
+      "Canada has about 39 million people.",
+      "About 9.1 births per 1,000 people makes 354,000 a year.",
+      "Divide by 25."
+    ],
+    "source": "World Bank, World Development Indicators 2022; 25 pupils per class assumed"
+  },
+  {
+    "ask": "How many square meters of forest does Ghana have per person?",
+    "unit": "square meters",
+    "answer": 2100,
+    "topic": "Earth",
+    "steps": [
+      "Ghana has about 69,500 square kilometers of forest.",
+      "Each square kilometer is a million square meters.",
+      "Ghana has about 33.1 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "Adding up every hair on one head, about how many kilometers of hair grow in a year?",
+    "unit": "kilometers",
+    "answer": 15,
+    "topic": "Body",
+    "steps": ["A head has around 100,000 hairs.", "Each grows about 15 cm a year."],
+    "source": "American Academy of Dermatology"
+  }
+]

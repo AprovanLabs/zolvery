@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Ford Model T goes on sale",
+    "year": 1908,
+    "topic": "Science",
+    "note": "More than 15 million were built."
+  },
+  {
+    "event": "Some Like It Hot is released",
+    "year": 1959,
+    "topic": "Screen and music",
+    "note": "Marilyn Monroe starred with Tony Curtis and Jack Lemmon."
+  },
+  {
+    "event": "Little Women is published",
+    "year": 1868,
+    "topic": "Arts",
+    "note": "Louisa May Alcott based the sisters on her own family."
+  },
+  {
+    "event": "Three Swiss cantons form an alliance",
+    "year": 1291,
+    "topic": "World history",
+    "note": "Switzerland dates its founding to this pact."
+  },
+  {
+    "event": "Concorde begins passenger flights",
+    "year": 1976,
+    "topic": "Technology",
+    "note": "It crossed the Atlantic in about three and a half hours."
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Nelson Mandela is elected president of South Africa",
+    "year": 1994,
+    "topic": "World history",
+    "note": "It followed South Africa's first national election open to citizens of all races."
+  },
+  {
+    "event": "The Treaty of Rome creates the European Economic Community",
+    "year": 1957,
+    "topic": "World history",
+    "note": "Six countries signed it."
+  },
+  {
+    "event": "Norway peacefully leaves its union with Sweden",
+    "year": 1905,
+    "topic": "World history",
+    "note": "Prince Carl of Denmark became King Haakon VII."
+  },
+  {
+    "event": "James VI of Scotland becomes king of England",
+    "year": 1603,
+    "topic": "World history",
+    "note": "He succeeded Elizabeth I."
+  },
+  {
+    "event": "The Brooklyn Bridge opens",
+    "year": 1883,
+    "topic": "Landmarks",
+    "note": "Emily Roebling oversaw much of its completion."
+  }
+]

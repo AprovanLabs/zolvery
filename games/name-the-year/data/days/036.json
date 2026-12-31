@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first Super Bowl is played",
+    "year": 1967,
+    "topic": "Sport and play",
+    "note": "Green Bay beat Kansas City."
+  },
+  {
+    "event": "The Mayflower's passengers sign the Mayflower Compact",
+    "year": 1620,
+    "topic": "Exploration",
+    "note": "They agreed on rules for their colony before going ashore."
+  },
+  {
+    "event": "The Decembrist revolt fails in Russia",
+    "year": 1825,
+    "topic": "World history",
+    "note": "Army officers led troops into Senate Square in Saint Petersburg."
+  },
+  {
+    "event": "The Hitchhiker's Guide to the Galaxy is published as a novel",
+    "year": 1979,
+    "topic": "Arts",
+    "note": "It began as a BBC radio series."
+  },
+  {
+    "event": "Marconi sends the first radio signal across the Atlantic",
+    "year": 1901,
+    "topic": "Technology",
+    "note": "The signal was the Morse code letter S."
+  }
+]

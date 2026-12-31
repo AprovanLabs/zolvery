@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Singapore becomes an independent country",
+    "year": 1965,
+    "topic": "World history",
+    "note": "It had joined Malaysia less than two years earlier."
+  },
+  {
+    "event": "Alessandro Volta invents the electric battery",
+    "year": 1800,
+    "topic": "Science",
+    "note": "His pile stacked discs of zinc and copper."
+  },
+  {
+    "event": "The Hobbit is published",
+    "year": 1937,
+    "topic": "Arts",
+    "note": "Tolkien said the first line came to him while marking exam papers."
+  },
+  {
+    "event": "The Wii is released",
+    "year": 2006,
+    "topic": "Sport and play",
+    "note": "Its motion-sensing remote drew in many new players."
+  },
+  {
+    "event": "Tenochtitlan falls to Hernán Cortés and his allies",
+    "year": 1521,
+    "topic": "World history",
+    "note": "Mexico City was built on the ruins of the Aztec capital."
+  }
+]

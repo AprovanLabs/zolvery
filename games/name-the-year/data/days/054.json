@@ -1,0 +1,32 @@
+[
+  {
+    "event": "King John seals Magna Carta at Runnymede",
+    "year": 1215,
+    "topic": "World history",
+    "note": "Rebel barons forced the king to accept limits on his power."
+  },
+  {
+    "event": "The Football Association is founded in London",
+    "year": 1863,
+    "topic": "Sport and play",
+    "note": "It wrote the first unified rules of soccer."
+  },
+  {
+    "event": "The Catcher in the Rye is published",
+    "year": 1951,
+    "topic": "Arts",
+    "note": "It was J. D. Salinger's only full-length novel."
+  },
+  {
+    "event": "Michael Jackson releases Thriller",
+    "year": 1982,
+    "topic": "Screen and music",
+    "note": "It is widely cited as the best-selling album of all time."
+  },
+  {
+    "event": "The Sydney Harbour Bridge opens",
+    "year": 1932,
+    "topic": "Landmarks",
+    "note": "Locals call it the Coathanger."
+  }
+]

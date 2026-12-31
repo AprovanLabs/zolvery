@@ -1,0 +1,56 @@
+[
+  {
+    "ask": "How many square meters of forest does Norway have per person?",
+    "unit": "square meters",
+    "answer": 22200,
+    "topic": "Earth",
+    "steps": [
+      "Norway has about 121,000 square kilometers of forest.",
+      "Each square kilometer is a million square meters.",
+      "Norway has about 5.46 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "Watching one 45-minute episode a day, how many full days of viewing is that in 10 years?",
+    "unit": "days",
+    "answer": 114,
+    "topic": "Time",
+    "steps": ["That is about 164,000 minutes.", "Divide by 1,440 minutes in a day."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "About how many red blood cells are in one adult body?",
+    "unit": "cells",
+    "answer": 25000000000000,
+    "topic": "Body",
+    "steps": [
+      "An adult has about 5 liters of blood.",
+      "Each liter holds about 5 trillion red cells."
+    ],
+    "source": "MedlinePlus, red blood cell count"
+  },
+  {
+    "ask": "Flying nonstop at 80 km/h like a racing pigeon, how many hours would the trip from Nairobi to Lagos take?",
+    "unit": "hours",
+    "answer": 47.6,
+    "topic": "Travel",
+    "steps": [
+      "Nairobi and Lagos are about 3,810 km apart in a straight line.",
+      "Divide by 80 km each hour."
+    ],
+    "source": "Great-circle distance between the cities"
+  },
+  {
+    "ask": "Driving nonstop at 100 km/h, how many days would one lap around the equator of Venus take?",
+    "unit": "days",
+    "answer": 15.8,
+    "topic": "Space",
+    "steps": [
+      "Venus is about 12,104 km across.",
+      "Its equator is about 38,000 km around.",
+      "At 100 km/h you cover 2,400 km a day."
+    ],
+    "source": "NASA planetary fact sheets"
+  }
+]

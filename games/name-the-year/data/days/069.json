@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Romulus Augustulus, the last Western Roman emperor, is deposed",
+    "year": 476,
+    "topic": "World history",
+    "note": "The Germanic commander Odoacer then ruled Italy."
+  },
+  {
+    "event": "Hitchcock's Psycho is released",
+    "year": 1960,
+    "topic": "Screen and music",
+    "note": "Bernard Herrmann's shrieking violins scored its most famous scene."
+  },
+  {
+    "event": "Facebook is launched",
+    "year": 2004,
+    "topic": "Technology",
+    "note": "It began as a site for Harvard students."
+  },
+  {
+    "event": "Howard Carter opens Tutankhamun's tomb",
+    "year": 1922,
+    "topic": "Exploration",
+    "note": "Asked if he could see anything, Carter answered, \"Yes, wonderful things.\""
+  },
+  {
+    "event": "Monet paints Impression, Sunrise",
+    "year": 1872,
+    "topic": "Arts",
+    "note": "The painting gave Impressionism its name."
+  }
+]

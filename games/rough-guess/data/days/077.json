@@ -1,0 +1,48 @@
+[
+  {
+    "ask": "How many minutes would a sound take to travel from Oslo to Rome?",
+    "unit": "minutes",
+    "answer": 97.7,
+    "topic": "Travel",
+    "steps": [
+      "Oslo and Rome are about 2,010 km apart in a straight line.",
+      "Sound covers about 20.6 km a minute in air."
+    ],
+    "source": "Great-circle distance between the cities; speed of sound 343 m/s"
+  },
+  {
+    "ask": "How many round trips from Earth to the Sun add up to one light-year?",
+    "unit": "round trips",
+    "answer": 31600,
+    "topic": "Space",
+    "steps": [
+      "A light-year is about 9.46 trillion km.",
+      "A round trip to the Sun is about 300 million km."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many giraffes stacked up would match the height of Mount Everest?",
+    "unit": "giraffes",
+    "answer": 1770,
+    "topic": "Measure",
+    "steps": ["Mount Everest is about 8,849 m tall.", "An adult giraffe stands about 5 m tall."],
+    "source": "Nepal and China survey, 2020; San Diego Zoo"
+  },
+  {
+    "ask": "Counting one person per second without stopping, how many days would it take to count everyone in South Africa?",
+    "unit": "days",
+    "answer": 722,
+    "topic": "People",
+    "steps": ["South Africa has about 62.4 million people.", "A day has 86,400 seconds."],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "Using 50 sheets a day, how many kilometers of toilet paper does one person use in 50 years?",
+    "unit": "kilometers",
+    "answer": 91.3,
+    "topic": "Everyday",
+    "steps": ["That is about 912,000 sheets.", "Each sheet is about 10 cm long."],
+    "source": "Standard sheet size of about 10 cm"
+  }
+]

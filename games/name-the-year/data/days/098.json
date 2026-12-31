@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The United States buys Alaska from Russia",
+    "year": 1867,
+    "topic": "World history",
+    "note": "The price was 7.2 million dollars."
+  },
+  {
+    "event": "South Sudan becomes independent",
+    "year": 2011,
+    "topic": "World history",
+    "note": "Juba became its capital."
+  },
+  {
+    "event": "Brazil becomes a republic",
+    "year": 1889,
+    "topic": "World history",
+    "note": "Emperor Pedro II went into exile."
+  },
+  {
+    "event": "The United Nations is founded",
+    "year": 1945,
+    "topic": "World history",
+    "note": "It began with 51 member countries."
+  },
+  {
+    "event": "Tokugawa Ieyasu wins the Battle of Sekigahara",
+    "year": 1600,
+    "topic": "World history",
+    "note": "The victory cleared his way to become shogun of Japan."
+  }
+]

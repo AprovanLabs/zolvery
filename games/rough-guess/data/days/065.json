@@ -1,0 +1,48 @@
+[
+  {
+    "ask": "How many 180-seat jets would it take to seat everyone in Bangladesh at once?",
+    "unit": "jets",
+    "answer": 941000,
+    "topic": "People",
+    "steps": ["Bangladesh has about 169 million people.", "Divide by 180 seats per jet."],
+    "source": "World Bank, World Development Indicators 2022; 180-seat jet assumed"
+  },
+  {
+    "ask": "About how many Earths would fit inside Jupiter by volume?",
+    "unit": "Earths",
+    "answer": 1410,
+    "topic": "Space",
+    "steps": [
+      "Jupiter is about 11.2 times as wide as Earth.",
+      "Volume grows with the cube of width."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many marathons would equal the length of the Amazon River?",
+    "unit": "marathons",
+    "answer": 152,
+    "topic": "Earth",
+    "steps": ["The Amazon River is about 6,400 km long.", "A marathon is 42.195 km."],
+    "source": "Encyclopaedia Britannica"
+  },
+  {
+    "ask": "Cycling 5 hours a day at a steady pace, how many days would the distance from Dallas to Calgary take?",
+    "unit": "days",
+    "answer": 24.7,
+    "topic": "Travel",
+    "steps": [
+      "Dallas and Calgary are about 2,470 km apart in a straight line.",
+      "At 20 km/h for 5 hours you cover 100 km a day."
+    ],
+    "source": "Great-circle distance between the cities; cycling pace of 20 km/h"
+  },
+  {
+    "ask": "About how many breaths does an adult take in 100 days?",
+    "unit": "breaths",
+    "answer": 2160000,
+    "topic": "Body",
+    "steps": ["About 15 breaths a minute is roughly 21,600 a day.", "Count that over 100 days."],
+    "source": "Cleveland Clinic"
+  }
+]

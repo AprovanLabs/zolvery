@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Adventures of Tom Sawyer is published",
+    "year": 1876,
+    "topic": "Arts",
+    "note": "Its best-known scene has Tom persuading friends to whitewash a fence."
+  },
+  {
+    "event": "Mickey Mouse debuts in Steamboat Willie",
+    "year": 1928,
+    "topic": "Screen and music",
+    "note": "Walt Disney himself voiced Mickey."
+  },
+  {
+    "event": "Mount St. Helens erupts",
+    "year": 1980,
+    "topic": "Disasters",
+    "note": "The eruption took about 400 meters off the mountain's height."
+  },
+  {
+    "event": "Thor Heyerdahl crosses the Pacific on the raft Kon-Tiki",
+    "year": 1947,
+    "topic": "Exploration",
+    "note": "The balsa raft drifted and sailed from Peru to Polynesia."
+  },
+  {
+    "event": "The Dutch East India Company is founded",
+    "year": 1602,
+    "topic": "World history",
+    "note": "It sold shares to the public and is often seen as an early multinational."
+  }
+]

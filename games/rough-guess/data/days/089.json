@@ -1,0 +1,51 @@
+[
+  {
+    "ask": "About how many ants are there on Earth for every person?",
+    "unit": "ants",
+    "answer": 2500000,
+    "topic": "Nature",
+    "steps": [
+      "A 2022 study estimated about 20 quadrillion ants.",
+      "Divide by about 8 billion people."
+    ],
+    "source": "Schultheiss et al. 2022, PNAS"
+  },
+  {
+    "ask": "Reading 250 words a minute for 30 minutes a day, how many 90,000-word novels can you finish in a year?",
+    "unit": "novels",
+    "answer": 30.4,
+    "topic": "Everyday",
+    "steps": ["You read 7,500 words a day.", "That is about 2.7 million words a year."],
+    "source": "Brysbaert 2019, average reading speed"
+  },
+  {
+    "ask": "About how many Earths would fit inside Neptune by volume?",
+    "unit": "Earths",
+    "answer": 58.5,
+    "topic": "Space",
+    "steps": [
+      "Neptune is about 3.88 times as wide as Earth.",
+      "Volume grows with the cube of width."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many marathons would equal the length of the Nile?",
+    "unit": "marathons",
+    "answer": 158,
+    "topic": "Earth",
+    "steps": ["The Nile is about 6,650 km long.", "A marathon is 42.195 km."],
+    "source": "Encyclopaedia Britannica"
+  },
+  {
+    "ask": "About how many people in China share your birthday?",
+    "unit": "people",
+    "answer": 3870000,
+    "topic": "People",
+    "steps": [
+      "China has about 1.41 billion people.",
+      "Spread evenly over the year, about 1 in 365 has any given birthday."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  }
+]

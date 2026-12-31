@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Apollo 11 lands the first people on the Moon",
+    "year": 1969,
+    "topic": "Exploration",
+    "note": "Michael Collins stayed in orbit while Armstrong and Aldrin walked on the surface."
+  },
+  {
+    "event": "Fritz Lang's Metropolis is released",
+    "year": 1927,
+    "topic": "Screen and music",
+    "note": "Its robot Maria became an icon of science fiction."
+  },
+  {
+    "event": "Hurricane Katrina strikes New Orleans",
+    "year": 2005,
+    "topic": "Disasters",
+    "note": "Levee failures flooded most of the city."
+  },
+  {
+    "event": "Alexander Graham Bell patents the telephone",
+    "year": 1876,
+    "topic": "Science",
+    "note": "His first call asked his assistant Watson to come to him."
+  },
+  {
+    "event": "Saladin wins the Battle of Hattin",
+    "year": 1187,
+    "topic": "World history",
+    "note": "He took Jerusalem a few months later."
+  }
+]

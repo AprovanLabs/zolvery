@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Joseon dynasty is founded in Korea",
+    "year": 1392,
+    "topic": "World history",
+    "note": "It ruled for more than five centuries."
+  },
+  {
+    "event": "The Nutcracker premieres",
+    "year": 1892,
+    "topic": "Arts",
+    "note": "Tchaikovsky used the newly invented celesta in its score."
+  },
+  {
+    "event": "Jackie Robinson breaks Major League Baseball's color line",
+    "year": 1947,
+    "topic": "Sport and play",
+    "note": "His number 42 is retired across the league."
+  },
+  {
+    "event": "Tim Berners-Lee proposes the World Wide Web",
+    "year": 1989,
+    "topic": "Technology",
+    "note": "His boss at CERN called the proposal \"vague but exciting.\""
+  },
+  {
+    "event": "Gold is found at Sutter's Mill, starting the California Gold Rush",
+    "year": 1848,
+    "topic": "Exploration",
+    "note": "James W. Marshall spotted flakes of gold in the mill's tailrace."
+  }
+]

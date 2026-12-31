@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Edison demonstrates a long-lasting light bulb",
+    "year": 1879,
+    "topic": "Technology",
+    "note": "His early successful filaments were carbonized cotton thread."
+  },
+  {
+    "event": "Colonists dump tea into Boston Harbor",
+    "year": 1773,
+    "topic": "World history",
+    "note": "Chests of East India Company tea went into the water."
+  },
+  {
+    "event": "The Guggenheim Museum opens in New York",
+    "year": 1959,
+    "topic": "Landmarks",
+    "note": "Frank Lloyd Wright designed its spiral ramp."
+  },
+  {
+    "event": "Dolly the sheep, the first mammal cloned from an adult cell, is born",
+    "year": 1996,
+    "topic": "Science",
+    "note": "She was cloned in Scotland."
+  },
+  {
+    "event": "James Joyce's Ulysses is published",
+    "year": 1922,
+    "topic": "Arts",
+    "note": "The whole novel takes place on a single day in Dublin."
+  }
+]

@@ -1,0 +1,106 @@
+[
+  {
+    "ask": "Name a US national park in California, Utah, Arizona, or Colorado",
+    "scope": "The 63 national parks of the United States",
+    "topic": "Geography",
+    "answers": [
+      "Yosemite",
+      "Grand Canyon",
+      "Joshua Tree",
+      "Zion",
+      "Bryce Canyon|bryce",
+      "Death Valley",
+      "Mesa Verde",
+      "Sequoia",
+      "Arches",
+      "Petrified Forest",
+      "Redwood",
+      "Great Sand Dunes",
+      "Kings Canyon",
+      "Canyonlands",
+      "Capitol Reef",
+      "Rocky Mountain",
+      "Saguaro",
+      "Lassen Volcanic|lassen",
+      "Channel Islands",
+      "Black Canyon of the Gunnison|black canyon",
+      "Pinnacles"
+    ],
+    "others": "Yellowstone|Everglades|Glacier|Grand Teton=tetons|Olympic|Great Smoky Mountains=smokies|Carlsbad Caverns|Acadia|Big Bend|Denali|Badlands|Dry Tortugas|Hawaii Volcanoes=volcanoes|Cuyahoga Valley=cuyahoga|Biscayne|Voyageurs",
+    "strip": "national park np"
+  },
+  {
+    "ask": "Name one of the twelve Olympian gods",
+    "scope": "The Olympian gods and their closest kin in Greek myth",
+    "topic": "Myth",
+    "answers": [
+      "Zeus",
+      "Athena|athene",
+      "Poseidon",
+      "Apollo",
+      "Aphrodite",
+      "Artemis",
+      "Hermes",
+      "Dionysus|dionysos",
+      "Hera",
+      "Ares",
+      "Demeter",
+      "Hephaestus|hephaistos",
+      "Hestia"
+    ],
+    "also": ["Hades"]
+  },
+  {
+    "ask": "Name a country that has won the men's European Championship in football",
+    "scope": "Winners of the men's UEFA European Championship through 2024",
+    "topic": "Sport",
+    "answers": [
+      "Germany|west germany",
+      "Spain",
+      "France",
+      "Italy",
+      "Soviet Union|ussr",
+      "Netherlands|holland",
+      "Portugal",
+      "Denmark",
+      "Greece",
+      "Czechoslovakia"
+    ]
+  },
+  {
+    "ask": "Name an African country that starts with M or N",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Nigeria",
+      "Morocco",
+      "Madagascar",
+      "Mauritania",
+      "Mozambique",
+      "Mali",
+      "Niger",
+      "Malawi",
+      "Mauritius",
+      "Namibia"
+    ],
+    "others": "United States=usa=america|United Kingdom=britain|India|China|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Italy|Ireland=eire|Israel|Singapore|Iran=persia|Vietnam|Ukraine|Malaysia|Argentina|Thailand=siam|Austria|Denmark|Greece|Romania|Cuba|Iceland|Chile|Hungary|Nepal|Haiti|Iraq|Ghana|Somalia|Kenya|Peru|Libya|Jamaica|Panama|Georgia|United Arab Emirates=uae=emirates|Serbia|Democratic Republic of the Congo=dr congo=zaire|Algeria|Monaco|Lithuania|Bosnia and Herzegovina=bosnia|Syria|Estonia|Latvia|Bahamas|Yemen|Fiji|Liberia|Rwanda|Tunisia|Angola|Bahrain|Bolivia|East Timor=timor|Oman|Senegal|Kuwait|Nauru|Cameroon|Nicaragua|Trinidad and Tobago=trinidad|Gambia|Chad|Zambia|Central African Republic=car|Palau|Grenada|Samoa|Guinea|Dominica|Republic of the Congo=congo|Tonga|Comoros|Antigua and Barbuda=antigua|Albania|Armenia|Myanmar=burma|Malta|Cambodia|Eritrea|Papua New Guinea=png|Brunei|Laos=lao|Suriname|Eswatini|Benin|Gabon"
+  },
+  {
+    "ask": "Name a Best Picture winner from the 1990s",
+    "scope": "Academy Award winners for Best Picture through the 2025 ceremony",
+    "topic": "Screen",
+    "answers": [
+      "Titanic",
+      "Forrest Gump",
+      "The Silence of the Lambs",
+      "Schindler's List",
+      "Braveheart",
+      "Dances With Wolves",
+      "The English Patient",
+      "Unforgiven",
+      "Shakespeare in Love",
+      "Driving Miss Daisy"
+    ],
+    "others": "The Godfather|Rocky|Oppenheimer|No Country for Old Men|Gladiator|Gone with the Wind|The Departed|Casablanca|The Lord of the Rings: The Return of the King|The Godfather Part II|Parasite|Lawrence of Arabia|The Last Emperor|The Artist|Patton|All the King's Men"
+  }
+]

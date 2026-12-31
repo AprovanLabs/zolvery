@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Panama Canal opens",
+    "year": 1914,
+    "topic": "Landmarks",
+    "note": "The cargo ship SS Ancon made the first official passage."
+  },
+  {
+    "event": "The Great Chicago Fire destroys much of the city",
+    "year": 1871,
+    "topic": "Disasters",
+    "note": "Legend blamed a cow, but the cause is unknown."
+  },
+  {
+    "event": "Christiaan Barnard performs the first human heart transplant",
+    "year": 1967,
+    "topic": "Science",
+    "note": "The operation took place in Cape Town."
+  },
+  {
+    "event": "James Cameron's Titanic is released",
+    "year": 1997,
+    "topic": "Screen and music",
+    "note": "It won eleven Oscars."
+  },
+  {
+    "event": "Spain and Portugal divide the newly found world at Tordesillas",
+    "year": 1494,
+    "topic": "World history",
+    "note": "The line helped give Brazil to Portugal."
+  }
+]

@@ -1,0 +1,49 @@
+[
+  {
+    "ask": "How many golf balls lined up would stretch the length of a 400-meter hole?",
+    "unit": "golf balls",
+    "answer": 9370,
+    "topic": "Sport",
+    "steps": ["A golf ball is 4.27 cm across.", "About 23 balls fit in a meter."],
+    "source": "R&A Rules of Golf"
+  },
+  {
+    "ask": "How many kilograms does one cubic meter of gold weigh?",
+    "unit": "kilograms",
+    "answer": 19300,
+    "topic": "Money",
+    "steps": ["A cubic meter of water weighs 1,000 kg.", "Gold is about 19.3 times as dense."],
+    "source": "Royal Society of Chemistry"
+  },
+  {
+    "ask": "If everyone in Morocco stood shoulder to shoulder in one line, how many kilometers long would it be?",
+    "unit": "kilometers",
+    "answer": 18700,
+    "topic": "People",
+    "steps": [
+      "Morocco has about 37.3 million people.",
+      "Allow about half a meter per person.",
+      "That puts 2,000 people in each kilometer."
+    ],
+    "source": "World Bank, World Development Indicators 2022; shoulder width of about 0.5 m assumed"
+  },
+  {
+    "ask": "About how many grains are in a one-kilogram bag of rice?",
+    "unit": "grains",
+    "answer": 50000,
+    "topic": "Everyday",
+    "steps": ["A grain of rice weighs about 20 milligrams.", "That is 50 grains per gram."],
+    "source": "Typical milled rice grain weight"
+  },
+  {
+    "ask": "When Mars is 225 million km from Earth, how many minutes does a radio message take to get there?",
+    "unit": "minutes",
+    "answer": 12.5,
+    "topic": "Space",
+    "steps": [
+      "Radio travels at about 300,000 km per second.",
+      "That works out to 18 million km a minute."
+    ],
+    "source": "NASA planetary fact sheets"
+  }
+]

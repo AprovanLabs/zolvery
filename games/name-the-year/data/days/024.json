@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Very Hungry Caterpillar is published",
+    "year": 1969,
+    "topic": "Arts",
+    "note": "Eric Carle painted the tissue paper for his collages."
+  },
+  {
+    "event": "The Guggenheim Museum Bilbao opens",
+    "year": 1997,
+    "topic": "Landmarks",
+    "note": "Frank Gehry covered it in titanium panels."
+  },
+  {
+    "event": "Babur wins at Panipat and founds the Mughal Empire",
+    "year": 1526,
+    "topic": "World history",
+    "note": "The dynasty he founded lasted more than three centuries."
+  },
+  {
+    "event": "J. J. Thomson discovers the electron",
+    "year": 1897,
+    "topic": "Science",
+    "note": "It was the first subatomic particle to be found."
+  },
+  {
+    "event": "The first American college football game is played",
+    "year": 1869,
+    "topic": "Sport and play",
+    "note": "Rutgers beat Princeton 6–4."
+  }
+]

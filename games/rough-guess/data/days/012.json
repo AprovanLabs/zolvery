@@ -1,0 +1,48 @@
+[
+  {
+    "ask": "How many minutes would a sound take to travel from Madrid to Moscow?",
+    "unit": "minutes",
+    "answer": 167,
+    "topic": "Travel",
+    "steps": [
+      "Madrid and Moscow are about 3,440 km apart in a straight line.",
+      "Sound covers about 20.6 km a minute in air."
+    ],
+    "source": "Great-circle distance between the cities; speed of sound 343 m/s"
+  },
+  {
+    "ask": "About how many hours does an adult spend asleep in a decade?",
+    "unit": "hours",
+    "answer": 27400,
+    "topic": "Body",
+    "steps": ["Adults sleep about 7.5 hours a night.", "Count that over 3,652 days."],
+    "source": "US CDC"
+  },
+  {
+    "ask": "How many 50-seat buses would it take to carry everyone in South Korea at once?",
+    "unit": "buses",
+    "answer": 1030000,
+    "topic": "People",
+    "steps": ["South Korea has about 51.7 million people.", "Divide by 50 seats per bus."],
+    "source": "World Bank, World Development Indicators 2022; 50-seat coach assumed"
+  },
+  {
+    "ask": "How many kilometers of shelving would the books of the Library of Congress fill?",
+    "unit": "kilometers",
+    "answer": 750,
+    "topic": "Everyday",
+    "steps": [
+      "The library holds about 25 million cataloged books.",
+      "Allow about 3 cm of shelf per book."
+    ],
+    "source": "Library of Congress general information"
+  },
+  {
+    "ask": "About how many US quarters weigh as much as an African elephant?",
+    "unit": "quarters",
+    "answer": 1060000,
+    "topic": "Measure",
+    "steps": ["An African elephant weighs about 6,000 kg.", "One quarter weighs about 5.67 grams."],
+    "source": "San Diego Zoo; US Mint"
+  }
+]

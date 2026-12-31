@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Gandhi leads the Salt March",
+    "year": 1930,
+    "topic": "World history",
+    "note": "The 24-day walk to the sea protested the British tax on salt."
+  },
+  {
+    "event": "The United States annexes Texas",
+    "year": 1845,
+    "topic": "World history",
+    "note": "Texas had been an independent republic for nearly ten years."
+  },
+  {
+    "event": "The Cuban Missile Crisis brings the world close to nuclear war",
+    "year": 1962,
+    "topic": "World history",
+    "note": "The confrontation lasted thirteen days."
+  },
+  {
+    "event": "The Ming dynasty is founded in China",
+    "year": 1368,
+    "topic": "World history",
+    "note": "Its founder, the Hongwu Emperor, was born a peasant."
+  },
+  {
+    "event": "The People Power Revolution ousts Ferdinand Marcos in the Philippines",
+    "year": 1986,
+    "topic": "World history",
+    "note": "Corazon Aquino became president."
+  }
+]

@@ -1,0 +1,51 @@
+[
+  {
+    "ask": "How many times would a car wheel turn while covering the distance from Rio de Janeiro to Lisbon?",
+    "unit": "turns",
+    "answer": 3860000,
+    "topic": "Travel",
+    "steps": [
+      "Rio de Janeiro and Lisbon are about 7,720 km apart in a straight line.",
+      "A typical car tire rolls about 2 meters per turn."
+    ],
+    "source": "Great-circle distance between the cities; tire about 2 m around"
+  },
+  {
+    "ask": "About how many standard bricks are in a solid wall 10 m long, 2 m high, and one brick thick?",
+    "unit": "bricks",
+    "answer": 1190,
+    "topic": "Everyday",
+    "steps": [
+      "With mortar, each brick face is about 22.5 × 7.5 cm.",
+      "That is about 60 bricks per square meter over 20 square meters."
+    ],
+    "source": "UK standard brick dimensions"
+  },
+  {
+    "ask": "About how many people in Switzerland share your birthday?",
+    "unit": "people",
+    "answer": 24000,
+    "topic": "People",
+    "steps": [
+      "Switzerland has about 8.78 million people.",
+      "Spread evenly over the year, about 1 in 365 has any given birthday."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "Paying $1,500 a month in rent, how many dollars do you pay over 30 years?",
+    "unit": "dollars",
+    "answer": 540000,
+    "topic": "Money",
+    "steps": ["That is $18,000 a year.", "Multiply by 30."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many Manhattans would fit in Iowa?",
+    "unit": "Manhattans",
+    "answer": 2450,
+    "topic": "Measure",
+    "steps": ["Iowa has about 145,000 square km of land.", "Manhattan has about 59 square km."],
+    "source": "US Census Bureau land area; Manhattan land area"
+  }
+]

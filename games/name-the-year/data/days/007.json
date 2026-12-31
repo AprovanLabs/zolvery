@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Britain and France sign the Entente Cordiale",
+    "year": 1904,
+    "topic": "World history",
+    "note": "It settled long-running colonial disputes."
+  },
+  {
+    "event": "Moby-Dick is published",
+    "year": 1851,
+    "topic": "Arts",
+    "note": "It sold poorly in Herman Melville's lifetime."
+  },
+  {
+    "event": "The English Premier League begins",
+    "year": 1992,
+    "topic": "Sport and play",
+    "note": "Manchester United won the first title."
+  },
+  {
+    "event": "The transistor is invented at Bell Labs",
+    "year": 1947,
+    "topic": "Science",
+    "note": "It replaced bulky vacuum tubes."
+  },
+  {
+    "event": "The deadliest earthquake on record strikes Shaanxi, China",
+    "year": 1556,
+    "topic": "Disasters",
+    "note": "Records of the time put the toll at about 830,000."
+  }
+]

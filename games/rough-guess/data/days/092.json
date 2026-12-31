@@ -1,0 +1,51 @@
+[
+  {
+    "ask": "Flying nonstop at 80 km/h like a racing pigeon, how many hours would the trip from Sydney to Singapore take?",
+    "unit": "hours",
+    "answer": 78.9,
+    "topic": "Travel",
+    "steps": [
+      "Sydney and Singapore are about 6,310 km apart in a straight line.",
+      "Divide by 80 km each hour."
+    ],
+    "source": "Great-circle distance between the cities"
+  },
+  {
+    "ask": "How many bathtubs could the flow of the Thames fill in one minute?",
+    "unit": "bathtubs",
+    "answer": 26000,
+    "topic": "Earth",
+    "steps": [
+      "The Thames carries about 65 cubic meters a second, each 1,000 liters.",
+      "A bath takes about 150 liters."
+    ],
+    "source": "US Geological Survey and Britannica average flows; bathtub about 150 liters"
+  },
+  {
+    "ask": "How many squares of any size are on a chessboard?",
+    "unit": "squares",
+    "answer": 204,
+    "topic": "Sport",
+    "steps": [
+      "Count 64 small ones, 49 of size 2×2, 36 of 3×3, and so on.",
+      "Add the squares from 1 up to 64."
+    ],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many days would it take to drive to the Moon at 100 km/h?",
+    "unit": "days",
+    "answer": 160,
+    "topic": "Space",
+    "steps": ["The Moon is about 384,400 km away.", "At 100 km/h you cover 2,400 km a day."],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many teeth are there altogether among 1,000 adults with a full set, wisdom teeth included?",
+    "unit": "teeth",
+    "answer": 32000,
+    "topic": "Body",
+    "steps": ["A full adult set has 32 teeth.", "Multiply by 1,000."],
+    "source": "American Dental Association"
+  }
+]

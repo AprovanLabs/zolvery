@@ -1,0 +1,92 @@
+[
+  {
+    "ask": "Name a US state admitted in 1861 or later",
+    "scope": "From the 50 US states",
+    "topic": "Geography",
+    "answers": [
+      "Hawaii",
+      "Alaska",
+      "Arizona",
+      "Colorado",
+      "Nevada",
+      "Washington",
+      "New Mexico",
+      "Utah",
+      "Wyoming",
+      "Montana",
+      "Oklahoma",
+      "Kansas",
+      "West Virginia",
+      "Nebraska",
+      "Idaho",
+      "North Dakota",
+      "South Dakota"
+    ],
+    "others": "California|Texas|Florida|New York|Ohio|Louisiana|Oregon|Pennsylvania|Georgia|Massachusetts|New Jersey|Alabama|Minnesota|Iowa|Indiana|Maine|Arkansas|Vermont"
+  },
+  {
+    "ask": "Name a country in South Asia",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "India",
+      "Pakistan",
+      "Nepal",
+      "Bangladesh",
+      "Sri Lanka|ceylon",
+      "Maldives",
+      "Bhutan"
+    ],
+    "also": ["Afghanistan"],
+    "others": "United States|United Kingdom=britain|China|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Italy|Ireland|Israel|Iran=persia|Poland|Vietnam|Ukraine|Finland|Malaysia|Thailand=siam|Norway|Nigeria|Austria|Romania|Cuba|Iceland|Chile|Hungary|Tanzania|Lebanon|Haiti|Iraq|Ghana|Somalia|Kenya|Peru|Libya|Uganda|Panama|United Arab Emirates=uae=emirates|Democratic Republic of the Congo=zaire=congo|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Bulgaria|Syria|Estonia|Slovenia|Slovakia|Jordan|Sudan|Yemen|Fiji|Rwanda|Tunisia|Angola|Bahrain|Oman|San Marino|Senegal|Kuwait|Nauru|Mali|Vanuatu|Trinidad and Tobago=trinidad|Niger|Chad|Palau|Guinea|Dominica|Republic of the Congo=congo|Tonga|Tuvalu|Antigua and Barbuda=antigua|Albania|Armenia|Myanmar=burma|Malta|Guyana|Papua New Guinea=png|Brunei|Moldova|Laos=lao|Namibia|Suriname|Eswatini=swaziland|Tajikistan|Botswana|Benin|Gabon"
+  },
+  {
+    "ask": "Name a monarchy in Asia",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Japan",
+      "Malaysia",
+      "Thailand|siam",
+      "Saudi Arabia",
+      "Jordan",
+      "Qatar",
+      "Bahrain",
+      "Oman",
+      "Kuwait",
+      "Cambodia",
+      "Bhutan",
+      "Brunei|brunei darussalam"
+    ],
+    "also": ["United Arab Emirates|uae|emirates"],
+    "others": "United States=usa=us|United Kingdom=uk=britain|India|China=prc|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Italy|Ireland=eire|Russia|Israel|Turkey=turkiye|Iran=persia|New Zealand=nz|Netherlands=holland|Pakistan|Poland|Vietnam|Ukraine|Finland|Norway|Nigeria|Austria|Belgium|Denmark|Romania|Colombia=columbia|Croatia|Cuba|Iceland|Hungary|Tanzania|Nepal|Haiti|Iraq|Ghana|Somalia|Kenya|Peru|Libya|Jamaica|Uganda|Ecuador|Panama|Serbia|Sri Lanka|Democratic Republic of the Congo=drc=dr congo|Algeria|Monaco|Lithuania|Bosnia and Herzegovina=bosnia|Bulgaria|Syria|Estonia|Latvia|Andorra|Slovakia|Dominican Republic=dr|Bahamas|Sudan|Yemen|Fiji|Liberia|Rwanda|Tunisia|Angola|East Timor=timor leste=timor|Barbados|Nauru|Mali|Vanuatu|Trinidad and Tobago=trinidad|Gambia|Niger|Chad|Zambia|Burundi|Central African Republic=car|Honduras|Palau|Grenada|Samoa|Guinea|Saint Lucia|Dominica|Malawi|Republic of the Congo=congo|Tonga|Tuvalu|São Tomé and Príncipe=sao tome|Togo|Antigua and Barbuda=antigua|Albania|Armenia|Mauritius|Myanmar=burma|Malta|Belarus|Guyana|Eritrea|Maldives|North Macedonia=macedonia|Papua New Guinea=png|Laos=lao|Namibia|Belize|Suriname|Eswatini=swaziland|Benin|Gabon"
+  },
+  {
+    "ask": "Name a US president whose surname starts with H, M, or T",
+    "scope": "Presidents of the United States through 2025",
+    "topic": "History",
+    "answers": [
+      "Donald Trump|trump|donald john trump|don trump|president donald john trump|president donald trump|president don trump|president trump",
+      "Harry S. Truman|harry truman|truman|president truman|h truman|h s truman",
+      "Herbert Hoover|hoover|h hoover|herbert clark hoover|h c hoover|herbert c hoover|president hoover",
+      "William McKinley|mckinley|william mckinley jr|w mckinley jr|w mckinley|president william mckinley|president mckinley",
+      "William Howard Taft|william taft|taft|howard taft|william h taft|w taft|president taft|w h taft",
+      "James Madison|madison|james madison jr|president madison|president james madison",
+      "Warren G. Harding|warren harding|harding|warren gamaliel harding|w g harding|president warren harding|w harding|president harding",
+      "William Henry Harrison|william harrison|harrison|henry harrison|w h harrison|president harrison|william h harrison",
+      "John Tyler|tyler|j tyler|john tyler jr|president tyler",
+      "Zachary Taylor|taylor|z taylor|president taylor|president zachary taylor",
+      "James Monroe|monroe|j monroe|president monroe",
+      "Benjamin Harrison|harrison|president harrison|b harrison",
+      "Rutherford B. Hayes|rutherford hayes|hayes|president hayes|rutherford birchard hayes|r b hayes"
+    ],
+    "others": "Barack Obama|Ronald Reagan=reagan=r w reagan|John F. Kennedy=jfk|George Washington=washington|Abraham Lincoln=abe|Richard Nixon=r m nixon|Theodore Roosevelt|Thomas Jefferson|Joe Biden|George W. Bush=dubya=bush|Franklin D. Roosevelt=fdr|Dwight D. Eisenhower=eisenhower|George H. W. Bush=bush senior=bush|Lyndon B. Johnson=johnson|Jimmy Carter=carter|Gerald Ford=ford|John Adams=adams=j adams|Ulysses S. Grant=grant=president grant|Andrew Jackson=jackson|James A. Garfield=garfield=president garfield|Woodrow Wilson=wilson=t wilson|John Quincy Adams=john adams=adams|Andrew Johnson=johnson=a johnson|Chester A. Arthur=arthur=president arthur|Martin Van Buren=buren"
+  },
+  {
+    "ask": "Name a constellation that starts with L",
+    "scope": "From the 88 official constellations",
+    "topic": "Sky",
+    "answers": ["Leo", "Lyra", "Libra", "Lepus", "Lupus", "Lynx", "Lacerta", "Leo Minor"],
+    "others": "Orion|Ursa Major=big bear|Sagittarius|Gemini|Cassiopeia|Taurus|Crux|Ursa Minor|Cygnus=swan|Scorpius|Capricornus|Draco|Virgo|Aries|Cancer|Cetus|Pisces|Aquila=eagle|Pegasus|Auriga|Hydra|Carina|Perseus|Cepheus|Monoceros|Vela|Puppis|Caelum|Scutum|Ara|Antlia|Apus|Pavo|Grus|Crater|Mensa|Musca|Pyxis|Tucana|Norma|Indus"
+  }
+]

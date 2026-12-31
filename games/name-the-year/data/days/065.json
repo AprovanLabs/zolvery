@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The United States Constitution is signed in Philadelphia",
+    "year": 1787,
+    "topic": "World history",
+    "note": "Thirty-nine of the delegates signed it."
+  },
+  {
+    "event": "Linnaeus publishes his system for classifying living things",
+    "year": 1735,
+    "topic": "Science",
+    "note": "The first edition was a slim folio of about a dozen pages."
+  },
+  {
+    "event": "Dungeons & Dragons is first published",
+    "year": 1974,
+    "topic": "Sport and play",
+    "note": "Gary Gygax and Dave Arneson created it."
+  },
+  {
+    "event": "Star Trek first airs on television",
+    "year": 1966,
+    "topic": "Screen and music",
+    "note": "The original series ran for three seasons."
+  },
+  {
+    "event": "The Great Gatsby is published",
+    "year": 1925,
+    "topic": "Arts",
+    "note": "F. Scott Fitzgerald considered calling it Trimalchio."
+  }
+]

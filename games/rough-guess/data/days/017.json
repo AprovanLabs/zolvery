@@ -1,0 +1,58 @@
+[
+  {
+    "ask": "Standing four to a square meter, how many people could fit on the land of Rhode Island?",
+    "unit": "people",
+    "answer": 10700000000,
+    "topic": "Measure",
+    "steps": [
+      "Rhode Island has about 2,678 square km of land.",
+      "That is 4 million people per square km."
+    ],
+    "source": "US Census Bureau land area; 4 people per square meter"
+  },
+  {
+    "ask": "About how many Moons would fit inside Earth by volume?",
+    "unit": "Moons",
+    "answer": 49.3,
+    "topic": "Space",
+    "steps": [
+      "Earth is about 3.7 times as wide as the Moon.",
+      "Cube that ratio to compare volumes."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "Flying nonstop at 80 km/h like a racing pigeon, how many hours would the trip from Denver to Seattle take?",
+    "unit": "hours",
+    "answer": 20.5,
+    "topic": "Travel",
+    "steps": [
+      "Denver and Seattle are about 1,640 km apart in a straight line.",
+      "Divide by 80 km each hour."
+    ],
+    "source": "Great-circle distance between the cities"
+  },
+  {
+    "ask": "If Lake Superior were shared among everyone on Earth, how many liters would each person get?",
+    "unit": "liters",
+    "answer": 1490000,
+    "topic": "Earth",
+    "steps": [
+      "Lake Superior holds about 12,100 cubic km of water.",
+      "Each cubic km is a trillion liters.",
+      "About 8.1 billion people share it."
+    ],
+    "source": "US EPA Great Lakes facts; UN population"
+  },
+  {
+    "ask": "About how many people in Jamaica share your birthday?",
+    "unit": "people",
+    "answer": 7780,
+    "topic": "People",
+    "steps": [
+      "Jamaica has about 2.84 million people.",
+      "Spread evenly over the year, about 1 in 365 has any given birthday."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  }
+]

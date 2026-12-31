@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The First Fleet founds the colony at Sydney Cove",
+    "year": 1788,
+    "topic": "Exploration",
+    "note": "Its eleven ships carried more than 700 convicts."
+  },
+  {
+    "event": "The Grapes of Wrath is published",
+    "year": 1939,
+    "topic": "Arts",
+    "note": "John Steinbeck followed a family fleeing the Dust Bowl."
+  },
+  {
+    "event": "Doctor Who first airs on television",
+    "year": 1963,
+    "topic": "Screen and music",
+    "note": "The BBC broadcast the first episode in November."
+  },
+  {
+    "event": "The Soviet space station Mir is launched",
+    "year": 1986,
+    "topic": "Science",
+    "note": "It stayed in orbit for fifteen years."
+  },
+  {
+    "event": "Catherine the Great becomes empress of Russia",
+    "year": 1762,
+    "topic": "World history",
+    "note": "She took the throne after her husband was overthrown."
+  }
+]

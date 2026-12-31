@@ -1,0 +1,49 @@
+[
+  {
+    "ask": "How many 50-seat buses would it take to carry everyone in Germany at once?",
+    "unit": "buses",
+    "answer": 1660000,
+    "topic": "People",
+    "steps": ["Germany has about 83.2 million people.", "Divide by 50 seats per bus."],
+    "source": "World Bank, World Development Indicators 2022; 50-seat coach assumed"
+  },
+  {
+    "ask": "How many times does the International Space Station circle Earth in a week?",
+    "unit": "orbits",
+    "answer": 109,
+    "topic": "Space",
+    "steps": ["One orbit takes about 93 minutes.", "That is about 15.5 orbits a day for 7 days."],
+    "source": "NASA, International Space Station facts"
+  },
+  {
+    "ask": "Walking 6 hours a day, how many days would it take to cover the distance from Accra to Dakar?",
+    "unit": "days",
+    "answer": 71.3,
+    "topic": "Travel",
+    "steps": [
+      "Accra and Dakar are about 2,140 km apart in a straight line.",
+      "At 5 km/h for 6 hours you cover 30 km a day."
+    ],
+    "source": "Great-circle distance between the cities; walking pace of 5 km/h"
+  },
+  {
+    "ask": "If Cuba were reshaped into a square, how many hours would it take to walk along one side?",
+    "unit": "hours",
+    "answer": 64.4,
+    "topic": "Earth",
+    "steps": [
+      "Cuba covers about 104,000 square kilometers.",
+      "A square that size is about 322 km on a side.",
+      "Walking pace is about 5 km per hour."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many hours would a 100 megabit-per-second connection take to download 1 terabyte?",
+    "unit": "hours",
+    "answer": 22.2,
+    "topic": "Everyday",
+    "steps": ["A terabyte is 8 million megabits.", "At 100 per second that takes 80,000 seconds."],
+    "source": "Unit conversion"
+  }
+]

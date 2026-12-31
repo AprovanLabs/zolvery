@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Pluto is reclassified as a dwarf planet",
+    "year": 2006,
+    "topic": "Science",
+    "note": "The International Astronomical Union voted in Prague."
+  },
+  {
+    "event": "The first Winter Olympics are held in Chamonix",
+    "year": 1924,
+    "topic": "Sport and play",
+    "note": "They were only later recognized as the first Winter Games."
+  },
+  {
+    "event": "The Woodstock festival takes place",
+    "year": 1969,
+    "topic": "Screen and music",
+    "note": "It was held on Max Yasgur's dairy farm in New York."
+  },
+  {
+    "event": "Shakespeare's First Folio is published",
+    "year": 1623,
+    "topic": "Arts",
+    "note": "Without it, about half of his plays might have been lost."
+  },
+  {
+    "event": "A Zulu army defeats the British at Isandlwana",
+    "year": 1879,
+    "topic": "World history",
+    "note": "The Zulu army overwhelmed a British camp."
+  }
+]

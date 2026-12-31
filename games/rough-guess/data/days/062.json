@@ -1,0 +1,42 @@
+[
+  {
+    "ask": "How many giraffes stacked up would match the height of the Burj Khalifa?",
+    "unit": "giraffes",
+    "answer": 166,
+    "topic": "Measure",
+    "steps": ["The Burj Khalifa is about 828 m tall.", "An adult giraffe stands about 5 m tall."],
+    "source": "Council on Tall Buildings and Urban Habitat; San Diego Zoo"
+  },
+  {
+    "ask": "How many 250-calorie candy bars hold the food energy an adult uses in a year?",
+    "unit": "bars",
+    "answer": 3210,
+    "topic": "Everyday",
+    "steps": ["About 2,200 calories a day is roughly 800,000 a year.", "Divide by 250."],
+    "source": "US Dietary Guidelines"
+  },
+  {
+    "ask": "Counting one person per second without stopping, how many days would it take to count everyone in Kenya?",
+    "unit": "days",
+    "answer": 628,
+    "topic": "People",
+    "steps": ["Kenya has about 54.3 million people.", "A day has 86,400 seconds."],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many kilograms does one million dollars in $1 bills weigh?",
+    "unit": "kilograms",
+    "answer": 1000,
+    "topic": "Money",
+    "steps": ["A US bill weighs about 1 gram.", "A million grams is 1,000 kg."],
+    "source": "US Bureau of Engraving and Printing"
+  },
+  {
+    "ask": "Climbing 10 floors a day, how many days would it take to climb the height of Everest?",
+    "unit": "days",
+    "answer": 295,
+    "topic": "Sport",
+    "steps": ["Everest is 8,849 m tall.", "Ten floors is about 30 meters."],
+    "source": "Nepal and China survey, 2020"
+  }
+]

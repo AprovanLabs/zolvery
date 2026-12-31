@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Avatar is released",
+    "year": 2009,
+    "topic": "Screen and music",
+    "note": "It became the highest-grossing film of its time."
+  },
+  {
+    "event": "Volleyball is invented",
+    "year": 1895,
+    "topic": "Sport and play",
+    "note": "William Morgan first called it mintonette."
+  },
+  {
+    "event": "Algeria wins independence from France",
+    "year": 1962,
+    "topic": "World history",
+    "note": "The Évian Accords ended more than seven years of war."
+  },
+  {
+    "event": "Robinson Crusoe is published",
+    "year": 1719,
+    "topic": "Arts",
+    "note": "Daniel Defoe presented it as a true account."
+  },
+  {
+    "event": "Liberia declares independence",
+    "year": 1847,
+    "topic": "World history",
+    "note": "It was founded by free African Americans."
+  }
+]

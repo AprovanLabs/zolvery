@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first Paralympic Games are held in Rome",
+    "year": 1960,
+    "topic": "Sport and play",
+    "note": "About 400 athletes took part."
+  },
+  {
+    "event": "Hoover Dam is completed",
+    "year": 1936,
+    "topic": "Landmarks",
+    "note": "It holds back Lake Mead on the Colorado River."
+  },
+  {
+    "event": "Bolivia becomes independent",
+    "year": 1825,
+    "topic": "World history",
+    "note": "The country is named after Simón Bolívar."
+  },
+  {
+    "event": "Kepler publishes his first laws of planetary motion",
+    "year": 1609,
+    "topic": "Science",
+    "note": "He showed that planets move in ellipses."
+  },
+  {
+    "event": "The Live Aid concerts are held",
+    "year": 1985,
+    "topic": "Screen and music",
+    "note": "The main shows were in London and Philadelphia."
+  }
+]

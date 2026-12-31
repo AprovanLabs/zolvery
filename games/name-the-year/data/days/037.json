@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Ottomans capture Constantinople",
+    "year": 1453,
+    "topic": "World history",
+    "note": "Mehmed II's victory ended the Byzantine Empire."
+  },
+  {
+    "event": "The first transcontinental railroad across the US is completed",
+    "year": 1869,
+    "topic": "Technology",
+    "note": "A golden spike marked the meeting point in Utah."
+  },
+  {
+    "event": "The Wright brothers make the first powered airplane flight",
+    "year": 1903,
+    "topic": "Science",
+    "note": "The first flight lasted 12 seconds."
+  },
+  {
+    "event": "An earthquake and tsunami strike northeastern Japan",
+    "year": 2011,
+    "topic": "Disasters",
+    "note": "The disaster crippled the Fukushima Daiichi nuclear plant."
+  },
+  {
+    "event": "Miles Davis releases Kind of Blue",
+    "year": 1959,
+    "topic": "Screen and music",
+    "note": "It is one of the best-selling jazz albums ever."
+  }
+]

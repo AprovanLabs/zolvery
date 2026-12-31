@@ -1,0 +1,53 @@
+[
+  {
+    "ask": "If every baby born in Ireland in one year later joined a class of 25, how many classrooms would they need?",
+    "unit": "classrooms",
+    "answer": 2170,
+    "topic": "People",
+    "steps": [
+      "Ireland has about 5.21 million people.",
+      "About 10.4 births per 1,000 people makes 54,200 a year.",
+      "Divide by 25."
+    ],
+    "source": "World Bank, World Development Indicators 2022; 25 pupils per class assumed"
+  },
+  {
+    "ask": "How many tonnes does 30 cm of fresh snow weigh on a 100 square meter roof?",
+    "unit": "tonnes",
+    "answer": 3,
+    "topic": "Everyday",
+    "steps": [
+      "That is 30 cubic meters of snow.",
+      "Fresh snow is about a tenth as dense as water, 100 kg per cubic meter."
+    ],
+    "source": "NOAA National Severe Storms Laboratory"
+  },
+  {
+    "ask": "How many square meters of forest does Sweden have per person?",
+    "unit": "square meters",
+    "answer": 26600,
+    "topic": "Earth",
+    "steps": [
+      "Sweden has about 279,000 square kilometers of forest.",
+      "Each square kilometer is a million square meters.",
+      "Sweden has about 10.5 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "About how many millimeters do fingernails grow in 100 days?",
+    "unit": "millimeters",
+    "answer": 11.4,
+    "topic": "Body",
+    "steps": ["Fingernails grow about 3.5 mm a month.", "Count that over 100 days."],
+    "source": "Yaemsiri et al. 2010"
+  },
+  {
+    "ask": "About how many tennis balls weigh as much as a new passenger vehicle?",
+    "unit": "tennis balls",
+    "answer": 32800,
+    "topic": "Measure",
+    "steps": ["A new passenger vehicle weighs about 1,900 kg.", "One ball weighs about 58 grams."],
+    "source": "US EPA Automotive Trends Report; ITF"
+  }
+]

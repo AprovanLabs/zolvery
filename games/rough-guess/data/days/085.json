@@ -1,0 +1,55 @@
+[
+  {
+    "ask": "How many babies are born in the Philippines on an average day?",
+    "unit": "babies",
+    "answer": 5010,
+    "topic": "People",
+    "steps": [
+      "The Philippines has about 114 million people.",
+      "About 16.1 babies are born each year per 1,000 people.",
+      "Divide the yearly total by 365."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many minutes does sunlight take to reach Mars?",
+    "unit": "minutes",
+    "answer": 12.7,
+    "topic": "Space",
+    "steps": [
+      "Mars is about 228 million km from the Sun.",
+      "Light travels about 300,000 km per second."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many times could light circle Earth in one second?",
+    "unit": "times",
+    "answer": 7.48,
+    "topic": "Earth",
+    "steps": ["Light travels 299,792 km in a second.", "The equator is 40,075 km."],
+    "source": "NASA"
+  },
+  {
+    "ask": "How many US paper bills are in circulation worldwide for each person living in the US?",
+    "unit": "bills",
+    "answer": 164,
+    "topic": "Money",
+    "steps": [
+      "About 55 billion Federal Reserve notes were in circulation in 2024.",
+      "The US has about 335 million people."
+    ],
+    "source": "US Federal Reserve; US Census Bureau"
+  },
+  {
+    "ask": "About how many basketballs weigh as much as the International Space Station?",
+    "unit": "basketballs",
+    "answer": 677000,
+    "topic": "Measure",
+    "steps": [
+      "The International Space Station weighs about 420 tonnes.",
+      "One ball weighs about 620 grams."
+    ],
+    "source": "NASA; FIBA"
+  }
+]

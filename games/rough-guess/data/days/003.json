@@ -1,0 +1,55 @@
+[
+  {
+    "ask": "About how many people in Mexico share your birthday?",
+    "unit": "people",
+    "answer": 352000,
+    "topic": "People",
+    "steps": [
+      "Mexico has about 129 million people.",
+      "Spread evenly over the year, about 1 in 365 has any given birthday."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How old are you, in years, when you have lived one billion seconds?",
+    "unit": "years",
+    "answer": 31.7,
+    "topic": "Time",
+    "steps": ["A year has about 31.6 million seconds.", "Divide a billion by that."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many square meters of forest does Ethiopia have per person?",
+    "unit": "square meters",
+    "answer": 2130,
+    "topic": "Earth",
+    "steps": [
+      "Ethiopia has about 268,000 square kilometers of forest.",
+      "Each square kilometer is a million square meters.",
+      "Ethiopia has about 125 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many minutes does sunlight take to reach Uranus?",
+    "unit": "minutes",
+    "answer": 159,
+    "topic": "Space",
+    "steps": [
+      "Uranus is about 2.87 billion km from the Sun.",
+      "Light travels about 300,000 km per second."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "About how many soccer balls weigh as much as the International Space Station?",
+    "unit": "soccer balls",
+    "answer": 977000,
+    "topic": "Measure",
+    "steps": [
+      "The International Space Station weighs about 420 tonnes.",
+      "One ball weighs about 430 grams."
+    ],
+    "source": "NASA; IFAB Laws of the Game"
+  }
+]

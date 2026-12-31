@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Parisians storm the Bastille",
+    "year": 1789,
+    "topic": "World history",
+    "note": "The fortress held just seven prisoners at the time."
+  },
+  {
+    "event": "The Jungle Book is published",
+    "year": 1894,
+    "topic": "Arts",
+    "note": "Rudyard Kipling wrote it while living in Vermont."
+  },
+  {
+    "event": "Pink Floyd release The Dark Side of the Moon",
+    "year": 1973,
+    "topic": "Screen and music",
+    "note": "Its cover shows a prism splitting light into a rainbow."
+  },
+  {
+    "event": "Super Mario Bros. is released",
+    "year": 1985,
+    "topic": "Sport and play",
+    "note": "Shigeru Miyamoto designed it for Nintendo."
+  },
+  {
+    "event": "Columbus reaches the Americas",
+    "year": 1492,
+    "topic": "Exploration",
+    "note": "He landed in the Bahamas."
+  }
+]

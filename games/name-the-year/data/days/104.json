@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Republic of China is established",
+    "year": 1912,
+    "topic": "World history",
+    "note": "Sun Yat-sen was its provisional first president."
+  },
+  {
+    "event": "Haiti declares independence from France",
+    "year": 1804,
+    "topic": "World history",
+    "note": "It became the first independent nation founded by formerly enslaved people."
+  },
+  {
+    "event": "Namibia becomes independent",
+    "year": 1990,
+    "topic": "World history",
+    "note": "Sam Nujoma became its first president."
+  },
+  {
+    "event": "The Domesday Book survey of England is completed",
+    "year": 1086,
+    "topic": "World history",
+    "note": "William the Conqueror ordered it."
+  },
+  {
+    "event": "The Universal Declaration of Human Rights is adopted",
+    "year": 1948,
+    "topic": "World history",
+    "note": "Eleanor Roosevelt chaired the drafting committee."
+  }
+]

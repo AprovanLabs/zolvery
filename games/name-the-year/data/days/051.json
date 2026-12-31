@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Michael Romanov becomes tsar",
+    "year": 1613,
+    "topic": "World history",
+    "note": "His dynasty ruled Russia for three centuries."
+  },
+  {
+    "event": "Mozart's The Magic Flute premieres",
+    "year": 1791,
+    "topic": "Arts",
+    "note": "Mozart died less than three months later."
+  },
+  {
+    "event": "The discovery of the Higgs boson is announced",
+    "year": 2012,
+    "topic": "Science",
+    "note": "It was found at CERN's Large Hadron Collider."
+  },
+  {
+    "event": "The first jet airliner enters passenger service",
+    "year": 1952,
+    "topic": "Technology",
+    "note": "The de Havilland Comet flew for BOAC."
+  },
+  {
+    "event": "The Empire State Building opens",
+    "year": 1931,
+    "topic": "Landmarks",
+    "note": "Construction took about thirteen months."
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Bizet's Carmen premieres",
+    "year": 1875,
+    "topic": "Arts",
+    "note": "Bizet died three months later, before it became a hit."
+  },
+  {
+    "event": "Chuck Yeager breaks the sound barrier",
+    "year": 1947,
+    "topic": "Technology",
+    "note": "He flew the rocket-powered Bell X-1."
+  },
+  {
+    "event": "Temüjin is proclaimed Genghis Khan",
+    "year": 1206,
+    "topic": "World history",
+    "note": "The empire he founded became the largest contiguous land empire in history."
+  },
+  {
+    "event": "The Space Shuttle Challenger breaks apart after launch",
+    "year": 1986,
+    "topic": "Disasters",
+    "note": "A failed rubber seal in cold weather was blamed."
+  },
+  {
+    "event": "Roald Amundsen's team reaches the South Pole",
+    "year": 1911,
+    "topic": "Exploration",
+    "note": "They arrived 34 days before Robert Falcon Scott's party."
+  }
+]

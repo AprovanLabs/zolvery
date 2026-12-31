@@ -1,0 +1,49 @@
+[
+  {
+    "ask": "How many square meters of cropland does Nepal have per person?",
+    "unit": "square meters",
+    "answer": 607,
+    "topic": "Earth",
+    "steps": [
+      "About 12.6% of Nepal's 143,000 square kilometers is arable cropland.",
+      "Nepal has about 29.7 million people.",
+      "Each square kilometer is a million square meters."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "Typing 40 words a minute for an hour a day, how many days would it take to type out an 80,000-word novel?",
+    "unit": "days",
+    "answer": 33.3,
+    "topic": "Everyday",
+    "steps": ["An hour of typing gives 2,400 words.", "Divide 80,000 by 2,400."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many 180-seat jets would it take to seat everyone in Nigeria at once?",
+    "unit": "jets",
+    "answer": 1240000,
+    "topic": "People",
+    "steps": ["Nigeria has about 223 million people.", "Divide by 180 seats per jet."],
+    "source": "World Bank, World Development Indicators 2022; 180-seat jet assumed"
+  },
+  {
+    "ask": "Eating three meals a day, how many meals do you eat between ages 20 and 70?",
+    "unit": "meals",
+    "answer": 54800,
+    "topic": "Body",
+    "steps": ["That is about 1,096 meals a year.", "Multiply by 50 years."],
+    "source": "Arithmetic"
+  },
+  {
+    "ask": "How many liters of milk does a typical US dairy cow produce in a year?",
+    "unit": "liters",
+    "answer": 10900,
+    "topic": "Nature",
+    "steps": [
+      "The US average is about 24,000 pounds a year.",
+      "That is roughly 10,900 liters, or 30 a day."
+    ],
+    "source": "USDA National Agricultural Statistics Service"
+  }
+]

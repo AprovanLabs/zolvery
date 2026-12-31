@@ -1,0 +1,51 @@
+[
+  {
+    "ask": "How many soccer pitches would cover Maine?",
+    "unit": "pitches",
+    "answer": 11200000,
+    "topic": "Measure",
+    "steps": [
+      "Maine has about 79,883 square km of land.",
+      "A standard pitch is 105 × 68 m, about 140 per square km."
+    ],
+    "source": "US Census Bureau land area; FIFA pitch 105 × 68 m"
+  },
+  {
+    "ask": "About how many steps would it take to walk the distance from Perth to Sydney?",
+    "unit": "steps",
+    "answer": 4390000,
+    "topic": "Travel",
+    "steps": [
+      "Perth and Sydney are about 3,290 km apart in a straight line.",
+      "A step is about 0.75 m, so roughly 1,330 steps per km."
+    ],
+    "source": "Great-circle distance between the cities; step length of 0.75 m"
+  },
+  {
+    "ask": "How many Earths could you line up side by side between Earth and the Moon?",
+    "unit": "Earths",
+    "answer": 30.2,
+    "topic": "Space",
+    "steps": ["The Moon is about 384,400 km away on average.", "Earth is about 12,740 km across."],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "How many 50-seat buses would it take to carry everyone in the Philippines at once?",
+    "unit": "buses",
+    "answer": 2280000,
+    "topic": "People",
+    "steps": ["The Philippines has about 114 million people.", "Divide by 50 seats per bus."],
+    "source": "World Bank, World Development Indicators 2022; 50-seat coach assumed"
+  },
+  {
+    "ask": "How many kilograms of CO2 come from burning a full 50-liter tank of gasoline?",
+    "unit": "kilograms",
+    "answer": 118,
+    "topic": "Everyday",
+    "steps": [
+      "Each liter of gasoline produces about 2.35 kg of CO2.",
+      "It weighs more than the fuel because it takes oxygen from the air."
+    ],
+    "source": "US EPA greenhouse gas equivalencies"
+  }
+]

@@ -1,0 +1,51 @@
+[
+  {
+    "ask": "Giving each person one square meter, how many square kilometers would all humans stand in?",
+    "unit": "square kilometers",
+    "answer": 8100,
+    "topic": "Everyday",
+    "steps": [
+      "There are about 8.1 billion people.",
+      "A square kilometer holds a million square meters."
+    ],
+    "source": "UN World Population Prospects"
+  },
+  {
+    "ask": "About how many steps does a runner take in a marathon?",
+    "unit": "steps",
+    "answer": 38400,
+    "topic": "Sport",
+    "steps": ["A marathon is 42,195 meters.", "A recreational runner covers about 1.1 m per step."],
+    "source": "World Athletics"
+  },
+  {
+    "ask": "About how many words does an average person speak in a year?",
+    "unit": "words",
+    "answer": 5840000,
+    "topic": "Body",
+    "steps": ["Adults speak roughly 16,000 words a day.", "Multiply by 365."],
+    "source": "Mehl et al. 2007, Science"
+  },
+  {
+    "ask": "About how many times do all the hearts in Mexico beat in one minute?",
+    "unit": "beats",
+    "answer": 9650000000,
+    "topic": "People",
+    "steps": [
+      "Mexico has about 129 million people.",
+      "A typical resting heart beats about 75 times a minute."
+    ],
+    "source": "World Bank, World Development Indicators 2022; American Heart Association resting heart rate"
+  },
+  {
+    "ask": "How many trips around the center of the Milky Way has the Sun made in its lifetime?",
+    "unit": "trips",
+    "answer": 20,
+    "topic": "Space",
+    "steps": [
+      "The Sun is about 4.6 billion years old.",
+      "One lap of the galaxy takes about 230 million years."
+    ],
+    "source": "NASA"
+  }
+]

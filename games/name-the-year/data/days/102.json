@@ -1,0 +1,32 @@
+[
+  {
+    "event": "A rebellion against the East India Company breaks out in India",
+    "year": 1857,
+    "topic": "World history",
+    "note": "It began with a mutiny of sepoys at Meerut."
+  },
+  {
+    "event": "Vesuvius buries Pompeii",
+    "year": 79,
+    "topic": "Disasters",
+    "note": "Pliny the Younger left an eyewitness account."
+  },
+  {
+    "event": "Mussolini takes power in Italy",
+    "year": 1922,
+    "topic": "World history",
+    "note": "The March on Rome pressured the king to appoint him."
+  },
+  {
+    "event": "The Czech Republic and Slovakia become separate countries",
+    "year": 1993,
+    "topic": "World history",
+    "note": "The calm breakup of Czechoslovakia is known as the Velvet Divorce."
+  },
+  {
+    "event": "The Arab oil embargo sets off an energy crisis",
+    "year": 1973,
+    "topic": "World history",
+    "note": "Oil prices roughly quadrupled within months."
+  }
+]

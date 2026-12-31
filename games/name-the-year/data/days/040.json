@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The first text message is sent",
+    "year": 1992,
+    "topic": "Technology",
+    "note": "It read \"Merry Christmas.\""
+  },
+  {
+    "event": "Georges Méliès releases A Trip to the Moon",
+    "year": 1902,
+    "topic": "Screen and music",
+    "note": "Its capsule famously lands in the eye of the Man in the Moon."
+  },
+  {
+    "event": "Charles I of England is executed",
+    "year": 1649,
+    "topic": "World history",
+    "note": "England spent the next eleven years without a king."
+  },
+  {
+    "event": "The Formula One world championship begins",
+    "year": 1950,
+    "topic": "Sport and play",
+    "note": "Giuseppe Farina was the first champion."
+  },
+  {
+    "event": "Les Misérables is published",
+    "year": 1862,
+    "topic": "Arts",
+    "note": "Victor Hugo wrote much of it in exile on Guernsey."
+  }
+]

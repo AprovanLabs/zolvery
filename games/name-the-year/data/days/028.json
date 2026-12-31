@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Simpsons premieres as a half-hour series",
+    "year": 1989,
+    "topic": "Screen and music",
+    "note": "The family first appeared in shorts on The Tracey Ullman Show."
+  },
+  {
+    "event": "Construction of the Leaning Tower of Pisa begins",
+    "year": 1173,
+    "topic": "Landmarks",
+    "note": "It started to tilt before the third floor was finished."
+  },
+  {
+    "event": "The United States buys Louisiana from France",
+    "year": 1803,
+    "topic": "World history",
+    "note": "The deal roughly doubled the size of the country."
+  },
+  {
+    "event": "The Wonderful Wizard of Oz is published",
+    "year": 1900,
+    "topic": "Arts",
+    "note": "In the book, Dorothy's shoes are silver."
+  },
+  {
+    "event": "The Great Smog blankets London",
+    "year": 1952,
+    "topic": "Disasters",
+    "note": "It led to Britain's Clean Air Act."
+  }
+]

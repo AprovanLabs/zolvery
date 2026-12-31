@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Chernobyl nuclear disaster occurs",
+    "year": 1986,
+    "topic": "Disasters",
+    "note": "The nearby city of Pripyat was abandoned."
+  },
+  {
+    "event": "Robert Hooke publishes Micrographia and names the cell",
+    "year": 1665,
+    "topic": "Science",
+    "note": "Cork under his microscope reminded him of monks' cells."
+  },
+  {
+    "event": "A wave of revolutions sweeps across Europe",
+    "year": 1848,
+    "topic": "World history",
+    "note": "The uprisings became known as the Springtime of Nations."
+  },
+  {
+    "event": "Seven Samurai is released",
+    "year": 1954,
+    "topic": "Screen and music",
+    "note": "It was later remade as The Magnificent Seven."
+  },
+  {
+    "event": "Kafka's The Metamorphosis is published",
+    "year": 1915,
+    "topic": "Arts",
+    "note": "Gregor Samsa wakes to find himself transformed."
+  }
+]

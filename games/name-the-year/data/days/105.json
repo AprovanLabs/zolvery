@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The German Empire is proclaimed at Versailles",
+    "year": 1871,
+    "topic": "World history",
+    "note": "Wilhelm I of Prussia was proclaimed emperor in the Hall of Mirrors."
+  },
+  {
+    "event": "Mao launches the Cultural Revolution",
+    "year": 1966,
+    "topic": "World history",
+    "note": "Red Guards attacked teachers, officials, and old traditions."
+  },
+  {
+    "event": "Franklin Roosevelt launches the New Deal",
+    "year": 1933,
+    "topic": "World history",
+    "note": "A burst of laws passed in his first hundred days in office."
+  },
+  {
+    "event": "Angola becomes independent from Portugal",
+    "year": 1975,
+    "topic": "World history",
+    "note": "A civil war lasting decades followed."
+  },
+  {
+    "event": "Vikings raid the monastery at Lindisfarne",
+    "year": 793,
+    "topic": "World history",
+    "note": "The raid is often taken as the start of the Viking Age."
+  }
+]

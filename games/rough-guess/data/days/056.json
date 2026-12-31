@@ -1,0 +1,58 @@
+[
+  {
+    "ask": "How many minutes does sunlight take to reach Saturn?",
+    "unit": "minutes",
+    "answer": 79.6,
+    "topic": "Space",
+    "steps": [
+      "Saturn is about 1.43 billion km from the Sun.",
+      "Light travels about 300,000 km per second."
+    ],
+    "source": "NASA planetary fact sheets"
+  },
+  {
+    "ask": "In 2022, how many passengers did airlines based in the United Kingdom carry on an average day?",
+    "unit": "passengers",
+    "answer": 263000,
+    "topic": "Travel",
+    "steps": [
+      "Carriers registered in the United Kingdom flew about 95.9 million passengers in 2022.",
+      "Divide by 365 days."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "Walking 7,000 steps a day, how many kilometers do you cover in 10 years?",
+    "unit": "kilometers",
+    "answer": 19200,
+    "topic": "Body",
+    "steps": [
+      "That is about 25.6 million steps.",
+      "At 0.75 m a step, 7,000 steps is about 5.25 km a day."
+    ],
+    "source": "Typical adult step length"
+  },
+  {
+    "ask": "About how many cattle are there in the world for every 100 people?",
+    "unit": "cattle",
+    "answer": 19.4,
+    "topic": "Nature",
+    "steps": [
+      "There are roughly 1.5 billion cattle worldwide.",
+      "That compares with about 8 billion people."
+    ],
+    "source": "UN Food and Agriculture Organization, FAOSTAT"
+  },
+  {
+    "ask": "If Morocco were reshaped into a square, how many hours would it take to walk along one side?",
+    "unit": "hours",
+    "answer": 134,
+    "topic": "Earth",
+    "steps": [
+      "Morocco covers about 446,000 square kilometers.",
+      "A square that size is about 668 km on a side.",
+      "Walking pace is about 5 km per hour."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  }
+]

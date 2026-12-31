@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Frozen is released",
+    "year": 2013,
+    "topic": "Screen and music",
+    "note": "It was loosely inspired by a Hans Christian Andersen tale."
+  },
+  {
+    "event": "One Hundred Years of Solitude is published",
+    "year": 1967,
+    "topic": "Arts",
+    "note": "Gabriel García Márquez wrote it in Mexico City."
+  },
+  {
+    "event": "Lewis and Clark set out across North America",
+    "year": 1804,
+    "topic": "Exploration",
+    "note": "Sacagawea later joined the expedition."
+  },
+  {
+    "event": "The Great Kantō earthquake strikes Tokyo and Yokohama",
+    "year": 1923,
+    "topic": "Disasters",
+    "note": "Fires spread through both cities."
+  },
+  {
+    "event": "The Aztecs found Tenochtitlan",
+    "year": 1325,
+    "topic": "World history",
+    "note": "Legend says they chose the spot where an eagle perched on a cactus."
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Cat in the Hat is published",
+    "year": 1957,
+    "topic": "Arts",
+    "note": "Dr. Seuss used only 236 different words."
+  },
+  {
+    "event": "Mendeleev publishes his periodic table",
+    "year": 1869,
+    "topic": "Science",
+    "note": "He left gaps for elements not yet discovered."
+  },
+  {
+    "event": "Henry V wins the Battle of Agincourt",
+    "year": 1415,
+    "topic": "World history",
+    "note": "Shakespeare later put the battle on stage."
+  },
+  {
+    "event": "The Jazz Singer, the first feature film with synchronized speech, is released",
+    "year": 1927,
+    "topic": "Screen and music",
+    "note": "It helped end the silent era."
+  },
+  {
+    "event": "The first Rugby World Cup is held",
+    "year": 1987,
+    "topic": "Sport and play",
+    "note": "New Zealand won."
+  }
+]

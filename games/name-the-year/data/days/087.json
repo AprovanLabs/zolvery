@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Warsaw Pact troops invade Czechoslovakia to end the Prague Spring",
+    "year": 1968,
+    "topic": "World history",
+    "note": "The invasion crushed Alexander Dubček's reforms."
+  },
+  {
+    "event": "The Solidarity trade union is founded in Poland",
+    "year": 1980,
+    "topic": "World history",
+    "note": "Lech Wałęsa led the strike at the Gdańsk shipyard where it began."
+  },
+  {
+    "event": "Construction of the Sagrada Família begins in Barcelona",
+    "year": 1882,
+    "topic": "Landmarks",
+    "note": "Antoni Gaudí took over the project a year later."
+  },
+  {
+    "event": "Martin Luther publishes his Ninety-five Theses",
+    "year": 1517,
+    "topic": "World history",
+    "note": "His protest against indulgences helped start the Reformation."
+  },
+  {
+    "event": "Germany invades Poland, starting the Second World War in Europe",
+    "year": 1939,
+    "topic": "World history",
+    "note": "Britain and France declared war two days later."
+  }
+]

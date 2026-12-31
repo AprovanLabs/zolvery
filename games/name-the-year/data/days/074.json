@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Lion King is released",
+    "year": 1994,
+    "topic": "Screen and music",
+    "note": "Elton John and Tim Rice wrote its songs."
+  },
+  {
+    "event": "English longbowmen win the Battle of Crécy",
+    "year": 1346,
+    "topic": "World history",
+    "note": "It was an early English victory in the Hundred Years' War."
+  },
+  {
+    "event": "The first race for the America's Cup is sailed",
+    "year": 1851,
+    "topic": "Sport and play",
+    "note": "The schooner America won around the Isle of Wight."
+  },
+  {
+    "event": "ASEAN is founded in Southeast Asia",
+    "year": 1967,
+    "topic": "World history",
+    "note": "Five countries signed the Bangkok Declaration."
+  },
+  {
+    "event": "Gershwin's Rhapsody in Blue premieres",
+    "year": 1924,
+    "topic": "Arts",
+    "note": "Paul Whiteman's band gave the first performance."
+  }
+]

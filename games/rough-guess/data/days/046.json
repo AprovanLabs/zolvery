@@ -1,0 +1,54 @@
+[
+  {
+    "ask": "About how many liters of water does a 25 kg dog drink in a year?",
+    "unit": "liters",
+    "answer": 548,
+    "topic": "Nature",
+    "steps": [
+      "Dogs drink around 60 ml per kilogram of body weight a day.",
+      "That is 1.5 liters a day."
+    ],
+    "source": "Merck Veterinary Manual"
+  },
+  {
+    "ask": "How many parking spaces would cover Montana?",
+    "unit": "spaces",
+    "answer": 25100000000,
+    "topic": "Measure",
+    "steps": [
+      "Montana has about 377,000 square km of land.",
+      "A parking space is about 15 square meters, with no room left for lanes."
+    ],
+    "source": "US Census Bureau land area; parking space of about 15 m²"
+  },
+  {
+    "ask": "About how many steps would it take to walk the distance from Shanghai to Hong Kong?",
+    "unit": "steps",
+    "answer": 1640000,
+    "topic": "Travel",
+    "steps": [
+      "Shanghai and Hong Kong are about 1,230 km apart in a straight line.",
+      "A step is about 0.75 m, so roughly 1,330 steps per km."
+    ],
+    "source": "Great-circle distance between the cities; step length of 0.75 m"
+  },
+  {
+    "ask": "About how many times do all the hearts in China beat in one minute?",
+    "unit": "beats",
+    "answer": 106000000000,
+    "topic": "People",
+    "steps": [
+      "China has about 1.41 billion people.",
+      "A typical resting heart beats about 75 times a minute."
+    ],
+    "source": "World Bank, World Development Indicators 2022; American Heart Association resting heart rate"
+  },
+  {
+    "ask": "About how many calories does an adult eat in a decade?",
+    "unit": "calories",
+    "answer": 8030000,
+    "topic": "Body",
+    "steps": ["An adult eats roughly 2,200 calories a day.", "Count that over 3,652 days."],
+    "source": "US Dietary Guidelines"
+  }
+]

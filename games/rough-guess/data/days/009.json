@@ -1,0 +1,46 @@
+[
+  {
+    "ask": "If the land of Ireland were shared equally, how many square meters would each person get?",
+    "unit": "square meters",
+    "answer": 13200,
+    "topic": "People",
+    "steps": [
+      "Ireland has about 68,900 square kilometers of land.",
+      "Each square kilometer is a million square meters.",
+      "Ireland has about 5.21 million people."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many bones are there altogether in a classroom of 30 adults?",
+    "unit": "bones",
+    "answer": 6180,
+    "topic": "Body",
+    "steps": ["An adult skeleton has 206 bones.", "Multiply by 30."],
+    "source": "Cleveland Clinic"
+  },
+  {
+    "ask": "How many 12-meter shipping containers end to end would stretch from London to Edinburgh, about 530 km?",
+    "unit": "containers",
+    "answer": 43400,
+    "topic": "Everyday",
+    "steps": ["A standard 40-foot container is 12.2 m long.", "About 82 fit in a kilometer."],
+    "source": "ISO shipping container dimensions"
+  },
+  {
+    "ask": "Moving nonstop at walking pace, how many hours would it take to cover the length of the Danube?",
+    "unit": "hours",
+    "answer": 570,
+    "topic": "Travel",
+    "steps": ["The Danube is about 2,850 km long.", "Walking pace is about 5 km/h."],
+    "source": "International Commission for the Protection of the Danube"
+  },
+  {
+    "ask": "How many ordinary stair steps would it take to climb the height of the Matterhorn?",
+    "unit": "steps",
+    "answer": 24900,
+    "topic": "Measure",
+    "steps": ["The Matterhorn is about 4,478 m tall.", "A typical stair rises about 18 cm."],
+    "source": "Swiss Federal Office of Topography; International Building Code stair height"
+  }
+]

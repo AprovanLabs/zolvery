@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Kenya becomes independent",
+    "year": 1963,
+    "topic": "World history",
+    "note": "Jomo Kenyatta became its first prime minister."
+  },
+  {
+    "event": "Rembrandt paints The Night Watch",
+    "year": 1642,
+    "topic": "Arts",
+    "note": "Darkened varnish later made the daytime scene look like night."
+  },
+  {
+    "event": "Clyde Tombaugh discovers Pluto",
+    "year": 1930,
+    "topic": "Science",
+    "note": "An eleven-year-old girl, Venetia Burney, suggested the name."
+  },
+  {
+    "event": "Lincoln issues the Emancipation Proclamation",
+    "year": 1863,
+    "topic": "World history",
+    "note": "It declared enslaved people in rebellious states free."
+  },
+  {
+    "event": "The US hockey team beats the Soviet Union in the Miracle on Ice",
+    "year": 1980,
+    "topic": "Sport and play",
+    "note": "The American team was made up of amateurs."
+  }
+]

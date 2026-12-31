@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Napoleon is defeated at Waterloo",
+    "year": 1815,
+    "topic": "World history",
+    "note": "He died in exile on the island of Saint Helena."
+  },
+  {
+    "event": "Ghostbusters is released",
+    "year": 1984,
+    "topic": "Screen and music",
+    "note": "Dan Aykroyd and Harold Ramis wrote it."
+  },
+  {
+    "event": "Dalí paints The Persistence of Memory",
+    "year": 1931,
+    "topic": "Arts",
+    "note": "The original is only about 24 by 33 centimeters."
+  },
+  {
+    "event": "The first message is sent over ARPANET",
+    "year": 1969,
+    "topic": "Technology",
+    "note": "The system crashed after the letters L and O of \"login.\""
+  },
+  {
+    "event": "Newton publishes the Principia",
+    "year": 1687,
+    "topic": "Science",
+    "note": "It set out his laws of motion and universal gravitation."
+  }
+]

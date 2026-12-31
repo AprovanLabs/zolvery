@@ -1,0 +1,52 @@
+[
+  {
+    "ask": "How many kilometers does the International Space Station travel in one day?",
+    "unit": "kilometers",
+    "answer": 662000,
+    "topic": "Space",
+    "steps": ["The station moves at about 27,600 km/h.", "Multiply by 24 hours."],
+    "source": "NASA, International Space Station facts"
+  },
+  {
+    "ask": "How many liters of fuel would an average car use covering the distance from Casablanca to Cairo?",
+    "unit": "liters",
+    "answer": 330,
+    "topic": "Travel",
+    "steps": [
+      "Casablanca and Cairo are about 3,670 km apart in a straight line.",
+      "An average car uses about 9 liters per 100 km."
+    ],
+    "source": "Great-circle distance between the cities; US EPA average fuel economy"
+  },
+  {
+    "ask": "Standing four to a square meter, how many people could fit on the land of Illinois?",
+    "unit": "people",
+    "answer": 575000000000,
+    "topic": "Measure",
+    "steps": [
+      "Illinois has about 144,000 square km of land.",
+      "That is 4 million people per square km."
+    ],
+    "source": "US Census Bureau land area; 4 people per square meter"
+  },
+  {
+    "ask": "How many 180-seat jets would it take to seat everyone in Indonesia at once?",
+    "unit": "jets",
+    "answer": 1550000,
+    "topic": "People",
+    "steps": ["Indonesia has about 279 million people.", "Divide by 180 seats per jet."],
+    "source": "World Bank, World Development Indicators 2022; 180-seat jet assumed"
+  },
+  {
+    "ask": "If everyone on Earth held hands in one line, how many times would it wrap around the equator?",
+    "unit": "times",
+    "answer": 303,
+    "topic": "Everyday",
+    "steps": [
+      "Allow about 1.5 m per person with arms out.",
+      "8.1 billion people stretch about 12 million km.",
+      "The equator is about 40,000 km."
+    ],
+    "source": "UN World Population Prospects; NASA"
+  }
+]

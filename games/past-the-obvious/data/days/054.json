@@ -1,0 +1,85 @@
+[
+  {
+    "ask": "Name a Star Wars theatrical film",
+    "scope": "Live-action Star Wars theatrical films through 2025",
+    "topic": "Screen",
+    "answers": [
+      "A New Hope|star wars|episode 4|new hope",
+      "The Empire Strikes Back|episode 5",
+      "The Force Awakens|episode 7",
+      "The Phantom Menace|episode i|episode 1",
+      "The Rise of Skywalker|episode 9",
+      "Return of the Jedi|episode 6",
+      "Rogue One",
+      "Revenge of the Sith|episode 3",
+      "The Last Jedi|episode 8",
+      "Attack of the Clones|episode 2",
+      "Solo"
+    ],
+    "also": ["The Clone Wars"],
+    "strip": "star wars"
+  },
+  {
+    "ask": "Name a queen who ruled England or Britain",
+    "scope": "Kings and queens of England and Britain since 1066",
+    "topic": "History",
+    "answers": [
+      "Elizabeth II|elizabeth|king elizabeth 2|queen elizabeth 2",
+      "Queen Victoria|victoria|king victoria",
+      "Elizabeth I|elizabeth 1|king elizabeth i|queen elizabeth i",
+      "Mary I|bloody mary|mary tudor|mary 1|king mary i|queen mary i",
+      "Queen Anne|anne|king anne",
+      "Lady Jane Grey|jane grey|king lady jane grey|queen lady jane grey",
+      "Mary II|mary|king mary 2|queen mary 2"
+    ],
+    "also": ["Empress Matilda|matilda|maud|king empress matilda|queen empress matilda"],
+    "others": "Henry VIII=henry|Richard the Lionheart=richard i=lionheart|Charles III|George VI|George V|Edward VII|George III|Charles I|William the Conqueror|James I=james 1=king james i|Charles II|Henry VII=henry|William IV=william|Henry V=henry|King John=john=queen john|Henry II=henry=king henry 2|James II=james=king james 2|Henry VI=henry|Henry IV=henry|William III=william|Henry I=henry 1=king henry i|Henry III=henry|William II=william"
+  },
+  {
+    "ask": "Name a history play by William Shakespeare",
+    "scope": "Plays in the standard Shakespeare canon",
+    "topic": "Books",
+    "answers": [
+      "Richard III",
+      "Henry V",
+      "Richard II",
+      "Henry IV|henry 4 part 1|henry 4 part 2",
+      "King John",
+      "Henry VIII",
+      "Henry VI|henry 6 part 1|henry 6 part 2|henry 6 part 3"
+    ],
+    "others": "Hamlet|Romeo and Juliet|Macbeth|Othello|King Lear|A Midsummer Night's Dream|The Tempest|Twelfth Night|Much Ado About Nothing|The Merchant of Venice|Julius Caesar|As You Like It"
+  },
+  {
+    "ask": "Name an SI base unit",
+    "scope": "The 7 SI base units and 22 named derived units",
+    "topic": "Science",
+    "answers": [
+      "Meter|metre",
+      "Kilogram|kilogramme",
+      "Second",
+      "Kelvin",
+      "Mole",
+      "Ampere|amp",
+      "Candela"
+    ],
+    "others": "Degree Celsius|Joule|Watt|Newton|Hertz|Pascal|Volt|Ohm|Coulomb|Radian|Lumen|Sievert|Tesla|Gray|Lux|Henry|Weber"
+  },
+  {
+    "ask": "Name a country that starts with E",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Egypt",
+      "Ethiopia",
+      "Ecuador",
+      "Estonia",
+      "El Salvador",
+      "East Timor|timor leste|timor",
+      "Equatorial Guinea",
+      "Eritrea",
+      "Eswatini|swaziland"
+    ],
+    "others": "United States=america|United Kingdom=britain|India|China|Japan|Australia|Canada|France|Germany|Mexico|Spain|Brazil|Italy|Ireland=eire|Israel|Turkey=turkiye|Singapore|Indonesia|Iran=persia|New Zealand|Pakistan|Vietnam|Ukraine|Switzerland|Thailand=siam|Nigeria|Austria|Denmark|Romania|Croatia|Iceland|Lebanon|Nepal|Haiti|Iraq|Somalia|Kenya|Peru|Costa Rica|Georgia|United Arab Emirates=emirates|Serbia|Sri Lanka|Democratic Republic of the Congo=dr congo=zaire|Algeria|Bosnia and Herzegovina=bosnia|Syria|Andorra|Slovenia|Jordan|Qatar|Yemen|Liberia|Tunisia|Oman|San Marino|Senegal|Cameroon|Mali|Trinidad and Tobago=trinidad|Niger|Honduras|Lesotho|Grenada|Samoa|Guinea|Saint Lucia|Tonga|São Tomé and Príncipe=sao tome|Togo|Antigua and Barbuda=antigua|Micronesia|Armenia|Mauritius|Myanmar=burma|Malta|Belarus|Cape Verde=cabo verde|Papua New Guinea=png|Suriname|Botswana"
+  }
+]

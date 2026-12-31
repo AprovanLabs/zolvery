@@ -1,0 +1,102 @@
+[
+  {
+    "ask": "Name an English monarch who reigned before 1485",
+    "scope": "Kings and queens of England and Britain since 1066",
+    "topic": "History",
+    "answers": [
+      "Richard the Lionheart|richard i|richard 1|lionheart|king richard the lionheart|queen richard the lionheart",
+      "William the Conqueror|william i|william 1|king william the conqueror|queen william the conqueror",
+      "Richard II|richard|king richard 2|queen richard 2",
+      "Henry V|henry|king henry 5|queen henry 5",
+      "Richard III|richard|king richard 3|queen richard 3",
+      "King John|john|john lackland|queen john",
+      "Henry II|henry|king henry 2|queen henry 2",
+      "Edward I|edward 1|longshanks|king edward i|queen edward i",
+      "Henry VI|henry|king henry 6|queen henry 6",
+      "Edward II|edward|king edward 2|queen edward 2",
+      "Edward III|edward|king edward 3|queen edward 3",
+      "Henry IV|henry|king henry 4|queen henry 4",
+      "Edward IV|edward|king edward 4|queen edward 4",
+      "Henry I|henry 1|king henry i|queen henry i",
+      "Henry III|henry|king henry 3|queen henry 3",
+      "Edward V|edward|king edward 5|queen edward 5",
+      "Stephen|king stephen|queen stephen",
+      "William II|william rufus|william|king william 2|queen william 2"
+    ],
+    "also": ["Empress Matilda|matilda|maud|king empress matilda|queen empress matilda"],
+    "others": "Elizabeth II=elizabeth|Queen Victoria=victoria|Elizabeth I|Henry VIII=king henry 8=queen henry 8|Charles III=charles=king charles 3|George VI|George V|Edward VII=king edward 7=queen edward 7|Mary I=mary 1=king mary i|George III|Charles I=charles 1=king charles i|James I|Charles II=charles=king charles 2|Queen Anne=anne=king anne|Henry VII=king henry 7=queen henry 7|Edward VI=king edward 6=queen edward 6|William IV=king william 4=queen william 4|James II=james|William III=king william 3=queen william 3|Mary II=mary=king mary 2|Edward VIII=king edward 8=queen edward 8"
+  },
+  {
+    "ask": "Name a film directed by Stanley Kubrick",
+    "scope": "Feature films directed by Stanley Kubrick",
+    "topic": "Screen",
+    "answers": [
+      "2001: A Space Odyssey|2001|a space odyssey",
+      "The Shining",
+      "Eyes Wide Shut",
+      "A Clockwork Orange|clockwork orange",
+      "Full Metal Jacket",
+      "Barry Lyndon",
+      "Dr. Strangelove|doctor strangelove",
+      "Spartacus",
+      "Lolita",
+      "Paths of Glory",
+      "The Killing",
+      "Fear and Desire|fear n desire",
+      "Killer's Kiss"
+    ]
+  },
+  {
+    "ask": "Name a country that starts with N",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "New Zealand|aotearoa|nz",
+      "Netherlands|holland",
+      "North Korea|dprk",
+      "Norway",
+      "Nigeria",
+      "Nepal",
+      "Nauru",
+      "Nicaragua",
+      "Niger",
+      "North Macedonia|macedonia",
+      "Namibia"
+    ],
+    "others": "United States=usa=us|United Kingdom=uk=britain|India|China=prc|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Italy|Ireland=eire|Russia|Israel|Singapore|Indonesia|Iran=persia|Poland|Vietnam|Ukraine|Switzerland|Finland|Argentina|South Korea|Thailand|Denmark|Greece|Romania|Croatia|Cuba|Iceland|Chile|Hungary|Lebanon|Iraq|Ghana|Somalia|Kenya|Peru|Libya|Jamaica|Uganda|Panama|Georgia|United Arab Emirates=uae|Serbia|Sri Lanka=ceylon|Democratic Republic of the Congo=drc=zaire|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Bulgaria|Syria|Estonia|Andorra|Dominican Republic=dr|Jordan|Bahamas|Qatar|Sudan|Yemen|Liberia|Mauritania|Rwanda|Tunisia|Angola|Bahrain|Bolivia|East Timor=timor|Oman|San Marino|Uruguay|Senegal|Cameroon|Mali|Vanuatu|Trinidad and Tobago=trinidad|Gambia|Chad|Zambia|Burundi|Central African Republic=car|Honduras|Paraguay|Palau|Grenada|Guinea|Dominica|Malawi|Republic of the Congo=congo|Tonga|Tuvalu|São Tomé and Príncipe=sao tome|Antigua and Barbuda=antigua|Micronesia|Albania|Armenia|Myanmar=burma|Malta|Guyana|Cambodia|Eritrea|Bhutan|Papua New Guinea=png|Brunei|Moldova|Laos=lao|Suriname|Eswatini=swaziland|Benin|Gabon"
+  },
+  {
+    "ask": "Name a province of the Netherlands",
+    "scope": "The twelve provinces of the Netherlands",
+    "topic": "Geography",
+    "answers": [
+      "Friesland|fryslan",
+      "Zeeland",
+      "South Holland|zuid holland",
+      "North Brabant|noord brabant|brabant",
+      "North Holland|noord holland",
+      "Gelderland",
+      "Limburg",
+      "Flevoland",
+      "Drenthe",
+      "Overijssel",
+      "Utrecht",
+      "Groningen"
+    ]
+  },
+  {
+    "ask": "Name a US state that starts with K, T, S, or D",
+    "scope": "From the 50 US states",
+    "topic": "Geography",
+    "answers": [
+      "Texas",
+      "Tennessee",
+      "Kentucky",
+      "Delaware",
+      "Kansas",
+      "South Carolina",
+      "South Dakota"
+    ],
+    "others": "California|Hawaii|Florida|Alaska|New York|Ohio|Arizona|Colorado|Louisiana|Oregon|Nevada|Pennsylvania|North Carolina|Maryland|Utah|Maine|Arkansas|Nebraska|North Dakota"
+  }
+]

@@ -1,0 +1,106 @@
+[
+  {
+    "ask": "Name a film that won the Oscar for Best Animated Feature",
+    "scope": "Academy Award winners for Best Animated Feature through the 2025 ceremony",
+    "topic": "Screen",
+    "answers": [
+      "Shrek",
+      "Frozen",
+      "Spirited Away",
+      "Encanto",
+      "Ratatouille",
+      "Spider-Man: Into the Spider-Verse|into the spider verse|spider verse|spider man",
+      "WALL-E",
+      "Finding Nemo",
+      "The Incredibles",
+      "Zootopia",
+      "Up",
+      "Coco",
+      "Toy Story 3",
+      "Big Hero 6",
+      "Toy Story 4",
+      "Inside Out",
+      "Brave",
+      "The Boy and the Heron|boy n the heron",
+      "Happy Feet",
+      "Soul",
+      "Rango",
+      "Flow",
+      "Wallace & Gromit: The Curse of the Were-Rabbit|curse of the were rabbit|wallace n gromit the curse of the were rabbit|wallace and gromit",
+      "Guillermo del Toro's Pinocchio|pinocchio"
+    ]
+  },
+  {
+    "ask": "Name the capital of a country on the Mediterranean",
+    "scope": "Capital cities of UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Paris",
+      "Rome",
+      "Madrid",
+      "Athens",
+      "Cairo",
+      "Damascus",
+      "Ankara",
+      "Beirut",
+      "Zagreb",
+      "Monaco",
+      "Nicosia",
+      "Tripoli",
+      "Valletta",
+      "Rabat",
+      "Tunis",
+      "Podgorica",
+      "Sarajevo",
+      "Tirana",
+      "Ljubljana",
+      "Algiers"
+    ],
+    "others": "London|Washington, D.C.|Berlin|Tokyo|Beijing|Mexico City=mexico|Ottawa|Canberra|Moscow|Vienna|Prague|Bangkok|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|Oslo|Tehran|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Bogotá|Belgrade|Santiago|Manila|Singapore|Ulaanbaatar=ulan bator|Brasília|Riyadh|Sofia|Vilnius|Tashkent|Riga|Kathmandu=katmandu|Kampala|Bern=berne|Accra|Abuja|Chișinău|Amman|Dakar|Caracas|Harare|Quito|Nassau|Muscat|Panama City=panama|Port Moresby=moresby|Asmara|Monrovia|Dushanbe|Malé|Asunción|Kigali|Bamako|San José|Gaborone|Kuwait City=kuwait|Maputo|Andorra la Vella=andorra|Manama|Conakry|Lusaka|Bangui|Port Louis|Juba|Banjul|Suva|Niamey|Tallinn|Managua|Apia|Lomé|Baku|Praia|Victoria|Tbilisi|Maseru|São Tomé|Majuro|Port Vila|St. John's|Bissau|Astana|Moroni|Honiara|Minsk|Castries|Doha|Roseau|Palikir|Luanda|Tarawa"
+  },
+  {
+    "ask": "Name a region of metropolitan France",
+    "scope": "The 13 regions of metropolitan France",
+    "topic": "Geography",
+    "answers": [
+      "Corsica|corse",
+      "Île-de-France",
+      "Provence-Alpes-Côte d'Azur|provence|paca",
+      "Auvergne-Rhône-Alpes|auvergne",
+      "Occitania|occitanie",
+      "Nouvelle-Aquitaine|aquitaine",
+      "Grand Est",
+      "Hauts-de-France",
+      "Pays de la Loire",
+      "Brittany|bretagne",
+      "Bourgogne-Franche-Comté|burgundy|bourgogne",
+      "Centre-Val de Loire",
+      "Normandy|normandie"
+    ],
+    "also": ["French Guiana", "Réunion", "Guadeloupe", "Martinique", "Mayotte"]
+  },
+  {
+    "ask": "Name a US president who took office between 1861 and 1900",
+    "scope": "Presidents of the United States through 2025",
+    "topic": "History",
+    "answers": [
+      "Abraham Lincoln|abe lincoln|abe|lincoln|president lincoln|a lincoln",
+      "Grover Cleveland|cleveland|grover cleveland jr|stephen grover cleveland jr|stephen grover cleveland|president cleveland|stephen g cleveland|s grover cleveland",
+      "Ulysses S. Grant|ulysses grant|grant|president grant|us grant|general grant|u s grant|ulysses hiram grant",
+      "James A. Garfield|james garfield|garfield|j garfield|president garfield|j a garfield",
+      "William McKinley|mckinley|william mckinley jr|w mckinley jr|w mckinley|president william mckinley|president mckinley",
+      "Andrew Johnson|johnson|president johnson|president andrew johnson|a johnson",
+      "Chester A. Arthur|chester arthur|arthur|president arthur|c a arthur|c arthur|chester alan arthur",
+      "Benjamin Harrison|harrison|president harrison|b harrison",
+      "Rutherford B. Hayes|rutherford hayes|hayes|president hayes|rutherford birchard hayes|r b hayes"
+    ],
+    "others": "Donald Trump=trump=president trump|Barack Obama=obama|Ronald Reagan=reagan|John F. Kennedy=jfk|George Washington|Richard Nixon=nixon=r m nixon|Theodore Roosevelt|Thomas Jefferson|Joe Biden=biden|George W. Bush=dubya=bush|Franklin D. Roosevelt=fdr|Dwight D. Eisenhower=ike|Bill Clinton=clinton|George H. W. Bush=bush senior=bush|Lyndon B. Johnson=lbj=l b johnson|Jimmy Carter=carter|Harry S. Truman=truman=president truman|Gerald Ford|John Adams=adams|Andrew Jackson=jackson=a jackson|Woodrow Wilson=wilson=t wilson|John Quincy Adams=john adams=adams|William Howard Taft=taft=w taft|James Madison=madison=president madison|Calvin Coolidge=coolidge=president coolidge|Warren G. Harding=harding=w harding|Martin Van Buren=buren|William Henry Harrison=w h harrison|James Buchanan=buchanan|John Tyler=tyler=president tyler|Zachary Taylor=taylor=president taylor|James Monroe=j monroe|Millard Fillmore=fillmore=president fillmore"
+  },
+  {
+    "ask": "Name an EU member whose name ends in \"a\"",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": ["Austria", "Romania", "Croatia", "Bulgaria", "Slovenia", "Slovakia", "Malta"],
+    "others": "United States=america|United Kingdom=britain|India|China|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Italy|Ireland|Russia|Israel|Turkey=turkiye|Singapore|Indonesia|Iran=persia|New Zealand=aotearoa|Pakistan|Vietnam|Ukraine|Malaysia|Thailand=siam|Norway|Nigeria|Belgium|Portugal|Denmark|Colombia=columbia|Iceland|Mongolia|Lebanon|Nepal|Haiti|Ghana|Somalia|Libya|Jamaica|Costa Rica|Ecuador|Panama|Georgia|United Arab Emirates=emirates|Serbia|Sri Lanka|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Syria|Estonia|Latvia|Andorra|Jordan|Qatar|Liberia|Rwanda|Tunisia|Angola|Bahrain|Bolivia|East Timor=timor|Oman|San Marino|Senegal|Kuwait|Cameroon|Mali|Nicaragua|Vanuatu|Gambia|Zambia|Paraguay|Palau|Grenada|Samoa|Saint Lucia|Dominica|Malawi|Tonga|Tuvalu|Antigua and Barbuda=antigua|Albania|Armenia|Mauritius|Myanmar=burma|Belarus|Cambodia|Eritrea|Maldives|North Macedonia=macedonia|Laos=lao|Namibia|Suriname|Eswatini"
+  }
+]

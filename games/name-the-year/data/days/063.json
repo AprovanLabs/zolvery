@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Charles Lindbergh flies solo nonstop across the Atlantic",
+    "year": 1927,
+    "topic": "Exploration",
+    "note": "The flight from New York to Paris took about 33 hours."
+  },
+  {
+    "event": "IBM's Deep Blue beats Garry Kasparov in a chess match",
+    "year": 1997,
+    "topic": "Technology",
+    "note": "It was the first time a computer beat a reigning world champion in a match under standard rules."
+  },
+  {
+    "event": "Commodore Perry sails into Edo Bay to open Japan to trade",
+    "year": 1853,
+    "topic": "World history",
+    "note": "The Japanese called the foreign vessels black ships."
+  },
+  {
+    "event": "To Kill a Mockingbird is published",
+    "year": 1960,
+    "topic": "Arts",
+    "note": "Harper Lee won the Pulitzer Prize for it."
+  },
+  {
+    "event": "The Hagia Sophia is completed in Constantinople",
+    "year": 537,
+    "topic": "Landmarks",
+    "note": "For nearly a thousand years it was the world's largest cathedral."
+  }
+]

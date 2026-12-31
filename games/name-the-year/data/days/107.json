@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Abel Tasman reaches Tasmania and New Zealand",
+    "year": 1642,
+    "topic": "Exploration",
+    "note": "Tasmania is named after him."
+  },
+  {
+    "event": "Reza Shah founds the Pahlavi dynasty in Iran",
+    "year": 1925,
+    "topic": "World history",
+    "note": "He had been an officer in the Persian Cossack Brigade."
+  },
+  {
+    "event": "The Warsaw Pact is formed",
+    "year": 1955,
+    "topic": "World history",
+    "note": "It was the Soviet bloc's answer to NATO."
+  },
+  {
+    "event": "Saigon falls, ending the Vietnam War",
+    "year": 1975,
+    "topic": "World history",
+    "note": "The city was later officially renamed Ho Chi Minh City."
+  },
+  {
+    "event": "Poland disappears from the map in the Third Partition",
+    "year": 1795,
+    "topic": "World history",
+    "note": "Russia, Prussia, and Austria divided it."
+  }
+]

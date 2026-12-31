@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Seneca Falls Convention demands women's rights",
+    "year": 1848,
+    "topic": "World history",
+    "note": "Elizabeth Cady Stanton presented the Declaration of Sentiments there."
+  },
+  {
+    "event": "Shrek is released",
+    "year": 2001,
+    "topic": "Screen and music",
+    "note": "It won the first Oscar for best animated feature."
+  },
+  {
+    "event": "Balboa crosses Panama and sees the Pacific",
+    "year": 1513,
+    "topic": "Exploration",
+    "note": "He called it the South Sea."
+  },
+  {
+    "event": "Dune is published",
+    "year": 1965,
+    "topic": "Arts",
+    "note": "More than twenty publishers rejected it."
+  },
+  {
+    "event": "New York's Grand Central Terminal opens",
+    "year": 1913,
+    "topic": "Landmarks",
+    "note": "Its ceiling shows a painted zodiac."
+  }
+]

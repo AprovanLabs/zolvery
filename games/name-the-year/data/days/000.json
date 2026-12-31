@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The glass pyramid at the Louvre is completed",
+    "year": 1989,
+    "topic": "Landmarks",
+    "note": "I. M. Pei designed it."
+  },
+  {
+    "event": "James Naismith invents basketball",
+    "year": 1891,
+    "topic": "Sport and play",
+    "note": "He used peach baskets as hoops."
+  },
+  {
+    "event": "John Cabot reaches North America sailing for England",
+    "year": 1497,
+    "topic": "Exploration",
+    "note": "He sailed from Bristol in the Matthew."
+  },
+  {
+    "event": "Singin' in the Rain is released",
+    "year": 1952,
+    "topic": "Screen and music",
+    "note": "Gene Kelly co-directed it and danced the title number."
+  },
+  {
+    "event": "The Meiji Restoration returns power to Japan's emperor",
+    "year": 1868,
+    "topic": "World history",
+    "note": "That year Edo was renamed Tokyo, meaning eastern capital."
+  }
+]

@@ -1,0 +1,127 @@
+[
+  {
+    "ask": "Name a country where French is an official language",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Canada",
+      "France",
+      "Switzerland",
+      "Belgium",
+      "Haiti",
+      "Madagascar",
+      "Democratic Republic of the Congo|drc|dr congo|congo kinshasa|zaire|congo",
+      "Monaco",
+      "Luxembourg",
+      "Rwanda",
+      "Senegal",
+      "Ivory Coast|cote divoire",
+      "Cameroon",
+      "Equatorial Guinea",
+      "Vanuatu",
+      "Chad",
+      "Burundi",
+      "Central African Republic|car",
+      "Guinea",
+      "Republic of the Congo|congo brazzaville|congo",
+      "Comoros",
+      "Togo",
+      "Seychelles",
+      "Benin",
+      "Djibouti",
+      "Gabon"
+    ],
+    "also": [
+      "Morocco",
+      "Lebanon",
+      "Algeria",
+      "Mauritania",
+      "Tunisia",
+      "Mali",
+      "Niger",
+      "Mauritius",
+      "Burkina Faso"
+    ],
+    "others": "United States=usa=us|United Kingdom=uk=britain|India|China=prc|Japan|Australia|Germany|Mexico|Egypt|Spain|Brazil|Italy|Ireland=eire|Russia|Israel|Iran=persia|New Zealand=aotearoa=nz|South Africa|Netherlands=holland|Pakistan|Poland|Vietnam|Ukraine|North Korea=dprk|Finland|Argentina|Czech Republic=czechia|Thailand=siam|Norway|Sweden|Nigeria|Austria|Ethiopia|Denmark|Greece|Romania|Colombia=columbia|Croatia|Cuba|Iceland|Mongolia|Chile|Hungary|Nepal|Iraq|Ghana|Somalia|Kenya|Peru|Libya|Jamaica|Uganda|Costa Rica|Ecuador|Panama|Georgia|United Arab Emirates=uae=emirates|Serbia|Sri Lanka=ceylon|Lithuania|Bosnia and Herzegovina=bosnia|Bulgaria|Syria|Estonia|Latvia|Andorra|Slovenia|Dominican Republic=dr|Jordan|Qatar|Sudan|Yemen|Fiji|Liberia|Angola|Bahrain|Bolivia|East Timor=timor|Oman|Kuwait|Nauru|Nicaragua|Trinidad and Tobago=trinidad|Gambia|Zambia|Palau|Grenada|Samoa|Saint Lucia|Dominica|Malawi|Tonga|Tuvalu|São Tomé and Príncipe=sao tome|Antigua and Barbuda=antigua|Solomon Islands=solomons|Micronesia|Albania|Armenia|Myanmar=burma|Malta|Belarus|Guyana|Eritrea|Bhutan|North Macedonia=macedonia|Papua New Guinea=png|Brunei|Moldova|Laos=lao|Namibia|Belize|Suriname|Eswatini=swaziland"
+  },
+  {
+    "ask": "Name an alkali or alkaline earth metal",
+    "scope": "From the periodic table",
+    "topic": "Science",
+    "answers": [
+      "Lithium",
+      "Sodium",
+      "Calcium",
+      "Potassium",
+      "Magnesium",
+      "Beryllium",
+      "Radium",
+      "Cesium|caesium",
+      "Francium",
+      "Strontium",
+      "Barium",
+      "Rubidium"
+    ],
+    "others": "Gold|Hydrogen|Copper|Iron|Silver|Oxygen|Mercury|Carbon|Helium|Lead|Nitrogen|Uranium|Platinum|Aluminum=aluminium|Titanium|Arsenic|Bismuth|Chromium|Iodine|Nickel|Plutonium|Fluorine|Manganese|Radon|Selenium|Osmium|Iridium|Bromine|Gallium|Vanadium|Cadmium|Thallium|Rhodium|Thorium|Germanium|Zirconium|Niobium|Yttrium|Tellurium|Rhenium|Scandium|Neodymium|Ruthenium|Indium|Hafnium|Cerium|Samarium|Ytterbium|Lutetium|Actinium|Europium|Dysprosium|Holmium|Erbium|Terbium|Thulium|Californium|Americium|Curium|Fermium|Lawrencium|Berkelium|Nobelium|Nihonium|Flerovium|Seaborgium|Hassium|Dubnium|Bohrium"
+  },
+  {
+    "ask": "Name a US president whose surname starts with R, W, P, or G",
+    "scope": "Presidents of the United States through 2025",
+    "topic": "History",
+    "answers": [
+      "Ronald Reagan|reagan|r w reagan|ronald w reagan|ronald wilson reagan",
+      "George Washington|washington",
+      "Theodore Roosevelt|teddy roosevelt|roosevelt|t roosevelt jr|t roosevelt|theodore roosevelt jr",
+      "Franklin D. Roosevelt|fdr|franklin roosevelt|roosevelt|president roosevelt|f d roosevelt",
+      "Ulysses S. Grant|ulysses grant|grant|president grant|us grant|general grant|u s grant|ulysses hiram grant",
+      "James A. Garfield|james garfield|garfield|j garfield|president garfield|j a garfield",
+      "Woodrow Wilson|wilson|t woodrow wilson|t wilson|president wilson|thomas woodrow wilson|t w wilson|thomas w wilson",
+      "James K. Polk|james polk|polk|j polk|j k polk|president polk|james knox polk",
+      "Franklin Pierce|pierce|f pierce|president pierce"
+    ],
+    "others": "Donald Trump=trump=president trump|Barack Obama|John F. Kennedy=jfk|Abraham Lincoln=abe=lincoln|Richard Nixon=nixon=president nixon|Thomas Jefferson|Joe Biden|George W. Bush|Dwight D. Eisenhower=ike|Bill Clinton=clinton|George H. W. Bush|Lyndon B. Johnson=lbj|Jimmy Carter=carter|Harry S. Truman=truman=president truman|Gerald Ford=ford|William Howard Taft=taft=w taft|James Madison=madison=president madison|Calvin Coolidge=coolidge=president coolidge|Warren G. Harding=warren harding=harding|Chester A. Arthur=arthur=president arthur|Martin Van Buren=buren|William Henry Harrison=w h harrison|John Tyler=tyler=president tyler|Zachary Taylor=taylor=president taylor|James Monroe=monroe|Millard Fillmore=fillmore=president fillmore"
+  },
+  {
+    "ask": "Name a national capital that starts with C or D",
+    "scope": "Capital cities of UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Cairo",
+      "Canberra",
+      "Dublin",
+      "Copenhagen",
+      "Dhaka",
+      "Damascus",
+      "Chișinău|kishinev",
+      "Dakar",
+      "Caracas",
+      "Dushanbe",
+      "Conakry",
+      "Dili",
+      "Djibouti|djibouti city",
+      "Castries",
+      "Doha"
+    ],
+    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City=mexico|Madrid|Athens|Ottawa|Moscow|Bangkok|Budapest|Warsaw|Lisbon|Kyiv=kiev|New Delhi=delhi|Oslo|Baghdad|Hanoi|Nairobi|Lima|Kabul|Havana|Helsinki|Manila|Bucharest|Ankara|Riyadh|Sofia|Vilnius|Tashkent|Riga|Beirut|Yerevan|Kathmandu=katmandu|Monaco|Accra|Abuja|Nicosia|Amman|Harare|Bishkek|Quito|Rabat|Nassau|Muscat|Tunis|Windhoek|Asmara|Malé|Asunción|Kigali|Vaduz|Bamako|Gaborone|Andorra la Vella=andorra|Yaoundé|Lusaka|Bangui|Juba|Banjul|Suva|Apia|Lomé|Baku|Praia|Victoria|Abu Dhabi|Majuro|Kinshasa|Bissau|Astana|Moroni|Honiara|Tirana|Algiers|Roseau|Luanda|Tarawa"
+  },
+  {
+    "ask": "Name a US state capital that starts with A, B, or M",
+    "scope": "Capital cities of the 50 US states",
+    "topic": "Geography",
+    "answers": [
+      "Boston",
+      "Atlanta",
+      "Austin",
+      "Boise",
+      "Albany",
+      "Baton Rouge",
+      "Madison",
+      "Montgomery",
+      "Annapolis",
+      "Bismarck",
+      "Montpelier",
+      "Augusta"
+    ],
+    "others": "Phoenix|Honolulu|Denver|Nashville|Columbus|Sacramento|Salt Lake City|Indianapolis|Juneau|Oklahoma City|Raleigh|Santa Fe|Providence|Richmond|Des Moines|Jackson|Saint Paul|Columbia|Helena|Lansing|Olympia|Salem|Dover"
+  }
+]

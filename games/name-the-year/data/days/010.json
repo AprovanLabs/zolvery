@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Fellowship of the Ring is published",
+    "year": 1954,
+    "topic": "Arts",
+    "note": "Tolkien had wanted The Lord of the Rings in one volume."
+  },
+  {
+    "event": "The London Underground opens",
+    "year": 1863,
+    "topic": "Technology",
+    "note": "Its first trains were pulled by steam locomotives."
+  },
+  {
+    "event": "The first Boston Marathon is run",
+    "year": 1897,
+    "topic": "Sport and play",
+    "note": "Fifteen runners started."
+  },
+  {
+    "event": "The first Star Wars film is released",
+    "year": 1977,
+    "topic": "Screen and music",
+    "note": "It opened in just 32 American theaters."
+  },
+  {
+    "event": "The Treaty of Verdun splits Charlemagne's empire in three",
+    "year": 843,
+    "topic": "World history",
+    "note": "Three grandsons of Charlemagne each took a share."
+  }
+]

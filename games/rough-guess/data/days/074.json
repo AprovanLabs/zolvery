@@ -1,0 +1,52 @@
+[
+  {
+    "ask": "How many kilograms does $1,000 in US pennies weigh?",
+    "unit": "kilograms",
+    "answer": 250,
+    "topic": "Money",
+    "steps": ["That is 100,000 pennies.", "A modern penny weighs 2.5 grams."],
+    "source": "US Mint coin specifications"
+  },
+  {
+    "ask": "At the speed of the International Space Station, how many minutes would it take to go from London to New York?",
+    "unit": "minutes",
+    "answer": 12.1,
+    "topic": "Space",
+    "steps": [
+      "London to New York is about 5,570 km.",
+      "The station moves at about 27,600 km/h, or 460 km a minute."
+    ],
+    "source": "NASA, International Space Station facts"
+  },
+  {
+    "ask": "How many Eiffel Towers stacked up would reach from the deepest point of the ocean to the surface?",
+    "unit": "towers",
+    "answer": 33.1,
+    "topic": "Earth",
+    "steps": ["Challenger Deep is about 10,900 m down.", "The Eiffel Tower is 330 m tall."],
+    "source": "NOAA"
+  },
+  {
+    "ask": "How many babies are born in Australia on an average day?",
+    "unit": "babies",
+    "answer": 827,
+    "topic": "People",
+    "steps": [
+      "Australia has about 26 million people.",
+      "About 11.6 babies are born each year per 1,000 people.",
+      "Divide the yearly total by 365."
+    ],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "How many liters of gasoline does an average US driver burn in a decade?",
+    "unit": "liters",
+    "answer": 20400,
+    "topic": "Everyday",
+    "steps": [
+      "About 135,000 miles in ten years.",
+      "At 25 miles per gallon that is 5,400 gallons of 3.8 liters each."
+    ],
+    "source": "US FHWA and EPA averages"
+  }
+]

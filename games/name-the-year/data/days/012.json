@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Snow White and the Seven Dwarfs is released",
+    "year": 1937,
+    "topic": "Screen and music",
+    "note": "It was Disney's first full-length animated feature."
+  },
+  {
+    "event": "Edward Jenner tests the first smallpox vaccine",
+    "year": 1796,
+    "topic": "Science",
+    "note": "He used material from a cowpox sore."
+  },
+  {
+    "event": "The Gunpowder Plot to blow up England's Parliament is foiled",
+    "year": 1605,
+    "topic": "World history",
+    "note": "Guy Fawkes was arrested in a cellar beneath the House of Lords."
+  },
+  {
+    "event": "Edward Hopper paints Nighthawks",
+    "year": 1942,
+    "topic": "Arts",
+    "note": "The diner has no visible door."
+  },
+  {
+    "event": "Linus Torvalds releases the first Linux kernel",
+    "year": 1991,
+    "topic": "Technology",
+    "note": "He called it \"just a hobby.\""
+  }
+]

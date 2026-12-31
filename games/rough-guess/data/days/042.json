@@ -1,0 +1,48 @@
+[
+  {
+    "ask": "How many parking spaces would cover Vermont?",
+    "unit": "spaces",
+    "answer": 1590000000,
+    "topic": "Measure",
+    "steps": [
+      "Vermont has about 23,871 square km of land.",
+      "A parking space is about 15 square meters, with no room left for lanes."
+    ],
+    "source": "US Census Bureau land area; parking space of about 15 m²"
+  },
+  {
+    "ask": "Counting one person per second without stopping, how many days would it take to count everyone in the United States?",
+    "unit": "days",
+    "answer": 3870,
+    "topic": "People",
+    "steps": ["The United States has about 334 million people.", "A day has 86,400 seconds."],
+    "source": "World Bank, World Development Indicators 2022"
+  },
+  {
+    "ask": "A novelist types 500 words a day. About how many keystrokes is that in a year?",
+    "unit": "keystrokes",
+    "answer": 1100000,
+    "topic": "Everyday",
+    "steps": [
+      "English averages about 6 keystrokes per word with the space.",
+      "That is 3,000 a day."
+    ],
+    "source": "Standard typing measure"
+  },
+  {
+    "ask": "How many meters of fingernail would one finger grow in 80 years?",
+    "unit": "meters",
+    "answer": 3.36,
+    "topic": "Body",
+    "steps": ["Fingernails grow about 3.5 mm a month.", "80 years is 960 months."],
+    "source": "Yaemsiri et al. 2010, nail growth study"
+  },
+  {
+    "ask": "Skipping a $5 coffee every day, how many dollars would you save in 30 years?",
+    "unit": "dollars",
+    "answer": 54800,
+    "topic": "Money",
+    "steps": ["$5 a day is about $1,826 a year.", "Multiply by 30, ignoring interest."],
+    "source": "Arithmetic"
+  }
+]

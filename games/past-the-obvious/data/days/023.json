@@ -1,0 +1,98 @@
+[
+  {
+    "ask": "Name an African capital that starts with L, M, N, or W",
+    "scope": "Capital cities of UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Nairobi",
+      "Windhoek",
+      "Monrovia",
+      "Nouakchott",
+      "Maputo",
+      "N'Djamena",
+      "Lusaka",
+      "Niamey",
+      "Libreville",
+      "Lomé",
+      "Lilongwe",
+      "Maseru",
+      "Moroni",
+      "Mogadishu",
+      "Luanda"
+    ],
+    "others": "London|Washington, D.C.|Paris|Berlin|Tokyo|Rome|Beijing=peking|Mexico City=mexico|Madrid|Athens|Cairo|Ottawa|Moscow|Vienna|Prague|Bangkok|Seoul|Warsaw|Lisbon|Dublin|Kyiv=kiev|New Delhi=delhi|Oslo|Tehran|Hanoi|Lima|Kabul|Havana|Helsinki|Dhaka|Bogotá|Manila|Ankara|Brasília|Riyadh|Beirut|Yerevan|Wellington|Kathmandu=katmandu|Zagreb|Kampala|Monaco|Bern|Abuja|Nicosia|Chișinău=kishinev|Amman|Dakar|Harare|Tripoli|Quito|Nassau|Muscat|Panama City=panama|Port Moresby=moresby|Asmara|Malé|Kigali|Vaduz|Bamako|Thimphu|Gaborone|Kuwait City=kuwait|Andorra la Vella=andorra|Manama|Conakry|Yaoundé|Bangui|Dili|Banjul|Suva|Managua|Baku|Victoria|São Tomé|Majuro|Port Vila|Bissau|Astana|Honiara|Tirana|Minsk|Algiers|Doha|Roseau|Palikir|San Marino"
+  },
+  {
+    "ask": "Name a US president whose first name was John or James",
+    "scope": "Presidents of the United States through 2025",
+    "topic": "History",
+    "answers": [
+      "John F. Kennedy|jfk|jack kennedy|john kennedy|kennedy|president kennedy|john fitzgerald jack kennedy|jf kennedy",
+      "Jimmy Carter|james carter|carter|james e carter jr|james earl carter|james earl carter jr",
+      "John Adams|adams|j adams",
+      "James A. Garfield|james garfield|garfield|j garfield|president garfield|j a garfield",
+      "John Quincy Adams|quincy adams|adams|j adams|j q adams|john q adams",
+      "James Madison|madison|james madison jr|president madison|president james madison",
+      "James Buchanan|buchanan|president buchanan|j buchanan|james buchanan jr|j buchanan jr",
+      "James K. Polk|james polk|polk|j polk|j k polk|president polk|james knox polk",
+      "John Tyler|tyler|j tyler|john tyler jr|president tyler",
+      "James Monroe|monroe|j monroe|president monroe"
+    ],
+    "others": "Donald Trump=trump=president trump|Barack Obama=obama|Ronald Reagan=reagan|George Washington|Abraham Lincoln=abe|Richard Nixon=r m nixon|Theodore Roosevelt|Thomas Jefferson|Joe Biden|George W. Bush=dubya|Franklin D. Roosevelt=fdr|Dwight D. Eisenhower=ike|Lyndon B. Johnson=lbj=johnson|Harry S. Truman=truman=president truman|Gerald Ford=ford|Ulysses S. Grant=grant=president grant|Andrew Jackson=jackson=a jackson|Woodrow Wilson=wilson=t wilson|Herbert Hoover=hoover=h hoover|William Howard Taft=taft|Calvin Coolidge=coolidge=president coolidge|Warren G. Harding=harding=w harding|Andrew Johnson=johnson=a johnson|Chester A. Arthur=arthur=c a arthur|Martin Van Buren=van buren=buren|William Henry Harrison=harrison=president harrison|Zachary Taylor=taylor=z taylor|Franklin Pierce=pierce|Benjamin Harrison=harrison=president harrison|Millard Fillmore=fillmore=president fillmore|Rutherford B. Hayes=hayes=president hayes"
+  },
+  {
+    "ask": "Name a Best Picture winner from the 1980s",
+    "scope": "Academy Award winners for Best Picture through the 2025 ceremony",
+    "topic": "Screen",
+    "answers": [
+      "Rain Man",
+      "Amadeus",
+      "Chariots of Fire",
+      "Platoon",
+      "The Last Emperor",
+      "Kramer vs. Kramer|kramer versus kramer",
+      "Gandhi",
+      "Terms of Endearment",
+      "Out of Africa",
+      "Ordinary People"
+    ],
+    "others": "The Godfather|Titanic|Rocky|Oppenheimer|Forrest Gump|No Country for Old Men|The Silence of the Lambs|Gladiator|Gone with the Wind|Schindler's List|The Departed|Casablanca|Anora|Birdman|Chicago|The Sting|Patton|Wings|Cimarron"
+  },
+  {
+    "ask": "Name an element with a \"y\" in its name",
+    "scope": "From the periodic table",
+    "topic": "Science",
+    "answers": [
+      "Hydrogen",
+      "Oxygen",
+      "Mercury",
+      "Antimony",
+      "Beryllium",
+      "Molybdenum",
+      "Krypton",
+      "Yttrium",
+      "Neodymium",
+      "Praseodymium",
+      "Ytterbium",
+      "Dysprosium"
+    ],
+    "others": "Gold|Copper|Iron|Silver|Carbon|Helium|Lead|Nitrogen|Lithium|Uranium|Tin|Sodium|Platinum|Neon|Potassium|Chlorine|Titanium|Magnesium|Bismuth|Iodine|Radium|Argon|Xenon|Iridium|Cesium=caesium|Rhodium|Thorium|Germanium|Strontium|Tellurium|Barium|Rhenium|Ruthenium|Cerium|Lutetium|Actinium|Erbium|Terbium|Thulium|Curium|Fermium|Berkelium|Nobelium|Nihonium|Flerovium|Bohrium"
+  },
+  {
+    "ask": "Name a country that starts with P",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Philippines|phillipines",
+      "Pakistan",
+      "Poland",
+      "Portugal",
+      "Peru",
+      "Panama",
+      "Paraguay",
+      "Palau",
+      "Papua New Guinea|png"
+    ],
+    "others": "United States=usa=us|United Kingdom=uk|India|China=prc|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Italy|Ireland=eire|Turkey|Iran=persia|New Zealand=nz|Netherlands=holland|North Korea=dprk|Finland|Thailand|Norway|Austria|Romania|Cuba|Iceland|Hungary|Tanzania|Lebanon|Nepal|Iraq|Ghana|Libya|Jamaica|Uganda|United Arab Emirates=uae|Sri Lanka=ceylon|Cyprus|Democratic Republic of the Congo=drc=zaire|Monaco|Bosnia and Herzegovina=bosnia|Bulgaria|Estonia|Latvia|Andorra|Slovakia|Dominican Republic=dr|Jordan|Bahamas|Qatar|Sudan|Rwanda|Tunisia|Angola|Oman|Uruguay|Nauru|Mali|Nicaragua|Gambia|Niger|Zambia|Central African Republic=car|Samoa|Malawi|Republic of the Congo=congo|Tonga|Tuvalu|Togo|Antigua and Barbuda=antigua|Albania|Armenia|Myanmar=burma|Malta|Guyana|Brunei|Moldova|Laos=lao|Namibia|Eswatini|Tajikistan|Botswana|Gabon"
+  }
+]

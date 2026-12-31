@@ -1,0 +1,103 @@
+[
+  {
+    "ask": "Name a US state whose name ends in \"a\"",
+    "scope": "From the 50 US states",
+    "topic": "Geography",
+    "answers": [
+      "California",
+      "Florida",
+      "Alaska",
+      "Arizona",
+      "Louisiana",
+      "Nevada",
+      "Pennsylvania",
+      "Georgia",
+      "Alabama",
+      "Minnesota",
+      "Virginia",
+      "North Carolina",
+      "Montana",
+      "Oklahoma",
+      "Iowa",
+      "Indiana",
+      "West Virginia",
+      "Nebraska",
+      "South Carolina",
+      "North Dakota",
+      "South Dakota"
+    ],
+    "others": "Hawaii|Texas|New York|Ohio|Colorado|Oregon|Massachusetts|New Jersey|Washington|Michigan|Illinois|Missouri|Utah|Maine|Arkansas|Vermont|Kansas|Idaho"
+  },
+  {
+    "ask": "Name a capital city in the Middle East",
+    "scope": "Capital cities of UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Cairo",
+      "Baghdad",
+      "Tehran",
+      "Damascus",
+      "Ankara",
+      "Riyadh",
+      "Beirut",
+      "Amman",
+      "Muscat",
+      "Kuwait City|kuwait",
+      "Manama",
+      "Abu Dhabi",
+      "Doha"
+    ],
+    "also": ["Nicosia"],
+    "others": "London|Washington, D.C.=dc|Paris|Berlin|Tokyo|Rome|Beijing|Mexico City=mexico|Madrid|Athens|Ottawa|Canberra|Moscow|Vienna|Prague|Warsaw|Lisbon|Dublin|New Delhi=delhi|Oslo|Hanoi|Nairobi|Lima|Kabul|Havana|Dhaka|Santiago|Manila|Sofia|Vilnius|Tashkent|Riga|Yerevan|Kathmandu=katmandu|Zagreb|Kampala|Monaco|Bern=berne|Accra|Abuja|Chișinău|Dakar|Caracas|Harare|Quito|Rabat|Ashgabat|Nassau|Tunis|Panama City=panama|Asmara|Dushanbe|Malé|Asunción|Kigali|Vaduz|Bamako|San José|Maputo|Andorra la Vella=andorra|Conakry|Lusaka|Bangui|Juba|Dili|Suva|Niamey|Managua|Apia|Lomé|Baku|Praia|Victoria|Maseru|São Tomé|Majuro|Bissau|Astana|Moroni|Honiara|Tirana|Minsk|Roseau|Luanda|Tarawa"
+  },
+  {
+    "ask": "Name a chemical element that starts with S",
+    "scope": "From the periodic table",
+    "topic": "Science",
+    "answers": [
+      "Silver",
+      "Sodium",
+      "Sulfur|sulphur",
+      "Silicon",
+      "Selenium",
+      "Strontium",
+      "Scandium",
+      "Samarium",
+      "Seaborgium"
+    ],
+    "others": "Gold|Hydrogen|Copper|Iron|Oxygen|Mercury|Carbon|Helium|Lead|Nitrogen|Lithium|Uranium|Platinum|Calcium|Aluminum|Potassium|Chlorine|Titanium|Arsenic|Magnesium|Bismuth|Chromium|Iodine|Nickel|Plutonium|Radium|Fluorine|Osmium|Iridium|Polonium|Cesium=caesium|Vanadium|Cadmium|Rhodium|Francium|Thorium|Germanium|Zirconium|Niobium|Yttrium|Barium|Rhenium|Ruthenium|Indium|Hafnium|Cerium|Ytterbium|Lutetium|Actinium|Holmium|Erbium|Thulium|Americium|Curium|Fermium|Berkelium|Nobelium|Hassium|Dubnium|Bohrium"
+  },
+  {
+    "ask": "Name a country that borders Germany",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "France",
+      "Netherlands|holland",
+      "Poland",
+      "Switzerland",
+      "Czech Republic|czechia",
+      "Austria",
+      "Belgium",
+      "Denmark",
+      "Luxembourg"
+    ],
+    "others": "United States=america|United Kingdom=britain|India|China|Japan|Australia|Canada|Germany|Mexico|Egypt|Spain|Brazil|Ireland|Russia|Israel|Turkey=turkiye|Iran=persia|Pakistan|Vietnam|Ukraine|Finland|Thailand|Norway|Nigeria|Greece|Romania|Colombia=columbia|Croatia|Iceland|Chile|Lebanon|Nepal|Somalia|Kenya|Uganda|Costa Rica|Ecuador|Panama|United Arab Emirates=emirates|Serbia|Sri Lanka=ceylon|Democratic Republic of the Congo=zaire|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Bulgaria|Syria|Estonia|Latvia|Andorra|Jordan|Qatar|Sudan|Liberia|Rwanda|Tunisia|Angola|Bahrain|Oman|Kuwait|Nauru|Cameroon|Vanuatu|Gambia|Niger|Central African Republic=car|Honduras|Palau|Grenada|Guinea|Saint Lucia|Tonga|Antigua and Barbuda=antigua|Armenia|Mauritius|Myanmar|Belarus|Eritrea|Brunei|Moldova|Laos=lao|Belize|Suriname|Eswatini=swaziland|Gabon"
+  },
+  {
+    "ask": "Name a US national park that starts with C",
+    "scope": "The 63 national parks of the United States",
+    "topic": "Geography",
+    "answers": [
+      "Carlsbad Caverns|carlsbad",
+      "Crater Lake",
+      "Canyonlands",
+      "Capitol Reef",
+      "Cuyahoga Valley|cuyahoga",
+      "Congaree",
+      "Channel Islands"
+    ],
+    "others": "Yellowstone|Yosemite|Grand Canyon|Joshua Tree|Zion|Everglades|Bryce Canyon|Glacier|Death Valley|Mesa Verde|Grand Teton|Sequoia|Badlands|Kings Canyon|Saguaro|Wrangell–St. Elias=wrangell|Lassen Volcanic|Black Canyon of the Gunnison=black canyon|Lake Clark",
+    "strip": "national park np"
+  }
+]

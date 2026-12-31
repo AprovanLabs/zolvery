@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Irish Free State is established",
+    "year": 1922,
+    "topic": "World history",
+    "note": "It covered 26 of Ireland's 32 counties."
+  },
+  {
+    "event": "Brazil declares independence from Portugal",
+    "year": 1822,
+    "topic": "World history",
+    "note": "Pedro, son of the Portuguese king, became emperor."
+  },
+  {
+    "event": "Ghana becomes independent",
+    "year": 1957,
+    "topic": "World history",
+    "note": "Kwame Nkrumah became its first prime minister."
+  },
+  {
+    "event": "The Iranian Revolution overthrows the shah",
+    "year": 1979,
+    "topic": "World history",
+    "note": "Ruhollah Khomeini returned from exile to lead an Islamic republic."
+  },
+  {
+    "event": "The Dutch found a settlement at the Cape of Good Hope",
+    "year": 1652,
+    "topic": "World history",
+    "note": "It grew into Cape Town."
+  }
+]

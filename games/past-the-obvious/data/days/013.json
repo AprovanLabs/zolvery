@@ -1,0 +1,118 @@
+[
+  {
+    "ask": "Name a country with five letters or fewer",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "India",
+      "China|peoples republic of china|prc",
+      "Japan",
+      "Egypt",
+      "Spain",
+      "Italy",
+      "Iran|persia",
+      "Cuba",
+      "Chile",
+      "Nepal",
+      "Haiti",
+      "Iraq",
+      "Ghana",
+      "Kenya",
+      "Peru",
+      "Libya",
+      "Syria",
+      "Qatar",
+      "Sudan",
+      "Yemen",
+      "Fiji",
+      "Oman",
+      "Nauru",
+      "Mali",
+      "Niger",
+      "Chad",
+      "Palau",
+      "Samoa",
+      "Tonga",
+      "Togo",
+      "Malta",
+      "Laos|lao",
+      "Benin",
+      "Gabon"
+    ],
+    "others": "United States=usa=us|United Kingdom=uk=britain|Australia|Canada|France|Germany|Mexico|Brazil|Ireland=eire|Russia|Israel|Turkey|Singapore|New Zealand=nz|Pakistan|Poland|Ukraine|North Korea=dprk|Finland|Czech Republic=czechia|Thailand=siam|Norway|Sweden|Nigeria|Austria|Ethiopia|Denmark|Greece|Romania|Croatia|Iceland|Hungary|Lebanon|Somalia|Uganda|Panama|Georgia|United Arab Emirates=uae=emirates|Serbia|Sri Lanka=ceylon|Cyprus|Democratic Republic of the Congo=drc=zaire|Algeria|Monaco|Bosnia and Herzegovina=bosnia|Estonia|Latvia|Dominican Republic=dr|Jordan|Bahamas|Liberia|Rwanda|Tunisia|Angola|Bahrain|Bolivia|East Timor=timor|Uruguay|Senegal|Kuwait|Vanuatu|Trinidad and Tobago=trinidad|Gambia|Zambia|Burundi|Central African Republic=car|Honduras|Grenada|Guinea|Saint Lucia|Dominica|Malawi|Republic of the Congo=congo|Tuvalu|São Tomé and Príncipe=sao tome|Antigua and Barbuda=antigua|Albania|Armenia|Myanmar=burma|Belarus|Guyana|Eritrea|Bhutan|Papua New Guinea=png|Brunei|Namibia|Belize|Suriname"
+  },
+  {
+    "ask": "Name a national capital city that starts with P",
+    "scope": "Capital cities of UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Paris",
+      "Prague",
+      "Pyongyang",
+      "Port-au-Prince",
+      "Panama City|panama",
+      "Port Moresby|moresby",
+      "Podgorica",
+      "Paramaribo",
+      "Port of Spain",
+      "Port Louis",
+      "Praia",
+      "Port Vila",
+      "Phnom Penh",
+      "Palikir"
+    ],
+    "others": "London|Washington, D.C.|Berlin|Tokyo|Rome|Beijing=peking|Mexico City|Madrid|Athens|Cairo|Ottawa|Canberra|Warsaw|Tehran|Hanoi|Nairobi|Lima|Havana|Dhaka|Manila|Singapore|Ankara|Brasília|Riyadh|Sofia|Riga|Beirut|Zagreb|Kampala|Monaco|Accra|Abuja|Amman|Dakar|Harare|Tripoli|Rabat|Nassau|Tunis|Asmara|Monrovia|Kigali|Bamako|Maputo|Manama|Bangui|Suva|Niamey|Managua|Apia|Victoria|Maseru|São Tomé|Majuro|Bissau|Astana|Honiara|Tirana|Minsk|Algiers|Roseau|Luanda|Tarawa"
+  },
+  {
+    "ask": "Name a country with a double letter in its name",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Russia|russian federation",
+      "Philippines|phillipines",
+      "Greece",
+      "Morocco",
+      "Andorra",
+      "Cameroon",
+      "Sierra Leone",
+      "Marshall Islands",
+      "Guinea-Bissau",
+      "Saint Kitts and Nevis|st kitts|st kitts n nevis",
+      "Seychelles"
+    ],
+    "others": "United States=usa=america|United Kingdom|India|China|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Ireland=eire|Israel|Iran=persia|New Zealand=aotearoa|Netherlands=holland|Poland|Ukraine|Thailand=siam|Norway|Austria|Denmark|Romania|Colombia|Croatia|Mongolia|Iraq|Uganda|Ecuador|Serbia|Cyprus|Democratic Republic of the Congo=dr congo=zaire|Monaco|Bosnia and Herzegovina=bosnia|Syria|Jordan|Sudan|Rwanda|Tunisia|Angola|Bahrain|Kuwait|Barbados|Nauru|Niger|Honduras|Grenada|Guinea|Saint Lucia|Dominica|Comoros|São Tomé and Príncipe=sao tome|Micronesia|Armenia|Myanmar=burma|Belarus|North Macedonia=macedonia|Brunei|Suriname"
+  },
+  {
+    "ask": "Name a chemical element that starts with R",
+    "scope": "From the periodic table",
+    "topic": "Science",
+    "answers": [
+      "Radium",
+      "Radon",
+      "Rhodium",
+      "Rhenium",
+      "Rubidium",
+      "Ruthenium",
+      "Roentgenium",
+      "Rutherfordium"
+    ],
+    "others": "Gold|Hydrogen|Copper|Iron|Silver|Oxygen|Mercury|Carbon|Helium|Lead|Nitrogen|Lithium|Uranium|Sodium|Neon|Calcium|Chlorine|Arsenic|Bismuth|Boron|Chromium|Iodine|Plutonium|Fluorine|Argon|Selenium|Xenon|Osmium|Iridium|Bromine|Gallium|Cesium=caesium|Vanadium|Technetium|Cadmium|Francium|Thorium|Germanium|Niobium|Yttrium|Strontium|Tellurium|Barium|Scandium|Indium|Promethium|Hafnium|Neptunium|Cerium|Samarium|Ytterbium|Lutetium|Europium|Holmium|Erbium|Terbium|Thulium|Einsteinium|Curium|Fermium|Nobelium|Nihonium|Hassium|Meitnerium|Dubnium|Bohrium"
+  },
+  {
+    "ask": "Name a country whose name ends in \"i\"",
+    "scope": "From the 193 UN member states",
+    "topic": "Geography",
+    "answers": [
+      "Haiti",
+      "Fiji",
+      "Mali",
+      "Burundi",
+      "Malawi",
+      "Brunei|brunei darussalam",
+      "Eswatini|swaziland",
+      "Kiribati",
+      "Djibouti"
+    ],
+    "others": "United States=usa=america|United Kingdom=britain|India|China|Japan|Australia|Canada|France|Germany|Mexico|Egypt|Spain|Brazil|Italy|Ireland=eire|Russia|Israel|Turkey=turkiye|Indonesia|Iran=persia|New Zealand|Pakistan|Vietnam|Ukraine|Switzerland|Malaysia|Thailand=siam|Nigeria|Belgium|Ethiopia|Romania|Cuba|Chile|Nepal|Iraq|Ghana|Somalia|Peru|Libya|Jamaica|Panama|United Arab Emirates=uae=emirates|Serbia|Sri Lanka|Democratic Republic of the Congo=zaire|Algeria|Bosnia and Herzegovina=bosnia|Syria|Estonia|Latvia|Slovenia|Qatar|Liberia|Rwanda|Tunisia|Angola|Bahrain|East Timor=timor|Oman|Kuwait|Nauru|Trinidad and Tobago=trinidad|Gambia|Niger|Chad|Zambia|Central African Republic=car|Palau|Samoa|Guinea|Tonga|Albania|Armenia|Myanmar=burma|Malta|Belarus|Kyrgyzstan=kirghizia|Bhutan|Laos=lao|Namibia|Belize|Suriname|Botswana|Benin"
+  }
+]

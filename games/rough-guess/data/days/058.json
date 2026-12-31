@@ -1,0 +1,51 @@
+[
+  {
+    "ask": "About how many breaths does an adult take in a decade?",
+    "unit": "breaths",
+    "answer": 78900000,
+    "topic": "Body",
+    "steps": ["About 15 breaths a minute is roughly 21,600 a day.", "Count that over 3,652 days."],
+    "source": "Cleveland Clinic"
+  },
+  {
+    "ask": "About how many steps would it take to walk the distance from Bogotá to Caracas?",
+    "unit": "steps",
+    "answer": 1360000,
+    "topic": "Travel",
+    "steps": [
+      "Bogotá and Caracas are about 1,020 km apart in a straight line.",
+      "A step is about 0.75 m, so roughly 1,330 steps per km."
+    ],
+    "source": "Great-circle distance between the cities; step length of 0.75 m"
+  },
+  {
+    "ask": "How many times does a car engine turn over during a 3-hour highway drive?",
+    "unit": "turns",
+    "answer": 432000,
+    "topic": "Everyday",
+    "steps": [
+      "Cruising engines run around 2,400 revolutions a minute.",
+      "Three hours is 180 minutes."
+    ],
+    "source": "Typical highway engine speed"
+  },
+  {
+    "ask": "About how many times do all the hearts in Colombia beat in one minute?",
+    "unit": "beats",
+    "answer": 3880000000,
+    "topic": "People",
+    "steps": [
+      "Colombia has about 51.7 million people.",
+      "A typical resting heart beats about 75 times a minute."
+    ],
+    "source": "World Bank, World Development Indicators 2022; American Heart Association resting heart rate"
+  },
+  {
+    "ask": "How many marathons would equal the length of the Mekong?",
+    "unit": "marathons",
+    "answer": 103,
+    "topic": "Earth",
+    "steps": ["The Mekong is about 4,350 km long.", "A marathon is 42.195 km."],
+    "source": "Mekong River Commission"
+  }
+]

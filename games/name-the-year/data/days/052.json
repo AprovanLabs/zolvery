@@ -1,0 +1,32 @@
+[
+  {
+    "event": "The Gregorian calendar is introduced",
+    "year": 1582,
+    "topic": "World history",
+    "note": "Ten days were skipped that October."
+  },
+  {
+    "event": "The first Eurovision Song Contest is held",
+    "year": 1956,
+    "topic": "Screen and music",
+    "note": "Switzerland hosted and won."
+  },
+  {
+    "event": "Einstein publishes his special theory of relativity",
+    "year": 1905,
+    "topic": "Science",
+    "note": "He was working at the Swiss patent office in Bern."
+  },
+  {
+    "event": "The Game Boy is released",
+    "year": 1989,
+    "topic": "Sport and play",
+    "note": "It came bundled with Tetris in many countries."
+  },
+  {
+    "event": "Jane Eyre is published",
+    "year": 1847,
+    "topic": "Arts",
+    "note": "Charlotte Brontë used the pen name Currer Bell."
+  }
+]
