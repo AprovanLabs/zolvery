@@ -20,7 +20,7 @@ import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
-import { body, gameFor, namer } from '../matches/shared';
+import { body, gameFor, namer } from '../core/shared';
 import { PUBLISHING } from '../publish/service';
 import { listing } from '../usage/listing';
 import { USAGE } from '../usage/service';
@@ -170,7 +170,9 @@ export default defineFeature({
       const meta = g.ownerId === null ? (built ?? {}) : (e?.meta ?? {});
       const c = e?.curation ?? builtIn(g);
       const since = usage.since(g.slug);
-      const also = together.get(g.slug)?.filter((s) => (live ? live.has(s) : !listed.withheld(s)));
+      const also = (together.get(g.slug) ?? []).filter((s) =>
+        live ? live.has(s) : !listed.withheld(s),
+      );
       return {
         ...rest,
         ...(hasMeta(meta) ? { meta } : {}),

@@ -22,9 +22,9 @@ import { addDays, platformDay } from 'zolvery/runtime';
 import { type App, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
+import { serializer } from '../core/shared';
 import { GENERATE } from '../generate/service';
 import { MATCHES } from '../matches/service';
-import { serializer } from '../matches/shared';
 
 export const SUPPLY_SQL = `
 CREATE TABLE supply_batches (

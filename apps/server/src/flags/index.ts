@@ -2,7 +2,7 @@ import { type AskFlagId, type FlagId, hasAccount } from 'zolvery/platform';
 import { defineFeature, PLAYERS, VISIBLE_FLAGS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
-import { body } from '../matches/shared';
+import { body } from '../core/shared';
 import { ALL, FLAGS, FLAGS_SERVICE, type FlagInfo, type Rule } from './contract';
 import { posthogFrom } from './posthog';
 import { createFlags, FLAGS_SQL } from './rules';

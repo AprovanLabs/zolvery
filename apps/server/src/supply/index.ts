@@ -5,7 +5,7 @@ import { isDay } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
-import { body } from '../matches/shared';
+import { body } from '../core/shared';
 import { BAND_SQL, createSupply, SUPPLIES, SUPPLY_SQL } from './service';
 
 /** The folder in the build output that holds batches shipped with the server. */

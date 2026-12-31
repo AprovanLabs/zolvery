@@ -12,8 +12,8 @@ import { BUDGET } from '../core/config';
 import { type Ctx, HttpError, imageReply, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import { decodeSquare, encodeSquare, packPixels, resizeSquare, unpackPixels } from '../core/png';
+import { body } from '../core/shared';
 import { keptBlobs, readUpload, uploadGate } from '../core/uploads';
-import { body } from '../matches/shared';
 import { PICTURES, PIXELS_SIDE } from './service';
 
 // One row per player. A row a moderator hid outlives its file, so its owner
@@ -84,8 +84,10 @@ export default defineFeature({
     const ofPlayer = (player: string) =>
       store.get<Row>('SELECT * FROM pictures WHERE player = ?', player);
     const byId = (id: string) => store.get<Row>('SELECT * FROM pictures WHERE id = ?', id);
-    const isPublic = (r: Row | undefined): r is Row & { blob: string; pixels: string } =>
-      !!r?.blob && !!r.pixels && !r.hidden && people.names([r.player]).has(r.player);
+    const isPublic = (r: Row | undefined): (Row & { blob: string; pixels: string }) | null =>
+      r?.blob && r.pixels && !r.hidden && people.names([r.player]).has(r.player)
+        ? { ...r, blob: r.blob, pixels: r.pixels }
+        : null;
 
     people.onDelete((id) => {
       const old = hashes(ofPlayer(id));
@@ -95,12 +97,11 @@ export default defineFeature({
 
     app.services.provide(PICTURES, {
       of(player) {
-        const r = ofPlayer(player);
-        return isPublic(r) ? r.id : null;
+        return isPublic(ofPlayer(player))?.id ?? null;
       },
       async pixels(id, side = PIXELS_SIDE) {
-        const r = byId(id);
-        if (!isPublic(r)) return null;
+        const r = isPublic(byId(id));
+        if (!r) return null;
         const data = await files.get(r.pixels);
         // It may have been taken down while it was read.
         if (!data || !isPublic(byId(id))) return null;

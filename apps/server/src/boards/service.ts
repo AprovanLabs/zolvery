@@ -16,7 +16,7 @@ import {
   type Ranked,
   type Ranking,
 } from '../core/ranking';
-import { namer } from '../matches/shared';
+import { namer } from '../core/shared';
 
 export const EPOCHS_SQL = `
 CREATE TABLE board_epochs (
@@ -124,7 +124,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
     const rk = ranking(r.board);
     const row = rk?.standing
       ? rk.standing(r, player)
-      : rk?.list({ ...r, limit: 100, around: player }).find((x) => x.player === player);
+      : rk?.list({ ...r, limit: 100, around: player })?.find((x) => x.player === player);
     return row ? named([row])[0] : null;
   };
   const total = (r: BoardRef | null, shown?: Ranked[]) => {
@@ -204,7 +204,7 @@ export function createBoards(app: App, now = () => Date.now()): Boards {
       store.tx(() => {
         const r = need(game, board, day);
         const rk = ranking(board);
-        if (!rk?.hide?.(r, player, hidden)) throw new HttpError(404, 'That result is gone');
+        if (!rk || !rk.hide?.(r, player, hidden)) throw new HttpError(404, 'That result is gone');
         if (!hiders.length) return;
         const example = rk.find?.(r, player)?.example;
         for (const fn of hiders)

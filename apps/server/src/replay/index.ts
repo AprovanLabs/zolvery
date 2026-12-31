@@ -3,8 +3,8 @@ import { checkTape, runMs, type Tape } from 'zolvery/runtime';
 import { defineFeature } from '../core/app';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import { gameFor } from '../core/shared';
 import { MATCHES, MatchFault } from '../matches/service';
-import { gameFor } from '../matches/shared';
 import { createMeter, REPLAY_LIMITS as L } from './meter';
 import { addCrossCheck } from './traces';
 

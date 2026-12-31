@@ -30,12 +30,12 @@ import { defineFeature, PLAYERS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import { body, namer, serializer } from '../core/shared';
 import { DISCOVERY } from '../discovery/service';
 import { dailyOf, fillingOf } from '../matches/content';
 import { entryTableSql } from '../matches/schema';
 import { INFO, type InfoRow } from '../matches/series';
 import { MATCHES } from '../matches/service';
-import { body, namer, serializer } from '../matches/shared';
 import { LISTINGS, PUBLISHING, type StoredVersion } from '../publish/service';
 import { createInvites, INVITES_SQL } from './invites';
 

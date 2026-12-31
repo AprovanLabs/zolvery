@@ -10,7 +10,7 @@ import {
 import { defineFeature, serviceKey } from '../core/app';
 import { BUDGET } from '../core/config';
 import { requireCan } from '../core/http';
-import { gameFor, intParam } from '../matches/shared';
+import { gameFor, intParam } from '../core/shared';
 import { type Backfill, createBackfill } from './backfill';
 import { BACKFILL_SQL, createCalendar } from './calendar';
 import { createSeries, type SeriesKind } from './series';

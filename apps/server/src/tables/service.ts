@@ -48,9 +48,9 @@ import { ACCESS, type App, BLOCKS, billing, GUEST_PLAYERS, PLAYERS, seenBy } fro
 import { BUDGET } from '../core/config';
 import { HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
+import { gameFor, namer, serializer } from '../core/shared';
 import type { LiveSocket } from '../core/socket';
 import { MATCHES, type MatchRecord, type Player, vacantSeats } from '../matches/service';
-import { gameFor, namer, serializer } from '../matches/shared';
 import { LISTINGS } from '../publish/service';
 import { type Happening, type TableEvent, type Tables, upNow } from './events';
 import { createInvites, INVITE_LIMITS } from './invites';
@@ -1224,7 +1224,7 @@ export function createTables(app: App, now = () => Date.now()) {
       .map((r) => r.tbl);
   /** Tells watchers once the surrounding transaction is over. */
   const later = (ids: Iterable<string>) =>
-    queueMicrotask(() => {
+    store.afterCommit(() => {
       for (const id of ids) changed(id);
     });
   const watchedBy = (...who: string[]) =>
@@ -1264,7 +1264,7 @@ export function createTables(app: App, now = () => Date.now()) {
     app.services.find(ACCESS)?.onLose((slug) => {
       const ids = idsFor(slug);
       if (!ids.length) return;
-      queueMicrotask(async () => {
+      store.afterCommit(async () => {
         const game = await app.catalog.get(slug).catch(() => null);
         if (!game) return;
         for (const id of ids) {

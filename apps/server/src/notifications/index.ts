@@ -14,7 +14,7 @@ import { BLOCKS, defineFeature, PLAYERS, SESSIONS } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
 import { limiter } from '../core/limit';
-import { body } from '../matches/shared';
+import { body } from '../core/shared';
 import { PREVIEWS } from '../previews';
 import { contact } from '../privacy';
 import { TABLES, type TableEvent } from '../tables/events';

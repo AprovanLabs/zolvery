@@ -21,7 +21,7 @@ import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
 import { MATCHES, type MatchRecord } from '../matches/service';
-import { body, gameFor, namer } from '../matches/shared';
+import { body, gameFor, namer } from '../core/shared';
 import { PUBLISHING } from '../publish/service';
 import { STATS } from '../stats/service';
 import { isPrivate, isPublic, listing } from './listing';
@@ -413,7 +413,7 @@ export const usageFeature = ({ shortest }: { shortest?: number } = {}) =>
       });
       people.onHide((id, hidden) => {
         store.run('UPDATE usage_ratings SET muted = ? WHERE player = ?', +hidden, id);
-        queueMicrotask(later);
+        store.afterCommit(later);
       });
       publishing.onRetire((slug) => {
         for (const t of ['usage_days', 'usage_ratings', 'usage_asked', 'usage_games'])

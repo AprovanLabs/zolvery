@@ -10,6 +10,7 @@ import {
   TOKEN_PREFIX,
   type TokenInfo,
 } from 'zolvery/platform';
+import { tokenActor } from '../core/auth';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import type { Store } from '../core/store';
@@ -105,7 +106,7 @@ export function createTokens(db: Store) {
       if (!r || !accepts(r)) throw new HttpError(401, 'That token is invalid or has expired');
       if (!r.used || now - r.used > 60_000)
         db.run('UPDATE api_tokens SET used = ? WHERE id = ?', now, r.tid);
-      return { ...toActor(r), moderator: false, scope: r.scope };
+      return tokenActor(toActor(r), r.scope);
     },
   };
 }

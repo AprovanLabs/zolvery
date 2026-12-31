@@ -70,6 +70,7 @@ export interface Store {
   tx<T>(work: () => T): T;
   /** Applies the steps of `scope` not yet applied. Steps are append-only. */
   migrate(scope: string, steps: readonly Step[]): void;
+  afterCommit(fn: () => unknown): void;
   close(): void;
 }
 
@@ -107,6 +108,7 @@ export function openStore(file: string): Store {
       }
     },
     migrate: (scope, steps) => store.tx(() => migrate(scope, steps)),
+    afterCommit: (fn) => void fn(),
     close: () => db.close(),
   };
   return store;

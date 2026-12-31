@@ -4,7 +4,7 @@ import type { GenerateStatus, Generator } from 'zolvery/platform';
 import { defineFeature } from '../core/app';
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError } from '../core/http';
-import { body } from '../matches/shared';
+import { body } from '../core/shared';
 import { BATCHES_SQL } from './batches';
 import { generateConfig } from './config';
 import {

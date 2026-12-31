@@ -4,7 +4,7 @@ import { checkRecorded, fingerprint, isFingerprint, type Recorded } from 'zolver
 import type { App } from '../core/app';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
-import { body } from '../matches/shared';
+import { body, cache } from '../core/shared';
 import { PUBLISHING } from '../publish/service';
 import { REPLAY_LIMITS as L } from './meter';
 
@@ -15,7 +15,7 @@ import { REPLAY_LIMITS as L } from './meter';
 export function addCrossCheck(app: App) {
   const publishing = app.services.get(PUBLISHING);
   // The latest trace of a few makers, kept as text until their next check.
-  const held = new Map<string, { rules: string; text: string }>();
+  const held = cache<string, { rules: string; text: string }>(L.traces);
   const limit = limiter(L.perMinute, 60_000);
 
   publishing.addCheck(
@@ -40,9 +40,7 @@ export function addCrossCheck(app: App) {
       } catch (e) {
         throw new HttpError(400, (e as Error).message);
       }
-      held.delete(who);
       held.set(who, { rules, text });
-      if (held.size > L.traces) held.delete(held.keys().next().value!);
       return { ok: true };
     },
     { allow: 'game.create', token: true, bodyBytes: L.bodyBytes },

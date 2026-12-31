@@ -14,9 +14,9 @@ import type { App } from '../core/app';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
 import { limiter } from '../core/limit';
+import { body, serializer, withinAllowance } from '../core/shared';
 import type { Entry, SeriesRules } from '../matches/series';
 import { MATCHES, type MatchRecord, type Player } from '../matches/service';
-import { body, serializer, withinAllowance } from '../matches/shared';
 
 const L = BUDGET.archive;
 

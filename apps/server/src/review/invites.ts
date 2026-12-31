@@ -15,8 +15,8 @@ import { ACCESS, type App, BLOCKS, GUEST_PLAYERS, PLAYERS, seenBy } from '../cor
 import { BUDGET } from '../core/config';
 import { type Ctx, HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
+import { body, gameFor } from '../core/shared';
 import { MATCHES } from '../matches/service';
-import { body, gameFor } from '../matches/shared';
 import { LISTINGS, PUBLISHING } from '../publish/service';
 
 // `removed` remembers who the maker took off, so the same link can't let them back in.
