@@ -1,6 +1,6 @@
 {
   "category": "logic",
-  "tags": ["classic"],
+  "tags": ["deduction", "classic"],
   "length": "quick",
   "aliases": ["minefield", "mines", "no guess mines", "mine puzzle"]
 }

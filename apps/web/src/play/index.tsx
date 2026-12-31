@@ -33,7 +33,7 @@ import {
   wantsFresh,
 } from './entry';
 import { hasRules, isNewcomer, needsRules } from './known';
-import { About, BACK, GameLayout } from './layout';
+import { About, BACK, backFromHere, GameLayout } from './layout';
 import { drop, LOCAL, localSource } from './local';
 import { type Choices, choicesFor, localBlock, playPath, SETUP, setupFor } from './model';
 import { RulesDialog } from './rules';
@@ -314,7 +314,7 @@ function Table({
   return (
     <GameLayout
       game={game}
-      back={t.entry && !t.choosing && !copy ? (t.back ?? home) : BACK}
+      back={t.entry && !t.choosing && !copy ? (t.back ?? home) : backFromHere()}
       setup={t.choosing}
       version={t.version}
       offline={offline}

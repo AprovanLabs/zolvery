@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { GameSummary } from 'zolvery/platform';
+import { search, topics } from './search';
 import {
   active,
   arrange,
@@ -9,9 +10,12 @@ import {
   byline,
   choices,
   MANY,
+  narrowing,
+  pagePath,
   quick,
   readBrowse,
-  search,
+  readPage,
+  topicOf,
 } from './shelves';
 
 const game = (i: number, min = 2, max = 2, daily: object | null = null) =>
@@ -253,4 +257,104 @@ it('offers a Favorites tab to players who have some', () => {
   expect(quick(list, { favorites: true }).map((t) => t.id)).toContain('favorites');
   const plain = catalog(12, (i) => game(i));
   expect(quick(plain, {}, ['g1']).map((t) => t.id)).toEqual(['all', 'favorites']);
+});
+
+const named = (g: GameSummary, name: string, description = '') => ({
+  ...g,
+  manifest: { ...g.manifest, name, description },
+});
+
+it('understands everyday searches', () => {
+  const list = [
+    withMeta(named(game(1, 4, 8), 'Harbor Lights'), {
+      category: 'party',
+      tags: ['social-deduction'],
+      length: 'long',
+    }),
+    withMeta(named(game(2, 1, 1, { attempts: 1 }), 'Sudoku'), {
+      category: 'logic',
+      length: 'quick',
+    }),
+    withMeta(named(game(3, 1, 1), 'Act It Out'), {
+      category: 'party',
+      tags: ['in-person'],
+      group: { min: 2, max: 10 },
+    }),
+    withMeta(named(game(4), 'Hearts'), { category: 'cards', tags: ['trick-taking'] }),
+  ];
+  const find = (q: string) => slugs(search(list, q));
+  expect(find('party games')).toEqual(['g1', 'g3']);
+  expect(find('hidden roles')).toEqual(['g1']);
+  expect(find('in person')).toEqual(['g3']);
+  expect(find('daily')).toEqual(['g2']);
+  expect(find('quick puzzles')).toEqual(['g2']);
+  expect(find('solo')).toEqual(['g2']);
+  expect(find('games for 4 players')).toEqual(['g1', 'g3']);
+  expect(find('two player card game')).toEqual(['g4']);
+  expect(find('9 players')).toEqual(['g3']);
+  expect(find('sudko')).toEqual(['g2']);
+  expect(find('heart')).toEqual(['g4']);
+  expect(find('zzzzzz')).toEqual([]);
+});
+
+it('offers matching categories and tags', () => {
+  const list = catalog(6, (i) =>
+    withMeta(game(i), {
+      category: i < 4 ? 'cards' : 'party',
+      tags: i < 3 ? ['solitaire'] : i === 3 ? ['social-deduction'] : [],
+    }),
+  );
+  const find = (q: string) => topics(list, q).map((t) => [t.name, t.count]);
+  expect(find('card games')).toEqual([['Cards', 4]]);
+  expect(find('patience')).toEqual([['Solitaire', 3]]);
+  expect(find('solitare')).toEqual([['Solitaire', 3]]);
+  // Too few games carry this tag to offer it.
+  expect(find('social deduction')).toEqual([]);
+  expect(find('games')).toEqual([]);
+});
+
+it('gives each category and tag a page', () => {
+  expect(topicOf('cards')).toEqual({ category: 'cards' });
+  expect(topicOf('solitaire')).toEqual({ tag: 'solitaire' });
+  expect(topicOf('nothing')).toBeNull();
+  const page = { tag: 'solitaire' } as const;
+  expect(pagePath(page)).toBe('/browse/solitaire');
+  const to = pagePath(page, { ...page, players: 'solo' });
+  expect(to).toBe('/browse/solitaire?players=solo');
+  expect(readPage(page, '?players=solo&tag=race')).toEqual({ ...page, players: 'solo' });
+  expect(readBrowse('?tag=race')).toEqual({ tag: 'race' });
+
+  const list = catalog(8, (i) =>
+    withMeta(game(i, i < 4 ? 1 : 3, i < 4 ? 1 : 4), {
+      category: 'cards',
+      tags: [i < 4 ? 'solitaire' : 'trick-taking'],
+    }),
+  );
+  expect(narrowing(list, { category: 'cards' }).map((t) => t.label)).toEqual([
+    'All',
+    'Solitaire',
+    'Trick-taking',
+  ]);
+  const mixed = list.map((g) => withMeta(g, { tags: ['drafting'] }));
+  expect(narrowing(mixed, { tag: 'drafting' }).map((t) => t.label)).toEqual([
+    'All',
+    'Solo',
+    '3 players',
+    '4 players',
+  ]);
+});
+
+it('browses by group size and likeness', () => {
+  const party = withMeta(game(1, 1, 1), {
+    category: 'party',
+    tags: ['in-person'],
+    group: { min: 2, max: 8 },
+  });
+  const other = withMeta(game(2, 1, 1), { ...party.meta });
+  const list = [party, game(3, 1, 1), other];
+  expect(byline(party)).toBe('2–8 players');
+  expect(slugs(browse(list, { players: 'solo' }).games)).toEqual(['g3']);
+  expect(slugs(browse(list, { players: '5' }).games)).toEqual(['g1', 'g2']);
+  expect(slugs(browse(list, { like: 'g1' }).games)).toEqual(['g2']);
+  expect(browse(list, { like: 'gone' }).games).toEqual([]);
 });

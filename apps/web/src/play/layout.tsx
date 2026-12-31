@@ -4,15 +4,24 @@ import { type GameDetail, profilePath } from 'zolvery/platform';
 import { msLeftInDay } from 'zolvery/runtime';
 import { timeLeft } from '../app/format';
 import { filled, Slot } from '../app/registry';
-import { Link, usePath, useSearch } from '../app/router';
+import { type Back, Link, usePath, useSearch, wayBack } from '../app/router';
 import { BarButton, Detail, Dialog, Page, Section } from '../app/ui';
 import { hasRules, learn } from './known';
-import { players } from './model';
+import { playersOf } from './model';
 import { type Intro, RulesDialog } from './rules';
 import { ShareDialog } from './share';
 import './play.css';
 
 export const BACK = { to: '/', label: 'Games' };
+/** Back to the list or game the player came from, or else to all games. */
+export const backFromHere = (): Back =>
+  wayBack(BACK, (path) =>
+    path === '/' || path.startsWith('/browse/')
+      ? 'Games'
+      : path.startsWith('/play/')
+        ? 'Back'
+        : null,
+  );
 /** Time until the next platform day, such as "6h 12m". */
 export function DayLeft() {
   const [left, setLeft] = useState(() => msLeftInDay());
@@ -50,7 +59,7 @@ export function About({
           game.author
         )}
       </Detail>
-      {!brief && <Detail label="Players">{players(m)}</Detail>}
+      {!brief && <Detail label="Players">{playersOf(game)}</Detail>}
       {m.daily && !brief && (
         <Detail label="New game in">
           <DayLeft />
@@ -81,7 +90,7 @@ export function GameLayout({
   version?: string;
   /** True while the page runs from this device alone. */
   offline?: boolean;
-  back?: { to: string; label: string };
+  back?: Back;
   /** True on the setup screen, which names the game itself. */
   setup?: boolean;
   /** One `BarButton` for the match on screen. */

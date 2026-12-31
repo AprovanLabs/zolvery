@@ -56,15 +56,85 @@ test('finds a game by another name and suggests similar ones @phone', async ({ p
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByLabel('Search games').fill('noughts and crosses');
   await page.locator('.rows a[href="/play/tic-tac-toe"]').click();
-  const like = shelf(page, 'Similar games');
+  const like = page.locator('section.section', {
+    has: page.getByRole('heading', { name: /^Similar games/ }),
+  });
   await expect(like.locator('.row').first()).toBeVisible();
   expect(await fits(page)).toBe(true);
-  const next = await like.locator('a').first().getAttribute('href');
-  await like.locator('a').first().click();
+  const next = await like.locator('a.row').first().getAttribute('href');
+  await like.locator('a.row').first().click();
   await expect(page).toHaveURL(new RegExp(`${next}$`));
   await openPanel(page);
   await page.locator('.game-details').getByRole('link', { name: 'Board', exact: true }).click();
-  await expect(page).toHaveURL(/category=board/);
+  await expect(page).toHaveURL(/\/browse\/board$/);
+});
+
+test('jumps from a game to others with the same tag and back @phone', async ({ page }) => {
+  await page.goto('/play/even-keel');
+  const tags = page.getByRole('navigation', { name: 'More like this' });
+  await expect(tags.getByRole('link')).toHaveText(['Social deduction', 'Trick-taking', 'Cards']);
+  expect(await fits(page)).toBe(true);
+
+  await tags.getByRole('link', { name: 'Social deduction', exact: true }).click();
+  await expect(page).toHaveURL(/\/browse\/social-deduction$/);
+  await expect(page.getByRole('heading', { name: 'Social deduction', level: 2 })).toBeVisible();
+  await expect(page.locator('.rows a[href="/play/mafia"] .row-about')).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  const narrow = page.getByRole('group', { name: 'Narrow the list' });
+  await narrow.getByRole('button', { name: '3 players' }).click();
+  await expect(page).toHaveURL(/social-deduction\?players=3$/);
+  await expect(page.locator('.rows a[href="/play/mafia"]')).toHaveCount(0);
+  await narrow.getByRole('button', { name: 'All' }).click();
+
+  await page.locator('.rows a[href="/play/mafia"]').click();
+  await expect(tags.getByRole('link', { name: 'Party' })).toBeVisible();
+  await page.locator('.topbar a.back').click();
+  await expect(page).toHaveURL(/\/browse\/social-deduction$/);
+  await page.locator('.topbar a.back').click();
+  await expect(page).toHaveURL(/\/play\/even-keel$/);
+
+  await page.getByRole('link', { name: 'See all similar games' }).click();
+  await expect(page.getByRole('heading', { name: /Games like Even Keel/ })).toBeVisible();
+  await expect(page.locator('.rows a[href="/play/mafia"]')).toBeVisible();
+
+  await page.goto('/?tag=social-deduction');
+  await expect(page.getByRole('button', { name: 'Remove Social deduction' })).toBeVisible();
+  await page.goto('/browse/nothing-here');
+  await expect(page.getByText('Nothing here')).toBeVisible();
+});
+
+test('returns to the same place in a long list @phone', async ({ page }) => {
+  await page.goto('/browse/logic');
+  const row = page.locator('.rows a.row').nth(20);
+  await row.scrollIntoViewIfNeeded();
+  const y = await page.evaluate(() => window.scrollY);
+  expect(y).toBeGreaterThan(300);
+  await row.click();
+  await expect(page).toHaveURL(/\/play\//);
+  await page.locator('.topbar a.back').click();
+  await expect(page).toHaveURL(/\/browse\/logic$/);
+  await expect
+    .poll(() => page.evaluate((was) => Math.abs(window.scrollY - was), y))
+    .toBeLessThan(80);
+});
+
+test('understands everyday searches and offers matching tags @phone', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: 'Popular tags' })).toBeVisible();
+  const box = page.getByLabel('Search games');
+  await box.fill('sudko');
+  await expect(page.locator('.rows a[href="/play/sudoku"]')).toBeVisible();
+  await box.fill('qqqqxxxx');
+  await expect(page.getByRole('navigation', { name: 'Categories' })).toBeVisible();
+  await box.fill('games for 6 players');
+  await expect(page.locator('.rows a[href="/play/above-your-eyes"]')).toContainText('2–8 players');
+  await box.fill('hidden roles');
+  await page
+    .getByRole('navigation', { name: 'Matching groups' })
+    .getByRole('link', { name: /Social deduction/ })
+    .click();
+  await expect(page).toHaveURL(/\/browse\/social-deduction$/);
 });
 
 test('picks games on this device and remembers dismissals @phone', async ({ page }) => {
@@ -88,7 +158,7 @@ test('picks games on this device and remembers dismissals @phone', async ({ page
   await expect(same).toHaveCount(0);
 });
 
-test('lists a game without details and confirms what its maker proposes', async ({
+test('lists a game without details and confirms what its maker proposes @phone', async ({
   page,
   baseURL,
   browser,
@@ -103,9 +173,15 @@ test('lists a game without details and confirms what its maker proposes', async 
   await page.getByRole('button', { name: 'Versions' }).click();
   await page.getByRole('button', { name: 'Describe this game' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Logic' }).click();
+  await dialog.getByRole('button', { name: 'Logic', exact: true }).click();
   await dialog.getByRole('button', { name: 'Under 5 min' }).click();
   await dialog.getByRole('button', { name: 'Relaxing' }).click();
+  await dialog.getByRole('button', { name: 'Paths', exact: true }).click();
+  await dialog.getByRole('button', { name: 'More tags' }).click();
+  await dialog.getByLabel('Find a tag').fill('traitor');
+  await dialog.getByRole('button', { name: 'Social deduction' }).click();
+  await dialog.getByRole('switch', { name: /A group shares one device/ }).check();
+  await dialog.getByLabel('Most players').fill('6');
   await dialog.getByLabel('Other names').fill('see www.example.com');
   await dialog.getByRole('button', { name: 'Send for review' }).click();
   await expect(dialog.getByRole('alert')).toContainText("can't hold links");
@@ -120,7 +196,8 @@ test('lists a game without details and confirms what its maker proposes', async 
   await mod.dispose();
   await other.goto('/moderation/reviews');
   const card = other.getByRole('article', { name: `Listing: ${name}` });
-  await expect(card).toContainText('Relaxing');
+  await expect(card).toContainText('Paths, Social deduction, Relaxing');
+  await expect(card).toContainText('2–6 players');
   await card.getByRole('button', { name: 'Confirm details' }).click();
   await expect(card).toHaveCount(0);
 
@@ -133,7 +210,9 @@ test('lists a game without details and confirms what its maker proposes', async 
   await other.context().close();
 
   await page.goto(`/?q=alias${slug}`);
-  await expect(page.locator(`.rows a[href="/play/${slug}"]`)).toContainText('Under 5 min');
+  await expect(page.locator(`.rows a[href="/play/${slug}"]`)).toContainText(
+    '2–6 players · Under 5 min',
+  );
   await page.goto(`/?collection=${encodeURIComponent(`Shelf ${name}`)}`);
   await expect(page.locator('.rows .row')).toHaveCount(1);
   await cleanUp(page);
@@ -175,7 +254,7 @@ test('keeps a private game out of the catalog until a reviewer approves its list
   const mine = shelf(page, 'Catalog listing');
   await mine.getByRole('button', { name: 'Describe this game' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Logic' }).click();
+  await dialog.getByRole('button', { name: 'Logic', exact: true }).click();
   await dialog.getByRole('button', { name: 'Under 5 min' }).click();
   await dialog.getByRole('button', { name: 'Save details' }).click();
   await expect(mine).toContainText('A reviewer confirms these with the game.');
