@@ -1,0 +1,230 @@
+.chalk {
+  --cw-water: #34456e;
+  --cw-light: #ffd84d;
+  --cw-chalk: #ffffff;
+  --cw-loop: rgb(255 255 255 / 0.45);
+  --cw-arrow: var(--z-ink);
+  --cw-hull: #aab6d3;
+  --cw-cargo: #7f8db0;
+}
+.chalk .z-cells {
+  border-radius: var(--z-radius);
+  box-shadow: var(--z-shadow-lg);
+  margin-bottom: 5px;
+  background: var(--cw-water);
+}
+.chalk .z-cells[data-look] .cw-cell {
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.14);
+}
+.chalk .z-cells[data-look] .cw-lit {
+  --cw-loop: rgb(22 22 22 / 0.35);
+  box-shadow: inset 0 0 0 0.5px rgb(22 22 22 / 0.12);
+}
+.chalk .z-cells[data-look] .cw-cell[data-cursor] {
+  z-index: auto;
+  outline: none;
+}
+.chalk .z-cells[data-look] .cw-cell[data-cursor]:focus-visible {
+  outline: 3px solid var(--z-accent);
+  outline-offset: -3px;
+}
+.chalk .cw-cell .z-figure {
+  --z-fig: calc(var(--z-c) * 0.86);
+}
+.chalk .cw-barge {
+  --z-fig: calc(var(--z-c) * 0.8);
+}
+
+.cw-hour {
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c) * 0.46);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 800 calc(var(--z-c) * 0.27) / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+}
+.cw-lit .cw-hour {
+  box-shadow: 0 0 0 1.5px var(--z-ink);
+}
+.cw-end {
+  background: var(--z-ink);
+  color: var(--z-paper);
+  box-shadow: 0 0 0 2px var(--z-paper);
+}
+.cw-spot {
+  width: 58%;
+  aspect-ratio: 1;
+  border: max(2px, calc(var(--z-c) * 0.05)) dashed rgb(255 255 255 / 0.8);
+  border-radius: 50%;
+}
+
+.cw-boat {
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c) * 0.88);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--z-paper);
+  box-shadow: 0 0 0 2px var(--z-ink);
+}
+.cw-boat[data-is="wrong"] {
+  background: var(--z-bad);
+}
+.cw-boat[data-is="away"] {
+  opacity: 0.45;
+}
+.chalk .cw-boat .cw-skiff {
+  --z-fig: calc(var(--z-c) * 0.74);
+}
+
+/* A robbed barge carries the hour of the theft on its deck. */
+.cw-theft {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c) * 0.86);
+  height: calc(var(--z-c) * 0.74);
+}
+.cw-theft::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 34%;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 3px 3px 40% 40% / 3px 3px 90% 90%;
+  background: var(--cw-hull);
+}
+.cw-theft b {
+  position: absolute;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 72%;
+  height: 72%;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 18%;
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 800 calc(var(--z-c) * 0.36) / 1 var(--z-display);
+  transition: background var(--z-speed);
+}
+.cw-theft:is([data-is="due"], [data-is="next"]) b {
+  background: var(--z-accent);
+}
+.cw-theft[data-is="done"] b {
+  background: var(--z-good);
+}
+.cw-theft[data-is="missed"] b {
+  background: var(--z-bad);
+}
+.cw-theft i {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--z-c) * -0.1);
+  right: calc(var(--z-c) * -0.04);
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c) * 0.34);
+  aspect-ratio: 1;
+  border: 2px solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+}
+.chalk .cw-theft i .z-figure {
+  --z-fig: 80%;
+  stroke-width: 7;
+}
+
+.cw-clock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 32px;
+}
+.cw-now {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font: var(--z-font-number);
+  font-variant-numeric: tabular-nums;
+}
+.cw-now .z-figure {
+  --z-fig: 24px;
+}
+.cw-thefts {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.cw-thefts li {
+  flex: 0 1 40px;
+  min-width: 0;
+}
+.cw-thefts li > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  overflow: hidden;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--z-ink);
+  border-radius: 8px;
+  background: var(--z-paper);
+  color: var(--z-ink);
+  font: 800 15px / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+  transition: background var(--z-speed);
+}
+.cw-thefts .z-figure {
+  --z-fig: 13px;
+  stroke-width: 7;
+}
+.cw-thefts li[data-is="next"] > * {
+  background: var(--z-accent);
+}
+.cw-thefts li[data-is="done"] > * {
+  background: var(--z-good);
+}
+.cw-thefts li[data-is="missed"] > * {
+  background: var(--z-bad);
+}
+.cw-thefts li[data-now]:not([data-is="missed"]) > * {
+  background: var(--z-hold);
+}
+.cw-thefts button {
+  cursor: pointer;
+}
+.cw-thefts button:focus-visible {
+  outline: 3px solid #3059d4;
+  outline-offset: 2px;
+}
+@media (max-width: 380px) {
+  .cw-thefts {
+    gap: 4px;
+  }
+  .cw-thefts li {
+    flex: 0 1 40px;
+    min-width: 0;
+  }
+  .cw-thefts li > * {
+    width: 34px;
+    font-size: 14px;
+  }
+  .cw-thefts .z-figure {
+    --z-fig: 11px;
+  }
+}
+.chalk .z-tools .z-status {
+  min-height: 48px;
+}
