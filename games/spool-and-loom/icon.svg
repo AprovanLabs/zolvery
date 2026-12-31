@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Spool and Loom</title>
+  <path d="M176 150c40 0 50 30 50 70" fill="none"/>
+  <rect x="64" y="60" width="112" height="136" fill="#6fd3e0"/>
+  <path d="M64 104l112-20M64 140l112-20M64 176l112-20" fill="none"/>
+  <rect x="40" y="28" width="160" height="36" rx="16"/>
+  <rect x="40" y="192" width="160" height="36" rx="16"/>
+</svg>
