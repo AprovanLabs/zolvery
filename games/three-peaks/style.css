@@ -1,0 +1,92 @@
+.three-peaks .tp-table {
+  padding: 16px 10px 12px;
+}
+.tp-table .tp-piles {
+  --tp-g: 1.06;
+  --tp-w: min(calc(56px * var(--z-grow-cards, 1)), calc(100cqw / (9 * var(--tp-g) + 1)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.tp-peaks {
+  position: relative;
+  width: calc(var(--tp-w) * (9 * var(--tp-g) + 1));
+  height: calc(var(--tp-w) * (1.4 + 3 * 0.62));
+}
+.tp-spot {
+  position: absolute;
+  left: calc(var(--tp-w) * var(--tp-g) * var(--x) / 2);
+  top: calc(var(--tp-w) * 0.62 * var(--row));
+}
+.tp-spot .z-pile {
+  --z-card-w: var(--tp-w);
+}
+.tp-foot {
+  display: flex;
+  gap: 28px;
+}
+.tp-foot .z-pile {
+  --z-card-w: min(calc(var(--tp-w) * 1.35), calc(72px * var(--z-grow-cards, 1)));
+}
+.tp-spot .z-card[data-down]::after {
+  content: none;
+}
+/* Cards that fit stand up from the table. */
+.tp-spot[data-idle] .z-card[data-face] {
+  background: #e9e9ec;
+  border-color: #77777e;
+  color: #55555c;
+  box-shadow: none;
+}
+.tp-spot[data-idle] .z-card[data-face][data-red] {
+  color: #a8454a;
+}
+.tp-spot[data-fits] .z-card[data-face],
+.tp-foot [data-call] .z-card[data-face] {
+  outline: 3px solid var(--z-accent);
+  outline-offset: 1px;
+}
+.tp-spot[data-fits] {
+  z-index: 1;
+}
+.tp-piles [data-hint] .z-card[data-face] {
+  outline: 3px solid var(--z-ink);
+  outline-offset: 2px;
+  background: var(--z-hold);
+}
+.tp-piles [data-hint] .z-card[data-face][data-red] {
+  color: #b3141b;
+}
+@media (hover: hover) {
+  .tp-spot[data-fits] .z-pile:hover .z-card[data-face] {
+    transform: translateY(-4px);
+  }
+}
+@media (max-width: 460px) {
+  .three-peaks .tp-table {
+    padding: 14px 6px 10px;
+  }
+  .tp-table .tp-piles {
+    --tp-g: 0.78;
+  }
+  .tp-foot .z-pile {
+    --z-card-w: min(calc(var(--tp-w) * 1.5), calc(72px * var(--z-grow-cards, 1)));
+  }
+  /* Overlapping cards keep their index on the open side. */
+  .tp-spot .z-card-corner {
+    left: calc(var(--z-w) * 0.06);
+    font-size: calc(var(--z-w) * 0.44);
+  }
+  .tp-spot .z-card-pip {
+    right: auto;
+    left: calc(var(--z-w) * 0.3);
+    width: calc(var(--z-w) * 0.38);
+  }
+  .tp-spot .z-crown {
+    display: none;
+  }
+  .tp-spot .z-card-pip[data-court] .z-suit {
+    width: 100%;
+  }
+}

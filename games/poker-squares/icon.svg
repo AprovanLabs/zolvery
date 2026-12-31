@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Poker Squares</title>
+  <rect x="28" y="28" width="200" height="200" rx="24"/>
+  <path d="M95 95h66v66H95z" fill="#ff9ec4" stroke="none"/>
+  <path d="M95 28v200M161 28v200M28 95h200M28 161h200" fill="none" stroke-width="12"/>
+  <path d="M128 108l16 20-16 20-16-20z" fill="#111" stroke-width="6"/>
+</svg>

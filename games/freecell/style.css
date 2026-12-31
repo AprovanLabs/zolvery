@@ -1,0 +1,88 @@
+.fc-bar {
+  padding: 0 4px;
+}
+.fc-bar > b {
+  color: var(--z-ink);
+  font: var(--z-font-number);
+}
+.fc-bar > :is(b, span) {
+  flex: none;
+}
+.fc-bar .z-meter {
+  display: flex;
+  flex: 0 1 190px;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.fc-bar .z-track {
+  flex: 1;
+  min-width: 40px;
+  height: 12px;
+}
+.freecell .fc-table {
+  justify-content: flex-start;
+  padding: 14px 10px 18px;
+}
+.fc-cards {
+  width: 100%;
+}
+.fc-cards .z-piles {
+  --z-pile-gap: clamp(3px, 1.1vw, 9px);
+  row-gap: 18px;
+}
+.fc-cards .z-pile {
+  --z-card-w: min(62px, calc((100cqw - 7 * var(--z-pile-gap)) / 8));
+}
+.fc-col .z-pile {
+  --z-step: calc(var(--z-card-w) * var(--fc-step));
+  min-height: calc(var(--z-card-w) * 4.6);
+  align-content: start;
+}
+.fc-cards .fc-cell .z-card[data-slot] {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--z-ink) 22%, white);
+  background: color-mix(in srgb, var(--z-ink) 7%, transparent);
+}
+.fc-cards .z-card[data-slot] {
+  border-color: color-mix(in srgb, var(--z-deep) 40%, white);
+  color: color-mix(in srgb, var(--z-deep) 60%, white);
+}
+.fc-cards .z-pile[data-target] .z-card[data-slot],
+.fc-cards .fc-cell .z-pile[data-target] .z-card[data-slot] {
+  border-color: var(--z-deep);
+  background: var(--z-tint);
+}
+.fc-cards .z-pile[data-target] .z-card:last-child:not([data-slot]) {
+  outline-color: var(--z-deep);
+}
+.fc-cards .z-card[data-slot] .fc-suit {
+  width: 46%;
+  opacity: 0.35;
+}
+.fc-cards .z-stack > .z-card[data-hint] {
+  outline: 3px solid var(--z-ink);
+  outline-offset: 1px;
+  background: var(--z-accent);
+}
+.fc-cards .z-stack > .z-card[data-hint][data-red] {
+  color: #a3121a;
+}
+@media (max-width: 460px) {
+  .freecell .fc-table {
+    padding: 10px 4px 14px;
+  }
+  .fc-cards .z-piles {
+    row-gap: 14px;
+  }
+  .fc-col .z-pile {
+    min-height: calc(var(--z-card-w) * 5.8);
+  }
+}
+/* A tighter index stays readable in long columns. */
+.fc-col .z-card[data-across] .z-card-corner {
+  top: calc(var(--z-w) * 0.03);
+  font-size: calc(var(--z-w) * 0.36);
+}
+.fc-col .z-card[data-across] .z-card-corner .z-suit {
+  width: calc(var(--z-w) * 0.3);
+}

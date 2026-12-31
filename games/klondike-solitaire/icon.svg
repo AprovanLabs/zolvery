@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Klondike Solitaire</title>
+  <rect x="62" y="18" width="132" height="150" rx="20"/>
+  <rect x="62" y="52" width="132" height="150" rx="20"/>
+  <rect x="62" y="88" width="132" height="150" rx="20" fill="#8fd694"/>
+  <path d="M128 118c14 18 32 28 32 46a16 16 0 0 1-28 10l6 24h-20l6-24a16 16 0 0 1-28-10c0-18 18-28 32-46z" fill="#111" stroke-width="6"/>
+</svg>
