@@ -49,6 +49,6 @@ export default video({
   parts: [
     { from: 's0', to: 's1', cap: "A smaller number means you're closer" },
     { from: 's1', to: 's2', cap: 'CAPTAIN is only six words away' },
-    { from: 's2', to: 'end', cap: 'Six guesses in, PIRATE is the answer' },
+    { from: 's2', to: 'end', cap: 'SHIP leads you straight to PIRATE' },
   ],
 });

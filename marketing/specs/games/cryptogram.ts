@@ -42,7 +42,7 @@ export default video({
     },
   },
   parts: [
-    { from: 's0', to: 's1', cap: `${codeOf('h')} and ${codeOf('e')} help spell THE` },
+    { from: 's0', to: 's1', cap: `Coded ${codeOf('h')} and ${codeOf('e')} stand for H and E` },
     { from: 's1', to: 's2', cap: `Guess one ${codeOf('o')} and all five become O` },
     { from: 's2', to: 'end', cap: 'The last three letters finish it' },
   ],

@@ -30,7 +30,7 @@ function round(ask: string, safe: string, bold: string): Take {
 }
 
 export default video({
-  hook: 'Brazil is too obvious. Name another',
+  hook: 'Name a rarer country than Brazil',
   caption: 'Lock in a safe answer first, then try a bolder one. You keep whichever scores more.',
   takes: {
     a: round('Name a country in South America', 'Brazil', 'Suriname'),

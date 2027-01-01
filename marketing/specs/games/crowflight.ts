@@ -40,7 +40,7 @@ export default video({
     b: round('europe', 'Madrid', 'Warsaw', ['Vienna', 'Barcelona', 'Rome', 'Munich', 'Prague', 'Hamburg'], ['Barcelona', 'Munich', 'Prague']),
   },
   parts: [
-    { take: 'a', from: 'go-0.1', to: 'end', say: 'Which keeps the trip shortest?', cap: 'Chicago lies straight east of Denver' },
+    { take: 'a', from: 'go-0.1', to: 'end', say: 'Which keeps the trip shortest?', cap: 'Chicago is nearly on a straight line' },
     { take: 'b', from: 'go-0.1', to: 'end', head: 'One stop left between Munich and Warsaw', say: 'Which keeps the trip shortest?', cap: 'Prague is on the way, Vienna is south' },
   ],
 });

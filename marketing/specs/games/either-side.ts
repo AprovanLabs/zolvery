@@ -47,6 +47,6 @@ export default video({
   },
   parts: [
     { take: 'a', from: 'go-0.1', to: 'end', say: 'Pick one before and one after', cap: 'Titanic is from 1997, Shrek from 2001' },
-    { take: 'b', from: 'go-0.1', to: 'end', head: 'Which two are closest to 250 meters?', say: 'Pick one shorter and one taller', cap: 'One is 169 m tall, the other 330 m' },
+    { take: 'b', from: 'go-0.1', to: 'end', head: 'Which two are closest to 250 meters?', say: 'Pick one shorter and one taller', cap: 'Washington 169 m, Eiffel Tower 330 m' },
   ],
 });
