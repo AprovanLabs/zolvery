@@ -477,14 +477,27 @@ export const BUDGET = {
   },
   /** Games played in home screen widgets. */
   widgets: {
-    /** Taps a minute, in all and from one client address. */
-    perMinute: 300,
-    perClientMinute: 90,
+    /** Share of the time taps may keep the server busy, and how much idle time saves up. */
+    share: 0.5,
+    burstMs: 8_000,
+    /** Taps a minute in one game, and taps of one game under way at once. */
+    perGameMinute: 90,
+    perGame: 2,
+    /**
+     * Requests a minute from one client address, which many phones can share.
+     * Past `fairMinute` taps, an address waits while less than half of `burstMs` is left.
+     */
+    perClientMinute: 600,
+    fairMinute: 90,
+    /** New games a minute from one client address. */
+    startsPerClientMinute: 60,
     /** Taps under way at once and waiting, so widgets never crowd out matches. */
-    running: 2,
+    running: 1,
     waiting: 16,
+    /** Longest a tap waits for its turn. Phones give up after 5 seconds. */
+    waitMs: 2_500,
     /** Taps one client address may have under way. */
-    perClient: 4,
+    perClient: 6,
     /** Characters of a sealed game. */
     tokenChars: 32 * 1024,
     /** Pixels along the longer side of a board's picture. */

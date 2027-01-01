@@ -501,10 +501,7 @@ export async function createApp(config: Config, features: Feature[], over: Overr
   const pace = app.clientLimit(BUDGET.client.perMinute, 60_000);
   const C = BUDGET.client;
   const admit = limited
-    ? slotsPerKey(C.inFlight, C.queue, C.queueInAll, tooMany, {
-        waitMs: C.waitMs,
-        reserve: C.forApi,
-      })
+    ? slotsPerKey(C.inFlight, C.queue, C.queueInAll, tooMany, C.waitMs, { reserve: C.forApi })
     : null;
   const holdSocket = app.clientGauge(BUDGET.client.sockets);
 

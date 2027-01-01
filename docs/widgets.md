@@ -58,8 +58,21 @@ Neither route needs an account. [`platform/widgets.ts`](../packages/kit/src/plat
 | `status`, `over`, `won` | The line under the board, and how the game ended                                                              |
 | `before`, `wait`        | The player's move as it stood before the answer, to show for `wait` milliseconds. Absent when no bot answered |
 
-A token the server can't open, or one from older rules, starts a new game. Errors are `{ error }`: 404 for a game without a widget, 422 when the game failed or outgrew a token, and 429 or 503 when busy.
+A token the server can't open, or one from before the game's own code changed, starts a new game with the status "Started a new game". Changes to the kit alone keep the game going. A game renamed with `formerly` still answers under its old slug, which `game.slug` repeats. Errors are `{ error }`: 404 for a game without a widget, 422 when the game failed or outgrew a token, and 429 or 503 when busy.
+
+### Compatibility
+
+Installed apps keep calling these routes for as long as people use them, and keep tokens for as long as a widget stays on a home screen.
+
+- `v` stays `1`. Add only optional fields, and keep every existing field with its type and meaning.
+- Clients ignore fields they don't know and treat `token` as opaque.
+- After a 404 or 422 on a kept game, offer a new game or another game. After 429 or 503, keep the board and let the next tap retry.
+- The server keeps reading every token shape it has issued ([`carry.ts`](../apps/server/src/widgets/carry.ts)). A test plays a token sealed when widgets launched.
 
 ## Limits
 
-`BUDGET.widgets` in [`config.ts`](../apps/server/src/core/config.ts) bounds taps a minute, taps at once, and the size of tokens and pictures. Tokens are sealed with a key derived from the seed secret, so changing `SEED_SECRET` restarts widget games. The server keeps nothing about them.
+`BUDGET.widgets` in [`config.ts`](../apps/server/src/core/config.ts) lets taps keep the server busy for half the time, with a few seconds saved up for bursts. Taps run one at a time, and one that would wait too long gets a 503.
+
+Many phones can share one carrier's address, so each game has its own limit on taps. An address has a higher limit, a limit on new games, and a fair share of taps. Past that share it may go on only while the server has time to spare. [This decision](decisions/2027-01-01-widget-limits-and-carry-over.md) has the measurements.
+
+Tokens are sealed with a key derived from the seed secret, so changing `SEED_SECRET` restarts widget games. The server stores nothing about them.

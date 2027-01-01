@@ -9,7 +9,7 @@ One client address may have 32 requests in flight, and the next one got an immed
 
 ## Decision
 
-Requests past a client's limit wait briefly for a slot. `slots()` in `core/limit.ts` gained a time limit, a cap shared across clients, and priority, and `slotsPerKey()` applies it per address. The bounds are in `BUDGET.client`:
+Requests past a client's limit wait briefly for a slot. `slots()` in `core/limit.ts` now refuses work as soon as its time runs out, and gained a cap shared across clients and priority. and `slotsPerKey()` applies it per address. The bounds are in `BUDGET.client`:
 
 - A client still runs 32 requests at once, and the server 64. Waiting requests take no slot.
 - 8 of a client's 32 slots are kept for `/api/` calls. API calls also go ahead of the client's other waiting requests and take the place of one when the queue is full.
