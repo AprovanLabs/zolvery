@@ -34,6 +34,7 @@ test('teams pick a prompt, draw, steal, and see their drawings @phone', async ({
   await expect(g.game.getByText('Hard · 3 points')).toHaveCount(0);
   await g.peek();
   await g.fits();
+  await g.hideAndShow(g.button(/Hard · 3 points/));
   await g.button(/Hard · 3 points/).click();
   await g.begin();
   await g.fits();
@@ -105,6 +106,7 @@ test('a turn of many drawings clears the page after each @phone', async ({ page 
   await expect(g.ink).toHaveCount(0);
   await g.button('Show prompt').click();
   const second = (await g.game.locator('.w-cover b').textContent())!;
+  await g.hideAndShow(g.game.locator('.w-cover b'));
   await g.button('Hide and draw').click();
   await expect(g.game.getByText(second, { exact: true })).toHaveCount(0);
   await g.draw();

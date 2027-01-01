@@ -136,7 +136,6 @@ export function normalizeManifest(m: any): Manifest {
       `carryOn.after must be a whole number from ${CARRY_WAIT.least} to ${CARRY_WAIT.most}`,
     );
   }
-
   check(
     m.orientation === undefined || m.orientation === 'portrait' || m.orientation === 'any',
     'orientation must be portrait or any, since every game plays upright',

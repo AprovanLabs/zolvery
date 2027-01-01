@@ -10,11 +10,17 @@ test('acts out one prompt in Charades @phone', async ({ page }) => {
   await expect(g.game.getByText('Pass to Blue team')).toBeVisible();
   await g.peek();
   const offer = g.game.locator('.z-party-offers button').first();
+  await g.hideAndShow(offer);
   const prompt = (await offer.textContent())!;
   await offer.click();
   await g.begin();
   await expect(g.word).toHaveText(prompt);
   await g.fits();
+  await g.hideAndShow(g.word, async () => {
+    await page.clock.fastForward(10_000);
+    await expect(g.game.getByRole('timer')).toHaveText('1:20');
+  });
+  await expect(g.word).toHaveText(prompt);
   await g.button('Got it').click();
   await expect(g.card).toHaveAttribute('data-tone', 'over');
   await page.clock.fastForward(1300);
@@ -33,6 +39,10 @@ test('acts out many prompts in one Charades turn', async ({ page }) => {
   await g.button('Start turn').click();
   await g.begin();
   await g.answer('Got it');
+  await page.keyboard.press('h');
+  await expect(g.word).toBeHidden();
+  await g.game.locator('.z-cover').click();
+  await expect(g.word).toBeVisible();
   await g.answer('Pass', 'pass');
   await g.answer('Got it');
   await g.timeUp(90);

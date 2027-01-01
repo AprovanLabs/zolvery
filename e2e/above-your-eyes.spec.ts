@@ -44,6 +44,8 @@ test('plays two rounds of Above Your Eyes @phone', async ({ page }) => {
   await g.button('More players').click();
   await expect(g.game.getByText('2 players')).toBeVisible();
   await g.start();
+  await expect(g.game.getByRole('timer')).toHaveText('0:30');
+  await expect(g.game.getByRole('img', { name: 'Seconds left: 30 of 30' })).toBeVisible();
   const overflow = await g.game.locator('html').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
@@ -183,6 +185,7 @@ test('fills a phone held sideways and plays by tipping @phone', async ({ page, i
   expect(card.height).toBeGreaterThan(350);
   expect(card.width).toBeGreaterThan(750);
   expect(card.y + card.height).toBeLessThanOrEqual(390);
+  await expect(g.game.locator('.z-countdown .a-hint')).toBeVisible();
 
   // Held sideways, the screen facing down and then up.
   await expect

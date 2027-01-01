@@ -1,5 +1,32 @@
 // Shared steps for browser tests of games built on the party kit.
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+
+/**
+ * Hides a secret with the shared Hide button and shows it again, checking
+ * that nothing moves. `meanwhile` runs while it is hidden.
+ */
+export async function hideAndShow(game: Locator, secret: Locator, meanwhile?: () => Promise<void>) {
+  const toggle = game.locator('.z-hide');
+  const places = () =>
+    game
+      .locator('.z-hide, .z-covered, .z-party-actions, .z-turn-got')
+      .evaluateAll((all) =>
+        (all as HTMLElement[]).map((el) =>
+          [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight].join(),
+        ),
+      );
+  await expect(secret).toBeVisible();
+  await toggle.scrollIntoViewIfNeeded();
+  const before = await places();
+  await toggle.click();
+  await expect(secret).toBeHidden();
+  await expect(game.locator('.z-cover')).toBeVisible();
+  expect(await places()).toEqual(before);
+  await meanwhile?.();
+  await toggle.click();
+  await expect(secret).toBeVisible();
+  expect(await places()).toEqual(before);
+}
 
 /** Opens a party game with a clock the test controls. */
 export async function openParty(page: Page, slug: string) {
@@ -31,6 +58,8 @@ export async function openParty(page: Page, slug: string) {
       await button(label).click();
       await expect(game.locator('.z-handoff[data-open]')).toBeVisible();
     },
+    hideAndShow: (secret: Locator, meanwhile?: () => Promise<void>) =>
+      hideAndShow(game.locator('body'), secret, meanwhile),
     /** Runs out the get-ready count of a `TimedTurn` and holds the clock still. */
     async begin(ready = 3) {
       await expect(card).toHaveAttribute('data-tone', 'count');

@@ -1,4 +1,4 @@
-# 0101. Sideways play by choice
+# 0088. Sideways play by choice
 
 - **Status**: accepted
 - **Date**: 2026-12-31

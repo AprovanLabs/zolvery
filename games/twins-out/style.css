@@ -10,6 +10,35 @@
   justify-content: flex-start;
   gap: var(--g-gap);
 }
+.g-secret {
+  position: relative;
+  width: 100%;
+}
+.g-held {
+  justify-content: flex-start;
+  gap: var(--g-gap);
+}
+.g-secret > .z-hide {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  height: 34px;
+}
+.g-secret[data-secret] .g-word {
+  align-items: stretch;
+  padding: 10px 20px 12px;
+}
+.g-secret[data-secret] .g-word small {
+  display: flex;
+  align-items: center;
+  height: 30px;
+}
+.g-held > .z-cover {
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-soft);
+}
 .g-word {
   display: flex;
   flex: none;

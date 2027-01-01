@@ -94,7 +94,7 @@ const MARKS = {
 
 const GAP = 6;
 /** Height of everything in the frame besides the board. */
-const FRAME = 136;
+const FRAME = 144;
 /** Height of everything around the frame. */
 const AROUND = 140;
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));

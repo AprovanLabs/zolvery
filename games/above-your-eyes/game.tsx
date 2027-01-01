@@ -3,14 +3,15 @@ import {
   Board,
   Button,
   Choice,
+  Countdown,
   defineGame,
   Figure,
   type FigureName,
   Heading,
-  Meter,
   Row,
   Scorecard,
   Tile,
+  useCountdown,
   useKeepFocus,
   useKeys,
   useRoom,
@@ -115,7 +116,6 @@ const FLASH = 650;
 /** How long the end of a round shows before its answers. */
 const LINGER = 1200;
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const many = (n: number) => n.toLocaleString('en-US');
 
 /** Text set as large as its box allows. */
@@ -165,8 +165,8 @@ function Play({
   onDone: (marks: string) => Promise<boolean>;
 }) {
   const room = useRoom();
+  const clock = useCountdown(seconds, { ready: COUNT, quiet: true });
   const [start] = useState(() => Date.now() + COUNT * 1000);
-  const [now, setNow] = useState(() => Date.now());
   const [marks, setMarks] = useState('');
   const [flash, setFlash] = useState<{ good: boolean; at: number } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -174,9 +174,8 @@ function Play({
   const done = useRef(onDone);
   done.current = onDone;
 
-  const left = Math.max(0, Math.ceil((start + seconds * 1000 - now) / 1000));
-  const count = Math.ceil((start - now) / 1000);
-  const over = left === 0 || marks.length >= cards.length;
+  const { count, left } = clock;
+  const over = clock.over || marks.length >= cards.length;
 
   const send = () => {
     held.current.sent = true;
@@ -189,14 +188,12 @@ function Play({
   sendNow.current = send;
 
   useEffect(() => {
-    if (over) {
-      const t = setTimeout(() => {
-        if (!held.current.sent) sendNow.current();
-      }, LINGER);
-      return () => clearTimeout(t);
-    }
-    const t = setInterval(() => setNow(Date.now()), 100);
-    return () => clearInterval(t);
+    if (!over) return;
+    clock.pause();
+    const t = setTimeout(() => {
+      if (!held.current.sent) sendNow.current();
+    }, LINGER);
+    return () => clearTimeout(t);
   }, [over]);
   useEffect(() => {
     if (!flash) return;
@@ -292,27 +289,12 @@ function Play({
         style={turned ? { width: height, height: across } : undefined}
       >
         <div className="a-card" data-tone={tone}>
-          <div className="a-bar">
-            <span className="a-time" role="timer">
-              <Figure name="clock" />
-              {clock(Math.min(left, seconds))}
-            </span>
-            {wide && note}
-            <span className="a-got">
+          <Countdown clock={clock} middle={wide && note}>
+            <span>
               <Figure name="check" label="Correct" />
               {got}
             </span>
-          </div>
-          <div className="a-meter">
-            <Meter
-              label="Seconds left"
-              value={Math.min(left, seconds)}
-              max={seconds}
-              bar
-              hideLabel
-              tone={live && left <= 10 ? 'bad' : undefined}
-            />
-          </div>
+          </Countdown>
           <div className="a-face" aria-live="polite">
             <Big text={text} />
           </div>
