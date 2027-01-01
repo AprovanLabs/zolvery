@@ -14,6 +14,8 @@
     "./view": "./src/view/index.tsx",
     "./capture": "./src/capture/index.ts",
     "./capture/bridge": "./src/capture/bridge.ts",
+    "./locate": "./src/locate/index.ts",
+    "./locate/bridge": "./src/locate/bridge.ts",
     "./compile": "./src/compile/index.ts",
     "./maker": "./src/maker/index.ts",
     "./maker/types": "./src/maker/types.ts",

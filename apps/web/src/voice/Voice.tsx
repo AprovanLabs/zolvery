@@ -15,6 +15,7 @@ import { Link } from '../app/router';
 import { BarButton, Button, ChoiceRow, Dialog, Section, SwitchRow } from '../app/ui';
 import { type Moment, seatNames } from './choices';
 import { type Control, createControl, type Face } from './control';
+import { Marks } from './Marks';
 import { announce, Pill } from './Pill';
 import { findRecognizer, type Recognizer, speak } from './speech';
 import { preferVoice, setVoice, useOffer, useVoice, voiceState } from './state';
@@ -215,6 +216,7 @@ function Live({ game, host, version, again }: MatchSlot) {
       decide: decider(game.slug),
       recognizer: typed ? null : r,
       wait: () => voiceState().prefs.wait,
+      linger: 450,
       once: () => voiceState().prefs.once,
       again: canAgain ? () => restart.current?.() : undefined,
       say: prefs.speak ? speak : undefined,
@@ -249,6 +251,7 @@ function Live({ game, host, version, again }: MatchSlot) {
       <div className="sr-only" role="status" aria-live="polite">
         {prefs.speak ? '' : announce(live)}
       </div>
+      <Marks control={control} dock={dock} />
       <div className="voice-hold">
         {control && host && <Pill face={face} control={control} typed={typed} />}
         {typed && (
