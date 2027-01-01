@@ -19,7 +19,7 @@ export function addCrossCheck(app: App) {
   const limit = limiter(L.perMinute, 60_000);
 
   publishing.addCheck(
-    crossCheck(app.rules, (game, _config, owner) => {
+    crossCheck((game, _config, owner) => {
       const h = owner === undefined ? undefined : held.get(owner);
       return h && h.rules === fingerprint(game.rules)
         ? (JSON.parse(h.text) as Recorded)

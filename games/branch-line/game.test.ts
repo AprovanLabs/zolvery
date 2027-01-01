@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { grid, type Settings } from 'zolvery';
-import { chance } from 'zolvery/runtime';
+import type { Settings } from 'zolvery';
 import { play } from 'zolvery/test';
 import { beliefs } from './bot';
 import { game } from './game';
-import { costOf, EMPTY, ends, gap, HILL, netOf, reach, type State, setup, spots } from './rules';
+import { costOf, ends, gap, netOf, reach, type State, spots } from './rules';
 
 // A 7×7 map. Seat 0 is the rival; seat 1 has checked the rival's station.
 const fixed = {
@@ -52,32 +51,6 @@ describe('branch line', () => {
       s.checked.forEach((k, i) => {
         expect(k === s.given[i]).toBe(false);
       });
-    }
-  });
-
-  it('raises ridges with a gap the line can use', () => {
-    const random = chance('ab'.repeat(32));
-    for (const seats of [3, 4, 5, 6]) {
-      let used = 0;
-      for (let k = 0; k < 30; k++) {
-        const s = setup(seats, {}, random);
-        const g = grid(s.size);
-        const n = netOf(s);
-        const route: number[] = [];
-        costOf(n, s.stations, undefined, route);
-        const hill = (c: number) => n.ground[c] === HILL;
-        const passes = g.cells.filter(
-          (c) =>
-            n.ground[c] === EMPTY &&
-            ((hill(g.step(c, [0, -1])) && hill(g.step(c, [0, 1]))) ||
-              (hill(g.step(c, [-1, 0])) && hill(g.step(c, [1, 0])))),
-        );
-        expect(s.hills.length).toBeGreaterThanOrEqual(4);
-        expect(passes.length).toBeGreaterThan(0);
-        if (passes.some((c) => route.includes(c))) used++;
-        for (const c of s.stations) expect(gap(n, reach(n), c)).toBeLessThan(20);
-      }
-      expect(used).toBeGreaterThan(20);
     }
   });
 

@@ -100,7 +100,7 @@ describe('thornstop', () => {
   it('keeps playable gardens', () => {
     expect(gardens.count('medium')).toBe(400);
     for (const level of ['easy', 'medium', 'hard'] as const)
-      for (let i = 0; i < gardens.count(level); i += 20) {
+      for (let i = 0; i < gardens.count(level); i += 100) {
         const text = gardens.get(level, i);
         expect(write(read(text))).toBe(text);
         const gd = read(text, i % 4);

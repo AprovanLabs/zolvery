@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Position, perft, START } from './chess';
+import { Position, perft, START } from '../../games/chess/chess';
 
-// Published node counts for the standard perft positions. Depths stay small
-// enough for these tests to run inside the sandbox.
+// Published node counts for the standard perft positions.
 const CASES: [string, string, number[]][] = [
   ['the opening', START, [20, 400, 8902]],
   ['kiwipete', 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1', [48, 2039]],

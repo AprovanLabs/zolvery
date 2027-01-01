@@ -5,22 +5,11 @@ import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { Worker } from 'node:worker_threads';
 import { gzipSync } from 'node:zlib';
-import { connectWorker } from '@aprovan/rules-sandbox/host';
 import { build } from 'esbuild';
 import { build as viteBuild } from 'vite';
-import {
-  buildKit,
-  earlierRules,
-  type GameSource,
-  type KitBuild,
-  packData,
-  packGame,
-  readData,
-  readGame,
-} from 'zolvery/compile';
-import { checkGame, encodeSource, localCrossCheck, TEST_TICKS } from 'zolvery/maker';
+import { buildKit, earlierRules, packData, packGame, readData, readGame } from 'zolvery/compile';
+import { encodeSource } from 'zolvery/maker';
 import { buildReference, buildTypes } from 'zolvery/maker/types';
 import {
   batchProblem,
@@ -30,16 +19,12 @@ import {
   LISTING_FILE,
   readListing,
   resolvePreset,
-  sourceProblem,
 } from 'zolvery/platform';
 import { type DataFiles, resolveSettings } from 'zolvery/runtime';
 import { type Feature, order } from '../apps/server/src/core/app';
 import { type BuiltGame, rulesDigest } from '../apps/server/src/core/catalog';
-import { BUDGET } from '../apps/server/src/core/config';
 import { scopesOf } from '../apps/server/src/core/db/remote';
-import { createRulesQueue, type RulesQueue } from '../apps/server/src/core/queue';
 import routes from '../apps/server/src/core/routes';
-import type { WorkerData } from '../apps/server/src/core/worker';
 import { GENERATORS_FILE } from '../apps/server/src/generate';
 import { generatorProblem } from '../apps/server/src/generate/config';
 import { screen } from '../apps/server/src/generate/prompt';
@@ -47,6 +32,7 @@ import { gameCard, gameIcon, gameIconPng, siteCard } from '../apps/server/src/pr
 import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, SITE_CARD } from '../apps/server/src/previews/files';
 import { BATCHES_DIR, batchFiles, readBatch } from '../apps/server/src/supply';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
+import { type Checker, checker, checkRules } from './game-checks';
 
 const dist = resolve('dist');
 const server = resolve('apps/server/src');
@@ -58,39 +44,8 @@ const wasm = createRequire(
 const passedFile = resolve('node_modules/.cache/zolvery/passed.json');
 let checking = true;
 
-function checker(): RulesQueue {
-  const file = pathToFileURL(join(dist, 'worker.mjs'));
-  const { ticks, memoryBytes } = BUDGET.rules;
-  return createRulesQueue(
-    () =>
-      connectWorker(
-        new Worker(file, { workerData: { wasm, ticks, memoryBytes } satisfies WorkerData }),
-      ),
-    // Generous, since every core is busy during a build.
-    { queue: 8, waitMs: 60_000, timeoutMs: 60_000, idleMs: 60_000 },
-  );
-}
-
-/** Runs the checks a remix of this game must pass before it can be published. */
-async function checkRules(rules: RulesQueue, kit: KitBuild, source: GameSource, data: DataFiles) {
-  const bad = sourceProblem(encodeSource(source));
-  if (bad) throw new Error(bad);
-  const kept = Object.keys(data).length > 0;
-  // Tests in the sandbox are handed all of a game's data at once.
-  const room = kept ? { inputChars: 12 * 1024 * 1024, memoryBytes: 96 * 1024 * 1024 } : {};
-  const { report } = await checkGame(source, kit, rules, {
-    ...(kept ? { data } : {}),
-    testExecutor: { run: (p, a) => rules.run(p, a, { ticks: TEST_TICKS, ...room }) },
-    frameBytes: BUDGET.compile.frameBytes,
-    limits: { ms: 120_000 },
-    // Real-time games must replay the same in the sandbox as in native code.
-    extra: [localCrossCheck(rules)],
-  });
-  if (!report.ok)
-    throw new Error(
-      report.problems.map((p) => (p.file ? `${p.file}: ${p.message}` : p.message)).join('\n'),
-    );
-}
+const meterFile = resolve('node_modules/.cache/zolvery/meter-worker.mjs');
+const newChecker = () => checker(pathToFileURL(meterFile), wasm);
 
 /**
  * Bundles `<feature>/games/<slug>.ts` into one module for the server. These
@@ -152,7 +107,7 @@ async function buildBatches(games: BuiltGame[]) {
   const files = await batchFiles(from);
   if (!files.length) return;
   await mkdir(to, { recursive: true });
-  const rules = checker();
+  const rules = newChecker();
   try {
     for (const f of files) {
       const fail = (why: string): never => {
@@ -226,7 +181,7 @@ async function buildGames() {
     await writeFile(passedFile, JSON.stringify([...new Set(keys)]));
   };
 
-  const buildOne = async (slug: string, rules: RulesQueue): Promise<BuiltGame> => {
+  const buildOne = async (slug: string, rules: Checker): Promise<BuiltGame> => {
     const source = await readGame(join('games', slug));
     const fail = (e: Error): never => {
       throw new Error(`games/${slug}: ${e.message}`);
@@ -309,9 +264,20 @@ async function buildGames() {
 
   const slugs = (await readdir('games')).sort();
   const index: BuiltGame[] = [];
+  await mkdir(dirname(meterFile), { recursive: true });
+  await build({
+    entryPoints: [resolve('scripts/meter-worker.ts')],
+    outfile: meterFile,
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node24',
+    packages: 'external',
+    logLevel: 'warning',
+  });
   const workers = Array.from(
     { length: Math.min(8, availableParallelism(), slugs.length) },
-    checker,
+    newChecker,
   );
   let next = 0;
   try {

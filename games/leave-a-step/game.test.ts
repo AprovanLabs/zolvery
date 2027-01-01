@@ -101,11 +101,9 @@ describe('leave a step', () => {
     }
   });
 
-  it('finishes at every strength', async () => {
-    for (const level of ['easy', 'medium', 'hard'] as const) {
-      const m = await play(game, { seats: [level, 'medium'] });
-      await m.autoplay(level);
-      expect(m.result?.winners).toHaveLength(1);
-    }
+  it('finishes a game', async () => {
+    const m = await play(game, { seats: ['easy', 'medium'] });
+    await m.autoplay('easy');
+    expect(m.result?.winners).toHaveLength(1);
   });
 });

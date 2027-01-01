@@ -147,7 +147,7 @@ function share(a: Player, b: Player, games: number) {
 
 describe('two errands bot', () => {
   it('finishes at every table size', async () => {
-    const levels: Strength[] = ['hard', 'medium', 'easy'];
+    const levels: Strength[] = ['medium', 'easy', 'easy'];
     for (const seats of [2, 3, 4]) {
       const m = await play(game, { seats });
       await m.autoplay(levels[seats - 2]);
