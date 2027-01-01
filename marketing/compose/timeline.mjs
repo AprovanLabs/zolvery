@@ -88,7 +88,7 @@ function sounds(c, t0, dur, out, gain = 1) {
 const cue = (t, name, force = 0.7, pitch = 0) => ({ t, name, force, pitch });
 const ending = (e = {}) => ({ type: 'end', dur: END, head: TAGLINE, sub: SUB, ...e, ...(e.slug ? { name: e.name ?? nameOf(e.slug) } : {}) });
 const closing = (t) => cue(t + 0.62, 'tok', 0.8); // lands with the dot of the logo
-const check = (texts) => [...new Set(texts.filter(Boolean))].flatMap((x) => (/TODO/.test(x) ? [`"${x}" is still TODO`] : BANNED.test(x) ? [`"${x}" uses wording the style guide avoids`] : []));
+export const check = (texts) => [...new Set(texts.filter(Boolean))].flatMap((x) => (/TODO/.test(x) ? [`"${x}" is still TODO`] : BANNED.test(x) ? [`"${x}" uses wording the style guide avoids`] : []));
 
 // ---- Trailers and themed trailers: one scene per game or feature
 
@@ -100,7 +100,7 @@ export function build(spec, bpm) {
   let t = 0;
   const scenes = spec.scenes.map((s, k) => {
     const dur = s.dur ?? s.beats * beat;
-    const o = { dur, fit: s.fit ?? themed, taps: spec.taps ?? themed };
+    const o = { dur, fit: s.fit ?? themed, unit: spec.unit, taps: spec.taps ?? themed };
     const r = { type: 'game', ...resolve(s, o), dur, t0: t };
     if (r.slug && !r.name) r.name = nameOf(r.slug);
     if (s.clips) r.clips = s.clips.map((c) => resolve(c, o));
@@ -117,7 +117,7 @@ export function build(spec, bpm) {
     for (const [at, n, force, pitch] of s.cues ?? []) cues.push(cue(t + at, n, force, pitch));
     if (s.take) {
       const m = meta(s.take);
-      const when = (x) => timeOf(r.seg, frameOf(m, x))?.t ?? null;
+      const when = (x) => timeOf(r.seg, frameOf(m, x, 0, spec.unit))?.t ?? null;
       for (const [x, n, force = 0.8, pitch = 0] of s.sfx ?? []) { const a = when(x); if (a !== null && a < dur) cues.push(cue(t + a, n, force, pitch)); }
       // Quiet games get a soft tap on each move.
       if (themed && !s.sfx && m.sounds.reduce((a, e) => a + (e.play?.length ?? 0), 0) < 3)
@@ -133,7 +133,7 @@ export function build(spec, bpm) {
   cues.push(closing(t));
   const body = t;
   return {
-    layout: themed ? 'themed' : 'trailer', theme: spec.theme, w, h, beat, scenes: [...scenes, end], body, total: body + END,
+    layout: spec.layout ?? (themed ? 'themed' : 'trailer'), theme: spec.theme, w, h, beat, scenes: [...scenes, end], body, total: body + END,
     beats: Math.round(body / beat), cues, warn: [...warn, ...check([...texts, end.head])],
     review: [0, ...scenes.map((s, i) => (i ? s.t0 + s.dur * 0.65 : s.dur * 0.65)), ...(scenes.length < 3 ? scenes.flatMap((s) => (s.caps ?? []).slice(1).map(([a]) => s.t0 + a + 0.6)) : []), body + END - 0.1],
   };

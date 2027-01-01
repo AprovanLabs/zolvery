@@ -132,13 +132,14 @@ function centered(parent, c, W, H, pad, o = {}) {
 /** The closing card of every video: the logo draws on, then the lines rise in under it. */
 function endcard(s, node) {
   const V = S.h > S.w, N = V && s.narrow;
-  const e = el('div', 'end', '', { gap: V ? 44 : 36, paddingBottom: V ? 200 : 0 }); node.append(e);
+  // Sizes are drawn for a 1080px short side.
+  const e = el('div', 'end', '', { gap: V ? 44 : 36, paddingBottom: V && s.url !== false ? 200 : 0, zoom: String(Math.min(S.w, S.h) / 1080) }); node.append(e);
   const tag = hasLabel(s) ? label(s, N ? 54 : V ? 46 : 40) : null;
   const size = N ? 72 : V ? 76 : 68;
   const head = s.head ? el('h2', '', s.head, { fontSize: size, maxWidth: N ? 780 : V ? 900 : 1400, fontWeight: '750', lineHeight: N ? '1.1' : '1.04' }) : null;
   const parts = [
     el('div', '', logo(140)), tag, head,
-    el('div', 'pill', s.url || 'zolvery.com', { fontSize: V ? 60 : 52, marginTop: 8 }),
+    s.url === false ? null : el('div', 'pill', s.url || 'zolvery.com', { fontSize: V ? 60 : 52, marginTop: 8 }),
     el('div', 'muted', s.sub, { fontSize: V ? 40 : 36, fontWeight: '500', maxWidth: N ? 780 : V ? 960 : 900, lineHeight: '1.3', textWrap: 'balance' }),
   ].filter(Boolean);
   if (N) parts.forEach((p) => (p.dataset.safe = 1));
@@ -186,6 +187,7 @@ window.setup = async (spec) => {
   root.style.width = S.w + 'px'; root.style.height = S.h + 'px';
   await Promise.all([400, 500, 650, 800].map((w) => document.fonts.load(`${w} 40px Inter`)));
   drawAll = LAYOUTS[S.layout]() || drawAll;
+  if (S.draft) root.append(txt('div', 'draft', S.draft, { fontSize: S.w * 0.05 }));
   if (S.safe && S.h > S.w) {
     const o = root.appendChild(el('div')); o.id = 'safe';
     for (const [x, y, w, h] of [[0, 0, 1080, SAFE.top], [0, SAFE.bottom, 1080, 1920 - SAFE.bottom], [SAFE.rail + 10, SAFE.railTop, 1080 - SAFE.rail - 10, SAFE.bottom - SAFE.railTop], [0, SAFE.top, 60, SAFE.bottom - SAFE.top]]) o.append(el('div', '', '', { left: x, top: y, width: w, height: h }));

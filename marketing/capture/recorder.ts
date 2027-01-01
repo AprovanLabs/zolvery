@@ -1,8 +1,9 @@
 // The recorder every capture uses. It steps the virtual clock in clock.js and writes
 // takes/<name>/NNNNN.jpg plus meta.json, and stills/<name>.png, under WORK.
 import type { Page, Frame, Locator } from '@playwright/test';
-import { existsSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
-import { FPS, KIT, WORK, dir as mkdir, ff, frameFile, json, sleep } from '../kit/env.mjs';
+import { writeFileSync, readFileSync } from 'node:fs';
+import { FPS, KIT, WORK, frameFile, sleep } from '../kit/env.mjs';
+import { fresh, saveMeta, stillFile } from '../kit/takes.mjs';
 
 export type Rect = { x: number; y: number; width: number; height: number };
 type Target = string | Locator;
@@ -10,28 +11,6 @@ type Target = string | Locator;
 export const clockScript = () => readFileSync(`${KIT}/capture/clock.js`, 'utf8');
 /** Adds members to a recorder, keeping its getters. */
 export const extend = <A extends object, B extends object>(a: A, b: B) => Object.defineProperties(a, Object.getOwnPropertyDescriptors(b)) as A & B;
-
-/** Empties and returns the folder for a take. */
-export function fresh(name: string) {
-  const d = `${WORK}/takes/${name}`;
-  rmSync(d, { recursive: true, force: true });
-  return mkdir(d);
-}
-export function saveMeta(name: string, m: any) {
-  const meta = { slug: '', fps: FPS, marks: {}, taps: [], drags: [], sounds: [], regions: {}, ...m };
-  writeFileSync(`${WORK}/takes/${name}/meta.json`, JSON.stringify(meta));
-  console.log(`take ${name}: ${(meta.frames / FPS).toFixed(1)}s, ${meta.sounds.reduce((a: number, s: any) => a + s.play.length, 0)} sounds`, JSON.stringify(meta.marks));
-  return meta;
-}
-export const stillFile = (name: string) => `${mkdir(`${WORK}/stills`)}/${name}.png`;
-
-/** Contact sheet of a take for review. */
-export function sheet(name: string, cols = 6, rows = 2) {
-  const d = `${WORK}/takes/${name}`;
-  if (!existsSync(`${d}/meta.json`)) return;
-  const step = Math.max(1, Math.floor(json(`${d}/meta.json`).frames / (cols * rows)));
-  ff('-framerate', FPS, '-i', `${d}/%05d.jpg`, '-vf', `select='not(mod(n\\,${step}))',scale=300:-2,tile=${cols}x${rows}:padding=4:color=gray`, '-frames:v', 1, `${mkdir(`${WORK}/review/takes`)}/${name}.jpg`);
-}
 
 export async function grabber(page: Page, scale: number, quality = 93) {
   const cdp = await page.context().newCDPSession(page);

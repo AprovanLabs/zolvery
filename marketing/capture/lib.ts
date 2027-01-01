@@ -2,7 +2,8 @@
 import type { Locator } from '@playwright/test';
 import { FPS, KIT, REPO, WORK, catalog, sleep } from '../kit/env.mjs';
 import { launch, quit, serve } from '../kit/server.mjs';
-import { clockScript, extend, recorder, sheet } from './recorder';
+import { sheet } from '../kit/takes.mjs';
+import { clockScript, extend, recorder } from './recorder';
 import { sim } from './sim';
 
 export { FPS, KIT, REPO, WORK, sleep, launch, quit, serve, sheet };

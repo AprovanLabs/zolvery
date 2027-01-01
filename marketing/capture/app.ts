@@ -9,7 +9,8 @@ import { pathToFileURL } from 'node:url';
 import { sharePath } from 'zolvery/platform';
 import { FPS, KIT, REPO, WORK, dir, frameFile, sleep } from '../kit/env.mjs';
 import { launch } from '../kit/server.mjs';
-import { clockScript, extend, fresh, grabber, recorder, saveMeta, stillFile } from './recorder';
+import { fresh, saveMeta, stillFile } from '../kit/takes.mjs';
+import { clockScript, extend, grabber, recorder } from './recorder';
 import { sim } from './sim';
 
 let server: ChildProcess | null = null, APP = '', data = '';
