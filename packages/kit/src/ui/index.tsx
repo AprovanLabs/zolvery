@@ -63,6 +63,7 @@ export {
 } from './sound';
 export type * from './sounds';
 export * from './sport';
+export * from './sportplay';
 export * from './sportSounds';
 export { Steady } from './steady';
 export { SteerPad } from './steer';
