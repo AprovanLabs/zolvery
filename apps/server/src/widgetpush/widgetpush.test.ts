@@ -46,6 +46,12 @@ const ask = async (who: string, body: object = {}, id = LATEST_WIDGET) => {
   expect(r.status, JSON.stringify(r.body)).toBe(200);
   return r.body;
 };
+/** A table whose start has been heard. */
+const started = async (o?: object) => {
+  const x = await t.started(o);
+  await a.app.services.get(TABLES).told();
+  return x;
+};
 const heard = async () => {
   await a.app.services.get(WIDGET_PUSH).idle();
   return woke.splice(0).sort();
@@ -103,7 +109,7 @@ afterEach(async () => {
 it('wakes every device once for changes close together', async () => {
   await ask('ann', { push: push('a') });
   await ask('bob', { push: push('b') });
-  const x = await t.started();
+  const x = await started();
   expect(await heard()).toEqual(['a', 'b']);
   L.waitMs = 300;
   await t.move('ann', x, 'again');
@@ -112,7 +118,7 @@ it('wakes every device once for changes close together', async () => {
 });
 
 it('spares the device that moved or has looked since', async () => {
-  const x = await t.started();
+  const x = await started();
   a.cookies.ipad = (await signIn(a, 'ann', { terms: false })).cookie;
   keys.ipad = (await a.as('ipad')('/widget-key', {})).body.key;
   const s = await ask('ann', { push: push('a') });
@@ -133,7 +139,7 @@ it('spares the device that moved or has looked since', async () => {
 });
 
 it('hears of rematches and keeps news of other tables', async () => {
-  const x = await t.started();
+  const x = await started();
   await finish(x);
   const s = await ask('ann', { push: push('a') }, tableWidget(x.id));
   const b = await ask('bob', { push: push('b') }, tableWidget(x.id));
@@ -143,7 +149,7 @@ it('hears of rematches and keeps news of other tables', async () => {
   expect(await heard()).toEqual(['a']);
 
   L.waitMs = 400;
-  const y = await t.started();
+  const y = await started();
   await a.app.services.get(TABLES).told();
   await ask('ann', { push: push('a') }, tableWidget(x.id));
   await ask('bob', { push: push('b') }, tableWidget(y.id));
@@ -152,13 +158,13 @@ it('hears of rematches and keeps news of other tables', async () => {
 
 it('leaves out live tables', async () => {
   await ask('ann', { push: push('a') });
-  const x = await t.started({ pace: 'live', direct: false });
+  const x = await started({ pace: 'live', direct: false });
   await t.move('ann', x);
   expect(await heard()).toEqual([]);
 });
 
 it('rations pushes and tries a failed one again', async () => {
-  const x = await t.started();
+  const x = await started();
   await ask('ann', { push: push('a') });
   answers = ['retry'];
   await t.move('ann', x, 'again');
@@ -174,7 +180,7 @@ it('rations pushes and tries a failed one again', async () => {
 });
 
 it('ignores what it cannot use and forgets what is gone', async () => {
-  const x = await t.started();
+  const x = await started();
   for (const bad of [
     'x',
     7,
@@ -203,12 +209,13 @@ it('ignores what it cannot use and forgets what is gone', async () => {
 
   answers = ['gone'];
   await t.move('ann', x);
+  expect(await heard()).toEqual(['c']);
   expect(await stored()).toEqual([]);
   expect(reaches('bob')).toBe(false);
 });
 
 it('stops with the flag and with the key', async () => {
-  const x = await t.started();
+  const x = await started();
   await ask('ann', { push: push('a') });
   await ask('bob', { push: push('b') });
   flags.some(FLAG, [a.ids.bob]);
