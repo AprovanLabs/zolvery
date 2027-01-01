@@ -45,7 +45,7 @@ Where `movesAhead` holds and the host has the first turn, the match begins at on
 
 ## Other features
 
-List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, and `rematch`. `here` says whether a player has the table in sight. `words.ts` puts a brief into words.
+List `tables` in `after` and get `TABLES` from `events.ts`. `brief` and `read` apply the same access checks as the API. A `TableBrief` holds names, seats, whose turn it is, who moved last, and the winners, and no game state. `on` hears `joined`, `invited`, `started`, `turn`, `over`, and `rematch`, one event at a time and in order, and `told` waits until listeners have heard what happened so far. `here` says whether a player has the table in sight. `words.ts` puts a brief into words.
 
 ## Direct play
 
@@ -95,13 +95,19 @@ A `serverHosted` game that declares `carryOn` offers no forfeit claim. After its
 Tables hear about both through `MATCHES.onGame`.
 
 - When a maker resets the leaderboards, an open match keeps going with `reset: true` and doesn't count. Players can finish it, or all ask for a `rematch` to replace it with a ranked one on the new version.
-- When a game or its maker's account is deleted, its tables are removed in the same transaction and watchers' sockets close with `GAME_GONE`.
+- When a game or its maker's account is deleted, its first `TABLE_LIMITS.batch` tables are removed in the same transaction and the rest in batches right after it. `dropped_games` remembers a game until its last table is gone, so the next sweep finishes what a restart cut short. Watchers' sockets close with `GAME_GONE`.
 
 ## Hidden and blocked players
 
 - Hiding a player takes them off every table. Until restored they can't open, join, or watch one. A match in progress ends without a result, and `Table.match` is null.
 - When either of two players blocked the other, neither can join or watch a table where the other sits. If they share one when the block is made, the blocker leaves it and forfeits any match in progress there, through `MATCHES.concede`.
 - The server answers 403, and sockets close with `TABLE_BARRED`.
+
+## Changes at the same time
+
+- Actions at one table run one at a time, and so do one player's openings. Changes to who runs a match on devices take turns per table too, including timers and news from the match, and each reads the match afresh.
+- Hiding, blocking, merging, and deleting players change tables inside their own transactions. An action therefore checks, in the transaction that writes, that the same people still sit at the table. When they don't, it decides again from the table as it now stands. A match already made for them is closed.
+- The limits on tables per player, tables guests host, and invitations are checked under a `guard` in the transaction that adds to them.
 
 ## API
 
@@ -116,6 +122,8 @@ Types are in `packages/kit/src/platform/tables.ts` and `peers.ts`.
 ## Limits
 
 `TABLE_LIMITS` in `service.ts` holds them. A player has at most 8 active live tables and 20 unhurried ones. Tables without a match in progress close after 24 idle hours, or seven days when unhurried. The server keeps up to 120 sockets: 4 per player, 20 for anonymous visitors in all, 80 for guests (6 from one address across both), and 10 watchers per table. A socket closes at the next update after its session ends. Where sockets fail, the client polls.
+
+The hourly sweep reads tables in pages and deletes idle ones `TABLE_LIMITS.batch` at a time, checking each again as it deletes. Old disputes and surplus saved copies go in batches as well. When deleting an account at once is too much, `drain` clears its tables and invitations in stages.
 
 `acceptSocket` in `core/socket.ts` is a small WebSocket server for pushing updates. Clients may send only short text frames, unless the handler gives them `room`.
 

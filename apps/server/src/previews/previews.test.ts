@@ -16,6 +16,7 @@ import { play } from 'zolvery/test';
 import { BOARDS } from '../boards/service';
 import { defineFeature } from '../core/app';
 import { IMMUTABLE } from '../core/http';
+import { StoreError } from '../core/store';
 import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
@@ -193,6 +194,15 @@ it('draws every table, with or without a summary from its game', async () => {
   expect(broken.description).toBe('Ann vs Bob');
   await picture(broken.image.url);
   expect(logged).toHaveBeenCalledOnce();
+});
+
+it('asks for a summary again after the database was out of reach', async () => {
+  const x = await t.started();
+  await t.move('ann', x);
+  const m = a.app.services.get(MATCHES);
+  vi.spyOn(m, 'summarize').mockRejectedValueOnce(new StoreError('unavailable', 'away'));
+  expect((await preview(`/t/${x.id}`)).description).not.toContain('1 played');
+  expect((await preview(`/t/${x.id}`)).description).toContain('1 played');
 });
 
 it('names pictures anew when only the icon changes', async () => {

@@ -12,10 +12,11 @@ import {
 } from 'zolvery/platform';
 import { BLOCKS, defineFeature, PLAYERS, SESSIONS } from '../core/app';
 import { BUDGET } from '../core/config';
-import { type Ctx, HttpError } from '../core/http';
+import { type Ctx, HttpError, requireCan } from '../core/http';
 import { limiter } from '../core/limit';
 import * as sequential from '../core/seq';
 import { body } from '../core/shared';
+import { inBatches } from '../core/store';
 import { PREVIEWS } from '../previews';
 import { contact } from '../privacy';
 import { TABLES, type TableEvent } from '../tables/events';
@@ -26,6 +27,9 @@ import { newSigner, type Signer, signer, webPush } from './webpush';
 export { NOTIFICATIONS, type Transport } from './service';
 
 interface Row extends Device {
+  id: number;
+  endpoint_hash: string;
+  created: number;
   session: string;
   player: string;
   transport: string;
@@ -122,32 +126,53 @@ export function notificationsFeature(web?: Transport) {
       const sub = subject(origin, app.config.env.PRIVACY_CONTACT);
 
       // The signing key is made once and kept, since changing it strands every browser.
-      let made: Signer | undefined;
-      const keys = async () => {
-        if (made) return made;
-        let jwk = (await store.get<{ jwk: string }>('SELECT jwk FROM push_keys'))?.jwk;
+      let made: Promise<Signer> | undefined;
+      const load = async () => {
+        const read = async () =>
+          (await store.get<{ jwk: string }>('SELECT jwk FROM push_keys'))?.jwk;
+        let jwk = await read();
         if (!jwk) {
-          jwk = newSigner();
-          await store.run('INSERT INTO push_keys (id, jwk) VALUES (1, ?)', jwk);
+          await store.run(
+            'INSERT INTO push_keys (id, jwk) VALUES (1, ?) ON CONFLICT DO NOTHING',
+            newSigner(),
+          );
+          jwk = (await read())!;
         }
-        made = signer(jwk, sub);
+        return signer(jwk, sub);
+      };
+      const keys = () => {
+        made ??= load().catch((e) => {
+          made = undefined;
+          throw e;
+        });
         return made;
       };
       const transports = new Map<string, Transport>([
         ['web', web ?? webPush({ signer: keys, origin })],
       ]);
 
-      for (const r of await store.all<Row>(
-        'SELECT session, endpoint FROM push_devices WHERE endpoint_hash IS NULL',
-      ))
-        await store.run(
-          'UPDATE push_devices SET endpoint_hash = ? WHERE session = ?',
-          hashOf(r.endpoint),
-          r.session,
+      await inBatches(store, async (limit) => {
+        const rows = await store.all<Row>(
+          'SELECT id, endpoint FROM push_devices WHERE endpoint_hash IS NULL LIMIT ?',
+          limit,
         );
+        for (const r of rows)
+          await store.run(
+            'UPDATE push_devices SET endpoint_hash = ? WHERE id = ?',
+            hashOf(r.endpoint),
+            r.id,
+          );
+        return rows.length;
+      });
 
       const forget = async (session: string) => {
         await store.run('DELETE FROM push_devices WHERE session = ?', session);
+      };
+      // Late answers touch only the device they were for. SQLite may reuse an `id`.
+      const same = 'id = ? AND session = ? AND endpoint_hash = ? AND created = ?';
+      const which = (r: Row) => [r.id, r.session, r.endpoint_hash, r.created];
+      const drop = async (r: Row) => {
+        await store.run(`DELETE FROM push_devices WHERE ${same}`, ...which(r));
       };
       const forgetAll = async (player: string) => {
         await store.run('DELETE FROM push_devices WHERE player = ?', player);
@@ -160,9 +185,10 @@ export function notificationsFeature(web?: Transport) {
           player,
           L.perPlayer,
         );
+      const alive = async (r: Row) => (await sessions.player(r.session)) === r.player;
       const live = async (r: Row) => {
-        if ((await sessions.player(r.session)) === r.player) return true;
-        await forget(r.session);
+        if (await alive(r)) return true;
+        await drop(r);
         return false;
       };
       const devices = async (player: string) =>
@@ -174,8 +200,24 @@ export function notificationsFeature(web?: Transport) {
           live,
         );
       const sweep = async () => {
-        for (const r of await store.all<Row>('SELECT session, player FROM push_devices'))
-          await live(r);
+        const size = BUDGET.db.batchRows;
+        for (let after = 0; ; ) {
+          const page = await store.all<Row>(
+            'SELECT id, session, player FROM push_devices WHERE id > ? ORDER BY id LIMIT ?',
+            after,
+            size,
+          );
+          const dead = await sequential.filter(page, async (r) => !(await alive(r)));
+          // A guest who signed in meanwhile keeps their device under a new session.
+          if (dead.length)
+            await store.run(
+              'DELETE FROM push_devices WHERE id IN (?) AND session IN (?)',
+              dead.map((r) => r.id),
+              dead.map((r) => r.session),
+            );
+          if (page.length < size) return;
+          after = page.at(-1)!.id;
+        }
       };
 
       players.onDelete(forgetAll);
@@ -242,40 +284,39 @@ export function notificationsFeature(web?: Transport) {
         } catch {
           out = 'retry';
         }
-        if (
-          closed ||
-          !(await store.get(
-            'SELECT 1 FROM push_devices WHERE session = ? AND endpoint = ?',
-            r.session,
-            r.endpoint,
-          ))
-        )
-          return;
+        if (closed) return;
         if (out === 'sent') {
           if (r.failures || again)
-            await store.run('UPDATE push_devices SET failures = 0 WHERE session = ?', r.session);
-        } else if (out === 'gone') await forget(r.session);
+            await store.run(`UPDATE push_devices SET failures = 0 WHERE ${same}`, ...which(r));
+        } else if (out === 'gone') await drop(r);
         else if (out === 'retry' && !again) {
-          if (retries.size >= L.waiting) return;
+          const held = await store.get(`SELECT 1 FROM push_devices WHERE ${same}`, ...which(r));
+          if (!held || closed || retries.size >= L.waiting) return;
           const timer = setTimeout(() => {
             retries.delete(timer);
             enqueue(async () => {
-              if ((await live(r)) && !tables.here(alert.table, r.player))
+              if (
+                (await live(r)) &&
+                (await store.get(`SELECT 1 FROM push_devices WHERE ${same}`, ...which(r))) &&
+                !tables.here(alert.table, r.player)
+              )
                 await deliver(r, alert, true);
             });
             settle();
           }, L.retryMs).unref();
           retries.add(timer);
         } else {
-          await store.run(
-            'UPDATE push_devices SET failures = failures + 1 WHERE session = ?',
-            r.session,
-          );
-          await store.run(
-            'DELETE FROM push_devices WHERE session = ? AND failures >= ?',
-            r.session,
-            L.failures,
-          );
+          await store.tx(async () => {
+            await store.run(
+              `UPDATE push_devices SET failures = failures + 1 WHERE ${same}`,
+              ...which(r),
+            );
+            await store.run(
+              `DELETE FROM push_devices WHERE ${same} AND failures >= ?`,
+              ...which(r),
+              L.failures,
+            );
+          });
         }
       }
 
@@ -321,6 +362,7 @@ export function notificationsFeature(web?: Transport) {
       };
       const later = (k: string, news: News, ms: number) => {
         cancel(k);
+        if (closed) return;
         const timer = setTimeout(() => {
           waiting.delete(k);
           enqueue(() => send(news));
@@ -330,10 +372,19 @@ export function notificationsFeature(web?: Transport) {
       };
 
       async function hear(e: TableEvent) {
+        const news = closed ? [] : newsOf(e);
+        if (!news.length) return;
+        const reachable = new Set(
+          (
+            await store.all<{ player: string }>(
+              'SELECT DISTINCT player FROM push_devices WHERE player IN (?)',
+              [...new Set(news.map((n) => n.to))],
+            )
+          ).map((r) => r.player),
+        );
         if (closed) return;
-        for (const n of newsOf(e)) {
-          if (!(await store.get('SELECT 1 FROM push_devices WHERE player = ? LIMIT 1', n.to)))
-            continue;
+        for (const n of news) {
+          if (!reachable.has(n.to)) continue;
           const k = pair(n.table, n.to);
           const cause = n.by ? pair(n.table, n.by) : '';
           const covered = cause ? told.get(cause) : undefined;
@@ -360,11 +411,13 @@ export function notificationsFeature(web?: Transport) {
           if (transports.has(name)) throw new Error(`Transport ${name} exists`);
           transports.set(name, transport);
         },
-        idle: () =>
-          new Promise((done) => {
+        idle: async () => {
+          await tables.told();
+          await new Promise<void>((done) => {
             idlers.push(done);
             settle();
-          }),
+          });
+        },
       });
 
       // Choosing.
@@ -395,9 +448,14 @@ export function notificationsFeature(web?: Transport) {
           const via = typeof name === 'string' ? transports.get(name) : undefined;
           if (!via) throw new HttpError(400, "That kind of notification isn't available");
           const d = via.accept(o);
-          if ((await sessions.player(session)) !== me) throw new HttpError(401, 'Sign in first');
+          const signedIn = async () => {
+            if ((await sessions.player(session)) !== me) throw new HttpError(401, 'Sign in first');
+          };
+          await signedIn();
           const count = async () =>
             (await store.get<{ n: number }>('SELECT count(*) AS n FROM push_devices'))!.n;
+          const full = () =>
+            new HttpError(503, "Notifications can't be turned on right now. Try again later.");
           const most = ctx.actor.guest ? L.guestsBelow : L.total;
           const hash = hashOf(d.endpoint);
           const known = await store.get<Row>(
@@ -405,16 +463,19 @@ export function notificationsFeature(web?: Transport) {
             name,
             hash,
           );
-          if (known?.session !== session) {
+          const adding = known?.session !== session;
+          if (adding) {
             adds(ctx.req);
             if ((await count()) >= most) await sweep();
-            if ((await count()) >= most)
-              throw new HttpError(
-                503,
-                "Notifications can't be turned on right now. Try again later.",
-              );
+            if ((await count()) >= most) throw full();
           }
           await store.tx(async () => {
+            await store.guard('push_devices');
+            await signedIn();
+            const a = await players.get(me);
+            if (!a) throw new HttpError(401, 'Sign in first');
+            requireCan(a, 'account.notify');
+            if (adding && (await count()) >= most) throw full();
             // A device belongs to whoever turned notifications on there last.
             await store.run(
               'DELETE FROM push_devices WHERE session = ? OR (transport = ? AND endpoint_hash = ?)',

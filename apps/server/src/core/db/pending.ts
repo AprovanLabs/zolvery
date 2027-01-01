@@ -10,15 +10,11 @@ export const PENDING: readonly string[] = [
   'discovery',
   'generate',
   'matches',
-  'moderation',
-  'notifications',
-  'previews',
   'publish',
   'replay',
   'review',
   'stats',
   'supply',
-  'tables',
   'usage',
 ];
 
