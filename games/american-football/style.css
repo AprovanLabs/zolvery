@@ -56,13 +56,6 @@
   font-size: 24px;
   font-weight: 800;
 }
-.fb-grab {
-  position: absolute;
-  inset: var(--z-line);
-  pointer-events: auto;
-  touch-action: none;
-  cursor: crosshair;
-}
 .fb-versus b {
   padding: 5px 14px;
   border: var(--z-line-thin) solid var(--z-ink);

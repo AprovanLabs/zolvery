@@ -38,11 +38,19 @@ export { Beside, Board, Choice } from './frame';
 export * from './grid';
 export * from './mahjong';
 export * from './map';
+export * from './padsend';
 export * from './party';
 export * from './partyview';
 export * from './pieces';
 export * from './piles';
-export { type FieldPick, type FieldView, Playfield, type PlayfieldProps } from './playfield';
+export {
+  type FieldGrab,
+  type FieldPick,
+  type FieldTouch,
+  type FieldView,
+  Playfield,
+  type PlayfieldProps,
+} from './playfield';
 export * from './push';
 export * from './puzzle';
 export * from './recap';
@@ -75,6 +83,18 @@ export { Steady } from './steady';
 export { SteerPad } from './steer';
 export * from './submissions';
 export * from './table';
+export {
+  type Drift,
+  Drifting,
+  type DriftOptions,
+  type DriftWave,
+  driftAt,
+  type ThrowControls,
+  type ThrowOptions,
+  type ThrowSurface,
+  useDrift,
+  useThrow,
+} from './throwing';
 export { type Chain, Tower, type TowerLayer, useChain } from './tower';
 export * from './turns';
 export { LetterRack, type Spelling, type SpellingOptions, useSpelling } from './words';

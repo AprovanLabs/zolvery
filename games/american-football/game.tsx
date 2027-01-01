@@ -1,16 +1,17 @@
-import { type PointerEvent as Press, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Badge,
   Board,
   Button,
   CountdownRing,
   defineGame,
+  type FieldTouch,
   type Glide,
   Meter,
+  type Pad,
   type PadInput,
   Playfield,
   playSound,
-  readPad,
   Seats,
   SeatTag,
   seatColor,
@@ -327,7 +328,6 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   const c = useRef({
     n: s.counts[mine] ?? 0,
     taps: s.taps[mine] ?? 0,
-    seen: 0,
     cmd: 0,
     body: '',
     sent: '',
@@ -426,12 +426,7 @@ export default function View({ me, result }: ViewProps<typeof game>) {
   const rel = (p: Spot) => at(...spotAt(s, p));
 
   /** Field yards under a pointer. */
-  const under = (e: Press<HTMLElement>): Spot => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const vx = ((e.clientX - r.left) / r.width) * W;
-    const vy = ((e.clientY - r.top) / r.height) * H;
-    return [c.cam + SPAN - vy / U, vx / U];
-  };
+  const under = ({ at: [x, y] }: FieldTouch): Spot => [c.cam + SPAN - y / U, x / U];
   /** Distance from a press to the body of player `i`, in yards. */
   const reach = (st: State, i: number, [x, y]: Spot) => Math.hypot(st.x[i] + 0.8 - x, st.y[i] - y);
 
@@ -607,11 +602,9 @@ export default function View({ me, result }: ViewProps<typeof game>) {
     }
   });
 
-  const onPad = (raw: PadInput) => {
+  const onPad = (raw: PadInput, p: Pad) => {
     const st = now.current;
-    const p = readPad(raw);
-    const tapped = raw[3] !== c.seen;
-    c.seen = raw[3];
+    const tapped = p.pressed;
     const m = modeOf(st);
     if (m === 'plan') {
       if (tapped) lock();
@@ -660,9 +653,8 @@ export default function View({ me, result }: ViewProps<typeof game>) {
 
   // Pointer on the field while sketching or throwing.
 
-  const onDown = (e: Press<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    e.preventDefault();
+  const onDown = (e: FieldTouch) => {
+    if (!e.touch && e.button !== 0) return;
     (document.activeElement as HTMLElement | null)?.blur?.();
     const pt = under(e);
     if (mode === 'plan') {
@@ -678,8 +670,8 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         }
       }
       if (best < 0) return;
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-      c.stroke = { i: best, id: e.pointerId, pts: [LINEUP[base(s, mine) + best]], far: 0 };
+      e.hold();
+      c.stroke = { i: best, id: e.id, pts: [LINEUP[base(s, mine) + best]], far: 0 };
       refresh();
     } else if (mode === 'pass' && !c.charge) {
       let best = -1;
@@ -693,14 +685,14 @@ export default function View({ me, result }: ViewProps<typeof game>) {
         }
       }
       if (best < 0 && pt[0] < s.x[QB] + 2) return;
-      e.currentTarget.setPointerCapture?.(e.pointerId);
+      e.hold();
       wind(best, pt[0], pt[1]);
     }
   };
-  const onMove = (e: Press<HTMLDivElement>) => {
+  const onMove = (e: FieldTouch) => {
     const pt = under(e);
     const k = c.stroke;
-    if (k && k.id === e.pointerId) {
+    if (k && k.id === e.id) {
       const q: Spot = [pt[0] - s.snap, pt[1]];
       const o = k.pts[0];
       const l = k.pts[k.pts.length - 1];
@@ -716,9 +708,9 @@ export default function View({ me, result }: ViewProps<typeof game>) {
       ch.y = pt[1];
     }
   };
-  const onUp = (e: Press<HTMLDivElement>, cancel = false) => {
+  const onUp = (e: FieldTouch, cancel: boolean) => {
     const k = c.stroke;
-    if (k && k.id === e.pointerId) {
+    if (k && k.id === e.id) {
       c.stroke = null;
       if (!cancel && mode === 'plan') {
         if (k.far < 3) toggle(k.i);
@@ -1431,22 +1423,15 @@ export default function View({ me, result }: ViewProps<typeof game>) {
             call={call}
             callSeat={callSeat}
             overlay={() => <g>{things}</g>}
-            hud={() => (
-              <>
-                {grabs && (
-                  <div
-                    className="fb-grab"
-                    role="application"
-                    aria-label={mode === 'plan' ? 'Sketch plays on the field' : 'Aim a throw'}
-                    onPointerDown={onDown}
-                    onPointerMove={onMove}
-                    onPointerUp={(e) => onUp(e)}
-                    onPointerCancel={(e) => onUp(e, true)}
-                    onContextMenu={(e) => e.preventDefault()}
-                  />
-                )}
-              </>
-            )}
+            grab={
+              grabs && {
+                label: mode === 'plan' ? 'Sketch plays on the field' : 'Aim a throw',
+                down: onDown,
+                move: onMove,
+                up: onUp,
+                lost: () => {},
+              }
+            }
           >
             <Turf s={s} cam={cam} />
           </Playfield>
