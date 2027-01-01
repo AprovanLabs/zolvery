@@ -77,7 +77,9 @@ export const TOPICS: Topic[] = [
     title: 'Dice games',
     parts: [
       'play/dice',
+      'play/rerolls',
       'ui/dice',
+      'ui/rerolls',
       'ui/base:Die',
       'ui/autoplay:useRoll',
       'ui/autoplay:RollOptions',

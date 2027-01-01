@@ -66,6 +66,7 @@ export {
   useReplay,
   useShots,
 } from './replay';
+export * from './rerolls';
 export { SceneView } from './scene';
 export * from './sheet';
 export {
