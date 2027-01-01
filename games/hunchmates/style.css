@@ -1,0 +1,149 @@
+.hunch {
+  --h-water: #d6e8f2;
+  --h-shore: #8fb0c2;
+  --h-land: #f4f6ea;
+  gap: 10px;
+}
+.hunch .h-ask {
+  min-height: 60px;
+}
+.hunch .h-ask h2 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.h-map {
+  position: relative;
+  width: min(100%, calc(420px * var(--z-grow, 1)));
+  user-select: none;
+}
+.h-map .z-map {
+  max-width: calc(420px * var(--z-grow, 1));
+  background: var(--h-water);
+}
+.h-map .z-map-land {
+  fill: var(--h-land);
+  stroke: var(--h-shore);
+  stroke-width: 3;
+}
+.h-map .z-map-lake {
+  fill: var(--h-water);
+  stroke: var(--h-shore);
+  stroke-width: 3;
+}
+.h-over {
+  position: absolute;
+  inset: var(--z-line);
+  overflow: hidden;
+  border-radius: 17px;
+  pointer-events: none;
+}
+.h-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.h-layer .z-figure {
+  width: 100%;
+  height: 100%;
+  stroke-width: 2.4;
+}
+.h-map[data-shown] .h-layer:first-child [data-place] {
+  opacity: 0.7;
+}
+.h-bank,
+.h-river {
+  fill: none;
+  stroke: var(--h-shore);
+  stroke-linejoin: round;
+}
+.h-river {
+  stroke: var(--h-water);
+}
+.h-sand {
+  fill: #f3e2b3;
+}
+.h-grass {
+  fill: none;
+  stroke: #c5d3b4;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.h-grove {
+  fill: #dcefd6;
+}
+.h-meadow {
+  fill: #e9f2d6;
+}
+.h-ripple {
+  fill: none;
+  stroke: var(--h-shore);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.h-faint {
+  opacity: 0.6;
+}
+.h-pad {
+  fill: var(--z-leaf);
+  stroke: var(--z-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.h-planks {
+  fill: var(--z-wood);
+  stroke: var(--z-ink);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+.h-planks .h-grain {
+  fill: none;
+  stroke-width: 2.5;
+  opacity: 0.45;
+}
+.h-planks .h-rail {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.h-links {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 3;
+  stroke-dasharray: 6 8;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.h-pin {
+  fill: var(--z-accent);
+  stroke: var(--z-ink);
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+.h-pin circle {
+  fill: var(--z-paper);
+  stroke-width: 3;
+}
+.h-pin[data-own] circle {
+  fill: var(--z-ink);
+}
+.h-pin .h-shadow {
+  fill: rgb(0 0 0 / 0.18);
+  stroke: none;
+}
+.hunch .h-back {
+  gap: 6px;
+}
+.hunch .h-back .z-tile {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 2px;
+}
+@media (max-width: 420px) {
+  .hunch .h-ask {
+    min-height: 52px;
+  }
+  .hunch .h-ask h2 {
+    font-size: 21px;
+  }
+}
