@@ -251,8 +251,8 @@ private struct FixedAge: AgeSource {
 final class AgeTests: XCTestCase {
   let vault = Vault(site: Site(origin: URL(string: "https://age.test")!))
 
-  private func check(_ s: Surface, _ source: FixedAge?) async -> Age.State {
-    let gate = AgeGate(surface: s, vault: vault, source: source)
+  private func check(_ s: Age.Place, _ source: FixedAge?) async -> Age.State {
+    let gate = AgeGate(s, vault: vault, source: source)
     await gate.run()
     return gate.state
   }
@@ -267,7 +267,7 @@ final class AgeTests: XCTestCase {
 
   func testGate() async {
     vault.write(Age.fallback, nil)
-    let gate = AgeGate(surface: .app, vault: vault, source: FixedAge(answer: .range(lower: 18)))
+    let gate = AgeGate(.app, vault: vault, source: FixedAge(answer: .range(lower: 18)))
     var through = 0
     gate.passed = { through += 1 }
     XCTAssertFalse(gate.open)
@@ -298,6 +298,62 @@ final class AgeTests: XCTestCase {
     _ = await check(.app, FixedAge(answer: .range(lower: nil)))
     let third = await check(.chat, broken)
     XCTAssertEqual(third, .needsApp)
+    vault.write(Age.fallback, nil)
+  }
+
+  func testWidgetWaitsForTheApp() async {
+    vault.write(Age.fallback, nil)
+    // A widget never asks, even where an answer would be ready.
+    let adult = FixedAge(answer: .range(lower: 18))
+    let silent = FixedAge(on: false, answer: .failed)
+    let free = await check(.widget, silent)
+    XCTAssertEqual(free, .passed)
+    XCTAssertNil(vault.read(Age.fallback))
+
+    let first = await check(.widget, adult)
+    XCTAssertEqual(first, .needsApp)
+    let unsure = await check(.widget, silent)
+    XCTAssertEqual(unsure, .needsApp, "What the app found still holds")
+
+    let app = AgeGate(.app, vault: vault, source: adult)
+    var told = 0
+    app.changed = { told += 1 }
+    await app.run()
+    XCTAssertEqual(told, 1)
+    let second = await check(.widget, adult)
+    XCTAssertEqual(second, .passed)
+
+    _ = await check(.app, FixedAge(answer: .range(lower: nil)))
+    let third = await check(.widget, silent)
+    XCTAssertEqual(third, .needsApp)
+
+    // Once the check no longer applies, the app forgets it.
+    _ = await check(.app, silent)
+    XCTAssertNil(vault.read(Age.fallback))
+  }
+
+  func testAppAnswersForAnInstalledWidget() async {
+    vault.write(Age.fallback, nil)
+    let young = AgeGate(.app, vault: vault, source: FixedAge(answer: .range(lower: nil)))
+    young.awaited = { true }
+    await young.run()
+    let held = await check(.widget, FixedAge(on: false, answer: .failed))
+    XCTAssertEqual(held, .needsApp)
+
+    vault.write(Age.fallback, nil)
+    let app = AgeGate(.app, vault: vault, source: FixedAge(answer: .range(lower: 18)))
+    app.awaited = { true }
+    await app.run()
+    let open = await check(.widget, FixedAge(answer: .failed))
+    XCTAssertEqual(open, .passed)
+
+    // A widget added while the app was already running.
+    vault.write(Age.fallback, nil)
+    let running = AgeGate(.app, vault: vault, source: FixedAge(answer: .range(lower: 18)))
+    await running.run()
+    _ = await check(.widget, FixedAge(answer: .failed))
+    running.answerWaiting()
+    XCTAssertEqual(vault.read(Age.fallback), Age.done)
     vault.write(Age.fallback, nil)
   }
 }

@@ -3,7 +3,8 @@ import SwiftUI
 import UIKit
 
 /// Zolvery is for players 13 and older. Where the law has Apple share an age range,
-/// the app and its extension ask for one before showing anything. The range stays in memory.
+/// the app and its Messages extension ask for one before showing anything, and the widget
+/// waits for the app. The range stays in memory.
 enum Age {
   static let least = 13
   static let adult = 18
@@ -31,11 +32,18 @@ enum Age {
     }
   }
 
-  /// Written only when the extension can't run the check itself. `asked` means it sent
-  /// the player to the app, and `done` that the app then let them through.
+  /// Written only when an extension can't run the check itself. `asked` means it waits
+  /// for the app, and `done` that the app then let the player through.
   static let fallback = "ageFallback"
   static let asked = Data("asked".utf8)
   static let done = Data("done".utf8)
+  #if DEBUG
+    /// A fixed answer the app leaves for the widget, which launch settings don't reach.
+    static let given = "ageGiven"
+  #endif
+
+  /// Where a check runs. A widget has no screen for the system's sheet.
+  enum Place { case app, chat, widget }
 }
 
 /// Where age answers come from.
@@ -55,19 +63,25 @@ final class AgeGate: ObservableObject {
   var host: () -> UIViewController? = { nil }
   /// Makes room before the system's sheet appears.
   var prepare: (() async -> Void)?
+  /// In the app: whether a widget on the Home Screen waits on this check.
+  var awaited: (() async -> Bool)?
+  /// Runs when what extensions may rely on has changed.
+  var changed: (() -> Void)?
 
   private let source: AgeSource?
-  private let surface: Surface
+  private let place: Age.Place
   private let vault: Vault
   private var running = false
+  /// Whether this launch's check applied and let the player through.
+  private var cleared = false
 
-  convenience init(surface: Surface, vault: Vault) {
-    self.init(surface: surface, vault: vault, source: AgeGate.standard())
+  convenience init(_ place: Age.Place, vault: Vault) {
+    self.init(place, vault: vault, source: AgeGate.standard())
   }
 
   /// Without a source nothing applies.
-  init(surface: Surface, vault: Vault, source: AgeSource?) {
-    self.surface = surface
+  init(_ place: Age.Place, vault: Vault, source: AgeSource?) {
+    self.place = place
     self.vault = vault
     self.source = source
     state = source == nil ? .passed : .checking
@@ -89,28 +103,44 @@ final class AgeGate: ObservableObject {
     running = true
     defer { running = false }
     state = .checking
-    guard await source.applies() else {
-      if vault.read(Age.fallback) != nil { vault.write(Age.fallback, nil) }
+    let was = vault.read(Age.fallback)
+    defer { if vault.read(Age.fallback) != was { changed?() } }
+    let applies = await source.applies()
+    // Apple may not answer inside a widget, so a widget goes by what the app found.
+    guard applies || (place == .widget && was != nil) else {
+      if was != nil { vault.write(Age.fallback, nil) }
       return settle(.passed)
     }
     await prepare?()
-    var next = Age.judge(await source.ask(in: host()))
-    let kept = vault.read(Age.fallback)
-    switch (surface, next) {
-    case (.chat, .failed):
+    var next = place == .widget ? .failed : Age.judge(await source.ask(in: host()))
+    var kept = vault.read(Age.fallback)
+    if place == .app, kept == nil, await awaited?() == true {
+      vault.write(Age.fallback, Age.asked)
+      kept = Age.asked
+    }
+    switch (place, next) {
+    case (.chat, .failed), (.widget, .failed):
       if kept == Age.done {
         next = .passed
       } else {
-        vault.write(Age.fallback, Age.asked)
+        if kept != Age.asked { vault.write(Age.fallback, Age.asked) }
         next = .needsApp
       }
-    case (.app, .passed) where kept != nil:
+    case (.app, .passed) where kept != nil && kept != Age.done:
       vault.write(Age.fallback, Age.done)
-    case (_, .tooYoung) where kept != nil:
-      vault.write(Age.fallback, nil)
+    case (_, .tooYoung) where kept != nil && kept != Age.asked:
+      vault.write(Age.fallback, Age.asked)
     default: break
     }
+    cleared = next == .passed
     settle(next)
+  }
+
+  /// Answers a widget that began waiting after this launch's check was over.
+  func answerWaiting() {
+    guard place == .app, cleared, vault.read(Age.fallback) == Age.asked else { return }
+    vault.write(Age.fallback, Age.done)
+    changed?()
   }
 
   private func settle(_ s: Age.State) {

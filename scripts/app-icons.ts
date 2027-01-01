@@ -9,7 +9,7 @@ const WEB = 'apps/web/pwa/public';
 const ANDROID = 'apps/android/app/src/main/res';
 const IOS = [
   'apps/ios/App/Assets.xcassets/AppIcon.appiconset',
-  'apps/ios/App/Assets.xcassets/Logo.imageset',
+  'apps/ios/Shared/Brand.xcassets/Logo.imageset',
   'apps/ios/Messages/Assets.xcassets/iMessage App Icon.stickersiconset',
 ];
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };

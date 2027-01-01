@@ -75,7 +75,7 @@ export function words(v: unknown, max: number, what: string): string {
 
 const flag = (v: unknown) => (v ? true : undefined);
 
-function piece(p: any, seats: number): SketchPiece {
+export function piece(p: any, seats: number): SketchPiece {
   check(isObject(p), 'A piece must be an object');
   const out: SketchPiece = {};
   if (p.seat != null) {

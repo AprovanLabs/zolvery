@@ -86,6 +86,7 @@ export const widget = defineWidget<State>({
             }))
         : [],
       flip: me !== s.white,
+      sides: [0, 1].map((seat) => ({ art: 'king', tone: seat === s.white ? 'light' : 'dark' })),
       note: !result && check ? 'Check!' : undefined,
     };
   },

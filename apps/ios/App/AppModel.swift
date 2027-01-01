@@ -3,6 +3,7 @@ import Network
 import SwiftUI
 import UIKit
 import WebKit
+import WidgetKit
 
 enum Tab: Hashable { case games, turns, you }
 
@@ -49,7 +50,7 @@ final class AppModel: ObservableObject {
     push = Push(api: api)
     let client = api
     browser = Browser { try await client.get(Browse.self, $0) }
-    age = AgeGate(surface: .app, vault: api.vault)
+    age = AgeGate(.app, vault: api.vault)
     catalog = api.cachedCatalog
     if let catalog { browser.use(catalog, personal: false) }
     push.changed = { [weak self] s in
@@ -74,6 +75,15 @@ final class AppModel: ObservableObject {
       UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?
         .keyWindow?.rootViewController
     }
+    age.awaited = {
+      let asked = Task<Bool?, Never> {
+        await withCheckedContinuation { c in
+          WidgetCenter.shared.getCurrentConfigurations { c.resume(returning: !((try? $0.get()) ?? []).isEmpty) }
+        }
+      }
+      return await soon(3, asked) ?? false
+    }
+    age.changed = { WidgetCenter.shared.reloadAllTimelines() }
     age.passed = { [weak self] in
       let go = self?.held
       self?.held = nil
@@ -148,6 +158,9 @@ final class AppModel: ObservableObject {
   }
 
   func resume() {
+    age.answerWaiting()
+    // A widget that couldn't load its game tries again.
+    WidgetCenter.shared.reloadAllTimelines()
     for p in pages.values.flatMap({ $0 }) { p.host.resume() }
     Task { await refresh() }
   }

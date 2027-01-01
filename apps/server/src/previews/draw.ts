@@ -16,6 +16,7 @@ import {
   type WidgetBoard,
   type WidgetCell,
   type WidgetFrame,
+  type WidgetPiece,
 } from 'zolvery/runtime';
 import { resizeSquare } from '../core/png';
 import { PIXELS_SIDE } from '../pictures/service';
@@ -23,6 +24,7 @@ import {
   band,
   Canvas,
   circle,
+  cutout,
   line,
   mix,
   outset,
@@ -294,12 +296,24 @@ function board(c: Canvas, s: Sketch | WidgetBoard, box: Box, play?: Playing) {
   cells.forEach((cell, i) => {
     if (!cell?.piece || cell.off) return;
     const [x, y] = center(i);
-    const name = cell.piece.art;
-    const art = play && name && Object.hasOwn(play.art, name) ? play.art[name] : null;
+    const art = artOf(cell.piece, play?.art);
     if (art) {
       const up = play!.held === i;
       drawn(c, art, cell.piece, x, up ? y - size * 0.04 : y, size * (up ? 0.94 : 0.88));
     } else piece(c, cell.piece, x, y, size, spanOf(cell));
+  });
+}
+
+const artOf = ({ art }: WidgetPiece, all?: Record<string, PieceArt>) =>
+  all && art && Object.hasOwn(all, art) ? all[art] : null;
+
+/** A PNG of one piece alone, over nothing, filling a square. */
+export function drawPiece(p: WidgetPiece, all: Record<string, PieceArt>, side: number): Buffer {
+  const art = artOf(p, all);
+  return cutout(side, (c) => {
+    const mid = c.width / 2;
+    if (art) drawn(c, art, p, mid, mid, c.width);
+    else piece(c, p, mid, mid, c.width, 1);
   });
 }
 

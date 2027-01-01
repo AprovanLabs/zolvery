@@ -1,27 +1,29 @@
 # iOS app
 
-The Zolvery app for iPhone (iOS 18 and later) and its iMessage extension. Native screens cover the catalog, the list of turns, settings, and the game picker in Messages. Games themselves load from the live site. See [the decision](../../docs/decisions/2026-12-31-native-ios-app.md).
+The Zolvery app for iPhone (iOS 18 and later) and its iMessage and widget extensions. Native screens cover the catalog, the list of turns, settings, and the game picker in Messages. Games themselves load from the live site. See [the decision](../../docs/decisions/2026-12-31-native-ios-app.md).
 
 The app talks to the site through [the app contract](../../docs/app-contract.md): `GET /api/app/catalog` lists the games, and bridge v2 carries messages between a page and native code. A new game or a changed rule needs no app release.
 
-| Folder               | Holds                                                            |
-| -------------------- | ---------------------------------------------------------------- |
-| `App/`               | Tabs, settings, push, and a debug-only stand-in for Messages     |
-| `Messages/`          | The extension's view controller                                  |
-| `Chat/`              | The game picker, the board screen, sending, and shared controls  |
-| `Shared/`            | The web view, the bridge, the shared session, and the API client |
-| `Config/`            | Info.plist files, entitlements, and the privacy manifest         |
-| `Tests/`, `UITests/` | Unit tests and simulator tests                                   |
+| Folder               | Holds                                                                 |
+| -------------------- | --------------------------------------------------------------------- |
+| `App/`               | Tabs, settings, push, and a debug-only stand-in for Messages          |
+| `Messages/`          | The extension's view controller                                       |
+| `Widget/`            | The Home Screen widget and its App Intents                            |
+| `Board/`             | The widget's board, games, and gallery preview, shared with the tests |
+| `Chat/`              | The game picker, the board screen, sending, and shared controls       |
+| `Shared/`            | The web view, the bridge, the shared session, and the API client      |
+| `Config/`            | Info.plist files, entitlements, and the privacy manifest              |
+| `Tests/`, `UITests/` | Unit tests and simulator tests                                        |
 
 ## How it works
 
 - **Games** shows featured games, today's puzzles, recently played games, and the whole catalog with search and filters. The server answers searches and describes the filters (`GET /api/app/browse`), so both improve without an app release. Holding a game offers a quick start, an invite link, or sharing. **Your turn** lists tables and invitations. **You** holds the account, notifications, haptics, help, the game index, and deletion.
 - A game or table opens in a web view over the tab. The native back button closes an open dialog or goes back inside the page first.
 - Only the site's main frame can call the bridge, so games in their sandboxed frames can't reach native code. Other sites open in Safari.
-- The app and the extension share one session through the keychain. Sign-in happens in the app.
+- The app and the Messages extension share one session through the keychain. Sign-in happens in the app.
 - `zolvery.com` links to tables and games open in the app. Notifications are off until the player turns them on.
 - The page's own question comes before tilt controls. The web view then grants motion access to the site's main frame only.
-- On iOS 26.2 and later, where Apple says age rules apply, the app and the extension each ask for a declared age range before showing anything. A range under 13 blocks play, and a failed check offers another try. The range stays in memory. Only if the extension can't run the check does it send the player to the app and remember that the app let them through. Older systems skip the check.
+- On iOS 26.2 and later, where Apple says age rules apply, the app and the Messages extension each ask for a declared age range before showing anything. A range under 13 blocks play, and a failed check offers another try. The range stays in memory. Only if the extension can't run the check does it send the player to the app and remember that the app let them through. The widget always relies on that. Older systems skip the check.
 - Once a session exists, native code and the page (through the `appTransaction` bridge call) send Apple's signed app transaction to `/api/app/transaction`, so the server can act when a parent withdraws consent. A server without that route is left alone.
 - When the server turns on sign-in with Apple or Google, it sends the web view to `/api/auth/handoff`. The app opens that in a private `ASWebAuthenticationSession` and loads the result in the same web view. Confirming an account deletion, including the visit to Apple that revokes Sign in with Apple, takes the same path. The app never opens Apple's or Google's sign-in pages in Safari, and `scripts/archive.sh` refuses a build without the handoff.
 - The app stays in portrait, except while a game that also plays sideways is open.
@@ -36,6 +38,18 @@ When the page reports a finished turn, the extension sends a bubble and collapse
 
 A bubble holds only a table link such as `https://zolvery.com/table/:id?turn=abcd1234.7`. Its picture is the server's link preview, drawn from what a spectator sees, or the game's icon.
 
+## Home Screen widget
+
+A large widget plays a board game against the computer. The server runs and draws the game, as [widgets](../../docs/widgets.md) describes, and [this decision](../../docs/decisions/2027-01-01-ios-widget.md) covers the iOS side.
+
+- Taps on the board play in place. The bar under it opens the game in the app. **Edit Widget** changes the game.
+- Requests carry no session. The extension keeps one game for each slug in its own storage.
+- A failed tap leaves the board up and says why in the bar. Without a board, the widget offers another try and retries by itself later or when the app comes back.
+- Where the age check applies, the widget shows **Tap to play** until the app has let the player through.
+- Tinted and clear Home Screens keep the board, pieces, and crown in full color.
+- `Board/sample.json` is the gallery preview. Replace it with a saved answer from `POST /api/widgets/chess`, without `token` contents, `taps`, or `before`.
+- WidgetKit allows about 30 MB. The extension leaves out the web view, and `WidgetArt` decodes pictures no larger than shown.
+
 ## Build and test
 
 The **iOS** workflow does this for pull requests that touch this folder and keeps screenshots as an artifact. Run it by hand to include the Messages run. On a Mac with Xcode 26:
@@ -44,6 +58,7 @@ The **iOS** workflow does this for pull requests that touch this folder and keep
 pnpm build --skip-checks   # at the repository root
 apps/ios/scripts/test.sh   # unit and simulator tests against a local server
 apps/ios/scripts/test.sh messages   # an exploratory run in the simulator's Messages app
+apps/ios/scripts/test.sh widget     # adds the widget to the Home Screen and plays it
 ```
 
 `scripts/handoff-proxy.mjs` stands in for the server's side of the sign-in handoff during those tests.
@@ -52,7 +67,7 @@ apps/ios/scripts/test.sh messages   # an exploratory run in the simulator's Mess
 
 ## TestFlight
 
-The app is `app.aprovan.zolvery` and its extension `app.aprovan.zolvery.messages`, under team `L372MAKSL2`. Both are registered, and App Store Connect has the app. `Config/PrivacyInfo.xcprivacy` declares what the server collects. Keep it in step with `/privacy` and the App Privacy answers in App Store Connect.
+The app is `app.aprovan.zolvery`, with the extensions `app.aprovan.zolvery.messages` and `app.aprovan.zolvery.widget`, under team `L372MAKSL2`. All three are registered, and App Store Connect has the app. `Config/PrivacyInfo.xcprivacy` declares what the server collects, and `Widget/PrivacyInfo.xcprivacy` declares nothing because the widget's games are anonymous and unstored. Keep it in step with `/privacy` and the App Privacy answers in App Store Connect.
 
 On a Mac where Xcode is signed in to that team:
 
@@ -60,7 +75,7 @@ On a Mac where Xcode is signed in to that team:
 apps/ios/scripts/release.sh --xcode --yes
 ```
 
-`--internal` keeps a build to internal testers, so it can never go to App Review.
+`--internal` keeps a build to internal testers, so it can never go to App Review. `--export <folder>` signs the same way and saves the `.ipa` there without uploading it. Exporting registers a new extension's bundle id and profile.
 
 To upload from GitHub, create a Team key with Admin access under [Integrations](https://appstoreconnect.apple.com/access/integrations/api). Admin access lets Xcode sign in Apple's cloud. In GitHub, create an environment named `ios-release`, limit it to `main`, and add these secrets:
 
@@ -83,4 +98,5 @@ Open the app once, then find Zolvery under **+** in a conversation. Timings and 
 - A guest who joins in Messages appears in the app, and signing in through the app carries into Messages.
 - With notifications on, a move made outside Messages at a turn-based table brings an alert that opens the table.
 - A shared table link opens in the app.
+- The widget appears in the gallery, plays several moves, changes games, and opens the game in the app.
 - Choosing a profile picture and deleting an account both work.

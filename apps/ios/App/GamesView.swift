@@ -350,13 +350,3 @@ struct GameMenu: View {
     Button("Share", systemImage: "square.and.arrow.up") { model.share(game) }
   }
 }
-
-/// Zolvery's logo, drawn by `pnpm icons`.
-struct Logo: View {
-  var size: CGFloat = 32
-  var body: some View {
-    Image("Logo").resizable().frame(width: size, height: size)
-      .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
-      .accessibilityHidden(true)
-  }
-}

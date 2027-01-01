@@ -19,7 +19,7 @@ import { MATCHES } from '../matches/service';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import previews from '../previews';
-import { drawBoard } from '../previews/draw';
+import { drawBoard, drawPiece } from '../previews/draw';
 import tables from '../tables';
 import widgets from '.';
 import { ownDigest, type Sealed } from './carry';
@@ -96,6 +96,12 @@ describe('widget routes', () => {
     expect(s).toMatchObject({ rows: 2, cols: 4, taps: [0], holding: false, status: 'Your turn' });
     expect(Buffer.from(s.image, 'base64').subarray(1, 4).toString()).toBe('PNG');
     expect(s.labels[0]).toBe('Piece 0');
+    expect(s.up).toBe(0);
+    expect(s.note).toBeUndefined();
+    expect(s.pieces).toHaveLength(2);
+    expect(s.pieces![0]).not.toBe(s.pieces![1]);
+    // Color type 6 carries transparency.
+    expect(Buffer.from(s.pieces![0], 'base64')[25]).toBe(6);
     expect(s.labels[1]).toBe('Row 1, column 2');
     expect(Buffer.from(s.token, 'base64url').toString('latin1')).not.toContain('seed');
 
@@ -109,16 +115,26 @@ describe('widget routes', () => {
     s = await tap({ token: s.token, cell: 1 });
     expect(s.before?.labels[7]).toBe('Piece 1');
     expect(s.before?.taps).toEqual([]);
+    expect(s.before?.up).toBe(1);
     expect(s.wait).toBeGreaterThan(0);
     expect(s.labels[6]).toBe('Piece 1');
     for (const i of [1, 2, 2, 3]) s = await tap({ token: s.token, cell: i });
-    expect(s).toMatchObject({ over: true, won: true, taps: [], status: 'You won! · Done' });
+    expect(s).toMatchObject({
+      over: true,
+      won: true,
+      winner: 0,
+      taps: [],
+      status: 'You won! · Done',
+    });
+    expect(s.up).toBeUndefined();
+    expect(s.note).toBeUndefined();
     expect(s.before).toBeUndefined();
   });
 
   it('starts over when a token is foreign or its rules changed', async () => {
     const s = await tap({ token: 'nonsense', cell: 0 });
     expect(s.status).toBe('Started a new game');
+    expect(s.note).toBe('Started a new game');
     await admit('other', widget);
     expect((await tap({ token: s.token }, 'other')).status).toBe('Started a new game');
     await admit('race', widget);
@@ -139,7 +155,8 @@ describe('widget routes', () => {
     expect(body.v).toBe(1);
     expect(shape(body.games[0], Object.keys(listing))).toEqual(listing);
     expect(shape(s.game, Object.keys(listing))).toEqual(listing);
-    expect(shape(s, ['v', 'token', 'wait'])).toEqual({
+    expect(shape(s, ['v', 'token', 'wait', 'pieces'])).toEqual({
+      pieces: 'object',
       v: 'number',
       token: 'string',
       wait: 'number',
@@ -154,6 +171,7 @@ describe('widget routes', () => {
       status: 'string',
       over: 'boolean',
       won: 'boolean',
+      up: 'number',
     };
     for (const p of [s, s.before!]) expect(shape(p, Object.keys(picture))).toEqual(picture);
   });
@@ -287,6 +305,23 @@ it('turns the board around for the far side', async () => {
   expect(held.frame).toMatchObject({ held: 7, targets: [6] });
 });
 
+it('shows scores and the sides a game names', async () => {
+  const scored = (s: S) => ({ scores: [s.at[0], 3 - s.at[1]] });
+  const sides = [{ tone: 'light' as const }, { tone: 'dark' as const, art: 'dot' }];
+  const rules = directRules(race, scored, undefined, {
+    ...widget,
+    scored: true,
+    view: (s, c) => ({ ...widget.view(s, c), sides }),
+  });
+  const m = await rules.call('describe', {});
+  const r = await startWidget(rules, m, { seed: await deriveSeed('t'), day: '2026-01-01' });
+  expect(r.frame).toMatchObject({ sides, scores: [0, 0], status: 'Your turn · 0 to 0' });
+  const held = await tapWidget(rules, m, r.game, 0);
+  const next = await tapWidget(rules, m, held.game, 1);
+  expect(next.before).toMatchObject({ up: 1, scores: [1, 0], status: '1 to 0' });
+  expect(next.frame).toMatchObject({ up: 0, scores: [1, 1] });
+});
+
 const games = join(import.meta.dirname, '../../../../games');
 const slugs = readdirSync(games).filter((d) => {
   const f = join(games, d, 'summary.ts');
@@ -302,11 +337,15 @@ it.each(slugs)('plays %s as a widget', async (slug) => {
   const start = await startWidget(rules, m, { seed: await deriveSeed('t'), day: '2026-01-01' });
   let { game: g, frame } = start;
   expect(drawBoard(frame, start.setup.art, 240).length).toBeGreaterThan(100);
+  const sides = frame.sides.map((p) => drawPiece(p, start.setup.art, 48).toString('base64'));
+  expect(new Set(sides).size).toBe(sides.length);
   for (let i = 0; i < 24 && !frame.over; i++) {
     expect(frame.taps.length).toBeGreaterThan(0);
     const open = frame.targets.length ? frame.targets : frame.taps;
     const seq = g.match.seq;
     ({ game: g, frame } = await tapWidget(rules, m, g, open[(i * 7) % open.length]));
     expect(g.match.seq > seq || frame.held !== null, frame.status).toBe(true);
+    // The pieces under the board stay the same all game.
+    expect(frame.sides).toEqual(start.frame.sides);
   }
 });

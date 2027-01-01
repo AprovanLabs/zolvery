@@ -46,9 +46,21 @@ export interface WidgetPicture {
   holding: boolean;
   /** What a screen reader says for each cell. */
   labels: string[];
+  /** Everything about this moment in words, for screen readers and older widgets. */
   status: string;
   over: boolean;
   won: boolean;
+  /** The side to move, as an index into `pieces`. Absent once over or when nobody can move. */
+  up?: number;
+  /** The side that won. Absent during play and when nobody won. */
+  winner?: number;
+  /** Each side's score, in games that show one. */
+  scores?: number[];
+  /**
+   * The part of `status` worth printing beside the pieces, such as "Check!". Once over,
+   * only an ending that is neither a win nor a draw has one.
+   */
+  note?: string;
   /** A tap anywhere on the board opens `game.path`. `taps` is empty and `holding` false. */
   opens?: true;
   /**
@@ -88,6 +100,8 @@ export interface WidgetState extends WidgetPicture {
   game: WidgetListing;
   /** The game, sealed. Send it back with the next tap. */
   token: string;
+  /** One piece for each side, the player's first, as a transparent PNG in base64. */
+  pieces?: string[];
   /** The player's own move, to show for `wait` milliseconds before the answer. */
   before?: WidgetPicture;
   wait?: number;

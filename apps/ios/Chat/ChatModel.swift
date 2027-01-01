@@ -65,7 +65,7 @@ final class ChatModel: ObservableObject {
     self.store = store ?? .default()
     catalog = api.cachedCatalog
     catalogOwner = api.credential?.token
-    age = AgeGate(surface: .chat, vault: api.vault)
+    age = AgeGate(.chat, vault: api.vault)
     age.prepare = { [weak self] in
       guard let self, !expanded else { return }
       conversation?.expand()

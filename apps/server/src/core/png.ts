@@ -12,13 +12,22 @@ export function pngChunk(type: string, data: Buffer) {
   return out;
 }
 
-/** An opaque 8-bit RGB PNG of rows that each start with their filter byte. Holds nothing else. */
-export function encodePng(width: number, height: number, rows: Buffer, level = 3): Buffer {
+/**
+ * An 8-bit RGB PNG, or RGBA with `alpha`, of rows that each start with their filter byte.
+ * Holds nothing else.
+ */
+export function encodePng(
+  width: number,
+  height: number,
+  rows: Buffer,
+  level = 3,
+  alpha = false,
+): Buffer {
   const head = Buffer.alloc(13);
   head.writeUInt32BE(width, 0);
   head.writeUInt32BE(height, 4);
   head[8] = 8;
-  head[9] = 2;
+  head[9] = alpha ? 6 : 2;
   return Buffer.concat([
     SIGNATURE,
     pngChunk('IHDR', head),
