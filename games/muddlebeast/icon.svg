@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#161616" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Muddlebeast</title>
+  <path d="M92 196v34M164 196v34M128 70V34" fill="none"/>
+  <circle cx="128" cy="30" r="14"/>
+  <path d="M70 92 52 52l52 16zM186 92l18-40-52 16z"/>
+  <path d="M40 150c0-56 36-86 88-86s88 30 88 86c0 40-30 58-88 58s-88-18-88-58z" fill="#ff9a62"/>
+  <circle cx="100" cy="128" r="24"/>
+  <circle cx="162" cy="134" r="15"/>
+  <circle cx="106" cy="130" r="9" fill="#161616" stroke="none"/>
+  <circle cx="164" cy="135" r="5" fill="#161616" stroke="none"/>
+  <path d="M104 172q24 18 48 0" fill="none"/>
+</svg>
