@@ -1,6 +1,11 @@
-// Home screen widgets. `docs/widgets.md` describes the same for native code.
+// Home screen widgets. `docs/widgets.md` and `docs/widget-contract.md` describe the same for native code.
+import type { Subscribe } from './notifications';
 
-/** A game that can be played as a widget. */
+/**
+ * A game that can be played as a widget, or an entry the server fills in, whose
+ * `slug` starts with `_`. In an answer, `slug` repeats the one asked for, while
+ * `name` and `path` describe what is shown now.
+ */
 export interface WidgetListing {
   slug: string;
   name: string;
@@ -23,6 +28,10 @@ export interface WidgetCatalog {
 export interface WidgetTap {
   token?: string;
   cell?: number;
+  /** The `id` of the `WidgetAction` tapped. Sent with `token` and never with `cell`. */
+  action?: string;
+  /** Where to send word that this widget should refresh. Sent only with a widget key. */
+  push?: Subscribe;
 }
 
 /** One moment of a widget game. Cells count row by row from the top left. */
@@ -40,6 +49,38 @@ export interface WidgetPicture {
   status: string;
   over: boolean;
   won: boolean;
+  /** A tap anywhere on the board opens `game.path`. `taps` is empty and `holding` false. */
+  opens?: true;
+  /**
+   * While the game goes on, the quiet words in the middle of the bar in place
+   * of the game's name, whichever side is to move. A `note` comes first.
+   */
+  title?: string;
+  /** Once `over`, the words in the middle of the bar, ahead of a `note` and the client's own. */
+  result?: string;
+}
+
+export const WIDGET_ACTION_ICONS = ['next', 'again', 'refresh'] as const;
+export type WidgetActionIcon = (typeof WIDGET_ACTION_ICONS)[number];
+export const WIDGET_CARD_ICONS = ['play', 'signin', 'wait', 'info'] as const;
+export type WidgetCardIcon = (typeof WIDGET_CARD_ICONS)[number];
+
+/** The one button at the end of the bar. Clients draw an icon they don't know as `next`. */
+export interface WidgetAction {
+  /** Sent back as `WidgetTap.action`. */
+  id: string;
+  icon: WidgetActionIcon;
+  /** What a screen reader says. */
+  label: string;
+  /** Draws the button filled, as the thing to do next. Nothing else fills it. */
+  strong?: true;
+}
+
+/** A short message in place of the board. A tap opens `game.path`. Unknown icons draw as `info`. */
+export interface WidgetCard {
+  icon: WidgetCardIcon;
+  title: string;
+  text?: string;
 }
 
 export interface WidgetState extends WidgetPicture {
@@ -50,4 +91,86 @@ export interface WidgetState extends WidgetPicture {
   /** The player's own move, to show for `wait` milliseconds before the answer. */
   before?: WidgetPicture;
   wait?: number;
+  /**
+   * Seconds until the client should ask again with `{ token }`, because this
+   * can change without a tap. Absent when only taps change it. With it, the bar
+   * shows words in place of dots while another side is to move.
+   */
+  refresh?: number;
+  /** Takes the place of the button that starts over. Null leaves its place empty. */
+  action?: WidgetAction | null;
+  /** Shown in place of the board, whose fields then hold an empty 1 by 1 picture. */
+  card?: WidgetCard;
 }
+
+/**
+ * May answer `{ token }` for an entry when nothing shown has changed. The
+ * client keeps its answer and token and counts them as received now.
+ */
+export interface WidgetSame {
+  v: 1;
+  same: true;
+  refresh: number;
+}
+
+/** The header in which a client names the highest level of this contract it follows. */
+export const WIDGET_LEVEL_HEADER = 'x-zolvery-widget';
+/** Level 2 adds keys, refreshing, actions, and cards. Requests without the header are level 1. */
+export const WIDGET_LEVEL = 2;
+
+/** The level to answer a request at, from its header. */
+export function widgetLevel(header: unknown): 1 | 2 {
+  return typeof header === 'string' && /^[0-9]{1,4}$/.test(header) && +header >= WIDGET_LEVEL
+    ? 2
+    : 1;
+}
+
+export const WIDGET_CONTRACT = {
+  /** Bounds, in seconds, a client holds `refresh` within. */
+  refreshMin: 900,
+  refreshMax: 86_400,
+  /** Seconds an answer stays fresh enough to show again without asking. */
+  reuse: 10,
+  /** Characters of `title` and `result`. About 14 fit the bar on a small phone. */
+  line: 24,
+  /** Characters of an action's `label` and a card's `title`. */
+  label: 40,
+  /** Characters of a card's `text`. */
+  text: 100,
+  /** Where an app with a session asks for a widget key. */
+  keyPath: '/api/widget-key',
+} as const;
+
+/** The entry that follows the player's latest turn-based match. */
+export const LATEST_WIDGET = '_latest';
+/** The entry that stays on one table. */
+export const tableWidget = (table: string) => `_table_${table}`;
+
+/** Whether a client may ask for this id. */
+export const isWidgetId = (v: unknown): v is string =>
+  typeof v === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(v);
+/** Whether the server fills in this entry. No game's slug starts with `_`. Only these get the key. */
+export const isWidgetEntry = (id: string) => id.startsWith('_') && isWidgetId(id);
+export const isWidgetAction = (v: unknown): v is string =>
+  typeof v === 'string' && /^[a-z0-9_-]{1,40}$/.test(v);
+
+/** In `AppCatalog`, while this server may give widgets a key. */
+export interface WidgetOffer {
+  keys: true;
+}
+
+/** `POST /api/widget-key`, with the session cookie. `key` is the one held, to keep it if still good. */
+export interface AskWidgetKey {
+  key?: string;
+}
+
+/** Lets one device's widgets see and play its player's matches, and nothing else. */
+export interface WidgetKey {
+  /** 32 random bytes in base64url. Sent as `Authorization: Bearer <key>`. */
+  key: string;
+  /** The latest it can last, in ms since the epoch. It may end sooner, with a 401. */
+  expires: number;
+}
+
+export const isWidgetKey = (v: unknown): v is string =>
+  typeof v === 'string' && /^[A-Za-z0-9_-]{43}$/.test(v);
