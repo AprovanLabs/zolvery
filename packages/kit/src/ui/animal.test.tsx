@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
+import { FIGURES } from '../figures';
 import { Animal, type AnimalMood, type AnimalName } from './animal';
+import { Figure } from './figure';
 
 const NAMES: AnimalName[] = ['bear', 'duck', 'fox', 'goat', 'mouse', 'owl', 'rabbit', 'turtle'];
 const MOODS: AnimalMood[] = ['calm', 'happy', 'sad'];
@@ -26,4 +28,18 @@ it('takes a color and a label', () => {
   expect(html).toContain('--z-fill:var(--z-seat-1)');
   expect(html).toContain('aria-label="Fox"');
   expect(renderToStaticMarkup(<Animal name={'yak' as AnimalName} />)).toContain('data-name="bear"');
+});
+
+it('is the one drawing Figure shows under the same name', () => {
+  for (const name of NAMES) {
+    expect(Object.hasOwn(FIGURES, name)).toBe(false);
+    const animal = renderToStaticMarkup(<Animal name={name} />);
+    const figure = renderToStaticMarkup(<Figure name={name} at={[0, 0, 20]} turn={90} />);
+    expect(figure).toContain(`data-name="${name}"`);
+    expect(paths(figure)).toEqual(paths(animal));
+    expect(figure).toContain(animal.match(/--z-natural:[^;"]+/)![0]);
+    expect(figure).toContain('rotate:90deg');
+  }
+  const own = renderToStaticMarkup(<Figure name="fox" layers={['bM0 0h9v9z']} />);
+  expect(paths(own)).toEqual(['M0 0h9v9z']);
 });

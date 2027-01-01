@@ -135,8 +135,8 @@ export interface MiniDescribed {
 
 /**
  * A drawing by name: one in the mini view's `art`, a picture in the game's
- * `art/` folder, any drawing `Figure` knows, such as `'crown'`, or any animal
- * `Animal` knows: `'fox'`, `'happy-fox'`, or `'sad-fox'`. Give `{ name, tone }`
+ * `art/` folder, any drawing `Figure` knows, such as `'crown'` or `'fox'`, or
+ * an animal in a mood: `'happy-fox'` or `'sad-fox'`. Give `{ name, tone }`
  * to fill a figure's body, an animal's fur, or the `currentColor` of an SVG
  * in `art/`, with that tone or with an exact color such as `'#d9a877'`.
  */

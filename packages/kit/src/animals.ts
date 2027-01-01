@@ -1,4 +1,4 @@
-// The drawings `Animal` knows, which mini mode draws too.
+// The drawings `Animal` knows, which `Figure` and mini mode draw too.
 import { FIGURE_PAINTS, type FigurePaint } from './figures';
 
 /** The animals `Animal` draws. */
@@ -253,16 +253,15 @@ export const animalHex = (p: AnimalPaint): string =>
  */
 export type AnimalArt = AnimalName | `${Exclude<AnimalMood, 'calm'>}-${AnimalName}`;
 
-const ARTS = new Map<string, [AnimalName, AnimalMood]>();
-for (const name of Object.keys(ANIMALS) as AnimalName[]) {
-  ARTS.set(name, [name, 'calm']);
-  ARTS.set(`happy-${name}`, [name, 'happy']);
-  ARTS.set(`sad-${name}`, [name, 'sad']);
-}
 /** Every animal in every mood, by the name mini mode knows it by. */
-export const animalArts = () => [...ARTS.keys()] as AnimalArt[];
+export const animalArts = () =>
+  (Object.keys(ANIMALS) as AnimalName[]).flatMap((n): AnimalArt[] => [n, `happy-${n}`, `sad-${n}`]);
 /** The animal and mood a name stands for. */
-export const animalOf = (art: string) => ARTS.get(art);
+export function animalOf(art: string): [AnimalName, AnimalMood] | undefined {
+  if (isAnimal(art)) return [art, 'calm'];
+  const [, mood, name] = /^(happy|sad)-(\w+)$/.exec(art) ?? [];
+  return name && isAnimal(name) ? [name, mood as AnimalMood] : undefined;
+}
 
 /** One animal as an SVG document, whose fur is `currentColor`. */
 export function animalSvg(name: AnimalName, mood: AnimalMood): string {

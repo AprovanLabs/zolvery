@@ -78,9 +78,9 @@ Colors come from the shared tones and accents. Where a color is part of the rule
 
 1. A drawing in `art` on `defineMini`.
 2. A picture in the game's `art/` folder.
-3. One of the drawings `<Figure>` knows, such as `'crown'` or `'tree'`, or one of the animals `<Animal>` knows, such as `'fox'`.
+3. One of the drawings `<Figure>` knows, such as `'crown'`, `'tree'`, or `'fox'`.
 
-An animal's plain name draws it calm. Put its mood in front for another face: `'happy-fox'` is `<Animal name="fox" mood="happy" />`, and `'sad-fox'` looks sad. An entry in `things` named `fox` describes the fox in every mood. [Least Pleased](../games/least-pleased/mini.ts) draws its animals this way.
+Every animal `<Animal>` knows is also a figure, and both draw the same picture. Its plain name draws it calm. Put its mood in front for another face: `'happy-fox'` is `<Animal name="fox" mood="happy" />`, and `'sad-fox'` looks sad. An entry in `things` named `fox` describes the fox in every mood. [Least Pleased](../games/least-pleased/mini.ts) draws its animals this way.
 
 On a cell, `art` lies under any piece, and the piece is drawn smaller so the edge of the drawing shows around it. `faint` fades it. On a stat, `art` grows into spare room, up to 56 points. In a scene, `{ art, at, size, dim }` draws one in a square centered on `at`. It is silent, so put a spot with words over it.
 

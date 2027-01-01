@@ -3,9 +3,9 @@ import { ANIMALS, animalArts, animalHex, animalOf, animalSvg } from '../../anima
 import {
   FIGURE_PAINTS,
   FIGURES,
-  type FigureName,
   figureSvg,
   isFigure,
+  type LayeredFigure,
   NATURAL,
 } from '../../figures';
 import type { MiniColor, MiniMark, MiniTone } from '../../mini';
@@ -200,7 +200,7 @@ export const ART_IMAGE = 'art:';
 export const FIGURE_IMAGE = 'figure:';
 /** Every figure, and every animal in each mood, as an SVG whose body is `currentColor`. */
 export const figureSvgs = (): [string, string][] => [
-  ...(Object.keys(FIGURES) as FigureName[]).map((n): [string, string] => [n, figureSvg(n)]),
+  ...(Object.keys(FIGURES) as LayeredFigure[]).map((n): [string, string] => [n, figureSvg(n)]),
   ...animalArts().map((a): [string, string] => [a, animalSvg(...animalOf(a)!)]),
 ];
 /** The color a figure or animal of the kit has of its own. */

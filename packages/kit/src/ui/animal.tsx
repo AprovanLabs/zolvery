@@ -16,6 +16,12 @@ export type { AnimalMood, AnimalName };
 
 const css = (p: AnimalPaint | undefined) => (p && !p.startsWith('#') ? `var(--z-${p})` : p);
 
+/** The colors an animal has of its own. */
+export const animalColors = (name: AnimalName) => ({
+  '--z-natural': css(ANIMALS[name].body),
+  '--z-animal': css(ANIMALS[name].accent),
+});
+
 const PAINT: Record<NonNullable<AnimalLayer['fill']>, string> = {
   b: 'var(--z-fill)',
   l: `color-mix(in srgb, var(--z-fill) ${LIGHT_BODY * 100}%, var(--z-paper))`,
@@ -26,7 +32,7 @@ const PAINT: Record<NonNullable<AnimalLayer['fill']>, string> = {
 };
 
 const made = new Map<string, ReactNode[]>();
-function layers(name: AnimalName, mood: AnimalMood) {
+export function animalPaths(name: AnimalName, mood: AnimalMood) {
   const id = `${name} ${mood}`;
   let out = made.get(id);
   if (!out) {
@@ -73,7 +79,6 @@ export function Animal({
   className?: string;
 }) {
   const kind = isAnimal(name) ? name : 'bear';
-  const d = ANIMALS[kind];
   return (
     <svg
       className={cx('z-figure', className)}
@@ -85,12 +90,11 @@ export function Animal({
       aria-hidden={label ? undefined : true}
       style={vars({
         '--z-fill': color ?? (seat === undefined ? undefined : seatColor(seat)),
-        '--z-natural': css(d.body),
-        '--z-animal': css(d.accent),
+        ...animalColors(kind),
         '--z-fig': size === undefined ? undefined : `${size}px`,
       })}
     >
-      {layers(kind, mood === 'happy' || mood === 'sad' ? mood : 'calm')}
+      {animalPaths(kind, mood === 'happy' || mood === 'sad' ? mood : 'calm')}
     </svg>
   );
 }

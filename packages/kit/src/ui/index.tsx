@@ -9,7 +9,7 @@ import { useSteady } from './steady';
 
 export * from './abilities';
 export { type Ball, BallIcon, ShotTable, type ShotTableProps } from './aim';
-export * from './animal';
+export { Animal, type AnimalMood, type AnimalName } from './animal';
 export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from './autoplay';
 export { Button, Die, seatColor } from './base';
 export * from './battle';
