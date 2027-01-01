@@ -1,0 +1,7 @@
+{
+  "category": "board",
+  "tags": ["matching", "shedding", "planning", "strategy"],
+  "length": "medium",
+  "aliases": ["dominoes", "domino", "train dominoes", "double nine dominoes", "domino hub"],
+  "app": { "chat": { "players": 2, "sizes": [2, 3, 4], "settings": { "rounds": "1" } } }
+}

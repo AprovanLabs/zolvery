@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Domino Trains</title>
+  <path d="M168 104V70h-8V52h48v18h-8v34z"/>
+  <rect x="34" y="40" width="84" height="140" rx="16" fill="#7aa2ff"/>
+  <rect x="118" y="104" width="108" height="76" rx="14"/>
+  <path d="M172 104v76"/>
+  <g fill="#111" stroke="none">
+    <circle cx="60" cy="70" r="10"/><circle cx="92" cy="70" r="10"/><circle cx="76" cy="96" r="10"/><circle cx="60" cy="122" r="10"/><circle cx="92" cy="122" r="10"/>
+    <circle cx="145" cy="142" r="10"/>
+    <circle cx="190" cy="130" r="9"/><circle cx="208" cy="154" r="9"/>
+  </g>
+  <circle cx="76" cy="196" r="24" fill="#111"/>
+  <circle cx="180" cy="200" r="20" fill="#111"/>
+  <circle cx="76" cy="196" r="7" stroke="none"/>
+  <circle cx="180" cy="200" r="6" stroke="none"/>
+</svg>
