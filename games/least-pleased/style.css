@@ -1,0 +1,224 @@
+.z-board.lp {
+  gap: 12px;
+}
+.lp .lp-cast {
+  max-width: calc(460px * var(--z-grow, 1));
+}
+.lp .lp-cast .z-tile {
+  min-height: 0;
+  padding: 4px 4px 3px;
+  gap: 0;
+}
+.lp-cast .z-tile > b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+}
+.lp .lp-cast .z-figure {
+  --z-fig: 36px;
+}
+.lp .lp-cast .z-tile:not([aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--z-c-own) 50%, var(--z-paper));
+}
+
+.lp-map {
+  position: relative;
+  container-type: inline-size;
+  max-width: calc(min(440px, 400px * var(--lp-ratio)) * var(--z-grow, 1));
+}
+.lp-map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lp-shore {
+  fill: none;
+  stroke: var(--z-soft);
+  stroke-width: 6;
+}
+.lp-land {
+  fill: var(--z-paper);
+  transition: fill var(--z-speed) var(--z-ease);
+}
+.lp-land[data-live] {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .lp-land[data-live]:hover {
+    filter: brightness(0.95);
+  }
+}
+.lp-seam {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.4;
+  stroke-dasharray: 1.2 1.4;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.lp-edge {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 0.9;
+  pointer-events: none;
+}
+
+.lp-spot {
+  position: absolute;
+  container-type: inline-size;
+  display: block;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--z-ink);
+  translate: -50% -50%;
+}
+button.lp-spot {
+  cursor: pointer;
+}
+.lp-spot:focus-visible {
+  outline: 3px solid var(--z-ink);
+  outline-offset: 0;
+}
+.lp-spot > * {
+  position: absolute;
+  pointer-events: none;
+}
+.lp-art {
+  inset: 0 17% 32% 17%;
+}
+.lp-spot[data-home] .lp-art {
+  inset: -2% 18% 37% 18%;
+}
+.lp-spot .z-figure {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lp-chip {
+  left: 50%;
+  bottom: 2%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 2cqi;
+}
+.lp-spot[data-home] .lp-chip {
+  bottom: 4%;
+  padding: 1cqi 1cqi 1cqi 5cqi;
+  border: 2px solid var(--z-ink);
+  border-radius: 99px;
+  background: var(--z-paper);
+}
+.lp-chip .z-figure {
+  width: max(18px, 32cqi);
+  height: max(18px, 32cqi);
+}
+.lp-chip b,
+.lp-tastes b {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-paper);
+  font: var(--z-font-number);
+  line-height: 1;
+}
+.lp-chip b {
+  width: max(20px, 36cqi);
+  height: max(20px, 36cqi);
+  font-size: max(12px, 22cqi);
+}
+.lp-spot[data-home] .lp-chip b {
+  width: max(18px, 30cqi);
+  height: max(18px, 30cqi);
+  border-width: 1.5px;
+}
+.lp-chip b[data-v="3"],
+.lp-tastes [data-v="3"] b {
+  background: var(--z-ink);
+  color: var(--z-paper);
+}
+.lp-chip b[data-v="0"] {
+  border-color: var(--z-faint);
+  color: var(--z-muted);
+}
+.lp-spot[data-own] .lp-chip b[data-v="0"] {
+  border-color: var(--z-ink);
+}
+
+/* Each animal's badges have a shape of their own. */
+.lp-mark {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--z-ink);
+}
+.lp-mark[data-own="1"],
+.lp-spot[data-own="1"] .lp-chip b {
+  border-radius: 18%;
+}
+.lp-mark[data-own="2"],
+.lp-spot[data-own="2"] .lp-chip b {
+  border-radius: 50% 8% 50% 8%;
+}
+
+.lp-under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  width: 100%;
+  max-width: calc(460px * var(--z-grow, 1));
+}
+.lp .lp-tastes {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--z-font-label);
+  font-size: 14px;
+}
+.lp-tastes li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+}
+.lp-tastes .z-figure {
+  --z-fig: 28px;
+}
+.lp-tastes b {
+  width: 22px;
+  height: 22px;
+  font-size: 14px;
+}
+.lp-score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font: var(--z-font-label);
+  color: var(--z-muted);
+  white-space: nowrap;
+}
+.lp-score b {
+  display: inline-block;
+  min-width: 1.2em;
+  font: var(--z-font-number);
+  font-size: 26px;
+  color: var(--z-ink);
+  text-align: right;
+}
