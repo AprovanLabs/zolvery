@@ -55,6 +55,8 @@ With `for=chat`, send the session cookie when there is one. The server arranges 
 
 Each game has `slug`, `name`, `description`, `category`, `length`, `icon` (240×240 PNG), `cover` (1200×630 PNG), `path`, `quick` (starts at once, against the computer where there are opponents), `invite` (opens inviting), `seats` (how many people play), `daily`, `realtime`, `featured`, `detail` (with `for=app`, a line for under the name, such as "Daily · Under 5 min"), and for chat games `chat: { players, sizes, firstMove, start }`. Paths are on this site. `firstMove` hints that the host usually moves before sending the invitation; the table decides.
 
+`widget`, when present, lets the app get a key for home screen widgets ([widget contract](widget-contract.md#widget-key)).
+
 `terms` is the current version of the terms, `pages` names the site's pages for native menus, and `categories` lists those in use. Cache the last good answer on the device, and keep a chat's answer only for the session it came with.
 
 `GET /api/games?app=ios` (or `android`) returns the usual list limited to admitted games, and `GET /api/games/:slug?app=ios` answers 404 for any other. `GET /api/today` and `GET /api/players/:id/matches` take the same parameter. This is curation; the ordinary API stays public.

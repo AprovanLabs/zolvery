@@ -10,6 +10,7 @@ import { isPublic } from './review';
 import { movesAhead, type OpenTable } from './tables';
 import type { Category } from './tags';
 import { SUPPORT_PATH, TERMS_PATH } from './terms';
+import type { WidgetOffer } from './widgets';
 
 /** Bundle id of the iPhone app. Its Messages extension adds `.messages`. */
 export const IOS_BUNDLE = 'app.aprovan.zolvery';
@@ -163,4 +164,6 @@ export interface AppCatalog {
   sections?: AppSection[];
   /** Search and filters, with `for=app`. */
   browse?: AppFinder;
+  /** Present, for the app and for chat, while widgets may be given a key. */
+  widget?: WidgetOffer;
 }
