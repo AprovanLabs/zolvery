@@ -1,0 +1,395 @@
+.et-stack,
+.et-meter {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.et-lead {
+  font: 800 22px / 1.2 var(--z-display);
+}
+
+/* The sheet, torn down the middle. */
+.et-sheet {
+  --et-in: 24px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: 100%;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: var(--z-radius-lg);
+  background: var(--z-paper);
+}
+.et-half {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px var(--et-in) 12px 16px;
+  cursor: text;
+}
+.et-half[data-side="1"] {
+  padding: 12px 16px 12px var(--et-in);
+}
+.et-tear {
+  position: absolute;
+  top: calc(var(--z-line) * -1 - 1px);
+  left: 50%;
+  width: 24px;
+  height: calc(100% + var(--z-line) * 2 + 2px);
+  translate: -50% 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.et-tear polygon {
+  fill: var(--z-paper);
+}
+.et-tear polyline {
+  fill: none;
+  stroke: var(--z-ink);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+}
+.et-or {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0 0 3px;
+  translate: -50% -50%;
+  border: var(--z-line) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-ink);
+  color: var(--z-paper);
+  font: 800 16px / 1 var(--z-display);
+}
+button.et-or {
+  cursor: pointer;
+  box-shadow: 0 0 0 3px var(--z-paper);
+  transition: rotate calc(var(--z-speed) * 2) var(--z-spring);
+}
+button.et-or:disabled {
+  cursor: default;
+}
+@media (hover: hover) {
+  button.et-or:hover:enabled {
+    rotate: -12deg;
+  }
+}
+button.et-or:active:enabled {
+  scale: 0.9;
+}
+
+.et-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 8px;
+}
+.et-half[data-side="1"] .et-top {
+  flex-direction: row-reverse;
+  padding: 0 0 0 8px;
+}
+.et-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: 50%;
+  background: var(--z-accent);
+  font: 800 15px / 1 var(--z-display);
+  transition:
+    scale calc(var(--z-speed) * 2) var(--z-spring),
+    box-shadow var(--z-speed);
+}
+.et-mark[data-side="1"] {
+  border-radius: 8px;
+  background: var(--z-paper);
+}
+.et-half:has(textarea:focus) .et-mark {
+  scale: 1.12;
+  box-shadow:
+    0 0 0 2px var(--z-paper),
+    0 0 0 4.5px var(--z-deep);
+}
+.et-half[data-bad] .et-mark {
+  background: var(--z-bad);
+}
+.et-count {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+  white-space: nowrap;
+}
+.et-count[data-over] {
+  color: var(--z-ink);
+  font-weight: 700;
+}
+
+/* The box grows with its text. */
+.et-grow {
+  flex: 1;
+  display: grid;
+  min-height: 104px;
+  font: 700 20px / 1.3 var(--z-display);
+}
+.et-grow[data-long] {
+  font-size: 18px;
+}
+.et-grow::after {
+  content: attr(data-text);
+  visibility: hidden;
+  white-space: pre-wrap;
+}
+.et-grow::after,
+.et-grow textarea {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.et-grow textarea {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--z-ink);
+  font: inherit;
+  resize: none;
+}
+.et-grow textarea::placeholder {
+  color: var(--z-muted);
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+.et-tune {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+.et-half[data-side="1"] .et-tune {
+  justify-content: flex-end;
+}
+.et-tune button {
+  height: 36px;
+  padding: 0 12px;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  color: var(--z-ink);
+  box-shadow: 0 2px 0 var(--z-ink);
+  font: 700 14px / 1 var(--z-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.et-tune button:active:enabled {
+  translate: 0 2px;
+  box-shadow: none;
+}
+.et-nudge {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  border: var(--z-line-thin) solid var(--z-ink);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  box-shadow: 0 2px 0 var(--z-ink);
+}
+.et-nudge button {
+  flex: 0 1 34px;
+  min-width: 26px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  font-size: 19px;
+}
+.et-nudge button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.et-nudge b {
+  min-width: 22px;
+  white-space: nowrap;
+  font: 800 15px / 1 var(--z-display);
+  text-align: center;
+}
+
+/* The crowd. */
+.et-meter {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.et-crowd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  font: 800 20px / 1 var(--z-display);
+}
+.et-share {
+  flex: none;
+  width: 2.5em;
+  font-variant-numeric: tabular-nums;
+}
+.et-share:first-child {
+  text-align: right;
+}
+.et-people {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding: 2px 4px 0;
+  border-bottom: var(--z-line) solid var(--z-ink);
+}
+.et-group {
+  display: contents;
+}
+.et-person {
+  flex: 0 1 24px;
+  width: 24px;
+  min-width: 0;
+  height: 32px;
+  overflow: visible;
+  fill: var(--z-accent);
+  stroke: var(--z-ink);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.et-person[data-side="1"] {
+  fill: var(--z-paper);
+}
+.et-cut {
+  flex: none;
+  align-self: stretch;
+  margin: -4px 6px 0;
+  border-left: var(--z-line) dashed var(--z-ink);
+}
+.et-ask {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font: 700 14px / 1.2 var(--z-body);
+}
+.et-ask .z-choice button {
+  min-width: 84px;
+}
+
+.et-foot {
+  width: 100%;
+}
+.et-foot .z-controls {
+  margin-inline: auto;
+}
+.et-foot .z-tools .z-status {
+  min-height: 44px;
+}
+
+/* The finished question. */
+.et-sheet[data-done] {
+  border-width: var(--z-line-thin);
+}
+.et-sheet[data-done] .et-half {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 12px 28px 14px 12px;
+  cursor: auto;
+  text-align: center;
+}
+.et-sheet[data-done] .et-half[data-side="1"] {
+  padding: 12px 12px 14px 28px;
+}
+.et-sheet[data-done] .et-mark {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+.et-sheet[data-done] .et-tear polyline {
+  stroke-width: 2px;
+}
+.et-sheet[data-done] p {
+  margin-block: auto;
+  font: 700 17px / 1.25 var(--z-display);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.et-sheet[data-done] .et-or {
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+.et-examples .et-sheet p {
+  font-size: 15px;
+}
+
+@media (max-width: 440px) {
+  .et-sheet {
+    --et-in: 18px;
+  }
+  .et-half {
+    padding: 10px var(--et-in) 10px 12px;
+  }
+  .et-half[data-side="1"] {
+    padding: 10px 12px 10px var(--et-in);
+  }
+  .et-tear {
+    width: 20px;
+  }
+  .et-or {
+    top: 24px;
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
+  }
+  .et-grow {
+    min-height: 112px;
+    font-size: 18px;
+  }
+  .et-grow[data-long] {
+    font-size: 16px;
+  }
+  .et-crowd {
+    gap: 6px;
+    font-size: 17px;
+  }
+  .et-person {
+    flex-basis: 21px;
+    width: 21px;
+    height: 28px;
+  }
+  .et-cut {
+    margin-inline: 4px;
+  }
+}
+
+@media (max-width: 360px) {
+  .et-tune button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .et-nudge button {
+    padding: 0;
+    font-size: 18px;
+  }
+  .et-nudge b {
+    font-size: 13px;
+  }
+  .et-crowd {
+    gap: 4px;
+    font-size: 15px;
+  }
+}
