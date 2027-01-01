@@ -15,7 +15,7 @@ import { BUDGET } from '../core/config';
 import * as sequential from '../core/seq';
 import { diskStorage } from '../core/storage';
 import { all } from '../core/storage/testing';
-import { openStore } from '../core/store';
+import { openStore, StoreError } from '../core/store';
 import { testServer } from '../core/testing';
 import matches from '../matches';
 import { MATCHES } from '../matches/service';
@@ -23,7 +23,7 @@ import { openPreviews } from './catalog';
 import { compilerMemory, createCompiler, createGate } from './compiler';
 import { MIGRATIONS } from './db';
 import publish, { slugify } from './index';
-import { PUBLISHING, type Published } from './service';
+import { LISTINGS, PUBLISHING, type Published } from './service';
 
 let kit: string;
 let box: Executor;
@@ -213,7 +213,7 @@ describe('publishing', () => {
     const events: Published[] = [];
     const service = s.app.services.get(PUBLISHING);
     service.onPublish(async (e) => {
-      events.push(e);
+      s.app.store.afterCommit(() => void events.push(e));
     });
 
     const d = await make({ ...files(), 'rules.md': 'Tap.', 'icon.svg': '<svg/>' });
@@ -722,4 +722,27 @@ describe('compiler limits', () => {
 it('makes slugs', () => {
   expect(slugify('Café Olé!')).toBe('cafe-ole');
   expect(slugify('日本')).toBe('game');
+});
+
+describe('interrupted publishing', () => {
+  it('leaves remembered listings matching the database', async () => {
+    await start();
+    const service = s.app.services.get(PUBLISHING);
+    const listings = s.app.services.get(LISTINGS);
+    let fail: Error | null = new Error('Broken');
+    service.onPublish(async (p) => {
+      expect(await listings.listedAt(p.slug)).not.toBeNull();
+      const e = fail;
+      if (e instanceof StoreError) fail = null;
+      if (e) throw e;
+    });
+    const d = await make();
+    expect(await listings.listedAt('tapper')).toBeNull();
+    expect((await s.call(at(d, '/publish'), { seq: 1 })).status).toBe(500);
+    expect(await listings.listedAt('tapper')).toBeNull();
+    fail = new StoreError('conflict', 'Again');
+    const r = (await s.call(at(d, '/publish'), { seq: 1 })).body;
+    expect(r).toMatchObject({ ok: true, slug: 'tapper' });
+    expect(await listings.listedAt('tapper')).toBe(r.version.publishedAt);
+  });
 });

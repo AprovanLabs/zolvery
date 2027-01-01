@@ -3,17 +3,7 @@
  * SQL is ported: that turns on the SQL check, DSQL's limits, and forced conflicts for
  * its tests, and includes them in `pnpm test:pg`.
  */
-export const PENDING: readonly string[] = [
-  'archive',
-  'assist',
-  'discovery',
-  'generate',
-  'publish',
-  'review',
-  'stats',
-  'supply',
-  'usage',
-];
+export const PENDING: readonly string[] = ['archive', 'assist', 'generate', 'supply'];
 
 /**
  * Steps written before DSQL support, by scope. A new database builds these in one go,
@@ -35,7 +25,7 @@ export const BASELINE: Readonly<Record<string, number>> = {
   moderation: 3,
   notifications: 2,
   pictures: 1,
-  publish: 5,
+  publish: 6,
   review: 4,
   stats: 1,
   supply: 2,

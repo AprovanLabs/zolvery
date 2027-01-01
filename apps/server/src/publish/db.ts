@@ -8,7 +8,9 @@ import {
   type VersionInfo,
 } from 'zolvery/platform';
 import type { Manifest, ManifestBoard } from 'zolvery/runtime';
+import { BUDGET } from '../core/config';
 import type { Store } from '../core/store';
+import { memo, parts } from './memo';
 
 export const MIGRATIONS = [
   `CREATE TABLE maker_games (
@@ -71,6 +73,11 @@ export const MIGRATIONS = [
   `ALTER TABLE maker_games ADD COLUMN draft_icon INTEGER NOT NULL DEFAULT 0;
   UPDATE maker_games SET draft_icon = 1 WHERE EXISTS (
     SELECT 1 FROM json_each(maker_games.files) WHERE key IN ('icon.svg', 'icon.png', 'icon.webp'));`,
+  // Gives the signing key a primary key.
+  `CREATE TABLE maker_key_next (key TEXT PRIMARY KEY NOT NULL);
+  INSERT INTO maker_key_next (key) SELECT key FROM maker_key LIMIT 1;
+  DROP TABLE maker_key;
+  ALTER TABLE maker_key_next RENAME TO maker_key;`,
 ];
 
 export const newId = () => randomBytes(9).toString('base64url');
@@ -116,6 +123,7 @@ export interface GameRow {
   live_version: string | null;
   live_digest: string | null;
   live_icon: string | null;
+  live_approved: number | null;
   live_manifest: string | null;
   listed: number | null;
   unlisted: number;
@@ -145,7 +153,7 @@ export interface VersionRow {
 // A hidden maker's games are hidden with them.
 const GAMES = `SELECT g.id, g.owner, g.name, g.slug, g.live, CASE WHEN g.hidden != 0 OR o.hidden != 0 THEN 1 ELSE 0 END AS hidden,
   g.parent, CASE WHEN pp.hidden != 0 THEN 'a former maker' ELSE pp.name END AS parent_author, g.seq, g.digest, g.updated, g.draft_icon, g.listed, v.version AS live_version, v.digest AS live_digest,
-  v.icon AS live_icon, v.manifest AS live_manifest,
+  v.icon AS live_icon, v.approved AS live_approved, v.manifest AS live_manifest,
   CASE WHEN u.slug IS NOT NULL THEN 1 ELSE 0 END AS unlisted,
   CASE WHEN pu.slug IS NOT NULL THEN 1 ELSE 0 END AS parent_unlisted
   FROM maker_games g JOIN players o ON o.id = g.owner LEFT JOIN maker_versions v ON v.game = g.id AND v.number = g.live
@@ -194,10 +202,61 @@ export const toVersion = (v: VersionRow, live: number | null): VersionInfo => ({
   current: v.number === live,
 });
 
+/** What decides whether a version's files are public. */
+export interface Exposure {
+  approved: number | null;
+  listed: number | null;
+  icon: string | null;
+  unlisted: number;
+}
+
+export const isClosed = (v: Exposure) => !!v.unlisted || !(v.approved && v.listed !== null);
+
 export function makerDb(db: Store) {
+  const listings = memo<number | null>(
+    db,
+    BUDGET.review.remembered,
+    async (slugs) =>
+      new Map(
+        (
+          await db.all<{ slug: string; listed: number }>(
+            'SELECT slug, listed FROM maker_games WHERE slug IN (?) AND listed IS NOT NULL',
+            slugs,
+          )
+        ).map((r) => [r.slug, r.listed]),
+      ),
+    null,
+  );
+  const exposures = memo<Exposure | null>(
+    db,
+    BUDGET.review.remembered,
+    async (versions) =>
+      new Map(
+        (
+          await db.all<Exposure & { version: string }>(
+            `SELECT v.version, v.approved, v.icon, g.listed, CASE WHEN u.slug IS NOT NULL THEN 1 ELSE 0 END AS unlisted
+             FROM maker_versions v JOIN maker_games g ON g.id = v.game
+             LEFT JOIN unlisted_games u ON u.slug = g.slug
+             WHERE v.version IN (?)`,
+            versions,
+          )
+        ).map((r) => [r.version, r]),
+      ),
+    null,
+  );
   return {
     game: async (id: string) => db.get<GameRow>(`${GAMES} WHERE g.id = ?`, id),
     bySlug: async (slug: string) => db.get<GameRow>(`${GAMES} WHERE g.slug = ?`, slug),
+    bySlugs: async (slugs: string[]) => db.all<GameRow>(`${GAMES} WHERE g.slug IN (?)`, slugs),
+    /** Call in every transaction that changes which versions exist or who may see them. */
+    changed() {
+      listings.forget();
+      exposures.forget();
+    },
+    /** When a maker game was listed, or null. */
+    listedAt: listings.get,
+    listedAtAll: listings.many,
+    exposure: exposures.get,
     owned: async (owner: string) =>
       db.all<GameRow>(`${GAMES} WHERE g.owner = ? ORDER BY g.updated DESC`, owner),
     published: async (limit: number, listedOnly = false) =>
@@ -206,20 +265,6 @@ export function makerDb(db: Store) {
         limit,
       ),
     key: async () => (await db.get<{ key: string }>('SELECT key FROM maker_key'))!.key,
-    /** What decides whether a version's files are public. */
-    exposure: async (v: string) =>
-      db.get<{
-        approved: number;
-        listed: number | null;
-        icon: string | null;
-        unlisted: number;
-      }>(
-        `SELECT v.approved, v.icon, g.listed, CASE WHEN u.slug IS NOT NULL THEN 1 ELSE 0 END AS unlisted
-         FROM maker_versions v JOIN maker_games g ON g.id = v.game
-         LEFT JOIN unlisted_games u ON u.slug = g.slug
-         WHERE v.version = ?`,
-        v,
-      ),
     /** Games a moderator unlisted, newest first. */
     unlisted: async () =>
       (
@@ -244,19 +289,24 @@ export function makerDb(db: Store) {
     retired: async (slug: string) =>
       !!(await db.get('SELECT 1 FROM maker_retired WHERE slug = ?', slug)),
     /** Those of `blobs` that any version uses. Every other blob is removed. */
-    used: async (blobs: string[]) =>
-      new Set(
-        (
-          await db.all<{ b: string }>(
-            `WITH asked AS (SELECT value FROM json_each(?))
-             SELECT source AS b FROM maker_versions WHERE source IN asked
-             UNION SELECT rules FROM maker_versions WHERE rules IN asked
-             UNION SELECT frame FROM maker_versions WHERE frame IN asked
-             UNION SELECT icon FROM maker_versions WHERE icon IN asked`,
-            JSON.stringify(blobs),
-          )
-        ).map((r) => r.b),
-      ),
+    async used(blobs: string[]) {
+      const out = new Set<string>();
+      // Each statement names every blob four times.
+      for (const part of parts(blobs, Math.floor(BUDGET.db.params / 4))) {
+        const rows = await db.all<{ b: string }>(
+          `SELECT source AS b FROM maker_versions WHERE source IN (?)
+           UNION SELECT rules FROM maker_versions WHERE rules IN (?)
+           UNION SELECT frame FROM maker_versions WHERE frame IN (?)
+           UNION SELECT icon FROM maker_versions WHERE icon IN (?)`,
+          part,
+          part,
+          part,
+          part,
+        );
+        for (const r of rows) out.add(r.b);
+      }
+      return out;
+    },
     versions: async (game: string) =>
       db.all<VersionRow>(
         `SELECT number, version, note, reset, published, manifest, approved FROM maker_versions

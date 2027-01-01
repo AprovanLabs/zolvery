@@ -1,5 +1,5 @@
 import type { GameDetail, GameSummary } from 'zolvery/platform';
-import type { Catalog, FrameFile } from '../core/catalog';
+import type { Catalog, FileUrls, FrameFile } from '../core/catalog';
 import { serial } from '../core/limit';
 import type { Blobs } from '../core/storage';
 import { creditOf, type GameRow, iconUrl, type MakerDb, type VersionRow } from './db';
@@ -122,12 +122,20 @@ export async function makerCatalog(
   gated: () => boolean = () => false,
   built: readonly GameSummary[] = [],
   unlisted: (slug: string) => boolean = () => false,
-): Promise<Catalog & { detail(g: GameRow, v: VersionRow): Promise<GameDetail> }> {
+): Promise<
+  Catalog & {
+    detail(g: GameRow, v: VersionRow): Promise<GameDetail>;
+    /** Expiring addresses of a game's live version, or null when they are public. */
+    liveUrls(g: GameRow): FileUrls | null;
+  }
+> {
   const byVersion = new Map(built.map((g) => [g.version, g]));
   const gate = await fileGate(db, frameOrigin, (v) => {
     const g = byVersion.get(v);
-    return g && unlisted(g.slug) ? g : undefined;
+    return g && { icon: g.icon, closed: unlisted(g.slug) };
   });
+  const closedUrls = (g: GameRow, version: string, approved: number | null, icon: string | null) =>
+    gated() ? gate.of(version, { approved, icon, listed: g.listed, unlisted: g.unlisted }) : null;
   const summary = (g: GameRow, known?: Map<string, string>): GameSummary => {
     // A remix of an unlisted game stands on its own until that game is back.
     const parent = g.parent_unlisted ? null : creditOf(g);
@@ -148,7 +156,7 @@ export async function makerCatalog(
     };
   };
   const detail = async (g: GameRow, v: VersionRow): Promise<GameDetail> => {
-    const urls = (gated() && (await gate.urls(v.version))) || {
+    const urls = closedUrls(g, v.version, v.approved, v.icon) || {
       frame: `${frameOrigin ?? ''}/f/${v.version}`,
       rules: `/g/${v.version}/rules.js`,
       icon: iconUrl(v.version, v.icon),
@@ -162,10 +170,13 @@ export async function makerCatalog(
     };
   };
   // Hidden games stay reachable by hash for their owners, who may still play them.
-  const stored = db.byVersion;
+  // Each release of a maker's game has an id of its own, never a first-party one.
+  const stored = async (v: string) => (byVersion.has(v) ? undefined : db.byVersion(v));
   return {
     ...base,
     detail,
+    liveUrls: (g) =>
+      g.live_version ? closedUrls(g, g.live_version, g.live_approved, g.live_icon) : null,
     // A plain value, since features that wrap the catalog spread it during setup.
     files: {
       urls: async (v) => (gated() ? await gate.urls(v) : null),

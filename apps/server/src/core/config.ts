@@ -276,6 +276,8 @@ export const BUDGET = {
     page: 10,
   },
   usage: {
+    /** Records of play read in one statement. */
+    page: 2000,
     /** Games one account can be counted for in a day. */
     gamesPerDay: 40,
     /** Most recent records of play read when the order is worked out. */
@@ -286,6 +288,8 @@ export const BUDGET = {
     ratingsPerMinute: 20,
   },
   review: {
+    /** Listing dates and file permissions remembered. */
+    remembered: 5000,
     /** Addresses of unlisted files last between one and two of these. */
     fileMs: 6 * 3600_000,
     /** Wall-clock time for the extra checks before review. */

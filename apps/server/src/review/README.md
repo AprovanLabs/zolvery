@@ -30,6 +30,10 @@ Moderators unlist and relist any listed game from **About** on its page, and fin
 
 A review of a game carries its `listing` from [discovery](../discovery/README.md). Approving confirms the maker's proposed details in the same transaction, provided `seen` in the decision matches them.
 
+## Storage
+
+Transactions that add an invitation or a submission, or change a game's held content, call `store.guard`, so overlapping ones can't pass a cap or open two reviews of one game. `review_submissions.seq` orders a game's submissions made in the same millisecond. The hourly cleanup of stale held content takes one game per transaction.
+
 ## API
 
 Types are in `packages/kit/src/platform/review.ts`.

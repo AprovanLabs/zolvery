@@ -27,6 +27,13 @@ Deleting a game, or its maker's account, closes its open matches and online tabl
 
 Files in the `published` storage folder (`DATA_DIR/published` by default) that no version uses are removed after each deletion, at startup, and hourly. A new column that refers to such a file must be added to `used` in `db.ts`. Preview frames in the `previews` storage folder last an hour, go with their game or maker, and aren't backed up.
 
+## Storage
+
+- `onPublish`, `onRetire`, `onChange`, and `onUnlist` run inside a transaction that may run more than once. Keep them to database work and put the rest in `store.afterCommit`.
+- Listing dates and whether a version's files are public are remembered in memory (`memo.ts`, sized by `BUDGET.review.remembered`), as is the set of unlisted games. Every transaction that changes them calls `db.changed()`, which drops them after the commit. Reads inside a transaction go to the database. `LISTINGS.listedAtAll(slugs)` answers for many games at once.
+- The caps on games per maker and on unlisted games are guarded with `store.guard`.
+- When deleting an account is too large for one transaction, its games are removed one at a time.
+
 ## API
 
 Types are in `packages/kit/src/platform/editor.ts`.

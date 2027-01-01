@@ -78,6 +78,8 @@ export interface StoredVersion {
 export interface Listings {
   /** When the maker game was listed (ms), or null while private or unknown. First-party games return null. */
   listedAt(slug: string): Promise<number | null>;
+  /** `listedAt` of many games at once. Only listed ones are in the map. */
+  listedAtAll(slugs: readonly string[]): Promise<Map<string, number>>;
   /** Runs inside the transaction that lists or unlists a maker game. */
   onChange(fn: (slug: string, listed: boolean) => Promise<void>): void;
   /**

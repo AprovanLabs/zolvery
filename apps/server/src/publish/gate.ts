@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { FileGate, FileUrls } from '../core/catalog';
 import { BUDGET } from '../core/config';
-import { iconUrl, type MakerDb } from './db';
+import { type Exposure, iconUrl, isClosed, type MakerDb } from './db';
 
 const TOKEN = /^([0-9a-f]{32})([0-9a-f]{8})([0-9a-f]{32})$/;
 
@@ -9,14 +9,21 @@ const TOKEN = /^([0-9a-f]{32})([0-9a-f]{8})([0-9a-f]{32})$/;
  * Signed, expiring addresses for versions that aren't public. The frame host
  * gets no session cookie, so the address itself is the permission. Addresses
  * stay the same within one period, so open frames don't reload. `built` gives
- * the icon of a first-party version that is unlisted, or undefined for any other.
+ * a first-party version, or undefined for any other.
  */
 export async function fileGate(
   db: MakerDb,
   frameOrigin: string | null,
-  built: (version: string) => { icon: string | null } | undefined = () => undefined,
+  built: (version: string) => { icon: string | null; closed: boolean } | undefined = () =>
+    undefined,
   now = () => Date.now(),
-): Promise<FileGate & { sign(version: string, icon: string | null): FileUrls }> {
+): Promise<
+  FileGate & {
+    sign(version: string, icon: string | null): FileUrls;
+    /** What `urls` answers, from what the caller already read. */
+    of(version: string, v: Exposure): FileUrls | null;
+  }
+> {
   const key = await db.key();
   const period = BUDGET.review.fileMs;
   const mac = (body: string) => createHmac('sha256', key).update(body).digest('hex').slice(0, 32);
@@ -30,13 +37,15 @@ export async function fileGate(
       icon: iconUrl(t, icon),
     };
   };
+  const of = (version: string, v: Exposure) => (isClosed(v) ? sign(version, v.icon) : null);
   return {
     sign,
+    of,
     async urls(version) {
       const b = built(version);
-      if (b) return sign(version, b.icon);
+      if (b) return b.closed ? sign(version, b.icon) : null;
       const v = await db.exposure(version);
-      return v && (v.unlisted || !(v.approved && v.listed !== null)) ? sign(version, v.icon) : null;
+      return v && of(version, v);
     },
     open(token) {
       const m = TOKEN.exec(token);

@@ -74,6 +74,8 @@ export function createInvites(app: App) {
       'SELECT COUNT(*) AS n FROM review_players WHERE game = ? AND removed = 0',
       game,
     ))!.n;
+  /** Keeps two invitations from taking the same last place. */
+  const guard = (game: string) => store.guard(`review_players:${game}`);
   const invited = async (game: string, player: string) => (await row(game, player))?.removed === 0;
   /** Invitations wait while a moderator keeps the game unlisted. */
   const admitted = async (game: string, player: string) =>
@@ -138,6 +140,7 @@ export function createInvites(app: App) {
     canGrant: grantable,
     grant: async (slug, by, player) =>
       store.tx(async () => {
+        await guard(slug);
         if (!(await grantable(slug, by, player))) return false;
         await add(slug, by.id!, player);
         return true;
@@ -187,13 +190,15 @@ export function createInvites(app: App) {
     }),
   );
 
-  const partners = async (g: GameDetail) =>
-    (
-      await sequential.filter(
-        await matches.partners(g.ownerId!),
-        async (id) => !(await invited(g.slug, id)) && (await welcome(g, id)),
-      )
-    ).slice(0, PARTNERS);
+  const partners = async (g: GameDetail) => {
+    const inside = new Set((await rows(g.slug)).map((r) => r.player));
+    const out: string[] = [];
+    for (const id of await matches.partners(g.ownerId!)) {
+      if (out.length === PARTNERS) break;
+      if (!inside.has(id) && (await welcome(g, id))) out.push(id);
+    }
+    return out;
+  };
 
   async function view(g: GameDetail): Promise<GameInvites> {
     const list = await rows(g.slug);
@@ -248,6 +253,7 @@ export function createInvites(app: App) {
     const { player } = body<{ player: string }>(await ctx.body());
     if (typeof player !== 'string') throw new HttpError(400, 'Choose a player');
     await store.tx(async () => {
+      await guard(g.slug);
       if (await invited(g.slug, player)) return;
       if (!(await partners(g)).includes(player))
         throw new HttpError(404, "You can't invite that player");
@@ -298,6 +304,7 @@ export function createInvites(app: App) {
 
   async function accept(a: Actor, g: GameDetail, token: string): Promise<Joined> {
     await store.tx(async () => {
+      await guard(g.slug);
       if ((await linkOf(g.slug)) !== token || (await listings.withheld(g.slug))) throw gone();
       if (await inside(a, g)) return;
       requireCan(a, 'game.join', offer(g));
@@ -342,11 +349,8 @@ export function createInvites(app: App) {
 
   app.route('GET /api/shared', async ({ actor }): Promise<GameSummary[]> => {
     if (!actor.id) return [];
-    const own = actor.maker
-      ? (await publishing.games(actor.id)).flatMap((g) =>
-          g.slug && g.listed === false ? [g.slug] : [],
-        )
-      : [];
+    const made = actor.maker ? await publishing.games(actor.id) : [];
+    const own = made.flatMap((g) => (g.slug && g.listed === false ? [g.slug] : []));
     const theirs = (
       await store.all<{ game: string }>(
         'SELECT game FROM review_players WHERE player = ? AND removed = 0 ORDER BY at DESC LIMIT ?',
@@ -356,15 +360,11 @@ export function createInvites(app: App) {
     ).map((r) => r.game);
     const away = can(actor, 'moderate')
       ? await listings.unlisted()
-      : actor.maker
-        ? (await publishing.games(actor.id)).flatMap((g) => (g.slug && g.unlisted ? [g.slug] : []))
-        : [];
+      : made.flatMap((g) => (g.slug && g.unlisted ? [g.slug] : []));
     const out: GameSummary[] = [];
     const shared = [...theirs, ...own].slice(0, BUDGET.review.shared);
-    for (const slug of [
-      ...away,
-      ...(await sequential.filter(shared, async (s) => (await listings.listedAt(s)) === null)),
-    ]) {
+    const listed = await listings.listedAtAll(shared);
+    for (const slug of [...away, ...shared.filter((s) => !listed.has(s))]) {
       const g = await app.catalog.get(slug);
       if (!g?.private) continue;
       const { frame: _, rules: __, guide: ___, ...seen } = await seenBy(app, actor, g);

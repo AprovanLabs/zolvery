@@ -9,6 +9,8 @@ export interface Usage {
   recompute(): Promise<void>;
   /** When a game joined the catalog, or 0 for games there from the start. */
   since(slug: string): Promise<number | null>;
+  /** `since` of many games at once. Unknown games are left out. */
+  sinceAll(slugs: readonly string[]): Promise<Map<string, number>>;
   /**
    * For each game, the games most often played by the same accounts, best
    * first. Only pairs at least `least` accounts share are included.

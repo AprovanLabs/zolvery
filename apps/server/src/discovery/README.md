@@ -12,6 +12,8 @@ Helps players find games. See [ADR 0039](../../../../docs/decisions/0039-game-di
 
 The catalog adds `meta`, `listedAt`, `featured`, `standalone`, `collections`, and `also` to public games only. Unlisting a game drops it from every `also`. `also` names games that at least ten of the same accounts played, worked out daily.
 
+What the catalog shows is kept in memory and changes only after the transaction that wrote it commits. Listing dates for the whole catalog come from one call to `USAGE.sinceAll`.
+
 ## Services and API
 
 `DISCOVERY` in `service.ts` reads and confirms a maker's details for [review](../review/README.md).
