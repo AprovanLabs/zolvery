@@ -38,6 +38,20 @@ final class SiteTests: XCTestCase {
     XCTAssertTrue(Site.isIssuer(URL(string: "https://z.auth.us-east-2.amazoncognito.com/login")!))
     XCTAssertFalse(Site.isIssuer(URL(string: "https://amazoncognito.com.evil.test/")!))
   }
+
+  func testAcceptsTheCustomSignInDomain() {
+    func issuer(_ s: String) -> Bool { Site.isIssuer(URL(string: s)!) }
+    XCTAssertTrue(issuer("https://auth.zolvery.com/oauth2/authorize?client_id=x"))
+    XCTAssertTrue(issuer("https://AUTH.zolvery.com/login"))
+    for other in [
+      "http://auth.zolvery.com/login", "https://evil.auth.zolvery.com/", "https://xauth.zolvery.com/",
+      "https://auth.zolvery.com.evil.test/", "https://other.zolvery.com/",
+      "https://auth.zolvery.com@evil.test/",
+    ] {
+      XCTAssertFalse(issuer(other), other)
+    }
+  }
+
   func testPages() {
     XCTAssertEqual(Site.table(inPath: "/t/abc"), "abc")
     XCTAssertEqual(Site.table(inPath: "/t/abc/x1"), "abc")
