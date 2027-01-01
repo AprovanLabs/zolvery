@@ -9,7 +9,7 @@
 .m-play[data-wide] {
   display: grid;
   max-width: none;
-  grid-template-columns: auto 300px;
+  grid-template-columns: auto 340px;
   grid-template-rows: auto 1fr;
   gap: 16px 36px;
   align-content: center;
@@ -23,6 +23,9 @@
 .m-play[data-wide] .m-head {
   grid-column: 2;
   margin-top: 60px;
+}
+.m-play[data-low] .m-head {
+  margin-top: 0;
 }
 .m-play[data-wide] .m-side {
   grid-column: 2;

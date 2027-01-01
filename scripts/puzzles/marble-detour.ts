@@ -397,6 +397,14 @@ function center(c: Course, ps: Piece[]) {
   return { ps: best, score };
 }
 
+/** Whether one bumper or spring keeps catching the marble. */
+function loopy(c: Course, ps: Piece[]) {
+  const { knocks } = run(c, ps);
+  const n = ps.map(() => 0);
+  for (let i = 0; i < knocks.length; i += 2) if (ps[knocks[i]][0] !== RAMP) n[knocks[i]]++;
+  return n.some((k) => k > 2);
+}
+
 const shape = (c: Course, ps: Piece[]) => {
   const t = run(c, ps);
   return Array.from({ length: 12 }, (_, i) => spotAt(t.track, (t.time * (i + 0.5)) / 12));
@@ -408,7 +416,7 @@ function make(r: Random, kind: number): Day | null {
   if (!g) return null;
   const { c } = g;
   const first = center(c, trim(c, g.ps));
-  if (first.ps.length < 2 || first.score < 0.55) return null;
+  if (first.ps.length < 2 || first.score < 0.55 || loopy(c, first.ps)) return null;
   const pool: Piece[][] = [];
   const ramps = solve(c, r, [1, 0, 0], 8, 30);
   // A board ramps alone can solve is one a newcomer can reason about.
@@ -424,6 +432,7 @@ function make(r: Random, kind: number): Day | null {
   if (pool.some((ps) => ps.length < 2)) return null;
   const kept = [{ ps: first.ps, sh: shape(c, first.ps) }];
   const scored = pool
+    .filter((ps) => !loopy(c, ps))
     .map((ps) => ({ ps, sh: shape(c, ps), score: steady(c, ps) }))
     .filter((x) => x.score >= 0.3)
     .sort((a, b) => b.score - a.score);

@@ -436,6 +436,7 @@ function Build({
       g.moved = true;
       if (g.kind >= 0) {
         dragged.current = true;
+        e.currentTarget.blur();
         setWatch(false);
       }
     }
@@ -501,8 +502,12 @@ function Build({
   const turns = p ? TURNS[p[0]] : 1;
 
   return (
-    <Board accent={ACCENT} fill={false} width={wide ? size + 380 : Math.max(size, 360) + 24}>
-      <div className="m-play" data-wide={wide || undefined}>
+    <Board accent={ACCENT} fill={false} width={wide ? size + 410 : Math.max(size, 360) + 24}>
+      <div
+        className="m-play"
+        data-wide={wide || undefined}
+        data-low={(wide && room.height < 480) || undefined}
+      >
         <header className="m-head">
           <Text look="title" align="start">
             {course.name}
