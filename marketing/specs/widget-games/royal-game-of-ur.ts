@@ -11,8 +11,8 @@ const show = (e: MiniStep) => tag(e.mid) + '/' + e.replies!.map((r) => tag(r.mat
 
 export default widgetVideo({
   concept: 'friends',
-  hook: 'An ancient rivalry, one turn at a time',
-  caption: 'This race game comes from Mesopotamia and is about 4,500 years old. Now you can play it with a friend all day.',
+  hook: 'Race a friend in a 4,500-year-old game',
+  caption: 'Take turns with a friend through the day in a race game from ancient Mesopotamia.',
   caps: ['Hit a rosette, then send Theo back', 'Theo gets his revenge', 'Take another piece in the full app'],
   seed: 26, at: 31, n: [2, 0, 1],
   mood: 'ancient',
