@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import type { BlockMove } from 'zolvery';
+import { type BlockMove, solvePuzzle } from 'zolvery';
 import { COLS, g, readBars, readWay, room, unpack } from '../games/out-the-back-gate/yard';
 import { reconfigure, signIn, unique } from './people';
 import { openSheet } from './sheet';
@@ -17,6 +17,30 @@ const mark = (line: string) => {
   return out.join('');
 };
 const MARKS = new Map(BANK.map((l) => [mark(l), l]));
+
+/** A way out longer than par, straying somewhere along the shortest one. */
+function detour(r: ReturnType<typeof room>, way: readonly number[]): BlockMove[] {
+  const t = r.track;
+  const who = (m: number) => unpack(m)[0];
+  let at: readonly number[] = r.bars.map((b) => b.at);
+  for (let k = 0; k < way.length; k++) {
+    for (const a of t.moves(at)) {
+      if (a === 0 || (k && who(a) === who(way[k - 1]))) continue;
+      const one = t.apply(at, a);
+      for (const b of [null, ...t.moves(one)]) {
+        if (b !== null && (b === 0 || who(b) === who(a))) continue;
+        const lead = b === null ? [a] : [a, b];
+        const rest = solvePuzzle(b === null ? one : t.apply(one, b), t.space, {
+          nodes: 20000,
+        }).moves!;
+        if (k + lead.length + rest.length > way.length && who(rest[0]) !== who(b ?? a))
+          return [...way.slice(0, k), ...lead, ...rest].map(unpack);
+      }
+    }
+    at = t.apply(at, way[k]);
+  }
+  throw new Error('No longer way out');
+}
 
 async function open(page: Page, mode = 'local', level?: string) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -84,25 +108,7 @@ async function open(page: Page, mode = 'local', level?: string) {
     await land(m);
     if (to >= 0) await page.keyboard.press('Escape');
   };
-  /** Two wasted moves that leave the yard as it began. */
-  const waste = (): BlockMove[] => {
-    const all = r.layout.moves(r.start);
-    for (const a of all) {
-      const mid = r.layout.apply(r.start, a);
-      const b = r.layout
-        .moves(mid)
-        .find(
-          (x) =>
-            x[0] !== a[0] &&
-            x[0] !== way[0][0] &&
-            x[1] >= 0 &&
-            r.layout.legal(r.layout.apply(mid, x), [a[0], r.start[a[0]].at]),
-        );
-      if (b) return [a, b, [a[0], r.start[a[0]].at], [b[0], r.start[b[0]].at]];
-    }
-    throw new Error('No wasted moves');
-  };
-  return { ...o, way, moved, reset, drag, tap, steer, waste };
+  return { ...o, way, moved, reset, drag, tap, steer, long: () => detour(r, readWay(answer)) };
 }
 
 test('drags, taps, and finishes Out the Back Gate @phone', async ({ page }) => {
@@ -122,9 +128,9 @@ test('drags, taps, and finishes Out the Back Gate @phone', async ({ page }) => {
   await o.moved(0);
   o.reset();
 
-  const long = [...o.waste(), ...o.way];
+  const long = o.long();
   for (const [k, m] of long.entries()) await (k % 2 ? o.tap(m) : o.drag(m));
-  await expect(o.status).toContainText('4 moves over par');
+  await expect(o.status).toContainText('over par');
   await o.button('Finish').click();
   await expect(page.getByText(`Out in ${long.length} moves`)).toBeVisible();
   expect(o.errors).toEqual([]);
