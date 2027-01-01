@@ -24,8 +24,8 @@ import {
 
 const days = Array.from({ length: dayCount }, (_, i) => dayAt(i));
 
-it('has a month of sound prompts', () => {
-  expect(dayCount).toBeGreaterThanOrEqual(30);
+it('has four months of sound prompts', () => {
+  expect(dayCount).toBeGreaterThanOrEqual(120);
   expect(new Set(days.map((d) => d.prompt)).size).toBe(dayCount);
   for (const d of days) {
     expect(readDay(d), d.prompt).toEqual(d);
