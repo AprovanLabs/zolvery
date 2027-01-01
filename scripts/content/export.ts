@@ -242,7 +242,9 @@ function run(o: ExportOptions, archive: Archive, db: DatabaseSync) {
         `SELECT series, key, title, backfill, content, status, stale IS NOT NULL AS stale, supplied
          FROM generate_days WHERE game = ? AND content IS NOT NULL`,
         slug,
-      ).map((r) => entry(r, r.supplied ? 'supply' : 'generated', r.stale ? 'stale' : r.status)),
+      ).map((r) =>
+        entry(r, r.supplied === 1 ? 'supply' : 'generated', r.stale ? 'stale' : r.status),
+      ),
     ].sort((a, b) => order(`${a.series} ${a.day}`, `${b.series} ${b.day}`));
     if (days.length) files.set(`days/${slug}.jsonl`, jsonl(days));
     content.set(slug, { days, items });

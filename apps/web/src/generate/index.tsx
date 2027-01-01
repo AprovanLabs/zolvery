@@ -5,11 +5,14 @@ import { later } from '../app/ui';
 
 const Generated = later(() => import('./Generated').then((m) => m.Generated), null);
 
+const Requests = later(() => import('./Requests').then((m) => m.Requests), null);
+
 const GeneratedDays = later(() => import('./Generated').then((m) => m.GeneratedDays));
 
 export default defineFeature({
   webOnly: true,
   moderation: [
+    { area: 'puzzles', order: 8, component: Requests },
     {
       area: 'puzzles',
       order: 10,

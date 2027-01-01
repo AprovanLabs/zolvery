@@ -44,6 +44,8 @@ export interface Fill {
   fillable(game: string, key: string, how?: Filling): Promise<boolean>;
   /** Why `fillable` refuses, or null. */
   refusal(game: string, key: string, how?: Filling): Promise<HttpError | null>;
+  /** Days from `from` to `to` that players have started, which `fillable` refuses. */
+  started(game: string, from: string, to: string): Promise<string[]>;
   /** Throws unless `fillable`. */
   require(game: string, key: string, how?: Filling): Promise<void>;
   /** The day whose content `game` plays now: today, or the first day of a weekly game's week. */
@@ -105,6 +107,15 @@ export function createFill(
     refusal,
     current,
     fillable: async (game, key, how) => (await refusal(game, key, how)) === null,
+    started: async (game, from, to) =>
+      (
+        await store.all<{ day: string }>(
+          'SELECT DISTINCT day FROM daily_attempts WHERE game = ? AND day BETWEEN ? AND ?',
+          game,
+          from,
+          to,
+        )
+      ).map((r) => r.day),
     async require(game, key, how) {
       const no = await refusal(game, key, how);
       if (no) throw no;
