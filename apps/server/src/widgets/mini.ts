@@ -195,7 +195,7 @@ export async function stagePicture(
 /** Draws a game against computers, which `version` holds the icon of. */
 export function soloPainter(
   draw: Pick<BoardArt, 'picture'>,
-  { name, version, path }: { name: string; version: string; path: string },
+  { name, version, path }: { name: string; version?: string; path: string },
   screen: Screen,
 ) {
   const size = sizeOf(screen);
@@ -205,10 +205,10 @@ export function soloPainter(
     const l = layMini(f, s, size, {
       name,
       names,
-      icon: 'icon',
+      icon: version ? 'icon' : undefined,
       tool: { again: true, label: f.over ? 'Play again' : 'New game' },
       picker: screen.picker && !watch,
-      opens: !watch,
+      opens: !watch && !!path,
     });
     return stagePicture(draw, l, size, miniFacts(f, names), path, { icon: version });
   };

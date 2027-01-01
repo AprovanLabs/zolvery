@@ -224,4 +224,4 @@ Accounts need an [Amazon Cognito user pool](apps/server/src/auth/README.md). Wit
 
 ## License
 
-Zolvery is released under the [MIT license](LICENSE). Some games include word lists or other data under their own terms, listed in a `LICENSE.md` in the game's folder. Fonts use the [SIL Open Font License](docs/fonts-OFL.txt), and sounds are CC0 recordings [listed by source](apps/web/src/app/sounds/sources.json).
+Zolvery is released under the [MIT license](LICENSE). Some games include word lists or other data under their own terms, listed in a `LICENSE.md` in the game's folder. The dictionary that games made on Zolvery share comes from ESDB under [its own license](docs/words-LICENSE.md). Fonts use the [SIL Open Font License](docs/fonts-OFL.txt), and sounds are CC0 recordings [listed by source](apps/web/src/app/sounds/sources.json).

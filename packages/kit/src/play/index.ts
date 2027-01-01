@@ -110,6 +110,7 @@ export {
 export * from './search';
 export * from './sets';
 export * from './shapes';
+export * from './sharedwords';
 export {
   type Answered,
   DIFFICULTY,

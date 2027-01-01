@@ -47,7 +47,7 @@ import { DISCOVERY } from '../discovery/service';
 import { PUBLISHING } from '../publish/service';
 import { assistPlan, LEDGER_SQL } from './budget';
 import { CREDIT, CREDITS_SQL, createCredits, type Outcome, stepOf } from './credits';
-import { guessMeta, withAuto, withoutAuto } from './defaults';
+import { guessMeta, withAuto, withoutAuto, withoutExtras } from './defaults';
 import { fakeDrawer, fakeProvider } from './fake';
 import { aboutGame, askIcon, ICON_PROMPT, readIcon } from './icon';
 import { createJobs, JOB_ORDER_SQL, JOBS_SQL, type StoredJob } from './jobs';
@@ -484,11 +484,13 @@ export function assistFeature(given?: ModelProvider | Models) {
         first: ModelRequest,
         held: number,
         dress: (next: SourceFiles) => SourceFiles,
+        replaces: (next: SourceFiles) => boolean,
       ): Promise<Partial<AssistJob>> {
         let request = first;
         let base = files;
         let open = editable;
         let summary: string | undefined;
+        let checked: CheckReport | undefined;
         for (let attempt = 0; ; attempt++) {
           job.view = { ...job.view, status: 'thinking' };
           const reply = await call(held, request, job);
@@ -526,6 +528,7 @@ export function assistFeature(given?: ModelProvider | Models) {
               return { status: 'done', summary, changes: changesBetween(draft, p.files), report };
             problem = `These publish checks failed after applying your change:\n${failures(report)}`;
             base = p.files;
+            checked = report;
             open = new Set([
               ...open,
               ...changes.filter((c) => c.after !== null).map((c) => c.path),
@@ -542,7 +545,24 @@ export function assistFeature(given?: ModelProvider | Models) {
             ...(report ? { report } : {}),
           };
           job.outcome = 'failed';
-          if (attempt > 0) return failed;
+          // A new game that works is worth keeping without an extra that doesn't.
+          const giveUp = async (): Promise<Partial<AssistJob>> => {
+            const less = checked && replaces(base) ? withoutExtras(base, checked) : null;
+            if (!less) return failed;
+            const kept = dress(less.files);
+            const again = await check(job.owner, kept);
+            job.stop.signal.throwIfAborted();
+            if (!again.ok) return failed;
+            job.outcome = 'ok';
+            return {
+              status: 'done',
+              summary:
+                `${summary ?? ''} I left out ${less.left.join(' and ')}, which didn't pass our checks.`.trim(),
+              changes: changesBetween(draft, kept),
+              report: again,
+            };
+          };
+          if (attempt > 0) return giveUp();
           request = {
             ...first,
             turns: [
@@ -560,7 +580,7 @@ export function assistFeature(given?: ModelProvider | Models) {
             request,
             typicalOf(job.provider, request, false),
           );
-          if (again === null) return failed;
+          if (again === null) return giveUp();
           job.outcome = 'ok';
           held = again;
         }
@@ -845,6 +865,7 @@ export function assistFeature(given?: ModelProvider | Models) {
               request,
               held,
               (next) => withAuto(next, files, replaces(next)),
+              replaces,
             );
             if (!out.changes) return out;
             const made = withChanges(draft, out.changes);

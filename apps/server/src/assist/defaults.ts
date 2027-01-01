@@ -3,6 +3,7 @@ import {
   CATEGORIES,
   CATEGORY_INFO,
   type Category,
+  type CheckReport,
   entryOf,
   type GameMeta,
   guessName,
@@ -128,6 +129,34 @@ export function withAuto(files: SourceFiles, before: SourceFiles, fresh: boolean
   return sourceProblem(next) ? files : next;
 }
 
+const EXTRAS: [file: RegExp, blamed: RegExp, name: string][] = [
+  [/^mini\.[jt]s$/, /\bmini\.[jt]s\b|mini (view|mode)/i, 'mini mode'],
+  [/^summary\.[jt]s$/, /\bsummary\.[jt]s\b/, 'the custom link preview'],
+];
+
+/**
+ * A new game's files without the optional extras a failed check blames, so
+ * that the game itself survives. Null when no extra is to blame.
+ */
+export function withoutExtras(
+  files: SourceFiles,
+  report: CheckReport,
+): { files: SourceFiles; left: string[] } | null {
+  const said = [
+    ...report.problems.map((p) => `${p.file ?? ''} ${p.message}`),
+    ...report.checks.filter((c) => c.status === 'fail').map((c) => `${c.title} ${c.detail ?? ''}`),
+  ].join('\n');
+  const next = { ...files };
+  const left: string[] = [];
+  for (const [file, blamed, name] of EXTRAS) {
+    const found = Object.keys(files).filter((p) => file.test(p));
+    if (!found.length || !blamed.test(said)) continue;
+    for (const p of found) delete next[p];
+    left.push(name);
+  }
+  return left.length ? { files: next, left } : null;
+}
+
 // ---- Listing
 
 const IMPORT = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*['"]zolvery['"]/g;
@@ -169,7 +198,11 @@ const KIT: [RegExp, Category, number][] = [
     3,
   ],
   [/^(Die|Dice|DiceTray|useRoll|rollDice)$/, 'dice', 3],
-  [/^(wordList|tieredWords|useSpelling|spell|LetterRack|findPlays|crossword)$/, 'word', 3],
+  [
+    /^(sharedWords|wordList|tieredWords|useSpelling|spell|LetterRack|findPlays|crossword)$/,
+    'word',
+    3,
+  ],
   [
     /^(sheetPuzzle|stepPuzzle|useSheet|useSteps|solutions|generateMaze|FASTEST_SOLVE|solved)$/,
     'logic',

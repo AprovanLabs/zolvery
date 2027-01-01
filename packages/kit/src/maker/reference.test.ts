@@ -96,3 +96,53 @@ it('shows an example that passes the checks', async () => {
   expect(r.report.problems).toEqual([]);
   expect(r.report.checks.filter((c) => c.status === 'warn')).toEqual([]);
 });
+
+it('lists members only one kind of game needs with that kind', () => {
+  const r = readReference(reference);
+  const core = r.pick('', '');
+  const blocks = new Map(
+    [...reference.matchAll(/<!-- topic (\w+) -->\n([\s\S]*?)\n<!-- \/topic -->\n*/g)]
+      .filter((m) => m[2].startsWith('## '))
+      .map((m) => [m[1], m[2]]),
+  );
+  for (const t of TOPICS)
+    for (const part of t.parts.filter((p) => p.includes('.'))) {
+      const [type, member] = part.split('.');
+      const block = blocks.get(t.id) ?? '';
+      expect(block, part).toContain(`// Also on ${type}:`);
+      expect(block, part).toMatch(new RegExp(`\\b${member}\\??[:(<]`));
+    }
+  expect(core).not.toContain('carryOn');
+  expect(core).not.toContain('onSteer');
+  expect(r.pick('Make it harder', 'carryOn: { play() {} }')).toContain('carryOn');
+  expect(r.pick('Make it harder', '<Grid onSteer={go} />')).toContain('onSteer');
+});
+
+it('describes mini mode only when asked', () => {
+  const r = readReference(reference);
+  for (const asked of ['Add mini mode', 'Make a mini version of this', 'Playable as a widget'])
+    expect(r.pick(asked, ''), asked).toContain('function defineMini');
+  expect(r.pick('Faster', "import { defineMini } from 'zolvery';")).toContain('miniGrid');
+  for (const asked of ['mini golf', 'A factory game about making widgets', 'Watch the clock'])
+    expect(r.pick(asked, ''), asked).not.toContain('defineMini');
+  const own = readFileSync(new URL('./mini.txt', import.meta.url), 'utf8');
+  const named = [...own.matchAll(/^(?:function|const) (\w+)/gm)].map((m) => m[1]);
+  expect(named.filter((n) => !(n in mini))).toEqual([]);
+});
+
+it('shows a mini view that passes the checks', async () => {
+  const game = readFileSync(new URL('./example/game.tsx', import.meta.url), 'utf8');
+  const example = /`(export default defineMini[^`]*)`/.exec(reference)![1];
+  const r = await checkGame(
+    {
+      'game.tsx': `${game}\nexport const GOAL_SHOWN = GOAL;\n`,
+      'mini.ts': `import { defineMini, miniGrid } from 'zolvery';
+import { GOAL_SHOWN } from './game';
+${example.replace("'/6'", "'/' + GOAL_SHOWN")}`,
+    },
+    await buildKit(src),
+    await createSandbox(),
+  );
+  expect(r.report.problems).toEqual([]);
+  expect(r.report.checks.find((c) => c.id === 'mini')).toMatchObject({ status: 'pass' });
+});
