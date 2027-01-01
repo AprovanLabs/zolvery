@@ -47,7 +47,7 @@ function play(seed: number, at: number, o: { lead?: number; tail?: number } = {}
   };
 }
 
-const view = { from: 0.1, to: 'end', crop: [0.06, 0.02, 0.88, 0.96] as [number, number, number, number] };
+const view = { from: 0.1, to: 'end' };
 
 export default video({
   hook: 'Angle the ball away from your opponent',
