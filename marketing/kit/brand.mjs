@@ -1,5 +1,6 @@
 // Brand, shared copy, and the two campaign switches. Every video and still reads them from here.
 import { readFileSync } from 'node:fs';
+import { LOGO_FILE, readLogo } from '../../apps/server/src/previews/logo.ts';
 import { KIT, REPO } from './env.mjs';
 
 // ---- Settings. Edit these, or override them for one run with --games 200 or --stores off.
@@ -25,8 +26,11 @@ export const SUB = `Play ${WHERE}. No ads.`;
 export const PANEL = '#f1f1f4';
 
 // The One Move logo comes from the app's own file. The classes let the end card animate it.
-export const mark = () => readFileSync(`${REPO}/apps/web/src/app/logo.svg`, 'utf8').trim()
+export const mark = () => readFileSync(`${REPO}/${LOGO_FILE}`, 'utf8').trim()
   .replace(/ width="512" height="512"/, '').replace('<path ', '<path class="z" pathLength="1" ').replace('<circle ', '<circle class="dot" ');
+/** The same drawing as the app's icons use it: `color`, and `field(w, h)` without rounded corners. */
+export const drawing = () => readLogo(`${REPO}/${LOGO_FILE}`);
+export const brandColor = () => drawing().color;
 export const logo = (size) => `<div class="logo" style="font-size:${size}px">${mark()}<span>Zolvery</span></div>`;
 
 export const css = `

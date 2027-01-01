@@ -6,11 +6,14 @@ import { once } from 'node:events';
 import { openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { pathToFileURL } from 'node:url';
-import { sharePath } from 'zolvery/platform';
+import { ANDROID_SHELL, SHELL_PARAM, botName, sharePath } from 'zolvery/platform';
+import { periodEnd } from 'zolvery/runtime';
 import { FPS, KIT, REPO, WORK, dir, frameFile, sleep } from '../kit/env.mjs';
 import { launch } from '../kit/server.mjs';
 import { fresh, saveMeta, stillFile } from '../kit/takes.mjs';
+import { open, type Cap } from './lib';
 import { clockScript, extend, grabber, recorder } from './recorder';
+import { config } from './setup';
 import { sim } from './sim';
 
 let server: ChildProcess | null = null, APP = '', data = '';
@@ -70,10 +73,13 @@ async function signIn(p: Page, code: string, name = code) {
 /**
  * Opens the app as a signed-in person, or as a guest when `name` is null.
  * `maker` invites them to the AI builder. `clock` installs the virtual clock for `film()`.
+ * `touch` acts as a phone. `android` opens the site as the Android app does, with only the games
+ * that app offers, less any slugs in `hide` and with the slugs in `first` leading the list.
+ * `left` sets the minutes left before the next daily games.
  */
 export async function person(name: string | null, o: any = {}) {
   const b = await launch();
-  const ctx = await b.newContext({ baseURL: await app(), viewport: { width: o.w ?? 400, height: o.h ?? 720 }, deviceScaleFactor: o.dpr ?? 2, serviceWorkers: 'block', colorScheme: 'light' });
+  const ctx = await b.newContext({ baseURL: await app(), viewport: { width: o.w ?? 400, height: o.h ?? 720 }, deviceScaleFactor: o.dpr ?? 2, serviceWorkers: 'block', colorScheme: 'light', hasTouch: !!o.touch, isMobile: !!o.touch });
   await ctx.addInitScript(() => {
     if (window !== window.top) return;
     localStorage.setItem('zolvery.known', '"all"');
@@ -94,8 +100,72 @@ export async function person(name: string | null, o: any = {}) {
       await post(page, '/invites/accept', { token });
     }
   }
+  if (o.left) await ctx.addInitScript((shift: number) => {
+    if (window !== window.top) return;
+    const now = Date.now; Date.now = () => now() + shift;
+  }, periodEnd('day', Date.now())! - Date.now() - o.left * 60000);
+  if (o.android) {
+    const offered = await offeredGames();
+    for (const slug of o.hide ?? []) offered.delete(slug);
+    await page.route(/\/api\/games(\?.*)?$/, async (r) => {
+      const res = await r.fetch();
+      const rank = (g: any) => { const i = (o.first ?? []).indexOf(g.slug); return i < 0 ? Infinity : i; };
+      const list = (await res.json()).filter((g: any) => offered.has(g.slug));
+      if (o.first) list.sort((a: any, b: any) => rank(a) - rank(b) || 0);
+      await r.fulfill({ response: res, json: list });
+    });
+    // The app's own launch address. The tab remembers it from here on.
+    await page.goto(`/?${SHELL_PARAM}=${ANDROID_SHELL}`);
+  }
   if (o.day) await page.route('**/api/session', async (r) => { const res = await r.fetch(); const j = await res.json(); j.day = o.day; await r.fulfill({ response: res, json: j }); });
   return page;
+}
+
+/** Slugs of the games the phone apps offer. */
+async function offeredGames(): Promise<Set<string>> {
+  const r = await fetch(`${await app()}/api/app/catalog`);
+  if (!r.ok) throw new Error('This build has no app catalog (/api/app/catalog). Run pnpm build on a checkout that has it');
+  return new Set((await r.json()).games.map((g: any) => g.slug));
+}
+
+/**
+ * Opens a game on this device, already played through `log`. `o` takes the same seed, seats,
+ * and settings as `sim().start()`. The first seat is the player unless `shared` is set.
+ */
+export async function resume(p: Page, slug: string, o: any, log: any[]) {
+  const { version } = await get(p, `/games/${slug}`);
+  // Seats carry the names the app gives them.
+  const cfg = await config(slug, sim(slug).m, o), n = cfg.seats.length;
+  cfg.seats.forEach((s: any, i: number) => { s.name = o.names?.[i] ?? (s.bot ? botName(i, n - 1) : n > 1 ? `Player ${i + 1}` : 'You'); });
+  if (!p.url().startsWith(APP)) await p.goto('/terms');
+  await p.evaluate(([slug, kept]: any) => {
+    localStorage.setItem(`zolvery.kept.${slug}`, JSON.stringify(kept));
+    localStorage.setItem('zolvery.kept', JSON.stringify([slug]));
+  }, [slug, { version, config: cfg, log, at: Date.now() }]);
+  await p.goto(`/play/${slug}?mode=local`);
+  await ready(p, 1200);
+}
+
+/**
+ * Saves a still of a game inside the app, for moments only the capture harness can set up,
+ * such as a chosen deal or a goal about to happen. `act` brings the harness to that moment.
+ */
+export async function staged(p: Page, slug: string, name: string, o: any, act: (c: Cap) => Promise<any>) {
+  await p.goto(`/play/${slug}?mode=local`);
+  await ready(p, 800);
+  const box = (await p.locator('iframe').first().boundingBox())!;
+  const w = Math.round(box.width), h = Math.round(p.viewportSize()!.height - box.y);
+  const c = await open(slug, { w, h, dpr: await p.evaluate(() => devicePixelRatio), touch: true, ...o });
+  let png: string;
+  try { await act(c); png = (await c.page.screenshot()).toString('base64'); } finally { await c.close(); }
+  await p.evaluate(([src, x, y, w]: any) => {
+    const i = new Image();
+    i.src = `data:image/png;base64,${src}`;
+    i.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${w}px;z-index:50`;
+    document.body.append(i);
+    return i.decode();
+  }, [png, box.x, box.y, w]);
+  await shot(p, name);
 }
 
 /** Has the AI builder make a game from a recorded prompt and returns its id. */
