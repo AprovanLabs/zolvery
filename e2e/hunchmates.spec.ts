@@ -50,6 +50,7 @@ test('plays Hunchmates with computer teammates @phone', async ({ page }) => {
   const top = await topOf();
 
   let first = '';
+  let total = 0;
   for (let i = 1; i <= 5; i++) {
     await expect(round).toHaveText(`${i}/5`);
     await expect(pinsOf(g)).toHaveCount(0);
@@ -58,13 +59,19 @@ test('plays Hunchmates with computer teammates @phone', async ({ page }) => {
     await expect(pinsOf(g)).toHaveCount(1);
     await lock.click();
     await expect(pinsOf(g)).toHaveCount(4, { timeout: 20_000 });
-    await expect(g.getByRole('status')).toContainText(/\+\d+ point/);
+    const status = g.getByRole('status');
+    await expect(status).toContainText(/\+\d+ point/);
+    total += Number(/\+(\d+)/.exec((await status.textContent())!)![1]);
+    await expect(g.locator('.z-stat b').nth(1)).toHaveText(String(total));
     if (i < 5) {
       expect(Math.abs((await topOf()) - top)).toBeLessThan(2);
       await next.click();
     }
   }
-  await expect(page.locator('.play-result strong')).toContainText('together');
+  // Computer teammates may fall short, so expect the outcome the points earned.
+  await expect(page.locator('.play-result strong')).toHaveText(
+    total >= 30 ? `Won together with ${total} points` : `${total} of 30 points needed`,
+  );
   await fits(g);
   await g.getByRole('button', { name: /^Round 1,/ }).click();
   await expect(g.locator('.z-heading h2')).toHaveText(first);
@@ -73,7 +80,7 @@ test('plays Hunchmates with computer teammates @phone', async ({ page }) => {
 });
 
 test('passes one device between two players @phone', async ({ page }) => {
-  const g = await begin(page, ['Players', '2'], ['Teammate', 'person']);
+  const g = await begin(page, ['Players', '2'], ['Teammate', 'person'], ['Rounds', '5']);
   const ready = g.getByRole('button', { name: "I'm ready" });
   const lock = g.getByRole('button', { name: 'Lock in' });
   await expect(g.getByRole('status')).toContainText('Pass to');
@@ -94,6 +101,17 @@ test('passes one device between two players @phone', async ({ page }) => {
   await expect(pinsOf(g)).toHaveCount(2);
   await expect(g.getByRole('status')).toContainText('Same hunch! +10 points');
   await fits(g);
+
+  for (let i = 2; i <= 5; i++) {
+    await g.getByRole('button', { name: 'Next round' }).click();
+    for (const x of [300, 310]) {
+      await ready.click();
+      await tap(g, x, 300);
+      await lock.click();
+    }
+    await expect(pinsOf(g)).toHaveCount(2);
+  }
+  await expect(page.locator('.play-result strong')).toHaveText('Won together with 50 points');
 });
 
 test('pins with the keyboard', async ({ page }) => {
