@@ -105,10 +105,10 @@ const SHELL = flat([
   [-RIM, TOP - RIM],
   [W + RIM, TOP - RIM],
   [W + RIM, LIP + RIM],
-  [W - 20, LIP + RIM],
-  [W - 20, EDGE + RIM],
-  [20, EDGE + RIM],
-  [20, LIP + RIM],
+  [W - RAIL + RIM, LIP + RIM],
+  [W - RAIL + RIM, EDGE + RIM],
+  [RAIL - RIM, EDGE + RIM],
+  [RAIL - RIM, LIP + RIM],
   [-RIM, LIP + RIM],
 ]);
 
@@ -196,9 +196,9 @@ export function Alley({ lit }: { lit: number | null }) {
 /** Balls still to come, waiting in the chute beside the lane. */
 export function Tray({ left, color }: { left: number; color: string }) {
   const n = Math.min(8, left);
-  const x = W - 60;
-  const y0 = LIP + 30;
-  const y1 = EDGE - 14;
+  const x = W - 40;
+  const y0 = LIP + 50;
+  const y1 = EDGE - 4;
   const d = `M${x} ${y0}V${y1}`;
   return (
     <g strokeLinecap="round">
@@ -295,8 +295,8 @@ export function Mark({ at }: { at: Point }) {
 
 /** The keyboard's power meter, left of the lane. */
 export function Gauge({ power, last }: { power: number; last: number | null }) {
-  const x = 60;
-  const hi = LIP + 20;
+  const x = 40;
+  const hi = LIP + 40;
   const h = EDGE - hi;
   return (
     <g pointerEvents="none">

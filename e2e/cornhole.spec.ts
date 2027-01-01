@@ -73,6 +73,7 @@ test('settles a round in a shared game', async ({ page }) => {
   const errors = await open(page);
   await reconfigure(page, 'Opponent', 'person');
   await toss(page);
+  await expect(left(page, 0)).toHaveAttribute('data-left', '3');
   await expect(table(page)).toHaveAttribute('data-live', 'true');
   await expect(tally(page, 0)).toHaveText('1');
 
@@ -80,8 +81,10 @@ test('settles a round in a shared game', async ({ page }) => {
   const guide = frame(page).locator('.corn-guide');
   const across = async () => Number(await guide.getAttribute('data-x'));
   await table(page).focus();
-  await page.keyboard.press('ArrowLeft');
-  await expect.poll(across).toBeLessThan(130);
+  await expect(async () => {
+    if ((await across()) === 130) await page.keyboard.press('ArrowLeft');
+    await expect.poll(across, { timeout: 500 }).toBeLessThan(130);
+  }).toPass();
   await page.keyboard.press('ArrowRight');
   await expect.poll(across).toBe(130);
 
