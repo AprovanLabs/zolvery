@@ -213,6 +213,7 @@ function Keep({ game }: GameSlot) {
       <BarButton
         icon={kept ? 'check' : 'download'}
         label={busy ? 'Saving' : kept ? 'Saved' : 'Save offline'}
+        title={kept ? 'Stop keeping this game offline' : 'Keep this game on this device'}
         aria-pressed={kept}
         disabled={busy}
         onClick={toggle}
@@ -321,6 +322,6 @@ export default defineFeature({
   slots: {
     'app.overlay': [{ component: Overlay }],
     'home.footer': [{ component: Footer }],
-    'game.actions': [{ order: 100, component: Keep }],
+    'setup.actions': [{ component: Keep }],
   },
 });

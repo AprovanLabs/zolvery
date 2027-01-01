@@ -253,17 +253,46 @@
   line-height: 1.15;
   letter-spacing: -0.025em;
 }
-.entry-head p {
+.entry-head > div > p {
   margin-top: 6px;
   color: var(--muted-strong);
   font-size: 15px;
   text-wrap: pretty;
 }
-.entry-head small {
-  display: block;
+.entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   margin-top: 6px;
+}
+.entry-meta:has(> .bar-btn) {
+  margin-top: 10px;
+}
+.entry-meta > small {
+  display: block;
   color: var(--muted);
   font-size: 13px;
+}
+.entry-meta > .bar-btn {
+  position: relative;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border-color: var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 13px;
+}
+/* A larger target than the pill draws. */
+.entry-meta > .bar-btn::after {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+.entry-meta > .bar-btn > .icon {
+  width: 14px;
+  height: 14px;
 }
 .entry .section + .section {
   margin-top: 36px;
@@ -423,7 +452,7 @@
   .entry-head h2 {
     font-size: 22px;
   }
-  .entry-head p {
+  .entry-head > div > p {
     font-size: 14.5px;
   }
   .entry-head .game-icon {

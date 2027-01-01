@@ -7,7 +7,7 @@
 ## What is stored
 
 - **The app:** `index.html`, the entry bundle, the rules worker, and QuickJS. Code behind a dynamic import, such as the editor, is stored only after someone loads it. A page whose code is missing says it needs a connection.
-- **Games:** the last 6 played and up to 20 the player saves, managed at `/offline`. Withdrawn games, including those a moderator unlisted, are dropped and new versions and icons fetched on the next online visit. An open tab also drops them when the server's answer for the catalog or for that game suggests one is gone, when the player opens the list of offline games, and every half hour or so. A game's undated [data files](../../../docs/game-data.md) are stored with it as one file, and the worker answers requests for single chunks from that.
+- **Games:** the last 6 played and up to 20 the player saves with **Save offline** beside the player count on a game's setup screen, managed at `/offline`. Withdrawn games, including those a moderator unlisted, are dropped and new versions and icons fetched on the next online visit. An open tab also drops them when the server's answer for the catalog or for that game suggests one is gone, when the player opens the list of offline games, and every half hour or so. A game's undated [data files](../../../docs/game-data.md) are stored with it as one file, and the worker answers requests for single chunks from that.
 
 ## Where frames are kept
 
@@ -47,6 +47,7 @@ The worker shows pushed [notifications](../../server/src/notifications/README.md
 ## For other features
 
 - `useSession().offline` is true while the server is out of reach. `apiOrStored()` says whether one answer came from this device.
+- **Save offline** fills the `setup.actions` slot. A game with no setup screen shows that slot in its top bar.
 - While a game or the home page is offline, the shell offers only local play and turns off feature slots.
 - Any `HostSource` gets the same fallback when `open()` rejects with an `ApiFailure` that `unreachable()` accepts.
 - To keep a game off devices, extend `localBlock()`, withhold its `rules` from guests, or serve its files without `public, immutable`.

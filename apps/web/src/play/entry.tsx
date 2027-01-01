@@ -134,7 +134,10 @@ export function Entry({
         <div>
           <h2>{manifest.name}</h2>
           {manifest.description && <p>{manifest.description}</p>}
-          <small>{playersOf(manifest).label}</small>
+          <div className="entry-meta">
+            <small>{playersOf(manifest).label}</small>
+            <Slot name="setup.actions" props={slot} off={offline} />
+          </div>
         </div>
       </header>
       <Slot name="setup.tags" props={slot} off={offline} />
