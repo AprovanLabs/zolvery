@@ -1,6 +1,7 @@
 // One-thumb controls for sliding along one axis: drag sideways to slide, tap
-// or flick up to act, flick down for a second action. Keys and buttons from
-// `Playfield` and a mouse feed the same controls.
+// or flick up to act, flick down for a second action. A flick carries its
+// slope and how fast it went. Keys and buttons from `Playfield` and a mouse
+// feed the same controls.
 import { type PointerEvent as Press, useEffect, useRef } from 'react';
 import { clampTo, type PadInput, readPad } from 'zolvery';
 
@@ -9,6 +10,8 @@ export interface ThumbCounts {
   alts: number;
   aims: number;
   slope?: number;
+  /** How fast the flick went, from 0 to 1. */
+  force?: number;
 }
 
 export interface ThumbOptions {
@@ -32,11 +35,25 @@ const TAP_MS = 320;
 const TAP_DRIFT = 12;
 /** The stretch of a stroke read as a flick. */
 const FLICK_MS = 110;
-const FLICK_FAR = 26;
-const FLICK_SPEED = 0.32;
+const FLICK_FAR = 24;
+const FLICK_SPEED = 0.3;
+/** How long a flick is followed to measure its speed. */
+const MEASURE_MS = 40;
+/** Flick speeds, in pixels a millisecond, of the softest and hardest kick. */
+const GENTLE = 0.45;
+const FIERCE = 1.5;
 const REARM_MS = 220;
 /** Share of the surface's width a mouse crosses to cover the whole slide. */
 const REACH = 0.7;
+
+interface Stroke {
+  x: number;
+  y: number;
+  t: number;
+  dx: number;
+  dy: number;
+  dt: number;
+}
 
 interface Sample {
   x: number;
@@ -63,6 +80,8 @@ export function useThumb(o: ThumbOptions) {
     far: 0,
     fired: -1e9,
     trail: [] as Sample[],
+    stroke: null as Stroke | null,
+    due: 0 as unknown as ReturnType<typeof setTimeout>,
     sent: '',
     sentAt: 0,
     timer: 0 as unknown as ReturnType<typeof setTimeout>,
@@ -84,13 +103,22 @@ export function useThumb(o: ThumbOptions) {
     c.sentAt = performance.now();
     l.send(input);
   };
-  const kick = (slope?: number) => {
+  const kick = (slope?: number, force?: number) => {
     if (slope === undefined) c.counts.taps++;
     else {
       c.counts.aims++;
       c.counts.slope = slope;
+      c.counts.force = force;
     }
     send();
+  };
+  const release = () => {
+    clearTimeout(c.due);
+    const f = c.stroke;
+    if (!f) return;
+    c.stroke = null;
+    const speed = Math.hypot(f.dx, f.dy) / f.dt;
+    kick((f.dx / -f.dy) * latest.current.sign, clampTo((speed - GENTLE) / (FIERCE - GENTLE), 0, 1));
   };
   const second = () => {
     c.counts.alts++;
@@ -110,10 +138,14 @@ export function useThumb(o: ThumbOptions) {
       if (c.keys) send();
     } else {
       c.finger = -1;
+      c.stroke = null;
       c.keys = false;
       c.push = 0;
     }
-    return () => clearTimeout(c.timer);
+    return () => {
+      clearTimeout(c.timer);
+      clearTimeout(c.due);
+    };
   }, [o.live]);
 
   /** Takes what `Playfield` hears from keys and its buttons. */
@@ -149,6 +181,16 @@ export function useThumb(o: ThumbOptions) {
   };
 
   const flick = (now: Sample) => {
+    const f = c.stroke;
+    if (f) {
+      if (f.y - now.y > -f.dy) {
+        f.dx = now.x - f.x;
+        f.dy = now.y - f.y;
+        f.dt = Math.max(16, now.t - f.t);
+      }
+      c.last = now.x;
+      return true;
+    }
     const trail = c.trail;
     while (trail.length > 1 && now.t - trail[1].t > FLICK_MS) trail.shift();
     if (now.t - c.fired < REARM_MS) return false;
@@ -168,8 +210,10 @@ export function useThumb(o: ThumbOptions) {
       // A slanted flick shouldn't drag the slide along.
       c.u = a.u;
       c.last = now.x;
-      if (dy < 0) kick((dx / -dy) * latest.current.sign);
-      else second();
+      if (dy < 0) {
+        c.stroke = { x: a.x, y: a.y, t: began, dx, dy, dt };
+        c.due = setTimeout(release, MEASURE_MS);
+      } else second();
       return true;
     }
     return false;
@@ -220,14 +264,20 @@ export function useThumb(o: ThumbOptions) {
       if (e.pointerId !== c.finger) return;
       c.finger = -1;
       const t = e.timeStamp;
-      if (flick({ x: e.clientX, y: e.clientY, t, u: c.u })) return;
+      if (flick({ x: e.clientX, y: e.clientY, t, u: c.u })) {
+        release();
+        return;
+      }
       if (t - c.t0 < TAP_MS && c.far < TAP_DRIFT) {
         if (c.keys) c.u = latest.current.at;
         kick();
       } else send();
     },
     onPointerCancel(e: Press<HTMLElement>) {
-      if (e.pointerId === c.finger) c.finger = -1;
+      if (e.pointerId === c.finger) {
+        c.finger = -1;
+        release();
+      }
     },
     onLostPointerCapture(e: Press<HTMLElement>) {
       if (e.pointerId === c.finger) c.finger = -1;

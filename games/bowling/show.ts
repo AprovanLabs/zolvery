@@ -1,10 +1,9 @@
-// Turns a throw into something to watch: timing, camera, and sound.
+// Turns a throw into something to watch: timing and sound.
 import { type Clip, type ClipSound, clampTo } from 'zolvery';
 import {
   GUTTER,
   gutterAt,
   HALF,
-  HEAD,
   PIT,
   pathX,
   RATE,
@@ -39,8 +38,8 @@ export function makeShow(p: Play): Show {
   for (const f of r.falls) if (f && f.t > lastFall) lastFall = f.t;
   const end = r.gutter ? r.sunk : Math.max(r.sunk, lastFall + 0.45, r.arrive + 0.3);
   const v = speedOf(p.throw.power);
-  // The trip down the lane takes about a second, whatever the power.
-  const trip = 1.45 - p.throw.power * 0.006;
+  // The trip down the lane takes under a second, whatever the power.
+  const trip = 1.1 - p.throw.power * 0.005;
   const cruise = r.arrive / trip;
 
   const clock = [0];
@@ -214,79 +213,4 @@ export function pinsAt(p: Play, s: Show, t: number): SeenPin[] {
     }
   }
   return out.filter((q) => q.sunk < 1);
-}
-
-// The camera. The lane is drawn shorter than it is and the pin deck deeper,
-// so every pin can be seen from behind the ball.
-
-const DECK = HEAD - 60;
-const SHORT = 0.5;
-const DEEP = 1.6;
-const depth = (y: number) => (y < DECK ? y * SHORT : DECK * SHORT + (y - DECK) * DEEP);
-const undepth = (d: number) => (d < DECK * SHORT ? d / SHORT : DECK + (d - DECK * SHORT) / DEEP);
-
-export interface Camera {
-  w: number;
-  h: number;
-  /** Screen x, screen y, and pixels per centimeter. */
-  at(x: number, y: number, z?: number): [number, number, number];
-  /** Lane x under screen x at lane depth y. */
-  xAt(sx: number, y: number): number;
-  /** Nearest lane depth worth drawing. */
-  near: number;
-}
-
-/** Where a point on the floor lands on screen, and how large it is drawn. */
-interface Mark {
-  y: number;
-  s: number;
-}
-
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-
-/** `zoom` runs from 0 behind the foul line to 1 close to the pins. */
-export function camera(w: number, h: number, zoom = 0, lean = 0): Camera {
-  const k = ease(zoom);
-  const span = depth(HEAD);
-  // The lane fills the width, short of outgrowing the height.
-  const s0 = Math.min(w / 158, h / 130);
-  const ratio = 0.56;
-  const near0: Mark = { y: h * 0.92, s: s0 };
-  const far0: Mark = { y: Math.max(h * 0.32, 86 * s0 * ratio + 22), s: s0 * ratio };
-  const s1 = Math.min(w / 142, h / 150);
-  const r1 = 0.42;
-  const far1: Mark = { y: Math.min(h * 0.72, Math.max(h * 0.6, 96 * s1 + 40)), s: s1 };
-  const near1: Mark = { y: far1.y + (s1 / r1 - s1) * 190, s: s1 / r1 };
-
-  const y0 = mix(near0.y, near1.y, k);
-  const y1 = mix(far0.y, far1.y, k);
-  const a = mix(near0.s, near1.s, k);
-  const b = mix(far0.s, far1.s, k);
-  const back = (span * b) / (a - b);
-  const focal = a * back;
-  const lift = (y0 - y1) / (a - b);
-  const hz = y0 - lift * a;
-  const cx = w / 2;
-  const camX = lean * k;
-  const least = back * 0.25 + 20;
-  const scale = (y: number) => focal / Math.max(least, depth(y) + back);
-  // The depth at which the floor leaves the bottom of the picture.
-  const bottom = (h + 40 - hz) / lift;
-  const nearD = Math.max(least - back, focal / Math.max(0.01, bottom) - back);
-  return {
-    w,
-    h,
-    near: undepth(nearD),
-    at(x, y, z = 0) {
-      const s = scale(y);
-      return [cx + (x - camX) * s, hz + (lift - z) * s, s];
-    },
-    xAt: (sx, y) => (sx - cx) / scale(y) + camX,
-  };
-}
-
-/** How far the camera has followed the ball. */
-export function follow(s: Show, t: number) {
-  const r = s.roll;
-  return clampTo((t - r.arrive * 0.2) / (r.arrive * 0.85), 0, 1);
 }

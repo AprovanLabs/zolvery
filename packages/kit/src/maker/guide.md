@@ -71,6 +71,7 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Show numbers as `<Stat>`, small counts and progress as `<Meter>`, and categories as `<Badge>`. Never write scores or counts as sentences. Put a second fact about each player in `Seats` `notes`, as short text or a `<Meter>`.
 - Show only what helps the player decide. Leave out filler stats, badges that restate the rules, and anything shown twice.
 - Draw pieces with `<Figure name seat>`. Use `<Token seat marked>` for abstract pieces. Avoid emoji and Unicode symbols. When no figure truly fits the theme, such as a frog or an island, draw the main piece yourself with `<Figure layers seat>`: SVG paths on a 48 by 48 canvas, each led by a letter for its paint (`b` body, `p` paper, `k` ink, `g` gold, `l` leaf, `w` wood, `s` line), such as `['bM8 40 24 8l16 32z', 'kM22 30h4v4h-4z']`. One or two well-drawn custom pieces give a game its character.
+- Draw animals with `<Animal name="fox" mood="happy" />`: a bear, duck, fox, goat, mouse, owl, rabbit, or turtle that looks `calm`, `happy`, or `sad`. Each has its own colors. Add `seat` or `color` when the fur should tell players apart.
 - Each player keeps `seatColor(seat)`. Where two players' pieces would otherwise look alike, give each its own shape or figure.
 - Offer choices as `<Tile>`s in a `<Row>`, with a `figure` and a `caption`. A game without a board still needs a play area: build it from large `<Tile>`s, `<Meter>`s, and one `<Panel>`. Group related things in a `<Panel>`, left untinted unless the tint means something. List scores in a `<Scorecard>`. Use `<Heading>` for a prompt or a round, with a `detail` sentence when players need to know what to do or what counts as a good answer, and never repeat the game's name.
 - Set any other words with `<Text>` in place of a bare `<p>` or styled `<span>`: `look="quiet"` for an aside, `"label"` for a few words over a group, `"title"` for a short name, `"number"` for a figure. Give it a `tone` only for an outcome. Stack a label over its group with `<Column gap="tight">`. Plain headings, paragraphs, and lists in a `Board` already take the house type and no margins, so don't restyle them. Keep text at 12px or more and let long words wrap.
@@ -81,7 +82,7 @@ Lay out `<Board accent="..." width={480}>` from top to bottom:
 - Everything must fit a 360px-wide phone. Avoid fixed widths over 320px.
 - The host draws setup, restart, the result, and leaderboards. Don't draw those, or a timer for a timed leaderboard.
 - Label cells and pieces for screen readers.
-- Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `var(--z-font-body)` for sentences, `var(--z-font-label)` for labels, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. `z-hidden` hides text visually.
+- Custom CSS uses the tokens below: `var(--z-paper)` or `var(--z-soft)` for surfaces, `font: var(--z-font-number)` for numbers, `var(--z-font-body)` for sentences, `var(--z-font-label)` for labels, `box-shadow: var(--z-shadow)` under pressable things. No gradients, glows, or blurred shadows. Draw boards flat from above or the side, without perspective. `z-hidden` hides text visually.
 
 ## Steady layout
 

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { toShot } from 'zolvery';
 import { play } from 'zolvery/test';
 import { suggest } from './bot';
 import { game } from './game';
 import { count, FULL, gutterAt, HEAD, isSplit, pathX, roll, SPOTS, through, toThrow } from './lane';
 import { rollsAt, type State, totals } from './match';
 import { frames, nextBall, streak, total } from './score';
-import { camera } from './show';
 import summary from './summary';
-import { charge, LEAST, reach, shift, swing } from './swing';
+import { onTable, stance, swing, toward } from './swing';
 
 const from = (s: State, seats = s.rolls.length) =>
   play<typeof game>({ ...game, setup: () => s }, { seats });
@@ -115,46 +115,33 @@ describe('lane', () => {
 });
 
 describe('swing', () => {
-  const sizes = [
-    [692, 453],
-    [392, 534],
-    [340, 300],
-  ];
-  const from = toThrow(20, 20, -50, 60);
+  const aimAt = (at: number, x: number, y: number, power = 0.6) => {
+    const [ax, ay] = onTable(at, 0);
+    const [bx, by] = onTable(x, y);
+    return toShot(bx - ax, by - ay, power);
+  };
 
-  it('bowls where the drag points and harder the longer it is', () => {
-    for (const [w, h] of sizes) {
-      const c = camera(w, h);
-      const full = reach(c);
-      const [bx, by] = c.at(20, 0);
-      const [tx, ty] = c.at(7, HEAD);
-      const k = (full * 0.6) / (by - ty);
-      const mid = swing(c, from, FULL, (tx - bx) * k, (ty - by) * k);
-      expect(Math.abs(mid.t.to - 70) <= 2).toBe(true);
-      expect(mid.t.hook).toBe(-50);
-      expect(mid.t.power > 45 && mid.t.power < 80).toBe(true);
-      expect(swing(c, from, FULL, 0, -full * 1.2).t.power).toBe(100);
-      expect(swing(c, from, FULL, 0, -10).pull < LEAST).toBe(true);
-      expect(swing(c, from, FULL, 0, 80).pull).toBe(0);
-      expect(roll(FULL, swing(c, from, FULL, 90, -110).t, 1).gutter).toBe(true);
+  it('bowls where the shot points, with or without hook', () => {
+    for (const hook of [-70, 0, 70]) {
+      const t = swing(aimAt(20, 7, HEAD), onTable(20, 0), hook, FULL);
+      expect(Math.abs(t.to - 70) <= 2).toBe(true);
+      expect(t.hook).toBe(hook);
+      expect(t.power).toBe(60);
+      const [x, y] = toward(t);
+      expect(Math.abs(swing(toShot(x, y, 0.6), onTable(20, 0), hook, FULL).to - t.to) <= 2).toBe(
+        true,
+      );
     }
+    expect(roll(FULL, swing(toShot(1, 0.5, 0.6), onTable(20, 0), -70, FULL), 1).gutter).toBe(true);
+    expect(stance([0, 999])[1]).toBe(onTable(44, 0)[1]);
   });
 
-  it('carries a drag at a back pin through that pin', () => {
-    const c = camera(392, 534);
-    const start = toThrow(-30, -30, 0, 60);
-    const [bx, by] = c.at(-30, 0);
+  it('carries a shot at a back pin through that pin', () => {
     const [px, py] = SPOTS[9];
-    const [tx, ty] = c.at(px, py);
-    const { t } = swing(c, start, 1 << 9, (tx - bx) * 0.5, (ty - by) * 0.5);
-    expect(Math.abs(pathX(t, py) - px) < 1).toBe(true);
-  });
-
-  it('fills and empties the meter while a key is held', () => {
-    expect(charge(0)).toBe(15);
-    expect(charge(1300)).toBe(100);
-    expect(charge(1950)).toBe(charge(650));
-    expect(shift(toThrow(40, 30, 0, 60), 60)).toEqual(toThrow(44, 34, 0, 60));
+    for (const hook of [0, -70]) {
+      const t = swing(aimAt(-30, px, py), onTable(-30, 0), hook, 1 << 9);
+      expect(Math.abs(pathX(t, py) - px) < 1).toBe(true);
+    }
   });
 });
 
