@@ -110,7 +110,7 @@ it('is off without a source', async () => {
   expect((await s.call('/api/flags', undefined, mod.headers)).body).toMatchObject({
     source: null,
     checked: null,
-    flags: [{ name: F, mode: 'off' }],
+    flags: Object.keys(FLAGS).map((name) => ({ name, mode: 'off' })),
   });
 });
 

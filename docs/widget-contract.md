@@ -2,7 +2,7 @@
 
 What installed widgets do so that the server can later show a player's own matches in them. [Widgets](widgets.md) describes level 1, which stays as it is. [This decision](decisions/2027-01-01-matches-in-widgets.md) explains the choices.
 
-The server doesn't answer at level 2 yet. Until it does, a level 2 client gets level 1 answers and behaves as before. The types are in [`platform/widgets.ts`](../packages/kit/src/platform/widgets.ts), and [`widget-fixtures.json`](widget-fixtures.json) has an example of each message for tests on every platform.
+The server gives out [widget keys](../apps/server/src/widgetkeys/README.md) to players a release flag includes, and doesn't answer widget requests at level 2 yet. Until it does, a level 2 client gets level 1 answers and behaves as before. The types are in [`platform/widgets.ts`](../packages/kit/src/platform/widgets.ts), and [`widget-fixtures.json`](widget-fixtures.json) has an example of each message for tests on every platform.
 
 Clients know nothing about matches, tables, or turns. They show what the server sends and report taps.
 

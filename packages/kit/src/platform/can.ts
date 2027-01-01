@@ -83,6 +83,7 @@ export type Action =
   | 'ai.report'
   | 'account.edit'
   | 'account.notify'
+  | 'account.widget'
   | 'account.rename'
   | 'account.picture'
   | 'invite.accept'
@@ -166,6 +167,8 @@ const RULES: Record<Exclude<Action, Entitlement>, (a: Actor, r: Resource) => boo
   'account.edit': owns,
   // Hearing about one's turns while away.
   'account.notify': active,
+  // Following one's matches from a home screen widget. Moving there also takes `game.move`.
+  'account.widget': active,
   'account.rename': (a, r) => owns(a, r) && !a.hidden,
   // Showing a profile picture of one's own. Removing it is `account.edit`.
   'account.picture': (a, r) => owns(a, r) && !a.hidden,
@@ -198,6 +201,7 @@ export const GUESTS: readonly Action[] = [
   'table.leave',
   'account.edit',
   'account.notify',
+  'account.widget',
 ];
 
 /** Actions that share something with other players. Each needs the current terms accepted. */

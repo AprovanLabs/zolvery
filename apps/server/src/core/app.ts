@@ -186,6 +186,14 @@ export interface Sessions {
   of(req: IncomingMessage): Promise<string | null>;
   /** The player a session belongs to, or null once it has ended. */
   player(id: string): Promise<string | null>;
+  /**
+   * Who a live session signs in, under the checks its cookie passes, and when
+   * it ends. Pass the request acting for it, or null for work in the background.
+   */
+  holder(
+    id: string,
+    req: IncomingMessage | null,
+  ): Promise<{ actor: Actor; expires: number } | null>;
   /** Runs when a player signs out. Sessions that expire or are pushed out end silently. */
   onEnd(hook: (id: string) => Promise<void>): void;
   /**
