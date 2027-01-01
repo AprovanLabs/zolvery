@@ -5,7 +5,7 @@
 
 ## Context
 
-Every game frame carried the whole kit: 782 KB of runtime and 339 KB of styles. The median frame was 1,153 KB, and a typical game added about 30 KB of its own. The server reads a frame into memory when it sends one, so under the smoke load its memory grew with the kit. Rules already got only what a game uses ([Compile only the kit modules a game imports](2026-12-31-compile-only-imported-kit-modules.md), [Give every build only the kit names a game mentions](2027-01-01-kit-names-a-game-mentions.md)).
+Every game frame carried the whole kit: 782 KB of runtime and 339 KB of styles. The median frame was 1,153 KB, and a typical game added about 30 KB of its own. Players download all of it for each game, and it took most of the 1,536 KB a maker's frame may use. [Sending files through reused buffers](2027-01-01-send-files-through-reused-buffers.md) bounded the server's memory, and the frames stayed as large. Rules already got only what a game uses ([Compile only the kit modules a game imports](2026-12-31-compile-only-imported-kit-modules.md), [Give every build only the kit names a game mentions](2027-01-01-kit-names-a-game-mentions.md)).
 
 ## Decision
 
@@ -24,7 +24,7 @@ When the use can't be told, the frame gets the whole kit. That covers `require()
 
 ## Consequences
 
-- The median frame is 589 KB, down from 1,153 KB, and the largest 807 KB, down from 1,346 KB. Under the smoke load at half a CPU, the server's peak memory fell from about 163 MiB to about 126 MiB.
+- The median frame is 589 KB, down from 1,153 KB, and the largest 807 KB, down from 1,346 KB. Compressed with gzip it is 275 KB, down from 476 KB. Under the smoke load at half a CPU, the server's peak memory stayed near 110 MiB, as it was with reused buffers alone.
 - Compiling costs what it did, since the server only joins strings. `buildKit` takes about a second longer and loads TypeScript, which the server never does.
 - A frame with the whole kit is about 2% larger than before.
 - Kit code writes its class names out in full, and a test holds it to that. Kit modules keep their top level free of side effects, as `package.json` already declares.
