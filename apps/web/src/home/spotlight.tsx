@@ -1,8 +1,8 @@
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
+import { playerCount } from 'zolvery/platform';
 import { plural } from '../app/format';
 import { keepPlace, Link, placeKept } from '../app/router';
 import { GameIcon, Icon, RowButton, Section } from '../app/ui';
-import { players } from '../play/model';
 import { topicAbout, topicName } from './search';
 import { pagePath, type Spot } from './shelves';
 
@@ -146,7 +146,7 @@ export function Spotlight({ spots }: { spots: Spot[] }) {
               </span>
               <span className="spot-foot">
                 <span>
-                  {plural(spot.count, 'game')} · {players({ seats: spot.players })}
+                  {plural(spot.count, 'game')} · {playerCount(spot.players.min, spot.players.max)}
                 </span>
                 <b>
                   Browse

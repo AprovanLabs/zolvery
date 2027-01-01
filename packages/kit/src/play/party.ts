@@ -1,8 +1,19 @@
-// Party games played in person on one shared device: prompt banks, a roster
-// of players or teams kept inside a one-seat game, and timed turns.
-import type { GameDef, MoveContext, Random, Result, Seat } from '../api';
+// Party games played in person on one shared device: prompt banks, scores and
+// turns for the game's `group`, and timed turns.
+import type {
+  GameDef,
+  Group,
+  GroupDef,
+  MoveContext,
+  Random,
+  Result,
+  Scoring,
+  Seat,
+  Setting,
+  Settings,
+} from '../api';
 import { refuse } from '../core';
-import { coopResult, TEAM_NAMES } from '../runtime/teams';
+import { coopResult, teamSeats } from '../runtime/teams';
 import { leaders } from './pad';
 import { isSeat } from './roles';
 
@@ -319,108 +330,106 @@ export function promptBank(
 
 // Roster and scores
 
-/** Who keeps score: each player, each team, or everyone together. */
-export type PartyKind = 'players' | 'teams' | 'together';
-
-/** The people sharing one device, and their scores. Plain data for state. */
+/** The people sharing one device, their scores, and whose turn it is. Plain data for state. */
 export interface PartyRoster {
-  kind: PartyKind;
+  kind: Scoring;
   /** One name per player or team taking turns. */
   names: string[];
   /** One score per side: per player, per team, or a single one together. */
   scores: number[];
+  /** An id for each of `names` that stays the same when others join or leave. */
+  ids: number[];
+  /** The place in `names` of whoever takes the current or next turn. */
+  at: number;
+  /** Turns each of `names` has taken. */
+  taken: number[];
+  /** Names of each team's players. Empty without teams. */
+  members: string[][];
+  /** Names of players who left, by id. */
+  gone: Record<number, string>;
 }
 
-/** What players choose before a game. Blank names get defaults. */
-export interface RosterChoice {
-  kind: PartyKind;
-  /** How many players or teams take turns. */
-  count: number;
-  names?: string[];
-}
+const membersOf = (g: Group) =>
+  g.teams.map((_, t) => teamSeats(t, g.players.length, g.split).map((i) => g.players[i].name));
 
-export interface RosterLimits {
-  /** Kinds offered, the first chosen to begin with. Defaults to all three. */
-  kinds?: readonly PartyKind[];
-  /** Fewest and most taking turns. Default to 2 and 8. */
-  min?: number;
-  max?: number;
-  /** Fewest taking turns together. Defaults to `min`. Use 1 when turns needn't rotate. */
-  least?: number;
-  /** The choice offered first. */
-  start?: RosterChoice;
-}
-
-/** Longest name a player may type. */
-export const LONGEST_NAME = 16;
-
-/** The default name of a player or team: `Player 2`, `Orange team`. */
-export const sideName = (kind: PartyKind, i: number): string =>
-  kind === 'teams'
-    ? TEAM_NAMES[i]
-      ? `${TEAM_NAMES[i]} team`
-      : `Team ${i + 1}`
-    : `Player ${i + 1}`;
-
-/** Limits filled in, with the choice offered first. */
-export function rosterLimits(l: RosterLimits = {}): Required<RosterLimits> {
-  const kinds: readonly PartyKind[] = l.kinds?.length ? l.kinds : ['players', 'teams', 'together'];
-  const min = l.min ?? 2;
-  const max = Math.max(min, l.max ?? 8);
-  const least = Math.min(max, l.least ?? min);
-  const kind = kinds[0];
+/** A roster for the group playing, with every score at 0. Call it with `ctx.group`. */
+export function partyRoster(group: Group | undefined): PartyRoster {
+  if (!group) throw new Error('partyRoster needs a group. Declare `group` in defineGame');
+  const { scoring: kind, players, teams } = group;
+  const open = kind !== 'teams' && !players.length;
+  const names = kind === 'teams' ? teams.slice() : open ? ['Everyone'] : players.map((p) => p.name);
   return {
-    kinds,
-    min,
-    max,
-    least,
-    start: l.start ?? { kind, count: kind === 'together' ? least : min },
+    kind,
+    names,
+    scores: kind === 'together' ? [0] : names.map(() => 0),
+    ids: kind === 'teams' || open ? names.map((_, i) => i) : players.map((p) => p.id),
+    at: 0,
+    taken: names.map(() => 0),
+    members: membersOf(group),
+    gone: {},
   };
 }
 
-/** A roster with every score at 0. */
-export function partyRoster({ kind, count, names = [] }: RosterChoice): PartyRoster {
-  const list: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const name = names[i]?.trim() || sideName(kind, i);
-    list.push(list.includes(name) ? `${name} ${i + 1}` : name);
+/**
+ * Follows a change of group in place, for `group.change`. Scores stay with
+ * their players, newcomers start at 0, and the turn passes on when its taker leaves.
+ */
+export function regroup(r: PartyRoster, group: Group): void {
+  if (r.kind === 'teams') {
+    r.members = membersOf(group);
+    return;
   }
-  return { kind, names: list, scores: kind === 'together' ? [0] : list.map(() => 0) };
+  if (!group.players.length) return;
+  const ids = group.players.map((p) => p.id);
+  const was = r.ids;
+  let at = -1;
+  for (let k = 0; k < was.length && at < 0; k++) at = ids.indexOf(was[(r.at + k) % was.length]);
+  was.forEach((id, i) => {
+    if (!ids.includes(id)) r.gone[id] = r.names[i];
+  });
+  const carry = (list: number[]) =>
+    ids.map((id) => {
+      const i = was.indexOf(id);
+      return i < 0 ? 0 : list[i];
+    });
+  if (r.kind === 'players') r.scores = carry(r.scores);
+  r.taken = carry(r.taken);
+  r.names = group.players.map((p) => p.name);
+  r.ids = ids;
+  r.at = Math.max(0, at);
 }
 
-/** Reads a `RosterChoice` from a move into a new roster. Refuses anything else. */
-export function readRoster(value: unknown, limits?: RosterLimits): PartyRoster {
-  const { kinds, min, max, least } = rosterLimits(limits);
-  const v = (value ?? {}) as Partial<RosterChoice>;
-  const kind = v.kind as PartyKind;
-  if (!kinds.includes(kind)) refuse('Choose who is playing');
-  const low = kind === 'together' ? least : min;
-  const count = v.count as number;
-  if (!Number.isInteger(count) || count < low || count > max)
-    refuse(`Choose ${low} to ${max} ${kind === 'teams' ? 'teams' : 'players'}`);
-  const names: string[] = [];
-  if (v.names !== undefined) {
-    if (!Array.isArray(v.names) || v.names.length > count) refuse('Those names do not fit');
-    for (const n of v.names) {
-      if (typeof n !== 'string') refuse('Those names do not fit');
-      const clean = n.replace(/\s+/g, ' ').trim();
-      if (clean.length > LONGEST_NAME) refuse(`Keep names to ${LONGEST_NAME} letters`);
-      names.push(clean);
-    }
-  }
-  return partyRoster({ kind, count, names });
+/** Whose turn it is, as a place in `names`. `ahead` looks that many turns on. */
+export const turnTaker = (r: PartyRoster, ahead = 0): Seat => (r.at + ahead) % r.names.length;
+
+/** Counts the current turn as taken and passes to the next, in place. */
+export function passTurn(r: PartyRoster): void {
+  r.taken[r.at]++;
+  r.at = turnTaker(r, 1);
 }
 
-/** Whose turn it is on turn `turn`, counting from 0. */
-export const turnTaker = (r: PartyRoster, turn: number, first: Seat = 0): Seat =>
-  (first + turn) % r.names.length;
+/** Who acts on the current turn: a player's name, or "Sam for Blue" on a team. */
+export function takerName(r: PartyRoster): string {
+  const name = r.names[r.at];
+  const team = r.members[r.at];
+  return team?.length ? `${team[r.taken[r.at] % team.length]} for ${name}` : name;
+}
+
+/** The place in `names` of an id from `r.ids`, or -1 once that player has left. */
+export const placeOf = (r: PartyRoster, id: number): Seat => r.ids.indexOf(id);
+
+/** The name that goes with an id from `r.ids`, also after that player left. */
+export function nameOf(r: PartyRoster, id: number): string {
+  const i = placeOf(r, id);
+  return i < 0 ? (r.gone[id] ?? '') : r.names[i];
+}
 
 /** The side that scores for player `who`. */
 export const sideOf = (r: PartyRoster, who: Seat): number => (r.kind === 'together' ? 0 : who);
 
 /** Adds points for player `who`, in place. */
 export function addPoints(r: PartyRoster, who: Seat, points: number): void {
-  r.scores[sideOf(r, who)] += points;
+  if (who >= 0) r.scores[sideOf(r, who)] += points;
 }
 
 /** `1 point`, `3 points`. */
@@ -491,8 +500,10 @@ export interface TurnWorth {
 /** A finished turn. */
 export interface PartyTurn {
   deck: string;
-  /** The player or team who took it. */
-  who: Seat;
+  /** The id of the player or team who took it. See `nameOf` and `placeOf`. */
+  who: number;
+  /** The id of whoever may steal. */
+  thief?: number;
   /** Prompts answered, in order. */
   prompts: number[];
   marks: string;
@@ -525,10 +536,11 @@ export function turnPoints(t: Pick<PartyTurn, 'prompts' | 'marks'>, worth: Worth
 
 /** Adds a turn's points to the roster in place. Steals go to the next side. */
 export function scoreTurn(r: PartyRoster, t: PartyTurn, worth: WorthOf = {}): void {
-  addPoints(r, t.who, turnPoints(t, worth));
+  const who = placeOf(r, t.who);
+  addPoints(r, who, turnPoints(t, worth));
+  const thief = placeOf(r, t.thief ?? r.ids[(who + 1) % r.ids.length]);
   for (let i = 0; i < t.marks.length; i++)
-    if (t.marks[i] === 's')
-      addPoints(r, turnTaker(r, t.who + 1), worthOf(worth, t.prompts[i]).steal ?? 1);
+    if (t.marks[i] === 's') addPoints(r, thief, worthOf(worth, t.prompts[i]).steal ?? 1);
 }
 
 /** Checks answers from a move against the prompts dealt. Refuses anything else. */
@@ -540,10 +552,10 @@ export function readMarks(marks: unknown, dealt: number, allowed = '10'): string
   return marks;
 }
 
-/** The finished turn for answers to the prompts dealt. */
+/** The finished turn for answers to the prompts dealt. `who` is an id from `r.ids`. */
 export function closeTurn(
   deck: string,
-  who: Seat,
+  who: number,
   dealt: readonly number[],
   marks: string,
 ): PartyTurn {
@@ -598,9 +610,35 @@ export function seenPrompts(turns: readonly PartyTurn[]): Set<number> {
 export type PartyValue = number | string;
 export type PartyChoices = Record<string, PartyValue>;
 
-/** A choice offered before the first turn. */
+/**
+ * A `choice` setting from plain values, numbers included. Read a number back
+ * with `Number(settings.id)`.
+ */
+export function choiceSetting(
+  label: string,
+  options: readonly (PartyValue | { value: PartyValue; label: string })[],
+  start?: PartyValue,
+  description?: string,
+): Setting {
+  const list = options.map((o) =>
+    typeof o === 'object'
+      ? { value: String(o.value), label: o.label }
+      : { value: String(o), label: String(o) },
+  );
+  return {
+    type: 'choice',
+    label,
+    ...(description ? { description } : {}),
+    options: list,
+    default: String(start ?? list[0].value),
+  };
+}
+
+/** A choice offered in the game's settings. */
 export interface PartyOption {
   label: string;
+  /** One sentence for newcomers. */
+  description?: string;
   options: readonly (PartyValue | { value: PartyValue; label: string })[];
   /** Defaults to the first option. */
   start?: PartyValue;
@@ -648,8 +686,8 @@ export interface PartySetup<X extends object = object> {
   seconds?: readonly number[];
   /** The length chosen at first. Defaults to 60 or the first. */
   startSeconds?: number;
-  /** Who may play. Defaults to 2 to 8 players or teams. */
-  roster?: RosterLimits;
+  /** Who may play, as in a game's `group`. Defaults to 2 to 8 players, alone or in teams. */
+  group?: Omit<GroupDef, 'change' | 'hold' | 'anytime'>;
   /** Turns each player takes, offered as a choice. Without it play goes on until ended. */
   rounds?: readonly number[];
   startRounds?: number;
@@ -675,18 +713,11 @@ export interface PartySetup<X extends object = object> {
   result?: (s: PartyState<X>) => Result;
 }
 
-/** What the `deal` move takes. */
-export interface PartyDeal {
-  deck: string;
-  roster?: RosterChoice;
-  choices?: PartyChoices;
-}
-
 /** What the `record` move takes: marks, with the index of the prompt picked when offered a choice. */
 export type PartyAnswers = string | { marks: string; pick: number };
 
 export type PartyMoves<S> = {
-  deal: (s: S, arg: PartyDeal, ctx: MoveContext) => void;
+  deal: (s: S, deck: string, ctx: MoveContext) => void;
   record: (s: S, arg: PartyAnswers) => void;
   fix: (s: S, i: number) => void;
   leave: (s: S) => void;
@@ -701,8 +732,6 @@ export type PartyRules<X extends object = object> = Omit<
 export interface PartyGame<X extends object = object> {
   rules: PartyRules<X>;
   bank: PromptBank;
-  options: Record<string, PartyOption>;
-  roster: Required<RosterLimits>;
   fewest: number;
   goal?: number;
   /** Whether the mix of every deck is offered. */
@@ -717,7 +746,7 @@ export interface PartyGame<X extends object = object> {
   length(s: PartyState<X>): number;
 }
 
-const MOST_TURNS = 80;
+const MOST_TURNS = 128;
 const optionValue = (o: PartyValue | { value: PartyValue }) =>
   typeof o === 'object' ? o.value : o;
 const offers = (p: TurnPlan) => p.levels?.length ?? p.choose ?? 0;
@@ -744,24 +773,41 @@ export function partyGame<X extends object = object>(o: PartySetup<X>): PartyGam
   const stackSize = o.stack ?? 40;
   const fewest = o.fewest ?? 10;
   const seconds = o.seconds ?? [30, 60, 90];
-  const roster = rosterLimits(o.roster ?? { kinds: ['players', 'teams'] });
+  const group = o.group ?? {
+    players: [2, 8] as [number, number],
+    scoring: ['players', 'teams'] as const,
+  };
   const options: Record<string, PartyOption> = {};
-  for (const k of Object.keys(o.options ?? {})) options[k] = o.options![k];
   const first: PartyChoices = {
     seconds: o.startSeconds ?? (seconds.includes(60) ? 60 : seconds[0]),
     rounds: o.startRounds ?? o.rounds?.[0] ?? 0,
   };
   if (seconds.length > 1)
     options.seconds = {
-      label: 'Time',
+      label: 'Turn length',
       options: seconds.map((v) => ({ value: v, label: `${v}s` })),
       start: first.seconds,
       anytime: !o.rounds,
     };
   if (o.rounds && o.rounds.length > 1)
     options.rounds = { label: 'Turns each', options: o.rounds, start: first.rounds };
-  for (const k of Object.keys(options))
-    first[k] = options[k].start ?? optionValue(options[k].options[0]);
+  for (const k of Object.keys(o.options ?? {})) options[k] = o.options![k];
+  const settings: Record<string, Setting> = {};
+  const anytime: string[] = [];
+  for (const k of Object.keys(options)) {
+    const opt = options[k];
+    first[k] = opt.start ?? optionValue(opt.options[0]);
+    settings[k] = choiceSetting(opt.label, opt.options, first[k], opt.description);
+    if (opt.anytime) anytime.push(k);
+  }
+  const chosen = (given: Settings): PartyChoices => {
+    const out = { ...first };
+    for (const k of Object.keys(options)) {
+      const hit = options[k].options.find((x) => String(optionValue(x)) === given[k]);
+      if (hit !== undefined) out[k] = optionValue(hit);
+    }
+    return out;
+  };
 
   const plan = (choices: PartyChoices, r: PartyRoster): TurnPlan => {
     const p = typeof o.plan === 'function' ? o.plan(choices) : (o.plan ?? {});
@@ -771,10 +817,18 @@ export function partyGame<X extends object = object>(o: PartySetup<X>): PartyGam
     const w = o.worth ?? {};
     return typeof w === 'function' ? (p) => w(p, s.choices) : w;
   };
-  const length = (s: S) => (o.rounds ? Number(s.choices.rounds) * s.roster.names.length : 0);
+  // Everyone still playing gets every turn, whoever joined or left.
+  const owed = (s: S) =>
+    s.roster.taken.reduce((n, t) => n + Math.max(0, Number(s.choices.rounds) - t), 0);
+  const length = (s: S) => (o.rounds ? Math.min(MOST_TURNS, s.turns.length + owed(s)) : 0);
   const done = (s: S) =>
-    s.turns.length >= MOST_TURNS ||
-    (o.done ? o.done(s) : !!o.rounds && s.turns.length >= length(s));
+    s.turns.length >= MOST_TURNS || (o.done ? o.done(s) : !!o.rounds && !owed(s));
+  // Skips anyone who has had all their turns.
+  const settleTurn = (s: S) => {
+    if (!o.rounds || o.done || !owed(s)) return;
+    while (s.roster.taken[s.roster.at] >= Number(s.choices.rounds))
+      s.roster.at = turnTaker(s.roster, 1);
+  };
   const tally = (s: S) => {
     s.roster.scores = s.roster.scores.map(() => 0);
     for (const t of s.turns) scoreTurn(s.roster, t, worth(s));
@@ -811,43 +865,30 @@ export function partyGame<X extends object = object>(o: PartySetup<X>): PartyGam
   const rules: PartyRules<X> = {
     name: o.name,
     description: o.description,
-    setup: ({ random }) => ({
+    settings,
+    group: {
+      ...group,
+      anytime,
+      hold: (s) => s.phase === 'play' && 'Finish this turn first',
+      change(s, { group: now }, { settings: given }) {
+        regroup(s.roster, now);
+        s.choices = chosen(given);
+        settleTurn(s);
+      },
+    },
+    setup: ({ random, group: now, settings: given }) => ({
       phase: 'pick',
-      roster: partyRoster(roster.start),
-      choices: { ...first },
+      roster: partyRoster(now),
+      choices: chosen(given),
       deck: '',
       stack: [],
       turns: [],
       extra: (o.extra ? o.extra(random) : {}) as X,
     }),
     moves: {
-      deal(s, arg, { random }) {
+      deal(s, deck, { random }) {
         if (done(s)) refuse('That was the last turn');
-        const { deck, roster: who, choices } = arg ?? ({} as PartyDeal);
         if (typeof deck !== 'string' || !bank.deck(deck)) refuse('Pick a deck from the list');
-        const begun = s.turns.length > 0;
-        if (who !== undefined) {
-          const next = readRoster(who, roster);
-          if (!begun) s.roster = next;
-          else if (
-            next.kind !== s.roster.kind ||
-            next.names.join('\n') !== s.roster.names.join('\n')
-          )
-            refuse('Players stay the same for the game');
-        }
-        if (choices !== undefined) {
-          if (!choices || typeof choices !== 'object') refuse('Pick from the choices shown');
-          const known = Object.keys(options);
-          for (const k of Object.keys(choices)) {
-            if (!known.includes(k)) refuse('Pick from the choices shown');
-            const opt = options[k];
-            if (!opt.options.some((x) => optionValue(x) === choices[k]))
-              refuse('Pick from the choices shown');
-            if (begun && !opt.anytime && choices[k] !== s.choices[k])
-              refuse(`${opt.label} stays the same for the game`);
-            s.choices[k] = choices[k];
-          }
-        }
         const stack = draw(s, deck, random);
         if (!stack.length) refuse('That deck is used up. Pick another');
         s.phase = 'play';
@@ -872,8 +913,12 @@ export function partyGame<X extends object = object>(o: PartySetup<X>): PartyGam
           refuse('Those answers do not fit this turn');
         if (marks.slice(0, -1).includes('s')) refuse('Those answers do not fit this turn');
         if (p.passes !== undefined && countMarks(marks, '0') > p.passes) refuse('Too many passes');
-        const t = closeTurn(s.deck, turnTaker(s.roster, s.turns.length), dealt, marks);
+        const r = s.roster;
+        const t = closeTurn(s.deck, r.ids[turnTaker(r)], dealt, marks);
+        t.thief = r.ids[turnTaker(r, 1)];
         if (full) t.open = -1;
+        passTurn(r);
+        settleTurn(s);
         s.turns.push(t);
         s.stack = [];
         s.phase = 'recap';
@@ -926,15 +971,13 @@ export function partyGame<X extends object = object>(o: PartySetup<X>): PartyGam
       const left = bank.left(seenPrompts(s.turns));
       const open = bank.decks.filter((d) => left[d.id] >= fewest);
       if (!open.length) return n ? ['finish'] : null;
-      return ['deal', { deck: random.pick(open).id }];
+      return ['deal', random.pick(open).id];
     },
   };
 
   return {
     rules,
     bank,
-    options,
-    roster,
     fewest,
     goal: o.goal,
     mixed: () => o.mix ?? bank.decks.length > 1,

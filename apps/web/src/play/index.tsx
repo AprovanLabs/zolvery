@@ -7,7 +7,7 @@ import { ApiFailure, apiOrStored, unreachable, useLoad, useSession } from '../ap
 import { defineFeature, type GameSlot, type Mode } from '../app/features';
 import { CADENCE } from '../app/format';
 import { FRAME_LOST } from '../app/frames';
-import { played, recall } from '../app/memory';
+import { played, recall, remember } from '../app/memory';
 import { Sideways, useSideways } from '../app/orientation';
 import { filled, Slot, sources, watchers } from '../app/registry';
 import { navigate, type Params, useSearch } from '../app/router';
@@ -39,7 +39,7 @@ import { About, BACK, backFromHere, GameLayout } from './layout';
 import { drop, LOCAL, localSource } from './local';
 import { type Choices, choicesFor, localBlock, playPath, SETUP, setupFor } from './model';
 import { RulesDialog } from './rules';
-import { hasChoices, paced, SpeedRow } from './setup';
+import { hasChoices, paced, RegroupButton, SpeedRow } from './setup';
 import { Stage } from './stage';
 
 const BROKEN = 'Something went wrong in this game. Starting over usually helps.';
@@ -86,6 +86,8 @@ function useTable(
 
   // Choices are read when a match opens, so editing them never restarts one.
   const [turn, setTurn] = useState(0);
+  // A group changed during a match carries into the next one.
+  const carried = useRef<Partial<Choices> | null>(null);
   const next = useRef<boolean | null>(null);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [closed, setClosed] = useState<Unavailable | null>(null);
@@ -118,7 +120,8 @@ function useTable(
       entered();
       return;
     }
-    const setup = setupFor(choicesFor(manifest, recall<Choices>(setupKey(slug)), online));
+    const saved = carried.current ?? recall<Choices>(setupKey(slug));
+    const setup = setupFor(choicesFor(manifest, saved, online));
     const query = new URLSearchParams(search);
     // Kept until the answer arrives, so a repeated effect asks the same.
     next.current = fresh;
@@ -201,6 +204,21 @@ function useTable(
     none: !open.length,
     editable: entry && !!source && !source.card && !source.linked && hasChoices(manifest, online),
     again: opened && opened.again !== false ? restart : undefined,
+    regroup:
+      opened && manifest.group && !failed
+        ? (plain = false) => (
+            <RegroupButton
+              manifest={manifest}
+              host={opened.host}
+              plain={plain}
+              onChanged={({ group, settings }) => {
+                const now = choicesFor(manifest, { group, settings });
+                if (embed) carried.current = now;
+                else remember(setupKey(slug), now);
+              }}
+            />
+          )
+        : undefined,
     retry: () => again(false),
     // Starting over after a failure leaves the broken match behind.
     recover: () => again(source === local),
@@ -323,7 +341,10 @@ function Table({
       scores={boards && !offline}
       intro={t.start ? { action: 'Start playing', done: t.start } : null}
       primary={
-        t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />
+        <>
+          {t.regroup?.()}
+          {t.again && !t.failed && <BarButton icon="restart" label="Restart" onClick={t.again} />}
+        </>
       }
       details={
         <>
@@ -502,6 +523,7 @@ function Embedded({ game }: { game: GameDetail }) {
         </Sideways>
       </main>
       <footer className="embed-foot" data-room-below>
+        {t.regroup?.(true)}
         {hasRules(game) && (
           <button type="button" aria-haspopup="dialog" onClick={() => setReading(true)}>
             <Icon name="rules" size={14} />

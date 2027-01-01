@@ -8,9 +8,5 @@
     "hot potato words",
     "pass the phone",
     "clue game"
-  ],
-  "group": {
-    "min": 4,
-    "max": 12
-  }
+  ]
 }

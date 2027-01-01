@@ -1,25 +1,22 @@
 import {
   addPoints,
   countOf,
+  type Group,
+  type GroupDef,
   MIXED_DECK,
   type PartyRoster,
   partyResult,
+  partyRoster,
+  passTurn,
   promptBank,
   type Random,
-  type RosterLimits,
-  readRoster,
   refuse,
   turnTaker,
 } from 'zolvery';
 import text from './prompts.txt';
 
 export const bank = promptBank(text);
-export const LIMITS: RosterLimits = {
-  kinds: ['together'],
-  min: 2,
-  max: 8,
-  start: { kind: 'together', count: 4 },
-};
+export const GROUP: GroupDef = { players: [2, 8], start: 4, scoring: ['together'] };
 
 export const TURNS = 8;
 export const MOST = TURNS * 3;
@@ -31,7 +28,7 @@ export const CLOSE = 15;
 
 export type Hit = 'dead' | 'close' | 'miss';
 /** Whether the spot is covered is up to the view, which hides it before guesses. */
-export type Phase = 'setup' | 'guess' | 'missed' | 'shown' | 'over';
+export type Phase = 'guess' | 'missed' | 'shown' | 'over';
 
 export interface Turn {
   prompt: number;
@@ -71,7 +68,7 @@ export const worth = (tries: number): Record<Hit, number> => ({
 
 export const lastHit = (t: Turn): Hit => hitOf(t.spot, t.guesses[t.guesses.length - 1]);
 export const pointsOf = (t: Turn) => (t.guesses.length ? worth(t.guesses.length)[lastHit(t)] : 0);
-export const giver = (s: State) => turnTaker(s.roster, s.past.length);
+export const giver = (s: State) => turnTaker(s.roster);
 
 /** A new turn. The whole dead-on band fits on the line, away from the spot before. */
 function deal(deck: number[], before: number | null, random: Random): Turn {
@@ -81,11 +78,11 @@ function deal(deck: number[], before: number | null, random: Random): Turn {
   return { prompt: deck.shift()!, flipped: random.next() < 0.5, spot, guesses: [] };
 }
 
-export function begin(random: Random): State {
+export function begin(random: Random, group?: Group): State {
   const deck = bank.draw(MIXED_DECK, TURNS * 2, random);
   return {
-    phase: 'setup',
-    roster: readRoster(LIMITS.start, LIMITS),
+    phase: 'guess',
+    roster: partyRoster(group),
     turn: deal(deck, null, random),
     past: [],
     deck,
@@ -100,12 +97,6 @@ const during = (s: State, phase: Phase, why: string) => {
 function show(s: State) {
   s.phase = 'shown';
   addPoints(s.roster, giver(s), pointsOf(s.turn));
-}
-
-export function start(s: State, choice: unknown) {
-  during(s, 'setup', 'The game has started');
-  s.roster = readRoster(choice, LIMITS);
-  s.phase = 'guess';
 }
 
 export function swap(s: State) {
@@ -136,6 +127,7 @@ export function reveal(s: State) {
 export function next(s: State, random: Random) {
   during(s, 'shown', 'Finish this turn first');
   s.past.push(s.turn);
+  passTurn(s.roster);
   if (s.past.length >= TURNS) {
     s.phase = 'over';
     return;

@@ -18,6 +18,7 @@ import {
   PREVIEW_SIZE,
   placePath,
   placesShown,
+  playersOf,
   readPlaceLink,
   readTableLink,
   type Summary,
@@ -182,13 +183,12 @@ export default defineFeature({
       const today = !!daily && (mode === 'daily' || !daily.optional);
       const every = cadenceOf(g.manifest);
       const own = every === 'day' ? "today's" : `this ${every}'s`;
+      const about = description || (today ? `A new game every ${every}.` : 'Play on Zolvery.');
+      const who = playersOf(g.manifest);
       return {
         kind: 'game',
         title: clip(today && daily?.optional ? `${name}: ${own} game` : name, 60),
-        description: clip(
-          description || (today ? `A new game every ${every}.` : 'Play on Zolvery.'),
-          120,
-        ),
+        description: clip(who.inPerson ? `${who.label} · ${about}` : about, 120),
         url: `${origin}/play/${encodeURIComponent(g.slug)}${mode ? `?mode=${mode}` : ''}`,
         image: await gameImage(g),
       };

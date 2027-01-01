@@ -103,8 +103,10 @@ it('weighs favorites first and never suggests them', () => {
 });
 
 it('counts a group around one device', () => {
-  const g = game('party', { group: { min: 2, max: 8 } }, {}, 1);
-  expect(facts(g)).toMatchObject({ solo: false, multiplayer: true });
+  const g = game('party', undefined, {}, 1);
+  const group = { min: 2, max: 8, start: 4, scoring: ['players' as const] };
+  const room = { ...g, manifest: { ...g.manifest, hasBot: true, group } };
+  expect(facts(room)).toMatchObject({ solo: false, multiplayer: true, computer: false });
 });
 
 it('offers a tag once enough games carry it', () => {

@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { promptKey, seatOrder } from 'zolvery';
+import { promptKey, type Settings, seatOrder } from 'zolvery';
 import { play } from 'zolvery/test';
 import { game } from './game';
-import { bank, current, type DealArgs, gains, leftOf, wordFor, wordsOf } from './round';
+import { bank, current, gain, leftOf, namesOf, wordFor, wordsOf } from './round';
 
-const first = (count = 5, more: DealArgs = {}): ['deal', DealArgs] => [
-  'deal',
-  { roster: { kind: 'players', count }, ...more },
-];
+const first = (players = 5, settings: Settings = {}) =>
+  play(game, { group: { players }, settings });
 
 const open = () => play(game);
 
@@ -36,8 +34,7 @@ describe('stray word', () => {
 
   it('deals one Stray and opens with someone from the group', async () => {
     const flips = new Set<boolean>();
-    const m = await play(game);
-    await m.move(first(6));
+    const m = await first(6);
     for (let i = 0; i < 20; i++) {
       const r = current(m.state);
       flips.add(r.flip);
@@ -47,33 +44,31 @@ describe('stray word', () => {
       for (const p of seatOrder(6)) expect(wordFor(r, p)).toBe(p === r.strays[0] ? theirs : ours);
       await toVote(m);
       await m.move(['accuse', r.first]);
-      await m.move(['deal', {}]);
+      await m.move(['deal', null]);
     }
     expect(flips.size).toBe(2);
   });
 
   it('scores 1 each for a catch and 3 for an escape', async () => {
-    const m = await play(game);
-    await m.move(['deal', { roster: { kind: 'players', count: 4, names: ['Ada', 'Bo'] } }]);
+    const m = await play(game, { group: { players: ['Ada', 'Bo', '', ''] } });
     expect(m.state.roster.names).toEqual(['Ada', 'Bo', 'Player 3', 'Player 4']);
     let r = current(m.state);
     await toVote(m);
     await m.move(['accuse', r.strays[0]]);
     expect(m.state.roster.scores).toEqual(seatOrder(4).map((p) => (p === r.strays[0] ? 0 : 1)));
     const before = [...m.state.roster.scores];
-    await m.move(['deal', {}]);
+    await m.move(['deal', null]);
     r = current(m.state);
     await toVote(m);
     await m.move(['accuse', r.first]);
-    expect(gains(current(m.state), 4)[r.strays[0]]).toBe(3);
+    expect(gain(current(m.state), r.strays[0])).toBe(3);
     expect(m.state.roster.scores[r.strays[0]]).toBe(before[r.strays[0]] + 3);
     await m.move(['finish']);
     expect(m.result?.label).toMatch(/wins with [34] points/);
   });
 
   it('names the outcome of a single round', async () => {
-    const m = await play(game);
-    await m.move(first());
+    const m = await first();
     const r = current(m.state);
     await toVote(m);
     await m.move(['accuse', r.first]);
@@ -82,12 +77,10 @@ describe('stray word', () => {
   });
 
   it('adds a second Stray only for eight or more', async () => {
-    const small = await play(game);
-    await small.move(first(7, { two: true }));
+    const small = await first(7, { two: true });
     expect(current(small.state).strays).toHaveLength(1);
 
-    const m = await play(game);
-    await m.move(first(8, { two: true }));
+    const m = await first(8, { two: true });
     const r = current(m.state);
     expect(new Set(r.strays).size).toBe(2);
     expect(r.strays).not.toContain(r.first);
@@ -100,26 +93,23 @@ describe('stray word', () => {
 
   it('refuses bad choices and moves out of turn', async () => {
     const m = await play(game);
-    expect(await m.refused(first(3))).toMatch(/4 to 10/);
-    expect(await m.refused(first(11))).toMatch(/4 to 10/);
-    expect(await m.refused(['deal', null])).toMatch(/playing/);
-    expect(await m.refused(first(5, { deck: 'nope' }))).toMatch(/theme/);
-    expect(await m.refused(first(5, { level: 3 }))).toMatch(/difficulty/);
-    expect(await m.refused(first(5, { timer: 5 }))).toMatch(/timer/);
+    await expect(first(3)).rejects.toThrow(/4 to 10/);
+    await expect(first(11)).rejects.toThrow(/4 to 10/);
+    await expect(first(5, { level: '3' })).rejects.toThrow();
+    await expect(m.regroup({ players: 6 })).rejects.toThrow(/Finish/);
     expect(await m.refused(['finish'])).toMatch(/Finish/);
-    await m.move(first());
     expect(await m.refused(['accuse', 0])).toMatch(/Talk/);
     expect(await m.refused(['talk'])).toMatch(/clues/);
-    expect(await m.refused(['deal', {}])).toMatch(/Finish/);
+    expect(await m.refused(['deal', null])).toMatch(/Finish/);
     await toVote(m);
     expect(await m.refused(['accuse', 5])).toMatch(/players/);
     await m.move(['accuse', 0]);
     expect(await m.refused(['accuse', 1])).toMatch(/Talk/);
+    expect(await m.refused(['deal', 'nope'])).toMatch(/theme/);
   });
 
   it('keeps to the level and theme without repeats', async () => {
-    const m = await play(game);
-    await m.move(first(4, { deck: 'treats', level: 2 }));
+    const m = await first(4, { deck: 'treats', level: '2' });
     const size = bank.count('treats', { level: 2 });
     for (let i = 0; i < size; i++) {
       const r = current(m.state);
@@ -127,13 +117,27 @@ describe('stray word', () => {
       expect(bank.home(r.pair).id).toBe('treats');
       await toVote(m);
       await m.move(['accuse', r.first]);
-      if (i < size - 1) await m.move(['deal', {}]);
+      if (i < size - 1) await m.move(['deal', null]);
     }
     expect(new Set(m.state.rounds.map((r) => r.pair)).size).toBe(size);
     expect(leftOf(m.state)).toBe(0);
-    expect(await m.refused(['deal', {}])).toMatch(/used up/);
-    await m.move(['deal', { deck: 'animals' }]);
+    expect(await m.refused(['deal', null])).toMatch(/used up/);
+    await m.move(['deal', 'animals']);
     expect(bank.home(current(m.state).pair).id).toBe('animals');
+  });
+
+  it('lets players join and leave between rounds', async () => {
+    const m = await first(7, { two: true });
+    const r = current(m.state);
+    await toVote(m);
+    await m.move(['accuse', r.first]);
+    const left = r.strays[0];
+    await m.regroup({ players: [...m.group.players.filter((p) => p.id !== left), {}, {}] });
+    expect(namesOf(m.state, [left])).toBe(`Player ${left + 1}`);
+    expect(gain(current(m.state), 7)).toBe(0);
+    await m.move(['deal', null]);
+    expect(current(m.state).strays).toHaveLength(2);
+    expect(current(m.state).players).toContain(8);
   });
 
   it('plays itself to the end', async () => {

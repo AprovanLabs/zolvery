@@ -18,12 +18,13 @@ export const party = partyGame({
   bank,
   seconds: [60, 90, 120],
   startSeconds: 90,
-  roster: { kinds: ['teams', 'players', 'together'], least: 1 },
+  group: { players: [2, 12], scoring: ['teams', 'players', 'together'], open: true },
   rounds: [3, 5, 8],
   startRounds: 5,
   options: {
     mode: {
       label: 'Each turn',
+      description: 'Act out one prompt you pick, or as many as you can before time runs out.',
       options: [
         { value: 'one', label: 'One prompt' },
         { value: 'many', label: 'Many prompts' },

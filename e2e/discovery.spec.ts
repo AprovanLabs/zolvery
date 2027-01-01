@@ -186,8 +186,6 @@ test('lists a game without details and confirms what its maker proposes @phone',
   await dialog.getByRole('button', { name: 'More tags' }).click();
   await dialog.getByLabel('Find a tag').fill('traitor');
   await dialog.getByRole('button', { name: 'Social deduction' }).click();
-  await dialog.getByRole('switch', { name: /A group shares one device/ }).check();
-  await dialog.getByLabel('Most players').fill('6');
   await dialog.getByLabel('Other names').fill('see www.example.com');
   await dialog.getByRole('button', { name: 'Send for review' }).click();
   await expect(dialog.getByRole('alert')).toContainText("can't hold links");
@@ -203,7 +201,6 @@ test('lists a game without details and confirms what its maker proposes @phone',
   await other.goto('/moderation/reviews');
   const card = other.getByRole('article', { name: `Listing: ${name}` });
   await expect(card).toContainText('Paths, Social deduction, Relaxing');
-  await expect(card).toContainText('2–6 players');
   await card.getByRole('button', { name: 'Confirm details' }).click();
   await expect(card).toHaveCount(0);
 
@@ -217,7 +214,7 @@ test('lists a game without details and confirms what its maker proposes @phone',
 
   await page.goto(`/?q=alias${slug}`);
   await expect(page.locator(`.rows a[href="/play/${slug}"]`)).toContainText(
-    '2–6 players · Under 5 min',
+    '1 player · Under 5 min',
   );
   await page.goto(`/?collection=${encodeURIComponent(`Shelf ${name}`)}`);
   await expect(page.locator('.rows .row')).toHaveCount(1);

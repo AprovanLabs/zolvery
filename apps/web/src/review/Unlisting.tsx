@@ -1,6 +1,6 @@
 // Moderators take games out of the catalog and put them back.
 import { useState } from 'react';
-import type { GameSummary } from 'zolvery/platform';
+import { type GameSummary, playersOf } from 'zolvery/platform';
 import { useAction } from '../app/actions';
 import { api, useLoad, useSession } from '../app/api';
 import { Empty, Stack, useSaid } from '../app/manage';
@@ -16,7 +16,7 @@ import {
   Section,
 } from '../app/ui';
 import { search } from '../home/search';
-import { playersOf, playPath } from '../play/model';
+import { playPath } from '../play/model';
 import { setUnlisted } from './data';
 
 /** Asks before unlisting or relisting a game. */
@@ -84,7 +84,7 @@ const GameRow = ({
     to={playPath(g.slug)}
     icon={<GameIcon src={g.icon} name={g.manifest.name} size={40} />}
     title={g.manifest.name}
-    detail={`By ${g.author} · ${playersOf(g)}`}
+    detail={`By ${g.author} · ${playersOf(g.manifest).label}`}
     actions={
       <Button small disabled={disabled} aria-label={`${verb} ${g.manifest.name}`} onClick={onClick}>
         {verb}

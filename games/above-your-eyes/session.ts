@@ -1,4 +1,17 @@
-import { type Random, refuse } from 'zolvery';
+import {
+  addPoints,
+  countOf,
+  type Group,
+  type GroupDef,
+  type PartyRoster,
+  partyResult,
+  partyRoster,
+  passTurn,
+  placeOf,
+  type Random,
+  refuse,
+  turnTaker,
+} from 'zolvery';
 import text from './cards.txt';
 import { type Bank, readBank } from './decks';
 
@@ -16,7 +29,11 @@ export const STACK = 40;
 export const FEWEST = 10;
 export const LENGTHS = [30, 60, 90];
 export const MOST_ROUNDS = 60;
-export const MOST_PLAYERS = 8;
+export const GROUP: GroupDef = {
+  players: [2, 8],
+  scoring: ['together', 'players'],
+  open: true,
+};
 
 let held: Bank | null = null;
 export const bank = (): Bank => {
@@ -26,6 +43,8 @@ export const bank = (): Bank => {
 
 export interface Round {
   deck: string;
+  /** The guesser's id. */
+  who: number;
   /** Cards answered, in order. */
   cards: number[];
   /** One character a card: `1` guessed, `0` passed. */
@@ -37,17 +56,17 @@ export interface Round {
 export interface State {
   phase: 'pick' | 'play' | 'recap' | 'over';
   seconds: number;
-  /** People taking turns. 1 keeps no separate scores. */
-  players: number;
+  /** People taking turns. Together, nobody keeps a separate score. */
+  roster: PartyRoster;
   deck: string;
   stack: number[];
   rounds: Round[];
 }
 
-export const begin = (): State => ({
+export const begin = (group: Group | undefined, seconds: number): State => ({
   phase: 'pick',
-  seconds: 60,
-  players: 1,
+  seconds,
+  roster: partyRoster(group),
   deck: '',
   stack: [],
   rounds: [],
@@ -65,13 +84,11 @@ export const score = (r: Round) => {
   return n;
 };
 
-export function totals(rounds: Round[], players: number): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < players; i++) out.push(0);
-  rounds.forEach((r, i) => {
-    out[i % players] += score(r);
-  });
-  return out;
+export const scored = (s: State) => s.roster.kind === 'players';
+
+function tally(s: State) {
+  s.roster.scores = s.roster.scores.map(() => 0);
+  for (const r of s.rounds) addPoints(s.roster, placeOf(s.roster, r.who), score(r));
 }
 
 export function seenIn(rounds: Round[]): Set<number> {
@@ -144,20 +161,13 @@ export function draw(deck: string, seen: Set<number>, random: Random): number[] 
 }
 
 /** Deals a round. Dealing again before it is recorded replaces cards nobody saw. */
-export function deal(s: State, arg: { deck: string; seconds: number; players: number }, r: Random) {
+export function deal(s: State, deck: string, r: Random) {
   if (s.rounds.length >= MOST_ROUNDS) refuse('That was the last round');
-  const { deck, seconds, players } = arg ?? ({} as typeof arg);
   if (typeof deck !== 'string') refuse('Pick a deck from the list');
-  if (!LENGTHS.includes(seconds)) refuse('Pick a round length');
-  if (!Number.isInteger(players) || players < 1 || players > MOST_PLAYERS)
-    refuse(`Up to ${MOST_PLAYERS} players can take turns`);
-  if (s.rounds.length && players !== s.players) refuse('Players stay the same for the game');
   const stack = draw(deck, seenIn(s.rounds), r);
   if (stack.length < FEWEST) refuse('That deck is used up. Pick another');
   s.phase = 'play';
   s.deck = deck;
-  s.seconds = seconds;
-  s.players = players;
   s.stack = stack;
 }
 
@@ -167,12 +177,15 @@ export function record(s: State, marks: string) {
     refuse('Those answers do not fit this round');
   s.rounds.push({
     deck: s.deck,
+    who: s.roster.ids[turnTaker(s.roster)],
     cards: s.stack.slice(0, marks.length),
     marks,
     open: marks.length < s.stack.length ? s.stack[marks.length] : -1,
   });
   s.stack = [];
   s.phase = 'recap';
+  passTurn(s.roster);
+  tally(s);
 }
 
 /** Corrects one answer of the round just played. */
@@ -181,6 +194,7 @@ export function fix(s: State, i: number) {
   const r = s.rounds[s.rounds.length - 1];
   if (!Number.isInteger(i) || i < 0 || i >= r.marks.length) refuse('No such card');
   r.marks = r.marks.slice(0, i) + (r.marks[i] === '1' ? '0' : '1') + r.marks.slice(i + 1);
+  tally(s);
 }
 
 /** Goes back to the decks, dropping a round that was cut short. */
@@ -196,18 +210,8 @@ export function finish(s: State) {
   s.phase = 'over';
 }
 
-export const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`;
-
-export function verdict(s: State): string {
-  const n = s.rounds.length;
-  if (s.players > 1) {
-    const t = totals(s.rounds, s.players);
-    const top = Math.max(...t);
-    const who = t.filter((x) => x === top).length;
-    return who > 1
-      ? `Tied at ${points(top)}`
-      : `Player ${t.indexOf(top) + 1} wins with ${points(top)}`;
-  }
-  const all = totals(s.rounds, 1)[0];
-  return `${all} guessed in ${n} ${n === 1 ? 'round' : 'rounds'}`;
+export function verdict(s: State) {
+  if (scored(s)) return partyResult(s.roster);
+  const label = `${s.roster.scores[0]} guessed in ${countOf(s.rounds.length, 'round')}`;
+  return partyResult(s.roster, { label });
 }

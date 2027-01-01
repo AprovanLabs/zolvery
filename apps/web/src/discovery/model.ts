@@ -6,19 +6,18 @@ import {
   isPublic,
   isTag,
   LENGTHS,
-  playerRange,
+  playersOf,
   TAGS,
   type Tag,
 } from 'zolvery/platform';
 import { canPractice } from '../play/model';
 
-/** Facts read from a game's rules, and from its group size where it has one. */
-export const facts = (g: Pick<GameSummary, 'manifest' | 'meta'>) => {
-  const m = g.manifest;
-  const { min, max } = playerRange(g);
+/** Facts read from a game's rules. */
+export const facts = ({ manifest: m }: Pick<GameSummary, 'manifest'>) => {
+  const { solo, multiplayer } = playersOf(m);
   return {
-    solo: min === 1,
-    multiplayer: max > 1,
+    solo,
+    multiplayer,
     daily: !!m.daily,
     computer: !!m.hasBot && m.seats.max > 1 && !m.onlineOnly,
     offline: canPractice({ manifest: m }),
@@ -120,7 +119,7 @@ export function likeness(a: GameSummary, b: GameSummary, counts?: Counts): numbe
     const gap = Math.abs(STEPS.indexOf(x.length) - STEPS.indexOf(y.length));
     n += gap === 0 ? 1 : gap === 2 ? -1 : 0;
   }
-  const [p, q] = [playerRange(a), playerRange(b)];
+  const [p, q] = [playersOf(a.manifest), playersOf(b.manifest)];
   if (p.min === q.min && p.max === q.max) n += 1.5;
   else if (p.min <= q.max && q.min <= p.max) n += 0.75;
   if (!!a.manifest.daily === !!b.manifest.daily) n += a.manifest.daily ? 1 : 0.25;

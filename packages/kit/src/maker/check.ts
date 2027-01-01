@@ -20,6 +20,7 @@ import {
 } from '../platform/editor';
 import { check, isInt, isObject } from '../runtime/check';
 import { dayOfKey } from '../runtime/data';
+import { sampleGroups } from '../runtime/group';
 import type { Manifest, Match } from '../runtime/protocol';
 import {
   checkAdvanced,
@@ -248,13 +249,14 @@ export async function autoplayInSandbox(
 }
 
 async function startAll(rules: Rules, m: Manifest) {
-  const modes = [...new Set([m.seats.min, m.seats.max])].map((seats) => ({
-    seats,
-    daily: mode(m),
-  }));
+  const modes = [...new Set([m.seats.min, m.seats.max])].map(
+    (seats): TestOptions & { seats: number } => ({ seats, daily: mode(m) }),
+  );
   if (m.daily?.optional && m.daily.generated) modes.push({ seats: 1, daily: false });
-  for (const { seats, daily } of modes) {
-    const t = await play(rules, { seats, daily });
+  if (m.group)
+    for (const group of sampleGroups(m.group)) modes.push({ seats: 1, daily: mode(m), group });
+  for (const { seats, daily, group } of modes) {
+    const t = await play(rules, { seats, daily, group });
     if (t.result) throw new Error('The game is over before anyone moves. Check setup and end.');
     await t.view(null);
     await summarize(rules, t.match);

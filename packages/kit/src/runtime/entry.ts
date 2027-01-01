@@ -122,7 +122,7 @@ export function checkSecret(v: unknown): Json {
   return v === undefined || v === null ? null : copy(v, 'The secret', LIMITS.secret);
 }
 
-export function checkGroup(v: unknown): string {
+export function checkEntryGroup(v: unknown): string {
   if (v === undefined || v === '') return '';
   check(isText(v, 60), 'A group is text of at most 60 characters');
   return v;
@@ -134,7 +134,7 @@ export function checkDealt(v: unknown, example = false): Dealt<Json, Json> {
   return {
     entry: checkEntry(v.entry),
     secret: checkSecret(v.secret),
-    group: checkGroup(v.group),
+    group: checkEntryGroup(v.group),
     example,
   };
 }

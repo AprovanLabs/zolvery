@@ -513,6 +513,7 @@
 .play[data-sideways] .play-main .notice {
   margin: 16vh auto 0;
 }
-.page:has(> .play[data-sideways]) .dialog {
+.page:has(> .play[data-sideways]) .dialog,
+body:has(.play[data-sideways]) > .dialog {
   max-height: calc(100dvh - 16px);
 }

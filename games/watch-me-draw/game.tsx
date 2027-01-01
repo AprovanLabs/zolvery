@@ -35,7 +35,7 @@ export const party = partyGame({
   description:
     'Draw a secret prompt on one shared screen while your friends shout guesses. Play in teams or all together.',
   bank,
-  roster: { kinds: ['teams', 'together'], min: 2, max: 4, least: 1 },
+  group: { players: [2, 12], scoring: ['teams', 'together'], teams: [2, 4], open: true },
   seconds: [45, 60, 90],
   rounds: [2, 3, 5],
   startRounds: 3,
@@ -43,6 +43,7 @@ export const party = partyGame({
   options: {
     mode: {
       label: 'Each turn',
+      description: 'Draw one prompt worth up to 3 points, or many worth 1 point each.',
       options: [
         { value: 'one', label: 'One drawing' },
         { value: 'many', label: 'Many' },

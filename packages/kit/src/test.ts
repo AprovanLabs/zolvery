@@ -1,7 +1,8 @@
 // A harness for testing a game's rules without a browser.
-import type { Game, Json, MoveOf, Sample, Seat, Settings, Strength } from './api';
+import type { Game, Group, Json, MoveOf, Sample, Seat, Settings, Strength } from './api';
 import { VERSUS } from './realtime/link';
 import { REPLAY, replayBots, replayTape } from './realtime/tape';
+import { type GroupChoice, regroupMove } from './runtime/group';
 import { type BoardEntry, CARRY_ON, type Manifest, type Match } from './runtime/protocol';
 import { attachedData, directRules, type Rules } from './runtime/rules';
 import { deriveSeed } from './runtime/seed';
@@ -12,6 +13,8 @@ export interface TestOptions {
   /** Number of seats, or a strength per seat with null for a person. */
   seats?: number | (Strength | null)[];
   settings?: Settings;
+  /** Who plays a game with a `group`, such as `{ players: 5 }`. */
+  group?: GroupChoice;
   /** Any text. The same text gives the same game. */
   seed?: string;
   day?: string;
@@ -47,6 +50,10 @@ export interface TestMatch<G extends Game> {
    * an online table. Defaults to the first waiting seat. Throws if refused.
    */
   carryOn(seat?: Seat): Promise<void>;
+  /** The group playing, in a game with a `group`. */
+  readonly group: Group;
+  /** Changes the group or settings during the match. Throws if refused. */
+  regroup(group?: GroupChoice, settings?: Settings): Promise<void>;
   view(seat: Seat | null): Promise<ViewOf<G>>;
   /** What a summary says of this match, checked as the server checks it. */
   summary(of: Summarizer<ViewOf<G>>): Promise<Summary | null>;
@@ -86,6 +93,7 @@ export async function play<G extends Game>(
     day: options.day ?? '2026-01-01',
     seats: list.map((bot, i) => ({ name: `P${i + 1}`, bot })),
     settings: options.settings,
+    group: options.group,
     content: options.content,
     daily: options.daily,
     ...(options.player === undefined
@@ -120,6 +128,13 @@ export async function play<G extends Game>(
     async move(move, seat) {
       const r = await step(move, seat);
       if (!r.ok) throw new Error(`Move refused: ${r.reason}`);
+    },
+    get group() {
+      return match.group!;
+    },
+    async regroup(group, settings) {
+      const r = await step(regroupMove({ group, settings }));
+      if (!r.ok) throw new Error(`Change refused: ${r.reason}`);
     },
     async refused(move, seat) {
       const r = await step(move, seat);

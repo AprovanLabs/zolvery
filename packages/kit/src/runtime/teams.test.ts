@@ -3,12 +3,18 @@ import { defineGame } from '../core';
 import { lineup, lineupSeats, peopleNeeded } from '../platform/tables';
 import { play } from '../test';
 import {
+  dealTeams,
   forfeit,
+  moveToTeam,
+  mustTrade,
   seatCounts,
   seatsFit,
   seatsFor,
+  shuffleTeams,
+  smallestTeam,
   teamOf,
   teamSeats,
+  teamSizes,
   teamWins,
   winningTeam,
 } from '.';
@@ -82,5 +88,25 @@ describe('teams', () => {
     expect(peopleNeeded(m, null, 3)).toBe(4);
     expect(peopleNeeded(m, null, 4)).toBe(4);
     expect(peopleNeeded(m, bots, 1)).toBe(1);
+  });
+});
+
+describe('arranging teams', () => {
+  it('deals, seats newcomers, shuffles, and moves', () => {
+    const split = dealTeams(5, 2);
+    expect(split).toEqual([0, 1, 0, 1, 0]);
+    expect(smallestTeam(teamSizes(split, 2))).toBe(1);
+    expect(smallestTeam([2, 2])).toBe(0);
+    const mixed = shuffleTeams(split, () => 0);
+    expect(mixed).not.toEqual(split);
+    expect(teamSizes(mixed, 2)).toEqual([3, 2]);
+    expect(moveToTeam(split, 0, 1)).toEqual([1, 1, 0, 1, 0]);
+    // Leaving a team short trades places with the last player there.
+    expect(moveToTeam(split, 1, 0)).toEqual([0, 0, 0, 1, 1]);
+    // So does crowding a full team, and anyone may choose a partner.
+    expect(mustTrade(split, 1, 0, { most: 3 })).toBe(true);
+    expect(mustTrade(split, 0, 1, { most: 3 })).toBe(false);
+    expect(moveToTeam(split, 1, 0, { most: 3 })).toEqual([0, 0, 0, 1, 1]);
+    expect(moveToTeam(split, 0, 1, { most: 3 }, 1)).toEqual([1, 0, 0, 1, 0]);
   });
 });

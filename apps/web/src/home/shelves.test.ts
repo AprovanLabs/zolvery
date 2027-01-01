@@ -35,6 +35,10 @@ const catalog = (n: number, make = (i: number) => game(i, i % 2 ? 1 : 2, 2)) =>
   Array.from({ length: n }, (_, i) => make(i));
 
 const slugs = (list: GameSummary[]) => list.map((g) => g.slug);
+const inPerson = (g: GameSummary, max: number, scoring: 'players' | 'teams' = 'players') => ({
+  ...g,
+  manifest: { ...g.manifest, group: { min: 2, max, start: 4, scoring: [scoring] } },
+});
 const withMeta = (g: GameSummary, meta: GameSummary['meta']) => ({ ...g, meta });
 
 it('offers ways to play when no game in a long catalog has a category', () => {
@@ -371,10 +375,9 @@ it('understands everyday searches', () => {
       category: 'logic',
       length: 'quick',
     }),
-    withMeta(named(game(3, 1, 1), 'Act It Out'), {
+    withMeta(inPerson(named(game(3, 1, 1), 'Act It Out'), 10), {
       category: 'party',
       tags: ['in-person'],
-      group: { min: 2, max: 10 },
     }),
     withMeta(named(game(4), 'Hearts'), { category: 'cards', tags: ['trick-taking'] }),
   ];
@@ -441,14 +444,17 @@ it('gives each category and tag a page', () => {
 });
 
 it('browses by group size and likeness', () => {
-  const party = withMeta(game(1, 1, 1), {
+  const party = withMeta(inPerson(game(1, 1, 1), 8), {
     category: 'party',
     tags: ['in-person'],
-    group: { min: 2, max: 8 },
   });
-  const other = withMeta(game(2, 1, 1), { ...party.meta });
+  const other = withMeta(inPerson(game(2, 1, 1), 8), { ...party.meta });
   const list = [party, game(3, 1, 1), other];
-  expect(byline(party)).toBe('2–8 players');
+  expect(byline(party)).toBe('In person · Group · 2–8 players');
+  const bare = inPerson(game(4, 1, 1), 8, 'teams');
+  expect(byline(bare)).toBe('In person · Team · 2–8 players');
+  expect(slugs(search([game(3, 1, 1), bare], 'in person'))).toEqual(['g4']);
+  expect(slugs(search([game(3, 1, 1), bare], 'team games'))).toEqual(['g4']);
   expect(slugs(browse(list, { players: 'solo' }).games)).toEqual(['g3']);
   expect(slugs(browse(list, { players: '5' }).games)).toEqual(['g1', 'g2']);
   expect(slugs(browse(list, { like: 'g1' }).games)).toEqual(['g2']);

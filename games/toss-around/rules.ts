@@ -2,17 +2,17 @@ import {
   addPoints,
   closeTurn,
   countMarks,
+  type Group,
+  type GroupDef,
   MIXED_DECK,
   type PartyRoster,
   type PartyTurn,
   partyRoster,
   promptBank,
   type Random,
-  type RosterChoice,
-  type RosterLimits,
   readMarks,
-  readRoster,
   refuse,
+  type Settings,
   seenPrompts,
 } from 'zolvery';
 import text from './prompts.txt';
@@ -20,9 +20,8 @@ import text from './prompts.txt';
 export const bank = promptBank(text, { mix: { hint: 'A little of everything', figure: 'flame' } });
 
 export type Mode = 'classic' | 'sidestep';
-export const MODES: Mode[] = ['classic', 'sidestep'];
 export const TARGETS = [3, 5, 7];
-export const LIMITS: RosterLimits = { kinds: ['teams'], min: 2, max: 2 };
+export const GROUP: GroupDef = { players: [4, 12], scoring: ['teams'], teams: 2 };
 /** Skips each team has in a round. */
 export const SKIPS = 3;
 export const STACK = 50;
@@ -58,18 +57,11 @@ export interface State {
   rounds: Round[];
 }
 
-export interface Start {
-  deck: string;
-  roster?: RosterChoice;
-  mode?: Mode;
-  target?: number;
-}
-
-export const begin = (): State => ({
+export const begin = (group: Group | undefined, settings: Settings): State => ({
   phase: 'setup',
-  roster: partyRoster({ kind: 'teams', count: 2 }),
-  mode: 'classic',
-  target: 5,
+  roster: partyRoster(group),
+  mode: settings.mode === 'sidestep' ? 'sidestep' : 'classic',
+  target: Number(settings.target),
   deck: MIXED_DECK,
   stack: [],
   rounds: [],
@@ -102,24 +94,11 @@ export const finished = (s: State) => s.roster.scores.some((n) => n >= s.target)
 export const leftIn = (s: State, deck: string, mode = s.mode) =>
   bank.count(deck, { seen: seenPrompts(s.rounds), where: fits(mode) });
 
-export function deal(s: State, arg: Start, random: Random) {
+export function deal(s: State, deck: string, random: Random) {
   if (finished(s)) refuse('The game is over');
-  const a = arg ?? ({} as Start);
-  if (typeof a.deck !== 'string' || !bank.deck(a.deck)) refuse('Pick a deck from the list');
-  if (!s.rounds.length) {
-    if (a.roster !== undefined) s.roster = readRoster(a.roster, LIMITS);
-    if (a.mode !== undefined) {
-      if (!MODES.includes(a.mode)) refuse('Pick a way to play');
-      s.mode = a.mode;
-    }
-    if (a.target !== undefined) {
-      if (!TARGETS.includes(a.target)) refuse('Pick how many points win');
-      s.target = a.target;
-    }
-  }
+  if (typeof deck !== 'string' || !bank.deck(deck)) refuse('Pick a deck from the list');
   const seen = seenPrompts(s.rounds);
   const where = fits(s.mode);
-  let deck = a.deck;
   if (bank.count(deck, { seen, where }) < FEWEST) {
     if (!s.rounds.length) refuse('That deck is used up. Pick another');
     deck = MIXED_DECK;

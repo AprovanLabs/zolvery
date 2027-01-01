@@ -1,6 +1,6 @@
 // The game page's frame: top bar, centered game, and the dialogs the bar opens.
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import { type GameDetail, profilePath } from 'zolvery/platform';
+import { type GameDetail, playersOf, profilePath } from 'zolvery/platform';
 import { type Cadence, cadenceOf, periodEnd, playsSideways } from 'zolvery/runtime';
 import { spanLeft } from '../app/format';
 import { Sideways, useSideways } from '../app/orientation';
@@ -8,7 +8,6 @@ import { filled, Slot } from '../app/registry';
 import { type Back, Link, usePath, useSearch, wayBack } from '../app/router';
 import { BarButton, Detail, Dialog, Page, Section } from '../app/ui';
 import { hasRules, learn } from './known';
-import { playersOf } from './model';
 import { type Intro, RulesDialog } from './rules';
 import { ShareDialog } from './share';
 import './play.css';
@@ -65,7 +64,7 @@ export function About({
           game.author
         )}
       </Detail>
-      {!brief && <Detail label="Players">{playersOf(game)}</Detail>}
+      {!brief && <Detail label="Players">{playersOf(m).label}</Detail>}
       {m.daily && !brief && (
         <Detail label="New game in">
           <DayLeft cadence={cadenceOf(m)} />

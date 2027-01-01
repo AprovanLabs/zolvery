@@ -5,6 +5,7 @@ import {
   Button,
   Countdown,
   Covered,
+  choiceSetting,
   countMarks,
   countOf,
   DeckPicker,
@@ -15,13 +16,10 @@ import {
   HideButton,
   MIXED_DECK,
   type Outcome,
-  PartyChoice,
-  PartyOptions,
   PartyScores,
   partyResult,
-  type RosterChoice,
-  RosterSetup,
   Row,
+  regroup,
   SoundSwitch,
   SureButton,
   seatColor,
@@ -43,8 +41,8 @@ import {
   finish,
   finished,
   fits,
+  GROUP,
   holder,
-  LIMITS,
   leftIn,
   type Mode,
   offLimits,
@@ -52,7 +50,6 @@ import {
   record,
   SECONDS,
   SKIPS,
-  type Start,
   type State,
   starter,
   swap,
@@ -64,9 +61,30 @@ import './style.css';
 export const game = defineGame({
   name: 'Toss Around',
   description: 'Describe the word and pass the screen on before the timer runs out.',
-  setup: begin,
+  settings: {
+    mode: choiceSetting(
+      'Mode',
+      [
+        { value: 'classic', label: 'Classic' },
+        { value: 'sidestep', label: 'Sidestep' },
+      ],
+      'classic',
+      "In Sidestep each card lists four more words you can't say.",
+    ),
+    target: choiceSetting(
+      'First to',
+      TARGETS.map((v) => ({ value: v, label: `${v} points` })),
+      5,
+    ),
+  },
+  setup: ({ group, settings }) => begin(group, settings),
+  group: {
+    ...GROUP,
+    hold: (s) => s.phase === 'play' && 'Finish this round first',
+    change: (s, { group }) => regroup(s.roster, group),
+  },
   moves: {
-    deal: (s, arg: Start, { random }) => deal(s, arg, random),
+    deal: (s, deck: string, { random }) => deal(s, deck, random),
     record: (s, marks: string) => record(s, marks),
     swap: (s) => swap(s),
     finish: (s) => finish(s),
@@ -75,7 +93,7 @@ export const game = defineGame({
   bot(s, { random }) {
     if (s.phase === 'play') return ['record', '1'.repeat(random.int(2, 9))];
     if (finished(s)) return ['finish'];
-    return ['deal', { deck: MIXED_DECK, target: 3 }];
+    return ['deal', MIXED_DECK];
   },
 });
 
@@ -253,9 +271,6 @@ function Round({ s, onDone }: { s: State; onDone: (marks: string) => Promise<Out
 export default function View({ state: s, seq, result, myTurn, move }: ViewProps<typeof game>) {
   const [error, setError] = useState('');
   const send = useSend((o) => setError(o.ok ? '' : o.reason));
-  const [roster, setRoster] = useState<RosterChoice>({ kind: 'teams', count: 2 });
-  const [mode, setMode] = useState<Mode>(s.mode);
-  const [target, setTarget] = useState(s.target);
   const [deck, setDeck] = useState(s.deck);
   const [picking, setPicking] = useState(false);
   const [going, setGoing] = useState<number | null>(null);
@@ -275,11 +290,11 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
   useKeepFocus(myTurn && screen !== 'play' && `${screen}${seq}`);
   const d = bank.deck(deck)!;
 
-  const start = (arg: Start) => {
+  const start = (from: string) => {
     cue('tick');
     send(async () => {
       setGoing(seq);
-      const o = await move('deal', arg);
+      const o = await move('deal', from);
       if (!o.ok) setGoing(null);
       return o;
     });
@@ -319,7 +334,7 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
         <Heading>Pick a deck</Heading>
         <DeckPicker
           bank={bank}
-          where={fits(mode)}
+          where={fits(s.mode)}
           fewest={FEWEST}
           noun="word"
           onPick={(id) => {
@@ -360,7 +375,7 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
               See final scores
             </Button>
           ) : (
-            <Button primary disabled={!myTurn} onClick={() => start({ deck: s.deck })}>
+            <Button primary disabled={!myTurn} onClick={() => start(s.deck)}>
               Next round
             </Button>
           )}
@@ -390,38 +405,26 @@ export default function View({ state: s, seq, result, myTurn, move }: ViewProps<
 
   return frame(
     <>
-      <Heading key="setup" kicker="Two teams, one screen">
+      <Heading key="setup" kicker={`Two teams · First to ${s.target}`}>
         Get ready
       </Heading>
       <div className="t-how">
         <Figure name={(d.figure || 'flame') as FigureName} size={52} />
-        <p>{HOW[mode]}</p>
+        <p>{HOW[s.mode]}</p>
         <small>
-          {mode === 'sidestep'
+          {s.mode === 'sidestep'
             ? `Each team gets ${SKIPS} skips a round. A slip uses one.`
             : `The team holding it after ${SECONDS.classic} seconds loses the round.`}
         </small>
       </div>
-      <PartyOptions>
-        <PartyChoice
-          label="Mode"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: 'classic', label: 'Classic' },
-            { value: 'sidestep', label: 'Sidestep' },
-          ]}
-        />
-        <PartyChoice label="First to" value={target} onChange={setTarget} options={TARGETS} />
-      </PartyOptions>
+      <PartyScores roster={s.roster} strip turn={starter(s)} />
       <button type="button" className="t-deck" onClick={() => setPicking(true)}>
         <span>Deck</span>
         <b>{d.name}</b>
         <span>Change</span>
       </button>
-      <RosterSetup value={roster} onChange={setRoster} limits={LIMITS} />
       <Row className="t-actions">
-        <Button primary disabled={!myTurn} onClick={() => start({ deck, roster, mode, target })}>
+        <Button primary disabled={!myTurn} onClick={() => start(deck)}>
           Start round
         </Button>
       </Row>
