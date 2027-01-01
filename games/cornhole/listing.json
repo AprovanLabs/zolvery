@@ -1,0 +1,7 @@
+{
+  "category": "sports",
+  "tags": ["aiming", "classic"],
+  "length": "quick",
+  "aliases": ["bean bag toss", "bags", "sack toss", "tailgate", "backyard game"],
+  "app": { "chat": true }
+}
