@@ -331,10 +331,43 @@ export class Canvas {
     this.fill(outset(s, -width), fill);
   }
 
+  /** The RGB pixels, without filter bytes. */
+  pixels(): Buffer {
+    const out = Buffer.allocUnsafe(this.width * this.height * 3);
+    for (let y = 0; y < this.height; y++)
+      this.data.copy(out, y * this.width * 3, y * this.stride + 1, (y + 1) * this.stride);
+    spare = this.data;
+    return out;
+  }
+
   png(): Buffer {
     // Flat art compresses well unfiltered, and a low level keeps memory down.
     const out = encodePng(this.width, this.height, this.data, 3);
     spare = this.data;
     return out;
   }
+}
+
+/** A PNG of what `draw` paints over nothing. Painting on black and on white gives each pixel's cover. */
+export function cutout(side: number, draw: (c: Canvas) => void): Buffer {
+  const on = (ground: Rgb) => {
+    const c = new Canvas(side, side, ground);
+    draw(c);
+    return c.pixels();
+  };
+  const dark = on([0, 0, 0]);
+  const light = on([255, 255, 255]);
+  const rows = Buffer.alloc((side * 4 + 1) * side);
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) {
+      const i = (y * side + x) * 3;
+      const o = y * (side * 4 + 1) + 1 + x * 4;
+      const through =
+        (light[i] - dark[i] + light[i + 1] - dark[i + 1] + light[i + 2] - dark[i + 2]) / 3;
+      const a = Math.max(0, Math.min(255, Math.round(255 - through)));
+      if (!a) continue;
+      for (let k = 0; k < 3; k++) rows[o + k] = Math.min(255, Math.round((dark[i + k] * 255) / a));
+      rows[o + 3] = a;
+    }
+  return encodePng(side, side, rows, 6, true);
 }

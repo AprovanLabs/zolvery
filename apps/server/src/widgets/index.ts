@@ -141,8 +141,20 @@ export default defineFeature({
       return { v: 1, games: found.map(({ g }) => listing(g)) };
     }
 
+    const drawn = cache<string, string>(L.pieces);
+    const pieces = (f: WidgetFrame, s: WidgetSetup, version: string) =>
+      f.sides.map((p) => {
+        const k = `${version}:${JSON.stringify(p)}`;
+        let png = drawn.get(k);
+        if (!png) {
+          png = draw.piece(p, s.art, L.pieceSide).toString('base64');
+          drawn.set(k, png);
+        }
+        return png;
+      });
+
     const picture = (f: WidgetFrame, s: WidgetSetup): WidgetPicture => ({
-      image: draw(f, s.art, L.side).toString('base64'),
+      image: draw.board(f, s.art, L.side).toString('base64'),
       rows: f.board.rows,
       cols: f.board.cols,
       taps: f.taps,
@@ -154,6 +166,10 @@ export default defineFeature({
       status: f.status,
       over: f.over,
       won: f.won,
+      up: f.up,
+      winner: f.winner,
+      scores: f.scores,
+      note: f.note,
     });
 
     async function play(g: GameSummary, was: Sealed | null, cell: number | null, stale: boolean) {
@@ -181,7 +197,12 @@ export default defineFeature({
       if (played && kept) {
         const s = kept;
         const r = played;
-        const out: WidgetState = { ...head, ...picture(r.frame, s), token: seal(r.game) };
+        const out: WidgetState = {
+          ...head,
+          ...picture(r.frame, s),
+          pieces: pieces(r.frame, s, g.version),
+          token: seal(r.game),
+        };
         if (r.before) {
           out.before = picture(r.before, s);
           out.wait = botWait({ speed: () => 'brisk' });
@@ -190,8 +211,13 @@ export default defineFeature({
       }
       const r = await startWidget(rules, g.manifest, { seed: newSeed(), day: platformDay() });
       setups.set(g.version, r.setup);
-      const out: WidgetState = { ...head, ...picture(r.frame, r.setup), token: seal(r.game) };
-      if (was || stale) out.status = 'Started a new game';
+      const out: WidgetState = {
+        ...head,
+        ...picture(r.frame, r.setup),
+        pieces: pieces(r.frame, r.setup, g.version),
+        token: seal(r.game),
+      };
+      if (was || stale) out.status = out.note = 'Started a new game';
       return out;
     }
 

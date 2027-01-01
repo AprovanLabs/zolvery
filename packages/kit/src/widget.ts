@@ -57,6 +57,11 @@ export interface WidgetView {
   flip?: boolean;
   /** A few words under the board, such as "Check!". Once over, defaults to the summary's note. */
   note?: string;
+  /**
+   * One piece that stands for each seat under the board, in seat order. Defaults to the
+   * first piece of that seat on the board, or a plain disc.
+   */
+  sides?: WidgetPiece[];
 }
 
 export interface WidgetContext extends SummaryContext {
@@ -69,6 +74,8 @@ export interface Widget<V = any> {
   art?: Record<string, PieceArt>;
   /** Lower numbers come first when choosing a game. The first is the default. */
   order?: number;
+  /** Shows the summary's `scores` beside each side's piece. */
+  scored?: boolean;
   /** Settings every widget game starts with. */
   settings?: Settings;
   view(view: V, ctx: WidgetContext): WidgetView;
@@ -104,9 +111,14 @@ export function createWidget(fn: Summarizer, widget: Widget) {
         if (typeof widget?.view !== 'function')
           throw new Error('Export defineWidget() as `widget` from summary.ts');
         const shown = widget.view(view, ctx) ?? {};
-        const own = shown.board && (shown.note !== undefined || !ctx.result) ? null : fn(view, ctx);
+        const own =
+          shown.board && !widget.scored && (shown.note !== undefined || !ctx.result)
+            ? null
+            : fn(view, ctx);
         value = {
           board: shown.board ?? own?.board,
+          sides: shown.sides,
+          scores: widget.scored ? own?.scores : undefined,
           moves: shown.moves ?? [],
           flip: shown.flip,
           note: shown.note ?? (ctx.result ? own?.note : undefined),

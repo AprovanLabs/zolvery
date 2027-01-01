@@ -513,6 +513,9 @@ export const BUDGET = {
     tokenChars: 32 * 1024,
     /** Pixels along the longer side of a board's picture. */
     side: 720,
+    /** Pixels along each side of a piece shown under the board, and pieces remembered. */
+    pieceSide: 96,
+    pieces: 128,
     /** Games whose widget is remembered, and recent boards kept for the next tap. */
     games: 1000,
     boards: 64,
