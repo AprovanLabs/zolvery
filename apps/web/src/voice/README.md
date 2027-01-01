@@ -19,10 +19,13 @@ Sign in and open a game with a [mini view](../../../../docs/mini-mode.md), such 
 - A move whose mini action has a `caution` waits for a yes and shows the reason in the pill.
 - `wording.ts` shapes labels and the help list.
 - `speech.ts` holds the `Recognizer` interface, the browser's recognition, and a native app's over the [`listen` call](../../../../docs/app-contract.md#listening).
-- `Pill.tsx`, `icons.tsx`, and `voice.css` draw the pill. Its strip keeps one height, so the game doesn't move. On a wide window it sits beside a game too tall to leave room below.
-- `Marks.tsx`, `marks.ts`, and `marks.css` point out the waiting move or the numbered options on the board. `control.aim()` says which choices, and [`zolvery/locate`](../../../../packages/kit/src/locate/index.ts) finds their targets in the frame. Unsure matches draw nothing, and the pill moves up off any target it would cover.
+- `Pill.tsx`, `icons.tsx`, and `voice.css` draw the pill. On a wide window it sits beside a game too tall to leave room below.
+- `room.ts` splits the window between the game and the pill, so the pill never covers the game. A game a little too tall is drawn smaller, and a much taller one scrolls in its own space.
+- `Marks.tsx`, `marks.ts`, and `marks.css` point out the waiting move or the numbered options on the board. `control.aim()` says which choices, and [`zolvery/locate`](../../../../packages/kit/src/locate/index.ts) finds their targets in the frame. Unsure matches draw nothing.
 - `state.ts` keeps consent and preferences on the device.
 
 ## Supporting a game
 
 Add a mini view. `scripts/voice.test.ts` then checks that its moves can be offered. Real-time, group, and online-only games are left out, and so are online tables.
+
+`pnpm voice-survey [slug] --show` reports, after `pnpm build`, how many moves can be highlighted and where each one lands. Clear labels on a game's controls and in its mini view help. `--save file` keeps what was sampled and `--from file` measures it again.

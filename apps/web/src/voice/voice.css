@@ -1,20 +1,59 @@
-/* Voice control: a strip of fixed height under the game, and the pill inside it. */
+/* Voice control: a strip under the game, and the pill inside it. */
 .voice-dock {
   --voice-soft: #34343a;
   --voice-dim: #b4b4bd;
-  position: sticky;
-  bottom: 0;
+  --voice-foot: max(12px, env(safe-area-inset-bottom));
+  position: relative;
   z-index: 5;
   flex: none;
   container-type: inline-size;
   width: 100%;
   max-width: 640px;
-  --voice-foot: max(12px, env(safe-area-inset-bottom));
-  height: calc(72px + var(--voice-foot));
+  min-height: calc(72px + var(--voice-foot));
+  padding: 8px 8px var(--voice-foot);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   pointer-events: none;
 }
 .voice-dock[data-typed] {
-  height: calc(116px + var(--voice-foot));
+  min-height: calc(116px + var(--voice-foot));
+}
+/* While a match runs, the game and the strip share the window without overlapping. */
+.page:has(> .play > .play-main > .voice-dock[data-split]) {
+  height: 100dvh;
+}
+.play:has(> .play-main > .voice-dock[data-split]) {
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+}
+.play .play-main:has(> .voice-dock[data-split]) {
+  min-height: 0;
+  padding-bottom: 0;
+}
+.play-stage:has(+ .voice-dock[data-split]) {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  justify-content: safe center;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.play-stage:has(+ .voice-dock[data-split]) > * {
+  flex: none;
+}
+.voice-dock[data-split] {
+  padding-top: 0;
+}
+.voice-dock[data-split] .voice-hold {
+  flex: none;
+}
+.voice-dock[data-split] .voice-opts,
+.voice-dock[data-split] .voice-list {
+  max-height: max(120px, 32dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 /* Beside a game too tall to leave room underneath. */
 .play-main:has(> .voice-dock[data-beside]) {
@@ -44,8 +83,6 @@
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
 }
 .voice-hold {
-  position: absolute;
-  inset: auto 8px var(--voice-foot);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -356,6 +393,68 @@
   border-radius: var(--radius);
   background: var(--soft);
   font-weight: 500;
+}
+
+/* Phones keep more of the window for the game. */
+@media (max-width: 899px) {
+  .play:not([data-sideways]) .play-main:has(> .voice-dock[data-split]) {
+    padding-top: 6px;
+  }
+  .play-stage:has(+ .voice-dock[data-split]) {
+    justify-content: flex-start;
+  }
+  .voice-dock {
+    --voice-foot: max(8px, env(safe-area-inset-bottom));
+    min-height: calc(68px + var(--voice-foot));
+  }
+  .voice-dock[data-typed] {
+    min-height: calc(112px + var(--voice-foot));
+  }
+  .voice-face {
+    padding: 7px 8px 7px 7px;
+    font-size: 15px;
+  }
+  .voice-pill .voice-tap {
+    padding: 7px 15px 7px 8px;
+  }
+  .voice-badge,
+  .voice-ring {
+    width: 32px;
+    height: 32px;
+  }
+  .voice-row {
+    gap: 8px;
+  }
+  .voice-text {
+    gap: 2px;
+  }
+  .voice-pill[data-kind="ask"] .voice-face {
+    padding: 8px;
+  }
+  .voice-col {
+    gap: 7px;
+  }
+  .voice-col > .voice-row .voice-badge {
+    width: 28px;
+    height: 28px;
+  }
+  .voice-col > .voice-row .voice-act {
+    min-height: 32px;
+  }
+  .voice-opts {
+    gap: 5px;
+  }
+  .voice-pill .voice-opt {
+    min-height: 36px;
+    padding: 5px 12px 5px 7px;
+    border-radius: 11px;
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  .voice-list {
+    gap: 3px;
+    font-size: 13.5px;
+  }
 }
 
 @keyframes voice-in {

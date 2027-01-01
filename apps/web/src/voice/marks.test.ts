@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { arrange, arrowPath, isDark, liftFor, numberAt, outline, spotsOf, union } from './marks';
+import { arrange, arrowPath, isDark, numberAt, outline, spotsOf, union } from './marks';
 
 const at = (x: number, y: number, w = 44, h = w, r = 0) => ({ x, y, w, h, r, turn: 0, light: 1 });
 
@@ -42,14 +42,4 @@ it('sizes outlines, numbers, and arrows', () => {
   expect(isDark(0.4)).toBe(true);
   expect(union([at(0, 0), at(100, 50)])).toMatchObject({ x: 0, y: 0, w: 144, h: 94 });
   expect(union([at(0, 0), null])).toBeNull();
-});
-
-it('lifts the pill clear of targets', () => {
-  const pill = { x: 50, y: 500, w: 300, h: 100 };
-  expect(liftFor(pill, [at(100, 100)], 60)).toBe(0);
-  expect(liftFor(pill, [at(100, 520)], 60)).toBe(90);
-  // Past a second target just above the first.
-  expect(liftFor(pill, [at(100, 520), at(100, 450)], 60)).toBe(160);
-  // Beside the pill nothing moves.
-  expect(liftFor(pill, [at(380, 520)], 60)).toBe(0);
 });

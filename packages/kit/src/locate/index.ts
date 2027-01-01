@@ -1,7 +1,8 @@
 // Finds on the full board what a mini view's moves touch.
 import type { MiniAction, MiniDescription } from '../runtime/mini/describe';
 import type { MiniFrame } from '../runtime/mini/layout';
-import { grouped, type Mapping, sameAs } from './same';
+import { byMention, byMove, nearTo, screenOf } from './near';
+import { grouped, sameAs } from './same';
 import { partOf, type Target, targetsOf } from './targets';
 import type { Sighting } from './wire';
 
@@ -27,9 +28,15 @@ const STAYS =
 /** Names a stretch of the board, such as "rows 1 to 3". */
 const STRETCH = /\b(rows|columns|cols)\s+\d+\s*(to|-|–|through)\s*\d+/i;
 
+const GOES =
+  /^(move|walk|step|slide|jump|hop|go|run|fly|sail|swim|drive|march|advance|leap|push|pull|shift|send)\b/i;
+
 function travels(a: MiniAction, [from, to]: Target[]) {
-  if (!to || from.kind !== 'cell' || to.kind !== 'cell' || from.part !== to.part) return false;
-  return !!from.full && TRAVEL.has(a.icon ?? '') && !STAYS.test(a.label);
+  if (!to || from.kind !== to.kind || from.part !== to.part) return false;
+  if (!TRAVEL.has(a.icon ?? '') || STAYS.test(a.label)) return false;
+  if (from.kind === 'spot')
+    return a.icon === 'attack' ? /\bto\b/i.test(a.label) : GOES.test(a.label);
+  return from.kind === 'cell' && !!from.full;
 }
 
 /** The two farthest apart of some cells, which bound them all. */
@@ -45,16 +52,26 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
   const groups = grouped(seen);
   const by = new Map<number, Target>();
   for (const p of parts) for (const t of p.targets) by.set(t.t, t);
-  const maps = new Map<number, Mapping>();
-  const mapOf = (i: number) => {
-    let m = maps.get(i);
-    if (!m) {
-      m = parts[i] ? sameAs(parts[i], seen, groups) : new Map();
-      maps.set(i, m);
-    }
+  const sc = screenOf(seen, groups);
+  const taken = new Set<number>();
+  const sure = new Set<number>();
+  const maps = parts.map((p) => {
+    const m = sameAs(p, seen, groups);
+    for (const t of m.keys()) sure.add(t);
+    for (const i of m.values()) taken.add(i);
     return m;
-  };
-  const spot = (t: number) => mapOf(partOf(t)).get(t);
+  });
+  // Boards claim their cells before looser parts look for names.
+  const order = parts
+    .map((_, i) => i)
+    .sort((x, y) => +(parts[x].kind === 'choices') - +(parts[y].kind === 'choices'));
+  for (const i of order) maps[i] = nearTo(parts[i], sc, maps[i], taken);
+  const spot = (t: number) => maps[partOf(t)]?.get(t);
+  const uses = new Map<number, number>();
+  for (const a of desc.actions) for (const t of a.targets) uses.set(t, (uses.get(t) ?? 0) + 1);
+  const starts = new Map<number, number>();
+  for (const a of desc.actions)
+    if (a.targets.length) starts.set(a.targets[0], (starts.get(a.targets[0]) ?? 0) + 1);
 
   // Cells that all make the same move, such as a column pieces drop into.
   let alike: Map<string, Set<number>> | undefined;
@@ -73,12 +90,20 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
 
   return (a, targets, set) => {
     const list = [...new Set(targets)];
-    if (!list.length || a.kind === 'range') return null;
+    if (a.kind === 'range') return null;
+    const named = (): Found | null => {
+      if (a.kind !== 'move' || set) return null;
+      const i = byMove(a.label, sc);
+      return i === null ? null : { at: [[i]] };
+    };
+    if (!list.length) return named();
 
     if (a.kind === 'enter') {
       // An entry has no one target, so the whole keypad stands for it.
-      const keys = groups[seen.spots[spot(list[0]) ?? -1]?.group ?? -1];
-      if (!keys || list.some((t) => spot(t) === undefined)) return null;
+      const first = spot(list[0]);
+      if (first === undefined || list.some((t) => spot(t) === undefined)) return null;
+      const g = seen.spots[first].group;
+      const keys = seen.groups[g].kind === 'keys' ? groups[g] : [...maps[partOf(list[0])].values()];
       const edge = (f: (i: number) => number) => keys.reduce((m, i) => (f(i) < f(m) ? i : m));
       const s = seen.spots;
       const ends = [
@@ -100,15 +125,45 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
         // Only a filled block, and not most of the board, is one thing to point at.
         if (rows * cols !== cells.length || cells.length > board / 2) return null;
         const ends = corners(cells).map((c) => spot(c.t));
-        return ends.every((i) => i !== undefined) ? { at: [ends as number[]] } : null;
+        if (ends.every((i) => i !== undefined)) return { at: [ends as number[]] };
+        // On screen the block may be a single control.
+        const said = new Set(cells.map((c) => byMention(a.label, c.label, sc)));
+        const [one] = said;
+        return said.size === 1 && one !== null ? { at: [[one]] } : null;
       }
+    }
+
+    if (a.kind === 'move' && !set && list.length === 1 && !sure.has(list[0])) {
+      // A control that says exactly what the move does beats a looser guess.
+      const exact = named();
+      if (exact) return exact;
     }
 
     const at: number[] = [];
     const used: Target[] = [];
-    for (const t of list) {
+    let missed = 0;
+    for (const [n, t] of list.entries()) {
       const i = spot(t);
-      if (i === undefined) return null;
+      if (i === undefined) {
+        if (list.length === 1) {
+          const t0 = by.get(t);
+          const m = a.kind === 'move' && t0 ? byMention(a.label, t0.label, sc) : null;
+          return m === null ? null : { at: [[m]] };
+        }
+        // A later step that many moves share, such as a confirming button, may
+        // be left out when the first step alone tells this move apart.
+        if (
+          n > 0 &&
+          !set &&
+          (uses.get(t) ?? 0) >= 3 &&
+          starts.get(list[0]) === 1 &&
+          by.get(t)?.kind !== 'cell'
+        ) {
+          missed++;
+          continue;
+        }
+        return null;
+      }
       if (at.includes(i)) continue;
       at.push(i);
       used.push(by.get(t)!);
@@ -121,7 +176,7 @@ export function locate(frame: MiniFrame, desc: MiniDescription, seen: Sighting):
       STRETCH.test(a.label)
     )
       return { at: [at] };
-    const go = !set && a.kind === 'move' && travels(a, used);
+    const go = !set && !missed && a.kind === 'move' && travels(a, used);
     return { at: at.map((i) => [i]), ...(go ? { travels: true } : {}) };
   };
 }

@@ -77,6 +77,13 @@ test.describe('voice control', () => {
       .click();
     await expect(pill()).toBeVisible();
   };
+  /** Whether the pill stays out of the space the game has. */
+  const apart = () =>
+    expect.poll(async () => {
+      const f = (await page.locator('.play-stage').boundingBox())!;
+      const p = (await pill().boundingBox())!;
+      return f.y + f.height <= p.y + 1 || f.x + f.width <= p.x + 1;
+    });
   const sq = (name: string) =>
     page.frameLocator('iframe').getByRole('button', { name: new RegExp(`^${name}(,|$)`) });
 
@@ -114,10 +121,11 @@ test.describe('voice control', () => {
 
     await say('knight');
     await expect(pill()).toContainText('Which one?');
-    expect(await frame.boundingBox()).toEqual(before);
+    await apart().toBe(true);
     expect(await fits(page)).toBe(true);
     await say('the first one');
     await expect(pill()).toHaveAttribute('data-kind', 'done');
+    await expect.poll(() => frame.boundingBox()).toEqual(before);
     await expect(sq('e2')).toHaveAccessibleName('e2, white pawn');
     await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(/Your turn/, {
       timeout: 15_000,
@@ -196,16 +204,49 @@ test.describe('voice control', () => {
       timeout: 15_000,
     });
 
-    // A short window puts the pill over the bottom of the board.
-    const { width } = page.viewportSize()!;
-    await page.setViewportSize({ width: Math.min(width, 400), height: 420 });
+    // A small phone fits the board above the pill.
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.waitForTimeout(600);
+    await say('knight');
+    await expect(page.locator('.voice-num').first()).toBeVisible();
+    await apart().toBe(true);
+    await clear().toBe(true);
+    await say('cancel');
+    await expect(marks).toHaveCount(0);
+
+    // A window too short for the board scrolls the target into view.
+    await page.setViewportSize({ width: 375, height: 400 });
     await page.waitForTimeout(600);
     await say('move my pawn to e4');
     await expect(marks).toHaveCount(2);
     await over(marks.first(), 'e2').toBe(true);
     await clear().toBe(true);
+    await apart().toBe(true);
+    await expect(page.locator('.voice-mark[data-to]')).toBeInViewport();
     await say('yes');
     await expect(sq('e4')).toHaveAccessibleName('e4, white pawn');
+  });
+
+  test('keeps the pill below the game on a small phone @phone', async () => {
+    await microphone();
+    await page.setViewportSize({ width: 375, height: 667 });
+    await open('/play/tic-tac-toe?mode=local');
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    await apart().toBe(true);
+    await say('what can I say');
+    await expect(pill().locator('.voice-list')).toBeVisible();
+    await apart().toBe(true);
+    await expect
+      .poll(async () => {
+        const f = (await page.locator('iframe').boundingBox())!;
+        const p = (await pill().boundingBox())!;
+        return f.y + f.height <= p.y + 1;
+      })
+      .toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
+      true,
+    );
   });
 
   test('takes typed commands in a match the server runs', async () => {

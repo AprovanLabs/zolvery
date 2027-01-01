@@ -7,6 +7,7 @@
   width: 0;
   height: 0;
   overflow: visible;
+  transform-origin: 0 0;
   pointer-events: none;
 }
 .voice-marks > div {
@@ -59,15 +60,17 @@
   opacity: 0.35;
 }
 .voice-num {
+  /* Stays readable over a game drawn smaller. */
+  --grow: calc(max(var(--k, 1), 0.8) / var(--k, 1));
   position: absolute;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: calc(26px * var(--grow));
+  height: calc(26px * var(--grow));
   border-radius: 50%;
   background: #18181b;
   color: #fff;
-  font-size: 15px;
+  font-size: calc(15px * var(--grow));
   font-weight: 750;
   line-height: 1;
   box-shadow:

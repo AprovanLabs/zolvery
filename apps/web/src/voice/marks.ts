@@ -155,25 +155,3 @@ export function arrowPath(a: Box, z: Box): { line: string; head: string } | null
     head: `M${pt(barb(-0.65))} L${pt(q)} L${pt(barb(0.65))}`,
   };
 }
-
-const overlap = (a: Box, b: Box, gap = 0) =>
-  Math.max(0, Math.min(a.x + a.w, b.x + b.w + gap) - Math.max(a.x, b.x - gap)) *
-  Math.max(0, Math.min(a.y + a.h, b.y + b.h + gap) - Math.max(a.y, b.y - gap));
-
-/**
- * How far up to move the pill so it covers none of the targets. `pill` and
- * `targets` are in window pixels, and `top` is the highest the pill may go.
- */
-export function liftFor(pill: Box, targets: Box[], top: number, gap = 10): number {
-  const covered = (up: number) =>
-    targets.reduce((n, t) => n + overlap({ ...pill, y: pill.y - up }, t, gap - 1), 0);
-  if (!covered(0)) return 0;
-  const most = Math.max(0, pill.y - top);
-  // Just above each target, then the top of the window.
-  const tries = [...targets.map((t) => pill.y + pill.h - (t.y - gap)), most]
-    .filter((up) => up > 0 && up <= most)
-    .sort((a, b) => a - b);
-  const free = tries.find((up) => !covered(up));
-  if (free !== undefined) return Math.round(free);
-  return Math.round([0, ...tries].reduce((best, up) => (covered(up) < covered(best) ? up : best)));
-}
