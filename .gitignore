@@ -8,3 +8,5 @@ playwright-report/
 deploy/*.env
 deploy/backups/
 deploy/.backup.lock
+client_secret*.json
+AuthKey_*.p8

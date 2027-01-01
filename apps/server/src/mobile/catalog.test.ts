@@ -22,12 +22,13 @@ import {
   TERMS_VERSION,
 } from 'zolvery/platform';
 import { builtCatalog } from '../core/catalog';
+import { appleTeam } from '../core/jwt';
 import { testServer } from '../core/testing';
 import { arena } from '../matches/testing';
 import moderation from '../moderation';
 import tables from '../tables';
 import { rally } from '../tables/testing';
-import mobile, { appleTeam } from '.';
+import mobile from '.';
 
 const group = defineGame({
   ...rally,

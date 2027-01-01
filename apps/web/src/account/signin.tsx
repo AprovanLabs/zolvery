@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type Account, authPath, hasAccount } from 'zolvery/platform';
+import { type Account, authPath, hasAccount, providerNames } from 'zolvery/platform';
 import { useApi, useSession } from '../app/api';
 import { Slot } from '../app/registry';
 import { Link, navigate } from '../app/router';
@@ -11,6 +11,9 @@ const ERRORS: Record<string, string> = {
   expired: 'That sign-in took too long or was opened in another tab. Try again.',
   cancelled: "Sign-in didn't finish. Try again when you're ready.",
   unverified: 'Verify your email address, then sign in again.',
+  unlinked:
+    "That email already has an account we couldn't connect. Sign in the way you did before.",
+  mismatch: 'You confirmed with a different account. Try again with the one you use for Zolvery.',
   busy: 'Lots of people are signing in. Try again in a moment.',
   failed: "We couldn't sign you in. Try again.",
   settled: 'That email has no unfinished deletion. Nothing was removed.',
@@ -27,7 +30,7 @@ const pick = (map: Record<string, string>, key: string | null) =>
   key && Object.hasOwn(map, key) ? map[key] : null;
 
 export function SignIn() {
-  const { actor, signIn } = useSession();
+  const { actor, signIn, providers = [] } = useSession();
   const next = nextPath();
   const error = pick(ERRORS, query('error'));
   const done = pick(DONE, query('done'));
@@ -91,7 +94,7 @@ export function SignIn() {
         }
         action={
           <a className="btn btn-primary" href={authPath(next)}>
-            {error ? 'Try again' : 'Continue with email'}
+            {error ? 'Try again' : `Continue with ${providerNames(providers, 'email')}`}
           </a>
         }
       >

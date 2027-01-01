@@ -9,11 +9,11 @@ import {
   type JsonWebKey,
   type KeyObject,
   randomBytes,
-  sign,
 } from 'node:crypto';
 import { APP_ICONS, type PushMessage } from 'zolvery/platform';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
+import { es256 } from '../core/jwt';
 import type { Alert, Delivery, Device, Transport } from './service';
 
 const b64 = (b: Uint8Array | string) => Buffer.from(b).toString('base64url');
@@ -92,13 +92,6 @@ export interface Signer {
 }
 
 const HOUR = 3600_000;
-
-/** A JSON Web Token signed with ES256, as push services ask for. */
-export function es256(header: object, claims: object, key: KeyObject): string {
-  const part = (o: object) => b64(JSON.stringify(o));
-  const signed = `${part(header)}.${part(claims)}`;
-  return `${signed}.${b64(sign('sha256', Buffer.from(signed), { key, dsaEncoding: 'ieee-p1363' }))}`;
-}
 
 /** `subject` is a `mailto:` or https address where push services can reach the operator. */
 export function signer(stored: string, subject: string, now = Date.now): Signer {

@@ -1,13 +1,47 @@
 import type { IncomingMessage } from 'node:http';
-import { type Actor, type AuthRedirect, can, GUEST, safeNext } from 'zolvery/platform';
-import { billing, defineFeature, GUEST_PLAYERS, PLAYERS, SESSIONS } from '../core/app';
+import {
+  type Actor,
+  type AuthRedirect,
+  can,
+  GUEST,
+  HANDOFF,
+  IOS_AGENT,
+  type SignInProvider,
+  safeNext,
+} from 'zolvery/platform';
+import {
+  billing,
+  defineFeature,
+  GUEST_PLAYERS,
+  OFFERED_PROVIDERS,
+  PLAYERS,
+  SESSIONS,
+} from '../core/app';
 import { FAKE_PREFIX, fakeIssuer, type Identity, type Issuer } from '../core/auth';
 import { BUDGET, checkDev, isLoopback } from '../core/config';
 import { type Ctx, type Handler, HttpError, Reply } from '../core/http';
 import { openJournal } from '../core/journal';
 import { crowded, limiter } from '../core/limit';
-import { CALLBACK_PATH, cognitoConfig, cognitoIssuer, UnverifiedEmail } from './cognito';
-import { cookies, FLOW_MS, type Flow, flowSealer, isLocal, same } from './flow';
+import { appleConfig, appleRelease } from './apple';
+import {
+  CALLBACK_PATH,
+  cognitoConfig,
+  cognitoIssuer,
+  signInProviders,
+  UnverifiedEmail,
+} from './cognito';
+import {
+  cookies,
+  FLOW_MS,
+  type Flow,
+  HANDOFF_MS,
+  type Handoff,
+  holding,
+  isLocal,
+  type Purpose,
+  same,
+  sealer,
+} from './flow';
 import {
   BeingDeleted,
   createPlayers,
@@ -57,7 +91,20 @@ export default defineFeature({
       (await app.store.get("SELECT 1 FROM players WHERE substr(subject, 1, 5) != 'fake:' LIMIT 1"))
     )
       throw new Error('ZOLVERY_DEV cannot run against a database with real accounts');
-    app.issuer = dev ? fakeIssuer('/signin/dev') : cognito && cognitoIssuer(cognito);
+    const providers = signInProviders(config.env.SIGN_IN_PROVIDERS);
+    const apple = appleConfig(config.env);
+    if (!dev && providers.length) {
+      if (!cognito?.socialId) throw new Error('SIGN_IN_PROVIDERS needs COGNITO_SOCIAL_CLIENT_ID');
+      if (providers.includes('apple') && !apple)
+        throw new Error('SIGN_IN_PROVIDERS with apple needs the APPLE_SIGNIN_ settings');
+    }
+    app.issuer = dev
+      ? { ...fakeIssuer('/signin/dev'), providers }
+      : cognito &&
+        cognitoIssuer(cognito, undefined, {
+          providers,
+          apple: apple ? appleRelease(apple) : undefined,
+        });
 
     const journal = openJournal(config.dataDir);
     app.every(3600_000, journal.compact);
@@ -88,7 +135,10 @@ export default defineFeature({
     });
 
     const jar = cookies(secure);
-    const sealer = flowSealer();
+    const flows = sealer<Flow>();
+    const tickets = sealer<{ purpose: Purpose; from: string }>();
+    const waiting = holding<Identity>(FLOW_MS);
+    const collected = holding<Handoff & { purpose: Purpose; outcome: Outcome }>(HANDOFF_MS);
     // Development may be served through Vite on another port, so its addresses stay relative.
     const callback = (dev ? '' : config.origin) + CALLBACK_PATH;
     let exchanging = 0;
@@ -242,44 +292,75 @@ export default defineFeature({
       if (!app.issuer) throw new HttpError(503, "Sign-in isn't available right now");
       return app.issuer;
     };
-    /** With `remove` and no id, the flow finishes a removal the issuer missed. */
-    const begin = (
-      ctx: Ctx,
-      next: string,
-      remove?: { id?: string; email: string },
-      guest?: string,
-    ) => {
+    type Extra = Pick<Flow, 'retried' | 'plain' | 'handoff' | 'held'>;
+    const fresh = ({ next, remove, finish, guest }: Purpose, extra: Extra = {}): Flow => ({
+      state: token(),
+      verifier: token(),
+      nonce: token(),
+      next,
+      remove,
+      ...(guest ? { guest } : {}),
+      ...(finish ? { finish } : {}),
+      ...extra,
+    });
+    const carried = ({ plain, handoff }: Flow): Extra => ({
+      ...(plain ? { plain } : {}),
+      ...(handoff ? { handoff } : {}),
+    });
+    const keep = (ctx: Ctx, flow: Flow) => jar.set(ctx.res, 'flow', flows.seal(flow), FLOW_MS);
+    /** Starts a trip to the issuer. */
+    const start = (ctx: Ctx, flow: Flow, email = '', provider?: SignInProvider) => {
       const from = issuer();
-      const flow: Flow = {
-        state: token(),
-        verifier: token(),
-        nonce: token(),
-        next,
-        remove: remove?.id,
-        ...(guest ? { guest } : {}),
-        ...(remove && !remove.id ? { finish: true as const } : {}),
-      };
-      jar.set(ctx.res, 'flow', sealer.seal(flow), FLOW_MS);
+      keep(ctx, flow);
       return from.authorizeUrl({
         state: flow.state,
         challenge: hash(flow.verifier),
         redirectUri: callback,
         nonce: flow.nonce,
-        remove: remove && { email: remove.email },
+        remove: flow.remove || flow.finish ? { email } : undefined,
+        provider,
+        plain: flow.plain,
       });
     };
-    const fail = (error: string, next = '/') =>
-      redirect(`/signin?${new URLSearchParams({ error, ...(next === '/' ? {} : { next }) })}`);
+
+    const offered = () => !!app.issuer?.providers?.length;
+    const agent = (req: IncomingMessage) => req.headers['user-agent'] ?? '';
+    const canHand = (req: IncomingMessage) => agent(req).split(' ').includes(HANDOFF.agent);
+    /** Whether this phone app signs in through the system's browser sheet. */
+    const hands = (req: IncomingMessage) => offered() && canHand(req);
+    /** A phone app that can't open that sheet gets email sign-in alone. */
+    const plainFor = (req: IncomingMessage) =>
+      offered() && agent(req).includes(IOS_AGENT) && !canHand(req);
+    app.services.provide(OFFERED_PROVIDERS, (req) =>
+      plainFor(req) ? [] : [...(app.issuer?.providers ?? [])],
+    );
+    const sessionOf = (req: IncomingMessage) => hash(jar.get(req, 'session') ?? '');
+
+    const begin = (ctx: Ctx, purpose: Purpose, email = '') => {
+      issuer();
+      // Deleting may visit Apple even after outside providers are turned off.
+      const outside = !!apple && !!(purpose.remove || purpose.finish);
+      if (hands(ctx.req) || (outside && canHand(ctx.req)))
+        return `${HANDOFF.start}?${new URLSearchParams({
+          ticket: tickets.seal({ purpose, from: sessionOf(ctx.req) }),
+        })}`;
+      return start(ctx, fresh(purpose, plainFor(ctx.req) ? { plain: true } : {}), email);
+    };
+    const failed = (error: string, next = '/') =>
+      `/signin?${new URLSearchParams({ error, ...(next === '/' ? {} : { next }) })}`;
+    const fail = (error: string, next = '/') => redirect(failed(error, next));
+    const toApp = (q: Record<string, string>) =>
+      redirect(`${HANDOFF.callback}?${new URLSearchParams(q)}`);
 
     route('GET /api/auth/signin', async (ctx) => {
       const next = safeNext(ctx.url.searchParams.get('next'));
       if (!app.issuer) return fail('unavailable');
       const guest = ctx.actor.guest ? ctx.actor.id! : (await visitor(ctx.req))?.id;
-      return redirect(begin(ctx, next, undefined, guest));
+      return redirect(begin(ctx, { next, guest }));
     });
     // Only removes an identity whose owner already deleted their account.
     route('GET /api/auth/finish', (ctx) =>
-      app.issuer ? redirect(begin(ctx, '/', { email: '' })) : fail('unavailable'),
+      app.issuer ? redirect(begin(ctx, { next: '/', finish: true })) : fail('unavailable'),
     );
     const settle = async (who: Identity) => {
       try {
@@ -297,47 +378,172 @@ export default defineFeature({
       return redirect('/signin?done=deleted');
     };
 
-    route(`GET ${CALLBACK_PATH}`, async (ctx) => {
-      const q = ctx.url.searchParams;
-      const flow = sealer.open(jar.get(ctx.req, 'flow'));
-      if (!flow || !app.issuer || !same(q.get('state') ?? '', flow.state)) return fail('expired');
-      jar.set(ctx.res, 'flow', '');
-      const code = q.get('code');
-      const back = (error: string) =>
-        flow.remove ? redirect(`/account?error=${error}`) : fail(error, flow.next);
-      if (q.has('error') || !code) return back('cancelled');
-      if (exchanging >= BUDGET.auth.exchanges) return back('busy');
+    type Outcome = { who: Identity } | { error: string };
+    const refusal = (flow: Purpose, error: string) =>
+      flow.remove ? `/account?error=${error}` : failed(error, flow.next);
+
+    /** Hands the outcome of a trip to whoever began it. */
+    const deliver = (ctx: Ctx, flow: Flow, outcome: Outcome) => {
+      if (flow.handoff) {
+        const { next, remove, finish, guest } = flow;
+        const purpose = { next, remove, finish, guest };
+        return toApp({ code: collected.put({ ...flow.handoff, purpose, outcome }) });
+      }
+      return conclude(ctx, flow, outcome);
+    };
+
+    /** The player deleting their account. The browser sheet holds no session to ask. */
+    const remover = async (ctx: Ctx, flow: Flow) => {
+      const p = flow.handoff ? await players.row(flow.remove!) : await current(ctx.req);
+      return p && p.id === flow.remove ? p : undefined;
+    };
+    /** Whether a removal that came back may go ahead. */
+    const removable = async (ctx: Ctx, flow: Flow, who: Identity) => {
+      if (flow.remove) return (await remover(ctx, flow))?.subject === who.subject;
+      if (!flow.finish) return false;
+      try {
+        await players.finish(who.subject);
+      } catch {
+        return false;
+      }
+      return players.owes(who.subject);
+    };
+
+    /** Runs an exchange within the limits, or says why it can't. */
+    async function limited<T>(
+      ctx: Ctx,
+      work: () => Promise<T>,
+    ): Promise<{ value: T } | { error: string }> {
+      if (exchanging >= BUDGET.auth.exchanges) return { error: 'busy' };
       try {
         signIns(ctx.req);
       } catch {
-        return back('busy');
+        return { error: 'busy' };
       }
       const release = holdExchange(ctx.req);
-      if (!release) return back('busy');
-
-      let who: Identity;
+      if (!release) return { error: 'busy' };
       exchanging++;
       try {
-        who = await app.issuer.exchange({
+        return { value: await work() };
+      } catch (e) {
+        if (e instanceof UnverifiedEmail) return { error: 'unverified' };
+        console.error('Sign-in failed:', (e as Error).message);
+        return { error: 'failed' };
+      } finally {
+        exchanging--;
+        release();
+      }
+    }
+
+    route(`GET ${CALLBACK_PATH}`, async (ctx) => {
+      const q = ctx.url.searchParams;
+      const flow = flows.open(jar.get(ctx.req, 'flow'));
+      const from = app.issuer;
+      if (!flow || !from || !same(q.get('state') ?? '', flow.state)) return fail('expired');
+      const code = q.get('code');
+      const end = (outcome: Outcome) => {
+        jar.set(ctx.res, 'flow', '');
+        return deliver(ctx, flow, outcome);
+      };
+      const back = (error: string) => end({ error });
+
+      if (flow.held) {
+        const who = waiting.take(flow.held);
+        if (!who?.release) return back('expired');
+        if (q.has('error') || !code) return back('cancelled');
+        const release = who.release;
+        const got = await limited(ctx, () =>
+          release.exchange({ code, redirectUri: callback, nonce: flow.nonce }),
+        );
+        if ('error' in got) return back(got.error);
+        const cut = got.value;
+        if (!cut) return back('mismatch');
+        const remove = who.remove!;
+        return end({
+          who: {
+            ...who,
+            release: undefined,
+            // The issuer's record goes last, so a failure here can be finished later.
+            remove: async () => {
+              await cut();
+              await remove();
+            },
+          },
+        });
+      }
+
+      const why = q.has('error') ? from.explain?.(q.get('error_description') ?? '') : undefined;
+      if (why && 'retry' in why && !flow.retried && !flow.plain) {
+        const p = flow.remove ? await remover(ctx, flow) : undefined;
+        if (flow.remove && !p) {
+          if (flow.handoff) return back('expired');
+          jar.set(ctx.res, 'flow', '');
+          return fail('expired');
+        }
+        const again = fresh(flow, { ...carried(flow), retried: true });
+        return redirect(start(ctx, again, p?.email, why.retry));
+      }
+      if (why) return back('error' in why ? why.error : 'failed');
+      if (q.has('error') || !code) return back('cancelled');
+      const got = await limited(ctx, () =>
+        from.exchange({
           code,
           verifier: flow.verifier,
           redirectUri: callback,
           nonce: flow.nonce,
           remove: !!flow.remove || !!flow.finish,
-        });
-      } catch (e) {
-        if (e instanceof UnverifiedEmail) return back('unverified');
-        console.error('Sign-in failed:', (e as Error).message);
-        return back('failed');
-      } finally {
-        exchanging--;
-        release();
+          plain: flow.plain,
+        }),
+      );
+      if ('error' in got) return back(got.error);
+      const who = got.value;
+      if (who.release && who.remove && (await removable(ctx, flow, who))) {
+        const next = fresh(flow, { ...carried(flow), held: waiting.put(who) });
+        keep(ctx, next);
+        return redirect(
+          who.release.authorizeUrl({ state: next.state, redirectUri: callback, nonce: next.nonce }),
+        );
       }
+      return end({ who });
+    });
+
+    // The phone app opens this in the system's browser sheet.
+    route(`GET ${HANDOFF.start}`, async (ctx) => {
+      const q = ctx.url.searchParams;
+      const ticket = tickets.open(q.get('ticket'));
+      const challenge = q.get('challenge') ?? '';
+      if (!ticket || !app.issuer || !/^[\w-]{43}$/.test(challenge))
+        return toApp({ error: 'expired' });
+      const p = ticket.purpose.remove ? await players.row(ticket.purpose.remove) : undefined;
+      if (ticket.purpose.remove && !p) return toApp({ error: 'expired' });
+      const handoff = { challenge, from: ticket.from };
+      return redirect(start(ctx, fresh(ticket.purpose, { handoff }), p?.email));
+    });
+    // The phone app's web view collects the outcome here.
+    route(`GET ${HANDOFF.finish}`, (ctx) => {
+      const q = ctx.url.searchParams;
+      const got = collected.take(q.get('code'));
+      if (
+        !got ||
+        !same(hash(q.get('verifier') ?? ''), got.challenge) ||
+        !same(sessionOf(ctx.req), got.from)
+      )
+        return fail('expired');
+      return conclude(ctx, got.purpose, got.outcome);
+    });
+
+    async function conclude(ctx: Ctx, flow: Purpose, outcome: Outcome) {
+      const back = (error: string) => redirect(refusal(flow, error));
+      if ('error' in outcome) return back(outcome.error);
+      const { who } = outcome;
+      // Arrives only when the removal looked refused before the second trip.
+      const unreleased = !!who.release;
 
       if (flow.remove) {
         const p = await current(ctx.req);
         if (!p || p.id !== flow.remove) return fail('expired');
         if (p.subject !== who.subject) return back('mismatch');
+        if (unreleased) return back('failed');
         try {
           await players.remove(p.id, !!who.remove);
         } catch (e) {
@@ -353,7 +559,10 @@ export default defineFeature({
         console.error('Finishing an account deletion failed:', (e as Error).message);
         return fail('failed', flow.next);
       }
-      if (flow.finish) return (await players.owes(who.subject)) ? settle(who) : fail('settled');
+      if (flow.finish) {
+        if (!(await players.owes(who.subject))) return fail('settled');
+        return unreleased ? fail('failed') : settle(who);
+      }
 
       const guest = await current(ctx.req);
       const from = guest?.guest && guest.id === flow.guest ? guest.id : undefined;
@@ -375,7 +584,7 @@ export default defineFeature({
       jar.set(ctx.res, 'session', session, SESSION_MS);
       if (player.named) return redirect(flow.next);
       return redirect(`/welcome?${new URLSearchParams({ next: flow.next })}`);
-    });
+    }
 
     route(
       'POST /api/auth/signout',
@@ -385,6 +594,8 @@ export default defineFeature({
           throw new HttpError(409, "Guests can't sign out. Delete your guest data instead.");
         await players.signOut(jar.get(ctx.req, 'session'));
         jar.set(ctx.res, 'session', '');
+        // The sheet a phone app signs in through keeps nothing.
+        if (hands(ctx.req)) return { to: '/' };
         return { to: app.issuer?.signOutUrl?.(`${config.origin}/`) ?? '/' };
       },
       small,
@@ -427,7 +638,7 @@ export default defineFeature({
           jar.set(ctx.res, 'session', '');
           return { to: '/signin?done=guest' };
         }
-        return { to: begin(ctx, '/', p) };
+        return { to: begin(ctx, { next: '/', remove: p.id }, p.email) };
       },
       small,
     );
