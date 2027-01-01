@@ -141,6 +141,12 @@ export default defineFeature({
 
     app.services.provide(WIDGET_KEYS, {
       offered: () => flags.anyone(FLAG),
+      everyone: () => flags.everyone(FLAG),
+      async session(actor, req) {
+        if (!allows(actor)) return null;
+        const id = await sessions.of(req);
+        return id ? { actor, id: nameOf(`session:${id}`) } : null;
+      },
       async bearer(req) {
         const given = req.headers.authorization;
         if (given === undefined) return null;

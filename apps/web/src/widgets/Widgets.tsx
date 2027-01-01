@@ -1,15 +1,21 @@
 // The home screen widget in a browser, drawn from the same picture and taps.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  isWidgetEntry,
+  WIDGET_CONTRACT,
+  type WidgetAction,
+  type WidgetActionIcon,
+  type WidgetCardIcon,
   type WidgetCatalog,
   type WidgetListing,
   type WidgetPicture,
+  type WidgetSame,
   type WidgetState,
   type WidgetTap,
   widgetPickPath,
 } from 'zolvery/platform';
 import { botWait } from 'zolvery/runtime';
-import { api, explain, useApi } from '../app/api';
+import { ApiFailure, api, explain, useApi, useSession } from '../app/api';
 import type { IconName } from '../app/icons';
 import { recall, remember } from '../app/memory';
 import { botDelay, hurry } from '../app/prefer';
@@ -32,6 +38,19 @@ const MARKS: Record<keyof typeof TROUBLE, IconName> = {
   busy: 'clock',
   stopped: 'alert',
 };
+const ACTS: Record<WidgetActionIcon, IconName> = {
+  next: 'next',
+  again: 'restart',
+  refresh: 'refresh',
+};
+const SIGNS: Record<WidgetCardIcon, IconName> = {
+  play: 'people',
+  signin: 'person',
+  wait: 'hourglass',
+  info: 'info',
+};
+const known = <K extends string>(all: Record<K, IconName>, k: K, other: IconName) =>
+  Object.hasOwn(all, k) ? all[k] : other;
 const DISCS = ['#7aa2ff', '#ff9a62', '#5fcf95', '#c3a6ff'];
 
 interface Failed {
@@ -41,9 +60,31 @@ interface Failed {
 const failure = (e: unknown): Failed => ({ kind: troubleOf(e), said: explain(e) });
 
 export function Widgets({ params }: { params: Params }) {
+  const me = useSession().actor.id ?? '';
   const all = useApi<WidgetCatalog>('/widgets');
   const games = all.status === 'ready' ? all.data.games : [];
-  const game = params.slug ? games.find((g) => g.slug === params.slug) : games[0];
+  const asked = params.slug ?? '';
+  const [missing, setMissing] = useState('');
+  // An entry keeps working after it leaves the list. Only asking tells whether it is offered.
+  const kept =
+    isWidgetEntry(asked) && missing !== `${me}:${asked}`
+      ? { slug: asked, name: 'Zolvery', icon: null, path: '/tables' }
+      : undefined;
+  const game = asked ? (games.find((g) => g.slug === asked) ?? kept) : games[0];
+  const none = (
+    <Notice
+      title="No widget for this game"
+      action={
+        games.length ? (
+          <ButtonLink to={widgetPickPath()}>Choose a game</ButtonLink>
+        ) : (
+          <ButtonLink to="/">See games</ButtonLink>
+        )
+      }
+    >
+      Only some board games can be played as a widget.
+    </Notice>
+  );
   return (
     <Page
       narrow
@@ -57,20 +98,15 @@ export function Widgets({ params }: { params: Params }) {
           <Load of={all}>
             {() =>
               game ? (
-                <Widget key={game.slug} game={game} others={games.length > 1} />
+                <Widget
+                  key={`${me}:${game.slug}`}
+                  game={game}
+                  me={me}
+                  others={games.length > 1 || !games.includes(game)}
+                  onMissing={game === kept ? () => setMissing(`${me}:${asked}`) : undefined}
+                />
               ) : params.slug ? (
-                <Notice
-                  title="No widget for this game"
-                  action={
-                    games.length ? (
-                      <ButtonLink to={widgetPickPath()}>Choose a game</ButtonLink>
-                    ) : (
-                      <ButtonLink to="/">See games</ButtonLink>
-                    )
-                  }
-                >
-                  Only some board games can be played as a widget.
-                </Notice>
+                none
               ) : (
                 <Link to="/" className="widget widget-empty">
                   <Icon name="grid" size={32} />
@@ -98,24 +134,65 @@ function Empty({ failed, retry }: { failed: Failed; retry: () => void }) {
 }
 
 /** `others` offers the way to another game. */
-function Widget({ game, others }: { game: WidgetListing; others: boolean }) {
-  const key = `widget.${game.slug}`;
+function Widget({
+  game: listed,
+  me,
+  others,
+  onMissing,
+}: {
+  game: WidgetListing;
+  me: string;
+  others: boolean;
+  onMissing?: () => void;
+}) {
+  const miss = useRef(onMissing);
+  miss.current = onMissing;
+  const entry = isWidgetEntry(listed.slug);
+  // What an entry showed belongs to one player.
+  const key = entry ? `widget.${listed.slug}.${me}` : `widget.${listed.slug}`;
   const [state, setState] = useState<WidgetState | null>(null);
   const [shown, setShown] = useState<WidgetPicture | null>(null);
   const [busy, setBusy] = useState<number | 'all' | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
   const live = useRef(true);
   const working = useRef(false);
+  const held = useRef<{ state: WidgetState; at: number } | null>(null);
+  const [due, setDue] = useState<{ after: number; at: number } | null>(null);
 
   const send = useCallback(
-    async (tap: WidgetTap) => {
+    async (tap: WidgetTap, quiet = false) => {
       if (working.current) return;
       working.current = true;
-      setBusy(tap.cell ?? 'all');
-      setFailed(null);
+      if (!quiet) {
+        setBusy(tap.cell ?? 'all');
+        setFailed(null);
+      }
+      const path = `/widgets/${encodeURIComponent(listed.slug)}`;
+      const got = (state: WidgetState, after: number | undefined) => {
+        const at = Date.now();
+        held.current = { state, at };
+        setDue(typeof after === 'number' ? { after, at } : null);
+      };
       try {
-        const next = await api<WidgetState>(`/widgets/${encodeURIComponent(game.slug)}`, tap);
+        let next: WidgetState | WidgetSame;
+        try {
+          next = await api<WidgetState | WidgetSame>(path, tap);
+        } catch (e) {
+          const gone = e instanceof ApiFailure && e.status >= 400 && e.status < 500;
+          if (!entry || !tap.token || !gone || (e as ApiFailure).status === 429) throw e;
+          next = await api<WidgetState>(path, {});
+        }
+        if ('same' in next) {
+          if (held.current) {
+            got(held.current.state, next.refresh);
+            if (live.current) setFailed(null);
+            return;
+          }
+          next = await api<WidgetState>(path, {});
+        }
         remember(key, next.token);
+        got(next, next.refresh);
+        if (quiet && live.current) setFailed(null);
         const pieces = Array.isArray(next.pieces) ? next.pieces.slice(0, 4) : [];
         await Promise.all([next.image, next.before?.image, ...pieces].map((i) => i && decoded(i)));
         if (!live.current) return;
@@ -128,13 +205,21 @@ function Widget({ game, others }: { game: WidgetListing; others: boolean }) {
         }
         setShown(next);
       } catch (e) {
-        if (live.current) setFailed(failure(e));
+        const f = failure(e);
+        if (live.current && miss.current && e instanceof ApiFailure && e.status === 404) {
+          miss.current();
+          return;
+        }
+        if (quiet && f.kind !== 'stopped') {
+          // A refresh nobody asked for fails silently and waits for the next.
+          if (live.current) setDue({ after: WIDGET_CONTRACT.refreshMin, at: Date.now() });
+        } else if (live.current) setFailed(f);
       } finally {
         working.current = false;
         if (live.current) setBusy(null);
       }
     },
-    [game.slug, key],
+    [listed.slug, key, entry],
   );
 
   const resume = useCallback(() => {
@@ -150,53 +235,98 @@ function Widget({ game, others }: { game: WidgetListing; others: boolean }) {
     };
   }, [resume]);
 
+  useEffect(() => {
+    if (!due) return;
+    const refresh = () => {
+      const h = held.current;
+      if (!h || document.visibilityState !== 'visible') return;
+      if (Date.now() - h.at < WIDGET_CONTRACT.reuse * 1000) return;
+      void send({ token: h.state.token }, true);
+    };
+    const { refreshMin, refreshMax } = WIDGET_CONTRACT;
+    const timer = setTimeout(refresh, Math.min(refreshMax, Math.max(refreshMin, due.after)) * 1000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [due, send]);
+
   if (!shown || !state)
     return failed ? (
       <>
         {/* A kept game that stopped won't load again, so that one starts over. */}
         <Empty failed={failed} retry={failed.kind === 'stopped' ? () => send({}) : resume} />
-        {others && <ButtonLink to={widgetPickPath(game.slug)}>Choose another game</ButtonLink>}
+        {others && <ButtonLink to={widgetPickPath(listed.slug)}>Choose another game</ButtonLink>}
       </>
     ) : (
       <Spinner />
     );
 
+  const game = entry ? state.game : listed;
+  if (state.card)
+    return (
+      <>
+        <Link to={game.path} className="widget widget-empty">
+          <Icon name={known(SIGNS, state.card.icon, 'info')} size={32} />
+          <strong>{state.card.title}</strong>
+          {state.card.text && <span>{state.card.text}</span>}
+        </Link>
+        {others && <ButtonLink to={widgetPickPath(listed.slug)}>Choose another game</ButtonLink>}
+      </>
+    );
+
   const open = new Set(shown.taps);
   const bar = barOf(state, shown, game.name);
-  const again = shown.over ? 'Play again' : 'New game';
+  const act: WidgetAction | null | undefined = state.action;
+  const again = act ? act.label : shown.over ? 'Play again' : 'New game';
+  const filled = act ? act.strong : shown.over || failed?.kind === 'stopped';
   const said = failed ? failed.said : shown.status;
   const words = failed ? TROUBLE[failed.kind].short : bar.words;
+  const idle = () => {
+    const h = held.current;
+    if (h && due && Date.now() - h.at >= WIDGET_CONTRACT.reuse * 1000)
+      void send({ token: h.state.token });
+  };
   return (
     <section className="widget" aria-label={`${game.name} widget`} aria-busy={busy !== null}>
       <div className="widget-board" style={{ aspectRatio: `${shown.cols} / ${shown.rows}` }}>
         <img src={png(shown.image)} alt="" draggable={false} />
-        <div
-          className="widget-cells"
-          style={{
-            gridTemplateColumns: `repeat(${shown.cols}, 1fr)`,
-            gridTemplateRows: `repeat(${shown.rows}, 1fr)`,
-          }}
-        >
-          {shown.labels.map((label, i) => {
-            const can = open.has(i);
-            return (
-              <button
-                key={i}
-                type="button"
-                aria-label={label}
-                aria-disabled={!can || undefined}
-                tabIndex={can ? 0 : -1}
-                data-busy={busy === i || undefined}
-                onClick={() => (can || shown.holding) && send({ token: state.token, cell: i })}
-              />
-            );
-          })}
-        </div>
+        {shown.opens ? (
+          <Link to={game.path} className="widget-opens" aria-label={`Open ${game.name}`} />
+        ) : (
+          <div
+            className="widget-cells"
+            style={{
+              gridTemplateColumns: `repeat(${shown.cols}, 1fr)`,
+              gridTemplateRows: `repeat(${shown.rows}, 1fr)`,
+            }}
+          >
+            {shown.labels.map((label, i) => {
+              const can = open.has(i);
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={label}
+                  aria-disabled={!can || undefined}
+                  tabIndex={can ? 0 : -1}
+                  data-busy={busy === i || undefined}
+                  onClick={() =>
+                    can || shown.holding ? send({ token: state.token, cell: i }) : idle()
+                  }
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
       <div className="widget-bar">
         {others && (
           <Link
-            to={widgetPickPath(game.slug)}
+            to={widgetPickPath(listed.slug)}
             className="widget-tool"
             aria-label="Choose a game"
             title="Choose a game"
@@ -225,16 +355,22 @@ function Widget({ game, others }: { game: WidgetListing; others: boolean }) {
             <Seat side={bar.them} far />
           </span>
         </Link>
-        <button
-          type="button"
-          className="widget-tool"
-          aria-label={again}
-          title={again}
-          data-filled={shown.over || failed?.kind === 'stopped' || undefined}
-          onClick={() => send({})}
-        >
-          <Icon name="restart" size={15} />
-        </button>
+        {act === null ? (
+          <span className="widget-tool" aria-hidden="true" />
+        ) : (
+          <button
+            type="button"
+            className="widget-tool"
+            aria-label={again}
+            title={again}
+            data-filled={filled || undefined}
+            onClick={() =>
+              !act ? send({}) : shown === state && send({ token: state.token, action: act.id })
+            }
+          >
+            <Icon name={act ? known(ACTS, act.icon, 'next') : 'restart'} size={15} />
+          </button>
+        )}
       </div>
     </section>
   );

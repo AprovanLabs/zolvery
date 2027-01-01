@@ -67,6 +67,14 @@ export function barOf(state: WidgetState, p: WidgetPicture, name: string): Bar {
     scored: !!scores,
   };
   const say = (words: string | null, strong = true): Bar => ({ ...bar, words, strong });
+  if (typeof state.refresh === 'number') {
+    const result = text(p.result);
+    if (p.over && result) return say(result);
+    if (!p.over) {
+      if (up && p === state.before) return say(null);
+      return note ? say(note) : say(text(p.title) ?? name, false);
+    }
+  }
   if (p.over) return say(winner === 0 ? 'You won' : winner ? 'Computer won' : (note ?? 'Draw'));
   if (up === 0) return note ? say(note) : say(name, false);
   return up ? say(null) : say(note ?? 'No moves left');
