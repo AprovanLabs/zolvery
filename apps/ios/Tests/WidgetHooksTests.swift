@@ -167,7 +167,7 @@ final class WidgetHooksTests: XCTestCase {
     _ = try await table.show("tic-tac-toe")
     XCTAssertEqual(asked.map(\.key), [secret, secret, nil])
     for r in WidgetStub.seen {
-      XCTAssertEqual(r.value(forHTTPHeaderField: "X-Zolvery-Widget"), "2")
+      XCTAssertEqual(r.value(forHTTPHeaderField: "X-Zolvery-Widget"), "3")
       XCTAssertNil(r.value(forHTTPHeaderField: "Cookie"))
     }
     XCTAssertEqual(shelf.read("_latest")?.mark, WidgetKey.digest(secret))
@@ -471,6 +471,114 @@ final class WidgetHooksTests: XCTestCase {
     XCTAssertNotEqual(own, vault.group)
   }
 
+  // MARK: Stages
+
+  private var stages: [String: JSON] { Self.fixtures["stages"] as! [String: JSON] }
+  private func staged(_ name: String, _ more: JSON = [:]) throws -> WidgetState {
+    try decode(stages[name]!.merging(more) { $1 })
+  }
+  private func stage(_ more: JSON) throws -> WidgetStage? {
+    let s: JSON = ["w": 100, "h": 100, "spots": [Any]()]
+    return try staged("tall", ["stage": s.merging(more) { $1 }]).picture.stage
+  }
+
+  func testReadsAndKeepsEveryStage() throws {
+    XCTAssertEqual(stages.count, 6)
+    for (name, o) in stages {
+      let s = try decode(o)
+      XCTAssertEqual(s.picture.stage == nil, name == "malformed", name)
+      shelf.write("dice-table", .init(state: s, turn: 1, got: clock, room: [300, 320]))
+      let kept = try XCTUnwrap(shelf.read("dice-table"))
+      XCTAssertEqual(kept.state.picture.stage, s.picture.stage, name)
+      XCTAssertEqual(kept.room, [300, 320])
+      if name != "malformed" { XCTAssertEqual(kept.state, s, name) }
+    }
+    let wide = try XCTUnwrap(staged("wide").picture.stage)
+    XCTAssertEqual(wide.aspect, 320.0 / 180.0, accuracy: 0.001)
+    XCTAssertEqual(wide.idle, 999)
+    XCTAssertEqual(wide.spots[0].does, .nothing)
+    XCTAssertEqual(wide.spots[2].round, true)
+    XCTAssertEqual(wide.spots[4].does, .tap(.cell(40)))
+    let hand = try XCTUnwrap(staged("hand").picture.stage)
+    XCTAssertEqual([hand.bare, hand.hideBar, hand.private], [true, true, true])
+    XCTAssertEqual(hand.spots[6].does, .tap(.action("pass")))
+    XCTAssertEqual(hand.spots[8].does, .open(Site.appLink("/play/dice-table?from=widget&hand=1")))
+    XCTAssertEqual(Site.path(fromAppLink: Site.appLink("/play/a?from=widget&hand=1")), "/play/a?from=widget&hand=1")
+    XCTAssertEqual(hand.spots[9].does, .tap(.again))
+    XCTAssertEqual(try staged("many").picture.stage?.spots.count, 100)
+    XCTAssertEqual(try staged("tall", ["before": stages["wide"]!]).before?.stage, wide)
+  }
+
+  func testToleratesOddStages() throws {
+    let odd = try XCTUnwrap(staged("oddSpots").picture.stage)
+    XCTAssertEqual(odd.spots.map(\.label), ["Roll", "Elsewhere", "Swipe"])
+    XCTAssertEqual(odd.spots.map(\.does), [.tap(.cell(0)), .nothing, .nothing])
+    XCTAssertEqual(try staged("malformed").picture.taps, [0, 1, 2])
+    for bad: Any in ["x", 3, [1], NSNull(), ["w": 10, "h": 10]] {
+      XCTAssertNil(try staged("tall", ["stage": bad]).picture.stage)
+    }
+    for (w, h) in [(0.0, 10.0), (10001, 5000), (401, 100), (100, 401)] {
+      XCTAssertNil(try stage(["w": w, "h": h]))
+    }
+    XCTAssertNotNil(try stage(["w": 10000, "h": 2500]))
+    XCTAssertNil(try stage(["idle": 10000])?.idle)
+
+    let r = [0, 0, 10, 10]
+    let spots: [JSON] = [
+      ["r": r, "action": "No Way"], ["r": r, "pick": true], ["r": r, "open": "/api/x"],
+      ["r": r, "cell": 10000], ["r": r, "cell": 1.5], ["r": [0, 0, 0, 5]], ["r": r, "cell": 9999],
+    ]
+    XCTAssertEqual(try stage(["spots": spots])?.spots.map(\.does), [.nothing, .nothing, .nothing, .tap(.cell(9999))])
+    XCTAssertEqual(try stage(["spots": Array(repeating: ["r": r], count: 120)])?.spots.count, 100)
+  }
+
+  func testPlacesSpots() throws {
+    let s = try XCTUnwrap(stage(["spots": [["r": [10, 20, 30, 40]], ["r": [-10, 80, 30, 40]], ["r": [200, 0, 10, 10]]]]))
+    XCTAssertEqual(s.frame(s.spots[0], width: 200), CGRect(x: 20, y: 40, width: 60, height: 80))
+    XCTAssertEqual(s.frame(s.spots[1], width: 200), CGRect(x: 0, y: 160, width: 40, height: 40))
+    XCTAssertNil(s.frame(s.spots[2], width: 200))
+  }
+
+  func testWordsTheBarOfAnyGame() throws {
+    func bar(_ more: JSON = [:], waiting: Bool = false) throws -> Standing {
+      let s = try staged("wide", more)
+      return Standing(s.picture, in: s, waiting: waiting)
+    }
+    XCTAssertEqual(try bar().middle, .name("Round 3"))
+    XCTAssertEqual(try bar().button?.tap, .action("pass"))
+    XCTAssertEqual(try bar(["up": NSNull()]).middle, .name("Round 3"))
+    XCTAssertEqual(try bar(["note": "Bust"]).middle, .note("Bust"))
+    XCTAssertEqual(try bar(waiting: true).middle, .name("Dice Table"))
+    XCTAssertEqual(try bar(["over": true, "winner": 0, "result": "Banked 40"]).middle, .note("Banked 40"))
+  }
+
+  func testReportsRoomAndSendsSpots() async throws {
+    XCTAssertEqual(WidgetRoom.inside(CGSize(width: 354, height: 382)), [334, 368])
+    XCTAssertNil(WidgetRoom.inside(.zero))
+    let o = stages["wide"]!
+    serve = { _, _, _ in .json(200, o) }
+    let kept = try await table.show("dice-table", room: [334, 368])
+    XCTAssertEqual(last, ["room": [334, 368]])
+    await table.act("dice-table", turn: kept.turn, .cell(40))
+    XCTAssertEqual(last, request("room"))
+    _ = try await table.show("dice-table", room: [300, 310])
+    await table.act("dice-table", turn: kept.turn + 1, .action("pass"))
+    XCTAssertEqual(last, ["token": "fixture-wide", "action": "pass", "room": [300, 310]])
+    serve = { _, _, _ in .json(422, [:]) }
+    await table.act("dice-table", turn: kept.turn + 2, .cell(0))
+    XCTAssertEqual(shelf.read("dice-table")?.trouble, .stopped)
+    serve = { _, _, _ in .json(200, o) }
+    await table.act("dice-table", turn: kept.turn + 2, .again)
+    XCTAssertEqual(last, ["room": [300, 310]])
+
+    let live = fixture("turn")
+    serve = { _, _, _ in .json(200, live) }
+    _ = try await table.show("_latest", room: [300, 310])
+    wait()
+    _ = try await table.show("_latest")
+    XCTAssertEqual(last, ["token": "fixture-turn", "room": [300, 310]])
+  }
+
   /// Draws each example. With `ZOLVERY_SHOTS` the pictures are kept.
   @MainActor
   func testDrawsEveryExample() throws {
@@ -483,6 +591,20 @@ final class WidgetHooksTests: XCTestCase {
         let image = try XCTUnwrap(r.uiImage, name)
         if let dir = ProcessInfo.processInfo.environment["ZOLVERY_SHOTS"] {
           try image.pngData()?.write(to: URL(fileURLWithPath: "\(dir)/hooks-\(size)-\(name).png"))
+        }
+      }
+    }
+    var drawn = try stages.keys.map { ($0, try staged($0), WidgetTrouble?.none) }
+    drawn.append(("hand-offline", try staged("hand"), .offline))
+    drawn.append(("hand-stopped", try staged("hand"), .stopped))
+    for (name, s, t) in drawn {
+      for (size, w, h) in [("small", 321.0, 324.0), ("large", 364.0, 382.0)] {
+        let view = WidgetBoard(state: s, trouble: t) { _, v in v }
+        let r = ImageRenderer(content: view.frame(width: w, height: h).background(.white))
+        r.scale = 2
+        let image = try XCTUnwrap(r.uiImage, name)
+        if let dir = ProcessInfo.processInfo.environment["ZOLVERY_SHOTS"] {
+          try image.pngData()?.write(to: URL(fileURLWithPath: "\(dir)/stage-\(size)-\(name).png"))
         }
       }
     }

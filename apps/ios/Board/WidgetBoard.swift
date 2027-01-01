@@ -74,11 +74,12 @@ struct WidgetBoard<Tap: View>: View {
     self.trouble = trouble
     self.tap = tap
     // Decoded once, outside the layout below.
+    let p = (waiting ? state.before : nil) ?? state.picture
     image = state.card == nil
-      ? WidgetArt.image(((waiting ? state.before : nil) ?? state.picture).image, most: 720) : nil
+      ? WidgetArt.image(p.image, most: p.stage == nil ? 720 : WidgetStage.pixels) : nil
   }
 
-  static var margin: CGFloat { 10 }
+  static var margin: CGFloat { WidgetRoom.margin }
   static var bar: CGFloat { 36 }
   static var gap: CGFloat { 4 }
 
@@ -90,28 +91,34 @@ struct WidgetBoard<Tap: View>: View {
 
   private var table: some View {
     GeometryReader { room in
-      let ratio = CGFloat(picture.cols) / CGFloat(picture.rows)
-      let high = max(0, room.size.height - Self.bar - Self.gap)
+      let stage = picture.stage
+      let barred = stage?.hideBar != true
+      let ratio = stage?.aspect ?? CGFloat(picture.cols) / CGFloat(picture.rows)
+      let high = max(0, room.size.height - (barred ? Self.bar + Self.gap : 0))
       let wide = min(room.size.width, high * ratio)
       VStack(spacing: Self.gap) {
-        board.frame(width: wide, height: wide / ratio)
-        WidgetBar(
-          standing: Standing(picture, in: state, waiting: waiting, trouble: trouble),
-          game: state.game, pieces: state.pieces, tap: tap
-        )
-        .frame(width: max(wide, min(room.size.width, 260)), height: Self.bar)
+        Group {
+          if let stage { self.stage(stage, wide) } else { board }
+        }
+        .frame(width: wide, height: wide / ratio)
+        if barred {
+          WidgetBar(
+            standing: Standing(picture, in: state, waiting: waiting, trouble: trouble),
+            game: state.game, pieces: state.pieces, tap: tap
+          )
+          .frame(width: max(wide, min(room.size.width, 260)), height: Self.bar)
+        }
       }
       .frame(width: room.size.width, height: room.size.height)
     }
     .padding([.horizontal, .top], Self.margin)
-    .padding(.bottom, 4)
+    .padding(.bottom, WidgetRoom.bottom)
     .foregroundStyle(Color.ink)
     .environment(\.layoutDirection, .leftToRight)
   }
 
-  private var board: some View {
-    let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-    return Group {
+  private var art: some View {
+    Group {
       if let image {
         Image(uiImage: image).full()
       } else {
@@ -119,17 +126,92 @@ struct WidgetBoard<Tap: View>: View {
       }
     }
     .accessibilityHidden(true)
-    .clipShape(shape)
-    .overlay { shape.strokeBorder(Color.ink, lineWidth: 2).allowsHitTesting(false) }
+  }
+
+  private func framed(_ art: some View) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+    return art.clipShape(shape)
+      .overlay { shape.strokeBorder(Color.ink, lineWidth: 2).allowsHitTesting(false) }
+  }
+
+  private var board: some View {
     // Without targets a touch opens the game, through the widget's own link.
-    .overlay { if picture.opens != true { cells } }
+    framed(art).overlay { if picture.opens != true { cells } }
+  }
+
+  private func stage(_ s: WidgetStage, _ wide: CGFloat) -> some View {
+    let failed = s.hideBar == true ? trouble : nil
+    return Group {
+      if s.bare == true { art } else { framed(art) }
+    }
+    .privacySensitive(s.private == true)
+    .overlay {
+      if failed?.final == true {
+        tap(.again, area).accessibilityLabel("Play again")
+      } else if picture.opens != true {
+        spots(s, wide)
+      }
+    }
+    .overlay(alignment: .bottom) {
+      if let failed {
+        HStack(spacing: 5) {
+          Image(systemName: failed.icon).font(.system(size: 12, weight: .semibold))
+          Text(failed.brief).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 28)
+        .background(Capsule().fill(.white))
+        .overlay { Capsule().strokeBorder(Color.ink.opacity(0.15), lineWidth: 1) }
+        .padding(8)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(failed.title)
+      }
+    }
+  }
+
+  private func spots(_ s: WidgetStage, _ wide: CGFloat) -> some View {
+    ZStack(alignment: .topLeading) {
+      tap(waiting ? .nothing : s.idle.map { .cell($0) } ?? .nothing, area).accessibilityHidden(true)
+      if !waiting {
+        ForEach(Array(s.spots.enumerated()), id: \.offset) { _, spot in
+          if let f = s.frame(spot, width: wide) {
+            target(spot, f.size)
+              .frame(width: f.width, height: f.height)
+              .padding(.leading, f.minX)
+              .padding(.top, f.minY)
+          }
+        }
+      }
+    }
+  }
+
+  @ViewBuilder private func target(_ spot: WidgetSpot, _ size: CGSize) -> some View {
+    let shape = spot.round == true ? AnyShape(Ellipse()) : AnyShape(Rectangle())
+    let face = Color.clear.frame(width: size.width, height: size.height).contentShape(shape)
+    switch spot.does {
+    case .tap(let t):
+      tap(t, AnyView(face)).accessibilityLabel(spot.label).accessibilityIdentifier("widget-cell")
+    case .open(let link):
+      Link(destination: link) { face }.accessibilityLabel(spot.label)
+    case .nothing:
+      if !spot.label.isEmpty {
+        // WidgetKit keeps only drawn views for VoiceOver.
+        Color.white.opacity(0.01).frame(width: size.width, height: size.height)
+          .accessibilityElement()
+          .accessibilityLabel(spot.label)
+          .allowsHitTesting(false)
+      }
+    }
+  }
+
+  private var area: AnyView {
+    AnyView(Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle()))
   }
 
   /// One target under the grid catches touches on cells that take none.
   private var cells: some View {
-    let area = AnyView(
-      Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(Rectangle()))
-    return ZStack {
+    ZStack {
       tap(.nothing, area).accessibilityHidden(true)
       if !waiting {
         VStack(spacing: 0) {

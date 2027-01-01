@@ -31,7 +31,7 @@ struct WidgetAPI {
   private struct List: Decodable { let games: [WidgetGame] }
 
   private func send(_ path: String, _ body: [String: Any]? = nil, key: WidgetKey?) async throws -> Data {
-    var headers = ["X-Zolvery-Widget": "2"]
+    var headers = ["X-Zolvery-Widget": "3"]
     if let key { headers["Authorization"] = "Bearer \(key.key)" }
     return try await api.data(path, body: body, signed: false, headers: headers)
   }
@@ -44,7 +44,7 @@ struct WidgetAPI {
   /// Starts a game without a token, shows it again with one, and taps `cell` or `action` when given.
   func play(
     _ slug: String, token: String? = nil, cell: Int? = nil, action: String? = nil,
-    key: WidgetKey? = nil, push: String? = nil
+    key: WidgetKey? = nil, push: String? = nil, room: [Int]? = nil
   ) async throws -> Answer {
     guard Site.validID(slug) else { throw WidgetTrouble.empty }
     let key = WidgetGame.isEntry(slug) ? key : nil
@@ -53,6 +53,7 @@ struct WidgetAPI {
       body["token"] = token
       if let cell { body["cell"] = cell } else if let action { body["action"] = action }
     }
+    if let room { body["room"] = room }
     if key != nil, let push {
       body["push"] = ["transport": "apns", "endpoint": push, "environment": Self.environment]
     }
@@ -88,6 +89,8 @@ struct WidgetShelf {
     var got: Date?
     /// The digest of the key it was fetched with.
     var mark: String?
+    /// The room the widget has, sent along with taps.
+    var room: [Int]?
   }
 
   var dir: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -235,13 +238,17 @@ actor WidgetTable {
 
   /// The kept game, or a new one. `nil` means the first offered, and a game no longer
   /// offered gives way to another.
-  func show(_ chosen: String?) async throws -> Kept {
+  func show(_ chosen: String?, room: [Int]? = nil) async throws -> Kept {
     var slug = chosen ?? shelf.first ?? (shelf.owner == key?.mark ? shelf.games.first?.slug : nil)
     if slug == nil { slug = try await games().first?.slug }
     guard let slug else { throw WidgetTrouble.empty }
     if chosen == nil, shelf.first != slug { shelf.first = slug }
     do {
       if var kept = kept(slug) {
+        if let room, kept.room != room {
+          kept.room = room
+          shelf.write(slug, kept)
+        }
         // The player's own move is shown once.
         if kept.state.before != nil {
           var rest = kept
@@ -258,7 +265,7 @@ actor WidgetTable {
         guard kept.state.refresh != nil, !busy.contains(slug), !fresh(kept) else { return kept }
         return try await refresh(slug, kept, tapped: false)
       }
-      return try await start(slug)
+      return try await start(slug, room: room)
     } catch {
       guard WidgetTrouble(error) == .empty else { throw error }
       shelf.games = []
@@ -271,8 +278,14 @@ actor WidgetTable {
       } else {
         shelf.first = other
       }
-      if let kept = kept(other) { return kept }
-      return try await start(other)
+      if var kept = kept(other) {
+        if let room, kept.room != room {
+          kept.room = room
+          shelf.write(other, kept)
+        }
+        return kept
+      }
+      return try await start(other, room: room)
     }
   }
 
@@ -283,22 +296,23 @@ actor WidgetTable {
   }
 
   /// WidgetKit may ask twice at once. Both get the same new game.
-  private func start(_ slug: String, after last: Int? = nil) async throws -> Kept {
+  private func start(_ slug: String, after last: Kept? = nil, room: [Int]? = nil) async throws -> Kept {
+    let room = room ?? last?.room
     if let going = starting[slug] { return try current(slug, try await going.value) }
     let going = Task { [self] in
       var used = key(for: slug)
       var answer: WidgetAPI.Answer
       do {
-        answer = try await api.play(slug, key: used, push: shelf.push)
+        answer = try await api.play(slug, key: used, push: shelf.push, room: room)
       } catch where Self.status(error) == 401 && used != nil {
         refuse(used!)
         used = nil
-        answer = try await api.play(slug)
+        answer = try await api.play(slug, room: room)
       }
       guard case .whole(let state) = answer else { throw WidgetTrouble.unreachable }
       // An entry starts over often, so its count never repeats one an old board holds.
-      let turn = last.map { $0 + 1 } ?? (WidgetGame.isEntry(slug) ? Int(now().timeIntervalSince1970 * 1000) : 0)
-      let kept = Kept(state: state, turn: turn, got: now(), mark: used?.mark)
+      let turn = last.map { $0.turn + 1 } ?? (WidgetGame.isEntry(slug) ? Int(now().timeIntervalSince1970 * 1000) : 0)
+      let kept = Kept(state: state, turn: turn, got: now(), mark: used?.mark, room: room)
       shelf.write(slug, kept)
       return kept
     }
@@ -325,7 +339,8 @@ actor WidgetTable {
     }
     let answer: WidgetAPI.Answer
     do {
-      answer = try await api.play(slug, token: was.state.token, key: used, push: shelf.push)
+      answer = try await api.play(
+        slug, token: was.state.token, key: used, push: shelf.push, room: was.room)
     } catch {
       if let k = moved() { return try current(slug, k) }
       if let again = try await recover(slug, was, error, used) { return again }
@@ -370,7 +385,7 @@ actor WidgetTable {
     guard (400..<500).contains(status), status != 429 else { return nil }
     if status == 401, let used { refuse(used) }
     shelf.write(slug, nil)
-    return try await start(slug, after: was.turn)
+    return try await start(slug, after: was)
   }
 
   /// Taps `cell`, or starts over when it is nil.
@@ -394,9 +409,9 @@ actor WidgetTable {
     do {
       let token = tap == .again ? nil : kept.state.token
       let answer = try await api.play(
-        slug, token: token, cell: cell, action: action, key: used, push: shelf.push)
+        slug, token: token, cell: cell, action: action, key: used, push: shelf.push, room: kept.room)
       guard case .whole(let next) = answer else { throw WidgetTrouble.unreachable }
-      kept = Kept(state: next, turn: turn + 1, got: now(), mark: used?.mark)
+      kept = Kept(state: next, turn: turn + 1, got: now(), mark: used?.mark, room: kept.room)
     } catch {
       let trouble = WidgetTrouble(error)
       if live(slug, kept) {

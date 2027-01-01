@@ -80,6 +80,23 @@ struct WidgetPicture: Codable, Equatable {
   var opens: Bool?
   var title: String?
   var result: String?
+  private var staged: Staged?
+
+  /// Takes the place of the grid.
+  var stage: WidgetStage? { staged?.stage }
+
+  /// A stage that can't be read leaves the grid.
+  private struct Staged: Codable, Equatable {
+    var stage: WidgetStage?
+    init(from decoder: Decoder) throws { stage = try? WidgetStage(from: decoder) }
+    func encode(to encoder: Encoder) throws { try stage.encode(to: encoder) }
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case image, rows, cols, taps, holding, labels, status, over, won, up, winner, scores, note
+    case opens, title, result
+    case staged = "stage"
+  }
 
   static let most = 10
 
@@ -320,6 +337,8 @@ struct Standing: Equatable {
       middle = .thinking
     } else if let note {
       middle = .note(note)
+    } else if !waiting, let title = Self.words(p.title) {
+      middle = .name(title)
     } else {
       middle = up == nil ? .note("No moves left") : .name(s.game.name)
     }

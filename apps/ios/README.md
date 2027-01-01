@@ -44,7 +44,7 @@ A large widget plays a board game against the computer. The server runs and draw
 
 - Taps on the board play in place. The bar under it opens the game in the app. **Edit Widget** changes the game.
 - Requests carry no session. The extension keeps one game for each slug in its own storage.
-- The extension follows [level 2 of the widget contract](../../docs/widget-contract.md), so the server can later show a player's matches without an app release. `Shared/WidgetKeys.swift` gets a widget key with the session and deletes it when the session changes. The extension reads only its own keychain group, which holds that key and the age check's mark. On iOS 26 and later it also takes WidgetKit pushes.
+- The extension follows [level 2 of the widget contract](../../docs/widget-contract.md), so the server can later show a player's matches without an app release. `Shared/WidgetKeys.swift` gets a widget key with the session and deletes it when the session changes. The extension reads only its own keychain group, which holds that key and the age check's mark. On iOS 26 and later it also takes WidgetKit pushes. `Board/WidgetStage.swift` reads the stages of level 3, which place tap areas freely over the picture.
 - A failed tap leaves the board up and says why in the bar. Without a board, the widget offers another try and retries by itself later or when the app comes back.
 - Where the age check applies, the widget shows **Tap to play** until the app has let the player through.
 - Tinted and clear Home Screens keep the board, pieces, and crown in full color.

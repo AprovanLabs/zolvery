@@ -108,12 +108,12 @@ struct Provider: AppIntentTimelineProvider {
   func snapshot(for configuration: ChooseGame, in context: Context) async -> Entry {
     // A preview never shows what an entry holds.
     if context.isPreview { return .sample }
-    return await entries(configuration).last ?? .sample
+    return await entries(configuration, context.displaySize).last ?? .sample
   }
 
   func timeline(for configuration: ChooseGame, in context: Context) async -> Timeline<Entry> {
     await listen()
-    let all = await entries(configuration)
+    let all = await entries(configuration, context.displaySize)
     await tidy(keeping: all.last)
     if let wait = all.last?.refresh {
       return Timeline(entries: all, policy: .after(.now.addingTimeInterval(wait)))
@@ -142,10 +142,10 @@ struct Provider: AppIntentTimelineProvider {
     await WidgetTable.shared.prune(placed: keep)
   }
 
-  private func entries(_ configuration: ChooseGame) async -> [Entry] {
+  private func entries(_ configuration: ChooseGame, _ size: CGSize) async -> [Entry] {
     guard await allowed() else { return [Entry(shows: .locked)] }
     do {
-      let kept = try await WidgetTable.shared.show(configuration.game)
+      let kept = try await WidgetTable.shared.show(configuration.game, room: WidgetRoom.inside(size))
       let now = Date.now
       let s = kept.state
       // WidgetKit moves on at about the next whole second, so this holds for one to two.
