@@ -35,7 +35,17 @@ const r4 = (v) => +v.toFixed(4);
 export function spotsOf(m, turn, scope) {
   if (m.spots) return m.spots;
   const arg = Array.isArray(m.move) ? m.move[1] : undefined, card = typeof arg === 'string' ? arg : arg?.card;
-  if (typeof card === 'string' && /^[2-9TJQKA][SHDC]$/.test(card)) return { to: `.z-hand [data-card="${card}"]` };
+  if (typeof card === 'string' && /^[2-9TJQKA][SHDC]$/.test(card)) return scope.locator('.z-hand [data-card]').evaluateAll((all, card) => {
+    // Only the part of a card that its neighbor leaves showing.
+    const i = all.findIndex((e) => e.dataset.card === card);
+    if (i < 0) return null;
+    const b = all[i].getBoundingClientRect(), n = all[i + 1]?.getBoundingClientRect();
+    return { x: b.x, y: b.y, width: n && n.x > b.x ? Math.min(b.width, n.x - b.x) : b.width, height: b.height };
+  }, card).then(async (b) => {
+    if (!b) return null;
+    const f = scope.frameElement ? await (await scope.frameElement()).boundingBox() : { x: 0, y: 0 };
+    return { to: { ...b, x: b.x + f.x, y: b.y + f.y } };
+  });
   if (turn.grid) {
     const at = (p) => p && scope.locator('[data-cell]').nth(p[0] * turn.grid[1] + p[1]);
     if (m.from && m.to) return { from: at(m.from), to: at(m.to) };
@@ -83,7 +93,7 @@ export function voice(r, o) {
     return [r4((b.x - c.x) / c.width), r4((b.y - c.y) / c.height), r4(b.width / c.width), r4(b.height / c.height)];
   }
   async function spots(m, turn) {
-    const s = (await o.spots?.(m, turn)) ?? spotsOf(m, turn, scope);
+    const s = (await o.spots?.(m, turn)) ?? (await spotsOf(m, turn, scope));
     if (!s) return null;
     const all = async (l = []) => (await Promise.all(l.map(box))).filter(Boolean);
     const out = { from: await box(s.from), to: await box(s.to), via: await all(s.via), also: await all(s.also), ...(s.round ? { round: true } : {}) };

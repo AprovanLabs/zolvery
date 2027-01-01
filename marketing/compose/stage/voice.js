@@ -41,22 +41,23 @@ function voicePill(parent, events, { x = 0, y = 0, w, h, size = 40, idle = true,
     const top = row(wv, said);
     let body = top;
     if (below) { body = el('div', 'v-col'); body.append(top, below); }
-    const it = face(u.t, t1, below ? 'ask' : 'hear', body, { u });
+    const it = face(u.t, t1, below ? 'ask' : 'hear', body, { u, below });
     const bars = [...wv.children];
     // Width after each word.
     const widths = words.map((_, i) => { words.forEach((s, j) => (s.style.display = j <= i ? '' : 'none')); return it.f.offsetWidth; });
     words.forEach((s) => (s.style.display = ''));
     const when = (i) => (i === 0 ? u.t : u.t + Math.max(0, u.words[i][1] - 0.03));
+    const room = (i) => Math.max(u.t, when(i) - 0.08); // the pill makes room just before each word
     it.width = (t) => {
       let cur = widths[0];
-      for (let i = 1; i < widths.length && t >= when(i); i++) cur = lerp(cur, widths[i], out((t - when(i)) / 0.16));
+      for (let i = 1; i < widths.length && t >= room(i); i++) cur = lerp(cur, widths[i], out((t - room(i)) / 0.14));
       return cur;
     };
     it.draw = (t) => {
       const lt = t - u.t, fr = Math.floor(lt * 30);
-      words.forEach((s, i) => { const a = out((t - when(i)) / 0.14); s.style.opacity = a; s.style.transform = `translateY(${(1 - a) * 0.25}em)`; });
+      words.forEach((s, i) => { const a = out((t - when(i)) / 0.12); s.style.opacity = a; s.style.transform = `translateY(${(1 - a) * 0.25}em)`; });
       bars.forEach((b, i) => {
-        const v = u.level[Math.max(0, fr - Math.abs(i - 2))] ?? 0, shapeK = [0.55, 0.85, 1, 0.85, 0.55][i];
+        const v = lt < 0 ? 0 : u.level[Math.max(0, fr - Math.abs(i - 2))] ?? 0, shapeK = [0.55, 0.85, 1, 0.85, 0.55][i];
         const wob = 0.75 + 0.25 * Math.sin(lt * 17 + i * 2.1);
         b.style.transform = `scaleY(${0.16 + 0.84 * clamp(v * shapeK * wob * 1.25)})`;
       });
@@ -122,27 +123,32 @@ function voicePill(parent, events, { x = 0, y = 0, w, h, size = 40, idle = true,
     const lt = t - f.t0, a = out5(lt / MORPH), grow = back(lt / MORPH, 1.1);
     const W = wOf(f, t), H = f.h;
     const shake = f.shake ? Math.sin(lt * 40) * size * 0.22 * (1 - clamp(lt / 0.4)) : 0;
-    if (prev) place(lerp(wOf(prev, prev.t1), W, grow), lerp(prev.h, H, grow), 1, 1, shake, lerp(prev.kind === 'idle' ? 1 : 0, f.kind === 'idle' ? 1 : 0, a));
-    else place(W, H, clamp(lt / 0.15), 0.85 + 0.15 * back(lt / 0.35), shake, f.kind === 'idle' ? 1 : 0);
+    if (prev) place(lerp(wOf(prev, prev.t1), W, grow), lerp(prev.h, H, grow), 1, 1, shake);
+    else place(W, H, clamp(lt / 0.15), 0.85 + 0.15 * back(lt / 0.35), shake);
+    // The old state leaves before the new one arrives. Answering a question keeps its choices in place.
+    const keep = prev && f.below, gone = prev ? clamp(lt / 0.07) : 1, come = prev ? clamp((lt - 0.07) / 0.14) : 1, rise = prev ? (1 - out5((lt - 0.07) / 0.3)) * size * 0.45 : 0;
+    const lift = (r, o, y) => { r.style.opacity = o; r.style.transform = `translateY(${y}px)`; };
     for (const g of faces) {
+      const r = g.kind === 'ask' ? g.f.querySelector('.v-row') : null;
+      if (r) lift(r, 1, 0);
       if (g === f) {
-        g.f.style.display = 'block'; g.f.style.opacity = prev ? clamp((lt - 0.05) / 0.16) : 1;
-        g.f.style.transform = g.width && g.kind === 'hear' ? `translate(${-W / 2}px,-50%) translateY(${prev ? (1 - a) * size * 0.5 : 0}px)` : `translate(-50%,-50%) translateY(${prev ? (1 - a) * size * 0.5 : 0}px)`;
+        g.f.style.display = 'block'; g.f.style.opacity = keep ? 1 : come;
+        g.f.style.transform = g.width && g.kind === 'hear' ? `translate(${-W / 2}px,-50%) translateY(${rise}px)` : `translate(-50%,-50%) translateY(${keep ? 0 : rise}px)`;
+        if (keep) { lift(r, come, rise); g.below.style.visibility = gone < 1 ? 'hidden' : 'visible'; }
         g.draw?.(t);
-      } else if (g === prev && lt < 0.14) {
-        const q2 = lt / 0.14;
-        g.f.style.visibility = 'inherit'; g.f.style.opacity = 1 - q2;
-        g.f.style.transform = `translate(${-wOf(g, g.t1) / 2}px,-50%) translateY(${-q2 * size * 0.4}px)`;
+      } else if (g === prev && gone < 1) {
+        g.f.style.display = 'block'; g.f.style.opacity = keep ? 1 : 1 - gone;
+        g.f.style.transform = `translate(${-wOf(g, g.t1) / 2}px,-50%) translateY(${keep ? 0 : -gone * size * 0.3}px)`;
+        if (keep) lift(r, 1 - gone, -gone * size * 0.3);
       } else g.f.style.display = 'none';
     }
   } };
-  function place(W, H, o, s, dx, soft = 0) {
+  function place(W, H, o, s, dx) {
     shell.style.visibility = 'visible';
     shell.style.width = W + 'px'; shell.style.height = H + 'px';
     const top = align === 'top' ? 0 : align === 'bottom' ? h - H : (h - H) / 2;
     shell.style.transform = `translate(${(w - W) / 2 + dx}px,${top}px) scale(${s})`;
     shell.style.opacity = o;
-    shell.style.setProperty('--soft', soft);
   }
 }
 
@@ -161,8 +167,14 @@ function voiceMarks(parent, events, map, k = 1) {
   function mark(box, cls, t0, t1, { round, n, burst, lag = 0 } = {}) {
     const b = map(box), e = 3 * k;
     const d = layer.appendChild(el('div', 'v-mark ' + cls, '', { left: b.x - e, top: b.y - e, width: b.w + 2 * e, height: b.h + 2 * e, borderRadius: radius(b, round) + e }));
-    const num = n ? layer.appendChild(txt('div', 'v-num', n, { left: b.x + b.w * 0.12, top: b.y + b.h * 0.12 })) : null;
+    const num = n ? layer.appendChild(txt('div', 'v-num', n, { left: b.x + b.w * 0.1, top: b.y + b.h * 0.1 })) : null;
+    const wave = burst ? layer.appendChild(el('div', 'v-burst', '', { left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: radius(b, round) })) : null;
     items.push((t) => {
+      if (wave) {
+        const w = (t - t1) / 0.6;
+        wave.style.display = w >= 0 && w < 1 ? 'block' : 'none';
+        if (w >= 0 && w < 1) { wave.style.opacity = 0.9 * (1 - w); wave.style.transform = `scale(${1 + 0.9 * out(w)})`; }
+      }
       const lt = t - t0 - lag, vis = lt >= 0 && t < t1 + 0.35;
       d.style.display = vis ? 'block' : 'none';
       if (num) num.style.display = vis ? 'grid' : 'none';
@@ -183,12 +195,22 @@ function voiceMarks(parent, events, map, k = 1) {
     if (dist < ra + rz + 10 * k) return;
     pts[0] = trim(pts[0], pts[1], ra); pts[pts.length - 1] = trim(pts.at(-1), pts.at(-2), rz);
     let d, end = pts.at(-1), before = pts.at(-2);
-    if (pts.length === 2) {
+    const [p0, pz] = [pts[0], pts.at(-1)];
+    const straight = pts.every((p) => Math.abs((pz[0] - p0[0]) * (p[1] - p0[1]) - (pz[1] - p0[1]) * (p[0] - p0[0])) / (dist || 1) < 6);
+    if (straight) {
       // A gentle arc.
-      const [p, q] = pts, dx = q[0] - p[0], dy = q[1] - p[1], bend = 0.16 * (dx >= 0 ? -1 : 1);
+      const [p, q] = [p0, pz], dx = q[0] - p[0], dy = q[1] - p[1], bend = 0.16 * (dx >= 0 ? -1 : 1);
       before = [(p[0] + q[0]) / 2 - dy * bend, (p[1] + q[1]) / 2 + dx * bend];
       d = `M${p} Q${before} ${q}`;
-    } else d = 'M' + pts.join(' L');
+    } else {
+      // Rounded corners through the waypoints.
+      d = 'M' + pts[0];
+      for (let i = 1; i < pts.length - 1; i++) {
+        const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]];
+        d += ` L${lerp(b[0], a[0], 0.3)},${lerp(b[1], a[1], 0.3)} Q${b} ${lerp(b[0], c[0], 0.3)},${lerp(b[1], c[1], 0.3)}`;
+      }
+      d += ' L' + end;
+    }
     const ang = Math.atan2(end[1] - before[1], end[0] - before[0]), hl = 20 * k;
     const head = `M${end[0] - hl * Math.cos(ang - 0.6)},${end[1] - hl * Math.sin(ang - 0.6)} L${end} L${end[0] - hl * Math.cos(ang + 0.6)},${end[1] - hl * Math.sin(ang + 0.6)}`;
     const svg = document.createElementNS(NS, 'svg');
@@ -247,5 +269,12 @@ function voiceTrack(parent, scenes, o) {
     }
   }));
   if (S.look?.pill === false) return null;
-  return voicePill(parent, all.sort((a, b) => a.t - b.t), { ...o, ...(S.look?.pill ?? {}) });
+  all.sort((a, b) => a.t - b.t);
+  // Across a cut, the last answer holds until the next line, so the pill never blinks.
+  const last = scenes.at(-1), fin = last ? last.t0 + last.dur : 0;
+  all.forEach((e, i) => {
+    const n = all[i + 1];
+    if (n ? n.k.split(':')[0] !== e.k.split(':')[0] && n.t - e.until < 1 : fin - e.until < 1) e.until = n ? n.t : 1e3;
+  });
+  return voicePill(parent, all, { ...o, ...(S.look?.pill ?? {}) });
 }

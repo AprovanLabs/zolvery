@@ -39,7 +39,7 @@ export function voiced(c, when) {
     if (e.cut) v.cut = { kind: e.cut.kind, ...speak(e.cut), at: at(e.cut.at) };
     events.push(v);
     if (c.quiet) continue;
-    if (e.status === 'go') cues.push(cue(v.at, 'knockLight', 0.5, 3));
+    if (e.status === 'go') cues.push(cue(v.at, 'knockLight', 0.55, 3), cue(v.at + 0.07, 'knockLight', 0.4, 7));
     if (e.status === 'ask') e.options.forEach((_, j) => cues.push(cue(v.at + 0.08 + j * 0.09, 'knockLight', 0.5, j * 3)));
     if (e.status === 'miss') cues.push(cue(v.at, 'thud', 0.5));
     if (v.cut?.kind === 'cancel') cues.push(cue(v.cut.at, 'knock', 0.5, -3));
