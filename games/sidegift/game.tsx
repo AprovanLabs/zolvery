@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, useRef } from 'react';
 import {
   Board,
   Button,
@@ -22,6 +22,7 @@ import {
   useKeepFocus,
   useKeys,
   usePace,
+  useRecap,
   useSend,
   useTable,
   useTouch,
@@ -171,8 +172,8 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
   const [hover, setHover] = useDraft<number | null>(null);
   const [held, setHeld] = useDraft<number | null>(null);
   // A finished round stays on screen until this viewer moves on.
-  const [seen, setSeen] = useState(state.round);
-  const reviewing = seen < state.round && !!state.before && !result;
+  const recap = useRecap(state.round, { latest: true });
+  const reviewing = recap.at !== null && !!state.before && !result;
   const round = reviewing ? state.round - 1 : state.round;
   const deal: Deal = reviewing ? state.before! : state;
   const pace = usePace(deal.picks, round, 700);
@@ -370,7 +371,7 @@ export default function View({ state, move, result }: ViewProps<typeof game>) {
                 Round {round + 1} of {ROUNDS}
               </span>
               {reviewing && closed ? (
-                <Button primary onClick={() => setSeen(state.round)}>
+                <Button primary onClick={recap.next}>
                   Next round
                 </Button>
               ) : (

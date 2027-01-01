@@ -9,7 +9,7 @@ import {
   describeMini,
   hasMiniView,
   type MiniSetup,
-  miniSession,
+  recapSession,
   sharedDrafts,
 } from 'zolvery/runtime';
 import { type Decider, readDecision, VOICE_LIMITS } from 'zolvery/voice';
@@ -286,7 +286,7 @@ function Live({ game, host, version, again, waits }: MatchSlot & { waits: boolea
     const rules = fetchRules(url);
     rules.catch(() => {});
     let setup: MiniSetup | undefined;
-    const session = miniSession(host, sharedDrafts(host, drafts));
+    const session = recapSession(host, sharedDrafts(host, drafts));
     const look = async (): Promise<Moment | null> => {
       const seen = host.get();
       const loaded = await rules;

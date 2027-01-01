@@ -1,6 +1,6 @@
 // Unsent drafts inside a frame, which the host keeps across a reload.
 import type { Json } from '../api';
-import { type Draft, draftsOf, putDraft, readDraft } from '../runtime/drafts';
+import { type Draft, draftsOf, putDraft, RECAP, readDraft } from '../runtime/drafts';
 
 /** Least milliseconds between changes sent to the host. */
 const GAP = 150;
@@ -72,6 +72,21 @@ export function receiveDrafts(given: unknown, keep: NonNullable<typeof send>) {
 /** Remembers a draft the host doesn't keep yet. */
 export function noteDraft(name: string, key: string | number, value: unknown) {
   early = putDraft(early, name, readDraft({ name, key, value }));
+}
+
+let offer: ((change: { name: string; key: string | number; value: Json }) => void) | null = null;
+
+/** Lets a frame offer a recap before the host keeps drafts. */
+export function offerRecaps(to: NonNullable<typeof send>) {
+  offer = to;
+}
+
+/** Tells the host of a recap held on screen, or with null that none is. */
+export function tellRecap(key: string | number, value: Json | null) {
+  if (send) return keepDraft(RECAP, key, value);
+  const was = early.some((d) => d.name === RECAP);
+  noteDraft(RECAP, key, value);
+  if (value !== null || was) offer?.({ name: RECAP, key, value });
 }
 
 /** How often the draft under `name` changed from outside this frame. */

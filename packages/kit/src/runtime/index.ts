@@ -48,6 +48,7 @@ export {
   takesContent,
 } from './manifest';
 export * from './mini';
+export { recapSession } from './mini/recap';
 export * from './peer';
 export {
   type BotDelay,

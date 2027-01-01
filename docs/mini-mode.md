@@ -4,6 +4,8 @@ Mini mode lets people play a game in a small space, such as a home screen widget
 
 ## Add it to a game
 
+Every new turn-based game in `games/` is expected to include a mini view, since [voice control](../apps/web/src/voice/README.md) plays through it too. When a game doesn't suit one, as with aiming, drawing, or play in a noisy room, give a one-line reason in the pull request that adds it.
+
 Export `defineMini()` as the default of `games/<slug>/mini.ts`:
 
 ```ts
@@ -162,6 +164,17 @@ view(v, { draft }) {
 - Give a draft move `news` when the player needs to hear what it showed, such as "Try the jack of spades". Voice control says it in place of what was done.
 - `draft` on `groups` keeps each swap at once, in the shape `MINI_INPUT` and `'$mini.1.0'` give it, and `move` submits. Draw the groups from `ctx.draft`. Voice offers each swap as a move of its own.
 - A draft holds 2,000 characters. Mini views have no dice, so work a shuffle out from the draft.
+
+## Between rounds
+
+When the rules begin the next round at once and the full game holds the finished one on screen, hold it with `useRecap(finished)` in `game.tsx`. `mini.ts` describes only the current round. While the recap shows, voice control offers one move, which leaves it as the button does. Widgets skip the recap.
+
+```tsx
+const recap = useRecap(v.rounds.length, { label: 'Next crossing' });
+// recap.at is the finished round to show, or null. recap.next() moves on.
+```
+
+`label` is the words on the button, or a function of `at`, and defaults to "Next round". `latest: true` holds only the latest of several finished rounds. A new `key` starts over with nothing held. `recapSession()` in `zolvery/runtime` wraps `miniSession()` with this and uses a draft of its own, so the view keeps its `draft`. See [this decision](decisions/2027-01-01-voice-between-rounds.md).
 
 ## Words
 
