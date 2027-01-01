@@ -1,26 +1,156 @@
-# Zolvery
+<p align="center">
+  <img src="docs/media/logo.svg" alt="Zolvery logo" width="88" height="88">
+</p>
 
-Zolvery is a place to make and play small games. A game is one TypeScript file with its rules and its view. The platform supplies seating, bots, daily schedules, leaderboards, and sharing.
+<h1 align="center">Zolvery</h1>
 
-This is an early rebuild. Local play, accounts, leaderboards, online tables, the editor, AI help, and moderation work today. The previous code is at the `legacy-final` tag.
+<p align="center">
+  <b>Solitaire, hockey, and 170 more free games.</b><br>
+  An open-source site of board games, puzzles, and more.<br>
+  Play in your browser, alone or with friends. No ads.
+</p>
 
-## Run it
+<p align="center">
+  <a href="https://zolvery.com"><b>Play at zolvery.com</b></a> ·
+  <a href="#features">Features</a> ·
+  <a href="#run-it-locally">Run it locally</a> ·
+  <a href="#write-a-game">Write a game</a>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://zolvery.com/play/royal-game-of-ur"><img src="docs/media/royal-game-of-ur.gif" alt="Two players moving pieces around the Royal Game of Ur board" width="100%"></a><br>
+      <b>Royal Game of Ur</b><br>
+      <sub>Race your pieces home on a 4,500-year-old board.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://zolvery.com/play/afterletter"><img src="docs/media/afterletter.gif" alt="Spelling PLANET and MUSIC in Afterletter as used letters change" width="100%"></a><br>
+      <b>Afterletter</b><br>
+      <sub>Every letter you use turns into the next one.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="https://zolvery.com/play/hockey"><img src="docs/media/hockey.gif" alt="A three-on-three hockey game ending in a one-timer goal" width="100%"></a><br>
+      <b>Hockey</b><br>
+      <sub>Pass across the ice and beat the goalie.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="https://zolvery.com/play/cabbage-watch"><img src="docs/media/cabbage-watch.gif" alt="Gardeners blocking and nudging goats away from cabbages" width="100%"></a><br>
+      <b>Cabbage Watch</b><br>
+      <sub>Keep the goats off the cabbages.</sub>
+    </td>
+  </tr>
+</table>
+
+## Features
+
+- **Online multiplayer.** Open a private table and invite friends with a link. Friends can join a casual table as guests with just a name, and in most games computer players can fill empty seats.
+- **Pass and play.** Take turns on one device in board games like Backgammon and Mancala. Party games such as Charades are built for a group sharing a screen.
+- **Live and turn-based.** Play live while everyone is online, or choose turn-based and take up to three days per move. You can turn on notifications for when it's your turn.
+- **Chat play with link previews.** After your turn, send a link back to the group chat. Its preview shows whose turn it is, and in many games the score and the board too.
+- **Daily puzzles.** More than 80 games have something new each day, shared by everyone. You can play without an account, or sign in to join the leaderboard.
+- **AI game building (beta).** Describe a game and AI builds a playable version you can keep changing. On zolvery.com it's open to invited makers for now.
+- **Self-hosting.** The whole site runs in one Docker container with SQLite, capped at 200 MB of memory.
+- **Open source.** The code is [MIT licensed](LICENSE), and every game is a TypeScript file in this repository.
+
+You can also play against the computer at three difficulty levels, or save games to [play offline](apps/web/pwa/README.md).
+
+## Play with friends
+
+<p align="center">
+  <img src="docs/media/multiplayer.webp" alt="A checkers game with a Send your move button, the choice between Live and Turn-based play, and the link preview showing the board and that it's Theo's turn" width="800">
+</p>
+
+Pick **Live** to play together right now, or **Turn-based** to play whenever each of you has a minute. In most casual two-player games, if you have the first turn you can move before your friend accepts. After each move, **Send your move** shares a fresh link, so the [preview](apps/server/src/previews/README.md) in the chat shows the latest position. Tapping it opens the game.
+
+Real-time games like Hockey are always live. Hosting a live table takes a free account. [How online tables work](apps/server/src/tables/README.md).
+
+## More games
+
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <a href="https://zolvery.com/play/klondike-solitaire"><img src="docs/media/klondike-solitaire.webp" alt="A game of Klondike Solitaire in progress" width="100%"></a><br>
+      <b>Klondike Solitaire</b><br>
+      <sub>The classic card game for one.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="https://zolvery.com/play/samewind"><img src="docs/media/samewind.webp" alt="Two sailboats among fish and rocks on a grid" width="100%"></a><br>
+      <b>Tandem Sails</b><br>
+      <sub>The same wind moves both boats.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="https://zolvery.com/play/crowflight"><img src="docs/media/crowflight.webp" alt="A route from Houston to San Francisco on a map" width="100%"></a><br>
+      <b>Crowflight</b><br>
+      <sub>Plan the shortest trip from memory.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <a href="https://zolvery.com/play/judge-by-eye"><img src="docs/media/judge-by-eye.webp" alt="Two cups of water about to be poured into a tank" width="100%"></a><br>
+      <b>Keen Eye</b><br>
+      <sub>Fill the tank to the line by eye.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="https://zolvery.com/play/crokinole"><img src="docs/media/crokinole.webp" alt="A round wooden crokinole board with discs on it" width="100%"></a><br>
+      <b>Crokinole</b><br>
+      <sub>Flick discs at the center.</sub>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <a href="https://zolvery.com/play/twine-and-tacks"><img src="docs/media/twine-and-tacks.webp" alt="A one-line drawing of an octopus through three tacks" width="100%"></a><br>
+      <b>Twine and Tacks</b><br>
+      <sub>Draw through three tacks in one line.</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><a href="https://zolvery.com">See all the games on zolvery.com</a></p>
+
+## AI game building (beta)
+
+<p align="center">
+  <img src="docs/media/ai-editor.webp" alt="The Zolvery editor with a request for a change typed beside a playable board" width="800">
+</p>
+
+Describe the game you have in mind and AI writes it. Then ask for changes in plain words and try each one before you keep it. The code is always one tab away, and the server runs its publishing checks on every result.
+
+On zolvery.com the editor and AI building are limited to invited makers during the beta. You can run both on your own copy with an OpenRouter API key. [AI help settings](apps/server/src/assist/README.md).
+
+## Run it locally
 
 You need Node 24 and pnpm 9.
 
 ```sh
+git clone https://github.com/AprovanLabs/zolvery.git
+cd zolvery
 corepack enable
 pnpm install
-pnpm dev          # http://localhost:5173
+pnpm dev
 ```
 
-`pnpm check` runs lint, types, tests, and the build. `pnpm start` serves the build on port 3700, and `pnpm e2e` runs the browser tests against it. Those tests start each player as one who knows every game's rules; `newcomers()` in `e2e/returning.ts` turns that off. They also hurry bots and animations, which only a development server allows; `defaultSpeed()` there restores the pace players get.
+Open http://localhost:5173. The development server lets you sign in with any lowercase name. Restart it after changing a game or server code.
 
-On pull requests, CI runs only the browser tests a change can affect, chosen by `scripts/select-e2e.ts`. A change to one game runs that game's tests and a few that cover the catalog. Any change the script can't place runs them all, and so does every run on `main`. `pnpm ci:local` runs every job of the CI workflow on one machine. It needs Docker for the container test and a Postgres 16 database named by `ZOLVERY_TEST_POSTGRES` for `pnpm test:pg`, which runs every server test there. `--skip container` or `--skip postgres` leaves one out.
+To try the editor and AI building, start it as a moderator. `ZOLVERY_AI_FAKE=1` stands in for a real model, or you can set `OPENROUTER_API_KEY`.
+
+```sh
+# Sign in as dev
+ZOLVERY_MODERATOR=dev@example.test ZOLVERY_AI_FAKE=1 pnpm dev
+```
+
+| Command      | What it does                                      |
+| ------------ | ------------------------------------------------- |
+| `pnpm check` | Runs lint, type checks, unit tests, and the build |
+| `pnpm build` | Builds the site, server, and games into `dist/`   |
+| `pnpm start` | Serves the build on port 3700                     |
+| `pnpm e2e`   | Runs the browser tests against the build          |
+
+The [development notes](docs/development.md) cover tests, CI, and how the pieces fit together.
 
 ## Write a game
 
-Create `games/<slug>/game.tsx`:
+A game is one `game.tsx` file that holds its rules and a React view. Zolvery takes care of online tables, daily schedules, and leaderboards. Add a folder under `games/` to try one locally.
 
 ```tsx
 import { Board, Button, defineGame, refuse, Seats, type ViewProps } from 'zolvery';
@@ -79,38 +209,20 @@ export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
 }
 ```
 
-Only `name`, `setup`, `moves`, and the view are required. [`packages/kit/src/api.ts`](packages/kit/src/api.ts) documents every option, including settings, hidden information, daily content (declare `content: 'authored'` when the author supplies it), voting boards, and real-time play.
+Only `name`, `setup`, `moves`, and the view are required. Rules run in a deterministic sandbox, and the view runs in an isolated frame with no network access.
 
-Turn-based games for two or more players get [online tables](apps/server/src/tables/README.md), where casual games can include bots and run directly between players' devices or on the server, and ranked games count on leaderboards. Set `teams: 2` to split seats into teams that players choose at the table ([decision 0098](docs/decisions/0098-teams.md)), or `coop: true` when every seat wins or loses together, ending with `coopResult()` ([decision](docs/decisions/2026-12-31-cooperative-games.md)). For people in one room sharing a device, declare `group: { players: [2, 8] }` or use `partyGame`. The platform then asks who is playing and lists the game as in person ([decision](docs/decisions/2026-12-31-in-person-groups.md)). Set `onlineOnly: true` to offer a game only at those tables. Players and their plans decide where casual matches run, for every game alike ([decision](docs/decisions/2026-12-31-one-rule-for-where-tables-run.md)). Set `forfeits: true` on a board that should count matches a player gave up. The rules dialog explains this for every game, so `rules.md` needn't. In a board's `when`, check `daily`, `humans`, and `seats` first, so ranked play is offered only where the board can be reached.
+- [`packages/kit/src/api.ts`](packages/kit/src/api.ts) documents every option.
+- The [maker's guide](packages/kit/src/maker/guide.md) has recipes for common kinds of games.
+- [`DESIGN.md`](DESIGN.md) describes the look.
+- The [command line tool](packages/cli/README.md) creates, previews, and tests games.
+- [More on writing games](docs/development.md#write-a-game), including teams, real-time play, and daily content.
 
-Rules are synchronous and deterministic. Change `state` in place or return a new one, check every argument, and take all chance from `ctx.random`. `Date`, promises, and `Math.random` are unavailable. Import data from `.json` or `.txt` files in the game's folder. Compiled rules and the compiled view may each be 384 KB. First-party games keep bulky content in [data files](docs/game-data.md) that load when a match needs them.
+## Host your own
 
-A folder may also hold `rules.md`, which opens before a player's first match and from the Rules button, an `icon.svg` or `icon.png`, styles, assets, and a `game.test.ts` that uses `play()` from `zolvery/test`. A `summary.ts` adds scores and a board to [link previews](apps/server/src/previews/README.md). An optional `listing.json` gives its category, tags, and length for browsing ([how to tag a game](docs/game-tags.md)), and `formerly` lists earlier folder names after a rename; see [discovery](apps/server/src/discovery/README.md). [`games/tic-tac-toe`](games/tic-tac-toe) is a complete example. Follow [`DESIGN.md`](DESIGN.md) for the look. The [maker's guide](packages/kit/src/maker/guide.md) has recipes for common kinds of games.
+Build the container image from `deploy/Dockerfile` and run it with Docker Compose behind a reverse proxy. By default everything is stored in one volume, using SQLite. The [hosting guide](deploy/README.md#run-it-yourself) walks through it and lists every setting.
 
-Treat every file in a game's folder as public. Players can download rules, and other makers can remix the source. `view` hides state during a match, but it can't hide data written into the code. Put private data, such as a secret answer, in daily content that you upload for each day. Declare `daily: { content: 'authored' }` to require it. Keep secrets out of `Result.label` too, since results can appear in public histories and players can share them.
+Accounts need an [Amazon Cognito user pool](apps/server/src/auth/README.md). Without one, visitors play as guests: they can play locally, try daily puzzles, and host turn-based games, but hosting live tables, joining leaderboards, and using the editor need an account.
 
-Tests run in the sandbox when a game is published, and `pnpm build` runs the same checks on every game in `games/`. They may import `vitest`, `zolvery`, `zolvery/test`, and `zolvery/runtime`, and use the common matchers. Mocks and timers aren't available.
+## License
 
-For arcade games, declare `realtime` and call `useRealtime` in the view. The server replays the inputs to score a run for one player. With two to six seats and a `realtime.bot`, everyone plays at once against bots or friends, in casual matches that run on players' devices. See [real-time games](apps/server/src/replay/README.md) and the examples [`games/hop`](games/hop) and [`games/paddle-rally`](games/paddle-rally).
-
-Games play [tabletop sounds](docs/sound.md) by themselves. For more, pick from the shared catalog with `useSound` or `playSound`.
-
-## Make a game in the editor
-
-Invited makers open **My games** to start from a template, or choose **Remix** on any game. The editor previews each change, steps through moves, and runs the publish checks: the game builds and starts, its tests pass, and bots finish a match. Every publish is a numbered version you can return to. A published game is private: you invite players with a link, and they can join with an account or as guests. **Submit for review** asks a moderator to list it in the public catalog, after stricter checks of its rules and layout. The [command line](packages/cli/README.md) does the same from a local folder. [Publishing](apps/server/src/publish/README.md) and [review](apps/server/src/review/README.md) describe the API.
-
-With an `OPENROUTER_API_KEY`, [AI help](apps/server/src/assist/README.md) builds a game from a description on **My games** and changes it on request. Moderators and invited makers can use it, and so can Zolvery Max subscribers once `ZOLVERY_AI_PAID_KEY` is set and paid plans are on. [Generated dailies](apps/server/src/generate/README.md) has a model write daily puzzles for official games when `ZOLVERY_GENERATE_BUDGET` is set, and [puzzle supply](apps/server/src/supply/README.md) schedules batches that moderators review, such as those drafted from the [fact bank](scripts/puzzles/facts/README.md). [Stats](apps/server/src/stats/README.md) show how each published game is doing.
-
-## How it works
-
-The compiler splits each game into a rules program and a view. It drops rules the view never reads to save bytes, which is no protection for secrets. Rules run in a [deterministic sandbox](https://github.com/AprovanLabs/aprovan/tree/main/packages/rules-sandbox) in a worker. The view runs in an isolated iframe with no network access, and the only things it can send are moves, requests for its game's data files, the names of sounds to play, the inputs of a real-time run, and the messages and result of a real-time match for several players.
-
-The site installs as an app and [plays saved games offline](apps/web/pwa/README.md). [`apps/android`](apps/android/README.md) wraps it for Android, and every push to `main` builds a [test APK](apps/android/README.md#install-a-test-build). [`apps/ios`](apps/ios/README.md) is a prototype for playing inside iMessage.
-
-## Serve it
-
-`pnpm build` writes everything to `dist/`, including an esbuild binary for the platform it ran on. Start it with `MALLOC_ARENA_MAX=2 node --max-old-space-size=96 --max-semi-space-size=4 dist/server.mjs`. `GET /health` reports readiness. [Matches and leaderboards](apps/server/src/matches/README.md) describes ranked play, and [moderation](apps/server/src/moderation/README.md) covers reports and blocking. Players can send feedback with a screenshot from the page of a first-party game, and moderators read it at `/moderation/feedback`. See [feedback](docs/decisions/0041-game-feedback.md).
-
-[Hosting](deploy/README.md) covers the container image, every setting, reverse proxy requirements, and backups.
-
-Lasting decisions are recorded in [`docs/decisions`](docs/decisions) in MADR-lite form, one file each, named `YYYY-MM-DD-<slug>.md`. To change course, add a new record that supersedes the old one. Fonts are used under the [SIL Open Font License](docs/fonts-OFL.txt). Sounds are CC0 recordings, [listed by source](apps/web/src/app/sounds/sources.json).
+Zolvery is released under the [MIT license](LICENSE). Some games include word lists or other data under their own terms, listed in a `LICENSE.md` in the game's folder. Fonts use the [SIL Open Font License](docs/fonts-OFL.txt), and sounds are CC0 recordings [listed by source](apps/web/src/app/sounds/sources.json).
