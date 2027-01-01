@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="#fff" stroke="#111" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" role="img">
+  <title>Uckers</title>
+  <circle cx="128" cy="48" r="22" fill="#7fd1c7"/>
+  <path d="M128 70v150M88 100h80" fill="none"/>
+  <path d="M44 150c4 46 40 72 84 72s80-26 84-72" fill="none"/>
+  <path d="M26 164l18-26 24 22M230 164l-18-26-24 22" fill="none"/>
+  <rect x="104" y="130" width="48" height="48" rx="10" fill="#7fd1c7" stroke-width="11"/>
+</svg>
