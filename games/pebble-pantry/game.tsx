@@ -284,12 +284,18 @@ export default function View({ state: s, move, result, seq }: ViewProps<typeof g
         `${tried.rows.length === 1 ? 'Clears a row' : `Clears ${tried.rows.length} rows`}`,
       );
     if (tried.spilled) parts.push(`${parts.length ? 'spills' : 'Spills'} ${tried.spilled}`);
-    const what = parts.length ? `${parts.join(' and ')}: ${signed(tried.gain)}.` : 'Drops here.';
+    const bonus = tried.rows.length > 1 ? ` with ${signed(COMBO)} bonus` : '';
+    const what = parts.length
+      ? `${parts.join(' and ')}: ${signed(tried.gain)}${bonus}.`
+      : 'Drops here.';
     hint = held !== null ? `${what} Tap again.` : what;
   } else if (chosen !== null) hint = `Drop ${count(shape, many)} in a column.`;
   else {
     const ask = turnsLeft(s, now) === 1 ? 'Last turn. Pick pebbles.' : 'Pick pebbles to take.';
-    hint = table.shared || !last ? `${table.turnOf(now)} ${ask}` : `${news} ${ask}`;
+    if (!last) hint = `${table.turnOf(now)} ${ask}`;
+    else if (table.shared)
+      hint = `${table.turnOf(now)} ${last.refilled ? 'Bowls refilled. ' : ''}${ask}`;
+    else hint = `${news} ${ask}`;
   }
 
   const mine = last && last.seat === home && !result ? earned(last) : 0;
@@ -440,9 +446,7 @@ export default function View({ state: s, move, result, seq }: ViewProps<typeof g
               })}
             </Grid>
             <div className="pp-worths" aria-hidden="true">
-              <span className="pp-tip" data-full={full > 1 || undefined}>
-                {full > 1 ? COMBO : ''}
-              </span>
+              <span className="pp-tip" />
               {DOWN.map((y) => {
                 const row = rowAt(shown, y);
                 return (

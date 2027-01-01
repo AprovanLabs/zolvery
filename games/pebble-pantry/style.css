@@ -391,16 +391,13 @@
   flex-direction: column;
   padding-bottom: 12px;
 }
-.pp-worths span {
+.pp-worths span:not(.pp-tip) {
   display: grid;
   place-items: center;
   width: calc(26 * var(--u));
   height: var(--c);
   color: var(--z-muted);
   font: 600 calc(16 * var(--u)) / 1 var(--z-display);
-}
-.pp-worths .pp-tip {
-  height: var(--tip);
 }
 .pp-worths span[data-full]::before {
   content: "+";
