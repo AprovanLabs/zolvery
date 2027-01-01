@@ -17,6 +17,7 @@ import {
   type Generator,
   hasMeta,
   LISTING_FILE,
+  PRERENDERED_FILE,
   readListing,
   resolvePreset,
 } from 'zolvery/platform';
@@ -31,6 +32,7 @@ import { screen } from '../apps/server/src/generate/prompt';
 import { gameCard, gameIcon, gameIconPng, siteCard } from '../apps/server/src/previews/build';
 import { GAME_CARD, GAME_ICON, GAME_ICON_PNG, SITE_CARD } from '../apps/server/src/previews/files';
 import { BATCHES_DIR, batchFiles, readBatch } from '../apps/server/src/supply';
+import { buildPrerendered } from '../apps/web/prerender/build';
 import { buildPwa, lazyFiles } from '../apps/web/pwa/build';
 import { type Checker, checker, checkRules } from './game-checks';
 
@@ -408,5 +410,6 @@ export async function buildAll({ web = true, check = true } = {}) {
     const built = await viteBuild({ root: resolve('apps/web'), logLevel: 'warn' });
     const output = [built].flat().flatMap((o) => ('output' in o ? o.output : []));
     await buildPwa(join(dist, 'web'), lazyFiles(output));
+    await buildPrerendered(join(dist, PRERENDERED_FILE));
   }
 }

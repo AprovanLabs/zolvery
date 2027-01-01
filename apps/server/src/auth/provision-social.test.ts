@@ -222,6 +222,16 @@ it('installs linking, then providers on a second client', async () => {
   expect(f.db.clients[1].SupportedIdentityProviders).toContain(GOOGLE);
 });
 
+it('asks for the redirect URI of a custom domain', async () => {
+  const f = fake();
+  await f.run({ apple, google });
+  f.db.pool.CustomDomain = 'auth.zolvery.com';
+  const moved = providerRedirect('auth.zolvery.com');
+  await expect(f.run({ google })).rejects.toThrow(moved);
+  const { env } = await f.run({ google: { ...google, redirects: [redirect, moved] } });
+  expect(env.COGNITO_DOMAIN).toBe('https://auth.zolvery.com');
+});
+
 it('keeps Apple beside Google', async () => {
   const f = fake();
   await expect(f.run({ google })).rejects.toThrow(/needs Apple/);

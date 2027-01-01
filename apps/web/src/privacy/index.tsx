@@ -194,6 +194,11 @@ function Privacy() {
           Apple gives us a forwarding address, which gets a separate account.
         </p>
         <p>
+          We use the information we get from Apple or Google only to sign you in, to confirm it's
+          you, and to keep one Zolvery account for you. We share it only with the services that host
+          Zolvery and handle sign-in.
+        </p>
+        <p>
           Deleting your Zolvery account removes that identifier from Cognito. If your account is
           connected to Apple, we ask you to confirm with Apple and then tell Apple to end the
           connection. We use the token Apple gives us for that once and never store it. In some
@@ -607,7 +612,7 @@ const Footer = () => <Link to="/privacy">Privacy</Link>;
 const AccountLink = () => <RowLink to="/privacy">Privacy</RowLink>;
 
 export default defineFeature({
-  routes: [{ path: '/privacy', component: Privacy }],
+  routes: [{ path: '/privacy', component: Privacy, prerender: Privacy }],
   slots: {
     'home.footer': [{ order: 100, component: Footer }],
     'signin.footer': [{ component: Footer }],

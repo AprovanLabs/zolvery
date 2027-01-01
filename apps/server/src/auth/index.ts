@@ -349,7 +349,7 @@ export default defineFeature({
     const agent = (req: IncomingMessage) => req.headers['user-agent'] ?? '';
     const canHand = (req: IncomingMessage) => agent(req).split(' ').includes(HANDOFF.agent);
     /** Whether this phone app signs in through the system's browser sheet. */
-    const hands = (req: IncomingMessage) => offered() && canHand(req);
+    const hands = (req: IncomingMessage) => (offered() || !!app.issuer?.handoff) && canHand(req);
     /**
      * A phone app that can't open that sheet stays with the issuer, also after outside
      * providers are turned off. Its web view sends other sites to the browser.
