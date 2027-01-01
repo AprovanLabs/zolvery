@@ -18,6 +18,8 @@ const UNSEEN = [
   /\.test\.tsx?$/,
   // Generators only write into `games/`, where their output shows up as a change.
   /^scripts\/puzzles(\/|\.mjs$)/,
+  // Only its own spec runs it.
+  /^scripts\/seed-review-account\.mjs$/,
   /^apps\/android\//,
   /^apps\/ios\//,
 ];
