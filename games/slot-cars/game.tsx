@@ -46,6 +46,7 @@ export const game = defineGame({
         { value: 'kidney', label: 'Valley' },
         { value: 'hook', label: 'Hairpin' },
         { value: 'eight', label: 'Crossover' },
+        { value: 'new', label: 'New every race' },
       ],
     },
     laps: {

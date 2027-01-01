@@ -43,6 +43,20 @@ test('races four cars over the crossover', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('races on a new track @phone', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/play/slot-cars');
+  await choose(page, 'Track', 'new');
+  await startGame(page);
+  await begin(page);
+  await expect.poll(() => gone(page, 1)).toBeGreaterThan(50);
+  const hand = await press(page, await spot(page, 0.5, 0.6));
+  await expect.poll(() => gone(page, 0)).toBeGreaterThan(100);
+  await expect(frameOf(page).locator('.z-arena-call')).toHaveText('Off the track');
+  await hand.up();
+  expect(errors).toEqual([]);
+});
+
 test('races online over a slow connection', async ({ page, browser, baseURL }) => {
   test.setTimeout(90_000);
   const errors = watchErrors(page);

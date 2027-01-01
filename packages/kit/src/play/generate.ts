@@ -186,8 +186,8 @@ export function roundCorners(
 
 /**
  * Corners of an uneven loop inside `bounds`, clockwise from the top left, for
- * a track or an island. `wobble` from 0 to 1 sets how deep its dents go.
- * Smooth it with `roundCorners` or `raceTrack`.
+ * an island, a pond, or an arena. `wobble` from 0 to 1 sets how deep its dents
+ * go. Smooth it with `roundCorners`. For a race track use `generateTrack`.
  */
 export function randomLoop(random: Random, bounds: Bounds, count = 8, wobble = 0.5): Point[] {
   const [l, t, r, b] = bounds;

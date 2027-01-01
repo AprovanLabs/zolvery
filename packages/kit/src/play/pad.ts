@@ -1,5 +1,6 @@
 // Controls and movement for real-time games. No Date, no DOM.
 import type { Seat } from '../api';
+import { bendPath, crossAt } from './bends';
 import type { Point } from './physics';
 
 /**
@@ -185,6 +186,9 @@ export interface TrackSpot {
   bend: number;
 }
 
+/** A corner of a track as [x, y, radius of its bend]. A radius of 0 marks a spot on a straight. */
+export type TrackCorner = [x: number, y: number, radius: number];
+
 /** A closed loop to race around, made by `raceTrack()`. */
 export interface RaceTrack {
   readonly length: number;
@@ -194,16 +198,24 @@ export interface RaceTrack {
   bendAhead(d: number, ahead: number): number;
   /** Points around the loop, for drawing. */
   points(aside?: number): Point[];
+  /** Each place the track crosses itself, as the two distances along it, for drawing a bridge. */
+  crossings(): [number, number][];
 }
 
 /**
- * A smooth closed loop through `corners`. Create it once at the top of a file.
+ * A smooth closed loop through `corners`. Given `TrackCorner`s, such as
+ * `generateTrack` makes, it runs straight between them and rounds each with a
+ * bend of its radius. Create it once at the top of a file, or once per layout.
  */
-export function raceTrack(corners: readonly Point[], samples = 240): RaceTrack {
+export function raceTrack(
+  corners: readonly Point[] | readonly TrackCorner[],
+  samples = 240,
+): RaceTrack {
   const n = corners.length;
-  const raw: Point[] = [];
+  const bent = n > 0 && corners[0].length > 2;
+  const raw: Point[] = bent ? bendPath(corners as readonly TrackCorner[], 24) : [];
   const per = Math.max(4, Math.ceil(samples / n));
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < (bent ? 0 : n); i++) {
     const a = corners[(i + n - 1) % n];
     const b = corners[i];
     const c = corners[(i + 1) % n];
@@ -296,6 +308,25 @@ export function raceTrack(corners: readonly Point[], samples = 240): RaceTrack {
     },
     points(aside = 0) {
       return xs.map((_, i): Point => [xs[i] - dys[i] * aside, ys[i] + dxs[i] * aside]);
+    },
+    crossings() {
+      const out: [number, number][] = [];
+      for (let i = 0; i < m; i++) {
+        const a = raw[i];
+        const b = raw[(i + 1) % m];
+        for (let j = i + 2; j < m; j++) {
+          if (i === 0 && j === m - 1) continue;
+          const c = raw[j];
+          const d = raw[(j + 1) % m];
+          const hit = crossAt(a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1]);
+          if (hit)
+            out.push([
+              sums[i] + hit[0] * (sums[i + 1] - sums[i]),
+              sums[j] + hit[1] * (sums[j + 1] - sums[j]),
+            ]);
+        }
+      }
+      return out;
     },
   };
 }

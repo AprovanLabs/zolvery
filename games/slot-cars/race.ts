@@ -3,6 +3,7 @@ import {
   arena,
   type Body,
   clampTo,
+  generateTrack,
   type Point,
   type RaceTrack,
   type Random,
@@ -10,6 +11,7 @@ import {
   readPad,
   roundTo,
   type Seat,
+  type TrackCorner,
 } from 'zolvery';
 
 export const RATE = 60;
@@ -199,18 +201,33 @@ export interface Circuit {
   bridge: number;
 }
 
-const BRIDGE = 593;
 const made = new Map<string, Circuit>();
 
 /** The fastest speed a bend holds. */
 const holds = (bend: number) =>
   bend > 1e-5 ? Math.min(TOP * 1.5, Math.sqrt(GRIP / bend)) : TOP * 1.5;
 
-export function circuit(name: string): Circuit {
-  const key = Object.hasOwn(LAYOUTS, name) ? name : 'kidney';
-  const known = made.get(key);
-  if (known) return known;
-  const track = raceTrack(LAYOUTS[key], 200);
+/** A hand-made track by name, or the corners of a generated one. */
+export type Layout = string | TrackCorner[];
+
+let last: { layout: Layout; c: Circuit } | null = null;
+
+export function circuit(layout: Layout): Circuit {
+  if (last?.layout === layout) return last.c;
+  const fresh = typeof layout !== 'string';
+  const key = fresh ? layout.join(';') : Object.hasOwn(LAYOUTS, layout) ? layout : 'kidney';
+  let c = made.get(key);
+  if (!c) {
+    c = build(fresh ? layout : LAYOUTS[key]);
+    if (made.size >= 16) made.clear();
+    made.set(key, c);
+  }
+  last = { layout, c };
+  return c;
+}
+
+function build(corners: Point[] | TrackCorner[]): Circuit {
+  const track = raceTrack(corners, 200);
   const cell = track.length / CELLS;
   const limit: number[] = [];
   const raw: number[] = [];
@@ -227,9 +244,50 @@ export function circuit(name: string): Circuit {
       const next = safe[(i + 1) % CELLS];
       safe[i] = Math.min(safe[i], Math.sqrt(next * next + 2 * COAST * 0.8 * cell));
     }
-  const c = { track, limit, safe, bridge: key === 'eight' ? BRIDGE : -1 };
-  made.set(key, c);
-  return c;
+  return { track, limit, safe, bridge: track.crossings()[0]?.[0] ?? -1 };
+}
+
+/** How a lap driven well goes: its average and top speed, and how often the driver must lift. */
+export function paceOf(c: Circuit) {
+  const cell = c.track.length / CELLS;
+  let v = 300;
+  let t = 0;
+  let top = 0;
+  let lifts = 0;
+  let lifting = false;
+  let mark = v;
+  for (let k = 0; k < 2 * CELLS; k++) {
+    const acc = ACC * (1.25 - (v / TOP) * 0.6);
+    v = Math.min(TOP, c.safe[k % CELLS], Math.sqrt(v * v + 2 * acc * cell));
+    if (k < CELLS) continue;
+    t += cell / v;
+    top = Math.max(top, v);
+    mark = lifting ? Math.min(mark, v) : Math.max(mark, v);
+    if (lifting ? v > mark + 60 : v < mark - 80) {
+      lifting = !lifting;
+      mark = v;
+      if (lifting) lifts++;
+    }
+  }
+  return { length: c.track.length, average: c.track.length / t, top, lifts };
+}
+
+/** A new track with the length and rhythm of the hand-made ones. */
+export function newTrack(random: Random): Layout {
+  const none: TrackCorner[] = [];
+  const corners = generateTrack(random, {
+    bounds: [100, 100, 900, 520],
+    gap: 190,
+    radius: 100,
+    cross: 0.15,
+    tries: 16,
+    playable: (corners) => {
+      const p = paceOf(circuit(corners));
+      return p.length > 1950 && p.length < 2700 && p.average > 390 && p.top > 555 && p.lifts >= 2;
+    },
+    fallback: none,
+  });
+  return corners === none ? 'kidney' : corners;
 }
 
 export function cellOf(c: Circuit, d: number) {
@@ -258,7 +316,7 @@ export interface Car {
 }
 
 export interface State {
-  track: string;
+  track: Layout;
   laps: number;
   cars: Car[];
   t: number;
@@ -273,7 +331,7 @@ export const laneOf = (seat: Seat, n: number) => (seat - (n - 1) / 2) * laneWidt
 
 export function start(track: string, laps: number, seats: number, random: Random): State {
   return {
-    track: Object.hasOwn(LAYOUTS, track) ? track : 'kidney',
+    track: track === 'new' ? newTrack(random) : Object.hasOwn(LAYOUTS, track) ? track : 'kidney',
     laps,
     cars: Array.from({ length: seats }, () => ({
       d: 0,
