@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { chance } from '../runtime/chance';
 import { deckOf, deckRules } from './decklist';
-import { cardEffects, clash, isLane, laneTargets, openLanes } from './effects';
+import { clash, isLane, laneTargets, openLanes } from './lanes';
 import { planTurn } from './search';
 
 describe('deck rules', () => {
@@ -55,45 +55,7 @@ describe('deck rules', () => {
   });
 });
 
-describe('card effects', () => {
-  const book = cardEffects<{ n: number }, 'play' | 'arrive', 'add' | 'take'>({
-    when: { play: '', arrive: 'On arrival' },
-    actions: {
-      add: {
-        run: (s, n) => {
-          s.n += n;
-        },
-        say: (n) => `add ${n}`,
-        tag: (n) => `+${n}`,
-      },
-      take: {
-        run: (s, n) => {
-          s.n -= n;
-        },
-        say: (n) => `take ${n}`,
-        useful: (s) => s.n > 0,
-      },
-    },
-  });
-  const fx = [
-    { when: 'arrive' as const, do: 'add' as const, n: 2 },
-    { when: 'arrive' as const, do: 'take' as const },
-  ];
-
-  it('runs and words effects from one table', () => {
-    const s = { n: 0 };
-    const from = { seat: 0, at: -1 };
-    expect(book.useful(s, [fx[1]], 'arrive', from)).toBe(false);
-    book.run(s, fx, 'play', from);
-    expect(s.n).toBe(0);
-    book.run(s, fx, 'arrive', from);
-    expect(s.n).toBe(1);
-    expect(book.say(fx)).toBe('On arrival: add 2 and take 1.');
-    expect(book.say([{ when: 'play', do: 'add' }])).toBe('Add 1.');
-    expect(book.tag(fx)).toBe('+2');
-    expect(book.say(undefined)).toBe('');
-  });
-
+describe('lanes', () => {
   it('finds pieces in lanes', () => {
     const sides = [
       [1, 1, 1],

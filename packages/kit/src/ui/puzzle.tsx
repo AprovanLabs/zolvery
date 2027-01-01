@@ -14,6 +14,7 @@ import {
 } from 'react';
 import type { Outcome, Seat } from '../api';
 import { useMatch } from '../view/context';
+import type { Coaching } from './abilities';
 import { AutoSwitch } from './autoplay';
 import { Button, cx, seatColor, vars } from './base';
 import type { Beats } from './beat';
@@ -173,6 +174,7 @@ const MARKS = {
   good: 'm5 12.5 4.5 4.5L19 7.5',
   bad: 'M12 7v6.5M12 17.5v.01',
   hold: 'M12 7v6.5M12 17.5v.01',
+  tip: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
 };
 
 /**
@@ -187,6 +189,7 @@ export function Status({
   turn: whose,
   tone: given,
   beat,
+  coach,
   className,
   children: words,
 }: {
@@ -197,40 +200,45 @@ export function Status({
   turn?: Seat | null | false;
   /** From `useBeat`. Takes the line's place while a move is told. */
   beat?: Beats;
+  /** From `useCoach`. Its tip takes the line's place until learned or put away. */
+  coach?: Coaching;
   className?: string;
   children?: ReactNode;
 }) {
   const told = error || done ? null : (beat?.now ?? null);
+  const tip = error || done || told || !coach?.id ? null : coach;
   const children = useSpared(
-    told ? [told.text, told.detail].filter(Boolean).join(' ') : words,
-    !error,
+    told ? [told.text, told.detail].filter(Boolean).join(' ') : tip ? tip.text : words,
+    !error && !tip,
   );
   const tone = told ? told.tone : given;
   const turn = told ? (told.by ?? null) : whose;
   const box = useRef<HTMLParagraphElement>(null);
   useSteady(box, !done, 72);
-  const lit = typeof turn === 'number' && !error;
+  const lit = typeof turn === 'number' && !error && !tip;
   const ref = useRef<HTMLSpanElement>(null);
   const text = typeof children === 'string' ? children : '';
-  const mark = error || done ? undefined : tone;
+  const mark = error || done || tip ? undefined : tone;
   const state = error
     ? `e${text}`
     : done
       ? 'done'
-      : mark
-        ? `${mark}${text}`
-        : lit
-          ? `t${turn}${told ? `:${told.id}` : ''}`
-          : told
-            ? `b${told.id}`
-            : '';
+      : tip
+        ? `c${tip.id}`
+        : mark
+          ? `${mark}${text}`
+          : lit
+            ? `t${turn}${told ? `:${told.id}` : ''}`
+            : told
+              ? `b${told.id}`
+              : '';
   useChange(state, (_, wait) => {
     const el = ref.current;
     if (!el || !state) return;
     settle(el);
     if (error) shake(el);
     else if (done) rise(el, wait);
-    else if (mark || told) rise(el, 0, 4);
+    else if (mark || told || tip) rise(el, 0, 4);
     else
       animate(
         el,
@@ -250,12 +258,19 @@ export function Status({
       data-error={error || undefined}
       data-done={done || undefined}
       data-tone={mark}
+      data-tip={tip ? true : undefined}
       data-turn={lit || undefined}
       style={lit ? vars({ '--z-seat': seatColor(turn) }) : undefined}
     >
       <span ref={ref}>
         {mark && <Icon d={MARKS[mark]} />}
+        {tip && <Icon d={MARKS.tip} />}
         {children}
+        {tip && (
+          <button type="button" aria-label="Got it" onClick={() => tip.learn()}>
+            <Icon d="M6 6l12 12M18 6 6 18" />
+          </button>
+        )}
       </span>
     </p>
   );
@@ -435,6 +450,7 @@ export function Controls({
   hints,
   beat,
   height,
+  toolbar,
   className,
   children,
 }: {
@@ -448,6 +464,8 @@ export function Controls({
   /** Shown in place of `status`. */
   error?: string | null;
   hints?: number;
+  /** `false` keeps the usual buttons in a one-player game that is no puzzle, such as a solo strategy game. */
+  toolbar?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
@@ -473,7 +491,8 @@ export function Controls({
     guarded ? setAsking({ use, focus, from }) : use();
   const line = ask ? "A hint takes this solve off today's leaderboard." : (error ?? status);
   const given = flatten(children);
-  const tools = !!ask || hints !== undefined || match.seats.length === 1 || given.some(isTool);
+  const tools =
+    !!ask || (toolbar ?? (hints !== undefined || match.seats.length === 1 || given.some(isTool)));
   const box = useRef<HTMLDivElement>(null);
   useSteady(box, true, 130);
   const room = {

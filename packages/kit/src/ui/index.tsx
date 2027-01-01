@@ -7,6 +7,7 @@ import { bump, cheer, pending, pulse, still, useChange } from './motion';
 import { Emblem, useShowSeats } from './named';
 import { useSteady } from './steady';
 
+export * from './abilities';
 export { type Ball, BallIcon, ShotTable, type ShotTableProps } from './aim';
 export { type AutoOptions, AutoSwitch, type RollOptions, useAuto, useRoll } from './autoplay';
 export { Button, Die, seatColor } from './base';
@@ -29,7 +30,7 @@ export {
 export { type Edge, EdgeBoard, type EdgeCell } from './edges';
 export * from './field';
 export * from './figure';
-export { Board, Choice } from './frame';
+export { Beside, Board, Choice } from './frame';
 export * from './grid';
 export * from './mahjong';
 export * from './map';

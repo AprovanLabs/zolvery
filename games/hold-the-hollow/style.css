@@ -1,0 +1,303 @@
+.hh {
+  gap: 14px;
+  container-type: inline-size;
+}
+
+/* Choosing a keeper */
+.hh-keepers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+.hh .hh-keeper {
+  justify-content: flex-start;
+  max-width: none;
+  gap: 8px;
+  padding: 16px 10px;
+}
+.hh-keeper > b {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.hh-keeper > small {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.hh-name {
+  margin-top: 6px;
+  font: var(--z-font-number);
+}
+.hh-role {
+  color: var(--z-muted);
+  font: var(--z-font-label);
+}
+.hh-about {
+  color: var(--z-ink);
+  font: 500 14px / 1.35 var(--z-body);
+}
+.hh-kit {
+  display: grid;
+  justify-content: center;
+  gap: 4px;
+  color: var(--z-ink);
+  font: var(--z-font-label);
+  text-align: left;
+}
+.hh-kit > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hh-keeper .hh-kit .z-figure {
+  --z-fig: 20px;
+}
+.hh-keeper > b > .z-figure {
+  --z-fig: 64px;
+}
+.hh button.hh-keeper:disabled {
+  opacity: 0.55;
+  box-shadow: none;
+}
+
+/* The hollow */
+.hh .hh-map .z-hex-face[data-tone="accent"] {
+  fill: color-mix(in srgb, var(--z-accent) 30%, white);
+}
+.hh .hh-map .z-hex-face[data-tone="bad"] {
+  fill: color-mix(in srgb, var(--z-bad) 40%, white);
+}
+.hh .hh-map .z-hex-face[data-tone="hold"] {
+  fill: var(--z-hold);
+}
+.hh .hh-map .z-cell[data-mark="dot"]::after {
+  width: 16%;
+  opacity: 0.3;
+}
+.hh .hh-map .hh-target[data-mark="dot"]::after {
+  width: 26%;
+  opacity: 0.7;
+}
+.hh .hh-map .hh-target[data-mark="ring"]::after {
+  inset: 6%;
+  border-width: max(3px, calc(var(--z-c) * 0.06));
+  opacity: 0.85;
+}
+.hh-in {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  line-height: 1;
+}
+.hh-in > * {
+  grid-area: 1 / 1;
+}
+.hh-in .hh-home {
+  --z-fig: calc(var(--z-c) * 0.56);
+}
+.hh-pawn {
+  position: relative;
+  --z-fig: calc(var(--z-c) * 0.62);
+  display: grid;
+  place-items: center;
+}
+.hh-pawn[data-now]::before {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hh-seat) 35%, white);
+}
+.hh-pawn .z-figure {
+  position: relative;
+}
+.hh-frost,
+.hh-guard {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-c, 44px) * 0.6);
+  height: calc(var(--z-c, 44px) * 0.6);
+}
+.hh-frost > *,
+.hh-guard > * {
+  grid-area: 1 / 1;
+}
+.hh-frost svg,
+.hh-guard svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke: var(--z-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.hh-frost svg {
+  fill: var(--z-accent);
+}
+.hh-frost[data-held] svg {
+  fill: var(--z-used);
+  stroke-dasharray: 6 5;
+}
+.hh-guard svg {
+  fill: var(--z-ink);
+}
+.hh-frost b,
+.hh-guard b {
+  font: 800 calc(var(--z-c, 44px) * 0.3) / 1 var(--z-display);
+  font-variant-numeric: tabular-nums;
+}
+.hh-guard b {
+  margin-bottom: 10%;
+  color: var(--z-paper);
+}
+.hh-crowd .hh-home,
+.hh-crowd .hh-pawn {
+  --z-fig: calc(var(--z-c) * 0.46);
+}
+.hh-crowd .hh-pawn {
+  translate: -22% -14%;
+}
+.hh-crowd .hh-home {
+  margin: 0 calc(var(--z-c) * 0.2) calc(var(--z-c) * 0.13) 0;
+}
+.hh-crowd .hh-home:has(+ .hh-pawn) {
+  --z-fig: calc(var(--z-c) * 0.4);
+  margin: 0 calc(var(--z-c) * 0.3) calc(var(--z-c) * 0.24) 0;
+}
+.hh-crowd .hh-home + .hh-pawn {
+  --z-fig: calc(var(--z-c) * 0.5);
+  translate: 18% 16%;
+}
+.hh-crowd .hh-home:has(~ .hh-pawn):has(~ .hh-guard) {
+  display: none;
+}
+.hh-crowd .hh-home + .hh-pawn:has(~ .hh-guard) {
+  --z-fig: calc(var(--z-c) * 0.46);
+  translate: -22% -14%;
+}
+.hh-crowd .hh-guard,
+.hh-crowd .hh-frost {
+  z-index: 1;
+  width: calc(var(--z-c) * 0.46);
+  height: calc(var(--z-c) * 0.46);
+  translate: 32% 26%;
+}
+.hh-crowd .hh-guard b,
+.hh-crowd .hh-frost b {
+  font-size: max(11px, calc(var(--z-c) * 0.23));
+}
+.hh-next,
+.hh-key-next {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.9em;
+  padding: 0.15em 0.3em;
+  border: 2px dashed var(--z-deep);
+  border-radius: var(--z-pill);
+  background: var(--z-paper);
+  color: var(--z-deep);
+  font: 800 13px / 1 var(--z-display);
+  font-style: normal;
+}
+.hh-next {
+  font-size: max(11px, calc(var(--z-c) * 0.22));
+}
+.hh-in > .hh-next:not(:first-child) {
+  z-index: 2;
+  align-self: start;
+  justify-self: end;
+  translate: 6% -4%;
+  padding: 0.1em 0.2em;
+  font-size: max(10px, calc(var(--z-c) * 0.17));
+}
+
+/* Hand and controls */
+.hh-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.hh .hh-hint {
+  min-height: 50px;
+}
+.hh .hh-hand {
+  gap: 0;
+}
+.hh-hand .z-bar {
+  padding-inline: 4px;
+  color: var(--z-ink);
+}
+.hh-who,
+.hh-purse {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.hh-purse b {
+  font: var(--z-font-number);
+}
+.hh .hh-controls .z-button {
+  min-width: 150px;
+}
+.hh-help {
+  display: grid;
+  gap: 10px;
+  color: var(--z-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.hh-help li {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  align-items: center;
+  justify-items: center;
+}
+.hh-help li > span:last-child {
+  justify-self: start;
+}
+
+@container (max-width: 480px) {
+  .hh-keepers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .hh .hh-keeper {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+  }
+  .hh-keeper > b > .z-figure {
+    --z-fig: 52px;
+  }
+  .hh-keeper > small {
+    text-align: left;
+  }
+  .hh-kit {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px 10px;
+  }
+}
+@media (max-width: 480px) {
+  .hh.z-board {
+    padding-inline: 6px;
+  }
+  .hh .z-beside-main > .hh-map[style*="--z-cols: 5"] {
+    width: min(100%, 350px);
+  }
+  .hh .hh-hint {
+    min-height: 48px;
+  }
+  .hh .z-hand[data-layout="row"]:has(> .z-ability:not(.z-ability-full)) {
+    --z-ability-gap: 5px;
+  }
+}

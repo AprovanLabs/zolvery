@@ -75,3 +75,31 @@ export function Choice<T extends string | number>({
     </fieldset>
   );
 }
+
+/**
+ * Sets `side` beside `children` on a wide screen and beneath them on a
+ * narrow one, as for a map with a hand of cards. Give the `Board` a `width`
+ * of about 1040.
+ */
+export function Beside({
+  side,
+  width = 460,
+  className,
+  children,
+}: {
+  /** What stands beside the main part. */
+  side: ReactNode;
+  /** Width of the side in pixels on a wide screen. */
+  width?: number;
+  className?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={cx('z-beside', className)} style={vars({ '--z-side': `${width}px` })}>
+      <div>
+        <div className="z-beside-main">{children}</div>
+        <div className="z-beside-side">{side}</div>
+      </div>
+    </div>
+  );
+}

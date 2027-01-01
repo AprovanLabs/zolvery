@@ -232,6 +232,9 @@ const PAINT: Record<string, string> = {
   k: 'var(--z-ink)',
 };
 
+/** A drawing of your own for `Figure`. See its `layers`. */
+export type FigureLayers = readonly string[];
+
 /**
  * A drawn piece in the house style, such as `<Figure name="flower" seat={1} />`.
  * It fills a grid cell and is 32px elsewhere. Prefer it to emoji. Give
@@ -253,7 +256,7 @@ export function Figure({
    * first letter of each picks the paint: `b` body, `p` paper, `k` ink,
    * `s` line, `f` faint line, `l` leaf, `g` gold, `w` wood.
    */
-  layers?: readonly string[];
+  layers?: FigureLayers;
   /** Fills the body with this seat's color. */
   seat?: Seat;
   /** Any CSS color. Defaults to the thing's usual color or the board's accent. */

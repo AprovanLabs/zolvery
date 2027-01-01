@@ -38,7 +38,7 @@ const LASTING: Record<string, number> = {};
 for (const id of Object.keys(CARDS)) {
   const c = CARDS[id];
   let v = c.trait === 'plated' ? 1.2 : c.trait === 'glide' ? 0.8 : 0;
-  for (const e of c.fx ?? []) {
+  for (const e of c.effects ?? []) {
     if (e.when === 'turn') v += (e.n ?? 1) * (e.to === 'others' ? 2.2 : 1.6);
     if (e.when === 'gone') v += (e.n ?? 1) * 0.5;
   }

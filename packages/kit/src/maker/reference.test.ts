@@ -50,6 +50,9 @@ it('sends only the parts a request needs', () => {
   expect(r.pick('Make it harder', "orientation: 'any',")).toContain('function useRoom');
   expect(r.pick('A fantasy deck builder with card battles', '')).toContain('<DeckBuilder>');
   expect(r.pick('A fantasy deck builder', '')).toContain('<Hand>');
+  expect(r.pick('A cooperative strategy game', '')).toContain('useTarget');
+  expect(r.pick('A cooperative strategy game', '')).toContain('### Abilities and card effects');
+  expect(r.pick('A card battler', '')).toContain('### Abilities and card effects');
 });
 
 it('lists each token once', () => {
