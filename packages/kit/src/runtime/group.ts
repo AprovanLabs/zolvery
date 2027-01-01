@@ -198,8 +198,11 @@ export function resolveGroup(
   const low = fewestIn(l, scoring, count);
   const was = before?.players ?? [];
   let fresh = before ? Math.max(next, ...was.map((p) => p.id + 1)) : 0;
-  const asked = c.players ?? (before ? was : Math.max(low, l.start));
+  const teams = count ? l.teams!.names.slice(0, count) : [];
+  // Teams keep track of their own order unless they list their players.
+  const asked = c.players ?? (before ? was : count ? [] : Math.max(low, l.start));
   const n = Array.isArray(asked) ? asked.length : asked;
+  if (count && n === 0) return { scoring, players: [], teams, split: [] };
   check(isInt(n, low, l.max), `Choose ${low} to ${l.max} players`);
 
   const list: GroupPlayer[] = [];
@@ -243,7 +246,6 @@ export function resolveGroup(
     }
     for (let i = 0; i < n; i++) if (split[i] < 0) split[i] = smallestTeam(teamSizes(split, count));
   } else split = dealTeams(n, count);
-  const teams = l.teams!.names.slice(0, count);
   const sizes = teamSizes(split, count);
   teams.forEach((name, t) => {
     check(sizes[t] >= TEAM_LEAST, `${name} needs at least ${TEAM_LEAST} players`);
@@ -301,7 +303,7 @@ export function checkGroup(v: any): Group {
   return { scoring: v.scoring, players, teams: v.teams.slice(), split: v.split.slice() };
 }
 
-/** Groups worth trying a game with: the fewest and the most of each way to score. */
+/** Groups worth trying a game with: the fewest and the most of each way to score, and teams alone. */
 export function sampleGroups(l: GroupLimits): GroupChoice[] {
   const out: GroupChoice[] = [];
   for (const scoring of l.scoring) {
@@ -315,6 +317,7 @@ export function sampleGroups(l: GroupLimits): GroupChoice[] {
       players: l.max,
       ...(scoring === 'teams' ? { teams: l.teams!.names.length } : {}),
     });
+    if (scoring === 'teams') out.push({ scoring, players: [] });
   }
   return out;
 }

@@ -112,6 +112,27 @@ describe('group', () => {
     await expect(m.regroup({ teams: 3, players: 6 })).rejects.toThrow(/teams stay/);
   });
 
+  it('lets teams play without naming players', async () => {
+    const m = await play(game(), { group: { scoring: 'teams', teams: 3 } });
+    expect(m.group).toEqual({
+      scoring: 'teams',
+      players: [],
+      teams: ['Blue', 'Orange', 'Green'],
+      split: [],
+    });
+    expect(resolveGroup(m.manifest.group!, m.group)).toEqual(m.group);
+    expect(groupWords(m.group)).toBe('3 teams');
+    await m.regroup(undefined, { pace: true });
+    expect(m.group.players).toEqual([]);
+    await m.regroup({ players: 6 });
+    expect(m.group.split).toEqual([0, 1, 2, 0, 1, 2]);
+    await m.regroup({ players: [] });
+    expect(m.group.players).toEqual([]);
+    await m.regroup({ players: 6 });
+    expect(m.group.players[0].id).toBe(6);
+    expect(() => resolveGroup(m.manifest.group!, { players: [] })).toThrow(/2 to 8/);
+  });
+
   it('stays fixed without change and out of reach of bots', async () => {
     const m = await play(game({ group: { players: [2, 4] } }));
     await expect(m.regroup({ players: 3 })).rejects.toThrow(/stay the same/);

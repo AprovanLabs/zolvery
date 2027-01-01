@@ -16,6 +16,7 @@ describe('charades', () => {
 
   it('plays one chosen prompt a turn', async () => {
     const m = await play(game, { settings: { rounds: '3' } });
+    expect(m.group.players).toEqual([]);
     await m.move(['deal', 'animals']);
     expect(m.state.stack).toHaveLength(3);
     const chosen = m.state.stack[1];

@@ -116,7 +116,7 @@ test('picks a prompt privately and allows a steal', async ({ page, baseURL }) =>
   await expect(held.getByText('Finish this turn first')).toBeVisible();
   await expect(held.getByRole('button', { name: 'Save' })).toBeDisabled();
   await held.getByRole('button', { name: 'Cancel' }).click();
-  await expect(g.game.getByText('Pass to Player 1 for Blue')).toBeVisible();
+  await expect(g.game.getByText('Pass to Blue')).toBeVisible();
   await expect(g.game.getByText(/Hard/)).toHaveCount(0);
   await g.peek();
   await g.button(/Hard · 3 points/).click();
