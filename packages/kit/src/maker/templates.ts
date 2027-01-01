@@ -166,6 +166,207 @@ export default function View({ state, move, myTurn }: ViewProps<typeof game>) {
 }
 `;
 
+const creative = `import {
+  Board,
+  dayNumber,
+  defineGame,
+  EntryField,
+  Heading,
+  readText,
+  refuse,
+  sameWord,
+  Text,
+  type ViewProps,
+} from 'zolvery';
+
+import { PROMPTS, type Prompt } from './prompts';
+
+const LIMITS = { fewest: 2, words: 10, longest: 60 };
+
+type State = Prompt & { answer: string | null };
+
+export const game = defineGame({
+  name: 'Daily Prompt',
+  description: 'Write the funniest answer to today’s prompt.',
+  daily: {
+    attempts: 1,
+    distinct: PROMPTS.length,
+    content: ({ day }) => PROMPTS[dayNumber(day) % PROMPTS.length],
+  },
+  setup: ({ content, daily, random }): State => ({
+    // Practice picks any prompt.
+    ...(daily ? (content as Prompt) : random.pick(PROMPTS)),
+    answer: null,
+  }),
+  moves: {
+    submit(s, text: string) {
+      const answer = readText(text, LIMITS);
+      if (s.examples.some((e) => sameWord(e, answer))) refuse('Write an answer of your own');
+      s.answer = answer;
+    },
+  },
+  // Players shouldn't see the examples before they write.
+  view: ({ ask, answer }) => ({ ask, answer }),
+  end: (s) => (s.answer ? { winners: [0], label: 'Answer sent' } : null),
+  bot: () => ['submit', 'Something nobody else would think of'],
+  boards: {
+    today: {
+      title: 'Funniest answers',
+      period: 'day',
+      when: (_, f) => f.daily,
+      prompt: ({ content }) => (content as Prompt).ask,
+      entry: (s) => s.answer,
+      examples: ({ content }) => (content as Prompt).examples,
+      // The host draws the ballot. Try style: 'rate' with labels: ['Meh', 'Good', 'Great'].
+      votes: { style: 'pick', ask: 'Which answer is funniest?' },
+    },
+  },
+});
+
+export default function View({ state, move, myTurn, daily }: ViewProps<typeof game>) {
+  if (state.answer)
+    return (
+      <Board width={440} steady={false}>
+        <Heading kicker={daily ? 'Today’s prompt' : 'Practice prompt'}>{state.ask}</Heading>
+        <Text look="label">Your answer</Text>
+        <Text look="title">{state.answer}</Text>
+      </Board>
+    );
+  return (
+    <Board width={440}>
+      <Heading
+        kicker={daily ? 'Today’s prompt' : 'Practice prompt'}
+        detail="Write one answer. Other players pick their favorite."
+      >
+        {state.ask}
+      </Heading>
+      <EntryField
+        id={state.ask}
+        label="Your answer"
+        limits={LIMITS}
+        rows={2}
+        meter
+        enter="done"
+        button="Submit"
+        disabled={!myTurn}
+        onSend={(t) => move('submit', t)}
+      />
+    </Board>
+  );
+}
+`;
+
+const prompts = `export type Prompt = { ask: string; examples: string[] };
+
+// Each day takes the next prompt. Examples fill the ballot until players enter,
+// and look like anyone else's. Give each prompt at least six different ones,
+// enough for three votes.
+export const PROMPTS: Prompt[] = [
+  {
+    ask: 'A terrible name for a boat',
+    examples: [
+      'Mostly Waterproof',
+      'The Insurance Claim',
+      'What Was That Noise',
+      'See You at the Bottom',
+      'Bring a Towel',
+      'Sinking Feeling',
+    ],
+  },
+  {
+    ask: 'The worst thing to find in your soup',
+    examples: [
+      'A tiny ladder',
+      'My car keys',
+      'A note that says run',
+      'Another, smaller soup',
+      'The chef’s watch',
+      'A very relaxed frog',
+    ],
+  },
+  {
+    ask: 'A useless superpower',
+    examples: [
+      'Hearing what pigeons think',
+      'Warming soup by one degree',
+      'Invisibility, but only alone',
+      'Flying two inches high',
+      'Predicting yesterday’s weather',
+      'Talking to furniture',
+    ],
+  },
+  {
+    ask: 'A rejected ice cream flavor',
+    examples: [
+      'Garlic surprise',
+      'Wet cardboard crunch',
+      'Tuesday leftovers',
+      'Pickle ripple',
+      'Plain gravy',
+      'Slightly warm vanilla',
+    ],
+  },
+  {
+    ask: 'Something a cat would put on its résumé',
+    examples: [
+      'Expert at ignoring instructions',
+      'Cleared forty tables in one swipe',
+      'Available from 3 a.m. only',
+      'Fluent in staring',
+      'Managed a household of four',
+      'Won every staring contest',
+    ],
+  },
+  {
+    ask: 'A warning sign nobody wants to read',
+    examples: [
+      'Bridge mostly finished',
+      'Do not feed the manager',
+      'Gravity may vary',
+      'Beware of enthusiastic geese',
+      'Elevator is learning',
+      'Please hold your breath',
+    ],
+  },
+  {
+    ask: 'The worst prize at a raffle',
+    examples: [
+      'A lifetime supply of one sock',
+      'Dinner with my landlord',
+      'Half a trampoline',
+      'Someone else’s homework',
+      'A haunted accordion',
+      'Two hundred live snails',
+    ],
+  },
+];
+`;
+
+const creativeTest = `import { expect, it } from 'vitest';
+import { play } from 'zolvery/test';
+import { game } from './game';
+import { PROMPTS } from './prompts';
+
+it('has six different examples for every prompt', () => {
+  for (const { examples } of PROMPTS) {
+    expect(examples.length).toBeGreaterThanOrEqual(6);
+    expect(new Set(examples).size).toBe(examples.length);
+  }
+});
+
+it('refuses an answer that is too short', async () => {
+  const m = await play(game);
+  expect(await m.refused(['submit', 'Nope'])).toBe('Use at least 2 words');
+});
+
+it('enters the answer on today’s board', async () => {
+  const m = await play(game);
+  await m.move(['submit', 'A perfectly fine answer']);
+  const [made] = await m.entries();
+  expect(made).toMatchObject({ board: 'today', entry: 'A perfectly fine answer' });
+});
+`;
+
 const blank = `import { Board, Button, defineGame, type ViewProps } from 'zolvery';
 
 export const game = defineGame({
@@ -208,6 +409,18 @@ export const TEMPLATES: Template[] = [
     title: 'Daily puzzle',
     description: 'One shared secret a day and a fewest-guesses board.',
     files: { 'game.tsx': guess },
+  },
+  {
+    id: 'creative',
+    title: 'Creative game',
+    description: 'A daily prompt, written answers, and a vote for the best.',
+    files: {
+      'game.tsx': creative,
+      'prompts.ts': prompts,
+      'game.test.ts': creativeTest,
+      'rules.md':
+        '1. Read today’s prompt.\n2. Write one answer of up to ten words.\n3. Pick your favorite among other players’ answers.\n4. The answer picked most often wins.\n',
+    },
   },
   {
     id: 'blank',

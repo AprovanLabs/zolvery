@@ -301,6 +301,7 @@ The kit plays sounds by itself for pieces, cards, dice, presses, refusals, and t
 - Build pictures as a `Scene` of shapes in the named paints and show the same scene with `<SceneView scene />`. `placeShapes` puts parts together. `arena().drop(from)` lets a body fall, and `sceneTrack(drop.track)` turns its path into a shape's `move`. `trace: [0, 2]` on a path or drawing in a scene with `time` draws the line as a pen would.
 - For riddles, bluffs, and puzzles, add `deal: { count: 3, secret, judge }` with style `play`. `setup` reads `ctx.dealt` and keeps it in state. Hide secrets in `view`. `judge` returns one number per dealt entry. `examples` are `{ entry, secret }`. When `ctx.challenge` is true, someone opened a shared entry: end after the one dealt entry and read what it needs from its secret. A weekly board with `deal` keeps a match each day and one entry a week: when `ctx.entered` is true, end after the dealt entries. `ctx.personal` gives each player their own chance.
 - Test with `play(game, { dealt: [{ entry, secret }], player: 'b' })`, and with `challenge: true` or `entered: true`.
+- The editor's Creative game template is a working start. Finishing a match in its preview shows the ballot, filled with your `examples`, or lets you play your own dealt entry.
 
 ### Sideways play and tilt
 

@@ -1,7 +1,7 @@
 // Judged boards: vote boards with a style. Entries are dealt least judged first,
 // votes are final and count only on dealt entries, and examples never rank.
 import { randomUUID } from 'node:crypto';
-import { dayOfPeriod, previewOf, roundOf, sealed } from 'zolvery/platform';
+import { batchOf, dayOfPeriod, previewOf, roundOf, sealed } from 'zolvery/platform';
 import { entryProblem, type Json, type VoteManifest } from 'zolvery/runtime';
 import { BUDGET } from '../core/config';
 import { HttpError } from '../core/http';
@@ -357,8 +357,7 @@ export function judged(
 
     async deal(r, voter, { anyone, skip, needy }) {
       const v = rules(r);
-      const size = v.batch ?? 1;
-      const least = v.style === 'pick' ? 2 : 1;
+      const { size, least } = batchOf(v);
       return store.tx(async () => {
         const { entered, shown } = await own(r, voter);
         if (v.entrantsOnly && !anyone && !entered)

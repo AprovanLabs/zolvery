@@ -1,3 +1,4 @@
+import { createContext, type ReactNode, useContext } from 'react';
 import type { Actor } from 'zolvery/platform';
 import type { Feature, SlotEntry, Slots } from './features';
 
@@ -35,6 +36,13 @@ const entries = <K extends keyof Slots>(name: K) =>
 /** Whether any feature fills this slot. */
 export const filled = (name: keyof Slots) => entries(name).length > 0;
 
+const Bare = createContext(false);
+
+/** Leaves every slot inside empty, as in a preview of something no server holds. */
+export const WithoutSlots = ({ children }: { children: ReactNode }) => (
+  <Bare.Provider value>{children}</Bare.Provider>
+);
+
 /** `off` hides the slot, as when the app is offline. */
 export function Slot<K extends keyof Slots>({
   name,
@@ -45,6 +53,7 @@ export function Slot<K extends keyof Slots>({
   props: Slots[K];
   off?: boolean;
 }) {
-  if (off) return null;
+  const bare = useContext(Bare);
+  if (off || bare) return null;
   return entries(name).map(({ component: C }, i) => <C key={i} {...props} />);
 }

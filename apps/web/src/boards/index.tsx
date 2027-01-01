@@ -2,6 +2,7 @@ import { type GameDetail, isJudged, readPlaceLink } from 'zolvery/platform';
 import { isDay } from 'zolvery/runtime';
 import { useApi, useSession } from '../app/api';
 import { defineFeature } from '../app/features';
+import { later } from '../app/later';
 import type { Params } from '../app/router';
 import { Load, Notice, Page } from '../app/ui';
 import { playPath } from '../play/model';
@@ -67,6 +68,7 @@ export default defineFeature({
     'game.banner': [{ component: Banner }],
     'game.boards': [{ component: PanelBoards }],
     'game.result': [{ component: Outcome }],
+    'preview.result': [{ component: later(() => import('./Rehearsal').then((m) => m.Rehearsal)) }],
     'profile.section': [{ component: History }],
     'account.section': [{ order: -10, component: CasualHistory }],
   },

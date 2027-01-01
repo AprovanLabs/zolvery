@@ -55,7 +55,7 @@ Types are in `packages/kit/src/platform/matches.ts` and `boards.ts`.
 
 ## Web
 
-`apps/web/src/boards` offers the `daily` and `ranked` modes, so `/play/:slug?mode=daily` opens one directly. The setup screen shows `daily` as a card and `ranked` as a switch. It fills the `game.boards`, `game.banner`, `game.result`, `game.actions`, `home.game`, `profile.section`, and `account.section` slots.
+`apps/web/src/boards` offers the `daily` and `ranked` modes, so `/play/:slug?mode=daily` opens one directly. The setup screen shows `daily` as a card and `ranked` as a switch. It fills the `game.boards`, `game.banner`, `game.result`, `game.actions`, `home.game`, `profile.section`, and `account.section` slots. Through `preview.result` it also shows the ballot of a judged board under a finished match in the editor, filled with the board's examples. Votes there stay in the page.
 
 Other features can reuse `Boards` from `Board.tsx` and `liveHost` from `live.ts`. A host made with `liveHost` also gets its placing under the result, and `update` takes pushed copies. Solo hosts fetch the match again while `botting` is set. The `ranked` mode appears only when `ranks(manifest, 'solo')` holds. Pages are `/boards/:slug` (with optional `?board=<id>&vote=1`) and `/boards/:slug/content`. The `board.entry` slot adds a control to each row and ballot entry, and to the viewer's own judged entry. The `content.more` slot adds sections to the content page. Boards with `format: 'duration'` read values as milliseconds, and boards with `tiebreak: 'time'` add `time` to each standing.
 
