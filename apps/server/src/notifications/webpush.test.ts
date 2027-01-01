@@ -107,7 +107,7 @@ it('writes declarative messages', () => {
       title: alert.title,
       body: alert.body,
       lang: 'en',
-      navigate: alert.url,
+      navigate: `${alert.url}?shell=alert`,
       tag: 'table-t1',
       renotify: true,
       icon: `https://z.test${APP_ICONS.small}`,

@@ -19,7 +19,7 @@ Types are in `packages/kit/src/platform/notifications.ts`.
 
 ## Web push
 
-`webpush.ts` implements RFC 8030, 8291, and 8292 with `node:crypto`. It posts only to known push services. The signing key is created once on first use, even when several requests ask together, and kept in the database; losing it turns notifications off for every browser. Messages use the declarative format, with `app_badge` both at the top level and inside `notification` for older Safari.
+`webpush.ts` implements RFC 8030, 8291, and 8292 with `node:crypto`. It posts only to known push services. The signing key is created once on first use, even when several requests ask together, and kept in the database; losing it turns notifications off for every browser. Messages use the declarative format, with `app_badge` both at the top level and inside `notification` for older Safari. `navigate` carries `shell=alert`, so a window opened from a notification on a device with the Android app [keeps that app's limits](../../../../docs/app-contract.md#inside-the-apps).
 
 ## APNs
 

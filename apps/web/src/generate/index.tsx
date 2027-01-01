@@ -22,6 +22,6 @@ export default defineFeature({
     },
   ],
   slots: {
-    'content.batch': [{ component: GeneratedDays }],
+    'content.batch': [{ component: GeneratedDays, webOnly: 'staff' }],
   },
 });

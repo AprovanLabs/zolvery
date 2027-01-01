@@ -94,13 +94,13 @@ test.describe('with billing on', () => {
     await expect(page.getByRole('link', { name: 'View public profile' })).toBeVisible();
     await expect(page.getByRole('link', { name: /^Plan/ })).toHaveCount(0);
 
-    // A notification opens a new window of the app without the mark.
+    // A notification opens a new window of the app without the app's mark.
     const opened = await context.newPage();
     await opened.addInitScript(() => {
       const real = window.matchMedia.bind(window);
       window.matchMedia = (q) => real(q === '(display-mode: standalone)' ? 'all' : q);
     });
-    await opened.goto('/plans');
+    await opened.goto('/plans?shell=alert');
     await expect(opened.getByText("can't be bought in this app")).toBeVisible();
   });
 

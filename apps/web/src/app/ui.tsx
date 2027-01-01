@@ -30,6 +30,7 @@ import { leaves, useLeave } from './motion';
 import { usePicture } from './pictures';
 import { nav, Slot } from './registry';
 import { type Back, Link, usePath } from './router';
+import { admits } from './shell';
 
 export { Icon, type IconName };
 
@@ -372,7 +373,10 @@ export const Problem = ({ children }: { children?: ReactNode }) =>
 function Nav() {
   const session = useContext(SessionContext);
   const path = usePath();
-  const items = nav.filter((n) => !n.show || (session && n.show(session.actor)));
+  const items = nav.filter(
+    (n) =>
+      admits(n.webOnly, session?.actor ?? null) && (!n.show || (session && n.show(session.actor))),
+  );
   if (items.length < 2) return null;
   return (
     <nav className="nav" aria-label="Main">

@@ -1,5 +1,5 @@
 // Showing pushed notifications in browsers that leave that to the worker.
-import { APP_ICONS, type PushMessage } from 'zolvery/platform';
+import { APP_ICONS, markAlert, type PushMessage } from 'zolvery/platform';
 
 export interface Shown {
   title: string;
@@ -29,12 +29,18 @@ export function pathOf(raw: unknown, origin: string): string {
   }
 }
 
+/** `path` with the mark that tells a new window a notification opened it, or without it. */
+export function alertPath(path: string, on = true): string {
+  const u = markAlert(new URL(path, 'https://site.invalid'), on);
+  return u.pathname + u.search;
+}
+
 /** What to show for a message. Every push must show something. */
 export function shown(raw: unknown, origin: string): Shown {
   const m = (raw ?? {}) as Partial<PushMessage>;
   const n = (m.notification ?? {}) as Partial<PushMessage['notification']>;
   const text = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
-  const path = pathOf(n.navigate, origin);
+  const path = alertPath(pathOf(n.navigate, origin), false);
   const count = m.app_badge ?? n.app_badge;
   const tag = text(n.tag);
   const image = text(n.image);

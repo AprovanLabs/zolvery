@@ -137,6 +137,7 @@ export function Entry({
           <div className="entry-meta">
             <small>{playersOf(manifest).label}</small>
             <Slot name="setup.actions" props={slot} off={offline} />
+            <Slot name="game.staff" props={slot} off={offline} />
           </div>
         </div>
       </header>
