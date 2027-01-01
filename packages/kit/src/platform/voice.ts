@@ -1,0 +1,43 @@
+// Playing by voice. The question and answer themselves are in `zolvery/voice`.
+import type { VoiceAsk, VoiceDecision } from '../voice/decide';
+import type { AssistBudget } from './assist';
+
+/** The release flag, as `Session.flags` lists it. */
+export const VOICE_FLAG = 'zolvery-voice';
+
+/** `POST /api/voice/decide`. The server fills in the game's name and rules. */
+export interface VoiceRequest extends Pick<VoiceAsk, 'heard' | 'situation' | 'choices'> {
+  /** The game's slug. */
+  game: string;
+}
+export type VoiceReply = VoiceDecision;
+
+/** Who reads the words a player says. */
+export type VoiceReader = 'google' | 'typesafe' | 'openrouter' | 'own';
+
+/** `GET /api/voice` */
+export interface VoiceSetup {
+  reader: VoiceReader;
+  /** Commands left today. */
+  left: number;
+}
+
+/** `GET /api/voice/budget` and `POST` with `{ cap }`. Moderators only. */
+export interface VoiceBudget extends AssistBudget {
+  /** Accounts that used it today. */
+  players: number;
+  /** Commands one account may send a day. */
+  perPlayer: number;
+  /** The last 30 days, today included. */
+  month: { calls: number; spent: number };
+  /** Whether totals go to PostHog. */
+  reporting: boolean;
+}
+
+/** Who reads a player's words, as a sentence names them. */
+export const VOICE_READERS: Record<VoiceReader, string> = {
+  google: 'OpenRouter, which passes them to a Google AI model',
+  typesafe: 'OpenRouter, which passes them to a TypeSafe AI model',
+  openrouter: 'OpenRouter, which passes them to an AI model provider',
+  own: 'an AI model we run ourselves',
+};

@@ -228,6 +228,28 @@ export const BUDGET = {
     /** Accounts one flag may name. */
     accounts: 100,
   },
+  voice: {
+    /** Dollars a day all voice commands may cost, and the most a moderator may allow. */
+    dollars: 5,
+    mostDollars: 100,
+    /** Commands one account may send in a day and in a minute, and one address in an hour. */
+    perDay: 1500,
+    perMinute: 30,
+    perClientHour: 3000,
+    /** Accounts counted in one day. */
+    accounts: 20_000,
+    /** Calls to the model at once, more waiting, and how long each may wait and run. */
+    calls: 12,
+    queue: 24,
+    waitMs: 2_000,
+    callMs: 5_000,
+    retry: { tries: 1, backoffMs: 300, waitMs: 1_000 },
+    bodyBytes: 64 * 1024,
+    responseBytes: 128 * 1024,
+    /** How often counts are saved, and how often totals go to PostHog. */
+    flushMs: 30_000,
+    reportMs: 5 * 60_000,
+  },
   billing: {
     /** Checkouts, portal visits, and cancellations one account may ask for a minute. */
     perMinute: 10,
