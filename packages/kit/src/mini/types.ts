@@ -109,6 +109,12 @@ export interface MiniA11y {
    * things can be found. Worked out for cards, dominoes, dice, and counts.
    */
   value?: number;
+  /**
+   * Why a move should be confirmed before it is played, such as "Ends today's
+   * run". Up to 80 characters. Worked out for hints, restarts, resigning,
+   * moves with `confirm`, and other costly moves when left out. `false` turns that off.
+   */
+  caution?: string | false;
   /** The name of an entry in the game's `things`, whose words this one adds to. */
   thing?: string;
 }

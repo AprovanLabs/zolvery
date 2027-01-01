@@ -295,3 +295,177 @@ it('says what to point out on the board', async () => {
   expect(t.last()).toBe('"b"');
   expect(t.c.aim()).toEqual({ list, ask: true, played: 1 });
 });
+
+const menu = (
+  ...labels: (string | { label: string; about?: string[]; icon?: 'undo' })[]
+): MiniView => ({
+  parts: [{ choices: { items: labels.map((_, i) => ({ id: `b${i}`, label: `B${i}` })) } }],
+  moves: labels.map((l, i) => ({ to: `choices:b${i}`, move: ['go', i], a11y: l })),
+});
+
+it('shows why a move waits for a yes, even when tapped', async () => {
+  const said: string[] = [];
+  const t = await start(buttons, { say: async (x) => void said.push(x), linger: 450 });
+  t.will({ kind: 'ask', options: [2] });
+  await t.say('I quit');
+  t.c.choose(0);
+  expect(t.c.get()).toMatchObject({ kind: 'go', ms: 0, caution: 'Gives up this game' });
+  expect(said.at(-1)).toBe('Resign? Gives up this game. Say yes or cancel.');
+  await t.say('yes');
+  expect(t.last()).toBe('"c"');
+});
+
+it('enters a word said beside other moves', async () => {
+  const t = await start({
+    parts: [
+      { keys: { keys: 'ETLTSRPEA', layout: 'rack' } },
+      { choices: { items: [{ id: 'p', label: 'Pass' }] } },
+    ],
+    moves: [
+      { to: 'choices:p', move: ['go', 'p'], a11y: 'Pass this turn' },
+      { enter: { length: 9, min: 3, move: ['go', MINI_INPUT], a11y: 'Claim a word' } },
+    ],
+  });
+  await t.say("I'm thinking street");
+  expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Claim STREET' });
+  expect(t.asks).toEqual([]);
+  t.will({ kind: 'go', pick: 0 });
+  await t.say('pass');
+  expect(t.c.get()).toMatchObject({ kind: 'go', label: 'Pass this turn' });
+  expect(t.asks).toHaveLength(1);
+  await t.say('tree please');
+  await t.say('yes');
+  expect(t.last()).toBe('"TREE"');
+});
+
+it('picks several things at once and asks once', async () => {
+  const cards = ['AS', 'AD', '3H', '7S', '9C', 'TH'] as const;
+  const view: MiniView = {
+    parts: [{ hand: { cards: [...cards] } }, { choices: { items: [{ id: 'ok', label: 'Play' }] } }],
+    moves: [
+      {
+        pick: {
+          from: cards.map((_, i) => i),
+          min: 1,
+          max: 3,
+          submit: 'choices:ok',
+          move: ['go', MINI_INPUT],
+          a11y: 'Play cards',
+        },
+      },
+    ],
+  };
+  const t = await start(view, { wait: () => 0 });
+  t.will({ kind: 'go', pick: 0 });
+  await t.say('play cards');
+  expect((t.c.get() as { list: string[] }).list).toHaveLength(6);
+  await t.say("I'll take the three");
+  expect(t.c.get()).toMatchObject({ kind: 'note', label: 'Chose three of hearts' });
+  await t.say('and the seven and the nine');
+  expect(t.c.get()).toMatchObject({ kind: 'go', ms: 0 });
+  await t.say('yes');
+  expect(t.last()).toBe('[2,3,4]');
+  expect(t.asks).toEqual([]);
+
+  const u = await start(view);
+  await u.say('play the seven');
+  await u.say("that's it");
+  expect(u.c.get()).toMatchObject({ kind: 'go', label: 'Play cards: Seven of spades' });
+  await u.say('cancel');
+  await u.say('play two aces');
+  await u.say('yes');
+  expect(u.last()).toBe('[0,1]');
+  expect(u.asks).toEqual([]);
+});
+
+it('leaves picks that fit several ways to the model', async () => {
+  const pick = (verb: string) => ({
+    pick: {
+      from: [0, 1, 2],
+      suggest: [],
+      move: ['go', [verb, MINI_INPUT]] as [string, [string, string]],
+      a11y: `${verb} cards`,
+    },
+  });
+  const t = await start({
+    parts: [{ hand: { cards: ['AS', '3H', '7S'] } }],
+    moves: [pick('Burn'), pick('Sell')],
+  });
+  await t.say('the three and the seven');
+  expect(t.asks).toHaveLength(1);
+  await t.say('cancel');
+  await t.say('sell the three and the seven');
+  expect(t.c.get()).toMatchObject({
+    kind: 'go',
+    label: 'Sell cards: Three of hearts, Seven of spades',
+  });
+});
+
+it('goes on arranging until everything has a place', async () => {
+  const t = await start({
+    parts: [
+      {
+        groups: {
+          groups: [{ items: ['Red', 'Blue', 'Green', 'Gold'] }],
+          move: ['go', MINI_INPUT],
+          does: { label: 'Line up', caution: 'Locks the order' },
+        },
+      },
+    ],
+  });
+  await t.say('gold and blue');
+  expect(t.c.get()).toMatchObject({ kind: 'note' });
+  await t.say('red then green');
+  expect(t.c.get()).toMatchObject({ kind: 'go', ms: 0, caution: 'Locks the order' });
+  await t.say('yes');
+  expect(t.last()).toBe('[["Gold","Blue","Red","Green"]]');
+});
+
+it('finds undo under other names', async () => {
+  const back = (label: string, fact: string) => ({ label, about: [fact], icon: 'undo' as const });
+  const t = await start(
+    menu(
+      'Walk on',
+      back('Go back to the start', 'takes back 2 steps'),
+      back('Go back one', 'takes back 1 step'),
+    ),
+  );
+  await t.say('undo');
+  expect(t.c.get()).toMatchObject({ label: 'Go back one' });
+
+  const u = await start(menu('Undo stone 1', 'Undo stone 2'));
+  await u.say('undo');
+  expect(u.asks[0].choices).toHaveLength(2);
+  expect(u.c.get()).toMatchObject({ label: 'Undo stone 2' });
+
+  const v = await start(menu(back('Undo stone 1', 'also undoes 1 later move'), 'Undo stone 2'));
+  await v.say('undo');
+  expect(v.c.get()).toMatchObject({ label: 'Undo stone 2' });
+  expect(v.asks).toEqual([]);
+});
+
+it('names a number by its range and samples the help list', async () => {
+  const t = await start({
+    parts: [
+      {
+        choices: {
+          range: {
+            min: 1,
+            max: 100,
+            label: 'Stake {n}',
+            move: ['go', MINI_INPUT],
+            a11y: 'Choose a stake from 1 to 100',
+          },
+        },
+      },
+    ],
+  });
+  await t.say('20');
+  expect(t.c.get()).toMatchObject({ label: 'Stake 20' });
+
+  const u = await start(menu(...Array.from({ length: 9 }, (_, i) => `Move ${i}`), 'Roll'));
+  await u.say('help');
+  const { list } = u.c.get() as { list: string[] };
+  expect(list).toContain('Roll');
+  expect(list.at(-1)).toBe('and 4 more');
+});
