@@ -29,6 +29,7 @@ Get Aprovan's agreement before changing any of these:
 | `zolvery.caddy`       | An example Caddy site.                                                         |
 | `backup.sh`           | Backup and restore for a Compose deployment of your own. Unused in production. |
 | `backup-cli.ts`       | The `zolvery-backup` command in the image.                                     |
+| `command.ts`          | What each `zolvery-backup` command does.                                       |
 | `smoke.sh`            | Builds the image and tests it under its limits.                                |
 
 ## Run it yourself
@@ -105,12 +106,16 @@ Every variable in this file reaches the server.
 | `STRIPE_SECRET_KEY`                          | none                            | Secret or restricted Stripe key for paid plans. Opening paid plans to everyone needs a live key. Only test keys work while the subscription terms are a draft.                                                                                                                                           |
 | `STRIPE_WEBHOOK_SECRET`                      | none                            | Signing secret of the Stripe webhook endpoint.                                                                                                                                                                                                                                                           |
 | `STRIPE_PRICES`                              | none                            | Stripe price for each offer, such as `pro-month=price_a,pro-year=price_b,max-month=price_c,max-year=price_d`.                                                                                                                                                                                            |
+| `ZOLVERY_DB`                                 | `sqlite`                        | Where the database lives: `sqlite` in `DATA_DIR`, or `dsql`. Not in use yet. See [Remote storage](#remote-storage).                                                                                                                                                                                      |
+| `ZOLVERY_DSQL_ENDPOINT`                      | unset                           | Hostname of the Aurora DSQL cluster, such as `<id>.dsql.us-east-2.on.aws`. Required with `dsql`.                                                                                                                                                                                                         |
+| `ZOLVERY_DSQL_USER`                          | `zolvery`                       | Database role to connect as.                                                                                                                                                                                                                                                                             |
+| `ZOLVERY_DSQL_SCHEMA`                        | `zolvery`                       | Schema that holds every table.                                                                                                                                                                                                                                                                           |
 | `ZOLVERY_STORAGE`                            | `local`                         | Where stored files live: `local` in `DATA_DIR`, or `s3`. See [Files in S3](#files-in-s3).                                                                                                                                                                                                                |
 | `ZOLVERY_S3_BUCKET`                          | unset                           | Bucket for stored files, without dots. Required with `s3`.                                                                                                                                                                                                                                               |
 | `ZOLVERY_S3_REGION`                          | unset                           | That bucket's region, such as `us-east-2`. Required with `s3`.                                                                                                                                                                                                                                           |
 | `ZOLVERY_S3_PREFIX`                          | empty                           | Optional prefix for every key.                                                                                                                                                                                                                                                                           |
 | `ZOLVERY_S3_ENDPOINT`                        | AWS                             | Address of an S3-compatible service, reached by path.                                                                                                                                                                                                                                                    |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | unset                           | Key of an IAM user limited to that bucket. Required with `s3`.                                                                                                                                                                                                                                           |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | unset                           | Key of an IAM user limited to the bucket and cluster. Required with `s3` or `dsql`.                                                                                                                                                                                                                      |
 | `AWS_SESSION_TOKEN`                          | unset                           | Token that goes with temporary AWS credentials.                                                                                                                                                                                                                                                          |
 
 Set all three `STRIPE_*` values or none. [Billing](../apps/server/src/billing/README.md) lists the setup in Stripe. After a restore, the server compares subscriptions with Stripe's as it starts.
@@ -138,7 +143,7 @@ Generated dailies spend separately, up to `ZOLVERY_GENERATE_BUDGET` a day. Witho
 
 ### Database tests
 
-The server doesn't read these yet. `pnpm test:dsql` uses `ZOLVERY_DSQL_ENDPOINT`, `ZOLVERY_DSQL_USER`, `ZOLVERY_DSQL_SCHEMA`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` to test against Aurora DSQL, and `pnpm test:pg` uses `ZOLVERY_TEST_POSTGRES`. `ZOLVERY_DB` will choose between `sqlite` and `dsql`, and `ZOLVERY_TEST_DB` is set by those commands. See the [database notes](../apps/server/src/core/db/README.md).
+`pnpm test:pg` uses `ZOLVERY_TEST_POSTGRES`, a `postgres://` address. `pnpm test:dsql` and `pnpm test:storage` use the `ZOLVERY_DSQL_*` and `AWS_*` settings above. These commands set `ZOLVERY_TEST_DB` and `ZOLVERY_TEST_S3` themselves. See the [database notes](../apps/server/src/core/db/README.md).
 
 ## Reverse proxy
 
@@ -194,7 +199,7 @@ The server takes its public scheme and host from `ORIGIN` and ignores `X-Forward
 
 ### Outbound access
 
-With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognito-idp.<region>.amazonaws.com`, and `issuer-cognito-idp.<region>.amazonaws.com`. With AI help on, it also needs `openrouter.ai`. With release flags on, it needs `us.i.posthog.com`. With Stripe payments on, it needs `api.stripe.com`, and Stripe must reach `POST /api/billing/webhook`. With files in S3, it needs `<bucket>.s3.<region>.amazonaws.com`.
+With sign-in on, the container needs outbound HTTPS to `COGNITO_DOMAIN`, `cognito-idp.<region>.amazonaws.com`, and `issuer-cognito-idp.<region>.amazonaws.com`. With AI help on, it also needs `openrouter.ai`. With release flags on, it needs `us.i.posthog.com`. With Stripe payments on, it needs `api.stripe.com`, and Stripe must reach `POST /api/billing/webhook`. With files in S3, it needs `<bucket>.s3.<region>.amazonaws.com`. With the database on DSQL, it needs TCP port 5432 to `ZOLVERY_DSQL_ENDPOINT`. `zolvery-backup` needs the same access.
 
 [Turn notifications](../apps/server/src/notifications/README.md) need no settings. The server makes its own signing key and keeps it in the database. It posts over HTTPS to `fcm.googleapis.com`, `updates.push.services.mozilla.com`, `*.push.apple.com`, and `*.notify.windows.com`, and gives those services `PRIVACY_CONTACT`, or `ORIGIN` when that is unset, as a contact.
 
@@ -245,11 +250,53 @@ Outside Docker, `pnpm backup create <file>` and `pnpm backup restore <file> --ye
 
 `ZOLVERY_STORAGE=s3` keeps published games, profile pictures, feedback screenshots, and editor previews in a bucket. The database, `deletions.jsonl`, and the locks stay in `DATA_DIR`, so keep the volume. Keys match the local paths: `[prefix/]<folder>/<aa>/<sha256>`. The server serves every file itself, so the bucket stays private. Run one server per bucket or prefix.
 
-`zolvery-backup` doesn't read S3 yet. Its archives leave out files kept there, so don't rely on it with `s3`.
+`zolvery-backup` leaves out files kept in S3 until [remote storage](#remote-storage) is turned on, so don't rely on it with `s3` before then.
 
 Give the server a dedicated bucket with default encryption and a key allowed `s3:ListBucket` on the bucket and `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on its objects. Don't narrow `s3:ListBucket` with an `s3:prefix` condition, because S3 then answers 403 for missing files. The server refuses to start when it can't list the bucket, and answers 503 while S3 is failing. `ZOLVERY_S3_*` settings without `ZOLVERY_STORAGE=s3` are refused.
 
 `pnpm test:s3`, with those settings in the environment, runs the storage tests against a bucket. It writes only under a prefix of its own and removes what it wrote.
+
+### Remote storage
+
+**This is built but switched off.** `REMOTE` in `backup-cli.ts` turns it on once every feature runs on Aurora DSQL. Until then `zolvery-backup migrate` exits 2, `zolvery-backup` works on `DATA_DIR` alone, and the server ignores `ZOLVERY_DB`.
+
+`ZOLVERY_DB=dsql` keeps the database on Aurora DSQL and `ZOLVERY_STORAGE=s3` keeps files in S3. Switch both together. The volume stays: it holds the locks, `deletions.jsonl`, staging for backups, and `storage.json`, which records that data lives remotely. Run one server per cluster and prefix. Give `zolvery-backup` the same storage settings and network access as the server.
+
+Create the role and schema once as `admin`, one statement at a time, and allow the IAM user `dsql:DbConnect` on the cluster:
+
+```sql
+CREATE ROLE zolvery WITH LOGIN;
+AWS IAM GRANT zolvery TO 'arn:aws:iam::<account>:user/<user>';
+CREATE SCHEMA zolvery;
+GRANT USAGE, CREATE ON SCHEMA zolvery TO zolvery;
+```
+
+**Commands.** Archives keep the same format, with a SQLite copy of the database and every stored file, so moving data either way is an ordinary restore.
+
+| Command                               | Effect                                                                                                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `zolvery-backup create [file]`        | Backs up the configured storage. Reading the database must finish within DSQL's 5-minute transaction limit.                                              |
+| `zolvery-backup restore [file]`       | Verifies the archive offline.                                                                                                                            |
+| `zolvery-backup restore [file] --yes` | Replaces the configured storage's data. Stop the server first.                                                                                           |
+| `zolvery-backup migrate [--yes]`      | Lists pending schema steps, and applies them with `--yes`. Run it before each start of the server, which only checks the schema. Does nothing on SQLite. |
+
+A restore into DSQL checks every value against DSQL's limits before changing anything, then replaces tables in batches and compares checksums. If it is interrupted, the server refuses to start until a restore completes.
+
+**Guards.** While `storage.json` exists, the server and `create` refuse local settings, and only a local `restore --yes` clears it. While `DATA_DIR` holds a local database, remote `migrate --yes` refuses and points to `restore`. On an empty volume, `migrate --yes` sets up a new installation.
+
+**Deletions.** With S3, `deletions.jsonl` is mirrored to `[prefix/]journal/deletions.jsonl` before a deletion takes effect. Startup and restore merge the mirror back, so a replacement host keeps it.
+
+**Moving to remote storage.**
+
+1. Stop the server and run `create` with local settings.
+2. Run `restore --yes` on that archive with remote settings. This creates the schema, copies and checks the data, writes `storage.json`, and removes the local copy.
+3. Start the same release with remote settings.
+
+Building the schema the first time can take many minutes. Neither command limits the total time, and a rerun continues an interrupted build. To build ahead while the server still runs locally, run `migrate --yes` with the remote settings and an empty scratch folder as `DATA_DIR`, then discard that folder. The later restore reuses the schema. Do this only for a cluster no server is using.
+
+**Moving back.** Stop the server, run `create` with remote settings, run `restore --yes` with local settings, and start with local settings. Afterwards, delete what is left in the unused storage.
+
+**Testing.** `pnpm test:storage` copies data and round-trips a backup on a real cluster and bucket. Set the `ZOLVERY_DSQL_*`, `ZOLVERY_S3_*`, and `AWS_*` settings. The schema must exist and begin with `test_`. Its tables are dropped before and after, and files go under a prefix that is removed after.
 
 ## Rollouts and rollback
 
