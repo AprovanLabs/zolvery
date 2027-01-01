@@ -14,7 +14,7 @@ import { api } from '../app/api';
 import { type ChatHost, host } from '../app/host';
 import { Button, Icon } from '../app/ui';
 import type { MoveWatch } from '../boards/live';
-import { bubblePath, chatTable, chatTurns, momentOf, sendLabel, turnLine } from './chat';
+import { bubblePath, chatTable, chatTurns, momentOf, sendLabel } from './chat';
 
 /** How long a move waits for notifications to be held. */
 const HOLD_WAIT = 1500;
@@ -187,6 +187,7 @@ export function SendToChat({
   game,
   me,
   calm,
+  inRow,
 }: {
   talk: Talk;
   table: Table;
@@ -194,6 +195,8 @@ export function SendToChat({
   me: string | null;
   /** Keeps the button quiet unless something waits to be sent. */
   calm?: boolean;
+  /** Fits the button to `SendRow`, whose words carry the check. */
+  inRow?: boolean;
 }) {
   const t = talk.latest(table);
   const how = useDelivery(talk, chatTable(t, game, me));
@@ -207,33 +210,39 @@ export function SendToChat({
       disabled={how === 'sending'}
       onClick={() => talk.send()}
     >
-      <Icon name={done ? 'check' : 'chat'} />
+      {!(inRow && done) && <Icon name={done ? 'check' : 'chat'} />}
       {done ? 'Send again' : label}
     </Button>
   );
 }
 
-/** Whose turn it is, and the way to pass it on. Keeps one height throughout. */
-export function TurnBar(props: { talk: Talk; table: Table; game: GameDetail; me: string | null }) {
+/** What the row under a game says beside its button. The button speaks for the rest. */
+const BESIDE: Partial<Record<Delivery, string>> = {
+  sending: 'Sending…',
+  sent: 'Sent',
+  staged: 'Ready to send in the chat',
+  failed: "That didn't send.",
+};
+
+/** The way to pass a turn on to the chat. Keeps one height throughout. */
+export function SendRow(props: { talk: Talk; table: Table; game: GameDetail; me: string | null }) {
   const { talk, game, me } = props;
-  const t = talk.latest(props.table);
-  const c = chatTable(t, game, me);
+  const c = chatTable(talk.latest(props.table), game, me);
   const how = useDelivery(talk, c);
-  const note = NOTE[how] ?? (c.invite && c.myTurn ? 'Then send it to the chat' : '');
+  const done = how === 'sent' || how === 'staged';
+  const note = BESIDE[how];
   return (
-    <section className="table-ahead table-talk" aria-label="Turn">
-      <p role="status">
-        <b>{turnLine(t)}</b>
-        {note && <span>{note}</span>}
+    <section className="table-talk" aria-label="Chat" data-how={how}>
+      <p role="status" className={note ? undefined : 'sr-only'}>
+        {how === 'sent' && <Icon name="check" />}
+        {note ?? NOTE[how]}
       </p>
-      <div>
-        <SendToChat {...props} calm={c.myTurn} />
-      </div>
+      <SendToChat {...props} calm={c.myTurn || done} inRow />
     </section>
   );
 }
 
-/** Says what became of a bubble, where no turn bar does. */
+/** Says what became of a bubble, where no send row does. */
 export function DeliveryNote({
   talk,
   table,

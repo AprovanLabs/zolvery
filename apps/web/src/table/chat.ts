@@ -11,7 +11,7 @@ import {
   turnKey,
   turnPath,
 } from 'zolvery/platform';
-import type { Observation } from 'zolvery/runtime';
+import type { Observation, Whose } from 'zolvery/runtime';
 import { names } from '../app/format';
 import { verdict } from '../play/model';
 
@@ -131,19 +131,12 @@ export function sendLabel(t: Table, { manifest }: Game, me: string | null): stri
   return t.mover === undefined || t.mover === o.me ? 'Send move' : 'Send reminder';
 }
 
-/** Whose turn it is, for the player looking. */
-export function turnLine(t: Table): string {
+/** What a chat table's game says of whose turn it is, which the page leaves to it. */
+export function whoseTurn(t: Table): Whose | null {
   const o = t.match?.observation;
-  if (!o || o.me === null || o.result) return '';
-  const ahead = isAhead(t);
-  if (myTurn(o)) {
-    if (ahead && t.mover === undefined) return 'Make the first move';
-    return 'Your turn';
-  }
-  if (ahead) return 'Waiting for them to join';
-  const up = o.turn.map((s) => o.seats[s]).filter((s) => s && !s.bot);
-  if (up.length === 1) return `${up[0].name}'s turn`;
-  return up.length ? `Waiting for ${up.length} players` : 'One moment';
+  if (!o || o.me === null) return null;
+  if (!isAhead(t)) return 'turns';
+  return t.mover === undefined ? 'opening' : 'inviting';
 }
 
 /** Follows one table and decides when the chat should hear about it. */

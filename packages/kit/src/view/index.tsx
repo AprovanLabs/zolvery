@@ -9,8 +9,10 @@ import { DRAFTS } from '../runtime/drafts';
 import { MOVED_ON } from '../runtime/peer';
 import { PREFER, type Preferences } from '../runtime/prefer';
 import { LANDSCAPE } from '../runtime/room';
+import { readWhose, WHOSE } from '../runtime/whose';
 import { pending } from '../ui/motion';
-import { MatchContext } from './context';
+import { WhoseAlone } from '../ui/turn';
+import { MatchContext, WhoseContext } from './context';
 import { DataStatus } from './data';
 import { receiveDrafts } from './drafts';
 import { useEnding } from './ending';
@@ -43,9 +45,20 @@ export function withMatch(View: ComponentType<any>, game?: Game) {
     return null;
   }
   function MatchView(
-    given: Observation & { [PREFER]?: Preferences; [DRAFTS]?: unknown; [LANDSCAPE]?: boolean },
+    given: Observation & {
+      [PREFER]?: Preferences;
+      [DRAFTS]?: unknown;
+      [LANDSCAPE]?: boolean;
+      [WHOSE]?: unknown;
+    },
   ) {
-    const { [PREFER]: preferred, [DRAFTS]: drafts, [LANDSCAPE]: sideways, ...rest } = given;
+    const {
+      [PREFER]: preferred,
+      [DRAFTS]: drafts,
+      [LANDSCAPE]: sideways,
+      [WHOSE]: said,
+      ...rest
+    } = given;
     const props = rest as Observation;
     receive(preferred, keep);
     receiveDrafts(drafts, keepDraft);
@@ -80,7 +93,10 @@ export function withMatch(View: ComponentType<any>, game?: Game) {
             <RunStatus run={run} />
           </RunContext.Provider>
         ) : (
-          <View {...props} move={move} myTurn={myTurn} />
+          <WhoseContext.Provider value={readWhose(said)}>
+            <View {...props} move={move} myTurn={myTurn} />
+            {readWhose(said) && <WhoseAlone />}
+          </WhoseContext.Provider>
         )}
         <DataStatus />
       </MatchContext.Provider>
