@@ -160,7 +160,10 @@ const shots: Record<string, Shot> = {
   // Lay down a set.
   a: { back: 1, n: 3, rate: (e) => { if (e.seat || !one(e) || e.a.hands[0].length > 11 || e.mv[1][0].cards.length < 3 || e.b.melds[0].length === e.a.melds[0].length) return 0; const w = span(e, 3, -1); return w.length && w[0].mv[0] === 'draw' && w[2].mv[0] === 'discard' && !w[2].end ? e.mv[1][0].cards.length + e.a.melds[1].length / 10 : 0; } },
   // Take the whole pile.
-  b: { n: 2, rate: (e) => (!e.seat && e.mv[0] === 'take' && e.a.pile.length >= 5 && e.a.pile.length <= 9 && one(ev(e.r, e.i + 1)) && !ev(e.r, e.i + 1).end ? e.a.pile.length + gain(e) : 0) },
+  b: { back: 1, lead: 0.6, tail: 0.1, len: 3.3, extra: 40,
+    // The rival's discard lands, the match shows for a second, then the pile is taken.
+    gap: (e: Ev) => (e.seat ? 1.4 : 1.1),
+    rate: (e) => (e.i > 0 && !e.seat && e.mv[0] === 'take' && !e.end && ev(e.r, e.i - 1).mv[0] === 'discard' && e.a.pile.length >= 5 && e.a.pile.length <= 8 && e.a.melds[0].length + e.a.melds[1].length <= 6 ? e.a.pile.length + Math.min(gain(e), 13) / 2 : 0) },
   // Make a canasta and go out.
   c: { back: 2, win: true, tail: 1.6, rate: (e) => { if (!e.end || e.b.out !== 0) return 0; const w = span(e, 3, -2); return w.every((f) => !f.seat && (f.mv[0] !== 'lay' || one(f))) ? 1 + w.reduce((n, f) => n + gain(f), 0) : 0; } },
 };

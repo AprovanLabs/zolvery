@@ -128,6 +128,18 @@ const look = (cfg: any, shots: Record<string, Shot>) => async (s: any) => {
 };
 
 
+/** The `n` moves from `e`, or none when fewer remain. */
+const span = (e: Ev, n: number, from = 0): Ev[] => (e.i + from < 0 || e.i + from + n > e.r.log.length ? [] : Array.from({ length: n }, (_, k) => ev(e.r, e.i + from + k)));
+const val = (c: string) => '23456789TJQKA'.indexOf(c[0]) + 2;
+/** Scores each finished trick and films it after a rival's lead. `more` adds moves before and after. */
+const tricks = (get: (e: Ev) => any, f: (t: any[], w: number, mine: string, e: Ev, x: any) => number, pre = 0, post = 0) => (e: Ev) => {
+  const x = get(e);
+  if (!x) return 0;
+  const t = x.plays ?? x.trick, sc = f(t, x.winner, t.find((p: any) => p.seat === 0)?.card, e, x);
+  const skip = pre ? 0 : t[0].seat ? 1 : 0;
+  return sc > 0 ? [sc, e.i - t.length + 1 + skip - pre, t.length - skip + pre + post] : 0;
+};
+
 let plan: any[] = [];
 const pile = (p: number) => `[data-pile="${p}"]`;
 const card = (c: Cap, e: Ev) => c.loc(`${pile(e.mv[1][0])} .z-card`).nth(-e.mv[1][2]);
@@ -163,7 +175,13 @@ const shots: Record<string, Shot> = {
   // Park cards in the free cells.
   a: { n: 4, gap: 0.3, act: pull, rate: (e) => { const w = win(e, 4); return w.length === 4 && e.i > 3 && e.i < 30 && parked(e) && w.every((f) => f.mv[0] === 'play' && tall(f.b) <= 9) ? w.filter(parked).length + w.reduce((n, f) => n + homed(f), 0) / 3 : 0; } },
   // Move whole runs at once.
-  b: { n: 4, gap: 0.3, act: pull, rate: (e) => { const w = win(e, 4); return w.length === 4 && e.i > 10 && runs(e) && w.every((f) => f.mv[0] === 'play' && tall(f.b) <= 10) ? w.filter(runs).reduce((n, f) => n + f.mv[1][2], 0) : 0; } },
+  b: { n: 4, seeds: 80, gap: 0.3, act: pull, rate: (e) => {
+    const w = win(e, 4);
+    if (w.length < 4 || e.i <= 8 || !runs(e) || F.built(e.a) > 20) return 0;
+    // Stay mid-game: few cards go home and the deal can't finish itself.
+    if (homed({ a: e.a, b: w[3].b } as Ev) > 3 || !w.every((f) => f.mv[0] === 'play' && f.mv[1][1] < F.HOME && tall(f.b) <= 10 && !F.ready(f.b))) return 0;
+    return w.filter(runs).reduce((n, f) => n + f.mv[1][2] + (f.a.cols[f.mv[1][1]].length ? 2 : 0), 0);
+  } },
   // Send the rest home.
   c: { win: true, gap: 0.22, tail: 1.2, rate: (e) => (F.built(e.a) >= 30 && F.built(e.a) <= 40 && e.r.log.length - e.i >= 6 && e.r.log.length - e.i <= 14 ? [homed(e) + 10 - Math.abs(e.r.log.length - e.i - 10), e.i, 99] : 0) },
 };
