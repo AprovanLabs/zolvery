@@ -233,6 +233,75 @@ test.describe('voice control', () => {
     await expect(sq('e4')).toHaveAccessibleName('e4, white pawn');
   });
 
+  test('labels the board while voice is on @phone', async () => {
+    await microphone();
+    await page.addInitScript(() => {
+      if (window === top) localStorage.setItem('zolvery.voice', '{"wait":0}');
+    });
+    await page.route('**/api/voice/decide', (r) => {
+      const { choices } = r.request().postDataJSON() as { choices: string[] };
+      // One move for each of three pieces.
+      const from = choices.map((c) => /[a-h]\d/i.exec(c)?.[0]);
+      const options = choices.flatMap((_, i) => (from.indexOf(from[i]) === i ? [i] : []));
+      return r.fulfill({ json: { kind: 'ask', options: options.slice(0, 3) } });
+    });
+    await open('/play/checkers?mode=local');
+    const labels = page.locator('.voice-coord');
+    await expect(labels).toHaveCount(0);
+    await turnOn();
+    await expect(pill()).toHaveText('Listening');
+    await expect(labels).toHaveCount(16);
+    const box = async (l: Locator) => (await l.boundingBox())!;
+    const cell = page.frameLocator('iframe').locator('[aria-label^="c3"]');
+    const label = (t: string) => labels.filter({ hasText: new RegExp(`^${t}$`) });
+    /** Whether the labels line up with their squares and stay on screen. */
+    const aligned = () =>
+      expect.poll(async () => {
+        const [c, n, q] = [await box(label('c')), await box(label('3')), await box(cell)];
+        return (
+          Math.abs(c.x + c.width / 2 - (q.x + q.width / 2)) < 3 &&
+          Math.abs(n.y + n.height / 2 - (q.y + q.height / 2)) < 3 &&
+          n.x >= 0
+        );
+      });
+    await aligned().toBe(true);
+    await page.waitForTimeout(600);
+    const before = await box(page.locator('iframe'));
+
+    // Numbers alone can't show where each piece goes, so the words stay.
+    await say('something else entirely');
+    await expect(pill()).toContainText('Which one?');
+    await expect(page.locator('.voice-num')).toHaveCount(3);
+    await expect(pill().locator('.voice-opt').first()).toContainText(/[a-h]\d/i);
+    await aligned().toBe(true);
+    await say('cancel');
+    await expect(page.locator('.voice-marks')).toHaveCount(0);
+    await expect.poll(() => box(page.locator('iframe'))).toEqual(before);
+
+    await say('something else entirely');
+    await expect(pill()).toContainText('Which one?');
+    await say('the first one');
+    await expect(pill()).toHaveAttribute('data-kind', 'done');
+    await expect(page.frameLocator('iframe').getByRole('status')).toHaveText(
+      /Your turn|must jump/,
+      {
+        timeout: 15_000,
+      },
+    );
+    await expect(labels).toHaveCount(16);
+    await aligned().toBe(true);
+
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.waitForTimeout(600);
+    await aligned().toBe(true);
+    await say('stop listening');
+    await expect(pill()).toHaveText('Tap to talk');
+    await expect(labels).toHaveCount(16);
+    await toggle().click();
+    await expect(labels).toHaveCount(0);
+    await expect(page.locator('.game-frame[data-coords]')).toHaveCount(0);
+  });
+
   test('keeps the pill below the game on a small phone @phone', async () => {
     await microphone();
     await page.setViewportSize({ width: 375, height: 667 });

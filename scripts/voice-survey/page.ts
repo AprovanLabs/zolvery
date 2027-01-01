@@ -137,7 +137,7 @@ async function survey(
     if (i % 3 === 0 || i === 1) {
       await wait(i ? 250 : 400);
       const look = async () => {
-        const got = await where.look(3000);
+        const got = await where.side.look(3000);
         if (!got) throw new Error(failed || 'The frame did not answer');
         return got;
       };

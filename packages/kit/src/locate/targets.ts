@@ -54,6 +54,8 @@ export interface TargetPart {
   cols?: number;
   /** Cells in all, hidden ones included. */
   size: number;
+  /** How many things each group holds, when their order matters. */
+  sizes?: number[];
   targets: Target[];
 }
 
@@ -177,6 +179,7 @@ export function targetsOf(s: MiniShown, d: MiniDescription): TargetPart[] {
         });
         break;
       case 'groups':
+        if (p.ordered) out.sizes = p.groups.map((g) => g.size);
         p.items.forEach((x, j) => {
           add(j, 'spot', { text: x.label });
         });

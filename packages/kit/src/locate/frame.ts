@@ -1,14 +1,18 @@
 // The frame's end of locating: lists what is on screen and follows a few things.
 import { BRIDGE_NAMESPACE, sendParts } from '../runtime/bridge';
 import {
+  type Around,
+  type Beside,
   BRIDGE_LOCATE,
   type GroupKind,
   IS,
   LOCATE_LIMITS as L,
+  type LocateAsk,
   type Placed,
   packPlaced,
   packSighting,
   readLocate,
+  SIDE,
   type Sighting,
   type Spot,
   type SpotGroup,
@@ -22,6 +26,7 @@ const CONTROL =
 const MARKED =
   '[data-cell], [data-place], .z-card, .z-pile, .z-die, .z-key, .z-letter, [data-line]';
 const ALL = `${MARKED}, ${CONTROL}, [role=img][aria-label], [aria-label]`;
+const PRESSED = 'button, a[href], input, select, summary, [role=button], [data-grab]';
 /** Copies in flight and switches that belong to the platform. */
 const SKIP = '.z-ghosts, [data-ghost], .z-auto, [inert]';
 
@@ -93,6 +98,16 @@ function idOf(el: Element, kind: SpotKind, label: string): string {
   }
 }
 
+/** A drop zone around several controls of its own, which are listed too. */
+const tray = (el: Element) =>
+  el.hasAttribute('data-drop') &&
+  !el.matches(PRESSED) &&
+  el.querySelectorAll(`${PRESSED}, [data-place]`).length > 1;
+
+/** A labeled area around several labeled things, which are listed too. */
+const area = (el: Element) =>
+  !el.matches('[role=img], svg, svg *') && el.querySelectorAll('[role=img][aria-label]').length > 1;
+
 const off = (el: Element) =>
   (el as HTMLButtonElement).disabled === true ||
   el.getAttribute('aria-disabled') === 'true' ||
@@ -116,14 +131,16 @@ export function sight(): { seen: Sighting; els: Element[] } {
     const outer = around(el);
     if (kind) {
       // A piece drawn inside a cell or a card belongs to it.
-      if (outer >= 0 && kind !== 'card' && kind !== 'die' && kind !== 'control') continue;
-      if (outer >= 0 && kind === 'control' && found[outer].kind !== 'thing') {
+      const inTray = outer >= 0 && found[outer].kind === 'control' && tray(found[outer].el);
+      if (outer >= 0 && kind !== 'card' && kind !== 'die' && kind !== 'control' && !inTray)
+        continue;
+      if (outer >= 0 && kind === 'control' && found[outer].kind !== 'thing' && !inTray) {
         if (found[outer].kind !== 'place' || found[outer].el.matches(CONTROL)) continue;
       }
       if (el.closest('[aria-hidden=true]') && !el.closest('.z-cardgroup, .z-dice-row')) continue;
     } else {
       if (
-        outer >= 0 ||
+        (outer >= 0 && !area(found[outer].el)) ||
         el.closest('[aria-hidden=true]') ||
         el.querySelector(`${MARKED}, ${CONTROL}`)
       )
@@ -168,7 +185,12 @@ export function sight(): { seen: Sighting; els: Element[] } {
       root = el.closest('.z-edges') ?? el.parentElement;
     } else {
       root = el.parentElement;
-      while (root?.parentElement && (holds.get(root) ?? 0) < 2) root = root.parentElement;
+      // Things inside a labeled area are grouped by the nearest labeled part of it.
+      const up = around(el);
+      if (up >= 0) {
+        const near = el.parentElement?.closest('[aria-label]');
+        if (near && found[up].el.contains(near)) root = near;
+      } else while (root?.parentElement && (holds.get(root) ?? 0) < 2) root = root.parentElement;
     }
     key = root ?? k;
     let g = known.get(key);
@@ -446,12 +468,194 @@ async function settle() {
     await Promise.race([Promise.allSettled(moving.map((a) => a.finished)), wait(350)]);
 }
 
-/** Answers the host's questions about where things are. Other notices pass through. */
-export function answerLocating<R extends object>(
-  runtime: R & { call?: Call; onReveal?: (id: string) => void },
-) {
-  const other = runtime.onReveal;
-  const call = (args: object) => runtime.call!(BRIDGE_NAMESPACE, BRIDGE_LOCATE, args);
+const besideOf = (r: DOMRect, text = ''): Beside => ({
+  text,
+  x: Math.round(r.left),
+  y: Math.round(r.top),
+  w: Math.round(r.width),
+  h: Math.round(r.height),
+});
+
+const meets = (a: DOMRect, x: number, y: number, w: number, h: number) =>
+  a.left < x + w && a.right > x && a.top < y + h && a.bottom > y;
+
+/** Whether an element draws something of its own. */
+const drawn = (el: Element) =>
+  el.matches('img, svg, canvas, video') || (el instanceof HTMLElement && !clear(el));
+
+/** The corners of a spot in which something is drawn. */
+function busyIn(el: Element, r: DOMRect): number {
+  const side = Math.min(16, r.width / 3, r.height / 3);
+  const at = [
+    [r.left, r.top],
+    [r.right - side, r.top],
+    [r.left, r.bottom - side],
+    [r.right - side, r.bottom - side],
+  ];
+  let bits = 0;
+  const mark = (b: DOMRect) => {
+    // A backdrop over the whole spot leaves every corner alike.
+    if (b.width * b.height > r.width * r.height * 0.6) return;
+    at.forEach(([x, y], k) => {
+      if (meets(b, x + 2, y + 2, side - 4, side - 4)) bits |= 1 << k;
+    });
+  };
+  let n = 0;
+  const range = document.createRange();
+  for (const c of el.querySelectorAll('*')) {
+    if (++n > 40 || bits === 15) break;
+    if (c.closest('svg') && !c.matches('svg')) continue;
+    if (drawn(c)) mark(c.getBoundingClientRect());
+  }
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let t = walk.nextNode(); t && n++ < 60 && bits !== 15; t = walk.nextNode()) {
+    if (!t.nodeValue?.trim()) continue;
+    range.selectNodeContents(t);
+    mark(range.getBoundingClientRect());
+  }
+  return bits;
+}
+
+/** Brightness of the page behind everything. */
+function pageLight(): number {
+  let sum = 0;
+  let left = 1;
+  const chain: Element[] = [];
+  for (let e = document.elementFromPoint(2, innerHeight / 2); e; e = e.parentElement) chain.push(e);
+  if (!chain.length) chain.push(document.body, document.documentElement);
+  for (const e of chain) {
+    const c = paint(e);
+    sum += bright(c) * c[3] * left;
+    left *= 1 - c[3];
+    if (left < 0.05) break;
+  }
+  return sum + left;
+}
+
+/** A box grown by the solid rim that shadows and outlines draw around it. */
+function rimmed(el: Element, r: DOMRect): DOMRect {
+  const s = getComputedStyle(el);
+  const ring =
+    !s.outlineStyle || s.outlineStyle === 'none'
+      ? 0
+      : (Number.parseFloat(s.outlineWidth) || 0) + (Number.parseFloat(s.outlineOffset) || 0);
+  let [left, top, right, bottom] = [ring, ring, ring, ring].map((v) => Math.max(0, v));
+  for (const one of (s.boxShadow ?? '').split(/,(?![^(]*\))/)) {
+    if (one.includes('inset')) continue;
+    const [x = 0, y = 0, blur = 0, spread = 0] = (one.match(/-?[\d.]+px/g) ?? []).map(
+      Number.parseFloat,
+    );
+    if (blur > 2) continue;
+    left = Math.max(left, spread - x);
+    right = Math.max(right, spread + x);
+    top = Math.max(top, spread - y);
+    bottom = Math.max(bottom, spread + y);
+  }
+  const cap = (v: number) => Math.min(v, 16);
+  return new DOMRect(
+    r.left - cap(left),
+    r.top - cap(top),
+    r.width + cap(left) + cap(right),
+    r.height + cap(top) + cap(bottom),
+  );
+}
+
+/** What lies around the spots of a list. */
+export function aroundOf(seen: Sighting, els: Element[]): Around {
+  const spots = new Set(els);
+  const above = new Set<Element>();
+  for (const el of els)
+    for (let e = el.parentElement; e && !above.has(e); e = e.parentElement) above.add(e);
+  const inSpot = (el: Element) => {
+    for (let e: Element | null = el; e && !above.has(e); e = e.parentElement)
+      if (spots.has(e)) return true;
+    return spots.has(el);
+  };
+
+  const boards = seen.groups.map((g, i): Around['boards'][number] => {
+    if (g.kind !== 'grid' && g.kind !== 'free') return null;
+    const first = els[seen.spots.findIndex((p) => p.group === i)];
+    const root = first?.parentElement;
+    if (!root) return null;
+    let el = root.closest('.z-coords, .z-clues') ?? root;
+    let r = el.getBoundingClientRect();
+    // A painted panel that hugs the cells is the board's edge.
+    const hugs = (o: DOMRect) =>
+      [r.left - o.left, r.top - o.top, o.right - r.right, o.bottom - r.bottom].every(
+        (d) => d > -2 && d <= 24,
+      );
+    for (let e = root.parentElement, k = 0; e && k < 3; e = e.parentElement, k++) {
+      const o = e.getBoundingClientRect();
+      if (!hugs(o)) break;
+      if (drawn(e)) {
+        el = e;
+        r = o;
+        break;
+      }
+    }
+    const b = besideOf(rimmed(el, r));
+    return [b.x, b.y, b.w, b.h];
+  });
+
+  const holders: Beside[] = [];
+  for (const e of above) {
+    if (holders.length >= L.holders) break;
+    const name = clean(e.getAttribute('aria-label'), L.id);
+    if (!/\d/.test(name) || e.matches('.z-cells') || spots.has(e)) continue;
+    holders.push(besideOf(e.getBoundingClientRect(), name));
+  }
+
+  const beside: Beside[] = [];
+  const range = document.createRange();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let t = walk.nextNode(); t && beside.length < L.around; t = walk.nextNode()) {
+    const el = t.parentElement;
+    const text = clean(t.nodeValue, L.id);
+    if (!el || !text || el.closest(`style, script, ${SKIP}`) || inSpot(el)) continue;
+    range.selectNodeContents(t);
+    const r = range.getBoundingClientRect();
+    if (shown(el, r)) beside.push(besideOf(r, text));
+  }
+  // Small pictures and painted panels outside the spots.
+  const room = seen.w * seen.h;
+  let n = 0;
+  for (const el of document.body.querySelectorAll('*')) {
+    if (beside.length >= L.around || ++n > 1500) break;
+    if (above.has(el) || spots.has(el) || (el instanceof SVGElement && !el.matches('svg')))
+      continue;
+    if (inSpot(el) || el.closest(SKIP) || !drawn(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width * r.height > room * 0.4 || !shown(el, r)) continue;
+    beside.push(besideOf(r));
+  }
+
+  const busy = els.map((el, i) => {
+    const p = seen.spots[i];
+    return p.w >= 28 && p.h >= 28 && /\d/.test(p.label) && !/^[a-z]\d|^row \d/i.test(p.label)
+      ? busyIn(el, el.getBoundingClientRect())
+      : 0;
+  });
+  return { light: pageLight(), beside, boards, holders, busy };
+}
+
+/** Where a whole spot is, for following a board. */
+function whole(el: Element): Placed | null {
+  if (!el.isConnected) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return null;
+  return {
+    x: tenth(r.left),
+    y: tenth(r.top),
+    w: tenth(r.width),
+    h: tenth(r.height),
+    r: 0,
+    turn: 0,
+    light: 1,
+  };
+}
+
+/** Answers one line of questions. */
+function lane(call: (args: object) => Promise<unknown>, side: boolean) {
   let now: { id: string; els: Element[] } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -463,7 +667,7 @@ export function answerLocating<R extends object>(
     const tick = () => {
       try {
         if (now?.id !== id) return;
-        const at = els.map((el, i) => (el ? place(el, lights[i]) : null));
+        const at = els.map((el, i) => (!el ? null : side ? whole(el) : place(el, lights[i])));
         lights = at.map((p) => p?.light);
         const boxes = packPlaced(at);
         const key = JSON.stringify(boxes);
@@ -478,7 +682,7 @@ export function answerLocating<R extends object>(
             () => clearTimeout(timer),
           );
         }
-        timer = setTimeout(tick, 120);
+        timer = setTimeout(tick, side ? 250 : 120);
       } catch {
         clearTimeout(timer);
       }
@@ -486,9 +690,7 @@ export function answerLocating<R extends object>(
     tick();
   };
 
-  runtime.onReveal = (text) => {
-    const ask = readLocate(text);
-    if (!ask) return other?.(text);
+  return (ask: LocateAsk) => {
     clearTimeout(timer);
     try {
       if (ask.op === 'look') {
@@ -500,10 +702,15 @@ export function answerLocating<R extends object>(
             if (now !== mine) return;
             const { seen, els } = sight();
             mine.els = els;
+            if (side) seen.around = aroundOf(seen, els);
             let packed = packSighting(seen);
             // Very long lists lose their inner text first.
             if (packed.length > L.chars) {
               for (const s of seen.spots) s.text = '';
+              packed = packSighting(seen);
+            }
+            if (packed.length > L.chars && seen.around) {
+              seen.around.beside = seen.around.beside.filter((b) => b.text).slice(0, 60);
               packed = packSighting(seen);
             }
             if (packed.length > L.chars) throw new Error('Too much on screen');
@@ -524,6 +731,21 @@ export function answerLocating<R extends object>(
     } catch {
       // An uncaught error here would stop the game.
     }
+  };
+}
+
+/** Answers the host's questions about where things are. Other notices pass through. */
+export function answerLocating<R extends object>(
+  runtime: R & { call?: Call; onReveal?: (id: string) => void },
+) {
+  const other = runtime.onReveal;
+  const call = (args: object) => runtime.call!(BRIDGE_NAMESPACE, BRIDGE_LOCATE, args);
+  const main = lane(call, false);
+  const side = lane(call, true);
+  runtime.onReveal = (text) => {
+    const ask = readLocate(text);
+    if (!ask) return other?.(text);
+    (ask.id.startsWith(SIDE) ? side : main)(ask);
   };
   return runtime;
 }

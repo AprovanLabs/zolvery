@@ -20,6 +20,7 @@ import { host as around } from '../app/host';
 import { fetchRules } from '../app/local';
 import { Link } from '../app/router';
 import { BarButton, Button, ChoiceRow, Dialog, Section, SwitchRow } from '../app/ui';
+import { Coords } from './Coords';
 import { type Moment, seatNames } from './choices';
 import { type Control, createControl, type Face } from './control';
 import { Marks, pointsAt } from './Highlights';
@@ -276,6 +277,7 @@ function Live({ game, host, version, again }: MatchSlot) {
       <div className="sr-only" role="status" aria-live="polite">
         {prefs.speak ? '' : announce(live)}
       </div>
+      <Coords control={control} dock={dock} />
       <Marks control={control} dock={dock} />
       <div className="voice-hold">
         {control && host && <Pill face={face} control={control} typed={typed} />}

@@ -1,5 +1,6 @@
 /* Highlights over the game frame. Neutral ink, since colors on the board often stand for sides. */
-.voice-marks {
+.voice-marks,
+.voice-coords {
   position: absolute;
   top: 0;
   left: 0;
@@ -10,9 +11,53 @@
   transform-origin: 0 0;
   pointer-events: none;
 }
-.voice-marks > div {
+.voice-marks > div,
+.voice-coords > div {
   position: absolute;
   inset: 0;
+}
+/* Room beside the frame for labels, made once per match. */
+.game-frame[data-coords] {
+  margin-top: var(--coords-top, 0);
+}
+.game-frame[data-coords] > iframe {
+  width: calc(100% - var(--coords-left, 0px));
+  margin-left: var(--coords-left, 0);
+}
+/* Row, column, and point labels, quieter than anything the game draws. */
+.voice-coords {
+  z-index: 3;
+  user-select: none;
+}
+.voice-coords > div {
+  --coord-ink: 113 113 122;
+  --coord-gap: 255 255 255;
+  animation: voice-mark-in 250ms linear backwards;
+}
+.voice-coords > [data-dark] {
+  --coord-ink: 212 212 216;
+  --coord-gap: 24 24 27;
+}
+.voice-coord {
+  position: absolute;
+  color: rgb(var(--coord-ink));
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  translate: -50% -50%;
+}
+.voice-coord[data-at="in"] {
+  min-width: 14px;
+  padding: 2px 3px;
+  border-radius: 7px;
+  background: rgb(var(--coord-gap) / 0.88);
+  color: rgb(var(--coord-ink));
+  box-shadow: 0 0 0 1px rgb(var(--coord-ink) / 0.28);
+  font-size: 10px;
+  text-align: center;
 }
 .voice-marks > [data-gone] {
   animation: voice-mark-out 200ms linear forwards;

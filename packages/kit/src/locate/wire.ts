@@ -16,6 +16,10 @@ export const LOCATE_LIMITS = {
   chars: 60_000,
   /** Characters of one part of it. */
   part: 7000,
+  /** Things around the spots that one list reports. */
+  around: 200,
+  /** Named containers around spots that one list reports. */
+  holders: 60,
   /** Farthest coordinate accepted. */
   far: 20_000,
 } as const;
@@ -99,7 +103,34 @@ export interface Sighting {
   h: number;
   groups: SpotGroup[];
   spots: Spot[];
+  /** What lies around the spots, sent only when asked for. */
+  around?: Around;
 }
+
+/** Something drawn outside every spot. */
+export interface Beside {
+  /** Its text, when short. */
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Around {
+  /** Brightness of the page, from 0 to 1. */
+  light: number;
+  beside: Beside[];
+  /** For each group, the box of the board its cells sit on, edges included. */
+  boards: ([number, number, number, number] | null)[];
+  /** Named containers that hold spots, such as "Bowl 2". */
+  holders: Beside[];
+  /** For each spot, the corners something is drawn in: bits for top left, top right, bottom left, bottom right. */
+  busy: number[];
+}
+
+/** Questions whose id starts with this run beside the others. Frames built before it ignore them. */
+export const SIDE = 's-';
 
 /** Where one followed thing is now. */
 export interface Placed {
@@ -125,7 +156,7 @@ export const askText = (a: LocateAsk) =>
 
 export function readLocate(text: string): LocateAsk | null {
   if (!text.startsWith(ASK)) return null;
-  const m = /^(look|hold|drop):(\w{1,12})(?::(\d{1,3}(?:,\d{1,3}){0,11}))?$/.exec(
+  const m = /^(look|hold|drop):((?:s-)?\w{1,12})(?::(\d{1,3}(?:,\d{1,3}){0,11}))?$/.exec(
     text.slice(ASK.length),
   );
   if (!m) return null;
@@ -133,6 +164,8 @@ export function readLocate(text: string): LocateAsk | null {
   if (op === 'hold') return list ? { op, id, spots: list.split(',').map(Number) } : null;
   return list ? null : { op: op as 'look' | 'drop', id };
 }
+
+const box = (b: { x: number; y: number; w: number; h: number }) => [b.x, b.y, b.w, b.h];
 
 export const packSighting = (s: Sighting) =>
   JSON.stringify([
@@ -147,11 +180,19 @@ export const packSighting = (s: Sighting) =>
       p.group,
       p.within,
       p.is,
-      p.x,
-      p.y,
-      p.w,
-      p.h,
+      ...box(p),
     ]),
+    ...(s.around
+      ? [
+          [
+            Math.round(s.around.light * 100) / 100,
+            s.around.beside.map((b) => [b.text, ...box(b)]),
+            s.around.boards.map((b) => b ?? 0),
+            s.around.holders.map((b) => [b.text, ...box(b)]),
+            s.around.busy.map((b) => b.toString(16)).join(''),
+          ],
+        ]
+      : []),
   ]);
 
 export const packPlaced = (list: (Placed | null)[]) =>
