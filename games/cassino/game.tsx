@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   Board,
   Button,
@@ -221,12 +221,9 @@ export default function View({ state, me, result, move, seq }: ViewProps<typeof 
   // A capture stays on the table for a moment.
   const last: Played | undefined = state.plays[state.plays.length - 1];
   const key = `${state.deal}.${state.count}`;
-  const [opened] = useState(key);
-  const shown = useReveal(1, key, 1300, 0);
-  const held =
-    last?.kind === 'take' && !shown && key !== opened && (last.seat !== me || state.tally)
-      ? last
-      : null;
+  const taken = last?.kind === 'take' && (last.seat !== me || state.tally) ? last : null;
+  const shown = useReveal(taken ? 1 : 0, key, 1300, 0);
+  const held = shown ? null : taken;
   const live = table.active && !state.tally && !held;
   const seat = me ?? 0;
   const { cards, spots } = state;

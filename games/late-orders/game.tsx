@@ -127,7 +127,7 @@ export default function View({ state: v, move, result, turn }: ViewProps<typeof 
   const show = useReplay<{ seat: number; from: number }, { time: number }>(
     { count, recent: count ? [{ seat: 1 - table.bottom, from }] : [] },
     (run) => ({ time: (last + 1 - run.from) * BEAT }),
-    { lead: runs < 0 ? 1.4 : 0, rest: 0 },
+    { lead: runs < 0 ? 1.4 : 0, rest: 0, recap: true },
   );
   const playing = show.busy && show.t >= 0;
   const frame = !frames

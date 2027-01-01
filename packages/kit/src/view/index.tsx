@@ -11,6 +11,7 @@ import { LANDSCAPE } from '../runtime/room';
 import { MatchContext } from './context';
 import { DataStatus } from './data';
 import { receiveDrafts } from './drafts';
+import { useEnding } from './ending';
 import { receive } from './prefer';
 import { hearLandscape } from './room';
 
@@ -47,6 +48,7 @@ export function withMatch(View: ComponentType<any>, game?: Game) {
     receiveDrafts(drafts, keepDraft);
     hearLandscape(sideways === true);
     const [run] = useState(() => (game?.realtime ? createRun(game, props) : null));
+    useEnding(props);
     const result = props.result;
     useEffect(() => {
       if (result) run?.many?.stop(result, props.state);
