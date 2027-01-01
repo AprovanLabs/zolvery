@@ -55,9 +55,9 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const at = (t) => (t ? ` data-at="${t}"` : '');
 const from = (who) => (who ? `<small class="from">${who}</small>` : '');
 export const msg = (text, me, t, who) => `<div class="msg${me ? ' me' : ''}"${at(t)}>${from(who)}${text}</div>`;
-export const link = (name, me, t, who) => {
+export const link = (name, me, t, who, site = 'zolvery.com') => {
   const i = info(name);
-  return `<div class="link${me ? ' me' : ''}"${at(t)}><img src="${pic(name)}"><div>${from(who)}${esc(i.title)}<span>${esc(i.description)} · zolvery.com</span></div></div>`;
+  return `<div class="link${me ? ' me' : ''}"${at(t)}><img src="${pic(name)}"><div>${from(who)}${esc(i.title)}<span>${esc(i.description)}${site ? ` · ${site}` : ''}</span></div></div>`;
 };
 export const chat = (who, items) => `<div class="chat"><div class="who">${who}</div>${items.join('')}</div>`;
 

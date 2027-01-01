@@ -84,7 +84,8 @@ export async function each(list, jobs, fn) {
 
 /** Records whatever in `names` isn't cached. Returns the names that are still missing. */
 export async function capture(names, ix, { jobs = 3, force = false } = {}) {
-  const want = [...new Set(names)].filter((n) => force || !cached(n));
+  // Imported device captures refresh themselves when their file changes.
+  const want = [...new Set(names)].filter((n) => (force && !n.startsWith('device-')) || !cached(n));
   const unknown = want.filter((n) => !ix.makes[n]);
   if (unknown.length) throw new Error(`No capture script makes: ${unknown.join(', ')}`);
   const ids = [...new Set(want.map((n) => ix.makes[n]))];
